@@ -180,3 +180,5 @@ A formula's `parts` gives the breakdown's rows, in points, and a test checks the
 **The module is public** like every script, as the board's code is, though nothing links to it. Anyone who finds it can read the formulas. That matters only when real points arrive.
 
 **Gate (Claude's, to tighten before a second club):** the same as the board, owner at a venue. UV is the only owner today.
+
+**A director's score everywhere (28 Nov; migration `20261128144852_director_score_everywhere`):** nothing added. The director's score already existed (`tbl_match_result_override`); the profile's entered frames are worked out on reading and never stored (Claude's call).

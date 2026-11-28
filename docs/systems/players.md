@@ -86,9 +86,17 @@ Five spokes (win rate, own break, their break, break in, B&F), each measured aga
 
 **Checked:** rendered headless at 420 on the local copy, seeded through the real functions (two players, two finished matches with break results, one dry, one scratch, one not recorded), signed in through the local auth: your own profile (star and dashed raw star, Break in counted 5 of 6), someone else's Profile tab, Compare (one star, both colours, no raw). The no-data label checked on the sandbox. Not on a phone, not against production.
 
+### A director's score counts (UV, 28 Nov; migration `20261128144852_director_score_everywhere`, test `121_director_score_everywhere`)
+
+- **The match rows** (`matches`' `mine` and `theirs`) read the score through `private.tdc_match_score`: a director's score if there is one, otherwise the frames. A tournament match scored on the draw no longer reads 0-0.
+- **The star and the rating:** a **published** director's score on a **finished singles match with no frames** comes back in `frames` as that many frames, won and lost (`'entered': true`, `broke`, `result_event` and `break_outcome` null, `at` the match's date, `opponent` named). `TDCStar.count` already counts a frame with no break for the win rate only, so it feeds Win % (and so the rating) and nothing else. UV: a tournament not marked sanctioned is social play. Within the match the winner's frames come last, so the frames-won streak ends on the result.
+- **Not counted:** a draft (one score entered), the draw's **"Moved through on the draw"** (a player dragged through, scored at the win condition to 0), doubles, team nights, and a match that has frames (its frames count, as before, even if a director's score overrules them). *Claude's choices; DECISIONS 28 Nov.*
+- A score set with Enter score and not approved leaves the match unfinished, so it counts once approved (Publish), as `tdc_approve_card` ends it.
+- **Lags won is frames broken out of frames where who broke is known** (UV, 28 Nov): `LAG.d` is `'known'`, and `spoke()` works it out as `b + ob`, so the profile star, the league stars and their server counts (`tdc_league_star_average`, `tdc_team_star_counts`, which already return `ob`) all follow. It was frames broken out of frames played, which every frame without a recorded lag pulled down.
+
 ### The player's rating (UV, 28 Nov; no migration)
 
-**A badge on the profile picture** (`#pp-rating`, `.pp-rating`), on the rim at 7:30 opposite the ID tick, on the profile page only (your own and anyone's; not Compare, nowhere else). One number, 0 to 10, two decimals.
+**A badge on the profile picture** (`#pp-rating`, `.pp-rating`), on the rim at 7:30 opposite the ID tick, on the profile page only (your own and anyone's). One number, 0 to 10, two decimals. **Also on Compare's two pinned cards (UV, 28 Nov)**, `.pp-c-rating` on each card's picture, on the rim facing the middle line (4:30 on the left card, 7:30 on the right), drawn by `ratingBadge` from the same counts, so the numbers match the hero's. 10px there, under the hero's 12px floor: the card picture is 44px. Nowhere else.
 
 **Worked out** by `TDCStar.rating(counts, set, spokes)` in `player-star.js`, from the profile star's own counts and settings (all time, the five league spokes, the standards and starting frames applied: the dotted line's rates). `player.js` `renderRating`, run by `renderPeriod`.
 
@@ -255,3 +263,18 @@ A doubles match is listed but never counted (UV): `tdc_player_profile` marks it 
 **League cards centred like the shared card (UV, 21 Nov):** every league card's names (league, team, role, season and venue) are centred in the card, and the pictures sit where the shared card puts them: the league's **shield always left** of its name, a team's **hexagon on the inside**, right of the name on your own cards (your half of Compare, your own profile: class `is-mine`) and left of it on theirs. This replaces the right-aligned names in your half. Rendered at 420 in a scratch harness with stand-in pictures; not on the real page.
 
 **Pictures on the left on every card but the shared one (UV, 21 Nov):** on a league card that is not the joint one (the Profile tab, either half of Compare) the shield and the hexagon are always left of their names; only the shared card puts your hexagon on the right. This replaces the line above about `is-mine` on your own cards. Not rendered on the real page.
+
+### Compare any two players (UV, 28 Nov)
+
+**A tap on the left (green) pinned card on Compare opens a search** (`#pp-c-pick`, across both halves under the cards; `player.js` "Compare any two players"). It is the find page's search, `tdc_search_opponents` (players with an account, at least two letters), with the right-hand player and whoever is already on the left left out; once someone other than you is on the left, a **Me** row heads the list and brings you back. The player picked is read with `tdc_player_profile` and takes the left half: `mine` is replaced and the left view's `p` swapped in place (so its page stepper's listener follows), then only Compare is redrawn (`renderCompare`: cards, Form, streak, matches, leagues, the shared-league card, the star, About). The Profile tab and the hero stay the right-hand player's. **The address keeps the pair** (`&vs=<id>`), so a reload or a shared link opens it; `&vs=` with your own id or the page's player is dropped. No migration.
+
+| Choice | Reason | By |
+|---|---|---|
+| The left card stays green when it is not you | Green means "the left player" on Compare; the other choice was both halves cream | Claude's assumption, stated before building; UV said go |
+| The left card is a button, its picture no longer opens a profile; the right card's still does | One tap, one meaning | Claude's assumption, stated before building |
+| A small search glyph in the left card's outer top corner | Says the card can be tapped | Claude |
+| "you" in the stars' accessible labels becomes the left player's name when it is not you | `leftName()` | Claude |
+
+**Compare's streak is one row (UV, 28 Nov):** `#pp-cmp-streak`, across both halves under Form: the left player's number, **Streak** in the middle, the right player's number (`renderCompareStreak`, `streakOf`). A player with no frames shows "–". It had been two cells of the halves' grid, one a side; a player with no frames left theirs empty, which `:empty` hid, so the other player's slid into the wrong column. Gone when neither has frames. The Profile tab's "Streak: N" is unchanged.
+
+**Checked:** rendered headless at 420 against a stand-in client (made-up players, one with no frames): both badges on the rim, no sideways scroll; the search listing everyone but the right-hand player; picking the player with no frames ("– Streak 0", `&vs=` in the address); the Me row taking you back (`&vs=` gone); a `&vs=` address opening that pair. Not against the local database, not on a phone.

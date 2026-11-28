@@ -575,6 +575,14 @@ UV: a pasted line keeps only its text, made neat; "4) UV", "4. UV", "4 UV420" an
 - **Tests:** `111_draw_lag` (7), `113_draft_scores` (14).
 - **Driven headless at 420 on the local copy** (a director, six players, so two byes, Record who breaks on): home 3 then Escape gave a draft 3–0, Not published, nobody through, focus moved to the away box on Enter; away 5 made it 3–5 published, the match complete, Eve in the semi-final, no drift panel; the lag set to away on a fresh match, then two chevron presses on home alone gave a draft 2–0; the published match's lag greyed; back to Bracket drew 7 cards and 8 arrows; a player on Draw saw numbers, no steppers, no round tools, the lag greyed; no sideways scroll, no console errors but the local push function.
 
+### A director's score, wherever the score is shown (migration `20261128144852_director_score_everywhere`, 28 Nov)
+
+- **UV:** a match the director scored (the draw's Rounds view, Enter score) has no frames, so every page but the draw read 0-0. "The match should pick up the score [the director] entered", "this should apply everywhere", "on player profile, etc.".
+- **Database:** `tdc_my_matches`, `tdc_my_live_matches`, `tdc_my_active`, `tdc_my_feed` and `tdc_player_profile` read their scores through `private.tdc_match_score` (the one rule since `20261020100000`) instead of counting frames. Patched from a freshly reset database; only the score lines changed. The draw, the poster and the follow page already read it.
+- **The match page** (`match.js`): `loadMatch` calls `tdc_match_score` and keeps `entered` (the director's score, or null) and `complete`; `scoreOf(side)` is that score or the frames, and draws the stage's big score, its screen-reader label, Info's Score, the score badge (Complete once the match is finished) and the result view. The frame tables, Stats' Frames won and the finish logic still count frames, which is what they describe.
+- **The profile's star and rating** count a published one as frames: `docs/systems/players.md`, "A director's score counts".
+- **Tests:** `121_director_score_everywhere` (14).
+
 ### The draw follows the confirmed players (migration `20261127175438_draw_follows_entrants`, 27 Nov)
 
 - **UV:** "I need the draw to update automatically, as confirmed players come in", and "make sure to apply to the existing tournament" (Basil's Friday Super Comp, drawn early the same evening). UV's answers: a newly confirmed player takes **the first open place**; a full draw **grows by itself** to the next size; a player who withdraws or goes back to Interested **comes out**, their opponent getting a bye again; all of it **until play starts**; only confirmed players.

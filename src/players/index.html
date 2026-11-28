@@ -156,6 +156,17 @@ extraScripts:
 			<div class="pp-c-head">
 				<div class="pp-c-who" data-side="mine"></div>
 				<div class="pp-c-who" data-side="them"></div>
+				<!-- Compare any two players (UV, 28 Nov): a tap on the left card opens this
+				     search, and the player picked takes the left half. player.js pickLeft. -->
+				<div class="pp-c-pick" id="pp-c-pick" hidden>
+					<label for="pp-c-pick-input" class="pp-sr">Search for a player to compare</label>
+					<div class="pp-find-field">
+						<input type="search" id="pp-c-pick-input" autocomplete="off" placeholder="Compare someone else: search by name">
+						<span class="pp-find-dots" id="pp-c-pick-dots" aria-hidden="true"></span>
+					</div>
+					<p id="pp-c-pick-note" class="status" role="status"></p>
+					<div id="pp-c-pick-results" class="pp-find-results"></div>
+				</div>
 			</div>
 			<div class="pp-c-body">
 				<!-- The player star: one across both halves, you green and them blue (UV, 19 Nov),
@@ -173,8 +184,10 @@ extraScripts:
 				<p class="muted pp-sub pp-c-wide">Last 10 frames · newest at the foot · yellow ring: broke</p>
 				<div class="pp-form pp-form-down" data-side="mine" data-part="form"></div>
 				<div class="pp-form pp-form-down" data-side="them" data-part="form"></div>
-				<p class="pp-streak" data-side="mine" data-part="streak"></p>
-				<p class="pp-streak" data-side="them" data-part="streak"></p>
+				<!-- One streak row across both halves (UV, 28 Nov): "Streak" in the middle, each
+				     player's number on their own side, "–" for one with no frames. player.js
+				     renderCompareStreak. Two cells had slid out of place when one was empty. -->
+				<p class="pp-streak pp-c-streak pp-c-wide" id="pp-cmp-streak"></p>
 
 				<!-- Matches: one tab row for both halves (UV, 20 Nov), each half its own page and list. -->
 				<h2 class="pp-c-h">Matches</h2>

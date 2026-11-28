@@ -211,6 +211,10 @@
 
 	const completed = () => MATCH.frames.filter((f) => f.status === 'complete');
 	const framesWon = (side) => completed().filter((f) => f.winner_side === side).length;
+	// The match's score as shown (UV, 28 Nov: "everywhere"): a director's score
+	// when there is one (a tournament match scored on the draw, often with no
+	// frames), otherwise the frames. The frame tables and stats still count frames.
+	const scoreOf = (side) => (MATCH.entered ? MATCH.entered[side] : framesWon(side));
 	const otherSide = (side) => (side === 'home' ? 'away' : 'home');
 
 	// Who won, if anybody has. Only "race to" was ever worked out, so a best-of
@@ -1601,9 +1605,9 @@
 		// renderHalf's work, on the new stage: the score, who breaks, the
 		// names and pictures (drawn again only when the people change), and
 		// the score and name as the plain-win button while a win can be given.
-		const digits = Math.max(String(framesWon('home')).length, String(framesWon('away')).length);
-		paintScore(els.scoreHome, framesWon('home'), digits);
-		paintScore(els.scoreAway, framesWon('away'), digits);
+		const digits = Math.max(String(scoreOf('home')).length, String(scoreOf('away')).length);
+		paintScore(els.scoreHome, scoreOf('home'), digits);
+		paintScore(els.scoreAway, scoreOf('away'), digits);
 		paintBreaker(draft.break_side);
 		// Doubles (20261119124608): every player of the side, not only the first.
 		const who = ['home', 'away'].map((s) => JSON.stringify(MATCH[s].players.map(player))).join('|');
@@ -1633,7 +1637,7 @@
 			score.setAttribute('role', 'button');
 			score.tabIndex = winnable ? 0 : -1;
 			score.setAttribute('aria-disabled', String(!winnable));
-			score.setAttribute('aria-label', `${name}: ${framesWon(side)}. Tap to give ${name} this frame`);
+			score.setAttribute('aria-label', `${name}: ${scoreOf(side)}. Tap to give ${name} this frame`);
 		}
 		// renderBreakRow's and the special wins' work: the break ring and the
 		// special wins, enabled as the pill and the rings were; drawn again
@@ -2249,7 +2253,7 @@
 		const play = inPlay();
 		const wc = WIN_CONDITION[r.win_condition_type] || 'TDC (Error)';
 		mgroup('Result', [
-			['Score', `${framesWon('home')} – ${framesWon('away')}`],
+			['Score', `${scoreOf('home')} – ${scoreOf('away')}`],
 			r.win_condition_type === 'free_play' ? ['Format', wc] : [wc, String(r.win_condition_target)],
 			['Frames played', String(MATCH.frames.length) + (play ? `, frame ${play.no} in play` : '')]
 		]);
@@ -2761,8 +2765,8 @@
 		els.badgeRow.replaceChildren(
 			badge(DISCIPLINE[MATCH.rules.discipline] || 'TDC (Error)'),
 			badge(MATCH.sanctioned ? 'Sanctioned' : 'Casual', MATCH.sanctioned ? 'verified' : ''),
-			badge(matchOver() ? 'Complete' : 'In progress'),
-			badge(`${framesWon('home')} — ${framesWon('away')}`)
+			badge(matchOver() || (MATCH.entered && MATCH.complete) ? 'Complete' : 'In progress'),
+			badge(`${scoreOf('home')} — ${scoreOf('away')}`)
 		);
 
 		renderWhen();
@@ -3492,6 +3496,13 @@
 
 		const nameOf = (pid) => (players[pid] ? players[pid].display_name : 'TDC (Error)');
 
+		// A director's score, if there is one (28 Nov), through the one rule
+		// (tdc_match_score: the director's score, otherwise the frames).
+		const { data: scored, error: scoreError } = await supabaseClient
+			.rpc('tdc_match_score', { p_match_id: id });
+		if (scoreError) { TDC.showSupabaseError(AREA, scoreError, els.stageStatus); return null; }
+		const score = (scored || [])[0];
+
 		return {
 			players,
 			match: {
@@ -3515,6 +3526,8 @@
 				home: { name: homeIds.map(nameOf).join(' & '), crest_url: null, players: homeIds },
 				away: { name: awayIds.map(nameOf).join(' & '), crest_url: null, players: awayIds },
 				rules: m.rules,
+				entered: score && score.overridden ? { home: score.home_score, away: score.away_score } : null,
+				complete: m.status === 'complete',
 				// The break event tapped for the frame in play (20261030155332),
 				// only while the card is as it was when it was tapped: any frame
 				// saved, removed or corrected since moved card_version on.
@@ -3576,8 +3589,8 @@
 		els.matchPage.hidden = show;
 		if (!show) return;
 
-		const home = framesWon('home');
-		const away = framesWon('away');
+		const home = scoreOf('home');
+		const away = scoreOf('away');
 		const winner = home === away ? null : (home > away ? 'home' : 'away');
 
 		// The winner's score first, so the line reads the way people say it.

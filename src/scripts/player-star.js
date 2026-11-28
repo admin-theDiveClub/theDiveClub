@@ -42,8 +42,10 @@ const TDCStar = (() => {
 	// won" is a frame they broke, so Own break is frames won out of lags won and
 	// Their break frames won out of lags lost. The standard is UV's, 50% for Lags
 	// won (UV, 20 Nov), set on the sandbox with the others.
-	const LAG = { key: 'lag', label: 'Lags won', short: 'Lags won', n: 'b', d: 'fp', std: 50, start: 20,
-		help: 'Frames they broke (lags won) out of frames played.' };
+	// Out of the frames where who broke is known, not every frame played (UV, 28 Nov:
+	// tournaments mostly record no lag, and a director's entered score has none).
+	const LAG = { key: 'lag', label: 'Lags won', short: 'Lags won', n: 'b', d: 'known', std: 50, start: 20,
+		help: 'Frames they broke (lags won) out of frames where who broke is known.' };
 	// Its labels read as the question each answers (UV, 20 Nov): the player's
 	// win rate, lags won, then wins given who broke, then B&F given their break.
 	// The order, clockwise from the top (UV, 21 Nov): Lags Won always sits between the
@@ -154,7 +156,9 @@ const TDCStar = (() => {
 
 	// One spoke from the counts: the raw and shown rates (0–1), or null with no chances.
 	function spoke(c, s, set) {
-		const d = Number(c[s.d]) || 0;
+		// 'known' (Lags won, 28 Nov): frames they broke plus frames their opponent
+		// broke, worked out here so the league counts from the server serve too.
+		const d = s.d === 'known' ? (Number(c.b) || 0) + (Number(c.ob) || 0) : Number(c[s.d]) || 0;
 		const had = Number(c[s.n]) || 0;
 		if (d <= 0) return null;
 		const n = Math.min(had, d);
