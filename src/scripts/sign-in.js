@@ -63,7 +63,7 @@ const TDCSignIn = (() => {
 					<span class="btn-google-mark" aria-hidden="true">${GOOGLE_MARK}</span>
 					Continue with Google
 				</button>
-				<div class="si-or">— or —</div>
+				<div class="si-or" id="si-or">— or —</div>
 			</div>
 			<form id="si-form" novalidate>
 				<div class="field" id="si-display-name-field" hidden>
@@ -95,18 +95,18 @@ const TDCSignIn = (() => {
 				<button type="submit" class="btn btn-primary" id="si-submit">Log In</button>
 			</form>
 			<div class="status" id="si-status"></div>
-			<div id="si-device-login" hidden></div>
 			<div class="link-row">
 				<button type="button" class="link" id="si-toggle">Don't have an account? Sign up</button>
 			</div>
 			<div class="link-row" id="si-forgot-row">
 				<button type="button" class="link" id="si-forgot">Forgot password?</button>
-			</div>`;
+			</div>
+			<div id="si-device-login" hidden></div>`;
 		document.body.appendChild(dlg);
 
 		const $ = (id) => dlg.querySelector('#' + id);
 		els = {
-			title: $('si-title'), close: $('si-close'), googleBlock: $('si-google-block'), google: $('si-google'),
+			title: $('si-title'), close: $('si-close'), googleBlock: $('si-google-block'), google: $('si-google'), or: $('si-or'),
 			form: $('si-form'), displayNameField: $('si-display-name-field'), displayName: $('si-display-name'),
 			namesFields: $('si-names-fields'), firstName: $('si-first-name'), lastName: $('si-last-name'),
 			email: $('si-email'), passwordField: $('si-password-field'), password: $('si-password'),
@@ -145,6 +145,9 @@ const TDCSignIn = (() => {
 			els.submit.textContent     = signup ? 'Create Account' : forgot ? 'Send Reset Link' : 'Log In';
 			els.toggle.textContent     = mode === 'login' ? "Don't have an account? Sign up" : 'Already have an account? Log in';
 			els.googleBlock.hidden     = forgot;
+			// Log In: Google under the Log In button and its links, the main button nearer the thumb; Sign Up: on top (UV, 28 Nov).
+			if (mode === 'login') { els.forgotRow.after(els.googleBlock); els.googleBlock.prepend(els.or); }
+			else                  { els.form.before(els.googleBlock);  els.googleBlock.append(els.or); }
 			els.displayNameField.hidden = !signup;
 			els.namesFields.hidden     = !signup;
 			els.passwordField.hidden   = forgot;

@@ -9,6 +9,8 @@
 .si .status:empty { display: none; }
 .si .status { margin-top: var(--space-3); }
 .si .link-row { margin-top: var(--space-3); }
+/* Close is the cross alone, no raised circle (UV, 28 Nov); the tap area stays the same size. */
+.si .cc-icon, .si .cc-icon:active { box-shadow: none; }
 .si .dl { margin-top: var(--space-4); }
 .si .dl-again { width: auto; margin: var(--space-3) auto 0; }
 /* Outside .tdc-card a <button> keeps the browser's own font (a serif in Safari). */
