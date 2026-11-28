@@ -33,12 +33,13 @@ const TDCMatchDef = (() => {
 	// "Loser breaks" read as a result rather than a rule, and "Lag winner
 	// breaks all" was three nouns in a row.
 	const BREAK_DETERMINATION = {
-		alternate: 'Take turns, frame by frame',
-		winner_breaks: 'Whoever won the last frame',
-		loser_breaks: 'Whoever lost the last frame',
-		first_breaks: 'Whoever broke first breaks them all',
-		by_schedule: 'Set by the scoresheet, frame by frame',
-		lag_each_frame: 'Lag before every frame'
+		// UV's wording, 28 Nov. "Whoever broke first breaks them all" was
+		// removed the same day: it is never a rule.
+		alternate: 'Alternate',
+		winner_breaks: 'Winner Breaks',
+		loser_breaks: 'Loser Breaks',
+		by_schedule: 'Pre-determined',
+		lag_each_frame: 'Lag on each frame'
 	};
 	const WIN_CONDITION = {
 		race_to: 'Race to', best_of: 'Best of', fixed_frames: 'Fixed frames', timed: 'Timed',

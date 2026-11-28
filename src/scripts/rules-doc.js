@@ -64,9 +64,8 @@ const TDCRulesDoc = (() => {
 				alternate: 'The break alternates from frame to frame.',
 				winner_breaks: 'The winner of the previous frame breaks.',
 				loser_breaks: 'The loser of the previous frame breaks.',
-				first_breaks: 'Whoever breaks the first frame breaks every frame.',
-				by_schedule: 'The scoresheet sets who breaks each frame.',
-				lag_each_frame: 'The two players lag before every frame, and the winner of the lag breaks.'
+				by_schedule: 'Who breaks each frame is pre-determined on the scoresheet.',
+				lag_each_frame: 'The two players lag on each frame, and the winner of the lag breaks.'
 			})[r.break_determination],
 			break_finish_enabled: (r) => (r.break_finish_enabled
 				? 'A frame won in one visit from the break is a break and finish, and is marked on the card as its own result.'

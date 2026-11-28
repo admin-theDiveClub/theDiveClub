@@ -18,7 +18,7 @@
   - Settings that add something to the card are gated with `when:` in the `SETTINGS` array, so the panel and the card stay in step automatically. New recording features should follow the same `track_…` shape.
   - `break_finish_enabled` exists because "breaks are tracked" and "we count break & finishes" are different questions.
   - Turning `track_breaks` off mid-match clears the break data it had recorded, so the card and the database agree.
-- Rules read from the match's jsonb: `break_determination` (`alternate` | `winner_breaks` | `loser_breaks` | `first_breaks` | `lag_each_frame` | `by_schedule`, default `alternate`), `break_finish_requires_breaker` (default true — it's disputed between disciplines, which is why it's per match and not a constraint).
+- Rules read from the match's jsonb: `break_determination` (`alternate` | `winner_breaks` | `loser_breaks` | `lag_each_frame` | `by_schedule`, default `alternate`; `first_breaks` was removed on 28 Nov, migration `remove_first_breaks` — UV: never a rule). On screen they are Alternate, Winner Breaks, Loser Breaks, Lag on each frame and Pre-determined (UV's wording, 28 Nov; the labels live only in `BREAK_DETERMINATION`, `match-settings.js`), `break_finish_requires_breaker` (default true — it's disputed between disciplines, which is why it's per match and not a constraint).
 - `tbl_matches.status` is the lifecycle of play only (`scheduled`, `in_progress`, `complete`, `abandoned`). Whether a card is submitted, agreed or approved is worked out from `tbl_match_events` — see the next section.
 - Dummy match for UI work: `215b10ec-de44-4c61-a513-ab9768c43e72` (UV 3 – Linton 2, five frames, alternate breaks). Its `rules` carries every key (23 as of 22 Oct), because the page errors on a missing one by design.
 

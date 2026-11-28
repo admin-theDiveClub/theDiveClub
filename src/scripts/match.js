@@ -295,7 +295,6 @@
 				return i % 2 === 0 ? first : otherSide(first);
 			case 'winner_breaks': return prev && prev.winner_side ? prev.winner_side : first;
 			case 'loser_breaks':  return prev && prev.winner_side ? otherSide(prev.winner_side) : first;
-			case 'first_breaks':  return first;
 			default:
 				TDC.error(AREA, 'unknown break rule: ' + rule);
 				return null;
