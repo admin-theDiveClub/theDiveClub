@@ -86,3 +86,7 @@ What the real league data can tell, new spoke ideas, 2D pictures and the 3D idea
 ## 21 Nov (UV): which shape is which
 
 Wherever the player star shows (profile, Compare, home page, sandbox): **filled = actual stats, dotted = adjusted by the standards and starting frames**, the dotted line's corners solid and joined, its edges broken. The sandbox's "Show the raw star" switch is gone (the dotted line is always drawn). The league star is unchanged. The key for the grey standard and the yellow league average is under the "Leagues" heading, once.
+
+## 28 Nov (UV): the rating
+
+**Built:** one number, 0 to 10, two decimals, from the player star's adjusted rates, the five spokes equal, measured on the real rates (so UV's standards set where a standard player lands: 5.34). A badge on the profile picture, on the profile page only. How it is worked out: `docs/systems/players.md`, "The player's rating"; the why: DECISIONS 28 Nov.

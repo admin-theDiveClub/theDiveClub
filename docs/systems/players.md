@@ -86,6 +86,27 @@ Five spokes (win rate, own break, their break, break in, B&F), each measured aga
 
 **Checked:** rendered headless at 420 on the local copy, seeded through the real functions (two players, two finished matches with break results, one dry, one scratch, one not recorded), signed in through the local auth: your own profile (star and dashed raw star, Break in counted 5 of 6), someone else's Profile tab, Compare (one star, both colours, no raw). The no-data label checked on the sandbox. Not on a phone, not against production.
 
+### The player's rating (UV, 28 Nov; no migration)
+
+**A badge on the profile picture** (`#pp-rating`, `.pp-rating`), on the rim at 7:30 opposite the ID tick, on the profile page only (your own and anyone's; not Compare, nowhere else). One number, 0 to 10, two decimals.
+
+**Worked out** by `TDCStar.rating(counts, set, spokes)` in `player-star.js`, from the profile star's own counts and settings (all time, the five league spokes, the standards and starting frames applied: the dotted line's rates). `player.js` `renderRating`, run by `renderPeriod`.
+
+    rating = 10 × √( average of the five adjusted rates squared )
+
+| Player | Rating |
+|---|---|
+| No frames, or exactly on every standard (67, 50, 75, 40, 7) | 5.34 |
+| 100% on every spoke | 10.00 |
+
+- The five spokes count equally (UV). The real rates, not the drawn reach, so UV's standards set where a standard player lands (UV: "use the standards I set rather than 50%").
+- Squared and rooted rather than the star's area: the area depends on which spokes are neighbours, so reordering them would change everyone's rating.
+- A spoke with no data counts at its standard, where the star draws it.
+- Counted in the browser each time, never stored.
+- The badge's size follows the picture's (`--pp-pic-size`, now set on `.pp-pic-wrap` so the badge inherits it as the picture does), never under 12px.
+
+**Checked:** the formula in Node (a new player 5.34; 30 frames, 20 won, 15 lags won with 13 won, 7 of 15 on the opponent's break, 2 B&F gives 5.40); the badge rendered headless at 420 with the real stylesheets at the hero's usual size and at full size. Not against real profiles, not on a phone.
+
 **The league star (UV, 19 Nov, reworked 20 Nov; migrations `20261119180000` and `20261120080000`, test `088_player_profile_league_star`).** A star on **each Leagues row of a profile** (`.pp-team-star`, both halves of Compare) and on **each `/leagues/` card you are active in** (`.lc-star`, under the stat boxes; `leagues.js` `loadStars`). One player's frames in that league only, so the Stats period does not apply. It is **not the player star**: it has its own five spokes, drawn by the same `TDCStar` (`LEAGUE_SPOKES`), so it needs only who broke and who won, which every scorecard records (Break in is out, so no league star is "no data" for want of a break result).
 
 | # | Spoke | Counted as |

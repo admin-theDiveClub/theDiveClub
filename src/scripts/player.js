@@ -38,7 +38,7 @@
 	const el = (id) => document.getElementById(id);
 	const els = {
 		status: el('pp-status'), body: el('pp-body'),
-		pic: el('pp-pic'), verified: el('pp-verified'), name: el('pp-name'), full: el('pp-full'),
+		pic: el('pp-pic'), verified: el('pp-verified'), rating: el('pp-rating'), name: el('pp-name'), full: el('pp-full'),
 		actions: el('pp-actions'), views: el('pp-views'),
 		profile: el('pp-tab-profile'), cmpTab: el('pp-tab-cmp'),
 		aboutTitle: el('pp-about-title'), about: el('pp-about'), cAbout: el('pp-c-about'),
@@ -136,7 +136,7 @@
 		h.style.fontSize = '';
 		// One line's height for the picture while the name is measured, so the picture
 		// takes no more of the row than it will end up with.
-		els.pic.style.setProperty('--pp-pic-size', Math.round(parseFloat(getComputedStyle(h).lineHeight) || 0) + 'px');
+		els.pic.parentElement.style.setProperty('--pp-pic-size', Math.round(parseFloat(getComputedStyle(h).lineHeight) || 0) + 'px');
 		const room = h.clientWidth;
 		if (room && h.scrollWidth > room) {
 			const size = parseFloat(getComputedStyle(h).fontSize);
@@ -159,7 +159,7 @@
 			const next = Math.round(Math.min(names.getBoundingClientRect().height, cap));
 			if (!(next > 0) || next === size) break;
 			size = next;
-			els.pic.style.setProperty('--pp-pic-size', size + 'px');
+			els.pic.parentElement.style.setProperty('--pp-pic-size', size + 'px');
 		}
 	}
 	document.fonts.ready.then(() => { if (them) fitName(); });
@@ -558,8 +558,20 @@
 		box.replaceChildren(svg);   // no names or caption above it (UV, 20 Nov)
 	}
 
+	// The rating badge on the profile picture (UV, 28 Nov): the profiled player's
+	// rating from the profile star's own counts and settings, two decimals. On the
+	// profile's picture only; nowhere else on the site.
+	function renderRating() {
+		const r = TDCStar.rating(starCounts(them), STAR, SPOKES);
+		els.rating.textContent = r.toFixed(2);
+		els.rating.title = 'Rating, out of 10, from the star';
+		els.rating.setAttribute('aria-label', 'Rating ' + r.toFixed(2) + ' out of 10');
+		els.rating.hidden = false;
+	}
+
 	// Everything that is drawn from the frames, in every view.
 	function renderPeriod() {
+		renderRating();
 		for (const v of views) {
 			if (!v.vertical) renderStar(v);   // the star on the Profile tab; Compare has one across both halves
 		}

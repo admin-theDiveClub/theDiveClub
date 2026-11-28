@@ -426,5 +426,24 @@ const TDCStar = (() => {
 		return { svg, layers: out };
 	}
 
-	return { SPOKES, LEAGUE_SPOKES, EVERY, defaults, leagueSettings, leagueFrames, leagueSolid, allFrames, count, spoke, reach, frame, layer, markNoData, draw };
+	// The player's rating (UV, 28 Nov): one number, 0 to 10, from the star's
+	// adjusted rates (the dotted line: the standards and starting frames applied).
+	// The five spokes count equally (UV: winning is in there twice, through Win %
+	// and the two W | Brk spokes, and that is right). Measured on the real rates,
+	// not on the drawn reach, so UV's standards set where a standard player lands
+	// (67, 50, 75, 40, 7 gives 5.34), not a fixed halfway mark (UV, 28 Nov). The
+	// rates are squared, averaged and rooted: the size of an even shape as big
+	// overall as theirs, which does not change if the spokes are reordered, as the
+	// area would. A spoke with no data counts at its standard, where it is drawn.
+	function rating(c, set, sp) {
+		sp = sp || LEAGUE_SPOKES;
+		const sq = sp.map((s) => {
+			const v = spoke(c, s, set);
+			const r = v ? v.shown : set.std[s.key] / 100;
+			return r * r;
+		});
+		return 10 * Math.sqrt(sq.reduce((a, b) => a + b, 0) / sp.length);
+	}
+
+	return { SPOKES, LEAGUE_SPOKES, EVERY, defaults, leagueSettings, leagueFrames, leagueSolid, allFrames, count, spoke, reach, frame, layer, markNoData, draw, rating };
 })();
