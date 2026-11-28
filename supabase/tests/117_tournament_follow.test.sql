@@ -28,7 +28,7 @@ select is((select string_agg(e ->> 'display_name' || ':' || (e ->> 'status'), ',
 		from jsonb_array_elements(public.tdc_tournament_follow(:'cup') -> 'entrants') e),
 	'Fol Ann:confirmed,Fol Bob:confirmed,Fol Cat:interested', 'confirmed first, then interested, no one withdrawn');
 select ok(not (public.tdc_tournament_follow(:'cup') -> 'entrants' -> 0) ? 'first_name', 'no full names');
-select is((public.tdc_tournament_follow(:'cup')) ->> 'has_draw', 'false', 'no draw yet');
+select is((public.tdc_tournament_follow(:'cup')) ->> 'has_draw', 'true', 'two confirmed: the draw made itself (20261128155859)');
 select is((public.tdc_tournament_follow(:'cup')) ->> 'started', 'false', 'not started');
 select is((public.tdc_tournament_follow(:'cup')) ->> 'short_code', (select short_code from public.tbl_tournaments where id = :'cup'), 'the short code for the QR');
 select is((select f ->> 'discipline' || ' ' || (f ->> 'win_condition_type') || ' ' || (f ->> 'win_condition_target')
@@ -36,7 +36,7 @@ select is((select f ->> 'discipline' || ' ' || (f ->> 'win_condition_type') || '
 select tests.sign_out();
 
 select tests.sign_in(:'dee');
-select public.tdc_generate_draw(:'cup');
+select public.tdc_generate_draw(:'cup', p_replace => true);  -- made by seed over the draw that made itself (20261128155859)
 select tests.sign_out();
 select tests.sign_in(:'eve');
 select is((public.tdc_tournament_follow(:'cup')) ->> 'has_draw', 'true', 'the draw is made');

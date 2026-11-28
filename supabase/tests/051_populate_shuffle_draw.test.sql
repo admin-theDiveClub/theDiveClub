@@ -18,10 +18,10 @@ select tests.create_user('Fill P6') as p6 \gset
 
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Fill Draw', tests.rules()) as t \gset
-select public.tdc_update_tournament(:'t', p_progression => 'automatic', p_create_matches => 'automatic');
+select public.tdc_update_tournament(:'t', p_progression => 'automatic', p_create_matches => 'manual');
 select public.tdc_add_entrant(:'t', tests.player_of(u), 'confirmed')
 	from unnest(array[:'p1', :'p2', :'p3', :'p4', :'p5', :'p6']::uuid[]) u;
-select public.tdc_generate_draw(:'t', p_empty => true, p_size => 8);
+select public.tdc_generate_draw(:'t', p_replace => true, p_empty => true, p_size => 8);  -- over the draw that made itself (20261128155859)
 select tests.sign_out();
 
 -- ─── Filling ───
@@ -49,10 +49,17 @@ select is((select count(distinct e)::integer from public.tbl_tournament_fixtures
 		lateral (values (f.home_entrant_id), (f.away_entrant_id)) v(e)
 		where f.tournament_id = :'t' and f.round = 1 and e is not null), 6,
 	'six different people in the first round');
+-- Start round, as the director does: no match starts by itself (20261128155859).
+select tests.sign_in(:'dee');
+select public.tdc_create_fixture_match(f.id) from public.tbl_tournament_fixtures f
+	where f.tournament_id = :'t' and f.round = 1 and f.home_entrant_id is not null
+		and f.away_entrant_id is not null and f.match_id is null and f.advanced_entrant_id is null
+	order by f.position;
+select tests.sign_out();
 select is((select count(*)::integer from public.tbl_tournament_fixtures
 		where tournament_id = :'t' and round = 1 and home_source_type = 'entrant' and away_source_type = 'entrant'
 			and match_id is not null), 3,
-	'the three full matches started (automatic)');
+	'the three full matches started (Start round)');
 
 select tests.sign_in(:'dee');
 select public.tdc_populate_draw(:'t', true, true) as r \gset
@@ -93,10 +100,16 @@ select is((select count(*)::integer from public.tbl_deleted_matches
 		where summary like '%the draw was shuffled%'), 3,
 	'the three unplayed matches are deleted and recorded');
 select is((select count(*)::integer from public.tbl_tournament_fixtures
-		where tournament_id = :'t' and round = 1 and match_id is not null), 3,
-	'and the new pairs'' matches started');
+		where tournament_id = :'t' and round = 1 and match_id is not null), 0,
+	'and the new pairs wait for Start round');
 
 -- A frame played: no more shuffling.
+select tests.sign_in(:'dee');
+select public.tdc_create_fixture_match(f.id) from public.tbl_tournament_fixtures f
+	where f.tournament_id = :'t' and f.round = 1 and f.home_entrant_id is not null
+		and f.away_entrant_id is not null and f.match_id is null and f.advanced_entrant_id is null
+	order by f.position;
+select tests.sign_out();
 insert into public.tbl_frames (match_id, frame_no, winner_side, result_event, status)
 select match_id, 1, 'home', 'win', 'complete' from public.tbl_tournament_fixtures
 	where tournament_id = :'t' and round = 1 and match_id is not null order by position limit 1;
@@ -113,7 +126,7 @@ select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Fill Bye', tests.rules()) as b \gset
 select public.tdc_add_entrant(:'b', tests.player_of(u), 'confirmed')
 	from unnest(array[:'p1', :'p2', :'p3']::uuid[]) u;
-select public.tdc_generate_draw(:'b');
+select public.tdc_generate_draw(:'b', p_replace => true);  -- made by seed over the draw that made itself (20261128155859)
 -- Interested, filled with everyone not withdrawn: a confirmed late arrival is
 -- now placed by the draw itself (20261127175438), so Fill would find nobody.
 select public.tdc_add_entrant(:'b', tests.player_of(:'late'), 'interested');

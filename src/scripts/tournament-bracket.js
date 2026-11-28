@@ -1572,9 +1572,10 @@ TDCTournamentNav.panel('draw', () => {
 		// matches' rules in this round, the bracket's panel) and + Match.
 		if (!readOnly) {
 			const tools = node('div', 'dr-tools');
-			// Start round (UV, 27 Nov), on the first round: every match ready to
-			// play started at once, as Start match on each would.
-			const ready = first ? list.filter(startable).length : 0;
+			// Start round (UV, 27 Nov): every match ready to play started at
+			// once, as Start match on each would. On every round since 28 Nov
+			// (UV): no match starts by itself, so each round is started here.
+			const ready = list.filter(startable).length;
 			if (ready) {
 				const b = node('button', 'btn btn-primary btn-sm bracket-tool dr-start-round', 'Start round');
 				b.type = 'button';
@@ -1890,7 +1891,7 @@ TDCTournamentNav.panel('draw', () => {
 			}));
 		}
 		if (data.progression === 'manual') bits.push('Moved by hand');
-		if (data.create_matches === 'manual') bits.push('Matches started by hand');
+		// "Matches started by hand" went on 28 Nov: every tournament is (UV).
 
 		// Where it is played. A failure is said and the draw still shows.
 		const places = await supabaseClient.rpc('tdc_tournament_venue_list', { p_tournament_id: tournamentId });

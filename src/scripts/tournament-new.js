@@ -39,7 +39,7 @@
 		when: el('t-when'), venues: el('t-venues'), max: el('t-max'), fee: el('t-fee'),
 		entryMode: el('t-entry-mode'), entryModeHint: el('entry-mode-hint'),
 		paidConfirms: el('t-paid-confirms'), listed: el('t-listed'),
-		progression: el('t-progression'), createMatches: el('t-create-matches'),
+		progression: el('t-progression'),
 		main: el('settings-main'), rest: el('settings-rest'),
 		create: el('create-btn'), status: el('create-status')
 	};
@@ -251,8 +251,9 @@
 			p_paid_confirms: els.paidConfirms.checked,
 			// On shares the poster too, in the same call (UV, 5 Nov).
 			p_is_listed: els.listed.checked,
-			p_progression: els.progression.value,
-			p_create_matches: els.createMatches.value
+			// Matches are always started by hand since 28 Nov (UV): no
+			// Starting matches choice, so p_create_matches is left out.
+			p_progression: els.progression.value
 		}), els.status);
 
 		if (error) {

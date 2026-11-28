@@ -53,8 +53,9 @@ select tests.sign_in(:'owner');
 -- ─── The poster ───
 
 select tests.sign_out();
-select is((select count(*)::integer from public.tbl_tournament_posters where tournament_id = :'cup'), 0,
-	'saving a list makes no poster where there was none');
+-- Every tournament has its poster from creation (UV, 28 Nov; 20261128153158).
+select is((select count(*)::integer from public.tbl_tournament_posters where tournament_id = :'cup'), 1,
+	'saving a list makes no second poster');
 select tests.sign_in(:'owner');
 
 select public.tdc_publish_poster(:'cup');
@@ -62,8 +63,8 @@ select is((select snapshot -> 'venues' -> 1 ->> 'name' from public.tdc_tournamen
 select public.tdc_set_tournament_venues(:'cup', array[:'one']::uuid[]);
 select is((select jsonb_array_length(snapshot -> 'venues') from public.tdc_tournament_poster(:'cup')), 1, 'changing the list rebuilds the poster');
 select tests.sign_out();
-select is((select is_public from public.tbl_tournament_posters where tournament_id = :'cup'), false,
-	'and rebuilding does not share it');
+select is((select is_public from public.tbl_tournament_posters where tournament_id = :'cup'), true,
+	'and rebuilding leaves it shared, as it was');
 select tests.sign_in(:'owner');
 
 

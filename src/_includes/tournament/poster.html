@@ -7,24 +7,22 @@
 <h1>Poster settings</h1>
 
 {% comment %}
-	The poster. Nothing about a tournament is readable by anybody outside
-	the app until a poster is generated and shared — and the two are
-	separate acts, so a TD can build one, read the text out of it for a
-	designer, and never make it public.
+	The poster. Shared by default (UV, 28 Nov): every tournament has one from
+	the moment it is created, and anyone with the link can open it until the
+	TD hides it. Hidden, only the people running it can open it.
 
 	The poster is live (UV, 24 Nov): it shows everything, names and the draw
-	included, as it is when it is opened. So there is nothing to choose and no
-	Regenerate; Generate shows only while there is no poster yet.
+	included, as it is when it is opened. So there is nothing to choose and
+	nothing to generate.
 {% endcomment %}
 <div class="panel" id="poster-panel">
 	<h2>The poster</h2>
-	<p class="muted" id="poster-state">No poster yet.</p>
+	<p class="muted" id="poster-state"></p>
 	<div class="hint">Results that have not been published are marked as not confirmed.</div>
 
 	<div class="btn-row">
-		<button type="button" class="btn btn-primary btn-sm" id="poster-build">Generate</button>
 		<button type="button" class="btn btn-secondary btn-sm" id="poster-share" hidden>Share it</button>
-		<button type="button" class="btn btn-danger btn-sm" id="poster-unshare" hidden>Stop sharing</button>
+		<button type="button" class="btn btn-danger btn-sm" id="poster-unshare" hidden>Hide poster</button>
 		<a class="btn btn-secondary btn-sm" id="poster-open" href="#" hidden>Open it</a>
 	</div>
 

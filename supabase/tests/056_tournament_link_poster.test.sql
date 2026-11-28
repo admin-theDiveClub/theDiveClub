@@ -12,27 +12,27 @@ select public.tdc_create_tournament('Link Night', tests.rules()) as t \gset
 select public.tdc_add_entrant(:'t', tests.player_of(:'p1'), 'confirmed');
 select tests.sign_out();
 
--- No poster yet: nobody can open one.
+-- Shared from creation (UV, 28 Nov; 20261128153158): both can open it.
 select tests.sign_in(:'p1');
-select is((select poster_open from public.tdc_my_tournaments() where id = :'t'), false, 'no poster: the player cannot open one');
+select is((select poster_open from public.tdc_my_tournaments() where id = :'t'), true, 'a new tournament: the player can open its poster');
 select tests.sign_out();
 select tests.sign_in(:'dee');
-select is((select poster_open from public.tdc_my_tournaments() where id = :'t'), false, 'no poster: nor can the director');
+select is((select poster_open from public.tdc_my_tournaments() where id = :'t'), true, 'and so can the director');
 
--- Built, not shared: the director can, the player cannot.
-select public.tdc_publish_poster(:'t');
-select is((select poster_open from public.tdc_my_tournaments() where id = :'t'), true, 'an unshared poster opens for the director');
+-- Hidden: the director can, the player cannot.
+select public.tdc_unpublish_poster(:'t');
+select is((select poster_open from public.tdc_my_tournaments() where id = :'t'), true, 'a hidden poster opens for the director');
 select tests.sign_out();
 select tests.sign_in(:'p1');
 select is((select poster_open from public.tdc_my_tournaments() where id = :'t'), false, 'but not for the player');
 select tests.sign_out();
 
--- Shared: the player can.
+-- Shared again: the player can.
 select tests.sign_in(:'dee');
 select public.tdc_publish_poster(:'t', p_public => true);
 select tests.sign_out();
 select tests.sign_in(:'p1');
-select is((select poster_open from public.tdc_my_tournaments() where id = :'t'), true, 'a shared poster opens for the player');
+select is((select poster_open from public.tdc_my_tournaments() where id = :'t'), true, 'shared again, it opens for the player');
 select tests.sign_out();
 
 select * from finish();

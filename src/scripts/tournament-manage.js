@@ -431,9 +431,9 @@ TDCTournamentNav.panel('entrants', () => {
 		els.entrySettings.hidden = readOnly;
 
 		// The poster, which is the one page meant to be opened by somebody who
-		// is not signed in. It shows nothing until a poster has been generated
-		// and shared, which is what Poster settings is for — so the hint says
-		// so rather than letting a TD share a link to an empty page.
+		// is not signed in. Shared by default (UV, 28 Nov); the hint below says
+		// when the TD has hidden it, rather than letting them share a link to
+		// an empty page.
 		const url = await TDC.shortUrl(AREA, 'tournament', tournamentId, els.status);
 		if (url) els.entryLink.value = url;
 	}
@@ -443,11 +443,10 @@ TDCTournamentNav.panel('entrants', () => {
 	// ─────────────────────────────────────────────────────────────────
 	// Whether the link opens anything yet
 	//
-	// The link above opens the poster, which shows nothing until it has been
-	// generated and shared. Both are done on the Poster settings page now (UV,
-	// 24 Nov; tournament-poster-settings.js), so the hint says where, rather
-	// than letting a TD share a link to an empty page. The words are the poster
-	// panel's, which was here until then.
+	// The link above opens the poster, shared by default since 28 Nov (UV)
+	// and hidden only on the Poster settings page (tournament-poster-settings.js),
+	// so the hint says where to share it again, rather than letting a TD share
+	// a link to an empty page.
 	// ─────────────────────────────────────────────────────────────────
 
 	async function loadPoster() {
@@ -456,11 +455,9 @@ TDCTournamentNav.panel('entrants', () => {
 		});
 		if (error) { TDC.showSupabaseError(AREA, error, els.status); return; }
 		const row = (data || [])[0];
-		els.entryLinkHint.textContent = !row
-			? 'This link shows nothing until you generate a poster and share it, in Manage › Poster settings.'
-			: row.is_public
-				? 'Anyone can open this. Entering needs an account with a confirmed email address.'
-				: 'Only you can open this until you share the poster, in Manage › Poster settings.';
+		els.entryLinkHint.textContent = row && row.is_public
+			? 'Anyone can open this. Entering needs an account with a confirmed email address.'
+			: 'The poster is hidden, so only the people running this tournament can open this. Share it again in Manage › Poster settings.';
 	}
 
 	// ─────────────────────────────────────────────────────────────────

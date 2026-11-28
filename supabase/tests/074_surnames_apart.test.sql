@@ -34,7 +34,7 @@ select public.tdc_create_tournament('Sur Draw', tests.rules()) as t \gset
 select is((select surname from public.tdc_search_entrants(:'t', 'Sur Ann', 5)), 'van der Merwe', 'entrant search: the surname');
 select public.tdc_add_entrant(:'t', tests.player_of(:'ann'), 'confirmed');
 select public.tdc_add_entrant(:'t', tests.player_of(:'bob'), 'confirmed');
-select public.tdc_generate_draw(:'t');
+select public.tdc_generate_draw(:'t', p_replace => true);  -- made by seed over the draw that made itself (20261128155859)
 -- Seeds settle Ann first by name, so she is home.
 select is((select home_surname || '|' || coalesce(away_surname, 'none') from public.tdc_tournament_draw(:'t') where round = 1),
 	'van der Merwe|none', 'the draw: a surname for each side');

@@ -114,6 +114,8 @@ select public.tdc_set_short_code('tournament', :'t2', 'OLDONE');
 select public.tdc_set_short_code('tournament', :'t2', 'NEWONE');
 select is(public.tdc_short_code_status('tournament', :'t1', 'OLDONE'), 'available', 'an old code is released at once');
 select is(public.tdc_resolve_short_code('T-OLDONE') ->> 'reason', 'not_found', 'and its link stops working');
+-- Shared from creation (UV, 28 Nov; 20261128153158), so hidden for the test below.
+select public.tdc_unpublish_poster(:'t2');
 select tests.sign_out();
 
 -- ─── Where a tournament's code goes ───
@@ -121,7 +123,7 @@ select tests.sign_out();
 select tests.sign_in_anon();
 select is(public.tdc_resolve_short_code('T-BC26') ->> 'path', '/tournaments/poster/?t=' || :'t1', 'signed out: the poster');
 select is(public.tdc_resolve_short_code('t-bc26') ->> 'path', '/tournaments/poster/?t=' || :'t1', 'capitals do not matter');
-select is(public.tdc_resolve_short_code('T-NEWONE') ->> 'reason', 'poster_not_shared', 'a poster not shared says so');
+select is(public.tdc_resolve_short_code('T-NEWONE') ->> 'reason', 'poster_not_shared', 'a hidden poster says so');
 select ok(public.tdc_resolve_short_code('T-NEWONE')::text !~ 'Link Hidden', 'without naming the tournament');
 select is(public.tdc_short_link('tournament', :'t1') ->> 'code', 'T-BC26', 'anyone on the poster can read the code to share');
 select is(public.tdc_short_link('tournament', :'t1') ->> 'set_by', null, 'but not who set it');

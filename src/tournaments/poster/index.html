@@ -20,7 +20,8 @@ extraScripts:
 	It reads one function, tdc_tournament_poster, which builds one vetted shape
 	of the tournament live when it is read (UV, 24 Nov; migration
 	20261124210356), names and draw always in. anon can reach that function and
-	nothing else; it shows nothing until the poster is shared.
+	nothing else; it shows nothing while the TD has hidden the poster (shared
+	by default since 28 Nov, UV).
 
 	Because a visitor may be signed out, this page uses TDC.getSession and not
 	TDC.requireSession: everything above the entry buttons renders for a
@@ -42,7 +43,7 @@ extraScripts:
 	{% endcomment %}
 	<div id="nothing" hidden>
 		<h1>Nothing here</h1>
-		<p class="muted">This tournament has no poster, or whoever is running it has not shared one.</p>
+		<p class="muted">This tournament does not exist, or whoever is running it has hidden its poster.</p>
 		<div class="link-row">
 			<a href="/tournaments/">Tournaments</a>
 		</div>
@@ -75,11 +76,11 @@ extraScripts:
 		</section>
 
 		{% comment %}
-			The TD's own view of a poster they have not shared yet. A stranger
+			The TD's own view of a poster they have hidden. A stranger
 			never sees this because the function returns nothing to them.
 		{% endcomment %}
 		<div class="panel" id="p-private" hidden>
-			<p><strong>Not shared.</strong> Only you can see this page. Share it from the Entrants tab to let anyone open it.</p>
+			<p><strong>Hidden.</strong> Only the people running this tournament can see this page. Share it again in Manage › Poster settings to let anyone open it.</p>
 		</div>
 
 		{% comment %}

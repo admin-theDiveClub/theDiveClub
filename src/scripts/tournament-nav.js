@@ -20,8 +20,8 @@
 //
 // The Poster is not a tab (UV, 5 Nov): it is the one page a signed-out
 // visitor can open, so it keeps its own address and is a link at the end of
-// the bar: always for the people running it, for anybody else once it is
-// shared (tdc_tournament_poster returns nothing to them until it is).
+// the bar: always for the people running it, for anybody else unless it is
+// hidden (tdc_tournament_poster returns nothing to them while it is).
 //
 // The bottom bar (UV, 24 Nov; docs/ui-list.md item 3), as a league's: Poster,
 // Draw and Rules, an icon over each word, in a bar fixed to the foot of the

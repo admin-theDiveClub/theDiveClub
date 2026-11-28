@@ -90,7 +90,7 @@ select ok((select series_id = :'t'::uuid from public.tbl_tournaments where id = 
 
 -- 3. The history. Ann beats Ben in the first tournament's final.
 select tests.sign_in(:'dee');
-select public.tdc_generate_draw(:'t', p_confirmed_only => true);
+select public.tdc_generate_draw(:'t', p_confirmed_only => true, p_replace => true);  -- over the draw that made itself (20261128155859)
 select tests.sign_out();
 select id as fx from public.tbl_tournament_fixtures where tournament_id = :'t' and bracket = 'main' order by round desc limit 1 \gset
 update public.tbl_tournament_fixtures

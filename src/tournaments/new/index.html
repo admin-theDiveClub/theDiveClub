@@ -75,15 +75,10 @@ extraScripts:
 			<div class="hint">You can always move anybody by hand, in either setting.</div>
 		</div>
 
-		<div class="field">
-			<label for="t-create-matches">Starting matches</label>
-			<select id="t-create-matches">
-				<option value="automatic">Start as soon as both players are known</option>
-				<option value="manual">I will start each one when a table is free</option>
-			</select>
-			<div class="hint">On "I will start each one", nobody can score a match until you start it.</div>
-		</div>
-
+		{% comment %}
+			No Starting matches choice since 28 Nov (UV): a match is always
+			started by the director, Start match or Start round on the draw.
+		{% endcomment %}
 		{% comment %}
 			How people get in. Both of these can be changed later on the
 			entrants page for as long as entries are open — they are here so a

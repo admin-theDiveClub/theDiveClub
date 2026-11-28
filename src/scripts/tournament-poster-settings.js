@@ -16,7 +16,7 @@ TDCTournamentNav.panel('poster-settings', () => {
 	const el = (id) => document.getElementById(id);
 	const els = {
 		posterState: el('poster-state'),
-		posterBuild: el('poster-build'), posterShare: el('poster-share'),
+		posterShare: el('poster-share'),
 		posterUnshare: el('poster-unshare'), posterOpen: el('poster-open'),
 		posterStatus: el('poster-status'),
 		textBox: el('pt-text-box'), text: el('pt-text'), copy: el('pt-copy'), textStatus: el('pt-status')
@@ -38,9 +38,9 @@ TDCTournamentNav.panel('poster-settings', () => {
 	// ─────────────────────────────────────────────────────────────────
 	// The poster
 	//
-	// Generating and sharing are separate, so a TD can build a poster to read
-	// the text out of it without making anything public. Nothing about a
-	// tournament is readable outside the app until "Share it" is pressed.
+	// Shared by default (UV, 28 Nov; migration 20261128153158): every
+	// tournament has its poster from creation, and anyone with the link can
+	// open it until the TD presses Hide poster. Share it undoes that.
 	// ─────────────────────────────────────────────────────────────────
 
 	async function loadPoster() {
@@ -49,8 +49,7 @@ TDCTournamentNav.panel('poster-settings', () => {
 		});
 		if (error) { TDC.showSupabaseError(AREA, error, els.posterStatus); return; }
 
-		// The TD sees their own unshared poster, so a row here means one
-		// exists — shared or not.
+		// The TD sees their own hidden poster too, so a row is always here.
 		const row = (data || [])[0];
 		renderPoster(row);
 	}
@@ -58,14 +57,12 @@ TDCTournamentNav.panel('poster-settings', () => {
 	function renderPoster(row) {
 		els.posterOpen.href = posterUrl();
 
+		// Every tournament has a poster since 28 Nov, so none is a fault.
 		if (!row) {
-			els.posterState.textContent =
-				'No poster yet. Generate one to get the text for a designer, or to share the tournament.';
-			els.posterBuild.hidden = false;
+			TDC.error(AREA, 'this tournament has no poster, which should not happen. Reload the page; if it stays, tell the club.', null, els.posterStatus);
 			els.posterShare.hidden = true;
 			els.posterUnshare.hidden = true;
 			els.posterOpen.hidden = true;
-			// The text is written from a poster, so none until there is one.
 			els.textBox.hidden = true;
 			return;
 		}
@@ -73,10 +70,9 @@ TDCTournamentNav.panel('poster-settings', () => {
 		// Live (UV, 24 Nov): no date it was made, no Regenerate.
 		els.posterState.textContent = row.is_public
 			? 'Shared. Anyone with the link can see this poster. It is always up to date.'
-			: 'Not shared — only you can open it. It is always up to date.';
+			: 'Hidden — only the people running this tournament can open it. It is always up to date.';
 
 		const snap = row.snapshot || {};
-		els.posterBuild.hidden = true;
 		els.posterShare.hidden = row.is_public;
 		els.posterUnshare.hidden = !row.is_public;
 		els.posterOpen.hidden = false;
@@ -88,7 +84,7 @@ TDCTournamentNav.panel('poster-settings', () => {
 
 	const posterWriter = TDC.writer({
 		area: AREA, status: els.posterStatus,
-		// Stopping sharing turns Visible to public off; the Settings tab
+		// Hiding the poster turns Visible to public off; the Settings tab
 		// reads it again when it is shown.
 		reload: async () => {
 			await loadPoster();
@@ -103,12 +99,6 @@ TDCTournamentNav.panel('poster-settings', () => {
 
 	// The poster always shows everything now (UV, 24 Nov: "All"); the stored
 	// choices are kept true so nothing reading them says otherwise.
-	els.posterBuild.addEventListener('click', () => poster('Generating', {
-		fn: 'tdc_publish_poster',
-		params: { p_include_entrants: true, p_include_draw: true },
-		done: 'Poster made.'
-	}));
-
 	els.posterShare.addEventListener('click', () => poster('Sharing', {
 		fn: 'tdc_publish_poster',
 		params: { p_include_entrants: true, p_include_draw: true, p_public: true },
@@ -116,8 +106,8 @@ TDCTournamentNav.panel('poster-settings', () => {
 	}));
 
 	els.posterUnshare.addEventListener('click', () => {
-		if (!confirm('Stop sharing this poster?\n\nThe link will show nothing to anybody but you. The poster itself is kept.')) return;
-		poster('Stopping', { fn: 'tdc_unpublish_poster', done: 'No longer shared.' });
+		if (!confirm('Hide this poster?\n\nThe link will show nothing to anybody but the people running this tournament, and it comes off the public list. You can share it again at any time.')) return;
+		poster('Hiding', { fn: 'tdc_unpublish_poster', done: 'Hidden.' });
 	});
 
 	els.copy.addEventListener('click', async () => {

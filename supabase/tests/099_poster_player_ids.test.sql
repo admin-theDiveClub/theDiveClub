@@ -15,7 +15,7 @@ select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Ids Night', tests.rules()) as t \gset
 select public.tdc_add_entrant(:'t', tests.player_of(u), 'confirmed')
 	from unnest(array[:'p1', :'p2', :'p3', :'p4']::uuid[]) u;
-select public.tdc_generate_draw(:'t');
+select public.tdc_generate_draw(:'t', p_replace => true);  -- made by seed over the draw that made itself (20261128155859)
 select public.tdc_publish_poster(:'t', p_include_entrants => true, p_include_draw => true, p_public => true) as snap \gset
 -- Built without names or the draw: no ids for them either.
 select public.tdc_publish_poster(:'t', p_include_entrants => false, p_include_draw => false) as bare \gset

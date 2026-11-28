@@ -120,10 +120,11 @@
 		<button type="button" class="btn btn-secondary btn-sm" id="shuffle" hidden>Shuffle the first round</button>
 	</div>
 	{% comment %}
-		The draw follows the confirmed players by itself until play starts
-		(UV, 27 Nov; private.tdc_follow_entrants, 20261127175438).
+		The draw makes itself and follows the confirmed players until the
+		first match is started (UV, 27 and 28 Nov; private.tdc_follow_entrants,
+		20261127175438, 20261128155859).
 	{% endcomment %}
-	<div class="hint">Once made, the draw follows the confirmed players until the first match is started: a player confirmed takes the first open place and one no longer confirmed comes out. A player with no open place waits for you to put them in.</div>
+	<div class="hint">The draw makes itself once two players are confirmed, and follows the confirmed players until you start the first match: a player confirmed takes the first open place, a full draw grows to the next size (any shuffle is lost), and one no longer confirmed comes out. No match starts by itself: press Start round on a round when the tables are free.</div>
 </details>
 
 {% comment %}

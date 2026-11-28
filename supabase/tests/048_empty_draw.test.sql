@@ -18,7 +18,7 @@ select tests.create_user('Empty Cal') as cal \gset
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Empty Draw', tests.rules()) as t \gset
 select public.tdc_update_tournament(:'t', p_third_place => true,
-	p_progression => 'automatic', p_create_matches => 'automatic');
+	p_progression => 'automatic', p_create_matches => 'manual');
 select public.tdc_add_entrant(:'t', tests.player_of(:'ann'), 'confirmed') as e_ann \gset
 select public.tdc_add_entrant(:'t', tests.player_of(:'bob'), 'confirmed') as e_bob \gset
 select tests.sign_out();
@@ -46,7 +46,7 @@ select tests.sign_out();
 -- ─── The shape ───
 
 select tests.sign_in(:'dee');
-select is(public.tdc_generate_draw(:'t', p_empty => true, p_size => 8), 0,
+select is(public.tdc_generate_draw(:'t', p_replace => true, p_empty => true, p_size => 8), 0,  -- over the draw that made itself (20261128155859)
 	'an empty draw of 8 is made, with nobody in it');
 select public.tdc_resolve_draw(:'t');
 select tests.sign_out();
@@ -75,8 +75,9 @@ select is((select count(*)::integer from public.tbl_tournament_fixtures
 select is((select count(*)::integer from public.tbl_tournament_fixtures
 		where tournament_id = :'t' and match_id is not null), 0,
 	'resolving starts nothing');
+-- The seeds are the ones the draw that made itself set (20261128155859).
 select is((select count(*)::integer from public.tbl_tournament_entrants
-		where tournament_id = :'t' and seed is not null), 0,
+		where tournament_id = :'t' and seed is not null), 2,
 	'the seeds are left alone');
 
 -- ─── Filled by hand ───
@@ -93,11 +94,12 @@ select is((select match_id from public.tbl_tournament_fixtures where id = :'r1m1
 select tests.sign_in(:'dee');
 select public.tdc_swap_fixture_player(:'r1m1', 'away', :'e_bob', true);
 select tests.sign_out();
-select isnt((select match_id from public.tbl_tournament_fixtures where id = :'r1m1'), null,
-	'both sides filled: its match starts');
+-- No match starts by itself since 20261128155859: the director starts it.
+select is((select match_id from public.tbl_tournament_fixtures where id = :'r1m1'), null,
+	'both sides filled: no match starts by itself');
 select is((select count(*)::integer from public.tbl_tournament_fixtures
-		where tournament_id = :'t' and match_id is not null), 1,
-	'and only that one');
+		where tournament_id = :'t' and match_id is not null), 0,
+	'nor any other');
 
 -- ─── A populated draw is unchanged ───
 
@@ -106,7 +108,7 @@ select public.tdc_create_tournament('Filled Draw', tests.rules()) as f \gset
 select public.tdc_add_entrant(:'f', tests.player_of(:'ann'), 'confirmed');
 select public.tdc_add_entrant(:'f', tests.player_of(:'bob'), 'confirmed');
 select public.tdc_add_entrant(:'f', tests.player_of(:'cal'), 'confirmed');
-select is(public.tdc_generate_draw(:'f'), 3, 'a filled draw takes the three confirmed');
+select is(public.tdc_generate_draw(:'f', p_replace => true), 3, 'a filled draw takes the three confirmed');  -- over the draw that made itself (20261128155859)
 select tests.sign_out();
 
 select is((select count(*)::integer from public.tbl_tournament_fixtures

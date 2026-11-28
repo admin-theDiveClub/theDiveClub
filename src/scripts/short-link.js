@@ -32,7 +32,7 @@
 		not_found: ['Link not found', `Nothing has the code ${code.toUpperCase()}. It may be mistyped, or whoever set it may have changed it.`],
 		no_player: ['Player not found', 'Nobody has this link. It may be mistyped, or they may have changed their name.'],
 		no_such_match: ['Match not found','That league or tournament has no match with this number. It may be mistyped, or the match may have been removed.'],
-		poster_not_shared: ['Not shared yet', 'This tournament has not shared its poster yet. Ask whoever sent you the link, or try again later.'],
+		poster_not_shared: ['Poster hidden', 'Whoever runs this tournament has hidden its poster. Ask whoever sent you the link, or try again later.'],
 		no_season: ['No season yet', 'This league has not started a season yet. Try again later.'],
 		offline: ['You are offline', 'This link needs a connection. Try again when you are back online.'],
 		failed: ['Could not open this link', 'Something went wrong checking this link. Try again in a moment.']

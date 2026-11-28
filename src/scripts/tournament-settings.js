@@ -53,8 +53,7 @@ TDCTournamentNav.panel('settings', () => {
 		head: el('ts-head'), meta: el('ts-meta'),
 		name: el('ts-name'), format: el('ts-format'), formatHint: el('ts-format-hint'),
 		when: el('ts-when'), venues: el('ts-venues'), max: el('ts-max'), fee: el('ts-fee'),
-		progression: el('ts-progression'), createMatches: el('ts-create-matches'),
-		createMatchesHint: el('ts-create-matches-hint'),
+		progression: el('ts-progression'),
 		thirdPlace: el('ts-third-place'), thirdPlaceHint: el('ts-third-place-hint'),
 		entryMode: el('ts-entry-mode'), entryModeHint: el('ts-entry-mode-hint'),
 		paidConfirms: el('ts-paid-confirms'), listed: el('ts-listed'), listedHint: el('ts-listed-hint'),
@@ -104,11 +103,6 @@ TDCTournamentNav.panel('settings', () => {
 			? 'Fixed now there is a draw. Clear the draw to change it.'
 			: (FORMAT_HINT[els.format.value] || '');
 		els.entryModeHint.textContent = ENTRY_HINT[els.entryMode.value] || '';
-		els.createMatchesHint.textContent = els.createMatches.value === 'manual'
-			// The thing UV hit: a player could not score because no match
-			// existed, and nothing on the page said so.
-			? 'Nobody can score a match until you press Start match on it.'
-			: 'A match starts on its own once both players are known.';
 		els.thirdPlaceHint.textContent = drawn
 			? 'Fixed with the draw. Redraw on Generate the draw keeps it as it is.'
 			: 'Generated with the draw, so decide before you make it.';
@@ -135,7 +129,6 @@ TDCTournamentNav.panel('settings', () => {
 
 	els.format.addEventListener('change', () => { hints(); applyFormatToRules(); });
 	els.entryMode.addEventListener('change', hints);
-	els.createMatches.addEventListener('change', hints);
 
 	// ─── The ruleset ───
 	function setValue(def, raw) {
@@ -371,7 +364,6 @@ TDCTournamentNav.panel('settings', () => {
 		els.max.value = saved.max_entrants == null ? '' : saved.max_entrants;
 		els.fee.value = saved.entry_fee_credits || 0;
 		els.progression.value = saved.progression;
-		els.createMatches.value = saved.create_matches;
 		els.thirdPlace.checked = !!saved.third_place;
 		els.thirdPlace.disabled = drawn;
 		els.entryMode.value = saved.entry_mode;
@@ -457,7 +449,6 @@ TDCTournamentNav.panel('settings', () => {
 			p_clear_max_entrants: maxEntrants === null,
 			p_entry_fee_credits: fee,
 			p_progression: els.progression.value,
-			p_create_matches: els.createMatches.value,
 			p_entry_mode: els.entryMode.value,
 			p_paid_confirms: els.paidConfirms.checked,
 			p_is_listed: els.listed.checked

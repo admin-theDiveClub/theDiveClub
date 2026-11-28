@@ -17,7 +17,7 @@ select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Lag Draw', tests.rules('{"track_breaks": true}')) as t \gset
 select public.tdc_add_entrant(:'t', tests.player_of(:'ann'), 'confirmed');
 select public.tdc_add_entrant(:'t', tests.player_of(:'bob'), 'confirmed');
-select public.tdc_generate_draw(:'t');
+select public.tdc_generate_draw(:'t', p_replace => true);  -- made by seed over the draw that made itself (20261128155859)
 select fixture_id as f from public.tdc_tournament_draw(:'t') where round = 1 \gset
 select tests.sign_out();
 
@@ -48,7 +48,7 @@ select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Lag Plain', tests.rules()) as t2 \gset
 select public.tdc_add_entrant(:'t2', tests.player_of(:'ann'), 'confirmed');
 select public.tdc_add_entrant(:'t2', tests.player_of(:'bob'), 'confirmed');
-select public.tdc_generate_draw(:'t2');
+select public.tdc_generate_draw(:'t2', p_replace => true);  -- made by seed over the draw that made itself (20261128155859)
 select fixture_id as f2 from public.tdc_tournament_draw(:'t2') where round = 1 \gset
 select public.tdc_create_fixture_match(:'f2');
 select is((select track_breaks from public.tdc_tournament_draw(:'t2') where fixture_id = :'f2'), false,

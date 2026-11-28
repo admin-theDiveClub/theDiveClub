@@ -17,7 +17,7 @@ select public.tdc_create_tournament('Rm Comp', tests.rules()) as t \gset
 select public.tdc_add_entrant(:'t', tests.player_of(:'ann'), 'confirmed') as e_ann \gset
 select public.tdc_add_entrant(:'t', tests.player_of(:'bob'), 'confirmed') as e_bob \gset
 select public.tdc_add_entrant(:'t', tests.player_of(:'cy'), 'confirmed') as e_cy \gset
-select public.tdc_generate_draw(:'t');
+select public.tdc_generate_draw(:'t', p_replace => true);  -- made by seed over the draw that made itself (20261128155859)
 select tests.sign_out();
 
 -- The round-1 fixture with two players gets its match.

@@ -11,14 +11,19 @@ select tests.create_user('Move P2') as p2 \gset
 select tests.create_user('Move P3') as p3 \gset
 select tests.create_user('Move P4') as p4 \gset
 
--- Four players, moved on by hand, matches started by themselves; third place on.
+-- Four players, moved on by hand, the first round started; third place on.
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Move Night', tests.rules()) as t \gset
-select public.tdc_update_tournament(:'t', p_progression => 'manual', p_create_matches => 'automatic', p_third_place => true);
+select public.tdc_update_tournament(:'t', p_progression => 'manual', p_create_matches => 'manual', p_third_place => true);
 select public.tdc_add_entrant(:'t', tests.player_of(u), 'confirmed')
 	from unnest(array[:'p1', :'p2', :'p3', :'p4']::uuid[]) u;
-select public.tdc_generate_draw(:'t');
+select public.tdc_generate_draw(:'t', p_replace => true);  -- made by seed over the draw that made itself (20261128155859)
 select public.tdc_resolve_draw(:'t');
+-- Start round, as the director does: no match starts by itself (20261128155859).
+select public.tdc_create_fixture_match(f.id) from public.tbl_tournament_fixtures f
+	where f.tournament_id = :'t' and f.round = 1 and f.home_entrant_id is not null
+		and f.away_entrant_id is not null and f.match_id is null and f.advanced_entrant_id is null
+	order by f.position;
 select tests.sign_out();
 
 select id as sf1 from public.tbl_tournament_fixtures where tournament_id = :'t' and bracket = 'main' and round = 1 and position = 1 \gset
@@ -78,7 +83,7 @@ select public.tdc_create_tournament('Best Of Night', tests.rules('{"win_conditio
 select public.tdc_update_tournament(:'b', p_progression => 'manual', p_create_matches => 'manual');
 select public.tdc_add_entrant(:'b', tests.player_of(u), 'confirmed')
 	from unnest(array[:'p1', :'p2', :'p3', :'p4']::uuid[]) u;
-select public.tdc_generate_draw(:'b');
+select public.tdc_generate_draw(:'b', p_replace => true);  -- made by seed over the draw that made itself (20261128155859)
 select tests.sign_out();
 select id as bsf1 from public.tbl_tournament_fixtures where tournament_id = :'b' and bracket = 'main' and round = 1 and position = 1 \gset
 select id as bfin, case when home_source_ref = :'bsf1' then 'home' else 'away' end as bside

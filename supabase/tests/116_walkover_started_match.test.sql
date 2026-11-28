@@ -19,7 +19,7 @@ select public.tdc_add_entrant(:'t', tests.player_of(:'ann'), 'confirmed');
 select public.tdc_add_entrant(:'t', tests.player_of(:'bob'), 'confirmed');
 select public.tdc_add_entrant(:'t', tests.player_of(:'cat'), 'confirmed');
 select public.tdc_add_entrant(:'t', tests.player_of(:'dan'), 'confirmed');
-select public.tdc_generate_draw(:'t');
+select public.tdc_generate_draw(:'t', p_replace => true);  -- made by seed over the draw that made itself (20261128155859)
 select fixture_id as f1, home_entrant_id as f1_home from public.tdc_tournament_draw(:'t') where round = 1 and position = 1 \gset
 select fixture_id as f2, away_entrant_id as f2_away from public.tdc_tournament_draw(:'t') where round = 1 and position = 2 \gset
 select public.tdc_create_fixture_match(:'f1') as m1 \gset

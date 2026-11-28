@@ -67,9 +67,8 @@ TDCTournamentNav.panel('rules', () => {
 			['Going through', t.progression === 'manual'
 				? 'Whoever runs the tournament moves each winner into their next match.'
 				: 'The winner of a match goes through to their next match automatically.'],
-			['Starting a match', t.create_matches === 'manual'
-				? 'Whoever runs the tournament starts each match when a table is free.'
-				: 'A match starts as soon as both of its players are known.']
+			// Always by hand since 28 Nov (UV).
+			['Starting a match', 'Whoever runs the tournament starts each match, or a whole round at once, when tables are free.']
 		];
 		if (t.third_place) rows.push(['Third place', 'The two players who lose their semi-finals play off for third place.']);
 		rows.push(['Byes and walkovers', 'A player with a bye goes through without playing. Whoever runs the tournament can also award a match without it being played, for a walkover or a withdrawal.']);

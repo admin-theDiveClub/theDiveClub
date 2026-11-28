@@ -16,7 +16,7 @@ select public.tdc_create_tournament('Poster Night', tests.rules()) as t \gset
 select public.tdc_update_tournament(:'t', p_third_place => true);
 select public.tdc_add_entrant(:'t', tests.player_of(u), 'confirmed')
 	from unnest(array[:'p1', :'p2', :'p3', :'p4']::uuid[]) u;
-select public.tdc_generate_draw(:'t');
+select public.tdc_generate_draw(:'t', p_replace => true);  -- made by seed over the draw that made itself (20261128155859)
 -- The final (round 2 of 2) is a race to 7.
 select public.tdc_set_round_rules(:'t', 2, tests.rules('{"win_condition_target": 7}'), p_apply => true);
 select public.tdc_publish_poster(:'t', p_public => true) as snap \gset
