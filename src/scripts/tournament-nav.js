@@ -5,7 +5,7 @@
 // Since 24 Nov (UV) Manage's menu is nine pages in three headed groups (TABS);
 // see docs/systems/tournaments.md, "The admin pages, one job each".
 //
-// One page, /tournaments/bracket/?t=<tournament id>&tab=<rules|history|generate|run|entrants|officials|settings|format|entries|match-rules|poster-settings|next>:
+// One page, /tournaments/bracket/?t=<tournament id>&tab=<rules|history|generate|run|entrants|officials|settings|format|entries|match-rules|table-settings|poster-settings|next>:
 // Draw and Rules (everybody, as a player sees them) in the first pill; Run the draw, Entrants
 // and Settings (the people running it) in a second pill under it (UV, 10 Nov).
 // Run the draw is the Draw panel with its director's controls on, and managing()
@@ -69,6 +69,9 @@ const TDCTournamentNav = (() => {
 		['format', 'Format', true, 'settings', ['format'], 'Settings'],
 		['entries', 'Entries', true, 'settings', ['entries'], 'Settings'],
 		['match-rules', 'Match rules', true, 'settings', ['rules'], 'Settings'],
+		// A table format's columns and tie-breaks (28 Nov; UV: "a feature for
+		// the director"), the league's standings builder for a tournament.
+		['table-settings', 'Table', true, null, null, 'Settings'],
 		// Everything about the poster, and the text for a designer (UV, 24 Nov).
 		['poster-settings', 'Poster settings', true, null, null, 'Settings'],
 		// The next one of a recurring tournament, as a league's New season ends
@@ -78,7 +81,11 @@ const TDCTournamentNav = (() => {
 	// Shown only on a recurring tournament.
 	const RECURRING_ONLY = new Set(['history', 'next']);
 	let recurring = false;
-	const offered = (key) => !RECURRING_ONLY.has(key) || recurring;
+	// Shown only for a format with a table (28 Nov).
+	const TABLE_ONLY = new Set(['table-settings']);
+	const TABLE_FORMATS = new Set(['round_robin', 'groups_knockout', 'swiss']);
+	let tabled = false;
+	const offered = (key) => (!RECURRING_ONLY.has(key) || recurring) && (!TABLE_ONLY.has(key) || tabled);
 	// The bottom bar's icon for each (UV, 24 Nov), and its order: the Poster first.
 	const ICON = { poster: 'megaphone', draw: 'bracket', rules: 'document', history: 'history' };
 	const BAR = [['poster', 'Poster'], ['draw', 'Draw'], ['rules', 'Rules'], ['history', 'History']];
@@ -205,12 +212,13 @@ const TDCTournamentNav = (() => {
 		const [run, poster, row] = await Promise.all([
 			signedIn ? supabaseClient.rpc('tdc_may_run_tournament', { p_tournament_id: tournamentId }) : { data: false },
 			supabaseClient.rpc('tdc_tournament_poster', { p_tournament_id: tournamentId }),
-			signedIn ? supabaseClient.from('tbl_tournaments').select('is_recurring').eq('id', tournamentId).maybeSingle() : { data: null }
+			signedIn ? supabaseClient.from('tbl_tournaments').select('is_recurring, format').eq('id', tournamentId).maybeSingle() : { data: null }
 		]);
 		if (run.error) { TDC.showSupabaseError(AREA, run.error, document.getElementById('page-status')); return; }
 		if (poster.error) TDC.showSupabaseError(AREA, poster.error, document.getElementById('page-status'));
 		if (row.error) TDC.showSupabaseError(AREA, row.error, document.getElementById('page-status'));
 		recurring = !!(row.data && row.data.is_recurring);
+		tabled = !!(row.data && TABLE_FORMATS.has(row.data.format));
 		const iRunIt = run.data === true;
 		const posterRow = Array.isArray(poster.data) ? poster.data[0] : poster.data;
 

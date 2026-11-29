@@ -9,6 +9,8 @@ extraStyles:
 extraScripts:
   - /scripts/match-settings.js
   - /scripts/tournament-nav.js
+  - /scripts/league-standings-def.js
+  - /scripts/tournament-table.js
   - /scripts/tournament-bracket.js
   - /scripts/tournament-manage.js
   - /scripts/venue-picker.js
@@ -16,6 +18,8 @@ extraScripts:
   - /scripts/tournament-settings.js
   - /scripts/poster-words.js
   - /scripts/tournament-poster-settings.js
+  - /scripts/league-standings-edit.js
+  - /scripts/tournament-table-settings.js
   - /scripts/rules-doc.js
   - /scripts/tournament-rules.js
   - /scripts/tournament-history.js
@@ -52,6 +56,10 @@ extraScripts:
 
 	<div class="tournament-panel" data-tab="settings" data-title="Tournament Settings" hidden>
 {% include "tournament/settings.html" %}
+	</div>
+
+	<div class="tournament-panel" data-tab="table-settings" data-title="Table" hidden>
+{% include "tournament/table-settings.html" %}
 	</div>
 
 	<div class="tournament-panel" data-tab="poster-settings" data-title="Poster Settings" hidden>

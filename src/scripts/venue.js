@@ -58,7 +58,8 @@
 		single_elimination: 'Single elimination',
 		double_elimination: 'Double elimination',
 		round_robin: 'Round robin',
-		groups_knockout: 'Groups then knockout'
+		groups_knockout: 'Groups then knockout',
+		swiss: 'Swiss'
 	};
 	const STATUS = {
 		draft: 'Draft',

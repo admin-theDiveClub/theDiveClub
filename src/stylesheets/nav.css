@@ -19,6 +19,38 @@
    or that would lie along the top of the page. */
 .site-nav.is-hidden { transform: translateY(calc(-100% - var(--space-7))); }
 @media (prefers-reduced-motion: reduce) { .site-nav { transition: none; } }
+/* The tab left at the top while the bar is out of the way (nav.js, "Out of the way
+   until asked for"; UV, 28 Nov: the match stage and the finished match): a small
+   raised pill hanging from the top edge, under the notch, a chevron in it; a tap
+   brings the bar back. */
+.nav-peek {
+	position: fixed;
+	top: var(--nav-top);
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 99;
+	width: 3.5rem;
+	height: 1.25rem;
+	padding: 0;
+	border: 0;
+	border-radius: 0 0 var(--radius-md) var(--radius-md);
+	background: var(--bg-base);
+	box-shadow: var(--nm-raised);
+	color: var(--text-muted);
+	cursor: pointer;
+}
+.nav-peek[hidden] { display: none; }
+.nav-peek svg {
+	display: block;
+	width: 1.25rem;
+	height: 0.625rem;
+	margin: 0 auto;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
 /* The bar is solid, so that it stays readable over what scrolls under it, and its
    shadow alone draws its edge (UV, 7 Nov). The colour stays on the bar itself: Safari
    on an iPhone tints the strip round the Dynamic Island from the background colour of

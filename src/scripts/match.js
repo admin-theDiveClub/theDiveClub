@@ -97,7 +97,7 @@
 		timeBody: el('time-body'),
 		undoRow: el('undo-row'), undoSlide: el('undo-slide'),
 		tallTable: el('history-tall'), wideTable: el('history-wide'), historyLegend: el('history-legend'),
-		wideBox: el('history-wide-box'), tlLine: el('tl-line'), tlToggle: el('tl-toggle'), tlWidths: el('tl-widths'),
+		wideScroll: document.querySelector('#history-panel .history-scroll'), tlWidths: el('tl-widths'),
 		statsPanel: el('stats-panel'), playerStats: el('player-stats'), matchStats: el('match-stats'),
 		scrim: el('panel-scrim'),
 		panel: el('settings-panel'), panelClose: el('panel-close'),
@@ -112,7 +112,12 @@
 		cellMenuRow: el('cell-menu-row'), cellMenuHint: el('cell-menu-hint'),
 		matchPage: el('match-page'), resultView: el('result-view'),
 		resultScore: el('result-score'), resultLine: el('result-line'),
-		resultLabel: el('result-label'), resultFrames: el('result-frames'),
+		resultLabel: el('result-label'),
+		heroStage: el('hero-stage'), rvScroll: el('rv-scroll'), rvHome: el('rv-home'), rvAway: el('rv-away'),
+		rvWhere: el('rv-where'), rvCard: el('rv-card'), rvWidths: el('rv-widths'),
+		finalTall: el('final-tall'), finalWide: el('final-wide'), finalScroll: el('final-scroll'), finalKey: el('final-key'),
+		rvGraph: el('rv-graph'), rvStarsFold: el('rv-stars-fold'), rvStars: el('rv-stars'), rvStats: el('rv-stats'),
+		statsGrid: el('stats-grid'), liveGraph: el('live-graph'),
 		resultFacts: el('result-facts'), resultAgreed: el('result-agreed'),
 		resultActions: el('result-actions'), resultStatus: el('result-status')
 	};
@@ -1960,9 +1965,8 @@
 
 	// Landscape: frames across (headed 1, 2, 3 …), Total last. Each player's
 	// Break and Frame rows either side of a time row, the name down the side
-	// over its two rows. With the timeline on (design §9, an experiment) the
-	// time row marks each rack with a yellow tick at the frame's left edge and
-	// a grey line runs through every win (drawTimeline()).
+	// over its two rows. The frames' columns always fill the table (UV, 28 Nov):
+	// even, or each its share of the time (sizeWideCols()).
 	function renderWideTable() {
 		const t = els.wideTable;
 		t.replaceChildren();
@@ -1970,26 +1974,26 @@
 		const frames = MATCH.frames;
 		if (!frames.length && !play) return;
 		const breaks = MATCH.rules.track_breaks;
-		const tl = timelineOn();
 
-		// "By time" (the timeline's test variant): a frame's column is as wide
-		// as its rack and play took, with a floor so a quick frame still reads.
+		// Each frame's share of the width: even, or as long as its rack and play
+		// took (a frame with no times counts as the average one). sizeWideCols()
+		// turns the shares into widths that fill the table.
 		const lens = frames.map((f) => (rackSecs(f) || 0) + (frameSecs(f) || 0));
 		const known = lens.filter(Boolean);
-		const byTime = tl && widthsByTime() && known.length > 0;
-		const mean = byTime ? avgOf(known) : 0;
+		const byTime = widthsByTime() && known.length > 0;
+		const mean = known.length ? avgOf(known) : 1;
 		const cols = document.createElement('colgroup');
-		const col = (w) => {
+		const col = (cls, share) => {
 			const c = document.createElement('col');
-			if (w) c.style.width = w;
+			c.className = cls;
+			if (share) c.dataset.share = share;
 			return c;
 		};
-		cols.append(col(), col());
-		for (const len of lens) cols.append(col(byTime ? Math.max(44, Math.round((len || mean) / mean * 72)) + 'px' : null));
-		if (play) cols.append(col());
-		cols.append(col());
+		cols.append(col('c-name'), col('c-label'));
+		for (const len of lens) cols.append(col('c-frame', byTime ? (len || mean) : 1));
+		if (play) cols.append(col('c-play'));
+		cols.append(col('c-total'));
 		t.append(cols);
-		t.classList.toggle('timeline', tl);
 		t.classList.toggle('by-time', byTime);
 
 		const head = tr('row-head');
@@ -2034,10 +2038,9 @@
 			return rows;
 		};
 
-		// Rack in yellow over frame in green; with the timeline on, the rack at
-		// the frame's left edge over its tick and the frame time in the middle.
+		// Rack in yellow over frame in green.
 		const timeRow = tr('row-time');
-		timeRow.append(spanning('th', tl ? '' : 'Time', 'row-name', 2));
+		timeRow.append(spanning('th', 'Time', 'row-name', 2));
 		for (const f of frames) {
 			const c = cell('td', undefined, 'ht');
 			if (rackSecs(f) !== null) c.append(timeLine('t-rack', rackSecs(f)));
@@ -2059,73 +2062,63 @@
 		t.append(head, ...sideRows('home', ['break', 'frame']), timeRow, ...sideRows('away', ['frame', 'break']));
 	}
 
-	// ─── The timeline (design §9) ───
-	// An experiment: UV decides whether it stays. Landscape only. Whether it
-	// is drawn, and its column widths, are this viewer's choice, remembered
-	// in this browser when it can be.
+	// ─── The frames' widths (UV, 28 Nov) ───
+	// Even, or by time: this viewer's choice, remembered in this browser when it
+	// can be. The grey line through the wins and the timeline switch were taken
+	// out (UV, 28 Nov: "That line isn't necessary in the score table").
 	const TL_KEY = 'tdc.match.timeline';
 	let tlPrefs = (() => {
 		try { return JSON.parse(localStorage.getItem(TL_KEY)) || {}; } catch { return {}; }
 	})();
-	const timelineOn = () => tlPrefs.timeline !== false;
 	const widthsByTime = () => tlPrefs.widths === true;
 	function setTimelinePref(key, value) {
 		tlPrefs = Object.assign({}, tlPrefs, { [key]: value });
 		try { localStorage.setItem(TL_KEY, JSON.stringify(tlPrefs)); } catch { /* kept for this visit only */ }
 	}
 
-	// One smooth grey line behind the table: from the base line at the first
-	// rack tick, through every win dot above and below the time row (an
-	// abandoned frame's point is on the base line), and a dashed tail to the
-	// frame in play. A Catmull-Rom spline through the points, as Béziers.
-	function drawTimeline() {
-		const svg = els.tlLine;
-		svg.replaceChildren();
-		const t = els.wideTable;
-		const timeRow = t.querySelector('tr.row-time');
-		if (!timelineOn() || !timeRow || !els.wideBox.offsetWidth) return;
-
-		const box = els.wideBox.getBoundingClientRect();
-		const rowBox = timeRow.getBoundingClientRect();
-		const base = rowBox.top + rowBox.height / 2 - box.top;
-		const cells = [...timeRow.querySelectorAll('td.ht:not(.col-total)')];
-		if (!cells.length) return;
-		const centre = (r) => r.left + r.width / 2 - box.left;
-
-		const pts = [[cells[0].getBoundingClientRect().left - box.left, base]];
-		MATCH.frames.forEach((f, i) => {
-			const dot = t.querySelector(`.hw-dot[data-no="${f.no}"]`);
-			const r = (dot || cells[i]).getBoundingClientRect();
-			pts.push([centre(r), dot ? r.top + r.height / 2 - box.top : base]);
+	// Proportional widths (UV, 28 Nov: "must be proportional sizes so the table
+	// still fills the space and gradually cells get narrower"). The names, the
+	// frame in play and Total keep their own widths; the frames share the rest by
+	// their shares, none under COL_FLOOR. A column held at the floor gives its
+	// part of the room back to the others (filled like water), and only when
+	// every frame is at the floor does the table grow past its box and scroll.
+	const COL_FLOOR = 52;
+	function sizeTable(table, scroller) {
+		const fcols = [...table.querySelectorAll('col.c-frame')];
+		const room = scroller.clientWidth;
+		if (!fcols.length || !room) return;
+		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+		const fixed = { 'c-name': 5, 'c-label': 3.5, 'c-play': 3, 'c-total': 4 };
+		let used = 0;
+		for (const c of table.querySelectorAll('col')) {
+			const r = fixed[c.className];
+			if (r) { c.style.width = r * rem + 'px'; used += r * rem; }
+		}
+		const share = fcols.map((c) => parseFloat(c.dataset.share) || 1);
+		const avail = room - used;
+		const width = share.map(() => 0);
+		const floored = share.map(() => false);
+		for (let pass = 0; pass < share.length; pass++) {
+			const left = avail - COL_FLOOR * floored.filter(Boolean).length;
+			const weight = share.reduce((t, w, i) => t + (floored[i] ? 0 : w), 0);
+			let moved = false;
+			share.forEach((w, i) => {
+				if (floored[i]) { width[i] = COL_FLOOR; return; }
+				width[i] = weight > 0 ? left * w / weight : COL_FLOOR;
+				if (width[i] < COL_FLOOR) { floored[i] = true; moved = true; }
+			});
+			if (!moved) break;
+		}
+		let total = used;
+		fcols.forEach((c, i) => {
+			const w = Math.max(COL_FLOOR, width[i]);
+			c.style.width = w.toFixed(2) + 'px';
+			total += w;
 		});
-		const tail = cells.length > MATCH.frames.length;
-		if (tail) pts.push([centre(cells[MATCH.frames.length].getBoundingClientRect()), base]);
-		if (pts.length < 2) return;
-
-		const P = (i) => pts[Math.max(0, Math.min(pts.length - 1, i))];
-		const xy = (p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
-		const seg = (i) => {
-			const [p0, p1, p2, p3] = [P(i - 1), P(i), P(i + 1), P(i + 2)];
-			const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-			const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-			return ` C${xy(c1)} ${xy(c2)} ${xy(p2)}`;
-		};
-		const NS = 'http://www.w3.org/2000/svg';
-		const path = (d, cls) => {
-			const p = document.createElementNS(NS, 'path');
-			p.setAttribute('d', d);
-			p.setAttribute('class', cls);
-			svg.append(p);
-		};
-		svg.setAttribute('width', t.offsetWidth);
-		svg.setAttribute('height', t.offsetHeight);
-		svg.setAttribute('viewBox', `0 0 ${t.offsetWidth} ${t.offsetHeight}`);
-
-		const solid = tail ? pts.length - 2 : pts.length - 1;
-		let d = 'M' + xy(pts[0]);
-		for (let i = 0; i < solid; i++) d += seg(i);
-		if (solid > 0) path(d, 'tl-solid');
-		if (tail) path('M' + xy(pts[solid]) + seg(solid), 'tl-tail');
+		table.style.width = Math.max(room, Math.floor(total)) + 'px';
+	}
+	function sizeWideCols() {
+		sizeTable(els.wideTable, els.wideScroll);
 	}
 
 	function renderHistory() {
@@ -2136,13 +2129,12 @@
 		els.undoSlide.dataset.label = n ? `Slide to undo frame ${n}` : 'Slide to undo the last frame';
 		renderTallTable();
 		renderWideTable();
-		els.tlToggle.textContent = timelineOn() ? 'Timeline on' : 'Timeline off';
 		els.tlWidths.textContent = widthsByTime() ? 'Widths by time' : 'Widths even';
-		els.tlWidths.hidden = !timelineOn();
 		els.historyLegend.textContent = n
 			? 'Tap any cell to correct it; the score follows.'
 			: 'No frames played yet.';
-		drawTimeline();
+		sizeWideCols();
+		drawScoreGraph(els.liveGraph);
 		renderStats();
 	}
 
@@ -3222,6 +3214,9 @@
 	// ─────────────────────────────────────────────────────────────────
 
 	function renderAll() {
+		// A match on screen, the stage or the finished match: the bar out of the way
+		// until asked for (UV, 28 Nov; nav.js watches the mark, match.css the room)
+		document.body.setAttribute('data-nav-auto', '');
 		renderStage();
 		renderTimePanel();
 		renderHistory();
@@ -3582,46 +3577,572 @@
 		return row;
 	}
 
+	// ─── Less motion (prefs.js: data-motion on <html>, else the device's own) ───
+	function lessMotion() {
+		const m = document.documentElement.dataset.motion;
+		if (m === 'reduce') return true;
+		if (m === 'full') return false;
+		return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+	}
+
+	// ─────────────────────────────────────────────────────────────────
+	// The score over time (UV, 28 Nov: "a new time-score graph ... appropriate
+	// colours with key and animations")
+	//
+	// Both sides' frames won (up) against the time since the first rack
+	// (across), a step at the end of every frame won. Home green and solid,
+	// away cream and dashed, the colours the stars give two players. Green and
+	// cream are close for someone colour-blind, so the away side also has the
+	// dash, hollow markers and its name at the end of its line, never colour
+	// alone. A golden break's marker is ringed yellow and a break & finish's
+	// green, as in the frame history. Frames with no times (entered after the
+	// fact) are spaced one a step, the axis then reading frames, not time.
+	//
+	// Drawn into any box (the live page's fold and the finished match's), again
+	// on every render and when the box changes size. The lines draw in from the
+	// left the first time the box is seen, and after that only the part added
+	// since (a new frame on the live page); none of it under less motion. A
+	// pointer over it shows that frame's score (the crosshair and its line).
+	// ─────────────────────────────────────────────────────────────────
+
+	function graphData() {
+		const frames = MATCH.frames;
+		const first = frames[0];
+		const t0 = first ? (first.rack_started_at || first.started_at) : null;
+		const timed = !!t0 && frames.every((f) => f.status !== 'complete' || f.ended_at);
+		const over = matchOver();
+		const score = { home: 0, away: 0 };
+		const steps = [];
+		frames.forEach((f, i) => {
+			const x = timed ? Math.max(0, (f.ended_at - t0) / 60000) : i + 1;
+			if (f.status === 'complete' && f.winner_side) score[f.winner_side]++;
+			steps.push({ x, no: f.no, home: score.home, away: score.away, f });
+		});
+		const last = steps.length ? steps[steps.length - 1].x : 0;
+		const end = timed && !over ? Math.max(last, (Date.now() - t0) / 60000) : last;
+		const race = MATCH.rules.win_condition_type === 'race_to' ? MATCH.rules.win_condition_target : null;
+		return { steps, timed, over, end, race, top: Math.max(race || 0, score.home, score.away, 1) };
+	}
+
+	// Clock-style minutes: 0:45, 1:30
+	const hmm = (min) => Math.floor(min / 60) + ':' + String(Math.round(min % 60)).padStart(2, '0');
+
+	function drawScoreGraph(box) {
+		const W = Math.round(box.clientWidth);
+		if (!W) return;   // folded or hidden: drawn when it opens (the ResizeObserver)
+		const d = graphData();
+		const svgNS = 'http://www.w3.org/2000/svg';
+		const mk = (tag, attrs, parent) => {
+			const n = document.createElementNS(svgNS, tag);
+			for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+			if (parent) parent.append(n);
+			return n;
+		};
+		if (!d.steps.length) {
+			box.replaceChildren(div('muted sg-empty', 'No frames played yet.'));
+			box.sgShownX = 0;
+			return;
+		}
+
+		// The key: each side's line and marker, and its name (text in the text
+		// colour; the mark beside it carries who it is)
+		const key = div('sg-key');
+		for (const side of ['home', 'away']) {
+			const item = div('sg-key-item');
+			const sw = mk('svg', { class: 'sg-swatch', viewBox: '0 0 28 12', 'aria-hidden': 'true' });
+			mk('line', { x1: 1, y1: 6, x2: 27, y2: 6, class: 'sg-line sg-' + side }, sw);
+			mk('circle', { cx: 14, cy: 6, r: 4, class: 'sg-dot sg-' + side }, sw);
+			item.append(sw, div('sg-key-name', MATCH[side].name));
+			key.append(item);
+		}
+		const special = d.steps.filter((s) => s.f.result_event === 'golden_break' || s.f.result_event === 'break_and_finish');
+		if (special.length) {
+			const item = div('sg-key-item sg-key-note');
+			const sw = mk('svg', { class: 'sg-swatch', viewBox: '0 0 28 12', 'aria-hidden': 'true' });
+			mk('circle', { cx: 8, cy: 6, r: 4.5, class: 'sg-ring sg-ring-bf' }, sw);
+			mk('circle', { cx: 20, cy: 6, r: 4.5, class: 'sg-ring sg-ring-gb' }, sw);
+			item.append(sw, div('sg-key-name', 'Break & finish, golden break'));
+			key.append(item);
+		}
+
+		const H = Math.round(Math.min(320, Math.max(190, W * 0.5)));
+		const nameW = Math.min(96, Math.max(56, W * 0.18));
+		const m = { l: 26, r: nameW, t: 14, b: 30 };
+		const pw = Math.max(40, W - m.l - m.r), ph = H - m.t - m.b;
+		const xMax = Math.max(d.end, d.timed ? 1 : d.steps.length);
+		const yMax = d.top;
+		const X = (x) => m.l + (x / xMax) * pw;
+		const Y = (y) => m.t + ph - (y / yMax) * ph;
+
+		const svg = mk('svg', { class: 'sg-svg', width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img',
+			'aria-label': 'Frames won over ' + (d.timed ? 'time' : 'the frames') + ': ' + MATCH.home.name + ' ' + d.steps[d.steps.length - 1].home + ', ' + MATCH.away.name + ' ' + d.steps[d.steps.length - 1].away });
+
+		// Grid: a faint line at every frame won (every other past 12), the
+		// numbers at the left; the race's target dashed and named
+		const yStep = yMax > 12 ? 2 : 1;
+		const grid = mk('g', { class: 'sg-grid' }, svg);
+		for (let y = 0; y <= yMax; y += yStep) {
+			mk('line', { x1: m.l, x2: m.l + pw, y1: Y(y), y2: Y(y), class: y === 0 ? 'sg-base' : '' }, grid);
+			mk('text', { x: m.l - 8, y: Y(y), class: 'sg-tick sg-tick-y' }, grid).textContent = y;
+		}
+		if (d.race) {
+			mk('line', { x1: m.l, x2: m.l + pw, y1: Y(d.race), y2: Y(d.race), class: 'sg-target' }, grid);
+			mk('text', { x: m.l + 4, y: Y(d.race) - 5, class: 'sg-tick sg-target-word' }, grid).textContent = 'Race to ' + d.race;
+		}
+		// Across: clock time from the first rack, every 5, 10, 15, 30 or 60
+		// minutes so no more than six ticks show; or the frame numbers
+		if (d.timed) {
+			const step = [5, 10, 15, 30, 60, 120].find((s) => xMax / s <= 6) || 240;
+			for (let x = 0; x <= xMax + 0.001; x += step) {
+				mk('text', { x: X(x), y: m.t + ph + 18, class: 'sg-tick sg-tick-x' }, grid).textContent = hmm(x);
+			}
+		} else {
+			const every = Math.ceil(d.steps.length / 8);
+			d.steps.forEach((s, i) => {
+				if (i % every === 0 || i === d.steps.length - 1) mk('text', { x: X(s.x), y: m.t + ph + 18, class: 'sg-tick sg-tick-x' }, grid).textContent = s.no;
+			});
+		}
+		mk('text', { x: m.l + pw, y: H - 1, class: 'sg-tick sg-axis-word' }, grid).textContent = d.timed ? 'Time since the first rack' : 'Frame';
+
+		// The lines and markers, revealed together through one clip
+		const clipId = 'sg-clip-' + (box.id || 'g');
+		const defs = mk('defs', {}, svg);
+		const clip = mk('clipPath', { id: clipId }, defs);
+		const reveal = mk('rect', { x: 0, y: 0, width: W, height: H }, clip);
+		const plot = mk('g', { 'clip-path': `url(#${clipId})` }, svg);
+		for (const side of ['away', 'home']) {   // home last, on top
+			let p = `M${X(0)} ${Y(0)}`, prev = 0;
+			for (const s of d.steps) {
+				p += ` H${X(s.x).toFixed(1)}`;
+				if (s[side] !== prev) { p += ` V${Y(s[side]).toFixed(1)}`; prev = s[side]; }
+			}
+			mk('path', { d: p, class: 'sg-line sg-' + side }, plot);
+			// Still being played: the line carries on to now, fainter
+			if (!d.over && d.end > d.steps[d.steps.length - 1].x) {
+				const lx = X(d.steps[d.steps.length - 1].x);
+				mk('path', { d: `M${lx.toFixed(1)} ${Y(prev).toFixed(1)} H${X(d.end).toFixed(1)}`, class: 'sg-line sg-now sg-' + side }, plot);
+			}
+		}
+		for (const s of d.steps) {
+			const w = s.f.status === 'complete' ? s.f.winner_side : null;
+			if (!w) continue;
+			const cx = X(s.x), cy = Y(s[w]);
+			if (s.f.result_event === 'golden_break' || s.f.result_event === 'break_and_finish') {
+				mk('circle', { cx, cy, r: 7.5, class: 'sg-ring ' + (s.f.result_event === 'golden_break' ? 'sg-ring-gb' : 'sg-ring-bf') }, plot);
+			}
+			mk('circle', { cx, cy, r: 4.5, class: 'sg-dot sg-' + w }, plot);
+		}
+		// Each line's name at its end (the direct label)
+		const lastStep = d.steps[d.steps.length - 1];
+		const ends = ['home', 'away'].map((side) => ({ side, y: Y(lastStep[side]) }));
+		if (Math.abs(ends[0].y - ends[1].y) < 16) {
+			const mid = (ends[0].y + ends[1].y) / 2;
+			const up = lastStep.home >= lastStep.away ? 0 : 1;
+			ends[up].y = mid - 8; ends[1 - up].y = mid + 8;
+		}
+		for (const e of ends) {
+			mk('text', { x: X(xMax) + 8, y: e.y, class: 'sg-end' }, svg).textContent = MATCH[e.side].name;
+		}
+
+		// The crosshair: the nearest frame's end, its score and what happened
+		const cross = mk('line', { y1: m.t, y2: m.t + ph, class: 'sg-cross', visibility: 'hidden' }, svg);
+		const tip = div('sg-tip');
+		tip.hidden = true;
+		const hit = mk('rect', { x: m.l, y: 0, width: pw, height: H, class: 'sg-hit' }, svg);
+		const show = (clientX) => {
+			const r = svg.getBoundingClientRect();
+			const x = clientX - r.left;
+			let best = d.steps[0];
+			for (const s of d.steps) if (Math.abs(X(s.x) - x) < Math.abs(X(best.x) - x)) best = s;
+			const bx = X(best.x);
+			cross.setAttribute('x1', bx); cross.setAttribute('x2', bx);
+			cross.setAttribute('visibility', 'visible');
+			const f = best.f;
+			const what = f.status === 'abandoned' ? 'Abandoned'
+				: (f.winner_side ? MATCH[f.winner_side].name + (f.result_event && f.result_event !== 'win' ? ', ' + RESULT_EVENT[f.result_event].toLowerCase() : '') : '');
+			tip.replaceChildren(
+				div('sg-tip-head', 'Frame ' + f.no + (d.timed ? ' · ' + hmm(best.x) : '')),
+				div('sg-tip-score', MATCH.home.name + ' ' + best.home + ' – ' + best.away + ' ' + MATCH.away.name),
+				div('sg-tip-what', what));
+			tip.hidden = false;
+			const tw = tip.offsetWidth;
+			tip.style.left = Math.max(0, Math.min(W - tw, bx - tw / 2)) + 'px';
+		};
+		const hide = () => { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+		hit.addEventListener('pointermove', (e) => show(e.clientX));
+		hit.addEventListener('pointerdown', (e) => show(e.clientX));
+		hit.addEventListener('pointerleave', hide);
+
+		const plotBox = div('sg-plot');
+		plotBox.append(svg, tip);
+		box.replaceChildren(key, plotBox);
+
+		// Drawing in: from where it was last shown to the end, once seen
+		const to = X(xMax) + 2;
+		const from = Math.min(box.sgShownX ?? m.l, to);
+		if (lessMotion() || from >= to - 1) { box.sgShownX = to; return; }
+		reveal.setAttribute('width', from);
+		const grow = () => {
+			const anim = mk('animate', { attributeName: 'width', from, to: W, dur: (0.4 + 1.2 * (to - from) / pw).toFixed(2) + 's', fill: 'freeze', begin: 'indefinite', calcMode: 'spline', keySplines: '0.2 0.7 0.3 1', keyTimes: '0;1' }, reveal);
+			anim.beginElement();
+			box.sgShownX = to;
+		};
+		if (box.sgSeen) { grow(); return; }
+		const io = new IntersectionObserver((es) => {
+			if (!es.some((e) => e.isIntersecting)) return;
+			io.disconnect();
+			box.sgSeen = true;
+			grow();
+		});
+		io.observe(box);
+	}
+
+	// ─────────────────────────────────────────────────────────────────
+	// The final score table (UV, 28 Nov: "a clean, readable table for the
+	// final scores with all information")
+	//
+	// Every frame: who broke and how the break went, with the rack time; who
+	// won it and how, with the frame time; the score after it. Words, not the
+	// frame history's dots: In, Dry and the rest in yellow, Win, B&F, GB, rB&F
+	// and w/o in green. Totals at the end. Read-only: corrections belong to the
+	// stage, before the card is sent.
+	// Upright a row per frame, home on the left (the frame history's layout);
+	// sideways frames across, their widths even or by time, filling the table
+	// as the frame history's do (sizeTable).
+	// ─────────────────────────────────────────────────────────────────
+
+	const winWord = (f) => (f.result_event && f.result_event !== 'win' ? RESULT_SHORT[f.result_event] || RESULT_EVENT[f.result_event] : 'Win');
+	function finalBreak(f, side) {
+		const c = cell('td', undefined, 'fb');
+		if (f.break_side !== side) return c;
+		c.append(f.break_outcome ? div('hb-event', BREAK_OUTCOME[f.break_outcome]) : div('hb-dot'));
+		if (rackSecs(f) !== null) c.append(timeLine('t-rack', rackSecs(f)));
+		return c;
+	}
+	function finalWin(f, side) {
+		const c = cell('td', undefined, 'fw');
+		if (f.status === 'abandoned') { c.append(div('hw-none', '–')); return c; }
+		if (f.status !== 'complete' || f.winner_side !== side) return c;
+		const w = div('fw-word', winWord(f));
+		if (f.result_event && f.result_event !== 'win') w.title = RESULT_EVENT[f.result_event];
+		c.append(w);
+		if (frameSecs(f) !== null) c.append(timeLine('t-frame', frameSecs(f)));
+		return c;
+	}
+	function runningScores() {
+		const s = { home: 0, away: 0 };
+		return MATCH.frames.map((f) => {
+			if (f.status === 'complete' && f.winner_side) s[f.winner_side]++;
+			return s.home + '–' + s.away;
+		});
+	}
+	function finalTotals(side) {
+		const mine = MATCH.frames.filter((f) => f.break_side === side);
+		const racks = timesOf(mine, rackSecs);
+		const played = timesOf(completed().filter((f) => f.winner_side === side), frameSecs);
+		return { breaks: mine.length, rack: racks.length ? sum(racks) : null, won: framesWon(side), play: played.length ? sum(played) : null };
+	}
+
+	function renderFinalTall() {
+		const t = els.finalTall;
+		t.replaceChildren();
+		const breaks = MATCH.rules.track_breaks;
+		const span = breaks ? 2 : 1;
+		const thead = document.createElement('thead');
+		const names = tr();
+		names.append(spanning('th', MATCH.home.name, 'hn', span), cell('th', '', 'col-no'), spanning('th', MATCH.away.name, 'hn', span));
+		const heads = tr('sub-head');
+		if (breaks) heads.append(cell('th', 'Break'));
+		heads.append(cell('th', 'Won'), cell('th', 'Frame', 'col-no'), cell('th', 'Won'));
+		if (breaks) heads.append(cell('th', 'Break'));
+		thead.append(names, heads);
+		const body = document.createElement('tbody');
+		const run = runningScores();
+		MATCH.frames.forEach((f, i) => {
+			const row = tr(f.status === 'abandoned' ? 'is-abandoned' : '');
+			if (breaks) row.append(finalBreak(f, 'home'));
+			const mid = cell('td', undefined, 'col-no');
+			mid.append(div('fn-no', f.no), div('fn-score', run[i]));
+			row.append(finalWin(f, 'home'), mid, finalWin(f, 'away'));
+			if (breaks) row.append(finalBreak(f, 'away'));
+			body.append(row);
+		});
+		const tfoot = document.createElement('tfoot');
+		const row = tr('totals');
+		const tot = { home: finalTotals('home'), away: finalTotals('away') };
+		const totBreak = (s) => {
+			const c = cell('td', undefined, 'fb');
+			c.append(div('tot-breaks', tot[s].breaks));
+			if (tot[s].rack !== null) c.append(timeLine('t-rack', tot[s].rack));
+			return c;
+		};
+		const totWon = (s) => {
+			const c = cell('td', undefined, 'fw');
+			c.append(div('tot-won', tot[s].won));
+			if (tot[s].play !== null) c.append(timeLine('t-frame', tot[s].play));
+			return c;
+		};
+		if (breaks) row.append(totBreak('home'));
+		row.append(totWon('home'), cell('td', 'Total', 'col-no fn-total'), totWon('away'));
+		if (breaks) row.append(totBreak('away'));
+		tfoot.append(row);
+		t.append(thead, body, tfoot);
+	}
+
+	function renderFinalWide() {
+		const t = els.finalWide;
+		t.replaceChildren();
+		const frames = MATCH.frames;
+		const breaks = MATCH.rules.track_breaks;
+		const lens = frames.map((f) => (rackSecs(f) || 0) + (frameSecs(f) || 0));
+		const known = lens.filter(Boolean);
+		const byTime = widthsByTime() && known.length > 0;
+		const mean = known.length ? avgOf(known) : 1;
+		const cols = document.createElement('colgroup');
+		const col = (cls, share) => {
+			const c = document.createElement('col');
+			c.className = cls;
+			if (share) c.dataset.share = share;
+			return c;
+		};
+		cols.append(col('c-name'), col('c-label'));
+		for (const len of lens) cols.append(col('c-frame', byTime ? (len || mean) : 1));
+		cols.append(col('c-total'));
+		t.append(cols);
+
+		const head = tr('row-head');
+		head.append(spanning('th', 'Frame', 'row-name', 2));
+		for (const f of frames) head.append(cell('th', f.no));
+		head.append(cell('th', 'Total', 'col-total'));
+		const tot = { home: finalTotals('home'), away: finalTotals('away') };
+		const sideRows = (side, order) => {
+			const rows = [];
+			for (const kind of order) {
+				if (kind === 'break' && !breaks) continue;
+				const row = tr('row-' + kind);
+				row.append(cell('th', kind === 'break' ? 'Break' : 'Won', 'row-label'));
+				for (const f of frames) row.append(kind === 'break' ? finalBreak(f, side) : finalWin(f, side));
+				const c = cell('td', undefined, 'col-total');
+				if (kind === 'break') {
+					c.append(div('tot-breaks', tot[side].breaks));
+					if (tot[side].rack !== null) c.append(timeLine('t-rack', tot[side].rack));
+				} else {
+					c.append(div('tot-won', tot[side].won));
+					if (tot[side].play !== null) c.append(timeLine('t-frame', tot[side].play));
+				}
+				row.append(c);
+				rows.push(row);
+			}
+			rows[0].prepend(spanning('th', MATCH[side].name, 'row-name', 0, rows.length));
+			return rows;
+		};
+		const run = runningScores();
+		const scoreRow = tr('row-score');
+		scoreRow.append(spanning('th', 'Score', 'row-name', 2));
+		run.forEach((s) => scoreRow.append(cell('td', s, 'fn-score')));
+		scoreRow.append(cell('td', run.length ? run[run.length - 1] : '', 'col-total fn-score'));
+		t.append(head, ...sideRows('home', ['break', 'win']), scoreRow, ...sideRows('away', ['win', 'break']));
+		t.classList.toggle('by-time', byTime);
+	}
+
+	function renderFinal() {
+		renderFinalTall();
+		renderFinalWide();
+		sizeTable(els.finalWide, els.finalScroll);
+		els.rvWidths.textContent = widthsByTime() ? 'Widths by time' : 'Widths even';
+		els.rvWidths.hidden = !MATCH.frames.some((f) => rackSecs(f) !== null || frameSecs(f) !== null);
+		const keys = [];
+		if (MATCH.rules.track_breaks) keys.push('Yellow: who broke, how the break went and the rack time.');
+		keys.push('Green: who won, how, and how long the frame took.');
+		els.finalKey.textContent = keys.join(' ');
+	}
+
+	// ─────────────────────────────────────────────────────────────────
+	// The players' stars and ratings (UV, 28 Nov: "Live player stars and
+	// ratings"; option (a)): each player's all-time star and rating as their
+	// profile counts them now, this match included, with the rating before
+	// this match beside it. Counted in the browser from tdc_player_profile, as
+	// the profile is (TDCStar, player-star.js), never stored. That function is
+	// for signed-in people only, so signed out the ratings and the fold do
+	// not show. Read once per match shown, not on every re-read.
+	// ─────────────────────────────────────────────────────────────────
+
+	const STAR_SET = typeof TDCStar !== 'undefined' ? TDCStar.defaults() : null;
+	const STAR_SPOKES = typeof TDCStar !== 'undefined' ? TDCStar.LEAGUE_SPOKES : null;
+	let starsFor = null;      // the match id the ratings below are for
+	let starsBy = {};         // player id → { now, before, counts }
+	async function loadStars() {
+		if (!STAR_SET || starsFor === liveMatchId) return;
+		starsFor = liveMatchId;
+		starsBy = {};
+		const { data: sess } = await supabaseClient.auth.getSession();
+		if (!sess || !sess.session) { paintStars(); return; }
+		const ids = [...new Set([...MATCH.home.players, ...MATCH.away.players])];
+		const reads = await Promise.all(ids.map((id) => supabaseClient.rpc('tdc_player_profile', { p_player_id: id })));
+		reads.forEach((r, i) => {
+			if (r.error) { TDC.showSupabaseError(AREA, r.error, els.resultStatus); return; }
+			if (!r.data) return;
+			const all = TDCStar.allFrames(r.data);
+			const counts = TDCStar.count(all, STAR_SET.walkovers);
+			const before = TDCStar.count(all.filter((f) => f.match_id !== liveMatchId), STAR_SET.walkovers);
+			starsBy[ids[i]] = {
+				counts,
+				now: TDCStar.rating(counts, STAR_SET, STAR_SPOKES),
+				before: TDCStar.rating(before, STAR_SET, STAR_SPOKES),
+				played: all.some((f) => f.match_id === liveMatchId)
+			};
+		});
+		paintStars();
+	}
+
+	function ratingBadge(id) {
+		const s = starsBy[id];
+		if (!s) return null;
+		const b = div('rv-rating', s.now.toFixed(2));
+		b.title = 'Rating, out of 10, from the star';
+		b.setAttribute('aria-label', 'Rating ' + s.now.toFixed(2) + ' out of 10');
+		return b;
+	}
+	// How this match moved the rating: short under a name in the head ("▲ 0.01"),
+	// in words in the Stars fold
+	function ratingChange(id, short) {
+		const s = starsBy[id];
+		if (!s || !s.played) return null;
+		const d = Math.round((s.now - s.before) * 100) / 100;
+		const words = !d ? 'No change this match'
+			: (d > 0 ? 'Up ' : 'Down ') + Math.abs(d).toFixed(2) + ' this match';
+		const c = div('rv-change' + (d > 0 ? ' is-up' : d < 0 ? ' is-down' : ''),
+			short ? (!d ? '±0.00' : (d > 0 ? '▲ ' : '▼ ') + Math.abs(d).toFixed(2)) : words);
+		c.title = words;
+		if (short) c.setAttribute('aria-label', 'Rating ' + words.toLowerCase());
+		return c;
+	}
+
+	function paintStars() {
+		paintResultPlayers();
+		const ids = [...MATCH.home.players, ...MATCH.away.players].filter((id) => starsBy[id]);
+		els.rvStarsFold.hidden = !ids.length;
+		els.rvStars.replaceChildren(...ids.map((id, i) => {
+			const p = player(id);
+			const s = starsBy[id];
+			const box = div('rv-star');
+			const head = div('rv-star-head');
+			head.append(div('rv-star-name', p.display_name), div('rv-star-rating', s.now.toFixed(2)));
+			const change = ratingChange(id);
+			if (change) head.append(change);
+			// Home's green, away's cream, as the graph and the stars elsewhere
+			const home = MATCH.home.players.includes(id);
+			const { svg } = TDCStar.draw('Star for ' + p.display_name, [{ counts: s.counts, adjusted: true, cls: home ? '' : 'star-cream' }], STAR_SET, STAR_SPOKES, { stats: true });
+			box.append(head, svg);
+			return box;
+		}));
+	}
+
+	// Both players in the finished match's head: picture (a tap opens the
+	// profile), rating badge on it, names, and how the rating moved
+	function paintResultPlayers() {
+		for (const side of ['home', 'away']) {
+			const node = side === 'home' ? els.rvHome : els.rvAway;
+			const people = MATCH[side].players.map((id) => {
+				const p = player(id);
+				const one = div('rv-person');
+				const wrap = div('rv-pic-wrap');
+				const pic = whoPic(p);
+				TDC.profilePic(pic, id);
+				wrap.append(pic);
+				const badge = ratingBadge(id);
+				if (badge) wrap.append(badge);
+				const name = document.createElement('a');
+				name.className = 'rv-name';
+				name.href = '/players/?p=' + encodeURIComponent(id);
+				name.textContent = p.display_name;
+				one.append(wrap, name);
+				if (p.full_name && p.full_name !== p.display_name) {
+					const full = div('rv-full');
+					full.append(TDC.fullName(p.full_name, p.surname));
+					one.append(full);
+				}
+				const change = ratingChange(id, true);
+				if (change) one.append(change);
+				return one;
+			});
+			node.replaceChildren(...people);
+		}
+	}
+
+	// ─────────────────────────────────────────────────────────────────
+	// The finished match on the table (UV, 28 Nov: "shown on a table like home
+	// page hero where table is fixed and content moves and we should have the
+	// same balls animation"). hero.js draws the table in #hero-stage, fixed in
+	// the screen, and says where its cloth is ('tdc-hero-bed', stage.heroBed);
+	// the content's box is laid on the cushions' noses, its corners rounded
+	// clear of the corner pockets, as home.js lays the home page's. The table's
+	// outline and pockets lie over the content and the balls over those
+	// (match.css), and taps go through both to the content.
+	// ─────────────────────────────────────────────────────────────────
+
+	let rvBed = null;
+	function placeResult() {
+		if (!rvBed || els.resultView.hidden) return;
+		const s = els.heroStage.getBoundingClientRect();
+		const box = els.rvScroll;
+		box.style.left = (s.left + rvBed.left) + 'px';
+		box.style.top = (s.top + rvBed.top) + 'px';
+		box.style.width = Math.max(0, rvBed.right - rvBed.left) + 'px';
+		box.style.height = Math.max(0, rvBed.bottom - rvBed.top) + 'px';
+		box.style.borderRadius = Math.round(rvBed.pocket * 0.6) + 'px';
+	}
+	els.heroStage.addEventListener('tdc-hero-bed', (e) => { rvBed = e.detail; placeResult(); });
+
 	function renderResult() {
 		const show = settled();
+		const was = !els.resultView.hidden;
 		els.resultView.hidden = !show;
 		els.matchPage.hidden = show;
-		if (!show) return;
+		document.documentElement.classList.toggle('rv-on', show);
+		if (!show) {
+			// Back to the stage (a dispute): the stats go home
+			if (els.statsGrid.parentElement !== els.statsPanel) els.statsPanel.append(els.statsGrid);
+			return;
+		}
+		// The stats are the live page's, counted on every render: moved here
+		if (els.statsGrid.parentElement !== els.rvStats) els.rvStats.append(els.statsGrid);
+		rvBed = els.heroStage.heroBed || rvBed;
+		if (!was) requestAnimationFrame(placeResult);
 
 		const home = scoreOf('home');
 		const away = scoreOf('away');
 		const winner = home === away ? null : (home > away ? 'home' : 'away');
 
-		// The winner's score first, so the line reads the way people say it.
+		// Home's score on the left, as the players sit; the winner's glows
 		const big = div('score-pair');
-		const hi = winner ? Math.max(home, away) : home;
-		const lo = winner ? Math.min(home, away) : away;
-		big.append(div('score-big', String(hi)), div('score-dash', '–'), div('score-big', String(lo)));
+		const n = (side, v) => div('score-big' + (winner === side ? ' is-winner' : winner ? ' is-loser' : ''), String(v));
+		big.append(n('home', home), div('score-dash', '–'), n('away', away));
 		els.resultScore.replaceChildren(big);
+		els.rvHome.classList.toggle('is-loser', winner === 'away');
+		els.rvAway.classList.toggle('is-loser', winner === 'home');
 
 		els.resultLabel.textContent = MATCH.sanctioned ? 'Final · counts for ranking' : 'Final';
 		els.resultLine.textContent = winner
 			? MATCH[winner].name + ' beat ' + MATCH[otherSide(winner)].name
 			: MATCH.home.name + ' and ' + MATCH.away.name + ' drew';
+		if (MATCH.entered) els.resultLine.textContent += ' · score entered by the director';
 
-		// Every frame, in order, as it was recorded.
-		els.resultFrames.replaceChildren(...MATCH.frames.map((f) => {
-			const li = document.createElement('li');
-			li.className = 'result-frame';
-			const who = f.status === 'abandoned'
-				? 'Abandoned'
-				: (f.winner_side ? MATCH[f.winner_side].name : 'TDC (Error)');
-			li.append(div('rf-no', String(f.no)), div('rf-who', who));
+		// Where and when, under the line
+		const where = [];
+		const lastEnd = MATCH.frames.reduce((t, f) => (f.ended_at && f.ended_at > t ? f.ended_at : t), 0);
+		const when = lastEnd || (MATCH.scheduled_at ? new Date(MATCH.scheduled_at) : null);
+		if (when) where.push(new Date(when).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }));
+		els.rvWhere.replaceChildren(document.createTextNode(where.join(' · ')));
+		if (MATCH.venues.length) {
+			if (where.length) els.rvWhere.append(document.createTextNode(' · '));
+			els.rvWhere.append(TDC.venueTags(MATCH.venues));
+		}
 
-			const extra = [];
-			if (f.result_event && f.result_event !== 'win') extra.push(RESULT_EVENT[f.result_event]);
-			if (MATCH.rules.track_breaks && f.break_side) {
-				extra.push(MATCH[f.break_side].name + ' broke'
-					+ (f.break_outcome ? ' (' + BREAK_OUTCOME[f.break_outcome].toLowerCase() + ')' : ''));
-			}
-			if (extra.length) li.append(div('rf-extra', extra.join(' · ')));
-			return li;
-		}));
+		paintResultPlayers();
+		renderFinal();
+		drawScoreGraph(els.rvGraph);
+		loadStars();
 
 		const facts = [];
 		facts.push(factRow('Discipline', DISCIPLINE[MATCH.rules.discipline] || 'TDC (Error)'));
@@ -3629,22 +4150,24 @@
 			? WIN_CONDITION.free_play
 			: (WIN_CONDITION[MATCH.rules.win_condition_type] || 'TDC (Error)') + ' ' + MATCH.rules.win_condition_target));
 		facts.push(factRow('Frames played', String(MATCH.frames.length)));
-		if (MATCH.venues.length) {
-			// Each venue with its picture (UV, 24 Nov; TDC.venueTags)
-			const row = factRow(MATCH.venues.length === 1 ? 'Venue' : 'Venues', '');
-			row.querySelector('.fact-v').append(TDC.venueTags(MATCH.venues));
-			facts.push(row);
-		}
 		if (MATCH.rules.track_breaks) {
+			facts.push(factRow('Breaks', BREAK_DETERMINATION[MATCH.rules.break_determination] || 'TDC (Error)'));
 			const bf = MATCH.frames.filter((f) => f.result_event === 'break_and_finish'
 				|| f.result_event === 'golden_break').length;
 			facts.push(factRow('Break & finishes', String(bf)));
 		}
 		const timed = MATCH.frames.filter((f) => f.started_at && f.ended_at);
 		if (timed.length) {
-			const avg = timed.reduce((t, f) => t + (f.ended_at - f.started_at) / 1000, 0) / timed.length;
-			facts.push(factRow('Average frame', Math.round(avg / 60) + ' min'));
+			const avg = timed.reduce((t, f) => t + frameSecs(f), 0) / timed.length;
+			facts.push(factRow('Average frame', dur(avg)));
 		}
+		if (MATCH.venues.length) {
+			// Each venue with its picture (UV, 24 Nov; TDC.venueTags)
+			const row = factRow(MATCH.venues.length === 1 ? 'Venue' : 'Venues', '');
+			row.querySelector('.fact-v').append(TDC.venueTags(MATCH.venues));
+			facts.push(row);
+		}
+		if (MATCH.referee) facts.push(factRow('Referee', player(MATCH.referee).display_name));
 		els.resultFacts.replaceChildren(...facts);
 
 		// The card can still be waiting on somebody, so this page has to be able
@@ -3660,6 +4183,7 @@
 		// only thing a player can still do is say it is wrong, and only while
 		// the window the coordinator set is open.
 		const canObject = !!cardState.published && !!cardState.can_object && !!myPlayerId;
+		els.rvCard.classList.toggle('needs-answer', !!(myTurn || canObject));
 
 		const lines = [];
 		if (waiting) {
@@ -4605,9 +5129,29 @@
 				e.currentTarget.click();
 			});
 		}
-		els.tlToggle.addEventListener('click', () => { setTimelinePref('timeline', !timelineOn()); renderHistory(); });
-		els.tlWidths.addEventListener('click', () => { setTimelinePref('widths', !widthsByTime()); renderHistory(); });
-		new ResizeObserver(() => drawTimeline()).observe(els.wideBox);
+		// One switch for the frame history and the final score table (UV, 28 Nov)
+		const flipWidths = () => {
+			setTimelinePref('widths', !widthsByTime());
+			renderHistory();
+			if (!els.resultView.hidden) renderFinal();
+		};
+		els.tlWidths.addEventListener('click', flipWidths);
+		els.rvWidths.addEventListener('click', flipWidths);
+		new ResizeObserver(() => sizeWideCols()).observe(els.wideScroll);
+		new ResizeObserver(() => sizeTable(els.finalWide, els.finalScroll)).observe(els.finalScroll);
+		// A graph is drawn to its box's width: again when that changes (a fold
+		// opening, the phone turning), never for its own height changing
+		const graphWatch = new ResizeObserver((es) => {
+			for (const e of es) {
+				const w = Math.round(e.target.clientWidth);
+				if (w === e.target.sgW) continue;
+				e.target.sgW = w;
+				if (e.target === els.liveGraph || !els.resultView.hidden) drawScoreGraph(e.target);
+			}
+		});
+		graphWatch.observe(els.liveGraph);
+		graphWatch.observe(els.rvGraph);
+		window.addEventListener('resize', placeResult);
 		els.panelClose.addEventListener('click', closePanel);
 		els.scrim.addEventListener('click', closePanel);
 		document.addEventListener('keydown', (e) => {

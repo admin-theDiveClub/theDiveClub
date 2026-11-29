@@ -978,6 +978,82 @@
 
 	if (navBar) navBar.addEventListener('focusin', () => setNavHidden(false));
 
+	// ─── Out of the way until asked for (UV, 28 Nov) ──────────────────
+	// A page whose screen is all it shows (the match stage, the finished
+	// match's table) marks <body data-nav-auto> while that screen is up; this
+	// script loads after the page's own, so it watches for the mark rather
+	// than being called. While marked, the bar slides away after a moment and
+	// comes back when asked for: the mouse at the screen's top edge, a short
+	// pull down from the top (shorter than the pull that reloads, which
+	// still works: pull-refresh.js), or the small tab left at the top. It goes
+	// again PEEK_FOR after the last touch, or AWAY_FOR after the mouse leaves
+	// it, never while one of its menus is open or it holds the focus. The
+	// long-scroll rule above still applies too. Unmarked, the bar shows.
+	const PEEK_FOR = 3000, AWAY_FOR = 1000, FIRST_FOR = 1500, EDGE = 12, PULL_FOR = 24;
+	let autoOn = false, autoTimer = null, pullFrom = null;
+	const peekTab = document.createElement('button');
+	peekTab.type = 'button';
+	peekTab.className = 'nav-peek';
+	peekTab.setAttribute('aria-label', 'Show the menu bar');
+	peekTab.hidden = true;
+	peekTab.innerHTML = '<svg viewBox="0 0 24 12" aria-hidden="true"><path d="M5 3l7 6 7-6"/></svg>';
+	document.body.appendChild(peekTab);
+
+	const navBusy = () => !!navBar && (menu.classList.contains('open') || account.classList.contains('open')
+		|| (notifyTray && notifyTray.classList.contains('open')) || navBar.matches(':hover') || navBar.contains(document.activeElement));
+	// The tab only at the top of the page (the stage, the finished match, which
+	// does not scroll): further down it would sit over the content, and a long
+	// scroll up brings the bar back there (above)
+	function paintPeekTab() { peekTab.hidden = !autoOn || !navBar || !navBar.classList.contains('is-hidden') || window.scrollY > 40; }
+	window.addEventListener('scroll', () => { if (autoOn) paintPeekTab(); }, { passive: true });
+	function hideLater(ms) {
+		clearTimeout(autoTimer);
+		if (!autoOn) return;
+		autoTimer = setTimeout(function again() {
+			if (!autoOn) return;
+			if (navBusy()) { autoTimer = setTimeout(again, AWAY_FOR); return; }
+			setNavHidden(true);
+			paintPeekTab();
+		}, ms);
+	}
+	function peekNav(ms) {
+		if (!autoOn) return;
+		setNavHidden(false);
+		paintPeekTab();
+		hideLater(ms || PEEK_FOR);
+	}
+	function setAuto(on) {
+		if (on === autoOn || !navBar) return;
+		autoOn = on;
+		clearTimeout(autoTimer);
+		if (on) hideLater(FIRST_FOR);
+		else setNavHidden(false);
+		paintPeekTab();
+	}
+	peekTab.addEventListener('click', () => peekNav());
+	if (navBar) {
+		navBar.addEventListener('pointerleave', (e) => { if (autoOn && e.pointerType === 'mouse') hideLater(AWAY_FOR); });
+		navBar.addEventListener('pointerdown', () => { if (autoOn) hideLater(PEEK_FOR); });
+		// The long-scroll rule (above) shows and hides the bar itself; keep the tab in step
+		new MutationObserver(paintPeekTab).observe(navBar, { attributes: true, attributeFilter: ['class'] });
+	}
+	window.addEventListener('pointermove', (e) => {
+		if (autoOn && e.pointerType === 'mouse' && e.clientY <= EDGE) peekNav(PEEK_FOR);
+	}, { passive: true });
+	window.addEventListener('touchstart', (e) => {
+		const t = e.touches[0];
+		const top = navBar ? parseFloat(getComputedStyle(navBar).paddingTop) || 0 : 0;   // the notch
+		pullFrom = autoOn && e.touches.length === 1 && t.clientY <= top + 40 ? t.clientY : null;
+	}, { passive: true });
+	window.addEventListener('touchmove', (e) => {
+		if (pullFrom === null) return;
+		if (e.touches[0].clientY - pullFrom >= PULL_FOR) { pullFrom = null; peekNav(); }
+	}, { passive: true });
+	window.addEventListener('touchend', () => { pullFrom = null; }, { passive: true });
+	new MutationObserver(() => setAuto(document.body.hasAttribute('data-nav-auto')))
+		.observe(document.body, { attributes: true, attributeFilter: ['data-nav-auto'] });
+	setAuto(document.body.hasAttribute('data-nav-auto'));
+
 	// ─── Offline ──────────────────────────────────────────────────────
 	// The indicator is the nav's job on every page. What a page does about
 	// being offline is the page's own business: it listens for tdc:offline

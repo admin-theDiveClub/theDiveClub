@@ -1114,6 +1114,7 @@ html.draw-tv #tournament-tabbar,
 html.draw-tv #t-name,
 html.draw-tv #t-meta,
 html.draw-tv #draw-modes,
+html.draw-tv #draw-sections,
 html.draw-tv #view-group,
 html.draw-tv .bracket-share-row { display: none !important; }
 html.draw-tv main { min-height: 0; }
@@ -1160,3 +1161,12 @@ html.draw-tv .bracket-scroll {
 :is(.dr-match, .dr-pop-score, .bracket-fixture).is-unpublished :is(.dr-score, .bracket-frames, .tdc-stepper .tdc-stepper-window > input[type="number"], .tdc-stepper-ghost) {
 	color: var(--color-warning);
 }
+
+/* Double elimination (28 Nov): the losers' side in its own lane under the
+   winners' side, a line between them. */
+.bracket-lanes-losers {
+	margin-top: var(--space-6, 2rem);
+	padding-top: var(--space-4);
+	border-top: 1px solid var(--border-color);
+}
+

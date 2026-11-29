@@ -23,14 +23,16 @@
 		single_elimination: 'Single elimination',
 		double_elimination: 'Double elimination',
 		round_robin: 'Round robin',
-		groups_knockout: 'Groups then knockout'
+		groups_knockout: 'Groups then knockout',
+		swiss: 'Swiss'
 	};
 	// Said once, here, rather than left for the TD to find out on the night.
 	const FORMAT_HINT = {
 		single_elimination: 'Lose once and you are out. The club-night default.',
 		double_elimination: 'Two lives each. Takes about half as long again.',
 		round_robin: 'Everybody plays everybody. Best for small fields.',
-		groups_knockout: 'Groups first, then a knockout between whoever comes through.'
+		groups_knockout: 'Groups first, then a knockout between whoever comes through.',
+		swiss: 'Players meet others on the same score, round by round, never the same one twice. A big field in a few rounds.'
 	};
 
 	const el = (id) => document.getElementById(id);
@@ -91,7 +93,8 @@
 	// The ruleset is corrected rather than the create button refused: the person
 	// picked a format, and this is what that format means.
 	function applyFormatToRules() {
-		const knockout = els.format.value !== 'round_robin';
+		// A table stage may end level (round robin, groups, Swiss; 28 Nov).
+		const knockout = !['round_robin', 'groups_knockout', 'swiss'].includes(els.format.value);
 		if (knockout && rules.draws_allowed) {
 			rules.draws_allowed = false;
 			TDC.status(els.status, 'Draws turned off: a knockout needs somebody to advance.', '');

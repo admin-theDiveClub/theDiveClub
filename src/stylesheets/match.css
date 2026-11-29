@@ -124,13 +124,21 @@
 	--mv-word-stem: 0.23;
 	display: grid;
 	grid-template-rows: 1fr 1fr;
-	height: calc(100dvh - var(--nav-total));
+	height: calc(100dvh - var(--mv-top));
 	position: relative;
 	overflow: hidden;
 	container-type: size;
 }
 /* Under the tournament banner the stage is shorter by its height (UV, 5 Nov). */
-body:has(#mv-banner:not([hidden])) .mv-stage { height: calc(100dvh - var(--nav-total) - var(--match-banner-height)); }
+body:has(#mv-banner:not([hidden])) .mv-stage { height: calc(100dvh - var(--mv-top) - var(--match-banner-height)); }
+
+/* The bar out of the way until asked for (UV, 28 Nov; nav.js, "Out of the way until
+   asked for"): the match page marks <body data-nav-auto> once a match is on screen.
+   The page then starts under the notch alone (--nav-top, 0 without one), not under
+   the whole bar, so the stage, the result's table and the panels take the bar's
+   room; the bar slides back over them when asked for. --mv-top is that start. */
+body { --mv-top: var(--nav-total); }
+body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
 
 @media (orientation: landscape) {
 	.mv-stage {
@@ -976,37 +984,54 @@ body:has(#mv-banner:not([hidden])) .mv-stage { height: calc(100dvh - var(--nav-t
 	.undo-row { max-width: 640px; margin-inline: auto; }
 }
 
-.panel-block {
-	margin-bottom: var(--space-5);
-	padding: var(--space-5);
-	border-radius: var(--nm-field-radius);
-	box-shadow: var(--nm-sunken);
+/* The sections below the stage and on the finished match (UV, 28 Nov: "consistent
+   with league and tournament pages"): no sunken boxes, a centred heading in the
+   display face as every page's h2 (forms.css), and the site's hairline under each
+   section with the same gap above and below it (docs/ui-list.md item 14). Every
+   section past the first is a fold, closed on opening (item 28): the heading is the
+   summary, centred, the arrow after its words as the poster's Interested
+   (poster.css .poster-fold). The tables sit in the site's sunken table panel
+   (.table-scroll, design.css). */
+.mv-section,
+.mv-fold,
+.rv-section {
+	--mv-sep-gap: var(--space-4);
+	margin: 0 0 var(--mv-sep-gap);
+	padding: 0 0 var(--mv-sep-gap);
+	border-bottom: 1px solid var(--border-color);
 }
-/* A table too wide for a very narrow screen scrolls inside its panel, never
-   the page sideways. */
-#history-panel,
-#stats-panel { overflow-x: auto; }
-@media (max-width: 24rem) {
-	.below { padding-right: var(--space-2); padding-left: var(--space-2); }
-	.panel-block { padding: var(--space-4) var(--space-3); }
-}
-/* The same heading as .tdc-card h2 on the account pages — the display face,
-   sentence case, in the text colour. The flex row stays, because some of
-   these carry a toggle link on the right. */
-.panel-block h2 {
-	font-size: 1.1rem;
-	color: var(--text-primary);
-	margin: 0 0 var(--space-4);
+.mv-section > h2,
+.rv-section > h2,
+.mv-fold > summary h2 {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: baseline;
-	justify-content: space-between;
+	justify-content: center;
 	gap: var(--space-2) var(--space-3);
-}
-.panel-block h3 {
-	font-size: 1rem;
+	margin: var(--space-4) 0 var(--space-3);
+	font-size: 1.1rem;
 	color: var(--text-primary);
-	margin: var(--space-5) 0 var(--space-2);
+	text-align: center;
+}
+.mv-fold > summary {
+	margin: var(--space-3) auto 0;
+	padding: 0 1.75rem;
+	min-height: 0;
+	cursor: pointer;
+}
+.mv-fold > summary h2 { margin: 0; }
+.mv-fold[open] > summary { margin-bottom: var(--space-3); }
+.mv-fold[hidden],
+.mv-section[hidden] { display: none; }
+.table-scroll.history-box,
+.table-scroll.rv-table-box { overflow-x: auto; padding: var(--space-2) var(--space-3); }
+.history-legend,
+.rv-key { margin: var(--space-3) 0 0; font-size: 0.85rem; color: var(--text-muted); text-align: center; }
+.rv-key:empty { display: none; }
+@media (max-width: 24rem) {
+	.below { padding-right: var(--space-2); padding-left: var(--space-2); }
+	.table-scroll.history-box,
+	.table-scroll.rv-table-box { padding: var(--space-1) var(--space-2); }
 }
 .link-toggle {
 	background: none;
@@ -1090,7 +1115,9 @@ body:has(#mv-banner:not([hidden])) .mv-stage { height: calc(100dvh - var(--nav-t
    the same frames; only one is shown. */
 .history-tall { display: table; width: 100%; }
 .history-scroll { display: none; }
-.tl-toggles { display: none; gap: var(--space-3); }
+/* Widths even or by time: sideways only, where the frames run across */
+.tl-widths,
+.rv-widths { display: none; }
 @media (orientation: landscape) {
 	.history-tall { display: none; }
 	.history-scroll {
@@ -1098,7 +1125,8 @@ body:has(#mv-banner:not([hidden])) .mv-stage { height: calc(100dvh - var(--nav-t
 		overflow-x: auto;
 		-webkit-overflow-scrolling: touch;
 	}
-	.tl-toggles { display: flex; }
+	.tl-widths:not([hidden]),
+	.rv-widths:not([hidden]) { display: inline; }
 }
 
 .history-tall,
@@ -1181,64 +1209,47 @@ body:has(#mv-banner:not([hidden])) .mv-stage { height: calc(100dvh - var(--nav-t
 
 /* Wide: frames across. The name and row label stay put while the frames
    scroll under them, so these two alone keep a solid fill: see-through, the
-   frames would run through the names. */
-.history-wide-box { position: relative; width: max-content; min-width: 100%; }
-.history-wide { position: relative; white-space: nowrap; }
+   frames would run through the names. The columns' widths are set by match.js
+   (sizeTable, UV 28 Nov): the frames always fill the table, even or by time, and
+   narrow as frames are added, so the layout is fixed to what it sets. */
+.history-wide,
+.final-wide { position: relative; table-layout: fixed; white-space: nowrap; }
+.history-wide td,
+.final-wide td { overflow: hidden; padding-right: 2px; padding-left: 2px; }
 .history-wide .row-name,
-.history-wide .row-label {
+.history-wide .row-label,
+.final-wide .row-name,
+.final-wide .row-label {
 	position: sticky;
 	z-index: 2;
 	box-sizing: border-box;
 	background: var(--bg-base);
 }
-.history-wide .row-name {
+.history-wide .row-name,
+.final-wide .row-name {
 	left: 0;
-	width: 5rem;
-	min-width: 5rem;
-	max-width: 5rem;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	text-align: left;
 }
-.history-wide .row-label { left: 5rem; width: 3.5rem; min-width: 3.5rem; }
-.history-wide .row-time .row-name,
-.history-wide .row-head .row-name { max-width: none; }
+.history-wide .row-label,
+.final-wide .row-label { left: 5rem; }
 .history-wide .row-time td { border-bottom-color: var(--border-color); }
-.history-wide .col-total { border-left: 1px solid var(--text-muted); }
-
-/* The timeline (design §9, an experiment): a yellow tick at each frame's
-   left edge marks its rack, the rack time over it; the frame time in the
-   middle; one grey line through every win, behind everything. */
-.tl-line {
-	position: absolute;
-	left: 0;
-	top: 0;
-	pointer-events: none;
-	overflow: visible;
+.history-wide .col-total,
+.final-wide .col-total {
+	position: sticky;
+	right: 0;
+	z-index: 2;
+	border-left: 1px solid var(--text-muted);
+	background: var(--bg-base);
 }
-.tl-line path { fill: none; stroke: var(--timeline-line); stroke-width: 2; stroke-linecap: round; }
-.tl-line .tl-tail { stroke-dasharray: 4 5; }
-.history-wide.timeline .ht { position: relative; padding-top: 1.25rem; }
-.history-wide.timeline .ht:not(.col-total)::before {
-	content: '';
-	position: absolute;
-	left: -1px;
-	bottom: 15%;
-	width: 2px;
-	height: 45%;
-	border-radius: 1px;
-	background: var(--color-warning);
-}
-.history-wide.timeline .ht:not(.col-total) .t-rack {
-	position: absolute;
-	left: 0;
-	top: 2px;
-	margin: 0;
-	transform: translateX(-50%);
-}
-/* The first frame's rack time would sit under the names: it starts at its tick. */
-.history-wide.timeline .row-time > .ht:nth-child(2) .t-rack { transform: none; }
-.history-wide.timeline .ht .t-frame { margin: 0; }
+/* Words in a frame's cell a little smaller across, so Scratch fits the narrowest
+   column (COL_FLOOR, match.js) */
+.history-wide .hb-event,
+.final-wide .hb-event,
+.final-wide .fw-word { font-size: 0.8rem; }
+.history-wide .t-rack, .history-wide .t-frame,
+.final-wide .t-rack, .final-wide .t-frame { font-size: 0.8rem; }
 
 /* Every cell is a correction waiting to happen. */
 td.edit { cursor: pointer; }
@@ -1297,13 +1308,13 @@ td.edit:hover { background: color-mix(in srgb, var(--color-primary) 15%, transpa
    enough for a dropdown or a sideways number beside its label. */
 .panel-scrim {
 	position: fixed;
-	inset: var(--nav-total) 0 0 0;
+	inset: var(--mv-top) 0 0 0;
 	background: var(--scrim);
 	z-index: 150;
 }
 .settings-panel {
 	position: fixed;
-	top: var(--nav-total);
+	top: var(--mv-top);
 	right: 0;
 	bottom: 0;
 	width: min(26rem, 100vw);
@@ -1388,39 +1399,166 @@ td.edit:hover { background: color-mix(in srgb, var(--color-primary) 15%, transpa
 .card-row .mbtn { flex: 1 1 7rem; }
 #card-body > :last-child { margin-bottom: 0; }
 
-/* ── The result, once both players have agreed ───────────────────── */
-.result-view {
-	width: 100%;
-	max-width: 640px;
-	margin: 0 auto;
-	padding: var(--space-6) var(--space-4) var(--space-7);
-}
+/* ── The finished match, on the table (UV, 28 Nov) ─────────────────── */
+/* The home page's arrangement (index.html): the table (hero.js) fixed in the screen
+   under the bar's room, the content scrolling in a box laid on its cloth (match.js
+   placeResult), the table's outline and pockets over the content and the balls
+   over those; taps go through both. Nothing else on the page scrolls. */
 .result-view[hidden] { display: none; }
-.result-head { text-align: center; margin-bottom: var(--space-6); }
-.result-label {
-	color: var(--color-primary);
-	margin: 0 0 var(--space-3);
+html.rv-on,
+html.rv-on body { overflow: hidden; }
+.rv-table,
+.rv-balls {
+	position: fixed;
+	inset: var(--mv-top) 0 0 0;
+	overflow: hidden;
+	pointer-events: none;
 }
-.score-pair { display: flex; align-items: center; justify-content: center; gap: var(--space-3); }
+body:has(#mv-banner:not([hidden])) .rv-table,
+body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--match-banner-height)); }
+.rv-table { z-index: 2; }
+.rv-balls { z-index: 3; }
+.rv-table canvas,
+.rv-balls canvas { display: block; width: 100%; height: 100%; }
+.rv-scroll {
+	position: fixed;
+	z-index: 1;
+	left: 0;
+	top: 0;
+	width: 0;
+	height: 0;
+	box-sizing: border-box;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: none;
+}
+.rv-inner {
+	max-width: 60rem;
+	margin: 0 auto;
+	padding: var(--space-5) var(--space-4) var(--space-7);
+}
+@media (max-width: 24rem) { .rv-inner { padding-right: var(--space-2); padding-left: var(--space-2); } }
+
+/* The head: both players either side of the score, home on the left as on the stage */
+.rv-head { margin-bottom: var(--space-4); text-align: center; }
+.rv-label { margin: 0 0 var(--space-3); color: var(--color-primary); font-size: 0.85rem; }
+.rv-players {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	align-items: center;
+	gap: var(--space-3);
+}
+.rv-player { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); min-width: 0; }
+.rv-person { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; min-width: 0; max-width: 100%; }
+.rv-pic-wrap {
+	--mv-who-h: clamp(3.25rem, 16vw, 5rem);
+	position: relative;
+	margin-bottom: var(--space-2);
+}
+/* The rating on the picture's rim at 7:30, as on the profile (player.css .pp-rating) */
+.rv-rating {
+	position: absolute;
+	left: -0.35rem;
+	bottom: -0.25rem;
+	padding: 0.05rem 0.35rem;
+	border-radius: var(--radius-pill);
+	background: var(--bg-base);
+	box-shadow: var(--nm-raised-small);
+	color: var(--color-primary);
+	font-size: 0.75rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.4;
+}
+.rv-name {
+	max-width: 100%;
+	font-family: var(--font-display);
+	font-size: 1.2rem;
+	line-height: 1.32;
+	color: var(--text-primary);
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+.rv-full { font-size: 0.85rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.rv-change { font-size: 0.75rem; color: var(--text-muted); }
+.rv-change.is-up { color: var(--color-primary); }
+/* The loser greyed, as a published match is on the draw (docs/ui-list.md item 21) */
+.rv-player.is-loser .rv-name { color: var(--text-muted); }
+.rv-player.is-loser .mv-pic { filter: grayscale(1); opacity: 0.7; }
+.score-pair { display: flex; align-items: center; justify-content: center; gap: var(--space-2); }
 .score-big {
 	font-family: var(--font-display);
-	font-size: 4rem;
-	line-height: 1;
+	font-size: clamp(3rem, 15vw, 5.5rem);
+	line-height: 1.32;
+	color: var(--text-primary);
+	font-variant-numeric: tabular-nums;
 }
+.score-big.is-winner {
+	color: var(--color-primary);
+	text-shadow: 0 0 14px color-mix(in srgb, var(--color-primary) 55%, transparent);
+}
+.score-big.is-loser { color: var(--text-muted); }
 .score-dash { font-size: 2rem; color: var(--text-muted); }
-.result-line { margin: var(--space-3) 0 0; }
-
-.result-frames { list-style: none; margin: 0; padding: 0; }
-.result-frame {
-	display: grid;
-	grid-template-columns: 2rem minmax(0, 1fr);
-	gap: 0.15rem var(--space-3);
-	padding: var(--space-2) 0;
-	border-bottom: 1px solid var(--border-color);
+.rv-line { margin: var(--space-4) 0 var(--space-1); }
+.rv-where {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0 0.3em;
+	margin: 0;
+	font-size: 0.85rem;
+	color: var(--text-muted);
 }
-.rf-no { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.rf-who { font-weight: 600; overflow-wrap: anywhere; }
-.rf-extra { grid-column: 2; font-size: 0.85rem; color: var(--text-muted); }
+.rv-where:empty { display: none; }
+/* The card's answer: framed in yellow while it is yours to give */
+.rv-card { padding-top: var(--space-2); text-align: center; }
+.rv-card.needs-answer {
+	padding: var(--space-4);
+	border: 1px solid var(--color-warning);
+	border-radius: var(--nm-field-radius);
+	box-shadow: inset 0 0 16px color-mix(in srgb, var(--color-warning) 25%, transparent);
+}
+
+/* The final score table: the frame history's look, words for the marks */
+.final-tall { display: table; width: 100%; }
+.final-scroll { display: none; }
+@media (orientation: landscape) {
+	.final-tall { display: none; }
+	.final-scroll { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}
+.final-tall,
+.final-wide {
+	border-collapse: collapse;
+	font-size: 1rem;
+	font-variant-numeric: tabular-nums;
+}
+.final-tall th, .final-tall td,
+.final-wide th, .final-wide td {
+	padding: var(--space-1) var(--space-2);
+	border-bottom: 1px solid var(--border-color);
+	text-align: center;
+	vertical-align: middle;
+	font-weight: normal;
+}
+.final-tall th, .final-wide th { color: var(--text-muted); }
+.final-tall .hn,
+.final-wide .row-name { font-family: var(--font-display); font-size: 1.05rem; line-height: 1.32; color: var(--text-primary); }
+.final-tall .sub-head th,
+.final-wide .row-label { font-size: 0.85rem; }
+.final-tall .col-no { width: 3.5rem; }
+.final-tall tfoot td { border-bottom: none; border-top: 1px solid var(--text-muted); }
+.final-wide .row-head th,
+.final-wide .row-score th,
+.final-wide .row-score td { border-bottom-color: var(--text-muted); }
+.fn-no { color: var(--text-muted); font-size: 0.85rem; }
+.fn-score { color: var(--text-primary); font-size: 0.9rem; }
+.fn-total { color: var(--text-muted); font-size: 0.85rem; }
+.fw-word { color: var(--color-primary); font-size: 0.9rem; font-weight: 600; }
+.is-abandoned .fn-no::after { content: ' · abandoned'; }
+@media (max-width: 24rem) {
+	.final-tall th, .final-tall td { padding-right: var(--space-1); padding-left: var(--space-1); }
+}
 
 .result-facts { display: grid; grid-template-columns: minmax(0, 1fr); }
 .fact {
@@ -1432,7 +1570,6 @@ td.edit:hover { background: color-mix(in srgb, var(--color-primary) 15%, transpa
 }
 .fact-k { color: var(--text-muted); overflow-wrap: anywhere; }
 .fact-v { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
-.result-frame:last-child,
 .fact:last-child { border-bottom: 0; }
 
 
@@ -1564,7 +1701,7 @@ td.edit:hover { background: color-mix(in srgb, var(--color-primary) 15%, transpa
    rather than over a stage that has been scrolled past. */
 .stage-overlay.floating {
 	position: fixed;
-	inset: var(--nav-total) 0 0 0;   /* clears the nav */
+	inset: var(--mv-top) 0 0 0;   /* clears the nav */
 	z-index: 40;
 }
 
@@ -1670,3 +1807,72 @@ td.edit:hover { background: color-mix(in srgb, var(--color-primary) 15%, transpa
 /* One the match's settings rule out: not drawn at all (match.js,
    shownByRules); its place stays empty. */
 :is(.mv-break-q, .mv-win-q).is-gone { display: none; }
+
+/* ── The score over time (UV, 28 Nov; match.js drawScoreGraph) ──────── */
+/* Home green and solid, away cream and dashed with hollow markers (green and cream
+   are close for colour-blind eyes, so never colour alone), each name at its line's
+   end and in the key; text in the text colours, the marks carrying who is who. The
+   grid recedes. */
+.score-graph { position: relative; padding: var(--space-1) 0 var(--space-3); }
+.sg-empty { margin: 0; text-align: center; font-size: 0.85rem; }
+.sg-key {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--space-2) var(--space-5);
+	margin-bottom: var(--space-3);
+	font-size: 0.85rem;
+	color: var(--text-primary);
+}
+.sg-key-item { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.sg-key-note { color: var(--text-muted); }
+.sg-swatch { flex: 0 0 auto; width: 28px; height: 12px; overflow: visible; }
+.sg-plot { position: relative; }
+.sg-svg { display: block; overflow: visible; touch-action: pan-y; }
+.sg-grid line { stroke: var(--border-color); stroke-width: 1; }
+.sg-grid .sg-base { stroke: var(--text-muted); }
+.sg-grid .sg-target { stroke: var(--text-muted); stroke-dasharray: 3 4; }
+.sg-tick { fill: var(--text-muted); font-family: var(--font-body); font-size: 11px; }
+.sg-tick-y { text-anchor: end; dominant-baseline: middle; }
+.sg-tick-x { text-anchor: middle; }
+.sg-axis-word { text-anchor: end; font-size: 10px; }
+.sg-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.sg-line.sg-home { stroke: var(--color-primary); }
+.sg-line.sg-away { stroke: var(--text-primary); stroke-dasharray: 6 4; }
+.sg-line.sg-now { opacity: 0.4; }
+.sg-dot { stroke-width: 2; }
+.sg-dot.sg-home { fill: var(--color-primary); stroke: var(--bg-base); }
+.sg-dot.sg-away { fill: var(--bg-base); stroke: var(--text-primary); }
+.sg-ring { fill: none; stroke-width: 1.5; }
+.sg-ring-gb { stroke: var(--color-warning); }
+.sg-ring-bf { stroke: var(--color-primary); }
+.sg-end { fill: var(--text-primary); font-family: var(--font-body); font-size: 12px; dominant-baseline: middle; }
+.sg-cross { stroke: var(--text-muted); stroke-width: 1; }
+.sg-hit { fill: transparent; cursor: crosshair; }
+.sg-tip {
+	position: absolute;
+	top: 0;
+	padding: var(--space-2) var(--space-3);
+	border-radius: var(--radius-md);
+	background: color-mix(in srgb, var(--bg-base) 90%, transparent);
+	box-shadow: var(--shadow-panel);
+	font-size: 0.8rem;
+	line-height: 1.4;
+	white-space: nowrap;
+	pointer-events: none;
+}
+.sg-tip[hidden] { display: none; }
+.sg-tip-head, .sg-tip-what { color: var(--text-muted); }
+
+/* ── The players' stars on the finished match (UV, 28 Nov) ─────────── */
+.rv-stars {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+	gap: var(--space-5);
+}
+.rv-star { min-width: 0; text-align: center; }
+.rv-star-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 var(--space-2); margin-bottom: var(--space-2); }
+.rv-star-name { font-family: var(--font-display); font-size: 1.05rem; line-height: 1.32; }
+.rv-star-rating { color: var(--color-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rv-star-head .rv-change { flex-basis: 100%; }
+.rv-star svg { display: block; width: 100%; max-width: 24rem; height: auto; margin: 0 auto; }

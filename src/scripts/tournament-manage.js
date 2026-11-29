@@ -4,9 +4,10 @@
 // seed together — asking for each separately is a request per row on a page
 // that shows thirty.
 //
-// Writes go through tdc_add_entrant, tdc_set_entrant, tdc_remove_entrant and
-// tdc_set_seeds, and after every write the list is read again rather than
-// patched here: the server decides the order, and a page that believes its own
+// Writes go through tdc_add_entrant, tdc_set_entrant, tdc_remove_entrant,
+// tdc_set_seeds and the buy-ins (tdc_add_buy_in, tdc_set_buy_in_paid,
+// tdc_remove_buy_in; the second buy-in, 28 Nov), and after every write the
+// list is read again rather than patched here: the server decides the order, and a page that believes its own
 // copy drifts from it the first time two people are adding entrants at once.
 //
 // Walk-ins (UV, 27 Nov): a pasted list through tdc_add_walk_in_entrants;
@@ -33,7 +34,8 @@ TDCTournamentNav.panel('entrants', () => {
 		single_elimination: 'Single elimination',
 		double_elimination: 'Double elimination',
 		round_robin: 'Round robin',
-		groups_knockout: 'Groups then knockout'
+		groups_knockout: 'Groups then knockout',
+		swiss: 'Swiss'
 	};
 	const STATUS = { interested: 'Interested', confirmed: 'Confirmed', withdrawn: 'Withdrawn' };
 
@@ -68,6 +70,12 @@ TDCTournamentNav.panel('entrants', () => {
 	// by the walk-in's player id; and the walk-in whose picker is open.
 	let requests = new Map();
 	let connecting = null;
+	// Each entrant's buy-ins after their first entry (the second buy-in,
+	// 28 Nov; tdc_tournament_buy_ins), by entrant id, in order. Offered once
+	// play has started, in a format anybody can be knocked out of.
+	let buyIns = new Map();
+	let format = null;
+	let playStarted = false;
 	// Only the people running the tournament get here at all now — see the
 	// redirect at the bottom. Kept because every control still asks it, so
 	// nothing is enabled by a re-read going wrong.
@@ -95,6 +103,7 @@ TDCTournamentNav.panel('entrants', () => {
 		}
 
 		els.name.textContent = data.name;
+		format = data.format;
 
 		const bits = [FORMAT[data.format] || data.format];
 		if (data.starts_at) {
@@ -118,15 +127,28 @@ TDCTournamentNav.panel('entrants', () => {
 
 	// ─── The list ───
 	async function loadEntrants() {
-		const [list, asks] = await Promise.all([
+		const [list, asks, buys, state] = await Promise.all([
 			supabaseClient.rpc('tdc_tournament_entrants', { p_tournament_id: tournamentId }),
-			supabaseClient.rpc('tdc_tournament_connect_requests', { p_tournament_id: tournamentId })
+			supabaseClient.rpc('tdc_tournament_connect_requests', { p_tournament_id: tournamentId }),
+			supabaseClient.rpc('tdc_tournament_buy_ins', { p_tournament_id: tournamentId }),
+			supabaseClient.rpc('tdc_tournament_status', { p_tournament_id: tournamentId })
 		]);
 		if (list.error) { TDC.showSupabaseError(AREA, list.error, els.status); return false; }
 		if (asks.error) { TDC.showSupabaseError(AREA, asks.error, els.status); return false; }
+		if (buys.error) { TDC.showSupabaseError(AREA, buys.error, els.status); return false; }
+		if (state.error) { TDC.showSupabaseError(AREA, state.error, els.status); return false; }
 
 		entrants = list.data || [];
 		requests = new Map((asks.data || []).map((r) => [r.walk_in_player_id, r]));
+		buyIns = new Map();
+		for (const b of buys.data || []) {
+			if (!buyIns.has(b.entrant_id)) buyIns.set(b.entrant_id, []);
+			buyIns.get(b.entrant_id).push(b);
+		}
+		// Play has started once the tournament reads In progress (a match
+		// started, 28 Nov) or Complete; a buy-in before then means nothing.
+		const now = (state.data || [])[0];
+		playStarted = !!now && (now.status === 'in_progress' || now.status === 'complete');
 		renderEntrants();
 		return true;
 	}
@@ -264,6 +286,22 @@ TDCTournamentNav.panel('entrants', () => {
 
 		controls.append(paid);
 
+		// The second buy-in (28 Nov): each one after the first entry, its
+		// number, its own Paid tick and time, and × to undo one pressed by
+		// mistake; then Buy in again, once play has started, for a confirmed
+		// player in a format anybody can be knocked out of. Placing them on
+		// the draw is the draw's own (drag their pill onto a slot).
+		for (const b of buyIns.get(e.entrant_id) || []) controls.append(buyInCell(e, b));
+		if (playStarted && e.status === 'confirmed' && format !== 'round_robin') {
+			const again = node('button', 'btn btn-secondary btn-sm', 'Buy in again');
+			again.type = 'button';
+			again.dataset.action = 'buy-in';
+			again.dataset.entrant = e.entrant_id;
+			again.dataset.name = e.display_name;
+			again.disabled = readOnly;
+			controls.append(again);
+		}
+
 		// A walk-in: Connect, to ask a player's account whether this is them
 		// (UV, 27 Nov), or the ask waiting with Cancel.
 		const ask = e.has_account ? null : requests.get(e.player_id);
@@ -290,6 +328,60 @@ TDCTournamentNav.panel('entrants', () => {
 		card.append(person(e.player_id, e.has_account, e.display_name, e.avatar_path, sub), remove, controls);
 		if (!e.has_account && !ask && connecting === e.player_id) card.append(connectPicker(e));
 		return card;
+	}
+
+	// The buy-ins' red crosses, shown at once rather than drawn in: the list
+	// is drawn again after every write (as the draw's, wakeCrosses there).
+	function wakeCrosses() {
+		for (const b of els.rows.querySelectorAll('.en-buyin-remove:not([data-awake])')) {
+			b.dataset.awake = 'yes';
+			try {
+				b.tdcRing = new TDCRing.RingStatus(b.querySelector('.tdc-ring'), {
+					icons: ['cross'],
+					labels: { cross: b.title, empty: b.title, loading: 'Working' },
+					initial: 'cross'
+				});
+			} catch (err) {
+				TDC.error(AREA, 'a red cross could not be drawn', err);
+			}
+		}
+	}
+
+	// One buy-in on an entrant's row: "2nd buy-in", its Paid tick with the
+	// time, and × to remove it.
+	function buyInCell(e, b) {
+		const cell = node('span', 'ls-paid en-buyin');
+		const n = b.number;
+		const suffix = (n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
+		cell.append(node('span', 'badge', n + suffix + ' buy-in'));
+
+		const box = document.createElement('input');
+		box.type = 'checkbox';
+		box.dataset.control = 'ring';
+		box.checked = !!b.paid_at;
+		box.dataset.buyin = b.buy_in_id;
+		box.dataset.action = 'buyin-paid';
+		box.disabled = readOnly;
+		box.setAttribute('aria-label', 'Paid, ' + n + suffix + ' buy-in: ' + e.display_name);
+		const when = paidWhen({ paid_at: b.paid_at });
+		cell.append(box, node('span', 'ls-paid-when', when ? 'Paid ' + when : 'Paid'));
+
+		// The site's red cross (UV, 26 Oct: every cross red with its cream
+		// ring), as the draw's (tournament-bracket.js, wakeCrosses).
+		const x = node('button', 'fx-icon fx-icon-danger en-buyin-remove');
+		x.title = 'Remove the ' + n + suffix + ' buy-in';
+		const face = node('span', 'tdc-ring');
+		face.innerHTML = TDCRing.svg();
+		x.append(face);
+		x.type = 'button';
+		x.dataset.action = 'buyin-remove';
+		x.dataset.buyin = b.buy_in_id;
+		x.dataset.name = e.display_name;
+		x.dataset.number = n + suffix;
+		x.disabled = readOnly;
+		x.setAttribute('aria-label', 'Remove the ' + n + suffix + ' buy-in of ' + e.display_name);
+		cell.append(x);
+		return cell;
 	}
 
 	// ─── Connecting a walk-in ───
@@ -410,6 +502,7 @@ TDCTournamentNav.panel('entrants', () => {
 			group.querySelector('.badge').textContent = String(these.length);
 			group.querySelector('.en-list').replaceChildren(...these.map(row));
 		}
+		wakeCrosses();
 
 		// A status with no section would leave somebody off the page.
 		const odd = entrants.filter((e) => !STATUS[e.status]);
@@ -700,6 +793,14 @@ TDCTournamentNav.panel('entrants', () => {
 			return;
 		}
 
+		if (control.dataset.action === 'buyin-paid') {
+			write('Saving', () => supabaseClient.rpc('tdc_set_buy_in_paid', {
+				p_buy_in_id: control.dataset.buyin,
+				p_paid: control.checked
+			}));
+			return;
+		}
+
 		if (control.dataset.action === 'seed') {
 			setSeeds(currentOrder(), 'Reseeding');
 		}
@@ -722,6 +823,25 @@ TDCTournamentNav.panel('entrants', () => {
 		if (cancel) {
 			write('Cancelling', () => supabaseClient.rpc('tdc_cancel_connect', {
 				p_request_id: cancel.dataset.request
+			}));
+			return;
+		}
+
+		// Buy in again: recorded here, placed by the director on the draw.
+		const again = e.target.closest('[data-action="buy-in"]');
+		if (again) {
+			const who = again.dataset.name;
+			write('Saving', () => supabaseClient.rpc('tdc_add_buy_in', {
+				p_entrant_id: again.dataset.entrant
+			}), () => who + ' has bought in again. Put them on the draw by dragging their name onto a slot in Run the draw › Bracket.');
+			return;
+		}
+
+		const undo = e.target.closest('[data-action="buyin-remove"]');
+		if (undo) {
+			if (!confirm(`Remove ${undo.dataset.name}'s ${undo.dataset.number} buy-in?\n\nThe draw is not changed.`)) return;
+			write('Removing', () => supabaseClient.rpc('tdc_remove_buy_in', {
+				p_buy_in_id: undo.dataset.buyin
 			}));
 			return;
 		}

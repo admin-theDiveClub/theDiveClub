@@ -25,10 +25,12 @@ main { min-height: 0; }
 	grid-template-columns: minmax(0, 1fr);
 	grid-template-rows: auto minmax(0, 1fr) auto;
 }
-/* Wide (landscape): the side on the left, a third of the width. */
+/* Wide (landscape): the side on the left, under a quarter of the width (UV,
+   28 Nov: the QR and the side smaller, leaving the screen to the entrants
+   and the draw; it was a third). */
 @media (orientation: landscape) {
 	.fw {
-		grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+		grid-template-columns: minmax(0, 1fr) minmax(0, 3.5fr);
 		grid-template-rows: minmax(0, 1fr) auto;
 	}
 	.fw-status { grid-column: 1 / -1; }
@@ -48,16 +50,17 @@ main { min-height: 0; }
 .fw-name {
 	margin: 0;
 	font-family: var(--font-display);
-	font-size: calc(clamp(1.4rem, 5.5vmin, 5rem) * var(--fw-side, 1));
+	font-size: calc(clamp(1.2rem, 4.5vmin, 4rem) * var(--fw-side, 1));
 	line-height: 1.32;
 	color: var(--color-primary);
 	overflow-wrap: anywhere;
 }
-/* The QR: square, as large as the side allows. No padding: the code's quiet
+/* The QR: square, as large as the side allows, never more than 40% of the
+   screen's height wide (18% tall upright). No padding: the code's quiet
    zone is part of its drawing (TDCCredits.qrSvg). */
 .fw-qr {
 	flex: 0 0 auto;
-	width: min(100%, 48vh);
+	width: min(100%, 40vh);
 	aspect-ratio: 1;
 	border-radius: var(--radius-lg);
 	background: var(--qr-paper);
@@ -65,17 +68,17 @@ main { min-height: 0; }
 	overflow: hidden;
 }
 @media (orientation: portrait) {
-	.fw-qr { width: min(56vw, 30vh); }
+	.fw-qr { width: min(36vw, 18vh); }
 }
 /* Wide: as large as the side's height leaves once the name, words and details
    are in (--fw-qr-size, measured by tournament-follow.js, fitSide). */
 @media (orientation: landscape) {
-	.fw-qr { width: var(--fw-qr-size, min(100%, 48vh)); }
+	.fw-qr { width: var(--fw-qr-size, min(100%, 40vh)); }
 }
 .fw-scan {
 	margin: 0;
 	font-family: var(--font-display);
-	font-size: calc(clamp(1rem, 3.4vmin, 2.8rem) * var(--fw-side, 1));
+	font-size: calc(clamp(0.95rem, 2.8vmin, 2.2rem) * var(--fw-side, 1));
 	line-height: 1.32;
 }
 .fw-link {
@@ -95,8 +98,10 @@ main { min-height: 0; }
 	gap: 0.2em;
 	font-size: calc(clamp(0.8rem, 2.2vmin, 1.6rem) * var(--fw-side, 1));
 }
-.fw-facts li { display: flex; justify-content: center; gap: 0.5em; flex-wrap: wrap; }
-.fw-fact-label { color: var(--text-muted); }
+/* A detail is a line of text, so a long one (the date, in the narrower side)
+   wraps after its label rather than leaving the label alone on a line. */
+.fw-facts li { display: block; }
+.fw-fact-label { color: var(--text-muted); margin-right: 0.5em; }
 /* Tall: the details run on in a line that wraps, to keep the main part tall.
    A short screen (a phone on its side) the same, to leave the QR room. */
 @media (orientation: portrait), (max-height: 600px) {

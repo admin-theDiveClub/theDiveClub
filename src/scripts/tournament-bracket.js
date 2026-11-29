@@ -45,7 +45,7 @@ TDCTournamentNav.panel('draw', () => {
 		entrants: el('entrants'), entrantPills: el('entrant-pills'),
 		stage: el('stage'), fit: el('fit'), full: el('full'), resetView: el('reset-view'),
 		populate: el('populate'), shuffle: el('shuffle'),
-		modes: el('draw-modes'), rounds: el('rounds'), viewGroup: el('view-group'),
+		modes: el('draw-modes'), sections: el('draw-sections'), rounds: el('rounds'), table: el('draw-table'), knockoutRow: el('draw-knockout-row'), knockout: el('draw-knockout'), nextRound: el('draw-next-round'), viewGroup: el('view-group'),
 		share: el('bracket-share')
 	};
 
@@ -69,7 +69,8 @@ TDCTournamentNav.panel('draw', () => {
 		single_elimination: 'Single elimination',
 		double_elimination: 'Double elimination',
 		round_robin: 'Round robin',
-		groups_knockout: 'Groups then knockout'
+		groups_knockout: 'Groups then knockout',
+		swiss: 'Swiss'
 	};
 	// What a card state means to somebody reading a bracket, which is not the
 	// same as what it means on the match page.
@@ -82,7 +83,8 @@ TDCTournamentNav.panel('draw', () => {
 		approved:    { label: '', cls: '' }
 	};
 	const AWARD = {
-		bye: 'Bye', walkover: 'Walkover', withdrawal: 'Withdrew', decision: 'Awarded'
+		bye: 'Bye', walkover: 'Walkover', withdrawal: 'Withdrew', decision: 'Awarded',
+		not_needed: 'Not needed'   // the grand-final reset (double elimination, 28 Nov)
 	};
 	// A fixture's state, as the strip down the left of its card, in the
 	// league fixtures' and the profile's colours (UV, 5 Nov; .fx-state-* in
@@ -208,6 +210,25 @@ TDCTournamentNav.panel('draw', () => {
 	// The draw's round names as last drawn (render), so a card, a slot, a
 	// warning and a heading all say the same name for a round (UV, 5 Nov).
 	let roundLabels = new Map();
+	// Double elimination (28 Nov): the losers' side's round names, "Losers'
+	// round n" and "Losers' final", kept as roundLabels is.
+	let losersLabels = new Map();
+	// A losers' side in the draw is double elimination too: a groups
+	// knockout chosen double, read this way by a signed-out visitor as well.
+	const isDouble = () => !!tournament && (tournament.format === 'double_elimination'
+		|| fixtures.some((f) => f.bracket === 'losers'));
+	// Which part of a double-elimination draw is shown (UV, 28 Nov: "below
+	// main bracket and tabs for each as individual tournaments"): all of it,
+	// or the winners' side, the losers' side or the grand final alone. For
+	// this visit only.
+	let section = 'all';
+	// A table format (round robin, groups, Swiss; 28 Nov): its own view is the
+	// table, and the pill's first button says Table where a knockout's says
+	// Bracket. Groups (and a table's top N) add a knockout under the tables.
+	const TABLE_FORMATS = new Set(['round_robin', 'groups_knockout', 'swiss']);
+	const isTable = () => !!tournament && TABLE_FORMATS.has(tournament.format);
+	const hasKnockout = () => !!tournament && (tournament.format === 'groups_knockout'
+		|| (isTable() && Number((tournament.format_options || {}).knockout_top || 0) > 0));
 
 	// How a fixture is named to a person: its round as the heading names it,
 	// then which match ("Quarter-finals · Match 2"; the Final and the playoff
@@ -217,6 +238,12 @@ TDCTournamentNav.panel('draw', () => {
 	// list cannot drift apart.
 	function fixtureName(bracket, round, position) {
 		if (bracket === 'third_place') return 'Third place';
+		if (bracket === 'group') return 'Round ' + round + ' · Match ' + position;
+		if (bracket === 'losers') {
+			const l = losersLabels.get(round);
+			if (l && l.one) return l.long;
+			return (l ? l.long : 'Losers\u2019 round ' + round) + ' · Match ' + position;
+		}
 		if (bracket && bracket !== 'main') {
 			return bracket.replace(/_/g, ' ') + ' · Match ' + position;
 		}
@@ -228,6 +255,11 @@ TDCTournamentNav.panel('draw', () => {
 	// ("Winner of QF 2"), inside a narrow card.
 	function fixtureShort(bracket, round, position) {
 		if (bracket === 'third_place') return 'Third place';
+		if (bracket === 'losers') {
+			const l = losersLabels.get(round);
+			if (l && l.one) return l.short;
+			return (l ? l.short : 'LR' + round) + ' ' + position;
+		}
 		if (bracket && bracket !== 'main') return fixtureName(bracket, round, position);
 		const n = roundLabels.get(round);
 		if (n && n.one) return n.short;
@@ -546,7 +578,8 @@ TDCTournamentNav.panel('draw', () => {
 		const measure = () => {
 			const z = view.zoom / 100;
 			let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
-			for (const e of lanes.querySelectorAll('.bracket-fixture, .bracket-round-name, .bracket-round-empty, .bracket-round-tools, .bracket-border, .bracket-round-new')) {
+			// Every lane (double elimination's losers' side is a second one, 28 Nov).
+			for (const e of els.bracket.querySelectorAll('.bracket-lanes .bracket-fixture, .bracket-lanes .bracket-round-name, .bracket-lanes .bracket-round-empty, .bracket-lanes .bracket-round-tools, .bracket-lanes .bracket-border, .bracket-lanes .bracket-round-new')) {
 				const rc = e.getBoundingClientRect();
 				if (!rc.width && !rc.height) continue;
 				l = Math.min(l, rc.left); t = Math.min(t, rc.top);
@@ -615,7 +648,7 @@ TDCTournamentNav.panel('draw', () => {
 		if (!els.bracket.querySelector('.bracket-lanes')) return;
 		if (view.rounds !== 'rows') {
 			let best = null;
-			for (const flow of ['linear', 'outside']) {
+			for (const flow of isDouble() ? ['linear'] : ['linear', 'outside']) {
 				if (view.flow !== flow) { view.flow = flow; render(); }
 				fitOne(false);
 				const size = view.font * view.zoom;
@@ -741,7 +774,10 @@ TDCTournamentNav.panel('draw', () => {
 			// should only be shown when we actually make an edit that can be
 			// saved. Otherwise, we rely on the walk-over functionality"): a
 			// 0-0 or a level score offers none.
-			const decides = (f.home_frames ?? 0) !== (f.away_frames ?? 0);
+			// In a table format a level score is a draw where the match
+			// rules allow draws (28 Nov), so it publishes too (not 0-0).
+			const decides = (f.home_frames ?? 0) !== (f.away_frames ?? 0)
+				|| (f.bracket === 'group' && !!tournament && !!tournament.rules && !!tournament.rules.draws_allowed && (f.home_frames ?? 0) > 0);
 			if (hasResult && f.card_state !== 'approved') {
 				if (decides) row.append(action('publish', f.fixture_id,
 					f.published ? 'Lock it' : 'Publish', 'btn-secondary'));
@@ -1220,16 +1256,22 @@ TDCTournamentNav.panel('draw', () => {
 		els.populate.hidden = !drawn;
 		els.shuffle.hidden = !drawn;
 		els.actions.hidden = !drawn || readOnly;
-		els.viewGroup.hidden = !fixtures.length;   // the view settings, folded (UV, 27 Nov)
-		els.share.hidden = !fixtures.length;        // a picture of the bracket, for everybody (UV, 28 Nov)
+		els.viewGroup.hidden = !fixtures.length || isTable();   // the view settings, folded (UV, 27 Nov); a bracket's only
+		els.share.hidden = !fixtures.length || isTable();        // a picture of the bracket, for everybody (UV, 28 Nov)
 		els.entrants.hidden = !fixtures.length || readOnly;
 		// Bracket · Rounds (UV, 27 Nov): on Draw and Run the draw once there
 		// is a draw. Rounds hides the stage (the view row, the pills, the
 		// bracket) and draws its own list below it.
 		const roundsShown = drawn && !generating && mode === 'rounds';
 		els.modes.hidden = !drawn || generating;
+		const bracketWord = els.modes.querySelector('[data-draw-mode="bracket"]');
+		if (bracketWord) bracketWord.textContent = isTable() ? 'Table' : 'Bracket';
 		els.stage.hidden = roundsShown;
 		els.rounds.hidden = !roundsShown;
+		// The table and the knockout button are settled below, once the draw's
+		// parts are known (a table format, 28 Nov).
+		els.table.hidden = true;
+		els.knockoutRow.hidden = true;
 		applyView();
 		// A read-only viewer's sides have no swap column (bracket.css).
 		els.bracket.classList.toggle('bracket-ro', readOnly);
@@ -1245,12 +1287,64 @@ TDCTournamentNav.panel('draw', () => {
 
 		const main = fixtures.filter((f) => f.bracket === 'main');
 		const lastRound = Math.max(...main.map((f) => f.round));
-		const names = roundNames(main, lastRound);
+		const double = isDouble();
+		const losers = fixtures.filter((f) => f.bracket === 'losers');
+		const names = double ? doubleNames(main, losers) : roundNames(main, lastRound);
 		// Kept for fixtureName, before any card is drawn, so the cards'
 		// names are the headings' names.
 		roundLabels = names;
 		const third = fixtures.filter((f) => f.bracket === 'third_place');
-		if (roundsShown) { renderRounds(main, lastRound, names, third); return; }
+		// A table format (28 Nov): its tables, and a knockout under them once
+		// made. The part pill: a double-elimination draw's parts (All ·
+		// Winners · Losers · Final), or a table format's (All · Group A… ·
+		// Knockout), each part alone (UV: "tabs for each as individual
+		// tournaments").
+		const table = isTable();
+		const groups = fixtures.filter((f) => f.bracket === 'group');
+		const pools = [...new Set(groups.map((f) => f.pool))].sort((a, b) => a - b);
+		const knockoutMade = table && main.length > 0;
+		const parts = table
+			? (pools.length > 1 || knockoutMade
+				? [['all', 'All'], ...pools.map((p) => ['pool:' + p, 'Group ' + TDCTournamentTable.letter(p)]), ...(knockoutMade ? [['knockout', 'Knockout']] : [])]
+				: null)
+			: double ? [['all', 'All'], ['winners', 'Winners'], ['losers', 'Losers'], ['final', 'Final']] : null;
+		setSections(parts);
+		els.sections.hidden = !parts || roundsShown;
+		showSections();
+		if (roundsShown) { renderRounds(main, lastRound, names, third, losers); return; }
+		if (table) {
+			const tableShown = section !== 'knockout';
+			const knockoutShown = knockoutMade && (section === 'all' || section === 'knockout');
+			els.table.hidden = !tableShown;
+			els.stage.hidden = !knockoutShown;
+			if (tableShown) {
+				const only = section.startsWith('pool:') ? [Number(section.slice(5))] : null;
+				TDCTournamentTable.draw(els.table, tournamentId, { signedOut, statusEl: els.status, pools: only })
+					.then(() => { if (tv) fitTable(); })
+					.catch((err) => TDC.error(AREA, 'the table could not be drawn.', err, els.status));
+			}
+			// Make the knockout: the director's, with a knockout to make and
+			// none started (tdc_make_knockout refuses one started).
+			const started = fixtures.some((f) => f.bracket !== 'group' && (f.match_id || (f.advance_reason && f.advance_reason !== 'bye' && f.advance_reason !== 'not_needed')));
+			const offerKnockout = hasKnockout() && groups.length > 0 && !started;
+			// Swiss (28 Nov): the next round, once the last is settled, until
+			// its rounds are all paired (the director's, or enough to find a
+			// winner) and while no knockout is made.
+			const swiss = tournament.format === 'swiss';
+			const lastRound = groups.length ? Math.max(...groups.map((f) => f.round)) : 0;
+			const players = new Set(groups.flatMap((f) => [f.home_entrant_id, f.away_entrant_id]).filter(Boolean)).size;
+			const target = Number((tournament.format_options || {}).swiss_rounds || Math.max(1, Math.ceil(Math.log2(Math.max(2, players)))));
+			const unsettled = groups.filter((f) => f.round === lastRound && f.home_entrant_id && f.away_entrant_id && !f.advanced_entrant_id && !f.published).length;
+			const offerNext = swiss && groups.length > 0 && !knockoutMade && lastRound < target && unsettled === 0;
+			els.nextRound.hidden = !offerNext;
+			els.nextRound.textContent = 'Pair round ' + (lastRound + 1) + ' of ' + target;
+			els.knockout.hidden = !offerKnockout || (swiss && lastRound < target);
+			els.knockoutRow.hidden = readOnly || tv || (els.nextRound.hidden && els.knockout.hidden);
+			els.knockout.textContent = knockoutMade ? 'Make the knockout again' : 'Make the knockout';
+			if (!knockoutShown) return;
+		}
+		// Two brackets have no outside and inside: in order only (28 Nov).
+		if (double && view.flow !== 'linear') { view.flow = 'linear'; applyView(); }
 		const firstRound = Math.min(...main.map((f) => f.round));
 		// What of a round a reader sees: the first round without its byes
 		// (roundColumn). A column with nothing left to show is not drawn
@@ -1261,18 +1355,18 @@ TDCTournamentNav.panel('draw', () => {
 		// A round's column (a row when the rounds run downwards): its heading,
 		// then its cards in a box of their own, so the rows view can lay them
 		// across while the heading stays above.
-		function roundColumn(r, list, { addMatch, empty } = {}) {
+		function roundColumn(r, list, { addMatch, empty, bracket = 'main', title } = {}) {
 			const col = node('div', 'bracket-round');
 			col.dataset.round = String(r);
-			col.dataset.bracket = 'main';
+			col.dataset.bracket = bracket;
 
-			const head = node('h2', 'bracket-round-name', names.has(r) ? names.get(r).long : 'Round ' + r);
+			const head = node('h2', 'bracket-round-name', title || (names.has(r) ? names.get(r).long : 'Round ' + r));
 			col.append(head);
 			// Under the round's heading, the director's two buttons for the
 			// round (UV, 5 Nov): + Match and its rules, alike, turned with the
 			// heading in rows. Not among the cards, so the cards alone are
 			// spread and centred in their round (bracket.css).
-			if (!readOnly) col.append(roundTools(roundRulesButton('main', r), addMatch && addMatchButton('main', r, list.length === 0)));
+			if (!readOnly) col.append(roundTools(roundRulesButton(bracket, r), addMatch && addMatchButton(bracket, r, list.length === 0)));
 
 			const cards = node('div', 'bracket-round-cards');
 			// The first round's byes are hidden (UV, 27 Nov: a big draw showed
@@ -1280,7 +1374,7 @@ TDCTournamentNav.panel('draw', () => {
 			// slot is where a late player is dropped. The player going
 			// through shows in the next round; an arrow from a hidden card is
 			// not drawn (drawArrows skips a card that is not there).
-			const shown = readOnly && r === firstRound ? list.filter((f) => f.advance_reason !== 'bye') : list;
+			const shown = readOnly && r === firstRound && bracket === 'main' ? list.filter((f) => f.advance_reason !== 'bye') : list;
 			const drawnCards = shown.map(fixture);
 			// Moved beside the slot each feeds (alignFirstRound), the byes'
 			// places being gone from the column.
@@ -1326,6 +1420,45 @@ TDCTournamentNav.panel('draw', () => {
 		}
 
 		const columns = [];
+		if (double) {
+			// Double elimination (28 Nov): the winners' side, then the grand
+			// final (and its reset) on its end, in order; the losers' side in
+			// its own lane below (UV: "below main bracket"). The pill shows
+			// all of it or one part alone. The shape is the draw's own, so no
+			// round is put in or added on the end here.
+			const gfRounds = new Set(main.filter(isGrand).map((f) => f.round));
+			// Inside a table format's knockout the parts are the format's own.
+			const section = isTable() ? 'all' : sectionNow();
+			const lane = (list) => { const l = node('div', 'bracket-lanes'); l.append(...list); return l; };
+			const top = [];
+			for (let r = 1; r <= lastRound; r++) {
+				const grand = gfRounds.has(r);
+				if (section === 'losers' || (section === 'winners' && grand) || (section === 'final' && !grand)) continue;
+				const inRound = main.filter((f) => f.round === r);
+				if (inRound.length && !visibleOf(inRound, r).length) continue;
+				top.push(roundColumn(r, inRound, { empty: true }));
+			}
+			const below = [];
+			if (section === 'all' || section === 'losers') {
+				const lastLosers = losers.length ? Math.max(...losers.map((f) => f.round)) : 0;
+				for (let r = 1; r <= lastLosers; r++) {
+					const inRound = losers.filter((f) => f.round === r);
+					below.push(roundColumn(r, inRound, { bracket: 'losers', title: losersLabels.has(r) ? losersLabels.get(r).long : 'Losers\u2019 round ' + r, empty: true }));
+				}
+			}
+			const snapD = bracketDrawn ? TDC.liveSnapshot(els.bracket) : null;
+			els.bracket.replaceChildren(...[top.length && lane(top), below.length && lane(below)].filter(Boolean));
+			for (const l of els.bracket.querySelectorAll('.bracket-lanes + .bracket-lanes')) l.classList.add('bracket-lanes-losers');
+			TDC.liveFade(els.bracket, snapD);
+			bracketDrawn = true;
+			wakeCrosses();
+			drawArrows();
+			if (fitOnOpen) {
+				fitOnOpen = false;
+				requestAnimationFrame(() => requestAnimationFrame(fitAll));
+			}
+			return;
+		}
 		if (view.flow === 'outside') {
 			// From the outside in (UV, 5 Nov): each half of the draw at its
 			// own end, round 1 outermost, the final and third place in the
@@ -1407,6 +1540,114 @@ TDCTournamentNav.panel('draw', () => {
 	}
 	let bracketDrawn = false;
 	let fitOnOpen = true;
+
+	// On a TV (&tv=1) the table fills the frame, as a bracket is fitted (28 Nov):
+	// zoomed to the largest that still shows every row and column, at most 3x.
+	function fitTable() {
+		els.table.style.zoom = '';
+		const h = els.table.scrollHeight;
+		if (!h) return;
+		// By height first (the table already fills the width), then down until
+		// no table scrolls sideways.
+		let z = Math.max(0.5, Math.min((innerHeight - 16) / h, 3));
+		const wide = () => [...els.table.querySelectorAll('.sd-scroll')].some((w) => w.scrollWidth > w.clientWidth + 1);
+		els.table.style.zoom = String(z);
+		while (wide() && z > 0.5) {
+			z = Math.round((z - 0.1) * 10) / 10;
+			els.table.style.zoom = String(z);
+		}
+	}
+	window.addEventListener('resize', () => { if (tv && !els.table.hidden) fitTable(); });
+
+	// ─── Double elimination (28 Nov) ───
+	// The grand final is the main fixture fed by the losers' side; its reset
+	// is the one whose two slots are the grand final's winner and loser.
+	const isGrand = (f) => f.bracket === 'main' && (f.away_feeder_bracket === 'losers'
+		|| (!!f.home_feeder_id && f.home_feeder_id === f.away_feeder_id));
+	// The winners' side named as a knockout from its own final ("Winners'
+	// final", the semi-finals and so on), then Grand final and Grand final
+	// reset; the losers' side "Losers' round n" up to "Losers' final".
+	function doubleNames(main, losers) {
+		const grand = main.filter(isGrand);
+		const winners = main.filter((f) => !isGrand(f));
+		const wLast = winners.length ? Math.max(...winners.map((f) => f.round)) : 0;
+		const names = roundNames(winners, wLast);
+		if (names.has(wLast) && names.get(wLast).one) names.set(wLast, { long: 'Winners\u2019 final', short: 'WF', one: true });
+		for (const g of grand) {
+			const reset = g.home_feeder_id && g.home_feeder_id === g.away_feeder_id;
+			names.set(g.round, reset
+				? { long: 'Grand final reset', short: 'Reset', one: true }
+				: { long: 'Grand final', short: 'GF', one: true });
+		}
+		losersLabels = new Map();
+		const lLast = losers.length ? Math.max(...losers.map((f) => f.round)) : 0;
+		for (let r = 1; r <= lLast; r++) {
+			losersLabels.set(r, r === lLast
+				? { long: 'Losers\u2019 final', short: 'LF', one: true }
+				: { long: 'Losers\u2019 round ' + r, short: 'LR' + r, one: false });
+		}
+		return names;
+	}
+	const sectionNow = () => section;
+	// The pill's buttons, made again only when the parts change.
+	let partsKey = '';
+	function setSections(parts) {
+		const key = parts ? parts.map(([k]) => k).join(',') : '';
+		if (!parts) { partsKey = ''; return; }
+		if (!parts.some(([k]) => k === section)) section = 'all';
+		if (key === partsKey) return;
+		partsKey = key;
+		els.sections.replaceChildren(...parts.map(([k, label]) => {
+			const b = node('button', 'cp-view', label);
+			b.type = 'button';
+			b.dataset.section = k;
+			return b;
+		}));
+	}
+	function showSections() {
+		for (const b of els.sections.querySelectorAll('[data-section]')) {
+			b.setAttribute('aria-pressed', String(b.dataset.section === section));
+		}
+	}
+	// Make the knockout (28 Nov): each group's top N as its table ranks them
+	// (the director's columns), all the firsts by group, then all the
+	// seconds, and so on, so the bracket crosses the groups by itself (A1 v
+	// B2). Asked first, with the names; matches still to play in the groups
+	// are said. tdc_make_knockout checks and builds it.
+	els.knockout.addEventListener('click', async () => {
+		const got = await TDCTournamentTable.read(tournamentId, false, els.status);
+		if (!got) return;
+		const opts = tournament.format_options || {};
+		const keys = [...got.pools.keys()].sort((a, b) => a - b);
+		const each = tournament.format === 'groups_knockout' ? Number(opts.through || 2) : Number(opts.knockout_top || 0);
+		const order = [];
+		for (let place = 0; place < each; place++) {
+			for (const k of keys) {
+				const r = got.pools.get(k)[place];
+				if (r) order.push({ id: r.entrant_id, said: (keys.length > 1 ? TDCTournamentTable.letter(k) : '') + (place + 1) + ' ' + r.name });
+			}
+		}
+		if (order.length < 2) { TDC.status(els.status, 'Two players are needed for a knockout.', ''); return; }
+		const left = fixtures.filter((f) => f.bracket === 'group' && f.home_entrant_id && f.away_entrant_id
+			&& !f.advanced_entrant_id && !f.published).length;
+		const warn = left ? `\n\n${left} group ${left === 1 ? 'match is' : 'matches are'} still to be settled, so the tables may change.` : '';
+		if (!confirm(`Make the knockout from these ${order.length}, in this order?\n\n${order.map((o) => o.said).join('\n')}${warn}`)) return;
+		write('Making the knockout', () => supabaseClient.rpc('tdc_make_knockout', {
+			p_tournament_id: tournamentId, p_qualifiers: order.map((o) => o.id)
+		}));
+	});
+
+	els.nextRound.addEventListener('click', () => {
+		write('Pairing the next round', () => supabaseClient.rpc('tdc_next_swiss_round', { p_tournament_id: tournamentId }));
+	});
+
+	els.sections.addEventListener('click', (e) => {
+		const b = e.target.closest('[data-section]');
+		if (!b || b.dataset.section === section) return;
+		section = b.dataset.section;
+		fitOnOpen = true;
+		render();
+	});
 
 	// The red crosses' rings, made once each card is on the page. Shown at
 	// once rather than drawn in: the page is drawn again after every write,
@@ -1515,19 +1756,38 @@ TDCTournamentNav.panel('draw', () => {
 	}
 
 	let roundsDrawn = false;
-	function renderRounds(main, lastRound, names, third) {
+	function renderRounds(main, lastRound, names, third, losers = []) {
 		if (roundsBusy()) { roundsStale = true; return; }
 		roundsStale = false;
 
 		const blocks = [];
 		const firstRound = Math.min(...main.map((f) => f.round));
+		// A table format's rounds first, then its knockout (28 Nov).
+		const groupList = fixtures.filter((f) => f.bracket === 'group');
+		const lastGroupRound = groupList.length ? Math.max(...groupList.map((f) => f.round)) : 0;
+		for (let r = 1; r <= lastGroupRound; r++) {
+			const list = groupList.filter((f) => f.round === r);
+			if (list.length) blocks.push(roundBlock('group', r, groupList.length && main.length ? 'Groups · Round ' + r : 'Round ' + r, list, false, r === 1));
+		}
+		// Double elimination: the grand final (and reset) after the losers'
+		// side, the order they are played in.
+		const grandBlocks = [];
 		for (let r = 1; r <= lastRound; r++) {
 			const list = main.filter((f) => f.round === r);
 			// An empty round (one put in by hand) is the director's to fill.
 			if (!list.length && readOnly) continue;
-			blocks.push(roundBlock('main', r, names.has(r) ? names.get(r).long : 'Round ' + r, list, true, r === firstRound));
+			const block = roundBlock('main', r, names.has(r) ? names.get(r).long : 'Round ' + r, list, true, r === firstRound);
+			if (isDouble() && list.length && list.every(isGrand)) grandBlocks.push(block); else blocks.push(block);
 		}
 		if (third.length) blocks.push(roundBlock(third[0].bracket, third[0].round, 'Third place', third, false));
+		// Double elimination (28 Nov): the losers' side's rounds after.
+		const lastLosers = losers.length ? Math.max(...losers.map((f) => f.round)) : 0;
+		for (let r = 1; r <= lastLosers; r++) {
+			const list = losers.filter((f) => f.round === r);
+			if (!list.length) continue;
+			blocks.push(roundBlock('losers', r, losersLabels.has(r) ? losersLabels.get(r).long : 'Losers\u2019 round ' + r, list, false));
+		}
+		blocks.push(...grandBlocks);
 
 		const snap = roundsDrawn ? TDC.liveSnapshot(els.rounds) : null;
 		els.rounds.replaceChildren(...blocks);
@@ -1867,7 +2127,7 @@ TDCTournamentNav.panel('draw', () => {
 			? await supabaseClient.rpc('tdc_tournament_public', { p_tournament_id: tournamentId }).maybeSingle()
 			: await supabaseClient
 			.from('tbl_tournaments')
-			.select('id, name, format, status, starts_at, third_place, progression, create_matches, rules, max_entrants')   // rules: the round panel starts from the tournament's own ruleset; max_entrants: where an empty draw's size starts
+			.select('id, name, format, status, starts_at, third_place, progression, create_matches, rules, max_entrants, format_options')   // rules: the round panel starts from the tournament's own ruleset; max_entrants: where an empty draw's size starts
 			.eq('id', tournamentId)
 			.maybeSingle();
 
@@ -2335,6 +2595,11 @@ TDCTournamentNav.panel('draw', () => {
 			for (const which of ['home', 'away']) {
 				const feeder = which === 'home' ? f.home_feeder_id : f.away_feeder_id;
 				if (!feeder) continue;
+				// Double elimination (28 Nov): a drop from one side to the other
+				// crosses the whole draw, so its slot says it ("Loser of QF 2")
+				// and no arrow is drawn; nor the reset's, beside its final.
+				if (isDouble() && ((which === 'home' ? f.home_feeder_bracket : f.away_feeder_bracket) !== f.bracket
+					|| (f.home_feeder_id && f.home_feeder_id === f.away_feeder_id && which === 'away'))) continue;
 
 				const from = els.bracket.querySelector(`[data-fixture="${feeder}"]`);
 				const card = els.bracket.querySelector(`[data-fixture="${f.fixture_id}"]`);

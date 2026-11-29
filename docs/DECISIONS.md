@@ -3550,3 +3550,53 @@ These predate the log. They are recorded here because every one of them is a dec
 *Claude's, for UV to correct:* a tournament with a draw and no started match reads **Open**, not In progress (otherwise entries would close at the second confirmation); "started" is one helper, the same test the draw already used (a match made, or a walkover, withdrawal or decision); single elimination only; the refusal now reads "This tournament has already started."; format and third place still lock once a draw exists; the Rules tab's wording.
 *So:* `docs/systems/tournaments.md`, "The draw makes itself; no match starts by itself".
 *Touches:* migration `20261128155859_draw_builds_itself.sql`, `supabase/tests/123_draw_builds_itself.test.sql` (new), `supabase/tests/114_draw_follows_entrants.test.sql` and 19 other test files, `src/scripts/tournament-bracket.js`, `tournament-settings.js`, `tournament-new.js`, `tournament-rules.js`, `src/_includes/tournament/settings.html`, `draw.html`, `src/tournaments/new/index.html`.
+
+## 2026-11-28 — The match page: the bar hides, the timeline's line goes, the finished match on the table
+*Decided by UV:* the nav bar auto-hides on the match stage and the finished match ("The nav bar should auto hide on stage and post match table"), reversing the 30 Oct "the nav stays, the auto-hide removed completely" for this page; the frame history's grey timeline line goes ("That line isn't necessary in the score table") and widths by time stay but proportional, always filling the table; a new score-over-time graph with a key and animation; the finished match drawn on the home page's table with its balls; data folded so the person decides how much to see; the players' stars and ratings on the finished match, **option (a)**: each player's all-time star and rating now, this match included, with the rating before it.
+*Claude's, for UV to correct:* the bar comes back for a tap on a small tab at the top, the mouse at the top edge or a 24px pull from the top, and goes 3 s after a touch; the tab shows only at the page's top; the Timeline on/off switch went with the line; the narrowest column is 52px and Total is pinned at the right; the graph's away line is cream **and dashed with hollow markers** because green and cream fail the colour-blind check; folds: Frame history open, the rest closed, the Scorecard still last and never folded; on the finished match the answer and the Final score open, the graph, stars, stats and facts folded; the final score table uses words (In, Win, B&F…) rather than the history's dots; the loser greyed; signed out, no stars (the profile function is for signed-in people, and the page already asks for a sign-in).
+*Rejected:* a separate result page (the same address keeps working); counting a star from this match alone (UV chose (a)).
+*So:* `docs/systems/matches.md`, "The match page and the finished match, 28 Nov".
+*Touches:* `src/match/index.html`, `src/scripts/match.js`, `src/stylesheets/match.css`, `src/scripts/nav.js`, `src/stylesheets/nav.css`, `docs/ui-list.md` (items 27–30).
+
+## 2026-11-28 — The follow page keeps the entrants until play starts; its side smaller
+*Decided by UV:* "Before a match is started, you should show clean list of entrants and confirmed players. Format must be shown in the details on the watch page." "Make the QR code and left section of the follow page smaller so it takes up less of the screen space for entrants and the draw."
+*Replaces:* UV's answer of the same morning, "the bracket as soon as the draw exists". Since the draw now makes itself at the second confirmation, that would have hidden the list almost at once.
+*Claude's, for UV to correct:* the sizes: wide, the side about a fifth of the width (it was nearly a third) and the QR at most 40% of the screen's height; tall, the QR at most 18% of the height (it was 30%); the name and the Scan words a step smaller; a detail wraps after its label. Format was already among the details, so nothing was added.
+*So:* `docs/systems/tournaments.md`, "The follow page"; `docs/ui-list.md` items 32 and 33.
+*Touches:* `src/scripts/tournament-follow.js`, `src/stylesheets/follow.css`.
+
+## 2026-11-28 — Tournament formats and the second buy-in: the design
+*Decided by UV:* all formats (double elimination, round robin, groups then knockout, Swiss). **Every format carries its own view, on the draw page and the follow page**, with a tab for each bracket or group "as individual tournaments" and the losers' bracket below the main one. Double elimination: the director chooses a single or true-double grand final; crossed drops; the losers' side may have its own rules; seeding and byes as single elimination. Round robin: the director chooses how many times pairs meet; 3/1/0 as the match rules allow draws; tie-breaks are the director's to build. **The second buy-in** is back into the existing tournament, as functionality on Entrants (placing the player already works).
+*Claude's defaults, accepted by UV* ("Your defaults are fine for now"): no third place in double elimination; the league's standings builder ranks the table formats; circle-method rounds, any match started in any order; round robin and Swiss may end with the top N into a knockout, the director's choice; groups snake-seeded, the director setting how many groups and how many go through, crossed into a single or double knockout; Swiss pairs equal scores without repeats; placings worked out, never stored; the draw follows confirmed players in every format until play starts; the second buy-in a Buy in again button on Entrants adding a second Paid tick and a 2nd buy-in badge, the entry fee again, no limit, the director dragging the player in, seen only on Entrants, knockout formats only.
+*So:* `docs/design/tournament-formats.md`; build order: the second buy-in, double elimination, round robin, groups then knockout, Swiss.
+*Touches:* nothing built yet.
+
+## 2026-11-28 — The second buy-in, built
+*Decided by UV:* the design (above, "Tournament formats and the second buy-in: the design").
+*Claude's, for UV to correct:* Buy in again shows only once play has started (In progress or Complete) and only on a confirmed player; a buy-in hangs off the entrant, so a walk-in merge carries it; removing one asks first.
+*So:* `docs/systems/tournaments.md`, "The second buy-in".
+*Touches:* migration `20261128213415_second_buy_in.sql`, `supabase/tests/124_second_buy_in.test.sql`, `src/scripts/tournament-manage.js`, `src/stylesheets/league.css`.
+
+## 2026-11-28 — Double elimination, built
+*Decided by UV:* the design ("Tournament formats and the second buy-in: the design").
+*Claude's, for UV to correct:* every format's settings in one `format_options` column, checked in one place; the grand-final reset switchable while the draw runs (it is made at the second confirmation, so fixing it with the draw would leave no time to choose); at least 4 places; late byes worked out on every resolve rather than at the draw; the draw in order only, no rounds put in from the page, no + Match on the losers' side; drops said in their slots, not drawn; the grand final after the losers' rounds in the Rounds view.
+*So:* `docs/systems/tournaments.md`, "Double elimination".
+*Touches:* migration `20261128214828_double_elimination.sql`, `supabase/tests/125_double_elimination.test.sql`, `src/scripts/tournament-bracket.js`, `src/_includes/tournament/draw.html`, `src/stylesheets/bracket.css`, `src/scripts/tournament-settings.js`, `src/_includes/tournament/settings.html`.
+
+## 2026-11-28 — Round robin, built
+*Decided by UV:* the design; "Every format will carry its own view. The follow page and draw page should reflect that."
+*Claude's, for UV to correct:* the league's standings table extended to tournaments (scope `entrant`) rather than a second builder; defaults Played, Won, Drawn, Lost, FW, FL, +/-, Points, ranked by Points, +/-, FW; a stranger sees the default columns; Table · Rounds on the Draw; the table zoomed to fill a TV; "Each pair meets" remakes an unstarted draw.
+*So:* `docs/systems/tournaments.md`, "Round robin".
+*Touches:* migration `20261128233000_round_robin.sql`, `supabase/tests/126_round_robin.test.sql`, `supabase/tests/069_league_public_reads.test.sql`, `src/scripts/tournament-table.js` (new), `tournament-table-settings.js` (new), `_includes/tournament/table-settings.html` (new), `tournament-bracket.js`, `tournament-nav.js`, `tournament-settings.js`, `league-standings-edit.js`, `_includes/tournament/draw.html`, `_includes/tournament/settings.html`, `src/tournaments/bracket/index.html`.
+
+## 2026-11-28 — Groups then knockout, built
+*Decided by UV:* the design (Claude's defaults, accepted).
+*Claude's, for UV to correct:* the knockout made by the director's press (Make the knockout), from each group's top N in the order the page ranks them, crossed by seed order; made again until it starts; a group per four players by default; draws left allowed for a table stage.
+*So:* `docs/systems/tournaments.md`, "Groups then knockout, and a table's top N".
+*Touches:* migration `20261129001000_groups_knockout.sql`, `supabase/tests/127_groups_knockout.test.sql`, `tournament-bracket.js`, `tournament-table.js`, `tournament-settings.js`, `tournament-new.js`, `_includes/tournament/draw.html`, `_includes/tournament/settings.html`.
+
+## 2026-11-28 — Swiss, built
+*Decided by UV:* all formats; the design (Claude's defaults, accepted).
+*Claude's, for UV to correct:* a bye counts as a win; the next round paired by the director's press once the last is settled; pairing by points, frame difference, frames won, seed, searching back so nobody meets twice; rounds by default log₂ of the field.
+*So:* `docs/systems/tournaments.md`, "Swiss".
+*Touches:* migration `20261129003000_swiss.sql`, `supabase/tests/128_swiss.test.sql`, `tournament-bracket.js`, `tournament-settings.js`, `tournament-new.js`, `poster-words.js`, `tournaments.js`, `venue.js`, `tournament-manage.js`, `_includes/tournament/draw.html`, `_includes/tournament/settings.html`.

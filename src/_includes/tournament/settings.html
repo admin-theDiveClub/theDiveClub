@@ -111,10 +111,71 @@
 		No Starting matches choice since 28 Nov (UV): a match is always started
 		by the director, Start match or Start round on the draw.
 	{% endcomment %}
-	<div class="field">
+	<div class="field" id="ts-third-place-field">
 		<label for="ts-third-place">Third-place playoff</label>
 		<input type="checkbox" id="ts-third-place">
 		<div class="hint" id="ts-third-place-hint"></div>
+	</div>
+
+	{% comment %}
+		Double elimination only (28 Nov; UV: "Director should choose"): one
+		grand final, or a true double, a second match if the player from the
+		losers' side wins the first. Changeable while the draw runs, until the
+		reset match is started (tdc_set_format_options).
+	{% endcomment %}
+	{% comment %}
+		Round robin only (28 Nov; UV: "Director can choose"): how many times
+		each pair meets. Changing it makes an unstarted draw again.
+	{% endcomment %}
+	<div class="field" id="ts-meetings-field" hidden>
+		<label for="ts-meetings">Each pair meets</label>
+		<select id="ts-meetings">
+			<option value="1">Once</option>
+			<option value="2">Twice (home and away)</option>
+			<option value="3">Three times</option>
+			<option value="4">Four times</option>
+		</select>
+		<div class="hint">Before play starts the draw is made again with the new number. After, it stays as it is.</div>
+	</div>
+
+	{% comment %}
+		Groups then knockout (28 Nov): how many groups and how many go through
+		from each; a round robin (and Swiss) may send its top N on. The
+		knockout single or double elimination. Changing the groups makes an
+		unstarted draw again; the knockout is made on the draw (Make the
+		knockout).
+	{% endcomment %}
+	<div class="field" id="ts-groups-field" hidden>
+		<label for="ts-groups">Groups</label>
+		<input type="number" id="ts-groups" inputmode="numeric" min="2" max="32" placeholder="One for every four players">
+		<div class="hint">Players are shared out by seed: 1 into group A, 2 into B, and back again, so the groups are even.</div>
+	</div>
+	<div class="field" id="ts-through-field" hidden>
+		<label for="ts-through">Through from each group</label>
+		<input type="number" id="ts-through" inputmode="numeric" min="1" max="16" value="2">
+	</div>
+	<div class="field" id="ts-top-field" hidden>
+		<label for="ts-top">Top players into a knockout</label>
+		<input type="number" id="ts-top" inputmode="numeric" min="0" max="64" placeholder="None: the table decides it">
+		<div class="hint">Leave blank for no knockout. Otherwise the top players go into a knockout, made on the draw.</div>
+	</div>
+	<div class="field" id="ts-swiss-rounds-field" hidden>
+		<label for="ts-swiss-rounds">Rounds</label>
+		<input type="number" id="ts-swiss-rounds" inputmode="numeric" min="1" max="20" placeholder="Enough to find a winner">
+		<div class="hint">Leave blank for enough rounds to find a winner (3 for 8 players, 4 for 16).</div>
+	</div>
+	<div class="field" id="ts-ko-format-field" hidden>
+		<label for="ts-ko-format">Knockout</label>
+		<select id="ts-ko-format">
+			<option value="single_elimination">Single elimination</option>
+			<option value="double_elimination">Double elimination</option>
+		</select>
+	</div>
+
+	<div class="field" id="ts-gf-reset-field" hidden>
+		<label for="ts-gf-reset">Grand final reset</label>
+		<input type="checkbox" id="ts-gf-reset">
+		<div class="hint">On: if the player from the losers' side wins the grand final, they play again, so nobody is out with only one loss. Off: one grand final decides it.</div>
 	</div>
 </div>
 

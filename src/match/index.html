@@ -4,9 +4,12 @@ title: Match
 description: "Match scorecard: frame-by-frame scoring, timing, history and match settings."
 hideFooter: true
 extraStyles:
+  - /stylesheets/player-star.css
   - /stylesheets/match.css
 extraScripts:
   - /scripts/match-settings.js
+  - /scripts/hero.js
+  - /scripts/player-star.js
   - /scripts/match.js
 ---
 {% comment %}
@@ -48,33 +51,70 @@ extraScripts:
 </a>
 
 {% comment %}
-	Once both players have agreed the card there is nothing left to score, so
-	the scoring surface is put away and the match is shown as a result. Same
-	address — a link to a match should keep working after it is finished.
+	The finished match (UV, 28 Nov), from the card's submission on. Shown on the
+	home page's pool table: the table (hero.js, #hero-stage) frozen in the screen
+	and the content scrolling in a box laid on its cloth (match.js placeResult,
+	as home.js does), the balls rolling over it. Same address, so a link to a
+	match keeps working after it is finished.
+	Order: both players with their ratings and the score; the card's answer when
+	somebody still has to give one (never folded: docs/ui-list.md item 28); the
+	final score table; then folds, closed on opening, for the score over time,
+	the stars, the stats and the match's facts.
 {% endcomment %}
 <div class="result-view" id="result-view" hidden>
-	<div class="result-head">
-		<p class="result-label" id="result-label">Final</p>
-		<div class="result-score" id="result-score"></div>
-		<p class="result-line" id="result-line"></p>
+	<div class="hero-stage rv-table" id="hero-stage" data-logo="off" data-markings="off" data-margin="0.5" data-balls="rv-balls" aria-hidden="true"></div>
+	<div class="rv-scroll" id="rv-scroll">
+		<div class="rv-inner">
+			<div class="status" id="hero-status" role="status"></div>
+			<header class="rv-head">
+				<p class="rv-label" id="result-label">Final</p>
+				<div class="rv-players">
+					<div class="rv-player" id="rv-home"></div>
+					<div class="rv-score" id="result-score"></div>
+					<div class="rv-player" id="rv-away"></div>
+				</div>
+				<p class="rv-line" id="result-line"></p>
+				<p class="rv-where" id="rv-where"></p>
+			</header>
+
+			<section class="rv-section rv-card" id="rv-card" aria-label="The scorecard">
+				<div id="result-agreed"></div>
+				<div class="card-row" id="result-actions"></div>
+				<div class="status" id="result-status"></div>
+			</section>
+
+			<section class="rv-section" aria-label="Final score">
+				<h2>Final score <button type="button" class="link-toggle rv-widths" id="rv-widths"></button></h2>
+				{% comment %}Two tables from the same frames, swapped by CSS on orientation, as the frame history's.{% endcomment %}
+				<div class="table-scroll rv-table-box">
+					<table class="final-tall" id="final-tall"></table>
+					<div class="final-scroll" id="final-scroll"><table class="final-wide" id="final-wide"></table></div>
+				</div>
+				<p class="rv-key" id="final-key"></p>
+			</section>
+
+			<details class="set-group mv-fold" id="rv-graph-fold">
+				<summary><h2>Score over time</h2></summary>
+				<div class="score-graph" id="rv-graph"></div>
+			</details>
+
+			<details class="set-group mv-fold" id="rv-stars-fold" hidden>
+				<summary><h2>Stars and ratings</h2></summary>
+				<div class="rv-stars" id="rv-stars"></div>
+			</details>
+
+			<details class="set-group mv-fold" id="rv-stats-fold">
+				<summary><h2>Stats</h2></summary>
+				<div id="rv-stats"></div>
+			</details>
+
+			<details class="set-group mv-fold" id="rv-facts-fold">
+				<summary><h2>The match</h2></summary>
+				<div class="result-facts" id="result-facts"></div>
+			</details>
+		</div>
 	</div>
-
-	<section class="panel-block">
-		<h2>Frames</h2>
-		<ol class="result-frames" id="result-frames"></ol>
-	</section>
-
-	<section class="panel-block">
-		<h2>The match</h2>
-		<div class="result-facts" id="result-facts"></div>
-	</section>
-
-	<section class="panel-block">
-		<h2>Agreed</h2>
-		<div id="result-agreed"></div>
-		<div class="card-row" id="result-actions"></div>
-		<div class="status" id="result-status"></div>
-	</section>
+	<div class="rv-balls" id="rv-balls" aria-hidden="true"></div>
 </div>
 
 <div class="match-page" id="match-page">
@@ -156,52 +196,56 @@ extraScripts:
 
 		<!-- Frame history. Everything in the table can be corrected during the
 		     match, and the scoreboard follows, because the score is counted from
-		     these frames rather than stored. -->
-		<section class="panel-block" id="history-panel" aria-label="Frame history">
+		     these frames rather than stored. The one section open below the
+		     stage; the rest fold, closed on opening (UV, 28 Nov). -->
+		<section class="mv-section" id="history-panel" aria-label="Frame history">
 			<h2>
 				Frame history
-				{% comment %}The timeline is an experiment (design §9), landscape only: these say which way it is drawn, for this viewer.{% endcomment %}
-				<span class="tl-toggles" id="tl-toggles">
-					<button type="button" class="link-toggle" id="tl-toggle"></button>
-					<button type="button" class="link-toggle" id="tl-widths"></button>
-				</span>
+				{% comment %}Landscape only: the frames' widths even or by time, for this viewer (UV, 28 Nov: proportional, always filling the table).{% endcomment %}
+				<button type="button" class="link-toggle tl-widths" id="tl-widths"></button>
 			</h2>
 
 			{% comment %}Two tables from the same frames, swapped by CSS on orientation.{% endcomment %}
-			<table class="history-tall" id="history-tall"></table>
-
-			<div class="history-scroll">
-				<div class="history-wide-box" id="history-wide-box">
-					<svg class="tl-line" id="tl-line" aria-hidden="true"></svg>
+			<div class="table-scroll history-box">
+				<table class="history-tall" id="history-tall"></table>
+				<div class="history-scroll">
 					<table class="history-wide" id="history-wide"></table>
 				</div>
 			</div>
 
-			<p class="muted" id="history-legend"></p>
+			<p class="muted history-legend" id="history-legend"></p>
 		</section>
 
+		<!-- The score over time (UV, 28 Nov): both players' frames won against
+		     the time since the first rack, redrawn with every frame. -->
+		<details class="set-group mv-fold" id="graph-fold">
+			<summary><h2>Score over time</h2></summary>
+			<div class="score-graph" id="live-graph"></div>
+		</details>
+
 		<!-- Counted from the frames, never stored: each player's, then the
-		     match's. Stacked in portrait, side by side in landscape. -->
-		<section class="panel-block" id="stats-panel" aria-label="Stats" hidden>
-			<h2>Stats</h2>
-			<div class="stats-grid">
+		     match's. Stacked in portrait, side by side in landscape. Moved into
+		     the finished match's Stats fold when it shows (match.js). -->
+		<details class="set-group mv-fold" id="stats-panel" hidden>
+			<summary><h2>Stats</h2></summary>
+			<div class="stats-grid" id="stats-grid">
 				<table class="stats-table player-stats" id="player-stats"></table>
 				<table class="stats-table match-stats" id="match-stats"></table>
 			</div>
-		</section>
+		</details>
 
 		<!-- Timing. Most of it only appears when a setting turns it on: an
 		     ordinary match just keeps frame and rack times, which the page
-		     records by itself. Where it belongs in the new layout is still to
-		     be decided (UV, 26 Oct). -->
-		<section class="panel-block" id="time-panel" aria-label="Timing">
-			<h2>Timing</h2>
+		     records by itself. -->
+		<details class="set-group mv-fold" id="time-panel">
+			<summary><h2>Timing</h2></summary>
 			<div id="time-body"></div>
-		</section>
+		</details>
 
 		<!-- Where the scorecard stands: finished, waiting on the other player,
-		     agreed, published, or disputed. At the very end (UV, 26 Oct). -->
-		<section class="panel-block" id="card-panel" aria-label="Scorecard" hidden>
+		     agreed, published, or disputed. At the very end (UV, 26 Oct), and
+		     never folded: it may need an answer (UV, 28 Nov). -->
+		<section class="mv-section" id="card-panel" aria-label="Scorecard" hidden>
 			<h2>Scorecard</h2>
 			<div id="card-body"></div>
 		</section>

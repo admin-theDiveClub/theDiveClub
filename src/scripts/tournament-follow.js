@@ -7,12 +7,14 @@
 //
 // One read, tdc_tournament_follow, every 10 s while shown, and again when the
 // screen wakes or the network comes back. What it shows follows the read:
-//   - no draw: the QR opens the tournament's short link (strangers land on the
-//     poster to enter, entrants on the draw); the entrants on the right.
-//   - a draw: the bracket on the right (UV, 28 Nov: as soon as it exists), the
-//     draw page itself in a frame with &tv=1 (tournament-bracket.js), which is
-//     live on its own and reads again every 30 s.
-//   - play started: the QR opens /tournaments/my-match/, each player's own
+//   - before play starts: the QR opens the tournament's short link (strangers
+//     land on the poster to enter, entrants on the draw); the entrants on the
+//     right, even once a draw is made (UV, 28 Nov, later: "Before a match is
+//     started, you should show clean list of entrants and confirmed players";
+//     until then the bracket replaced them as soon as the draw existed).
+//   - play started: the bracket on the right, the draw page itself in a frame
+//     with &tv=1 (tournament-bracket.js), which is live on its own and reads
+//     again every 30 s; the QR opens /tournaments/my-match/, each player's own
 //     match on the draw, otherwise the draw (UV, 28 Nov).
 // A failed read is said on the page and the next one tries again; the last
 // good picture stays up meanwhile. The screen is kept awake where the browser
@@ -181,7 +183,9 @@
 	}
 	// On a wide screen the QR is as large as the side leaves once everything
 	// else in it is drawn: the side's height less the other lines and the gaps,
-	// no wider than the side (follow.css, --fw-qr-size). On a tall screen the
+	// no wider than the side and never over 40% of the screen's height (UV,
+	// 28 Nov: smaller, leaving the screen to the entrants and the draw)
+	// (follow.css, --fw-qr-size). On a tall screen the
 	// side's height follows its content, so the stylesheet sizes it.
 	const side = document.querySelector('.fw-side');
 	const wide = matchMedia('(orientation: landscape)');
@@ -208,7 +212,7 @@
 			side.style.setProperty('--fw-side', String(scale));
 			room = roomLeft();
 		}
-		els.qr.style.setProperty('--fw-qr-size', Math.floor(Math.max(64, Math.min(side.clientWidth, room))) + 'px');
+		els.qr.style.setProperty('--fw-qr-size', Math.floor(Math.max(64, Math.min(side.clientWidth, room, innerHeight * 0.4))) + 'px');
 	}
 	function fitAll() { fitSide(); fitEntrants(); }
 	let resizeTimer = 0;
@@ -233,19 +237,21 @@
 		els.link.textContent = t.started ? '' : enter.replace(/^https?:\/\//, '');
 		els.link.hidden = t.started;
 
-		// The right: the entrants until there is a draw, then the bracket.
-		els.main.classList.toggle('has-draw', t.has_draw);
-		els.entrants.hidden = t.has_draw;
-		els.bracket.hidden = !t.has_draw;
-		if (t.has_draw && !framed) {
+		// The right: the entrants until play starts, then the bracket.
+		const showDraw = t.has_draw && t.started;
+		els.main.classList.toggle('has-draw', showDraw);
+		els.entrants.hidden = showDraw;
+		els.bracket.hidden = !showDraw;
+		if (showDraw && !framed) {
 			framed = true;
 			els.bracket.src = '/tournaments/bracket/?t=' + encodeURIComponent(t.id) + '&tv=1';
 		}
-		if (!t.has_draw) {
+		if (!showDraw) {
 			if (framed) { framed = false; els.bracket.removeAttribute('src'); }
 			drawEntrants(t);
 		}
-		fitSide();
+		// The side's size sets the list's room, so the list is fitted after it.
+		if (showDraw) fitSide(); else fitAll();
 		return drawQr(link);
 	}
 

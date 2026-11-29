@@ -33,13 +33,15 @@ TDCTournamentNav.panel('settings', () => {
 		single_elimination: 'Single elimination',
 		double_elimination: 'Double elimination',
 		round_robin: 'Round robin',
-		groups_knockout: 'Groups then knockout'
+		groups_knockout: 'Groups then knockout',
+		swiss: 'Swiss'
 	};
 	const FORMAT_HINT = {
 		single_elimination: 'Lose once and you are out. The club-night default.',
 		double_elimination: 'Two lives each. Takes about half as long again.',
 		round_robin: 'Everybody plays everybody. Best for small fields.',
-		groups_knockout: 'Groups first, then a knockout between whoever comes through.'
+		groups_knockout: 'Groups first, then a knockout between whoever comes through.',
+		swiss: 'Players meet others on the same score, round by round, never the same one twice. A big field in a few rounds.'
 	};
 	const ENTRY_HINT = {
 		td_only: 'Nobody can put themselves down. You search for them and add them on the Entrants tab.',
@@ -55,6 +57,14 @@ TDCTournamentNav.panel('settings', () => {
 		when: el('ts-when'), venues: el('ts-venues'), max: el('ts-max'), fee: el('ts-fee'),
 		progression: el('ts-progression'),
 		thirdPlace: el('ts-third-place'), thirdPlaceHint: el('ts-third-place-hint'),
+		thirdPlaceField: el('ts-third-place-field'),
+		gfReset: el('ts-gf-reset'), gfResetField: el('ts-gf-reset-field'),
+		meetings: el('ts-meetings'), meetingsField: el('ts-meetings-field'),
+		groups: el('ts-groups'), groupsField: el('ts-groups-field'),
+		through: el('ts-through'), throughField: el('ts-through-field'),
+		top: el('ts-top'), topField: el('ts-top-field'),
+		koFormat: el('ts-ko-format'), koFormatField: el('ts-ko-format-field'),
+		swissRounds: el('ts-swiss-rounds'), swissRoundsField: el('ts-swiss-rounds-field'),
 		entryMode: el('ts-entry-mode'), entryModeHint: el('ts-entry-mode-hint'),
 		paidConfirms: el('ts-paid-confirms'), listed: el('ts-listed'), listedHint: el('ts-listed-hint'),
 		main: el('ts-main'), rest: el('ts-rest'),
@@ -99,6 +109,26 @@ TDCTournamentNav.panel('settings', () => {
 
 	// ─── The hints, from what the form says now ───
 	function hints() {
+		// Double elimination (28 Nov): the grand-final reset in place of the
+		// third-place playoff, which it has no use for (its losers' final
+		// decides third).
+		const double = els.format.value === 'double_elimination';
+		els.gfResetField.hidden = !double;
+		// Round robin and groups (28 Nov): how many times each pair meets; a
+		// round robin's top N, or the groups and how many go through; the
+		// knockout's format; third place only for a single knockout.
+		const f = els.format.value;
+		const table = f === 'round_robin' || f === 'groups_knockout' || f === 'swiss';
+		els.meetingsField.hidden = !(f === 'round_robin' || f === 'groups_knockout');
+		els.groupsField.hidden = f !== 'groups_knockout';
+		els.throughField.hidden = f !== 'groups_knockout';
+		els.topField.hidden = f !== 'round_robin' && f !== 'swiss';
+		els.swissRoundsField.hidden = f !== 'swiss';
+		const knockout = f === 'groups_knockout' || ((f === 'round_robin' || f === 'swiss') && Number(els.top.value) > 0);
+		els.koFormatField.hidden = !knockout;
+		const koDouble = knockout && els.koFormat.value === 'double_elimination';
+		els.gfResetField.hidden = !(double || koDouble);
+		els.thirdPlaceField.hidden = double || (table && !knockout) || koDouble;
 		els.formatHint.textContent = drawn
 			? 'Fixed now there is a draw. Clear the draw to change it.'
 			: (FORMAT_HINT[els.format.value] || '');
@@ -120,7 +150,8 @@ TDCTournamentNav.panel('settings', () => {
 	// as on the create page.
 	function applyFormatToRules() {
 		if (!rules) return;
-		if (els.format.value !== 'round_robin' && rules.draws_allowed) {
+		// A table stage may end level (round robin, groups, Swiss; 28 Nov).
+		if (!['round_robin', 'groups_knockout', 'swiss'].includes(els.format.value) && rules.draws_allowed) {
 			rules.draws_allowed = false;
 			TDC.status(els.status, 'Draws turned off: a knockout needs somebody to advance.', '');
 			renderSettings();
@@ -128,6 +159,8 @@ TDCTournamentNav.panel('settings', () => {
 	}
 
 	els.format.addEventListener('change', () => { hints(); applyFormatToRules(); });
+	els.top.addEventListener('input', hints);
+	els.koFormat.addEventListener('change', hints);
 	els.entryMode.addEventListener('change', hints);
 
 	// ─── The ruleset ───
@@ -337,7 +370,7 @@ TDCTournamentNav.panel('settings', () => {
 		const [t, f, places] = await Promise.all([
 			supabaseClient
 				.from('tbl_tournaments')
-				.select('id, name, format, starts_at, max_entrants, entry_fee_credits, progression, create_matches, third_place, entry_mode, paid_confirms, is_listed, rules, picture_path, is_recurring')
+				.select('id, name, format, starts_at, max_entrants, entry_fee_credits, progression, create_matches, third_place, entry_mode, paid_confirms, is_listed, rules, picture_path, is_recurring, format_options')
 				.eq('id', tournamentId)
 				.maybeSingle(),
 			supabaseClient
@@ -366,6 +399,14 @@ TDCTournamentNav.panel('settings', () => {
 		els.progression.value = saved.progression;
 		els.thirdPlace.checked = !!saved.third_place;
 		els.thirdPlace.disabled = drawn;
+		els.gfReset.checked = !!(saved.format_options || {}).grand_final_reset;
+		els.meetings.value = String((saved.format_options || {}).meetings || 1);
+		const fo = saved.format_options || {};
+		els.groups.value = fo.groups == null ? '' : fo.groups;
+		els.through.value = fo.through || 2;
+		els.top.value = fo.knockout_top ? fo.knockout_top : '';
+		els.koFormat.value = fo.knockout_format || 'single_elimination';
+		els.swissRounds.value = fo.swiss_rounds == null ? '' : fo.swiss_rounds;
 		els.entryMode.value = saved.entry_mode;
 		els.paidConfirms.checked = !!saved.paid_confirms;
 		els.listed.checked = !!saved.is_listed;
@@ -468,6 +509,40 @@ TDCTournamentNav.panel('settings', () => {
 		// Where it is played is its own call, sent only when it changed. A
 		// refusal here leaves the rest saved, and says so.
 		const placed = venues.changed() ? await venues.save('tournament', tournamentId) : {};
+		// The grand-final reset (double elimination, 28 Nov), its own call,
+		// sent only when it changed; a refusal (the reset already started)
+		// leaves the rest saved, and says so.
+		// The format's own settings (28 Nov), one call, only what changed: the
+		// grand-final reset (double elimination), each pair's meetings (round
+		// robin). A refusal leaves the rest saved, and says so.
+		const was = saved.format_options || {};
+		const options = {};
+		const fmt = els.format.value;
+		if (!els.gfResetField.hidden && els.gfReset.checked !== !!was.grand_final_reset) options.grand_final_reset = els.gfReset.checked;
+		if ((fmt === 'round_robin' || fmt === 'groups_knockout') && Number(els.meetings.value) !== (was.meetings || 1)) options.meetings = Number(els.meetings.value);
+		if (fmt === 'groups_knockout') {
+			const g = els.groups.value.trim() === '' ? null : Number(els.groups.value);
+			if (g !== (was.groups == null ? null : was.groups)) options.groups = g;
+			if (Number(els.through.value) !== (was.through || 2)) options.through = Number(els.through.value);
+		}
+		if (fmt === 'round_robin' || fmt === 'swiss') {
+			const top = els.top.value.trim() === '' ? 0 : Number(els.top.value);
+			if (top !== (was.knockout_top || 0)) options.knockout_top = top || null;
+		}
+		if (fmt === 'swiss') {
+			const r = els.swissRounds.value.trim() === '' ? null : Number(els.swissRounds.value);
+			if (r !== (was.swiss_rounds == null ? null : was.swiss_rounds)) options.swiss_rounds = r;
+		}
+		if (!els.koFormatField.hidden && els.koFormat.value !== (was.knockout_format || 'single_elimination')) options.knockout_format = els.koFormat.value;
+		if (Object.keys(options).length) {
+			const r = await supabaseClient.rpc('tdc_set_format_options', { p_tournament_id: tournamentId, p_options: options });
+			if (r.error) {
+				await load();
+				TDC.showSupabaseError(AREA, r.error, els.status);
+				els.status.textContent += ' Everything else was saved; the format\u2019s own settings were not.';
+				return;
+			}
+		}
 		if (!await load()) return;
 		if (placed.error) {
 			TDC.showSupabaseError(AREA, placed.error, els.status);

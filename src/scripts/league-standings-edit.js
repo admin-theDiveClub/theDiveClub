@@ -29,7 +29,11 @@ const TDCStandingsEdit = (() => {
 	const S = TDCStandings;
 	const RANK_SAVE_MS = 700;
 
-	function start(seasonId) {
+	// A tournament's table (28 Nov): start(null, { tournament }) edits scope
+	// 'entrant', owned by the tournament (tbl_league_standing_columns.
+	// tournament_id), with no Individual · Team pill.
+	function start(seasonId, { tournament = null } = {}) {
+		const ownerId = tournament || seasonId;
 		const el = (id) => document.getElementById(id);
 		const els = {
 			section: el('sc-edit'), views: el('sc-views'), cols: el('sc-cols'), reset: el('sc-reset'),
@@ -44,7 +48,8 @@ const TDCStandingsEdit = (() => {
 		}
 
 		// ─── State ───
-		let scope = 'player';
+		let scope = tournament ? 'entrant' : 'player';
+		if (tournament) els.views.hidden = true;
 		let columns = [];          // every column of the season, both tables
 		let vars = [];             // tdc_standing_variables
 		let tokens = [];           // the new column's equation so far
@@ -58,7 +63,7 @@ const TDCStandingsEdit = (() => {
 		};
 		const mine = () => columns.filter((c) => c.scope === scope).sort((a, b) => a.position - b.position);
 		const labels = () => new Map(vars.filter((v) => v.scope === scope).map((v) => [v.key, v.label]));
-		const tableName = () => (scope === 'player' ? 'Individual Rankings' : 'Team Rankings');
+		const tableName = () => (scope === 'entrant' ? 'the table' : scope === 'player' ? 'Individual Rankings' : 'Team Rankings');
 
 		const { write } = TDC.writer({ area: AREA, status: els.status, reload: () => load() });
 
@@ -190,8 +195,8 @@ const TDCStandingsEdit = (() => {
 
 		els.reset.addEventListener('click', () => {
 			if (!confirm(`Put the default columns back in ${tableName()}?\n\nEvery column it has now is replaced.`)) return;
-			write('Putting the defaults back', () => supabaseClient.rpc('tdc_reset_standing_columns', { p_league_season_id: seasonId, p_scope: scope }),
-				() => tableName() + ' has its default columns again.', { dots: els.reset, single: true });
+			write('Putting the defaults back', () => supabaseClient.rpc('tdc_reset_standing_columns', { p_league_season_id: ownerId, p_scope: scope }),
+				() => tableName().replace(/^./, (c) => c.toUpperCase()) + ' has its default columns again.', { dots: els.reset, single: true });
 		});
 
 		// ─── The new column ───
@@ -293,7 +298,7 @@ const TDCStandingsEdit = (() => {
 			const equation = tokens.slice();
 			const where = tableName();
 			write('Adding a column', () => supabaseClient.rpc('tdc_add_standing_column', {
-				p_league_season_id: seasonId, p_scope: scope, p_name: name, p_equation: equation,
+				p_league_season_id: ownerId, p_scope: scope, p_name: name, p_equation: equation,
 				p_decimals: decimals, p_higher_first: els.higher.checked
 			}), () => {
 				tokens = [];
@@ -321,7 +326,7 @@ const TDCStandingsEdit = (() => {
 		// ─── Reading ───
 		const readColumns = () => supabaseClient.from('tbl_league_standing_columns')
 			.select('id, scope, position, name, equation, decimals, rank_priority, higher_first')
-			.eq('league_season_id', seasonId).order('position');
+			.eq(tournament ? 'tournament_id' : 'league_season_id', ownerId).order('position');
 		let firstColumns = null;   // the start's read, sent with the variables (UV, 16 Nov)
 		async function load() {
 			const first = firstColumns;

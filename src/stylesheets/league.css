@@ -1298,6 +1298,12 @@ a.fx-team:focus-visible { outline: 2px solid var(--nm-light-colour); outline-off
  * waiting line in the controls, and the picker as a line of its own under
  * the row. */
 .en-waiting { font-size: 0.85rem; color: var(--text-muted); }
+/* The second buy-in on an Entrants row (28 Nov): "2nd buy-in", its own Paid
+   tick and time, and a small × to undo one pressed by mistake. */
+.en-buyin .badge { white-space: nowrap; }
+/* Two classes and the element, to outrank .fx-icon's size (as the draw's
+   .bracket-remove). */
+.tdc-card button.en-buyin-remove { width: 1.5rem; height: 1.5rem; min-height: 0; background: none; box-shadow: none; }
 .en-connect { flex: 1 0 100%; display: grid; gap: var(--space-2); min-width: 0; }
 .en-connect .field { margin: 0; }
 /* Asking to join a team (UV, 5 Nov; scripts/team-ask.js), on the join page's
