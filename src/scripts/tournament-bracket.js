@@ -32,7 +32,8 @@ TDCTournamentNav.panel('draw', () => {
 		bracket: el('bracket'), actions: el('draw-actions'),
 		viewRow: el('view-row'), fullNames: el('full-names'),
 		fontSize: el('font-size'), zoom: el('zoom'), gapV: el('gap-v'), gapH: el('gap-h'),
-		resolve: el('resolve'), redraw: el('redraw'),
+		resolve: el('resolve'), redraw: el('redraw'), clearDraw: el('clear-draw'),
+		drawStateLine: el('draw-state-line'), drawState: el('draw-state'),
 		status: el('page-status'),
 		statusRow: el('status-row'), statusSelect: el('t-status'), statusHint: el('status-hint'),
 		drift: el('drift'), driftIntro: el('drift-intro'),
@@ -62,6 +63,9 @@ TDCTournamentNav.panel('draw', () => {
 	// html.draw-tv), fitted again whenever the screen or the draw changes, read
 	// again every 30 s as well as live, and nothing kept on the device.
 	const tv = new URLSearchParams(location.search).get('tv') === '1';
+	// Draft or live (29 Nov; tdc_draw_state), and whether a TV's draft has its names taken off.
+	let drawState = null;
+	let blanked = false;
 	if (tv) document.documentElement.classList.add('draw-tv');
 	const TV_EVERY = 30000;
 
@@ -336,7 +340,9 @@ TDCTournamentNav.panel('draw', () => {
 			// 5 Nov). A bye's empty slot says nothing: only the player going
 			// through is shown (UV, 5 Nov), and only a director, who can fill
 			// it, sees the slot at all (fixture).
-			label = f.advance_reason === 'bye' ? '' : 'Open';
+			// A draft on the TV shows no names (UV, 29 Nov): its first-round
+			// places are left blank rather than read as Open.
+			label = f.advance_reason === 'bye' || blanked ? '' : 'Open';
 			pending = true;
 		}
 
@@ -1253,6 +1259,8 @@ TDCTournamentNav.panel('draw', () => {
 		if (generating) els.setup.open = true;
 		els.generate.hidden = drawn;
 		els.redraw.hidden = !drawn;
+		els.clearDraw.hidden = !drawn;
+		showDrawState();
 		els.populate.hidden = !drawn;
 		els.shuffle.hidden = !drawn;
 		els.actions.hidden = !drawn || readOnly;
@@ -2163,11 +2171,27 @@ TDCTournamentNav.panel('draw', () => {
 
 	async function loadDraw() {
 		// Signed out, the public draw (UV, 27 Nov): the same rows, no private columns.
-		const { data, error } = await supabaseClient.rpc(signedOut ? 'tdc_public_draw' : 'tdc_tournament_draw', {
-			p_tournament_id: tournamentId
-		});
+		// With it, draft or live (29 Nov).
+		const [{ data, error }, state] = await Promise.all([
+			supabaseClient.rpc(signedOut ? 'tdc_public_draw' : 'tdc_tournament_draw', {
+				p_tournament_id: tournamentId
+			}),
+			supabaseClient.rpc('tdc_draw_state', { p_tournament_id: tournamentId })
+		]);
 		if (error) { TDC.showSupabaseError(AREA, error, els.status); return false; }
+		if (state.error) TDC.showSupabaseError(AREA, state.error, els.status);
+		drawState = state.error ? null : state.data;
 		fixtures = data || [];
+		// The follow page's TV shows a draft's shape without its players (UV,
+		// 29 Nov): the names go, the bracket stays as the confirmed players
+		// make it. Its players appear once a match is started.
+		blanked = tv && drawState === 'draft';
+		if (blanked) {
+			fixtures = fixtures.map((f) => Object.assign({}, f, {
+				home_name: null, away_name: null, home_full_name: null, away_full_name: null,
+				home_avatar: null, away_avatar: null, home_player_id: null, away_player_id: null
+			}));
+		}
 		await loadRoundRules();
 		if (tv) fitOnOpen = true;   // a TV fits every read: a round filled in, a draw grown
 		render();
@@ -3782,6 +3806,22 @@ TDCTournamentNav.panel('draw', () => {
 		};
 	}
 
+	// ─── Draft or live (UV, 29 Nov) ───
+	// A badge under the heading while there is a draw; a TV shows its own on
+	// the follow page.
+	const DRAW_STATE = {
+		draft: ['Draft', 'pending', 'The draw changes with the confirmed players and the format until a match is started.'],
+		live: ['Live', 'live', 'A match has started: the format is fixed.']
+	};
+	function showDrawState() {
+		const said = !tv && DRAW_STATE[drawState];
+		els.drawStateLine.hidden = !said;
+		if (!said) return;
+		els.drawState.textContent = said[0];
+		els.drawState.className = 'badge ' + said[1];
+		els.drawState.title = said[2];
+	}
+
 	// ─── Generating ───
 	els.generate.addEventListener('click', async () => {
 		// Read before anything is awaited, as the press saw it.
@@ -3883,6 +3923,31 @@ TDCTournamentNav.panel('draw', () => {
 				p_replace: true,
 				p_detach_matches: true
 			}));
+	});
+
+	// Clear draw (UV, 29 Nov). Asks first; with matches attached the
+	// database refuses once with the count (how many, how many scored), and
+	// that sentence is what is asked next, as Redraw does. Played matches are
+	// kept either way. It stays cleared until Generate.
+	els.clearDraw.addEventListener('click', async () => {
+		TDC.status(els.status, '', '');
+		if (!confirm('Clear the draw? The entrants stay. No draw is made by itself again until you press Generate the Draw.')) return;
+		const tried = await TDC.busy(els.clearDraw,
+			rehearse('clear', () => supabaseClient.rpc('tdc_clear_draw', { p_tournament_id: tournamentId })), els.status);
+		if (!tried) return;
+		const { error } = tried;
+		if (!error) {
+			await write('Clearing the draw', async () => ({ error: null }));
+			return;
+		}
+		const message = (error && error.message) || '';
+		if (!message.includes('already started')) {
+			TDC.showSupabaseError(AREA, error, els.status);
+			return;
+		}
+		if (!confirm(message)) return;
+		await write('Clearing the draw', () =>
+			supabaseClient.rpc('tdc_clear_draw', { p_tournament_id: tournamentId, p_detach_matches: true }));
 	});
 
 	// ─── Per-fixture actions ───

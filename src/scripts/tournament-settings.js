@@ -72,7 +72,9 @@ TDCTournamentNav.panel('settings', () => {
 		picPreview: el('ts-pic-preview'), picChoose: el('ts-pic-choose'), picRemove: el('ts-pic-remove'),
 		picFile: el('ts-pic-file'), picStatus: el('ts-pic-status'),
 		recurring: el('ts-recurring'), recurringStatus: el('ts-recurring-status'),
-		save: el('ts-save'), status: el('ts-status')
+		save: el('ts-save'), status: el('ts-status'),
+		drawState: el('ts-draw-state'),
+		deleteBox: el('ts-delete-box'), deleteBtn: el('ts-delete'), deleteStatus: el('ts-delete-status')
 	};
 
 	const missing = Object.entries(els).filter(([, v]) => !v).map(([k]) => k);
@@ -85,7 +87,11 @@ TDCTournamentNav.panel('settings', () => {
 
 	// ─── State ───
 	let saved = null;      // the tournament as last read
-	let drawn = false;     // whether it has a draw (format and third place fixed)
+	// Whether the format and third place are fixed: once a match is started
+	// (29 Nov, UV: a draw is a draft until then, and changing either makes
+	// it again). Was "whether it has a draw".
+	let drawn = false;
+	let drawState = null;  // 'none', 'draft' or 'live' (tdc_draw_state)
 	let rules = null;      // the ruleset being edited
 	let rulesWas = '';     // as read, to send it only when it changed
 	let mayRun = false;
@@ -130,12 +136,16 @@ TDCTournamentNav.panel('settings', () => {
 		els.gfResetField.hidden = !(double || koDouble);
 		els.thirdPlaceField.hidden = double || (table && !knockout) || koDouble;
 		els.formatHint.textContent = drawn
-			? 'Fixed now there is a draw. Clear the draw to change it.'
-			: (FORMAT_HINT[els.format.value] || '');
+			? 'A match has started, so the format is fixed.'
+			: drawState === 'draft' && els.format.value !== (saved && saved.format)
+				? 'Saving makes the draw again for this format, with the same players and seeds.'
+				: (FORMAT_HINT[els.format.value] || '');
 		els.entryModeHint.textContent = ENTRY_HINT[els.entryMode.value] || '';
 		els.thirdPlaceHint.textContent = drawn
-			? 'Fixed with the draw. Redraw on Generate the draw keeps it as it is.'
-			: 'Generated with the draw, so decide before you make it.';
+			? 'A match has started, so it is fixed.'
+			: drawState === 'draft'
+				? 'Changing it makes the draw again.'
+				: 'Generated with the draw.';
 		// Visible to public, as it stands saved: listed only while players
 		// can enter themselves (tdc_open_tournaments).
 		const on = saved && saved.is_listed;
@@ -366,29 +376,63 @@ TDCTournamentNav.panel('settings', () => {
 		}
 	})(), els.recurringStatus));
 
+	// ─── Deleting the tournament (UV, 29 Nov) ───
+	// The site owner only (tdc_may_delete_tournament settles the button; the
+	// database refuses anybody else). Typing the name confirms. Its matches go
+	// with it, recorded as deleted matches; then the picture's file, which the
+	// site owner may still remove once the tournament is gone.
+	els.deleteBtn.addEventListener('click', async () => {
+		TDC.status(els.deleteStatus, '', '');
+		const typed = prompt('This deletes "' + saved.name + '" with its entrants, draw, poster and matches. It cannot be undone.\n\nType the tournament\'s name to delete it.');
+		if (typed === null) return;
+		if (typed.trim() !== saved.name.trim()) {
+			TDC.status(els.deleteStatus, 'The name did not match, so nothing was deleted.', 'error');
+			return;
+		}
+		const { data: picture, error } = await TDC.busy(els.deleteBtn,
+			supabaseClient.rpc('tdc_delete_tournament', { p_tournament_id: tournamentId }), els.deleteStatus);
+		if (error) { TDC.showSupabaseError(AREA, error, els.deleteStatus); return; }
+		if (picture) {
+			const { error: picErr } = await supabaseClient.storage.from(PICTURE_BUCKET).remove([picture]);
+			if (picErr) {
+				TDC.error(AREA, 'the tournament is deleted, but its picture file was not: ' + picErr.message, picErr, els.deleteStatus);
+				return;
+			}
+		}
+		location.href = '/tournaments/';
+	});
+
 	async function load() {
-		const [t, f, places] = await Promise.all([
+		const [t, f, places, mayDelete] = await Promise.all([
 			supabaseClient
 				.from('tbl_tournaments')
 				.select('id, name, format, starts_at, max_entrants, entry_fee_credits, progression, create_matches, third_place, entry_mode, paid_confirms, is_listed, rules, picture_path, is_recurring, format_options')
 				.eq('id', tournamentId)
 				.maybeSingle(),
-			supabaseClient
-				.from('tbl_tournament_fixtures')
-				.select('id', { count: 'exact', head: true })
-				.eq('tournament_id', tournamentId),
-			supabaseClient.rpc('tdc_tournament_venue_list', { p_tournament_id: tournamentId })
+			supabaseClient.rpc('tdc_draw_state', { p_tournament_id: tournamentId }),
+			supabaseClient.rpc('tdc_tournament_venue_list', { p_tournament_id: tournamentId }),
+			supabaseClient.rpc('tdc_may_delete_tournament', { p_tournament_id: tournamentId })
 		]);
 		if (t.error) { TDC.showSupabaseError(AREA, t.error, els.status); return false; }
 		if (f.error) { TDC.showSupabaseError(AREA, f.error, els.status); return false; }
 		if (places.error) { TDC.showSupabaseError(AREA, places.error, els.status); return false; }
+		if (mayDelete.error) TDC.showSupabaseError(AREA, mayDelete.error, els.deleteStatus);
+		els.deleteBox.hidden = mayDelete.data !== true;
 		if (!t.data) {
 			TDC.error(AREA, 'no tournament with that id. Check the link.', { tournamentId }, els.status);
 			return false;
 		}
 
 		saved = t.data;
-		drawn = (f.count || 0) > 0;
+		drawState = f.data;
+		drawn = drawState === 'live';
+		// Draft or live beside the format (29 Nov), while there is a draw.
+		const badge = { draft: ['Draft', 'pending'], live: ['Live', 'live'] }[drawState];
+		els.drawState.hidden = !badge;
+		if (badge) {
+			els.drawState.textContent = badge[0];
+			els.drawState.className = 'badge ' + badge[1];
+		}
 		TDC.venueHeading(els.meta, saved.name, places.data);
 		els.name.value = saved.name;
 		els.format.value = saved.format;
@@ -494,12 +538,13 @@ TDCTournamentNav.panel('settings', () => {
 			p_paid_confirms: els.paidConfirms.checked,
 			p_is_listed: els.listed.checked
 		};
-		// Only what changed for the two a draw fixes, so a save with a draw
-		// never trips their refusal; the ruleset only when it changed, so the
-		// matches are left alone otherwise.
+		// The two a started match fixes are sent only while they may change,
+		// and then only when they changed, since a change remakes a draft draw
+		// (29 Nov); the ruleset only when it changed, so the matches are left
+		// alone otherwise.
 		if (!drawn) {
-			args.p_format = els.format.value;
-			args.p_third_place = els.thirdPlace.checked;
+			if (els.format.value !== saved.format) args.p_format = els.format.value;
+			if (els.thirdPlace.checked !== !!saved.third_place) args.p_third_place = els.thirdPlace.checked;
 		}
 		if (rulesNow !== rulesWas) args.p_rules = rules;
 

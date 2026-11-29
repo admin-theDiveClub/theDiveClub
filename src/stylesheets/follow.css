@@ -217,3 +217,46 @@ main { min-height: 0; }
 .fw-clock.is-running .fw-clock-hand { animation: fw-clock-hand var(--fw-every, 10s) linear forwards; }
 @keyframes fw-clock-sweep { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 @keyframes fw-clock-hand { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* A knockout's draft draw (UV, 29 Nov): the entrants and the empty bracket
+   share the main part until a match is started; wide, side by side, the
+   bracket the larger; tall, the entrants above. The frame hides the names
+   while the draw is a draft (tournament-bracket.js, blanked). */
+.fw-state { font-size: calc(clamp(0.8rem, 2.2vmin, 1.6rem) * var(--fw-side, 1)); }
+.fw-state[hidden] { display: none; }
+
+/* The main part is the home page's pool table (UV, 29 Nov; hero.js): the
+   table raised on its own, so the panel draws no sunken surface; the table
+   under the entrants and the bracket, the balls over them, as on the home
+   page. Takes no taps. */
+.fw-main { box-shadow: none; }
+.fw-hero,
+.fw-balls {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+.fw-hero { z-index: 0; }
+.fw-entrants,
+.fw-bracket { z-index: 1; }
+.fw-balls { z-index: 2; }
+.fw-hero canvas,
+.fw-balls canvas { display: block; width: 100%; height: 100%; }
+/* The entrants and the bracket kept inside the cushions (--fw-cloth: the
+   rails and pockets' reach). */
+.fw-main { --fw-cloth: clamp(2.25rem, 7vmin, 5rem); }
+.fw-entrants { inset: var(--fw-cloth); padding: 0; }
+/* A frame given its size outright: left at auto it takes a frame's own
+   300 x 150, and the bracket is fitted to that. */
+.fw-bracket {
+	inset: var(--fw-cloth) auto auto var(--fw-cloth);
+	width: calc(100% - 2 * var(--fw-cloth));
+	height: calc(100% - 2 * var(--fw-cloth));
+}
+.fw-main.is-preview .fw-entrants { right: 62%; }
+.fw-main.is-preview .fw-bracket { left: 38%; width: calc(62% - var(--fw-cloth)); }
+@media (orientation: portrait) {
+	.fw-main.is-preview .fw-entrants { right: var(--fw-cloth); bottom: 58%; }
+	.fw-main.is-preview .fw-bracket { left: var(--fw-cloth); top: 42%; width: calc(100% - 2 * var(--fw-cloth)); height: calc(58% - var(--fw-cloth)); }
+}

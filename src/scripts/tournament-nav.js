@@ -87,8 +87,11 @@ const TDCTournamentNav = (() => {
 	let tabled = false;
 	const offered = (key) => (!RECURRING_ONLY.has(key) || recurring) && (!TABLE_ONLY.has(key) || tabled);
 	// The bottom bar's icon for each (UV, 24 Nov), and its order: the Poster first.
-	const ICON = { poster: 'megaphone', draw: 'bracket', rules: 'document', history: 'history' };
-	const BAR = [['poster', 'Poster'], ['draw', 'Draw'], ['rules', 'Rules'], ['history', 'History']];
+	// TV, the follow page (29 Nov, UV: "available on the nav bar"), a link to
+	// its own page; signed out it asks them to sign in, as Draw does.
+	const ICON = { poster: 'megaphone', draw: 'bracket', rules: 'document', history: 'history', tv: 'tv' };
+	const BAR = [['poster', 'Poster'], ['draw', 'Draw'], ['rules', 'Rules'], ['history', 'History'], ['tv', 'TV']];
+	const followUrl = (t) => '/tournaments/follow/?t=' + t;
 	const tabOf = (key) => TABS.find(([k]) => k === key);
 	const panelOf = (key) => (tabOf(key) && tabOf(key)[3]) || key;
 	const posterUrl = (t) => '/tournaments/poster/?t=' + t;
@@ -282,7 +285,10 @@ const TDCTournamentNav = (() => {
 		// A tab switches in place on the draw page; the Poster, and everything
 		// on the poster page, is a link.
 		let item;
-		if (key !== 'poster' && !onPoster()) {
+		if (key === 'tv') {
+			item = document.createElement('a');
+			item.href = followUrl(t);
+		} else if (key !== 'poster' && !onPoster()) {
 			item = document.createElement('button');
 			item.type = 'button';
 		} else {
@@ -364,15 +370,8 @@ const TDCTournamentNav = (() => {
 				const item = tabItem(t, key, label, 'league-tabmenu-item');
 				item.textContent = label;
 				menu.append(item);
-				// The follow page for a TV (UV, 28 Nov; tournament-follow.js), a
-				// page of its own: a link, last in the Draw group.
-				if (key === 'run') {
-					const follow = document.createElement('a');
-					follow.className = 'league-tabmenu-item';
-					follow.href = '/tournaments/follow/?t=' + t;
-					follow.textContent = 'Follow page (TV)';
-					menu.append(follow);
-				}
+				// The follow page for a TV moved to the bottom bar (29 Nov, UV),
+				// so it is no longer in this menu.
 			}
 			parts.push(menu);
 		}

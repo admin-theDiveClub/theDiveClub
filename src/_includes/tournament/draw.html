@@ -11,6 +11,12 @@
 
 <h1 id="t-name">Draw</h1>
 <p class="muted" id="t-meta"></p>
+{% comment %}
+	Draft or live (UV, 29 Nov; tdc_draw_state): a draw is a draft until a
+	match is started, and changes with the confirmed players and the format
+	until then. A badge, its meaning in its title.
+{% endcomment %}
+<p class="draw-state-line" id="draw-state-line" hidden><span class="badge" id="draw-state"></span></p>
 
 {% comment %}
 	Bracket · Rounds (UV, 27 Nov): two ways to see the draw, for everybody,
@@ -122,6 +128,12 @@
 	<div class="btn-row">
 		<button type="button" class="btn btn-primary btn-sm" id="generate">Generate the Draw</button>
 		<button type="button" class="btn btn-danger btn-sm" id="redraw" hidden>Redraw</button>
+		{% comment %}
+			Clear draw (UV, 29 Nov; tdc_clear_draw): the draw taken away, the
+			entrants kept, and no draw made by itself again until Generate.
+			Asks first, and again with the count once matches are attached.
+		{% endcomment %}
+		<button type="button" class="btn btn-danger btn-sm" id="clear-draw" hidden>Clear draw</button>
 		{% comment %}
 			Once there is a draw (UV, 5 Nov): fill the first round's open
 			slots (a bye's too) with who is not in the draw yet, at random,

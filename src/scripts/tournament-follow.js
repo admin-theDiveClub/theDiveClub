@@ -33,8 +33,10 @@
 	const els = {
 		name: el('fw-name'), qr: el('fw-qr'), scan: el('fw-scan'), link: el('fw-link'),
 		facts: el('fw-facts'), main: el('fw-main'), entrants: el('fw-entrants'),
-		bracket: el('fw-bracket'), status: el('page-status')
+		bracket: el('fw-bracket'), status: el('page-status'), state: el('fw-state')
 	};
+	// The formats whose draft draw is shown beside the entrants (29 Nov).
+	const KNOCKOUT = new Set(['single_elimination', 'double_elimination']);
 	const tournamentId = new URLSearchParams(location.search).get('t');
 
 	const node = (tag, cls, text) => {
@@ -164,14 +166,29 @@
 		if (!parts.length) parts.push(node('p', 'fw-empty', 'No one has entered yet. Scan the code to be the first.'));
 		const was = els.entrants.textContent;
 		els.entrants.replaceChildren(...parts);
+		watchEntrants();
 		if (els.entrants.textContent !== was) fitEntrants();
 	}
 
 	// The entrants fill their part of the screen without scrolling: the largest
 	// text (--fw-list-size, rem) at which every name fits, found by halving.
+	// Fitted again whenever the list's room or the names' own size changes
+	// after a fit (29 Nov: a status line appearing under the panel took 69px
+	// from it, and the list overflowed the table until the next read; a font
+	// or a picture arriving late does the same). The fit's own changes are
+	// ignored: they land in the same frame, before fitting is cleared.
+	let fitting = false;
+	const watchList = new ResizeObserver(() => { if (!fitting) fitEntrants(); });
+	function watchEntrants() {
+		watchList.disconnect();
+		watchList.observe(els.entrants);
+		for (const c of els.entrants.children) watchList.observe(c);
+	}
 	function fitEntrants() {
 		const box = els.entrants;
 		if (box.hidden || !box.clientHeight) return;
+		fitting = true;
+		requestAnimationFrame(() => requestAnimationFrame(() => { fitting = false; }));
 		const fits = () => box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1;
 		let lo = 0.5, hi = 3;
 		for (let i = 0; i < 12; i++) {
@@ -238,18 +255,25 @@
 		els.link.hidden = t.started;
 
 		// The right: the entrants until play starts, then the bracket.
+		// A knockout's draft draw (UV, 29 Nov) shows beside the entrants
+		// without its players' names (the frame hides them while it is a
+		// draft), so the room sees its shape grow as players confirm; once a
+		// match is started, the bracket alone with its names. A table format's
+		// draft would only list the entrants again, so it keeps the list.
 		const showDraw = t.has_draw && t.started;
+		const preview = t.has_draw && !t.started && KNOCKOUT.has(t.format);
+		const framedNow = showDraw || preview;
+		els.state.hidden = !(t.has_draw && !t.started);
 		els.main.classList.toggle('has-draw', showDraw);
+		els.main.classList.toggle('is-preview', preview);
 		els.entrants.hidden = showDraw;
-		els.bracket.hidden = !showDraw;
-		if (showDraw && !framed) {
+		els.bracket.hidden = !framedNow;
+		if (framedNow && !framed) {
 			framed = true;
 			els.bracket.src = '/tournaments/bracket/?t=' + encodeURIComponent(t.id) + '&tv=1';
 		}
-		if (!showDraw) {
-			if (framed) { framed = false; els.bracket.removeAttribute('src'); }
-			drawEntrants(t);
-		}
+		if (!framedNow && framed) { framed = false; els.bracket.removeAttribute('src'); }
+		if (!showDraw) drawEntrants(t);
 		// The side's size sets the list's room, so the list is fitted after it.
 		if (showDraw) fitSide(); else fitAll();
 		return drawQr(link);

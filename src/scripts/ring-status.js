@@ -84,6 +84,9 @@ const TDCRing = (() => {
 		// A recurring tournament's History (25 Nov): a clock face whose rim is an
 		// arrow turning back, and its two hands.
 		history: { label: 'History', strokes: ['M33 42A19 19 0 1 1 31 52', 'M27 36L33 42L39 37', 'M50 39L50 51L58 56'] },
+		// A tournament's follow page for a TV (29 Nov, UV: on the bottom bar): a
+		// screen on its stand.
+		tv: { label: 'TV', strokes: ['M28 32L72 32L72 62L28 62L28 32', 'M50 62L50 69', 'M40 69L60 69'] },
 		minus: { label: 'Taken off', strokes: ['M30 50L70 50'] },
 		// Added 11 Nov for the fixtures' Open the card (UV): a scorecard, its
 		// outline, the header line and the line between the two sides' columns.

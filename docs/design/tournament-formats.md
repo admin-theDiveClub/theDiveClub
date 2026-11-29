@@ -82,7 +82,7 @@ Only single elimination generates a draw today. The `format` column already allo
 
 - **The winner and placings** (1st, 2nd, 3rd…) are worked out from results, never stored, and shown on the poster and the follow page. This is the clean-up list's item 6.
 - **The draw follows the confirmed players** in every format until the first match is started, as single elimination does.
-- **Changing format is still refused while a draw exists.**
+- ~~Changing format is still refused while a draw exists.~~ **Changed 29 Nov (UV):** the draw is a draft until a match is started; until then the format may change and the draw is made again for it; then it is fixed (`docs/systems/tournaments.md`, "A draft draw, Clear draw…").
 
 ---
 

@@ -73,7 +73,7 @@
 </div>
 
 <div class="field" data-part="format">
-	<label for="ts-format">Format</label>
+	<label for="ts-format">Format <span class="badge" id="ts-draw-state" hidden></span></label>
 	<select id="ts-format"></select>
 	<div class="hint" id="ts-format-hint"></div>
 </div>
@@ -225,3 +225,16 @@
 	<button type="button" class="btn btn-primary" id="ts-save" disabled>Save</button>
 </div>
 <div class="status" id="ts-status"></div>
+
+{% comment %}
+	Deleting the tournament (UV, 29 Nov; tdc_delete_tournament): the site
+	owner only, on Details. It carries through: its matches deleted and
+	recorded, its entrants, draw, poster and picture gone. Typing the name is
+	the confirmation.
+{% endcomment %}
+<div class="field ts-delete" data-part="details" id="ts-delete-box" hidden>
+	<label for="ts-delete">Delete tournament</label>
+	<button type="button" class="btn btn-danger btn-sm" id="ts-delete">Delete tournament</button>
+	<div class="hint">Site owner only. Deletes the tournament with its entrants, draw, poster and matches. It cannot be undone.</div>
+	<div class="status" id="ts-delete-status"></div>
+</div>

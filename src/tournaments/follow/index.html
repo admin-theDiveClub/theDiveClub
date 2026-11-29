@@ -9,6 +9,7 @@ extraScripts:
   - /scripts/match-settings.js
   - /scripts/poster-words.js
   - /scripts/tournament-follow.js
+  - /scripts/hero.js
 ---
 {% comment %}
 	The tournament follow page (UV, 28 Nov; docs/systems/tournaments.md, "The
@@ -17,7 +18,8 @@ extraScripts:
 
 	The side (left when the screen is wide, on top when it is tall): the
 	tournament's name, a square QR and the details under it. The main part
-	(right, or below): the entrants until the draw is made, then the bracket,
+	(right, or below): the entrants until play starts (beside the knockout's
+	empty bracket while the draw is a draft, 29 Nov), then the bracket,
 	which is the draw page itself in a frame (&tv=1). The QR opens the
 	tournament's short link (entering) until play starts, then each player's
 	own match (/tournaments/my-match/). It all changes by itself
@@ -26,14 +28,22 @@ extraScripts:
 <div class="fw" id="follow">
 	<section class="fw-side">
 		<h1 class="fw-name" id="fw-name"></h1>
+		<span class="badge pending fw-state" id="fw-state" title="The draw changes with the confirmed players until a match is started." hidden>Draft</span>
 		<div class="fw-qr" id="fw-qr" aria-hidden="true"></div>
 		<p class="fw-scan" id="fw-scan"></p>
 		<p class="fw-link" id="fw-link"></p>
 		<ul class="fw-facts" id="fw-facts"></ul>
 	</section>
 	<section class="fw-main" id="fw-main">
+		{% comment %}
+			The home page's pool table, playing, as the main part's ground (UV,
+			29 Nov; scripts/hero.js, set up as on the home page): the table
+			under the entrants and the bracket, the balls over them.
+		{% endcomment %}
+		<div class="hero-stage fw-hero" id="hero-stage" data-logo="off" data-markings="off" data-margin="0.5" data-balls="fw-balls" aria-hidden="true"></div>
 		<div class="fw-entrants" id="fw-entrants"></div>
 		<iframe class="fw-bracket" id="fw-bracket" title="The draw" hidden></iframe>
+		<div class="fw-balls" id="fw-balls" aria-hidden="true"></div>
 	</section>
 	<div class="status fw-status" id="page-status"></div>
 	<div class="fw-clock" id="fw-clock" aria-hidden="true">
