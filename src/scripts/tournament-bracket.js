@@ -46,7 +46,8 @@ TDCTournamentNav.panel('draw', () => {
 		stage: el('stage'), fit: el('fit'), full: el('full'), resetView: el('reset-view'),
 		populate: el('populate'), shuffle: el('shuffle'),
 		modes: el('draw-modes'), sections: el('draw-sections'), rounds: el('rounds'), table: el('draw-table'), knockoutRow: el('draw-knockout-row'), knockout: el('draw-knockout'), nextRound: el('draw-next-round'), viewGroup: el('view-group'),
-		share: el('bracket-share')
+		share: el('bracket-share'),
+		offDraw: el('off-draw')
 	};
 
 	const missing = Object.entries(els).filter(([, v]) => !v).map(([k]) => k);
@@ -141,6 +142,9 @@ TDCTournamentNav.panel('draw', () => {
 	// ─── State ───
 	let tournament = null;
 	let fixtures = [];
+	// This tournament's matches on no fixture (20261130132015), for whoever
+	// runs it: greyed in their round, else under Off the draw (UV, 30 Nov).
+	let loose = [];
 	let readOnly = true;
 	let generating = false;   // on Generate the draw (applyMode)
 	let mayRun = false;
@@ -1239,6 +1243,7 @@ TDCTournamentNav.panel('draw', () => {
 	// re-read or a live update reaches both.
 	function render() {
 		renderDraw();
+		renderOffDraw();
 		popRefresh();
 	}
 	function renderDraw() {
@@ -1855,9 +1860,125 @@ TDCTournamentNav.panel('draw', () => {
 		const grid = node('div', 'cs-grid dr-grid');
 		if (shown.length) grid.append(...shown.map(matchRow));
 		else grid.append(node('p', 'dr-empty muted', list.length ? 'Byes only: everybody goes through.' : 'No matches in this round yet.'));
+		// This round's matches cut loose from the draw, greyed (UV, 30 Nov).
+		if (!readOnly) for (const m of looseFor(bracket, round)) grid.append(looseEntry(m));
 		block.append(grid);
 		return block;
 	}
+
+	// ─── Off the draw (UV, 30 Nov) ───
+	// A match of this tournament on no fixture: made for the draw, then taken
+	// off it (a swap, a redraw, a walkover…). The director's only. Each is
+	// greyed in the round it came off while that round is drawn in the Rounds
+	// view, and listed under Off the draw otherwise; each can be put back on
+	// an open fixture or, with nothing on it, deleted.
+	async function loadLoose() {
+		loose = [];
+		if (!mayRun || signedOut || tv) return;
+		const { data, error } = await supabaseClient.rpc('tdc_tournament_loose_matches', { p_tournament_id: tournamentId });
+		if (error) { TDC.showSupabaseError(AREA, error, els.status); return; }
+		loose = data || [];
+	}
+
+	const roundDrawn = (bracket, round) => fixtures.some((f) => f.bracket === bracket && f.round === round);
+	const looseFor = (bracket, round) => loose.filter((m) => m.loose_bracket === bracket && m.loose_round === round);
+
+	// The fixtures it could go back on: no match, nothing awarded, each slot
+	// empty or already its player (home on home), its own round first.
+	function homesFor(m) {
+		if (!m.home_entrant_id || !m.away_entrant_id) return [];
+		return fixtures
+			.filter((f) => !f.match_id && !f.advanced_entrant_id
+				&& (!f.home_entrant_id || f.home_entrant_id === m.home_entrant_id)
+				&& (!f.away_entrant_id || f.away_entrant_id === m.away_entrant_id))
+			.sort((a, b) => {
+				const own = (f) => (f.bracket === m.loose_bracket && f.round === m.loose_round ? 0 : 1);
+				return own(a) - own(b) || a.bracket.localeCompare(b.bracket) || a.round - b.round || a.position - b.position;
+			});
+	}
+
+	function looseSeat(m, which) {
+		const cell = node('div', 'cs-player dr-seat cs-' + which);
+		const name = which === 'home' ? m.home_name : m.away_name;
+		const person = node('span', 'dr-person');
+		person.append(TDC.profilePic(avatar(which === 'home' ? m.home_avatar : m.away_avatar, name),
+			name && (which === 'home' ? m.home_player_id : m.away_player_id)));
+		person.append(node('span', 'card-person-name', name || '—'));
+		cell.append(person, node('span', 'cs-tot-value dr-score', String((which === 'home' ? m.home_score : m.away_score) ?? 0)));
+		return cell;
+	}
+
+	function looseEntry(m) {
+		const box = node('div', 'dr-loose');
+		const row = node('div', 'cs-row dr-match is-loose');
+		const mid = node('div', 'dr-mid');
+		const a = node('a', 'dr-no', 'Off the draw');
+		a.href = '/match/?id=' + encodeURIComponent(m.match_id);
+		mid.append(a);
+		row.append(looseSeat(m, 'home'), mid, looseSeat(m, 'away'));
+		box.append(row);
+
+		const tools = node('div', 'dr-loose-tools');
+		const homes = homesFor(m);
+		if (homes.length) {
+			const pick = document.createElement('select');
+			pick.dataset.looseFixture = m.match_id;
+			pick.setAttribute('aria-label', 'Fixture to put it back on');
+			pick.replaceChildren(...homes.map((f) => new Option(fixtureName(f.bracket, f.round, f.position), f.fixture_id)));
+			const back = node('button', 'btn btn-primary btn-sm', 'Put back');
+			back.type = 'button';
+			back.dataset.looseAct = 'back';
+			back.dataset.match = m.match_id;
+			tools.append(pick, back);
+		} else if (!m.home_entrant_id || !m.away_entrant_id) {
+			tools.append(node('span', 'muted', 'A player is no longer entered.'));
+		}
+		if (!m.frames && !m.overridden) {
+			const del = node('button', 'btn btn-danger btn-sm', 'Delete');
+			del.type = 'button';
+			del.dataset.looseAct = 'delete';
+			del.dataset.match = m.match_id;
+			tools.append(del);
+		}
+		if (tools.childNodes.length) box.append(tools);
+		return box;
+	}
+
+	// Those not greyed in a round: every one in the Bracket view, those whose
+	// round is not drawn in the Rounds view.
+	function renderOffDraw() {
+		const roundsShown = !!fixtures.length && !generating && mode === 'rounds';
+		const rest = readOnly ? [] : loose.filter((m) => !(roundsShown && m.loose_round && roundDrawn(m.loose_bracket, m.loose_round)));
+		els.offDraw.hidden = !rest.length;
+		if (!rest.length) { els.offDraw.replaceChildren(); return; }
+		const block = node('details', 'cs-session set-group dr-round dr-off-draw');
+		block.open = true;
+		const head = node('summary', 'cs-title');
+		head.append(node('span', 'cs-title-text', 'Off the draw'),
+			node('span', 'dr-count', rest.length + (rest.length === 1 ? ' match' : ' matches')));
+		const grid = node('div', 'cs-grid dr-grid');
+		grid.append(...rest.map(looseEntry));
+		block.append(head, grid);
+		els.offDraw.replaceChildren(block);
+	}
+
+	async function looseAct(button) {
+		const m = loose.find((x) => x.match_id === button.dataset.match);
+		if (!m) { TDC.error(AREA, 'that match is no longer on the page. Reload it.', null, els.status); return; }
+		const who = (m.home_name || 'Home') + ' v ' + (m.away_name || 'Away');
+		if (button.dataset.looseAct === 'back') {
+			const pick = button.parentElement.querySelector('select[data-loose-fixture]');
+			if (!pick || !pick.value) return;
+			write('Putting it back', () => supabaseClient.rpc('tdc_put_back_tournament_match', { p_match_id: m.match_id, p_fixture_id: pick.value }));
+			return;
+		}
+		if (!confirm('Delete ' + who + '? Nothing was played in it.')) return;
+		write('Deleting', () => supabaseClient.rpc('tdc_delete_loose_tournament_match', { p_match_id: m.match_id }));
+	}
+	document.addEventListener('click', (e) => {
+		const b = e.target.closest('button[data-loose-act]');
+		if (b) looseAct(b);
+	});
 
 	// The player a slot is waiting for, as the bracket's card says it.
 	function slotLabel(f, which) {
@@ -2184,6 +2305,7 @@ TDCTournamentNav.panel('draw', () => {
 				home_avatar: null, away_avatar: null, home_player_id: null, away_player_id: null
 			}));
 		}
+		await loadLoose();
 		await loadRoundRules();
 		if (tv) fitOnOpen = true;   // a TV fits every read: a round filled in, a draw grown
 		render();

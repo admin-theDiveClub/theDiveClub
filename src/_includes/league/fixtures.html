@@ -198,11 +198,30 @@
 	</details>
 
 	{% comment %}
-		Adding a fixture, its own group under the rest (UV, 25 Oct). It adds to
-		the night chosen in the planner, its round and date, and says which.
+		Adding a fixture, its own group under the rest (UV, 25 Oct). Round is
+		any round or a new one (UV, 30 Nov), set to the night chosen in the
+		planner; the date and time follow the round chosen, and can be changed.
 	{% endcomment %}
 	<details class="set-group" id="add-panel" hidden>
 		<summary>Add a fixture</summary>
+		<div class="field-row" data-row="add-when">
+			<div class="field">
+				<label for="add-round">Round</label>
+				<select id="add-round"></select>
+			</div>
+			<div class="field">
+				<label for="add-date">Played on</label>
+				<input type="date" id="add-date">
+			</div>
+			<div class="field">
+				<label for="add-hour">Time</label>
+				<span class="time-pair">
+					<input type="number" id="add-hour" inputmode="numeric" min="0" max="23" value="19" aria-label="Hour">
+					<span class="time-sep">:</span>
+					<input type="number" id="add-minute" inputmode="numeric" min="0" max="59" step="5" value="30" aria-label="Minute">
+				</span>
+			</div>
+		</div>
 		<p class="muted fx-add-to" id="add-to"></p>
 		<div class="field-row" data-row="add-teams">
 			<div class="field">

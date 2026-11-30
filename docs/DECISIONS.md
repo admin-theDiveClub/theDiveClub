@@ -3630,6 +3630,31 @@ These predate the log. They are recorded here because every one of them is a dec
 *So:* `docs/systems/tournaments.md`, "Where it is set".
 *Touches:* `_includes/tournament/settings.html`, `tournament-settings.js`, `_includes/tournament/draw.html`, `tournament-bracket.js`.
 
+## 2026-11-30 — League fixtures by hand
+
+*Decided by UV:* directors manage fixtures by hand in the site, not in the database. Add a fixture takes a Round (existing rounds plus New round), defaulting to the planner's night, the date and time following that round. Each fixture has Edit (home, away, round, date and time) for the director: no match yet, just change it; a match with nothing played, take it off, change it and say so; frames on it, refuse and say why. A swap of a player in one fixture for one in another fixture of the same round, in one step, by the same rules. The session lines keep working after an edit or a swap.
+*Claude's, for UV to correct:*
+- "Nothing played" means no frame with a result or under way and no score set by hand. A frame still pending (made when both lineups lock) is not play, so a night with locked lineups and nothing scored is taken off rather than refused. A signed match is refused.
+- The match taken off is kept, as Take the match off keeps it (not deleted).
+- A fixture moved to another round goes to the end of that round; within its round its place is kept. A round change keeps any match on it; only a change of who plays takes one off.
+- The swap is offered only within the fixture's session where the night shows session lines (else the whole round), so each player still plays once a session and the lines stay. Changing a player through Edit to one who already plays in that session is not stopped, and that night's lines then go (the count no longer matches).
+- Edit replaces Move it, in its place on each fixture, with the sliders icon (there is no pencil); Swap sits inside the Edit panel rather than as another button. A fixture's tables are left as they are by an edit.
+*So:* `tdc_set_league_fixture` gains `p_round` and returns whether a match was taken off; new `tdc_swap_league_fixture_sides`; the one rule in `private.tdc_league_take_unplayed_match_off`. `docs/systems/leagues.md`, "League fixtures by hand".
+*Touches:* migration `20261130130417_league_fixture_edit_swap.sql`, test `130`, `_includes/league/fixtures.html`, `league-fixtures.js`.
+
+## 2026-11-30 — Tournament matches off the draw
+
+*Decided by UV:* a match made for a tournament keeps a lasting link to it, set when it is made and kept when it is taken off the draw. Its round is recorded when it comes off and it shows greyed in that round, with a short Off the draw list for the old ones with no round. Actions: put it back on a fixture, or delete it (confirm; refused with frames; recorded in `tbl_deleted_matches`). Existing loose matches are linked only after UV checks the list.
+*Claude's, for UV to correct:*
+- One trigger on the draw's fixtures keeps the link and the round, instead of patching each function that detaches.
+- A loose match does not count in the competition (scoring by role, publishing, the bracket) until it is put back.
+- Put back only onto a fixture with no match and nothing awarded, whose slots are empty or already its players, home on home; reversed is refused rather than flipped.
+- Delete is refused with any frame or a score set by hand. Its players may still delete it from their side as before; whoever runs the tournament now may too. Deleting a tournament deletes its loose matches.
+- Greyed rows appear in the Rounds view only; the Bracket view lists every loose match under Off the draw, to leave the bracket's columns and arrows as they are.
+- The backfill candidates: both players entered in a tournament that starts (or was made) within two days of the match.
+*So:* `docs/systems/tournaments.md`, "Matches off the draw".
+*Touches:* migration `20261130132015_tournament_match_link.sql`, test `131`, `supabase/scripts/loose-tournament-matches.sql`, `_includes/tournament/draw.html`, `tournament-bracket.js`, `bracket.css`.
+
 ## 2026-11-30 — The league follow page
 
 *Decided by UV:* a TV follow page for a league night at `/leagues/follow/?s=<season>`, built from the tournament follow page (same layout, pool table and look): the league, season and date, a big square QR and numbered steps on the side; tonight's matches only, split by session with the fixtures page's lines (its session count reused, not written again), each with both sides, the state (waiting, playing, finished) and the live score, updating by itself. Singles first; team v team with the night's score for a team league, its detail a later step. The QR opens the signed-in player's matches tonight in the season, each linking to its match, with one line if they are not in the league; signed out, sign in or sign up and straight back. Any signed-in account may open it (a TV signs in through /tv); a link for whoever runs the league. The singles steps are UV's words.
