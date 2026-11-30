@@ -355,6 +355,8 @@ const TDCTournamentNav = (() => {
 
 			const menu = document.createElement('div');
 			menu.className = 'league-tabmenu';
+			menu.dataset.scrollHold = '';
+			menu.dataset.pull = 'off';
 			menu.id = 'tournament-tabmenu';
 			let group = null;
 			for (const [key, label, runners, , , heading] of TABS) {

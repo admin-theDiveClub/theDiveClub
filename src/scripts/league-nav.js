@@ -350,6 +350,8 @@ const TDCLeagueNav = (() => {
 		if (!many) return;
 		const menu = document.createElement('div');
 		menu.className = 'league-tabmenu league-livemenu';
+		menu.dataset.scrollHold = '';
+		menu.dataset.pull = 'off';
 		menu.id = 'league-livemenu';
 		for (const m of liveRows) {
 			const a = document.createElement('a');
@@ -418,6 +420,8 @@ const TDCLeagueNav = (() => {
 
 			const menu = document.createElement('div');
 			menu.className = 'league-tabmenu';
+			menu.dataset.scrollHold = '';
+			menu.dataset.pull = 'off';
 			menu.id = 'league-tabmenu';
 			let group = null;
 			for (const [key, label, runners, , , heading] of TABS) {

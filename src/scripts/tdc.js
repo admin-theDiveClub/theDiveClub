@@ -497,6 +497,30 @@ const TDC = (() => {
 	document.addEventListener('auxclick', openProfile, true);
 	document.addEventListener('keydown', openProfile, true);
 
+	// ─── A drag on a floating menu stays in the menu (UV, 30 Nov) ───
+	// A panel marked data-scroll-hold (Manage's menu on the league and
+	// tournament bars) scrolls itself under a finger, and the page behind it
+	// never moves: the menus shut on a page scroll, and a phone hands a drag
+	// on to the page whenever the menu fits on the screen or has reached its
+	// end (overscroll-behavior only holds it while the menu overflows), so a
+	// scroll on a long menu shut it. Mark the panel with data-pull="off" too,
+	// so a pull at the top of the page does not start a reload there.
+	let holdEl = null, holdY = 0;
+	document.addEventListener('touchstart', (e) => {
+		holdEl = e.touches.length === 1 && e.target.closest ? e.target.closest('[data-scroll-hold]') : null;
+		if (holdEl) holdY = e.touches[0].clientY;
+	}, { passive: true });
+	document.addEventListener('touchmove', (e) => {
+		if (!holdEl || !e.cancelable) return;
+		const y = e.touches[0].clientY;
+		const dy = y - holdY;   // positive: the finger moves down, the menu scrolls towards its top
+		holdY = y;
+		const el = holdEl;
+		const atTop = el.scrollTop <= 0;
+		const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+		if ((atTop && atEnd) || (dy > 0 && atTop) || (dy < 0 && atEnd)) e.preventDefault();
+	}, { passive: false });
+
 	// The venues a competition or match is played at, as every read gives them:
 	// [{ id, name }] in the director's order (migration 20261105203829; UV, 5 Nov:
 	// every name, and a name opens the venue's page). On a card that is itself a
