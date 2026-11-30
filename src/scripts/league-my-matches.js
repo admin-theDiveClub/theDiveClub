@@ -10,6 +10,8 @@
 // 15 s so it becomes one when the director starts it. A list, not a jump to
 // the first (UV asked for a list). Tonight as the follow page: before 06:00
 // it is still last night.
+// Signed in but not in the league: sent on to the season's Fixtures tab to
+// follow the night live (UV, 30 Nov).
 //
 // Needs: tdc.js.
 
@@ -132,7 +134,8 @@
 		}
 		leagueLine.textContent = leagueName;
 		if (!myTeam) {
-			list.replaceChildren(node('p', null, 'You\'re not playing in ' + leagueName + '.'));
+			// Not in the league: the fixtures, to follow the night live (UV, 30 Nov).
+			location.replace('/leagues/season/?s=' + encodeURIComponent(seasonId) + '&tab=fixtures');
 			return;
 		}
 		await read();
