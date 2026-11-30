@@ -3615,3 +3615,17 @@ These predate the log. They are recorded here because every one of them is a dec
 *Claude's, for UV to correct:* two matches each, as on 23 Nov; 19:00 with no table numbers; fixtures only, no match started; everyone home once and away once; played in two waves of nine, so all 18 players have a match in the first. Put in as a migration acting as Yuvan through `tdc_add_league_fixture`, as the 23 Nov import was.
 *So:* `docs/systems/leagues.md`, "Summer Singles' 30 Nov fixtures by hand".
 *Touches:* migration `20261130093408_summer_singles_30_nov.sql`.
+
+## 2026-11-30 — Sessions within a night
+
+*Decided by UV:* on the fixtures page, where each player plays twice a night, a simple grey line with "Session 1" and "Session 2" breaking its middle separates the sessions.
+*Claude's, for UV to correct:* the sessions are counted from the fixtures' order, never stored: a session ends where a player would play a second time, and the lines show only when that gives exactly as many sessions as the most games anybody has that night (so 23 Nov's paper order shows none). Shown in all three places a night is drawn (the director's night, the All list, a player's round cards); the line replaces the hairline before it.
+*So:* `docs/systems/leagues.md`, "Sessions within a night".
+*Touches:* `league-fixtures.js`, `league.css`.
+
+## 2026-11-30 — The tournament status on Settings
+
+*Decided by UV:* "There is no way for me to update the tournament status"; asked whether he wanted new states or the control, "Just the control so I can update". The five states stay.
+*Claude's, for UV to correct:* the field is first on Settings › Details, worded as the poster words it (Not open yet, Open for entries, Under way, Finished, Cancelled; the picker had said Draft and Running), saved the moment it is chosen rather than with the tab's Save, and removed from Run the draw rather than kept in both places.
+*So:* `docs/systems/tournaments.md`, "Where it is set".
+*Touches:* `_includes/tournament/settings.html`, `tournament-settings.js`, `_includes/tournament/draw.html`, `tournament-bracket.js`.

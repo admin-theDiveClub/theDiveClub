@@ -29,6 +29,21 @@
 <p data-part="rules">The rules below are frozen onto each match when it starts. Changing them reaches every match not started yet; a match with a frame in keeps the rules it began with.</p>
 
 <div data-part="details">
+{% comment %}
+	The status (UV, 30 Nov: "Just the control so I can update"), moved here
+	from a folded group at the foot of Run the draw. Worked out from the
+	entrants and the draw unless set by hand; the last option hands it back.
+	Saved the moment it is chosen, through tdc_update_tournament's p_status /
+	p_auto_status, not with the Save below (which never sends a status), as
+	the picture is. Worded as the poster words it (poster-words.js).
+{% endcomment %}
+<div class="field">
+	<label for="ts-t-status">Status</label>
+	<select id="ts-t-status"></select>
+	<div class="hint" id="ts-t-status-hint"></div>
+	<div class="status" id="ts-t-status-status"></div>
+</div>
+
 <div class="field">
 	<label for="ts-name">Name</label>
 	<input type="text" id="ts-name" maxlength="120" autocomplete="off">

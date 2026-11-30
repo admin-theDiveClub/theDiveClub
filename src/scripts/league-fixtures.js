@@ -757,7 +757,7 @@ TDCLeagueNav.panel('fixtures', () => {
 		renderNightActions(rows);
 
 		const dayTime = selected.day ? mostCommon(rows.map((f) => time24(new Date(f.scheduled_at)))) : null;
-		els.dayTable.replaceChildren(...rows.flatMap((f) => fixtureRows(f, 'day', dayTime)));
+		els.dayTable.replaceChildren(...rowsWithSessions(rows, 'day', dayTime));
 		els.dayTable.hidden = !rows.length;
 		wakeIcons(els.dayTable);
 		refitNames();
@@ -1218,6 +1218,69 @@ TDCLeagueNav.panel('fixtures', () => {
 		return tr;
 	}
 
+	// Sessions within a night (UV, 30 Nov): where each player plays more than
+	// once a night, a grey line with "Session n" breaking its middle opens each
+	// session. Counted, not stored: a night's fixtures (one time, or one undated
+	// round) are walked in the server's order, and a session ends where a side
+	// would play a second time. Shown only when that gives exactly as many
+	// sessions as the most games any side has that night, so a night in no such
+	// order (23 Nov's, from paper) shows none. Read from every fixture, so a
+	// filtered list keeps each fixture's session. Fixture id → session number.
+	function sessionsOf() {
+		const groups = new Map();
+		for (const f of fixtures) {
+			const g = f.scheduled_at ? 'at:' + f.scheduled_at : 'round:' + f.round;
+			if (!groups.has(g)) groups.set(g, []);
+			groups.get(g).push(f);
+		}
+		const out = new Map();
+		for (const list of groups.values()) {
+			let n = 1;
+			let seen = new Set();
+			const games = new Map();
+			const marks = [];
+			for (const f of list) {
+				const sides = [f.home_team_id, f.away_team_id].filter(Boolean);
+				if (sides.some((t) => seen.has(t))) { n++; seen = new Set(); }
+				sides.forEach((t) => { seen.add(t); games.set(t, (games.get(t) || 0) + 1); });
+				marks.push([f.fixture_id, n]);
+			}
+			if (n < 2 || n !== Math.max(...games.values())) continue;
+			for (const [id, s] of marks) out.set(id, s);
+		}
+		return out;
+	}
+
+	// Before fixture f's rows: its session's line when f opens one, taking off
+	// the hairline the line replaces. Returns f's session, for the next call.
+	function sessionBreak(out, f, sessions, previous) {
+		const s = sessions.get(f.fixture_id);
+		if (!s) return null;
+		if (s !== previous) {
+			const last = out[out.length - 1];
+			if (last && last.classList.contains('fx-sep')) out.pop();
+			const tr = node('tr', 'fx-session');
+			const td = node('td');
+			td.colSpan = iRunIt ? 4 : 3;
+			td.append(node('span', 'fx-session-line', 'Session ' + s));
+			tr.append(td);
+			out.push(tr);
+		}
+		return s;
+	}
+
+	// A list of fixtures' rows with their session lines.
+	function rowsWithSessions(list, where, dayTime) {
+		const sessions = sessionsOf();
+		const out = [];
+		let previous = null;
+		for (const f of list) {
+			previous = sessionBreak(out, f, sessions, previous);
+			out.push(...fixtureRows(f, where, dayTime));
+		}
+		return out;
+	}
+
 	// Moving one fixture, under its own row.
 	function moveRow(f, where) {
 		const tr = node('tr', 'fx-edit');
@@ -1281,11 +1344,14 @@ TDCLeagueNav.panel('fixtures', () => {
 		showFoldAll();
 
 		const out = [];
+		const sessions = sessionsOf();
 		let group = null;
+		let session = null;
 		for (const f of rows) {
 			const g = f.scheduled_at ? 'at:' + f.scheduled_at : 'round:' + f.round;
 			if (g !== group) {
 				group = g;
+				session = null;
 				const head = node('tr', 'fx-when');
 				const td = node('td');
 				td.colSpan = 4;
@@ -1295,6 +1361,7 @@ TDCLeagueNav.panel('fixtures', () => {
 				head.append(td);
 				out.push(head);
 			}
+			session = sessionBreak(out, f, sessions, session);
 			out.push(...fixtureRows(f, 'all'));
 		}
 		els.allTable.replaceChildren(...out);
@@ -1345,7 +1412,7 @@ TDCLeagueNav.panel('fixtures', () => {
 				: 'No date');
 			const card = node('div', 'fx-card');
 			const table = node('table', 'fx-table');
-			table.append(...inRound.flatMap((x) => fixtureRows(x, 'all')));
+			table.append(...rowsWithSessions(inRound, 'all'));
 			card.append(table);
 			box.append(head, card);
 			return box;

@@ -873,6 +873,20 @@ a.fx-team:focus-visible { outline: 2px solid var(--nm-light-colour); outline-off
 .fx-table tr.fx-sep td { padding: var(--space-1) 0; border-bottom: 1px solid var(--border-color); }
 .fx-table tr.fx-sep:last-child td { border-bottom: 0; }
 
+/* A session's line (UV, 30 Nov): the hairline's grey, "Session n" breaking
+ * its middle. It takes the place of the hairline before it. */
+.fx-table tr.fx-session td { padding: var(--space-3) 0 var(--space-1); }
+.fx-session-line {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	color: var(--text-muted);
+	font-size: 0.8rem;
+	white-space: nowrap;
+}
+.fx-session-line::before,
+.fx-session-line::after { content: ''; flex: 1; border-top: 1px solid var(--border-color); }
+
 /* Moving a fixture: the date and time under its row. The shared field look
  * leaves out tables, whose cells are usually too narrow; this row is the
  * table's whole width, so its date is given that look here. */

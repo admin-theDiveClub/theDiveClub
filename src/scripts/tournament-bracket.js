@@ -35,7 +35,6 @@ TDCTournamentNav.panel('draw', () => {
 		resolve: el('resolve'), redraw: el('redraw'), clearDraw: el('clear-draw'),
 		drawStateLine: el('draw-state-line'), drawState: el('draw-state'),
 		status: el('page-status'),
-		statusRow: el('status-row'), statusSelect: el('t-status'), statusHint: el('status-hint'),
 		drift: el('drift'), driftIntro: el('drift-intro'),
 		driftList: el('drift-list'), driftApply: el('drift-apply'),
 		roundRules: el('round-rules'), roundRulesHead: el('round-rules-head'),
@@ -138,13 +137,6 @@ TDCTournamentNav.panel('draw', () => {
 		return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : VIEW_DEFAULT[k];
 	};
 	for (const k of Object.keys(RANGE)) view[k] = pct(k, view[k]);
-	const STATUS = {
-		draft: 'Draft', open: 'Open for entries', in_progress: 'Running',
-		complete: 'Finished', cancelled: 'Cancelled'
-	};
-	// The value the select uses for "stop overriding me". Not a status, so it
-	// cannot collide with one.
-	const AUTO = '__auto__';
 
 	// ─── State ───
 	let tournament = null;
@@ -2215,43 +2207,8 @@ TDCTournamentNav.panel('draw', () => {
 		return true;
 	}
 
-	// ─── Status ───
-	// Derived from the tournament's facts unless the TD has said otherwise.
-	// The select offers the five statuses plus a way back to the derivation,
-	// and the hint says what the derivation would say — so handing it back is
-	// a known quantity rather than something you find out by pressing it.
-	async function loadStatus() {
-		if (readOnly) { els.statusRow.hidden = true; return; }
-
-		const { data, error } = await supabaseClient.rpc('tdc_tournament_status', {
-			p_tournament_id: tournamentId
-		});
-		if (error) { TDC.showSupabaseError(AREA, error, els.status); return; }
-
-		const row = Array.isArray(data) ? data[0] : data;
-		if (!row) return;
-
-		els.statusSelect.replaceChildren(
-			...Object.entries(STATUS).map(([v, label]) =>
-				new Option(label, v, false, v === row.status && row.set_by_hand)),
-			new Option(
-				row.set_by_hand ? 'Follow the tournament again' : 'Following the tournament',
-				AUTO, false, !row.set_by_hand));
-
-		els.statusHint.textContent = row.set_by_hand
-			? `Set by hand. Left to itself this would say "${STATUS[row.would_be] || row.would_be}".`
-			: 'Worked out from the entrants and the draw.';
-
-		els.statusRow.hidden = false;
-	}
-
-	els.statusSelect.addEventListener('change', () => {
-		const v = els.statusSelect.value;
-		write('Saving the status', () =>
-			supabaseClient.rpc('tdc_update_tournament', v === AUTO
-				? { p_tournament_id: tournamentId, p_auto_status: true }
-				: { p_tournament_id: tournamentId, p_status: v }));
-	});
+	// The status was set here, in Running the draw, until 30 Nov; it is on
+	// the Settings tab's Details now (tournament-settings.js; UV).
 
 	// How the draw runs (moving between rounds, starting matches) was set
 	// here, in Running the draw, until 5 Nov; it is on the Settings tab now
@@ -3750,7 +3707,6 @@ TDCTournamentNav.panel('draw', () => {
 				// it, and a save that did not re-read would leave the select
 				// showing what was asked for rather than what was stored.
 				await loadTournament();
-				await loadStatus();
 				await checkDrift();
 			}
 			return ok;
@@ -4248,7 +4204,6 @@ TDCTournamentNav.panel('draw', () => {
 		applyMode();
 
 		if (!await loadDraw()) return;
-		await loadStatus();
 
 		if (!readOnly) await editingReads();
 		else if (generating) await describeField();
@@ -4261,7 +4216,6 @@ TDCTournamentNav.panel('draw', () => {
 			if (!tournamentId || !await loadTournament()) return;
 			const nowEditing = applyMode() && !readOnly;
 			if (!await loadDraw()) return;
-			await loadStatus();
 			if (nowEditing) await editingReads();
 			else if (!readOnly || generating) await describeField();
 		})().catch((err) => TDC.error(AREA, 'the draw could not be read again.', err, els.status))

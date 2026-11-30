@@ -317,24 +317,13 @@
 <div class="draw-rounds" id="rounds" hidden></div>
 
 {% comment %}
-	Running the draw, at the foot of Run the draw: the status, and Refresh. How people move between
+	Running the draw, at the foot of Run the draw: Refresh. The status was
+	here too until 30 Nov; it is on Settings › Details now (UV). How people move between
 	rounds and when matches start were here too until 5 Nov; they are on
-	the Settings tab now (UV: each setting in one place). The status is
-	derived from the tournament's own facts, so it is right without
-	anybody maintaining it — but a TD can say otherwise, which is the only
-	way to reach "cancelled" and the way to close entries early. Setting it
-	by hand makes it stick; the link hands it back.
+	the Settings tab now (UV: each setting in one place).
 {% endcomment %}
 <details class="set-group" id="running" hidden>
 	<summary>Running the draw</summary>
-
-	<div id="status-row" hidden>
-		<div class="field">
-			<label for="t-status">Status</label>
-			<select id="t-status"></select>
-			<div class="hint" id="status-hint"></div>
-		</div>
-	</div>
 
 	<div class="btn-row" id="draw-actions" hidden>
 		<button type="button" class="btn btn-secondary btn-sm" id="resolve">Refresh progress</button>

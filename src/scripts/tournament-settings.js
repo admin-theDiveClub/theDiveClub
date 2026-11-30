@@ -73,6 +73,7 @@ TDCTournamentNav.panel('settings', () => {
 		picFile: el('ts-pic-file'), picStatus: el('ts-pic-status'),
 		recurring: el('ts-recurring'), recurringStatus: el('ts-recurring-status'),
 		save: el('ts-save'), status: el('ts-status'),
+		tStatus: el('ts-t-status'), tStatusHint: el('ts-t-status-hint'), tStatusStatus: el('ts-t-status-status'),
 		drawState: el('ts-draw-state'),
 		deleteBox: el('ts-delete-box'), deleteBtn: el('ts-delete'), deleteStatus: el('ts-delete-status')
 	};
@@ -376,6 +377,45 @@ TDCTournamentNav.panel('settings', () => {
 		}
 	})(), els.recurringStatus));
 
+	// ─── The status (UV, 30 Nov) ───
+	// Moved here from the foot of Run the draw. Worked out from the entrants
+	// and the draw unless the TD sets it; the last option hands it back, and
+	// the hint says what the rule would say, so handing it back is a known
+	// quantity. Saved the moment it is chosen, as Recurring is; then read
+	// again from the server.
+	const AUTO_STATUS = '__auto__';
+	async function loadStatus() {
+		const { data, error } = await supabaseClient.rpc('tdc_tournament_status', { p_tournament_id: tournamentId });
+		if (error) { TDC.showSupabaseError(AREA, error, els.tStatusStatus); return false; }
+		const row = Array.isArray(data) ? data[0] : data;
+		if (!row) { TDC.error(AREA, 'no status came back for this tournament.', { tournamentId }, els.tStatusStatus); return false; }
+		const words = TDCPosterWords.STATUS;
+		els.tStatus.replaceChildren(
+			...Object.entries(words).map(([v, label]) => new Option(label, v, false, row.set_by_hand && v === row.status)),
+			new Option(row.set_by_hand ? 'Follow the tournament again' : 'Following the tournament', AUTO_STATUS, false, !row.set_by_hand));
+		els.tStatusHint.textContent = row.set_by_hand
+			? `Set by hand. Left to itself this would say "${words[row.would_be] || row.would_be}".`
+			: `Worked out from the entrants and the draw: "${words[row.status] || row.status}" now. Choose one to set it by hand.`;
+		return true;
+	}
+
+	els.tStatus.addEventListener('change', () => TDC.busy(els.tStatus, (async () => {
+		const v = els.tStatus.value;
+		els.tStatus.disabled = true;
+		TDC.status(els.tStatusStatus, '', '');
+		try {
+			const { error } = await supabaseClient.rpc('tdc_update_tournament', v === AUTO_STATUS
+				? { p_tournament_id: tournamentId, p_auto_status: true }
+				: { p_tournament_id: tournamentId, p_status: v });
+			if (error) { TDC.showSupabaseError(AREA, error, els.tStatusStatus); await loadStatus(); return; }
+			if (await loadStatus()) TDC.status(els.tStatusStatus, 'Status saved.', 'success');
+		} catch (err) {
+			TDC.error(AREA, 'unexpected problem saving the status.', err, els.tStatusStatus);
+		} finally {
+			els.tStatus.disabled = false;
+		}
+	})(), els.tStatusStatus));
+
 	// ─── Deleting the tournament (UV, 29 Nov) ───
 	// The site owner only (tdc_may_delete_tournament settles the button; the
 	// database refuses anybody else). Typing the name confirms. Its matches go
@@ -459,6 +499,7 @@ TDCTournamentNav.panel('settings', () => {
 		els.recurring.checked = !!saved.is_recurring;
 
 		if (!await venues.load('tournament', tournamentId)) return false;
+		if (!await loadStatus()) return false;
 
 		rules = upgrade(saved.rules);
 		rulesWas = JSON.stringify(rules);
