@@ -154,7 +154,6 @@
 		if (f.match_status === 'in_progress' || f.match_status === 'reopened') return 'playing';
 		return (f.home_frames || 0) + (f.away_frames || 0) > 0 ? 'playing' : 'waiting';
 	}
-	const WORD = { waiting: 'Waiting', playing: 'Playing', finished: 'Finished' };
 
 	function pic(teamId, fallback) {
 		const p = people.get(teamId);
@@ -170,18 +169,29 @@
 	}
 	const nameOf = (teamId, fallback) => (people.get(teamId) || {}).name || fallback || 'Bye';
 
+	// A match drawn as a player's fixture (league.css, .fx-player): home, its
+	// face against the middle; the middle's three set slots, home score, ":",
+	// away score; away. Every match is started on a league night, so the
+	// scores always show (0 : 0 until a frame is in) and nothing else does:
+	// the colours say the state (UV, 30 Nov). A name may take two lines.
 	function matchRow(f) {
 		const state = stateOf(f);
 		const row = node('div', 'fw-match is-' + state);
 		const h = f.home_frames || 0, a = f.away_frames || 0;
-		const home = node('div', 'fw-side-home');
-		const away = node('div', 'fw-side-away');
-		if (state === 'finished' && h !== a) (h > a ? home : away).classList.add('is-winner');
+		const home = node('div', 'fw-team fw-home');
+		const away = node('div', 'fw-team fw-away');
+		if (state === 'finished' && h !== a) {
+			(h > a ? home : away).classList.add('is-winner');
+			(h > a ? away : home).classList.add('is-loser');
+		}
 		home.append(node('span', 'fw-match-name', nameOf(f.home_team_id, f.home_name)), pic(f.home_team_id, f.home_name));
-		if (f.is_bye) away.append(node('span', 'fw-match-name', 'Bye'));
+		if (f.is_bye) away.append(node('span', 'fw-match-name fw-bye', 'Bye'));
 		else away.append(pic(f.away_team_id, f.away_name), node('span', 'fw-match-name', nameOf(f.away_team_id, f.away_name)));
 		const mid = node('div', 'fw-mid');
-		mid.append(node('span', 'fw-score', state === 'waiting' ? 'v' : h + ' – ' + a), node('span', 'fw-state-word', WORD[state]));
+		mid.append(
+			node('span', 'fw-score fw-score-home' + (home.classList.contains('is-winner') ? ' is-winner' : home.classList.contains('is-loser') ? ' is-loser' : ''), String(h)),
+			node('span', 'fw-sign', ':'),
+			node('span', 'fw-score fw-score-away' + (away.classList.contains('is-winner') ? ' is-winner' : away.classList.contains('is-loser') ? ' is-loser' : ''), String(a)));
 		row.append(home, mid, away);
 		return row;
 	}
@@ -230,7 +240,7 @@
 		fitting = true;
 		requestAnimationFrame(() => requestAnimationFrame(() => { fitting = false; }));
 		const fits = () => box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1
-			&& [...box.querySelectorAll('.fw-match-name')].every((n) => n.scrollWidth <= n.clientWidth + 1);
+			&& [...box.querySelectorAll('.fw-match-name')].every((n) => n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 1);
 		let lo = 0.5, hi = 4;
 		for (let i = 0; i < 12; i++) {
 			const mid = (lo + hi) / 2;

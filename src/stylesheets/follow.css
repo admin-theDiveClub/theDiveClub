@@ -277,62 +277,131 @@ main { min-height: 0; }
 .fw-steps li + li { margin-top: 0.15em; }
 .fw-steps li::marker { color: var(--color-primary); font-weight: 600; }
 
-/* Tonight's matches: one list, or one column per session on a wide screen
-   (--fw-blocks, up to three), fitted by size (league-follow.js, fitNight). */
+/* Tonight's matches (UV, 30 Nov, second look: the text too small, better
+   colours, names on two lines, separators, more of the table used). Drawn as
+   a player's fixtures (league.css, .fx-player), on the cloth with no card of
+   its own (UV, 30 Nov): each session the table's full height inside the
+   cushions, a line between matches, the
+   face against the middle, the scores in the display face either side of a
+   set middle. One column per session on a wide screen (--fw-blocks, up to
+   three), one under the other upright. The text is the largest that fits
+   (league-follow.js, fitNight); the rows share out the height left over. */
 .fw-night {
 	display: flex;
 	flex-direction: column;
-	justify-content: center;
+	gap: 0.6em;
 }
 @media (orientation: landscape) {
 	.fw-night.is-split {
 		display: grid;
 		grid-template-columns: repeat(var(--fw-blocks, 2), minmax(0, 1fr));
-		align-content: center;
-		align-items: start;
-		gap: 0 2em;
+		align-items: stretch;
+		gap: 0 0.8em;
 	}
 }
-@media (orientation: portrait) {
-	.fw-night.is-split .fw-block + .fw-block { margin-top: 0.6em; }
+.fw-block {
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
 }
-.fw-block { display: flex; flex-direction: column; gap: 0.35em; min-width: 0; }
 
 /* A session's line, as the fixtures page draws it (league.css,
-   .fx-session-line), at this page's size. */
+   .fx-session-line): grey, "Session n" breaking its middle, at the session's
+   top. The line with no words (a fixture added at another time) parts it
+   from the session above. */
 .fw-night .fx-session-line {
+	flex: 0 0 auto;
 	display: flex;
 	align-items: center;
-	gap: 0.5em;
+	gap: 0.6em;
+	padding: 0.3em 0;
 	color: var(--text-muted);
-	font-size: 0.7em;
+	font-family: var(--font-display);
+	font-size: 0.75em;
+	line-height: 1.32;
 	white-space: nowrap;
-	margin-bottom: 0.15em;
 }
 .fw-night .fx-session-line::before,
 .fw-night .fx-session-line::after { content: ''; flex: 1; border-top: 1px solid var(--border-color); }
+.fw-night .fx-session-line:empty::before { flex: 1; }
+.fw-night .fx-session-line:empty::after { display: none; }
 
-/* A match: home, the score with its state under it, away. */
+/* A match: home, the middle, away; each side half of what the middle leaves,
+   so the middles line up down the card. A line between one and the next. */
 .fw-match {
+	flex: 1 1 auto;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 	align-items: center;
-	gap: 0.6em;
+	gap: 0.5em;
+	padding: 0.2em 0.4em;
+	border-radius: 0.5em;
 }
-.fw-side-home,
-.fw-side-away { display: flex; align-items: center; gap: 0.5em; min-width: 0; }
-.fw-side-home { justify-content: flex-end; text-align: right; }
-.fw-match-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.fw-mid { display: flex; flex-direction: column; align-items: center; min-width: 4.2em; line-height: 1.1; }
-.fw-score { font-family: var(--font-display); font-size: 1.15em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fw-state-word { font-size: 0.5em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.fw-match + .fw-match { border-top: 1px solid var(--border-color); }
+.fw-team { display: flex; align-items: center; gap: 0.5em; min-width: 0; }
+.fw-home { justify-content: flex-end; text-align: right; }
+.fw-away { justify-content: flex-start; text-align: left; }
+/* A name in the body face, bold, cream, on up to two lines, breaking between
+   words (UV, 30 Nov). */
+.fw-match-name {
+	min-width: 0;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+	font-family: var(--font-body);
+	font-weight: 600;
+	line-height: 1.15;
+	color: var(--text-primary);
+}
+.fw-bye { color: var(--text-muted); font-style: italic; font-weight: 400; }
+.fw-match .fw-pic { width: 1.8em; height: 1.8em; }
+.fw-match .fw-initials { width: 2.4em; height: 2.4em; }
 
-/* The states, as the fixtures page's colours mean: waiting grey; playing
-   green; finished, the winner lit and the loser grey. */
-.fw-match.is-waiting .fw-match-name,
+/* The middle: three set slots, home score, ":", away score, so the scores
+   line up down the card (league.css, .fx-player .fx-mid-line). */
+.fw-mid {
+	display: grid;
+	grid-template-columns: 1.7em 1.1em 1.7em;
+	column-gap: 0.15em;
+	align-items: center;
+	justify-items: center;
+	line-height: 1;
+}
+.fw-score {
+	font-family: var(--font-display);
+	font-size: 1.4em;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.fw-score-home { justify-self: end; }
+.fw-score-away { justify-self: start; }
+.fw-sign {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-family: var(--font-display);
+	font-size: 1.4em;
+	line-height: 1;
+	color: var(--text-muted);
+}
+/* The states, in the colours of a player's fixtures (league.css, UV 11 Nov)
+   and the fixtures page's strip (UV 25 Oct), and nothing else to say them
+   (UV, 30 Nov). Waiting: the names cream, 0 : 0 grey. Playing: an amber wash
+   over the match, the scores amber and lit. Finished: the winner green and
+   lit, the loser grey with their face greyed (the bracket's, UV 27 Nov). */
 .fw-match.is-waiting .fw-score { color: var(--text-muted); }
-.fw-match.is-playing .fw-score,
-.fw-match.is-playing .fw-state-word { color: var(--color-primary); }
-.fw-match.is-finished .fw-match-name { color: var(--text-muted); }
-.fw-match.is-finished .is-winner .fw-match-name { color: var(--text-primary); font-weight: 600; }
-.fw-night-empty { text-align: center; font-size: 1.5em; }
+.fw-match.is-playing { background: color-mix(in srgb, var(--color-warning) 9%, transparent); }
+.fw-match.is-playing + .fw-match,
+.fw-match + .fw-match.is-playing { border-top-color: transparent; }
+.fw-match.is-playing .fw-score { color: var(--color-warning); text-shadow: 0 0 10px color-mix(in srgb, var(--color-warning) 60%, transparent); }
+.fw-match.is-finished .fw-score { color: var(--text-primary); }
+.fw-match .is-winner .fw-match-name,
+.fw-match .fw-score.is-winner { color: var(--color-primary); text-shadow: 0 0 10px color-mix(in srgb, var(--color-primary) 45%, transparent); }
+.fw-match .is-loser .fw-match-name,
+.fw-match .fw-score.is-loser { color: var(--text-muted); }
+.fw-match .is-loser .fw-pic { filter: grayscale(1); opacity: 0.55; }
+.fw-night-empty { margin: auto; text-align: center; font-size: 1.5em; }
