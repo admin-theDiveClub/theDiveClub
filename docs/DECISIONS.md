@@ -3629,3 +3629,15 @@ These predate the log. They are recorded here because every one of them is a dec
 *Claude's, for UV to correct:* the field is first on Settings › Details, worded as the poster words it (Not open yet, Open for entries, Under way, Finished, Cancelled; the picker had said Draft and Running), saved the moment it is chosen rather than with the tab's Save, and removed from Run the draw rather than kept in both places.
 *So:* `docs/systems/tournaments.md`, "Where it is set".
 *Touches:* `_includes/tournament/settings.html`, `tournament-settings.js`, `_includes/tournament/draw.html`, `tournament-bracket.js`.
+
+## 2026-11-30 — League fixtures by hand
+
+*Decided by UV:* directors manage fixtures by hand in the site, not in the database. Add a fixture takes a Round (existing rounds plus New round), defaulting to the planner's night, the date and time following that round. Each fixture has Edit (home, away, round, date and time) for the director: no match yet, just change it; a match with nothing played, take it off, change it and say so; frames on it, refuse and say why. A swap of a player in one fixture for one in another fixture of the same round, in one step, by the same rules. The session lines keep working after an edit or a swap.
+*Claude's, for UV to correct:*
+- "Nothing played" means no frame with a result or under way and no score set by hand. A frame still pending (made when both lineups lock) is not play, so a night with locked lineups and nothing scored is taken off rather than refused. A signed match is refused.
+- The match taken off is kept, as Take the match off keeps it (not deleted).
+- A fixture moved to another round goes to the end of that round; within its round its place is kept. A round change keeps any match on it; only a change of who plays takes one off.
+- The swap is offered only within the fixture's session where the night shows session lines (else the whole round), so each player still plays once a session and the lines stay. Changing a player through Edit to one who already plays in that session is not stopped, and that night's lines then go (the count no longer matches).
+- Edit replaces Move it, in its place on each fixture, with the sliders icon (there is no pencil); Swap sits inside the Edit panel rather than as another button. A fixture's tables are left as they are by an edit.
+*So:* `tdc_set_league_fixture` gains `p_round` and returns whether a match was taken off; new `tdc_swap_league_fixture_sides`; the one rule in `private.tdc_league_take_unplayed_match_off`. `docs/systems/leagues.md`, "League fixtures by hand".
+*Touches:* migration `20261130130417_league_fixture_edit_swap.sql`, test `130`, `_includes/league/fixtures.html`, `league-fixtures.js`.

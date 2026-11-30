@@ -6,8 +6,9 @@
 // would be a request per row on a page that shows thirty.
 //
 // Writes go through tdc_generate_league_fixtures, tdc_clear_league_fixtures,
-// tdc_add_league_fixture, tdc_set_league_fixture, tdc_remove_league_fixture,
-// tdc_create_league_match and tdc_detach_league_match, and after every write
+// tdc_add_league_fixture, tdc_set_league_fixture, tdc_swap_league_fixture_sides,
+// tdc_remove_league_fixture, tdc_create_league_match and
+// tdc_detach_league_match, and after every write
 // the list is read again rather than patched here: the server decides the
 // order, and a page that believes its own copy drifts the first time two
 // people are moving games at once.
@@ -41,6 +42,7 @@ TDCLeagueNav.panel('fixtures', () => {
 		dayView: el('day-view'), dayActions: el('day-actions'), dayMove: el('day-move'),
 		dayTitle: el('day-title'), dayTable: el('day-table'), dayEmpty: el('day-empty'),
 		addPanel: el('add-panel'), addTo: el('add-to'),
+		addRound: el('add-round'), addDate: el('add-date'), addHour: el('add-hour'), addMinute: el('add-minute'),
 		addHome: el('add-home'), addAway: el('add-away'), addBtn: el('add-btn'),
 		fFrom: el('f-from'), fTo: el('f-to'), fTeam: el('f-team'), fStatus: el('f-status'), allCards: el('all-cards'),
 		foldAll: el('fold-all'),
@@ -554,14 +556,32 @@ TDCLeagueNav.panel('fixtures', () => {
 		return fixtures.filter((f) => f.round === selected.round && !f.scheduled_at);
 	}
 
-	// Where a fixture added now goes: the chosen night's round and time, or
-	// the chosen round with no date.
+	// Where a fixture added now goes by default: the chosen night's round and
+	// time, or the chosen round with no date.
 	function addTarget(map) {
 		if (selected.day) {
 			const rows = map.get(selected.day) || [];
 			return { round: mostCommon(rows.map((f) => f.round)), at: mostCommon(rows.map((f) => f.scheduled_at)) };
 		}
 		return { round: selected.round, at: null };
+	}
+
+	// Every round there is, then a new one (UV, 30 Nov): the Round menus of
+	// Add a fixture and a fixture's Edit.
+	function roundOptions() {
+		const rounds = [...new Set(fixtures.map((f) => f.round))].sort((a, b) => a - b);
+		return rounds.map((r) => [String(r), 'Round ' + r]).concat([[String(nextRound()), 'New round']]);
+	}
+
+	// A round's night, as most of its games have it; null for none (a new round).
+	const roundAt = (round) => mostCommon(fixtures.filter((f) => f.round === round).map((f) => f.scheduled_at));
+
+	// A date field and its hour and minute steppers set to a moment; a moment
+	// of null empties the date and leaves the time.
+	function setWhen(date, hour, minute, at) {
+		const d = at ? new Date(at) : null;
+		date.value = d ? keyOf(d) : '';
+		if (d) { hour.value = String(d.getHours()); minute.value = String(d.getMinutes()); }
 	}
 
 	function renderFixtures() {
@@ -766,12 +786,36 @@ TDCLeagueNav.panel('fixtures', () => {
 			? 'No fixtures yet.'
 			: 'No fixtures in this round yet.' + (iRunIt ? ' Add one below.' : '');
 
-		const tables = addTables(map, target);
-		els.addTo.textContent = 'Adds to round ' + target.round
-			+ (target.at
-				? ', ' + longDate(dayKey(target.at)) + ' at ' + time24(new Date(target.at))
-				: ', with no date (Move gives it one)')
-			+ (tables.length ? ', on ' + (tables.length === 1 ? 'table ' : 'tables ') + tables.join(', ') + '.' : '.');
+		if (iRunIt) renderAdd(map, target);
+	}
+
+	// Add a fixture's Round, date and time: set to the planner's night when the
+	// night chosen changes, left as the director set them otherwise.
+	let addFor = null;
+	function renderAdd(map, target) {
+		fillSelect(els.addRound, roundOptions(), String(target.round));
+		const key = JSON.stringify(selected);
+		if (key !== addFor) {
+			addFor = key;
+			els.addRound.value = String(target.round);
+			setWhen(els.addDate, els.addHour, els.addMinute, target.at);
+		}
+		showAddTables(map);
+	}
+
+	// What the add controls say now, without reporting: { round, at } with at
+	// a local date and time, '' for none, or 'x' for a time that is not one.
+	const addChoice = () => ({
+		round: parseInt(els.addRound.value, 10),
+		at: joinDateTime(els.addDate.value, els.addHour.value, els.addMinute.value)
+	});
+
+	// The tables it would be given, said under the controls.
+	function showAddTables(map) {
+		const c = addChoice();
+		const tables = c.at === 'x' ? [] : addTables(map, { round: c.round, at: c.at || null });
+		els.addTo.textContent = tables.length ? (tables.length === 1 ? 'On table ' : 'On tables ') + tables.join(', ') + '.' : '';
+		els.addTo.hidden = !tables.length;
 	}
 
 	// The night's own Start, Move and Remove, acting on every fixture in it
@@ -926,8 +970,9 @@ TDCLeagueNav.panel('fixtures', () => {
 		if (f.match_id) items.push(['detach', 'minus', 'Take the match off', '']);
 		// Back to lineups, still on the schedule (UV, 18 Nov).
 		if (f.match_id) items.push(['reset', 'undo', 'Reset the night', 'danger']);
+		// Edit (UV, 30 Nov): who plays, the round, the date and time, and a swap.
 		const open = moving && moving.endsWith(':' + f.fixture_id);
-		items.push(['move', open ? 'cross' : 'calendar', open ? 'Close the move' : 'Move it', '']);
+		items.push(['move', open ? 'cross' : 'sliders', open ? 'Close' : 'Edit', '']);
 		if (!f.match_id) items.push(['remove', 'cross', 'Remove it', 'danger']);
 		return items;
 	}
@@ -1146,7 +1191,7 @@ TDCLeagueNav.panel('fixtures', () => {
 			if (done) linkUp(tables);
 			out.push(tables);
 		}
-		if (moving === key) out.push(moveRow(f, where));
+		if (moving === key) out.push(editRow(f, where));
 		out.push(separator());
 		return out;
 	}
@@ -1281,15 +1326,42 @@ TDCLeagueNav.panel('fixtures', () => {
 		return out;
 	}
 
-	// Moving one fixture, under its own row.
-	function moveRow(f, where) {
+	// Editing one fixture, under its own row (UV, 30 Nov; until then it moved
+	// the date only): home, away, round, date and time, then a swap with a side
+	// of another fixture in the round. A match with nothing played is taken off
+	// by the database when who plays changes, and the page says so; one played
+	// is refused there, with the reason.
+	function editRow(f, where) {
 		const tr = node('tr', 'fx-edit');
 		const td = node('td');
 		td.colSpan = 4;
 		const id = where + '-' + f.fixture_id;
-		td.append(dateTimeRow(id, f.scheduled_at ? new Date(f.scheduled_at) : null, selected.day || ''));
+		const named = teams.map((t) => [t.team_id, sideName(t.team_id, t.name)]);
 
-		const buttons = node('div', 'btn-row');
+		const pick = (part, label, options, value) => {
+			const field = node('div', 'field');
+			const l = node('label', null, label);
+			l.htmlFor = 'edit-' + id + '-' + part;
+			const s = document.createElement('select');
+			s.id = 'edit-' + id + '-' + part;
+			s.dataset.control = 'select';
+			s.replaceChildren(...options.map(([v, text]) => new Option(text, v)));
+			s.value = value;
+			field.append(l, s);
+			return [field, s];
+		};
+
+		const sides = node('div', 'field-row');
+		sides.dataset.row = 'edit-sides';
+		sides.append(pick('home', 'Home', named, f.home_team_id)[0],
+			pick('away', 'Away', named.concat([['', 'Bye']]), f.away_team_id || '')[0]);
+		const [roundField, roundSelect] = pick('round', 'Round', roundOptions(), String(f.round));
+		roundSelect.dataset.editRound = f.fixture_id;
+		roundSelect.dataset.where = where;
+		const when = dateTimeRow(id, f.scheduled_at ? new Date(f.scheduled_at) : null, '');
+		when.prepend(roundField);
+		td.append(sides, when);
+
 		const button = (action, label, cls) => {
 			const b = node('button', 'btn btn-sm ' + cls, label);
 			b.type = 'button';
@@ -1298,13 +1370,56 @@ TDCLeagueNav.panel('fixtures', () => {
 			b.dataset.where = where;
 			return b;
 		};
+		const buttons = node('div', 'btn-row');
 		buttons.append(button('save', 'Save', 'btn-primary'));
 		if (f.scheduled_at) buttons.append(button('unschedule', 'Take the date off', 'btn-secondary'));
 		buttons.append(button('cancel', 'Cancel', 'btn-secondary'));
 		td.append(buttons);
+
+		// The swap: a side of this fixture for a side of another in its round,
+		// and in its session where the night has session lines, so each side
+		// still plays once a session and the lines stay (UV, 30 Nov). A signed
+		// fixture is not offered.
+		const sessions = sessionsOf();
+		const s = sessions.get(f.fixture_id);
+		const others = fixtures.filter((x) => x.round === f.round && x.fixture_id !== f.fixture_id
+			&& !signed(x) && (!s || sessions.get(x.fixture_id) === s));
+		const against = (x, side) => side === 'home'
+			? (x.is_bye ? 'bye' : 'v ' + sideName(x.away_team_id, x.away_name))
+			: 'v ' + sideName(x.home_team_id, x.home_name);
+		const withOptions = [];
+		for (const x of others) {
+			withOptions.push([x.fixture_id + ':home', sideName(x.home_team_id, x.home_name) + ' (' + against(x, 'home') + ')']);
+			if (!x.is_bye) withOptions.push([x.fixture_id + ':away', sideName(x.away_team_id, x.away_name) + ' (' + against(x, 'away') + ')']);
+		}
+		if (withOptions.length) {
+			const mine = [['home', sideName(f.home_team_id, f.home_name)]];
+			if (!f.is_bye) mine.push(['away', sideName(f.away_team_id, f.away_name)]);
+			const swap = node('div', 'field-row');
+			swap.dataset.row = 'edit-swap';
+			swap.append(pick('swap-side', 'Swap', mine, 'home')[0], pick('swap-with', 'With', withOptions, withOptions[0][0])[0]);
+			td.append(swap);
+			const swapRow = node('div', 'btn-row');
+			swapRow.append(button('swap', 'Swap', 'btn-primary'));
+			td.append(swapRow);
+		}
+
 		tr.append(td);
 		return tr;
 	}
+
+	// A fixture's round chosen in Edit brings that round's night (its own,
+	// back on its own round); a new round leaves the date empty.
+	document.addEventListener('change', (e) => {
+		const s = e.target.closest('select[data-edit-round]');
+		if (!s) return;
+		const f = fixtures.find((x) => x.fixture_id === s.dataset.editRound);
+		if (!f) return;
+		const r = parseInt(s.value, 10);
+		const id = s.dataset.where + '-' + f.fixture_id;
+		setWhen(el('move-' + id + '-date'), el('move-' + id + '-hour'), el('move-' + id + '-minute'),
+			r === f.round ? f.scheduled_at : roundAt(r));
+	});
 
 	// ─── Every fixture ───
 	function passes(f) {
@@ -1575,13 +1690,24 @@ TDCLeagueNav.panel('fixtures', () => {
 		return Array.from({ length: Math.min(per, 20) }, (_, i) => top + i + 1).filter((n) => n <= 99);
 	}
 
+	// The round chosen brings its night with it (UV, 30 Nov); a new round has none.
+	els.addRound.addEventListener('change', () => {
+		setWhen(els.addDate, els.addHour, els.addMinute, roundAt(parseInt(els.addRound.value, 10)));
+		showAddTables(nights());
+	});
+	for (const c of [els.addDate, els.addHour, els.addMinute]) c.addEventListener('change', () => showAddTables(nights()));
+
 	els.addBtn.addEventListener('click', () => {
 		if (!els.addHome.value) {
 			TDC.status(els.status, 'Choose the home team first.', '');
 			return;
 		}
+		const c = addChoice();
+		const at = fromInput(c.at, 'Played on');
+		if (at === undefined) return;
+		if (isNaN(c.round)) { TDC.error(AREA, 'no round chosen to add to.', null, els.status); return; }
 		const map = nights();
-		const target = addTarget(map);
+		const target = { round: c.round, at };
 		const bye = !els.addAway.value;
 		write('Adding', () => supabaseClient.rpc('tdc_add_league_fixture', {
 			p_league_season_id: seasonId,
@@ -1756,12 +1882,35 @@ TDCLeagueNav.panel('fixtures', () => {
 			case 'save': {
 				const value = readDateTime(where + '-' + id);
 				if (value === undefined) return;
+				const pre = 'edit-' + where + '-' + id + '-';
+				const home = el(pre + 'home').value;
+				const away = el(pre + 'away').value;
+				const round = parseInt(el(pre + 'round').value, 10);
+				if (isNaN(round)) { TDC.error(AREA, 'no round chosen for ' + fixtureName(f) + '.', null, els.status); return; }
 				moving = null;
-				// The planner follows the fixture to its new night.
-				if (where === 'day' && value) { selected = { day: dayKey(value) }; centreCal = true; }
-				write('Saving', () => supabaseClient.rpc('tdc_set_league_fixture', value
-					? { p_fixture_id: id, p_scheduled_at: value }
-					: { p_fixture_id: id, p_clear_schedule: true }));
+				// The planner follows the fixture to its new night, or its round
+				// with no date.
+				if (where === 'day') {
+					selected = value ? { day: dayKey(value) } : { round };
+					centreCal = true;
+				}
+				const args = { p_fixture_id: id, p_home_team_id: home, p_round: round };
+				if (away) args.p_away_team_id = away; else args.p_clear_away = true;
+				if (value) args.p_scheduled_at = value; else args.p_clear_schedule = true;
+				write('Saving', () => supabaseClient.rpc('tdc_set_league_fixture', args),
+					(taken) => taken ? 'Saved. Its match had nothing played, so it was taken off: start it again.' : null);
+				return;
+			}
+			case 'swap': {
+				const pre = 'edit-' + where + '-' + id + '-';
+				const side = el(pre + 'swap-side').value;
+				const [other, otherSide] = el(pre + 'swap-with').value.split(':');
+				moving = null;
+				write('Swapping', () => supabaseClient.rpc('tdc_swap_league_fixture_sides', {
+					p_fixture_a: id, p_side_a: side, p_fixture_b: other, p_side_b: otherSide
+				}), (taken) => taken
+					? 'Swapped. ' + (taken === 1 ? 'A match' : 'Both matches') + ' had nothing played, so ' + (taken === 1 ? 'it was' : 'they were') + ' taken off: start ' + (taken === 1 ? 'it' : 'them') + ' again.'
+					: null);
 				return;
 			}
 			case 'unschedule':
