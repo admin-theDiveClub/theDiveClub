@@ -405,3 +405,15 @@ main { min-height: 0; }
 .fw-match .fw-score.is-loser { color: var(--text-muted); }
 .fw-match .is-loser .fw-pic { filter: grayscale(1); opacity: 0.55; }
 .fw-night-empty { margin: auto; text-align: center; font-size: 1.5em; }
+/* When the matches do not fit even at the smallest text (league-follow.js,
+   MIN_TEXT), they scroll inside the cushions rather than shrinking further
+   (UV, 30 Nov). */
+.fw-night.is-scrolling {
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+}
+/* A bye: someone with no match in the session, below its matches (UV,
+   30 Nov). Grey, the face greyed as a loser's. */
+.fw-match.is-bye .fw-match-name { color: var(--text-muted); }
+.fw-match.is-bye .fw-pic { filter: grayscale(1); opacity: 0.55; }

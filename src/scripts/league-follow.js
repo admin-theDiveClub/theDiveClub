@@ -196,6 +196,20 @@
 		return row;
 	}
 
+	// A player (or team) with no match in a session, drawn below that
+	// session's matches (UV, 30 Nov): the name and face on the home side,
+	// "Bye" on the away side, no scores, grey. The middle's slots stay so the
+	// columns still line up.
+	function byeRow(teamId) {
+		const row = node('div', 'fw-match is-waiting is-bye');
+		const home = node('div', 'fw-team fw-home');
+		home.append(node('span', 'fw-match-name', nameOf(teamId)), pic(teamId));
+		const away = node('div', 'fw-team fw-away');
+		away.append(node('span', 'fw-match-name fw-bye', 'Bye'));
+		row.append(home, node('div', 'fw-mid'), away);
+		return row;
+	}
+
 	function drawNight(all) {
 		const key = keyOf(nightDate());
 		const tonight = all.filter((f) => f.scheduled_at && keyOf(new Date(f.scheduled_at)) === key);
@@ -205,32 +219,58 @@
 		}
 		// Sessions counted from every fixture tonight, as the fixtures page.
 		const sessions = TDCLeagueSessions.of(tonight);
+		// Everyone in the season with no match in session s (null: a night
+		// with no sessions, so no match tonight), by name. A fixture that is
+		// itself a bye already shows its player, so they are not repeated.
+		const byesFor = (s) => {
+			const playing = new Set();
+			for (const f of tonight) {
+				if ((sessions.get(f.fixture_id) || null) !== s) continue;
+				playing.add(f.home_team_id);
+				if (f.away_team_id) playing.add(f.away_team_id);
+			}
+			return [...people.keys()].filter((id) => !playing.has(id))
+				.sort((a, b) => nameOf(a).localeCompare(nameOf(b)))
+				.map(byeRow);
+		};
 		const blocks = [];
-		let block = null, previous;
+		let block = null, previous, byesDue = false;
+		const addByes = () => {
+			if (block && byesDue) block.append(...byesFor(previous || null));
+			byesDue = false;
+		};
 		for (const f of tonight) {
 			const s = sessions.get(f.fixture_id) || null;
 			if (!s && previous) {
 				// A fixture with no session after a session (one added at
 				// another time): the line with no words, under the last
 				// session's column, so it does not read as part of that
-				// session nor take a column of its own (Claude's).
+				// session nor take a column of its own (Claude's). The
+				// session's byes go above the line.
+				addByes();
 				block.append(TDCLeagueSessions.line(null));
 			} else if (!block || s !== previous) {
 				// A session's line; a night with no sessions has none.
+				addByes();
 				block = node('div', 'fw-block');
 				if (s) block.append(TDCLeagueSessions.line(s));
 				blocks.push(block);
+				byesDue = true;
 			}
 			previous = s;
 			block.append(matchRow(f));
 		}
+		addByes();
 		els.night.classList.toggle('is-split', blocks.length > 1);
 		els.night.style.setProperty('--fw-blocks', String(Math.min(blocks.length, 3)));
 		els.night.replaceChildren(...blocks);
 	}
 
 	// The matches fill the table without scrolling: the largest text at which
-	// everything fits, by halving (as the tournament page's entrants).
+	// everything fits, by halving (as the tournament page's entrants). Never
+	// below MIN_TEXT: when even that does not fit, the text stays there and
+	// the matches scroll (UV, 30 Nov: "scrollable when things don't fit").
+	const MIN_TEXT = 1;   // rem (Claude's)
 	let fitting = false;
 	const watch = new ResizeObserver(() => { if (!fitting) fitNight(); });
 	watch.observe(els.night);
@@ -241,7 +281,16 @@
 		requestAnimationFrame(() => requestAnimationFrame(() => { fitting = false; }));
 		const fits = () => box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1
 			&& [...box.querySelectorAll('.fw-match-name')].every((n) => n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 1);
-		let lo = 0.5, hi = 4;
+		// The place scrolled to is kept across a re-read and a refit.
+		const top = box.scrollTop;
+		box.classList.remove('is-scrolling');
+		box.style.setProperty('--fw-list-size', MIN_TEXT + 'rem');
+		if (!fits()) {
+			box.classList.add('is-scrolling');
+			box.scrollTop = top;
+			return;
+		}
+		let lo = MIN_TEXT, hi = 4;
 		for (let i = 0; i < 12; i++) {
 			const mid = (lo + hi) / 2;
 			box.style.setProperty('--fw-list-size', mid + 'rem');
@@ -249,7 +298,7 @@
 		}
 		// A little under the largest fit: a name within a pixel of its room
 		// passes the test and is still drawn with an ellipsis.
-		box.style.setProperty('--fw-list-size', (lo * 0.97) + 'rem');
+		box.style.setProperty('--fw-list-size', Math.max(MIN_TEXT, lo * 0.97) + 'rem');
 	}
 	function fitAll() { fitSide(); fitNight(); }
 	let resizeTimer = 0;

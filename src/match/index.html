@@ -155,8 +155,20 @@ extraScripts:
 		{% comment %}The break event: a yellow ring of four quarter circles, built by match.js from TDCMatchDef.BREAK_OUTCOME; the special wins and the more button beside it.{% endcomment %}
 		<div class="mv-break" id="mv-break"></div>
 
-		<!-- Covers the stage when something has to be answered first: the lag,
-		     the more pop-up, whose a special win is, submitting a finished card -->
+		{% comment %}A question asked on the yellow pill itself (UV, 30 Nov): two rings, one at each end, in place of the break ring while they show (match.js, pillChoice). The lag: each player's picture in their ring.{% endcomment %}
+		<button type="button" class="mv-choice" data-for="home" tabindex="-1"></button>
+		<button type="button" class="mv-choice" data-for="away" tabindex="-1"></button>
+
+		{% comment %}The raised pill just above the yellow pill (UV, 30 Nov): what the page has to tell the player, in yellow; faded out when there is nothing to say (match.js, stageMessage).{% endcomment %}
+		<div class="mv-msg" id="mv-msg" role="status" aria-live="polite">
+			<p class="mv-msg-q" id="mv-msg-q"></p>
+			<p class="mv-msg-hint" id="mv-msg-hint"></p>
+			<div class="mv-msg-row" id="mv-msg-row"></div>
+		</div>
+
+		<!-- Covers the stage when something has to be answered first: the more
+		     pop-up, whose a special win is, which table, who is at the table
+		     (the lag and the finished card are asked on the yellow pill) -->
 		<div class="stage-overlay" id="overlay" hidden>
 			<div class="overlay-card">
 				<p class="overlay-q" id="overlay-q"></p>
@@ -252,7 +264,7 @@ extraScripts:
 
 	</div>
 
-	<!-- Match settings, opened from the more pop-up and the lag question -->
+	<!-- Match settings, opened from the more pop-up -->
 	<div class="panel-scrim" id="panel-scrim" hidden></div>
 	<aside class="settings-panel" id="settings-panel" hidden aria-label="Match settings">
 		<div class="panel-head">

@@ -3661,3 +3661,21 @@ These predate the log. They are recorded here because every one of them is a dec
 *Claude's, for UV to correct:* tonight is the screen's date, and before 06:00 still last night; the link is "Follow page (TV)" at the end of Manage › Schedule; a fixture with no session after a session (added at another time) goes under the last session's column after a line with no words; each session a column on a wide screen; the state colours as the fixtures page's (waiting grey, playing green, finished with the winner lit); the team-league steps 3–6 (Open your team's card; Captains lock the lineup; Enter each frame as you play; Both captains sign at the end); Your matches tonight is a list with no jump to the first, a match not started yet said and not a link, read again every 15 s.
 *So:* `docs/systems/leagues.md`, "The league follow page".
 *Touches:* `league-follow.js`, `league-my-matches.js`, `league-sessions.js` (new), `league-fixtures.js`, `league-nav.js`, `follow.css`, `leagues/follow/`, `leagues/my-matches/`, `leagues/season/index.html`.
+
+## 2026-11-30 — The lag on the yellow pill
+
+*Decided by UV:* the lag is asked on the match page's yellow pill, not in a pop-up: both players, each in their own yellow ring with their picture (inside the ring, UV's choice of three), initials without one; a tap picks who won the lag and the pill goes back to its normal job. The question ("Who won the lag?", "Who breaks this frame?" under Pre-determined) sits on a new raised pill just above the yellow pill, in yellow, fading out when there is nothing to say, built as one message function that later messages reuse. Match settings stays in the ⋯ pop-up. Watchers see it and cannot tap. The other pop-ups are left alone.
+*Claude's, for UV to correct:*
+- The overlay's hint (the rule's name, e.g. "Alternate") is not said: minimal words.
+- No names in the rings; a doubles side shows its first player's picture.
+- A watcher's rings are drawn exactly as a player's (not greyed), so who is in the match shows.
+- While the lag is asked the page still counts as busy, as the pop-up did: an answer from the other phone offers "refresh" rather than redrawing.
+*So:* `docs/systems/matches.md`, "The lag on the yellow pill".
+*Touches:* `match/index.html`, `match.js` (`stageMessage`, `pillChoice`, `askLag`; `showBreakOverlay` gone), `match.css`.
+
+## 2026-11-30 — The league follow page on the bottom bar, for everyone
+
+*Decided by UV:* "I need to be able to access the follow page from the nav bar for leagues so we can access from any account."
+*Claude's, for UV to correct:* built as the tournament's (29 Nov): **TV**, with the TV icon, after Rules on the league's bottom bar for every account, and taken out of Manage's menu. With Manage the bar holds six items, and on a 360px phone "Standings" is cut to "Standi…".
+*So:* `docs/systems/leagues.md`, "The league follow page".
+*Touches:* `league-nav.js`.

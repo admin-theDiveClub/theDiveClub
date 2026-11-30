@@ -81,7 +81,10 @@ const TDCLeagueNav = (() => {
 		['standings-settings', 'Standings', true, 'settings', ['standings'], 'Settings']
 	];
 	// The bottom bar's icon for each of the first pill's tabs (UV, 18 Nov).
-	const ICON = { standings: 'podium', fixtures: 'calendar', season: 'shield', rules: 'document' };
+	// TV, the follow page (30 Nov, UV: "access from the nav bar … from any
+	// account"), a link to its own page after Rules, as a tournament's bar
+	// has it (tournament-nav.js); signed out, that page asks them to sign in.
+	const ICON = { standings: 'podium', fixtures: 'calendar', season: 'shield', rules: 'document', tv: 'tv' };
 	const tabOf = (key) => TABS.find(([k]) => k === key);
 	const panelOf = (key) => (tabOf(key) && tabOf(key)[3]) || key;
 	// The tab the page opens on with no &tab= in the address (UV, 18 Nov:
@@ -399,6 +402,20 @@ const TDCLeagueNav = (() => {
 			icon(face, ICON[key], label);
 			track.append(item);
 		}
+		{
+			const item = document.createElement('a');
+			item.href = '/leagues/follow/?s=' + s;
+			item.className = 'league-nav-item league-tab';
+			item.dataset.tab = 'tv';
+			const face = document.createElement('span');
+			face.className = 'tdc-ring league-tab-icon';
+			const word = document.createElement('span');
+			word.className = 'league-tab-word';
+			word.textContent = 'TV';
+			item.append(face, word);
+			icon(face, ICON.tv, 'TV');
+			track.append(item);
+		}
 		const parts = [track];
 		if (info && info.i_run_it) {
 			const btn = document.createElement('button');
@@ -415,8 +432,10 @@ const TDCLeagueNav = (() => {
 			btn.append(face, word);
 			icon(face, 'sliders', 'Manage');
 			track.append(btn);
-			// The green line goes round the four tabs, not Manage (UV, 18 Nov).
+			// The green line goes round the tabs, not Manage (UV, 18 Nov):
+			// Manage is the sixth with TV (league.css, --tabbar-items).
 			track.classList.add('has-admin');
+			track.style.setProperty('--tabbar-items', '6');
 
 			const menu = document.createElement('div');
 			menu.className = 'league-tabmenu';
@@ -446,7 +465,8 @@ const TDCLeagueNav = (() => {
 				item.dataset.tab = key;
 				item.textContent = label;
 				menu.append(item);
-				if (key === 'schedule') menu.append(followLink(s, 'league-tabmenu-item'));
+				// The follow page moved to the bar for everyone (30 Nov, UV),
+				// so it is no longer in this menu.
 			}
 			const fresh = document.createElement('a');
 			fresh.className = 'league-tabmenu-item';

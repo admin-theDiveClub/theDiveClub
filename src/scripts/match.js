@@ -93,6 +93,8 @@
 		yellow: el('mv-yellow'), infos: [...document.querySelectorAll('.mv-info')], breakRing: el('mv-break'), pill: el('mv-pill'), breakerGlows: document.querySelectorAll('.mv-breaker-glow'),
 		stageNote: el('stage-note'),
 		overlay: el('overlay'), overlayQ: el('overlay-q'), overlayRow: el('overlay-row'), overlayHint: el('overlay-hint'),
+		msg: el('mv-msg'), msgQ: el('mv-msg-q'), msgHint: el('mv-msg-hint'), msgRow: el('mv-msg-row'),
+		choices: { home: document.querySelector('.mv-choice[data-for="home"]'), away: document.querySelector('.mv-choice[data-for="away"]') },
 		stageStatus: el('stage-status'),
 		timeBody: el('time-body'),
 		undoRow: el('undo-row'), undoSlide: el('undo-slide'),
@@ -130,6 +132,7 @@
 
 	let draft = null;
 	let overlayMode = null;
+	let stageAsk = null;   // the question on the yellow pill ('lag'), null while it does its own job (pillChoice)
 
 	// ─────────────────────────────────────────────────────────────────
 	// TIMING
@@ -1600,11 +1603,12 @@
 		// The frame in play and what the match is played to, in the ring
 		paintRingIcon();
 
-		if (overlayMode === null) {
-			const needsBreak = MATCH.rules.track_breaks && !draft.break_side && !matchOver();
-			if (needsBreak) showBreakOverlay();
-			else els.overlay.hidden = true;
-		}
+		if (overlayMode === null) els.overlay.hidden = true;
+		// The lag, asked on the yellow pill while nobody knows who breaks
+		// (UV, 30 Nov; askLag), and put away once somebody does
+		const needsBreak = MATCH.rules.track_breaks && !draft.break_side && !matchOver();
+		if (needsBreak) askLag();
+		else if (stageAsk === 'lag') clearStageAsk();
 
 		// renderHalf's work, on the new stage: the score, who breaks, the
 		// names and pictures (drawn again only when the people change), and
@@ -2490,26 +2494,90 @@
 	// Overlays
 	// ─────────────────────────────────────────────────────────────────
 
-	function showBreakOverlay() {
-		setOverlayMode('break');
-		els.overlayQ.textContent = MATCH.rules.break_determination === 'by_schedule'
-			? 'Who breaks this frame?'
-			: 'Who won the lag?';
-		els.overlayHint.textContent = BREAK_DETERMINATION[MATCH.rules.break_determination] || '';
-		els.overlayRow.replaceChildren(
-			mbtn(MATCH.home.name, '', { act: 'breakside', value: 'home' }),
-			mbtn(MATCH.away.name, '', { act: 'breakside', value: 'away' }),
-			settingsButton()
-		);
-		els.overlay.hidden = false;
+	// ─── The message pill and the yellow pill's questions (UV, 30 Nov) ──
+	// What the page has to tell the player, on the raised pill just above
+	// the yellow pill (#mv-msg): one line, an optional smaller line under it
+	// and optional buttons (mbtn's, so their taps go through onClick). No
+	// text fades it out. One function, so a later message reuses it.
+	function stageMessage(text, { hint = '', buttons = [] } = {}) {
+		if (text) {
+			els.msgQ.textContent = text;
+			els.msgHint.textContent = hint;
+			els.msgRow.replaceChildren(...buttons);
+			els.msg.setAttribute('data-shown', '');
+		} else {
+			// The words stay while it fades, and are written afresh next time
+			els.msg.removeAttribute('data-shown');
+			els.msgRow.replaceChildren();
+		}
 	}
 
-	// Match settings opens from the more pop-up and from the lag question
-	// (UV, 30 Oct: the nav's Match button went when the nav hid on this page;
-	// the nav stays since, the button not brought back). Not
+	// A two-way question asked on the yellow pill itself: a ring at each
+	// end, in place of the break ring, each a button with its data-act, so a
+	// tap is onClick's as the overlay's buttons were. items: one per end,
+	// { side, content (a node), label, act, value }. null puts the pill back
+	// to its own job. A watcher's rings are disabled by mbtn's rule
+	// (WRITE_ACTS), drawn the same. Drawn again only when what they ask
+	// changes, so a picture is not reloaded on every redraw.
+	let choiceKey = null;
+	function pillChoice(items) {
+		if (!items) {
+			choiceKey = null;
+			els.stage.removeAttribute('data-choice');
+			for (const b of Object.values(els.choices)) { b.disabled = true; b.tabIndex = -1; }
+			return;
+		}
+		const key = JSON.stringify(items.map((i) => [i.side, i.act, i.value, i.label, i.key, canEdit]));
+		if (key !== choiceKey) {
+			choiceKey = key;
+			for (const i of items) {
+				const b = els.choices[i.side];
+				b.replaceChildren(i.content);
+				for (const k of Object.keys(b.dataset)) if (k !== 'for') delete b.dataset[k];
+				Object.assign(b.dataset, { act: i.act, value: i.value });
+				b.setAttribute('aria-label', i.label);
+				b.disabled = !canEdit && WRITE_ACTS.has(i.act);
+				b.tabIndex = b.disabled ? -1 : 0;
+			}
+		}
+		els.stage.setAttribute('data-choice', '');
+	}
+
+	// Nothing asked on the stage: the message fades, the pill goes back.
+	function clearStageAsk() {
+		stageAsk = null;
+		stageMessage(null);
+		pillChoice(null);
+	}
+
+	// Who won the lag (who breaks this frame, under Pre-determined), asked
+	// on the yellow pill (UV, 30 Nov; it was the stage overlay): each
+	// player's picture in their ring at their end, initials without one; the
+	// question above it. The rule's name, the overlay's hint, is not said
+	// (Claude: minimal words). Match settings, which the overlay also
+	// offered, stays in the more pop-up. A doubles side shows its first
+	// player's picture.
+	function askLag() {
+		const schedule = MATCH.rules.break_determination === 'by_schedule';
+		stageAsk = 'lag';
+		stageMessage(schedule ? 'Who breaks this frame?' : 'Who won the lag?');
+		pillChoice(['home', 'away'].map((side) => {
+			const first = player(MATCH[side].players[0]);
+			return {
+				side, act: 'breakside', value: side,
+				key: first.avatar_url || first.display_name,
+				label: MATCH[side].name + (schedule ? ' breaks this frame' : ' won the lag'),
+				content: whoPic(first)
+			};
+		}));
+	}
+
+	// Match settings opens from the more pop-up (UV, 30 Oct: the nav's Match
+	// button went when the nav hid on this page; the nav stays since, the
+	// button not brought back; the lag question offered it too until the lag
+	// moved to the yellow pill, 30 Nov). Not
 	// a data-act: it changes nothing on the card, so a watcher may open it
-	// too, as the nav button let them. From More the pop-up closes first;
-	// the lag question stays asked under the panel.
+	// too, as the nav button let them. From More the pop-up closes first.
 	function settingsButton() {
 		const b = mbtn('Match settings', '', {});
 		b.addEventListener('click', () => {
@@ -3003,20 +3071,19 @@
 				// in the draft alone is why this kept asking the same question
 				// before every frame.
 				//
-				// The answer is recorded before the overlay closes. closeOverlay()
-				// re-renders the stage, and a stage with no breaking side opens
-				// this overlay again — so closing first left it stuck open with
-				// the question already answered.
+				// The answer is recorded before the stage is drawn again: a
+				// stage with no breaking side asks again (renderStage, askLag),
+				// so drawing first left it asked with the question already
+				// answered (as the overlay once did).
 				if (rule === 'lag_each_frame' || rule === 'by_schedule') {
 					draft.break_side = b.dataset.value;
-					closeOverlay();
+					renderStage();
 					return;
 				}
 
 				MATCH.first_break_side = b.dataset.value;
 				recomputeBreaks();
 				draft = newDraft();
-				closeOverlay();
 				renderAll();
 				if (liveMatchId) persistSettings();
 				return;
@@ -5061,8 +5128,10 @@
 	function busyScoring() {
 		if (!draft) return false;
 		// Another phone's break event is not this phone scoring (onBreakInPlay)
-		if (draft.remoteBreak) return !!(overlayMode || cellMenuOpen);
-		return !!(draft.break_outcome || frameStartedAt !== null || overlayMode || cellMenuOpen);
+		// A question on the yellow pill (stageAsk) holds it back as the
+		// overlay that asked it did
+		if (draft.remoteBreak) return !!(overlayMode || stageAsk || cellMenuOpen);
+		return !!(draft.break_outcome || frameStartedAt !== null || overlayMode || stageAsk || cellMenuOpen);
 	}
 
 	function onRemoteChange() {
