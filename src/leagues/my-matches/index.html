@@ -3,6 +3,8 @@ layout: layout.html
 title: Your matches tonight
 description: "Your league matches tonight at The Dive Club."
 hideFooter: true
+extraStyles:
+  - /stylesheets/my-matches.css
 extraScripts:
   - /scripts/league-my-matches.js
 ---
@@ -17,6 +19,7 @@ extraScripts:
 <div class="tdc-card">
 	<h1>Your matches tonight</h1>
 	<p class="hint" id="mm-league"></p>
+	<p class="mm-details" id="mm-details"></p>
 	<div id="mm-list"></div>
 	<div class="status" id="page-status"></div>
 </div>

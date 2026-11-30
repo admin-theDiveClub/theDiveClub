@@ -698,12 +698,18 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
 	height: 100%;
 	font-size: calc(var(--mv-choice-size) * 0.3);
 }
-/* A word in a ring (Submit, Not yet): the display face, as the break words */
+/* Words in a ring (the lag's player names, UV 30 Nov): the display face in
+   the ring's yellow, as the break words; a name breaks between its words,
+   never inside one, and match.js (fitChoiceWords) shrinks it until it fits */
 .mv-choice-word {
+	max-width: 100%;
 	font-family: var(--font-display);
-	font-size: calc(var(--mv-choice-size) * 0.16);
+	font-size: calc(var(--mv-choice-size) * 0.2);
 	line-height: 1.05;
 	text-align: center;
+	overflow-wrap: normal;
+	word-break: keep-all;
+	text-transform: uppercase;
 	text-shadow: var(--match-mark-shadow);
 }
 .mv-knob-part { transition: opacity var(--control-reveal) ease; }

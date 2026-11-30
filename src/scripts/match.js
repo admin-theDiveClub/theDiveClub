@@ -2539,6 +2539,7 @@
 				b.disabled = !canEdit && WRITE_ACTS.has(i.act);
 				b.tabIndex = b.disabled ? -1 : 0;
 			}
+			fitChoiceWords();
 		}
 		els.stage.setAttribute('data-choice', '');
 	}
@@ -2552,25 +2553,48 @@
 
 	// Who won the lag (who breaks this frame, under Pre-determined), asked
 	// on the yellow pill (UV, 30 Nov; it was the stage overlay): each
-	// player's picture in their ring at their end, initials without one; the
-	// question above it. The rule's name, the overlay's hint, is not said
-	// (Claude: minimal words). Match settings, which the overlay also
-	// offered, stays in the more pop-up. A doubles side shows its first
-	// player's picture.
+	// player's name in their ring at their end (UV, later 30 Nov: the name,
+	// not the picture, which had too little room); the question above it.
+	// The rule's name, the overlay's hint, is not said (Claude: minimal
+	// words). Match settings, which the overlay also offered, stays in the
+	// more pop-up.
 	function askLag() {
 		const schedule = MATCH.rules.break_determination === 'by_schedule';
 		stageAsk = 'lag';
 		stageMessage(schedule ? 'Who breaks this frame?' : 'Who won the lag?');
-		pillChoice(['home', 'away'].map((side) => {
-			const first = player(MATCH[side].players[0]);
-			return {
-				side, act: 'breakside', value: side,
-				key: first.avatar_url || first.display_name,
-				label: MATCH[side].name + (schedule ? ' breaks this frame' : ' won the lag'),
-				content: whoPic(first)
-			};
-		}));
+		pillChoice(['home', 'away'].map((side) => ({
+			side, act: 'breakside', value: side,
+			key: MATCH[side].name,
+			label: MATCH[side].name + (schedule ? ' breaks this frame' : ' won the lag'),
+			content: div('mv-choice-word', MATCH[side].name)
+		})));
 	}
+
+	// A ring's words as big as fit inside it: from the stylesheet's size
+	// down, a step at a time, until they neither overflow nor wrap inside a
+	// word (UV, 30 Nov: the names in the lag rings)
+	function fitChoiceWords() {
+		for (const b of Object.values(els.choices)) {
+			const w = b.querySelector('.mv-choice-word');
+			if (!w) continue;
+			w.style.fontSize = '';
+			w.style.maxWidth = '';
+			let size = parseFloat(getComputedStyle(w).fontSize);
+			const room = b.clientWidth - 2 * parseFloat(getComputedStyle(b).paddingLeft);
+			// kept inside the circle, narrower than its square away from the
+			// middle: a name breaks between its words at that width, and
+			// shrinks while a word is wider or the lines too tall
+			const wide = room * 0.86;
+			w.style.maxWidth = wide.toFixed(1) + 'px';
+			const fits = () => w.scrollWidth <= wide + 0.5 && w.getBoundingClientRect().height <= room * 0.62;
+			for (let i = 0; i < 30 && size > 6 && !fits(); i++) {
+				size *= 0.92;
+				w.style.fontSize = size.toFixed(1) + 'px';
+			}
+		}
+	}
+	new ResizeObserver(() => { if (choiceKey) fitChoiceWords(); }).observe(els.stage);
+	document.fonts.ready.then(() => { if (choiceKey) fitChoiceWords(); });
 
 	// Match settings opens from the more pop-up (UV, 30 Oct: the nav's Match
 	// button went when the nav hid on this page; the nav stays since, the

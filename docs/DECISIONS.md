@@ -3664,10 +3664,10 @@ These predate the log. They are recorded here because every one of them is a dec
 
 ## 2026-11-30 — The lag on the yellow pill
 
-*Decided by UV:* the lag is asked on the match page's yellow pill, not in a pop-up: both players, each in their own yellow ring with their picture (inside the ring, UV's choice of three), initials without one; a tap picks who won the lag and the pill goes back to its normal job. The question ("Who won the lag?", "Who breaks this frame?" under Pre-determined) sits on a new raised pill just above the yellow pill, in yellow, fading out when there is nothing to say, built as one message function that later messages reuse. Match settings stays in the ⋯ pop-up. Watchers see it and cannot tap. The other pop-ups are left alone.
+*Decided by UV:* the lag is asked on the match page's yellow pill, not in a pop-up: both players, each in their own yellow ring with **their name** (UV, later the same day: "In the ring, I need the player name. Leave out the picture. There's too little space in the lag pill"; the picture inside the ring, UV's first choice of three, was built and replaced); a tap picks who won the lag and the pill goes back to its normal job. The question ("Who won the lag?", "Who breaks this frame?" under Pre-determined) sits on a new raised pill just above the yellow pill, in yellow, fading out when there is nothing to say, built as one message function that later messages reuse. Match settings stays in the ⋯ pop-up. Watchers see it and cannot tap. The other pop-ups are left alone.
 *Claude's, for UV to correct:*
 - The overlay's hint (the rule's name, e.g. "Alternate") is not said: minimal words.
-- No names in the rings; a doubles side shows its first player's picture.
+- The name in capitals in the display face, breaking between its words and shrinking to fit the ring; a doubles side's name is both players'.
 - A watcher's rings are drawn exactly as a player's (not greyed), so who is in the match shows.
 - While the lag is asked the page still counts as busy, as the pop-up did: an answer from the other phone offers "refresh" rather than redrawing.
 *So:* `docs/systems/matches.md`, "The lag on the yellow pill".

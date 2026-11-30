@@ -1,0 +1,12 @@
+/* Your matches tonight (/leagues/my-matches/; league-my-matches.js).
+   The league's details under its name (UV, 30 Nov): small and grey, tucked
+   under the name so the buttons stay near where they were. */
+#mm-league { margin-bottom: 0; }
+.mm-details {
+	margin: 2px 0 var(--space-4);
+	color: var(--text-muted);
+	font-size: 0.8rem;
+	line-height: 1.3;
+	text-align: center;
+}
+.mm-details:empty { display: none; }

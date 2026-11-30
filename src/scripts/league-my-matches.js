@@ -22,15 +22,17 @@
 	const status = document.getElementById('page-status');
 	const list = document.getElementById('mm-list');
 	const leagueLine = document.getElementById('mm-league');
+	const detailsLine = document.getElementById('mm-details');
 	const seasonId = new URLSearchParams(location.search).get('s');
 
 	const pad = (n) => String(n).padStart(2, '0');
 	const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-	function nightKey() {
+	function nightDate() {
 		const d = new Date();
 		if (d.getHours() < NIGHT_ENDS) d.setDate(d.getDate() - 1);
-		return keyOf(d);
+		return d;
 	}
+	const nightKey = () => keyOf(nightDate());
 	const node = (tag, cls, text) => {
 		const n = document.createElement(tag);
 		if (cls) n.className = cls;
@@ -133,6 +135,10 @@
 			return;
 		}
 		leagueLine.textContent = leagueName;
+		// The league's details under its name, small (UV, 30 Nov): the
+		// season, the venues and the night's date, as the follow page's side.
+		detailsLine.textContent = [info.season_name, TDC.venueNames(info.venues) || info.venue_name,
+			nightDate().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })].filter(Boolean).join(' · ');
 		if (!myTeam) {
 			// Not in the league: the fixtures, to follow the night live (UV, 30 Nov).
 			location.replace('/leagues/season/?s=' + encodeURIComponent(seasonId) + '&tab=fixtures');
