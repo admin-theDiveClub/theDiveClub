@@ -45,6 +45,16 @@
 const TDCLeagueNav = (() => {
 	const AREA = 'League pages';
 
+	// The night on a TV at the venue (UV, 30 Nov; docs/systems/leagues.md,
+	// "The league follow page"): a link, not a tab, last in Schedule.
+	function followLink(s, cls) {
+		const a = document.createElement('a');
+		a.className = cls;
+		a.href = '/leagues/follow/?s=' + s;
+		a.textContent = 'Follow page (TV)';
+		return a;
+	}
+
 	// [key, label, only for the people running it, the panel if not its own,
 	//  the panel's data-part sections it shows (null: all), its heading in Manage's menu]
 	// The admin pages split so each job is a page of its own, easy to reach on
@@ -236,6 +246,8 @@ const TDCLeagueNav = (() => {
 		const admin = document.getElementById('league-nav-admin');
 		if (admin && info.i_run_it) {
 			const track = pill(true);
+			const sched = track.querySelector('[data-tab="schedule"]');
+			if (sched) sched.after(followLink(s, 'league-nav-item'));
 			const item = document.createElement('a');
 			item.className = 'league-nav-item';
 			item.href = newSeasonUrl(info);
@@ -430,6 +442,7 @@ const TDCLeagueNav = (() => {
 				item.dataset.tab = key;
 				item.textContent = label;
 				menu.append(item);
+				if (key === 'schedule') menu.append(followLink(s, 'league-tabmenu-item'));
 			}
 			const fresh = document.createElement('a');
 			fresh.className = 'league-tabmenu-item';

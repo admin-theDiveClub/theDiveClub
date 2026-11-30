@@ -1,0 +1,22 @@
+---
+layout: layout.html
+title: Your matches tonight
+description: "Your league matches tonight at The Dive Club."
+hideFooter: true
+extraScripts:
+  - /scripts/league-my-matches.js
+---
+{% comment %}
+	Where the league follow page's QR sends a player (UV, 30 Nov;
+	docs/systems/leagues.md, "The league follow page"):
+	/leagues/my-matches/?s=<league season id>. Signed out, sign in or sign up
+	first and come back. Then the signed-in player's matches tonight in this
+	season, each opening its match (singles) or card (teams); one line if they
+	are not in the league or have none tonight (league-my-matches.js).
+{% endcomment %}
+<div class="tdc-card">
+	<h1>Your matches tonight</h1>
+	<p class="hint" id="mm-league"></p>
+	<div id="mm-list"></div>
+	<div class="status" id="page-status"></div>
+</div>

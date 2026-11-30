@@ -1218,38 +1218,9 @@ TDCLeagueNav.panel('fixtures', () => {
 		return tr;
 	}
 
-	// Sessions within a night (UV, 30 Nov): where each player plays more than
-	// once a night, a grey line with "Session n" breaking its middle opens each
-	// session. Counted, not stored: a night's fixtures (one time, or one undated
-	// round) are walked in the server's order, and a session ends where a side
-	// would play a second time. Shown only when that gives exactly as many
-	// sessions as the most games any side has that night, so a night in no such
-	// order (23 Nov's, from paper) shows none. Read from every fixture, so a
-	// filtered list keeps each fixture's session. Fixture id → session number.
-	function sessionsOf() {
-		const groups = new Map();
-		for (const f of fixtures) {
-			const g = f.scheduled_at ? 'at:' + f.scheduled_at : 'round:' + f.round;
-			if (!groups.has(g)) groups.set(g, []);
-			groups.get(g).push(f);
-		}
-		const out = new Map();
-		for (const list of groups.values()) {
-			let n = 1;
-			let seen = new Set();
-			const games = new Map();
-			const marks = [];
-			for (const f of list) {
-				const sides = [f.home_team_id, f.away_team_id].filter(Boolean);
-				if (sides.some((t) => seen.has(t))) { n++; seen = new Set(); }
-				sides.forEach((t) => { seen.add(t); games.set(t, (games.get(t) || 0) + 1); });
-				marks.push([f.fixture_id, n]);
-			}
-			if (n < 2 || n !== Math.max(...games.values())) continue;
-			for (const [id, s] of marks) out.set(id, s);
-		}
-		return out;
-	}
+	// Sessions within a night (UV, 30 Nov): counted by TDCLeagueSessions.of
+	// (league-sessions.js), shared with the league follow page.
+	const sessionsOf = () => TDCLeagueSessions.of(fixtures);
 
 	// Before fixture f's rows: its session's line when f opens one, taking off
 	// the hairline the line replaces. Returns f's session, for the next call.
@@ -1262,7 +1233,7 @@ TDCLeagueNav.panel('fixtures', () => {
 			const tr = node('tr', 'fx-session');
 			const td = node('td');
 			td.colSpan = iRunIt ? 4 : 3;
-			td.append(node('span', 'fx-session-line', 'Session ' + s));
+			td.append(TDCLeagueSessions.line(s));
 			tr.append(td);
 			out.push(tr);
 		}
