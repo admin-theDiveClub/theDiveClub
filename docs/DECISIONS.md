@@ -3641,3 +3641,16 @@ These predate the log. They are recorded here because every one of them is a dec
 - Edit replaces Move it, in its place on each fixture, with the sliders icon (there is no pencil); Swap sits inside the Edit panel rather than as another button. A fixture's tables are left as they are by an edit.
 *So:* `tdc_set_league_fixture` gains `p_round` and returns whether a match was taken off; new `tdc_swap_league_fixture_sides`; the one rule in `private.tdc_league_take_unplayed_match_off`. `docs/systems/leagues.md`, "League fixtures by hand".
 *Touches:* migration `20261130130417_league_fixture_edit_swap.sql`, test `130`, `_includes/league/fixtures.html`, `league-fixtures.js`.
+
+## 2026-11-30 — Tournament matches off the draw
+
+*Decided by UV:* a match made for a tournament keeps a lasting link to it, set when it is made and kept when it is taken off the draw. Its round is recorded when it comes off and it shows greyed in that round, with a short Off the draw list for the old ones with no round. Actions: put it back on a fixture, or delete it (confirm; refused with frames; recorded in `tbl_deleted_matches`). Existing loose matches are linked only after UV checks the list.
+*Claude's, for UV to correct:*
+- One trigger on the draw's fixtures keeps the link and the round, instead of patching each function that detaches.
+- A loose match does not count in the competition (scoring by role, publishing, the bracket) until it is put back.
+- Put back only onto a fixture with no match and nothing awarded, whose slots are empty or already its players, home on home; reversed is refused rather than flipped.
+- Delete is refused with any frame or a score set by hand. Its players may still delete it from their side as before; whoever runs the tournament now may too. Deleting a tournament deletes its loose matches.
+- Greyed rows appear in the Rounds view only; the Bracket view lists every loose match under Off the draw, to leave the bracket's columns and arrows as they are.
+- The backfill candidates: both players entered in a tournament that starts (or was made) within two days of the match.
+*So:* `docs/systems/tournaments.md`, "Matches off the draw".
+*Touches:* migration `20261130132015_tournament_match_link.sql`, test `131`, `supabase/scripts/loose-tournament-matches.sql`, `_includes/tournament/draw.html`, `tournament-bracket.js`, `bracket.css`.

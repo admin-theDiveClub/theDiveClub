@@ -54,6 +54,8 @@ The full list is `DATA` in the module, which the page will show. A test checks t
 
 **Using the app (13 Nov; migration `20261113164109_player_devices`):** `me.profile.uses_app` (has opened the installed app on any device) and `me.profile.app_days` (the days they did) are in `DATA` and `fillPerson`. They will be read from `tbl_player_devices`: any row with `installed` true, and the sum of those rows' `days_seen`. Recording started with that migration and nothing before it can be recovered. No formula uses them yet, and the real read is not built.
 
+**League fixtures by hand and tournament matches off the draw (30 Nov; migrations `20261130130417`, `20261130132015`):** nothing added: a match's tournament link and the round it came off are bookkeeping for the director, not something a player does (Claude's call).
+
 **Swiss (28 Nov; migration `20261129003000_swiss`):** nothing added: a Swiss round is matches like any other; a bye is a table's win, not a match (Claude's call).
 
 **Groups then knockout (28 Nov; migration `20261129001000_groups_knockout`):** nothing added: groups and knockouts are matches like any other (Claude's call).

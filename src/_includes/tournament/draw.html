@@ -317,6 +317,14 @@
 <div class="draw-rounds" id="rounds" hidden></div>
 
 {% comment %}
+	Off the draw (UV, 30 Nov): the director's matches of this tournament on
+	no fixture. In the Rounds view one whose round is still drawn shows
+	greyed in that round instead; here are the rest. Each can be put back on
+	an open fixture or deleted (tournament-bracket.js, renderOffDraw).
+{% endcomment %}
+<div class="draw-rounds" id="off-draw" hidden></div>
+
+{% comment %}
 	Running the draw, at the foot of Run the draw: Refresh. The status was
 	here too until 30 Nov; it is on Settings › Details now (UV). How people move between
 	rounds and when matches start were here too until 5 Nov; they are on
