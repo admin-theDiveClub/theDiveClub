@@ -67,3 +67,10 @@ These predate the log. They are recorded here because every one of them is a dec
 *So:* STATUS is one line per row, the full rows word for word in `docs/STATUS-detail.md` (341 KB → 46 KB); DECISIONS holds the current month, earlier months in `docs/decisions/`; the file map is one line per file, its full entries in `docs/systems/file-map-detail.md`; CLAUDE.md §3 now says each fact once, system files edited in place, DECISIONS entries short. Nothing was reworded or dropped.
 *Rejected:* leaving it (it grew by about 400 KB in November); trimming DECISIONS entries (it is append-only, so they move, unedited).
 *Touches:* `CLAUDE.md` §2–§4, `docs/STATUS.md` §7, the header of this file.
+
+## 2026-12-02 — Scotch doubles teams as walk-ins, scored by their players
+
+*Decided by UV:* for the two scotch doubles tournaments on 2 Dec, each team is entered as one walk-in record named for the pair, and the team's players may enter scores for its matches. "If its just for tonight, we could go with ... adding each team as walk-ins ... The change would be allowing multiple players to enter scores for the night's matches if they are part of the match." Tonight teaches the competitions redesign (`docs/design/competitions.md`), which gives tournaments real teams and clears this up.
+*Claude's:* the players are linked to the entrant (`tbl_tournament_entrant_scorers`), not connected to the walk-in, because connecting merges the walk-in into one account.
+*So:* the linked players score and submit but cannot answer the other team's card, do not see the match in their own lists, and their profiles count nothing from it.
+*Touches:* migration `20261202062256_entrant_scorers`, test `132`; `docs/systems/tournaments.md`.

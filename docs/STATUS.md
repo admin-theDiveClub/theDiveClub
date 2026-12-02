@@ -6,7 +6,7 @@
 
 Updated at every milestone, in the same breath as giving UV a commit subject. Never batched to the end of a session.
 
-Last updated: **2 Dec 2026** (the docs cut down: STATUS one line per row with `STATUS-detail.md`, DECISIONS by month, the file map split; §1 4fm, §3 DOC1–DOC3.) Earlier updates: `git log docs/STATUS.md`.
+Last updated: **2 Dec 2026** (§1 4fn: entrant scorers for tonight's scotch doubles, waiting to push `20261202062256`; §3 RD1, the competitions redesign brief. Earlier, the docs cut down: STATUS one line per row with `STATUS-detail.md`, DECISIONS by month, the file map split; §1 4fm, §3 DOC1–DOC3.) Earlier updates: `git log docs/STATUS.md`.
 
 **Production is current through `20261128125413`** (checked 28 Nov, later, against production's migration list; `20261128132115`, the device manager, is waiting), so every other "push … first" in §1 is done and those steps are deploy and try only. The edge function `device-login` is deployed (seen in production's list, 28 Nov).
 
@@ -48,6 +48,7 @@ Nothing here can be done by Claude.
 
 | | What | Why it matters |
 |---|---|---|
+| 4fn | **Push `20261202062256_entrant_scorers` before tonight's scotch doubles** (2 Dec; DECISIONS 2 Dec; `docs/systems/tournaments.md`, "Entrant scorers") | Database only, no deploy. Lets the accounts linked to a team's walk-in record score its matches. The links themselves come in tonight's data migration, after the 16:00 list. Tests pass (2,330) |
 | 4fm | **Mark each row below tried or drop** (2 Dec) | A pass with Claude, a list of ids at a time; a dropped row comes out here and in `STATUS-detail.md`. §2 and §3b too (`/match-v2/` is gone) |
 | 4fl | **Deploy, then answer the lag on a match** (30 Nov) | † |
 | 4fk | **Deploy, then put Summer Singles on the TV at Basil's** (30 Nov) | † |
@@ -320,6 +321,7 @@ In the order it probably makes sense.
 
 | | What | Notes |
 |---|---|---|
+| RD1 | **Competitions: one model for leagues, tournaments and team play** (UV, 2 Dec; from 3 Dec) | Design with UV first, on the local copy as a sandbox, before the club opens. Brief: `docs/design/competitions.md`. Clears up the 2 Dec scotch doubles stop-gaps. Opus |
 | DOC1 | **Docs: tidy `docs/design/`** (2 Dec) | Archive the built ones or mark what is left, with UV: `tournament-formats.md` (built 28 Nov), `match-score-input.md`, `shop.md`, `leagues.md`. Sonnet |
 | DOC2 | **Docs: each system file rewritten as how it works now** (2 Dec) | Changelogs today (tournaments 245 KB, leagues 229 KB). One per session, UV reviewing, folding in `file-map-detail.md`. Opus |
 | DOC3 | **Docs: smaller trims** (2 Dec) | `wording.md` §3 (copies every page's phrases); `ui.md`'s "Decisions already made" to point at DECISIONS. Ask UV first |
