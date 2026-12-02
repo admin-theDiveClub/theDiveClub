@@ -699,7 +699,9 @@ TDCTournamentNav.panel('draw', () => {
 		if (!els.bracket.querySelector('.bracket-lanes')) return;
 		if (view.rounds !== 'rows') {
 			let best = null;
-			for (const flow of isDouble() ? ['linear'] : ['linear', 'outside']) {
+			// A TV is from the outside in (UV, 2 Dec: the semi-finals centred,
+			// the final lifted above them), unless the draw has two brackets.
+			for (const flow of isDouble() ? ['linear'] : tv ? ['outside'] : ['linear', 'outside']) {
 				if (view.flow !== flow) { view.flow = flow; render(); }
 				fitOne(false);
 				const size = view.font * view.zoom;
@@ -2761,7 +2763,10 @@ TDCTournamentNav.panel('draw', () => {
 		for (const c of shown) c.style.translate = '';
 		const boxes = [...els.bracket.querySelectorAll('.bracket-round-cards[data-slots]')];
 		for (const b of boxes) b.style.minHeight = '';
-		if (!shown.length || view.rounds === 'rows') return 0;
+		// Not on a TV (UV, 2 Dec: "Quarter finals should also be spread evenly
+		// through their column and so should the first round"; the final's
+		// lift is the only move there): every column spreads its own cards.
+		if (!shown.length || view.rounds === 'rows' || tv) return 0;
 		const z = view.zoom / 100 || 1;
 		const gap = (view.gapV || 0) * z;
 		// The column as tall as its whole round, byes included (UV, 2 Dec:
@@ -2823,16 +2828,21 @@ TDCTournamentNav.panel('draw', () => {
 			}
 		}
 		placed.sort((a, b) => a.want - b.want);
-		let floor = -Infinity;
+		// Each column its own floor (UV, 2 Dec: "in all views, the first round
+		// seems to be wrong"): from the outside in the first round is two
+		// columns, and one floor across both pushed each card below the last
+		// card placed on the other side, so the lower ones ran down off the draw.
+		const floors = new Map();
 		let held = 0;
 		for (const p of placed) {
 			// Never above its column's first place, under the round's heading
 			// (UV, 2 Dec: "Fix heading spacing"; "Round headings are still behind
 			// the cards"): a pair centred on a tall next-round card rose into it.
-			const colTop = p.c.parentElement.getBoundingClientRect().top;
-			const top = Math.max(p.want, floor, colTop);
+			const col = p.c.parentElement;
+			const colTop = col.getBoundingClientRect().top;
+			const top = Math.max(p.want, floors.has(col) ? floors.get(col) : -Infinity, colTop);
 			p.c.style.translate = `0 ${(top - p.top) / z}px`;
-			floor = top + p.h + gap;
+			floors.set(col, top + p.h + gap);
 			held = Math.max(held, colTop - p.want);
 		}
 		// How far the column's top held a card down (px), for Fit (fitOne).
