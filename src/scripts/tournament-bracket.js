@@ -653,29 +653,13 @@ TDCTournamentNav.panel('draw', () => {
 				const mid = Math.floor((lo + hi) / 2);
 				if (fits(at(mid))) lo = mid; else hi = mid;
 			}
+			// The gap between cards stays as the text sets it (UV, 2 Dec,
+			// evening: "Spacing between the cards is still too big. Instead of
+			// evenly spacing, only add a space where you know an arrow needs to
+			// go through"). The room left down the page went into that gap
+			// (27 Nov, "use all the width and height available"); the draw is
+			// centred in it instead.
 			at(lo);
-			// The room the text leaves down the page goes to the space between
-			// cards (UV, 27 Nov: "use all the width and height available"), up
-			// to its limit. Not across: wide gaps between rounds with small
-			// text was not it (UV, 27 Nov: "see spacing and text size"); the
-			// width goes to the layout instead (fitAll).
-			for (const k of ['gapV']) {
-				let glo = view[k], ghi = RANGE[k][1] + 1;
-				while (ghi - glo > 1) {
-					const mid = Math.floor((glo + ghi) / 2);
-					view[k] = mid;
-					applySizes();
-					// Too wide a gap is also one that holds a first-round card
-					// down under its heading (alignFirstRound), off level with
-					// the slot it feeds (UV, 2 Dec: "Round headings are still
-					// behind the cards").
-					const held = alignFirstRound();
-					liftFinal();
-					if (fits(measure()) && held < 1) glo = mid; else ghi = mid;
-				}
-				view[k] = glo;
-				applySizes();
-			}
 		} else {
 			// The smallest text still too big: the zoom takes the rest.
 			const z = Math.min(room.w / small.w, room.h / small.h);
@@ -2809,25 +2793,16 @@ TDCTournamentNav.panel('draw', () => {
 			if (!card) continue;
 			const tb = card.getBoundingClientRect();
 			if (list.length === 1) {
-				const slot = card.querySelector(`[data-side="${list[0].side}"]`);
-				const s = (slot || card).getBoundingClientRect();
 				const r = list[0].c.getBoundingClientRect();
-				// The only card feeding its match (a prelim, its pair a bye):
-				// in the middle of the gap between that match and the next
-				// round's card on its slot's side, below for the lower slot and
-				// above for the upper, so its arrow reaches the slot without
-				// running through another card (UV, 2 Dec: "center it between
-				// the two cards in the next round so the arrows don't go
-				// through other cards"). No card on that side: beside its slot.
-				const next = [...card.parentElement.querySelectorAll(':scope > .bracket-fixture')];
-				const nb = next[next.indexOf(card) + (list[0].side === 'away' ? 1 : -1)];
-				let want = s.top + s.height / 2 - r.height / 2;
-				if (nb) {
-					const nr = nb.getBoundingClientRect();
-					const from = list[0].side === 'away' ? tb.bottom : nr.bottom;
-					const to = list[0].side === 'away' ? nr.top : tb.top;
-					want = (from + to) / 2 - r.height / 2;
-				}
+				// The only card feeding its match (a prelim, its pair a bye): in
+				// line with the slot it feeds, its arrow's line level with that
+				// player's row, so the arrow runs straight into the card's side
+				// and no gap is opened for it (UV, 2 Dec, evening: "keep previous
+				// card in line, then arrow will be forced to the left edge of
+				// next card and so everything will fit better"). Until then it sat
+				// in the gap between two next-round cards, which spread them.
+				const line = sidesOf(list[0].c, 'y').centre - r.top;
+				const want = arrowIn(card, list[0].side, 'y') - line;
 				placed.push({ c: list[0].c, top: r.top, want, h: r.height });
 			} else {
 				list.sort((x, y) => (x.side === 'home' ? 0 : 1) - (y.side === 'home' ? 0 : 1));
@@ -3011,8 +2986,11 @@ TDCTournamentNav.panel('draw', () => {
 					const room = headLength() * 1.5;
 					if (s1 <= lo - room) { edge = lo; hook = 'hook'; }
 					else if (s1 >= hi + room) { edge = hi; hook = 'hook'; }
-					else if (Math.abs(s1 - lo) <= row) { edge = lo; hook = 'over'; }
-					else if (Math.abs(s1 - hi) <= row) { edge = hi; hook = 'over'; }
+					// Not when it leaves level with the card itself (UV, 2 Dec,
+					// evening: a first-round card in line with its slot sends
+					// its arrow straight into the card's side).
+					else if (s1 < lo && lo - s1 <= row) { edge = lo; hook = 'over'; }
+					else if (s1 > hi && s1 - hi <= row) { edge = hi; hook = 'over'; }
 					// Into the edge on its own player's side (UV, 2 Dec: "See
 					// arrows leading to wrong location"): the top player by the
 					// top, the bottom player by the bottom. The nearer edge alone
