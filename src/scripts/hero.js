@@ -187,7 +187,7 @@
 
 		/* ---------- the tunables ---------- */
 		// Physics: the game's, with the cloth's grip and the swerve on sliders here
-		var P = { cs: 3, cg: 20, ks: 0.5, kg: 0.4, bb: 0.1, sw: 0.1, side: 0.8, wyKeep: 0.1 };   // UV's, 23 Nov (cg 10 -> 20, kg 0.2 -> 0.4, sw 0.15 -> 0.1; the same in banner-table.js)
+		var P = { cs: 2, cg: 20, ks: 0.5, kg: 0.7, bb: 0.1, sw: 0.1, side: 0.85, wyKeep: 0.1 };   // UV's, 2 Dec (cs 3 -> 2, kg 0.4 -> 0.7, side 0.8 -> 0.85; the same in banner-table.js)
 		var S = { speed: 1, linePx: 2, shadow: 1, blur: 1.2, glow: 1, miss: 0 };                     // UV's, 14 Nov
 
 		/* ---------- colours and sizes, from the site's tokens ---------- */
