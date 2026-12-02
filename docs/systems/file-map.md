@@ -95,7 +95,7 @@
   - `tournaments/manage/index.html` + `scripts/tournament-manage.js`: the entrant list, at `?t=<tournament id>`. †
   - `tournaments/poster/index.html` + `scripts/tournament-poster.js` + `stylesheets/poster.css`: the poster, at `?t=<id>`. †
   - **`tournaments/follow/index.html` + `scripts/tournament-follow.js` + `stylesheets/follow.css`**: **the follow page**, `?t=<id>`, for a TV at the venue, signed in only. †
-  - **`tournaments/my-match/index.html` + `scripts/tournament-my-match.js`** (28 Nov): where the follow page's QR sends players once play has started: their open match on the draw (`/match/?id=`), otherwise the draw. Nothing of its own to show.
+  - **`tournaments/my-match/index.html` + `scripts/tournament-my-match.js`** (28 Nov): where the follow page's QR sends players once play has started: their open match on the draw (`/match/?id=`), otherwise the draw; signed out or not on the draw, the draw on Rounds (`&mode=rounds`). Nothing of its own to show.
   - **A tournament's one page:** `tournaments/bracket/index.html` holds Draw · Entrants · Settings as tabs, `?t=<id>&tab=<entrants|settings>`, switched by **`scripts/tournament-nav.js`** (`TDCTournamentNav`,… †
   - `tournaments/bracket/index.html` + `scripts/tournament-bracket.js` + `stylesheets/bracket.css`: the draw. †
   - **Leagues (22 Oct, step 2).** Four pages, in the shape of the tournament ones; none of them touches a stylesheet, so they use only the components in `forms.css`. Every read is one call and **everything is read again after every write**, as on the tournament pages.

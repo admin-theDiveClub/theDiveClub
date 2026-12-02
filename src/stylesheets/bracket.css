@@ -1125,8 +1125,8 @@ html.draw-tv .site-partners,
 html.draw-tv #tournament-nav,
 html.draw-tv #tournament-nav-admin,
 html.draw-tv #tournament-tabbar,
-html.draw-tv #t-name,
-html.draw-tv #t-meta,
+html.draw-tv #t-hero,
+html.draw-tv .banner-wrap:has(> #t-hero),   /* the banner's table (banner-table.js wraps the banner) */
 html.draw-tv #draw-modes,
 html.draw-tv #draw-sections,
 html.draw-tv #view-group,
@@ -1257,8 +1257,16 @@ html.draw-tv .bracket-fixture:has(.bracket-seg.fx-state-complete)    { --tv-line
 }
 
 
-/* Draft or live (UV, 29 Nov): a badge under the heading, its meaning in its title. */
-.draw-state-line { margin: 0 0 var(--space-3); }
+/* Draft or live (UV, 29 Nov): a badge under the banner, its meaning in its title. */
+.draw-state-line { margin: 0 0 var(--space-3); text-align: center; }
+
+/* The banner's colour by the tournament's status (UV, 2 Dec: the league
+   banner on the Draw tab): poster.css's, which the draw page does not load. */
+#t-hero.poster-status-draft       { --strip-color: var(--text-muted); }
+#t-hero.poster-status-open        { --strip-color: var(--color-primary); }
+#t-hero.poster-status-in_progress { --strip-color: var(--color-warning); }
+#t-hero.poster-status-complete    { --strip-color: var(--text-muted); }
+#t-hero.poster-status-cancelled   { --strip-color: var(--color-error); }
 
 /* ── Tables (UV, 2 Dec; 20261202063345) ────────────────────────────────
  * A match's table under its name: on every card while it is to be played or

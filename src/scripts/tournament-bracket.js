@@ -26,6 +26,7 @@ TDCTournamentNav.panel('draw', () => {
 	const el = (id) => document.getElementById(id);
 	const els = {
 		name: el('t-name'), meta: el('t-meta'),
+		hero: el('t-hero'), pic: el('t-pic'), when: el('t-when'), venue: el('t-venue'), statusBadge: el('t-status'), heroShare: el('t-share'),
 		setup: el('setup'), who: el('who'), whoHint: el('who-hint'),
 		sizeField: el('size-field'), drawSize: el('draw-size'),
 		running: el('running'), generate: el('generate'),
@@ -164,6 +165,11 @@ TDCTournamentNav.panel('draw', () => {
 	let mode = 'rounds';
 	try { if (localStorage.getItem(MODE_KEY) === 'bracket') mode = 'bracket'; } catch (err) { /* private window: Rounds */ }
 	if (tv) mode = 'bracket';
+	// &mode=rounds opens on Rounds whatever this device chose, not saved: the
+	// follow page's QR for anyone signed out or not in the tournament (UV,
+	// 2 Dec; tournament-my-match.js).
+	const askedRounds = !tv && new URLSearchParams(location.search).get('mode') === 'rounds';
+	if (askedRounds) mode = 'rounds';
 	const roundChoice = new Map();   // round key -> open, where the reader went against the default
 	let roundsStale = false;         // a redraw held back while a score is being entered
 	let holding = false;             // a finger or the mouse down on a score's chevron
@@ -2339,7 +2345,7 @@ TDCTournamentNav.panel('draw', () => {
 			? await supabaseClient.rpc('tdc_tournament_public', { p_tournament_id: tournamentId }).maybeSingle()
 			: await supabaseClient
 			.from('tbl_tournaments')
-			.select('id, name, format, status, starts_at, third_place, progression, create_matches, rules, max_entrants, format_options, tables')   // rules: the round panel starts from the tournament's own ruleset; max_entrants: where an empty draw's size starts
+			.select('id, name, format, status, starts_at, third_place, progression, create_matches, rules, max_entrants, format_options, tables, picture_path')   // rules: the round panel starts from the tournament's own ruleset; max_entrants: where an empty draw's size starts
 			.eq('id', tournamentId)
 			.maybeSingle();
 
@@ -2354,23 +2360,78 @@ TDCTournamentNav.panel('draw', () => {
 		tournament = data;
 		els.name.textContent = data.name;
 
+		// The banner (UV, 2 Dec: "league banner"), as the poster's: the
+		// format on the first line, then the date, then the venue, then the
+		// tournament's status, its colour on the banner (bracket.css).
 		const bits = [FORMAT[data.format] || data.format];
+		if (data.progression === 'manual') bits.push('Moved by hand');
+		// "Matches started by hand" went on 28 Nov: every tournament is (UV).
+		els.meta.textContent = bits.join(' · ');
+		let when = '';
 		if (data.starts_at) {
 			const d = new Date(data.starts_at);
 			if (isNaN(d)) TDC.error(AREA, 'unreadable start date: ' + data.starts_at);
-			else bits.push(d.toLocaleString([], {
+			else when = d.toLocaleString([], {
 				weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
-			}));
+			});
 		}
-		if (data.progression === 'manual') bits.push('Moved by hand');
-		// "Matches started by hand" went on 28 Nov: every tournament is (UV).
+		els.when.textContent = when;
+		els.when.hidden = !when;
+
+		// The status and the picture as the poster shows them (UV, 2 Dec: "The
+		// tournament's status, as on the poster"): its published copy's status
+		// (the tournament's own row can still say draft once play is under
+		// way) and its picture, read live beside it, for anybody while the
+		// poster is shared. Without a poster, the row's; a failure is said.
+		let status = data.status;
+		let picture = data.picture_path || null;
+		// Not on a TV, which hides the banner (bracket.css) and reads every 30 s.
+		const poster = tv ? { data: [] } : await supabaseClient.rpc('tdc_tournament_poster', { p_tournament_id: tournamentId });
+		if (poster.error) TDC.showSupabaseError(AREA, poster.error, els.status);
+		const shown = !poster.error && (poster.data || [])[0];
+		if (shown) {
+			status = (shown.snapshot && shown.snapshot.status) || status;
+			picture = shown.picture_path || picture;
+		}
+		els.hero.className = 'jumbo lj-hero' + (status ? ' poster-status-' + status : '');
+		els.statusBadge.textContent = TDCPosterWords.STATUS[status] || status || '';
+		els.statusBadge.hidden = !status;
+		els.pic.replaceChildren(TDC.tournamentPic(picture, data.name));
 
 		// Where it is played. A failure is said and the draw still shows.
 		const places = await supabaseClient.rpc('tdc_tournament_venue_list', { p_tournament_id: tournamentId });
 		if (places.error) TDC.showSupabaseError(AREA, places.error, els.status);
 		venueNames = (places.data || []).map((v) => v.name).filter(Boolean);   // the bracket picture's title (bracketPicture)
-		TDC.venueHeading(els.meta, bits.join(' · '), places.data);
+		const where = places.data || [];
+		els.venue.replaceChildren();
+		where.forEach((v, i) => { if (i) els.venue.append(', '); els.venue.append(TDC.venueLink(v)); });
+		els.venue.hidden = !where.length;
 		return true;
+	}
+
+	// Share in the banner's corner (UV, 2 Dec): the draw's own link, sent from
+	// the share sheet or copied. The site's Share icon, as the poster's.
+	function wakeHeroShare() {
+		const b = els.heroShare;
+		if (!b || b.tdcRing) return;
+		try {
+			const face = b.querySelector('.tdc-ring');
+			face.innerHTML = TDCRing.svg();
+			b.tdcRing = new TDCRing.RingStatus(face, { icons: ['share'], labels: { share: b.title, empty: b.title }, initial: 'share' });
+		} catch (err) {
+			TDC.error(AREA, 'the share icon could not be drawn', err, els.status);
+		}
+		b.addEventListener('click', async () => {
+			const url = location.origin + '/tournaments/bracket/?t=' + encodeURIComponent(tournamentId);
+			try {
+				if (navigator.share) { await navigator.share({ title: (tournament && tournament.name) || 'The draw', url }); return; }
+				await navigator.clipboard.writeText(url);
+				TDC.status(els.status, 'Link copied: ' + url.replace(/^https?:\/\//, ''), 'success');
+			} catch (err) {
+				if (err && err.name === 'AbortError') return;   // the share sheet was closed
+				TDC.error(AREA, 'the link could not be shared or copied.', err, els.status);
+			}
+		});
 	}
 
 	// A TV (&tv=1) fits the draw again only when a read changed the room it
@@ -4745,7 +4806,8 @@ TDCTournamentNav.panel('draw', () => {
 		// fitted as it opens. No sign-in asked for.
 		const session = await TDC.getSession(AREA);
 		signedOut = !session;
-		if (signedOut) {
+		if (!tv) wakeHeroShare();
+		if (signedOut && !askedRounds) {
 			try { if (!localStorage.getItem(MODE_KEY)) mode = 'bracket'; } catch (err) { mode = 'bracket'; }
 			showModes();
 		}

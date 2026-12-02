@@ -9,8 +9,28 @@
 	people up as results come in.
 {% endcomment %}
 
-<h1 id="t-name">Draw</h1>
-<p class="muted" id="t-meta"></p>
+{% comment %}
+	The banner as the poster's and a league season's (UV, 2 Dec: "Clean up the
+	formatting at the top of the rounds view, to match other pages"; "league
+	banner"): the picture, the name, the format, the date and the venue, the
+	tournament's status, Share in the corner (the draw's own link), the pool
+	table behind (banner-table.js). No fold: the Poster holds the details.
+{% endcomment %}
+<section class="jumbo lj-hero" id="t-hero" data-banner-table>
+	<div class="lj-corner">
+		<button type="button" class="lj-icon" id="t-share" data-icon="share" title="Share the draw" aria-label="Share the draw"><span class="tdc-ring"></span></button>
+	</div>
+	<div class="lj-id">
+		<span class="lj-pic"><span class="lj-pic-inner" id="t-pic"></span></span>
+		<div class="lj-names">
+			<h1 id="t-name">Draw</h1>
+			<p class="lj-season" id="t-meta"></p>
+			<p class="lj-season lj-venue" id="t-when" hidden></p>
+			<p class="lj-season lj-venue" id="t-venue" hidden></p>
+			<span class="badge jumbo-status" id="t-status" hidden></span>
+		</div>
+	</div>
+</section>
 {% comment %}
 	Draft or live (UV, 29 Nov; tdc_draw_state): a draw is a draft until a
 	match is started, and changes with the confirmed players and the format

@@ -118,8 +118,9 @@
 	// tournament-follow.js, fitSide; follow.css, --fw-qr-size).
 	const side = document.querySelector('.fw-side');
 	const wide = matchMedia('(orientation: landscape)');
+	const SIDE = 0.8;   // the side's words at 80% (UV, 2 Dec; tournament-follow.js)
 	function fitSide() {
-		side.style.setProperty('--fw-side', '1');
+		side.style.setProperty('--fw-side', String(SIDE));
 		if (!wide.matches) { els.qr.style.removeProperty('--fw-qr-size'); return; }
 		const roomLeft = () => {
 			const gap = parseFloat(getComputedStyle(side).rowGap) || 0;
@@ -132,13 +133,13 @@
 			return side.clientHeight - taken - gap * others;
 		};
 		const want = Math.min(side.clientWidth, side.clientHeight / 2);
-		let scale = 1, room = roomLeft();
-		while (room < want && scale > 0.5) {
+		let scale = SIDE, room = roomLeft();
+		while (room < want && scale > SIDE / 2) {
 			scale = Math.round((scale - 0.1) * 10) / 10;
 			side.style.setProperty('--fw-side', String(scale));
 			room = roomLeft();
 		}
-		els.qr.style.setProperty('--fw-qr-size', Math.floor(Math.max(64, Math.min(side.clientWidth, room, innerHeight * 0.4))) + 'px');
+		els.qr.style.setProperty('--fw-qr-size', Math.floor(Math.max(64, Math.min(side.clientWidth, room, innerHeight * 0.32))) + 'px');
 	}
 
 	// ─── Tonight's matches ───

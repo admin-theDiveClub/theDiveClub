@@ -272,8 +272,11 @@
 	// A long name on a short screen (a phone on its side) would leave the QR
 	// almost nothing, so the side's words shrink first (--fw-side, down to half)
 	// until the QR has at least half the side's height or its full width.
+	// The side's words at 80%, as its column and the QR's cap (UV, 2 Dec:
+	// "let the qr code and left section be smaller ... 80% of current size").
+	const SIDE = 0.8;
 	function fitSide() {
-		side.style.setProperty('--fw-side', '1');
+		side.style.setProperty('--fw-side', String(SIDE));
 		if (!wide.matches) { els.qr.style.removeProperty('--fw-qr-size'); return; }
 		const roomLeft = () => {
 			const gap = parseFloat(getComputedStyle(side).rowGap) || 0;
@@ -286,13 +289,13 @@
 			return side.clientHeight - taken - gap * others;
 		};
 		const want = Math.min(side.clientWidth, side.clientHeight / 2);
-		let scale = 1, room = roomLeft();
-		while (room < want && scale > 0.5) {
+		let scale = SIDE, room = roomLeft();
+		while (room < want && scale > SIDE / 2) {
 			scale = Math.round((scale - 0.1) * 10) / 10;
 			side.style.setProperty('--fw-side', String(scale));
 			room = roomLeft();
 		}
-		els.qr.style.setProperty('--fw-qr-size', Math.floor(Math.max(64, Math.min(side.clientWidth, room, innerHeight * 0.4))) + 'px');
+		els.qr.style.setProperty('--fw-qr-size', Math.floor(Math.max(64, Math.min(side.clientWidth, room, innerHeight * 0.32))) + 'px');
 	}
 	function fitAll() { fitSide(); fitEntrants(); }
 

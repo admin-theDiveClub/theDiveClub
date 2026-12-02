@@ -29,12 +29,13 @@ main { min-height: 0; }
 	grid-template-columns: minmax(0, 1fr);
 	grid-template-rows: auto minmax(0, 1fr);
 }
-/* Wide (landscape): the side on the left, under a quarter of the width (UV,
+/* Wide (landscape): the side on the left, under a fifth of the width (UV,
    28 Nov: the QR and the side smaller, leaving the screen to the entrants
-   and the draw; it was a third). */
+   and the draw; it was a third. UV, 2 Dec: 80% of that again, 1 : 3.5
+   before; the QR's cap and the side's words with it, tournament-follow.js). */
 @media (orientation: landscape) {
 	.fw {
-		grid-template-columns: minmax(0, 1fr) minmax(0, 3.5fr);
+		grid-template-columns: minmax(0, 1fr) minmax(0, 4.625fr);
 		grid-template-rows: minmax(0, 1fr);
 	}
 	.fw > .status { grid-column: 1 / -1; }
@@ -59,12 +60,12 @@ main { min-height: 0; }
 	color: var(--color-primary);
 	overflow-wrap: anywhere;
 }
-/* The QR: square, as large as the side allows, never more than 40% of the
+/* The QR: square, as large as the side allows, never more than 32% of the
    screen's height wide (18% tall upright). No padding: the code's quiet
    zone is part of its drawing (TDCCredits.qrSvg). */
 .fw-qr {
 	flex: 0 0 auto;
-	width: min(100%, 40vh);
+	width: min(100%, 32vh);
 	aspect-ratio: 1;
 	border-radius: var(--radius-lg);
 	background: var(--qr-paper);
@@ -77,7 +78,7 @@ main { min-height: 0; }
 /* Wide: as large as the side's height leaves once the name, words and details
    are in (--fw-qr-size, measured by tournament-follow.js, fitSide). */
 @media (orientation: landscape) {
-	.fw-qr { width: var(--fw-qr-size, min(100%, 40vh)); }
+	.fw-qr { width: var(--fw-qr-size, min(100%, 32vh)); }
 }
 .fw-scan {
 	margin: 0;
