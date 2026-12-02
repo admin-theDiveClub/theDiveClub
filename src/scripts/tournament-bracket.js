@@ -269,6 +269,28 @@ TDCTournamentNav.panel('draw', () => {
 		return n ? n.short + ' ' + position : `R${round} · M${position}`;
 	}
 
+	// The lag's cue ball (TDCRing.ICONS.cue, the team card's and the match
+	// page's), drawn still and small (bracket.css, .bracket-lag).
+	function lagIcon() {
+		const cue = TDCRing.ICONS.cue;
+		const svg = document.createElementNS(SVG_NS, 'svg');
+		svg.setAttribute('class', 'bracket-lag');
+		svg.setAttribute('viewBox', '0 0 100 100');
+		svg.setAttribute('fill', 'none');
+		svg.setAttribute('stroke', 'currentColor');
+		svg.setAttribute('stroke-linecap', 'round');
+		svg.setAttribute('stroke-linejoin', 'round');
+		svg.setAttribute('role', 'img');
+		svg.setAttribute('aria-label', cue.label);
+		cue.strokes.forEach((d, i) => {
+			const p = document.createElementNS(SVG_NS, 'path');
+			p.setAttribute('d', d);
+			p.setAttribute('stroke-width', String((cue.widths && cue.widths[i]) || 5));
+			svg.append(p);
+		});
+		return svg;
+	}
+
 	// ─── A side of a fixture ───
 	// A player's picture, from the public player-avatars bucket, or their
 	// initials in a circle, as on the standings (UV, 5 Nov). A slot with
@@ -363,6 +385,12 @@ TDCTournamentNav.panel('draw', () => {
 		if (f.match_id) {
 			const shown = node('span', 'bracket-frames', String(frames ?? 0));
 			shown.dataset.live = 'bf|' + slotKey;
+			// On a TV, the side breaking the frame being played, small left of
+			// its score (UV, 2 Dec: "show the lag icon to the left of their
+			// score but small"; "the icon is supposed to move to the side that
+			// is breaking in each frame"): break_side_now, by the match's break
+			// rule and its frames (20261202093417), null once it is over.
+			if (tv && f.break_side_now === which) scoreCell.append(lagIcon());
 			scoreCell.append(shown);
 		}
 

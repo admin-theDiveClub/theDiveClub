@@ -1188,7 +1188,11 @@ html.draw-tv .bracket-state { display: none; }
    right aligned in each card"). Each score to the card's right edge, its
    digits right-aligned, so a round's scores line up down the column. */
 html.draw-tv .bracket-fixture { grid-template-columns: minmax(0, 1fr); }
-html.draw-tv .bracket-frames { text-align: right; }
+html.draw-tv .bracket-frames { text-align: right; min-width: 0; }   /* the right edges line up; no box wider than the digits, so the lag icon sits beside them */
+/* The lag's winner (UV, 2 Dec; tournament-bracket.js, lagIcon): a small cue
+   ball in the lag's yellow, left of the score, the score still at the edge. */
+html.draw-tv .bracket-score-cell { display: flex; align-items: center; gap: 0.3em; }
+.bracket-lag { flex: 0 0 auto; width: 0.9em; height: 0.9em; color: var(--color-warning); }
 /* A card with no player's picture holds no space for one (UV, 2 Dec: "In any
    card where there are no profile pics, we should not hold a space for
    them"): the initials and empty circles go too. With one picture both
