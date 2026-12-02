@@ -1167,6 +1167,25 @@ html.draw-tv .bracket-scroll {
 	margin: 0;
 	overflow: hidden;
 }
+/* Each match on the cloth (UV, 2 Dec: "remove the card around each match and
+   just let the content sit on the cloth"; then "remove the status bars and
+   instead, add an outline around each match in the status color"): no fill
+   or raised edge, no strip, and a line round the match in the strip's colour
+   (.fx-state-* in league.css). Inset, so the card's size and the bracket's
+   fit are unchanged. A finished match is green (its split strip has a green
+   part); a bye has no strip, so no line. The draw page keeps its cards. */
+html.draw-tv .bracket-fixture {
+	--tv-line: transparent;
+	background: none;
+	box-shadow: inset 0 0 0 2px var(--tv-line);
+}
+html.draw-tv .bracket-state { display: none; }
+html.draw-tv .bracket-body { padding-left: var(--space-3); }   /* the strip held this side */
+html.draw-tv .bracket-fixture:has(.bracket-seg.fx-state-none)        { --tv-line: var(--border-color); }
+html.draw-tv .bracket-fixture:has(.bracket-seg.fx-state-scheduled)   { --tv-line: var(--color-primary); }
+html.draw-tv .bracket-fixture:has(.bracket-seg.fx-state-in_progress) { --tv-line: var(--color-warning); }
+html.draw-tv .bracket-fixture:has(.bracket-seg.fx-state-abandoned)   { --tv-line: var(--color-error); }
+html.draw-tv .bracket-fixture:has(.bracket-seg.fx-state-complete)    { --tv-line: var(--color-primary); }
 
 /* Scores not published yet are yellow (UV, 27 Nov): a match that exists and
    is not published (tournament-bracket.js, unpublished), in Rounds, the ⋯
@@ -1207,7 +1226,14 @@ html.draw-tv .bracket-scroll {
 }
 .bracket-table.is-done { color: var(--text-muted); font-weight: 400; }
 .bracket-table.is-waiting { color: var(--text-muted); font-weight: 400; box-shadow: none; padding-left: 0; }
+/* A table set in advance on a match not ready yet (20261202073916). */
+.bracket-table.is-advance { color: var(--color-primary); }
+/* The longer lines on Tables wrap inside a narrow card. */
+.bracket-table:is(.is-waiting, .is-advance) { white-space: normal; border-radius: 0.6em; }
 .dr-mid .bracket-table { margin: 2px 0; }
+/* In a Rounds row the middle is narrow: the longer lines wrap small there,
+ * so the players either side keep their room. */
+.dr-mid .bracket-table:is(.is-waiting, .is-advance) { max-width: 8rem; font-size: 0.75em; text-align: center; line-height: 1.25; }
 /* Compact, as the league's small controls (.ls-controls): a card is narrow,
  * so the drop-down is a filter pill's size and its words never wrap. */
 .bracket-table-pick {

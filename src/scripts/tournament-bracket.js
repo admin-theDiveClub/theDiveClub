@@ -1278,10 +1278,10 @@ TDCTournamentNav.panel('draw', () => {
 		// Bracket · Rounds (UV, 27 Nov): on Draw and Run the draw once there
 		// is a draw. Rounds hides the stage (the view row, the pills, the
 		// bracket) and draws its own list below it.
-		// Tables shows the bracket, or the rounds for a table format, whose
-		// stage is its standings (UV, 2 Dec).
-		const roundsShown = drawn && !generating && (tabling ? isTable() : mode === 'rounds');
-		els.modes.hidden = !drawn || generating || tabling;
+		// Tables has Bracket · Rounds as Draw does (UV, 2 Dec: "show the
+		// rounds view for the TD so they can manage tables that way as well").
+		const roundsShown = drawn && !generating && mode === 'rounds';
+		els.modes.hidden = !drawn || generating;
 		const bracketWord = els.modes.querySelector('[data-draw-mode="bracket"]');
 		if (bracketWord) bracketWord.textContent = isTable() ? 'Table' : 'Bracket';
 		els.stage.hidden = roundsShown;
@@ -3844,29 +3844,53 @@ TDCTournamentNav.panel('draw', () => {
 	const finishedFix = (f) => !!f.advanced_entrant_id
 		|| f.match_status === 'complete' || f.match_status === 'abandoned'
 		|| !!(f.published && f.winner_entrant_id);
-	// A match the director may give a table: both players known, not a bye.
-	const pickable = (f) => !!(f.home_entrant_id && f.away_entrant_id) && f.advance_reason !== 'bye';
-	// Tables in use, as table -> the fixture on it.
+	// A match the director may give a table: any but a bye, its players
+	// known or not, so a table can be set in advance (UV, 2 Dec;
+	// 20261202073916).
+	const pickable = (f) => f.advance_reason !== 'bye';
+	// Both players known: only such a match holds its table (20261202073916).
+	const ready = (f) => !!(f.home_entrant_id && f.away_entrant_id);
+	// Tables in use, as table -> the match holding it: ready, not finished.
+	// Where two hold one (a table set in advance, waiting for a match being
+	// played), the one being played.
 	function busyTables() {
 		const busy = new Map();
-		for (const f of fixtures) if (f.table_no && !finishedFix(f)) busy.set(f.table_no, f);
+		for (const f of fixtures) {
+			if (!f.table_no || !ready(f) || finishedFix(f)) continue;
+			const had = busy.get(f.table_no);
+			if (!had || (!had.match_id && f.match_id)) busy.set(f.table_no, f);
+		}
 		return busy;
 	}
+	const pairName = (f) => (nameOf(f, 'home') || '?') + ' v ' + (nameOf(f, 'away') || '?');
 
 	// The table under a match's name. Everywhere: while the match is to be
-	// played or being played. On Tables: every match's, a finished one as
-	// where it was played, and a match without one says why.
+	// played or being played. On Tables, what will happen (UV, 2 Dec: "I need
+	// to be able to see what the auto will do clearly"): every match says
+	// its table, that it was set in advance, that it waits for its table, or
+	// that it waits for the first free one of the list.
 	function tableTag(f) {
 		const done = finishedFix(f);
-		if (f.table_no) {
-			if (done && !tabling) return null;
-			const t = node('div', 'bracket-table' + (done ? ' is-done' : ''),
-				(done ? 'Played on table ' : 'Table ') + f.table_no);
-			if (f.table_manual && !done) t.title = 'Set by the director';
-			return t;
+		if (!tabling) {
+			if (!f.table_no || done || !ready(f)) return null;
+			return node('div', 'bracket-table', 'Table ' + f.table_no);
 		}
-		if (!tabling || !pickable(f) || done) return null;
-		return node('div', 'bracket-table is-waiting', f.table_manual ? 'No table: held' : 'Waiting for a table');
+		if (!pickable(f)) return null;
+		if (f.table_no && done) return node('div', 'bracket-table is-done', 'Played on table ' + f.table_no);
+		if (done) return null;
+		if (f.table_no) {
+			if (!ready(f)) return node('div', 'bracket-table is-advance', 'Table ' + f.table_no + ' · set in advance');
+			const on = busyTables().get(f.table_no);
+			if (on && on.fixture_id !== f.fixture_id) {
+				return node('div', 'bracket-table is-waiting', 'Table ' + f.table_no + ' · waiting for it: in use by ' + pairName(on));
+			}
+			return node('div', 'bracket-table', 'Table ' + f.table_no + (f.table_manual ? ' · set by you' : ''));
+		}
+		if (f.table_manual) return node('div', 'bracket-table is-waiting', 'No table: held');
+		const list = (tournament && tournament.tables) || [];
+		return node('div', 'bracket-table is-waiting', list.length
+			? 'Waiting for the first available table from tables: ' + formatTables(list)
+			: 'No tables set yet');
 	}
 
 	// The director's choice on Tables: Auto, No table, each of the
@@ -3883,9 +3907,19 @@ TDCTournamentNav.panel('draw', () => {
 		const list = (tournament && tournament.tables) || [];
 		const shown = new Set(list);
 		if (f.table_no) shown.add(f.table_no);
+		// Another match set to it in advance, for the director to see.
+		const advance = new Map();
+		for (const o of fixtures) {
+			if (o.table_no && o.table_manual && !ready(o) && !finishedFix(o) && o.fixture_id !== f.fixture_id) {
+				advance.set(o.table_no, o);
+			}
+		}
 		for (const n of [...shown].sort((a, b) => a - b)) {
-			const on = busy.get(n);
-			add(String(n), 'Table ' + n + (on && on.fixture_id !== f.fixture_id ? ' · in use' : ''));
+			const on = busy.get(n), held = advance.get(n);
+			// Its own table carries no note: it is what the drop-down shows.
+			add(String(n), 'Table ' + n + (n === f.table_no ? ''
+				: on && on.fixture_id !== f.fixture_id ? ' · in use'
+					: held ? ' · set for ' + fixtureShort(held.bracket, held.round, held.position) : ''));
 		}
 		add('other', 'Another table…');
 		sel.value = !f.table_manual ? 'auto' : (f.table_no ? String(f.table_no) : 'none');
@@ -3958,7 +3992,7 @@ TDCTournamentNav.panel('draw', () => {
 		}
 		const busy = busyTables();
 		const free = list.filter((n) => !busy.has(n));
-		const waiting = fixtures.filter((f) => pickable(f) && !finishedFix(f) && !f.table_no && !f.table_manual).length;
+		const waiting = fixtures.filter((f) => pickable(f) && ready(f) && !finishedFix(f) && !f.table_no && !f.table_manual).length;
 		els.tablesSummary.textContent = 'Free now: ' + (free.length ? formatTables(free) : 'none')
 			+ ' · Waiting for a table: ' + waiting;
 	}

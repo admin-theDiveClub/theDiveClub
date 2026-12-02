@@ -81,3 +81,9 @@ These predate the log. They are recorded here because every one of them is a dec
 *Claude's:* a table is freed when its match is finished (complete, abandoned, awarded or published), never by a draft score; the earliest round goes first; a table in use is asked about and then swapped; a table outside the list is allowed; the TV shows tables but does not hand them out (a director's Draw or Tables page does); signed-out visitors see none.
 *So:* plain numbers on the tournament and its fixtures for now; the competitions redesign makes them a venue's tables that a competition books.
 *Touches:* migration `20261202063345_tournament_tables`, test `133`; `tournament-bracket.js`, `tournament-nav.js`, `draw.html`, `bracket.css`; `docs/systems/tournaments.md`.
+
+## 2026-12-02 — Tables set in advance
+
+*Decided by UV:* on Tables every card shows what auto will do ("waiting for first available table from tables: 1, 2, 3"), any match can be given a table in advance, and Tables has the Rounds view as well as the bracket.
+*Claude's, said to UV:* a table set in advance does not hold it until the match's players are known; then the match takes it back from an auto table on a match not started, or waits for a match being played; the swap question comes only when both matches are ready.
+*Touches:* migration `20261202073916_tournament_tables_in_advance`, test `134`; `tournament-bracket.js`, `bracket.css`; `docs/systems/tournaments.md`.
