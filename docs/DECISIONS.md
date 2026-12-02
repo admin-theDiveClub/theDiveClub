@@ -102,3 +102,9 @@ These predate the log. They are recorded here because every one of them is a dec
 *Claude's, said to UV:* only a match a result has just made ready; a match ready from the draw and held back by the director (tables full), a player placed by hand, and a round with nothing started yet are left alone. A director's score on a match recording breaks moves the cue ball: alternate breaks count from the lag's winner; winner or loser breaks show no ball once a frame is known only from the score.
 *Rejected:* starting every ready match in a started round, which would start the first-round matches held back for want of a table.
 *Touches:* migrations `20261202101234_tournament_draw_breaker_from_score`, `20261202101645_round_started_starts_arrivals`, tests `137`, `138`; `docs/systems/tournaments.md`.
+
+## 2026-12-02 — A tournament match locks when it is won
+
+*Decided by UV:* in a tournament, a match set to Open to dispute, then locked locks by itself when it is won, and the winner goes through to the next round; the TD corrects it afterwards if needed. This replaces, for that case only, 15 Oct's "a finished match asks before submitting" (a mis-tap on the deciding frame now publishes, and the TD undoes it).
+*Claude's, said to UV:* only that mode (No approval needed still asks; UV not yet asked); the draw is moved by the submission itself, acting for the director (`tdc.draw_follow`), so no director page need be open; only on publishing, never on a frame edit, so 19 Oct's reason the resolver is not a trigger still holds; a failure to move the draw leaves the result standing and is shown on the match page.
+*Touches:* migration `20261202114924_tournament_submit_moves_draw`, test `139`; `match.js`; `docs/systems/matches.md`, `docs/systems/tournaments.md`.

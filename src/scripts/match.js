@@ -4928,32 +4928,49 @@
 	let lastKnownOver = false;   // was the match over before the write in hand?
 	let finishing = false;
 
+	// A tournament match set to Open to dispute, then locked (UV, 2 Dec) does
+	// not ask: the deciding frame submits it, which publishes and locks it and
+	// moves the winner on (tdc_submit_card, 20261202114924). The director
+	// corrects a wrong one from the draw; the players may still object.
+	const lockedOnFinish = () => MATCH.rules.approval_mode === 'dispute_window'
+		&& !!contextOf && contextOf.id === liveMatchId && contextOf.context.kind === 'tournament';
+
 	function finishIfOver(wasOver) {
 		if (finishing || wasOver) return;
 		if (!liveMatchId || !canEdit || isOffline()) return;
 		if (!matchOver() || !MATCH.frames.length) return;
 		if (!cardState || cardState.state !== 'in_progress') return;
 
-		showFinishOverlay();
+		if (lockedOnFinish()) submitFinishedCard();
+		else showFinishOverlay();
 	}
 
 	async function submitFinishedCard() {
 		if (finishing) return;
 		finishing = true;
 		try {
-			const { error } = await supabaseClient.rpc('tdc_submit_card', { p_match_id: liveMatchId });
+			const { data, error } = await supabaseClient.rpc('tdc_submit_card', { p_match_id: liveMatchId });
 
 			// The other player's device got there first. Both saw the same last
 			// frame, so this is a race, not a fault.
-			const alreadyIn = error && /already been (submitted|agreed)/i.test(error.message || '');
+			const alreadyIn = error && /already been (submitted|agreed|published)/i.test(error.message || '');
 			if (error && !alreadyIn) { TDC.showSupabaseError(AREA, error, els.stageStatus); return; }
 
 			await loadCardState();
-			TDC.status(settled() ? els.resultStatus : els.stageStatus,
-				cardState && cardState.no_approval
-					? 'Match over. The card is settled.'
-					: 'Match over. The card has gone to ' + opponentName() + ' to check.',
-				'success');
+			const where = settled() ? els.resultStatus : els.stageStatus;
+			// The card stands; only moving the draw on failed (the director's
+			// draw page moves it when next opened).
+			if (data && data.draw_error) {
+				TDC.error(AREA, 'the result is in, but the draw could not move on: ' + data.draw_error, null, where);
+			} else {
+				TDC.status(where,
+					cardState && cardState.no_approval
+						? 'Match over. The card is settled.'
+						: cardState && cardState.published
+							? 'Match over. The result is in.'
+							: 'Match over. The card has gone to ' + opponentName() + ' to check.',
+					'success');
+			}
 
 			if (!error) tellTheOther('submitted');
 		} finally {

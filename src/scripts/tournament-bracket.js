@@ -4040,7 +4040,9 @@ TDCTournamentNav.panel('draw', () => {
 	function tableTag(f) {
 		const done = finishedFix(f);
 		if (!tabling) {
-			if (!f.table_no || done || !ready(f)) return null;
+			// A table the director set in advance shows before the players are
+			// known too (UV, 2 Dec: on the follow page as well).
+			if (!f.table_no || done || (!ready(f) && !f.table_manual)) return null;
 			return node('div', 'bracket-table', 'Table ' + f.table_no);
 		}
 		if (!pickable(f)) return null;
