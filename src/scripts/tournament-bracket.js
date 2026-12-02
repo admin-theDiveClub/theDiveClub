@@ -2763,28 +2763,38 @@ TDCTournamentNav.panel('draw', () => {
 		for (const c of shown) c.style.translate = '';
 		const boxes = [...els.bracket.querySelectorAll('.bracket-round-cards[data-slots]')];
 		for (const b of boxes) b.style.minHeight = '';
-		// Not on a TV (UV, 2 Dec: "Quarter finals should also be spread evenly
-		// through their column and so should the first round"; the final's
-		// lift is the only move there): every column spreads its own cards.
-		if (!shown.length || view.rounds === 'rows' || tv) return 0;
+		// On a TV too (UV, 2 Dec, evening: "Fix the placement of the matches in
+		// the first round"): spread evenly, a sparse first round sat beside
+		// matches it does not feed. Only the first round moves here; the later
+		// columns keep their even spread, and hugCards keeps every card on the cloth.
+		if (!shown.length || view.rounds === 'rows') return 0;
 		const z = view.zoom / 100 || 1;
 		const gap = (view.gapV || 0) * z;
-		// The column as tall as its whole round, byes included (UV, 2 Dec:
-		// "Round headings are still behind the cards"): the next round is
-		// spread down the full height, as if every place were there, so a
-		// pair centred on its card fits under the heading. Short by its byes,
-		// the column put the next round's first card too high for its pair.
-		for (const b of boxes) {
-			const n = Number(b.dataset.slots);
-			const h = Math.max(0, ...[...b.children].map((c) => c.getBoundingClientRect().height));
-			if (n && h) b.style.minHeight = (n * h + (n - 1) * gap) / z + 'px';
-		}
 		const target = new Map();   // first-round fixture -> { card, side }
 		for (const f of fixtures) {
 			for (const which of ['home', 'away']) {
 				const from = which === 'home' ? f.home_feeder_id : f.away_feeder_id;
 				if (from) target.set(from, { id: f.fixture_id, side: which });
 			}
+		}
+		// The column as tall as the cards it must hold beside the next round
+		// (UV, 2 Dec: "Round headings are still behind the cards"): a place for
+		// each match it feeds, and one more for each fed by a pair, so a pair
+		// centred on its card fits under the heading. Not the whole round,
+		// byes included (UV, 2 Dec, evening: "Spacing between cards is too
+		// big"): a Last 64 of five matches held 16 places a side, the text
+		// was shrunk to fit them and the gaps grew to fill the rest.
+		for (const b of boxes) {
+			const kids = [...b.children];
+			const fed = new Map();
+			for (const c of kids) {
+				const t = target.get(c.dataset.fixture);
+				if (t) fed.set(t.id, (fed.get(t.id) || 0) + 1);
+			}
+			const pairs = [...fed.values()].filter((v) => v > 1).length;
+			const n = Math.max(kids.length, Math.ceil(Number(b.dataset.slots) / 2) + pairs);
+			const h = Math.max(0, ...kids.map((c) => c.getBoundingClientRect().height));
+			if (n && h) b.style.minHeight = (n * h + (n - 1) * gap) / z + 'px';
 		}
 		const groups = new Map();   // next-round fixture -> its first-round cards here
 		for (const c of shown) {
