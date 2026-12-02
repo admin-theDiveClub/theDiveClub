@@ -1189,6 +1189,11 @@ html.draw-tv .bracket-state { display: none; }
    digits right-aligned, so a round's scores line up down the column. */
 html.draw-tv .bracket-fixture { grid-template-columns: minmax(0, 1fr); }
 html.draw-tv .bracket-frames { text-align: right; }
+/* A card with no player's picture holds no space for one (UV, 2 Dec: "In any
+   card where there are no profile pics, we should not hold a space for
+   them"): the initials and empty circles go too. With one picture both
+   places stay, so the names still line up. */
+html.draw-tv .bracket-fixture:not(:has(.person-pic img)) .person-pic { display: none; }
 /* The round headings a step smaller, the line its own height (UV, 2 Dec:
    "Round headings a bit smaller. and check spacing above and below (custom
    font)"): no --head-h minimum on a TV, which has no round buttons to line

@@ -2746,11 +2746,16 @@ TDCTournamentNav.panel('draw', () => {
 		if (old) old.remove();
 		if (!fixtures.length) return;
 
+		// Before the bracket is measured: a column kept at its whole round's
+		// height (alignFirstRound) makes the bracket taller and moves it in
+		// the stage, and arrows measured from where it was jumped until the
+		// next fit drew them again (UV, 2 Dec: "The arrows seems to be
+		// updating and jumping on each update before settling").
+		alignFirstRound();
 		const host = els.bracket.getBoundingClientRect();
 		// Zero while the page is hidden or mid-layout. Measuring then puts
 		// every arrow at the origin, so the draw is skipped and retried.
 		if (!host.width || !host.height) return;
-		alignFirstRound();
 
 		const svg = document.createElementNS(SVG_NS, 'svg');
 		svg.setAttribute('class', 'bracket-arrows'
