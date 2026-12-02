@@ -2866,6 +2866,29 @@ TDCTournamentNav.panel('draw', () => {
 		if (dy < 0) col.style.translate = `0 ${dy / z}px`;
 	}
 
+	// On a TV, the box round the draw takes in every card (UV, 2 Dec: BC
+	// Demo's draw sat low on the cloth, its foot cut off). alignFirstRound and
+	// liftFinal move cards with translate, which leaves the box its old
+	// size: the stage centred that box, and the scroll box hid the
+	// first-round cards hanging below it. Padding as far as the cards reach
+	// above and below makes the box the cards' own extent, which Fit has
+	// already sized to the room (fitOne), so the whole draw is centred.
+	function hugCards() {
+		els.bracket.style.paddingTop = '';
+		els.bracket.style.paddingBottom = '';
+		if (!tv) return;
+		let t = Infinity, b = -Infinity;
+		for (const e of els.bracket.querySelectorAll('.bracket-lanes .bracket-fixture, .bracket-lanes .bracket-round-name')) {
+			const rc = e.getBoundingClientRect();
+			if (!rc.width && !rc.height) continue;
+			t = Math.min(t, rc.top); b = Math.max(b, rc.bottom);
+		}
+		if (t === Infinity) return;
+		const box = els.bracket.getBoundingClientRect();
+		els.bracket.style.paddingTop = Math.max(0, box.top - t) + 'px';
+		els.bracket.style.paddingBottom = Math.max(0, b - box.bottom) + 'px';
+	}
+
 	function drawArrows() {
 		const old = els.bracket.querySelector('.bracket-arrows');
 		if (old) old.remove();
@@ -2878,6 +2901,7 @@ TDCTournamentNav.panel('draw', () => {
 		// updating and jumping on each update before settling").
 		alignFirstRound();
 		liftFinal();
+		hugCards();
 		const host = els.bracket.getBoundingClientRect();
 		// Zero while the page is hidden or mid-layout. Measuring then puts
 		// every arrow at the origin, so the draw is skipped and retried.
