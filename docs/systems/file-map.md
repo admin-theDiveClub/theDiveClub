@@ -20,7 +20,7 @@
 - `scripts/supabaseClient.js` creates the global `supabaseClient` (publishable key, custom domain).
 - `scripts/short-link.js` (on `404.html`) and `scripts/short-code-field.js` (`TDCShortCode`, a section of both Settings tabs) (9 Nov): short links. See `docs/systems/foundations.md`, "Short links". `TDC.shareButton` and `TDC.shortUrl` are in `tdc.js`.
 - `scripts/venue-picker.js` (`TDCVenuePicker`): the venues a competition is played at, a search box adding pills, on the league and tournament create pages and Settings tabs.
-- `scripts/tdc.js` holds the shared helpers (`TDC.error`, `TDC.status`, `TDC.showSupabaseError`, `TDC.getSession`, `TDC.requireSession`, `TDC.safeNext`, `TDC.getMyPlayer`, `TDC.flushPushes`). †
+- `scripts/tdc.js` holds the shared helpers (`TDC.error`, `TDC.status`, `TDC.fadeErrors` (a TV's errors clear themselves), `TDC.showSupabaseError`, `TDC.getSession`, `TDC.requireSession`, `TDC.safeNext`, `TDC.getMyPlayer`, `TDC.flushPushes`). †
 - **`scripts/league-nav.js`**: **a league's pages in one horizontal pill**, styled in `forms.css` (`.league-nav`) like a select pill, the current one in green: Season · Fixtures · Standings · Run it · Settings · New… †
 - **`scripts/league-rules.js`** + `_includes/league/rules.html`: a league's Rules tab, the rules as a written document; `scripts/tournament-rules.js` + `_includes/tournament/rules.html` a tournament's;… †
 - **Since 24 Nov a league's Manage menu is Overview, then Schedule, People and Settings in headed groups**, several pages showing their `data-part` of one panel (`docs/systems/leagues.md`, "The admin pages, one job each").

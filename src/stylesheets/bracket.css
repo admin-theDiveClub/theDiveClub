@@ -1159,7 +1159,9 @@ html.draw-tv .bracket-stage {
 	justify-content: safe center;
 	align-items: safe center;
 	overflow: hidden;
-	padding: var(--space-4);
+	/* Close to the cushions (UV, 2 Dec: "Allow content to have less margin
+	   between table edge and content"); fitOne reads it. */
+	padding: var(--space-2);
 	background: transparent;
 }
 html.draw-tv .bracket-scroll {
@@ -1180,6 +1182,45 @@ html.draw-tv .bracket-fixture {
 	box-shadow: inset 0 0 0 2px var(--tv-line);
 }
 html.draw-tv .bracket-state { display: none; }
+/* One column, the body the card's full width: left in the strip's auto
+   column, each card's rows were only as wide as their names, so the scores
+   wandered (UV, 2 Dec: "keep scores in each round in a neat column"; "Or
+   right aligned in each card"). Each score to the card's right edge, its
+   digits right-aligned, so a round's scores line up down the column. */
+html.draw-tv .bracket-fixture { grid-template-columns: minmax(0, 1fr); }
+html.draw-tv .bracket-frames { text-align: right; }
+/* The round headings a step smaller, the line its own height (UV, 2 Dec:
+   "Round headings a bit smaller. and check spacing above and below (custom
+   font)"): no --head-h minimum on a TV, which has no round buttons to line
+   up with it, so the space above and below the words is the display font's
+   1.32 line alone, equal on both sides. */
+html.draw-tv .tdc-card .bracket-round-name { font-size: 0.9em; min-height: 0; }
+/* Each heading in its round's state (UV, 2 Dec; tournament-bracket.js,
+   toneHead): yellow playing, green finished, grey not started (the muted
+   text's grey, readable across the room, rather than the outline's). */
+html.draw-tv .tdc-card .bracket-round-name.is-round-none        { color: var(--text-muted); }
+html.draw-tv .tdc-card .bracket-round-name.is-round-in_progress { color: var(--color-warning); }
+html.draw-tv .tdc-card .bracket-round-name.is-round-complete    { color: var(--color-primary); }
+/* Each arrow in the state of the match it leaves (UV, 2 Dec: "arrows should
+   also follow status"; "yellow dotted for playing, Green dotted for
+   submitted but not published, Green solid for published"; tournament-
+   bracket.js, drawArrows), its head the same colour. Not started keeps the
+   pending grey dashes. Under .bracket-arrows to outrank a by-hand draw's
+   dashes on a decided arrow. */
+html.draw-tv .bracket-arrows .bracket-arrow.st-none        { stroke: var(--border-color); }
+html.draw-tv .bracket-arrows .bracket-arrow.st-in_progress,
+html.draw-tv .bracket-arrows .bracket-arrow.st-unpublished {
+	stroke-dasharray: 0 calc(5px * var(--arrow-scale, 1));
+	stroke-linecap: round;
+}
+html.draw-tv .bracket-arrows .bracket-arrow.st-in_progress { stroke: var(--color-warning); }
+html.draw-tv .bracket-arrows .bracket-arrow.st-unpublished { stroke: var(--color-primary); }
+html.draw-tv .bracket-arrows .bracket-arrow.st-complete    { stroke: var(--color-primary); stroke-dasharray: none; }
+html.draw-tv .bracket-arrows .bracket-arrow.st-abandoned   { stroke: var(--color-error); }
+#tdc-arrow-none path        { fill: var(--border-color); }
+#tdc-arrow-in_progress path { fill: var(--color-warning); }
+#tdc-arrow-complete path    { fill: var(--color-primary); }
+#tdc-arrow-abandoned path   { fill: var(--color-error); }
 html.draw-tv .bracket-body { padding-left: var(--space-3); }   /* the strip held this side */
 html.draw-tv .bracket-fixture:has(.bracket-seg.fx-state-none)        { --tv-line: var(--border-color); }
 html.draw-tv .bracket-fixture:has(.bracket-seg.fx-state-scheduled)   { --tv-line: var(--color-primary); }

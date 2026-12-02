@@ -87,3 +87,10 @@ These predate the log. They are recorded here because every one of them is a dec
 *Decided by UV:* on Tables every card shows what auto will do ("waiting for first available table from tables: 1, 2, 3"), any match can be given a table in advance, and Tables has the Rounds view as well as the bracket.
 *Claude's, said to UV:* a table set in advance does not hold it until the match's players are known; then the match takes it back from an auto table on a match not started, or waits for a match being played; the swap question comes only when both matches are ready.
 *Touches:* migration `20261202073916_tournament_tables_in_advance`, test `134`; `tournament-bracket.js`, `bracket.css`; `docs/systems/tournaments.md`.
+
+## 2026-12-02 — The follow page's bracket: on the cloth, errors that clear
+
+*Decided by UV:* on the TV each match sits on the cloth, with no card, no status strip and no name ("Match 1"), only an outline in its state colour; the round headings say the round, coloured by their matches (yellow playing, green complete, grey not started); arrows yellow dotted for playing, green dotted for submitted but not published, green solid for published; scores in a neat column. Errors on the TV view clear themselves sooner ("the error codes that show on this page are a problem"), on the TV only.
+*Claude's:* errors clear after 5 s and stay in the console (`TDC.fadeErrors`); a finished match's outline is green (its two-part strip had a green part); a round with some matches finished and others not started reads yellow (under way); an arrow from a match not started stays grey dashed, from an abandoned one red; an award or a bye counts as published.
+*Rejected:* keeping errors until the next good read, which left the wake-lock message on the wall all night.
+*Touches:* `bracket.css` (`html.draw-tv`), `tournament-bracket.js`, `tournament-follow.js`, `follow.css`, `tdc.js`; `docs/systems/tournaments.md`, "The follow page".

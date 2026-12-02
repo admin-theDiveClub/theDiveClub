@@ -110,7 +110,9 @@
 	function fact(label, value) {
 		if (!value) return null;
 		const li = node('li');
-		li.append(node('span', 'fw-fact-label', label), node('span', 'fw-fact-value', value));
+		// The value alone on screen (UV, 2 Dec: "Remove the where when, etc.
+		// labels from the tournament details"); the label kept for a screen reader.
+		li.append(node('span', 'visually-hidden', label + ': '), node('span', 'fw-fact-value', value));
 		return li;
 	}
 
@@ -232,6 +234,29 @@
 		els.qr.style.setProperty('--fw-qr-size', Math.floor(Math.max(64, Math.min(side.clientWidth, room, innerHeight * 0.4))) + 'px');
 	}
 	function fitAll() { fitSide(); fitEntrants(); }
+
+	// The cloth (UV, 2 Dec: "Content should not be cut off before the edges
+	// of the table"): the entrants and the bracket are laid on the cloth as
+	// hero.js reports it (the cushions' noses, 'tdc-hero-bed', as home.js
+	// does), not on a guess at the rails' reach (--fw-cloth, kept in
+	// follow.css until the table is laid out).
+	// Errors clear themselves after 5 s on this screen (UV, 2 Dec; TDC.fadeErrors).
+	TDC.fadeErrors(document.body, 5000);
+
+	const heroStage = el('hero-stage');
+	function placeOnCloth(bed) {
+		if (!bed || !heroStage) return;
+		const s = els.main.style;
+		s.setProperty('--bed-top', bed.top + 'px');
+		s.setProperty('--bed-left', bed.left + 'px');
+		s.setProperty('--bed-right', Math.max(0, heroStage.clientWidth - bed.right) + 'px');
+		s.setProperty('--bed-bottom', Math.max(0, heroStage.clientHeight - bed.bottom) + 'px');
+	}
+	if (heroStage) {
+		heroStage.addEventListener('tdc-hero-bed', (e) => placeOnCloth(e.detail));
+		placeOnCloth(heroStage.heroBed);
+	}
+
 	let resizeTimer = 0;
 	window.addEventListener('resize', () => {
 		clearTimeout(resizeTimer);

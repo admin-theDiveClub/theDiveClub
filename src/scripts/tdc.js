@@ -22,6 +22,36 @@ const TDC = (() => {
 		targetEl.className = 'status' + (type ? ' ' + type : '');
 	}
 
+	// A screen left on its own (UV, 2 Dec, the tournament follow page on a TV:
+	// "We need to make sure errors hide quicker for the TV view only"): every
+	// error line under root (a .status.error, as error() and status() draw
+	// it) clears itself ms after it appears, the console keeping the error.
+	// A new message in the same line starts the wait again. Called only by a
+	// TV's pages (tournament-follow.js, tournament-bracket.js with &tv=1).
+	function fadeErrors(root, ms) {
+		const timers = new WeakMap();   // line -> { text, timer }
+		const check = () => {
+			for (const el of root.querySelectorAll('.status.error')) {
+				const text = el.textContent;
+				const was = timers.get(el);
+				if (was && was.text === text) continue;
+				if (was) clearTimeout(was.timer);
+				timers.set(el, {
+					text,
+					timer: setTimeout(() => {
+						timers.delete(el);
+						if (el.classList.contains('error') && el.textContent === text) {
+							el.textContent = '';
+							el.classList.remove('error');
+						}
+					}, ms)
+				});
+			}
+		};
+		new MutationObserver(check).observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+		check();
+	}
+
 	// Error from a Supabase call. Database functions already return messages written for people,
 	// and unexpected ones already start with "TDC (Error)", so the message is shown as-is.
 	function showSupabaseError(area, err, targetEl) {
@@ -1102,7 +1132,7 @@ const TDC = (() => {
 		a.finished.then(end, end);
 	}
 
-	return { shortUrl, shareButton, error, status, freshReload, showSupabaseError, getSession, requireSession, safeNext, getMyPlayer, canCreateCompetitions, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
+	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, showSupabaseError, getSession, requireSession, safeNext, getMyPlayer, canCreateCompetitions, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
 		get writes() { return writes; }, writeSince, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, leaguePic, tournamentPic, teamPic, playerTeamPic, SHAPES, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
 		cardOpen, cardClose, cardTurn, cardResize };
 })();

@@ -412,7 +412,10 @@ TDCTournamentNav.panel('draw', () => {
 		// UV, 21 Oct: "Instead of just showing 1-2 or 1-1 on matches in the
 		// tournament view, show Round 1 - Match 1". The short form was the
 		// schema's way of naming a fixture, not a person's.
-		body.append(statusLabel(node('div', 'bracket-no', fixtureName(f.bracket, f.round, f.position)), f));
+		// Not on a TV (&tv=1): the round's heading names the round (UV, 2 Dec:
+		// "Having the round name in the card while having the heading on each
+		// round is redundant"; then "Remove the match 1, match 2 labels in each card").
+		if (!tv) body.append(statusLabel(node('div', 'bracket-no', fixtureName(f.bracket, f.round, f.position)), f));
 		// Its table (UV, 2 Dec; tableTag).
 		const tag = tableTag(f);
 		if (tag) body.append(tag);
@@ -578,11 +581,16 @@ TDCTournamentNav.panel('draw', () => {
 		};
 		const topBar = full ? 0 : barRoom('.site-nav', 'top');
 		const footBar = full ? 0 : barRoom('#tournament-tabbar', 'bottom');
+		// The stage's own padding: 16px a side in full screen; a TV's is its
+		// own (bracket.css, html.draw-tv .bracket-stage), so it is read.
+		const stageCss = tv ? getComputedStyle(els.stage) : null;
+		const padW = tv ? parseFloat(stageCss.paddingLeft) + parseFloat(stageCss.paddingRight) : 32;
+		const padH = tv ? parseFloat(stageCss.paddingTop) + parseFloat(stageCss.paddingBottom) : 32;
 		const room = {
-			w: (full ? els.stage.clientWidth - 32 : sc.clientWidth) - 8,
+			w: (full ? els.stage.clientWidth - padW : sc.clientWidth) - 8,
 			// The screen's height, less the stage's own padding when full
 			// (the bar there hides itself, so it takes no room).
-			h: (full ? els.stage.clientHeight - 32 : innerHeight - topBar - footBar) - 24
+			h: (full ? els.stage.clientHeight - padH : innerHeight - topBar - footBar) - 24
 		};
 		const measure = () => {
 			const z = view.zoom / 100;
@@ -628,8 +636,12 @@ TDCTournamentNav.panel('draw', () => {
 					const mid = Math.floor((glo + ghi) / 2);
 					view[k] = mid;
 					applySizes();
-					alignFirstRound();
-					if (fits(measure())) glo = mid; else ghi = mid;
+					// Too wide a gap is also one that holds a first-round card
+					// down under its heading (alignFirstRound), off level with
+					// the slot it feeds (UV, 2 Dec: "Round headings are still
+					// behind the cards").
+					const held = alignFirstRound();
+					if (fits(measure()) && held < 1) glo = mid; else ghi = mid;
 				}
 				view[k] = glo;
 				applySizes();
@@ -1373,12 +1385,27 @@ TDCTournamentNav.panel('draw', () => {
 		// A round's column (a row when the rounds run downwards): its heading,
 		// then its cards in a box of their own, so the rows view can lay them
 		// across while the heading stays above.
+		// A round's heading in its matches' state, on a TV (UV, 2 Dec: "Round
+		// Headings should also follow status of matches (yellow for playing,
+		// green for complete, grey for not started"): every match finished
+		// (or awarded) green, none started grey, otherwise yellow (a round
+		// under way, Claude's). Byes are left out (bracket.css, html.draw-tv).
+		function toneHead(head, list) {
+			if (!tv) return;
+			const states = list.map(stateOf).filter((s) => s !== 'bye');
+			if (!states.length) return;
+			const tone = states.every((s) => s === 'complete' || s === 'abandoned') ? 'complete'
+				: states.every((s) => s === 'none') ? 'none' : 'in_progress';
+			head.classList.add('is-round-' + tone);
+		}
+
 		function roundColumn(r, list, { addMatch, empty, bracket = 'main', title } = {}) {
 			const col = node('div', 'bracket-round');
 			col.dataset.round = String(r);
 			col.dataset.bracket = bracket;
 
 			const head = node('h2', 'bracket-round-name', title || (names.has(r) ? names.get(r).long : 'Round ' + r));
+			toneHead(head, list);
 			col.append(head);
 			// Under the round's heading, the director's two buttons for the
 			// round (UV, 5 Nov): + Match and its rules, alike, turned with the
@@ -1397,6 +1424,9 @@ TDCTournamentNav.panel('draw', () => {
 			// Moved beside the slot each feeds (alignFirstRound), the byes'
 			// places being gone from the column.
 			if (shown.length < list.length) for (const c of drawnCards) c.classList.add('is-aligned');
+			// The round's whole count, byes included, so the column keeps its
+			// full height (alignFirstRound).
+			if (shown.length < list.length) cards.dataset.slots = String(list.length);
 			if (drawnCards.length) cards.append(...drawnCards);
 			else if (empty) cards.append(node('div', 'bracket-round-empty', 'Empty round'));
 			col.append(cards, mirrorOf(head));
@@ -1408,6 +1438,7 @@ TDCTournamentNav.panel('draw', () => {
 		function thirdColumn() {
 			const col = node('div', 'bracket-round');
 			const tpHead = node('h2', 'bracket-round-name', 'Third place');
+			toneHead(tpHead, third);
 			// Was rest[0] — an identifier that does not exist in this scope, so
 			// a TD opening a bracket with a third-place playoff got a
 			// ReferenceError and no bracket at all. Introduced 22 Oct with the
@@ -2646,9 +2677,21 @@ TDCTournamentNav.panel('draw', () => {
 	function alignFirstRound() {
 		const shown = [...els.bracket.querySelectorAll('.bracket-fixture.is-aligned')];
 		for (const c of shown) c.style.translate = '';
-		if (!shown.length || view.rounds === 'rows') return;
+		const boxes = [...els.bracket.querySelectorAll('.bracket-round-cards[data-slots]')];
+		for (const b of boxes) b.style.minHeight = '';
+		if (!shown.length || view.rounds === 'rows') return 0;
 		const z = view.zoom / 100 || 1;
 		const gap = (view.gapV || 0) * z;
+		// The column as tall as its whole round, byes included (UV, 2 Dec:
+		// "Round headings are still behind the cards"): the next round is
+		// spread down the full height, as if every place were there, so a
+		// pair centred on its card fits under the heading. Short by its byes,
+		// the column put the next round's first card too high for its pair.
+		for (const b of boxes) {
+			const n = Number(b.dataset.slots);
+			const h = Math.max(0, ...[...b.children].map((c) => c.getBoundingClientRect().height));
+			if (n && h) b.style.minHeight = (n * h + (n - 1) * gap) / z + 'px';
+		}
 		const target = new Map();   // first-round fixture -> { card, side }
 		for (const f of fixtures) {
 			for (const which of ['home', 'away']) {
@@ -2683,11 +2726,19 @@ TDCTournamentNav.panel('draw', () => {
 		}
 		placed.sort((a, b) => a.want - b.want);
 		let floor = -Infinity;
+		let held = 0;
 		for (const p of placed) {
-			const top = Math.max(p.want, floor);
+			// Never above its column's first place, under the round's heading
+			// (UV, 2 Dec: "Fix heading spacing"; "Round headings are still behind
+			// the cards"): a pair centred on a tall next-round card rose into it.
+			const colTop = p.c.parentElement.getBoundingClientRect().top;
+			const top = Math.max(p.want, floor, colTop);
 			p.c.style.translate = `0 ${(top - p.top) / z}px`;
 			floor = top + p.h + gap;
+			held = Math.max(held, colTop - p.want);
 		}
+		// How far the column's top held a card down (px), for Fit (fitOne).
+		return held;
 	}
 
 	function drawArrows() {
@@ -2710,6 +2761,8 @@ TDCTournamentNav.panel('draw', () => {
 		// One marker, referenced by every path. Defined inline because the
 		// page has no shared SVG sprite and a marker per arrow is waste.
 		svg.append(arrowHead('tdc-arrow', 'head'), arrowHead('tdc-arrow-dim', 'head dim'));
+		// On a TV a head per state, as the arrows (arrowTone below).
+		if (tv) for (const s of ['none', 'in_progress', 'complete', 'abandoned']) svg.append(arrowHead('tdc-arrow-' + s, 'head'));
 
 		let drawn = 0;
 		for (const f of fixtures) {
@@ -2811,12 +2864,23 @@ TDCTournamentNav.panel('draw', () => {
 				path.setAttribute('d', hook === 'hook' ? hookPath(x1, y1, x2, y2, across)
 					: hook === 'over' ? overPath(x1, y1, x2, y2, across, topEdge, gap, headLength())
 					: curve(x1, y1, x2, y2, across, headLength()));
+				// On a TV the arrow in the state of the match it leaves (UV,
+				// 2 Dec: "arrows should also follow status"; then "yellow
+				// dotted for playing, Green dotted for submitted but not
+				// published, Green solid for published"): grey dashed not
+				// started, red abandoned (Claude's, as the outlines); an award
+				// or a bye's player going through counts as published
+				// (bracket.css, html.draw-tv).
+				const st = tv && feederFx ? stateOf(feederFx) : '';
+				const arrowTone = st === 'bye' ? 'complete'
+					: st === 'complete' && unpublished(feederFx) ? 'unpublished' : st;
 				path.setAttribute('class', 'bracket-arrow'
 					+ (source === 'loser_of' ? ' loser' : '')
 					+ (decided ? ' decided' : ' pending')
-					+ (back ? ' backwards' : ''));
+					+ (back ? ' backwards' : '')
+					+ (arrowTone ? ' st-' + arrowTone : ''));
 				path.setAttribute('marker-end',
-					'url(#' + (decided ? 'tdc-arrow' : 'tdc-arrow-dim') + ')');
+					'url(#' + (arrowTone ? 'tdc-arrow-' + (arrowTone === 'unpublished' ? 'complete' : arrowTone) : decided ? 'tdc-arrow' : 'tdc-arrow-dim') + ')');
 
 				// Says where it comes from when pointed at. Clicking one opened
 				// the Wiring panel until 5 Nov; the wiring is now changed by
@@ -4482,6 +4546,8 @@ TDCTournamentNav.panel('draw', () => {
 	// socket that dropped in the night cannot leave a stale draw on the wall;
 	// fitted again when the screen changes size (a frame resized, a TV turned).
 	if (tv) {
+		// Errors clear themselves after 5 s, as on the follow page (UV, 2 Dec; TDC.fadeErrors).
+		TDC.fadeErrors(document.body, 5000);
 		setInterval(() => { if (document.visibilityState === 'visible') onLiveChange(null); }, TV_EVERY);
 		let tvResize = 0;
 		window.addEventListener('resize', () => {

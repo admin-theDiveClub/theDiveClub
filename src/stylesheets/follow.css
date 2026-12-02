@@ -21,9 +21,13 @@ main { min-height: 0; }
 		max(clamp(0.75rem, 2.5vmin, 2.5rem), env(safe-area-inset-right, 0px))
 		max(clamp(0.75rem, 2.5vmin, 2.5rem), env(safe-area-inset-bottom, 0px))
 		max(clamp(0.75rem, 2.5vmin, 2.5rem), env(safe-area-inset-left, 0px));
-	/* Tall (portrait): the side on top, the main part under it. */
+	/* Tall (portrait): the side on top, the main part under it. The status
+	   line gets a row of its own only while it shows (an implicit row): a
+	   row kept for it empty left a gap's height under the table, the margin
+	   below larger than the sides' (UV, 2 Dec: "Margins above and below the
+	   table are a bit big. Make consistant with left and right"). */
 	grid-template-columns: minmax(0, 1fr);
-	grid-template-rows: auto minmax(0, 1fr) auto;
+	grid-template-rows: auto minmax(0, 1fr);
 }
 /* Wide (landscape): the side on the left, under a quarter of the width (UV,
    28 Nov: the QR and the side smaller, leaving the screen to the entrants
@@ -31,9 +35,9 @@ main { min-height: 0; }
 @media (orientation: landscape) {
 	.fw {
 		grid-template-columns: minmax(0, 1fr) minmax(0, 3.5fr);
-		grid-template-rows: minmax(0, 1fr) auto;
+		grid-template-rows: minmax(0, 1fr);
 	}
-	.fw-status { grid-column: 1 / -1; }
+	.fw > .status { grid-column: 1 / -1; }
 }
 
 /* ─── The side ─── */
@@ -98,10 +102,9 @@ main { min-height: 0; }
 	gap: 0.2em;
 	font-size: calc(clamp(0.8rem, 2.2vmin, 1.6rem) * var(--fw-side, 1));
 }
-/* A detail is a line of text, so a long one (the date, in the narrower side)
-   wraps after its label rather than leaving the label alone on a line. */
+/* A detail is its value alone, a line of text that wraps (UV, 2 Dec: the
+   Where, When… labels removed; tournament-follow.js, fact). */
 .fw-facts li { display: block; }
-.fw-fact-label { color: var(--text-muted); margin-right: 0.5em; }
 /* Tall: the details run on in a line that wraps, to keep the main part tall.
    A short screen (a phone on its side) the same, to leave the QR room. */
 @media (orientation: portrait), (max-height: 600px) {
@@ -177,20 +180,24 @@ main { min-height: 0; }
 }
 .fw-bracket[hidden] { display: none; }
 
-.fw-status:empty { display: none; }
-.fw-status { margin: 0; }
+/* By its place, not .fw-status: TDC.error and TDC.status set its class
+   outright ("status error"), and the line, empty again, then stayed in the
+   grid (TDC.fadeErrors empties it on a TV). */
+.fw > .status:empty { display: none; }
+.fw > .status { margin: 0; }
 
 /* The clock (UV, 28 Nov: "a small clock animation to the bottom right corner
-   of the screen to show when the next update is going to happen"): a small
-   ring in the corner's margin, its green arc and hand going once round
+   of the screen to show when the next update is going to happen"; 2 Dec:
+   "Let the reload animated icon sit in the top left of the page rather than
+   bottom right"): a small ring in the top-left corner's margin, its green arc and hand going once round
    between one read and the next (tournament-follow.js, tick; --fw-every is
    the time between reads). Takes no taps. */
 .fw-clock {
 	--fw-clock: clamp(12px, 2.2vmin, 28px);
 	--fw-edge: clamp(0.75rem, 2.5vmin, 2.5rem);
 	position: fixed;
-	right: max(4px, calc((var(--fw-edge) - var(--fw-clock)) / 2), env(safe-area-inset-right, 0px));
-	bottom: max(4px, calc((var(--fw-edge) - var(--fw-clock)) / 2), env(safe-area-inset-bottom, 0px));
+	left: max(4px, calc((var(--fw-edge) - var(--fw-clock)) / 2), env(safe-area-inset-left, 0px));
+	top: max(4px, calc((var(--fw-edge) - var(--fw-clock)) / 2), env(safe-area-inset-top, 0px));
 	width: var(--fw-clock);
 	height: var(--fw-clock);
 	pointer-events: none;
@@ -243,22 +250,34 @@ main { min-height: 0; }
 .fw-balls { z-index: 2; }
 .fw-hero canvas,
 .fw-balls canvas { display: block; width: 100%; height: 100%; }
-/* The entrants and the bracket kept inside the cushions (--fw-cloth: the
-   rails and pockets' reach). */
-.fw-main { --fw-cloth: clamp(2.25rem, 7vmin, 5rem); }
-.fw-entrants { inset: var(--fw-cloth); padding: 0; }
+/* The entrants and the bracket on the cloth, out to the cushions (UV, 2 Dec:
+   "Content should not be cut off before the edges of the table"; "Allow
+   content to have less margin between table edge and content"). --bed-*:
+   the cushions' noses from the panel's edges, as hero.js reports them
+   (tournament-follow.js, placeOnCloth); --fw-cloth, a guess at the rails'
+   reach, only until the table is laid out. --fw-pad keeps the entrants off
+   the cushions; the bracket keeps its own (bracket.css, html.draw-tv). */
+.fw-main {
+	--fw-cloth: clamp(2.25rem, 7vmin, 5rem);
+	--fw-t: var(--bed-top, var(--fw-cloth));
+	--fw-r: var(--bed-right, var(--fw-cloth));
+	--fw-b: var(--bed-bottom, var(--fw-cloth));
+	--fw-l: var(--bed-left, var(--fw-cloth));
+	--fw-pad: clamp(0.5rem, 1.5vmin, 1.25rem);
+}
+.fw-entrants { inset: var(--fw-t) var(--fw-r) var(--fw-b) var(--fw-l); padding: var(--fw-pad); }
 /* A frame given its size outright: left at auto it takes a frame's own
    300 x 150, and the bracket is fitted to that. */
 .fw-bracket {
-	inset: var(--fw-cloth) auto auto var(--fw-cloth);
-	width: calc(100% - 2 * var(--fw-cloth));
-	height: calc(100% - 2 * var(--fw-cloth));
+	inset: var(--fw-t) auto auto var(--fw-l);
+	width: calc(100% - var(--fw-l) - var(--fw-r));
+	height: calc(100% - var(--fw-t) - var(--fw-b));
 }
 .fw-main.is-preview .fw-entrants { right: 62%; }
-.fw-main.is-preview .fw-bracket { left: 38%; width: calc(62% - var(--fw-cloth)); }
+.fw-main.is-preview .fw-bracket { left: 38%; width: calc(62% - var(--fw-r)); }
 @media (orientation: portrait) {
-	.fw-main.is-preview .fw-entrants { right: var(--fw-cloth); bottom: 58%; }
-	.fw-main.is-preview .fw-bracket { left: var(--fw-cloth); top: 42%; width: calc(100% - 2 * var(--fw-cloth)); height: calc(58% - var(--fw-cloth)); }
+	.fw-main.is-preview .fw-entrants { right: var(--fw-r); bottom: 58%; }
+	.fw-main.is-preview .fw-bracket { left: var(--fw-l); top: 42%; width: calc(100% - var(--fw-l) - var(--fw-r)); height: calc(58% - var(--fw-b)); }
 }
 
 /* ─── The league follow page (UV, 30 Nov; /leagues/follow/,
