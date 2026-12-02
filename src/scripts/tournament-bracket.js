@@ -861,6 +861,22 @@ TDCTournamentNav.panel('draw', () => {
 		// 27 Nov (UV), in both views: a draft saved on every press, as Rounds'
 		// (saveRoundScore). The Enter score form, with its reason, went.
 
+		// Clear result (UV, 2 Dec; tdc_clear_fixture_result): its players back
+		// out, the matches that sent them reopened, its own result and whoever
+		// it put through taken back. On a match with a score, frames or a
+		// card; and on one whose players came from a match before it, or
+		// were placed by hand past a knockout's first round, played or not.
+		const played = f.match_id && (f.overridden || f.home_frames || f.away_frames
+			|| (f.card_state && f.card_state !== 'in_progress'));
+		const fed = (s, e) => (s === 'winner_of' || s === 'loser_of') && !!e;
+		const knockout = !!tournament && ['single_elimination', 'double_elimination', 'groups_knockout'].includes(tournament.format);
+		const byHand = knockout && f.bracket === 'main' && f.round > 1
+			&& (f.home_source === 'entrant' || f.away_source === 'entrant');
+		if (!f.advanced_entrant_id && (played || fed(f.home_source, f.home_entrant_id)
+			|| fed(f.away_source, f.away_entrant_id) || byHand)) {
+			row.append(action('clear-result', f.fixture_id, 'Clear result', 'btn-danger'));
+		}
+
 		// Undoing an award. Not offered for a bye, which is a fact about the
 		// shape of the draw rather than a decision anybody made.
 		if (f.advanced_entrant_id && f.advance_reason !== 'bye') {
@@ -2942,6 +2958,17 @@ TDCTournamentNav.panel('draw', () => {
 					else if (s1 >= hi + room) { edge = hi; hook = 'hook'; }
 					else if (Math.abs(s1 - lo) <= row) { edge = lo; hook = 'over'; }
 					else if (Math.abs(s1 - hi) <= row) { edge = hi; hook = 'over'; }
+					// Into the edge on its own player's side (UV, 2 Dec: "See
+					// arrows leading to wrong location"): the top player by the
+					// top, the bottom player by the bottom. The nearer edge alone
+					// sent both of a card level with its feeders into one edge;
+					// where the nearer is the other player's, it comes in from
+					// the side at its own player's row (arrowIn), as before 28
+					// Nov. Going over to the far edge crossed the final's heading.
+					if (edge !== null && across && edge !== (which === 'home' ? lo : hi)) {
+						edge = null;
+						hook = '';
+					}
 					if (edge !== null) {
 						topEdge = edge === lo;
 						// The middle of the card's top or bottom edge (UV, 28 Nov:
@@ -3891,6 +3918,13 @@ TDCTournamentNav.panel('draw', () => {
 			if (data.award_cleared && data.award_cleared.entrant) {
 				lines.push(`Clears the bye that sent ${data.award_cleared.entrant} through.`);
 			}
+			// A match on it no longer stops a rewire (UV, 2 Dec: "I should be
+			// able to re-wire as well"): it is deleted, its result taken back.
+			if (data.match_removed) {
+				lines.push(`Deletes the match on ${fixtureName(f.bracket, f.round, f.position)}`
+					+ (data.unwound && data.unwound.slots_emptied > 0
+						? ', and whoever it put through comes out of later rounds.' : '.'));
+			}
 		}
 		if (data.scored) {
 			const s = data.scored;
@@ -4477,12 +4511,21 @@ TDCTournamentNav.panel('draw', () => {
 			return;
 		}
 
-		if (button.dataset.act === 'undo-award') {
-			write('Undoing', () =>
-				supabaseClient.rpc('tdc_set_fixture', {
-					p_fixture_id: id,
-					p_clear_advance: true
-				}));
+		// Clear result steps back (UV, 2 Dec; tdc_clear_fixture_result): its
+		// players out, the matches before it reopened, its result and whoever
+		// it put through taken back. Undo on an award only goes forward
+		// (p_back false): the award and whoever it put through. Undo was
+		// tdc_set_fixture clearing the award alone, which left its winner on.
+		if (button.dataset.act === 'clear-result' || button.dataset.act === 'undo-award') {
+			const f = fixtures.find((x) => x.fixture_id === id);
+			const name = f ? fixtureName(f.bracket, f.round, f.position) : 'this match';
+			const back = button.dataset.act === 'clear-result';
+			const firstRound = !f || f.round === 1 || f.bracket === 'group';
+			if (!confirm(back && !firstRound
+				? 'Clear ' + name + '? Its players go back out, the matches that sent them reopen at 0-0, and whoever it put through comes out of later rounds. Any match started in those places is deleted.'
+				: 'Clear the result of ' + name + '? Whoever it put through comes out of later rounds, and any match started there is deleted.')) return;
+			write('Clearing the result', () =>
+				supabaseClient.rpc('tdc_clear_fixture_result', { p_fixture_id: id, p_back: back }));
 		}
 	}
 	els.bracket.addEventListener('click', onAction);

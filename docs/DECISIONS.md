@@ -114,3 +114,23 @@ These predate the log. They are recorded here because every one of them is a dec
 *Decided by UV:* "when auto-progress is on, the next round should start automatically when both players are known in a match". This replaces the earlier entry today, "A player arriving in a round under way starts their match", whose limit to a round already under way was Claude's narrowing, not UV's: it left the first match of each new round, and every final, waiting for the director.
 *Claude's, said to UV:* a player who got there on a bye is not an arrival, so two bye players meet only when the director starts them (otherwise a round-2 match would start as the draw is made); a match ready from the draw and held back for tables stays held.
 *Touches:* migration `20261202120620_resolve_starts_arrivals_any_round`, test `138` rewritten; `docs/systems/tournaments.md`.
+
+## 2026-12-02 — Clear result
+
+*Decided by UV:* the director needs a way to undo a result and the progression with it, to reset a tournament to any state match by match; Send back (which only reopens the card) stays, and this is a new button. "Don't be so precious about deleting results since they can be put in manually again afterwards."
+*Claude's, said to UV and gone ahead with:* the match is emptied in place (the league night reset's pattern, so links keep working) rather than deleted; later matches that lose a player are deleted outright, not detached as the cascade does; one plain confirm, no reason; a hand-placed slot is left alone; Undo on a walkover gets the same unwinding (Claude's recommendation; UV's "Go" taken as yes).
+*Rejected:* reusing `tdc_cascade_draw`, which detaches rather than deletes and works from drift across the whole draw rather than from the one match.
+*Touches:* migration `20261202123901_clear_fixture_result`, test `140`; `tournament-bracket.js`; `docs/systems/tournaments.md`.
+
+## 2026-12-02 — Clear result steps back; a match can be rewired
+
+*Decided by UV:* Clear result goes back a step, not only forward: on a match, its players come back out, the matches that sent them are reopened, and the draw is fixed where players were placed by hand ("doesn't push the progression back or fix the broken draw"); and the director can rewire a slot that has a match on it ("I should be able to re-wire as well"). This replaces part of 22 Oct's "a fixture with a match is refused outright".
+*Claude's, said to UV and gone ahead with:* a slot placed by hand past a knockout's first round is wired back to the match of the round before whose winner feeds nothing (placing by hand keeps no record of the old source); a bye stays a bye; the walkover's Undo only goes forward; a match on a rewired slot is deleted with its result taken back, and the question says so.
+*Touches:* migration `20261202125705_clear_result_steps_back`, test `140`; `tournament-bracket.js`; `docs/systems/tournaments.md`.
+
+
+## 2026-12-02 — How to score
+
+*Decided by UV:* a player opening the scorecard is shown where to tap, one thing at a time, each tap moving on: the lag, then the score, then undo, then the stage to start scoring. It shows only once, and can be shown again from the nav menu.
+*Claude's, said to UV and gone ahead with:* "once" is per device (`localStorage`), not per account, which would need a migration; only players who can score see it, not watchers; the lag step is skipped when the lag is not being asked; the words and their look (the message pill); the menu row shows on the match page only. UV's last instruction was cut off ("Click anywhere to…"); the last tap closes it.
+*Touches:* `match.js`, `match.css`, `match/index.html`, `nav.html`, `nav.js`, `nav.css`, `ring-status.js` (the `help` icon); `docs/systems/matches.md`.
