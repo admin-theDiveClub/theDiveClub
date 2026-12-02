@@ -1,14 +1,15 @@
--- A player moved into a round already under way starts their match
--- (migration 20261202101645, UV 2 Dec): tdc_resolve_draw starts a match a
--- result has just made ready when another match of its round is started;
--- a round with nothing started, and a match the director is holding back,
--- are left alone.
-
+-- With auto-progress on, a match a result gives both players starts by
+-- itself, in any round (migration 20261202120620, UV 2 Dec; it replaces
+-- 20261202101645's "only in a round already under way"). A match ready from
+-- the draw and held back by the director is left alone; two players who both
+-- had byes are not arrivals and wait; manual progression starts nothing.
 begin;
 \ir _helpers.psql
-select plan(8);
+select plan(12);
 
 select tests.create_user('Ria Dee') as dee \gset
+
+-- ─── Eight players, auto-progress ───
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Arrival Night', tests.rules()) as t \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t', array['Ann', 'Ben', 'Cat', 'Dan', 'Eve', 'Fay', 'Gus', 'Hal']);
@@ -23,6 +24,7 @@ select f.id as q3 from public.tbl_tournament_fixtures f where f.tournament_id = 
 select f.id as q4 from public.tbl_tournament_fixtures f where f.tournament_id = :'t' and f.bracket = 'main' and f.round = 1 and f.position = 4 \gset
 select f.id as s1 from public.tbl_tournament_fixtures f where f.tournament_id = :'t' and f.bracket = 'main' and f.round = 2 and f.position = 1 \gset
 select f.id as s2 from public.tbl_tournament_fixtures f where f.tournament_id = :'t' and f.bracket = 'main' and f.round = 2 and f.position = 2 \gset
+select f.id as fin from public.tbl_tournament_fixtures f where f.tournament_id = :'t' and f.bracket = 'main' and f.round = 3 and f.position = 1 \gset
 
 -- Three quarter-finals started; the fourth held back (no table yet).
 select tests.sign_in(:'dee');
@@ -35,43 +37,96 @@ select public.tdc_resolve_draw(:'t');
 select is((select match_id from public.tbl_tournament_fixtures where id = :'q4'), null,
 	'a match ready from the draw and held back is not started');
 
--- 2-3. Both first semi-final players arrive while round 2 has nothing
--- started: the semi-final is ready but not started.
+-- 2-4. Both semi-final 1 players arrive with nothing in round 2 started: it
+-- starts, between the two of them.
 select public.tdc_set_match_override(:'m1', 5, 2, 'Entered on the draw', 'final');
 select public.tdc_set_match_override(:'m2', 5, 3, 'Entered on the draw', 'final');
-select public.tdc_resolve_draw(:'t');
-select ok((select home_entrant_id is not null and away_entrant_id is not null from public.tbl_tournament_fixtures where id = :'s1'),
-	'both semi-final 1 players have arrived');
-select is((select match_id from public.tbl_tournament_fixtures where id = :'s1'), null,
-	'a round with nothing started is not started by an arrival');
+select is((public.tdc_resolve_draw(:'t')->>'matches_created')::integer, 1,
+	'resolve says it started one match');
+select isnt((select match_id from public.tbl_tournament_fixtures where id = :'s1'), null,
+	'the first match of a new round starts when both players are known');
+select ok((select m.home_player_id is not null and m.away_player_id is not null
+		from public.tbl_tournament_fixtures f join public.tbl_matches m on m.id = f.match_id
+		where f.id = :'s1'),
+	'the match has both players');
 
--- The director starts semi-final 1, and the fourth quarter-final.
-select public.tdc_create_fixture_match(:'s1') as ms1 \gset
-select public.tdc_create_fixture_match(:'q4') as m4 \gset
+-- 5. Resolving again starts nothing more.
+select is((public.tdc_resolve_draw(:'t')->>'matches_created')::integer, 0,
+	'a second resolve starts nothing');
 
--- 4. One player arrives in semi-final 2: not ready, not started.
+-- 6. One player arrives in semi-final 2: not ready, not started.
 select public.tdc_set_match_override(:'m3', 5, 1, 'Entered on the draw', 'final');
 select public.tdc_resolve_draw(:'t');
 select is((select match_id from public.tbl_tournament_fixtures where id = :'s2'), null,
 	'one player arriving does not start the match');
 
--- 5-6. The second arrives, round 2 being under way: semi-final 2 starts, and
--- resolve counts it.
+-- 7. The held-back quarter-final is started and won: semi-final 2 starts.
+select public.tdc_create_fixture_match(:'q4') as m4 \gset
 select public.tdc_set_match_override(:'m4', 2, 5, 'Entered on the draw', 'final');
-select is((public.tdc_resolve_draw(:'t')->>'matches_created')::integer, 1,
-	'resolve says it started one match');
+select public.tdc_resolve_draw(:'t');
 select isnt((select match_id from public.tbl_tournament_fixtures where id = :'s2'), null,
-	'the second arrival in a started round starts the match');
+	'the second arrival starts the match');
 
--- 7. The started match is a real one between the two arrivals.
-select ok((select m.home_player_id is not null and m.away_player_id is not null
-		from public.tbl_tournament_fixtures f join public.tbl_matches m on m.id = f.match_id
-		where f.id = :'s2'),
-	'the match has both players');
+-- 8. Both semi-finals won: the final starts.
+select f.match_id as ms1 from public.tbl_tournament_fixtures f where f.id = :'s1' \gset
+select f.match_id as ms2 from public.tbl_tournament_fixtures f where f.id = :'s2' \gset
+select public.tdc_set_match_override(:'ms1', 5, 4, 'Entered on the draw', 'final');
+select public.tdc_set_match_override(:'ms2', 3, 5, 'Entered on the draw', 'final');
+select public.tdc_resolve_draw(:'t');
+select isnt((select match_id from public.tbl_tournament_fixtures where id = :'fin'), null,
+	'the final starts when both finalists are known');
+select tests.sign_out();
 
--- 8. Resolving again starts nothing more.
-select is((public.tdc_resolve_draw(:'t')->>'matches_created')::integer, 0,
-	'a second resolve starts nothing');
+-- ─── Five players: three byes ───
+-- Semi-final 1: Ann's bye against the one quarter-final played. Semi-final
+-- 2: two byes.
+select tests.sign_in(:'dee');
+select public.tdc_create_tournament('Bye Night', tests.rules()) as b \gset
+select count(*) from public.tdc_add_walk_in_entrants(:'b', array['Ann', 'Ben', 'Cat', 'Dan', 'Eve']);
+select tests.sign_out();
+update public.tbl_tournament_fixtures set home_entrant_id = null where tournament_id = :'b' and round > 1 and home_source_type = 'winner_of';
+update public.tbl_tournament_fixtures set away_entrant_id = null where tournament_id = :'b' and round > 1 and away_source_type = 'winner_of';
+select f.id as bq2 from public.tbl_tournament_fixtures f where f.tournament_id = :'b' and f.bracket = 'main' and f.round = 1 and f.position = 2 \gset
+select f.id as bs1 from public.tbl_tournament_fixtures f where f.tournament_id = :'b' and f.bracket = 'main' and f.round = 2 and f.position = 1 \gset
+select f.id as bs2 from public.tbl_tournament_fixtures f where f.tournament_id = :'b' and f.bracket = 'main' and f.round = 2 and f.position = 2 \gset
+
+-- 9-10. The byes go through; the two bye players' semi-final waits.
+select tests.sign_in(:'dee');
+select public.tdc_resolve_draw(:'b');
+select ok((select home_entrant_id is not null and away_entrant_id is not null from public.tbl_tournament_fixtures where id = :'bs2'),
+	'both bye players are in semi-final 2');
+select is((select match_id from public.tbl_tournament_fixtures where id = :'bs2'), null,
+	'two players who both had byes are not started by themselves');
+
+-- 11. Ann (a bye) waits in semi-final 1; the quarter-final's winner
+-- arrives and the match starts.
+select public.tdc_create_fixture_match(:'bq2') as bm2 \gset
+select public.tdc_set_match_override(:'bm2', 5, 0, 'Entered on the draw', 'final');
+select public.tdc_resolve_draw(:'b');
+select isnt((select match_id from public.tbl_tournament_fixtures where id = :'bs1'), null,
+	'a bye''s player starts when the winner arrives');
+select tests.sign_out();
+
+-- ─── Manual progression ───
+select tests.sign_in(:'dee');
+select public.tdc_create_tournament('Hand Night', tests.rules()) as h \gset
+select count(*) from public.tdc_add_walk_in_entrants(:'h', array['Ann', 'Ben', 'Cat', 'Dan']);
+select tests.sign_out();
+update public.tbl_tournaments set progression = 'manual' where id = :'h';
+update public.tbl_tournament_fixtures set home_entrant_id = null where tournament_id = :'h' and round > 1 and home_source_type = 'winner_of';
+update public.tbl_tournament_fixtures set away_entrant_id = null where tournament_id = :'h' and round > 1 and away_source_type = 'winner_of';
+select f.id as hq1 from public.tbl_tournament_fixtures f where f.tournament_id = :'h' and f.bracket = 'main' and f.round = 1 and f.position = 1 \gset
+select f.id as hq2 from public.tbl_tournament_fixtures f where f.tournament_id = :'h' and f.bracket = 'main' and f.round = 1 and f.position = 2 \gset
+
+-- 12. Both semi-finals won: nothing starts.
+select tests.sign_in(:'dee');
+select public.tdc_create_fixture_match(:'hq1') as hm1 \gset
+select public.tdc_create_fixture_match(:'hq2') as hm2 \gset
+select public.tdc_set_match_override(:'hm1', 5, 2, 'Entered on the draw', 'final');
+select public.tdc_set_match_override(:'hm2', 5, 3, 'Entered on the draw', 'final');
+select is((public.tdc_resolve_draw(:'h')->>'matches_created')::integer, 0,
+	'with manual progression nothing starts');
+select tests.sign_out();
 
 select * from finish();
 rollback;

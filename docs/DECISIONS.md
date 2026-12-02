@@ -108,3 +108,9 @@ These predate the log. They are recorded here because every one of them is a dec
 *Decided by UV:* in a tournament, a match set to Open to dispute, then locked locks by itself when it is won, and the winner goes through to the next round; the TD corrects it afterwards if needed. This replaces, for that case only, 15 Oct's "a finished match asks before submitting" (a mis-tap on the deciding frame now publishes, and the TD undoes it).
 *Claude's, said to UV:* only that mode (No approval needed still asks; UV not yet asked); the draw is moved by the submission itself, acting for the director (`tdc.draw_follow`), so no director page need be open; only on publishing, never on a frame edit, so 19 Oct's reason the resolver is not a trigger still holds; a failure to move the draw leaves the result standing and is shown on the match page.
 *Touches:* migration `20261202114924_tournament_submit_moves_draw`, test `139`; `match.js`; `docs/systems/matches.md`, `docs/systems/tournaments.md`.
+
+## 2026-12-02 — A match starts when a result gives it both players
+
+*Decided by UV:* "when auto-progress is on, the next round should start automatically when both players are known in a match". This replaces the earlier entry today, "A player arriving in a round under way starts their match", whose limit to a round already under way was Claude's narrowing, not UV's: it left the first match of each new round, and every final, waiting for the director.
+*Claude's, said to UV:* a player who got there on a bye is not an arrival, so two bye players meet only when the director starts them (otherwise a round-2 match would start as the draw is made); a match ready from the draw and held back for tables stays held.
+*Touches:* migration `20261202120620_resolve_starts_arrivals_any_round`, test `138` rewritten; `docs/systems/tournaments.md`.

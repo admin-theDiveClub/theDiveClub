@@ -22,7 +22,9 @@ returns void language plpgsql as $$
 declare v record;
 begin
 	for v in select id, home_entrant_id from public.tbl_tournament_fixtures
-		where tournament_id = p_t and bracket = p_bracket and match_id is null and advanced_entrant_id is null
+		-- A started match too (20261202120620: a match starts when a result
+		-- gives it both players); an award on an unplayed one replaces it.
+		where tournament_id = p_t and bracket = p_bracket and advanced_entrant_id is null
 			and home_entrant_id is not null and away_entrant_id is not null order by round, position
 	loop
 		perform public.tdc_set_fixture(p_fixture_id => v.id, p_advanced_entrant_id => v.home_entrant_id, p_advance_reason => 'decision');
