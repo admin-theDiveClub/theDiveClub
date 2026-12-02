@@ -1302,3 +1302,8 @@ html.draw-tv .bracket-fixture:has(.bracket-seg.fx-state-complete)    { --tv-line
 .bracket-table-pick .tdc-drop-button svg { width: 1em; height: 1em; }
 .bracket-table-pick .tdc-drop-value { white-space: nowrap; max-width: none; }
 .tables-summary { margin: var(--space-2) 0 0; }
+
+/* The draw has moved on (UV, 2 Dec): the card is a fold, closed when the page
+   opens. The fold's own gap below would double the card's padding. */
+.drift-panel > .set-group { margin-bottom: 0; }
+.drift-panel > .set-group > .btn-row { margin-bottom: 0; }

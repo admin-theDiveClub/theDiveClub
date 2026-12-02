@@ -446,7 +446,7 @@ UV, 20 Oct: with `progression: automatic` a change upstream cascades downstream 
 - The loop is bounded at ten passes. A bracket is finite and each pass settles at least one round; the bound exists so a wiring mistake cannot spin forever.
 - **A match between what are now the wrong two people is detached, not deleted.** Those frames were really played. The match survives on its own and the fixture goes back to needing one; deleting is `tdc_delete_match`, asked for deliberately. A walkover awarded to somebody no longer in the fixture is cleared.
 - With `progression: manual` it does nothing and says so — cascading would be the system overruling the TD, which is the opposite of what that setting is for.
-- The bracket page shows the rehearsal as a panel listing each change, names how many already-played matches would come out of the draw, and only then offers the button.
+- Run the draw shows the rehearsal as a card, **The draw has moved on**, listing each change, naming how many already-played matches would come out of the draw, and only then offering Update the draw. **The card is a fold, closed when the page opens** (UV, 2 Dec; a `details.set-group` inside the `.panel`); once opened it stays open across the page's re-reads.
 - Verified on a throwaway Postgres with a fully played 8-player bracket: overriding fixture 1-1 the other way, the rehearsal reported the semi-final and final changes and two published matches to detach, and left the database untouched; applying it reseated the semi, emptied the final, kept both detached matches with their frames (7 matches before, 8 after — one new semi, nothing deleted), left a hand-placed entrant alone, and did nothing at all under manual progression.
 
 
