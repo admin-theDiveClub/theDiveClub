@@ -239,6 +239,8 @@
 .nav-scan { margin-bottom: 1rem; border-top: 1px solid var(--border-color); padding-top: 0.75rem; }
 .nav-scan:has(~ .nav-menu-row:not([hidden])) { margin-bottom: 0; }
 .nav-reload { margin-bottom: 1rem; }
+.nav-howto { margin-bottom: 1rem; }
+.nav-howto:has(~ .nav-menu-row:not([hidden])) { margin-bottom: 0; }
 /* "Get the app" is a link, so it drops a link's underline (13 Nov). */
 a.nav-menu-row { text-decoration: none; }
 .nav-get-app-row { margin-bottom: 1rem; }

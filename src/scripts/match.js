@@ -1602,6 +1602,7 @@
 	function renderStage() {
 		// The frame in play and what the match is played to, in the ring
 		paintRingIcon();
+		tourRow();   // How to score in the nav menu, while it could show
 
 		if (overlayMode === null) els.overlay.hidden = true;
 		// The lag, asked on the yellow pill while nobody knows who breaks
@@ -2125,11 +2126,18 @@
 		sizeTable(els.wideTable, els.wideScroll);
 	}
 
+	// Slide to undo shows with a frame to undo, to whoever can score, and
+	// during the walk-through's undo step though nothing is played yet
+	function undoRowHidden() {
+		const tourUndo = !!tour && !!tour.steps[tour.i] && !!tour.steps[tour.i].undo;
+		return (MATCH.frames.length === 0 || !canEdit) && !tourUndo;
+	}
+
 	function renderHistory() {
 		// The cells are about to be replaced, so an anchor into them is stale.
 		if (cellMenuOpen) closeCellMenu();
 		const n = MATCH.frames.length;
-		els.undoRow.hidden = n === 0 || !canEdit;
+		els.undoRow.hidden = undoRowHidden();
 		els.undoSlide.dataset.label = n ? `Slide to undo frame ${n}` : 'Slide to undo the last frame';
 		renderTallTable();
 		renderWideTable();
@@ -2620,6 +2628,141 @@
 			title: () => MATCH.home.name + ' v ' + MATCH.away.name
 		});
 		return b;
+	}
+
+	// ─── How to score: the walk-through (UV, 2 Dec) ──────────────────
+	// The first time a player who can score opens a live match on this
+	// device, the screen dims round one thing at a time, its words beside
+	// it: the lag rings (only while the lag is asked), the scores, slide to
+	// undo (the page scrolls down to it, shown though no frame is played
+	// yet), then the stage again. A tap anywhere moves on and the last one
+	// closes it; nothing under it can be pressed meanwhile. Remembered on
+	// the device (TOUR_KEY) as soon as it shows; "How to score" in the nav
+	// menu (nav.js, 'tdc-howto') shows it again while it could show.
+	const TOUR_KEY = 'tdc.match.tour';
+	const tourEls = {
+		box: el('mv-tour'), hole: el('mv-tour-hole'), say: el('mv-tour-say'),
+		q: el('mv-tour-q'), hint: el('mv-tour-hint')
+	};
+	const howtoRow = document.getElementById('nav-howto');
+	let tour = null;   // { steps, i, frame } while it is up
+
+	const tourPossible = () => !!MATCH && canEdit && !matchOver() && !els.matchPage.hidden;
+	function tourRow() {
+		if (howtoRow) howtoRow.hidden = !tourPossible();
+	}
+
+	function tourSteps() {
+		const steps = [];
+		if (stageAsk === 'lag') {
+			const schedule = MATCH.rules.break_determination === 'by_schedule';
+			steps.push({
+				q: schedule ? 'Tap the player who breaks first' : 'Tap the player who won the lag',
+				parts: () => [els.yellow, els.choices.home, els.choices.away], shape: () => els.yellow, view: els.stage
+			});
+		}
+		steps.push({ q: 'Tap a player\'s score to give them the frame', parts: () => [els.pill], shape: () => els.pill, view: els.stage });
+		const slide = () => els.undoRow.querySelector('.tdc-slide') || els.undoRow;
+		steps.push({ q: 'Slide to take back the last frame', parts: () => [slide()], shape: slide, view: els.undoRow, undo: true });
+		steps.push({ q: 'You\'re ready. Start scoring', parts: () => [els.stage], pad: 0, view: els.stage, last: true });
+		return steps;
+	}
+
+	function startTour() {
+		if (!tourEls.box) { TDC.error(AREA, 'the walk-through is missing from the page.', null, els.stageStatus); return; }
+		if (tour) return;
+		if (overlayMode === 'more') closeOverlay();
+		tour = { steps: tourSteps(), i: -1, frame: 0 };
+		// Lands on its first place at once, rather than flying in from the corner
+		tourEls.box.setAttribute('data-still', '');
+		tourEls.box.setAttribute('data-shown', '');
+		nextTourStep();
+		tourEls.box.focus({ preventScroll: true });
+		tour.frame = requestAnimationFrame(placeTour);
+		requestAnimationFrame(() => requestAnimationFrame(() => tourEls.box.removeAttribute('data-still')));
+	}
+
+	function nextTourStep() {
+		if (!tour) return;
+		tour.i++;
+		const step = tour.steps[tour.i];
+		if (!step) { endTour(); return; }
+		els.undoRow.hidden = undoRowHidden();
+		tourEls.q.textContent = step.q;
+		tourEls.hint.textContent = step.last ? 'Tap anywhere to start' : 'Tap anywhere to continue';
+		step.view.scrollIntoView({ block: step.undo ? 'center' : 'start', behavior: lessMotion() ? 'auto' : 'smooth' });
+	}
+
+	function endTour() {
+		if (!tour) return;
+		cancelAnimationFrame(tour.frame);
+		tour = null;
+		tourEls.box.removeAttribute('data-shown');
+		els.undoRow.hidden = undoRowHidden();
+	}
+
+	// Every frame while it is up: the hole round the step's parts, wherever a
+	// scroll, a turn of the phone or a redraw has put them; the words above
+	// it, else below it, else at the foot of the screen.
+	function placeTour() {
+		if (!tour) return;
+		const step = tour.steps[tour.i];
+		const rects = step.parts().map((p) => p.getBoundingClientRect()).filter((r) => r.width && r.height);
+		if (rects.length) {
+			const pad = step.pad ?? 8;
+			const l = Math.min(...rects.map((r) => r.left)) - pad;
+			const t = Math.min(...rects.map((r) => r.top)) - pad;
+			const r = Math.max(...rects.map((r) => r.right)) + pad;
+			const b = Math.max(...rects.map((r) => r.bottom)) + pad;
+			const hole = tourEls.hole.style;
+			hole.left = l + 'px';
+			hole.top = t + 'px';
+			hole.width = (r - l) + 'px';
+			hole.height = (b - t) + 'px';
+			// the corners of the thing it is round, the pad further out
+			const corner = step.shape ? parseFloat(getComputedStyle(step.shape()).borderTopLeftRadius) || 0 : 0;
+			hole.borderRadius = corner ? Math.min(corner + pad, (r - l) / 2, (b - t) / 2) + 'px' : '0';
+			const gap = 12;
+			const edge = 8;
+			const sh = tourEls.say.offsetHeight;
+			const vh = window.innerHeight;
+			let top;
+			if (t - gap - sh >= edge) top = t - gap - sh;
+			else if (b + gap + sh <= vh - edge) top = b + gap;
+			else top = vh - sh - edge;   // at the screen's foot, clear of the scores
+			tourEls.say.style.top = Math.max(edge, top) + 'px';
+		}
+		tour.frame = requestAnimationFrame(placeTour);
+	}
+
+	if (tourEls.box) {
+		tourEls.box.addEventListener('click', (e) => { e.stopPropagation(); nextTourStep(); });
+		tourEls.box.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endTour(); }
+			else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nextTourStep(); }
+		});
+	}
+	document.addEventListener('tdc-howto', () => { if (tourPossible()) startTour(); });
+
+	// Once per device, after the loading screen has gone, and only while
+	// nothing else is asked over the stage (left for the next visit if so)
+	function tourOnce() {
+		let seen = false;
+		try { seen = localStorage.getItem(TOUR_KEY) === 'seen'; } catch { /* no storage: shown each visit */ }
+		if (seen || !tourPossible() || overlayMode !== null) return;
+		try { localStorage.setItem(TOUR_KEY, 'seen'); } catch { /* shown again next visit */ }
+		startTour();
+	}
+	function whenLoaderDown() {
+		return new Promise((done) => {
+			if (typeof TDCLoader === 'undefined' || !TDCLoader.up) { done(); return; }
+			const on = (e) => {
+				if (e.detail && e.detail.up) return;
+				document.removeEventListener('tdc-loader', on);
+				done();
+			};
+			document.addEventListener('tdc-loader', on);
+		});
 	}
 
 	function showPicker(side) {
@@ -4190,6 +4333,8 @@
 		const was = !els.resultView.hidden;
 		els.resultView.hidden = !show;
 		els.matchPage.hidden = show;
+		if (show) endTour();
+		tourRow();
 		document.documentElement.classList.toggle('rv-on', show);
 		if (!show) {
 			// Back to the stage (a dispute): the stats go home
@@ -5398,7 +5543,11 @@
 
 		// Anything left over from a previous visit goes now.
 		if (!isOffline() && queuedCount()) flushQueue();
-	})(), 'Match');
+	})(), 'Match').then(
+		// How to score, the first time on this device (the walk-through)
+		() => whenLoaderDown().then(tourOnce),
+		() => { /* a failed start is said by the loading screen */ }
+	);
 
 	// ─── The dots, always on the ring (UV, 30 Oct) ─────────────────────
 	// Every network call on this page is shown by the dots on the info ring

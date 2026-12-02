@@ -145,6 +145,11 @@
 	makeRing('menu', 'nav-menu-ring', ['menu', 'cross'], { menu: 'Menu', cross: 'Close the menu' });
 	makeRing('user', 'nav-profile-icon', ['user'], { user: 'Account' });
 
+	// How to score (UV, 2 Dec): shown by match.js on the match page only. Its
+	// icon is made the first time the menu opens with it showing, since
+	// nothing measures a hidden icon reliably.
+	const howtoBtn = document.getElementById('nav-howto');
+
 	// --- Hamburger menu open/close ---
 	// The three lines become a cross while it is open. Shut, it folds the
 	// notifications away, so the menu always opens on its rows.
@@ -157,6 +162,10 @@
 			if (rings.bell) rings.bell.drawIn();
 			if (rings.reload) rings.reload.drawIn();
 			if (rings.scan) rings.scan.drawIn();
+			if (howtoBtn && !howtoBtn.hidden) {
+				const howto = makeRing('howto', 'nav-howto-ring', ['help'], { help: 'How to score' });
+				if (howto) howto.drawIn();
+			}
 		} else {
 			closeNotifications();
 		}
@@ -176,6 +185,14 @@
 				return;
 			}
 			TDCScan.open();
+		});
+	}
+
+	// The menu shuts and the match page (match.js) shows its walk-through.
+	if (howtoBtn) {
+		howtoBtn.addEventListener('click', () => {
+			setMenu(false);
+			document.dispatchEvent(new CustomEvent('tdc-howto'));
 		});
 	}
 

@@ -249,6 +249,21 @@ UV wanted to show players how scoring works before a league night, and the lag p
 - Left alone: the overlay for whose a special win is, the table picker, who is at the table, the ⋯ pop-up and the history table's edits.
 - **Checked, 30 Nov**, the built page on the local Supabase copy (two accounts and a watcher, a race to 2 with breaks tracked and no lag winner, and one under Pre-determined), headless Chrome at 420×860, 375×667 and 844×390: both rings and the question show, the overlay stays hidden, a tap on away's ring saves `first_break_side = away` and the break ring stands at away's end with the question gone, the watcher's rings are disabled and a tap changes nothing, Pre-determined reads "Who breaks this frame?", no script errors. Again with the names, the away player renamed "Christopher Montgomery" on the local copy: on two lines inside the ring at all three sizes.
 
+### How to score: the walk-through, 2 Dec (UV; no migration)
+A player opening the scorecard had nothing to tell them where to tap. The first time a player who can score opens a live match **on this device**, the walk-through shows over the whole screen (`#mv-tour`, `match.js` "How to score"; styles at the foot of `match.css`).
+
+- **Four steps, a tap anywhere for the next.** The screen dims round one thing at a time (a see-through box whose huge shadow is the dimming, `.mv-tour-hole`, its corners the thing's own), its words in the message pill's look (`.mv-tour-say`) above it, else below it, else at the screen's foot, with "Tap anywhere to continue" under them:
+  | Step | Lit | Words |
+  |---|---|---|
+  | Lag (only while the lag is asked, `stageAsk === 'lag'`) | The yellow pill and its two name rings | Tap the player who won the lag (who breaks first, under Pre-determined) |
+  | Score | The green pill | Tap a player's score to give them the frame |
+  | Undo | Slide to undo, the page scrolled down to it; shown though no frame is played yet (`undoRowHidden`, which `renderHistory` asks too) | Slide to take back the last frame |
+  | Stage | The stage, scrolled back up | You're ready. Start scoring · "Tap anywhere to start", and that tap closes it |
+- **Nothing under it can be pressed** while it is up: the layer takes every tap and stops it. Escape closes it; Enter or Space moves on. The hole follows its target every frame (`placeTour`), so a scroll, a turn of the phone or a redraw cannot leave it behind; it glides between steps (not with less motion).
+- **Once per device**: `localStorage` `tdc.match.tour` is set to `seen` as soon as it shows. It waits for the loading screen to go (`whenLoaderDown`) and does not show while something else is asked over the stage (the table, who is at the table), leaving it for the next visit.
+- **How to score in the nav menu** (`#nav-howto`, the `help` ring icon, under Scan a code): shown by `match.js` only while the walk-through could show (`tourRow`: a player who can score, a live match, the stage showing), so on no other page. `nav.js` closes the menu and sends `tdc-howto`; the walk-through starts from its first step, the More pop-up closed first.
+- Not for someone watching, a finished match, or the captain's team scorecard.
+
 ### The new match page (`src/match-v2/`, `scripts/match-v2.js`, `stylesheets/match-v2.css`, 30 Oct)
 - **Superseded the same day** (UV, 30 Oct): rebuilding `match.js` inside v2 kept drifting from its behaviour, so its look was put onto `/match/` instead (above). What follows records how the look was designed; v2's own behaviour notes no longer describe any page. `/match-v2/`, `match-v2.js` and `match-v2.css` are for UV to delete.
 - **Being built to replace `/match/`** (UV, 30 Oct: "I don't like the current one"), beside it, with the old page kept as the reference. When it is done it takes the `/match/` address and `match.js` / `match.css` are deleted. The address is `/match-v2/?id=<uuid>`.
