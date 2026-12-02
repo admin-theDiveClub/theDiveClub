@@ -1550,7 +1550,7 @@ TDCTournamentNav.panel('draw', () => {
 			drawArrows();
 			if (fitOnOpen) {
 				fitOnOpen = false;
-				requestAnimationFrame(() => requestAnimationFrame(fitAll));
+				fitOnceFontsCome();
 			}
 			return;
 		}
@@ -1630,11 +1630,22 @@ TDCTournamentNav.panel('draw', () => {
 		// re-read, so a live update never moves the draw.
 		if (fitOnOpen) {
 			fitOnOpen = false;
-			requestAnimationFrame(() => requestAnimationFrame(fitAll));
+			fitOnceFontsCome();
 		}
 	}
 	let bracketDrawn = false;
 	let fitOnOpen = true;
+	// The first fit waits for the fonts (2 Dec: on the live site the
+	// headings' font, Rushford Clean at 150%, came after the fit, the cards
+	// grew and the TV's draw ran off its foot; locally it is there at once,
+	// and a TV no longer re-fits on every read). Two frames first, so the
+	// draw is laid out and has asked for its fonts; fonts.ready then waits
+	// for them, or is ready at once when they are already here.
+	function fitOnceFontsCome() {
+		requestAnimationFrame(() => requestAnimationFrame(() => {
+			(document.fonts ? document.fonts.ready : Promise.resolve()).then(fitAll);
+		}));
+	}
 
 	// On a TV (&tv=1) the table fills the frame, as a bracket is fitted (28 Nov):
 	// zoomed to the largest that still shows every row and column, at most 3x.
