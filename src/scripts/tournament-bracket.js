@@ -47,7 +47,9 @@ TDCTournamentNav.panel('draw', () => {
 		populate: el('populate'), shuffle: el('shuffle'),
 		modes: el('draw-modes'), sections: el('draw-sections'), rounds: el('rounds'), table: el('draw-table'), knockoutRow: el('draw-knockout-row'), knockout: el('draw-knockout'), nextRound: el('draw-next-round'), viewGroup: el('view-group'),
 		share: el('bracket-share'),
-		offDraw: el('off-draw')
+		offDraw: el('off-draw'),
+		tablesSetup: el('tables-setup'), tablesInput: el('tables-in-use'),
+		tablesSave: el('tables-save'), tablesSummary: el('tables-summary')
 	};
 
 	const missing = Object.entries(els).filter(([, v]) => !v).map(([k]) => k);
@@ -147,6 +149,7 @@ TDCTournamentNav.panel('draw', () => {
 	let loose = [];
 	let readOnly = true;
 	let generating = false;   // on Generate the draw (applyMode)
+	let tabling = false;      // on Tables (applyMode; UV, 2 Dec)
 	let mayRun = false;
 	let signedOut = false;   // a public visitor (UV, 27 Nov)
 	// The slot whose player is being changed, as { fixtureId, side }, plus the
@@ -410,6 +413,9 @@ TDCTournamentNav.panel('draw', () => {
 		// tournament view, show Round 1 - Match 1". The short form was the
 		// schema's way of naming a fixture, not a person's.
 		body.append(statusLabel(node('div', 'bracket-no', fixtureName(f.bracket, f.round, f.position)), f));
+		// Its table (UV, 2 Dec; tableTag).
+		const tag = tableTag(f);
+		if (tag) body.append(tag);
 		// For a director, a red cross in a ring on every card's top right
 		// corner, over its edge rather than inside it (UV, 5 Nov): take the
 		// match out of the draw. It checks first (removeFixture), and the
@@ -442,6 +448,7 @@ TDCTournamentNav.panel('draw', () => {
 			sides.append(side(f, which));
 		}
 		body.append(sides);
+		if (tabling && pickable(f)) body.append(tablePick(f));
 
 		// The way into the match, for everybody: the card itself (UV, 5 Nov),
 		// anywhere on it but its buttons and names (openCard). It was an
@@ -1215,10 +1222,12 @@ TDCTournamentNav.panel('draw', () => {
 	// (UV, 24 Nov: a page of its own) is the Generate group over the draw as a
 	// player sees it: generating. True if either changed.
 	function applyMode() {
-		const was = readOnly, wasGenerating = generating;
+		const was = readOnly, wasGenerating = generating, wasTabling = tabling;
 		generating = mayRun && TDCTournamentNav.tab() === 'generate';
-		readOnly = !mayRun || !TDCTournamentNav.managing() || generating;
-		return was !== readOnly || wasGenerating !== generating;
+		// Tables (UV, 2 Dec): the draw read-only but for each match's table.
+		tabling = mayRun && TDCTournamentNav.tab() === 'tables';
+		readOnly = !mayRun || !TDCTournamentNav.managing() || generating || tabling;
+		return was !== readOnly || wasGenerating !== generating || wasTabling !== tabling;
 	}
 
 	// What only the director's view needs, read as it opens.
@@ -1252,6 +1261,8 @@ TDCTournamentNav.panel('draw', () => {
 		// is all that page is for; Running at the foot of Run the draw.
 		const drawn = !!fixtures.length;
 		els.setup.hidden = !generating;
+		els.tablesSetup.hidden = !tabling;
+		if (tabling) renderTablesSetup();
 		els.running.hidden = readOnly;
 		if (generating) els.setup.open = true;
 		els.generate.hidden = drawn;
@@ -1267,8 +1278,10 @@ TDCTournamentNav.panel('draw', () => {
 		// Bracket · Rounds (UV, 27 Nov): on Draw and Run the draw once there
 		// is a draw. Rounds hides the stage (the view row, the pills, the
 		// bracket) and draws its own list below it.
-		const roundsShown = drawn && !generating && mode === 'rounds';
-		els.modes.hidden = !drawn || generating;
+		// Tables shows the bracket, or the rounds for a table format, whose
+		// stage is its standings (UV, 2 Dec).
+		const roundsShown = drawn && !generating && (tabling ? isTable() : mode === 'rounds');
+		els.modes.hidden = !drawn || generating || tabling;
 		const bracketWord = els.modes.querySelector('[data-draw-mode="bracket"]');
 		if (bracketWord) bracketWord.textContent = isTable() ? 'Table' : 'Bracket';
 		els.stage.hidden = roundsShown;
@@ -2024,6 +2037,10 @@ TDCTournamentNav.panel('draw', () => {
 		} else {
 			mid.append(statusLabel(node('span', 'dr-no', label), f));
 		}
+		// Its table (UV, 2 Dec; tableTag), and on Tables the director's choice.
+		const tag = tableTag(f);
+		if (tag) mid.append(tag);
+		if (tabling && pickable(f)) mid.append(tablePick(f));
 		// The director's buttons are behind one ⋯ in the middle, above the
 		// lag or the colon (UV, 27 Nov), where they sat small until then; it
 		// shows only where the match has a button (offers). Publish beside it.
@@ -2248,7 +2265,7 @@ TDCTournamentNav.panel('draw', () => {
 			? await supabaseClient.rpc('tdc_tournament_public', { p_tournament_id: tournamentId }).maybeSingle()
 			: await supabaseClient
 			.from('tbl_tournaments')
-			.select('id, name, format, status, starts_at, third_place, progression, create_matches, rules, max_entrants, format_options')   // rules: the round panel starts from the tournament's own ruleset; max_entrants: where an empty draw's size starts
+			.select('id, name, format, status, starts_at, third_place, progression, create_matches, rules, max_entrants, format_options, tables')   // rules: the round panel starts from the tournament's own ruleset; max_entrants: where an empty draw's size starts
 			.eq('id', tournamentId)
 			.maybeSingle();
 
@@ -2321,7 +2338,8 @@ TDCTournamentNav.panel('draw', () => {
 	// harmless to call twice.
 	async function resolve() {
 		// Generate the draw's writes move people up as Run the draw's do.
-		if ((readOnly && !generating) || !fixtures.length) return true;
+		// Tables too: resolving is what hands the tables out (20261202063345).
+		if ((readOnly && !generating && !tabling) || !fixtures.length) return true;
 		const { error } = await supabaseClient.rpc('tdc_resolve_draw', {
 			p_tournament_id: tournamentId
 		});
@@ -3816,6 +3834,145 @@ TDCTournamentNav.panel('draw', () => {
 			supabaseClient.rpc('tdc_cascade_draw', { p_tournament_id: tournamentId, p_apply: true }));
 	});
 
+	// ─── Tables (UV, 2 Dec; 20261202063345) ───
+	// The tables a tournament may use are on the tournament; each match's on
+	// its fixture. tdc_resolve_draw hands them out: every match with both
+	// players and no table gets the first free one, and a finished match's
+	// table goes to the next waiting. A table is in use while its match is
+	// not finished, as private.tdc_fixture_finished says: awarded, complete or
+	// abandoned, or its result published. A draft score does not finish it.
+	const finishedFix = (f) => !!f.advanced_entrant_id
+		|| f.match_status === 'complete' || f.match_status === 'abandoned'
+		|| !!(f.published && f.winner_entrant_id);
+	// A match the director may give a table: both players known, not a bye.
+	const pickable = (f) => !!(f.home_entrant_id && f.away_entrant_id) && f.advance_reason !== 'bye';
+	// Tables in use, as table -> the fixture on it.
+	function busyTables() {
+		const busy = new Map();
+		for (const f of fixtures) if (f.table_no && !finishedFix(f)) busy.set(f.table_no, f);
+		return busy;
+	}
+
+	// The table under a match's name. Everywhere: while the match is to be
+	// played or being played. On Tables: every match's, a finished one as
+	// where it was played, and a match without one says why.
+	function tableTag(f) {
+		const done = finishedFix(f);
+		if (f.table_no) {
+			if (done && !tabling) return null;
+			const t = node('div', 'bracket-table' + (done ? ' is-done' : ''),
+				(done ? 'Played on table ' : 'Table ') + f.table_no);
+			if (f.table_manual && !done) t.title = 'Set by the director';
+			return t;
+		}
+		if (!tabling || !pickable(f) || done) return null;
+		return node('div', 'bracket-table is-waiting', f.table_manual ? 'No table: held' : 'Waiting for a table');
+	}
+
+	// The director's choice on Tables: Auto, No table, each of the
+	// tournament's tables (saying which are in use), or another table.
+	function tablePick(f) {
+		const wrap = node('label', 'bracket-table-pick');
+		wrap.append(node('span', 'visually-hidden', 'Table for ' + fixtureName(f.bracket, f.round, f.position)));
+		const sel = node('select');
+		sel.dataset.tableFor = f.fixture_id;
+		const add = (value, text) => { const o = node('option', null, text); o.value = value; sel.append(o); };
+		add('auto', 'Auto');
+		add('none', 'No table');
+		const busy = busyTables();
+		const list = (tournament && tournament.tables) || [];
+		const shown = new Set(list);
+		if (f.table_no) shown.add(f.table_no);
+		for (const n of [...shown].sort((a, b) => a - b)) {
+			const on = busy.get(n);
+			add(String(n), 'Table ' + n + (on && on.fixture_id !== f.fixture_id ? ' · in use' : ''));
+		}
+		add('other', 'Another table…');
+		sel.value = !f.table_manual ? 'auto' : (f.table_no ? String(f.table_no) : 'none');
+		wrap.append(sel);
+		return wrap;
+	}
+
+	// Sends one match's table. A table in use is refused once, naming the
+	// match on it (SQLSTATE TDCTS); that is the question asked, and yes sends
+	// it again as a swap.
+	function setTable(sel) {
+		const args = { p_fixture_id: sel.dataset.tableFor };
+		if (sel.value === 'auto') args.p_auto = true;
+		else if (sel.value === 'none') args.p_table = null;
+		else if (sel.value === 'other') {
+			const typed = prompt('Which table? A number from 1 to 999.');
+			const n = typed === null ? null : Number(typed.trim());
+			if (typed === null || !Number.isInteger(n) || n < 1 || n > 999) {
+				if (typed !== null) TDC.status(els.status, 'A table number is from 1 to 999.', '');
+				render();
+				return;
+			}
+			args.p_table = n;
+		} else args.p_table = Number(sel.value);
+		write('Table', async () => {
+			const first = await supabaseClient.rpc('tdc_set_fixture_table', args);
+			if (!first.error || first.error.code !== 'TDCTS') return first;
+			if (!confirm(first.error.message)) return {};
+			return supabaseClient.rpc('tdc_set_fixture_table', Object.assign({}, args, { p_swap: true }));
+		});
+	}
+	for (const root of [els.bracket, els.rounds]) {
+		root.addEventListener('change', (e) => {
+			const sel = e.target.closest('select[data-table-for]');
+			if (sel) setTable(sel);
+		});
+	}
+
+	// "1-8, 10" -> [1..8, 10], or a message saying what is wrong.
+	function parseTables(text) {
+		const out = [];
+		for (const part of text.split(/[,\s]+/).filter(Boolean)) {
+			const m = part.match(/^(\d+)(?:[-–](\d+))?$/);
+			if (!m) return { error: '"' + part + '" is not a table or a range like 1-8.' };
+			const a = Number(m[1]), b = m[2] === undefined ? a : Number(m[2]);
+			if (a < 1 || b > 999 || b < a) return { error: '"' + part + '": tables run from 1 to 999, low to high.' };
+			if (b - a > 98) return { error: 'A tournament can use at most 99 tables.' };
+			for (let n = a; n <= b; n++) out.push(n);
+		}
+		return { tables: out };
+	}
+	// [1, 2, 3, 5] -> "1-3, 5".
+	function formatTables(list) {
+		const runs = [];
+		for (const n of [...list].sort((a, b) => a - b)) {
+			const last = runs[runs.length - 1];
+			if (last && n === last[1] + 1) last[1] = n;
+			else runs.push([n, n]);
+		}
+		return runs.map(([a, b]) => a === b ? String(a) : a + '-' + b).join(', ');
+	}
+
+	// The tables field and the line under it: what is free, what waits.
+	function renderTablesSetup() {
+		const list = (tournament && tournament.tables) || [];
+		if (document.activeElement !== els.tablesInput) els.tablesInput.value = formatTables(list);
+		if (!list.length) {
+			els.tablesSummary.textContent = 'No tables set yet: matches get one once you add some.';
+			return;
+		}
+		const busy = busyTables();
+		const free = list.filter((n) => !busy.has(n));
+		const waiting = fixtures.filter((f) => pickable(f) && !finishedFix(f) && !f.table_no && !f.table_manual).length;
+		els.tablesSummary.textContent = 'Free now: ' + (free.length ? formatTables(free) : 'none')
+			+ ' · Waiting for a table: ' + waiting;
+	}
+	els.tablesSave.addEventListener('click', () => {
+		const parsed = parseTables(els.tablesInput.value);
+		if (parsed.error) { TDC.status(els.status, parsed.error, ''); return; }
+		write('Tables', () => supabaseClient.rpc('tdc_set_tournament_tables', {
+			p_tournament_id: tournamentId, p_tables: parsed.tables
+		}), (data) => 'Tables saved: ' + (data && data.length ? formatTables(data) : 'none') + '.')
+			// The re-read draws the draw before it reads the tournament again,
+			// so the field and its line are drawn once more with the new list.
+			.then(() => render());
+	});
+
 	// ─── Writing ───
 	// Queued, never refused (TDC.writer): resolve after, then re-read, once a
 	// burst has saved. The server owns the bracket.
@@ -4172,7 +4329,10 @@ TDCTournamentNav.panel('draw', () => {
 		clearTimeout(liveTimer);
 		liveTimer = setTimeout(() => {
 			if (drawWriter.pending || checking.size || swapping || editingRound || drag || hold) return;
-			loadDraw().then(() => { if (!readOnly) checkDrift(); });
+			// On Tables a finished match hands its table on as it is heard
+			// (resolve, 20261202063345).
+			(tabling ? resolve() : Promise.resolve(true))
+				.then(() => loadDraw()).then(() => { if (!readOnly) checkDrift(); });
 		}, 400);
 	}
 
@@ -4329,6 +4489,7 @@ TDCTournamentNav.panel('draw', () => {
 
 		if (!readOnly) await editingReads();
 		else if (generating) await describeField();
+		else if (tabling && fixtures.length) { await resolve(); await loadDraw(); }
 	})(), 'Draw');
 
 	// Shown again as a tab (tournament-nav.js): read again in place, so a
@@ -4340,6 +4501,7 @@ TDCTournamentNav.panel('draw', () => {
 			if (!await loadDraw()) return;
 			if (nowEditing) await editingReads();
 			else if (!readOnly || generating) await describeField();
+			else if (tabling && fixtures.length) { await resolve(); await loadDraw(); }
 		})().catch((err) => TDC.error(AREA, 'the draw could not be read again.', err, els.status))
 	};
 });

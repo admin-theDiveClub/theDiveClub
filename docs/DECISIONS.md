@@ -74,3 +74,10 @@ These predate the log. They are recorded here because every one of them is a dec
 *Claude's:* the players are linked to the entrant (`tbl_tournament_entrant_scorers`), not connected to the walk-in, because connecting merges the walk-in into one account.
 *So:* the linked players score and submit but cannot answer the other team's card, do not see the match in their own lists, and their profiles count nothing from it.
 *Touches:* migration `20261202062256_entrant_scorers`, test `132`; `docs/systems/tournaments.md`.
+
+## 2026-12-02 — Tournament tables
+
+*Decided by UV:* a Tables page in the tournament's pages: the bracket with a table on every card, so the TD sees every table needed and changes them. The TD sets the tables in use (e.g. 8 for round one); as matches finish, the next match waiting gets a free table automatically, and the TD changes any of them during the night. Table numbers show on the other pages. "This will later evolve into the booking system for all clubs."
+*Claude's:* a table is freed when its match is finished (complete, abandoned, awarded or published), never by a draft score; the earliest round goes first; a table in use is asked about and then swapped; a table outside the list is allowed; the TV shows tables but does not hand them out (a director's Draw or Tables page does); signed-out visitors see none.
+*So:* plain numbers on the tournament and its fixtures for now; the competitions redesign makes them a venue's tables that a competition books.
+*Touches:* migration `20261202063345_tournament_tables`, test `133`; `tournament-bracket.js`, `tournament-nav.js`, `draw.html`, `bracket.css`; `docs/systems/tournaments.md`.

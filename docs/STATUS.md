@@ -6,7 +6,7 @@
 
 Updated at every milestone, in the same breath as giving UV a commit subject. Never batched to the end of a session.
 
-Last updated: **2 Dec 2026** (§1 4fn: entrant scorers for tonight's scotch doubles, waiting to push `20261202062256`; §3 RD1, the competitions redesign brief. Earlier, the docs cut down: STATUS one line per row with `STATUS-detail.md`, DECISIONS by month, the file map split; §1 4fm, §3 DOC1–DOC3.) Earlier updates: `git log docs/STATUS.md`.
+Last updated: **2 Dec 2026** (§1 4fo: tournament tables, waiting to push `20261202063345` and deploy; 4fp: a bye's player left in round 2 when the bye is filled. Earlier, §1 4fn: entrant scorers for tonight's scotch doubles, waiting to push `20261202062256`; §3 RD1, the competitions redesign brief. Earlier, the docs cut down: STATUS one line per row with `STATUS-detail.md`, DECISIONS by month, the file map split; §1 4fm, §3 DOC1–DOC3.) Earlier updates: `git log docs/STATUS.md`.
 
 **Production is current through `20261128125413`** (checked 28 Nov, later, against production's migration list; `20261128132115`, the device manager, is waiting), so every other "push … first" in §1 is done and those steps are deploy and try only. The edge function `device-login` is deployed (seen in production's list, 28 Nov).
 
@@ -48,6 +48,8 @@ Nothing here can be done by Claude.
 
 | | What | Why it matters |
 |---|---|---|
+| 4fo | **Push `20261202063345_tournament_tables`, then deploy, then open Manage › Tables** (2 Dec; DECISIONS 2 Dec, "Tournament tables"; `docs/systems/tournaments.md`, "Tables") | **Push before deploying**, or the Draw page fails (it reads `tables`). Type the tables (e.g. 1-8), Save: round 1 gets them in order, the rest wait. A finished match's table goes to the next while Draw or Tables is open on the TD's phone. Change one on its card (Auto, No table, a table; a table in use asks, then swaps). Tables show on Draw and the TV. Headless at 420 on the local copy; not on a phone |
+| 4fp | **Decide: fix the bye left in round 2** (2 Dec, found by Claude) | When a knockout's bye is filled by the next confirmed player, the bye's player stays in round 2 too, so they appear twice. `private.tdc_follow_entrants` step 2. Tonight's draw is set by Claude's migration and checked, so it is not hit; a team confirmed later into a bye would be |
 | 4fn | **Push `20261202062256_entrant_scorers` before tonight's scotch doubles** (2 Dec; DECISIONS 2 Dec; `docs/systems/tournaments.md`, "Entrant scorers") | Database only, no deploy. Lets the accounts linked to a team's walk-in record score its matches. The links themselves come in tonight's data migration, after the 16:00 list. Tests pass (2,330) |
 | 4fm | **Mark each row below tried or drop** (2 Dec) | A pass with Claude, a list of ids at a time; a dropped row comes out here and in `STATUS-detail.md`. §2 and §3b too (`/match-v2/` is gone) |
 | 4fl | **Deploy, then answer the lag on a match** (30 Nov) | † |

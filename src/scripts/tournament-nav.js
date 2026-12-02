@@ -63,6 +63,9 @@ const TDCTournamentNav = (() => {
 		['history', 'History', false],
 		['generate', 'Generate the draw', true, 'draw', null, 'Draw'],
 		['run', 'Run the draw', true, 'draw', null, 'Draw'],
+		// The tables (UV, 2 Dec): the Draw panel again, every card with its
+		// table and the director's choice (tournament-bracket.js, tabling).
+		['tables', 'Tables', true, 'draw', null, 'Draw'],
 		['entrants', 'Entrants', true, null, ['entrants'], 'People'],
 		['officials', 'Who runs it', true, 'entrants', ['officials'], 'People'],
 		['settings', 'Details', true, null, ['details'], 'Settings'],

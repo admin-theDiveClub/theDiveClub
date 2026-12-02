@@ -1187,3 +1187,39 @@ html.draw-tv .bracket-scroll {
 
 /* Draft or live (UV, 29 Nov): a badge under the heading, its meaning in its title. */
 .draw-state-line { margin: 0 0 var(--space-3); }
+
+/* ── Tables (UV, 2 Dec; 20261202063345) ────────────────────────────────
+ * A match's table under its name: on every card while it is to be played or
+ * being played, in the warning yellow the active state uses, so a player
+ * scanning the TV finds it. On Manage › Tables every match's, finished ones
+ * grey, those waiting muted, and the director's choice under the players. */
+.bracket-table {
+	display: inline-block;
+	margin: 0 0 4px;
+	padding: 1px 8px;
+	border-radius: var(--radius-pill);
+	box-shadow: var(--nm-sunken-small);
+	color: var(--color-warning);
+	font-weight: 700;
+	font-size: 0.85em;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.bracket-table.is-done { color: var(--text-muted); font-weight: 400; }
+.bracket-table.is-waiting { color: var(--text-muted); font-weight: 400; box-shadow: none; padding-left: 0; }
+.dr-mid .bracket-table { margin: 2px 0; }
+/* Compact, as the league's small controls (.ls-controls): a card is narrow,
+ * so the drop-down is a filter pill's size and its words never wrap. */
+.bracket-table-pick {
+	/* In em, so it scales with the card's text (the bracket's own size). */
+	--nm-field: max(2.2em, 1.75rem);   /* still a fingertip when the bracket is small */
+	--nm-field-radius: max(1.1em, 0.875rem);
+	--nm-pad: 0.8em;
+	display: block;
+	margin-top: var(--space-2);
+}
+.bracket-table-pick select { width: 100%; }
+.tdc-card .bracket-table-pick button.tdc-drop-button { font-size: max(0.9em, 0.75rem); }   /* over design.css's 1rem */
+.bracket-table-pick .tdc-drop-button svg { width: 1em; height: 1em; }
+.bracket-table-pick .tdc-drop-value { white-space: nowrap; max-width: none; }
+.tables-summary { margin: var(--space-2) 0 0; }
