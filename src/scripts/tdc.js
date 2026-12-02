@@ -1133,6 +1133,6 @@ const TDC = (() => {
 	}
 
 	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, showSupabaseError, getSession, requireSession, safeNext, getMyPlayer, canCreateCompetitions, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
-		get writes() { return writes; }, writeSince, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, leaguePic, tournamentPic, teamPic, playerTeamPic, SHAPES, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
+		get writes() { return writes; }, writeSince, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, leaguePic, tournamentPic, shieldPic, teamPic, playerTeamPic, SHAPES, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
 		cardOpen, cardClose, cardTurn, cardResize };
 })();

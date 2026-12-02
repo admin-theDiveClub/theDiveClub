@@ -26,13 +26,24 @@ extraScripts:
 	(tournament-follow.js).
 {% endcomment %}
 <div class="fw" id="follow">
-	<section class="fw-side">
+	{% comment %}
+		The side, read top to bottom from across the room (UV, 2 Dec: "Make the
+		left section of the follow page prettier ... try to communicate to
+		viewer"): the tournament's picture (its venue's when it has none) and
+		name; whether entries are open (nothing once play starts); what to do
+		(the words above the code); the code; what it does; then where and
+		when, the game, how many are playing and who runs it, each its own
+		group (tournament-follow.js, drawPicture, drawState, drawFacts;
+		follow.css, .fw-side-t). Flat, as fitSide measures the side's children.
+	{% endcomment %}
+	<section class="fw-side fw-side-t">
+		<div class="fw-tpic" id="fw-tpic"></div>
 		<h1 class="fw-name" id="fw-name"></h1>
-		<span class="badge pending fw-state" id="fw-state" title="The draw changes with the confirmed players until a match is started." hidden>Draft</span>
-		<div class="fw-qr" id="fw-qr" aria-hidden="true"></div>
+		<p class="fw-state" id="fw-state"></p>
 		<p class="fw-scan" id="fw-scan"></p>
+		<div class="fw-qr" id="fw-qr" aria-hidden="true"></div>
 		<p class="fw-link" id="fw-link"></p>
-		<ul class="fw-facts" id="fw-facts"></ul>
+		<div class="fw-facts" id="fw-facts"></div>
 	</section>
 	<section class="fw-main" id="fw-main">
 		{% comment %}

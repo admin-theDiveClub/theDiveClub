@@ -33,7 +33,7 @@
 	const els = {
 		name: el('fw-name'), qr: el('fw-qr'), scan: el('fw-scan'), link: el('fw-link'),
 		facts: el('fw-facts'), main: el('fw-main'), entrants: el('fw-entrants'),
-		bracket: el('fw-bracket'), status: el('page-status'), state: el('fw-state')
+		bracket: el('fw-bracket'), status: el('page-status'), state: el('fw-state'), tpic: el('fw-tpic')
 	};
 	// The formats whose draft draw is shown beside the entrants (29 Nov).
 	const KNOCKOUT = new Set(['single_elimination', 'double_elimination']);
@@ -107,30 +107,91 @@
 		});
 	}
 
-	function fact(label, value) {
-		if (!value) return null;
-		const li = node('li');
-		// The value alone on screen (UV, 2 Dec: "Remove the where when, etc.
-		// labels from the tournament details"); the label kept for a screen reader.
-		li.append(node('span', 'visually-hidden', label + ': '), node('span', 'fw-fact-value', value));
-		return li;
+	// The details in three groups (UV, 2 Dec: the side made to communicate):
+	// when, with where under it; the game, with its format under it; how many
+	// are playing, the number large. The values alone on screen (UV, 2 Dec:
+	// "Remove the where when, etc. labels"); each label kept for a screen reader.
+	function factGroup(cls, label, main, sub) {
+		if (!main) return null;
+		const g = node('div', 'fw-fact ' + cls);
+		const top = node('p', 'fw-fact-main');
+		top.append(node('span', 'visually-hidden', label + ': '), document.createTextNode(main));
+		g.append(top);
+		if (sub) g.append(node('p', 'fw-fact-sub', sub));
+		return g;
 	}
 
+	const confirmedOf = (t) => t.entrants.filter((e) => e.status === 'confirmed').length;
+
+	// Who runs it (UV, 2 Dec: "Show TDs with pics"): each director's picture
+	// (or initials) and name, "Tournament director(s)" under them.
+	function directorsGroup(list) {
+		if (!list || !list.length) return null;
+		const g = node('div', 'fw-fact fw-tds');
+		const row = node('p', 'fw-fact-main fw-td-list');
+		row.append(node('span', 'visually-hidden', 'Run by: '));
+		for (const d of list) {
+			const who = node('span', 'fw-td');
+			who.append(avatar(d), node('span', 'fw-td-name', d.display_name || ''));
+			row.append(who);
+		}
+		g.append(row, node('p', 'fw-fact-sub', list.length === 1 ? 'Tournament director' : 'Tournament directors'));
+		return g;
+	}
+
+	let factsKey = '';   // what the details were drawn from: redrawn only on a change, so no picture reloads every read
 	function drawFacts(t, venues) {
-		const confirmed = t.entrants.filter((e) => e.status === 'confirmed').length;
+		const confirmed = confirmedOf(t);
 		const race = t.win_condition_type
 			? (t.win_condition_type === 'free_play' || !t.win_condition_target
 				? W.ruleText('win_condition_type', t.win_condition_type)
 				: W.ruleText('win_condition_type', t.win_condition_type) + ' ' + t.win_condition_target)
 			: null;
+		const game = [t.discipline ? W.ruleText('discipline', t.discipline) : null, race].filter(Boolean).join(' · ');
+		// Where first, when under it (UV, 2 Dec: "Swap venue and date formatting").
+		const where = venues.map((v) => v.name).filter(Boolean).join(', ');
+		const when = W.startsAt(t.starts_at);
+		const key = JSON.stringify([where, when, game, t.format, confirmed, t.max_entrants, t.directors]);
+		if (key === factsKey) return;
+		factsKey = key;
 		els.facts.replaceChildren(...[
-			fact('Where', venues.join(', ')),
-			fact('When', W.startsAt(t.starts_at)),
-			fact('Game', t.discipline ? W.ruleText('discipline', t.discipline) : null),
-			fact('Format', W.FORMAT[t.format] || t.format),
-			fact('Matches', race),
-			fact('Players', confirmed + (t.max_entrants ? ' of ' + t.max_entrants : '') + ' confirmed')
+			where ? factGroup('fw-where', 'Where', where, when) : factGroup('fw-where', 'When', when, null),
+			factGroup('fw-game', 'Game', game, W.FORMAT[t.format] || t.format),
+			factGroup('fw-players', 'Players', String(confirmed),
+				t.max_entrants ? 'of ' + t.max_entrants + ' confirmed' : (confirmed === 1 ? 'player' : 'players') + ' confirmed'),
+			directorsGroup(t.directors)
 		].filter(Boolean));
+	}
+
+	// The tournament's picture above its name (UV, 2 Dec: "add in the
+	// tournament pic (should be inherited from venue if not set)"): its own,
+	// else its first venue's with one, else the empty shield, as the poster.
+	let picKey = null;
+	function drawPicture(t, venues) {
+		const v = venues.find((x) => x.picture_path);
+		const key = t.picture_path ? 't:' + t.picture_path : v ? 'v:' + v.picture_path : '';
+		if (key === picKey) return;
+		picKey = key;
+		els.tpic.replaceChildren(t.picture_path ? TDC.tournamentPic(t.picture_path, t.name)
+			: v ? TDC.shieldPic('venue-pictures', v.picture_path, v.name)
+			: TDC.tournamentPic(null, t.name));
+	}
+
+	// Under the name (UV, 2 Dec): entries open (or full) until play starts, a
+	// draft draw said beside it; nothing once play starts (UV, 2 Dec: "Remove
+	// the live badge").
+	function drawState(t) {
+		const s = els.state;
+		s.replaceChildren();
+		s.title = '';
+		s.hidden = !!t.started;
+		if (t.started) return;
+		const full = t.max_entrants && confirmedOf(t) >= t.max_entrants;
+		s.append(document.createTextNode(full ? 'Entries full' : 'Entries open'));
+		if (t.has_draw) {
+			s.append(node('span', 'fw-state-draft', ' · Draft draw'));
+			s.title = 'The draw changes with the confirmed players until a match is started.';
+		}
 	}
 
 	function avatar(e) {
@@ -235,14 +296,14 @@
 	}
 	function fitAll() { fitSide(); fitEntrants(); }
 
+	// Errors clear themselves after 5 s on this screen (UV, 2 Dec; TDC.fadeErrors).
+	TDC.fadeErrors(document.body, 5000);
+
 	// The cloth (UV, 2 Dec: "Content should not be cut off before the edges
 	// of the table"): the entrants and the bracket are laid on the cloth as
 	// hero.js reports it (the cushions' noses, 'tdc-hero-bed', as home.js
 	// does), not on a guess at the rails' reach (--fw-cloth, kept in
 	// follow.css until the table is laid out).
-	// Errors clear themselves after 5 s on this screen (UV, 2 Dec; TDC.fadeErrors).
-	TDC.fadeErrors(document.body, 5000);
-
 	const heroStage = el('hero-stage');
 	function placeOnCloth(bed) {
 		if (!bed || !heroStage) return;
@@ -268,6 +329,8 @@
 	function draw(t, venues) {
 		document.title = t.name + ' — The Dive Club';
 		els.name.textContent = t.name;
+		drawPicture(t, venues);
+		drawState(t);
 		drawFacts(t, venues);
 
 		// The QR: entering until play starts, then each player's match.
@@ -276,8 +339,11 @@
 			: location.origin + '/tournaments/poster/?t=' + encodeURIComponent(t.id);
 		const link = t.started ? location.origin + '/tournaments/my-match/?t=' + encodeURIComponent(t.id) : enter;
 		els.scan.textContent = t.started ? 'Scan for your match' : 'Scan to enter';
-		els.link.textContent = t.started ? '' : enter.replace(/^https?:\/\//, '');
-		els.link.hidden = t.started;
+		// Under the code, what scanning does (UV, 2 Dec): before play, the
+		// short link too, for a phone that cannot scan.
+		// The address in cream, as it is what a person would type.
+		if (t.started) els.link.textContent = 'Opens your match, or the draw';
+		else els.link.replaceChildren('Enter from your phone · ', node('span', 'fw-url', enter.replace(/^https?:\/\//, '')));
 
 		// The right: the entrants until play starts, then the bracket.
 		// A knockout's draft draw (UV, 29 Nov) shows beside the entrants
@@ -288,7 +354,6 @@
 		const showDraw = t.has_draw && t.started;
 		const preview = t.has_draw && !t.started && KNOCKOUT.has(t.format);
 		const framedNow = showDraw || preview;
-		els.state.hidden = !(t.has_draw && !t.started);
 		els.main.classList.toggle('has-draw', showDraw);
 		els.main.classList.toggle('is-preview', preview);
 		els.entrants.hidden = showDraw;
@@ -331,7 +396,7 @@
 			if (!venues) {
 				const places = await supabaseClient.rpc('tdc_tournament_venue_list', { p_tournament_id: tournamentId });
 				if (places.error) throw places.error;
-				venues = (places.data || []).map((v) => v.name).filter(Boolean);
+				venues = places.data || [];   // each { id, name, picture_path }
 			}
 			const { data, error } = await supabaseClient.rpc('tdc_tournament_follow', { p_tournament_id: tournamentId });
 			if (error) throw error;

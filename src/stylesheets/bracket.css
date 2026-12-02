@@ -1198,6 +1198,9 @@ html.draw-tv .bracket-score-cell { display: flex; align-items: center; gap: 0.3e
    them"): the initials and empty circles go too. With one picture both
    places stay, so the names still line up. */
 html.draw-tv .bracket-fixture:not(:has(.person-pic img)) .person-pic { display: none; }
+/* A draft's blanked name (tournament-bracket.js, blanked) keeps a line's
+   height, which its empty circle gave it until the circles went. */
+html.draw-tv .bracket-name:empty::before { content: "\00a0"; }
 /* The round headings a step smaller, the line its own height (UV, 2 Dec:
    "Round headings a bit smaller. and check spacing above and below (custom
    font)"): no --head-h minimum on a TV, which has no round buttons to line

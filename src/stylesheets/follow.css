@@ -93,22 +93,86 @@ main { min-height: 0; }
 }
 .fw-link[hidden] { display: none; }
 
-.fw-facts {
-	list-style: none;
+/* ─── The tournament's side, made to be read (UV, 2 Dec: "Make the left
+   section of the follow page prettier with text formatting, spacing, font,
+   colors, etc. Maintain site theme and try to communicate to viewer").
+   Top to bottom: the name; where the night is (.fw-state); what to do (.fw-scan,
+   above the code, so the words are read first); the code; what it does
+   (.fw-link); then the details in three groups between hairlines. What
+   belongs together sits close (the side's own gap, small); a wider break
+   (padding, which fitSide counts) comes before the words and the details.
+   The theme's colours only: green the name, the state and the count, yellow
+   only for live, cream the main facts, grey what supports them. The league
+   follow page shares .fw-name, .fw-scan and .fw-link and is unchanged. ─── */
+.fw-side-t {
+	--fw-break: calc(clamp(0.5rem, 2vmin, 1.75rem) * var(--fw-side, 1));
+	gap: calc(clamp(0.25rem, 0.8vmin, 0.7rem) * var(--fw-side, 1));
+}
+.fw-side-t .fw-scan { padding-top: var(--fw-break); }
+.fw-side-t .fw-link { font-size: calc(clamp(0.75rem, 2vmin, 1.45rem) * var(--fw-side, 1)); line-height: 1.35; }
+.fw-side-t .fw-url { color: var(--text-primary); white-space: nowrap; }   /* to its own line whole rather than broken */
+
+/* Under the name: entries open (or full), a draft draw said beside it in
+   grey; nothing once play starts (UV, 2 Dec: "Remove the live badge"). */
+.fw-state[hidden] { display: none; }
+.fw-state {
 	margin: 0;
-	padding: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: 0 0.45em;
+	font-size: calc(clamp(0.85rem, 2.4vmin, 1.75rem) * var(--fw-side, 1));
+	font-weight: 600;
+	line-height: 1.35;
+}
+.fw-state { color: var(--color-primary); }
+.fw-state-draft { color: var(--text-muted); font-weight: 400; }
+
+/* The tournament's picture (or its venue's), the poster's shield, above the
+   name. */
+.fw-tpic { flex: 0 0 auto; width: calc(clamp(3rem, 9vmin, 7.5rem) * var(--fw-side, 1)); aspect-ratio: 1; }
+.fw-tpic > * { display: block; width: 100%; height: 100%; }
+
+/* The details: where (cream, a step larger) with when under it; the game
+   with its format under it; the number playing, large in the display font;
+   who runs it, each director's picture and name. */
+.fw-facts {
+	width: min(100%, 24em);
+	padding-top: var(--fw-break, 0);
 	display: flex;
 	flex-direction: column;
-	gap: 0.2em;
 	font-size: calc(clamp(0.8rem, 2.2vmin, 1.6rem) * var(--fw-side, 1));
 }
-/* A detail is its value alone, a line of text that wraps (UV, 2 Dec: the
-   Where, When… labels removed; tournament-follow.js, fact). */
-.fw-facts li { display: block; }
-/* Tall: the details run on in a line that wraps, to keep the main part tall.
-   A short screen (a phone on its side) the same, to leave the QR room. */
-@media (orientation: portrait), (max-height: 600px) {
-	.fw-facts { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0.2em 1.2em; }
+.fw-fact { padding: 0.65em 0; }
+.fw-fact + .fw-fact { border-top: 1px solid var(--border-color); }
+.fw-fact p { margin: 0; }
+.fw-fact-main { line-height: 1.3; }
+.fw-fact-sub { margin-top: 0.15em; font-size: 0.85em; line-height: 1.3; color: var(--text-muted); }
+.fw-where .fw-fact-main { font-size: 1.1em; }
+.fw-players .fw-fact-main {
+	font-family: var(--font-display);
+	font-size: 2.6em;
+	line-height: 1.32;
+	color: var(--color-primary);
+}
+.fw-players .fw-fact-sub { margin-top: 0; }
+.fw-td-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35em 0.9em; }
+.fw-td { display: inline-flex; align-items: center; gap: 0.45em; min-width: 0; }
+.fw-td .fw-pic { width: 1.8em; height: 1.8em; }
+.fw-td .fw-initials { font-size: 0.7em; width: 2.6em; height: 2.6em; }
+.fw-td-name { overflow-wrap: anywhere; }
+/* Tall: the three groups side by side, a hairline between, to keep the main
+   part tall. A short screen (a phone on its side): closer, the count smaller. */
+@media (orientation: portrait) {
+	.fw-facts { width: 100%; flex-direction: row; justify-content: center; }
+	.fw-fact { flex: 1 1 0; padding: 0 0.8em; }
+	.fw-fact + .fw-fact { border-top: 0; border-left: 1px solid var(--border-color); }
+	.fw-players .fw-fact-main { font-size: 1.7em; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+	.fw-fact { padding: 0.35em 0; }
+	.fw-players .fw-fact-main { font-size: 1.8em; }
 }
 
 /* ─── The main part ─── */
@@ -225,13 +289,6 @@ main { min-height: 0; }
 @keyframes fw-clock-sweep { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 @keyframes fw-clock-hand { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
-/* A knockout's draft draw (UV, 29 Nov): the entrants and the empty bracket
-   share the main part until a match is started; wide, side by side, the
-   bracket the larger; tall, the entrants above. The frame hides the names
-   while the draw is a draft (tournament-bracket.js, blanked). */
-.fw-state { font-size: calc(clamp(0.8rem, 2.2vmin, 1.6rem) * var(--fw-side, 1)); }
-.fw-state[hidden] { display: none; }
-
 /* The main part is the home page's pool table (UV, 29 Nov; hero.js): the
    table raised on its own, so the panel draws no sunken surface; the table
    under the entrants and the bracket, the balls over them, as on the home
@@ -273,6 +330,10 @@ main { min-height: 0; }
 	width: calc(100% - var(--fw-l) - var(--fw-r));
 	height: calc(100% - var(--fw-t) - var(--fw-b));
 }
+/* A knockout's draft draw (UV, 29 Nov): the entrants and the empty bracket
+   share the main part until a match is started; wide, side by side, the
+   bracket the larger; tall, the entrants above. The frame hides the names
+   while the draw is a draft (tournament-bracket.js, blanked). */
 .fw-main.is-preview .fw-entrants { right: 62%; }
 .fw-main.is-preview .fw-bracket { left: 38%; width: calc(62% - var(--fw-r)); }
 @media (orientation: portrait) {

@@ -639,6 +639,7 @@ TDCTournamentNav.panel('draw', () => {
 			view.gapH = clampGap('gapH', 14 * font / 100);
 			applySizes();
 			alignFirstRound();
+			liftFinal();
 			return measure();
 		};
 		const fits = (n) => n.w > 0 && n.h > 0 && n.w <= room.w && n.h <= room.h;
@@ -669,6 +670,7 @@ TDCTournamentNav.panel('draw', () => {
 					// the slot it feeds (UV, 2 Dec: "Round headings are still
 					// behind the cards").
 					const held = alignFirstRound();
+					liftFinal();
 					if (fits(measure()) && held < 1) glo = mid; else ghi = mid;
 				}
 				view[k] = glo;
@@ -2743,7 +2745,23 @@ TDCTournamentNav.panel('draw', () => {
 				const slot = card.querySelector(`[data-side="${list[0].side}"]`);
 				const s = (slot || card).getBoundingClientRect();
 				const r = list[0].c.getBoundingClientRect();
-				placed.push({ c: list[0].c, top: r.top, want: s.top + s.height / 2 - r.height / 2, h: r.height });
+				// The only card feeding its match (a prelim, its pair a bye):
+				// in the middle of the gap between that match and the next
+				// round's card on its slot's side, below for the lower slot and
+				// above for the upper, so its arrow reaches the slot without
+				// running through another card (UV, 2 Dec: "center it between
+				// the two cards in the next round so the arrows don't go
+				// through other cards"). No card on that side: beside its slot.
+				const next = [...card.parentElement.querySelectorAll(':scope > .bracket-fixture')];
+				const nb = next[next.indexOf(card) + (list[0].side === 'away' ? 1 : -1)];
+				let want = s.top + s.height / 2 - r.height / 2;
+				if (nb) {
+					const nr = nb.getBoundingClientRect();
+					const from = list[0].side === 'away' ? tb.bottom : nr.bottom;
+					const to = list[0].side === 'away' ? nr.top : tb.top;
+					want = (from + to) / 2 - r.height / 2;
+				}
+				placed.push({ c: list[0].c, top: r.top, want, h: r.height });
 			} else {
 				list.sort((x, y) => (x.side === 'home' ? 0 : 1) - (y.side === 'home' ? 0 : 1));
 				const rs = list.map((x) => x.c.getBoundingClientRect());
@@ -2769,6 +2787,33 @@ TDCTournamentNav.panel('draw', () => {
 		return held;
 	}
 
+	// On a TV, from the outside in, the final lifted above the semi-finals
+	// (UV, 2 Dec: "lift the final card so that it sits above the semi-final
+	// cards"): its column, heading and card, moved up until the card's foot is
+	// a card gap above the highest semi-final either side, so their arrows rise
+	// into it. The third-place playoff stays. A move, not a layout change, so
+	// nothing else shifts; Fit measures it (fitOne) and the arrows follow it.
+	function liftFinal() {
+		const mid = els.bracket.querySelector('.bracket-round-mid');
+		const col = mid && mid.querySelector(':scope > .bracket-round');
+		if (!col) return;
+		col.style.translate = '';
+		if (!tv || view.rounds === 'rows') return;
+		const roundBeside = (el, step) => {
+			for (let s = el[step]; s; s = s[step]) if (s.matches('.bracket-round')) return s;
+			return null;
+		};
+		const card = col.querySelector('.bracket-fixture');
+		const tops = [roundBeside(mid, 'previousElementSibling'), roundBeside(mid, 'nextElementSibling')]
+			.filter(Boolean)
+			.flatMap((r) => [...r.querySelectorAll('.bracket-fixture')])
+			.map((c) => c.getBoundingClientRect().top);
+		if (!card || !tops.length) return;
+		const z = view.zoom / 100 || 1;
+		const dy = Math.min(...tops) - (view.gapV || 0) * z - card.getBoundingClientRect().bottom;
+		if (dy < 0) col.style.translate = `0 ${dy / z}px`;
+	}
+
 	function drawArrows() {
 		const old = els.bracket.querySelector('.bracket-arrows');
 		if (old) old.remove();
@@ -2780,6 +2825,7 @@ TDCTournamentNav.panel('draw', () => {
 		// next fit drew them again (UV, 2 Dec: "The arrows seems to be
 		// updating and jumping on each update before settling").
 		alignFirstRound();
+		liftFinal();
 		const host = els.bracket.getBoundingClientRect();
 		// Zero while the page is hidden or mid-layout. Measuring then puts
 		// every arrow at the origin, so the draw is skipped and retried.
