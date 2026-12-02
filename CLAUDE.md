@@ -25,14 +25,16 @@ This file is read at the start of every session, so it is kept short. **The deta
 
 ## 2. Session start
 
-Before replying with anything else, read this file, `docs/STATUS.md`, and the system and design files for the area you are about to work on. Then tell UV in a few lines what you read, what you take the current state to be, and what you think the next piece of work is. **Do not write a file or ask a question until you have done that.**
+Before replying with anything else, read this file, `docs/STATUS.md`, and the system and design files for the area you are about to work on (a STATUS row's full text in `docs/STATUS-detail.md` only for the item you are on). Then tell UV in a few lines what you read, what you take the current state to be, and what you think the next piece of work is. **Do not write a file or ask a question until you have done that.**
 
 ## 3. Every milestone
 
+**Each fact is written once** (2 Dec: the docs had reached 2.3 MB, the same change told in up to five files). The system file says how it works, DECISIONS says why, STATUS says what is left; the others point, never retell.
+
 1. Write the files.
-2. Update the system file in `docs/systems/` for what was built and why it is shaped that way.
-3. Update `docs/STATUS.md` — remove what is done, add what was uncovered.
-4. Add to `docs/DECISIONS.md` if a real decision was made.
+2. Update the system file in `docs/systems/` **in place**, so it says how the system works now: change the paragraphs that are no longer true rather than adding a dated section at the end. The why goes in DECISIONS, the history is git.
+3. Update `docs/STATUS.md` — remove what is done, add what was uncovered. **One line per row**; the steps to try and any detail go in `docs/STATUS-detail.md` under the same id (STATUS §7).
+4. Add to `docs/DECISIONS.md` if a real decision was made: **a few lines** — the decision, why, what was rejected. No pixel values or tuning passes (DECISIONS, "Keep an entry short").
 5. **If new data was defined, update the points page too** (UV, 6 Nov; `docs/systems/points.md`, "When new data is defined").
 6. Run `npm run check` (line endings and the site build), then the database tests: `npx supabase db reset`, then `npx supabase test db` (local only — see `docs/systems/tests.md`). **Not done until they pass.** If one fails, fix it before replying; report the result, never the intent. Keep the hand-back short: what changed, test result, commit subject.
 7. Give UV the commit subject. **Never batch the documentation to the end of a session.**
@@ -43,9 +45,10 @@ Before replying with anything else, read this file, `docs/STATUS.md`, and the sy
 
 | File | Job |
 |---|---|
-| `docs/STATUS.md` | **The agenda.** Outstanding, blocked, decisions needed, waiting on UV. The only list of code and platform work |
+| `docs/STATUS.md` | **The agenda.** Outstanding, blocked, decisions needed, waiting on UV. The only list of code and platform work. One line per item |
+| `docs/STATUS-detail.md` | The full text of each STATUS row marked †: the steps to try, the reasoning, the history. Read for the item you are on |
 | `docs/BACKLOG.md` | Someday work. When something becomes active, **move** it to `STATUS.md` |
-| `docs/DECISIONS.md` | **The why.** Append-only: decisions, reasons, what was rejected |
+| `docs/DECISIONS.md` | **The why.** Append-only: decisions, reasons, what was rejected. Holds the current month; earlier months are in `docs/decisions/<yyyy-mm>.md` |
 | `docs/design/` | **Settled designs not yet built.** Read before proposing anything in that area. `leagues.md` is the current one |
 | `docs/systems/` | **How each built system works** — read the one for your area |
 | `docs/ui.md` | UI conventions, the stylesheet layers, known UI problems, layout traps |
@@ -61,7 +64,7 @@ Business to-dos (the club itself, not the code) live on the owner board at `/sta
 
 | File | Covers |
 |---|---|
-| `docs/systems/file-map.md` | Where every page, script and stylesheet is |
+| `docs/systems/file-map.md` | Where every page, script and stylesheet is, one line each; the full entries marked † are in `file-map-detail.md` |
 | `docs/systems/foundations.md` | Auth, emails, push, identity, walk-ins and the merge, credits, data architecture |
 | `docs/systems/matches.md` | Frames, the card lifecycle, conflicts, live updates, match settings and the ruleset versions, the match pages |
 | `docs/systems/tournaments.md` | Draws, progression, the bracket, overrides, officials, publishing, entry, the poster, round rules, editing a draw |
