@@ -2360,6 +2360,31 @@ TDCTournamentNav.panel('draw', () => {
 		return true;
 	}
 
+	// A TV (&tv=1) fits the draw again only when a read changed the room it
+	// takes (UV, 2 Dec: a new score waited behind a whole re-fit, about a
+	// second on a TV's processor): a round filled in, a name arriving, a
+	// table shown or gone, a score gaining a digit, a picture or cue ball
+	// appearing. What it shows is compared, every digit alike (1 to 2 takes
+	// the same room, 9 to 10 does not), with each card's pictures and cue
+	// balls; innerText leaves out what a TV hides (the state strip). A score,
+	// a colour or the cue ball crossing to the other player is drawn in
+	// place. The page's first draw is fitted by render (fitOnOpen).
+	// A score or name that changed still shows its old text while it fades
+	// out (TDC.liveFade), so that fading is waited for: its swap to the new
+	// text runs first, having been asked for first.
+	let tvShape = null;   // nothing read yet
+	async function fitIfReshaped() {
+		const fading = [...els.bracket.querySelectorAll('[data-live]')].flatMap((e) => (e.getAnimations ? e.getAnimations() : []));
+		if (fading.length) await Promise.all(fading.map((a) => a.finished.catch(() => {})));
+		const shape = [...els.bracket.querySelectorAll('.bracket-lanes .bracket-fixture, .bracket-lanes .bracket-round-name')]
+			.map((e) => e.innerText.replace(/\d/g, '0') + '|' + e.querySelectorAll('img').length + '|' + e.querySelectorAll('.bracket-lag').length)
+			.join('\n');
+		if (shape === tvShape) return;
+		const first = tvShape === null;
+		tvShape = shape;
+		if (!first) requestAnimationFrame(() => requestAnimationFrame(fitAll));
+	}
+
 	async function loadDraw() {
 		// Signed out, the public draw (UV, 27 Nov): the same rows, no private columns.
 		// With it, draft or live (29 Nov).
@@ -2385,8 +2410,8 @@ TDCTournamentNav.panel('draw', () => {
 		}
 		await loadLoose();
 		await loadRoundRules();
-		if (tv) fitOnOpen = true;   // a TV fits every read: a round filled in, a draw grown
 		render();
+		if (tv) fitIfReshaped();
 		// The set of live matches changes as rounds resolve, so the
 		// subscription is re-pointed after every read rather than fixed at
 		// load. It is a no-op when the set has not changed.
