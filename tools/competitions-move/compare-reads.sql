@@ -191,6 +191,24 @@ begin
 			union select m.short_number::text from public.tbl_matches m where m.short_number is not null
 			union values ('T-ZZQQ7'), ('L-ZZQQ7'), ('T-ZZQQ7-1'), ('L-ZZQQ7-1'), ('99999999'), ('NOBODY-HERE'), ('')
 		) c;
+
+		-- The competition pages, each asked of every competition of both kinds
+		-- (the poster without the moment it was asked).
+		insert into cmp.reads (label, fn, uid, args, result)
+		select v_label, f.fn, v_uid, c.id::text, f.result
+		from (select id from public.tbl_tournaments union all select id from public.tbl_league_seasons) c
+		cross join lateral (values
+			('tournament_follow', cmp.try(format('select public.tdc_tournament_follow(%L)::text', c.id))),
+			('tournament_history', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_tournament_history(%L) x', c.id))),
+			('tournament_poster', cmp.try(format('select string_agg(row(x.snapshot, x.is_public, x.i_run_it, x.picture_path)::text, ''|'') from public.tdc_tournament_poster(%L) x', c.id))),
+			('public_draw', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_public_draw(%L) x', c.id))),
+			('tournament_public', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_tournament_public(%L) x', c.id))),
+			('public_league_season', cmp.try(format('select public.tdc_public_league_season(%L)::text', c.id)))
+		) f(fn, result);
+
+		insert into cmp.reads (label, fn, uid, args, result)
+		values (v_label, 'open_tournaments', v_uid, '-',
+			cmp.try('select string_agg(x::text, ''|'') from public.tdc_open_tournaments(200) x'));
 	end loop;
 
 	perform set_config('request.jwt.claims', '', true);
@@ -273,6 +291,16 @@ begin
 		union select l.short_code from public.tbl_leagues l where l.short_code is not null
 		union values ('ZZQQ7'), ('A'), ('TOOLONGCODE'), ('AB-')
 	) c;
+
+	-- A poster's snapshot, with and without its names and draw.
+	insert into cmp.reads (label, fn, uid, args, result)
+	select v_label, 'poster_snapshot', null, c.id || ',' || f.flags, f.result
+	from (select id from public.tbl_tournaments union all select id from public.tbl_league_seasons) c
+	cross join lateral (values
+		('ff', cmp.try(format('select private.tdc_poster_snapshot(%L, false, false)::text', c.id))),
+		('tf', cmp.try(format('select private.tdc_poster_snapshot(%L, true, false)::text', c.id))),
+		('tt', cmp.try(format('select private.tdc_poster_snapshot(%L, true, true)::text', c.id)))
+	) f(flags, result);
 
 	-- Every player's profile, as one account (it differs by viewer only in
 	-- "is_me", which each account's own call above covers).
