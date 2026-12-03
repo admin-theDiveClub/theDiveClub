@@ -101,7 +101,7 @@ Racing      >  (its disciplines)                   >  (e.g. heats, time trial) >
 | 14 | The 52 "Alice & Bob" records become **pair entities** with the same id and name; the linked accounts become members, and every seat with no account gets a walk-in named from the pair (§9.5) | *Claude's*; the seats **UV**, 3 Dec |
 | 15 | **The 6 frames on pair records are kept**, credited to each pair's two players (§9.5) | **UV**, 3 Dec |
 | 16 | **Nothing real is deleted or changed by the move**: every tournament moves as it stands (Practice tournament and Kat are UV's and real), statuses stay the directors'; the 13 team matches linked to no fixture move as they are | **UV**, 3 Dec |
-| 17 | **The switch** on a Tuesday or Thursday between 17 Dec and 19 Jan (8-Ball Mainstream's break); the 34K comp on 12 Dec runs on the old system | *Claude's* |
+| 17 | **The switch as soon as steps 3 to 5 pass their checks** (UV, 3 Dec: "NOW! We are switching now."), built straight through rather than waiting for 8-Ball Mainstream's break; it replaced Claude's window of 17 Dec to 19 Jan | **UV** |
 | 18 | **Sport > Discipline > Format > the rest**: rules are chosen as a tree, and each discipline and format decides the match page's stages, scorecard and input; format is how a match is won; other sports (padel, racing) extend it (§1.1) | **UV** (the tree, what format means); *Claude's, detail* (how it is held) |
 
 UV asked on 3 Dec to move everything that night ("there is no league tonight"). It cannot be done before steps 2 to 5 exist: see the plan page, "Checked 3 Dec".
@@ -389,6 +389,8 @@ Each answer in one place, true or false, never null (CLAUDE.md §5).
 
 One migration copies every row into the new tables, **keeping every id**, then the checks in §9.6 run. It is rehearsed on a restored copy of production (plan page, step 3) until it runs clean twice.
 
+**Built 3 Dec (step 3, local only):** migration `20261203090621_competitions_move`, its header listing the mappings settled while writing it; rehearsed on the 3 Dec backup with `tools/competitions-move/` (`load-backup.py` loads it, `checks.sql` compares), every check passing. The checks that need the new functions (scores, standings, profiles) join `checks.sql` in step 4.
+
 ### 9.1 Row by row
 
 | From | To | Ids and notes |
@@ -455,7 +457,7 @@ Run on the restored copy before and after, then on production at the switch: row
 
 ## 10. Functions
 
-About 215 functions touch league or tournament tables today. **Each area's tests are carried over first** (about 2,330 tests in 119 files), so behaviour is proved the same before anything changes. The order: the match core, entities and entries, fixtures and the formats, standings, then the lists, profile, feed and notifications. Patch a function's text, never retype it (CLAUDE.md §9).
+245 functions touch league or tournament tables (counted 3 Dec; the working list, by area, is `competitions-functions.md`). **Each area's tests are carried over first** (2,548 tests in 131 files on 3 Dec), so behaviour is proved the same before anything changes. The order: the match core, entities and entries, fixtures and the formats, standings, then the lists, profile, feed and notifications. Patch a function's text, never retype it (CLAUDE.md §9).
 
 | Area | New | Replaces |
 |---|---|---|

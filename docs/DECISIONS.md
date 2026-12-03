@@ -188,3 +188,10 @@ These predate the log. They are recorded here because every one of them is a dec
 *Replaces:* in "Who plays" above, the 6 frames becoming director's results, and the unknown seats staying empty.
 *Rejected:* deleting the 13 matches; director's results for the 6 frames (the frames would go).
 *Touches:* `docs/design/competitions.md` §2, §9.
+
+## 2026-12-03 — The switch as soon as the work is proved
+
+*Decided by UV:* "NOW! We are switching now." Steps 3 to 5 (the move, the functions, the pages) are built straight away, one after the other, and production switches the moment they pass their checks. "The site should be functional after we are done."
+*Replaces:* the switch window in `docs/design/competitions.md` §2 row 17 (a Tuesday or Thursday between 17 Dec and 19 Jan), which was Claude's.
+*Rejected:* waiting for 8-Ball Mainstream's break.
+*Touches:* `docs/design/competitions.md` §2; STATUS RD1.
