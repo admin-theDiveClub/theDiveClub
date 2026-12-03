@@ -42,17 +42,16 @@
 
 	// A placeholder picture (UV, 3 Dec: "use an icon as placeholder"): one of the
 	// site's icons (ring-status.js), drawn still, with no ring round it (UV, 3 Dec).
-	// The icon is drawn small in the middle of its box (room for a ring), so the
-	// event's picture is cut down to the drawing (CROP, square, the 5-unit stroke
-	// included) and fills its box, portrait as well as landscape (UV, 3 Dec: "very
-	// small" on portrait)
-	const CROP = '25.5 25.5 49 49';
-	const ring = (icon, box) => '<svg class="mg-ring" viewBox="' + (box || '0 0 100 100') + '" aria-hidden="true" focusable="false">' +
+	const ring = (icon) => '<svg class="mg-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
 		TDCRing.ICONS[icon].strokes.map((d) => '<path d="' + d + '"/>').join('') + '</svg>';
+	// The event's placeholder picture: the site's trophy (UV, 3 Dec: "use a trophy
+	// instead of the generic image icon", "use the trophy from the site"), the empty
+	// shield a tournament with no picture shows (TDC.tournamentPic), put into each
+	// .mg-pic once the icons are drawn
 	const details = () =>
 		'<span class="mg-details" aria-hidden="true" hidden>' +
 			'<span class="mg-head">' +
-				'<span class="mg-id">' + ring('picture', CROP) + '<span class="mg-event">Event name</span></span>' +
+				'<span class="mg-id"><span class="mg-pic"></span><span class="mg-event">Event name</span></span>' +
 				'<span class="mg-series">Series</span>' +
 				'<span class="mg-venue">Venue</span>' +
 				'<span class="mg-directors">' +
@@ -122,6 +121,10 @@
 	// How close the QR comes to the cushions or walls, in px: as close as the words
 	// (UV, 3 Dec: "margin around qr should be same as content"; earlier 4px)
 	const QR_EDGE = GAP;
+	const SHIELD = 0.88;   // a shield's width to its height (design.css, .tdc-shaped-shield)
+	// The smallest a padel banner's QR may be, in px: its box grows to hold it, as
+	// a QR sized only by the words beside it was too small to scan (36px wide)
+	const QR_MIN = 96;
 	// The details laid out for width dw. The picture: wide, filling its column, as
 	// tall as the name, series, venue and directors (UV, 3 Dec); narrow, one line of
 	// the name tall (trimmed to its capitals), so the row is no taller than the
@@ -152,6 +155,18 @@
 		top.style.whiteSpace = 'nowrap';
 		const line = top.offsetHeight;
 		top.style.whiteSpace = '';
+		// Narrow, the picture as tall as the name's letters themselves (UV, 3 Dec:
+		// "make frame and icon bigger on mobile. Same height as event name"), lifted
+		// level with them, so the row is no taller than the name
+		const fcs = getComputedStyle(top), ctx = document.createElement('canvas').getContext('2d');
+		ctx.font = fcs.fontWeight + ' ' + fcs.fontSize + ' ' + fcs.fontFamily;
+		const gm = ctx.measureText(top.textContent || 'E');
+		// The shield's shoulders (tdc.js, SHAPES.shield: 14 of its 100) are level with
+		// the letters' tops and its point with their foot; its peak rises above them
+		const SHOULDER = 0.14;
+		const glyphs = gm.actualBoundingBoxAscent + gm.actualBoundingBoxDescent, letters = glyphs / (1 - SHOULDER);
+		const lift = Math.max(0, gm.actualBoundingBoxAscent - line) + letters * SHOULDER;
+		det.style.setProperty('--mg-pic-lift', wide ? '0px' : lift + 'px');
 		// Each element at its narrowest, not stretched to fill (the words' column grows into the row)
 		const narrowest = (els) => Math.max(...els.map((el) => {
 			el.style.flex = 'none';
@@ -161,7 +176,7 @@
 			return w;
 		}));
 		for (let i = 0; i < 3; i++) {
-			det.style.setProperty('--mg-pic', (wide ? last.offsetTop + last.offsetHeight - top.offsetTop : line) + 'px');
+			det.style.setProperty('--mg-pic', (wide ? last.offsetTop + last.offsetHeight - top.offsetTop : letters) + 'px');
 			// Narrow, the name's box only as wide as its longest line, so a name that
 			// wraps stays beside its picture, the pair centred (a wrapped box keeps
 			// the whole width otherwise). Lines measured on screen, scale taken out.
@@ -190,7 +205,123 @@
 	// The banner's box: the width of the list, and as tall as the details need
 	// inside the drawing (never less than an icon); the lines faded, the details shown.
 	// dw, dh: the details' own size, laid out for that width
+	// Pool, snooker and padel place their details by the markings (UV, 3 Dec), each
+	// part in its own area (TDCSportIcons.zones); racing keeps the details in one
+	// block (fitDetails)
+	const ZONED = { cue_sports: layTable, snooker: layTable, padel: layPadel };
+	// el at left, top (px, in the details' box) and, given, width and height
+	function put(el, left, top, width, height) {
+		el.style.left = left + 'px';
+		el.style.top = top + 'px';
+		if (width != null) el.style.width = Math.max(0, width) + 'px';
+		if (height != null) el.style.height = Math.max(0, height) + 'px';
+	}
+	const PLACED = ['.mg-head', '.mg-id', '.mg-pic', '.mg-event', '.mg-series', '.mg-venue', '.mg-directors', '.mg-qr'];
+	function unplace(det) {
+		PLACED.forEach((c) => { const el = det.querySelector(c); ['left', 'top', 'width', 'height', 'minHeight'].forEach((k) => { el.style[k] = ''; }); });
+		['--mg-pic', '--mg-pic-lift', '--mg-qr-room', '--mg-qr-top', '--mg-qr-out'].forEach((k) => det.style.removeProperty(k));
+	}
+	// Each part at its narrowest, not stretched to fill
+	function narrowest(els) {
+		return Math.max(...els.map((el) => {
+			el.style.flex = 'none';
+			const w0 = el.style.width;
+			el.style.width = 'min-content';
+			const w = el.offsetWidth;
+			el.style.width = w0;
+			el.style.flex = '';
+			return w;
+		}));
+	}
+	// A table (UV, 3 Dec): the picture filling the baulk area; beside it, from the
+	// baulk line, the name across to the far end of the banner (UV, 3 Dec: "let
+	// event name span to the right end of the banner and let the QR code fit
+	// below"), and under it the series, venue and directors on the left (the
+	// directors at the foot) and the QR on the right, as large as the space under
+	// the name allows, never under QR_MIN and never so wide that a word beside it
+	// must break; each GAP from the cushions, the baulk line and each other.
+	// Returns how much taller the bed must be to hold it all (or, below 0, how
+	// much it has to spare).
+	function layTable(det, z) {
+		const q$ = (c) => det.querySelector(c), head = q$('.mg-head'), id = q$('.mg-id'), pic = q$('.mg-pic'), qr = q$('.mg-qr');
+		const b = z.baulk, bed = z.bed, room = bed.height - 2 * GAP, left = bed.left + GAP, right = bed.right - GAP;
+		const rowGap = parseFloat(getComputedStyle(head).rowGap) || 0;
+		head.style.height = '';
+		det.style.setProperty('--mg-qr-room', '0px');
+		put(head, left, bed.top + GAP, right - left);
+		const nameH = id.offsetHeight;
+		const least = narrowest([q$('.mg-series'), q$('.mg-venue'), q$('.mg-directors')]);
+		const qs = Math.max(0, Math.min(Math.max(room - nameH - rowGap, QR_MIN), right - left - least - GAP));
+		det.style.setProperty('--mg-qr', qs + 'px');
+		det.style.setProperty('--mg-qr-room', (qs ? qs + GAP : 0) + 'px');
+		put(qr, right - qs, bed.top + GAP + nameH + rowGap);
+		const textH = head.offsetHeight, need = Math.max(textH, nameH + rowGap + qs);
+		head.style.height = Math.max(need, room) + 'px';
+		// The picture as large as the baulk area allows, in its middle; held in the
+		// words' box, so placed from it
+		const ph = Math.max(0, Math.min(b.height - 2 * GAP, (b.width - 2 * GAP) / SHIELD));
+		put(pic, b.left + (b.width - ph * SHIELD) / 2 - left, b.top + (b.height - ph) / 2 - (bed.top + GAP), ph * SHIELD, ph);
+		return need - room;
+	}
+	// A padel court (UV, 3 Dec): one part in each service box, in reading order:
+	// 1 the picture and name, 2 the series and venue, 3 the directors, 4 the QR,
+	// each GAP inside its box's lines, the words left-aligned and the box's part
+	// in its middle top to bottom, the QR as large as its box allows and never
+	// under QR_MIN. Returns how much taller a box must be to hold its part (below
+	// 0, how much it has to spare).
+	function layPadel(det, z) {
+		const q$ = (c) => det.querySelector(c), [b1, b2, b3, b4] = z.boxes;
+		const id = q$('.mg-id'), pic = q$('.mg-pic'), series = q$('.mg-series'), venue = q$('.mg-venue'), dirs = q$('.mg-directors'), qr = q$('.mg-qr');
+		const room = Math.min(b1.height, b2.height, b3.height, b4.height) - 2 * GAP, middle = (bx, h) => bx.top + (bx.height - h) / 2;
+		// 1: the picture as tall as the name's letters, as on a phone, beside the name
+		const event = q$('.mg-event');
+		event.style.whiteSpace = 'nowrap';
+		const line = event.offsetHeight;
+		event.style.whiteSpace = '';
+		put(pic, 0, 0, line * SHIELD, line);
+		put(id, b1.left + GAP, 0, b1.width - 2 * GAP);
+		const h1 = id.offsetHeight;
+		id.style.top = middle(b1, h1) + 'px';
+		// 2: the series over the venue
+		put(series, b2.left + GAP, 0, b2.width - 2 * GAP);
+		put(venue, b2.left + GAP, 0, b2.width - 2 * GAP);
+		const gap = parseFloat(getComputedStyle(q$('.mg-head')).rowGap) || 0, h2 = series.offsetHeight + gap + venue.offsetHeight;
+		series.style.top = middle(b2, h2) + 'px';
+		venue.style.top = (middle(b2, h2) + series.offsetHeight + gap) + 'px';
+		// 3: the directors
+		put(dirs, b3.left + GAP, 0, b3.width - 2 * GAP);
+		const h3 = dirs.offsetHeight;
+		dirs.style.top = middle(b3, h3) + 'px';
+		// 4: the QR, as large as the box allows
+		const qs = Math.max(0, Math.min(b4.width, b4.height) - 2 * GAP);
+		det.style.setProperty('--mg-qr', qs + 'px');
+		put(qr, b4.left + (b4.width - qs) / 2, middle(b4, qs));
+		return Math.max(h1, h2, h3, QR_MIN) - room;
+	}
+	// A zoned banner's box: the width of the list, and tall enough that every
+	// area holds its part (a table's bed grows as the banner does, a padel box by
+	// half as much), never less than an icon. The details' box is the banner's
+	// own, so each part sits where its area is.
+	function zonedBox(svg, det, lay) {
+		const width = list.clientWidth, perPx = lay === layPadel ? 0.5 : 1;
+		det.classList.add('is-zoned');
+		det.classList.toggle('is-padel', lay === layPadel);
+		det.classList.remove('is-wide');
+		unplace(det);
+		det.style.width = width + 'px';
+		let height = iconH;
+		for (let i = 0; i < 4; i++) {
+			TDCSportIcons.shape(svg, { turn: 90, width, height });
+			const more = lay(det, TDCSportIcons.zones(svg));
+			const next = Math.max(iconH, height + more / perPx);
+			if (Math.abs(next - height) < 0.5) break;
+			height = next;
+		}
+		det.style.height = height + 'px';
+		return { turn: 90, width, height, marks: 1, detail: 1, dw: width, dh: height, zoned: true };
+	}
 	function bannerBox(svg, det) {
+		if (ZONED[svg.dataset.sport]) return zonedBox(svg, det, ZONED[svg.dataset.sport]);
 		const m = TDCSportIcons.measure(svg), width = list.clientWidth, x = reach(m);
 		const dw = Math.max(0, width - 2 * (m.inset.along + GAP) + x.xw);
 		det.classList.toggle('is-wide', dw >= WIDE);
@@ -228,7 +359,9 @@
 	// now (width x height), so they grow with it
 	function showDetails(svg, det, o, width, height, banner) {
 		const m = TDCSportIcons.measure(svg), x = reach(m);
-		const s = Math.max(0, Math.min(1, (width - 2 * (m.inset.along + GAP) + x.xw) / (banner.dw || 1), (height - 2 * (m.inset.across + GAP) - x.xh) / (banner.dh || 1)));
+		// A zoned banner's details are the banner's own size: shrunk with it whole
+		const s = banner.zoned ? Math.max(0, Math.min(1, width / (banner.dw || 1), height / (banner.dh || 1)))
+			: Math.max(0, Math.min(1, (width - 2 * (m.inset.along + GAP) + x.xw) / (banner.dw || 1), (height - 2 * (m.inset.across + GAP) - x.xh) / (banner.dh || 1)));
 		det.style.setProperty('--mg-detail', String(o));
 		det.style.setProperty('--mg-detail-scale', String(s));
 	}
@@ -322,6 +455,7 @@
 	TDCLoader.hold((async () => {
 		try {
 			list.innerHTML = icons();
+			list.querySelectorAll('.mg-pic').forEach((box) => box.append(TDC.tournamentPic(null)));
 			// The event's QR in each banner: the site's own (TDCCredits.qrSvg, as on the
 			// follow pages), to the site's home as a placeholder link
 			await TDCCredits.loadQr();

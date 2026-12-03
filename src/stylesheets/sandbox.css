@@ -978,9 +978,9 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
    its sides, so the page's own margin is the only one at the sides (UV, 3 Dec:
    "page margins are too big"; the top and bottom kept: "top and bottom were
    fine"). */
-.tdc-card.mg-page:not(:has(.mv-stage)) { box-shadow: none; padding-left: 0; padding-right: 0; }
-/* Less under the page's title than forms.css's 2rem (UV, 3 Dec: "a bit big") */
-.tdc-card.mg-page h1 { margin-bottom: var(--space-5); }   /* as design.css's selector, one class more */
+/* Nor at the top, so the page's margin under the nav is the same as at its
+   sides (UV, 3 Dec: "top margin and side margins should be same on page") */
+.tdc-card.mg-page:not(:has(.mv-stage)) { box-shadow: none; padding-top: 0; padding-left: 0; padding-right: 0; }
 .mg-step {
 	--si-size: 200px;
 	margin-bottom: var(--space-7);
@@ -1069,10 +1069,16 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	overflow-wrap: break-word;
 	text-wrap: balance;
 }
-/* Narrow, the picture exactly as tall as one line of the name, measured
-   (--mg-pic), level with its first line, so it adds nothing above or below it
-   (UV, 3 Dec: the spacing below the name) */
-.mg-id .mg-ring { flex: none; width: var(--mg-pic, 1.52rem); height: var(--mg-pic, 1.52rem); }
+/* Narrow, the picture as tall as the letters of the name's first line,
+   measured (--mg-pic): the shield's shoulders level with their tops and its
+   point with their foot, its peak lifted above (--mg-pic-lift), so it adds
+   nothing above or below the name (UV, 3 Dec) */
+/* The picture's box: the site's shield (TDC.tournamentPic), as tall as --mg-pic
+   and as wide as a shield is (design.css, .tdc-shaped-shield: 0.88) */
+.mg-id .mg-pic { flex: none; display: block; height: var(--mg-pic, 1.52rem); width: calc(var(--mg-pic, 1.52rem) * 0.88); margin-top: calc(-1 * var(--mg-pic-lift, 0px)); }
+/* Narrow, the trophy larger in its shield than the site's 58%, so it reads at a
+   line's height (UV, 3 Dec: "make frame and icon bigger on mobile") */
+:is(.mg-details:not(.is-wide, .is-zoned), .mg-details.is-padel) .mg-pic .tdc-shaped > svg:not(.tdc-shade) { width: 75%; height: 75%; }
 .mg-series { font-size: 0.9rem; color: var(--text-muted); text-box: trim-both cap alphabetic; }
 .mg-venue { font-size: 0.9rem; color: var(--color-primary); text-box: trim-both cap alphabetic; }
 .mg-directors { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
@@ -1113,30 +1119,37 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 /* Narrow, the picture and name a row of their own, centred over the rest and the
    QR (UV, 3 Dec: "center event name above content"): reaching out over the room
    kept for the QR, so centred on the whole width */
-.mg-details:not(.is-wide) .mg-id { align-self: center; margin-right: calc(-1 * var(--mg-qr-room, 0px)); max-width: calc(100% + var(--mg-qr-room, 0px)); }   /* the whole width, not the words' column (UV, 3 Dec: "trapped it in a column") */
-.mg-details:not(.is-wide) .mg-event { text-align: center; }
+.mg-details:not(.is-wide, .is-zoned) .mg-id { align-self: center; margin-right: calc(-1 * var(--mg-qr-room, 0px)); max-width: calc(100% + var(--mg-qr-room, 0px)); }   /* the whole width, not the words' column (UV, 3 Dec: "trapped it in a column") */
+.mg-details:not(.is-wide, .is-zoned) .mg-event { text-align: center; }
 /* The directors at the bottom of the details, level with the QR's foot, any
    height to spare above them (UV, 3 Dec: "bottom align directors in banner") */
 .mg-details:not(.is-wide) .mg-directors { margin-top: auto; }
-.mg-details.is-wide .mg-directors { align-self: end; }   /* outranks the line's rule below, which stretches it */
+
+/* Pool, snooker and padel (UV, 3 Dec): each part placed by the markings, the
+   details' box the banner's own; sandbox-manage.js (layTable, layPadel) sets
+   every place and size. A table keeps the words in one column (its picture
+   placed from it, in the baulk area); padel places each part on its own, in its
+   service box. */
+.mg-details.is-zoned { display: block; }
+.mg-details.is-zoned .mg-head { position: absolute; padding: 0 var(--mg-qr-room, 0px) 0 0; }   /* the room: a table's QR under the name */
+/* A table's name runs on over the QR's room, to the far end (UV, 3 Dec) */
+.mg-details.is-zoned:not(.is-padel) .mg-id { margin-right: calc(-1 * var(--mg-qr-room, 0px)); max-width: calc(100% + var(--mg-qr-room, 0px)); }
+.mg-details.is-zoned .mg-pic { position: absolute; margin: 0; }
+.mg-details.is-zoned .mg-qr { right: auto; transform: none; }
+.mg-details.is-padel .mg-head { display: contents; }
+.mg-details.is-padel :is(.mg-id, .mg-series, .mg-venue, .mg-directors) { position: absolute; }
+.mg-details.is-padel .mg-id { align-items: center; }
+.mg-details.is-padel .mg-pic { position: static; }
+.mg-details.is-wide .mg-directors { align-self: end; }
 .mg-details.is-wide .mg-head { grid-template-rows: auto auto auto 1fr; }
 .mg-details.is-wide .mg-head { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-3); row-gap: var(--space-3); justify-items: start; }
 .mg-details.is-wide .mg-id { display: contents; }
-.mg-details.is-wide .mg-id .mg-ring { grid-column: 1; grid-row: 1 / span 4; align-self: center; width: var(--mg-pic, 1.52rem); height: var(--mg-pic, 1.52rem); }
+.mg-details.is-wide .mg-id .mg-pic { grid-column: 1; grid-row: 1 / span 4; align-self: center; }
 .mg-details.is-wide .mg-event,
 .mg-details.is-wide .mg-series,
 .mg-details.is-wide .mg-venue,
 .mg-details.is-wide .mg-directors { grid-column: 2; }
-/* A line across between the venue and the directors, the site's separator
-   colour, across the words' column to the QR (UV, 3 Dec: "let the horizontal
-   seperator stretch to the QR code"; it was as wide as the directors), as far
-   below the line as the line is below the venue; wide as well as narrow (UV,
-   3 Dec: "add the seperator on desktop as well") */
-.mg-details .mg-directors {
-	justify-self: stretch;
-	align-self: stretch;
-	padding-top: var(--space-3);
-	border-top: 1px solid var(--border-color);
-}
+/* No line between the venue and the directors (UV, 3 Dec: "remove separator
+   lines"; there was one, across the words' column to the QR) */
 
 .tdc-card button.mg-sport:focus-visible { outline: 2px solid var(--color-primary); outline-offset: var(--space-2); border-radius: var(--radius-md); }

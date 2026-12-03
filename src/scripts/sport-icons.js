@@ -3,7 +3,7 @@
 // anywhere else a sport is named. Drawn as inline SVG so they take the site's
 // colours from the theme (sport-icons.css): the edge (a table's cushions, a court's
 // glass, a track) in the primary colour and the markings in the muted grey, as the
-// hero's table draws them (UV, 13 Nov). Upright, 1px lines and 2px dots, and never
+// hero's table draws them (UV, 13 Nov). Upright, 1.5px lines and 3px dots (UV, 3 Dec: 1.5x), and never
 // a logo (UV, 3 Dec); lines keep their width at any size, so the icons match
 // however large they are drawn.
 //
@@ -27,6 +27,8 @@
 //                                 starts: the bed, the court, the infield; and
 //                                 round, the radius (px) of that space's rounded
 //                                 ends past it (the infield's bends), 0 if square
+//   TDCSportIcons.zones(svgEl)    where a table's baulk area and bed, or a padel
+//                                 court's service boxes, are now, in px (Zones)
 //   TDCSportIcons.keys            the icons' keys, in order
 //   TDCSportIcons.label(key)      a sport's name
 //
@@ -268,7 +270,7 @@ const TDCSportIcons = (() => {
 	}
 
 	/* ---------- The moving icons (UV, 3 Dec) ----------
-	   Dots only, 4px, in the site's colours: no trails, and shadows only where the
+	   Dots only, 6px (UV, 3 Dec: 1.5x the 4px they were), in the site's colours: no trails, and shadows only where the
 	   page asks for them (below, "Shadows"). Green is the
 	   primary colour; cream is the text colour (UV: "cream instead of white"), as
 	   the hero's cue ball, so in the light theme it is the dark text on the cream.
@@ -278,7 +280,7 @@ const TDCSportIcons = (() => {
 	     ball on ball, into a pocket. Once everything stops, a potted ball comes
 	     back: the cue ball in hand behind the baulk line, in the D on snooker,
 	     where a colour goes back on one of the six spots (UV).
-	     No spin. The balls' size in the physics is the dots' 4px, so they touch
+	     No spin. The balls' size in the physics is the dots' 6px, so they touch
 	     where they look to touch
 	   - Padel: two cream players, each anywhere on their own half (UV, 3 Dec),
 	     and a green ball hit between them: volleyed at the net, or bouncing once
@@ -299,7 +301,7 @@ const TDCSportIcons = (() => {
 	   is the still drawing alone, its dots hidden (UV, 3 Dec: the still icons are
 	   for reduced animations). Switching it either way takes effect at once, as
 	   the banner table does (the page's data-motion, the device's setting). */
-	const BALL_PX = 4;
+	const BALL_PX = 6;   // the moving dots' size, as sport-icons.css draws them
 	const NS = 'http://www.w3.org/2000/svg';
 	function dotEl(svgEl, cls) {
 		const el = document.createElementNS(NS, 'path');
@@ -330,11 +332,20 @@ const TDCSportIcons = (() => {
 		const pockets = () => [corner(-1, -1), corner(1, -1), middle(1), corner(1, 1), corner(-1, 1), middle(-1)];
 		let POCKETS = pockets();
 		// A ball's radius in the table's units: the dot's, set by resize(). The
-		// cushions meet it at no more than 0.6: a 4px dot on a phone-sized icon is
+		// cushions meet it at no more than 0.6: a 6px dot on a phone-sized icon is
 		// nearly as wide as a pocket's mouth, and would clip the cushion on the way in
 		let r = 0.8, rc = 0.6;
 		const balls = [['cue', 'si-cream'], ['obj', 'si-ball'], ['obj', 'si-ball']].map(([kind, cls]) =>
-			({ kind, el: dotEl(svgEl, cls), x: 0, y: 0, vx: 0, vy: 0, on: false }));
+			({ kind, el: dotEl(svgEl, cls), x: 0, y: 0, vx: 0, vy: 0, on: false, fall: null }));
+		// A potted ball falls into its pocket before it is gone (UV, 3 Dec: "balls
+		// should fall into pockets before dissappearing"): over FALL seconds it slides
+		// to the hole's middle and shrinks away, out of play from the moment it drops
+		const FALL = 0.3;
+		function drop(b, p) {
+			b.on = false;
+			b.fall = { t: 0, x0: b.x, y0: b.y, p };
+			b.vx = b.vy = 0;
+		}
 		const cue = balls[0];
 		let phase = 'aim', wait = 0.8;
 
@@ -421,9 +432,12 @@ const TDCSportIcons = (() => {
 				if (b.x < -lx && !mouthLong(b.y)) { b.x = -2 * lx - b.x; b.vx = Math.abs(b.vx) * E_CUSHION; }
 				if (b.y > lz && !mouthShort(b.x)) { b.y = 2 * lz - b.y; b.vy = -Math.abs(b.vy) * E_CUSHION; }
 				if (b.y < -lz && !mouthShort(b.x)) { b.y = -2 * lz - b.y; b.vy = Math.abs(b.vy) * E_CUSHION; }
-				// In a hole, or out past the cushions through a mouth: potted
-				if (POCKETS.some((p) => Math.hypot(b.x - p.x, b.y - p.y) < p.r) || Math.abs(b.x) > hx + 2 || Math.abs(b.y) > hz + 2) {
-					b.on = false; b.vx = b.vy = 0;
+				// In a hole, or out past the cushions through a mouth: potted, into that
+				// hole, or the nearest
+				const hole = POCKETS.find((p) => Math.hypot(b.x - p.x, b.y - p.y) < p.r);
+				if (hole) drop(b, hole);
+				else if (Math.abs(b.x) > hx + 2 || Math.abs(b.y) > hz + 2) {
+					drop(b, POCKETS.reduce((a, p) => (Math.hypot(b.x - p.x, b.y - p.y) < Math.hypot(b.x - a.x, b.y - a.y) ? p : a)));
 				}
 			});
 			for (let i = 0; i < balls.length; i++) {
@@ -457,10 +471,11 @@ const TDCSportIcons = (() => {
 			// the balls with them
 			stretch(e, f) {
 				const nz = HZ + e / 2, nx = HX + f / 2, by = nz / hz, bx = nx / hx;
-				balls.forEach((b) => { b.y *= by; b.x *= bx; });
+				balls.forEach((b) => { b.y *= by; b.x *= bx; b.fall = null; });   // one falling when the table changes is simply gone
 				hz = nz; hx = nx; k = hz / HZ; POCKETS = pockets();
 			},
 			step(dt) {
+				balls.forEach((b) => { if (b.fall && (b.fall.t += dt) >= FALL) b.fall = null; });
 				if (phase === 'roll') {
 					for (let t = dt; t > 0; t -= SUB) sub(Math.min(SUB, t));
 					if (balls.every((b) => !b.on || Math.hypot(b.vx, b.vy) < 0.05)) {
@@ -469,15 +484,24 @@ const TDCSportIcons = (() => {
 					}
 				} else if (phase === 'rest') {
 					wait -= dt;
-					if (wait <= 0) { balls.forEach((b) => { if (!b.on) place(b); }); phase = 'aim'; wait = 0.5; }
+					if (wait <= 0) { balls.forEach((b) => { if (!b.on && !b.fall) place(b); }); phase = 'aim'; wait = 0.5; }
 				} else if ((wait -= dt) <= 0) {
 					shoot();
 				}
 			},
 			draw() {
 				balls.forEach((b) => {
-					b.el.style.display = b.on ? '' : 'none';
-					if (b.on) put(b.el, b.x, b.y);
+					const f = b.fall;
+					b.el.style.display = b.on || f ? '' : 'none';
+					if (f) {
+						// Falling: to the hole's middle, quickly at first, shrinking as it goes
+						const u = Math.min(1, f.t / FALL), e = 1 - (1 - u) * (1 - u);
+						put(b.el, f.x0 + (f.p.x - f.x0) * e, f.y0 + (f.p.y - f.y0) * e);
+						b.el.style.strokeWidth = n(BALL_PX * (1 - u)) + 'px';
+					} else {
+						b.el.style.strokeWidth = '';
+						if (b.on) put(b.el, b.x, b.y);
+					}
 				});
 			},
 			// Each ball's shadow, on the cloth from its foot (Shadows, below)
@@ -517,6 +541,20 @@ const TDCSportIcons = (() => {
 			}
 			return true;
 		}
+		// Each shot's power (UV, 3 Dec: "vary the power on the paddle shots", then "a
+		// bit more range ... allow a few fast shots"): soft, a slower, higher ball,
+		// 3 in 10; medium, 45 in 100; hard, quicker and flatter, 17 in 100; fast, 8 in
+		// 100. Its pace is multiplied by it and its arc divided by it.
+		const power = () => {
+			const r = Math.random();
+			return r < 0.3 ? rand(0.6, 0.85) : r < 0.75 ? rand(0.9, 1.2) : r < 0.92 ? rand(1.3, 1.7) : rand(1.9, 2.4);
+		};
+		// How the ball slows on its way (UV, 3 Dec: "let the ball slow down more
+		// naturally"): off the racket quickest, losing pace through the air, DRAG
+		// making it e^DRAG (about 2.2) times slower at the end than at the start; u,
+		// the share of the shot's time gone, to the share of its way
+		const DRAG = 0.8;
+		const along = (u) => (1 - Math.exp(-DRAG * u)) / (1 - Math.exp(-DRAG));
 		// A shot from player a to where player b will meet it (px, py), or null if
 		// that one will not do. f is where along the way it bounces; 0 is a volley.
 		function pick(a, b) {
@@ -544,8 +582,10 @@ const TDCSportIcons = (() => {
 				if (!(lo < hi)) return null;
 				c.f = rand(lo, hi);
 			}
-			// A shot's time end to end (slowed, UV 3 Dec), longer the further it goes
-			c.T = rand(1.35, 1.8) * Math.hypot(c.xu - c.x0, c.yu - c.y0) / (15.2 * pace());
+			// A shot's time end to end (slowed, UV 3 Dec), longer the further it goes,
+			// shorter the harder it is hit
+			c.power = power();
+			c.T = rand(1.35, 1.8) * Math.hypot(c.xu - c.x0, c.yu - c.y0) / (15.2 * pace() * c.power);
 			if (Math.hypot(px - b.x, py - b.y) > V * pace() * c.T * 0.9) return null;   // b gets there in time
 			return clear(c) ? c : null;
 		}
@@ -559,7 +599,10 @@ const TDCSportIcons = (() => {
 				c = { x0: a.x, y0: a.y, xu: px, yu: py, px, py, f: Math.abs(py) < 4 * k || !(lo < 0.94) ? 0 : rand(lo, 0.94) };
 				c.T = rand(1.35, 1.8) * Math.hypot(px - a.x, py - a.y) / (15.2 * pace());
 			}
-			shot = Object.assign(c, { t: 0, H1: rand(1.4, 2.4), H2: rand(0.8, 1.3), Hv: rand(0.3, 0.9) });
+			const pw = c.power || 1;   // the fallback straight to b is a medium one
+			// The arc's top before power: 1.4 to 3.4 m (UV, 3 Dec: "allow ball to go to
+			// higher max height"; it was 2.4), a soft lob up to about 5.7 m
+			shot = Object.assign(c, { t: 0, H1: rand(1.4, 3.4) / pw, H2: rand(0.8, 1.3) / pw, Hv: rand(0.3, 0.9) / pw });
 			b.gx = c.px; b.gy = c.py;
 			// a gets ready again: usually near the back, now and then up at the net
 			a.gx = rand(-0.5, 0.5) * A;
@@ -577,7 +620,8 @@ const TDCSportIcons = (() => {
 			step(dt) {
 				if (!shot) hit();
 				shot.t += dt;
-				const s = shot.T > 0 ? Math.min(1, shot.t / shot.T) : 1;   // a shot of no length is there at once
+				const u = shot.T > 0 ? Math.min(1, shot.t / shot.T) : 1;   // a shot of no length is there at once
+				const s = u >= 1 ? 1 : along(u);
 				ball.x = fold(A, shot.x0 + (shot.xu - shot.x0) * s);
 				ball.y = fold(B, shot.y0 + (shot.yu - shot.y0) * s);
 				if (!shot.f) ball.h = 0.9 * (1 - s) + s + 4 * shot.Hv * s * (1 - s);   // a volley, in the air all the way
@@ -592,8 +636,11 @@ const TDCSportIcons = (() => {
 			draw() {
 				players.forEach((p) => put(p.el, p.x, p.y));
 				put(ball.el, ball.x, ball.y);
-				// 3px on the ground to about 6px at the top of its arc (a bit smaller, UV 3 Dec)
-				ball.el.style.strokeWidth = n(3 + 1.05 * Math.max(0, ball.h)) + 'px';
+				// 3px on the ground, growing a little as it rises (0.5px a metre), to about
+				// 5.8px at the top of a soft lob (UV, 3 Dec: it grew to about 5.5px, "a bit extreme ...
+				// almost looks like it's flying higher than it is"); left at 3px when every
+				// other dot grew 1.5x ("leave the paddle ball only the same size as before")
+				ball.el.style.strokeWidth = n(3 + 0.5 * Math.max(0, ball.h)) + 'px';
 			},
 			// The players' shadows from their feet, as tall as a player; the ball's
 			// (UV, 3 Dec: it "will cast shadow differently") is apart from it, as big
@@ -1003,7 +1050,7 @@ const TDCSportIcons = (() => {
 	   with it. Either stretch can be given, so a page can grow it frame by frame
 	   (UV, 3 Dec: the resize animated, not jumping at the end); measure() says
 	   the box that needs, and how far in the inner space starts. */
-	const iconPx = new WeakMap(), drawnAt = new WeakMap();
+	const iconPx = new WeakMap(), drawnAt = new WeakMap(), turnOf = new WeakMap();
 	function measure(svgEl, turn, stretch, across) {
 		if (!iconPx.has(svgEl)) iconPx.set(svgEl, svgEl.getBoundingClientRect().height);
 		const px = iconPx.get(svgEl), z = size(svgEl.dataset.sport), a = (turn || 0) * Math.PI / 180;
@@ -1046,6 +1093,7 @@ const TDCSportIcons = (() => {
 		return { stretch: e, across: f };
 	}
 	function lay(svgEl, key, w, h, turn, e, f) {
+		turnOf.set(svgEl, turn);
 		layers(svgEl).forEach((el) => {
 			el.setAttribute('viewBox', [-w / 2, -h / 2, w, h].map(n).join(' '));
 			const body = el.querySelector('.si-body');
@@ -1064,9 +1112,42 @@ const TDCSportIcons = (() => {
 		if (s) { s.turn = turn; scale(s); s.draw(); }
 	}
 
+	/* ---------- Zones (UV, 3 Dec: a banner's details placed by the markings) ----------
+	   zones(svg): where the parts of the drawing are, as it is laid out now, in px
+	   from the icon's top-left (its box, unscaled), each { left, top, right,
+	   bottom, width, height }: a table's baulk area (from the baulk cushion to the
+	   baulk line, between the side cushions) and the bed beyond it (from the baulk
+	   line to the top cushion); a padel court's four service boxes (between the
+	   net, the centre line and a service line, out to a side wall), in reading
+	   order: top-left, top-right, bottom-left, bottom-right. Worked out from the
+	   same lengths as the drawing, so they follow it when it is stretched. null
+	   for a sport with none (racing). */
+	function zones(svgEl) {
+		const key = svgEl.dataset.sport, [e, f] = drawnAt.get(svgEl) || [0, 0];
+		const vb = svgEl.viewBox.baseVal, px = parseFloat(svgEl.style.width) || svgEl.getBoundingClientRect().width;
+		const ppu = px / (vb.width || 1), t = (turnOf.get(svgEl) || 0) * Math.PI / 180, c = Math.cos(t), sn = Math.sin(t);
+		const at = ([x, y]) => [(x * c - y * sn - vb.x) * ppu, (x * sn + y * c - vb.y) * ppu];
+		const rect = (x0, y0, x1, y1) => {
+			const a = at([x0, y0]), b = at([x1, y1]);
+			const r = { left: Math.min(a[0], b[0]), top: Math.min(a[1], b[1]), right: Math.max(a[0], b[0]), bottom: Math.max(a[1], b[1]) };
+			return Object.assign(r, { width: r.right - r.left, height: r.bottom - r.top });
+		};
+		if (key === 'cue_sports' || key === 'snooker') {
+			const k = 1 + e / 2 / HZ, hx = HX + f / 2, hz = HZ + e / 2, bz = (key === 'snooker' ? SN_BAULK : BAULK_Z) * k;
+			return { baulk: rect(-hx, bz, hx, hz), bed: rect(-hx, -hz, hx, bz) };
+		}
+		if (key === 'padel') {
+			const W = COURT_W + f / 2, S = 6.95 * (COURT_L + e / 2) / COURT_L;
+			const boxes = [[-W, -S, 0, 0], [0, -S, W, 0], [-W, 0, 0, S], [0, 0, W, S]].map((b) => rect(...b));
+			return { boxes: boxes.sort((a, b) => (Math.abs(a.top - b.top) > 1 ? a.top - b.top : a.left - b.left)) };
+		}
+		return null;
+	}
+
 	return {
 		svg,
 		lift,
+		zones,
 		play,
 		shape,
 		measure,

@@ -1,7 +1,8 @@
 /* The sport icons (scripts/sport-icons.js, UV 3 Dec). Line drawings in the
    theme's colours, as the hero's table: the edge (cushions, a court's glass, a
    track) in the primary colour, the markings and a court's mesh cage in the
-   muted grey. Every line 1px and every dot 2px (UV, 3 Dec), the same at any
+   muted grey. Every line 1.5px and every dot 3px (UV, 3 Dec: 1px and 2px, then
+   "let dots and lines be 1.5x size"), the same at any
    size (non-scaling-stroke), so icons drawn at different sizes still match.
 
    --si-size  the box each icon fits in (it keeps its own shape inside) */
@@ -16,7 +17,7 @@
 	fill: none;
 	stroke-linecap: round;
 	stroke-linejoin: round;
-	stroke-width: 1px;
+	stroke-width: 1.5px;
 	vector-effect: non-scaling-stroke;
 }
 .sport-icon .si-edge { stroke: var(--color-primary); }
@@ -26,15 +27,15 @@
    with round ends: its width is the dot's size */
 .sport-icon .si-dot {
 	stroke: var(--text-muted);
-	stroke-width: 2px;
+	stroke-width: 3px;
 }
-/* The moving icons' dots (TDCSportIcons.play), 4px: green, the site's cream
+/* The moving icons' dots (TDCSportIcons.play), 6px (4px until 3 Dec): green, the site's cream
    (the text colour, as the hero's cue ball, so the dark text in the light theme),
    and the muted grey (racing's third dot). The padel ball sets its own size as it
    rises and falls. */
 .sport-icon .si-ball,
 .sport-icon .si-cream,
-.sport-icon .si-grey { stroke-width: 4px; }
+.sport-icon .si-grey { stroke-width: 6px; }
 .sport-icon .si-ball { stroke: var(--color-primary); }
 .sport-icon .si-cream { stroke: var(--text-primary); }
 .sport-icon .si-grey { stroke: var(--text-muted); }
