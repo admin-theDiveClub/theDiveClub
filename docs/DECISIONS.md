@@ -166,3 +166,10 @@ These predate the log. They are recorded here because every one of them is a dec
 *Decided by UV:* from 3 Dec no new league or tournament feature goes into the old model; only fixes for real nights.
 *Why:* every feature added now would be built twice, once in each model.
 *So:* STATUS rows for competition features are marked "after RD1"; fixes for a night still go in as before.
+
+## 2026-12-03 — In the sport tree, format is how a match is won
+
+*Decided by UV* (on the hand-back panel, choosing between the two readings of "Sport > Discipline > Format"): format is how a match is won (race to 5, best of 3 sets, fastest lap). Knockout, round robin or a league night stays the stage's own setting.
+*Replaces:* nothing; it confirms the reading the entry above, "Sport, then discipline, then format", gave as Claude's.
+*Rejected:* format as the draw's shape, with how a match is won under it.
+*Touches:* `docs/design/competitions.md` §1.1.

@@ -66,11 +66,12 @@ Racing      >  (its disciplines)                   >  (e.g. heats, time trial) >
 
 **Each discipline and format decides the match page**: which stages it has (§11.4) and what the scorecard and its input are. Cue sports' are today's: sides, lineup, lag, frames, finish, result, with the frame as the unit of play. Another sport brings its own stages, its own input and its own unit of play (a set and its games, a heat and its times).
 
+**Format is how a match is won** (UV, 3 Dec): race to 5, best of 3 sets, fastest lap; today's `win_condition_type` and target. Knockout, round robin or a league night stays the stage's own format (§3.3), beside the tree, not in it.
+
 *Claude's, detail* (UV can overturn before step 2):
 
 | Point | How |
 |---|---|
-| **Format means how a match is won** | Race to 5, best of 3 sets, fastest lap: today's `win_condition_type` and target. The draw's shape (knockout, round robin, a league night) stays the stage's own format (§3.3), beside it, not under it |
 | **The tree is defined once, in code** | `TDCMatchDef` grows into the tree: a sport lists its disciplines, a discipline its formats, and each level its settings, the match page's stages and its input. The create page, the settings pages and the poster are generated from it, as today (founding principle 7). The database's check of a ruleset (`private.tdc_check_match_rules`) asks the sport first, then the discipline, so a new sport is a new branch and cue sports' is never touched |
 | **The match carries the path frozen** | Version 4 adds `sport` (`cue_sports`, the only value for now) above `discipline`, both ruleset keys and nothing else (22 Oct: a league has no discipline column, because the ruleset holds it). A list filters on the series' `rules->>'sport'` |
 | **No sports table yet** | A new sport needs new code (its scorecard), so a table would add nothing today. One comes with D1 (one profile, an environment per sport) if a profile or a venue must name the sports it has |
@@ -101,7 +102,7 @@ Racing      >  (its disciplines)                   >  (e.g. heats, time trial) >
 | 15 | The 6 frames credited to pair records become **director's results**; the frames go | *Claude's* |
 | 16 | **The tidy-up:** delete the 13 unlinked unplayed team matches, Practice tournament and Kat; mark BC's Annual Scotch Doubles and Social Sunday complete; move A8BSS as it stands | *Claude's* (list corrected 3 Dec) |
 | 17 | **The switch** on a Tuesday or Thursday between 17 Dec and 19 Jan (8-Ball Mainstream's break); the 34K comp on 12 Dec runs on the old system | *Claude's* |
-| 18 | **Sport > Discipline > Format > the rest**: rules are chosen as a tree, and each discipline and format decides the match page's stages, scorecard and input; other sports (padel, racing) extend it (§1.1) | **UV** (the tree); *Claude's, detail* (how it is held) |
+| 18 | **Sport > Discipline > Format > the rest**: rules are chosen as a tree, and each discipline and format decides the match page's stages, scorecard and input; format is how a match is won; other sports (padel, racing) extend it (§1.1) | **UV** (the tree, what format means); *Claude's, detail* (how it is held) |
 
 UV asked on 3 Dec to move everything that night ("there is no league tonight"). It cannot be done before steps 2 to 5 exist: see the plan page, "Checked 3 Dec".
 
