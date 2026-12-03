@@ -222,6 +222,35 @@ begin
 			('tournament_status_public', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_tournament_status(%L) x', c.id))),
 			('tournament_venue_list_public', cmp.try(format('select public.tdc_tournament_venue_list(%L)::text', c.id)))
 		) f(fn, result);
+
+		-- Area 5: a competition's draw or fixtures, and who may fill each slot.
+		insert into cmp.reads (label, fn, uid, args, result)
+		select v_label, f.fn, v_uid, c.id::text, f.result
+		from (select id from public.tbl_tournaments union all select id from public.tbl_league_seasons) c
+		cross join lateral (values
+			('draw_state', cmp.try(format('select public.tdc_draw_state(%L)', c.id))),
+			('tournament_draw', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_tournament_draw(%L) x', c.id))),
+			('tournament_loose_matches', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_tournament_loose_matches(%L) x', c.id))),
+			('league_fixtures', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_league_fixtures(%L) x', c.id)))
+		) f(fn, result);
+
+		insert into cmp.reads (label, fn, uid, args, result)
+		select v_label, f.fn, v_uid, x.id::text, f.result
+		from (select id from public.tbl_tournament_fixtures union all select id from public.tbl_league_fixtures) x
+		cross join lateral (values
+			('fixture_candidates', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_fixture_candidates(%L) x', x.id))),
+			('fixture_source_candidates', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_fixture_source_candidates(%L) x', x.id)))
+		) f(fn, result);
+
+		-- Area 6: the reads of the standings that ask who is signed in.
+		insert into cmp.reads (label, fn, uid, args, result)
+		select v_label, f.fn, v_uid, c.id::text, f.result
+		from (select id from public.tbl_tournaments union all select id from public.tbl_league_seasons) c
+		cross join lateral (values
+			('tournament_table', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_tournament_table(%L) x', c.id))),
+			('league_star_average', cmp.try(format('select public.tdc_league_star_average(%L)::text', c.id))),
+			('team_star_counts', cmp.try(format('select public.tdc_team_star_counts(%L)::text', c.id)))
+		) f(fn, result);
 	end loop;
 
 	perform set_config('request.jwt.claims', '', true);
@@ -333,6 +362,58 @@ begin
 	select v_label, 'league_document_slot_free', null, x.folder, cmp.try(format('select private.tdc_league_document_slot_free(%L)::text', x.folder))
 	from (select id::text as folder from public.tbl_leagues union all select 'no-such-folder') x;
 
+	-- Area 5: every fixture's outcome and state (a league fixture's too, which
+	-- a tournament function does not find), every slot's source, every pair of
+	-- a tournament's fixtures, and each competition's drift and swiss lookups.
+	insert into cmp.reads (label, fn, uid, args, result)
+	select v_label, f.fn, null, x.id::text, f.result
+	from (select id from public.tbl_tournament_fixtures union all select id from public.tbl_league_fixtures) x
+	cross join lateral (values
+		('fixture_outcome', cmp.try(format('select string_agg(o::text, ''|'') from private.tdc_fixture_outcome(%L) o', x.id))),
+		('fixture_finished', cmp.try(format('select private.tdc_fixture_finished(%L)::text', x.id))),
+		('fixture_has_result', cmp.try(format('select private.tdc_fixture_has_result(%L)::text', x.id))),
+		('fixture_void', cmp.try(format('select private.tdc_fixture_void(%L)::text', x.id)))
+	) f(fn, result);
+
+	insert into cmp.reads (label, fn, uid, args, result)
+	select v_label, 'slot_nobody', null, concat_ws(' ', s.type, s.ref), cmp.try(format('select private.tdc_slot_nobody(%L, %L)::text', s.type, s.ref))
+	from (
+		select home_source_type as type, home_source_ref as ref from public.tbl_tournament_fixtures
+		union select away_source_type, away_source_ref from public.tbl_tournament_fixtures
+		union select t.type, f.id from public.tbl_league_fixtures f, (values ('winner_of'), ('loser_of')) t(type)
+	) s;
+
+	insert into cmp.reads (label, fn, uid, args, result)
+	select v_label, 'fixture_would_loop', null::uuid, a.id || ' ' || b.id, cmp.try(format('select private.tdc_fixture_would_loop(%L, %L)::text', a.id, b.id))
+	from public.tbl_tournament_fixtures a
+	join public.tbl_tournament_fixtures b on b.tournament_id = a.tournament_id
+	union all
+	select v_label, 'fixture_would_loop', null::uuid, a.id || ' ' || a.id, cmp.try(format('select private.tdc_fixture_would_loop(%L, %L)::text', a.id, a.id))
+	from public.tbl_league_fixtures a;
+
+	-- The swiss search is given an even list, as its callers give it (an odd
+	-- one tries every pairing before it fails).
+	insert into cmp.reads (label, fn, uid, args, result)
+	select v_label, f.fn, null, c.id::text, f.result
+	from (select id from public.tbl_tournaments union all select id from public.tbl_league_seasons) c
+	cross join lateral (select (array_agg(e.id order by e.seed nulls last, e.id))[1 : 2 * (count(*) / 2)] as list
+		from public.tbl_tournament_entrants e where e.tournament_id = c.id and e.status <> 'withdrawn') l
+	cross join lateral (values
+		('draw_drift', cmp.try(format('select string_agg(d::text, ''|'') from private.tdc_draw_drift(%L) d', c.id))),
+		('swiss_rounds', cmp.try(format('select private.tdc_swiss_rounds(%L)::text', c.id))),
+		('swiss_search', cmp.try(format('select private.tdc_swiss_search(%L, %L)::text', c.id, l.list)))
+	) f(fn, result);
+
+	-- Area 6: a league season's standings, finished and live, and its public
+	-- table (neither asks who is signed in).
+	insert into cmp.reads (label, fn, uid, args, result)
+	select v_label, f.fn, null, c.id::text, f.result
+	from (select id from public.tbl_tournaments union all select id from public.tbl_league_seasons) c
+	cross join lateral (values
+		('league_standings', cmp.try(format('select public.tdc_league_standings(%L, false)::text', c.id))),
+		('league_standings_live', cmp.try(format('select public.tdc_league_standings(%L, true)::text', c.id))),
+		('public_league_standings', cmp.try(format('select public.tdc_public_league_standings(%L)::text', c.id)))
+	) f(fn, result);
 
 	-- Every player's profile, as one account (it differs by viewer only in
 	-- "is_me", which each account's own call above covers).
