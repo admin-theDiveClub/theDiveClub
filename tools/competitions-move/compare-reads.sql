@@ -209,6 +209,19 @@ begin
 		insert into cmp.reads (label, fn, uid, args, result)
 		values (v_label, 'open_tournaments', v_uid, '-',
 			cmp.try('select string_agg(x::text, ''|'') from public.tdc_open_tournaments(200) x'));
+
+		-- Area 4: creating and settings, asked of every competition of both kinds.
+		insert into cmp.reads (label, fn, uid, args, result)
+		select v_label, f.fn, v_uid, c.id::text, f.result
+		from (select id from public.tbl_tournaments union all select id from public.tbl_league_seasons) c
+		cross join lateral (values
+			('league_season_info', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_league_season_info(%L) x', c.id))),
+			('league_season_readiness', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_league_season_readiness(%L) x', c.id))),
+			('competition_officials', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_competition_officials(%L) x', c.id))),
+			('round_rules', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_round_rules(%L) x', c.id))),
+			('tournament_status_public', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_tournament_status(%L) x', c.id))),
+			('tournament_venue_list_public', cmp.try(format('select public.tdc_tournament_venue_list(%L)::text', c.id)))
+		) f(fn, result);
 	end loop;
 
 	perform set_config('request.jwt.claims', '', true);
@@ -301,6 +314,25 @@ begin
 		('tf', cmp.try(format('select private.tdc_poster_snapshot(%L, true, false)::text', c.id))),
 		('tt', cmp.try(format('select private.tdc_poster_snapshot(%L, true, true)::text', c.id)))
 	) f(flags, result);
+
+	-- Area 4: a competition's status and places, a season's readiness, a
+	-- league's document folder.
+	insert into cmp.reads (label, fn, uid, args, result)
+	select v_label, f.fn, null, c.id::text, f.result
+	from (select id from public.tbl_tournaments union all select id from public.tbl_league_seasons) c
+	cross join lateral (values
+		('season_venue_list', cmp.try(format('select private.tdc_season_venue_list(%L)::text', c.id))),
+		('tournament_venue_list', cmp.try(format('select private.tdc_tournament_venue_list(%L)::text', c.id))),
+		('tournament_play_started', cmp.try(format('select private.tdc_tournament_play_started(%L)::text', c.id))),
+		('tournament_status', cmp.try(format('select private.tdc_tournament_status(%L)::text', c.id))),
+		('derived_tournament_status', cmp.try(format('select private.tdc_derived_tournament_status(%L)::text', c.id))),
+		('league_ready', cmp.try(format('select private.tdc_league_ready(%L)::text', c.id)))
+	) f(fn, result);
+
+	insert into cmp.reads (label, fn, uid, args, result)
+	select v_label, 'league_document_slot_free', null, x.folder, cmp.try(format('select private.tdc_league_document_slot_free(%L)::text', x.folder))
+	from (select id::text as folder from public.tbl_leagues union all select 'no-such-folder') x;
+
 
 	-- Every player's profile, as one account (it differs by viewer only in
 	-- "is_me", which each account's own call above covers).
