@@ -1,5 +1,7 @@
 # Leagues (migrations `20261022180000`, `20261022190000`, `20261022200000`, `20261022210000`, `20261022220000`, `20261022230000`, `20261023090000`, `20261023100000`, `20261023110000`, `20261023120000`, `20261023130000`, `20261023193153`, `20261023201147`, `20261023205736`, `20261023213048`, `20261023221049`, `20261024084837`, `20261024094617`, `20261024102616`, `20261025072000`)
 
+> **Being replaced (3 Dec 2026):** leagues and tournaments become one model, `docs/design/competitions.md`. Until the switch this file is how the built system works; no new feature goes into it, only fixes for real nights (UV, 3 Dec).
+
 > Moved verbatim from `CLAUDE.md` on 23 Oct 2026. The settled design for what is still to build is `docs/design/leagues.md`.
 
 Built to `docs/design/leagues.md`. **This is the structure only** — the league, its seasons, the teams, who is entered, who runs it. No fixtures, lineups, captain's scorecard or standings yet; each is its own step. **Step 2 added the pages and step 3 the fixtures** (file map above): everything below is reachable from `/leagues/`, and was tested on a throwaway Postgres, the pages in headless Chromium against it. Still missing: lineups, the frames themselves, the captain's scorecard and standings — steps 4 to 6.

@@ -20,6 +20,8 @@ in here.
 
 ## 1. The shape
 
+> **Reversed 3 Dec 2026:** leagues and tournaments become one model (`docs/design/competitions.md`; DECISIONS 3 Dec, "One competition model"). The rest of this file (lineups, the two surfaces, reconciliation, standings) still holds, with the tables renamed there.
+
 Leagues and tournaments are **siblings**, not one table with a format
 discriminator. They genuinely differ — a fixture list and standings, against
 rounds and elimination — and merging them leaves half the columns null either

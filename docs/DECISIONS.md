@@ -134,3 +134,35 @@ These predate the log. They are recorded here because every one of them is a dec
 *Decided by UV:* a player opening the scorecard is shown where to tap, one thing at a time, each tap moving on: the lag, then the score, then undo, then the stage to start scoring. It shows only once, and can be shown again from the nav menu.
 *Claude's, said to UV and gone ahead with:* "once" is per device (`localStorage`), not per account, which would need a migration; only players who can score see it, not watchers; the lag step is skipped when the lag is not being asked; the words and their look (the message pill); the menu row shows on the match page only. UV's last instruction was cut off ("Click anywhere to…"); the last tap closes it.
 *Touches:* `match.js`, `match.css`, `match/index.html`, `nav.html`, `nav.js`, `nav.css`, `ring-status.js` (the `help` icon); `docs/systems/matches.md`.
+
+## 2026-12-03 — One competition model for leagues, tournaments and team play
+
+*Decided by:* Claude's recommendations (questions 1, 4, 5, 6, 12, 13 on the plan page), checked against production and accepted by UV on 3 Dec ("Go … on all"). The aim is UV's, 2 Dec: one set of pages, a format described by settings rather than by a page.
+*So:* series → competition → stage → fixture → match → frame. A league night is a stage of the season; side size and play (singles, together, frame by frame) are settings of the competition, frozen onto each match as two columns; season-long team features are switches for any competition with teams; each venue's tables are rows; underneath series, competition, stage, entity, entry, on the pages League, Season, Tournament, Night, Team, Pair. The design is `docs/design/competitions.md`.
+*Replaces:* `docs/design/leagues.md` §1, "Leagues and tournaments are siblings, not one table" (13 Oct); 25 Nov, "Recurring tournaments" (the shared `series_id` becomes a series); 2 Dec, "Tournament tables" (tables typed per tournament become the venue's). Keeps 22 Oct, "Team membership lives on the entrant row; a captain is a flag there": the row becomes `tbl_members`.
+*Rejected:* a type column with half its columns empty for each type (the fault "siblings" was avoiding); stage as one tournament's groups only, with league nights as rounds (two schedule models again).
+
+## 2026-12-03 — Who plays: a player alone, a pair or a team, as one kind of side
+
+*Decided by:* Claude's recommendations (questions 2, 3, 7, 8, 14, 15), checked against production and accepted by UV on 3 Dec.
+*So:* every match is entity v entity. Each player has one lasting solo entity; a pair or team is made for its competition, or for one social match on the page after Create a match. One switch per competition, "players need an account", allows walk-ins when off. A player's singles numbers count only frames with one player a side. The 2 Dec "Alice & Bob" records become pair entities with their linked players as members; the 6 frames credited to them become director's results.
+*Replaces:* 19 Nov, "Doubles matches" (`tbl_match_side_players`, seat 1 in the player ids); 19 Nov, "Singles leagues: how they work" (teams of one); 22 Oct, "Walk-ins and guests can never be league players", now the switch, on for every league season; 11 Nov, "Rivonia 8MTL comes onto the site: placeholders…" (the placeholder exception); 2 Dec, "Scotch doubles teams as walk-ins, scored by their players".
+*Rejected:* a stats flag on the match (it could disagree with the frames); keeping pair records as players (a pair would sign in, be merged and count as one person).
+
+## 2026-12-03 — Sport, then discipline, then format
+
+*Decided by UV:* other sports will build on this. A match's rules are chosen as a tree, Sport > Discipline > Format > the rest ("Sports > Cue Sports > Discipline > Format > etc."; padel and racing as examples), and each discipline and format decides the match page's stages and its scorecard and input.
+*Claude's, accepted with the design:* the tree is defined once in code (`TDCMatchDef` grows into it) and the database checks a ruleset by sport, then discipline; `sport` (`cue_sports`) is a ruleset key frozen on the match, as discipline is, with no sports table until D1 needs one; "format" is how a match is won, the draw's shape staying the stage's; a race (many entries in one heat) would be its own kind of event, since making every match many-sided would rewrite all of pool's functions. Ruleset version 4 (question 9): version 3 without `team_size`, plus `sport`, every key type-checked; the version 1 and 2 checks are dropped (no match uses them), version 3's kept for the 205 matches.
+*Replaces:* the version 1 and 2 branches of 22 Oct, "The ruleset gets a version 2 rather than two more keys"; team size as a ruleset key (23 Oct, "Every league has a team size": kept, as side size).
+
+## 2026-12-03 — Move everything at once, keeping every id
+
+*Decided by UV:* move everything, past and running ("Now is a good time to move everything over"), and back up everything first ("No mistakes").
+*Claude's, accepted 3 Dec:* every id is kept (a league is its series, a season or tournament its competition, a team its entity, an entrant its entry; a league team's entry takes the team's id), so pictures, short codes, links and QR codes keep working; play is never rewritten; zero differences in every score, table and profile number before the switch; one switch on a quiet Tuesday or Thursday between 17 Dec and 19 Jan, the 34K comp on 12 Dec on the old system; first the tidy-up (13 unplayed team matches, Practice tournament and Kat deleted; BC's Annual Scotch Doubles and Social Sunday marked complete); nothing pushed before a dump of production restores into the local copy and matches it.
+*Rejected:* moving that night (the new tables, functions and pages do not exist yet); running both models side by side (every feature twice).
+
+## 2026-12-03 — The pause on competition features
+
+*Decided by UV:* from 3 Dec no new league or tournament feature goes into the old model; only fixes for real nights.
+*Why:* every feature added now would be built twice, once in each model.
+*So:* STATUS rows for competition features are marked "after RD1"; fixes for a night still go in as before.

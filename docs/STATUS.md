@@ -6,9 +6,9 @@
 
 Updated at every milestone, in the same breath as giving UV a commit subject. Never batched to the end of a session.
 
-Last updated: **2 Dec 2026** (§1 4ga: the TV's first round beside the match it feeds again, and its column only as tall as it needs, so the cards close up; the follow page's side and QR at 80%; the QR opens Rounds for anyone signed out or not in the tournament; the Draw tab opens with the league banner. Earlier, §1 4gb: Annual Scotch Doubles' draw-moved-on card checked, press Update the draw; the card folds, closed by default; 4fp hit tonight. Earlier, §1 4ga: the TV's draw outside in with even columns, deploy and look at the TV. Earlier, §1 4fz: How to score, the match page's first-time walk-through, deploy and try. Earlier, §1 4fx: with auto-progress on, a match starts when a result gives it both players, in any round, waiting to push `20261202120620`. Earlier, §1 4fw: a tournament match in Open to dispute, then locked locks when won and moves the winner on, waiting to push `20261202114924` and deploy. Earlier, §1 4fu: the TV's draw re-fits only when its room changes, a new score sooner; 4fv: the league follow page live and the TV fade, to decide. Earlier, §1 4fr: tables set in advance and what auto will do, Rounds on Tables, waiting to push `20261202073916` and deploy. Earlier, §1 4fq: the follow page's matches on the cloth. Earlier, §1 4fo: tournament tables, waiting to push `20261202063345` and deploy; 4fp: a bye's player left in round 2 when the bye is filled. Earlier, §1 4fn: entrant scorers for tonight's scotch doubles, waiting to push `20261202062256`; §3 RD1, the competitions redesign brief. Earlier, the docs cut down: STATUS one line per row with `STATUS-detail.md`, DECISIONS by month, the file map split; §1 4fm, §3 DOC1–DOC3.) Earlier updates: `git log docs/STATUS.md`.
+Last updated: **3 Dec 2026** (§3 RD1: the competitions design settled, `docs/design/competitions.md`, DECISIONS 3 Dec; §1 4gc, the backup and test restore, and 4gd, two venues' table counts; the pause on competition features (UV); rows the redesign settles folded into it, rows found done or duplicated removed: see RD1 in `STATUS-detail.md`.) Earlier updates: `git log docs/STATUS.md`.
 
-**Production is current through `20261128125413`** (checked 28 Nov, later, against production's migration list; `20261128132115`, the device manager, is waiting), so every other "push … first" in §1 is done and those steps are deploy and try only. The edge function `device-login` is deployed (seen in production's list, 28 Nov).
+**Production is current through `20261202125705`, the repo's last migration** (checked 3 Dec: 225 in production's list, 225 in `supabase/migrations/`), so nothing is waiting to push and every step below is deploy and try only. The edge function `device-login` is deployed (28 Nov).
 
 ---
 
@@ -31,7 +31,7 @@ Last updated: **2 Dec 2026** (§1 4ga: the TV's first round beside the match it 
 | P3 | **Usage and policies for other clubs** | Not written | C6 (what the platform is for, what "free" covers), C7 (the director's guide), §5 (who may create leagues and tournaments), B1 (privacy, terms, Information Officer), a credits / refund policy |
 | P4 | **Payments** | **The shop first, the gateway later (UV, 24 Nov)** | † |
 | P5 | **Shop inventory and management** | **Needs design** | † |
-| D1 | **One profile, an environment per sport** | **Needs design (Opus, new chat)** | † |
+| D1 | **One profile, an environment per sport** | **Needs design (Opus, new chat).** The sport tree it hangs on (Sport > Discipline > Format) is settled: `docs/design/competitions.md` §1.1, 3 Dec | † |
 | D2 | **The social side** | **Needs design, no base design yet; the first pieces are built** (5 Nov: Follow, the feed; `docs/systems/players.md`) | UV wants specific ways for players to interact with other players. Depends on D1 |
 | D3 | **Games and game modes** | **Needs design** | *Games*: the other games UV has been designing on the side. *Game modes* (cue sports): social formats run from a phone, e.g. killers, managing doubles, a random-number survival game. Game modes live inside the pool environment (D1) |
 | D4 | **Points and tiers** | **Concept settled 6 Nov; the tuning page being built, in use from its first formula** | † |
@@ -48,84 +48,85 @@ Nothing here can be done by Claude.
 
 | | What | Why it matters |
 |---|---|---|
-| 4gb | **Annual Scotch Doubles: press Update the draw on Run the draw** (2 Dec, checked read-only in production) | The card is right: David & Neil, Michelle & Shaheen and Jason & Nishay sit in QF 2, 3 and 4 as well as round 1 (the 4fp bug). Update the draw empties those three slots; no match is detached (none played, none in round 2). Then deploy and see the card folded, closed on opening (page only) |
+| 4gc | **Run the backup commands, then tell Claude "done"** (3 Dec; RD1 step 1; UV: "no mistakes") | Production's roles, schema, data and every storage bucket into `private-data/backup-2026-12-03/`; Claude then restores it into the local copy and compares every table and the schema with production. Also: Dashboard › Database › Backups shows last night's; write down the secrets and auth settings, which no dump holds. Nothing is pushed until it matches † |
+| 4gd | **Set two venues' table counts on their Settings tab** (3 Dec; `docs/design/competitions.md` §8) | Randpark Ridge lists 20 tables, but BC's draw used table 21. Basil's has no count, but Summer Singles used tables 1 to 3. The move makes each venue's tables from its count |
+| 4gb | **Deploy, then see Run the draw's "the draw has moved on" card folded, closed on opening** (2 Dec; page only) | Annual Scotch Doubles' draw is right now (checked 3 Dec: all 15 fixtures have their match, no pair in two rounds), so Update the draw is no longer needed there |
 | 4ga | **Deploy, then open BC Demo's follow page on the TV** (2 Dec; `docs/systems/tournaments.md`, "The layout") | The TV's draw is from the outside in, the later columns spread evenly, the semi-finals centred, the final lifted; the first round's cards sit beside the match they feed again (2 Dec, evening: spread evenly they sat beside the wrong matches), level with the slot each feeds, its arrow straight into the card's side; the first round's column only as tall as it needs; the gap between cards no longer grown to fill the height (all views). Rendered headless with Annual Scotch Doubles' live draw at 1380×830 and 1840×1200 (TV) and 1440×900 (public): cards packed, every card inside. The side and its QR at 80% (tournament and league follow pages; not rendered, the page needs a sign-in). Not seen on the TV |
 | 4fz | **Deploy, then open a live match on your phone as one of its players** (2 Dec; DECISIONS 2 Dec, "How to score"; `docs/systems/matches.md`, same name) | Page only, no migration. The screen dims round the lag rings (while the lag is asked), then the scores, then slide to undo (the page scrolls down to it), then the whole stage; each tap moves on, the last closes it, and no tap scores or answers the lag. Open the match again: nothing. Menu › **How to score** shows it again. A watcher sees neither. Driven headless on the local copy at 420×860, 375×667 and 844×390; **not on a real phone**; the service worker may hold the old page at first |
-| 4fy | **Push `20261202125705_clear_result_steps_back` (`20261202123901` is pushed), then deploy, then clear BC Demo's final** (2 Dec; DECISIONS 2 Dec, "Clear result steps back; a match can be rewired"; `docs/systems/tournaments.md`, "Clear result") | ⋯ › Clear result on the final: Winner of SF 1 v Winner of SF 2 again, arrows in, its match gone; then on SF 2: Test4 and UV out, QF 3 and QF 4 reopened. Drag a slot onto a match with a score: the question says it is deleted, then it rewires |
-| 4fx | **Push `20261202120620_resolve_starts_arrivals_any_round` (database only, no deploy), then play a tournament through with auto-progress on** (2 Dec; DECISIONS 2 Dec, "A match starts when a result gives it both players"; `docs/systems/tournaments.md`) | The first semi-final starts by itself once both its players are known, with nothing else in round 2 started; the final starts once both semi-finals are won. Two bye players meeting in round 2 wait for Start match. Tests pass |
-| 4fw | **Push `20261202114924_tournament_submit_moves_draw`, then deploy, then win a tournament match on a phone with Run the draw closed** (2 Dec; **push before deploying**; DECISIONS 2 Dec, "A tournament match locks when it is won"; `docs/systems/tournaments.md`, Progression) | Open to dispute, then locked: the deciding frame submits with no question, the card locks, "Match over. The result is in.", and the winner is in the next round on the TV without a director touching anything. Then correct it from the draw (⋯ → score → Lock it). Tests pass |
+| 4fy | **Deploy, then clear BC Demo's final** (2 Dec; DECISIONS 2 Dec, "Clear result steps back; a match can be rewired"; `docs/systems/tournaments.md`, "Clear result") | ⋯ › Clear result on the final: Winner of SF 1 v Winner of SF 2 again, arrows in, its match gone; then on SF 2: Test4 and UV out, QF 3 and QF 4 reopened. Drag a slot onto a match with a score: the question says it is deleted, then it rewires |
+| 4fx | **Play a tournament through with auto-progress on** (2 Dec; DECISIONS 2 Dec, "A match starts when a result gives it both players"; `docs/systems/tournaments.md`) | The first semi-final starts by itself once both its players are known, with nothing else in round 2 started; the final starts once both semi-finals are won. Two bye players meeting in round 2 wait for Start match. Tests pass |
+| 4fw | **Deploy, then win a tournament match on a phone with Run the draw closed** (2 Dec; **push before deploying**; DECISIONS 2 Dec, "A tournament match locks when it is won"; `docs/systems/tournaments.md`, Progression) | Open to dispute, then locked: the deciding frame submits with no question, the card locks, "Match over. The result is in.", and the winner is in the next round on the TV without a director touching anything. Then correct it from the draw (⋯ → score → Lock it). Tests pass |
 | 4fu | **Deploy, then score a frame on a started tournament and watch the TV's follow page** (2 Dec; deploy only; `docs/systems/tournaments.md`, "The bracket frame") | The draw re-fits only when its room changes, so a new score shows about a second sooner on a TV's processor (filmed headless with the CPU slowed 6×: 2.4 s → 1.5 s). A winner arriving in the next round still re-fits. Not seen on the TV |
 | 4fv | **Decide: the league follow page live, and the fade on the TV** (2 Dec, found by Claude) | The league follow page has no live feed: a score waits up to 10 s for its next read. On the TV draw a changed score fades out and in (29 Oct fade), blank for an instant. Proposed: a live feed on the league page (10 s kept as the backup); the TV showing a new score with no fade |
-| 4ft | **Pushed (in production's list, 2 Dec). Try the cue ball on a tournament** (2 Dec; `20261202101234_tournament_draw_breaker_from_score`; `docs/systems/tournaments.md`; the arrivals half is now 4fx) | On the TV, step a director's score up on Rounds: the cue ball moves with it (lag home, 0–1 away, 1–1 home). Tested (137), not seen on a screen |
+| 4ft | **Try the cue ball on a tournament** (2 Dec; `20261202101234_tournament_draw_breaker_from_score`; `docs/systems/tournaments.md`; the arrivals half is now 4fx) | On the TV, step a director's score up on Rounds: the cue ball moves with it (lag home, 0–1 away, 1–1 home). Tested (137), not seen on a screen |
 | 4fs | **Deploy, then watch a banner and the home page's table on your phone** (2 Dec; deploy only; `docs/systems/file-map-detail.md`, the hero) | Your sandbox values everywhere: cloth speed 3 → 2 (a ball rolling at 4 balls a second runs 4 balls), cushion strips spin 0.4 → 0.7, side off cushions 0.8 → 0.85 (so side off a cushion acts as 0.26). The rest unchanged. Values only; not rendered |
-| 4fq | **Push `20261202093417_tournament_draw_breaker` and `20261202095756_tournament_follow_picture_directors`, then deploy, then look at a started tournament's follow page on the TV** (2 Dec; `docs/systems/tournaments.md`, "The follow page"; **push both before deploying**, or the TV has no breaker, picture or directors) | Each match outlined in its state colour, no card, strip or name; headings smaller, clear of the cards and in their round's state; arrows yellow dotted playing, green dotted submitted, green solid published; scores in a column; no picture space in a card without pictures; arrows steady on each update; a small cue ball left of the score of whoever breaks the frame being played (set the lag, finish a frame: it moves under alternate breaks); the left side: the tournament's picture (or the venue's), Entries open / Draft draw under the name until play starts, the words above the code, what it does under it, where then when, the game, the count, the directors with pictures; a lone prelim between its match and the next card; the final above the semi-finals (outside in); the draw out to the cushions; the clock top left; the details without labels; an error gone after 5 s. Rendered headless on the local copy, not on the TV |
-| 4fr | **Push `20261202073916_tournament_tables_in_advance`, then deploy, then look at Manage › Tables** (2 Dec; DECISIONS 2 Dec, "Tables set in advance"; `docs/systems/tournaments.md`, "Tables set in advance") | Every card says what auto will do ("Waiting for the first available table from tables: 1-8", "Table 1 · set in advance", "Table 1 · waiting for it: in use by A v B"). Any match, players known or not, can be given a table in advance on its card; it does not hold the table until its players are known. Bracket · Rounds on Tables too. Headless at 420 on the local copy; not on a phone |
-| 4fo | **Push `20261202063345_tournament_tables`, then deploy, then open Manage › Tables** (2 Dec; DECISIONS 2 Dec, "Tournament tables"; `docs/systems/tournaments.md`, "Tables") | **Push before deploying**, or the Draw page fails (it reads `tables`). Type the tables (e.g. 1-8), Save: round 1 gets them in order, the rest wait. A finished match's table goes to the next while Draw or Tables is open on the TD's phone. Change one on its card (Auto, No table, a table; a table in use asks, then swaps). Tables show on Draw and the TV. Headless at 420 on the local copy; not on a phone |
+| 4fq | **Deploy, then look at a started tournament's follow page on the TV** (2 Dec; `docs/systems/tournaments.md`, "The follow page"; **push both before deploying**, or the TV has no breaker, picture or directors) | Each match outlined in its state colour, no card, strip or name; headings smaller, clear of the cards and in their round's state; arrows yellow dotted playing, green dotted submitted, green solid published; scores in a column; no picture space in a card without pictures; arrows steady on each update; a small cue ball left of the score of whoever breaks the frame being played (set the lag, finish a frame: it moves under alternate breaks); the left side: the tournament's picture (or the venue's), Entries open / Draft draw under the name until play starts, the words above the code, what it does under it, where then when, the game, the count, the directors with pictures; a lone prelim between its match and the next card; the final above the semi-finals (outside in); the draw out to the cushions; the clock top left; the details without labels; an error gone after 5 s. Rendered headless on the local copy, not on the TV |
+| 4fr | **Deploy, then look at Manage › Tables** (2 Dec; DECISIONS 2 Dec, "Tables set in advance"; `docs/systems/tournaments.md`, "Tables set in advance") | Every card says what auto will do ("Waiting for the first available table from tables: 1-8", "Table 1 · set in advance", "Table 1 · waiting for it: in use by A v B"). Any match, players known or not, can be given a table in advance on its card; it does not hold the table until its players are known. Bracket · Rounds on Tables too. Headless at 420 on the local copy; not on a phone |
+| 4fo | **Deploy, then open Manage › Tables** (2 Dec; DECISIONS 2 Dec, "Tournament tables"; `docs/systems/tournaments.md`, "Tables") | **Push before deploying**, or the Draw page fails (it reads `tables`). Type the tables (e.g. 1-8), Save: round 1 gets them in order, the rest wait. A finished match's table goes to the next while Draw or Tables is open on the TD's phone. Change one on its card (Auto, No table, a table; a table in use asks, then swaps). Tables show on Draw and the TV. Headless at 420 on the local copy; not on a phone |
 | 4fp | **Decide: fix the bye left in round 2** (2 Dec, found by Claude; **hit tonight**, see 4gb) | When a knockout's bye is filled by the next confirmed player, the bye's player stays in round 2 too, so they appear twice. `private.tdc_follow_entrants` step 2. Annual Scotch Doubles' draw was made on the page, not by a migration, and three teams are in round 1 and round 2 at once |
-| 4fn | **Push `20261202062256_entrant_scorers` before tonight's scotch doubles** (2 Dec; DECISIONS 2 Dec; `docs/systems/tournaments.md`, "Entrant scorers") | Database only, no deploy. Lets the accounts linked to a team's walk-in record score its matches. The links themselves come in tonight's data migration, after the 16:00 list. Tests pass (2,330) |
 | 4fm | **Mark each row below tried or drop** (2 Dec) | A pass with Claude, a list of ids at a time; a dropped row comes out here and in `STATUS-detail.md`. §2 and §3b too (`/match-v2/` is gone) |
 | 4fl | **Deploy, then answer the lag on a match** (30 Nov) | † |
 | 4fk | **Deploy, then put Summer Singles on the TV at Basil's** (30 Nov) | † |
-| 4fj | **Push `20261130132015_tournament_match_link` (after 4fi's), deploy, then open Basil's draw on Run the draw; and run the backfill list** (30 Nov) | † |
-| 4fi | **Push `20261130130417_league_fixture_edit_swap`, deploy, then edit and swap fixtures on a league's Schedule** (30 Nov) | † |
+| 4fj | **Deploy, then open Basil's draw on Run the draw; and run the backfill list** (30 Nov) | † |
+| 4fi | **Deploy, then edit and swap fixtures on a league's Schedule** (30 Nov) | † |
 | 4fh | **Deploy, then set a tournament's status** (30 Nov) | † |
 | 4fg | **Deploy, then open Summer Singles' Fixtures** (30 Nov) | † |
-| 4ff | **Push `20261130093408_summer_singles_30_nov`, then open Summer Singles' Fixtures** (30 Nov) | † |
-| 4fe | **Pushed (in production's list, 30 Nov). Push `20261129114518` (after `20261129003000`), deploy, then try a draft draw, Clear draw and deleting** (29 Nov) | † |
-| 4fd | **Pushed (in production's list, 30 Nov). Push `20261129003000` (after `20261129001000`), deploy, then run a Swiss night** (28 Nov) | † |
-| 4fc | **Pushed (in production's list, 30 Nov). Push `20261129001000` (after `20261128233000`), deploy, then run groups then knockout** (28 Nov) | † |
-| 4fb | **Pushed (in production's list, 30 Nov). Push `20261128233000` (after `20261128214828`), deploy, then run a round robin** (28 Nov) | † |
-| 4fa | **Pushed (in production's list, 30 Nov). Push `20261128214828` (after `20261128213415`), deploy, then run a double-elimination night** (28 Nov) | † |
-| 4ez | **Push `20261128213415`, deploy, then buy a knocked-out player back in** (28 Nov) | † |
+| 4ff | **Open Summer Singles' Fixtures** (30 Nov) | † |
+| 4fe | **Deploy, then try a draft draw, Clear draw and deleting** (29 Nov) | † |
+| 4fd | **Deploy, then run a Swiss night** (28 Nov) | † |
+| 4fc | **Deploy, then run groups then knockout** (28 Nov) | † |
+| 4fb | **Deploy, then run a round robin** (28 Nov) | † |
+| 4fa | **Deploy, then run a double-elimination night** (28 Nov) | † |
+| 4ez | **Deploy, then buy a knocked-out player back in** (28 Nov) | † |
 | 4ey | **Deploy, then open a tournament's follow page on the TV and a phone** (28 Nov) | † |
 | 4ex | **Deploy, then play a match on a phone and in the installed app, and look at the finished match** (28 Nov) | † |
-| 4ew | **Push `20261128155859` (after `20261128153158`), deploy, then confirm players on a new tournament and watch the draw** (28 Nov) | † |
-| 4ev | **Push `20261128153158`, deploy, then make a tournament and open its poster signed out** (28 Nov) | † |
-| 4eu | **Push `20261128152236`, deploy, then open a match's settings** (28 Nov) | † |
+| 4ew | **Deploy, then confirm players on a new tournament and watch the draw** (28 Nov) | † |
+| 4ev | **Deploy, then make a tournament and open its poster signed out** (28 Nov) | † |
+| 4eu | **Deploy, then open a match's settings** (28 Nov) | † |
 | 4et | **Deploy, then open somebody's profile on Compare** (28 Nov) | † |
-| 4es | **Push `20261128144852`, deploy, then score a tournament match on the draw and look for it** (28 Nov) | † |
+| 4es | **Deploy, then score a tournament match on the draw and look for it** (28 Nov) | † |
 | 4er | **Deploy, then open a player's profile** (28 Nov) | † |
-| 4eq | **Push `20261128132115`, deploy, then open Profile › Account › Where you're signed in** (28 Nov) | † |
-| 4ep | **Push `20261128125413`, deploy the site, then paste a messy walk-in list** (28 Nov) | † |
+| 4eq | **Deploy, then open Profile › Account › Where you're signed in** (28 Nov) | † |
+| 4ep | **Deploy the site, then paste a messy walk-in list** (28 Nov) | † |
 | 4ep | **Check the Redirect URLs, deploy, then try the sign-in card** (28 Nov) | † |
-| 4eo | **Push `20261128123827`, deploy the edge function `device-login`, deploy the site, then sign a TV in with your phone** (28 Nov) | † |
-| 4en | **Push `20261128113429`, deploy, then put a tournament's follow page on the TV** (28 Nov) | † |
+| 4eo | **Deploy the site, then sign a TV in with your phone** (28 Nov) | † |
+| 4en | **Deploy, then put a tournament's follow page on the TV** (28 Nov) | † |
 | 4em | **Deploy, then try Scan a code on two phones, an iPhone in the installed app above all** (28 Nov) | † |
 | 4el | **Deploy, then open the home page signed in: your QR where the logo was** (28 Nov) | † |
 | 4ek | **Try the QR small-dot look and the rectangle on `/sandbox/qr/`** (28 Nov) | † |
 | 4ej | **Deploy, then scan the new QRs with a phone: the Add credits card and an order** (28 Nov) | † |
-| 4ei | **Push `20261127214214`, deploy, then on a phone: W/O on a started match, Publish only for a winning score, the public draw live** (27 Nov) | † |
+| 4ei | **Deploy, then on a phone: W/O on a started match, Publish only for a winning score, the public draw live** (27 Nov) | † |
 | 4eh | **Deploy, then on a phone: a match's ⋯ and the coloured match names on Run the draw** (27 Nov) | † |
-| 4eg | **Push `20261127181750`, deploy, then open Basil's draw signed out** (27 Nov) | † |
+| 4eg | **Deploy, then open Basil's draw signed out** (27 Nov) | † |
 | 4ef | **Deploy, then on a phone: Start round, and the bracket folded and fitted** (27 Nov) | † |
-| 4ee | **Push `20261127175438` (the only one waiting: production has every earlier 27 Nov migration), deploy, then open Basil's draw** | † |
-| 4ed | **Push `20261127153139` and `20261127154848`, deploy, then run a round from Rounds on a phone** (27 Nov) | † |
-| 4ee | **Push `20261127154632_wallpapers`, deploy, then make a wallpaper and open it on a TV** (27 Nov) | † |
-| 4ec | **Push `20261127144020` with 4eb's two, deploy, then use the site as usual** (27 Nov) | † |
-| 4eb | **Push `20261127134429` and `20261127135138`, deploy, then try walk-ins on a tournament's Entrants** (27 Nov) | † |
+| 4ee | **Deploy, then open Basil's draw** | † |
+| 4ed | **Deploy, then run a round from Rounds on a phone** (27 Nov) | † |
+| 4ee | **Deploy, then make a wallpaper and open it on a TV** (27 Nov) | † |
+| 4ec | **Deploy, then use the site as usual** (27 Nov) | † |
+| 4eb | **Deploy, then try walk-ins on a tournament's Entrants** (27 Nov) | † |
 | 4ea | **Deploy, then open Tournaments and Leagues as the owner account and as an ordinary player** (27 Nov) | † |
-| 4dz | **Push `20261125145821`, deploy, then open a team on a league's Season tab** (25 Nov) | † |
+| 4dz | **Deploy, then open a team on a league's Season tab** (25 Nov) | † |
 | 4dy | **Deploy, then open a league's Season tab on your iPhone: the team cards** (25 Nov) | † |
 | 4dx | **Deploy, then change a frame from two phones on a league night** (25 Nov) | † |
 | 4dw | **Deploy, then open a tournament's Manage › Entrants on a phone** (25 Nov) | † |
-| 4dv | **Push `20261125130921_recurring_tournaments`, deploy, then make Basil's Friday Super Comp recurring** (25 Nov) | † |
+| 4dv | **Deploy, then make Basil's Friday Super Comp recurring** (25 Nov) | † |
 | 4du | **Open Summer Singles** (25 Nov) | † |
 | 4dt | **Run `npm install`, deploy, then open Taom Chalk on `/shop/`** (25 Nov) | † |
 | 4ds | **Deploy, then open `/shop/`** (25 Nov) | † |
-| 4dr | **Push `20261124210356_poster_live` (after 4dq), deploy, then open Basil's poster** (24 Nov) | † |
-| 4dq | **Push `20261124190347_venue_pictures_in_lists`, deploy, then look for venue pictures** (24 Nov) | † |
-| 4dp | **Push `20261124183008_poster_entrant_status` and `20261124184220_poster_draw_pictures` (after 4do), deploy, then open a tournament poster** (24 Nov) | † |
-| 4do | **Push `20261124173925_poster_rebuild_with_ids`** (24 Nov) | † |
-| 4dn | **Push `20261124170346_shop_receipt_emails` (after 4dg, 4di, 4dl and 4dm), set the Resend key, deploy `send-shop-emails`, deploy the site, then buy something** (24 Nov) | † |
-| 4dm | **Push `20261124155021_shop_staff_orders` and `20261124160613_shop_uncollected_orders` (after 4dg, 4di and 4dl), deploy, then run the bar from `/staff/orders/`** (24 Nov) | † |
-| 4dl | **Push `20261124152509_shop_orders` (after 4dg and 4di), deploy, then order from the shop** (24 Nov) | † |
-| 4dk | **Push `20261124150322_tournament_pictures`, deploy, then give a tournament a picture** (24 Nov) | † |
+| 4dr | **Deploy, then open Basil's poster** (24 Nov) | † |
+| 4dq | **Deploy, then look for venue pictures** (24 Nov) | † |
+| 4dp | **Deploy, then open a tournament poster** (24 Nov) | † |
+| 4do | **Deploy, then regenerate a poster and tap its players** (24 Nov) | † |
+| 4dn | **Receipt emails fail: set `RESEND_API_KEY` again in the dashboard, then buy something** (24 Nov; 3 Dec: the one queued email failed 5 times, "Failed to construct 'Request': 'headers'", which a key with a stray character such as a pasted line break gives) | † |
+| 4dm | **Deploy, then run the bar from `/staff/orders/`** (24 Nov) | † |
+| 4dl | **Deploy, then order from the shop** (24 Nov) | † |
+| 4dk | **Deploy, then give a tournament a picture** (24 Nov) | † |
 | 4dj | **Deploy, then open a tournament poster** (24 Nov) | † |
-| 4di | **Push `20261124125407_shop_products_and_cart`, deploy, then stock the shop** (24 Nov) | † |
+| 4di | **Deploy, then stock the shop** (24 Nov) | † |
 | 4dh | **Deploy, then look at Join this league** (24 Nov) | † |
-| 4dg | **Push `20261124112328_credit_top_ups`, deploy, then buy credits at the bar** (24 Nov) | † |
-| 4df | **Push `20261119122128_singles_leagues`, deploy, then make a singles league and play a night** (19 Nov) | † |
-| 4de | **Push `20261119124608_doubles_matches`, deploy `notify-card`, deploy the site, then play a 2 v 2 on four phones** (19 Nov) | † |
+| 4dg | **Deploy, then buy credits at the bar** (24 Nov) | † |
+| 4df | **Deploy, then make a singles league and play a night** (19 Nov) | † |
+| 4de | **Deploy `notify-card`, deploy the site, then play a 2 v 2 on four phones** (19 Nov) | † |
 | 4dd | **Look at the Shop page** (19 Nov) | † |
 | 4dc | **With 4db: tap the yellow Share button above Raise a dispute and look at the picture's new layout** (19 Nov) | † |
 | 4db | **Deploy, then open a night's scorecard on your phone and on a computer, and tap the picture icon in the signatures' top-right corner** (19 Nov) | † |
@@ -138,13 +139,13 @@ Nothing here can be done by Claude.
 | 4cu | **Deploy, then open a league on a computer, then on your phone** (18 Nov) | † |
 | 4ct | **Deploy, then open a league's Standings tab on your phone and a computer, signed in and signed out** (18 Nov) | † |
 | 4cs | **Deploy, then on your phone in a browser open the home page, then another page** (18 Nov) | † |
-| 4cr | **Push `20261118122114`, then open your profile menu and the home page: The Apprentices v Break and Blaze is gone from both; deploy for the stacked cards** (18 Nov) | † |
+| 4cr | **Open your profile menu and the home page: The Apprentices v Break and Blaze is gone from both; deploy for the stacked cards** (18 Nov) | † |
 | 4cq | **Deploy (with 4cp), then open a night at lineups as a captain, on your phone and a computer** (18 Nov) | † |
-| 4cp | **Push `20261118110234`, deploy, then open a night at lineups as a captain, then as a player who is not captain** (18 Nov) | † |
+| 4cp | **Deploy, then open a night at lineups as a captain, then as a player who is not captain** (18 Nov) | † |
 | 4cn | **Deploy, then open a league's Fixtures tab → Planner, as a player and as the director** (18 Nov) | † |
 | 4co | **Deploy, then open a league on your phone, then a scorecard** (18 Nov) | † |
 | 4cm | **Deploy, then open a night at lineups as a captain, and as a player; then a league's Season and Fixtures tabs** (18 Nov) | † |
-| 4cl | **Push `20261118062033` then `20261118073452`, deploy, then open the home page signed in while a night of yours is at lineups, and again once it is being played; then the league's short link** (18 Nov) | † |
+| 4cl | **Deploy, then open the home page signed in while a night of yours is at lineups, and again once it is being played; then the league's short link** (18 Nov) | † |
 | 4ck | **Deploy, then open a league season** (18 Nov) | † |
 | 4cj | **Deploy, then pull down at the top of a few pages on your iPhone, in Safari and in the installed app** (17 Nov) | † |
 | 4ci | **Deploy, then watch a banner and the home page's table on your phone** (17 Nov) | † |
@@ -153,22 +154,22 @@ Nothing here can be done by Claude.
 | 4cf | **Deploy, then open 8-Ball Mainstream → Fixtures → All fixtures on your phone; then glance round the site's links** (17 Nov) | † |
 | 4ce | **Deploy, then sign in with an account missing a surname** (17 Nov) | † |
 | 4cd | **Deploy, then open The Dive Club's venue page** (17 Nov) | † |
-| 4cc | **Push `20261117082425` (after 4cb's), deploy, then open the menu: Affiliate Clubs** (17 Nov) | † |
-| 4cb | **Push `20261117074926` (after 4ca's), deploy, then open The Dive Club's venue page signed out, then as admin@thediveclub.org** (17 Nov) | † |
-| 4ca | **Push `20261117073856`, deploy, then try the Venues field and your profile's Credits** (17 Nov) | † |
+| 4cc | **Deploy, then open the menu: Affiliate Clubs** (17 Nov) | † |
+| 4cb | **Deploy, then open The Dive Club's venue page signed out, then as admin@thediveclub.org** (17 Nov) | † |
+| 4ca | **Deploy, then try the Venues field and your profile's Credits** (17 Nov) | † |
 | 4bz | **Deploy (after 4bv's push), then sign in and open the profile menu** (17 Nov) | † |
 | 4by | **Deploy (after 4bv's push), then open a signed scorecard as a player and as a captain, and a live one as a player** (17 Nov) | † |
 | 4bx | **Deploy (after 4bv's push), then as a player (not a captain) open a scorecard with your frame in Now and next** (17 Nov) | † |
 | 4bw | **Deploy (after 4bv's push), then open a player's profile on your iPhone: all three tabs** (17 Nov) | † |
-| 4bv | **Push `20261117060737` (`20261117054351` is pushed), deploy, then play a frame's lag and result from two phones** (17 Nov) | † |
+| 4bv | **Deploy, then play a frame's lag and result from two phones** (17 Nov) | † |
 | 4bu | **Deploy, then open a scorecard on your phone and a computer: sessions, Now and next, head to head** (17 Nov) | † |
 | 4bs | **Deploy, then open a scorecard on your phone: head to head and the L and W switches** (17 Nov) | † |
 | 4bt | **Deploy, then watch a page with cards on your phone for half a minute** (17 Nov) | † |
-| 4br | **Push `20261117041517`, then deploy, then open 8-Ball Mainstream's Season tab** (17 Nov) | † |
+| 4br | **Deploy, then open 8-Ball Mainstream's Season tab** (17 Nov) | † |
 | 4bq | **Deploy, then open 8-Ball Mainstream's Season tab, a card, Run it, Settings and your profile** (16 Nov) | † |
 | 4bp | **Open 8-Ball Mainstream's Schedule tab as an LD, with DevTools' console open** (16 Nov) | † |
 | 4bo | **Deploy, then open a round-6 card before the lineups lock** (16 Nov) | † |
-| 4bn | **Push `20261116185036`, deploy, then look at 8-Ball Mainstream's settings and a round-6 card** (16 Nov) | † |
+| 4bn | **Deploy, then look at 8-Ball Mainstream's settings and a round-6 card** (16 Nov) | † |
 | 4bm | **Deploy, then on your phone and computer: the pool tables pause** (16 Nov) | † |
 | 4bl | **Deploy, then use the installed app as usual: does it still refresh by itself? And look at a signed scorecard** (16 Nov) | † |
 | 4bk | **Deploy, then open a scorecard as a captain on your phone: signatures, sessions, head to head** (16 Nov) | † |
@@ -177,22 +178,22 @@ Nothing here can be done by Claude.
 | 4bh | **Deploy, then look on your iPhone: team names, the installed app after the keyboard, and the screenshots' faults** (16 Nov) | † |
 | 4bg | **Deploy, then paste https://thediveclub.org/L-BC8MTL into WhatsApp** (16 Nov) | † |
 | 4bf | **Deploy, then sign in on the installed app and close the home page's card** (16 Nov) | † |
-| 4be | **Push `20261116140609`, deploy, then look at the sponsor banner and the Matches card on your iPhone** (16 Nov) | † |
+| 4be | **Deploy, then look at the sponsor banner and the Matches card on your iPhone** (16 Nov) | † |
 | 4bd | **Open the home page: the logo and the markings first** (16 Nov) | † |
-| 4bc | **Push `20261116132606`, deploy, then look at the home page's three cards** (16 Nov) | † |
+| 4bc | **Deploy, then look at the home page's three cards** (16 Nov) | † |
 | 4bb | **Look at the home page's Get the app card** (16 Nov) | † |
 | 4ba | **Look at the new home page on a phone** (16 Nov) | † |
 | 4az | **Look at the colours and the profile menu** (16 Nov) | † |
 | 4ay | **Open `/install/` in Chrome on your iPhone** (16 Nov) | † |
-| 4ax | **Push `20261116083932`, deploy, then change a short code as a second LD** (16 Nov) | † |
-| 4aw | **Push `20261116073757`, deploy, then sign in as a league player** (16 Nov) | † |
+| 4ax | **Deploy, then change a short code as a second LD** (16 Nov) | † |
+| 4aw | **Deploy, then sign in as a league player** (16 Nov) | † |
 | 4av | **Look at the middle pockets' bevels, and the banner in Low Power Mode on your iPhone** (16 Nov) | † |
 | 4au | **Look at the pool-table banner on the real pages** (14 Nov) | † |
 | 4at | **Look at the hero on `/sandbox/hero/`** (13 Nov) | † |
-| 4as | **Push `20261113164109`, deploy, then try getting the app on a phone** (13 Nov) | † |
-| 4ar | **Push `20261112152540`, deploy, then look at full names** (12 Nov) | † |
+| 4as | **Deploy, then try getting the app on a phone** (13 Nov) | † |
+| 4ar | **Deploy, then look at full names** (12 Nov) | † |
 | 4aq | **After 4ap: deploy, then open a card before and after the lineups lock** | † |
-| 4ap | **Push `20261112125926`, deploy, then set a lineup and look at a night with a reserve** (12 Nov) | † |
+| 4ap | **Deploy, then set a lineup and look at a night with a reserve** (12 Nov) | † |
 | R1 | **Bringing Rivonia 8MTL onto the site: imported into production 11 Nov, for UV to look at** | † |
 | M3 | **Look at the battery measures on a phone** | † |
 | M2 | **Play a match on `/match/` with the new stage, both ways up** | † |
@@ -203,16 +204,16 @@ Nothing here can be done by Claude.
 | 0000000000000000 | **Play a match on `/match/` with the new look on your live server, both ways up, before anything is deployed** (30 Oct) | † |
 | 000000000000000 | **Deploy (`20261029203451` pushed, confirmed 5 Nov), run `supabase/seed/dummy-player-nicknames.sql`, then look at the Standings tab** | † |
 | 00000000000000 | **Deploy (`20261029194712` pushed, confirmed 5 Nov), then open a league's Standings tab** | † |
-| 0000000000000 | **Push `20261029154054` (with `20261029140544`), deploy, then give a team a picture** | † |
-| 000000000000 | **Push `20261029140544`, deploy, then open `/matches/`** | † |
+| 0000000000000 | **Deploy, then give a team a picture** | † |
+| 000000000000 | **Deploy, then open `/matches/`** | † |
 | 00000000000 | **Deploy, then sign both sides as Owner@TDC** | † |
 | 0000000000 | **Try the undo rule** | † |
 | 000000000 | **Try Tables available** | † |
 | 00000000 | **Try the live scores, and the refusals** | † |
-| 0000000 | **Push `20261024202149` (with the two before it), deploy, then give a league a picture** | † |
-| 000000 | **Push `20261024195612` with `20261024194237`, deploy, then open a season page** | † |
-| 00000 | **Push `20261024194237`, deploy, then try the fixtures page** | † |
-| 0000 | **Push `20261024162559`, deploy, then try the referee** | † |
+| 0000000 | **Deploy, then give a league a picture** | † |
+| 000000 | **Deploy, then open a season page** | † |
+| 00000 | **Deploy, then try the fixtures page** | † |
+| 0000 | **Deploy, then try the referee** | † |
 | 000 | **Deploy (migration pushed, confirmed 24 Oct), then try `/leagues/`** | † |
 | 00b | **Retest the merge** | † |
 | 00a | **Try A4** (pushed, confirmed 24 Oct) | Nothing to see: the card sends neither of the things it refuses. Record one result and one lag on Team 0 v Team 3 (frame 15 has Thabo Mokoena in it, who has since moved to Team 2; it must still save) |
@@ -230,29 +231,29 @@ Nothing here can be done by Claude.
 | 4 | **Paste a link after deploying** (3 Nov) | † |
 | 4b | **Look at the dive on the phone** | † |
 | 4c | **Look at the footer** | † |
-| 4d | **Push `20261105064410`, deploy, then look at a player's page** (5 Nov) | † |
-| 4e | **Push `20261105084149`, deploy, then try Open for entry** (5 Nov) | † |
-| 4i | **Push `20261105115859`, deploy, then fill and shuffle a draw** (5 Nov) | † |
+| 4d | **Deploy, then look at a player's page** (5 Nov) | † |
+| 4e | **Deploy, then try Open for entry** (5 Nov) | † |
+| 4i | **Deploy, then fill and shuffle a draw** (5 Nov) | † |
 | 4j | **Tabs, pictures and the tournament banner** (5 Nov) | † |
 | 4g | **The draw page redesign, all six steps, and UV's second to sixth passes** (5 Nov) | † |
-| 4h | **Push `20261105102452`, then drag players onto a draw** (5 Nov) | † |
-| 4f | **Push `20261105093205`, deploy, then make an empty draw** (5 Nov) | † |
+| 4h | **Drag players onto a draw** (5 Nov) | † |
+| 4f | **Deploy, then make an empty draw** (5 Nov) | † |
 | 4n | **Set my lineup, the ring on the Teams tab, players indented** | † |
-| 4r | **Push `20261105165641` and `20261105165954`, deploy, then watch a draw on a second screen** (5 Nov) | † |
+| 4r | **Deploy, then watch a draw on a second screen** (5 Nov) | † |
 | 4z | **Deploy (`20261105214625` pushed, confirmed 6 Nov), then watch the feed** (5 Nov) | † |
-| 4aa | **Push `20261106071032`, deploy, then edit the titles** (6 Nov) | † |
+| 4aa | **Deploy, then edit the titles** (6 Nov) | † |
 | 4ab | **Look at the neumorphism page** | † |
 | 4ac | **Short links, being built in steps** (9 Nov) | † |
 | 4ad | **Look at the new league cards and pictures** | † |
 | 4ah | **Look at My Season** | † |
 | 4ag | **Look at the restyled league page, banners and collapsibles** | † |
-| 4af | **Push `20261110075409`, deploy, then look at a league's one page** (10 Nov) | † |
-| 4ah | **Push `20261110084238` (after `20261110075409`), deploy, then open a player's short link** (10 Nov) | † |
-| 4ai | **Push `20261110093122`, deploy, then sign up** (10 Nov) | † |
-| 4aj | **Push `20261110094557`, deploy, then open a league signed out** (10 Nov) | † |
-| 4am | **Push `20261110123505`, deploy, then try the fixtures page and the league document** (10 Nov) | † |
+| 4af | **Deploy, then look at a league's one page** (10 Nov) | † |
+| 4ah | **Deploy, then open a player's short link** (10 Nov) | † |
+| 4ai | **Deploy, then sign up** (10 Nov) | † |
+| 4aj | **Deploy, then open a league signed out** (10 Nov) | † |
+| 4am | **Deploy, then try the fixtures page and the league document** (10 Nov) | † |
 | 4ao | **Deploy, then open a team card in each state** | † |
-| 4an | **Push `20261111105904`, deploy, then look at a league's Fixtures tab as a player** (11 Nov) | † |
+| 4an | **Deploy, then look at a league's Fixtures tab as a player** (11 Nov) | † |
 | 4al | **Look at the Rules tab and the two pills** | † |
 | 4ak | **Look at the Season tab** | † |
 | 4ae | **Look at the banners** | † |
@@ -263,10 +264,10 @@ Nothing here can be done by Claude.
 | 4u | **Deploy (`20261105204243` pushed, confirmed 5 Nov), then open the profile menu** | † |
 | 4t | **Deploy, then choose venues** | † |
 | 4s | **Enter the hours** | † |
-| 4q | **Push `20261105164508`, deploy, then drag a player into the next round** (5 Nov) | † |
-| 4p | **Push `20261105162834`, deploy, then tap your tournaments on `/tournaments/`** (5 Nov) | † |
-| 4o | **Push `20261105160712`, deploy, then look at a tournament's poster** (5 Nov) | † |
-| 4m | **Push `20261105153021`, deploy, then ask to join a team** (5 Nov) | † |
+| 4q | **Deploy, then drag a player into the next round** (5 Nov) | † |
+| 4p | **Deploy, then tap your tournaments on `/tournaments/`** (5 Nov) | † |
+| 4o | **Deploy, then look at a tournament's poster** (5 Nov) | † |
+| 4m | **Deploy, then ask to join a team** (5 Nov) | † |
 | 4l | **The season page's Teams · Players tabs, and Run it's team list** | † |
 | 4a | **Look at the light theme on the phone** | † |
 
@@ -295,14 +296,13 @@ Found in a read-only review of every migration, the front end, the edge function
 | B5 | `tdc_add_my_identifier` | Reveals whether an SA ID, phone or email belongs to someone else. Generic message and a rate limit |
 | B6 | `tdc_remove_entrant` | **Built 27 Nov (§1 4eb):** someone who has played or was awarded a fixture is marked withdrawn and kept; anybody else is removed as before |
 | B7 | `notify-card` | † |
-| B8 | Leagues and `score_entry_mode` | The competition lookup only knows tournaments, so a league's score-entry mode, rank protection and publishing don't apply. Extend it, or record that leagues don't use them |
 | B9 | **Account deletion** | Decide the flow (POPIA). Also see §6 on deleting an account leaving a league player behind |
 
 ### Before public launch
 
 | | What |
 |---|---|
-| C1 | **Backups and one test restore** — UV, 23 Oct: once functionality is complete and the site is ready for public use |
+| C1 | **Backups and one test restore** — UV, 23 Oct: once functionality is complete and the site is ready for public use. **The first dump and test restore: 3 Dec, §1 4gc** (RD1 step 1). Supabase keeps a nightly backup for 7 days (Pro). A routine after launch still to settle |
 | C2 | A "local only — never `config push`" warning at the top of `supabase/config.toml` (it holds `127.0.0.1`, 6-character passwords, confirmations off) |
 | C3 | A Content Security Policy meta tag in `layout.html`; move the inline service-worker registration into a script file |
 | C4 | Real `404.html`, `robots.txt` (hide `/staff/` and `/sandbox/`) and `sitemap.xml` — all empty today |
@@ -319,12 +319,9 @@ Lower-priority audit items are in `docs/BACKLOG.md` §7.
 | Area | Chat | State |
 |---|---|---|
 | Wallpapers | Wallpaper, 27 Nov | † |
-| Tournament clean-up for Basil and Rick | Tournaments, 27 Nov | † |
 | The dots | Dots | † |
 | The 1v1 score input | Score input | † |
-| The new match page | New match page | † |
 | The install tutorial | Install tutorial | † |
-| Leagues | Leagues | † |
 | Admin pages, one job each | Admin pages | † |
 
 ---
@@ -335,8 +332,8 @@ In the order it probably makes sense.
 
 | | What | Notes |
 |---|---|---|
-| RD1 | **Competitions: one model for leagues, tournaments and team play** (UV, 2 Dec; from 3 Dec) | Design with UV first, on the local copy as a sandbox, before the club opens. Brief: `docs/design/competitions.md`. Clears up the 2 Dec scotch doubles stop-gaps. Opus |
-| DOC1 | **Docs: tidy `docs/design/`** (2 Dec) | Archive the built ones or mark what is left, with UV: `tournament-formats.md` (built 28 Nov), `match-score-input.md`, `shop.md`, `leagues.md`. Sonnet |
+| RD1 | **Competitions: one model for leagues, tournaments and team play** (UV, 2 Dec) | **Design settled 3 Dec** (`docs/design/competitions.md`; DECISIONS 3 Dec). Step 1, the backup and test restore, under way (§1 4gc). **The pause (UV, 3 Dec):** no new league or tournament feature into the old model, only fixes for real nights. Steps and gates on the plan page. Opus † |
+| DOC1 | **Docs: tidy `docs/design/`** (2 Dec) | Archive the built ones or mark what is left, with UV: `tournament-formats.md` (built 28 Nov), `match-score-input.md`, `shop.md`, `leagues.md` (its §1 reversed 3 Dec; `competitions.md` is the current design). Sonnet |
 | DOC2 | **Docs: each system file rewritten as how it works now** (2 Dec) | Changelogs today (tournaments 245 KB, leagues 229 KB). One per session, UV reviewing, folding in `file-map-detail.md`. Opus |
 | DOC3 | **Docs: smaller trims** (2 Dec) | `wording.md` §3 (copies every page's phrases); `ui.md`'s "Decisions already made" to point at DECISIONS. Ask UV first |
 | — | **Shop: the order card after an at-club order is paid** | † |
@@ -344,8 +341,6 @@ In the order it probably makes sense.
 | 0n | **Complete the tournament win state** (UV, 6 Nov) | Completed win conditions and so on: what makes a tournament finished, and who won it. Not designed yet. Until it is, the points page has no "won this tournament" data point; add one when this is built (CLAUDE.md §3) |
 | 0m | **The match page when a player is taken out of it** | † |
 | 00 | **Put the tests in the repo** | † |
-| 0c | **The LD schedule page** | † |
-| 2 | **UV to play through the bracket editor** | Built and render-checked, not yet used on a real draw. See §1 |
 
 ---
 
@@ -411,26 +406,19 @@ Worked one at a time: investigate, cause and plan, change; UV tests and commits 
 
 ## 4. Wanted, not built
 
-Agreed in principle, nothing written.
+Agreed in principle, nothing written. **After RD1** marks a competition feature held by the pause (UV, 3 Dec).
 
 | What | Notes |
-| **Generating the rest of a season that already has fixtures** | UV, 25 Nov: Summer Singles gets only its 23 Nov night now; "we will develop a way to generate the rest later". Today Generate refuses once a season has any fixture, and clearing is refused once it holds a finished match, so the 23 Nov import (§1 4du) blocks it for that season. Needs a design: Generate adding rounds after the existing ones, and whether it should allow for who has already met. **Meanwhile by hand (UV, 30 Nov):** the 30 Nov night went in as a migration (§1 4ff); the rest of the season is made the same way once the remaining players are entered, the newcomers set against each other where possible. "This will not be the norm" |
+|---|---|
+| **Generating the rest of a season that already has fixtures** | **After RD1** (a night is a stage there). UV, 25 Nov: Summer Singles gets only its 23 Nov night now; "we will develop a way to generate the rest later". Today Generate refuses once a season has any fixture, and clearing is refused once it holds a finished match, so the 23 Nov import (§1 4du) blocks it for that season. Needs a design: Generate adding rounds after the existing ones, and whether it should allow for who has already met. **Meanwhile by hand (UV, 30 Nov):** the 30 Nov night went in as a migration (§1 4ff); the rest of the season is made the same way once the remaining players are entered, the newcomers set against each other where possible. "This will not be the norm" |
 | **The LD approvals page** | UV, 25 Oct: the one place for a league director's sensitive controls, so the fixtures page stays a player's view of the night. Moving a signed night's date belongs there (the fixtures page no longer offers it; the database still allows it). Also §5's open question, "What does the coordinator's approval queue screen look like?" |
 | **A team's profile page** | UV, 24 Oct: "save to the list for another time". For now a team's name on the fixtures page opens the **season page with that team expanded** (UV changed this the same day; the not-built team page was removed). The team picture is built (29 Oct, §3b item 22) |
 | **A venue: what is still missing** | **The page is built (5 Nov, §1 4v), restyled with a Settings tab for its owner or admin and the site owner (17 Nov, §1 4cb).** Every venue is listed at `/venues/`, Affiliate Clubs in the menu (17 Nov, §1 4cc). Still missing: managing a venue's staff (who is owner, admin or staff) from a page: that is still a migration. D1 (§0) may reshape the page |
-| **A fixture's own venue: the pages** | **UV, 5 Nov, checked against the database:** a fixture can name its own venue (step 1), and its scorecard shows it (§1 4v). **Missing:** no page sets one (the LD schedule page, §3 0c), and the Fixtures tab's rows do not show one. Until a page sets it, a league at several venues cannot say which night is where |
-| **A player's profile page** | UV, 24 Oct: "still to be made". Every player and official on the season page links to `/players/?p=<player id>`, which for now says player pages are not built. Your own account stays `/accounts/profile/` |
-|---|---|
-| **Close a tournament to specific players** | † |
-| **A live public scoreboard** | Explicitly *not* what the poster is. Needs an `anon` read of live data and therefore the per-function audit the poster design deliberately avoids. Decide on its own merits, do not grow the poster into it |
+| **Venues on a competition's pages** (merged 3 Dec: the owning venue, a league's played-at, a fixture's own) | **After RD1**, on the one competition page. The rules are built (5 Nov); no page sets them † |
+| **Close a tournament to specific players** | **After RD1.** † |
 | **`player_facing` on `TDCMatchDef`** | † |
 | **Entry fee charging** | **Blocked** on the credit ledger's `ref_table` / `ref_id`, undecided for travelling leagues |
-| **A screen for `tdc_frame_history`** | The audit log is written and queryable with nothing displaying it. **UV, 22 Oct: do it with the match visualisation**, not on its own |
-| **Public follow view** | Watch a tournament without being in it |
-| **The league follow page, step 2** | † |
-| **A league's venue: the pages** | † |
-| **The venue a tournament belongs to** | `p_venue_id` is always null today, so every tournament made in the app is the open tier. A club tournament needs a picker for it and staff rights at that venue. Where it is played has its picker (§1 4t), which gives no rights |
-| **Real content for 404, privacy policy, terms** | Stubs of 42–49 bytes |
+| **The league follow page, step 2** | **After RD1** (one follow page). † |
 
 ---
 
@@ -468,25 +456,18 @@ Real, small, and none of them blocking.
 |---|---|
 | **A match locked at 0-0 with no result** | † |
 | **`tdc_cascade_draw` leaves an away place filled when it should empty** | † |
-| League pages not built yet | † |
 | **The Settings tab is 570px wide on a 420px phone** | † |
-| `strict_frame_order` is obeyed by the card only | The scorecard offers only the next unplayed frame when it is on. `/match/` does not know about it, which does not matter while `/match/` refuses team matches |
 | **Deleting an account leaves an accountless league player** | † |
-| **The 23 version 1 ruleset keys are not type-checked** | † |
 | **Nothing tells the players the fixtures are out** | Generating notifies nobody on purpose (`docs/DECISIONS.md`): a fresh schedule is the director's working document and regenerating it is ordinary. Telling them should be a separate act, as sharing a tournament poster is. Not built |
 | **The card's L in the middle is "derive it" to the database** | † |
 | The team card records a winner, not how they won | `/leagues/card/` enters winner-only. Break detail, break & finish and the rest are on `/match/`, which refuses a team match — so on a league night those are unreachable. Fine for a club night; a nationals night that tracks breaks would want them |
 | **The card page shows its messages at the bottom** | † |
 | **The card tells the LD the other order is "sealed"** | Before both lock, the panel for the locked side says "sealed until you lock yours". True for a captain; the league director can see both orders all along. Wording only. Found 24 Oct |
-| **Two leftover matches from 23 Oct** | † |
-| `tdc_remove_league_entrant` removes anyone | Fine while there are no fixtures. Once there are, it should refuse for a player who has played — as `tdc_remove_entrant` should have |
 | Settings writes are still last-write-wins | Frames are guarded, settings are not |
 | The match list and nav are not live | Everything else is |
 | A future fixture does not read as upcoming in the match list | |
 | **New Match's second calls fail out of sight** | † |
 | **Venue staff are rank 0 against a match referee** | In a social match at a venue, staff may score but cannot change a frame the referee set (staff outrank only inside a tournament that belongs to their venue). Nobody has hit it; found 24 Oct |
-| **The rank refusal says "tournament director" in a league** | A league director is rank 100 since 24 Oct, and `tdc_frame_rank_guard` names rank 100 "the tournament director". It reaches a league only when a league match has a referee. Wording only |
-| `tbl_frames.referee_player_id` is written by nothing | A per-frame referee from the first scoring migration, carried by the merge, never set by a page. Unrelated to the match's own referee (24 Oct) |
 | `hero.jpg` is 0 bytes | Nothing references it. UV, 3 Nov: dealt with later, with the home page design (P1, P2) |
 
 ---

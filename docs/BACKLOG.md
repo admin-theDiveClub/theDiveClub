@@ -11,16 +11,14 @@ Built from the project doc `claude/stats-todo.md` on 23 Oct 2026, with everythin
 | | Question | Why it matters |
 |---|---|---|
 | E | League fees — entry blocked until paid in full, or partial allowed? | Blocks the fees table |
-| F | Travelling leagues — does a league have an owning venue, or its own fee scope? | Blocks entry-fee charging |
-| H | Shot clock and extension rules the timer hardware reads | Blocks the hardware integration |
 
 ## 2. Build queue
 
 | | What | Size |
 |---|---|---|
 | 1 | **The dispute-window reminder** — the only notification with no page event behind it. Needs `pg_cron` + `pg_net` or a scheduled Edge Function | Small |
-| 2 | **Player profiles.** Somewhere for stats to live; "Play UV" from a profile; a separate sanctioned-only section | Large |
-| 3 | **The visualisation** on the match page — placeholder still sitting there. Show `tdc_frame_history` with it (UV, 22 Oct) | Medium |
+| 2 | **Player profiles: what is left.** The page is built (5 Nov, `docs/systems/players.md`). Still wanted: "Play UV" (start a match against the player from their page) and a separate sanctioned-only section | Medium |
+| 3 | **The visualisation** on the match page — placeholder still sitting there. Show `tdc_frame_history` with it (UV, 22 Oct); the team card already shows it as its changelog (28 Oct) | Medium |
 | 4 | **Credits: split a table** between players at the end of a match | Needs the ledger changes first |
 | 5 | **Offline for the other input pages** — the nav pip and `tdc:offline` / `tdc:online` already work everywhere; only the match page acts on them | Small each |
 | 6 | ~~Payments~~ **Moved to `docs/STATUS.md` §0 (P4), 31 Oct** | |
@@ -31,13 +29,13 @@ Built from the project doc `claude/stats-todo.md` on 23 Oct 2026, with everythin
 | 11 | **The pool game / simulator** UV made, placed somewhere on the site (UV, 6 Nov). UV gave the file 13 Nov (`pool.html`, Three.js r128, with a handoff); its table and physics now drive the hero (`/sandbox/hero/`, STATUS §1 4at). The game itself is not on the site | ? |
 | 12 | **Event themes on the website** (UV, 6 Nov): plan for the site taking on a theme for events such as worldwide holidays. Not designed yet. Related: the title ladder could theme the site too (`docs/design/points-and-tiers.md` §6a) | ? |
 | 14 | **An owner-uploaded 3D model per product** (25 Nov). Taom Chalk's model is linked to its product by id in `scripts/shop.js` (`MODELS`), so each new model is a code change. For other clubs: a model field on `tbl_shop_products`, a bucket like `product-pictures`, an upload on `/staff/products/`, and a size limit (the 6.6 MB export came down to 716 KB with 512px textures) | Medium |
-| 13 | **Moving a league night, and everything after it** (UV, 11 Nov). Rivonia 8MTL lost 4 Nov 2026 to a public holiday (voting) and every later night moved down a week. Today the fixtures page moves one fixture or one night ("Move all"), never the rest of the season, and knows nothing of a night with no league (a holiday, a break, a singles or doubles event). Not designed yet: whether a shift carries the breaks and events with it, a cancelled night as a record of its own, and telling the players | Medium |
+| 13 | **Moving a league night, and everything after it** (UV, 11 Nov). **After RD1**, where a night is a stage with its own date (`docs/design/competitions.md` §3.3). Rivonia 8MTL lost 4 Nov 2026 to a public holiday (voting) and every later night moved down a week. Today the fixtures page moves one fixture or one night ("Move all"), never the rest of the season, and knows nothing of a night with no league (a holiday, a break, a singles or doubles event). Not designed yet: whether a shift carries the breaks and events with it, a cancelled night as a record of its own, and telling the players | Medium |
 
 ## 3. Database still to build
 
 | | What |
 |---|---|
-| 1 | `table_id` on `tbl_frames`, a tables table, and `tbl_match_table` (which tables a match is played on) |
+| 1 | `table_id` on `tbl_frames`. A venue's tables as rows and a fixture's tables are in the competitions design (`docs/design/competitions.md` §8); a frame's table is not |
 | 2 | Ruleset validation in the browser (Zod, versioned, `.strict()`) — belt-and-braces; the server already validates the keys |
 | 3 | Credit ledger: `ref_table` / `ref_id`, wider `entry_type`, travelling-league venue scoping |
 | 4 | Public read policies on matches and frames, for a live follow page. *The poster solved public reading with a stored snapshot — read `docs/DECISIONS.md` before designing this* |
@@ -83,9 +81,7 @@ Built from the project doc `claude/stats-todo.md` on 23 Oct 2026, with everythin
 | 2 | Keyboard focus: the match cell menu and settings panel should move focus in and back; the profile dropdown and hamburger should close on Escape and set `aria-expanded` |
 | 3 | `showNotice()` in `match.js` takes an HTML string — safe today, make it build nodes |
 | 4 | `auth.js` logs the whole sign-up response; `push.js` uses top-level globals and ships a test-notification button |
-| 5 | Four `private` helpers without `set search_path` (`tdc_bracket_order`, `tdc_required_score_rank`, `tdc_editor_role`, `tdc_poster_rules`) |
-| 6 | Row locks for two small races: `max_entrants` on tournament entry, and the last captain on a team |
-| 7 | Dead statement in `tdc_set_league_entrants_status` (a `uuid[]` into a `uuid`) |
+| — | §7.5 to §7.7 (four helpers without a search path, two row locks, a dead statement) moved into the competitions build on 3 Dec: `docs/design/competitions.md` §12 |
 | 8 | Edge functions: return generic errors, commit a `deno.lock`, add an explicit `[functions.notify-push]` entry in `config.toml` |
 | 9 | Deploy workflow: build job `contents: read` only; pin actions to commit SHAs |
 | 10 | Manifest: proper maskable icons and an `id`; run SVGO on the 60 KB logo |

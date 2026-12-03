@@ -1,5 +1,7 @@
 # Tournaments (migration `20261019140000`)
 
+> **Being replaced (3 Dec 2026):** leagues and tournaments become one model, `docs/design/competitions.md`. Until the switch this file is how the built system works; no new feature goes into it, only fixes for real nights (UV, 3 Dec).
+
 > Moved verbatim from `CLAUDE.md` on 23 Oct 2026.
 
 - **The governing requirement: a tournament director must be able to run the whole thing alone.** Players entering their own scores is a convenience, not the path. Plenty of entrants never open the app, and a TD at a club night works from a scoresheet on the bar. Everything in this area is shaped by that, and a design that assumes player participation is wrong.

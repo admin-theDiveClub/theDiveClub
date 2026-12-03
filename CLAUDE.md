@@ -49,7 +49,7 @@ Before replying with anything else, read this file, `docs/STATUS.md`, and the sy
 | `docs/STATUS-detail.md` | The full text of each STATUS row marked †: the steps to try, the reasoning, the history. Read for the item you are on |
 | `docs/BACKLOG.md` | Someday work. When something becomes active, **move** it to `STATUS.md` |
 | `docs/DECISIONS.md` | **The why.** Append-only: decisions, reasons, what was rejected. Holds the current month; earlier months are in `docs/decisions/<yyyy-mm>.md` |
-| `docs/design/` | **Settled designs not yet built.** Read before proposing anything in that area. `leagues.md` is the current one |
+| `docs/design/` | **Settled designs not yet built.** Read before proposing anything in that area. `competitions.md` is the current one (3 Dec: one model for leagues, tournaments and team play; no new competition feature into the old model meanwhile) |
 | `docs/systems/` | **How each built system works** — read the one for your area |
 | `docs/ui.md` | UI conventions, the stylesheet layers, known UI problems, layout traps |
 | `docs/ui-list.md` | **UV's UI list.** Every UI point UV raises is added the same turn; "fix a page's UI" means put that page through every item on it |
