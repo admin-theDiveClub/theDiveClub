@@ -15,7 +15,7 @@ update public.tbl_venues set picture_path = id || '/a.webp' where id = :'v1';
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Vpic Night', tests.rules()) as t \gset
 select tests.sign_out();
-insert into public.tbl_tournament_venues (tournament_id, venue_id, position)
+insert into public.tbl_competition_venues (competition_id, venue_id, position)
 values (:'t', :'v1', 1), (:'t', :'v2', 2);
 
 select is(private.tdc_tournament_venue_list(:'t') #>> '{0,picture_path}', :'v1' || '/a.webp', 'a venue with a picture carries its path');

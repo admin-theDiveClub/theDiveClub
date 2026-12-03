@@ -27,8 +27,8 @@ select public.tdc_create_tournament('Home Listed Cup', tests.rules(),
 select public.tdc_create_tournament('Home Hidden Cup', tests.rules(),
 	p_entry_mode => 'interested') as t2 \gset
 select tests.sign_out();
-update public.tbl_league_seasons set is_listed = true where id = :'s1';
-update public.tbl_league_seasons set is_listed = false where id = :'s2';
+update public.tbl_competitions set is_listed = true where id = :'s1';
+update public.tbl_competitions set is_listed = false where id = :'s2';
 
 -- Pat plays Sam twice (one finished, one being played); Ref referees a third.
 select tests.sign_in(:'pat');

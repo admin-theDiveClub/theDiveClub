@@ -41,8 +41,7 @@ select public.tdc_create_league_season(:'league', 'Autumn',
 	p_rules_overrides => '{"discipline": "10ball", "team_size": 4}'::jsonb) as autumn \gset
 select tests.sign_out();
 
-update public.tbl_league_season_entrants set status = 'withdrawn'
-where league_season_id = :'season' and player_id = tests.player_of(:'u4');
+select tests.put_league_entrant(:'season', tests.player_of(:'u4'), 'withdrawn');
 
 -- ─── The director ───
 

@@ -21,7 +21,7 @@ select count(*) from public.tdc_add_walk_in_entrants(:'t', array['Ann', 'Ben', '
 select tests.sign_out();
 -- Tables need a venue (UV, 3 Dec): the tournament is played at one.
 insert into public.tbl_venues (name, slug) values ('Cl Club', 'cl-club') returning id as venue \gset
-insert into public.tbl_tournament_venues (tournament_id, venue_id, position) values (:'t', :'venue', 1);
+insert into public.tbl_competition_venues (competition_id, venue_id, position) values (:'t', :'venue', 1);
 -- As test 138: round 2 cleared of anybody the draw placed there (STATUS 4fp).
 update public.tbl_fixtures set home_entry_id = null where stage_id = private.tdc_tournament_stage(:'t') and round > 1 and home_source_type = 'winner_of';
 update public.tbl_fixtures set away_entry_id = null where stage_id = private.tdc_tournament_stage(:'t') and round > 1 and away_source_type = 'winner_of';

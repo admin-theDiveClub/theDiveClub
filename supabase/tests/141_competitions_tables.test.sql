@@ -9,6 +9,13 @@ begin;
 \ir _helpers.psql
 select plan(41);
 
+-- This file writes the new tables alone, for competitions the old tables never
+-- had, so their copy back to the old tournaments (20261203170321) is off here.
+alter table public.tbl_competitions disable trigger tbl_competitions_a_mirror_back;
+alter table public.tbl_stages disable trigger tbl_stages_a_mirror_back;
+alter table public.tbl_series disable trigger tbl_series_a_mirror_back;
+alter table public.tbl_stage_tables disable trigger tbl_stage_tables_a_mirror_back;
+
 -- ─── No direct access ───
 select is(
 	(select count(*)::int from pg_class
@@ -163,6 +170,13 @@ select throws_like(
 	'a status belongs to a place in a competition');
 
 -- ─── One entry per player per competition ───
+-- This file writes the new tables alone, for competitions the old tables never
+-- had, so the entries' copy back to the old tables and the draw following
+-- them (20261203162811) are off here.
+alter table public.tbl_entries disable trigger tbl_entries_a_mirror_back;
+alter table public.tbl_entries disable trigger tbl_entries_follow_draw_insert;
+alter table public.tbl_entries disable trigger tbl_entries_follow_draw_update;
+alter table public.tbl_entries disable trigger tbl_entries_follow_draw_delete;
 select lives_ok(
 	format($$ insert into public.tbl_entries (competition_id, entity_id) values (%L, %L) $$, :'c1', :'e_ann'),
 	'Ann enters the singles on her own');
@@ -242,8 +256,8 @@ select public.tdc_create_match(:'pbob', tests.rules()) as m \gset
 select tests.sign_out();
 
 select throws_like(
-	format($$ insert into public.tbl_fixtures (stage_id, round, position, home_entry_id, match_id)
-		values (%L, 1, 2, %L, %L) $$, :'s1', :'en_ann', :'m'),
+	format($$ insert into public.tbl_fixtures (stage_id, round, position, home_entry_id, match_id, match_number)
+		values (%L, 1, 2, %L, %L, 9) $$, :'s1', :'en_ann', :'m'),
 	'%tbl_fixtures_match_has_both_sides%',
 	'a bye has no match');
 

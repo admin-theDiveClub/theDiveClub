@@ -71,6 +71,7 @@
 ### Overrides and officials (migration `20261020100000`)
 Built to `claude/approval-and-corrections.md`, which is the design record for all of this.
 - **`private.tdc_can_edit_match` now knows competition roles exist.** It never did, so a tournament director who was neither a player in the match nor staff at the venue could not touch their own tournament's matches — principle 8 was false in the database. One extra branch in the one function, per principle 4, joining through `tbl_tournament_fixtures` because a match belongs to a competition through its fixture and not through a column.
+- **An official's competition** (since 3 Dec, RD1 `20261203164828`): the writers fill `tbl_competition_roles.competition_id` themselves, as `private.tdc_notify` fills a notification's.
 - **`tdc_add_competition_role` / `tdc_remove_competition_role` / `tdc_competition_officials`.** Until now the only insert into `tbl_competition_roles` anywhere was the director created inside `tdc_create_tournament`, so referees and scorers could not be appointed at all. Appointing is gated on `tdc_can_run_tournament`, so a scorer (rank 30) cannot appoint anybody — which is what the ranks are for. Removing the only director of a venue-less tournament is refused: nobody would ever be able to run it again.
 - **`tbl_match_result_override`** is the design note's table, unchanged: one per match, `reason` mandatory, `counted_home` / `counted_away` recording what the frames said at the time, and `card_version` recording what it was set against.
   - **Reading a score is one branch in one place** — `private.tdc_match_score`: the override if there is one, otherwise count the frames. Everything reads through it.
@@ -526,6 +527,7 @@ UV, 22 Oct: "progression arrows between each round … the arrows should be smar
 - **Not** deduped: `setValue()` clamps an out-of-range number to the bound, while the round panel's `readValue()` rejects it with a message. That is a real behavioural difference, not drift, so it was left alone rather than quietly changed.
 
 ### Recurring tournaments (migration `20261125130921_recurring_tournaments`, 25 Nov)
+- **Since 3 Dec (RD1 stage 3 row 5, `20261203170321`)** a tournament is a competition of a series (a one-off's own, a recurring one's shared) with one stage, written there and copied back to `tbl_tournaments`. **"Recurring" is the series'** (UV, 3 Dec): turning it off for one tournament turns it off for its series. A tournament's notes are not carried (A29) and its matches are started by hand: `tdc_update_tournament` refuses either, in words.
 - **UV:** a tournament can be marked recurring, as a league runs season after season; the next one carries every current setting and starts with a fresh set of players; a History button in the bar shows the earlier ones. UV's answers and Claude's choices: DECISIONS 25 Nov, "Recurring tournaments".
 - **The series is a shared id.** `tbl_tournaments.is_recurring` (the switch) and `series_id` (the first tournament's own id, set when Recurring is first turned on and carried to every tournament made from it; kept when Recurring is turned off). No parent table and no foreign key: **anything that considers all of a tournament's instances reads `where series_id = …`**, and the id can become a foreign key to a series row later without moving data. Nothing references `tbl_players`, so `tdc_merge_players` is unchanged.
 - **`tdc_set_tournament_recurring(t, on)`**, whoever runs it (`private.tdc_can_run_tournament`).
@@ -561,6 +563,8 @@ UV: a pasted line keeps only its text, made neat; "4) UV", "4. UV", "4 UV420" an
 - **Tests:** `119_walk_in_names` (14).
 
 ### Removing an entrant who has played (migration `20261127135138_remove_entrant_who_played`, 27 Nov)
+
+- **Since 3 Dec (RD1 stage 3 row 4, `20261203162811`)** an entrant is an entry of the player's own entity (`tbl_entries`), copied back to `tbl_tournament_entrants`; the draw follows the entries. An entrant's notes are not carried (A29): `tdc_set_entrant` refuses any.
 
 - **STATUS 1a B6, UV: "fix it".** `tdc_remove_entrant` deleted the entrant whatever the draw held, and the fixtures' entrant columns are "on delete set null", so a player removed after losing in round 1 vanished from that fixture.
 - **Now:** an entrant on a fixture with a match (started or played), or awarded a fixture (bye, walkover, withdrawal, decision), is **marked withdrawn and kept**; anybody else is deleted as before. It returns `'removed'` or `'withdrawn'` (it was void, so the function was dropped and made again, patched from `20261019140000`'s text: the diff is the return type and the one check). The page says "… has played, so they are marked Withdrawn and kept in the draw's history." A player in an unstarted round-1 slot is still deleted, leaving the slot empty, as before (Claude's: nothing is decided there).

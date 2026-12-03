@@ -86,10 +86,10 @@ select ok(not exists (select 1 from public.tbl_tournament_entrant_scorers where 
 
 -- 6. Removing an entrant takes its links with it (a fresh one: the played
 -- entrants are on a fixture).
-insert into public.tbl_tournament_entrants (tournament_id, player_id, status) values (:'t', tests.player_of(:'stranger'), 'interested')
+insert into public.tbl_entries (competition_id, entity_id, status) values (:'t', private.tdc_side_entity_of(tests.player_of(:'stranger')), 'interested')
 	returning id as ent_c \gset
 insert into public.tbl_tournament_entrant_scorers (entrant_id, player_id) values (:'ent_c', tests.player_of(:'bob'));
-delete from public.tbl_tournament_entrants where id = :'ent_c';
+delete from public.tbl_entries where id = :'ent_c';
 select ok(not exists (select 1 from public.tbl_tournament_entrant_scorers where entrant_id = :'ent_c'),
 	'removing an entrant removes its links');
 

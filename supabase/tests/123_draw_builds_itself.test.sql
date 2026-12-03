@@ -20,7 +20,7 @@ select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Dbi Cup', tests.rules(), p_entry_mode => 'self_confirm') as t \gset
 select is((select create_matches from public.tbl_tournaments where id = :'t'), 'manual', 'a new tournament starts its matches by hand');
 select throws_like(format($$ select public.tdc_update_tournament(%L, p_create_matches => 'automatic') $$, :'t'),
-	'%tbl_tournaments_create_matches_check%', 'automatic is refused');
+	'TDC (Error): a tournament''s matches are started by hand, so "create matches" is manual.', 'automatic is refused');
 select tests.sign_out();
 select is((select count(*)::int from public.tbl_tournaments where create_matches <> 'manual'), 0, 'no tournament starts matches by itself');
 

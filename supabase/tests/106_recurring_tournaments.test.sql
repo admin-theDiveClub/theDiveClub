@@ -20,7 +20,9 @@ select public.tdc_add_competition_role(:'t', tests.player_of(:'ref'), 'referee')
 select public.tdc_add_entrant(:'t', tests.player_of(:'p1'), 'confirmed');
 select public.tdc_add_entrant(:'t', tests.player_of(:'p2'), 'confirmed');
 select tests.sign_out();
-update public.tbl_tournaments set notes = 'private note', short_code = 'FRI' where id = :'t';
+update public.tbl_competitions set short_code = 'FRI' where id = :'t';
+-- Its notes are the old row's alone (A29).
+update public.tbl_tournaments set notes = 'private note' where id = :'t';
 insert into public.tbl_round_rules (stage_id, bracket, round, rules)
 	select st.id, 'main', 2, tests.rules('{"win_condition_target": 9}') - 'team_size' - 'version'
 	from public.tbl_stages st where st.competition_id = :'t' and st.position = 1;

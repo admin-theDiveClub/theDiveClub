@@ -28,7 +28,7 @@ select ok((select snapshot ? 'draw' from public.tdc_tournament_poster(:'t')),
 select tests.sign_out();
 
 -- A status changes: the poster shows it at once.
-update public.tbl_tournament_entrants set status = 'withdrawn' where tournament_id = :'t' and player_id = tests.player_of(:'p2');
+update public.tbl_entries set status = 'withdrawn' where competition_id = :'t' and entity_id = private.tdc_side_entity_of(tests.player_of(:'p2'));
 select tests.sign_in_anon();
 select is((select (snapshot #>> '{entrants,total}')::integer from public.tdc_tournament_poster(:'t')), 1,
 	'someone withdrawn leaves it at once');

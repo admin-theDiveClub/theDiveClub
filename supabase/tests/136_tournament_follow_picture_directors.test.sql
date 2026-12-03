@@ -13,7 +13,7 @@ select tests.sign_out();
 select p.id as dee_player from public.tbl_players p where p.user_id = :'dee' \gset
 select p.id as ray_player from public.tbl_players p where p.user_id = :'ray' \gset
 update public.tbl_players set avatar_path = :'dee_player' || '/face.webp' where id = :'dee_player';
-insert into public.tbl_competition_roles (tournament_id, player_id, role) values (:'t', :'ray_player', 'referee');
+insert into public.tbl_competition_roles (tournament_id, competition_id, player_id, role) values (:'t', :'t', :'ray_player', 'referee');
 select tests.sign_in(:'ray');
 
 select is((public.tdc_tournament_follow(:'t')) -> 'picture_path', 'null'::jsonb,
@@ -26,7 +26,7 @@ select is((public.tdc_tournament_follow(:'t')) -> 'directors' -> 0 ->> 'avatar_p
 	'with their picture');
 
 select tests.sign_out();
-update public.tbl_tournaments set picture_path = :'t' || '/night.webp' where id = :'t';
+update public.tbl_competitions set picture_path = :'t' || '/night.webp' where id = :'t';
 select tests.sign_in(:'ray');
 select is((public.tdc_tournament_follow(:'t')) ->> 'picture_path', :'t' || '/night.webp',
 	'a picture set is returned');

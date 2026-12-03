@@ -122,12 +122,15 @@ Every table: `tbl_` prefix, row security on, no policy unless stated, reads and 
 | `created_at`, `created_by` | | |
 | `name` | text not null | 2 to 120 characters, trimmed |
 | `called` | text not null | `league` or `tournament`: the word the pages use, nothing more (*Claude's, detail*) |
-| `recurring` | boolean not null | False for a one-off; the series is then never shown as one |
+| `recurring` | boolean not null | False for a one-off; the series is then never shown as one. A tournament's "recurring" switch is this (UV, 3 Dec) |
 | `rules` | jsonb not null | The base ruleset, a full version 4 ruleset (§5) |
 | `picture_path` | text | `league-pictures` bucket, `<id>/<random>.webp`; check `picture_path like id || '/%'` |
 | `short_code`, `short_code_by` | text, uuid | A league's code (the `L-` link). Shape `^[A-Z0-9]{2,8}$`. Unique together with `tbl_competitions.short_code` and every other coded table, as today (`docs/design/short-links.md`) |
 | `document_path` | text | `league-documents` bucket; check as today |
 | `show_generated_rules` | boolean not null default true | Check `show_generated_rules or document_path is not null` |
+| `venue_id` | uuid → venues | A league's venue: its staff may run it, and each new competition takes it. **UV, 3 Dec** |
+| `side_size` | smallint | A league's team size, which each new competition takes. **UV, 3 Dec** |
+| `next_match_number` | integer | A league's match counter, shared by its seasons so its codes never repeat; a tournament counts on its competition. **UV, 3 Dec** |
 
 ### 3.2 `tbl_competitions`, replaces `tbl_league_seasons`, `tbl_seasons` and `tbl_tournaments`
 
@@ -202,8 +205,8 @@ Checks: `play = 'singles'` exactly when `side_size = 1`; `together` only with si
 | `scheduled_at` | timestamptz | Its own date; null means the stage's (a postponed fixture keeps its own: *Claude's, detail*) |
 | `venue_id` | uuid → venues | Its own played-at venue; else the stage's |
 | `external_ref` | text | 1 to 64; unique per competition (the Rivonia import) |
-| `no_table` | boolean not null default false | Set by hand to play on no table (the draw's "No table: held"): none is handed to it. *Claude's, 3 Dec (stage 3, row 3), for UV to confirm* |
-| `notes` | text | A tournament fixture's notes: the reason a player was changed, which the draw page asks for. *Claude's, 3 Dec, for UV to confirm* (A29: notes where a page writes them) |
+| `no_table` | boolean not null default false | Set by hand to play on no table (the draw's "No table: held"): none is handed to it. **UV, 3 Dec** |
+| `notes` | text | A tournament fixture's notes: the reason a player was changed, which the draw page asks for. **UV, 3 Dec** (A29: notes where a page writes them) |
 
 Checks, carried from both tables: one per `(stage_id, bracket, round, position)`; sides differ; a bye has no match; played or awarded, not both. Realtime publishes `tbl_fixtures`, so league pages get the live draw too (A15). A league fixture's notes are not carried (A29); a tournament fixture's are (`notes`, above).
 

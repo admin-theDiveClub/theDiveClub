@@ -162,9 +162,12 @@ begin
 					and x.advanced_entry_id is not distinct from f.advanced_entrant_id and x.advance_reason is not distinct from f.advance_reason
 					and x.match_id is not distinct from case when f.home_entrant_id is not null and f.away_entrant_id is not null then f.match_id end
 					and x.match_number is not distinct from f.match_number
-					and (select vt.number from public.tbl_fixture_tables ft join public.tbl_venue_tables vt on vt.id = ft.table_id
+					-- Aggregates, which always answer one row: the planner may test these
+					-- on every fixture, and a league fixture may have several tables.
+					and (select count(*) from public.tbl_fixture_tables ft where ft.fixture_id = x.id) <= 1
+					and (select min(vt.number) from public.tbl_fixture_tables ft join public.tbl_venue_tables vt on vt.id = ft.table_id
 						where ft.fixture_id = x.id) is not distinct from f.table_no
-					and coalesce((select ft.manual from public.tbl_fixture_tables ft where ft.fixture_id = x.id), x.no_table) = f.table_manual
+					and coalesce((select bool_and(ft.manual) from public.tbl_fixture_tables ft where ft.fixture_id = x.id), x.no_table) = f.table_manual
 					and x.notes is not distinct from f.notes)
 		union all select 'fixtures = league fixtures + tournament fixtures',
 			(select count(*) from public.tbl_league_fixtures) + (select count(*) from public.tbl_tournament_fixtures),

@@ -19,10 +19,10 @@ select tests.create_user('Approve Referee') as ref \gset
 select tests.player_of(:'alice') as alice_p \gset
 select tests.player_of(:'bob') as bob_p \gset
 
-insert into public.tbl_tournaments (name, rules) values ('Approve Open', tests.rules()) returning id as t \gset
-insert into public.tbl_competition_roles (tournament_id, player_id, role) values
-	(:'t', tests.player_of(:'td'), 'director'),
-	(:'t', tests.player_of(:'ref'), 'referee');
+select tests.make_tournament('Approve Open', tests.rules()) as t \gset
+insert into public.tbl_competition_roles (tournament_id, competition_id, player_id, role) values
+	(:'t', :'t', tests.player_of(:'td'), 'director'),
+	(:'t', :'t', tests.player_of(:'ref'), 'referee');
 
 select tests.sign_in(:'alice');
 select public.tdc_create_match(:'bob_p', tests.rules()) as m_social \gset

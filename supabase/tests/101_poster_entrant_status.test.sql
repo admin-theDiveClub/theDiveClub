@@ -19,8 +19,8 @@ select public.tdc_add_entrant(:'t', tests.player_of(:'p1'), 'confirmed');
 select public.tdc_add_entrant(:'t', tests.player_of(:'p2'), 'interested');
 select public.tdc_add_entrant(:'t', tests.player_of(:'p3'), 'confirmed');
 select tests.sign_out();
-update public.tbl_tournament_entrants set status = 'withdrawn'
-	where tournament_id = :'t' and player_id = tests.player_of(:'p3');
+update public.tbl_entries set status = 'withdrawn'
+	where competition_id = :'t' and entity_id = private.tdc_side_entity_of(tests.player_of(:'p3'));
 
 select tests.sign_in(:'dee');
 select public.tdc_publish_poster(:'t', p_include_entrants => false, p_include_draw => false) as bare \gset

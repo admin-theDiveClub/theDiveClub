@@ -258,3 +258,16 @@ These predate the log. They are recorded here because every one of them is a dec
 *Decided by UV* (on Claude's recommendation): setting a competition's tables, or a fixture's, is refused until the competition has a venue, with a message that says so. A table is the venue's (design §8), so the new tables have nowhere to hold a number for a competition played at no venue. No competition on production uses tables without a venue (UV, 3 Dec: Basil's sets none), so nothing is lost.
 *Rejected:* a table number kept on the fixture for that case (a second way to say where a match is played).
 *Touches:* competitions stage 3, row 3 (`tdc_set_tournament_tables`, `private.tdc_assign_tables`, `tdc_set_fixture_table`, the league fixtures' tables).
+
+## 2026-12-03 — A series keeps a league's venue, side size and match counter; "recurring" is the series'
+
+*Decided by UV* ("Yes to all", on Claude's recommendation, raised while moving stage 3's last writers): `tbl_series` gains `venue_id` (a league's venue: its staff may run it, and each new competition takes it), `side_size` (a league's team size, which each new competition takes) and `next_match_number` (a league's match counter, shared by its seasons, so its codes never repeat; a tournament's stays its competition's). A tournament's "recurring" switch is its series' `recurring`: turning it off for one tournament turns it off for every tournament of the series.
+*Why:* today's old rows hold all four, and a league has a venue and a team size before its first season; the design's series held none of them, so moving the league and tournament writers would have lost them.
+*Rejected:* keeping them on the old rows until step 5 (the writers could not write them); making a league only together with its first season (a page change, and today's two steps break).
+*Touches:* `docs/design/competitions.md` §3.1; competitions stage 3, row 5.
+
+## 2026-12-03 — A fixture keeps "no table" and its notes
+
+*Decided by UV* ("Yes to all", on Claude's two columns added in stage 3, row 3, `20261203155247`): `tbl_fixtures.no_table` (a match set by hand to play on no table, the draw's "No table: held") and `tbl_fixtures.notes` (the reason a tournament player was changed, which the draw page asks for). A29's rule (notes only where a page writes them) holds; a league fixture's notes are still not carried.
+*Rejected:* dropping them (No table would mean Auto, and the reasons would be lost).
+*Touches:* `docs/design/competitions.md` §3.4.

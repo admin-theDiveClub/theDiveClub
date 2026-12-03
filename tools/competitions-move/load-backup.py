@@ -44,5 +44,7 @@ while i < len(lines):
 		res.append(l)
 	i += 1
 res.append("SET session_replication_role = origin;")
-out.write_text('\n'.join(res) + '\n', encoding='utf-8', newline='\n')
+# open() rather than write_text(newline=), which needs Python 3.10.
+with open(out, 'w', encoding='utf-8', newline='\n') as f:
+	f.write('\n'.join(res) + '\n')
 print(len(tables), 'tables,', sum(n for _, n in tables), 'rows')

@@ -90,8 +90,7 @@ insert into public.tbl_players (display_name, first_name, last_name, player_type
 	values ('Pip Placeholder', 'Pip', 'Placeholder', 'walk_in') returning id as ppip \gset
 insert into public.tbl_player_identifiers (player_id, kind, value)
 	values (:'ppip', 'email', private.tdc_normalize_identifier('email', 'pip@example.com'));
-insert into public.tbl_league_season_entrants (league_season_id, player_id, status, placeholder)
-	values (:'season', :'ppip', 'active', true);
+select tests.put_league_entrant(:'season', :'ppip', 'active');
 select is(private.tdc_import_singles_night(:'season', :'dee', '2026-11-23 19:00+02', 1, jsonb_build_array(
 		jsonb_build_object('home', :'ppip', 'away', :'pben', 'lag', 'home', 'frames', 'HAH'))),
 	1, 'a placeholder with no account, given their team of one, is imported like anybody');

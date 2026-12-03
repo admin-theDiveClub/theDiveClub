@@ -88,7 +88,7 @@ select tests.sign_in(:'owner');
 select public.tdc_create_league('Show League', tests.rules('{"team_size": 2}')) as league \gset
 select public.tdc_create_league_season(:'league', 'Show Season') as season \gset
 select tests.sign_out();
-update public.tbl_league_seasons set is_listed = true, entry_mode = 'interested' where id = :'season';
+update public.tbl_competitions set is_listed = true, entry_mode = 'interested' where id = :'season';
 select tests.sign_in(:'owner');
 
 select public.tdc_set_league_season_venues(:'season', array[:'two', :'one']::uuid[]);
@@ -142,7 +142,7 @@ select is(public.tdc_venue_competitions(:'three') -> 'leagues' -> 0 ->> 'league_
 	'a fixture there ties the league to the venue too');
 
 select tests.sign_out();
-update public.tbl_tournaments set is_listed = true where id = :'cup';
+update public.tbl_competitions set is_listed = true where id = :'cup';
 select tests.sign_in_anon();
 select is(public.tdc_venue_competitions(:'three') -> 'tournaments' -> 0 ->> 'name', 'Show Cup',
 	'as does belonging to it');

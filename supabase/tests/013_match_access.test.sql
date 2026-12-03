@@ -102,11 +102,11 @@ select is(public.tdc_answer_card(:'mv', true)->>'state', 'agreed', 'either playe
 -- ─── A tournament's officials ───
 
 select tests.sign_out();
-insert into public.tbl_tournaments (name, rules) values ('Access Open', tests.rules()) returning id as t \gset
-insert into public.tbl_competition_roles (tournament_id, player_id, role) values
-	(:'t', tests.player_of(:'td'), 'director'),
-	(:'t', tests.player_of(:'ref'), 'referee'),
-	(:'t', tests.player_of(:'scorer'), 'scorer');
+select tests.make_tournament('Access Open', tests.rules()) as t \gset
+insert into public.tbl_competition_roles (tournament_id, competition_id, player_id, role) values
+	(:'t', :'t', tests.player_of(:'td'), 'director'),
+	(:'t', :'t', tests.player_of(:'ref'), 'referee'),
+	(:'t', :'t', tests.player_of(:'scorer'), 'scorer');
 
 select tests.sign_in(:'alice');
 select public.tdc_create_match(:'bob_p', tests.rules()) as mt \gset

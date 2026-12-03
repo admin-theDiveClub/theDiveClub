@@ -144,8 +144,8 @@ select tests.sign_out();
 
 -- ─── Tournament ───
 
-insert into public.tbl_tournaments (name, rules) values ('Ref Open', tests.rules()) returning id as t \gset
-insert into public.tbl_competition_roles (tournament_id, player_id, role) values (:'t', tests.player_of(:'td'), 'director');
+select tests.make_tournament('Ref Open', tests.rules()) as t \gset
+insert into public.tbl_competition_roles (tournament_id, competition_id, player_id, role) values (:'t', :'t', tests.player_of(:'td'), 'director');
 select tests.sign_in(:'alice');
 select public.tdc_create_match(:'bob_p', tests.rules()) as tm \gset
 select tests.sign_out();

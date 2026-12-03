@@ -54,9 +54,10 @@ select is((select is_public from public.tdc_tournament_poster(:'t2')), false,
 	'the next night of a hidden poster stays hidden');
 select tests.sign_out();
 
--- The trigger cannot be called through the API.
-select is(has_function_privilege('authenticated', 'private.tdc_tournament_poster_row()', 'execute'), false,
-	'the trigger function is not callable by a signed-in user');
+-- What makes the poster row (since stage 3, row 5, the tournament's write
+-- helper) cannot be called through the API.
+select is(has_function_privilege('authenticated', 'private.tdc_put_tournament(public.tbl_tournaments)', 'execute'), false,
+	'what makes it is not callable by a signed-in user');
 
 select * from finish();
 rollback;

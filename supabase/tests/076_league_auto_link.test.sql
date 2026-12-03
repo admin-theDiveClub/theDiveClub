@@ -27,8 +27,7 @@ insert into public.tbl_players (display_name, first_name, last_name, player_type
 	values ('Ren Placeholder', 'Ren', 'Placeholder', 'walk_in') returning id as pk \gset
 insert into public.tbl_player_identifiers (player_id, kind, value)
 	values (:'pk', 'email', private.tdc_normalize_identifier('email', 'Ren.Placeholder@Example.com'));
-insert into public.tbl_league_season_entrants (league_season_id, player_id, team_id, status, placeholder)
-	values (:'season', :'pk', :'th', 'active', true);
+select tests.put_league_entrant(:'season', :'pk', 'active', :'th');
 
 -- A plain walk-in (a tournament's), with an email of its own.
 insert into public.tbl_players (display_name, player_type)

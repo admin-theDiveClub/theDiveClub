@@ -114,8 +114,8 @@ select ok(exists (select 1 from public.tdc_open_tournaments() where id = :'hidde
 	'Open by hand with a draw made is still listed');
 select tests.sign_out();
 select tests.create_user('Open Wo') as wo \gset
-insert into public.tbl_tournament_entrants (tournament_id, player_id, status)
-	values (:'hidden', tests.player_of(:'wo'), 'interested') returning id as e_wo \gset
+insert into public.tbl_entries (competition_id, entity_id, status)
+	values (:'hidden', private.tdc_side_entity_of(tests.player_of(:'wo')), 'interested') returning id as e_wo \gset
 update public.tbl_fixtures set home_entry_id = :'e_wo', advanced_entry_id = :'e_wo', advance_reason = 'walkover'
 	where stage_id = private.tdc_tournament_stage(:'hidden');
 select tests.sign_in(:'sam');

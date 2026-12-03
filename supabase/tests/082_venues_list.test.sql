@@ -22,9 +22,9 @@ select public.tdc_create_league('Hidden League', tests.rules('{"team_size": 2}')
 select public.tdc_create_league_season(:'l2', 'Spring') as s2 \gset
 select public.tdc_create_tournament('Shown Night', tests.rules(), 'single_elimination', :'club') as t1 \gset
 select tests.sign_out();
-update public.tbl_league_seasons set is_listed = true where id = :'s1';
-update public.tbl_league_seasons set is_listed = false where id = :'s2';
-update public.tbl_tournaments set is_listed = true where id = :'t1';
+update public.tbl_competitions set is_listed = true where id = :'s1';
+update public.tbl_competitions set is_listed = false where id = :'s2';
+update public.tbl_competitions set is_listed = true where id = :'t1';
 
 
 select tests.sign_in_anon();

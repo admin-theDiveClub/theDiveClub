@@ -65,7 +65,7 @@ select public.tdc_submit_card(:'m');
 
 select tests.sign_out();
 update public.tbl_players set avatar_path = id || '/face.webp', first_name = 'Secret', last_name = 'Surname' where id = :'ph1';
-update public.tbl_league_season_entrants set status = 'withdrawn' where player_id = :'ph3' and league_season_id = :'season';
+select tests.put_league_entrant(:'season', :'ph3', 'withdrawn');
 
 -- ─── Visible to public off ───
 

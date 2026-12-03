@@ -156,8 +156,8 @@ select tests.sign_in(:'owner');
 select public.tdc_create_league('Club League', tests.rules('{"team_size": 2}'), :'club') as cleague \gset
 select public.tdc_create_league_season(:'cleague', 'Spring') as cseason \gset
 select tests.sign_out();
-update public.tbl_league_seasons set is_listed = true where id = :'cseason';
-update public.tbl_leagues set picture_path = :'cleague' || '/p.webp' where id = :'cleague';
+update public.tbl_competitions set is_listed = true where id = :'cseason';
+update public.tbl_series set picture_path = :'cleague' || '/p.webp' where id = :'cleague';
 select tests.sign_in_anon();
 select is((public.tdc_venue_competitions(:'club') -> 'leagues' -> 0 ->> 'picture_path'), :'cleague' || '/p.webp',
 	'each league on the venue''s list carries its picture');

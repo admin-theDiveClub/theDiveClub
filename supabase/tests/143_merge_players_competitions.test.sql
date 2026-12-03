@@ -48,6 +48,13 @@ insert into public.tbl_entities (kind, name, competition_id) values ('team', 'Mr
 insert into public.tbl_entities (kind, name, competition_id) values ('team', 'Mrg Guests', :'c3') returning id as team2 \gset
 
 -- ─── Sam: the account's solo entity is entered, plays, is in a team ───
+-- This file writes the new tables alone, for competitions the old tables never
+-- had, so the entries' copy back to the old tables and the draw following
+-- them (20261203162811) are off here.
+alter table public.tbl_entries disable trigger tbl_entries_a_mirror_back;
+alter table public.tbl_entries disable trigger tbl_entries_follow_draw_insert;
+alter table public.tbl_entries disable trigger tbl_entries_follow_draw_update;
+alter table public.tbl_entries disable trigger tbl_entries_follow_draw_delete;
 insert into public.tbl_entries (competition_id, entity_id) values (:'c1', :'solo_sam') returning id as en_sam \gset
 insert into public.tbl_members (player_id, entity_id, competition_id, seat, is_captain, status)
 	values (:'psam', :'team1', :'c3', 1, true, 'active');

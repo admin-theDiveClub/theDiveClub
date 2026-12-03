@@ -14,7 +14,7 @@ select count(*) from public.tdc_add_walk_in_entrants(:'t', array['Ann', 'Ben', '
 select tests.sign_out();
 -- Tables need a venue (UV, 3 Dec): the tournament is played at one.
 insert into public.tbl_venues (name, slug) values ('Ta Club', 'ta-club') returning id as venue \gset
-insert into public.tbl_tournament_venues (tournament_id, venue_id, position) values (:'t', :'venue', 1);
+insert into public.tbl_competition_venues (competition_id, venue_id, position) values (:'t', :'venue', 1);
 -- The draw follows its players one at a time and can leave a bye's player in
 -- round 2 as well (STATUS 4fp, not fixed here): round 2 is cleared of
 -- anybody placed there, so this test starts from a clean draw.

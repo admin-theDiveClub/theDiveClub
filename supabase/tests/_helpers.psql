@@ -125,8 +125,8 @@ $$;
 
 -- A match put on a tournament's draw as the draw puts one (round 1 unless
 -- told): its two players entered, confirmed, the draw not following, then
--- the fixture with them and the match, in the new table (the record since
--- stage 3, row 3). A fixture holds a match only once both its sides are
+-- the fixture with them and the match, in the new tables (the record since
+-- stage 3, rows 3 and 4). A fixture holds a match only once both its sides are
 -- known; the new table refuses one that does not. Returns the fixture.
 create or replace function tests.put_on_draw(p_tournament_id uuid, p_position integer, p_match_id uuid,
 	p_round integer default 1)
@@ -137,22 +137,59 @@ declare
 	v_id uuid;
 begin
 	perform set_config('tdc.draw_follow', p_tournament_id::text, false);
-	insert into public.tbl_tournament_entrants (tournament_id, player_id, status)
-	select p_tournament_id, p.id, 'confirmed'
+	insert into public.tbl_entries (competition_id, entity_id, status)
+	select p_tournament_id, private.tdc_side_entity_of(p.id), 'confirmed'
 	from public.tbl_matches m
 	join public.tbl_players p on p.id in (m.home_player_id, m.away_player_id)
 	where m.id = p_match_id
-		and not exists (select 1 from public.tbl_tournament_entrants e
-			where e.tournament_id = p_tournament_id and e.player_id = p.id);
+		and not exists (select 1 from public.tbl_entries e
+			where e.competition_id = p_tournament_id and e.entity_id = private.tdc_side_entity_of(p.id));
 	insert into public.tbl_fixtures (stage_id, round, position, home_entry_id, away_entry_id, match_id)
 	select private.tdc_tournament_stage(p_tournament_id), p_round, p_position, h.id, a.id, m.id
 	from public.tbl_matches m
-	join public.tbl_tournament_entrants h on h.tournament_id = p_tournament_id and h.player_id = m.home_player_id
-	join public.tbl_tournament_entrants a on a.tournament_id = p_tournament_id and a.player_id = m.away_player_id
+	join public.tbl_entries h on h.competition_id = p_tournament_id and h.entity_id = private.tdc_side_entity_of(m.home_player_id)
+	join public.tbl_entries a on a.competition_id = p_tournament_id and a.entity_id = private.tdc_side_entity_of(m.away_player_id)
 	where m.id = p_match_id
 	returning id into v_id;
 	perform set_config('tdc.draw_follow', '', false);
 	return v_id;
+end;
+$$;
+
+-- A league season's player set as the import or a test sets them: their row
+-- as it is (the copy back's), with this status and (if given) team, written
+-- to the new tables as the writers write it (stage 3, row 4). A player with
+-- no account becomes a placeholder. Returns the entrant's id.
+create or replace function tests.put_league_entrant(p_season uuid, p_player uuid, p_status text,
+	p_team uuid default null)
+returns uuid
+language plpgsql
+as $$
+declare
+	r public.tbl_league_season_entrants;
+begin
+	select * into r from public.tbl_league_season_entrants where league_season_id = p_season and player_id = p_player;
+	r.league_season_id := p_season;
+	r.player_id := p_player;
+	r.status := p_status;
+	r.team_id := coalesce(p_team, r.team_id);
+	r.is_captain := coalesce(r.is_captain, false);
+	return private.tdc_put_league_entrant(r);
+end;
+$$;
+
+-- A tournament made as the old table's insert made one (its defaults), on the
+-- new tables' write path (stage 3, row 5). Returns its id.
+create or replace function tests.make_tournament(p_name text, p_rules jsonb)
+returns uuid
+language plpgsql
+as $$
+declare
+	r public.tbl_tournaments;
+begin
+	r.name := p_name;
+	r.rules := p_rules;
+	return private.tdc_put_tournament(r);
 end;
 $$;
 

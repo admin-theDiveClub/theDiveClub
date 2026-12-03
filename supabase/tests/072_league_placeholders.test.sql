@@ -9,7 +9,7 @@
 -- carries their entry across.
 begin;
 \ir _helpers.psql
-select plan(13);
+select plan(14);
 
 select tests.create_user('Ph Director') as dee \gset
 select tests.create_user('Ph Captain') as cap \gset
@@ -42,9 +42,13 @@ select throws_ok(
 	'P0001', 'Walk-ins and guests cannot play in a league. A league player needs an account of their own.',
 	'a walk-in entered without the placeholder mark is still refused');
 
+-- The import writes the new tables (stage 3, row 4): a player with no account
+-- entered so is a placeholder.
 select lives_ok(
-	format($$ insert into public.tbl_league_season_entrants (league_season_id, player_id, team_id, status, placeholder) values (%L, %L, %L, 'active', true) $$, :'season', :'pk', :'th'),
+	format($$ select tests.put_league_entrant(%L, %L, 'active', %L) $$, :'season', :'pk', :'th'),
 	'a placeholder entry may name a player with no account');
+select is((select placeholder from public.tbl_league_season_entrants where league_season_id = :'season' and player_id = :'pk'),
+	true, 'and is marked a placeholder');
 
 select tests.sign_in(:'dee');
 select throws_ok(format($$ select public.tdc_add_league_entrant(%L, %L, %L) $$, :'season', :'pw', :'ta'),
@@ -53,7 +57,7 @@ select tests.sign_out();
 
 select tests.create_user('Ph Member') as mem \gset
 select lives_ok(
-	format($$ insert into public.tbl_league_season_entrants (league_season_id, player_id, status) values (%L, %L, 'active') $$, :'season', tests.player_of(:'mem')),
+	format($$ select tests.put_league_entrant(%L, %L, 'active') $$, :'season', tests.player_of(:'mem')),
 	'an account holder needs no mark, as before');
 
 -- ─── A captain lines a placeholder up ───

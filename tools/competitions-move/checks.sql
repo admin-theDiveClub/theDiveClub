@@ -172,9 +172,12 @@ c(name, expected, got) as (
 				and x.home_entry_id is not distinct from f.home_entrant_id and x.away_entry_id is not distinct from f.away_entrant_id
 				and x.advanced_entry_id is not distinct from f.advanced_entrant_id and x.advance_reason is not distinct from f.advance_reason
 				and x.match_id is not distinct from f.match_id and x.match_number is not distinct from f.match_number
-				and (select vt.number from public.tbl_fixture_tables ft join public.tbl_venue_tables vt on vt.id = ft.table_id
+				-- Aggregates, which always answer one row: the planner may test these
+				-- on every fixture, and a league fixture may have several tables.
+				and (select count(*) from public.tbl_fixture_tables ft where ft.fixture_id = x.id) <= 1
+				and (select min(vt.number) from public.tbl_fixture_tables ft join public.tbl_venue_tables vt on vt.id = ft.table_id
 					where ft.fixture_id = x.id) is not distinct from f.table_no
-				and coalesce((select ft.manual from public.tbl_fixture_tables ft where ft.fixture_id = x.id), f.table_manual) = f.table_manual)
+				and coalesce((select bool_and(ft.manual) from public.tbl_fixture_tables ft where ft.fixture_id = x.id), f.table_manual) = f.table_manual)
 	-- Matches
 	union all select 'B matches: both sides an entity, the right one',
 		(select count(*) from public.tbl_matches),

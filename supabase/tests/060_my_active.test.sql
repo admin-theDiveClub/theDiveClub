@@ -131,7 +131,7 @@ select public.tdc_withdraw_league_entry(:'season');
 select is(pg_temp.has_league(:'season'), false, 'one the person withdrew from does not');
 
 select tests.sign_out();
-update public.tbl_league_seasons set status = 'finished' where id = :'season';
+update public.tbl_competitions set status = 'complete' where id = :'season';
 select tests.sign_in(:'h2');
 select is(pg_temp.has_league(:'season'), false, 'nor a finished one');
 
@@ -147,12 +147,12 @@ select tests.sign_in(:'h2');
 select is(pg_temp.has_tournament(:'cup'), true, 'an entrant has it');
 
 select tests.sign_out();
-update public.tbl_tournament_entrants set status = 'withdrawn' where tournament_id = :'cup' and player_id = :'ph2';
+update public.tbl_entries set status = 'withdrawn' where competition_id = :'cup' and entity_id = private.tdc_side_entity_of(:'ph2');
 select tests.sign_in(:'h2');
 select is(pg_temp.has_tournament(:'cup'), false, 'one the person withdrew from is gone');
 
 select tests.sign_out();
-update public.tbl_tournaments set status = 'complete', status_manual = true where id = :'cup';
+update public.tbl_competitions set status = 'complete', status_manual = true where id = :'cup';
 select tests.sign_in(:'a2');
 select is(pg_temp.has_tournament(:'cup'), false, 'a finished one is gone');
 

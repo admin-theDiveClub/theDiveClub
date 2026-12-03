@@ -72,8 +72,8 @@ select throws_ok(format($$ select public.tdc_create_team(%L, 'Extra') $$, :'seas
 	'P0001', 'In a singles league every player is their own team, made when they join. There are no teams to add by hand.',
 	'no teams by hand in singles');
 select tests.sign_out();
-select throws_ok(format($$ update public.tbl_league_season_entrants set team_id = %L where player_id = %L and league_season_id = %L $$,
-		:'tann', :'pben', :'season'),
+select throws_ok(format($$ select tests.put_league_entrant(%L, %L, 'active', %L) $$,
+		:'season', :'pben', :'tann'),
 	'P0001', 'In a singles league a team is one player, and Ann already has theirs.',
 	'a second player on a team of one is refused, by any path');
 

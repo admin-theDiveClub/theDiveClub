@@ -32,8 +32,8 @@ select public.tdc_create_team(:'s8', 'Alpha') as alpha \gset
 select public.tdc_add_league_entrant(:'s8', tests.player_of(:'cap'), :'alpha', true);
 select tests.sign_out();
 
-update public.tbl_league_seasons set is_listed = true, entry_mode = 'interested' where id in (:'s8', :'s9', :'sb');
-update public.tbl_league_seasons set is_listed = true, entry_mode = 'ld_only' where id = :'sc';
+update public.tbl_competitions set is_listed = true, entry_mode = 'interested' where id in (:'s8', :'s9', :'sb');
+update public.tbl_competitions set is_listed = true, entry_mode = 'director_only' where id = :'sc';
 
 select is((select status from public.tbl_league_seasons where id = :'s8'), 'taking_entries',
 	'a new season is taking entries');

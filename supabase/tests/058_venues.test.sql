@@ -92,8 +92,8 @@ select throws_ok(format($$ select public.tdc_set_tournament_venues(%L, array[%L,
 -- rule (as the Rivonia import's was), so it may stay.
 select tests.sign_out();
 insert into public.tbl_venue_staff (venue_id, user_id, role) values (:'two', :'stranger', 'owner');
-insert into public.tbl_league_season_venues (league_season_id, venue_id, position) values (:'season', :'one', 1);
-insert into public.tbl_tournament_venues (tournament_id, venue_id, position) values (:'tourn', :'one', 1);
+insert into public.tbl_competition_venues (competition_id, venue_id, position) values (:'season', :'one', 1);
+insert into public.tbl_competition_venues (competition_id, venue_id, position) values (:'tourn', :'one', 1);
 select tests.sign_in(:'stranger');
 
 select lives_ok(format($$ select public.tdc_set_league_season_venues(%L, array[%L, %L]::uuid[]) $$, :'season', :'two', :'one'),

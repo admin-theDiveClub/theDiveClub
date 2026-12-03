@@ -71,8 +71,8 @@ select throws_ok(format($$ select public.tdc_set_short_code('season', %L, 'SAM')
 select tests.sign_out();
 
 -- A co-director runs it but did not set the code (UV, 16 Nov: they may change it).
-insert into public.tbl_competition_roles (tournament_id, player_id, role)
-values (:'t1', tests.player_of(:'pat'), 'director');
+insert into public.tbl_competition_roles (tournament_id, competition_id, player_id, role)
+values (:'t1', :'t1', tests.player_of(:'pat'), 'director');
 select tests.sign_in(:'pat');
 select is((public.tdc_short_link('tournament', :'t1') ->> 'can_change')::boolean, true, 'a co-director who did not set it may change it');
 select lives_ok(format($$ select public.tdc_set_short_code('tournament', %L, 'PAT') $$, :'t1'), 'and does');
@@ -133,8 +133,8 @@ select tests.sign_in(:'sam');
 select is(public.tdc_resolve_short_code('T-BC26') ->> 'path', '/tournaments/poster/?t=' || :'t1', 'signed in, not part of it: the poster');
 select tests.sign_out();
 
-insert into public.tbl_tournament_entrants (tournament_id, player_id, status)
-values (:'t1', tests.player_of(:'sam'), 'confirmed');
+insert into public.tbl_entries (competition_id, entity_id, status)
+values (:'t1', private.tdc_side_entity_of(tests.player_of(:'sam')), 'confirmed');
 select tests.sign_in(:'sam');
 select is(public.tdc_resolve_short_code('T-BC26') ->> 'path', '/tournaments/bracket/?t=' || :'t1', 'an entrant: the draw');
 select tests.sign_out();
@@ -215,7 +215,7 @@ select tests.sign_out();
 select tests.sign_in(:'dee');
 select public.tdc_create_league_season(:'l1', 'Second') as s2 \gset
 select tests.sign_out();
-update public.tbl_league_seasons set created_at = now() + interval '1 day' where id = :'s2';
+update public.tbl_competitions set created_at = now() + interval '1 day' where id = :'s2';
 
 select is(public.tdc_resolve_short_code('L-BCDAM') ->> 'path', '/leagues/season/?s=' || :'s2', 'a league''s code follows its newest season');
 select is(public.tdc_resolve_short_code('L-BCDAM-1') ->> 'path', '/leagues/card/?m=' || :'lm', 'and an old season''s match still opens');

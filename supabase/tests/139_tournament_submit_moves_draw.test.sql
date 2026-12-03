@@ -67,7 +67,7 @@ select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Hand Night', tests.rules()) as t2 \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t2', array['Eve', 'Fay', 'Gus', 'Hal']);
 select tests.sign_out();
-update public.tbl_tournaments set progression = 'manual' where id = :'t2';
+update public.tbl_stages set progression = 'manual' where competition_id = :'t2' and position = 1;
 update public.tbl_fixtures set home_entry_id = null where stage_id = private.tdc_tournament_stage(:'t2') and round > 1 and home_source_type = 'winner_of';
 update public.tbl_fixtures set away_entry_id = null where stage_id = private.tdc_tournament_stage(:'t2') and round > 1 and away_source_type = 'winner_of';
 select f.id as hsf1 from public.tbl_tournament_fixtures f
