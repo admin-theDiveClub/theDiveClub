@@ -173,3 +173,18 @@ These predate the log. They are recorded here because every one of them is a dec
 *Replaces:* nothing; it confirms the reading the entry above, "Sport, then discipline, then format", gave as Claude's.
 *Rejected:* format as the draw's shape, with how a match is won under it.
 *Touches:* `docs/design/competitions.md` §1.1.
+
+## 2026-12-03 — Nothing real is deleted by the move
+
+*Decided by UV:* "Why are we deleting tournaments? We don't have any test tournaments opened right now. Those are real." The tidy-up in "Move everything at once, keeping every id" (above) is withdrawn: Practice tournament and Kat move as they stand, and no tournament's status is changed by the move (marking BC's Annual Scotch Doubles and Social Sunday complete is their director's call).
+*Why it was proposed:* Claude read "practice" and "empty" as test data. A guess, not checked with UV.
+*Still UV's to choose:* the 13 team matches linked to no fixture, and the 6 frames on pair records (`docs/design/competitions.md` §9.5).
+*Touches:* `docs/design/competitions.md` §0, §2, §9.
+
+## 2026-12-03 — The leftover team matches move as they are; the pairs' frames are kept
+
+*Decided by UV* (on the hand-back panel, both as Claude recommended): the 13 team matches linked to no fixture move as they are, matches of their season with no night; and the 6 frames on pair records are kept, each pair's two players becoming walk-ins named from the pair, connectable to an account later.
+*So:* every seat of a pair with no linked account gets a walk-in named from the pair (70 on 3 Dec), and each of the 6 frames names both players a side. Nothing from those nights is lost; a player who signs up later gets their frames through the walk-in merge.
+*Replaces:* in "Who plays" above, the 6 frames becoming director's results, and the unknown seats staying empty.
+*Rejected:* deleting the 13 matches; director's results for the 6 frames (the frames would go).
+*Touches:* `docs/design/competitions.md` §2, §9.

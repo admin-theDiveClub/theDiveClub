@@ -332,7 +332,7 @@ In the order it probably makes sense.
 
 | | What | Notes |
 |---|---|---|
-| RD1 | **Competitions: one model for leagues, tournaments and team play** (UV, 2 Dec) | **Design settled 3 Dec** (`docs/design/competitions.md`; DECISIONS 3 Dec). **Step 1's backup done and proved 3 Dec**; next, the tidy-up migration (competitions.md §9.5). **The pause (UV, 3 Dec):** no new league or tournament feature into the old model, only fixes for real nights. Steps and gates on the plan page. Opus † |
+| RD1 | **Competitions: one model for leagues, tournaments and team play** (UV, 2 Dec) | **Design settled 3 Dec** (`docs/design/competitions.md`; DECISIONS 3 Dec), nothing real deleted by the move (UV). **Step 1's backup done and proved 3 Dec.** Next: step 2, the new tables, in a fresh chat. **The pause (UV, 3 Dec):** no new league or tournament feature into the old model, only fixes for real nights. Steps and gates on the plan page. Opus † |
 | DOC1 | **Docs: tidy `docs/design/`** (2 Dec) | Archive the built ones or mark what is left, with UV: `tournament-formats.md` (built 28 Nov), `match-score-input.md`, `shop.md`, `leagues.md` (its §1 reversed 3 Dec; `competitions.md` is the current design). Sonnet |
 | DOC2 | **Docs: each system file rewritten as how it works now** (2 Dec) | Changelogs today (tournaments 245 KB, leagues 229 KB). One per session, UV reviewing, folding in `file-map-detail.md`. Opus |
 | DOC3 | **Docs: smaller trims** (2 Dec) | `wording.md` §3 (copies every page's phrases); `ui.md`'s "Decisions already made" to point at DECISIONS. Ask UV first |

@@ -12,11 +12,11 @@
 
 1. **The pause (UV, 3 Dec).** From 3 Dec no new league or tournament feature goes into the old model. Only fixes for real nights.
 2. **Every id is kept.** A league becomes a series, a league season or a tournament becomes a competition, a team becomes an entity, a fixture stays a fixture: each with the id it has now. Picture folders (`<id>/…`), short codes, shared links, QR codes and push links keep working because of this.
-3. **Play is never rewritten.** Frames, frame participants, card events, director scores, the frame edit log and the 205 frozen rulesets are copied as they are or left in place. The only exceptions are UV's Q15 (6 frames, §9.4) and the columns nothing writes (§3.10).
+3. **Play is never rewritten, and nothing real is deleted (UV, 3 Dec: "Those are real").** Frames, frame participants, card events, director scores, the frame edit log and the 205 frozen rulesets are copied as they are or left in place, and every tournament, season, team and match moves as it stands, its status included. The only exceptions are the columns nothing writes (§3.10), and the 6 frames on pair records, which keep their result but name the pair's two players instead of the pair (§9.5).
 4. **Prove it with numbers.** Every match's score, every standings table and every profile number is counted before and after the move: zero differences, or the move does not ship (§9.6).
 5. **Unify first, polish after.** The pages chat moves today's behaviour onto one page per job, in today's look, with nothing new. "Behaviour identical; only the drawing changes; anything the layout forces is listed for UV before it is built" (CLAUDE.md §9). The UI and UX work starts once there is one page per job.
 6. **The contract.** §11 names, for every page, the one read function it calls on load and what it returns. The pages chat builds against those functions; the data chat makes them true. Neither changes the other's side without UV.
-7. **The backup comes first (UV, 3 Dec: "no mistakes").** Nothing touches production, the tidy-up included, until a dump of production has been restored into the local copy and matches it row for row (plan page, step 1).
+7. **The backup comes first (UV, 3 Dec: "no mistakes").** Nothing touches production until a dump of production has been restored into the local copy and matches it row for row (plan page, step 1).
 
 ---
 
@@ -98,9 +98,9 @@ Racing      >  (its disciplines)                   >  (e.g. heats, time trial) >
 | 11 | **The pause** on competition features, from 3 Dec | **UV** |
 | 12 | **Each venue's tables become rows**; a fixture names its tables. Bookings are designed later | *Claude's* |
 | 13 | Underneath: series, competition, stage, fixture, entity, entry. On the pages: League, Season, Tournament, Night, Team, Pair | *Claude's* |
-| 14 | The 52 "Alice & Bob" records become **pair entities** with the same name; the 34 linked accounts become members; unknown seats stay empty for a director; the walk-in records go | *Claude's* |
-| 15 | The 6 frames credited to pair records become **director's results**; the frames go | *Claude's* |
-| 16 | **The tidy-up:** delete the 13 unlinked unplayed team matches, Practice tournament and Kat; mark BC's Annual Scotch Doubles and Social Sunday complete; move A8BSS as it stands | *Claude's* (list corrected 3 Dec) |
+| 14 | The 52 "Alice & Bob" records become **pair entities** with the same id and name; the linked accounts become members, and every seat with no account gets a walk-in named from the pair (§9.5) | *Claude's*; the seats **UV**, 3 Dec |
+| 15 | **The 6 frames on pair records are kept**, credited to each pair's two players (§9.5) | **UV**, 3 Dec |
+| 16 | **Nothing real is deleted or changed by the move**: every tournament moves as it stands (Practice tournament and Kat are UV's and real), statuses stay the directors'; the 13 team matches linked to no fixture move as they are | **UV**, 3 Dec |
 | 17 | **The switch** on a Tuesday or Thursday between 17 Dec and 19 Jan (8-Ball Mainstream's break); the 34K comp on 12 Dec runs on the old system | *Claude's* |
 | 18 | **Sport > Discipline > Format > the rest**: rules are chosen as a tree, and each discipline and format decides the match page's stages, scorecard and input; format is how a match is won; other sports (padel, racing) extend it (§1.1) | **UV** (the tree, what format means); *Claude's, detail* (how it is held) |
 
@@ -366,7 +366,7 @@ Each answer in one place, true or false, never null (CLAUDE.md §5).
 
 - **Team-league frames are one a side and keep counting**, as now.
 - **Together frames** (doubles, scotch doubles) have two or more a side and are left out. The match still shows on the profile as a match ("with Bob vs Carol & Dan"), as social doubles does today.
-- **Nobody's numbers change at the switch:** on 3 Dec, 0 of 1,321 frames had two players a side. The only frames counted wrongly today, the 6 credited to pair records, go (§9.4).
+- **Nobody's numbers change at the switch:** on 3 Dec, 0 of 1,321 frames had two players a side. The only frames counted wrongly today, the 6 credited to pair records, stop counting to singles: after the move they have two players a side (§9.5).
 - A pair's or team's own record (an entry's standings) counts frames by side, not by player.
 
 ---
@@ -395,21 +395,21 @@ One migration copies every row into the new tables, **keeping every id**, then t
 | A tournament's series (2 series: Women's Weekly, Annual Scotch Doubles) | `tbl_series` | `id = series_id`; `called = 'tournament'`, `recurring = true`; rules from the tournament whose id is the series id |
 | A one-off tournament (6) | `tbl_series` | `id = tournament id` (a different table, so no clash); `recurring = false`; the tournament's rules |
 | `tbl_league_seasons` + `tbl_seasons` (3) | `tbl_competitions` | Same id; dates from the period; `rules_overrides` → `rules`; status `taking_entries`→`open`, `running`→`in_progress`, `on_break`, `finished`→`complete`, `status_manual = true`; `entry_mode` `ld_only`→`director_only`; `payment_by` `member` for teams; `captains_claim`, `join_requests` on for teams; `accounts_required` on; the league's `venue_id`, `next_match_number` |
-| `tbl_tournaments` (8, less the deleted) | `tbl_competitions` | Same id; `side_size` 1 and `play = 'singles'`, except the two Annual Scotch Doubles: side size 2, `together`; status as is; `accounts_required` off; `payment_by` `entry`; `starts_on` from `starts_at` |
+| `tbl_tournaments` (8) | `tbl_competitions` | Same id; `side_size` 1 and `play = 'singles'`, except the two Annual Scotch Doubles: side size 2, `together`; status as is; `accounts_required` off; `payment_by` `entry`; `starts_on` from `starts_at` |
 | A league round | `tbl_stages` | New id; `position` = round, name "Round N", format `fixed`, `starts_at` = its fixtures' date (on 3 Dec every round had exactly one date) |
 | A tournament | `tbl_stages` | One stage; format, format options, third place, progression, auto draw and `starts_at` from the tournament |
 | `tbl_teams` with side size above 1 (12) | `tbl_entities` | Same id; kind `team`; competition = the season; picture and lineage carried |
 | `tbl_teams` of one (29) | — | Not entities: their player's solo entity plays. **The team of one's id becomes its entry's id** |
 | `tbl_players` (all but the pair records) | `tbl_entities` | A solo entity each, new id, and its one member row |
-| The 51 entered pair records | `tbl_entities` | Kind `pair`, **id = the pair record's id**, name kept, competition = its tournament; members = its scorer links (16 pairs in A8BSS, 2 in BC); seats with nobody stay empty for a director (Q14) |
+| The 52 pair records | `tbl_entities` | Kind `pair`, **id = the pair record's id**, name kept; competition = its tournament (the one entered nowhere, from the deleted BC Demo: none). Members, seats in the name's order: the linked accounts (16 pairs have two, 2 pairs have one), and a new walk-in named from the pair for every seat with no account (70 on 3 Dec) |
 | `tbl_league_season_entrants` (112) | `tbl_members` | Same id; competition = the season; entity = the team (or, in a singles season, the player's solo entity, with competition empty… see next row); captain, status, confirmed, paid carried; the placeholder mark dropped (Q7) |
 | A singles season's entrant | `tbl_entries` | An entry of the player's solo entity; status `active`→`confirmed`, `interested`, `withdrawn`; confirmed and paid carried. The 3 entrants with no team of one yet get an entry too |
 | A team of a season | `tbl_entries` | **Entry id = the team's id**, entity = the team, status `confirmed` |
 | `tbl_tournament_entrants` (175) | `tbl_entries` | Same id; entity = the player's solo entity, or the pair entity; status, seed, paid carried |
 | `tbl_tournament_entrant_scorers` (34) | `tbl_members` | Pair members, competition = the tournament |
 | `tbl_league_fixtures` (172) | `tbl_fixtures` | Same id; stage = its round's; round 1; `home_team_id` → `home_entry_id` **with the same value**; tables → `tbl_fixture_tables` at the season's venue (Rivonia for Mainstream, Basil's for Summer Singles) |
-| `tbl_tournament_fixtures` (263, less the deleted) | `tbl_fixtures` | Same id; stage = the tournament's one stage; entrant ids → entry ids, the same values; sources `entrant` → `entry`; `table_no` → `tbl_fixture_tables` at the tournament's played-at venue |
-| `tbl_matches` (205, less 13 deleted) | `tbl_matches` | Same row. A team side → that team's entity (same value); a player side → the player's solo entity; a pair record side → the pair entity (same value); `side_size`, `play` from the competition (social: 1, singles); `competition_id`, `stage_id` from the fixture or `tournament_id`. **The frozen `rules` are not touched** |
+| `tbl_tournament_fixtures` (263) | `tbl_fixtures` | Same id; stage = the tournament's one stage; entrant ids → entry ids, the same values; sources `entrant` → `entry`; `table_no` → `tbl_fixture_tables` at the tournament's played-at venue |
+| `tbl_matches` (205) | `tbl_matches` | Same row. A team match linked to no fixture (13, §9.5) takes its teams' season as its competition and no stage. A team side → that team's entity (same value); a player side → the player's solo entity; a pair record side → the pair entity (same value); `side_size`, `play` from the competition (social: 1, singles); `competition_id`, `stage_id` from the fixture or `tournament_id`. **The frozen `rules` are not touched** |
 | `tbl_match_side_players` (0) | — | Nothing to move |
 | `tbl_league_match_*` | `tbl_match_*` | As they are |
 | `tbl_competition_roles` (25) | the same | `competition_id` from either column |
@@ -428,13 +428,22 @@ Every code stays on the row it is on: a league's on its series, a tournament's o
 
 ### 9.4 The 2 Dec stop-gaps
 
-- **The pair records (Q14).** 51 become pair entities (§9.1); the one entered nowhere, from the deleted BC Demo, is removed. The walk-in records are then removed. None holds a credit, top-up, order or identifier (checked 3 Dec).
-- **The 6 frames on pair records (Q15),** in 2 BC matches. Each match keeps its score as a director's result (`tbl_match_result_override`, with `counted_*` as the frames said), then its frames and participants are deleted, so no frame names a player who is really a pair. The draw and the scores read the same.
+- **The pair records (Q14).** 52 become pair entities with the same id and name (§9.1). Each record's player row is then replaced by its pair: the same id and name, now a side rather than a player. None holds a credit, top-up, order or identifier (checked 3 Dec). The seats: §9.5.
+- **The 6 frames on pair records (Q15):** kept, credited to the pair's two players (§9.5).
 - **Tournament tables** become venue tables (§8).
 
-### 9.5 The tidy-up first (Q16, step 1, after the backup)
+### 9.5 Nothing is deleted (UV, 3 Dec)
 
-A separate migration, pushed before the move: delete the 13 team matches linked to no fixture (11 to 20 Nov, unplayed, no frames, two with lineup rows), Practice tournament (UV's own, 3 practice matches) and Kat (empty, made by UV's account on 3 Dec); mark BC's Annual Scotch Doubles (Randpark Ridge, draft, 25 of 29 played) and Social Sunday (Basil's, draft, all 11 played) complete. A8BSS (Rivonia, in progress, 14 of 15 played) moves as it stands.
+**UV: "Why are we deleting tournaments? Those are real."** The tidy-up Claude proposed (deleting Practice tournament, Kat and 13 team matches; marking BC's Annual Scotch Doubles and Social Sunday complete) is withdrawn. Every tournament moves as it stands, its status included: marking one complete is its director's call, on the page.
+
+**UV's two answers, 3 Dec:**
+
+| | What it is (checked 3 Dec) | Settled |
+|---|---|---|
+| **The 13 team matches linked to no fixture** | 8-Ball Mainstream 2026-27 (11, made 11 to 19 Nov) and Summer Singles (2, made 20 Nov). Scheduled, no frames, no score, reachable from no fixture; two (Wu Tang Clan v Foul Play Syndicate, The Ultimates v Cheeky Tiger, 19 Nov) hold lineups their captains set | **Moved as they are**: a match of the season (its teams' competition), no stage, no fixture, lineups kept |
+| **The pairs' players and the 6 frames** | 52 pair records, each name two first names ("Faheem & Mohammed"; all 52 split cleanly). 16 pairs have both players linked to accounts, 2 have one (Thai & Mikyle: Thai; Ethan & Kaylyn: Ethan), the rest none. 3 frames each in 2 of BC's matches name a pair (Samantha & Tanja v Faheem & Mohammed; Andrew & Sagren v Santhesh & Kwenzi), none of whom is linked | **Every seat with no account gets a walk-in named from the pair** (70: "Faheem", "Mohammed", …), one per seat, in the name's order; a linked account takes the seat whose name it matches. **The 6 frames are kept**: each frame's participant row for a pair becomes one row per player (two a side, `play_order` in seat order). A walk-in is connected to an account later by the walk-in merge, which brings its frames |
+
+*Claude's, detail:* a new walk-in per seat even where a walk-in of the same first name exists (two "Faheem"s may be one person or two; a director connects them, as for any walk-in); the walk-ins are not entered in anything on their own.
 
 ### 9.6 The checks (zero differences)
 
