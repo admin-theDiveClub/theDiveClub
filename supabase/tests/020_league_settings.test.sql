@@ -76,11 +76,12 @@ select lives_ok(
 		tests.rules('{"team_size": 3, "rotation": [[1,2,3],[1,3,2],[2,1,3]]}')),
 	'a table that repeats a pairing across sessions is allowed (the page warns, the database does not refuse)');
 
+-- Version 2 is no longer accepted (3 Dec 2026); version 4 dropped team_size.
 select throws_like(
 	format($$ select private.tdc_check_match_rules(%L::jsonb) $$,
-		tests.rules('{"team_size": 3}') - 'version' - 'team_size' - 'rotation' || '{"version": 2, "team_size": 3}'),
-	'TDC (Error): the ruleset has unknown setting(s) %',
-	'a version 2 ruleset cannot carry the version 3 keys');
+		tests.rules('{"team_size": 3, "version": 4, "sport": "cue_sports"}')),
+	'TDC (Error): the ruleset has unknown setting(s) team_size%',
+	'a version 4 ruleset cannot carry the version 3 key team_size');
 
 -- ─── Who meets whom ───
 

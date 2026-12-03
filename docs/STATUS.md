@@ -6,7 +6,7 @@
 
 Updated at every milestone, in the same breath as giving UV a commit subject. Never batched to the end of a session.
 
-Last updated: **3 Dec 2026** (§3 RD1 step 1 done: production backed up and proved, all 65 of our tables restored row for row, `docs/systems/tests.md`, "Backing up production"; earlier the same day, the competitions design settled, `docs/design/competitions.md`, DECISIONS 3 Dec, and rows found done, duplicated or settled by it removed or folded into RD1.) Earlier updates: `git log docs/STATUS.md`.
+Last updated: **3 Dec 2026** (§3 RD1 step 2 written and tested on the local copy: the new tables, ruleset version 4 and the merge, nothing pushed. Before it, step 1 done: production backed up and proved, all 65 of our tables restored row for row, `docs/systems/tests.md`, "Backing up production"; earlier the same day, the competitions design settled, `docs/design/competitions.md`, DECISIONS 3 Dec, and rows found done, duplicated or settled by it removed or folded into RD1.) Earlier updates: `git log docs/STATUS.md`.
 
 **Production is current through `20261202125705`, the repo's last migration** (checked 3 Dec: 225 in production's list, 225 in `supabase/migrations/`), so nothing is waiting to push and every step below is deploy and try only. The edge function `device-login` is deployed (28 Nov).
 
@@ -322,7 +322,7 @@ Lower-priority audit items are in `docs/BACKLOG.md` §7.
 | The 1v1 score input | Score input | † |
 | The install tutorial | Install tutorial | † |
 | Admin pages, one job each | Admin pages | † |
-| The Manage page: how anyone creates and runs a tournament or league | Manage, 3 Dec | **Being designed on `/sandbox/manage/`** (UV, 3 Dec), a look only. Blank page made 3 Dec |
+| The Manage page: how anyone creates and runs a tournament or league | Manage, 3 Dec | **Being designed on `/sandbox/manage/`** (UV, 3 Dec), a look only. The Sport step's four icons drawn 3 Dec (`scripts/sport-icons.js`); UV to look |
 
 ---
 
@@ -332,7 +332,7 @@ In the order it probably makes sense.
 
 | | What | Notes |
 |---|---|---|
-| RD1 | **Competitions: one model for leagues, tournaments and team play** (UV, 2 Dec) | **Design settled 3 Dec** (`docs/design/competitions.md`; DECISIONS 3 Dec), nothing real deleted by the move (UV). **Step 1's backup done and proved 3 Dec.** Next: step 2, the new tables, in a fresh chat. **The pause (UV, 3 Dec):** no new league or tournament feature into the old model, only fixes for real nights. Steps and gates on the plan page. Opus † |
+| RD1 | **Competitions: one model for leagues, tournaments and team play** (UV, 2 Dec) | **Design settled 3 Dec** (`docs/design/competitions.md`; DECISIONS 3 Dec), nothing real deleted by the move (UV). **Step 1's backup done and proved 3 Dec. Step 2 written and tested on the local copy 3 Dec**, **not pushed**: its migrations go to production with the switch, so never `db push` from `databaseRedesign` before it; a fix for a real night is made on `production`. Next: step 3, the move, rehearsed on a restored copy. **The pause (UV, 3 Dec):** no new league or tournament feature into the old model, only fixes for real nights. Steps and gates on the plan page. Opus † |
 | DOC1 | **Docs: tidy `docs/design/`** (2 Dec) | Archive the built ones or mark what is left, with UV: `tournament-formats.md` (built 28 Nov), `match-score-input.md`, `shop.md`, `leagues.md` (its §1 reversed 3 Dec; `competitions.md` is the current design). Sonnet |
 | DOC2 | **Docs: each system file rewritten as how it works now** (2 Dec) | Changelogs today (tournaments 245 KB, leagues 229 KB). One per session, UV reviewing, folding in `file-map-detail.md`. Opus |
 | DOC3 | **Docs: smaller trims** (2 Dec) | `wording.md` §3 (copies every page's phrases); `ui.md`'s "Decisions already made" to point at DECISIONS. Ask UV first |

@@ -43,16 +43,20 @@ select tests.sign_out();
 select is((select away_player_id from public.tbl_matches where id = :'m2'), :'alice_p'::uuid, 'p_i_am away puts the creator on the away side');
 select is((select first_break_side from public.tbl_matches where id = :'m2'), 'away', 'the first break side is stored');
 
--- Versions 1 and 2 are still accepted: they are frozen, not retired.
+-- Versions 1 and 2 are no longer accepted (3 Dec 2026): no match is frozen
+-- at either, and the competitions redesign dropped them
+-- (docs/design/competitions.md §5, decision 9).
 select tests.sign_in(:'alice');
-select lives_ok(
+select throws_ok(
 	format($$ select public.tdc_create_match(%L, %L::jsonb) $$, :'bob_p',
 		tests.rules() - 'lineup_cutoff_hours' - 'strict_frame_order' - 'team_size' - 'rotation' || '{"version": 1}'),
-	'a complete version 1 ruleset is accepted');
-select lives_ok(
+	'P0001', 'TDC (Error): unknown ruleset version "1".',
+	'a complete version 1 ruleset is refused');
+select throws_ok(
 	format($$ select public.tdc_create_match(%L, %L::jsonb) $$, :'bob_p',
 		tests.rules() - 'team_size' - 'rotation' || '{"version": 2}'),
-	'a complete version 2 ruleset is accepted');
+	'P0001', 'TDC (Error): unknown ruleset version "2".',
+	'a complete version 2 ruleset is refused');
 
 -- ─── Refusals ───
 
@@ -87,8 +91,8 @@ select throws_ok(
 	'a ruleset with an unknown key is refused');
 
 select throws_ok(
-	format($$ select public.tdc_create_match(%L, %L::jsonb) $$, :'bob_p', tests.rules('{"version": 4}')),
-	'P0001', 'TDC (Error): unknown ruleset version "4".',
+	format($$ select public.tdc_create_match(%L, %L::jsonb) $$, :'bob_p', tests.rules('{"version": 5}')),
+	'P0001', 'TDC (Error): unknown ruleset version "5".',
 	'an unknown ruleset version is refused');
 
 select throws_ok(
@@ -97,9 +101,9 @@ select throws_ok(
 	'an unknown enumerated value is refused');
 
 select throws_like(
-	format($$ select public.tdc_create_match(%L, %L::jsonb) $$, :'bob_p', tests.rules() - 'version' || '{"version": 1}'),
+	format($$ select public.tdc_create_match(%L, %L::jsonb) $$, :'bob_p', tests.rules('{"sport": "cue_sports"}')),
 	'TDC (Error): the ruleset has unknown setting(s) %',
-	'a version 1 ruleset cannot carry the version 2 keys');
+	'a version 3 ruleset cannot carry the version 4 key sport');
 
 select throws_ok(
 	format($$ select public.tdc_create_match(%L, %L::jsonb) $$, :'walkin_p', tests.rules()),

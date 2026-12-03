@@ -52,6 +52,8 @@ The full list is `DATA` in the module, which the page will show. A test checks t
 
 **Every time the site defines new data, the points page is updated too** (UV, 6 Nov; `CLAUDE.md` §3). Add it to `DATA` and the views in `points-formula.js`, and to the read that fills a real match. A new match setting in `TDCMatchDef` needs nothing more.
 
+**The competitions redesign's tables (3 Dec; migrations `20261203083444` to `20261203083455`, step 2, local only):** nothing added. They hold today's leagues, tournaments, teams and entries in a new shape; nobody's numbers change at the switch, and a player's singles numbers count only frames with one player a side (`docs/design/competitions.md` §7). Revisit when step 5 builds the one standings builder (Claude's call).
+
 **Using the app (13 Nov; migration `20261113164109_player_devices`):** `me.profile.uses_app` (has opened the installed app on any device) and `me.profile.app_days` (the days they did) are in `DATA` and `fillPerson`. They will be read from `tbl_player_devices`: any row with `installed` true, and the sum of those rows' `days_seen`. Recording started with that migration and nothing before it can be recovered. No formula uses them yet, and the real read is not built.
 
 **League fixtures by hand and tournament matches off the draw (30 Nov; migrations `20261130130417`, `20261130132015`):** nothing added: a match's tournament link and the round it came off are bookkeeping for the director, not something a player does (Claude's call).

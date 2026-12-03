@@ -1,6 +1,6 @@
 # Competitions: one model for leagues, tournaments and team play
 
-**Settled 3 Dec 2026. Not built.** This file replaces the 2 Dec brief. It is the design the build follows (steps 2 to 7) and **the brief for the pages chat** (§11), which must be able to work from it without asking.
+**Settled 3 Dec 2026.** Step 2 (the tables, ruleset version 4, the merge) written and tested on the local copy 3 Dec; nothing in production yet. This file replaces the 2 Dec brief. It is the design the build follows (steps 2 to 7) and **the brief for the pages chat** (§11), which must be able to work from it without asking.
 
 - **Who decided what.** UV's own decisions are marked **UV**. Everything else was Claude's recommendation, checked against production on 3 Dec and accepted by UV on 3 Dec without answering each ("you shouldn't really need to be asking me these questions"; "Go … on all"). Those are marked *Claude's*. Smaller details settled while writing this are marked *Claude's, detail*: UV can overturn any of them before step 2 without reopening the rest. The why for each decision is in `docs/DECISIONS.md`, 3 Dec.
 - **Reverses** `docs/design/leagues.md` §1, "Leagues and tournaments are siblings, not one table" (UV, 13 Oct). Everything else in `leagues.md` (lineups, two surfaces, reconciliation, standings) still holds, with the tables renamed as below.
@@ -111,6 +111,8 @@ UV asked on 3 Dec to move everything that night ("there is no league tonight"). 
 ## 3. The tables
 
 Every table: `tbl_` prefix, row security on, no policy unless stated, reads and writes through `tdc_` functions (security definer, `set search_path = ''`), explicit grants, new tables not exposed by default. "Who did it" columns point at `auth.users` with `on delete set null`, as 45 do today (A23; *Claude's, detail*). Every lookup column is indexed from the start (A12, A32).
+
+**Built 3 Dec (step 2, local only):** migrations `20261203083444_competitions_tables` and `20261203083448_competitions_links`. The few details settled while building them (the checks that look across rows, what waits for steps 3 to 5) are in their header comments and STATUS-detail RD1.
 
 ### 3.1 `tbl_series`, replaces `tbl_leagues` and `tbl_tournaments.series_id`
 
