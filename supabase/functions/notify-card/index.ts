@@ -175,9 +175,12 @@ Deno.serve(async (req) => {
 		if (!me) return reply(req, 403, { error: 'TDC (Error): no player profile for this account.' });
 
 		// Who is on this match, and who is the other one? For a deleted match
-		// the match itself is gone, so the note left behind is read instead.
-		// Each side as a list of players (doubles, 20261119124608): every seat in
-		// order, or the one player a singles side is.
+		// the match itself is gone, so the note left behind is read instead (its
+		// player columns and seats are still written). Each side as a list of
+		// players (doubles, 20261119124608): every seat in order, or the one
+		// player a singles side is. A match's side is an entity (competitions
+		// redesign, stage 3, row 3: 20261203160712): a player's own, a pair made
+		// for the match (its members are the seats), or a team.
 		let homeIds: string[] = [];
 		let awayIds: string[] = [];
 		const one = (id: string | null) => (id ? [id] : []);
@@ -198,24 +201,48 @@ Deno.serve(async (req) => {
 		} else {
 			const { data: match } = await admin
 				.from('tbl_matches')
-				.select('home_player_id, away_player_id, home_side_kind, away_side_kind, rules, scheduled_at')
+				.select('home_entity_id, away_entity_id, rules, scheduled_at')
 				.eq('id', matchId).maybeSingle();
 			if (!match) return reply(req, 404, { error: 'TDC (Error): match not found.' });
-			if (match.home_side_kind !== 'player' || match.away_side_kind !== 'player') {
+			const { data: sides, error: sidesError } = await admin
+				.from('tbl_entities').select('id, kind, saved, solo_player_id')
+				.in('id', [match.home_entity_id, match.away_entity_id].filter(Boolean));
+			if (sidesError) {
+				console.error(LOG, 'Could not read the sides:', sidesError);
+				return reply(req, 500, { error: 'TDC (Error): ' + sidesError.message });
+			}
+			const home = (sides ?? []).find((e) => e.id === match.home_entity_id);
+			const away = (sides ?? []).find((e) => e.id === match.away_entity_id);
+			if (!home || !away) {
+				console.error(LOG, 'A side of match', matchId, 'is not recorded:', match);
+				return reply(req, 500, { error: 'TDC (Error): this match has a side missing.' });
+			}
+			if (home.kind === 'team' || away.kind === 'team') {
 				// Team matches have no single "other player" to tell. They get
 				// their own notifications when teams are built.
 				return reply(req, 200, { sent: 0, note: 'team match' });
 			}
-			const { data: seats, error: seatsError } = await admin
-				.from('tbl_match_side_players').select('side, seat, player_id')
-				.eq('match_id', matchId).order('seat');
-			if (seatsError) {
-				console.error(LOG, 'Could not read the sides:', seatsError);
-				return reply(req, 500, { error: 'TDC (Error): ' + seatsError.message });
+			const made = [home, away].filter((e) => e.kind === 'pair' && !e.saved).map((e) => e.id as string);
+			let seats: { entity_id: string; player_id: string }[] = [];
+			if (made.length) {
+				const { data, error: seatsError } = await admin
+					.from('tbl_members').select('entity_id, seat, player_id')
+					.in('entity_id', made).order('seat');
+				if (seatsError) {
+					console.error(LOG, 'Could not read the seats:', seatsError);
+					return reply(req, 500, { error: 'TDC (Error): ' + seatsError.message });
+				}
+				seats = data ?? [];
 			}
-			const seated = (side: string) => (seats ?? []).filter((s) => s.side === side).map((s) => s.player_id as string);
-			homeIds = seated('home').length ? seated('home') : one(match.home_player_id);
-			awayIds = seated('away').length ? seated('away') : one(match.away_player_id);
+			// A player's own entity is that player; a pair made for the match is its
+			// seats; a saved pair is a moved pair record (2 Dec), whose id is the
+			// record's own player id: a walk-in with no account, as before.
+			const players = (e: { id: string; kind: string; saved: boolean; solo_player_id: string | null }) =>
+				e.kind === 'solo' ? one(e.solo_player_id)
+					: e.saved ? one(e.id)
+					: seats.filter((s) => s.entity_id === e.id).map((s) => s.player_id);
+			homeIds = players(home);
+			awayIds = players(away);
 			const rules = match.rules as Record<string, unknown> | null;
 			shape = describeMatch(rules);
 			noApproval = String(rules?.approval_mode ?? 'none') === 'none';

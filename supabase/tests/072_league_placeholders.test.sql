@@ -90,16 +90,19 @@ select is((select team_id from public.tbl_league_season_entrants where league_se
 
 -- ─── external_ref: once per season ───
 
-update public.tbl_league_fixtures set external_ref = '91586371' where id = :'fx';
-select throws_ok(
-	format($$ insert into public.tbl_league_fixtures (league_season_id, round, position, home_team_id, away_team_id, external_ref) values (%L, 2, 1, %L, %L, '91586371') $$, :'season', :'ta', :'th'),
-	'23505', null, 'the same external_ref twice in one season is refused');
-
+-- The import writes the reference onto the fixture (the new table, the
+-- record since stage 3).
+update public.tbl_fixtures set external_ref = '91586371' where id = :'fx';
 select tests.sign_in(:'dee');
+select public.tdc_add_league_fixture(:'season', 2, :'ta', :'th') as fx_b \gset
 select public.tdc_create_team(:'season2', 'Autumn Hosts') as th2 \gset
+select public.tdc_add_league_fixture(:'season2', 1, :'th2') as fx_c \gset
 select tests.sign_out();
+select throws_ok(
+	format($$ update public.tbl_fixtures set external_ref = '91586371' where id = %L $$, :'fx_b'),
+	'P0001', 'TDC (Error): the reference "91586371" is already used in this competition.', 'the same external_ref twice in one season is refused');
 select lives_ok(
-	format($$ insert into public.tbl_league_fixtures (league_season_id, round, position, home_team_id, external_ref) values (%L, 1, 1, %L, '91586371') $$, :'season2', :'th2'),
+	format($$ update public.tbl_fixtures set external_ref = '91586371' where id = %L $$, :'fx_c'),
 	'the same external_ref in another season is fine');
 
 select * from finish();

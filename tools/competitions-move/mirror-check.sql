@@ -4,7 +4,10 @@
 -- pair entities only, a season's side size is its team size in force (a
 -- league match's, its frozen team size), a
 -- doubles social match's sides are the pairs made for it, and a fixture with
--- a side empty holds no match.
+-- a side empty holds no match. Since stage 3 a moved table is written new
+-- first and copied back (league fixtures since 20261203152746, tournament
+-- fixtures since 20261203155247, tables included whether or not the
+-- competition is played at a venue); the same lines prove the copy.
 --
 -- Raises, naming every check that fails; says nothing when all pass. Read-only.
 -- tools/competitions-move/mirror-tests.py runs it at the end of every test
@@ -137,7 +140,6 @@ begin
 			(select count(*) from public.tbl_league_fixtures),
 			(select count(*) from public.tbl_league_fixtures f join public.tbl_fixtures x on x.id = f.id
 				join public.tbl_stages st on st.id = x.stage_id
-				left join played_at pa on pa.competition_id = f.league_season_id
 				where st.competition_id = f.league_season_id and st.position = f.round
 					and x.home_entry_id = f.home_team_id and x.away_entry_id is not distinct from f.away_team_id
 					and x.match_id is not distinct from case when f.away_team_id is not null then f.match_id end
@@ -146,13 +148,11 @@ begin
 					and x.external_ref is not distinct from f.external_ref and x.venue_id is not distinct from f.venue_id
 					and (select coalesce(array_agg(vt.number order by vt.number), '{}') from public.tbl_fixture_tables ft
 						join public.tbl_venue_tables vt on vt.id = ft.table_id where ft.fixture_id = x.id)
-						= case when pa.venue_id is null then '{}'
-							else (select coalesce(array_agg(distinct n order by n), '{}') from unnest(f.table_numbers) n) end)
+						= (select coalesce(array_agg(distinct n order by n), '{}') from unnest(f.table_numbers) n))
 		union all select 'tournament fixtures: same id, slot, sources, sides, award, match, number, table',
 			(select count(*) from public.tbl_tournament_fixtures),
 			(select count(*) from public.tbl_tournament_fixtures f join public.tbl_fixtures x on x.id = f.id
 				join public.tbl_stages st on st.id = x.stage_id
-				left join played_at pa on pa.competition_id = f.tournament_id
 				where st.competition_id = f.tournament_id and x.bracket = f.bracket and x.round = f.round
 					and x.position = f.position and x.pool is not distinct from f.pool
 					and x.home_source_type is not distinct from replace(f.home_source_type, 'entrant', 'entry')
@@ -163,8 +163,9 @@ begin
 					and x.match_id is not distinct from case when f.home_entrant_id is not null and f.away_entrant_id is not null then f.match_id end
 					and x.match_number is not distinct from f.match_number
 					and (select vt.number from public.tbl_fixture_tables ft join public.tbl_venue_tables vt on vt.id = ft.table_id
-						where ft.fixture_id = x.id) is not distinct from case when pa.venue_id is null then null else f.table_no end
-					and coalesce((select ft.manual from public.tbl_fixture_tables ft where ft.fixture_id = x.id), f.table_manual) = f.table_manual)
+						where ft.fixture_id = x.id) is not distinct from f.table_no
+					and coalesce((select ft.manual from public.tbl_fixture_tables ft where ft.fixture_id = x.id), x.no_table) = f.table_manual
+					and x.notes is not distinct from f.notes)
 		union all select 'fixtures = league fixtures + tournament fixtures',
 			(select count(*) from public.tbl_league_fixtures) + (select count(*) from public.tbl_tournament_fixtures),
 			(select count(*) from public.tbl_fixtures)

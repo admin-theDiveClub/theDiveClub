@@ -122,4 +122,38 @@ as $$
 	) || coalesce(p_overrides, '{}');
 $$;
 
+
+-- A match put on a tournament's draw as the draw puts one (round 1 unless
+-- told): its two players entered, confirmed, the draw not following, then
+-- the fixture with them and the match, in the new table (the record since
+-- stage 3, row 3). A fixture holds a match only once both its sides are
+-- known; the new table refuses one that does not. Returns the fixture.
+create or replace function tests.put_on_draw(p_tournament_id uuid, p_position integer, p_match_id uuid,
+	p_round integer default 1)
+returns uuid
+language plpgsql
+as $$
+declare
+	v_id uuid;
+begin
+	perform set_config('tdc.draw_follow', p_tournament_id::text, false);
+	insert into public.tbl_tournament_entrants (tournament_id, player_id, status)
+	select p_tournament_id, p.id, 'confirmed'
+	from public.tbl_matches m
+	join public.tbl_players p on p.id in (m.home_player_id, m.away_player_id)
+	where m.id = p_match_id
+		and not exists (select 1 from public.tbl_tournament_entrants e
+			where e.tournament_id = p_tournament_id and e.player_id = p.id);
+	insert into public.tbl_fixtures (stage_id, round, position, home_entry_id, away_entry_id, match_id)
+	select private.tdc_tournament_stage(p_tournament_id), p_round, p_position, h.id, a.id, m.id
+	from public.tbl_matches m
+	join public.tbl_tournament_entrants h on h.tournament_id = p_tournament_id and h.player_id = m.home_player_id
+	join public.tbl_tournament_entrants a on a.tournament_id = p_tournament_id and a.player_id = m.away_player_id
+	where m.id = p_match_id
+	returning id into v_id;
+	perform set_config('tdc.draw_follow', '', false);
+	return v_id;
+end;
+$$;
+
 grant execute on all functions in schema tests to anon, authenticated;

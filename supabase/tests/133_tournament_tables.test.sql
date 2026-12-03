@@ -14,6 +14,9 @@ select public.tdc_create_tournament('Table Night', tests.rules()) as t \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t',
 	array['Ann', 'Ben', 'Cat', 'Dan', 'Eve', 'Fay', 'Gus', 'Hal']);
 select tests.sign_out();
+-- Tables need a venue (UV, 3 Dec): the tournament is played at one.
+insert into public.tbl_venues (name, slug) values ('Tt Club', 'tt-club') returning id as venue \gset
+insert into public.tbl_tournament_venues (tournament_id, venue_id, position) values (:'t', :'venue', 1);
 
 select f.id as f1 from public.tbl_tournament_fixtures f where f.tournament_id = :'t' and f.round = 1 and f.position = 1 \gset
 select f.id as f2 from public.tbl_tournament_fixtures f where f.tournament_id = :'t' and f.round = 1 and f.position = 2 \gset
@@ -60,8 +63,8 @@ select is(pg_temp.tbl(:'f2'), 2, 'and the finished match keeps its number, as wh
 
 -- An award frees a table too.
 select tests.sign_out();
-update public.tbl_tournament_fixtures
-	set advanced_entrant_id = home_entrant_id, advance_reason = 'walkover' where id = :'f1';
+update public.tbl_fixtures
+	set advanced_entry_id = home_entry_id, advance_reason = 'walkover' where id = :'f1';
 select tests.sign_in(:'dee');
 select public.tdc_resolve_draw(:'t');
 select is(pg_temp.tbl(:'sf1'), null, 'the semi-final still waits for its second player');
@@ -101,7 +104,7 @@ select is(pg_temp.tbl(:'f3'), 12, 'one set by hand keeps its table');
 
 -- 6. A slot emptied gives its auto table back.
 select tests.sign_out();
-update public.tbl_tournament_fixtures set away_entrant_id = null where id = :'f4';
+update public.tbl_fixtures set away_entry_id = null where id = :'f4';
 select tests.sign_in(:'dee');
 select public.tdc_resolve_draw(:'t');
 select is(pg_temp.tbl(:'f4'), null, 'a match no longer ready gives its table back');

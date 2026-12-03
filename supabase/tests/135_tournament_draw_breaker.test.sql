@@ -12,8 +12,8 @@ select public.tdc_create_tournament('Break Night', tests.rules()) as t \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t', array['Ann', 'Ben', 'Cat', 'Dan', 'Eve', 'Fay', 'Gus', 'Hal']);
 select tests.sign_out();
 -- As test 134: round 2 cleared of anybody the draw placed there (STATUS 4fp).
-update public.tbl_tournament_fixtures set home_entrant_id = null where tournament_id = :'t' and round > 1 and home_source_type = 'winner_of';
-update public.tbl_tournament_fixtures set away_entrant_id = null where tournament_id = :'t' and round > 1 and away_source_type = 'winner_of';
+update public.tbl_fixtures set home_entry_id = null where stage_id = private.tdc_tournament_stage(:'t') and round > 1 and home_source_type = 'winner_of';
+update public.tbl_fixtures set away_entry_id = null where stage_id = private.tdc_tournament_stage(:'t') and round > 1 and away_source_type = 'winner_of';
 
 select f.id as q1 from public.tbl_tournament_fixtures f where f.tournament_id = :'t' and f.round = 1 and f.position = 1 \gset
 select f.id as q2 from public.tbl_tournament_fixtures f where f.tournament_id = :'t' and f.round = 1 and f.position = 2 \gset

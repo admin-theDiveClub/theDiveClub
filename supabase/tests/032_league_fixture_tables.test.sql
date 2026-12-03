@@ -23,6 +23,11 @@ select tests.create_user('Tab P5') as p5 \gset
 select tests.sign_in(:'ld');
 select public.tdc_create_league('Tab League', tests.rules('{"team_size": 2}')) as league \gset
 select public.tdc_create_league_season(:'league', 'Spring') as season \gset
+select tests.sign_out();
+-- Tables need a venue (UV, 3 Dec): the season is played at one.
+insert into public.tbl_venues (name, slug) values ('Tab Venue', 'tab-venue') returning id as venue \gset
+insert into public.tbl_league_season_venues (league_season_id, venue_id, position) values (:'season', :'venue', 1);
+select tests.sign_in(:'ld');
 select public.tdc_create_team(:'season', 'Alpha') as ta \gset
 select public.tdc_create_team(:'season', 'Bravo') as tb \gset
 select public.tdc_create_team(:'season', 'Charlie') as tc \gset
@@ -70,7 +75,7 @@ select public.tdc_add_league_fixture(:'season', 2, :'tb', :'td') as plain \gset
 select is((select table_numbers from public.tbl_league_fixtures where id = :'plain'), '{}'::integer[], 'and without any, it has none');
 select public.tdc_set_league_fixture(:'added', p_table_numbers => array[7]);
 select is((select table_numbers from public.tbl_league_fixtures where id = :'added'), array[7], 'a fixture''s tables can be changed');
-select public.tdc_set_league_fixture(:'added', p_notes => 'moved');
+select public.tdc_set_league_fixture(:'added', p_scheduled_at => '2026-11-20 17:30+00');
 select is((select table_numbers from public.tbl_league_fixtures where id = :'added'), array[7], 'and changing something else leaves them');
 select throws_ok(format($$ select public.tdc_set_league_fixture(%L, p_table_numbers => array[0]) $$, :'added'),
 	'23514', null, 'a table is numbered from 1');

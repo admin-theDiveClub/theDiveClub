@@ -19,9 +19,12 @@ select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Clear Night', tests.rules()) as t \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t', array['Ann', 'Ben', 'Cat', 'Dan', 'Eve', 'Fay', 'Gus', 'Hal']);
 select tests.sign_out();
+-- Tables need a venue (UV, 3 Dec): the tournament is played at one.
+insert into public.tbl_venues (name, slug) values ('Cl Club', 'cl-club') returning id as venue \gset
+insert into public.tbl_tournament_venues (tournament_id, venue_id, position) values (:'t', :'venue', 1);
 -- As test 138: round 2 cleared of anybody the draw placed there (STATUS 4fp).
-update public.tbl_tournament_fixtures set home_entrant_id = null where tournament_id = :'t' and round > 1 and home_source_type = 'winner_of';
-update public.tbl_tournament_fixtures set away_entrant_id = null where tournament_id = :'t' and round > 1 and away_source_type = 'winner_of';
+update public.tbl_fixtures set home_entry_id = null where stage_id = private.tdc_tournament_stage(:'t') and round > 1 and home_source_type = 'winner_of';
+update public.tbl_fixtures set away_entry_id = null where stage_id = private.tdc_tournament_stage(:'t') and round > 1 and away_source_type = 'winner_of';
 
 select f.id as q1 from public.tbl_tournament_fixtures f where f.tournament_id = :'t' and f.bracket = 'main' and f.round = 1 and f.position = 1 \gset
 select f.id as q2 from public.tbl_tournament_fixtures f where f.tournament_id = :'t' and f.bracket = 'main' and f.round = 1 and f.position = 2 \gset
@@ -222,8 +225,8 @@ select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Bye Night', tests.rules()) as t3 \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t3', array['Xa', 'Yo', 'Zed']);
 select tests.sign_out();
-update public.tbl_tournament_fixtures set home_entrant_id = null where tournament_id = :'t3' and round > 1 and home_source_type = 'winner_of';
-update public.tbl_tournament_fixtures set away_entrant_id = null where tournament_id = :'t3' and round > 1 and away_source_type = 'winner_of';
+update public.tbl_fixtures set home_entry_id = null where stage_id = private.tdc_tournament_stage(:'t3') and round > 1 and home_source_type = 'winner_of';
+update public.tbl_fixtures set away_entry_id = null where stage_id = private.tdc_tournament_stage(:'t3') and round > 1 and away_source_type = 'winner_of';
 select tests.sign_in(:'dee');
 select public.tdc_resolve_draw(:'t3');
 select f.id as by from public.tbl_tournament_fixtures f where f.tournament_id = :'t3' and f.advance_reason = 'bye' \gset

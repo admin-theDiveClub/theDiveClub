@@ -12,11 +12,14 @@ select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Advance Night', tests.rules()) as t \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t', array['Ann', 'Ben', 'Cat', 'Dan', 'Eve', 'Fay', 'Gus', 'Hal']);
 select tests.sign_out();
+-- Tables need a venue (UV, 3 Dec): the tournament is played at one.
+insert into public.tbl_venues (name, slug) values ('Ta Club', 'ta-club') returning id as venue \gset
+insert into public.tbl_tournament_venues (tournament_id, venue_id, position) values (:'t', :'venue', 1);
 -- The draw follows its players one at a time and can leave a bye's player in
 -- round 2 as well (STATUS 4fp, not fixed here): round 2 is cleared of
 -- anybody placed there, so this test starts from a clean draw.
-update public.tbl_tournament_fixtures set home_entrant_id = null where tournament_id = :'t' and round > 1 and home_source_type = 'winner_of';
-update public.tbl_tournament_fixtures set away_entrant_id = null where tournament_id = :'t' and round > 1 and away_source_type = 'winner_of';
+update public.tbl_fixtures set home_entry_id = null where stage_id = private.tdc_tournament_stage(:'t') and round > 1 and home_source_type = 'winner_of';
+update public.tbl_fixtures set away_entry_id = null where stage_id = private.tdc_tournament_stage(:'t') and round > 1 and away_source_type = 'winner_of';
 
 select f.id as q1 from public.tbl_tournament_fixtures f where f.tournament_id = :'t' and f.round = 1 and f.position = 1 \gset
 select f.id as q2 from public.tbl_tournament_fixtures f where f.tournament_id = :'t' and f.round = 1 and f.position = 2 \gset
@@ -45,7 +48,7 @@ select is(array[pg_temp.tbl(:'q3'), pg_temp.tbl(:'q4'), pg_temp.tbl(:'s1'), pg_t
 -- 2. Semi-final 1 becomes ready while quarter-final 4 has not started: it
 -- takes table 4 back, and quarter-final 4 gets a freed one.
 select tests.sign_out();
-update public.tbl_tournament_fixtures set advanced_entrant_id = home_entrant_id, advance_reason = 'walkover' where id in (:'q1', :'q2');
+update public.tbl_fixtures set advanced_entry_id = home_entry_id, advance_reason = 'walkover' where id in (:'q1', :'q2');
 select tests.sign_in(:'dee');
 select public.tdc_resolve_draw(:'t');
 select is(pg_temp.tbl(:'s1'), 4, 'ready, the match set in advance holds its table');

@@ -94,8 +94,8 @@ select tests.sign_in(:'dee');
 select public.tdc_generate_draw(:'t', p_confirmed_only => true, p_replace => true);  -- over the draw that made itself (20261128155859)
 select tests.sign_out();
 select id as fx from public.tbl_tournament_fixtures where tournament_id = :'t' and bracket = 'main' order by round desc limit 1 \gset
-update public.tbl_tournament_fixtures
-	set advanced_entrant_id = (select id from public.tbl_tournament_entrants where tournament_id = :'t' and player_id = tests.player_of(:'p1')),
+update public.tbl_fixtures
+	set advanced_entry_id = (select id from public.tbl_tournament_entrants where tournament_id = :'t' and player_id = tests.player_of(:'p1')),
 		advance_reason = 'walkover'
 	where id = :'fx';
 

@@ -203,6 +203,12 @@ select throws_like(
 	'and is then in that pair''s entry, not one of his own');
 
 -- ─── Fixtures ───
+-- This file writes the new tables alone, for competitions the old tables never
+-- had, so the fixtures' copy back to the old tables and their matches' link to
+-- an old tournament (20261203155247) are off here.
+alter table public.tbl_fixtures disable trigger tbl_fixtures_a_mirror_back;
+alter table public.tbl_fixture_tables disable trigger tbl_fixture_tables_a_mirror_back;
+alter table public.tbl_fixtures disable trigger tbl_fixtures_match_link;
 insert into public.tbl_entries (competition_id, entity_id) values (:'c1', :'e_bob');
 select id as en_ann from public.tbl_entries where competition_id = :'c1' and entity_id = :'e_ann' \gset
 select id as en_bob from public.tbl_entries where competition_id = :'c1' and entity_id = :'e_bob' \gset

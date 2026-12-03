@@ -107,7 +107,7 @@ select tests.sign_out();
 select tests.sign_in(:'dee');
 select public.tdc_update_tournament(:'hidden', p_status => 'open');
 select tests.sign_out();
-insert into public.tbl_tournament_fixtures (tournament_id, round, position) values (:'hidden', 1, 1);
+insert into public.tbl_fixtures (stage_id, round, position) values (private.tdc_tournament_stage(:'hidden'), 1, 1);
 select tests.sign_in(:'sam');
 -- A draw alone no longer closes entries (UV, 28 Nov; 20261128155859): a started match does.
 select ok(exists (select 1 from public.tdc_open_tournaments() where id = :'hidden'),
@@ -116,13 +116,13 @@ select tests.sign_out();
 select tests.create_user('Open Wo') as wo \gset
 insert into public.tbl_tournament_entrants (tournament_id, player_id, status)
 	values (:'hidden', tests.player_of(:'wo'), 'interested') returning id as e_wo \gset
-update public.tbl_tournament_fixtures set home_entrant_id = :'e_wo', advanced_entrant_id = :'e_wo', advance_reason = 'walkover'
-	where tournament_id = :'hidden';
+update public.tbl_fixtures set home_entry_id = :'e_wo', advanced_entry_id = :'e_wo', advance_reason = 'walkover'
+	where stage_id = private.tdc_tournament_stage(:'hidden');
 select tests.sign_in(:'sam');
 select ok(not exists (select 1 from public.tdc_open_tournaments() where id = :'hidden'),
 	'once play has started it is not listed');
 select tests.sign_out();
-delete from public.tbl_tournament_fixtures where tournament_id = :'hidden';
+delete from public.tbl_fixtures where stage_id = private.tdc_tournament_stage(:'hidden');
 
 -- ─── Turning it off ───
 

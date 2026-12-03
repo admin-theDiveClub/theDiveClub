@@ -177,7 +177,7 @@ select is((select venue_inherited from public.tdc_league_fixtures(:'season')), f
 select public.tdc_set_league_fixture(:'fx', p_venue_id => :'two');
 select is((select venue_id::text from public.tdc_league_fixtures(:'season')), :'two', 'a fixture''s own venue wins');
 select is((select venue_inherited from public.tdc_league_fixtures(:'season')), false, 'and is not inherited');
-select public.tdc_set_league_fixture(:'fx', p_notes => 'moved');
+select public.tdc_set_league_fixture(:'fx', p_scheduled_at => '2026-11-20 17:30+00');
 select is((select venue_id::text from public.tbl_league_fixtures where id = :'fx'), :'two', 'changing something else keeps it');
 
 select throws_ok(format($$ select public.tdc_set_league_fixture(%L, p_venue_id => %L) $$, :'fx', :'closed'),

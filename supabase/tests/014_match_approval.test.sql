@@ -32,26 +32,14 @@ select public.tdc_create_match(:'bob_p', tests.rules()) as m_late \gset
 select public.tdc_create_match(:'bob_p', tests.rules('{"approval_mode": "none"}')) as m_none \gset
 select public.tdc_create_match(:'bob_p', tests.rules('{"approval_mode": "coordinator_approval"}')) as m_empty \gset
 select tests.sign_out();
-insert into public.tbl_tournament_fixtures (tournament_id, round, position, match_id) values
-	(:'t', 1, 1, :'m_coord'), (:'t', 1, 2, :'m_dw'), (:'t', 1, 3, :'m_late'), (:'t', 1, 4, :'m_none'), (:'t', 1, 5, :'m_empty');
--- The fixtures' entrants: their matches' players. A fixture holds a match
--- only once both its sides are known, and the new tables refuse one that
--- does not (step 4 stage 2). Entered as the draw itself enters them, so the
--- draw does not follow.
-select set_config('tdc.draw_follow', :'t', false);
-insert into public.tbl_tournament_entrants (tournament_id, player_id, status)
-select distinct x.tournament_id, p.id, 'confirmed'
-from public.tbl_tournament_fixtures x
-join public.tbl_matches m on m.id = x.match_id
-join public.tbl_players p on p.id in (m.home_player_id, m.away_player_id)
-where x.tournament_id = :'t';
-update public.tbl_tournament_fixtures x
-set home_entrant_id = h.id, away_entrant_id = a.id
-from public.tbl_matches m, public.tbl_tournament_entrants h, public.tbl_tournament_entrants a
-where x.tournament_id = :'t' and m.id = x.match_id
-	and h.tournament_id = x.tournament_id and h.player_id = m.home_player_id
-	and a.tournament_id = x.tournament_id and a.player_id = m.away_player_id;
-select set_config('tdc.draw_follow', '', false);
+-- On the draw as the draw puts a match: its players entered first, then the
+-- fixture with them and the match (tests.put_on_draw; the new table refuses a
+-- match on a fixture whose sides are not both known).
+select tests.put_on_draw(:'t', 1, :'m_coord');
+select tests.put_on_draw(:'t', 2, :'m_dw');
+select tests.put_on_draw(:'t', 3, :'m_late');
+select tests.put_on_draw(:'t', 4, :'m_none');
+select tests.put_on_draw(:'t', 5, :'m_empty');
 
 select tests.sign_in(:'alice');
 select public.tdc_record_frame(x.id, n, '{"winner_side": "home", "result_event": "win"}')

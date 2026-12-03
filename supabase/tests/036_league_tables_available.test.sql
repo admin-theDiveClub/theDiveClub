@@ -18,6 +18,11 @@ select tests.create_user('Avail P4') as p4 \gset
 select tests.sign_in(:'ld');
 select public.tdc_create_league('Avail League', tests.rules('{"team_size": 2}')) as league \gset
 select public.tdc_create_league_season(:'league', 'Spring') as season \gset
+select tests.sign_out();
+-- Tables need a venue (UV, 3 Dec): the season is played at one.
+insert into public.tbl_venues (name, slug) values ('Avail Venue', 'avail-venue') returning id as venue \gset
+insert into public.tbl_league_season_venues (league_season_id, venue_id, position) values (:'season', :'venue', 1);
+select tests.sign_in(:'ld');
 select public.tdc_create_team(:'season', 'Alpha') as ta \gset
 select public.tdc_create_team(:'season', 'Bravo') as tb \gset
 select public.tdc_create_team(:'season', 'Charlie') as tc \gset

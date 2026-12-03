@@ -6,7 +6,7 @@
 
 Updated at every milestone, in the same breath as giving UV a commit subject. Never batched to the end of a session.
 
-Last updated: **3 Dec 2026** (§3 RD1, stage 3: the other leaves moved (round rules, posters, buy-ins, join requests, connect requests), local only, `20261203145540`.) Earlier updates: `git log docs/STATUS.md`.
+Last updated: **3 Dec 2026** (§3 RD1, stage 3 row 3: fixtures and the match core moved, local only, `20261203152746`, `…155247`, `…160712`; §1 the backup before the push; §5 two columns to confirm.) Earlier updates: `git log docs/STATUS.md`.
 
 **Production is current through `20261203125351`** (UV pushed the switch, 3 Dec: 239 migrations). **Waiting to push, from `databaseRedesign`:** RD1 stage 3's migrations, listed in its row. The edge function `device-login` is deployed (28 Nov).
 
@@ -48,6 +48,7 @@ Nothing here can be done by Claude.
 
 | | What | Why it matters |
 |---|---|---|
+| RD1 | **A fresh backup before stage 3 is pushed** (3 Dec) | Rows 1 to 3 (5 migrations on `databaseRedesign`) are tested locally only. Claude rehearses the push on the backup (the move's checks, the mirror's check, every read compared), then UV pushes and deploys `notify-card` (`npx supabase functions deploy notify-card --use-api`; it reads the match's entities, which production already fills) |
 | 4gd | **Set two venues' table counts on their Settings tab** (3 Dec; `docs/design/competitions.md` §8) | Randpark Ridge lists 20 tables, but BC's draw used table 21. Basil's has no count, but Summer Singles used tables 1 to 3. The move makes each venue's tables from its count |
 | 4gb | **Deploy, then see Run the draw's "the draw has moved on" card folded, closed on opening** (2 Dec; page only) | Annual Scotch Doubles' draw is right now (checked 3 Dec: all 15 fixtures have their match, no pair in two rounds), so Update the draw is no longer needed there |
 | 4ga | **Deploy, then open BC Demo's follow page on the TV** (2 Dec; `docs/systems/tournaments.md`, "The layout") | The TV's draw is from the outside in, the later columns spread evenly, the semi-finals centred, the final lifted; the first round's cards sit beside the match they feed again (2 Dec, evening: spread evenly they sat beside the wrong matches), level with the slot each feeds, its arrow straight into the card's side; the first round's column only as tall as it needs; the gap between cards no longer grown to fill the height (all views). Rendered headless with Annual Scotch Doubles' live draw at 1380×830 and 1840×1200 (TV) and 1440×900 (public): cards packed, every card inside. The side and its QR at 80% (tournament and league follow pages; not rendered, the page needs a sign-in). Not seen on the TV |
@@ -332,7 +333,7 @@ In the order it probably makes sense.
 
 | | What | Notes |
 |---|---|---|
-| RD1 | **Competitions: one model for leagues, tournaments and team play** (UV, 2 Dec) | **Design settled 3 Dec** (`docs/design/competitions.md`; DECISIONS 3 Dec), nothing real deleted by the move (UV). **Steps 1 to 3 (the backup, the tables, the move) and step 4's first two stages (the mirror, the reads) done 3 Dec, and production switched 3 Dec** (UV pushed; every check passed on production after). **`databaseRedesign` now holds 14 migrations production has and `production` and `main` lack**: until it is merged into them, `db push` only from `databaseRedesign`. **Stage 3, the writes, begun 3 Dec** (UV: one old table at a time, leaf first, the mirror turned round; the order in `competitions-functions.md`): **2 of 5 done**: the standings columns (`20261203144721`) and the other leaves (`20261203145540`), local only, waiting to push. Next, row 3 (fixtures and the match core); tables need a venue (UV, 3 Dec). **The pause (UV, 3 Dec):** no new league or tournament feature into the old model, only fixes for real nights. Steps and gates on the plan page. Opus † |
+| RD1 | **Competitions: one model for leagues, tournaments and team play** (UV, 2 Dec) | **Design settled 3 Dec** (`docs/design/competitions.md`; DECISIONS 3 Dec), nothing real deleted by the move (UV). **Steps 1 to 3 (the backup, the tables, the move) and step 4's first two stages (the mirror, the reads) done 3 Dec, and production switched 3 Dec** (UV pushed; every check passed on production after). **`databaseRedesign` now holds 14 migrations production has and `production` and `main` lack**: until it is merged into them, `db push` only from `databaseRedesign`. **Stage 3, the writes, begun 3 Dec** (UV: one old table at a time, leaf first, the mirror turned round; the order in `competitions-functions.md`): **3 of 5 done**: the standings columns (`20261203144721`), the other leaves (`20261203145540`), and fixtures and the match core (`20261203152746`, `…155247`, `…160712`; tables need a venue, UV), local only, waiting to push with `notify-card`. Next, row 4 (entries and entities). **The pause (UV, 3 Dec):** no new league or tournament feature into the old model, only fixes for real nights. Steps and gates on the plan page. Opus † |
 | DOC1 | **Docs: tidy `docs/design/`** (2 Dec) | Archive the built ones or mark what is left, with UV: `tournament-formats.md` (built 28 Nov), `match-score-input.md`, `shop.md`, `leagues.md` (its §1 reversed 3 Dec; `competitions.md` is the current design). Sonnet |
 | DOC2 | **Docs: each system file rewritten as how it works now** (2 Dec) | Changelogs today (tournaments 245 KB, leagues 229 KB). One per session, UV reviewing, folding in `file-map-detail.md`. Opus |
 | DOC3 | **Docs: smaller trims** (2 Dec) | `wording.md` §3 (copies every page's phrases); `ui.md`'s "Decisions already made" to point at DECISIONS. Ask UV first |
@@ -428,6 +429,7 @@ Work is blocked or will be built wrong without these.
 
 | Question | Why it is not Claude's call |
 |---|---|
+| **Keep two columns Claude added to `tbl_fixtures` (RD1 row 3, 3 Dec)?** `no_table` (a match set to "No table: held") and `notes` (the reason a tournament player was changed, which the draw page asks for) | † They change the settled design (§3.4 said notes are not carried); without them both are lost |
 | **May players still put themselves down once a draw exists?** | † |
 | **What else goes in the profile menu's middle** | † |
 | **How far "less motion" reaches** (31 Oct) | Claude's choice for now: the dots and the drifting light only. The stepper rolls, icon draw-ins, fades and switch glides still follow the phone's own setting. Widening it touches about six shared scripts |

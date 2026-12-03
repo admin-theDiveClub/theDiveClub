@@ -33,7 +33,9 @@ with tempfile.TemporaryDirectory() as tmp:
 				sys.exit(f'TDC (Error): {f.name} does not end with one finish().')
 			text = text.replace(finish, '\\ir mirror-check.sql\n' + finish)
 			names.append(f.name)
-		(d / f.name).write_text(text, encoding='utf-8', newline='\n')
+		# open() rather than write_text(newline=), which needs Python 3.10.
+		with open(d / f.name, 'w', encoding='utf-8', newline='\n') as o:
+			o.write(text)
 	shutil.copy(check, d / 'mirror-check.sql')
 	subprocess.run(['docker', 'exec', container, 'rm', '-rf', '/tmp/mirror-tests'], check=True)
 	subprocess.run(['docker', 'cp', str(d), f'{container}:/tmp/mirror-tests'], check=True, capture_output=True)

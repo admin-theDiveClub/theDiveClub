@@ -202,8 +202,10 @@ Checks: `play = 'singles'` exactly when `side_size = 1`; `together` only with si
 | `scheduled_at` | timestamptz | Its own date; null means the stage's (a postponed fixture keeps its own: *Claude's, detail*) |
 | `venue_id` | uuid → venues | Its own played-at venue; else the stage's |
 | `external_ref` | text | 1 to 64; unique per competition (the Rivonia import) |
+| `no_table` | boolean not null default false | Set by hand to play on no table (the draw's "No table: held"): none is handed to it. *Claude's, 3 Dec (stage 3, row 3), for UV to confirm* |
+| `notes` | text | A tournament fixture's notes: the reason a player was changed, which the draw page asks for. *Claude's, 3 Dec, for UV to confirm* (A29: notes where a page writes them) |
 
-Checks, carried from both tables: one per `(stage_id, bracket, round, position)`; sides differ; a bye has no match; played or awarded, not both. Realtime publishes `tbl_fixtures`, so league pages get the live draw too (A15). Notes columns are not carried (A29).
+Checks, carried from both tables: one per `(stage_id, bracket, round, position)`; sides differ; a bye has no match; played or awarded, not both. Realtime publishes `tbl_fixtures`, so league pages get the live draw too (A15). A league fixture's notes are not carried (A29); a tournament fixture's are (`notes`, above).
 
 ### 3.5 `tbl_entities`, replaces `tbl_teams` (and the pair walk-ins, and `tbl_match_side_players`)
 
