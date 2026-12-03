@@ -14,7 +14,11 @@
 -- Rehearsal: rebuild the local copy, load a production backup into it
 -- (tools/competitions-move/load-backup.py says how), run part A, run the
 -- migration with psql -1, run parts A and B. At the switch: part A on
--- production before the push and after it, then part B.
+-- production before the push and after it, then part B. Before the push the
+-- new tables do not exist, so that run takes part A with the walk-ins' list
+-- empty (the move has made none yet): pair_seat_walk_ins becomes
+-- `select null::uuid as player_id where false`. Every column the push adds to
+-- a table part A reads is one it already leaves out.
 --
 --   docker exec -i supabase_db_theDiveClub psql -U postgres -d postgres -At < tools/competitions-move/checks.sql
 

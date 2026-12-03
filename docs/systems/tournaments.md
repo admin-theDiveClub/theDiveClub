@@ -1,6 +1,6 @@
 # Tournaments (migration `20261019140000`)
 
-> **Being replaced (3 Dec 2026):** leagues and tournaments become one model, `docs/design/competitions.md`. Until the switch this file is how the built system works; no new feature goes into it, only fixes for real nights (UV, 3 Dec).
+> **Being replaced (3 Dec 2026):** leagues and tournaments become one model, `docs/design/competitions.md`. **Switched 3 Dec:** every read now comes from the new tables (`docs/design/competitions-functions.md`), while today's writers still write the old ones and the mirror copies each write across. What this file says a page does still holds; where it says a read reads an old table, it now reads that table's counterpart. It stays how the built system works until stage 3 replaces each writer; no new feature goes into it, only fixes for real nights (UV, 3 Dec).
 
 > Moved verbatim from `CLAUDE.md` on 23 Oct 2026.
 
