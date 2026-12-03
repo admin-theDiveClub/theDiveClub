@@ -59,12 +59,12 @@ select is(jsonb_array_length(:'anon'::jsonb -> 'matches'), 0, 'signed out: no ma
 
 -- A listed tournament whose poster is no longer shared is not shown: its link
 -- would lead nowhere.
-update public.tbl_tournament_posters set is_public = false where tournament_id = :'t1';
+update public.tbl_posters set is_public = false where competition_id = :'t1';
 select tests.sign_in_anon();
 select ok(not ((public.tdc_home_cards() -> 'tournaments') @> jsonb_build_array(jsonb_build_object('id', :'t1'))),
 	'signed out: a listed tournament without a public poster is not shown');
 select tests.sign_out();
-update public.tbl_tournament_posters set is_public = true where tournament_id = :'t1';
+update public.tbl_posters set is_public = true where competition_id = :'t1';
 
 -- ─── Signed in ───
 

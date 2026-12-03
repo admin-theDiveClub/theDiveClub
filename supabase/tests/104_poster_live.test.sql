@@ -38,7 +38,7 @@ select tests.sign_out();
 
 -- The gate is unchanged: a private poster shows nothing to a stranger, and its
 -- director still sees it.
-update public.tbl_tournament_posters set is_public = false where tournament_id = :'t';
+update public.tbl_posters set is_public = false where competition_id = :'t';
 select tests.sign_in_anon();
 select is((select count(*)::integer from public.tdc_tournament_poster(:'t')), 0,
 	'a private poster shows a stranger nothing');
@@ -48,7 +48,7 @@ select is((select (snapshot #>> '{entrants,total}')::integer from public.tdc_tou
 	'its director still sees it, live');
 select tests.sign_out();
 
-delete from public.tbl_tournament_posters where tournament_id = :'t';
+delete from public.tbl_posters where competition_id = :'t';
 select tests.sign_in(:'dee');
 select is((select count(*)::integer from public.tdc_tournament_poster(:'t')), 0,
 	'no poster, nothing');

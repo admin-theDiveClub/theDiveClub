@@ -51,6 +51,9 @@ insert into public.tbl_entities (kind, name, competition_id) values ('team', 'Mr
 insert into public.tbl_entries (competition_id, entity_id) values (:'c1', :'solo_sam') returning id as en_sam \gset
 insert into public.tbl_members (player_id, entity_id, competition_id, seat, is_captain, status)
 	values (:'psam', :'team1', :'c3', 1, true, 'active');
+-- This file writes the new tables alone, for teams the old tables never had,
+-- so the copy back to the old table (20261203145540) is off here.
+alter table public.tbl_entity_join_requests disable trigger tbl_entity_join_requests_a_mirror_back;
 insert into public.tbl_entity_join_requests (entity_id, player_id) values (:'team2', :'psam'), (:'team2', :'wsam');
 
 select tests.sign_in(:'sam');

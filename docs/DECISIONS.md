@@ -244,3 +244,17 @@ These predate the log. They are recorded here because every one of them is a dec
 *Replaces:* "The switch as soon as the work is proved" (above, the same day), which waited for steps 3 to 5.
 *Rejected:* waiting for step 5, the page rebuild.
 *Touches:* `docs/design/competitions.md` §2 row 17, §3.11, §10; `competitions-functions.md`; STATUS RD1.
+
+## 2026-12-03 — Stage 3 moves a table at a time, leaf first, the mirror turned round
+
+*Decided by UV* ("Go for all", on Claude's proposal): the writes move one old table at a time. Every function that writes the table moves onto its new table in one migration, keeping its name and arguments, so no page changes; the table's mirror is turned round (a trigger on the new table copies every write back), so the pages' direct reads of the old table stay current until the pages move. Tables move leaf first (standings columns, the other leaves, the match core with fixtures, entries and entities, then creating and settings).
+*Why:* the mirror runs old → new only and rewrites the new row from the old one on every old write, so a writer that wrote only the new table would leave the old one stale for the pages, for the writers not yet moved and for `notify-card`. A parent's writers move last because the mirror keeps it current in the new tables for its children's moved writers.
+*Replaces:* §10's listed order for the writes (the match core first), which still holds for reasons the reads had.
+*Rejected:* each page moving in the same step as its writer (every migration tied to a deploy); new writers that write both tables (two copies of every write path).
+*Touches:* `docs/design/competitions.md` §10; `competitions-functions.md`; STATUS RD1.
+
+## 2026-12-03 — Tables need a venue
+
+*Decided by UV* (on Claude's recommendation): setting a competition's tables, or a fixture's, is refused until the competition has a venue, with a message that says so. A table is the venue's (design §8), so the new tables have nowhere to hold a number for a competition played at no venue. No competition on production uses tables without a venue (UV, 3 Dec: Basil's sets none), so nothing is lost.
+*Rejected:* a table number kept on the fixture for that case (a second way to say where a match is played).
+*Touches:* competitions stage 3, row 3 (`tdc_set_tournament_tables`, `private.tdc_assign_tables`, `tdc_set_fixture_table`, the league fixtures' tables).

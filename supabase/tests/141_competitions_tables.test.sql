@@ -269,6 +269,9 @@ select is(
 	true, 'deleting a stage keeps the match and its competition, and forgets the stage');
 
 -- ─── Standings columns ───
+-- This file writes the new tables alone, for competitions the old tables never
+-- had, so the copy back to the old table (20261203144721) is off here.
+alter table public.tbl_standing_columns disable trigger tbl_standing_columns_a_mirror_back;
 select lives_ok(
 	format($$ insert into public.tbl_standing_columns (competition_id, scope, position, name, equation)
 		values (%L, 'entry', 1, 'Used', '[{"t": "var", "v": "players_used"}]'),

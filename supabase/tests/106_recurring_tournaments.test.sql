@@ -21,8 +21,9 @@ select public.tdc_add_entrant(:'t', tests.player_of(:'p1'), 'confirmed');
 select public.tdc_add_entrant(:'t', tests.player_of(:'p2'), 'confirmed');
 select tests.sign_out();
 update public.tbl_tournaments set notes = 'private note', short_code = 'FRI' where id = :'t';
-insert into public.tbl_tournament_round_rules (tournament_id, bracket, round, rules)
-	values (:'t', 'main', 2, tests.rules('{"win_condition_target": 9}'));
+insert into public.tbl_round_rules (stage_id, bracket, round, rules)
+	select st.id, 'main', 2, tests.rules('{"win_condition_target": 9}') - 'team_size' - 'version'
+	from public.tbl_stages st where st.competition_id = :'t' and st.position = 1;
 select tests.sign_in(:'dee');
 
 -- 1. The switch.

@@ -15,6 +15,20 @@ The working list for step 4 of the redesign (`competitions.md` §10, STATUS-deta
 | 7. Lists, profile, feed, notifications (with short codes, posters and the public reads) | 32 | 81 | **3 Dec**, the reads: `20261203115704`, `20261203122029` |
 | Kept until step 7 (already knows the new tables (step 2); its old-table parts go when the old tables do) | 1 | 21 | |
 
+**Stage 3, the writes, by old table (UV, 3 Dec; DECISIONS).** Every writer of one old table moves onto its new table in one migration, its name and arguments kept; the table's old → new trigger is dropped and a trigger on the new table copies each write back (`private.tdc_mirror_back_<row>`), so the pages' direct reads of the old table stay current until step 5. The old → new sync function stays until the mirror goes. Test `144` gains a section per table: nothing of ours writes the old table, and old and new hold the same rows after each writer. Leaf first:
+
+| # | Old table → new | Writers | Done |
+|---|---|---|---|
+| 1 | `tbl_league_standing_columns` → `tbl_standing_columns` | 7 (area 6) | **3 Dec**, `20261203144721` |
+| 2 | round rules, posters, buy-ins, team join requests; the competition on connect requests | 5, 3, 3, 5, 1 | **3 Dec**, `20261203145540` |
+| 3 | fixtures and the match core: `tbl_tournament_fixtures`, `tbl_league_fixtures`, `tbl_match_side_players`, the match's sides; `notify-card` redeployed | 29, 9, 2, 30 | |
+| 4 | entries and entities: `tbl_tournament_entrants`, `tbl_league_season_entrants`, `tbl_teams` | 9, 14, 5 | |
+| 5 | creating and settings: `tbl_tournaments`, `tbl_league_seasons`, `tbl_seasons`, `tbl_leagues`, the venues, the roles | 13, 4, 2, 7, 4, 8 | |
+
+**Row 3 needs, before it is built (found 3 Dec):** the fixture mirror drops three things the copy back cannot restore. (a) **Tables of a competition played at no venue**: a table is a venue's (design §8), so the new tables have nowhere to hold its numbers; today they live only on the old fixture row (`tdc_set_tournament_tables`, `private.tdc_assign_tables`, `tdc_set_fixture_table`, the league fixtures' `table_numbers`). **UV, 3 Dec: refused until the competition has a venue** (DECISIONS); none on production uses tables without one. (b) A fixture holding a match while a side is empty, for a moment while a result is cleared: the new table refuses it, so the writers order their statements to clear the match first (Claude's, detail). (c) The 11 imported league fixture notes stay in the old table (A29). `tbl_matches`, `tbl_deleted_matches`, `tbl_notifications`, the roles and the venues keep their rows: there the move is the writers filling the new columns themselves and the before-trigger going, as connect requests did. `notify-card` reads the match's old side columns and is redeployed in this row.
+
+A test that writes the new tables alone, for a competition the old tables never had (`141`, `143`), turns that table's copy back off for its transaction. A test that set up its data by writing a moved old table directly (`077`, `104`, `106`) writes the new one instead, the record now. `private.tdc_merge_players` already writes both old and new, so it is left as it is until step 7, and the copy back repeats its old writes.
+
 **Stage 2, the reads, done 3 Dec.** A sweep of every function of ours (3 Dec, after area 6) found none still naming an old table but a writer, a trigger on an old table, or one named below as moving with its page or kept for a reason.
 
 ## 1. Permissions and the rules cascade
@@ -51,7 +65,7 @@ The working list for step 4 of the redesign (`competitions.md` §10, STATUS-deta
 
 `private.tdc_seed_standing_columns`, `private.tdc_seed_tournament_standing_columns`, `tdc_league_standings`, `tdc_tournament_table`, `tdc_public_league_standings`, `tdc_add_standing_column`, `tdc_remove_standing_column`, `tdc_move_standing_column`, `tdc_reset_standing_columns`, `tdc_set_standing_column_rank`, `tdc_team_star_counts`, `tdc_league_star_average`
 
-**The reads done 3 Dec**, migration `20261203125351_competitions_reads_standings`: `tdc_league_standings`, `tdc_public_league_standings`, `tdc_league_star_average`, `tdc_team_star_counts`, `tdc_tournament_table`. A season's entrants, teams and a player's seasons come from area 4's and area 7's bridges; a table column's scope reads 'team' in a league (the new tables say 'entry'). **Left for (3), the writes:** the columns' writers and the two seeders. **Proved on the 3 Dec backup:** 3,102 answers, as every account; 284 different, every team's numbers the same: the two singles seasons' teams of one named by their players, Summer Singles' empty team of one not listed, and 184 lists of teams in another order (the stars list has no set order).
+**The reads done 3 Dec**, migration `20261203125351_competitions_reads_standings`: `tdc_league_standings`, `tdc_public_league_standings`, `tdc_league_star_average`, `tdc_team_star_counts`, `tdc_tournament_table`. A season's entrants, teams and a player's seasons come from area 4's and area 7's bridges; a table column's scope reads 'team' in a league (the new tables say 'entry'). **The writes:** the columns' writers and the two seeders moved 3 Dec (`20261203144721`, stage 3's first table). **Proved on the 3 Dec backup:** 3,102 answers, as every account; 284 different, every team's numbers the same: the two singles seasons' teams of one named by their players, Summer Singles' empty team of one not listed, and 184 lists of teams in another order (the stars list has no set order).
 
 ## 7. Lists, profile, feed, notifications
 

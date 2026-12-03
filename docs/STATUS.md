@@ -6,9 +6,9 @@
 
 Updated at every milestone, in the same breath as giving UV a commit subject. Never batched to the end of a session.
 
-Last updated: **3 Dec 2026** (§3 RD1: **production switched**. UV pushed the 14 migrations (the new tables, the move, the mirror and every read) after a fresh backup and a rehearsal on it; on production afterwards the old tables are unchanged, the move's checks and the mirror's hold, and the main pages' reads answer as before; next, stage 3, the writes.) Earlier updates: `git log docs/STATUS.md`.
+Last updated: **3 Dec 2026** (§3 RD1, stage 3: the other leaves moved (round rules, posters, buy-ins, join requests, connect requests), local only, `20261203145540`.) Earlier updates: `git log docs/STATUS.md`.
 
-**Production is current through `20261202125705`, the repo's last migration** (checked 3 Dec: 225 in production's list, 225 in `supabase/migrations/`), so nothing is waiting to push and every step below is deploy and try only. The edge function `device-login` is deployed (28 Nov).
+**Production is current through `20261203125351`** (UV pushed the switch, 3 Dec: 239 migrations). **Waiting to push, from `databaseRedesign`:** RD1 stage 3's migrations, listed in its row. The edge function `device-login` is deployed (28 Nov).
 
 ---
 
@@ -332,7 +332,7 @@ In the order it probably makes sense.
 
 | | What | Notes |
 |---|---|---|
-| RD1 | **Competitions: one model for leagues, tournaments and team play** (UV, 2 Dec) | **Design settled 3 Dec** (`docs/design/competitions.md`; DECISIONS 3 Dec), nothing real deleted by the move (UV). **Steps 1 to 3 (the backup, the tables, the move) and step 4's first two stages (the mirror, the reads) done 3 Dec, and production switched 3 Dec** (UV pushed; every check passed on production after). **`databaseRedesign` now holds 14 migrations production has and `production` and `main` lack**: until it is merged into them, `db push` only from `databaseRedesign`. Next, **stage 3, the writes**: the new functions and pages ship one at a time, each replacing today's writer. **The pause (UV, 3 Dec):** no new league or tournament feature into the old model, only fixes for real nights. Steps and gates on the plan page. Opus † |
+| RD1 | **Competitions: one model for leagues, tournaments and team play** (UV, 2 Dec) | **Design settled 3 Dec** (`docs/design/competitions.md`; DECISIONS 3 Dec), nothing real deleted by the move (UV). **Steps 1 to 3 (the backup, the tables, the move) and step 4's first two stages (the mirror, the reads) done 3 Dec, and production switched 3 Dec** (UV pushed; every check passed on production after). **`databaseRedesign` now holds 14 migrations production has and `production` and `main` lack**: until it is merged into them, `db push` only from `databaseRedesign`. **Stage 3, the writes, begun 3 Dec** (UV: one old table at a time, leaf first, the mirror turned round; the order in `competitions-functions.md`): **2 of 5 done**: the standings columns (`20261203144721`) and the other leaves (`20261203145540`), local only, waiting to push. Next, row 3 (fixtures and the match core); tables need a venue (UV, 3 Dec). **The pause (UV, 3 Dec):** no new league or tournament feature into the old model, only fixes for real nights. Steps and gates on the plan page. Opus † |
 | DOC1 | **Docs: tidy `docs/design/`** (2 Dec) | Archive the built ones or mark what is left, with UV: `tournament-formats.md` (built 28 Nov), `match-score-input.md`, `shop.md`, `leagues.md` (its §1 reversed 3 Dec; `competitions.md` is the current design). Sonnet |
 | DOC2 | **Docs: each system file rewritten as how it works now** (2 Dec) | Changelogs today (tournaments 245 KB, leagues 229 KB). One per session, UV reviewing, folding in `file-map-detail.md`. Opus |
 | DOC3 | **Docs: smaller trims** (2 Dec) | `wording.md` §3 (copies every page's phrases); `ui.md`'s "Decisions already made" to point at DECISIONS. Ask UV first |
