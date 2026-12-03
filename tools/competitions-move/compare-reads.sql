@@ -24,6 +24,20 @@ create table if not exists cmp.reads (
 	result text
 );
 delete from cmp.reads where label = :'label';
+-- An answer, or the refusal it raises: a refusal is an answer too.
+create or replace function cmp.try(p_sql text)
+returns text
+language plpgsql
+as $$
+declare
+	v text;
+begin
+	execute p_sql into v;
+	return v;
+exception when others then
+	return 'refused: ' || sqlerrm;
+end;
+$$;
 select set_config('cmp.label', :'label', false) \g /dev/null
 
 do $cmp$
@@ -76,6 +90,19 @@ begin
 		union all
 		select v_label, 'can_edit_standings', v_uid, ',' || t.id, private.tdc_can_edit_standings(null, t.id)::text
 		from public.tbl_tournaments t;
+
+		-- Area 2: the match core.
+		insert into cmp.reads (label, fn, uid, args, result)
+		select v_label, f.fn, v_uid, m.id::text, f.result
+		from public.tbl_matches m
+		cross join lateral (values
+			('my_player_on_match', private.tdc_my_player_on_match(m.id)::text),
+			('league_match_side', private.tdc_league_match_side(m.id)),
+			('card_state', cmp.try(format('select public.tdc_card_state(%L)::text', m.id))),
+			('lineup_state', cmp.try(format('select public.tdc_lineup_state(%L)::text', m.id))),
+			('match_lineup', cmp.try(format('select public.tdc_match_lineup(%L)::text', m.id))),
+			('match_venue_list', cmp.try(format('select public.tdc_match_venue_list(%L)::text', m.id)))
+		) f(fn, result);
 	end loop;
 
 	perform set_config('request.jwt.claims', '', true);
@@ -103,6 +130,36 @@ begin
 		union select tournament_id, bracket, round from public.tbl_tournament_round_rules
 		union select id, '-', -1 from public.tbl_tournaments
 	) r;
+
+	-- Area 2: a match's sides, and which side each of its players is on
+	-- (its sides' players, its teams' players, its seats, its frames').
+	insert into cmp.reads (label, fn, uid, args, result)
+	select v_label, f.fn, null, m.id || ',' || s.side, f.result
+	from public.tbl_matches m
+	cross join (values ('home'), ('away')) s(side)
+	cross join lateral (values
+		('match_side_players', private.tdc_match_side_players(m.id, s.side)::text),
+		('doubles_side_name', private.tdc_doubles_side_name(m.id, s.side))
+	) f(fn, result);
+
+	insert into cmp.reads (label, fn, uid, args, result)
+	select v_label, f.fn, null, mp.match_id || ',' || mp.player_id, f.result
+	from (
+		select m.id as match_id, x.player_id
+		from public.tbl_matches m
+		cross join lateral (
+			select m.home_player_id union select m.away_player_id
+			union select e.player_id from public.tbl_league_season_entrants e where e.team_id in (m.home_team_id, m.away_team_id)
+			union select s.player_id from public.tbl_match_side_players s where s.match_id = m.id
+			union select fp.player_id from public.tbl_frames fr
+				join public.tbl_frame_participants fp on fp.frame_id = fr.id where fr.match_id = m.id
+		) x(player_id)
+		where x.player_id is not null
+	) mp
+	cross join lateral (values
+		('side_of_player', private.tdc_side_of_player(mp.match_id, mp.player_id)),
+		('side_in_match', private.tdc_side_in_match(mp.match_id, mp.player_id))
+	) f(fn, result);
 end;
 $cmp$;
 

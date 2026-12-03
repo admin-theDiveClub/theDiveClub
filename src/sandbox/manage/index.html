@@ -1,0 +1,40 @@
+---
+layout: layout.html
+title: Manage
+description: "A scratch page for the Manage page: where anyone creates and runs their own tournaments and leagues. Not part of the product yet."
+extraStyles:
+  - /stylesheets/sandbox.css
+  - /stylesheets/sport-icons.css
+extraScripts:
+  - /scripts/sport-icons.js
+  - /scripts/sandbox-manage.js
+---
+{% comment %}
+	The Manage page's sandbox (UV, 3 Dec): the one page every user will use to
+	create and run their own tournaments, leagues and the rest. Being designed
+	here first, a look only: nothing on it is wired to the database. When it
+	becomes real it is the page docs/design/competitions.md §11.1 calls
+	/competitions/new/, built on that page, not ported from this one
+	(CLAUDE.md §9, 30 Oct).
+
+	The first step is the sport (Sport, then discipline, then format: DECISIONS
+	3 Dec), each shown by its icon (scripts/sport-icons.js, drawn here by
+	scripts/sandbox-manage.js), each moving, or still under less motion (UV,
+	3 Dec: the still icons are for reduced animations). No cards round them,
+	lying on their side, 200px long, all the same size, centred (UV, 3 Dec).
+	Tapping one shows what choosing it will be like: it stretches into a banner
+	holding the event's details (UV, 3 Dec, "just animate so I can see"); tapped
+	again it goes back. Not linked from the nav.
+{% endcomment %}
+
+<div class="tdc-card">
+	<h1>Manage</h1>
+	<p class="muted">Create and run your own tournaments and leagues. A sandbox page, not linked from the nav.</p>
+
+	<div class="status" id="mg-status" role="status"></div>
+
+	<section class="mg-step" id="mg-sport-step">
+		<h2>Sport</h2>
+		<div class="mg-sports" id="mg-sports"></div>
+	</section>
+</div>

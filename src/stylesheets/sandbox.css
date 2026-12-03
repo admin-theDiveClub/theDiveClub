@@ -962,3 +962,114 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	white-space: pre-wrap;
 	word-break: break-all;
 }
+
+/* ── The Manage page's sandbox (/sandbox/manage/, UV 3 Dec) ──────────────
+   The Sport step: each sport's icon (sport-icons.css), moving, with its name
+   under it, no card round it, lying on its side and 200px long, centred on the
+   page (UV, 3 Dec). They wrap onto as many rows as the width needs: one to a row
+   on a phone. Each is a button, but not drawn as one (UV, 3 Dec: no pill, no
+   press): tapped, it stretches into a banner the width of the list
+   (sandbox-manage.js sets the drawing's size as it goes) and the others are
+   hidden. Two classes deep, to beat forms.css's and design.css's .tdc-card
+   button. */
+.mg-step {
+	--si-size: 200px;
+	margin-bottom: var(--space-7);
+}
+.mg-sports {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--space-6);
+}
+.tdc-card button.mg-sport,
+.tdc-card button.mg-sport:active {
+	width: auto;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	letter-spacing: normal;
+	text-transform: none;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-3);
+}
+.tdc-card button.mg-sport[hidden] { display: none; }   /* display: flex above would otherwise keep it */
+/* The markings inside a court, table or track, a table's spots and baulk dots
+   with them (not its edge, padel's cage, or the moving dots: UV, 3 Dec, "the
+   animation should not disappear"), fade out as it stretches into a banner and
+   back in as it returns (UV, 3 Dec). The drawing is redrawn every frame of the
+   stretch, so no transition: sandbox-manage.js moves --mg-marks from 1 to 0. */
+.mg-sport .si-draw .si-mark,
+.mg-sport .si-draw .si-dot,
+.mg-sport .si-cast-net { opacity: var(--mg-marks, 1); }   /* the padel net's shadow goes with the net */
+
+/* The banner's details (UV, 3 Dec): the event's picture, name, series, venue and
+   directors, placeholders for now, the same for every sport. Over the drawing,
+   centred in it; sandbox-manage.js sets their width (the space inside the
+   cushions, walls or track), the drawing's height to hold them, and as they
+   fade in (--mg-detail) their scale (--mg-detail-scale), so they grow with the
+   banner. Narrow (portrait) they stack, centred; .is-wide (landscape) puts the
+   name, series and venue on the left and the directors on the right. The
+   picture sits in the name's row, as tall as the name (ui.md, "A banner's
+   picture as tall as the name"); the name is a banner heading, 1.15rem in the
+   display face (ui.md, "Banner headings"); the venue green, as on the league
+   banner; each director a picture beside the name over the role, as in Who runs
+   it. */
+.mg-frame { position: relative; display: block; }
+.mg-details {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-3);
+	text-align: center;
+	line-height: 1.3;
+	opacity: var(--mg-detail, 0);
+	transform: translate(-50%, -50%) scale(var(--mg-detail-scale, 1));
+	pointer-events: none;
+}
+.mg-details[hidden] { display: none; }
+.mg-head { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 0; max-width: 100%; }
+.mg-id { display: flex; align-items: center; gap: var(--space-2); max-width: 100%; }
+.mg-event {
+	min-width: 0;
+	font-family: var(--font-display);
+	font-weight: 400;
+	font-size: 1.15rem;
+	line-height: 1.32;
+	color: var(--text-primary);
+	overflow-wrap: break-word;
+	text-wrap: balance;
+}
+.mg-id .mg-ring { flex: none; width: 1.52rem; height: 1.52rem; }
+.mg-series { font-size: 0.9rem; color: var(--text-muted); }
+.mg-venue { font-size: 0.9rem; color: var(--color-primary); }
+.mg-directors { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-4); }
+.mg-person { display: flex; align-items: center; gap: var(--space-2); text-align: left; }
+.mg-person .mg-ring { flex: none; width: 2.25rem; height: 2.25rem; }
+.mg-person-name { display: block; font-size: 0.95rem; color: var(--text-primary); }
+.mg-person-role { display: block; font-size: 0.8rem; color: var(--text-muted); }
+/* The placeholder picture: the site's ring, cream, round one of its icons in the
+   primary colour (ring-status.js), a line as heavy as the ring's */
+.mg-ring { display: block; fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.mg-ring circle { stroke: var(--text-primary); }
+.mg-ring path { stroke: var(--color-primary); }
+.mg-details.is-wide { flex-direction: row; justify-content: space-between; gap: var(--space-6); text-align: left; }
+.mg-details.is-wide .mg-head { align-items: flex-start; }
+.mg-details.is-wide .mg-directors { justify-content: flex-end; }
+
+.tdc-card button.mg-sport:focus-visible { outline: 2px solid var(--color-primary); outline-offset: var(--space-2); border-radius: var(--radius-md); }
+.mg-sport-name { font-size: 0.95rem; text-align: center; }

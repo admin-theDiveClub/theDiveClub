@@ -1,0 +1,970 @@
+// The sport icons (UV, 3 Dec): one line drawing for each sport, for the Manage
+// page's first step (Sport, then discipline, then format: DECISIONS 3 Dec) and
+// anywhere else a sport is named. Drawn as inline SVG so they take the site's
+// colours from the theme (sport-icons.css): the edge (a table's cushions, a court's
+// glass, a track) in the primary colour and the markings in the muted grey, as the
+// hero's table draws them (UV, 13 Nov). Upright, 1px lines and 2px dots, and never
+// a logo (UV, 3 Dec); lines keep their width at any size, so the icons match
+// however large they are drawn.
+//
+//   TDCSportIcons.svg(key)        the icon as an SVG string
+//   TDCSportIcons.play(svgEl, statusEl, { shadows })  sets a drawn icon moving
+//                                 (below, "The moving icons"), casting shadows if
+//                                 asked (below, "Shadows"); returns { stop }
+//   TDCSportIcons.shape(svgEl, { turn, width, height, stretch, across })  lays
+//                                 a drawn icon out in a box (px) at its icon's
+//                                 scale, turned (degrees clockwise: 0 upright, 90
+//                                 lying), stretched along and across to fill the
+//                                 box, or by stretch and across if given; returns
+//                                 { stretch, across }. With no box, back to the
+//                                 icon. An icon becomes a banner this way (UV,
+//                                 3 Dec; below, "Stretched")
+//   TDCSportIcons.measure(svgEl, turn, stretch, across)  { px, thin, wide, tall,
+//                                 inset }: the icon's size, how tall it is lying
+//                                 down at that scale, the box it needs turned and
+//                                 stretched so, and how far in from that box's
+//                                 edge (px, along and across) the inner space
+//                                 starts: the bed, the court, the infield
+//   TDCSportIcons.keys            the icons' keys, in order
+//   TDCSportIcons.label(key)      a sport's name
+//
+// Where the shapes come from:
+//   cue_sports  the hero's table (hero.js) at its default bed, 9 x 18 balls: the
+//               same pockets, jaws and middle-pocket bevels, a little fewer points
+//               round each hole. UV's markings, as hero.js draws them: the baulk
+//               line a fifth of the length from the baulk cushion (the foot),
+//               broken round three dots, and the cross for the black a fifth from
+//               the top
+//   snooker     the same table, with a snooker table's markings (UV, 3 Dec) to a
+//               full-size table's proportions (3569 x 1778 mm): the baulk line
+//               737 mm from the baulk cushion, the D of radius 292 mm, and the six
+//               spots: yellow, brown and green on the baulk line, blue in the
+//               middle, pink halfway to the top cushion, black 324 mm from it
+//   racing      an oval track (UV, 3 Dec, in place of Spa): two straights joined
+//               by half circles, twice as long overall as it is wide, like the
+//               table and the court; its outer and inner edges, and the start line
+//               across the middle of the left straight
+//   padel       a 20 x 10 m court. Its walls (UV, 3 Dec): the glass in the primary
+//               colour, the mesh cage grey. The glass is each back wall and the
+//               first 4 m of each side wall from it (a 2 m panel and the lower 2 m
+//               step), the cage the middle 12 m of each side. Its markings: the
+//               net, the service lines 6.95 m each side of it, and the centre
+//               service line, running 20 cm past each service line
+const TDCSportIcons = (() => {
+	'use strict';
+
+	// The hero's bed edge, clockwise from the top-left corner pocket, in balls:
+	// x across the table, y along it (the baulk end is +y, the foot)
+	const BED = [
+		[-9,-16.727], [-9.636,-17.364], [-9.779,-17.55], [-9.869,-17.767], [-9.9,-18], [-9.869,-18.233],
+		[-9.779,-18.45], [-9.636,-18.636], [-9.45,-18.779], [-9.233,-18.869], [-9,-18.9], [-8.767,-18.869],
+		[-8.55,-18.779], [-8.364,-18.636], [-7.727,-18], [7.727,-18], [8.364,-18.636], [8.55,-18.779],
+		[8.767,-18.869], [9,-18.9], [9.233,-18.869], [9.45,-18.779], [9.636,-18.636], [9.779,-18.45],
+		[9.869,-18.233], [9.9,-18], [9.869,-17.767], [9.779,-17.55], [9.636,-17.364], [9,-16.727], [9,-1.45],
+		[9.5,-0.95], [9.8,-0.95], [10.046,-0.918], [10.275,-0.823], [10.472,-0.672], [10.623,-0.475],
+		[10.718,-0.246], [10.75,0], [10.718,0.246], [10.623,0.475], [10.472,0.672], [10.275,0.823], [10.046,0.918],
+		[9.8,0.95], [9.5,0.95], [9,1.45], [9,16.727], [9.636,17.364], [9.779,17.55], [9.869,17.767], [9.9,18],
+		[9.869,18.233], [9.779,18.45], [9.636,18.636], [9.45,18.779], [9.233,18.869], [9,18.9], [8.767,18.869],
+		[8.55,18.779], [8.364,18.636], [7.727,18], [-7.727,18], [-8.364,18.636], [-8.55,18.779], [-8.767,18.869],
+		[-9,18.9], [-9.233,18.869], [-9.45,18.779], [-9.636,18.636], [-9.779,18.45], [-9.869,18.233], [-9.9,18],
+		[-9.869,17.767], [-9.779,17.55], [-9.636,17.364], [-9,16.727], [-9,1.45], [-9.5,0.95], [-9.8,0.95],
+		[-10.046,0.918], [-10.275,0.823], [-10.472,0.672], [-10.623,0.475], [-10.718,0.246], [-10.75,0],
+		[-10.718,-0.246], [-10.623,-0.475], [-10.472,-0.672], [-10.275,-0.823], [-10.046,-0.918], [-9.8,-0.95],
+		[-9.5,-0.95], [-9,-1.45]
+	];
+	const HX = 9, HZ = 18;   // the bed's half-width and half-length, in balls
+
+	// UV's markings (hero.js: BAULK_DOTS, BAULK_GAP, CROSS_LONG, CROSS_SHORT)
+	const BAULK_Z = HZ - HZ * 2 / 5;
+	const BAULK_DOTS = [-2.5, 0, 2.5], BAULK_GAP = 0.45, CROSS_LONG = 1.15, CROSS_SHORT = 0.68;
+	// A snooker table's, in the hero's balls (the bed is 2 x HX across, 2 x HZ along)
+	const SN_BAULK = HZ - 2 * HZ * 737 / 3569;
+	const SN_D = 2 * HX * 292 / 1778;
+	const SN_BLACK = -HZ + 2 * HZ * 324 / 3569;
+	// The oval: its outer half circles' radius (half its width), half a straight's
+	// length (as long as the radius, so it is twice as long as it is wide), and the
+	// track's width. The padel court's half-width and half-length, in metres
+	const OVAL_R = 10, OVAL_L = 10, OVAL_W = 3.2;
+	const COURT_W = 5, COURT_L = 10;
+
+	// inner: the half-sizes (across, along) of the space inside each, unstretched:
+	// the bed inside the cushions, the court inside its walls, the infield between
+	// the straights. A banner's details go there (Stretched, below). flat: nothing
+	// in it stands up, the track's edges being painted on the ground (Shadows, below)
+	const SPORTS = {
+		cue_sports: { label: 'Cue sports', draw: cueSports, inner: [HX, HZ] },
+		snooker: { label: 'Snooker', draw: snooker, inner: [HX, HZ] },
+		padel: { label: 'Padel', draw: padel, inner: [COURT_W, COURT_L] },
+		racing: { label: 'Racing', draw: racing, inner: [OVAL_R - OVAL_W, OVAL_L], flat: true },   // last (UV, 3 Dec)
+	};
+
+	// Each draw(e, f) returns its parts (x right, y down), each a list of lines
+	// ({ pts, closed }): edge in the primary colour; cage and marks grey; and dots
+	// as points. e stretches the long side (y) by that much, f the short side (x)
+	// (Stretched, below): 0 and 0 is the icon.
+	// A table stretched: the corner pockets go out with the ends and the sides, the
+	// middle pockets go out with the sides, and the cushions between grow; each
+	// marking keeps its size and moves to its place on the bigger bed (k along, kx
+	// across)
+	const stretchBed = (e, f) => BED.map(([x, y]) => [
+		Math.abs(x) > HX / 2 ? x + Math.sign(x) * f / 2 : x,
+		Math.abs(y) > HZ / 2 ? y + Math.sign(y) * e / 2 : y]);
+	function cueSports(e, f) {
+		const k = 1 + e / 2 / HZ, kx = 1 + f / 2 / HX, hx = HX + f / 2, bz = BAULK_Z * k, marks = [];
+		const dots = BAULK_DOTS.map((x) => x * kx);
+		let from = -hx;
+		dots.forEach((x) => { marks.push({ pts: [[from, bz], [x - BAULK_GAP, bz]] }); from = x + BAULK_GAP; });
+		marks.push({ pts: [[from, bz], [hx, bz]] });
+		marks.push({ pts: [[0, -bz - CROSS_LONG], [0, -bz + CROSS_LONG]] });
+		marks.push({ pts: [[-CROSS_SHORT, -bz], [CROSS_SHORT, -bz]] });
+		return { edge: [{ pts: stretchBed(e, f), closed: true }], marks, dots: dots.map((x) => [x, bz]) };
+	}
+	// The D keeps its size, and the spots on it with it
+	function snooker(e, f) {
+		const k = 1 + e / 2 / HZ, hx = HX + f / 2, sb = SN_BAULK * k;
+		// The D: a half circle on the baulk line, bowed toward the baulk cushion
+		const d = [];
+		for (let i = 0; i <= 24; i++) {
+			const t = Math.PI * i / 24;
+			d.push([-SN_D * Math.cos(t), sb + SN_D * Math.sin(t)]);
+		}
+		return {
+			edge: [{ pts: stretchBed(e, f), closed: true }],
+			marks: [{ pts: [[-hx, sb], [hx, sb]] }, { pts: d }],
+			dots: [[SN_D, sb], [0, sb], [-SN_D, sb], [0, 0], [0, -HZ / 2 * k], [0, SN_BLACK * k]],
+		};
+	}
+	// The oval stretched: longer straights, the same bends; wider, a straight
+	// across each end between its two quarter bends (a = half of it)
+	function racing(e, f) {
+		const R = OVAL_R, L = OVAL_L + e / 2, W = OVAL_W, a = f / 2;
+		// One edge: round the top end left to right (a quarter bend, the straight
+		// across, a quarter bend), down the right straight, round the bottom end
+		// right to left, and up the left straight to close
+		const ring = (r) => {
+			const pts = [];
+			const bend = (cx, cy, from) => { for (let i = 0; i <= 12; i++) { const t = from + Math.PI / 2 * i / 12; pts.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } };
+			bend(-a, -L, Math.PI); bend(a, -L, -Math.PI / 2); bend(a, L, 0); bend(-a, L, Math.PI / 2);
+			return pts;
+		};
+		return {
+			edge: [{ pts: ring(R), closed: true }, { pts: ring(R - W), closed: true }],
+			marks: [{ pts: [[-R - a, 0], [-(R - W) - a, 0]] }],
+		};
+	}
+	// The court stretched: the glass keeps its 4 m at each end, the cage between
+	// grows, and the service lines move out with the length; wider, the back glass
+	// and every line across grow
+	function padel(e, f) {
+		// G: where the side glass ends, 4 m from the back wall; S: the service
+		// lines; C: the centre line's ends
+		const W = COURT_W + f / 2, L = COURT_L + e / 2, G = L - 4, S = 6.95 * L / COURT_L, C = S + 0.2;
+		return {
+			edge: [{ pts: [[-W, -G], [-W, -L], [W, -L], [W, -G]] }, { pts: [[-W, G], [-W, L], [W, L], [W, G]] }],
+			cage: [{ pts: [[-W, -G], [-W, G]] }, { pts: [[W, -G], [W, G]] }],
+			marks: [
+				{ pts: [[-W, 0], [W, 0]] },
+				{ pts: [[-W, -S], [W, -S]] }, { pts: [[-W, S], [W, S]] },
+				{ pts: [[0, -C], [0, C]] },
+			],
+		};
+	}
+
+	const n = (v) => Math.round(v * 1000) / 1000;
+	const pathData = (s) => s.pts.map((p, i) => (i ? 'L' : 'M') + n(p[0]) + ' ' + n(p[1])).join('') + (s.closed ? 'Z' : '');
+
+	// The drawing's own size, unstretched: across (w) and along (h, the long
+	// side), the padding round it for the lines' round ends, S, the square it
+	// sits in as an icon, and how far in from the box's edge the inner space
+	// starts, across (inA) and along (inL), which stretching does not change
+	const sizes = {};
+	function size(key) {
+		if (sizes[key]) return sizes[key];
+		const part = SPORTS[key].draw(0, 0);
+		let w = 0, h = 0;
+		(part.edge || []).concat(part.cage || [], part.marks || []).forEach((l) => l.pts.forEach((p) => {
+			w = Math.max(w, 2 * Math.abs(p[0])); h = Math.max(h, 2 * Math.abs(p[1]));
+		}));
+		const pad = 0.04 * Math.max(w, h), [ix, iy] = SPORTS[key].inner;
+		return (sizes[key] = { w, h, pad, S: Math.max(w, h) + 2 * pad, inA: w / 2 - ix + pad, inL: h / 2 - iy + pad });
+	}
+	// The drawing in two: what lies on the ground (the markings, the spots, and a
+	// flat drawing's edges too) and what stands up (a table's cushions, a court's
+	// glass and cage), so shadows can fall between them: over the markings, under
+	// the walls
+	function paths(key, e, f) {
+		const part = SPORTS[key].draw(e || 0, f || 0);
+		let floor = '', raised = '';
+		(part.marks || []).forEach((l) => { floor += '<path class="si-mark" d="' + pathData(l) + '"/>'; });
+		(part.dots || []).forEach((p) => { floor += '<path class="si-dot" d="M' + n(p[0]) + ' ' + n(p[1]) + 'h0"/>'; });
+		(part.cage || []).forEach((l) => { raised += '<path class="si-cage" d="' + pathData(l) + '"/>'; });
+		(part.edge || []).forEach((l) => { raised += '<path class="si-edge" d="' + pathData(l) + '"/>'; });
+		return SPORTS[key].flat ? { floor: floor + raised, raised: '' } : { floor, raised };
+	}
+
+	// Every drawing is centred on 0, 0: the box is a square round it, turned and
+	// stretched in place (shape). si-body is what turns; the two si-draw groups
+	// (the ground, then what stands up) are redrawn when stretched; any shadows go
+	// between them, and the moving dots in si-body after them, over the lines
+	function svg(key) {
+		if (!SPORTS[key]) throw new Error('there is no sport icon "' + key + '".');
+		const S = size(key).S, p = paths(key, 0, 0);
+		return '<svg class="sport-icon" data-sport="' + key + '" viewBox="' + [-S / 2, -S / 2, S, S].map(n).join(' ') +
+			'" aria-hidden="true" focusable="false"><g class="si-body"><g class="si-draw si-floor">' + p.floor +
+			'</g><g class="si-draw si-raised">' + p.raised + '</g></g></svg>';
+	}
+
+	/* ---------- The moving icons (UV, 3 Dec) ----------
+	   Dots only, 4px, in the site's colours: no trails, and shadows only where the
+	   page asks for them (below, "Shadows"). Green is the
+	   primary colour; cream is the text colour (UV: "cream instead of white"), as
+	   the hero's cue ball, so in the light theme it is the dark text on the cream.
+	   - Cue sports and snooker: two green object balls and the cream cue ball,
+	     shot as on the hero: the cue ball aimed to pot a ball (the ghost-ball
+	     point, a pocket the ball can enter, nothing in the way), off the cushions,
+	     ball on ball, into a pocket. Once everything stops, a potted ball comes
+	     back: the cue ball in hand behind the baulk line, in the D on snooker,
+	     where a colour goes back on one of the six spots (UV).
+	     No spin. The balls' size in the physics is the dots' 4px, so they touch
+	     where they look to touch
+	   - Padel: two cream players, each anywhere on their own half (UV, 3 Dec),
+	     and a green ball hit between them: volleyed at the net, or bouncing once
+	     on the far side first. After the bounce it may come off the glass, never
+	     the cage (UV, 3 Dec): a side glass beside the back wall, the back glass
+	     past the player, or both; beside the cage it keeps a metre off the wall.
+	     The ball grows as it rises and shrinks as it falls (UV: "use dot sizes
+	     for 3d effect")
+	   - Racing: a green, a grey and a cream dot (three, as the others; UV) lapping
+	     the oval anticlockwise in single file, one pulling out to pass the dot
+	     ahead and back in once clear (UV, 3 Dec), their speeds drifting so the
+	     order changes
+	   One loop for every moving icon. It plays only while an icon is on screen and
+	   the app is in front with focus (TDCPrefs.awake, as the hero), and sleeps
+	   after two minutes untouched until the next touch, key or scroll (ui.md, the
+	   battery measures). Paused, a scene picks up where it was.
+	   Under less motion (TDCPrefs.lessMotion, else the device's setting) an icon
+	   is the still drawing alone, its dots hidden (UV, 3 Dec: the still icons are
+	   for reduced animations). Switching it either way takes effect at once, as
+	   the banner table does (the page's data-motion, the device's setting). */
+	const BALL_PX = 4;
+	const NS = 'http://www.w3.org/2000/svg';
+	function dotEl(svgEl, cls) {
+		const el = document.createElementNS(NS, 'path');
+		el.setAttribute('class', cls + ' si-live');   // si-live: hidden under less motion
+		((svgEl.querySelector && svgEl.querySelector('.si-body')) || svgEl).appendChild(el);
+		return el;
+	}
+	const put = (el, x, y) => el.setAttribute('d', 'M' + n(x) + ' ' + n(y) + 'h0');
+	const rand = (a, b) => a + Math.random() * (b - a);
+
+	function cueScene(svgEl, isSnooker) {
+		const DECEL = 9;          // balls a second, lost each second on the cloth
+		const E_BALL = 0.95, E_CUSHION = 0.75, SUB = 1 / 600;
+		// The mouths, where the cushion is cut away (hero.js: mouthOnLong, mouthOnShort)
+		const CA = 1.8 / Math.SQRT2, MID = 1.9 / 2 + 0.5;
+		// The bed's half-length and half-width, bigger when the table is stretched
+		// (stretch), and k, how far the markings have moved out along it
+		let hz = HZ, hx = HX, k = 1;
+		const mouthLong = (y) => Math.abs(y) > hz - CA || Math.abs(y) < MID;
+		const mouthShort = (x) => Math.abs(x) > hx - CA;
+		// Each hole (hero.js: corner(), middle()); the middle of its mouth, between the
+		// cushions' noses, which a shot aims at; the way a ball goes in; and how far
+		// from that way a ball may come and still drop
+		const S = Math.SQRT1_2;
+		const corner = (sx, sy) => ({ x: sx * hx, y: sy * hz, r: 0.9, mx: sx * (hx - CA / 2), my: sy * (hz - CA / 2), ax: sx * S, ay: sy * S, take: 50 });
+		const middle = (sx) => ({ x: sx * (hx + 1.9 / 2 - 0.15), y: 0, r: 0.95, mx: sx * hx, my: 0, ax: sx, ay: 0, take: 40 });
+		const pockets = () => [corner(-1, -1), corner(1, -1), middle(1), corner(1, 1), corner(-1, 1), middle(-1)];
+		let POCKETS = pockets();
+		// A ball's radius in the table's units: the dot's, set by resize(). The
+		// cushions meet it at no more than 0.6: a 4px dot on a phone-sized icon is
+		// nearly as wide as a pocket's mouth, and would clip the cushion on the way in
+		let r = 0.8, rc = 0.6;
+		const balls = [['cue', 'si-cream'], ['obj', 'si-ball'], ['obj', 'si-ball']].map(([kind, cls]) =>
+			({ kind, el: dotEl(svgEl, cls), x: 0, y: 0, vx: 0, vy: 0, on: false }));
+		const cue = balls[0];
+		let phase = 'aim', wait = 0.8;
+
+		const free = (x, y, self) => balls.every((b) => b === self || !b.on || Math.hypot(b.x - x, b.y - y) > 3 * r);
+		// Snooker's six colour spots, where they are on the table as drawn (snooker())
+		const spots = () => [[SN_D, SN_BAULK * k], [0, SN_BAULK * k], [-SN_D, SN_BAULK * k], [0, 0], [0, -HZ / 2 * k], [0, SN_BLACK * k]];
+		function place(b) {
+			if (isSnooker && b.kind !== 'cue') {
+				// On snooker a colour comes back on one of the six spots, a free one at
+				// random (UV, 3 Dec); the cue ball still goes in the D
+				const open = spots().filter(([x, y]) => free(x, y, b));
+				if (open.length) {
+					const [x, y] = open[Math.floor(Math.random() * open.length)];
+					Object.assign(b, { x, y, vx: 0, vy: 0, on: true });
+					return;
+				}
+			}
+			for (let i = 0; i < 200; i++) {
+				let x, y;
+				if (b.kind === 'cue' && isSnooker) {
+					const a = Math.random() * Math.PI, d = Math.random() * (SN_D - r);
+					x = d * Math.cos(a); y = SN_BAULK * k + d * Math.sin(a);
+				} else if (b.kind === 'cue') {
+					x = rand(-hx + 2, hx - 2); y = rand(BAULK_Z * k + 1, hz - 1.5);
+				} else {
+					x = rand(-hx + 2, hx - 2); y = rand(-hz + 2, hz * 0.5);
+				}
+				if (free(x, y, b)) { Object.assign(b, { x, y, vx: 0, vy: 0, on: true }); return; }
+			}
+		}
+		// Set out at once, so a table that is not yet on screen already shows its balls
+		balls.forEach(place);
+		// Nothing but the named balls within a ball's width of the line a to b
+		function clear(ax, ay, bx, by, skip) {
+			const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+			return balls.every((b) => {
+				if (!b.on || skip.includes(b)) return true;
+				const t = Math.max(0, Math.min(1, ((b.x - ax) * dx + (b.y - ay) * dy) / l2));
+				return Math.hypot(ax + dx * t - b.x, ay + dy * t - b.y) > 2 * r;
+			});
+		}
+		function shoot() {
+			if (!cue.on) { phase = 'rest'; wait = 0.3; return; }
+			const shots = [];
+			balls.forEach((o) => {
+				if (o === cue || !o.on) return;
+				POCKETS.forEach((p) => {
+					const tx = p.mx - o.x, ty = p.my - o.y, d2 = Math.hypot(tx, ty), ux = tx / d2, uy = ty / d2;
+					if (ux * p.ax + uy * p.ay < Math.cos(p.take * Math.PI / 180)) return;   // across the mouth
+					const gx = o.x - ux * 2 * r, gy = o.y - uy * 2 * r;                    // where the cue ball must be
+					const cx = gx - cue.x, cy = gy - cue.y, d1 = Math.hypot(cx, cy);
+					if (d1 < 0.5) return;
+					const cut = Math.acos(Math.max(-1, Math.min(1, (cx * ux + cy * uy) / d1)));
+					if (cut > 70 * Math.PI / 180) return;
+					if (!clear(cue.x, cue.y, gx, gy, [cue, o]) || !clear(o.x, o.y, p.mx, p.my, [cue, o])) return;
+					// Pace: enough for the object ball to reach the hole, after the cut and the cloth
+					const vHit = (Math.sqrt(2 * DECEL * d2) + 3) / ((1 + E_BALL) / 2 * Math.cos(cut));
+					shots.push({ cx, cy, d1, v: Math.sqrt(vHit * vHit + 2 * DECEL * d1), w: Math.cos(cut) / (1 + (d1 + d2) / 20) });
+				});
+			});
+			let s;
+			if (shots.length) {
+				let k = Math.random() * shots.reduce((sum, o) => sum + o.w, 0);
+				s = shots.find((o) => (k -= o.w) <= 0) || shots[0];
+			} else {
+				// Nothing on: straight at an object ball
+				const o = balls.find((b) => b !== cue && b.on);
+				if (!o) { phase = 'rest'; wait = 0.3; return; }
+				const cx = o.x - cue.x, cy = o.y - cue.y;
+				s = { cx, cy, d1: Math.hypot(cx, cy) || 1, v: rand(20, 30) };
+			}
+			const v = Math.min(s.v, 55);
+			cue.vx = s.cx / s.d1 * v; cue.vy = s.cy / s.d1 * v;
+			phase = 'roll';
+		}
+		function sub(dt) {
+			const lx = hx - rc, lz = hz - rc;
+			balls.forEach((b) => {
+				if (!b.on) return;
+				const sp = Math.hypot(b.vx, b.vy);
+				if (sp > 0) { const k = Math.max(0, sp - DECEL * dt) / sp; b.vx *= k; b.vy *= k; }
+				b.x += b.vx * dt; b.y += b.vy * dt;
+				if (b.x > lx && !mouthLong(b.y)) { b.x = 2 * lx - b.x; b.vx = -Math.abs(b.vx) * E_CUSHION; }
+				if (b.x < -lx && !mouthLong(b.y)) { b.x = -2 * lx - b.x; b.vx = Math.abs(b.vx) * E_CUSHION; }
+				if (b.y > lz && !mouthShort(b.x)) { b.y = 2 * lz - b.y; b.vy = -Math.abs(b.vy) * E_CUSHION; }
+				if (b.y < -lz && !mouthShort(b.x)) { b.y = -2 * lz - b.y; b.vy = Math.abs(b.vy) * E_CUSHION; }
+				// In a hole, or out past the cushions through a mouth: potted
+				if (POCKETS.some((p) => Math.hypot(b.x - p.x, b.y - p.y) < p.r) || Math.abs(b.x) > hx + 2 || Math.abs(b.y) > hz + 2) {
+					b.on = false; b.vx = b.vy = 0;
+				}
+			});
+			for (let i = 0; i < balls.length; i++) {
+				for (let j = i + 1; j < balls.length; j++) {
+					const a = balls[i], c = balls[j];
+					if (!a.on || !c.on) continue;
+					let dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy);
+					if (d >= 2 * r || d < 1e-6) continue;
+					const wx = c.vx - a.vx, wy = c.vy - a.vy, pv = dx * wx + dy * wy, w2 = wx * wx + wy * wy;
+					if (pv < 0 && w2 > 1e-9) {
+						// Closing: back both to the instant they touched, so the object
+						// ball leaves on the true line of centres, then on again
+						const back = Math.min(2 * SUB, (pv + Math.sqrt(pv * pv - w2 * (d * d - 4 * r * r))) / w2);
+						a.x -= a.vx * back; a.y -= a.vy * back; c.x -= c.vx * back; c.y -= c.vy * back;
+						dx = c.x - a.x; dy = c.y - a.y; d = Math.hypot(dx, dy) || 1e-6;
+						const nx = dx / d, ny = dy / d, vn = (c.vx - a.vx) * nx + (c.vy - a.vy) * ny;
+						const k = -(1 + E_BALL) / 2 * vn;
+						a.vx -= k * nx; a.vy -= k * ny; c.vx += k * nx; c.vy += k * ny;
+						a.x += a.vx * back; a.y += a.vy * back; c.x += c.vx * back; c.y += c.vy * back;
+					} else {
+						// Resting against each other: just apart
+						const nx = dx / d, ny = dy / d, push = (2 * r - d) / 2;
+						a.x -= nx * push; a.y -= ny * push; c.x += nx * push; c.y += ny * push;
+					}
+				}
+			}
+		}
+		return {
+			resize(ppu) { r = Math.max(0.35, Math.min(0.85, BALL_PX / 2 / ppu)); rc = Math.min(r, 0.6); },
+			// A longer or wider table: the ends, the sides and their pockets go out, and
+			// the balls with them
+			stretch(e, f) {
+				const nz = HZ + e / 2, nx = HX + f / 2, by = nz / hz, bx = nx / hx;
+				balls.forEach((b) => { b.y *= by; b.x *= bx; });
+				hz = nz; hx = nx; k = hz / HZ; POCKETS = pockets();
+			},
+			step(dt) {
+				if (phase === 'roll') {
+					for (let t = dt; t > 0; t -= SUB) sub(Math.min(SUB, t));
+					if (balls.every((b) => !b.on || Math.hypot(b.vx, b.vy) < 0.05)) {
+						balls.forEach((b) => { b.vx = 0; b.vy = 0; });
+						phase = 'rest'; wait = 0.8;
+					}
+				} else if (phase === 'rest') {
+					wait -= dt;
+					if (wait <= 0) { balls.forEach((b) => { if (!b.on) place(b); }); phase = 'aim'; wait = 0.5; }
+				} else if ((wait -= dt) <= 0) {
+					shoot();
+				}
+			},
+			draw() {
+				balls.forEach((b) => {
+					b.el.style.display = b.on ? '' : 'none';
+					if (b.on) put(b.el, b.x, b.y);
+				});
+			},
+			// Each ball's shadow, on the cloth from its foot (Shadows, below)
+			casts: () => balls.map((b) => ({ x: b.x, y: b.y, from: 0, to: CAST.ball, w: BALL_PX, on: b.on })),
+		};
+	}
+
+	function padelScene(svgEl) {
+		// Across, from the court's half-width (wider when stretched): A, as far out as
+		// the ball goes; CLEAR, how far in it keeps beside the cage, a metre off the
+		// wall, so it never even runs along the cage; CORNER, how far out a player may
+		// meet it in the back corners, by the glass; kx, how much wider than a real court
+		let A, CLEAR, CORNER, kx;
+		const width = (w) => { A = w - 0.4; CLEAR = 0.85 * A; CORNER = 0.92 * A; kx = w / COURT_W; };
+		width(COURT_W);
+		// The court's half-length L, longer when stretched (stretch); B, as deep as the
+		// ball goes, off the back glass; CAGE, where a side wall stops being the cage and
+		// becomes glass, 4 m from the back: the ball comes off the glass, never the cage
+		// (UV, 3 Dec); k, how much longer than a real court. Stretched, the rally keeps
+		// its pace: the ball and the players are quicker by however much it has grown
+		let L, B, CAGE, k;
+		const length = (l) => { L = l; B = L - 0.4; CAGE = L - 4; k = L / COURT_L; };
+		length(COURT_L);
+		const pace = () => Math.max(k, kx);
+		const V = 5.5;                    // how fast a player moves, m/s
+		// The players go anywhere on their own half (UV, 3 Dec); d is the half, -1 or 1
+		const players = [-1, 1].map((d) => ({ d, x: 0, y: d * 7.6, gx: 0, gy: d * 7.6, el: dotEl(svgEl, 'si-cream') }));
+		const ball = { x: 0, y: 7.6, h: 1, el: dotEl(svgEl, 'si-ball') };
+		let from = 1, shot = null;
+		// Off a wall at ±w: a straight line folded back into the court
+		const fold = (w, v) => { const p = 4 * w; let m = ((v + w) % p + p) % p; if (m > 2 * w) m = p - m; return m - w; };
+		// Beside the cage, the ball is never near a side wall
+		function clear(c) {
+			for (let i = 0; i <= 40; i++) {
+				const s = i / 40;
+				if (Math.abs(fold(B, c.y0 + (c.yu - c.y0) * s)) < CAGE && Math.abs(fold(A, c.x0 + (c.xu - c.x0) * s)) > CLEAR) return false;
+			}
+			return true;
+		}
+		// A shot from player a to where player b will meet it (px, py), or null if
+		// that one will not do. f is where along the way it bounces; 0 is a volley.
+		function pick(a, b) {
+			const d = b.d, r = Math.random(), volley = r < 0.18;
+			// The way there: straight (always, for a volley), or after its bounce off a
+			// side glass, the back glass or both
+			const w = volley ? 0 : Math.random();
+			const side = (w > 0.4 && w < 0.7) || w > 0.9, back = w >= 0.7;
+			// A side glass alone is aimed across, at the glass away from a: the strip of
+			// glass is behind the cage, so the ball meets it only coming in steeply on its
+			// way to the back, and b meets it deep, near that wall
+			const sx = a.x > 0.3 ? -1 : a.x < -0.3 ? 1 : Math.random() < 0.5 ? -1 : 1;
+			const glassOnly = side && !back;
+			// Where b meets it: at the net (a volley), mid-court or deep
+			const depth = volley ? rand(1.5, 4) * k : glassOnly ? L - rand(0.8, 2.2) : r < 0.42 ? rand(4, 6.5) * k : L - rand(1, 3.5);
+			const px = glassOnly ? sx * rand(0.6, 0.92) * A : rand(-1, 1) * (depth >= CAGE ? CORNER : CLEAR), py = d * depth;
+			const c = { x0: a.x, y0: a.y, xu: side ? sx * 2 * A - px : px, yu: back ? d * 2 * B - py : py, px, py };
+			let wall = 1;   // where along the way it first meets a wall
+			if (side) wall = Math.min(wall, (sx * A - c.x0) / (c.xu - c.x0));
+			if (back) wall = Math.min(wall, (d * B - c.y0) / (c.yu - c.y0));
+			if (volley) c.f = 0;
+			else {
+				// It bounces at least 2.5 m past the net, before any wall and before b
+				const lo = (d * 2.5 * k - c.y0) / (c.yu - c.y0), hi = wall - 0.06;
+				if (!(lo < hi)) return null;
+				c.f = rand(lo, hi);
+			}
+			// A shot's time end to end (slowed, UV 3 Dec), longer the further it goes
+			c.T = rand(1.35, 1.8) * Math.hypot(c.xu - c.x0, c.yu - c.y0) / (15.2 * pace());
+			if (Math.hypot(px - b.x, py - b.y) > V * pace() * c.T * 0.9) return null;   // b gets there in time
+			return clear(c) ? c : null;
+		}
+		function hit() {
+			const a = players[from], b = players[1 - from];
+			let c = null;
+			for (let i = 0; i < 20 && !c; i++) c = pick(a, b);
+			// Else straight to where b stands: always clear of the cage, and b is there
+			if (!c) {
+				const px = Math.max(-CLEAR, Math.min(CLEAR, b.x)), py = b.y, lo = (b.d * 2.5 * k - a.y) / (py - a.y);
+				c = { x0: a.x, y0: a.y, xu: px, yu: py, px, py, f: Math.abs(py) < 4 * k || !(lo < 0.94) ? 0 : rand(lo, 0.94) };
+				c.T = rand(1.35, 1.8) * Math.hypot(px - a.x, py - a.y) / (15.2 * pace());
+			}
+			shot = Object.assign(c, { t: 0, H1: rand(1.4, 2.4), H2: rand(0.8, 1.3), Hv: rand(0.3, 0.9) });
+			b.gx = c.px; b.gy = c.py;
+			// a gets ready again: usually near the back, now and then up at the net
+			a.gx = rand(-0.5, 0.5) * A;
+			a.gy = a.d * (Math.random() < 0.3 ? rand(2.5, 4) * k : L - rand(1.2, 3.5));
+		}
+		return {
+			// A longer or wider court: everything on it moves out in step
+			stretch(e, f) {
+				const nl = COURT_L + e / 2, nw = COURT_W + f / 2, by = nl / L, bx = nw / (A + 0.4);
+				players.forEach((p) => { p.y *= by; p.gy *= by; p.x *= bx; p.gx *= bx; });
+				ball.y *= by; ball.x *= bx;
+				if (shot) { shot.y0 *= by; shot.yu *= by; shot.py *= by; shot.x0 *= bx; shot.xu *= bx; shot.px *= bx; }
+				length(nl); width(nw);
+			},
+			step(dt) {
+				if (!shot) hit();
+				shot.t += dt;
+				const s = Math.min(1, shot.t / shot.T);
+				ball.x = fold(A, shot.x0 + (shot.xu - shot.x0) * s);
+				ball.y = fold(B, shot.y0 + (shot.yu - shot.y0) * s);
+				if (!shot.f) ball.h = 0.9 * (1 - s) + s + 4 * shot.Hv * s * (1 - s);   // a volley, in the air all the way
+				else if (s < shot.f) { const u = s / shot.f; ball.h = 0.9 * (1 - u) + 4 * shot.H1 * u * (1 - u); }
+				else { const u = (s - shot.f) / (1 - shot.f); ball.h = shot.H2 * Math.sin(Math.PI * u * 0.75); }
+				players.forEach((p) => {
+					const dx = p.gx - p.x, dy = p.gy - p.y, dist = Math.hypot(dx, dy), m = V * pace() * dt;
+					if (dist <= m) { p.x = p.gx; p.y = p.gy; } else { p.x += dx / dist * m; p.y += dy / dist * m; }
+				});
+				if (s >= 1) { from = 1 - from; shot = null; }
+			},
+			draw() {
+				players.forEach((p) => put(p.el, p.x, p.y));
+				put(ball.el, ball.x, ball.y);
+				// 3px on the ground to about 6px at the top of its arc (a bit smaller, UV 3 Dec)
+				ball.el.style.strokeWidth = n(3 + 1.05 * Math.max(0, ball.h)) + 'px';
+			},
+			// The players' shadows from their feet, as tall as a player; the ball's
+			// (UV, 3 Dec: it "will cast shadow differently") is apart from it, as big
+			// as the ball on the ground, further off the higher it is, and meets it
+			// where it bounces (Shadows, below)
+			casts: () => players.map((p) => ({ x: p.x, y: p.y, from: 0, to: PLAYER_M * CAST.metre, w: BALL_PX }))
+				.concat([{ x: ball.x, y: ball.y, from: Math.max(0, ball.h) * CAST.metre, to: Math.max(0, ball.h) * CAST.metre, w: 3 }]),
+		};
+	}
+
+	function racingScene(svgEl) {
+		const R = OVAL_R, W = OVAL_W;
+		// Half a straight, longer when stretched, and half the straight across each
+		// end, there when it is wider (racing()); a lap still takes as long
+		let L = OVAL_L, a = 0;
+		// A point a fraction p of a lap round a lane of radius r, from the start line
+		// on the left straight, anticlockwise: down the left, round the bottom, up the
+		// right, round the top. The lap is measured on the middle lane and laid across
+		// the others (the same distance on a straight, the same angle on a bend), so
+		// dots with the same p sit level across the track
+		const r0 = R - W / 2, q = Math.PI * r0 / 2;   // a quarter bend
+		function at(r, p) {
+			let s = (((p % 1) + 1) % 1) * (4 * L + 4 * q + 4 * a);
+			if (s < L) return [-a - r, s];
+			s -= L;
+			if (s < q) { const th = Math.PI - s / r0; return [-a + r * Math.cos(th), L + r * Math.sin(th)]; }
+			s -= q;
+			if (s < 2 * a) return [-a + s, L + r];
+			s -= 2 * a;
+			if (s < q) { const th = Math.PI / 2 - s / r0; return [a + r * Math.cos(th), L + r * Math.sin(th)]; }
+			s -= q;
+			if (s < 2 * L) return [a + r, L - s];
+			s -= 2 * L;
+			if (s < q) { const th = -s / r0; return [a + r * Math.cos(th), -L + r * Math.sin(th)]; }
+			s -= q;
+			if (s < 2 * a) return [a - s, -L - r];
+			s -= 2 * a;
+			if (s < q) { const th = -Math.PI / 2 - s / r0; return [-a + r * Math.cos(th), -L + r * Math.sin(th)]; }
+			s -= q;
+			return [-a - r, -L + s];
+		}
+		const lap = () => 4 * L + 4 * q + 4 * a;   // a lap of the middle lane, in the track's units
+		// Single file (UV, 3 Dec), three dots as the other moving icons, green, grey
+		// and cream, nose to tail on the racing line (the middle of the track). One
+		// that is quicker and close behind another pulls out to the outside lane to
+		// pass, and comes back in once clear; stuck behind with the outside lane
+		// taken, it follows at the speed of the dot ahead; dropped back, it closes up
+		// on the dot ahead, so the three stay together. Each wants its own speed,
+		// round a lap in about 4.5 s, drifting on two waves of its own, a slow one
+		// (±15%) and a quicker one (±8%), so the order changes now and then
+		const LINE = r0, OUT = r0 + 1;   // the racing line and the overtaking lane
+		const GAP = 1.5;                 // nose to tail in one lane, no closer
+		const LOOK = 3;                  // closer than this and quicker, it pulls out
+		const SIDE = 2.6;                // how fast it moves across, a second
+		const TRAIN = 4;                 // further than this behind the dot ahead, it closes up
+		const REST = 5;                  // seconds after a pass before it tries another
+		const cars = [['si-ball', 17, 5.3], ['si-grey', 21, 6.1], ['si-cream', 19, 4.7]].map(([cls, p1, p2], i) =>
+			({ p: -i * 0.035, r: LINE, to: LINE, v: 0, rest: 0, el: dotEl(svgEl, cls), p1, p2, f1: rand(0, 6.3), f2: rand(0, 6.3) }));
+		let t = 0;
+		const wants = (c) => (1 + 0.15 * Math.sin(2 * Math.PI * t / c.p1 + c.f1) + 0.08 * Math.sin(2 * Math.PI * t / c.p2 + c.f2)) / 4.5;
+		const inLane = (c, r) => Math.abs(c.r - r) < 0.9;   // within a dot of that lane
+		return {
+			stretch(e, f) { L = OVAL_L + e / 2; a = f / 2; },
+			step(dt) {
+				t += dt;
+				const len = lap();
+				cars.forEach((c) => {
+					// Dropped back, it is drawn along by the dot ahead (up to a quarter
+					// quicker), so the three keep together, a train rather than spread
+					// round the track; the leader has nobody ahead
+					const gaps = cars.filter((o) => o !== c).map((o) => (o.p - c.p) * len).filter((g) => g > 0);
+					const behind = gaps.length ? Math.min(...gaps) : 0;
+					c.v = wants(c) * (behind > TRAIN ? 1 + Math.min(0.25, (behind - TRAIN) * 0.08) : 1);
+				});
+				// From the front of the train back, so the dot ahead's speed is settled
+				// before the one behind is held to it
+				[...cars].sort((x, y) => y.p - x.p).forEach((c) => {
+					// The nearest dot ahead in its lane, and how far (the track's units)
+					let ahead = null, d = Infinity;
+					cars.forEach((o) => {
+						const g = (o.p - c.p) * len;
+						if (o !== c && inLane(o, c.r) && g > 0 && g < d) { d = g; ahead = o; }
+					});
+					// The outside lane taken: anyone in it or on the way to it, from just
+					// ahead to well behind, as one coming up it may be quicker
+					const taken = cars.some((o) => o !== c && (o.to === OUT || inLane(o, OUT)) &&
+						(o.p - c.p) * len < GAP && (o.p - c.p) * len > -(LOOK + GAP));
+					// Out to pass: clearly quicker, close, a while since its last pass, and
+					// the outside lane free
+					c.rest -= dt;
+					if (c.to === LINE && ahead && d < LOOK && c.v > ahead.v * 1.1 && c.rest <= 0 && !taken) c.to = OUT;
+					// Back in once clear of the racing line: well ahead of whoever it passed,
+					// and nobody close in front
+					else if (c.to === OUT && !cars.some((o) => o !== c && inLane(o, LINE) && (o.p - c.p) * len > -GAP && (o.p - c.p) * len < 2 * GAP)) { c.to = LINE; c.rest = REST; }
+					// Close behind in one lane: no quicker than the dot ahead, and dropping
+					// back if nearer than the gap
+					if (ahead && d < 1.6 * GAP) c.v = Math.min(c.v, ahead.v * (d < GAP ? 0.9 : 1));
+				});
+				cars.forEach((c) => {
+					c.p += c.v * dt;
+					const m = SIDE * dt;
+					c.r = Math.abs(c.to - c.r) <= m ? c.to : c.r + Math.sign(c.to - c.r) * m;
+				});
+			},
+			draw() { cars.forEach((c) => { const pt = at(c.r, c.p); put(c.el, pt[0], pt[1]); }); },
+			// Only the dots cast shadows here (UV, 3 Dec), on the track from each foot
+			casts: () => cars.map((c) => { const pt = at(c.r, c.p); return { x: pt[0], y: pt[1], from: 0, to: CAST.car, w: BALL_PX }; }),
+		};
+	}
+
+	const SCENES = {
+		cue_sports: (el) => cueScene(el, false),
+		snooker: (el) => cueScene(el, true),
+		padel: padelScene,
+		racing: racingScene,
+	};
+	const AREA = 'Sport icons';
+	const live = new Set(), sceneOf = new WeakMap();
+	const SLEEP = 120000;
+	let raf = 0, last = 0, touched = performance.now(), seenBy = null, sizedBy = null;
+	const awake = () => typeof TDCPrefs === 'undefined' || TDCPrefs.awake;
+	const reduceQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+	const lessMotion = () => typeof TDCPrefs !== 'undefined' ? TDCPrefs.lessMotion : !!(reduceQuery && reduceQuery.matches);
+	const wanted = () => awake() && !lessMotion() && performance.now() - touched < SLEEP && [...live].some((s) => s.seen);
+	function run() {
+		if (raf || !wanted()) return;
+		last = performance.now();
+		raf = requestAnimationFrame(frame);
+	}
+	function frame(now) {
+		raf = 0;
+		if (!wanted()) return;
+		const dt = Math.min((now - last) / 1000, 0.05);
+		last = now;
+		live.forEach((s) => {
+			if (!s.seen) return;
+			try { s.step(dt); s.draw(); } catch (e) { live.delete(s); TDC.error(AREA, 'a moving sport icon stopped.', e, s.statusEl); }
+		});
+		raf = requestAnimationFrame(frame);
+	}
+	['pointerdown', 'keydown', 'scroll', 'wheel'].forEach((ev) =>
+		window.addEventListener(ev, () => { touched = performance.now(); run(); }, { passive: true }));
+	if (typeof TDCPrefs !== 'undefined') TDCPrefs.onAwake((on) => { if (on) run(); });
+	// Less motion: each icon still, its dots hidden; off again, moving from where it was
+	function motionChanged() {
+		const still = lessMotion();
+		live.forEach((s) => s.svg.classList.toggle('si-still', still));
+		if (!still) run();
+	}
+	if (typeof MutationObserver !== 'undefined' && typeof document.documentElement !== 'undefined') {
+		new MutationObserver(motionChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
+	}
+	if (reduceQuery && reduceQuery.addEventListener) reduceQuery.addEventListener('change', motionChanged);
+	// The icon's pixels to one of its own units (ppu): for a scene whose dots must
+	// touch, and for its shadows, which are measured in pixels
+	function scale(s) {
+		if (!s) return;
+		const vb = s.svg.viewBox.baseVal, box = s.svg.getBoundingClientRect();
+		if (!vb.width || !box.width) return;
+		s.ppu = Math.min(box.width / vb.width, box.height / vb.height);
+		if (s.resize) s.resize(s.ppu);
+		if (s.shade) cast(s);
+	}
+
+	/* ---------- Shadows (UV's test, 3 Dec) ----------
+	   Hard shadows, cast away from the page's light (page-light.js moves it round
+	   the screen; its shadow, --nm-x and --nm-y, is 10 to 20px), by what stands up
+	   only, each as long as it is high (UV: "only cast shadows based on actual
+	   height"): a share of the page's shadow for each (CAST). Lines on the ground
+	   cast nothing.
+	   - A table: the cushions, onto the cloth only, and each ball on the cloth.
+	     A cushion's nose stands a little higher than a ball's middle (36 and 28.5
+	     mm), so its shadow is a little longer
+	   - Padel: the walls by their heights, inside the court and out: the glass
+	     has the cage above it (UV, 3 Dec), so the back wall and each side's first
+	     2 m panel stand 4 m (3 m of glass, 1 m of cage), the lower 2 m step 3 m
+	     (2 m and 1 m), and the cage between 3 m. The net, 0.9 m (UV), its shadow
+	     fading with it in a banner (si-cast-net). The players, 1.8 m, from their
+	     feet; the ball apart from itself, further off the higher it is (UV: "move
+	     away from the ball as the ball rises")
+	   - Racing: the dots only
+	   One flat colour for every shadow (sport-icons.css, .si-shade), so where two
+	   meet they do not darken. Drawn again when the light moves, and each dot's
+	   with the dot. */
+	const CAST = { cushion: 0.2, ball: 0.16, metre: 0.13, car: 0.14 };
+	// How low the light is: every shadow this much longer (UV, 3 Dec: "cast a bit
+	// further, like the light source is a bit lower", then "a bit further than now")
+	const LOW = 2;
+	// Padel, in metres: the glass, its lower step, the cage above the glass, the
+	// cage alone, the net, a player
+	const GLASS_M = 3, STEP_M = 2, OVER_M = 1, CAGE_M = 3, NET_M = 0.9, PLAYER_M = 1.8;
+	let light = [0, 10], lightBy = null, uid = 0;
+	function readLight() {
+		const cs = getComputedStyle(document.documentElement);
+		const x = parseFloat(cs.getPropertyValue('--nm-x')), y = parseFloat(cs.getPropertyValue('--nm-y'));
+		const was = light;
+		light = [Number.isFinite(x) ? x : 0, Number.isFinite(y) ? y : 10];
+		return was[0] !== light[0] || was[1] !== light[1];
+	}
+	// page-light.js writes the shadow on <html> (only when it has changed)
+	function watchLight() {
+		if (lightBy || typeof MutationObserver === 'undefined') return;
+		readLight();
+		lightBy = new MutationObserver(() => {
+			if (!readLight()) return;
+			live.forEach((s) => {
+				if (!s.shade) return;
+				try { cast(s); s.draw(); } catch (e) { live.delete(s); TDC.error(AREA, 'a sport icon\'s shadow could not be drawn.', e, s.statusEl); }
+			});
+		});
+		lightBy.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+	}
+	const area = (pts) => pts.reduce((sum, p, i) => { const q = pts[(i + 1) % pts.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0);
+	// What stands still and casts, stretched by e and f, its shadow o (the icon's
+	// units) for each share of the page's: { d, rule, clip, net }, or null. edge:
+	// half the net shadow's edging (sport-icons.css, 4px), in the icon's units
+	function fixedShadow(key, e, f, o, edge) {
+		const off = (p, h) => [p[0] + o[0] * h, p[1] + o[1] * h];
+		if (key === 'cue_sports' || key === 'snooker') {
+			// The cloth a cushion shades: the bed, less the bed moved along the shadow
+			// by the cushion's height. (A pocket stands lower than a cushion, and is
+			// part of the bed as drawn, so the mouths cast nothing.)
+			const bed = stretchBed(e, f);
+			return {
+				d: 'M-1000 -1000H1000V1000H-1000Z' + pathData({ pts: bed.map((p) => off(p, CAST.cushion)), closed: true }),
+				rule: 'evenodd',
+				clip: pathData({ pts: bed, closed: true }),
+			};
+		}
+		if (key === 'padel') {
+			// Each wall a line at its height, the cage above the glass counted: the
+			// back glass, the side glass's 2 m panel and its lower 2 m step at each
+			// end, and the cage between
+			const W = COURT_W + f / 2, L = COURT_L + e / 2, G = L - 4, walls = [];
+			[-1, 1].forEach((sy) => {
+				walls.push([[-W, sy * L], [W, sy * L], GLASS_M + OVER_M]);
+				[-1, 1].forEach((sx) => {
+					walls.push([[sx * W, sy * L], [sx * W, sy * (L - 2)], GLASS_M + OVER_M]);
+					walls.push([[sx * W, sy * (L - 2)], [sx * W, sy * G], STEP_M + OVER_M]);
+				});
+			});
+			[-1, 1].forEach((sx) => walls.push([[sx * W, -G], [sx * W, G], CAGE_M]));
+			// Each one's shadow, the line and the line moved along the shadow by its
+			// height; all drawn the same way round, so where two overlap they fill as one
+			const band = ([a, b, m]) => {
+				const pts = [a, b, off(b, m * CAST.metre), off(a, m * CAST.metre)];
+				return pathData({ pts: area(pts) < 0 ? pts.reverse() : pts, closed: true });
+			};
+			// The net's stops its edging short of the side walls, so none shows outside
+			return { d: walls.map(band).join(''), rule: 'nonzero', net: band([[-W + edge, 0], [W - edge, 0], NET_M]) };
+		}
+		return null;
+	}
+	// The shadow layer, between the ground and what stands up; on a table, clipped
+	// to the cloth
+	function shadeFor(s) {
+		const svgEl = s.svg, key = svgEl.dataset.sport, body = svgEl.querySelector('.si-body');
+		const g = document.createElementNS(NS, 'g');
+		g.setAttribute('class', 'si-shade');
+		body.insertBefore(g, body.querySelector('.si-raised'));
+		const fixed = document.createElementNS(NS, 'path');
+		fixed.setAttribute('class', 'si-cast');
+		g.appendChild(fixed);
+		let clip = null, net = null;
+		if (key === 'padel') {
+			net = document.createElementNS(NS, 'path');
+			net.setAttribute('class', 'si-cast si-cast-net');
+			g.appendChild(net);
+		}
+		if (key === 'cue_sports' || key === 'snooker') {
+			const defs = document.createElementNS(NS, 'defs'), cp = document.createElementNS(NS, 'clipPath');
+			cp.id = 'si-cloth-' + (++uid);
+			clip = document.createElementNS(NS, 'path');
+			cp.appendChild(clip);
+			defs.appendChild(cp);
+			svgEl.insertBefore(defs, svgEl.firstChild);
+			g.setAttribute('clip-path', 'url(#' + cp.id + ')');
+		}
+		s.shade = { g, fixed, clip, net, dots: [], o: [0, 0] };
+	}
+	// The light's shadow in the icon's own units (turned with it), and the still
+	// shadows for it
+	function cast(s) {
+		const t = (s.turn || 0) * Math.PI / 180, c = Math.cos(t), sn = Math.sin(t), ppu = (s.ppu || 1) / LOW;
+		const o = s.shade.o = [(light[0] * c + light[1] * sn) / ppu, (-light[0] * sn + light[1] * c) / ppu];
+		const [e, f] = drawnAt.get(s.svg) || [0, 0], fx = fixedShadow(s.svg.dataset.sport, e, f, o, 2 / (s.ppu || 1));
+		if (!fx) return;
+		s.shade.fixed.setAttribute('d', fx.d);
+		s.shade.fixed.setAttribute('fill-rule', fx.rule);
+		if (s.shade.clip) s.shade.clip.setAttribute('d', fx.clip);
+		if (s.shade.net) s.shade.net.setAttribute('d', fx.net);
+	}
+	// Each dot's shadow: from its point moved by its height `from` to by `to`
+	// (the same for something in the air), as wide as w px. Hidden under less
+	// motion with the dots (si-live)
+	function castDots(s) {
+		const { g, dots, o } = s.shade;
+		s.casts().forEach((k, i) => {
+			let el = dots[i];
+			if (!el) {
+				el = dots[i] = document.createElementNS(NS, 'path');
+				el.setAttribute('class', 'si-cast-dot si-live');
+				g.appendChild(el);
+			}
+			el.style.display = k.on === false ? 'none' : '';
+			if (k.on === false) return;
+			el.setAttribute('d', 'M' + n(k.x + o[0] * k.from) + ' ' + n(k.y + o[1] * k.from) + 'L' + n(k.x + o[0] * k.to) + ' ' + n(k.y + o[1] * k.to));
+			el.style.strokeWidth = k.w + 'px';
+		});
+	}
+
+	function play(svgEl, statusEl, opts) {
+		const make = SCENES[svgEl.dataset.sport];
+		if (!make) throw new Error('there is no moving icon for "' + svgEl.dataset.sport + '".');
+		const s = make(svgEl);
+		Object.assign(s, { svg: svgEl, statusEl, seen: true });
+		const was = drawnAt.get(svgEl);   // drawn stretched already: the scene too
+		if (was && s.stretch) s.stretch(was[0], was[1]);
+		if (opts && opts.shadows) {
+			shadeFor(s);
+			const draw = s.draw;
+			s.draw = () => { draw(); castDots(s); };
+			watchLight();
+		}
+		sceneOf.set(svgEl, s);
+		live.add(s);
+		if (typeof IntersectionObserver !== 'undefined') {
+			seenBy = seenBy || new IntersectionObserver((es) => {
+				es.forEach((e) => { const sc = sceneOf.get(e.target); if (sc) sc.seen = e.isIntersecting; });
+				run();
+			});
+			seenBy.observe(svgEl);
+		}
+		if (typeof ResizeObserver !== 'undefined') {
+			sizedBy = sizedBy || new ResizeObserver((es) => es.forEach((e) => scale(sceneOf.get(e.target))));
+			sizedBy.observe(svgEl);
+		}
+		scale(s);
+		s.draw();
+		svgEl.classList.toggle('si-still', lessMotion());
+		run();
+		return {
+			stop() {
+				live.delete(s);
+				if (seenBy) seenBy.unobserve(svgEl);
+				if (sizedBy) sizedBy.unobserve(svgEl);
+			},
+		};
+	}
+
+	/* ---------- Stretched (UV, 3 Dec: an icon becomes a banner) ----------
+	   An icon turned on its side and stretched to fill a box, at the scale it has
+	   as an icon, so its lines and dots stay the size they were: the long side
+	   grows (draw(e) above), and the short side too (f) when the box is taller
+	   than the drawing lying down, so a banner can be as tall as what it holds
+	   and every icon the same size (UV, 3 Dec); a moving icon's scene stretches
+	   with it. Either stretch can be given, so a page can grow it frame by frame
+	   (UV, 3 Dec: the resize animated, not jumping at the end); measure() says
+	   the box that needs, and how far in the inner space starts. */
+	const iconPx = new WeakMap(), drawnAt = new WeakMap();
+	function measure(svgEl, turn, stretch, across) {
+		if (!iconPx.has(svgEl)) iconPx.set(svgEl, svgEl.getBoundingClientRect().height);
+		const px = iconPx.get(svgEl), z = size(svgEl.dataset.sport), a = (turn || 0) * Math.PI / 180;
+		const c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a)), long = z.h + (stretch || 0), thick = z.w + (across || 0);
+		return {
+			px,
+			thin: px * (z.w + 2 * z.pad) / z.S,
+			wide: px * (long * sn + thick * c + 2 * z.pad) / z.S,
+			tall: px * (long * c + thick * sn + 2 * z.pad) / z.S,
+			inset: { along: px * z.inL / z.S, across: px * z.inA / z.S },
+		};
+	}
+	function shape(svgEl, box) {
+		const key = svgEl.dataset.sport, z = size(key);
+		if (!box) {
+			// Back to the icon, at the size the stylesheet gives it
+			svgEl.style.width = svgEl.style.height = '';
+			lay(svgEl, key, z.S, z.S, 0, 0, 0);
+			iconPx.delete(svgEl);
+			return { stretch: 0, across: 0 };
+		}
+		const ppu = measure(svgEl).px / z.S, turn = box.turn || 0, a = turn * Math.PI / 180;
+		const c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
+		// The box inside its padding, in the drawing's units
+		const w = box.width / ppu - 2 * z.pad, h = box.height / ppu - 2 * z.pad;
+		let f = box.across;
+		if (f == null) {
+			// Lying or upright, as wide as the box's other side; part-way round, as it is
+			const side = c < 1e-6 ? h : sn < 1e-6 ? w : null;
+			f = side == null ? 0 : Math.max(0, side - z.w);
+		}
+		let e = box.stretch;
+		if (e == null) {
+			// The longest the drawing can be, turned so, and still fit the box
+			const long = Math.min(sn > 1e-6 ? (w - (z.w + f) * c) / sn : Infinity, c > 1e-6 ? (h - (z.w + f) * sn) / c : Infinity);
+			e = Math.max(0, long - z.h);
+		}
+		svgEl.style.width = box.width + 'px';
+		svgEl.style.height = box.height + 'px';
+		lay(svgEl, key, box.width / ppu, box.height / ppu, turn, e, f);
+		return { stretch: e, across: f };
+	}
+	function lay(svgEl, key, w, h, turn, e, f) {
+		svgEl.setAttribute('viewBox', [-w / 2, -h / 2, w, h].map(n).join(' '));
+		const body = svgEl.querySelector('.si-body');
+		if (turn) body.setAttribute('transform', 'rotate(' + n(turn) + ')'); else body.removeAttribute('transform');
+		const was = drawnAt.get(svgEl) || [0, 0];
+		if (was[0] !== e || was[1] !== f) {
+			const p = paths(key, e, f);
+			svgEl.querySelector('.si-floor').innerHTML = p.floor;
+			svgEl.querySelector('.si-raised').innerHTML = p.raised;
+			drawnAt.set(svgEl, [e, f]);
+			const s = sceneOf.get(svgEl);
+			if (s && s.stretch) s.stretch(e, f);
+		}
+		const s = sceneOf.get(svgEl);
+		if (s) { s.turn = turn; scale(s); s.draw(); }
+	}
+
+	return {
+		svg,
+		play,
+		shape,
+		measure,
+		keys: Object.keys(SPORTS),
+		label: (key) => (SPORTS[key] ? SPORTS[key].label : ''),
+	};
+})();

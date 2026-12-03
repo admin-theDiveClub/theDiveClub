@@ -189,6 +189,48 @@ These predate the log. They are recorded here because every one of them is a dec
 *Rejected:* deleting the 13 matches; director's results for the 6 frames (the frames would go).
 *Touches:* `docs/design/competitions.md` §2, §9.
 
+## 2026-12-03 — The sport icons
+
+*Decided by UV:* each sport is shown by a line drawing in the hero's style: cue sports by the hero's table with UV's own markings, snooker by the same table with a snooker table's markings, racing by an oval track, padel by the court's markings, its glass in green and its cage grey. Upright, 1px lines, 2px dots; "no logo will ever be used for these".
+*Rejected:* the outline of Spa-Francorchamps for racing (drawn, then UV: "remove Spa. Just use an oval style track"); the icons on their side.
+*Claude's, detail:* the oval's two edges and its start line; the markings grey, as the hero draws them.
+*Touches:* `scripts/sport-icons.js`, `/sandbox/manage/`.
+
+## 2026-12-03 — The moving sport icons
+
+*Decided by UV:* each sport also has a moving icon, dots only, 4px, in the site's colours (cream, not white). The two tables play shots as the hero does, a cream cue ball and two green balls, no trails or shadows. Padel: two cream players, anywhere on their own half, and a green ball hit between them; the ball grows as it rises ("use dot sizes for 3d effect", kept to about 6px at the top), comes off the glass but never the cage, and was slowed. Racing: green, grey and cream dots lapping the oval, spread out. Racing is last in the list. The still drawings are for reduced animations: under less motion an icon is still, and the page shows the moving icons only.
+*Claude's, detail:* the shots aim at the pocket's mouth so a 4px ball pots at phone size; beside the cage the padel ball keeps a metre off the wall so it never seems to run along it, and a side glass alone is aimed across the court; the races are measured on the middle lane so level dots sit level; cream is the text colour, so dark in the light theme. They rest when off screen and after two minutes untouched (the ui.md battery rule).
+*Touches:* `scripts/sport-icons.js`, `stylesheets/sport-icons.css`, `/sandbox/manage/`.
+
+## 2026-12-03 — Tapping a sport icon: the banner, as a look only
+
+*Decided by UV:* on the Manage page the icons lie on their side ("start with horizontal layout on icons instead and then stretch to fill"), and tapping one stretches it into a banner as wide as the page, as on some pages now; tapped again it goes back. A look only for now ("just animate so I can see what it's going to be like"), wired to nothing. The stretch and the move happen at once, and the stretch is animated, never a jump. As it stretches, the inner markings of the court or table fade out, a table's spots and baulk dots with them, so the banner is the outline and the moving dots, which play on throughout ("the animation should not disappear"); they fade back in as it returns. No button pill round an icon and no fade on the tap. Every icon the same overall size. In the moving snooker icon a colour that comes back always comes back on one of the six colour spots.
+*Replaces:* upright on this page ("The sport icons", above); the drawings themselves are still made upright, and the page lays them down.
+*Rejected:* the upright icon turning on its side as it stretched (built first, then UV asked for the icons lying down from the start).
+*Claude's, detail:* "the fade" read as the site's button dots dimming the icon (now off on these buttons) and the other icons fading out (they now go at once). The markings that fade are the grey lines and spots inside (racing's start line too); padel's grey cage is a wall and stays. Stretching keeps the pockets, the D and the padel glass their size and spaces the markings out along the length; the padel rally keeps its pace on a longer court; the snooker cue ball still comes back in the D. The same size: the court and the track are widened a little to the tables' height.
+*Touches:* `scripts/sport-icons.js`, `scripts/sandbox-manage.js`, `stylesheets/sandbox.css`.
+
+## 2026-12-03 — The banner's details
+
+*Decided by UV:* the banner holds the same details for every sport, laid out for portrait and for landscape: the event's picture, its name, the series, the venue and the directors, placeholders for now (an icon for the picture). They fade in as the markings fade out.
+*Claude's, detail:* on a narrow banner they stack, centred; 480px wide or more, the name, series and venue sit on the left and the directors on the right. They sit inside the cushions, walls or track, and the drawing also widens (a straight across each end of the oval, a wider court and bed) so the banner is as tall as they need.
+*Touches:* `scripts/sandbox-manage.js`, `scripts/sport-icons.js`, `stylesheets/sandbox.css`.
+
+## 2026-12-03 — The race in single file
+
+*Decided by UV:* "a single-file style race instead with lane changing for overtaking".
+*Replaces:* the racing dots spread out ("The moving sport icons", above).
+*Claude's, detail:* nose to tail on the middle of the track; a quicker dot close behind pulls out to an outside lane when it is free and comes back in once clear, about 13 passes a minute; one that drops back closes up again, so the three stay together.
+*Touches:* `scripts/sport-icons.js`.
+
+## 2026-12-03 — Shadows on the sport icons, a test
+
+*Decided by UV, as a test ("prepare to undo"):* hard shadows that cost little ("not right across the page"), moving with the page's light, cast only by what has height: a court's glass and cage, each by its real height (the glass has cage above it, so it casts further than the cage alone), and its net; a table's cushions, onto the cloth only, and its balls; the racing dots only. The padel ball's shadow moves away from it as it rises. Lower light, so longer shadows ("a bit further", twice). Not fully opaque, and over the markings on the ground or cloth, which show through.
+*Replaces:* "no shadows" in "The moving sport icons" (above), on this page while the test lasts.
+*Rejected:* one hard shadow under each whole icon (built first).
+*Claude's, detail:* the padel players cast too (they stand 1.8 m); the ball's shadow is the ball's size on the ground, set apart from it by its height and meeting it at the bounce. Heights as shares of the page's shadow: cushion 0.2, ball 0.16, car 0.14, and 0.13 a metre on the court: the back wall and each side's first 2 m panel 4 m (3 m of glass, 1 m of cage), the lower step 3 m (2 m and 1 m), the cage alone 3 m, the net 0.9 m. The light's lowness is one number, `LOW` (now twice those). The shadows are black at 35% in the dark theme, 16% in the light. The net's shadow fades with the net in a banner, and is edged 4px wide so it stays prominent (UV) even when the light falls along the net. Under less motion the dots' shadows go with the dots; the walls' and cushions' stay. Undo: `SHADOWS = false` in `sandbox-manage.js`.
+*Touches:* `scripts/sport-icons.js`, `stylesheets/sport-icons.css`, `scripts/sandbox-manage.js`.
+
 ## 2026-12-03 — The switch as soon as the work is proved
 
 *Decided by UV:* "NOW! We are switching now." Steps 3 to 5 (the move, the functions, the pages) are built straight away, one after the other, and production switches the moment they pass their checks. "The site should be functional after we are done."
