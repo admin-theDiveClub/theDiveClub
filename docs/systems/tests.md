@@ -12,6 +12,7 @@ How the database is tested. Set up 23 Oct 2026, replacing the scratch databases 
 | Run one file | `npx supabase test db supabase/tests/<file>` | Local only |
 | Check local still matches production | `supabase/scripts/schema-fingerprint.sql`, run on both | Production read-only |
 | Every test again with the competitions mirror's check at its end (until the functions have moved, RD1 step 4) | `python -I tools/competitions-move/mirror-tests.py` | Local only |
+| A step 4 area's functions give the same answers on production's data: every account, every row, before its migration and after | Load a backup (`tools/competitions-move/load-backup.py` says how; then the move with `psql -1`), then `tools/competitions-move/compare-reads.sql` with `-v label=before`, the area's migration with `psql -1`, and again with `-v label=after` (the file's header has the commands). Delete the load after | Local only |
 
 Docker must be running. On the Mac (from 12 Nov) that is **OrbStack** (`brew install --cask orbstack`, chosen by UV over Docker Desktop as lighter and quieter); open the app and the `docker` command works. On the old Windows laptop it was Docker Desktop (23 Oct). **Never add `--linked` to `db reset` or `test db`**: that runs against production, which has no rollback.
 

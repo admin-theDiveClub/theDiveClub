@@ -296,6 +296,21 @@ begin
 			(select coalesce(sum(cardinality(t.tables)), 0) from public.tbl_tournaments t
 				where exists (select 1 from played_at pa where pa.competition_id = t.id)),
 			(select count(*) from public.tbl_stage_tables)
+		-- The rules lookups read the new tables (step 4 stage 2, area 1): the
+		-- version 3 ruleset they rebuild is the old tables' own.
+		union all select 'a league season''s ruleset, rebuilt',
+			(select count(*) from public.tbl_league_seasons),
+			(select count(*) from public.tbl_league_seasons ls
+				join public.tbl_leagues l on l.id = ls.league_id
+				where private.tdc_rules_for_league_season(ls.id) = l.rules || ls.rules_overrides)
+		union all select 'a tournament''s ruleset, rebuilt',
+			(select count(*) from public.tbl_tournaments),
+			(select count(*) from public.tbl_tournaments t
+				where private.tdc_rules_for_round(t.id, '-', -1) = t.rules)
+		union all select 'a round''s ruleset, rebuilt',
+			(select count(*) from public.tbl_tournament_round_rules),
+			(select count(*) from public.tbl_tournament_round_rules r
+				where private.tdc_rules_for_round(r.tournament_id, r.bracket, r.round) = r.rules)
 	)
 	select string_agg(name || ' (expected ' || expected || ', got ' || got || ')', '; ' order by name) into v_fail
 	from c where expected is distinct from got;
