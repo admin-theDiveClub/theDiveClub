@@ -33,6 +33,34 @@ Both were copied from production's own catalogue on 23 Oct. If either dashboard 
 
 Run it after anything is changed in a dashboard, or whenever a test result and the live site disagree.
 
+## Backing up production and proving the backup
+
+First done 3 Dec 2026 (RD1 step 1), and done again on the day of the competitions switch. The dump commands are UV's to run: `.claude/settings.local.json` refuses Claude any `npx supabase … --linked` command, on purpose. They only read production; the files hold personal data and go in `private-data/` (git ignores it). In **Git Bash** at the repo root (PowerShell's `mkdir -Force` and `foreach` fail there; on 3 Dec the folder was never made and every dump failed):
+
+```bash
+d=private-data/backup-$(date +%F); mkdir -p $d/storage
+npx supabase db dump --linked --role-only -f $d/roles.sql
+npx supabase db dump --linked -f $d/schema.sql
+npx supabase db dump --linked --data-only --use-copy -f $d/data.sql
+for b in player-avatars league-pictures team-pictures venue-pictures league-documents product-pictures tournament-pictures wallpaper-pictures; do mkdir -p "$d/storage/$b"; npx supabase storage cp -r "ss:///$b" "$d/storage/$b" --experimental --linked; done
+```
+
+No password is asked: the CLI makes a temporary login role. Check the bucket list against `storage.buckets` first; a new bucket must be added to the loop.
+
+**Proving it (Claude):**
+
+| Check | How | 3 Dec |
+|---|---|---|
+| Every table is in `data.sql` | Count the rows of each `COPY` block; compare with production's row counts (MCP, read-only) | 100 tables, 11,739 rows, every one equal. Not in the file, rightly: Supabase's own `auth.schema_migrations` and `storage.migrations`, our migration history (the repo's files), `cron.job` (made by our migrations), `cron.job_run_details` (a log), `vault.secrets` (empty) |
+| Every stored file | Count each bucket's folder against `storage.objects` | 31 files in 8 buckets, equal |
+| The schema | `npx supabase db reset`, then the fingerprint on both sides | Equal except 4 triggers on `storage.buckets` that production's newer Storage service adds; our own 38 triggers hash equal |
+| The data restores | Empty the local tables (`session_replication_role = replica`, `truncate … cascade`), load `data.sql` table by table as `supabase_admin` through `docker exec -i supabase_db_theDiveClub psql`, then compare each table's count and an md5 of all its rows (`set timezone to 'UTC'` on both sides) | **All 65 of our tables identical, row for row**; auth and storage equal in count |
+| Clean up | `npx supabase db reset` (no real data left locally), `npx supabase test db`; delete any scratch copy of the data | Done |
+
+**Version gaps in the local copy, not faults in the backup.** The local stack runs older Supabase services than production, so on 3 Dec it lacked `storage.bucket_lifecycle_states` and `storage.lifecycle_abandoned_artifacts` (both empty) and three auth tables had a newer column in production (`custom_oauth_providers`, `saml_providers`, both empty; `one_time_tokens`, 3 live links). Leave those blocks out of a scratch copy for the local test. A refused `COPY` makes `psql` read its rows as commands and swallow the next table's `COPY` (on 3 Dec, `auth.refresh_tokens`): load the next table alone to prove it. A restore into a real, current Supabase project has none of these gaps.
+
+**Not in any dump, and not touched by migrations:** the edge function secrets and the auth settings (providers, SMTP, redirect URLs). Supabase's own nightly backup (Database › Backups, 7 days on Pro) is the first way back; this dump is the second.
+
 ## Writing a test
 
 One file per area, named `NNN_area.test.sql` so they run in a fixed order. Each is one transaction that ends in `rollback`, so tests never see each other's data:
