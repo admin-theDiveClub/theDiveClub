@@ -157,6 +157,26 @@ select short_number as a_no from public.tbl_matches where id = :'m_a' \gset
 insert into public.tbl_tournament_fixtures (tournament_id, round, position, match_id) values (:'t1', 1, 1, :'m_a');
 insert into public.tbl_tournament_fixtures (tournament_id, round, position) values (:'t1', 1, 2);
 update public.tbl_tournament_fixtures set match_id = :'m_b' where tournament_id = :'t1' and position = 2;
+-- The fixtures' entrants: their matches' players. A fixture holds a match
+-- only once both its sides are known, and the new tables refuse one that
+-- does not (step 4 stage 2). Entered as the draw itself enters them, so the
+-- draw does not follow.
+select set_config('tdc.draw_follow', :'t1', false);
+insert into public.tbl_tournament_entrants (tournament_id, player_id, status)
+select distinct x.tournament_id, p.id, 'confirmed'
+from public.tbl_tournament_fixtures x
+join public.tbl_matches m on m.id = x.match_id
+join public.tbl_players p on p.id in (m.home_player_id, m.away_player_id)
+where x.tournament_id = :'t1'
+	and not exists (select 1 from public.tbl_tournament_entrants e
+		where e.tournament_id = x.tournament_id and e.player_id = p.id);
+update public.tbl_tournament_fixtures x
+set home_entrant_id = h.id, away_entrant_id = a.id
+from public.tbl_matches m, public.tbl_tournament_entrants h, public.tbl_tournament_entrants a
+where x.tournament_id = :'t1' and m.id = x.match_id
+	and h.tournament_id = x.tournament_id and h.player_id = m.home_player_id
+	and a.tournament_id = x.tournament_id and a.player_id = m.away_player_id;
+select set_config('tdc.draw_follow', '', false);
 
 select ok(:'social_no'::bigint >= 1000, 'a social match has a number of four digits or more');
 select is(public.tdc_short_link('match', :'social') ->> 'code', :'social_no', 'and shows it');
@@ -172,6 +192,23 @@ select tests.sign_in(:'dee');
 select public.tdc_create_match(tests.player_of(:'pat'), tests.rules()) as m_c \gset
 select tests.sign_out();
 insert into public.tbl_tournament_fixtures (tournament_id, round, position, match_id) values (:'t1', 1, 3, :'m_c');
+-- Its entrants too, as above.
+select set_config('tdc.draw_follow', :'t1', false);
+insert into public.tbl_tournament_entrants (tournament_id, player_id, status)
+select distinct x.tournament_id, p.id, 'confirmed'
+from public.tbl_tournament_fixtures x
+join public.tbl_matches m on m.id = x.match_id
+join public.tbl_players p on p.id in (m.home_player_id, m.away_player_id)
+where x.tournament_id = :'t1' and x.position = 3
+	and not exists (select 1 from public.tbl_tournament_entrants e
+		where e.tournament_id = x.tournament_id and e.player_id = p.id);
+update public.tbl_tournament_fixtures x
+set home_entrant_id = h.id, away_entrant_id = a.id
+from public.tbl_matches m, public.tbl_tournament_entrants h, public.tbl_tournament_entrants a
+where x.tournament_id = :'t1' and x.position = 3 and m.id = x.match_id
+	and h.tournament_id = x.tournament_id and h.player_id = m.home_player_id
+	and a.tournament_id = x.tournament_id and a.player_id = m.away_player_id;
+select set_config('tdc.draw_follow', '', false);
 select is(public.tdc_short_link('match', :'m_c') ->> 'code', 'T-BC26-3', 'a number is never given out twice');
 
 -- ─── Leagues ───

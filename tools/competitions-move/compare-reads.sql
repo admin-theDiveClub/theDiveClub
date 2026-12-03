@@ -133,6 +133,64 @@ begin
 		insert into cmp.reads (label, fn, uid, args, result)
 		values (v_label, 'my_connect_requests', v_uid, '-',
 			cmp.try('select string_agg(x::text, ''|'') from public.tdc_my_connect_requests() x'));
+
+		-- Area 7: the player's lists, the home page, the feed, the profile,
+		-- short codes.
+		insert into cmp.reads (label, fn, uid, args, result)
+		values
+			(v_label, 'my_leagues', v_uid, '-', cmp.try('select string_agg(x::text, ''|'') from public.tdc_my_leagues(200) x')),
+			(v_label, 'my_tournaments', v_uid, '-', cmp.try('select string_agg(x::text, ''|'') from public.tdc_my_tournaments(200) x')),
+			(v_label, 'my_matches', v_uid, '-', cmp.try('select string_agg(x::text, ''|'' order by x::text) from public.tdc_my_matches(200) x')),
+			(v_label, 'home_cards', v_uid, '-', cmp.try('select public.tdc_home_cards()::text')),
+			(v_label, 'my_active', v_uid, '-', cmp.try('select public.tdc_my_active()::text')),
+			(v_label, 'my_live_matches', v_uid, '-', cmp.try('select public.tdc_my_live_matches(null)::text')),
+			(v_label, 'my_feed', v_uid, '-', cmp.try('select public.tdc_my_feed(200)::text')),
+			(v_label, 'search_leagues', v_uid, '-', cmp.try('select string_agg(x::text, ''|'') from (select * from public.tdc_search_leagues(null, 100) union all select * from public.tdc_search_leagues(''a'', 100, null, ''running'') union all select * from public.tdc_search_leagues(null, 100, null, null, ''singles'') union all select * from public.tdc_search_leagues(null, 100, null, ''finished'', ''team'')) x')),
+			(v_label, 'player_profile', v_uid, 'own', cmp.try('select public.tdc_player_profile(p.id)::text from public.tbl_players p where p.user_id = (select auth.uid())'));
+
+		insert into cmp.reads (label, fn, uid, args, result)
+		select v_label, 'my_live_matches', v_uid, ls.id::text, cmp.try(format('select public.tdc_my_live_matches(%L)::text', ls.id))
+		from public.tbl_league_seasons ls;
+
+		insert into cmp.reads (label, fn, uid, args, result)
+		select v_label, 'venue_competitions', v_uid, v.id::text, cmp.try(format('select public.tdc_venue_competitions(%L)::text', v.id))
+		from public.tbl_venues v;
+
+		insert into cmp.reads (label, fn, uid, args, result)
+		select v_label, 'head_to_head', v_uid, p.id::text, cmp.try(format('select public.tdc_head_to_head(%L)::text', p.id))
+		from public.tbl_players p
+		where v_uid is not null or p.id = (select min(id::text)::uuid from public.tbl_players);
+
+		-- Each kind of thing a link is asked of, and the wrong kind too.
+		insert into cmp.reads (label, fn, uid, args, result)
+		select v_label, 'short_link', v_uid, k.kind || ',' || k.id, cmp.try(format('select public.tdc_short_link(%L, %L)::text', k.kind, k.id))
+		from (
+			select 'match' as kind, id from public.tbl_matches
+			union all select 'tournament', id from public.tbl_tournaments
+			union all select 'league', id from public.tbl_leagues
+			union all select 'season', id from public.tbl_league_seasons
+			union all select 'tournament', id from public.tbl_league_seasons
+			union all select 'season', id from public.tbl_tournaments
+		) k;
+
+		-- Every code there is, inside matches too, and ones that are not.
+		insert into cmp.reads (label, fn, uid, args, result)
+		select v_label, 'resolve_short_code', v_uid, c.code, cmp.try(format('select public.tdc_resolve_short_code(%L)::text', c.code))
+		from (
+			select 'T-' || t.short_code as code from public.tbl_tournaments t where t.short_code is not null
+			union select 'T-' || t.short_code || '-99999' from public.tbl_tournaments t where t.short_code is not null
+			union select 'L-' || l.short_code from public.tbl_leagues l where l.short_code is not null
+			union select 'L-' || l.short_code || '-99999' from public.tbl_leagues l where l.short_code is not null
+			union select 'T-' || t.short_code || '-' || f.match_number from public.tbl_tournament_fixtures f
+				join public.tbl_tournaments t on t.id = f.tournament_id
+				where f.match_number is not null and t.short_code is not null
+			union select 'L-' || l.short_code || '-' || f.match_number from public.tbl_league_fixtures f
+				join public.tbl_league_seasons s on s.id = f.league_season_id
+				join public.tbl_leagues l on l.id = s.league_id
+				where f.match_number is not null and l.short_code is not null
+			union select m.short_number::text from public.tbl_matches m where m.short_number is not null
+			union values ('T-ZZQQ7'), ('L-ZZQQ7'), ('T-ZZQQ7-1'), ('L-ZZQQ7-1'), ('99999999'), ('NOBODY-HERE'), ('')
+		) c;
 	end loop;
 
 	perform set_config('request.jwt.claims', '', true);
@@ -200,6 +258,30 @@ begin
 		('team_limit', private.tdc_team_limit(tm.id)::text),
 		('team_roster', (select string_agg(x::text, '|') from public.tdc_team_roster(tm.id) x))
 	) f(fn, result);
+
+	-- Area 7: a code's status for each thing it could belong to.
+	insert into cmp.reads (label, fn, uid, args, result)
+	select v_label, 'short_code_status', null, k.kind || ',' || k.id || ',' || c.code,
+		cmp.try(format('select public.tdc_short_code_status(%L, %L, %L)', k.kind, k.id, c.code))
+	from (
+		select 'tournament' as kind, id from public.tbl_tournaments
+		union all select 'league', id from public.tbl_leagues
+		union all select 'season', id from public.tbl_league_seasons
+	) k
+	cross join (
+		select t.short_code as code from public.tbl_tournaments t where t.short_code is not null
+		union select l.short_code from public.tbl_leagues l where l.short_code is not null
+		union values ('ZZQQ7'), ('A'), ('TOOLONGCODE'), ('AB-')
+	) c;
+
+	-- Every player's profile, as one account (it differs by viewer only in
+	-- "is_me", which each account's own call above covers).
+	perform set_config('request.jwt.claims',
+		json_build_object('sub', (select min(id::text)::uuid from auth.users), 'role', 'authenticated')::text, true);
+	insert into cmp.reads (label, fn, uid, args, result)
+	select v_label, 'player_profile', null, p.id::text, cmp.try(format('select public.tdc_player_profile(%L)::text', p.id))
+	from public.tbl_players p;
+	perform set_config('request.jwt.claims', '', true);
 end;
 $cmp$;
 

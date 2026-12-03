@@ -12,7 +12,7 @@ The working list for step 4 of the redesign (`competitions.md` §10, STATUS-deta
 | 4. Creating and settings (series, competitions, stages; status, venues, tables, pictures, documents, roles, round rules) | 38 | 43 | |
 | 5. Fixtures and the formats (the schedule, the five draws, progression, Clear result, tables) | 52 | 141 | |
 | 6. Standings (one table builder, one columns table) | 12 | 28 | |
-| 7. Lists, profile, feed, notifications (with short codes, posters and the public reads) | 32 | 81 | |
+| 7. Lists, profile, feed, notifications (with short codes, posters and the public reads) | 32 | 81 | **3 Dec**, the reads shared across the site: `20261203115704` |
 | Kept until step 7 (already knows the new tables (step 2); its old-table parts go when the old tables do) | 1 | 21 | |
 
 ## 1. Permissions and the rules cascade
@@ -48,6 +48,8 @@ The working list for step 4 of the redesign (`competitions.md` §10, STATUS-deta
 ## 7. Lists, profile, feed, notifications
 
 `private.tdc_notify`, `private.tdc_notify_collapsing`, `private.tdc_new_short_code`, `private.tdc_short_code_problem`, `private.tdc_short_target`, `private.tdc_poster_snapshot`, `private.tdc_tournament_poster_row`, `private.tdc_follow_entrants`, `tdc_head_to_head`, `tdc_home_cards`, `tdc_my_active`, `tdc_my_feed`, `tdc_my_leagues`, `tdc_my_live_matches`, `tdc_my_matches`, `tdc_my_tournaments`, `tdc_open_tournaments`, `tdc_player_profile`, `tdc_public_draw`, `tdc_public_league_season`, `tdc_tournament_follow`, `tdc_tournament_history`, `tdc_tournament_poster`, `tdc_tournament_public`, `tdc_publish_poster`, `tdc_unpublish_poster`, `tdc_resolve_short_code`, `tdc_set_short_code`, `tdc_short_code_status`, `tdc_short_link`, `tdc_search_leagues`, `tdc_venue_competitions`
+
+**The reads shared across the site done 3 Dec**, migration `20261203115704_competitions_reads_lists`: `tdc_my_leagues`, `tdc_my_tournaments`, `tdc_home_cards`, `tdc_my_matches`, `tdc_my_active`, `tdc_my_live_matches`, `tdc_my_feed`, `tdc_head_to_head`, `tdc_player_profile`, `tdc_search_leagues`, `tdc_venue_competitions`, `tdc_resolve_short_code`, `tdc_short_link`, `tdc_short_code_status`, `private.tdc_short_target`, `private.tdc_short_code_problem`. A singles season's team of one is shown by its player's name now: its own name is not carried (9 of 28 differed on 3 Dec, e.g. "Julie" for Julian Narsamoolu). Test 066 put a match on a fixture with no entrants; it now enters the match's players, and passes on the old definitions and the new. **Waiting on UV's choice of switch point (STATUS §5):** the competition pages' own reads, `tdc_public_league_season`, `tdc_tournament_follow`, `tdc_tournament_history`, `tdc_tournament_poster` with `private.tdc_poster_snapshot`, `private.tdc_tournament_poster_row`, `tdc_open_tournaments`, `tdc_public_draw`, `tdc_tournament_public`. **Left for (3), the writes:** `private.tdc_notify`, `private.tdc_notify_collapsing`, `private.tdc_new_short_code` (only the writers ask it), `private.tdc_follow_entrants`, `tdc_publish_poster`, `tdc_unpublish_poster`, `tdc_set_short_code`. **Proved on the 3 Dec backup:** 95,443 answers, as every account; 132 different, of three kinds: a team of one's name (9 players), Summer Singles' team count (24 for 25, as area 3), and the order of matches that start at the same moment (a league night's), which has no set order today either; the lists hold the same matches.
 
 ## Kept until step 7
 
