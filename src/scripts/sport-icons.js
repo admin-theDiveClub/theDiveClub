@@ -24,7 +24,9 @@
 //                                 down at that scale, the box it needs turned and
 //                                 stretched so, and how far in from that box's
 //                                 edge (px, along and across) the inner space
-//                                 starts: the bed, the court, the infield
+//                                 starts: the bed, the court, the infield; and
+//                                 round, the radius (px) of that space's rounded
+//                                 ends past it (the infield's bends), 0 if square
 //   TDCSportIcons.keys            the icons' keys, in order
 //   TDCSportIcons.label(key)      a sport's name
 //
@@ -90,12 +92,14 @@ const TDCSportIcons = (() => {
 	// inner: the half-sizes (across, along) of the space inside each, unstretched:
 	// the bed inside the cushions, the court inside its walls, the infield between
 	// the straights. A banner's details go there (Stretched, below). flat: nothing
-	// in it stands up, the track's edges being painted on the ground (Shadows, below)
+	// in it stands up, the track's edges being painted on the ground (Shadows, below).
+	// round: the inner space goes on past its ends in half circles of this radius
+	// (the infield inside the bends), which a page may reach into (measure)
 	const SPORTS = {
 		cue_sports: { label: 'Cue sports', draw: cueSports, inner: [HX, HZ] },
 		snooker: { label: 'Snooker', draw: snooker, inner: [HX, HZ] },
 		padel: { label: 'Padel', draw: padel, inner: [COURT_W, COURT_L] },
-		racing: { label: 'Racing', draw: racing, inner: [OVAL_R - OVAL_W, OVAL_L], flat: true },   // last (UV, 3 Dec)
+		racing: { label: 'Racing', draw: racing, inner: [OVAL_R - OVAL_W, OVAL_L], round: OVAL_R - OVAL_W, flat: true },   // last (UV, 3 Dec)
 	};
 
 	// Each draw(e, f) returns its parts (x right, y down), each a list of lines
@@ -109,6 +113,19 @@ const TDCSportIcons = (() => {
 	const stretchBed = (e, f) => BED.map(([x, y]) => [
 		Math.abs(x) > HX / 2 ? x + Math.sign(x) * f / 2 : x,
 		Math.abs(y) > HZ / 2 ? y + Math.sign(y) * e / 2 : y]);
+	// The pockets' holes (UV, 3 Dec: "the pocket hole", grey with the markings):
+	// each a whole circle, grey on the ground, fading with the markings; the edge,
+	// cushions and pockets alike, stays one line in the primary colour ("the whole
+	// table edge should be the same color") and stands over them, so a hole shows
+	// across its pocket's mouth. The holes are hero.js's: a corner's on the bed's
+	// corner, r 0.9; a middle's just out from the side, r 0.95.
+	const HOLES = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => ({ sx, sy, x: sx * HX, y: sy * HZ, r: 0.9 }))
+		.concat([-1, 1].map((sx) => ({ sx, sy: 0, x: sx * (HX + 0.8), y: 0, r: 0.95 })));
+	const holes = (e, f) => HOLES.map((h) => {
+		const cx = h.x + h.sx * f / 2, cy = h.y + h.sy * e / 2, pts = [];
+		for (let k = 0; k < 32; k++) pts.push([cx + h.r * Math.cos(k * Math.PI / 16), cy + h.r * Math.sin(k * Math.PI / 16)]);
+		return { pts, closed: true };
+	});
 	function cueSports(e, f) {
 		const k = 1 + e / 2 / HZ, kx = 1 + f / 2 / HX, hx = HX + f / 2, bz = BAULK_Z * k, marks = [];
 		const dots = BAULK_DOTS.map((x) => x * kx);
@@ -117,7 +134,7 @@ const TDCSportIcons = (() => {
 		marks.push({ pts: [[from, bz], [hx, bz]] });
 		marks.push({ pts: [[0, -bz - CROSS_LONG], [0, -bz + CROSS_LONG]] });
 		marks.push({ pts: [[-CROSS_SHORT, -bz], [CROSS_SHORT, -bz]] });
-		return { edge: [{ pts: stretchBed(e, f), closed: true }], marks, dots: dots.map((x) => [x, bz]) };
+		return { edge: [{ pts: stretchBed(e, f), closed: true }], marks: marks.concat(holes(e, f)), dots: dots.map((x) => [x, bz]) };
 	}
 	// The D keeps its size, and the spots on it with it
 	function snooker(e, f) {
@@ -130,7 +147,7 @@ const TDCSportIcons = (() => {
 		}
 		return {
 			edge: [{ pts: stretchBed(e, f), closed: true }],
-			marks: [{ pts: [[-hx, sb], [hx, sb]] }, { pts: d }],
+			marks: [{ pts: [[-hx, sb], [hx, sb]] }, { pts: d }].concat(holes(e, f)),
 			dots: [[SN_D, sb], [0, sb], [-SN_D, sb], [0, 0], [0, -HZ / 2 * k], [0, SN_BLACK * k]],
 		};
 	}
@@ -214,6 +231,42 @@ const TDCSportIcons = (() => {
 			'</g><g class="si-draw si-raised">' + p.raised + '</g></g></svg>';
 	}
 
+	// Lifted (UV, 3 Dec: on the Manage page's banner "everything that isn't on the
+	// ground should sit above the content", the QR and words included): what
+	// stands up, the shadows and the moving dots (UV: the shadows over everything
+	// on the ground, the dots on top of all) are drawn instead into a second, see-through
+	// drawing laid exactly over the icon, so a page can put its own content between
+	// the two: the ground and the shadows under it, the rest over it. lift(svgEl,
+	// parent) adds that layer as parent's last child (parent positioned, the icon
+	// at its top-left; by default the icon's own parent) and returns it; called
+	// before play(), so the dots are made in it. shape() and less motion keep both
+	// layers in step.
+	const topOf = new WeakMap();
+	const layers = (svgEl) => (topOf.has(svgEl) ? [svgEl, topOf.get(svgEl)] : [svgEl]);
+	const setStill = (svgEl, on) => layers(svgEl).forEach((el) => el.classList.toggle('si-still', on));
+	function lift(svgEl, parent) {
+		if (topOf.has(svgEl)) return topOf.get(svgEl);
+		const top = document.createElementNS(NS, 'svg');
+		top.setAttribute('class', 'sport-icon si-top');
+		top.dataset.sport = svgEl.dataset.sport;
+		top.setAttribute('viewBox', svgEl.getAttribute('viewBox'));
+		top.setAttribute('aria-hidden', 'true');
+		top.setAttribute('focusable', 'false');
+		top.style.width = svgEl.style.width;
+		top.style.height = svgEl.style.height;
+		const body = svgEl.querySelector('.si-body'), upper = document.createElementNS(NS, 'g');
+		upper.setAttribute('class', 'si-body');
+		if (body.hasAttribute('transform')) upper.setAttribute('transform', body.getAttribute('transform'));
+		// What stands up, and any dots already made (play() called first)
+		upper.appendChild(body.querySelector('.si-raised'));
+		[...body.children].filter((el) => el.classList.contains('si-live')).forEach((el) => upper.appendChild(el));
+		top.appendChild(upper);
+		topOf.set(svgEl, top);
+		setStill(svgEl, svgEl.classList.contains('si-still'));
+		(parent || svgEl.parentNode).appendChild(top);
+		return top;
+	}
+
 	/* ---------- The moving icons (UV, 3 Dec) ----------
 	   Dots only, 4px, in the site's colours: no trails, and shadows only where the
 	   page asks for them (below, "Shadows"). Green is the
@@ -251,7 +304,8 @@ const TDCSportIcons = (() => {
 	function dotEl(svgEl, cls) {
 		const el = document.createElementNS(NS, 'path');
 		el.setAttribute('class', cls + ' si-live');   // si-live: hidden under less motion
-		((svgEl.querySelector && svgEl.querySelector('.si-body')) || svgEl).appendChild(el);
+		const host = topOf.get(svgEl) || svgEl;        // over the page's content when lifted (lift)
+		((host.querySelector && host.querySelector('.si-body')) || host).appendChild(el);
 		return el;
 	}
 	const put = (el, x, y) => el.setAttribute('d', 'M' + n(x) + ' ' + n(y) + 'h0');
@@ -523,7 +577,7 @@ const TDCSportIcons = (() => {
 			step(dt) {
 				if (!shot) hit();
 				shot.t += dt;
-				const s = Math.min(1, shot.t / shot.T);
+				const s = shot.T > 0 ? Math.min(1, shot.t / shot.T) : 1;   // a shot of no length is there at once
 				ball.x = fold(A, shot.x0 + (shot.xu - shot.x0) * s);
 				ball.y = fold(B, shot.y0 + (shot.yu - shot.y0) * s);
 				if (!shot.f) ball.h = 0.9 * (1 - s) + s + 4 * shot.Hv * s * (1 - s);   // a volley, in the air all the way
@@ -672,7 +726,10 @@ const TDCSportIcons = (() => {
 	function frame(now) {
 		raf = 0;
 		if (!wanted()) return;
-		const dt = Math.min((now - last) / 1000, 0.05);
+		// Never below 0: a frame's time is when the frame began, so the first frame
+		// after run() (called from a tap, say) can be stamped before it, and a padel
+		// player standing on its spot then moved by 0 / 0 and was lost for good
+		const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
 		last = now;
 		live.forEach((s) => {
 			if (!s.seen) return;
@@ -686,7 +743,7 @@ const TDCSportIcons = (() => {
 	// Less motion: each icon still, its dots hidden; off again, moving from where it was
 	function motionChanged() {
 		const still = lessMotion();
-		live.forEach((s) => s.svg.classList.toggle('si-still', still));
+		live.forEach((s) => setStill(s.svg, still));
 		if (!still) run();
 	}
 	if (typeof MutationObserver !== 'undefined' && typeof document.documentElement !== 'undefined') {
@@ -726,7 +783,7 @@ const TDCSportIcons = (() => {
 	   One flat colour for every shadow (sport-icons.css, .si-shade), so where two
 	   meet they do not darken. Drawn again when the light moves, and each dot's
 	   with the dot. */
-	const CAST = { cushion: 0.2, ball: 0.16, metre: 0.13, car: 0.14 };
+	const CAST = { cushion: 0.2, pocket: 0.2, ball: 0.16, metre: 0.13, car: 0.14 };   // pocket: its rim over the hole's floor
 	// How low the light is: every shadow this much longer (UV, 3 Dec: "cast a bit
 	// further, like the light source is a bit lower", then "a bit further than now")
 	const LOW = 2;
@@ -758,6 +815,26 @@ const TDCSportIcons = (() => {
 	// What stands still and casts, stretched by e and f, its shadow o (the icon's
 	// units) for each share of the page's: { d, rule, clip, net }, or null. edge:
 	// half the net shadow's edging (sport-icons.css, 4px), in the icon's units
+	// Each pocket's shadow, in its hole only (UV, 3 Dec: "let the pockets cast
+	// shadows into the holes only"): the hole less the hole moved along the shadow
+	// by the rim's height (CAST.pocket), a crescent on the side toward the light.
+	// Two circles of radius r, centres d apart: the hole's arc beyond the moved one
+	// (from a + al round to a - al, al where they cross), then the moved one's arc
+	// back inside the hole
+	function holeShadows(e, f, o) {
+		const dx = o[0] * CAST.pocket, dy = o[1] * CAST.pocket, dist = Math.hypot(dx, dy);
+		if (dist < 1e-6) return '';
+		const a = Math.atan2(dy, dx);
+		return HOLES.map((h) => {
+			const r = h.r, cx = h.x + h.sx * f / 2, cy = h.y + h.sy * e / 2, pts = [];
+			const at = (x, y, t) => [x + r * Math.cos(t), y + r * Math.sin(t)];
+			if (dist >= 2 * r) { for (let k = 0; k < 32; k++) pts.push(at(cx, cy, k * Math.PI / 16)); return pathData({ pts, closed: true }); }
+			const al = Math.acos(dist / (2 * r));
+			for (let k = 0; k <= 24; k++) pts.push(at(cx, cy, a + al + (2 * Math.PI - 2 * al) * k / 24));
+			for (let k = 0; k <= 24; k++) pts.push(at(cx + dx, cy + dy, a + Math.PI + al - 2 * al * k / 24));
+			return pathData({ pts, closed: true });
+		}).join('');
+	}
 	function fixedShadow(key, e, f, o, edge) {
 		const off = (p, h) => [p[0] + o[0] * h, p[1] + o[1] * h];
 		if (key === 'cue_sports' || key === 'snooker') {
@@ -769,6 +846,7 @@ const TDCSportIcons = (() => {
 				d: 'M-1000 -1000H1000V1000H-1000Z' + pathData({ pts: bed.map((p) => off(p, CAST.cushion)), closed: true }),
 				rule: 'evenodd',
 				clip: pathData({ pts: bed, closed: true }),
+				holes: holeShadows(e, f, o),
 			};
 		}
 		if (key === 'padel') {
@@ -799,14 +877,23 @@ const TDCSportIcons = (() => {
 	// table to the cloth, otherwise to the icon's edge, so a shadow can run into
 	// the margin round the drawing and no further (UV, 3 Dec)
 	function shadeFor(s) {
-		const svgEl = s.svg, key = svgEl.dataset.sport, body = svgEl.querySelector('.si-body');
+		// Lifted, the still shadows (cushions, walls, net, pockets) go up too, under
+		// what stands up but over everything on the ground, a page's content
+		// included (UV, 3 Dec: "shadows should be above everything on ground")
+		const svgEl = s.svg, key = svgEl.dataset.sport, top = topOf.get(svgEl);
+		const body = (top || svgEl).querySelector('.si-body');
 		const g = document.createElementNS(NS, 'g');
 		g.setAttribute('class', 'si-shade');
 		body.insertBefore(g, body.querySelector('.si-raised'));
 		const fixed = document.createElementNS(NS, 'path');
 		fixed.setAttribute('class', 'si-cast');
 		g.appendChild(fixed);
-		let net = null;
+		let net = null, holePath = null;
+		if (key === 'cue_sports' || key === 'snooker') {
+			holePath = document.createElementNS(NS, 'path');   // the pockets' shadows, in their holes
+			holePath.setAttribute('class', 'si-cast');
+			g.appendChild(holePath);
+		}
 		if (key === 'padel') {
 			net = document.createElementNS(NS, 'path');
 			net.setAttribute('class', 'si-cast si-cast-net');
@@ -819,7 +906,18 @@ const TDCSportIcons = (() => {
 		defs.appendChild(cp);
 		svgEl.insertBefore(defs, svgEl.firstChild);
 		g.setAttribute('clip-path', 'url(#' + cp.id + ')');
-		s.shade = { g, fixed, clip, net, dots: [], o: [0, 0] };
+		// Lifted, the moving dots' shadows go higher still, over what stands up and
+		// just under the dots (UV, 3 Dec: "the dots animations should always be on
+		// top of everything in the banner")
+		let dg = g;
+		if (top) {
+			const upper = top.querySelector('.si-body');
+			dg = document.createElementNS(NS, 'g');
+			dg.setAttribute('class', 'si-shade');
+			dg.setAttribute('clip-path', 'url(#' + cp.id + ')');
+			upper.insertBefore(dg, upper.querySelector('.si-raised').nextSibling);
+		}
+		s.shade = { g, dg, fixed, clip, net, holes: holePath, dots: [], o: [0, 0] };
 	}
 	// The light's shadow in the icon's own units (turned with it), the still
 	// shadows for it, and the clip: the icon's edge (its viewBox) turned back into
@@ -836,18 +934,19 @@ const TDCSportIcons = (() => {
 		s.shade.fixed.setAttribute('d', fx.d);
 		s.shade.fixed.setAttribute('fill-rule', fx.rule);
 		if (s.shade.net) s.shade.net.setAttribute('d', fx.net);
+		if (s.shade.holes) s.shade.holes.setAttribute('d', fx.holes || '');
 	}
 	// Each dot's shadow: from its point moved by its height `from` to by `to`
 	// (the same for something in the air), as wide as w px. Hidden under less
 	// motion with the dots (si-live)
 	function castDots(s) {
-		const { g, dots, o } = s.shade;
+		const { dg, dots, o } = s.shade;
 		s.casts().forEach((k, i) => {
 			let el = dots[i];
 			if (!el) {
 				el = dots[i] = document.createElementNS(NS, 'path');
 				el.setAttribute('class', 'si-cast-dot si-live');
-				g.appendChild(el);
+				dg.appendChild(el);
 			}
 			el.style.display = k.on === false ? 'none' : '';
 			if (k.on === false) return;
@@ -884,7 +983,7 @@ const TDCSportIcons = (() => {
 		}
 		scale(s);
 		s.draw();
-		svgEl.classList.toggle('si-still', lessMotion());
+		setStill(svgEl, lessMotion());
 		run();
 		return {
 			stop() {
@@ -914,14 +1013,14 @@ const TDCSportIcons = (() => {
 			thin: px * (z.w + 2 * z.pad) / z.S,
 			wide: px * (long * sn + thick * c + 2 * z.pad) / z.S,
 			tall: px * (long * c + thick * sn + 2 * z.pad) / z.S,
-			inset: { along: px * z.inL / z.S, across: px * z.inA / z.S },
+			inset: { along: px * z.inL / z.S, across: px * z.inA / z.S, round: px * (SPORTS[svgEl.dataset.sport].round || 0) / z.S },
 		};
 	}
 	function shape(svgEl, box) {
 		const key = svgEl.dataset.sport, z = size(key);
 		if (!box) {
 			// Back to the icon, at the size the stylesheet gives it
-			svgEl.style.width = svgEl.style.height = '';
+			layers(svgEl).forEach((el) => { el.style.width = el.style.height = ''; });
 			lay(svgEl, key, z.S, z.S, 0, 0, 0);
 			iconPx.delete(svgEl);
 			return { stretch: 0, across: 0 };
@@ -942,20 +1041,21 @@ const TDCSportIcons = (() => {
 			const long = Math.min(sn > 1e-6 ? (w - (z.w + f) * c) / sn : Infinity, c > 1e-6 ? (h - (z.w + f) * sn) / c : Infinity);
 			e = Math.max(0, long - z.h);
 		}
-		svgEl.style.width = box.width + 'px';
-		svgEl.style.height = box.height + 'px';
+		layers(svgEl).forEach((el) => { el.style.width = box.width + 'px'; el.style.height = box.height + 'px'; });
 		lay(svgEl, key, box.width / ppu, box.height / ppu, turn, e, f);
 		return { stretch: e, across: f };
 	}
 	function lay(svgEl, key, w, h, turn, e, f) {
-		svgEl.setAttribute('viewBox', [-w / 2, -h / 2, w, h].map(n).join(' '));
-		const body = svgEl.querySelector('.si-body');
-		if (turn) body.setAttribute('transform', 'rotate(' + n(turn) + ')'); else body.removeAttribute('transform');
+		layers(svgEl).forEach((el) => {
+			el.setAttribute('viewBox', [-w / 2, -h / 2, w, h].map(n).join(' '));
+			const body = el.querySelector('.si-body');
+			if (turn) body.setAttribute('transform', 'rotate(' + n(turn) + ')'); else body.removeAttribute('transform');
+		});
 		const was = drawnAt.get(svgEl) || [0, 0];
 		if (was[0] !== e || was[1] !== f) {
 			const p = paths(key, e, f);
 			svgEl.querySelector('.si-floor').innerHTML = p.floor;
-			svgEl.querySelector('.si-raised').innerHTML = p.raised;
+			(topOf.get(svgEl) || svgEl).querySelector('.si-raised').innerHTML = p.raised;
 			drawnAt.set(svgEl, [e, f]);
 			const s = sceneOf.get(svgEl);
 			if (s && s.stretch) s.stretch(e, f);
@@ -966,6 +1066,7 @@ const TDCSportIcons = (() => {
 
 	return {
 		svg,
+		lift,
 		play,
 		shape,
 		measure,

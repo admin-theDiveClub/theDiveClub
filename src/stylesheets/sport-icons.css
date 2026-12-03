@@ -38,6 +38,10 @@
 .sport-icon .si-ball { stroke: var(--color-primary); }
 .sport-icon .si-cream { stroke: var(--text-primary); }
 .sport-icon .si-grey { stroke: var(--text-muted); }
+/* The lifted layer (TDCSportIcons.lift): what stands up and the moving dots,
+   laid exactly over the icon so a page's content can sit between the two. Its
+   parent is positioned and the icon at its top-left; taps go through it. */
+.sport-icon.si-top { position: absolute; left: 0; top: 0; pointer-events: none; }
 /* Under less motion a moving icon is the still drawing (UV, 3 Dec) */
 .sport-icon.si-still .si-live { display: none; }
 /* Shadows, where the page asks for them (TDCSportIcons.play, "Shadows"; UV's
