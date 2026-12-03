@@ -103,6 +103,36 @@ begin
 			('match_lineup', cmp.try(format('select public.tdc_match_lineup(%L)::text', m.id))),
 			('match_venue_list', cmp.try(format('select public.tdc_match_venue_list(%L)::text', m.id)))
 		) f(fn, result);
+
+		-- Area 3: entities and entries (a list's rows in its own order).
+		insert into cmp.reads (label, fn, uid, args, result)
+		select v_label, f.fn, v_uid, ls.id::text, f.result
+		from public.tbl_league_seasons ls
+		cross join lateral (values
+			('league_join_info', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_league_join_info(%L) x', ls.id))),
+			('league_unplaced', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_league_unplaced(%L) x', ls.id))),
+			('team_join_requests', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_team_join_requests(%L) x', ls.id))),
+			('league_season_entrants', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_league_season_entrants(%L) x', ls.id))),
+			('league_season_rosters', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_league_season_rosters(%L) x', ls.id))),
+			('league_season_teams', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_league_season_teams(%L) x', ls.id))),
+			('search_league_players', cmp.try(format('select string_agg(x::text, ''|'') from (select * from public.tdc_search_league_players(%L, ''an'') union all select * from public.tdc_search_league_players(%L, ''th'')) x', ls.id, ls.id)))
+		) f(fn, result);
+
+		insert into cmp.reads (label, fn, uid, args, result)
+		select v_label, f.fn, v_uid, t.id::text, f.result
+		from (select id from public.tbl_tournaments union all select id from public.tbl_league_seasons) t
+		cross join lateral (values
+			('tournament_entrants', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_tournament_entrants(%L) x', t.id))),
+			('search_entrants', cmp.try(format('select string_agg(x::text, ''|'') from (select * from public.tdc_search_entrants(%L, ''an'') union all select * from public.tdc_search_entrants(%L, ''th'')) x', t.id, t.id))),
+			('my_entry', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_my_entry(%L) x', t.id))),
+			('my_tournament_players', cmp.try(format('select string_agg(x::text, ''|'' order by x::text) from public.tdc_my_tournament_players(%L) x', t.id))),
+			('tournament_buy_ins', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_tournament_buy_ins(%L) x', t.id))),
+			('tournament_connect_requests', cmp.try(format('select string_agg(x::text, ''|'') from public.tdc_tournament_connect_requests(%L) x', t.id)))
+		) f(fn, result);
+
+		insert into cmp.reads (label, fn, uid, args, result)
+		values (v_label, 'my_connect_requests', v_uid, '-',
+			cmp.try('select string_agg(x::text, ''|'') from public.tdc_my_connect_requests() x'));
 	end loop;
 
 	perform set_config('request.jwt.claims', '', true);
@@ -159,6 +189,16 @@ begin
 	cross join lateral (values
 		('side_of_player', private.tdc_side_of_player(mp.match_id, mp.player_id)),
 		('side_in_match', private.tdc_side_in_match(mp.match_id, mp.player_id))
+	) f(fn, result);
+
+	-- Area 3: a team's players and limit.
+	insert into cmp.reads (label, fn, uid, args, result)
+	select v_label, f.fn, null, tm.id::text, f.result
+	from public.tbl_teams tm
+	cross join lateral (values
+		('team_active_players', private.tdc_team_active_players(tm.id)::text),
+		('team_limit', private.tdc_team_limit(tm.id)::text),
+		('team_roster', (select string_agg(x::text, '|') from public.tdc_team_roster(tm.id) x))
 	) f(fn, result);
 end;
 $cmp$;
