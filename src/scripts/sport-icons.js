@@ -721,6 +721,8 @@ const TDCSportIcons = (() => {
 	     feet; the ball apart from itself, further off the higher it is (UV: "move
 	     away from the ball as the ball rises")
 	   - Racing: the dots only
+	   No shadow goes past the icon's edge: it may run into the margin round the
+	   drawing and stops there (UV, 3 Dec), a table's at the cloth's edge.
 	   One flat colour for every shadow (sport-icons.css, .si-shade), so where two
 	   meet they do not darken. Drawn again when the light moves, and each dot's
 	   with the dot. */
@@ -793,8 +795,9 @@ const TDCSportIcons = (() => {
 		}
 		return null;
 	}
-	// The shadow layer, between the ground and what stands up; on a table, clipped
-	// to the cloth
+	// The shadow layer, between the ground and what stands up, and clipped: on a
+	// table to the cloth, otherwise to the icon's edge, so a shadow can run into
+	// the margin round the drawing and no further (UV, 3 Dec)
 	function shadeFor(s) {
 		const svgEl = s.svg, key = svgEl.dataset.sport, body = svgEl.querySelector('.si-body');
 		const g = document.createElementNS(NS, 'g');
@@ -803,33 +806,35 @@ const TDCSportIcons = (() => {
 		const fixed = document.createElementNS(NS, 'path');
 		fixed.setAttribute('class', 'si-cast');
 		g.appendChild(fixed);
-		let clip = null, net = null;
+		let net = null;
 		if (key === 'padel') {
 			net = document.createElementNS(NS, 'path');
 			net.setAttribute('class', 'si-cast si-cast-net');
 			g.appendChild(net);
 		}
-		if (key === 'cue_sports' || key === 'snooker') {
-			const defs = document.createElementNS(NS, 'defs'), cp = document.createElementNS(NS, 'clipPath');
-			cp.id = 'si-cloth-' + (++uid);
-			clip = document.createElementNS(NS, 'path');
-			cp.appendChild(clip);
-			defs.appendChild(cp);
-			svgEl.insertBefore(defs, svgEl.firstChild);
-			g.setAttribute('clip-path', 'url(#' + cp.id + ')');
-		}
+		const defs = document.createElementNS(NS, 'defs'), cp = document.createElementNS(NS, 'clipPath');
+		cp.id = 'si-clip-' + (++uid);
+		const clip = document.createElementNS(NS, 'path');
+		cp.appendChild(clip);
+		defs.appendChild(cp);
+		svgEl.insertBefore(defs, svgEl.firstChild);
+		g.setAttribute('clip-path', 'url(#' + cp.id + ')');
 		s.shade = { g, fixed, clip, net, dots: [], o: [0, 0] };
 	}
-	// The light's shadow in the icon's own units (turned with it), and the still
-	// shadows for it
+	// The light's shadow in the icon's own units (turned with it), the still
+	// shadows for it, and the clip: the icon's edge (its viewBox) turned back into
+	// the drawing's own units, where the shadows are drawn
 	function cast(s) {
 		const t = (s.turn || 0) * Math.PI / 180, c = Math.cos(t), sn = Math.sin(t), ppu = (s.ppu || 1) / LOW;
-		const o = s.shade.o = [(light[0] * c + light[1] * sn) / ppu, (-light[0] * sn + light[1] * c) / ppu];
+		const local = (x, y) => [x * c + y * sn, -x * sn + y * c];
+		const o = s.shade.o = local(light[0] / ppu, light[1] / ppu);
 		const [e, f] = drawnAt.get(s.svg) || [0, 0], fx = fixedShadow(s.svg.dataset.sport, e, f, o, 2 / (s.ppu || 1));
+		const vb = s.svg.viewBox.baseVal, x1 = vb.x + vb.width, y1 = vb.y + vb.height;
+		const edge = [[vb.x, vb.y], [x1, vb.y], [x1, y1], [vb.x, y1]].map((p) => local(p[0], p[1]));
+		s.shade.clip.setAttribute('d', fx && fx.clip ? fx.clip : pathData({ pts: edge, closed: true }));
 		if (!fx) return;
 		s.shade.fixed.setAttribute('d', fx.d);
 		s.shade.fixed.setAttribute('fill-rule', fx.rule);
-		if (s.shade.clip) s.shade.clip.setAttribute('d', fx.clip);
 		if (s.shade.net) s.shade.net.setAttribute('d', fx.net);
 	}
 	// Each dot's shadow: from its point moved by its height `from` to by `to`

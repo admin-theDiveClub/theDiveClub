@@ -6,7 +6,7 @@
 // widened a little to the tables' height). Tapping one shows what choosing it
 // will be like (UV, 3 Dec): the others go (at once, no fade: UV) and it
 // stretches into a banner the width of the page and moves to the top, all at
-// once (UV), its inner lines fading out as the banner's details fade in (UV,
+// once (UV), its inner lines fading to a quarter as the banner's details fade in (UV,
 // 3 Dec; its spots with them, but its moving dots play on: UV, "the animation
 // should not disappear"); tapped again it goes back
 // the same way. Under less motion it changes at once.
@@ -27,15 +27,16 @@
 	const TIME = 800;   // the stretch and the move together, in ms
 	const GAP = 12;     // px between the details and the cushions, walls or track
 	const WIDE = 480;   // px: details this wide or wider sit in a row (landscape)
+	const FADED = 0.25; // how far the markings fade in the banner (UV, 3 Dec: "fade to 25%", not out)
 	// UV's test (3 Dec): hard shadows, cast by what stands up in each icon (a
 	// table's cushions and balls, a court's glass, cage, players and ball, the
 	// racing dots) away from the page's light (sport-icons.js, "Shadows").
 	// false takes them off.
 	const SHADOWS = true;
 
-	// A placeholder picture (UV, 3 Dec: "use an icon as placeholder"): the site's
-	// ring round one of its icons (ring-status.js), drawn still
-	const ring = (icon) => '<svg class="mg-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="40"/>' +
+	// A placeholder picture (UV, 3 Dec: "use an icon as placeholder"): one of the
+	// site's icons (ring-status.js), drawn still, with no ring round it (UV, 3 Dec)
+	const ring = (icon) => '<svg class="mg-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
 		TDCRing.ICONS[icon].strokes.map((d) => '<path d="' + d + '"/>').join('') + '</svg>';
 	const details = () =>
 		'<span class="mg-details" aria-hidden="true" hidden>' +
@@ -87,7 +88,7 @@
 		iconOf.set(svg, Object.assign(box, TDCSportIcons.shape(svg, box)));
 	}
 	// The banner's box: the width of the list, and as tall as the details need
-	// inside the drawing (never less than an icon); no lines, the details shown.
+	// inside the drawing (never less than an icon); the lines faded, the details shown.
 	// dw, dh: the details' own size, laid out for that width
 	function bannerBox(svg, det) {
 		const m = TDCSportIcons.measure(svg), width = list.clientWidth;
@@ -95,7 +96,7 @@
 		det.classList.toggle('is-wide', dw >= WIDE);
 		det.style.width = dw + 'px';
 		const dh = det.offsetHeight;
-		return { turn: 90, width, height: Math.max(iconH, dh + 2 * (m.inset.across + GAP)), marks: 0, detail: 1, dw, dh };
+		return { turn: 90, width, height: Math.max(iconH, dh + 2 * (m.inset.across + GAP)), marks: FADED, detail: 1, dw, dh };
 	}
 	// The markings and spots fade (UV, 3 Dec); the moving dots play on
 	const marks = (svg, o) => { if (o === 1) svg.style.removeProperty('--mg-marks'); else svg.style.setProperty('--mg-marks', String(o)); };
@@ -143,7 +144,7 @@
 			await morph(btn, icon, banner, cA, cB, banner);
 		}
 		TDCSportIcons.shape(svg, banner);
-		marks(svg, 0);
+		marks(svg, FADED);
 		showDetails(svg, det, 1, banner.width, banner.height, banner);
 		btn.classList.add('is-banner');
 		btn.setAttribute('aria-pressed', 'true');

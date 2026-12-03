@@ -1006,9 +1006,10 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 .tdc-card button.mg-sport[hidden] { display: none; }   /* display: flex above would otherwise keep it */
 /* The markings inside a court, table or track, a table's spots and baulk dots
    with them (not its edge, padel's cage, or the moving dots: UV, 3 Dec, "the
-   animation should not disappear"), fade out as it stretches into a banner and
+   animation should not disappear"), fade to a quarter (UV, 3 Dec: "25%") as it
+   stretches into a banner and
    back in as it returns (UV, 3 Dec). The drawing is redrawn every frame of the
-   stretch, so no transition: sandbox-manage.js moves --mg-marks from 1 to 0. */
+   stretch, so no transition: sandbox-manage.js moves --mg-marks from 1 to 0.25 (FADED). */
 .mg-sport .si-draw .si-mark,
 .mg-sport .si-draw .si-dot,
 .mg-sport .si-cast-net { opacity: var(--mg-marks, 1); }   /* the padel net's shadow goes with the net */
@@ -1062,10 +1063,9 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 .mg-person .mg-ring { flex: none; width: 2.25rem; height: 2.25rem; }
 .mg-person-name { display: block; font-size: 0.95rem; color: var(--text-primary); }
 .mg-person-role { display: block; font-size: 0.8rem; color: var(--text-muted); }
-/* The placeholder picture: the site's ring, cream, round one of its icons in the
-   primary colour (ring-status.js), a line as heavy as the ring's */
+/* The placeholder picture: one of the site's icons in the primary colour
+   (ring-status.js), with no ring round it (UV, 3 Dec) */
 .mg-ring { display: block; fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-.mg-ring circle { stroke: var(--text-primary); }
 .mg-ring path { stroke: var(--color-primary); }
 .mg-details.is-wide { flex-direction: row; justify-content: space-between; gap: var(--space-6); text-align: left; }
 .mg-details.is-wide .mg-head { align-items: flex-start; }
