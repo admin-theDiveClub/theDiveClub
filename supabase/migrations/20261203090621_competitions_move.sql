@@ -59,6 +59,9 @@
 --     an entry has no such status, and there were none on 3 Dec.
 --   - tbl_player_connect_requests also names a tournament: it gets
 --     competition_id here (missed by §3.8).
+--   - a league match's side size is the team size frozen in its rules, not
+--     its season's now: the 2 Summer Singles team matches made on 20 Nov,
+--     when it had teams of 5, stay 5 a side (§9.5, "moved as they are").
 --
 -- The checks that prove it are in tools/competitions-move/checks.sql: run on
 -- the rehearsal copy, then on production at the switch.
@@ -488,10 +491,16 @@ set home_entity_id = case m.home_side_kind
 		(select fx.stage_id from public.tbl_fixtures fx where fx.match_id = m.id),
 		(select st.id from public.tbl_stages st where st.competition_id = m.tournament_id and st.position = 1));
 
+-- A league match's shape is its frozen team size; any other's, its
+-- competition's; a social match's, one a side.
 update public.tbl_matches m
 set side_size = coalesce(c.side_size, 1), play = coalesce(c.play, 'singles')
-from (select m2.id, c2.side_size, c2.play from public.tbl_matches m2
-	left join public.tbl_competitions c2 on c2.id = m2.competition_id) c
+from (select m2.id,
+		case when ls.id is not null then greatest(private.tdc_team_size(m2.rules), 1) else c2.side_size end as side_size,
+		case when ls.id is null then c2.play when private.tdc_team_size(m2.rules) > 1 then 'frame_by_frame' else 'singles' end as play
+	from public.tbl_matches m2
+	left join public.tbl_competitions c2 on c2.id = m2.competition_id
+	left join public.tbl_league_seasons ls on ls.id = c2.id) c
 where c.id = m.id;
 
 update public.tbl_deleted_matches d

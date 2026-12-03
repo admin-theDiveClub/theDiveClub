@@ -2,6 +2,8 @@
 
 The working list for step 4 of the redesign (`competitions.md` §10, STATUS-detail RD1): every function that reads or writes the old league and tournament tables or columns on 3 Dec, **245 of them, about 480 KB of SQL**, grouped in the order §10 sets. Done in that order, one area at a time, each area's tests carried over first. Patch each function's text from a freshly reset database, never retype it (CLAUDE.md §9). *Not carried* marks the functions §10 retires. Mark an area done here as it lands; this file is deleted at the switch.
 
+**How they move (Claude's, 3 Dec), so every test passes at every step:** (1) **the mirror** (migration `20261203093325`, built 3 Dec): triggers on the old tables copy every write into the new ones as the move does, proved by `tools/competitions-move/mirror-tests.py` and on the 3 Dec backup (its catch-up changes nothing the move made); (2) **the reads**, area by area below, onto the new tables while today's functions still write the old ones; (3) **the writes**, as §10's new functions replace today's, after which nothing writes the old tables and the mirror goes.
+
 | Area | Functions | KB | Done |
 |---|---|---|---|
 | 1. Permissions and the rules cascade (§6; first, everything else asks these) | 17 | 8 | |

@@ -197,10 +197,13 @@ c(name, expected, got) as (
 			and not exists (select 1 from public.tbl_tournament_fixtures f where f.match_id = m.id)
 			and not exists (select 1 from public.tbl_league_fixtures f where f.match_id = m.id)),
 		(select count(*) from public.tbl_matches m where m.competition_id is null and m.side_size = 1 and m.play = 'singles')
-	union all select 'B matches: side size and play from their competition',
+	union all select 'B matches: side size and play from their competition (a league match''s from its frozen team size)',
 		(select count(*) from public.tbl_matches where competition_id is not null),
 		(select count(*) from public.tbl_matches m join public.tbl_competitions c on c.id = m.competition_id
-			where m.side_size = c.side_size and m.play = c.play)
+			left join public.tbl_league_seasons ls on ls.id = c.id
+			where (ls.id is null and m.side_size = c.side_size and m.play = c.play)
+				or (ls.id is not null and m.side_size = greatest(private.tdc_team_size(m.rules), 1)
+					and m.play = case when private.tdc_team_size(m.rules) > 1 then 'frame_by_frame' else 'singles' end))
 	union all select 'B deleted matches: sides as entities',
 		(select count(*) from public.tbl_deleted_matches),
 		(select count(*) from public.tbl_deleted_matches d

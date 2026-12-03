@@ -33,10 +33,10 @@ while i < len(lines):
 		name = l.split(' ')[1]
 		block = [l]
 		i += 1
-		while lines[i] != '\.':
+		while lines[i] != r'\.':
 			block.append(lines[i])
 			i += 1
-		block.append('\.')
+		block.append(r'\.')
 		if name.startswith('"public".') or name in keep_auth:
 			res.extend(block)
 			tables.append((name, len(block) - 2))

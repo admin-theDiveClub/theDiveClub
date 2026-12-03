@@ -457,7 +457,7 @@ Run on the restored copy before and after, then on production at the switch: row
 
 ## 10. Functions
 
-245 functions touch league or tournament tables (counted 3 Dec; the working list, by area, is `competitions-functions.md`). **Each area's tests are carried over first** (2,548 tests in 131 files on 3 Dec), so behaviour is proved the same before anything changes. The order: the match core, entities and entries, fixtures and the formats, standings, then the lists, profile, feed and notifications. Patch a function's text, never retype it (CLAUDE.md §9).
+245 functions touch league or tournament tables (counted 3 Dec; the working list, by area, and how they move, is `competitions-functions.md`; the mirror that lets them move one area at a time was built 3 Dec). **Each area's tests are carried over first** (2,548 tests in 131 files on 3 Dec), so behaviour is proved the same before anything changes. The order: the match core, entities and entries, fixtures and the formats, standings, then the lists, profile, feed and notifications. Patch a function's text, never retype it (CLAUDE.md §9).
 
 | Area | New | Replaces |
 |---|---|---|

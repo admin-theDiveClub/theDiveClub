@@ -11,6 +11,7 @@ How the database is tested. Set up 23 Oct 2026, replacing the scratch databases 
 | Run every test | `npx supabase test db` | Local only |
 | Run one file | `npx supabase test db supabase/tests/<file>` | Local only |
 | Check local still matches production | `supabase/scripts/schema-fingerprint.sql`, run on both | Production read-only |
+| Every test again with the competitions mirror's check at its end (until the functions have moved, RD1 step 4) | `python -I tools/competitions-move/mirror-tests.py` | Local only |
 
 Docker must be running. On the Mac (from 12 Nov) that is **OrbStack** (`brew install --cask orbstack`, chosen by UV over Docker Desktop as lighter and quieter); open the app and the `docker` command works. On the old Windows laptop it was Docker Desktop (23 Oct). **Never add `--linked` to `db reset` or `test db`**: that runs against production, which has no rollback.
 
