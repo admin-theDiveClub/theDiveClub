@@ -195,3 +195,10 @@ These predate the log. They are recorded here because every one of them is a dec
 *Replaces:* the switch window in `docs/design/competitions.md` §2 row 17 (a Tuesday or Thursday between 17 Dec and 19 Jan), which was Claude's.
 *Rejected:* waiting for 8-Ball Mainstream's break.
 *Touches:* `docs/design/competitions.md` §2; STATUS RD1.
+
+## 2026-12-03 — The switch once the reads have moved
+
+*Decided by UV* (in the hand-back panel): production switches when step 4's second stage passes, every read on the new tables. Today's pages then run on the new tables, while today's functions still write the old ones and the mirror (`20261203093325`) copies each write across, so the old tables stay the record: a wrong read loses nothing and its fix ships. §10's new functions and §11's pages follow one at a time on the live site; the mirror and the old tables go when the last write has moved.
+*Replaces:* "The switch as soon as the work is proved" (above, the same day), which waited for steps 3 to 5.
+*Rejected:* waiting for step 5, the page rebuild.
+*Touches:* `docs/design/competitions.md` §2 row 17, §3.11, §10; `competitions-functions.md`; STATUS RD1.

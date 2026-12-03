@@ -101,7 +101,7 @@ Racing      >  (its disciplines)                   >  (e.g. heats, time trial) >
 | 14 | The 52 "Alice & Bob" records become **pair entities** with the same id and name; the linked accounts become members, and every seat with no account gets a walk-in named from the pair (§9.5) | *Claude's*; the seats **UV**, 3 Dec |
 | 15 | **The 6 frames on pair records are kept**, credited to each pair's two players (§9.5) | **UV**, 3 Dec |
 | 16 | **Nothing real is deleted or changed by the move**: every tournament moves as it stands (Practice tournament and Kat are UV's and real), statuses stay the directors'; the 13 team matches linked to no fixture move as they are | **UV**, 3 Dec |
-| 17 | **The switch as soon as steps 3 to 5 pass their checks** (UV, 3 Dec: "NOW! We are switching now."), built straight through rather than waiting for 8-Ball Mainstream's break; it replaced Claude's window of 17 Dec to 19 Jan | **UV** |
+| 17 | **The switch once every read is on the new tables** (step 4's second stage; UV, 3 Dec): today's pages run on the new tables while today's functions still write the old ones, copied across by the mirror, so the old tables stay the record. §10's new functions and §11's pages then ship one at a time on the live site. It replaced "as soon as steps 3 to 5 pass" (UV, earlier on 3 Dec), which had replaced Claude's window of 17 Dec to 19 Jan | **UV** |
 | 18 | **Sport > Discipline > Format > the rest**: rules are chosen as a tree, and each discipline and format decides the match page's stages, scorecard and input; format is how a match is won; other sports (padel, racing) extend it (§1.1) | **UV** (the tree, what format means); *Claude's, detail* (how it is held) |
 
 UV asked on 3 Dec to move everything that night ("there is no league tonight"). It cannot be done before steps 2 to 5 exist: see the plan page, "Checked 3 Dec".
@@ -289,7 +289,7 @@ Unique `(competition_id, entity_id)`. **A player is in one entry of a competitio
 
 ### 3.11 Dropped
 
-`tbl_leagues`, `tbl_seasons`, `tbl_league_seasons`, `tbl_league_season_entrants`, `tbl_teams`, `tbl_league_fixtures`, `tbl_team_join_requests`, `tbl_league_season_venues`, `tbl_league_standing_columns`, `tbl_league_match_*`, `tbl_tournaments`, `tbl_tournament_entrants`, `tbl_tournament_fixtures`, `tbl_tournament_round_rules`, `tbl_tournament_posters`, `tbl_tournament_venues`, `tbl_tournament_buy_ins`, `tbl_tournament_entrant_scorers`, `tbl_match_side_players`. Old tables are left unwritten for a week or two after the switch, then dropped (step 7).
+`tbl_leagues`, `tbl_seasons`, `tbl_league_seasons`, `tbl_league_season_entrants`, `tbl_teams`, `tbl_league_fixtures`, `tbl_team_join_requests`, `tbl_league_season_venues`, `tbl_league_standing_columns`, `tbl_league_match_*`, `tbl_tournaments`, `tbl_tournament_entrants`, `tbl_tournament_fixtures`, `tbl_tournament_round_rules`, `tbl_tournament_posters`, `tbl_tournament_venues`, `tbl_tournament_buy_ins`, `tbl_tournament_entrant_scorers`, `tbl_match_side_players`. The old tables are written, and mirrored, until the last of today's writes has moved to §10's functions; then they are left unwritten for a week or two and dropped (step 7).
 
 ### 3.12 Storage
 
@@ -469,7 +469,7 @@ Run on the restored copy before and after, then on production at the switch: row
 | Standings | `tdc_competition_table` (one builder, one columns table) | `tdc_league_standings`, `tdc_tournament_table` |
 | Not carried (A5, A6) | | `tdc_card_changes_since_signing`, `tdc_delete_round`, `tdc_fixture_source_candidates`, `tdc_match_squad`, `tdc_unlock_lineup`, `tdc_detach_fixture_match`; `private.tdc_strict_frame_order`, `private.tdc_is_valid_sa_id` (A7) |
 
-`notify-card` reads matches and seats directly (A14): it is updated and redeployed in the same switch. `tdc_cancel_my_top_up` is not part of this and stays.
+`notify-card` reads matches and seats directly (A14): today's match columns are still written after the switch, so it is updated and redeployed when the match core's writes move. `tdc_cancel_my_top_up` is not part of this and stays.
 
 ---
 
