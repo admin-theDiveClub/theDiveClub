@@ -64,7 +64,7 @@
 .points-tune { margin-bottom: var(--space-3); }
 .points-tune > section { min-width: 0; }
 .points-row .tdc-switch,
-.points-flag .tdc-switch { --switch-width: 3.5rem; --switch-height: 2rem; --nm-knob: 1.5rem; }
+/* Its switch is every switch's size (UV, 4 Dec; design.css): no size of its own */
 .points-row .tdc-stepper.is-across { height: 2.25rem; }
 .points-row {
 	display: grid;

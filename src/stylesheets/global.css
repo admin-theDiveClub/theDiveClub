@@ -91,9 +91,13 @@ body::before {
 	inset: 0;
 	z-index: -1;
 	pointer-events: none;
-	background: radial-gradient(circle var(--page-glow-size)
-		at calc(50% + var(--page-light-x, 0px)) calc(-1 * var(--page-light-y, var(--page-glow-rise))),
-		var(--color-primary), var(--bg-base));
+	/* No glow (UV, 3 Dec: "remove the green glow from the page"; "no cream or
+	   green glow as opposite to shadow anywhere (including page edge)"): the
+	   layer stays, plain, so the page edge still paints over it, and the light
+	   still moves for the shadows (page-light.js). It was a radial gradient of
+	   --color-primary into --bg-base, --page-glow-size wide, at
+	   calc(50% + var(--page-light-x, 0px)) calc(-1 * var(--page-light-y, var(--page-glow-rise))). */
+	background: var(--bg-base);
 }
 
 /* The page set into the screen (UV, 29 Oct, an experiment): a hard shadow

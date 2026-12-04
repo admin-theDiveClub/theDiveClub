@@ -11,7 +11,10 @@
 	justify-content: space-between;
 	padding: var(--nav-top) max(1rem, env(safe-area-inset-right, 0px)) 0 max(1rem, env(safe-area-inset-left, 0px));
 	background: var(--bg-base);
-	box-shadow: var(--nm-raised);
+	/* Soft, the one shadow besides the page edge that is (UV, 3 Dec: "nav bar
+	   should also only cast a soft shadow"): the design's shadow at its old
+	   16px blur (--nm-depth), with no light edge, as everywhere */
+	box-shadow: var(--nm-x) var(--nm-y) var(--nm-depth) var(--nm-dark);
 	z-index: 100;
 	transition: transform var(--nav-slide) ease;
 }
@@ -35,10 +38,11 @@
 	border: 0;
 	border-radius: 0 0 var(--radius-md) var(--radius-md);
 	background: var(--bg-base);
-	box-shadow: var(--nm-raised);
+	box-shadow: var(--nm-sunken);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 	color: var(--text-muted);
 	cursor: pointer;
 }
+.nav-peek:active { box-shadow: var(--nm-pressed); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
 .nav-peek[hidden] { display: none; }
 .nav-peek svg {
 	display: block;
@@ -266,7 +270,7 @@ a.nav-menu-row { text-decoration: none; }
 	border: 0;
 	border-radius: var(--radius-pill);
 	background: none;
-	box-shadow: var(--nm-raised-small);
+	box-shadow: var(--nm-sunken-small);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 	color: var(--color-primary);
 	font: inherit;
 	font-weight: 600;
@@ -274,6 +278,7 @@ a.nav-menu-row { text-decoration: none; }
 	white-space: nowrap;
 	cursor: pointer;
 }
+.nav-get-app-go:active { box-shadow: var(--nm-pressed-small); }
 .nav-get-app-x {
 	flex: 0 0 auto;
 	width: 2.25rem;
@@ -481,11 +486,11 @@ body {
 	color: var(--text-primary);
 	font: inherit;
 	text-align: left;
-	box-shadow: var(--nm-raised);
+	box-shadow: var(--nm-sunken);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 	cursor: pointer;
 	-webkit-tap-highlight-color: transparent;
 }
-.nav-account-credit:active { box-shadow: var(--nm-sunken); }
+.nav-account-credit:active { box-shadow: var(--nm-pressed); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
 .nav-account-credit:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .nav-account-credit-venue { color: var(--text-muted); font-size: 0.85rem; }
 .nav-account-credit-value { flex: 1; font-weight: 700; }

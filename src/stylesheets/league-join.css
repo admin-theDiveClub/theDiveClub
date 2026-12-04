@@ -311,12 +311,12 @@
 	text-decoration: none;
 	text-align: center;
 	line-height: 1.2;
-	box-shadow: var(--nm-raised);
+	box-shadow: var(--nm-sunken);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 	cursor: pointer;
 }
 .lj-btn[hidden] { display: none; }
 .tdc-card .lj-btn:active,
-.lj-btn:active { box-shadow: var(--nm-sunken); }
+.lj-btn:active { box-shadow: var(--nm-pressed); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
 .tdc-card .lj-btn-go,
 .lj-btn-go { background: var(--nm-light-colour); color: var(--color-on-primary); }
 .lj-btn:focus-visible { outline: 2px solid var(--nm-light-colour); outline-offset: 2px; }

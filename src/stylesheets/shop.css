@@ -43,10 +43,10 @@
 	color: var(--text-primary);
 	font: inherit;
 	text-align: left;
-	box-shadow: var(--nm-raised);
+	box-shadow: var(--nm-sunken);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 	cursor: pointer;
 }
-.tdc-card button.shop-cat:active { box-shadow: var(--nm-sunken); }
+.tdc-card button.shop-cat:active { box-shadow: var(--nm-pressed); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
 @media (max-width: 39.99rem) {
 	.tdc-card button.shop-cat:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
 	.shop-cat:first-child:nth-last-child(odd) .shop-cat-pic { aspect-ratio: var(--shop-lead-ratio); }
@@ -215,10 +215,10 @@ body:has(.shop-cartbar:not([hidden])) main { padding-bottom: calc(var(--shop-bar
 	color: var(--text-primary);
 	font: inherit;
 	font-size: 1.1rem;
-	box-shadow: var(--nm-raised-small);
+	box-shadow: var(--nm-sunken-small);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 	cursor: pointer;
 }
-.shop-step:active { box-shadow: var(--nm-sunken-small); }
+.shop-step:active { box-shadow: var(--nm-pressed-small); }
 .shop-step.is-plus { color: var(--color-primary); }
 .shop-cart-line.is-off .shop-step { font-size: 0.85rem; }
 .shop-step-n { min-width: 1.5rem; text-align: center; font-weight: 700; }
@@ -247,7 +247,9 @@ body:has(.shop-cartbar:not([hidden])) main { padding-bottom: calc(var(--shop-bar
 	cursor: pointer;
 }
 .cc-way.shop-way small { color: var(--text-muted); font-size: 0.85rem; }
-.cc-way.shop-way.is-on { box-shadow: var(--nm-raised-small), inset 0 0 0 2px var(--color-primary); }
+.cc-way.shop-way.is-on { box-shadow: var(--nm-sunken-small), inset 0 0 0 2px var(--color-primary); }
+.cc-way.shop-way:active { box-shadow: var(--nm-pressed-small); }
+.cc-way.shop-way.is-on:active { box-shadow: var(--nm-pressed-small), inset 0 0 0 2px var(--color-primary); }
 .shop-checkout .shop-pay-said { margin: var(--space-1) var(--space-1) var(--space-3); color: var(--text-muted); font-size: 0.85rem; }
 .shop-checkout .shop-pay-said:empty { display: none; }
 /* Under way, so yellow (docs/ui.md, "State colours"): not enough credits yet. */

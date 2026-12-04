@@ -248,8 +248,9 @@
 	border-radius: var(--nm-field-radius);
 	color: inherit;
 	text-decoration: none;
-	box-shadow: var(--nm-raised);
+	box-shadow: var(--nm-sunken);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 }
+.lc:active { box-shadow: var(--nm-pressed); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
 .lc::before {
 	content: "";
 	position: absolute;
@@ -445,9 +446,10 @@
 	border-radius: var(--nm-field-radius);
 	color: inherit;
 	text-decoration: none;
-	box-shadow: var(--nm-raised);
+	box-shadow: var(--nm-sunken);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 	min-width: 0;
 }
+.league-tile:active { box-shadow: var(--nm-pressed); }
 .lt-strip {
 	flex: none;
 	height: var(--space-1);
@@ -562,22 +564,28 @@
 .cal td { width: 2.4rem; height: 2.4rem; padding: 0; text-align: center; }
 .cal-num { font-size: 0.85rem; color: var(--text-muted); }
 .cal-today .cal-num { color: var(--text-primary); font-weight: 700; text-decoration: underline; }
-.tdc-card .cal button.cal-day {
+/* A day to tap, on a page's card or a pop-up card (.cc, credits-card.css: the
+ * create page's date, sandbox-create.js), which has no button rule of its own */
+:is(.tdc-card, .cc) .cal button.cal-day {
 	position: relative;
 	width: 2rem;
 	height: 2rem;
 	min-height: 0;
 	padding: 0;
 	margin: 0;
+	border: 0;
 	border-radius: var(--radius-round);
+	background: transparent;
+	font-family: inherit;
+	cursor: pointer;
 	color: var(--nm-light-colour);
 	font-size: 0.85rem;
 	font-weight: 700;
 	letter-spacing: 0;
-	box-shadow: var(--nm-raised-small);
+	box-shadow: var(--nm-sunken-small);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 }
-.tdc-card .cal button.cal-day:active { box-shadow: var(--nm-sunken-small); }
-.tdc-card .cal button.cal-day::after {
+:is(.tdc-card, .cc) .cal button.cal-day:active { box-shadow: var(--nm-pressed-small); }
+:is(.tdc-card, .cc) .cal button.cal-day::after {
 	content: "";
 	position: absolute;
 	inset: 0;
@@ -587,7 +595,7 @@
 	pointer-events: none;
 	transition: opacity 0.2s ease;
 }
-.tdc-card .cal button.cal-day.on::after { opacity: 1; }
+:is(.tdc-card, .cc) .cal button.cal-day.on::after { opacity: 1; }
 
 /* Rounds with no date, and a new round, under the calendar. */
 .undated-rounds {
@@ -865,9 +873,9 @@ a.fx-team:focus-visible { outline: 2px solid var(--nm-light-colour); outline-off
 	font-size: 1rem;
 	line-height: 1;
 	letter-spacing: 0;
-	box-shadow: var(--nm-raised-small);
+	box-shadow: var(--nm-sunken-small);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 }
-.tdc-card .fx-tables-line button.fx-table-btn:active { box-shadow: var(--nm-sunken-small); }
+.tdc-card .fx-tables-line button.fx-table-btn:active { box-shadow: var(--nm-pressed-small); }
 
 /* The hairline between one fixture and the next. */
 .fx-table tr.fx-sep td { padding: var(--space-1) 0; border-bottom: 1px solid var(--border-color); }
@@ -1196,12 +1204,12 @@ a.fx-team:focus-visible { outline: 2px solid var(--nm-light-colour); outline-off
 	text-align: center;
 	text-wrap: balance;
 	line-height: 1.2;
-	box-shadow: var(--nm-raised);
+	box-shadow: var(--nm-sunken);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 	cursor: pointer;
 }
 .ls-btn[hidden] { display: none; }
 .tdc-card .ls-btn:active,
-.ls-btn:active { box-shadow: var(--nm-sunken); }
+.ls-btn:active { box-shadow: var(--nm-pressed); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
 .tdc-card .ls-btn-go,
 .ls-btn-go { background: var(--nm-light-colour); color: var(--color-on-primary); }
 .tdc-card .ls-btn-sm,
@@ -1209,10 +1217,10 @@ a.fx-team:focus-visible { outline: 2px solid var(--nm-light-colour); outline-off
 	min-height: 2.25rem;
 	padding: var(--space-1) var(--space-4);
 	font-size: 0.85rem;
-	box-shadow: var(--nm-raised-small);
+	box-shadow: var(--nm-sunken-small);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 }
 .tdc-card .ls-btn-sm:active,
-.ls-btn-sm:active { box-shadow: var(--nm-sunken-small); }
+.ls-btn-sm:active { box-shadow: var(--nm-pressed-small); }
 .ls-btn:focus-visible { outline: 2px solid var(--nm-light-colour); outline-offset: 2px; }
 .ls-btn:disabled { opacity: 0.4; cursor: default; }
 /* Set my lineup / Go to last result say which match under the words (UV,
@@ -1956,7 +1964,7 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 	position: absolute;
 	inset: 0;
 	border-radius: inherit;
-	box-shadow: var(--nm-raised-small), inset 0 0 16px var(--nm-knob-glow);
+	box-shadow: var(--nm-sunken-small), inset 0 0 16px var(--nm-knob-glow);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 	opacity: 0;
 	pointer-events: none;
 	transition: opacity 0.2s ease;
@@ -2429,7 +2437,7 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 }
 /* The switch and the stepper at a table row's size (as the points page's
  * rows): the row is a player, not a setting. */
-.lu-table .tdc-switch { --switch-width: 3.5rem; --switch-height: 2rem; --nm-knob: 1.5rem; }
+/* Its switch is every switch's size (UV, 4 Dec; design.css): no size of its own */
 .lu-table .tdc-stepper.is-across { height: 2.25rem; }
 /* On a phone the team being set up keeps its switch and stepper in view: its
  * initials go (the name is beside them); the numbers scroll sideways, as the
@@ -2652,7 +2660,7 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 .sd-switches[hidden] { display: none; }
 .sd-switch { display: inline-flex; align-items: center; gap: var(--space-1); }
 .tdc-card .sd-switch label { margin: 0; font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
-.sd-switch .tdc-switch { --switch-width: 3rem; --switch-height: 1.75rem; --nm-knob: 1.25rem; }
+/* Its switch is every switch's size (UV, 4 Dec; design.css): no size of its own */
 
 /* The key: a full-width row under the table, its hairline closing it. */
 .tdc-card .sd-key {
@@ -2900,13 +2908,13 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 /* ── Anything that fades ── */
 [data-motion="reduce"] .league-tile::after,
 [data-motion="reduce"] .team-box::after,
-[data-motion="reduce"] .tdc-card .cal button.cal-day::after,
+[data-motion="reduce"] :is(.tdc-card, .cc) .cal button.cal-day::after,
 [data-motion="reduce"] .tdc-card button.cp-view::after,
 [data-motion="reduce"] .team-box > summary::after { transition: none; }
 @media (prefers-reduced-motion: reduce) {
 	:root:not([data-motion="full"]) .league-tile::after,
 	:root:not([data-motion="full"]) .team-box::after,
-	:root:not([data-motion="full"]) .tdc-card .cal button.cal-day::after,
+	:root:not([data-motion="full"]) :is(.tdc-card, .cc) .cal button.cal-day::after,
 	:root:not([data-motion="full"]) .tdc-card button.cp-view::after,
 	:root:not([data-motion="full"]) .team-box > summary::after { transition: none; }
 }
@@ -3279,12 +3287,16 @@ body.has-league-tabmenu #tournament-nav-admin { display: none; }
 	background: color-mix(in srgb, var(--bg-base) 35%, transparent);
 	-webkit-backdrop-filter: blur(12px) saturate(140%);
 	backdrop-filter: blur(12px) saturate(140%);
-	box-shadow: var(--nm-raised), inset 0 1px 0 rgba(255, 255, 255, 0.08),
+	box-shadow: var(--nm-sunken), inset 0 1px 0 rgba(255, 255, 255, 0.08),
 		inset 0 0 14px color-mix(in srgb, var(--color-warning) 35%, transparent);
 	text-decoration: none;
 	cursor: pointer;
 	pointer-events: auto;
 	-webkit-tap-highlight-color: transparent;
+}
+.league-livepill:active {
+	box-shadow: var(--nm-pressed), inset 0 1px 0 rgba(255, 255, 255, 0.08),
+		inset 0 0 14px color-mix(in srgb, var(--color-warning) 35%, transparent);
 }
 /* The other side's name, in words alone, yellow and lit as the icon was (UV, 18 Nov). */
 .league-livepill-text {

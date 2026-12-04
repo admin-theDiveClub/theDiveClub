@@ -61,9 +61,10 @@
   --page-inset-offset: 10px;      /* how far the light pushes it onto the near side: the top, and the side the light is on */
   --page-inset-lean: 6;           /* how much more the light's sideways drift moves it than it truly would (1 is true to life: a pixel or so) */
 
-  --shadow-panel: 0 10px 30px rgba(0, 0, 0, var(--shadow-alpha));
-  --shadow-pic: 0 3px 8px rgba(0, 0, 0, var(--pic-shadow-alpha));
-  --shadow-sunken: inset 0 2px 14px rgba(0, 0, 0, var(--sunken-alpha));
+  /* Hard, no blur (UV, 3 Dec); were 30px, 8px and 14px */
+  --shadow-panel: 0 10px 0 rgba(0, 0, 0, var(--shadow-alpha));
+  --shadow-pic: 0 3px 0 rgba(0, 0, 0, var(--pic-shadow-alpha));
+  --shadow-sunken: inset 0 2px 0 rgba(0, 0, 0, var(--sunken-alpha));
   --scrim: rgba(0, 0, 0, var(--scrim-alpha));
 
   /* A hover that lifts a surface without introducing another colour. Built
@@ -149,7 +150,7 @@
   --match-score-inset-alpha: 0.9; /* the new match page's scores: their inside shadow's strength (stronger than the halves' --page-inset-alpha; UV, 30 Oct) */
   --match-score-inset-reach: 1.5; /* and how far it reaches in, as times the light's offset */
   --match-win-glow-colour: color-mix(in srgb, var(--color-primary) 45%, transparent);   /* the same glow in green, in the special-win buttons */
-  --match-mark-shadow: var(--page-shadow-x, 0px) var(--page-shadow-y, var(--page-inset-offset)) 10px rgba(0, 0, 0, var(--score-drop-alpha));   /* the shadow under the new match page's rings and scores, cast by the light (page-light.js sets the offset); a drop-shadow() and a text-shadow both take it */
+  --match-mark-shadow: var(--page-shadow-x, 0px) var(--page-shadow-y, var(--page-inset-offset)) 0 rgba(0, 0, 0, var(--score-drop-alpha));   /* the shadow under the new match page's rings and scores, cast by the light (page-light.js sets the offset); a drop-shadow() and a text-shadow both take it */
   /* The native calendar icon on a date-and-time field (global.css) */
   --icon-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
 
@@ -272,10 +273,18 @@
    The light's offset (page-light.js) reaches every shadow through these. */
 :root {
   --nm-light-colour: var(--color-primary);
-  --nm-blur: 16px;
-  --nm-shadow-alpha: 1;
+  /* Hard shadows everywhere (UV, 3 Dec: "hard shadows instead of soft (except
+     for page edge)"): no blur, so every shadow built from these is a hard band.
+     Was 16px (UV, 7 Nov). --nm-depth keeps that size for the one shadow that
+     uses it as a distance too (the footer's band, footer.css). */
+  --nm-blur: 0px;
+  --nm-depth: 16px;
+  --nm-shadow-alpha: 0.35;   /* dark theme (UV, 4 Dec: 0.35, from 1); the light theme's is below */
   --nm-lit-colour: var(--nm-light-colour);
-  --nm-lit-alpha: 0.05;
+  /* No light edge opposite a shadow (UV, 3 Dec: "no cream or green glow as
+     opposite to shadow anywhere"): the lit half of every pair is see-through.
+     Was 0.05 (0.8 in the light theme). */
+  --nm-lit-alpha: 0;
   --nm-radius: 26px;           /* a card: current iOS */
   --nm-field: 3.25rem;         /* every field, button, toggle and tab: its height */
   --nm-field-radius: 1.625rem; /* half that: a pill's round end, kept when it grows */
@@ -298,6 +307,40 @@
   --nm-sunken:
     inset var(--nm-x) var(--nm-y) calc(var(--nm-blur) / 2) var(--nm-dark),
     inset calc(var(--nm-x) * -1) calc(var(--nm-y) * -1) calc(var(--nm-blur) / 2) var(--nm-lit);
+  /* A press: everything you can press is set in at rest (--nm-sunken, or
+     -small), so a press sets it in half as far again (UV, 4 Dec: "Deeper inset
+     while pressed") */
+  --nm-pressed:
+    inset calc(var(--nm-x) * 1.5) calc(var(--nm-y) * 1.5) calc(var(--nm-blur) * 0.75) var(--nm-dark),
+    inset calc(var(--nm-x) * -1.5) calc(var(--nm-y) * -1.5) calc(var(--nm-blur) * 0.75) var(--nm-lit);
+  --nm-pressed-small:
+    inset calc(var(--nm-x) * 0.75) calc(var(--nm-y) * 0.75) calc(var(--nm-blur) * 0.375) var(--nm-dark),
+    inset calc(var(--nm-x) * -0.75) calc(var(--nm-y) * -0.75) calc(var(--nm-blur) * 0.375) var(--nm-lit);
+  /* The cards' title (credits-card.css, .cc-head h2) and the height of its
+     capitals: the display font's capitals stand 1.09 of its size (measured in
+     WebKit, 4 Dec). The small controls are this tall: a card's back button's
+     frame, a switch, a three-way switch, a tick's well (UV, 4 Dec: the close
+     button's frame "same size as the card heading text"; "The toggle pill should
+     be the same height as the heading text on the cards"). */
+  --card-title: 1.15rem;
+  --card-title-caps: calc(var(--card-title) * 1.09);
+  /* The space under a heading in the display face, from its baseline to the
+     capitals of what follows: a card's title and a banner's event name alike (UV,
+     4 Dec: "Should be same as margin below event name in banner"; then "margin
+     below all heading text should be a little bigger than right now": 16px, from
+     12px) */
+  --heading-gap: var(--space-4);
+  /* A control that small (a third of a field's height): its shadow cut to match,
+     a sixth of the light's offset, or the hard band would cover it */
+  --nm-sunken-tiny:
+    inset calc(var(--nm-x) / 6) calc(var(--nm-y) / 6) calc(var(--nm-blur) / 8) var(--nm-dark),
+    inset calc(var(--nm-x) / -6) calc(var(--nm-y) / -6) calc(var(--nm-blur) / 8) var(--nm-lit);
+  --nm-pressed-tiny:
+    inset calc(var(--nm-x) / 4) calc(var(--nm-y) / 4) calc(var(--nm-blur) / 6) var(--nm-dark),
+    inset calc(var(--nm-x) / -4) calc(var(--nm-y) / -4) calc(var(--nm-blur) / 6) var(--nm-lit);
+  --nm-raised-tiny:
+    calc(var(--nm-x) / 6) calc(var(--nm-y) / 6) calc(var(--nm-blur) / 8) var(--nm-dark),
+    calc(var(--nm-x) / -6) calc(var(--nm-y) / -6) calc(var(--nm-blur) / 8) var(--nm-lit);
   /* A picture's shadow (UV, 24 Nov: "less severe, and let it move less than the
      other shadows on the page"): half the move of the shadow it replaces, and
      drawn at --pic-shade-strength. design.css, "Pictures set into the page". */
@@ -309,7 +352,17 @@
     inset calc(var(--nm-x) / 4) calc(var(--nm-y) / 4) calc(var(--nm-blur) / 8) var(--nm-dark),
     inset calc(var(--nm-x) / -4) calc(var(--nm-y) / -4) calc(var(--nm-blur) / 8) var(--nm-lit);
   --nm-knob-glow: color-mix(in srgb, var(--nm-light-colour) 40%, transparent);
+  /* The colour a switch's pill fills with when on (design.css, Toggles; UV, 4 Dec):
+     the site green, full (UV, 4 Dec: "You should be using the site green inside
+     the toggles") */
+  --switch-fill: var(--color-primary);
+  /* A switch's knob, solid, in the background's colour (UV, 4 Dec: "the actual
+     knob should be solid color"; "put the knob back to the background color") */
+  --switch-knob: var(--bg-base);
   --nm-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2361ffad' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  /* A drop-down's arrow, grey (UV, 4 Dec: "a grey drop-down arrow used for drop
+     downs"): --text-muted written in, as an image cannot read a variable */
+  --nm-arrow-muted: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 /* A squircle at a given radius looks far tighter than iOS's curve at that radius:
    about 1.5 times the radius gives the same corner. Other browsers draw plain 26px. */
@@ -318,8 +371,9 @@
 }
 [data-theme="light"] {
   --nm-shadow-alpha: 0.2;
+  --nm-arrow-muted: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a3' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --nm-lit-colour: white;
-  --nm-lit-alpha: 0.8;
+  --nm-lit-alpha: 0;   /* none (UV, 3 Dec), as in the dark theme; was 0.8 */
   --nm-knob-glow: white;   /* a dark glow reads as a shade */
   --nm-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23594f4f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
@@ -358,7 +412,7 @@
   --shop-lead-ratio: 16 / 9;  /* the leading category card's picture, full width on a phone */
   --shop-hero-ratio: 4 / 3;   /* a product's picture on its card */
   --shop-model-float: 2.5;        /* a 3D model's shadow on the card: how many times a card's offset it falls (how high it floats) */
-  --shop-model-shadow-blur: 14px; /* and how soft it is */
+  --shop-model-shadow-blur: 0px;  /* and how soft it is: hard (UV, 3 Dec); was 14px */
   --shop-model-shadow-alpha: 0.6; /* and how dark */
 }
 

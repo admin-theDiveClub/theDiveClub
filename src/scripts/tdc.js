@@ -1026,11 +1026,66 @@ const TDC = (() => {
 	// How far down it starts and ends: just under the bottom of the screen.
 	const cardBelow = (dlg) => Math.max(0, window.innerHeight - dlg.getBoundingClientRect().top);
 
+	// Close is a bar across the top of every card (UV, 4 Dec: "Replace the cross for
+	// closing cards with a horizontal bar at the top of the card"; .cc-grab,
+	// credits-card.css). A tap closes; so does pulling the card down by it past a
+	// quarter of its height (at most 120px), and short of that it springs back.
+	// Either way the bar presses the card's own Close (hidden, in its head), so a
+	// card that does more on closing still does; a card with none simply closes.
+	// A card that redraws itself whole (the bracket's) gets the bar back at once.
+	function cardGrab(dlg) {
+		const grab = document.createElement('button');
+		grab.type = 'button';
+		grab.className = 'cc-grab';
+		grab.setAttribute('aria-label', 'Close');
+		grab.dataset.noDots = '';
+		const shut = () => {
+			const own = [...dlg.querySelectorAll('.cc-head > .cc-icon[aria-label="Close"]')].find((b) => !b.closest('[hidden]'));
+			if (own) own.click(); else cardClose(dlg);
+		};
+		let drag = null;   // { id, y, dy } while a finger or the mouse holds the bar
+		let dragged = false;
+		grab.addEventListener('pointerdown', (e) => {
+			if (e.button || dlg.tdcSink) return;
+			drag = { id: e.pointerId, y: e.clientY, dy: 0 };
+			dragged = false;
+			grab.setPointerCapture(e.pointerId);
+		});
+		grab.addEventListener('pointermove', (e) => {
+			if (!drag || e.pointerId !== drag.id) return;
+			drag.dy = Math.max(0, e.clientY - drag.y);
+			if (drag.dy > 4) dragged = true;
+			if (dragged) dlg.style.transform = `translateY(${drag.dy}px)`;
+		});
+		const let_go = (e) => {
+			if (!drag || e.pointerId !== drag.id) return;
+			const { dy } = drag;
+			drag = null;
+			if (!dragged) return;   // a tap: the click that follows closes
+			if (e.type === 'pointerup' && dy > Math.min(120, dlg.offsetHeight / 4)) { shut(); return; }
+			dlg.style.transform = '';
+			const ms = cardMs(dlg, '--cc-rise');
+			if (ms) dlg.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: ms / 2, easing: CARD_EASE });
+		};
+		grab.addEventListener('pointerup', let_go);
+		grab.addEventListener('pointercancel', let_go);
+		grab.addEventListener('click', (e) => {
+			if (dragged) { dragged = false; e.preventDefault(); return; }   // a pull already decided
+			shut();
+		});
+		dlg.prepend(grab);
+		new MutationObserver(() => {
+			if (grab.parentNode !== dlg || dlg.firstElementChild !== grab) dlg.prepend(grab);
+		}).observe(dlg, { childList: true });
+	}
+
 	function cardOpen(dlg) {
 		if (!dlg.tdcCard) {
 			dlg.tdcCard = true;
 			dlg.addEventListener('cancel', (e) => { e.preventDefault(); cardClose(dlg); });
+			cardGrab(dlg);
 		}
+		dlg.style.transform = '';
 		const sinking = dlg.tdcSink;
 		if (sinking) {
 			// Opened again while it sinks: it rises again.
@@ -1051,10 +1106,13 @@ const TDC = (() => {
 		if (!dlg.open) return Promise.resolve();
 		if (dlg.tdcSink) return dlg.tdcSinkDone;
 		if (dlg.tdcTurn) dlg.tdcTurn();
+		// From wherever a pull on the bar left it (cardGrab), else from its place.
+		const from = dlg.style.transform || 'none';
+		dlg.style.transform = '';
 		const ms = cardMs(dlg, '--cc-rise');
 		if (!ms) { dlg.close(); return Promise.resolve(); }
 		const opts = { duration: ms, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' };
-		const sink = dlg.animate([{ transform: 'none' }, { transform: `translateY(${cardBelow(dlg)}px)` }], opts);
+		const sink = dlg.animate([{ transform: from }, { transform: `translateY(${cardBelow(dlg)}px)` }], opts);
 		const anims = dlg.tdcSink = [sink, cardDim(dlg, 1, 0, opts)];
 		return dlg.tdcSinkDone = sink.finished.then(() => {
 			if (dlg.tdcSink !== anims) return;   // opened again meanwhile
@@ -1133,6 +1191,6 @@ const TDC = (() => {
 	}
 
 	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, showSupabaseError, getSession, requireSession, safeNext, getMyPlayer, canCreateCompetitions, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
-		get writes() { return writes; }, writeSince, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, leaguePic, tournamentPic, shieldPic, teamPic, playerTeamPic, SHAPES, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
+		get writes() { return writes; }, writeSince, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, leaguePic, tournamentPic, shieldPic, teamPic, playerTeamPic, SHAPES, shaped, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
 		cardOpen, cardClose, cardTurn, cardResize };
 })();

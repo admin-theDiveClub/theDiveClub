@@ -1068,6 +1068,7 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	color: var(--text-primary);
 	overflow-wrap: break-word;
 	text-wrap: balance;
+	margin-bottom: calc(var(--heading-gap) - var(--space-3));   /* the gap under the name a little more than between the other lines (UV, 4 Dec: "margin below all heading text should be a little bigger"; --heading-gap) */
 }
 /* Narrow, the picture as tall as the letters of the name's first line,
    measured (--mg-pic): the shield's shoulders level with their tops and its
@@ -1079,8 +1080,23 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 /* Narrow, the trophy larger in its shield than the site's 58%, so it reads at a
    line's height (UV, 3 Dec: "make frame and icon bigger on mobile") */
 :is(.mg-details:not(.is-wide, .is-zoned), .mg-details.is-padel) .mg-pic .tdc-shaped > svg:not(.tdc-shade) { width: 75%; height: 75%; }
-.mg-series { font-size: 0.9rem; color: var(--text-muted); text-box: trim-both cap alphabetic; }
+.mg-series,
+.mg-when { font-size: 0.9rem; color: var(--text-muted); text-box: trim-both cap alphabetic; }   /* the date and time as the series (UV, 4 Dec) */
 .mg-venue { font-size: 0.9rem; color: var(--color-primary); text-box: trim-both cap alphabetic; }
+/* The clock before the date and time, the size and place of the pin before the
+   venues (design.css, .venue-mark), each in its line's colour: the clock grey,
+   the pin green (UV, 4 Dec; sandbox-create.js, clockMark). Taller than the
+   capitals, they overhang the trimmed line. */
+.mg-mark {
+	display: inline-grid;
+	place-items: center;
+	width: 1.2em;
+	height: 1.2em;
+	margin-right: 0.3em;
+	vertical-align: -0.25em;
+}
+.mg-mark > svg { width: 100%; height: 100%; }
+.mg-whole { white-space: nowrap; }   /* a mark with the words after it, and the time, never broken (sandbox-create.js, marked) */
 .mg-directors { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 .mg-person { display: flex; align-items: center; gap: var(--space-2); }
 .mg-person .mg-ring { flex: none; width: 2.25rem; height: 2.25rem; }
@@ -1134,22 +1150,237 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 .mg-details.is-zoned .mg-head { position: absolute; padding: 0 var(--mg-qr-room, 0px) 0 0; }   /* the room: a table's QR under the name */
 /* A table's name runs on over the QR's room, to the far end (UV, 3 Dec) */
 .mg-details.is-zoned:not(.is-padel) .mg-id { margin-right: calc(-1 * var(--mg-qr-room, 0px)); max-width: calc(100% + var(--mg-qr-room, 0px)); }
+/* On a desktop the QR fills the column's height, beside the name, which keeps
+   out of its room (UV, 4 Dec; sandbox-create.js, layTable) */
+.mg-details.is-zoned.is-qr-full .mg-id { margin-right: 0; max-width: 100%; }
 .mg-details.is-zoned .mg-pic { position: absolute; margin: 0; }
 .mg-details.is-zoned .mg-qr { right: auto; transform: none; }
 .mg-details.is-padel .mg-head { display: contents; }
-.mg-details.is-padel :is(.mg-id, .mg-series, .mg-venue, .mg-directors) { position: absolute; }
+.mg-details.is-padel :is(.mg-id, .mg-series, .mg-when, .mg-venue, .mg-directors) { position: absolute; }
 .mg-details.is-padel .mg-id { align-items: center; }
 .mg-details.is-padel .mg-pic { position: static; }
 .mg-details.is-wide .mg-directors { align-self: end; }
-.mg-details.is-wide .mg-head { grid-template-rows: auto auto auto 1fr; }
+.mg-details.is-wide .mg-head { grid-template-rows: auto auto auto auto 1fr; }
 .mg-details.is-wide .mg-head { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-3); row-gap: var(--space-3); justify-items: start; }
 .mg-details.is-wide .mg-id { display: contents; }
-.mg-details.is-wide .mg-id .mg-pic { grid-column: 1; grid-row: 1 / span 4; align-self: center; }
+.mg-details.is-wide .mg-id .mg-pic { grid-column: 1; grid-row: 1 / span 5; align-self: center; }
 .mg-details.is-wide .mg-event,
 .mg-details.is-wide .mg-series,
+.mg-details.is-wide .mg-when,
 .mg-details.is-wide .mg-venue,
 .mg-details.is-wide .mg-directors { grid-column: 2; }
 /* No line between the venue and the directors (UV, 3 Dec: "remove separator
    lines"; there was one, across the words' column to the QR) */
 
 .tdc-card button.mg-sport:focus-visible { outline: 2px solid var(--color-primary); outline-offset: var(--space-2); border-radius: var(--radius-md); }
+
+/* On the create page each part of the banner that has a card takes the tap
+   (the details pass taps through to the banner on the Manage page) */
+/* Each part of the open banner opens its card (sandbox-create.js) */
+.mg-create .mg-details :is(.mg-pic, .mg-event, .mg-series, .mg-when, .mg-venue, .mg-directors, .mg-qr) { pointer-events: auto; cursor: pointer; }
+/* An official's own picture, or their initials, where the placeholder icon was */
+.mg-face {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: var(--radius-round);
+	overflow: hidden;
+	color: var(--color-primary);
+	font-size: 0.8rem;
+	font-weight: 700;
+}
+.mg-face img { width: 100%; height: 100%; object-fit: cover; }
+/* The QR card: the banner's code as large as the card allows, to show someone */
+.mg-card-qr {
+	width: min(100%, 22rem);
+	aspect-ratio: 1;
+	margin: 0 auto;
+	border-radius: var(--radius-md);
+	background: var(--qr-paper);
+	overflow: hidden;
+}
+.mg-card-qr svg { display: block; width: 100%; height: 100%; }
+/* Create Event's pop-up cards (/sandbox/manage/create/, sandbox-create.js; UV,
+   4 Dec): the shop's card (.cc, credits-card.css), its controls, then Save the
+   card's width. The picture's: the picture as it shows, a shield 8rem tall,
+   with Settings' two buttons centred under it. */
+.mg-card-preview { height: 8rem; margin-bottom: var(--space-4); }
+.mg-card-row { display: flex; justify-content: center; gap: var(--space-3); }
+.cc.mg-card .mg-card-save { margin-top: var(--space-5); }
+/* Co-ordinators (UV, 4 Dec; sandbox-create.js, whoCard): everyone on it in groups
+   by role, a grey line between the groups, each person their picture, name and
+   role with a red cross at the right (every cross on the site is red, ui.md);
+   then the role and the search in one row, the search never narrower than 8rem
+   (a long role is cut short), and Add under them, the whole of adding inside a
+   grey line with its title grey (UV, 4 Dec: "add a grey outline around the add an
+   official section and set \"Add an official\" text to grey"), Add close under
+   the hint (UV, 4 Dec: "make top margin on add button smaller"). */
+.mg-officials { margin-bottom: var(--space-5); }
+.mg-officials[hidden] { display: none; }
+.mg-official-group + .mg-official-group { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--text-muted); }
+.mg-official { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.mg-official + .mg-official { margin-top: var(--space-2); }
+.mg-official .person { padding-left: 0; }   /* in line with the card's words; not a link here, so no wash */
+.mg-official .person:hover { background: none; }
+.cc.mg-card .mg-remove {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: var(--nm-field);
+	height: var(--nm-field);
+	margin: 0 calc((1rem - var(--nm-field)) / 2) 0 0;   /* the cross on the card's edge, its tap area a field's size */
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--color-error);
+	cursor: pointer;
+}
+.mg-remove svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: var(--icon-line); stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.mg-remove svg path { vector-effect: non-scaling-stroke; }
+.mg-add-box { padding: var(--space-4); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
+.mg-add-box .mg-add { margin-bottom: 0; }
+.mg-add-box .pick-results:empty { margin: 0; }   /* no space kept for results not there */
+.mg-add > label { color: var(--text-muted); }
+/* What each role may do, in place of a hint (UV, 4 Dec: "show a table with neat
+   dots"): a power a row in a hint's grey and size, the roles across the top, a
+   green dot where the role may, a green ring where Scores entered by decides,
+   nothing where it may not; the key under it */
+.cc table.mg-roles { width: 100%; margin: var(--space-4) 0 0; border-collapse: collapse; font-size: 0.85rem; color: var(--text-muted); }
+.mg-roles th, .mg-roles td { padding: var(--space-1) 0; border: 0; background: none; font-weight: 400; }
+.mg-roles thead th { width: 3.75rem; padding-bottom: var(--space-2); color: var(--text-primary); font-weight: 600; text-align: center; }
+.mg-roles tbody th { padding-right: var(--space-2); text-align: left; line-height: 1.3; }
+.mg-roles td { text-align: center; vertical-align: middle; }
+.mg-dot { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: var(--radius-round); background: var(--color-primary); vertical-align: middle; }
+.mg-dot.is-some { box-sizing: border-box; background: none; border: 1.5px solid var(--color-primary); }
+.mg-roles-key { margin: var(--space-2) 0 0; }
+.mg-roles-key .mg-dot { margin-right: var(--space-1); vertical-align: 0.05em; }
+.mg-add-row { display: grid; grid-template-columns: minmax(0, auto) minmax(8rem, 1fr); gap: var(--space-4); align-items: end; }
+.cc.mg-card .mg-add-go { margin-top: var(--space-3); }
+/* The date and time (UV, 4 Dec; sandbox-create.js, whenCard): a month of the
+   site's calendar (league.css, .cal) the card's width, its name between the
+   card's round buttons (.cc-icon) for the month before and after, each day the
+   fixtures planner's day to tap with no pill round it (UV, 4 Dec: "remove the
+   pills around each date in the calender"; as the join page's nights,
+   league-join.css), every day grey and only the chosen one green, with no glow
+   (UV, 4 Dec: "all dates on calender in grey", "green text only for selected
+   date rather than pill around"), today underlined; a grey line under the
+   weekdays' names and one between Friday and Saturday, as the join page's
+   calendar has (UV, 4 Dec: "separator between days of week and dates of
+   month", "vertical seperator between weekdays and weekends"); under it
+   the date and the time side by side, each half the card */
+.mg-cal { margin-bottom: var(--space-4); }
+.mg-cal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
+.mg-cal-head .cal-month-name { flex: 1; margin: 0; }
+.mg-cal-head .cc-icon:first-child { margin-left: calc((var(--cc-icon-frame) - var(--nm-field)) / 2); }   /* the frame's edge on the card's, as in the head */
+.mg-cal-head .cc-icon:last-child { margin-right: calc((var(--cc-icon-frame) - var(--nm-field)) / 2); }
+.mg-cal .cal { width: 100%; table-layout: fixed; }
+.mg-cal .cal td { width: auto; }
+.cc .mg-cal .cal button.cal-day,
+.cc .mg-cal .cal button.cal-day:active { box-shadow: none; color: var(--text-muted); }
+.cc .mg-cal .cal button.cal-day.on { color: var(--color-primary); }
+.cc .mg-cal .cal button.cal-day.on::after { opacity: 0; }
+.mg-cal .cal-today button.cal-day { text-decoration: underline; }
+.mg-cal .cal thead th { border-bottom: 1px solid var(--text-muted); }
+.mg-cal .cal :is(th, td):nth-child(6) { border-left: 1px solid var(--text-muted); }
+.mg-when-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.mg-when-row .field { margin-bottom: 0; min-width: 0; }
+/* The disciplines (UV, 4 Dec; sandbox-create.js, drawDisciplines): a card for
+   each with no outline (nothing drawn round it), all in one row under the
+   banner however many there are, each at most 8rem wide and the row centred,
+   each its rack over its name. A rack's frame grey, an icon's line; its balls
+   green, solid or drawn as their outline, and the ball the game is won on grey.
+   Each a button, not drawn as one: the chosen one has a green line round it,
+   one the pointer is over a grey one (UV, 4 Dec), the line always there and
+   clear otherwise, so nothing moves. Two classes deep, to beat design.css's
+   .tdc-card button. */
+.mg-disciplines { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 8rem); justify-content: center; gap: var(--space-3); }
+.tdc-card button.mg-discipline,
+.tdc-card button.mg-discipline:active {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-2);
+	width: auto;
+	min-width: 0;
+	min-height: 0;
+	margin: 0;
+	padding: var(--space-3) var(--space-1);
+	border: 1px solid transparent;
+	border-radius: var(--radius-md);
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	letter-spacing: normal;
+	text-align: center;
+	text-transform: none;
+	cursor: pointer;
+}
+@media (hover: hover) {
+	.tdc-card button.mg-discipline:hover { border-color: var(--text-muted); }
+}
+.tdc-card button.mg-discipline.is-on { border-color: var(--color-primary); }
+.tdc-card button.mg-discipline:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.mg-rack { display: block; width: 4rem; max-width: 100%; height: auto; aspect-ratio: 1; }
+.mg-rack-frame { fill: none; stroke: var(--text-muted); stroke-width: var(--icon-line); stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.mg-ball.is-s { fill: var(--color-primary); }
+.mg-ball.is-o { fill: none; stroke: var(--color-primary); stroke-width: 0.4; }   /* sandbox-create.js, RING */
+.mg-ball.is-g { fill: var(--text-muted); }
+.mg-discipline-name { font-size: 0.9rem; color: var(--text-primary); overflow-wrap: anywhere; }
+/* The format (UV, 4 Dec; sandbox-create.js, drawFormat): a card the page's
+   width, a grey line round it (as the Co-ordinators card's adding), the format's
+   drop-down at its top right, and under it the format drawn small, grey lines
+   only, as tall as 11rem lets it be and centred (formatSvg) */
+.mg-format { box-sizing: border-box; padding: var(--space-4); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
+.mg-format-head { display: flex; justify-content: flex-end; margin-bottom: var(--space-4); }
+.mg-format-pick { width: 15.5rem; max-width: 100%; }   /* the longest name, "Groups then knockout", whole */
+.mg-format-preview { display: block; width: 100%; height: 11rem; }
+.mg-format-preview :is(rect, path) { fill: none; stroke: var(--text-muted); stroke-width: 1px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.mg-format-preview rect.is-fill { fill: color-mix(in srgb, var(--text-muted) 35%, transparent); stroke: none; }
+/* The win condition (UV, 4 Dec; sandbox-create.js, drawWins, winCard): the
+   five in a row, each its name (small, grey) over its number (the display
+   face, as large as the event's name), the numbers level however the names
+   wrap; the chosen one has a grey line round it, the line always there and
+   clear otherwise, so nothing moves. The free-play sign an icon's line, the
+   height of the numbers. On the page the names and numbers are buttons not
+   drawn as buttons (two classes deep, to beat design.css's .tdc-card button);
+   the card shows the same row, words only, over the number's stepper. */
+.mg-wins { max-width: 36rem; margin: 0 auto; }
+.mg-win-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); }
+.mg-win {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-2);
+	min-width: 0;
+	padding: var(--space-3) var(--space-1);
+	border: 1px solid transparent;
+	border-radius: var(--radius-md);
+	text-align: center;
+}
+.mg-win.is-on { border-color: var(--text-muted); }
+.tdc-card button:is(.mg-win-name, .mg-win-value),
+.tdc-card button:is(.mg-win-name, .mg-win-value):active {
+	width: auto;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	letter-spacing: normal;
+	text-transform: none;
+	cursor: pointer;
+}
+.mg-win-name { font-size: 0.8rem; font-weight: 400; line-height: 1.25; color: var(--text-muted); overflow-wrap: anywhere; }
+.tdc-card button.mg-win-name { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); font-family: inherit; }
+.mg-win-value { display: inline-flex; align-items: center; justify-content: center; min-height: 1.5rem; font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; line-height: 1; color: var(--text-primary); }
+.tdc-card button.mg-win-value { font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; color: var(--text-primary); }
+.mg-win-inf { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: var(--icon-line); stroke-linecap: round; stroke-linejoin: round; }
+.mg-win-inf path { vector-effect: non-scaling-stroke; }
+.mg-win-preview { margin-bottom: var(--space-4); }

@@ -498,6 +498,8 @@ Run on the restored copy before and after, then on production at the switch: row
 
 Everything else (home, profile, player, staff, shop, venues) keeps its route and its reads; §11.6 lists the reads whose shape changes underneath.
 
+**4 Dec (UV): no `/competitions/new/` for a tournament, and no page of its own for editing one.** A tournament is created and edited on its own page, in place, through pop-up cards (DECISIONS 4 Dec, "A tournament is created and edited on its own page"; `docs/ui-list.md` items 49 and 50). Being designed on `/sandbox/manage/create/`; the rest of this section is revisited as that design reaches it.
+
 ### 11.2 Redirects
 
 Every old address redirects to the new one with the same id, so shared links and printed QR codes keep working:

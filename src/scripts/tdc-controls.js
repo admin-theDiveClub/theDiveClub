@@ -22,16 +22,16 @@
 // TDCMatchDef, rows re-rendered after a write) is picked up as it arrives.
 //
 // Kinds:
-//   stepper  <input type="number">. The number in a sideways pill, a chevron either
+//   stepper  <input type="number">. The number over a grey line (no pill since UV, 4 Dec), a chevron either
 //            side (UV, 7 Nov: never upright). A chevron disappears at its limit
-//            (min / max) and the pill shrinks with it. Hold a chevron to keep
+//            (min / max) and the line shortens with it. Hold a chevron to keep
 //            going; each new number rolls in. Click the number to type one: it
 //            is selected, so typing replaces it, letters are refused, phones
 //            get the number pad, and Enter or leaving it commits it, pulled
 //            into range. Escape undoes. It sits beside its label.
 //   date     Kept native (UV, 7 Nov): three sideways steppers do not fit a phone, so
-//            a date is the browser's own field in a sunken pill. Nothing to build.
-//   select   <select>. The dropdown (UV, 7 Nov): a sunken pill that is a window on
+//            a date is the browser's own field over a grey line. Nothing to build.
+//   select   <select>. The dropdown (UV, 7 Nov; no pill since 4 Dec, a grey line and arrow): a window on
 //            its words, opening over the options and pushing what is under it down.
 //            It keeps a <select>'s keys. The real select stays, unseen, and is what
 //            a page reads and hears.
@@ -970,6 +970,8 @@ const TDCControls = (() => {
 			button.setAttribute('aria-label', select.getAttribute('aria-label'));
 			list.setAttribute('aria-label', select.getAttribute('aria-label'));
 		}
+		// With no label beside it, its words start at the left (design.css, .is-unlabelled)
+		box.classList.toggle('is-unlabelled', !label);
 
 		// A filter says its label inside the pill, before the selection (UV, 9 Nov).
 		if (label && field && field.classList.contains('drop-joined')) {

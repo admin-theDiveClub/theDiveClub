@@ -245,7 +245,7 @@ const TDCSportIcons = (() => {
 	// layers in step.
 	const topOf = new WeakMap();
 	const layers = (svgEl) => (topOf.has(svgEl) ? [svgEl, topOf.get(svgEl)] : [svgEl]);
-	const setStill = (svgEl, on) => layers(svgEl).forEach((el) => el.classList.toggle('si-still', on));
+	const setStill = (svgEl, on) => layers(svgEl).concat(ballsOf.has(svgEl) ? [ballsOf.get(svgEl)] : []).forEach((el) => el.classList.toggle('si-still', on));
 	function lift(svgEl, parent) {
 		if (topOf.has(svgEl)) return topOf.get(svgEl);
 		const top = document.createElementNS(NS, 'svg');
@@ -266,6 +266,7 @@ const TDCSportIcons = (() => {
 		topOf.set(svgEl, top);
 		setStill(svgEl, svgEl.classList.contains('si-still'));
 		(parent || svgEl.parentNode).appendChild(top);
+		if (ballsOf.has(svgEl)) top.after(ballsOf.get(svgEl));   // the pool table's balls over it (poolScene)
 		return top;
 	}
 
@@ -274,12 +275,14 @@ const TDCSportIcons = (() => {
 	   page asks for them (below, "Shadows"). Green is the
 	   primary colour; cream is the text colour (UV: "cream instead of white"), as
 	   the hero's cue ball, so in the light theme it is the dark text on the cream.
-	   - Cue sports and snooker: two green object balls and the cream cue ball,
+	   - Cue sports: the hero's table, played by the hero's rules and drawn as
+	     its balls are, at their real size (below, "The pool table")
+	   - Snooker: two green object balls and the cream cue ball,
 	     shot as on the hero: the cue ball aimed to pot a ball (the ghost-ball
 	     point, a pocket the ball can enter, nothing in the way), off the cushions,
 	     ball on ball, into a pocket. Once everything stops, a potted ball comes
-	     back: the cue ball in hand behind the baulk line, in the D on snooker,
-	     where a colour goes back on one of the six spots (UV).
+	     back: the cue ball in hand in the D, and a colour on one of the six
+	     spots (UV).
 	     No spin. The balls' size in the physics is the dots' 6px, so they touch
 	     where they look to touch
 	   - Padel: two cream players, each anywhere on their own half (UV, 3 Dec),
@@ -506,6 +509,246 @@ const TDCSportIcons = (() => {
 			},
 			// Each ball's shadow, on the cloth from its foot (Shadows, below)
 			casts: () => balls.map((b) => ({ x: b.x, y: b.y, from: 0, to: CAST.ball, w: BALL_PX, on: b.on })),
+		};
+	}
+
+	/* ---------- The pool table (UV, 3 Dec) ----------
+	   Played by the hero's rules (UV: "Use the same rules for play and table
+	   physics that we used for the hero and banner animations"): pool-sim.js, the
+	   hero's model, plays the table; this draws it. The balls at their real size
+	   against the pockets (UV: "let the dots be adjusted to the pocket sizes we
+	   have (real proportions)"), a ball's width to the hero's 1.8-ball corner mouth,
+	   and drawn as the hero draws them ("styled like the hero animation"): each
+	   painted pixel by pixel from its rotation, so it turns as it rolls ("show the
+	   spin as they move"). The cue ball see-through with the hero's six yellow
+	   spots (UV, 4 Dec: "White ball in antimation should be transparent with
+	   yellow spots"); one green ball with the stripe, one green with the stripe
+	   cut out, the rest of each see-through. Not the hero's glow or soft shadow
+	   under a ball (UV: "Do not implement the trails or glow or blur
+	   underneath"); a ball casts the icons' hard shadow (Shadows, below). The
+	   hero's trails after all (UV, 4 Dec: "add in the trails to the balls but
+	   don't undraw, just fade the lines away as a whole before shooting again"):
+	   its lines, kept whole, all fading together over the wait before the next
+	   shot and cleared when it is played. A potted ball falls through its
+	   hole, fading, and a new one drops in from above the camera, as on the hero.
+	   The balls are drawn on a canvas laid over the icon (and over its lifted
+	   layer), the icon's size and place, its pixels the screen's. */
+	const CAM_D = 46;                  // hero.js: the camera's height over the cloth, in balls
+	const SPOT_R = 0.28, BAND = 0.40;  // hero.js: a spot's angular radius, half the stripe's angular width
+	const TRAIL_MAX = 600, TRAIL_STEP = 0.06;   // hero.js: a trail's most points, and the least way between two
+	const ballsOf = new WeakMap();
+	const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+	function randomQuat() {
+		const u1 = Math.random(), u2 = Math.random() * Math.PI * 2, u3 = Math.random() * Math.PI * 2;
+		const a = Math.sqrt(1 - u1), b = Math.sqrt(u1);
+		return [a * Math.sin(u2), a * Math.cos(u2), b * Math.sin(u3), b * Math.cos(u3)];
+	}
+	function qMul(a, b) {
+		return [
+			a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+			a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+			a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+			a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+		];
+	}
+	// Any CSS colour as [r, g, b, a] (hero.js, rgba): the browser resolves it, a pixel reads it
+	let probe = null;
+	function rgba(cssValue) {
+		if (!probe) { probe = document.createElement('canvas'); probe.width = probe.height = 1; }
+		const el = document.createElement('span');
+		el.style.color = cssValue;
+		el.style.display = 'none';
+		document.body.appendChild(el);
+		const c = getComputedStyle(el).color;
+		el.remove();
+		const g = probe.getContext('2d', { willReadFrequently: true });
+		g.clearRect(0, 0, 1, 1);
+		g.fillStyle = '#000';
+		g.fillStyle = c;
+		g.fillRect(0, 0, 1, 1);
+		const d = g.getImageData(0, 0, 1, 1).data;
+		return [d[0], d[1], d[2], d[3] / 255];
+	}
+	function poolScene(svgEl) {
+		if (typeof TDCPoolSim === 'undefined') throw new Error('the pool table needs scripts/pool-sim.js, loaded before this.');
+		const sim = TDCPoolSim.create(HX, HZ), R = sim.R;
+		const cv = document.createElement('canvas');
+		cv.className = 'si-balls';
+		cv.setAttribute('aria-hidden', 'true');
+		(topOf.get(svgEl) || svgEl).after(cv);   // over the lifted layer, when there is one (lift moves it there after)
+		ballsOf.set(svgEl, cv);
+		const ctx = cv.getContext('2d');
+		// Each ball's look: the hero's three (spots, stripe, solid), its rotation, and
+		// the small canvas it is painted on, again only when it has turned or changed size
+		const looks = sim.balls.map((b, i) => {
+			const c = document.createElement('canvas');
+			return { kind: ['spots', 'stripe', 'solid'][i], q: randomQuat(), was: b.state, c, g: c.getContext('2d'), size: 0, trail: [] };
+		});
+		let colours = null, theme = null, ppu = 1, placed = '', shotsSeen = sim.shots;
+		function readColours() {
+			theme = document.documentElement.dataset.theme || '';
+			colours = { yellow: rgba('var(--color-warning)'), green: rgba('var(--color-primary)'), grey: rgba('var(--text-muted)') };
+		}
+		// hero.js, spin: the rotation from the slip (wx = -sz / R, wz = sx / R) and side
+		// spin about the vertical, composed in world space
+		function spin(b, l, dt) {
+			const wx = -b.sz / R, wv = b.wy, wz = b.sx / R;
+			const mag = Math.sqrt(wx * wx + wv * wv + wz * wz);
+			if (mag < 1e-3) return;
+			const h = mag * dt / 2, s = Math.sin(h) / mag;
+			const q = qMul([wx * s, wv * s, wz * s, Math.cos(h)], l.q);
+			const m = Math.hypot(q[0], q[1], q[2], q[3]);
+			l.q = [q[0] / m, q[1] / m, q[2] / m, q[3] / m];
+		}
+		// hero.js, paintBall, its features only: rp, the radius in the canvas's pixels;
+		// c and sn, the table's turn on the screen, so the ball is seen as the table is
+		function paint(l, rp, c, sn) {
+			const size = Math.ceil(rp * 2) + 4;
+			if (l.size === size && l.prp === rp && l.pq === l.q && l.pc === c && l.ps === sn && l.pk === colours) return;
+			if (l.size !== size) { l.c.width = l.c.height = size; l.size = size; l.data = l.g.createImageData(size, size); }
+			const d = l.data.data, half = size / 2;
+			// The world to the ball's own frame: the rotation of its conjugate
+			const x = -l.q[0], y = -l.q[1], z = -l.q[2], w = l.q[3];
+			const m00 = 1 - 2 * (y * y + z * z), m01 = 2 * (x * y - z * w), m02 = 2 * (x * z + y * w);
+			const m10 = 2 * (x * y + z * w), m11 = 1 - 2 * (x * x + z * z), m12 = 2 * (y * z - x * w);
+			const m20 = 2 * (x * z - y * w), m21 = 2 * (y * z + x * w), m22 = 1 - 2 * (x * x + y * y);
+			const fc = l.kind === 'spots' ? colours.yellow : colours.green;
+			for (let j = 0; j < size; j++) {
+				const v = (j + 0.5 - half) / rp;
+				for (let i = 0; i < size; i++) {
+					const u = (i + 0.5 - half) / rp, o = (j * size + i) * 4, d2 = u * u + v * v;
+					const cov = clamp01((1 - Math.sqrt(d2)) * rp + 0.5);
+					if (cov <= 0) { d[o + 3] = 0; continue; }
+					const up = Math.sqrt(Math.max(0, 1 - d2)), ew = 1 / (rp * Math.max(up, 0.2));   // ew: a pixel, as an angle on the ball
+					// The surface's normal on the table (up is +y), the screen turned back to it
+					const nx = u * c + v * sn, ny = up, nz = -u * sn + v * c;
+					const bx = m00 * nx + m01 * ny + m02 * nz, by = m10 * nx + m11 * ny + m12 * nz, bz = m20 * nx + m21 * ny + m22 * nz;
+					let f;
+					if (l.kind === 'spots') {
+						// The nearest of the six spots: only one axis can be 0.85 or more
+						f = 0;
+						const axis = Math.max(Math.abs(bx), Math.abs(by), Math.abs(bz));
+						if (axis >= 0.85) f = clamp01((SPOT_R - Math.acos(Math.min(1, axis))) / ew + 0.5);
+					} else {
+						const lat = Math.asin(Math.max(-1, Math.min(1, by)));
+						f = clamp01((BAND - Math.abs(lat)) / ew + 0.5);
+						if (l.kind === 'solid') f = 1 - f;
+					}
+					d[o] = fc[0]; d[o + 1] = fc[1]; d[o + 2] = fc[2];
+					d[o + 3] = 255 * cov * f * fc[3];
+				}
+			}
+			l.g.putImageData(l.data, 0, 0);
+			l.prp = rp; l.pq = l.q; l.pc = c; l.ps = sn; l.pk = colours;
+		}
+		// The canvas over the icon, its size and place (its parent's own coordinates)
+		function place(box) {
+			const op = cv.offsetParent;
+			let ox = -window.scrollX, oy = -window.scrollY;
+			if (op && op !== document.body) {
+				const o = op.getBoundingClientRect();
+				ox = o.left + op.clientLeft - op.scrollLeft; oy = o.top + op.clientTop - op.scrollTop;
+			}
+			const dpr = Math.min(window.devicePixelRatio || 1, 3);
+			const key = [box.left - ox, box.top - oy, box.width, box.height, dpr].map(n).join();
+			if (key === placed) return dpr;
+			placed = key;
+			Object.assign(cv.style, { left: n(box.left - ox) + 'px', top: n(box.top - oy) + 'px', width: n(box.width) + 'px', height: n(box.height) + 'px' });
+			cv.width = Math.round(box.width * dpr); cv.height = Math.round(box.height * dpr);
+			return dpr;
+		}
+		const ORDER = ['drop', 'play', 'fall'];   // hero.js: into the pockets first, then on the cloth, then dropping in
+		return {
+			resize(p) { ppu = p; },
+			// A longer or wider table: the ends, the sides and their pockets go out, and the
+			// balls with them
+			stretch(e, f) {
+				const bx = (HX + f / 2) / sim.HX, bz = (HZ + e / 2) / sim.HZ;
+				sim.table(HX + f / 2, HZ + e / 2, true);
+				looks.forEach((l) => l.trail.forEach((p) => { if (p) { p[0] *= bx; p[1] *= bz; } }));   // the trails go out with the balls
+			},
+			step(dt) {
+				sim.tick(dt);
+				if (sim.shots !== shotsSeen) { shotsSeen = sim.shots; looks.forEach((l) => { l.trail = []; }); }   // a new shot: the old lines gone
+				sim.balls.forEach((b, i) => {
+					const l = looks[i];
+					if (l.was === 'gone' && b.state === 'fall') { l.q = randomQuat(); l.trail.push(null); }   // a new ball (hero.js), its line not joined to the old one
+					l.was = b.state;
+					spin(b, l, dt);
+					// hero.js, trailPush: where a ball on the cloth or going down a pocket has been
+					if ((b.state === 'play' || b.state === 'drop') && (Math.abs(b.vx) > 0.004 || Math.abs(b.vz) > 0.004)) {
+						const T = l.trail, last = T[T.length - 1];
+						if (last && Math.hypot(b.x - last[0], b.z - last[1]) < TRAIL_STEP) return;
+						T.push([b.x, b.z]);
+						if (T.length > TRAIL_MAX) T.shift();
+					}
+				});
+			},
+			draw() {
+				if (!cv.offsetParent && cv.style.left) return;   // hidden (less motion)
+				const box = svgEl.getBoundingClientRect(), vb = svgEl.viewBox.baseVal;
+				if (!box.width || !vb.width) return;
+				if (!colours || theme !== (document.documentElement.dataset.theme || '')) readColours();
+				const dpr = place(box), k0 = box.width / vb.width * dpr;   // the canvas's pixels to one of the table's balls
+				const t = (turnOf.get(svgEl) || 0) * Math.PI / 180, c = Math.cos(t), sn = Math.sin(t);
+				const at = (x, y) => [(x * c - y * sn - vb.x) * k0, (x * sn + y * c - vb.y) * k0];
+				const mid = at(0, 0);
+				ctx.clearRect(0, 0, cv.width, cv.height);
+				// The trails (hero.js, drawTrails): 1px, thinner than the markings' 1.5px (UV,
+				// 4 Dec: "trail lines should be thinner than table markings"), the cue ball's
+				// grey (UV, 4 Dec: "use grey for the cue ball trail") and the others' green,
+				// nothing drawn where a ball is; whole, fading together (sim.fade)
+				const fade = sim.fade;
+				if (fade > 0) {
+					ctx.save();
+					ctx.beginPath();
+					ctx.rect(0, 0, cv.width, cv.height);
+					sim.balls.forEach((b) => {
+						if (b.state !== 'play' && b.state !== 'fall') return;
+						const k = CAM_D / (CAM_D - b.y), p0 = at(b.x, b.z);
+						ctx.moveTo(mid[0] + (p0[0] - mid[0]) * k + R * k0 * k, mid[1] + (p0[1] - mid[1]) * k);
+						ctx.arc(mid[0] + (p0[0] - mid[0]) * k, mid[1] + (p0[1] - mid[1]) * k, R * k0 * k, 0, Math.PI * 2);
+					});
+					ctx.clip('evenodd');
+					ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+					ctx.lineWidth = 1 * dpr;
+					looks.forEach((l) => {
+						if (l.trail.length < 2) return;
+						const col = l.kind === 'spots' ? colours.grey : colours.green, a = (l.kind === 'spots' ? 0.6 : 0.5) * col[3] * fade;
+						ctx.strokeStyle = 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + a.toFixed(3) + ')';
+						ctx.beginPath();
+						let pen = false;
+						l.trail.forEach((pt) => {
+							if (!pt) { pen = false; return; }
+							const q = at(pt[0], pt[1]);
+							if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; }
+						});
+						ctx.stroke();
+					});
+					ctx.restore();
+				}
+				ORDER.forEach((state) => sim.balls.forEach((b, i) => {
+					if (b.state !== state) return;
+					const l = looks[i];
+					// hero.js, drawBall: nearer the camera, larger and further out; fading into
+					// the void below the pocket, appearing at once from above
+					const k = CAM_D / (CAM_D - b.y), p0 = at(b.x, b.z), p = [mid[0] + (p0[0] - mid[0]) * k, mid[1] + (p0[1] - mid[1]) * k];
+					const under = b.y < 0;
+					paint(l, R * k0 * k, c, sn);
+					ctx.save();
+					ctx.globalAlpha = under ? clamp01(1 - b.y / sim.VOID_Y) : clamp01((sim.DROP_H - b.y) / 3);
+					// Through the hole: the table hides whatever is not over it
+					if (under && b.pk) { const h = at(b.pk.x, b.pk.z); ctx.beginPath(); ctx.arc(h[0], h[1], b.pk.r * k0, 0, Math.PI * 2); ctx.clip(); }
+					ctx.drawImage(l.c, p[0] - l.size / 2, p[1] - l.size / 2);
+					ctx.restore();
+				}));
+			},
+			// Each ball's shadow on the cloth from its foot, as wide as the ball; one
+			// dropping in casts it further off the higher it is (Shadows, below)
+			casts: () => sim.balls.map((b) => {
+				const h = b.state === 'fall' ? b.y * CAST.ball / R : 0;
+				return { x: b.x, y: b.z, from: h, to: h + CAST.ball, w: 2 * R * ppu, on: b.state === 'play' || b.state === 'fall' };
+			}),
 		};
 	}
 
@@ -752,7 +995,7 @@ const TDCSportIcons = (() => {
 	}
 
 	const SCENES = {
-		cue_sports: (el) => cueScene(el, false),
+		cue_sports: poolScene,
 		snooker: (el) => cueScene(el, true),
 		padel: padelScene,
 		racing: racingScene,

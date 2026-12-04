@@ -24,24 +24,45 @@
 	.cc { margin: auto; border-radius: var(--radius-lg); padding-bottom: var(--space-5); }
 }
 
-/* ─── The head: back, the title, close ─── */
+/* ─── The head: back, the title, close ───
+   The space under the title is the banner's under the event name (UV, 4 Dec: "Fix
+   spacing below card headings (custom font). Should be same as margin below event
+   name in banner"; sandbox.css, .mg-head): the title trimmed to its capitals and
+   baseline, and --heading-gap under it. When the card starts with words (a label or
+   a paragraph, the first shown in the first block, up to three deep), they are trimmed to
+   their capitals too, so the gap is all the space there is; a field that starts
+   with its box (a drop-down, a text input) keeps its own. The back button takes
+   no more height than the capitals (its tap area overhangs, as it did the card's
+   padding). */
 .cc-head {
 	display: flex;
 	align-items: center;
 	gap: var(--space-2);
-	min-height: var(--nm-field);
-	margin-bottom: var(--space-3);
+	margin-bottom: var(--heading-gap);
 }
+.cc-head + :is(p, label),
+.cc-head + * > :nth-child(1 of :not([hidden])):is(p, label),
+.cc-head + * > :nth-child(1 of :not([hidden])) > :nth-child(1 of :not([hidden])):is(p, label),
+.cc-head + * > :nth-child(1 of :not([hidden])) > :nth-child(1 of :not([hidden])) > :nth-child(1 of :not([hidden])):is(p, label) { text-box: trim-start cap alphabetic; }
 .cc-head h2 {
 	flex: 1;
 	margin: 0;
 	font-family: var(--font-display);
-	font-size: 1.15rem;
+	font-size: var(--card-title);
 	font-weight: 400;
 	line-height: 1.32;
+	text-box: trim-both cap alphabetic;
 }
 .cc-head h2:focus { outline: none; }   /* focused only so opening doesn't ring Close */
+/* Back: the frame as tall as the title's capitals (UV, 4 Dec: "make the frame
+   around the close button on the cards smaller (same size as the card heading
+   text)"; --card-title-caps), drawn by ::before. The button stays a field's size,
+   so it is as easy to tap at the bar (ui.md: tap targets matter more than
+   density), and hangs into the card's padding so the frame's edge meets the
+   title's line. Close is the bar at the top now (.cc-grab, below). */
 .cc-icon {
+	--cc-icon-frame: var(--card-title-caps);
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -53,11 +74,58 @@
 	border-radius: var(--radius-round);
 	background: transparent;
 	color: var(--text-primary);
-	box-shadow: var(--nm-raised-small);
+	font-size: 0.75rem;   /* a ✕ written as a character, the frame's size less its ring */
 	cursor: pointer;
 }
-.cc-icon:active { box-shadow: var(--nm-sunken-small); }
-.cc-icon svg { width: 1.25rem; height: 1.25rem; }
+.cc-icon::before {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: var(--cc-icon-frame);
+	height: var(--cc-icon-frame);
+	border-radius: var(--radius-round);
+	transform: translate(-50%, -50%);
+	box-shadow: var(--nm-sunken-tiny);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer"); tiny, as the frame is */
+	pointer-events: none;
+}
+.cc-icon:active::before { box-shadow: var(--nm-pressed-tiny); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
+.cc-icon svg { width: 0.75rem; height: 0.75rem; }
+.cc-head > .cc-icon:first-child { margin-left: calc((var(--cc-icon-frame) - var(--nm-field)) / 2); }
+.cc-head > .cc-icon { margin-block: calc((var(--cc-icon-frame) - var(--nm-field)) / 2); }
+
+/* Close: a bar across the top of the card (UV, 4 Dec: "Replace the cross for
+   closing cards with a horizontal bar at the top of the card"), put there by
+   TDC.cardOpen: tap it, or pull the card down by it and let go. Thin, and its
+   handle small (UV, 4 Dec: "make the bar at top of cards thinner and handle area
+   smaller as well"): the button is twice the bar's width and a little taller
+   than it, in the card's top padding; the bar is drawn by ::before, grey as a
+   field's line. Each card's own ✕ (a .cc-icon labelled Close) stays in its head,
+   unseen: the bar presses it, so a card that does more on closing still does. */
+.cc-grab {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 5rem;
+	height: var(--space-4);
+	margin: calc(-1 * var(--space-2)) auto 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	cursor: grab;
+	touch-action: none;
+	-webkit-tap-highlight-color: transparent;
+}
+.cc-grab::before {
+	content: "";
+	width: 2.5rem;
+	height: 3px;
+	border-radius: var(--radius-pill);
+	background: var(--text-muted);
+}
+.cc-grab:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.cc-head > .cc-icon[aria-label="Close"] { display: none; }
 
 .cc-venue { margin-bottom: var(--space-4); }
 
@@ -221,8 +289,10 @@
 .cc-way span { flex: 1; }
 .cc-way.is-off { box-shadow: var(--nm-sunken-small); color: var(--text-muted); }
 .cc-way.is-off small { font-size: 0.75rem; }
-.cc-way.is-on { box-shadow: var(--nm-raised-small), inset 0 0 0 2px var(--color-primary); }
+.cc-way.is-on { box-shadow: var(--nm-sunken-small), inset 0 0 0 2px var(--color-primary); }
 .cc-way.is-on svg { color: var(--color-primary); }
+.cc-way:not(.is-off):active { box-shadow: var(--nm-pressed-small); }
+.cc-way.is-on:active { box-shadow: var(--nm-pressed-small), inset 0 0 0 2px var(--color-primary); }
 .cc-pay-go { margin-top: var(--space-3); }
 
 /* ─── 3. The code ─── */

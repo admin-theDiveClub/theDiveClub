@@ -1,0 +1,60 @@
+---
+layout: layout.html
+title: Create Event
+description: "A scratch page for Create Event: where anyone will create their own tournaments and leagues. Not part of the product yet."
+hideLoader: true
+extraStyles:
+  - /stylesheets/league.css
+  - /stylesheets/sandbox.css
+  - /stylesheets/sport-icons.css
+extraScripts:
+  - /scripts/venue-picker.js
+  - /scripts/match-settings.js
+  - /scripts/pool-sim.js
+  - /scripts/sport-icons.js
+  - /scripts/sandbox-create.js
+---
+{% comment %}
+	Create Event's sandbox (UV, 3 Dec: "We are going to start with Create Event";
+	"Create a new page in the manage folder and lets start designing the create
+	page"). A look only: nothing on it is wired to the database. When it becomes
+	real it is the page docs/design/competitions.md §11.1 calls
+	/competitions/new/, built on that page, not ported from this one
+	(CLAUDE.md §9, 30 Oct).
+
+	Copied from /sandbox/manage/, the pool table only (UV, 3 Dec: "Copy over the
+	pool table only"), drawn by scripts/sandbox-create.js: it stretches into the
+	banner when tapped and goes back when tapped again, as there, but its
+	markings stay sharp and at full strength in the banner (UV, 3 Dec: "Remove
+	the blur from the table markings and set markings to 100% opacity"). Its
+	styles are the Manage page's (.mg-*, at the end of sandbox.css). No loading
+	screen (hideLoader; UV, 3 Dec: "Remove the dots loading animation (do not
+	apply to this page)"). Not linked from the nav.
+{% endcomment %}
+
+<div class="tdc-card mg-page mg-create">
+	<h1 class="visually-hidden">Create Event</h1>   <!-- no heading shown, as on the Manage page; kept for screen readers -->
+	<div class="status" id="mg-status" role="status"></div>
+
+	<section class="mg-step" id="mg-sport-step" aria-label="Sport">
+		<div class="mg-sports" id="mg-sports"></div>
+	</section>
+
+	<!-- The win condition under the banner, over the disciplines (UV, 4 Dec),
+	     drawn by sandbox-create.js from TDCMatchDef.WIN_CONDITION -->
+	<section class="mg-step" id="mg-win-step" aria-label="Win condition">
+		<div class="mg-wins" id="mg-wins"></div>
+	</section>
+
+	<!-- The disciplines under it, a card each (UV, 4 Dec), drawn by
+	     sandbox-create.js from TDCMatchDef.DISCIPLINE (match-settings.js) -->
+	<section class="mg-step" id="mg-discipline-step" aria-label="Discipline">
+		<div class="mg-disciplines" id="mg-disciplines"></div>
+	</section>
+
+	<!-- The format under them, a card the page's width with its drop-down and a
+	     preview (UV, 4 Dec), drawn by sandbox-create.js -->
+	<section class="mg-step" id="mg-format-step" aria-label="Format">
+		<div class="mg-format" id="mg-format"></div>
+	</section>
+</div>

@@ -21,9 +21,12 @@ main {
 	   edge, the highlight along its foot, in the design's colours (--nm-dark, --nm-lit),
 	   nothing down its sides. Fixed, not following the light: a shadow that followed it
 	   would draw the banner again at every step of the light, as the masks did. */
+	/* --nm-depth for the distance, --nm-blur for the softness: with no blur (UV,
+	   3 Dec: hard shadows) a hard band of half the depth along the top, and the
+	   spread follows the blur, so nothing shows down the sides either way */
 	box-shadow:
-		inset 0 calc(var(--nm-blur) / 2) calc(var(--nm-blur) / 2) calc(var(--nm-blur) / -2) var(--nm-dark),
-		inset 0 calc(var(--nm-blur) / -2) calc(var(--nm-blur) / 2) calc(var(--nm-blur) / -2) var(--nm-lit);
+		inset 0 calc(var(--nm-depth) / 2) calc(var(--nm-blur) / 2) calc(var(--nm-blur) / -2) var(--nm-dark),
+		inset 0 calc(var(--nm-depth) / -2) calc(var(--nm-blur) / 2) calc(var(--nm-blur) / -2) var(--nm-lit);
 	/* A layer of its own (UV, 16 Nov: it flickered while the light moved): the light
 	   repaints the page round it every 66ms, and without this the banner was drawn
 	   again each time (measured: every paint of the page covered it) */
@@ -145,7 +148,7 @@ a.pt-logo:focus-visible { outline: none; }
 	position: relative;
 	background: var(--bg-base);
 	border-top: 1px solid var(--border-color);
-	box-shadow: 0 -12px 24px -8px rgba(0, 0, 0, var(--sunken-alpha));
+	box-shadow: 0 -4px 0 0 rgba(0, 0, 0, var(--sunken-alpha));   /* hard (UV, 3 Dec): what showed above the footer, as a band; was 0 -12px 24px -8px */
 	padding: var(--space-7) var(--space-5) 0;
 	font-size: 0.95rem;
 	line-height: 1.5;

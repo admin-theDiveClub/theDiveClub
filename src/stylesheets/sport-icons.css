@@ -59,3 +59,8 @@
    still shows when the light falls along the net and its shadow along itself */
 .sport-icon .si-shade .si-cast-net { stroke: #000; stroke-width: 4px; }
 .sport-icon .si-shade .si-cast-dot { stroke: #000; }
+/* The pool table's balls (TDCSportIcons.play, "The pool table"): a canvas laid
+   over the icon, its size and place, set by the script; taps go through it, and
+   under less motion it goes with the dots */
+.si-balls { position: absolute; pointer-events: none; }
+.si-balls.si-still { display: none; }

@@ -71,13 +71,14 @@ body:not(:has(#mv-stage))::before { opacity: 0; }
 .panel { padding: var(--space-5); margin-bottom: var(--space-5); }
 .empty { color: var(--text-muted); font-size: 1rem; }
 
-/* Something you press to open stands up from the card. */
+/* Something you press to open is set into the card (UV, 4 Dec: "let all clickable
+   elements have inner shadow rather than outer"; it stood up until then). */
 .tile-link,
 .match-card {
 	border: 0;
 	border-radius: var(--nm-field-radius);
 	background: transparent;
-	box-shadow: var(--nm-raised);
+	box-shadow: var(--nm-sunken);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 	-webkit-backdrop-filter: none;
 	backdrop-filter: none;
 }
@@ -86,20 +87,22 @@ body:not(:has(#mv-stage))::before { opacity: 0; }
 /* A staff tile says its tier in its heading's colour, not a ring round it. */
 .tile-link.tile-staff,
 .tile-link.tile-admin,
-.tile-link.tile-owner { border: 0; box-shadow: var(--nm-raised); }
+.tile-link.tile-owner { border: 0; box-shadow: var(--nm-sunken); }
 .tile-link.tile-staff { color: var(--text-primary); }
 .tile-link.tile-admin { color: var(--color-primary); }
 .tile-link.tile-owner { color: var(--color-owner); }
 .tile-link .sub { color: var(--text-muted); }
 .match-card:hover,
-.match-card.needs-you { border: 0; box-shadow: var(--nm-raised); }
+.match-card.needs-you { border: 0; box-shadow: var(--nm-sunken); }
+.tile-link:active,
+.match-card:active { box-shadow: var(--nm-pressed); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
 .match-card.needs-you .match-opponent { color: var(--color-primary); }
 
 /* ── Fields ────────────────────────────────────────────────────────── */
 .field { margin-bottom: var(--space-5); }
 .field label {
 	margin-bottom: var(--space-2);
-	padding-left: var(--nm-pad);
+	padding-left: 0;   /* in line with the words, no pill to sit inside (UV, 4 Dec) */
 	color: var(--text-primary);
 	font-size: 1rem;
 	font-weight: 400;
@@ -107,7 +110,7 @@ body:not(:has(#mv-stage))::before { opacity: 0; }
 	text-transform: none;
 }
 .field .hint,
-.field-pair > .hint { margin-top: var(--space-2); padding-left: var(--nm-pad); font-size: 0.85rem; }
+.field-pair > .hint { margin-top: var(--space-2); padding-left: 0; font-size: 0.85rem; }
 .field-pair { margin-bottom: var(--space-5); row-gap: var(--space-5); }
 @media (max-width: 24rem) {
 	.field-pair { grid-template-columns: minmax(0, 1fr); }
@@ -118,45 +121,46 @@ body:not(:has(#mv-stage))::before { opacity: 0; }
 .field-row > .field { margin-bottom: var(--space-5); }
 .set-rule { margin: 0 0 var(--space-5); border: 0; }
 
-/* A typed field, a kept native list, a date: a sunken pill. Not in a table, whose
-   cells are too narrow, nor in the stage. The ring is an outline so that it can fade. */
+/* A typed field, a kept native list, a date: its words over one grey line, no
+   pill (UV, 4 Dec: "No more pills around drop downs and text. Just a simple grey line underneath each input is fine with a grey drop-down arrow used for drop downs. Numeric inputs will also lose the pill around"). Not in a table, whose cells are too narrow, nor in the
+   stage. The line turns the site's colour while it is being typed in. */
 :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="button"], [type="submit"]), select, textarea):where(:not(table *, .mv-stage *)) {
 	width: 100%;
 	min-height: var(--nm-field);
-	padding: var(--space-2) var(--nm-pad);
+	padding: var(--space-2) 0;
 	border: 0;
-	border-radius: var(--radius-pill);
-	outline: 1px solid transparent;
+	border-bottom: 1px solid var(--text-muted);
+	border-radius: 0;
+	outline: none;
 	background: transparent;
 	color: var(--text-primary);
 	font-family: inherit;
 	font-size: 1rem;   /* 16px stops iPhone zooming in on focus */
-	box-shadow: var(--nm-sunken);
-	transition: outline-color 0.2s ease;
+	box-shadow: none;
+	transition: border-color 0.2s ease;
 }
 textarea:where(:not(table *, .mv-stage *)) {
 	display: block;
 	padding-top: var(--space-4);
 	padding-bottom: var(--space-4);
-	border-radius: var(--nm-field-radius);
 	resize: vertical;
 }
 :is(input, select, textarea):where(:not(table *, .mv-stage *))::placeholder { color: var(--text-muted); }
 :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="button"], [type="submit"]), select, textarea):where(:not(table *, .mv-stage *)):focus {
-	outline-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
+	border-bottom-color: var(--color-primary);
 }
 @media (hover: hover) {
 	:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="button"], [type="submit"], :disabled), select:not(:disabled), textarea:not(:disabled)):where(:not(table *, .mv-stage *)):hover {
-		outline-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
+		border-bottom-color: var(--color-primary);
 	}
 }
-/* A kept native list has an arrow of its own, the dropdown's. */
+/* A kept native list has an arrow of its own, the dropdown's, grey (UV, 4 Dec). */
 select:where(:not(table *, .mv-stage *)) {
 	appearance: none;
 	-webkit-appearance: none;
-	padding-right: calc(var(--nm-pad) + 1.5rem);
-	background-image: var(--nm-arrow);
-	background-position: right var(--nm-pad) center;
+	padding-right: 2rem;
+	background-image: var(--nm-arrow-muted);
+	background-position: right center;
 	background-repeat: no-repeat;
 	background-size: 1.25rem;
 }
@@ -199,7 +203,7 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 .field-row > .field.field-beside > .hint { grid-column: 1 / -1; grid-row: 2; }
 
 /* ── The dropdown ──────────────────────────────────────────────────── */
-/* A sunken pill that is a window (tdc-controls.js): the words lie still under the
+/* A window over a grey line (tdc-controls.js; the pill gone, UV 4 Dec): the words lie still under the
    card and show only through it. Closed it opens on the selection and arrow, with the
    field's label on the card beside it. Open it reaches the label and the options,
    chosen one glowing, and pushes what is under it down: the options are laid out once,
@@ -220,10 +224,15 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 	z-index: -1;
 	border-radius: var(--nm-field-radius);
 }
+/* No pill: one grey line under the row, the label's and the selection's, and
+   under the options once open (UV, 4 Dec: "No more pills around drop downs and text. Just a simple grey line underneath each input is fine with a grey drop-down arrow used for drop downs. Numeric inputs will also lose the pill around") */
 .tdc-drop::before {
-	box-shadow: var(--nm-sunken);
-	transition: left var(--nm-drop-time) ease;
+	left: 0;
+	border-bottom: 1px solid var(--text-muted);
+	border-radius: 0;
+	transition: border-color 0.2s ease;
 }
+.tdc-drop:has(.tdc-drop-button:focus-visible)::before { border-bottom-color: var(--color-primary); }
 .tdc-drop::after {
 	box-shadow: var(--glow-primary);
 	opacity: 0;
@@ -232,7 +241,6 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 }
 .tdc-drop.open::before,
 .tdc-drop.open::after { left: 0; }
-.tdc-drop:has(.tdc-drop-button:focus-visible)::after { opacity: 1; }
 .tdc-drop-button {
 	display: flex;
 	align-items: center;
@@ -242,7 +250,7 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 	min-height: var(--nm-field);
 	height: var(--nm-field);
 	margin: 0;
-	padding: 0 var(--nm-pad);
+	padding: 0;   /* the arrow at the line's end (UV, 4 Dec: no pill) */
 	border: 0;
 	border-radius: var(--radius-pill);
 	outline: none;
@@ -269,12 +277,22 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 	line-height: 1.2;
 	overflow-wrap: anywhere;
 }
+/* A drop-down with no label beside it (tdc-controls.js): its words start at the
+   line's left, on one line, the arrow at the end (UV, 4 Dec: "left margin on the
+   drop down text is big for nothing"; they sat at the right, where a label leaves
+   room for them). */
+.tdc-drop.is-unlabelled .tdc-drop-button { justify-content: space-between; text-align: left; }
+.tdc-drop.is-unlabelled .tdc-drop-value { max-width: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Open, its options start where its words do, each on one line, the list as wide
+   as its longest (the drop-down may be narrower, sized to the one chosen) */
+.tdc-drop.is-unlabelled .tdc-drop-clip { left: calc(-1 * var(--nm-pad)); right: auto; width: max-content; min-width: calc(100% + var(--nm-pad)); }
+.tdc-drop.is-unlabelled .tdc-drop-list li { white-space: nowrap; overflow-wrap: normal; }
 .tdc-drop-button svg {
 	flex: none;
 	width: 1.25rem;
 	height: 1.25rem;
 	fill: none;
-	stroke: var(--nm-light-colour);
+	stroke: var(--text-muted);   /* grey (UV, 4 Dec: "a grey drop-down arrow used for drop downs") */
 	stroke-width: 2.5;
 	stroke-linecap: round;
 	stroke-linejoin: round;
@@ -306,7 +324,7 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 .tdc-drop.still .tdc-drop-button,
 .tdc-drop.still .tdc-drop-clip,
 .tdc-drop.still .tdc-drop-tray { transition: none; }
-/* A long list scrolls inside the pill. */
+/* A long list scrolls inside the window. */
 .tdc-drop-list {
 	position: relative;
 	max-height: 17.5rem;
@@ -338,7 +356,7 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 	min-height: 2.75rem;
 	padding: var(--space-2) var(--space-4) var(--space-2) calc(var(--nm-pad) - var(--space-2));
 	border-radius: var(--radius-pill);
-	color: var(--text-primary);
+	color: var(--text-muted);   /* grey (UV, 4 Dec: "Show drop down options in grey"); the chosen one stays the site's colour, glowing */
 	overflow-wrap: anywhere;
 	cursor: pointer;
 	transition: color 0.2s ease, text-shadow 0.2s ease;
@@ -362,7 +380,7 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 	pointer-events: none;
 }
 .tdc-drop.is-disabled { opacity: 0.4; pointer-events: none; }
-/* Its label lies on the card, level with the selection, the pill growing over it. */
+/* Its label lies on the card, level with the selection, on the same line. */
 .field:has(> .tdc-drop) { position: relative; }
 .field:has(> .tdc-drop) > label {
 	position: absolute;
@@ -375,7 +393,7 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 	width: max(0px, calc(var(--nm-selection-left, 50%) - var(--nm-pad)));
 	height: var(--nm-field);
 	margin: 0;
-	padding: 0 var(--space-2) 0 var(--nm-pad);
+	padding: 0 var(--space-2) 0 0;
 	overflow: hidden;
 	line-height: 1.2;
 	pointer-events: none;
@@ -389,13 +407,13 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 	width: auto;
 	height: auto;
 	margin: 0 0 var(--space-2);
-	padding: 0 0 0 var(--nm-pad);
+	padding: 0;
 	overflow: visible;
 }
 
 /* ── The number input ──────────────────────────────────────────────── */
-/* Sideways, sunken, as tall as a field, with the dropdown's text and arrows. At either
-   end its arrow goes and the pill thins, once the pointer has left it, or the other
+/* Sideways over a grey line (no pill, UV 4 Dec), as tall as a field, with the dropdown's text and arrows. At either
+   end its arrow goes and it thins, once the pointer has left it, or the other
    arrow would move from under the finger. */
 .tdc-stepper.is-across {
 	--sn: 1rem;
@@ -405,7 +423,9 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 	height: var(--nm-field);
 	padding: 0 var(--space-3);
 	border: 0;
-	box-shadow: var(--nm-sunken);
+	border-bottom: 1px solid var(--text-muted);   /* no pill (UV, 4 Dec: "No more pills around drop downs and text. Just a simple grey line underneath each input is fine with a grey drop-down arrow used for drop downs. Numeric inputs will also lose the pill around") */
+	border-radius: 0;
+	box-shadow: none;
 	transition: none;
 }
 .tdc-stepper::after {
@@ -418,9 +438,8 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 	pointer-events: none;
 	transition: opacity 0.2s ease;
 }
-.tdc-stepper:focus-within::after { opacity: 1; }
-.tdc-stepper:hover { box-shadow: var(--nm-sunken); }
-.tdc-stepper:focus-within { box-shadow: var(--nm-sunken); }
+.tdc-stepper.is-across:hover { box-shadow: none; }
+.tdc-stepper.is-across:focus-within { box-shadow: none; border-bottom-color: var(--color-primary); }
 .tdc-stepper.is-across > .tdc-chevron,
 .tdc-stepper.is-across .tdc-chevron:hover { color: var(--nm-light-colour); }
 .tdc-stepper.is-across > .tdc-chevron { align-self: stretch; padding: 0 var(--space-3); }
@@ -445,72 +464,105 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 .stepper-row { padding: var(--space-3); }
 
 /* ── Toggles ───────────────────────────────────────────────────────── */
-/* A see-through knob in a sunken track as tall as a field, which holds exactly two
-   knobs. On, the knob glows from its edge inward. Its shadow falls in the track alone,
+/* A solid knob in a sunken track as tall as the cards' title capitals, which
+   holds exactly two knobs (UV, 4 Dec: "The same should apply to other elements like
+   the toggle pill size"; "The toggle pill should be the same height as the heading
+   text on the cards"; --card-title-caps), the knob filling its height (UV, 4 Dec:
+   "remove the padding around the knob so it fills the pill"; --knob-gap 0, from
+   2px). It was a field's height. Its label still
+   toggles it. On, the knob stays as it is and the pill fills with colour, drawn
+   across behind the knob as it slides (UV, 4 Dec: "Do not change the color of the
+   toggle knob when toggled. instead, change the colour inside the pill (drag
+   across)"; it glowed from its edge inward). Its shadow falls in the track alone,
    being level with the card. --p runs from 0 off to 1 on, set by the script. */
 .tdc-switch {
-	--switch-width: 6rem;
-	--switch-height: var(--nm-field);
+	--knob-gap: 0px;
+	--switch-height: var(--card-title-caps);
+	--nm-knob: calc(var(--switch-height) - 2 * var(--knob-gap));
+	--switch-width: calc(2 * var(--nm-knob) + 2 * var(--knob-gap));
 	overflow: hidden;
 	border-radius: var(--radius-pill);
+	/* A grey line round the pill, as a field's (UV, 4 Dec: "Add a grey outline to the
+	   toggle pill but leave the knob alone"): a ring just outside it, so the knob
+	   inside keeps its size and nothing is drawn over it */
+	box-shadow: 0 0 0 1px var(--text-muted);
 }
 .tdc-switch-track,
 .tdc-tri-track {
 	border: 0;
 	background: transparent;
-	box-shadow: var(--nm-sunken-small);
+	box-shadow: var(--nm-sunken-tiny);   /* tiny, as the switch is (4 Dec) */
 	transition: none;
 }
-.tdc-switch:hover .tdc-switch-track { box-shadow: var(--nm-sunken-small); }
-.tdc-tri:hover .tdc-tri-track { box-shadow: var(--nm-sunken-small); }
+/* The colour: a layer of the track's background, so the track's set-in shadow
+   still falls over it. It ends under the knob's near half, at its centre when on,
+   never beyond, so no colour shows round the knob's far edge (UV, 4 Dec: "there
+   should be no green bleeding through around the right side of the knob"). */
+.tdc-switch-track {
+	background: linear-gradient(var(--switch-fill), var(--switch-fill)) left center / calc(var(--p) * (var(--switch-width) - var(--switch-height) / 2)) 100% no-repeat;
+}
+.tdc-switch:hover .tdc-switch-track { box-shadow: var(--nm-sunken-tiny); }
+.tdc-tri:hover .tdc-tri-track { box-shadow: var(--nm-sunken-tiny); }
 .tdc-switch:has(> .tdc-check-native:focus-visible) .tdc-switch-track { outline: none; }
 .tdc-switch:has(> .tdc-check-native:focus-visible) { outline: 2px solid var(--nm-light-colour); outline-offset: 2px; }
 .tdc-switch-knob,
 .tdc-tri-knob {
-	top: var(--space-1);
-	left: var(--space-1);
+	top: var(--knob-gap);
+	left: var(--knob-gap);
 	width: var(--nm-knob);
 	height: var(--nm-knob);
 	border-radius: var(--radius-round);
-	box-shadow: var(--nm-raised-small);
+	background: var(--switch-knob);   /* solid, the background's colour (UV, 4 Dec); it was see-through */
+	/* The pill's grey line round the knob too (UV, 4 Dec: "add a grey outline to the
+	   knob as well"): a ring just outside it, cut off where the knob meets the
+	   pill's edge, so the pill's own line carries on there and it is one line */
+	box-shadow: 0 0 0 1px var(--text-muted), var(--nm-raised-tiny);
 }
-.tdc-switch-knob::after,
-.tdc-tri-knob::after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	border-radius: inherit;
-	box-shadow: inset 0 0 16px var(--nm-knob-glow);
-	opacity: var(--p);
-	pointer-events: none;
-}
-/* A plain toggle has no tick: the glow says it is on. One with icons of its own (the
-   profile menu's) shows them. */
+/* A plain toggle has no tick: the colour in the pill says it is on. One with icons
+   of its own (the profile menu's) shows them. */
 .tdc-switch:not(.has-icons) .tdc-switch-knob .tdc-ring { opacity: 0; }
 .tdc-switch-knob .tdc-ring { padding: 15%; box-sizing: border-box; }
-/* The three-way switch: three knobs long, lit at either end. */
+/* The three-way switch: three knobs long, as tall as the switch (UV, 4 Dec). At
+   either end the pill fills with colour from its middle stop to the knob's centre,
+   drawn across as the knob slides, as the switch's is, and never past it, so none
+   shows round the knob's far edge; the knob stays as it is (UV, 4 Dec). The
+   middle stop's centre and the knob's, by stop (--tri-before, --tri-k;
+   status.css), one knob apart; at the middle they meet and there is none. */
 .tdc-tri {
-	--tri-width: 8.75rem;
-	--tri-height: var(--nm-field);
+	--knob-gap: 0px;
+	--tri-height: var(--card-title-caps);
+	--nm-knob: calc(var(--tri-height) - 2 * var(--knob-gap));
+	--tri-width: calc(3 * var(--nm-knob) + 2 * var(--knob-gap));
 	overflow: hidden;
 	border-radius: var(--radius-pill);
+	box-shadow: 0 0 0 1px var(--text-muted);   /* the switch's grey line (UV, 4 Dec) */
 }
-.tdc-tri-knob::after { opacity: var(--lit); }
+.tdc-tri-track {
+	--tri-step: calc((var(--tri-width) - var(--tri-height)) / 2);
+	--tri-mid: calc(var(--tri-height) / 2 + var(--tri-before) * var(--tri-step));
+	--tri-knob: calc(var(--tri-height) / 2 + var(--tri-k) * var(--tri-step));
+	--tri-from: min(var(--tri-mid), var(--tri-knob));
+	--tri-to: max(var(--tri-mid), var(--tri-knob));
+	background: linear-gradient(var(--switch-fill), var(--switch-fill)) var(--tri-from) center / calc(var(--tri-to) - var(--tri-from)) 100% no-repeat;
+}
 /* The L and W icons fill the knob (UV, 17 Nov; 15% in from its edge before),
    their lines thinned to match so they are no bolder than before (5 × 0.7). */
 .tdc-tri-knob .tdc-ring { padding: 0; box-sizing: border-box; }
 .tdc-tri-knob .tdc-ring svg { stroke-width: 3.5; }
-.tdc-tri[data-tone="warning"] { --nm-knob-glow: color-mix(in srgb, var(--color-warning) 40%, transparent); }
+.tdc-tri[data-tone="warning"] { --switch-fill: var(--color-warning); }
 
 /* ── No rings round icons (UV, 7 Nov) ──────────────────────────────── */
 /* The icon stands alone. The stage keeps its own. */
 .tdc-ring:not(.mv-stage .tdc-ring) .ring { display: none; }
-/* A tick against a person or a thing sits in a small sunken well. */
+/* A tick against a person or a thing sits in a small sunken well, as tall as the
+   switch (UV, 4 Dec; it was --ring-size, 2.25rem). */
+.tdc-check,
+table .tdc-check { --rs: var(--card-title-caps); }
 .tdc-check {
-	box-shadow: var(--nm-sunken-small);
+	box-shadow: var(--nm-sunken-tiny);
 	transition: none;
 }
-.tdc-check:hover { box-shadow: var(--nm-sunken-small); }
+.tdc-check:hover { box-shadow: var(--nm-sunken-tiny); }
 .tdc-check .tdc-ring { padding: 18%; box-sizing: border-box; }
 
 /* ── Buttons ───────────────────────────────────────────────────────── */
@@ -530,11 +582,11 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 	font-weight: 600;
 	letter-spacing: normal;
 	text-transform: none;
-	box-shadow: var(--nm-raised);
+	box-shadow: var(--nm-sunken);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 }
 .btn:active,
 .btn-link:active,
-.tdc-card button:where(:not(.mv-stage *, .tdc-chevron, .tdc-drop-button, .tdc-switch *, .tdc-check *, .tdc-tri *, .tdc-slide *)):active { box-shadow: var(--nm-sunken); }
+.tdc-card button:where(:not(.mv-stage *, .tdc-chevron, .tdc-drop-button, .tdc-switch *, .tdc-check *, .tdc-tri *, .tdc-slide *)):active { box-shadow: var(--nm-pressed); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
 /* A control's own parts are not buttons. forms.css's .tdc-card button would size them. */
 .tdc-card button.tdc-chevron,
 .tdc-card button.tdc-drop-button { margin: 0; background: none; box-shadow: none; }
@@ -556,10 +608,10 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 	padding: 0.25rem var(--space-4);
 	font-size: 0.85rem;
 	letter-spacing: normal;
-	box-shadow: var(--nm-raised-small);
+	box-shadow: var(--nm-sunken-small);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 }
 .btn-sm:active,
-.tdc-card button.btn-sm:active { box-shadow: var(--nm-sunken-small); }
+.tdc-card button.btn-sm:active { box-shadow: var(--nm-pressed-small); }
 .btn-link {
 	display: flex;
 	align-items: center;
@@ -590,8 +642,10 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 	font-size: 1rem;
 	font-weight: 400;
 	text-align: left;
-	box-shadow: var(--nm-raised-small);
+	box-shadow: var(--nm-sunken-small);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 }
+.tdc-card button.result:active,
+.player-pick .pick-result:active { box-shadow: var(--nm-pressed-small); }
 .venue-pill {
 	border: 0;
 	background: transparent;
@@ -755,7 +809,7 @@ button.league-nav-item:focus-visible { outline: 2px solid var(--nm-light-colour)
 .field-row > .field.drop-joined { margin-bottom: var(--space-2); }
 .field.drop-joined > .tdc-drop::before,
 .field.drop-joined > .tdc-drop::after { left: 0; }
-.field.drop-joined > .tdc-drop::before { box-shadow: var(--nm-sunken-small); }
+.field.drop-joined > .tdc-drop::before { box-shadow: none; }
 .field.drop-joined > .tdc-drop:not(.open) > .tdc-drop-button { clip-path: inset(0 0 0 0 round var(--nm-field-radius)); }
 .field.drop-joined > label {
 	position: absolute;
@@ -829,12 +883,12 @@ button.league-nav-item:focus-visible { outline: 2px solid var(--nm-light-colour)
    /sandbox/neumorph/'s logo well, but filling it. A box-shadow on the box would
    be painted under its <img>, so it goes on a layer over it. Initials and
    default icons stay as they were. A new picture box joins these lists. */
-:is(.nav-avatar-wrap, .nav-account-pic, .nav-account-person-pic, .person-pic, .lj-pic-inner, .pp-pic-inner, .pp-zoom-inner, .pp-person-pic, .pp-row-pic, .pp-vs-pic, .pp-c-pic, .mv-pic, .hc-face, .venue-mark, .shop-pic):has(> img:not([hidden])) {
+:is(.nav-avatar-wrap, .nav-account-pic, .nav-account-person-pic, .person-pic, .lj-pic-inner, .pp-pic-inner, .pp-zoom-inner, .pp-person-pic, .pp-row-pic, .pp-vs-pic, .pp-c-pic, .mv-pic, .hc-face, .venue-mark, .shop-pic, .mg-face):has(> img:not([hidden])) {
 	--shadow-pic: 0 0 transparent;
 	--match-mark-shadow: 0 0 transparent;
 	position: relative;
 }
-:is(.nav-avatar-wrap, .nav-account-pic, .nav-account-person-pic, .person-pic, .lj-pic-inner, .pp-pic-inner, .pp-zoom-inner, .pp-person-pic, .pp-row-pic, .pp-vs-pic, .pp-c-pic, .mv-pic, .hc-face, .venue-mark, .shop-pic):has(> img:not([hidden]))::after {
+:is(.nav-avatar-wrap, .nav-account-pic, .nav-account-person-pic, .person-pic, .lj-pic-inner, .pp-pic-inner, .pp-zoom-inner, .pp-person-pic, .pp-row-pic, .pp-vs-pic, .pp-c-pic, .mv-pic, .hc-face, .venue-mark, .shop-pic, .mg-face):has(> img:not([hidden]))::after {
 	content: "";
 	position: absolute;
 	inset: 0;

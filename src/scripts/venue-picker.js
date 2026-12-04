@@ -154,6 +154,14 @@ const TDCVenuePicker = (() => {
 
 		return {
 			load,
+			// The venues chosen now, { id, name } in order, and a list to show as
+			// chosen, for a page that keeps them itself rather than saving them
+			// (the create sandbox's pretend tournament, sandbox-create.js)
+			chosen: () => chosen.map((id) => {
+				const v = venues.find((x) => x.id === id);
+				return { id, name: v ? v.name : 'A closed venue' };
+			}),
+			choose: (ids) => { chosen = ids.slice(); drawPills(); search(); },
 			changed: () => JSON.stringify(chosen) !== JSON.stringify(was),
 			// Answers { error }, as the call it makes does. The page says what
 			// else was saved, and re-reads.

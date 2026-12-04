@@ -178,7 +178,9 @@ a.oq-topups[hidden] { display: none; }
 	cursor: pointer;
 }
 .cc-way.oq-way span { flex: none; }
-.cc-way.oq-way.is-on { color: var(--color-primary); box-shadow: var(--nm-raised-small), inset 0 0 0 2px var(--color-primary); }
+.cc-way.oq-way.is-on { color: var(--color-primary); box-shadow: var(--nm-sunken-small), inset 0 0 0 2px var(--color-primary); }
+.cc-way.oq-way:active { box-shadow: var(--nm-pressed-small); }
+.cc-way.oq-way.is-on:active { box-shadow: var(--nm-pressed-small), inset 0 0 0 2px var(--color-primary); }
 .oq-sheet .oq-main { margin-top: var(--space-5); }
 .oq-sheet .btn + .btn { margin-top: var(--space-3); }
 .oq-sheet .btn[hidden] { display: none; }

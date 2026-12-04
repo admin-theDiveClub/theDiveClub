@@ -271,3 +271,75 @@ These predate the log. They are recorded here because every one of them is a dec
 *Decided by UV* ("Yes to all", on Claude's two columns added in stage 3, row 3, `20261203155247`): `tbl_fixtures.no_table` (a match set by hand to play on no table, the draw's "No table: held") and `tbl_fixtures.notes` (the reason a tournament player was changed, which the draw page asks for). A29's rule (notes only where a page writes them) holds; a league fixture's notes are still not carried.
 *Rejected:* dropping them (No table would mean Auto, and the reasons would be lost).
 *Touches:* `docs/design/competitions.md` §3.4.
+
+## 2026-12-03 — Hard shadows, nothing lit, no glow
+
+*Decided by UV:* "let the shadows implemented everywhere be hard shadows instead of soft (except for page edge)"; "nav bar should also only cast a soft shadow"; "no cream or green glow as opposite to shadow anywhere (including page edge)"; "remove the green glow from the page". Every shadow is hard (`--nm-blur` 0) but the page edge's and the nav's; the lit edge is off in both themes (`--nm-lit-alpha` 0); the green light at the top of the page is gone.
+*Replaces:* the design's soft 16px shadows with a lit edge opposite (7 Nov: lit 0.05 dark, 0.8 light) and the top glow.
+*Touches:* `docs/ui.md`, "The design"; `docs/ui-list.md` items 44 and 45.
+
+## 2026-12-03 — The pool icon plays on a copy of the hero's model
+
+*Decided by UV:* the create page's pool table plays by the hero's rules and draws its balls as the hero does, at real size (ui-list items 47 and 48). *Claude's choice, not yet UV's:* the rules are a third copy of the hero's (`pool-sim.js`, beside `hero.js` and `banner-table.js`), so the hero and the banners were not touched; a change to the rules goes into all three.
+*Rejected:* making `hero.js` load the shared model (a change to the home page's working hero UV did not ask for).
+
+## 2026-12-04 — A tournament is created and edited on its own page
+
+*Decided by UV:* "we are not going to design a new page for creating a tournament and editing one. Everything will happen on one page and the director will be able to edit the page in the state that other people will see it. We will manage this through pop-up cards like we implemented for the shop." A tap on a part of the page (the banner's picture, name, details, directors first) opens a card from the foot with that part's controls. Designed one element at a time with UV, on `/sandbox/manage/create/`. "I am redoing the design philosophy so don't make assumptions."
+*Replaces:* `docs/design/competitions.md` §11.1's `/competitions/new/` for a tournament, and editing its details on a page of their own (§11.3's tabs). Leagues and the rest are decided as the redesign reaches them.
+*Touches:* `docs/design/competitions.md` §11.1; `docs/ui-list.md` items 40, 49 to 51.
+
+## 2026-12-04 — Every pop-up card saves with its own Save button
+
+*Decided by UV:* "A save button must be on each pop-up card. It should take effect as the button is pressed." Nothing a card changes reaches the tournament until Save; closing the card keeps nothing. The controls in each card are the site's existing ones ("Let's just get the controls that we have in the site currently applied to this new system").
+*Replaces:* a picture saved the moment it is chosen (Settings since 24 Nov), for the new page.
+*Touches:* `docs/ui-list.md` item 50; `sandbox-create.js`.
+
+## 2026-12-04 — Things you press are set in, not raised
+
+*Decided by UV:* "let all clickable elements have inner shadow rather than outer (inset rather than raised)". Every button, link button, tile and card you tap carries the sunken shadow of its old raised size. What only moves or holds things stays raised: knobs, the tab and range thumbs, menus and dialogs, frames, numbers and decorations.
+*Replaces:* the 7 Nov rule "Raised: buttons, things you press to open".
+*A press* (UV, 4 Dec, asked: "Deeper inset while pressed"): half as far again as the rest's inset (`--nm-pressed`, `--nm-pressed-small`).
+*Touches:* `docs/ui.md`, "The design"; `docs/ui-list.md` item 54.
+
+## 2026-12-04 — The dark theme's shadows at 0.35
+
+*Decided by UV* (asked: the hard shadows read as heavy black bands at full black): `--nm-shadow-alpha` 0.35 in the dark theme, from 1. The light theme's stays 0.2.
+*Rejected:* keeping 1.
+*Touches:* `variables.css`; `docs/ui.md`, "The design".
+
+## 2026-12-04 — A field has no pill
+
+*Decided by UV:* "No more pills around drop downs and text. Just a simple grey line underneath each input is fine with a grey drop-down arrow used for drop downs. Numeric inputs will also lose the pill around." Site-wide: every typed field, native list, date, drop-down and number is its words over one grey line, turning the site's colour while typed in. *Claude's, detail:* field labels and hints moved in line with the words, as the pill they were indented to match is gone; the stepper's chevrons keep their colour.
+*Replaces:* the sunken pill round every field (7 Nov).
+*Touches:* `design.css` ("Fields", the dropdown, the number input); `docs/ui-list.md` item 51.
+
+## 2026-12-04 — Small controls as tall as a card's title
+
+*Decided by UV:* the card's close frame "same size as the card heading text"; "The same should apply to other elements like the toggle pill size"; "The toggle pill should be the same height as the heading text on the cards". A switch, a three-way switch, a tick's well and a card's back button's frame stand as tall as a card's title capitals (`--card-title-caps`). *Claude's, detail:* the back button's tap area stays a field's size; the shadows on controls this small are cut to a sixth (`--nm-*-tiny`), or the hard band covers them.
+*Replaces:* toggles and ticks a field's height (7 Nov).
+*Touches:* `docs/ui.md`, "The design"; `docs/ui-list.md` item 57.
+
+## 2026-12-04 — A card closes by a bar at its top
+
+*Decided by UV:* "Replace the cross for closing cards with a horizontal bar at the top of the card", then thinner with a smaller handle. On every card, put there by `TDC.cardOpen`. *Claude's, detail:* pulling the card down by the bar also closes it (past a quarter of its height, at most 120px; short of that it springs back); the bar presses the card's own ✕, kept hidden, so a card that does more on closing still does.
+*Replaces:* the ✕ in each card's head (25 Nov).
+*Touches:* `docs/systems/foundations.md`, "The cards move"; `docs/ui-list.md` item 58.
+
+## 2026-12-04 — A switch is on in its pill, not its knob
+
+*Decided by UV:* "Do not change the color of the toggle knob when toggled. instead, change the colour inside the pill (drag across)"; the knob solid, the background's colour, filling the pill; the site's green inside; no green past the knob's edge; "a grey outline to the toggle pill but leave the knob alone", then "a grey outline to the knob as well". *Claude's, detail:* the three-way switch follows, filling from its middle stop to the knob, outline too; the outline is a ring just outside the pill, so the knob keeps its size.
+*Replaces:* the see-through knob glowing inward when on (7 Nov).
+*Touches:* `design.css`, Toggles; `docs/ui.md`, "The design"; `docs/ui-list.md` item 59.
+
+## 2026-12-04 — The space under a heading
+
+*Decided by UV:* the space under a card's title "same as margin below event name in banner", then "a little bigger than right now": `--heading-gap`, 16px from the title's baseline to the capitals of what follows, for both. *Claude's, detail:* the title trimmed to its capitals (as the banner's name is) and the card's height no longer held at a field's height for its buttons; a label or paragraph starting the card is trimmed too, while a field's box keeps its own space.
+*Replaces:* the head at least a field's height, with 12px under it.
+*Touches:* `credits-card.css`, `.cc-head`; `docs/ui-list.md` item 60.
+
+## 2026-12-04 — The Co-ordinators card keeps each change at once
+
+*Decided by UV:* "remove the save button since every add and remove should be saved as its done". On the create page's Co-ordinators card, Add and each person's cross are kept as pressed; the card has no Save. The other cards keep their Save. Also UV's: the people grouped by role with a line between, a cross on each, role and search in one row with an Add button, the role with no title, and the director role reading "Director". *Claude's, detail:* Add under the row, at the card's width; "Director" is shown by the page alone, the role's name in the database unchanged until UV says otherwise.
+*Replaces:* for this card, "Every pop-up card saves with its own Save button" (4 Dec).
+*Touches:* `sandbox-create.js`, `whoCard`; `docs/ui-list.md` item 63.

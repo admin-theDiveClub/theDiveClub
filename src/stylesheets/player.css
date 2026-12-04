@@ -565,8 +565,9 @@
 }
 body:has(.site-nav:not(.is-hidden)) .pp-c-head { top: var(--nav-total); }
 @media (prefers-reduced-motion: reduce) { .pp-c-head { transition: none; } }
-.pp-c-who { position: relative; display: flex; align-items: center; min-width: 0; height: 4.5rem; padding: 0 var(--space-3); box-sizing: border-box; border-radius: var(--nm-field-radius); box-shadow: var(--nm-raised); background: var(--bg-base); }
+.pp-c-who { position: relative; display: flex; align-items: center; min-width: 0; height: 4.5rem; padding: 0 var(--space-3); box-sizing: border-box; border-radius: var(--nm-field-radius); box-shadow: var(--nm-sunken); background: var(--bg-base); }
 .pp-c-who[data-side="mine"] { justify-content: flex-end; }
+.pp-c-who[data-side="mine"]:active { box-shadow: var(--nm-pressed); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
 /* Your card is the site's green with dark text (UV, 20 Nov). */
 .pp-c-who[data-side="mine"] { background: var(--color-primary); }
 .pp-c-who[data-side="mine"] .pp-c-name { color: var(--bg-base); }

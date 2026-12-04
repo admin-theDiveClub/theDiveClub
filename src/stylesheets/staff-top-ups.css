@@ -43,7 +43,8 @@
 .tdc-card .tu-method button.tu-way { flex: 1; margin: 0; }
 .tdc-card .tu-method button.tu-way.is-on {
 	color: var(--color-primary);
-	box-shadow: var(--nm-raised), inset 0 0 0 2px var(--color-primary);
+	box-shadow: var(--nm-sunken), inset 0 0 0 2px var(--color-primary);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 }
+.tdc-card .tu-method button.tu-way.is-on:active { box-shadow: var(--nm-pressed), inset 0 0 0 2px var(--color-primary); }
 .tdc-card #confirm-btn { width: 100%; }
 .tdc-card #back-btn { width: 100%; }

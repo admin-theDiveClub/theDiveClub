@@ -52,8 +52,8 @@
 		'<span class="mg-details" aria-hidden="true" hidden>' +
 			'<span class="mg-head">' +
 				'<span class="mg-id"><span class="mg-pic"></span><span class="mg-event">Event name</span></span>' +
-				'<span class="mg-series">Series</span>' +
-				'<span class="mg-venue">Venue</span>' +
+				'<span class="mg-series">Season name</span>' +   // UV, 4 Dec: "Series" -> Season Name
+				'<span class="mg-venue">Venues</span>' +         // UV, 4 Dec: "Venue" -> Venues
 				'<span class="mg-directors">' +
 					'<span class="mg-person">' + ring('user') +
 						'<span class="mg-person-text"><span class="mg-person-name">Name</span><span class="mg-person-role">Director</span></span></span>' +
