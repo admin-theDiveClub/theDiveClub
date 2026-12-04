@@ -86,9 +86,11 @@
 	   it starts that day, HH:MM, '' when not given; discipline: the discipline
 	   chosen, a TDCMatchDef.DISCIPLINE key, the site's default (DEFAULT_RULES,
 	   8-ball) until another is; win_type: how a match is won, a
-	   TDCMatchDef.WIN_CONDITION key; race_to: the race's number; frames: best of's
-	   and fixed frames' number, the two always the race's length (linkWin), from
-	   the site's default (DEFAULT_RULES: race to 5, so 9); format: the format, a FORMAT key, single
+	   TDCMatchDef.WIN_CONDITION key; target: the frames, read by each win
+	   condition its own way (winCells), the site's default (DEFAULT_RULES: 5)
+	   until set; minutes: a timed match's clock, 45 until set; team_size: the
+	   players a side (drawEntities), 1 until set; sides: { home, away }, each
+	   side's places, a player or null (sidesOf); format: the format, a FORMAT key, single
 	   elimination until another is; venues: [{ id, name }] in the order added; officials:
 	   [{ player_id, display_name, avatar_path, full_name, role, role_name, rank }],
 	   Who runs it. The people and venues are real ones, found by the site's own
@@ -96,7 +98,7 @@
 	const STORE = 'tdc.sandbox.create';
 	const DR = TDCMatchDef.DEFAULT_RULES;   // a race (race to 5)
 	const event = { picture: null, name: '', season: '', recurring: false, date: '', time: '', discipline: DR.discipline,
-		win_type: DR.win_condition_type, race_to: DR.win_condition_target, frames: 2 * DR.win_condition_target - 1,
+		win_type: DR.win_condition_type, target: DR.win_condition_target, minutes: 45, team_size: 1,
 		format: 'single_elimination', venues: [], officials: [] };
 	try { Object.assign(event, JSON.parse(localStorage.getItem(STORE) || '{}')); }
 	catch (e) { TDC.error(AREA, 'the dummy tournament kept in this browser could not be read, so it starts empty.', e, statusEl); }
@@ -172,7 +174,7 @@
 	// Venues, "Directors"(pop-up) -> "Co-ordinators"). The picture and the QR have
 	// no label, so their cards keep their own titles; the officials' card is
 	// Co-ordinators, the banner's placeholder person still Name over Director.
-	const LABEL = { event: 'Event name', series: 'Season name', when: 'Date and time', venue: 'Venues', person: 'Name', role: 'Director', officials: 'Co-ordinators', win: 'Win condition' };   // win: the win condition's card, titled as its section (Claude's)
+	const LABEL = { event: 'Event name', series: 'Season name', when: 'Date and time', venue: 'Venues', person: 'Name', role: 'Director', officials: 'Co-ordinators', win: 'Win condition', discipline: 'Discipline', format: 'Format' };   // win, discipline, format: their cards, titled as their sections (Claude's)
 	const PLACEHOLDER_PERSON = '<span class="mg-person">' + ring('user') +
 		'<span class="mg-person-text"><span class="mg-person-name">' + LABEL.person + '</span><span class="mg-person-role">' + LABEL.role + '</span></span></span>';
 	let relayBanner = () => {};   // set once the banner is drawn
@@ -634,110 +636,122 @@
 	}
 
 	/* ---------- The win condition (UV, 4 Dec) ----------
-	   "above the discipline section, add a section for win condition. It should
-	   look something like: Race to | Best Of | Fixed Frames | Timed | Free Play /
-	   5 | 9 | 9 | - | (infinity icon). a grey outline should be around selected
-	   format and clicking on any number should open a pop-up card with controls
-	   to change numbers and see effect on other formats": the site's win
-	   conditions (TDCMatchDef.WIN_CONDITION, their names and order) in a row, each
-	   its name over its number, timed a dash and free play the infinity sign; the
-	   chosen one has a grey line round it. A tap on a name chooses it, kept at
-	   once (as a discipline is); a tap on a dash or the infinity sign too, as
-	   there is no number to change. A tap on a number opens the card for it
-	   (winCard). The numbers move together, as a match's length: race to n can
-	   take 2n - 1 frames, so it is best of 2n - 1 or that many fixed frames, and N
-	   frames are won at floor(N / 2) + 1 (docs/systems/matches.md, "matchWinner()
-	   and matchOver()"). Within the target's own limits (TDCMatchDef.SETTINGS,
-	   win_condition_target, 1 to 50): a race to at most 25, so 49 frames. */
+	   First a row of the site's win conditions (TDCMatchDef.WIN_CONDITION, their
+	   names and order), the chosen one with a grey line round it ("a grey outline
+	   should be around selected format"); since 4 Dec in a pop-up card behind one
+	   card on the page ("transfer the three sections ... to pop-up cards"). The
+	   card as UV laid it out (4 Dec): "above the cards for each win type, add in a
+	   table where you list each win type and each column will be: Frames | Min |
+	   Max | Win | Time", given as Race To 5 | 5 | 9 | 5 | X, Best Of 5 | 3 | 5 | 3
+	   | X, Fixed 5 | 5 | 5 | 3 | X, Timed 5 | X | 9 | 5 | 45m, Free Play
+	   "Infinity on all"; "below the table, we will have the win types in a row
+	   where you can click on a win type to select"; "below the type selectors, we
+	   have the numeric input for "frames" with the label updated to match the
+	   selected type"; "if timed is selected, then show the match time input above
+	   the frames input". So one number, the frames (the match's
+	   win_condition_target, TDCMatchDef.SETTINGS, 1 to 50), read by each win
+	   condition its own way, the table showing every one for the number as it is
+	   stepped: a race to n takes n to 2n - 1 frames and is won at n; best of n,
+	   floor(n / 2) + 1 to n, won at floor(n / 2) + 1; n fixed frames, all n, won at
+	   floor(n / 2) + 1 (fewer can draw: docs/systems/matches.md, "matchWinner()
+	   and matchOver()"); timed a race to n against the clock, so no least, as the
+	   clock can end it first; free play none of them. The match time is the
+	   site's match clock (max_match_minutes, in minutes). The frames may be 0
+	   (UV, 4 Dec: "Setting "frames" to zero should set: Race To & fixed frames:
+	   *all - / Timed: inf, -, inf, inf, 45m"): nothing for a race, best of
+	   (Claude's, as a race's) or fixed frames, and timed only its clock, its
+	   frames unlimited. So from 0, not the match setting's 1. */
 	const WIN_TARGET = TDCMatchDef.SETTINGS.find((s) => s.key === 'win_condition_target');
-	const RACE_MAX = Math.floor((WIN_TARGET.max + 1) / 2), FRAMES_MAX = 2 * RACE_MAX - 1;
-	const WIN_NUMBERED = { race_to: [WIN_TARGET.min, RACE_MAX], best_of: [WIN_TARGET.min, FRAMES_MAX], fixed_frames: [WIN_TARGET.min, FRAMES_MAX] };
-	const winNumbers = (w) => ({ race_to: w.race_to, best_of: w.frames, fixed_frames: w.frames });
-	// One number set, the others following it
-	const linkWin = (key, n) => (key === 'race_to' ? { race_to: n, frames: 2 * n - 1 } : { race_to: Math.floor(n / 2) + 1, frames: n });
+	const FRAMES_MIN = 0, FRAMES_MAX = WIN_TARGET.max;
+	const CLOCK_SETTING = TDCMatchDef.SETTINGS.find((s) => s.key === 'max_match_minutes');
+	// A timed match's clock runs at least a minute (its 0 is "no match clock");
+	// 45 until another is set, from UV's table
+	const CLOCK_MIN = Math.max(1, CLOCK_SETTING.min), CLOCK_MAX = CLOCK_SETTING.max, CLOCK_START = 45;
+	const NUMBERLESS = { free_play: true };   // no frames to set
 	const INFINITY = '<svg class="mg-win-inf" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
 		'<path d="M12 12C10 9.3 8 8 6 8a4 4 0 0 0 0 8c2 0 4-1.3 6-4zm0 0c2 2.7 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.3-6 4z"/></svg>';
-	// The row: w the numbers ({ race_to, frames }), chosen the win condition with
-	// the line round it; on the page (onName, onValue given) each name and value
-	// a button, in the card words only
-	function winRow(w, chosen, onName, onValue) {
-		const live = !!onName, nums = winNumbers(w);
-		const row = document.createElement('div');
-		row.className = 'mg-win-row';
-		row.append(...Object.entries(TDCMatchDef.WIN_CONDITION).map(([key, name]) => {
-			const col = document.createElement('div');
-			col.className = 'mg-win' + (key === chosen ? ' is-on' : '');
-			col.dataset.win = key;
-			const nameEl = document.createElement(live ? 'button' : 'span');
-			nameEl.className = 'mg-win-name';
-			nameEl.textContent = name;
-			const valueEl = document.createElement(live ? 'button' : 'span');
-			valueEl.className = 'mg-win-value';
-			if (key in nums) valueEl.textContent = String(nums[key]);
-			else if (key === 'free_play') valueEl.innerHTML = INFINITY + '<span class="visually-hidden">no end</span>';
-			else valueEl.innerHTML = '–<span class="visually-hidden">no number</span>';
-			if (live) {
-				[nameEl, valueEl].forEach((b) => { b.type = 'button'; b.dataset.noDots = ''; });   // a tap waits on nothing (tdc-controls.js)
-				nameEl.setAttribute('aria-pressed', key === chosen ? 'true' : 'false');
-				nameEl.addEventListener('click', () => onName(key));
-				if (key in nums) {
-					valueEl.setAttribute('aria-label', 'Change ' + name.toLowerCase() + ' (' + nums[key] + ')');
-					valueEl.addEventListener('click', () => onValue(key));
-				} else {
-					valueEl.setAttribute('aria-label', 'Choose ' + name.toLowerCase());
-					valueEl.addEventListener('click', () => onName(key));
-				}
-			}
-			col.append(nameEl, valueEl);
-			return col;
-		}));
-		return row;
+	const INF_CELL = INFINITY + '<span class="visually-hidden">no limit</span>';
+	const NONE_CELL = '–<span class="visually-hidden">none</span>';   // UV's X (Claude's: the dash the row used)
+	const WIN_HEAD = ['Frames', 'Min', 'Max', 'Win', 'Time'];
+	const half = (n) => Math.floor(n / 2) + 1;
+	// One win condition's row of the table for n frames and m minutes, as HTML
+	function winCells(key, n, m) {
+		if (!n && key === 'timed') return [INF_CELL, NONE_CELL, INF_CELL, INF_CELL, m + 'm'];
+		if (!n && key !== 'free_play') return WIN_HEAD.map(() => NONE_CELL);
+		if (key === 'race_to') return [n, n, 2 * n - 1, n, NONE_CELL];
+		if (key === 'best_of') return [n, half(n), n, half(n), NONE_CELL];
+		if (key === 'fixed_frames') return [n, n, n, half(n), NONE_CELL];
+		if (key === 'timed') return [n, NONE_CELL, 2 * n - 1, n, m + 'm'];
+		if (key === 'free_play') return WIN_HEAD.map(() => INF_CELL);
+		throw new Error('there is no reckoning for the win condition "' + key + '".');
 	}
-	function drawWins() {
-		const box = document.getElementById('mg-wins');
-		if (!TDCMatchDef.WIN_CONDITION[event.win_type]) event.win_type = DR.win_condition_type;   // one kept from an earlier look of the page
-		const choose = (key) => {
-			if (key === event.win_type) return;
-			const was = event.win_type;
-			event.win_type = key;
-			if (!keep(statusEl)) event.win_type = was;
-			drawWins();
-		};
-		box.replaceChildren(winRow(event, event.win_type, choose, winCard));
+	// The table, the chosen row with a green line round it, a tap on a row
+	// choosing it (onPick(key)) (UV, 4 Dec: "instead of having each win type as a
+	// card, just add a green outline to the row selected on the table. Keep
+	// selected row text in cream"); its name a button, for the keyboard
+	function winTable(n, m, chosen, onPick) {
+		const t = document.createElement('table');
+		t.className = 'mg-win-table';
+		t.innerHTML = '<thead><tr><td></td>' + WIN_HEAD.map((h) => '<th scope="col">' + h + '</th>').join('') + '</tr></thead><tbody>' +
+			Object.entries(TDCMatchDef.WIN_CONDITION).map(([key, name]) => '<tr data-win="' + key + '"' + (key === chosen ? ' class="is-on"' : '') + '><th scope="row">' +
+				'<button type="button" class="mg-win-pick" data-no-dots aria-pressed="' + (key === chosen) + '">' + name + '</button></th>' +
+				winCells(key, n, m).map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody>';
+		t.querySelectorAll('tbody tr').forEach((tr) => tr.addEventListener('click', () => onPick(tr.dataset.win)));
+		return t;
 	}
-	// The card for one number (UV, 4 Dec: "controls to change numbers and see
-	// effect on other formats"): the row again, its numbers following as the
-	// number is changed, then that number in the site's stepper (tdc-controls.js:
-	// a number field becomes one), within its limits. Save keeps them all; which
-	// win condition is chosen is not changed here.
-	function winCard(key) {
-		const [min, max] = WIN_NUMBERED[key];
-		const name = TDCMatchDef.WIN_CONDITION[key];
-		let w = { race_to: event.race_to, frames: event.frames };
-		const body = div('<div class="mg-win-preview"></div><div class="field"><label for="mg-win-n">' + name + '</label>' +
-			'<input type="number" id="mg-win-n" min="' + min + '" max="' + max + '" step="1" inputmode="numeric"></div>');
-		const preview = body.querySelector('.mg-win-preview'), input = body.querySelector('input');
-		input.value = String(winNumbers(w)[key]);
-		const read = () => {
-			const n = Number(input.value);
-			return Number.isInteger(n) && n >= min && n <= max ? n : null;
+	// What the page's card shows: the frames (the infinity sign for free play), and
+	// under it the name, a timed match's minutes after it
+	const winPicture = () => NUMBERLESS[event.win_type] ? INFINITY : event.target ? String(event.target) :
+		event.win_type === 'timed' ? INFINITY : '–';
+	const winWords = () => TDCMatchDef.WIN_CONDITION[event.win_type] + (event.win_type === 'timed' ? ' · ' + event.minutes + 'm' : '');
+	// The pop-up card: the table (a tap on a row chooses it), then for timed the match time, then the frames, its label the chosen one's
+	// name (a race to's for timed, Claude's: a timed match is a race to it), none
+	// for free play; each in the site's stepper (tdc-controls.js), the table
+	// following as they move. Nothing is kept until Save, as on every card.
+	function winCard() {
+		let chosen = event.win_type, n = event.target, m = event.minutes;
+		const body = div('<div class="mg-win-tablebox"></div>' +
+			'<div class="field mg-win-clock"><label for="mg-win-m">' + CLOCK_SETTING.label + '</label>' +
+			'<input type="number" id="mg-win-m" min="' + CLOCK_MIN + '" max="' + CLOCK_MAX + '" step="1" inputmode="numeric"></div>' +
+			'<div class="field mg-win-frames"><label for="mg-win-n"></label>' +
+			'<input type="number" id="mg-win-n" min="' + FRAMES_MIN + '" max="' + FRAMES_MAX + '" step="1" inputmode="numeric"></div>');
+		const q = (c) => body.querySelector(c);
+		const tableBox = q('.mg-win-tablebox'), clock = q('.mg-win-clock'), frames = q('.mg-win-frames');
+		const nIn = q('#mg-win-n'), mIn = q('#mg-win-m');
+		nIn.value = String(n);
+		mIn.value = String(m);
+		const whole = (input, min, max) => { const v = Number(input.value); return Number.isInteger(v) && v >= min && v <= max ? v : null; };
+		const pick = (key) => { chosen = key; TDC.status(cardEls.status, '', ''); showChoice(); };
+		const showTable = () => tableBox.replaceChildren(winTable(n, m, chosen, pick));
+		const showChoice = () => {
+			clock.hidden = chosen !== 'timed';
+			frames.hidden = !!NUMBERLESS[chosen];
+			q('label[for="mg-win-n"]').textContent = TDCMatchDef.WIN_CONDITION[chosen === 'timed' ? 'race_to' : chosen];
+			showTable();
 		};
-		const show = () => preview.replaceChildren(winRow(w, event.win_type));
-		input.addEventListener('input', () => {
-			const n = read();
-			if (n == null) return;
-			w = linkWin(key, n);
-			TDC.status(cardEls.status, '', '');
-			show();
-		});
-		show();
+		nIn.addEventListener('input', () => { const v = whole(nIn, FRAMES_MIN, FRAMES_MAX); if (v != null) { n = v; showTable(); } });
+		mIn.addEventListener('input', () => { const v = whole(mIn, CLOCK_MIN, CLOCK_MAX); if (v != null) { m = v; showTable(); } });
+		showChoice();
 		openCard(LABEL.win, body, () => {
-			if (read() == null) {
-				TDC.status(cardEls.status, name + ' is a whole number from ' + min + ' to ' + max + '.', '');
-				return false;
+			const changes = { win_type: chosen };
+			if (!NUMBERLESS[chosen]) {
+				const v = whole(nIn, FRAMES_MIN, FRAMES_MAX);
+				if (v == null) {
+					TDC.status(cardEls.status, q('label[for="mg-win-n"]').textContent + ' is a whole number from ' + FRAMES_MIN + ' to ' + FRAMES_MAX + '.', '');
+					return false;
+				}
+				changes.target = v;
 			}
-			if (!commit(linkWin(key, read()), cardEls.status)) return false;
-			drawWins();
+			if (chosen === 'timed') {
+				const v = whole(mIn, CLOCK_MIN, CLOCK_MAX);
+				if (v == null) {
+					TDC.status(cardEls.status, 'The match time is a whole number of minutes from ' + CLOCK_MIN + ' to ' + CLOCK_MAX + '.', '');
+					return false;
+				}
+				changes.minutes = v;
+			}
+			if (!commit(changes, cardEls.status)) return false;
+			drawRules();
 		});
 	}
 
@@ -758,8 +772,9 @@
 	   diamond, the 9 in the middle; 10-ball its four-row triangle, the 10 in the
 	   middle of the third row. The 9 and the 10 grey as the 8 is (Claude's, from
 	   UV's 8-ball), every other ball solid (UV, 4 Dec: "For 9 and 10 ball, show
-	   all as filled dots excapt the current grey dot"). Nothing happens on a tap
-	   yet. */
+	   all as filled dots excapt the current grey dot"). Since 4 Dec the row is in
+	   its pop-up card (disciplineCard), the page showing only the chosen one
+	   (drawRules). */
 	const RACK15 = ['o', 'so', 'ogs', 'soso', 'ossos'];
 	const RACKS = {
 		'8ball': { shape: 'triangle', rows: RACK15 },
@@ -796,38 +811,41 @@
 			balls.map((b) => '<circle class="mg-ball is-' + b.kind + '" cx="' + f(b.x) + '" cy="' + f(b.y) + '" r="' + (b.kind === 'o' ? BALL_R - RING / 2 : BALL_R) + '"/>').join('') +
 			'</g></svg>';
 	}
-	// Each card a button: tapped, its discipline is the tournament's, kept at once
-	// with nothing to save; the chosen one has a green line round it, and one the
-	// pointer is over a grey one (UV, 4 Dec: "Add a green outline to the selected
-	// discipline (8-ball by default) and use a grey outline for hover"). No dots:
-	// a tap waits on nothing.
-	function drawDisciplines() {
-		const row = document.getElementById('mg-disciplines');
+	const rackOf = (key) => {
+		if (!RACKS[key]) throw new Error('there is no rack drawn for the discipline "' + key + '".');
+		return RACKS[key];
+	};
+	// The pop-up card (UV, 4 Dec: "transfer the three sections ... to pop-up
+	// cards"): the disciplines' cards in their row, as they were on the page. Each
+	// a button: tapped, it is the one chosen, with a green line round it, and one
+	// the pointer is over a grey one (UV, 4 Dec: "Add a green outline to the
+	// selected discipline (8-ball by default) and use a grey outline for hover").
+	// Kept on Save, as on every card. No dots: a tap waits on nothing.
+	function disciplineCard() {
+		let picked = event.discipline;
+		const row = div('');
+		row.className = 'mg-disciplines';
 		const mark = () => row.querySelectorAll('.mg-discipline').forEach((b) => {
-			const on = b.dataset.discipline === event.discipline;
+			const on = b.dataset.discipline === picked;
 			b.classList.toggle('is-on', on);
 			b.setAttribute('aria-pressed', on ? 'true' : 'false');
 		});
-		row.replaceChildren(...Object.entries(TDCMatchDef.DISCIPLINE).map(([key, name]) => {
-			const rack = RACKS[key];
-			if (!rack) throw new Error('there is no rack drawn for the discipline "' + key + '".');
+		row.append(...Object.entries(TDCMatchDef.DISCIPLINE).map(([key, name]) => {
 			const card = document.createElement('button');
 			card.type = 'button';
 			card.className = 'mg-discipline';
 			card.dataset.discipline = key;
 			card.dataset.noDots = '';
-			card.innerHTML = rackSvg(rack) + '<span class="mg-discipline-name"></span>';
+			card.innerHTML = rackSvg(rackOf(key)) + '<span class="mg-discipline-name"></span>';
 			card.querySelector('.mg-discipline-name').textContent = name;
-			card.addEventListener('click', () => {
-				if (event.discipline === key) return;
-				const was = event.discipline;
-				event.discipline = key;
-				if (!keep(statusEl)) event.discipline = was;
-				mark();
-			});
+			card.addEventListener('click', () => { picked = key; mark(); });
 			return card;
 		}));
 		mark();
+		openCard(LABEL.discipline, row, () => {
+			if (!commit({ discipline: picked }, cardEls.status)) return false;
+			drawRules();
+		});
 	}
 
 	/* ---------- The format (UV, 4 Dec) ----------
@@ -943,23 +961,372 @@
 		return '<svg class="mg-format-preview" viewBox="' + [-pad, -pad, w + 2 * pad, h + 2 * pad].map(fmtN).join(' ') + '" role="img" aria-label="A preview of ' +
 			FORMAT[key].toLowerCase() + '">' + d + '</svg>';
 	}
-	function drawFormat() {
-		const card = document.getElementById('mg-format');
-		if (!FORMAT[event.format]) event.format = 'single_elimination';   // one kept from an earlier look of the page
-		card.innerHTML = '<div class="mg-format-head"><div class="mg-format-pick"><select id="mg-format-select" aria-label="Format"></select></div></div>' +
-			'<div class="mg-format-body"></div>';
+	// The pop-up card (UV, 4 Dec: "transfer the three sections ... to pop-up
+	// cards"): the format in the site's drop-down, then its preview, as the card
+	// on the page had them. Kept on Save, as on every card.
+	function formatCard() {
+		let picked = event.format;
+		const card = div('<div class="mg-format-pick"><select id="mg-format-select" aria-label="Format"></select></div>' +
+			'<div class="mg-format-body"></div>');
+		card.className = 'mg-format';
 		const select = card.querySelector('select'), body = card.querySelector('.mg-format-body');
-		select.append(...Object.entries(FORMAT).map(([key, name]) => new Option(name, key, false, key === event.format)));
-		const show = () => { body.innerHTML = formatSvg(event.format); };
+		select.append(...Object.entries(FORMAT).map(([key, name]) => new Option(name, key, false, key === picked)));
+		const show = () => { body.innerHTML = formatSvg(picked); };
 		select.addEventListener('change', () => {
-			if (!FORMAT[select.value] || select.value === event.format) return;
-			const was = event.format;
-			event.format = select.value;
-			if (!keep(statusEl)) { event.format = was; select.value = was; }
+			if (!FORMAT[select.value]) return;
+			picked = select.value;
 			try { show(); }
-			catch (e) { TDC.error(AREA, 'the format\'s preview could not be drawn.', e, statusEl); }
+			catch (e) { TDC.error(AREA, 'the format\'s preview could not be drawn.', e, cardEls.status); }
 		});
 		show();
+		openCard(LABEL.format, card, () => {
+			if (!commit({ format: picked }, cardEls.status)) return false;
+			drawRules();
+		});
+	}
+
+	/* ---------- The three on the page (UV, 4 Dec) ----------
+	   "transfer the three sections we just made (win condition, discipline,
+	   format) to pop-up cards and just keep one card per section visible.
+	   clicking on the card should bring up the pop-up with the options like we
+	   have them on the page now": under the banner a row of three cards, each
+	   what is chosen and a tap opening its pop-up card: the win condition's
+	   number over its name, the discipline's rack over its name, the format's
+	   preview over its name (the look, a picture over its words, Claude's, after
+	   the discipline cards'). */
+	function drawRules() {
+		if (!TDCMatchDef.WIN_CONDITION[event.win_type]) event.win_type = DR.win_condition_type;   // ones kept from an earlier look of the page
+		if (!TDCMatchDef.DISCIPLINE[event.discipline]) event.discipline = DR.discipline;
+		if (!FORMAT[event.format]) event.format = 'single_elimination';
+		// picture: its drawing; words: the name under it; said: what a screen reader hears
+		const tile = (key, picture, words, said, open) => {
+			const b = document.createElement('button');
+			b.type = 'button';
+			b.className = 'mg-rule';
+			b.dataset.rule = key;
+			b.dataset.noDots = '';   // a tap waits on nothing
+			b.innerHTML = '<span class="mg-rule-picture" aria-hidden="true">' + picture + '</span><span class="mg-rule-name" aria-hidden="true"></span>';
+			b.querySelector('.mg-rule-name').textContent = words;
+			b.setAttribute('aria-label', said);
+			b.addEventListener('click', open);
+			return b;
+		};
+		if (!(event.target >= FRAMES_MIN && event.target <= FRAMES_MAX)) event.target = DR.win_condition_target;
+		if (!(event.minutes >= CLOCK_MIN && event.minutes <= CLOCK_MAX)) event.minutes = CLOCK_START;
+		const disc = TDCMatchDef.DISCIPLINE[event.discipline], fmt = FORMAT[event.format];
+		document.getElementById('mg-rules').replaceChildren(
+			tile('win', '<span class="mg-rule-number">' + winPicture() + '</span>', winWords(),
+				LABEL.win + ': ' + winWords() + (NUMBERLESS[event.win_type] || !event.target ? '' : ', ' + event.target + ' frames'), winCard),
+			tile('discipline', rackSvg(rackOf(event.discipline)), disc, LABEL.discipline + ': ' + disc, disciplineCard),
+			tile('format', formatSvg(event.format), fmt, LABEL.format + ': ' + fmt, formatCard));
+	}
+
+	/* ---------- The players and teams (UV, 4 Dec) ----------
+	   "Below the win, discipline and format cards, in a new full width card, we
+	   are going to have controls to set players and teams (entities). entities
+	   will be shown in a scorecard style (table). One table for each side ...
+	   a numeric input above the tables should be used to change team size": the
+	   card the page's width, a grey line round it (Claude's: the card itself is
+	   not tapped), the team size in the site's stepper (TDCMatchDef's team_size:
+	   its label and limits, 1 to 10), kept as it changes, as nothing here is in a
+	   pop-up card; then the two sides' tables side by side, as a scorecard, no
+	   header rows and no headings (UV, 4 Dec), each side's name (TDCMatchDef.SIDES:
+	   Home, Away) said to a screen reader only. A row for each place: "Name | Pic
+	   | Rating   Rating | Pic Name. Right aligned for home and left aligned for
+	   away" (UV, 4 Dec), the rating since a badge on the picture. A place filled
+	   shows the player's picture with their rating on it (the profile's,
+	   TDCStar.rating, two decimals), their display name and their name under it;
+	   an empty one the placeholder person and Player 1, 2 ... A tap on a place opens its
+	   pop-up card (placeCard): "click on a player to open a pop-up card so you
+	   can replace or remove player ... Clicking an unfilled player in the row
+	   should show you a search bar so you can select a player (and then save to
+	   confirm)". A smaller team keeps the players of the places it keeps
+	   (Claude's: the others are dropped, as their places are gone). */
+	const TEAM_SIZE = TDCMatchDef.SETTINGS.find((s) => s.key === 'team_size');
+	const SIDE_KEYS = ['home', 'away'];
+	const sideName = (side) => TDCMatchDef.SIDES()[side];
+	const otherSide = (side) => (side === 'home' ? 'away' : 'home');
+	// The sides' places, each null or { player_id, display_name, full_name,
+	// avatar_path, rating } (rating as read when the player was chosen)
+	function sidesOf() {
+		if (!event.sides || typeof event.sides !== 'object') event.sides = {};
+		SIDE_KEYS.forEach((s) => { if (!Array.isArray(event.sides[s])) event.sides[s] = []; });
+		return event.sides;
+	}
+	const placeOf = (side, i) => sidesOf()[side][i] || null;
+	// Where a player already plays, { side, i }, or null
+	function whereIs(playerId) {
+		for (const side of SIDE_KEYS) {
+			const i = sidesOf()[side].findIndex((p) => p && p.player_id === playerId);
+			if (i >= 0) return { side, i };
+		}
+		return null;
+	}
+	// The sides with one change made, for commit
+	function changedSides(change) {
+		const s = { home: sidesOf().home.slice(), away: sidesOf().away.slice() };
+		change(s);
+		return { sides: s };
+	}
+	// The profile's star and rating, as the profile page works them out
+	// (player.js: every finished singles match, TDCStar's defaults, the five
+	// league spokes)
+	const STAR_SET = TDCStar.defaults(), STAR_SPOKES = TDCStar.LEAGUE_SPOKES;
+	const starCounts = (profile) => TDCStar.count(TDCStar.allFrames(profile), STAR_SET.walkovers);
+	const ratingOf = (profile) => TDCStar.rating(starCounts(profile), STAR_SET, STAR_SPOKES);
+	async function profileOf(id) {
+		const { data, error } = await supabaseClient.rpc('tdc_player_profile', { p_player_id: id });
+		if (error) throw error;
+		if (!data || !data.player) throw new Error('the player\'s profile came back empty.');
+		return data;
+	}
+	const ratingText = (r) => (typeof r === 'number' && isFinite(r) ? r.toFixed(2) : null);
+	function sideTable(side) {
+		const t = document.createElement('table');
+		t.className = 'mg-entity-table';
+		t.dataset.side = side;
+		t.setAttribute('aria-label', sideName(side));   // its side, said only (UV, 4 Dec: "Remove Home and Away headings on each table")
+		const body = document.createElement('tbody');
+		for (let i = 0; i < event.team_size; i++) {
+			const p = placeOf(side, i);
+			const tr = document.createElement('tr');
+			tr.className = p ? 'is-set' : '';
+			const name = document.createElement('td');
+			name.className = 'mg-entity-name';
+			const pick = document.createElement('button');   // the row's tap, for the keyboard too
+			pick.type = 'button';
+			pick.className = 'mg-entity-pick';
+			pick.dataset.noDots = '';
+			pick.textContent = p ? p.display_name : 'Player ' + (i + 1);
+			pick.setAttribute('aria-label', sideName(side) + ', place ' + (i + 1) + ': ' + (p ? p.display_name + (ratingText(p.rating) ? ', rating ' + ratingText(p.rating) : '') : 'empty, choose a player'));
+			name.append(pick);
+			// The player's own name under their display name (UV, 4 Dec: "Show display
+			// name and player name in player rows. Display Name / Name"), when it differs
+			if (p && p.full_name && p.full_name !== p.display_name) {
+				const full = document.createElement('span');
+				full.className = 'mg-entity-full';
+				full.textContent = p.full_name;
+				name.append(full);
+			}
+			// The picture, the rating a badge on its rim (UV, 4 Dec: "let player rating
+			// sit like badge on pic instead (in table rows)"), said in the row's label
+			const pic = document.createElement('td');
+			pic.className = 'mg-entity-pic';
+			const picBox = document.createElement('span');
+			picBox.className = 'mg-entity-face';
+			if (p) picBox.append(face(p.avatar_path, p.display_name)); else picBox.innerHTML = ring('user');
+			if (p && ratingText(p.rating)) {
+				const badge = document.createElement('span');
+				badge.className = 'mg-entity-badge';
+				badge.setAttribute('aria-hidden', 'true');
+				badge.textContent = ratingText(p.rating);
+				picBox.append(badge);
+			}
+			pic.append(picBox);
+			const cells = [name, pic];
+			tr.append(...(side === 'away' ? cells.reverse() : cells));
+			tr.addEventListener('click', () => placeCard(side, i));
+			body.append(tr);
+		}
+		t.append(body);
+		return t;
+	}
+	function drawEntities() {
+		const card = document.getElementById('mg-entities');
+		if (!(Number.isInteger(event.team_size) && event.team_size >= TEAM_SIZE.min && event.team_size <= TEAM_SIZE.max)) event.team_size = 1;
+		sidesOf();
+		card.innerHTML = '<div class="field mg-entity-size"><label for="mg-team-size">' + TEAM_SIZE.label + '</label>' +
+			'<input type="number" id="mg-team-size" min="' + TEAM_SIZE.min + '" max="' + TEAM_SIZE.max + '" step="1" inputmode="numeric"></div>' +
+			'<div class="mg-entity-sides"></div>';
+		const input = card.querySelector('input'), sides = card.querySelector('.mg-entity-sides');
+		input.value = String(event.team_size);
+		const show = () => sides.replaceChildren(...SIDE_KEYS.map(sideTable));
+		input.addEventListener('input', () => {
+			const n = Number(input.value);
+			if (!Number.isInteger(n) || n < TEAM_SIZE.min || n > TEAM_SIZE.max || n === event.team_size) return;
+			const was = { team_size: event.team_size, sides: event.sides };
+			event.team_size = n;
+			event.sides = changedSides((s) => SIDE_KEYS.forEach((k) => { s[k] = s[k].slice(0, n); })).sides;
+			if (!keep(statusEl)) { Object.assign(event, was); return; }
+			show();
+		});
+		show();
+	}
+	// A search for a player, as the Co-ordinators card's (tdc_search_referees:
+	// people with an account; a walk-in cannot be found from a pretend
+	// tournament), each result saying where the player already plays. onPick(p)
+	// with the result chosen.
+	function playerSearch(onPick, statusTo) {
+		const box = div('<div class="field mg-player-find"><label for="mg-player-search">Find a player</label>' +
+			'<input type="search" id="mg-player-search" autocomplete="off" placeholder="Search by name"></div>' +
+			'<div class="player-pick"><div class="pick-results"></div></div>');
+		const search = box.querySelector('input'), results = box.querySelector('.pick-results');
+		const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+		let run = 0, timer = null;
+		async function find(term) {
+			const mine = ++run;
+			if (term.trim().length < 2) { results.replaceChildren(); return; }
+			const { data, error } = await supabaseClient.rpc('tdc_search_referees', { p_query: term, p_limit: 20 });
+			if (mine !== run) return;   // a later keystroke has overtaken this one
+			if (error) { TDC.showSupabaseError(AREA, error, statusTo); return; }
+			if (!data || !data.length) { results.replaceChildren(node('p', 'muted', 'Nobody by that name with an account.')); return; }
+			results.replaceChildren(...data.map((p) => {
+				const b = node('button', 'pick-result');
+				b.type = 'button';
+				b.append(node('span', 'result-name', p.display_name));
+				const sub = [];
+				if (p.full_name && p.full_name !== p.display_name) sub.push(p.full_name);
+				const at = whereIs(p.id);
+				if (at) sub.push('Playing for ' + sideName(at.side));
+				if (sub.length) b.append(node('span', 'result-sub', sub.join(' · ')));
+				b.addEventListener('click', () => {
+					search.value = p.display_name;
+					results.replaceChildren();
+					onPick(p);
+				});
+				return b;
+			}));
+		}
+		search.addEventListener('input', () => {
+			clearTimeout(timer);
+			const term = search.value;
+			timer = setTimeout(() => TDC.busy(results, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, statusTo)), statusTo), 250);
+		});
+		return box;
+	}
+	// A player chosen from the search, read for their rating: the dots on box
+	// while it is read, then the player shown there; done(player) once read
+	function readChosen(p, box, done) {
+		return TDC.busy(box, (async () => {
+			const profile = await profileOf(p.id);
+			const player = { player_id: p.id, display_name: p.display_name, full_name: p.full_name || null, avatar_path: p.avatar_path || null, rating: ratingOf(profile) };
+			const row = div('');
+			row.className = 'mg-player-chosen-row';
+			const names = document.createElement('span');
+			names.className = 'mg-player-chosen-name';
+			names.textContent = player.display_name;
+			const r = document.createElement('span');
+			r.className = 'mg-player-chosen-rating';
+			r.textContent = ratingText(player.rating) || '–';
+			row.append(face(player.avatar_path, player.display_name), names, r);
+			box.replaceChildren(row);
+			done(player);
+		})().catch((e) => { TDC.error(AREA, 'the player\'s rating could not be read.', e, cardEls.status); }), cardEls.status);
+	}
+	// Who may be put in side's place i: not someone already playing elsewhere
+	function refuseTaken(player, side, i) {
+		const at = whereIs(player.player_id);
+		if (at && !(at.side === side && at.i === i)) {
+			TDC.status(cardEls.status, player.display_name + ' is already playing for ' + sideName(at.side) + '.', '');
+			return true;
+		}
+		return false;
+	}
+	function placeCard(side, i) {
+		if (placeOf(side, i)) filledCard(side, i); else emptyCard(side, i);
+	}
+	// An empty place: the search, the player chosen shown with their rating, kept
+	// on Save
+	function emptyCard(side, i) {
+		let chosen = null, reading = null;
+		const body = div('<div class="mg-player-chosen"></div>');
+		const chosenBox = body.querySelector('.mg-player-chosen');
+		body.prepend(playerSearch((p) => {
+			chosen = null;
+			TDC.status(cardEls.status, '', '');
+			reading = readChosen(p, chosenBox, (player) => { chosen = player; }).finally(() => { reading = null; });
+		}, null));
+		openCard(sideName(side) + ' · Player ' + (i + 1), body, () => {
+			if (reading) { TDC.status(cardEls.status, 'Still reading the player\'s rating.', ''); return false; }
+			if (!chosen) { TDC.status(cardEls.status, 'Search for a player and choose them first.', ''); return false; }
+			if (refuseTaken(chosen, side, i)) return false;
+			if (!commit(changedSides((s) => { s[side][i] = chosen; }), cardEls.status)) return false;
+			drawEntities();
+		});
+		cardDlg.querySelector('#mg-player-search').focus();
+	}
+	// A filled place: the picture with the rating badge, the name, the star
+	// (read from the profile, cream as anyone else's on the site, green if it is
+	// you), then Replace, Move to the other side and Remove. One of them chosen
+	// at a time, a line saying what Save will do; nothing changes until Save, as
+	// on every card (Claude's). Move takes the other side's first empty place.
+	function filledCard(side, i) {
+		const p = placeOf(side, i), other = otherSide(side);
+		let action = null, replacement = null, reading = null;
+		const body = div('<div class="mg-player"><span class="mg-player-pic"></span>' +
+			'<span class="mg-player-name"></span><span class="mg-player-full"></span></div>' +
+			'<div class="mg-player-star"></div>' +
+			'<div class="mg-player-actions">' +
+			'<button type="button" class="btn btn-secondary btn-sm" data-act="replace" data-no-dots>Replace</button>' +
+			'<button type="button" class="btn btn-secondary btn-sm" data-act="move" data-no-dots>Move to ' + sideName(other) + '</button>' +
+			'<button type="button" class="btn btn-danger btn-sm" data-act="remove" data-no-dots>Remove</button></div>' +
+			'<div class="mg-player-replace" hidden><div class="mg-player-chosen"></div></div>' +
+			'<p class="hint mg-player-plan"></p>');
+		const q = (c) => body.querySelector(c);
+		const badge = document.createElement('span');
+		badge.className = 'mg-player-badge';
+		const setBadge = (r) => {
+			badge.textContent = ratingText(r) || '–';
+			badge.setAttribute('aria-label', ratingText(r) ? 'Rating ' + ratingText(r) + ' out of 10' : 'No rating');
+		};
+		setBadge(p.rating);
+		q('.mg-player-pic').append(face(p.avatar_path, p.display_name), badge);
+		q('.mg-player-name').textContent = p.display_name;
+		q('.mg-player-full').textContent = p.full_name && p.full_name !== p.display_name ? p.full_name : '';
+		const replaceBox = q('.mg-player-replace'), chosenBox = q('.mg-player-chosen'), plan = q('.mg-player-plan');
+		replaceBox.prepend(playerSearch((r) => {
+			replacement = null;
+			TDC.status(cardEls.status, '', '');
+			reading = readChosen(r, chosenBox, (player) => { replacement = player; showPlan(); }).finally(() => { reading = null; });
+		}, null));
+		const freeAt = () => { for (let j = 0; j < event.team_size; j++) if (!placeOf(other, j)) return j; return -1; };
+		function showPlan() {
+			body.querySelectorAll('[data-act]').forEach((b) => {
+				const on = b.dataset.act === action;
+				b.classList.toggle('is-on', on);
+				b.setAttribute('aria-pressed', on ? 'true' : 'false');
+			});
+			replaceBox.hidden = action !== 'replace';
+			plan.textContent = action === 'remove' ? 'Save takes ' + p.display_name + ' off ' + sideName(side) + '.' :
+				action === 'move' ? 'Save moves ' + p.display_name + ' to ' + sideName(other) + '.' :
+				action === 'replace' ? (replacement ? 'Save puts ' + replacement.display_name + ' in ' + p.display_name + '\'s place.' : 'Find the player to put in ' + p.display_name + '\'s place.') : '';
+		}
+		body.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
+			TDC.status(cardEls.status, '', '');
+			if (b.dataset.act === 'move' && action !== 'move' && freeAt() < 0) {
+				TDC.status(cardEls.status, sideName(other) + ' has no empty place.', '');
+				return;
+			}
+			action = action === b.dataset.act ? null : b.dataset.act;
+			showPlan();
+			if (action === 'replace') cardDlg.querySelector('#mg-player-search').focus();
+		}));
+		showPlan();
+		openCard(sideName(side) + ' · Player ' + (i + 1), body, () => {
+			if (!action) return;   // nothing chosen: nothing to keep
+			let change;
+			if (action === 'remove') change = (s) => { s[side][i] = null; };
+			else if (action === 'move') {
+				const j = freeAt();
+				if (j < 0) { TDC.status(cardEls.status, sideName(other) + ' has no empty place.', ''); return false; }
+				change = (s) => { s[other][j] = p; s[side][i] = null; };
+			} else {
+				if (reading) { TDC.status(cardEls.status, 'Still reading the player\'s rating.', ''); return false; }
+				if (!replacement) { TDC.status(cardEls.status, 'Find the player to put in ' + p.display_name + '\'s place first.', ''); return false; }
+				if (refuseTaken(replacement, side, i)) return false;
+				change = (s) => { s[side][i] = replacement; };
+			}
+			if (!commit(changedSides(change), cardEls.status)) return false;
+			drawEntities();
+		});
+		// The star and a fresh rating from the profile, the dots on the star's place meanwhile
+		const starBox = q('.mg-player-star');
+		TDC.busy(starBox, (async () => {
+			const profile = await profileOf(p.player_id);
+			setBadge(ratingOf(profile));
+			const { svg } = TDCStar.draw('Star for ' + p.display_name, [{ counts: starCounts(profile), adjusted: true, cls: profile.player.is_me ? '' : 'star-cream' }], STAR_SET, STAR_SPOKES, { stats: true });
+			starBox.replaceChildren(svg);
+		})().catch((e) => TDC.error(AREA, 'the player\'s star could not be read.', e, cardEls.status)), cardEls.status);
 	}
 
 	const lessMotion = () => typeof TDCPrefs !== 'undefined' ? TDCPrefs.lessMotion : matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1338,12 +1705,10 @@
 	}
 
 	TDCLoader.hold((async () => {
-		try { drawWins(); }
-		catch (e) { TDC.error(AREA, 'the win condition could not be drawn.', e, statusEl); }
-		try { drawDisciplines(); }
-		catch (e) { TDC.error(AREA, 'the disciplines could not be drawn.', e, statusEl); }
-		try { drawFormat(); }
-		catch (e) { TDC.error(AREA, 'the format could not be drawn.', e, statusEl); }
+		try { drawRules(); }
+		catch (e) { TDC.error(AREA, 'the win condition, discipline and format could not be drawn.', e, statusEl); }
+		try { drawEntities(); }
+		catch (e) { TDC.error(AREA, 'the players and teams could not be drawn.', e, statusEl); }
 		try {
 			list.innerHTML = icons();
 			drawPic();

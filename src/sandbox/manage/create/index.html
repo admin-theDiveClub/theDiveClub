@@ -7,9 +7,11 @@ extraStyles:
   - /stylesheets/league.css
   - /stylesheets/sandbox.css
   - /stylesheets/sport-icons.css
+  - /stylesheets/player-star.css
 extraScripts:
   - /scripts/venue-picker.js
   - /scripts/match-settings.js
+  - /scripts/player-star.js
   - /scripts/pool-sim.js
   - /scripts/sport-icons.js
   - /scripts/sandbox-create.js
@@ -40,21 +42,19 @@ extraScripts:
 		<div class="mg-sports" id="mg-sports"></div>
 	</section>
 
-	<!-- The win condition under the banner, over the disciplines (UV, 4 Dec),
-	     drawn by sandbox-create.js from TDCMatchDef.WIN_CONDITION -->
-	<section class="mg-step" id="mg-win-step" aria-label="Win condition">
-		<div class="mg-wins" id="mg-wins"></div>
+	<!-- Under the banner the win condition, the discipline and the format, a card
+	     each showing what is chosen, a tap opening its pop-up card with the
+	     choices (UV, 4 Dec), drawn by sandbox-create.js (drawRules) from
+	     TDCMatchDef (match-settings.js) -->
+	<section class="mg-step" id="mg-rules-step" aria-label="Win condition, discipline and format">
+		<div class="mg-rules" id="mg-rules"></div>
 	</section>
 
-	<!-- The disciplines under it, a card each (UV, 4 Dec), drawn by
-	     sandbox-create.js from TDCMatchDef.DISCIPLINE (match-settings.js) -->
-	<section class="mg-step" id="mg-discipline-step" aria-label="Discipline">
-		<div class="mg-disciplines" id="mg-disciplines"></div>
-	</section>
-
-	<!-- The format under them, a card the page's width with its drop-down and a
-	     preview (UV, 4 Dec), drawn by sandbox-create.js -->
-	<section class="mg-step" id="mg-format-step" aria-label="Format">
-		<div class="mg-format" id="mg-format"></div>
+	<!-- Under them the players and teams (UV, 4 Dec: "in a new full width card,
+	     we are going to have controls to set players and teams (entities)"):
+	     the team size, then a table for each side, drawn by sandbox-create.js
+	     (drawEntities) -->
+	<section class="mg-step" id="mg-entities-step" aria-label="Players and teams">
+		<div class="mg-entities" id="mg-entities"></div>
 	</section>
 </div>

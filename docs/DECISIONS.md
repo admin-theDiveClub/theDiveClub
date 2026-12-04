@@ -343,3 +343,9 @@ These predate the log. They are recorded here because every one of them is a dec
 *Decided by UV:* "remove the save button since every add and remove should be saved as its done". On the create page's Co-ordinators card, Add and each person's cross are kept as pressed; the card has no Save. The other cards keep their Save. Also UV's: the people grouped by role with a line between, a cross on each, role and search in one row with an Add button, the role with no title, and the director role reading "Director". *Claude's, detail:* Add under the row, at the card's width; "Director" is shown by the page alone, the role's name in the database unchanged until UV says otherwise.
 *Replaces:* for this card, "Every pop-up card saves with its own Save button" (4 Dec).
 *Touches:* `sandbox-create.js`, `whoCard`; `docs/ui-list.md` item 63.
+
+## 2026-12-04 — One frames number for every win condition; timed is a race against the clock
+
+*Decided by UV* (the Win condition card's table: "Race To: 5 | 5 | 9 | 5 | X ... Timed: 5 | X | 9 | 5 | 45m"): a match has one number, its frames, which each win condition reads its own way. Race to n: n to 2n − 1 frames, won at n. Best of n: won at floor(n/2)+1. n fixed frames: all n, won at floor(n/2)+1. **Timed: a race to n with a match clock**, so it can end before anyone reaches n. Free play: no limits. The clock is the site's `max_match_minutes`. **The frames may be 0** (UV: "Setting \"frames\" to zero should set: Race To & fixed frames: *all - / Timed: inf, -, inf, inf, 45m"): 0 is no race, no best of (Claude's, as a race) and no fixed frames; for timed it means the clock alone, with unlimited frames.
+*Replaces:* on the create page, the race and best-of numbers kept tied (race to 5 = best of 9). And, once built for real, `docs/systems/matches.md`'s "Timed and free play end when the players say so", for timed.
+*Touches:* `sandbox-create.js`, `winCells`, `winCard`; `docs/ui-list.md` item 76.

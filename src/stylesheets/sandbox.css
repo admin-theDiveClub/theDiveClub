@@ -985,6 +985,8 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	--si-size: 200px;
 	margin-bottom: var(--space-7);
 }
+/* Less under the create page's banner (UV, 4 Dec: "margin under banner is too big") */
+.mg-create #mg-sport-step { margin-bottom: var(--space-5); }
 .mg-sports {
 	position: relative;   /* the other icons are held here while they fade (sandbox-manage.js, fadeOut) */
 	display: flex;
@@ -1287,18 +1289,18 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 .mg-cal .cal :is(th, td):nth-child(6) { border-left: 1px solid var(--text-muted); }
 .mg-when-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 .mg-when-row .field { margin-bottom: 0; min-width: 0; }
-/* The disciplines (UV, 4 Dec; sandbox-create.js, drawDisciplines): a card for
-   each with no outline (nothing drawn round it), all in one row under the
-   banner however many there are, each at most 8rem wide and the row centred,
+/* The disciplines (UV, 4 Dec; sandbox-create.js, disciplineCard): a card for
+   each with no outline (nothing drawn round it), all in one row in the
+   discipline's pop-up card however many there are, each at most 8rem wide and the row centred,
    each its rack over its name. A rack's frame grey, an icon's line; its balls
    green, solid or drawn as their outline, and the ball the game is won on grey.
    Each a button, not drawn as one: the chosen one has a green line round it,
    one the pointer is over a grey one (UV, 4 Dec), the line always there and
    clear otherwise, so nothing moves. Two classes deep, to beat design.css's
-   .tdc-card button. */
+   .tdc-card button; a .cc card has no button rule, so the same reset there. */
 .mg-disciplines { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 8rem); justify-content: center; gap: var(--space-3); }
-.tdc-card button.mg-discipline,
-.tdc-card button.mg-discipline:active {
+:is(.tdc-card, .cc) button.mg-discipline,
+:is(.tdc-card, .cc) button.mg-discipline:active {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -1320,51 +1322,48 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	cursor: pointer;
 }
 @media (hover: hover) {
-	.tdc-card button.mg-discipline:hover { border-color: var(--text-muted); }
+	:is(.tdc-card, .cc) button.mg-discipline:hover { border-color: var(--text-muted); }
 }
-.tdc-card button.mg-discipline.is-on { border-color: var(--color-primary); }
-.tdc-card button.mg-discipline:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+:is(.tdc-card, .cc) button.mg-discipline.is-on { border-color: var(--color-primary); }
+:is(.tdc-card, .cc) button.mg-discipline:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .mg-rack { display: block; width: 4rem; max-width: 100%; height: auto; aspect-ratio: 1; }
 .mg-rack-frame { fill: none; stroke: var(--text-muted); stroke-width: var(--icon-line); stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .mg-ball.is-s { fill: var(--color-primary); }
 .mg-ball.is-o { fill: none; stroke: var(--color-primary); stroke-width: 0.4; }   /* sandbox-create.js, RING */
 .mg-ball.is-g { fill: var(--text-muted); }
 .mg-discipline-name { font-size: 0.9rem; color: var(--text-primary); overflow-wrap: anywhere; }
-/* The format (UV, 4 Dec; sandbox-create.js, drawFormat): a card the page's
-   width, a grey line round it (as the Co-ordinators card's adding), the format's
-   drop-down at its top right, and under it the format drawn small, grey lines
+/* The format (UV, 4 Dec; sandbox-create.js, formatCard): in its pop-up card
+   the format's drop-down, and under it the format drawn small, grey lines
    only, as tall as 11rem lets it be and centred (formatSvg) */
-.mg-format { box-sizing: border-box; padding: var(--space-4); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
-.mg-format-head { display: flex; justify-content: flex-end; margin-bottom: var(--space-4); }
-.mg-format-pick { width: 15.5rem; max-width: 100%; }   /* the longest name, "Groups then knockout", whole */
+.mg-format-pick { margin-bottom: var(--space-4); }
 .mg-format-preview { display: block; width: 100%; height: 11rem; }
 .mg-format-preview :is(rect, path) { fill: none; stroke: var(--text-muted); stroke-width: 1px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .mg-format-preview rect.is-fill { fill: color-mix(in srgb, var(--text-muted) 35%, transparent); stroke: none; }
-/* The win condition (UV, 4 Dec; sandbox-create.js, drawWins, winCard): the
-   five in a row, each its name (small, grey) over its number (the display
-   face, as large as the event's name), the numbers level however the names
-   wrap; the chosen one has a grey line round it, the line always there and
-   clear otherwise, so nothing moves. The free-play sign an icon's line, the
-   height of the numbers. On the page the names and numbers are buttons not
-   drawn as buttons (two classes deep, to beat design.css's .tdc-card button);
-   the card shows the same row, words only, over the number's stepper. */
-.mg-wins { max-width: 36rem; margin: 0 auto; }
-.mg-win-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); }
-.mg-win {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-2);
-	min-width: 0;
-	padding: var(--space-3) var(--space-1);
-	border: 1px solid transparent;
-	border-radius: var(--radius-md);
-	text-align: center;
-}
-.mg-win.is-on { border-color: var(--text-muted); }
-.tdc-card button:is(.mg-win-name, .mg-win-value),
-.tdc-card button:is(.mg-win-name, .mg-win-value):active {
+/* The win condition (UV, 4 Dec; sandbox-create.js, winCard, winTable): in its
+   pop-up card the table (each win condition for the frames as set: Frames,
+   Min, Max, Win, Time), a tap on a row choosing it, then the match time for
+   timed and the frames. The chosen row has a green line round it and its words
+   cream, the rest grey (UV, 4 Dec: "just add a green outline to the row
+   selected on the table. Keep selected row text in cream"): a row cannot carry
+   a rounded line, so each cell carries its part of it, clear on the other
+   rows, so nothing moves. The table's words small; the infinity sign an icon's
+   line, the words' height. Each row's name a button not drawn as one. */
+.mg-win-table { width: 100%; margin-bottom: var(--space-4); border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 0.85rem; }
+.mg-win-table :is(th, td) { padding: var(--space-2) 0; text-align: center; font-weight: 400; color: var(--text-muted); }
+.mg-win-table thead :is(th, td) { padding-top: 0; border-bottom: 1px solid var(--text-muted); }
+.mg-win-table tbody tr:first-child > * { padding-top: var(--space-2); }
+.mg-win-table thead td:first-child { width: 32%; }   /* a fixed table takes its widths from its first row */
+.mg-win-table tbody tr { cursor: pointer; }
+.mg-win-table tbody :is(th, td) { border-block: 1px solid transparent; }
+.mg-win-table tbody th { padding-left: var(--space-2); border-left: 1px solid transparent; text-align: left; }
+.mg-win-table tbody td:last-child { border-right: 1px solid transparent; }
+.mg-win-table tbody th { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.mg-win-table tbody td:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.mg-win-table tbody tr.is-on > * { border-color: var(--color-primary); color: var(--text-primary); }
+.mg-win-table tbody tr > td:nth-child(2) { color: var(--color-primary); }   /* the frames green, every row (UV, 4 Dec: "let the frames column in the table have green text") */
+.mg-win-table tbody tr.is-on[data-win="timed"] > td:nth-child(6) { color: var(--color-primary); }   /* and the time, timed chosen (UV, 4 Dec: "when timed row is selected, also show time in green text") */
+:is(.tdc-card, .cc) button.mg-win-pick,
+:is(.tdc-card, .cc) button.mg-win-pick:active {
 	width: auto;
 	min-height: 0;
 	margin: 0;
@@ -1373,14 +1372,166 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	border-radius: 0;
 	background: none;
 	box-shadow: none;
+	color: inherit;
+	font: inherit;
 	letter-spacing: normal;
+	text-align: left;
 	text-transform: none;
 	cursor: pointer;
 }
-.mg-win-name { font-size: 0.8rem; font-weight: 400; line-height: 1.25; color: var(--text-muted); overflow-wrap: anywhere; }
-.tdc-card button.mg-win-name { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); font-family: inherit; }
-.mg-win-value { display: inline-flex; align-items: center; justify-content: center; min-height: 1.5rem; font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; line-height: 1; color: var(--text-primary); }
-.tdc-card button.mg-win-value { font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; color: var(--text-primary); }
+:is(.tdc-card, .cc) button.mg-win-pick:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.mg-win-table .mg-win-inf { width: 1.2em; height: 1.2em; vertical-align: -0.25em; }
+:is(.mg-win-clock, .mg-win-frames)[hidden] { display: none; }   /* over a .field's own display */
 .mg-win-inf { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: var(--icon-line); stroke-linecap: round; stroke-linejoin: round; }
 .mg-win-inf path { vector-effect: non-scaling-stroke; }
-.mg-win-preview { margin-bottom: var(--space-4); }
+/* The three on the page (UV, 4 Dec; sandbox-create.js, drawRules): under the
+   banner a row of three cards, each what is chosen, its picture over its name:
+   the win condition's number in the display face, the discipline's rack, the
+   format's preview; each picture the rack's height, so the names line up.
+   Each a green line round it and no shadow, pressed or not (UV, 4 Dec: "remove
+   the inset card from each and just use a green outline"). */
+.mg-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); max-width: 36rem; margin: 0 auto; }
+.tdc-card button.mg-rule,
+.tdc-card button.mg-rule:active {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-2);
+	width: auto;
+	min-width: 0;
+	min-height: 0;
+	margin: 0;
+	padding: var(--space-4) var(--space-2) var(--space-3);
+	border: 1px solid var(--color-primary);
+	border-radius: var(--radius-md);
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	letter-spacing: normal;
+	text-align: center;
+	text-transform: none;
+	cursor: pointer;
+}
+.tdc-card button.mg-rule:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.mg-rule-picture { display: flex; align-items: center; justify-content: center; width: 100%; height: 4rem; }
+.mg-rule-picture .mg-rack { width: 4rem; }
+.mg-rule-picture .mg-format-preview { width: 100%; height: 100%; }
+.mg-rule-number { display: inline-flex; align-items: center; font-family: var(--font-display); font-size: 3rem; line-height: 1; color: var(--text-primary); }
+.mg-rule-number .mg-win-inf { width: 3rem; height: 3rem; }
+.mg-rule-name { font-size: 0.9rem; line-height: 1.25; color: var(--text-primary); overflow-wrap: anywhere; }
+/* The players and teams (UV, 4 Dec; sandbox-create.js, drawEntities): a card
+   the page's width under the three, a grey line round it (Claude's), the team
+   size, then the two sides' tables side by side, no headings, as a scorecard
+   (UV, 4 Dec: "Name | Pic | Rating   Rating | Pic Name. Right aligned for home
+   and left aligned for away"), the rating since a badge on the picture. Room
+   between the name and the picture, and on each side of the line between the
+   teams (UV, 4 Dec: "Columns seem too close to each other"). An empty place grey, the placeholder person, as
+   the banner's; a filled one the player's picture (sunk in, as every picture),
+   name and rating in cream. A long name ends in "…" (Claude's). Each row taps
+   open its place's card; its name is the button, not drawn as one. */
+.mg-entities { box-sizing: border-box; padding: var(--space-4); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
+.mg-entity-size { margin-bottom: var(--space-4); }
+.mg-entity-sides { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-6); }
+/* A grey line between the teams, down the middle of the gap (UV, 4 Dec: "add a seperator between the teams") */
+.mg-entity-sides::before { content: ''; position: absolute; top: var(--space-2); bottom: var(--space-2); left: 50%; width: 1px; background: var(--text-muted); }
+.mg-entity-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.mg-entity-table tr { cursor: pointer; }
+.mg-entity-table td { padding: var(--space-2) var(--space-3); vertical-align: middle; color: var(--text-muted); }
+.mg-entity-table tr.is-set td { color: var(--text-primary); }
+.mg-entity-pic { width: calc(2.25rem + var(--space-3)); }   /* the picture and the room towards the name (the outer side has none) */
+.mg-entity-pic :is(.mg-ring, .mg-face) { width: 2.25rem; height: 2.25rem; }
+.mg-entity-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mg-entity-table[data-side="home"] button.mg-entity-pick { margin-left: auto; }
+.mg-entity-full { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.8rem; color: var(--text-muted); }   /* the player's name under the display name (UV, 4 Dec) */
+/* The rating a badge on the picture's rim, as the profile's (player.css,
+   .pp-rating), at 10px as on Compare's cards; on the side towards the name, so
+   it stays clear of the line between the teams (Claude's) */
+.mg-entity-face { position: relative; display: inline-block; vertical-align: middle; width: 2.25rem; height: 2.25rem; }
+.mg-entity-badge {
+	position: absolute;
+	bottom: 14.6%;
+	padding: 0.1em 0.4em;
+	border-radius: var(--radius-round);
+	background: var(--bg-base);
+	box-shadow: var(--shadow-pic);
+	color: var(--color-primary);
+	font-size: 0.625rem;
+	font-weight: 700;
+	line-height: 1.3;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	pointer-events: none;
+}
+.mg-entity-table[data-side="home"] .mg-entity-badge { left: 14.6%; transform: translate(-50%, 50%); }
+.mg-entity-table[data-side="away"] .mg-entity-badge { right: 14.6%; transform: translate(50%, 50%); }
+.mg-entity-table td:first-child { padding-left: 0; }
+.mg-entity-table td:last-child { padding-right: 0; }
+.mg-entity-table[data-side="home"] td { text-align: right; }
+.mg-entity-table[data-side="away"] td { text-align: left; }
+:is(.tdc-card, .cc) button.mg-entity-pick,
+:is(.tdc-card, .cc) button.mg-entity-pick:active {
+	display: block;
+	width: auto;
+	max-width: 100%;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	letter-spacing: normal;
+	text-transform: none;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	cursor: pointer;
+}
+:is(.tdc-card, .cc) button.mg-entity-pick:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+/* A place's pop-up card (UV, 4 Dec: "Pop-up should show: Pic (With rating
+   badge) / Name / Rating Star / Controls to remove or move to other team"):
+   the picture large, its rating badge on the rim at 7:30 as the profile's
+   (player.css, .pp-rating); the name in the display face, the full name under
+   it; the star as the profile draws it (player-star.css); then Replace, Move
+   and Remove in a row, the one chosen pressed in and green, a line under them
+   saying what Save will do. The search for an empty place or a replacement is
+   the Co-ordinators card's (.player-pick). */
+.mg-player { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); margin-bottom: var(--space-4); text-align: center; }
+.mg-player-pic { position: relative; display: block; width: 6rem; height: 6rem; margin-bottom: var(--space-3); }
+.mg-player-pic .mg-face { width: 100%; height: 100%; font-size: 1.6rem; }
+.mg-player-badge {
+	position: absolute;
+	left: 14.6%;
+	bottom: 14.6%;
+	transform: translate(-50%, 50%);
+	padding: 0.15em 0.5em;
+	border-radius: var(--radius-round);
+	background: var(--bg-base);
+	box-shadow: var(--shadow-pic);
+	color: var(--color-primary);
+	font-size: 0.8rem;
+	font-weight: 700;
+	line-height: 1.3;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	pointer-events: none;
+}
+.mg-player-name { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.1; color: var(--text-primary); }
+.mg-player-full { font-size: 0.9rem; color: var(--text-muted); }
+.mg-player-full:empty { display: none; }
+.mg-player-star { min-height: 6rem; margin-bottom: var(--space-4); }
+.mg-player-star .star-svg { max-width: 20rem; }
+.mg-player-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.mg-player-actions .btn { flex: 0 1 auto; width: auto; margin-bottom: 0; }   /* in a row, each its words' width (forms.css: a .btn is the width of its box) */
+.mg-player-actions .btn.is-on { box-shadow: var(--nm-pressed-small); color: var(--color-primary); }
+.mg-player-replace { margin-top: var(--space-4); }
+.mg-player-plan { min-height: 1.4em; margin: var(--space-3) 0 0; text-align: center; }
+.mg-player-plan:empty { display: none; }
+.mg-player-chosen:not(:empty) { margin-top: var(--space-3); }
+.mg-player-chosen-row { display: flex; align-items: center; gap: var(--space-3); }
+.mg-player-chosen-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-primary); }
+.mg-player-chosen-rating { color: var(--color-primary); font-weight: 700; font-variant-numeric: tabular-nums; }
+
