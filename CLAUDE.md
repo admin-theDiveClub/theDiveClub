@@ -49,7 +49,7 @@ Before replying with anything else, read this file, `docs/STATUS.md`, and the sy
 | `docs/STATUS-detail.md` | The full text of each STATUS row marked †: the steps to try, the reasoning, the history. Read for the item you are on |
 | `docs/BACKLOG.md` | Someday work. When something becomes active, **move** it to `STATUS.md` |
 | `docs/DECISIONS.md` | **The why.** Append-only: decisions, reasons, what was rejected. Holds the current month; earlier months are in `docs/decisions/<yyyy-mm>.md` |
-| `docs/design/` | **Settled designs not yet built.** Read before proposing anything in that area. `competitions.md` is the current one (3 Dec: one model for leagues, tournaments and team play; no new competition feature into the old model meanwhile). **`in-place-editing.md`: read before any UI work** (4 Dec: how every page is edited, and the parts already designed with UV, to reuse instead of asking him to describe them again) |
+| `docs/design/` | **Settled designs not yet built.** Read before proposing anything in that area. `competitions.md` is the current one (3 Dec: one model for leagues, tournaments and team play; no new competition feature into the old model meanwhile). **`in-place-editing.md`: read before any UI work** (4 Dec: how every page is edited, and the parts already designed with UV, to reuse instead of asking him to describe them again). **`competition-page.md`: the tournament page's plan and ledger** (4 Dec: built as designed, step by step; its §8.0 holds the questions for UV) |
 | `docs/systems/` | **How each built system works** — read the one for your area |
 | `docs/ui.md` | UI conventions, the stylesheet layers, known UI problems, layout traps |
 | `docs/ui-list.md` | **UV's UI list.** Every UI point UV raises is added the same turn; "fix a page's UI" means put that page through every item on it |
@@ -74,7 +74,8 @@ Business to-dos (the club itself, not the code) live on the owner board at `/sta
 | `docs/systems/project-board.md` | The owner board |
 | `docs/systems/points.md` | The points formula and the owner's tuning page (in progress) |
 | `docs/systems/dots.md` | The dots: the site's loading and feedback motion (in progress) |
-| `docs/systems/tests.md` | The local Supabase copy, how it is kept identical to production, and how to write and run tests |
+| `docs/systems/tests.md` | The local Supabase copy, how it is kept identical to production, and how to write and run tests; a page against the local copy (`tools/page-check/`) |
+| `docs/systems/competition.md` | The tournament page, `/competition/` (in progress: `docs/design/competition-page.md`) |
 
 ---
 
@@ -140,5 +141,5 @@ Breaking any of these is how the project goes wrong.
 - **Render layouts rather than reason about them.** A headless browser against the real stylesheets caught several layout bugs that reading the CSS never would. Check at 420px wide first — the main context is a phone at the bar.
 - **Stop every server Claude starts, as soon as the check it was for is done** (UV, 29 Oct). `eleventy --serve`, a static server for a headless check, headless Chrome: each one left running kept UV's laptop fan high until it was killed. Start it in the background, note its PID, and kill it (and its child processes) before handing back. Before handing back, check that nothing Claude started is still running. Never kill a server UV started himself; ask if unsure.
 - **A redesign of a working page is done on that page** (30 Oct). Replace its drawing functions in place and leave every other function untouched, then diff against the committed file to prove it. A scratch page is for looking at a design only: nothing is wired up on it, and behaviour is never ported into it. `/match-v2/` was built as a scratch page, then 3,500 lines of `match.js` were ported into it; the port invented behaviour, two pages made "v2" ambiguous, and the day was lost. Done the right way afterwards, the same look went onto `/match/` in 14 minutes with 12 functions changed.
-- **A port or rebuild runs one step at a time with UV present**, and any brief handed to another session says in plain words "behaviour identical; only the drawing changes; anything the layout forces is listed for UV before it is built". Never build a design choice and hand it to UV "to judge" afterwards.
+- **A port or rebuild runs one step at a time with UV present**, and any brief handed to another session says in plain words "behaviour identical; only the drawing changes; anything the layout forces is listed for UV before it is built". Never build a design choice and hand it to UV "to judge" afterwards. **Except a page designed on a sandbox** (UV, 4 Dec): it is built as designed, behaviour included, by `docs/design/in-place-editing.md` §4; the tournament page first (`docs/design/competition-page.md`).
 - There is a **stop-hook nagging about uncommitted changes**. Ignore it; committing is UV's.

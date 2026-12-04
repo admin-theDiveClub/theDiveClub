@@ -9,6 +9,9 @@
 --   always: no pairings on a fixture, no full names, no ids of players or
 --     matches, the counts a signed-out read may not reach stay refused
 --   the exact list of what a stranger can reach, so a later opening fails here
+--     (tdc_competition_view added 4 Dec, migration 20261204175408: the
+--     tournament page's read, signed out only for a tournament visible to the
+--     public, as tdc_tournament_public; test 145)
 begin;
 \ir _helpers.psql
 select plan(38);
@@ -161,7 +164,8 @@ select throws_ok($$ select * from public.tbl_league_seasons $$, '42501', null, '
 select tests.sign_out();
 select is((select string_agg(object_kind || ' ' || object_name, E'\n' order by object_kind, object_name)
 		from private.tdc_audit_anon_reach()),
-	E'function public.tdc_draw_state(p_tournament_id uuid)
+	E'function public.tdc_competition_view(p_competition_id uuid)
+function public.tdc_draw_state(p_tournament_id uuid)
 function public.tdc_home_cards()
 function public.tdc_public_draw(p_tournament_id uuid)
 function public.tdc_public_league_season(p_league_season_id uuid)

@@ -1,0 +1,54 @@
+---
+layout: layout.html
+title: Tournament
+description: "A tournament at The Dive Club: its details, players and draw."
+hideLoader: true
+extraStyles:
+  - /stylesheets/league.css
+  - /stylesheets/parts.css
+  - /stylesheets/sport-icons.css
+  - /stylesheets/player-star.css
+extraScripts:
+  - /scripts/match-settings.js
+  - /scripts/competition-settings.js
+  - /scripts/poster-words.js
+  - /scripts/pool-sim.js
+  - /scripts/sport-icons.js
+  - /scripts/parts/common.js
+  - /scripts/parts/card.js
+  - /scripts/parts/fields.js
+  - /scripts/parts/banner.js
+  - /scripts/competition.js
+---
+{% comment %}
+	The tournament page (docs/design/competition-page.md; UV, 4 Dec: "fully
+	functional tournament page ... Every function wired in and working on actual
+	DB. All working with new UI"). /competition/?c=<id>: the page everyone sees,
+	created and edited in place through pop-up cards (docs/design/in-place-
+	editing.md), built step by step as designed on /sandbox/manage/create/.
+	Not linked from anywhere yet (UV, 4 Dec: "There is no way on the site for
+	them to reach the new page but we will build in later").
+
+	Step 1 (4 Dec): the banner and the tiles under it, drawn by the shared parts
+	(scripts/parts/, stylesheets/parts.css) from tdc_competition_view, for
+	whoever runs it, a player and someone signed out; the QR's card for
+	everyone. The cards that change things come with steps 2 and 3, the players
+	with step 4, the draw with step 6. The boxes and their classes are the
+	create sandbox's, so the parts look the same here. No loading screen, as
+	there (hideLoader). Drawn by scripts/competition.js.
+{% endcomment %}
+
+<div class="tdc-card mg-page mg-create">
+	<h1 class="visually-hidden" id="cp-title">Tournament</h1>   <!-- the banner shows the name; kept for screen readers -->
+	<div class="status" id="mg-status" role="status"></div>
+
+	<section class="mg-step" id="mg-sport-step" aria-label="The tournament" hidden>
+		<div class="mg-sports" id="mg-sports"></div>
+	</section>
+
+	<!-- Under the banner the win condition, the discipline, the format and the
+	     team size, a tile each showing what is chosen -->
+	<section class="mg-step" id="mg-rules-step" aria-label="Win condition, discipline, format and team size" hidden>
+		<div class="mg-rules" id="mg-rules"></div>
+	</section>
+</div>

@@ -1,0 +1,128 @@
+// A test tournament on the local copy of the database, for the page checks
+// (docs/systems/tests.md, "A page against the local copy").
+//
+//   node tools/page-check/seed.mjs            accounts (kept) and a new tournament
+//   node tools/page-check/seed.mjs --players 8
+//
+// Accounts: a director and 16 players (Page Check Director, Player 01 …), each
+// signing in with a password, made once through the local auth's own admin API
+// so the sign-up trigger gives each a player row, exactly as a real sign-up
+// does. Then, signed in as the director, two new tournaments through the
+// site's own functions (today's tdc_create_tournament with TDCMatchDef's
+// DEFAULT_RULES, players confirmed by tdc_add_entrant), so they are what the
+// live pages make:
+//   tournament_id       "Page check …": not visible to the public, no date,
+//                       no venue, the 16 players confirmed (every empty part)
+//   full_tournament_id  "Page check full …": visible to the public, a date and
+//                       time a week on, two venues, a referee, recurring, four
+//                       players confirmed (every part filled)
+// The director is made an admin of the two venues first, straight in the
+// local database (docker exec … psql, as postgres: a venue's staff is set by
+// migrations, not by a function). Each step 1 to 13 of
+// docs/design/competition-page.md moves this onto the new functions as they
+// are built.
+//
+// Writes private-data/page-check/seed.json (git ignores it): the accounts and
+// the tournament's id, read by check.mjs. Local only: localEnv() refuses any
+// other database. A db reset empties the accounts; run this again after one.
+
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+import vm from 'node:vm';
+import { ROOT, OUT, SEED_FILE, localEnv } from './lib.mjs';
+
+const PASSWORD = 'page-check-local';   // local accounts only, on a database reset at will
+const arg = (name, fallback) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : fallback; };
+const COUNT = Number(arg('players', 16));
+
+const env = localEnv();
+
+async function call(path, { method = 'GET', token, key = env.publishable, body } = {}) {
+	const res = await fetch(env.url + path, {
+		method,
+		headers: { apikey: key, Authorization: 'Bearer ' + (token || key), 'Content-Type': 'application/json' },
+		body: body === undefined ? undefined : JSON.stringify(body)
+	});
+	const text = await res.text();
+	const data = text ? JSON.parse(text) : null;
+	if (!res.ok) {
+		const err = new Error(method + ' ' + path + ' → ' + res.status + ': ' + (data && (data.message || data.msg || data.error_description || data.error) || text));
+		err.status = res.status;
+		err.data = data;
+		throw err;
+	}
+	return data;
+}
+
+// An account, made if missing (the admin API, with the local service key read
+// from the CLI); then signed in for its token
+async function account(email, display, given, family) {
+	try {
+		await call('/auth/v1/admin/users', {
+			method: 'POST', key: env.service,
+			body: { email, password: PASSWORD, email_confirm: true, user_metadata: { display_name: display, given_name: given, family_name: family } }
+		});
+	} catch (e) {
+		if (e.status !== 422) throw e;   // 422: already registered
+	}
+	const s = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password: PASSWORD } });
+	return { email, password: PASSWORD, display_name: display, user_id: s.user.id, token: s.access_token };
+}
+
+// The site's own default rules (defined once, in match-settings.js)
+function defaultRules() {
+	const code = readFileSync(join(ROOT, 'src', 'scripts', 'match-settings.js'), 'utf8');
+	const ctx = vm.createContext({});
+	return vm.runInContext(code + ';TDCMatchDef.DEFAULT_RULES', ctx);
+}
+
+const director = await account('director@page-check.local', 'Page Check Director', 'Page', 'Director');
+const players = [];
+for (let i = 1; i <= COUNT; i++) {
+	const n = String(i).padStart(2, '0');
+	players.push(await account('player' + n + '@page-check.local', 'Player ' + n, 'Player', n));
+}
+const rows = await call('/rest/v1/tbl_players?select=id,user_id&user_id=in.(' + [director, ...players].map((a) => a.user_id).join(',') + ')', { token: director.token });
+const playerOf = new Map(rows.map((r) => [r.user_id, r.id]));
+for (const a of [director, ...players]) {
+	a.player_id = playerOf.get(a.user_id);
+	if (!a.player_id) throw new Error('no player row for ' + a.email + ': the sign-up trigger did not run.');
+}
+
+const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+const tournament = await call('/rest/v1/rpc/tdc_create_tournament', {
+	method: 'POST', token: director.token,
+	body: { p_name: 'Page check ' + stamp, p_rules: defaultRules() }
+});
+for (const p of players) {
+	await call('/rest/v1/rpc/tdc_add_entrant', {
+		method: 'POST', token: director.token,
+		body: { p_tournament_id: tournament, p_player_id: p.player_id, p_status: 'confirmed' }
+	});
+}
+
+// The second: every part of the banner filled, and visible to the public.
+// SQL as postgres in the local database's container, for the venue staff only
+const sql = (q) => execFileSync('docker', ['exec', '-i', 'supabase_db_theDiveClub', 'psql', '-U', 'postgres', '-tA', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
+const venues = sql("select id from public.tbl_venues where active and name in ('The Dive Club', 'Basil''s Billiards Pool Lounge') order by name desc").split('\n').filter(Boolean);
+if (venues.length !== 2) throw new Error('the local database does not have The Dive Club and Basil\'s as active venues (a migration adds them).');
+sql("insert into public.tbl_venue_staff (venue_id, user_id, role) select v, '" + director.user_id + "'::uuid, 'admin' from unnest(array['" + venues.join("','") + "']::uuid[]) v on conflict (venue_id, user_id) do nothing");
+const weekOn = new Date();
+weekOn.setDate(weekOn.getDate() + 7);
+weekOn.setHours(19, 0, 0, 0);
+const full = await call('/rest/v1/rpc/tdc_create_tournament', {
+	method: 'POST', token: director.token,
+	body: { p_name: 'Page check full ' + stamp, p_rules: defaultRules(), p_starts_at: weekOn.toISOString(), p_is_listed: true }
+});
+await call('/rest/v1/rpc/tdc_set_tournament_venues', { method: 'POST', token: director.token, body: { p_tournament_id: full, p_venue_ids: venues } });
+await call('/rest/v1/rpc/tdc_add_competition_role', { method: 'POST', token: director.token, body: { p_tournament_id: full, p_player_id: players[COUNT - 1].player_id, p_role: 'referee' } });
+await call('/rest/v1/rpc/tdc_set_tournament_recurring', { method: 'POST', token: director.token, body: { p_tournament_id: full, p_on: true } });
+for (const p of players.slice(0, 4)) {
+	await call('/rest/v1/rpc/tdc_add_entrant', { method: 'POST', token: director.token, body: { p_tournament_id: full, p_player_id: p.player_id, p_status: 'confirmed' } });
+}
+
+const strip = ({ token, ...a }) => a;   // tokens expire; check.mjs signs in itself
+mkdirSync(OUT, { recursive: true });
+writeFileSync(SEED_FILE, JSON.stringify({ made: new Date().toISOString(), tournament_id: tournament, full_tournament_id: full, director: strip(director), players: players.map(strip) }, null, '\t') + '\n');
+console.log('Seeded the local copy: ' + COUNT + ' players confirmed in "Page check ' + stamp + '" (' + tournament + '), and "Page check full ' + stamp + '" (' + full + '). Accounts and ids in ' + SEED_FILE);

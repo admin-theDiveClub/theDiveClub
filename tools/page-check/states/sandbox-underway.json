@@ -1,0 +1,226 @@
+{
+	"_about": "A page-check state (tools/page-check/states/): browser storage set before the page loads, so a check starts the create sandbox from a fixed tournament rather than an empty one. Keys are localStorage keys; an object is stored as its JSON. Under way: the 8 drawn in a single knockout, quarter-finals: two published (5-2, 3-5), a walkover, one drafted 2-1; status set Under way, so the standings show.",
+	"tdc.sandbox.create": {
+		"picture": null,
+		"name": "Saturday Open",
+		"season": "Summer Series",
+		"recurring": true,
+		"date": "2026-12-12",
+		"time": "19:00",
+		"discipline": "8ball",
+		"win_type": "race_to",
+		"target": 5,
+		"minutes": 45,
+		"team_size": 1,
+		"format": "single_elimination",
+		"venues": [],
+		"officials": [],
+		"entries": [
+			{
+				"key": "pc1",
+				"kind": "player",
+				"player_id": null,
+				"walk_in": true,
+				"display_name": "Alan",
+				"full_name": "Alan Abrahams",
+				"avatar_path": null,
+				"rating": null,
+				"status": "confirmed",
+				"paid": true
+			},
+			{
+				"key": "pc2",
+				"kind": "player",
+				"player_id": null,
+				"walk_in": true,
+				"display_name": "Bongani",
+				"full_name": "Bongani Bhengu",
+				"avatar_path": null,
+				"rating": null,
+				"status": "confirmed",
+				"paid": false
+			},
+			{
+				"key": "pc3",
+				"kind": "player",
+				"player_id": null,
+				"walk_in": true,
+				"display_name": "Chen",
+				"full_name": "Chen Wei",
+				"avatar_path": null,
+				"rating": null,
+				"status": "confirmed",
+				"paid": false
+			},
+			{
+				"key": "pc4",
+				"kind": "player",
+				"player_id": null,
+				"walk_in": true,
+				"display_name": "Dineo",
+				"full_name": "Dineo Dlamini",
+				"avatar_path": null,
+				"rating": null,
+				"status": "confirmed",
+				"paid": true
+			},
+			{
+				"key": "pc5",
+				"kind": "player",
+				"player_id": null,
+				"walk_in": true,
+				"display_name": "Edward",
+				"full_name": "Edward Ellis",
+				"avatar_path": null,
+				"rating": null,
+				"status": "confirmed",
+				"paid": false
+			},
+			{
+				"key": "pc6",
+				"kind": "player",
+				"player_id": null,
+				"walk_in": true,
+				"display_name": "Fatima",
+				"full_name": "Fatima Fourie",
+				"avatar_path": null,
+				"rating": null,
+				"status": "confirmed",
+				"paid": false
+			},
+			{
+				"key": "pc7",
+				"kind": "player",
+				"player_id": null,
+				"walk_in": true,
+				"display_name": "Gugu",
+				"full_name": "Gugu Gumede",
+				"avatar_path": null,
+				"rating": null,
+				"status": "confirmed",
+				"paid": true
+			},
+			{
+				"key": "pc8",
+				"kind": "player",
+				"player_id": null,
+				"walk_in": true,
+				"display_name": "Hendrik",
+				"full_name": "Hendrik Hugo",
+				"avatar_path": null,
+				"rating": null,
+				"status": "confirmed",
+				"paid": false
+			},
+			{
+				"key": "pc9",
+				"kind": "player",
+				"player_id": null,
+				"walk_in": true,
+				"display_name": "Ivy",
+				"full_name": "Ivy Isaacs",
+				"avatar_path": null,
+				"rating": null,
+				"status": "interested",
+				"paid": false
+			},
+			{
+				"key": "pc10",
+				"kind": "player",
+				"player_id": null,
+				"walk_in": true,
+				"display_name": "Jabu",
+				"full_name": "Jabu Jele",
+				"avatar_path": null,
+				"rating": null,
+				"status": "interested",
+				"paid": false
+			},
+			{
+				"key": "pc11",
+				"kind": "player",
+				"player_id": null,
+				"walk_in": true,
+				"display_name": "Karen",
+				"full_name": "Karen Kotze",
+				"avatar_path": null,
+				"rating": null,
+				"status": "withdrawn",
+				"paid": false
+			}
+		],
+		"max_entries": 16,
+		"entry_fee": 50,
+		"entry_mode": "interested",
+		"listed": true,
+		"progression": "automatic",
+		"auto_start": false,
+		"play": "singles",
+		"max_reserves": 0,
+		"status": "in_progress",
+		"draw": {
+			"places": [
+				"pc1",
+				"pc2",
+				"pc3",
+				"pc4",
+				"pc5",
+				"pc6",
+				"pc7",
+				"pc8"
+			]
+		},
+		"results": {
+			"k3-0": {
+				"sides": [
+					"pc1",
+					"pc2"
+				],
+				"started": true,
+				"home": 5,
+				"away": 2,
+				"lag": "home",
+				"published": true,
+				"award": null
+			},
+			"k3-1": {
+				"sides": [
+					"pc3",
+					"pc4"
+				],
+				"started": true,
+				"home": 3,
+				"away": 5,
+				"lag": null,
+				"published": true,
+				"award": null
+			},
+			"k3-2": {
+				"sides": [
+					"pc5",
+					"pc6"
+				],
+				"started": false,
+				"home": 0,
+				"away": 0,
+				"lag": null,
+				"published": false,
+				"award": "home"
+			},
+			"k3-3": {
+				"sides": [
+					"pc7",
+					"pc8"
+				],
+				"started": true,
+				"home": 2,
+				"away": 1,
+				"lag": null,
+				"published": false,
+				"award": null
+			}
+		}
+	},
+	"tdc.sandbox.create.compact": "0",
+	"tdc.sandbox.create.rounds": "0"
+}

@@ -1,0 +1,210 @@
+// The tiles under the banner and the drawings the new UI shows a choice by
+// (docs/design/in-place-editing.md §2: "Tiles under the banner", "Picture
+// choices", "Grey drawing"): a discipline's rack, a format drawn small in grey,
+// a team size's picture, a win condition's figure and words, and the row of
+// tiles itself. Moved word for word from the create sandbox
+// (scripts/sandbox-create.js, 4 Dec, docs/design/competition-page.md step 1),
+// which now calls them as every page does. Load after match-settings.js,
+// competition-settings.js and parts/common.js; its styles are parts.css.
+//
+//   TDCFields.tiles(box, [{ key, picture, words, said, open }])   open: null for
+//       someone who cannot change it (the tile shown, not pressed)
+//   TDCFields.rack(discipline), formatDrawing(format), sizePicture(n),
+//   winPicture(rule), winWords(rule)   rule = { win_type, target, minutes }
+const TDCFields = (() => {
+	'use strict';
+
+	/* ---------- The disciplines (UV, 4 Dec) ----------
+	   A rack is its balls in their frame, apex up, row by row: s a ball in solid
+	   green, o a ball drawn as its outline, g the ball the game is won on, grey.
+	   8-ball and blackball share the fifteen-ball triangle, always as UV set it
+	   (4 Dec: "for 8-ball and black-ball, the rack should always be: A / AB /
+	   B8A / ABAB / BAABA", then "B on first ball"), A solid and B an outline,
+	   seven of each, the 8 (the black) grey; 9-ball is its diamond, the 9 in the
+	   middle; 10-ball its four-row triangle, the 10 in the middle of the third
+	   row. The 9 and the 10 grey as the 8 is (Claude's, from UV's 8-ball), every
+	   other ball solid (UV, 4 Dec: "For 9 and 10 ball, show all as filled dots
+	   excapt the current grey dot"). */
+	const RACK15 = ['o', 'so', 'ogs', 'soso', 'ossos'];
+	const RACKS = {
+		'8ball': { shape: 'triangle', rows: RACK15 },
+		'9ball': { shape: 'diamond', rows: ['s', 'ss', 'sgs', 'ss', 's'] },
+		'10ball': { shape: 'triangle', rows: ['s', 'ss', 'sgs', 'ssss'] },
+		blackball: { shape: 'triangle', rows: RACK15 },
+	};
+	// In the rack's own units: a ball's radius, the distance between the centres of
+	// balls side by side (a little more than touching, so each reads as a dot), how
+	// far the frame stands out from the outer balls' centres, an outline ball's
+	// line (its outside the size of a solid ball), and the box every rack is
+	// centred in, so each discipline's balls are the same size
+	const BALL_R = 1, BALL_D = 2.4, ROW_H = BALL_D * Math.sqrt(3) / 2, FRAME_OUT = 1.35, RING = 0.4, RACK_BOX = 13;
+	function rackSvg(rack) {
+		const balls = [];
+		rack.rows.forEach((row, i) => [...row].forEach((kind, j) => balls.push({ kind, x: (j - (row.length - 1) / 2) * BALL_D, y: i * ROW_H })));
+		// The frame: FRAME_OUT out from the outer balls' centres all round, so its
+		// corners are rounded, each an arc round its corner ball (UV, 4 Dec: "rounded
+		// corners on the rack please"). The corners' centres clockwise from the apex.
+		const wide = (Math.max(...rack.rows.map((r) => r.length)) - 1) * BALL_D, last = (rack.rows.length - 1) * ROW_H;
+		const pts = rack.shape === 'diamond' ? [[0, 0], [wide / 2, last / 2], [0, last], [-wide / 2, last / 2]] : [[0, 0], [wide / 2, last], [-wide / 2, last]];
+		const f = (v) => String(+v.toFixed(3));
+		// Each side's outward normal (clockwise on screen, y down: its direction turned a quarter left)
+		const out = pts.map((a, i) => {
+			const b = pts[(i + 1) % pts.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+			return [(b[1] - a[1]) / len, -(b[0] - a[0]) / len];
+		});
+		const at = (p, nrm) => f(p[0] + nrm[0] * FRAME_OUT) + ' ' + f(p[1] + nrm[1] * FRAME_OUT);
+		const d = pts.map((p, i) => (i ? 'L' : 'M') + at(p, out[(i + pts.length - 1) % pts.length]) +
+			'A' + FRAME_OUT + ' ' + FRAME_OUT + ' 0 0 1 ' + at(p, out[i])).join('') + 'Z';
+		const dy = -last / 2;   // the frame's top is the apex's arc and its foot the last row's, each FRAME_OUT out
+		return '<svg class="mg-rack" viewBox="' + [-RACK_BOX / 2, -RACK_BOX / 2, RACK_BOX, RACK_BOX].join(' ') + '" aria-hidden="true" focusable="false">' +
+			'<g transform="translate(0 ' + f(dy) + ')"><path class="mg-rack-frame" d="' + d + '"/>' +
+			balls.map((b) => '<circle class="mg-ball is-' + b.kind + '" cx="' + f(b.x) + '" cy="' + f(b.y) + '" r="' + (b.kind === 'o' ? BALL_R - RING / 2 : BALL_R) + '"/>').join('') +
+			'</g></svg>';
+	}
+	const rackOf = (key) => {
+		if (!RACKS[key]) throw new Error('there is no rack drawn for the discipline "' + key + '".');
+		return RACKS[key];
+	};
+
+	/* ---------- A format drawn small in grey (UV, 4 Dec) ----------
+	   "show, in simple grey, a bracket preview view of the format (like the
+	   tournament bracket or the league round-robin style tables)". The
+	   preview's parts, in its own units: a match is a box, SLOT_W by SLOT_H,
+	   with no line across it (UV, 4 Dec: "remove the seperators in each card on
+	   format view"); SLOT_GAP between two matches in a round, ROUND_GAP between
+	   rounds (where the lines from two matches meet and go on to the next), each
+	   line's corners rounded by up to TURN (UV, 4 Dec: "rounded corners on
+	   progression lines"). A table is a name column NAME_W wide and a square CELL
+	   for each player. */
+	const SLOT_W = 44, SLOT_H = 16, SLOT_GAP = 8, ROUND_GAP = 18, TURN = 4, NAME_W = 34, CELL = 13;
+	const fmtN = (v) => String(+v.toFixed(2));
+	const slot = (x, y) => '<rect x="' + fmtN(x) + '" y="' + fmtN(y) + '" width="' + SLOT_W + '" height="' + SLOT_H + '" rx="3"/>';
+	const colX = (x0, r) => x0 + r * (SLOT_W + ROUND_GAP);
+	// Lines from the matches at the left of a round (their tops at ys, in the
+	// column whose right edge is at fromX) into one match at x, top y: across, down
+	// or up to the meeting point halfway, then across into it, each bend rounded
+	// (by less where the line moves less than two TURNs up or down)
+	function feed(fromX, ys, x, y) {
+		const mid = x - ROUND_GAP / 2, to = y + SLOT_H / 2;
+		return '<path d="' + ys.map((t) => {
+			const from = t + SLOT_H / 2, dy = to - from, s = Math.sign(dy), r = Math.min(TURN, Math.abs(dy) / 2, ROUND_GAP / 2);
+			if (!s) return 'M' + fmtN(fromX) + ' ' + fmtN(from) + 'H' + fmtN(x);
+			return 'M' + fmtN(fromX) + ' ' + fmtN(from) + 'H' + fmtN(mid - r) + 'Q' + fmtN(mid) + ' ' + fmtN(from) + ' ' + fmtN(mid) + ' ' + fmtN(from + s * r) +
+				'V' + fmtN(to - s * r) + 'Q' + fmtN(mid) + ' ' + fmtN(to) + ' ' + fmtN(mid + r) + ' ' + fmtN(to) + 'H' + fmtN(x);
+		}).join('') + '"/>';
+	}
+	// A knockout from n first-round matches at x0, y0: each round's match level
+	// with the middle of the two it follows, the last the final. Returns its
+	// drawing, its right edge and foot, and the final's top.
+	function knockout(n, x0, y0) {
+		let rounds = [Array.from({ length: n }, (_, i) => y0 + i * (SLOT_H + SLOT_GAP))], d = '';
+		while (rounds[rounds.length - 1].length > 1) {
+			const ys = rounds[rounds.length - 1], next = [];
+			for (let i = 0; i < ys.length; i += 2) next.push((ys[i] + ys[i + 1]) / 2);
+			rounds.push(next);
+		}
+		rounds.forEach((ys, r) => ys.forEach((y, i) => {
+			d += slot(colX(x0, r), y);
+			if (r) d += feed(colX(x0, r - 1) + SLOT_W, rounds[r - 1].slice(2 * i, 2 * i + 2), colX(x0, r), y);
+		}));
+		const last = rounds.length - 1;
+		return { d, right: colX(x0, last) + SLOT_W, bottom: y0 + n * (SLOT_H + SLOT_GAP) - SLOT_GAP, finalX: colX(x0, last), finalY: rounds[last][0] };
+	}
+	// A round robin's table for n players at x0, y0, as a league's cross table:
+	// a row and a column for each, the names down the left and across the top
+	// (a short line for each), the squares where a player would meet themselves
+	// filled
+	function crossTable(n, x0, y0) {
+		const w = NAME_W + n * CELL, h = (n + 1) * CELL;
+		let d = '<rect x="' + fmtN(x0) + '" y="' + fmtN(y0) + '" width="' + fmtN(w) + '" height="' + fmtN(h) + '" rx="3"/><path d="';
+		for (let i = 1; i <= n; i++) d += 'M' + fmtN(x0) + ' ' + fmtN(y0 + i * CELL) + 'h' + fmtN(w);
+		for (let i = 0; i < n; i++) d += 'M' + fmtN(x0 + NAME_W + i * CELL) + ' ' + fmtN(y0) + 'v' + fmtN(h);
+		for (let i = 1; i <= n; i++) d += 'M' + fmtN(x0 + 5) + ' ' + fmtN(y0 + (i + 0.5) * CELL) + 'h' + fmtN(NAME_W - 12);   // the names
+		for (let i = 0; i < n; i++) d += 'M' + fmtN(x0 + NAME_W + i * CELL + CELL / 2) + ' ' + fmtN(y0 + 4) + 'v' + fmtN(CELL - 8);   // their numbers across the top
+		d += '"/>';
+		for (let i = 0; i < n; i++) d += '<rect class="is-fill" x="' + fmtN(x0 + NAME_W + i * CELL) + '" y="' + fmtN(y0 + (i + 1) * CELL) + '" width="' + CELL + '" height="' + CELL + '"/>';
+		return { d, right: x0 + w, bottom: y0 + h };
+	}
+	// Each format small: single elimination, eight players to the final; double
+	// elimination, the same with the losers' bracket under it (its first round
+	// the first round's losers, then the second round's, to its final) and the
+	// grand final between the two finals' winners; round robin, five players'
+	// table; groups then knockout, two groups of four, then a knockout of the four
+	// who come through; Swiss, four rounds of four matches, no lines between them,
+	// as each round's pairs are made from the scores
+	function formatSvg(key) {
+		let d = '', w = 0, h = 0;
+		if (key === 'single_elimination') {
+			const k = knockout(4, 0, 0);
+			d = k.d; w = k.right; h = k.bottom;
+		} else if (key === 'double_elimination') {
+			const top = knockout(4, 0, 0), ly = top.bottom + 3 * SLOT_GAP, l2 = ly + SLOT_H + SLOT_GAP;
+			d = top.d;
+			[ly, l2].forEach((y) => { d += slot(colX(0, 0), y) + slot(colX(0, 1), y) + feed(colX(0, 0) + SLOT_W, [y], colX(0, 1), y); });
+			const l3 = (ly + l2) / 2;
+			d += slot(colX(0, 2), l3) + feed(colX(0, 1) + SLOT_W, [ly, l2], colX(0, 2), l3);
+			d += slot(colX(0, 3), l3) + feed(colX(0, 2) + SLOT_W, [l3], colX(0, 3), l3);
+			const gf = (top.finalY + l3) / 2;
+			d += slot(colX(0, 4), gf) + feed(top.finalX + SLOT_W, [top.finalY], colX(0, 4), gf) + feed(colX(0, 3) + SLOT_W, [l3], colX(0, 4), gf);
+			w = colX(0, 4) + SLOT_W; h = l2 + SLOT_H;
+		} else if (key === 'round_robin') {
+			const t = crossTable(5, 0, 0);
+			d = t.d; w = t.right; h = t.bottom;
+		} else if (key === 'groups_knockout') {
+			const a = crossTable(4, 0, 0), b = crossTable(4, 0, a.bottom + 2 * SLOT_GAP);
+			const kh = 2 * SLOT_H + SLOT_GAP, k = knockout(2, a.right + 2 * ROUND_GAP, (b.bottom - kh) / 2);
+			d = a.d + b.d + k.d; w = k.right; h = b.bottom;
+		} else if (key === 'swiss') {
+			for (let r = 0; r < 4; r++) for (let i = 0; i < 4; i++) d += slot(colX(0, r), i * (SLOT_H + SLOT_GAP));
+			w = colX(0, 3) + SLOT_W; h = 4 * (SLOT_H + SLOT_GAP) - SLOT_GAP;
+		} else {
+			throw new Error('there is no preview drawn for the format "' + key + '".');
+		}
+		const pad = 2;
+		return '<svg class="mg-format-preview" viewBox="' + [-pad, -pad, w + 2 * pad, h + 2 * pad].map(fmtN).join(' ') + '" role="img" aria-label="A preview of ' +
+			TDCCompetitionDef.FORMAT[key].toLowerCase() + '">' + d + '</svg>';
+	}
+
+	/* ---------- The win condition's figure (UV, 4 Dec) ----------
+	   What the page's tile shows: the frames (the infinity sign for free play,
+	   and for timed at 0, the clock alone), "–" for none, and under it the
+	   name, a timed match's minutes after it. */
+	const NUMBERLESS = { free_play: true };   // no frames to set
+	const INFINITY = '<svg class="mg-win-inf" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+		'<path d="M12 12C10 9.3 8 8 6 8a4 4 0 0 0 0 8c2 0 4-1.3 6-4zm0 0c2 2.7 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.3-6 4z"/></svg>';
+	const winPicture = (r) => NUMBERLESS[r.win_type] ? INFINITY : r.target ? String(r.target) :
+		r.win_type === 'timed' ? INFINITY : '–';
+	const winWords = (r) => TDCMatchDef.WIN_CONDITION[r.win_type] + (r.win_type === 'timed' ? ' · ' + r.minutes + 'm' : '');
+
+	// A team size's picture (UV, 4 Dec; ui-list 108): two people for one a side,
+	// X:X for a team
+	const sizePicture = (n) => (n === 1
+		? '<span class="mg-rule-pair">' + TDCParts.ring('user') + '<span class="mg-rule-bar"></span>' + TDCParts.ring('user') + '</span>'
+		: '<span class="mg-rule-number' + (n >= 10 ? ' is-wide' : '') + '">' + n + ':' + n + '</span>');
+
+	/* ---------- The tiles (UV, 4 Dec) ----------
+	   Under the banner a row of cards, each what is chosen and a tap opening its
+	   pop-up card: its picture over its words (the look, a picture over its
+	   words, Claude's, after the discipline cards'). picture: its drawing;
+	   words: the name under it; said: what a screen reader hears; open: the tap,
+	   or null where the one looking cannot change it (in-place-editing.md §3:
+	   the tile looks the same, as the page is the same for everyone, but is not
+	   pressed). */
+	function tiles(box, list) {
+		box.replaceChildren(...list.map(({ key, picture, words, said, open }) => {
+			const b = document.createElement('button');
+			b.type = 'button';
+			b.className = 'mg-rule';
+			b.dataset.rule = key;
+			b.dataset.noDots = '';   // a tap waits on nothing
+			b.innerHTML = '<span class="mg-rule-picture" aria-hidden="true">' + picture + '</span><span class="mg-rule-name" aria-hidden="true"></span>';
+			b.querySelector('.mg-rule-name').textContent = words;
+			b.setAttribute('aria-label', said);
+			if (open) b.addEventListener('click', open);
+			else { b.setAttribute('aria-disabled', 'true'); b.tabIndex = -1; }
+			return b;
+		}));
+	}
+
+	return { rack: (key) => rackSvg(rackOf(key)), rackSvg, rackOf, formatDrawing: formatSvg, INFINITY, NUMBERLESS, winPicture, winWords, sizePicture, tiles };
+})();

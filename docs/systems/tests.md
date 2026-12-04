@@ -19,6 +19,56 @@ Docker must be running. On the Mac (from 12 Nov) that is **OrbStack** (`brew ins
 
 Before a migration is handed to UV: write it, `db reset` (which applies it after all the others to a clean database), then `test db`. Both must pass.
 
+## A page against the local copy
+
+Built 4 Dec 2026 for the new UI's pages (`docs/design/in-place-editing.md` §4, step 6), so a page can be tried on a migration before UV pushes it, and checked with no one watching.
+
+| Job | Command | Touches |
+|---|---|---|
+| The site on the local database, by hand | `npx eleventy --serve`, then open any page with `?db=local`; `?db=live` turns it back. A red "Local database" flag sits at the bottom left while it is on | Local only |
+| Accounts and a test tournament | `node tools/page-check/seed.mjs` (again after every `db reset`) | Local only |
+| Check a page | `node tools/page-check/check.mjs <page>` | Local only |
+| Prove a page looks as it did (a part moved into shared code) | The last commit's site built in a separate checkout, `check.mjs <page> --still --site <it>` (before) and `check.mjs <page> --still` (after), then `node tools/page-check/compare.mjs <before> <after> --tolerance 24` (below, "Before and after") | Local only |
+
+**The switch** (`supabaseClient.js`, `TDC_LOCAL_DB`) answers only on `localhost` and `127.0.0.1`, so it can never turn on on the live site. It is kept in the browser until `?db=live`. The local key in it is the CLI's fixed publishable key, not a secret.
+
+**The seed** makes a director and 16 players (`director@page-check.local`, `player01@page-check.local` …; the password is in the script, local accounts only) through the local auth's admin API, so the sign-up trigger gives each a player row as a real sign-up does. Then, signed in as the director, it makes two tournaments through the site's own functions: one with every part empty (not public, the 16 confirmed), one with every part filled (public, a date a week on, The Dive Club and Basil's, a referee, recurring, four confirmed). The director is made an admin of those two venues straight in the local database (`docker exec … psql`), as a venue's staff is set by migrations. The accounts are kept between runs and each run makes new tournaments. The ids go to `private-data/page-check/seed.json`. The service key is read from `npx supabase status` each time and never kept.
+
+**The check** builds the site afresh, serves `_site` on a free port, and opens the page in headless Chrome (no packages: Node's own WebSocket on the DevTools protocol) at 420px and 1280px, as the page file says: the director, a player, signed out. A signed-in visitor's session is put in the browser before the page loads, as if they had signed in earlier. Each step in `tools/page-check/pages/<page>.mjs` is pressed in turn, and the check fails on any console error, uncaught exception, failed request, or "TDC (Error)" shown on the page. A step that expects a refusal says so. `--still` turns the phone's "less motion" on and waits for every fade, so the moving pool table stands still and two runs' screenshots compare; the server keeps one port (48080) so a page that draws its own address (a QR) does too. `compare.mjs` says, for each screenshot, the same or how many pixels differ, where, and by how much: Chrome's fading scrollbar moves the right edge by about 20, so `--tolerance 24` passes it and nothing that changes the look. Edge functions are not served on the local copy, so a call to one is listed as a note rather than a failure (today, the signed-out page's sign-in QR); they are tested on the live site. A page file may start the page from a **state** (`state: '<name>'`, a file in `tools/page-check/states/`: browser storage set before the page loads, such as the create sandbox's tournament under way), so the parts that show only in that state are checked: on 4 Dec a part showing only once under way (the standings) went wrong unseen because every check opened the sandbox empty. A page file may name the errors it shows on purpose (`allow`, an error path being checked), each listed as expected; its steps then check the message showed. A step may open another address (`goto`) or take the whole page (`shot: 'full'`). Screenshots go to `private-data/page-check/<page>/`. Chrome and the server are stopped at the end whatever happens, a run stopped from outside (Ctrl-C, a timeout) included. `--no-build` reuses `_site`; `--as` and `--widths` narrow a run.
+
+**Before and after** (the proof that moving a part into shared code left a page as it was, `docs/design/in-place-editing.md` §4 step 6). The "before" is the last commit's site, so it is the page as it really was:
+
+```bash
+S=<a scratch folder>
+git worktree add --detach $S/lastcommit HEAD
+ln -s "$PWD/node_modules" $S/lastcommit/node_modules
+(cd $S/lastcommit && npx @11ty/eleventy --quiet)
+node tools/page-check/check.mjs <page> --still --site $S/lastcommit/_site   # before
+cp -r private-data/page-check/<page> $S/before-<page>
+node tools/page-check/check.mjs <page> --still                              # after
+node tools/page-check/compare.mjs $S/before-<page> private-data/page-check/<page> --tolerance 24
+node tools/page-check/styles.mjs <path> --site $S/lastcommit/_site          # when styles moved
+git worktree remove --force $S/lastcommit                                  # when done
+```
+
+Run both for each state a part shows in (`--state <name>`, as the page files do). `styles.mjs` compares the computed style of every element a stylesheet's rules reach (`parts.css` unless `--css` says otherwise), the last commit's build against the current one, with less motion on so the site's drifting light stands still: exact, where pixels are not for a page whose own content moves between runs (the outstanding page differs from itself by some 78,000 pixels a run). On 4 Dec: the create sandbox 125 elements, the Manage sandbox 110, `/sandbox/` 125, the outstanding page none, every one the same.
+
+A difference left after `--tolerance 24` is looked at, not explained away: on 4 Dec the one left was a single row of anti-aliasing on one line of the Format card's drawing at 420px (a sub-pixel shift).
+
+| Page file | Covers |
+|---|---|
+| `sandbox-create` | The create sandbox, signed out: every banner part and tile opens its card. The look the real page is compared with |
+| `tournament-bracket` | Today's tournament page with the seeded tournament, as all three: proves the switch, the seed and signing in |
+| `sandbox-index` | `/sandbox/`, drawn by the create sandbox's script: the banner open |
+| `sandbox-create-entries` | The create sandbox from the state `sandbox-entries`: the two lists, a list's card, the compact view |
+| `sandbox-create-underway` | From `sandbox-underway`: the standings across the card's width, the knocked out grey, a match's summary, the standings' card |
+| `sandbox-create-import` | The create sandbox loading a real tournament (`?from=`, the seed's filled one on the local copy), as its director; signed out, the sign-in card |
+| `sandbox-manage` | The Manage sandbox: its icons, then the pool table's banner |
+| `sandbox-outstanding` | The outstanding page, the whole page in one screenshot (run it at `--widths 1280`) |
+| `competition` | The tournament page (`docs/systems/competition.md`) with the seed's first tournament (every part empty), as all three; grows with each step of `docs/design/competition-page.md` |
+| `competition-full` | The same with the seed's second (every part filled, visible to the public), as all three |
+| `competition-missing` | Its error paths: no `?c=`, an id no tournament has, an id that is not one; each message checked, nothing else allowed |
+
 ## The local copy is production
 
 `npx supabase start` and `db reset` build a real Supabase — Postgres 17.6, the real `auth` schema and `auth.uid()`, storage, realtime, the `anon` / `authenticated` / `service_role` roles — and apply every file in `supabase/migrations/`. Nothing is stubbed.

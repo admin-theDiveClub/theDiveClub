@@ -1,0 +1,250 @@
+// The page check (docs/design/in-place-editing.md §4, step 6; docs/systems/
+// tests.md, "A page against the local copy"): a fresh build of the site opened
+// in headless Chrome at each width, as each kind of visitor, every step of the
+// page's list pressed in turn. It fails on any console error, any uncaught
+// exception, any failed request the browser reports as an error, and any
+// "TDC (Error)" shown on the page, unless a step says it expects one.
+//
+//   node tools/page-check/check.mjs <page> [--as director,player,signed-out]
+//        [--widths 420,1280] [--no-build] [--still] [--site <built site>]
+//
+// <page> is a file in tools/page-check/pages/ (its header says what it covers).
+// Screenshots go to private-data/page-check/<page>/ (git ignores it), one per
+// visitor and width, and one per step that asks for it. A page on the local
+// database needs the local Supabase running and node tools/page-check/seed.mjs
+// run since the last db reset. Chrome and the site's server are stopped at the
+// end whatever happens.
+//
+// A step is { name, click: selector } (scrolled into view, then clicked),
+// { name, expect: selector } (waits up to 5s for it to be shown),
+// { name, eval: 'js' } (awaited; a string returned is a failure, saying why),
+// { name, goto: path } (another address, opened as the first was),
+// { name, shot: true } (shot: 'full' for the whole page), { name, wait: ms };
+// any step may add expectError: true. A page file's state: '<name>' starts the
+// page from tools/page-check/states/<name>.json (browser storage set before it
+// loads). A page file's allow: [pattern, …] names
+// errors that page shows on purpose (an error path being checked): each is
+// listed as expected, and a step should check that it showed.
+//
+// --still: the phone's "less motion" on and every fade waited for, so two runs'
+// screenshots compare (compare.mjs). --site <folder>: serve a site already
+// built elsewhere (the last commit's, for the screenshots from before a change;
+// docs/systems/tests.md says how) and build nothing.
+
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { ROOT, OUT, serveSite, launchChrome, readSeed, readState, storageScript, localEnv, sleep } from './lib.mjs';
+
+const args = process.argv.slice(2);
+const name = args.find((a) => !a.startsWith('--') && !args[args.indexOf(a) - 1]?.match(/^--(as|widths|site)$/));
+const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
+if (!name) {
+	console.error('Usage: node tools/page-check/check.mjs <page> [--as director,player,signed-out] [--widths 420,1280] [--no-build]');
+	process.exit(2);
+}
+const spec = (await import(pathToFileURL(join(ROOT, 'tools', 'page-check', 'pages', name + '.mjs')).href)).default;
+const visitors = (opt('as') || (spec.as || ['signed-out']).join(',')).split(',');
+const widths = opt('widths', '420,1280').split(',').map(Number);
+if (spec.db !== 'local' && visitors.some((v) => v !== 'signed-out')) {
+	console.error('Signing in works on the local copy only: ' + name + ' does not say db: \'local\'.');
+	process.exit(2);
+}
+const seed = spec.db === 'local' ? readSeed() : null;
+const env = spec.db === 'local' ? localEnv() : null;
+// Not served on the local copy (npx supabase start runs no edge functions), so
+// a call to one fails there by design: listed as a note, tested on the live
+// site instead. Today: device-login, the signed-out page's sign-in QR.
+const LOCAL_GAPS = [/\/functions\/v1\//, /Edge Function returned a non-2xx status code/];
+const shots = join(OUT, name);
+rmSync(shots, { recursive: true, force: true });
+mkdirSync(shots, { recursive: true });
+
+const problems = [];   // { visitor, width, step, kind, text }
+const notes = [];
+let site, chrome;
+try {
+	site = await serveSite({ build: !args.includes('--no-build'), dir: opt('site', null) });
+	chrome = await launchChrome();
+	const { cdp } = chrome;
+	for (const visitor of visitors) {
+		for (const width of widths) await run(cdp, visitor, width);
+	}
+} catch (e) {
+	problems.push({ visitor: '-', width: '-', step: 'setup', kind: 'error', text: e.message });
+} finally {
+	if (chrome) await chrome.close();
+	if (site) await site.close();
+}
+
+const ran = visitors.length * widths.length;
+if (notes.length) {
+	console.log('\nNotes (warnings, not failures):');
+	for (const n of notes) console.log('  ' + n);
+}
+if (problems.length) {
+	console.log('\nFAILED: ' + problems.length + ' problem(s) on ' + name + ':');
+	for (const p of problems) console.log('  [' + p.visitor + ' ' + p.width + 'px] ' + p.step + ': ' + p.kind + ': ' + p.text);
+	console.log('\nScreenshots: ' + shots);
+	process.exit(1);
+}
+console.log('\nPASSED: ' + name + ', ' + ran + ' run(s) (' + visitors.join(', ') + ' at ' + widths.join(', ') + 'px), no errors. Screenshots: ' + shots);
+
+// A console argument in words: a value as it is, an Error by its message, an
+// object by its first properties (as the console would preview it)
+function argText(a) {
+	if (a.value !== undefined) return typeof a.value === 'string' ? a.value : JSON.stringify(a.value);
+	if (a.subtype === 'error') return (a.description || '').split('\n')[0];
+	if (a.preview && a.preview.properties) return '{ ' + a.preview.properties.map((p) => p.name + ': ' + p.value).join(', ') + (a.preview.overflow ? ', …' : '') + ' }';
+	return a.description || a.type;
+}
+
+async function run(cdp, visitor, width) {
+	const ctx = await cdp.send('Target.createBrowserContext', { disposeOnDetach: true });
+	const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank', browserContextId: ctx.browserContextId });
+	const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+	const send = (m, p) => cdp.send(m, p, sessionId);
+	let step = 'load';
+	let expectError = false;
+	const allowed = (spec.allow || []).map((p) => new RegExp(p));
+	const problem = (kind, text) => {
+		if (expectError) return;
+		if (allowed.some((re) => re.test(text))) { notes.push('[' + visitor + ' ' + width + 'px] ' + step + ': expected: ' + text.slice(0, 160)); return; }
+		if (env && LOCAL_GAPS.some((re) => re.test(text))) { notes.push('[' + visitor + ' ' + width + 'px] ' + step + ': not served locally: ' + text.slice(0, 160)); return; }
+		problems.push({ visitor, width, step, kind, text });
+	};
+	cdp.on('Runtime.exceptionThrown', (p, s) => {
+		if (s !== sessionId) return;
+		const d = p.exceptionDetails;
+		problem('exception', (d.exception && d.exception.description || d.text).split('\n').slice(0, 3).join(' | '));
+	});
+	cdp.on('Runtime.consoleAPICalled', (p, s) => {
+		if (s !== sessionId) return;
+		const text = p.args.map(argText).join(' ');
+		if (p.type === 'error' || p.type === 'assert') problem('console.error', text);
+		else if (p.type === 'warning') notes.push('[' + visitor + ' ' + width + 'px] ' + step + ': ' + text);
+	});
+	cdp.on('Log.entryAdded', (p, s) => {
+		if (s !== sessionId || p.entry.level !== 'error') return;
+		problem('browser', p.entry.text + (p.entry.url ? ' (' + p.entry.url + ')' : ''));
+	});
+	await send('Runtime.enable');
+	await send('Log.enable');
+	await send('Page.enable');
+	await send('Emulation.setDeviceMetricsOverride', { width, height: width < 600 ? 900 : 1000, deviceScaleFactor: width < 600 ? 2 : 1, mobile: width < 600 });
+	// --still: the phone's "less motion" on, so moving drawings (the pool table's
+	// balls) stand still and two runs' screenshots can be compared byte for byte
+	if (args.includes('--still')) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+
+	const evaluate = async (expression) => {
+		const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+		if (r.exceptionDetails) {
+			const d = r.exceptionDetails;
+			return 'threw: ' + (d.exception && d.exception.description || d.text).split('\n')[0];
+		}
+		return r.result.value;
+	};
+	const loaded = () => new Promise((ok) => {
+		const timer = setTimeout(ok, 15000);
+		cdp.on('Page.loadEventFired', (p, s) => { if (s === sessionId) { clearTimeout(timer); ok(); } });
+	});
+	// Quiet: the site's own count of calls in flight (supabaseClient.js) at rest,
+	// then a moment for drawing and the cards' movement
+	const settle = async (ms = 350) => {
+		await evaluate('typeof TDCNet !== "undefined" ? TDCNet.quiet() : null');
+		await sleep(args.includes('--still') ? Math.max(ms, 1500) : ms);   // still: every fade over before a screenshot
+	};
+	const errorsShown = new Set();
+	const checkShown = async () => {
+		const shown = await evaluate('[...document.querySelectorAll(".status")].map((e) => e.textContent.trim()).filter((t) => t.includes("TDC (Error)"))');
+		for (const t of Array.isArray(shown) ? shown : []) {
+			if (!errorsShown.has(t)) { errorsShown.add(t); problem('shown', t); }
+		}
+	};
+	const shoot = async (label, full) => {
+		let clip;
+		if (full) {
+			const m = await send('Page.getLayoutMetrics');
+			clip = { x: 0, y: 0, width: Math.ceil(m.cssContentSize.width), height: Math.ceil(m.cssContentSize.height), scale: 1 };
+		}
+		const { data } = await send('Page.captureScreenshot', clip ? { format: 'png', captureBeyondViewport: true, clip } : { format: 'png', captureBeyondViewport: false });
+		writeFileSync(join(shots, visitor + '-' + width + (label ? '-' + label : '') + '.png'), Buffer.from(data, 'base64'));
+	};
+
+	// A state: the page's browser storage set before it loads
+	if (spec.state) await send('Page.addScriptToEvaluateOnNewDocument', { source: storageScript(site.url, readState(spec.state)) });
+	// Signed in before the page loads: a session from the local auth put where
+	// supabase-js keeps it (sb-127-auth-token, from the database's host), and the
+	// local-database switch on, ahead of the page's first script. Signing in on
+	// the page instead races the page's own reload on sign-in (device-login.js).
+	if (env) {
+		let stored = '';
+		if (visitor !== 'signed-out') {
+			step = 'sign in as ' + visitor;
+			const who = visitor === 'director' ? seed.director : seed.players[0];
+			const res = await fetch(env.url + '/auth/v1/token?grant_type=password', {
+				method: 'POST', headers: { apikey: env.publishable, 'Content-Type': 'application/json' },
+				body: JSON.stringify({ email: who.email, password: who.password })
+			});
+			const session = await res.json();
+			if (!res.ok) problem('step', 'sign-in failed: ' + (session.msg || session.error_description || res.status));
+			else stored = 'localStorage.setItem("sb-127-auth-token", ' + JSON.stringify(JSON.stringify(session)) + ');';
+		}
+		await send('Page.addScriptToEvaluateOnNewDocument', {
+			source: 'try { if (location.origin === ' + JSON.stringify(site.url) + ') { localStorage.setItem("tdc.db", "local");' + stored + ' } } catch (e) {}'
+		});
+	}
+	step = 'load';
+	const urlFor = (path) => site.url + path + (env ? (path.includes('?') ? '&' : '?') + 'db=local' : '');
+	const path = typeof spec.path === 'function' ? spec.path(seed) : spec.path;
+	const url = urlFor(path);
+	const wait = loaded();
+	await send('Page.navigate', { url });
+	await wait;
+	await settle(600);
+	if (spec.ready) {
+		step = 'ready';
+		let ok = false;
+		for (let i = 0; i < 40 && !ok; i++) { ok = await evaluate(spec.ready); if (!ok) await sleep(250); }
+		if (!ok) problem('step', 'the page never became ready (' + spec.ready + ')');
+	}
+	await checkShown();
+
+	const steps = typeof spec.steps === 'function' ? spec.steps(seed, visitor) : (spec.steps || []);
+	for (const s of steps) {
+		step = s.name;
+		expectError = !!s.expectError;
+		if (s.goto) {
+			errorsShown.clear();
+			const w = loaded();
+			await send('Page.navigate', { url: urlFor(s.goto) });
+			await w;
+			await settle(600);
+		}
+		if (s.click) {
+			const r = await evaluate('(() => { const el = document.querySelector(' + JSON.stringify(s.click) + '); if (!el) return "nothing matches ' + s.click.replace(/"/g, '\\"') + '"; el.scrollIntoView({ block: "center" }); el.click(); return null; })()');
+			if (r) problem('step', r);
+		}
+		if (s.expect) {
+			let seen = false;
+			for (let i = 0; i < 20 && !seen; i++) {
+				seen = await evaluate('(() => { const el = document.querySelector(' + JSON.stringify(s.expect) + '); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; })()');
+				if (seen !== true) { seen = false; await sleep(250); }
+			}
+			if (!seen) problem('step', 'not shown: ' + s.expect);
+		}
+		if (s.eval) {
+			const r = await evaluate(s.eval);
+			if (typeof r === 'string' && r) problem('step', r);
+		}
+		if (s.wait) await sleep(s.wait);
+		await settle();
+		await checkShown();
+		if (s.shot) await shoot(s.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase(), s.shot === 'full');
+		expectError = false;
+	}
+	step = 'end';
+	await shoot('');
+	await cdp.send('Target.closeTarget', { targetId });
+	try { await cdp.send('Target.disposeBrowserContext', { browserContextId: ctx.browserContextId }); } catch (e) { /* disposed on detach */ }
+}

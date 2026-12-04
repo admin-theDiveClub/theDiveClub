@@ -1,8 +1,36 @@
 // Supabase client for The Dive Club
 // Requires the Supabase JS library <script> tag to be loaded before this file.
 
-const SUPABASE_URL = 'https://db.thediveclub.org';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_-G3BZ_64HC-gGrn1SOMXFQ_CE4WjO-8';
+// The local copy of the database (docs/systems/tests.md, "A page against the
+// local copy"; UV, 4 Dec): on this laptop only, ?db=local points the site at the
+// local Supabase (npx supabase start) until ?db=live, so a page can be tried on
+// a migration before it is pushed. Anywhere but localhost it cannot turn on.
+// The local key is the CLI's fixed publishable key, not a secret. A banner says
+// so on every page while it is on (below, once the page has loaded).
+const TDC_LOCAL_DB = (() => {
+	if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return false;
+	const asked = new URLSearchParams(location.search).get('db');
+	try {
+		if (asked === 'local') localStorage.setItem('tdc.db', 'local');
+		if (asked === 'live') localStorage.removeItem('tdc.db');
+		return localStorage.getItem('tdc.db') === 'local';
+	} catch (e) {
+		return asked === 'local';
+	}
+})();
+const SUPABASE_URL = TDC_LOCAL_DB ? 'http://127.0.0.1:54321' : 'https://db.thediveclub.org';
+const SUPABASE_PUBLISHABLE_KEY = TDC_LOCAL_DB ? 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH' : 'sb_publishable_-G3BZ_64HC-gGrn1SOMXFQ_CE4WjO-8';
+if (TDC_LOCAL_DB) {
+	document.addEventListener('DOMContentLoaded', () => {
+		const flag = document.createElement('div');
+		flag.className = 'tdc-local-db';
+		flag.setAttribute('role', 'note');
+		flag.textContent = 'Local database';
+		flag.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483647;padding:2px 8px;border-radius:4px;' +
+			'background:#c0392b;color:#fff;font:600 12px/1.6 system-ui,sans-serif;pointer-events:none';
+		document.body.appendChild(flag);
+	});
+}
 
 // Every call the client makes goes through this fetch, which counts what is in
 // flight. A checkbox that saves as it changes (tdc-controls.js) keeps its ring
