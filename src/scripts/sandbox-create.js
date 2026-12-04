@@ -1282,7 +1282,7 @@
 	   director alone, so no empty places and no Add rows, and an empty list reads
 	   Nobody yet. A tap on a list opens its card (listCard): its players, a tap on
 	   one sliding across to that player's own card (playerPage, Back returning),
-	   and adding a player at its foot, an account or a walk-in, kept at once as on
+	   and adding at its foot, an account searched for or walk-ins pasted, kept at once as on
 	   the Co-ordinators card (item D, 4 Dec); the Interested card ends with the
 	   withdrawn players, grey (item C). A player's card: Paid (item 80), and
 	   moving them to the other list, withdrawing or removing them (Replace
@@ -1492,11 +1492,9 @@
 		redrawMatches();
 	}
 
-	// A person row in a card: picture, name and a grey line under it; a team's
-	// picture for a team
-	function personRow(cls, pic, name, sub) {
-		const row = node(cls === 'button' ? 'button' : 'div', cls === 'button' ? 'mg-entry' : cls);
-		if (cls === 'button') { row.type = 'button'; row.dataset.noDots = ''; }
+	// A person: picture, name and a grey line under it; a team's picture for a
+	// team. A card's rows and a search's results draw them alike.
+	function personBits(pic, name, sub) {
 		const who = node('span', 'person');
 		const picBox = node('span', 'person-pic');
 		picBox.append(pic);
@@ -1504,32 +1502,44 @@
 		names.append(node('span', 'person-name', name));
 		if (sub) names.append(node('span', 'person-sub', sub));
 		who.append(picBox, names);
-		row.append(who);
+		return who;
+	}
+	// A person row in a card
+	function personRow(cls, pic, name, sub) {
+		const row = node(cls === 'button' ? 'button' : 'div', cls === 'button' ? 'mg-entry' : cls);
+		if (cls === 'button') { row.type = 'button'; row.dataset.noDots = ''; }
+		row.append(personBits(pic, name, sub));
 		return row;
 	}
 	const personSub = (p) => (p.walk_in ? 'Walk-in' : (p.full_name && p.full_name !== p.display_name ? p.full_name : ''));
 	// A search for someone to add: people with an account (tdc_search_referees,
-	// as the Co-ordinators card's), each saying where they already are, then the
-	// name as typed to add as a walk-in (Claude's: offered always, as a walk-in
-	// may share a name with someone who has an account). first(): entries listed
+	// as the Co-ordinators card's), each saying where they already are; no
+	// walk-in offered (UV, 4 Dec: "don't offer to add as walk in on the player
+	// search"): walk-ins are pasted on a list's card. first(): entries listed
 	// before them, also with nothing typed (a team's players waiting for a team,
 	// UV, 4 Dec: "the team's search lists them first"), filtered by what is typed.
-	// choose(c): c is { player_id, display_name, full_name, avatar_path }, a
-	// walk-in { display_name, walk_in }, or one waiting { waiting: entry }.
-	// on(): whether the box is a search at the moment (false: a team's name is
-	// being typed in it instead).
+	// Each result a person row, its picture first (UV, 4 Dec: "make sure
+	// pictures are shown with results"): an account's own or its initials. A
+	// tap adds at once (UV, 4 Dec: "when I click on a
+	// result, they should be added, input cleared and focus set back to the
+	// search"): choose(c, button), c is { player_id, display_name, full_name,
+	// avatar_path }, or one waiting { waiting: entry }; button the result tapped, for the dots while a rating
+	// is read. on(): whether the box is a search at the moment (false: a team's
+	// name is being typed in it instead). Returns reset(): the search emptied,
+	// any search under way dropped and the results as with nothing typed, once
+	// someone is added.
 	function personSearch(search, results, choose, first, on) {
 		let run = 0, timer = null;
-		const pick = (b, c) => b.addEventListener('click', () => { search.value = c.waiting ? c.waiting.display_name : c.display_name; results.replaceChildren(); choose(c); });
+		const result = (pic, name, sub, c) => {
+			const b = node('button', 'pick-result');
+			b.type = 'button';
+			b.append(personBits(pic, name, sub));
+			b.addEventListener('click', () => choose(c, b));
+			return b;
+		};
 		const firstRows = (typed) => (first ? first() : [])
 			.filter((e) => !typed || e.display_name.toLowerCase().includes(typed.toLowerCase()))
-			.map((e) => {
-				const b = node('button', 'pick-result');
-				b.type = 'button';
-				b.append(node('span', 'result-name', e.display_name), node('span', 'result-sub', 'Waiting for a team · ' + STATUS_NAME[e.status]));
-				pick(b, { waiting: e });
-				return b;
-			});
+			.map((e) => result(face(e.avatar_path, e.display_name), e.display_name, 'Waiting for a team · ' + STATUS_NAME[e.status], { waiting: e }));
 		async function find(term) {
 			const mine = ++run;
 			const typed = term.trim();
@@ -1540,23 +1550,15 @@
 			const waiting = firstRows(typed);
 			const waitingIds = new Set(waiting.length ? first().map((e) => e.player_id).filter(Boolean) : []);
 			const found = (data || []).filter((p) => !waitingIds.has(p.id)).map((p) => {
-				const b = node('button', 'pick-result');
-				b.type = 'button';
-				b.append(node('span', 'result-name', p.display_name));
 				const sub = [];
 				if (p.full_name && p.full_name !== p.display_name) sub.push(p.full_name);
 				const at = whereIs({ player_id: p.id });
 				if (at) sub.push(isTeam(at.entry) ? 'On ' + entryName(at.entry) : STATUS_NAME[at.entry.status]);
-				if (sub.length) b.append(node('span', 'result-sub', sub.join(' · ')));
-				pick(b, { player_id: p.id, display_name: p.display_name, full_name: p.full_name || null, avatar_path: p.avatar_path || null });
-				return b;
+				return result(face(p.avatar_path, p.display_name), p.display_name, sub.join(' · '),
+					{ player_id: p.id, display_name: p.display_name, full_name: p.full_name || null, avatar_path: p.avatar_path || null });
 			});
 			if (!waiting.length && !found.length) found.push(node('p', 'muted', 'Nobody by that name with an account.'));
-			const walk = node('button', 'pick-result');
-			walk.type = 'button';
-			walk.append(node('span', 'result-name', 'Add “' + typed + '” as a walk-in'), node('span', 'result-sub', 'No account'));
-			pick(walk, { display_name: typed, walk_in: true });
-			results.replaceChildren(...waiting, ...found, walk);
+			results.replaceChildren(...waiting, ...found);
 		}
 		const go = () => {
 			clearTimeout(timer);
@@ -1566,15 +1568,16 @@
 		};
 		search.addEventListener('input', go);
 		results.replaceChildren(...firstRows(''));
+		return () => {
+			run++;
+			clearTimeout(timer);
+			search.value = '';
+			results.replaceChildren(...firstRows(''));
+		};
 	}
 	// The person a choice from personSearch makes, an account's rating read from
 	// their profile (the dots on onBox meanwhile); done(person) once ready
 	function makePerson(c, onBox, done) {
-		if (c.walk_in) {
-			if (c.display_name.length > 100) { TDC.status(cardEls.status, 'A walk-in\'s name is 100 characters at most.', ''); return; }
-			done({ key: newKey('walk-in'), player_id: null, walk_in: true, display_name: c.display_name, full_name: null, avatar_path: null, rating: null });
-			return;
-		}
 		TDC.busy(onBox, (async () => {
 			const profile = await profileOf(c.player_id);
 			done({ key: c.player_id, player_id: c.player_id, walk_in: false, display_name: c.display_name, full_name: c.full_name,
@@ -1587,8 +1590,16 @@
 	// then adding, inside a grey line as the Co-ordinators card's: with teams
 	// (a team size above 1) a drop-down first, Player or Team, in one row with
 	// the search, as the Co-ordinators card's role and search; a player by
-	// personSearch, a team by its name (a pair's may be left empty). A result
-	// chosen shows in the search; Add puts it on this list at once.
+	// personSearch, a tap on a result putting them on this list at once, with
+	// no Add (UV, 4 Dec: "Add button can be removed there"); a team by its name
+	// (a pair's may be left empty), offered as the one result under it, a tap
+	// making it (Claude's: as a player is added, now there is no Add). Under
+	// it, in a grey line of its own, walk-ins pasted (UV, 4 Dec: "below, add a
+	// new \"card\" to paste walk-ins text and the add button"): a name a line,
+	// a list's number or bullet in front taken off (Claude's: a list copied
+	// from a chat reads "1. Sipho"), blank lines and a name given twice
+	// dropped; Add puts each on this list as a walk-in, all kept at once. Someone already in is left out and named; a
+	// name over 100 characters is left in the box to shorten.
 	function listCard(status) {
 		openCard(STATUS_NAME[status], listPage(status), null);
 	}
@@ -1599,16 +1610,17 @@
 			'<div class="mg-add-row' + (teams ? '' : ' is-alone') + '">' +
 			(teams ? '<select id="mg-entry-kind" aria-label="What to add"><option value="player">Player</option><option value="team"></option></select>' : '') +
 			'<input type="search" id="mg-entry-search" autocomplete="off" maxlength="100"></div>' +
-			'<div class="player-pick"><div class="pick-results"></div></div></div>' +
+			'<div class="player-pick"><div class="pick-results"></div></div></div></div>' +
+			'<div class="mg-add-box mg-paste"><div class="field mg-add"><label for="mg-entry-paste">Paste walk-ins</label>' +
+			'<textarea id="mg-entry-paste" rows="4" autocomplete="off" placeholder="One name a line"></textarea></div>' +
 			'<button type="button" class="btn btn-primary mg-add-go" disabled>Add</button></div>');
 		const rows = page.querySelector('.mg-entry-rows'), search = page.querySelector('#mg-entry-search');
-		const results = page.querySelector('.pick-results'), add = page.querySelector('.mg-add-go');
+		const results = page.querySelector('.pick-results');
 		const kindSel = page.querySelector('#mg-entry-kind'), label = page.querySelector('.mg-add > label');
+		const paste = page.querySelector('#mg-entry-paste'), pasteAdd = page.querySelector('.mg-add-go');
 		if (kindSel) kindSel.options[1].textContent = teamWord();
 		label.textContent = teams ? 'Add a player or ' + teamWord().toLowerCase() : 'Add a player';
-		let chosen = null;   // the choice from the search, for a player
 		const kind = () => (kindSel ? kindSel.value : 'player');
-		const canAdd = () => { add.disabled = kind() === 'team' ? (teamWord() === 'Team' && !search.value.trim()) : !chosen; };
 		const row = (e) => {
 			const b = isTeam(e)
 				? personRow('button', teamFace(e), entryName(e), Math.min(e.members.length, event.team_size) + ' of ' + event.team_size + ' players' +
@@ -1631,44 +1643,79 @@
 			}
 			rows.replaceChildren(...groups);
 		}
-		personSearch(search, results, (c) => { chosen = c; canAdd(); add.focus(); }, null, () => kind() === 'player');
-		const showKind = () => {
-			chosen = null;
-			search.value = '';
-			results.replaceChildren();
-			const team = kind() === 'team';
-			search.type = team ? 'text' : 'search';
-			search.placeholder = team ? (teamWord() === 'Pair' ? 'The pair’s name (or none)' : 'The team’s name') : 'Search by name';
-			search.setAttribute('aria-label', team ? teamWord() + ' name' : 'Search for a player');
-			canAdd();
-		};
-		search.addEventListener('input', () => { chosen = null; canAdd(); });   // typing again starts a new search, or changes the name
-		if (kindSel) kindSel.addEventListener('change', showKind);
 		function put(entry, then) {
 			if (!commit({ entries: entriesOf().concat(entry) }, cardEls.status)) return;
 			TDC.status(cardEls.status, '', '');
-			chosen = null;
-			search.value = '';
-			canAdd();
+			reset();
 			drawEntities();
 			if (then) { then(); return; }
 			TDC.cardResize(cardDlg, drawRows);
 			search.focus();
 		}
-		add.addEventListener('click', () => {
-			if (kind() === 'team') {
-				const name = search.value.trim();
-				if (name && (name.length < TEAM_NAME_MIN || name.length > TEAM_NAME_MAX)) { TDC.status(cardEls.status, 'A ' + teamWord().toLowerCase() + '\'s name is ' + TEAM_NAME_MIN + ' to ' + TEAM_NAME_MAX + ' characters.', ''); return; }
-				if (!name && teamWord() === 'Team') { TDC.status(cardEls.status, 'Type the team\'s name first.', ''); return; }
-				if (name && entriesOf().some((e) => isTeam(e) && e.name && sameName(e.name, name))) { TDC.status(cardEls.status, 'There is already a ' + teamWord().toLowerCase() + ' called ' + name + '.', ''); return; }
-				const team = { key: newKey('team'), kind: 'team', name, picture: null, members: [], status, paid: false };
-				put(team, () => turnCard(entryName(team), teamPage(team.key, status), 1));   // on to the new team, to fill it (Claude's)
-				return;
-			}
-			if (!chosen) { TDC.status(cardEls.status, 'Search for a player and choose them first.', ''); return; }
-			const at = whereIs(chosen);
+		const reset = personSearch(search, results, (c, tapped) => {
+			const at = whereIs(c);
 			if (at) { TDC.status(cardEls.status, alreadyIn(at), ''); return; }
-			makePerson(chosen, add, (person) => put(Object.assign({ kind: 'player' }, person, { status, paid: false })));
+			makePerson(c, tapped, (person) => {
+				const again = whereIs(person);   // tapped twice while their rating was read
+				if (again) { TDC.status(cardEls.status, alreadyIn(again), ''); return; }
+				put(Object.assign({ kind: 'player' }, person, { status, paid: false }));
+			});
+		}, null, () => kind() === 'player');
+		function addTeam(name) {
+			if (name && (name.length < TEAM_NAME_MIN || name.length > TEAM_NAME_MAX)) { TDC.status(cardEls.status, 'A ' + teamWord().toLowerCase() + '\'s name is ' + TEAM_NAME_MIN + ' to ' + TEAM_NAME_MAX + ' characters.', ''); return; }
+			if (!name && teamWord() === 'Team') { TDC.status(cardEls.status, 'Type the team\'s name first.', ''); return; }
+			if (name && entriesOf().some((e) => isTeam(e) && e.name && sameName(e.name, name))) { TDC.status(cardEls.status, 'There is already a ' + teamWord().toLowerCase() + ' called ' + name + '.', ''); return; }
+			const team = { key: newKey('team'), kind: 'team', name, picture: null, members: [], status, paid: false };
+			put(team, () => turnCard(entryName(team), teamPage(team.key, status), 1));   // on to the new team, to fill it (Claude's)
+		}
+		// The team's name as typed, offered as the one result (a pair's with
+		// nothing typed, as named by its players)
+		function teamOffer() {
+			const name = search.value.trim(), word = teamWord().toLowerCase();
+			if (!name && word === 'team') { results.replaceChildren(); return; }
+			const b = node('button', 'pick-result');
+			b.type = 'button';
+			b.append(personBits(teamFace({ picture: null }), name ? 'Add the ' + word + ' “' + name + '”' : 'Add a pair', name ? '' : 'Named by its players'));
+			b.addEventListener('click', () => addTeam(name));
+			results.replaceChildren(b);
+		}
+		const showKind = () => {
+			reset();
+			const team = kind() === 'team';
+			search.type = team ? 'text' : 'search';
+			search.placeholder = team ? (teamWord() === 'Pair' ? 'The pair’s name (or none)' : 'The team’s name') : 'Search by name';
+			search.setAttribute('aria-label', team ? teamWord() + ' name' : 'Search for a player');
+			if (team) teamOffer();
+		};
+		search.addEventListener('input', () => { if (kind() === 'team') teamOffer(); });
+		if (kindSel) kindSel.addEventListener('change', showKind);
+		// The walk-ins pasted
+		paste.addEventListener('input', () => { pasteAdd.disabled = !paste.value.trim(); });
+		pasteAdd.addEventListener('click', () => {
+			const names = [];
+			for (const line of paste.value.split(/\r?\n/)) {
+				const name = line.replace(/^\s*(?:\d+\s*[.)]|[-*•–])\s*/, '').trim();
+				if (name && !names.some((n) => sameName(n, name))) names.push(name);
+			}
+			if (!names.length) { TDC.status(cardEls.status, 'Paste the walk-ins\' names first, one a line.', ''); return; }
+			const long = names.filter((n) => n.length > 100), already = [], adding = [];
+			for (const name of names) {
+				if (name.length > 100) continue;
+				if (whereIs({ display_name: name })) { already.push(name); continue; }
+				adding.push({ key: newKey('walk-in'), kind: 'player', player_id: null, walk_in: true, display_name: name, full_name: null, avatar_path: null, rating: null, status, paid: false });
+			}
+			if (adding.length && !commit({ entries: entriesOf().concat(adding) }, cardEls.status)) return;
+			const said = [];
+			if (adding.length) said.push('Added ' + adding.length + (adding.length === 1 ? ' walk-in.' : ' walk-ins.'));
+			if (already.length) said.push('Already in: ' + already.join(', ') + '.');
+			if (long.length) said.push((long.length === 1 ? 'One name is' : long.length + ' names are') + ' over 100 characters: shorten ' + (long.length === 1 ? 'it' : 'them') + ' in the box.');
+			TDC.status(cardEls.status, said.join(' '), already.length || long.length ? '' : 'success');
+			paste.value = long.join('\n');
+			pasteAdd.disabled = !paste.value.trim();
+			if (!adding.length) return;
+			drawEntities();
+			TDC.cardResize(cardDlg, drawRows);
+			paste.focus();
 		});
 		showKind();
 		drawRows();
@@ -1851,12 +1898,11 @@
 			'<p class="mg-entry-group-name mg-team-count"></p><div class="mg-team-members"></div>' +
 			'<div class="mg-add-box"><div class="field mg-add"><label for="mg-member-search">Add a player</label>' +
 			'<input type="search" id="mg-member-search" autocomplete="off" maxlength="100" placeholder="Search by name"></div>' +
-			'<div class="player-pick"><div class="pick-results"></div></div>' +
-			'<button type="button" class="btn btn-primary mg-add-go" disabled>Add</button></div>');
+			'<div class="player-pick"><div class="pick-results"></div></div></div>');
 		const q = (c) => page.querySelector(c);
 		const team = () => entryByKey(key);
 		const nameIn = q('#mg-team-name'), count = q('.mg-team-count'), members = q('.mg-team-members');
-		const search = q('#mg-member-search'), results = q('.pick-results'), add = q('.mg-add-go');
+		const search = q('#mg-member-search'), results = q('.pick-results');
 		// A tap on the picture slides on to its own screen (UV, 4 Dec: "Let team pics
 		// be updated by clicking on pic (and opening a new pop-up like we do for the
 		// event pic)")
@@ -1866,7 +1912,6 @@
 		picBtn.addEventListener('click', () => { keepName(); turnCard('Picture', teamPicturePage(key, from), 1); });
 		nameIn.value = team().name || '';
 		nameIn.placeholder = teamWord() === 'Pair' ? 'The pair’s players' : '';
-		let chosen = null;
 		const change = (fn) => {
 			if (!commit(withEntries((list) => list.map((e) => (e.key === key ? fn(Object.assign({}, e, { members: e.members.slice() })) : e))), cardEls.status)) return false;
 			drawEntities();
@@ -1972,21 +2017,22 @@
 				return row;
 			}));
 		}
-		personSearch(search, results, (c) => { chosen = c; add.disabled = false; add.focus(); }, waitingPlayers);
-		search.addEventListener('input', () => { chosen = null; add.disabled = true; });
+		// A tap on a result puts them on the team at once (UV, 4 Dec: "when I
+		// click on a result, they should be added, input cleared and focus set
+		// back to the search"); the players still waiting listed again
+		const full = () => {
+			if (team().members.length < room()) return false;
+			TDC.status(cardEls.status, entryName(team()) + ' is full (' + event.team_size + ' players' + (reserves() ? ' and ' + reserves() + (reserves() === 1 ? ' reserve' : ' reserves') : '') + ').', '');
+			return true;
+		};
 		const joined = () => {
-			chosen = null;
-			search.value = '';
-			add.disabled = true;
+			reset();
 			TDC.status(cardEls.status, '', '');
-			results.replaceChildren();
 			TDC.cardResize(cardDlg, drawMembers);
 			search.focus();
 		};
-		add.addEventListener('click', () => {
-			if (!chosen) { TDC.status(cardEls.status, 'Search for a player and choose them first.', ''); return; }
-			if (team().members.length >= room()) { TDC.status(cardEls.status, entryName(team()) + ' is full (' + event.team_size + ' players' + (reserves() ? ' and ' + reserves() + (reserves() === 1 ? ' reserve' : ' reserves') : '') + ').', ''); return; }
-			const c = chosen;
+		const reset = personSearch(search, results, (c, tapped) => {
+			if (full()) return;
 			if (c.waiting) {
 				// One waiting for a team moves onto it: their own entry goes
 				const w = c.waiting, person = { key: w.key, player_id: w.player_id, walk_in: w.walk_in, display_name: w.display_name, full_name: w.full_name, avatar_path: w.avatar_path, rating: w.rating };
@@ -1998,8 +2044,13 @@
 			}
 			const at = whereIs(c);
 			if (at) { TDC.status(cardEls.status, alreadyIn(at), ''); return; }
-			makePerson(c, add, (person) => { if (change((t) => Object.assign(t, { members: t.members.concat(person) }))) joined(); });
-		});
+			makePerson(c, tapped, (person) => {
+				const again = whereIs(person);   // tapped twice while their rating was read
+				if (again) { TDC.status(cardEls.status, alreadyIn(again), ''); return; }
+				if (full()) return;
+				if (change((t) => Object.assign(t, { members: t.members.concat(person) }))) joined();
+			});
+		}, waitingPlayers);
 		drawMembers();
 		page.append(entryControls(key, from));
 		page.tdcBack = () => { keepName(); turnCard(STATUS_NAME[from], listPage(from), -1); };
@@ -2324,7 +2375,7 @@
 	// a draw not made yet. Drawn, each match is entered in SRC with where its two
 	// sides come from, so the box can show who is in it and who goes on.
 	function knockoutOf(c, double, o, plate, extra) {
-		if (double && o.de_finish === 'plate') return plateOf(c, o, extra && extra.places);
+		if (double && o.de_finish === 'plate') return plateOf(c, o, extra && extra.places, extra && extra.srcs);
 		const places = extra && extra.places, srcs0 = extra && extra.srcs, froms = extra && extra.froms;
 		const size = places ? places.length : srcs0 ? srcs0.length : koSize(c, double);
 		const rounds = Math.log2(size), sheet = drawSheet(size), byes = c < size && rounds > 1;
@@ -2425,10 +2476,13 @@
 	// rounds named "Plate final", "Plate semi-finals"…, kept apart (p). No
 	// grand final and no line between them: they are two events. Fewer than
 	// two first-round losers, no Plate to play.
-	function plateOf(c, o, places) {
-		const main = knockoutOf(c, false, Object.assign({}, o, { third_place: false }), false, places ? { places } : null);
-		const size = places ? places.length : koSize(c, false), sheet = drawSheet(size);
-		const filled = (p) => (places ? !!places[p] : sheet[p] <= c);   // a first-round place with somebody in it
+	// places: the draw's own; srcs: a knockout filled from the tables, each
+	// place where its player comes from
+	function plateOf(c, o, places, srcs0) {
+		const laid = places || srcs0;
+		const main = knockoutOf(c, false, Object.assign({}, o, { third_place: false }), false, places ? { places } : srcs0 ? { srcs: srcs0 } : null);
+		const size = laid ? laid.length : koSize(c, false), sheet = drawSheet(size);
+		const filled = (p) => (laid ? !!laid[p] : sheet[p] <= c);   // a first-round place with somebody coming into it
 		const real = (i) => filled(2 * i) && filled(2 * i + 1);         // a first-round match with two
 		const first = Array.from({ length: size / 2 }, (_, i) => i);
 		// A first round with byes is a Prelim, so the Plate takes the losers of the
@@ -2450,7 +2504,7 @@
 		const short = ({ 1: 'Final', 2: 'SF', 3: 'QF' })[f] || 'R' + (prelim ? 2 : 1);
 		const froms = laidOut(feeds.map((j) => 'Loser of ' + short + ' ' + (j + 1)), koSize(beaten, false));
 		// Drawn, each Plate place is that match's loser, who shows once it is played
-		const srcs = places ? laidOut(feeds.map((j) => ({ of: 'k' + f + '-' + j, win: false })), koSize(beaten, false)) : null;
+		const srcs = laid ? laidOut(feeds.map((j) => ({ of: 'k' + f + '-' + j, win: false })), koSize(beaten, false)) : null;
 		return [...main, ...knockoutOf(beaten, false, o, true, srcs ? { srcs } : { froms })];
 	}
 	// Double elimination in one grid, so the two sides meet where they meet
@@ -2604,7 +2658,7 @@
 	// player's own square shaded; each square the row player's score against
 	// the column's, so the opponent's is in the square across the line (a
 	// draft yellow, a published winner's green and loser's grey, W/O to the one
-	// awarded it); a tap on a square opens its match, as a box does. A table a
+	// awarded it and 0 to the other); a tap on a square opens its match, as a box does. A table a
 	// meeting, "Meeting 2" over the second (Claude's words); a table a group,
 	// "Group A" over it, its meetings under it.
 	function robinTable(pools, at) {
@@ -2680,18 +2734,57 @@
 		return list.sort((x, y) => pointsOf(y) - pointsOf(x) || diff(y) - diff(x) || y.fw - x.fw || x.at - y.at).map((x) => x.k);
 	}
 	// The knockout after the tables (UV, 4 Dec), as the live tdc_make_knockout:
-	// made by the director (Make the knockout, on Run the draw) from each
-	// group's top players as its table ranks them, the firsts by group, then
-	// the seconds, laid on the draw as seeds, so the bracket crosses the groups
-	// by itself (A1 v B2, B1 v A2); a round robin's top N in their order. Kept
-	// as draw.knockout, its own places; until made, the empty bracket of n.
+	// each group's top players as its table ranks them, the firsts by group,
+	// then the seconds, laid on the draw as seeds, so the bracket crosses the
+	// groups by itself (A1 v B2, B1 v A2); a round robin's top N in their
+	// order. Filled by itself (UV, 4 Dec: "Once winners are known in a group
+	// for knock-out the bracket matches should be filled automatically. This
+	// will only happen once all matches in a group are completed"): each place
+	// says where its player comes from ("A1", grey) until every match of that
+	// group is settled, then holds the one its table puts there; a group
+	// settled fills its places while another plays on. Make the knockout, on
+	// Run the draw, stays (UV, 4 Dec: "Keep the make the knockout"): it lays
+	// who goes through as the tables stand, kept as draw.knockout, its own
+	// places, which then stand in place of the filling. Before the draw, the
+	// empty bracket of n.
 	function knockoutPlaces() {
 		const kp = event.draw && event.draw.knockout;
 		return DRAWN && Array.isArray(kp) && kp.length >= 2 && kp.every((k) => k === null || entryByKey(k)) ? kp : null;
 	}
+	const ORDINAL = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] || 'th');
+	// Each knockout place in seed order, as where its player comes from: { pool,
+	// rank, said }, a group's letter and place ("A1"), a round robin's place
+	// ("1st", Claude's words)
+	function seedSources(o) {
+		const pools = poolPlaces(DRAWN.length, o), out = [];
+		if (isGroups()) {
+			for (let place = 0; place < o.through; place++) pools.forEach((pl, gi) => { if (pl.length > place) out.push({ pool: gi, rank: place, said: LETTER(gi) + (place + 1) }); });
+		} else for (let i = 0; i < Math.min(o.knockout_top || 0, pools[0].length); i++) out.push({ pool: 0, rank: i, said: ORDINAL(i + 1) });
+		return out;
+	}
+	// The player a knockout place holds once every match in its group is
+	// settled (a published score or a walkover); till then its words
+	function poolSide(src) {
+		const pl = poolPlaces(DRAWN.length, formatOptions())[src.pool];
+		if (!pl) return NONE;
+		const keys = new Set(pl.map((p) => DRAWN[p]).filter(Boolean));
+		const done = tableKeys().every((mk) => {
+			const sd = sidesOf(mk);
+			if (!sd[0].key || !sd[1].key || !(keys.has(sd[0].key) || keys.has(sd[1].key))) return true;   // a rest, or another group's
+			const r = resultOf(mk, sd);
+			return !!(r && (r.award || r.published));
+		});
+		if (!done) return { wait: src.said };
+		const k = ranked(pl)[src.rank];
+		return k ? { key: k } : NONE;
+	}
 	function koFromTables(n, o) {
 		const kp = knockoutPlaces(), double = o.knockout_format === 'double_elimination';
-		return kp ? knockoutOf(kp.filter(Boolean).length, double, o, false, { places: kp }) : knockoutOf(n, double, o);
+		if (kp) return knockoutOf(kp.filter(Boolean).length, double, o, false, { places: kp });
+		if (!DRAWN) return knockoutOf(n, double, o);
+		const seeds = seedSources(o);
+		if (seeds.length < 2) return knockoutOf(n, double, o);
+		return knockoutOf(seeds.length, double, o, false, { srcs: laidOut(seeds, koSize(seeds.length, double)) });
 	}
 	// Who goes through, in seed order, each with how the table placed them ("A1")
 	function qualifiers() {
@@ -2711,8 +2804,8 @@
 		b.type = 'button';
 		b.dataset.noDots = '';
 		if (r && r.award) {
-			b.textContent = r.award === side ? 'W/O' : '';
-			if (r.award === side) b.classList.add('is-won');
+			b.textContent = r.award === side ? 'W/O' : '0';   // the other side 0 (UV, 4 Dec: "walk overs should be marked as 0 on player who \"lost\"")
+			b.classList.add(r.award === side ? 'is-won' : 'is-lost');
 		} else if (r && r.started) {
 			b.textContent = String(r[side]);
 			b.classList.add(!r.published ? 'is-draft' : r[side] > r[other] ? 'is-won' : r[side] < r[other] ? 'is-lost' : 'is-level');
@@ -2912,6 +3005,7 @@
 	function sideOf(src) {
 		if (!src || src.none) return NONE;
 		if ('place' in src) { const list = src.from || DRAWN, k = list && list[src.place]; return k ? { key: k } : NONE; }
+		if ('pool' in src) return poolSide(src);   // a knockout place filled from a table
 		const o = outcome(src.of);
 		return src.win ? o.winner : o.loser;
 	}
@@ -2955,7 +3049,7 @@
 	const sideSaid = (x) => (x.key ? shortName(entryByKey(x.key) || {}) : x.wait || 'Bye');
 	// One side in a drawn box: its picture at the name's height, the name, the
 	// score (a draft yellow; published, the winner's green and the loser grey;
-	// W/O to the one awarded it); nobody yet: who will come, or Bye, in grey. A
+	// W/O to the one awarded it, 0 to the other); nobody yet: who will come, or Bye, in grey. A
 	// first-round place (at) is one to drag a player from or to, until its match
 	// is started.
 	function sideView(x, at, r, o, side) {
@@ -2968,7 +3062,7 @@
 		const pic = node('span', 'mg-side-pic');
 		pic.append(isTeam(e) ? teamFace(e) : face(e.avatar_path, e.display_name));
 		row.append(pic, node('span', 'mg-side-name', shortName(e)));
-		if (r && r.award) row.append(node('span', 'mg-side-score' + (r.award === side ? ' is-won' : ''), r.award === side ? 'W/O' : ''));
+		if (r && r.award) row.append(node('span', 'mg-side-score' + (r.award === side ? ' is-won' : ''), r.award === side ? 'W/O' : '0'));   // the other side 0 (UV, 4 Dec: "walk overs should be marked as 0 on player who \"lost\"")
 		else if (r && r.started) {
 			const won = r.published && r[side] > r[side === 'home' ? 'away' : 'home'];
 			row.append(node('span', 'mg-side-score' + (!r.published ? ' is-draft' : won ? ' is-won' : ''), String(r[side])));
@@ -3046,15 +3140,14 @@
 			const round = (mk) => Number(SRC.get(mk).rk.slice(1));
 			const settled = (mk) => { const r = resultOf(mk, sidesOf(mk)); return !!(r && (r.award || r.published)); };
 			const table = keys.filter((mk) => SRC.get(mk).rk.startsWith(tablePrefix()));
-			// The knockout after the tables: its first round waits for Start round,
-			// as a draw's does; then every match past it, as a knockout's
-			const kp = knockoutPlaces(), koFirst = kp ? 'k' + Math.log2(kp.length) : null;
-			if (kp && keys.some((mk) => SRC.get(mk).rk === koFirst && resultOf(mk, sidesOf(mk)))) {
-				for (const mk of keys) {
-					const rk = SRC.get(mk).rk, sd = sidesOf(mk);
-					if (rk.startsWith(tablePrefix()) || rk === koFirst) continue;
-					if (sd[0].key && sd[1].key && !resultOf(mk, sd)) out.push([mk, [sd[0].key, sd[1].key]]);
-				}
+			// The knockout after the tables: every match once both its players are
+			// known, its first round too, as soon as its places fill (UV, 4 Dec:
+			// "Should start automatically if set in settings"); with the setting
+			// off, Start round on Run the draw starts it
+			for (const mk of keys) {
+				const sd = sidesOf(mk);
+				if (SRC.get(mk).rk.startsWith(tablePrefix())) continue;
+				if (sd[0].key && sd[1].key && !resultOf(mk, sd)) out.push([mk, [sd[0].key, sd[1].key]]);
 			}
 			for (const mk of table) {
 				const sd = sidesOf(mk), k = round(mk);
@@ -3164,10 +3257,11 @@
 				}
 				// Make the knockout from the tables (the live Make the knockout): it
 				// asks with who goes through, in order, and how many table matches
-				// are still to settle; again while no knockout match is started
+				// are still to settle; again while no knockout match is started,
+				// made or filled by itself
 				const o = formatOptions();
 				if (isTable() && (isGroups() || o.knockout_top)) {
-					const made = knockoutPlaces(), koStarted = made && [...SRC.keys()].some((mk) => !SRC.get(mk).rk.startsWith(tablePrefix()) && resultOf(mk, sidesOf(mk)));
+					const made = knockoutPlaces(), koStarted = [...SRC.keys()].some((mk) => !SRC.get(mk).rk.startsWith(tablePrefix()) && resultOf(mk, sidesOf(mk)));
 					if (!koStarted) {
 						row.append(actButton('btn-secondary', made ? 'Make the knockout again' : 'Make the knockout', () => {
 							const through = qualifiers(), left = unsettled(), double = o.knockout_format === 'double_elimination';

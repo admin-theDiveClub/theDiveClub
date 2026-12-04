@@ -1245,6 +1245,12 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 .mg-add-box { padding: var(--space-4); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
 .mg-add-box .mg-add { margin-bottom: 0; }
 .mg-add-box .pick-results:empty { margin: 0; }   /* no space kept for results not there */
+/* A search's result drawn as a card's row (sandbox-create.js, personSearch):
+   picture, name, a grey line under it (UV, 4 Dec: "make sure pictures are
+   shown with results"), in line with the card's words */
+.mg-add-box .pick-result .person { padding-left: 0; }
+.mg-add-box .pick-result .person:hover { background: none; }
+.mg-add-box + .mg-add-box { margin-top: var(--space-4); }   /* the walk-ins pasted, under the search (UV, 4 Dec) */
 .mg-add > label { color: var(--text-muted); }
 /* What each role may do, in place of a hint (UV, 4 Dec: "show a table with neat
    dots"): a power a row in a hint's grey and size, the roles across the top, a

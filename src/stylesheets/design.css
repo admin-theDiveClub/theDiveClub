@@ -522,6 +522,7 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
    of its own (the profile menu's) shows them. */
 .tdc-switch:not(.has-icons) .tdc-switch-knob .tdc-ring { opacity: 0; }
 .tdc-switch-knob .tdc-ring { padding: 15%; box-sizing: border-box; }
+.tdc-switch.has-icons .tdc-switch-knob .tdc-ring { padding: 0; }   /* an icon fills more of its knob (UV, 4 Dec: "less padding on the icons in the toggles"); the icon keeps the room ring-status.js draws round it */
 /* The three-way switch: three knobs long, as tall as the switch (UV, 4 Dec). At
    either end the pill fills with colour from its middle stop to the knob's centre,
    drawn across as the knob slides, as the switch's is, and never past it, so none
