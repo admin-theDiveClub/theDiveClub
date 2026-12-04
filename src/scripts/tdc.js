@@ -1079,6 +1079,42 @@ const TDC = (() => {
 		}).observe(dlg, { childList: true });
 	}
 
+	// The part a card is opened from stays in sight (UV, 4 Dec: "when the card
+	// goes away, the element they first clicked on is visible on the screen.
+	// Preferably just above where the top of the card was but when the card
+	// fills the screen ... at top of page, just below nav bar"). The last tap
+	// outside a card is noted (capture, so before the part's own handler opens
+	// the card); as a card rises the page scrolls under it so the part sits just
+	// above the card's top edge, or, with no room there, just under the nav. A
+	// part already in sight above the card is left where it is (Claude's), and a
+	// card opened more than 4s after any tap (not opened by it) moves nothing.
+	let cardFrom = null;   // { el, at }
+	document.addEventListener('click', (e) => {
+		const t = e.target instanceof Element ? e.target : null;
+		if (!t || t.closest('dialog')) return;
+		cardFrom = { el: t.closest('button, a, label, select, input, [role="button"], [tabindex]') || t, at: Date.now() };
+	}, true);
+	function cardKeepInView(dlg, from) {
+		if (!dlg.open || dlg.tdcSink) return;
+		if (!from || Date.now() - from.at > 4000 || !from.el.isConnected) return;
+		const r = from.el.getBoundingClientRect();
+		if (!r.width && !r.height) return;
+		const gap = 8;
+		const nav = document.querySelector('.site-nav');
+		const top = (nav ? nav.offsetHeight : 0) + gap;   // its height kept clear even while it is slid away
+		const rising = new DOMMatrix(getComputedStyle(dlg).transform).m42;   // where it is in its rise, taken out: its top as it will stand
+		const edge = dlg.getBoundingClientRect().top - rising - gap;
+		let dy;
+		if (r.height <= edge - top) {
+			if (r.top >= top && r.bottom <= edge) return;
+			dy = r.bottom - edge;
+		} else {
+			dy = r.top - top;
+		}
+		const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		window.scrollBy({ top: dy, behavior: still ? 'auto' : 'smooth' });
+	}
+
 	function cardOpen(dlg) {
 		if (!dlg.tdcCard) {
 			dlg.tdcCard = true;
@@ -1095,6 +1131,9 @@ const TDC = (() => {
 			return;
 		} else {
 			dlg.showModal();
+			const from = cardFrom;
+			cardFrom = null;
+			requestAnimationFrame(() => cardKeepInView(dlg, from));   // measured once its controls have settled (a drop-down or stepper made up)
 		}
 		const ms = cardMs(dlg, '--cc-rise');
 		if (!ms) return;

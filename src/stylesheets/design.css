@@ -652,6 +652,13 @@ table .tdc-check { --rs: var(--card-title-caps); }
 	font-size: 1rem;
 	box-shadow: var(--nm-sunken-small);
 }
+/* On a card over the page, a player, team or venue listed (a search's result,
+   a venue chosen) is its words alone, no pill round it, in line with the card's
+   other words (UV, 4 Dec: "The pills are not needed around elements anymore. We
+   shouldn't show them around players or venues listed in pop-ups") */
+.cc .player-pick .pick-result,
+.cc .player-pick .pick-result:active,
+.cc .venue-pill { padding-left: 0; box-shadow: none; }
 /* A picture is a plain circle, no line round it. */
 .chosen-avatar { border: 0; box-shadow: var(--shadow-pic); }
 .chosen { border: 0; }

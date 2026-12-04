@@ -6,7 +6,7 @@
 
 Updated at every milestone, in the same breath as giving UV a commit subject. Never batched to the end of a session.
 
-Last updated: **3 Dec 2026** (§1 and §3 RD1: UV pushed RD1's eight, through `20261203180547`; production checked after, read-only.) Earlier updates: `git log docs/STATUS.md`.
+Last updated: **4 Dec 2026** (§2: the site in the new design, `/sandbox/` and `/sandbox/outstanding/`.) Earlier updates: `git log docs/STATUS.md`.
 
 **Production is current through `20261203180547`** (UV pushed RD1's stage 3, the mirror's clean-up and the short-code maker, 3 Dec). Nothing is waiting to push. The edge functions `device-login` (28 Nov) and `notify-card` (version 7, reading the match's entities, 3 Dec) are deployed.
 
@@ -322,7 +322,8 @@ Lower-priority audit items are in `docs/BACKLOG.md` §7.
 | The 1v1 score input | Score input | † |
 | The install tutorial | Install tutorial | † |
 | Admin pages, one job each | Admin pages | † |
-| The Manage page: how anyone creates and runs a tournament or league | Manage, 3 Dec | **Being designed on `/sandbox/manage/`** (UV, 3 Dec), a look only. The Sport step's four moving icons, and the tap that turns one into a banner holding the event's details (3 Dec); shadows on test. Create Event on `/sandbox/manage/create/` (UV, 3 Dec), the pool table only, played and drawn as the hero's; a tournament created and edited in place by pop-up cards (4 Dec): every banner part has its card, on a dummy tournament; the series line is the season's name (UV, 4 Dec); date and time with its calendar card, the win condition, discipline and format, a card each under the banner opening its pop-up, the team size as a card (1 vs 1 or X vs X); the players as a player sees them, Confirmed and Interested, each list managed in its own card (add an account, a walk-in or, with team size above 1, a team; a player's card and a team's screen for Paid, move, withdraw, remove, and a team's players; all kept at once) (4 Dec); under them the match settings, the default draw's bracket for the confirmed players, a round's or a match's win condition set in its card (4 Dec; double elimination and groups then knockout not yet); entry settings on the Confirmed card, progression on Format, how a side plays and reserves on Team size, a team's players ordered with captains, the status badge under the picture (4 Dec). The collapsed banner waits on UV |
+| The Manage page: how anyone creates and runs a tournament or league | Manage, 3 Dec | **Being designed on `/sandbox/manage/`** (UV, 3 Dec), a look only. The Sport step's four moving icons, and the tap that turns one into a banner holding the event's details (3 Dec); shadows on test. Create Event on `/sandbox/manage/create/` (UV, 3 Dec), the pool table only, played and drawn as the hero's; a tournament created and edited in place by pop-up cards (4 Dec): every banner part has its card, on a dummy tournament; the series line is the season's name (UV, 4 Dec); date and time with its calendar card, the win condition, discipline and format, a card each under the banner opening its pop-up, the team size as a card (1 vs 1 or X vs X); the players as a player sees them, Confirmed and Interested, each list managed in its own card (add an account, a walk-in or, with team size above 1, a team; a player's card and a team's screen for Paid, move, withdraw, remove, and a team's players; all kept at once) (4 Dec); under them the match settings, the default draw's bracket for the confirmed players, a round's or a match's win condition set in its card, every format drawn, a double knockout ending with a Grand final or a Plate, Run the draw (Shuffle and fill, an animated shuffle, Start round, drag, the status question) and a match's card (Start, scores, lag, Publish, W/O; winners on) for knockouts (4 Dec); entry settings on the Confirmed card, progression on Format, how a side plays and reserves on Team size, a team's players ordered with captains, the status badge under the picture (4 Dec). The collapsed banner waits on UV |
+| The site in the new design (UV, 4 Dec) | New design, 4 Dec | `/sandbox/` is the design as it stands (the create page's banner, settings cards, players and bracket); `/sandbox/outstanding/` holds the **164 sets** still to redesign, each as it looks today. UV says what to change; a redesigned set moves to `/sandbox/` and leaves the outstanding page. The palette editor (`scripts/sandbox.js`) and the other `/sandbox/*` pages are no longer linked from `/sandbox/`: UV to say whether they stay |
 
 ---
 
@@ -419,6 +420,9 @@ Agreed in principle, nothing written. **After RD1** marks a competition feature 
 | **`player_facing` on `TDCMatchDef`** | † |
 | **Entry fee charging** | **Blocked** on the credit ledger's `ref_table` / `ref_id`, undecided for travelling leagues |
 | **The league follow page, step 2** | **After RD1** (one follow page). † |
+| **Run the draw on the create page for Swiss** (4rd) | Knockouts, round robin and groups are drawn and played on the sandbox (ui-list 105–113); Swiss (paired round by round on score) is still to plan with UV |
+| **A double knockout's Plate, and the grand final's join, on the live draw** (4pl) | **After RD1.** Drawn on `/sandbox/manage/create/` only (ui-list 102; `docs/design/tournament-formats.md` §3): the live draw has no Plate and draws no line from the losers' final into the grand final |
+| **Matches start on their own, a tournament setting on the live site** (4as) | **After RD1.** A switch on the create page's Format card only (ui-list 109; DECISIONS 4 Dec): live, `tdc_resolve_draw` starts arrivals whenever progression is automatic, with no column to turn it off, and holds two players from byes for Start round |
 
 ---
 

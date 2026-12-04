@@ -1,0 +1,898 @@
+<!-- ═══ Home ═══ -->
+
+<!-- HM1: live-match.js TDCLiveMatch.fill() → card(), face(); filled on the home page by home-cards.js drawLive() into #home-live, and on a league season's page into #league-live; live-match.css .live-cards, .live-card, .live-card-link, .live-face, .live-card-words, .live-card-go, .live-card-x -->
+<section class="os-set" id="os-HM1" aria-labelledby="os-HM1-name">
+	<header class="os-head">
+		<span class="os-code">HM1</span>
+		<h2 class="os-name" id="os-HM1-name">Your live match card</h2>
+		<p class="os-where">/ · /leagues/season/</p>
+	</header>
+	<div class="os-view">
+		<!-- placement: home.js lays it on the cloth, at most 32rem wide (index.html .home-live.home-raised) -->
+		<div class="home-live live-cards" role="region" aria-label="Your match" style="max-width: 32rem; margin: 0 auto;">
+			<div class="live-card">
+				<a class="live-card-link" href="/leagues/card/?m=example">
+					<span class="live-face live-face-team" data-os-fill="teamPic"></span>
+					<span class="live-card-words"><span class="live-card-title">Cue Tips</span><span class="live-card-sub">Playing · 4–3 · Wednesday 8-Ball League</span></span>
+					<span class="live-card-go" aria-hidden="true">›</span>
+				</a>
+				<button class="live-card-x" type="button" aria-label="Hide this until the page is reloaded">✕</button>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- HM2: index.html #home-install (static markup; home.js shows it outside the installed app); its styles are index.html's inline <style> (.home-install, .home-install-link, .home-install-icon, .home-install-words, .home-install-title, .home-install-sub, .home-install-go, .home-install-x), not home.css -->
+<section class="os-set" id="os-HM2" aria-labelledby="os-HM2-name">
+	<header class="os-head">
+		<span class="os-code">HM2</span>
+		<h2 class="os-name" id="os-HM2-name">The Get the app card</h2>
+		<p class="os-where">/</p>
+	</header>
+	<div class="os-view">
+		<!-- placement: on the home page it is laid on the cloth, at most 32rem wide -->
+		<div class="home-install" role="region" aria-label="Get the app" style="max-width: 32rem; margin: 0 auto;">
+			<a class="home-install-link" href="/install/">
+				<img class="home-install-icon" src="/resources/branding/icon-primary.svg" alt="">
+				<span class="home-install-words">
+					<span class="home-install-title">Get the app</span>
+					<span class="home-install-sub">Install The Dive Club on this device</span>
+				</span>
+				<span class="home-install-go" aria-hidden="true">›</span>
+			</a>
+			<button type="button" class="home-install-x" aria-label="Hide this">✕</button>
+		</div>
+	</div>
+</section>
+
+<!-- HM3: home-cards.js drawStar(), whoRow(); index.html #hc-star-card .home-star > #hc-star; home.css .home-cards, .home-star-who, .home-star-pic, .home-star-name; the star is TDCStar.draw('Your star', …, LEAGUE_SPOKES, { stats: true }) -->
+<section class="os-set" id="os-HM3" aria-labelledby="os-HM3-name">
+	<header class="os-head">
+		<span class="os-code">HM3</span>
+		<h2 class="os-name" id="os-HM3-name">Your picture, name and star on the home page</h2>
+		<p class="os-where">/</p>
+	</header>
+	<div class="os-view">
+		<div class="home-cards">
+			<div class="home-star">
+				<div data-os-fill="star">
+					<div class="home-star-who"><span class="home-star-pic">NK</span><span class="home-star-name">Naledi K</span></div>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- HM4: home-cards.js drawQr(); index.html #home-logo.has-qr > #home-qr; its styles are index.html's inline <style> (.home-logo, .home-logo.has-qr > img, .home-qr, .home-qr svg), not home.css; the QR is TDCCredits.qrSvg. The two logo <img>s are left out: .has-qr hides them -->
+<section class="os-set" id="os-HM4" aria-labelledby="os-HM4-name">
+	<header class="os-head">
+		<span class="os-code">HM4</span>
+		<h2 class="os-name" id="os-HM4-name">Your QR code in the logo's place</h2>
+		<p class="os-where">/</p>
+	</header>
+	<div class="os-view">
+		<!-- placement: home.js sets --home-logo-size from the cloth (the shorter side over the golden ratio) and --home-first to the cloth's visible height -->
+		<div class="home-logo has-qr" style="--home-logo-size: 14rem; --home-first: auto;">
+			<div class="home-qr" role="img" aria-label="QR code to your player page" data-os-fill="qr" data-os-text="https://thediveclub.org/Naledi-Khumalo"></div>
+		</div>
+	</div>
+</section>
+
+<!-- ═══ Players ═══ -->
+
+<!-- PL1: player.js findPlayers(), avatar(); players/index.html #pp-find .pp-find-field, #pp-find-results; player.css .pp-find-field, .pp-find-dots, .pp-find-results, #pp-find-results:has(.pp-row), .pp-row, .pp-row-pic, .pp-row-names -->
+<section class="os-set" id="os-PL1" aria-labelledby="os-PL1-name">
+	<header class="os-head">
+		<span class="os-code">PL1</span>
+		<h2 class="os-name" id="os-PL1-name">Finding a player</h2>
+		<p class="os-where">/players/</p>
+	</header>
+	<div class="os-view tdc-card">
+		<div class="pp-find-field">
+			<input type="search" autocomplete="off" placeholder="Search by name" value="tha" aria-label="Search for a player">
+			<span class="pp-find-dots" aria-hidden="true"></span>
+		</div>
+		<div id="pp-find-results" class="pp-find-results">
+			<a class="pp-row" href="/players/?p=example"><span class="pp-row-pic">TM</span><span class="pp-row-names"><span class="pp-row-name">Thabo M</span><span class="muted pp-row-sub">Thabo <span class="tdc-surname">Mokoena</span></span></span></a>
+			<a class="pp-row" href="/players/?p=example"><span class="pp-row-pic">T</span><span class="pp-row-names"><span class="pp-row-name">Thandi</span><span class="muted pp-row-sub">Thandi <span class="tdc-surname">Nkosi</span></span></span></a>
+		</div>
+	</div>
+</section>
+
+<!-- PL2: player.js loadFeed() → feedRow(); players/index.html #pp-feed-section #pp-feed; player.css #pp-feed:has(.pp-row), .pp-row, .pp-state (league.css .fx-state-*), .pp-row-pic, .team-pic, .pp-row-names, .pp-score -->
+<section class="os-set" id="os-PL2" aria-labelledby="os-PL2-name">
+	<header class="os-head">
+		<span class="os-code">PL2</span>
+		<h2 class="os-name" id="os-PL2-name">A row in the feed</h2>
+		<p class="os-where">/players/</p>
+	</header>
+	<div class="os-view tdc-card">
+		<div id="pp-feed">
+			<a class="pp-row" href="/match/?id=example">
+				<span class="pp-state fx-state-in_progress" title="Playing"><span class="pp-sr">Playing</span></span>
+				<span class="pp-row-pic">A</span>
+				<span class="pp-row-names"><span class="pp-row-name">Aisha v Jase</span><span class="muted pp-row-sub">Playing · Race to 5 · Friday Super Comp</span></span>
+				<span class="pp-score" data-live="feed-example-1">3–2</span>
+			</a>
+			<a class="pp-row" href="/leagues/card/?m=example">
+				<span class="pp-state fx-state-complete" title="Finished"><span class="pp-sr">Finished</span></span>
+				<span class="team-pic pp-row-pic" data-os-fill="teamPic"></span>
+				<span class="pp-row-names"><span class="pp-row-name">Break Point v Cue Tips</span><span class="muted pp-row-sub">Finished · 2 Dec · Wednesday 8-Ball League</span><span class="muted pp-row-sub">Thabo M, Liam played</span></span>
+				<span class="pp-score" data-live="feed-example-2">9–7</span>
+			</a>
+		</div>
+	</div>
+</section>
+
+<!-- PL3: player.js loadFollowing() → followingRow(); players/index.html #pp-following; player.css #pp-following:has(.pp-row), .pp-following-row, .pp-row, .pp-icon, .pp-icon-primary; the tick is a TDCRing.RingStatus, as followingRow draws it (script at the end of this file) -->
+<section class="os-set" id="os-PL3" aria-labelledby="os-PL3-name">
+	<header class="os-head">
+		<span class="os-code">PL3</span>
+		<h2 class="os-name" id="os-PL3-name">Whom you follow</h2>
+		<p class="os-where">/players/</p>
+	</header>
+	<div class="os-view tdc-card">
+		<div id="pp-following">
+			<div class="pp-following-row">
+				<a class="pp-row" href="/players/?p=example"><span class="pp-row-pic">A</span><span class="pp-row-names"><span class="pp-row-name">Aisha</span><span class="muted pp-row-sub">Aisha <span class="tdc-surname">Patel</span></span></span></a>
+				<button type="button" class="pp-icon pp-icon-primary" data-stop="example-1" data-name="Aisha" title="Following Aisha. Tap to stop" aria-label="Following Aisha. Tap to stop"><span class="tdc-ring" data-os-people-ring="tick"></span></button>
+			</div>
+			<div class="pp-following-row">
+				<a class="pp-row" href="/players/?p=example"><span class="pp-row-pic">TM</span><span class="pp-row-names"><span class="pp-row-name">Thabo M</span><span class="muted pp-row-sub">Thabo <span class="tdc-surname">Mokoena</span></span></span></a>
+				<button type="button" class="pp-icon pp-icon-primary" data-stop="example-2" data-name="Thabo M" title="Following Thabo M. Tap to stop" aria-label="Following Thabo M. Tap to stop"><span class="tdc-ring" data-os-people-ring="tick"></span></button>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- PL4: player.js renderHero(), fitName()/sizePic() (--pp-pic-size), renderRating(), wakeIcons(), drawFollow(); players/index.html header.pp-hero; player.css .pp-hero, .pp-id, .pp-idrow, .pp-pic-wrap, .pp-pic, .pp-pic-inner, .pp-verified, .pp-rating, .pp-names, .pp-full, .pp-actions, .pp-icon; somebody else's profile, so all four icons -->
+<section class="os-set" id="os-PL4" aria-labelledby="os-PL4-name">
+	<header class="os-head">
+		<span class="os-code">PL4</span>
+		<h2 class="os-name" id="os-PL4-name">A player's profile banner</h2>
+		<p class="os-where">/players/?p=</p>
+	</header>
+	<div class="os-view tdc-card">
+		<header class="pp-hero">
+			<div class="pp-id">
+				<div class="pp-idrow">
+					<div class="pp-pic-wrap" style="--pp-pic-size: 59px;">
+						<div class="pp-pic"><span class="pp-pic-inner">TM</span></div>
+						<span class="pp-verified" title="ID verified"><svg viewBox="0 0 24 24" role="img" aria-label="ID verified"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+						<span class="pp-rating" title="Rating, out of 10, from the star" aria-label="Rating 6.12 out of 10">6.12</span>
+					</div>
+					<div class="pp-names">
+						<h1>Thabo M</h1>
+						<p class="muted pp-full">Thabo <span class="tdc-surname">Mokoena</span></p>
+					</div>
+				</div>
+			</div>
+			<div class="pp-actions">
+				<button type="button" class="pp-icon pp-icon-primary" data-icon="cue" title="Challenge" aria-label="Challenge"><span class="tdc-ring" data-os-people-ring="cue"></span></button>
+				<button type="button" class="pp-icon" data-icon="follow" title="Follow Thabo M" aria-label="Follow Thabo M" aria-pressed="false"><span class="tdc-ring" data-os-people-ring="follow"></span></button>
+				<button type="button" class="pp-icon" data-icon="share" title="Share profile" aria-label="Share profile"><span class="tdc-ring" data-os-people-ring="share"></span></button>
+				<button type="button" class="pp-icon" data-icon="more" title="More options" aria-label="More options"><span class="tdc-ring" data-os-people-ring="more"></span></button>
+			</div>
+		</header>
+	</div>
+</section>
+
+
+<!-- PL6: player.js renderTeams(), named(), seasonSub(); TDC.leaguePic, TDC.teamPic, TDC.venueTags (its pin written out); the star TDCStar.draw with the league's settings and average (script at the end of this file); players/index.html the Leagues section's .star-key and .pp-list; player.css .pp-list, .pp-team, .pp-team-names, .pp-nm, .pp-lg-pic, .pp-nm-pic, .pp-league-name, .pp-team-name, .pp-team-role, .pp-team-sub, .pp-team-star; player-star.css .star-key; somebody else's profile, so the star is cream -->
+<section class="os-set" id="os-PL6" aria-labelledby="os-PL6-name">
+	<header class="os-head">
+		<span class="os-code">PL6</span>
+		<h2 class="os-name" id="os-PL6-name">A league card on a profile</h2>
+		<p class="os-where">/players/?p=</p>
+	</header>
+	<div class="os-view tdc-card">
+		<p class="star-key"><span><i></i>Standard</span><span class="star-key-avg"><i></i>League average</span></p>
+		<div class="pp-list" data-part="teams">
+			<a class="pp-team" href="/leagues/season/?s=example">
+				<span class="pp-team-names">
+					<span class="pp-nm pp-nm-league"><span class="pp-lg-pic" data-os-fill="leaguePic"></span><span class="pp-league-name">Wednesday 8-Ball League</span></span>
+					<span class="pp-nm pp-nm-team"><span class="team-pic pp-nm-pic" data-os-fill="teamPic"></span><span class="pp-team-name">Break Point</span></span>
+					<span class="muted pp-team-role">Captain</span>
+					<span class="muted pp-team-sub">Season 3 · <span class="venue-named"><span class="venue-mark is-pin" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width: var(--icon-line);"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" vector-effect="non-scaling-stroke"/><path d="M12 7a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5z" vector-effect="non-scaling-stroke"/></svg></span>The Dive Club</span></span>
+				</span>
+				<span class="pp-team-star" data-os-people-star="league"></span>
+			</a>
+		</div>
+	</div>
+</section>
+
+<!-- PL7: player.js renderForm(), resultDot(), streakOf(); players/index.html the Form section (.pp-sub, .pp-form, .pp-streak); player.css .pp-form, .pp-form-row, .pp-form-opp, .pp-dot, .pp-dot-w, .pp-dot-l, .pp-dot-broke, .pp-streak -->
+<section class="os-set" id="os-PL7" aria-labelledby="os-PL7-name">
+	<header class="os-head">
+		<span class="os-code">PL7</span>
+		<h2 class="os-name" id="os-PL7-name">Form: the last ten frames</h2>
+		<p class="os-where">/players/?p=</p>
+	</header>
+	<div class="os-view tdc-card">
+		<p class="muted pp-sub">Last 10 frames · newest at the foot · yellow ring: broke</p>
+		<div class="pp-form" data-part="form">
+			<div class="pp-form-row"><span></span><span class="pp-dot pp-dot-l" title="Lost · v Aisha, 27 Nov"></span><span class="muted pp-form-opp">Aisha</span></div>
+			<div class="pp-form-row"><span></span><span class="pp-dot pp-dot-w pp-dot-broke" title="Won, broke · v Aisha, 27 Nov"></span><span class="muted pp-form-opp">Aisha</span></div>
+			<div class="pp-form-row"><span></span><span class="pp-dot pp-dot-w" title="Won · v Aisha, 27 Nov"></span><span class="muted pp-form-opp">Aisha</span></div>
+			<div class="pp-form-row"><span></span><span class="pp-dot pp-dot-l pp-dot-broke" title="Lost, broke · v Aisha, 27 Nov"></span><span class="muted pp-form-opp">Aisha</span></div>
+			<div class="pp-form-row"><span></span><span class="pp-dot pp-dot-w pp-dot-broke" title="Won, broke · v Cue Tips, 2 Dec"></span><span class="muted pp-form-opp">Liam</span></div>
+			<div class="pp-form-row"><span></span><span class="pp-dot pp-dot-l" title="Lost · v Cue Tips, 2 Dec"></span><span class="muted pp-form-opp">Jase</span></div>
+			<div class="pp-form-row"><span></span><span class="pp-dot pp-dot-l pp-dot-broke" title="Lost, broke · v Cue Tips, 2 Dec"></span><span class="muted pp-form-opp">Jase</span></div>
+			<div class="pp-form-row"><span></span><span class="pp-dot pp-dot-w pp-dot-broke" title="Won, broke · v Naledi K, 4 Dec"></span><span class="muted pp-form-opp">Naledi K</span></div>
+			<div class="pp-form-row"><span></span><span class="pp-dot pp-dot-w" title="Won · v Naledi K, 4 Dec"></span><span class="muted pp-form-opp">Naledi K</span></div>
+			<div class="pp-form-row"><span></span><span class="pp-dot pp-dot-w pp-dot-broke" title="Won, broke · v Naledi K, 4 Dec"></span><span class="muted pp-form-opp">Naledi K</span></div>
+		</div>
+		<p class="pp-streak" data-part="streak"><span class="muted">Streak: </span><b class="pp-primary">3</b></p>
+	</div>
+</section>
+
+
+<!-- PL9: player.js renderMatches() → matchRow(), rowNames(), scoreNode(); TDC.profilePic on a player's picture (its data-profile left out here, so a tap does not leave the page), TDC.teamPic, TDC.venueTags (its pin written out); player.css [data-part="matches"]:has(.pp-row), .pp-row, .pp-state (league.css .fx-state-*), .pp-person-pic, .pp-row-pic, .pp-row-names, .pp-row-sub, .pp-score, .pp-colon; one page of three -->
+<section class="os-set" id="os-PL9" aria-labelledby="os-PL9-name">
+	<header class="os-head">
+		<span class="os-code">PL9</span>
+		<h2 class="os-name" id="os-PL9-name">A player's match rows</h2>
+		<p class="os-where">/players/?p=</p>
+	</header>
+	<div class="os-view tdc-card">
+		<div data-part="matches">
+			<a class="pp-row" href="/match/?id=example">
+				<span class="pp-state fx-state-in_progress" title="Playing"><span class="pp-sr">Playing</span></span>
+				<span class="pp-person-pic pic-link" role="link" tabindex="0" title="Open their profile">L</span>
+				<span class="pp-row-names"><span class="pp-row-name">vs Liam</span><span class="muted pp-row-sub">Social</span><span class="muted pp-row-sub">4 Dec</span><span class="muted pp-row-sub"><span class="venue-named"><span class="venue-mark is-pin" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width: var(--icon-line);"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" vector-effect="non-scaling-stroke"/><path d="M12 7a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5z" vector-effect="non-scaling-stroke"/></svg></span>The Dive Club</span></span></span>
+				<span class="pp-score"><span class="pp-primary">2</span><span class="muted pp-colon">:</span><span class="muted">1</span></span>
+			</a>
+			<a class="pp-row" href="/match/?id=example">
+				<span class="pp-state fx-state-complete" title="Finished"><span class="pp-sr">Finished</span></span>
+				<span class="pp-person-pic pic-link" role="link" tabindex="0" title="Open their profile">A</span>
+				<span class="pp-row-names"><span class="pp-row-name">vs Aisha</span><span class="muted pp-row-sub">Friday Super Comp</span><span class="muted pp-row-sub">27 Nov</span><span class="muted pp-row-sub"><span class="venue-named"><span class="venue-mark is-pin" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width: var(--icon-line);"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" vector-effect="non-scaling-stroke"/><path d="M12 7a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5z" vector-effect="non-scaling-stroke"/></svg></span>The Dive Club</span></span></span>
+				<span class="pp-score"><span class="pp-primary">5</span><span class="muted pp-colon">:</span><span class="muted">3</span></span>
+			</a>
+			<a class="pp-row" href="/leagues/card/?m=example">
+				<span class="pp-state fx-state-complete" title="Finished"><span class="pp-sr">Finished</span></span>
+				<span class="team-pic pp-row-pic" data-os-fill="teamPic"></span>
+				<span class="pp-row-names"><span class="pp-row-name">vs Cue Tips</span><span class="muted pp-row-sub">Wednesday 8-Ball League</span><span class="muted pp-row-sub">25 Nov</span><span class="muted pp-row-sub"><span class="venue-named"><span class="venue-mark is-pin" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width: var(--icon-line);"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" vector-effect="non-scaling-stroke"/><path d="M12 7a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5z" vector-effect="non-scaling-stroke"/></svg></span>The Dive Club</span></span></span>
+				<span class="pp-score"><span class="muted">7</span><span class="muted pp-colon">:</span><span class="muted">9</span></span>
+			</a>
+		</div>
+	</div>
+</section>
+
+<!-- PL10: player.js renderAbout(), aboutRows(); players/index.html dl#pp-about.pp-about; player.css .pp-about, .pp-about dt, .pp-about dd, .pp-about a -->
+<section class="os-set" id="os-PL10" aria-labelledby="os-PL10-name">
+	<header class="os-head">
+		<span class="os-code">PL10</span>
+		<h2 class="os-name" id="os-PL10-name">About a player</h2>
+		<p class="os-where">/players/?p=</p>
+	</header>
+	<div class="os-view tdc-card">
+		<dl class="pp-about">
+			<dt class="muted">Full name</dt><dd>Thabo <span class="tdc-surname">Mokoena</span></dd>
+			<dt class="muted">Plays</dt><dd>8-Ball</dd>
+			<dt class="muted">Teams</dt><dd><span><a class="team-name" href="/leagues/season/?s=example&amp;team=example">Break Point (C)</a></span></dd>
+			<dt class="muted">Status</dt><dd><span class="pp-primary">ID verified</span></dd>
+			<dt class="muted">Member since</dt><dd>Mar 2026</dd>
+		</dl>
+	</div>
+</section>
+
+<!-- PL11: player.js renderCompareHeads(), ratingBadge(); players/index.html #pp-tab-cmp .pp-c-head .pp-c-who[data-side]; player.css .pp-c-head, .pp-c-who, .pp-c-person, .pp-c-pic-wrap, .pp-c-pic, .pp-c-rating, .pp-c-names, .pp-c-name, .pp-c-full, .pp-c-hint; the right card's picture has TDC.profilePic (its data-profile left out here) -->
+<section class="os-set" id="os-PL11" aria-labelledby="os-PL11-name">
+	<header class="os-head">
+		<span class="os-code">PL11</span>
+		<h2 class="os-name" id="os-PL11-name">The two players at the top of Compare</h2>
+		<p class="os-where">/players/?p=</p>
+	</header>
+	<div class="os-view tdc-card">
+		<div class="pp-c-head">
+			<div class="pp-c-who" data-side="mine" role="button" tabindex="0" title="Comparing Naledi K. Tap to compare someone else" aria-label="Comparing Naledi K. Tap to compare someone else" aria-expanded="false">
+				<div class="pp-c-person">
+					<span class="pp-c-pic-wrap"><span class="pp-c-pic">NK</span><span class="pp-c-rating" title="Rating, out of 10, from the star" aria-label="Rating 5.71 out of 10">5.71</span></span>
+					<div class="pp-c-names"><span class="pp-c-name">Naledi K</span><span class="pp-c-full">Naledi <span class="tdc-surname">Khumalo</span></span></div>
+				</div>
+				<span class="pp-c-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></span>
+			</div>
+			<div class="pp-c-who" data-side="them">
+				<div class="pp-c-person">
+					<span class="pp-c-pic-wrap"><span class="pp-c-pic pic-link" role="link" tabindex="0" title="Open their profile">TM</span><span class="pp-c-rating" title="Rating, out of 10, from the star" aria-label="Rating 6.12 out of 10">6.12</span></span>
+					<div class="pp-c-names"><span class="pp-c-name">Thabo M</span><span class="pp-c-full">Thabo <span class="tdc-surname">Mokoena</span></span></div>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- PL12: player.js openPick(), searchPick(), pickRow(); players/index.html #pp-c-pick.pp-c-pick inside .pp-c-head (opened by a tap on the left card; drawn here without the two cards above it); player.css .pp-c-pick, .pp-c-pick .pp-row, .pp-find-field, .pp-find-dots, #pp-c-pick-results:has(.pp-row) -->
+<section class="os-set" id="os-PL12" aria-labelledby="os-PL12-name">
+	<header class="os-head">
+		<span class="os-code">PL12</span>
+		<h2 class="os-name" id="os-PL12-name">Compare someone else: the search under the two players</h2>
+		<p class="os-where">/players/?p=</p>
+	</header>
+	<div class="os-view tdc-card">
+		<div class="pp-c-head">
+			<div class="pp-c-pick">
+				<div class="pp-find-field">
+					<input type="search" autocomplete="off" placeholder="Compare someone else: search by name" value="li" aria-label="Search for a player to compare">
+					<span class="pp-find-dots" aria-hidden="true"></span>
+				</div>
+				<div id="pp-c-pick-results" class="pp-find-results">
+					<button type="button" class="pp-row" data-pick="example-1"><span class="pp-row-pic">L</span><span class="pp-row-names"><span class="pp-row-name">Liam</span><span class="muted pp-row-sub">Liam van <span class="tdc-surname">Wyk</span></span></span></button>
+					<button type="button" class="pp-row" data-pick="example-2"><span class="pp-row-pic">LD</span><span class="pp-row-names"><span class="pp-row-name">Lindo D</span><span class="muted pp-row-sub">Lindokuhle <span class="tdc-surname">Dube</span></span></span></button>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- PL13: player.js renderCompareStar(): TDCStar.draw with two layers (you green, star-a; them cream, dashed), both adjusted, { stats: true } (script at the end of this file); players/index.html #pp-cmp-star.pp-star; player.css .pp-star; player-star.css -->
+<section class="os-set" id="os-PL13" aria-labelledby="os-PL13-name">
+	<header class="os-head">
+		<span class="os-code">PL13</span>
+		<h2 class="os-name" id="os-PL13-name">One star for both players</h2>
+		<p class="os-where">/players/?p=</p>
+	</header>
+	<div class="os-view tdc-card">
+		<div class="pp-star" data-os-people-star="compare"></div>
+	</div>
+</section>
+
+<!-- PL14: player.js renderShared(), named(), seasonSub(); the star TDCStar.draw with you, them (dashed) and the league's average (script at the end of this file); players/index.html #pp-cmp-shared.pp-list in .pp-c-body; player.css .pp-team-shared, .pp-shared-head, .pp-shared-sides, .pp-shared-side, .is-mine, .is-them, .pp-c-body .pp-team -->
+<section class="os-set" id="os-PL14" aria-labelledby="os-PL14-name">
+	<header class="os-head">
+		<span class="os-code">PL14</span>
+		<h2 class="os-name" id="os-PL14-name">A league you both play in</h2>
+		<p class="os-where">/players/?p=</p>
+	</header>
+	<div class="os-view tdc-card">
+		<!-- placement: .pp-c-body keeps room under the last section of Compare; none needed here -->
+		<div class="pp-c-body" style="padding-bottom: 0;">
+			<div class="pp-list pp-c-wide">
+				<a class="pp-team pp-team-shared" href="/leagues/season/?s=example">
+					<span class="pp-shared-head">
+						<span class="pp-nm pp-nm-league"><span class="pp-lg-pic" data-os-fill="leaguePic"></span><span class="pp-league-name">Wednesday 8-Ball League</span></span>
+						<span class="muted pp-team-sub">Season 3 · <span class="venue-named"><span class="venue-mark is-pin" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width: var(--icon-line);"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" vector-effect="non-scaling-stroke"/><path d="M12 7a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5z" vector-effect="non-scaling-stroke"/></svg></span>The Dive Club</span></span>
+					</span>
+					<span class="pp-shared-sides">
+						<span class="pp-shared-side pp-shared-me is-mine"><span class="pp-nm pp-nm-team"><span class="team-pic pp-nm-pic" data-os-fill="teamPic"></span><span class="pp-team-name">Rack Attack</span></span><span class="muted pp-team-role">Player</span></span>
+						<span class="pp-shared-side pp-shared-them is-them"><span class="pp-nm pp-nm-team"><span class="team-pic pp-nm-pic" data-os-fill="teamPic"></span><span class="pp-team-name">Break Point</span></span><span class="muted pp-team-role">Captain</span></span>
+					</span>
+					<span class="pp-team-star" data-os-people-star="shared"></span>
+				</a>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- PL15: player.js renderForm() for both halves (is-mine: opponent then dot; is-them: dot then opponent), renderCompareStreak(); players/index.html #pp-tab-cmp .pp-c-body .pp-form-down, #pp-cmp-streak; player.css .pp-c-body, .pp-form[data-side], .pp-form-row.is-mine, .pp-form-row.is-them, .pp-c-streak -->
+<section class="os-set" id="os-PL15" aria-labelledby="os-PL15-name">
+	<header class="os-head">
+		<span class="os-code">PL15</span>
+		<h2 class="os-name" id="os-PL15-name">Form side by side</h2>
+		<p class="os-where">/players/?p=</p>
+	</header>
+	<div class="os-view tdc-card">
+		<!-- placement: .pp-c-body keeps room under the last section of Compare; none needed here -->
+		<div class="pp-c-body" style="padding-bottom: 0;">
+			<p class="muted pp-sub pp-c-wide">Last 10 frames · newest at the foot · yellow ring: broke</p>
+			<div class="pp-form pp-form-down" data-side="mine" data-part="form">
+				<div class="pp-form-row is-mine"><span class="muted pp-form-opp">Megan</span><span class="pp-dot pp-dot-w pp-dot-broke" title="Won, broke · v Megan, 25 Nov"></span></div>
+				<div class="pp-form-row is-mine"><span class="muted pp-form-opp">Megan</span><span class="pp-dot pp-dot-l" title="Lost · v Megan, 25 Nov"></span></div>
+				<div class="pp-form-row is-mine"><span class="muted pp-form-opp">Jase</span><span class="pp-dot pp-dot-w" title="Won · v Cue Tips, 2 Dec"></span></div>
+				<div class="pp-form-row is-mine"><span class="muted pp-form-opp">Jase</span><span class="pp-dot pp-dot-w pp-dot-broke" title="Won, broke · v Cue Tips, 2 Dec"></span></div>
+				<div class="pp-form-row is-mine"><span class="muted pp-form-opp">Liam</span><span class="pp-dot pp-dot-l pp-dot-broke" title="Lost, broke · v Cue Tips, 2 Dec"></span></div>
+				<div class="pp-form-row is-mine"><span class="muted pp-form-opp">Liam</span><span class="pp-dot pp-dot-w" title="Won · v Cue Tips, 2 Dec"></span></div>
+				<div class="pp-form-row is-mine"><span class="muted pp-form-opp">Thabo M</span><span class="pp-dot pp-dot-l" title="Lost · v Thabo M, 4 Dec"></span></div>
+				<div class="pp-form-row is-mine"><span class="muted pp-form-opp">Thabo M</span><span class="pp-dot pp-dot-w pp-dot-broke" title="Won, broke · v Thabo M, 4 Dec"></span></div>
+				<div class="pp-form-row is-mine"><span class="muted pp-form-opp">Thabo M</span><span class="pp-dot pp-dot-l" title="Lost · v Thabo M, 4 Dec"></span></div>
+				<div class="pp-form-row is-mine"><span class="muted pp-form-opp">Thabo M</span><span class="pp-dot pp-dot-l pp-dot-broke" title="Lost, broke · v Thabo M, 4 Dec"></span></div>
+			</div>
+			<div class="pp-form pp-form-down" data-side="them" data-part="form">
+				<div class="pp-form-row is-them"><span class="pp-dot pp-dot-l" title="Lost · v Aisha, 27 Nov"></span><span class="muted pp-form-opp">Aisha</span></div>
+				<div class="pp-form-row is-them"><span class="pp-dot pp-dot-w pp-dot-broke" title="Won, broke · v Aisha, 27 Nov"></span><span class="muted pp-form-opp">Aisha</span></div>
+				<div class="pp-form-row is-them"><span class="pp-dot pp-dot-w" title="Won · v Aisha, 27 Nov"></span><span class="muted pp-form-opp">Aisha</span></div>
+				<div class="pp-form-row is-them"><span class="pp-dot pp-dot-l pp-dot-broke" title="Lost, broke · v Aisha, 27 Nov"></span><span class="muted pp-form-opp">Aisha</span></div>
+				<div class="pp-form-row is-them"><span class="pp-dot pp-dot-w pp-dot-broke" title="Won, broke · v Cue Tips, 2 Dec"></span><span class="muted pp-form-opp">Liam</span></div>
+				<div class="pp-form-row is-them"><span class="pp-dot pp-dot-l" title="Lost · v Cue Tips, 2 Dec"></span><span class="muted pp-form-opp">Jase</span></div>
+				<div class="pp-form-row is-them"><span class="pp-dot pp-dot-l pp-dot-broke" title="Lost, broke · v Cue Tips, 2 Dec"></span><span class="muted pp-form-opp">Jase</span></div>
+				<div class="pp-form-row is-them"><span class="pp-dot pp-dot-w pp-dot-broke" title="Won, broke · v Naledi K, 4 Dec"></span><span class="muted pp-form-opp">Naledi K</span></div>
+				<div class="pp-form-row is-them"><span class="pp-dot pp-dot-w" title="Won · v Naledi K, 4 Dec"></span><span class="muted pp-form-opp">Naledi K</span></div>
+				<div class="pp-form-row is-them"><span class="pp-dot pp-dot-w pp-dot-broke" title="Won, broke · v Naledi K, 4 Dec"></span><span class="muted pp-form-opp">Naledi K</span></div>
+			</div>
+			<p class="pp-streak pp-c-streak pp-c-wide"><b>0</b><span class="muted">Streak</span><b class="pp-primary">3</b></p>
+		</div>
+	</div>
+</section>
+
+<!-- PL16: player.js renderCompareAbout(), aboutRows(); players/index.html table.pp-c-about > tbody#pp-c-about; player.css .pp-c-about, .pp-c-about td, .pp-c-about th -->
+<section class="os-set" id="os-PL16" aria-labelledby="os-PL16-name">
+	<header class="os-head">
+		<span class="os-code">PL16</span>
+		<h2 class="os-name" id="os-PL16-name">About side by side</h2>
+		<p class="os-where">/players/?p=</p>
+	</header>
+	<div class="os-view tdc-card">
+		<table class="pp-c-about"><tbody>
+			<tr><td>Naledi <span class="tdc-surname">Khumalo</span></td><th class="muted" scope="row">Full name</th><td>Thabo <span class="tdc-surname">Mokoena</span></td></tr>
+			<tr><td>8-Ball</td><th class="muted" scope="row">Plays</th><td>8-Ball</td></tr>
+			<tr><td><span><a class="team-name" href="/leagues/season/?s=example&amp;team=example">Rack Attack</a></span></td><th class="muted" scope="row">Teams</th><td><span><a class="team-name" href="/leagues/season/?s=example&amp;team=example">Break Point (C)</a></span></td></tr>
+			<tr><td><span class="muted">Not verified</span></td><th class="muted" scope="row">Status</th><td><span class="pp-primary">ID verified</span></td></tr>
+			<tr><td>Jul 2026</td><th class="muted" scope="row">Member since</th><td>Mar 2026</td></tr>
+		</tbody></table>
+	</div>
+</section>
+
+<!-- ═══ Venues ═══ -->
+
+<!-- VN1: venue.js renderBanner(), renderCorner(), iconLink() (the icons TDCRing.RingStatus, script at the end of this file), fact(), personLink(), openState(), pin(); TDC.runName on the email; venues/index.html section#v-hero.jumbo.lj-hero.venue-hero[data-banner-table] (banner-table.js lays the pool table round it); league.css .jumbo, .jumbo-facts, .jumbo-fact, .person; league-join.css .lj-hero, .lj-id, .lj-pic, .lj-pic-inner, .lj-names, .lj-season, .lj-icon; venue.css .venue-hero, #v-pic, .venue-open, .venue-actions, .venue-facts, .venue-people, .venue-fact-note, .venue-link-icons -->
+<section class="os-set" id="os-VN1" aria-labelledby="os-VN1-name">
+	<header class="os-head">
+		<span class="os-code">VN1</span>
+		<h2 class="os-name" id="os-VN1-name">A venue's banner</h2>
+		<p class="os-where">/venues/?v=</p>
+	</header>
+	<div class="os-view tdc-card">
+		<section class="jumbo lj-hero venue-hero venue-is-open" data-banner-table>
+			<div class="lj-id">
+				<span class="lj-pic"><span class="lj-pic-inner" id="v-pic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width: var(--icon-line);"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" vector-effect="non-scaling-stroke"/><path d="M12 7a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5z" vector-effect="non-scaling-stroke"/></svg></span></span>
+				<div class="lj-names">
+					<h1>The Dive Club</h1>
+					<p class="lj-season">Lonehill, Fourways, Johannesburg</p>
+					<p class="venue-open is-open">Open now · until 02:00</p>
+					<div class="venue-actions">
+						<a class="lj-icon" href="https://maps.google.com/?q=The+Gantry+Lonehill" title="Open in Maps" aria-label="Open in Maps" target="_blank" rel="noopener"><span class="tdc-ring" data-os-people-ring="pin"></span></a>
+						<a class="lj-icon" href="tel:0115550123" title="Call" aria-label="Call"><span class="tdc-ring" data-os-people-ring="phone"></span></a>
+						<a class="lj-icon" href="https://wa.me/27825550123" title="WhatsApp" aria-label="WhatsApp" target="_blank" rel="noopener"><span class="tdc-ring" data-os-people-ring="chat"></span></a>
+						<a class="lj-icon" href="mailto:bookings@thediveclub.org" title="Email" aria-label="Email"><span class="tdc-ring" data-os-people-ring="mail"></span></a>
+					</div>
+				</div>
+			</div>
+			<dl class="jumbo-facts venue-facts">
+				<div class="jumbo-fact"><dt>Address</dt><dd>C5, The Gantry</dd></div>
+				<div class="jumbo-fact"><dt>Tables</dt><dd>8<span class="venue-fact-note">6 x 9ft, 2 x 7ft</span></dd></div>
+				<div class="jumbo-fact"><dt>Phone</dt><dd>011 555 0123</dd></div>
+				<div class="jumbo-fact"><dt>WhatsApp</dt><dd>+27 82 555 0123</dd></div>
+				<div class="jumbo-fact"><dt>Email</dt><dd><span data-os-fill="runName" data-os-text="bookings@thediveclub.org"></span></dd></div>
+				<div class="jumbo-fact"><dt>Links</dt><dd><span class="venue-link-icons">
+					<a class="lj-icon" href="https://thediveclub.org" title="Website" aria-label="Website" target="_blank" rel="noopener"><span class="tdc-ring" data-os-people-ring="globe"></span></a>
+					<a class="lj-icon" href="https://instagram.com/thediveclub" title="Instagram" aria-label="Instagram" target="_blank" rel="noopener"><span class="tdc-ring" data-os-people-ring="instagram"></span></a>
+					<a class="lj-icon" href="https://facebook.com/thediveclub" title="Facebook" aria-label="Facebook" target="_blank" rel="noopener"><span class="tdc-ring" data-os-people-ring="facebook"></span></a>
+				</span></dd></div>
+				<div class="jumbo-fact venue-people"><dt>Who runs it</dt><dd>
+					<a class="person" href="/players/?p=example"><span class="person-pic">J</span><span class="person-names"><span class="person-name">Jase</span><span class="person-sub">Owner</span></span></a>
+					<a class="person" href="/players/?p=example"><span class="person-pic">M</span><span class="person-names"><span class="person-name">Megan</span><span class="person-sub">Admin</span></span></a>
+				</dd></div>
+			</dl>
+		</section>
+	</div>
+</section>
+
+<!-- VN2: venue.js renderHours(); venues/index.html #v-hours-box dl#v-hours.venue-hours, #v-hours-note; venue.css .venue-hours, .venue-hours-row, .is-today, .is-closed, .venue-hours-note; today is Friday -->
+<section class="os-set" id="os-VN2" aria-labelledby="os-VN2-name">
+	<header class="os-head">
+		<span class="os-code">VN2</span>
+		<h2 class="os-name" id="os-VN2-name">A venue's opening hours</h2>
+		<p class="os-where">/venues/?v=</p>
+	</header>
+	<div class="os-view tdc-card">
+		<dl class="venue-hours">
+			<div class="venue-hours-row is-closed"><dt>Monday</dt><dd>Closed</dd></div>
+			<div class="venue-hours-row"><dt>Tuesday</dt><dd>14:00 – 23:00</dd></div>
+			<div class="venue-hours-row"><dt>Wednesday</dt><dd>14:00 – 23:00</dd></div>
+			<div class="venue-hours-row"><dt>Thursday</dt><dd>14:00 – 23:00</dd></div>
+			<div class="venue-hours-row is-today"><dt>Friday</dt><dd>14:00 – 02:00</dd></div>
+			<div class="venue-hours-row"><dt>Saturday</dt><dd>12:00 – 02:00</dd></div>
+			<div class="venue-hours-row"><dt>Sunday</dt><dd>12:00 – 15:00, 17:00 – 20:00</dd></div>
+		</dl>
+		<p class="venue-hours-note">Closed on public holidays</p>
+	</div>
+</section>
+
+<!-- VN3: venue.js renderList() → leagueTile(), tournamentTile(), tile(), trophy(); TDC.leaguePic, TDC.runName on each line; venues/index.html #v-leagues / #v-tournaments .league-tiles.scroll-x.venue-tiles; league.css .league-tiles, .league-tile, .lt-top, .league-tile-pic, .lt-names, .lt-line, .league-tile-name, .league-tile-meta, .lt-strip, .lt-badges, .lt-status, .league-status-*; venue.css .venue-tiles, .tournament-status-*. The league tile is the Leagues page's own tile; the tournament tile, with its trophy, is the venue page's -->
+<section class="os-set" id="os-VN3" aria-labelledby="os-VN3-name">
+	<header class="os-head">
+		<span class="os-code">VN3</span>
+		<h2 class="os-name" id="os-VN3-name">A venue's league and tournament tiles</h2>
+		<p class="os-where">/venues/?v=</p>
+	</header>
+	<div class="os-view tdc-card">
+		<div class="league-tiles scroll-x venue-tiles">
+			<a class="league-tile league-status-running" href="/leagues/season/?s=example">
+				<div class="lt-top">
+					<div class="league-tile-pic" data-os-fill="leaguePic"></div>
+					<div class="lt-names">
+						<div class="lt-line league-tile-name" data-os-fill="runName" data-os-text="Wednesday 8-Ball League"></div>
+						<div class="lt-line league-tile-meta" data-os-fill="runName" data-os-text="Season 3"></div>
+					</div>
+				</div>
+				<div class="lt-strip"></div>
+				<div class="lt-line league-tile-meta" data-os-fill="runName" data-os-text="8-Ball · Teams of 4"></div>
+				<div class="lt-line league-tile-meta" data-os-fill="runName" data-os-text="From 14 Oct 2026"></div>
+				<div class="lt-line league-tile-meta" data-os-fill="runName" data-os-text="32 players"></div>
+				<div class="lt-badges"><span class="badge lt-status">Running</span></div>
+			</a>
+			<a class="league-tile tournament-status-open" href="/tournaments/poster/?t=example">
+				<div class="lt-top">
+					<div class="league-tile-pic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg></div>
+					<div class="lt-names">
+						<div class="lt-line league-tile-name" data-os-fill="runName" data-os-text="Friday Super Comp"></div>
+						<div class="lt-line league-tile-meta" data-os-fill="runName" data-os-text="Single elimination"></div>
+					</div>
+				</div>
+				<div class="lt-strip"></div>
+				<div class="lt-line league-tile-meta" data-os-fill="runName" data-os-text="11 Dec 2026"></div>
+				<div class="lt-line league-tile-meta" data-os-fill="runName" data-os-text="12 of 32 entered"></div>
+				<div class="lt-badges"><span class="badge lt-status">Open for entries</span></div>
+			</a>
+		</div>
+	</div>
+</section>
+
+<!-- VN4: venue.js loadList() → renderVenues() → venueCard(), venuePic(), pin(), openState(); TDC.runName on the pill; venues/index.html #venue-list.league-cards.venue-cards; league.css .league-cards, .lc, .lc-top, .lc-text, .lc-names, .lc-sub, .lc-dates, .lc-foot, .lc-badges, .lc-pill; venue.css .venue-card, .venue-is-open, .venue-card-pic, .venue-open, .venue-pill, .venue-pill-run -->
+<section class="os-set" id="os-VN4" aria-labelledby="os-VN4-name">
+	<header class="os-head">
+		<span class="os-code">VN4</span>
+		<h2 class="os-name" id="os-VN4-name">A club in Affiliate Clubs</h2>
+		<p class="os-where">/venues/</p>
+	</header>
+	<div class="os-view tdc-card">
+		<div class="league-cards venue-cards">
+			<a class="lc venue-card venue-is-open" href="/venues/?v=example">
+				<div class="lc-top">
+					<div class="venue-card-pic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width: var(--icon-line);"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" vector-effect="non-scaling-stroke"/><path d="M12 7a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5z" vector-effect="non-scaling-stroke"/></svg></div>
+					<div class="lc-text">
+						<div class="lc-names"><h3>The Dive Club</h3><span class="lc-sub">Lonehill, Fourways, Johannesburg</span><span class="lc-sub">C5, The Gantry</span></div>
+						<div class="lc-dates venue-open is-open">Open now · until 02:00</div>
+					</div>
+				</div>
+				<div class="lc-foot">
+					<div class="lc-badges"><span class="badge">2 leagues</span><span class="badge">1 tournament</span></div>
+					<div class="lc-pill venue-pill"><div class="venue-pill-run" data-os-fill="runName" data-os-text="8 tables · 6 x 9ft, 2 x 7ft · 011 555 0123"></div></div>
+				</div>
+			</a>
+		</div>
+	</div>
+</section>
+
+<!-- VN5: venue-settings.js drawHours(); venues/index.html #settings #vs-hours.vs-hours; venue.css .vs-hours, .vs-day, .vs-day-name, .vs-spans, .vs-closed, .vs-span, .vs-to, .vs-span-x, .vs-add (the time fields themselves are the site's) -->
+<section class="os-set" id="os-VN5" aria-labelledby="os-VN5-name">
+	<header class="os-head">
+		<span class="os-code">VN5</span>
+		<h2 class="os-name" id="os-VN5-name">The week's hours, being set</h2>
+		<p class="os-where">/venues/?v=&amp;tab=settings</p>
+	</header>
+	<div class="os-view tdc-card">
+		<div class="vs-hours">
+			<div class="vs-day"><span class="vs-day-name">Monday</span><div class="vs-spans"><span class="vs-closed">Closed</span></div><button type="button" class="btn btn-secondary btn-sm vs-add">Open this day</button></div>
+			<div class="vs-day"><span class="vs-day-name">Tuesday</span><div class="vs-spans"><div class="vs-span"><input type="time" value="14:00" aria-label="Tuesday opens"><span class="vs-to">to</span><input type="time" value="23:00" aria-label="Tuesday closes"><button type="button" class="btn btn-secondary btn-sm vs-span-x" title="Take this time off" aria-label="Take this time off Tuesday">✕</button></div></div><button type="button" class="btn btn-secondary btn-sm vs-add">Add a time</button></div>
+			<div class="vs-day"><span class="vs-day-name">Wednesday</span><div class="vs-spans"><div class="vs-span"><input type="time" value="14:00" aria-label="Wednesday opens"><span class="vs-to">to</span><input type="time" value="23:00" aria-label="Wednesday closes"><button type="button" class="btn btn-secondary btn-sm vs-span-x" title="Take this time off" aria-label="Take this time off Wednesday">✕</button></div></div><button type="button" class="btn btn-secondary btn-sm vs-add">Add a time</button></div>
+			<div class="vs-day"><span class="vs-day-name">Thursday</span><div class="vs-spans"><div class="vs-span"><input type="time" value="14:00" aria-label="Thursday opens"><span class="vs-to">to</span><input type="time" value="23:00" aria-label="Thursday closes"><button type="button" class="btn btn-secondary btn-sm vs-span-x" title="Take this time off" aria-label="Take this time off Thursday">✕</button></div></div><button type="button" class="btn btn-secondary btn-sm vs-add">Add a time</button></div>
+			<div class="vs-day"><span class="vs-day-name">Friday</span><div class="vs-spans"><div class="vs-span"><input type="time" value="14:00" aria-label="Friday opens"><span class="vs-to">to</span><input type="time" value="02:00" aria-label="Friday closes"><button type="button" class="btn btn-secondary btn-sm vs-span-x" title="Take this time off" aria-label="Take this time off Friday">✕</button></div></div><button type="button" class="btn btn-secondary btn-sm vs-add">Add a time</button></div>
+			<div class="vs-day"><span class="vs-day-name">Saturday</span><div class="vs-spans"><div class="vs-span"><input type="time" value="12:00" aria-label="Saturday opens"><span class="vs-to">to</span><input type="time" value="02:00" aria-label="Saturday closes"><button type="button" class="btn btn-secondary btn-sm vs-span-x" title="Take this time off" aria-label="Take this time off Saturday">✕</button></div></div><button type="button" class="btn btn-secondary btn-sm vs-add">Add a time</button></div>
+			<div class="vs-day"><span class="vs-day-name">Sunday</span><div class="vs-spans"><div class="vs-span"><input type="time" value="12:00" aria-label="Sunday opens"><span class="vs-to">to</span><input type="time" value="15:00" aria-label="Sunday closes"><button type="button" class="btn btn-secondary btn-sm vs-span-x" title="Take this time off" aria-label="Take this time off Sunday">✕</button></div><div class="vs-span"><input type="time" value="17:00" aria-label="Sunday opens"><span class="vs-to">to</span><input type="time" value="20:00" aria-label="Sunday closes"><button type="button" class="btn btn-secondary btn-sm vs-span-x" title="Take this time off" aria-label="Take this time off Sunday">✕</button></div></div><button type="button" class="btn btn-secondary btn-sm vs-add">Add a time</button></div>
+		</div>
+	</div>
+</section>
+
+<!-- ═══ Accounts, signing in, the TV, installing ═══ -->
+
+<!-- AC1: sign-in.js build() (#si-google-block, GOOGLE_MARK) and setMode('login'), which moves the block under the links with "— or —" first; the card is dialog.cc.si on <body>, outside any .tdc-card; forms.css .btn-google, .btn-google-mark; design.css .tdc-card button.btn-google; sign-in.css .si-or, .si .btn-google -->
+<section class="os-set" id="os-AC1" aria-labelledby="os-AC1-name">
+	<header class="os-head">
+		<span class="os-code">AC1</span>
+		<h2 class="os-name" id="os-AC1-name">Continue with Google</h2>
+		<p class="os-where">the sign-in card, every page · /accounts/</p>
+	</header>
+	<div class="os-view">
+		<div class="si">
+			<div>
+				<div class="si-or">— or —</div>
+				<button type="button" class="btn btn-google">
+					<span class="btn-google-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.9 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.9c-.6 3-2.2 5.5-4.7 7.2l7.7 6c4.5-4.2 7-10.3 7-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg></span>
+					Continue with Google
+				</button>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- AC2: device-login.js TDCDeviceLogin.mount() and fresh() (the QR TDCCredits.qrSvg of /tv/?code=, the code as XXXX-XXXX); mounted by sign-in.js into #si-device-login (dialog.cc.si on <body>, outside any .tdc-card); device-login.css .dl, .dl-or, .dl-qr, .dl-code, .dl-hint; sign-in.css .si .dl -->
+<section class="os-set" id="os-AC2" aria-labelledby="os-AC2-name">
+	<header class="os-head">
+		<span class="os-code">AC2</span>
+		<h2 class="os-name" id="os-AC2-name">Sign in with your phone: the QR and its code</h2>
+		<p class="os-where">the sign-in card, every page · /accounts/</p>
+	</header>
+	<div class="os-view">
+		<div class="si">
+			<div class="dl">
+				<div class="dl-or">or sign in with your phone</div>
+				<div class="dl-qr" aria-label="QR code to sign in with your phone" data-os-fill="qr" data-os-text="https://thediveclub.org/tv/?code=K7QM4XPD"></div>
+				<div class="dl-code" aria-live="polite">K7QM-4XPD</div>
+				<p class="dl-hint">Scan it with your phone, or go to <strong>thediveclub.org/tv</strong> and enter the code.</p>
+				<div class="status dl-status"></div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- AC3: tdc.js TDC.requireSession() (the sign-in card closed without signing in: #tdc-signed-out prepended to <main>, outside the page's .tdc-card); sign-in.css .tdc-signed-out -->
+<section class="os-set" id="os-AC3" aria-labelledby="os-AC3-name">
+	<header class="os-head">
+		<span class="os-code">AC3</span>
+		<h2 class="os-name" id="os-AC3-name">You're not signed in</h2>
+		<p class="os-where">every signed-in page</p>
+	</header>
+	<div class="os-view">
+		<div class="tdc-signed-out"><span>You're not signed in.</span><button type="button" class="btn btn-primary btn-sm">Log In</button></div>
+	</div>
+</section>
+
+<!-- AC4: tv.js look() (state 'waiting'); tv/index.html #tv-title, #tv-ask (inside the page's .tdc-card); device-login.css .tv-device; forms.css .hint, .btn-row -->
+<section class="os-set" id="os-AC4" aria-labelledby="os-AC4-name">
+	<header class="os-head">
+		<span class="os-code">AC4</span>
+		<h2 class="os-name" id="os-AC4-name">Allow this device? (signing in a TV from the phone)</h2>
+		<p class="os-where">/tv/</p>
+	</header>
+	<div class="os-view tdc-card">
+		<h1>Allow this device?</h1>
+		<div>
+			<p class="tv-device">Samsung Internet on Samsung TV</p>
+			<p>It will be signed in as Naledi K.</p>
+			<p class="hint">Only allow a screen you are in front of. It stays signed in to your account until somebody signs out on it.</p>
+			<div class="btn-row">
+				<button type="button" class="btn-primary">Allow</button>
+				<button type="button" class="btn-secondary">Cancel</button>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- AC5: profile.js loadIdentity(), maskValue(), makeBadge(); accounts/profile/index.html #id-list; the page's inline <style> .id-row, .id-row .id-value, .id-row .badges, .muted; forms.css / design.css .badge.verified -->
+<section class="os-set" id="os-AC5" aria-labelledby="os-AC5-name">
+	<header class="os-head">
+		<span class="os-code">AC5</span>
+		<h2 class="os-name" id="os-AC5-name">Your ID and who verified it</h2>
+		<p class="os-where">/accounts/profile/</p>
+	</header>
+	<div class="os-view tdc-card">
+		<div class="id-row">
+			<div class="muted">South African ID</div>
+			<div class="id-value">•••••••••• 087</div>
+			<div class="badges"><span class="badge verified">✓ Verified · The Dive Club</span></div>
+		</div>
+	</div>
+</section>
+
+<!-- AC6: profile.js loadConnectRequests(); accounts/profile/index.html #connect #connect-list; the page's inline <style> .id-row, .muted; forms.css .btn-row, .btn-sm (the 0.5rem margin is the script's own inline style) -->
+<section class="os-set" id="os-AC6" aria-labelledby="os-AC6-name">
+	<header class="os-head">
+		<span class="os-code">AC6</span>
+		<h2 class="os-name" id="os-AC6-name">Is this you? A director's question about a walk-in</h2>
+		<p class="os-where">/accounts/profile/#connect</p>
+	</header>
+	<div class="os-view tdc-card">
+		<div class="id-row">
+			<div>"Thabo M." in Friday Super Comp</div>
+			<div class="muted">Asked by Megan · 2026/12/03</div>
+			<div class="btn-row" style="margin-top: 0.5rem;">
+				<button type="button" class="btn btn-primary btn-sm">Accept</button>
+				<button type="button" class="btn btn-secondary btn-sm">Decline</button>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- AC7: profile.js, the earlier walk-in record (tdc_find_my_walk_in) after loadConnectRequests(); accounts/profile/index.html #claim-section #claim-list; the page's inline <style> .id-row, .muted (the button's 0.5rem margin is the script's own inline style) -->
+<section class="os-set" id="os-AC7" aria-labelledby="os-AC7-name">
+	<header class="os-head">
+		<span class="os-code">AC7</span>
+		<h2 class="os-name" id="os-AC7-name">Your earlier record, to link to your account</h2>
+		<p class="os-where">/accounts/profile/</p>
+	</header>
+	<div class="os-view tdc-card">
+		<div class="id-row">
+			<div>Thabo</div>
+			<div class="muted">Thabo <span class="tdc-surname">Mokoena</span> · added 2026/10/12</div>
+			<button type="button" class="btn-primary" style="margin-top: 0.5rem;">Link to My Account</button>
+		</div>
+	</div>
+</section>
+
+<!-- AC8: profile.js, the Account section (account-email, account-methods, providerLabels); accounts/profile/index.html .kv rows; the page's inline <style> .kv, .kv .k, .kv .v -->
+<section class="os-set" id="os-AC8" aria-labelledby="os-AC8-name">
+	<header class="os-head">
+		<span class="os-code">AC8</span>
+		<h2 class="os-name" id="os-AC8-name">Your email and how you sign in</h2>
+		<p class="os-where">/accounts/profile/</p>
+	</header>
+	<div class="os-view tdc-card">
+		<div class="kv"><span class="k">Email</span><span class="v">naledi.khumalo@example.com</span></div>
+		<div class="kv"><span class="k">Sign-in methods</span><span class="v">Email and password, Google</span></div>
+	</div>
+</section>
+
+<!-- AC9: profile-devices.js row(), deviceOf(), ago(); accounts/profile/index.html #devices-list.devices-list, #devices-others (its inline style is the page's); the page's inline <style> .id-row, .device-head, .device-name, .device-head .btn, .device-head .badge, .muted; forms.css / design.css .badge.verified -->
+<section class="os-set" id="os-AC9" aria-labelledby="os-AC9-name">
+	<header class="os-head">
+		<span class="os-code">AC9</span>
+		<h2 class="os-name" id="os-AC9-name">Where you're signed in</h2>
+		<p class="os-where">/accounts/profile/</p>
+	</header>
+	<div class="os-view tdc-card">
+		<div class="devices-list">
+			<div class="id-row device-row">
+				<div class="device-head"><div class="device-name">Safari on iPhone</div><span class="badge verified">This device</span></div>
+				<div class="muted">Signed in 2 Nov 2026 · in use now · 102.135.44.18</div>
+			</div>
+			<div class="id-row device-row">
+				<div class="device-head"><div class="device-name">Samsung Internet on Samsung TV</div><button type="button" class="btn btn-secondary btn-sm">Sign out</button></div>
+				<div class="muted">Signed in by QR from Safari on iPhone</div>
+				<div class="muted">Signed in 28 Nov 2026 · last used 3 hours ago · 102.135.44.18</div>
+			</div>
+			<div class="id-row device-row">
+				<div class="device-head"><div class="device-name">Chrome on Windows</div><button type="button" class="btn btn-secondary btn-sm">Sign out</button></div>
+				<div class="muted">Signed in 15 Nov 2026 · last used yesterday · 41.13.200.9</div>
+			</div>
+		</div>
+		<button type="button" class="btn-secondary" style="margin-top: 0.5rem;">Sign out everywhere else</button>
+	</div>
+</section>
+
+<!-- AC10: install/index.html header.install-head; install.js show() and the "Not your phone?" picker (PICK, the change button's handler), drawn opened; install.css .install-head, .install-eyebrow, .install-link, .install-pick, .install-btn; the page's .install sits outside any .tdc-card -->
+<section class="os-set" id="os-AC10" aria-labelledby="os-AC10-name">
+	<header class="os-head">
+		<span class="os-code">AC10</span>
+		<h2 class="os-name" id="os-AC10-name">The install page's heading and Not your phone?</h2>
+		<p class="os-where">/install/</p>
+	</header>
+	<div class="os-view">
+		<header class="install-head">
+			<span class="install-eyebrow">iPhone · Safari</span>
+			<h1>Put The Dive Club on your home screen</h1>
+			<p>It then opens like an app: full screen, one tap from your home screen.</p>
+			<button type="button" class="install-link" aria-expanded="true">Not your phone?</button>
+			<div class="install-pick" role="group" aria-label="Show the steps for">
+				<button type="button" class="install-btn" data-for="ios-safari" aria-pressed="true">iPhone, Safari</button>
+				<button type="button" class="install-btn" data-for="ios-other" aria-pressed="false">iPhone, another browser</button>
+				<button type="button" class="install-btn" data-for="android" aria-pressed="false">Android</button>
+				<button type="button" class="install-btn" data-for="in-app" aria-pressed="false">Inside Instagram, Facebook…</button>
+			</div>
+		</header>
+	</div>
+</section>
+
+<!-- AC11: install/index.html .install-caption and .install-controls (under the drawn iPhone); install.js render() (the caption), setPlay(), applyMode(); install.css .install-caption, .install-controls, .install-btn, .install-btn.is-on, .install-seg (its thumb from tdc-controls.js tabBars) -->
+<section class="os-set" id="os-AC11" aria-labelledby="os-AC11-name">
+	<header class="os-head">
+		<span class="os-code">AC11</span>
+		<h2 class="os-name" id="os-AC11-name">The step's caption, Pause, Start again and Full or Compact</h2>
+		<p class="os-where">/install/</p>
+	</header>
+	<div class="os-view">
+		<div class="install-caption" aria-live="polite">
+			<span class="n">Step 2 of 5</span>
+			<span class="t">Tap Share</span>
+		</div>
+		<div class="install-controls">
+			<button class="install-btn is-on" type="button">Pause</button>
+			<button class="install-btn" type="button">Start again</button>
+			<div class="install-seg" role="group" aria-label="Layout">
+				<button type="button" aria-pressed="true">Full</button>
+				<button type="button" aria-pressed="false">Compact</button>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- AC12: install.js STEPS → the step list, render() (is-live, is-done, the bar's width); install/index.html .install-window > ol#ins-steps.install-steps; install.css .install-steps, .install-step, .num, .st, .sd, .bar, .is-live, .is-done -->
+<section class="os-set" id="os-AC12" aria-labelledby="os-AC12-name">
+	<header class="os-head">
+		<span class="os-code">AC12</span>
+		<h2 class="os-name" id="os-AC12-name">The drawn steps' list, the live one glowing</h2>
+		<p class="os-where">/install/</p>
+	</header>
+	<div class="os-view">
+		<div class="install-window">
+			<ol class="install-steps">
+				<li><button type="button" class="install-step is-lead is-done"><span class="num"></span><span class="st">Open thediveclub.org in Safari</span><span class="sd">Already here in Safari? Start at 1.</span><span class="bar" style="width: 0px;"></span></button></li>
+				<li><button type="button" class="install-step is-done"><span class="num">1</span><span class="st">Tap ⋯</span><span class="sd">The round button at the bottom right.</span><span class="bar" style="width: 0px;"></span></button></li>
+				<li><button type="button" class="install-step is-live"><span class="num">2</span><span class="st">Tap Share</span><span class="sd">At the top of the menu.</span><span class="bar" style="width: 40%;"></span></button></li>
+				<li><button type="button" class="install-step"><span class="num">3</span><span class="st">Find Add to Home Screen</span><span class="sd">Tap View More, then drag the sheet up by its top.</span><span class="bar" style="width: 0px;"></span></button></li>
+				<li><button type="button" class="install-step"><span class="num">4</span><span class="st">Switch on Open as Web App, then tap Add</span><span class="sd">It makes The Dive Club open full screen, like an app.</span><span class="bar" style="width: 0px;"></span></button></li>
+				<li><button type="button" class="install-step"><span class="num">5</span><span class="st">Open it from your home screen</span><span class="sd">The Dive Club now sits with your other apps.</span><span class="bar" style="width: 0px;"></span></button></li>
+			</ol>
+		</div>
+	</div>
+</section>
+
+<!-- AC13: install/index.html section.install-for[data-for="ios-other"]: .install-cta (#ins-ios-copy) and .install-list (static markup; install.js only shows the section); install.css .install-for, .install-cta, .install-btn-main, .install-cta-note, .install-list -->
+<section class="os-set" id="os-AC13" aria-labelledby="os-AC13-name">
+	<header class="os-head">
+		<span class="os-code">AC13</span>
+		<h2 class="os-name" id="os-AC13-name">Written steps, with their button</h2>
+		<p class="os-where">/install/</p>
+	</header>
+	<div class="os-view">
+		<section class="install-for" data-for="ios-other">
+			<div class="install-cta">
+				<button type="button" class="install-btn install-btn-main">Copy the link</button>
+				<span class="install-cta-note">Then open it in Safari.</span>
+			</div>
+			<ol class="install-list">
+				<li><span class="st">Copy the link</span><span class="sd">With the button above, or type thediveclub.org/install.</span></li>
+				<li><span class="st">Open Safari and paste it into the address bar</span><span class="sd">Safari is the blue compass on your home screen.</span></li>
+				<li><span class="st">Follow the steps there</span><span class="sd">This page opens again in Safari, with every step drawn out.</span></li>
+			</ol>
+		</section>
+	</div>
+</section>
+
+<script>
+	// The parts of these sets that the pages draw with the site's own helpers beyond
+	// what sandbox-outstanding.js fills: the icons as TDCRing draws them on their pages
+	// (player.js wakeIcons and followingRow, venue.js iconLink: the ring with the icon
+	// already drawn, each in its page's colour), and the stars drawn with more than the
+	// made-up league star (a league's average, two players). Shared helpers only.
+	document.addEventListener('DOMContentLoaded', () => {
+		const AREA = 'Outstanding';
+		const statusEl = document.getElementById('os-status');
+		const where = (el) => {
+			const set = el.closest('.os-set');
+			return set ? set.id.replace(/^os-/, '') : 'a set';
+		};
+
+		for (const face of document.querySelectorAll('[data-os-people-ring]')) {
+			const icon = face.dataset.osPeopleRing;
+			const owner = face.closest('button, a');
+			const label = (owner && owner.getAttribute('aria-label')) || icon;
+			try {
+				face.innerHTML = TDCRing.svg();
+				new TDCRing.RingStatus(face, { icons: [icon], labels: { [icon]: label, empty: label }, initial: icon });
+			} catch (e) {
+				TDC.error(AREA, where(face) + '\'s icon "' + icon + '" could not be drawn.', e, statusEl);
+			}
+		}
+
+		// Made-up counts (player-star.js count()): Thabo all time and in the league,
+		// Naledi (you, on Compare) all time and in the league, and the league's pooled
+		// average (tdc_league_star_average).
+		const THABO = { fp: 96, fw: 57, b: 47, bw: 36, ob: 45, obw: 18, bf: 5 };
+		const THABO_LEAGUE = { fp: 36, fw: 20, b: 17, bw: 12, ob: 15, obw: 6, bf: 2 };
+		const NALEDI = { fp: 120, fw: 64, b: 58, bw: 41, ob: 54, obw: 19, bf: 4 };
+		const NALEDI_LEAGUE = { fp: 24, fw: 11, b: 12, bw: 8, ob: 11, obw: 3, bf: 1 };
+		const AVERAGE = { fp: 610, fw: 305, b: 280, bw: 190, ob: 280, obw: 90, bf: 17 };
+		// A team league's settings, as TDCStar.leagueSettings gives them
+		const league = () => {
+			const set = TDCStar.defaults(0);
+			set.std.win = 50;
+			return set;
+		};
+		const STARS = {
+			// player.js renderTeams: somebody else's league card, cream
+			league: () => TDCStar.draw('Star for Thabo M in Wednesday 8-Ball League',
+				[{ counts: THABO_LEAGUE, certain: 0.75, avg: AVERAGE, cls: 'star-cream' }],
+				league(), TDCStar.LEAGUE_SPOKES, { bare: false }),
+			// player.js renderCompareStar
+			compare: () => TDCStar.draw('Star comparing you and Thabo M', [
+				{ counts: NALEDI, cls: 'star-a', adjusted: true },
+				{ counts: THABO, dashed: true, adjusted: true }
+			], TDCStar.defaults(), TDCStar.LEAGUE_SPOKES, { stats: true }),
+			// player.js renderShared
+			shared: () => TDCStar.draw('Star comparing you and Thabo M in Wednesday 8-Ball League', [
+				{ counts: NALEDI_LEAGUE, certain: 0.6, avg: AVERAGE },
+				{ counts: THABO_LEAGUE, dashed: true }
+			], league(), TDCStar.LEAGUE_SPOKES)
+		};
+		for (const box of document.querySelectorAll('[data-os-people-star]')) {
+			const kind = box.dataset.osPeopleStar;
+			try {
+				if (!STARS[kind]) throw new Error('no star called "' + kind + '"');
+				box.append(STARS[kind]().svg);
+			} catch (e) {
+				TDC.error(AREA, where(box) + '\'s star could not be drawn.', e, statusEl);
+			}
+		}
+	});
+</script>

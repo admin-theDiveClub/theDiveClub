@@ -106,7 +106,7 @@
 	const event = { picture: null, name: '', season: '', recurring: false, date: '', time: '', discipline: DR.discipline,
 		win_type: DR.win_condition_type, target: DR.win_condition_target, minutes: 45, team_size: 1,
 		format: 'single_elimination', venues: [], officials: [], entries: [],
-		max_entries: null, entry_fee: 0, entry_mode: 'td_only', listed: false, progression: 'automatic', play: 'singles', max_reserves: 0, status: 'auto' };
+		max_entries: null, entry_fee: 0, entry_mode: 'td_only', listed: false, progression: 'automatic', auto_start: true, play: 'singles', max_reserves: 0, status: 'auto' };
 	try { Object.assign(event, JSON.parse(localStorage.getItem(STORE) || '{}')); }
 	catch (e) { TDC.error(AREA, 'the dummy tournament kept in this browser could not be read, so it starts empty.', e, statusEl); }
 	function keep(statusTo) {
@@ -242,6 +242,11 @@
 			if (event.officials.length) dirs.replaceChildren(...byRank(event.officials).map(bannerPerson));
 			else dirs.innerHTML = PLACEHOLDER_PERSON;
 		});
+		// Under way (or finished), the entries section is hidden and the draw
+		// stands alone (UV, 4 Dec: "if the tournament status should be updated to
+		// running (in which case you would hide entries section and show the
+		// bracket, populated"); Finished too (Claude's)
+		document.getElementById('mg-entities-step').hidden = statusNow() === 'in_progress' || statusNow() === 'complete';
 		relayBanner();
 	}
 	// A card's change onto the tournament, kept and shown; false (the card stays
@@ -427,7 +432,7 @@
 	// The date and time (UV, 4 Dec: "Add a text element to the banner for date and
 	// time. Clicking should bring up a card with a calender, date selector and
 	// time input"): a month of the site's calendar (league.css, .cal: a week from
-	// Monday, today underlined), the card's round buttons either side of its name
+	// Monday, today underlined), arrows either side of its name, no pill round them (sandbox.css),
 	// for the month before and after, the day tapped chosen (lit as the fixtures
 	// planner's chosen night); under it the day in the browser's own date field
 	// (the site keeps dates native, tdc-controls.js) and the time, side by side.
@@ -689,7 +694,7 @@
 	   to be under way with), and says what it would be now. Kept on Save. */
 	const STATUS_WORDS = TDCPosterWords.STATUS;
 	const STATUS_BADGE = { draft: 'pending', open: 'needs-you', in_progress: 'live', complete: 'verified', cancelled: 'pending' };
-	const workedOut = () => (Array.isArray(event.entries) && event.entries.some((e) => e.status !== 'withdrawn') ? 'open' : 'draft');
+	const workedOut = () => (playStarted() ? 'in_progress' : Array.isArray(event.entries) && event.entries.some((e) => e.status !== 'withdrawn') ? 'open' : 'draft');   // a match started: under way, as the live draw's
 	const statusNow = () => (STATUS_WORDS[event.status] ? event.status : workedOut());
 	function statusBadge() {
 		if (event.status !== 'auto' && !STATUS_WORDS[event.status]) event.status = 'auto';   // one kept from an earlier look of the page
@@ -770,7 +775,7 @@
 		if (key === 'best_of') return [n, half(n), n, half(n), NONE_CELL];
 		if (key === 'fixed_frames') return [n, n, n, half(n), NONE_CELL];
 		if (key === 'timed') return [n, NONE_CELL, 2 * n - 1, n, m + 'm'];
-		if (key === 'free_play') return WIN_HEAD.map(() => INF_CELL);
+		if (key === 'free_play') return WIN_HEAD.map((h, i) => i ? INF_CELL : NONE_CELL);   // no frames set, so none in its column (UV, 4 Dec: "free play should not have the infinity in the frames column")
 		throw new Error('there is no reckoning for the win condition "' + key + '".');
 	}
 	// The table, the chosen row with a green line round it, a tap on a row
@@ -1073,31 +1078,146 @@
 	// in the format pop-up"), worded as the new tournament page words it
 	// (tournaments/new/index.html, "Moving between rounds")
 	const PROGRESSION = { automatic: 'Winners advance automatically', manual: 'I will move people myself' };
+	// Whether a match starts by itself once both its players are known (UV,
+	// 4 Dec: "The matches start on their own setting should also be in the
+	// format card pop-up"): the live draw's rule of 2 Dec (tournaments.md, "A
+	// match starts when a result gives it both players"), there always on with
+	// winners advancing automatically, here a switch, on by default (Claude's),
+	// and wider (arrivals).
+	// Shown only with winners advancing automatically: under manual nothing
+	// starts by itself on the live site.
+	const autoStart = () => event.progression !== 'manual' && event.auto_start !== false;
+	// Each format's own settings, as Settings › Format has them (tournament
+	// settings.html, tournament-settings.js hints), on this card as every
+	// setting is on the card of what it changes (UV, 4 Dec: "Include all formats
+	// in the implementation"; design in-place-editing.md §1.4): third place for a
+	// single knockout; how often each pair meets; the groups and how many come
+	// through; a table's top players into a knockout; Swiss rounds; the
+	// knockout's own format; the grand-final reset for a double knockout. Words
+	// and limits the live page's. A blank number is the live page's default:
+	// a group for every four players, no knockout, enough Swiss rounds.
+	const KO_FORMAT = { single_elimination: 'Single elimination', double_elimination: 'Double elimination' };
+	const MEETINGS = { 1: 'Once', 2: 'Twice (home and away)', 3: 'Three times', 4: 'Four times' };
+	// How a double knockout ends (UV, 4 Dec: "user should specify: plate event or grand final which will dictate how the brackets are handled"; the Plate for the first round's losers, UV on the panel). Not on the live site yet.
+	const FINISH = { grand_final: 'Grand final', plate: 'Plate' };
+	const LIMIT = { groups: [2, 32], through: [1, 16], knockout_top: [0, 64], swiss_rounds: [1, 20] };
+	function formatOptions() {   // the kept ones, put right when kept by an earlier look of the page
+		const int = (v, key) => (Number.isInteger(v) && v >= LIMIT[key][0] && v <= LIMIT[key][1] ? v : null);
+		return {
+			third_place: event.third_place === true,
+			grand_final_reset: event.grand_final_reset === true,
+			meetings: MEETINGS[event.meetings] ? Number(event.meetings) : 1,
+			groups: int(event.groups, 'groups'),
+			through: int(event.through, 'through') || 2,
+			knockout_top: int(event.knockout_top, 'knockout_top') || null,
+			swiss_rounds: int(event.swiss_rounds, 'swiss_rounds'),
+			knockout_format: KO_FORMAT[event.knockout_format] ? event.knockout_format : 'single_elimination',
+			de_finish: FINISH[event.de_finish] ? event.de_finish : 'grand_final'
+		};
+	}
+	const OPTION_FIELDS =
+		'<div class="field" data-opt="third"><label for="mg-third">Third-place playoff</label><input type="checkbox" id="mg-third"></div>' +
+		'<div class="field" data-opt="meetings"><label for="mg-meetings">Each pair meets</label><select id="mg-meetings"></select></div>' +
+		'<div class="field" data-opt="groups"><label for="mg-groups">Groups</label><input type="number" id="mg-groups" inputmode="numeric" min="2" max="32" placeholder="One for every four players">' +
+			'<div class="hint">Players are shared out by seed: 1 into group A, 2 into B, and back again, so the groups are even.</div></div>' +
+		'<div class="field" data-opt="through"><label for="mg-through">Through from each group</label><input type="number" id="mg-through" inputmode="numeric" min="1" max="16"></div>' +
+		'<div class="field" data-opt="top"><label for="mg-top">Top players into a knockout</label><input type="number" id="mg-top" inputmode="numeric" min="0" max="64" placeholder="None: the table decides it">' +
+			'<div class="hint">Leave blank for no knockout. Otherwise the top players go into a knockout, made on the draw.</div></div>' +
+		'<div class="field" data-opt="swiss"><label for="mg-swiss-rounds">Rounds</label><input type="number" id="mg-swiss-rounds" inputmode="numeric" min="1" max="20" placeholder="Enough to find a winner">' +
+			'<div class="hint">Leave blank for enough rounds to find a winner (3 for 8 players, 4 for 16).</div></div>' +
+		'<div class="field" data-opt="ko"><label for="mg-ko-format">Knockout</label><select id="mg-ko-format"></select></div>' +
+		'<div class="field" data-opt="finish"><label for="mg-de-finish">Ends with</label><select id="mg-de-finish"></select>' +
+			'<div class="hint">Grand final: the winner of the losers’ side plays the winner of the winners’ side. Plate: the main event is a straight knockout, and the players beaten in its first round play a knockout of their own, the Plate.</div></div>' +
+		'<div class="field" data-opt="reset"><label for="mg-gf-reset">Grand final reset</label><input type="checkbox" id="mg-gf-reset">' +
+			'<div class="hint">On: if the player from the losers\u2019 side wins the grand final, they play again, so nobody is out with only one loss. Off: one grand final decides it.</div></div>';
 	// The pop-up card (UV, 4 Dec: "transfer the three sections ... to pop-up
 	// cards"): the format in the site's drop-down, then its preview, as the card
-	// on the page had them, then the progression. Kept on Save, as on every card.
+	// on the page had them, then the format's own settings, then the
+	// progression. Kept on Save, as on every card.
 	function formatCard() {
 		let picked = event.format;
+		const o = formatOptions();
 		const card = div('<div class="mg-format-pick"><select id="mg-format-select" aria-label="Format"></select></div>' +
-			'<div class="mg-format-body"></div>' +
+			'<div class="mg-format-body"></div>' + OPTION_FIELDS +
 			'<div class="field mg-format-progression"><label for="mg-format-progression">Moving between rounds</label><select id="mg-format-progression"></select>' +
-			'<div class="hint">You can always move anybody by hand, in either setting.</div></div>');
+			'<div class="hint">You can always move anybody by hand, in either setting.</div></div>' +
+			'<div class="field mg-format-start"><label for="mg-format-start">Matches start on their own</label><input type="checkbox" id="mg-format-start">' +
+			'<div class="hint">On: once the first round is started from Run the draw, every match starts as soon as both its players are known, on both sides of a double knockout. Off: you start each match.</div></div>');
 		const prog = card.querySelector('#mg-format-progression');
+		const startOwn = card.querySelector('#mg-format-start');
+		startOwn.checked = event.auto_start !== false;
+		const showStart = () => { startOwn.closest('.field').hidden = prog.value === 'manual'; };
+		prog.addEventListener('change', showStart);
+		showStart();
 		prog.append(...Object.entries(PROGRESSION).map(([key, name]) => new Option(name, key, false, key === (PROGRESSION[event.progression] ? event.progression : 'automatic'))));
 		card.className = 'mg-format';
 		const select = card.querySelector('select'), body = card.querySelector('.mg-format-body');
 		select.append(...Object.entries(FORMAT).map(([key, name]) => new Option(name, key, false, key === picked)));
+		const q = (sel) => card.querySelector(sel);
+		const third = q('#mg-third'), meetings = q('#mg-meetings'), groups = q('#mg-groups'), through = q('#mg-through');
+		const top = q('#mg-top'), swiss = q('#mg-swiss-rounds'), ko = q('#mg-ko-format'), reset = q('#mg-gf-reset'), finish = q('#mg-de-finish');
+		finish.append(...Object.entries(FINISH).map(([v, name]) => new Option(name, v, false, v === o.de_finish)));
+		meetings.append(...Object.entries(MEETINGS).map(([v, name]) => new Option(name, v, false, Number(v) === o.meetings)));
+		ko.append(...Object.entries(KO_FORMAT).map(([v, name]) => new Option(name, v, false, v === o.knockout_format)));
+		third.checked = o.third_place;
+		reset.checked = o.grand_final_reset;
+		groups.value = o.groups == null ? '' : String(o.groups);
+		through.value = String(o.through);
+		top.value = o.knockout_top == null ? '' : String(o.knockout_top);
+		swiss.value = o.swiss_rounds == null ? '' : String(o.swiss_rounds);
+		// Which show, as the live page's hints() decides it
+		const showOptions = () => {
+			const f = picked, table = f === 'round_robin' || f === 'groups_knockout' || f === 'swiss';
+			const knockout = f === 'groups_knockout' || ((f === 'round_robin' || f === 'swiss') && Number(top.value) > 0);
+			const koDouble = knockout && ko.value === 'double_elimination';
+			const shown = {
+				third: !(f === 'double_elimination' || (table && !knockout) || koDouble),
+				meetings: f === 'round_robin' || f === 'groups_knockout',
+				groups: f === 'groups_knockout', through: f === 'groups_knockout',
+				top: f === 'round_robin' || f === 'swiss', swiss: f === 'swiss',
+				ko: knockout, finish: f === 'double_elimination' || koDouble,
+				reset: (f === 'double_elimination' || koDouble) && finish.value === 'grand_final'
+			};
+			card.querySelectorAll('[data-opt]').forEach((fl) => { fl.hidden = !shown[fl.dataset.opt]; });
+		};
 		const show = () => { body.innerHTML = formatSvg(picked); };
 		select.addEventListener('change', () => {
 			if (!FORMAT[select.value]) return;
 			picked = select.value;
+			showOptions();
 			try { show(); }
 			catch (e) { TDC.error(AREA, 'the format\'s preview could not be drawn.', e, cardEls.status); }
 		});
+		top.addEventListener('input', showOptions);
+		ko.addEventListener('change', showOptions);
+		finish.addEventListener('change', showOptions);
+		showOptions();
 		show();
+		// A number field: blank (null) where blank is allowed, else a whole number in its limits
+		const numberOf = (input, key, blankOk, name) => {
+			const v = input.value.trim();
+			if (!v && blankOk) return null;
+			const n = Number(v), [lo, hi] = LIMIT[key];
+			if (!Number.isInteger(n) || n < lo || n > hi) throw new Error(name + ' must be a whole number from ' + lo + ' to ' + hi + '.');
+			return n;
+		};
 		openCard(LABEL.format, card, () => {
 			if (!PROGRESSION[prog.value]) { TDC.status(cardEls.status, 'Choose how winners move between rounds.', ''); return false; }
-			if (!commit({ format: picked, progression: prog.value }, cardEls.status)) return false;
+			let changes;
+			try {
+				changes = {
+					format: picked, progression: prog.value, auto_start: startOwn.checked,
+					third_place: third.checked, grand_final_reset: reset.checked,
+					meetings: MEETINGS[meetings.value] ? Number(meetings.value) : 1,
+					groups: numberOf(groups, 'groups', true, 'Groups'),
+					through: numberOf(through, 'through', false, 'Through from each group'),
+					knockout_top: numberOf(top, 'knockout_top', true, 'Top players into a knockout') || null,
+					swiss_rounds: numberOf(swiss, 'swiss_rounds', true, 'Rounds'),
+					knockout_format: KO_FORMAT[ko.value] ? ko.value : 'single_elimination',
+					de_finish: FINISH[finish.value] ? finish.value : 'grand_final'
+				};
+			} catch (e) { TDC.status(cardEls.status, e.message, ''); return false; }
+			if (!commit(changes, cardEls.status)) return false;
 			drawRules();
 		});
 	}
@@ -1110,7 +1230,7 @@
 	   what is chosen and a tap opening its pop-up card: the win condition's
 	   number over its name, the discipline's rack over its name, the format's
 	   preview over its name (the look, a picture over its words, Claude's, after
-	   the discipline cards'). A fourth, the team size over its name: two people
+	   the discipline cards'). A fourth, the team size, its picture over what is chosen ("1 vs 1"): two people
 	   for one a side, X:X for a team (UV, 4 Dec; sizePicture, teamCard). */
 	function drawRules() {
 		if (!TDCMatchDef.WIN_CONDITION[event.win_type]) event.win_type = DR.win_condition_type;   // ones kept from an earlier look of the page
@@ -1138,7 +1258,7 @@
 				LABEL.win + ': ' + winWords() + (NUMBERLESS[event.win_type] || !event.target ? '' : ', ' + event.target + ' frames'), winCard),
 			tile('discipline', rackSvg(rackOf(event.discipline)), disc, LABEL.discipline + ': ' + disc, disciplineCard),
 			tile('format', formatSvg(event.format), fmt, LABEL.format + ': ' + fmt, formatCard),
-			tile('team', sizePicture(event.team_size), LABEL.team, LABEL.team + ': ' + vs(event.team_size), teamCard));
+			tile('team', sizePicture(event.team_size), vs(event.team_size), LABEL.team + ': ' + vs(event.team_size), teamCard));   // its words what is chosen, as the others' (UV, 4 Dec: "Team size card should show value selected rather than \"team size\"")
 		redrawMatches();
 	}
 
@@ -1181,7 +1301,7 @@
 	   many players, a tap sliding to its own screen (teamPage), where everything
 	   is kept at once (UV, 4 Dec). */
 	const TEAM_SIZE = TDCMatchDef.SETTINGS.find((s) => s.key === 'team_size');
-	const LISTS = ['confirmed', 'interested'];
+	const LISTS = ['interested', 'confirmed'];   // as the page draws them, left to right (UV, 4 Dec: "swap interested and confirmed positions")
 	const STATUS_NAME = { confirmed: 'Confirmed', interested: 'Interested', withdrawn: 'Withdrawn' };
 	const vs = (n) => n + ' vs ' + n;   // a team size (UV, 4 Dec: "show: 1 vs 1, X vs X, etc.")
 	const TEAM_NAME_MIN = 2, TEAM_NAME_MAX = 80;   // a team's name, as tbl_entities holds it (design §3.5)
@@ -1254,11 +1374,31 @@
 		} else box.append(TDC.teamPic(null));
 		return box;
 	}
-	// One list on the page: its heading, then a row an entry, or Nobody yet
-	function listColumn(status) {
-		const people = listOf(status);
+	// An entry's picture on the page: a player's, the rating a badge on its rim
+	// (UV, 4 Dec: "let player rating sit like badge on pic instead (in table
+	// rows)"); a team's picture
+	function entityFace(p) {
+		const picBox = node('span', 'mg-entity-face');
+		if (isTeam(p)) picBox.append(teamFace(p));
+		else {
+			picBox.append(face(p.avatar_path, p.display_name));
+			if (ratingText(p.rating)) {
+				const badge = node('span', 'mg-entity-badge', ratingText(p.rating));
+				badge.setAttribute('aria-label', 'rating ' + ratingText(p.rating));
+				picBox.append(badge);
+			}
+		}
+		return picBox;
+	}
+	// One list on the page: its heading, then a row an entry, or Nobody yet; in
+	// the compact view its pictures alone, as many across as fit. The left list
+	// is aligned to the line between them and the right one away from it, as a
+	// scorecard (side: left or right)
+	function listColumn(status, i) {
+		const people = listOf(status), side = i === 0 ? 'left' : 'right';
 		const col = node('div', 'mg-entity-list');
 		col.dataset.list = status;
+		col.dataset.side = side;
 		// The heading is the list's button, for the keyboard; a tap anywhere on the
 		// list opens its card (UV, 4 Dec: "clicking on interested list should open a
 		// pop-up to manage")
@@ -1269,6 +1409,20 @@
 		open.setAttribute('aria-label', STATUS_NAME[status] + ', ' + people.length + (people.length === 1 ? ' entry' : ' entries') + '. Manage the list');
 		const head = node('h3', 'mg-entity-head');
 		head.append(open);
+		col.addEventListener('click', () => listCard(status));
+		if (compact) {
+			const grid = node('ul', 'mg-entity-grid');
+			grid.setAttribute('aria-label', STATUS_NAME[status]);
+			if (!people.length) grid.append(node('li', 'mg-entity-none', 'Nobody yet'));
+			for (const p of people) {
+				const cell = node('li', 'mg-entity-cell');
+				cell.setAttribute('aria-label', entryName(p) + (!isTeam(p) && ratingText(p.rating) ? ', rating ' + ratingText(p.rating) : ''));
+				cell.append(entityFace(p));
+				grid.append(cell);
+			}
+			col.append(head, grid);
+			return col;
+		}
 		const t = node('table', 'mg-entity-table');
 		t.setAttribute('aria-label', STATUS_NAME[status]);
 		const body = node('tbody');
@@ -1287,33 +1441,54 @@
 			// name (UV, 4 Dec: "Display Name / Name"); a team's players (UV, 4 Dec)
 			const under = isTeam(p) ? p.members.map((m) => m.display_name).join(', ') : (p.full_name && p.full_name !== p.display_name ? p.full_name : '');
 			if (under) name.append(node('span', 'mg-entity-full', under));
-			// The picture, a player's rating a badge on its rim (UV, 4 Dec: "let player
-			// rating sit like badge on pic instead (in table rows)"); a team's picture
 			const pic = node('td', 'mg-entity-pic');
-			const picBox = node('span', 'mg-entity-face');
-			if (isTeam(p)) picBox.append(teamFace(p));
-			else {
-				picBox.append(face(p.avatar_path, p.display_name));
-				if (ratingText(p.rating)) {
-					const badge = node('span', 'mg-entity-badge', ratingText(p.rating));
-					badge.setAttribute('aria-label', 'rating ' + ratingText(p.rating));
-					picBox.append(badge);
-				}
-			}
-			pic.append(picBox);
-			const cells = [name, pic];
-			tr.append(...(status === 'interested' ? cells.reverse() : cells));
+			pic.append(entityFace(p));
+			const cells = [name, pic];   // the picture towards the line between the lists
+			tr.append(...(side === 'right' ? cells.reverse() : cells));
 			body.append(tr);
 		}
 		t.append(body);
 		col.append(head, t);
-		col.addEventListener('click', () => listCard(status));
 		return col;
 	}
-	function drawEntities() {
+	// The compact view (UV, 4 Dec: "at the top of the players section, add a
+	// centered toggle for compact view. This should show player pics and ratings
+	// only and should organize the pics in the space"; "No label on the toggle.
+	// Just an icon"), for 64 players on a phone: the site's switch, centred, its
+	// knob three lines for the rows and four squares for the pictures, its label
+	// for screen readers alone. Anyone may switch it, as it changes how the lists
+	// look and nothing in them; kept in this browser, apart from the tournament
+	// (Claude's). Built once and put back at each drawing, so a redraw never
+	// makes it again under a finger.
+	const VIEW_STORE = 'tdc.sandbox.create.compact';
+	let compact = false, viewRow = null;
+	try { compact = localStorage.getItem(VIEW_STORE) === '1'; }
+	catch (e) { TDC.error(AREA, 'the compact view kept in this browser could not be read, so the lists show in full.', e, statusEl); }
+	function viewSwitch() {
+		if (viewRow) return viewRow;
+		viewRow = node('div', 'field mg-entity-view');
+		viewRow.innerHTML = '<label for="mg-compact" class="visually-hidden">Compact view</label><input type="checkbox" id="mg-compact" data-icon-on="grid" data-icon-off="list">';
+		const box = viewRow.querySelector('input');
+		box.checked = compact;
+		box.addEventListener('change', () => {
+			compact = box.checked;
+			try { localStorage.setItem(VIEW_STORE, compact ? '1' : '0'); }
+			catch (e) { TDC.error(AREA, 'the compact view could not be kept in this browser; it holds until the page is left.', e, statusEl); }
+			drawLists();
+		});
+		return viewRow;
+	}
+	function drawLists() {
 		const sides = node('div', 'mg-entity-sides');
 		sides.append(...LISTS.map(listColumn));
-		document.getElementById('mg-entities').replaceChildren(sides);
+		const box = document.getElementById('mg-entities'), view = viewSwitch();
+		box.classList.toggle('is-compact', compact);
+		if (view.parentNode !== box) box.prepend(view);   // left where it is once there: taken out and put back, its knob stops short
+		const was = box.querySelector(':scope > .mg-entity-sides');
+		if (was) was.replaceWith(sides); else box.append(sides);
+	}
+	function drawEntities() {
+		drawLists();
 		redrawMatches();
 	}
 
@@ -1991,7 +2166,9 @@
 	   byes when both previous matches are byes"), their places left empty so
 	   the bracket stays in line. Round robin
 	   and Swiss: a row for each of their rounds, no bracket (Claude's, put to
-	   UV); double elimination and groups then knockout: not yet.
+	   UV). Double elimination and groups then knockout too, and each format's
+	   own settings on the Format card (UV, 4 Dec: "Include all formats in the
+	   implementation"; knockoutOf, drawMatches).
 
 	   A tap on a match or a round's heading opens its card: the win condition's
 	   controls (winControls) and Reset to default, kept only on Save. A match's
@@ -2030,7 +2207,8 @@
 		return { main: name + ' ' + (r.target || '–'), more: null };
 	}
 	const ruleSaid = (r) => { const w = ruleWords(r); return w.main + (w.more ? ', ' + w.more : ''); };
-	const sidesConfirmed = () => entriesOf().filter((e) => e.status === 'confirmed' && (isTeam(e) || event.team_size === 1)).length;
+	const confirmedSides = () => entriesOf().filter((e) => e.status === 'confirmed' && (isTeam(e) || event.team_size === 1));
+	const sidesConfirmed = () => confirmedSides().length;
 	// The standard draw sheet for a draw of size, seed by place, as
 	// private.tdc_bracket_order makes it: at each doubling each seed beside the
 	// one completing the new size (8: 1 8 4 5 2 7 3 6)
@@ -2039,70 +2217,1244 @@
 		while (s.length < size) { const n = 2 * s.length; s = s.flatMap((x) => [x, n + 1 - x]); }
 		return s;
 	}
-	function roundHead(rk, name) {
-		const b = node('button', 'mg-round-head' + (sameRule(roundRule(rk), ruleOfEvent()) ? '' : ' is-own'), name);
+	// Where every match in a round plays the same, its rule is said once, under
+	// the round's name, and not in its boxes (UV, 4 Dec: "Where an entire round
+	// is set to the same win condition, show the win condition under the round
+	// heading instead"). shared: that rule, from sharedRule, or null.
+	function roundHead(rk, name, shared) {
+		const b = node('button', 'mg-round-head' + (sameRule(shared || roundRule(rk), ruleOfEvent()) ? '' : ' is-own'), name);
+		if (shared) { const w = ruleWords(shared); b.append(node('span', 'mg-round-said', w.main + (w.more ? ' · ' + w.more : ''))); }
 		b.type = 'button';
 		b.dataset.noDots = '';   // a tap waits on nothing
 		b.setAttribute('aria-label', name + ': ' + ruleSaid(roundRule(rk)) + '. Set the whole round');
 		b.addEventListener('click', () => ruleCard(name, roundRule(rk), ruleOfEvent(), (r) => keepRule('round_rules', rk, r, ruleOfEvent())));
 		return b;
 	}
-	function matchBox(rk, i, roundName) {
-		const r = matchRule(rk, i), w = ruleWords(r), title = roundName + ' · Match ' + (i + 1);   // the number kept with its word
+	// The rule all of a round's matches (their places, idx) play, or null
+	function sharedRule(rk, idx) {
+		if (!idx.length) return null;
+		const r = matchRule(rk, idx[0]);
+		return idx.every((i) => sameRule(matchRule(rk, i), r)) ? r : null;
+	}
+	// quiet: its round's heading says the rule, so the box does not (Claude's: the box left blank, as tall)
+	// mk: once drawn, the match's key (SRC): the box shows only its sides, each
+	// its picture, name and score (UV, 4 Dec: "only player pic (at height of
+	// name text), player name (display name only if available otherwise first
+	// name) and score will be shown in the bracket cards"), its outline green
+	// where it has its own win condition (UV, 4 Dec, on the panel), and a tap
+	// opens the match's card; at: its first place, for a first-round match
+	function matchBox(rk, i, roundName, from, quiet, mk, at) {
+		const r = matchRule(rk, i), w = ruleWords(r), title = roundName + ' · Match ' + (i + 1);   // the number kept with its word
 		const b = node('button', 'mg-match' + (sameRule(r, ruleOfEvent()) ? '' : ' is-own'));
 		b.type = 'button';
 		b.dataset.noDots = '';
-		b.append(node('span', 'mg-match-main', w.main));
-		if (w.more) b.append(node('span', 'mg-match-more', w.more));
-		b.setAttribute('aria-label', title + ': ' + ruleSaid(r));
+		if (mk) {
+			const sd = sidesOf(mk), res = resultOf(mk, sd), out = outcome(mk);
+			b.classList.add('has-sides');
+			b.append(sideView(sd[0], at, res, out, 'home'), sideView(sd[1], at == null ? null : at + 1, res, out, 'away'));
+			b.setAttribute('aria-label', title + '. ' + sd.map((x) => sideSaid(x)).join(' v ') + (res && res.started ? ', ' + res.home + ' to ' + res.away : '') + '. Open the match');
+			b.addEventListener('click', () => matchCard(mk));
+			return b;
+		}
+		if (!quiet) {
+			b.append(node('span', 'mg-match-main', w.main));
+			if (w.more) b.append(node('span', 'mg-match-more', w.more));
+		}
+		for (const fr of [].concat(from || [])) b.append(node('span', 'mg-match-from', fr));   // where a player drops in from (double elimination, a Plate)
+		b.setAttribute('aria-label', title + ': ' + ruleSaid(r) + (from && from.length ? '. ' + [].concat(from).join(', ') : ''));
 		b.addEventListener('click', () => ruleCard(title, matchRule(rk, i), roundRule(rk), (x) => keepRule('match_rules', rk + '-' + i, x, roundRule(rk))));
 		return b;
 	}
-	// Single elimination for c confirmed sides: a heading and a column of
-	// matches for each round, the matches in pairs, each pair's lines meeting and
-	// going on to the match they feed (sandbox.css)
-	function bracketOf(c) {
-		const size = Math.max(2, 2 ** Math.ceil(Math.log2(Math.max(c, 1))));
-		const rounds = Math.log2(size), sheet = drawSheet(size), byes = c < size && rounds > 1;
-		const grid = node('div', 'mg-bracket');
-		const isBye = (i) => byes && (sheet[2 * i] > c || sheet[2 * i + 1] > c);   // a first-round match
-		const bothByes = (p) => isBye(2 * p) && isBye(2 * p + 1);   // the two feeding the second round's match p
-		grid.style.setProperty('--mg-rounds', rounds);
-		for (let r = 0; r < rounds; r++) {
-			const f = rounds - r, rk = 'k' + f, count = size >> (r + 1);
-			const name = (ROUND_NAME[f] || 'Last ' + 2 ** f) + (r === 0 && byes ? ' (Prelim)' : '');
-			const head = roundHead(rk, name), col = node('div', r ? 'mg-round is-fed' : 'mg-round');
-			head.style.gridColumn = col.style.gridColumn = String(r + 1);
-			for (let p = 0; p < Math.ceil(count / 2); p++) {
-				const gone = r === 0 && bothByes(p);
-				const pair = node('div', count > 1 ? (gone ? 'mg-pair is-gone' : 'mg-pair') : 'mg-pair is-final');
-				for (let i = 2 * p; i < Math.min(count, 2 * p + 2); i++) {
-					const slotBox = node('div', gone ? 'mg-slot is-gone' : r === 1 && bothByes(i) ? 'mg-slot is-unfed' : 'mg-slot');
-					if (!gone) slotBox.append(r === 0 && isBye(i) ? node('div', 'mg-match is-bye', 'Bye') : matchBox(rk, i, name));
-					pair.append(slotBox);
-				}
+	// A lane of a bracket: a heading and a column of matches for each round
+	// (cols: { rk, name, slots, join }). A slot is { kind: 'match' | 'bye' |
+	// 'gone', unfed, from }: a match a tap opens, a bye's box, an empty place
+	// (two byes feeding one match); unfed, no line into it; from, where a player
+	// drops in from, in grey under its rule. join says how a round goes on into
+	// the next: 'pair', two matches into one, their lines meeting halfway;
+	// 'straight', one into one; 'none', the lane's end or a round on its own.
+	function laneOf(cols, cls) {
+		if (roundsView) return roundsOf(cols, cls);
+		const grid = node('div', 'mg-bracket' + (cls ? ' ' + cls : ''));
+		grid.style.setProperty('--mg-rounds', cols.length);
+		placeLane(grid, cols, 1, 2);
+		return grid;
+	}
+	// The lane's rounds into grid, their headings on headRow and matches on bodyRow
+	function placeLane(grid, cols, headRow, bodyRow) {
+		cols.forEach((c, n) => {
+			const fed = n > 0 && cols[n - 1].join !== 'none';
+			const shared = sharedRule(c.rk, c.slots.flatMap((x, i) => x.kind === 'match' ? [i] : []));
+			const head = roundHead(c.rk, c.name, shared), col = node('div', fed ? 'mg-round is-fed' : 'mg-round');
+			head.style.gridColumn = col.style.gridColumn = String(n + 1);
+			head.style.gridRow = String(headRow);
+			col.style.gridRow = String(bodyRow);
+			const per = c.join === 'pair' && c.slots.length > 1 ? 2 : 1;
+			const end = c.join === 'none' || (c.join === 'pair' && per === 1);
+			for (let p = 0; p < c.slots.length; p += per) {
+				const group = c.slots.slice(p, p + per), gone = group.every((x) => x.kind === 'gone');
+				const pair = node('div', 'mg-pair' + (end ? ' is-final' : c.join === 'straight' ? ' is-straight' : '') + (gone ? ' is-gone' : ''));
+				group.forEach((x, k) => {
+					const box = node('div', 'mg-slot' + (x.kind === 'gone' ? ' is-gone' : '') + (x.unfed ? ' is-unfed' : ''));
+					if (x.kind === 'bye') box.append(x.mk ? byeBox(x.mk, x.at) : byeWords(x.from));
+					else if (x.kind === 'match') box.append(matchBox(c.rk, p + k, c.name, x.from, !!shared, x.mk, x.at));
+					pair.append(box);
+				});
 				col.append(pair);
 			}
+			grid.append(head, col);
+		});
+	}
+	// A knockout for c sides, seeded as private.tdc_bracket_order lays the
+	// draw (byes on the top seeds): single elimination, its rounds named by the
+	// bracket (tournament-bracket.js), the first "(Prelim)" when there are byes
+	// (ui-list 90), with a third-place match after the final when it is on; or
+	// double elimination (docs/systems/tournaments.md, "Double elimination"),
+	// never a draw under 4: the winners' side from Winners' final back, the
+	// Grand final (and its reset) on its end, and the losers' side in its own
+	// lane under it, Losers' R1 to Losers' final, each loser dropping in
+	// crossed (reversed when j is odd, halves swapped when even) and said in its
+	// match ("Loser of SF 2"), as the live draw says a drop rather than drawing
+	// it. A losers' match only byes could feed is a bye, or no match at all.
+	const SHORT = { 1: 'WF', 2: 'SF', 3: 'QF' };
+	const KO_SHORT = { 1: 'Final', 2: 'SF', 3: 'QF' };   // a single knockout's
+	const koSize = (c, double) => Math.max(double ? 4 : 2, 2 ** Math.ceil(Math.log2(Math.max(c, 1))));
+	// plate: this knockout is a Plate, its rounds named and kept as the Plate's.
+	// extra, once drawn: places (the draw, placesNow), or srcs (a Plate's first
+	// places: whose loser comes into each); froms: a Plate's places in words, for
+	// a draw not made yet. Drawn, each match is entered in SRC with where its two
+	// sides come from, so the box can show who is in it and who goes on.
+	function knockoutOf(c, double, o, plate, extra) {
+		if (double && o.de_finish === 'plate') return plateOf(c, o, extra && extra.places);
+		const places = extra && extra.places, srcs0 = extra && extra.srcs, froms = extra && extra.froms;
+		const size = places ? places.length : srcs0 ? srcs0.length : koSize(c, double);
+		const rounds = Math.log2(size), sheet = drawSheet(size), byes = c < size && rounds > 1;
+		// A first-round place with somebody coming into it: by the draw sheet (byes
+		// on the top seeds), or by who is in it once drawn
+		const filled = (p) => (places ? !!places[p] : srcs0 ? !!srcs0[p] : sheet[p] <= c);
+		const isBye = (i) => byes && !(filled(2 * i) && filled(2 * i + 1));
+		const bothByes = (p) => isBye(2 * p) && isBye(2 * p + 1);   // the two feeding the second round's match p
+		const drawn = !!(places || srcs0);
+		const short = (r) => (plate ? 'Plate ' : '') + ((double ? SHORT : KO_SHORT)[rounds - r] || 'R' + (r + 1));   // a winners' round, short, as the live draw's slots say it
+		const wk = (r) => (plate ? 'p' : 'k') + (rounds - r);   // a winners' round's key
+		const label = (r, i, count) => short(r) + (count > 1 ? ' ' + (i + 1) : '');
+		const cols = [];
+		for (let r = 0; r < rounds; r++) {
+			const f = rounds - r, count = size >> (r + 1);
+			const plain = double && f === 1 ? 'Winners\u2019 final' : ROUND_NAME[f] || 'Last ' + 2 ** f;
+			const name = (plate ? 'Plate ' + plain.toLowerCase() : plain) + (r === 0 && byes ? ' (Prelim)' : '');
+			const slots = Array.from({ length: count }, (_, i) => {
+				const x = r === 0
+					? Object.assign({ kind: bothByes(i >> 1) || (drawn && !filled(2 * i) && !filled(2 * i + 1)) ? 'gone' : isBye(i) ? 'bye' : 'match' },
+						froms && !drawn ? { from: [froms[2 * i], froms[2 * i + 1]].filter(Boolean) } : {})
+					: { kind: 'match', unfed: r === 1 && bothByes(i) };
+				if (drawn) {
+					x.mk = wk(r) + '-' + i;
+					x.at = r === 0 && places && places === DRAWN ? 2 * i : null;   // dragged on the draw's own places only
+					reg(x.mk, r === 0
+						? (places ? [{ place: 2 * i, from: places }, { place: 2 * i + 1, from: places }] : [srcs0[2 * i] || NONE, srcs0[2 * i + 1] || NONE])
+						: [{ of: wk(r - 1) + '-' + 2 * i, win: true }, { of: wk(r - 1) + '-' + (2 * i + 1), win: true }],
+						label(r, i, count), name + ' · Match ' + (i + 1), wk(r), i, name);
+				}
+				return x;
+			});
+			cols.push({ rk: wk(r), name, slots, join: f > 1 ? 'pair' : double ? 'straight' : 'none' });
+		}
+		if (!double) {
+			if (o.third_place && rounds > 1 && !plate) {
+				const tp = { kind: 'match' };
+				if (drawn) {
+					tp.mk = 'tp-0';
+					reg('tp-0', [{ of: 'k2-0', win: false }, { of: 'k2-1', win: false }], 'Third place', 'Third place · Match 1', 'tp', 0, 'Third place');
+				}
+				cols.push({ rk: 'tp', name: 'Third place', slots: [tp], join: 'none' });
+			}
+			return [laneOf(cols, plate ? 'is-plate' : '')];
+		}
+		// The losers' side: 2(k − 1) rounds for k winners' rounds
+		const lr = 2 * (rounds - 1), lost = [];
+		for (let n = 1; n <= lr; n++) {
+			const j = n >> 1, count = n === 1 ? size >> 2 : n % 2 ? size >> (j + 2) : size >> (j + 1);
+			const lname = n === lr ? 'Losers\u2019 final' : 'Losers\u2019 R' + n, lshort = n === lr ? 'LF' : 'LR' + n;
+			lost.push(Array.from({ length: count }, (_, i) => {
+				let x, srcs;
+				if (n === 1) {   // the first round's losers in pairs: none from a bye
+					const real = [2 * i, 2 * i + 1].filter((m) => !isBye(m)).length;
+					x = { kind: real === 2 ? 'match' : real === 1 ? 'bye' : 'gone' };
+					srcs = [{ of: wk(0) + '-' + 2 * i, win: false }, { of: wk(0) + '-' + (2 * i + 1), win: false }];
+				} else if (n % 2 === 0) {   // a loser dropping in from winners' round j + 1, crossed
+					const m = size >> (j + 1), at = m === 1 ? 0 : j % 2 ? m - 1 - i : (i + m / 2) % m;
+					const none = n === 2 && lost[0][i].kind === 'gone';   // nobody comes up from the round before
+					x = { kind: none ? 'bye' : 'match', unfed: none, from: 'Loser of ' + short(j) + (m > 1 ? ' ' + (at + 1) : '') };
+					srcs = [{ of: 'l' + (n - 1) + '-' + i, win: true }, { of: wk(j) + '-' + at, win: false }];
+				} else {
+					x = { kind: 'match' };
+					srcs = [{ of: 'l' + (n - 1) + '-' + 2 * i, win: true }, { of: 'l' + (n - 1) + '-' + (2 * i + 1), win: true }];
+				}
+				if (drawn) {
+					x.mk = 'l' + n + '-' + i;
+					x.at = null;
+					reg(x.mk, srcs, lshort + (count > 1 ? ' ' + (i + 1) : ''), lname + ' · Match ' + (i + 1), 'l' + n, i, lname);
+				}
+				return x;
+			}));
+		}
+		// Byes on the losers' side as on the winners' (UV, 4 Dec: "The rule for
+		// showing/hiding byes in the bracket should also apply to the losers bracket
+		// in double elimination"): two byes feeding the same match (a pair of an
+		// even round, into the round after) have no boxes and no lines, their
+		// places kept, and no line into the match they feed
+		for (let n = 2; n < lr; n += 2) {
+			const now = lost[n - 1], next = lost[n];
+			for (let i = 0; 2 * i + 1 < now.length; i++) {
+				if (now[2 * i].kind !== 'bye' || now[2 * i + 1].kind !== 'bye') continue;
+				now[2 * i].kind = now[2 * i + 1].kind = 'gone';
+				next[i].unfed = true;
+			}
+		}
+		const lcols = lost.map((slots, k) => ({ rk: 'l' + (k + 1), name: k + 1 === lr ? 'Losers\u2019 final' : 'Losers\u2019 R' + (k + 1), slots, join: k + 1 < lr && (k + 1) % 2 === 0 ? 'pair' : 'straight' }));
+		if (drawn) {
+			reg('gf-0', [{ of: 'k1-0', win: true }, { of: 'l' + lr + '-0', win: true }], 'GF', 'Grand final · Match 1', 'gf', 0, 'Grand final');
+			if (o.grand_final_reset) reg('gr-0', null, 'Reset', 'Grand final reset · Match 1', 'gr', 0, 'Grand final reset');
+		}
+		return [doubleOf(cols, lcols, o.grand_final_reset, drawn)];
+	}
+	// A double knockout ending with a Plate (UV, 4 Dec, on the panel: "First-
+	// round losers"): the main event a straight knockout to its Final, no third
+	// place; under it, a grey line between, the Plate, a knockout of those
+	// beaten in the main event's first full round (after a Prelim, below), its
+	// rounds named "Plate final", "Plate semi-finals"…, kept apart (p). No
+	// grand final and no line between them: they are two events. Fewer than
+	// two first-round losers, no Plate to play.
+	function plateOf(c, o, places) {
+		const main = knockoutOf(c, false, Object.assign({}, o, { third_place: false }), false, places ? { places } : null);
+		const size = places ? places.length : koSize(c, false), sheet = drawSheet(size);
+		const filled = (p) => (places ? !!places[p] : sheet[p] <= c);   // a first-round place with somebody in it
+		const real = (i) => filled(2 * i) && filled(2 * i + 1);         // a first-round match with two
+		const first = Array.from({ length: size / 2 }, (_, i) => i);
+		// A first round with byes is a Prelim, so the Plate takes the losers of the
+		// first full round after it (UV, 4 Dec: "Plate event also seems to break
+		// since its reading first round (even when first round is prelim)"; the
+		// Prelim's losers are out, Claude's): a match there with two coming
+		// into it, one from each match feeding it that has anybody in it
+		const prelim = size > 2 && first.some((i) => !real(i));
+		const comes = (i) => filled(2 * i) || filled(2 * i + 1);
+		const feeds = prelim ? Array.from({ length: size / 4 }, (_, j) => j).filter((j) => comes(2 * j) && comes(2 * j + 1)) : first.filter(real);
+		const beaten = feeds.length;
+		if (beaten < 2) return [...main, node('p', 'mg-matches-none mg-plate-none', 'The Plate starts once the first full round has two matches to lose.')];
+		// Each Plate place says whose loser comes into it (UV, 4 Dec: "plate events
+		// should show where players come from where possible to show that they are
+		// not coming from the prelim round"), as a drop does: the round short, as
+		// the live draw's slots say it (SF, QF, else R and its number), and the
+		// match's number in it; laid on the Plate's draw sheet as players are
+		const f = Math.log2(size) - (prelim ? 1 : 0);
+		const short = ({ 1: 'Final', 2: 'SF', 3: 'QF' })[f] || 'R' + (prelim ? 2 : 1);
+		const froms = laidOut(feeds.map((j) => 'Loser of ' + short + ' ' + (j + 1)), koSize(beaten, false));
+		// Drawn, each Plate place is that match's loser, who shows once it is played
+		const srcs = places ? laidOut(feeds.map((j) => ({ of: 'k' + f + '-' + j, win: false })), koSize(beaten, false)) : null;
+		return [...main, ...knockoutOf(beaten, false, o, true, srcs ? { srcs } : { froms })];
+	}
+	// Double elimination in one grid, so the two sides meet where they meet
+	// (UV, 4 Dec: "where the losers bracket meets the winners again (grand
+	// final), we should show that connection in the bracket view"): the
+	// winners' side on rows 1 and 2, a grey line on row 3, the losers' side on
+	// rows 4 and 5 (it is the longer, 2(k − 1) rounds to k). The winners' final
+	// goes on straight, across any rounds the losers' side still has, into the
+	// Grand final, level with it; the losers' final goes on into a line up the
+	// gap before the Grand final, which joins the winners' line there. The
+	// reset, when on, straight on from the Grand final.
+	function doubleOf(cols, lcols, reset, drawn) {
+		if (roundsView) {
+			return roundsOf([...cols, ...lcols, { rk: 'gf', name: 'Grand final', slots: [{ kind: 'match', mk: drawn ? 'gf-0' : null }] }]
+				.concat(reset ? [{ rk: 'gr', name: 'Grand final reset', slots: [{ kind: 'match', from: 'If needed', mk: drawn ? 'gr-0' : null }] }] : []));
+		}
+		const k = cols.length, L = lcols.length, grid = node('div', 'mg-bracket is-double');
+		grid.style.setProperty('--mg-rounds', L + 1 + (reset ? 1 : 0));
+		placeLane(grid, cols, 1, 2);
+		for (let c = k + 1; c <= L; c++) {   // the winners' final's line across the losers' side's extra rounds
+			const pass = node('div', 'mg-pass');
+			pass.style.gridColumn = String(c);
+			pass.style.gridRow = '2';
+			grid.append(pass);
+		}
+		const line = node('div', 'mg-lane-line');
+		line.style.gridColumn = '1 / ' + (L + 1);
+		line.style.gridRow = '3';
+		grid.append(line);
+		placeLane(grid, lcols, 4, 5);
+		const gfHead = roundHead('gf', 'Grand final', matchRule('gf', 0));
+		gfHead.style.gridColumn = String(L + 1);
+		gfHead.style.gridRow = '1';
+		const gf = node('div', 'mg-round is-fed mg-gf');
+		gf.style.gridColumn = String(L + 1);
+		gf.style.gridRow = '2 / 6';
+		const top = node('div', 'mg-gf-top'), pair = node('div', 'mg-pair' + (reset ? ' is-straight' : ' is-final')), slotBox = node('div', 'mg-slot');
+		slotBox.append(matchBox('gf', 0, 'Grand final', null, true, drawn ? 'gf-0' : null));
+		pair.append(slotBox);
+		top.append(pair);
+		gf.append(top, node('div', 'mg-gf-mid'), node('div', 'mg-gf-end'));
+		grid.append(gfHead, gf);
+		if (reset) {
+			const head = roundHead('gr', 'Grand final reset', matchRule('gr', 0)), col = node('div', 'mg-round is-fed');
+			const p = node('div', 'mg-pair is-final'), b = node('div', 'mg-slot');
+			b.append(matchBox('gr', 0, 'Grand final reset', 'If needed', true, drawn ? 'gr-0' : null));
+			p.append(b);
+			col.append(p);
+			head.style.gridColumn = col.style.gridColumn = String(L + 2);
+			head.style.gridRow = '1';
+			col.style.gridRow = '2';
 			grid.append(head, col);
 		}
 		return grid;
 	}
-	// Round robin or Swiss: a row for each round, its heading and its setting
-	function roundRows(n) {
+	/* ---------- Round robin (UV, 4 Dec) ----------
+	   "round robin should show table in the bracket view. I should be able to
+	   fill the round robin and shuffle like the elimination formats." As the
+	   live round robin (tournaments.md, "Round robin"): the rounds paired by the
+	   circle method from the draw's order (private.tdc_round_robin_fixtures:
+	   the first held still, alternating home and away, the last moving to
+	   second each round; an odd field rests one player a round; each further
+	   meeting swaps home and away and follows on in rounds). Its bracket view
+	   is the table (robinTable); its Rounds view the rounds, R1, R2…, a rest
+	   shown as a bye. Match keys r<round>-<place>, so a round's and a match's
+	   win condition are the ones the rounds always had. */
+	function circleRounds(n, meetings) {
+		let list = [...Array(n).keys()];
+		if (n % 2) list.push(null);
+		const m = list.length, base = [];
+		for (let r = 0; r < m - 1; r++) {
+			const pairs = [];
+			let rest = null;
+			for (let i = 0; i < m / 2; i++) {
+				let a = list[i], b = list[m - 1 - i];
+				if (i === 0 && r % 2 === 1) [a, b] = [b, a];
+				if (a === null || b === null) { rest = a === null ? b : a; continue; }
+				pairs.push([a, b]);
+			}
+			base.push({ pairs, rest });
+			list = [list[0], list[m - 1], ...list.slice(1, m - 1)];
+		}
+		const out = [];
+		for (let c = 0; c < Math.max(1, meetings); c++) for (const rd of base) out.push({ pairs: rd.pairs.map(([a, b]) => (c % 2 ? [b, a] : [a, b])), rest: rd.rest, meeting: c });
+		return out;
+	}
+	// The groups (UV, 4 Dec: "you now know how to run the groups then knockout
+	// as well. so Implement"), as the live groups (tournaments.md, "Groups then
+	// knockout"): a group for every four players unless set, at least two;
+	// the draw's order shared out snake-wise (1 into A, 2 into B, and back
+	// again), as the live draw shares seeds; each group a round robin. A round
+	// robin is one group. Each a list of the draw's places (or, before a draw,
+	// of the confirmed in their order).
+	const groupsOf = (c, o) => o.groups || Math.max(2, Math.floor(c / 4));
+	function poolPlaces(n, o) {
+		const g = isGroups() ? groupsOf(n, o) : 1, pools = Array.from({ length: g }, () => []);
+		for (let p = 0; p < n; p++) {
+			const lap = Math.floor(p / g), at = p % g;
+			pools[lap % 2 ? g - 1 - at : at].push(p);
+		}
+		return pools;
+	}
+	const LETTER = (i) => String.fromCharCode(65 + i);
+	const tablePrefix = () => (isGroups() ? 'g' : 'r');
+	// A table format's matches: each group's rounds by the circle method, a
+	// round's matches running on across the groups (as the live positions do),
+	// keyed g<round>-<n> for groups and r<round>-<n> for a round robin, so a
+	// round's and a match's win condition are the ones the rounds always had
+	function robinOf(c, o) {
+		const n = DRAWN ? DRAWN.length : c, prefix = tablePrefix(), pools = poolPlaces(n, o), groups = isGroups();
+		const byPool = pools.map((pl) => (pl.length < 2 ? [] : circleRounds(pl.length, o.meetings).map((rd) => ({
+			pairs: rd.pairs.map(([a, b]) => [pl[a], pl[b]]), rest: rd.rest == null ? null : pl[rd.rest], meeting: rd.meeting
+		}))));
+		const at = new Map(), cols = [];
+		for (let r = 0; r < Math.max(0, ...byPool.map((x) => x.length)); r++) {
+			const rk = prefix + (r + 1), name = 'R' + (r + 1), slots = [];
+			let i = 0;
+			byPool.forEach((rounds, gi) => {
+				const rd = rounds[r], head = groups ? 'Group ' + LETTER(gi) + ' · ' : '';
+				if (!rd) return;
+				for (const [a, b] of rd.pairs) {
+					const mk = rk + '-' + i;
+					if (DRAWN) reg(mk, [{ place: a }, { place: b }], name + ' M' + (i + 1), head + name + ' · Match ' + (i + 1), rk, i, name);
+					at.set(rd.meeting + ':' + a + ':' + b, mk);
+					at.set(rd.meeting + ':' + b + ':' + a, mk);
+					slots.push({ kind: 'match', mk: DRAWN ? mk : null });
+					i++;
+				}
+				if (DRAWN && rd.rest != null) {
+					const mk = rk + '-' + i;
+					reg(mk, [{ place: rd.rest }, NONE], name + ' rest', head + name, rk, i, name);
+					slots.push({ kind: 'bye', mk });
+					i++;
+				}
+			});
+			cols.push({ rk, name, slots });
+		}
+		if (!roundsView) return robinTable(pools, at);
+		const list = roundsOf(cols);
+		// The first round's players slide when the draw is shuffled (flip)
+		const first = list.querySelector('.mg-rounds-round');
+		if (first) first.querySelectorAll('.mg-side[data-key]').forEach((x) => { x.dataset.flip = ''; });
+		return list;
+	}
+	// The table (UV, 4 Dec: "The round robin table is supposed to show players
+	// in first column and first row (repeated)"; "player's score will be in row
+	// and opponent score in corresponding column"; "If players meet more than
+	// once in the round robin, then it will go into a new repeat table"), as
+	// the format card's preview draws it: the players down the left and across
+	// the top in the draw's order (the confirmed in their order before it), a
+	// player's own square shaded; each square the row player's score against
+	// the column's, so the opponent's is in the square across the line (a
+	// draft yellow, a published winner's green and loser's grey, W/O to the one
+	// awarded it); a tap on a square opens its match, as a box does. A table a
+	// meeting, "Meeting 2" over the second (Claude's words); a table a group,
+	// "Group A" over it, its meetings under it.
+	function robinTable(pools, at) {
+		const confirmed = confirmedSides().map((e) => e.key), keyAt = (p) => (DRAWN ? DRAWN[p] : confirmed[p]);
+		if (!pools.some((pl) => pl.length)) return node('p', 'mg-matches-none mg-robin', 'The table fills as players are confirmed.');
+		const meetings = Math.max(1, formatOptions().meetings), groups = pools.length > 1, stats = tableStats();
+		const who = (k) => {
+			const e = entryByKey(k) || {}, w = node('span', 'mg-cross-who'), pic = node('span', 'mg-cross-pic');
+			pic.append(isTeam(e) ? teamFace(e) : face(e.avatar_path, e.display_name));   // as a box's side: the picture alone, no rating badge (too small to hold one)
+			w.append(pic, node('span', 'mg-cross-name', shortName(e)));
+			return w;
+		};
+		const wrap = node('div', 'mg-robin');
+		pools.forEach((pl, gi) => {
+			for (let m = 0; m < meetings; m++) {
+				const said = [groups ? 'Group ' + LETTER(gi) : '', meetings > 1 ? 'Meeting ' + (m + 1) : ''].filter(Boolean).join(' · ');
+				if (said) wrap.append(node('h3', 'mg-robin-meeting', said));
+				const t = node('table', 'mg-cross'), thead = node('thead'), hr = node('tr'), body = node('tbody');
+				hr.append(node('th', 'mg-cross-corner'));
+				for (const p of pl) { const th = node('th'); th.scope = 'col'; th.append(who(keyAt(p))); hr.append(th); }
+				// Each row ends with the player's points (UV, 4 Dec: "at the end of
+				// each row in round-robin you can show the total points for each
+				// player"): every meeting's, on each meeting's table (Claude's)
+				const ptsHead = node('th', 'mg-cross-pts', 'Pts');
+				ptsHead.scope = 'col';
+				hr.append(ptsHead);
+				thead.append(hr);
+				for (const a of pl) {
+					const tr = node('tr'), th = node('th'), k = keyAt(a);
+					th.scope = 'row';
+					th.append(who(k));
+					tr.append(th);
+					tr.dataset.key = k;
+					tr.dataset.flip = '';   // the rows slide when the draw is shuffled (flip)
+					for (const b of pl) {
+						const td = node('td', a === b ? 'is-self' : null), mk = DRAWN && a !== b ? at.get(m + ':' + a + ':' + b) : null;
+						if (mk) td.append(crossCell(mk, k, keyAt(b)));
+						tr.append(td);
+					}
+					const x = DRAWN && stats.get(k);
+					tr.append(node('td', 'mg-cross-pts', x ? String(pointsOf(x)) : '0'));
+					body.append(tr);
+				}
+				t.append(thead, body);
+				const scroll = node('div', 'mg-cross-scroll');
+				scroll.append(t);
+				wrap.append(scroll);
+			}
+		});
+		return wrap;
+	}
+	// Each player's counts from the settled table matches, every meeting: wins,
+	// draws, frames won and lost (a walkover a win, no frames), as the live
+	// tables count them; points 3 a win and 1 a draw
+	function tableStats() {
+		const stats = new Map((DRAWN || []).map((k, p) => [k, { k, at: p, w: 0, d: 0, fw: 0, fl: 0 }]));
+		for (const [mk, m] of SRC) {
+			if (!m.rk.startsWith(tablePrefix())) continue;
+			const sd = sidesOf(mk), r = resultOf(mk, sd), h = stats.get(sd[0].key), a = stats.get(sd[1].key);
+			if (!r || !(r.award || r.published) || !h || !a) continue;
+			if (r.award) { (r.award === 'home' ? h : a).w++; continue; }
+			h.fw += r.home; h.fl += r.away; a.fw += r.away; a.fl += r.home;
+			if (r.home === r.away) { h.d++; a.d++; } else (r.home > r.away ? h : a).w++;
+		}
+		return stats;
+	}
+	const pointsOf = (x) => 3 * x.w + x.d;
+	// A group's players best first: points, then frames won less lost, then
+	// frames won, as the live tables rank by default; the draw's order between
+	// those level
+	function ranked(pl) {
+		const stats = tableStats(), list = pl.map((p) => stats.get(DRAWN[p])).filter(Boolean), diff = (x) => x.fw - x.fl;
+		return list.sort((x, y) => pointsOf(y) - pointsOf(x) || diff(y) - diff(x) || y.fw - x.fw || x.at - y.at).map((x) => x.k);
+	}
+	// The knockout after the tables (UV, 4 Dec), as the live tdc_make_knockout:
+	// made by the director (Make the knockout, on Run the draw) from each
+	// group's top players as its table ranks them, the firsts by group, then
+	// the seconds, laid on the draw as seeds, so the bracket crosses the groups
+	// by itself (A1 v B2, B1 v A2); a round robin's top N in their order. Kept
+	// as draw.knockout, its own places; until made, the empty bracket of n.
+	function knockoutPlaces() {
+		const kp = event.draw && event.draw.knockout;
+		return DRAWN && Array.isArray(kp) && kp.length >= 2 && kp.every((k) => k === null || entryByKey(k)) ? kp : null;
+	}
+	function koFromTables(n, o) {
+		const kp = knockoutPlaces(), double = o.knockout_format === 'double_elimination';
+		return kp ? knockoutOf(kp.filter(Boolean).length, double, o, false, { places: kp }) : knockoutOf(n, double, o);
+	}
+	// Who goes through, in seed order, each with how the table placed them ("A1")
+	function qualifiers() {
+		const o = formatOptions(), pools = poolPlaces(DRAWN.length, o), out = [];
+		if (isGroups()) {
+			const lists = pools.map(ranked);
+			for (let place = 0; place < o.through; place++) lists.forEach((list, gi) => { if (list[place]) out.push({ key: list[place], said: LETTER(gi) + (place + 1) }); });
+		} else ranked(pools[0]).slice(0, o.knockout_top).forEach((k, i) => out.push({ key: k, said: String(i + 1) }));
+		return out;
+	}
+	const tableKeys = () => [...SRC.keys()].filter((mk) => SRC.get(mk).rk.startsWith(tablePrefix()));
+	const unsettled = () => tableKeys().filter((mk) => { const sd = sidesOf(mk); if (!sd[0].key || !sd[1].key) return false; const r = resultOf(mk, sd); return !(r && (r.award || r.published)); }).length;
+	// A square of the table: the row player's (me) score against them, a tap opening the match
+	function crossCell(mk, me, them) {
+		const m = SRC.get(mk), sd = sidesOf(mk), r = resultOf(mk, sd), side = sd[0].key === me ? 'home' : 'away', other = side === 'home' ? 'away' : 'home';
+		const b = node('button', 'mg-cross-cell');
+		b.type = 'button';
+		b.dataset.noDots = '';
+		if (r && r.award) {
+			b.textContent = r.award === side ? 'W/O' : '';
+			if (r.award === side) b.classList.add('is-won');
+		} else if (r && r.started) {
+			b.textContent = String(r[side]);
+			b.classList.add(!r.published ? 'is-draft' : r[side] > r[other] ? 'is-won' : r[side] < r[other] ? 'is-lost' : 'is-level');
+		}
+		b.setAttribute('aria-label', m.title + '. ' + shortName(entryByKey(me) || {}) + ' v ' + shortName(entryByKey(them) || {}) + (r && r.started ? ', ' + r[side] + ' to ' + r[other] : '') + '. Open the match');
+		b.addEventListener('click', () => matchCard(mk));
+		return b;
+	}
+	// The Rounds view (UV, 4 Dec: "Rounds view should be almost exact same as
+	// bracket view but players on left and right with score in the middle.
+	// clicking on match should open the pop-up the same as the bracket view
+	// does"): the bracket's rounds one under another, each its heading (the
+	// rule under it where the round shares one) and a row for each match, the
+	// bracket's own box laid across (sandbox.css): home at the left, the scores
+	// meeting in the middle, away at the right. The same boxes and headings, so
+	// every tap is the bracket's. A double knockout's winners' rounds, then the
+	// losers', then the grand final and its reset; a Plate under its main
+	// event, a line between. A place two byes leave empty is not listed.
+	function roundsOf(cols, cls) {
+		const list = node('div', 'mg-rounds' + (cls ? ' ' + cls : ''));
+		for (const c of cols) {
+			const shown = c.slots.map((x, i) => [x, i]).filter(([x]) => x.kind !== 'gone');
+			if (!shown.length) continue;
+			const shared = sharedRule(c.rk, c.slots.flatMap((x, i) => (x.kind === 'match' ? [i] : [])));
+			const round = node('div', 'mg-rounds-round');
+			round.append(roundHead(c.rk, c.name, shared));
+			for (const [x, i] of shown) round.append(x.kind === 'bye' ? (x.mk ? byeBox(x.mk, x.at) : byeWords(x.from)) : matchBox(c.rk, i, c.name, x.from, !!shared, x.mk, x.at));
+			list.append(round);
+		}
+		return list;
+	}
+	// The switch between the bracket and the Rounds view (UV, 4 Dec: "there
+	// should be a toggle at the top of bracket view to switch to rounds view
+	// (again, no label)"): the site's switch centred over the draw, its knob
+	// the bracket or the list, its label for screen readers alone, as the
+	// players' compact view's. Kept in this browser (Claude's). Built once and
+	// left in place at each drawing, so a redraw never makes it again under a
+	// finger.
+	const ROUNDS_STORE = 'tdc.sandbox.create.rounds';
+	let roundsView = false, roundsRow = null;
+	try { roundsView = localStorage.getItem(ROUNDS_STORE) === '1'; }
+	catch (e) { TDC.error(AREA, 'the view kept in this browser could not be read, so the bracket shows.', e, statusEl); }
+	function roundsSwitch() {
+		if (roundsRow) return roundsRow;
+		roundsRow = node('div', 'field mg-matches-view');
+		roundsRow.innerHTML = '<label for="mg-rounds-view" class="visually-hidden">Rounds view</label><input type="checkbox" id="mg-rounds-view" data-icon-on="list" data-icon-off="bracket">';
+		const box = roundsRow.querySelector('input');
+		box.checked = roundsView;
+		box.addEventListener('change', () => {
+			roundsView = box.checked;
+			try { localStorage.setItem(ROUNDS_STORE, roundsView ? '1' : '0'); }
+			catch (e) { TDC.error(AREA, 'the view could not be kept in this browser; it holds until the page is left.', e, statusEl); }
+			redrawMatches();
+		});
+		return roundsRow;
+	}
+	// Round robin, a group stage or Swiss: a row for each round, its heading and its setting
+	function roundRows(n, prefix) {
 		const list = node('div', 'mg-round-rows');
 		for (let k = 1; k <= n; k++) {
-			const rk = 'r' + k, row = node('div', 'mg-round-row'), w = ruleWords(roundRule(rk));
-			row.append(roundHead(rk, 'Round ' + k), node('span', 'mg-round-rule' + (sameRule(roundRule(rk), ruleOfEvent()) ? '' : ' is-own'), w.main + (w.more ? ' · ' + w.more : '')));
+			const rk = prefix + k, row = node('div', 'mg-round-row'), w = ruleWords(roundRule(rk));
+			row.append(roundHead(rk, 'R' + k), node('span', 'mg-round-rule' + (sameRule(roundRule(rk), ruleOfEvent()) ? '' : ' is-own'), w.main + (w.more ? ' · ' + w.more : '')));
 			list.append(row);
 		}
 		return list;
 	}
+	const stage = (name) => node('h3', 'mg-stage', name);
+	// Every format's matches (UV, 4 Dec: "Include all formats"), for c confirmed
+	// sides, as the live draw makes them (docs/systems/tournaments.md): the two
+	// knockouts; a round robin's rounds (c − 1, or c when odd, each pair meeting
+	// as often as set); Swiss's rounds (as set, else enough to find a winner);
+	// a table's top players on into a knockout of the format set; groups then
+	// knockout, the groups' rounds (as the biggest group's round robin, snake
+	// seeding: a group for every four players unless set, at least two, two
+	// players a group at least), then a knockout of those through from each
+	// group. Each stage headed when there are two, its rounds kept apart (g, r,
+	// k, l: their own settings, as each stage takes its own rules).
 	function drawMatches() {
-		const box = document.getElementById('mg-matches'), c = sidesConfirmed();
-		if (event.format === 'single_elimination') box.replaceChildren(bracketOf(c));
-		else if (ROW_ROUNDS[event.format]) box.replaceChildren(roundRows(ROW_ROUNDS[event.format](c)));
-		else box.replaceChildren(node('p', 'mg-matches-none', 'Match settings for ' + FORMAT[event.format].toLowerCase() + ' are not here yet.'));
+		const box = document.getElementById('mg-matches'), c = sidesConfirmed(), f = event.format, o = formatOptions();
+		SRC = new Map();
+		MEMO = new Map();
+		DRAWN = placesNow();
+		const ko = (sides) => knockoutOf(sides, o.knockout_format === 'double_elimination', o);
+		const parts = [];
+		if (f === 'single_elimination' || f === 'double_elimination') parts.push(...knockoutOf(c, f === 'double_elimination', o, false, DRAWN ? { places: DRAWN } : null));
+		else if (f === 'round_robin') {
+			const rr = robinOf(c, o);
+			if (o.knockout_top) parts.push(stage(roundsView ? 'Rounds' : 'Table'), rr, stage('Knockout'), ...koFromTables(Math.min(o.knockout_top, c), o));
+			else parts.push(rr);
+		} else if (f === 'swiss') {
+			const rows = roundRows(o.swiss_rounds || ROW_ROUNDS.swiss(c), 'r');
+			if (o.knockout_top) parts.push(stage('Rounds'), rows, stage('Knockout'), ...ko(Math.min(o.knockout_top, c)));
+			else parts.push(rows);
+		} else if (f === 'groups_knockout') {
+			const g = o.groups || Math.max(2, Math.floor(c / 4));
+			if (c < 2 * g) parts.push(node('p', 'mg-matches-none', g + ' groups need at least ' + 2 * g + ' confirmed players, and this has ' + c + '.'));
+			else parts.push(stage('Groups'), robinOf(c, o), stage('Knockout'), ...koFromTables(Math.min(g * o.through, c), o));
+		} else throw new Error('there are no match settings drawn for the format "' + f + '".');
+		// The switch over the draw where there is a bracket to turn into rounds
+		const view = roundsSwitch();
+		view.hidden = !parts.some((x) => x.classList && ['mg-bracket', 'mg-rounds', 'mg-robin'].some((k) => x.classList.contains(k)));
+		for (const old of [...box.children]) if (old !== view) old.remove();
+		if (view.parentNode !== box) box.prepend(view);   // left where it is once there: taken out and put back, its knob stops short
+		box.append(...parts);
 	}
+	/* ---------- The draw (UV, 4 Dec) ----------
+	   "clicking in the empty space on the bracket should bring up the pop-up for
+	   running the tournament"; "since draw is not made, they should see button
+	   to shuffle and fill the draw"; "TD will drag and drop players between
+	   matches as needed". The draw is not made by itself here (UV, 4 Dec, on the
+	   panel: until Shuffle and fill, reversing 28 Nov's for this page). Kept on
+	   the dummy tournament as draw.places: the first round's places in draw
+	   order (match i is places 2i and 2i + 1, home first), each an entry's key or
+	   null (a bye). Knockouts only (single, double, a Plate's main event); the
+	   rest later (STATUS). Until a match is started it follows the confirmed as
+	   the live draw does (tournaments.md, "The draw follows the confirmed
+	   players"): anybody no longer confirmed comes out, their opponent on a bye;
+	   a newly confirmed player takes the first open place; when the confirmed
+	   need another size (or the format another, double elimination's 4 at
+	   least) it is laid out again at that size in the same order (Claude's). */
+	const isKnockout = () => event.format === 'single_elimination' || event.format === 'double_elimination';
+	const isRoundRobin = () => event.format === 'round_robin';
+	const isGroups = () => event.format === 'groups_knockout';
+	const isTable = () => isRoundRobin() || isGroups();   // a format whose draw is an order for its tables
+	const doubleDraw = () => event.format === 'double_elimination' && formatOptions().de_finish !== 'plate';
+	// The keys in seed order (the place each stands in on the draw sheet)
+	function inOrder(places) {
+		const sheet = drawSheet(places.length);
+		return places.map((k, p) => [sheet[p], k]).filter((x) => x[1]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+	}
+	// keys in seed order laid onto a draw of size, the byes on the places the last seeds would take
+	const laidOut = (order, size) => drawSheet(size).map((seed) => order[seed - 1] || null);
+	// The draw as it stands, followed; null with none (or not a knockout, or
+	// under two confirmed). Once a match is started the draw is the director's
+	// alone and follows no more, as the live draw (tournaments.md, "The draw
+	// stops following once a match is started"): only an entry gone altogether
+	// comes out.
+	function placesNow() {
+		const d = event.draw;
+		if (!d || !Array.isArray(d.places) || !(isKnockout() || isTable())) return null;
+		const sides = confirmedSides(), keys = new Set(sides.map((e) => e.key));
+		if (sides.length < 2) return null;
+		// A round robin's or the groups': the order the circle method pairs and
+		// the groups share out, nobody empty in it (Claude's: a newly confirmed
+		// player goes on the end, until play starts)
+		if (isTable()) {
+			if (playStarted()) { const kept = d.places.filter((k) => entryByKey(k)); return kept.length >= 2 ? kept : null; }
+			const places = d.places.filter((k) => keys.has(k));
+			for (const e of sides) if (!places.includes(e.key)) places.push(e.key);
+			return places;
+		}
+		const size = koSize(sides.length, doubleDraw());
+		if (playStarted() && d.places.length === size) return d.places.map((k) => (entryByKey(k) ? k : null));
+		let places = d.places.map((k) => (keys.has(k) ? k : null));
+		const placed = new Set(places.filter(Boolean));
+		const late = sides.filter((e) => !placed.has(e.key)).map((e) => e.key);
+		if (places.length !== size) places = laidOut(inOrder(places).concat(late), size);
+		else for (const k of late) places[places.indexOf(null)] = k;
+		return places;
+	}
+	function keepDraw(places, statusTo, more) {
+		if (!commit(Object.assign({ draw: places ? { places } : null }, more || {}), statusTo)) return false;
+		redrawMatches();
+		return startArrivals(statusTo);
+	}
+	function shuffled(list) {
+		const a = list.slice();
+		for (let i = a.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			[a[i], a[j]] = [a[j], a[i]];
+		}
+		return a;
+	}
+
+	/* ---------- Playing the draw (UV, 4 Dec) ----------
+	   "clicking on a match should allow user to enter scores for the match, set
+	   lag winner, etc.", as the live draw's ⋯ card (tournaments.md, "A match's
+	   buttons behind a ⋯", tournament-bracket.js controls): Start match first,
+	   the score a draft (yellow) on every change, Publish settles it (UV, 4 Dec,
+	   on the panel). Kept on the dummy tournament as results, a match's key
+	   (its round's key, a dash, its place from the top) to { sides: [key, key],
+	   started, home, away, lag: 'home' | 'away' | null, published, award: 'home'
+	   | 'away' | null }. A result counts only while the same two are in the
+	   match (sides), so a shuffle, a drag or a result undone before it leaves it
+	   behind rather than moving the wrong player on.
+	   Who is in each match is worked out at each drawing, never kept: SRC holds,
+	   for each drawn match, where its two sides come from ({ place } on the
+	   draw, { of, win } the winner or loser of another match), so a published
+	   winner goes on, a loser drops to the losers' side or into the Plate, and a
+	   bye goes through unplayed. The reset is played only when the losers'
+	   side's player wins the grand final. */
+	let SRC = new Map(), MEMO = new Map(), DRAWN = null;
+	const NONE = { none: true };   // nobody comes: a bye
+	const results = () => (event.results && typeof event.results === 'object' && !Array.isArray(event.results) ? event.results : (event.results = {}));
+	const playStarted = () => Object.values(results()).some((r) => r && (r.started || r.award));
+	function reg(mk, srcs, label, title, rk, i, round) { SRC.set(mk, { srcs, label, title, rk, i, round }); }
+	function sideOf(src) {
+		if (!src || src.none) return NONE;
+		if ('place' in src) { const list = src.from || DRAWN, k = list && list[src.place]; return k ? { key: k } : NONE; }
+		const o = outcome(src.of);
+		return src.win ? o.winner : o.loser;
+	}
+	// A match's two sides: { key } somebody, { wait } words for who will come, or NONE
+	function sidesOf(mk) {
+		if (MEMO.has(mk)) return MEMO.get(mk);
+		const m = SRC.get(mk);
+		let out;
+		if (!m) out = [NONE, NONE];
+		else if (mk === 'gr-0') {
+			const g = outcome('gf-0'), gs = sidesOf('gf-0');
+			out = !g.done ? [{ wait: 'If needed' }, { wait: 'If needed' }] : g.winner.key && g.winner.key === gs[0].key ? [NONE, NONE] : gs;
+		} else out = m.srcs.map(sideOf);
+		MEMO.set(mk, out);
+		return out;
+	}
+	// The result kept for a match, while the same two are in it
+	function resultOf(mk, sd) {
+		const r = results()[mk];
+		return r && Array.isArray(r.sides) && sd[0].key && sd[1].key && r.sides[0] === sd[0].key && r.sides[1] === sd[1].key ? r : null;
+	}
+	// Who goes on from a match and who drops: a bye's player through unplayed
+	// (and nobody beaten); a walkover's to the one awarded it, the other out
+	// (Claude's: a no-show does not drop to the losers' side); a published
+	// score's to the one ahead
+	function outcome(mk) {
+		const at = '=' + mk;
+		if (MEMO.has(at)) return MEMO.get(at);
+		const m = SRC.get(mk), [a, b] = sidesOf(mk), r = resultOf(mk, [a, b]), label = m ? m.label : mk;
+		let o;
+		if (a.none && b.none) o = { done: true, winner: NONE, loser: NONE };
+		else if (a.none || b.none) o = { done: !!(a.key || b.key), winner: a.none ? b : a, loser: NONE };
+		else if (r && r.award) o = { done: true, winner: r.award === 'home' ? a : b, loser: NONE };
+		else if (r && r.published && r.home !== r.away) o = { done: true, winner: r.home > r.away ? a : b, loser: r.home > r.away ? b : a };
+		else o = { done: false, winner: { wait: 'Winner of ' + label }, loser: { wait: 'Loser of ' + label } };
+		MEMO.set(at, o);
+		return o;
+	}
+	// A side's name in a box: the display name, else the first name (UV, 4 Dec); a team's name
+	const shortName = (e) => (isTeam(e) ? entryName(e) : e.display_name || String(e.full_name || '').trim().split(/\s+/)[0] || '?');
+	const sideSaid = (x) => (x.key ? shortName(entryByKey(x.key) || {}) : x.wait || 'Bye');
+	// One side in a drawn box: its picture at the name's height, the name, the
+	// score (a draft yellow; published, the winner's green and the loser grey;
+	// W/O to the one awarded it); nobody yet: who will come, or Bye, in grey. A
+	// first-round place (at) is one to drag a player from or to, until its match
+	// is started.
+	function sideView(x, at, r, o, side) {
+		const e = x.key ? entryByKey(x.key) : null;
+		const row = node('span', 'mg-side' + (e ? '' : ' is-open'));
+		if (at != null) row.dataset.place = String(at);
+		if (!e) { row.append(node('span', 'mg-side-name', x.wait || 'Bye')); return row; }
+		row.dataset.key = x.key;
+		if (at != null && !r) row.dataset.drag = '';
+		const pic = node('span', 'mg-side-pic');
+		pic.append(isTeam(e) ? teamFace(e) : face(e.avatar_path, e.display_name));
+		row.append(pic, node('span', 'mg-side-name', shortName(e)));
+		if (r && r.award) row.append(node('span', 'mg-side-score' + (r.award === side ? ' is-won' : ''), r.award === side ? 'W/O' : ''));
+		else if (r && r.started) {
+			const won = r.published && r[side] > r[side === 'home' ? 'away' : 'home'];
+			row.append(node('span', 'mg-side-score' + (!r.published ? ' is-draft' : won ? ' is-won' : ''), String(r[side])));
+		}
+		if (o.done && r && o.winner.key && o.winner.key !== x.key) row.classList.add('is-lost');
+		return row;
+	}
+	// A drawn bye: its player and the empty place, which a player can be dragged into
+	function byeBox(mk, at) {
+		const b = node('div', 'mg-match is-bye has-sides'), sd = sidesOf(mk), o = outcome(mk);
+		b.append(sideView(sd[0], at, null, o, 'home'), sideView(sd[1], at == null ? null : at + 1, null, o, 'away'));
+		return b;
+	}
+	// An undrawn bye: Bye, under whose loser it is when that is known (a Plate's)
+	function byeWords(from) {
+		const b = node('div', 'mg-match is-bye');
+		for (const fr of [].concat(from || [])) b.append(node('span', 'mg-match-from', fr));
+		b.append(node('span', 'mg-match-main', 'Bye'));
+		return b;
+	}
+	// The first round's key, and whether a first-round match has a score (a shuffle then would move players out of it)
+	const firstRound = () => (DRAWN ? (isTable() ? tablePrefix() + '1' : 'k' + Math.log2(DRAWN.length)) : null);
+	// (in a table format, any match: any may be played first)
+	const firstPlayed = () => [...SRC.keys()].filter((mk) => isTable() || mk.startsWith(firstRound() + '-')).some((mk) => {
+		const r = resultOf(mk, sidesOf(mk));
+		return r && (r.award || r.published || r.home || r.away);
+	});
+	// The earliest round with matches ready to start (both in, not started): its name and their keys
+	function readyRound() {
+		const by = new Map();
+		for (const [mk, m] of SRC) {
+			const sd = sidesOf(mk);
+			if (!sd[0].key || !sd[1].key || resultOf(mk, sd)) continue;
+			if (!by.has(m.rk)) by.set(m.rk, { name: m.round, keys: [] });
+			by.get(m.rk).keys.push(mk);
+		}
+		return by.size ? by.values().next().value : null;
+	}
+	// A change of results, kept and drawn, then the matches it makes ready started
+	function keepResults(change, statusTo) {
+		const all = Object.assign({}, results());
+		change(all);
+		if (!commit({ results: all }, statusTo)) return false;
+		redrawMatches();
+		return startArrivals(statusTo);
+	}
+	// With matches starting on their own, each match now ready started (as the
+	// live tdc_resolve_draw does), after any change of results or of the draw
+	function startArrivals(statusTo) {
+		for (let pass = 0; pass < 8 && autoStart(); pass++) {
+			const arrived = arrivals();
+			if (!arrived.length) break;
+			const more = Object.assign({}, results());
+			for (const [mk, sd] of arrived) more[mk] = { sides: sd, started: true, home: 0, away: 0, lag: null, published: false, award: null };
+			if (!commit({ results: more }, statusTo)) return false;
+			redrawMatches();
+		}
+		return true;
+	}
+	// The matches to start: once the first round is under way, every match
+	// past it with both players known and nothing kept, on either side of a
+	// double knockout, the grand final, its reset and a Plate's (UV, 4 Dec:
+	// "every match should populate and update automatically as set in settings
+	// (including double elimination)"). Two players who both had byes start
+	// too, where the live draw holds them for Start round. The first round
+	// waits for Start round.
+	function arrivals() {
+		if (!DRAWN) return [];
+		const first = firstRound() + '-', out = [], keys = [...SRC.keys()];
+		if (!keys.some((mk) => mk.startsWith(first) && resultOf(mk, sidesOf(mk)))) return [];   // the first round not started in this draw
+		// A round robin's pairs are all known from the draw, so a match starts
+		// once neither player has a match from an earlier round still to settle
+		// (UV, 4 Dec, on the panel)
+		if (isTable()) {
+			const round = (mk) => Number(SRC.get(mk).rk.slice(1));
+			const settled = (mk) => { const r = resultOf(mk, sidesOf(mk)); return !!(r && (r.award || r.published)); };
+			const table = keys.filter((mk) => SRC.get(mk).rk.startsWith(tablePrefix()));
+			// The knockout after the tables: its first round waits for Start round,
+			// as a draw's does; then every match past it, as a knockout's
+			const kp = knockoutPlaces(), koFirst = kp ? 'k' + Math.log2(kp.length) : null;
+			if (kp && keys.some((mk) => SRC.get(mk).rk === koFirst && resultOf(mk, sidesOf(mk)))) {
+				for (const mk of keys) {
+					const rk = SRC.get(mk).rk, sd = sidesOf(mk);
+					if (rk.startsWith(tablePrefix()) || rk === koFirst) continue;
+					if (sd[0].key && sd[1].key && !resultOf(mk, sd)) out.push([mk, [sd[0].key, sd[1].key]]);
+				}
+			}
+			for (const mk of table) {
+				const sd = sidesOf(mk), k = round(mk);
+				if (k < 2 || !sd[0].key || !sd[1].key || resultOf(mk, sd)) continue;
+				const free = table.every((o) => {
+					if (round(o) >= k) return true;
+					const od = sidesOf(o);
+					if (!od[0].key || !od[1].key) return true;   // a rest
+					return !(od.some((x) => x.key === sd[0].key || x.key === sd[1].key)) || settled(o);
+				});
+				if (free) out.push([mk, [sd[0].key, sd[1].key]]);
+			}
+			return out;
+		}
+		for (const mk of keys) {
+			if (mk.startsWith(first)) continue;
+			const sd = sidesOf(mk);
+			if (sd[0].key && sd[1].key && !resultOf(mk, sd)) out.push([mk, [sd[0].key, sd[1].key]]);
+		}
+		return out;
+	}
+	// The first round dealt again, each player sliding from where they were to
+	// where they land (UV, 4 Dec: "should animate to show the randomizations"),
+	// at once where motion is turned down
+	function flip(change) {
+		const rows = () => [...document.querySelectorAll('#mg-matches .mg-side[data-place][data-key], #mg-matches [data-flip][data-key]')];
+		const before = new Map(rows().map((r) => [r.dataset.key, r.getBoundingClientRect()]));
+		if (!change()) return;
+		if (lessMotion()) return;
+		for (const row of rows()) {
+			const was = before.get(row.dataset.key);
+			if (!was) continue;
+			const now = row.getBoundingClientRect(), dx = was.left - now.left, dy = was.top - now.top;
+			if (!dx && !dy) continue;
+			row.animate([{ transform: 'translate(' + dx + 'px, ' + dy + 'px)' }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+		}
+	}
+	// What the draw is, in a line ("6 confirmed: a draw of 8, 2 byes")
+	function drawLine(c) {
+		const o = formatOptions(), then = (n) => (n ? ', then the top ' + n + ' into a knockout.' : '.');
+		if (isRoundRobin()) {
+			const rounds = (c % 2 ? c : c - 1) * o.meetings, per = Math.floor(c / 2);
+			return c + ' confirmed: ' + rounds + (rounds === 1 ? ' round of ' : ' rounds of ') + per + (per === 1 ? ' match' : ' matches') + (c % 2 ? ', one player resting each round' : '') + then(o.knockout_top && Math.min(o.knockout_top, c));
+		}
+		if (isGroups()) {
+			const g = groupsOf(c, o);
+			return c + ' confirmed: ' + g + ' groups of ' + (c % g ? Math.floor(c / g) + ' or ' + Math.ceil(c / g) : c / g) + ', ' + o.through + ' through from each' + then(Math.min(g * o.through, c));
+		}
+		const size = koSize(c, doubleDraw()), byes = size - c;
+		return c + ' confirmed: a draw of ' + size + (byes ? ', ' + byes + (byes === 1 ? ' bye' : ' byes') : '') + '.';
+	}
+	// A button on a card that acts at once
+	function actButton(cls, words, act) {
+		const b = node('button', 'btn ' + cls, words);
+		b.type = 'button';
+		b.dataset.noDots = '';   // nothing to wait on
+		b.addEventListener('click', () => {
+			try { act(); }
+			catch (e) { TDC.error(AREA, 'the draw could not be changed.', e, cardEls.status); }
+		});
+		return b;
+	}
+	// The card for running the draw, from the bracket's empty space, its
+	// buttons acting at once, as a list's do (rule 5). Before a draw: Shuffle
+	// and fill, the card going so the draw shows, and the first fill asking
+	// whether the tournament is now under way (UV, 4 Dec: "we should give user a
+	// system pop-up to ask them if the tournament status should be updated to
+	// running"). Once drawn (UV, 4 Dec: "controls like shuffle the draw (to
+	// allow multiple randomizations and should animate to show the
+	// randomizations) and other controls that we had"), the live Run the draw's:
+	// Shuffle the draw, the card staying for another, until a first-round match
+	// has a score (as the live shuffle, refused once a frame is played), the
+	// first round's started matches started again; Start the round with matches
+	// ready (the live Start round); Clear the draw, asking first once there are
+	// scores, which go with it (the live Clear draw warns, never refuses).
+	function runCard() {
+		const c = sidesConfirmed(), body = div(''), drawn = placesNow();
+		const line = (t) => body.append(node('p', 'mg-run-line', t));
+		const deal = () => (isTable() ? shuffled(confirmedSides().map((e) => e.key)) : laidOut(shuffled(confirmedSides().map((e) => e.key)), koSize(c, doubleDraw())));
+		const fill = () => {
+			if (!keepDraw(deal(), cardEls.status)) return;
+			TDC.cardClose(cardDlg);
+			if (statusNow() === 'in_progress') return;
+			if (confirm('The draw is filled. Set the tournament to ' + STATUS_WORDS.in_progress + '?\n\nThe entries are hidden and the draw shown. The status can be changed back from its badge.')) {
+				commit({ status: 'in_progress' }, statusEl);
+			}
+		};
+		if (!isKnockout() && !isTable()) line('The draw for ' + FORMAT[event.format].toLowerCase() + ' comes in a later step.');
+		else if (c < 2) line('The draw needs two confirmed players, and this has ' + c + '.');
+		else if (isGroups() && c < 2 * groupsOf(c, formatOptions())) line(groupsOf(c, formatOptions()) + ' groups need at least ' + 2 * groupsOf(c, formatOptions()) + ' confirmed players, and this has ' + c + '.');
+		else {
+			line(drawLine(c));
+			const row = node('div', 'mg-run-actions');
+			if (!drawn) row.append(actButton('btn-primary', 'Shuffle and fill the draw', fill));
+			else {
+				const ready = readyRound(), first = firstRound() + '-';
+				if (!firstPlayed()) {
+					row.append(actButton('btn-secondary', 'Shuffle the draw', () => flip(() => keepDraw(deal(), cardEls.status, {
+						results: isTable() ? {} : Object.fromEntries(Object.entries(results()).filter(([mk]) => !mk.startsWith(first)))
+					}))));
+				}
+				if (ready) {
+					row.append(actButton('btn-primary', 'Start ' + ready.name + ' (' + ready.keys.length + (ready.keys.length === 1 ? ' match)' : ' matches)'), () => {
+						const sides = new Map(ready.keys.map((mk) => [mk, sidesOf(mk).map((x) => x.key)]));
+						if (keepResults((all) => { for (const [mk, sd] of sides) all[mk] = { sides: sd, started: true, home: 0, away: 0, lag: null, published: false, award: null }; }, cardEls.status)) TDC.cardClose(cardDlg);
+					}));
+				}
+				// Make the knockout from the tables (the live Make the knockout): it
+				// asks with who goes through, in order, and how many table matches
+				// are still to settle; again while no knockout match is started
+				const o = formatOptions();
+				if (isTable() && (isGroups() || o.knockout_top)) {
+					const made = knockoutPlaces(), koStarted = made && [...SRC.keys()].some((mk) => !SRC.get(mk).rk.startsWith(tablePrefix()) && resultOf(mk, sidesOf(mk)));
+					if (!koStarted) {
+						row.append(actButton('btn-secondary', made ? 'Make the knockout again' : 'Make the knockout', () => {
+							const through = qualifiers(), left = unsettled(), double = o.knockout_format === 'double_elimination';
+							if (through.length < 2) { TDC.status(cardEls.status, 'The knockout needs two players through.', ''); return; }
+							if (!confirm('Make the knockout?\n\n' + through.map((x) => x.said + ' ' + shortName(entryByKey(x.key) || {})).join(', ') +
+								(left ? '\n\n' + left + (left === 1 ? ' table match is' : ' table matches are') + ' still to settle.' : ''))) return;
+							const kept = Object.fromEntries(Object.entries(results()).filter(([mk]) => mk.startsWith(tablePrefix())));
+							if (commit({ draw: Object.assign({}, event.draw, { knockout: laidOut(through.map((x) => x.key), koSize(through.length, double)) }), results: kept }, cardEls.status)) {
+								redrawMatches();
+								TDC.cardClose(cardDlg);
+							}
+						}));
+					}
+				}
+				row.append(actButton('btn-danger', 'Clear the draw', () => {
+					if (Object.keys(results()).length && !confirm('Clear the draw? The scores entered go with it.')) return;
+					if (keepDraw(null, cardEls.status, { results: {} })) TDC.cardClose(cardDlg);
+				}));
+			}
+			body.append(row);
+		}
+		openCard('Run the draw', body, null);
+	}
+	// A tap on the bracket's card that is on no part of it (a match, a heading)
+	document.getElementById('mg-matches').addEventListener('click', (e) => {
+		if (e.target.closest('button, .mg-match, a, input, select, .mg-matches-view')) return;
+		runCard();
+	});
+
+	// A match's card (UV, 4 Dec), as the live ⋯ card: who plays; not started,
+	// Start match and a walkover to either; started, each score a stepper kept
+	// as a draft at every change, the lag (who broke first; gone once
+	// published, as the live card's), then Publish (only with a winner), a
+	// walkover while nothing is scored, and Clear result (Claude's: the match
+	// back to not started; the live one also steps back the matches before
+	// it). Send back and Use the frames are the live card's for a card players
+	// keep and for frames; the sandbox has neither. At the foot, the match's win
+	// condition, a screen of its own with its Save, as the Confirmed card's entry
+	// settings. Its own rule outlines its box green.
+	// A level score may be published in a round robin where its rule can end
+	// level (Claude's, the create page having no Draws allowed: fixed frames,
+	// timed or free play; never 0-0), as the live draw publishes a level score
+	// in a group match where the rules allow draws
+	const LEVEL = { fixed_frames: true, timed: true, free_play: true };
+	const levelOk = (m) => isTable() && m.rk.startsWith(tablePrefix()) && /^[rg]\d/.test(m.rk) && !!LEVEL[matchRule(m.rk, m.i).win_type];
+	function matchCard(mk) {
+		const m = SRC.get(mk);
+		if (!m) return;
+		openCard(m.title, matchPage(mk), null);
+	}
+	function matchPage(mk) {
+		const m = SRC.get(mk), sd = sidesOf(mk), r = resultOf(mk, sd), page = div('');
+		page.className = 'mg-mc';
+		const names = sd.map(sideSaid), both = !!(sd[0].key && sd[1].key);
+		const line = (t, cls) => page.append(node('p', 'mg-mc-line' + (cls ? ' ' + cls : ''), t));
+		const again = () => {
+			const next = matchPage(mk);
+			TDC.cardResize(cardDlg, () => { cardEls.body.replaceChildren(next); cardPage = next; });
+		};
+		const set = (change) => { if (keepResults((all) => change(all), cardEls.status)) again(); };
+		const blank = () => ({ sides: [sd[0].key, sd[1].key], started: false, home: 0, away: 0, lag: null, published: false, award: null });
+		const actions = node('div', 'mg-run-actions');
+		const walkovers = () => sd.forEach((x, k) => actions.append(actButton('btn-secondary', 'W/O to ' + names[k], () =>
+			set((all) => { all[mk] = Object.assign(r || blank(), { award: k ? 'away' : 'home' }); })
+		)));
+		if (!both) line(sd[0].key || sd[1].key ? names[sd[0].key ? 0 : 1] + ' waits for ' + names[sd[0].key ? 1 : 0] + '.' : 'Waiting for ' + names[0] + ' and ' + names[1] + '.', 'is-muted');
+		else if (r && r.award) {
+			line('W/O to ' + names[r.award === 'home' ? 0 : 1] + '.');
+			actions.append(actButton('btn-danger', 'Undo the walkover', () => set((all) => { delete all[mk]; })));
+		} else if (!r || !r.started) {
+			line(names[0] + ' v ' + names[1]);
+			actions.append(actButton('btn-primary', 'Start match', () => set((all) => { all[mk] = Object.assign(blank(), { started: true }); })));
+			walkovers();
+		} else {
+			if (r.published) line(r.home === r.away ? 'Published: a draw, ' + r.home + '–' + r.away + '.' : 'Published: ' + names[r.home > r.away ? 0 : 1] + ' won ' + Math.max(r.home, r.away) + '–' + Math.min(r.home, r.away) + '.');
+			const scores = div('');
+			scores.className = 'mg-mc-scores';
+			['home', 'away'].forEach((side, k) => {
+				const field = div('<label for="mg-mc-' + side + '"></label><input type="number" id="mg-mc-' + side + '" min="0" max="' + FRAMES_MAX + '" step="1" inputmode="numeric">');
+				field.className = 'field';
+				field.querySelector('label').textContent = names[k];
+				const input = field.querySelector('input');
+				input.value = String(r[side]);
+				// Kept at every change, as a draft; a change to a published score
+				// makes it a draft again (as the live draw's draft re-opens a match)
+				input.addEventListener('input', () => {
+					const v = Number(input.value);
+					if (!Number.isInteger(v) || v < 0 || v > FRAMES_MAX) return;
+					if (keepResults((all) => { all[mk] = Object.assign({}, r, all[mk], { [side]: v, published: false }); }, cardEls.status)) {
+						Object.assign(r, results()[mk]);
+						drawActions();
+					}
+				});
+				scores.append(field);
+			});
+			page.append(scores);
+			if (!r.published) {
+				const lag = div('<div class="mg-mc-label">Lag</div><div class="mg-sizes mg-mc-lag"></div>');
+				const box = lag.querySelector('.mg-mc-lag');
+				['home', 'away'].forEach((side, k) => {
+					const b = node('button', 'mg-size' + (r.lag === side ? ' is-on' : ''), names[k]);
+					b.type = 'button';
+					b.dataset.noDots = '';
+					b.setAttribute('aria-pressed', r.lag === side ? 'true' : 'false');
+					b.addEventListener('click', () => set((all) => { all[mk] = Object.assign({}, r, all[mk], { lag: r.lag === side ? null : side }); }));
+					box.append(b);
+				});
+				page.append(lag);
+			}
+		}
+		// The buttons of a started match follow its score as it is typed
+		function drawActions() {
+			if (!(r && r.started && !r.award)) return;
+			actions.replaceChildren();
+			if (!r.published && (r.home !== r.away || (levelOk(m) && r.home))) actions.append(actButton('btn-primary', 'Publish', () => set((all) => { all[mk] = Object.assign({}, r, all[mk], { published: true }); })));
+			if (!r.published && !r.home && !r.away) walkovers();
+			actions.append(actButton('btn-danger', 'Clear result', () => set((all) => { delete all[mk]; })));
+		}
+		drawActions();
+		if (actions.childNodes.length || (r && r.started)) page.append(actions);
+		// The match's win condition, a screen of its own
+		const rule = node('button', 'mg-entry mg-entry-settings');
+		rule.type = 'button';
+		rule.dataset.noDots = '';
+		rule.append(node('span', 'person-name', 'Win condition'), node('span', 'person-sub', ruleSaid(matchRule(m.rk, m.i))));
+		rule.addEventListener('click', () => turnCard('Win condition', rulePage(mk), 1));
+		page.append(rule);
+		return page;
+	}
+	// A match's win condition on its own screen: the controls, Reset to default
+	// (its round's), its Save going back to the match
+	function rulePage(mk) {
+		const m = SRC.get(mk), c = winControls(matchRule(m.rk, m.i)), fallback = roundRule(m.rk);
+		const row = node('div', 'mg-card-row mg-rule-reset');
+		const reset = node('button', 'btn btn-secondary btn-sm', 'Reset to default');
+		reset.type = 'button';
+		reset.dataset.noDots = '';
+		reset.addEventListener('click', () => c.set(fallback));
+		row.append(reset);
+		c.body.append(row);
+		const back = () => turnCard(m.title, matchPage(mk), -1);
+		c.body.tdcBack = back;
+		c.body.tdcSave = () => {
+			const changes = c.read();
+			if (!changes) return false;
+			if (!keepRule('match_rules', mk, ruleOnly(Object.assign({}, matchRule(m.rk, m.i), changes)), fallback)) return false;
+			redrawMatches();
+			back();
+			return false;   // the card stays, back on the match
+		};
+		return c.body;
+	}
+
+	// Dragging players between the first round's places (UV, 4 Dec), kept at
+	// once: onto a player, the two change places; onto an empty place, the
+	// player moves there (Claude's: not a player alone in their match, which
+	// would leave a match with nobody). As the live draw's drag
+	// (tournament-bracket.js; tournaments.md, "Dragging players onto the
+	// draw"): a mouse moves 6px, a finger holds 350ms without wandering 10px (so
+	// a swipe still scrolls); a ghost follows, the place it would land on
+	// outlined green; near an edge the card or the page scrolls itself; Escape
+	// cancels; the click that ends a drag opens nothing.
+	(() => {
+		const area = document.getElementById('mg-matches');
+		const DRAG_MOVE = 6, HOLD_MS = 350, HOLD_SLOP = 10, EDGE = 48, EDGE_STEP = 14;
+		let drag = null, press = null, hold = null, swallow = 0;
+		const sourceAt = (t) => {
+			const row = t && t.closest && t.closest('#mg-matches .mg-side[data-drag]');
+			return row && placesNow() ? row : null;
+		};
+		// A first-round place whose match is started (or settled) is not moved
+		const fixed = (place) => { const mk = firstRound() + '-' + (place >> 1); return !!resultOf(mk, sidesOf(mk)); };
+		function targetAt(x, y) {
+			const hit = document.elementFromPoint(x, y);
+			const row = hit && hit.closest('#mg-matches .mg-side[data-place]');
+			if (!row || row === drag.row) return null;
+			const places = placesNow(), from = Number(drag.row.dataset.place), to = Number(row.dataset.place);
+			if (!places || !places[from]) return null;
+			if (!places[to] && !places[from ^ 1]) return null;   // the only one in their match
+			if (fixed(to)) return null;
+			return row;
+		}
+		function begin(row, x, y, touch) {
+			const ghost = node('span', 'mg-ghost');
+			ghost.append(...[...row.childNodes].map((n) => n.cloneNode(true)));
+			document.body.append(ghost);
+			drag = { row, ghost, touch, x, y, target: null, frame: 0 };
+			row.classList.add('is-dragged');
+			const sel = window.getSelection && window.getSelection();
+			if (sel) sel.removeAllRanges();
+			move(x, y);
+			drag.frame = requestAnimationFrame(edge);
+		}
+		function move(x, y) {
+			drag.x = x;
+			drag.y = y;
+			const g = drag.ghost;
+			g.style.transform = 'translate(' + (drag.touch ? x - g.offsetWidth / 2 : x + 12) + 'px, ' + (drag.touch ? y - g.offsetHeight - 28 : y + 12) + 'px)';
+			const t = targetAt(x, y);
+			if (t === drag.target) return;
+			if (drag.target) drag.target.classList.remove('is-drop');
+			drag.target = t;
+			if (t) t.classList.add('is-drop');
+		}
+		function edge() {
+			if (!drag) return;
+			const { x, y } = drag, r = area.getBoundingClientRect();
+			let moved = false;
+			if (y >= r.top && y <= r.bottom) {
+				if (x < r.left + EDGE && area.scrollLeft > 0) { area.scrollLeft -= EDGE_STEP; moved = true; }
+				else if (x > r.right - EDGE && area.scrollLeft < area.scrollWidth - area.clientWidth) { area.scrollLeft += EDGE_STEP; moved = true; }
+			}
+			const maxY = document.documentElement.scrollHeight - innerHeight;
+			if (y < EDGE && scrollY > 0) { window.scrollBy(0, -EDGE_STEP); moved = true; }
+			else if (y > innerHeight - EDGE && scrollY < maxY) { window.scrollBy(0, EDGE_STEP); moved = true; }
+			if (moved) move(x, y);
+			drag.frame = requestAnimationFrame(edge);
+		}
+		function end(drop) {
+			if (!drag) return;
+			const d = drag;
+			drag = null;
+			cancelAnimationFrame(d.frame);
+			d.ghost.remove();
+			d.row.classList.remove('is-dragged');
+			if (d.target) d.target.classList.remove('is-drop');
+			swallow = Date.now();
+			if (!drop || !d.target) return;
+			try {
+				const places = placesNow().slice(), from = Number(d.row.dataset.place), to = Number(d.target.dataset.place);
+				[places[from], places[to]] = [places[to], places[from]];
+				keepDraw(places, statusEl);
+			} catch (e) { TDC.error(AREA, 'the player could not be moved on the draw.', e, statusEl); }
+		}
+		const cancelHold = () => { if (hold) { clearTimeout(hold.timer); hold = null; } };
+		area.addEventListener('pointerdown', (e) => {
+			if (e.pointerType === 'touch' || e.button !== 0) return;
+			const row = sourceAt(e.target);
+			press = row ? { row, x: e.clientX, y: e.clientY } : null;
+		});
+		document.addEventListener('pointermove', (e) => {
+			if (e.pointerType === 'touch') return;
+			if (drag) { move(e.clientX, e.clientY); return; }
+			if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > DRAG_MOVE) {
+				const { row } = press;
+				press = null;
+				begin(row, e.clientX, e.clientY, false);
+			}
+		});
+		document.addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') { press = null; end(true); } });
+		document.addEventListener('pointercancel', (e) => { if (e.pointerType !== 'touch') { press = null; end(false); } });
+		document.addEventListener('keydown', (e) => { if (e.key === 'Escape') end(false); });
+		document.addEventListener('click', (e) => {
+			if (Date.now() - swallow > 400) return;
+			swallow = 0;
+			e.preventDefault();
+			e.stopPropagation();
+		}, true);
+		area.addEventListener('dragstart', (e) => { if (sourceAt(e.target)) e.preventDefault(); });
+		area.addEventListener('touchstart', (e) => {
+			cancelHold();
+			if (e.touches.length !== 1) { end(false); return; }
+			const row = sourceAt(e.target);
+			if (!row) return;
+			const t = e.touches[0];
+			hold = { x: t.clientX, y: t.clientY };
+			hold.timer = setTimeout(() => {
+				const h = hold;
+				hold = null;
+				if (h) begin(row, h.x, h.y, true);
+			}, HOLD_MS);
+		}, { passive: true });
+		area.addEventListener('touchmove', (e) => {
+			const t = e.touches[0];
+			if (drag) { e.preventDefault(); move(t.clientX, t.clientY); return; }
+			if (hold && Math.hypot(t.clientX - hold.x, t.clientY - hold.y) > HOLD_SLOP) cancelHold();
+		}, { passive: false });
+		area.addEventListener('touchend', (e) => {
+			cancelHold();
+			if (!drag) return;
+			e.preventDefault();
+			end(true);
+		}, { passive: false });
+		area.addEventListener('touchcancel', () => { cancelHold(); end(false); });
+		document.addEventListener('contextmenu', (e) => { if (drag || hold) e.preventDefault(); });
+	})();
+
 	// Redrawn whenever what it is drawn from changes: the win condition, the
 	// format, the team size, the confirmed players
 	function redrawMatches() {

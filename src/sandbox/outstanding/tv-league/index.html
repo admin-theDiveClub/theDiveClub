@@ -1,0 +1,107 @@
+---
+layout: layout.html
+title: "Outstanding: league TV"
+description: "The league follow page as a TV at the venue shows it, with made-up matches. A look only, for /sandbox/outstanding/."
+hideNav: true
+hideFooter: true
+hideLoader: true
+extraStyles:
+  - /stylesheets/follow.css
+extraScripts:
+  - /scripts/hero.js
+---
+{% comment %}
+	The league follow page (/leagues/follow/, league-follow.js, follow.css) as a
+	TV shows it on a singles night, drawn statically with made-up players for the
+	outstanding page (/sandbox/outstanding/, set LG20), which shows it in a frame
+	scaled to its card. follow.css takes over the whole screen, so it is a page of
+	its own. hero.js draws the pool table as on the real page (it reads nothing).
+	What league-follow.js measures at run time is set here as the 1920 x 1080
+	screen would give it: --fw-side and --fw-qr-size (fitSide), --fw-list-size
+	(fitNight), --fw-blocks and is-split (drawNight). The QR is the site's
+	(TDCCredits). Nothing here reads or writes the database.
+{% endcomment %}
+<div class="fw" id="follow">
+	<section class="fw-side" style="--fw-side: 0.8">
+		<h1 class="fw-name">Monday 9-Ball Singles</h1>
+		<p class="fw-link">Summer 2027 · Monday 7 December</p>
+		<div class="fw-qr" aria-hidden="true" style="--fw-qr-size: 327px"></div>
+		<p class="fw-scan">Scan for your match</p>
+		<ol class="fw-steps">
+			<li>Scan the code</li>
+			<li>Sign in or sign up</li>
+			<li>Open your match</li>
+			<li>Tap the yellow circle for who won the lag</li>
+			<li>Enter each frame as you play</li>
+			<li>Both players submit at the end</li>
+		</ol>
+	</section>
+	<section class="fw-main">
+		<div class="hero-stage fw-hero" id="hero-stage" data-logo="off" data-markings="off" data-margin="0.5" data-balls="fw-balls" aria-hidden="true"></div>
+		<div class="fw-entrants fw-night is-split" style="--fw-blocks: 2; --fw-list-size: 2.1rem">
+			<div class="fw-block">
+				<span class="fx-session-line">Session 1</span>
+				<div class="fw-match is-finished">
+					<div class="fw-team fw-home is-winner"><span class="fw-match-name">Thabo</span><span class="fw-pic fw-initials">T</span></div>
+					<div class="fw-mid"><span class="fw-score fw-score-home is-winner">3</span><span class="fw-sign">:</span><span class="fw-score fw-score-away is-loser">1</span></div>
+					<div class="fw-team fw-away is-loser"><span class="fw-pic fw-initials">AP</span><span class="fw-match-name">Aisha Patel</span></div>
+				</div>
+				<div class="fw-match is-finished">
+					<div class="fw-team fw-home is-loser"><span class="fw-match-name">Liam vW</span><span class="fw-pic fw-initials">LV</span></div>
+					<div class="fw-mid"><span class="fw-score fw-score-home is-loser">2</span><span class="fw-sign">:</span><span class="fw-score fw-score-away is-winner">3</span></div>
+					<div class="fw-team fw-away is-winner"><span class="fw-pic fw-initials">N</span><span class="fw-match-name">Naledi</span></div>
+				</div>
+				<div class="fw-match is-playing">
+					<div class="fw-team fw-home"><span class="fw-match-name">Jason Pillay</span><span class="fw-pic fw-initials">JP</span></div>
+					<div class="fw-mid"><span class="fw-score fw-score-home">2</span><span class="fw-sign">:</span><span class="fw-score fw-score-away">2</span></div>
+					<div class="fw-team fw-away"><span class="fw-pic fw-initials">M</span><span class="fw-match-name">Megs</span></div>
+				</div>
+				<div class="fw-match is-waiting is-bye">
+					<div class="fw-team fw-home"><span class="fw-match-name">Sipho Dlamini</span><span class="fw-pic fw-initials">SD</span></div>
+					<div class="fw-mid"></div>
+					<div class="fw-team fw-away"><span class="fw-match-name fw-bye">Bye</span></div>
+				</div>
+			</div>
+			<div class="fw-block">
+				<span class="fx-session-line">Session 2</span>
+				<div class="fw-match is-playing">
+					<div class="fw-team fw-home"><span class="fw-match-name">Aisha Patel</span><span class="fw-pic fw-initials">AP</span></div>
+					<div class="fw-mid"><span class="fw-score fw-score-home">1</span><span class="fw-sign">:</span><span class="fw-score fw-score-away">0</span></div>
+					<div class="fw-team fw-away"><span class="fw-pic fw-initials">SD</span><span class="fw-match-name">Sipho Dlamini</span></div>
+				</div>
+				<div class="fw-match is-waiting">
+					<div class="fw-team fw-home"><span class="fw-match-name">Megs</span><span class="fw-pic fw-initials">M</span></div>
+					<div class="fw-mid"><span class="fw-score fw-score-home">0</span><span class="fw-sign">:</span><span class="fw-score fw-score-away">0</span></div>
+					<div class="fw-team fw-away"><span class="fw-pic fw-initials">T</span><span class="fw-match-name">Thabo</span></div>
+				</div>
+				<div class="fw-match is-waiting">
+					<div class="fw-team fw-home"><span class="fw-match-name">Naledi</span><span class="fw-pic fw-initials">N</span></div>
+					<div class="fw-mid"><span class="fw-score fw-score-home">0</span><span class="fw-sign">:</span><span class="fw-score fw-score-away">0</span></div>
+					<div class="fw-team fw-away"><span class="fw-pic fw-initials">JP</span><span class="fw-match-name">Jason Pillay</span></div>
+				</div>
+				<div class="fw-match is-waiting is-bye">
+					<div class="fw-team fw-home"><span class="fw-match-name">Liam vW</span><span class="fw-pic fw-initials">LV</span></div>
+					<div class="fw-mid"></div>
+					<div class="fw-team fw-away"><span class="fw-match-name fw-bye">Bye</span></div>
+				</div>
+			</div>
+		</div>
+		<div class="fw-balls" id="fw-balls" aria-hidden="true"></div>
+	</section>
+	<div class="status fw-status" id="page-status"></div>
+	<div class="fw-clock is-running" aria-hidden="true" title="Updates every 10 seconds" style="--fw-every: 10s">
+		<svg viewBox="0 0 24 24"><circle class="fw-clock-face" cx="12" cy="12" r="10"/><circle class="fw-clock-sweep" cx="12" cy="12" r="10" pathLength="100"/><line class="fw-clock-hand" x1="12" y1="12" x2="12" y2="5"/></svg>
+	</div>
+</div>
+
+<script>
+	// The QR to each player's matches tonight, in the site's QR look, as
+	// league-follow.js draws it (drawQr). Shared helpers only.
+	document.addEventListener('DOMContentLoaded', () => {
+		const box = document.querySelector('.fw-qr');
+		const status = document.getElementById('page-status');
+		TDCCredits.loadQr()
+			.then(() => box.replaceChildren(TDCCredits.qrSvg('https://thediveclub.org/leagues/my-matches/?s=example')))
+			.catch((e) => TDC.error('Outstanding', 'the QR on the league TV could not be drawn.', e, status));
+	});
+</script>

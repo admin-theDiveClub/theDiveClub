@@ -211,7 +211,7 @@ How the credits came in before this: an owner or admin adjusting by hand with a 
 
 | Helper | Does |
 |---|---|
-| `TDC.cardOpen(dlg)` / `cardClose(dlg)` | Rise / sink over `--cc-rise`, the dim fading with it; a sink starts from wherever a pull on the bar left the card. Close answers once closed. Escape is caught (`cancel`) so it sinks too; Chrome lets a page do that only after a real tap, so a scripted Escape closes at once |
+| `TDC.cardOpen(dlg)` / `cardClose(dlg)` | Rise / sink over `--cc-rise`, the dim fading with it; a sink starts from wherever a pull on the bar left the card. Close answers once closed. Escape is caught (`cancel`) so it sinks too; Chrome lets a page do that only after a real tap, so a scripted Escape closes at once. Opening, the page scrolls under the card so the part last tapped (noted by a capture click listener, within 4s) stands just above the card's top, or just under the nav where there is no room; a part already in sight there stays put (`cardKeepInView`; ui-list 104) |
 | `TDC.cardTurn(dlg, old)` → `turn(now, dir, gone)` | Taken before the screen changes and called after. The old screen is held where it stood (absolute) and slides out as the new one slides in, clipped at the card's edge, while the card's height goes from old to new over `--cc-turn`. A second turn before the first ends finishes the first at once. The shop's sheet draws each screen as its own `.shop-sheet-page` and removes the old one in `gone`; the Add credits card turns between its three step sections, in step order, measured a microtask on so the code step is filled first |
 | `TDC.cardResize(dlg, change)` | Height before, `change()`, height after, eased. The cart's `drawCart` and `drawPay` go through it |
 

@@ -33,6 +33,7 @@ Only single elimination generates a draw today. The `format` column already allo
 
 | | |
 |---|---|
+| Ends with | **The director chooses (UV, 4 Dec):** a Grand final, or a Plate: the main event a straight knockout, and those beaten in its first round play a knockout of their own. After a Prelim the Plate is the first full round's losers (Claude's reading of UV, 4 Dec; ui-list 106). Drawn on `/sandbox/manage/create/` only (ui-list 102) |
 | Grand final | **The director chooses (UV):** one match, or true double (a second match if the losers'-side player wins the first) |
 | Drops | **Crossed (UV)**, the standard pattern, so two players do not meet again early |
 | The losers' side's own rules | **Yes (UV)**; already possible through the round rules keyed by bracket |

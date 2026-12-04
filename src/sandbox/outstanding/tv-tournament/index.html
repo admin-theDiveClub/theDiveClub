@@ -1,0 +1,76 @@
+---
+layout: layout.html
+title: "Outstanding: tournament TV"
+description: "The tournament follow page as a TV at the venue shows it once play has started, with made-up players. A look only, for /sandbox/outstanding/."
+hideNav: true
+hideFooter: true
+hideLoader: true
+extraStyles:
+  - /stylesheets/follow.css
+extraScripts:
+  - /scripts/hero.js
+---
+{% comment %}
+	The tournament follow page (/tournaments/follow/, tournament-follow.js,
+	follow.css) as a TV shows it once play has started, drawn statically with
+	made-up players for the outstanding page (/sandbox/outstanding/, set TN19),
+	which shows it in a frame scaled to its card. follow.css takes over the
+	whole screen, so it is a page of its own. hero.js draws the pool table as on
+	the real page (it reads nothing).
+
+	The draw is a frame, as on the real page, where it is the draw page with
+	&tv=1; here it is src/sandbox/outstanding/tv-tournament/draw/, as static.
+	What tournament-follow.js measures at run time is set here as the 1920 x
+	1080 screen would give it: --fw-side and --fw-qr-size (fitSide), and the
+	cloth's edges, --bed-* (placeOnCloth, from hero.js's tdc-hero-bed). The
+	picture and the QR are the site's (TDC.tournamentPic, TDCCredits). Nothing
+	here reads or writes the database.
+{% endcomment %}
+<div class="fw" id="follow">
+	<!-- --fw-side is fitSide's scale on a 1920 x 1080 screen -->
+	<section class="fw-side fw-side-t" style="--fw-side: 0.8">
+		<div class="fw-tpic"></div>
+		<h1 class="fw-name">Friday Super Comp</h1>
+		<p class="fw-state" hidden></p>
+		<p class="fw-scan">Scan for your match</p>
+		<!-- --fw-qr-size is fitSide's size for the code on a 1920 x 1080 screen -->
+		<div class="fw-qr" aria-hidden="true" style="--fw-qr-size: 326px"></div>
+		<p class="fw-link">Opens your match, or the draw</p>
+		<div class="fw-facts">
+			<div class="fw-fact fw-where"><p class="fw-fact-main"><span class="visually-hidden">Where: </span>The Dive Club</p><p class="fw-fact-sub">Friday, 4 December 2026 at 19:00</p></div>
+			<div class="fw-fact fw-game"><p class="fw-fact-main"><span class="visually-hidden">Game: </span>8-Ball · Race to 5</p><p class="fw-fact-sub">Single elimination</p></div>
+			<div class="fw-fact fw-players"><p class="fw-fact-main"><span class="visually-hidden">Players: </span>8</p><p class="fw-fact-sub">of 8 confirmed</p></div>
+			<div class="fw-fact fw-tds"><p class="fw-fact-main fw-td-list"><span class="visually-hidden">Run by: </span><span class="fw-td"><span class="fw-pic fw-initials">MS</span><span class="fw-td-name">Megan S</span></span></p><p class="fw-fact-sub">Tournament director</p></div>
+		</div>
+	</section>
+	<!-- The --bed-* edges are where hero.js reports the cloth on this screen (placeOnCloth) -->
+	<section class="fw-main has-draw" style="--bed-top: 37.9px; --bed-left: 23.6px; --bed-right: 23.6px; --bed-bottom: 37.9px">
+		<div class="hero-stage fw-hero" id="hero-stage" data-logo="off" data-markings="off" data-margin="0.5" data-balls="fw-balls" aria-hidden="true"></div>
+		<div class="fw-entrants" hidden></div>
+		<iframe class="fw-bracket" title="The draw" src="/sandbox/outstanding/tv-tournament/draw/"></iframe>
+		<div class="fw-balls" id="fw-balls" aria-hidden="true"></div>
+	</section>
+	<div class="status fw-status" id="page-status"></div>
+	<div class="fw-clock is-running" aria-hidden="true" title="Updates every 10 seconds" style="--fw-every: 10s">
+		<svg viewBox="0 0 24 24"><circle class="fw-clock-face" cx="12" cy="12" r="10"/><circle class="fw-clock-sweep" cx="12" cy="12" r="10" pathLength="100"/><line class="fw-clock-hand" x1="12" y1="12" x2="12" y2="5"/></svg>
+	</div>
+</div>
+
+<script>
+	// The tournament's picture (the empty shield, as drawPicture draws it with
+	// no picture of its own or its venue's) and the QR to each player's match,
+	// in the site's QR look, as tournament-follow.js draws it once play has
+	// started. Shared helpers only.
+	document.addEventListener('DOMContentLoaded', () => {
+		const status = document.getElementById('page-status');
+		try {
+			document.querySelector('.fw-tpic').replaceChildren(TDC.tournamentPic(null, 'Friday Super Comp'));
+		} catch (e) {
+			TDC.error('Outstanding', 'the tournament\'s picture on the tournament TV could not be drawn.', e, status);
+		}
+		const box = document.querySelector('.fw-qr');
+		TDCCredits.loadQr()
+			.then(() => box.replaceChildren(TDCCredits.qrSvg('https://thediveclub.org/tournaments/my-match/?t=example')))
+			.catch((e) => TDC.error('Outstanding', 'the QR on the tournament TV could not be drawn.', e, status));
+	});
+</script>

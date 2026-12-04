@@ -1263,7 +1263,9 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 .cc.mg-card .mg-add-go { margin-top: var(--space-3); }
 /* The date and time (UV, 4 Dec; sandbox-create.js, whenCard): a month of the
    site's calendar (league.css, .cal) the card's width, its name between the
-   card's round buttons (.cc-icon) for the month before and after, each day the
+   card's round buttons (.cc-icon) for the month before and after, their arrows
+   alone with no pill round them (UV, 4 Dec: "remove pills around arrow buttons
+   on calenders"), each day the
    fixtures planner's day to tap with no pill round it (UV, 4 Dec: "remove the
    pills around each date in the calender"; as the join page's nights,
    league-join.css), every day grey and only the chosen one green, with no glow
@@ -1278,6 +1280,8 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 .mg-cal-head .cal-month-name { flex: 1; margin: 0; }
 .mg-cal-head .cc-icon:first-child { margin-left: calc((var(--cc-icon-frame) - var(--nm-field)) / 2); }   /* the frame's edge on the card's, as in the head */
 .mg-cal-head .cc-icon:last-child { margin-right: calc((var(--cc-icon-frame) - var(--nm-field)) / 2); }
+.mg-cal-head .cc-icon::before,
+.mg-cal-head .cc-icon:active::before { box-shadow: none; }
 .mg-cal .cal { width: 100%; table-layout: fixed; }
 .mg-cal .cal td { width: auto; }
 .cc .mg-cal .cal button.cal-day,
@@ -1433,8 +1437,8 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
    Interested side by side as a scorecard, a grey line between them, each headed
    with its name and count, as the poster (UV, 4 Dec). "Name | Pic | Rating
    Rating | Pic Name. Right aligned for home and left aligned for away" (UV, 4
-   Dec): Confirmed as home, Interested as away, the rating a badge on the
-   picture. Room between the name and the picture, and on each side of the line
+   Dec): Interested on the left, Confirmed on the right (UV, 4 Dec: "swap
+   interested and confirmed positions"), the rating a badge on the picture. Room between the name and the picture, and on each side of the line
    (UV, 4 Dec: "Columns seem too close to each other"). A long name ends in "…"
    (Claude's). A tap anywhere on a list opens its card; its heading is the
    button, not drawn as one. */
@@ -1444,8 +1448,8 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 .mg-entity-sides::before { content: ''; position: absolute; top: var(--space-2); bottom: var(--space-2); left: 50%; width: 1px; background: var(--text-muted); }
 .mg-entity-list { min-width: 0; cursor: pointer; }
 .mg-entity-head { margin: 0 0 var(--space-2); font-family: var(--font-body); font-size: 1rem; font-weight: 600; line-height: 1.3; letter-spacing: normal; text-transform: none; text-box: normal; }   /* the body face (UV, 4 Dec: "Don't use custom font for headings on tables") */
-.mg-entity-list[data-list="confirmed"] .mg-entity-head { text-align: right; }
-.mg-entity-list[data-list="interested"] .mg-entity-head { text-align: left; }
+.mg-entity-list[data-side="left"] .mg-entity-head { text-align: right; }
+.mg-entity-list[data-side="right"] .mg-entity-head { text-align: left; }
 .mg-entity-count { font-weight: normal; color: var(--text-muted); }   /* plain grey, no pill (UV, 4 Dec: "Remove the pills around counts on confirmed and interested") */
 :is(.tdc-card, .cc) button.mg-entity-open,
 :is(.tdc-card, .cc) button.mg-entity-open:active {
@@ -1481,7 +1485,7 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	position: absolute;
 	bottom: 14.6%;
 	padding: 0.1em 0.4em;
-	border-radius: var(--radius-round);
+	border-radius: var(--radius-badge);
 	background: var(--bg-base);
 	box-shadow: var(--shadow-pic);
 	color: var(--color-primary);
@@ -1492,12 +1496,43 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	white-space: nowrap;
 	pointer-events: none;
 }
-.mg-entity-list[data-list="confirmed"] .mg-entity-badge { left: 14.6%; transform: translate(-50%, 50%); }
-.mg-entity-list[data-list="interested"] .mg-entity-badge { right: 14.6%; transform: translate(50%, 50%); }
+.mg-entity-list[data-side="left"] .mg-entity-badge { left: 14.6%; transform: translate(-50%, 50%); }
+.mg-entity-list[data-side="right"] .mg-entity-badge { right: 14.6%; transform: translate(50%, 50%); }
 .mg-entity-table td:first-child { padding-left: 0; }
 .mg-entity-table td:last-child { padding-right: 0; }
-.mg-entity-list[data-list="confirmed"] td { text-align: right; }
-.mg-entity-list[data-list="interested"] td { text-align: left; }
+.mg-entity-list[data-side="left"] td { text-align: right; }
+.mg-entity-list[data-side="right"] td { text-align: left; }
+/* The compact view (UV, 4 Dec; sandbox-create.js, viewSwitch): the site's
+   switch centred above the lists, no label shown; each list its pictures alone
+   with their ratings, as many across as fit and spread over the row, the left
+   list filling from the line between them as its rows do. Every rating at 7:30,
+   as on the profile, with no name to lean towards. Where the card is narrower
+   than 600px (a phone) the lists stand one above the other, each the card's
+   width, a grey line between them in place of the one down the middle (UV, 4
+   Dec: "On mobile, the lists for confirmed and interested should be one above
+   the other where possible with columns"). */
+.mg-entities { container: mg-entities / inline-size; }
+.mg-entities .field.mg-entity-view { display: flex; justify-content: center; margin: 0 0 var(--space-4); }
+.mg-entity-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+	gap: var(--space-3) var(--space-2);
+	justify-items: center;
+	margin: 0;
+	padding: var(--space-2) 0 0;
+	list-style: none;
+}
+.mg-entity-list[data-side="left"] .mg-entity-grid { direction: rtl; }
+.mg-entity-cell { direction: ltr; line-height: 0; }
+.mg-entity-grid .mg-entity-none { grid-column: 1 / -1; justify-self: start; line-height: 1.5; color: var(--text-muted); }
+.mg-entities.is-compact .mg-entity-list[data-side] .mg-entity-badge { left: 14.6%; right: auto; transform: translate(-50%, 50%); }
+@container mg-entities (max-width: 37.5rem) {
+	.is-compact .mg-entity-sides { grid-template-columns: minmax(0, 1fr); }
+	.is-compact .mg-entity-sides::before { display: none; }
+	.is-compact .mg-entity-list + .mg-entity-list { padding-top: var(--space-4); border-top: 1px solid var(--text-muted); }
+	.is-compact .mg-entity-list[data-side] .mg-entity-head { text-align: left; }
+	.is-compact .mg-entity-list[data-side] .mg-entity-grid { direction: ltr; }
+}
 /* A list's card (sandbox-create.js, listPage): its players as rows, each a
    button not drawn as one, sliding to the player's card; the withdrawn after a
    grey line at the foot of the Interested card, grey with their heading (UV, 4
@@ -1594,7 +1629,7 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	bottom: 14.6%;
 	transform: translate(-50%, 50%);
 	padding: 0.15em 0.5em;
-	border-radius: var(--radius-round);
+	border-radius: var(--radius-badge);
 	background: var(--bg-base);
 	box-shadow: var(--shadow-pic);
 	color: var(--color-primary);
@@ -1605,6 +1640,14 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	white-space: nowrap;
 	pointer-events: none;
 }
+/* No pills on the create page or its cards: the status badge and the switches
+   are rectangles with rounded corners, a switch's knob a rounded square to fit
+   its track (UV, 4 Dec: "everywhere where we have a pill, replace with rounded
+   rectangles", "like badges for example"; "big buttons should keep them. Only
+   apply to the new create page elements"). Every button keeps its pill, the
+   small ones too (UV, 4 Dec: "all big buttons (like reset to default) should be
+   pills like the save button"); so do the drop-down and the status line. */
+:is(.mg-create, .cc.mg-card) :is(.badge, .tdc-switch, .tdc-switch-track, .tdc-switch-knob, .tdc-tri, .tdc-tri-track, .tdc-tri-knob) { border-radius: var(--radius-sm); }
 .mg-player-name { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.1; color: var(--text-primary); }
 .mg-player-full { font-size: 0.9rem; color: var(--text-muted); }
 .mg-player-full:empty { display: none; }
@@ -1653,7 +1696,7 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	border-radius: 0;
 	background: none;
 	box-shadow: none;
-	color: var(--text-primary);
+	color: var(--color-primary);   /* a round's name is green (UV, 4 Dec: "show round names in green") */
 	font-family: var(--font-body);
 	font-size: 0.85rem;
 	font-weight: 600;
@@ -1663,6 +1706,10 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	text-align: center;
 	cursor: pointer;
 }
+/* A round whose matches all play the same: its rule under its name, in the
+   match boxes' words, green where it differs from the tournament's (UV, 4 Dec).
+   The name is always green, so the rule carries the difference. */
+.mg-round-said { display: block; margin-top: 0.15rem; font-weight: normal; color: var(--text-primary); }
 .mg-round { grid-row: 2; display: flex; flex-direction: column; }
 .mg-pair { position: relative; flex: 1; display: flex; flex-direction: column; }
 .mg-slot { position: relative; flex: 1; display: flex; align-items: center; padding: var(--space-1) 0; }
@@ -1720,10 +1767,161 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	cursor: pointer;
 }
 .mg-match.is-bye { color: var(--text-muted); cursor: default; }
-.mg-match-more { font-size: 0.75rem; color: var(--text-muted); }
+.mg-match-more,
+.mg-match-from { font-size: 0.75rem; color: var(--text-muted); }
+/* A drawn match (UV, 4 Dec; sandbox-create.js, sideView): its two sides one
+   under the other, each only its picture at the name's height, the name (cut
+   short with an ellipsis where the column is narrow) and the score (UV, 4
+   Dec: "only player pic (at height of name text), player name ... and score");
+   nobody yet, who will come or Bye, in grey. A draft score yellow; published,
+   the winner's green, the loser's name and score grey (as the live draw). Its
+   own win condition: the box's outline green (UV, 4 Dec, on the panel).
+   Dragged (a player held), the place fades; the place it would land on has a
+   green line round it. */
+:is(.tdc-card, .cc) button.mg-match.has-sides,
+.mg-match.is-bye.has-sides { align-items: stretch; gap: 0.15rem; color: var(--text-primary); cursor: pointer; }
+.mg-side { display: flex; align-items: center; gap: 0.35rem; min-width: 0; padding: 0.1rem 0.2rem; border-radius: var(--radius-sm); text-align: left; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.mg-side-pic { flex: none; display: flex; width: 1.25em; height: 1.25em; }
+.mg-side-pic > * { width: 100%; height: 100%; }
+.mg-side-pic .mg-face { font-size: 0.5em; }
+.mg-side-score { flex: none; margin-left: auto; padding-left: 0.35rem; font-variant-numeric: tabular-nums; }
+.mg-side-score.is-draft { color: var(--color-warning); }
+.mg-side-score.is-won { color: var(--color-primary); }
+.mg-side.is-lost,
+.mg-side.is-lost .mg-side-score { color: var(--text-muted); }
+.mg-side.is-lost .mg-side-pic { filter: grayscale(1); opacity: 0.55; }
+:is(.tdc-card, .cc) button.mg-match.has-sides.is-own { color: var(--text-primary); border-color: var(--color-primary); }
+.mg-side-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mg-side.is-open .mg-side-name { color: var(--text-muted); }
+.mg-side[data-drag] { cursor: grab; }
+.mg-side.is-dragged { opacity: 0.35; }
+.mg-side.is-drop { outline: 2px solid var(--color-primary); outline-offset: 0; }
+.has-sides .mg-match-main { margin-top: 0.1rem; font-size: 0.75rem; text-align: center; }
+.mg-ghost { position: fixed; left: 0; top: 0; z-index: 1000; display: flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.6rem; border: 1px solid var(--text-muted); border-radius: var(--radius-sm); background: var(--bg-base); box-shadow: var(--nm-card); color: var(--text-primary); font-size: 0.85rem; pointer-events: none; white-space: nowrap; }
+/* A match's card (sandbox-create.js, matchPage): who plays, the two scores
+   one under the other, the lag as choice buttons, the buttons, the win condition's row */
+.mg-mc-line { margin: 0 0 var(--space-4); }
+.mg-mc-line.is-muted { color: var(--text-muted); }
+.mg-mc-scores { display: grid; gap: var(--space-2); }   /* a score a row, so a name has the room */
+.mg-mc-scores .field label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mg-mc-label { margin: var(--space-2) 0; font-size: 0.85rem; color: var(--text-muted); }
+.mg-mc-lag { margin-bottom: var(--space-4); }
+/* Run the draw's card: what the draw is, then its buttons */
+.mg-run-line { margin: 0 0 var(--space-4); }
+.mg-run-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.mg-run-actions .btn { flex: 1 1 12rem; }
+/* One round into one (double elimination: the losers' side's drop rounds, the
+   winners' final into the grand final): a straight line across */
+.mg-pair.is-straight::after { top: 50%; bottom: auto; height: 0; border-width: 1px 0 0; border-radius: 0; }
+/* Double elimination (sandbox-create.js, doubleOf): the winners' side over the
+   losers', a grey line between (as the live draw's .bracket-lanes-losers), in
+   one grid from the same edge, so a round sits over the losers' round beside
+   it. The winners' final's line runs straight across the losers' side's extra
+   rounds into the Grand final; the losers' final's runs up the gap before it
+   and joins there (UV, 4 Dec). The Grand final's column spans both sides,
+   its rows the grid's own (subgrid), so its line knows where each final is.
+   Centred as every bracket (UV, 4 Dec). */
+.mg-lane-line { height: 0; margin: var(--space-4) 0; border-top: 1px solid var(--text-muted); }
+.mg-pass { position: relative; }
+.mg-pass::before { content: ''; position: absolute; top: 50%; left: calc(var(--mg-gap) / -2); right: calc(var(--mg-gap) / -2); border-top: 1px solid var(--text-muted); }
+.mg-round.mg-gf { display: grid; grid-template-rows: subgrid; }
+.mg-gf-top { grid-row: 1; position: relative; display: flex; flex-direction: column; }
+.mg-gf-mid { grid-row: 2 / 4; position: relative; }
+.mg-gf-end { grid-row: 4; position: relative; }
+.mg-gf-top::after,
+.mg-gf-mid::after,
+.mg-gf-end::after { content: ''; position: absolute; left: calc(var(--mg-gap) / -2); border-left: 1px solid var(--text-muted); pointer-events: none; }
+.mg-gf-top::after { top: 50%; bottom: 0; }
+.mg-gf-mid::after { top: 0; bottom: 0; }
+.mg-gf-end::after { top: 0; height: 50%; }
+/* The switch between the bracket and the Rounds view, centred over the draw (UV, 4 Dec) */
+.mg-matches .field.mg-matches-view { display: flex; justify-content: center; margin: 0 0 var(--space-4); }
+/* The Rounds view (UV, 4 Dec; sandbox-create.js, roundsOf): each round its
+   heading and its matches one under another, a drawn box laid across, home
+   at the left, away at the right, each side drawn in to the middle as the
+   players' lists are (UV, 4 Dec: "center align players like how we show in
+   players section before draw"): home's name then picture then score, away's
+   score then picture then name, the scores meeting in the middle */
+.mg-rounds { display: grid; gap: var(--space-5); max-width: 32rem; margin: 0 auto; }
+.mg-rounds-round { display: grid; gap: var(--space-2); }
+:is(.tdc-card, .cc) .mg-rounds button.mg-round-head { grid-row: auto; padding: 0 0 var(--space-1); }
+:is(.tdc-card, .cc) .mg-rounds button.mg-match.has-sides,
+.mg-rounds .mg-match.is-bye.has-sides { flex-direction: row; align-items: center; gap: var(--space-3); padding: var(--space-2); }
+.mg-rounds .mg-match.has-sides > .mg-side { flex: 1 1 0; justify-content: flex-end; text-align: right; }
+.mg-rounds .mg-match.has-sides > .mg-side + .mg-side { justify-content: flex-start; text-align: left; }
+.mg-rounds .mg-match.has-sides .mg-side-name { flex: 0 1 auto; order: 1; }
+.mg-rounds .mg-match.has-sides .mg-side-pic { order: 2; }
+.mg-rounds .mg-match.has-sides .mg-side-score { order: 3; margin: 0; padding: 0 0 0 0.35rem; }
+.mg-rounds .mg-match.has-sides > .mg-side + .mg-side .mg-side-name { order: 3; }
+.mg-rounds .mg-match.has-sides > .mg-side + .mg-side .mg-side-score { order: 1; padding: 0 0.35rem 0 0; }
+/* A round robin's table (UV, 4 Dec; sandbox-create.js, robinTable): the
+   players down the left and across the top, grey lines as the bracket's, a
+   player's own square shaded, each square its score (a draft yellow, a
+   winner's green, a loser's grey); a table a meeting, its name green as a
+   round's. Wider than the card, it scrolls sideways inside it. */
+.mg-robin { display: grid; justify-items: center; gap: var(--space-2); min-width: 0; }
+/* A table wider than the card scrolls sideways on its own, the rest of the draw still */
+.mg-cross-scroll { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.mg-robin-meeting { margin: var(--space-3) 0 0; font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; line-height: 1.25; letter-spacing: normal; text-transform: none; text-box: normal; color: var(--color-primary); }
+.mg-robin-meeting:first-child { margin-top: 0; }
+.mg-cross { border-collapse: collapse; font-size: 0.85rem; line-height: 1.25; }
+.mg-cross th,
+.mg-cross td { border: 1px solid var(--text-muted); padding: 0; text-align: center; font-weight: normal; }
+.mg-cross td { width: 2.25rem; min-width: 2.25rem; height: 2.25rem; }
+.mg-cross thead th { padding: var(--space-1); vertical-align: bottom; font-size: 0.75rem; }
+.mg-cross tbody th { padding: 0 var(--space-2); text-align: left; white-space: nowrap; }
+/* A long name down the left cut short, so the table stays as narrow as it can on a phone */
+.mg-cross tbody .mg-cross-name { max-width: 8rem; overflow: hidden; text-overflow: ellipsis; }
+.mg-cross th.mg-cross-corner { border-top: 0; border-left: 0; }
+.mg-cross td.is-self { background: color-mix(in srgb, var(--text-muted) 30%, transparent); }
+/* The points at each row's end, apart from the squares by a stronger line */
+.mg-cross .mg-cross-pts { padding: 0 var(--space-2); border-left-width: 2px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mg-cross thead .mg-cross-pts { vertical-align: bottom; font-size: 0.75rem; font-weight: 600; }
+.mg-cross-who { display: inline-flex; align-items: center; gap: 0.35rem; }
+/* The top row's names sideways, read upward, each picture upright under its name (UV, 4 Dec: "show player names sideways in the top row but keep pics as is") */
+.mg-cross thead .mg-cross-who { flex-direction: column-reverse; gap: 0.25rem; }
+.mg-cross thead .mg-cross-name { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+.mg-cross-pic { flex: none; display: flex; width: 1.25rem; height: 1.25rem; }
+.mg-cross-pic > * { width: 100%; height: 100%; }
+.mg-cross-pic .mg-face { font-size: 0.5rem; }
+:is(.tdc-card, .cc) .mg-cross button.mg-cross-cell,
+:is(.tdc-card, .cc) .mg-cross button.mg-cross-cell:active {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	min-height: 2.25rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--text-primary);
+	font-family: var(--font-body);
+	font-size: 0.85rem;
+	font-weight: normal;
+	letter-spacing: normal;
+	text-transform: none;
+	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+}
+:is(.tdc-card, .cc) .mg-cross button.mg-cross-cell.is-draft { color: var(--color-warning); }
+:is(.tdc-card, .cc) .mg-cross button.mg-cross-cell.is-won { color: var(--color-primary); }
+:is(.tdc-card, .cc) .mg-cross button.mg-cross-cell.is-lost { color: var(--text-muted); }
+:is(.tdc-card, .cc) .mg-cross button.mg-cross-cell:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+/* A Plate (UV, 4 Dec): its own knockout under the main event's, a grey line between, nothing joining them */
+.mg-rounds.is-plate,
+.mg-bracket.is-plate,
+.mg-plate-none { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--text-muted); }
+/* A stage's name over its part when a format has two (groups, then the knockout) */
+.mg-stage { margin: var(--space-5) 0 var(--space-2); font-family: var(--font-body); font-size: 1rem; font-weight: 600; line-height: 1.3; letter-spacing: normal; text-transform: none; text-box: normal; color: var(--text-primary); }
+.mg-stage:first-child { margin-top: 0; }
 :is(.tdc-card, .cc) button:is(.mg-round-head, .mg-match):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-:is(.tdc-card, .cc) button:is(.mg-round-head, .mg-match).is-own,
+:is(.tdc-card, .cc) button.mg-match.is-own,
 :is(.tdc-card, .cc) button.mg-match.is-own .mg-match-more,
+:is(.tdc-card, .cc) button.mg-round-head.is-own .mg-round-said,
 .mg-round-rule.is-own { color: var(--color-primary); }
 /* Round robin and Swiss: a row for each round, its heading at the left, its
    setting at the right */
@@ -1749,8 +1947,9 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 .cc.mg-card button.mg-status-pick { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; white-space: normal; }
 .mg-status-sub { font-size: 0.85rem; color: var(--text-muted); }
 
-/* The format card's Moving between rounds, under the drawing */
-.mg-format-progression { margin: var(--space-4) 0 0; }
+/* The format card's Moving between rounds, under the drawing, and Matches start on their own under it */
+.mg-format-progression,
+.mg-format-start { margin: var(--space-4) 0 0; }
 
 /* The team size card's How a side plays (2 vs 2 only) and Reserves, under X */
 .mg-play { margin-top: var(--space-4); }
@@ -1794,3 +1993,146 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 .mg-drag svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
 .mg-captain { flex: none; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; }
 .mg-captain label { margin: 0; font-size: 0.7rem; color: var(--text-muted); }
+
+/* ── The outstanding page (/sandbox/outstanding/, UV 4 Dec) ──────────────
+   Every element set on the site not yet in the new design, each "kept neatly
+   in its own card (just like the new UI style)": the create page's full-width
+   card (.mg-entities: the page's width, a grey line round it, nothing raised),
+   headed by its code and name in the body face and the page it comes from in
+   grey. The sets are in src/_includes/outstanding/*.html, the filling in
+   scripts/sandbox-outstanding.js.
+   No page card (UV, 4 Dec): the page is not a .tdc-card, but takes the margins
+   the create page's .tdc-card.mg-page has. Each set's view (.os-view) is a
+   .tdc-card with nothing drawn, where its own page holds it inside the page's
+   card, so the rules for things in a card (.tdc-card button, .tdc-card p…)
+   reach it as there; a set that lies outside any card on its page (the home
+   page's cards, a card over the page, the nav, the install page) is not. */
+.os-page {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 860px;
+	margin: var(--space-4) auto var(--space-5);
+	padding-bottom: var(--space-6);
+}
+@media (max-width: 991px) { .os-page { width: calc(100% - 2 * var(--space-4)); } }
+@media (max-width: 24rem) { .os-page { width: calc(100% - 2 * var(--space-2)); } }
+.os-group {
+	margin: var(--space-7) 0 var(--heading-gap);
+	font-family: var(--font-display);
+	font-size: var(--card-title);
+	font-weight: 400;
+	line-height: 1.32;
+	text-align: left;
+	text-box: trim-both cap alphabetic;
+}
+.os-group:first-of-type { margin-top: 0; }
+.os-set {
+	box-sizing: border-box;
+	margin-bottom: var(--space-5);
+	padding: var(--space-4);
+	border: 1px solid var(--text-muted);
+	border-radius: var(--radius-md);
+	scroll-margin-top: calc(var(--nav-total) + var(--space-4));
+}
+.os-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 var(--space-3);
+	margin-bottom: var(--space-4);
+}
+.os-head .os-code { flex: none; font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+/* The name keeps room for a few words (12rem); a list of pages that leaves
+   less takes the line below instead, at the right */
+.os-head .os-name { flex: 1 1 12rem; min-width: 0; margin: 0; font-family: var(--font-body); font-size: 1rem; font-weight: 600; line-height: 1.4; text-align: left; overflow-wrap: normal; }
+.os-head .os-where { flex: 0 1 auto; max-width: 100%; margin: 0 0 0 auto; font-size: 0.85rem; color: var(--text-muted); text-align: right; }
+/* The set itself. A containing block for anything fixed in it (transform),
+   so a bar fixed to a screen's foot lies at the foot of its card instead;
+   wider than the card, it scrolls sideways, with room round it for shadows.
+   A width container too, as a set's own place on its page is (the fixtures
+   put a picture over the name below 34rem, league.css). */
+.os-view {
+	position: relative;
+	container-type: inline-size;
+	transform: translateZ(0);
+	margin: calc(-1 * var(--space-2));
+	padding: var(--space-2);
+	overflow: auto hidden;   /* sideways only: a shadow's few px below never make it scroll */
+}
+/* As a page's card, with none of the card drawn (beats design.css's
+   .tdc-card:not(:has(.mv-stage)) at every width) */
+.os-set > .tdc-card.os-view {
+	width: auto;
+	max-width: none;
+	margin: calc(-1 * var(--space-2));
+	padding: var(--space-2);
+	border-radius: 0;
+	box-shadow: none;
+	background: none;
+}
+/* One set shown as each page draws it (the tab selector pills), one under the next */
+.os-stack > .os-row + .os-row { margin-top: var(--space-5); }
+/* A card over the page (<dialog class="cc" open>) drawn where it stands */
+.os-view dialog[open] { position: relative; inset: auto; margin: 0 auto; max-height: none; z-index: auto; }
+/* Where a set's styles need its page's own card (.tdc-card.<page>), that card
+   with none of it drawn either */
+.tdc-card.os-bare { width: auto; max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none; background: none; }
+/* The site's bars and panels that are fixed to the screen (the nav, its two
+   menus, the shop's cart bar), laid in their cards where they stand: placing
+   only, nothing of their look */
+#os-SN1 .site-nav, #os-SN2 .nav-menu, #os-SN3 .nav-account, #os-SN4 .nav-account, #os-SH3 .shop-cartbar { position: relative; inset: auto; }
+#os-SN1 .site-nav + .site-nav { margin-top: var(--space-4); }
+#os-SN1 .nav-peek { position: relative; top: 0; display: block; margin-top: var(--space-4); }
+#os-SH3 .shop-cartbar { transform: none; margin: 0 auto; }
+/* The match's settings panel: as wide as the screen up to 26rem on its page,
+   so as wide as the card up to that here */
+#os-MT17 .settings-panel { left: 0; width: auto; max-width: 26rem; margin-left: auto; }
+/* A whole screen in a frame (a TV page, the match stage on a phone), drawn at
+   its own size and scaled to the card (sandbox-outstanding.js, fitFrames) */
+.os-frame { position: relative; margin: 0 auto; overflow: hidden; border: 1px solid var(--text-muted); border-radius: var(--radius-sm); }
+.os-frame iframe { display: block; width: var(--os-w); height: var(--os-h); border: 0; transform: scale(var(--os-scale, 1)); transform-origin: 0 0; }
+
+/* Styles two pages keep in their own <style>, copied here word for word for
+   their sets, as they are today (:where keeps their weight as on the page).
+   From src/index.html: the logo's square with your QR (HM4) and Get the app
+   (HM2), without the placing on the cloth (.home-raised). */
+:where(#os-HM4) .home-logo { display: grid; place-items: center; height: var(--home-first, 100%); }
+:where(#os-HM4) .home-logo img { display: block; width: var(--home-logo-size, 0px); height: var(--home-logo-size, 0px); }
+:where(#os-HM4) .home-logo.has-qr > img { display: none; }
+:where(#os-HM4) .home-qr { width: var(--home-logo-size, 0px); height: var(--home-logo-size, 0px); border-radius: var(--radius-md); overflow: hidden; background: var(--qr-paper); }
+:where(#os-HM4) .home-qr[hidden] { display: none; }
+:where(#os-HM4) .home-qr svg { display: block; width: 100%; height: 100%; }
+:where(#os-HM2) .home-install {
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	padding: var(--space-3) var(--space-4);
+	border: 1px solid var(--border-color);
+	border-radius: var(--radius-lg);
+	background: color-mix(in srgb, var(--bg-base) 35%, transparent);
+	-webkit-backdrop-filter: blur(12px) saturate(140%);
+	backdrop-filter: blur(12px) saturate(140%);
+	box-shadow: var(--shadow-panel), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+	color: var(--text-primary);
+	text-decoration: none;
+}
+:where(#os-HM2) .home-install-link { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-3); color: inherit; text-decoration: none; }
+:where(#os-HM2) .home-install-x { flex: 0 0 auto; width: 2.25rem; height: 2.25rem; margin-right: calc(-1 * var(--space-2)); padding: 0; border: 0; background: none; color: var(--text-muted); font-size: 1rem; cursor: pointer; }
+:where(#os-HM2) .home-install-icon { width: 40px; height: 40px; flex: 0 0 auto; }
+:where(#os-HM2) .home-install-words { flex: 1 1 auto; min-width: 0; }
+:where(#os-HM2) .home-install-title { display: block; font-weight: 600; }
+:where(#os-HM2) .home-install-sub { display: block; font-size: 0.85rem; color: var(--text-muted); }
+:where(#os-HM2) .home-install-go { flex: 0 0 auto; font-size: 1.4rem; color: var(--text-muted); }
+/* From src/accounts/profile/index.html: the account's rows (AC5 to AC9) */
+:where(#os-AC5, #os-AC6, #os-AC7, #os-AC8, #os-AC9) .kv { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; font-size: 1rem; }
+:where(#os-AC5, #os-AC6, #os-AC7, #os-AC8, #os-AC9) .kv .k { color: var(--text-muted); }
+:where(#os-AC5, #os-AC6, #os-AC7, #os-AC8, #os-AC9) .kv .v { text-align: right; word-break: break-all; }
+:where(#os-AC5, #os-AC6, #os-AC7, #os-AC8, #os-AC9) .id-row { padding: 0.75rem 0; }
+:where(#os-AC5, #os-AC6, #os-AC7, #os-AC8, #os-AC9) .id-row .id-value { font-family: ui-monospace, monospace; letter-spacing: 0.05em; }
+:where(#os-AC5, #os-AC6, #os-AC7, #os-AC8, #os-AC9) .id-row .badges { margin-top: 0.4rem; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+:where(#os-AC5, #os-AC6, #os-AC7, #os-AC8, #os-AC9) .muted { color: var(--text-muted); font-size: 0.85rem; }
+:where(#os-AC9) .devices-list:empty { min-height: 3rem; }
+:where(#os-AC9) .device-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+:where(#os-AC9) .device-name { min-width: 0; overflow-wrap: anywhere; }
+:where(#os-AC9) .device-head .btn, :where(#os-AC9) .device-head .badge { flex: 0 0 auto; }

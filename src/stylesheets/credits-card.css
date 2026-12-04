@@ -15,7 +15,13 @@
 	border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 	background: var(--bg-base);
 	color: var(--text-primary);
-	box-shadow: var(--shadow-panel);
+	/* A hard shadow on the page under it, away from the page's light as every
+	   card's (UV, 4 Dec: "When a pop-up card is opened, let it cast a hard shadow
+	   onto the page below"), cast --cc-lift times as far, as if raised higher
+	   (UV, 4 Dec: "Let pop-up cards shadow cast further out (like the card is
+	   raised higher)"; 2.5, Claude's) */
+	--cc-lift: 2.5;
+	box-shadow: calc(var(--nm-x) * var(--cc-lift)) calc(var(--nm-y) * var(--cc-lift)) var(--nm-blur) var(--nm-dark);
 	overflow-y: auto;
 	overscroll-behavior: contain;
 }
@@ -98,17 +104,22 @@
    closing cards with a horizontal bar at the top of the card"), put there by
    TDC.cardOpen: tap it, or pull the card down by it and let go. Thin, and its
    handle small (UV, 4 Dec: "make the bar at top of cards thinner and handle area
-   smaller as well"): the button is twice the bar's width and a little taller
-   than it, in the card's top padding; the bar is drawn by ::before, grey as a
-   field's line. Each card's own ✕ (a .cc-icon labelled Close) stays in its head,
+   smaller as well"): the button a little taller than the bar, in the card's
+   top padding; the bar is drawn by ::before, grey as a field's line, back at
+   the standard size, the iPhone's sheet grabber, 36 by 5 (UV, 4 Dec: "let drag
+   handle size be set to standard again on pop up cards"). The title's capitals
+   sit --space-3 under the bar, the banner's gap above the event name (UV, 4 Dec:
+   "add a bit of margin above the card headings on pop-up cards. should be same
+   as above event name"; sandbox-create.js, GAP, 12px). Each card's own ✕ (a .cc-icon labelled Close) stays in its head,
    unseen: the bar presses it, so a card that does more on closing still does. */
 .cc-grab {
+	--cc-grab-bar: 5px;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	width: 5rem;
 	height: var(--space-4);
-	margin: calc(-1 * var(--space-2)) auto 0;
+	margin: calc(-1 * var(--space-2)) auto calc(var(--space-3) - (var(--space-4) - var(--cc-grab-bar)) / 2);   /* the bar is centred in the button */
 	padding: 0;
 	border: 0;
 	background: none;
@@ -119,8 +130,8 @@
 }
 .cc-grab::before {
 	content: "";
-	width: 2.5rem;
-	height: 3px;
+	width: 36px;
+	height: var(--cc-grab-bar);
 	border-radius: var(--radius-pill);
 	background: var(--text-muted);
 }

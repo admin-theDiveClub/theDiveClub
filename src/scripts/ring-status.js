@@ -88,6 +88,11 @@ const TDCRing = (() => {
 		// screen on its stand.
 		tv: { label: 'TV', strokes: ['M28 32L72 32L72 62L28 62L28 32', 'M50 62L50 69', 'M40 69L60 69'] },
 		minus: { label: 'Taken off', strokes: ['M30 50L70 50'] },
+		// Added 4 Dec for the create page's compact view of its players (UV: "No
+		// label on the toggle. Just an icon"): the lists as rows, three lines; the
+		// lists as pictures, four squares
+		list: { label: 'Full view', strokes: ['M32 36L68 36', 'M32 50L68 50', 'M32 64L68 64'] },
+		grid: { label: 'Compact view', strokes: ['M33 33L46 33L46 46L33 46L33 33', 'M54 33L67 33L67 46L54 46L54 33', 'M33 54L46 54L46 67L33 67L33 54', 'M54 54L67 54L67 67L54 67L54 54'] },
 		// Added 11 Nov for the fixtures' Open the card (UV): a scorecard, its
 		// outline, the header line and the line between the two sides' columns.
 		scorecard: { label: 'Scorecard', strokes: ['M30 28L70 28L70 72L30 72L30 28', 'M30 40L70 40', 'M50 40L50 72'] },

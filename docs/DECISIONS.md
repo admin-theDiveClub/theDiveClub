@@ -384,3 +384,44 @@ These predate the log. They are recorded here because every one of them is a dec
 *Claude's:* a file of its own in `docs/design/` rather than more of `docs/ui.md`, which describes the live site's look and points to it instead.
 *Touches:* `CLAUDE.md` §3, §4, §5; `docs/ui.md`, "The design"; `docs/STATUS.md` §5.
 
+
+## 2026-12-04 — The whole site is adapted to the create page's design, through two sandbox pages
+
+*Decided by UV:* the create page's look is "the new UI that we need to adapt the entire site for": not final, but the way to work through everything and stop pages drifting apart. Read it as it is: no page cards, no glow, no soft shadows. `/sandbox/` is cleared and holds the new design as it stands (the banner, the settings cards, the players, the bracket); `/sandbox/outstanding/` holds every other element set on the site, each in its own card, as a player sees it today, with no controls on the page. UV says what each becomes; a redesigned set moves to `/sandbox/` and leaves the outstanding page.
+*Rejected:* copying the old sandbox main page (UV: "Clear it and start again").
+*Claude's:* `/sandbox/` is drawn by the create page's own script over a copy of its few empty boxes, so only those boxes can differ; the outstanding sets are static markup copied from the code that draws them, one file a part of the site (`src/_includes/outstanding/`); screens that take the whole viewport (the TV pages, the match stage) are small pages shown in frames.
+*Touches:* `src/sandbox/index.html`, `src/sandbox/outstanding/`, `scripts/sandbox-outstanding.js`, `sandbox.css` (`.os-*`); `docs/ui-list.md` item 97.
+
+## 2026-12-04 — A double knockout ends with a Grand final or a Plate
+
+*Decided by UV:* the director chooses how a double knockout ends: a Grand final, or a Plate ("which will dictate how the brackets are handled"). The Plate is played by those beaten in the main event's first round. The create page draws every format, and where the losers' side meets the winners' the bracket shows the join.
+*Rejected:* a Plate of everyone knocked out of the main event (a second losers' side under another name).
+*Claude's:* with a Plate the main event has no third place and no reset; a first-round match against a bye beats nobody, so the Plate waits for two real first-round matches.
+*Touches:* `sandbox-create.js` (`formatCard`, `knockoutOf`, `plateOf`, `doubleOf`); `docs/design/tournament-formats.md` §3; `docs/ui-list.md` item 102.
+
+## 2026-12-04 — On the tournament's own page the director fills the draw; filling asks to start
+
+*Decided by UV:* on the new page the draw is not made by itself: the bracket shows the format's shape until the director taps its empty space and presses Shuffle and fill. This reverses 28 Nov's "the draw makes itself" for the new page; the live site is unchanged until the page is built. The director then drags players between matches; no switch for a manual mode. When the draw is filled the site asks whether the tournament is now Under way; yes hides the players section and leaves the filled bracket.
+*Rejected:* a manual-mode switch with a Start button making empty places (UV withdrew it in the same message).
+*Claude's:* knockouts first; Finished hides the players too; the draw follows the confirmed until play as the live draw does; after a Prelim a Plate takes the first full round's losers, the Prelim's losers out (for UV to confirm).
+*Touches:* `sandbox-create.js` (`runCard`, `placesNow`, `sideRow`, `byeBox`, the drag, `plateOf`); `docs/ui-list.md` items 105, 106.
+
+## 2026-12-04 — A drawn match is played from its box; the box shows only the players
+
+*Decided by UV:* once drawn, a tap on a match opens its card to start it, enter scores and set the lag, the live draw's way (Start match first, a draft on every change, Publish settles), and the empty space opens Run the draw with the live controls, its shuffle repeatable and animated. A drawn box shows only each player's picture, name (display name, else first name) and score; a match with its own win condition is outlined green.
+*Rejected:* scores on any match with both players and no Start (offered on the panel).
+*Claude's:* Fill the first round and Who goes in left out (the draw places the confirmed by itself); Clear result undoes this match only; a walkover's loser does not drop to the losers' side; Send back and Use the frames left out.
+*Touches:* `sandbox-create.js` (`runCard`, `matchPage`, `rulePage`, `SRC`, `outcome`, `sideView`, `flip`); `docs/ui-list.md` item 107.
+
+## 2026-12-04 — Whether matches start on their own is a Format card setting
+
+*Decided by UV:* "The matches start on their own setting should also be in the format card pop-up." The live rule of 2 Dec (a match starts when a result gives it both players), there always on with winners advancing automatically, becomes a switch beside Moving between rounds. On, "every match should populate and update automatically as set in settings (including double elimination)": once the first round is started, every later match starts when both its players are known, two players from byes included (the live draw holds those for Start round).
+*Claude's:* on by default (the live behaviour); hidden under manual progression, where nothing starts by itself; the first round still waits for Start round (28 Nov). Not on the live site: the column and `tdc_resolve_draw` honouring it come when the page goes live.
+*Touches:* `sandbox-create.js` (`formatCard`, `startArrivals`, `arrivals`); `docs/ui-list.md` item 109.
+
+## 2026-12-04 — The create page draws every table format: a cross table, a Rounds view, the knockout made from the tables
+
+*Decided by UV:* a switch over the draw turns the bracket into a Rounds view (a row a match, each side drawn in to the middle). A round robin's bracket view is a cross table, players down and across, each square the row player's score, points at the row's end, a table a meeting; it is filled and shuffled as a knockout is. Groups then knockout built the same way, a table a group. On the panel: a table format's matches are played from the Rounds view or a square of the table; with matches starting on their own, a round-robin match starts once neither player has an earlier match to settle.
+*Rejected:* the live draw's standings table (Played … Points) as the bracket view (built, then replaced the same turn: UV wanted the cross table).
+*Claude's:* the points every meeting's, on each meeting's table; a level score publishes where the rule can end level (fixed frames, timed, free play), the page having no Draws allowed; a rest shown as a bye in the Rounds view; the knockout's first round waits for Start round; ranking for the knockout the live default (points, +/-, frames won), shown only in Make the knockout's question; a round robin's top N built with groups as one group.
+*Touches:* `sandbox-create.js` (`roundsOf`, `robinOf`, `robinTable`, `crossCell`, `circleRounds`, `poolPlaces`, `qualifiers`, `koFromTables`, `runCard`, `arrivals`); `docs/ui-list.md` items 110–113.
