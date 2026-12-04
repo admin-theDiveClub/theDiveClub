@@ -432,3 +432,23 @@ These predate the log. They are recorded here because every one of them is a dec
 *Rejected:* filling only when the director presses Make the knockout (4 Dec, ui-list 113); the knockout's first round always waiting for Start round (the entry above).
 *Claude's:* a round robin's top players fill the same way, the table one group, its places "1st", "2nd"; a group result changed after it filled empties its places again until settled; Make the knockout hidden once any knockout match is started, however it was filled.
 *Touches:* `sandbox-create.js` (`seedSources`, `poolSide`, `koFromTables`, `plateOf`, `arrivals`, `runCard`); `docs/ui-list.md` item 113.
+
+## 2026-12-04 — Entering and the players on the tournament's page
+
+*Decided by UV:* a full-width entry button at the top of the players; a press made while signed out is done once signed in, without a second press; the button will carry more (the fee, a way to pay). Walk-ins pasted always go to Interested. Paid always means Confirmed, and shows as a tick on the player's picture. Connecting a walk-in to an account and the second buy-in live on the player's card; the second buy-in needs no setting. **Remove deletes outright**, whatever the player has played.
+*Rejected:* the live "Paid also confirms" setting; a setting for the second buy-in; withdrawing in place of removing someone who has played.
+*Claude's:* the button's second line the fee and places left; leaving Confirmed takes Paid off; Buy in again shown on a confirmed player once a match is started, in a draw that knocks out (the live rule); connecting stays waiting for the account's owner, as live.
+*Touches:* `sandbox-create.js` (`entryRow`, `enterAs`, `readMe`, `entityFace`, `entryControls`, `connectBox`, `buyInBox`); `docs/ui-list.md` items 115, 118–121.
+
+## 2026-12-04 — Editing the draw on the tournament's page
+
+*Decided by UV:* any place on the draw is dragged anywhere, in the bracket and the Rounds view, as the live draw does (a swap within a round; into another round a rewire, the player going through); a round's matches are added and removed in its card; changing the format warns that the draw and every score go; Clear result as the live site's. The live "No one" empty draw is not needed: the bracket shows before it is filled.
+*Rejected:* locking the format once play starts (the live Draft / Live badge), in favour of the warning; an empty-draw choice.
+*Claude's:* the bracket's lines do not follow a rewire, the place saying "Winner of …"; a player moved out of a settled match leaves its result and goes in too (the second buy-in's placing); the format warning covers every option that makes a different draw.
+*Touches:* `sandbox-create.js` (`dropOn`, `roundMatches`, `clearSteps`, `clearForward`, `formatCard`, `knockoutOf`, `placeLane`); `docs/ui-list.md` items 122–125.
+
+## 2026-12-04 — Tables, and standings once under way, on the tournament's page
+
+*Decided by UV:* of Claude's suggestions, build the tables in use on the Venues card (tables belong to a venue), "Table n" on each match for everybody, a Table row on the match card, a strip of the tables above the draw, dragging a match onto a table, and the live handing out. Once under way, the players section becomes standings rather than hiding.
+*Claude's:* one field for the first venue's tables (as live keeps them); the standings' columns (P, W, L, +/-, a table format's D and Pts) and order (still in first, the knocked out grey); a tap on the standings opens the Confirmed card; nobody enters once under way (the live question on STATUS §5 still open).
+*Touches:* `sandbox-create.js` (`assignTables`, `tableUse`, `boxTable`, `cardTable`, `setTable`, `tablesStrip`, `venueCard`, `standingsView`, `drawLists`, `redrawMatches`); `docs/ui-list.md` items 128–129.

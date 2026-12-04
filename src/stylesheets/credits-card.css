@@ -96,6 +96,10 @@
 	pointer-events: none;
 }
 .cc-icon:active::before { box-shadow: var(--nm-pressed-tiny); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
+/* Back is its arrow alone, no frame (UV, 4 Dec: "There should be no pill around
+   the back button on the pop-up cards"); its tap area stays a field's size */
+.cc-icon[aria-label="Back"]::before { content: none; }
+.cc-icon[aria-label="Back"]:focus-visible { outline: 2px solid var(--nm-light-colour); outline-offset: -2px; }
 .cc-icon svg { width: 0.75rem; height: 0.75rem; }
 .cc-head > .cc-icon:first-child { margin-left: calc((var(--cc-icon-frame) - var(--nm-field)) / 2); }
 .cc-head > .cc-icon { margin-block: calc((var(--cc-icon-frame) - var(--nm-field)) / 2); }

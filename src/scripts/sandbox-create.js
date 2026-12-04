@@ -242,11 +242,12 @@
 			if (event.officials.length) dirs.replaceChildren(...byRank(event.officials).map(bannerPerson));
 			else dirs.innerHTML = PLACEHOLDER_PERSON;
 		});
-		// Under way (or finished), the entries section is hidden and the draw
-		// stands alone (UV, 4 Dec: "if the tournament status should be updated to
-		// running (in which case you would hide entries section and show the
-		// bracket, populated"); Finished too (Claude's)
-		document.getElementById('mg-entities-step').hidden = statusNow() === 'in_progress' || statusNow() === 'complete';
+		// Under way (or finished), the players become standings (UV, 4 Dec: "When
+		// an \"event\" is marked as \"started\", we should convert the players
+		// section to standings rather than hiding the section completely"); drawn
+		// again here when that changes, and after every change of the draw
+		// (redrawMatches) while they show
+		if (standingsNow() !== shownStandings) { try { drawLists(); } catch (e) { TDC.error(AREA, 'the players could not be drawn.', e, statusEl); } }
 		relayBanner();
 	}
 	// A card's change onto the tournament, kept and shown; false (the card stays
@@ -515,12 +516,25 @@
 	// label is for screen readers only, as the card's title says it already.
 	function venueCard() {
 		ensureCard();
+		// Under them the tables in use (UV, 4 Dec: tables on the Venues card, as
+		// tables belong to a venue), the live Tables page's words: at the first
+		// venue listed, "1-8" or "1-6, 9"; none without a venue
 		const body = div('<div class="field"><label for="mg-venues-search" class="visually-hidden">' + LABEL.venue + '</label><div id="mg-venues"></div>' +
-			'<div class="hint">Where it is played: as many as you like, or none, from the venues you own or run. Listing a venue gives its staff no say in the tournament.</div></div>');
-		const root = body.querySelector('#mg-venues');
+			'<div class="hint">Where it is played: as many as you like, or none, from the venues you own or run. Listing a venue gives its staff no say in the tournament.</div></div>' +
+			'<div class="field"><label for="mg-tables">Tables in use</label><input type="text" id="mg-tables" inputmode="numeric" autocomplete="off" placeholder="1-8">' +
+			'<div class="hint">At the first venue listed, as 1-8 or 1-6, 9. Each match is given the first free table once both its players are known.</div></div>');
+		const root = body.querySelector('#mg-venues'), tablesIn = body.querySelector('#mg-tables');
+		tablesIn.value = formatTables(tablesOf());
 		const picker = TDCVenuePicker.create(root, AREA, cardEls.status);
 		let ready = false;
-		openCard(LABEL.venue, body, () => ready ? commit({ venues: picker.chosen() }, cardEls.status) : notReady('the venues'));
+		openCard(LABEL.venue, body, () => {
+			if (!ready) return notReady('the venues');
+			const t = parseTables(tablesIn.value), venues = picker.chosen();
+			if (t.error) { TDC.status(cardEls.status, t.error, ''); return false; }
+			if (t.list.length && !venues.length) { TDC.status(cardEls.status, 'Tables belong to a venue, and this tournament is not played at one yet. Choose where it is played first.', ''); return false; }
+			if (!commit({ venues, tables: t.list }, cardEls.status)) return false;
+			redrawMatches();
+		});
 		TDC.busy(root, picker.load().then((ok) => {
 			if (!ok) return;
 			picker.choose(event.venues.map((v) => v.id));
@@ -1099,7 +1113,7 @@
 	const KO_FORMAT = { single_elimination: 'Single elimination', double_elimination: 'Double elimination' };
 	const MEETINGS = { 1: 'Once', 2: 'Twice (home and away)', 3: 'Three times', 4: 'Four times' };
 	// How a double knockout ends (UV, 4 Dec: "user should specify: plate event or grand final which will dictate how the brackets are handled"; the Plate for the first round's losers, UV on the panel). Not on the live site yet.
-	const FINISH = { grand_final: 'Grand final', plate: 'Plate' };
+	const FINISH = { grand_final: 'Double Life', plate: 'Plate' };   // UV, 4 Dec: "Grand final should be renamed to \"Double Life\""
 	const LIMIT = { groups: [2, 32], through: [1, 16], knockout_top: [0, 64], swiss_rounds: [1, 20] };
 	function formatOptions() {   // the kept ones, put right when kept by an earlier look of the page
 		const int = (v, key) => (Number.isInteger(v) && v >= LIMIT[key][0] && v <= LIMIT[key][1] ? v : null);
@@ -1127,9 +1141,9 @@
 			'<div class="hint">Leave blank for enough rounds to find a winner (3 for 8 players, 4 for 16).</div></div>' +
 		'<div class="field" data-opt="ko"><label for="mg-ko-format">Knockout</label><select id="mg-ko-format"></select></div>' +
 		'<div class="field" data-opt="finish"><label for="mg-de-finish">Ends with</label><select id="mg-de-finish"></select>' +
-			'<div class="hint">Grand final: the winner of the losers’ side plays the winner of the winners’ side. Plate: the main event is a straight knockout, and the players beaten in its first round play a knockout of their own, the Plate.</div></div>' +
-		'<div class="field" data-opt="reset"><label for="mg-gf-reset">Grand final reset</label><input type="checkbox" id="mg-gf-reset">' +
-			'<div class="hint">On: if the player from the losers\u2019 side wins the grand final, they play again, so nobody is out with only one loss. Off: one grand final decides it.</div></div>';
+			'<div class="hint">Double Life: the winner of the losers’ side plays the winner of the winners’ side. Plate: the main event is a straight knockout, and the players beaten in its first round play a knockout of their own, the Plate.</div></div>' +
+		'<div class="field" data-opt="reset"><label for="mg-gf-reset">Double Life reset</label><input type="checkbox" id="mg-gf-reset">' +
+			'<div class="hint">On: if the player from the losers\u2019 side wins the Double Life, they play again, so nobody is out with only one loss. Off: one Double Life decides it.</div></div>';
 	// The pop-up card (UV, 4 Dec: "transfer the three sections ... to pop-up
 	// cards"): the format in the site's drop-down, then its preview, as the card
 	// on the page had them, then the format's own settings, then the
@@ -1217,8 +1231,19 @@
 					de_finish: FINISH[finish.value] ? finish.value : 'grand_final'
 				};
 			} catch (e) { TDC.status(cardEls.status, e.message, ''); return false; }
+			// A change that makes a different draw clears the draw and every score,
+			// asked first (UV, 4 Dec: "We should show a warning when changing formats
+			// so user understands entire tournament will be cleared and all scores
+			// deleted"); the players and the other settings stay (Claude's)
+			const SHAPE = ['format', 'meetings', 'groups', 'through', 'knockout_top', 'swiss_rounds', 'knockout_format', 'de_finish', 'third_place', 'grand_final_reset'];
+			const was = formatOptions(), reshaped = changes.format !== event.format || SHAPE.slice(1).some((k) => (changes[k] ?? null) !== (was[k] ?? null));
+			if (reshaped && (event.draw || Object.keys(results()).length)) {
+				if (!confirm('Change the format?\n\nThe draw is cleared and every score deleted. The players and the other settings stay.')) return false;
+				Object.assign(changes, { draw: null, results: {} });
+			}
 			if (!commit(changes, cardEls.status)) return false;
 			drawRules();
+			redrawMatches();
 		});
 	}
 
@@ -1377,8 +1402,17 @@
 	// An entry's picture on the page: a player's, the rating a badge on its rim
 	// (UV, 4 Dec: "let player rating sit like badge on pic instead (in table
 	// rows)"); a team's picture
+	// and, once paid, a tick in a badge at its top (UV, 4 Dec: "paid should just
+	// add a badge with a tick to a player in the players section")
 	function entityFace(p) {
 		const picBox = node('span', 'mg-entity-face');
+		if (p.paid) {
+			const tick = node('span', 'mg-entity-paid');
+			tick.setAttribute('role', 'img');
+			tick.setAttribute('aria-label', 'Paid');
+			tick.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+			picBox.append(tick);
+		}
 		if (isTeam(p)) picBox.append(teamFace(p));
 		else {
 			picBox.append(face(p.avatar_path, p.display_name));
@@ -1416,7 +1450,7 @@
 			if (!people.length) grid.append(node('li', 'mg-entity-none', 'Nobody yet'));
 			for (const p of people) {
 				const cell = node('li', 'mg-entity-cell');
-				cell.setAttribute('aria-label', entryName(p) + (!isTeam(p) && ratingText(p.rating) ? ', rating ' + ratingText(p.rating) : ''));
+				cell.setAttribute('aria-label', entryName(p) + (!isTeam(p) && ratingText(p.rating) ? ', rating ' + ratingText(p.rating) : '') + (p.paid ? ', paid' : ''));
 				cell.append(entityFace(p));
 				grid.append(cell);
 			}
@@ -1478,12 +1512,170 @@
 		});
 		return viewRow;
 	}
+	// The entry button (UV, 4 Dec: "Create a full width button for I'm
+	// interested, etc."), full width at the top of the players, as the live
+	// poster offers it (tournament-poster.js, renderEntry): none with "I add
+	// everybody myself"; Confirm my entry leading where players may confirm
+	// themselves, I'm interested under it (plain); once in, Withdraw, and
+	// Confirm my entry while interested where that is allowed. Each says on a
+	// second line the fee and the places left (UV: "The button will also hold
+	// additional information"; a Pay button beside it once payment exists);
+	// Confirm my entry not offered once Confirmed is full. Under them, where
+	// you stand. Signed out, a tap keeps what was pressed in this browser and
+	// opens the sign-in card; signed in again (the card reloads the page) it
+	// is done without a second tap (UV: "they should be marked as interested
+	// once logged in rather than having to press the button again"). It acts
+	// on the signed-in account's own player.
+	const ENTER_STORE = 'tdc.sandbox.create.enter';
+	const ENTERED = { interested: 'Your name is down. Whoever is running this will confirm entries.', confirmed: 'You are in.', withdrawn: 'You withdrew.' };
+	let me = null;   // the signed-in account's player: { player_id, display_name, full_name, avatar_path }, or null
+	const fullConfirmed = () => !!event.max_entries && listOf('confirmed').length >= event.max_entries;
+	function myEntry() {
+		const at = me ? whereIs({ player_id: me.player_id }) : null;
+		return at ? at : null;
+	}
+	function entryRow() {
+		const box = node('div', 'mg-enter-box');
+		const mode = ENTRY_MODE[event.entry_mode] ? event.entry_mode : 'td_only';
+		if (mode === 'td_only') { box.hidden = true; return box; }
+		const at = myEntry(), onTeam = at && isTeam(at.entry), st = at ? at.entry.status : null;
+		const inIt = st === 'interested' || st === 'confirmed', full = fullConfirmed();
+		const info = [event.entry_fee ? event.entry_fee + ' credits' : '',
+			event.max_entries ? (full ? 'Full' : (event.max_entries - listOf('confirmed').length) + ' places left') : ''].filter(Boolean).join(' · ');
+		const button = (words, to, primary, said) => {
+			const b = node('button', 'btn ' + (primary ? 'btn-primary' : 'btn-secondary') + ' mg-enter');
+			b.type = 'button';
+			b.append(node('span', 'mg-enter-word', words));
+			if (said) b.append(node('span', 'mg-enter-info', said));
+			b.addEventListener('click', () => enterAs(to, b));
+			return b;
+		};
+		const list = [];
+		if (!onTeam) {
+			if (mode === 'self_confirm' && st !== 'confirmed' && !full) list.push(button('Confirm my entry', 'confirmed', true, info));
+			if (!inIt) list.push(button('I’m interested', 'interested', mode !== 'self_confirm', mode === 'self_confirm' && !full ? '' : info));
+			if (inIt) list.push(button('Withdraw', 'withdrawn', false, ''));
+		}
+		box.append(...list);
+		const line = onTeam ? 'You are on ' + entryName(at.entry) + '.' : st ? ENTERED[st] + (at.entry.paid ? ' Marked paid.' : '') : '';
+		if (line) box.append(node('p', 'hint mg-enter-line', line));
+		return box;
+	}
+	// The signed-in player put down as interested or confirmed, or withdrawn;
+	// signed out, kept for after the sign-in
+	function enterAs(to, onBox) {
+		if (!me) {
+			try { sessionStorage.setItem(ENTER_STORE, to); }
+			catch (e) { TDC.error(AREA, 'what you pressed could not be kept in this browser, so press it again once signed in.', e, statusEl); }
+			TDC.requireSession(AREA);
+			return;
+		}
+		const at = myEntry(), said = { interested: 'You are down as interested.', confirmed: 'You are in.', withdrawn: 'You withdrew.' }[to];
+		const done = () => { TDC.status(statusEl, said, 'success'); drawEntities(); };
+		if (at) {
+			if (isTeam(at.entry) || at.entry.status === to) return;
+			// Paid is always confirmed (UV, 4 Dec), so leaving Confirmed takes it off
+			if (commit(withEntries((list) => list.map((e) => (e.key === at.entry.key ? Object.assign({}, e, { status: to }, to !== 'confirmed' ? { paid: false } : {}) : e))), statusEl)) done();
+			return;
+		}
+		if (to === 'withdrawn') return;
+		makePerson(me, onBox, (person) => {
+			if (whereIs(person)) return;   // tapped twice while the rating was read
+			if (commit({ entries: entriesOf().concat(Object.assign({ kind: 'player' }, person, { status: to, paid: false })) }, statusEl)) done();
+		}, statusEl);
+	}
+	// Who is signed in, and what they pressed before signing in, done now
+	async function readMe() {
+		const session = await TDC.getSession(AREA);
+		if (!session) return;
+		const p = await TDC.getMyPlayer(AREA, session.user.id, statusEl);
+		if (!p) return;
+		me = { player_id: p.id, display_name: p.display_name, full_name: [p.first_name, p.last_name].filter(Boolean).join(' ').trim() || null, avatar_path: p.avatar_path || null };
+		let wanted = null;
+		try { wanted = sessionStorage.getItem(ENTER_STORE); sessionStorage.removeItem(ENTER_STORE); }
+		catch (e) { TDC.error(AREA, 'what you pressed before signing in could not be read, so press it again.', e, statusEl); }
+		drawLists();
+		const mode = event.entry_mode;
+		if (!wanted || mode === 'td_only' || !ENTRY_MODE[mode] || myEntry()) return;
+		// What they pressed, as far as the mode and the places still allow
+		const to = wanted === 'confirmed' && mode === 'self_confirm' && !fullConfirmed() ? 'confirmed' : 'interested';
+		enterAs(to, document.querySelector('.mg-enter') || document.getElementById('mg-entities'));
+	}
+	// Standings in place of the lists once the event is under way or finished
+	// (UV, 4 Dec), for everybody: rank, the player, played, won, lost and frames
+	// won less lost, a table format's drawn and points too (3 a win, 1 a draw,
+	// as its tables count); those still in the draw first, then the knocked
+	// out, grey; each group by points (a table format) or wins, then frames
+	// (Claude's). A tap opens the Confirmed card, where Paid and the buy-ins are.
+	const standingsNow = () => statusNow() === 'in_progress' || statusNow() === 'complete';
+	let shownStandings = null;
+	function standingsView() {
+		const keys = DRAWN ? [...new Set(DRAWN.filter(Boolean))] : confirmedSides().map((e) => e.key);
+		const st = new Map(keys.map((k, i) => [k, { k, at: i, p: 0, w: 0, d: 0, l: 0, fw: 0, fl: 0 }]));
+		const alive = new Set();
+		for (const mk of SRC.keys()) {
+			const sd = sidesOf(mk), r = resultOf(mk, sd);
+			if (!settledResult(r)) { sd.forEach((x) => { if (x.key) alive.add(x.key); }); continue; }
+			const h = st.get(sd[0].key), a = st.get(sd[1].key);
+			if (!h || !a) continue;
+			h.p++; a.p++;
+			if (r.award) { (r.award === 'home' ? h : a).w++; (r.award === 'home' ? a : h).l++; continue; }
+			h.fw += r.home; h.fl += r.away; a.fw += r.away; a.fl += r.home;
+			if (r.home === r.away) { h.d++; a.d++; } else { (r.home > r.away ? h : a).w++; (r.home > r.away ? a : h).l++; }
+		}
+		// The winner of a match that leads nowhere (a final) is still in, as the champion
+		for (const mk of SRC.keys()) {
+			const m = SRC.get(mk);
+			if (m.rk.startsWith(tablePrefix()) || m.rk === 'tp' || m.rk.startsWith('p') || fedBy(mk).length) continue;
+			const o = outcome(mk);
+			if (o.done && o.winner.key) alive.add(o.winner.key);
+		}
+		const table = isTable(), pts = (x) => 3 * x.w + x.d, diff = (x) => x.fw - x.fl;
+		const rows = [...st.values()].sort((x, y) => (alive.has(y.k) - alive.has(x.k)) || (table ? pts(y) - pts(x) : y.w - x.w) || diff(y) - diff(x) || y.fw - x.fw || x.at - y.at);
+		const wrap = node('div', 'mg-entity-sides mg-standings');
+		const t = node('table', 'mg-standings-table');
+		t.setAttribute('aria-label', 'Standings');
+		const head = ['#', 'Player', 'P', 'W'].concat(table ? ['D'] : [], ['L', '+/-'], table ? ['Pts'] : []);
+		const thead = node('thead'), hr = node('tr');
+		head.forEach((h, i) => { const th = node('th', i === 1 ? 'mg-standings-who' : '', h); th.scope = 'col'; hr.append(th); });
+		thead.append(hr);
+		const body = node('tbody');
+		if (!rows.length) { const tr = node('tr'), td = node('td', 'mg-entity-none', 'Nobody yet'); td.colSpan = head.length; tr.append(td); body.append(tr); }
+		rows.forEach((x, n) => {
+			const e = entryByKey(x.k);
+			if (!e) return;
+			const tr = node('tr', alive.has(x.k) || table && !playStarted() ? '' : 'is-out');
+			const who = node('td', 'mg-standings-who'), inner = node('span', 'mg-standings-person');
+			inner.append(entityFace(e), node('span', 'mg-entity-display', entryName(e)));
+			who.append(inner);
+			const d = diff(x);
+			tr.append(node('td', 'mg-standings-rank', String(n + 1)), who, node('td', '', String(x.p)), node('td', '', String(x.w)),
+				...(table ? [node('td', '', String(x.d))] : []), node('td', '', String(x.l)), node('td', '', (d > 0 ? '+' : '') + d), ...(table ? [node('td', 'mg-standings-pts', String(pts(x)))] : []));
+			body.append(tr);
+		});
+		t.append(thead, body);
+		const scroll = node('div', 'mg-standings-scroll');
+		scroll.append(t);
+		wrap.append(node('h3', 'mg-entity-head mg-standings-head', 'Standings'), scroll);
+		wrap.addEventListener('click', () => listCard('confirmed'));
+		return wrap;
+	}
 	function drawLists() {
-		const sides = node('div', 'mg-entity-sides');
-		sides.append(...LISTS.map(listColumn));
+		const standing = standingsNow();
+		shownStandings = standing;
+		let sides;
+		if (standing) sides = standingsView();
+		else {
+			sides = node('div', 'mg-entity-sides');
+			sides.append(...LISTS.map(listColumn));
+		}
 		const box = document.getElementById('mg-entities'), view = viewSwitch();
-		box.classList.toggle('is-compact', compact);
+		view.hidden = standing;
+		box.classList.toggle('is-compact', compact && !standing);
 		if (view.parentNode !== box) box.prepend(view);   // left where it is once there: taken out and put back, its knob stops short
+		const enter = entryRow(), wasEnter = box.querySelector(':scope > .mg-enter-box');
+		if (standing) enter.hidden = true;   // nobody enters once it is under way (the live rule is open: STATUS §5)
+		if (wasEnter) wasEnter.replaceWith(enter); else box.prepend(enter);
 		const was = box.querySelector(':scope > .mg-entity-sides');
 		if (was) was.replaceWith(sides); else box.append(sides);
 	}
@@ -1576,13 +1768,15 @@
 		};
 	}
 	// The person a choice from personSearch makes, an account's rating read from
-	// their profile (the dots on onBox meanwhile); done(person) once ready
-	function makePerson(c, onBox, done) {
+	// their profile (the dots on onBox meanwhile); done(person) once ready; a
+	// failure said on statusTo (the card's, unless given)
+	function makePerson(c, onBox, done, statusTo) {
+		const to = statusTo || cardEls.status;
 		TDC.busy(onBox, (async () => {
 			const profile = await profileOf(c.player_id);
 			done({ key: c.player_id, player_id: c.player_id, walk_in: false, display_name: c.display_name, full_name: c.full_name,
 				avatar_path: c.avatar_path, rating: ratingOf(profile) });
-		})().catch((e) => TDC.error(AREA, 'the player\'s rating could not be read, so they were not added.', e, cardEls.status)), cardEls.status);
+		})().catch((e) => TDC.error(AREA, 'the player\'s rating could not be read, so they were not added.', e, to)), to);
 	}
 
 	// A list's card: its entries, a tap on a player sliding to their card and on
@@ -1598,7 +1792,8 @@
 	// new \"card\" to paste walk-ins text and the add button"): a name a line,
 	// a list's number or bullet in front taken off (Claude's: a list copied
 	// from a chat reads "1. Sipho"), blank lines and a name given twice
-	// dropped; Add puts each on this list as a walk-in, all kept at once. Someone already in is left out and named; a
+	// dropped; Add puts each on Interested as a walk-in, from either card (UV,
+	// 4 Dec: "When adding walk-ins, always add as interested"), all kept at once. Someone already in is left out and named; a
 	// name over 100 characters is left in the box to shorten.
 	function listCard(status) {
 		openCard(STATUS_NAME[status], listPage(status), null);
@@ -1702,11 +1897,11 @@
 			for (const name of names) {
 				if (name.length > 100) continue;
 				if (whereIs({ display_name: name })) { already.push(name); continue; }
-				adding.push({ key: newKey('walk-in'), kind: 'player', player_id: null, walk_in: true, display_name: name, full_name: null, avatar_path: null, rating: null, status, paid: false });
+				adding.push({ key: newKey('walk-in'), kind: 'player', player_id: null, walk_in: true, display_name: name, full_name: null, avatar_path: null, rating: null, status: 'interested', paid: false });
 			}
 			if (adding.length && !commit({ entries: entriesOf().concat(adding) }, cardEls.status)) return;
 			const said = [];
-			if (adding.length) said.push('Added ' + adding.length + (adding.length === 1 ? ' walk-in.' : ' walk-ins.'));
+			if (adding.length) said.push('Added ' + adding.length + (adding.length === 1 ? ' walk-in' : ' walk-ins') + ' to Interested.');
 			if (already.length) said.push('Already in: ' + already.join(', ') + '.');
 			if (long.length) said.push((long.length === 1 ? 'One name is' : long.length + ' names are') + ' over 100 characters: shorten ' + (long.length === 1 ? 'it' : 'them') + ' in the box.');
 			TDC.status(cardEls.status, said.join(' '), already.length || long.length ? '' : 'success');
@@ -1804,7 +1999,16 @@
 			return true;
 		};
 		const set = (fields) => change((list) => list.map((e) => (e.key === key ? Object.assign({}, e, fields) : e)));
-		paid.addEventListener('change', () => { if (!set({ paid: paid.checked })) paid.checked = !paid.checked; });
+		// Paid is always confirmed (UV, 4 Dec: "Paid should always be confirmed"):
+		// ticking it moves an interested or withdrawn entry to Confirmed
+		paid.addEventListener('change', () => {
+			const e = entryByKey(key), moving = paid.checked && e.status !== 'confirmed';
+			if (!set(paid.checked ? { paid: true, status: 'confirmed' } : { paid: false })) { paid.checked = !paid.checked; return; }
+			if (!moving) return;
+			if (!isTeam(e)) cardEls.title.textContent = STATUS_NAME.confirmed;
+			TDC.status(cardEls.status, entryName(e) + ' paid, so moved to Confirmed.', 'success');
+			drawActs();
+		});
 		function drawActs() {
 			const e = entryByKey(key);
 			const moves = Object.keys(STATUS_NAME).filter((s) => s !== e.status).map((s) => {
@@ -1812,9 +2016,11 @@
 				b.type = 'button';
 				b.dataset.noDots = '';   // kept in this browser at once: nothing to wait on
 				b.addEventListener('click', () => {
-					if (!set({ status: s })) return;
+					const wasPaid = !!entryByKey(key).paid && s !== 'confirmed';   // leaving Confirmed takes Paid off
+					if (!set(wasPaid ? { status: s, paid: false } : { status: s })) return;
+					if (wasPaid) paid.checked = false;
 					if (!isTeam(e)) cardEls.title.textContent = STATUS_NAME[s];
-					TDC.status(cardEls.status, entryName(e) + (s === 'withdrawn' ? ' withdrew.' : ' moved to ' + STATUS_NAME[s] + '.'), 'success');
+					TDC.status(cardEls.status, entryName(e) + (s === 'withdrawn' ? ' withdrew.' : ' moved to ' + STATUS_NAME[s] + '.') + (wasPaid ? ' Paid taken off.' : ''), 'success');
 					drawActs();
 				});
 				return b;
@@ -1822,8 +2028,8 @@
 			const remove = node('button', 'btn btn-danger btn-sm', 'Remove');
 			remove.type = 'button';
 			remove.dataset.noDots = '';
-			// Off the tournament entirely; on the real page someone who has played is
-			// withdrawn instead (the rule entries follow)
+			// Off the tournament entirely, whatever they have played (UV, 4 Dec:
+			// "Delete outright")
 			remove.addEventListener('click', () => {
 				if (!change((list) => list.filter((x) => x.key !== key))) return;
 				turnCard(STATUS_NAME[from], listPage(from), -1);
@@ -1834,6 +2040,105 @@
 		return box;
 	}
 
+	// An entry's fields changed, kept and the page drawn again; false if not kept
+	function changeEntry(key, fn) {
+		if (!commit(withEntries((list) => list.map((e) => (e.key === key ? fn(Object.assign({}, e)) : e))), cardEls.status)) return false;
+		drawEntities();
+		return true;
+	}
+	// Connecting a walk-in to an account (UV, 4 Dec: "connect account to walk-in
+	// should be done on the player pop-up"), as the live Entrants does it
+	// (tournaments.md, "Walk-ins from Entrants, and connecting them"): the
+	// director asks and the account's owner accepts. A search for accounts, a
+	// tap asking that person; then who was asked, "Waiting for them to accept"
+	// and Cancel the request. The sandbox cannot accept for them, so a request
+	// stays waiting (kept as the entry's asked).
+	function connectBox(key) {
+		const box = node('div', 'mg-add-box mg-connect');
+		function draw() {
+			const e = entryByKey(key);
+			if (!e) return;
+			if (e.asked) {
+				const row = personRow('mg-official mg-connect-asked', face(e.asked.avatar_path, e.asked.display_name), e.asked.display_name, 'Asked to connect · waiting for them to accept');
+				const cancel = node('button', 'btn btn-secondary btn-sm', 'Cancel the request');
+				cancel.type = 'button';
+				cancel.dataset.noDots = '';
+				cancel.addEventListener('click', () => {
+					if (!changeEntry(key, (x) => { delete x.asked; return x; })) return;
+					TDC.status(cardEls.status, 'Request cancelled.', 'success');
+					TDC.cardResize(cardDlg, draw);
+				});
+				box.replaceChildren(node('p', 'mg-add-head', 'Connect an account'), row, cancel);
+				return;
+			}
+			const form = div('<div class="field mg-add"><label for="mg-connect-search">Connect an account</label>' +
+				'<input type="search" id="mg-connect-search" autocomplete="off" maxlength="100" placeholder="Search by name"></div>' +
+				'<div class="player-pick"><div class="pick-results"></div></div>');
+			box.replaceChildren(...form.childNodes);
+			const search = box.querySelector('input'), results = box.querySelector('.pick-results');
+			personSearch(search, results, (c) => {
+				const at = whereIs(c);
+				if (at) { TDC.status(cardEls.status, alreadyIn(at), ''); return; }
+				if (!changeEntry(key, (x) => Object.assign(x, { asked: { player_id: c.player_id, display_name: c.display_name, avatar_path: c.avatar_path } }))) return;
+				TDC.status(cardEls.status, 'Asked ' + c.display_name + ' to connect. They are told, and accept from their own account.', 'success');
+				TDC.cardResize(cardDlg, draw);
+			});
+		}
+		draw();
+		return box;
+	}
+	// Buying in again (UV, 4 Dec: "so should the second buy in. Second buy-in
+	// should be on by default and no setting needed"), as the live Entrants'
+	// (tournament-formats.md §8): Buy in again on a confirmed player once a
+	// match is started, in a draw that knocks people out (nobody is knocked out
+	// of a table alone); each buy-in its badge ("2nd buy-in"), its own Paid and
+	// a cross; no limit, the director's call. It records only: the player is
+	// put back on the draw by dragging them onto a place. Null where there is
+	// nothing to show.
+	const knocksOut = () => isKnockout() || isGroups() || (isRoundRobin() && !!formatOptions().knockout_top);
+	function buyInBox(key) {
+		const e0 = entryByKey(key);
+		if (!e0 || isTeam(e0) || !((e0.buy_ins || []).length || (e0.status === 'confirmed' && playStarted() && knocksOut()))) return null;
+		const box = node('div', 'mg-buy-ins');
+		function draw() {
+			const e = entryByKey(key), list = e.buy_ins || [];
+			box.replaceChildren(...list.map((b, i) => {
+				const row = node('div', 'mg-buy-in');
+				row.append(node('span', 'badge mg-buy-in-badge', ORDINAL(i + 2) + ' buy-in'));
+				const pid = 'mg-buy-paid-' + i;
+				const paidBox = div('<label for="' + pid + '">Paid</label><input type="checkbox" id="' + pid + '">');
+				paidBox.className = 'mg-captain';
+				const tick = paidBox.querySelector('input');
+				tick.checked = !!b.paid;
+				tick.addEventListener('change', () => {
+					if (!changeEntry(key, (x) => Object.assign(x, { buy_ins: x.buy_ins.map((y, j) => (j === i ? Object.assign({}, y, { paid: tick.checked }) : y)) }))) tick.checked = !tick.checked;
+				});
+				const cross = node('button', 'mg-remove');
+				cross.type = 'button';
+				cross.setAttribute('aria-label', 'Remove the ' + ORDINAL(i + 2) + ' buy-in');
+				cross.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+				cross.addEventListener('click', () => {
+					if (!confirm('Remove the ' + ORDINAL(i + 2) + ' buy-in? The draw is not changed.')) return;
+					if (changeEntry(key, (x) => Object.assign(x, { buy_ins: x.buy_ins.filter((y, j) => j !== i) }))) TDC.cardResize(cardDlg, draw);
+				});
+				row.append(paidBox, cross);
+				return row;
+			}));
+			if (e.status === 'confirmed' && playStarted() && knocksOut()) {
+				const again = node('button', 'btn btn-secondary btn-sm mg-buy-again', 'Buy in again');
+				again.type = 'button';
+				again.dataset.noDots = '';
+				again.addEventListener('click', () => {
+					if (!changeEntry(key, (x) => Object.assign(x, { buy_ins: (x.buy_ins || []).concat({ paid: false, at: Date.now() }) }))) return;
+					TDC.status(cardEls.status, entryName(entryByKey(key)) + ' has bought in again. Put them back on the draw by dragging them onto a place.', 'success');
+					TDC.cardResize(cardDlg, draw);
+				});
+				box.append(again);
+			}
+		}
+		draw();
+		return box;
+	}
 	// A player's card, slid to from a list's card (from: that list, where Back
 	// returns): the picture large with the rating badge (none for a walk-in), the
 	// display name and the player's name, the star as the profile draws it
@@ -1856,6 +2161,9 @@
 		q('.mg-player-name').textContent = p.display_name;
 		q('.mg-player-full').textContent = personSub(p);
 		page.append(entryControls(key, from));
+		if (p.walk_in) page.append(connectBox(key));
+		const buyIns = buyInBox(key);
+		if (buyIns) page.append(buyIns);
 		// The star and a fresh rating from the profile, the dots on the star's place
 		// meanwhile; a walk-in has no profile to read
 		const starBox = q('.mg-player-star');
@@ -2278,8 +2586,50 @@
 		b.type = 'button';
 		b.dataset.noDots = '';   // a tap waits on nothing
 		b.setAttribute('aria-label', name + ': ' + ruleSaid(roundRule(rk)) + '. Set the whole round');
-		b.addEventListener('click', () => ruleCard(name, roundRule(rk), ruleOfEvent(), (r) => keepRule('round_rules', rk, r, ruleOfEvent())));
+		b.addEventListener('click', () => ruleCard(name, roundRule(rk), ruleOfEvent(), (r) => keepRule('round_rules', rk, r, ruleOfEvent()), roundMatches(rk)));
 		return b;
+	}
+	// A round's matches added by hand, in its card (UV, 4 Dec: "adding/managing
+	// matches in a round can sit in the round pop-up"), as the live + Match
+	// (tdc_add_fixture): a drawn knockout's round (winners' side or a Plate),
+	// each added match with a cross, then Add a match, kept at once. An added
+	// match starts empty: players are dragged onto it, and its place dragged
+	// onto one in a later round sends its winner there (live: "the page prompts
+	// for the arrow"). Null for any other round.
+	function roundMatches(rk) {
+		if (!DRAWN || !/^[kp]\d+$/.test(rk)) return null;
+		const box = node('div', 'mg-round-matches');
+		function draw() {
+			const ids = drawAdded()[rk] || [];
+			const rows = ids.map((id) => {
+				const mk = rk + '-' + id, m = SRC.get(mk), sd = m ? sidesOf(mk) : [{ wait: 'Empty' }, { wait: 'Empty' }];
+				const row = personRow('mg-official', node('span', 'mg-face', String(id + 1)), m ? m.title.split(' · ').pop() : 'Match ' + (id + 1), sd.map(sideSaid).join(' v '));
+				const cross = node('button', 'mg-remove');
+				cross.type = 'button';
+				cross.setAttribute('aria-label', 'Remove match ' + (id + 1));
+				cross.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+				cross.addEventListener('click', () => {
+					if ((sd[0].key || sd[1].key || results()[mk]) && !confirm('Remove match ' + (id + 1) + '? Its players come out of it, and any score with them.')) return;
+					const wires = Object.assign({}, drawWires()), all = Object.assign({}, results());
+					clearForward(all, mk, wires);
+					for (const k of Object.keys(wires)) if (k.startsWith(mk + ':') || wires[k].of === mk) delete wires[k];   // a place it fed goes back to where the draw put it
+					const added = Object.assign({}, drawAdded(), { [rk]: ids.filter((x) => x !== id) });
+					if (keepPlay({ draw: withDraw({ wires, added }), results: all }, cardEls.status)) TDC.cardResize(cardDlg, draw);
+				});
+				row.append(cross);
+				return row;
+			});
+			const add = actButton('btn-secondary btn-sm', 'Add a match', () => {
+				const next = Math.max(-1, ...[...SRC.values()].filter((m) => m.rk === rk).map((m) => m.i)) + 1;
+				const added = Object.assign({}, drawAdded(), { [rk]: ids.concat(next) });
+				if (!keepPlay({ draw: withDraw({ added }) }, cardEls.status)) return;
+				TDC.status(cardEls.status, 'Match ' + (next + 1) + ' added. Drag players onto it, then drag it onto a place in a later round to send its winner there.', 'success');
+				TDC.cardResize(cardDlg, draw);
+			});
+			box.replaceChildren(node('p', 'mg-add-head', 'Matches added to this round'), ...(rows.length ? rows : [node('p', 'muted mg-entry-none', 'None.')]), add);
+		}
+		draw();
+		return box;
 	}
 	// The rule all of a round's matches (their places, idx) play, or null
 	function sharedRule(rk, idx) {
@@ -2302,7 +2652,9 @@
 		if (mk) {
 			const sd = sidesOf(mk), res = resultOf(mk, sd), out = outcome(mk);
 			b.classList.add('has-sides');
-			b.append(sideView(sd[0], at, res, out, 'home'), sideView(sd[1], at == null ? null : at + 1, res, out, 'away'));
+			b.append(sideView(sd[0], at, res, out, 'home', mk), sideView(sd[1], at == null ? null : at + 1, res, out, 'away', mk));
+			const table = boxTable(mk);
+			if (table) b.append(node('span', 'mg-match-table', table));
 			b.setAttribute('aria-label', title + '. ' + sd.map((x) => sideSaid(x)).join(' v ') + (res && res.started ? ', ' + res.home + ' to ' + res.away : '') + '. Open the match');
 			b.addEventListener('click', () => matchCard(mk));
 			return b;
@@ -2334,15 +2686,16 @@
 	function placeLane(grid, cols, headRow, bodyRow) {
 		cols.forEach((c, n) => {
 			const fed = n > 0 && cols[n - 1].join !== 'none';
-			const shared = sharedRule(c.rk, c.slots.flatMap((x, i) => x.kind === 'match' ? [i] : []));
+			const shared = sharedRule(c.rk, c.slots.flatMap((x, i) => x.kind === 'match' ? [x.i != null ? x.i : i] : []));
 			const head = roundHead(c.rk, c.name, shared), col = node('div', fed ? 'mg-round is-fed' : 'mg-round');
+			const own = c.slots.filter((x) => !x.added), added = c.slots.filter((x) => x.added);
 			head.style.gridColumn = col.style.gridColumn = String(n + 1);
 			head.style.gridRow = String(headRow);
 			col.style.gridRow = String(bodyRow);
-			const per = c.join === 'pair' && c.slots.length > 1 ? 2 : 1;
+			const per = c.join === 'pair' && own.length > 1 ? 2 : 1;
 			const end = c.join === 'none' || (c.join === 'pair' && per === 1);
-			for (let p = 0; p < c.slots.length; p += per) {
-				const group = c.slots.slice(p, p + per), gone = group.every((x) => x.kind === 'gone');
+			for (let p = 0; p < own.length; p += per) {
+				const group = own.slice(p, p + per), gone = group.every((x) => x.kind === 'gone');
 				const pair = node('div', 'mg-pair' + (end ? ' is-final' : c.join === 'straight' ? ' is-straight' : '') + (gone ? ' is-gone' : ''));
 				group.forEach((x, k) => {
 					const box = node('div', 'mg-slot' + (x.kind === 'gone' ? ' is-gone' : '') + (x.unfed ? ' is-unfed' : ''));
@@ -2350,6 +2703,12 @@
 					else if (x.kind === 'match') box.append(matchBox(c.rk, p + k, c.name, x.from, !!shared, x.mk, x.at));
 					pair.append(box);
 				});
+				col.append(pair);
+			}
+			for (const x of added) {   // an added match, no line into it or out of it
+				const pair = node('div', 'mg-pair is-final is-added'), box = node('div', 'mg-slot is-unfed');
+				box.append(matchBox(c.rk, x.i, c.name, null, !!shared, x.mk, null));
+				pair.append(box);
 				col.append(pair);
 			}
 			grid.append(head, col);
@@ -2408,6 +2767,13 @@
 				}
 				return x;
 			});
+			// The matches added to the round in its card, under its own, empty
+			// till players are put in them
+			if (drawn) for (const id of drawAdded()[wk(r)] || []) {
+				const mk = wk(r) + '-' + id;
+				reg(mk, [{ open: true }, { open: true }], short(r) + ' ' + (id + 1), name + ' · Match ' + (id + 1), wk(r), id, name);
+				slots.push({ kind: 'match', mk, at: null, added: true, i: id });
+			}
 			cols.push({ rk: wk(r), name, slots, join: f > 1 ? 'pair' : double ? 'straight' : 'none' });
 		}
 		if (!double) {
@@ -2464,8 +2830,8 @@
 		}
 		const lcols = lost.map((slots, k) => ({ rk: 'l' + (k + 1), name: k + 1 === lr ? 'Losers\u2019 final' : 'Losers\u2019 R' + (k + 1), slots, join: k + 1 < lr && (k + 1) % 2 === 0 ? 'pair' : 'straight' }));
 		if (drawn) {
-			reg('gf-0', [{ of: 'k1-0', win: true }, { of: 'l' + lr + '-0', win: true }], 'GF', 'Grand final · Match 1', 'gf', 0, 'Grand final');
-			if (o.grand_final_reset) reg('gr-0', null, 'Reset', 'Grand final reset · Match 1', 'gr', 0, 'Grand final reset');
+			reg('gf-0', [{ of: 'k1-0', win: true }, { of: 'l' + lr + '-0', win: true }], 'DL', 'Double Life · Match 1', 'gf', 0, 'Double Life');
+			if (o.grand_final_reset) reg('gr-0', null, 'Reset', 'Double Life reset · Match 1', 'gr', 0, 'Double Life reset');
 		}
 		return [doubleOf(cols, lcols, o.grand_final_reset, drawn)];
 	}
@@ -2518,8 +2884,8 @@
 	// reset, when on, straight on from the Grand final.
 	function doubleOf(cols, lcols, reset, drawn) {
 		if (roundsView) {
-			return roundsOf([...cols, ...lcols, { rk: 'gf', name: 'Grand final', slots: [{ kind: 'match', mk: drawn ? 'gf-0' : null }] }]
-				.concat(reset ? [{ rk: 'gr', name: 'Grand final reset', slots: [{ kind: 'match', from: 'If needed', mk: drawn ? 'gr-0' : null }] }] : []));
+			return roundsOf([...cols, ...lcols, { rk: 'gf', name: 'Double Life', slots: [{ kind: 'match', mk: drawn ? 'gf-0' : null }] }]
+				.concat(reset ? [{ rk: 'gr', name: 'Double Life reset', slots: [{ kind: 'match', from: 'If needed', mk: drawn ? 'gr-0' : null }] }] : []));
 		}
 		const k = cols.length, L = lcols.length, grid = node('div', 'mg-bracket is-double');
 		grid.style.setProperty('--mg-rounds', L + 1 + (reset ? 1 : 0));
@@ -2535,22 +2901,22 @@
 		line.style.gridRow = '3';
 		grid.append(line);
 		placeLane(grid, lcols, 4, 5);
-		const gfHead = roundHead('gf', 'Grand final', matchRule('gf', 0));
+		const gfHead = roundHead('gf', 'Double Life', matchRule('gf', 0));
 		gfHead.style.gridColumn = String(L + 1);
 		gfHead.style.gridRow = '1';
 		const gf = node('div', 'mg-round is-fed mg-gf');
 		gf.style.gridColumn = String(L + 1);
 		gf.style.gridRow = '2 / 6';
 		const top = node('div', 'mg-gf-top'), pair = node('div', 'mg-pair' + (reset ? ' is-straight' : ' is-final')), slotBox = node('div', 'mg-slot');
-		slotBox.append(matchBox('gf', 0, 'Grand final', null, true, drawn ? 'gf-0' : null));
+		slotBox.append(matchBox('gf', 0, 'Double Life', null, true, drawn ? 'gf-0' : null));
 		pair.append(slotBox);
 		top.append(pair);
 		gf.append(top, node('div', 'mg-gf-mid'), node('div', 'mg-gf-end'));
 		grid.append(gfHead, gf);
 		if (reset) {
-			const head = roundHead('gr', 'Grand final reset', matchRule('gr', 0)), col = node('div', 'mg-round is-fed');
+			const head = roundHead('gr', 'Double Life reset', matchRule('gr', 0)), col = node('div', 'mg-round is-fed');
 			const p = node('div', 'mg-pair is-final'), b = node('div', 'mg-slot');
-			b.append(matchBox('gr', 0, 'Grand final reset', 'If needed', true, drawn ? 'gr-0' : null));
+			b.append(matchBox('gr', 0, 'Double Life reset', 'If needed', true, drawn ? 'gr-0' : null));
 			p.append(b);
 			col.append(p);
 			head.style.gridColumn = col.style.gridColumn = String(L + 2);
@@ -2832,7 +3198,7 @@
 			const shared = sharedRule(c.rk, c.slots.flatMap((x, i) => (x.kind === 'match' ? [i] : [])));
 			const round = node('div', 'mg-rounds-round');
 			round.append(roundHead(c.rk, c.name, shared));
-			for (const [x, i] of shown) round.append(x.kind === 'bye' ? (x.mk ? byeBox(x.mk, x.at) : byeWords(x.from)) : matchBox(c.rk, i, c.name, x.from, !!shared, x.mk, x.at));
+			for (const [x, i] of shown) round.append(x.kind === 'bye' ? (x.mk ? byeBox(x.mk, x.at) : byeWords(x.from)) : matchBox(c.rk, x.i != null ? x.i : i, c.name, x.from, !!shared, x.mk, x.at));
 			list.append(round);
 		}
 		return list;
@@ -2909,7 +3275,8 @@
 		view.hidden = !parts.some((x) => x.classList && ['mg-bracket', 'mg-rounds', 'mg-robin'].some((k) => x.classList.contains(k)));
 		for (const old of [...box.children]) if (old !== view) old.remove();
 		if (view.parentNode !== box) box.prepend(view);   // left where it is once there: taken out and put back, its knob stops short
-		box.append(...parts);
+		const strip = tablesStrip();
+		box.append(...(strip ? [strip] : []), ...parts);
 	}
 	/* ---------- The draw (UV, 4 Dec) ----------
 	   "clicking in the empty space on the bracket should bring up the pop-up for
@@ -2966,8 +3333,10 @@
 		else for (const k of late) places[places.indexOf(null)] = k;
 		return places;
 	}
-	function keepDraw(places, statusTo, more) {
-		if (!commit(Object.assign({ draw: places ? { places } : null }, more || {}), statusTo)) return false;
+	// keep: the draw's other parts (its hand changes, the knockout made) kept;
+	// else a new draw, as a shuffle or a fill makes one
+	function keepDraw(places, statusTo, more, keep) {
+		if (!commit(Object.assign({ draw: places ? (keep ? withDraw({ places }) : { places }) : null }, more || {}), statusTo)) return false;
 		redrawMatches();
 		return startArrivals(statusTo);
 	}
@@ -3006,6 +3375,8 @@
 		if (!src || src.none) return NONE;
 		if ('place' in src) { const list = src.from || DRAWN, k = list && list[src.place]; return k ? { key: k } : NONE; }
 		if ('pool' in src) return poolSide(src);   // a knockout place filled from a table
+		if (src.open) return { wait: 'Empty' };    // an added match's place, before anybody is put in it
+		if ('key' in src) return entryByKey(src.key) ? { key: src.key } : { wait: 'Empty' };   // placed by hand
 		const o = outcome(src.of);
 		return src.win ? o.winner : o.loser;
 	}
@@ -3018,9 +3389,243 @@
 		else if (mk === 'gr-0') {
 			const g = outcome('gf-0'), gs = sidesOf('gf-0');
 			out = !g.done ? [{ wait: 'If needed' }, { wait: 'If needed' }] : g.winner.key && g.winner.key === gs[0].key ? [NONE, NONE] : gs;
-		} else out = m.srcs.map(sideOf);
+		} else out = m.srcs.map((s, j) => sideOf(wireAt(mk, j) || s));
 		MEMO.set(mk, out);
 		return out;
+	}
+	/* The draw changed by hand (UV, 4 Dec: "allow move anywhere in the draw via
+	   drag and drop"; "adding/managing matches in a round can sit in the round
+	   pop-up"), as the live draw does it (tournaments.md, "Dragging players
+	   onto the draw", "Editing a draw that is already running"): a match's
+	   place keeps where the draw puts it, unless draw.wires says otherwise,
+	   keyed "<match>:<0|1>": { key } a player placed there by hand, or { of,
+	   win } the winner (or loser) of another match. draw.added: each round's
+	   matches added in its card, by number, starting empty ({ open }). The
+	   bracket's lines stay where the draw draws them (Claude's): a place moved
+	   says "Winner of …" in words. */
+	const drawWires = () => (event.draw && event.draw.wires && typeof event.draw.wires === 'object' ? event.draw.wires : {});
+	const drawAdded = () => (event.draw && event.draw.added && typeof event.draw.added === 'object' ? event.draw.added : {});
+	const wireAt = (mk, j) => drawWires()[mk + ':' + j] || null;
+	const srcAt = (mk, j, wires) => { const m = SRC.get(mk), w = (wires || drawWires())[mk + ':' + j]; return w || (m && m.srcs ? m.srcs[j] : NONE); };
+	// The matches a match's winner or loser goes on to
+	function fedBy(mk, wires) {
+		const out = [];
+		for (const [k, m] of SRC) {
+			if (!m.srcs) { if (k === 'gr-0' && mk === 'gf-0') out.push(k); continue; }
+			if ([0, 1].some((j) => srcAt(k, j, wires).of === mk)) out.push(k);
+		}
+		return out;
+	}
+	// Every match a match leads on to, however far
+	function downstream(mk, wires) {
+		const seen = new Set(), todo = [mk];
+		while (todo.length) for (const n of fedBy(todo.pop(), wires)) if (!seen.has(n)) { seen.add(n); todo.push(n); }
+		return seen;
+	}
+	const settledResult = (r) => !!(r && (r.award || r.published));
+	// A match's result taken out of all, and whatever it put through out of
+	// later rounds (the live private.tdc_clear_fixture_forward)
+	function clearForward(all, mk, wires, seen) {
+		seen = seen || new Set();
+		if (seen.has(mk)) return;
+		seen.add(mk);
+		delete all[mk];
+		for (const n of fedBy(mk, wires)) if (all[n]) clearForward(all, n, wires, seen);
+	}
+	// The draw and the results changed together, kept and drawn, then what is
+	// ready started
+	function keepPlay(changes, statusTo) {
+		if (!commit(changes, statusTo)) return false;
+		redrawMatches();
+		return startArrivals(statusTo);
+	}
+	const withDraw = (fields) => Object.assign({}, event.draw || {}, fields);
+	// Clear result, as the live draw's (tdc_clear_fixture_result; UV, 4 Dec:
+	// "should be same as live site"): a place filled by hand goes back to
+	// where the draw put it; each match that sent a player here with a result
+	// reopens at 0–0 (started, its score a draft), its result and whatever it
+	// put through taken out of later rounds; where nothing before it had a
+	// result (a first round, a group), its own result and what it put through.
+	// Nothing moves on again until a score is entered.
+	function clearSteps(mk) {
+		const wires = Object.assign({}, drawWires()), all = Object.assign({}, results());
+		for (const j of [0, 1]) { const w = wires[mk + ':' + j]; if (w && 'key' in w) delete wires[mk + ':' + j]; }
+		let reopened = 0;
+		for (const j of [0, 1]) {
+			const s = srcAt(mk, j, wires);
+			if (!s || !s.of || !settledResult(resultOf(s.of, sidesOf(s.of)))) continue;
+			const sd = sidesOf(s.of);
+			for (const n of fedBy(s.of, wires)) clearForward(all, n, wires);
+			all[s.of] = { sides: [sd[0].key, sd[1].key], started: true, home: 0, away: 0, lag: null, published: false, award: null };
+			reopened++;
+		}
+		if (!reopened) clearForward(all, mk, wires);
+		return { draw: withDraw({ wires }), results: all, reopened };
+	}
+	// Whether Clear result has anything to do: a result, a player placed by
+	// hand, or a match before it with a result
+	function clearable(mk) {
+		const sd = sidesOf(mk);
+		if (resultOf(mk, sd)) return true;
+		return [0, 1].some((j) => { const w = wireAt(mk, j), s = srcAt(mk, j); return (w && 'key' in w) || (s && s.of && settledResult(resultOf(s.of, sidesOf(s.of)))); });
+	}
+	// The winning score for a match moved through by hand, from its own rule
+	// (the live tdc_move_through): race to N, N–0; best of N, more than half;
+	// anything else 1–0
+	function throughScore(mk) {
+		const m = SRC.get(mk), r = matchRule(m.rk, m.i);
+		return r.win_type === 'race_to' ? r.target : r.win_type === 'best_of' ? Math.floor(r.target / 2) + 1 : 1;
+	}
+	/* Tables (UV, 4 Dec: "Build 1, 2, 3, 4, 5 and 6"), as the live draw's
+	   (tournaments.md, "Tables", "Tables set in advance"): the tables in use,
+	   event.tables, set on the Venues card (tables belong to a venue); a
+	   match's table set by hand, draw.tables (a number, or 'none': no table,
+	   held), else handed out, draw.auto. A match holds a table while both its
+	   players are known and it is not finished; tables are handed out after
+	   every change (redrawMatches), the first free one to each match waiting,
+	   by round then place; a match being played keeps its table; one set in
+	   advance takes its table back once its match is ready, from a match not
+	   started, and waits for one being played. A finished match keeps its
+	   number ("Played on table n"). */
+	const tablesOf = () => (Array.isArray(event.tables) ? event.tables.filter((n) => Number.isInteger(n) && n >= 1 && n <= 999) : []);
+	// "1-6, 9" into [1..6, 9]: { list } or { error }
+	function parseTables(text) {
+		const out = new Set();
+		for (const part of String(text || '').split(',').map((x) => x.trim()).filter(Boolean)) {
+			const m = /^(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?$/.exec(part);
+			if (!m) return { error: '“' + part + '” is not a table number or a range such as 1-8.' };
+			const a = Number(m[1]), b = m[2] ? Number(m[2]) : a;
+			if (a < 1 || b > 999 || b < a) return { error: 'Tables are numbered 1 to 999, a range low to high (1-8).' };
+			for (let n = a; n <= b; n++) out.add(n);
+			if (out.size > 99) return { error: 'A tournament uses 99 tables at most.' };
+		}
+		return { list: [...out].sort((x, y) => x - y) };
+	}
+	// [1..6, 9] as "1-6, 9"
+	function formatTables(list) {
+		const runs = [];
+		for (const n of list) { const last = runs[runs.length - 1]; if (last && n === last[1] + 1) last[1] = n; else runs.push([n, n]); }
+		return runs.map(([a, b]) => (a === b ? String(a) : a + '-' + b)).join(', ');
+	}
+	const tableSet = () => (event.draw && event.draw.tables && typeof event.draw.tables === 'object' ? event.draw.tables : {});
+	const tableAuto = () => (event.draw && event.draw.auto && typeof event.draw.auto === 'object' ? event.draw.auto : {});
+	const readyMatch = (mk) => { const sd = sidesOf(mk); return !!(sd[0].key && sd[1].key); };
+	const finishedMatch = (mk) => settledResult(resultOf(mk, sidesOf(mk)));
+	const holdsTable = (mk) => readyMatch(mk) && !finishedMatch(mk);
+	const playingMatch = (mk) => { const r = resultOf(mk, sidesOf(mk)); return !!(r && r.started && !settledResult(r)); };
+	// The table a match is on or will be: set by hand, else handed out; null for none
+	function tableOf(mk, set, auto) {
+		const s = (set || tableSet())[mk];
+		if (s === 'none') return null;
+		if (Number.isInteger(s)) return s;
+		const a = (auto || tableAuto())[mk];
+		return Number.isInteger(a) ? a : null;
+	}
+	// Who has each table now: a match being played first, then one ready
+	function tableUse() {
+		const use = new Map(), keys = [...SRC.keys()].filter(holdsTable);
+		for (const pass of [true, false]) for (const mk of keys) {
+			if (playingMatch(mk) !== pass) continue;
+			const t = tableOf(mk);
+			if (t != null && !use.has(t)) use.set(t, mk);
+		}
+		return use;
+	}
+	// The tables handed out again: the new draw.auto, or null when unchanged
+	function assignTables() {
+		if (!DRAWN) return null;
+		const list = tablesOf(), set = tableSet(), was = tableAuto(), auto = {}, keys = [...SRC.keys()];
+		for (const mk of keys) {
+			const a = was[mk];
+			if (!Number.isInteger(a)) continue;
+			if (finishedMatch(mk)) auto[mk] = a;   // played on it
+			else if (holdsTable(mk) && set[mk] === undefined && (playingMatch(mk) || list.includes(a))) auto[mk] = a;
+		}
+		const taken = new Map(), claim = (n, mk) => { if (!taken.has(n)) taken.set(n, mk); };
+		for (const mk of keys) if (holdsTable(mk) && playingMatch(mk)) { const t = tableOf(mk, set, auto); if (t != null) claim(t, mk); }
+		for (const mk of keys) if (holdsTable(mk) && !playingMatch(mk) && Number.isInteger(set[mk])) claim(set[mk], mk);
+		for (const mk of keys) {
+			if (!holdsTable(mk) || playingMatch(mk) || set[mk] !== undefined || !Number.isInteger(auto[mk])) continue;
+			if (taken.has(auto[mk]) && taken.get(auto[mk]) !== mk) delete auto[mk]; else claim(auto[mk], mk);   // taken back by one set in advance
+		}
+		for (const mk of keys) {
+			if (!holdsTable(mk) || set[mk] !== undefined || Number.isInteger(auto[mk])) continue;
+			const free = list.find((n) => !taken.has(n));
+			if (free == null) break;
+			auto[mk] = free;
+			claim(free, mk);
+		}
+		return JSON.stringify(auto) === JSON.stringify(was) ? null : auto;
+	}
+	const pairSaid = (mk) => sidesOf(mk).map(sideSaid).join(' v ');
+	// On a match's box, for everybody: its table while it is to be played or
+	// being played, or set in advance; waiting for one
+	function boxTable(mk) {
+		const set = tableSet()[mk], t = tableOf(mk), list = tablesOf();
+		if (finishedMatch(mk)) return null;
+		if (!readyMatch(mk)) return Number.isInteger(set) ? 'Table ' + set + ' · set in advance' : null;
+		if (set === 'none') return null;
+		if (t != null) return tableUse().get(t) === mk ? 'Table ' + t : 'Waiting for table ' + t;
+		return list.length ? 'Waiting for a table' : null;
+	}
+	// In its card, as the live Tables page says it
+	function cardTable(mk) {
+		const set = tableSet()[mk], t = tableOf(mk), list = tablesOf();
+		if (finishedMatch(mk)) return t != null ? 'Played on table ' + t + '.' : 'Finished.';
+		if (set === 'none') return 'No table: held.';
+		if (t != null) {
+			if (!readyMatch(mk)) return 'Table ' + t + ' · set in advance.';
+			const holder = tableUse().get(t);
+			if (holder && holder !== mk) return 'Table ' + t + ' · waiting for it: in use by ' + pairSaid(holder) + '.';
+			return 'Table ' + t + (Number.isInteger(set) ? ' · set by you.' : '.');
+		}
+		return list.length ? 'Waiting for the first available table from tables: ' + formatTables(list) + '.' : 'No tables set yet. They are set on the Venues card.';
+	}
+	// A match put on a table (n), or on Auto ('auto') or No table ('none'),
+	// kept at once; a table another ready match has asks to swap the two
+	function setTable(mk, n, statusTo) {
+		const set = Object.assign({}, tableSet()), auto = Object.assign({}, tableAuto());
+		if (n === 'auto') delete set[mk];
+		else if (n === 'none') { set[mk] = 'none'; delete auto[mk]; }
+		else {
+			if (!(event.venues || []).length) { TDC.status(statusTo, 'Tables belong to a venue, and this tournament is not played at one yet. Set where it is played first.', ''); return false; }
+			const other = tableUse().get(n);
+			if (other && other !== mk && holdsTable(mk)) {
+				if (!confirm('Table ' + n + ' is in use: ' + pairSaid(other) + '. Swap the two matches’ tables?')) return false;
+				const mine = tableOf(mk);
+				delete auto[other];
+				if (mine != null) set[other] = mine; else delete set[other];
+			}
+			set[mk] = n;
+			delete auto[mk];
+		}
+		if (!commit({ draw: withDraw({ tables: set, auto }) }, statusTo)) return false;
+		redrawMatches();
+		return true;
+	}
+	// The tables above the draw, for everybody (Claude's, UV: "Build … 4"):
+	// each table and what is on it, or free, a tap opening its match; a match
+	// dragged onto one is put on it (setTable); under them what is free and
+	// how many wait
+	function tablesStrip() {
+		const list = tablesOf();
+		if (!DRAWN || !list.length) return null;
+		const use = tableUse(), box = node('div', 'mg-tables');
+		const row = node('div', 'mg-tables-row');
+		for (const n of list) {
+			const mk = use.get(n), b = node('button', 'mg-table-box' + (mk ? (playingMatch(mk) ? ' is-playing' : ' is-ready') : ' is-free'));
+			b.type = 'button';
+			b.dataset.noDots = '';
+			b.dataset.table = String(n);
+			b.append(node('span', 'mg-table-no', String(n)), node('span', 'mg-table-on', mk ? pairSaid(mk) : 'Free'));
+			b.setAttribute('aria-label', 'Table ' + n + ': ' + (mk ? pairSaid(mk) + (playingMatch(mk) ? ', playing' : ', ready') + '. Open the match' : 'free'));
+			if (mk) b.addEventListener('click', () => matchCard(mk));
+			row.append(b);
+		}
+		const waiting = [...SRC.keys()].filter((mk) => holdsTable(mk) && tableSet()[mk] !== 'none' && (tableOf(mk) == null || use.get(tableOf(mk)) !== mk)).length;
+		const free = list.filter((n) => !use.has(n));
+		box.append(row, node('p', 'hint mg-tables-line', 'Free now: ' + (free.length ? formatTables(free) : 'none') + ' · Waiting for a table: ' + waiting));
+		return box;
 	}
 	// The result kept for a match, while the same two are in it
 	function resultOf(mk, sd) {
@@ -3052,13 +3657,16 @@
 	// W/O to the one awarded it, 0 to the other); nobody yet: who will come, or Bye, in grey. A
 	// first-round place (at) is one to drag a player from or to, until its match
 	// is started.
-	function sideView(x, at, r, o, side) {
+	// mk: its match, so any place can be dragged (a player, or a place waiting
+	// for one: it stands for whoever comes out of its match) and dropped on
+	function sideView(x, at, r, o, side, mk) {
 		const e = x.key ? entryByKey(x.key) : null;
 		const row = node('span', 'mg-side' + (e ? '' : ' is-open'));
 		if (at != null) row.dataset.place = String(at);
+		if (mk) { row.dataset.mk = mk; row.dataset.slot = side === 'home' ? '0' : '1'; }
+		if (mk && (e || x.wait)) row.dataset.drag = '';
 		if (!e) { row.append(node('span', 'mg-side-name', x.wait || 'Bye')); return row; }
 		row.dataset.key = x.key;
-		if (at != null && !r) row.dataset.drag = '';
 		const pic = node('span', 'mg-side-pic');
 		pic.append(isTeam(e) ? teamFace(e) : face(e.avatar_path, e.display_name));
 		row.append(pic, node('span', 'mg-side-name', shortName(e)));
@@ -3073,7 +3681,7 @@
 	// A drawn bye: its player and the empty place, which a player can be dragged into
 	function byeBox(mk, at) {
 		const b = node('div', 'mg-match is-bye has-sides'), sd = sidesOf(mk), o = outcome(mk);
-		b.append(sideView(sd[0], at, null, o, 'home'), sideView(sd[1], at == null ? null : at + 1, null, o, 'away'));
+		b.append(sideView(sd[0], at, null, o, 'home', mk), sideView(sd[1], at == null ? null : at + 1, null, o, 'away', mk));
 		return b;
 	}
 	// An undrawn bye: Bye, under whose loser it is when that is known (a Plate's)
@@ -3231,7 +3839,7 @@
 			if (!keepDraw(deal(), cardEls.status)) return;
 			TDC.cardClose(cardDlg);
 			if (statusNow() === 'in_progress') return;
-			if (confirm('The draw is filled. Set the tournament to ' + STATUS_WORDS.in_progress + '?\n\nThe entries are hidden and the draw shown. The status can be changed back from its badge.')) {
+			if (confirm('The draw is filled. Set the tournament to ' + STATUS_WORDS.in_progress + '?\n\nThe players show as standings and the draw is played. The status can be changed back from its badge.')) {
 				commit({ status: 'in_progress' }, statusEl);
 			}
 		};
@@ -3330,7 +3938,8 @@
 		if (!both) line(sd[0].key || sd[1].key ? names[sd[0].key ? 0 : 1] + ' waits for ' + names[sd[0].key ? 1 : 0] + '.' : 'Waiting for ' + names[0] + ' and ' + names[1] + '.', 'is-muted');
 		else if (r && r.award) {
 			line('W/O to ' + names[r.award === 'home' ? 0 : 1] + '.');
-			actions.append(actButton('btn-danger', 'Undo the walkover', () => set((all) => { delete all[mk]; })));
+			// Undo: its own result and what it put through (the live Undo, p_back false)
+			actions.append(actButton('btn-danger', 'Undo the walkover', () => set((all) => clearForward(all, mk))));
 		} else if (!r || !r.started) {
 			line(names[0] + ' v ' + names[1]);
 			actions.append(actButton('btn-primary', 'Start match', () => set((all) => { all[mk] = Object.assign(blank(), { started: true }); })));
@@ -3378,10 +3987,50 @@
 			actions.replaceChildren();
 			if (!r.published && (r.home !== r.away || (levelOk(m) && r.home))) actions.append(actButton('btn-primary', 'Publish', () => set((all) => { all[mk] = Object.assign({}, r, all[mk], { published: true }); })));
 			if (!r.published && !r.home && !r.away) walkovers();
-			actions.append(actButton('btn-danger', 'Clear result', () => set((all) => { delete all[mk]; })));
+			clearButton();
+		}
+		// Clear result, wherever it has something to do, with the live draw's question
+		function clearButton() {
+			if (!clearable(mk)) return;
+			actions.append(actButton('btn-danger', 'Clear result', () => {
+				const step = clearSteps(mk);
+				if (!confirm(step.reopened
+					? 'Clear ' + m.title + '? Its players go back out, the matches that sent them reopen at 0-0, and whoever it put through comes out of later rounds.'
+					: 'Clear the result of ' + m.title + '? Whoever it put through comes out of later rounds.')) return;
+				if (keepPlay({ draw: step.draw, results: step.results }, cardEls.status)) again();
+			}));
 		}
 		drawActions();
+		if (!(r && r.started) && !(r && r.award)) clearButton();   // nothing scored here, but a place by hand or a match before it to reopen
 		if (actions.childNodes.length || (r && r.started)) page.append(actions);
+		// Its table (UV, 4 Dec), kept at once: where it stands in words, as the
+		// live Tables page says it, then Auto, No table and each table in use,
+		// one taken by another ready match marked, one set for another match in
+		// advance named
+		if (tablesOf().length || tableSet()[mk] !== undefined) {
+			const set = tableSet()[mk], use = tableUse(), list = tablesOf().slice();
+			if (Number.isInteger(set) && !list.includes(set)) list.push(set);
+			const tbl = div('<div class="mg-mc-label">Table</div><p class="hint mg-mc-table-line"></p><div class="mg-sizes mg-mc-tables"></div>');
+			tbl.className = 'mg-mc-table';
+			tbl.querySelector('.mg-mc-table-line').textContent = cardTable(mk);
+			const choices = tbl.querySelector('.mg-mc-tables');
+			const advance = (n) => [...SRC.keys()].find((k) => k !== mk && tableSet()[k] === n && !readyMatch(k));
+			const choice = (value, words, on) => {
+				const b = node('button', 'mg-size' + (on ? ' is-on' : ''), words);
+				b.type = 'button';
+				b.dataset.noDots = '';
+				b.setAttribute('aria-pressed', on ? 'true' : 'false');
+				b.addEventListener('click', () => { if (setTable(mk, value, cardEls.status)) again(); });
+				choices.append(b);
+			};
+			choice('auto', 'Auto', set === undefined);
+			choice('none', 'No table', set === 'none');
+			for (const n of list) {
+				const other = use.get(n), early = advance(n);
+				choice(n, String(n) + (other && other !== mk ? ' · in use' : early ? ' · set for ' + SRC.get(early).label : ''), set === n);
+			}
+			page.append(tbl);
+		}
 		// The match's win condition, a screen of its own
 		const rule = node('button', 'mg-entry mg-entry-settings');
 		rule.type = 'button';
@@ -3415,12 +4064,70 @@
 		return c.body;
 	}
 
-	// Dragging players between the first round's places (UV, 4 Dec), kept at
-	// once: onto a player, the two change places; onto an empty place, the
-	// player moves there (Claude's: not a player alone in their match, which
-	// would leave a match with nobody). As the live draw's drag
-	// (tournament-bracket.js; tournaments.md, "Dragging players onto the
-	// draw"): a mouse moves 6px, a finger holds 350ms without wandering 10px (so
+	// A place dropped on another (UV, 4 Dec: "allow move anywhere in the draw
+	// via drag and drop (rounds and bracket view)"), as the live draw's drop:
+	// - within the draw's own first round, the two change places, as before;
+	// - within one round, the two places swap (each then placed by hand), a
+	//   player out of a settled match leaving its result as it was and going
+	//   in as well (a second buy-in, live: "their earlier lost match stays as
+	//   it was");
+	// - into another round, the place takes the winner (the loser, into the
+	//   third-place match) of the match dragged from, and a player dragged goes
+	//   through: that match scored to them at its win condition to 0 (the live
+	//   tdc_move_through), unless it has a result already or their opponent is
+	//   not known, when the place is only rewired. Never back into a match
+	//   before it (a loop).
+	// A match whose players change loses its result, and whatever it put
+	// through comes out of later rounds; asked first.
+	function dropOn(from, to) {
+		if (to.dataset.table) { setTable(from.dataset.mk, Number(to.dataset.table), statusEl); return; }   // a match put on a table (UV, 4 Dec)
+		const A = from.dataset.mk, ja = Number(from.dataset.slot), B = to.dataset.mk, jb = Number(to.dataset.slot);
+		const ma = SRC.get(A), mb = SRC.get(B);
+		if (!ma || !mb) return;
+		const sa = sidesOf(A)[ja], sb = sidesOf(B)[jb], who = sa.key ? shortName(entryByKey(sa.key) || {}) : sideSaid(sa);
+		const all = Object.assign({}, results()), wires = Object.assign({}, drawWires()), cleared = [];
+		const clear = (mk) => { if (resultOf(mk, sidesOf(mk)) || all[mk]) { cleared.push(SRC.get(mk).title); clearForward(all, mk, wires); } };
+		const lost = () => (cleared.length ? ' This clears the score of ' + cleared.join(' and ') + ', and whoever it put through comes out of later rounds.' : '');
+		// The draw's own first round: the places swap
+		if (from.dataset.place != null && to.dataset.place != null) {
+			const places = placesNow().slice(), p = Number(from.dataset.place), q = Number(to.dataset.place);
+			[places[p], places[q]] = [places[q], places[p]];
+			for (const mk of new Set([A, B])) clear(mk);
+			if (cleared.length && !confirm('Move ' + who + ' to ' + mb.title + '?' + lost())) return;
+			keepDraw(places, statusEl, { results: all }, true);
+			return;
+		}
+		if (ma.rk === mb.rk) {
+			const keepA = !!sa.key && settledResult(resultOf(A, sidesOf(A)));
+			wires[B + ':' + jb] = sa.key ? { key: sa.key } : srcAt(A, ja);
+			if (!keepA) wires[A + ':' + ja] = sb.key ? { key: sb.key } : srcAt(B, jb);
+			clear(B);
+			if (!keepA) clear(A);
+			if (cleared.length && !confirm('Move ' + who + ' to ' + mb.title + '?' + lost())) return;
+			keepPlay({ draw: withDraw({ wires }), results: all }, statusEl);
+			return;
+		}
+		if (downstream(B).has(A)) { TDC.status(statusEl, mb.title + ' leads on to ' + ma.title + ', so its place cannot take ' + ma.title + '’s winner.', ''); return; }
+		const win = mb.rk !== 'tp';
+		wires[B + ':' + jb] = { of: A, win };
+		clear(B);
+		const sd = sidesOf(A), opp = sd[1 - ja], ra = resultOf(A, sd);
+		const through = win && sa.key && opp.key && !(ra && (ra.award || ra.published || ra.home || ra.away));   // a started match still at 0–0 goes through, as live
+		let words;
+		if (through) {
+			const n = throughScore(A);
+			all[A] = { sides: [sd[0].key, sd[1].key], started: true, home: ja ? 0 : n, away: ja ? n : 0, lag: null, published: true, award: null };
+			words = 'Send ' + who + ' through to ' + mb.title + '? ' + ma.title + ' is scored to them ' + n + '–0.';
+		} else {
+			const why = !win ? ' (the third-place match takes its loser)' : !sa.key || !opp.key ? ' (its players are not both known yet)' : ' (it has a score already)';
+			words = mb.title + ' takes the ' + (win ? 'winner' : 'loser') + ' of ' + ma.title + why + '?';
+		}
+		if (!confirm(words + lost())) return;
+		keepPlay({ draw: withDraw({ wires }), results: all }, statusEl);
+	}
+	// Dragging places on the draw (UV, 4 Dec), kept at once (dropOn). As the
+	// live draw's drag (tournament-bracket.js; tournaments.md, "Dragging
+	// players onto the draw"): a mouse moves 6px, a finger holds 350ms without wandering 10px (so
 	// a swipe still scrolls); a ghost follows, the place it would land on
 	// outlined green; near an edge the card or the page scrolls itself; Escape
 	// cancels; the click that ends a drag opens nothing.
@@ -3430,18 +4137,22 @@
 		let drag = null, press = null, hold = null, swallow = 0;
 		const sourceAt = (t) => {
 			const row = t && t.closest && t.closest('#mg-matches .mg-side[data-drag]');
-			return row && placesNow() ? row : null;
+			return row && DRAWN ? row : null;
 		};
-		// A first-round place whose match is started (or settled) is not moved
-		const fixed = (place) => { const mk = firstRound() + '-' + (place >> 1); return !!resultOf(mk, sidesOf(mk)); };
+		// Any other place in any match; within the draw's first round, not the
+		// only player out of their match (Claude's: a match left with nobody)
 		function targetAt(x, y) {
 			const hit = document.elementFromPoint(x, y);
-			const row = hit && hit.closest('#mg-matches .mg-side[data-place]');
+			const table = hit && hit.closest('#mg-matches .mg-table-box');   // a match onto a table
+			if (table) return drag.row.dataset.mk ? table : null;
+			const row = hit && hit.closest('#mg-matches .mg-side[data-mk]');
 			if (!row || row === drag.row) return null;
-			const places = placesNow(), from = Number(drag.row.dataset.place), to = Number(row.dataset.place);
-			if (!places || !places[from]) return null;
-			if (!places[to] && !places[from ^ 1]) return null;   // the only one in their match
-			if (fixed(to)) return null;
+			if (row.dataset.mk === drag.row.dataset.mk && (drag.row.dataset.place == null || row.dataset.place == null)) return null;
+			if (drag.row.dataset.place != null && row.dataset.place != null) {
+				const places = placesNow(), from = Number(drag.row.dataset.place), to = Number(row.dataset.place);
+				if (!places || !places[from]) return null;
+				if (!places[to] && !places[from ^ 1]) return null;
+			}
 			return row;
 		}
 		function begin(row, x, y, touch) {
@@ -3490,11 +4201,8 @@
 			if (d.target) d.target.classList.remove('is-drop');
 			swallow = Date.now();
 			if (!drop || !d.target) return;
-			try {
-				const places = placesNow().slice(), from = Number(d.row.dataset.place), to = Number(d.target.dataset.place);
-				[places[from], places[to]] = [places[to], places[from]];
-				keepDraw(places, statusEl);
-			} catch (e) { TDC.error(AREA, 'the player could not be moved on the draw.', e, statusEl); }
+			try { dropOn(d.row, d.target); }
+			catch (e) { TDC.error(AREA, 'the player could not be moved on the draw.', e, statusEl); }
 		}
 		const cancelHold = () => { if (hold) { clearTimeout(hold.timer); hold = null; } };
 		area.addEventListener('pointerdown', (e) => {
@@ -3552,12 +4260,18 @@
 	// Redrawn whenever what it is drawn from changes: the win condition, the
 	// format, the team size, the confirmed players
 	function redrawMatches() {
-		try { drawMatches(); }
+		try {
+			drawMatches();
+			const auto = assignTables();   // the tables handed out again after any change (the live tdc_resolve_draw's last step)
+			if (auto && commit({ draw: withDraw({ auto }) }, statusEl)) drawMatches();
+			if (standingsNow()) drawLists();   // the standings follow every result
+		}
 		catch (e) { TDC.error(AREA, 'the match settings could not be drawn.', e, statusEl); }
 	}
 	// A round's or a match's card: its controls from start, Reset to default
 	// putting them back to fallback, nothing kept until Save (keepIt(rule))
-	function ruleCard(title, start, fallback, keepIt) {
+	// more: anything else the card holds under the rule (a round's matches)
+	function ruleCard(title, start, fallback, keepIt, more) {
 		const c = winControls(start);
 		const row = node('div', 'mg-card-row mg-rule-reset');
 		const reset = node('button', 'btn btn-secondary btn-sm', 'Reset to default');
@@ -3566,6 +4280,7 @@
 		reset.addEventListener('click', () => c.set(fallback));
 		row.append(reset);
 		c.body.append(row);
+		if (more) c.body.append(more);
 		openCard(title, c.body, () => {
 			const changes = c.read();
 			if (!changes) return false;
@@ -3968,6 +4683,7 @@
 		catch (e) { TDC.error(AREA, 'the win condition, discipline and format could not be drawn.', e, statusEl); }
 		try { drawEntities(); }
 		catch (e) { TDC.error(AREA, 'the players and teams could not be drawn.', e, statusEl); }
+		readMe().catch((e) => TDC.error(AREA, 'who is signed in could not be read, so the entry button acts as signed out.', e, statusEl));
 		try {
 			list.innerHTML = icons();
 			drawPic();

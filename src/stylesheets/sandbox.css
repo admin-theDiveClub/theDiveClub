@@ -1504,6 +1504,27 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 }
 .mg-entity-list[data-side="left"] .mg-entity-badge { left: 14.6%; transform: translate(-50%, 50%); }
 .mg-entity-list[data-side="right"] .mg-entity-badge { right: 14.6%; transform: translate(50%, 50%); }
+/* Paid (UV, 4 Dec: "paid should just add a badge with a tick to a player in the
+   players section"): a tick in a small round badge at the picture's top, on the
+   rating's side (Claude's) */
+.mg-entity-paid {
+	position: absolute;
+	top: 14.6%;
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	width: 0.95rem;
+	height: 0.95rem;
+	border-radius: var(--radius-round);
+	background: var(--bg-base);
+	box-shadow: var(--shadow-pic);
+	color: var(--color-primary);
+	pointer-events: none;
+}
+.mg-entity-paid svg { width: 0.65rem; height: 0.65rem; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mg-entity-list[data-side="left"] .mg-entity-paid { left: 14.6%; transform: translate(-50%, -50%); }
+.mg-entity-list[data-side="right"] .mg-entity-paid { right: 14.6%; transform: translate(50%, -50%); }
+.mg-entities.is-compact .mg-entity-list[data-side] .mg-entity-paid { left: 14.6%; right: auto; transform: translate(-50%, -50%); }
 .mg-entity-table td:first-child { padding-left: 0; }
 .mg-entity-table td:last-child { padding-right: 0; }
 .mg-entity-list[data-side="left"] td { text-align: right; }
@@ -2142,3 +2163,78 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 :where(#os-AC9) .device-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 :where(#os-AC9) .device-name { min-width: 0; overflow-wrap: anywhere; }
 :where(#os-AC9) .device-head .btn, :where(#os-AC9) .device-head .badge { flex: 0 0 auto; }
+
+/* The entry button (sandbox-create.js, entryRow; UV, 4 Dec: "a full width
+   button for I'm interested, etc."): full width at the top of the players, one
+   under another, its words and, under them, the fee and places left; where you
+   stand in grey under them */
+.mg-enter-box { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-4); }
+.mg-enter-box[hidden] { display: none; }
+.mg-entities .btn.mg-enter { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: auto; min-height: var(--nm-field); padding-top: var(--space-2); padding-bottom: var(--space-2); }
+.mg-enter-info { font-size: 0.8rem; font-weight: 400; opacity: 0.8; }
+.mg-enter-line { margin: 0; text-align: center; }
+/* A walk-in's Connect an account and a player's buy-ins, on their card */
+.mg-connect, .mg-buy-ins:not(:empty) { margin-top: var(--space-5); }
+.mg-add-head { margin: 0 0 var(--space-2); color: var(--text-muted); }
+.mg-connect-asked { margin-bottom: var(--space-3); }
+.mg-buy-in { display: flex; align-items: center; gap: var(--space-3); }
+.mg-buy-in + .mg-buy-in { margin-top: var(--space-2); }
+.mg-buy-in-badge { margin-right: auto; }
+.cc.mg-card .mg-buy-again { margin-top: var(--space-3); }
+/* A round's matches added by hand (sandbox-create.js, roundMatches): in its
+   card under the rule, a grey line above; on the draw under the round's own
+   matches, unjoined */
+.mg-round-matches { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--text-muted); }
+.mg-round-matches .mg-official { margin-bottom: var(--space-2); }
+.mg-pair.is-added { margin-top: var(--space-3); }
+/* Tables (sandbox-create.js, tablesStrip, boxTable; UV, 4 Dec): above the draw a
+   box for each table, its number large and what is on it under, free ones grey;
+   a match dropped on one goes onto it. On a match's box its table, in the
+   warning yellow the live draw gives it (bracket.css, .bracket-table). */
+.mg-tables { margin: 0 0 var(--space-4); }
+.mg-tables-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: var(--space-2); }
+.mg-matches button.mg-table-box {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.1rem;
+	min-width: 0;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	padding: var(--space-2);
+	border: 1px solid var(--text-muted);
+	border-radius: var(--radius-sm);
+	background: none;
+	box-shadow: none;
+	color: var(--text-primary);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.mg-table-box.is-free { color: var(--text-muted); cursor: default; }
+.mg-table-box.is-playing { border-color: var(--color-primary); }
+.mg-table-box.is-drop { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.mg-table-no { font-size: 1.25rem; font-weight: 700; line-height: 1; }
+.mg-table-on { max-width: 100%; overflow: hidden; font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
+.mg-tables-line { margin: var(--space-2) 0 0; }
+.mg-match-table { display: block; flex-basis: 100%; order: 9; padding-top: 0.15rem; color: var(--color-warning); font-size: 0.7rem; text-align: center; }
+.mg-mc-table { margin-top: var(--space-4); }
+.mg-mc-table-line { margin: 0 0 var(--space-2); }
+/* Standings in place of the players once under way (sandbox-create.js,
+   standingsView; UV, 4 Dec): a plain table the card's width, numbers
+   centred, the knocked out grey; wide, it scrolls sideways on its own */
+.mg-standings { display: block; cursor: pointer; }
+.mg-standings-head { margin: 0 0 var(--space-3); text-align: center; }
+.mg-standings-scroll { overflow-x: auto; }
+.mg-entities table.mg-standings-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.mg-standings-table th, .mg-standings-table td { padding: var(--space-2) var(--space-1); border: 0; border-bottom: 1px solid var(--border-color); background: none; text-align: center; white-space: nowrap; }
+.mg-standings-table th { color: var(--text-muted); font-size: 0.8rem; font-weight: 600; }
+.mg-standings-table .mg-standings-who { width: 100%; text-align: left; }
+.mg-standings-person { display: inline-flex; align-items: center; gap: var(--space-3); }
+.mg-standings-rank { color: var(--text-muted); }
+.mg-standings-pts { font-weight: 700; }
+.mg-standings-table tr.is-out td { color: var(--text-muted); }
+.mg-standings-table tr.is-out .mg-entity-face { filter: grayscale(1); opacity: 0.55; }
+.mg-entity-view[hidden] { display: none; }
+.mg-entity-sides.mg-standings::before { content: none; }   /* no line down the middle: one table, not two lists */
