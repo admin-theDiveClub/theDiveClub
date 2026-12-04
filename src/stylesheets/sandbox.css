@@ -2247,3 +2247,28 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 .mg-sc .sc-num-row { margin-bottom: var(--space-3); }
 .mg-sc .mg-sc-add { margin-bottom: var(--space-5); }
 .mg-sc .mg-sc-out { padding-top: var(--space-4); border-top: 1px solid var(--text-muted); }
+/* The series on the Season name card (sandbox-create.js, seriesBox): Make the
+   next one, then History, a grey line above; the line over the page while an
+   earlier tournament shows (drawViewing); Delete at the Status card's foot */
+.mg-series-box { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--text-muted); }
+.mg-series-box .mg-next { width: 100%; margin-bottom: var(--space-4); }
+.mg-series-box button.mg-entry + button.mg-entry { margin-top: var(--space-2); }
+.mg-viewing { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); padding: var(--space-3); border: 1px solid var(--color-warning); border-radius: var(--radius-md); }
+.mg-viewing[hidden] { display: none; }
+.mg-viewing-said { color: var(--color-warning); }
+.cc.mg-card .mg-delete { margin-top: var(--space-5); }
+/* A finished match's summary on its card (sandbox-create.js, matchSummary):
+   each player a row, the score large at its end, the winner green, the loser
+   grey; then Open the match page; the director's controls under Director */
+.mg-mc-summary { margin-bottom: var(--space-4); }
+.mg-mc-sum-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; }
+.mg-mc-sum-row + .mg-mc-sum-row { border-top: 1px solid var(--border-color); }
+.mg-mc-sum-row .person { padding-left: 0; }
+.mg-mc-sum-row .person:hover { background: none; }
+.mg-mc-sum-score { font-family: var(--font-display, inherit); font-size: 1.75rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.mg-mc-sum-row.is-won .mg-mc-sum-score, .mg-mc-sum-row.is-won .person-sub { color: var(--color-primary); }
+.mg-mc-sum-row.is-lost { color: var(--text-muted); }
+.mg-mc-sum-row.is-lost .person-name { color: var(--text-muted); }
+.mg-mc-sum-more { margin: var(--space-2) 0 0; }
+.cc.mg-card .mg-mc-open { width: 100%; margin-bottom: var(--space-4); }
+.mg-mc-td { margin-top: var(--space-2); }

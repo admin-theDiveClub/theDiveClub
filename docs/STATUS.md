@@ -420,7 +420,7 @@ Agreed in principle, nothing written. **After RD1** marks a competition feature 
 | **`player_facing` on `TDCMatchDef`** | † |
 | **Entry fee charging** | **Blocked** on the credit ledger's `ref_table` / `ref_id`, undecided for travelling leagues |
 | **The league follow page, step 2** | **After RD1** (one follow page). † |
-| **Run the draw on the create page for Swiss** (4rd) | Knockouts, round robin and groups are drawn and played on the sandbox (ui-list 105–113); Swiss (paired round by round on score) is still to plan with UV |
+| **Swiss on the create page** (4rd) | Off the Format card's list for now (UV, 4 Dec: "Ignore swiss for now. I don't even know how it works"); its drawing code is kept. To explain to UV, then plan, when it comes back |
 | **A double knockout's Plate, and the grand final's join, on the live draw** (4pl) | **After RD1.** Drawn on `/sandbox/manage/create/` only (ui-list 102; `docs/design/tournament-formats.md` §3): the live draw has no Plate and draws no line from the losers' final into the grand final |
 | **Matches start on their own, a tournament setting on the live site** (4as) | **After RD1.** A switch on the create page's Format card only (ui-list 109; DECISIONS 4 Dec): live, `tdc_resolve_draw` starts arrivals whenever progression is automatic, with no column to turn it off, and holds two players from byes for Start round |
 

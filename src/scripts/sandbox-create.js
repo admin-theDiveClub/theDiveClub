@@ -107,6 +107,7 @@
 		win_type: DR.win_condition_type, target: DR.win_condition_target, minutes: 45, team_size: 1,
 		format: 'single_elimination', venues: [], officials: [], entries: [],
 		max_entries: null, entry_fee: 0, entry_mode: 'td_only', listed: false, progression: 'automatic', auto_start: true, play: 'singles', max_reserves: 0, status: 'auto' };
+	const FRESH = JSON.parse(JSON.stringify(event));   // a new tournament, as Delete leaves the page
 	try { Object.assign(event, JSON.parse(localStorage.getItem(STORE) || '{}')); }
 	catch (e) { TDC.error(AREA, 'the dummy tournament kept in this browser could not be read, so it starts empty.', e, statusEl); }
 	function keep(statusTo) {
@@ -253,6 +254,7 @@
 	// A card's change onto the tournament, kept and shown; false (the card stays
 	// up) if it could not be kept
 	function commit(changes, statusTo) {
+		if (viewing) { TDC.status(statusTo, 'This is an earlier tournament, shown as it was. Go back to the current one to change anything.', ''); return false; }
 		const was = Object.assign({}, event);
 		Object.assign(event, changes);
 		if (!keep(statusTo)) { Object.assign(event, was); return false; }
@@ -421,14 +423,136 @@
 	function seriesCard() {
 		const body = div('<div class="field"><input type="text" id="mg-season" maxlength="120" autocomplete="off" aria-label="The season’s name"></div>' +
 			'<div class="field"><label for="mg-recurring">Recurring</label><input type="checkbox" id="mg-recurring">' +
-			'<div class="hint">A tournament played again and again, such as every Friday. Manage › Next tournament makes the next one with every setting carried over and nobody entered, and History shows the earlier ones.</div></div>');
+			'<div class="hint">A tournament played again and again, such as every Friday. Once this one is finished, Make the next one appears here: every setting carried over and nobody entered. History lists the earlier ones.</div></div>');
 		const input = body.querySelector('#mg-season');
 		const box = body.querySelector('#mg-recurring');
 		input.value = event.season || '';
 		input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); cardEls.save.click(); } });
 		box.checked = !!event.recurring;
+		const series = seriesBox();
+		if (series) body.append(series);
 		openCard(LABEL.series, body, () => commit({ season: input.value.trim(), recurring: box.checked }, cardEls.status));
 		input.focus();
+	}
+	/* ---------- The series, without leaving the page (UV, 4 Dec: "We need to
+	   come up with a solution that doesn't require user to leave page"; then
+	   "Build it", Claude's suggestions) ----------
+	   On the Season name card, under Recurring (the series' own setting, so
+	   its card): Make the next one, once this one is Finished: the next
+	   tournament in place, every setting carried over (its date a week on),
+	   nobody entered, no draw, this one gone to History; then History, the
+	   series' earlier tournaments, each its date and winner, a tap showing it
+	   in place, read only, a line at the top going back to the current one. On
+	   the Status card's foot, Delete this tournament: asked, then the page a
+	   new, empty one (History kept). Kept in this browser: the earlier ones in
+	   HISTORY_STORE, as the live series' tournaments are (RD1, 3 Dec). */
+	const HISTORY_STORE = 'tdc.sandbox.create.history';
+	let viewing = null;   // the current tournament, put aside while an earlier one shows
+	const copyOf = (o) => JSON.parse(JSON.stringify(o));
+	function readHistory() {
+		try { const h = JSON.parse(localStorage.getItem(HISTORY_STORE) || '[]'); return Array.isArray(h) ? h : []; }
+		catch (e) { TDC.error(AREA, 'the earlier tournaments kept in this browser could not be read.', e, statusEl); return []; }
+	}
+	function keepHistory(list, statusTo) {
+		try { localStorage.setItem(HISTORY_STORE, JSON.stringify(list)); return true; }
+		catch (e) { TDC.error(AREA, 'the earlier tournaments could not be kept in this browser.', e, statusTo); return false; }
+	}
+	// The tournament on the page replaced by another, every part drawn again
+	function replaceEvent(next) {
+		for (const k of Object.keys(event)) delete event[k];
+		Object.assign(event, copyOf(next));
+	}
+	function drawAll() {
+		shownStandings = null;
+		try { drawRules(); } catch (e) { TDC.error(AREA, 'the win condition, discipline and format could not be drawn.', e, statusEl); }
+		try { drawEntities(); } catch (e) { TDC.error(AREA, 'the players and teams could not be drawn.', e, statusEl); }
+		try { drawPic(); drawDetails(); } catch (e) { TDC.error(AREA, 'the banner could not be drawn.', e, statusEl); }
+		drawViewing();
+	}
+	const dayWords = (date) => { const d = date ? dateOf(date) : null; return d && !isNaN(d) ? d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' }) : 'No date set'; };
+	// Who won: the winner of the match that ends the draw, else the table's top (points, then frames)
+	function winnerName() {
+		for (const mk of SRC.keys()) {
+			const m = SRC.get(mk);
+			if (m.rk.startsWith(tablePrefix()) || m.rk === 'tp' || m.rk.startsWith('p') || fedBy(mk).length) continue;
+			const o = outcome(mk);
+			if (o.done && o.winner.key && entryByKey(o.winner.key)) return entryName(entryByKey(o.winner.key));
+		}
+		if (!isTable()) return null;
+		const tally = new Map();
+		for (const mk of SRC.keys()) {
+			const sd = sidesOf(mk), r = resultOf(mk, sd);
+			if (!settledResult(r)) continue;
+			const win = r.award || (r.home > r.away ? 'home' : r.away > r.home ? 'away' : null);
+			sd.forEach((x, j) => { if (!x.key) return; const t = tally.get(x.key) || { pts: 0, diff: 0 }; const me = j ? 'away' : 'home';
+				t.pts += win === me ? 3 : win ? 0 : 1; t.diff += r.award ? 0 : r[me] - r[me === 'home' ? 'away' : 'home']; tally.set(x.key, t); });
+		}
+		const top = [...tally.entries()].sort((a, b) => b[1].pts - a[1].pts || b[1].diff - a[1].diff)[0];
+		return top && entryByKey(top[0]) ? entryName(entryByKey(top[0])) : null;
+	}
+	function seriesBox() {
+		if (viewing) return null;
+		const earlier = readHistory();
+		const nextOk = event.recurring && statusNow() === 'complete';
+		if (!nextOk && !earlier.length) return null;
+		const box = node('div', 'mg-series-box');
+		if (nextOk) {
+			const next = node('button', 'btn btn-secondary mg-next', 'Make the next one');
+			next.type = 'button';
+			next.dataset.noDots = '';
+			next.addEventListener('click', () => {
+				if (!confirm('Make the next tournament in this series?\n\nEvery setting is carried over and nobody is entered. This one goes to History.')) return;
+				const done = Object.assign(copyOf(event), { archived_at: Date.now(), winner: winnerName() });
+				const d = event.date ? dateOf(event.date) : null;
+				let date = '';
+				if (d && !isNaN(d)) { d.setDate(d.getDate() + 7); date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+				const fresh = Object.assign(copyOf(event), { date, entries: [], draw: null, results: {}, status: 'auto' });
+				if (!keepHistory([done].concat(earlier), cardEls.status)) return;
+				replaceEvent(fresh);
+				if (!keep(cardEls.status)) return;
+				TDC.cardClose(cardDlg);
+				drawAll();
+				TDC.status(statusEl, 'The next tournament is ready: every setting carried over, nobody entered yet. The last one is in History.', 'success');
+			});
+			box.append(next);
+		}
+		if (earlier.length) {
+			box.append(node('p', 'mg-entry-group-name', 'History'));
+			earlier.forEach((h, i) => {
+				const row = personRow('button', picBox(h.picture, ''), dayWords(h.date), h.winner ? 'Won by ' + h.winner : 'No winner');
+				row.addEventListener('click', () => {
+					viewing = copyOf(event);
+					replaceEvent(earlier[i]);
+					TDC.status(statusEl, '', '');
+					TDC.cardClose(cardDlg);
+					drawAll();
+					window.scrollTo({ top: 0, behavior: lessMotion() ? 'auto' : 'smooth' });
+				});
+				box.append(row);
+			});
+		}
+		return box;
+	}
+	// The line over the page while an earlier one shows
+	function drawViewing() {
+		let line = document.getElementById('mg-viewing');
+		if (!line) {
+			line = node('div', 'mg-viewing');
+			line.id = 'mg-viewing';
+			statusEl.after(line);
+		}
+		line.hidden = !viewing;
+		if (!viewing) { line.replaceChildren(); return; }
+		const back = node('button', 'btn btn-secondary btn-sm', 'Back to the current one');
+		back.type = 'button';
+		back.dataset.noDots = '';
+		back.addEventListener('click', () => {
+			replaceEvent(viewing);
+			viewing = null;
+			TDC.status(statusEl, '', '');
+			drawAll();
+		});
+		line.replaceChildren(node('span', 'mg-viewing-said', dayWords(event.date) + ' · an earlier tournament, as it was'), back);
 	}
 	// The date and time (UV, 4 Dec: "Add a text element to the banner for date and
 	// time. Clicking should bring up a card with a calender, date selector and
@@ -739,6 +863,20 @@
 			b.setAttribute('aria-pressed', on ? 'true' : 'false');
 		});
 		mark();
+		if (!viewing) {
+			const del = node('button', 'btn btn-danger btn-sm mg-delete', 'Delete this tournament');
+			del.type = 'button';
+			del.dataset.noDots = '';
+			del.addEventListener('click', () => {
+				if (!confirm('Delete this tournament?\n\nIts settings, players, draw and scores go, and it cannot be brought back. The series\u2019 earlier tournaments stay in History.')) return;
+				replaceEvent(FRESH);
+				if (!keep(cardEls.status)) return;
+				TDC.cardClose(cardDlg);
+				drawAll();
+				TDC.status(statusEl, 'Deleted. This is a new, empty tournament.', 'success');
+			});
+			body.append(del);
+		}
 		openCard('Status', body, () => commit({ status: picked }, cardEls.status));
 	}
 
@@ -990,8 +1128,10 @@
 		single_elimination: 'Single elimination',
 		double_elimination: 'Double elimination',
 		round_robin: 'Round robin',
-		groups_knockout: 'Groups then knockout',
-		swiss: 'Swiss'
+		groups_knockout: 'Groups then knockout'
+		// swiss: 'Swiss', off the list for now (UV, 4 Dec: "Ignore swiss for now. I
+		// don't even know how it works. Remove from the options list for now");
+		// its drawing below is kept for when it comes back
 	};
 	// The preview's parts, in its own units: a match is a box, SLOT_W by SLOT_H,
 	// with no line across it (UV, 4 Dec: "remove the seperators in each card on
@@ -4117,6 +4257,29 @@
 	// in a group match where the rules allow draws
 	const LEVEL = { fixed_frames: true, timed: true, free_play: true };
 	const levelOk = (m) => isTable() && m.rk.startsWith(tablePrefix()) && /^[rg]\d/.test(m.rk) && !!LEVEL[matchRule(m.rk, m.i).win_type];
+	// A finished match's summary: each player with their picture and score,
+	// the winner green and marked, the loser grey; under them the lag, the
+	// table it was played on and whether it was a walkover
+	function matchSummary(mk, sd, r, names) {
+		const box = node('div', 'mg-mc-summary');
+		const level = !r.award && r.home === r.away;
+		sd.forEach((x, k) => {
+			const side = k ? 'away' : 'home', e = x.key ? entryByKey(x.key) : null;
+			if (!e) return;
+			const won = !level && (r.award ? r.award === side : r[side] > r[k ? 'home' : 'away']);
+			const row = personRow('mg-mc-sum-row' + (level ? '' : won ? ' is-won' : ' is-lost'), isTeam(e) ? teamFace(e) : face(e.avatar_path, e.display_name), entryName(e), won ? 'Winner' : '');
+			row.append(node('span', 'mg-mc-sum-score', r.award ? (r.award === side ? 'W/O' : '0') : String(r[side])));
+			box.append(row);
+		});
+		const more = [];
+		if (level) more.push('A draw');
+		if (r.award) more.push('Walkover');
+		if (r.lag) more.push('Lag: ' + names[r.lag === 'home' ? 0 : 1]);
+		const t = tableOf(mk);
+		if (t != null) more.push('Played on table ' + t);
+		if (more.length) box.append(node('p', 'hint mg-mc-sum-more', more.join(' · ')));
+		return box;
+	}
 	function matchCard(mk) {
 		const m = SRC.get(mk);
 		if (!m) return;
@@ -4137,9 +4300,24 @@
 		const walkovers = () => sd.forEach((x, k) => actions.append(actButton('btn-secondary', 'W/O to ' + names[k], () =>
 			set((all) => { all[mk] = Object.assign(r || blank(), { award: k ? 'away' : 'home' }); })
 		)));
+		// A finished match opens on its summary (UV, 4 Dec: "clicking on a match
+		// card should open a match summary (when match is completed) and should
+		// have a button to go to the actual match page. TD will see the extra
+		// functions on each match"; "match summary should be on the pop-up
+		// card"); every match with both players has the match page's button; the
+		// director's controls follow, headed Director once there is a summary
+		const settled = settledResult(r);
+		if (settled) page.append(matchSummary(mk, sd, r, names));
+		if (both) {
+			const go = node('button', 'btn btn-secondary mg-mc-open', 'Open the match page');
+			go.type = 'button';
+			go.dataset.noDots = '';
+			go.addEventListener('click', () => TDC.status(cardEls.status, 'On the live page this opens the match itself (/match/). The sandbox has no real match to open.', ''));
+			page.append(go);
+		}
+		if (settled) page.append(node('p', 'mg-add-head mg-mc-td', 'Director'));
 		if (!both) line(sd[0].key || sd[1].key ? names[sd[0].key ? 0 : 1] + ' waits for ' + names[sd[0].key ? 1 : 0] + '.' : 'Waiting for ' + names[0] + ' and ' + names[1] + '.', 'is-muted');
 		else if (r && r.award) {
-			line('W/O to ' + names[r.award === 'home' ? 0 : 1] + '.');
 			// Undo: its own result and what it put through (the live Undo, p_back false)
 			actions.append(actButton('btn-danger', 'Undo the walkover', () => set((all) => clearForward(all, mk))));
 		} else if (!r || !r.started) {
@@ -4147,7 +4325,6 @@
 			actions.append(actButton('btn-primary', 'Start match', () => set((all) => { all[mk] = Object.assign(blank(), { started: true }); })));
 			walkovers();
 		} else {
-			if (r.published) line(r.home === r.away ? 'Published: a draw, ' + r.home + '–' + r.away + '.' : 'Published: ' + names[r.home > r.away ? 0 : 1] + ' won ' + Math.max(r.home, r.away) + '–' + Math.min(r.home, r.away) + '.');
 			const scores = div('');
 			scores.className = 'mg-mc-scores';
 			['home', 'away'].forEach((side, k) => {
@@ -4465,7 +4642,7 @@
 		try {
 			drawMatches();
 			const auto = assignTables();   // the tables handed out again after any change (the live tdc_resolve_draw's last step)
-			if (auto && commit({ draw: withDraw({ auto }) }, statusEl)) drawMatches();
+			if (auto && !viewing && commit({ draw: withDraw({ auto }) }, statusEl)) drawMatches();
 			if (standingsNow()) drawLists();   // the standings follow every result
 		}
 		catch (e) { TDC.error(AREA, 'the match settings could not be drawn.', e, statusEl); }

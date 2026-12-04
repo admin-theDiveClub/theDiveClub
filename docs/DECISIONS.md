@@ -459,3 +459,9 @@ These predate the log. They are recorded here because every one of them is a dec
 *Rejected:* Claude's first card (a switch a column and an Order by select), replaced the same turn.
 *Claude's:* a row still opens the Confirmed card; the knocked out grey at the foot or hidden, a choice under the columns.
 *Touches:* `sandbox-create.js` (`standingsCard`, `standingsView`); `league.css` (the builder's `.tdc-card` rules also for `.cc`); `docs/ui-list.md` item 130.
+
+## 2026-12-04 — Running a series without leaving the page; a finished match's summary
+
+*Decided by UV:* nothing about running a tournament may send the user to another page; Claude's answer built: Next tournament and History on the Season name card (the series' own), Delete on the Status card. A finished match's card opens on its summary, with a button to the match page, the director's controls under it.
+*Claude's:* the next one a week on, its officials and settings carried over, its players not; an earlier tournament shown read only in place; Delete leaves a new empty tournament and keeps History; the match page's button on every match with both players.
+*Touches:* `sandbox-create.js` (`seriesBox`, `drawViewing`, `replaceEvent`, `drawAll`, `statusCard`, `matchSummary`, `matchPage`); `docs/ui-list.md` items 132–133.
