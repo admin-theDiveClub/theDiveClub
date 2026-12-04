@@ -545,6 +545,8 @@ One page with the bottom bar and the Manage menu in headed groups, as both pages
 | `poster-settings` | Poster settings | runs it | `poster-settings` | `tdc_competition_public` |
 | `next` | New season / Next tournament | runs it, or may manage the series | `next` | `tdc_competition_view` |
 
+**4 Dec (UV): a league's players are managed on its standings page**, in place, not on a `players` tab of their own (DECISIONS 4 Dec, "A league's standings page is where the LD manages its players"). The rest of this table is revisited as the redesign reaches it.
+
 ### 11.4 The reads and their shapes
 
 All return one `jsonb` object unless stated. `null` means "not there"; an empty list means "none". Ids are uuids. Names are as today (`display_name`, `first_name`, `last_name`, `avatar_path`, `picture_path`). Private columns (paid, notes, reasons) are present only for someone who runs the competition, as today. A read that is refused raises `TDC (Error): …`, which the page shows (CLAUDE.md §1).

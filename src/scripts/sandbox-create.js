@@ -89,8 +89,8 @@
 	   TDCMatchDef.WIN_CONDITION key; target: the frames, read by each win
 	   condition its own way (winCells), the site's default (DEFAULT_RULES: 5)
 	   until set; minutes: a timed match's clock, 45 until set; team_size: the
-	   players a side (drawEntities), 1 until set; sides: { home, away }, each
-	   side's places, a player or null (sidesOf); format: the format, a FORMAT key, single
+	   players a side (teamCard), 1 until set; entries: who has entered, confirmed,
+	   interested or withdrawn (entriesOf); format: the format, a FORMAT key, single
 	   elimination until another is; venues: [{ id, name }] in the order added; officials:
 	   [{ player_id, display_name, avatar_path, full_name, role, role_name, rank }],
 	   Who runs it. The people and venues are real ones, found by the site's own
@@ -99,7 +99,7 @@
 	const DR = TDCMatchDef.DEFAULT_RULES;   // a race (race to 5)
 	const event = { picture: null, name: '', season: '', recurring: false, date: '', time: '', discipline: DR.discipline,
 		win_type: DR.win_condition_type, target: DR.win_condition_target, minutes: 45, team_size: 1,
-		format: 'single_elimination', venues: [], officials: [] };
+		format: 'single_elimination', venues: [], officials: [], entries: [] };
 	try { Object.assign(event, JSON.parse(localStorage.getItem(STORE) || '{}')); }
 	catch (e) { TDC.error(AREA, 'the dummy tournament kept in this browser could not be read, so it starts empty.', e, statusEl); }
 	function keep(statusTo) {
@@ -174,7 +174,7 @@
 	// Venues, "Directors"(pop-up) -> "Co-ordinators"). The picture and the QR have
 	// no label, so their cards keep their own titles; the officials' card is
 	// Co-ordinators, the banner's placeholder person still Name over Director.
-	const LABEL = { event: 'Event name', series: 'Season name', when: 'Date and time', venue: 'Venues', person: 'Name', role: 'Director', officials: 'Co-ordinators', win: 'Win condition', discipline: 'Discipline', format: 'Format' };   // win, discipline, format: their cards, titled as their sections (Claude's)
+	const LABEL = { event: 'Event name', series: 'Season name', when: 'Date and time', venue: 'Venues', person: 'Name', role: 'Director', officials: 'Co-ordinators', win: 'Win condition', discipline: 'Discipline', format: 'Format', team: TDCMatchDef.SETTINGS.find((x) => x.key === 'team_size').label };   // win, discipline, format: their cards, titled as their sections (Claude's); team: the setting's own label, Team size
 	const PLACEHOLDER_PERSON = '<span class="mg-person">' + ring('user') +
 		'<span class="mg-person-text"><span class="mg-person-name">' + LABEL.person + '</span><span class="mg-person-role">' + LABEL.role + '</span></span></span>';
 	let relayBanner = () => {};   // set once the banner is drawn
@@ -257,20 +257,24 @@
 	   sinks away. One card, its title, controls and save changed for each part.
 	   A card that only shows something (the QR) has no Save, as there is nothing
 	   to keep. */
-	let cardDlg = null, cardEls = null, cardSave = null;
+	let cardDlg = null, cardEls = null, cardSave = null, cardBack = null, cardPage = null;   // cardPage: the screen showing
 	function buildCard() {
 		cardDlg = document.createElement('dialog');
 		cardDlg.className = 'cc mg-card';
 		cardDlg.setAttribute('aria-labelledby', 'mg-card-title');
 		cardDlg.dataset.pull = 'off';
-		cardDlg.innerHTML = '<div class="cc-head"><h2 id="mg-card-title" tabindex="-1" autofocus></h2>' +
+		// Back, on a screen after a card's first (turnCard), as the shop's sheet has it
+		cardDlg.innerHTML = '<div class="cc-head"><button type="button" class="cc-icon mg-card-back" aria-label="Back" hidden>' +
+			'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+			'<h2 id="mg-card-title" tabindex="-1" autofocus></h2>' +
 			'<button type="button" class="cc-icon" aria-label="Close">✕</button></div>' +
 			'<div class="mg-card-body"></div><div class="status" role="status"></div>' +
 			'<button type="button" class="btn btn-primary mg-card-save">Save</button>';
 		document.body.appendChild(cardDlg);
 		const q = (c) => cardDlg.querySelector(c);
-		cardEls = { title: q('h2'), body: q('.mg-card-body'), status: q('.status'), save: q('.mg-card-save') };
-		q('.cc-icon').addEventListener('click', () => TDC.cardClose(cardDlg));
+		cardEls = { title: q('h2'), body: q('.mg-card-body'), status: q('.status'), save: q('.mg-card-save'), back: q('.mg-card-back') };
+		q('.cc-icon[aria-label="Close"]').addEventListener('click', () => TDC.cardClose(cardDlg));
+		cardEls.back.addEventListener('click', () => { if (cardBack) cardBack(); });
 		cardDlg.addEventListener('click', (e) => { if (e.target === cardDlg) TDC.cardClose(cardDlg); });
 		cardEls.save.addEventListener('click', () => {
 			try { if (cardSave() !== false) TDC.cardClose(cardDlg); }
@@ -285,10 +289,39 @@
 		ensureCard();
 		cardEls.title.textContent = title;
 		cardEls.body.replaceChildren(body);
+		cardPage = body;
 		TDC.status(cardEls.status, '', '');
 		cardSave = save;
 		cardEls.save.hidden = !save;
+		cardBack = null;
+		cardEls.back.hidden = true;
 		TDC.cardOpen(cardDlg);
+	}
+	// A card with more than one screen (a list's, then a player's): each screen
+	// a page of its own in the card's body, the new one sliding across as the old
+	// goes (TDC.cardTurn, as the shop's sheet), dir 1 going on, -1 back. A page
+	// brings its own save (page.tdcSave, Save hidden without one) and, on a screen
+	// after the first, its own Back (page.tdcBack).
+	function turnCard(title, page, dir) {
+		const old = cardPage;
+		const turn = TDC.cardTurn(cardDlg, old);
+		cardEls.title.textContent = title;
+		cardEls.body.append(page);
+		cardPage = page;
+		TDC.status(cardEls.status, '', '');
+		cardSave = page.tdcSave || null;
+		cardEls.save.hidden = !cardSave;
+		cardBack = page.tdcBack || null;
+		cardEls.back.hidden = !cardBack;
+		turn(page, dir, dropPage);
+	}
+	// A screen gone from the card leaves the page once nothing on it is still
+	// served by the dots (a switch just changed, tdc-controls.js: Paid tapped,
+	// then Save at once), or the dots lose it mid-trace and say so; until then it
+	// stays, hidden
+	function dropPage(old) {
+		if (old.querySelector('[data-dots]:not([data-dots=""])')) { old.hidden = true; setTimeout(() => dropPage(old), 250); return; }
+		old.remove();
 	}
 	// The picture (UV, 4 Dec: "click on event image to slide a pop-up card up with
 	// all controls for picture"; "Let's just get the controls that we have in the
@@ -993,11 +1026,13 @@
 	   what is chosen and a tap opening its pop-up card: the win condition's
 	   number over its name, the discipline's rack over its name, the format's
 	   preview over its name (the look, a picture over its words, Claude's, after
-	   the discipline cards'). */
+	   the discipline cards'). A fourth, the team size over its name: two people
+	   for one a side, X:X for a team (UV, 4 Dec; sizePicture, teamCard). */
 	function drawRules() {
 		if (!TDCMatchDef.WIN_CONDITION[event.win_type]) event.win_type = DR.win_condition_type;   // ones kept from an earlier look of the page
 		if (!TDCMatchDef.DISCIPLINE[event.discipline]) event.discipline = DR.discipline;
 		if (!FORMAT[event.format]) event.format = 'single_elimination';
+		if (!(Number.isInteger(event.team_size) && event.team_size >= Math.max(1, TEAM_SIZE.min) && event.team_size <= TEAM_SIZE.max)) event.team_size = 1;
 		// picture: its drawing; words: the name under it; said: what a screen reader hears
 		const tile = (key, picture, words, said, open) => {
 			const b = document.createElement('button');
@@ -1018,56 +1053,95 @@
 			tile('win', '<span class="mg-rule-number">' + winPicture() + '</span>', winWords(),
 				LABEL.win + ': ' + winWords() + (NUMBERLESS[event.win_type] || !event.target ? '' : ', ' + event.target + ' frames'), winCard),
 			tile('discipline', rackSvg(rackOf(event.discipline)), disc, LABEL.discipline + ': ' + disc, disciplineCard),
-			tile('format', formatSvg(event.format), fmt, LABEL.format + ': ' + fmt, formatCard));
+			tile('format', formatSvg(event.format), fmt, LABEL.format + ': ' + fmt, formatCard),
+			tile('team', sizePicture(event.team_size), LABEL.team, LABEL.team + ': ' + vs(event.team_size), teamCard));
 	}
 
-	/* ---------- The players and teams (UV, 4 Dec) ----------
+	/* ---------- The players (UV, 4 Dec) ----------
 	   "Below the win, discipline and format cards, in a new full width card, we
 	   are going to have controls to set players and teams (entities). entities
-	   will be shown in a scorecard style (table). One table for each side ...
-	   a numeric input above the tables should be used to change team size": the
-	   card the page's width, a grey line round it (Claude's: the card itself is
-	   not tapped), the team size in the site's stepper (TDCMatchDef's team_size:
-	   its label and limits, 1 to 10), kept as it changes, as nothing here is in a
-	   pop-up card; then the two sides' tables side by side, as a scorecard, no
-	   header rows and no headings (UV, 4 Dec), each side's name (TDCMatchDef.SIDES:
-	   Home, Away) said to a screen reader only. A row for each place: "Name | Pic
-	   | Rating   Rating | Pic Name. Right aligned for home and left aligned for
-	   away" (UV, 4 Dec), the rating since a badge on the picture. A place filled
-	   shows the player's picture with their rating on it (the profile's,
-	   TDCStar.rating, two decimals), their display name and their name under it;
-	   an empty one the placeholder person and Player 1, 2 ... A tap on a place opens its
-	   pop-up card (placeCard): "click on a player to open a pop-up card so you
-	   can replace or remove player ... Clicking an unfilled player in the row
-	   should show you a search bar so you can select a player (and then save to
-	   confirm)". A smaller team keeps the players of the places it keeps
-	   (Claude's: the others are dropped, as their places are gone). */
+	   will be shown in a scorecard style (table). One table for each side": the
+	   card the page's width, a grey line round it (Claude's), the two tables side
+	   by side as a scorecard with a grey line between them, no header rows. On a
+	   tournament the two are its Confirmed players and its Interested ones (UV,
+	   4 Dec, ui-list item 81; Home and Away come back for creating a match), each
+	   headed with its name and how many, as the poster heads them (item A, 4 Dec).
+	   A row for each player: "Name | Pic | Rating   Rating | Pic Name. Right
+	   aligned for home and left aligned for away" (UV, 4 Dec), Confirmed as home
+	   and Interested as away; the picture with the rating a badge on its rim (the
+	   profile's, TDCStar.rating, two decimals), the display name and the player's
+	   name under it. A withdrawn player is in neither (item 82).
+
+	   The page stays as a player sees it (UV, 4 Dec, item 83: "LD edits in pop-ups
+	   and see's what player will see at the end"): nothing on it is there for the
+	   director alone, so no empty places and no Add rows, and an empty list reads
+	   Nobody yet. A tap on a list opens its card (listCard): its players, a tap on
+	   one sliding across to that player's own card (playerPage, Back returning),
+	   and adding a player at its foot, an account or a walk-in, kept at once as on
+	   the Co-ordinators card (item D, 4 Dec); the Interested card ends with the
+	   withdrawn players, grey (item C). A player's card: Paid (item 80), and
+	   moving them to the other list, withdrawing or removing them (Replace
+	   dropped, item E), each kept at once with no Save (UV, 4 Dec).
+
+	   Pairs and teams (UV, 4 Dec: "add a drop down before the search so that we
+	   can select between adding an \"entity\" or player. Then when you click on the
+	   entity in the card, it should take you to a new page on the pop-up to
+	   manage the team"): when the team size is above 1, the list card's adding
+	   starts with a drop-down, Player or Team (Pair at a team size of 2); Team
+	   makes a team for this tournament by its name (design §3.5: an entity made
+	   for one competition; the site has no search of saved teams yet), and its
+	   card slides on to it at once (Claude's). A player added then is waiting for
+	   a team. A team is a row of its own: on the page its picture and name, its
+	   players' names in grey under it; in the card its picture, name and how
+	   many players, a tap sliding to its own screen (teamPage), where everything
+	   is kept at once (UV, 4 Dec). */
 	const TEAM_SIZE = TDCMatchDef.SETTINGS.find((s) => s.key === 'team_size');
-	const SIDE_KEYS = ['home', 'away'];
-	const sideName = (side) => TDCMatchDef.SIDES()[side];
-	const otherSide = (side) => (side === 'home' ? 'away' : 'home');
-	// The sides' places, each null or { player_id, display_name, full_name,
-	// avatar_path, rating } (rating as read when the player was chosen)
-	function sidesOf() {
-		if (!event.sides || typeof event.sides !== 'object') event.sides = {};
-		SIDE_KEYS.forEach((s) => { if (!Array.isArray(event.sides[s])) event.sides[s] = []; });
-		return event.sides;
+	const LISTS = ['confirmed', 'interested'];
+	const STATUS_NAME = { confirmed: 'Confirmed', interested: 'Interested', withdrawn: 'Withdrawn' };
+	const vs = (n) => n + ' vs ' + n;   // a team size (UV, 4 Dec: "show: 1 vs 1, X vs X, etc.")
+	const TEAM_NAME_MIN = 2, TEAM_NAME_MAX = 80;   // a team's name, as tbl_entities holds it (design §3.5)
+	// The entries, in the order added. A player: { key, kind 'player',
+	// player_id (null for a walk-in), walk_in, display_name, full_name,
+	// avatar_path, rating (as read when added; null for a walk-in), status
+	// (confirmed, interested or withdrawn), paid }; key: the player's id, or one
+	// made here for a walk-in. A team: { key, kind 'team', name, picture (null:
+	// the team's shield), members: [a person, as a player's fields without
+	// status or paid], status, paid }.
+	function entriesOf() {
+		if ('sides' in event) delete event.sides;   // Home and Away from the earlier look, cleared (Claude's)
+		if (!Array.isArray(event.entries)) event.entries = [];
+		event.entries.forEach((e) => {
+			if (e.kind !== 'team') e.kind = 'player';
+			else if (!Array.isArray(e.members)) e.members = [];
+		});
+		return event.entries;
 	}
-	const placeOf = (side, i) => sidesOf()[side][i] || null;
-	// Where a player already plays, { side, i }, or null
-	function whereIs(playerId) {
-		for (const side of SIDE_KEYS) {
-			const i = sidesOf()[side].findIndex((p) => p && p.player_id === playerId);
-			if (i >= 0) return { side, i };
+	const isTeam = (e) => e.kind === 'team';
+	const teamWord = () => (event.team_size === 2 ? 'Pair' : 'Team');   // UV, 4 Dec: "Team reads Pair at team size 2"
+	// A team's name as shown: its own, or a pair's players joined (design §3.5: a
+	// pair's may be empty and reads "Alice & Bob")
+	const entryName = (e) => (!isTeam(e) ? e.display_name : e.name || (e.members.length ? e.members.map((m) => m.display_name).join(' & ') : teamWord()));
+	const listOf = (status) => entriesOf().filter((e) => e.status === status);
+	const entryByKey = (key) => entriesOf().find((e) => e.key === key) || null;
+	// Players waiting for a team: those entered alone while there are teams
+	const waitingPlayers = () => entriesOf().filter((e) => !isTeam(e) && e.status !== 'withdrawn');
+	// The entries with one change made, for commit
+	const withEntries = (fn) => ({ entries: fn(entriesOf().slice()) });
+	const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+	const newKey = (what) => what + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+	// Where someone already is, in any status, alone or on a team: { entry,
+	// person }, or null. An account by its player, a walk-in by its name (as
+	// tdc_add_walk_in_entrants matches them).
+	function whereIs(p) {
+		const same = (m) => (p.player_id ? m.player_id === p.player_id : m.walk_in && sameName(m.display_name, p.display_name));
+		for (const e of entriesOf()) {
+			const person = isTeam(e) ? e.members.find(same) : (same(e) ? e : null);
+			if (person) return { entry: e, person };
 		}
 		return null;
 	}
-	// The sides with one change made, for commit
-	function changedSides(change) {
-		const s = { home: sidesOf().home.slice(), away: sidesOf().away.slice() };
-		change(s);
-		return { sides: s };
-	}
+	const alreadyIn = (at) => at.person.display_name + (isTeam(at.entry) ? ' is already on ' + entryName(at.entry) + '.' :
+		at.entry.status === 'withdrawn' ? ' withdrew: open them under Withdrawn on the Interested card to bring them back.' : ' is already ' + at.entry.status + '.');
 	// The profile's star and rating, as the profile page works them out
 	// (player.js: every finished singles match, TDCStar's defaults, the five
 	// league spokes)
@@ -1081,252 +1155,484 @@
 		return data;
 	}
 	const ratingText = (r) => (typeof r === 'number' && isFinite(r) ? r.toFixed(2) : null);
-	function sideTable(side) {
-		const t = document.createElement('table');
-		t.className = 'mg-entity-table';
-		t.dataset.side = side;
-		t.setAttribute('aria-label', sideName(side));   // its side, said only (UV, 4 Dec: "Remove Home and Away headings on each table")
-		const body = document.createElement('tbody');
-		for (let i = 0; i < event.team_size; i++) {
-			const p = placeOf(side, i);
-			const tr = document.createElement('tr');
-			tr.className = p ? 'is-set' : '';
-			const name = document.createElement('td');
-			name.className = 'mg-entity-name';
-			const pick = document.createElement('button');   // the row's tap, for the keyboard too
-			pick.type = 'button';
-			pick.className = 'mg-entity-pick';
-			pick.dataset.noDots = '';
-			pick.textContent = p ? p.display_name : 'Player ' + (i + 1);
-			pick.setAttribute('aria-label', sideName(side) + ', place ' + (i + 1) + ': ' + (p ? p.display_name + (ratingText(p.rating) ? ', rating ' + ratingText(p.rating) : '') : 'empty, choose a player'));
-			name.append(pick);
-			// The player's own name under their display name (UV, 4 Dec: "Show display
-			// name and player name in player rows. Display Name / Name"), when it differs
-			if (p && p.full_name && p.full_name !== p.display_name) {
-				const full = document.createElement('span');
-				full.className = 'mg-entity-full';
-				full.textContent = p.full_name;
-				name.append(full);
-			}
-			// The picture, the rating a badge on its rim (UV, 4 Dec: "let player rating
-			// sit like badge on pic instead (in table rows)"), said in the row's label
-			const pic = document.createElement('td');
-			pic.className = 'mg-entity-pic';
-			const picBox = document.createElement('span');
-			picBox.className = 'mg-entity-face';
-			if (p) picBox.append(face(p.avatar_path, p.display_name)); else picBox.innerHTML = ring('user');
-			if (p && ratingText(p.rating)) {
-				const badge = document.createElement('span');
-				badge.className = 'mg-entity-badge';
-				badge.setAttribute('aria-hidden', 'true');
-				badge.textContent = ratingText(p.rating);
-				picBox.append(badge);
+	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+	// A team's picture in the site's team circle (TDC.teamPic: its own, or the shield)
+	const teamFace = (e) => { const box = node('span', 'team-pic'); box.append(TDC.teamPic(e.picture)); return box; };
+	// One list on the page: its heading, then a row an entry, or Nobody yet
+	function listColumn(status) {
+		const people = listOf(status);
+		const col = node('div', 'mg-entity-list');
+		col.dataset.list = status;
+		// The heading is the list's button, for the keyboard; a tap anywhere on the
+		// list opens its card (UV, 4 Dec: "clicking on interested list should open a
+		// pop-up to manage")
+		const open = node('button', 'mg-entity-open', STATUS_NAME[status] + ' ');
+		open.type = 'button';
+		open.dataset.noDots = '';
+		open.append(node('span', 'mg-entity-count', String(people.length)));   // the count plain, no pill (UV, 4 Dec)
+		open.setAttribute('aria-label', STATUS_NAME[status] + ', ' + people.length + (people.length === 1 ? ' entry' : ' entries') + '. Manage the list');
+		const head = node('h3', 'mg-entity-head');
+		head.append(open);
+		const t = node('table', 'mg-entity-table');
+		t.setAttribute('aria-label', STATUS_NAME[status]);
+		const body = node('tbody');
+		if (!people.length) {
+			const tr = node('tr', 'mg-entity-none');
+			const td = node('td', '', 'Nobody yet');
+			td.colSpan = 2;
+			tr.append(td);
+			body.append(tr);
+		}
+		for (const p of people) {
+			const tr = node('tr');
+			const name = node('td', 'mg-entity-name');
+			name.append(node('span', 'mg-entity-display', entryName(p)));
+			// Under it, grey: a player's own name when it differs from their display
+			// name (UV, 4 Dec: "Display Name / Name"); a team's players (UV, 4 Dec)
+			const under = isTeam(p) ? p.members.map((m) => m.display_name).join(', ') : (p.full_name && p.full_name !== p.display_name ? p.full_name : '');
+			if (under) name.append(node('span', 'mg-entity-full', under));
+			// The picture, a player's rating a badge on its rim (UV, 4 Dec: "let player
+			// rating sit like badge on pic instead (in table rows)"); a team's picture
+			const pic = node('td', 'mg-entity-pic');
+			const picBox = node('span', 'mg-entity-face');
+			if (isTeam(p)) picBox.append(teamFace(p));
+			else {
+				picBox.append(face(p.avatar_path, p.display_name));
+				if (ratingText(p.rating)) {
+					const badge = node('span', 'mg-entity-badge', ratingText(p.rating));
+					badge.setAttribute('aria-label', 'rating ' + ratingText(p.rating));
+					picBox.append(badge);
+				}
 			}
 			pic.append(picBox);
 			const cells = [name, pic];
-			tr.append(...(side === 'away' ? cells.reverse() : cells));
-			tr.addEventListener('click', () => placeCard(side, i));
+			tr.append(...(status === 'interested' ? cells.reverse() : cells));
 			body.append(tr);
 		}
 		t.append(body);
-		return t;
+		col.append(head, t);
+		col.addEventListener('click', () => listCard(status));
+		return col;
 	}
 	function drawEntities() {
-		const card = document.getElementById('mg-entities');
-		if (!(Number.isInteger(event.team_size) && event.team_size >= TEAM_SIZE.min && event.team_size <= TEAM_SIZE.max)) event.team_size = 1;
-		sidesOf();
-		card.innerHTML = '<div class="field mg-entity-size"><label for="mg-team-size">' + TEAM_SIZE.label + '</label>' +
-			'<input type="number" id="mg-team-size" min="' + TEAM_SIZE.min + '" max="' + TEAM_SIZE.max + '" step="1" inputmode="numeric"></div>' +
-			'<div class="mg-entity-sides"></div>';
-		const input = card.querySelector('input'), sides = card.querySelector('.mg-entity-sides');
-		input.value = String(event.team_size);
-		const show = () => sides.replaceChildren(...SIDE_KEYS.map(sideTable));
-		input.addEventListener('input', () => {
-			const n = Number(input.value);
-			if (!Number.isInteger(n) || n < TEAM_SIZE.min || n > TEAM_SIZE.max || n === event.team_size) return;
-			const was = { team_size: event.team_size, sides: event.sides };
-			event.team_size = n;
-			event.sides = changedSides((s) => SIDE_KEYS.forEach((k) => { s[k] = s[k].slice(0, n); })).sides;
-			if (!keep(statusEl)) { Object.assign(event, was); return; }
-			show();
-		});
-		show();
+		const sides = node('div', 'mg-entity-sides');
+		sides.append(...LISTS.map(listColumn));
+		document.getElementById('mg-entities').replaceChildren(sides);
 	}
-	// A search for a player, as the Co-ordinators card's (tdc_search_referees:
-	// people with an account; a walk-in cannot be found from a pretend
-	// tournament), each result saying where the player already plays. onPick(p)
-	// with the result chosen.
-	function playerSearch(onPick, statusTo) {
-		const box = div('<div class="field mg-player-find"><label for="mg-player-search">Find a player</label>' +
-			'<input type="search" id="mg-player-search" autocomplete="off" placeholder="Search by name"></div>' +
-			'<div class="player-pick"><div class="pick-results"></div></div>');
-		const search = box.querySelector('input'), results = box.querySelector('.pick-results');
-		const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+	// A person row in a card: picture, name and a grey line under it; a team's
+	// picture for a team
+	function personRow(cls, pic, name, sub) {
+		const row = node(cls === 'button' ? 'button' : 'div', cls === 'button' ? 'mg-entry' : cls);
+		if (cls === 'button') { row.type = 'button'; row.dataset.noDots = ''; }
+		const who = node('span', 'person');
+		const picBox = node('span', 'person-pic');
+		picBox.append(pic);
+		const names = node('span', 'person-names');
+		names.append(node('span', 'person-name', name));
+		if (sub) names.append(node('span', 'person-sub', sub));
+		who.append(picBox, names);
+		row.append(who);
+		return row;
+	}
+	const personSub = (p) => (p.walk_in ? 'Walk-in' : (p.full_name && p.full_name !== p.display_name ? p.full_name : ''));
+	// A search for someone to add: people with an account (tdc_search_referees,
+	// as the Co-ordinators card's), each saying where they already are, then the
+	// name as typed to add as a walk-in (Claude's: offered always, as a walk-in
+	// may share a name with someone who has an account). first(): entries listed
+	// before them, also with nothing typed (a team's players waiting for a team,
+	// UV, 4 Dec: "the team's search lists them first"), filtered by what is typed.
+	// choose(c): c is { player_id, display_name, full_name, avatar_path }, a
+	// walk-in { display_name, walk_in }, or one waiting { waiting: entry }.
+	// on(): whether the box is a search at the moment (false: a team's name is
+	// being typed in it instead).
+	function personSearch(search, results, choose, first, on) {
 		let run = 0, timer = null;
+		const pick = (b, c) => b.addEventListener('click', () => { search.value = c.waiting ? c.waiting.display_name : c.display_name; results.replaceChildren(); choose(c); });
+		const firstRows = (typed) => (first ? first() : [])
+			.filter((e) => !typed || e.display_name.toLowerCase().includes(typed.toLowerCase()))
+			.map((e) => {
+				const b = node('button', 'pick-result');
+				b.type = 'button';
+				b.append(node('span', 'result-name', e.display_name), node('span', 'result-sub', 'Waiting for a team · ' + STATUS_NAME[e.status]));
+				pick(b, { waiting: e });
+				return b;
+			});
 		async function find(term) {
 			const mine = ++run;
-			if (term.trim().length < 2) { results.replaceChildren(); return; }
-			const { data, error } = await supabaseClient.rpc('tdc_search_referees', { p_query: term, p_limit: 20 });
+			const typed = term.trim();
+			if (typed.length < 2) { results.replaceChildren(...firstRows(typed)); return; }
+			const { data, error } = await supabaseClient.rpc('tdc_search_referees', { p_query: typed, p_limit: 20 });
 			if (mine !== run) return;   // a later keystroke has overtaken this one
-			if (error) { TDC.showSupabaseError(AREA, error, statusTo); return; }
-			if (!data || !data.length) { results.replaceChildren(node('p', 'muted', 'Nobody by that name with an account.')); return; }
-			results.replaceChildren(...data.map((p) => {
+			if (error) { TDC.showSupabaseError(AREA, error, cardEls.status); return; }
+			const waiting = firstRows(typed);
+			const waitingIds = new Set(waiting.length ? first().map((e) => e.player_id).filter(Boolean) : []);
+			const found = (data || []).filter((p) => !waitingIds.has(p.id)).map((p) => {
 				const b = node('button', 'pick-result');
 				b.type = 'button';
 				b.append(node('span', 'result-name', p.display_name));
 				const sub = [];
 				if (p.full_name && p.full_name !== p.display_name) sub.push(p.full_name);
-				const at = whereIs(p.id);
-				if (at) sub.push('Playing for ' + sideName(at.side));
+				const at = whereIs({ player_id: p.id });
+				if (at) sub.push(isTeam(at.entry) ? 'On ' + entryName(at.entry) : STATUS_NAME[at.entry.status]);
 				if (sub.length) b.append(node('span', 'result-sub', sub.join(' · ')));
+				pick(b, { player_id: p.id, display_name: p.display_name, full_name: p.full_name || null, avatar_path: p.avatar_path || null });
+				return b;
+			});
+			if (!waiting.length && !found.length) found.push(node('p', 'muted', 'Nobody by that name with an account.'));
+			const walk = node('button', 'pick-result');
+			walk.type = 'button';
+			walk.append(node('span', 'result-name', 'Add “' + typed + '” as a walk-in'), node('span', 'result-sub', 'No account'));
+			pick(walk, { display_name: typed, walk_in: true });
+			results.replaceChildren(...waiting, ...found, walk);
+		}
+		const go = () => {
+			clearTimeout(timer);
+			if (on && !on()) { run++; return; }   // not a search now: any search under way is dropped
+			const term = search.value;
+			timer = setTimeout(() => TDC.busy(results, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);
+		};
+		search.addEventListener('input', go);
+		results.replaceChildren(...firstRows(''));
+	}
+	// The person a choice from personSearch makes, an account's rating read from
+	// their profile (the dots on onBox meanwhile); done(person) once ready
+	function makePerson(c, onBox, done) {
+		if (c.walk_in) {
+			if (c.display_name.length > 100) { TDC.status(cardEls.status, 'A walk-in\'s name is 100 characters at most.', ''); return; }
+			done({ key: newKey('walk-in'), player_id: null, walk_in: true, display_name: c.display_name, full_name: null, avatar_path: null, rating: null });
+			return;
+		}
+		TDC.busy(onBox, (async () => {
+			const profile = await profileOf(c.player_id);
+			done({ key: c.player_id, player_id: c.player_id, walk_in: false, display_name: c.display_name, full_name: c.full_name,
+				avatar_path: c.avatar_path, rating: ratingOf(profile) });
+		})().catch((e) => TDC.error(AREA, 'the player\'s rating could not be read, so they were not added.', e, cardEls.status)), cardEls.status);
+	}
+
+	// A list's card: its entries, a tap on a player sliding to their card and on
+	// a team to its screen; the Interested card ends with the withdrawn, grey;
+	// then adding, inside a grey line as the Co-ordinators card's: with teams
+	// (a team size above 1) a drop-down first, Player or Team, in one row with
+	// the search, as the Co-ordinators card's role and search; a player by
+	// personSearch, a team by its name (a pair's may be left empty). A result
+	// chosen shows in the search; Add puts it on this list at once.
+	function listCard(status) {
+		openCard(STATUS_NAME[status], listPage(status), null);
+	}
+	function listPage(status) {
+		const teams = event.team_size > 1;
+		const page = div('<div class="mg-entry-rows"></div><div class="mg-add-box">' +
+			'<div class="field mg-add"><label for="mg-entry-search"></label>' +
+			'<div class="mg-add-row' + (teams ? '' : ' is-alone') + '">' +
+			(teams ? '<select id="mg-entry-kind" aria-label="What to add"><option value="player">Player</option><option value="team"></option></select>' : '') +
+			'<input type="search" id="mg-entry-search" autocomplete="off" maxlength="100"></div>' +
+			'<div class="player-pick"><div class="pick-results"></div></div></div>' +
+			'<button type="button" class="btn btn-primary mg-add-go" disabled>Add</button></div>');
+		const rows = page.querySelector('.mg-entry-rows'), search = page.querySelector('#mg-entry-search');
+		const results = page.querySelector('.pick-results'), add = page.querySelector('.mg-add-go');
+		const kindSel = page.querySelector('#mg-entry-kind'), label = page.querySelector('.mg-add > label');
+		if (kindSel) kindSel.options[1].textContent = teamWord();
+		label.textContent = teams ? 'Add a player or ' + teamWord().toLowerCase() : 'Add a player';
+		let chosen = null;   // the choice from the search, for a player
+		const kind = () => (kindSel ? kindSel.value : 'player');
+		const canAdd = () => { add.disabled = kind() === 'team' ? (teamWord() === 'Team' && !search.value.trim()) : !chosen; };
+		const row = (e) => {
+			const b = isTeam(e)
+				? personRow('button', teamFace(e), entryName(e), e.members.length + ' of ' + event.team_size + ' players')
+				: personRow('button', face(e.avatar_path, e.display_name), e.display_name, personSub(e));
+			b.addEventListener('click', () => (isTeam(e) ? turnCard(entryName(e), teamPage(e.key, status), 1) : turnCard(STATUS_NAME[e.status], playerPage(e.key, status), 1)));
+			return b;
+		};
+		function drawRows() {
+			const groups = [];
+			const people = listOf(status);
+			const mine = node('div', 'mg-entry-group');
+			if (people.length) mine.append(...people.map(row));
+			else mine.append(node('p', 'muted mg-entry-none', 'Nobody yet.'));
+			groups.push(mine);
+			if (status === 'interested' && listOf('withdrawn').length) {
+				const gone = node('div', 'mg-entry-group is-withdrawn');
+				gone.append(node('p', 'mg-entry-group-name', STATUS_NAME.withdrawn), ...listOf('withdrawn').map(row));
+				groups.push(gone);
+			}
+			rows.replaceChildren(...groups);
+		}
+		personSearch(search, results, (c) => { chosen = c; canAdd(); add.focus(); }, null, () => kind() === 'player');
+		const showKind = () => {
+			chosen = null;
+			search.value = '';
+			results.replaceChildren();
+			const team = kind() === 'team';
+			search.type = team ? 'text' : 'search';
+			search.placeholder = team ? (teamWord() === 'Pair' ? 'The pair’s name (or none)' : 'The team’s name') : 'Search by name';
+			search.setAttribute('aria-label', team ? teamWord() + ' name' : 'Search for a player');
+			canAdd();
+		};
+		search.addEventListener('input', () => { chosen = null; canAdd(); });   // typing again starts a new search, or changes the name
+		if (kindSel) kindSel.addEventListener('change', showKind);
+		function put(entry, then) {
+			if (!commit({ entries: entriesOf().concat(entry) }, cardEls.status)) return;
+			TDC.status(cardEls.status, '', '');
+			chosen = null;
+			search.value = '';
+			canAdd();
+			drawEntities();
+			if (then) { then(); return; }
+			TDC.cardResize(cardDlg, drawRows);
+			search.focus();
+		}
+		add.addEventListener('click', () => {
+			if (kind() === 'team') {
+				const name = search.value.trim();
+				if (name && (name.length < TEAM_NAME_MIN || name.length > TEAM_NAME_MAX)) { TDC.status(cardEls.status, 'A ' + teamWord().toLowerCase() + '\'s name is ' + TEAM_NAME_MIN + ' to ' + TEAM_NAME_MAX + ' characters.', ''); return; }
+				if (!name && teamWord() === 'Team') { TDC.status(cardEls.status, 'Type the team\'s name first.', ''); return; }
+				if (name && entriesOf().some((e) => isTeam(e) && e.name && sameName(e.name, name))) { TDC.status(cardEls.status, 'There is already a ' + teamWord().toLowerCase() + ' called ' + name + '.', ''); return; }
+				const team = { key: newKey('team'), kind: 'team', name, picture: null, members: [], status, paid: false };
+				put(team, () => turnCard(entryName(team), teamPage(team.key, status), 1));   // on to the new team, to fill it (Claude's)
+				return;
+			}
+			if (!chosen) { TDC.status(cardEls.status, 'Search for a player and choose them first.', ''); return; }
+			const at = whereIs(chosen);
+			if (at) { TDC.status(cardEls.status, alreadyIn(at), ''); return; }
+			makePerson(chosen, add, (person) => put(Object.assign({ kind: 'player' }, person, { status, paid: false })));
+		});
+		showKind();
+		drawRows();
+		return page;
+	}
+
+	// An entry's Paid and moves, each kept as it is done (UV, 4 Dec: "paid and
+	// other controls should save automatically (so no save button)"): Paid, the
+	// site's switch; then Move to the other list (either, for a withdrawn
+	// entry), Withdraw and Remove in a row. A move redraws the buttons, and a
+	// player's screen takes the new list's name as its title; Remove goes back to
+	// the list (from). The same for a player and a team.
+	function entryControls(key, from) {
+		const box = div('<div class="field mg-player-paid"><label for="mg-entry-paid">Paid</label><input type="checkbox" id="mg-entry-paid"></div>' +
+			'<div class="mg-player-actions"></div>');
+		box.className = 'mg-entry-controls';
+		const paid = box.querySelector('input'), acts = box.querySelector('.mg-player-actions');
+		paid.checked = !!entryByKey(key).paid;
+		const change = (fn) => {
+			if (!commit(withEntries(fn), cardEls.status)) return false;
+			drawEntities();
+			return true;
+		};
+		const set = (fields) => change((list) => list.map((e) => (e.key === key ? Object.assign({}, e, fields) : e)));
+		paid.addEventListener('change', () => { if (!set({ paid: paid.checked })) paid.checked = !paid.checked; });
+		function drawActs() {
+			const e = entryByKey(key);
+			const moves = Object.keys(STATUS_NAME).filter((s) => s !== e.status).map((s) => {
+				const b = node('button', 'btn btn-secondary btn-sm', s === 'withdrawn' ? 'Withdraw' : 'Move to ' + STATUS_NAME[s]);
+				b.type = 'button';
+				b.dataset.noDots = '';   // kept in this browser at once: nothing to wait on
 				b.addEventListener('click', () => {
-					search.value = p.display_name;
-					results.replaceChildren();
-					onPick(p);
+					if (!set({ status: s })) return;
+					if (!isTeam(e)) cardEls.title.textContent = STATUS_NAME[s];
+					TDC.status(cardEls.status, entryName(e) + (s === 'withdrawn' ? ' withdrew.' : ' moved to ' + STATUS_NAME[s] + '.'), 'success');
+					drawActs();
 				});
 				return b;
-			}));
+			});
+			const remove = node('button', 'btn btn-danger btn-sm', 'Remove');
+			remove.type = 'button';
+			remove.dataset.noDots = '';
+			// Off the tournament entirely; on the real page someone who has played is
+			// withdrawn instead (the rule entries follow)
+			remove.addEventListener('click', () => {
+				if (!change((list) => list.filter((x) => x.key !== key))) return;
+				turnCard(STATUS_NAME[from], listPage(from), -1);
+			});
+			acts.replaceChildren(...moves, remove);
 		}
-		search.addEventListener('input', () => {
-			clearTimeout(timer);
-			const term = search.value;
-			timer = setTimeout(() => TDC.busy(results, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, statusTo)), statusTo), 250);
-		});
+		drawActs();
 		return box;
 	}
-	// A player chosen from the search, read for their rating: the dots on box
-	// while it is read, then the player shown there; done(player) once read
-	function readChosen(p, box, done) {
-		return TDC.busy(box, (async () => {
-			const profile = await profileOf(p.id);
-			const player = { player_id: p.id, display_name: p.display_name, full_name: p.full_name || null, avatar_path: p.avatar_path || null, rating: ratingOf(profile) };
-			const row = div('');
-			row.className = 'mg-player-chosen-row';
-			const names = document.createElement('span');
-			names.className = 'mg-player-chosen-name';
-			names.textContent = player.display_name;
-			const r = document.createElement('span');
-			r.className = 'mg-player-chosen-rating';
-			r.textContent = ratingText(player.rating) || '–';
-			row.append(face(player.avatar_path, player.display_name), names, r);
-			box.replaceChildren(row);
-			done(player);
-		})().catch((e) => { TDC.error(AREA, 'the player\'s rating could not be read.', e, cardEls.status); }), cardEls.status);
-	}
-	// Who may be put in side's place i: not someone already playing elsewhere
-	function refuseTaken(player, side, i) {
-		const at = whereIs(player.player_id);
-		if (at && !(at.side === side && at.i === i)) {
-			TDC.status(cardEls.status, player.display_name + ' is already playing for ' + sideName(at.side) + '.', '');
-			return true;
-		}
-		return false;
-	}
-	function placeCard(side, i) {
-		if (placeOf(side, i)) filledCard(side, i); else emptyCard(side, i);
-	}
-	// An empty place: the search, the player chosen shown with their rating, kept
-	// on Save
-	function emptyCard(side, i) {
-		let chosen = null, reading = null;
-		const body = div('<div class="mg-player-chosen"></div>');
-		const chosenBox = body.querySelector('.mg-player-chosen');
-		body.prepend(playerSearch((p) => {
-			chosen = null;
-			TDC.status(cardEls.status, '', '');
-			reading = readChosen(p, chosenBox, (player) => { chosen = player; }).finally(() => { reading = null; });
-		}, null));
-		openCard(sideName(side) + ' · Player ' + (i + 1), body, () => {
-			if (reading) { TDC.status(cardEls.status, 'Still reading the player\'s rating.', ''); return false; }
-			if (!chosen) { TDC.status(cardEls.status, 'Search for a player and choose them first.', ''); return false; }
-			if (refuseTaken(chosen, side, i)) return false;
-			if (!commit(changedSides((s) => { s[side][i] = chosen; }), cardEls.status)) return false;
-			drawEntities();
-		});
-		cardDlg.querySelector('#mg-player-search').focus();
-	}
-	// A filled place: the picture with the rating badge, the name, the star
-	// (read from the profile, cream as anyone else's on the site, green if it is
-	// you), then Replace, Move to the other side and Remove. One of them chosen
-	// at a time, a line saying what Save will do; nothing changes until Save, as
-	// on every card (Claude's). Move takes the other side's first empty place.
-	function filledCard(side, i) {
-		const p = placeOf(side, i), other = otherSide(side);
-		let action = null, replacement = null, reading = null;
-		const body = div('<div class="mg-player"><span class="mg-player-pic"></span>' +
+
+	// A player's card, slid to from a list's card (from: that list, where Back
+	// returns): the picture large with the rating badge (none for a walk-in), the
+	// display name and the player's name, the star as the profile draws it
+	// (cream, green if it is you; a walk-in has none), then Paid and the moves,
+	// each kept at once (entryControls). Titled with the list they are on.
+	function playerPage(key, from) {
+		const p = entryByKey(key);
+		const page = div('<div class="mg-player"><span class="mg-player-pic"></span>' +
 			'<span class="mg-player-name"></span><span class="mg-player-full"></span></div>' +
-			'<div class="mg-player-star"></div>' +
-			'<div class="mg-player-actions">' +
-			'<button type="button" class="btn btn-secondary btn-sm" data-act="replace" data-no-dots>Replace</button>' +
-			'<button type="button" class="btn btn-secondary btn-sm" data-act="move" data-no-dots>Move to ' + sideName(other) + '</button>' +
-			'<button type="button" class="btn btn-danger btn-sm" data-act="remove" data-no-dots>Remove</button></div>' +
-			'<div class="mg-player-replace" hidden><div class="mg-player-chosen"></div></div>' +
-			'<p class="hint mg-player-plan"></p>');
-		const q = (c) => body.querySelector(c);
-		const badge = document.createElement('span');
-		badge.className = 'mg-player-badge';
+			'<div class="mg-player-star"></div>');
+		const q = (c) => page.querySelector(c);
+		const badge = node('span', 'mg-player-badge');
 		const setBadge = (r) => {
 			badge.textContent = ratingText(r) || '–';
 			badge.setAttribute('aria-label', ratingText(r) ? 'Rating ' + ratingText(r) + ' out of 10' : 'No rating');
 		};
 		setBadge(p.rating);
-		q('.mg-player-pic').append(face(p.avatar_path, p.display_name), badge);
+		q('.mg-player-pic').append(face(p.avatar_path, p.display_name));
+		if (!p.walk_in) q('.mg-player-pic').append(badge);   // a walk-in has no rating, so no badge, as on its row
 		q('.mg-player-name').textContent = p.display_name;
-		q('.mg-player-full').textContent = p.full_name && p.full_name !== p.display_name ? p.full_name : '';
-		const replaceBox = q('.mg-player-replace'), chosenBox = q('.mg-player-chosen'), plan = q('.mg-player-plan');
-		replaceBox.prepend(playerSearch((r) => {
-			replacement = null;
+		q('.mg-player-full').textContent = personSub(p);
+		page.append(entryControls(key, from));
+		// The star and a fresh rating from the profile, the dots on the star's place
+		// meanwhile; a walk-in has no profile to read
+		const starBox = q('.mg-player-star');
+		if (p.walk_in) starBox.replaceChildren(node('p', 'muted mg-player-nostar', 'A walk-in has no account, so no star or rating.'));
+		else {
+			TDC.busy(starBox, (async () => {
+				const profile = await profileOf(p.player_id);
+				setBadge(ratingOf(profile));
+				const { svg } = TDCStar.draw('Star for ' + p.display_name, [{ counts: starCounts(profile), adjusted: true, cls: profile.player.is_me ? '' : 'star-cream' }], STAR_SET, STAR_SPOKES, { stats: true });
+				starBox.replaceChildren(svg);
+			})().catch((e) => TDC.error(AREA, 'the player\'s star could not be read.', e, cardEls.status)), cardEls.status);
+		}
+		page.tdcBack = () => turnCard(STATUS_NAME[from], listPage(from), -1);
+		return page;
+	}
+
+	// A team's screen, slid to from a list's card (UV, 4 Dec: "when you click on
+	// the entity in the card, it should take you to a new page on the pop-up to
+	// manage the team"), everything kept at once (UV, 4 Dec): its picture (the
+	// team's shield until pictures are set here), its name (kept when the field
+	// is left or Enter pressed; a team's 2 to 80 characters, a pair's may be
+	// empty), its players with a red cross each (off the team and the
+	// tournament, Claude's), "n of N" over them; adding a player as the list card
+	// adds one, the players waiting for a team listed first (UV, 4 Dec), one
+	// chosen moving onto the team; a full team refuses; then Paid and the moves
+	// (entryControls). Titled with its name.
+	function teamPage(key, from) {
+		const page = div('<div class="mg-team-top"><span class="mg-team-face"></span></div>' +
+			'<div class="field mg-team-name"><label for="mg-team-name">Name</label><input type="text" id="mg-team-name" maxlength="' + TEAM_NAME_MAX + '" autocomplete="off"></div>' +
+			'<p class="mg-entry-group-name mg-team-count"></p><div class="mg-team-members"></div>' +
+			'<div class="mg-add-box"><div class="field mg-add"><label for="mg-member-search">Add a player</label>' +
+			'<input type="search" id="mg-member-search" autocomplete="off" maxlength="100" placeholder="Search by name"></div>' +
+			'<div class="player-pick"><div class="pick-results"></div></div>' +
+			'<button type="button" class="btn btn-primary mg-add-go" disabled>Add</button></div>');
+		const q = (c) => page.querySelector(c);
+		const team = () => entryByKey(key);
+		const nameIn = q('#mg-team-name'), count = q('.mg-team-count'), members = q('.mg-team-members');
+		const search = q('#mg-member-search'), results = q('.pick-results'), add = q('.mg-add-go');
+		q('.mg-team-face').append(teamFace(team()));
+		nameIn.value = team().name || '';
+		nameIn.placeholder = teamWord() === 'Pair' ? 'The pair’s players' : '';
+		let chosen = null;
+		const change = (fn) => {
+			if (!commit(withEntries((list) => list.map((e) => (e.key === key ? fn(Object.assign({}, e, { members: e.members.slice() })) : e))), cardEls.status)) return false;
+			drawEntities();
+			cardEls.title.textContent = entryName(team());
+			return true;
+		};
+		function keepName() {
+			const v = nameIn.value.trim(), word = teamWord().toLowerCase();
+			if (v === (team().name || '')) return;
+			const refuse = (why) => { TDC.status(cardEls.status, why, ''); nameIn.value = team().name || ''; };
+			if (!v && teamWord() === 'Team') { refuse('A team needs a name.'); return; }
+			if (v && (v.length < TEAM_NAME_MIN || v.length > TEAM_NAME_MAX)) { refuse('A ' + word + '\'s name is ' + TEAM_NAME_MIN + ' to ' + TEAM_NAME_MAX + ' characters.'); return; }
+			if (v && entriesOf().some((e) => isTeam(e) && e.key !== key && e.name && sameName(e.name, v))) { refuse('There is already a ' + word + ' called ' + v + '.'); return; }
+			if (change((t) => Object.assign(t, { name: v }))) TDC.status(cardEls.status, '', '');
+		}
+		nameIn.addEventListener('change', keepName);
+		nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } });
+		function drawMembers() {
+			const t = team();
+			count.textContent = 'Players · ' + t.members.length + ' of ' + event.team_size;
+			members.replaceChildren(...t.members.map((m) => {
+				const row = personRow('mg-official', face(m.avatar_path, m.display_name), m.display_name, personSub(m));
+				const cross = node('button', 'mg-remove');
+				cross.type = 'button';
+				cross.setAttribute('aria-label', 'Take ' + m.display_name + ' off ' + entryName(t));
+				cross.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+				cross.addEventListener('click', () => {
+					if (!change((x) => Object.assign(x, { members: x.members.filter((y) => y.key !== m.key) }))) return;
+					TDC.status(cardEls.status, '', '');
+					TDC.cardResize(cardDlg, drawMembers);
+				});
+				row.append(cross);
+				return row;
+			}));
+		}
+		personSearch(search, results, (c) => { chosen = c; add.disabled = false; add.focus(); }, waitingPlayers);
+		search.addEventListener('input', () => { chosen = null; add.disabled = true; });
+		const joined = () => {
+			chosen = null;
+			search.value = '';
+			add.disabled = true;
 			TDC.status(cardEls.status, '', '');
-			reading = readChosen(r, chosenBox, (player) => { replacement = player; showPlan(); }).finally(() => { reading = null; });
-		}, null));
-		const freeAt = () => { for (let j = 0; j < event.team_size; j++) if (!placeOf(other, j)) return j; return -1; };
-		function showPlan() {
-			body.querySelectorAll('[data-act]').forEach((b) => {
-				const on = b.dataset.act === action;
+			results.replaceChildren();
+			TDC.cardResize(cardDlg, drawMembers);
+			search.focus();
+		};
+		add.addEventListener('click', () => {
+			if (!chosen) { TDC.status(cardEls.status, 'Search for a player and choose them first.', ''); return; }
+			if (team().members.length >= event.team_size) { TDC.status(cardEls.status, entryName(team()) + ' is full (' + event.team_size + ' players).', ''); return; }
+			const c = chosen;
+			if (c.waiting) {
+				// One waiting for a team moves onto it: their own entry goes
+				const w = c.waiting, person = { key: w.key, player_id: w.player_id, walk_in: w.walk_in, display_name: w.display_name, full_name: w.full_name, avatar_path: w.avatar_path, rating: w.rating };
+				if (!commit(withEntries((list) => list.filter((e) => e.key !== w.key).map((e) => (e.key === key ? Object.assign({}, e, { members: e.members.concat(person) }) : e))), cardEls.status)) return;
+				drawEntities();
+				cardEls.title.textContent = entryName(team());
+				joined();
+				return;
+			}
+			const at = whereIs(c);
+			if (at) { TDC.status(cardEls.status, alreadyIn(at), ''); return; }
+			makePerson(c, add, (person) => { if (change((t) => Object.assign(t, { members: t.members.concat(person) }))) joined(); });
+		});
+		drawMembers();
+		page.append(entryControls(key, from));
+		page.tdcBack = () => { keepName(); turnCard(STATUS_NAME[from], listPage(from), -1); };
+		return page;
+	}
+
+	// The team size (UV, 4 Dec: "Convert team size to a card"): a card in the row
+	// with the win condition, discipline and format (drawRules), showing two
+	// people with a line between them for one a side, X:X for a team (UV, 4 Dec:
+	// "instead of \"1 vs 1\", Use: playerIcon | playerIcon / then for teams, you
+	// will show X:X"; sizePicture). Its pop-up card: "Team size options in pop-up
+	// should be 1 vs 1 and then X vs X with a numeric input to define X": the two
+	// as buttons, the chosen one a green line round it, one the pointer is over
+	// grey, as the discipline cards; a tap on X vs X shows the site's stepper for
+	// X (TDCMatchDef's team_size, 2 to its 10; 2 to start, Claude's), the button
+	// still reading "X vs X" (UV, 4 Dec: "Option will remain \"X vs X\" in the
+	// pop-up"), and the card on the page shows the number once saved. Kept on
+	// Save. The page's card in the body face, large (UV, 4 Dec: "Use normal font
+	// (but keep large) for text in cards on page"), a two-digit X:X smaller to
+	// fit its card (Claude's).
+	const TEAM_MIN = 2;
+	const sizePicture = (n) => (n === 1
+		? '<span class="mg-rule-pair">' + ring('user') + '<span class="mg-rule-bar"></span>' + ring('user') + '</span>'
+		: '<span class="mg-rule-number' + (n >= 10 ? ' is-wide' : '') + '">' + n + ':' + n + '</span>');
+	function teamCard() {
+		let picked = event.team_size;
+		let x = picked > 1 ? picked : TEAM_MIN;
+		const body = div('<div class="mg-sizes">' +
+			'<button type="button" class="mg-size" data-size="one" data-no-dots>' + vs(1) + '</button>' +
+			'<button type="button" class="mg-size" data-size="team" data-no-dots>X vs X</button></div>' +
+			'<div class="field mg-size-x" hidden><label for="mg-team-x">Players a side</label>' +
+			'<input type="number" id="mg-team-x" min="' + TEAM_MIN + '" max="' + TEAM_SIZE.max + '" step="1" inputmode="numeric"></div>');
+		const one = body.querySelector('[data-size="one"]'), team = body.querySelector('[data-size="team"]');
+		const xBox = body.querySelector('.mg-size-x'), input = body.querySelector('input');
+		input.value = String(x);
+		const mark = () => {
+			[[one, picked === 1], [team, picked > 1]].forEach(([b, on]) => {
 				b.classList.toggle('is-on', on);
 				b.setAttribute('aria-pressed', on ? 'true' : 'false');
 			});
-			replaceBox.hidden = action !== 'replace';
-			plan.textContent = action === 'remove' ? 'Save takes ' + p.display_name + ' off ' + sideName(side) + '.' :
-				action === 'move' ? 'Save moves ' + p.display_name + ' to ' + sideName(other) + '.' :
-				action === 'replace' ? (replacement ? 'Save puts ' + replacement.display_name + ' in ' + p.display_name + '\'s place.' : 'Find the player to put in ' + p.display_name + '\'s place.') : '';
-		}
-		body.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
-			TDC.status(cardEls.status, '', '');
-			if (b.dataset.act === 'move' && action !== 'move' && freeAt() < 0) {
-				TDC.status(cardEls.status, sideName(other) + ' has no empty place.', '');
-				return;
-			}
-			action = action === b.dataset.act ? null : b.dataset.act;
-			showPlan();
-			if (action === 'replace') cardDlg.querySelector('#mg-player-search').focus();
-		}));
-		showPlan();
-		openCard(sideName(side) + ' · Player ' + (i + 1), body, () => {
-			if (!action) return;   // nothing chosen: nothing to keep
-			let change;
-			if (action === 'remove') change = (s) => { s[side][i] = null; };
-			else if (action === 'move') {
-				const j = freeAt();
-				if (j < 0) { TDC.status(cardEls.status, sideName(other) + ' has no empty place.', ''); return false; }
-				change = (s) => { s[other][j] = p; s[side][i] = null; };
-			} else {
-				if (reading) { TDC.status(cardEls.status, 'Still reading the player\'s rating.', ''); return false; }
-				if (!replacement) { TDC.status(cardEls.status, 'Find the player to put in ' + p.display_name + '\'s place first.', ''); return false; }
-				if (refuseTaken(replacement, side, i)) return false;
-				change = (s) => { s[side][i] = replacement; };
-			}
-			if (!commit(changedSides(change), cardEls.status)) return false;
-			drawEntities();
+			xBox.hidden = picked === 1;
+		};
+		one.addEventListener('click', () => { picked = 1; mark(); });
+		team.addEventListener('click', () => { picked = x; mark(); input.focus(); });
+		input.addEventListener('input', () => {
+			const n = Number(input.value);
+			if (!Number.isInteger(n) || n < TEAM_MIN || n > TEAM_SIZE.max) return;
+			x = n;
+			if (picked > 1) picked = n;
+			mark();
 		});
-		// The star and a fresh rating from the profile, the dots on the star's place meanwhile
-		const starBox = q('.mg-player-star');
-		TDC.busy(starBox, (async () => {
-			const profile = await profileOf(p.player_id);
-			setBadge(ratingOf(profile));
-			const { svg } = TDCStar.draw('Star for ' + p.display_name, [{ counts: starCounts(profile), adjusted: true, cls: profile.player.is_me ? '' : 'star-cream' }], STAR_SET, STAR_SPOKES, { stats: true });
-			starBox.replaceChildren(svg);
-		})().catch((e) => TDC.error(AREA, 'the player\'s star could not be read.', e, cardEls.status)), cardEls.status);
+		mark();
+		openCard(LABEL.team, body, () => {
+			if (!commit({ team_size: picked }, cardEls.status)) return false;
+			drawRules();
+		});
 	}
 
 	const lessMotion = () => typeof TDCPrefs !== 'undefined' ? TDCPrefs.lessMotion : matchMedia('(prefers-reduced-motion: reduce)').matches;

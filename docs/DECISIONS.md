@@ -349,3 +349,15 @@ These predate the log. They are recorded here because every one of them is a dec
 *Decided by UV* (the Win condition card's table: "Race To: 5 | 5 | 9 | 5 | X ... Timed: 5 | X | 9 | 5 | 45m"): a match has one number, its frames, which each win condition reads its own way. Race to n: n to 2n − 1 frames, won at n. Best of n: won at floor(n/2)+1. n fixed frames: all n, won at floor(n/2)+1. **Timed: a race to n with a match clock**, so it can end before anyone reaches n. Free play: no limits. The clock is the site's `max_match_minutes`. **The frames may be 0** (UV: "Setting \"frames\" to zero should set: Race To & fixed frames: *all - / Timed: inf, -, inf, inf, 45m"): 0 is no race, no best of (Claude's, as a race) and no fixed frames; for timed it means the clock alone, with unlimited frames.
 *Replaces:* on the create page, the race and best-of numbers kept tied (race to 5 = best of 9). And, once built for real, `docs/systems/matches.md`'s "Timed and free play end when the players say so", for timed.
 *Touches:* `sandbox-create.js`, `winCells`, `winCard`; `docs/ui-list.md` item 76.
+
+## 2026-12-04 — A league's standings page is where the LD manages its players
+
+*Decided by UV:* "for league, the standings page will become the LD's manage page for players." A league's players are managed in place on the page everyone sees, as a tournament's details are (above, "A tournament is created and edited on its own page"). *Claude's reading, not yet UV's:* a tap on a team or player in the standings opens a pop-up card, the same card the create page uses for a match's places and a tournament's entries, with a league's own controls (no walk-ins; captain, away, the reserves limit, payment by team or by player). Designed after the tournament's entries.
+*Replaces:* for a league, `docs/design/competitions.md` §11.3's `players` tab as a page of its own.
+*Touches:* `docs/design/competitions.md` §11.3.
+
+## 2026-12-04 — A tournament's entries are kept at once
+
+*Decided by UV:* on the create page, adding a player or a team, and everything on a player's card and a team's screen (Paid, Move, Withdraw, Remove, a team's name and players), is kept as it is done, with no Save ("At once, as on the Co-ordinators card"; "Everything at once"; "paid and other controls should save automatically (so no save button)").
+*Replaces:* for these cards, "Every pop-up card saves with its own Save button" (4 Dec), as the Co-ordinators card already did. The details' cards (picture, name, season, date, venues, win condition, discipline, format, team size) keep their Save.
+*Touches:* `sandbox-create.js`, `listPage`, `entryControls`, `teamPage`; `docs/ui-list.md` items 83, 87 and 88.
