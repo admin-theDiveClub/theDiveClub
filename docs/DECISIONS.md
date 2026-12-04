@@ -452,3 +452,10 @@ These predate the log. They are recorded here because every one of them is a dec
 *Decided by UV:* of Claude's suggestions, build the tables in use on the Venues card (tables belong to a venue), "Table n" on each match for everybody, a Table row on the match card, a strip of the tables above the draw, dragging a match onto a table, and the live handing out. Once under way, the players section becomes standings rather than hiding.
 *Claude's:* one field for the first venue's tables (as live keeps them); the standings' columns (P, W, L, +/-, a table format's D and Pts) and order (still in first, the knocked out grey); a tap on the standings opens the Confirmed card; nobody enters once under way (the live question on STATUS §5 still open).
 *Touches:* `sandbox-create.js` (`assignTables`, `tableUse`, `boxTable`, `cardTable`, `setTable`, `tablesStrip`, `venueCard`, `standingsView`, `drawLists`, `redrawMatches`); `docs/ui-list.md` items 128–129.
+
+## 2026-12-04 — The standings' columns are set as the live site's, from the space round them
+
+*Decided by UV:* a tap on the empty space round the standings opens their settings; "columns settings should be like live site for now": the live columns builder (a column's name and equation from buttons, moved, removed, a rank order; the defaults put back), kept at once as there.
+*Rejected:* Claude's first card (a switch a column and an Order by select), replaced the same turn.
+*Claude's:* a row still opens the Confirmed card; the knocked out grey at the foot or hidden, a choice under the columns.
+*Touches:* `sandbox-create.js` (`standingsCard`, `standingsView`); `league.css` (the builder's `.tdc-card` rules also for `.cc`); `docs/ui-list.md` item 130.

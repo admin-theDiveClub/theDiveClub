@@ -2238,3 +2238,12 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 .mg-standings-table tr.is-out .mg-entity-face { filter: grayscale(1); opacity: 0.55; }
 .mg-entity-view[hidden] { display: none; }
 .mg-entity-sides.mg-standings::before { content: none; }   /* no line down the middle: one table, not two lists */
+.mg-standings-cols { margin-bottom: var(--space-4); }
+/* The standings' columns builder on its card (sandbox-create.js, standingsCard),
+   the live Settings tab's (league.css, .sc-*): the columns table scrolls
+   sideways on its own; the parts spaced as a card's fields */
+.mg-sc-cols { overflow-x: auto; margin-bottom: var(--space-3); }
+.mg-sc .sc-keys { margin-bottom: var(--space-3); }
+.mg-sc .sc-num-row { margin-bottom: var(--space-3); }
+.mg-sc .mg-sc-add { margin-bottom: var(--space-5); }
+.mg-sc .mg-sc-out { padding-top: var(--space-4); border-top: 1px solid var(--text-muted); }

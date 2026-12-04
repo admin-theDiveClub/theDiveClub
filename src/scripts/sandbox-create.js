@@ -1611,7 +1611,7 @@
 	let shownStandings = null;
 	function standingsView() {
 		const keys = DRAWN ? [...new Set(DRAWN.filter(Boolean))] : confirmedSides().map((e) => e.key);
-		const st = new Map(keys.map((k, i) => [k, { k, at: i, p: 0, w: 0, d: 0, l: 0, fw: 0, fl: 0 }]));
+		const st = new Map(keys.map((k, i) => [k, { k, at: i, p: 0, w: 0, d: 0, l: 0, fw: 0, fl: 0, wo: 0 }]));
 		const alive = new Set();
 		for (const mk of SRC.keys()) {
 			const sd = sidesOf(mk), r = resultOf(mk, sd);
@@ -1619,7 +1619,7 @@
 			const h = st.get(sd[0].key), a = st.get(sd[1].key);
 			if (!h || !a) continue;
 			h.p++; a.p++;
-			if (r.award) { (r.award === 'home' ? h : a).w++; (r.award === 'home' ? a : h).l++; continue; }
+			if (r.award) { (r.award === 'home' ? h : a).w++; (r.award === 'home' ? h : a).wo++; (r.award === 'home' ? a : h).l++; continue; }
 			h.fw += r.home; h.fl += r.away; a.fw += r.away; a.fl += r.home;
 			if (r.home === r.away) { h.d++; a.d++; } else { (r.home > r.away ? h : a).w++; (r.home > r.away ? a : h).l++; }
 		}
@@ -1630,35 +1630,237 @@
 			const o = outcome(mk);
 			if (o.done && o.winner.key) alive.add(o.winner.key);
 		}
-		const table = isTable(), pts = (x) => 3 * x.w + x.d, diff = (x) => x.fw - x.fl;
-		const rows = [...st.values()].sort((x, y) => (alive.has(y.k) - alive.has(x.k)) || (table ? pts(y) - pts(x) : y.w - x.w) || diff(y) - diff(x) || y.fw - x.fw || x.at - y.at);
+		// Ranked by the table's columns as the live tables are (TDCStandings.rank:
+		// the rank order, ties shared); those still in first
+		const o = standingsSet(), cols = o.columns;
+		const out = (x) => !(alive.has(x.k) || (isTable() && !playStarted()));
+		const listed = [...st.values()].filter((x) => entryByKey(x.k) && (o.out !== 'hide' || !out(x)))
+			.map((x) => ({ k: x.k, name: entryName(entryByKey(x.k)), out: out(x), stats: standingStats(x) }));
+		const ranked = TDCStandings.rank(listed, cols);
+		const rows = ranked.filter((r) => !r.out).concat(ranked.filter((r) => r.out));
 		const wrap = node('div', 'mg-entity-sides mg-standings');
 		const t = node('table', 'mg-standings-table');
 		t.setAttribute('aria-label', 'Standings');
-		const head = ['#', 'Player', 'P', 'W'].concat(table ? ['D'] : [], ['L', '+/-'], table ? ['Pts'] : []);
 		const thead = node('thead'), hr = node('tr');
-		head.forEach((h, i) => { const th = node('th', i === 1 ? 'mg-standings-who' : '', h); th.scope = 'col'; hr.append(th); });
+		[['#', ''], ['Player', 'mg-standings-who']].concat(cols.map((c) => [c.name, ''])).forEach(([h, cls]) => {
+			const th = node('th', cls, h);
+			th.scope = 'col';
+			hr.append(th);
+		});
 		thead.append(hr);
 		const body = node('tbody');
-		if (!rows.length) { const tr = node('tr'), td = node('td', 'mg-entity-none', 'Nobody yet'); td.colSpan = head.length; tr.append(td); body.append(tr); }
-		rows.forEach((x, n) => {
-			const e = entryByKey(x.k);
-			if (!e) return;
-			const tr = node('tr', alive.has(x.k) || table && !playStarted() ? '' : 'is-out');
+		if (!rows.length) { const tr = node('tr'), td = node('td', 'mg-entity-none', 'Nobody yet'); td.colSpan = cols.length + 2; tr.append(td); body.append(tr); }
+		let place = 0;
+		rows.forEach((r, n) => {
+			const e = entryByKey(r.k);
+			// Level rows share a place, as the live tables show them (1, 2, 2, 4)
+			const prev = rows[n - 1];
+			place = prev && prev.out === r.out && r.rank != null && prev.rank === r.rank ? place : n + 1;
+			const tr = node('tr', r.out ? 'is-out' : '');
+			tr.dataset.key = r.k;
 			const who = node('td', 'mg-standings-who'), inner = node('span', 'mg-standings-person');
 			inner.append(entityFace(e), node('span', 'mg-entity-display', entryName(e)));
 			who.append(inner);
-			const d = diff(x);
-			tr.append(node('td', 'mg-standings-rank', String(n + 1)), who, node('td', '', String(x.p)), node('td', '', String(x.w)),
-				...(table ? [node('td', '', String(x.d))] : []), node('td', '', String(x.l)), node('td', '', (d > 0 ? '+' : '') + d), ...(table ? [node('td', 'mg-standings-pts', String(pts(x)))] : []));
+			tr.append(node('td', 'mg-standings-rank', String(place)), who,
+				...cols.map((c) => node('td', c.rank_priority === 1 ? 'mg-standings-pts' : '', TDCStandings.shown(r.values[c.id], c.decimals))));
 			body.append(tr);
 		});
 		t.append(thead, body);
 		const scroll = node('div', 'mg-standings-scroll');
 		scroll.append(t);
 		wrap.append(node('h3', 'mg-entity-head mg-standings-head', 'Standings'), scroll);
-		wrap.addEventListener('click', () => listCard('confirmed'));
+		// A row opens the Confirmed card; anywhere else, the standings' own
+		// settings (UV, 4 Dec: "when user clicks on empty area around standings,
+		// they should see pop-up with settings for standings (columns, etc.)")
+		wrap.addEventListener('click', (ev) => (ev.target.closest('tbody tr[data-key]') ? listCard('confirmed') : standingsCard()));
 		return wrap;
+	}
+	// A row's counts by the live values' keys (scope 'entrant',
+	// private.tdc_standing_vars, 20261128233000_round_robin.sql): points 3 a
+	// win and 1 a draw, as a tournament's table counts them
+	const standingStats = (x) => ({ points: 3 * x.w + x.d, matches_played: x.p, matches_won: x.w, matches_drawn: x.d, matches_lost: x.l,
+		frames_played: x.fw + x.fl, frames_won: x.fw, frames_lost: x.fl, walkovers_won: x.wo });
+	// The values a column is built from, the live list's words (the
+	// database's own list, tdc_standing_variables; copied here, as the
+	// sandbox reads nothing for it)
+	const STANDING_VARS = [['points', 'Points'], ['matches_played', 'Matches played'], ['matches_won', 'Matches won'], ['matches_drawn', 'Matches drawn'],
+		['matches_lost', 'Matches lost'], ['frames_played', 'Frames played'], ['frames_won', 'Frames won'], ['frames_lost', 'Frames lost'], ['walkovers_won', 'Walkovers won']];
+	const STANDING_WORDS = new Map(STANDING_VARS);
+	// A tournament's default columns, as the live ones
+	// (private.tdc_seed_tournament_standing_columns): ranked by Points, then +/-, then FW
+	const V = (v) => ({ t: 'var', v });
+	const STANDING_DEFAULT = [['Played', [V('matches_played')], 0], ['Won', [V('matches_won')], 0], ['Drawn', [V('matches_drawn')], 0], ['Lost', [V('matches_lost')], 0],
+		['FW', [V('frames_won')], 3], ['FL', [V('frames_lost')], 0], ['+/-', [V('frames_won'), { t: 'op', v: '-' }, V('frames_lost')], 2], ['Points', [V('points')], 1]]
+		.map(([name, equation, rank], i) => ({ id: 'c' + (i + 1), position: i + 1, name, equation, decimals: 0, rank_priority: rank, higher_first: true }));
+	const STANDING_OUT = { grey: 'Grey, at the foot', hide: 'Hidden' };
+	function standingsSet() {
+		const o = event.standings && typeof event.standings === 'object' ? event.standings : {};
+		const columns = Array.isArray(o.columns) ? o.columns.slice().sort((a, b) => a.position - b.position) : STANDING_DEFAULT;
+		return { columns, out: STANDING_OUT[o.out] ? o.out : 'grey' };
+	}
+	// The standings' settings (UV, 4 Dec: "when user clicks on empty area
+	// around standings, they should see pop-up with settings for standings";
+	// "columns settings should be like live site for now"): the live Settings
+	// tab's columns builder (league-standings-edit.js), every change kept at
+	// once as there. The columns as a table of three rows: move left, remove,
+	// move right; the name and its equation in words; its rank order (1
+	// decides the order, 2 settles a tie, 0 not used). Put the default columns
+	// back. Then a new column: its name, the equation from buttons only (the
+	// values, the operators, brackets, a number typed and added), only the
+	// buttons that make a good next part live (TDCStandings.what), decimal
+	// places, Higher is better, Add the column. Under it the knocked out, grey
+	// or hidden (Claude's).
+	function standingsCard() {
+		const S = TDCStandings;
+		const body = div('<div class="mg-sc-cols"></div><div class="mg-card-row sc-reset-row"><button type="button" class="btn btn-secondary btn-sm mg-sc-reset">Put the default columns back</button></div>' +
+			'<p class="mg-add-head">A new column</p><div class="field"><label for="mg-sc-name">Name</label><input type="text" id="mg-sc-name" maxlength="20" autocomplete="off" placeholder="Win %"></div>' +
+			'<p class="mg-add-head">Values</p><div class="sc-keys mg-sc-vars"></div><p class="mg-add-head">Operators</p><div class="sc-keys mg-sc-ops"></div>' +
+			'<div class="sc-num-row"><input type="text" id="mg-sc-num" inputmode="decimal" aria-label="A number" placeholder="100"><button type="button" class="btn btn-secondary btn-sm mg-sc-num-add">Add number</button></div>' +
+			'<div class="sc-eq mg-sc-eq"></div><div class="mg-card-row sc-eq-tools"><button type="button" class="btn btn-secondary btn-sm mg-sc-undo">Undo</button><button type="button" class="btn btn-secondary btn-sm mg-sc-clear">Clear</button></div>' +
+			'<div class="field"><label for="mg-sc-decimals">Decimal places</label><select id="mg-sc-decimals"><option>0</option><option>1</option><option>2</option><option>3</option></select></div>' +
+			'<div class="field field-beside"><label for="mg-sc-higher">Higher is better</label><input type="checkbox" id="mg-sc-higher" checked></div>' +
+			'<button type="button" class="btn btn-primary mg-sc-add" disabled>Add the column</button>' +
+			'<div class="field mg-sc-out"><label for="mg-st-out">Knocked out</label><select id="mg-st-out"></select></div>');
+		body.className = 'mg-sc';
+		const q = (c) => body.querySelector(c);
+		const colsBox = q('.mg-sc-cols'), varsBox = q('.mg-sc-vars'), opsBox = q('.mg-sc-ops'), num = q('#mg-sc-num'), numAdd = q('.mg-sc-num-add');
+		const eq = q('.mg-sc-eq'), undo = q('.mg-sc-undo'), clear = q('.mg-sc-clear'), nameIn = q('#mg-sc-name'), decimals = q('#mg-sc-decimals'), higher = q('#mg-sc-higher'), add = q('.mg-sc-add');
+		const outSel = q('#mg-st-out');
+		outSel.append(...Object.entries(STANDING_OUT).map(([k, n]) => new Option(n, k, false, k === standingsSet().out)));
+		let tokens = [];
+		const keep = (columns, said) => {
+			if (!commit({ standings: Object.assign({}, event.standings || {}, { columns: columns.map((c, i) => Object.assign({}, c, { position: i + 1 })) }) }, cardEls.status)) return false;
+			drawLists();
+			drawCols();
+			if (said) TDC.status(cardEls.status, said, 'success');
+			return true;
+		};
+		function iconButton(icon, label, tone, act, i) {
+			const b = node('button', 'fx-icon' + (tone ? ' fx-icon-' + tone : ''));
+			b.type = 'button';
+			b.title = label;
+			b.setAttribute('aria-label', label);
+			Object.assign(b.dataset, { icon, act, i: String(i) });
+			const ring = node('span', 'tdc-ring');
+			ring.innerHTML = TDCRing.svg();
+			b.append(ring);
+			return b;
+		}
+		function drawCols() {
+			const cols = standingsSet().columns;
+			if (!cols.length) { colsBox.replaceChildren(node('p', 'muted', 'No columns: the standings show only rank, picture and name. Add one below, or put the default columns back.')); return; }
+			const table = node('table', 'tdc-table sc-cols'), tb = node('tbody');
+			const tools = node('tr', 'sc-tools'), names = node('tr', 'sc-names'), ranks = node('tr', 'sc-ranks');
+			tools.append(node('th', 'sc-row-label', 'Move'));
+			names.append(node('th', 'sc-row-label', 'Column'));
+			ranks.append(node('th', 'sc-row-label', 'Rank order'));
+			cols.forEach((c, i) => {
+				const td = node('td'), row = node('div', 'sc-tool-row');
+				const left = iconButton('back', 'Move ' + c.name + ' left', null, 'left', i), del = iconButton('cross', 'Remove ' + c.name, 'danger', 'remove', i), right = iconButton('arrow', 'Move ' + c.name + ' right', null, 'right', i);
+				left.disabled = i === 0;
+				right.disabled = i === cols.length - 1;
+				row.append(left, del, right);
+				td.append(row);
+				tools.append(td);
+				const th = node('th', 'sc-name', c.name);
+				th.append(node('span', 'sub', S.words(c.equation, STANDING_WORDS) + (c.decimals ? ' · ' + c.decimals + ' dp' : '') + (c.higher_first ? '' : ' · lowest first')));
+				names.append(th);
+				const rc = node('td'), input = node('input');
+				Object.assign(input, { type: 'number', id: 'mg-sc-rank-' + c.id, min: '0', max: String(Math.min(cols.length, 20)), value: String(c.rank_priority || 0), inputMode: 'numeric' });
+				input.dataset.control = 'stepper';
+				input.dataset.stepper = 'across';
+				input.dataset.i = String(i);
+				input.setAttribute('aria-label', 'Rank order of ' + c.name);
+				rc.append(input);
+				ranks.append(rc);
+			});
+			tb.append(tools, names, ranks);
+			table.append(tb);
+			colsBox.replaceChildren(table);
+			for (const b of colsBox.querySelectorAll('.fx-icon')) {
+				try { b.tdcRing = new TDCRing.RingStatus(b.querySelector('.tdc-ring'), { icons: [b.dataset.icon], labels: { [b.dataset.icon]: b.getAttribute('aria-label'), empty: b.getAttribute('aria-label'), loading: 'Working' }, initial: b.dataset.icon }); }
+				catch (e) { TDC.error(AREA, 'an icon could not be drawn: ' + b.dataset.icon, e, cardEls.status); }
+			}
+		}
+		colsBox.addEventListener('click', (e) => {
+			const b = e.target.closest('.fx-icon[data-act]');
+			if (!b || b.disabled) return;
+			const cols = standingsSet().columns.slice(), i = Number(b.dataset.i), c = cols[i];
+			if (b.dataset.act === 'remove') {
+				if (!confirm('Remove "' + c.name + '" from the standings?\n\nIts equation goes with it.')) return;
+				cols.splice(i, 1);
+				TDC.cardResize(cardDlg, () => keep(cols, 'Removed "' + c.name + '".'));
+				return;
+			}
+			const j = i + (b.dataset.act === 'left' ? -1 : 1);
+			[cols[i], cols[j]] = [cols[j], cols[i]];
+			keep(cols);
+		});
+		colsBox.addEventListener('change', (e) => {
+			const input = e.target.closest('input[data-i]');
+			if (!input) return;
+			const n = parseInt(input.value, 10), max = parseInt(input.max, 10);
+			if (isNaN(n) || n < 0 || n > max) { TDC.status(cardEls.status, 'A rank order is a number from 0 (not used) to ' + max + '.', 'error'); return; }
+			keep(standingsSet().columns.map((c, i) => (i === Number(input.dataset.i) ? Object.assign({}, c, { rank_priority: n }) : c)));
+		});
+		q('.mg-sc-reset').addEventListener('click', () => {
+			if (!confirm('Put the default columns back in the standings?\n\nEvery column it has now is replaced.')) return;
+			TDC.cardResize(cardDlg, () => keep(STANDING_DEFAULT, 'The standings have their default columns again.'));
+		});
+		const keyButton = (text, token, op) => {
+			const b = node('button', 'btn btn-secondary btn-sm sc-key' + (op ? ' sc-op' : ''), text);
+			b.type = 'button';
+			b.dataset.noDots = '';
+			b.dataset.token = JSON.stringify(token);
+			return b;
+		};
+		varsBox.append(...STANDING_VARS.map(([k, w]) => keyButton(w, V(k))));
+		opsBox.append(...Object.keys(S.OPS).map((op) => keyButton(S.sign(op), { t: 'op', v: op }, true)), keyButton('(', { t: 'paren', v: '(' }, true), keyButton(')', { t: 'paren', v: ')' }, true));
+		function drawDraft() {
+			const st = S.what(tokens), full = tokens.length >= 40;
+			for (const b of varsBox.querySelectorAll('.sc-key')) b.disabled = full || !st.wantValue;
+			for (const b of opsBox.querySelectorAll('.sc-key')) {
+				const t = JSON.parse(b.dataset.token);
+				b.disabled = t.t === 'op' ? full || st.wantValue : t.v === '(' ? full || !st.wantValue : st.wantValue || st.depth === 0;
+			}
+			num.disabled = numAdd.disabled = full || !st.wantValue;
+			eq.replaceChildren(...(tokens.length ? tokens.map((t) => node('span', 'sc-part sc-part-' + t.t, t.t === 'var' ? STANDING_WORDS.get(t.v) || t.v : t.t === 'op' ? S.sign(t.v) : String(t.v))) : [node('span', 'muted', 'Press a value to start.')]));
+			undo.disabled = clear.disabled = !tokens.length;
+			add.disabled = !!st.problem || !nameIn.value.trim();
+		}
+		const push = (token) => { tokens.push(token); TDC.status(cardEls.status, '', ''); drawDraft(); };
+		for (const box of [varsBox, opsBox]) box.addEventListener('click', (e) => { const b = e.target.closest('.sc-key'); if (b && !b.disabled) push(JSON.parse(b.dataset.token)); });
+		function addNumber() {
+			const text = num.value.trim().replace(',', '.'), n = Number(text);
+			if (!text || !Number.isFinite(n) || !/^-?\d*\.?\d+$/.test(text)) { TDC.status(cardEls.status, 'Type a number first, like 100 or 0.5.', 'error'); num.focus(); return; }
+			if (Math.abs(n) > 1000000) { TDC.status(cardEls.status, 'A number in an equation can be at most a million.', 'error'); return; }
+			num.value = '';
+			push({ t: 'num', v: n });
+		}
+		numAdd.addEventListener('click', addNumber);
+		num.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addNumber(); } });
+		undo.addEventListener('click', () => { tokens.pop(); drawDraft(); });
+		clear.addEventListener('click', () => { tokens = []; drawDraft(); });
+		nameIn.addEventListener('input', drawDraft);
+		add.addEventListener('click', () => {
+			const name = nameIn.value.trim(), st = S.what(tokens), cols = standingsSet().columns;
+			if (!name) { TDC.status(cardEls.status, 'The column needs a name.', 'error'); nameIn.focus(); return; }
+			if (st.problem) { TDC.status(cardEls.status, st.problem, 'error'); return; }
+			const same = cols.find((c) => c.name.toLowerCase() === name.toLowerCase());
+			if (same) { TDC.status(cardEls.status, 'There is already a column called "' + same.name + '" in the standings.', 'error'); nameIn.focus(); return; }
+			const sameEq = cols.find((c) => JSON.stringify(c.equation) === JSON.stringify(tokens));
+			if (sameEq) { TDC.status(cardEls.status, '"' + sameEq.name + '" already works that out.', 'error'); return; }
+			const col = { id: newKey('col'), position: cols.length + 1, name, equation: tokens.slice(), decimals: Number(decimals.value) || 0, rank_priority: 0, higher_first: higher.checked };
+			tokens = [];
+			nameIn.value = '';
+			TDC.cardResize(cardDlg, () => { keep(cols.concat(col), 'Added "' + name + '" to the standings. Give it a rank order above if it should decide the order.'); drawDraft(); });
+		});
+		outSel.addEventListener('change', () => {
+			if (commit({ standings: Object.assign({}, event.standings || {}, { out: outSel.value }) }, cardEls.status)) drawLists();
+		});
+		drawCols();
+		drawDraft();
+		openCard('Standings', body, null);
 	}
 	function drawLists() {
 		const standing = standingsNow();
