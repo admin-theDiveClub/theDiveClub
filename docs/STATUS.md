@@ -444,6 +444,7 @@ Work is blocked or will be built wrong without these.
 | **Standings: a new season's columns** (29 Oct) | Columns are per season (the design; protects old seasons' tables). A new season gets UV's defaults, not the last season's custom columns. Should it copy the previous season's instead? |
 | **Standings: hide columns from players** (29 Oct) | The design's `visible_to_players` (a column only the LD sees) is not built. Wanted? |
 | **Standings: the + / – first** (29 Oct) | UV's order was Rank first; the team table's + / – went before it so a phone never scrolls it out of sight. Keep? |
+| **Editing in place: settings no player sees, and how a director knows what can be tapped** | `docs/design/in-place-editing.md` §3: the page shows nothing for directors alone, so both shape every card still to come |
 | Captains inviting players to their team | UV, 22 Oct: common practice in existing leagues; to be discussed later. For now the director adds players (mid-season too) and a captain claims them — since 23 Oct without waiting for them to confirm |
 
 ---

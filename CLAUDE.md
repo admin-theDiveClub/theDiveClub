@@ -32,7 +32,7 @@ Before replying with anything else, read this file, `docs/STATUS.md`, and the sy
 **Each fact is written once** (2 Dec: the docs had reached 2.3 MB, the same change told in up to five files). The system file says how it works, DECISIONS says why, STATUS says what is left; the others point, never retell.
 
 1. Write the files.
-2. Update the system file in `docs/systems/` **in place**, so it says how the system works now: change the paragraphs that are no longer true rather than adding a dated section at the end. The why goes in DECISIONS, the history is git.
+2. **If a UI part was made or changed**, update its row in `docs/design/in-place-editing.md` §2 (what it is, its code, UV's ui-list items). Update the system file in `docs/systems/` **in place**, so it says how the system works now: change the paragraphs that are no longer true rather than adding a dated section at the end. The why goes in DECISIONS, the history is git.
 3. Update `docs/STATUS.md` — remove what is done, add what was uncovered. **One line per row**; the steps to try and any detail go in `docs/STATUS-detail.md` under the same id (STATUS §7).
 4. Add to `docs/DECISIONS.md` if a real decision was made: **a few lines** — the decision, why, what was rejected. No pixel values or tuning passes (DECISIONS, "Keep an entry short").
 5. **If new data was defined, update the points page too** (UV, 6 Nov; `docs/systems/points.md`, "When new data is defined").
@@ -49,7 +49,7 @@ Before replying with anything else, read this file, `docs/STATUS.md`, and the sy
 | `docs/STATUS-detail.md` | The full text of each STATUS row marked †: the steps to try, the reasoning, the history. Read for the item you are on |
 | `docs/BACKLOG.md` | Someday work. When something becomes active, **move** it to `STATUS.md` |
 | `docs/DECISIONS.md` | **The why.** Append-only: decisions, reasons, what was rejected. Holds the current month; earlier months are in `docs/decisions/<yyyy-mm>.md` |
-| `docs/design/` | **Settled designs not yet built.** Read before proposing anything in that area. `competitions.md` is the current one (3 Dec: one model for leagues, tournaments and team play; no new competition feature into the old model meanwhile) |
+| `docs/design/` | **Settled designs not yet built.** Read before proposing anything in that area. `competitions.md` is the current one (3 Dec: one model for leagues, tournaments and team play; no new competition feature into the old model meanwhile). **`in-place-editing.md`: read before any UI work** (4 Dec: how every page is edited, and the parts already designed with UV, to reuse instead of asking him to describe them again) |
 | `docs/systems/` | **How each built system works** — read the one for your area |
 | `docs/ui.md` | UI conventions, the stylesheet layers, known UI problems, layout traps |
 | `docs/ui-list.md` | **UV's UI list.** Every UI point UV raises is added the same turn; "fix a page's UI" means put that page through every item on it |
@@ -91,6 +91,7 @@ Breaking any of these is how the project goes wrong.
 7. **A setting is defined once**, in `TDCMatchDef` (`scripts/match-settings.js`). Pages are generated from it.
 8. **A director must be able to run everything alone.** Players entering their own scores is a convenience, not the path. Tournament entrants may be walk-ins with no account; league players may not.
 9. **`private.tdc_merge_players` names every table that references `tbl_players`.** A new player-referencing table must be added to it, or a walk-in merge silently loses that history. Its migration carries the query that lists them all — run it rather than trusting a list.
+10. **A page is edited in the state everyone sees it** (UV, 4 Dec). No pages for directors alone: a tap on a part opens its pop-up card, each setting lives on the card of the thing it changes, definitions keep on Save and people and lists at once. The rules and the parts: `docs/design/in-place-editing.md`.
 
 ## 6. Stack
 

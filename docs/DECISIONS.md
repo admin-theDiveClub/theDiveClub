@@ -377,3 +377,10 @@ These predate the log. They are recorded here because every one of them is a dec
 *Claude's:* the Confirmed card's settings are a screen of their own, slid to from the card's foot, so its at-once adding never sits beside a Save.
 *Touches:* `sandbox-create.js` (`entrySettingsPage`, `formatCard`, `teamCard`, `teamPage`, `statusCard`); `docs/ui-list.md` items 92 to 96.
 
+## 2026-12-04 — Editing in place is how the site manages things
+
+*Decided by UV:* the way the create page works (one page in the state everyone sees it, edited through pop-up cards) is the project's philosophy from here on: "I think this is a big upgrade on how we did it before". UV asked for it to be compiled into the project, and for the UI parts made with him to be written down so they are reused without his describing each again.
+*So:* `docs/design/in-place-editing.md` holds the rules (§1, each marked UV's or Claude's) and the parts (§2: what each is, its code, UV's ui-list items); CLAUDE.md §5 carries it as idea 10 and §3 has every milestone update the parts list.
+*Claude's:* a file of its own in `docs/design/` rather than more of `docs/ui.md`, which describes the live site's look and points to it instead.
+*Touches:* `CLAUDE.md` §3, §4, §5; `docs/ui.md`, "The design"; `docs/STATUS.md` §5.
+
