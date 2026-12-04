@@ -358,6 +358,22 @@ These predate the log. They are recorded here because every one of them is a dec
 
 ## 2026-12-04 — A tournament's entries are kept at once
 
-*Decided by UV:* on the create page, adding a player or a team, and everything on a player's card and a team's screen (Paid, Move, Withdraw, Remove, a team's name and players), is kept as it is done, with no Save ("At once, as on the Co-ordinators card"; "Everything at once"; "paid and other controls should save automatically (so no save button)").
+*Decided by UV:* on the create page, adding a player or a team, and everything on a player's card and a team's screen (Paid, Move, Withdraw, Remove, a team's name, players and picture), is kept as it is done, with no Save ("At once, as on the Co-ordinators card"; "Everything at once"; "paid and other controls should save automatically (so no save button)").
 *Replaces:* for these cards, "Every pop-up card saves with its own Save button" (4 Dec), as the Co-ordinators card already did. The details' cards (picture, name, season, date, venues, win condition, discipline, format, team size) keep their Save.
 *Touches:* `sandbox-create.js`, `listPage`, `entryControls`, `teamPage`; `docs/ui-list.md` items 83, 87 and 88.
+
+## 2026-12-04 — A tournament's win condition can be set for a round or a single match
+
+*Decided by UV:* on the create page the TD sets a round's win condition from its heading and a single match's from its box on the bracket; each card has Reset to default and keeps nothing until Save. Reset puts a match back to its round's and a round back to the tournament's; what differs from the tournament's is green; the bracket is the default draw for the confirmed players, the Final alone until a third confirms, and a first round with byes is named "(Prelim)".
+*Beyond the design:* `docs/design/competitions.md` §5 cascades rules from series to round; a single match's own setting is a new level below the round. The design takes it when the live page is built (UV, 4 Dec: "Sandbox only for now").
+*Claude's, not yet UV's:* a round's setting leaves alone the matches in it that have their own; a setting the same as the one it falls back to is not kept.
+*Touches:* `sandbox-create.js` (`drawMatches`, `ruleCard`, `winControls`); `docs/ui-list.md` items 90 and 91.
+
+## 2026-12-04 — Where a tournament's settings live on its page
+
+*Decided by UV:* each setting sits on the card it belongs to. Maximum entrants, entry fee, entry mode and visible to public on the Confirmed card, with their own Save; progression on the Format card; how a side plays and the reserve limit on the Team size card; the status as a badge under the event picture, its card offering Automatic and the five statuses. A team's players are ordered by dragging: the first team-size rows play, the rest are reserves; any number may be captains.
+*How a side plays:* Singles, Doubles or Scotch Doubles, the last two only at 2 vs 2; a bigger team plays singles frames. This tells apart two kinds of design §3.2's `together`, and keeps `together` to 2 a side where the design allows 2 to 4.
+*No setting for:* walk-ins (the director still adds one by name; players enter through their accounts), and sanctioned (UV marks an event sanctioned himself).
+*Claude's:* the Confirmed card's settings are a screen of their own, slid to from the card's foot, so its at-once adding never sits beside a Save.
+*Touches:* `sandbox-create.js` (`entrySettingsPage`, `formatCard`, `teamCard`, `teamPage`, `statusCard`); `docs/ui-list.md` items 92 to 96.
+

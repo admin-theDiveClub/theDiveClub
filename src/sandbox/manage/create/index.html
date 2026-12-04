@@ -11,6 +11,7 @@ extraStyles:
 extraScripts:
   - /scripts/venue-picker.js
   - /scripts/match-settings.js
+  - /scripts/poster-words.js
   - /scripts/player-star.js
   - /scripts/pool-sim.js
   - /scripts/sport-icons.js
@@ -56,5 +57,13 @@ extraScripts:
 	     opening its card, drawn by sandbox-create.js (drawEntities) -->
 	<section class="mg-step" id="mg-entities-step" aria-label="Players and teams">
 		<div class="mg-entities" id="mg-entities"></div>
+	</section>
+
+	<!-- Under the players the match settings (UV, 4 Dec): the default draw's
+	     bracket for the confirmed players, each match showing its win condition,
+	     a tap on a match or a round's heading opening its card, drawn by
+	     sandbox-create.js (drawMatches) -->
+	<section class="mg-step" id="mg-matches-step" aria-label="Match settings">
+		<div class="mg-matches" id="mg-matches"></div>
 	</section>
 </div>

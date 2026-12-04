@@ -60,6 +60,7 @@
 		'<span class="mg-details" aria-hidden="true" hidden>' +
 			'<span class="mg-head">' +
 				'<span class="mg-id"><span class="mg-pic"></span><span class="mg-event">Event name</span></span>' +
+				'<span class="mg-status"></span>' +   // under the picture (layTable; statusCard)
 				'<span class="mg-series">Season name</span>' +   // as LABEL, below: drawDetails writes them
 				'<span class="mg-when">Date and time</span>' +
 				'<span class="mg-venue">Venues</span>' +
@@ -91,7 +92,12 @@
 	   until set; minutes: a timed match's clock, 45 until set; team_size: the
 	   players a side (teamCard), 1 until set; entries: who has entered, confirmed,
 	   interested or withdrawn (entriesOf); format: the format, a FORMAT key, single
-	   elimination until another is; venues: [{ id, name }] in the order added; officials:
+	   elimination until another is; max_entries (null: no limit), entry_fee
+	   (credits), entry_mode (ENTRY_MODE), listed (visible to public): the
+	   Confirmed card's Entry settings (entrySettingsPage); progression
+	   (PROGRESSION): the format card's; play (PLAY) and max_reserves: the team
+	   size card's; status: a STATUS key, or auto for worked out (statusCard);
+	   venues: [{ id, name }] in the order added; officials:
 	   [{ player_id, display_name, avatar_path, full_name, role, role_name, rank }],
 	   Who runs it. The people and venues are real ones, found by the site's own
 	   searches; only the tournament is pretend. */
@@ -99,7 +105,8 @@
 	const DR = TDCMatchDef.DEFAULT_RULES;   // a race (race to 5)
 	const event = { picture: null, name: '', season: '', recurring: false, date: '', time: '', discipline: DR.discipline,
 		win_type: DR.win_condition_type, target: DR.win_condition_target, minutes: 45, team_size: 1,
-		format: 'single_elimination', venues: [], officials: [], entries: [] };
+		format: 'single_elimination', venues: [], officials: [], entries: [],
+		max_entries: null, entry_fee: 0, entry_mode: 'td_only', listed: false, progression: 'automatic', play: 'singles', max_reserves: 0, status: 'auto' };
 	try { Object.assign(event, JSON.parse(localStorage.getItem(STORE) || '{}')); }
 	catch (e) { TDC.error(AREA, 'the dummy tournament kept in this browser could not be read, so it starts empty.', e, statusEl); }
 	function keep(statusTo) {
@@ -230,6 +237,7 @@
 			q('.mg-series').textContent = event.season || (event.recurring ? 'Recurring' : LABEL.series);
 			q('.mg-when').replaceChildren(...whenLine());
 			q('.mg-venue').replaceChildren(...marked(TDC.venueMark(null), event.venues.length ? event.venues.map((v) => v.name).join(', ') : LABEL.venue));
+			q('.mg-status').replaceChildren(statusBadge());
 			const dirs = q('.mg-directors');
 			if (event.officials.length) dirs.replaceChildren(...byRank(event.officials).map(bannerPerson));
 			else dirs.innerHTML = PLACEHOLDER_PERSON;
@@ -668,6 +676,53 @@
 		openCard('QR code', body, null);
 	}
 
+	/* ---------- The status (UV, 4 Dec) ----------
+	   "Status badge should live in the event picture column in the banner
+	   (below event pic). Clicking on status should open pop-up to set new
+	   status": the site's badge (.badge, coloured as the tournaments' history
+	   colours a status, tournament-history.js) under the picture, in the
+	   poster's words (TDCPosterWords.STATUS). Its card: Automatic, then each
+	   status (UV, 4 Dec, on the panel), as a tournament's Settings tab offers
+	   them: Automatic is worked out as tdc_tournament_status works it out
+	   (docs/systems/tournaments.md, "Tournament status"): not open yet with
+	   nobody entered, open for entries once anybody is (the sandbox has no draw
+	   to be under way with), and says what it would be now. Kept on Save. */
+	const STATUS_WORDS = TDCPosterWords.STATUS;
+	const STATUS_BADGE = { draft: 'pending', open: 'needs-you', in_progress: 'live', complete: 'verified', cancelled: 'pending' };
+	const workedOut = () => (Array.isArray(event.entries) && event.entries.some((e) => e.status !== 'withdrawn') ? 'open' : 'draft');
+	const statusNow = () => (STATUS_WORDS[event.status] ? event.status : workedOut());
+	function statusBadge() {
+		if (event.status !== 'auto' && !STATUS_WORDS[event.status]) event.status = 'auto';   // one kept from an earlier look of the page
+		const s = statusNow(), b = document.createElement('span');
+		b.className = 'badge ' + STATUS_BADGE[s];
+		b.textContent = STATUS_WORDS[s];
+		return b;
+	}
+	function statusCard() {
+		let picked = STATUS_WORDS[event.status] ? event.status : 'auto';
+		const body = div('<div class="mg-statuses"></div>');
+		const box = body.firstChild;
+		const choice = (key, words, sub) => {
+			const b = document.createElement('button');
+			b.type = 'button';
+			b.className = 'mg-size mg-status-pick';
+			b.dataset.status = key;
+			b.dataset.noDots = '';   // a choice waits on nothing
+			b.textContent = words;
+			if (sub) { const s = document.createElement('span'); s.className = 'mg-status-sub'; s.textContent = sub; b.append(s); }
+			b.addEventListener('click', () => { picked = key; mark(); });
+			return b;
+		};
+		box.append(choice('auto', 'Automatic', 'Now: ' + STATUS_WORDS[workedOut()]), ...Object.entries(STATUS_WORDS).map(([k, w]) => choice(k, w)));
+		const mark = () => box.querySelectorAll('button').forEach((b) => {
+			const on = b.dataset.status === picked;
+			b.classList.toggle('is-on', on);
+			b.setAttribute('aria-pressed', on ? 'true' : 'false');
+		});
+		mark();
+		openCard('Status', body, () => commit({ status: picked }, cardEls.status));
+	}
+
 	/* ---------- The win condition (UV, 4 Dec) ----------
 	   First a row of the site's win conditions (TDCMatchDef.WIN_CONDITION, their
 	   names and order), the chosen one with a grey line round it ("a grey outline
@@ -741,8 +796,12 @@
 	// name (a race to's for timed, Claude's: a timed match is a race to it), none
 	// for free play; each in the site's stepper (tdc-controls.js), the table
 	// following as they move. Nothing is kept until Save, as on every card.
-	function winCard() {
-		let chosen = event.win_type, n = event.target, m = event.minutes;
+	// The card's controls, for the tournament's win condition and for a round's or
+	// a match's (the match settings, below): started from rule ({ win_type,
+	// target, minutes }); read() gives the rule chosen, or shows why not and
+	// gives null; set(rule) puts the controls back to another (Reset to default)
+	function winControls(rule) {
+		let chosen = rule.win_type, n = rule.target, m = rule.minutes;
 		const body = div('<div class="mg-win-tablebox"></div>' +
 			'<div class="field mg-win-clock"><label for="mg-win-m">' + CLOCK_SETTING.label + '</label>' +
 			'<input type="number" id="mg-win-m" min="' + CLOCK_MIN + '" max="' + CLOCK_MAX + '" step="1" inputmode="numeric"></div>' +
@@ -765,13 +824,13 @@
 		nIn.addEventListener('input', () => { const v = whole(nIn, FRAMES_MIN, FRAMES_MAX); if (v != null) { n = v; showTable(); } });
 		mIn.addEventListener('input', () => { const v = whole(mIn, CLOCK_MIN, CLOCK_MAX); if (v != null) { m = v; showTable(); } });
 		showChoice();
-		openCard(LABEL.win, body, () => {
+		const read = () => {
 			const changes = { win_type: chosen };
 			if (!NUMBERLESS[chosen]) {
 				const v = whole(nIn, FRAMES_MIN, FRAMES_MAX);
 				if (v == null) {
 					TDC.status(cardEls.status, q('label[for="mg-win-n"]').textContent + ' is a whole number from ' + FRAMES_MIN + ' to ' + FRAMES_MAX + '.', '');
-					return false;
+					return null;
 				}
 				changes.target = v;
 			}
@@ -779,10 +838,26 @@
 				const v = whole(mIn, CLOCK_MIN, CLOCK_MAX);
 				if (v == null) {
 					TDC.status(cardEls.status, 'The match time is a whole number of minutes from ' + CLOCK_MIN + ' to ' + CLOCK_MAX + '.', '');
-					return false;
+					return null;
 				}
 				changes.minutes = v;
 			}
+			return changes;
+		};
+		const set = (r) => {
+			chosen = r.win_type; n = r.target; m = r.minutes;
+			nIn.value = String(n);
+			mIn.value = String(m);
+			TDC.status(cardEls.status, '', '');
+			showChoice();
+		};
+		return { body, read, set };
+	}
+	function winCard() {
+		const c = winControls(event);
+		openCard(LABEL.win, c.body, () => {
+			const changes = c.read();
+			if (!changes) return false;
 			if (!commit(changes, cardEls.status)) return false;
 			drawRules();
 		});
@@ -994,13 +1069,21 @@
 		return '<svg class="mg-format-preview" viewBox="' + [-pad, -pad, w + 2 * pad, h + 2 * pad].map(fmtN).join(' ') + '" role="img" aria-label="A preview of ' +
 			FORMAT[key].toLowerCase() + '">' + d + '</svg>';
 	}
+	// How winners move between rounds (UV, 4 Dec: "progression rule will be set
+	// in the format pop-up"), worded as the new tournament page words it
+	// (tournaments/new/index.html, "Moving between rounds")
+	const PROGRESSION = { automatic: 'Winners advance automatically', manual: 'I will move people myself' };
 	// The pop-up card (UV, 4 Dec: "transfer the three sections ... to pop-up
 	// cards"): the format in the site's drop-down, then its preview, as the card
-	// on the page had them. Kept on Save, as on every card.
+	// on the page had them, then the progression. Kept on Save, as on every card.
 	function formatCard() {
 		let picked = event.format;
 		const card = div('<div class="mg-format-pick"><select id="mg-format-select" aria-label="Format"></select></div>' +
-			'<div class="mg-format-body"></div>');
+			'<div class="mg-format-body"></div>' +
+			'<div class="field mg-format-progression"><label for="mg-format-progression">Moving between rounds</label><select id="mg-format-progression"></select>' +
+			'<div class="hint">You can always move anybody by hand, in either setting.</div></div>');
+		const prog = card.querySelector('#mg-format-progression');
+		prog.append(...Object.entries(PROGRESSION).map(([key, name]) => new Option(name, key, false, key === (PROGRESSION[event.progression] ? event.progression : 'automatic'))));
 		card.className = 'mg-format';
 		const select = card.querySelector('select'), body = card.querySelector('.mg-format-body');
 		select.append(...Object.entries(FORMAT).map(([key, name]) => new Option(name, key, false, key === picked)));
@@ -1013,7 +1096,8 @@
 		});
 		show();
 		openCard(LABEL.format, card, () => {
-			if (!commit({ format: picked }, cardEls.status)) return false;
+			if (!PROGRESSION[prog.value]) { TDC.status(cardEls.status, 'Choose how winners move between rounds.', ''); return false; }
+			if (!commit({ format: picked, progression: prog.value }, cardEls.status)) return false;
 			drawRules();
 		});
 	}
@@ -1055,6 +1139,7 @@
 			tile('discipline', rackSvg(rackOf(event.discipline)), disc, LABEL.discipline + ': ' + disc, disciplineCard),
 			tile('format', formatSvg(event.format), fmt, LABEL.format + ': ' + fmt, formatCard),
 			tile('team', sizePicture(event.team_size), LABEL.team, LABEL.team + ': ' + vs(event.team_size), teamCard));
+		redrawMatches();
 	}
 
 	/* ---------- The players (UV, 4 Dec) ----------
@@ -1156,8 +1241,19 @@
 	}
 	const ratingText = (r) => (typeof r === 'number' && isFinite(r) ? r.toFixed(2) : null);
 	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-	// A team's picture in the site's team circle (TDC.teamPic: its own, or the shield)
-	const teamFace = (e) => { const box = node('span', 'team-pic'); box.append(TDC.teamPic(e.picture)); return box; };
+	// A team's picture in the site's team circle: its own, in the team's hexagon
+	// as TDC.teamPic draws one (here a picture chosen in this browser, a data:
+	// URL, not a path in team-pictures), or the shield
+	function teamFace(e) {
+		const box = node('span', 'team-pic');
+		if (e.picture) {
+			const img = node('img');
+			img.src = e.picture;
+			img.alt = '';
+			box.append(TDC.shaped('hexagon', img));
+		} else box.append(TDC.teamPic(null));
+		return box;
+	}
 	// One list on the page: its heading, then a row an entry, or Nobody yet
 	function listColumn(status) {
 		const people = listOf(status);
@@ -1218,6 +1314,7 @@
 		const sides = node('div', 'mg-entity-sides');
 		sides.append(...LISTS.map(listColumn));
 		document.getElementById('mg-entities').replaceChildren(sides);
+		redrawMatches();
 	}
 
 	// A person row in a card: picture, name and a grey line under it; a team's
@@ -1339,7 +1436,8 @@
 		const canAdd = () => { add.disabled = kind() === 'team' ? (teamWord() === 'Team' && !search.value.trim()) : !chosen; };
 		const row = (e) => {
 			const b = isTeam(e)
-				? personRow('button', teamFace(e), entryName(e), e.members.length + ' of ' + event.team_size + ' players')
+				? personRow('button', teamFace(e), entryName(e), Math.min(e.members.length, event.team_size) + ' of ' + event.team_size + ' players' +
+					(e.members.length > event.team_size ? ' · ' + (e.members.length - event.team_size) + (e.members.length - event.team_size === 1 ? ' reserve' : ' reserves') : ''))
 				: personRow('button', face(e.avatar_path, e.display_name), e.display_name, personSub(e));
 			b.addEventListener('click', () => (isTeam(e) ? turnCard(entryName(e), teamPage(e.key, status), 1) : turnCard(STATUS_NAME[e.status], playerPage(e.key, status), 1)));
 			return b;
@@ -1399,6 +1497,70 @@
 		});
 		showKind();
 		drawRows();
+		// The Confirmed card ends with its entry settings, a row sliding on to them
+		if (status === 'confirmed') {
+			const open = node('button', 'mg-entry mg-entry-settings');
+			open.type = 'button';
+			open.dataset.noDots = '';
+			open.append(node('span', 'person-name', 'Entry settings'), node('span', 'person-sub', entrySummary()));
+			open.addEventListener('click', () => turnCard('Entry settings', entrySettingsPage(), 1));
+			page.append(open);
+		}
+		return page;
+	}
+
+	// The Confirmed card's entry settings (UV, 4 Dec: "Max entries should be a
+	// setting on the confirmed pop-up card. Same for entree fee and entry mode
+	// and listed publicly"), on a screen of their own slid to from the card's
+	// foot, with their own Save (UV, 4 Dec, on the panel; the screen, Claude's:
+	// the list's adding is kept at once, so no Save sits beside it). Each worded
+	// as the new tournament page words it (tournaments/new/index.html,
+	// tournament-new.js): Maximum entrants (blank for no limit, 2 to 1,024),
+	// Entry fee (credits, shown only: nothing charges it), Entries (the three
+	// modes and the sentence for the one chosen), Visible to public. Save keeps
+	// them and goes back to the list; Back leaves them as they were.
+	const ENTRY_MODE = { td_only: 'I add everybody myself', interested: 'Anyone can mark themselves interested', self_confirm: 'Anyone can confirm their own entry' };
+	const ENTRY_HINT = {
+		td_only: 'Nobody can put themselves down. You search for them and add them.',
+		interested: 'Players can mark themselves interested. You confirm them, on whatever basis you use.',
+		self_confirm: 'Players can confirm their own entry. Right for a free tournament, or one paid for at the desk.'
+	};
+	const MAX_MIN = 2, MAX_MAX = 1024;
+	const entrySummary = () => [event.max_entries ? 'Up to ' + event.max_entries : 'No limit', event.entry_fee ? event.entry_fee + ' credits' : 'Free',
+		ENTRY_MODE[event.entry_mode] || ENTRY_MODE.td_only, event.listed ? 'Public' : 'Not public'].join(' · ');
+	function entrySettingsPage() {
+		const page = div('<div class="field"><label for="mg-set-max">Maximum entrants</label>' +
+			'<input type="number" id="mg-set-max" inputmode="numeric" min="' + MAX_MIN + '" max="' + MAX_MAX + '" step="1" placeholder="No limit">' +
+			'<div class="hint">Leave blank for no limit. Withdrawn entrants do not take up a place.</div></div>' +
+			'<div class="field"><label for="mg-set-fee">Entry fee (credits)</label><input type="number" id="mg-set-fee" inputmode="numeric" min="0" step="1">' +
+			'<div class="hint">0 is free to enter.</div></div>' +
+			'<div class="field"><label for="mg-set-mode">Entries</label><select id="mg-set-mode"></select><div class="hint mg-set-mode-hint"></div></div>' +
+			'<div class="field"><label for="mg-set-listed">Visible to public</label><input type="checkbox" id="mg-set-listed">' +
+			'<div class="hint">Signed-in players can find it under Open for entry on Tournaments, while they can enter themselves. Turning it on shares the poster.</div></div>');
+		page.className = 'mg-entry-set';
+		const q = (c) => page.querySelector(c);
+		const maxIn = q('#mg-set-max'), feeIn = q('#mg-set-fee'), mode = q('#mg-set-mode'), hint = q('.mg-set-mode-hint'), listed = q('#mg-set-listed');
+		maxIn.value = event.max_entries ? String(event.max_entries) : '';
+		feeIn.value = String(Number.isInteger(event.entry_fee) && event.entry_fee >= 0 ? event.entry_fee : 0);
+		mode.append(...Object.entries(ENTRY_MODE).map(([key, name]) => new Option(name, key, false, key === (ENTRY_MODE[event.entry_mode] ? event.entry_mode : 'td_only'))));
+		const showHint = () => { hint.textContent = ENTRY_HINT[mode.value] || ''; };
+		mode.addEventListener('change', showHint);
+		showHint();
+		listed.checked = !!event.listed;
+		const back = () => turnCard(STATUS_NAME.confirmed, listPage('confirmed'), -1);
+		page.tdcBack = back;
+		page.tdcSave = () => {
+			const say = (why) => { TDC.status(cardEls.status, why, ''); return false; };
+			const m = maxIn.value.trim() === '' ? null : Number(maxIn.value);
+			if (m !== null && !(Number.isInteger(m) && m >= MAX_MIN && m <= MAX_MAX)) return say('Maximum entrants is a whole number from ' + MAX_MIN + ' to ' + MAX_MAX + ', or blank for no limit.');
+			const fee = Number(feeIn.value);
+			if (!(Number.isInteger(fee) && fee >= 0)) return say('The entry fee is a whole number of credits, 0 or more.');
+			if (!ENTRY_MODE[mode.value]) return say('Choose how people get in.');
+			if (!commit({ max_entries: m, entry_fee: fee, entry_mode: mode.value, listed: listed.checked }, cardEls.status)) return false;
+			back();
+			TDC.status(cardEls.status, 'Entry settings saved.', 'success');
+			return false;   // the card stays, back on its list
+		};
 		return page;
 	}
 
@@ -1498,8 +1660,18 @@
 	// adds one, the players waiting for a team listed first (UV, 4 Dec), one
 	// chosen moving onto the team; a full team refuses; then Paid and the moves
 	// (entryControls). Titled with its name.
+	// The players in order (UV, 4 Dec: "Next to each player in the team page, add
+	// a toggle for captain. Add a number next to each player in the team to show
+	// the count. User can drag players up and down (first slots are filled
+	// automatically according to team size) everyone else is assumed to be a
+	// reserve"): each row its handle, its number, the player, a Captain switch
+	// (several may be captains, UV, 4 Dec, on the panel) and the cross; the
+	// first team-size rows the players, the rest reserves, a grey Reserve under
+	// their names; full at the team size and the reserves the team size card
+	// allows. A drag on the handle (or its arrow keys) moves a player, kept at
+	// once as everything on the team is; a captain kept as it is switched.
 	function teamPage(key, from) {
-		const page = div('<div class="mg-team-top"><span class="mg-team-face"></span></div>' +
+		const page = div('<div class="mg-team-top"><button type="button" class="mg-team-face" data-no-dots></button></div>' +
 			'<div class="field mg-team-name"><label for="mg-team-name">Name</label><input type="text" id="mg-team-name" maxlength="' + TEAM_NAME_MAX + '" autocomplete="off"></div>' +
 			'<p class="mg-entry-group-name mg-team-count"></p><div class="mg-team-members"></div>' +
 			'<div class="mg-add-box"><div class="field mg-add"><label for="mg-member-search">Add a player</label>' +
@@ -1510,7 +1682,13 @@
 		const team = () => entryByKey(key);
 		const nameIn = q('#mg-team-name'), count = q('.mg-team-count'), members = q('.mg-team-members');
 		const search = q('#mg-member-search'), results = q('.pick-results'), add = q('.mg-add-go');
-		q('.mg-team-face').append(teamFace(team()));
+		// A tap on the picture slides on to its own screen (UV, 4 Dec: "Let team pics
+		// be updated by clicking on pic (and opening a new pop-up like we do for the
+		// event pic)")
+		const picBtn = q('.mg-team-face');
+		picBtn.append(teamFace(team()));
+		picBtn.setAttribute('aria-label', 'Change the picture of ' + entryName(team()));
+		picBtn.addEventListener('click', () => { keepName(); turnCard('Picture', teamPicturePage(key, from), 1); });
 		nameIn.value = team().name || '';
 		nameIn.placeholder = teamWord() === 'Pair' ? 'The pair’s players' : '';
 		let chosen = null;
@@ -1531,11 +1709,81 @@
 		}
 		nameIn.addEventListener('change', keepName);
 		nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } });
+		const reserves = () => (Number.isInteger(event.max_reserves) ? event.max_reserves : 0);
+		const room = () => event.team_size + reserves();
+		// A player moved from one place to another, and the rows drawn again
+		function move(from, to) {
+			if (to < 0 || to >= team().members.length || to === from) return;
+			if (!change((t) => { const m = t.members.slice(); m.splice(to, 0, m.splice(from, 1)[0]); return Object.assign(t, { members: m }); })) return;
+			TDC.status(cardEls.status, '', '');
+			drawMembers();
+			const handle = members.querySelectorAll('.mg-drag')[to];
+			if (handle) handle.focus();
+		}
+		// Dragging a row by its handle: the row follows the finger, the others make
+		// room where it would go, and it is put there when let go
+		function dragFrom(handle, row, from) {
+			handle.addEventListener('pointerdown', (ev) => {
+				if (ev.button > 0) return;
+				ev.preventDefault();
+				handle.setPointerCapture(ev.pointerId);
+				const rows = [...members.querySelectorAll('.mg-member')];
+				const mids = rows.map((r) => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; });
+				const y0 = ev.clientY;
+				let to = from;
+				row.classList.add('is-dragging');
+				const follow = (e) => {
+					const dy = e.clientY - y0, y = mids[from] + dy;
+					row.style.transform = 'translateY(' + dy + 'px)';
+					to = mids.filter((m, i) => i !== from && m < y).length;
+					rows.forEach((r, i) => {
+						if (i === from) return;
+						const shift = i > from && i <= to ? mids[i - 1] - mids[i] : i < from && i >= to ? mids[i + 1] - mids[i] : 0;
+						r.style.transform = shift ? 'translateY(' + shift + 'px)' : '';
+					});
+				};
+				const drop = () => {
+					handle.removeEventListener('pointermove', follow);
+					handle.removeEventListener('pointerup', drop);
+					handle.removeEventListener('pointercancel', drop);
+					row.classList.remove('is-dragging');
+					rows.forEach((r) => { r.style.transform = ''; });
+					if (to !== from) move(from, to);
+				};
+				handle.addEventListener('pointermove', follow);
+				handle.addEventListener('pointerup', drop);
+				handle.addEventListener('pointercancel', drop);
+			});
+			handle.addEventListener('keydown', (e) => {
+				if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); move(from, from + (e.key === 'ArrowUp' ? -1 : 1)); }
+			});
+		}
 		function drawMembers() {
 			const t = team();
-			count.textContent = 'Players · ' + t.members.length + ' of ' + event.team_size;
-			members.replaceChildren(...t.members.map((m) => {
-				const row = personRow('mg-official', face(m.avatar_path, m.display_name), m.display_name, personSub(m));
+			count.textContent = 'Players · ' + Math.min(t.members.length, event.team_size) + ' of ' + event.team_size +
+				(reserves() ? ' · Reserves ' + Math.max(0, t.members.length - event.team_size) + ' of ' + reserves() : '');
+			members.replaceChildren(...t.members.map((m, i) => {
+				const reserve = i >= event.team_size;
+				const row = personRow('mg-official mg-member' + (reserve ? ' is-reserve' : ''), face(m.avatar_path, m.display_name), m.display_name,
+					[reserve ? 'Reserve' : '', personSub(m)].filter(Boolean).join(' · '));
+				const handle = node('button', 'mg-drag');
+				handle.type = 'button';
+				handle.dataset.noDots = '';
+				handle.setAttribute('aria-label', 'Move ' + m.display_name + ', number ' + (i + 1) + ' (arrow keys)');
+				handle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>';
+				dragFrom(handle, row, i);
+				row.prepend(handle, node('span', 'mg-member-number', String(i + 1)));
+				// The captain, the site's switch, kept as it is switched; the box's id
+				// is the player's, so the dots stay on it through a redraw
+				const capId = 'mg-cap-' + String(m.key).replace(/[^\w-]/g, '');
+				const cap = div('<label for="' + capId + '">Captain</label><input type="checkbox" id="' + capId + '">');
+				cap.className = 'mg-captain';
+				const capBox = cap.querySelector('input');
+				capBox.checked = !!m.captain;
+				capBox.addEventListener('change', () => {
+					if (!change((x) => Object.assign(x, { members: x.members.map((y) => (y.key === m.key ? Object.assign({}, y, { captain: capBox.checked }) : y)) }))) capBox.checked = !capBox.checked;
+				});
+				row.append(cap);
 				const cross = node('button', 'mg-remove');
 				cross.type = 'button';
 				cross.setAttribute('aria-label', 'Take ' + m.display_name + ' off ' + entryName(t));
@@ -1562,7 +1810,7 @@
 		};
 		add.addEventListener('click', () => {
 			if (!chosen) { TDC.status(cardEls.status, 'Search for a player and choose them first.', ''); return; }
-			if (team().members.length >= event.team_size) { TDC.status(cardEls.status, entryName(team()) + ' is full (' + event.team_size + ' players).', ''); return; }
+			if (team().members.length >= room()) { TDC.status(cardEls.status, entryName(team()) + ' is full (' + event.team_size + ' players' + (reserves() ? ' and ' + reserves() + (reserves() === 1 ? ' reserve' : ' reserves') : '') + ').', ''); return; }
 			const c = chosen;
 			if (c.waiting) {
 				// One waiting for a team moves onto it: their own entry goes
@@ -1583,6 +1831,59 @@
 		return page;
 	}
 
+	// A team's picture, slid to from its screen (UV, 4 Dec: "like we do for the
+	// event pic"): the event picture card's controls (pictureCard): the picture as
+	// it shows, Choose a picture (Change the picture once there is one) and
+	// Remove, prepared the same way (square, 512px, re-encoded, its location data
+	// gone); kept as soon as it is chosen or removed, as everything about a team
+	// is (UV, 4 Dec: "Yes, kept at once"; DECISIONS 4 Dec, "A tournament's
+	// entries are kept at once").
+	// Back returns to the team.
+	function teamPicturePage(key, from) {
+		const page = div('<div class="mg-card-preview mg-team-preview"></div><div class="mg-card-row">' +
+			'<button type="button" class="btn btn-secondary btn-sm"></button>' +
+			'<button type="button" class="btn btn-danger btn-sm" data-no-dots>Remove</button></div>' +
+			'<input type="file" accept="image/*" hidden>');
+		const preview = page.querySelector('.mg-card-preview'), [choose, remove] = page.querySelectorAll('button');
+		const file = page.querySelector('input');
+		const show = () => {
+			const t = entryByKey(key);
+			preview.replaceChildren(teamFace(t));
+			choose.textContent = t.picture ? 'Change the picture' : 'Choose a picture';
+			remove.hidden = !t.picture;
+		};
+		const put = (picture) => {
+			if (!commit(withEntries((list) => list.map((e) => (e.key === key ? Object.assign({}, e, { picture }) : e))), cardEls.status)) return;
+			drawEntities();
+			show();
+		};
+		choose.addEventListener('click', () => file.click());
+		// The dots on the button from the picture's choosing to its being shown (UV,
+		// 29 Oct: never a loading message)
+		file.addEventListener('change', () => TDC.busy(choose, (async () => {
+			const f = file.files && file.files[0];
+			file.value = '';
+			if (!f) return;
+			TDC.status(cardEls.status, '', '');
+			try {
+				const blob = await TDC.preparePicture(f, 512, AREA, cardEls.status);
+				if (!blob) return;
+				put(await new Promise((done, fail) => {
+					const r = new FileReader();
+					r.onload = () => done(r.result);
+					r.onerror = () => fail(r.error);
+					r.readAsDataURL(blob);
+				}));
+			} catch (e) {
+				TDC.error(AREA, 'the picture could not be read.', e, cardEls.status);
+			}
+		})(), cardEls.status));
+		remove.addEventListener('click', () => put(null));
+		show();
+		page.tdcBack = () => turnCard(entryName(entryByKey(key)), teamPage(key, from), -1);
+		return page;
+	}
+
 	// The team size (UV, 4 Dec: "Convert team size to a card"): a card in the row
 	// with the win condition, discipline and format (drawRules), showing two
 	// people with a line between them for one a side, X:X for a team (UV, 4 Dec:
@@ -1597,7 +1898,17 @@
 	// Save. The page's card in the body face, large (UV, 4 Dec: "Use normal font
 	// (but keep large) for text in cards on page"), a two-digit X:X smaller to
 	// fit its card (Claude's).
+	// How a side plays and its reserves (UV, 4 Dec: "Sides or how a team plays
+	// together will be a setting in team-size pop-up. Here, we will show:
+	// Singles, Doubles, Scotch Doubles"; "Reserve limit should be set in team
+	// size pop-up"): under X, at 2 vs 2 only the three, as buttons as 1 vs 1 and
+	// X vs X are; a bigger team plays singles frames (UV, 4 Dec, on the panel),
+	// and one a side is singles. Doubles and scotch doubles are the design's
+	// together (§1, both players in every frame), told apart here. Then the
+	// reserves, 0 to RESERVES_MAX (the design's max_reserves), for a team only.
 	const TEAM_MIN = 2;
+	const PLAY = { singles: 'Singles', doubles: 'Doubles', scotch_doubles: 'Scotch Doubles' };
+	const RESERVES_MAX = 10;
 	const sizePicture = (n) => (n === 1
 		? '<span class="mg-rule-pair">' + ring('user') + '<span class="mg-rule-bar"></span>' + ring('user') + '</span>'
 		: '<span class="mg-rule-number' + (n >= 10 ? ' is-wide' : '') + '">' + n + ':' + n + '</span>');
@@ -1608,17 +1919,32 @@
 			'<button type="button" class="mg-size" data-size="one" data-no-dots>' + vs(1) + '</button>' +
 			'<button type="button" class="mg-size" data-size="team" data-no-dots>X vs X</button></div>' +
 			'<div class="field mg-size-x" hidden><label for="mg-team-x">Players a side</label>' +
-			'<input type="number" id="mg-team-x" min="' + TEAM_MIN + '" max="' + TEAM_SIZE.max + '" step="1" inputmode="numeric"></div>');
+			'<input type="number" id="mg-team-x" min="' + TEAM_MIN + '" max="' + TEAM_SIZE.max + '" step="1" inputmode="numeric"></div>' +
+			'<div class="mg-play" hidden><p class="mg-play-name">How a side plays</p><div class="mg-sizes mg-plays">' +
+			Object.entries(PLAY).map(([key, name]) => '<button type="button" class="mg-size" data-play="' + key + '" data-no-dots>' + name + '</button>').join('') + '</div></div>' +
+			'<div class="field mg-size-x mg-reserves" hidden><label for="mg-team-r">Reserves</label>' +
+			'<input type="number" id="mg-team-r" min="0" max="' + RESERVES_MAX + '" step="1" inputmode="numeric"></div>');
 		const one = body.querySelector('[data-size="one"]'), team = body.querySelector('[data-size="team"]');
-		const xBox = body.querySelector('.mg-size-x'), input = body.querySelector('input');
+		const xBox = body.querySelector('.mg-size-x'), input = body.querySelector('#mg-team-x');
+		const playBox = body.querySelector('.mg-play'), rBox = body.querySelector('.mg-reserves'), rIn = body.querySelector('#mg-team-r');
+		let play = PLAY[event.play] ? event.play : 'singles';
 		input.value = String(x);
-		const mark = () => {
+		rIn.value = String(Number.isInteger(event.max_reserves) && event.max_reserves >= 0 && event.max_reserves <= RESERVES_MAX ? event.max_reserves : 0);
+		body.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', () => { play = b.dataset.play; mark(); }));
+		const mark = () => TDC.cardResize(cardDlg, () => {   // the card's height follows what shows
 			[[one, picked === 1], [team, picked > 1]].forEach(([b, on]) => {
 				b.classList.toggle('is-on', on);
 				b.setAttribute('aria-pressed', on ? 'true' : 'false');
 			});
 			xBox.hidden = picked === 1;
-		};
+			rBox.hidden = picked === 1;
+			playBox.hidden = picked !== 2;
+			body.querySelectorAll('[data-play]').forEach((b) => {
+				const on = b.dataset.play === play;
+				b.classList.toggle('is-on', on);
+				b.setAttribute('aria-pressed', on ? 'true' : 'false');
+			});
+		});
 		one.addEventListener('click', () => { picked = 1; mark(); });
 		team.addEventListener('click', () => { picked = x; mark(); input.focus(); });
 		input.addEventListener('input', () => {
@@ -1630,9 +1956,183 @@
 		});
 		mark();
 		openCard(LABEL.team, body, () => {
-			if (!commit({ team_size: picked }, cardEls.status)) return false;
+			const r = picked > 1 ? Number(rIn.value) : 0;
+			if (!Number.isInteger(r) || r < 0 || r > RESERVES_MAX) { TDC.status(cardEls.status, 'Reserves is a whole number from 0 to ' + RESERVES_MAX + '.', ''); return false; }
+			if (!commit({ team_size: picked, play: picked === 2 ? play : 'singles', max_reserves: r }, cardEls.status)) return false;
 			drawRules();
 		});
+	}
+
+	/* ---------- The match settings (UV, 4 Dec) ----------
+	   "Below the players section, create a new full-width card for match
+	   settings. Since the match settings may vary from round to round and may be
+	   set per match, we will use the basic bracket view that we already set
+	   before. For elimination style tournaments, we will show the bracket. In
+	   each match card, we show win condition as set. For TD, they can click on a
+	   card and change settings for a round or match by hand. pop-up should have
+	   controls to reset to default and should only save via save button. Here,
+	   we will show round headings as set by the default draw (based on number of
+	   confirmed players). TD should also be able to click on a round heading to
+	   set win condition, etc. for a whole round."
+
+	   The card the page's width, a grey line round it, as the players card; on
+	   the page as a player sees it. Single elimination: the default draw for the
+	   confirmed sides (a team is one side; a player waiting for a team is none),
+	   a draw of the next power of two and of two at least, so the Final alone
+	   until a third side confirms (UV, 4 Dec), its byes on the top seeds as
+	   private.tdc_bracket_order lays them (docs/systems/tournaments.md), drawn as
+	   the format preview draws a knockout (grey boxes, rounded lines; Claude's
+	   sizes), sideways scrolling when wider than the phone. Each round headed
+	   with its name as the bracket names it (tournament-bracket.js, roundNames),
+	   the first round's with "(Prelim)" after it when the draw has byes (UV,
+	   4 Dec, ui-list item 90). A match box shows its win condition; a bye's says
+	   Bye and opens nothing (Claude's: a bye has no match to play). Two byes
+	   feeding the same match have no boxes and no lines (UV, 4 Dec: "only remove
+	   byes when both previous matches are byes"), their places left empty so
+	   the bracket stays in line. Round robin
+	   and Swiss: a row for each of their rounds, no bracket (Claude's, put to
+	   UV); double elimination and groups then knockout: not yet.
+
+	   A tap on a match or a round's heading opens its card: the win condition's
+	   controls (winControls) and Reset to default, kept only on Save. A match's
+	   setting is its own, else its round's, else the tournament's; Reset puts a
+	   match back to its round's and a round back to the tournament's (UV, 4 Dec),
+	   and a setting the same as the one it falls back to is not kept. A round's
+	   own setting leaves alone the matches in it that have their own (Claude's).
+	   What differs from the tournament's is green: a match's words, a round's
+	   heading (UV, 4 Dec). Kept on the dummy tournament as round_rules and
+	   match_rules ({ win_type, target, minutes }), a round's key k and its
+	   rounds to the final (k1 the final) or r and its number, a match's its
+	   round's, a dash and its place from the top (0 first). Settings for a single
+	   match are a level below design §5's rounds (docs/design/competitions.md). */
+	const ROUND_NAME = { 1: 'Final', 2: 'Semi-finals', 3: 'Quarter-finals' };   // by rounds to the final, the final counted (tournament-bracket.js, LADDER)
+	const ROW_ROUNDS = {   // a format with rounds and no bracket: how many for c sides (Claude's: a round robin's c - 1, or c when odd; Swiss to one unbeaten)
+		round_robin: (c) => Math.max(1, c % 2 ? c : c - 1),
+		swiss: (c) => Math.max(1, Math.ceil(Math.log2(Math.max(2, c))))
+	};
+	const ruleOfEvent = () => ({ win_type: event.win_type, target: event.target, minutes: event.minutes });
+	const ruleOnly = (r) => ({ win_type: r.win_type, target: r.target, minutes: r.minutes });
+	const sameRule = (a, b) => a.win_type === b.win_type && (!!NUMBERLESS[a.win_type] || a.target === b.target) && (a.win_type !== 'timed' || a.minutes === b.minutes);
+	const okRule = (r) => !!r && !!TDCMatchDef.WIN_CONDITION[r.win_type] && Number.isInteger(r.target) && r.target >= FRAMES_MIN && r.target <= FRAMES_MAX &&
+		Number.isInteger(r.minutes) && r.minutes >= CLOCK_MIN && r.minutes <= CLOCK_MAX;
+	function rulesOf(which) {
+		if (!event[which] || typeof event[which] !== 'object' || Array.isArray(event[which])) event[which] = {};
+		return event[which];
+	}
+	const roundRule = (rk) => { const r = rulesOf('round_rules')[rk]; return okRule(r) ? ruleOnly(r) : ruleOfEvent(); };
+	const matchRule = (rk, i) => { const r = rulesOf('match_rules')[rk + '-' + i]; return okRule(r) ? ruleOnly(r) : roundRule(rk); };
+	// A rule in a few words: its name and frames ("Race to 5"), a timed match's
+	// minutes, and its race under them (more: a second line, or null)
+	function ruleWords(r) {
+		const name = TDCMatchDef.WIN_CONDITION[r.win_type];
+		if (NUMBERLESS[r.win_type]) return { main: name, more: null };
+		if (r.win_type === 'timed') return { main: name + ' · ' + r.minutes + 'm', more: r.target ? TDCMatchDef.WIN_CONDITION.race_to + ' ' + r.target : null };
+		return { main: name + ' ' + (r.target || '–'), more: null };
+	}
+	const ruleSaid = (r) => { const w = ruleWords(r); return w.main + (w.more ? ', ' + w.more : ''); };
+	const sidesConfirmed = () => entriesOf().filter((e) => e.status === 'confirmed' && (isTeam(e) || event.team_size === 1)).length;
+	// The standard draw sheet for a draw of size, seed by place, as
+	// private.tdc_bracket_order makes it: at each doubling each seed beside the
+	// one completing the new size (8: 1 8 4 5 2 7 3 6)
+	function drawSheet(size) {
+		let s = [1];
+		while (s.length < size) { const n = 2 * s.length; s = s.flatMap((x) => [x, n + 1 - x]); }
+		return s;
+	}
+	function roundHead(rk, name) {
+		const b = node('button', 'mg-round-head' + (sameRule(roundRule(rk), ruleOfEvent()) ? '' : ' is-own'), name);
+		b.type = 'button';
+		b.dataset.noDots = '';   // a tap waits on nothing
+		b.setAttribute('aria-label', name + ': ' + ruleSaid(roundRule(rk)) + '. Set the whole round');
+		b.addEventListener('click', () => ruleCard(name, roundRule(rk), ruleOfEvent(), (r) => keepRule('round_rules', rk, r, ruleOfEvent())));
+		return b;
+	}
+	function matchBox(rk, i, roundName) {
+		const r = matchRule(rk, i), w = ruleWords(r), title = roundName + ' · Match ' + (i + 1);   // the number kept with its word
+		const b = node('button', 'mg-match' + (sameRule(r, ruleOfEvent()) ? '' : ' is-own'));
+		b.type = 'button';
+		b.dataset.noDots = '';
+		b.append(node('span', 'mg-match-main', w.main));
+		if (w.more) b.append(node('span', 'mg-match-more', w.more));
+		b.setAttribute('aria-label', title + ': ' + ruleSaid(r));
+		b.addEventListener('click', () => ruleCard(title, matchRule(rk, i), roundRule(rk), (x) => keepRule('match_rules', rk + '-' + i, x, roundRule(rk))));
+		return b;
+	}
+	// Single elimination for c confirmed sides: a heading and a column of
+	// matches for each round, the matches in pairs, each pair's lines meeting and
+	// going on to the match they feed (sandbox.css)
+	function bracketOf(c) {
+		const size = Math.max(2, 2 ** Math.ceil(Math.log2(Math.max(c, 1))));
+		const rounds = Math.log2(size), sheet = drawSheet(size), byes = c < size && rounds > 1;
+		const grid = node('div', 'mg-bracket');
+		const isBye = (i) => byes && (sheet[2 * i] > c || sheet[2 * i + 1] > c);   // a first-round match
+		const bothByes = (p) => isBye(2 * p) && isBye(2 * p + 1);   // the two feeding the second round's match p
+		grid.style.setProperty('--mg-rounds', rounds);
+		for (let r = 0; r < rounds; r++) {
+			const f = rounds - r, rk = 'k' + f, count = size >> (r + 1);
+			const name = (ROUND_NAME[f] || 'Last ' + 2 ** f) + (r === 0 && byes ? ' (Prelim)' : '');
+			const head = roundHead(rk, name), col = node('div', r ? 'mg-round is-fed' : 'mg-round');
+			head.style.gridColumn = col.style.gridColumn = String(r + 1);
+			for (let p = 0; p < Math.ceil(count / 2); p++) {
+				const gone = r === 0 && bothByes(p);
+				const pair = node('div', count > 1 ? (gone ? 'mg-pair is-gone' : 'mg-pair') : 'mg-pair is-final');
+				for (let i = 2 * p; i < Math.min(count, 2 * p + 2); i++) {
+					const slotBox = node('div', gone ? 'mg-slot is-gone' : r === 1 && bothByes(i) ? 'mg-slot is-unfed' : 'mg-slot');
+					if (!gone) slotBox.append(r === 0 && isBye(i) ? node('div', 'mg-match is-bye', 'Bye') : matchBox(rk, i, name));
+					pair.append(slotBox);
+				}
+				col.append(pair);
+			}
+			grid.append(head, col);
+		}
+		return grid;
+	}
+	// Round robin or Swiss: a row for each round, its heading and its setting
+	function roundRows(n) {
+		const list = node('div', 'mg-round-rows');
+		for (let k = 1; k <= n; k++) {
+			const rk = 'r' + k, row = node('div', 'mg-round-row'), w = ruleWords(roundRule(rk));
+			row.append(roundHead(rk, 'Round ' + k), node('span', 'mg-round-rule' + (sameRule(roundRule(rk), ruleOfEvent()) ? '' : ' is-own'), w.main + (w.more ? ' · ' + w.more : '')));
+			list.append(row);
+		}
+		return list;
+	}
+	function drawMatches() {
+		const box = document.getElementById('mg-matches'), c = sidesConfirmed();
+		if (event.format === 'single_elimination') box.replaceChildren(bracketOf(c));
+		else if (ROW_ROUNDS[event.format]) box.replaceChildren(roundRows(ROW_ROUNDS[event.format](c)));
+		else box.replaceChildren(node('p', 'mg-matches-none', 'Match settings for ' + FORMAT[event.format].toLowerCase() + ' are not here yet.'));
+	}
+	// Redrawn whenever what it is drawn from changes: the win condition, the
+	// format, the team size, the confirmed players
+	function redrawMatches() {
+		try { drawMatches(); }
+		catch (e) { TDC.error(AREA, 'the match settings could not be drawn.', e, statusEl); }
+	}
+	// A round's or a match's card: its controls from start, Reset to default
+	// putting them back to fallback, nothing kept until Save (keepIt(rule))
+	function ruleCard(title, start, fallback, keepIt) {
+		const c = winControls(start);
+		const row = node('div', 'mg-card-row mg-rule-reset');
+		const reset = node('button', 'btn btn-secondary btn-sm', 'Reset to default');
+		reset.type = 'button';
+		reset.dataset.noDots = '';   // only the controls move; nothing is kept
+		reset.addEventListener('click', () => c.set(fallback));
+		row.append(reset);
+		c.body.append(row);
+		openCard(title, c.body, () => {
+			const changes = c.read();
+			if (!changes) return false;
+			if (!keepIt(ruleOnly(Object.assign({}, start, changes)))) return false;
+			redrawMatches();
+		});
+	}
+	// A round's or a match's own setting kept, or cleared when it is the one it falls back to
+	function keepRule(which, key, rule, fallback) {
+		const all = Object.assign({}, rulesOf(which));
+		if (sameRule(rule, fallback)) delete all[key];
+		else all[key] = rule;
+		return commit({ [which]: all }, cardEls.status);
 	}
 
 	const lessMotion = () => typeof TDCPrefs !== 'undefined' ? TDCPrefs.lessMotion : matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1792,7 +2292,7 @@
 		if (width != null) el.style.width = Math.max(0, width) + 'px';
 		if (height != null) el.style.height = Math.max(0, height) + 'px';
 	}
-	const PLACED = ['.mg-head', '.mg-id', '.mg-pic', '.mg-event', '.mg-series', '.mg-when', '.mg-venue', '.mg-directors', '.mg-qr'];
+	const PLACED = ['.mg-head', '.mg-id', '.mg-pic', '.mg-status', '.mg-event', '.mg-series', '.mg-when', '.mg-venue', '.mg-directors', '.mg-qr'];
 	function unplace(det) {
 		PLACED.forEach((c) => { const el = det.querySelector(c); ['left', 'top', 'width', 'height', 'minHeight'].forEach((k) => { el.style[k] = ''; }); });
 		['--mg-pic', '--mg-pic-lift', '--mg-qr-room', '--mg-qr-top', '--mg-qr-out'].forEach((k) => det.style.removeProperty(k));
@@ -1841,10 +2341,17 @@
 		put(qr, right - qs, bed.top + GAP + under);
 		const textH = head.offsetHeight, need = Math.max(textH, under + qs);
 		head.style.height = Math.max(need, room) + 'px';
-		// The picture as large as the baulk area allows, in its middle; held in the
+		// The picture as large as the baulk area allows, the status badge under it
+		// (UV, 4 Dec: "Status badge should live in the event picture column in the
+		// banner (below event pic)"), the two in the area's middle; held in the
 		// words' box, so placed from it
-		const ph = Math.max(0, Math.min(b.height - 2 * GAP, (b.width - 2 * GAP) / SHIELD));
-		put(pic, b.left + (b.width - ph * SHIELD) / 2 - left, b.top + (b.height - ph) / 2 - (bed.top + GAP), ph * SHIELD, ph);
+		const st = q$('.mg-status');
+		put(st, b.left - left, 0, b.width);   // the area's whole width, cushion to baulk line: a phone's is narrow
+		const sh = st.offsetHeight, sg = sh ? GAP / 2 : 0;
+		const ph = Math.max(0, Math.min(b.height - 2 * GAP - sh - sg, (b.width - 2 * GAP) / SHIELD));
+		const picTop = b.top + (b.height - ph - sg - sh) / 2 - (bed.top + GAP);
+		put(pic, b.left + (b.width - ph * SHIELD) / 2 - left, picTop, ph * SHIELD, ph);
+		st.style.top = picTop + ph + sg + 'px';
 		return need - room;
 	}
 	// A padel court (UV, 3 Dec): one part in each service box, in reading order:
@@ -2041,7 +2548,8 @@
 				// The open banner's parts open their cards, and it no longer folds back
 				if (open) {
 					const at = (c) => ev.target.closest(c);
-					if (at('.mg-pic')) pictureCard();
+					if (at('.mg-status')) statusCard();
+					else if (at('.mg-pic')) pictureCard();
 					else if (at('.mg-event')) nameCard();
 					else if (at('.mg-series')) seriesCard();
 					else if (at('.mg-when')) whenCard();
