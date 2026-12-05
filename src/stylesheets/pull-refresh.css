@@ -24,9 +24,3 @@
 .tdc-pull.is-easing {
 	transition: transform var(--pull-ease) ease;
 }
-/* Reduced motion: no dots, so the ring itself is what breathes (dots.css's
-   calm pulse on its opacity); its line stays drawn, where dots.css would
-   hide a waiting target's border. As specific as that rule and later. */
-.tdc-pull[data-dots="busy"][data-dots-calm]:not([data-dots-ring]) {
-	border-color: var(--pull-colour) !important;
-}

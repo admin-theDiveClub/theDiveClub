@@ -106,7 +106,6 @@ const TDCTournamentNav = (() => {
 	const started = new Set();
 	const refreshers = new Map(); // key -> what start() returned to read the tab again
 	let current = null;
-	const DOTS_MIN = 200;         // ms, as every control (tdc-controls.js)
 
 	const panels = () => [...document.querySelectorAll('.tournament-panel')];
 	const known = (key) => !!tabOf(key);
@@ -193,13 +192,12 @@ const TDCTournamentNav = (() => {
 		}
 		if (typeof TDCNet !== 'undefined' && TDCNet.started > before) call = TDCNet.quiet();
 		if (call && first && typeof TDCLoader !== 'undefined') TDCLoader.hold(call, `the ${target.dataset.title || key} tab`);
-		// The dots trace the tab's pill while its load runs (at least
-		// DOTS_MIN), unless a loading screen is over the tab: its diver
-		// shows that.
+		// The dots play on the tab's pill while its load runs (none for a tab
+		// that reads nothing), unless a loading screen is over the tab: its
+		// diver shows that.
 		const covered = typeof TDCLoader !== 'undefined' && TDCLoader.covers(target);
-		if (tab && !covered && typeof TDCDots !== 'undefined') {
-			const least = new Promise((r) => setTimeout(r, DOTS_MIN));
-			TDCDots.serve(tab, call ? Promise.all([call, least]) : least, { trace: 'tab', status: target.querySelector('.status') });
+		if (tab && call && !covered && typeof TDCDots !== 'undefined') {
+			TDCDots.serve(tab, call, { status: target.querySelector('.status') });
 		}
 	}
 

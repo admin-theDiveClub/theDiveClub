@@ -26,7 +26,8 @@
 - **Since 24 Nov a league's Manage menu is Overview, then Schedule, People and Settings in headed groups**, several pages showing their `data-part` of one panel (`docs/systems/leagues.md`, "The admin pages, one job each").
 - **`_includes/league/{season,fixtures,manage,settings}.html`**: each tab's panel, written as the page it used to be. †
 - **`scripts/ring-status.js` + `stylesheets/status.css`**: **UV's ring status design**, ported from his demo without redesign. †
-- **`scripts/dots.js` + `stylesheets/dots.css`**: **the dots**, `TDCDots.serve(el, promise, opts)` for a tap and `TDCDots.track(el, promise, opts)` for something loading with the page, one set of four for the whole page… †
+- **`scripts/dots.js` + `stylesheets/dots.css`**: **the dots**, `TDCDots.serve(el, promise, opts)` for a tap and `TDCDots.track(el, promise, opts)` for something loading with the page: three or four dots on each target while its call is out (rebuilt 5 Dec). †
+- **`scripts/dots-scenes.js`** (5 Dec): **the dots' animations**, `TDCDotScenes`, loaded just before `dots.js`; one entry each (`docs/systems/dots.md` §4).
 - **`scripts/pull-refresh.js` + `stylesheets/pull-refresh.css`**: **the pull down at the top to reload**, on every page (`layout.html`: the stylesheet after `dots.css`, the script after `loader.js`). †
 - **`scripts/prefs.js`**: **the person's display choices**, `TDCPrefs` (`light`, `lessMotion`, `setLight`, `setLessMotion`): the theme and less motion, set from the profile menu's toggles (`nav.js`), kept in localStorage… †
 - **`scripts/device.js`**: **the device, the browser and whether this is the installed app**, `TDCDevice`, and Android's one-tap install held for the site's own strip. †
@@ -121,7 +122,7 @@
   - `staff/board/index.html`: the **Project Board** (owners only, gold hub tile). A thin page; its code lives outside `src/` in `tools/project-board/app/` (see "Project board" below).
   - `scripts/points-formula.js`: `TDCPoints`, the points formula, pure and page-free; tested by `tools/points-tests/`. †
   - `tools/page-check/`: the page check (headless Chrome, no packages), its seed, `compare.mjs` (screenshots pixel by pixel) and `styles.mjs` (computed styles against the last commit), on the local copy; a page's steps in `pages/<page>.mjs` (`docs/systems/tests.md`, "A page against the local copy").
-  - `competition/index.html` and `scripts/competition.js`: the tournament page, `/competition/?c=` (`docs/systems/competition.md`), unlinked; built step by step (`docs/design/competition-page.md`).
+  - `competition/index.html` and `scripts/competition.js`: the tournament page, `/competition/?c=` (`docs/systems/competition.md`), unlinked; the create sandbox's script wired to the live functions (`docs/design/competition-page.md`).
   - `scripts/parts/` (`common.js` TDCParts, `card.js` TDCCard, `fields.js` TDCFields, `banner.js` TDCBanner) and `stylesheets/parts.css`: the new UI's shared parts (`docs/design/in-place-editing.md` §2), drawn by the tournament page and the create sandbox.
   - `scripts/competition-settings.js`: `TDCCompetitionDef`, every competition and stage setting defined once (`docs/design/competitions.md` §4).
   - `staff/titles/index.html` + `scripts/title-ladder.js` + `stylesheets/title-ladder.css` (6 Nov): the **title ladder** (hub tile for The Dive Club's owner only), steps down the side, groups across the top. See `docs/systems/points.md`, "The title ladder".

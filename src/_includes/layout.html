@@ -115,8 +115,10 @@
 	<script src="/scripts/supabaseClient.js?v={{ build.version }}"></script>
 	<script src="/scripts/tdc.js?v={{ build.version }}"></script>
 	<script src="/scripts/push-core.js?v={{ build.version }}"></script>
-	<!-- The dots (dots.js): the site's one set of loading and feedback dots,
-	     served by TDC.writer's saves, the custom controls, the nav and pages. -->
+	<!-- The dots (dots.js): three or four dots on whatever is waiting on the
+	     network, served by TDC.writer's saves, the custom controls, the nav
+	     and pages; their animations are dots-scenes.js. -->
+	<script src="/scripts/dots-scenes.js?v={{ build.version }}"></script>
 	<script src="/scripts/dots.js?v={{ build.version }}"></script>
 	<!-- The dive: the loading screen's diver, and the nav icon's under reduced motion. -->
 	<script src="/scripts/dive.js?v={{ build.version }}"></script>

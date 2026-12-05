@@ -1074,7 +1074,7 @@ a.fx-team:focus-visible { outline: 2px solid var(--nm-light-colour); outline-off
 	width: 1.25rem;
 	height: 1.25rem;
 	background: var(--nm-arrow) center / contain no-repeat;
-	transition: transform 0.35s ease, opacity var(--dots-dim) ease;
+	transition: transform 0.35s ease, opacity var(--dots-in) ease;
 }
 .team-box[open] > summary::after { transform: rotate(180deg); }
 .team-box > summary .team-pic { width: 2.75rem; height: 2.75rem; }
@@ -2491,7 +2491,7 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 	height: 1.25rem;
 	margin-left: calc(-1 * var(--space-2));   /* closer to the words than the lines are */
 	background: var(--nm-arrow) center / contain no-repeat;
-	transition: transform 0.35s ease, opacity var(--dots-dim) ease;
+	transition: transform 0.35s ease, opacity var(--dots-in) ease;
 }
 #quick .qv-fold[open]:not(.is-closing) .qv-arrow { transform: rotate(180deg); }
 /* The dots while it opens sit where the arrow is, the arrow hidden. */

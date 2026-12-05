@@ -4,10 +4,9 @@
 // from it (the ring: a tick or empty; the switch: tick on, empty off), and the
 // nav and the fixtures page their buttons.
 //
-// Since 26 Oct (the dots, step 7) a ring has no dots of its own: the one
-// travelling set (scripts/dots.js) serves whatever is waiting on the network,
-// a ring included, and traces its new icon as the icon fades in. What is left
-// here is the icon itself.
+// Since 26 Oct a ring has no dots of its own: the site's dots
+// (scripts/dots.js) play inside whatever ring is waiting on the network.
+// What is left here is the icon itself.
 //
 //   new TDCRing.RingStatus(el, { initial, icons, labels })
 //     el       an element holding the SVG from TDCRing.svg()

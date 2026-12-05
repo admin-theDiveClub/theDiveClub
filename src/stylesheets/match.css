@@ -821,7 +821,7 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
 	display: grid;
 	grid-template-rows: 1fr 1fr;
 	justify-items: center;
-	transition: scale var(--mv-info-shrink) ease, opacity var(--mv-info-shrink) ease, border-color var(--dots-reveal) ease;
+	transition: scale var(--mv-info-shrink) ease, opacity var(--mv-info-shrink) ease, border-color var(--dots-out) ease;
 }
 /* The divider: as thin as the ring's line, across the middle, casting the
    score digits' shadow. */
@@ -861,12 +861,12 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
    back in their reveal time as they race it. */
 .mv-info[data-dots="busy"] .mv-info-face {
 	border-color: transparent;
-	transition: scale var(--mv-info-shrink) ease, opacity var(--mv-info-shrink) ease, border-color var(--dots-dim) ease;
+	transition: scale var(--mv-info-shrink) ease, opacity var(--mv-info-shrink) ease, border-color var(--dots-in) ease;
 }
 .mv-info[data-dots="busy"] .mv-info-face > *,
-.mv-info[data-dots="busy"] .mv-info-face::before { opacity: 0; transition: opacity var(--dots-dim) ease; }
+.mv-info[data-dots="busy"] .mv-info-face::before { opacity: 0; transition: opacity var(--dots-in) ease; }
 .mv-info[data-dots="revealing"] .mv-info-face > *,
-.mv-info[data-dots="revealing"] .mv-info-face::before { transition: opacity var(--dots-reveal) ease; }
+.mv-info[data-dots="revealing"] .mv-info-face::before { transition: opacity var(--dots-out) ease; }
 /* The idle box: the idle pool's target (match.js, the idle dots), over the
    ring, its border as wide as the ring's line and see-through, so the dots
    run where the ring was. Its grey dot (bigger than the switch's 4px, UV
@@ -895,7 +895,7 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
 }
 :is(.mv-info[data-shape="dot"], .mv-stage[data-breaks]:not([data-knob]) .mv-info) .mv-info-face { scale: 0.1; opacity: 0; }
 :is(.mv-info[data-shape="dot"], .mv-stage[data-breaks]:not([data-knob]) .mv-info) .mv-info-idle::after { scale: 1; }
-:is(.mv-info[data-shape="dot"], .mv-stage[data-breaks]:not([data-knob]) .mv-info) .mv-info-idle[data-dots="busy"]::after { scale: 0; transition: scale var(--dots-dim) ease; }
+:is(.mv-info[data-shape="dot"], .mv-stage[data-breaks]:not([data-knob]) .mv-info) .mv-info-idle[data-dots="busy"]::after { scale: 0; transition: scale var(--dots-in) ease; }
 
 /* ── The break event (UV, 30 Oct) ─────────────────────────────────
    A yellow ring (--mv-centre across; UV, 30 Oct: in place of the cream

@@ -24,7 +24,13 @@
 // page from tools/page-check/states/<name>.json (browser storage set before it
 // loads). A page file's allow: [pattern, …] names
 // errors that page shows on purpose (an error path being checked): each is
-// listed as expected, and a step should check that it showed.
+// listed as expected, and a step should check that it showed. A page file's
+// dialogs: true answers the page's own questions, which would otherwise stop
+// it: confirm says yes (no while sessionStorage 'pc.confirm' is 'no'), prompt
+// answers the next of sessionStorage 'pc.prompt' (a JSON list; none left,
+// Cancel), alert is noted; every question is kept in sessionStorage
+// 'pc.dialogs' (a JSON list of "kind: text") for a step to check. Kept in
+// sessionStorage so a page that reloads itself keeps them.
 //
 // --still: the phone's "less motion" on and every fade waited for, so two runs'
 // screenshots compare (compare.mjs). --site <folder>: serve a site already
@@ -56,6 +62,13 @@ const env = spec.db === 'local' ? localEnv() : null;
 // a call to one fails there by design: listed as a note, tested on the live
 // site instead. Today: device-login, the signed-out page's sign-in QR.
 const LOCAL_GAPS = [/\/functions\/v1\//, /Edge Function returned a non-2xx status code/];
+// The page's questions answered (a page file's dialogs: true, above)
+const DIALOGS = `(() => {
+	const log = (kind, text) => { try { const l = JSON.parse(sessionStorage.getItem('pc.dialogs') || '[]'); l.push(kind + ': ' + text); sessionStorage.setItem('pc.dialogs', JSON.stringify(l)); } catch (e) {} };
+	window.confirm = (t) => { log('confirm', t); return sessionStorage.getItem('pc.confirm') !== 'no'; };
+	window.prompt = (t) => { log('prompt', t); try { const a = JSON.parse(sessionStorage.getItem('pc.prompt') || '[]'); const v = a.shift(); sessionStorage.setItem('pc.prompt', JSON.stringify(a)); return v == null ? null : String(v); } catch (e) { return null; } };
+	window.alert = (t) => log('alert', t);
+})();`;
 const shots = join(OUT, name);
 rmSync(shots, { recursive: true, force: true });
 mkdirSync(shots, { recursive: true });
@@ -173,6 +186,7 @@ async function run(cdp, visitor, width) {
 
 	// A state: the page's browser storage set before it loads
 	if (spec.state) await send('Page.addScriptToEvaluateOnNewDocument', { source: storageScript(site.url, readState(spec.state)) });
+	if (spec.dialogs) await send('Page.addScriptToEvaluateOnNewDocument', { source: DIALOGS });
 	// Signed in before the page loads: a session from the local auth put where
 	// supabase-js keeps it (sb-127-auth-token, from the database's host), and the
 	// local-database switch on, ahead of the page's first script. Signing in on

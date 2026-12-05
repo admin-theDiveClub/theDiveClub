@@ -52,9 +52,10 @@ const TDCCard = (() => {
 			catch (e) { TDC.error(area, 'the change could not be saved.', e, cardEls.status); return; }
 			if (!kept || typeof kept.then !== 'function') { if (kept !== false) TDC.cardClose(cardDlg); return; }
 			saving = true;
-			kept.then((ok) => { if (ok !== false) TDC.cardClose(cardDlg); })
+			// The dots on Save while the write runs (the tournament page, B14)
+			TDC.busy(cardEls.save, kept.then((ok) => { if (ok !== false) TDC.cardClose(cardDlg); })
 				.catch((e) => TDC.error(area, 'the change could not be saved.', e, cardEls.status))
-				.finally(() => { saving = false; });
+				.finally(() => { saving = false; }), cardEls.status);
 		});
 	}
 	const ensureCard = () => { if (!cardDlg) buildCard(); };
@@ -63,7 +64,11 @@ const TDCCard = (() => {
 	function openCard(title, body, save) {
 		ensureCard();
 		cardEls.title.textContent = title;
-		cardEls.body.replaceChildren(body);
+		// The card before goes as a screen does (dropPage): a switch on it may
+		// still be served by the dots for a save it set off (the tournament
+		// page's Paid, then another card opened at once)
+		for (const old of [...cardEls.body.children]) dropPage(old);
+		cardEls.body.append(body);
 		cardPage = body;
 		TDC.status(cardEls.status, '', '');
 		cardSave = save;

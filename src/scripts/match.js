@@ -3172,18 +3172,16 @@
 		else { TDC.status(els.stageStatus, done, 'success'); scoreDots(side, null); }
 	}
 
-	// The site's dots on a player's score (UV, 28 Oct): they come to the
-	// number as the frame is given and trace it once the save is back (at
-	// least 0.2 s, as for any control). The stage draws itself again at once,
-	// and again after the save, so the dots follow the score to each new one.
-	// A save that failed is not traced; the page says why.
+	// The site's dots for a player's score (UV, 28 Oct): the new number is
+	// shown the moment the frame is given (UV, 5 Dec: input reacts first),
+	// and the dots play while its save is out (on the info ring, while the
+	// stage is up: below). Not saved (offline): no dots. A save that failed
+	// is said by the page.
 	function scoreDots(side, saved) {
-		if (typeof TDCDots === 'undefined') return;
+		if (typeof TDCDots === 'undefined' || !saved) return;
 		const el = (side === 'home' ? els.p0 : els.p1).querySelector('.mv-score');
 		if (!el) return;
-		const least = new Promise((r) => setTimeout(r, 200));
-		const call = Promise.all([Promise.resolve(saved).then((r) => { if (r && r.error) throw r.error; }), least]);
-		TDCDots.serve(el, call, { status: els.stageStatus });
+		TDCDots.serve(el, Promise.resolve(saved).then((r) => { if (r && r.error) throw r.error; }), { status: els.stageStatus });
 	}
 
 	function walkover(side) {
@@ -5553,10 +5551,9 @@
 	// Every network call on this page is shown by the dots on the info ring
 	// (ringEl: grey, where the idle dot was, since 3 Nov; the cream ring in
 	// the break ring's hole before),
-	// never by the dots flying to whatever was tapped: they come to the ring
-	// and wait on its line, sized by its stroke (line: the ring is its own
-	// border), while it dims, words and all (dots.css, the busy look), then
-	// race it and fade as it comes back. (Until then they ran on a loop, a
+	// never on whatever was tapped (which has already shown its change):
+	// they play inside the ring (line: the ring is its own border) while its
+	// words hide (match.css), and go as it comes back. (Until then they ran on a loop, a
 	// pretend 15 s call every 20 s, while there were no calls to show.)
 	//   Each call asked for (TDCNet.onAsk, every rpc and from) serves the
 	//   ring until the network is quiet; more calls meanwhile are waited for.
@@ -5586,15 +5583,15 @@
 	// dots use (ringEl; not the yellow pill, while nobody is known to break):
 	// still for IDLE_REST, then the ring and its words shrink into a grey dot
 	// (data-shape, match.css), the dot shrinks into the dots as they open
-	// out of it (its idle box, from 'centre'), they play the pool move (the
-	// two balls on a tilted table) for IDLE_PLAY, cut off if it has not
+	// out of it (its idle box, from 'centre'), they play a pool animation
+	// (dots-scenes.js, one at random) for IDLE_PLAY, cut off if it has not
 	// finished, they gather back into the dot (end 'gather'), and the dot
 	// grows back into the ring and its words (UV, 3 Nov); then round again.
 	// Never two things at once (UV): a save takes the dots to the ring
 	// itself mid-cycle, the words growing back under them. When a save is
 	// back and the break ring is sliding over the ring it ran on, the dots
-	// fly to the ring it uncovers, which already shows the new words, and
-	// race that. Not with less motion (dots.js's own reading of it), behind
+	// go to the ring it uncovers, which already shows the new words, and
+	// leave from there. Not with less motion (dots.js's own reading of it), behind
 	// the loading screen, or once the stage is put away.
 	// Nor once nobody has touched the page for IDLE_SLEEP (UV, 3 Nov:
 	// battery): the round due then is not played, and nothing runs until the
@@ -5641,7 +5638,7 @@
 			serveAt(box, play, { move: 'pool', from: 'centre', end: 'gather', line: true, timeout: IDLE_PLAY * 4, status: els.stageStatus });
 		}, timeMs(getComputedStyle(info).getPropertyValue('--mv-info-shrink')));
 	}
-	// A call is back and its dots race the ring it ran on; if the break ring
+	// A call is back and its dots leave the ring it ran on; if the break ring
 	// is now sliding over that ring (placeKnob), they go to the one it
 	// uncovers instead
 	function idleBack(ring) {

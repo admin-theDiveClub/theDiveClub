@@ -13,7 +13,7 @@ Marked **UV** where UV decided, *Claude's* where Claude proposed and UV has not 
 | **Goal** | `/competition/?c=<id>` does what `/sandbox/manage/create/` does, on the real database, with no errors (UV, 4 Dec: "implemented as we designed. If that means re-implementing all functions, then so be it. The page should be clean, no errors"). With no id, a blank tournament. **Not linked from anywhere** until UV says (UV, 4 Dec) |
 | **The spec** | The sandbox's behaviour, DECISIONS 3–4 Dec, `in-place-editing.md` §2, UV's ui-list items. Where the sandbox shows nothing (who may do what, refusals, notifications, credits), today's live behaviour |
 | **Porting** (UV, 4 Dec) | The drawing is ported into shared parts. The rules the sandbox fakes in the browser go into the database, which decides: the page draws what the server returns and reads again after every write (CLAUDE.md §5.6) |
-| **Database** (*Claude's*) | New functions under the design's names (`competitions.md` §10, §11.4) carry the designed behaviour; today's stay untouched, so the old tournament pages work unchanged until the switch |
+| **Database** | **UV, 5 Dec: "finish the full port please. My new UI but all functionality working with the live DB"**: the page calls the live `tdc_` functions today's tournament pages call (`docs/systems/competition.md` has the table), so both pages work on the same tournaments. A new function only where the design needs a rule the live database has none for (§8.0 c). Was (*Claude's*, 4 Dec): new functions under the design's names |
 | **Kept** | Frames are the only record; writes through `tdc_` functions; one place per permission (`private.tdc_can_run_tournament` extended, never repeated); a setting defined once (`TDCCompetitionDef`); every new player-referencing table added to `private.tdc_merge_players` |
 | **Not in this plan** | Linking the page; redirects (`competitions.md` §11.2); the poster, follow, TV and my-match pages; leagues on the page; Swiss (off, UV 4 Dec); the collapsed banner; charging fees; deleting the old pages and functions (RD1 step 7) |
 
@@ -86,6 +86,8 @@ Marked **UV** where UV decided, *Claude's* where Claude proposed and UV has not 
 
 Each step is a milestone or more, with a commit subject; steps 4 and 6 likely two chats each. UV pushes the migrations at the end of each step with database work.
 
+**5 Dec: steps 2, 3, 4, 6, 7, 8, 10 and 11 built at once as the port** (UV, 5 Dec: "we are looking for proof of concept. That page should be fully functional and ready to replace the old tournament pages"; then "finish the full port"): `competition.js` is the sandbox's script with its dummy tournament replaced by the live database's reads and every change sent to the live functions. Each ledger row of those steps is built as its Function column says, or as the live function does it where the two differ, except the rows §8.0 (c) lists. Proved by `competition-run` (every write, from the blank page) and `competition-formats` (each format played). Left: step 5 (teams), step 9 (the Plate), step 12 (timed matches), §8.0 (c), and 13 (parity: the sandbox deleted).
+
 ## 6. The gate (every step)
 
 1. `npm run check`, `npx supabase db reset`, `npx supabase test db`: a test for every new function and every rule it carries from the design.
@@ -156,6 +158,23 @@ Abbreviations: TM `tournament-manage.js`, TP `tournament-poster.js`, TS `tournam
 | Q34 | 8 | A group result changed after the knockout it filled has started | No answer on the sandbox |
 | Q35 | 9 | After a Prelim the Plate takes the first full round's losers; how its places are seeded | *Claude's*, for UV to confirm (DECISIONS 4 Dec) |
 | Q36 | 10 | Standings in every format, a knockout included, the knocked out grey | Today's table counts table formats only; who is out is new |
+
+**(c) The port, 5 Dec: what is not built, and Claude's choices where the sandbox and the live database differ.** Not built, each said on its card rather than kept: teams in a tournament (step 5; a team size above 1); the Plate (step 9); timed matches ending at their frames (step 12). **Built on the database 5 Dec:** the season's own name (Q5; `20261205002739`; while it has none it follows the first tournament's, as before; empty gives it back), matches starting on their own as a switch (T25; `20261205002934`; on by default), a match's own win condition before it is made (`20261205003207`; on its place, laid over the round's when the match is made). Claude's choices, for UV to overturn:
+
+| Where | Built (the live database's) | The sandbox's |
+|---|---|---|
+| A day with no time (Q6) | kept at midnight, Johannesburg, shown with no time | a day alone, in the browser's time |
+| Changing the format once played (Q26) | the draw cleared, its played matches kept off the draw (`tdc_clear_draw`): nothing deleted | every score deleted |
+| Remove a player who has played (Q26) | marked Withdrawn and kept (`tdc_remove_entrant` says so) | deleted outright |
+| A walkover's loser (Q27) | drops to the losers' side, as live | out |
+| Seeds (Q21) | none on the page; a table format's Shuffle sets random seeds to deal | none |
+| A shuffle (Q23) | live: the first round dealt again (a table format made again) | everything re-dealt |
+| Open the match page (Q31) | shown once the match exists | on every match with both players |
+| A card the players sent in (Q30) | Publish approves it; Send back and Use the frames kept, as the live card | left out |
+| The lag | changed to the other player, not cleared, as live | cleared by a second tap |
+| Start the round | no question, as the sandbox | live asks first |
+| Matches off the draw | not shown yet (the old draw page puts them back) | — |
+| Swiss (Q4) | shown as Swiss; Run the draw says it is run on the old draw page | — |
 
 **(b) Where an earlier UV decision meets one of Claude's details on the sandbox:** the UV decision is built (CLAUDE.md §1), listed so UV can overturn it.
 

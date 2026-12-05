@@ -6,9 +6,9 @@
 
 Updated at every milestone, in the same breath as giving UV a commit subject. Never batched to the end of a session.
 
-Last updated: **4 Dec 2026** (§2: the tournament page, built as designed: step 0 done, the plan and ledger in `docs/design/competition-page.md`.) Earlier updates: `git log docs/STATUS.md`.
+Last updated: **5 Dec 2026** (the dots rebuilt: dots only, on the tapped thing, input first; 4gg, §2.) Earlier updates: `git log docs/STATUS.md`.
 
-**Production is current through `20261203180547`** (UV pushed RD1's stage 3, the mirror's clean-up and the short-code maker, 3 Dec). **Waiting to push: `20261204175408_competition_view`** (the tournament page's read, step 1; 4gf). The edge functions `device-login` (28 Nov) and `notify-card` (version 7, reading the match's entities, 3 Dec) are deployed.
+**Production is current through `20261203180547`** (UV pushed RD1's stage 3, the mirror's clean-up and the short-code maker, 3 Dec). **Waiting to push: `20261204175408_competition_view`, `20261205002739_competition_series_name`, `20261205002934_competition_auto_start`, `20261205003207_competition_fixture_rules`** (the tournament page; 4gf). The edge functions `device-login` (28 Nov) and `notify-card` (version 7, reading the match's entities, 3 Dec) are deployed.
 
 ---
 
@@ -48,7 +48,8 @@ Nothing here can be done by Claude.
 
 | | What | Why it matters |
 |---|---|---|
-| 4gf | **Push `20261204175408`, deploy, then open a tournament on `/competition/?c=<its id>`** (4 Dec; the tournament page, step 1; **push before deploying**) | † |
+| 4gg | **Deploy, then try the new dots on a phone** (5 Dec; page only) | † |
+| 4gf | **Push `20261204175408`, `20261205002739`, `20261205002934`, `20261205003207`, deploy, then run a test tournament on `/competition/`** (5 Dec; the tournament page, the port; **push before deploying**) | † |
 | 4gd | **Set two venues' table counts on their Settings tab** (3 Dec; `docs/design/competitions.md` §8) | Randpark Ridge lists 20 tables, but BC's draw used table 21. Basil's has no count, but Summer Singles used tables 1 to 3. The move makes each venue's tables from its count |
 | 4gb | **Deploy, then see Run the draw's "the draw has moved on" card folded, closed on opening** (2 Dec; page only) | Annual Scotch Doubles' draw is right now (checked 3 Dec: all 15 fixtures have their match, no pair in two rounds), so Update the draw is no longer needed there |
 | 4ga | **Deploy, then open BC Demo's follow page on the TV** (2 Dec; `docs/systems/tournaments.md`, "The layout") | The TV's draw is from the outside in, the later columns spread evenly, the semi-finals centred, the final lifted; the first round's cards sit beside the match they feed again (2 Dec, evening: spread evenly they sat beside the wrong matches), level with the slot each feeds, its arrow straight into the card's side; the first round's column only as tall as it needs; the gap between cards no longer grown to fill the height (all views). Rendered headless with Annual Scotch Doubles' live draw at 1380×830 and 1840×1200 (TV) and 1440×900 (public): cards packed, every card inside. The side and its QR at 80% (tournament and league follow pages; not rendered, the page needs a sign-in). Not seen on the TV |
@@ -197,7 +198,6 @@ Nothing here can be done by Claude.
 | R1 | **Bringing Rivonia 8MTL onto the site: imported into production 11 Nov, for UV to look at** | † |
 | M3 | **Look at the battery measures on a phone** | † |
 | M2 | **Play a match on `/match/` with the new stage, both ways up** | † |
-| 0000000000000000000 | **Browse the animation picker** | † |
 | 000000000000000000 | **Look at the profile menu** | † |
 | 00000000000000000 | **Deploy, then try the break event saved on the match** | † |
 | 00000000000000000a | **Look at `/match/` with settings off, and the scores** | † |
@@ -324,7 +324,7 @@ Lower-priority audit items are in `docs/BACKLOG.md` §7.
 | The install tutorial | Install tutorial | † |
 | Admin pages, one job each | Admin pages | † |
 | The Manage page: how anyone creates and runs a tournament or league | Manage, 3 Dec | **Being designed on `/sandbox/manage/`** (UV, 3 Dec), a look only. The Sport step's four moving icons, and the tap that turns one into a banner holding the event's details (3 Dec); shadows on test. Create Event on `/sandbox/manage/create/` (UV, 3 Dec), the pool table only, played and drawn as the hero's; a tournament created and edited in place by pop-up cards (4 Dec): every banner part has its card, on a dummy tournament; the series line is the season's name (UV, 4 Dec); date and time with its calendar card, the win condition, discipline and format, a card each under the banner opening its pop-up, the team size as a card (1 vs 1 or X vs X); the players as a player sees them, Confirmed and Interested, each list managed in its own card (add an account by a tap on a search result, its picture shown, or, with team size above 1, a team; walk-ins pasted, a name a line; a player's card and a team's screen for Paid, move, withdraw, remove, and a team's players; all kept at once) (4 Dec); under them the match settings, the default draw's bracket for the confirmed players, a round's or a match's win condition set in its card, every format drawn, a double knockout ending with a Double Life (the grand final, renamed) or a Plate, Run the draw (Shuffle and fill, an animated shuffle, Start round, drag, the status question) and a match's card (Start, scores, lag, Publish, W/O; winners on) for knockouts (4 Dec); entry settings on the Confirmed card, progression on Format, how a side plays and reserves on Team size, a team's players ordered with captains, the status badge under the picture (4 Dec). The collapsed banner waits on UV |
-| **The tournament page, built as designed** (UV, 4 Dec) | Tournament page, 4 Dec | `/competition/?c=`, unlinked, does what `/sandbox/manage/create/` does on the real database, in 14 steps (`docs/design/competition-page.md`; process `in-place-editing.md` §4). **Step 0 done 4 Dec** (plan, ledger, 36 questions in §8.0, the local switch and page check). **Step 1 done 4 Dec:** the banner and tiles from `tdc_competition_view`, the card, banner and tiles moved into shared parts (`scripts/parts/`, `parts.css`) the sandbox draws too; Q1–Q4 answered (4gf to try). **Next: step 2**, create and the banner's cards; Q5–Q8 asked as it starts. Opus |
+| **The tournament page, built as designed** (UV, 4 Dec) | Tournament page, 4 Dec | `/competition/?c=`, unlinked, does what `/sandbox/manage/create/` does on the real database, in 14 steps (`docs/design/competition-page.md`; process `in-place-editing.md` §4). **Step 0 done 4 Dec** (plan, ledger, 36 questions in §8.0, the local switch and page check). **Step 1 done 4 Dec:** the banner and tiles from `tdc_competition_view`, the card, banner and tiles moved into shared parts (`scripts/parts/`, `parts.css`) the sandbox draws too; Q1–Q4 answered. **5 Dec, the port** (UV: "My new UI but all functionality working with the live DB"): steps 2, 3, 4, 6, 7, 8, 10, 11 built onto the live functions, every write proved on the local copy (4gf to try). **Left:** teams (5), the Plate (9), timed matches (12), and §8.0 (c) of the plan. Opus |
 | The site in the new design (UV, 4 Dec) | New design, 4 Dec | `/sandbox/` is the design as it stands (the create page's banner, settings cards, players and bracket); `/sandbox/outstanding/` holds the **164 sets** still to redesign, each as it looks today. UV says what to change; a redesigned set moves to `/sandbox/` and leaves the outstanding page. The palette editor (`scripts/sandbox.js`) and the other `/sandbox/*` pages are no longer linked from `/sandbox/`: UV to say whether they stay |
 
 ---

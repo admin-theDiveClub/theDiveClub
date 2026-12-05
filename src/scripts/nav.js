@@ -86,9 +86,8 @@
 	// each shown already drawn (UV, 16 Nov: nothing draws in for a page load),
 	// and the menu turns into a cross
 	// and back, with no dots: nothing is waited for. A press that waits on
-	// something (the list reading, sign-in, a reload) is served by the site's
-	// one set of dots (scripts/dots.js, 26 Oct) until it is done; they trace
-	// its icon as they finish. The bell and reload (rows in the menu since
+	// something (the list reading, sign-in, a reload) gets the site's dots
+	// (scripts/dots.js) in its ring until it is done. The bell and reload (rows in the menu since
 	// 29 Oct) are made when they are first shown, since nothing measures a
 	// hidden icon reliably, and draw in again each time the menu opens, or
 	// they would only ever draw unseen behind the shut menu.
@@ -136,7 +135,7 @@
 	// Leaving the page (sign-in, a reload): the dots stay until it has gone
 	// (UV, 26 Oct), as long as a page might take to arrive (LEAVE_MS) before
 	// it counts as hung. Back on it from the browser's history (the page
-	// kept whole), the call is over: the dots trace the icon and leave.
+	// kept whole), the call is over and the dots go.
 	const LEAVE_MS = 60000;
 	const pageGoes = () => new Promise((done) => {
 		window.addEventListener('pageshow', (e) => { if (e.persisted) done(); });

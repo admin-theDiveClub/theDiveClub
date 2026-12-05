@@ -245,15 +245,13 @@ const TDC = (() => {
 	// same press ('generate', or 'start-' + a fixture's id); true means the
 	// action's own words.
 	//
-	// The dots (scripts/dots.js, 26 Oct): { dots: el } gives this save to the
-	// site's one set of dots, which go to el and stay until the burst has
-	// saved and been read again, so what they trace is what the database
-	// kept. A save that failed is not traced; the page's own message says
-	// why, on its status line, which the dots also use for their own
-	// failures. follow and leaves go to TDCDots.serve as they are: the
-	// element standing for el once the page has been drawn again, and
-	// whether the save may take el away. A custom control (tdc-controls.js)
-	// gives itself to the dots by asking writeSince() after a change.
+	// The dots (scripts/dots.js): { dots: el } gives this save to the dots,
+	// which play on el until the burst has saved and been read again (a save
+	// that failed ends them too; the page's own message says why, on its
+	// status line, which the dots also use for their own failures). follow
+	// goes to TDCDots.serve as it is: the element standing for el once the
+	// page has been drawn again. A custom control (tdc-controls.js) gives
+	// itself to the dots by asking writeSince() after a change.
 	let writes = 0;          // saves asked for on this page, every writer
 	let lastWrite = null;    // the latest: { saved, status }
 	// Asked by whoever shows the save with the dots (a control, a button):
@@ -817,8 +815,8 @@ const TDC = (() => {
 			const was = old && old.text;
 			const now = el.textContent, nowStyle = el.getAttribute('style');
 			if (old === undefined || was === now || el.children.length) continue;
-			// The dots are showing this one's change already (a tap's save,
-			// traced): a fade on top would fight them.
+			// This one's change is a tap's own, shown at once and with the dots
+			// on it: a fade on top would fight them.
 			if (el.closest('[data-dots]')) continue;
 			el.textContent = was;
 			setStyle(el, old.style);

@@ -1011,14 +1011,13 @@ TDCLeagueNav.panel('fixtures', () => {
 		}
 	}
 
-	// A pressed button that saves is served by the site's one set of dots
-	// (scripts/dots.js, TDC.writer's dots) until the save and the re-read are
-	// back. The re-read draws the page again and throws the button away, so
-	// the dots follow to the button now standing in its place (UV, 26 Oct):
-	// the same one if it is still there, else that fixture's first (Start
-	// becomes the card's arrow, Take off gives back Start), and trace its
-	// icon there. With none left (the fixture removed, or the night emptied)
-	// they finish where it was.
+	// A pressed button that saves gets the dots (scripts/dots.js, TDC.writer's
+	// dots) until the save and the re-read are back. The re-read draws the
+	// page again and throws the button away, so the dots follow to the button
+	// now standing in its place (UV, 26 Oct): the same one if it is still
+	// there, else that fixture's first (Start becomes the card's arrow, Take
+	// off gives back Start). With none left (the fixture removed, or the
+	// night emptied) they finish where it was.
 	function dotsFor(b) {
 		const scope = b.dataset.night
 			? '.fx-icon[data-night]'

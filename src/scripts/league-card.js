@@ -3163,17 +3163,14 @@
 	els.mineFrames.addEventListener('tdc-accept', onAccept);
 	els.quickList.addEventListener('tdc-accept', onAccept);
 
-	// The view toggle. Nothing is saved to the database, so the dots stay
-	// the 0.2 s every control gets (docs/systems/dots.md §8).
+	// The view toggle. Nothing is saved to the database, so no dots
+	// (docs/systems/dots.md).
 	els.playerViews.addEventListener('click', (e) => {
 		const b = e.target.closest('.cp-view');
 		if (!b || b.dataset.view === playerView) return;
 		playerView = b.dataset.view;
 		try { localStorage.setItem(VIEW_KEY, playerView); } catch { /* kept for this visit only */ }
 		showView();
-		if (typeof TDCDots !== 'undefined') {
-			TDCDots.serve(b, new Promise((r) => setTimeout(r, 200)), { status: els.status });
-		}
 	});
 
 	// Each button signs for its own side (data-side), whichever side is being

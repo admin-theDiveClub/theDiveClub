@@ -8,10 +8,11 @@
 // does), the dots carrying on until it goes; let go before and they gather
 // into the ring's middle and vanish.
 //
-// While a finger pulls, the dots play the waiting moves one after another,
-// every solo move then every group move, STEP ms each, round and round (UV:
-// "looping through the animation list perpetually"). Where the list had got
-// to is kept in this browser, so each pull carries on from the last.
+// While a finger pulls, the dots play their animations one after another
+// (TDCDots.names, every one picked at random elsewhere), STEP ms each, round
+// and round (UV: "looping through the animation list perpetually"). Where
+// the list had got to is kept in this browser, so each pull carries on from
+// the last.
 //
 // The browser's own pull to refresh is off (global.css, overscroll-behavior
 // on the page), so there is one, the same on every phone (UV, 17 Nov).
@@ -37,7 +38,7 @@
 	const REACH = 80;     // px the page must come down to reload
 	const MAX = 200;      // px it can come down at most; the pull stiffens towards it (UV, 18 Nov: was 128)
 	const GAP = 12;       // px kept clear above and below the ring as it fills the space
-	const STEP = 3000;   // ms each waiting move plays while pulling
+	const STEP = 3000;   // ms each animation plays while pulling
 	const MOVE_KEY = 'tdc.pull.move';
 	const LEAVE_MS = 60000;   // as nav.js: how long a page may take to go
 
@@ -46,7 +47,7 @@
 		return;
 	}
 
-	const list = TDCDots.moves.concat(TDCDots.groups);
+	const list = TDCDots.names;
 	const store = {
 		get() { try { return parseInt(localStorage.getItem(MOVE_KEY), 10) || 0; } catch { return 0; } },
 		set(i) { try { localStorage.setItem(MOVE_KEY, String(i)); } catch { /* a private window: start at the top next time */ } }
@@ -100,7 +101,7 @@
 		for (const p of parts) p.style.transform = y > 0.5 ? `translateY(${y.toFixed(1)}px)` : '';
 	}
 
-	// The waiting moves, one after another for as long as the pull lasts.
+	// The animations, one after another for as long as the pull lasts.
 	function cycle(state) {
 		let i = store.get() % list.length;
 		const next = () => {

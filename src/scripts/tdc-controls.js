@@ -217,13 +217,11 @@ const TDCControls = (() => {
 	}
 
 	// ─── The dots on a control ───
-	// Every control gets the site's one set of dots when it is changed (UV,
-	// 28 Oct, replacing 26 Oct's "no call, no dots"): they come to it and
-	// stay for as long as the save its change made and the page's re-read
-	// take (TDC.writer, else any call TDCNet counted), and never less than
-	// DOTS_MIN, so a change that saves nothing still gets the show: the dots
-	// barely arrive before they trace it. scripts/dots.js, docs/systems/dots.md.
-	const DOTS_MIN = 200;   // ms
+	// A control shows its change the moment it is made (UV, 5 Dec: "all input
+	// should react first and then complete the network call"); if the change
+	// set a call going (TDC.writer, else any call TDCNet counted), the dots
+	// play on it until the save and the page's re-read are back. A change
+	// that saves nothing gets no dots. scripts/dots.js, docs/systems/dots.md.
 	const dotsOn = () => typeof TDCDots !== 'undefined';
 	// Where the page's saves stood as a change began, so that once the page
 	// has had its turn it is known whether the change saved.
@@ -231,56 +229,49 @@ const TDCControls = (() => {
 		writes: TDC.writes || 0,
 		net: typeof TDCNet !== 'undefined' ? TDCNet.started : 0
 	});
-	// What the dots wait for, asked once the page's handler has run: the save
-	// made since mark, and DOTS_MIN. A failed save rejects, so it is not traced.
+	// The call a change set going, asked once the page's handler has run: the
+	// save made since mark, else any call TDCNet saw start; null if none.
 	function saveSince(mark) {
 		const w = TDC.writeSince ? TDC.writeSince(mark.writes) : null;
-		let call = null, status = null;
-		if (w) { call = w.saved; status = w.status; }
-		else if (typeof TDCNet !== 'undefined' && TDCNet.started > mark.net) call = TDCNet.quiet();
-		const least = new Promise((r) => setTimeout(r, DOTS_MIN));
-		return { call: call ? Promise.all([call, least]) : least, status };
+		if (w) return { call: w.saved, status: w.status };
+		if (typeof TDCNet !== 'undefined' && TDCNet.started > mark.net) return { call: TDCNet.quiet(), status: null };
+		return { call: null, status: null };
 	}
 	// After a change: once the page has had its turn, the dots serve target
-	// (or, if the page has drawn it again, what opts.follow finds).
+	// (or, if the page has drawn it again, what opts.follow finds) for the
+	// call it set going, if it set one.
 	function serveAfter(target, mark, opts = {}) {
 		if (!dotsOn()) return;
 		setTimeout(() => {
+			const s = saveSince(mark);
+			if (!s.call) return;
 			const el = target.isConnected ? target : (opts.follow && opts.follow());
 			if (!el || !el.isConnected) return;
-			const s = saveSince(mark);
 			TDCDots.serve(el, s.call, Object.assign({ status: s.status }, opts));
 		}, 0);
 	}
-	// While a finger is on a control (a chevron held, the slide dragged): the
-	// dots come at once, the control stays lit (data-dots-hold), and they stay
-	// until it lets go and then for whatever that saved. Returns the release.
+	// While a finger is on a control (a chevron held, the slide dragged):
+	// nothing is waiting yet, so no dots; when it lets go, the dots come for
+	// whatever that saved. Returns the release.
 	function serveHeld(target, mark, opts = {}) {
 		if (!dotsOn()) return () => {};
-		let letGo;
-		const held = new Promise((r) => { letGo = r; });
-		target.dataset.dotsHold = '';
-		const call = held.then(() => new Promise((r) => setTimeout(r, 0))).then(() => saveSince(mark).call);
-		TDCDots.serve(target, call, opts);
-		return () => { delete target.dataset.dotsHold; letGo(); };
+		return () => serveAfter(target, mark, opts);
 	}
 
 	// The dots' options for a control known by its field: a page that draws
 	// its form again after a change (the match page's settings, the ruleset
 	// pages) throws the control away, so the dots follow the field's id to
-	// the new one (wrap: the control round it); with no id they let it go
-	// quietly rather than call it a failure.
+	// the new one (wrap: the control round it); with no id they stay where
+	// it was until the call is back.
 	function followField(field, wrap, opts) {
 		const id = field.id;
 		return Object.assign({
-			follow: id ? () => { const f = document.getElementById(id); return f && f.closest(wrap); } : null,
-			leaves: true
+			follow: id ? () => { const f = document.getElementById(id); return f && f.closest(wrap); } : null
 		}, opts);
 	}
 
 	// ─── Stepper ───
-	// The dots trace the number in the pill's field.
-	const STEPPER_TRACE = { trace: 'number', ink: '.tdc-stepper-window > input' };
+	const STEPPER_TRACE = {};
 	const HOLD_DELAY = 400;   // ms before a held chevron starts repeating
 	const HOLD_EVERY = 80;    // ms between repeats
 
@@ -369,9 +360,8 @@ const TDCControls = (() => {
 		// where it told the new one its chevron had gone (24 Oct). And a
 		// stepper that is no longer on the page stops.
 		//
-		// The dots come at the press and stay on the pill until the finger
-		// lets go (UV, 28 Oct), the number lit meanwhile so it can be read as
-		// it counts; then they trace the number it stopped on.
+		// The number changes at every step; once the finger lets go, the dots
+		// play on the pill for whatever that saved.
 		let timer = null;
 		let held = null;   // the release of the dots, while a chevron is down
 		const stop = () => {
@@ -471,14 +461,12 @@ const TDCControls = (() => {
 	//
 	// The checkbox stays the real one, invisible but focusable: Space and its
 	// label still toggle it, and pages read .checked and hear change as
-	// before. When a change makes the page save (TDC.writer, or any call the
-	// site counts, TDCNet), the site's one set of dots serves the control
-	// (scripts/dots.js, the dots' step 7, 26 Oct): they come to its ring and
-	// stay for as long as the save and the page's re-read take, then the knob
-	// slides and the new icon fades in as they trace it, so what is shown is
-	// what the database kept. Several saves out at once: the dots go to the
-	// latest, and the others come back without them. A change that saves
-	// nothing (a box in a form) gets them too, for DOTS_MIN (UV, 28 Oct).
+	// before. A change shows at once: the knob slides and the new icon draws
+	// in (UV, 5 Dec: input reacts first). When it makes the page save
+	// (TDC.writer, or any call the site counts, TDCNet), the dots play on the
+	// control's ring until the save and the page's re-read are back, and then
+	// it shows what the database kept (the same, unless the save failed). A
+	// change that saves nothing gets no dots.
 	//
 	// A click is never ignored (UV, 24 Oct): it toggles the box and the page
 	// saves it, queued behind the others (TDC.writer); served again while the
@@ -495,18 +483,19 @@ const TDCControls = (() => {
 		: ['action', 'entrant', 'player', 'box', 'frame'].map((k) => box.dataset[k] || '').join('|');
 	const served = (wrap) => !!wrap.dataset.dots;
 
-	// After a change, once the page's own handler has run: the dots serve the
-	// control with the save it made (saveSince: never less than DOTS_MIN),
-	// and show() puts what the box holds on the page when that is back
-	// (drawn: no dots, so the icon draws itself).
+	// After a change, once the page's own handler has run: show() puts what
+	// the box holds on the page at once (drawn in), and if the change saved,
+	// the dots serve the control until that is back, when show() puts what the
+	// box then holds (after the page's re-read).
 	// The control was registered as live the moment it changed (changing),
 	// before the page's handler ran: a page that draws its form again inside
 	// that handler (league settings) hands it to the new checkbox, so it is
 	// still on the page here.
 	function serveChange(c, live, mark, show) {
 		c.changing = false;
-		if (!dotsOn() || !c.wrap.isConnected) { show(true); if (live.get(c.key) === c && !served(c.wrap)) live.delete(c.key); return; }
-		const { call, status } = saveSince(mark);
+		show(true);
+		const { call, status } = dotsOn() ? saveSince(mark) : { call: null };
+		if (!call || !c.wrap.isConnected) { if (live.get(c.key) === c && !served(c.wrap)) live.delete(c.key); return; }
 		c.ring.say('loading');
 		live.set(c.key, c);
 		TDCDots.serve(c.wrap, call, { reveal: () => show(false), status });
@@ -610,7 +599,7 @@ const TDCControls = (() => {
 		if (isSwitch) c.place(first.checked ? 1 : 0);
 
 		// What the box holds, on the page: the knob to its side, the icon
-		// shown (drawn in, when the dots are not there to trace it).
+		// drawn in (drawn: the change itself) or set (the answer, after it).
 		const show = (drawn) => {
 			if (drawn) c.ring.drawTo(state()); else c.ring.setState(state());
 			if (isSwitch) glide(c, c.box.checked ? 1 : 0);
@@ -1116,8 +1105,9 @@ const TDCControls = (() => {
 		select.addEventListener('input', sync);
 		onPropSet(select, ['value', 'selectedIndex'], sync);
 
-		// The dots, on a choice made here: they trace the selection. A page that draws the
-		// control again after the choice gives a new one, found by the select's id.
+		// The dots, on a choice made here that saves: on the chosen value. A page
+		// that draws the control again after the choice gives a new one, found by
+		// the select's id.
 		const follow = () => {
 			const s = select.id && document.getElementById(select.id);
 			const b = s && s.closest('.tdc-drop');
@@ -1127,7 +1117,7 @@ const TDCControls = (() => {
 		box.addEventListener('change', (e) => { if (e.target === select) mark = saveMark(); }, true);
 		box.addEventListener('change', (e) => {
 			if (e.target !== select || !mark) return;
-			serveAfter(value, mark, { follow, leaves: true });
+			serveAfter(value, mark, { follow });
 			mark = null;
 		});
 		new MutationObserver(build).observe(select, {
@@ -1181,9 +1171,8 @@ const TDCControls = (() => {
 			setAt(1);
 		}
 
-		// The dots ride the knob while it is dragged (UV, 28 Oct), and stay
-		// for whatever letting go set off (the match page's undo), at least
-		// DOTS_MIN; let go early, they race round it and leave.
+		// Letting go sets off whatever the slide is for (the match page's
+		// undo): the dots play on the knob for that call.
 		let held = null;
 		const letGo = () => { if (held) { const r = held; held = null; r(); } };
 
@@ -1191,7 +1180,7 @@ const TDCControls = (() => {
 		knob.addEventListener('pointerdown', (e) => {
 			if (input.disabled || e.button !== 0) return;
 			e.preventDefault();
-			if (!held) held = serveHeld(knob, saveMark(), { trace: 'none' });
+			if (!held) held = serveHeld(knob, saveMark());
 			knob.setPointerCapture(e.pointerId);
 			const pad = parseFloat(getComputedStyle(box).paddingLeft) || 0;
 			drag = { id: e.pointerId, x: e.clientX, at: atOf(), travel: Math.max(1, box.clientWidth - knob.offsetWidth - 2 * pad) };
@@ -1350,14 +1339,12 @@ const TDCControls = (() => {
 		});
 	}
 
-	// Opening, the contents are not shown until they are ready to use (UV,
-	// 28 Oct): the group grows with its contents hidden and the site's dots
-	// on it (a fake ring from its shorter side, so it widens as the group
-	// opens), and only once it has opened, DOTS_MIN has passed and anything
-	// the opening set loading (a page's toggle listener reading the
-	// database) is back do the contents fade in, their icons drawing in.
+	// Opening, the group grows at once; its contents are not shown until
+	// they are ready to use (UV, 28 Oct): once it has opened and anything the
+	// opening set loading (a page's toggle listener reading the database) is
+	// back, they fade in, their icons drawing in. While such a call is out
+	// the dots play at the heading's right end (TDC.groupDots).
 	const READY_LOOK = 60;   // ms after opening to see whether it set a call going
-	const SHOW_ANYWAY = 2500;   // ms after it is ready: shown even if the dots never came
 	function fold(box) {
 		const ms = timeMs(box, '--control-reveal');
 		const opening = !box.open || box.classList.contains('is-closing');
@@ -1389,11 +1376,10 @@ const TDCControls = (() => {
 		box.tdcFold = [size, ...hide];
 
 		if (opening) {
-			// Ready: open, DOTS_MIN gone, and whatever the opening set loading back.
-			const least = new Promise((r) => setTimeout(r, DOTS_MIN));
-			const loaded = new Promise((r) => setTimeout(r, READY_LOOK)).then(() =>
+			// Ready: open, and whatever the opening set loading back.
+			const loading = new Promise((r) => setTimeout(r, READY_LOOK)).then(() =>
 				typeof TDCNet !== 'undefined' && TDCNet.started > net ? TDCNet.quiet() : null);
-			const ready = Promise.all([size.finished.catch(() => {}), least, loaded]);
+			const ready = Promise.all([size.finished.catch(() => {}), loading]);
 			let done = false;
 			const show = () => {
 				if (done || box.tdcTurn !== turn) return;   // shown already, or closed again meanwhile
@@ -1405,18 +1391,11 @@ const TDCControls = (() => {
 				for (const i of box.querySelectorAll('[data-icon-key]')) redraw(i);
 				for (const w of box.querySelectorAll('.tdc-switch, .tdc-check')) if (w.tdcCheck) w.tdcCheck.appear();
 			};
-			// The dots show the contents when they have reached the group and it
-			// is ready, as for any target. Without them, as soon as it is ready;
-			// and if they never get to it (a call that hung is shown "as it
-			// was", with no reveal), a moment later all the same.
-			// They sit in the group's heading, at the right, in the site's green
-			// (UV, 29 Oct; until then round the whole group as it grew).
-			if (dotsOn()) {
-				TDCDots.serve(TDC.groupDots(summary), ready, { trace: 'none', reveal: show });
-				ready.then(() => setTimeout(show, SHOW_ANYWAY));
-			} else {
-				ready.then(show);
-			}
+			// Shown as soon as it is ready. If the opening set a call going, the
+			// dots play at the heading's right end, in the site's green (UV,
+			// 29 Oct), until it is back.
+			ready.then(show);
+			loading.then((call) => { if (call && dotsOn() && box.tdcTurn === turn) TDCDots.serve(TDC.groupDots(summary), call); });
 		}
 		size.finished.then(() => {
 			box.style.overflow = '';
@@ -1505,16 +1484,15 @@ const TDCControls = (() => {
 			fold(summary.parentElement);
 		});
 
-		// Buttons (UV, 28 Oct): every button on the site gets the dots when it
-		// is pressed, for the save it set off and at least DOTS_MIN, a ring
-		// icon's traced and anything else raced round (a fake ring). Done here
-		// once for every page. Left out: a control's own parts (they serve the
-		// control), the nav (nav.js serves its own), anything the page has
-		// already given the dots (data-dots, e.g. the fixtures' buttons), and a
-		// button marked data-no-dots, with no wait of its own to show (UV, 6 Nov:
-		// the points page's data points, tapped in quick succession).
-		// A page that redraws after the press throws the button away: let go
-		// quietly (leaves).
+		// Buttons (UV, 28 Oct): every button on the site gets the dots when its
+		// press sets a call going, until that is back (none for a press that
+		// asks nothing of the network). Done here once for every page. Left
+		// out: a control's own parts (they serve the control), the nav (nav.js
+		// serves its own), anything the page has already given the dots
+		// (data-dots, e.g. the fixtures' buttons), and a button marked
+		// data-no-dots (UV, 6 Nov: the points page's data points, tapped in
+		// quick succession). A page that redraws after the press throws the
+		// button away: the dots stay where it was until the call is back.
 		let pressMark = null;
 		const BUTTON = 'button, a.btn, [role="button"]';
 		const NOT_BUTTON = '.tdc-stepper, .tdc-drop, .tdc-date, .tdc-slide, .tdc-switch, .tdc-check, .tdc-tri, .site-nav, summary, [data-no-dots]';
@@ -1538,7 +1516,7 @@ const TDCControls = (() => {
 				const q = b.isConnected && b.getBoundingClientRect();
 				if (b.dataset.dots || !q || (!q.width && !q.height) || servedCount() > mark.busy) return;
 				const s = saveSince(mark);
-				if (dotsOn()) TDCDots.serve(b, s.call, { status: s.status, leaves: true });
+				if (dotsOn() && s.call) TDCDots.serve(b, s.call, { status: s.status });
 			}, 0);
 		});
 

@@ -9,9 +9,12 @@ extraStyles:
   - /stylesheets/sport-icons.css
   - /stylesheets/player-star.css
 extraScripts:
+  - /scripts/venue-picker.js
   - /scripts/match-settings.js
   - /scripts/competition-settings.js
   - /scripts/poster-words.js
+  - /scripts/player-star.js
+  - /scripts/league-standings-def.js
   - /scripts/pool-sim.js
   - /scripts/sport-icons.js
   - /scripts/parts/common.js
@@ -21,21 +24,20 @@ extraScripts:
   - /scripts/competition.js
 ---
 {% comment %}
-	The tournament page (docs/design/competition-page.md; UV, 4 Dec: "fully
-	functional tournament page ... Every function wired in and working on actual
-	DB. All working with new UI"). /competition/?c=<id>: the page everyone sees,
-	created and edited in place through pop-up cards (docs/design/in-place-
-	editing.md), built step by step as designed on /sandbox/manage/create/.
+	The tournament page (docs/design/competition-page.md, docs/systems/
+	competition.md; UV, 4 Dec: "fully functional tournament page ... Every
+	function wired in and working on actual DB. All working with new UI").
+	/competition/?c=<id>: the page everyone sees, created and edited in place
+	through pop-up cards (docs/design/in-place-editing.md), as designed on
+	/sandbox/manage/create/, every change going to the live database's own
+	functions. With no ?c=, a new tournament, created by its name's Save.
 	Not linked from anywhere yet (UV, 4 Dec: "There is no way on the site for
 	them to reach the new page but we will build in later").
 
-	Step 1 (4 Dec): the banner and the tiles under it, drawn by the shared parts
-	(scripts/parts/, stylesheets/parts.css) from tdc_competition_view, for
-	whoever runs it, a player and someone signed out; the QR's card for
-	everyone. The cards that change things come with steps 2 and 3, the players
-	with step 4, the draw with step 6. The boxes and their classes are the
-	create sandbox's, so the parts look the same here. No loading screen, as
-	there (hideLoader). Drawn by scripts/competition.js.
+	The boxes and their classes are the create sandbox's, so the parts look the
+	same here. No loading screen, as there (hideLoader). Drawn by
+	scripts/competition.js; the sections stay hidden until the tournament is
+	read.
 {% endcomment %}
 
 <div class="tdc-card mg-page mg-create">
@@ -50,5 +52,17 @@ extraScripts:
 	     team size, a tile each showing what is chosen -->
 	<section class="mg-step" id="mg-rules-step" aria-label="Win condition, discipline, format and team size" hidden>
 		<div class="mg-rules" id="mg-rules"></div>
+	</section>
+
+	<!-- The players: Interested and Confirmed side by side, the entry button
+	     over them; standings once it is under way -->
+	<section class="mg-step" id="mg-entities-step" aria-label="Players" hidden>
+		<div class="mg-entities" id="mg-entities"></div>
+	</section>
+
+	<!-- The draw: the bracket (or the table, or the rounds), each match's box
+	     opening its card; the bracket's empty space opens Run the draw -->
+	<section class="mg-step" id="mg-matches-step" aria-label="The draw" hidden>
+		<div class="mg-matches" id="mg-matches"></div>
 	</section>
 </div>

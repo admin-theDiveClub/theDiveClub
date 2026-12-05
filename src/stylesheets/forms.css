@@ -527,7 +527,7 @@
 	text-align: center;
 	line-height: 1;
 	color: var(--color-primary);
-	transition: opacity var(--dots-dim) ease;
+	transition: opacity var(--dots-in) ease;
 }
 .set-group[open] > summary::after { content: '–'; }
 
