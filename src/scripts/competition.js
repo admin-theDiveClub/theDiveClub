@@ -56,8 +56,13 @@
 	let COLUMNS = null;       // the standings' columns, tbl_league_standing_columns; null: the defaults
 	let ROUND_FULL = new Map();   // a round's own rules whole (tdc_round_rules), by bracket and round
 	const DR = TDCMatchDef.DEFAULT_RULES;   // a race (race to 5)
+	// The rules the Discipline card keeps under their own names (breakRules and the rest)
+	const SAME_RULES = ['draws_allowed', 'tiebreak_method', 'shot_clock_enabled', 'shot_clock_seconds', 'shot_clock_first_shot_seconds', 'extensions_per_player', 'extension_seconds'];
 	const FRESH = { picture: null, picture_path: null, name: '', season: '', recurring: false, date: '', time: '', discipline: DR.discipline,
 		win_type: DR.win_condition_type, target: DR.win_condition_target, minutes: 45, team_size: 1,
+		track_breaks: !!DR.track_breaks, break_finish: !!DR.break_finish_enabled, reverse_bf: !!DR.reverse_break_finish_enabled, golden_break: !!DR.golden_break_enabled,
+		draws_allowed: DR.draws_allowed, tiebreak_method: DR.tiebreak_method, shot_clock_enabled: DR.shot_clock_enabled, shot_clock_seconds: DR.shot_clock_seconds,
+		shot_clock_first_shot_seconds: DR.shot_clock_first_shot_seconds, extensions_per_player: DR.extensions_per_player, extension_seconds: DR.extension_seconds,
 		format: 'single_elimination', venues: [], officials: [], entries: [], tables: [],
 		max_entries: null, entry_fee: 0, entry_mode: 'td_only', listed: false, progression: 'automatic', auto_start: true, play: 'singles', max_reserves: 0,
 		status: 'auto', status_now: 'draft', short_code: null, draw: null, results: {}, round_rules: {}, match_rules: {} };
@@ -117,6 +122,8 @@
 			recurring: !!(v.series && v.series.recurring),
 			date: when ? when.date : c.starts_on || '', time: when && when.time !== '00:00' ? when.time : '',
 			discipline: r.discipline || DR.discipline, win_type: r.win_condition_type || DR.win_condition_type,
+			track_breaks: !!r.track_breaks, break_finish: !!r.break_finish_enabled, reverse_bf: !!r.reverse_break_finish_enabled, golden_break: !!r.golden_break_enabled,
+			...Object.fromEntries(SAME_RULES.map((k) => [k, r[k] !== undefined ? r[k] : DR[k]])),
 			target: Number.isInteger(r.win_condition_target) ? r.win_condition_target : DR.win_condition_target,
 			minutes: r.max_match_minutes > 0 ? r.max_match_minutes : 45,
 			team_size: s.side_size || 1, play: s.play || 'singles', max_reserves: s.max_reserves || 0,
@@ -428,12 +435,15 @@
 				if (date) up.p_starts_at = instant(date, time); else up.p_clear_starts_at = true;
 			}
 			if ('status' in changes) { const s = take('status'); if (s === 'auto') up.p_auto_status = true; else up.p_status = s; }
-			if (['discipline', 'win_type', 'target', 'minutes'].some((k) => k in changes)) {
+			const BREAK_KEYS = Object.assign({ track_breaks: 'track_breaks', break_finish: 'break_finish_enabled', reverse_bf: 'reverse_break_finish_enabled', golden_break: 'golden_break_enabled' },
+				Object.fromEntries(SAME_RULES.map((k) => [k, k])));   // the Discipline card's match rules (breakRules, levelRules, shotRules)
+			if (['discipline', 'win_type', 'target', 'minutes'].concat(Object.keys(BREAK_KEYS)).some((k) => k in changes)) {
 				if (!RULES3) throw new Error('TDC (Error): the tournament’s rules were not read, so they cannot be changed.');
 				const rules = Object.assign({}, RULES3);
 				if ('discipline' in changes) rules.discipline = take('discipline');
 				if ('win_type' in changes) rules.win_condition_type = take('win_type');
 				if ('target' in changes) rules.win_condition_target = take('target');
+				for (const [k, key] of Object.entries(BREAK_KEYS)) if (k in changes) { const v = take(k); rules[key] = typeof DR[key] === 'boolean' ? !!v : v; }
 				if ('minutes' in changes) rules.max_match_minutes = take('minutes');
 				else if (rules.win_condition_type !== 'timed' && 'win_type' in changes) rules.max_match_minutes = 0;
 				up.p_rules = rules;
@@ -1176,9 +1186,17 @@
 	}
 	function winCard() {
 		const c = winControls(event);
+		// Draws and Timing under the win condition (UV, 5 Dec; levelRules, shotRules)
+		const R = (k) => (event[k] !== undefined ? event[k] : DR[k]);
+		const st = { draws_allowed: !!R('draws_allowed'), tiebreak_method: R('tiebreak_method'), shot_clock_enabled: !!R('shot_clock_enabled') };
+		for (const k of SHOT_KEYS) st[k] = R(k);
+		c.body.append(levelRules(st), shotRules(st));
 		openCard(LABEL.win, c.body, () => {
 			const changes = c.read();
 			if (!changes) return false;
+			const wrong = shotWrong(st);
+			if (wrong) { TDC.status(cardEls.status, wrong, ''); return false; }
+			Object.assign(changes, st);
 			return commit(changes, cardEls.status);
 		});
 	}
@@ -1212,6 +1230,7 @@
 	// Kept on Save, as on every card. No dots: a tap waits on nothing.
 	function disciplineCard() {
 		let picked = event.discipline;
+		const st = { track_breaks: !!event.track_breaks, break_finish: !!event.break_finish, reverse_bf: !!event.reverse_bf, golden_break: !!event.golden_break };
 		const row = div('');
 		row.className = 'mg-disciplines';
 		const mark = () => row.querySelectorAll('.mg-discipline').forEach((b) => {
@@ -1231,9 +1250,136 @@
 			return card;
 		}));
 		mark();
-		openCard(LABEL.discipline, row, () => {
-			return commit({ discipline: picked }, cardEls.status);
+		const body = div('');
+		body.append(row, breakRules(st));
+		openCard(LABEL.discipline, body, () => {
+			return commit(Object.assign({ discipline: picked }, st), cardEls.status);
 		});
+	}
+
+	// The match rules (UV, 5 Dec: "In the discipline pop-up we are going to
+	// include the match rules"; "Same thing for draws and the options that go
+	// with it. And same for the timing"; "Move draws and timing to the win
+	// condition card"): Breaks on the Discipline card, Draws and Timing on the
+	// Win condition card, each drawn as the
+	// bracket is (ruleTree): a card on top, under it cards each joined to it by
+	// a line of its own; grey at first, a card on green and its line with it
+	// (GB in the site's yellow), the lower cards faded until the top one lets
+	// them play, so the drawing says "turn this on to turn those on". Kept with
+	// the discipline on Save, in the tournament's rules (tbl_tournaments.rules).
+	//   Breaks (UV): Record who breaks over B&F, rB&F and GB; they go off with
+	//     it; B&F on turns rB&F on (UV); GB plays only with B&F, as TDCMatchDef
+	//     has it, so GB on turns B&F on and B&F off takes GB off (Claude's)
+	//   Draws: Draws allowed over the three ways a level match is settled, grey
+	//     and faded while draws are off, one chosen once they are on (UV, 5 Dec:
+	//     "Sudden death frame should be grey if draws allowed is off"; note
+	//     TDCMatchDef applies "If level" when draws are off); Draws allowed open
+	//     in every format (UV, 5 Dec: "remove the lock on draws allowed"), the
+	//     database turning draws off on a knockout match itself when it is made
+	//   Timing: the Shot clock over its four numbers, each a box on its card,
+	//     open while it is on (the match clock stays on the Win condition card)
+	const SHOT_KEYS = ['shot_clock_seconds', 'shot_clock_first_shot_seconds', 'extensions_per_player', 'extension_seconds'];
+	function ruleTree(head, top, lows) {
+		const n = lows.length;
+		const paths = lows.map((c, i) => {
+			const e = 300 * (2 * i + 1) / (2 * n), s = 150 + (i - (n - 1) / 2) * 40, t = e > s ? 6 : -6;
+			const d = Math.abs(e - s) < 1 ? 'M' + s + ' 0V40' : 'M' + s + ' 0V14Q' + s + ' 20 ' + (s + t) + ' 20H' + (e - t) + 'Q' + e + ' 20 ' + e + ' 26V40';
+			return '<path data-key="' + c.dataset.key + '"' + (c.classList.contains('is-gold') ? ' class="is-gold"' : '') + ' d="' + d + '"/>';
+		}).join('');
+		const box = div('<p class="mg-add-head mg-breaks-head"></p><svg class="mg-break-lines" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">' + paths + '</svg><div class="mg-break-row"></div>');
+		box.className = 'mg-breaks';
+		box.querySelector('.mg-breaks-head').textContent = head;
+		top.classList.add('mg-break-top');
+		box.querySelector('.mg-breaks-head').after(top);
+		const row = box.querySelector('.mg-break-row');
+		row.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
+		row.append(...lows);
+		return box;
+	}
+	function treeButton(key, words, said, gold) {
+		const b = node('button', 'mg-break' + (gold ? ' is-gold' : ''), words);
+		b.type = 'button';
+		b.dataset.key = key;
+		b.dataset.noDots = '';   // a tap waits on nothing: kept on Save
+		if (said) b.setAttribute('aria-label', said);
+		return b;
+	}
+	// Each card and line on or off (isOn), each card open or faded (open)
+	function treePaint(box, isOn, open) {
+		box.querySelectorAll('.mg-break[data-key]').forEach((b) => {
+			const k = b.dataset.key, on = isOn(k), can = open(k);
+			b.classList.toggle('is-on', on);
+			if (b.tagName === 'BUTTON') { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.disabled = !can; }
+			else { b.classList.toggle('is-shut', !can); b.querySelector('input').disabled = !can; }
+		});
+		box.querySelectorAll('.mg-break-lines path').forEach((p) => p.classList.toggle('is-on', isOn(p.dataset.key)));
+	}
+	function breakRules(st) {
+		const box = ruleTree('Breaks', treeButton('track_breaks', 'Record who breaks'),
+			[treeButton('break_finish', 'B&F', 'Break & finish'), treeButton('reverse_bf', 'rB&F', 'Reverse break & finish'), treeButton('golden_break', 'GB', 'Golden break', true)]);
+		const paint = () => treePaint(box, (k) => !!st[k], (k) => k === 'track_breaks' || st.track_breaks);
+		box.addEventListener('click', (e) => {
+			const b = e.target.closest('button.mg-break');
+			if (!b || b.disabled) return;
+			const k = b.dataset.key, on = !st[k];
+			st[k] = on;
+			if (k === 'track_breaks' && !on) st.break_finish = st.reverse_bf = st.golden_break = false;
+			if (k === 'break_finish' && on) st.reverse_bf = true;
+			if (k === 'break_finish' && !on) st.golden_break = false;
+			if (k === 'golden_break' && on) st.break_finish = st.reverse_bf = true;
+			paint();
+		});
+		paint();
+		return box;
+	}
+	function levelRules(st) {
+		const ways = Object.entries(TDCMatchDef.TIEBREAK || {});
+		const box = ruleTree('Draws', treeButton('draws_allowed', 'Draws allowed'),
+			ways.map(([value, words]) => treeButton('tb:' + value, words, 'If level: ' + words)));
+		const isOn = (k) => (k === 'draws_allowed' ? !!st.draws_allowed : !!st.draws_allowed && k === 'tb:' + st.tiebreak_method);
+		const paint = () => treePaint(box, isOn, (k) => k === 'draws_allowed' || !!st.draws_allowed);
+		box.addEventListener('click', (e) => {
+			const b = e.target.closest('button.mg-break');
+			if (!b || b.disabled) return;
+			if (b.dataset.key === 'draws_allowed') st.draws_allowed = !st.draws_allowed;
+			else st.tiebreak_method = b.dataset.key.slice(3);
+			paint();
+		});
+		paint();
+		return box;
+	}
+	function shotRules(st) {
+		const def = (k) => TDCMatchDef.SETTINGS.find((x) => x.key === k);
+		const lows = SHOT_KEYS.map((k) => {
+			const d = def(k), card = div('<label class="mg-break mg-break-num"><span class="mg-break-num-name"></span><input type="number" inputmode="numeric" step="1"></label>').firstElementChild;
+			card.dataset.key = k;
+			card.querySelector('.mg-break-num-name').textContent = d.label;
+			const input = card.querySelector('input');
+			input.min = d.min;
+			input.max = d.max;
+			input.value = st[k];
+			input.addEventListener('input', () => { st[k] = input.value; });
+			return card;
+		});
+		const box = ruleTree('Timing', treeButton('shot_clock_enabled', 'Shot clock'), lows);
+		const paint = () => treePaint(box, () => !!st.shot_clock_enabled, (k) => k === 'shot_clock_enabled' || st.shot_clock_enabled);
+		box.addEventListener('click', (e) => {
+			const b = e.target.closest('button.mg-break');
+			if (!b || b.disabled) return;
+			st.shot_clock_enabled = !st.shot_clock_enabled;
+			paint();
+		});
+		paint();
+		return box;
+	}
+	// The shot clock's numbers whole and in range, as TDCMatchDef has them; null when so
+	function shotWrong(st) {
+		for (const k of SHOT_KEYS) {
+			const d = TDCMatchDef.SETTINGS.find((x) => x.key === k), v = Number(st[k]);
+			if (!(Number.isInteger(v) && v >= d.min && v <= d.max)) return d.label + ' is a whole number from ' + d.min + ' to ' + d.max + '.';
+			st[k] = v;
+		}
+		return null;
 	}
 
 	/* ---------- The format (UV, 4 Dec) ----------
@@ -1809,7 +1955,9 @@
 		const state = (r) => (r.out ? ['is-out', ', out'] : playing.has(r.k) ? ['is-playing', ', playing'] : ['is-in', '']);
 		for (const mk of SRC.keys()) {
 			const sd = sidesOf(mk), r = resultOf(mk, sd);
-			if (!settledResult(r)) { sd.forEach((x) => { if (x.key) alive.add(x.key); }); continue; }
+			// Still to play keeps its players in; a bye is not a match to play, so it keeps
+			// nobody in (UV, 5 Dec: a pair who lost after a bye showed as still in)
+			if (!settledResult(r)) { if (sd.every((x) => x.key || x.wait)) sd.forEach((x) => { if (x.key) alive.add(x.key); }); continue; }
 			const h = st.get(sd[0].key), a = st.get(sd[1].key);
 			if (!h || !a) continue;
 			h.p++; a.p++;
@@ -2111,6 +2259,60 @@
 		const was = box.querySelector(':scope > .mg-entity-sides');
 		if (was) was.replaceWith(sides); else box.append(sides);
 		showFocus();
+	}
+	// A column held to the longest one's height lets a pair taller than its
+	// share spill over its edges, into the empty places beside it; at the top and
+	// foot of the draw that would cover the round names, so every column of the
+	// lane gets that much room above and below, the same for each so they stay
+	// in line. Measured after every redraw (nothing to measure while hidden)
+	function fitBracket() {
+		document.querySelectorAll('#mg-matches .mg-bracket').forEach((grid) => {
+			const rows = new Map();
+			for (const r of grid.querySelectorAll(':scope > .mg-round:not(.mg-gf)')) {
+				r.style.paddingTop = r.style.paddingBottom = '';
+				const k = r.style.gridRow;
+				if (!rows.has(k)) rows.set(k, []);
+				rows.get(k).push(r);
+			}
+			for (const list of rows.values()) {
+				let up = 0, down = 0;
+				for (const r of list) {
+					const box = r.getBoundingClientRect();
+					if (!box.height) continue;
+					for (const m of r.querySelectorAll('.mg-match')) {
+						const b = m.getBoundingClientRect();
+						up = Math.max(up, box.top - b.top);
+						down = Math.max(down, b.bottom - box.bottom);
+					}
+				}
+				if (up > 0.5 || down > 0.5) list.forEach((r) => { r.style.paddingTop = Math.ceil(up) + 'px'; r.style.paddingBottom = Math.ceil(down) + 'px'; });
+			}
+		});
+	}
+	// Every card, line and round name in its state's colour (UV, 5 Dec: "Bracket
+	// View & Rounds: Use color rules (Grey, green, yellow) for cards, connectors
+	// and round names. Grey will be not ready. Yellow will be active. Green will
+	// be complete"): a match being played yellow, one finished green, the rest
+	// grey; a round yellow while any of its matches is played, green once every
+	// one is finished. The lines follow their matches (parts.css): the one into
+	// a match its colour, the bracket out of two green once both are finished,
+	// yellow while either is played (Claude's: one line for the two). A bye stays
+	// grey. Drawn after every redraw, with the focus
+	function paintStates() {
+		const draw = document.getElementById('mg-matches');
+		if (!draw) return;
+		const state = (mk) => (finishedMatch(mk) ? 'done' : playingMatch(mk) ? 'live' : '');
+		draw.querySelectorAll('.mg-match').forEach((m) => {
+			const side = m.querySelector('.mg-side[data-mk]'), s = side && !m.classList.contains('is-bye') ? state(side.dataset.mk) : '';
+			m.classList.toggle('is-done', s === 'done');
+			m.classList.toggle('is-live', s === 'live');
+		});
+		draw.querySelectorAll('.mg-round-head[data-rk]').forEach((h) => {
+			const keys = [...SRC.keys()].filter((mk) => mk.startsWith(h.dataset.rk + '-') && tableable(mk) && sidesOf(mk).every((x) => x.key || x.wait));
+			const states = keys.map(state);
+			h.classList.toggle('is-live', states.includes('live'));
+			h.classList.toggle('is-done', !!states.length && states.every((x) => x === 'done'));
+		});
 	}
 	// One player in focus (UV, 5 Dec: "clicking on a specific player should fade
 	// the rest of the bracket and standings and just keep the selected player's
@@ -3052,6 +3254,7 @@
 	// heading instead"). shared: that rule, from sharedRule, or null.
 	function roundHead(rk, name, shared) {
 		const b = node('button', 'mg-round-head' + (sameRule(shared || roundRule(rk), ruleOfEvent()) ? '' : ' is-own'), name);
+		b.dataset.rk = rk;   // its colour by its matches' (paintStates)
 		if (shared) { const w = ruleWords(shared); b.append(node('span', 'mg-round-said', w.main + (w.more ? ' · ' + w.more : ''))); }
 		b.type = 'button';
 		b.dataset.noDots = '';   // a tap waits on nothing
@@ -3157,10 +3360,16 @@
 	}
 	// The lane's rounds into grid, their headings on headRow and matches on bodyRow
 	function placeLane(grid, cols, headRow, bodyRow) {
+		// The column with the most cards sets the lane's height, its cards as close
+		// as they go; every other column shares that height out evenly (parts.css,
+		// .is-longest; UV, 5 Dec: "only keep the cards in the longest column near
+		// each other. The rest can sit as is")
+		const shown = cols.map((c) => c.slots.filter((x) => !x.added && x.kind !== 'gone').length);
+		const longest = shown.lastIndexOf(Math.max(...shown));   // a tie to the later column, which holds no empty places
 		cols.forEach((c, n) => {
 			const fed = n > 0 && cols[n - 1].join !== 'none';
 			const shared = sharedRule(c.rk, c.slots.flatMap((x, i) => x.kind === 'match' ? [x.i != null ? x.i : i] : []));
-			const head = roundHead(c.rk, c.name, shared), col = node('div', fed ? 'mg-round is-fed' : 'mg-round');
+			const head = roundHead(c.rk, c.name, shared), col = node('div', (fed ? 'mg-round is-fed' : 'mg-round') + (n === longest ? ' is-longest' : ''));
 			const own = c.slots.filter((x) => !x.added), added = c.slots.filter((x) => x.added);
 			head.style.gridColumn = col.style.gridColumn = String(n + 1);
 			head.style.gridRow = String(headRow);
@@ -4860,6 +5069,8 @@
 			drawMatches();
 			if (standingsNow()) drawLists();   // the standings follow every result
 			drawTables();
+			fitBracket();
+			paintStates();
 			showFocus();
 		}
 		catch (e) { TDC.error(AREA, 'the match settings could not be drawn.', e, statusEl); }

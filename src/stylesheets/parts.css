@@ -769,7 +769,7 @@
 	border-radius: 0;
 	background: none;
 	box-shadow: none;
-	color: var(--color-primary);   /* a round's name is green (UV, 4 Dec: "show round names in green") */
+	color: var(--text-muted);   /* a round's name in its state's colour (UV, 5 Dec; paintStates): grey, yellow while played, green when done; green always until then (UV, 4 Dec) */
 	font-family: var(--font-body);
 	font-size: 0.85rem;
 	font-weight: 600;
@@ -787,22 +787,29 @@
 .mg-pair { position: relative; flex: 1; display: flex; flex-direction: column; }
 .mg-slot { position: relative; flex: 1; display: flex; align-items: center; padding: var(--space-1) 0; }
 /* A pair's lines: out of each match, down or up to halfway, out to the next */
-.mg-pair:not(.is-final)::after {
+/* Drawn as a half for each match (UV, 5 Dec): out of its middle to the line
+   between the two, so it meets the card wherever the card sits, and takes its
+   own match's colour (paintStates) */
+.mg-pair:not(.is-final):not(.is-straight) > .mg-slot::after {
 	content: '';
 	position: absolute;
 	left: 100%;
-	top: 25%;
-	bottom: 25%;
 	width: calc(var(--mg-gap) / 2);
-	border: 1px solid var(--text-muted);
-	border-left: 0;
-	border-radius: 0 var(--mg-turn) var(--mg-turn) 0;
+	border: 0 solid var(--text-muted);
+	border-right-width: 1px;
 	pointer-events: none;
 }
+.mg-pair:not(.is-final):not(.is-straight) > .mg-slot:first-child::after { top: 50%; bottom: 0; border-top-width: 1px; border-top-right-radius: var(--mg-turn); }
+.mg-pair:not(.is-final):not(.is-straight) > .mg-slot:last-child::after { top: 0; bottom: 50%; border-bottom-width: 1px; border-bottom-right-radius: var(--mg-turn); }
+/* The longest column sets the lane's height; every other one shares it out,
+   a pair taller than its share spilling into the empty places beside it, its
+   two cards about its middle (fitBracket makes room at the top and foot) */
+.mg-bracket .mg-round:not(.is-longest):not(.mg-gf) { contain: size; }
+.mg-bracket .mg-round:not(.is-longest):not(.mg-gf) > .mg-pair { min-height: 0; justify-content: center; }
 /* Two byes feeding one match (UV, 4 Dec): no boxes and no lines, their places
    kept as tall as matches, and no line into the match they feed */
 .mg-slot.is-gone { min-height: calc(2.25rem + 2 * var(--space-1)); }
-.mg-pair.is-gone::after,
+.mg-pair.is-gone > .mg-slot::after,
 .mg-round.is-fed .mg-slot.is-unfed::before { display: none; }
 .mg-round.is-fed .mg-slot::before {
 	content: '';
@@ -885,7 +892,7 @@
 .mg-run-actions .btn { flex: 1 1 12rem; }
 /* One round into one (double elimination: the losers' side's drop rounds, the
    winners' final into the grand final): a straight line across */
-.mg-pair.is-straight::after { top: 50%; bottom: auto; height: 0; border-width: 1px 0 0; border-radius: 0; }
+.mg-pair.is-straight::after { content: ''; position: absolute; left: 100%; top: 50%; width: calc(var(--mg-gap) / 2); height: 0; border-top: 1px solid var(--text-muted); pointer-events: none; }
 /* Double elimination (sandbox-create.js, doubleOf): the winners' side over the
    losers', a grey line between (as the live draw's .bracket-lanes-losers), in
    one grid from the same edge, so a round sits over the losers' round beside
@@ -1106,6 +1113,66 @@
    card has one, every place in the bracket gets the same room above and
    below (so the lines still meet each card's middle), and a list's cards
    stand further apart. */
+/* The match rules on the Discipline card (sandbox-create.js, ruleTree; UV,
+   5 Dec): each drawn as the bracket, a card over cards, a line of its own to
+   each; grey until on, then green (GB yellow), a lower card's line with it;
+   the lower cards faded until the top one lets them play. A number's card
+   holds its box (the shot clock's) */
+.mg-breaks { margin-top: var(--space-5); }
+.mg-breaks-head { margin: 0 0 var(--space-3); text-align: center; }
+:is(.tdc-card, .cc) .mg-break {
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	min-height: 2.25rem;
+	margin: 0;
+	padding: var(--space-2);
+	border: 1px solid var(--text-muted);
+	border-radius: var(--radius-sm);
+	background: none;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-family: var(--font-body);
+	font-size: 0.85rem;
+	font-weight: 600;
+	line-height: 1.25;
+	letter-spacing: normal;
+	text-transform: none;
+	text-align: center;
+	cursor: pointer;
+}
+:is(.tdc-card, .cc) .mg-break.mg-break-top { width: 50%; margin: 0 auto; }
+:is(.tdc-card, .cc) .mg-break.is-on { color: var(--color-primary); border-color: var(--color-primary); }
+:is(.tdc-card, .cc) .mg-break.is-gold.is-on { color: var(--color-warning); border-color: var(--color-warning); }
+:is(.tdc-card, .cc) button.mg-break:disabled,
+:is(.tdc-card, .cc) .mg-break.is-shut { opacity: 0.4; cursor: not-allowed; }
+:is(.tdc-card, .cc) .mg-break-num { display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-1); font-weight: normal; cursor: default; }
+.mg-break-num-name { font-size: 0.75rem; line-height: 1.2; }
+:is(.tdc-card, .cc) .mg-break-num input { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 0.15rem 0.25rem; font: inherit; font-size: 0.9rem; text-align: center; }
+.mg-break-lines { display: block; width: 100%; height: 1.5rem; overflow: visible; }
+.mg-break-lines path { fill: none; stroke: var(--text-muted); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.mg-break-lines path.is-on { stroke: var(--color-primary); }
+.mg-break-lines path.is-gold.is-on { stroke: var(--color-warning); }
+.mg-break-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
+.mg-break-row > * { min-width: 0; }   /* a card shrinks with its column, four to a row on a phone */
+:is(.tdc-card, .cc) .mg-break-num { padding: var(--space-1); }
+.mg-break-num .tdc-stepper { min-width: 0; --chevron: 0.5rem; }
+.mg-break-num .tdc-stepper > .tdc-chevron { padding: 0 0.1rem; }
+/* The draw's colours (sandbox-create.js, paintStates; UV, 5 Dec): a card, its
+   line in and its round's name grey until played, yellow while played, green
+   when done; the bracket out of two matches green once both are done, yellow
+   while either is played. Over a card's own-rule green, which its round's rule
+   line still shows */
+:is(.tdc-card, .cc) button.mg-match.has-sides.is-live { border-color: var(--color-warning); }
+:is(.tdc-card, .cc) button.mg-match.has-sides.is-done { border-color: var(--color-primary); }
+:is(.tdc-card, .cc) button.mg-round-head.is-live { color: var(--color-warning); }
+:is(.tdc-card, .cc) button.mg-round-head.is-done { color: var(--color-primary); }
+.mg-round.is-fed .mg-slot:has(> .mg-match.is-live)::before { border-top-color: var(--color-warning); }
+.mg-round.is-fed .mg-slot:has(> .mg-match.is-done)::before { border-top-color: var(--color-primary); }
+.mg-pair > .mg-slot:has(> .mg-match.is-live)::after,
+.mg-pair.is-straight:has(.mg-match.is-live)::after { border-color: var(--color-warning); }
+.mg-pair > .mg-slot:has(> .mg-match.is-done)::after,
+.mg-pair.is-straight:has(.mg-match.is-done)::after { border-color: var(--color-primary); }
 .mg-tables-card { box-sizing: border-box; padding: var(--space-4); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }   /* a card as the draw's (.mg-matches) */
 .mg-tables-card.is-editable { cursor: pointer; }
 .mg-tables-head { margin: 0 0 var(--space-3); text-align: center; }
@@ -1143,8 +1210,10 @@
 .mg-tables-line { margin: var(--space-2) 0 0; text-align: center; }
 :is(.tdc-card, .cc) button.mg-match.has-sides { position: relative; overflow: visible; }
 .mg-match-table { position: absolute; top: 100%; left: 0; right: 0; padding-top: 0.15rem; color: var(--color-warning); font-size: 0.7rem; line-height: 1.2; text-align: center; white-space: nowrap; pointer-events: none; }
-.mg-matches.has-table-labels .mg-slot { padding: 0.8rem 0; }
-.mg-matches.has-table-labels .mg-slot.is-gone { min-height: calc(2.25rem + 1.6rem); }
+.mg-round.is-longest .mg-slot { padding: 2px 0; }   /* the first round's cards as close as they go (UV, 5 Dec: "only keep the cards in the longest column near each other"): every later column follows its height */
+.mg-round.is-longest .mg-slot.is-gone { min-height: calc(2.25rem + 4px); }
+.mg-round:has(.mg-match-table) .mg-slot { padding: 0.75rem 0; }   /* a round with a table under a card: the same room above and below each, so the lines still meet each card's middle */
+.mg-round:has(.mg-match-table) .mg-slot.is-gone { min-height: calc(2.25rem + 1.5rem); }
 .mg-matches.has-table-labels .mg-rounds-round { row-gap: 1.25rem; }
 .mg-mc-table { margin-top: var(--space-4); }
 .mg-mc-table-line { margin: 0 0 var(--space-2); }
@@ -1180,13 +1249,15 @@
 /* One player in focus (standingsView, focusOn; UV, 5 Dec): every other row,
    every match they are not in and the lines between fade; the lines along
    their way stay */
-.mg-standings [data-key], #mg-matches .mg-match, #mg-matches .mg-pair::after, #mg-matches .mg-slot::before { transition: opacity 0.2s ease; }
+.mg-standings [data-key], #mg-matches .mg-match, #mg-matches .mg-pair::after, #mg-matches .mg-slot::before, #mg-matches .mg-slot::after { transition: opacity 0.2s ease; }
 .mg-standings.is-focused [data-key]:not(.is-focus),
 #mg-matches.is-focused .mg-match:not(.is-focus),
 #mg-matches.is-focused .mg-pair::after,
-#mg-matches.is-focused .mg-slot::before { opacity: 0.2; }
+#mg-matches.is-focused .mg-slot::before,
+#mg-matches.is-focused .mg-slot::after { opacity: 0.2; }
 #mg-matches.is-focused .mg-pair:has(> .mg-slot.is-focus)::after,
-#mg-matches.is-focused .mg-slot.is-focus::before { opacity: 1; }
+#mg-matches.is-focused .mg-slot.is-focus::before,
+#mg-matches.is-focused .mg-slot.is-focus::after { opacity: 1; }
 #mg-matches.is-focused .mg-side.is-focus .mg-side-name { font-weight: 700; }
 .mg-entity-view[hidden] { display: none; }
 .mg-entity-sides.mg-standings::before { content: none; }   /* no line down the middle: one table, not two lists */

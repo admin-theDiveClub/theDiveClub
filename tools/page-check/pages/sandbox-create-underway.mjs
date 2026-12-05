@@ -1,7 +1,8 @@
 // The create sandbox under way (state sandbox-underway: 8 drawn in a single
 // knockout, the quarter-finals two published, a walkover, one drafted; status
 // Under way): the standings in the players' place, across the card's whole
-// width (ui-list 134), the knocked out grey, rows no taller than a picture
+// width (ui-list 134), the knocked out grey; the bracket's cards and round
+// names in their state's colours (UV, 5 Dec); rows no taller than a picture
 // needs, each name in its state's colour; the compact switch above their
 // heading, the table set aside for the players in columns, a picture and name
 // each; a player put in focus, the rest faded, and out of it again by a
@@ -53,6 +54,8 @@ export default {
 		{ name: 'in focus again', eval: 'document.querySelector(".mg-standings.is-focused") ? null : "not in focus"' },
 		{ name: 'tap beside the standings', click: '.mg-standings-head', wait: 450 },
 		{ name: 'the focus ended, no card', eval: '(() => document.querySelector(".is-focused") ? "still in focus" : document.querySelector("dialog.mg-card[open]") ? "a card opened" : null)()' },
+		{ name: 'the bracket seen', eval: 'document.getElementById("mg-matches").scrollIntoView({ block: "start" })', wait: 300, shot: true },
+		{ name: 'cards and round names in their state\u2019s colours', eval: '(() => { const want = (v) => { const p = document.createElement("span"); p.style.color = "var(" + v + ")"; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }; const g = want("--color-primary"), y = want("--color-warning"), m = want("--text-muted"); const box = (name) => [...document.querySelectorAll("#mg-matches .mg-match.has-sides")].find((b) => b.textContent.includes(name)); const border = (el) => getComputedStyle(el).borderTopColor; if (border(box("Bongani")) !== g) return "a finished match is not green"; if (border(box("Hendrik")) !== y) return "the match being played is not yellow"; const head = (t) => [...document.querySelectorAll("#mg-matches .mg-round-head")].find((h) => h.firstChild.textContent.trim() === t); if (getComputedStyle(head("Quarter-finals")).color !== y) return "Quarter-finals is not yellow"; if (getComputedStyle(head("Final")).color !== m) return "Final is not grey"; return null; })()' },
 		{ name: 'tap a finished match', click: '#mg-matches .mg-match.has-sides', wait: 450 },
 		{ name: 'its summary', expect: 'dialog.mg-card[open] .mg-mc-summary', shot: true },
 		close,

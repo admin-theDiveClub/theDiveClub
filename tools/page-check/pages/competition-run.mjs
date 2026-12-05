@@ -105,7 +105,23 @@ export default {
 			card().querySelector('.mg-discipline[data-discipline="9ball"]').click();
 			e = await save(); if (e) return e;
 			const t = $('#mg-rules .mg-rule[data-rule=discipline]').textContent;
-			return /9/.test(t) ? null : 'the tile says ' + t;`),
+			if (!/9/.test(t)) return 'the tile says ' + t;
+			// The match rules on the same card (UV, 5 Dec), kept in the tournament's rules
+			e = await tile('discipline'); if (e) return e;
+			const tb = (k) => card().querySelector('.mg-break[data-key="' + k + '"]');
+			tb('track_breaks').click(); tb('break_finish').click();
+			e = await save(); if (e) return e;
+			// Draws and Timing on the Win condition card (UV, 5 Dec)
+			e = await tile('win'); if (e) return e;
+			tb('shot_clock_enabled').click();
+			e = await save(); if (e) return e;
+			e = await tile('discipline'); if (e) return e;
+			const kept = ['track_breaks', 'break_finish', 'reverse_bf'].filter((k) => !tb(k).classList.contains('is-on'));
+			await close();
+			e = await tile('win'); if (e) return e;
+			if (!tb('shot_clock_enabled').classList.contains('is-on')) kept.push('shot_clock_enabled');
+			await close();
+			return kept.length ? 'not kept: ' + kept.join(', ') : null;`),
 		step('format: double elimination, then single with third place', `
 			let e = await tile('format'); if (e) return e;
 			set('#mg-format-select', 'double_elimination');
