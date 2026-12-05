@@ -38,7 +38,22 @@ extraScripts:
 	can open it, signed in or not) and is a link at the end of the bar.
 
 	The old Entrants address forwards here: /tournaments/manage/.
+
+	Since 5 Dec the tournament page is /competition/ (UV: every old address
+	forwards, no way back to the old controls). Only the TV's follow page
+	still draws this page, in its frame (&tv=1, tournament-follow.js); every
+	other visit forwards with the tournament's id (the tab dropped, &mode=rounds
+	kept), or to the list with none. The forward runs behind the loader.
 {% endcomment %}
+<script>
+	(() => {
+		const q = new URLSearchParams(location.search);
+		if (q.get('tv') === '1') return;
+		const t = q.get('t');
+		if (!t) { location.replace('/tournaments/'); return; }
+		location.replace('/competition/?c=' + encodeURIComponent(t) + (q.get('mode') === 'rounds' ? '&mode=rounds' : ''));
+	})();
+</script>
 
 <div class="tdc-card wide">
 	<nav class="league-nav" id="tournament-nav" hidden></nav>

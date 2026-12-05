@@ -2,6 +2,8 @@
 
 > **Being replaced (3 Dec 2026):** leagues and tournaments become one model, `docs/design/competitions.md`. **Switched 3 Dec:** every read now comes from the new tables (`docs/design/competitions-functions.md`), while today's writers still write the old ones and the mirror copies each write across. What this file says a page does still holds; where it says a read reads an old table, it now reads that table's counterpart. It stays how the built system works until stage 3 replaces each writer; no new feature goes into it, only fixes for real nights (UV, 3 Dec).
 
+> **The tournament page is `/competition/` since 5 Dec** (`docs/systems/competition.md`): `/tournaments/bracket/`, `/tournaments/manage/` and `/tournaments/new/` forward to it, except the draw in the TV's frame (`&tv=1`), which is still this file's draw page. The poster, follow and my-match pages are still in use; what this file says of the old draw page's tabs, Entrants and New is no longer reached.
+
 > Moved verbatim from `CLAUDE.md` on 23 Oct 2026.
 
 - **The governing requirement: a tournament director must be able to run the whole thing alone.** Players entering their own scores is a convenience, not the path. Plenty of entrants never open the app, and a TD at a club night works from a scoresheet on the bar. Everything in this area is shaped by that, and a design that assumes player participation is wrong.

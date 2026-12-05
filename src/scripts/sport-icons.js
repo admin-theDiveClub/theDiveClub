@@ -7,7 +7,10 @@
 // a logo (UV, 3 Dec); lines keep their width at any size, so the icons match
 // however large they are drawn.
 //
-//   TDCSportIcons.svg(key)        the icon as an SVG string
+//   TDCSportIcons.svg(key, { tight, turn })  the icon as an SVG string; tight:
+//                                 its box the drawing's own size rather than the
+//                                 icon's square, turn 90 lying down (the
+//                                 tournament page's tables, UV 5 Dec)
 //   TDCSportIcons.play(svgEl, statusEl, { shadows })  sets a drawn icon moving
 //                                 (below, "The moving icons"), casting shadows if
 //                                 asked (below, "Shadows"); returns { stop }
@@ -225,11 +228,13 @@ const TDCSportIcons = (() => {
 	// stretched in place (shape). si-body is what turns; the two si-draw groups
 	// (the ground, then what stands up) are redrawn when stretched; any shadows go
 	// between them, and the moving dots in si-body after them, over the lines
-	function svg(key) {
+	function svg(key, o) {
 		if (!SPORTS[key]) throw new Error('there is no sport icon "' + key + '".');
-		const S = size(key).S, p = paths(key, 0, 0);
-		return '<svg class="sport-icon" data-sport="' + key + '" viewBox="' + [-S / 2, -S / 2, S, S].map(n).join(' ') +
-			'" aria-hidden="true" focusable="false"><g class="si-body"><g class="si-draw si-floor">' + p.floor +
+		const z = size(key), S = z.S, p = paths(key, 0, 0);
+		const lying = !!(o && o.turn === 90), tight = !!(o && o.tight);
+		const W = tight ? (lying ? z.h : z.w) + 2 * z.pad : S, H = tight ? (lying ? z.w : z.h) + 2 * z.pad : S;
+		return '<svg class="sport-icon" data-sport="' + key + '" viewBox="' + [-W / 2, -H / 2, W, H].map(n).join(' ') +
+			'" aria-hidden="true" focusable="false"><g class="si-body"' + (lying ? ' transform="rotate(90)"' : '') + '><g class="si-draw si-floor">' + p.floor +
 			'</g><g class="si-draw si-raised">' + p.raised + '</g></g></svg>';
 	}
 

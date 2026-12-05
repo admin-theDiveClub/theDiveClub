@@ -96,12 +96,12 @@
     - `staff/link/index.html` + `scripts/staff-link.js`: link a walk-in/guest record to a player's account (in store, after checking ID).
     - `staff/verifications/index.html` + `scripts/staff-verifications.js`: owners/admins review the venue's ID verifications and revoke mistakes (reason required). Its hub tile shows only for owners/admins.
   - `tournaments/index.html` + `scripts/tournaments.js`: the tournaments this account runs or is entered in. †
-  - `tournaments/new/index.html` + `scripts/tournament-new.js`: create a tournament. †
-  - `tournaments/manage/index.html` + `scripts/tournament-manage.js`: the entrant list, at `?t=<tournament id>`. †
+  - `tournaments/new/index.html`: forwards to `/competition/`, the blank page (5 Dec); `scripts/tournament-new.js` is unused since, kept until the old pages are deleted (RD1 step 7). †
+  - `tournaments/manage/index.html`: forwards to `/competition/?c=` (5 Dec). `scripts/tournament-manage.js` is the old draw page's Entrants tab. †
   - `tournaments/poster/index.html` + `scripts/tournament-poster.js` + `stylesheets/poster.css`: the poster, at `?t=<id>`. †
   - **`tournaments/follow/index.html` + `scripts/tournament-follow.js` + `stylesheets/follow.css`**: **the follow page**, `?t=<id>`, for a TV at the venue, signed in only. †
   - **`tournaments/my-match/index.html` + `scripts/tournament-my-match.js`** (28 Nov): where the follow page's QR sends players once play has started: their open match on the draw (`/match/?id=`), otherwise the draw; signed out or not on the draw, the draw on Rounds (`&mode=rounds`). Nothing of its own to show.
-  - **A tournament's one page:** `tournaments/bracket/index.html` holds Draw · Entrants · Settings as tabs, `?t=<id>&tab=<entrants|settings>`, switched by **`scripts/tournament-nav.js`** (`TDCTournamentNav`,… †
+  - **A tournament's old page** (since 5 Dec only the TV's follow page opens it, `&tv=1`; every other visit forwards to `/competition/?c=`): `tournaments/bracket/index.html` holds Draw · Entrants · Settings as tabs, `?t=<id>&tab=<entrants|settings>`, switched by **`scripts/tournament-nav.js`** (`TDCTournamentNav`,… †
   - `tournaments/bracket/index.html` + `scripts/tournament-bracket.js` + `stylesheets/bracket.css`: the draw. †
   - **Leagues (22 Oct, step 2).** Four pages, in the shape of the tournament ones; none of them touches a stylesheet, so they use only the components in `forms.css`. Every read is one call and **everything is read again after every write**, as on the tournament pages.
     - `leagues/index.html` + `scripts/leagues.js`: `tdc_my_leagues`. †
@@ -122,7 +122,7 @@
   - `staff/board/index.html`: the **Project Board** (owners only, gold hub tile). A thin page; its code lives outside `src/` in `tools/project-board/app/` (see "Project board" below).
   - `scripts/points-formula.js`: `TDCPoints`, the points formula, pure and page-free; tested by `tools/points-tests/`. †
   - `tools/page-check/`: the page check (headless Chrome, no packages), its seed, `compare.mjs` (screenshots pixel by pixel) and `styles.mjs` (computed styles against the last commit), on the local copy; a page's steps in `pages/<page>.mjs` (`docs/systems/tests.md`, "A page against the local copy").
-  - `competition/index.html` and `scripts/competition.js`: the tournament page, `/competition/?c=` (`docs/systems/competition.md`), unlinked; the create sandbox's script wired to the live functions (`docs/design/competition-page.md`).
+  - `competition/index.html` and `scripts/competition.js`: the tournament page, `/competition/?c=` (`docs/systems/competition.md`), every tournament link opening it since 5 Dec; the create sandbox's script wired to the live functions (`docs/design/competition-page.md`).
   - `scripts/parts/` (`common.js` TDCParts, `card.js` TDCCard, `fields.js` TDCFields, `banner.js` TDCBanner) and `stylesheets/parts.css`: the new UI's shared parts (`docs/design/in-place-editing.md` §2), drawn by the tournament page and the create sandbox.
   - `scripts/competition-settings.js`: `TDCCompetitionDef`, every competition and stage setting defined once (`docs/design/competitions.md` §4).
   - `staff/titles/index.html` + `scripts/title-ladder.js` + `stylesheets/title-ladder.css` (6 Nov): the **title ladder** (hub tile for The Dive Club's owner only), steps down the side, groups across the top. See `docs/systems/points.md`, "The title ladder".

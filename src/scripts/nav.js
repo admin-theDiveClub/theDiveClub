@@ -374,10 +374,8 @@
 	}
 
 	function activeTournament(t) {
-		// As /tournaments/: the poster until the start, then the draw.
-		const href = t.status !== 'in_progress' && t.poster_open
-			? '/tournaments/poster/?t=' + encodeURIComponent(t.id)
-			: '/tournaments/bracket/?t=' + encodeURIComponent(t.id);
+		// As /tournaments/: the tournament page (UV, 5 Dec).
+		const href = '/competition/?c=' + encodeURIComponent(t.id);
 		return menuRow(href, TOURNAMENT_STRIP[t.status], t.name, [
 			TOURNAMENT_SAID[t.status] || t.status,
 			menuWhen(t.starts_at),

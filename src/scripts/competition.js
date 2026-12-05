@@ -794,23 +794,17 @@
 	// label is for screen readers only, as the card's title says it already.
 	function venueCard() {
 		ensureCard();
-		// Under them the tables in use (UV, 4 Dec: tables on the Venues card, as
-		// tables belong to a venue), the live Tables page's words: at the first
-		// venue listed, "1-8" or "1-6, 9"; none without a venue
+		// The tables in use are on the Tables card since 5 Dec (UV; tablesCard)
 		const body = div('<div class="field"><label for="mg-venues-search" class="visually-hidden">' + LABEL.venue + '</label><div id="mg-venues"></div>' +
-			'<div class="hint">Where it is played: as many as you like, or none, from the venues you own or run. Listing a venue gives its staff no say in the tournament.</div></div>' +
-			'<div class="field"><label for="mg-tables">Tables in use</label><input type="text" id="mg-tables" inputmode="numeric" autocomplete="off" placeholder="1-8">' +
-			'<div class="hint">At the first venue listed, as 1-8 or 1-6, 9. Each match is given the first free table once both its players are known.</div></div>');
-		const root = body.querySelector('#mg-venues'), tablesIn = body.querySelector('#mg-tables');
-		tablesIn.value = formatTables(tablesOf());
+			'<div class="hint">Where it is played: as many as you like, or none, from the venues you own or run. Listing a venue gives its staff no say in the tournament.</div></div>');
+		const root = body.querySelector('#mg-venues');
 		const picker = TDCVenuePicker.create(root, AREA, cardEls.status);
 		let ready = false;
 		openCard(LABEL.venue, body, () => {
 			if (!ready) return notReady('the venues');
-			const t = parseTables(tablesIn.value), venues = picker.chosen();
-			if (t.error) { TDC.status(cardEls.status, t.error, ''); return false; }
-			if (t.list.length && !venues.length) { TDC.status(cardEls.status, 'Tables belong to a venue, and this tournament is not played at one yet. Choose where it is played first.', ''); return false; }
-			return commit({ venues, tables: t.list }, cardEls.status);
+			const venues = picker.chosen();
+			if (!venues.length && tablesOf().length) { TDC.status(cardEls.status, 'Tables belong to a venue: clear them on the Tables card before taking the last venue off.', ''); return false; }
+			return commit({ venues }, cardEls.status);
 		});
 		TDC.busy(root, picker.load().then((ok) => {
 			if (!ok) return;
@@ -1257,8 +1251,8 @@
 	const FORMAT = TDCCompetitionDef.offered('format');
 	const formatSvg = TDCFields.formatDrawing;   // each format drawn small in grey (parts/fields.js)
 	// How winners move between rounds (UV, 4 Dec: "progression rule will be set
-	// in the format pop-up"), worded as the new tournament page words it
-	// (tournaments/new/index.html, "Moving between rounds")
+	// in the format pop-up"), worded as the old New Tournament page worded it
+	// ("Moving between rounds"; the page forwards here since 5 Dec)
 	const PROGRESSION = TDCCompetitionDef.PROGRESSION;
 	// Whether a match starts by itself once both its players are known (UV,
 	// 4 Dec: "The matches start on their own setting should also be in the
@@ -1678,8 +1672,12 @@
 	// knob three lines for the rows and four squares for the pictures, its label
 	// for screen readers alone. Anyone may switch it, as it changes how the lists
 	// look and nothing in them; kept in this browser, apart from the tournament
-	// (Claude's). Built once and put back at each drawing, so a redraw never
-	// makes it again under a finger.
+	// (Claude's). Over the standings too, above their heading (UV, 5 Dec: "Add a
+	// toggle above the standings heading to switch to compact view"; "compact
+	// view should hide the standings table basically and show just player pics
+	// and names in columns"): the same switch and choice (standingsView). Built
+	// once and put back at each drawing, so a redraw never makes it again under
+	// a finger.
 	const VIEW_STORE = 'tdc.competition.compact';
 	let compact = false, viewRow = null;
 	try { compact = localStorage.getItem(VIEW_STORE) === '1'; }
@@ -1794,13 +1792,21 @@
 	// won less lost, a table format's drawn and points too (3 a win, 1 a draw,
 	// as its tables count); those still in the draw first, then the knocked
 	// out, grey; each group by points (a table format) or wins, then frames
-	// (Claude's). A tap opens the Confirmed card, where Paid and the buy-ins are.
+	// (Claude's). Each name in its state's colour (UV, 5 Dec: "grey to show
+	// player is out, green to show still alive, yellow is in play"): grey once
+	// knocked out, yellow while a match of theirs is being played, green else.
+	// In the compact view the table gives way to its players in its order, a
+	// picture and name each, down one column and on to the next (viewSwitch). A
+	// tap on a player puts them in focus (focusOn).
 	const standingsNow = () => statusNow() === 'in_progress' || statusNow() === 'complete';
 	let shownStandings = null;
 	function standingsView() {
 		const keys = DRAWN ? [...new Set(DRAWN.filter(Boolean))] : confirmedSides().map((e) => e.key);
 		const st = new Map(keys.map((k, i) => [k, { k, at: i, p: 0, w: 0, d: 0, l: 0, fw: 0, fl: 0, wo: 0 }]));
-		const alive = new Set();
+		const alive = new Set(), playing = new Set();
+		for (const mk of SRC.keys()) if (playingMatch(mk)) sidesOf(mk).forEach((x) => { if (x.key) playing.add(x.key); });
+		// A row's state: its class, and the words a screen reader hears for its colour
+		const state = (r) => (r.out ? ['is-out', ', out'] : playing.has(r.k) ? ['is-playing', ', playing'] : ['is-in', '']);
 		for (const mk of SRC.keys()) {
 			const sd = sidesOf(mk), r = resultOf(mk, sd);
 			if (!settledResult(r)) { sd.forEach((x) => { if (x.key) alive.add(x.key); }); continue; }
@@ -1827,6 +1833,30 @@
 		const ranked = TDCStandings.rank(listed, cols);
 		const rows = ranked.filter((r) => !r.out).concat(ranked.filter((r) => r.out));
 		const wrap = node('div', 'mg-entity-sides mg-standings');
+		// A player puts them in focus (focusOn); anywhere else, the standings' own
+		// settings (UV, 4 Dec: "when user clicks on empty area around standings,
+		// they should see pop-up with settings for standings (columns, etc.)"),
+		// or, with a player in focus, the focus ended first
+		wrap.addEventListener('click', (ev) => {
+			const row = ev.target.closest('tbody tr[data-key], li[data-key]');
+			if (row) { focusOn(row.dataset.key); return; }
+			if (focusKey) { focusOn(null); return; }
+			standingsCard();
+		});
+		if (compact) {
+			const list = node('ol', 'mg-standings-list');
+			list.setAttribute('aria-label', 'Standings');
+			if (!rows.length) list.append(node('li', 'mg-entity-none', 'Nobody yet'));
+			for (const r of rows) {
+				const e = entryByKey(r.k), [cls, said] = state(r), li = node('li', cls);
+				li.dataset.key = r.k;
+				li.append(entityFace(e), node('span', 'mg-entity-display', entryName(e)));
+				if (said) li.append(node('span', 'visually-hidden', said));
+				list.append(li);
+			}
+			wrap.append(node('h3', 'mg-entity-head mg-standings-head', 'Standings'), list);
+			return wrap;
+		}
 		const t = node('table', 'mg-standings-table');
 		t.setAttribute('aria-label', 'Standings');
 		const thead = node('thead'), hr = node('tr');
@@ -1844,10 +1874,11 @@
 			// Level rows share a place, as the live tables show them (1, 2, 2, 4)
 			const prev = rows[n - 1];
 			place = prev && prev.out === r.out && r.rank != null && prev.rank === r.rank ? place : n + 1;
-			const tr = node('tr', r.out ? 'is-out' : '');
+			const [cls, said] = state(r), tr = node('tr', cls);
 			tr.dataset.key = r.k;
 			const who = node('td', 'mg-standings-who'), inner = node('span', 'mg-standings-person');
 			inner.append(entityFace(e), node('span', 'mg-entity-display', entryName(e)));
+			if (said) inner.append(node('span', 'visually-hidden', said));
 			who.append(inner);
 			tr.append(node('td', 'mg-standings-rank', String(place)), who,
 				...cols.map((c) => node('td', c.rank_priority === 1 ? 'mg-standings-pts' : '', TDCStandings.shown(r.values[c.id], c.decimals))));
@@ -1857,10 +1888,6 @@
 		const scroll = node('div', 'mg-standings-scroll');
 		scroll.append(t);
 		wrap.append(node('h3', 'mg-entity-head mg-standings-head', 'Standings'), scroll);
-		// A row opens the Confirmed card; anywhere else, the standings' own
-		// settings (UV, 4 Dec: "when user clicks on empty area around standings,
-		// they should see pop-up with settings for standings (columns, etc.)")
-		wrap.addEventListener('click', (ev) => (ev.target.closest('tbody tr[data-key]') ? listCard('confirmed') : standingsCard()));
 		return wrap;
 	}
 	// A row's counts by the live values' keys (scope 'entrant',
@@ -2076,7 +2103,6 @@
 			sides.append(...LISTS.map(listColumn));
 		}
 		const box = document.getElementById('mg-entities'), view = viewSwitch();
-		view.hidden = standing;
 		box.classList.toggle('is-compact', compact && !standing);
 		if (view.parentNode !== box) box.prepend(view);   // left where it is once there: taken out and put back, its knob stops short
 		const enter = entryRow(), wasEnter = box.querySelector(':scope > .mg-enter-box');
@@ -2084,6 +2110,36 @@
 		if (wasEnter) wasEnter.replaceWith(enter); else box.prepend(enter);
 		const was = box.querySelector(':scope > .mg-entity-sides');
 		if (was) was.replaceWith(sides); else box.append(sides);
+		showFocus();
+	}
+	// One player in focus (UV, 5 Dec: "clicking on a specific player should fade
+	// the rest of the bracket and standings and just keep the selected player's
+	// progression in focus"; "Clicking on a player in the standings should
+	// highlight that players matches"): a tap on a player in the standings fades
+	// every other row, every match they are not in and the lines between, their
+	// name in their matches in bold (Claude's: bold, not a colour, so a match
+	// they lost still reads as lost); a tap on them again ends it (UV, 5 Dec:
+	// "clicking on focused player again should undo the focus"), as does a tap
+	// anywhere else in the standings. Kept through every redraw, for this visit only
+	// (Claude's); a player no longer entered ends it.
+	let focusKey = null;
+	function focusOn(key) {
+		focusKey = key === focusKey ? null : key;
+		showFocus();
+	}
+	function showFocus() {
+		if (focusKey && !entryByKey(focusKey)) focusKey = null;
+		const on = !!focusKey, st = document.querySelector('#mg-entities .mg-standings'), draw = document.getElementById('mg-matches');
+		for (const box of [st, draw]) if (box) box.classList.toggle('is-focused', on);
+		if (st) st.querySelectorAll('[data-key]').forEach((x) => x.classList.toggle('is-focus', on && x.dataset.key === focusKey));
+		if (!draw) return;
+		draw.querySelectorAll('.mg-match').forEach((m) => {
+			const mine = on && !!m.querySelector('.mg-side[data-key="' + CSS.escape(focusKey) + '"]');
+			m.classList.toggle('is-focus', mine);
+			const slot = m.closest('.mg-slot');
+			if (slot) slot.classList.toggle('is-focus', mine);
+		});
+		draw.querySelectorAll('.mg-side[data-key]').forEach((x) => x.classList.toggle('is-focus', on && x.dataset.key === focusKey));
 	}
 	function drawEntities() {
 		drawLists();
@@ -2346,8 +2402,8 @@
 	// and listed publicly"), on a screen of their own slid to from the card's
 	// foot, with their own Save (UV, 4 Dec, on the panel; the screen, Claude's:
 	// the list's adding is kept at once, so no Save sits beside it). Each worded
-	// as the new tournament page words it (tournaments/new/index.html,
-	// tournament-new.js): Maximum entrants (blank for no limit, 2 to 1,024),
+	// as the old New Tournament page worded it (tournament-new.js; the page
+	// forwards here since 5 Dec): Maximum entrants (blank for no limit, 2 to 1,024),
 	// Entry fee (credits, shown only: nothing charges it), Entries (the three
 	// modes and the sentence for the one chosen), Visible to public. Save keeps
 	// them and goes back to the list; Back leaves them as they were.
@@ -3631,6 +3687,10 @@
 	let roundsView = false, roundsRow = null;
 	try { roundsView = localStorage.getItem(ROUNDS_STORE) === '1'; }
 	catch (e) { TDC.error(AREA, 'the view kept in this browser could not be read, so the bracket shows.', e, statusEl); }
+	// &mode=rounds opens on Rounds whatever this browser chose, not saved: the
+	// follow page's QR for anyone signed out or not in the tournament (UV,
+	// 2 Dec; tournament-my-match.js), as the old draw page did.
+	if (new URLSearchParams(location.search).get('mode') === 'rounds') roundsView = true;
 	function roundsSwitch() {
 		if (roundsRow) return roundsRow;
 		roundsRow = node('div', 'field mg-matches-view');
@@ -3692,8 +3752,8 @@
 		view.hidden = !parts.some((x) => x.classList && ['mg-bracket', 'mg-rounds', 'mg-robin'].some((k) => x.classList.contains(k)));
 		for (const old of [...box.children]) if (old !== view) old.remove();
 		if (view.parentNode !== box) box.prepend(view);   // left where it is once there: taken out and put back, its knob stops short
-		const strip = tablesStrip();
-		box.append(...(strip ? [strip] : []), ...parts);
+		box.append(...parts);   // the tables in a card of their own under it (drawTables; UV, 5 Dec)
+		box.classList.toggle('has-table-labels', !!box.querySelector('.mg-match-table'));   // room under the cards for their tables (parts.css)
 	}
 	/* ---------- The draw (UV, 4 Dec) ----------
 	   "clicking in the empty space on the bracket should bring up the pop-up for
@@ -3857,16 +3917,32 @@
 		}
 		return use;
 	}
+	// A table in use is one a match is being played on (UV, 5 Dec: "tables will
+	// still show occupied only when an active match is being played on the
+	// table"): what the tables' card, the Tables card and a match card's choices
+	// show. A match given a table keeps it, played or not ("Keeping table
+	// numbers attached to matches means we can build more stats later"), and
+	// the tables are handed out as before (tableUse)
+	function tableBusy() {
+		const busy = new Map();
+		for (const mk of SRC.keys()) {
+			if (!playingMatch(mk)) continue;
+			const t = tableOf(mk);
+			if (t != null && !busy.has(t)) busy.set(t, mk);
+		}
+		return busy;
+	}
+	// A match a table can be given: any with its two places, players or who
+	// will come, played or not (UV, 5 Dec: "we can assign a table
+	// retroactively"); not a bye
+	const tableable = (mk) => sidesOf(mk).every((x) => x.key || x.wait);
 	const pairSaid = (mk) => sidesOf(mk).map(sideSaid).join(' v ');
-	// On a match's box, for everybody: its table while it is to be played or
-	// being played, or set in advance; waiting for one
+	// On a match's box, for everybody: its table while it is being played, and
+	// nothing else (UV, 5 Dec: "Do not show table numbers for non-active matches
+	// in the bracket view"); the rest is on its card (cardTable)
 	function boxTable(mk) {
-		const set = tableSet()[mk], t = tableOf(mk), list = tablesOf();
-		if (finishedMatch(mk)) return null;
-		if (!readyMatch(mk)) return Number.isInteger(set) ? 'Table ' + set + ' · set in advance' : null;
-		if (set === 'none') return null;
-		if (t != null) return tableUse().get(t) === mk ? 'Table ' + t : 'Waiting for table ' + t;
-		return list.length ? 'Waiting for a table' : null;
+		const t = tableOf(mk);
+		return playingMatch(mk) && t != null ? 'Table ' + t : null;
 	}
 	// In its card, as the live Tables page says it
 	function cardTable(mk) {
@@ -3879,7 +3955,7 @@
 			if (holder && holder !== mk) return 'Table ' + t + ' · waiting for it: in use by ' + pairSaid(holder) + '.';
 			return 'Table ' + t + (Number.isInteger(set) ? ' · set by you.' : '.');
 		}
-		return list.length ? 'Waiting for the first available table from tables: ' + formatTables(list) + '.' : 'No tables set yet. They are set on the Venues card.';
+		return list.length ? 'Waiting for the first available table from tables: ' + formatTables(list) + '.' : 'No tables set yet. They are set on the Tables card, under the draw.';
 	}
 	// A match put on a table (n), or on Auto ('auto') or No table ('none'),
 	// kept at once; a table another ready match has asks to swap the two
@@ -3908,28 +3984,131 @@
 			await call('tdc_set_fixture_table', Object.assign({}, args, { p_swap: true }));
 		});
 	}
-	// The tables above the draw, for everybody (Claude's, UV: "Build … 4"):
-	// each table and what is on it, or free, a tap opening its match; a match
-	// dragged onto one is put on it (setTable); under them what is free and
-	// how many wait
-	function tablesStrip() {
+	// The tables' card (UV, 5 Dec: "Move the tables into its own card (like the
+	// bracket section). Clicking on the card will open the pop-up to set tables
+	// for the tournament and to make edits as needed"), under the draw's: each
+	// table and what is on it (tablesRow); for whoever may set them a tap on a
+	// table or anywhere else on the card opens the Tables card (tablesCard; UV,
+	// 5 Dec: "User should be able to click on a specific table or in an empty
+	// space to manage all tables"); for anyone else a table with a match opens
+	// the match (Claude's: they cannot set tables). Shown once there are tables,
+	// and before then to whoever may set them, saying so
+	const mayTables = () => !!CID && RUNS && !viewing;
+	function drawTables() {
+		const step = document.getElementById('mg-tables-step'), box = document.getElementById('mg-table-list');
+		if (!step || !box) return;
+		const row = tablesRow();
+		step.hidden = !row && !mayTables();
+		box.classList.toggle('is-editable', mayTables());
+		if (row) box.replaceChildren(row);
+		else box.replaceChildren(node('h3', 'mg-entity-head mg-tables-head', 'Tables'), node('p', 'mg-matches-none', 'No tables yet. Tap to set the tables in use.'));
+	}
+	const tableList = document.getElementById('mg-table-list');   // none on a page without the tables' card
+	if (tableList) tableList.addEventListener('click', (e) => {
+		if (e.target.closest('a, input, select')) return;
+		const one = e.target.closest('.mg-table-box');
+		tablesCard(one ? Number(one.dataset.table) : null);   // nothing for whoever may not set them (a table's own tap opens its match)
+	});
+	// The Tables card (UV, 5 Dec: "Clicking on the card will open the pop-up to
+	// set tables for the tournament and to make edits as needed"; "The Tables
+	// card should also let me change each table's match"): a row a table, its
+	// match chosen from those ready for a table, or Free (that match then held
+	// with no table), each change kept at once as the match card's table row
+	// (setTable, which asks before taking a table another match has); at its
+	// foot, Tables in use on a screen of its own with its own Save (the live
+	// Tables page's words, at the first venue listed, "1-8" or "1-6, 9"; moved
+	// from the Venues card, UV, 5 Dec), so the card's at-once rows never sit
+	// beside a Save, as the Confirmed card's Entry settings (Claude's).
+	// A tap on one table (only) opens it alone, its row and nothing else (UV,
+	// 5 Dec: "clicking on an individual table should show me options for that
+	// table only. clicking in empty space can open as you have it now")
+	function tablesCard(only) {
+		if (!mayTables()) return;
+		ensureCard();
+		openCard(only ? 'Table ' + only : 'Tables', tablesPage(only), null);
+	}
+	function tablesPage(only) {
+		const page = div(''), list = only ? [only] : tablesOf(), use = tableBusy();
+		const ready = [...SRC.keys()].filter(tableable);
+		const state = (mk) => (playingMatch(mk) ? ' (playing)' : finishedMatch(mk) ? ' (played)' : '');
+		if (!list.length) page.append(node('p', 'mg-run-line', 'No tables in use yet.'));
+		for (const n of list) {
+			const on = use.get(n) || '';
+			const field = div('<div class="field mg-table-pick"><label for="mg-table-' + n + '">Table ' + n + '</label><select id="mg-table-' + n + '"></select></div>');
+			const pick = field.querySelector('select');
+			pick.append(new Option('Free', ''));
+			for (const mk of ready) pick.append(new Option(pairSaid(mk) + ' · ' + (SRC.get(mk).title || '').split(' · ')[0] + state(mk), mk, false, mk === on));
+			pick.value = on;
+			pick.addEventListener('change', () => {
+				const to = pick.value;
+				const done = to ? setTable(to, n, cardEls.status) : setTable(on, 'none', cardEls.status);
+				Promise.resolve(done).then((ok) => { if (TDCCard.dlg && TDCCard.dlg.open) TDCCard.swap(tablesPage(only)); if (ok) TDC.status(cardEls.status, to ? 'Table ' + n + ': ' + pairSaid(to) + '.' : 'Table ' + n + ' freed.', 'success'); });
+			});
+			page.append(field.firstElementChild);
+		}
+		if (only) return page;
+		const open = node('button', 'mg-entry mg-entry-settings');
+		open.type = 'button';
+		open.dataset.noDots = '';
+		open.append(node('span', 'person-name', 'Tables in use'), node('span', 'person-sub', list.length ? formatTables(list) : 'None yet'));
+		open.addEventListener('click', () => turnCard('Tables in use', tablesInUsePage(), 1));
+		page.append(open);
+		return page;
+	}
+	function tablesInUsePage() {
+		const page = div('<div class="field"><label for="mg-tables">Tables in use</label><input type="text" id="mg-tables" inputmode="numeric" autocomplete="off" placeholder="1-8">' +
+			'<div class="hint">At the first venue listed, as 1-8 or 1-6, 9. Each match is given the first free table once both its players are known.</div></div>');
+		const tablesIn = page.querySelector('#mg-tables');
+		tablesIn.value = formatTables(tablesOf());
+		const back = () => turnCard('Tables', tablesPage(), -1);
+		page.tdcBack = back;
+		page.tdcSave = () => {
+			const t = parseTables(tablesIn.value);
+			if (t.error) { TDC.status(cardEls.status, t.error, ''); return false; }
+			if (t.list.length && !event.venues.length) { TDC.status(cardEls.status, 'Tables belong to a venue, and this tournament is not played at one yet. Choose where it is played on the Venues card first.', ''); return false; }
+			return commit({ tables: t.list }, cardEls.status).then((ok) => {
+				if (!ok) return false;
+				back();
+				TDC.status(cardEls.status, 'Tables in use saved.', 'success');
+				return false;   // the card stays, back on its tables
+			});
+		};
+		return page;
+	}
+	// The tables, in their own card under the draw (drawTables; UV, 5 Dec: "add a section below the
+	// bracket. Each table will be the table outline we use for hero animation.
+	// Tables should be sized to fit in a row where possible and the table
+	// outlines don't need to be big"; a strip of boxes above it until then): each
+	// table the hero's outline, upright (UV, 5 Dec: "Rotate the tables so they are
+	// vertical rather than horizontal"), small (TDCSportIcons.svg, tight), its
+	// number on the bed and its two players under, a line each; a free one's
+	// outline grey (UV, 5 Dec: "Where a table is free, show with grey outline
+	// instead of green"); a tap as drawTables says; a match dragged onto one
+	// put on it (setTable), as before; under them what is free and how many wait
+	function tablesRow() {
 		const list = tablesOf();
-		if (!DRAWN || !list.length) return null;
-		const use = tableUse(), box = node('div', 'mg-tables');
+		if (!list.length) return null;
+		const use = tableBusy(), held = tableUse(), box = node('div', 'mg-tables');
 		const row = node('div', 'mg-tables-row');
 		for (const n of list) {
 			const mk = use.get(n), b = node('button', 'mg-table-box' + (mk ? (playingMatch(mk) ? ' is-playing' : ' is-ready') : ' is-free'));
 			b.type = 'button';
 			b.dataset.noDots = '';
 			b.dataset.table = String(n);
-			b.append(node('span', 'mg-table-no', String(n)), node('span', 'mg-table-on', mk ? pairSaid(mk) : 'Free'));
-			b.setAttribute('aria-label', 'Table ' + n + ': ' + (mk ? pairSaid(mk) + (playingMatch(mk) ? ', playing' : ', ready') + '. Open the match' : 'free'));
-			if (mk) b.addEventListener('click', () => matchCard(mk));
+			const felt = node('span', 'mg-table-felt');
+			felt.innerHTML = TDCSportIcons.svg('cue_sports', { tight: true });
+			felt.append(node('span', 'mg-table-no', String(n)));
+			const on = node('span', 'mg-table-on');
+			if (mk) for (const x of sidesOf(mk)) on.append(node('span', '', sideSaid(x)));
+			else on.textContent = 'Free';
+			b.append(felt, on);
+			b.setAttribute('aria-label', 'Table ' + n + ': ' + (mk ? pairSaid(mk) + (playingMatch(mk) ? ', playing' : ', ready') : 'free') + (mayTables() ? '. Manage the tables' : mk ? '. Open the match' : ''));
+			if (mk) b.addEventListener('click', () => { if (!mayTables()) matchCard(mk); });   // whoever may set them: the card's tap, the Tables card
 			row.append(b);
 		}
-		const waiting = [...SRC.keys()].filter((mk) => holdsTable(mk) && tableSet()[mk] !== 'none' && (tableOf(mk) == null || use.get(tableOf(mk)) !== mk)).length;
+		const waiting = [...SRC.keys()].filter((mk) => holdsTable(mk) && tableSet()[mk] !== 'none' && (tableOf(mk) == null || held.get(tableOf(mk)) !== mk)).length;
 		const free = list.filter((n) => !use.has(n));
-		box.append(row, node('p', 'hint mg-tables-line', 'Free now: ' + (free.length ? formatTables(free) : 'none') + ' · Waiting for a table: ' + waiting));
+		box.append(node('h3', 'mg-entity-head mg-tables-head', 'Tables'), row, node('p', 'hint mg-tables-line', 'Free now: ' + (free.length ? formatTables(free) : 'none') + ' · Waiting for a table: ' + waiting));
 		return box;
 	}
 	// The result kept for a match, while the same two are in it
@@ -4384,7 +4563,7 @@
 		// Its table (UV, 4 Dec), kept at once: where it stands in words, then
 		// Auto, No table and each table in use (tdc_set_fixture_table)
 		if (tablesOf().length || tableSet()[mk] !== undefined) {
-			const set = tableSet()[mk], use = tableUse(), list = tablesOf().slice();
+			const set = tableSet()[mk], use = tableBusy(), list = tablesOf().slice();
 			if (Number.isInteger(set) && !list.includes(set)) list.push(set);
 			const tbl = div('<div class="mg-mc-label">Table</div><p class="hint mg-mc-table-line"></p><div class="mg-sizes mg-mc-tables"></div>');
 			tbl.className = 'mg-mc-table';
@@ -4560,7 +4739,7 @@
 		// only player out of their match (Claude's: a match left with nobody)
 		function targetAt(x, y) {
 			const hit = document.elementFromPoint(x, y);
-			const table = hit && hit.closest('#mg-matches .mg-table-box');   // a match onto a table
+			const table = hit && hit.closest('#mg-table-list .mg-table-box');   // a match onto a table
 			if (table) return drag.row.dataset.mk ? table : null;
 			const row = hit && hit.closest('#mg-matches .mg-side[data-mk]');
 			if (!row || row === drag.row) return null;
@@ -4680,6 +4859,8 @@
 		try {
 			drawMatches();
 			if (standingsNow()) drawLists();   // the standings follow every result
+			drawTables();
+			showFocus();
 		}
 		catch (e) { TDC.error(AREA, 'the match settings could not be drawn.', e, statusEl); }
 	}

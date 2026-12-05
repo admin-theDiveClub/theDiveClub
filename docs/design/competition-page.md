@@ -10,12 +10,12 @@ Marked **UV** where UV decided, *Claude's* where Claude proposed and UV has not 
 
 | | |
 |---|---|
-| **Goal** | `/competition/?c=<id>` does what `/sandbox/manage/create/` does, on the real database, with no errors (UV, 4 Dec: "implemented as we designed. If that means re-implementing all functions, then so be it. The page should be clean, no errors"). With no id, a blank tournament. **Not linked from anywhere** until UV says (UV, 4 Dec) |
+| **Goal** | `/competition/?c=<id>` does what `/sandbox/manage/create/` does, on the real database, with no errors (UV, 4 Dec: "implemented as we designed. If that means re-implementing all functions, then so be it. The page should be clean, no errors"). With no id, a blank tournament. **Not linked from anywhere** until UV says (UV, 4 Dec); **linked 5 Dec**: every old address forwards to it (UV; `docs/systems/competition.md`) |
 | **The spec** | The sandbox's behaviour, DECISIONS 3–4 Dec, `in-place-editing.md` §2, UV's ui-list items. Where the sandbox shows nothing (who may do what, refusals, notifications, credits), today's live behaviour |
 | **Porting** (UV, 4 Dec) | The drawing is ported into shared parts. The rules the sandbox fakes in the browser go into the database, which decides: the page draws what the server returns and reads again after every write (CLAUDE.md §5.6) |
 | **Database** | **UV, 5 Dec: "finish the full port please. My new UI but all functionality working with the live DB"**: the page calls the live `tdc_` functions today's tournament pages call (`docs/systems/competition.md` has the table), so both pages work on the same tournaments. A new function only where the design needs a rule the live database has none for (§8.0 c). Was (*Claude's*, 4 Dec): new functions under the design's names |
 | **Kept** | Frames are the only record; writes through `tdc_` functions; one place per permission (`private.tdc_can_run_tournament` extended, never repeated); a setting defined once (`TDCCompetitionDef`); every new player-referencing table added to `private.tdc_merge_players` |
-| **Not in this plan** | Linking the page; redirects (`competitions.md` §11.2); the poster, follow, TV and my-match pages; leagues on the page; Swiss (off, UV 4 Dec); the collapsed banner; charging fees; deleting the old pages and functions (RD1 step 7) |
+| **Not in this plan** | Linking the page; redirects (`competitions.md` §11.2) (both done 5 Dec at UV's word, outside the steps); the poster, follow, TV and my-match pages; leagues on the page; Swiss (off, UV 4 Dec); the collapsed banner; charging fees; deleting the old pages and functions (RD1 step 7) |
 
 ## 2. The process
 
@@ -50,7 +50,7 @@ Marked **UV** where UV decided, *Claude's* where Claude proposed and UV has not 
 |---|---|---|---|
 | `tdc_create_competition` | `tdc_create_tournament` | A named draft; no draw until Shuffle and fill; Paid always confirms | 2 |
 | `tdc_update_competition`, `tdc_update_stage`, `tdc_set_competition_status` | `tdc_update_tournament`, `tdc_set_format_options`, recurring, status | Changing the format clears the draw and every score, after a warning (no lock); matches starting on their own a setting | 2–3 |
-| Venues and tables, picture, officials, short code | today's (officials keep their names) | Tables on the Venues card | 2 |
+| Venues and tables, picture, officials, short code | today's (officials keep their names) | Tables on their own card under the draw since 5 Dec (UV), first on the Venues card | 2 |
 | `tdc_delete_competition`, `tdc_next_competition` | `tdc_delete_tournament`, `tdc_next_tournament` | The next one a week on, settings and officials carried, nobody entered | 2, 11 |
 | `tdc_add_entry`, `tdc_add_walk_in_entries`, `tdc_set_entry`, `tdc_remove_entry`, `tdc_enter`, `tdc_withdraw` | today's entrant writers | Pasted walk-ins to Interested; Paid moves an entry to Confirmed, and leaving Confirmed takes Paid off; Remove deletes outright | 4 |
 | Buy-ins, connect requests | today's, kept | On the player's card | 4 |
@@ -173,7 +173,7 @@ Abbreviations: TM `tournament-manage.js`, TP `tournament-poster.js`, TS `tournam
 | A card the players sent in (Q30) | Publish approves it; Send back and Use the frames kept, as the live card | left out |
 | The lag | changed to the other player, not cleared, as live | cleared by a second tap |
 | Start the round | no question, as the sandbox | live asks first |
-| Matches off the draw | not shown yet (the old draw page puts them back) | — |
+| Matches off the draw | on Run the draw's card, each put back or deleted, as the old draw page did | — |
 | Swiss (Q4) | shown as Swiss; Run the draw says it is run on the old draw page | — |
 
 **(b) Where an earlier UV decision meets one of Claude's details on the sandbox:** the UV decision is built (CLAUDE.md §1), listed so UV can overturn it.
@@ -218,7 +218,7 @@ Abbreviations: TM `tournament-manage.js`, TP `tournament-poster.js`, TS `tournam
 | B26 | The month calendar: from Monday, arrows, today underlined, the chosen day green | `whenCard` 570 | UV | a date-time field | Differs | client | 2 |
 | B27 | The date field and the time; a time with no day "Choose the day first."; both empty clears | 575–636 | UV | the start time only | Differs (Q6) | a day and an optional time | 2 |
 | B28 | Venues: the venue picker, in the order added, the live hint | `venueCard` 641 | UV | the same picker | Same, its own Save | `tdc_set_competition_venues` | 2 |
-| B29 | Tables in use on the Venues card ("1-8", commas, 1–999, 99 at most), refused with no venue | 646, `parseTables` 3834 | UV (one field *Claude's*) | on the draw; commas or spaces; emptying venues keeps tables | Differs | venues and tables in one Save, both or neither | 2 |
+| B29 | Tables in use, on the Tables card since 5 Dec (UV; on the Venues card until then) ("1-8", commas, 1–999, 99 at most), refused with no venue | 646, `parseTables` 3834 | UV (one field *Claude's*) | on the draw; commas or spaces; emptying venues keeps tables | Differs | venues and tables in one Save, both or neither | 2 |
 | B30 | Co-ordinators: by role, a line between, picture or initials, role | `whoCard` 709 | UV | one list, initials | Differs | officials with pictures | 2 |
 | B31 | A cross removes at once, anyone, the only director and yourself too | 729 | UV | asks; the only director of a tournament played nowhere refused | Differs (Q7) | `tdc_remove_competition_role`, its refusal shown | 2 |
 | B32 | The role drop-down, no title, "Director"; on Director while there is none | 802 | UV | on Referee; "Tournament director" | Differs | client | 2 |
@@ -283,7 +283,7 @@ Abbreviations: TM `tournament-manage.js`, TP `tournament-poster.js`, TS `tournam
 | P5 | A team's row: its picture or the shield, its name or "A & B", its players grey | `teamFace` 1532 | UV | none | Missing | entity shape | 5 |
 | P6 | **Paid as a tick on the picture, for everyone** | 1549 | UV | private to runners | Differs (Q14) | — | 4 |
 | P7 | The rating kept on the entry when added | `makePerson` 2115 | *Claude's* | — | Breaks CLAUDE.md §5.1 | counted on read, never stored | 4 |
-| P8 | Compact switch: pictures and ratings only; kept in the browser; hidden under standings | `viewSwitch` 1641 | UV (kept *Claude's*) | none | Missing | client | 4 |
+| P8 | Compact switch: pictures and ratings only; kept in the browser; over the standings too, the table set aside for its players in columns (UV, 5 Dec) | `viewSwitch` 1641 | UV (kept *Claude's*) | none | Missing | client | 4 |
 | P9 | No entry button when "I add everybody myself" | `entryRow` 1680 | UV | the same | Same | — | 4 |
 | P10 | "I'm interested", its second line the fee and places left, or Full | 1696 | UV (second line *Claude's*) | the same button | Differs | `tdc_enter` | 4 |
 | P11 | Self-confirm: Confirm my entry first, I'm interested second | 1695 | UV | the same | Same | `tdc_enter`, `tdc_confirm_entry` | 4 |
@@ -338,7 +338,7 @@ Abbreviations: TM `tournament-manage.js`, TP `tournament-poster.js`, TS `tournam
 
 | # | Behaviour | Sandbox | Whose | Today | Verdict | Function | Step |
 |---|---|---|---|---|---|---|---|
-| D1 | The draw in a full-width card under the players, every format; the tables strip above | `drawMatches` 3594 | UV | the Draw tab, a page of its own | Differs | `tdc_stage_view` | 6 |
+| D1 | The draw in a full-width card under the players, every format; the tables under it (UV, 5 Dec) | `drawMatches` 3594 | UV | the Draw tab, a page of its own | Differs | `tdc_stage_view` | 6 |
 | D2 | **The bracket's shape for the confirmed shown before anything is filled** | `confirmedSides` 2911 | UV | made by itself at the second confirmation; "No draw yet" before | Differs | no draw made by itself; rules set on the shape kept with no fixtures (D49) | 6 |
 | D3 | Size: the next power of two; the Final alone until a third confirms; a double at least 4 | `koSize` 3072 | UV | the same minimum; no draw under 2 | Same; a Final drawn under 2 | client | 6 |
 | D4 | Byes against the top seeds, on the standard sheet | `drawSheet` 2916 | live | `private.tdc_bracket_order` | Same | — | 6 |
@@ -394,7 +394,7 @@ Abbreviations: TM `tournament-manage.js`, TP `tournament-poster.js`, TS `tournam
 | D54 | Handing out: kept while in use; one set in advance takes its table back; the first free table to each waiting match | `assignTables` 3877 | UV ("live") | `private.tdc_assign_tables`, by round number | Differs in order: **today's order kept** | in progression, never from the page | 6 |
 | D55 | "Table n" on every box, for everybody ("set in advance", "Waiting for table n", "Waiting for a table") | `boxTable` 3905 | UV | only while ready; none signed out | Differs | tables in the public read | 6 |
 | D56 | The card's table line and choices (Auto, No table, each table "in use" or "set for SF 1"); a swap asked | `cardTable` 3914, `setTable` 3928 | UV | the same, and "Another table…" | Differs (Q22) | `tdc_set_fixture_table` | 6 |
-| D57 | **The tables strip**: a box per table, a tap opens its match, a match dropped on one goes on it; "Free now … · Waiting for a table: n" | `tablesStrip` 3952 | *Claude's*, UV accepted | the summary line only | Missing | the stage read | 6 |
+| D57 | **The tables**, a card of their own under the draw since 5 Dec, each a small upright outline of the hero's table, a tap opening the Tables card (UV: a strip of boxes above it until then); a match dropped on one goes on it; "Free now … · Waiting for a table: n" | `tablesRow` | *Claude's*, UV accepted; placed and drawn by UV | the summary line only | Missing | the stage read | 6 |
 
 **The draw's shape against today's generators:** the same sheet and byes, the same losers' side (drops, crossing, home and away, late byes), the same third place, round robin (circle method, meetings) and groups (count, snake, minimum, qualifier order). Different: the sandbox has no seeds (Q21); a resized draw keeps its order (today it is remade by seed); shuffling re-lays the whole sheet (Q23); byes shown beside a real match; the reset's sides; the Plate; ranking and filling groups (Q33, D39); rules keyed from the final (D51).
 

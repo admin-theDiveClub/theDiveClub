@@ -13,7 +13,7 @@
 	const AREA = 'My match';
 	const status = document.getElementById('page-status');
 	const tournamentId = new URLSearchParams(location.search).get('t');
-	const drawUrl = '/tournaments/bracket/?t=' + encodeURIComponent(tournamentId || '');
+	const drawUrl = '/competition/?c=' + encodeURIComponent(tournamentId || '');   // the tournament page (UV, 5 Dec)
 	// Anyone signed out or not in this tournament: the draw on Rounds (UV, 2 Dec:
 	// "Let the QR code take you to the rounds view instead of bracket when you
 	// are not in the tournament or signed in"). Until then a signed-out scan

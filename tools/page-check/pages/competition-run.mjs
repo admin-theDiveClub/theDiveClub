@@ -66,9 +66,20 @@ export default {
 			set(input, 'Dive');
 			const hit = await until(() => [...$$('#mg-venues .pick-result')].find((b) => /Dive Club/.test(b.textContent))); if (!hit) return 'The Dive Club was not offered';
 			hit.click();
-			set('#mg-tables', '1-4');
 			e = await save(); if (e) return e;
-			return /The Dive Club/.test(banner()) ? null : 'the banner says ' + banner();`),
+			if (!/The Dive Club/.test(banner())) return 'the banner says ' + banner();
+			// The tables, on their own card under the draw (UV, 5 Dec)
+			const tc = await until(() => { const s = $('#mg-tables-step'); return s && !s.hidden ? $('#mg-table-list') : null; }); if (!tc) return 'no tables card for the director';
+			if (!/No tables yet/.test(tc.textContent)) return 'the tables card says ' + tc.textContent;
+			tc.click();
+			if (!(await until(() => card() && button('Tables in use', card())))) return 'the Tables card did not open';
+			button('Tables in use', card()).click();
+			if (!(await until(() => card() && card().querySelector('#mg-tables')))) return 'Tables in use did not open';
+			set('#mg-tables', '1-4');
+			pressSave(); await quiet();
+			if (!(await until(() => card() && card().querySelector('#mg-table-4')))) return 'not back on the tables: ' + said();
+			await close();
+			return (await until(() => $$('#mg-table-list .mg-table-box').length === 4)) ? null : 'the tables card shows ' + $$('#mg-table-list .mg-table-box').length + ' tables';`),
 		step('a referee added', `
 			let e = await part('.mg-directors'); if (e) return e;
 			if (!(await until(() => $('#mg-official-role') && $('#mg-official-role').options.length))) return 'the roles never came';
@@ -218,6 +229,41 @@ export default {
 			if (!(await until(() => card() && /Table 2/.test(card().querySelector('.mg-mc-table-line').textContent)))) return 'the card says ' + (card() ? card().querySelector('.mg-mc-table-line').textContent : 'nothing') + ' ' + said();
 			await close();
 			return null;`),
+		step('the tables in their own card under the draw, in a row', `
+			const step = $('#mg-tables-step'), sec = step && !step.hidden ? step.querySelector('.mg-tables') : null; if (!sec) return 'no tables card';
+			if (!($('#mg-matches-step').compareDocumentPosition(step) & Node.DOCUMENT_POSITION_FOLLOWING)) return 'the tables card is not under the draw';
+			if ($('#mg-matches .mg-table-box')) return 'tables still inside the draw';
+			const t = [...sec.querySelectorAll('.mg-table-box')]; if (t.length !== 4) return t.length + ' tables, not 4';
+			if (t.some((b) => !b.querySelector('svg.sport-icon'))) return 'a table without its outline';
+			if (new Set(t.map((b) => Math.round(b.getBoundingClientRect().top))).size !== 1) return 'the tables are not in one row';
+			const two = t.find((b) => b.dataset.table === '2'); if (!two || two.classList.contains('is-free')) return 'table 2 is not taken';
+			return null;`),
+		step('table 2 freed on the Tables card, then its match put back', `
+			const two = () => $('#mg-table-list .mg-table-box[data-table="2"]');
+			const onTwo = () => { const p = card() && card().querySelector('#mg-table-2'); return p ? p.value : null; };
+			two().click();
+			if (!(await until(() => card() && card().querySelector('#mg-table-2')))) return 'the Tables card did not open from a table';
+			const mk = onTwo(); if (!mk) return 'table 2 shows no match on the card';
+			set('#mg-table-2', ''); await quiet();
+			// Freed, the table goes to the next match waiting for one, if any (the handout)
+			if (!(await until(() => onTwo() !== null && onTwo() !== mk))) return 'the match stayed on table 2: ' + said();
+			set('#mg-table-2', mk); await quiet();
+			if (!(await until(() => onTwo() === mk))) return 'the match did not go back on table 2: ' + said();
+			await close();
+			return null;`),
+		step('a finished match given a table afterwards', `
+			const done = [...$$('#mg-matches .mg-match.has-sides')].find((b) => b.querySelector('.mg-side.is-lost') && b.querySelector('.mg-side-score.is-won'));
+			if (!done) return 'no finished match';
+			const who = [...done.querySelectorAll('.mg-side-name')].map((x) => x.textContent.trim());
+			done.click();
+			if (!(await until(() => card() && card().querySelector('.mg-mc-tables')))) return 'the finished match offers no tables';
+			const b = [...card().querySelectorAll('.mg-mc-tables button')].find((x) => /^3/.test(x.textContent)); if (!b) return 'no table 3 on the finished match';
+			b.click();
+			await quiet();
+			if (!(await until(() => card() && /Played on table 3/.test(card().querySelector('.mg-mc-table-line').textContent)))) return 'the card says ' + (card() ? card().querySelector('.mg-mc-table-line').textContent : 'nothing') + ' ' + said();
+			await close();
+			const three = $('#mg-table-list .mg-table-box[data-table="3"] .mg-table-on');
+			return three && !who.every((n) => three.textContent.includes(n)) ? null : 'table 3 shows the finished match as playing on it';`),
 		step('a round’s own rule: race to 3', `
 			const head = [...$$('#mg-matches .mg-round-head')].find((h) => /Semi/.test(h.textContent)); if (!head) return 'no Semi-finals heading';
 			head.click();
@@ -228,6 +274,20 @@ export default {
 			const now = [...$$('#mg-matches .mg-round-head')].find((h) => /Semi/.test(h.textContent));
 			return /Race to 3/.test(now.textContent) ? null : 'the heading says ' + now.textContent;`),
 		// The standings, once under way
+		step('the compact switch over the standings', `
+			const v = $('#mg-entities > .mg-entity-view'); if (!v || v.hidden || !v.getClientRects().length) return 'no compact switch over the standings';
+			$('#mg-compact').click();
+			if (!(await until(() => !$('.mg-standings-table') && $$('.mg-standings-list > li[data-key] .mg-entity-display').length))) return 'the compact view did not set the table aside for the players';
+			$('#mg-compact').click();
+			if (!(await until(() => $$('.mg-standings-table tbody tr[data-key]').length))) return 'the table did not come back';
+			return null;`),
+		step('a player put in focus and out', `
+			const row = $('.mg-standings-table tbody tr[data-key]'); if (!row) return 'no standings row';
+			row.click();
+			if (!(await until(() => $('#mg-matches.is-focused') && $$('#mg-matches .mg-match.is-focus').length))) return 'their matches are not in focus';
+			$('.mg-standings-head').click();
+			if (!(await until(() => !$('.is-focused')))) return 'the focus did not end';
+			return null;`),
 		step('a standings column added and removed', `
 			const st = $('.mg-standings'); if (!st) return 'no standings while under way';
 			st.querySelector('.mg-standings-head').click();

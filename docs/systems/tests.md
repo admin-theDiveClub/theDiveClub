@@ -58,17 +58,18 @@ A difference left after `--tolerance 24` is looked at, not explained away: on 4 
 | Page file | Covers |
 |---|---|
 | `sandbox-create` | The create sandbox, signed out: every banner part and tile opens its card. The look the real page is compared with |
-| `tournament-bracket` | Today's tournament page with the seeded tournament, as all three: proves the switch, the seed and signing in |
+| `tournament-bracket` | The old tournament page's address since 5 Dec: it forwards to `/competition/?c=` with the seeded tournament's id, `&mode=rounds` kept (the draw on Rounds), as all three; proves the local switch, the seed and signing in survive a forward |
+| `tournament-tv` | The old draw page in the TV's frame (`&tv=1`): the one visit that does not forward, as the director and signed out |
 | `sandbox-index` | `/sandbox/`, drawn by the create sandbox's script: the banner open |
 | `sandbox-create-entries` | The create sandbox from the state `sandbox-entries`: the two lists, a list's card, the compact view |
-| `sandbox-create-underway` | From `sandbox-underway`: the standings across the card's width, the knocked out grey, a match's summary, the standings' card |
+| `sandbox-create-underway` | From `sandbox-underway`: the standings across the card's width, the knocked out grey, rows no taller than a picture needs, the names' colours (in, playing, out), the compact switch above their heading (the players in columns, the knocked out grey), a player in focus and out of it (a second tap, a tap beside), the tables in their own card under the draw (upright, in one row, a free one grey, a tap on a table or beside them opening the Tables card; the state has tables 1 to 4), a card's table under the card, a match's summary, the standings' card |
 | `sandbox-create-import` | The create sandbox loading a real tournament (`?from=`, the seed's filled one on the local copy), as its director; signed out, the sign-in card |
 | `sandbox-manage` | The Manage sandbox: its icons, then the pool table's banner |
 | `sandbox-outstanding` | The outstanding page, the whole page in one screenshot (run it at `--widths 1280`) |
 | `competition` | The tournament page (`docs/systems/competition.md`) with the seed's first tournament (every part empty), as all three; grows with each step of `docs/design/competition-page.md` |
 | `competition-full` | The same with the seed's second (every part filled, visible to the public), as all three: who may change what (the director's taps open cards; anyone else's open only the QR and a match's summary) |
 | `competition-missing` | No `?c=` (a new tournament: its labels, its name's card; signed out, a sign-in), and the error paths: an id no tournament has, an id that is not one; each message checked, nothing else allowed |
-| `competition-run` | A tournament made from the blank page and every write made through the page, as its director at 420px: the banner's cards, the tiles, players and walk-ins, Paid, entry settings, the draw run, a match scored and published (the winner moving on), a walkover and its undo, a table, a round's rule, a standings column, the status, Make the next one and History. Makes new tournaments each run |
+| `competition-run` | A tournament made from the blank page and every write made through the page, as its director at 420px: the banner's cards, the tiles, players and walk-ins, Paid, entry settings, the draw run, a match scored and published (the winner moving on), a walkover and its undo, a table, the tables set on their card and shown under the draw, table 2 freed and its match put back on the Tables card, a finished match given a table afterwards, a round's rule, the compact standings, a player in focus, a standings column, the status, Make the next one and History. Makes new tournaments each run |
 | `competition-formats` | Double elimination, round robin and groups then knockout, each made in the database and played through on the page: every fixture laid out, the Rounds view, the losers' side filling, the tables' points, the knockout made from the groups |
 | `competition-look` | The page whole, the Run the draw card and a match's card, as the director, for looking at; no writes |
 

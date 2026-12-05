@@ -1,14 +1,20 @@
-// Today's tournament page (/tournaments/bracket/) on the local copy, with the
-// seeded tournament: proves the local-database switch, the seed and signing
-// in, as the director, a player and signed out. Kept until the switch to
-// /competition/ as the old page's behaviour to compare against.
+// The old tournament page's address (/tournaments/bracket/) since the switch
+// to /competition/ (UV, 5 Dec): it forwards with the tournament's id, the tab
+// dropped and &mode=rounds kept (the draw opening on Rounds), as the director,
+// a player and signed out.
+// tournament-tv.mjs checks the one use left, the TV's frame (&tv=1).
+
+const onNewPage = "location.pathname === '/competition/' && (!!document.querySelector('.mg-sport.is-banner') || /Sign in to see/.test((document.getElementById('mg-status') || {}).textContent || ''))";
 
 export default {
-	path: (seed) => '/tournaments/bracket/?t=' + seed.tournament_id,
+	path: (seed) => '/tournaments/bracket/?t=' + seed.tournament_id + '&tab=entrants&mode=rounds',
 	db: 'local',
 	as: ['director', 'player', 'signed-out'],
-	ready: "/page check|log in/i.test(document.body.innerText)",
-	steps: [
+	ready: onNewPage,
+	steps: (seed, visitor) => [
+		{ name: 'forwarded with the id and Rounds', eval: '(() => location.search === ' + JSON.stringify('?c=' + seed.tournament_id + '&mode=rounds') + ' ? null : "landed on " + location.href)()' },
 		{ name: 'local database flag shown', expect: '.tdc-local-db' }
-	]
+	].concat(visitor === 'signed-out' ? [] : [
+		{ name: 'the draw on Rounds', eval: '(() => { const b = document.getElementById("mg-rounds-view"); return !b ? "no Rounds switch" : b.checked ? null : "the bracket shows"; })()' }
+	])
 };

@@ -3,10 +3,10 @@ title: Entrants
 permalink: /tournaments/manage/index.html
 ---
 {% comment %}
-	Entrants is a tab of the tournament's one page since 5 Nov (UV). This
-	address is kept for links, bookmarks and notifications already sent, and
-	forwards to the tab with everything else in the address kept, as the old
-	league addresses do (leagues/manage/index.html).
+	The old Entrants address, kept for links, bookmarks and notifications
+	already sent. Since 5 Dec it forwards to the tournament page,
+	/competition/?c=<id> (UV: every old address forwards), or to the list with
+	no id.
 {% endcomment %}
 <!doctype html>
 <html lang="en">
@@ -20,10 +20,8 @@ permalink: /tournaments/manage/index.html
 	<title>Entrants — The Dive Club</title>
 	<script>
 		(() => {
-			const u = new URL('/tournaments/bracket/', location.origin);
-			new URLSearchParams(location.search).forEach((v, k) => u.searchParams.set(k, v));
-			u.searchParams.set('tab', 'entrants');
-			location.replace(u);
+			const t = new URLSearchParams(location.search).get('t');
+			location.replace(t ? '/competition/?c=' + encodeURIComponent(t) : '/tournaments/');
 		})();
 	</script>
 </head>

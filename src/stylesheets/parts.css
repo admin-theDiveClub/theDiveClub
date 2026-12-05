@@ -1094,48 +1094,70 @@
 .mg-round-matches { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--text-muted); }
 .mg-round-matches .mg-official { margin-bottom: var(--space-2); }
 .mg-pair.is-added { margin-top: var(--space-3); }
-/* Tables (sandbox-create.js, tablesStrip, boxTable; UV, 4 Dec): above the draw a
-   box for each table, its number large and what is on it under, free ones grey;
-   a match dropped on one goes onto it. On a match's box its table, in the
-   warning yellow the live draw gives it (bracket.css, .bracket-table). */
-.mg-tables { margin: 0 0 var(--space-4); }
-.mg-tables-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: var(--space-2); }
-.mg-matches button.mg-table-box {
+/* Tables (sandbox-create.js, boxTable; UV, 4 Dec): on a match's box its table,
+   in the warning yellow the live draw gives it (bracket.css, .bracket-table).
+   Under the draw, in a card of their own (drawTables, tablesRow; UV, 5 Dec; a
+   tap beside a table opening the Tables card), the tables, each a small
+   outline of the hero's table upright (sport-icons.css's lines), as many to a
+   row as fit at 3rem to 4rem wide; its number on the bed, its two players
+   under, a line each; a free one's outline grey; a match dropped on one goes
+   onto it. A match card's table sits just under the card (UV, 5 Dec: "Let
+   table label on bracket cards sit outside the card (just below)"): while any
+   card has one, every place in the bracket gets the same room above and
+   below (so the lines still meet each card's middle), and a list's cards
+   stand further apart. */
+.mg-tables-card { box-sizing: border-box; padding: var(--space-4); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }   /* a card as the draw's (.mg-matches) */
+.mg-tables-card.is-editable { cursor: pointer; }
+.mg-tables-head { margin: 0 0 var(--space-3); text-align: center; }
+.mg-tables-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+.mg-tables-card button.mg-table-box {
+	flex: 1 1 0;
 	display: flex;
 	flex-direction: column;
-	align-items: flex-start;
-	gap: 0.1rem;
-	min-width: 0;
+	align-items: stretch;
+	gap: var(--space-1);
+	min-width: 3rem;
+	max-width: 4rem;
 	height: auto;
 	min-height: 0;
 	margin: 0;
-	padding: var(--space-2);
-	border: 1px solid var(--text-muted);
-	border-radius: var(--radius-sm);
+	padding: 0;
+	border: 0;
+	border-radius: 0;
 	background: none;
 	box-shadow: none;
 	color: var(--text-primary);
 	font: inherit;
-	text-align: left;
+	text-align: center;
 	cursor: pointer;
 }
+.mg-table-felt { position: relative; display: block; border-radius: var(--radius-sm); }
+.mg-table-felt .sport-icon { width: 100%; height: auto; }
+.mg-table-no { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1rem; font-weight: 700; line-height: 1; }
+.mg-table-on { display: block; font-size: 0.7rem; line-height: 1.3; }
+.mg-table-on > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mg-table-box.is-free { color: var(--text-muted); cursor: default; }
-.mg-table-box.is-playing { border-color: var(--color-primary); }
-.mg-table-box.is-drop { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.mg-table-no { font-size: 1.25rem; font-weight: 700; line-height: 1; }
-.mg-table-on { max-width: 100%; overflow: hidden; font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
-.mg-tables-line { margin: var(--space-2) 0 0; }
-.mg-match-table { display: block; flex-basis: 100%; order: 9; padding-top: 0.15rem; color: var(--color-warning); font-size: 0.7rem; text-align: center; }
+.mg-table-box.is-free .sport-icon .si-edge { stroke: var(--text-muted); }
+.mg-table-box.is-playing .mg-table-no { color: var(--color-warning); }
+.mg-table-box.is-drop .mg-table-felt { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.mg-tables-line { margin: var(--space-2) 0 0; text-align: center; }
+:is(.tdc-card, .cc) button.mg-match.has-sides { position: relative; overflow: visible; }
+.mg-match-table { position: absolute; top: 100%; left: 0; right: 0; padding-top: 0.15rem; color: var(--color-warning); font-size: 0.7rem; line-height: 1.2; text-align: center; white-space: nowrap; pointer-events: none; }
+.mg-matches.has-table-labels .mg-slot { padding: 0.8rem 0; }
+.mg-matches.has-table-labels .mg-slot.is-gone { min-height: calc(2.25rem + 1.6rem); }
+.mg-matches.has-table-labels .mg-rounds-round { row-gap: 1.25rem; }
 .mg-mc-table { margin-top: var(--space-4); }
 .mg-mc-table-line { margin: 0 0 var(--space-2); }
 /* Standings in place of the players once under way (sandbox-create.js,
    standingsView; UV, 4 Dec): a plain table the card's width, numbers
-   centred, the knocked out grey; wide, it scrolls sideways on its own */
+   centred, the knocked out grey; wide, it scrolls sideways on its own; rows
+   no taller than a picture needs (UV, 5 Dec: "lower the margins between rows
+   in standings so the table is no bigger than it needs to be") */
 .mg-standings { display: block; cursor: pointer; }
 .mg-standings-head { margin: 0 0 var(--space-3); text-align: center; }
 .mg-standings-scroll { overflow-x: auto; }
 .mg-entities table.mg-standings-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.mg-standings-table th, .mg-standings-table td { padding: var(--space-2) var(--space-1); border: 0; border-bottom: 1px solid var(--border-color); background: none; text-align: center; white-space: nowrap; }
+.mg-standings-table th, .mg-standings-table td { padding: 2px var(--space-1); border: 0; border-bottom: 1px solid var(--border-color); background: none; text-align: center; white-space: nowrap; }
 .mg-standings-table th { color: var(--text-muted); font-size: 0.8rem; font-weight: 600; }
 .mg-standings-table .mg-standings-who { width: 100%; text-align: left; }
 .mg-standings-person { display: inline-flex; align-items: center; gap: var(--space-3); }
@@ -1143,6 +1165,29 @@
 .mg-standings-pts { font-weight: 700; }
 .mg-standings-table tr.is-out td { color: var(--text-muted); }
 .mg-standings-table tr.is-out .mg-entity-face { filter: grayscale(1); opacity: 0.55; }
+/* The standings compact (standingsView; UV, 5 Dec: "show just player pics and
+   names in columns"): the standings' order down one column and on to the
+   next, as many columns as fit */
+.mg-standings-list { columns: 10rem auto; column-gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.mg-standings-list > li { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: 2px 0; break-inside: avoid; }
+.mg-standings-list .mg-entity-face { flex: none; }
+.mg-standings-list > li.is-out, .mg-standings-list > .mg-entity-none { color: var(--text-muted); }
+.mg-standings-list > li.is-out .mg-entity-face { filter: grayscale(1); opacity: 0.55; }
+/* A name in its state's colour (UV, 5 Dec): green still in, yellow playing,
+   grey out (the row's muted grey above) */
+.mg-standings .is-in .mg-entity-display { color: var(--color-primary); }
+.mg-standings .is-playing .mg-entity-display { color: var(--color-warning); }
+/* One player in focus (standingsView, focusOn; UV, 5 Dec): every other row,
+   every match they are not in and the lines between fade; the lines along
+   their way stay */
+.mg-standings [data-key], #mg-matches .mg-match, #mg-matches .mg-pair::after, #mg-matches .mg-slot::before { transition: opacity 0.2s ease; }
+.mg-standings.is-focused [data-key]:not(.is-focus),
+#mg-matches.is-focused .mg-match:not(.is-focus),
+#mg-matches.is-focused .mg-pair::after,
+#mg-matches.is-focused .mg-slot::before { opacity: 0.2; }
+#mg-matches.is-focused .mg-pair:has(> .mg-slot.is-focus)::after,
+#mg-matches.is-focused .mg-slot.is-focus::before { opacity: 1; }
+#mg-matches.is-focused .mg-side.is-focus .mg-side-name { font-weight: 700; }
 .mg-entity-view[hidden] { display: none; }
 .mg-entity-sides.mg-standings::before { content: none; }   /* no line down the middle: one table, not two lists */
 .mg-standings-cols { margin-bottom: var(--space-4); }

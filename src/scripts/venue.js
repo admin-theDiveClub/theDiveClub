@@ -68,7 +68,6 @@
 		complete: 'Finished',
 		cancelled: 'Cancelled'
 	};
-	const NOT_STARTED = ['draft', 'open'];
 	const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 	const ROLE = { owner: 'Owner', admin: 'Admin', staff: 'Staff' };
 
@@ -343,9 +342,7 @@
 	}
 
 	function tournamentTile(t) {
-		const href = NOT_STARTED.includes(t.status) && t.poster_open
-			? '/tournaments/poster/?t=' + encodeURIComponent(t.id)
-			: '/tournaments/bracket/?t=' + encodeURIComponent(t.id);
+		const href = '/competition/?c=' + encodeURIComponent(t.id);   // the tournament page (UV, 5 Dec)
 		const entrants = t.max_entrants != null ? t.entrants + ' of ' + t.max_entrants + ' entered' : plural(t.entrants, 'entrant');
 		return tile(href, 'tournament-status-' + t.status, trophy(), t.name, FORMAT[t.format] || t.format,
 			[t.starts_at ? day(t.starts_at) : '', entrants],

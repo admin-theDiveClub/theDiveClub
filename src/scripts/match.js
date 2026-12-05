@@ -3602,7 +3602,7 @@
 	}
 
 	// The banner under the nav (UV, 5 Nov): a tournament match says which
-	// tournament and round it is, and a tap opens the draw. The stage gives
+	// tournament and round it is, and a tap opens its page. The stage gives
 	// up the banner's height so it still fits the screen (match.css). A
 	// singles league's night (19 Nov) says its league and round, and a tap
 	// opens the league's Fixtures.
@@ -3612,7 +3612,7 @@
 		const league = c.kind === 'league';
 		els.banner.href = league
 			? '/leagues/season/?s=' + encodeURIComponent(c.leagueSeasonId) + '&tab=fixtures'
-			: '/tournaments/bracket/?t=' + encodeURIComponent(c.tournamentId);
+			: '/competition/?c=' + encodeURIComponent(c.tournamentId);
 		els.bannerName.textContent = c.name;
 		// Several venues are counted: naming the first, for one match, could send
 		// somebody to the wrong club (UV, 5 Nov).

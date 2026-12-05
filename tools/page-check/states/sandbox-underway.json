@@ -1,5 +1,5 @@
 {
-	"_about": "A page-check state (tools/page-check/states/): browser storage set before the page loads, so a check starts the create sandbox from a fixed tournament rather than an empty one. Keys are localStorage keys; an object is stored as its JSON. Under way: the 8 drawn in a single knockout, quarter-finals: two published (5-2, 3-5), a walkover, one drafted 2-1; status set Under way, so the standings show.",
+	"_about": "A page-check state (tools/page-check/states/): browser storage set before the page loads, so a check starts the create sandbox from a fixed tournament rather than an empty one. Keys are localStorage keys; an object is stored as its JSON. Under way: the 8 drawn in a single knockout, quarter-finals: two published (5-2, 3-5), a walkover, one drafted 2-1; status set Under way, so the standings show; tables 1 to 4, so the tables show under the draw.",
 	"tdc.sandbox.create": {
 		"picture": null,
 		"name": "Saturday Open",
@@ -14,6 +14,7 @@
 		"team_size": 1,
 		"format": "single_elimination",
 		"venues": [],
+		"tables": [1, 2, 3, 4],
 		"officials": [],
 		"entries": [
 			{

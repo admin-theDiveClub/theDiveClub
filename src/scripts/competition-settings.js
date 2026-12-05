@@ -27,8 +27,8 @@ const TDCCompetitionDef = (() => {
 	};
 	const FORMAT_OFFERED = ['single_elimination', 'double_elimination', 'round_robin', 'groups_knockout'];
 
-	// How winners move between rounds (tournaments/new/index.html, "Moving
-	// between rounds")
+	// How winners move between rounds, as the old New Tournament page worded
+	// it ("Moving between rounds")
 	const PROGRESSION = { automatic: 'Winners advance automatically', manual: 'I will move people myself' };
 
 	// Who may enter (the tournament Settings tab's words; the database's keys)

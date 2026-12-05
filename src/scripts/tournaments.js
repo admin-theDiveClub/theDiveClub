@@ -4,9 +4,9 @@
 // and the ones it is entered in, newest first, with the entrant count already
 // counted. Counting entrants here would be a request per tournament.
 //
-// A tournament not yet started opens its poster, whoever you are; one that has
-// started opens the draw (UV, 5 Nov). tdc_my_tournaments says whether you can
-// open the poster, and without one the card opens the draw.
+// A tournament opens the tournament page, /competition/?c=<id> (UV, 5 Dec:
+// every old address forwards there; before, the poster until the start and
+// then the draw, UV 5 Nov).
 //
 // Open for entry (UV, 5 Nov) comes from tdc_open_tournaments: tournaments a
 // director made visible to public that this account could enter and has not.
@@ -82,22 +82,13 @@
 		return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 	}
 
-	// Not started: the poster, for everybody (UV, 5 Nov). Started (running,
-	// finished or cancelled): the draw.
-	const NOT_STARTED = ['draft', 'open'];
-
 	function card(t) {
 		// Everyone gets somewhere to go. This was a plain div for players
 		// until 20 Oct, written before the bracket page existed and left
 		// behind when it arrived.
 		const box = document.createElement('a');
 		box.className = 'match-card';
-		// Before the start, the poster (the director reaches Entrants from its
-		// foot); once started, the draw. A poster this account cannot open
-		// would say "Nothing here", so without one the draw it is.
-		box.href = NOT_STARTED.includes(t.status) && t.poster_open
-			? '/tournaments/poster/?t=' + encodeURIComponent(t.id)
-			: '/tournaments/bracket/?t=' + encodeURIComponent(t.id);
+		box.href = '/competition/?c=' + encodeURIComponent(t.id);
 
 		const top = el('div', 'match-top');
 		top.append(
@@ -143,7 +134,7 @@
 	function openCard(t) {
 		const box = document.createElement('a');
 		box.className = 'match-card';
-		box.href = '/tournaments/poster/?t=' + encodeURIComponent(t.id);
+		box.href = '/competition/?c=' + encodeURIComponent(t.id);
 
 		const full = t.max_entrants != null && t.entrants >= t.max_entrants;
 		const count = t.max_entrants != null
