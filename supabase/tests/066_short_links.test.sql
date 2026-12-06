@@ -121,26 +121,26 @@ select tests.sign_out();
 -- ─── Where a tournament's code goes ───
 
 select tests.sign_in_anon();
-select is(public.tdc_resolve_short_code('T-BC26') ->> 'path', '/tournaments/poster/?t=' || :'t1', 'signed out: the poster');
-select is(public.tdc_resolve_short_code('t-bc26') ->> 'path', '/tournaments/poster/?t=' || :'t1', 'capitals do not matter');
-select is(public.tdc_resolve_short_code('T-NEWONE') ->> 'reason', 'poster_not_shared', 'a hidden poster says so');
+select is(public.tdc_resolve_short_code('T-BC26') ->> 'path', '/competition/?c=' || :'t1', 'signed out: the tournament page');
+select is(public.tdc_resolve_short_code('t-bc26') ->> 'path', '/competition/?c=' || :'t1', 'capitals do not matter');
+select is(public.tdc_resolve_short_code('T-NEWONE') ->> 'path', '/competition/?c=' || :'t2', 'a hidden poster makes no difference (UV, 6 Dec): the page decides');
 select ok(public.tdc_resolve_short_code('T-NEWONE')::text !~ 'Link Hidden', 'without naming the tournament');
 select is(public.tdc_short_link('tournament', :'t1') ->> 'code', 'T-BC26', 'anyone on the poster can read the code to share');
 select is(public.tdc_short_link('tournament', :'t1') ->> 'set_by', null, 'but not who set it');
 select tests.sign_out();
 
 select tests.sign_in(:'sam');
-select is(public.tdc_resolve_short_code('T-BC26') ->> 'path', '/tournaments/poster/?t=' || :'t1', 'signed in, not part of it: the poster');
+select is(public.tdc_resolve_short_code('T-BC26') ->> 'path', '/competition/?c=' || :'t1', 'signed in, not part of it: the tournament page');
 select tests.sign_out();
 
 insert into public.tbl_entries (competition_id, entity_id, status)
 values (:'t1', private.tdc_side_entity_of(tests.player_of(:'sam')), 'confirmed');
 select tests.sign_in(:'sam');
-select is(public.tdc_resolve_short_code('T-BC26') ->> 'path', '/tournaments/bracket/?t=' || :'t1', 'an entrant: the draw');
+select is(public.tdc_resolve_short_code('T-BC26') ->> 'path', '/competition/?c=' || :'t1', 'an entrant: the tournament page');
 select tests.sign_out();
 
 select tests.sign_in(:'dee');
-select is(public.tdc_resolve_short_code('T-NEWONE') ->> 'path', '/tournaments/bracket/?t=' || :'t2', 'whoever runs it: the draw, shared or not');
+select is(public.tdc_resolve_short_code('T-NEWONE') ->> 'path', '/competition/?c=' || :'t2', 'whoever runs it: the tournament page, shared or not');
 select tests.sign_out();
 
 -- ─── Matches ───

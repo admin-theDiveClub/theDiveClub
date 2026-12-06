@@ -50,7 +50,7 @@
 --     league's match numbered from its series. Nothing writes the old tables
 begin;
 \ir _helpers.psql
-select plan(124);
+select plan(125);
 
 -- Old and new hold the same columns for one competition, field for field.
 create function tests.sc_same(p_c uuid)
@@ -743,6 +743,10 @@ insert into public.tbl_venue_staff (venue_id, user_id, role)
 select v.id, :'dee', 'owner' from public.tbl_venues v where v.slug = 'the-dive-club';
 select tests.sign_in(:'dee');
 select public.tdc_delete_tournament(:'gone');
+-- No tournament yet (the tournament page's blank one): refused in words, though
+-- the site owner's rank is 100 even then (UV, 6 Dec)
+select throws_ok(format($$ select public.tdc_add_competition_role(null, %L, 'referee') $$, tests.player_of(:'ann')),
+	'P0001', 'Save the tournament before adding its officials.', 'an official for a tournament not saved yet: refused, even for the site owner');
 select tests.sign_out();
 select ok(not exists (select 1 from public.tbl_tournaments where id = :'gone')
 		and not exists (select 1 from public.tbl_series where id = :'gone'),

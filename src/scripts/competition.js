@@ -941,6 +941,9 @@
 			timer = setTimeout(() => TDC.busy(results, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);
 		});
 		add.addEventListener('click', () => {
+			// A tournament not saved yet has no id to add anyone to (UV, 6 Dec), said
+			// as the Picture card says it; the database refuses it too
+			if (!CID) { TDC.status(cardEls.status, 'Give the tournament a name first: saving its name creates it, then it can have co-ordinators.', ''); return; }
 			const r = roles.find((x) => x.key === roleSel.value);
 			if (!ready) { notReady('the roles'); return; }
 			if (!chosen) { TDC.status(cardEls.status, 'Search for someone and choose them first.', ''); return; }

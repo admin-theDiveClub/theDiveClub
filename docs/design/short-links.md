@@ -35,12 +35,14 @@ A short link is a shortcut to an existing page: `https://thediveclub.org/<code>`
 
 | Code | Signed out | Signed in, not part of it | Signed in and part of it |
 |---|---|---|---|
-| Tournament | Poster | Poster | Draw |
+| Tournament | The tournament page; it asks for a sign-in unless the tournament is visible to the public | The tournament page | The tournament page |
 | League, newest season | Season page if Visible to public, otherwise sign in, then the season page | Season page | Season page |
 | League or tournament match, social match | Sign in, then the match | The match | The match |
 | Player | Sign in, then the profile | The profile | The profile |
 
 Signed-out visitors keep the current flow until the pages for them exist (`docs/STATUS.md` §0 P2).
+
+- *Replaced 6 Dec (UV):* a tournament's code opened its poster, or its draw for anyone running or entered in it, and was refused with "Poster not shared yet" while the poster was hidden. It now opens `/competition/?c=` for everybody, hidden poster or not: the banner's QR is the short link.
 
 ## Players (UV, 10 Nov)
 
@@ -64,7 +66,6 @@ An unknown address reaches `404.html` (GitHub Pages sends it for anything that d
 | No such code | Nothing has it. It may have been changed or removed |
 | No such match | The league or tournament exists, its match number does not |
 | Player not found | Signed in, and nobody has this name's link |
-| Poster not shared yet | The tournament's poster is private. Its name is not shown |
 | No season yet | The league has no season to open |
 | Offline | The lookup could not be made |
 

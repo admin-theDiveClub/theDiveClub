@@ -510,3 +510,10 @@ These predate the log. They are recorded here because every one of them is a dec
 *Rejected:* the old draw page kept behind `&old=1`; the TV and poster links on the QR card (both Claude's suggestions).
 *Claude's, for UV to overturn:* an old address with no id goes to the tournament list; `&mode=rounds` is carried to the new page, which honours it (UV, 2 Dec: the QR's Rounds view). Forced, not chosen: the TV's follow page draws the old draw page in its frame (`&tv=1`), so that one visit does not forward.
 *Touches:* `tournaments/bracket/`, `manage/`, `new/`, `tournaments/index.html`; `tournaments.js`, `nav.js`, `venue.js`, `match.js`, `tournament-my-match.js`, `competition.js`, `sandbox-create.js`, `sport-icons.js` (`svg`: tight, turned), `parts.css`; page checks `tournament-bracket` (now the forward), `tournament-tv`, `sandbox-create-underway`, `competition-run`.
+
+## 2026-12-06 — A tournament's short link opens the tournament page, for everybody
+
+*Decided by UV:* "Send it to /competition/?c=<id> instead, no matter whether the poster is hidden." The banner's QR is `/T-<code>`, and players who scanned it landed on the old poster. The page itself decides who may see it (signed out, a tournament not visible to the public asks for a sign-in), so the link no longer checks the poster or who is part of it.
+*Replaces:* 9 Nov's table (`docs/design/short-links.md`, "What a code opens"): strangers to the poster, anyone running or entered in it to the draw, and "Poster not shared yet" while the poster was hidden.
+*Also UV, 6 Dec:* an official cannot be added to a tournament not saved yet; the Co-ordinators card says to name it first, and `tdc_add_competition_role` refuses a null tournament in words, because the site owner's rank is 100 even with no tournament and the permission check let it by.
+*Touches:* migration `20261206100348`; tests `066`, `144`; `competition.js` (`whoCard`); page check `competition-run`.

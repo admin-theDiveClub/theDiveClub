@@ -6,9 +6,9 @@
 
 Updated at every milestone, in the same breath as giving UV a commit subject. Never batched to the end of a session.
 
-Last updated: **5 Dec 2026** (the dots rebuilt: dots only, on the tapped thing, input first; 4gg, §2.) Earlier updates: `git log docs/STATUS.md`.
+Last updated: **6 Dec 2026** (a tournament's short link opens the tournament page; no official before a tournament is saved; 4gh.) Earlier updates: `git log docs/STATUS.md`.
 
-**Production is current through `20261205160104`** (UV pushed the tournament page's five, checked 6 Dec). **Waiting to push: `20261206074424_restore_basil_27nov_draw`** (Basil's Friday Super Comp of 27 Nov: its draw put back from the 3 Dec backup after Third place was switched off on 6 Dec; does nothing if the tournament already has a draw). The edge functions `device-login` (28 Nov) and `notify-card` (version 7, reading the match's entities, 3 Dec) are deployed.
+**Production is current through `20261205160104`** (UV pushed the tournament page's five, checked 6 Dec). **Waiting to push: `20261206074424_restore_basil_27nov_draw`** (Basil's Friday Super Comp of 27 Nov: its draw put back from the 3 Dec backup after Third place was switched off on 6 Dec; does nothing if the tournament already has a draw) **and `20261206100348_competition_short_link_and_officials`** (a `T-` link opens `/competition/?c=` for everybody; a null tournament refused by `tdc_add_competition_role`). The edge functions `device-login` (28 Nov) and `notify-card` (version 7, reading the match's entities, 3 Dec) are deployed.
 
 ---
 
@@ -48,6 +48,7 @@ Nothing here can be done by Claude.
 
 | | What | Why it matters |
 |---|---|---|
+| 4gh | **Push `20261206100348`, deploy, then scan a tournament banner's QR signed out, and press Add on Co-ordinators on a new tournament** (6 Dec; DECISIONS 6 Dec) | The QR opens `/competition/?c=`, a hidden poster or not (signed out, a tournament not visible to the public asks for a sign-in); Add before the name is saved says to name it first. Tested (066, 144, `competition-run`) |
 | 4gg | **Deploy, then try the new dots on a phone** (5 Dec; page only) | † |
 | 4gf | **Push `20261204175408`, `20261205002739`, `20261205002934`, `20261205003207`, `20261205160104`, deploy, then run a test tournament on `/competition/`** (5 Dec; the tournament page, the port and the switch: every tournament link opens it; **push before deploying**) | † |
 | 4gd | **Set two venues' table counts on their Settings tab** (3 Dec; `docs/design/competitions.md` §8) | Randpark Ridge lists 20 tables, but BC's draw used table 21. Basil's has no count, but Summer Singles used tables 1 to 3. The move makes each venue's tables from its count |

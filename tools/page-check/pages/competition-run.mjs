@@ -1,6 +1,7 @@
 // The tournament page run through as its director, every write made on the
 // local copy (docs/design/competition-page.md; docs/systems/competition.md):
-// a tournament created from the blank page by its name's Save, then each
+// an official refused on the blank page, said on its card; a tournament
+// created from the blank page by its name's Save, then each
 // banner card (date and time, venues and tables, an official, Recurring), each
 // tile (win condition, discipline, format), the players (accounts added,
 // walk-ins pasted, Paid, a remove, the entry settings), the draw (cleared,
@@ -43,6 +44,19 @@ export default {
 	dialogs: true,
 	ready: '!!document.querySelector(".mg-sport.is-banner")',
 	steps: () => [
+		// Before it is saved: an official cannot be added, and the card says why (UV, 6 Dec)
+		step('no official before it is saved', `
+			if (location.search.includes('c=')) return 'the blank page already had a tournament';
+			let e = await part('.mg-directors'); if (e) return e;
+			if (!(await until(() => $('#mg-official-role') && $('#mg-official-role').options.length))) return 'the roles never came';
+			set('#mg-official-search', 'Player 05');
+			const hit = await until(() => [...card().querySelectorAll('.pick-result')].find((b) => /Player 05/.test(b.textContent))); if (!hit) return 'Player 05 was not found';
+			hit.click();
+			card().querySelector('.mg-add-go').click();
+			await quiet();
+			const words = said();
+			await close();
+			return /saving its name creates it, then it can have co-ordinators/.test(words) ? null : 'the card said: ' + words;`, { shot: true }),
 		// Creating: the blank page, its name's Save makes the tournament and the page moves to it
 		step('create by naming it', `
 			if (location.search.includes('c=')) return 'the blank page already had a tournament';
