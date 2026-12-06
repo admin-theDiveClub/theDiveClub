@@ -23,13 +23,16 @@
 //   TDCBanner.mount({ list, step, area, statusEl, shadows, onPart }, view)
 //       list: the empty box the banner is drawn in (#mg-sports); step: the
 //       section round it (#mg-sport-step); onPart(name): a tap on 'status',
-//       'picture', 'name', 'series', 'when', 'venues', 'officials' or 'qr'.
+//       'picture', 'name', 'series', 'when', 'venues', 'officials', 'qr' or
+//       'code' (the short code under the QR), or 'space' for anywhere else on
+//       the open banner (UV, 6 Dec: the event's details).
 //       Resolves once the banner is open.
 //   TDCBanner.draw(view)   the banner's words and pictures, then laid out again
 //       view = { picture: URL | null, name, series, day: Date | null,
 //                time: 'HH:MM' | '', venues: [name], officials: [{ display_name,
 //                avatar_path, role, role_name, rank }], status: a status key,
-//                qr: the QR's link, placeholders: true to show an empty part's
+//                qr: the QR's link, code: the short code shown under it
+//                (UV, 6 Dec; 'T-…'), placeholders: true to show an empty part's
 //                label (whoever runs it), false to leave it out }
 //   TDCBanner.LABEL        an empty part's label, the title of its card
 //
@@ -46,7 +49,7 @@ const TDCBanner = (() => {
 	// also be the pop-up card headings"; then: "Series" -> Season Name, "Venue" ->
 	// Venues). The picture and the QR have no label, so their cards keep their own
 	// titles; the banner's placeholder person is Name over Director.
-	const LABEL = { event: 'Event name', series: 'Season name', when: 'Date and time', venue: 'Venues', person: 'Name', role: 'Director' };
+	const LABEL = { event: 'Event name', series: 'Season name', when: 'Date and time', venue: 'Venues', person: 'Name', role: 'Director', code: 'Short code' };
 	const PLACEHOLDER_PERSON = '<span class="mg-person">' + TDCParts.ring('user') +
 		'<span class="mg-person-text"><span class="mg-person-name">' + LABEL.person + '</span><span class="mg-person-role">' + LABEL.role + '</span></span></span>';
 
@@ -68,6 +71,7 @@ const TDCBanner = (() => {
 				'</span>' +
 			'</span>' +
 			'<span class="mg-qr"></span>' +
+			'<span class="mg-code"></span>' +   // the short code, just under the QR (layTable)
 		'</span>';
 	// data-no-dots: a tap here waits on nothing, so no dots dimming the icon
 	// (tdc-controls.js gives every other button them; UV, 3 Dec: "remove the fade")
@@ -98,6 +102,8 @@ const TDCBanner = (() => {
 			const venue = q('.mg-venue');
 			line(venue, view.venues.length > 0, () => venue.replaceChildren(...TDCParts.marked(TDC.venueMark(null), view.venues.length ? view.venues.join(', ') : LABEL.venue)));
 			q('.mg-status').replaceChildren(TDCParts.statusBadge(view.status));
+			const code = q('.mg-code');
+			line(code, !!view.code, () => { code.textContent = view.code || LABEL.code; });
 			const dirs = q('.mg-directors');
 			line(dirs, view.officials.length > 0, () => {
 				if (view.officials.length) dirs.replaceChildren(...TDCParts.byRank(view.officials).map(TDCParts.bannerPerson));
@@ -267,7 +273,7 @@ const TDCBanner = (() => {
 		if (width != null) el.style.width = Math.max(0, width) + 'px';
 		if (height != null) el.style.height = Math.max(0, height) + 'px';
 	}
-	const PLACED = ['.mg-head', '.mg-id', '.mg-pic', '.mg-status', '.mg-event', '.mg-series', '.mg-when', '.mg-venue', '.mg-directors', '.mg-qr'];
+	const PLACED = ['.mg-head', '.mg-id', '.mg-pic', '.mg-status', '.mg-event', '.mg-series', '.mg-when', '.mg-venue', '.mg-directors', '.mg-qr', '.mg-code'];
 	function unplace(det) {
 		PLACED.forEach((c) => { const el = det.querySelector(c); ['left', 'top', 'width', 'height', 'minHeight'].forEach((k) => { el.style[k] = ''; }); });
 		['--mg-pic', '--mg-pic-lift', '--mg-qr-room', '--mg-qr-top', '--mg-qr-out'].forEach((k) => det.style.removeProperty(k));
@@ -310,11 +316,14 @@ const TDCBanner = (() => {
 		const nameH = id.offsetHeight, under = full ? 0 : nameH + rowGap;   // how far below the name's top the QR starts
 		// Beside the name, the name's longest word must fit beside it as well
 		const least = narrowest([q$('.mg-series'), q$('.mg-when'), q$('.mg-venue'), q$('.mg-directors')].concat(full ? [id] : []));
-		const qs = Math.max(0, Math.min(Math.max(room - under, QR_MIN), right - left - least - GAP));
+		// The short code a line under the QR, the QR that much smaller (UV, 6 Dec)
+		const code = q$('.mg-code'), codeH = code && !code.hidden ? code.offsetHeight + 2 : 0;
+		const qs = Math.max(0, Math.min(Math.max(room - under - codeH, QR_MIN), right - left - least - GAP));
 		det.style.setProperty('--mg-qr', qs + 'px');
 		det.style.setProperty('--mg-qr-room', (qs ? qs + GAP : 0) + 'px');
 		put(qr, right - qs, bed.top + GAP + under);
-		const textH = head.offsetHeight, need = Math.max(textH, under + qs);
+		if (codeH) put(code, right - qs, bed.top + GAP + under + qs + 2, qs);
+		const textH = head.offsetHeight, need = Math.max(textH, under + qs + codeH);
 		head.style.height = Math.max(need, room) + 'px';
 		// The picture as large as the baulk area allows, the status badge under it
 		// (UV, 4 Dec: "Status badge should live in the event picture column in the
@@ -533,6 +542,8 @@ const TDCBanner = (() => {
 				else if (at('.mg-venue')) onPart('venues');
 				else if (at('.mg-directors')) onPart('officials');
 				else if (at('.mg-qr')) onPart('qr');
+				else if (at('.mg-code')) onPart('code');
+				else onPart('space');   // anywhere else on the open banner (UV, 6 Dec)
 				return;
 			}
 			busy = true;

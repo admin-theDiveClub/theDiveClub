@@ -105,7 +105,7 @@
 			SIGNED_IN && v.series && v.series.recurring ? rpc('tdc_tournament_history', id) : null,
 			SIGNED_IN ? supabaseClient.from('tbl_league_standing_columns').select('id, name, equation, decimals, rank_priority, higher_first, position')
 				.eq('tournament_id', CID).eq('scope', 'entrant').order('position') : null,
-			RUNS ? supabaseClient.from('tbl_tournaments').select('rules').eq('id', CID).maybeSingle() : null,
+			SIGNED_IN ? supabaseClient.from('tbl_tournaments').select('rules').eq('id', CID).maybeSingle() : null,   // anyone signed in, for the Rules screen (as the old Rules tab read them)
 			SIGNED_IN ? rpc('tdc_fixture_rules', id) : null
 		]);
 		const when = st.starts_at ? zoned(st.starts_at) : null;
@@ -362,7 +362,7 @@
 		return {
 			picture: event.picture, name: event.name, series: event.season || (event.recurring ? 'Recurring' : ''),
 			day: event.date ? dateOf(event.date) : null, time: event.time, venues: event.venues.map((v) => v.name),
-			officials: event.officials, status, qr: qrLink(), placeholders: RUNS
+			officials: event.officials, status, qr: qrLink(), code: event.short_code ? 'T-' + event.short_code : '', placeholders: RUNS
 		};
 	}
 	function drawDetails() {
@@ -977,6 +977,83 @@
 	// The QR (UV, 4 Dec: "QR code should just bring up the QR code so user can
 	// show to someone else", "QR should pop-up on a card like the other
 	// settings"): the banner's code, as large as the card, and nothing to save
+	// The event's details (UV, 6 Dec: "The rules document and any tournament
+	// details are specific to the event ... keep those attached to any empty
+	// space in the banner (in a pop-up card). The full rules doc can be its own
+	// pop-up card"), for everybody: a tap on the banner's empty space. What
+	// the tournament is, in rows; at its foot Rules, sliding on to the whole
+	// written document (TDCRulesSheet, the old Rules tab's words) and Back.
+	function detailsCard() {
+		ensureCard();
+		openCard('Details', detailsPage(), null);
+	}
+	function detailsPage() {
+		const page = div(''), rows = node('dl', 'mg-facts');
+		const day = event.date ? new Date(event.date + 'T00:00:00').toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (event.time ? ' · ' + event.time : '') : 'Not set yet';
+		const win = ruleWords(ruleOfEvent());
+		const fee = Number(event.entry_fee) || 0;
+		[
+			['When', day],
+			['Where', event.venues.length ? event.venues.map((v) => v.name).join(', ') : 'Not set yet'],
+			['Format', (TDCRulesSheet.FORMAT[event.format] || [event.format])[0]],
+			['Win condition', win.main + (win.more ? ' · ' + win.more : '')],
+			['Discipline', TDCMatchDef.DISCIPLINE[event.discipline] || event.discipline],
+			['Team size', vs(event.team_size)],
+			['Entries', ENTRY_MODE[event.entry_mode] || event.entry_mode],
+			['Entry fee', fee ? fee + (fee === 1 ? ' credit' : ' credits') : 'Free'],
+			['Places', event.max_entries ? String(event.max_entries) : 'No limit']
+		].forEach(([k, v]) => rows.append(node('dt', '', k), node('dd', '', v)));
+		page.append(rows);
+		const open = node('button', 'mg-entry mg-entry-settings');
+		open.type = 'button';
+		open.dataset.noDots = '';
+		open.append(node('span', 'person-name', 'Rules'), node('span', 'person-sub', 'The whole rules document'));
+		open.addEventListener('click', () => turnCard('Rules', rulesPage(), 1));
+		page.append(open);
+		return page;
+	}
+	function rulesPage() {
+		const page = div('<div class="mg-rules-doc"><div class="mg-rules-intro"></div><div class="mg-rules-body"></div><h3 class="mg-add-head">Who runs it</h3><div class="mg-rules-people"></div></div>');
+		page.tdcBack = () => turnCard('Details', detailsPage(), -1);
+		const doc = TDCRulesSheet.build({ name: event.name || 'this tournament', format: event.format, third_place: !!event.third_place, progression: event.progression,
+			rules: RULES3 || Object.assign({}, DR, (VIEW && VIEW.competition && VIEW.competition.rules) || {}), rounds: [...ROUND_FULL].map(([k, rules]) => ({ bracket: k.split(':')[0], round: Number(k.split(':')[1]), rules })), lastRound: Math.max(0, ...[...FIX.values()].filter((f) => f.bracket === 'main').map((f) => f.round)) });
+		page.querySelector('.mg-rules-intro').replaceChildren(...doc.intro);
+		page.querySelector('.mg-rules-body').replaceChildren(...doc.body);
+		const people = event.officials.filter((o) => o.role === 'director');
+		TDCRulesDoc.contact(page.querySelector('.mg-rules-people'), people.length ? people : event.officials);
+		return page;
+	}
+	// The short code under the QR (UV, 6 Dec: "Show the short code just below the
+	// QR code. Director clicks to open pop-up with inputs to change"; "No input
+	// for text and the save button is in the wrong place": the Settings tab's own
+	// field and button gave way to the card's): T- fixed, the code typed, kept on
+	// the card's Save once the database says it is free (tdc_short_code_status,
+	// then tdc_set_short_code, the Settings tab's calls and words)
+	const CODE_SAID = { too_short: 'Too short: at least 2 characters.', too_long: 'Too long: at most 8 characters.', invalid: 'Letters and numbers only.', blocked: 'That code is not allowed. Try another.', taken: 'Taken. Try another.' };
+	function codeCard() {
+		if (!RUNS || viewing || !CID) return;
+		ensureCard();
+		const body = div('<div class="field"><label for="mg-code-in">Short link</label><div class="mg-code-row"><span class="mg-code-prefix">T-</span><input type="text" id="mg-code-in" maxlength="8" autocomplete="off" spellcheck="false" autocapitalize="characters"></div>' +
+			'<div class="hint mg-code-preview"></div><div class="hint">Changing it stops the old link and every match link straight away, and anybody can then take the old code.</div></div>');
+		const input = body.querySelector('#mg-code-in'), preview = body.querySelector('.mg-code-preview');
+		const show = () => { preview.textContent = 'thediveclub.org/T-' + input.value + '. Its matches take this code and a number: T-' + input.value + '-1, T-' + input.value + '-2.'; };
+		input.addEventListener('input', () => {
+			const clean = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+			if (clean !== input.value) input.value = clean;
+			show();
+		});
+		input.value = event.short_code || '';
+		show();
+		openCard('Short code', body, async () => {
+			const code = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');   // as typed, or pasted
+			if (code === (event.short_code || '')) return true;   // unchanged: nothing to keep
+			if (code.length < 2) { TDC.status(cardEls.status, CODE_SAID.too_short, ''); return false; }
+			const { data, error } = await supabaseClient.rpc('tdc_short_code_status', { p_kind: 'tournament', p_id: CID, p_code: code });
+			if (error) { TDC.showSupabaseError(AREA, error, cardEls.status); return false; }
+			if (data !== 'available' && data !== 'yours') { TDC.status(cardEls.status, CODE_SAID[data] || 'That code cannot be used. Try another.', ''); return false; }
+			return write(cardEls.status, () => call('tdc_set_short_code', { p_kind: 'tournament', p_id: CID, p_code: code }));
+		});
+	}
 	function qrCard() {
 		const body = div('');
 		body.className = 'mg-card-qr';
@@ -1557,7 +1634,10 @@
 			const SHAPE = ['format', 'meetings', 'groups', 'through', 'knockout_top', 'swiss_rounds', 'knockout_format', 'third_place', 'grand_final_reset'];
 			const played = playStarted();
 			if (SHAPE.some((k) => k in changes) && played) {
-				if (!confirm('Change the format?\n\nThe draw is cleared. Matches already played are kept, off the draw, and nothing else is deleted. The players and the other settings stay.')) return false;
+				// Said plainly (UV, 6 Dec: the warning said played matches would be kept,
+				// and the bracket went): what goes, what stays, and that the page cannot undo it
+				const n = [...SRC.keys()].filter((mk) => FIX.get(mk) && FIX.get(mk).match_id).length;
+				if (!confirm('Change the format?\n\nThis deletes the draw: the whole bracket goes, and ' + (n === 1 ? 'the match already made comes' : 'the ' + n + ' matches already made come') + ' off it. Their scores are kept but they no longer show in the draw, and a new draw starts empty.\n\nThis cannot be undone from this page.')) return false;
 				return write(cardEls.status, async () => {
 					await call('tdc_clear_draw', { p_tournament_id: CID, p_detach_matches: true });
 				}).then((ok) => ok && commit(changes, cardEls.status));
@@ -1824,22 +1904,67 @@
 	// and names in columns"): the same switch and choice (standingsView). Built
 	// once and put back at each drawing, so a redraw never makes it again under
 	// a finger.
-	const VIEW_STORE = 'tdc.competition.compact';
-	let compact = false, viewRow = null;
-	try { compact = localStorage.getItem(VIEW_STORE) === '1'; }
-	catch (e) { TDC.error(AREA, 'the compact view kept in this browser could not be read, so the lists show in full.', e, statusEl); }
+	// The players' view (UV, 6 Dec: "add a third position: 1. Entries, 2.
+	// Compressed Player List, 3. Standings. Keep the background of the toggle as
+	// on always so always green. Show "Entries", "Players" and "Standings" where
+	// you just show Standings now"; "a small grey dot inside the toggle ... for
+	// each position"): a switch of three places, green throughout, a grey dot at
+	// each, the knob on the one shown, its name under it. Entries: the two lists
+	// in full; Players: the players in columns, a picture and name each, in the
+	// standings' order (standingsView); Standings: the table. Until somebody
+	// chooses, Entries before play and Standings once it is under way; a choice
+	// is kept in this browser (Claude's). Built once and put back at each
+	// drawing, so a redraw never makes it again under a finger.
+	const VIEW_STORE = 'tdc.competition.view';
+	const VIEWS = [['entries', 'Entries'], ['players', 'Players'], ['standings', 'Standings']];
+	const compact = false;   // the lists' own compact grid, given way to Players (listColumn)
+	const VIEW_ICON = { entries: 'list', players: 'grid', standings: 'podium' };   // the knob's (ring-status.js)
+	let viewPick = null, viewRow = null, viewRing = null;
+	try { const v = localStorage.getItem(VIEW_STORE); if (VIEWS.some(([k]) => k === v)) viewPick = v; }
+	catch (e) { TDC.error(AREA, 'the view kept in this browser could not be read, so the page chooses.', e, statusEl); }
+	const viewNow = () => viewPick || (standingsNow() ? 'standings' : 'entries');
 	function viewSwitch() {
-		if (viewRow) return viewRow;
-		viewRow = node('div', 'field mg-entity-view');
-		viewRow.innerHTML = '<label for="mg-compact" class="visually-hidden">Compact view</label><input type="checkbox" id="mg-compact" data-icon-on="grid" data-icon-off="list">';
-		const box = viewRow.querySelector('input');
-		box.checked = compact;
-		box.addEventListener('change', () => {
-			compact = box.checked;
-			try { localStorage.setItem(VIEW_STORE, compact ? '1' : '0'); }
-			catch (e) { TDC.error(AREA, 'the compact view could not be kept in this browser; it holds until the page is left.', e, statusEl); }
-			drawLists();
-		});
+		if (!viewRow) {
+			// The site's toggle (tdc-switch: its squared knob, set-in track and grey
+			// line), three knobs long (UV, 6 Dec: "keep the square style toggle that
+			// we had but just extend it"); the knob's icon the view's
+			viewRow = node('div', 'mg-view3');
+			const sw = node('span', 'tdc-switch has-icons mg-view3-switch');
+			sw.setAttribute('role', 'radiogroup');
+			sw.setAttribute('aria-label', 'Show');
+			const face = node('span', 'tdc-ring'), knob = node('span', 'tdc-switch-knob');
+			face.innerHTML = TDCRing.svg();
+			knob.append(face);
+			sw.append(node('span', 'tdc-switch-track'), knob);
+			for (const [key, name] of VIEWS) {
+				const stop = node('button', 'mg-view3-stop');
+				stop.type = 'button';
+				stop.dataset.view = key;
+				stop.dataset.noDots = '';
+				stop.setAttribute('role', 'radio');
+				stop.setAttribute('aria-label', name);
+				stop.addEventListener('click', () => {
+					viewPick = key;
+					try { localStorage.setItem(VIEW_STORE, key); }
+					catch (e) { TDC.error(AREA, 'the view could not be kept in this browser; it holds until the page is left.', e, statusEl); }
+					drawLists();
+				});
+				sw.append(stop);
+			}
+			viewRing = new TDCRing.RingStatus(face, { icons: Object.values(VIEW_ICON), labels: { loading: 'Saving' }, initial: VIEW_ICON[viewNow()] });
+			// Its name a tap beside the standings, as the space round them (standingsView)
+			const label = node('p', 'mg-view3-name');
+			label.addEventListener('click', () => { if (viewNow() === 'entries') return; if (focusKey) focusOn(null); else if (viewNow() === 'standings') standingsCard(); });
+			const line = node('div', 'mg-view3-line');
+			line.append(sw, activePlayers());
+			viewRow.append(line, label);
+		}
+		const at = VIEWS.findIndex(([k]) => k === viewNow());
+		viewRow.dataset.at = String(at);
+		viewRow.querySelector('.mg-view3-switch').style.setProperty('--p', String(at / 2));
+		viewRing.setState(VIEW_ICON[viewNow()]);
+		viewRow.querySelector('.mg-view3-name').textContent = VIEWS[at][1];
+		viewRow.querySelectorAll('.mg-view3-stop').forEach((b, n) => b.setAttribute('aria-checked', n === at ? 'true' : 'false'));
 		return viewRow;
 	}
 	// The entry button (UV, 4 Dec: "Create a full width button for I'm
@@ -1946,7 +2071,7 @@
 	// tap on a player puts them in focus (focusOn).
 	const standingsNow = () => statusNow() === 'in_progress' || statusNow() === 'complete';
 	let shownStandings = null;
-	function standingsView() {
+	function standingsView(asList) {
 		const keys = DRAWN ? [...new Set(DRAWN.filter(Boolean))] : confirmedSides().map((e) => e.key);
 		const st = new Map(keys.map((k, i) => [k, { k, at: i, p: 0, w: 0, d: 0, l: 0, fw: 0, fl: 0, wo: 0 }]));
 		const alive = new Set(), playing = new Set();
@@ -1975,8 +2100,8 @@
 		// Ranked by the table's columns as the live tables are (TDCStandings.rank:
 		// the rank order, ties shared); those still in first
 		const o = standingsSet(), cols = o.columns;
-		const out = (x) => !(alive.has(x.k) || (isTable() && !playStarted()));
-		const listed = [...st.values()].filter((x) => entryByKey(x.k) && (o.out !== 'hide' || !out(x)))
+		const out = (x) => !(alive.has(x.k) || !playStarted());   // nobody out before play (Players and Standings can show then, UV 6 Dec)
+		const listed = [...st.values()].filter((x) => entryByKey(x.k) && (o.out !== 'hide' || !out(x)) && !(activePlayersOnly && out(x)))
 			.map((x) => ({ k: x.k, name: entryName(entryByKey(x.k)), out: out(x), stats: standingStats(x) }));
 		const ranked = TDCStandings.rank(listed, cols);
 		const rows = ranked.filter((r) => !r.out).concat(ranked.filter((r) => r.out));
@@ -1991,7 +2116,7 @@
 			if (focusKey) { focusOn(null); return; }
 			standingsCard();
 		});
-		if (compact) {
+		if (asList) {
 			const list = node('ol', 'mg-standings-list');
 			list.setAttribute('aria-label', 'Standings');
 			if (!rows.length) list.append(node('li', 'mg-entity-none', 'Nobody yet'));
@@ -2002,7 +2127,7 @@
 				if (said) li.append(node('span', 'visually-hidden', said));
 				list.append(li);
 			}
-			wrap.append(node('h3', 'mg-entity-head mg-standings-head', 'Standings'), list);
+			wrap.append(list);   // named by the switch over it (viewSwitch)
 			return wrap;
 		}
 		const t = node('table', 'mg-standings-table');
@@ -2035,7 +2160,7 @@
 		t.append(thead, body);
 		const scroll = node('div', 'mg-standings-scroll');
 		scroll.append(t);
-		wrap.append(node('h3', 'mg-entity-head mg-standings-head', 'Standings'), scroll);
+		wrap.append(scroll);   // named by the switch over it (viewSwitch)
 		return wrap;
 	}
 	// A row's counts by the live values' keys (scope 'entrant',
@@ -2242,16 +2367,19 @@
 		openCard('Standings', body, null);
 	}
 	function drawLists() {
-		const standing = standingsNow();
-		shownStandings = standing;
+		const standing = standingsNow(), mode = viewNow();
+		shownStandings = mode !== 'entries';
 		let sides;
-		if (standing) sides = standingsView();
+		if (mode !== 'entries') sides = standingsView(mode === 'players');
 		else {
 			sides = node('div', 'mg-entity-sides');
-			sides.append(...LISTS.map(listColumn));
+			// Active only, Confirmed alone (UV, 6 Dec: "the active inactive toggle should
+			// switch between interested/confirmed and just confirmed for the entries tab")
+			if (activePlayersOnly) { sides.classList.add('is-one'); sides.append(listColumn('confirmed', 1)); }
+			else sides.append(...LISTS.map(listColumn));
 		}
 		const box = document.getElementById('mg-entities'), view = viewSwitch();
-		box.classList.toggle('is-compact', compact && !standing);
+		box.classList.remove('is-compact');
 		if (view.parentNode !== box) box.prepend(view);   // left where it is once there: taken out and put back, its knob stops short
 		const enter = entryRow(), wasEnter = box.querySelector(':scope > .mg-enter-box');
 		if (standing) enter.hidden = true;   // nobody enters once it is under way (the live rule is open: STATUS §5)
@@ -2266,7 +2394,7 @@
 	// lane gets that much room above and below, the same for each so they stay
 	// in line. Measured after every redraw (nothing to measure while hidden)
 	function fitBracket() {
-		document.querySelectorAll('#mg-matches .mg-bracket').forEach((grid) => {
+		document.querySelectorAll('#mg-matches .mg-bracket:not(.is-packed)').forEach((grid) => {
 			const rows = new Map();
 			for (const r of grid.querySelectorAll(':scope > .mg-round:not(.mg-gf)')) {
 				r.style.paddingTop = r.style.paddingBottom = '';
@@ -3900,6 +4028,212 @@
 	// follow page's QR for anyone signed out or not in the tournament (UV,
 	// 2 Dec; tournament-my-match.js), as the old draw page did.
 	if (new URLSearchParams(location.search).get('mode') === 'rounds') roundsView = true;
+	// Active only (UV, 6 Dec: "Add a second toggle switch with only on/off, next
+	// to the existing toggle for bracket/round view ... any active match or
+	// players are kept in view and we hide everything else. This will be the way
+	// for directors to focus in on the active tournament ... it should always be
+	// there"): the site's switch, plain, beside the Rounds one and shown always,
+	// kept in this browser (Claude's). On, every match not finished stays, being
+	// played or still to come, nobody known yet included (UV, 6 Dec: "An upcoming
+	// match should not be counted as inactive"); a finished one and a bye go (UV:
+	// "Byes can be counted as inactive"); in the
+	// bracket a column with nothing left goes and the rest close up, a card gone
+	// from a column that stays keeping its place so the lines stay straight; in
+	// Rounds a finished round goes (showActive)
+	const ACTIVE_STORE = 'tdc.competition.active';
+	let activeOnly = false, activeRow = null, barRow = null;
+	try { activeOnly = localStorage.getItem(ACTIVE_STORE) === '1'; }
+	catch (e) { TDC.error(AREA, 'the active view kept in this browser could not be read, so everything shows.', e, statusEl); }
+	// A switch over the draw and one over the players (UV, 6 Dec: "Add the
+	// active/ inactive toggle to the players section as well"), each its own
+	// setting kept in this browser ("The toggles should behave separately. One
+	// shouldn't turn off the other"): over the players it shows Confirmed alone in
+	// Entries and leaves the knocked out out of Players and Standings
+	const ACTIVE_PLAYERS_STORE = 'tdc.competition.active-players';
+	let activePlayersOnly = false, activePlayersRow = null;
+	try { activePlayersOnly = localStorage.getItem(ACTIVE_PLAYERS_STORE) === '1'; }
+	catch (e) { TDC.error(AREA, 'the players\u2019 active view kept in this browser could not be read, so everybody shows.', e, statusEl); }
+	function activeBox(id, words, on, keep) {
+		const row = node('div', 'field mg-matches-view mg-active-view');
+		row.innerHTML = '<label for="' + id + '" class="visually-hidden">' + words + '</label><input type="checkbox" id="' + id + '">';
+		const box = row.querySelector('input');
+		box.checked = on;
+		box.addEventListener('change', () => keep(box.checked));
+		return row;
+	}
+	const keepIn = (key, on) => {
+		try { localStorage.setItem(key, on ? '1' : '0'); }
+		catch (e) { TDC.error(AREA, 'the active view could not be kept in this browser; it holds until the page is left.', e, statusEl); }
+	};
+	function activeSwitch() {
+		if (!activeRow) activeRow = activeBox('mg-active-view', 'Active matches only', activeOnly, (on) => { activeOnly = on; keepIn(ACTIVE_STORE, on); redrawMatches(); });
+		return activeRow;
+	}
+	function activePlayers() {
+		if (!activePlayersRow) activePlayersRow = activeBox('mg-active-players', 'Players still in only', activePlayersOnly, (on) => { activePlayersOnly = on; keepIn(ACTIVE_PLAYERS_STORE, on); drawLists(); });
+		return activePlayersRow;
+	}
+	function matchesBar() {
+		if (!barRow) {
+			barRow = node('div', 'mg-matches-bar');
+			barRow.append(roundsSwitch(), activeSwitch());
+		}
+		return barRow;
+	}
+	// What the active switch leaves: each card marked quiet or not; a Rounds
+	// round with nothing left, and a bracket column with nothing left, gone, the
+	// columns after it moved up into its place and the longest column moved to
+	// one still shown
+	function showActive() {
+		const draw = document.getElementById('mg-matches');
+		if (!draw) return;
+		draw.classList.toggle('is-active-only', activeOnly);
+		const quiet = (m) => {
+			if (m.classList.contains('is-bye')) return true;
+			const side = m.querySelector('.mg-side[data-mk]');
+			if (!side) return false;   // a match still to come stays, players known or not
+			const mk = side.dataset.mk;
+			// A bye drawn as a match (the live draw's: a place with nobody and nobody to come) goes too
+			return finishedMatch(mk) || sidesOf(mk).some((x) => !x.key && !x.wait);
+		};
+		draw.querySelectorAll('.mg-match').forEach((m) => {
+			const q = activeOnly && quiet(m);
+			m.classList.toggle('is-quiet', q);
+			const slot = m.closest('.mg-slot');
+			if (slot) slot.classList.toggle('is-quiet', q);
+		});
+		draw.querySelectorAll('.mg-rounds-round').forEach((r) => r.classList.toggle('is-quiet', activeOnly && !r.querySelector('.mg-match:not(.is-quiet)')));
+		draw.querySelectorAll('.mg-bracket').forEach((grid) => {
+			const placed = [...grid.children].filter((el) => /^\d+$/.test(el.dataset.col || el.style.gridColumn));
+			placed.forEach((el) => { if (!el.dataset.col) el.dataset.col = el.style.gridColumn; el.classList.remove('is-col-gone'); el.style.gridColumn = el.dataset.col; });
+			grid.querySelectorAll(':scope > .mg-round.is-first-shown').forEach((r) => r.classList.remove('is-first-shown'));
+			const total = Math.max(0, ...placed.map((el) => Number(el.dataset.col)));
+			grid.style.setProperty('--mg-rounds', total);
+			if (!activeOnly) return;
+			const gone = new Set();
+			for (let col = 1; col <= total; col++) {
+				const rounds = placed.filter((el) => Number(el.dataset.col) === col && el.classList.contains('mg-round'));
+				if (rounds.length && rounds.every((r) => !r.querySelector('.mg-match:not(.is-quiet)'))) gone.add(col);
+			}
+			if (!gone.size || gone.size === total) return;
+			let n = 0;
+			const to = new Map();
+			for (let col = 1; col <= total; col++) if (!gone.has(col)) to.set(col, ++n);
+			placed.forEach((el) => {
+				const col = Number(el.dataset.col);
+				if (gone.has(col)) el.classList.add('is-col-gone');
+				else el.style.gridColumn = String(to.get(col));
+				if (el.classList.contains('mg-round') && !gone.has(col) && gone.has(col - 1)) el.classList.add('is-first-shown');
+			});
+			grid.style.setProperty('--mg-rounds', n);
+			// Each lane's longest column, if it went, given to its longest one still shown
+			const lanes = new Map();
+			for (const r of grid.querySelectorAll(':scope > .mg-round:not(.mg-gf)')) { const k = r.style.gridRow; if (!lanes.has(k)) lanes.set(k, []); lanes.get(k).push(r); }
+			for (const list of lanes.values()) {
+				const was = list.find((r) => r.classList.contains('is-longest'));
+				if (!was || !was.classList.contains('is-col-gone')) continue;
+				was.classList.remove('is-longest');
+				const left = list.filter((r) => !r.classList.contains('is-col-gone'));
+				if (!left.length) continue;
+				const counts = left.map((r) => r.querySelectorAll('.mg-slot:not(.is-gone)').length);
+				left[counts.lastIndexOf(Math.max(...counts))].classList.add('is-longest');
+			}
+		});
+		if (activeOnly) draw.querySelectorAll('.mg-bracket').forEach(packBracket);
+	}
+	// Active only, packed (UV, 6 Dec: "The bracket should also resize to fit as
+	// best as possible"; laid out again from the first round still in play, "no
+	// line coming into it is fine"): a single bracket placed by hand, the first
+	// column shown its matches one under the other, each later match level with
+	// the middle of the matches feeding it that still show, or under the one
+	// before it when none do, with no line in; then, right to left, a match's one
+	// feeder still showing moved level with it as far as its neighbours allow
+	// (UV, 6 Dec: "Where possible, try to keep feeder matches in line with the
+	// match they are feeding"); the lines drawn over it, yellow
+	// out of a match being played. Laid again when the page's width changes. A
+	// double knockout keeps its columns as they are (Claude's: its lanes and its
+	// Double Life column hold each other in place)
+	const PACK_GAP = 6, NS_SVG = 'http://www.w3.org/2000/svg';
+	function packBracket(grid) {
+		if (!activeOnly || grid.querySelector('.mg-gf, .mg-lane-line')) return;
+		const rounds = [...grid.querySelectorAll(':scope > .mg-round:not(.is-col-gone)')].sort((a, b) => Number(a.style.gridColumn) - Number(b.style.gridColumn));
+		if (!rounds.length) return;
+		grid.classList.add('is-packed');
+		// Each column's places in order, and which place in the next each feeds
+		const cols = rounds.map((r) => {
+			const slots = [];
+			[...r.querySelectorAll(':scope > .mg-pair:not(.is-added)')].forEach((p, pi) => [...p.querySelectorAll(':scope > .mg-slot')].forEach((s) => {
+				const n = slots.length, m = s.querySelector('.mg-match');
+				slots.push({ el: s, m, show: !!m && !s.classList.contains('is-quiet') && !s.classList.contains('is-gone'),
+					to: p.classList.contains('is-final') ? null : p.classList.contains('is-straight') ? n : pi });
+			}));
+			r.querySelectorAll(':scope > .mg-pair.is-added > .mg-slot').forEach((s) => {   // added matches: at the foot, fed by nothing
+				const m = s.querySelector('.mg-match');
+				slots.push({ el: s, m, show: !!m && !s.classList.contains('is-quiet'), to: null });
+			});
+			return slots;
+		});
+		let height = 0;
+		cols.forEach((slots, ci) => {
+			let below = 0;
+			slots.forEach((x, j) => {
+				x.el.style.display = x.show ? '' : 'none';
+				if (!x.show) return;
+				const h = x.m.offsetHeight, table = x.m.querySelector('.mg-match-table');
+				x.h = h;
+				x.extra = table ? table.offsetHeight : 0;
+				x.from = ci ? cols[ci - 1].filter((f) => f.show && f.to === j) : [];
+				const top = x.from.length ? Math.max(below, x.from.reduce((t, f) => t + f.mid, 0) / x.from.length - h / 2) : below;
+				x.top = top;
+				x.mid = top + h / 2;
+				below = top + h + PACK_GAP + x.extra;
+			});
+		});
+		// Right to left: a lone feeder level with the match it feeds, between its neighbours
+		for (let ci = cols.length - 2; ci >= 0; ci--) {
+			const shown = cols[ci].filter((x) => x.show);
+			// From the foot up, so a match moving down has made room for the one above it
+			shown.slice().reverse().forEach((x, r) => {
+				const k = shown.length - 1 - r;
+				const t = x.to == null ? null : cols[ci + 1][x.to];
+				if (!t || !t.show || t.from.length !== 1) return;
+				const lo = k ? shown[k - 1].top + shown[k - 1].h + PACK_GAP + shown[k - 1].extra : 0;
+				const hi = k < shown.length - 1 ? shown[k + 1].top - PACK_GAP - x.h - x.extra : Infinity;
+				if (hi < lo) return;
+				x.top = Math.min(Math.max(t.mid - x.h / 2, lo), hi);
+				x.mid = x.top + x.h / 2;
+			});
+		}
+		cols.forEach((slots) => slots.forEach((x) => {
+			if (!x.show) return;
+			x.el.style.top = x.top + 'px';
+			height = Math.max(height, x.top + x.h + PACK_GAP + x.extra);
+		}));
+		rounds.forEach((r) => { r.style.height = height + 'px'; });
+		const old = grid.querySelector(':scope > .mg-pack-lines');
+		if (old) old.remove();
+		const box = grid.getBoundingClientRect(), svg = document.createElementNS(NS_SVG, 'svg');
+		svg.setAttribute('class', 'mg-pack-lines');
+		svg.setAttribute('aria-hidden', 'true');
+		svg.setAttribute('width', String(box.width));
+		svg.setAttribute('height', String(box.height));
+		cols.forEach((slots) => slots.forEach((x) => (x.from || []).forEach((f) => {
+			const a = f.m.getBoundingClientRect(), b = x.m.getBoundingClientRect();
+			const x1 = a.right - box.left, y1 = a.top + a.height / 2 - box.top, x2 = b.left - box.left, y2 = b.top + b.height / 2 - box.top, xm = (x1 + x2) / 2;
+			const p = document.createElementNS(NS_SVG, 'path');
+			p.setAttribute('d', 'M' + x1 + ' ' + y1 + 'H' + xm + 'V' + y2 + 'H' + x2);
+			const side = f.m.querySelector('.mg-side[data-mk]');
+			if (side && playingMatch(side.dataset.mk)) p.setAttribute('class', 'is-live');
+			svg.append(p);
+		})));
+		grid.append(svg);
+	}
+	let packFrame = 0;
+	window.addEventListener('resize', () => {
+		if (!activeOnly) return;
+		cancelAnimationFrame(packFrame);
+		packFrame = requestAnimationFrame(() => document.querySelectorAll('#mg-matches .mg-bracket.is-packed').forEach(packBracket));
+	});
 	function roundsSwitch() {
 		if (roundsRow) return roundsRow;
 		roundsRow = node('div', 'field mg-matches-view');
@@ -3959,8 +4293,9 @@
 		// The switch over the draw where there is a bracket to turn into rounds
 		const view = roundsSwitch();
 		view.hidden = !parts.some((x) => x.classList && ['mg-bracket', 'mg-rounds', 'mg-robin'].some((k) => x.classList.contains(k)));
-		for (const old of [...box.children]) if (old !== view) old.remove();
-		if (view.parentNode !== box) box.prepend(view);   // left where it is once there: taken out and put back, its knob stops short
+		const bar = matchesBar();   // the Rounds switch and the active one, side by side
+		for (const old of [...box.children]) if (old !== bar) old.remove();
+		if (bar.parentNode !== box) box.prepend(bar);   // left where it is once there: taken out and put back, its knob stops short
 		box.append(...parts);   // the tables in a card of their own under it (drawTables; UV, 5 Dec)
 		box.classList.toggle('has-table-labels', !!box.querySelector('.mg-match-table'));   // room under the cards for their tables (parts.css)
 	}
@@ -4589,7 +4924,7 @@
 	}
 	// A tap on the bracket's card that is on no part of it (a match, a heading)
 	document.getElementById('mg-matches').addEventListener('click', (e) => {
-		if (e.target.closest('button, .mg-match, a, input, select, .mg-matches-view')) return;
+		if (e.target.closest('button, .mg-match, a, input, select, .mg-matches-view, .mg-matches-bar')) return;
 		runCard();
 	});
 
@@ -5069,6 +5404,7 @@
 			drawMatches();
 			if (standingsNow()) drawLists();   // the standings follow every result
 			drawTables();
+			showActive();
 			fitBracket();
 			paintStates();
 			showFocus();
@@ -5223,9 +5559,9 @@
 		try {
 			// The banner (parts/banner.js): the pool table opened at once, each part's
 			// tap opening its card for whoever runs it; the QR's for everyone (Q1)
-			const CARDS = { status: statusCard, picture: pictureCard, name: nameCard, series: seriesCard, when: whenCard, venues: venueCard, officials: whoCard, qr: qrCard };
+			const CARDS = { status: statusCard, picture: pictureCard, name: nameCard, series: seriesCard, when: whenCard, venues: venueCard, officials: whoCard, qr: qrCard, code: codeCard, space: detailsCard };
 			await TDCBanner.mount({ list, step: document.getElementById('mg-sport-step'), area: AREA, statusEl, shadows: SHADOWS,
-				onPart: (part) => { if (part === 'qr' || (RUNS && !viewing)) CARDS[part](); } }, bannerView());
+				onPart: (part) => { if (part === 'qr' || part === 'space' || (RUNS && !viewing)) CARDS[part](); } }, bannerView());
 		} catch (e) {
 			TDC.error(AREA, 'the pool table could not be drawn.', e, statusEl);
 		}

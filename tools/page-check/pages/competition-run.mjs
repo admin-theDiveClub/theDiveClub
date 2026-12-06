@@ -290,23 +290,23 @@ export default {
 			const now = [...$$('#mg-matches .mg-round-head')].find((h) => /Semi/.test(h.textContent));
 			return /Race to 3/.test(now.textContent) ? null : 'the heading says ' + now.textContent;`),
 		// The standings, once under way
-		step('the compact switch over the standings', `
-			const v = $('#mg-entities > .mg-entity-view'); if (!v || v.hidden || !v.getClientRects().length) return 'no compact switch over the standings';
-			$('#mg-compact').click();
+		step('Players and Standings on the switch of three', `
+			const v = $('#mg-entities .mg-view3'); if (!v || v.dataset.at !== '2') return 'the switch is not on Standings while under way';
+			$('#mg-entities .mg-view3-stop[data-view=players]').click();
 			if (!(await until(() => !$('.mg-standings-table') && $$('.mg-standings-list > li[data-key] .mg-entity-display').length))) return 'the compact view did not set the table aside for the players';
-			$('#mg-compact').click();
+			$('#mg-entities .mg-view3-stop[data-view=standings]').click();
 			if (!(await until(() => $$('.mg-standings-table tbody tr[data-key]').length))) return 'the table did not come back';
 			return null;`),
 		step('a player put in focus and out', `
 			const row = $('.mg-standings-table tbody tr[data-key]'); if (!row) return 'no standings row';
 			row.click();
 			if (!(await until(() => $('#mg-matches.is-focused') && $$('#mg-matches .mg-match.is-focus').length))) return 'their matches are not in focus';
-			$('.mg-standings-head').click();
+			$('#mg-entities .mg-view3-name').click();
 			if (!(await until(() => !$('.is-focused')))) return 'the focus did not end';
 			return null;`),
 		step('a standings column added and removed', `
 			const st = $('.mg-standings'); if (!st) return 'no standings while under way';
-			st.querySelector('.mg-standings-head').click();
+			$('#mg-entities .mg-view3-name').click();
 			if (!(await until(() => card() && card().querySelector('.mg-sc-cols')))) return 'the standings card did not open';
 			set('#mg-sc-name', 'Win pct');
 			const key = (w) => [...card().querySelectorAll('.sc-key')].find((b) => b.textContent.trim() === w);
@@ -321,6 +321,14 @@ export default {
 			if (!(await until(() => /Removed "Win pct"/.test(said())))) return 'the card says ' + said();
 			await close();
 			return null;`),
+		step('the short code changed on its card', `
+			const c = $('.mg-sport.is-banner .mg-code'); if (!c || c.hidden) return 'no code under the QR';
+			c.click();
+			const i = await until(() => card() && card().querySelector('#mg-code-in')); if (!i) return 'the code card has no field';
+			const code = 'PC' + Date.now().toString(36).slice(-5).toUpperCase();
+			set(i, code); pressSave(); await quiet();
+			if (!(await until(() => !card()))) return 'the card stayed open: ' + said();
+			return (await until(() => $('.mg-sport.is-banner .mg-code').textContent === 'T-' + code)) ? null : 'the banner says ' + $('.mg-sport.is-banner .mg-code').textContent;`),
 		step('status Finished, then Automatic', `
 			let e = await part('.mg-status'); if (e) return e;
 			card().querySelector('[data-status=complete]').click();

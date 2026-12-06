@@ -18,8 +18,13 @@ export default {
 		{ name: 'tap the Confirmed list', click: '.mg-entity-list[data-list=confirmed] .mg-entity-open', wait: 450 },
 		{ name: 'its card', expect: 'dialog.mg-card[open] .mg-card-body', shot: true },
 		close,
-		{ name: 'compact view', click: '#mg-compact', wait: 600 },
-		{ name: 'the lists compact', eval: 'document.getElementById("mg-entities").classList.contains("is-compact") ? null : "not compact"', shot: true },
-		{ name: 'back to the lists', click: '#mg-compact', wait: 600 }
+		{ name: 'Entries named under the switch', eval: '(() => { const n = document.querySelector("#mg-entities .mg-view3-name"); return n && n.textContent === "Entries" ? null : "the switch says " + (n && n.textContent); })()' },
+		{ name: 'Players', click: '#mg-entities .mg-view3-stop[data-view=players]', wait: 600 },
+		{ name: 'the players in columns', eval: '(() => { const n = document.querySelectorAll("#mg-entities .mg-standings-list > li[data-key]").length; return n === 8 && document.querySelector("#mg-entities .mg-view3-name").textContent === "Players" ? null : n + " players listed"; })()', shot: true },
+		{ name: 'back to Entries', click: '#mg-entities .mg-view3-stop[data-view=entries]', wait: 600 },
+		{ name: 'active only', click: '#mg-active-players', wait: 600 },
+		{ name: 'Confirmed alone', eval: '(() => { const lists = [...document.querySelectorAll("#mg-entities .mg-entity-list")].map((l) => l.dataset.list); return lists.join() === "confirmed" ? null : "the lists are " + lists.join(); })()', shot: true },
+		{ name: 'active only off', click: '#mg-active-players', wait: 600 },
+		{ name: 'both lists again', eval: '(() => document.querySelectorAll("#mg-entities .mg-entity-list").length === 2 ? null : "not both lists")()' }
 	]
 };

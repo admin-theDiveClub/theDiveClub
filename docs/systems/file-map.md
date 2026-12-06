@@ -122,6 +122,7 @@
   - `staff/board/index.html`: the **Project Board** (owners only, gold hub tile). A thin page; its code lives outside `src/` in `tools/project-board/app/` (see "Project board" below).
   - `scripts/points-formula.js`: `TDCPoints`, the points formula, pure and page-free; tested by `tools/points-tests/`. †
   - `tools/page-check/`: the page check (headless Chrome, no packages), its seed, `compare.mjs` (screenshots pixel by pixel) and `styles.mjs` (computed styles against the last commit), on the local copy; a page's steps in `pages/<page>.mjs` (`docs/systems/tests.md`, "A page against the local copy").
+  - `scripts/parts/rules-sheet.js`: `TDCRulesSheet`, a tournament's rules as a written document (the old Rules tab's words) for the tournament page's Rules screen.
   - `competition/index.html` and `scripts/competition.js`: the tournament page, `/competition/?c=` (`docs/systems/competition.md`), every tournament link opening it since 5 Dec; the create sandbox's script wired to the live functions (`docs/design/competition-page.md`).
   - `scripts/parts/` (`common.js` TDCParts, `card.js` TDCCard, `fields.js` TDCFields, `banner.js` TDCBanner) and `stylesheets/parts.css`: the new UI's shared parts (`docs/design/in-place-editing.md` §2), drawn by the tournament page and the create sandbox.
   - `scripts/competition-settings.js`: `TDCCompetitionDef`, every competition and stage setting defined once (`docs/design/competitions.md` §4).

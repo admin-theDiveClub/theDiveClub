@@ -17,6 +17,8 @@ Built from the project doc `claude/stats-todo.md` on 23 Oct 2026, with everythin
 | | What | Size |
 |---|---|---|
 | 1 | **The dispute-window reminder** — the only notification with no page event behind it. Needs `pg_cron` + `pg_net` or a scheduled Edge Function | Small |
+| — | **Seeds on the tournament page** (UV, 6 Dec: "Seeds will be per player but let's save that for later") — each player's seed, the old Entrants tab's; the page has none | Small |
+| — | **Inserting a round on the tournament page** (UV, 6 Dec: "there has been no call to implement the feature so for simplicity, lets also save for later") — the old draw page's `tdc_insert_round` | Small |
 | 2 | **Player profiles: what is left.** The page is built (5 Nov, `docs/systems/players.md`). Still wanted: "Play UV" (start a match against the player from their page) and a separate sanctioned-only section | Medium |
 | 3 | **The visualisation** on the match page — placeholder still sitting there. Show `tdc_frame_history` with it (UV, 22 Oct); the team card already shows it as its changelog (28 Oct) | Medium |
 | 4 | **Credits: split a table** between players at the end of a match | Needs the ledger changes first |

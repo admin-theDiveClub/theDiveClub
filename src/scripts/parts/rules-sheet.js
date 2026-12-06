@@ -1,0 +1,110 @@
+// A tournament's rules as a written document, for the tournament page's Rules
+// screen (UV, 6 Dec: "The full rules doc can be its own pop-up card"). The
+// words are the old Rules tab's (tournament-rules.js, UV 10 Nov; the old page
+// retires with RD1 step 7), drawn with rules-doc.js as that tab draws them.
+//
+//   TDCRulesSheet.build({ name, format, third_place, progression, rules,
+//       rounds, lastRound })  →  { intro: [nodes], body: [nodes] }
+//     rules: the tournament's whole ruleset; rounds: [{ bracket, round, rules }]
+//     as tdc_round_rules gives them; lastRound: the main bracket's last round
+//     (0 when there is no draw)
+//   TDCRulesSheet.FORMAT      a format's name and what it means
+//
+// Needs: match-settings.js, rules-doc.js; its styles are league.css (.lr-*).
+
+const TDCRulesSheet = (() => {
+	'use strict';
+	const D = TDCMatchDef;
+	const R = TDCRulesDoc;
+	const { plural } = R;
+
+	const FORMAT = {
+		single_elimination: ['Single elimination', 'Lose one match and you are out.'],
+		double_elimination: ['Double elimination', 'Every player has two lives: a first loss drops them into the losers’ bracket, and a second puts them out.'],
+		round_robin: ['Round robin', 'Everybody plays everybody.'],
+		groups_knockout: ['Groups then knockout', 'Players start in groups, then whoever comes through plays a knockout.']
+	};
+
+	// What each setting means in a tournament
+	const words = Object.assign(R.sharedWords({
+		sides: 'players', runner: 'the tournament', onExpiry: 'the frame being played is finished'
+	}), {
+		win_condition_type: (r) => ({
+			race_to: 'The first player to ' + r.win_condition_target + ' frames wins the match.',
+			best_of: 'The match is the best of ' + r.win_condition_target + ' frames, and the player who wins the majority wins it.',
+			fixed_frames: 'The match is ' + r.win_condition_target + ' frames, and the player who wins more of them wins it.',
+			timed: 'The player ahead when time is called wins the match.',
+			free_play: 'There is no target. Frames are counted and no winner is declared.'
+		})[r.win_condition_type],
+		score_entry_mode: (r) => ({
+			players: 'Players enter the scores of their own match. Whoever runs the tournament may enter any score.',
+			scorer: 'Scores are entered by a scorer, a referee or whoever runs the tournament.',
+			referee: 'Scores are entered by a referee or whoever runs the tournament.',
+			td_only: 'Only whoever runs the tournament enters scores.'
+		})[r.score_entry_mode],
+		approval_mode: (r) => ({
+			none: 'A result is final as soon as the card is submitted, and the card locks.',
+			dispute_window: 'A result is published as soon as the card is submitted, and the card locks.',
+			coordinator_approval: 'A result is published once whoever runs the tournament approves it, and the card then locks.',
+			both: 'A result is published once whoever runs the tournament approves it, and the card then locks.'
+		})[r.approval_mode],
+		dispute_window_hours: (r) => (r.dispute_window_hours
+			? 'A player has ' + plural(r.dispute_window_hours, 'hour') + ' to object to a result. An objection does not re-open the card: it goes to whoever runs the tournament, who lets the result stand or changes the score.'
+			: 'There is no time set aside for objecting to a result.')
+	});
+
+	// Clauses that come from the tournament itself
+	function drawClauses(t) {
+		const rows = [
+			['Going through', t.progression === 'manual'
+				? 'Whoever runs the tournament moves each winner into their next match.'
+				: 'The winner of a match goes through to their next match automatically.'],
+			['Starting a match', 'Whoever runs the tournament starts each match, or a whole round at once, when tables are free.']
+		];
+		if (t.third_place) rows.push(['Third place', 'The two players who lose their semi-finals play off for third place.']);
+		rows.push(['Byes and walkovers', 'A player with a bye goes through without playing. Whoever runs the tournament can also award a match without it being played, for a walkover or a withdrawal.']);
+		return rows;
+	}
+	const roundName = (round, last) => (round === last ? 'Final' : round === last - 1 ? 'Semi-finals' : round === last - 2 ? 'Quarter-finals' : 'Round ' + round);
+	// Each round with rules of its own: only what differs, an off switch
+	// included, since there it is the news
+	function roundClauses(base, rounds, last) {
+		const out = [];
+		for (const rr of rounds || []) {
+			const rules = rr.rules || {}, whole = Object.assign({}, base, rules), changes = [];
+			for (const def of D.SETTINGS) {
+				if (def.scope !== 'rules' || def.key === 'win_condition_target') continue;
+				if (rules[def.key] === undefined) continue;
+				const differs = JSON.stringify(rules[def.key]) !== JSON.stringify(base[def.key])
+					|| (def.key === 'win_condition_type' && rules.win_condition_target !== base.win_condition_target);
+				if (!differs || (def.when && !def.when(whole))) continue;
+				changes.push(R.label(def) + ': ' + R.value(def, whole));
+			}
+			if (!changes.length) continue;
+			const title = rr.bracket === 'third_place' ? 'Third place' : rr.bracket === 'main' ? roundName(rr.round, last) : 'Round ' + rr.round;
+			out.push([title, changes.join('. ') + '.']);
+		}
+		return out;
+	}
+
+	function build(t) {
+		const rules = t.rules || {}, format = FORMAT[t.format] || [t.format, ''], rounds = roundClauses(rules, t.rounds, t.lastRound || 0);
+		const intro = R.intro([
+			'These rules apply to every match played in ' + t.name + ', in every round' + (rounds.length ? ', except where a round below has rules of its own.' : '.'),
+			'Whoever runs the tournament sets them, and each match keeps its own copy from the moment it is created. If the rules change, matches not yet under way follow the change. A match with a frame on its card keeps the rules it began with, so nothing already played is ever rescored.'
+		]);
+		const body = R.sections([
+			{ title: 'Format', rows: [['Tournament format', format[1], format[0]]], keys: ['discipline', 'win_condition_type', 'draws_allowed'] },
+			{ title: 'The draw', after: drawClauses(t) },
+			{ title: 'Rounds with their own rules', after: rounds },
+			{ title: 'At the table', keys: ['track_breaks', 'break_determination', 'break_finish_enabled', 'golden_break_enabled', 'reverse_break_finish_enabled', 'break_finish_requires_breaker', 'referee_required'] },
+			{ title: 'Timing', keys: ['max_match_minutes', 'shot_clock_enabled'] },
+			{ title: 'Scores and results', keys: ['score_entry_mode', 'approval_mode', 'dispute_window_hours'], after: [
+				['A score set by the director', 'Whoever runs the tournament can set a match’s score, with a reason given. That score stands in place of the frames and is published at once.']
+			] }
+		], rules, { words, leftOut: ['team_size', 'rotation', 'strict_frame_order', 'lineup_cutoff_hours'] });
+		return { intro, body };
+	}
+
+	return { build, FORMAT };
+})();
