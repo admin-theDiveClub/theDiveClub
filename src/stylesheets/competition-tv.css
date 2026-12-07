@@ -1,0 +1,239 @@
+/* The tournament's TV page in the new design (UV, 7 Dec): /competition/tv/
+   on the live database, and its look with made-up data on /sandbox/tv/. The
+   page's parts are the tournament page's own (parts.css, .mg-*), drawn by
+   competition.js (the sandbox: sandbox-create.js); this file only lays them
+   out for a TV and sizes them to be read from across a room. Nothing here
+   changes how a part looks on any other page: every rule is under html.tv-on
+   or .tv. What only the TV has is drawn by scripts/competition-tv.js.
+
+   A TV, so (Claude's, for UV to change):
+   - one screen, nothing scrolls, nothing is tapped but the Active only switch;
+   - every size follows the screen: 1rem is 1/54 of its height (20px on a
+     1080p TV, 40px on 4K), so the whole page grows with the TV;
+   - 2.5% of the screen kept clear at every edge (a TV may cut its edges off);
+   - lines twice as heavy as on a phone (--tv-line), so they carry across a room;
+   - state in colour alone: grey to come, yellow being played, green done. */
+html.tv-on { font-size: min(100vh / 54, 100vw / 96); }
+html.tv-on, html.tv-on body { height: 100%; overflow: hidden; }
+.tdc-card.mg-page.tv {
+	--tv-line: max(1px, 0.1rem);
+	position: fixed;
+	inset: 0;
+	z-index: 1;
+	box-sizing: border-box;
+	display: grid;
+	grid-template-columns: 21rem minmax(0, 1fr);
+	column-gap: 1.2rem;
+	width: auto;
+	max-width: none;
+	margin: 0;
+	padding: 1.35rem 2.4rem;
+	pointer-events: none;   /* a stray mouse opens nothing */
+}
+.tv .mg-step { margin: 0; }
+.tv .tv-status { position: absolute; left: 2.4rem; right: 2.4rem; bottom: 1.35rem; z-index: 5; margin: 0; }
+.tv .tv-status:empty { display: none; }
+/* What the tournament page's script draws that the TV does not show: its
+   banner (kept its size so it is measured as on any page; the table is under
+   the draw here), and the page's pills and a season's nights */
+.tv .tv-unused { position: fixed; left: -200vw; top: 0; width: 26rem; visibility: hidden; }
+.tv .mg-seen-as, .tv .mg-notes, .tv .mg-nights-step { display: none !important; }
+
+/* ── The side: the event's details, the tiles, what to do ── */
+.tv-side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; min-height: 0; }
+/* The event's details, the banner's own pieces with no table round them (UV,
+   7 Dec: "let the event name span the width of the banner and don't spread
+   the event details in the space available but rather keep the spacing we
+   created in the new UI"). The name across the whole width, in the display
+   face, as large as one line allows (competition-tv.js, fitName); under it the
+   picture in its shield with the status badge under that, and beside them the
+   season, the date (a grey clock), the venues (a green pin) and who runs it.
+   Each line is the banner's own class (parts.css, .mg-event, .mg-series,
+   .mg-when, .mg-venue, .mg-directors), and the gaps are its .mg-head's: one
+   gap between the lines, the heading's under the name. Nothing stretched. */
+.tv-event { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-3); padding: 0.2rem 0.2rem 0; line-height: 1.3; text-align: left; }
+.tv h2.tv-event-name { margin: 0 0 calc(var(--heading-gap) - var(--space-3)); font-size: 1.15rem; }
+.tv-event-row { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-4); align-items: center; }
+.tv-event-pic { display: flex; flex-direction: column; align-items: center; gap: 0.375rem; min-width: 0; }
+.tv-event-shield { display: block; height: 4.5rem; }   /* the shield as tall as its box, and as wide as a shield is (design.css, .tdc-shaped-shield) */
+.tv-event-pic .badge { font-size: 0.7rem; white-space: nowrap; }
+.tv-event-text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); min-width: 0; }
+.tv .mg-rules { gap: 0.5rem; max-width: none; }
+.tv.tdc-card button.mg-rule { padding: 0.5rem 0.25rem; }
+.tv .mg-rule-picture { height: 3.2rem; }
+.tv .mg-rule-picture .mg-rack { width: 3.2rem; }
+.tv .mg-rule-number { font-size: 2.6rem; }
+.tv .mg-rule-name { font-size: 0.75rem; }
+
+/* What to do: a card as the page's others (a grey line, nothing raised; the
+   state's colour once play is on), its heading in the display face, the QR as
+   large as the card has room for, the short link under it as the banner's
+   code is, then the steps, each a numbered square */
+.tv-how {
+	flex: 1 1 auto;
+	box-sizing: border-box;
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+	justify-items: center;
+	row-gap: 0.7rem;
+	min-height: 0;
+	padding: 1.1rem 1rem;
+	border: var(--tv-line) solid var(--text-muted);
+	border-radius: var(--radius-md);
+	text-align: center;
+}
+.tv .tv-how-head { justify-self: stretch; min-width: 0; margin: 0; font-family: var(--font-display); font-size: 1.3rem; line-height: 1.32; color: var(--color-primary); text-box: trim-both cap alphabetic; }
+.tv-how[data-tone="live"] { border-color: var(--color-warning); }
+.tv .tv-how[data-tone="live"] .tv-how-head { color: var(--color-warning); }
+.tv .tv-how[data-tone="done"] .tv-how-head { color: var(--text-primary); }
+/* The QR takes whatever height the card has left, up to 18rem (360px on a 1080p TV) */
+.tv-qr-room { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 0; container-type: size; }
+.tv-qr { width: min(100cqw, 100cqh, 18rem); height: min(100cqw, 100cqh, 18rem); border-radius: var(--radius-md); background: var(--qr-paper); overflow: hidden; }
+.tv-qr > svg { display: block; width: 100%; height: 100%; }
+.tv .tv-link { margin: 0; font-size: 0.9rem; line-height: 1.2; letter-spacing: 0.02em; color: var(--text-muted); white-space: nowrap; }
+.tv-link b { font-weight: 600; color: var(--text-primary); }
+.tv .tv-steps { display: grid; gap: 0.5rem; width: 100%; margin: 0; padding: 0; list-style: none; text-align: left; }
+.tv-steps li { display: flex; align-items: center; gap: 0.7rem; font-size: 1.05rem; line-height: 1.25; color: var(--text-primary); white-space: nowrap; }
+.tv-step-no { flex: none; display: flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; border: var(--tv-line) solid var(--color-primary); border-radius: var(--radius-sm); color: var(--color-primary); font-weight: 700; font-variant-numeric: tabular-nums; }
+.tv-how[data-tone="live"] .tv-step-no { border-color: var(--color-warning); color: var(--color-warning); }
+.tv .tv-how-note { margin: 0; font-size: 0.85rem; line-height: 1.3; color: var(--text-muted); }
+
+/* ── The main part: the pool table, playing; on its cloth the players until
+   play starts, then the draw (UV, 7 Dec: the table under the bracket, on this
+   page only). As the follow page of 28 Nov (follow.css, .fw-hero): the table
+   under, the balls over, neither taking a tap; what is on the cloth sits
+   inside the cushions as hero.js reports them (--bed-*; competition-tv.js,
+   placeOnCloth), 3rem in until it has. ── */
+.tv-main { position: relative; min-width: 0; min-height: 0; }
+.tv .hero-stage.tv-table,
+.tv-balls { position: absolute; inset: 0; margin: 0; aspect-ratio: auto; max-height: none; overflow: hidden; pointer-events: none; }
+.tv .hero-stage.tv-table { z-index: 0; }
+.tv-balls { z-index: 2; }
+.tv-table canvas, .tv-balls canvas { display: block; width: 100%; height: 100%; }
+.tv-cloth {
+	position: absolute;
+	z-index: 1;
+	inset: var(--bed-top, 3rem) var(--bed-right, 3rem) var(--bed-bottom, 3rem) var(--bed-left, 3rem);
+	box-sizing: border-box;
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto;
+	row-gap: 0.6rem;
+	padding: 0.5rem 0.7rem;
+}
+.tv-cloth > .mg-step { min-width: 0; min-height: 0; }
+html.tv-on[data-tv-state="entries"] #mg-matches-step,
+html.tv-on:not([data-tv-state="entries"]) #mg-entities-step { display: none; }
+html.tv-on:not(.tv-tables) #mg-tables-step,
+html.tv-on[data-tv-state="entries"] #mg-tables-step { display: none !important; }
+
+/* The draw on the cloth: no card's line round it (the table is its frame),
+   in the cloth's middle, sized by competition-tv.js (--tv-fs the cards' text,
+   --tv-col a column's width); Active only at the draw's top right (UV, 7 Dec:
+   "Move the active/inactive toggle to the top right of the bracket view"),
+   level with the rounds' names, the one thing on the screen that takes a tap.
+   The draw keeps clear of it: its box ends a switch's width short at the
+   right (--tv-switch), so the last round's name never runs under it. */
+.tv .mg-matches { --tv-switch: 3.4rem; position: relative; box-sizing: border-box; display: grid; grid-auto-rows: max-content; align-content: center; height: 100%; padding: 0 var(--tv-switch) 0 0; border: 0; overflow: visible; }   /* visible: the switch's own shadow and knob reach past its box, and were cut at the draw's edge (UV, 7 Dec: "the toggle is getting clipped"); the draw is fitted, so nothing else reaches it */
+.tv .mg-matches-bar { position: absolute; right: 0; top: 0; z-index: 3; margin: 0; pointer-events: auto; }
+.tv .mg-matches-bar > .mg-matches-view:not(.mg-active-view) { display: none; }   /* always the bracket */
+.tv .mg-bracket {
+	--mg-col: var(--tv-col, 12em);
+	--mg-gap: 1.6em;
+	--mg-turn: 0.3em;
+	--mg-pack-gap: 0.56em;   /* Active only: the gap between two cards as the whole draw's (a place's 0.28em above and below) */
+	--mg-pack-table: 0;      /* the table's label is on the card's foot line and takes no room */
+	grid-template-columns: repeat(var(--mg-rounds), var(--mg-col));
+	width: auto;
+	min-width: 0;
+	font-size: var(--tv-fs, 1rem);
+}
+.tv.tdc-card button.mg-round-head { padding-bottom: 0.4em; font-size: 0.8em; }
+.tv .mg-round-head:not(.is-own) .mg-round-said { display: none; }   /* the tile says the tournament's rule; a round says only its own */
+/* Every gap in the draw follows the cards' text, so one number scales the
+   whole draw to the cloth. The page's own gaps are fixed sizes (parts.css: 2px
+   in the longest column, 0.75rem above and below a card with its table under
+   it), which a draw of 32 could not shrink past; and the table's label takes
+   no room here (below), so a round with tables needs none kept for it. */
+.tv .mg-bracket .mg-round .mg-slot { padding: 0.28em 0; }
+.tv .mg-bracket .mg-round .mg-slot.is-gone { min-height: 3.5em; }
+/* A card on the cloth is solid, so a ball's trail or a line never runs through a name */
+.tv.tdc-card button.mg-match,
+.tv .mg-match.is-bye { min-height: 2.9em; padding: 0.2em 0.25em; border-width: var(--tv-line); border-radius: 0.3em; background: var(--bg-base); font-size: 1em; }
+.tv .mg-match.has-sides { gap: 0.1em; }
+.tv .mg-side { gap: 0.4em; padding: 0.05em 0.25em; line-height: 1.2; }
+.tv .mg-side-pic { width: 1.15em; height: 1.15em; }
+.tv .mg-side-score { padding-left: 0.5em; font-weight: 600; }
+/* The table a match is on: on the card's foot line, so it takes no room from the card under it */
+.tv .mg-match-table { top: 100%; left: 50%; right: auto; width: max-content; padding: 0 0.4em; border-radius: 0.3em; background: var(--bg-base); font-size: 0.7em; line-height: 1.1; transform: translate(-50%, -40%); }
+.tv .mg-match-more, .tv .mg-match-from, .tv .has-sides .mg-match-main { font-size: 0.75em; }
+/* The lines between the cards, as heavy as the cards' own */
+.tv .mg-pair:not(.is-final):not(.is-straight) > .mg-slot::after { border-right-width: var(--tv-line); }
+.tv .mg-pair:not(.is-final):not(.is-straight) > .mg-slot:first-child::after { border-top-width: var(--tv-line); }
+.tv .mg-pair:not(.is-final):not(.is-straight) > .mg-slot:last-child::after { border-bottom-width: var(--tv-line); }
+.tv .mg-round.is-fed .mg-slot::before,
+.tv .mg-pair.is-straight::after,
+.tv .mg-pass::before,
+.tv .mg-lane-line { border-top-width: var(--tv-line); }
+.tv :is(.mg-gf-top, .mg-gf-mid, .mg-gf-end)::after { border-left-width: var(--tv-line); }
+.tv .mg-pack-lines path { stroke-width: var(--tv-line); }
+.tv .mg-lane-line { margin: 0.7em 0; }
+
+/* The players on the cloth, before play: the places as squares, then
+   Interested and Confirmed side by side as on the tournament page, Confirmed
+   running on into as many columns as it needs, the text as large as fits
+   (--tv-list, --tv-cols; competition-tv.js). No entry button, no view switch, no
+   Paid ticks */
+.tv .mg-entities { box-sizing: border-box; display: flex; flex-direction: column; height: 100%; padding: 0.6rem 1rem; border: 0; overflow: hidden; font-size: var(--tv-list, 1rem); }
+.tv .mg-enter-box, .tv .mg-view3, .tv .mg-entity-view, .tv .mg-entity-paid { display: none; }
+.tv .mg-entities > .mg-sq-meter.mg-places { flex: none; margin-bottom: 1.2rem; font-size: 1rem; }
+.tv .mg-entity-sides { flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); align-content: start; gap: 0 3rem; }
+.tv .mg-entity-sides::before { left: calc((100% - 3rem) / 4 + 1.5rem); width: var(--tv-line); }
+.tv .mg-entity-head { margin-bottom: 0.6em; font-size: 1em; }
+.tv .mg-entity-table, .tv .mg-entity-table tbody { display: block; }
+.tv .mg-entity-list[data-side="right"] .mg-entity-table tbody { columns: var(--tv-cols, 2); column-gap: 2em; }
+.tv .mg-entity-table tr { display: flex; align-items: center; break-inside: avoid; }
+.tv .mg-entity-list[data-side="left"] .mg-entity-table tr { flex-direction: row; justify-content: flex-end; }
+.tv .mg-entity-table td { padding: 0.3em 0.5em; }
+.tv .mg-entity-table td.mg-entity-name { flex: 0 1 auto; min-width: 0; }
+.tv .mg-entity-pic { flex: none; width: auto; }
+.tv .mg-entity-face, .tv .mg-entity-pic .mg-face { width: 2.25em; height: 2.25em; }
+.tv .mg-entity-full { font-size: 0.8em; }
+.tv .mg-entity-badge { font-size: 0.6em; }
+
+/* The tables' card, when it shows: one row under the draw, as small as it
+   goes (UV, 7 Dec: "tables section needs to be more compact"): no heading (a
+   row of numbered tables says what it is), the tables as the tournament
+   page's, edge alone round the number */
+.tv .mg-tables-card { border-width: var(--tv-line); padding: 0.5rem 1rem; background: var(--bg-base); }
+.tv .mg-tables-head { display: none; }
+.tv .mg-tables-card .mg-tables-line { margin-top: 0.3rem; font-size: 0.8rem; }
+
+/* ── The sandbox's own choices: not part of the design. Shown while the mouse
+   moves, gone with the site's bar ── */
+.tdc-card.tv-panel {
+	position: fixed;
+	left: 50%;
+	bottom: 16px;
+	z-index: 60;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px 24px;
+	width: max-content;
+	max-width: calc(100vw - 32px);
+	margin: 0;
+	padding: 10px 16px;
+	border-radius: var(--radius-md);
+	background: var(--bg-base);
+	box-shadow: var(--nm-card);
+	font-size: 14px;
+	transform: translateX(-50%);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.2s ease;
+}
+.tdc-card.tv-panel.is-shown { opacity: 1; pointer-events: auto; }
+.tv-panel-group { display: flex; align-items: center; gap: 8px; }
+.tv-panel-name { color: var(--text-muted); }
+.tv-panel .mg-chips { gap: 6px; }
+.tdc-card.tv-panel button.mg-chip { font-size: 14px; }

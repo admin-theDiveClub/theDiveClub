@@ -48,6 +48,7 @@ Nothing here can be done by Claude.
 
 | | What | Why it matters |
 |---|---|---|
+| 4gi | **Deploy, then open a tournament's TV page from its QR card, on the TV** (7 Dec; page only; `docs/systems/competition.md`, "The TV page") | † |
 | 4gh | **Push `20261206100348`, deploy, then scan a tournament banner's QR signed out, and press Add on Co-ordinators on a new tournament** (6 Dec; DECISIONS 6 Dec) | The QR opens `/competition/?c=`, a hidden poster or not (signed out, a tournament not visible to the public asks for a sign-in); Add before the name is saved says to name it first. Tested (066, 144, `competition-run`) |
 | 4gg | **Deploy, then try the new dots on a phone** (5 Dec; page only) | † |
 | 4gf | **Push `20261204175408`, `20261205002739`, `20261205002934`, `20261205003207`, `20261205160104`, deploy, then run a test tournament on `/competition/`** (5 Dec; the tournament page, the port and the switch: every tournament link opens it; **push before deploying**) | † |
@@ -438,6 +439,7 @@ Work is blocked or will be built wrong without these.
 
 | Question | Why it is not Claude's call |
 |---|---|
+| **The tournament's TV page: Claude's choices, to rule on** (7 Dec; built as drawn at UV's "implement on the site", 4gi) The side column at the left; a draw too big for the cloth shrinks its text rather than scrolling or turning Active only on by itself; the steps' words, and no sign-in step once under way; the tables' card off unless the address ends `&tables=1` (no switch for it yet); a league season's id shows a message | Each is easy to change; none was UV's (DECISIONS 7 Dec, "The tournament's TV page") |
 | **Under way, where does a director open the Confirmed card?** (5 Dec) Paid and the buy-ins are on it; once play starts the standings replace the lists, and a tap on a player now puts them in focus and a second tap ends it (UV, 5 Dec), so nothing on the tournament page opens it | Where it goes is a design choice on UV's page (`docs/design/in-place-editing.md`) |
 | **May players still put themselves down once a draw exists?** | † |
 | **A round's card mixes Save and kept at once** (4 Dec): its rule is kept by Save, the matches added in it at once. The design's rule 5 puts the Save part on a screen of its own; ui-list 123 | The layout of a card UV designed |

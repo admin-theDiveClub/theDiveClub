@@ -1,0 +1,104 @@
+---
+layout: layout.html
+title: TV page
+description: "A scratch page for the tournament's TV page in the new design. A look only, not part of the product."
+hideLoader: true
+hideFooter: true
+extraStyles:
+  - /stylesheets/league.css
+  - /stylesheets/sandbox.css
+  - /stylesheets/parts.css
+  - /stylesheets/sport-icons.css
+  - /stylesheets/player-star.css
+  - /stylesheets/competition-tv.css
+extraScripts:
+  - /scripts/sandbox-tv-seed.js
+  - /scripts/venue-picker.js
+  - /scripts/match-settings.js
+  - /scripts/competition-settings.js
+  - /scripts/poster-words.js
+  - /scripts/player-star.js
+  - /scripts/league-standings-def.js
+  - /scripts/pool-sim.js
+  - /scripts/sport-icons.js
+  - /scripts/parts/common.js
+  - /scripts/parts/card.js
+  - /scripts/parts/fields.js
+  - /scripts/parts/banner.js
+  - /scripts/rules-doc.js
+  - /scripts/parts/rules-sheet.js
+  - /scripts/parts/rule-tree.js
+  - /scripts/parts/squares.js
+  - /scripts/sandbox-create.js
+  - /scripts/hero.js
+  - /scripts/competition-tv.js
+  - /scripts/sandbox-tv.js
+---
+{% comment %}
+	The tournament's TV page as a look, on a made-up tournament (UV, 7 Dec:
+	"Lets make the competition follow page (the tv page). Show me a design
+	based on the new UI"). The real page is /competition/tv/ (docs/systems/
+	competition.md, "The TV page"), built from this look the same day; this
+	stays for trying states and sizes no real tournament is in tonight.
+
+	Nothing here is wired to the database. The boxes are the create sandbox's
+	(/sandbox/manage/create/), drawn by its own script (sandbox-create.js) on
+	a made-up tournament this page keeps apart from the sandbox's
+	(sandbox-tv-seed.js). What the TV shows and does is the real page's own
+	script and stylesheet (competition-tv.js, competition-tv.css), so the two
+	cannot drift apart; sandbox-tv.js hands it the made-up tournament and
+	draws the strip of choices that shows when the mouse moves (state,
+	players, format, tables), which is the sandbox's own and no part of the
+	design. Not linked from the nav.
+{% endcomment %}
+
+<div class="tdc-card mg-page mg-create tv" id="tv">
+	<h1 class="visually-hidden">TV page</h1>
+	<div class="status tv-status" id="mg-status" role="status"></div>
+
+	<div class="tv-side">
+		<!-- The event's details, plain: its picture and status, name, season, date, venue, who runs it (competition-tv.js, drawEvent) -->
+		<section class="tv-event" id="tv-event" aria-label="The event"></section>
+
+		<!-- The four tiles: win condition, discipline, format, team size (drawRules) -->
+		<section class="mg-step" id="mg-rules-step" aria-label="Win condition, discipline, format and team size">
+			<div class="mg-rules" id="mg-rules"></div>
+		</section>
+
+		<!-- How to get in, or to your match: its words, the QR, the short link, the steps (competition-tv.js) -->
+		<section class="tv-how" id="tv-how" aria-label="What to do"></section>
+	</div>
+
+	<div class="tv-main" id="tv-main">
+		<!-- The pool table, playing, as the main part's ground (hero.js); the balls over what is on the cloth -->
+		<div class="hero-stage tv-table" id="hero-stage" data-logo="off" data-markings="off" data-margin="0.5" data-balls="tv-balls" aria-hidden="true"></div>
+
+		<!-- What is on the cloth, inside the cushions (competition-tv.js, placeOnCloth) -->
+		<div class="tv-cloth" id="tv-cloth">
+			<!-- The players until play starts (drawEntities) -->
+			<section class="mg-step" id="mg-entities-step" aria-label="Players">
+				<div class="mg-entities" id="mg-entities"></div>
+			</section>
+
+			<!-- The draw, fitted to the cloth, Active only at its top right (drawMatches; competition-tv.js) -->
+			<section class="mg-step" id="mg-matches-step" aria-label="The draw">
+				<div class="mg-matches" id="mg-matches"></div>
+			</section>
+
+			<!-- The tables, a card of their own under the draw's (drawTables) -->
+			<section class="mg-step" id="mg-tables-step" aria-label="Tables" hidden>
+				<div class="mg-tables-card" id="mg-table-list"></div>
+			</section>
+		</div>
+
+		<div class="tv-balls" id="tv-balls" aria-hidden="true"></div>
+	</div>
+
+	<!-- The banner sandbox-create.js draws, out of sight (see above) -->
+	<section class="mg-step tv-unused" id="mg-sport-step" aria-hidden="true">
+		<div class="mg-sports" id="mg-sports"></div>
+	</section>
+</div>
+
+<!-- The sandbox's own choices (not part of the design): shown while the mouse moves -->
+<div class="tdc-card tv-panel" id="tv-panel" aria-label="Sandbox choices"></div>

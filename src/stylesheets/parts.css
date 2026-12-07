@@ -268,6 +268,10 @@
 	overflow: hidden;
 }
 .mg-card-qr svg { display: block; width: 100%; height: 100%; }
+/* Under the code, the tournament on a TV (UV, 7 Dec; competition.js, qrCard):
+   the TV page's link as a button the code's width, what it is for under it */
+:is(.tdc-card, .cc) a.mg-card-qr-tv { display: flex; justify-content: center; width: min(100%, 22rem); box-sizing: border-box; margin: var(--space-4) auto 0; text-decoration: none; }
+.cc .mg-card-qr-said { margin: var(--space-2) auto 0; max-width: 22rem; text-align: center; }
 /* Create Event's pop-up cards (/sandbox/manage/create/, sandbox-create.js; UV,
    4 Dec): the shop's card (.cc, credits-card.css), its controls, then Save the
    card's width. The picture's: the picture as it shows, a shield 8rem tall,
@@ -1167,10 +1171,14 @@
    in the warning yellow the live draw gives it (bracket.css, .bracket-table).
    Under the draw, in a card of their own (drawTables, tablesRow; UV, 5 Dec; a
    tap beside a table opening the Tables card), the tables, each a small
-   outline of the hero's table upright (sport-icons.css's lines), as many to a
-   row as fit at 3rem to 4rem wide; its number on the bed, its two players
-   under, a line each; a free one's outline grey; a match dropped on one goes
-   onto it. A match card's table sits just under the card (UV, 5 Dec: "Let
+   outline of the hero's table upright (sport-icons.css's lines), its edge
+   alone, no markings, spots or pocket holes, and only as large as its number
+   needs (UV, 7 Dec: "tables section needs to be more compact. You can remove
+   table markings (even for the main tournament page) and let the tables be
+   smaller around the table number"); as many to a row as fit at 3rem to 4rem
+   wide, the room its players' names take; its number on the bed, its two
+   players under, a line each; a free one's outline grey; a match dropped on
+   one goes onto it. A match card's table sits just under the card (UV, 5 Dec: "Let
    table label on bracket cards sit outside the card (just below)"): while any
    card has one, every place in the bracket gets the same room above and
    below (so the lines still meet each card's middle), and a list's cards
@@ -1235,10 +1243,10 @@
 .mg-pair.is-straight:has(.mg-match.is-live)::after { border-color: var(--color-warning); }
 .mg-pair > .mg-slot:has(> .mg-match.is-done)::after,
 .mg-pair.is-straight:has(.mg-match.is-done)::after { border-color: var(--color-primary); }
-.mg-tables-card { box-sizing: border-box; padding: var(--space-4); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }   /* a card as the draw's (.mg-matches) */
+.mg-tables-card { box-sizing: border-box; padding: var(--space-3) var(--space-4); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }   /* a card as the draw's (.mg-matches) */
 .mg-tables-card.is-editable { cursor: pointer; }
-.mg-tables-head { margin: 0 0 var(--space-3); text-align: center; }
-.mg-tables-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+.mg-tables-head { margin: 0 0 var(--space-2); text-align: center; }
+.mg-tables-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-3); }
 .mg-tables-card button.mg-table-box {
 	flex: 1 1 0;
 	display: flex;
@@ -1260,16 +1268,17 @@
 	text-align: center;
 	cursor: pointer;
 }
-.mg-table-felt { position: relative; display: block; border-radius: var(--radius-sm); }
+.mg-table-felt { position: relative; display: block; width: 2rem; margin: 0 auto; border-radius: var(--radius-sm); }   /* the table round its number, the box as wide as the names under it */
 .mg-table-felt .sport-icon { width: 100%; height: auto; }
-.mg-table-no { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1rem; font-weight: 700; line-height: 1; }
+.mg-table-felt .sport-icon .si-floor { display: none; }   /* the edge alone: no markings, spots or pocket holes */
+.mg-table-no { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .mg-table-on { display: block; font-size: 0.7rem; line-height: 1.3; }
 .mg-table-on > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mg-table-box.is-free { color: var(--text-muted); cursor: default; }
 .mg-table-box.is-free .sport-icon .si-edge { stroke: var(--text-muted); }
 .mg-table-box.is-playing .mg-table-no { color: var(--color-warning); }
 .mg-table-box.is-drop .mg-table-felt { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.mg-tables-line { margin: var(--space-2) 0 0; text-align: center; }
+.mg-tables-card .mg-tables-line { margin: var(--space-2) 0 0; text-align: center; }   /* over a card's paragraph gap (forms.css, .tdc-card p), which left a blank line under it */
 :is(.tdc-card, .cc) button.mg-match.has-sides { position: relative; overflow: visible; }
 .mg-match-table { position: absolute; top: 100%; left: 0; right: 0; padding-top: 0.15rem; color: var(--color-warning); font-size: 0.7rem; line-height: 1.2; text-align: center; white-space: nowrap; pointer-events: none; }
 .mg-round.is-longest .mg-slot { padding: 2px 0; }   /* the first round's cards as close as they go (UV, 5 Dec: "only keep the cards in the longest column near each other"): every later column follows its height */

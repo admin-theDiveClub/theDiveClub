@@ -1,0 +1,112 @@
+---
+layout: layout.html
+title: Tournament on a TV
+description: "A tournament at The Dive Club on a TV: its draw, its players, and how to get to your match."
+hideLoader: true
+hideFooter: true
+extraStyles:
+  - /stylesheets/league.css
+  - /stylesheets/parts.css
+  - /stylesheets/sport-icons.css
+  - /stylesheets/player-star.css
+  - /stylesheets/competition-tv.css
+extraScripts:
+  - /scripts/competition-tv-seed.js
+  - /scripts/venue-picker.js
+  - /scripts/match-settings.js
+  - /scripts/competition-settings.js
+  - /scripts/poster-words.js
+  - /scripts/player-star.js
+  - /scripts/league-standings-def.js
+  - /scripts/pool-sim.js
+  - /scripts/sport-icons.js
+  - /scripts/parts/common.js
+  - /scripts/parts/card.js
+  - /scripts/parts/fields.js
+  - /scripts/parts/banner.js
+  - /scripts/rules-doc.js
+  - /scripts/parts/rules-sheet.js
+  - /scripts/parts/squares.js
+  - /scripts/parts/rule-tree.js
+  - /scripts/parts/time.js
+  - /scripts/parts/person.js
+  - /scripts/parts/league-rules-sheet.js
+  - /scripts/league-sessions.js
+  - /scripts/competition.js
+  - /scripts/hero.js
+  - /scripts/competition-tv.js
+---
+{% comment %}
+	The tournament's TV page (UV, 7 Dec: "Lets make the competition follow page
+	(the tv page) ... based on the new UI. Consider that it will show on a TV",
+	then, the look agreed on /sandbox/tv/: "implement on the site. allow user
+	to open from the QR code pop-up"). /competition/tv/?c=<id>, opened from the
+	tournament page's QR card; docs/systems/competition.md, "The TV page".
+
+	The tournament page itself, laid out for a TV: the boxes below are
+	/competition/'s, drawn by its own script (competition.js) from the live
+	database and kept up to date as there (the same scripts, in the same
+	order), seen as a player sees it whoever is signed in
+	(competition-tv-seed.js). competition-tv.js and competition-tv.css lay
+	them out: the side (the event's details, the tiles, how to get to your
+	match with its QR) and the main part (the players until play starts, then
+	the draw, fitted), on the pool table, playing (hero.js, set up as the
+	follow page of 28 Nov sets it up; UV, 7 Dec: the table under the bracket,
+	on this page only). Nothing is tapped but the Active only switch.
+
+	The banner competition.js draws is kept out of sight, with the page's
+	pills and a season's nights: that script draws them whatever the page.
+{% endcomment %}
+
+<div class="tdc-card mg-page mg-create tv" id="tv">
+	<h1 class="visually-hidden" id="cp-title">Tournament</h1>
+	<div class="status tv-status" id="mg-status" role="status"></div>
+
+	<div class="tv-side">
+		<!-- The event's details, plain: its picture and status, name, season, date, venue, who runs it (competition-tv.js, drawEvent) -->
+		<section class="tv-event" id="tv-event" aria-label="The event"></section>
+
+		<!-- The four tiles: win condition, discipline, format, team size (drawRules) -->
+		<section class="mg-step" id="mg-rules-step" aria-label="Win condition, discipline, format and team size" hidden>
+			<div class="mg-rules" id="mg-rules"></div>
+		</section>
+
+		<!-- How to get in, or to your match: its words, the QR, the short link, the steps (competition-tv.js, drawHow) -->
+		<section class="tv-how" id="tv-how" aria-label="What to do"></section>
+	</div>
+
+	<div class="tv-main" id="tv-main">
+		<!-- The pool table, playing, as the main part's ground (hero.js); the balls over what is on the cloth -->
+		<div class="hero-stage tv-table" id="hero-stage" data-logo="off" data-markings="off" data-margin="0.5" data-balls="tv-balls" aria-hidden="true"></div>
+
+		<!-- What is on the cloth, inside the cushions (competition-tv.js, placeOnCloth) -->
+		<div class="tv-cloth" id="tv-cloth">
+			<!-- The players until play starts (drawEntities) -->
+			<section class="mg-step" id="mg-entities-step" aria-label="Players" hidden>
+				<div class="mg-entities" id="mg-entities"></div>
+			</section>
+
+			<!-- The draw, fitted to the cloth, Active only at its top right (drawMatches; competition-tv.js) -->
+			<section class="mg-step" id="mg-matches-step" aria-label="The draw" hidden>
+				<div class="mg-matches" id="mg-matches"></div>
+			</section>
+
+			<!-- The tables, a card of their own under the draw's, with &tables=1 (drawTables) -->
+			<section class="mg-step" id="mg-tables-step" aria-label="Tables" hidden>
+				<div class="mg-tables-card" id="mg-table-list"></div>
+			</section>
+		</div>
+
+		<div class="tv-balls" id="tv-balls" aria-hidden="true"></div>
+	</div>
+
+	<!-- What competition.js draws that the TV does not show (see above) -->
+	<div class="mg-seen-as" id="mg-seen-as" hidden></div>
+	<div class="mg-notes" id="mg-notes" hidden></div>
+	<section class="mg-step mg-nights-step" id="mg-nights-step" aria-hidden="true" hidden>
+		<div id="mg-nights"></div>
+	</section>
+	<section class="mg-step tv-unused" id="mg-sport-step" aria-hidden="true" hidden>
+		<div class="mg-sports" id="mg-sports"></div>
+	</section>
+</div>

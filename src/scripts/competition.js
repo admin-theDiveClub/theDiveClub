@@ -698,6 +698,7 @@
 		try { drawEntities(); } catch (e) { TDC.error(AREA, 'the players and teams could not be drawn.', e, statusEl); }
 		try { drawPic(); drawDetails(); } catch (e) { TDC.error(AREA, 'the banner could not be drawn.', e, statusEl); }
 		drawViewing();
+		tellDrawn();
 	}
 	const dayWords = (date) => { const d = date ? dateOf(date) : null; return d && !isNaN(d) ? d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' }) : 'No date set'; };
 	const goTo = (id, back) => location.assign(location.pathname + '?c=' + encodeURIComponent(id) + (back ? '&back=' + encodeURIComponent(back) : ''));
@@ -1157,10 +1158,32 @@
 		});
 	}
 	function qrCard() {
-		const body = div('');
-		body.className = 'mg-card-qr';
-		body.append(TDCCredits.qrSvg(qrLink()));
+		const body = div(''), code = node('div', 'mg-card-qr');
+		code.append(TDCCredits.qrSvg(qrLink()));
+		body.append(code);
+		// The tournament on a TV (UV, 7 Dec: "allow user to open from the QR code
+		// pop-up"): the TV page's link under the code, for everybody who may see
+		// the tournament, as the follow page was any signed-in account's
+		// (docs/systems/competition.md, "The TV page"). Not a league season's:
+		// the TV page shows a tournament
+		if (CID && !LEAGUE) {
+			const tv = node('a', 'btn btn-secondary mg-card-qr-tv', 'Open the TV page');
+			tv.href = TV_PAGE + '?c=' + encodeURIComponent(CID);
+			body.append(tv, node('p', 'hint mg-card-qr-said', 'For a screen at the venue: the draw, and how players get to their match.'));
+		}
 		openCard('QR code', body, null);
+	}
+	// The TV page (/competition/tv/; competition-tv.js) is this page laid out
+	// for a TV, drawn by this script: after every drawing it is told what the
+	// banner shows, so it draws its own side from the same view. Nobody
+	// listens on the tournament page itself
+	const TV_PAGE = '/competition/tv/';
+	function tellDrawn() {
+		if (!CID) return;
+		let detail;
+		try { detail = LEAGUE ? { league: true, cid: CID } : { view: bannerView(), cid: CID, entryMode: event.entry_mode, league: false }; }
+		catch (e) { TDC.error(AREA, 'the page could not say what it drew, so a TV page shows its side as it last was.', e, statusEl); return; }
+		document.dispatchEvent(new CustomEvent('tdc-competition-drawn', { detail }));
 	}
 
 	/* ---------- The status (UV, 4 Dec) ----------
@@ -4296,12 +4319,21 @@
 	// out of a match being played. Laid again when the page's width changes. A
 	// double knockout keeps its columns as they are (Claude's: its lanes and its
 	// Double Life column hold each other in place)
+	// The gap between two cards is PACK_GAP px, and a card with its table under
+	// it keeps that label's room as well. A page that draws the label on the
+	// card's own edge (the TV page, UV, 7 Dec: "fix the spacing on the first
+	// round in the active only bracket") says so on the bracket, so every gap
+	// is the same: --mg-pack-gap (px, or em of the bracket's text) and
+	// --mg-pack-table: 0 (the label takes no room).
 	const PACK_GAP = 6, NS_SVG = 'http://www.w3.org/2000/svg';
 	function packBracket(grid) {
 		if (!activeOnly || grid.querySelector('.mg-gf, .mg-lane-line')) return;
 		const rounds = [...grid.querySelectorAll(':scope > .mg-round:not(.is-col-gone)')].sort((a, b) => Number(a.style.gridColumn) - Number(b.style.gridColumn));
 		if (!rounds.length) return;
 		grid.classList.add('is-packed');
+		const style = getComputedStyle(grid), asked = style.getPropertyValue('--mg-pack-gap').trim(), size = parseFloat(asked);
+		const gap = isNaN(size) ? PACK_GAP : /em$/.test(asked) ? size * (parseFloat(style.fontSize) || 16) : size;
+		const labelRoom = style.getPropertyValue('--mg-pack-table').trim() !== '0';
 		// Each column's places in order, and which place in the next each feeds
 		const cols = rounds.map((r) => {
 			const slots = [];
@@ -4324,12 +4356,12 @@
 				if (!x.show) return;
 				const h = x.m.offsetHeight, table = x.m.querySelector('.mg-match-table');
 				x.h = h;
-				x.extra = table ? table.offsetHeight : 0;
+				x.extra = table && labelRoom ? table.offsetHeight : 0;
 				x.from = ci ? cols[ci - 1].filter((f) => f.show && f.to === j) : [];
 				const top = x.from.length ? Math.max(below, x.from.reduce((t, f) => t + f.mid, 0) / x.from.length - h / 2) : below;
 				x.top = top;
 				x.mid = top + h / 2;
-				below = top + h + PACK_GAP + x.extra;
+				below = top + h + gap + x.extra;
 			});
 		});
 		// Right to left: a lone feeder level with the match it feeds, between its neighbours
@@ -4340,8 +4372,8 @@
 				const k = shown.length - 1 - r;
 				const t = x.to == null ? null : cols[ci + 1][x.to];
 				if (!t || !t.show || t.from.length !== 1) return;
-				const lo = k ? shown[k - 1].top + shown[k - 1].h + PACK_GAP + shown[k - 1].extra : 0;
-				const hi = k < shown.length - 1 ? shown[k + 1].top - PACK_GAP - x.h - x.extra : Infinity;
+				const lo = k ? shown[k - 1].top + shown[k - 1].h + gap + shown[k - 1].extra : 0;
+				const hi = k < shown.length - 1 ? shown[k + 1].top - gap - x.h - x.extra : Infinity;
 				if (hi < lo) return;
 				x.top = Math.min(Math.max(t.mid - x.h / 2, lo), hi);
 				x.mid = x.top + x.h / 2;
@@ -4350,7 +4382,7 @@
 		cols.forEach((slots) => slots.forEach((x) => {
 			if (!x.show) return;
 			x.el.style.top = x.top + 'px';
-			height = Math.max(height, x.top + x.h + PACK_GAP + x.extra);
+			height = Math.max(height, x.top + x.h + gap + x.extra);
 		}));
 		rounds.forEach((r) => { r.style.height = height + 'px'; });
 		const old = grid.querySelector(':scope > .mg-pack-lines');
