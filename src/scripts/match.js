@@ -93,7 +93,7 @@
 		yellow: el('mv-yellow'), infos: [...document.querySelectorAll('.mv-info')], breakRing: el('mv-break'), pill: el('mv-pill'), breakerGlows: document.querySelectorAll('.mv-breaker-glow'),
 		stageNote: el('stage-note'),
 		overlay: el('overlay'), overlayQ: el('overlay-q'), overlayRow: el('overlay-row'), overlayHint: el('overlay-hint'),
-		msg: el('mv-msg'), msgQ: el('mv-msg-q'), msgHint: el('mv-msg-hint'), msgRow: el('mv-msg-row'),
+		msg: el('mv-msg'),
 		choices: { home: document.querySelector('.mv-choice[data-for="home"]'), away: document.querySelector('.mv-choice[data-for="away"]') },
 		stageStatus: el('stage-status'),
 		timeBody: el('time-body'),
@@ -2506,18 +2506,11 @@
 	// What the page has to tell the player, on the raised pill just above
 	// the yellow pill (#mv-msg): one line, an optional smaller line under it
 	// and optional buttons (mbtn's, so their taps go through onClick). No
-	// text fades it out. One function, so a later message reuses it.
+	// text fades it out. One function, so a later message reuses it. The
+	// pill itself is the shared part since 7 Dec (parts/common.js,
+	// TDCParts.message; docs/design/new-ui.md §3.10); match.css places it.
 	function stageMessage(text, { hint = '', buttons = [] } = {}) {
-		if (text) {
-			els.msgQ.textContent = text;
-			els.msgHint.textContent = hint;
-			els.msgRow.replaceChildren(...buttons);
-			els.msg.setAttribute('data-shown', '');
-		} else {
-			// The words stay while it fades, and are written afresh next time
-			els.msg.removeAttribute('data-shown');
-			els.msgRow.replaceChildren();
-		}
+		TDCParts.message(els.msg, text, { hint, buttons });
 	}
 
 	// A two-way question asked on the yellow pill itself: a ring at each

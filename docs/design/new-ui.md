@@ -1,0 +1,552 @@
+# The new UI, across the site: design and ledger
+
+**Agreed for building 6 Dec 2026 (UV: "Prep for a big code session ... to complete all").** The tournament page's way of working (`in-place-editing.md`) taken to every other page. The plan page this came from: claude.ai artifact "Every page, one way". UV is still adding small changes; they come in as edits to this file before the session that needs them.
+
+Marked **UV** where UV decided, *Claude's* where proposed and not yet ruled on. §7 lists the assumptions this run builds on; §9 is the list UV checks at the end.
+
+Read with `docs/design/in-place-editing.md` (the rules and the parts already built) and `docs/design/competitions.md` (the one model).
+
+---
+
+## 0. How this run works (UV, 6 Dec)
+
+| | |
+|---|---|
+| **Big chunks, one check at the end** | UV: "Prompts to cover big chunks so I have to do minimal checking until we implement everything and then I'll check over everything at once." Each session gets one prompt (the claude.ai project, `claude/new-ui-prompts.md`), builds its whole chunk, tests it, writes the docs and gives one commit subject. UV commits between sessions without checking, so any session can be reset |
+| **No waiting, no questions mid-run** | For this run UV replaces CLAUDE.md §1's "plan first, then wait" and §9's "one step at a time with UV present": the prompt is the go-ahead; no plan mode. Where something is not settled, take the most reasonable reading, build it so it is easy to change, record it as *Claude's* in DECISIONS and add it to §9 |
+| **Everything else in CLAUDE.md holds** | Claude never commits or pushes. LF and tabs. `TDC (Error)` and `console.error('[Area] …')` on every failure, never a silent fallback. Writes through `tdc_` functions; patch a function from its latest text, never retype it. One place per permission. A setting defined once. Every new player-referencing table into `private.tdc_merge_players`. A test for every new function. Docs written once, in place (§3 of CLAUDE.md) |
+| **Branch and live data** | Work on `production`. **Nothing to `main` and no migration pushed until UV's final check.** Live nights this week (Basil's, Monday to Wednesday) run on `main` as it is; a fix for a live night goes to `main` as a hotfix and is merged back into `production` (CLAUDE.md §7). Production's database is read only |
+| **Held** | **Tap the winner** (§3.4): UV has notes still to give. Until then every place that would use it keeps today's control, and prompt P9 builds it |
+| **Each session ends with** | `npm run check`; `npx supabase db reset`; `npx supabase test db`; `tools/page-check/` (`node tools/page-check/check.mjs`) on every page touched, at 420 and 1280, as the one who runs it, a player and signed out; every server it started stopped. Then: this file's ledger ticked and §9 added to; `in-place-editing.md` §2 for every part made or changed; the system file in place; `docs/STATUS.md`; DECISIONS (*Claude's*); `docs/ui-list.md` for UV's points. One commit subject, and the next prompt's number |
+
+### Where things are (paths from the repo root)
+
+Everything this run needs is in the repo. No other source is needed; the claude.ai plan page is only where this came from.
+
+| What | Path |
+|---|---|
+| This design and ledger | `docs/design/new-ui.md` |
+| How the site is built, the rules | `CLAUDE.md`, `docs/STATUS.md`, `docs/DECISIONS.md`, `docs/ui-list.md`, `docs/ui.md` |
+| The in-place rules and the parts already built | `docs/design/in-place-editing.md` |
+| The tournament page's design and ledger | `docs/design/competition-page.md` |
+| The one model for leagues and tournaments | `docs/design/competitions.md`, `docs/design/competitions-functions.md` |
+| Leagues | `docs/design/leagues.md`, `docs/systems/leagues.md` |
+| The competition page | `docs/systems/competition.md`, `src/competition/index.html`, `src/scripts/competition.js`, `src/scripts/competition-settings.js` |
+| Match settings, defined once | `src/scripts/match-settings.js` |
+| Shared parts | `src/scripts/parts/` (`banner.js`, `card.js`, `common.js`, `fields.js`, `rules-sheet.js`; since P1 `rule-tree.js`, `squares.js`, `time.js`, `podium.js`, `person.js`), `src/stylesheets/parts.css`. Each part's calls are in its file's header and in `in-place-editing.md` §2 |
+| The new parts on the sandbox | `src/sandbox/index.html`, `src/scripts/sandbox-parts.js` (each part in a card, with made-up data: how each is called) |
+| League pages today | `src/scripts/league-season.js`, `league-manage.js`, `league-settings.js`, `league-fixtures.js`, `league-sessions.js`, `league-standings.js`, `league-standings-def.js`, `league-standings-edit.js`, `league-nav.js`, `league-new.js`, `league-rules.js`, `league-card.js`, `league-follow.js`, `league-my-matches.js` (all in `src/scripts/`) |
+| The match | `docs/systems/matches.md`, `docs/design/match-score-input.md`, `src/scripts/match.js`, `src/scripts/match-new.js`, `src/scripts/matches.js` |
+| Players, profile, account | `docs/systems/players.md`, `src/scripts/player.js`, `src/scripts/profile.js`, `src/scripts/profile-devices.js` |
+| Venues | `src/scripts/venue.js`, `src/scripts/venue-settings.js` |
+| Shop, credits, staff | `docs/systems/foundations.md`, `docs/design/shop.md`, `src/scripts/shop.js`, `src/scripts/credits-card.js`, `src/scripts/staff-*.js` |
+| Tournaments' follow and my-match pages | `docs/systems/tournaments.md`, `src/scripts/tournament-my-match.js` |
+| The sandbox | `src/sandbox/index.html`, `src/sandbox/manage/`, `src/sandbox/outstanding/` (`/sandbox/`, `/sandbox/outstanding/`) |
+| Database | `supabase/migrations/` (the competition read: `20261204175408_competition_view.sql`), `supabase/tests/` (league visibility: `069_league_public_reads.test.sql`) |
+| Tests and page checks | `docs/systems/tests.md`, `tools/page-check/` (`check.mjs`, `pages/`, `seed.mjs`, `states/`) |
+
+If anything named in a prompt is not where this table says, search the repo for it (`git ls-files | grep`) before going on, and note the right path in §9.
+
+---
+
+## 1. The rules
+
+UV's (4 to 6 Dec):
+
+1. One page, in the state everyone sees it. No pages for directors alone.
+2. A tap on a part opens its card. Nothing on the page is there only for the director.
+3. A setting lives on the card of the thing it changes.
+4. Definitions keep on Save; people and lists keep at once.
+5. Show, don't explain. The choice drawn over its name; state in colour: grey not ready, yellow live, green done.
+
+*Claude's*, built by this run (UV still reviewing the plan):
+
+6. **A count is drawn as squares.** If a number has a limit, show the limit. Drag or tap to set it, the number showing above the finger; where a director sets it, the number box stays beside the squares (**UV, 6 Dec** for the last two).
+7. **A result is a tap on who won.** No switches or menus for results. (Held, §0.)
+8. **Time is drawn.** Days on the calendar, hours on a bar, a season's nights as squares.
+9. **Owners edit their own pages in place too.** Shop, prices, venue, profile. Staff tools become a section on the card of whoever they act on.
+10. **Filters become focus.** Tap a player or team to bring their things forward; Active only hides what is done.
+
+## 2. Old input to new part
+
+The test for any page: find each input on it, look it up here.
+
+| Where a page has | It becomes |
+|---|---|
+| A number with a small limit (score, places, nights, seats, reserves, meetings) | **Squares** (§3.1, §3.2), with the number box kept beside them where a director sets it |
+| A number with a big or no limit (credits, minutes, frames up to 50) | **Stepper**, as now |
+| A date box | **Month calendar** (built) |
+| Starts, Ends, days between, first round | **Range calendar** (§3.6) |
+| Two time boxes, from and to | **Hour bar** (§3.5) |
+| A drop-down of up to 6 options | **Choice buttons**, a drawing where there is one (built) |
+| A drop-down of people, venues or countries | **Add box** search (built) |
+| Yes/no settings that depend on each other | **Rule tree** (built; §3.8 adds four) |
+| Up and down arrows | **Ordered rows**, dragged (built) |
+| L / W switches, the correct-a-frame menu | **Tap the winner** (§3.4, held) |
+| Filters (team, dates, state) | **Focus** and **Active only** (built), **Night strip** (§3.3) |
+| Tab pills | **Icon switch** of 2 or 3 stops (built) |
+| A settings page or tab | **The card of the thing it changes** |
+| A table with controls in each row | **Rows that open their card** |
+| Status lines, warnings, notices | **Message pill** (§3.10) |
+| Text for words (names, notes, search) | Stays a text box, no pill |
+
+**UV, 6 Dec:** only the squares keep a number box beside them. The draw's cards and lines stay exactly as built: every function there is covered.
+
+---
+
+## 3. The parts
+
+All in `src/scripts/parts/` and `src/stylesheets/parts.css`, shown on `/sandbox/` with made-up data, each with a row in `in-place-editing.md` §2. Taking data in and told what to do by callbacks: nothing in a part belongs to one page.
+
+### 3.1 Squares, as a meter (P1)
+
+- One square per place, in a row that wraps. A tap on the row is the caller's (it opens the thing counted).
+- States: green filled = in (confirmed, won, played); green outline = waiting (interested); yellow filled = live or draft; grey outline = free; dotted = open (no limit); faded = can't be reached.
+- Size follows the count: larger up to 16, smaller to 32, smallest to 64; past 64 the count in words with a thin bar (*Claude's*).
+- Words under it from the caller ("7 confirmed · 4 interested · 5 free").
+- Used: above a competition's players and on each list card's heading; a team's seats (players then reserves); Waiting for a team; Ready to begin; a player's form (last ten frames, won green, lost grey); a signed session's marks.
+
+### 3.2 Squares, as a picker (P1)
+
+- The same row setting a number, its bounds from the caller. Drag across, tap a square, or tap the last filled one to step back one.
+- **The number above the finger (UV, 6 Dec):** while dragging or tapping, the value shows in a bubble over the square under the finger, so the user always sees what they are setting. It fades a moment after the finger lifts.
+- **The number box stays (UV, 6 Dec):** beside each row, so a director can type instead. The two follow each other. A number the bounds can't take turns the box red, says why on the card's status line ("Race to 5: 5 at most", "Only one side can reach 5", "Fixed 6: 6 frames in all, and Bongani has 2") and is put back when the box is left. Every picker a director uses keeps its box.
+- **Scores:** two rows, one a side. Race to n: n squares, and once one side has n the other can't. Best of n: ⌊n/2⌋+1 a side. Fixed n: the two together never pass n. Timed: as race to n. Free play: always one empty square past the higher score. Draft yellow until Publish, then the winner green and the loser grey (ui-list 21, 23). W/O as a chip by each name (ui-list 117 for how it reads).
+- Also sets: Each pair meets (1 to 4), Matches a night (1 to 3), Reserves (0 to 10), the Scores entered by ladder (§3.8).
+- Keyboard: arrow keys move the value; the number box is the accessible control (the squares are `aria-hidden`).
+
+### 3.3 Night strip (P1)
+
+- A season's nights as squares in date order. Played green, tonight yellow, next a heavy green outline, later grey, skipped dotted.
+- A tap chooses the night (the draw below shows it); the chosen one has a cream outline. For whoever runs it a second tap on the chosen night opens the night's card (§5.6).
+- A match dragged onto a night's square moves it to that night (whoever runs it).
+- Replaces the league's dates pill, the Season tab's calendar, the fixtures filters and the round headings in All fixtures.
+
+### 3.4 Tap the winner (held, P9)
+
+UV, 6 Dec: "Tap the winner needs some work." Not built until UV's notes are in this section. The idea as it stands: a frame decided by tapping who won it (as the yellow pill already asks for the lag); the special wins the rules allow as small chips under it; tap the winner again to clear. For the team night's sessions, a frame in a match's history, a director correcting a match, the lag on a match card.
+
+### 3.5 Hour bar (P1)
+
+- One bar, **noon to noon**, two handles, half-hour steps, so 14:00 to 02:00 is one stretch. Labels over the handles; ticks at 12, 18, 00, 06, 12.
+- Closed as a choice button; a second stretch can be added for split hours.
+- The **week strip**: seven thin bars, Monday first, all a week's hours at a glance; a tap on a day opens its bar in a card.
+- Replaces the venue's hours list and its time boxes (VN2, VN5).
+
+### 3.6 Range calendar (P1)
+
+- The month calendar (ui-list 66, 67) taking a first and a last night, the days between faintly shaded.
+- With a night of the week (choice buttons Mo to Su) and every week / every 2 weeks, a dot falls on each night. A tap on a dot skips that night (struck through); a tap again brings it back. The night strip follows.
+- Replaces Starts, Ends, First round, Days between rounds.
+
+### 3.7 Podium (P1)
+
+Points for finishing places drawn as steps (2nd, 1st, 3rd, 4th, then "the rest"), a stepper on each. Lives on the Standings card for a league whose nights are tournaments (§5.2).
+
+### 3.8 Rule tree, four more trees (P1 for the drawing, P2 and P5 for the settings)
+
+The 5 Dec tree (`ruleTree`, `treeButton`, `treePaint`) moved into `src/scripts/parts/` if it is not there yet, then:
+
+| Card | Tree | Keys (`TDCMatchDef`) |
+|---|---|---|
+| Discipline | Breaks: **Who breaks next** (Alternate, Winner Breaks, Loser Breaks, Pre-determined, Lag on each frame) as choice buttons under Record who breaks; **B&F needs the breaker** under B&F | `break_determination`, `break_finish_requires_breaker` |
+| Win condition | Timing: **When time runs out** (Stop play at once, Finish the current frame) under the match clock | `on_time_expiry` (shown when `max_match_minutes` > 0) |
+| Co-ordinators | Approval: **Referee at every match** → **Scores entered by** as a ladder of four squares (Players, Scorer, Referee, Director: a tap on the lowest role allowed fills it and every role above) → **Approval** as four drawn choices (No approval; Open to dispute, then locked; Co-ordinator approves; Window, then co-ordinator) → **Dispute window** as chips (1h, 12h, 24h, 48h, 7 days) when the approval has a window | `referee_required`, `score_entry_mode`, `approval_mode`, `dispute_window_hours` |
+| Team size (X vs X) | Lineups: **Lineup cutoff** as chips (none, 30 min, 1 h, 2 h, 1 day), **Frames in strict order**, **Who meets whom** on a screen of its own (the rotation grid; tap two cells to swap) | `lineup_cutoff_hours`, `strict_frame_order`, `rotation` |
+
+The approval tree sits on the Co-ordinators card because its role table already says who may enter and correct scores (*Claude's*). The tree is on a screen of its own there with its own Save, since the people on that card are kept at once (rule 4).
+
+### 3.9 Person screen, sections by role (P1 for the drawing; P3, P5, P7 for the controls)
+
+The player card (`playerPage`) gains a section for each role looking at it, each under a grey heading, as the match summary's Director: **Director** (Paid, the moves, Remove; leagues add Away until, Suspend, Move to a team), **Captain** (their own team's seat and captaincy), **Staff** (Verify ID, Add or remove credits, Redeem a code, Link to an account, Their orders). A section shows only to whoever holds that role.
+
+### 3.10 Message pill (P1)
+
+The raised pill on the match page (`stageMessage` in `src/scripts/match.js`, 30 Nov: one line, an optional smaller line, optional buttons, fading out when there is nothing to say) made a shared part for any page: `TDCParts.message(where, text, { hint, buttons })`. The match page keeps working as it does, now through the shared part.
+
+---
+
+## 4. The tournament page (P2)
+
+| What | Change |
+|---|---|
+| A match card's scores | The two number boxes stay; each gets a row of squares (§3.2) beside it, bounded by the match's own win condition, with the number above the finger. Drafts as now (`tdc_set_match_override`, mode draft) |
+| Places | A squares meter (§3.1) above the players and on the Interested and Confirmed cards' headings. The entry button keeps its "places left" line |
+| The settings with no home | The Discipline and Win condition trees and the Co-ordinators approval tree (§3.8), saved with the tournament's rules as the rule tree's keys are today (`RULES3` in `src/scripts/competition.js`, every other key left as it was) |
+| A director can see what can be tapped | §7, item 5: for whoever runs it, every part they can tap shows a green outline that pulses once when the page opens; and "See it as a player" on the Status card turns their controls off until switched back (kept in the browser) |
+| Teams | Not in this run's tournament chunk: TP2 in STATUS stays as planned, and uses the team screen P5 builds for leagues |
+
+---
+
+## 5. The league page (P3, P4, P5)
+
+### 5.1 The model
+
+A league is a season of nights; each night is a small tournament. Underneath: series (League) → competition (Season: entries, standings) → stages (Nights: each its own draw) → matches (`competitions.md` §1; decision 1 there: a league night is a stage of the season). A tournament is the same chain with one stage, or two. **So the league page is `/competition/?c=<season>`, the tournament page, with one more part: the night strip.** `tdc_competition_view` is tournaments only today (its header: "leagues join when the league page does"); P3 opens it, and the entries, stage and table reads, to league seasons, with test 069's visibility rule for who may see a season.
+
+### 5.2 What a season's nights can be
+
+The top card on the Format card's tree (*Claude's*, from UV's 30 Nov note on loose leagues):
+
+| Season format | What it does |
+|---|---|
+| **Fixtures set in advance** (P4) | Each pair meets 1 to 4 times, spread over the nights; the table adds up. Today's leagues (Summer Singles; the Mainstream team league) |
+| **Nights are tournaments** (P5) | Each night its own draw (a knockout or a round robin, drawn with the tournament's draw parts); finishing places earn points on the season's table (the podium, §3.7). The four Basil's "leagues" set up as weekly tournaments on 6 Dec would each be one season |
+| **Made on the night** (P5) | Whoever runs it taps who is here; the site pairs them so nobody meets twice until everyone has. For loose leagues (UV, 30 Nov: no-shows, players swapped so everyone present could play, next week's matches played that night) |
+
+### 5.3 The page
+
+| Part | Opens | What lives there |
+|---|---|---|
+| Banner picture | Picture | Choose, Change, Remove (Save) |
+| League name | League name | Text, 2 to 120 (Save) |
+| Season line | Season name | Name (Save); Make the next one: New season, settings and officials carried, teams if asked (at once); History: every season with its winner, a tap shows it in place |
+| Dates line ("Mondays · 2 Nov – 1 Feb · 19:30") | Season dates | Range calendar, night of the week, every week or 2, time, skipped nights (Save) |
+| Venues | Venues | The venue picker (Save) |
+| Co-ordinators | Co-ordinators | Officials by role, a cross each, Add an official (at once); role table; the approval tree on its own screen (Save) |
+| QR and the code under it | QR code; Short code | The QR large and Share; L- fixed, the code typed (Save once free) |
+| Status badge | Status | Automatic and the statuses; **Ready to begin** (`tdc_league_season_readiness`): the confirmed as a squares meter, then each problem as a line that opens the card that fixes it (a player on no team, a team with no captain) (Save) |
+| Banner's empty space | Details | Everything a player wants to know; **Notes from whoever runs it** (written here, shown under the banner as the message pill); Rules screen: the written rules, the league's PDF (upload and remove for whoever may manage the league), Show the generated rules |
+| Tiles | Win condition, Discipline, Format, Team size | As the tournament's, plus: Format has the season format (§5.2), Each pair meets and Matches a night (squares), a night's draw for tournament nights, progression; Team size has reserves (squares) and the lineups tree (§3.8) |
+| Night strip | (chooses the night); the night's card on a second tap | §5.6 |
+| Players card | Interested card, Confirmed card | Entries · Players (Teams) · Standings switch, Active only, the places meter. Interested = Name down; Confirmed = In the league; Suspended a grey group at the Confirmed card's foot. Entry settings screen at its foot: how players get in, maximum, fee, payment by team or player, visible to public, show names and faces (Save). Accounts only in a league (no walk-in in the add box) |
+| A player | Person screen | Picture, rating, star; Director section: Paid (switch), Away until (calendar), Move to a team, Suspend, Remove (at once) |
+| Standings' surrounding space | Standings | The columns builder (as live: `src/scripts/league-standings-edit.js`), Individual or Team as a stop on the switch, points for placing (podium) for tournament nights |
+| The draw (the chosen night) | a match: Match card; empty space: Run the night | Rounds view with the session lines (ui-list 34, `TDCLeagueSessions`), or the cross table of the whole season (who has played whom); Active only |
+| Match card | — | Start, the lag, scores (§3.2), Publish, Clear result, W/O, Table, Open the match page; drag a place to swap; drag the match onto a night's square to move it |
+| Run the night | — | Make the schedule (Shuffle and fill, Clear); Made on the night: Who's here (faces to tap), Pair them; Start all |
+| Tables card | — | Each table its match or Free (at once); Tables in use and tables per match on a screen (Save) |
+
+### 5.4 Every league setting, and its home
+
+| Today | Setting | Home |
+|---|---|---|
+| Settings › League | League name; picture; short link; document and Show the generated rules | Name card; Picture card; the code under the QR; Details › Rules |
+| Settings › Season | Season name; Status; Starts, Ends; Venues | Season name card; Status badge; Season dates card; Venues card |
+| Match rules | Discipline, Win condition, Target frames | The tiles |
+| Match rules | Record who breaks, Breaks, B&F, rB&F, Golden break, B&F needs the breaker | Discipline › Breaks tree |
+| Match rules | Draws allowed, If level; Match clock, When time runs out, the shot clock | Win condition › Draws and Timing trees |
+| Match rules | Referee required, Scores entered by, Approval, Dispute window | Co-ordinators › approval tree |
+| Settings › Match rules | Team size, Reserves allowed; Lineup cutoff, Frames in strict order, Who meets whom | Team size card |
+| Settings › Standings | Individual / Team, columns, equations, decimals, rank order, default columns | Standings card |
+| Manage › Overview | Ready to begin? | Status card |
+| Manage › Entry | How players get in, Visible to public, Show names and faces | Confirmed card › Entry settings |
+| Manage › Players | Add a player; Name down, In the league, Suspended; Paid also confirms | List cards; §7 item 1 for Paid |
+| Manage › Teams and payment, Teams | Team, captain, away, paid; New team | Team screen and person screen; the add box (a team's name typed) |
+| Manage › Who runs it | Officials | Co-ordinators card |
+| Make the schedule | Rounds, Matches per team per round | Format card |
+| Make the schedule | First round, Days between rounds, Time | Season dates card |
+| Make the schedule | Tables available, Tables per match | Tables card |
+| Make the schedule | Generate, Clear the schedule | Run the night |
+| Run the schedule | Add a fixture; change players, swap, move; Start all, Move all, Remove all; a fixture's tables | Night card › Add a match; drag; night card; match card |
+| Fixtures | Filters; Planner, Dates, Calendar, All fixtures | Night strip, focus, Active only, the cross table |
+| Standings | Live, Full names | Gone: playing shows yellow; full names already grey under the display name |
+| Season | Join; Confirm, I'm away, I'm not playing; Asked to join, Waiting for a team, Claim; Notes | The entry button's states; team screen and list card; Details |
+| Manage › Next | New season | Season name card |
+
+### 5.5 What goes, what forwards
+
+The Season, Fixtures, Standings and Rules tabs and all 12 Manage pages go, with `src/scripts/league-nav.js`'s pill. Old addresses forward with the same id, as the tournament's did on 5 Dec (`/leagues/season/?s=X&tab=T`, `/leagues/fixtures/`, `/leagues/manage/`, `/leagues/settings/` → `/competition/?c=X`; `/leagues/new/` → a blank league page, its name's first Save creating it with the League preset of `competitions.md` §4). The follow page, Your matches tonight and the match page stay pages of their own (P8 merges the follow and my-match pages with the tournament's).
+
+### 5.6 The night's card
+
+Date and time (the calendar: moves the whole night), venue, the night's tables, the night's own rules (a 9-Ball night: the Win condition and Discipline cards at stage level, `competitions.md` §5), Start all, Remove night, Add a match (the add box, at once). A night is a stage: its format, date, venue, tables and Start round are the stage's (`tbl_stages`).
+
+### 5.7 Running a night from a phone
+
+1. Open the league. Tonight's square is chosen; its draw is below.
+2. Made on the night only: Run the night › tap who is here › Pair them.
+3. Start all from the night's card. Tables hand out as on a tournament.
+4. Players score on `/match/`; whoever runs it taps a match to enter or correct with the squares, then Publish.
+5. A no-show: drag a player onto another place to swap, or the match onto next week's square.
+
+### 5.8 Team leagues (P5)
+
+Team size at X vs X: the players card shows teams (picture, name, players grey under). The team screen: ordered rows (the first seats play, the rest are reserves; seats as a squares meter), Captain switches, the picture, and in the add box those who asked to join first, then those waiting for a team (`tdc_team_join_requests`, `tdc_league_unplaced`). The captain's scorecard moves to the match page in P6.
+
+---
+
+## 6. The other pages
+
+| Page | Change | Prompt |
+|---|---|---|
+| **The match** `/match/` | Match settings form (MT17) → the four tiles in the More card, each opening the competition's card; When → the date card; the notice under the stage and the messages at its foot → the message pill; Final score → two rows of squares; the match's facts → a Details-style card. Stays: the stage, the yellow pill, the lag rings, How to score, slide to undo, the folds | P6 |
+| **New Match** `/matches/new/` | No form page: the match page before it starts. Two empty places (a tap opens the add box), the four tiles, the date, Start. 1 v 1 / 2 v 2 is the Team size tile; doubles seats as ordered rows. The old address forwards | P6 |
+| **A team night's scorecard** `/leagues/card/` | Becomes the match page for teams (`competitions.md` §11.1): the two teams' banner; lineups as ordered rows, positions as squares, Lock on the yellow pill, the other side face down until both lock; Head to head / By session as an icon switch; sign and submit on the yellow pill as the singles end of a match; changelog folded, closed. **Session frames keep today's L / W input until P9.** The old address forwards | P6 |
+| **My Matches** `/matches/` | Rows in their state's colour, no badges (ui-list 19), score large; All · Leagues · Tournaments · Singles as an icon switch | P8 |
+| **Leagues and tournaments lists** | One `/competitions/` (`competitions.md` §11.1): each a small banner (picture, name, season, date, venue, status colour, places as squares); filters → the racks as picture choices, status by colour, Singles / Teams switch; Run a league / tournament → a blank page | P8 |
+| **Follow page, my match** | One each for both; the league's follow page gets the night strip on its side; the tournament TV redrawn from the shared parts (it frames the old draw page today, `&tv=1`). Layout as UV set 28 Nov to 2 Dec | P8 |
+| **A player's profile** `/players/?p=` | Its owner edits in place (picture, names); form as squares; match rows' filters → an icon switch; a league on a profile → a small banner | P7 |
+| **Account** `/accounts/profile/` | Split: the public part is the profile; the private part an **Account card** from the profile menu, its screens Sign-in and email, Password, Where you're signed in (rows with a cross), Notifications, ID (document as choice buttons, country by search), Credits and orders, Redeem a code. "We found your earlier record" and "Is this you?" → the message pill | P7 |
+| **A venue** `/venues/?v=` | Edited in place by whoever may manage it: banner parts → cards; hours → week strip and hour bar; number of tables → a row of the small table outlines with a +; contact and links → a row of icons, each its card. The Venue Settings tab goes | P7 |
+| **The shop** `/shop/` | For owners and admins a product's card gains an Owner section (name, price, category, collected or made at the bar, in the shop, picture); categories ordered by drag, + to add. `/staff/products/` forwards. **Pricing on the Add credits card itself** for owners: rand per credit, and the discount steps dragged on its slider; the pricing half of `/staff/credits/` goes. Existing `tdc_` writers only: no new money rule | P7 |
+| **Staff** | The hub becomes Scan or search; both land on the person screen's Staff section (§3.9): Verify ID, credits up or down with a reason, Redeem a code, Link to an account, Their orders. A new walk-in is the add box's own offer. Verify, Walk-in, Link, Credits (adjust) and Codes (redeem) forward there. Orders and Top-ups stay pages (queues), a row opening its card, Cash / Card as choice buttons; Verifications rows with Active only; codes generated and printed on a card. Title ladder and Points later. Existing `tdc_` writers only | P7 |
+| **Home and the shell** | Get the app card and strip, the league records strip → the message pill; tab pills (SN11) → icon switches; filter pill → focus or Active only; status lines → the card's status line or the message pill; Share on the QR card. Stays: nav, side menu, profile menu, footer, partners band, the sign-in card, the install tutorial | P8 |
+
+---
+
+## 7. Assumptions this run builds on (*Claude's*, for UV's check)
+
+The plan's seven questions, taken as recommended. Each built so it is easy to change.
+
+| # | Assumption | How to undo |
+|---|---|---|
+| 1 | **In a league, Paid confirms**, as in tournaments: Interested = Name down, Confirmed = In the league; the player's own "I'm playing" becomes Away until on their card. **A business rule about payment: UV to confirm.** | It is the season's `paid_confirms` column: set it back |
+| 2 | All three season formats are built: Fixtures set in advance first (P4), the other two in P5 | Hide a format's choice on the Format card |
+| 3 | Staff tools become the person screen's Staff section; five staff pages forward | Remove the forwards |
+| 4 | Shop products and credit pricing are edited on the shop and the Add credits card; two staff pages go | Remove the forwards |
+| 5 | A director sees what can be tapped: a one-time pulse of the outline on load, and "See it as a player" on the Status card | Two switches in the page's code |
+| 6 | Squares past 64: the count in words with a thin bar | One number in the part |
+| 7 | League page before the match page | — |
+
+---
+
+## 8. Ledger
+
+Ticked by each session with the date.
+
+| Prompt | Chunk | Done |
+|---|---|---|
+| P1 | The parts on `/sandbox/` (§3.1–3.3, 3.5–3.10) | 7 Dec |
+| P2 | The tournament page (§4) | |
+| P3 | League page A: the reads opened to seasons; banner and its cards; tiles; players, person screen, entry settings; standings card; Details and Rules; Ready to begin (§5.3, 5.4) | |
+| P4 | League page B: night strip, the night's card, the draw (Rounds and cross table), match card, Run the night, Tables; Fixtures set in advance; the old league pages forward (§5.5–5.7) | |
+| P5 | League page C: teams (§5.8), the lineups tree and rotation grid, Nights are tournaments and Made on the night (§5.2) | |
+| P6 | The match page, New Match, the team scorecard on the match page (§6) | |
+| P7 | Profile and Account card, venue, shop and pricing, staff (§6) | |
+| P8 | Lists, My Matches, follow and my-match pages, home and shell; the outstanding page emptied; a full sweep; §9 finished (§6, §8 coverage) | |
+| P9 | Tap the winner, after UV's notes (§3.4) | |
+
+---
+
+## 9. For UV's final check
+
+Each session adds what UV should look at: each choice it made (with where to see it), anything it could not finish, and anything it found broken. Ordered by page.
+
+| Prompt | Look at | Why |
+|---|---|---|
+| P1 | `/sandbox/`, under the bracket: twelve cards, one a part (a tree each for the four trees) | Everything P1 made, with made-up data; each card's last line says what a tap would tell its page. Nothing on it is kept or wired |
+| P1 | Squares as a picker › type a number past the bounds, then leave the box | *Claude's:* the number goes back to what it was, not to the nearest allowed; the reason stays on the card's line until the next good change. The box is the site's stepper, so its arrows go at the bounds |
+| P1 | Squares as a picker › tap a faded square, then drag onto one | *Claude's:* a tap on a square that cannot be reached changes nothing and says why; a drag onto one stops at the most there is and says why when the finger lifts |
+| P1 | Squares as a picker › the bubble | *Claude's:* higher over a finger than over a mouse's pointer, so a thumb does not cover it; it stays 0.7 s after the finger lifts (`BUBBLE_STAYS`, `parts/squares.js`) |
+| P1 | Squares as a picker › Publish, and Free play | *Claude's:* a published loser's squares grey filled (a lost frame in Form the same); a level published match both green; timed with no target counts as free play; past 64 the row stops growing and the box carries on |
+| P1 | Squares as a picker › W/O | *Claude's:* a chip by each name, green when the walkover is theirs, tapped again to undo; the rows fade while a walkover stands. What a walkover writes is the page's |
+| P1 | Squares as a meter › Places, 96 | §7 item 6 as built: one thin bar, each state its share; the number is `MOST` in `parts/squares.js` |
+| P1 | Night strip | *Claude's:* the chosen night's date in words under the row (a square does not say its date); thirteen nights wrap to two rows on a phone |
+| P1 | Range calendar › tap about | *Claude's:* the first tap is the first night, the second the last; after that a tap before the first or after the last moves that end, a tap on a night skips it, a tap on any other day between does nothing, and the two date fields move either end anywhere. The night of the week starts as the first night's. A skipped night that stops being a night (another day of the week) is let go |
+| P1 | Hour bar › Add a second stretch | *Claude's:* the one stretch is split in two with an hour between, its inner handles then dragged apart; removing the second joins them again |
+| P1 | Hour bar: hours before noon | **For UV:** the bar runs noon to noon, so a morning (09:00 to 12:00) sits at the bar's far end, as the next morning. A venue that opens before noon needs your word on which day's bar its morning belongs to, before P7 wires the venue's hours |
+| P1 | Rule tree: Breaks, Timing, Approval, Lineups | *Claude's:* a tree of more than two levels is drawn top card, then a wide card holding the choice, then the row, so the lines into the row leave the wide card (Who breaks next sits between Record who breaks and B&F, rB&F, GB). The Timing tree holds the match clock's minutes on its top card. The Lineups tree's top is the team size, not pressed |
+| P1 | Rule tree: Approval › the dispute window | *Claude's:* chips of 1h, 12h, 24h, 48h and 7 days. **For P2:** a tournament whose window is another number today (it is any whole number of hours up to 336) lights no chip; say whether it should show as a chip of its own |
+| P1 | Rule tree: Lineups › 30 min | **For P5:** `lineup_cutoff_hours` is whole hours today, so the 30 min chip needs it kept in half-hours or minutes (a migration and `private.tdc_check_match_rules`) |
+| P1 | Person screen | *Claude's:* the Captain's section shows the team's seats as squares with this player's yellow; the Staff tools are rows that open their card, what each holds now in grey; the Director's league rows (Away until, Move to a team) the same. Controls are drawn, not wired |
+| P1 | Message pill | *Claude's:* `TDCParts.message(where, …)` takes the pill's own element, placed by its page; a hidden pill keeps its room in the page's flow (P3 decides whether a pill under a banner should close up) |
+| P1 | `/match/`, the lag asked | The pill above the yellow pill is the shared part now, so the page loads `parts.css` and `parts/common.js` for it (two more files on the match page; `common.js` no longer needs `poster-words.js` until a status is shown). Proved the same before and after: 14 pictures and the pill's 2,818 computed values each, as a player and a watcher, at 420 and 1280 (`check.mjs match-message`) |
+| P1 | `/competition/`, `/sandbox/manage/create/`, `/sandbox/manage/`, the outstanding page's stages: nothing to see | The rule tree moved into `parts/rule-tree.js` and `parts.css` grew; every page that draws a shared part was compared with the commit before: 124 pictures the same (but for six pixels on one row and two single pixels, each shown to be noise: the same build differs from itself there), and the computed style of 868 elements the same. The comparison caught one real fault on the way, fixed before hand-back: a new class named as one the banner uses (`docs/systems/tests.md`, "Before and after") |
+| P1 | The trees and the podium on `/sandbox/` are on the page, not in a pop-up card | Found: on a page's own card a stepper's arrows are wider (`design.css`, `.tdc-card … button.tdc-chevron`) and pushed the number out of a narrow card; `parts.css` now holds them as a pop-up card does. Nothing on a live page changed |
+| P1 | `/sandbox/` at 1280, scrolled | Found (already STATUS §1a TP1): the pool-table banner logs NaN once it leaves the screen. Not from the new parts; the page check names it as the one error it allows |
+
+---
+
+## 10. Coverage: the 164 sets on `/sandbox/outstanding/`
+
+"New look only": what it does stays; it moves to the new design (no page card, hard shadows, no glow) and onto `/sandbox/`. "done": the tournament page already replaced it; P8 takes it off the outstanding page.
+
+**Leagues**
+
+| Set | Today | Becomes | Prompt |
+|---|---|---|---|
+| LG1 | League card on Leagues | A small banner on /competitions/ | P8 |
+| LG3 | League tiles in the search | Small banners; racks as filters | P8 |
+| LG4 | Join this league card | The entry button | P3 |
+| LG5 | Standings board | The standings part: focus, compact, state colours | P3 |
+| LG6 | Team standings, one team opened | Team stop on the view switch; a team's players by focus | P5 |
+| LG7 | Join or enter button | The entry button | P3 |
+| LG8 | Notes from whoever runs it | Message pill under the banner; written on Details | P3 |
+| LG10 | Team cards that fold | The Players view: team rows | P5 |
+| LG11 | Your place in My Season | The entry button's line; your row in focus | P3 |
+| LG12 | Asked to join and Waiting for a team | Team screen's add box; a Waiting group; seats as squares | P5 |
+| LG13 | My season so far | Your row in focus; your star on the person screen | P3 |
+| LG14 | Nights on a calendar | Night strip; the Season dates card | P4 |
+| LG15 | The league in numbers | Details card | P3 |
+| LG16 | League rules document | Details › Rules screen | P3 |
+| LG17 | League tab bar with your live match | Gone: one page | P3 |
+| LG18 | Manage menu on the tab bar | Gone | P3 |
+| LG19 | Your matches tonight | One my-match page for both | P8 |
+| LG20 | League follow page on a TV | One follow page; night strip on its side | P8 |
+
+**Running a league**
+
+| Set | Today | Becomes | Prompt |
+|---|---|---|---|
+| LA1 | The nights as dates | Night strip | P4 |
+| LA2 | A night's fixtures, as a player sees them | Rounds view of the night | P4 |
+| LA3 | The session line | Kept (yours, 30 Nov), in the Rounds view | P4 |
+| LA4 | The fixtures filters | Focus, Active only, night strip | P4 |
+| LA5 | The rounds in All fixtures | Night strip; cross table view | P4 |
+| LA6 | Night heading with Start all, Move all, Remove all | The night's card | P4 |
+| LA7 | A fixture on the director's schedule | Match card: squares, Table row; drag to swap or move | P4 |
+| LA8 | A night's heading in All fixtures | Night strip | P4 |
+| LA9 | Ready to begin? | Status card | P3 |
+| LA10 | The short link | Code under the QR | P3 |
+| LA11 | Who meets whom: the rotation table | Team size card › grid screen, tap two to swap | P5 |
+| LA12 | The standings columns | Standings card (as live) | P3 |
+| LA13 | Building a new column's equation | Standings card (as live) | P3 |
+
+**The team scorecard**
+
+| Set | Today | Becomes | Prompt |
+|---|---|---|---|
+| SC1 | The two teams on the pool table | The match page's banner for teams | P6 |
+| SC2 | Lineup tables, one being set | Ordered rows; positions as squares; Lock on the yellow pill | P6 |
+| SC3 | This season: the two teams compared | A fold under the stage | P6 |
+| SC4 | Now and next | The message pill; now-playing rows | P6 |
+| SC5 | Your frames while played | Your frames in focus | P6 |
+| SC6 | Your frames once signed | Your frames in focus | P6 |
+| SC7 | Session rows with L and W switches | Tap the winner | P9 |
+| SC8 | The L and W switches with letters | Tap the winner + chips | P9 |
+| SC9 | A signed session's marks | Squares per player | P6 |
+| SC10 | The result's head | The match banner | P6 |
+| SC12 | Head to head | A view on the icon switch | P6 |
+| SC13 | By session | A view on the icon switch | P6 |
+| SC14 | Final score, signatures, buttons | Sign and submit on the yellow pill | P6 |
+| SC15 | The changelog | A fold, closed | P6 |
+
+**Tournaments**
+
+| Set | Today | Becomes | Prompt |
+|---|---|---|---|
+| TN4 | How it is played, round by round | Details card | done (P8 takes it off the page) |
+| TN5 | The draw on the poster | The page's bracket | done (P8 takes it off the page) |
+| TN7 | The draw has moved on | Gone with the old draw page | done (P8 takes it off the page) |
+| TN8 | The draw's view settings | Rounds and Active only switches | done (P8 takes it off the page) |
+| TN9 | Players to drag onto the draw | Drag places on the bracket | done (P8 takes it off the page) |
+| TN10 | A match on the draw | Match box | done (P8 takes it off the page) |
+| TN11 | A match on Run the draw | Match card | done (P8 takes it off the page) |
+| TN12 | A match's ⋯ card | Match card | done (P8 takes it off the page) |
+| TN13 | A round's buttons | Round card | done (P8 takes it off the page) |
+| TN14 | A match's table | Table row on the match card | done (P8 takes it off the page) |
+| TN15 | A round in the Rounds view | Rounds view | done (P8 takes it off the page) |
+| TN16 | A round on Run the draw | Round card | done (P8 takes it off the page) |
+| TN17 | Off the draw | On Run the draw's card | done (P8 takes it off the page) |
+| TN18 | An earlier tournament in the series | History on the Season name card | done (P8 takes it off the page) |
+| TN19 | Tournament TV | Follow page drawn from the shared parts | P8 |
+
+**The match**
+
+| Set | Today | Becomes | Prompt |
+|---|---|---|---|
+| MT1 | Tournament banner | The competition's small banner | P6 |
+| MT2 | The stage | Kept | P8 (new look only) |
+| MT3 | The stage in doubles | Kept; seats from ordered rows | P6 |
+| MT4 | The lag on the stage | Kept | P8 (new look only) |
+| MT5 | The More pop-up | Pop-up card with the four tiles | P6 |
+| MT6 | How to score | Kept | P8 (new look only) |
+| MT7 | Messages over the stage's foot | Message pill | P6 |
+| MT8 | The notice under the stage | Message pill | P6 |
+| MT9 | Slide to undo | Kept | P8 (new look only) |
+| MT10 | Frame history | Kept; a frame opens tap the winner | P6 |
+| MT11 | The menu to correct a frame | Tap the winner + chips | P9 |
+| MT12 | Score over time | Kept, folded | P8 (new look only) |
+| MT13 | Stats | Kept, folded | P8 (new look only) |
+| MT14 | Timing | Folded; its settings on the Win condition card | P6 |
+| MT15 | Timing with a shot clock | Kept (its pips are squares) | P8 (new look only) |
+| MT16 | Scorecard | Kept | P8 (new look only) |
+| MT17 | Match settings | The four tiles and their cards | P6 |
+| MT18 | The finished match | Kept | P8 (new look only) |
+| MT19 | Final score | Squares per side | P6 |
+| MT20 | Stars and ratings | Kept | P8 (new look only) |
+| MT21 | The match's facts | A Details card | P6 |
+| MT22 | Match card in the lists | Row in state colours | P8 |
+| MT23 | The chosen opponent | A place on the match page before it starts | P6 |
+| MT24 | Doubles seats | Ordered rows | P6 |
+
+**Home, players, venues, accounts**
+
+| Set | Today | Becomes | Prompt |
+|---|---|---|---|
+| HM1 | Your live match card | Kept; same look as My Matches rows | P8 |
+| HM2 | The Get the app card | Message pill with Install | P8 |
+| HM3 | Your picture, name and star | Person screen look | P8 |
+| HM4 | Your QR in the logo's place | Kept; staff scan it | P8 (new look only) |
+| PL1 | Finding a player | Add box look | P7 |
+| PL2 | A row in the feed | Rows with pictures | P8 |
+| PL3 | Whom you follow | Rows; Follow on the person screen | P8 |
+| PL4 | A player's profile banner | Banner as editor, for its owner | P7 |
+| PL6 | A league card on a profile | Small banner | P7 |
+| PL7 | Form: the last ten frames | Squares | P7 |
+| PL9 | A player's match rows | Rows in state colours; icon switch | P7 |
+| PL10 | About a player | Details card | P7 |
+| PL11 | The two players on Compare | Kept, person screen look | P7 |
+| PL12 | Compare someone else | Add box | P7 |
+| PL13 | One star for both | Kept | P8 (new look only) |
+| PL14 | A league you both play in | Small banner | P7 |
+| PL15 | Form side by side | Two rows of squares | P7 |
+| PL16 | About side by side | Kept | P7 |
+| VN1 | A venue's banner | Banner as editor, for its owner | P7 |
+| VN2 | A venue's opening hours | Week strip | P7 |
+| VN3 | A venue's league and tournament tiles | Small banners | P7 |
+| VN4 | A club in Affiliate Clubs | Small banner | P7 |
+| VN5 | The week's hours, being set | Hour bar, a day at a time | P7 |
+| AC1 | Continue with Google | Kept (sign-in card) | P8 (new look only) |
+| AC2 | Sign in with your phone | Kept, in a card | P7 |
+| AC3 | You're not signed in | Message pill + sign-in card | P8 |
+| AC4 | Allow this device? | A card: Allow, Cancel | P7 |
+| AC5 | Your ID and who verified it | A verified mark on your banner › ID card | P7 |
+| AC6 | Is this you? (a walk-in) | Message pill: Yes, Not me | P7 |
+| AC7 | Your earlier record | Message pill: Link it | P7 |
+| AC8 | Your email and how you sign in | Account card › Sign-in screen | P7 |
+| AC9 | Where you're signed in | Account card › rows with a cross | P7 |
+| AC10 | The install page's heading | Kept (tutorial in progress) | P8 (new look only) |
+| AC11 | Step caption, Pause, Start again | Kept | P8 (new look only) |
+| AC12 | The drawn steps' list | Kept | P8 (new look only) |
+| AC13 | Written steps | Kept | P8 (new look only) |
+
+**Shell, shop and staff**
+
+| Set | Today | Becomes | Prompt |
+|---|---|---|---|
+| SN1 | Nav bar | Kept | P8 (new look only) |
+| SN2 | Side menu and notifications | Kept | P8 (new look only) |
+| SN3 | Profile menu | Opens the Account card | P7 |
+| SN4 | Profile menu, nothing going on | Kept | P8 (new look only) |
+| SN5 | League records linked strip | Message pill | P8 |
+| SN6 | Get the app strip | Message pill | P8 |
+| SN7 | Partners band | Kept | P8 (new look only) |
+| SN8 | Footer | Kept | P8 (new look only) |
+| SN9 | Buttons | Pills for main actions only (your item 99) | P8 |
+| SN10 | Quiet links | None at a page's foot (your item 5) | P8 |
+| SN11 | Tab selector pills | Icon switches | P8 |
+| SN13 | Folding groups | Kept for data (your item 28) | P8 (new look only) |
+| SN14 | Filter pill | Focus, Active only, icon switch | P8 |
+| SN15 | Status lines | Card status line or message pill | P8 |
+| SN16 | Share button | On the QR card | P8 |
+| SH1 | Shop front | Owners edit in place: + and drag | P7 |
+| SH2 | Policy links | Kept | P8 (new look only) |
+| SH3 | Cart bar | Kept | P8 (new look only) |
+| SH4 | A category's products | Kept; owner section on the product card | P7 |
+| SH5 | A product's card | Owner section added | P7 |
+| SH6 | Cart and checkout | Kept | P8 (new look only) |
+| SH7 | Order card | Kept | P8 (new look only) |
+| SH8 | Add credits: the amount | Kept; owners drag the steps on it | P7 |
+| SH9 | Add credits: checkout | Kept | P8 (new look only) |
+| SH10 | The code to show at the bar | Kept | P8 (new look only) |
+| SH11 | QR scanner | Kept | P8 (new look only) |
+| ST1 | Staff tiles | Scan or search › person screen | P7 |
+| ST2 | Orders: find by code | Scan, kept | P7 |
+| ST3 | Orders: the queue | Kept as a page; rows open the order card | P7 |
+| ST4 | Order hand-over card | Kept | P8 (new look only) |
+| ST5 | Top-up request | Card from the queue; Cash / Card choice buttons | P7 |
+| ST6 | Waiting list and player search | Add box look | P7 |
+| ST7 | Chosen player and balance | Person screen, Staff section | P7 |
+| ST8 | ID verification records | Rows, Active only | P7 |
+| ST9 | Products with their switches | Gone: on the shop | P7 |
+| ST10 | Shop categories in order | Drag on the shop | P7 |
+| ST11 | A product's picture | Picture screen (built) | P7 |
+| ST12 | Discount steps | Dragged on the Add credits slider | P7 |
+| ST13 | Printed redeem codes | Kept | P8 (new look only) |
+| ST14 | Title ladder | Owner tool, later | later |
+| ST15 | Title card | Pop-up card | later |
+| ST16 | Points: a formula's weights | Owner tool, later | later |
+| ST17 | Points: totals and breakdown | Owner tool, later | later |
+| ST18 | Points: the data points | Add box look | later |

@@ -6,7 +6,7 @@ How the new tournament page works now. Built as designed on `/sandbox/manage/cre
 
 **The banner** (UV, 6 Dec): a tap on its empty space opens Details for everybody, and Rules from there (the whole written document, `TDCRulesSheet`, from the tournament's rules, read by anyone signed in); the short code under the QR opens the Settings tab's field for whoever runs it. **The players' view** is a switch of three (`viewSwitch`): Entries, Players, Standings. **Active only**, a switch over the draw and one over the players, each its own setting (`showActive` and `packBracket` after every redraw), hides finished matches and byes from the bracket and Rounds, a single bracket then placed by hand with its lines drawn over it; over the players it shows Confirmed alone in Entries and leaves the knocked out out of Players and Standings.
 
-**The match rules** (UV, 5 Dec) are drawn as the bracket (`ruleTree`): breaks on the Discipline card, draws and the shot clock on the Win condition card, kept with the discipline in the tournament's rules through `tdc_update_tournament` (the page's `RULES3`, every other key left as it was).
+**The match rules** (UV, 5 Dec) are drawn as the bracket (`TDCRuleTree`, the shared part `parts/rule-tree.js` since 7 Dec): breaks on the Discipline card, draws and the shot clock on the Win condition card, kept with the discipline in the tournament's rules through `tdc_update_tournament` (the page's `RULES3`, every other key left as it was).
 
 **The draw's colours** (UV, 5 Dec; `paintStates`, after every redraw): a match card, its line in and its round's name grey, yellow while played, green when finished. **Its spacing:** in each lane the column with the most cards (`.is-longest`) sets the height, packed tight; the others share it out (`contain: size`), a taller pair spilling into the empty places beside it, `fitBracket` making room at the top and foot. **The standings' still in** counts a player in any match still to play, never a bye (a bye kept its player green after they lost, 5 Dec).
 
@@ -51,7 +51,7 @@ Who may read it is today's rule: anyone signed in, any tournament; signed out, o
 
 ## The shared parts
 
-The page draws the new UI's shared parts, which the create sandbox draws too (`in-place-editing.md` §2 names each): `scripts/parts/common.js` (TDCParts), `card.js` (TDCCard: a save may return a promise, its dots on Save meanwhile; a card opened over another drops the old one once the dots have finished with it), `fields.js` (TDCFields), `banner.js` (TDCBanner), styles `stylesheets/parts.css`. The settings definition is `scripts/competition-settings.js` (TDCCompetitionDef).
+The page draws the new UI's shared parts, which the create sandbox draws too (`in-place-editing.md` §2 names each): `scripts/parts/common.js` (TDCParts), `card.js` (TDCCard: a save may return a promise, its dots on Save meanwhile; a card opened over another drops the old one once the dots have finished with it), `fields.js` (TDCFields), `banner.js` (TDCBanner), `rule-tree.js` (TDCRuleTree: the match rules' trees), styles `stylesheets/parts.css`. The parts made on 7 Dec for the rest of the site (squares, the night strip, the hour bar, the range calendar, the podium, four more trees, the person screen's sections; `docs/design/new-ui.md` §3) are not on this page yet: its §4 says which it takes. The settings definition is `scripts/competition-settings.js` (TDCCompetitionDef).
 
 ## Checking it
 

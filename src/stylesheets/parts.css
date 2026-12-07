@@ -354,10 +354,10 @@
 .mg-cal-head .cc-icon:active::before { box-shadow: none; }
 .mg-cal .cal { width: 100%; table-layout: fixed; }
 .mg-cal .cal td { width: auto; }
-.cc .mg-cal .cal button.cal-day,
-.cc .mg-cal .cal button.cal-day:active { box-shadow: none; color: var(--text-muted); }
-.cc .mg-cal .cal button.cal-day.on { color: var(--color-primary); }
-.cc .mg-cal .cal button.cal-day.on::after { opacity: 0; }
+:is(.tdc-card, .cc) .mg-cal .cal button.cal-day,
+:is(.tdc-card, .cc) .mg-cal .cal button.cal-day:active { box-shadow: none; color: var(--text-muted); }
+:is(.tdc-card, .cc) .mg-cal .cal button.cal-day.on { color: var(--color-primary); }
+:is(.tdc-card, .cc) .mg-cal .cal button.cal-day.on::after { opacity: 0; }
 .mg-cal .cal-today button.cal-day { text-decoration: underline; }
 .mg-cal .cal thead th { border-bottom: 1px solid var(--text-muted); }
 .mg-cal .cal :is(th, td):nth-child(6) { border-left: 1px solid var(--text-muted); }
@@ -697,8 +697,8 @@
 .mg-sizes { display: grid; grid-template-columns: repeat(2, minmax(0, 8rem)); justify-content: center; gap: var(--space-3); }
 .mg-size-x { margin: var(--space-4) 0 0; }
 .mg-size-x[hidden] { display: none; }   /* over a .field's own display */
-.cc.mg-card button.mg-size,
-.cc.mg-card button.mg-size:active {
+:is(.tdc-card, .cc.mg-card) button.mg-size,
+:is(.tdc-card, .cc.mg-card) button.mg-size:active {
 	width: auto;
 	min-width: 0;
 	min-height: 0;
@@ -717,10 +717,10 @@
 	cursor: pointer;
 }
 @media (hover: hover) {
-	.cc.mg-card button.mg-size:hover { border-color: var(--text-muted); }
+	:is(.tdc-card, .cc.mg-card) button.mg-size:hover { border-color: var(--text-muted); }
 }
-.cc.mg-card button.mg-size.is-on { border-color: var(--color-primary); }
-.cc.mg-card button.mg-size:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+:is(.tdc-card, .cc.mg-card) button.mg-size.is-on { border-color: var(--color-primary); }
+:is(.tdc-card, .cc.mg-card) button.mg-size:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 /* A player's card (UV, 4 Dec: "Pop-up should show: Pic (With rating badge) /
    Name / Rating Star / Controls to remove or move to other team"): the picture
    large, its rating badge on the rim at 7:30 as the profile's (player.css,
@@ -1357,3 +1357,440 @@
 .mg-mc-sum-more { margin: var(--space-2) 0 0; }
 .cc.mg-card .mg-mc-open { width: 100%; margin-bottom: var(--space-4); }
 .mg-mc-td { margin-top: var(--space-2); }
+
+
+/* ── The new parts (docs/design/new-ui.md §3; 7 Dec) ─────────────────────
+   Squares, the night strip, the hour bar and week strip, the range
+   calendar, the podium, the rule tree's four more trees, the person
+   screen's sections and the message pill. Each on a page's own card or a
+   pop-up card alike (:is(.tdc-card, .cc)), in both themes (tokens only). */
+
+/* The message pill (new-ui.md §3.10; parts/common.js, TDCParts.message; UV,
+   30 Nov, on the match page, whose match.css held it as .mv-msg until 7 Dec):
+   what the page has to tell the player, on a raised pill, its words in
+   yellow. Solid, so it never mixes with what is under it. Fades out when
+   there is nothing to say. Where it sits is its page's. */
+.mg-msg {
+	box-sizing: border-box;
+	width: max-content;
+	max-width: 100%;
+	display: grid;
+	justify-items: center;
+	gap: var(--space-1);
+	padding: var(--space-2) var(--space-4);
+	border-radius: var(--radius-pill);
+	background: var(--bg-base);
+	box-shadow: var(--nm-raised-small);
+	color: var(--color-warning);
+	text-align: center;
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	transition: opacity var(--control-reveal) ease, visibility 0s linear var(--control-reveal);
+}
+.mg-msg[data-shown] { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity var(--control-reveal) ease, visibility 0s; }
+.mg-msg-q { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.25; }
+.mg-msg-hint { margin: 0; font-size: 0.8rem; line-height: 1.3; color: var(--text-muted); }
+.mg-msg-q:empty,
+.mg-msg-hint:empty,
+.mg-msg-row:empty { display: none; }
+.mg-msg-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+
+/* Squares (new-ui.md §3.1, §3.2; parts/squares.js): a count drawn as squares,
+   one a place, in a row that wraps. Green filled: in; a green outline:
+   waiting; yellow filled: live or a draft; a grey outline: free; dotted:
+   open, no limit; faded: cannot be reached; grey filled: lost. Their size
+   follows the count: larger up to 16, smaller to 32, smallest to 64. */
+.mg-sq { --sq: 1.5rem; --sq-gap: 0.3125rem; --sq-line: 1.5px; }
+.mg-sq.is-mid { --sq: 1rem; --sq-gap: 0.25rem; }
+.mg-sq.is-small { --sq: 0.625rem; --sq-gap: 0.1875rem; --sq-line: 1px; }
+.mg-sq-row { display: flex; flex-wrap: wrap; gap: var(--sq-gap); }
+.mg-sq-box { box-sizing: border-box; display: block; flex: none; width: var(--sq); height: var(--sq); border: var(--sq-line) solid var(--text-muted); border-radius: calc(var(--sq) * 0.2); }
+.mg-sq-box.is-in { border-color: var(--color-primary); background: var(--color-primary); }
+.mg-sq-box.is-waiting,
+.mg-sq-box.is-next { border-color: var(--color-primary); }
+.mg-sq-box.is-next { border-width: calc(var(--sq-line) * 2.5); }   /* the next night: a heavy green outline */
+.mg-sq-box.is-live { border-color: var(--color-warning); background: var(--color-warning); }
+.mg-sq-box.is-open { border-style: dotted; }
+.mg-sq-box.is-out { opacity: 0.3; }
+.mg-sq-box.is-off { background: var(--text-muted); }
+/* As a meter: the row centred, the caller's words under it; past 64 one thin
+   bar, each state its share of it (Claude's). A meter that opens something is
+   a button, not drawn as one */
+.mg-sq-meter { display: block; }
+.mg-sq-meter .mg-sq-row { justify-content: center; }
+.mg-sq-meter.is-start .mg-sq-row { justify-content: flex-start; }
+.mg-sq-words { display: block; margin-top: var(--space-2); color: var(--text-muted); font-size: 0.85rem; line-height: 1.3; text-align: center; }
+.mg-sq-meter.is-start .mg-sq-words { text-align: left; }
+:is(.tdc-card, .cc) button.mg-sq-meter,
+:is(.tdc-card, .cc) button.mg-sq-meter:active {
+	width: 100%;
+	min-width: 0;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	letter-spacing: normal;
+	text-transform: none;
+	cursor: pointer;
+}
+:is(.tdc-card, .cc) button.mg-sq-meter:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; border-radius: var(--radius-sm); }
+.mg-sq-bar { display: flex; gap: 1px; height: 0.375rem; border-radius: var(--radius-sm); overflow: hidden; }
+.mg-sq-seg { display: block; flex: 1 1 0; min-width: 2px; background: color-mix(in srgb, var(--text-muted) 35%, transparent); }
+.mg-sq-seg.is-in { background: var(--color-primary); }
+.mg-sq-seg.is-waiting { background: color-mix(in srgb, var(--color-primary) 45%, transparent); }
+.mg-sq-seg.is-live { background: var(--color-warning); }
+.mg-sq-seg.is-off { background: var(--text-muted); }
+.mg-sq-seg.is-out { background: color-mix(in srgb, var(--text-muted) 15%, transparent); }
+/* As a picker: the row set by a drag or a tap (sideways is the row's, up and
+   down still the page's), the site's number box beside it where a director
+   sets it; a number the bounds cannot take turns the box red */
+.mg-sq-pick { position: relative; display: flex; align-items: center; gap: var(--space-3); }
+.mg-sq-set { flex: 1 1 auto; min-width: 0; padding: var(--space-2) 0; cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.mg-sq-set:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: var(--radius-sm); }
+.mg-sq-num { flex: none; }
+.mg-sq-num .tdc-stepper { min-width: 0; --chevron: 0.5rem; }
+.mg-sq-num .tdc-stepper.is-across { padding: 0; }
+:is(.tdc-card, .cc) .mg-sq-num .tdc-stepper.is-across > button.tdc-chevron { padding: 0 var(--space-2); }   /* over a page card's wider arrows (design.css), as a pop-up card's */
+.mg-sq-num.is-wrong .tdc-stepper.is-across,
+.mg-sq-num.is-wrong .tdc-stepper.is-across:focus-within { border-bottom-color: var(--color-error); }
+.mg-sq-num.is-wrong .tdc-stepper .tdc-stepper-window > input[type="number"] { color: var(--color-error); }
+/* The number over the square under the finger (UV, 6 Dec), higher over a
+   finger than over a mouse's pointer; it fades a moment after the finger lifts */
+.mg-sq-bubble {
+	position: absolute;
+	z-index: 5;
+	left: 0;
+	top: 0;
+	translate: -50% calc(-100% - 0.5rem);
+	box-sizing: border-box;
+	min-width: 2rem;
+	padding: 0.1rem var(--space-2);
+	border-radius: var(--radius-sm);
+	background: var(--bg-base);
+	box-shadow: var(--nm-raised-small);
+	color: var(--text-primary);
+	font-size: 1.1rem;
+	font-weight: 700;
+	line-height: 1.4;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+	white-space: nowrap;
+	pointer-events: none;
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+.mg-sq-bubble[data-touch] { translate: -50% calc(-100% - 2rem); }
+.mg-sq-bubble[data-shown] { opacity: 1; visibility: visible; transition: opacity 0.1s ease, visibility 0s; }
+/* Scores: two rows, one a side: the name, W/O as a chip by it, then the row
+   and its box; a walkover given, the rows have no frames to set */
+.mg-sq-scores { display: grid; gap: var(--space-4); }
+.mg-sq-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3); }
+.mg-sq-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mg-sq-side > .mg-sq-pick { grid-column: 1 / -1; }
+.mg-sq-side.is-award .mg-sq-pick { opacity: 0.35; pointer-events: none; }
+.mg-sq-side.is-awarded .mg-sq-name { color: var(--color-primary); }
+/* The ladder (new-ui.md §3.8): roles as squares, each its word under it */
+.mg-sq-ladder { display: flex; justify-content: center; gap: var(--space-3); }
+:is(.tdc-card, .cc) button.mg-sq-rung,
+:is(.tdc-card, .cc) button.mg-sq-rung:active {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-1);
+	width: auto;
+	min-width: 0;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	padding: var(--space-1);
+	border: 0;
+	border-radius: var(--radius-sm);
+	background: none;
+	box-shadow: none;
+	color: var(--text-muted);
+	font: inherit;
+	font-size: 0.75rem;
+	line-height: 1.2;
+	letter-spacing: normal;
+	text-transform: none;
+	cursor: pointer;
+}
+:is(.tdc-card, .cc) button.mg-sq-rung.is-on { color: var(--color-primary); }
+:is(.tdc-card, .cc) button.mg-sq-rung:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* Chips (new-ui.md §3.2, §3.8): one of a few, each small in its own grey
+   line with rounded corners (no pill: ui-list 99), the chosen one green.
+   W/O by a name, the dispute window, the lineup cutoff, a night of the week */
+.mg-chips, .mg-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+:is(.tdc-card, .cc) button.mg-chip,
+:is(.tdc-card, .cc) button.mg-chip:active {
+	width: auto;
+	min-width: 0;
+	height: auto;
+	min-height: 1.75rem;
+	margin: 0;
+	padding: 0.2rem 0.6rem;
+	border: 1px solid var(--text-muted);
+	border-radius: var(--radius-sm);
+	background: none;
+	box-shadow: none;
+	color: var(--text-muted);
+	font: inherit;
+	font-size: 0.8rem;
+	font-weight: 600;
+	line-height: 1.2;
+	letter-spacing: normal;
+	text-transform: none;
+	white-space: nowrap;
+	cursor: pointer;
+}
+:is(.tdc-card, .cc) button.mg-chip.is-on { border-color: var(--color-primary); color: var(--color-primary); }
+:is(.tdc-card, .cc) button.mg-chip:disabled { opacity: 0.4; cursor: not-allowed; }
+:is(.tdc-card, .cc) button.mg-chip:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+/* Choice buttons in a row that wraps (the tree's Who breaks next; every week
+   or every 2): the team size card's buttons (.mg-size), each its words' width */
+:is(.tdc-card, .cc.mg-card) .mg-choices button.mg-size,
+:is(.tdc-card, .cc.mg-card) .mg-choices button.mg-size:active { padding: var(--space-2) var(--space-3); font-size: 0.9rem; }
+:is(.tdc-card, .cc.mg-card) button.mg-size:disabled { cursor: not-allowed; }
+
+/* The night strip (new-ui.md §3.3; parts/time.js): a season's nights as
+   squares in date order, each a button not drawn as one; the chosen night in
+   a cream outline, a night a match would drop on in a green one; under the
+   row the chosen night in words */
+.mg-nights-row { justify-content: center; gap: 0; }
+:is(.tdc-card, .cc) button.mg-night,
+:is(.tdc-card, .cc) button.mg-night:active {
+	width: auto;
+	min-width: 0;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	padding: calc(var(--sq-gap) + 2px);
+	border: 0;
+	border-radius: var(--radius-sm);
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+.mg-night.is-chosen .mg-sq-box { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.mg-night.is-drop .mg-sq-box { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+:is(.tdc-card, .cc) button.mg-night:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.mg-nights-line { min-height: 1.3em; margin: var(--space-2) 0 0; color: var(--text-muted); font-size: 0.85rem; line-height: 1.3; text-align: center; }
+
+/* The hour bar (new-ui.md §3.5; parts/time.js): one bar from noon to noon,
+   the open hours green on it, a handle at each end with its time over it
+   (an opening's to the left of its handle, a closing's to the right, a
+   second stretch's a line higher, so two never sit on each other); ticks at
+   12, 18, 00, 06, 12 under it; then Closed, a choice button, and the second
+   stretch's button */
+.mg-hours { --hours-inset: 2.25rem; }
+.mg-hours-bar { position: relative; margin: 0 var(--hours-inset); padding-top: 2rem; }
+.mg-hours.has-two .mg-hours-bar { padding-top: 3.25rem; }
+.mg-hours-track { position: relative; display: block; height: 0.75rem; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--text-muted) 25%, transparent); overflow: hidden; }
+.mg-hours-fill { position: absolute; top: 0; bottom: 0; background: var(--color-primary); }
+:is(.tdc-card, .cc) button.mg-hours-handle,
+:is(.tdc-card, .cc) button.mg-hours-handle:active {
+	position: absolute;
+	bottom: -0.5rem;
+	width: 0.75rem;   /* narrow, so two half an hour apart do not cover each other; its tap area wider (::before) */
+	min-width: 0;
+	height: 1.75rem;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	translate: -50% 0;
+	border: 1px solid var(--text-muted);
+	border-radius: var(--radius-sm);
+	background: var(--bg-base);
+	box-shadow: var(--nm-raised-tiny);
+	color: var(--text-primary);
+	font: inherit;
+	cursor: ew-resize;
+	touch-action: none;
+}
+:is(.tdc-card, .cc) button.mg-hours-handle::before { content: ""; position: absolute; inset: -0.5rem -0.75rem; }
+:is(.tdc-card, .cc) button.mg-hours-handle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.mg-hours-label { position: absolute; bottom: calc(100% + 0.3rem); font-size: 0.8rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.mg-hours-handle.is-from .mg-hours-label { right: 50%; padding-right: 0.15rem; }
+.mg-hours-handle.is-to .mg-hours-label { left: 50%; padding-left: 0.15rem; }
+.mg-hours-handle.is-second .mg-hours-label { bottom: calc(100% + 1.55rem); }
+.mg-hours-ticks { display: flex; justify-content: space-between; margin: var(--space-2) var(--hours-inset) 0; color: var(--text-muted); font-size: 0.7rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.mg-hours-ticks > span { display: flex; justify-content: center; width: 0; white-space: nowrap; }
+.mg-hours-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3); margin-top: var(--space-4); }
+:is(.tdc-card, .cc) .mg-hours-acts button.mg-size,
+:is(.tdc-card, .cc) .mg-hours-acts button.mg-size:active { padding: var(--space-2) var(--space-3); }
+.mg-hours-acts .btn { flex: 0 1 auto; width: auto; margin: 0; }
+.mg-hours.is-closed .mg-hours-bar,
+.mg-hours.is-closed .mg-hours-ticks { opacity: 0.35; }
+/* The week strip (new-ui.md §3.5): seven thin bars, Monday first, each a
+   button not drawn as one; a closed day says so in place of its bar */
+.mg-week { display: grid; gap: var(--space-1); }
+.mg-week-day,
+:is(.tdc-card, .cc) button.mg-week-day,
+:is(.tdc-card, .cc) button.mg-week-day:active {
+	display: grid;
+	grid-template-columns: 1.75rem minmax(0, 1fr);
+	align-items: center;
+	gap: var(--space-3);
+	width: 100%;
+	min-width: 0;
+	height: auto;
+	min-height: 1.5rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-sm);
+	background: none;
+	box-shadow: none;
+	color: var(--text-muted);
+	font: inherit;
+	font-size: 0.85rem;
+	letter-spacing: normal;
+	text-transform: none;
+	text-align: left;
+}
+:is(.tdc-card, .cc) button.mg-week-day { cursor: pointer; }
+:is(.tdc-card, .cc) button.mg-week-day:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.mg-week-track { height: 0.375rem; }
+.mg-week-day.is-closed .mg-week-track { height: auto; background: none; overflow: visible; }
+.mg-week-closed { display: block; font-size: 0.75rem; line-height: 1.2; }
+.mg-week-foot .mg-hours-ticks { margin: 0; }
+.mg-week-foot { min-height: 0; }
+
+/* The range calendar (new-ui.md §3.6; parts/time.js): the month calendar
+   above (.mg-cal) with a first and a last night green, the days between
+   faintly shaded, a dot under each night, a skipped night struck through
+   with its dot hollow; under it the two date fields, then the night of the
+   week as chips and how often as choice buttons, then the count in words */
+/* On a page's own card the month's arrows are the pop-up card's round button
+   still (credits-card.css, .cc-icon), which a page's button rule would size */
+.tdc-card .mg-cal-head button.cc-icon,
+.tdc-card .mg-cal-head button.cc-icon:active { flex: none; width: var(--nm-field); min-width: 0; height: var(--nm-field); min-height: 0; margin-top: 0; margin-bottom: 0; padding: 0; border-radius: var(--radius-round); background: transparent; box-shadow: none; font-size: 0.75rem; font-weight: 400; }
+.mg-range .mg-cal td.is-between { background: color-mix(in srgb, var(--color-primary) 12%, transparent); }
+.mg-range .mg-cal td.is-first { background: linear-gradient(to right, transparent 50%, color-mix(in srgb, var(--color-primary) 12%, transparent) 50%); }
+.mg-range .mg-cal td.is-last { background: linear-gradient(to left, transparent 50%, color-mix(in srgb, var(--color-primary) 12%, transparent) 50%); }
+.mg-cal-dot { position: absolute; left: 50%; bottom: 0.05rem; box-sizing: border-box; width: 0.3rem; height: 0.3rem; translate: -50% 0; border-radius: var(--radius-round); background: var(--color-primary); pointer-events: none; }
+.mg-cal .cal button.cal-day.is-skipped .mg-cal-num { text-decoration: line-through; }
+.mg-cal .cal button.cal-day.is-skipped .mg-cal-dot { background: none; border: 1px solid var(--text-muted); }
+.mg-range .mg-when-row { margin-bottom: var(--space-4); }
+.mg-range-set { display: grid; gap: var(--space-3); }
+.mg-range-line { min-height: 1.3em; margin: var(--space-3) 0 0; color: var(--text-muted); text-align: center; }
+
+/* The podium (new-ui.md §3.7; parts/podium.js): points for finishing places
+   as steps standing on one line, 2nd, 1st and 3rd as a podium stands, then
+   4th and the rest lower; each step its name over its block, the block
+   holding its stepper; the winner's block green */
+.mg-podium { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; gap: var(--space-2); border-bottom: 1px solid var(--text-muted); }
+.mg-podium-step { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.mg-podium-name { display: block; margin: 0; color: var(--text-muted); font-size: 0.8rem; line-height: 1.2; text-align: center; white-space: nowrap; }
+.mg-podium-block { box-sizing: border-box; display: flex; align-items: flex-start; justify-content: center; min-width: 0; height: 3.5rem; padding-top: var(--space-1); border: 1px solid var(--text-muted); border-bottom: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.mg-podium-step.is-1 .mg-podium-block { height: 7.5rem; border-color: var(--color-primary); }
+.mg-podium-step.is-1 .mg-podium-name { color: var(--color-primary); }
+.mg-podium-step.is-2 .mg-podium-block { height: 6rem; }
+.mg-podium-step.is-3 .mg-podium-block { height: 5rem; }
+.mg-podium-step.is-4 .mg-podium-block { height: 4rem; }
+.mg-podium .tdc-stepper { min-width: 0; max-width: 100%; --chevron: 0.5rem; }
+.mg-podium .tdc-stepper.is-across { height: 2.5rem; padding: 0; }
+:is(.tdc-card, .cc) .mg-podium .tdc-stepper.is-across > button.tdc-chevron { padding: 0 0.1rem; }   /* over a page card's wider arrows (design.css) */
+
+/* The rule tree's four more trees (new-ui.md §3.8; parts/rule-tree.js): a
+   line of its own into a wide card (a stem); a wide card the tree's width,
+   its name in grey over the choice it holds; a card under one card of a row,
+   in that card's column; a second top card lower in the same tree; an
+   approval drawn in an icon's line over its words; the team size, a card
+   that is not pressed */
+.mg-break-stem { height: 1rem; }
+/* A number's card on a page's own card (the trees on /sandbox/): its arrows as
+   close as on a pop-up card, where a page card's wider arrows (design.css)
+   would push the number out of a narrow card */
+.tdc-card .mg-break-num .tdc-stepper.is-across > button.tdc-chevron { padding: 0 0.1rem; }
+/* A row with a card standing on a column of two: every card its own height, at the top */
+.mg-break-row:has(> .mg-break-col) { align-items: start; }
+:is(.tdc-card, .cc) .mg-break.mg-break-wide { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-3); cursor: default; }
+:is(.tdc-card, .cc) div.mg-break { cursor: default; }
+:is(.tdc-card, .cc) .mg-break.mg-break-wide.is-on { color: var(--text-muted); }   /* its line and edge green; its name stays a name */
+.mg-break-col { display: flex; flex-direction: column; min-width: 0; }
+:is(.tdc-card, .cc) .mg-break-row + .mg-break.mg-break-top { margin-top: var(--space-5); }
+:is(.tdc-card, .cc) .mg-break.mg-break-drawn { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-1); font-size: 0.7rem; line-height: 1.2; }
+.mg-break-drawing { display: block; width: auto; max-width: 100%; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; }
+.mg-break-words { display: block; }
+.mg-break .mg-sq-ladder { --sq: 1.25rem; }
+/* Who meets whom, on a screen of its own: a row a session, a column a home
+   position; a cell tapped is ringed green, a second in its session swaps them */
+.mg-rot-grid { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+:is(.tdc-card, .cc) table.mg-rot-grid :is(th, td) { padding: var(--space-1); border: 0; background: none; color: var(--text-muted); font-size: 0.8rem; font-weight: 400; text-align: center; white-space: nowrap; }
+:is(.tdc-card, .cc) table.mg-rot-grid td { color: var(--text-primary); font-size: 1rem; }
+:is(.tdc-card, .cc) table.mg-rot-grid tbody th { text-align: left; }
+:is(.tdc-card, .cc) button.mg-rot-cell,
+:is(.tdc-card, .cc) button.mg-rot-cell:active {
+	width: 2.25rem;
+	min-width: 0;
+	height: 2.25rem;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: var(--radius-sm);
+	background: none;
+	box-shadow: none;
+	color: var(--text-primary);
+	font: inherit;
+	letter-spacing: normal;
+	cursor: pointer;
+}
+@media (hover: hover) {
+	:is(.tdc-card, .cc) button.mg-rot-cell:hover { border-color: var(--text-muted); }
+}
+:is(.tdc-card, .cc) button.mg-rot-cell.is-on { border-color: var(--color-primary); color: var(--color-primary); }
+:is(.tdc-card, .cc) button.mg-rot-cell:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.mg-rot-note { margin: var(--space-3) 0; text-align: center; }
+.mg-rot .mg-rot-reset { display: block; width: auto; margin: 0 auto; }
+
+/* The person screen's sections by role (new-ui.md §3.9; parts/person.js):
+   each under its role's name in grey, a grey line above, as a match
+   summary's Director; a tool a row that opens its card, what it holds now in
+   grey before its arrow */
+.mg-person-section { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--text-muted); }
+.mg-person-head { margin: 0 0 var(--space-3); }
+.mg-person-section .mg-player-paid { margin-bottom: var(--space-3); }
+.mg-person-section .mg-player-actions { margin-top: var(--space-3); }
+:is(.tdc-card, .cc) .mg-person-section button.mg-sq-meter { margin-bottom: var(--space-4); }
+:is(.tdc-card, .cc) button.mg-person-row,
+:is(.tdc-card, .cc) button.mg-person-row:active {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	width: 100%;
+	min-width: 0;
+	height: auto;
+	min-height: 2.75rem;
+	margin: 0;
+	padding: var(--space-2) 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--text-primary);
+	font: inherit;
+	font-size: 1rem;
+	font-weight: 400;
+	letter-spacing: normal;
+	text-transform: none;
+	text-align: left;
+	cursor: pointer;
+}
+:is(.tdc-card, .cc) button.mg-person-row + button.mg-person-row { border-top: 1px solid var(--border-color); }
+.mg-person-row-name { flex: 1 1 auto; min-width: 0; }
+.mg-person-row-now { flex: none; color: var(--text-muted); font-size: 0.9rem; }
+.mg-person-row svg { flex: none; width: 0.75rem; height: 0.75rem; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:is(.tdc-card, .cc) button.mg-person-row:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }

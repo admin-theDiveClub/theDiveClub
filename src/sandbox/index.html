@@ -24,7 +24,13 @@ extraScripts:
   - /scripts/parts/banner.js
   - /scripts/rules-doc.js
   - /scripts/parts/rules-sheet.js
+  - /scripts/parts/rule-tree.js
+  - /scripts/parts/squares.js
+  - /scripts/parts/time.js
+  - /scripts/parts/podium.js
+  - /scripts/parts/person.js
   - /scripts/sandbox-create.js
+  - /scripts/sandbox-parts.js
 ---
 {% comment %}
 	The sandbox's main page (UV, 4 Dec: "We are going to rebuild the sandbox
@@ -44,6 +50,10 @@ extraScripts:
 	Every other element set on the site, not yet in the new design, is on
 	/sandbox/outstanding/; as each is redesigned it moves here and leaves there
 	(UV, 4 Dec).
+
+	Under the create page's boxes, the parts made for the new UI across the
+	site (docs/design/new-ui.md §3; 7 Dec), each in a card of its own with
+	made-up data, drawn by scripts/sandbox-parts.js from scripts/parts/.
 
 	The page that was here (the palette and logo editor, scripts/sandbox.js)
 	is in git history; the other sandbox pages are still at their own
@@ -78,5 +88,15 @@ extraScripts:
 	<!-- The tables, a card of their own under the draw's (drawTables) -->
 	<section class="mg-step" id="mg-tables-step" aria-label="Tables" hidden>
 		<div class="mg-tables-card" id="mg-table-list"></div>
+	</section>
+
+	<!-- The new parts (docs/design/new-ui.md §3, chunk P1, 7 Dec): squares, the
+	     night strip, the hour bar and week strip, the range calendar, the
+	     podium, the rule tree's four more trees, the person screen's sections
+	     and the message pill, each in its own card with made-up data
+	     (sandbox-parts.js). Not on the create page: this section is here only. -->
+	<section class="mg-step" id="mg-parts-step" aria-label="The new parts">
+		<div class="status" id="mg-parts-status" role="status"></div>
+		<div class="mg-parts" id="mg-parts"></div>
 	</section>
 </div>

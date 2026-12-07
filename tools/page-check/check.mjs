@@ -19,7 +19,11 @@
 // { name, expect: selector } (waits up to 5s for it to be shown),
 // { name, eval: 'js' } (awaited; a string returned is a failure, saying why),
 // { name, goto: path } (another address, opened as the first was),
-// { name, shot: true } (shot: 'full' for the whole page), { name, wait: ms };
+// { name, shot: true } (shot: 'full' for the whole page; shot: { of: selector }
+// for one element alone, wherever on the page it is, without scrolling to
+// it), { name, wait: ms }, { name, dump: 'js' } (what it returns, an object,
+// kept as JSON beside the screenshots: an element's computed styles, say, for
+// compare.mjs to hold exactly between two runs);
 // any step may add expectError: true. A page file's state: '<name>' starts the
 // page from tools/page-check/states/<name>.json (browser storage set before it
 // loads). A page file's allow: [pattern, …] names
@@ -176,7 +180,21 @@ async function run(cdp, visitor, width) {
 	};
 	const shoot = async (label, full) => {
 		let clip;
-		if (full) {
+		if (full && typeof full === 'object') {
+			// One element alone: its box on the page (and a little round it), taken
+			// beyond the viewport, so nothing is scrolled to reach it
+			const r = await evaluate('(() => { const el = document.querySelector(' + JSON.stringify(full.of) + '); if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.left + scrollX, y: b.top + scrollY, width: b.width, height: b.height }; })()');
+			if (!r || typeof r !== 'object') { problem('step', 'nothing to take a picture of: ' + full.of); return; }
+			const pad = 8;
+			clip = { x: Math.max(0, Math.floor(r.x - pad)), y: Math.max(0, Math.floor(r.y - pad)), width: Math.ceil(r.width + 2 * pad), height: Math.ceil(r.height + 2 * pad), scale: 1 };
+			// The site's bar is fixed to the screen, so a picture taken beyond the
+			// viewport would lay it across the element: out of sight for the picture
+			await evaluate('(() => { const n = document.querySelector(".site-nav"); if (n) n.style.visibility = "hidden"; })()');
+			const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip });
+			await evaluate('(() => { const n = document.querySelector(".site-nav"); if (n) n.style.visibility = ""; })()');
+			writeFileSync(join(shots, visitor + '-' + width + (label ? '-' + label : '') + '.png'), Buffer.from(data, 'base64'));
+			return;
+		} else if (full) {
 			const m = await send('Page.getLayoutMetrics');
 			clip = { x: 0, y: 0, width: Math.ceil(m.cssContentSize.width), height: Math.ceil(m.cssContentSize.height), scale: 1 };
 		}
@@ -254,7 +272,14 @@ async function run(cdp, visitor, width) {
 		if (s.wait) await sleep(s.wait);
 		await settle();
 		await checkShown();
-		if (s.shot) await shoot(s.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase(), s.shot === 'full');
+		if (s.dump) {
+			// What the page says of itself (an element's computed styles, its box),
+			// kept beside the screenshots as JSON for compare.mjs to hold exactly
+			const r = await evaluate(s.dump);
+			if (r == null || typeof r !== 'object') problem('step', 'nothing to keep: ' + (typeof r === 'string' ? r : String(r)));
+			else writeFileSync(join(shots, visitor + '-' + width + '-' + s.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.json'), JSON.stringify(r, null, '\t') + '\n');
+		}
+		if (s.shot) await shoot(s.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase(), s.shot === true ? false : s.shot);
 		expectError = false;
 	}
 	step = 'end';

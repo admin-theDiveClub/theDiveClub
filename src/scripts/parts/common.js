@@ -2,10 +2,11 @@
 // placeholder icon, a person's face, the event's picture in its shield, the
 // officials' role words and order, the marks before a line of the banner
 // (the clock, the venue pin) held in one piece with what follows, the date
-// line, and the status badge. Moved word for word from the create sandbox
+// line, the status badge, and the message pill (7 Dec, from the match page).
+// The first of them moved word for word from the create sandbox
 // (scripts/sandbox-create.js, 4 Dec, docs/design/competition-page.md step 1),
-// which now calls them as every page does. Load after tdc.js, ring-status.js
-// and poster-words.js.
+// which now calls them as every page does. Load after tdc.js and
+// ring-status.js; a page that shows a status loads poster-words.js too.
 const TDCParts = (() => {
 	'use strict';
 
@@ -110,14 +111,55 @@ const TDCParts = (() => {
 	// The status badge (UV, 4 Dec): the site's badge (.badge, coloured as the
 	// tournaments' history colours a status, tournament-history.js) in the
 	// poster's words (TDCPosterWords.STATUS)
-	const STATUS_WORDS = TDCPosterWords.STATUS;
+	// Read when asked for, so a page with no status to show (the match page,
+	// for the message pill) need not load poster-words.js
+	const statusWords = () => TDCPosterWords.STATUS;
 	const STATUS_BADGE = { draft: 'pending', open: 'needs-you', in_progress: 'live', complete: 'verified', cancelled: 'pending' };
 	function statusBadge(status) {
 		const b = document.createElement('span');
 		b.className = 'badge ' + STATUS_BADGE[status];
-		b.textContent = STATUS_WORDS[status];
+		b.textContent = statusWords()[status];
 		return b;
 	}
 
-	return { ring, picBox, byRank, ROLE_NAME, roleName, face, bannerPerson, clockMark, whole, marked, whenLine, STATUS_WORDS, STATUS_BADGE, statusBadge };
+	// The message pill (docs/design/new-ui.md §3.10; UV, 30 Nov, on the match
+	// page: "what the page has to tell the player"): a raised pill, solid so it
+	// never mixes with what is under it, its words in the warning yellow: one
+	// line, an optional smaller line under it, optional buttons; no text fades
+	// it out. The match page's stageMessage, made a part for any page.
+	//   where: the pill's own element, put where the page wants it (the page
+	//     places it; parts.css .mg-msg is its look); made a pill on first use
+	//   text: the line; null or '' fades the pill out (its words stay while it
+	//     fades, and are written afresh next time)
+	//   hint: the smaller line; buttons: the page's own buttons, in a row
+	function message(where, text, { hint = '', buttons = [] } = {}) {
+		let q = where.querySelector(':scope > .mg-msg-q');
+		if (!q) {
+			where.classList.add('mg-msg');
+			if (!where.hasAttribute('role')) { where.setAttribute('role', 'status'); where.setAttribute('aria-live', 'polite'); }
+			q = document.createElement('p');
+			q.className = 'mg-msg-q';
+			const h = document.createElement('p');
+			h.className = 'mg-msg-hint';
+			const r = document.createElement('div');
+			r.className = 'mg-msg-row';
+			where.append(q, h, r);
+		}
+		const row = where.querySelector(':scope > .mg-msg-row');
+		if (text) {
+			q.textContent = text;
+			where.querySelector(':scope > .mg-msg-hint').textContent = hint;
+			row.replaceChildren(...buttons);
+			where.setAttribute('data-shown', '');
+		} else {
+			where.removeAttribute('data-shown');
+			row.replaceChildren();
+		}
+		return where;
+	}
+
+	return {
+		ring, picBox, byRank, ROLE_NAME, roleName, face, bannerPerson, clockMark, whole, marked, whenLine, STATUS_BADGE, statusBadge, message,
+		get STATUS_WORDS() { return statusWords(); }
+	};
 })();

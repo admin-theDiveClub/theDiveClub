@@ -978,130 +978,13 @@
 		});
 	}
 
-	// The match rules (UV, 5 Dec: "In the discipline pop-up we are going to
-	// include the match rules"; "Same thing for draws and the options that go
-	// with it. And same for the timing"; "Move draws and timing to the win
-	// condition card"): Breaks on the Discipline card, Draws and Timing on the
-	// Win condition card, each drawn as the
-	// bracket is (ruleTree): a card on top, under it cards each joined to it by
-	// a line of its own; grey at first, a card on green and its line with it
-	// (GB in the site's yellow), the lower cards faded until the top one lets
-	// them play, so the drawing says "turn this on to turn those on". Kept with
-	// the discipline on Save, in the tournament's rules (tbl_tournaments.rules).
-	//   Breaks (UV): Record who breaks over B&F, rB&F and GB; they go off with
-	//     it; B&F on turns rB&F on (UV); GB plays only with B&F, as TDCMatchDef
-	//     has it, so GB on turns B&F on and B&F off takes GB off (Claude's)
-	//   Draws: Draws allowed over the three ways a level match is settled, grey
-	//     and faded while draws are off, one chosen once they are on (UV, 5 Dec:
-	//     "Sudden death frame should be grey if draws allowed is off"; note
-	//     TDCMatchDef applies "If level" when draws are off); Draws allowed open
-	//     in every format (UV, 5 Dec: "remove the lock on draws allowed"), the
-	//     database turning draws off on a knockout match itself when it is made
-	//   Timing: the Shot clock over its four numbers, each a box on its card,
-	//     open while it is on (the match clock stays on the Win condition card)
-	const SHOT_KEYS = ['shot_clock_seconds', 'shot_clock_first_shot_seconds', 'extensions_per_player', 'extension_seconds'];
-	function ruleTree(head, top, lows) {
-		const n = lows.length;
-		const paths = lows.map((c, i) => {
-			const e = 300 * (2 * i + 1) / (2 * n), s = 150 + (i - (n - 1) / 2) * 40, t = e > s ? 6 : -6;
-			const d = Math.abs(e - s) < 1 ? 'M' + s + ' 0V40' : 'M' + s + ' 0V14Q' + s + ' 20 ' + (s + t) + ' 20H' + (e - t) + 'Q' + e + ' 20 ' + e + ' 26V40';
-			return '<path data-key="' + c.dataset.key + '"' + (c.classList.contains('is-gold') ? ' class="is-gold"' : '') + ' d="' + d + '"/>';
-		}).join('');
-		const box = div('<p class="mg-add-head mg-breaks-head"></p><svg class="mg-break-lines" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">' + paths + '</svg><div class="mg-break-row"></div>');
-		box.className = 'mg-breaks';
-		box.querySelector('.mg-breaks-head').textContent = head;
-		top.classList.add('mg-break-top');
-		box.querySelector('.mg-breaks-head').after(top);
-		const row = box.querySelector('.mg-break-row');
-		row.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
-		row.append(...lows);
-		return box;
-	}
-	function treeButton(key, words, said, gold) {
-		const b = node('button', 'mg-break' + (gold ? ' is-gold' : ''), words);
-		b.type = 'button';
-		b.dataset.key = key;
-		b.dataset.noDots = '';   // a tap waits on nothing: kept on Save
-		if (said) b.setAttribute('aria-label', said);
-		return b;
-	}
-	// Each card and line on or off (isOn), each card open or faded (open)
-	function treePaint(box, isOn, open) {
-		box.querySelectorAll('.mg-break[data-key]').forEach((b) => {
-			const k = b.dataset.key, on = isOn(k), can = open(k);
-			b.classList.toggle('is-on', on);
-			if (b.tagName === 'BUTTON') { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.disabled = !can; }
-			else { b.classList.toggle('is-shut', !can); b.querySelector('input').disabled = !can; }
-		});
-		box.querySelectorAll('.mg-break-lines path').forEach((p) => p.classList.toggle('is-on', isOn(p.dataset.key)));
-	}
-	function breakRules(st) {
-		const box = ruleTree('Breaks', treeButton('track_breaks', 'Record who breaks'),
-			[treeButton('break_finish', 'B&F', 'Break & finish'), treeButton('reverse_bf', 'rB&F', 'Reverse break & finish'), treeButton('golden_break', 'GB', 'Golden break', true)]);
-		const paint = () => treePaint(box, (k) => !!st[k], (k) => k === 'track_breaks' || st.track_breaks);
-		box.addEventListener('click', (e) => {
-			const b = e.target.closest('button.mg-break');
-			if (!b || b.disabled) return;
-			const k = b.dataset.key, on = !st[k];
-			st[k] = on;
-			if (k === 'track_breaks' && !on) st.break_finish = st.reverse_bf = st.golden_break = false;
-			if (k === 'break_finish' && on) st.reverse_bf = true;
-			if (k === 'break_finish' && !on) st.golden_break = false;
-			if (k === 'golden_break' && on) st.break_finish = st.reverse_bf = true;
-			paint();
-		});
-		paint();
-		return box;
-	}
-	function levelRules(st) {
-		const ways = Object.entries(TDCMatchDef.TIEBREAK || {});
-		const box = ruleTree('Draws', treeButton('draws_allowed', 'Draws allowed'),
-			ways.map(([value, words]) => treeButton('tb:' + value, words, 'If level: ' + words)));
-		const isOn = (k) => (k === 'draws_allowed' ? !!st.draws_allowed : !!st.draws_allowed && k === 'tb:' + st.tiebreak_method);
-		const paint = () => treePaint(box, isOn, (k) => k === 'draws_allowed' || !!st.draws_allowed);
-		box.addEventListener('click', (e) => {
-			const b = e.target.closest('button.mg-break');
-			if (!b || b.disabled) return;
-			if (b.dataset.key === 'draws_allowed') st.draws_allowed = !st.draws_allowed;
-			else st.tiebreak_method = b.dataset.key.slice(3);
-			paint();
-		});
-		paint();
-		return box;
-	}
-	function shotRules(st) {
-		const def = (k) => TDCMatchDef.SETTINGS.find((x) => x.key === k);
-		const lows = SHOT_KEYS.map((k) => {
-			const d = def(k), card = div('<label class="mg-break mg-break-num"><span class="mg-break-num-name"></span><input type="number" inputmode="numeric" step="1"></label>').firstElementChild;
-			card.dataset.key = k;
-			card.querySelector('.mg-break-num-name').textContent = d.label;
-			const input = card.querySelector('input');
-			input.min = d.min;
-			input.max = d.max;
-			input.value = st[k];
-			input.addEventListener('input', () => { st[k] = input.value; });
-			return card;
-		});
-		const box = ruleTree('Timing', treeButton('shot_clock_enabled', 'Shot clock'), lows);
-		const paint = () => treePaint(box, () => !!st.shot_clock_enabled, (k) => k === 'shot_clock_enabled' || st.shot_clock_enabled);
-		box.addEventListener('click', (e) => {
-			const b = e.target.closest('button.mg-break');
-			if (!b || b.disabled) return;
-			st.shot_clock_enabled = !st.shot_clock_enabled;
-			paint();
-		});
-		paint();
-		return box;
-	}
-	// The shot clock's numbers whole and in range, as TDCMatchDef has them; null when so
-	function shotWrong(st) {
-		for (const k of SHOT_KEYS) {
-			const d = TDCMatchDef.SETTINGS.find((x) => x.key === k), v = Number(st[k]);
-			if (!(Number.isInteger(v) && v >= d.min && v <= d.max)) return d.label + ' is a whole number from ' + d.min + ' to ' + d.max + '.';
-			st[k] = v;
-		}
-		return null;
-	}
+	// The match rules (UV, 5 Dec): Breaks on the Discipline card, Draws and
+	// Timing on the Win condition card, each drawn as the bracket is. The tree
+	// and its three trees are a shared part since 7 Dec (parts/rule-tree.js,
+	// docs/design/new-ui.md §3.8), drawn here as before; what each does is said
+	// there. Kept with the discipline on Save, in the tournament's rules
+	// (tbl_tournaments.rules).
+	const { SHOT_KEYS, breaks: breakRules, draws: levelRules, shot: shotRules, shotWrong } = TDCRuleTree;
 
 	/* ---------- The format (UV, 4 Dec) ----------
 	   "below the discipline cards, create a full-width card which will be for the

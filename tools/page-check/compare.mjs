@@ -9,7 +9,9 @@
 // (x, y, width, height in screenshot pixels) and the largest difference in any
 // colour channel (0 to 255). Exits 1 when any differ. --tolerance n counts a
 // pixel the same when no channel moved more than n: the fading scrollbar at
-// the right edge moves about 20; a real change of look moves far more.
+// the right edge moves about 20; a real change of look moves far more. Each
+// JSON file in both (a step's dump: what a page said of itself, such as an
+// element's computed styles) is held exactly, value by value.
 // No packages: Node's own zlib, PNG's five row filters, 8-bit RGB or RGBA (what
 // Chrome writes).
 
@@ -82,5 +84,22 @@ for (const name of readdirSync(before).filter((f) => f.endsWith('.png')).sort())
 	}
 	if (n) { console.log('DIFF    ' + name + ': ' + n + ' pixels in ' + x0 + ',' + y0 + ' ' + (x1 - x0 + 1) + 'x' + (y1 - y0 + 1) + ', up to ' + most); differ++; }
 	else console.log('same    ' + name);
+}
+// What a page said of itself (check.mjs, a step's dump: computed styles, a
+// box), held exactly: every value the same, or each one that moved
+const flat = (v, at, out) => {
+	if (v && typeof v === 'object') for (const k of Object.keys(v)) flat(v[k], at ? at + '.' + k : k, out);
+	else out[at] = v;
+	return out;
+};
+for (const name of readdirSync(before).filter((f) => f.endsWith('.json')).sort()) {
+	const other = join(after, name);
+	if (!existsSync(other)) { console.log('MISSING ' + name); differ++; continue; }
+	const a = flat(JSON.parse(readFileSync(join(before, name), 'utf8')), '', {}), b = flat(JSON.parse(readFileSync(other, 'utf8')), '', {});
+	const moved = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]);
+	if (!moved.length) { console.log('same    ' + name + ' (' + Object.keys(a).length + ' values)'); continue; }
+	differ++;
+	console.log('DIFF    ' + name + ': ' + moved.length + ' of ' + Object.keys(a).length + ' values');
+	for (const k of moved.slice(0, 20)) console.log('          ' + k + ': ' + JSON.stringify(a[k]) + '  ->  ' + JSON.stringify(b[k]));
 }
 process.exit(differ ? 1 : 0);

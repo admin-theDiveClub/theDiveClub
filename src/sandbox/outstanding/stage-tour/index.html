@@ -5,6 +5,7 @@ description: "The How to score walk-through over the match stage, for the outsta
 hideFooter: true
 hideLoader: true
 extraStyles:
+  - /stylesheets/parts.css
   - /stylesheets/match.css
 ---
 <!--
@@ -148,10 +149,10 @@ extraStyles:
 		<button type="button" class="mv-choice" data-for="home" tabindex="-1"></button>
 		<button type="button" class="mv-choice" data-for="away" tabindex="-1"></button>
 
-		<div class="mv-msg" id="mv-msg" role="status" aria-live="polite">
-			<p class="mv-msg-q" id="mv-msg-q"></p>
-			<p class="mv-msg-hint" id="mv-msg-hint"></p>
-			<div class="mv-msg-row" id="mv-msg-row"></div>
+		<div class="mv-msg mg-msg" id="mv-msg" role="status" aria-live="polite">
+			<p class="mg-msg-q" id="mv-msg-q"></p>
+			<p class="mg-msg-hint" id="mv-msg-hint"></p>
+			<div class="mg-msg-row" id="mv-msg-row"></div>
 		</div>
 
 		<div class="stage-overlay" id="overlay" hidden>

@@ -5,11 +5,13 @@ description: "Match scorecard: frame-by-frame scoring, timing, history and match
 hideFooter: true
 extraStyles:
   - /stylesheets/player-star.css
+  - /stylesheets/parts.css
   - /stylesheets/match.css
 extraScripts:
   - /scripts/match-settings.js
   - /scripts/hero.js
   - /scripts/player-star.js
+  - /scripts/parts/common.js
   - /scripts/match.js
 ---
 {% comment %}
@@ -159,12 +161,8 @@ extraScripts:
 		<button type="button" class="mv-choice" data-for="home" tabindex="-1"></button>
 		<button type="button" class="mv-choice" data-for="away" tabindex="-1"></button>
 
-		{% comment %}The raised pill just above the yellow pill (UV, 30 Nov): what the page has to tell the player, in yellow; faded out when there is nothing to say (match.js, stageMessage).{% endcomment %}
-		<div class="mv-msg" id="mv-msg" role="status" aria-live="polite">
-			<p class="mv-msg-q" id="mv-msg-q"></p>
-			<p class="mv-msg-hint" id="mv-msg-hint"></p>
-			<div class="mv-msg-row" id="mv-msg-row"></div>
-		</div>
+		{% comment %}The raised pill just above the yellow pill (UV, 30 Nov): what the page has to tell the player, in yellow; faded out when there is nothing to say (match.js, stageMessage). The shared message pill since 7 Dec (parts/common.js, TDCParts.message, which fills it; its look .mg-msg in parts.css, its place .mv-msg in match.css).{% endcomment %}
+		<div class="mv-msg mg-msg" id="mv-msg" role="status" aria-live="polite"></div>
 
 		<!-- Covers the stage when something has to be answered first: the more
 		     pop-up, whose a special win is, which table, who is at the table

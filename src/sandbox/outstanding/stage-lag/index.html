@@ -5,6 +5,7 @@ description: "The lag asked on the match stage, for the outstanding catalogue."
 hideFooter: true
 hideLoader: true
 extraStyles:
+  - /stylesheets/parts.css
   - /stylesheets/match.css
 ---
 <!--
@@ -148,10 +149,10 @@ extraStyles:
 		<button type="button" class="mv-choice" data-for="home" tabindex="0" data-act="breakside" data-value="home" aria-label="Thabo won the lag"><div class="mv-choice-word" style="max-width: 80.0px;">Thabo</div></button>
 		<button type="button" class="mv-choice" data-for="away" tabindex="0" data-act="breakside" data-value="away" aria-label="Aisha won the lag"><div class="mv-choice-word" style="max-width: 80.0px;">Aisha</div></button>
 
-		<div class="mv-msg" id="mv-msg" role="status" aria-live="polite" data-shown>
-			<p class="mv-msg-q" id="mv-msg-q">Who won the lag?</p>
-			<p class="mv-msg-hint" id="mv-msg-hint"></p>
-			<div class="mv-msg-row" id="mv-msg-row"></div>
+		<div class="mv-msg mg-msg" id="mv-msg" role="status" aria-live="polite" data-shown>
+			<p class="mg-msg-q" id="mv-msg-q">Who won the lag?</p>
+			<p class="mg-msg-hint" id="mv-msg-hint"></p>
+			<div class="mg-msg-row" id="mv-msg-row"></div>
 		</div>
 
 		<div class="stage-overlay" id="overlay" hidden>

@@ -1058,3 +1058,26 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 :where(#os-AC9) .device-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 :where(#os-AC9) .device-name { min-width: 0; overflow-wrap: anywhere; }
 :where(#os-AC9) .device-head .btn, :where(#os-AC9) .device-head .badge { flex: 0 0 auto; }
+
+/* The new parts on /sandbox/ (sandbox-parts.js; docs/design/new-ui.md §3,
+   7 Dec): each in a card of the page's width, a grey line round it, as the
+   draw's and the tables' cards (parts.css); its name, where the design says
+   it, the part, then a line for what the part would tell its page. The
+   parts' own looks are parts.css; this is only the sandbox's frame for them. */
+.mg-part { box-sizing: border-box; padding: var(--space-4); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
+.mg-part + .mg-part { margin-top: var(--space-5); }
+.mg-part-head { margin: 0 0 var(--space-1); text-align: center; }
+.mg-part-where { margin: 0 0 var(--space-4); font-size: 0.8rem; line-height: 1.35; text-align: center; }
+.mg-part-sub { margin: 0 0 var(--space-2); color: var(--text-muted); font-size: 0.85rem; text-align: center; }
+.mg-part-group + .mg-part-group { margin-top: var(--space-5); }
+.mg-part > .mg-breaks { margin-top: 0; }
+.mg-part > .status { margin: var(--space-3) 0 0; }
+.mg-part-rules { margin-bottom: var(--space-4); }
+.mg-part .mg-part-publish { display: block; width: auto; margin: var(--space-4) auto 0; }
+.mg-part-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.mg-part-row .btn { flex: 0 1 auto; width: auto; margin: 0; }
+.mg-part-group:has(> .mg-part-pill) { display: flex; justify-content: center; min-height: 5.5rem; align-items: center; margin-bottom: var(--space-3); }
+.mg-part-group:has(> .mg-part-drag) { display: flex; flex-direction: column; align-items: center; }
+:is(.tdc-card, .cc) button.mg-chip.mg-part-drag { position: relative; z-index: 3; cursor: grab; touch-action: none; }
+:is(.tdc-card, .cc) button.mg-chip.mg-part-drag.is-dragging { border-color: var(--color-primary); color: var(--color-primary); cursor: grabbing; }
+.mg-part .mg-player { margin-bottom: 0; }

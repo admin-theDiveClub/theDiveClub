@@ -122,7 +122,21 @@ for (const p of players.slice(0, 4)) {
 	await call('/rest/v1/rpc/tdc_add_entrant', { method: 'POST', token: director.token, body: { p_tournament_id: full, p_player_id: p.player_id, p_status: 'confirmed' } });
 }
 
+// Two matches for the match page's message pill (pages/match-message.mjs):
+// Player 01 at home to Player 02, breaks recorded and nobody known to break,
+// so the page asks on the pill. One lags every frame ("Who won the lag?"),
+// one follows a schedule ("Who breaks this frame?"): under both the answer is
+// for the frame only and is kept in the browser, so a check may answer it and
+// the match is as it was for the next run.
+const askRules = (how) => Object.assign({}, defaultRules(), { track_breaks: true, break_determination: how });
+const newMatch = (how) => call('/rest/v1/rpc/tdc_create_match', {
+	method: 'POST', token: players[0].token,
+	body: { p_opponent_player_id: players[1].player_id, p_rules: askRules(how), p_first_break_side: null, p_venue_id: null, p_i_am: 'home' }
+});
+const matchLag = await newMatch('lag_each_frame'), matchSchedule = await newMatch('by_schedule');
+if (typeof matchLag !== 'string' || typeof matchSchedule !== 'string') throw new Error('tdc_create_match did not give a match id: ' + JSON.stringify([matchLag, matchSchedule]));
+
 const strip = ({ token, ...a }) => a;   // tokens expire; check.mjs signs in itself
 mkdirSync(OUT, { recursive: true });
-writeFileSync(SEED_FILE, JSON.stringify({ made: new Date().toISOString(), tournament_id: tournament, full_tournament_id: full, director: strip(director), players: players.map(strip) }, null, '\t') + '\n');
+writeFileSync(SEED_FILE, JSON.stringify({ made: new Date().toISOString(), tournament_id: tournament, full_tournament_id: full, match_lag_id: matchLag, match_schedule_id: matchSchedule, director: strip(director), players: players.map(strip) }, null, '\t') + '\n');
 console.log('Seeded the local copy: ' + COUNT + ' players confirmed in "Page check ' + stamp + '" (' + tournament + '), and "Page check full ' + stamp + '" (' + full + '). Accounts and ids in ' + SEED_FILE);
