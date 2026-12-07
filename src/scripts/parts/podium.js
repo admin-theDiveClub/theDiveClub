@@ -43,12 +43,17 @@ const TDCPodium = (() => {
 			input.value = String(now[place]);
 			input.dataset.place = place;
 			input.setAttribute('aria-label', SAID[place]);
-			input.addEventListener('input', () => {
+			// On change too: the site's stepper pulls a typed number into range as
+			// it is committed (tdc-controls.js), with no input event of its own
+			const read = () => {
 				const v = Number(input.value);
 				if (input.value.trim() === '' || !Number.isInteger(v) || v < min || v > max) return;   // said on Save (wrong)
+				if (now[place] === v) return;
 				now[place] = v;
 				if (onChange) onChange(Object.assign({}, now));
-			});
+			};
+			input.addEventListener('input', read);
+			input.addEventListener('change', read);
 			inputs[place] = input;
 			const block = node('div', 'mg-podium-block');
 			block.append(input);

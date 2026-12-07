@@ -27,6 +27,13 @@
 //                       player); three more accounts with a name down
 //                       (Player 17 to 19); Player 20 in nothing
 //   league_past_season_id   the earlier season, finished
+//   mainstream_season_id    "Page check mainstream …", a team league like the
+//                       Mainstream league: fours, two reserves, two teams with
+//                       captains, three players on no team, one join request
+//   knockouts_season_id     "Page check knockouts …", a singles league whose
+//                       nights are tournaments (the check chooses the format)
+//   socials_season_id       "Page check socials …", a singles league made on
+//                       the night
 //   team_league_season_id   "Page check teams …", a team league's season with
 //                       Player 01 and 02 in it, on no team (Away and Suspend)
 //   nights_season_id    "Page check nights …", a second singles league's
@@ -199,6 +206,51 @@ for (const p of players.slice(0, 6)) await rpc('tdc_add_league_entrant', { p_lea
 await rpc('tdc_set_league_season_schedule', { p_league_season_id: nightSeason, p_schedule: { weekday: (new Date().getDay() + 6) % 7, time: '19:30' } });
 await rpc('tdc_set_league_season_status', { p_league_season_id: nightSeason, p_status: 'running' });
 
+// Three leagues for the teams and the other two season formats (P5). Each
+// check writes only to its own.
+// A team league like the Mainstream league (pages/competition-teams.mjs):
+// teams of four with two reserves, twelve players in it, visible to the
+// public. Breakers has five (Player 01 its captain, the fifth a reserve) and
+// Chalkers four (Player 06 its captain); Players 10 to 12 are on no team, and
+// Player 10 has asked to join Breakers
+const mainLeague = await rpc('tdc_create_league', { p_name: 'Page check mainstream ' + stamp, p_venue_id: null, p_rules: Object.assign({}, defaultRules('LEAGUE_DEFAULT_RULES'), { team_size: 4 }) });
+const mainSeason = await rpc('tdc_create_league_season', { p_league_id: mainLeague, p_name: 'Summer', p_season_name: 'Page check mainstream ' + stamp, p_starts_on: day(7), p_ends_on: day(91), p_max_reserves: 2 });
+if (typeof mainSeason !== 'string') throw new Error('the mainstream league was not made: ' + JSON.stringify([mainLeague, mainSeason]));
+await rpc('tdc_set_league_season_venues', { p_league_season_id: mainSeason, p_venue_ids: [venues[0]] });
+await rpc('tdc_update_league_season', { p_league_season_id: mainSeason, p_is_listed: true });
+for (const p of players.slice(0, 12)) await rpc('tdc_add_league_entrant', { p_league_season_id: mainSeason, p_player_id: p.player_id, p_status: 'active' });
+const breakers = await rpc('tdc_create_team', { p_league_season_id: mainSeason, p_name: 'Breakers' });
+const chalkers = await rpc('tdc_create_team', { p_league_season_id: mainSeason, p_name: 'Chalkers' });
+if (typeof breakers !== 'string' || typeof chalkers !== 'string') throw new Error('the teams were not made: ' + JSON.stringify([breakers, chalkers]));
+const done = (r, what) => { if (r && typeof r === 'object' && (r.message || r.code)) throw new Error(what + ': ' + JSON.stringify(r)); };
+for (const p of players.slice(0, 5)) done(await rpc('tdc_team_claim_player', { p_team_id: breakers, p_player_id: p.player_id }), 'a player was not put on Breakers');
+for (const p of players.slice(5, 9)) done(await rpc('tdc_team_claim_player', { p_team_id: chalkers, p_player_id: p.player_id }), 'a player was not put on Chalkers');
+done(await rpc('tdc_team_set_captain', { p_team_id: breakers, p_player_id: players[0].player_id, p_is_captain: true }), 'Breakers has no captain');
+done(await rpc('tdc_team_set_captain', { p_team_id: chalkers, p_player_id: players[5].player_id, p_is_captain: true }), 'Chalkers has no captain');
+done(await rpc('tdc_request_team', { p_team_id: breakers }, players[9]), 'Player 10 could not ask to join Breakers');
+
+// A singles league whose nights are tournaments (pages/competition-night-tournaments.mjs):
+// eight players in it, The Dive Club, running, visible to the public
+const singles = Object.assign({}, defaultRules('LEAGUE_DEFAULT_RULES'), { team_size: 1, win_condition_type: 'race_to', win_condition_target: 5, draws_allowed: false });
+const koLeague = await rpc('tdc_create_league', { p_name: 'Page check knockouts ' + stamp, p_venue_id: null, p_rules: singles });
+const koSeason = await rpc('tdc_create_league_season', { p_league_id: koLeague, p_name: 'Knockouts', p_season_name: 'Page check knockouts ' + stamp, p_starts_on: day(0), p_ends_on: day(70), p_max_reserves: 0 });
+if (typeof koSeason !== 'string') throw new Error('the knockouts league was not made: ' + JSON.stringify([koLeague, koSeason]));
+await rpc('tdc_set_league_season_venues', { p_league_season_id: koSeason, p_venue_ids: [venues[0]] });
+await rpc('tdc_update_league_season', { p_league_season_id: koSeason, p_is_listed: true });
+for (const p of players.slice(0, 8)) await rpc('tdc_add_league_entrant', { p_league_season_id: koSeason, p_player_id: p.player_id, p_status: 'active' });
+await rpc('tdc_set_league_season_status', { p_league_season_id: koSeason, p_status: 'running' });
+
+// A singles league made on the night (pages/competition-on-the-night.mjs):
+// eight players in it, The Dive Club, running. The check chooses the format
+// on the page
+const socialLeague = await rpc('tdc_create_league', { p_name: 'Page check socials ' + stamp, p_venue_id: null, p_rules: singles });
+const socialSeason = await rpc('tdc_create_league_season', { p_league_id: socialLeague, p_name: 'Socials', p_season_name: 'Page check socials ' + stamp, p_starts_on: day(0), p_ends_on: day(70), p_max_reserves: 0 });
+if (typeof socialSeason !== 'string') throw new Error('the socials league was not made: ' + JSON.stringify([socialLeague, socialSeason]));
+await rpc('tdc_set_league_season_venues', { p_league_season_id: socialSeason, p_venue_ids: [venues[0]] });
+await rpc('tdc_update_league_season', { p_league_season_id: socialSeason, p_is_listed: true });
+for (const p of players.slice(0, 8)) await rpc('tdc_add_league_entrant', { p_league_season_id: socialSeason, p_player_id: p.player_id, p_status: 'active' });
+await rpc('tdc_set_league_season_status', { p_league_season_id: socialSeason, p_status: 'running' });
+
 // A venue's owner who runs nothing yet (pages/leagues-forward.mjs, P4): only a
 // venue's owner may make a league (TDC.canCreateCompetitions; UV, 27 Nov), and
 // the director above is an admin. Owner of a venue no check uses, so nothing
@@ -210,5 +262,6 @@ if (sql("select count(*) from public.tbl_venue_staff where user_id = '" + owner.
 const strip = ({ token, ...a }) => a;   // tokens expire; check.mjs signs in itself
 mkdirSync(OUT, { recursive: true });
 writeFileSync(SEED_FILE, JSON.stringify({ made: new Date().toISOString(), tournament_id: tournament, full_tournament_id: full, match_lag_id: matchLag, match_schedule_id: matchSchedule,
-	league_id: league, league_season_id: season, league_past_season_id: pastSeason, team_league_season_id: teamSeason, nights_league_id: nightLeague, nights_season_id: nightSeason, league_extras: extras.map(strip), director: strip(director), owner: strip(owner), players: players.map(strip) }, null, '\t') + '\n');
+	league_id: league, league_season_id: season, league_past_season_id: pastSeason, team_league_season_id: teamSeason, nights_league_id: nightLeague, nights_season_id: nightSeason,
+	mainstream_season_id: mainSeason, breakers_team_id: breakers, chalkers_team_id: chalkers, knockouts_season_id: koSeason, socials_season_id: socialSeason, league_extras: extras.map(strip), director: strip(director), owner: strip(owner), players: players.map(strip) }, null, '\t') + '\n');
 console.log('Seeded the local copy: ' + COUNT + ' players confirmed in "Page check ' + stamp + '" (' + tournament + '), and "Page check full ' + stamp + '" (' + full + '); a singles league, "Page check singles ' + stamp + '", its season ' + season + '. Accounts and ids in ' + SEED_FILE);

@@ -80,10 +80,17 @@ const TDCCompetitionDef = (() => {
 		interested: 'Players find the league and put their name down. You confirm them from the Interested list.',
 		self_confirm: 'Players are in as soon as they ask. Right for an open league, or one paid for at the desk.'
 	};
-	// The season format (§5.2): only Fixtures set in advance until the other
-	// two are built (P5); drawn as the table it adds up to.
+	// The season format (§5.2), each drawn as the kind of draw it makes.
 	const SEASON_FORMAT = {
-		fixed: { name: 'Fixtures set in advance', drawing: 'round_robin', hint: 'Each pair meets a set number of times, spread over the season’s nights. The table adds up.' }
+		fixed: { name: 'Fixtures set in advance', drawing: 'round_robin', hint: 'Each pair meets a set number of times, spread over the season’s nights. The table adds up.' },
+		// Each night a tournament with its own draw; a finishing place earns the
+		// season's points (the Standings card's podium). Singles leagues only: a
+		// tournament's draw has no teams yet
+		tournaments: { name: 'Nights are tournaments', drawing: 'single_elimination', singles: true,
+			hint: 'Each night is a tournament with its own draw. Finishing places earn points, set on the Standings card, and the points add up over the season.' },
+		// No fixtures ahead of time: Run the night pairs whoever is there
+		on_the_night: { name: 'Made on the night', drawing: 'swiss',
+			hint: 'No fixtures ahead of time. On the night, tap who is here and pair them: nobody meets somebody twice until they have met everybody.' }
 	};
 	// A season's schedule settings, kept as one object on the season
 	// (competition.schedule, tdc_set_league_season_schedule; checked by
@@ -97,7 +104,11 @@ const TDCCompetitionDef = (() => {
 		{ key: 'weekday', label: 'Night of the week', card: 'when', kept: 'save', min: 0, max: 6, default: null },   // Monday 0
 		{ key: 'every', label: 'How often', card: 'when', kept: 'save', values: { 1: 'Every week', 2: 'Every 2 weeks' }, default: 1 },
 		{ key: 'time', label: 'Time', card: 'when', kept: 'save', default: null },
-		{ key: 'skipped', label: 'Skipped nights', card: 'when', kept: 'save', default: [] }
+		{ key: 'skipped', label: 'Skipped nights', card: 'when', kept: 'save', default: [] },
+		// Points for finishing places, when nights are tournaments: 1, 2, 3, 4 and
+		// the rest, each 0 to 100. With none kept the database's own count (the
+		// page shows what tdc_league_night_draws says)
+		{ key: 'place_points', label: 'Points for finishing places', card: 'standings', kept: 'save', min: 0, max: 100, default: null }
 	];
 	const scheduleSetting = (key) => SCHEDULE.find((x) => x.key === key);
 

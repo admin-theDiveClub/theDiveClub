@@ -19,6 +19,8 @@
 // { name, expect: selector } (waits up to 5s for it to be shown),
 // { name, eval: 'js' } (awaited; a string returned is a failure, saying why),
 // { name, goto: path } (another address, opened as the first was),
+// { name, eval: 'js', leaves: true } (the step ends by moving the page to
+// another address, which is waited for before the next step),
 // { name, shot: true } (shot: 'full' for the whole page; shot: { of: selector }
 // for one element alone, wherever on the page it is, without scrolling to
 // it; not on a page with the pool-table banner open, where the viewport
@@ -273,8 +275,14 @@ async function run(cdp, visitor, width) {
 			if (!seen) problem('step', 'not shown: ' + s.expect);
 		}
 		if (s.eval) {
-			const r = await evaluate(s.eval);
+			// leaves: the step's last act moves the page to another address (a
+			// link, or the page's own move once the database has answered): the
+			// new page is waited for as goto's is
+			const w = s.leaves ? loaded() : null;
+			let r = null;
+			try { r = await evaluate(s.eval); } catch (e) { if (!s.leaves) throw e; }   // the page left while it was being asked
 			if (typeof r === 'string' && r) problem('step', r);
+			else if (w) { errorsShown.clear(); await w; await settle(600); }
 		}
 		if (s.wait) await sleep(s.wait);
 		await settle();

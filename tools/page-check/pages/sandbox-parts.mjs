@@ -458,7 +458,7 @@ export default {
 			const t = part('tree-lineups'), key = (k) => $('.mg-break[data-key="' + k + '"]', t);
 			if (key('team_size').textContent !== '5 vs 5') return 'the team size: ' + key('team_size').textContent;
 			const chips = $$('.mg-break-wide[data-key=lineup_cutoff_hours] .mg-chip', t);
-			if (chips.map((c) => c.textContent).join(' · ') !== 'none · 30 min · 1 h · 2 h · 1 day' || !chips[2].classList.contains('is-on')) return 'the cutoff\\'s chips: ' + chips.map((c) => c.textContent).join(' · ');
+			if (chips.map((c) => c.textContent).join(' · ') !== 'none · 1 h · 2 h · 1 day' || !chips[1].classList.contains('is-on')) return 'the cutoff\\'s chips: ' + chips.map((c) => c.textContent).join(' · ');
 			chips[0].click(); await sleep(40);
 			if (!chips[0].classList.contains('is-on') || !/^Lineup cutoff: none\\./.test(said('tree-lineups'))) return 'none: ' + said('tree-lineups');
 			key('strict_frame_order').click(); await sleep(40);

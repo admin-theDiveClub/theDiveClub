@@ -141,8 +141,8 @@ select throws_ok(format($$ select public.tdc_set_league_season_schedule(%L, '{"m
 	'P0001', 'Each pair meets 1 to 4 times.', 'five meetings is refused');
 select throws_ok(format($$ select public.tdc_set_league_season_schedule(%L, '{"per_night": 0}') $$, :'season'),
 	'P0001', 'Matches a night must be 1 to 3.', 'no matches a night is refused');
-select throws_ok(format($$ select public.tdc_set_league_season_schedule(%L, '{"format": "on_the_night"}') $$, :'season'),
-	'P0001', 'TDC (Error): unknown season format "on_the_night".', 'a format not built yet is refused');
+select throws_ok(format($$ select public.tdc_set_league_season_schedule(%L, '{"format": "ladder"}') $$, :'season'),
+	'P0001', 'TDC (Error): unknown season format "ladder".', 'a format the site does not have is refused');
 select throws_ok(format($$ select public.tdc_set_league_season_schedule(%L, '{"weekday": 7}') $$, :'season'),
 	'P0001', 'TDC (Error): the night of the week must be 0 (Monday) to 6 (Sunday).', 'an eighth day is refused');
 select throws_ok(format($$ select public.tdc_set_league_season_schedule(%L, '{"every": 3}') $$, :'season'),

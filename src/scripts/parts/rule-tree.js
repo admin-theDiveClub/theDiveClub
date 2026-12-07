@@ -384,11 +384,15 @@ const TDCRuleTree = (() => {
 	// Lineups (the Team size card, X vs X): the team size over the lineup
 	// cutoff as chips, then Frames in strict order and Who meets whom, which
 	// opens its own screen (onRotation). All faded at 1 vs 1, as TDCMatchDef
-	// shows them. The cutoff's 30 min is half an hour of lineup_cutoff_hours.
+	// shows them. The cutoff is whole hours (lineup_cutoff_hours), so the chips
+	// are none, 1 h, 2 h and 1 day; a league keeping another number of hours
+	// has it as a chip of its own, as the dispute window does (approval).
 	// st: team_size, lineup_cutoff_hours, strict_frame_order, rotation
-	const CUTOFF_CHIPS = [[0, 'none', 'No cutoff'], [0.5, '30 min', '30 minutes'], [1, '1 h', '1 hour'], [2, '2 h', '2 hours'], [24, '1 day']];
+	const CUTOFF_CHIPS = [[0, 'none', 'No cutoff'], [1, '1 h', '1 hour'], [2, '2 h', '2 hours'], [24, '1 day']];
 	function lineups(st, { onRotation } = {}) {
-		const cutoff = choices(CUTOFF_CHIPS, true);
+		const kept = Number(st.lineup_cutoff_hours) || 0;
+		const cutoff = choices(CUTOFF_CHIPS.some(([v]) => v === kept) ? CUTOFF_CHIPS
+			: CUTOFF_CHIPS.concat([[kept, kept + ' h', kept + ' hours']]).sort((a, b) => a[0] - b[0]), true);
 		const size = node('div', 'mg-break');
 		size.dataset.key = 'team_size';
 		const box = levels('Lineups', [
@@ -422,7 +426,8 @@ const TDCRuleTree = (() => {
 	// null is the standard rotation, the away side moving up one a session). A
 	// tap on two cells of one session swaps them, so nobody is in a session
 	// twice; session 1 is the captains' own order and stays. Pairs met more
-	// than once are said, not refused (UV, 23 Oct).
+	// than once are said, not refused (UV, 23 Oct). A table kept with its own
+	// frame order (rows of [home, away] pairs) keeps that order through a swap.
 	function rotation(st, { onChange } = {}) {
 		const n = Number(st.team_size) || 0;
 		const page = node('div', 'mg-rot');
@@ -469,9 +474,10 @@ const TDCRuleTree = (() => {
 			if (!held || held[0] !== s) held = [s, h];
 			else if (held[1] === h) held = null;
 			else {
-				const grid = TDCMatchDef.rotationGrid(st);
-				[grid[s][held[1]], grid[s][h]] = [grid[s][h], grid[s][held[1]]];
-				st.rotation = grid;
+				const frames = TDCMatchDef.rotationFrames(st);
+				const one = frames[s].find((f) => f.h === held[1] + 1), other = frames[s].find((f) => f.h === h + 1);
+				[one.a, other.a] = [other.a, one.a];
+				st.rotation = TDCMatchDef.storeRotation(frames);
 				held = null;
 				if (onChange) onChange();
 			}

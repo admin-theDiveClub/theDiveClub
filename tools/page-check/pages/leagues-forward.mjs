@@ -97,12 +97,12 @@ const forwards = (seed, visitor) => {
 			if (!/1 vs 1/.test(t('team')) || !/Fixtures set in advance/.test(t('format'))) return 'the tiles say ' + t('team') + ' / ' + t('format');
 			if (!/^L-[A-Z0-9]+$/.test($('.mg-sport.is-banner .mg-code').textContent)) return 'the code is ' + $('.mg-sport.is-banner .mg-code').textContent;
 			if (!/Page Check Owner/.test($('.mg-details .mg-directors').textContent)) return 'the co-ordinators are ' + $('.mg-details .mg-directors').textContent;
-			// Players confirm themselves: said on the Confirmed card's Entry settings row
+			// Players confirm themselves: said on the Confirmed card's Entry settings row, in the league's words (LEAGUE_ENTRY_MODE)
 			$('.mg-entity-list[data-list=confirmed]').click();
 			if (!(await until(() => card() && card().querySelector('.mg-entry-settings')))) return 'the Confirmed card did not open';
 			const entry = card().querySelector('.mg-entry-settings').textContent;
 			card().querySelector('.cc-icon[aria-label=Close]').click(); await sleep(400);
-			return /confirm/i.test(entry) ? null : 'the entry settings say ' + entry;`, { shot: true })
+			return /join straight away/i.test(entry) ? null : 'the entry settings say ' + entry;`, { shot: true })
 	);
 	return steps;
 };

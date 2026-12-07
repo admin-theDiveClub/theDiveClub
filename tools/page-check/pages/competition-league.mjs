@@ -16,7 +16,7 @@
 //   PDF refused, a PDF uploaded, the generated rules hidden and shown, the
 //   document removed); the tiles (win condition, discipline, the season
 //   format with Each pair meets and Matches a night as squares; Team size
-//   opens nothing); the players (an account added at once, no walk-in; the
+//   opens the league's card on 1 vs 1); the players (an account added at once, no walk-in; the
 //   person screen's Paid, Away, the moves, Suspend and Lift, Remove; Paid
 //   also confirms; the entry settings); the standings and their columns; New
 //   season, with the first in History, and its own Ready to begin lines; an
@@ -315,7 +315,8 @@ const director = (seed) => [
 	step('the season format: Each pair meets and Matches a night, as squares', `
 		let e = await tile('format'); if (e) return e;
 		const picks = [...card().querySelectorAll('.mg-season-formats [data-format]')];
-		if (picks.length !== 1 || picks[0].textContent !== 'Fixtures set in advance' || !picks[0].classList.contains('is-on')) return 'the season formats are ' + picks.map((b) => b.textContent).join(', ');
+		// The other two formats are competition-night-tournaments' and competition-on-the-night's to check
+		if (picks.map((b) => b.textContent).join(', ') !== 'Fixtures set in advance, Nights are tournaments, Made on the night' || !picks[0].classList.contains('is-on')) return 'the season formats are ' + picks.map((b) => b.textContent).join(', ');
 		if (!$('#mg-season-meets') || !$('#mg-season-per-night')) return 'no number boxes beside the squares';
 		if (card().querySelectorAll('.mg-season-pick .mg-sq-set').length !== 2) return 'the two settings are not squares';
 		// Past its reach a number is refused in words and put back
@@ -330,7 +331,15 @@ const director = (seed) => [
 		const got = $('#mg-season-meets').value + ',' + $('#mg-season-per-night').value;
 		await close();
 		return got === next + ',' + nights ? null : 'kept as ' + got + ', not ' + next + ',' + nights;`, { shot: true }),
-	step('Team size opens nothing in a league yet', `return await nothing('#mg-rules .mg-rule[data-rule=team]', 'the Team size tile');`),
+	// A team league's card is competition-teams' to check: here, that a singles league opens it on 1 vs 1 with nothing of teams shown
+	step('Team size: the league’s own card, on 1 vs 1 in a singles league', `
+		let e = await tile('team'); if (e) return e;
+		const one = card().querySelector('.mg-league-size [data-size=one]');
+		if (!one) return 'the Team size tile opened "' + title() + '"';
+		if (one.getAttribute('aria-pressed') !== 'true') return '1 vs 1 is not the one chosen';
+		const shown = ['.mg-size-players', '.mg-reserves', '.mg-lineups'].filter((q) => !card().querySelector(q).hidden);
+		await close();
+		return shown.length ? 'a singles league shows ' + shown.join(', ') : null;`),
 
 	// ── The players ──
 	step('status back to Taking entries: the places and the two lists', `
@@ -628,7 +637,8 @@ const director = (seed) => [
 		let e = await openPerson('confirmed', 'Player 02'); if (e) return e;
 		const moves = [...card().querySelectorAll('.mg-player-actions button')].map((b) => b.textContent).join(' | ');
 		if (moves !== 'Move to Interested | Withdraw | Suspend | Remove') return 'the buttons are ' + moves;
-		if (!flip('Away') || /Away until/.test(card().textContent) || act('team')) return 'Away is not a switch, or a team row shows';
+		if (!flip('Away') || /Away until/.test(card().textContent)) return 'Away is not a switch';
+		if (!act('team') || !/Move to a team/.test(act('team').textContent)) return 'no Move to a team for a player on no team';   // the move itself: competition-teams
 		if (flip('Away').checked) return 'away to start';
 		flip('Away').click(); e = await told(/Player 02 is away/); if (e) return e;
 		if (!flip('Away').checked) return 'the switch did not hold';

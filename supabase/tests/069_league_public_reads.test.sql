@@ -168,6 +168,7 @@ select is((select string_agg(object_kind || ' ' || object_name, E'\n' order by o
 function public.tdc_competition_view(p_competition_id uuid)
 function public.tdc_draw_state(p_tournament_id uuid)
 function public.tdc_home_cards()
+function public.tdc_league_night_draws(p_league_season_id uuid)
 function public.tdc_public_draw(p_tournament_id uuid)
 function public.tdc_public_league_season(p_league_season_id uuid)
 function public.tdc_public_league_standings(p_league_season_id uuid)

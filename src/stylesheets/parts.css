@@ -1866,3 +1866,37 @@
 .mg-league-doc-link { display: inline-block; color: var(--color-primary); font-weight: 600; }
 .mg-league-doc-tools .mg-add-head { margin-top: 0; }
 .mg-league-doc-tools .mg-card-row { margin-bottom: var(--space-3); }
+
+/* ---------- Team leagues and the night formats (new-ui.md §5.2, §5.8; 7 Dec) ---------- */
+/* The team screen in a league: the seats as squares over the ordered rows
+   (the tournament's own .mg-member rows), a name that opens the player's
+   screen, those who asked to join with their two buttons */
+.mg-league-team .mg-team-seats { margin: 0 0 var(--space-4); }
+.mg-league-team .mg-team-foot { margin-top: var(--space-4); }
+.mg-league-team .mg-team-foot > * + * { margin-top: var(--space-4); }
+.mg-league-team .mg-team-face:disabled { cursor: default; opacity: 1; }
+.mg-league-team .person.is-open { cursor: pointer; }
+.mg-league-team .mg-asked { flex-wrap: wrap; }
+.mg-league-team .mg-asked .person { flex: 1 1 8rem; min-width: 0; }
+.mg-league-team .mg-asked .btn { flex: 0 0 auto; width: auto; }
+.mg-team-new { margin-top: var(--space-4); }
+/* The league's Team size card: the reserves' squares and the lineups tree under the size */
+.mg-league-size .mg-reserves, .mg-league-size .mg-lineups { margin-top: var(--space-4); }
+/* Points for finishing places, at the head of the Standings card */
+.mg-podium-box { margin-bottom: var(--space-5); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border-color); }
+.mg-podium-box .mg-add-head { margin-top: 0; }
+.mg-podium-box .mg-card-row { margin-top: var(--space-3); justify-content: center; }
+/* Run the night: the night, then who is here as faces to tap (one tapped off fades) */
+.mg-run-night .mg-run-nights { margin-bottom: var(--space-4); }
+.mg-here { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: var(--space-3) var(--space-2); margin-bottom: var(--space-4); }
+.cc.mg-card button.mg-here-face { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 0; padding: var(--space-1); border: 0; border-radius: var(--radius-md); background: none; color: inherit; font: inherit; cursor: pointer; }
+.mg-here-pic { display: block; width: 3rem; height: 3rem; }
+.mg-here-pic > * { width: 100%; height: 100%; }
+.mg-here-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; }
+.mg-here-face.is-off { opacity: 0.3; }
+.mg-here-face.is-off .mg-here-name { text-decoration: line-through; }
+.mg-here-face:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+/* Under the night strip: the chosen night's draw, a link to it */
+.mg-night-draw { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); margin: var(--space-3) auto 0; padding: var(--space-3); border: 1px solid var(--border-color); border-radius: var(--radius-md); color: inherit; text-align: center; text-decoration: none; }
+.mg-night-draw-places { font-size: 0.85rem; color: var(--text-muted); }
+.mg-night-draw-go { color: var(--color-primary); font-weight: 600; }
