@@ -10,7 +10,27 @@
 // added and removed), the status, and Make the next one with History. Each
 // step reads back what the page shows after the database's answer. Every run
 // makes new tournaments (named "Check run …"), so run it after a db reset
-// and the seed, as the other checks. Director only, at one width: it writes.
+// and the seed, as the other checks. Director only: it writes (a new
+// tournament each run, so it runs at both widths).
+//
+// The new UI's parts on the page (docs/design/new-ui.md §4, 7 Dec):
+//   what can be tapped is shown once as the page opens (the blank page's parts)
+//   the settings that had no home, each saved and read back: When time runs
+//     out (Win condition), Who breaks next and B&F needs the breaker
+//     (Discipline), and Scores and approval on the Co-ordinators card
+//     (Referee at every match, Scores entered by, Approval, Dispute window)
+//   the places meter over the players and at the head of the list cards,
+//     following every change, a tap on it opening the Confirmed card
+//   a match's scores as squares beside the two number boxes, under every win
+//     condition (race to, best of, fixed frames, timed, free play), each set
+//     as that match's own on its card: typed, dragged (the number over the
+//     finger), a number the win condition cannot take refused in words and
+//     put back, the draft kept, then Publish (the winner green, the loser grey)
+// A finger is played by pointer events sent to the page, as sandbox-parts does.
+// Its pictures are plain ones (shot: true): a picture of one element alone
+// (shot: { of }) resizes the browser's viewport to take it, which sets off the
+// pool-table banner's NaN on this page (docs/STATUS.md §1a TP1; found 7 Dec:
+// the same steps pass with no error once the pictures are plain).
 
 // What every step's script starts with: small helpers to wait, type and save
 const H = `
@@ -33,9 +53,74 @@ const press = async (words, within) => { const b = button(words, within); if (!b
 const banner = () => $('.mg-sport.is-banner .mg-details').textContent;
 const count = (list) => Number(($('.mg-entity-list[data-list=' + list + '] .mg-entity-count') || {}).textContent);
 const asked = () => JSON.parse(sessionStorage.getItem('pc.dialogs') || '[]');
+// A rule tree's card or button on the open card, and whether it is lit
+const tb = (k) => card().querySelector('.mg-break[data-key="' + k + '"]');
+const lit = (k) => !!tb(k) && tb(k).classList.contains('is-on');
+// The places meter: its words, and its squares by state
+const places = (root) => { const m = (root || $('#mg-entities')).querySelector('.mg-places'); return m ? { tag: m.tagName, words: m.querySelector('.mg-sq-words').textContent, n: (st) => m.querySelectorAll('.mg-sq-box.is-' + st).length, all: m.querySelectorAll('.mg-sq-box').length } : null; };
+// A match card's scores: a side's row of squares, its number box, and a finger on the row
+const sqSide = (i) => [...card().querySelectorAll('.mg-sq-side')][i];
+const sqRow = (i) => sqSide(i).querySelector('.mg-sq-set');
+const sqBox = (i) => sqSide(i).querySelector('input[type=number]');
+const sqScore = (i) => Number(sqBox(i).value);
+const sqFilled = (i) => [...sqRow(i).children].filter((b) => /is-(live|in|off)\\b/.test(b.className)).length;
+const sqMid = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+const sqPtr = (type, el, p) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: p.x, clientY: p.y, pointerId: 7, pointerType: 'touch', button: 0, isPrimary: true }));
+// A finger put down on square a of side i and moved to square b, then lifted; the number over it while it was down
+const dragTo = async (i, a, b) => {
+	const r = sqRow(i);
+	sqPtr('pointerdown', r, sqMid(r.children[a - 1]));
+	const d = Math.sign(b - a);
+	for (let n = a; n !== b; n += d) { sqPtr('pointermove', window, sqMid(r.children[n + d - 1])); await sleep(15); }
+	const bub = sqSide(i).querySelector('.mg-sq-bubble'), over = bub.hasAttribute('data-shown') ? bub.textContent : null;
+	sqPtr('pointerup', window, sqMid(r.children[b - 1]));
+	await sleep(40);
+	return over;
+};
+const sqType = async (i, v) => { const el = sqBox(i); el.focus(); el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); await sleep(40); };
+const sqLeave = async (i) => { const el = sqBox(i); el.dispatchEvent(new Event('change', { bubbles: true })); el.blur(); await sleep(80); };
+const sqWrong = (i) => sqBox(i).closest('.mg-sq-num').classList.contains('is-wrong');
+const draftKept = async () => { await sleep(900); await quiet(); };   // a draft is kept a moment after the last change
 `;
 const step = (name, body, extra) => Object.assign({ name, eval: '(async () => { ' + H + body + ' })()' }, extra || {});
 const NAME = 'Check run ' + new Date().toISOString().slice(5, 16).replace('T', ' ');
+// A started match at 0-0 given its own win condition on its card, then its
+// scores set as body says (the two rows, the two boxes), the draft kept and
+// published at home-away: the squares then the winner's green and the
+// loser's grey, and the summary shown
+const scored = (name, rule, frames, minutes, n, body, home, away, extra) => step(name, `
+	const m = [...$$('#mg-matches .mg-match.has-sides')].find((b) => b.querySelectorAll('.mg-side[data-key]').length === 2 && b.querySelectorAll('.mg-side-score.is-draft').length === 2 && [...b.querySelectorAll('.mg-side-score')].every((x) => x.textContent === '0'));
+	if (!m) return 'no started match at 0-0';
+	const names = [...m.querySelectorAll('.mg-side-name')].map((x) => x.textContent.trim());
+	const placedBefore = $$('#mg-matches .mg-side[data-key]').length;
+	m.click();
+	if (!(await until(() => card() && $('#mg-mc-home')))) return 'the match card has no score boxes';
+	// Its own win condition, on its screen of the card
+	[...card().querySelectorAll('.mg-entry-settings')].pop().click();
+	if (!(await until(() => card().querySelector('tr[data-win=${rule}]')))) return 'the win condition screen did not open';
+	await sleep(500);
+	card().querySelector('tr[data-win=${rule}]').click();
+	${frames == null ? '' : "set('#mg-win-n', '" + frames + "');"}
+	${minutes == null ? '' : "set('#mg-win-m', '" + minutes + "');"}
+	pressSave(); await quiet();
+	if (!(await until(() => card() && $('#mg-mc-home') && !card().querySelector('tr[data-win]') && card().querySelectorAll('.mg-sq-side').length === 2))) return 'not back on the match: ' + said();
+	await sleep(600);
+	if (sqRow(0).getAttribute('aria-hidden') !== 'true' || sqBox(0).getAttribute('aria-label') !== names[0]) return 'the number box is not the control a screen reader has';
+	if (sqRow(0).children.length !== ${n} || sqRow(1).children.length !== ${n}) return 'not ${n} squares a side: ' + sqRow(0).children.length + ' and ' + sqRow(1).children.length;
+	${body}
+	await draftKept();
+	if (sqScore(0) !== ${home} || sqScore(1) !== ${away}) return 'the boxes say ' + sqScore(0) + '-' + sqScore(1) + ', not ${home}-${away}';
+	if (sqFilled(0) !== ${home} || sqFilled(1) !== ${away}) return 'the squares show ' + sqFilled(0) + '-' + sqFilled(1) + ', not ${home}-${away}';
+	if (!/is-live/.test(sqRow(0).children[0].className)) return 'a draft is not yellow';
+	const e = await press('Publish', card()); if (e) return e + ': ' + said();
+	if (!(await until(() => card() && card().querySelector('.mg-mc-summary') && card().querySelectorAll('.mg-sq-side').length === 2))) return 'no summary after Publish: ' + said();
+	if (!/is-in/.test(sqRow(0).children[0].className) || !/is-off/.test(sqRow(1).children[0].className)) return 'published, the winner is not green and the loser grey: ' + sqRow(0).children[0].className + ' / ' + sqRow(1).children[0].className;
+	const sum = card().querySelector('.mg-mc-summary').textContent;
+	if (!sum.includes('${home}') || !sum.includes('${away}')) return 'the summary says ' + sum;
+	await close();
+	if (!$$('#mg-matches .mg-side-score.is-won').length) return 'no winner shown on the draw';
+	// The database moved the winner on (tdc_resolve_draw): one more place filled
+	return $$('#mg-matches .mg-side[data-key]').length > placedBefore ? null : 'the winner did not move on: ' + placedBefore + ' places filled before, ' + $$('#mg-matches .mg-side[data-key]').length + ' after';`, extra);
 
 export default {
 	path: '/competition/',
@@ -44,6 +129,18 @@ export default {
 	dialogs: true,
 	ready: '!!document.querySelector(".mg-sport.is-banner")',
 	steps: () => [
+		// What can be tapped, shown once as the page opens (new-ui.md §7 item 5):
+		// the blank page's banner parts and tiles, for whoever is making it
+		step('what can be tapped was shown as the page opened', `
+			const n = Number($('.mg-page').dataset.tapCue || 0);
+			if (n < 10) return 'only ' + n + ' parts were shown as ones to tap';
+			if (!(await until(() => !$('.mg-tap-cue'), 4000))) return 'the outline did not go';
+			const t = $('#mg-rules .mg-rule');
+			t.classList.add('mg-tap-cue');
+			const a = getComputedStyle(t).animationName, o = getComputedStyle(t).outlineStyle;
+			t.classList.remove('mg-tap-cue');
+			const still = matchMedia('(prefers-reduced-motion: reduce)').matches;   // --still: it stands, and does not pulse
+			return a === (still ? 'none' : 'mg-tap-cue') && o === 'solid' ? null : 'the cue is not a pulsing outline: ' + a + ', ' + o;`),
 		// Before it is saved: an official cannot be added, and the card says why (UV, 6 Dec)
 		step('no official before it is saved', `
 			if (location.search.includes('c=')) return 'the blank page already had a tournament';
@@ -106,14 +203,102 @@ export default {
 			if (!(await until(() => /Player 05/.test(card().querySelector('.mg-officials').textContent)))) return 'Player 05 is not on the card: ' + said();
 			await close();
 			return /Player 05/.test(banner()) ? null : 'the banner does not show Player 05';`),
+		// Scores and approval, a screen of the Co-ordinators card with its own Save (new-ui.md §3.8)
+		step('scores and approval: each setting saved and read back', `
+			const openApproval = async () => {
+				let e = await part('.mg-directors'); if (e) return e;
+				const go = await until(() => card().querySelector('.mg-approval-open')); if (!go) return 'no Scores and approval on the Co-ordinators card';
+				go.click();
+				return (await until(() => card().querySelector('.mg-approval .mg-sq-ladder') && !card().querySelector('.mg-officials'))) ? null : 'the approval screen did not open';
+			};
+			const rung = (k) => card().querySelector('.mg-sq-rung[data-key=' + k + ']');
+			const chip = (h) => card().querySelector('.mg-break[data-key=dispute_window_hours] button[data-value="' + h + '"]');
+			const read = () => ({ ref: lit('referee_required'), by: (card().querySelector('.mg-sq-rung[aria-checked=true]') || {}).dataset.key, ap: ['none', 'dispute_window', 'coordinator_approval', 'both'].filter((m) => lit('ap:' + m)).join(','),
+				hours: [...card().querySelectorAll('.mg-break[data-key=dispute_window_hours] button.is-on')].map((b) => b.dataset.value).join(','), shut: chip(48).disabled });
+			let e = await openApproval(); if (e) return e;
+			await sleep(500);
+			let r = read();
+			if (r.ref || r.by !== 'players' || r.ap !== 'dispute_window' || r.hours !== '48' || r.shut) return 'not the defaults to start: ' + JSON.stringify(r);
+			if (!card().querySelector('.mg-card-save') || card().querySelector('.mg-card-save').hidden) return 'the approval screen has no Save';
+			// No approval: the window's chips shut
+			tb('ap:none').click();
+			if (!chip(48).disabled) return 'the dispute window is open with no approval';
+			tb('referee_required').click(); rung('referee').click(); tb('ap:both').click(); chip(12).click();
+			if ([...card().querySelectorAll('.mg-sq-rung.is-on')].map((b) => b.dataset.key).join(',') !== 'referee,td_only') return 'the ladder does not fill the role chosen and every one above it';
+			pressSave(); await quiet();
+			if (!(await until(() => card() && card().querySelector('.mg-officials') && /Scores and approval saved/.test(said())))) return 'not back on the people, saved: ' + said();
+			const line = card().querySelector('.mg-approval-open').textContent;
+			if (!/Referee at every match/.test(line) || !/Referee and above/.test(line) || !/12h/.test(line)) return 'the row says ' + line;
+			await close();
+			e = await openApproval(); if (e) return e;
+			await sleep(500);
+			r = read();
+			if (!r.ref || r.by !== 'referee' || r.ap !== 'both' || r.hours !== '12') return 'not read back: ' + JSON.stringify(r);
+			// The other two approvals and the other chips, then back as it was for the rest of the run
+			tb('ap:coordinator_approval').click(); rung('scorer').click();
+			pressSave(); await quiet();
+			if (!(await until(() => card() && card().querySelector('.mg-officials') && /saved/.test(said())))) return 'the second save: ' + said();
+			await close();
+			e = await openApproval(); if (e) return e;
+			await sleep(500);
+			r = read();
+			if (r.by !== 'scorer' || r.ap !== 'coordinator_approval' || !r.shut) return 'not read back the second time: ' + JSON.stringify(r);
+			tb('referee_required').click(); rung('players').click(); tb('ap:dispute_window').click(); chip(48).click();
+			pressSave(); await quiet();
+			if (!(await until(() => card() && card().querySelector('.mg-officials') && /saved/.test(said())))) return 'the third save: ' + said();
+			await sleep(700);
+			// Back, with nothing kept: the people again
+			card().querySelector('.mg-approval-open').click();
+			if (!(await until(() => card().querySelector('.mg-approval') && !card().querySelector('.mg-officials')))) return 'the approval screen did not open again';
+			await sleep(500);
+			r = read();
+			if (r.ref || r.by !== 'players' || r.ap !== 'dispute_window' || r.hours !== '48') return 'not back as it was: ' + JSON.stringify(r);
+			tb('ap:none').click();
+			card().querySelector('.mg-card-back').click();
+			if (!(await until(() => card().querySelector('.mg-officials') && !card().querySelector('.mg-approval')))) return 'Back did not go back to the people';
+			await sleep(500);
+			const still = card().querySelector('.mg-approval-open').textContent;
+			await close();
+			return /Open to dispute/.test(still) ? null : 'Back kept a change: ' + still;`, { shot: true }),
 		// The tiles' cards
+		// When time runs out, on the Win condition card's Timing tree (new-ui.md §3.8): open while there is a match clock
+		step('when time runs out: saved and read back', `
+			const te = (k) => tb('te:' + k);
+			let e = await tile('win'); if (e) return e;
+			if (!tb('max_match_minutes') || !/No match clock/.test(tb('max_match_minutes').textContent)) return 'the Timing tree does not say there is no match clock: ' + (tb('max_match_minutes') || {}).textContent;
+			if (!te('stop_immediately').disabled || !te('finish_current_frame').disabled) return 'When time runs out is open with no match clock';
+			card().querySelector('tr[data-win=timed]').click();
+			set('#mg-win-m', '30');
+			if (!/30m/.test(tb('max_match_minutes').textContent)) return 'the tree’s match clock does not follow the card’s: ' + tb('max_match_minutes').textContent;
+			if (te('stop_immediately').disabled) return 'When time runs out stayed shut with a match clock';
+			if (!lit('te:finish_current_frame')) return 'Finish the current frame is not the choice to start';
+			te('stop_immediately').click();
+			e = await save(); if (e) return e;
+			const t = $('#mg-rules .mg-rule[data-rule=win]').textContent;
+			if (!/30m/.test(t)) return 'the tile says ' + t;
+			e = await tile('win'); if (e) return e;
+			if (!lit('te:stop_immediately') || lit('te:finish_current_frame')) return 'Stop play at once was not read back';
+			te('finish_current_frame').click();
+			e = await save(); if (e) return e;
+			e = await tile('win'); if (e) return e;
+			const back = lit('te:finish_current_frame');
+			te('stop_immediately').click();
+			e = await save(); if (e) return e;
+			return back ? null : 'Finish the current frame was not read back';`),
 		step('win condition: best of 7', `
 			let e = await tile('win'); if (e) return e;
 			card().querySelector('tr[data-win=best_of]').click();
 			set('#mg-win-n', '7');
 			e = await save(); if (e) return e;
 			const t = $('#mg-rules .mg-rule[data-rule=win]').textContent;
-			return /Best/i.test(t) && /7/.test(t) ? null : 'the tile says ' + t;`),
+			if (!(/Best/i.test(t) && /7/.test(t))) return 'the tile says ' + t;
+			// No clock now: When time runs out shut, and what was chosen still kept under it
+			e = await tile('win'); if (e) return e;
+			if (!tb('te:stop_immediately').disabled) return 'When time runs out is open on a best of 7';
+			card().querySelector('tr[data-win=timed]').click();
+			const keptChoice = lit('te:stop_immediately');
+			await close();
+			return keptChoice ? null : 'the choice kept under a timed match was lost when the win condition changed';`),
 		step('discipline: 9-ball', `
 			let e = await tile('discipline'); if (e) return e;
 			card().querySelector('.mg-discipline[data-discipline="9ball"]').click();
@@ -122,7 +307,6 @@ export default {
 			if (!/9/.test(t)) return 'the tile says ' + t;
 			// The match rules on the same card (UV, 5 Dec), kept in the tournament's rules
 			e = await tile('discipline'); if (e) return e;
-			const tb = (k) => card().querySelector('.mg-break[data-key="' + k + '"]');
 			tb('track_breaks').click(); tb('break_finish').click();
 			e = await save(); if (e) return e;
 			// Draws and Timing on the Win condition card (UV, 5 Dec)
@@ -136,6 +320,35 @@ export default {
 			if (!tb('shot_clock_enabled').classList.contains('is-on')) kept.push('shot_clock_enabled');
 			await close();
 			return kept.length ? 'not kept: ' + kept.join(', ') : null;`),
+		// Who breaks next and B&F needs the breaker, on the Discipline card's Breaks tree (new-ui.md §3.8)
+		step('who breaks next and B&F needs the breaker: saved and read back', `
+			const next = (v) => card().querySelector('.mg-break[data-key=break_determination] button[data-value=' + v + ']');
+			const chosen = () => [...card().querySelectorAll('.mg-break[data-key=break_determination] button.is-on')].map((b) => b.dataset.value).join(',');
+			let e = await tile('discipline'); if (e) return e;
+			if (chosen() !== 'alternate') return 'Who breaks next does not start on Alternate: ' + chosen();
+			if (!lit('break_finish_requires_breaker')) return 'B&F needs the breaker is not on to start, with B&F on';
+			const all = ['alternate', 'winner_breaks', 'loser_breaks', 'by_schedule', 'lag_each_frame'].filter((v) => !next(v));
+			if (all.length) return 'no choice for ' + all.join(', ');
+			next('winner_breaks').click(); tb('break_finish_requires_breaker').click();
+			e = await save(); if (e) return e;
+			e = await tile('discipline'); if (e) return e;
+			if (chosen() !== 'winner_breaks' || lit('break_finish_requires_breaker')) return 'not read back: ' + chosen() + ', needs the breaker ' + lit('break_finish_requires_breaker');
+			// Each other choice kept in turn
+			for (const v of ['loser_breaks', 'by_schedule', 'lag_each_frame', 'alternate']) {
+				next(v).click();
+				e = await save(); if (e) return v + ': ' + e;
+				e = await tile('discipline'); if (e) return e;
+				if (chosen() !== v) return v + ' was not read back: ' + chosen();
+			}
+			// Record who breaks off: the choice and the cards under it shut
+			tb('track_breaks').click();
+			const shut = next('winner_breaks').disabled && tb('break_finish_requires_breaker').disabled;
+			tb('track_breaks').click(); tb('break_finish').click(); tb('break_finish_requires_breaker').click();
+			e = await save(); if (e) return e;
+			e = await tile('discipline'); if (e) return e;
+			const on = lit('break_finish_requires_breaker') && lit('break_finish');
+			await close();
+			return !shut ? 'with Record who breaks off, the choices under it stayed open' : on ? null : 'B&F needs the breaker was not read back on';`, { shot: true }),
 		step('format: double elimination, then single with third place', `
 			let e = await tile('format'); if (e) return e;
 			set('#mg-format-select', 'double_elimination');
@@ -160,14 +373,29 @@ export default {
 				await quiet();
 				if (!(await until(() => card().querySelector('.mg-entry-rows').textContent.includes('Player ' + n)))) return 'Player ' + n + ' did not join the list: ' + said();
 			}
-			return null;`),
+			// The places at the card's head follow each one added
+			const head = await until(() => { const h = places(card()); return h && /15 confirmed/.test(h.words) ? h : null; }) || places(card());
+			return head && /15 confirmed · 0 interested · no limit/.test(head.words) && head.n('in') === 15 && head.n('open') === 1 ? null : 'the card’s places say ' + (head ? head.words + ' (' + head.n('in') + ' in)' : 'nothing');`),
 		step('two walk-ins pasted to Interested', `
 			set('#mg-entry-paste', 'Walk One\\n2. Walk Two');
 			card().querySelector('.mg-paste .mg-add-go').click();
 			await quiet();
 			if (!(await until(() => /Added 2 walk-ins/.test(said())))) return 'the card says ' + said();
+			if (!(await until(() => { const h = places(card()); return h && /15 confirmed · 2 interested · no limit/.test(h.words); }))) return 'the card’s places say ' + ((places(card()) || {}).words || 'nothing');
 			await close();
-			return count('interested') === 2 && count('confirmed') === 15 ? null : 'Interested ' + count('interested') + ', Confirmed ' + count('confirmed');`),
+			if (!(count('interested') === 2 && count('confirmed') === 15)) return 'Interested ' + count('interested') + ', Confirmed ' + count('confirmed');
+			// The places over the players: the confirmed green, the interested a green outline, a dotted square for no limit
+			const p = places();
+			if (!p) return 'no places over the players';
+			if (!/15 confirmed · 2 interested · no limit/.test(p.words) || p.n('in') !== 15 || p.n('waiting') !== 2 || p.n('open') !== 1 || p.all !== 18) return 'the places say ' + p.words + ': ' + p.n('in') + ' in, ' + p.n('waiting') + ' waiting, ' + p.n('open') + ' open of ' + p.all;
+			const m = $('#mg-entities .mg-places');
+			if (!(m.compareDocumentPosition($('#mg-entities .mg-entity-sides')) & Node.DOCUMENT_POSITION_FOLLOWING)) return 'the places are not above the players';
+			// A tap on them is the page's: the Confirmed card, for whoever runs it
+			if (p.tag !== 'BUTTON') return 'the places are not a button for whoever runs it';
+			m.click();
+			if (!(await until(() => card() && card().querySelector('#mg-entry-search') && /Confirmed/.test(card().querySelector('h2').textContent)))) return 'a tap on the places did not open the Confirmed card';
+			await close();
+			return null;`, { shot: true }),
 		step('a walk-in paid moves to Confirmed; the other removed', `
 			$('.mg-entity-list[data-list=interested]').click();
 			if (!(await until(card))) return 'the Interested card did not open';
@@ -199,8 +427,16 @@ export default {
 			await quiet();
 			if (!(await until(() => /Entry settings saved/.test(said())))) return 'the card says ' + said();
 			const t = card().querySelector('.mg-entry-settings').textContent;
+			const head = await until(() => { const h = places(card()); return h && /16 free/.test(h.words) ? h : null; }, 3000);
 			await close();
-			return /Up to 32/.test(t) && /Public/.test(t) ? null : 'the settings say ' + t;`),
+			if (!(/Up to 32/.test(t) && /Public/.test(t))) return 'the settings say ' + t;
+			// With a maximum the places are its squares: 16 confirmed, 16 free, smaller past 16
+			const p = places();
+			if (!p || !/16 confirmed · 0 interested · 16 free/.test(p.words) || p.all !== 32 || p.n('in') !== 16 || p.n('free') !== 16) return 'the places say ' + (p ? p.words + ' in ' + p.all + ' squares' : 'nothing');
+			if (!head || !/16 free/.test(head.words)) return 'the card’s places did not follow the maximum: ' + (head ? head.words : 'none');
+			if (!$('#mg-entities .mg-places').classList.contains('is-mid')) return 'thirty-two places are not drawn smaller';
+			const line = ($('#mg-entities .mg-enter-info') || {}).textContent || '';
+			return /16 places left/.test(line) ? null : 'the entry button lost its places left line: ' + line;`, { shot: true }),
 		// The draw
 		step('the draw cleared, then shuffled and filled', `
 			$('#mg-matches').click();
@@ -223,20 +459,92 @@ export default {
 			await until(() => !card());
 			await quiet();
 			return $$('#mg-matches .mg-side-score.is-draft').length >= 2 ? null : 'no match shows a started score';`),
-		step('a match scored 5-2 and published', `
-			const box = [...$$('#mg-matches .mg-match.has-sides')].find((b) => b.querySelectorAll('.mg-side[data-key]').length === 2 && b.querySelector('.mg-side-score'));
-			if (!box) return 'no started match with two players';
-			const placedBefore = $$('#mg-matches .mg-side[data-key]').length;
-			box.click();
-			if (!(await until(() => $('#mg-mc-home')))) return 'the match card has no score boxes';
-			set('#mg-mc-home', '5'); await sleep(900); await quiet();
-			set('#mg-mc-away', '2'); await sleep(900); await quiet();
+		// A match's scores (new-ui.md §4, §3.2): the two number boxes, each with
+		// its row of squares, bounded by the match's own win condition; under each
+		// of the five, typed and dragged, the draft kept, then Publish
+		scored('scores, race to 5: typed, dragged, bounded, published 5-2', 'race_to', 5, null, 5, `
+			await sqType(0, 3);
+			if (sqScore(0) !== 3 || sqFilled(0) !== 3) return 'typed 3: the squares show ' + sqFilled(0);
+			await sqType(0, 9);
+			if (!sqWrong(0) || !/Race to 5: 5 at most/.test(said())) return 'a typed 9 was not refused in words: ' + said();
+			if (sqFilled(0) !== 3) return 'a refused number moved the squares';
+			await sqLeave(0);
+			if (sqScore(0) !== 3 || sqWrong(0)) return 'the box was not put back to 3: ' + sqBox(0).value;
+			const over = await dragTo(1, 1, 2);
+			if (sqScore(1) !== 2 || sqFilled(1) !== 2) return 'dragged to 2: the box says ' + sqScore(1) + ', the squares ' + sqFilled(1);
+			if (over !== '2') return 'the number was not over the finger while it dragged: ' + over;
+			// A tap on the last filled square steps back one, and a tap on a square sets it
+			await dragTo(1, 2, 2);
+			if (sqScore(1) !== 1) return 'a tap on the last filled square did not step back: ' + sqScore(1);
+			await dragTo(1, 2, 2);
+			if (sqScore(1) !== 2) return 'a tap on the second square did not set 2: ' + sqScore(1);
+			await dragTo(0, 3, 5);
+			if (sqScore(0) !== 5) return 'dragged to 5: ' + sqScore(0);
+			if (!/is-out/.test(sqRow(1).children[4].className)) return 'with one side on 5 the other’s fifth square is not faded';
+			await sqType(1, 5);
+			if (!sqWrong(1) || !/Only one side can reach 5/.test(said())) return 'a second 5 was not refused in words: ' + said();
+			await sqLeave(1);
+			if (sqScore(1) !== 2) return 'the box was not put back to 2: ' + sqBox(1).value;`, 5, 2, { shot: true }),
+		scored('scores, best of 7: four squares a side, published 4-2', 'best_of', 7, null, 4, `
+			await sqType(0, 5);
+			if (!sqWrong(0) || !/Best of 7: 4 at most/.test(said())) return 'a typed 5 was not refused in words: ' + said();
+			await sqLeave(0);
+			if (sqScore(0) !== 0) return 'the box was not put back to 0: ' + sqBox(0).value;
+			if ((await dragTo(0, 1, 4)) !== '4') return 'the number was not over the finger at 4';
+			await sqType(1, 2);
+			if (sqFilled(1) !== 2) return 'typed 2: the squares show ' + sqFilled(1);`, 4, 2),
+		scored('scores, fixed 6: the two together never past 6, published 4-2', 'fixed_frames', 6, null, 6, `
+			await sqType(0, 4);
+			await sqType(1, 3);
+			if (!sqWrong(1) || !/Fixed 6: 6 frames in all, and .+ has 4/.test(said())) return 'a seventh frame was not refused in words: ' + said();
+			await sqLeave(1);
+			if (!/is-out/.test(sqRow(1).children[2].className) || /is-out/.test(sqRow(1).children[1].className)) return 'the other side’s reach is not the frames left';
+			await dragTo(1, 1, 6);
+			if (sqScore(1) !== 2) return 'a drag past the frames left did not stop at 2: ' + sqScore(1);
+			// Level: nothing to publish in a knockout
+			await sqType(0, 2); await draftKept();
+			if (button('Publish', card())) return 'a level score can be published in a knockout';
+			await sqType(0, 4);`, 4, 2),
+		scored('scores, timed to 4: as a race, published 4-1', 'timed', 4, 20, 4, `
+			await dragTo(0, 1, 4);
+			await sqType(1, 4);
+			if (!sqWrong(1) || !/Only one side can reach 4/.test(said())) return 'a second 4 was not refused in words: ' + said();
+			await sqLeave(1);
+			await sqType(1, 1);`, 4, 1),
+		step('scores, free play: one empty square past the higher score, published 3-2', `
+			const m = [...$$('#mg-matches .mg-match.has-sides')].find((b) => b.querySelectorAll('.mg-side[data-key]').length === 2 && b.querySelectorAll('.mg-side-score.is-draft').length === 2 && [...b.querySelectorAll('.mg-side-score')].every((x) => x.textContent === '0'));
+			if (!m) return 'no started match at 0-0';
+			m.click();
+			if (!(await until(() => card() && $('#mg-mc-home')))) return 'the match card has no score boxes';
+			[...card().querySelectorAll('.mg-entry-settings')].pop().click();
+			if (!(await until(() => card().querySelector('tr[data-win=free_play]')))) return 'the win condition screen did not open';
+			await sleep(500);
+			card().querySelector('tr[data-win=free_play]').click();
+			pressSave(); await quiet();
+			if (!(await until(() => card() && $('#mg-mc-home') && !card().querySelector('tr[data-win]') && card().querySelectorAll('.mg-sq-side').length === 2))) return 'not back on the match: ' + said();
+			await sleep(600);
+			if (sqRow(0).children.length !== 1 || !/is-open/.test(sqRow(0).children[0].className)) return 'free play at 0-0 is not one dotted square a side';
+			await sqType(0, 3);
+			if (sqRow(0).children.length !== 4 || sqRow(1).children.length !== 4) return 'not one empty square past the higher score: ' + sqRow(0).children.length + ' and ' + sqRow(1).children.length;
+			if ((await dragTo(1, 1, 2)) !== '2') return 'the number was not over the finger at 2';
+			await sqType(1, 51);
+			if (!/A score is a whole number from 0 to 50/.test(said())) return 'a score past 50 was not said: ' + said();
+			await sqType(1, 2);
+			await draftKept();
+			if (sqScore(0) !== 3 || sqScore(1) !== 2 || sqFilled(0) !== 3 || sqFilled(1) !== 2) return 'the draft is ' + sqScore(0) + '-' + sqScore(1);
 			const e = await press('Publish', card()); if (e) return e + ': ' + said();
-			if (!(await until(() => card() && card().querySelector('.mg-mc-summary')))) return 'no summary after Publish: ' + said();
+			if (!(await until(() => card() && card().querySelector('.mg-mc-summary') && card().querySelectorAll('.mg-sq-side').length === 2))) return 'no summary after Publish: ' + said();
+			if (!/is-in/.test(sqRow(0).children[0].className) || !/is-off/.test(sqRow(1).children[0].className)) return 'published, the winner is not green and the loser grey';
+			// A published score changed is a draft again, yellow
+			await dragTo(1, 2, 2);
+			if (!/is-live/.test(sqRow(0).children[0].className)) return 'a published score changed did not turn yellow';
+			await draftKept();
+			await dragTo(1, 2, 2);
+			await draftKept();
+			const e2 = await press('Publish', card()); if (e2) return 'publishing it again: ' + e2 + ': ' + said();
+			if (!(await until(() => card() && card().querySelector('.mg-mc-summary')))) return 'no summary after publishing again: ' + said();
 			await close();
-			if (!$$('#mg-matches .mg-side-score.is-won').length) return 'no winner shown on the draw';
-			// The database moved the winner on (tdc_resolve_draw): one more place filled
-			return $$('#mg-matches .mg-side[data-key]').length > placedBefore ? null : 'the winner did not move on: ' + placedBefore + ' places filled before, ' + $$('#mg-matches .mg-side[data-key]').length + ' after';`, { shot: true }),
+			return null;`),
 		step('a walkover given, then undone', `
 			const box = [...$$('#mg-matches .mg-match.has-sides')].find((b) => b.querySelectorAll('.mg-side[data-key]').length === 2 && b.querySelector('.mg-side-score.is-draft'));
 			if (!box) return 'no other started match';

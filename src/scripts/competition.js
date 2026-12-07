@@ -46,7 +46,20 @@
 	const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 	const CID = new URLSearchParams(location.search).get('c');
 	let VIEW = null;          // tdc_competition_view's answer
-	let RUNS = false;         // whoever is looking runs it (or it is a new one being made)
+	let RUNS = false;         // whoever is looking runs it (or it is a new one being made), with their controls on
+	let CAN_RUN = false;      // the database's own answer (competition.i_run_it), whatever "See it as a player" says
+	// See it as a player (docs/design/new-ui.md §4, §7 item 5; 7 Dec): for
+	// whoever runs it, a switch on the Status card that turns their controls
+	// off, so the page is the one a player has, read as a player reads it (no
+	// Paid, no withdrawn, no empty part's label), until it is switched back.
+	// Kept in this browser, for every tournament. While it is on, a tap on the
+	// status badge opens the switch alone, and a pill over the page says so
+	// with the way back (Claude's: nothing else would say why the controls
+	// have gone). Not on a tournament being made: there is nothing to see yet.
+	const AS_PLAYER_STORE = 'tdc.competition.as-player';
+	let asPlayer = false;
+	try { asPlayer = localStorage.getItem(AS_PLAYER_STORE) === '1'; }
+	catch (e) { TDC.error(AREA, 'whether to see it as a player, kept in this browser, could not be read, so the controls are on.', e, statusEl); }
 	let SIGNED_IN = false;
 	let RULES3 = null;        // the tournament's rules as tdc_update_tournament takes them (tbl_tournaments.rules)
 	let FIX = new Map();      // a drawn match's key (SRC) -> its fixture, tdc_tournament_draw's row
@@ -56,16 +69,23 @@
 	let COLUMNS = null;       // the standings' columns, tbl_league_standing_columns; null: the defaults
 	let ROUND_FULL = new Map();   // a round's own rules whole (tdc_round_rules), by bracket and round
 	const DR = TDCMatchDef.DEFAULT_RULES;   // a race (race to 5)
-	// The rules the Discipline card keeps under their own names (breakRules and the rest)
-	const SAME_RULES = ['draws_allowed', 'tiebreak_method', 'shot_clock_enabled', 'shot_clock_seconds', 'shot_clock_first_shot_seconds', 'extensions_per_player', 'extension_seconds'];
+	// The rules the cards' trees keep under their own names (TDCMatchDef's keys):
+	// draws and the shot clock (5 Dec); since 7 Dec who breaks next and B&F
+	// needs the breaker (the Discipline card), when time runs out (Win
+	// condition) and the approval tree's four (Co-ordinators), the settings
+	// that had no home (docs/design/new-ui.md §3.8, §4)
+	const SAME_RULES = ['draws_allowed', 'tiebreak_method', 'shot_clock_enabled', 'shot_clock_seconds', 'shot_clock_first_shot_seconds', 'extensions_per_player', 'extension_seconds',
+		'break_determination', 'break_finish_requires_breaker', 'on_time_expiry', 'referee_required', 'score_entry_mode', 'approval_mode', 'dispute_window_hours'];
 	const FRESH = { picture: null, picture_path: null, name: '', season: '', recurring: false, date: '', time: '', discipline: DR.discipline,
 		win_type: DR.win_condition_type, target: DR.win_condition_target, minutes: 45, team_size: 1,
 		track_breaks: !!DR.track_breaks, break_finish: !!DR.break_finish_enabled, reverse_bf: !!DR.reverse_break_finish_enabled, golden_break: !!DR.golden_break_enabled,
 		draws_allowed: DR.draws_allowed, tiebreak_method: DR.tiebreak_method, shot_clock_enabled: DR.shot_clock_enabled, shot_clock_seconds: DR.shot_clock_seconds,
 		shot_clock_first_shot_seconds: DR.shot_clock_first_shot_seconds, extensions_per_player: DR.extensions_per_player, extension_seconds: DR.extension_seconds,
+		break_determination: DR.break_determination, break_finish_requires_breaker: DR.break_finish_requires_breaker, on_time_expiry: DR.on_time_expiry,
+		referee_required: DR.referee_required, score_entry_mode: DR.score_entry_mode, approval_mode: DR.approval_mode, dispute_window_hours: DR.dispute_window_hours,
 		format: 'single_elimination', venues: [], officials: [], entries: [], tables: [],
 		max_entries: null, entry_fee: 0, entry_mode: 'td_only', listed: false, progression: 'automatic', auto_start: true, play: 'singles', max_reserves: 0,
-		status: 'auto', status_now: 'draft', short_code: null, draw: null, results: {}, round_rules: {}, match_rules: {} };
+		status: 'auto', status_now: 'draft', short_code: null, draw: null, results: {}, round_rules: {}, match_rules: {}, confirmed_count: 0, interested_count: 0 };
 	const event = JSON.parse(JSON.stringify(FRESH));
 	const copyOf = (o) => JSON.parse(JSON.stringify(o));
 	const pad2 = (n) => String(n).padStart(2, '0');
@@ -92,7 +112,8 @@
 		if (!v) return false;
 		VIEW = v;
 		const c = v.competition, s = c.settings || {}, st = (v.stages || [])[0] || {}, r = c.rules || {}, fo = st.format_options || {};
-		RUNS = !!c.i_run_it;
+		CAN_RUN = !!c.i_run_it;
+		RUNS = CAN_RUN && !asPlayer;
 		const id = { p_tournament_id: CID };
 		const [people, fixtures, rounds, roles, buyIns, asks, loose, history, cols, rules3, placeRules] = await Promise.all([
 			RUNS ? rpc('tdc_tournament_entrants', id) : SIGNED_IN ? rpc('tdc_tournament_follow', id) : rpc('tdc_tournament_poster', id),
@@ -135,7 +156,11 @@
 			max_entries: s.max_entries ?? null, entry_fee: s.entry_fee_credits || 0, entry_mode: ENTRY_MODE_DB[s.entry_mode] || 'td_only',
 			listed: !!s.is_listed, paid_confirms: !!s.paid_confirms,
 			status: c.status_manual ? c.status : 'auto', status_now: c.status, would_be: c.would_be_status,
-			short_code: c.short_code || null
+			short_code: c.short_code || null,
+			// The places taken, for the meter: the view's own counts, which everyone
+			// it lets in is given (a visitor's players' read may hold no names)
+			confirmed_count: Number(c.confirmed_count) || 0,
+			interested_count: Math.max(0, (Number(c.entries_count) || 0) - (Number(c.confirmed_count) || 0))
 		});
 		ROLE_ID = new Map((roles ? must(roles, 'who runs it') || [] : []).map((o) => [o.player_id + ':' + o.role, o.role_id]));
 		LOOSE = loose ? must(loose, 'the matches off the draw') || [] : [];
@@ -436,7 +461,7 @@
 			}
 			if ('status' in changes) { const s = take('status'); if (s === 'auto') up.p_auto_status = true; else up.p_status = s; }
 			const BREAK_KEYS = Object.assign({ track_breaks: 'track_breaks', break_finish: 'break_finish_enabled', reverse_bf: 'reverse_break_finish_enabled', golden_break: 'golden_break_enabled' },
-				Object.fromEntries(SAME_RULES.map((k) => [k, k])));   // the Discipline card's match rules (breakRules, levelRules, shotRules)
+				Object.fromEntries(SAME_RULES.map((k) => [k, k])));   // the match rules the cards' trees keep (SAME_RULES)
 			if (['discipline', 'win_type', 'target', 'minutes'].concat(Object.keys(BREAK_KEYS)).some((k) => k in changes)) {
 				if (!RULES3) throw new Error('TDC (Error): the tournament’s rules were not read, so they cannot be changed.');
 				const rules = Object.assign({}, RULES3);
@@ -837,6 +862,9 @@
 	// starts on director while there is none, then referee, as Manage's does once
 	// the director exists.
 	function whoCard() {
+		openCard(LABEL.officials, whoPage(), null);
+	}
+	function whoPage() {
 		ensureCard();
 		const body = div('<div class="mg-officials" hidden></div><div class="mg-add-box">' +
 			'<div class="field mg-add"><label for="mg-official-search">Add an official</label>' +
@@ -966,8 +994,19 @@
 			})(), cardEls.status);
 		});
 		drawList();
-		openCard(LABEL.officials, body, null);
-		TDC.busy(body.querySelector('.mg-add-row'), (async () => {
+		// Scores and approval (new-ui.md §3.8, §4; 7 Dec): who enters scores and
+		// how a result is approved, on a screen of its own with its Save, as the
+		// people above are kept at once (rule 5; the Confirmed card's Entry
+		// settings the same). Here because the role table above already says who
+		// may enter and correct scores (Claude's, new-ui.md §3.8)
+		const open = node('button', 'mg-entry mg-entry-settings mg-approval-open');
+		open.type = 'button';
+		open.dataset.noDots = '';
+		open.append(node('span', 'person-name', 'Scores and approval'), node('span', 'person-sub', approvalSummary()));
+		open.addEventListener('click', () => turnCard('Scores and approval', approvalPage(), 1));
+		body.append(open);
+		// The roles read once the card holds this screen (the dots need it on the page)
+		setTimeout(() => TDC.busy(body.querySelector('.mg-add-row'), (async () => {
 			const { data, error } = await supabaseClient.from('tbl_competition_role_types').select('key, name, rank').order('rank', { ascending: false });
 			if (error) { TDC.showSupabaseError(AREA, error, cardEls.status); return; }
 			roles = (data || []).map((r) => Object.assign({}, r, { name: ROLE_NAME[r.key] || r.name }));
@@ -975,7 +1014,38 @@
 			pickRole();
 			ready = true;
 			canAdd();
-		})().catch((e) => TDC.error(AREA, 'the roles could not be read.', e, cardEls.status)), cardEls.status);
+		})().catch((e) => TDC.error(AREA, 'the roles could not be read.', e, cardEls.status)), cardEls.status), 0);
+		return body;
+	}
+	// The approval tree's settings in a line, in the site's own words (TDCMatchDef)
+	function approvalSummary() {
+		const windowed = event.approval_mode === 'dispute_window' || event.approval_mode === 'both';
+		return [event.referee_required ? 'Referee at every match' : '', TDCMatchDef.SCORE_ENTRY[event.score_entry_mode] || event.score_entry_mode,
+			(TDCMatchDef.APPROVAL[event.approval_mode] || event.approval_mode) + (windowed ? ' (' + event.dispute_window_hours + 'h)' : '')].filter(Boolean).join(' · ');
+	}
+	// The approval tree (TDCRuleTree.approval): Referee at every match, Scores
+	// entered by as the ladder, Approval as four drawn choices, the dispute
+	// window as chips. Kept by its own Save in the tournament's rules, every
+	// other key left as it was (commit), then back to the people
+	function approvalPage() {
+		const st = { referee_required: !!event.referee_required, score_entry_mode: event.score_entry_mode, approval_mode: event.approval_mode, dispute_window_hours: event.dispute_window_hours };
+		const page = div('');
+		page.className = 'mg-approval';
+		page.append(TDCRuleTree.approval(st));
+		const back = () => turnCard(LABEL.officials, whoPage(), -1);
+		page.tdcBack = back;
+		page.tdcSave = () => commit(st, cardEls.status).then((ok) => {
+			if (!ok) return false;
+			back();
+			TDC.status(cardEls.status, 'Scores and approval saved.', 'success');
+			return false;   // the card stays, back on its people
+		});
+		// Said once the screen is the card's (turnCard clears the card's line first)
+		setTimeout(() => {
+			const bad = saidUnknown(['score_entry_mode', 'approval_mode']);
+			if (!bad && !(Number.isInteger(event.dispute_window_hours) && event.dispute_window_hours >= 0)) TDC.error(AREA, 'this tournament’s dispute window is "' + event.dispute_window_hours + '", not a whole number of hours.', null, cardEls.status);
+		}, 0);
+		return page;
 	}
 	// The QR (UV, 4 Dec: "QR code should just bring up the QR code so user can
 	// show to someone else", "QR should pop-up on a card like the other
@@ -1131,7 +1201,89 @@
 			})(), cardEls.status));
 			body.append(del);
 		}
+		if (!viewing && CID) body.append(asPlayerRow());
 		openCard('Status', body, () => commit({ status: picked }, cardEls.status));
+	}
+	// See it as a player: the site's switch, acting at once (how the page is
+	// looked at, kept in this browser as the views are, not a setting of the
+	// tournament's, so no Save). The tournament is read again as whoever now
+	// looks, every part drawn from it, and the card closed
+	function asPlayerRow() {
+		const row = div('<div class="field field-beside"><label for="mg-as-player">See it as a player</label><input type="checkbox" id="mg-as-player"></div>');
+		row.className = 'mg-as-player';
+		const input = row.querySelector('input');
+		input.checked = asPlayer;
+		input.addEventListener('change', () => TDC.busy(input, setAsPlayer(input.checked), cardEls.status));
+		return row;
+	}
+	async function setAsPlayer(on) {
+		asPlayer = !!on;
+		try { if (asPlayer) localStorage.setItem(AS_PLAYER_STORE, '1'); else localStorage.removeItem(AS_PLAYER_STORE); }
+		catch (e) { TDC.error(AREA, 'the choice could not be kept in this browser; it holds until the page is left.', e, statusEl); }
+		const onCard = !!(cardDlg && cardDlg.open);
+		const ok = await refresh(onCard ? cardEls.status : statusEl);
+		showSeenAs();
+		if (ok && onCard) TDCCard.close();
+	}
+	// The switch alone, for whoever runs it while they see it as a player: a tap on the status badge
+	function asPlayerCard() {
+		openCard('Status', asPlayerRow(), null);
+	}
+	// The pill over the page while it is seen as a player (the message pill,
+	// parts/common.js; new-ui.md §2: a notice is a message pill), with the way back
+	function showSeenAs() {
+		const pill = document.getElementById('mg-seen-as');
+		if (!pill) return;
+		const on = asPlayer && CAN_RUN && !!CID;
+		if (on) {
+			const back = node('button', 'btn btn-secondary btn-sm mg-seen-as-back', 'Run it again');
+			back.type = 'button';
+			back.addEventListener('click', () => TDC.busy(back, setAsPlayer(false), statusEl));
+			TDCParts.message(pill, 'Seeing it as a player', { buttons: [back] });
+		} else if (pill.classList.contains('mg-msg')) TDCParts.message(pill, '');
+		pill.hidden = !on;
+	}
+
+	/* ---------- What can be tapped, shown once (new-ui.md §4, §7 item 5; 7 Dec) ----------
+	   The page shows nothing for whoever runs it alone (in-place-editing.md rule
+	   3), so nothing on it says what opens a card. For whoever runs it, each
+	   part that opens one shows a green outline that pulses once as the page
+	   opens (parts.css, .mg-tap-cue): the banner's parts, the tiles, the places,
+	   the lists, the draw's round names and matches, the draw's own card (Run
+	   the draw) and the tables'. A part drawn again while it runs joins it where
+	   the others are, so nothing pulses twice. With less motion the outline
+	   stands for the same time and goes. Nothing for anyone else, or while it
+	   is seen as a player. The page's own box keeps how many were shown
+	   (data-tap-cue), for the page check. */
+	const TAP_PARTS = ['.mg-sport.is-banner .mg-status', '.mg-sport.is-banner .mg-pic', '.mg-sport.is-banner .mg-event', '.mg-sport.is-banner .mg-series', '.mg-sport.is-banner .mg-when',
+		'.mg-sport.is-banner .mg-venue', '.mg-sport.is-banner .mg-directors', '.mg-sport.is-banner .mg-qr', '.mg-sport.is-banner .mg-code',
+		'#mg-rules .mg-rule', '#mg-entities .mg-places', '#mg-entities .mg-entity-list', '#mg-matches', '#mg-matches .mg-round-head', '#mg-matches .mg-match:not(.is-bye)',
+		'#mg-table-list'].join(', ');
+	const CUE_MS = 1600;   // as the animation (parts.css, mg-tap-cue)
+	let cueFrom = 0;
+	function cueTaps() {
+		if (!cueFrom) return;
+		const gone = performance.now() - cueFrom;
+		if (gone >= CUE_MS || !RUNS) {
+			cueFrom = 0;
+			document.querySelectorAll('.mg-tap-cue').forEach((el) => { el.classList.remove('mg-tap-cue', 'is-still'); el.style.animationDelay = ''; });
+			return;
+		}
+		const still = lessMotion();
+		for (const el of document.querySelectorAll(TAP_PARTS)) {
+			if (el.classList.contains('mg-tap-cue') || !el.getClientRects().length) continue;
+			el.style.animationDelay = '-' + Math.round(gone) + 'ms';   // in step with the parts already showing
+			el.classList.add('mg-tap-cue');
+			if (still) el.classList.add('is-still');
+		}
+	}
+	function showTaps() {
+		const root = document.querySelector('.mg-page');
+		if (!RUNS || viewing) { if (root) delete root.dataset.tapCue; return; }
+		cueFrom = performance.now();
+		cueTaps();
+		if (root) root.dataset.tapCue = String(document.querySelectorAll('.mg-tap-cue').length);
+		setTimeout(cueTaps, CUE_MS + 40);
 	}
 
 	/* ---------- The win condition (UV, 4 Dec) ----------
@@ -1226,14 +1378,18 @@
 		const whole = (input, min, max) => { const v = Number(input.value); return Number.isInteger(v) && v >= min && v <= max ? v : null; };
 		const pick = (key) => { chosen = key; TDC.status(cardEls.status, '', ''); showChoice(); };
 		const showTable = () => tableBox.replaceChildren(winTable(n, m, chosen, pick));
+		// What the card holds besides (the Timing tree) follows the choice and the clock
+		const api = { body, onChange: null, now: () => ({ win_type: chosen, target: n, minutes: m }) };
+		const changed = () => { if (api.onChange) api.onChange(); };
 		const showChoice = () => {
 			clock.hidden = chosen !== 'timed';
 			frames.hidden = !!NUMBERLESS[chosen];
 			q('label[for="mg-win-n"]').textContent = TDCMatchDef.WIN_CONDITION[chosen === 'timed' ? 'race_to' : chosen];
 			showTable();
+			changed();
 		};
 		nIn.addEventListener('input', () => { const v = whole(nIn, FRAMES_MIN, FRAMES_MAX); if (v != null) { n = v; showTable(); } });
-		mIn.addEventListener('input', () => { const v = whole(mIn, CLOCK_MIN, CLOCK_MAX); if (v != null) { m = v; showTable(); } });
+		mIn.addEventListener('input', () => { const v = whole(mIn, CLOCK_MIN, CLOCK_MAX); if (v != null) { m = v; showTable(); changed(); } });
 		showChoice();
 		const read = () => {
 			const changes = { win_type: chosen };
@@ -1262,15 +1418,23 @@
 			TDC.status(cardEls.status, '', '');
 			showChoice();
 		};
-		return { body, read, set };
+		return Object.assign(api, { read, set });
 	}
 	function winCard() {
 		const c = winControls(event);
-		// Draws and Timing under the win condition (UV, 5 Dec; levelRules, shotRules)
+		// Draws and Timing under the win condition (UV, 5 Dec; levelRules). Timing
+		// whole since 7 Dec (new-ui.md §3.8, TDCRuleTree.timing): the match clock
+		// over When time runs out, then the shot clock over its numbers. The
+		// clock is the card's own (a timed match's minutes, over its frames, as
+		// UV laid the card out on 4 Dec), so the tree's top card shows it and
+		// follows it; When time runs out opens while there is a clock, as
+		// TDCMatchDef shows it
 		const R = (k) => (event[k] !== undefined ? event[k] : DR[k]);
-		const st = { draws_allowed: !!R('draws_allowed'), tiebreak_method: R('tiebreak_method'), shot_clock_enabled: !!R('shot_clock_enabled') };
+		const st = { draws_allowed: !!R('draws_allowed'), tiebreak_method: R('tiebreak_method'), shot_clock_enabled: !!R('shot_clock_enabled'), on_time_expiry: R('on_time_expiry') };
 		for (const k of SHOT_KEYS) st[k] = R(k);
-		c.body.append(levelRules(st), shotRules(st));
+		const timing = TDCRuleTree.timing(st, { clock: () => { const now = c.now(); return now.win_type === 'timed' ? now.minutes : 0; } });
+		c.onChange = timing.tdcPaint;
+		c.body.append(levelRules(st), timing);
 		openCard(LABEL.win, c.body, () => {
 			const changes = c.read();
 			if (!changes) return false;
@@ -1279,6 +1443,7 @@
 			Object.assign(changes, st);
 			return commit(changes, cardEls.status);
 		});
+		saidUnknown(['on_time_expiry']);
 	}
 
 	/* ---------- The disciplines (UV, 4 Dec) ----------
@@ -1310,7 +1475,10 @@
 	// Kept on Save, as on every card. No dots: a tap waits on nothing.
 	function disciplineCard() {
 		let picked = event.discipline;
-		const st = { track_breaks: !!event.track_breaks, break_finish: !!event.break_finish, reverse_bf: !!event.reverse_bf, golden_break: !!event.golden_break };
+		// Breaks whole since 7 Dec (new-ui.md §3.8, TDCRuleTree.breaksWhole): Who
+		// breaks next under Record who breaks, B&F needs the breaker under B&F
+		const st = { track_breaks: !!event.track_breaks, break_finish: !!event.break_finish, reverse_bf: !!event.reverse_bf, golden_break: !!event.golden_break,
+			break_determination: event.break_determination, break_finish_requires_breaker: !!event.break_finish_requires_breaker };
 		const row = div('');
 		row.className = 'mg-disciplines';
 		const mark = () => row.querySelectorAll('.mg-discipline').forEach((b) => {
@@ -1331,10 +1499,11 @@
 		}));
 		mark();
 		const body = div('');
-		body.append(row, breakRules(st));
+		body.append(row, TDCRuleTree.breaksWhole(st));
 		openCard(LABEL.discipline, body, () => {
 			return commit(Object.assign({ discipline: picked }, st), cardEls.status);
 		});
+		saidUnknown(['break_determination']);
 	}
 
 	// The match rules (UV, 5 Dec): Breaks on the Discipline card, Draws and
@@ -1343,7 +1512,17 @@
 	// docs/design/new-ui.md §3.8), drawn here as before; what each does is said
 	// there. Kept with the discipline on Save, in the tournament's rules
 	// (tbl_tournaments.rules).
-	const { SHOT_KEYS, breaks: breakRules, draws: levelRules, shot: shotRules, shotWrong } = TDCRuleTree;
+	const { SHOT_KEYS, draws: levelRules, shotWrong } = TDCRuleTree;
+	// A rule kept as a value its tree has no choice for is said on the card as
+	// it opens, never put right quietly (CLAUDE.md §1): the tree then lights
+	// nothing for it, and Save keeps what is chosen there
+	const RULE_CHOICES = { break_determination: TDCMatchDef.BREAK_DETERMINATION, on_time_expiry: TDCMatchDef.TIME_EXPIRY, score_entry_mode: TDCMatchDef.SCORE_ENTRY, approval_mode: TDCMatchDef.APPROVAL };
+	const RULE_LABEL = (k) => (TDCMatchDef.SETTINGS.find((x) => x.key === k) || { label: k }).label;
+	function saidUnknown(keys) {
+		const bad = keys.filter((k) => !Object.prototype.hasOwnProperty.call(RULE_CHOICES[k], event[k]));
+		if (bad.length) TDC.error(AREA, 'this tournament’s ' + bad.map((k) => RULE_LABEL(k) + ' is "' + event[k] + '"').join(' and ') + ', which the card has no choice for. Saving the card keeps what is chosen on it.', null, cardEls.status);
+		return bad.length;
+	}
 
 	/* ---------- The format (UV, 4 Dec) ----------
 	   "below the discipline cards, create a full-width card which will be for the
@@ -2090,6 +2269,7 @@
 	// places, Higher is better, Add the column. Under it the knocked out, grey
 	// or hidden (Claude's).
 	function standingsCard() {
+		if (!RUNS) return;   // the columns are whoever runs it's (Q1, DECISIONS 4 Dec)
 		const S = TDCStandings;
 		const body = div('<div class="mg-sc-cols"></div><div class="mg-card-row sc-reset-row"><button type="button" class="btn btn-secondary btn-sm mg-sc-reset">Put the default columns back</button></div>' +
 			'<p class="mg-add-head">A new column</p><div class="field"><label for="mg-sc-name">Name</label><input type="text" id="mg-sc-name" maxlength="20" autocomplete="off" placeholder="Win %"></div>' +
@@ -2252,6 +2432,22 @@
 		drawDraft();
 		openCard('Standings', body, null);
 	}
+	// The places (new-ui.md §4 and §3.1; 7 Dec): a count drawn as squares, one a
+	// place (parts/squares.js): the confirmed green, the interested a green
+	// outline, the free places grey; with no maximum a dotted square after them;
+	// past 64 one thin bar. Interested and Confirmed both take a place, as the
+	// database counts them (tdc_enter_tournament, tdc_add_entrant). Its words
+	// under it. Above the players until play starts, and at the head of the
+	// Interested and Confirmed cards. onTap: the page's own, for whoever runs it
+	// (the Confirmed card, which holds the maximum); none for anyone else
+	function placesMeter(onTap) {
+		const c = event.confirmed_count, i = event.interested_count, max = event.max_entries || 0, free = Math.max(0, max - c - i);
+		const words = c + ' confirmed · ' + i + ' interested · ' + (max ? free + ' free' : 'no limit');
+		const m = TDCSquares.meter({ groups: [{ state: 'in', count: c }, { state: 'waiting', count: i }, max ? { state: 'free', count: free } : { state: 'open', count: 1 }],
+			words, said: 'Places: ' + words + (onTap ? '. Manage the confirmed' : ''), onTap });
+		m.classList.add('mg-places');
+		return m;
+	}
 	function drawLists() {
 		const standing = standingsNow(), mode = viewNow();
 		shownStandings = mode !== 'entries';
@@ -2270,6 +2466,11 @@
 		const enter = entryRow(), wasEnter = box.querySelector(':scope > .mg-enter-box');
 		if (standing) enter.hidden = true;   // nobody enters once it is under way (the live rule is open: STATUS §5)
 		if (wasEnter) wasEnter.replaceWith(enter); else box.prepend(enter);
+		// The places over them all, until play starts (nobody enters after)
+		const wasPlaces = box.querySelector(':scope > .mg-places');
+		if (wasPlaces) wasPlaces.remove();
+		if (CID && !standing) box.prepend(placesMeter(RUNS && !viewing ? () => listCard('confirmed') : null));
+		cueTaps();
 		const was = box.querySelector(':scope > .mg-entity-sides');
 		if (was) was.replaceWith(sides); else box.append(sides);
 		showFocus();
@@ -2475,11 +2676,12 @@
 	// 4 Dec: "When adding walk-ins, always add as interested"), all kept at once. Someone already in is left out and named; a
 	// name over 100 characters is left in the box to shorten.
 	function listCard(status) {
+		if (!RUNS) return;   // whoever runs it only (Q1, DECISIONS 4 Dec); an earlier tournament's opens, and says it cannot be changed
 		openCard(STATUS_NAME[status], listPage(status), null);
 	}
 	function listPage(status) {
 		const teams = event.team_size > 1;
-		const page = div('<div class="mg-entry-rows"></div><div class="mg-add-box">' +
+		const page = div('<div class="mg-places-head"></div><div class="mg-entry-rows"></div><div class="mg-add-box">' +
 			'<div class="field mg-add"><label for="mg-entry-search"></label>' +
 			'<div class="mg-add-row' + (teams ? '' : ' is-alone') + '">' +
 			(teams ? '<select id="mg-entry-kind" aria-label="What to add"><option value="player">Player</option><option value="team"></option></select>' : '') +
@@ -2516,6 +2718,7 @@
 				groups.push(gone);
 			}
 			rows.replaceChildren(...groups);
+			page.querySelector('.mg-places-head').replaceChildren(placesMeter(null));   // the places at the card's head, following every change
 		}
 		// An account put on this list at once (tdc_add_entrant), its rating read afterwards
 		let adding = false;
@@ -3252,7 +3455,12 @@
 		return { main: name + ' ' + (r.target || '–'), more: null };
 	}
 	const ruleSaid = (r) => { const w = ruleWords(r); return w.main + (w.more ? ', ' + w.more : ''); };
-	const confirmedSides = () => entriesOf().filter((e) => e.status === 'confirmed' && (isTeam(e) || event.team_size === 1));
+	// A win condition as the score's squares take it (TDCSquares.bounds). One
+	// with frames to reach and none set (0: "–" on its tile) has nothing to
+	// bound a score by, so its squares are free play's (Claude's; what playing
+	// to 0 means is open: competition-page.md Q9)
+	const scoreRule = (r) => (NUMBERLESS[r.win_type] || r.target ? { win_type: r.win_type, target: r.target } : { win_type: 'free_play', target: 0 });
+	const confirmedSides =() => entriesOf().filter((e) => e.status === 'confirmed' && (isTeam(e) || event.team_size === 1));
 	const sidesConfirmed = () => confirmedSides().length;
 	// The standard draw sheet for a draw of size, seed by place, as
 	// private.tdc_bracket_order makes it: at each doubling each seed beside the
@@ -4908,12 +5116,11 @@
 			// Each score kept as a draft a moment after it is typed (the live draw's
 			// tdc_set_match_override, mode draft: nobody moves until Publish)
 			let timer = null, typing = false;
-			const inputs = {};
-			const saveScore = () => {
+			const saveScore = (home, away) => {
 				clearTimeout(timer);
+				// Past what a score may be (free play's box has no most): said, not kept
+				if (![home, away].every((v) => Number.isInteger(v) && v >= 0 && v <= FRAMES_MAX)) { TDC.status(cardEls.status, 'A score is a whole number from 0 to ' + FRAMES_MAX + '.', ''); return; }
 				timer = setTimeout(() => {
-					const home = Number(inputs.home.value), away = Number(inputs.away.value);
-					if (![home, away].every((v) => Number.isInteger(v) && v >= 0 && v <= FRAMES_MAX)) return;
 					typing = true;
 					TDC.busy(scores, write(cardEls.status, () => call('tdc_set_match_override', { p_match_id: r.match_id, p_home_score: home, p_away_score: away,
 						p_reason: 'Entered on the draw', p_mode: 'draft' })).then((ok) => {
@@ -4924,16 +5131,23 @@
 					}), cardEls.status);
 				}, 600);
 			};
-			['home', 'away'].forEach((side, k) => {
-				const field = div('<label for="mg-mc-' + side + '"></label><input type="number" id="mg-mc-' + side + '" min="0" max="' + FRAMES_MAX + '" step="1" inputmode="numeric">');
-				field.className = 'field';
-				field.querySelector('label').textContent = names[k];
-				const input = field.querySelector('input');
-				input.value = String(r[side]);
-				inputs[side] = input;
-				input.addEventListener('input', saveScore);
-				scores.append(field);
+			// The two number boxes, each with its row of squares beside it (new-ui.md
+			// §4 and §3.2; UV, 6 Dec: "the number box stays"), the shared part
+			// (parts/squares.js): a drag or a tap sets the score, the number over the
+			// finger, the box and the row following each other; both bounded by this
+			// match's own win condition (matchRule), a number it cannot take said on
+			// the card's line and put back. A draft yellow; published, the winner
+			// green and the loser grey; a published score changed is a draft again
+			let shownPublished = !!r.published;
+			const squares = TDCSquares.scores({
+				rule: scoreRule(matchRule(m.rk, m.i)), sides: [{ name: names[0], value: r.home }, { name: names[1], value: r.away }], published: shownPublished,
+				ids: ['mg-mc-home', 'mg-mc-away'], say: (words) => TDC.status(cardEls.status, words || '', ''),
+				onChange: (values) => {
+					if (shownPublished) { shownPublished = false; squares.set({ published: false }); }
+					saveScore(values[0], values[1]);
+				}
 			});
+			scores.append(squares.el);
 			page.append(scores);
 			if (!r.published) {
 				// The lag (who broke first), on the match's own settings
@@ -5294,6 +5508,7 @@
 			fitBracket();
 			paintStates();
 			showFocus();
+			cueTaps();
 		}
 		catch (e) { TDC.error(AREA, 'the match settings could not be drawn.', e, statusEl); }
 	}
@@ -5447,10 +5662,15 @@
 			// tap opening its card for whoever runs it; the QR's for everyone (Q1)
 			const CARDS = { status: statusCard, picture: pictureCard, name: nameCard, series: seriesCard, when: whenCard, venues: venueCard, officials: whoCard, qr: qrCard, code: codeCard, space: detailsCard };
 			await TDCBanner.mount({ list, step: document.getElementById('mg-sport-step'), area: AREA, statusEl, shadows: SHADOWS,
-				onPart: (part) => { if (part === 'qr' || part === 'space' || (RUNS && !viewing)) CARDS[part](); } }, bannerView());
+				onPart: (part) => {
+					if (part === 'qr' || part === 'space' || (RUNS && !viewing)) CARDS[part]();
+					else if (part === 'status' && CAN_RUN && asPlayer && !viewing) asPlayerCard();   // the way back from seeing it as a player
+				} }, bannerView());
 		} catch (e) {
 			TDC.error(AREA, 'the pool table could not be drawn.', e, statusEl);
 		}
+		showSeenAs();
+		showTaps();
 		enterAsWanted();
 		listen();
 		fillRatings();

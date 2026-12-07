@@ -1391,6 +1391,10 @@
 .mg-msg[data-shown] { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity var(--control-reveal) ease, visibility 0s; }
 .mg-msg-q { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.25; }
 .mg-msg-hint { margin: 0; font-size: 0.8rem; line-height: 1.3; color: var(--text-muted); }
+/* On a page's own card a paragraph has a gap under it (forms.css, .tdc-card p),
+   which opened the pill up (7 Dec, found on the tournament page): none here */
+.mg-msg > .mg-msg-q,
+.mg-msg > .mg-msg-hint { margin: 0; }
 .mg-msg-q:empty,
 .mg-msg-hint:empty,
 .mg-msg-row:empty { display: none; }
@@ -1794,3 +1798,31 @@
 .mg-person-row-now { flex: none; color: var(--text-muted); font-size: 0.9rem; }
 .mg-person-row svg { flex: none; width: 0.75rem; height: 0.75rem; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 :is(.tdc-card, .cc) button.mg-person-row:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+
+/* ── The new parts on the tournament page (new-ui.md §4; 7 Dec) ── */
+
+/* The places over the players (competition.js, placesMeter), and at the head
+   of the Interested and Confirmed cards */
+.mg-entities > .mg-sq-meter.mg-places { margin-bottom: var(--space-4); }   /* over the meter's own margin as a button */
+.mg-places-head { margin-bottom: var(--space-4); }
+
+/* What can be tapped, shown once (new-ui.md §7 item 5; competition.js,
+   showTaps): for whoever runs a page, each part that opens a card shows a
+   green outline that pulses once as the page opens. With less motion (the
+   phone's setting, or the site's: .is-still) it stands for the same time and
+   goes. The time is the script's CUE_MS. */
+.mg-tap-cue { outline: 2px solid transparent; outline-offset: 2px; animation: mg-tap-cue 1.6s ease-in-out 1 both; }
+.mg-tap-cue.is-still { animation: none; outline-color: var(--color-primary); }
+@keyframes mg-tap-cue {
+	0%, 100% { outline-color: transparent; }
+	40%, 60% { outline-color: var(--color-primary); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.mg-tap-cue { animation: none; outline-color: var(--color-primary); }
+}
+
+/* See it as a player (the Status card's switch, under a grey line; and the
+   pill over the page while it is on, which takes no room when it is off) */
+.mg-as-player { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--text-muted); }
+.mg-seen-as { margin: 0 auto var(--space-4); }
+.mg-seen-as[hidden] { display: none; }

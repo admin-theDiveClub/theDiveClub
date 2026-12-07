@@ -23,6 +23,7 @@ extraScripts:
   - /scripts/parts/banner.js
   - /scripts/rules-doc.js
   - /scripts/parts/rules-sheet.js
+  - /scripts/parts/squares.js
   - /scripts/parts/rule-tree.js
   - /scripts/competition.js
 ---
@@ -46,6 +47,9 @@ extraScripts:
 <div class="tdc-card mg-page mg-create">
 	<h1 class="visually-hidden" id="cp-title">Tournament</h1>   <!-- the banner shows the name; kept for screen readers -->
 	<div class="status" id="mg-status" role="status"></div>
+	<!-- For whoever runs it, while they see it as a player (the Status card's
+	     switch): a pill saying so, with the way back. Hidden for everyone else -->
+	<div class="mg-seen-as" id="mg-seen-as" hidden></div>
 
 	<section class="mg-step" id="mg-sport-step" aria-label="The tournament" hidden>
 		<div class="mg-sports" id="mg-sports"></div>

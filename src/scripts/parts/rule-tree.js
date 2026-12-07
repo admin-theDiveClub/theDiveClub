@@ -35,11 +35,18 @@
 // TDCMatchDef keys, changes it as it is tapped, and is read on Save:
 //   breaksWhole(st)   Breaks with Who breaks next as choice buttons under
 //                     Record who breaks, and B&F needs the breaker under B&F
-//   timing(st)        Timing with the match clock over When time runs out,
-//                     then the shot clock over its numbers
+//   timing(st, { clock })   Timing with the match clock over When time runs
+//                     out, then the shot clock over its numbers. clock: for a
+//                     card that sets the match clock with a control of its own
+//                     (the tournament page's Win condition card, where a timed
+//                     match's minutes sit over its frames): () => the minutes
+//                     now, 0 for none; the top card then shows them and is not
+//                     a box, and the page calls the tree's tdcPaint() when
+//                     they change
 //   approval(st)      Referee at every match, Scores entered by as a ladder of
 //                     squares, Approval as four drawn choices, the dispute
-//                     window as chips while the approval has one
+//                     window as chips while the approval has one (a window
+//                     kept as another number of hours is a chip of its own)
 //   lineups(st, { onRotation })   the lineup cutoff as chips, Frames in strict
 //                     order, and Who meets whom, which opens its own screen
 //   rotation(st, { onChange })    that screen: the rotation grid, two cells
@@ -265,20 +272,33 @@ const TDCRuleTree = (() => {
 	// shotRules. st: max_match_minutes, on_time_expiry, shot_clock_enabled and
 	// the shot clock's four numbers
 	const CLOCK_KEYS = ['max_match_minutes'];
-	function timing(st) {
-		const clock = numberCard(st, 'max_match_minutes');
-		clock.querySelector('.mg-break-num-name').textContent = 'Match clock (minutes)';
+	function timing(st, { clock: outside } = {}) {
+		// The match clock: its own number box; or, where the card sets it with a
+		// control of its own (outside), a card that only shows it, as the
+		// Lineups tree's team size
+		let clock;
+		if (outside) {
+			clock = node('div', 'mg-break');
+			clock.dataset.key = 'max_match_minutes';
+		} else {
+			clock = numberCard(st, 'max_match_minutes');
+			clock.querySelector('.mg-break-num-name').textContent = 'Match clock (minutes)';
+		}
 		const box = levels('Timing', [
 			{ top: clock },
 			{ row: Object.entries(TDCMatchDef.TIME_EXPIRY).map(([value, words]) => treeButton('te:' + value, words, 'When time runs out: ' + words)) },
 			{ top: treeButton('shot_clock_enabled', 'Shot clock') },
 			{ row: SHOT_KEYS.map((k) => numberCard(st, k)) }
 		]);
-		const timed = () => Number(st.max_match_minutes) > 0;
+		const minutes = () => Number(outside ? outside() : st.max_match_minutes) || 0;
+		const timed = () => minutes() > 0;
 		const isOn = (k) => (k === 'max_match_minutes' ? timed() : k.startsWith('te:') ? timed() && k === 'te:' + st.on_time_expiry : !!st.shot_clock_enabled);
 		const open = (k) => k === 'max_match_minutes' || k === 'shot_clock_enabled' || (k.startsWith('te:') ? timed() : !!st.shot_clock_enabled);
-		const paint = () => treePaint(box, isOn, open);
-		clock.querySelector('input').addEventListener('input', paint);
+		const paint = () => {
+			if (outside) clock.textContent = timed() ? 'Match clock · ' + minutes() + 'm' : 'No match clock';
+			treePaint(box, isOn, open);
+		};
+		if (!outside) clock.querySelector('input').addEventListener('input', paint);
 		box.addEventListener('click', (e) => {
 			const b = e.target.closest('button.mg-break');
 			if (!b || b.disabled) return;
@@ -287,7 +307,7 @@ const TDCRuleTree = (() => {
 			paint();
 		});
 		paint();
-		return box;
+		return Object.assign(box, { tdcPaint: paint });
 	}
 	const timingWrong = (st) => numbersWrong(st, CLOCK_KEYS) || (st.shot_clock_enabled ? shotWrong(st) : null);
 
@@ -321,7 +341,16 @@ const TDCRuleTree = (() => {
 		if (typeof TDCSquares === 'undefined') throw new Error('the approval tree needs the squares (parts/squares.js) loaded before it.');
 		const steps = LADDER.map(([key, words]) => ({ key, words }));
 		const ladder = TDCSquares.ladder({ label: 'Scores entered by', steps, value: st.score_entry_mode, onChange: (key) => { st.score_entry_mode = key; } });
-		const windows = choices(WINDOW_CHIPS, true);
+		// A window kept as another number of hours (the setting takes any whole
+		// number up to 336) is a chip of its own, in its place among them, so what
+		// is kept always shows and is never changed by opening the card (Claude's,
+		// 7 Dec: new-ui.md §9, P1's question for P2)
+		const chips = WINDOW_CHIPS.slice(), kept = Number(st.dispute_window_hours);
+		if (Number.isInteger(kept) && kept >= 0 && !chips.some(([h]) => h === kept)) {
+			chips.push([kept, kept >= 72 && kept % 24 === 0 ? (kept / 24) + ' days' : kept + 'h', kept === 1 ? '1 hour' : kept + ' hours']);
+			chips.sort((a, b) => a[0] - b[0]);
+		}
+		const windows = choices(chips, true);
 		const box = levels('Approval', [
 			{ top: treeButton('referee_required', 'Referee at every match', 'Referee required') },
 			{ wide: wideCard('score_entry_mode', 'Scores entered by', ladder.el) },

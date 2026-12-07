@@ -21,7 +21,9 @@
 // { name, goto: path } (another address, opened as the first was),
 // { name, shot: true } (shot: 'full' for the whole page; shot: { of: selector }
 // for one element alone, wherever on the page it is, without scrolling to
-// it), { name, wait: ms }, { name, dump: 'js' } (what it returns, an object,
+// it; not on a page with the pool-table banner open, where the viewport
+// resized for such a picture sets off docs/STATUS.md §1a TP1),
+// { name, wait: ms }, { name, dump: 'js' } (what it returns, an object,
 // kept as JSON beside the screenshots: an element's computed styles, say, for
 // compare.mjs to hold exactly between two runs);
 // any step may add expectError: true. A page file's state: '<name>' starts the
