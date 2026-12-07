@@ -5,7 +5,7 @@
 // exception, any failed request the browser reports as an error, and any
 // "TDC (Error)" shown on the page, unless a step says it expects one.
 //
-//   node tools/page-check/check.mjs <page> [--as director,player,signed-out]
+//   node tools/page-check/check.mjs <page> [--as director,owner,player,signed-out]
 //        [--widths 420,1280] [--no-build] [--still] [--site <built site>]
 //
 // <page> is a file in tools/page-check/pages/ (its header says what it covers).
@@ -218,7 +218,9 @@ async function run(cdp, visitor, width) {
 		let stored = '';
 		if (visitor !== 'signed-out') {
 			step = 'sign in as ' + visitor;
-			const who = visitor === 'director' ? seed.director : seed.players[0];
+			// director, owner (a venue's owner who runs nothing yet: the only one who may make a league), or the first player
+			const who = visitor === 'director' ? seed.director : visitor === 'owner' ? seed.owner : seed.players[0];
+			if (!who) throw new Error('the seed has no ' + visitor + ': run node tools/page-check/seed.mjs again');
 			const res = await fetch(env.url + '/auth/v1/token?grant_type=password', {
 				method: 'POST', headers: { apikey: env.publishable, 'Content-Type': 'application/json' },
 				body: JSON.stringify({ email: who.email, password: who.password })

@@ -28,6 +28,7 @@ extraScripts:
   - /scripts/parts/time.js
   - /scripts/parts/person.js
   - /scripts/parts/league-rules-sheet.js
+  - /scripts/league-sessions.js
   - /scripts/competition.js
 ---
 {% comment %}
@@ -67,6 +68,13 @@ extraScripts:
 		<div class="mg-rules" id="mg-rules"></div>
 	</section>
 
+	<!-- A league season's nights, a square each (TDCTime.nightStrip; new-ui.md
+	     §3.3): a tap chooses the night whose matches the draw shows, a second
+	     tap opens the night's card for whoever runs it. Hidden on a tournament
+	     and on a season with no nights yet -->
+	<section class="mg-step mg-nights-step" id="mg-nights-step" aria-label="The season's nights" hidden>
+		<div id="mg-nights"></div>
+	</section>
 	<!-- The players: Interested and Confirmed side by side, the entry button
 	     over them; standings once it is under way -->
 	<section class="mg-step" id="mg-entities-step" aria-label="Players" hidden>

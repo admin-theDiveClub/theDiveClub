@@ -109,8 +109,12 @@ const bannerSteps = (visitor) => [
 		if (!/^L-[A-Z0-9]+$/.test($('.mg-sport.is-banner .mg-code').textContent)) return 'the code is ' + $('.mg-sport.is-banner .mg-code').textContent;
 		if (document.title.indexOf('Page check singles') !== 0) return 'the tab is titled ' + document.title;
 		return null;`),
-	step('no draw and no tables yet, and the tiles', `
-		if ($('#mg-matches-step').getClientRects().length || $('#mg-tables-step').getClientRects().length) return 'the draw or the tables show on a league season';
+	// The nights and their matches are competition-nights.mjs's (P4): here a season with no schedule yet
+	step('no schedule yet, said where the matches will be, and the tiles', `
+		const m = await until(() => /No schedule yet|The schedule has not been made yet/.test($('#mg-matches').textContent) && $('#mg-matches').textContent);
+		if (!m) return 'where the matches will be says ' + $('#mg-matches').textContent.slice(0, 120);
+		if ($('#mg-matches .mg-match')) return 'a match shows on a season with no schedule';
+		if (${visitor === 'director' ? 'false' : 'true'} && (/Tap here/.test(m) || $('#mg-tables-step').getClientRects().length)) return 'somebody who does not run it is offered the schedule or the tables';
 		const t = (k) => $('#mg-rules .mg-rule[data-rule=' + k + ']').textContent;
 		if (!/Fixtures set in advance/.test(t('format'))) return 'the Format tile says ' + t('format');
 		if (!/1 vs 1/.test(t('team'))) return 'the Team size tile says ' + t('team');

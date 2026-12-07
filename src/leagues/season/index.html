@@ -1,80 +1,35 @@
 ---
-layout: layout.html
 title: League Season
-description: "A league season: the league, its fixtures, and for the people running it, running it and its settings."
-extraStyles:
-  - /stylesheets/league.css
-  - /stylesheets/league-join.css
-  - /stylesheets/banner-table.css
-  - /stylesheets/live-match.css
-  - /stylesheets/player-star.css
-extraScripts:
-  - /scripts/player-star.js
-  - /scripts/live-match.js
-  - /scripts/banner-table.js
-  - /scripts/match-settings.js
-  - /scripts/league-nav.js
-  - /scripts/team-ask.js
-  - /scripts/league-season.js
-  - /scripts/league-sessions.js
-  - /scripts/league-fixtures.js
-  - /scripts/league-standings-def.js
-  - /scripts/league-standings.js
-  - /scripts/league-manage.js
-  - /scripts/league-standings-edit.js
-  - /scripts/rules-doc.js
-  - /scripts/league-rules.js
-  - /scripts/venue-picker.js
-  - /scripts/short-code-field.js
-  - /scripts/league-settings.js
+permalink: /leagues/season/index.html
 ---
 {% comment %}
-	A league season's one page (UV, 29 Oct), and since 10 Nov the one a director
-	shares: the join page was folded into its Season tab. Standings, Fixtures, Season
-	and Rules as tabs that switch in place (league-nav.js), with Run it, Schedule and
-	Settings in a second pill for whoever runs it, at
-	/leagues/season/?s=<league season id>&tab=<fixtures|season|rules|manage|schedule|settings>.
-	No &tab= opens Standings (UV, 18 Nov); &team= with no &tab= opens Season.
-	Each tab's panel is its own include in _includes/league/, written as the
-	page it used to be, and each panel's script starts the first time its tab
-	is opened. The ids the old pages shared are prefixed in the panels that
-	had them (fx-, mg-, st-); Season keeps its own.
-
-	The old addresses forward here: /leagues/fixtures/, /leagues/manage/ and
-	/leagues/settings/ (links, bookmarks, and the notification that says the
-	fixtures are out).
+	The old league season address (and its tabs: Standings, Fixtures, Season,
+	Rules, Run it, Schedule, Settings), kept for links, bookmarks, QR codes and
+	notifications already sent. Since 7 Dec it forwards to the league's page,
+	/competition/?c=<season id> (docs/design/new-ui.md §5.5: every old league
+	address forwards with the same id, as the tournaments' did on 5 Dec), or
+	to the list with no id. &k=league tells the page to say "league" where the
+	season is gone or not visible. The tab and &team= are dropped: the page
+	holds everything on one screen, and a team's own part is P5's.
 {% endcomment %}
-
-<!-- Your live match in this league (UV, 18 Nov; live-match.js): above the page's card, on every tab -->
-<div class="league-live live-cards" id="league-live" role="region" aria-label="Your match" hidden></div>
-<!-- Join this league (UV, 24 Nov; live-match.js): for somebody not in it, while it is Taking entries; the Standings tab only (live-match.css) -->
-<div class="league-live live-cards league-join" id="league-join" role="region" aria-label="Join this league" hidden></div>
-
-<div class="tdc-card wide">
-	<nav class="league-nav" id="league-nav" data-page="season" hidden></nav>
-	<nav class="league-nav league-nav-admin" id="league-nav-admin" hidden></nav>
-
-	<div class="league-panel" data-tab="season" data-title="League Season" hidden>
-{% include "league/season.html" %}
-	</div>
-
-	<div class="league-panel" data-tab="fixtures" data-title="Fixtures" hidden>
-{% include "league/fixtures.html" %}
-	</div>
-
-	<div class="league-panel" data-tab="standings" data-title="Standings" hidden>
-{% include "league/standings.html" %}
-	</div>
-
-	<div class="league-panel" data-tab="rules" data-title="League Rules" hidden>
-{% include "league/rules.html" %}
-	</div>
-
-	<div class="league-panel" data-tab="manage" data-title="Run a League" hidden>
-{% include "league/manage.html" %}
-	</div>
-
-	<div class="league-panel" data-tab="settings" data-title="League Settings" hidden>
-{% include "league/settings.html" %}
-	</div>
-</div>
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#202020">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<!-- The light theme's bar for the moment this page shows (prefs.js does it on every other page; #f4e8d2 is the light --bg-base) -->
+	<script>try { if (localStorage.getItem('tdc.theme') === 'light') { document.querySelector('meta[name="theme-color"]').content = '#f4e8d2'; document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default'; } } catch (e) {}</script>
+	<title>League Season — The Dive Club</title>
+	<script>
+		(() => {
+			const s = new URLSearchParams(location.search).get('s');
+			location.replace(s ? '/competition/?c=' + encodeURIComponent(s) + '&k=league' : '/leagues/');
+		})();
+	</script>
+</head>
+<body>
+	<p><a href="/leagues/">The league has moved to its new page.</a></p>
+</body>
+</html>

@@ -58,6 +58,8 @@ The full list is `DATA` in the module, which the page will show. A test checks t
 
 **A league season on the tournament page (7 Dec; migration `20261207110424`):** nothing added: a season's notes (`tbl_competitions.notes`) and its schedule settings (`tbl_competitions.schedule`) are settings, not something a player does.
 
+**A league's nights (7 Dec; migration `20261207140411`):** nothing added (Claude's call): a night's own rules (`tbl_stages.rules`) and the season's tables (`schedule.tables`, `tables_per_match`) are settings. A director's published score for a league match is the record a tournament's already is (`tbl_match_result_override`); it names no frames to a player, so nobody's frame numbers change, and the league's standings alone count it.
+
 **Using the app (13 Nov; migration `20261113164109_player_devices`):** `me.profile.uses_app` (has opened the installed app on any device) and `me.profile.app_days` (the days they did) are in `DATA` and `fillPerson`. They will be read from `tbl_player_devices`: any row with `installed` true, and the sum of those rows' `days_seen`. Recording started with that migration and nothing before it can be recovered. No formula uses them yet, and the real read is not built.
 
 **League fixtures by hand and tournament matches off the draw (30 Nov; migrations `20261130130417`, `20261130132015`):** nothing added: a match's tournament link and the round it came off are bookkeeping for the director, not something a player does (Claude's call).

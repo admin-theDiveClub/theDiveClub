@@ -29,6 +29,11 @@
 //   league_past_season_id   the earlier season, finished
 //   team_league_season_id   "Page check teams …", a team league's season with
 //                       Player 01 and 02 in it, on no team (Away and Suspend)
+//   nights_season_id    "Page check nights …", a second singles league's
+//                       season for the nights (P4): Player 01 to 06 in it,
+//                       running, The Dive Club, first night today at 19:30
+//   owner               an account that owns a venue no check uses and runs
+//                       nothing: the one who may make a league (--as owner)
 // The director is made an admin of the two venues first, straight in the
 // local database (docker exec … psql, as postgres: a venue's staff is set by
 // migrations, not by a function). Each step 1 to 13 of
@@ -180,8 +185,30 @@ const teamSeason = await rpc('tdc_create_league_season', { p_league_id: teamLeag
 if (typeof teamSeason !== 'string') throw new Error('the team league was not made: ' + JSON.stringify([teamLeague, teamSeason]));
 for (const p of players.slice(0, 2)) await rpc('tdc_add_league_entrant', { p_league_season_id: teamSeason, p_player_id: p.player_id, p_status: 'active' });
 
+// A second singles league for the nights (pages/competition-nights.mjs, P4):
+// six players in it, The Dive Club, running, its first night today (the night
+// of the week is today's, at 19:30), visible to the public. The check makes
+// its schedule on the page and runs a night; nothing else writes to it
+const nightLeague = await rpc('tdc_create_league', { p_name: 'Page check nights ' + stamp, p_venue_id: null,
+	p_rules: Object.assign({}, defaultRules('LEAGUE_DEFAULT_RULES'), { team_size: 1, win_condition_type: 'race_to', win_condition_target: 5, draws_allowed: false }) });
+const nightSeason = await rpc('tdc_create_league_season', { p_league_id: nightLeague, p_name: 'Nights', p_season_name: 'Page check nights ' + stamp, p_starts_on: day(0), p_ends_on: day(70), p_max_reserves: 0 });
+if (typeof nightSeason !== 'string') throw new Error('the nights league was not made: ' + JSON.stringify([nightLeague, nightSeason]));
+await rpc('tdc_set_league_season_venues', { p_league_season_id: nightSeason, p_venue_ids: [venues[0]] });
+await rpc('tdc_update_league_season', { p_league_season_id: nightSeason, p_is_listed: true });
+for (const p of players.slice(0, 6)) await rpc('tdc_add_league_entrant', { p_league_season_id: nightSeason, p_player_id: p.player_id, p_status: 'active' });
+await rpc('tdc_set_league_season_schedule', { p_league_season_id: nightSeason, p_schedule: { weekday: (new Date().getDay() + 6) % 7, time: '19:30' } });
+await rpc('tdc_set_league_season_status', { p_league_season_id: nightSeason, p_status: 'running' });
+
+// A venue's owner who runs nothing yet (pages/leagues-forward.mjs, P4): only a
+// venue's owner may make a league (TDC.canCreateCompetitions; UV, 27 Nov), and
+// the director above is an admin. Owner of a venue no check uses, so nothing
+// else on any page changes
+const owner = await account('owner@page-check.local', 'Page Check Owner', 'Page', 'Owner');
+sql("insert into public.tbl_venue_staff (venue_id, user_id, role) select id, '" + owner.user_id + "'::uuid, 'owner' from public.tbl_venues where name = 'Billiard Café (Rivonia)' on conflict (venue_id, user_id) do nothing");
+if (sql("select count(*) from public.tbl_venue_staff where user_id = '" + owner.user_id + "'::uuid and role = 'owner'") !== '1') throw new Error('the owner account was not made an owner: the local database has no Billiard Café (Rivonia).');
+
 const strip = ({ token, ...a }) => a;   // tokens expire; check.mjs signs in itself
 mkdirSync(OUT, { recursive: true });
 writeFileSync(SEED_FILE, JSON.stringify({ made: new Date().toISOString(), tournament_id: tournament, full_tournament_id: full, match_lag_id: matchLag, match_schedule_id: matchSchedule,
-	league_id: league, league_season_id: season, league_past_season_id: pastSeason, team_league_season_id: teamSeason, league_extras: extras.map(strip), director: strip(director), players: players.map(strip) }, null, '\t') + '\n');
+	league_id: league, league_season_id: season, league_past_season_id: pastSeason, team_league_season_id: teamSeason, nights_league_id: nightLeague, nights_season_id: nightSeason, league_extras: extras.map(strip), director: strip(director), owner: strip(owner), players: players.map(strip) }, null, '\t') + '\n');
 console.log('Seeded the local copy: ' + COUNT + ' players confirmed in "Page check ' + stamp + '" (' + tournament + '), and "Page check full ' + stamp + '" (' + full + '); a singles league, "Page check singles ' + stamp + '", its season ' + season + '. Accounts and ids in ' + SEED_FILE);

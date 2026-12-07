@@ -3,9 +3,10 @@ title: Run a League
 permalink: /leagues/manage/index.html
 ---
 {% comment %}
-	Run a League is a tab of the league's one page since 29 Oct (UV). This
-	address is kept for links, bookmarks and notifications already sent, and
-	forwards to the tab with everything else in the address kept.
+	The old Run a League address, kept for links and bookmarks. Since 7 Dec it
+	forwards to the league's page, /competition/?c=<season id>
+	(docs/design/new-ui.md §5.5), where whoever runs it does so in place, or
+	to the list with no id.
 {% endcomment %}
 <!doctype html>
 <html lang="en">
@@ -19,14 +20,12 @@ permalink: /leagues/manage/index.html
 	<title>Run a League — The Dive Club</title>
 	<script>
 		(() => {
-			const u = new URL('/leagues/season/', location.origin);
-			new URLSearchParams(location.search).forEach((v, k) => u.searchParams.set(k, v));
-			u.searchParams.set('tab', 'manage');
-			location.replace(u);
+			const s = new URLSearchParams(location.search).get('s');
+			location.replace(s ? '/competition/?c=' + encodeURIComponent(s) + '&k=league' : '/leagues/');
 		})();
 	</script>
 </head>
 <body>
-	<p><a href="/leagues/season/?tab=manage">Run a League has moved to the league's page.</a></p>
+	<p><a href="/leagues/">Run a League has moved to the league's page.</a></p>
 </body>
 </html>

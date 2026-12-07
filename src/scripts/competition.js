@@ -52,7 +52,11 @@
 	// view's own word for it (series.called). Its reads and writes are the
 	// league's own functions (below, "A league season"); every part not named
 	// there is the tournament's, as it is
-	let LEAGUE = false;
+	// A league not made yet (/leagues/new/ forwards to ?new=league; 7 Dec): the
+	// blank page in a league's words, its name's first Save making the league
+	// and its first season (createLeague)
+	const NEW_LEAGUE = !CID && new URLSearchParams(location.search).get('new') === 'league';
+	let LEAGUE = NEW_LEAGUE;
 	const what = () => (LEAGUE ? 'league' : 'tournament');
 	// See it as a player (docs/design/new-ui.md §4, §7 item 5; 7 Dec): for
 	// whoever runs it, a switch on the Status card that turns their controls
@@ -113,7 +117,7 @@
 	const ENTRY_MODE_DB = { director_only: 'td_only', interested: 'interested', self_confirm: 'self_confirm' };
 	// The tournament read whole into event; false when there is none for this visitor
 	async function load() {
-		if (!CID) { RUNS = SIGNED_IN; return true; }
+		if (!CID) { RUNS = SIGNED_IN; if (NEW_LEAGUE) freshLeague(); return true; }
 		const v = must(await rpc('tdc_competition_view', { p_competition_id: CID }), 'the tournament');
 		if (!v) return false;
 		VIEW = v;
@@ -404,8 +408,9 @@
 		TDCBanner.draw(bannerView());
 		showNotes();
 		if (event.name) document.title = event.name + ' — The Dive Club';
+		else if (LEAGUE) document.title = 'New league — The Dive Club';   // the page's own title says Tournament
 		const title = document.getElementById('cp-title');
-		if (title) title.textContent = event.name || 'New tournament';
+		if (title) title.textContent = event.name || 'New ' + what();
 		// Under way (or finished), the players become standings (UV, 4 Dec: "When
 		// an \"event\" is marked as \"started\", we should convert the players
 		// section to standings rather than hiding the section completely"); drawn
@@ -526,7 +531,8 @@
 	async function createWith(changes, statusTo) {
 		if (!SIGNED_IN) { TDC.requireSession(AREA); return false; }
 		const want = Object.assign({}, event, changes);
-		if (!want.name || want.name.trim().length < 2) { TDC.status(statusTo, 'Give the tournament a name first: saving it creates it.', ''); return false; }
+		if (!want.name || want.name.trim().length < 2) { TDC.status(statusTo, 'Give the ' + what() + ' a name first: saving it creates it.', ''); return false; }
+		if (LEAGUE) return createLeague(want, statusTo);
 		try {
 			const rules = Object.assign({}, DR, { discipline: want.discipline, win_condition_type: want.win_type, win_condition_target: want.target,
 				max_match_minutes: want.win_type === 'timed' ? want.minutes : 0 });
@@ -696,6 +702,7 @@
 		shownStandings = null;
 		try { drawRules(); } catch (e) { TDC.error(AREA, 'the win condition, discipline and format could not be drawn.', e, statusEl); }
 		try { drawEntities(); } catch (e) { TDC.error(AREA, 'the players and teams could not be drawn.', e, statusEl); }
+		try { drawNights(); } catch (e) { TDC.error(AREA, 'the season’s nights could not be drawn.', e, statusEl); }
 		try { drawPic(); drawDetails(); } catch (e) { TDC.error(AREA, 'the banner could not be drawn.', e, statusEl); }
 		drawViewing();
 		tellDrawn();
@@ -1861,7 +1868,7 @@
 	// pair's may be empty and reads "Alice & Bob")
 	const entryName = (e) => (!isTeam(e) ? e.display_name : e.name || (e.members.length ? e.members.map((m) => m.display_name).join(' & ') : teamWord()));
 	const listOf = (status) => entriesOf().filter((e) => e.status === status);
-	const entryByKey = (key) => entriesOf().find((e) => e.key === key) || null;
+	const entryByKey = (key) => entriesOf().find((e) => e.key === key) || (LEAGUE && LG.sides && LG.sides.get(key)) || null;   // a league fixture's side on no list: a team by its name (layLeague)
 	// Players waiting for a team: those entered alone while there are teams
 	const waitingPlayers = () => entriesOf().filter((e) => !isTeam(e) && e.status !== 'withdrawn');
 	// The entries with one change made, for commit
@@ -3552,8 +3559,12 @@
 		if (shared) { const w = ruleWords(shared); b.append(node('span', 'mg-round-said', w.main + (w.more ? ' · ' + w.more : ''))); }
 		b.type = 'button';
 		b.dataset.noDots = '';   // a tap waits on nothing
-		b.setAttribute('aria-label', name + ': ' + ruleSaid(roundRule(rk)) + '. Set the whole round');
-		b.addEventListener('click', () => ruleCard(name, roundRule(rk), ruleOfEvent(), (r) => keepRule('round_rules', rk, r, ruleOfEvent()), roundMatches(rk)));
+		b.setAttribute('aria-label', name + ': ' + ruleSaid(roundRule(rk)) + (LEAGUE ? '. Open the night' : '. Set the whole round'));
+		// A league night's heading opens the night's card: its own rules are there
+		b.addEventListener('click', () => {
+			if (LEAGUE) { if (RUNS && !viewing) nightCard(chosenNight); return; }
+			ruleCard(name, roundRule(rk), ruleOfEvent(), (r) => keepRule('round_rules', rk, r, ruleOfEvent()), roundMatches(rk));
+		});
 		return b;
 	}
 	// A round's matches added by hand, in its card (UV, 4 Dec: "adding/managing
@@ -3950,7 +3961,7 @@
 		return pools;
 	}
 	const LETTER = (i) => String.fromCharCode(65 + i);
-	const tablePrefix = () => (isGroups() ? 'g' : 'r');
+	const tablePrefix = () => (LEAGUE ? 'n' : isGroups() ? 'g' : 'r');   // a league's nights are keyed n<round>
 	// A table format's matches: each group's rounds by the circle method, a
 	// round's matches running on across the groups (as the live positions do),
 	// keyed g<round>-<n> for groups and r<round>-<n> for a round robin, so a
@@ -4627,8 +4638,10 @@
 		return Number.isInteger(a) ? a : null;
 	}
 	// Who has each table now: a match being played first, then one ready
+	// The matches the tables are shared between: a tournament's draw; a league's chosen night
+	const tableMatches = () => (LEAGUE ? nightMks(chosenNight) : [...SRC.keys()]);
 	function tableUse() {
-		const use = new Map(), keys = [...SRC.keys()].filter(holdsTable);
+		const use = new Map(), keys = tableMatches().filter(holdsTable);
 		for (const pass of [true, false]) for (const mk of keys) {
 			if (playingMatch(mk) !== pass) continue;
 			const t = tableOf(mk);
@@ -4644,7 +4657,7 @@
 	// the tables are handed out as before (tableUse)
 	function tableBusy() {
 		const busy = new Map();
-		for (const mk of SRC.keys()) {
+		for (const mk of tableMatches()) {
 			if (!playingMatch(mk)) continue;
 			const t = tableOf(mk);
 			if (t != null && !busy.has(t)) busy.set(t, mk);
@@ -4681,6 +4694,7 @@
 	function setTable(mk, n, statusTo) {
 		const f = FIX.get(mk);
 		if (!f) return Promise.resolve(false);
+		if (LEAGUE) return leagueSetTable(mk, n, statusTo);
 		if (n !== 'auto' && n !== 'none' && !(event.venues || []).length) {
 			TDC.status(statusTo, 'Tables belong to a venue, and this tournament is not played at one yet. Set where it is played first.', '');
 			return Promise.resolve(false);
@@ -4748,7 +4762,7 @@
 	}
 	function tablesPage(only) {
 		const page = div(''), list = only ? [only] : tablesOf(), use = tableBusy();
-		const ready = [...SRC.keys()].filter(tableable);
+		const ready = tableMatches().filter(tableable);
 		const state = (mk) => (playingMatch(mk) ? ' (playing)' : finishedMatch(mk) ? ' (played)' : '');
 		if (!list.length) page.append(node('p', 'mg-run-line', 'No tables in use yet.'));
 		for (const n of list) {
@@ -4775,17 +4789,29 @@
 		return page;
 	}
 	function tablesInUsePage() {
+		// A league's (7 Dec): the season's own, kept with its schedule settings,
+		// with how many tables Make the schedule gives a match
 		const page = div('<div class="field"><label for="mg-tables">Tables in use</label><input type="text" id="mg-tables" inputmode="numeric" autocomplete="off" placeholder="1-8">' +
-			'<div class="hint">At the first venue listed, as 1-8 or 1-6, 9. Each match is given the first free table once both its players are known.</div></div>');
-		const tablesIn = page.querySelector('#mg-tables');
+			'<div class="hint">' + (LEAGUE ? 'At the season’s venue, as 1-8 or 1-6, 9. Make the schedule gives each match its tables from these; one match’s table is changed on its card.'
+				: 'At the first venue listed, as 1-8 or 1-6, 9. Each match is given the first free table once both its players are known.') + '</div></div>' +
+			(LEAGUE ? '<div class="field"><label for="mg-tables-per">Tables a match</label><input type="number" id="mg-tables-per" inputmode="numeric" min="0" max="20" step="1">' +
+				'<div class="hint">How many tables Make the schedule gives each match: 0 for none.</div></div>' : ''));
+		const tablesIn = page.querySelector('#mg-tables'), perIn = page.querySelector('#mg-tables-per');
 		tablesIn.value = formatTables(tablesOf());
+		if (perIn) perIn.value = String(event.tables_per_match || 0);
 		const back = () => turnCard('Tables', tablesPage(), -1);
 		page.tdcBack = back;
 		page.tdcSave = () => {
 			const t = parseTables(tablesIn.value);
 			if (t.error) { TDC.status(cardEls.status, t.error, ''); return false; }
-			if (t.list.length && !event.venues.length) { TDC.status(cardEls.status, 'Tables belong to a venue, and this tournament is not played at one yet. Choose where it is played on the Venues card first.', ''); return false; }
-			return commit({ tables: t.list }, cardEls.status).then((ok) => {
+			if (t.list.length && !event.venues.length) { TDC.status(cardEls.status, 'Tables belong to a venue, and this ' + what() + ' is not played at one yet. Choose where it is played on the Venues card first.', ''); return false; }
+			const changes = { tables: t.list };
+			if (perIn) {
+				const per = Number(perIn.value);
+				if (perIn.value.trim() === '' || !Number.isInteger(per) || per < 0 || per > 20) { TDC.status(cardEls.status, 'Tables a match is a whole number from 0 to 20.', ''); return false; }
+				changes.tables_per_match = per;
+			}
+			return commit(changes, cardEls.status).then((ok) => {
 				if (!ok) return false;
 				back();
 				TDC.status(cardEls.status, 'Tables in use saved.', 'success');
@@ -4825,7 +4851,7 @@
 			if (mk) b.addEventListener('click', () => { if (!mayTables()) matchCard(mk); });   // whoever may set them: the card's tap, the Tables card
 			row.append(b);
 		}
-		const waiting = [...SRC.keys()].filter((mk) => holdsTable(mk) && tableSet()[mk] !== 'none' && (tableOf(mk) == null || held.get(tableOf(mk)) !== mk)).length;
+		const waiting = tableMatches().filter((mk) => holdsTable(mk) && tableSet()[mk] !== 'none' && (tableOf(mk) == null || held.get(tableOf(mk)) !== mk)).length;
 		const free = list.filter((n) => !use.has(n));
 		box.append(node('h3', 'mg-entity-head mg-tables-head', 'Tables'), row, node('p', 'hint mg-tables-line', 'Free now: ' + (free.length ? formatTables(free) : 'none') + ' · Waiting for a table: ' + waiting));
 		return box;
@@ -4999,6 +5025,7 @@
 	// kept off the draw (the live Clear draw: nothing is deleted).
 	function runCard() {
 		if (!RUNS || viewing) return;
+		if (LEAGUE) { leagueRunCard(); return; }
 		const c = sidesConfirmed(), body = div(''), drawn = placesNow();
 		const line = (t) => body.append(node('p', 'mg-run-line', t));
 		const fill = async () => {
@@ -5148,6 +5175,7 @@
 		openCard(m.title, matchPage(mk), null);
 	}
 	function matchPage(mk) {
+		if (LEAGUE) return leagueMatchPage(mk);   // a league fixture's: the same card, the league's own writes
 		const m = SRC.get(mk), f = FIX.get(mk), sd = sidesOf(mk), page = div('');
 		let r = resultOf(mk, sd);
 		page.className = 'mg-mc';
@@ -5409,6 +5437,7 @@
 	}
 	async function dropOn(from, to) {
 		if (!RUNS || viewing) return;
+		if (LEAGUE) { await leagueDropOn(from, to); return; }
 		if (to.dataset.table) { setTable(from.dataset.mk, Number(to.dataset.table), statusEl); return; }   // a match put on a table (UV, 4 Dec)
 		const A = from.dataset.mk, ja = Number(from.dataset.slot), B = to.dataset.mk, jb = Number(to.dataset.slot);
 		const fa = FIX.get(A), fb = FIX.get(B), ma = SRC.get(A), mb = SRC.get(B);
@@ -5466,6 +5495,8 @@
 			const hit = document.elementFromPoint(x, y);
 			const table = hit && hit.closest('#mg-table-list .mg-table-box');   // a match onto a table
 			if (table) return drag.row.dataset.mk ? table : null;
+			const night = LEAGUE && hit && hit.closest('#mg-nights .mg-night');   // a league's match onto another night's square
+			if (night) return night.dataset.night !== chosenNight ? night : null;
 			const row = hit && hit.closest('#mg-matches .mg-side[data-mk]');
 			if (!row || row === drag.row) return null;
 			if (row.dataset.mk === drag.row.dataset.mk && (drag.row.dataset.place == null || row.dataset.place == null)) return null;
@@ -5581,7 +5612,7 @@
 	// Redrawn whenever what it is drawn from changes: the win condition, the
 	// format, the team size, the confirmed players
 	function redrawMatches() {
-		if (LEAGUE) return;   // a season's nights, their draw and tables come with the night strip (P4)
+		if (LEAGUE) { redrawLeague(); return; }
 		try {
 			drawMatches();
 			if (standingsNow()) drawLists();   // the standings follow every result
@@ -5743,7 +5774,7 @@
 		CAN_RUN = !!c.i_run_it;
 		RUNS = CAN_RUN && !asPlayer;
 		const id = { p_league_season_id: CID };
-		const [people, ready, table, cols, own, vars] = await Promise.all([
+		const [people, ready, table, cols, own, vars, draw] = await Promise.all([
 			RUNS ? rpc('tdc_league_season_entrants', id) : SIGNED_IN ? rpc('tdc_league_season_rosters', id) : null,
 			RUNS ? rpc('tdc_league_season_readiness', id) : null,
 			// The standings with matches still being played (the league pages' Live
@@ -5752,7 +5783,9 @@
 			SIGNED_IN ? supabaseClient.from('tbl_league_standing_columns').select('id, name, equation, decimals, rank_priority, higher_first, position')
 				.eq('league_season_id', CID).eq('scope', 'player').order('position') : null,
 			SIGNED_IN ? supabaseClient.from('tbl_leagues').select('rules').eq('id', v.series.series_id).maybeSingle() : null,   // the league's own rules, as tdc_update_league takes them
-			RUNS ? rpc('tdc_standing_variables') : null
+			RUNS ? rpc('tdc_standing_variables') : null,
+			// The fixtures, each with its night: signed in only (a stranger is shown no pairings, test 069)
+			SIGNED_IN ? rpc('tdc_league_draw', id) : null
 		]);
 		RULES3 = own ? (must(own, 'the league’s rules') || {}).rules || null : null;
 		const standings = must(table, 'the standings') || {};
@@ -5806,7 +5839,9 @@
 				key = SIGNED_IN ? 'p:' + p.player_id : 'n:' + p.key;
 				entries.push({ key, kind: 'player', player_id: SIGNED_IN ? p.player_id : null, person_id: SIGNED_IN ? p.player_id : null, walk_in: false,
 					display_name: p.display_name || 'Player', full_name: null, avatar_path: p.avatar_path || null, rating: SIGNED_IN ? rated(p.player_id) : null,
-					status: SIGNED_IN ? 'played' : 'confirmed', league_status: null, away: false, paid: false, team_id: p.team_id || null });
+					// A stranger's Confirmed list is those still in the league (the public
+					// read's in_league, 7 Dec); whoever played and left is on no list
+					status: SIGNED_IN || p.in_league === false ? 'played' : 'confirmed', league_status: null, away: false, paid: false, team_id: p.team_id || null });
 			}
 			LG.stats.set(key, p.stats || {});
 		}
@@ -5825,6 +5860,9 @@
 			// The season's schedule settings (competition.schedule), each what it is while nothing is kept
 			season_format: sch.format || sched('format').default, meets: sch.meets ?? sched('meets').default, per_night: sch.per_night ?? sched('per_night').default,
 			weekday: sch.weekday ?? null, every: sch.every === 2 ? 2 : 1, skipped: Array.isArray(sch.skipped) ? sch.skipped.slice() : [],
+			// The tables in use and how many a match takes: the season's own, kept with the schedule settings
+			tables: (Array.isArray(sch.tables) ? sch.tables : []).map(Number).filter((n) => Number.isInteger(n)).sort((x, y) => x - y),
+			tables_per_match: Number.isInteger(sch.tables_per_match) ? sch.tables_per_match : 0,
 			format: SEASON_FORMAT[sch.format || sched('format').default] ? SEASON_FORMAT[sch.format || sched('format').default].drawing : 'round_robin',
 			venues: (c.venues || []).map((x) => ({ id: x.id, name: x.name })),
 			// Signed out the view gives a role's name and not its key: the director's word is the page's own for all
@@ -5844,9 +5882,21 @@
 		LOOSE = [];
 		HISTORY = [];
 		ROUND_FULL = new Map();
-		FIX = new Map();
 		Object.keys(event).forEach((k) => delete event[k]);
 		Object.assign(event, fresh);
+		// The nights and their fixtures onto the page's draw (layLeague), then
+		// each made match's own win condition where it differs from its night's
+		layLeague(draw ? must(draw, 'its fixtures') || [] : [], v.stages || []);
+		const made = [...FIX.values()].map((x) => x.match_id).filter(Boolean);
+		if (SIGNED_IN && made.length) {
+			const byId = new Map((must(await supabaseClient.from('tbl_matches').select('id, rules').in('id', made), 'the matches’ rules') || []).map((x) => [x.id, x.rules || {}]));
+			for (const [mk, x] of FIX) {
+				const mr = x.match_id && byId.get(x.match_id);
+				if (!mr || !mr.win_condition_type) continue;
+				const mine = { win_type: mr.win_condition_type, target: mr.win_condition_target ?? 0, minutes: mr.max_match_minutes > 0 ? mr.max_match_minutes : event.minutes };
+				if (okRule(mine) && !sameRule(mine, roundRule(mk.split('-')[0]))) event.match_rules[mk] = mine;
+			}
+		}
 		return true;
 	}
 
@@ -5890,7 +5940,8 @@
 	// settings (tdc_update_league_season, tdc_set_league_public_players), its
 	// status, venues, notes and schedule settings. A field no write is built
 	// for is an error, never dropped (CLAUDE.md §1).
-	const SCHEDULE_FIELD = { season_format: 'format', meets: 'meets', per_night: 'per_night', weekday: 'weekday', every: 'every', time: 'time', skipped: 'skipped' };
+	const SCHEDULE_FIELD = { season_format: 'format', meets: 'meets', per_night: 'per_night', weekday: 'weekday', every: 'every', time: 'time', skipped: 'skipped',
+		tables: 'tables', tables_per_match: 'tables_per_match' };
 	function leagueCommit(changes, statusTo) {
 		return write(statusTo, async () => {
 			const left = new Set(Object.keys(changes)), league = {}, season = {}, schedule = {};
@@ -6587,10 +6638,739 @@
 		return page;
 	}
 
+	/* ---------- A league's nights and running them (docs/design/new-ui.md §3.3, §5.3, §5.6, §5.7; 7 Dec) ----------
+	   A night is a stage (competitions.md §3.3: its place in the season is its
+	   round, its fixtures round 1 of it). The season's nights are the squares
+	   of the night strip under the tiles (TDCTime.nightStrip): every night
+	   with fixtures, and every night the season's dates give that has none
+	   yet (a skipped one dotted). A tap chooses the night whose matches the
+	   draw shows; a second tap, for whoever runs it, opens the night's card.
+
+	   The draw is the tournament's own, fed a league's fixtures (layLeague):
+	   each fixture a match keyed n<round>-<place in the night>, in FIX, SRC
+	   and event.results as a tournament's are, so the box, its sides, its
+	   colours, the tables' card, Active only and the drag are the same parts.
+	   The Rounds view is the chosen night's matches, with the session lines
+	   (TDCLeagueSessions); the view switch turns it to the season's cross
+	   table, who has played whom (robinTable). Signed out there are no
+	   pairings to show (test 069), so only the nights.
+
+	   Every write is the league's own function (docs/systems/competition.md,
+	   "A league's nights"). A director's typed score is the same record as a
+	   tournament's (tdc_set_match_override: a draft as it is typed, final on
+	   Publish), and a walkover is one at the win condition to nothing with the
+	   reason Walkover. */
+	let NIGHTS = [], chosenNight = null, nightStripPart = null;
+	const WALKOVER = 'Walkover';   // the reason a walkover's score is kept with (tdc_league_standings counts its frames as walkovers)
+	const nightByKey = (key) => NIGHTS.find((n) => n.key === key) || null;
+	const nightMks = (key) => { const n = nightByKey(key); return n ? n.mks.slice() : []; };
+	const nightOfMatch = (mk) => NIGHTS.find((n) => n.mks.includes(mk)) || null;
+	const nightName = (n) => (n.date ? TDCTime.dayWords(n.date) : 'Round ' + n.round);
+	const nightTime = (n) => (n.time && n.time !== '00:00' ? n.time : '');
+	const matchesSaid = (c) => c + (c === 1 ? ' match' : ' matches');
+	function nightWords(n) {
+		const bits = [nightName(n) + (n.date ? '' : ' · no date yet')];
+		if (nightTime(n)) bits.push(nightTime(n));
+		bits.push(n.count ? matchesSaid(n.count) : n.skipped ? 'skipped' : 'no matches yet');
+		return bits.join(' · ');
+	}
+	// What a league not made yet starts from (?new=league): the season's
+	// settings each what it is while nothing is kept
+	function freshLeague() {
+		Object.assign(event, { status: 'open', status_now: 'open', would_be: null, ends: '', notes: '', shows_players: false,
+			season_format: sched('format').default, meets: sched('meets').default, per_night: sched('per_night').default,
+			weekday: null, every: 1, skipped: [], tables_per_match: 0, format: SEASON_FORMAT[sched('format').default].drawing });
+	}
+	// A new league (no ?c=, ?new=league): the name's first Save makes the
+	// league and its first season together, with the League preset
+	// (tdc_create_league_with_season; competitions.md §4), and the page moves
+	// to the season. Owners only for now, as the old New League page (UV,
+	// 27 Nov; TDC.canCreateCompetitions). The rules are the page's so far.
+	async function createLeague(want, statusTo) {
+		try {
+			const session = await TDC.getSession(AREA);
+			if (!session || !(await TDC.canCreateCompetitions(AREA, session.user.id, statusTo))) {
+				TDC.status(statusTo, 'Only a venue’s owner can create a league for now.', '');
+				return false;
+			}
+			const rules = Object.assign({}, DR, { discipline: want.discipline, win_condition_type: want.win_type, win_condition_target: want.target,
+				max_match_minutes: want.win_type === 'timed' ? want.minutes : 0, team_size: want.team_size || 1 });
+			const id = await call('tdc_create_league_with_season', { p_name: want.name.trim(), p_rules: rules, p_season_name: (want.season || '').trim() || null });
+			location.replace(location.pathname + '?c=' + encodeURIComponent(id));
+			return true;
+		} catch (e) { TDC.showSupabaseError(AREA, e, statusTo); return false; }
+	}
+
+	// The fixtures onto the page's draw, and the season's nights (NIGHTS: {
+	// key, round, stage_id, date, time, rules, mks, count, skipped }, in date
+	// order; a night with no stage yet has no round). A side's key is its
+	// team's one player in a singles league (their entry, so the standings'
+	// focus and the lists know them), else the team by its name (LG.sides,
+	// read by entryByKey; teams are P5's).
+	function layLeague(rows, stages) {
+		FIX = new Map();
+		RULE_KEY.clear();
+		MK_OF_ID.clear();
+		TABLE_SET = {};
+		TABLE_AUTO = {};
+		LG.sides = new Map();
+		LG.teams = new Map();
+		LG.rows = rows;
+		event.round_rules = {};
+		event.match_rules = {};
+		const inTeam = new Map();
+		for (const e of event.entries) {
+			if (!e.team_id) continue;
+			if (e.status === 'confirmed') { if (!inTeam.has(e.team_id)) inTeam.set(e.team_id, []); inTeam.get(e.team_id).push(e); }
+			if (e.league_status === 'active') LG.teams.set(e.team_id, event.team_size === 1 ? e.display_name : e.team_name || e.display_name);
+		}
+		const keyOfTeam = (id, name) => {
+			if (!id) return null;
+			const of = inTeam.get(id);
+			if (event.team_size === 1 && of && of.length === 1) return of[0].key;
+			if (name && !LG.teams.has(id)) LG.teams.set(id, name);
+			const key = 't:' + id;
+			if (!LG.sides.has(key)) LG.sides.set(key, { key, kind: 'player', player_id: null, person_id: null, walk_in: false, display_name: name || 'Team', full_name: null,
+				avatar_path: null, rating: null, status: 'side', team_id: id });
+			return key;
+		};
+		const nights = (stages || []).map((st) => {
+			const at = st.starts_at ? zoned(st.starts_at) : null;
+			return { key: 'r' + st.position, round: st.position, stage_id: st.stage_id, date: at ? at.date : null, time: at ? at.time : '', rules: st.rules || {},
+				mks: [], count: Number(st.fixtures) || 0, skipped: false };
+		});
+		const byRound = new Map(nights.map((n) => [n.round, n]));
+		const results = {}, pairs = new Map();
+		let lost = 0;
+		for (const f of rows.slice().sort((a, b) => a.night - b.night || a.position - b.position)) {
+			const n = byRound.get(f.night);
+			if (!n) { lost++; continue; }
+			const mk = 'n' + n.round + '-' + n.mks.length;
+			n.mks.push(mk);
+			f.key_home = keyOfTeam(f.home_team_id, f.home_name);
+			f.key_away = keyOfTeam(f.away_team_id, f.away_name);
+			f.key_advanced = null;
+			f.bracket = 'night';
+			f.round = n.round;
+			const home = f.home_frames || 0, away = f.away_frames || 0;
+			f.key_winner = f.published && home !== away ? (home > away ? f.key_home : f.key_away) : null;
+			FIX.set(mk, f);
+			MK_OF_ID.set(f.fixture_id, mk);
+			if (Array.isArray(f.table_numbers) && f.table_numbers.length) TABLE_SET[mk] = f.table_numbers[0];
+			const sides = [f.key_home, f.key_away];
+			if (f.key_home && f.key_away) { const p = [f.key_home, f.key_away].sort().join('|'); pairs.set(p, (pairs.get(p) || 0) + 1); }
+			if (!f.match_id) continue;
+			// A walkover: a director's published score kept with that reason, shown as a tournament's award is
+			if (f.overridden && f.published && f.override_reason === WALKOVER && home !== away) results[mk] = { sides, started: false, home, away, lag: null, published: true,
+				award: home > away ? 'home' : 'away', reason: 'walkover', match_id: f.match_id, overridden: true, status: f.match_status };
+			else results[mk] = { sides, started: true, home, away, lag: f.first_break_side || null, published: !!f.published, award: null, status: f.match_status,
+				match_id: f.match_id, overridden: !!f.overridden, card_state: null, needs_approval: false, objection: false, winner: f.key_winner };
+		}
+		if (lost) TDC.error(AREA, lost + (lost === 1 ? ' fixture is' : ' fixtures are') + ' on a night the season’s read did not give, so ' + (lost === 1 ? 'it is' : 'they are') + ' not shown.', null, statusEl);
+		event.results = results;
+		event.meetings = Math.min(4, Math.max(1, ...pairs.values()));   // the cross table: a table for each time a pair meets
+		// A night's own win condition (its stage's rules), as a round's is kept
+		for (const n of nights) {
+			RULE_KEY.set('n' + n.round, { bracket: 'night', round: n.round });
+			const r = n.rules;
+			if (!r.win_condition_type && r.win_condition_target == null && !(r.max_match_minutes > 0)) continue;
+			event.round_rules['night:' + n.round] = { win_type: r.win_condition_type || event.win_type, target: r.win_condition_target ?? event.target,
+				minutes: r.max_match_minutes > 0 ? r.max_match_minutes : event.minutes };
+		}
+		// The nights the season's dates give that hold nothing yet
+		const dated = new Map(nights.filter((n) => n.date).map((n) => [n.date, n]));
+		for (const c of TDCTime.nightsOf({ first: event.date, last: event.ends, weekday: event.weekday, every: event.every, skipped: event.skipped })) {
+			const n = dated.get(c.day);
+			if (n) n.skipped = c.skipped && !n.count;
+			else nights.push({ key: 'd' + c.day, round: null, stage_id: null, date: c.day, time: event.time || '', rules: {}, mks: [], count: 0, skipped: c.skipped });
+		}
+		nights.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.round || 0) - (b.round || 0));
+		NIGHTS = nights;
+		// The chosen night kept; else tonight's, the next, or the last
+		if (!nightByKey(chosenNight)) {
+			const today = keyOf(new Date()), live = nights.filter((n) => !n.skipped || n.count);
+			const next = live.find((n) => n.date && n.date >= today) || live.find((n) => !n.date);
+			chosenNight = next ? next.key : live.length ? live[live.length - 1].key : nights.length ? nights[0].key : null;
+		}
+	}
+
+	// The night strip, under the tiles: hidden on a tournament, a league not
+	// made yet and a season with no nights
+	function drawNights() {
+		const step = document.getElementById('mg-nights-step'), box = document.getElementById('mg-nights');
+		if (!step || !box) return;
+		step.hidden = !LEAGUE || !CID || !NIGHTS.length;
+		if (step.hidden) { box.replaceChildren(); nightStripPart = null; return; }
+		const list = NIGHTS.map((n) => ({ key: n.key, date: n.date, skipped: n.skipped, label: n.date ? '' : 'Round ' + n.round + ', no date yet' }));
+		if (!nightStripPart) {
+			nightStripPart = TDCTime.nightStrip({ nights: list, chosen: chosenNight,
+				onChoose: (key) => { chosenNight = key; redrawMatches(); },
+				onOpen: (key) => nightCard(key),   // whoever runs it only (nightCard)
+				words: (x) => { const n = nightByKey(x.key); return n ? nightWords(n) : ''; } });
+			box.replaceChildren(nightStripPart.el);
+		} else {
+			nightStripPart.set(list);
+			nightStripPart.choose(chosenNight);
+		}
+	}
+
+	// The switch over a league's draw: the chosen night's matches, or the
+	// season's cross table. Kept in this browser, apart from a tournament's
+	// own (Claude's: a league opens on its night, a tournament on its bracket)
+	const LEAGUE_VIEW_STORE = 'tdc.competition.league-cross';
+	let leagueCross = false, leagueBarRow = null, leagueViewRow = null;
+	try { leagueCross = localStorage.getItem(LEAGUE_VIEW_STORE) === '1'; }
+	catch (e) { TDC.error(AREA, 'the league view kept in this browser could not be read, so the night’s matches show.', e, statusEl); }
+	function leagueBar() {
+		if (leagueBarRow) return leagueBarRow;
+		leagueViewRow = node('div', 'field mg-matches-view');
+		leagueViewRow.innerHTML = '<label for="mg-league-view" class="visually-hidden">The night’s matches (off: who has played whom, the whole season)</label>' +
+			'<input type="checkbox" id="mg-league-view" data-icon-on="list" data-icon-off="grid">';
+		const box = leagueViewRow.querySelector('input');
+		box.checked = !leagueCross;
+		box.addEventListener('change', () => {
+			leagueCross = !box.checked;
+			try { localStorage.setItem(LEAGUE_VIEW_STORE, leagueCross ? '1' : '0'); }
+			catch (e) { TDC.error(AREA, 'the view could not be kept in this browser; it holds until the page is left.', e, statusEl); }
+			redrawMatches();
+		});
+		leagueBarRow = node('div', 'mg-matches-bar');
+		leagueBarRow.append(leagueViewRow, activeSwitch());
+		return leagueBarRow;
+	}
+	// The chosen night's matches, as the Rounds view lays a round: the night's
+	// heading (a tap opens its card), then a row a match, a session line where
+	// a side plays more than once that night
+	function nightRounds(night) {
+		const list = node('div', 'mg-rounds mg-night-rounds');
+		if (!night || !night.mks.length) {
+			list.append(node('p', 'mg-matches-none', !night ? 'Choose a night.' : night.skipped ? 'No play on this night.'
+				: 'No matches on this night' + (RUNS && !viewing ? ' yet: drag one onto its square, or add one on the night’s card (tap the square again).' : ' yet.')));
+			return list;
+		}
+		const rk = 'n' + night.round, name = nightName(night);
+		const shared = sharedRule(rk, night.mks.flatMap((mk, i) => (FIX.get(mk).is_bye ? [] : [i])));
+		const round = node('div', 'mg-rounds-round');
+		round.append(roundHead(rk, name + (nightTime(night) ? ' · ' + nightTime(night) : ''), shared));
+		const sessions = TDCLeagueSessions.of(LG.rows.map((f) => ({ fixture_id: f.fixture_id, round: f.night, scheduled_at: f.scheduled_at, home_team_id: f.home_team_id, away_team_id: f.away_team_id })));
+		let last = null;
+		night.mks.forEach((mk, i) => {
+			const f = FIX.get(mk), s = sessions.get(f.fixture_id);
+			if (s && s !== last) { round.append(TDCLeagueSessions.line(s)); last = s; }
+			if (!f.is_bye) { round.append(matchBox(rk, i, name, null, !!shared, mk, null)); return; }
+			// A bye: for whoever runs it a tap opens its card, where it comes off the schedule
+			const bye = byeBox(mk, null);
+			if (RUNS && !viewing) {
+				bye.tabIndex = 0;
+				bye.setAttribute('role', 'button');
+				bye.setAttribute('aria-label', name + '. ' + sideSaid(sidesOf(mk)[0]) + ' has a bye. Open it');
+				bye.addEventListener('click', () => matchCard(mk));
+				bye.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); matchCard(mk); } });
+			}
+			round.append(bye);
+		});
+		list.append(round);
+		return list;
+	}
+	// Who has played whom, the whole season: the round robin's table, a table
+	// for each time a pair meets, its squares the season's fixtures
+	function leagueCrossTable() {
+		const at = new Map(), met = new Map();
+		for (const n of NIGHTS) for (const mk of n.mks) {
+			const f = FIX.get(mk);
+			if (!f.key_home || !f.key_away) continue;
+			const a = DRAWN.indexOf(f.key_home), b = DRAWN.indexOf(f.key_away), pair = Math.min(a, b) + ':' + Math.max(a, b), k = met.get(pair) || 0;
+			met.set(pair, k + 1);
+			at.set(k + ':' + a + ':' + b, mk);
+			at.set(k + ':' + b + ':' + a, mk);
+		}
+		const wrap = robinTable([DRAWN.map((k, i) => i)], at);
+		wrap.classList.add('is-league');   // no points column: a league's points are its standings' own
+		return wrap;
+	}
+	function leagueDrawMatches() {
+		const box = document.getElementById('mg-matches');
+		SRC = new Map();
+		MEMO = new Map();
+		// Every fixture of the season is a match the page knows (the cross table and a card's tables read them)
+		for (const n of NIGHTS) n.mks.forEach((mk, i) => {
+			const name = nightName(n), f = FIX.get(mk);
+			reg(mk, [NONE, NONE], name + ' M' + (i + 1), f.is_bye ? name : name + ' · Match ' + (i + 1), 'n' + n.round, i, name);
+		});
+		// Every side on the schedule, by name: the cross table's order (and what lets a place be dragged)
+		const keys = new Set();
+		for (const f of FIX.values()) for (const k of [f.key_home, f.key_away]) if (k) keys.add(k);
+		DRAWN = [...keys].sort((a, b) => shortName(entryByKey(a) || {}).localeCompare(shortName(entryByKey(b) || {}), undefined, { numeric: true, sensitivity: 'base' }));
+		const parts = [];
+		if (!SIGNED_IN) parts.push(node('p', 'mg-matches-none', NIGHTS.some((n) => n.count) ? 'Sign in to see who plays whom.' : 'The schedule has not been made yet.'));
+		else if (!FIX.size) parts.push(node('p', 'mg-matches-none', RUNS && !viewing ? 'No schedule yet. Tap here to make it.' : 'The schedule has not been made yet.'));
+		else if (leagueCross) parts.push(leagueCrossTable());
+		else parts.push(nightRounds(nightByKey(chosenNight)));
+		const bar = leagueBar();
+		bar.hidden = !FIX.size;
+		for (const old of [...box.children]) if (old !== bar) old.remove();
+		if (bar.parentNode !== box) box.prepend(bar);
+		box.append(...parts);
+		box.classList.toggle('has-table-labels', !!box.querySelector('.mg-match-table'));
+		box.classList.toggle('is-league', true);
+	}
+	function redrawLeague() {
+		if (!CID) return;
+		try {
+			leagueDrawMatches();
+			drawTables();
+			showActive();
+			paintStates();
+			showFocus();
+			cueTaps();
+		}
+		catch (e) { TDC.error(AREA, 'the night’s matches could not be drawn.', e, statusEl); }
+	}
+
+	// A league match's table: kept on its fixture (tdc_set_league_fixture),
+	// set by hand always (a league hands none out as matches finish: new-ui.md
+	// §9). A table another match of the same night has asks to swap the two.
+	function leagueSetTable(mk, n, statusTo) {
+		const f = FIX.get(mk), night = nightOfMatch(mk);
+		if (!f || n === 'auto') return Promise.resolve(false);
+		if (n !== 'none' && !(event.venues || []).length) {
+			TDC.status(statusTo, 'Tables belong to a venue, and this league is not played at one yet. Set where it is played first.', '');
+			return Promise.resolve(false);
+		}
+		const mine = tableOf(mk);
+		const other = Number.isInteger(n) && night ? night.mks.find((k) => k !== mk && tableOf(k) === n && !finishedMatch(k) && !FIX.get(k).is_bye) : null;
+		if (other && !confirm('Table ' + n + ' is set for ' + pairSaid(other) + '. Swap the two matches’ tables?')) return Promise.resolve(false);
+		return write(statusTo, async () => {
+			if (other) await call('tdc_set_league_fixture', { p_fixture_id: FIX.get(other).fixture_id, p_table_numbers: mine != null ? [mine] : [] });
+			await call('tdc_set_league_fixture', { p_fixture_id: f.fixture_id, p_table_numbers: n === 'none' ? [] : [n] });
+		});
+	}
+	// How a walkover is scored: the win condition to nothing
+	function walkoverFrames(rule) {
+		if (rule.win_type === 'best_of') return Math.floor((rule.target || 1) / 2) + 1;
+		return NUMBERLESS[rule.win_type] ? 1 : rule.target || 1;
+	}
+
+	// A league fixture's card, as a tournament match's (matchPage): the
+	// summary once it is settled, the match page, and for whoever runs it
+	// Start, the two walkovers, the score's squares beside the number boxes,
+	// the lag, Publish, Use the frames, Clear result, its table and its own
+	// win condition. A team night's score is its scorecard's (P5): the card
+	// starts it and opens it.
+	function leagueMatchPage(mk) {
+		const m = SRC.get(mk), f = FIX.get(mk), sd = sidesOf(mk), page = div('');
+		let r = resultOf(mk, sd);
+		page.className = 'mg-mc';
+		const names = sd.map(sideSaid), both = !!(sd[0].key && sd[1].key), singles = event.team_size === 1;
+		const line = (t, cls) => page.append(node('p', 'mg-mc-line' + (cls ? ' ' + cls : ''), t));
+		const again = () => { if (SRC.get(mk) && FIX.get(mk) && FIX.get(mk).fixture_id === f.fixture_id) TDCCard.swap(leagueMatchPage(mk)); else TDC.cardClose(cardDlg); };
+		const act = (run) => write(cardEls.status, run).then((ok) => { if (ok) again(); return ok; });
+		const actions = node('div', 'mg-run-actions');
+		const settled = settledResult(r);
+		if (settled) page.append(matchSummary(mk, sd, r, names));
+		if (f && f.match_id) {
+			const go = node('button', 'btn btn-secondary mg-mc-open', singles ? 'Open the match page' : 'Open the scorecard');
+			go.type = 'button';
+			go.dataset.noDots = '';
+			go.addEventListener('click', () => { location.href = (singles ? '/match/?id=' : '/leagues/card/?m=') + encodeURIComponent(f.match_id); });
+			page.append(go);
+		}
+		if (!RUNS || viewing || !f) {
+			if (!settled) line(both ? names[0] + ' v ' + names[1] + (r && r.started ? ': ' + r.home + '–' + r.away + (r.published ? '' : ', being played') : '') : names[0] + ' has a bye.', 'is-muted');
+			return page;
+		}
+		if (settled) page.append(node('p', 'mg-add-head mg-mc-td', 'Director'));
+		// A walkover: the match made if it is not, then a director's published
+		// score at its win condition to nothing, kept as a walkover
+		const walkovers = () => { if (singles) sd.forEach((x, k) => actions.append(actButton('btn-secondary', 'W/O to ' + names[k], () => act(async () => {
+			const id = f.match_id || await call('tdc_create_league_match', { p_fixture_id: f.fixture_id });
+			const n = walkoverFrames(matchRule(m.rk, m.i));
+			await call('tdc_set_match_override', { p_match_id: id, p_home_score: k ? 0 : n, p_away_score: k ? n : 0, p_reason: WALKOVER, p_mode: 'final' });
+		})))); };
+		// The score taken off and the match back to just started (tdc_reset_league_match keeps a record of what it cleared)
+		const clear = async () => {
+			if (f.overridden) await call('tdc_clear_match_override', { p_match_id: f.match_id });
+			await call('tdc_reset_league_match', { p_fixture_id: f.fixture_id });
+		};
+		// Off the schedule: a fixture with no match (tdc_remove_league_fixture)
+		const remove = () => actions.append(actButton('btn-danger', 'Remove from the schedule', () => {
+			if (!confirm('Remove ' + (both ? names[0] + ' v ' + names[1] : names[0] + '’s bye') + ' from the schedule?')) return false;
+			return write(cardEls.status, () => call('tdc_remove_league_fixture', { p_fixture_id: f.fixture_id })).then((ok) => { if (ok) TDC.cardClose(cardDlg); });
+		}));
+		if (!both) {
+			line(names[0] + ' has a bye.', 'is-muted');
+			remove();
+		} else if (r && r.award) {
+			actions.append(actButton('btn-danger', 'Undo the walkover', () => {
+				if (!confirm('Undo the walkover in ' + names[0] + ' v ' + names[1] + '? The match goes back to just started.')) return false;
+				return act(clear);
+			}));
+		} else if (!r || !r.started) {
+			line(names[0] + ' v ' + names[1]);
+			actions.append(actButton('btn-primary', 'Start match', () => act(() => call('tdc_create_league_match', { p_fixture_id: f.fixture_id }))));
+			walkovers();
+			remove();
+		} else if (!singles) {
+			line(names[0] + ' v ' + names[1] + ': ' + r.home + '–' + r.away + '. A team night is scored on its scorecard.', 'is-muted');
+		} else {
+			const scores = div('');
+			scores.className = 'mg-mc-scores';
+			// Each score kept as a draft a moment after it is typed, as a tournament's
+			let timer = null, typing = false;
+			const saveScore = (home, away) => {
+				clearTimeout(timer);
+				if (![home, away].every((v) => Number.isInteger(v) && v >= 0 && v <= FRAMES_MAX)) { TDC.status(cardEls.status, 'A score is a whole number from 0 to ' + FRAMES_MAX + '.', ''); return; }
+				timer = setTimeout(() => {
+					typing = true;
+					TDC.busy(scores, write(cardEls.status, () => call('tdc_set_match_override', { p_match_id: r.match_id, p_home_score: home, p_away_score: away,
+						p_reason: 'Entered on the draw', p_mode: 'draft' })).then((ok) => {
+						typing = false;
+						if (!ok) return;
+						r = resultOf(mk, sidesOf(mk)) || r;
+						drawActions();
+					}), cardEls.status);
+				}, 600);
+			};
+			let shownPublished = !!r.published;
+			const squares = TDCSquares.scores({
+				rule: scoreRule(matchRule(m.rk, m.i)), sides: [{ name: names[0], value: r.home }, { name: names[1], value: r.away }], published: shownPublished,
+				ids: ['mg-mc-home', 'mg-mc-away'], say: (words) => TDC.status(cardEls.status, words || '', ''),
+				onChange: (values) => {
+					if (shownPublished) { shownPublished = false; squares.set({ published: false }); }
+					saveScore(values[0], values[1]);
+				}
+			});
+			scores.append(squares.el);
+			page.append(scores);
+			if (!r.published) {
+				// The lag, on the match's own settings, as a tournament's
+				const lag = div('<div class="mg-mc-label">Lag</div><div class="mg-sizes mg-mc-lag"></div>');
+				const box = lag.querySelector('.mg-mc-lag');
+				['home', 'away'].forEach((side, k) => {
+					const b = node('button', 'mg-size' + (r.lag === side ? ' is-on' : ''), names[k]);
+					b.type = 'button';
+					b.setAttribute('aria-pressed', r.lag === side ? 'true' : 'false');
+					b.addEventListener('click', () => {
+						if (r.lag === side) { TDC.status(cardEls.status, 'The lag can be changed to the other player, not cleared.', ''); return; }
+						TDC.busy(b, act(async () => {
+							const { data, error } = await supabaseClient.from('tbl_matches').select('rules').eq('id', r.match_id).single();
+							if (error) throw error;
+							await call('tdc_update_match_settings', { p_match_id: r.match_id, p_rules: data.rules, p_first_break_side: side });
+						}), cardEls.status);
+					});
+					box.append(b);
+				});
+				page.append(lag);
+			}
+			// A level score publishes where the league allows a draw, or the win condition is one that can end level
+			const levelOk = () => !!event.draws_allowed || !!LEVEL[matchRule(m.rk, m.i).win_type];
+			var drawActions = () => {
+				if (typing) return;
+				actions.replaceChildren();
+				// Publish: the score as it stands kept as final (the match finished with it)
+				if (!r.published && (r.home !== r.away || (levelOk() && r.home))) actions.append(actButton('btn-primary', 'Publish', () => act(() =>
+					call('tdc_set_match_override', { p_match_id: r.match_id, p_home_score: r.home, p_away_score: r.away, p_reason: 'Entered on the draw', p_mode: 'final' }))));
+				if (r.overridden) actions.append(actButton('btn-secondary', 'Use the frames', () => {
+					if (!confirm('Take your score off ' + names[0] + ' v ' + names[1] + '? The match then counts its frames as they were played.')) return false;
+					return act(() => call('tdc_clear_match_override', { p_match_id: r.match_id }));
+				}));
+				if (!r.published && !r.home && !r.away) walkovers();
+				actions.append(actButton('btn-danger', 'Clear result', () => {
+					if (!confirm('Clear ' + names[0] + ' v ' + names[1] + '? Your score comes off, every frame played in it is deleted, and the match goes back to just started.')) return false;
+					return act(clear);
+				}));
+			};
+			drawActions();
+		}
+		if (actions.childNodes.length) page.append(actions);
+		// Its table, kept at once: No table, or one of the tables in use
+		const mine = Array.isArray(f.table_numbers) ? f.table_numbers : [];
+		if (both && (tablesOf().length || mine.length)) {
+			const list = tablesOf().slice(), night = nightOfMatch(mk);
+			for (const n of mine) if (!list.includes(n)) list.push(n);
+			const tbl = div('<div class="mg-mc-label">Table</div><p class="hint mg-mc-table-line"></p><div class="mg-sizes mg-mc-tables"></div>');
+			tbl.className = 'mg-mc-table';
+			tbl.querySelector('.mg-mc-table-line').textContent = finishedMatch(mk) ? (mine.length ? 'Played on table ' + mine.join(', ') + '.' : 'Finished.')
+				: mine.length ? 'Table ' + mine.join(', ') + '.' : 'No table yet.';
+			const choices = tbl.querySelector('.mg-mc-tables');
+			const choice = (value, words, on) => {
+				const b = node('button', 'mg-size' + (on ? ' is-on' : ''), words);
+				b.type = 'button';
+				b.setAttribute('aria-pressed', on ? 'true' : 'false');
+				b.addEventListener('click', () => TDC.busy(b, leagueSetTable(mk, value, cardEls.status).then((ok) => { if (ok) again(); }), cardEls.status));
+				choices.append(b);
+			};
+			choice('none', 'No table', !mine.length);
+			for (const n of list) {
+				const other = night ? night.mks.find((k) => k !== mk && tableOf(k) === n && !finishedMatch(k)) : null;
+				choice(n, String(n) + (other ? ' · ' + pairSaid(other) : ''), mine.includes(n));
+			}
+			page.append(tbl);
+		}
+		// A made singles match's own win condition (a match not made yet plays its night's: the night's card)
+		if (singles && f.match_id && !(r && r.award)) {
+			const rule = node('button', 'mg-entry mg-entry-settings');
+			rule.type = 'button';
+			rule.dataset.noDots = '';
+			rule.append(node('span', 'person-name', 'Win condition'), node('span', 'person-sub', ruleSaid(matchRule(m.rk, m.i))));
+			rule.addEventListener('click', () => turnCard('Win condition', rulePage(mk), 1));
+			page.append(rule);
+		}
+		return page;
+	}
+
+	// The night's card (new-ui.md §5.6), for whoever runs it, from a second
+	// tap on the night's square or the night's heading over its matches: the
+	// date and time (moves the whole night), the venue, the tables, the
+	// night's own rules, Start all, Add a match, Remove night. Everything
+	// kept at once but the screens with a Save of their own.
+	function nightCard(key) {
+		if (!RUNS || viewing) return;
+		const n = nightByKey(key);
+		if (!n) return;
+		ensureCard();
+		openCard(nightName(n), nightPage(key), null);
+	}
+	const nightStage = (n) => ({ p_stage_id: n.stage_id });
+	function nightPage(key) {
+		const n = nightByKey(key), page = div('');
+		page.className = 'mg-night-card';
+		if (!n) { page.append(node('p', 'mg-run-line', 'This night is no longer on the schedule.')); return page; }
+		const again = (to) => { if (TDCCard.dlg && TDCCard.dlg.open) { if (nightByKey(to || key)) TDCCard.swap(nightPage(to || key)); else TDC.cardClose(cardDlg); } };
+		const act = (run, said, to) => write(cardEls.status, run).then((ok) => { if (ok) { again(to); if (said) TDC.status(cardEls.status, said, 'success'); } return ok; });
+		page.append(node('p', 'mg-run-line', nightWords(n) + '.'));
+		const fixtures = n.mks.map((mk) => FIX.get(mk));
+		if (n.stage_id) {
+			page.append(openRow('Date and time', n.date ? nightName(n) + (nightTime(n) ? ' · ' + nightTime(n) : '') : 'No date yet', () => turnCard('Date and time', nightWhenPage(key), 1)));
+			// The venue: the season's venues, the night's fixtures moved to the one chosen
+			if (event.venues.length > 1) {
+				const ids = [...new Set(fixtures.map((f) => f.venue_id || ''))];
+				const field = div('<div class="field"><label for="mg-night-venue">Venue</label><select id="mg-night-venue"></select></div>');
+				const pick = field.querySelector('select');
+				if (ids.length !== 1 || !ids[0]) pick.append(new Option(ids.length > 1 ? 'More than one' : 'Not set', ''));
+				for (const v of event.venues) pick.append(new Option(v.name, v.id));
+				pick.value = ids.length === 1 ? ids[0] : '';
+				pick.addEventListener('change', () => { if (pick.value) TDC.busy(pick, act(() => call('tdc_set_league_night', Object.assign(nightStage(n), { p_venue_id: pick.value })), 'The night’s venue is set.'), cardEls.status); });
+				page.append(field.firstElementChild);
+			}
+			page.append(openRow('Tables', tablesOf().length ? formatTables(tablesOf()) : 'None yet', () => {
+				const tables = tablesPage(null);
+				tables.tdcBack = () => turnCard(nightName(nightByKey(key) || n), nightPage(key), -1);
+				turnCard('Tables', tables, 1);
+			}));
+			const rk = 'n' + n.round;
+			page.append(openRow('Win condition', ruleSaid(roundRule(rk)) + (sameRule(roundRule(rk), ruleOfEvent()) ? ' · the season’s' : ' · this night’s own'), () => turnCard('Win condition', nightRulePage(key), 1)));
+			const disc = n.rules.discipline || event.discipline;
+			page.append(openRow('Discipline', (TDCMatchDef.DISCIPLINE[disc] || disc) + (disc === event.discipline ? ' · the season’s' : ' · this night’s own'), () => turnCard('Discipline', nightDisciplinePage(key), 1)));
+			const todo = fixtures.filter((f) => !f.is_bye && !f.match_id).length;
+			const row = node('div', 'mg-run-actions');
+			if (todo) row.append(actButton('btn-primary', 'Start all (' + matchesSaid(todo) + ')', () => act(() => call('tdc_start_league_night', nightStage(n)), 'Started. Players score on the match page; tap a match to enter or correct a score.')));
+			if (row.childNodes.length) page.append(row);
+		} else {
+			page.append(node('p', 'mg-run-line is-muted', n.skipped ? 'A skipped night: nothing is scheduled on it.' : 'Nothing is scheduled on this night yet.'));
+		}
+		// Add a match, at once: to this night's round and time (a night with nothing yet becomes a new round)
+		const teams = [...LG.teams.entries()].sort((a, b) => a[1].localeCompare(b[1], undefined, { numeric: true, sensitivity: 'base' }));
+		const add = div('<p class="mg-add-head">Add a match</p><div class="mg-when-row mg-night-add"><div class="field"><label for="mg-night-home">Home</label><select id="mg-night-home"></select></div>' +
+			'<div class="field"><label for="mg-night-away">Away</label><select id="mg-night-away"></select></div></div>');
+		const home = add.querySelector('#mg-night-home'), away = add.querySelector('#mg-night-away');
+		home.append(new Option('Choose', ''));
+		away.append(new Option('Nobody: a bye', ''));
+		for (const [id, name] of teams) { home.append(new Option(name, id)); away.append(new Option(name, id)); }
+		const addRow = node('div', 'mg-run-actions');
+		addRow.append(actButton('btn-secondary', 'Add the match', () => {
+			if (!home.value) { TDC.status(cardEls.status, 'Choose who is at home first.', ''); return false; }
+			if (home.value === away.value) { TDC.status(cardEls.status, 'A side cannot play itself.', ''); return false; }
+			const round = n.round ?? Math.max(0, ...NIGHTS.map((x) => x.round || 0)) + 1;
+			const to = 'r' + round;
+			if (!n.stage_id) chosenNight = to;   // the night it becomes
+			return act(() => call('tdc_add_league_fixture', { p_league_season_id: CID, p_round: round, p_home_team_id: home.value, p_away_team_id: away.value || null,
+				p_scheduled_at: n.date ? instant(n.date, n.time) : null, p_table_numbers: [] }), 'Match added.', to);
+		}));
+		page.append(...add.childNodes, addRow);
+		if (n.stage_id) {
+			const loose = fixtures.filter((f) => !f.match_id).length, kept = fixtures.length - loose;
+			const foot = node('div', 'mg-run-actions mg-night-remove');
+			foot.append(actButton('btn-danger', 'Remove night', () => {
+				if (!loose) { TDC.status(cardEls.status, 'Every match on this night has been started. Clear a match’s result on its card first.', ''); return false; }
+				if (!confirm('Remove ' + matchesSaid(loose) + ' on ' + nightName(n) + ' from the schedule?' + (kept ? '\n\n' + matchesSaid(kept) + ' already started ' + (kept === 1 ? 'stays' : 'stay') + '.' : ''))) return false;
+				return act(() => call('tdc_remove_league_night', nightStage(n)), kept ? 'Removed. The started ' + (kept === 1 ? 'match stays' : 'matches stay') + '.' : '');
+			}));
+			page.append(foot);
+		}
+		return page;
+	}
+	// The night moved: a date and a time, every match of it not yet signed going with it (tdc_set_league_night)
+	function nightWhenPage(key) {
+		const n = nightByKey(key);
+		const page = div('<div class="mg-when-row"><div class="field"><label for="mg-night-date">Date</label><input type="date" id="mg-night-date"></div>' +
+			'<div class="field"><label for="mg-night-time">Time</label><input type="time" id="mg-night-time"></div></div>' +
+			'<p class="hint">Moves the whole night: every match on it that has not been signed.</p>');
+		const date = page.querySelector('#mg-night-date'), time = page.querySelector('#mg-night-time');
+		date.value = n.date || '';
+		time.value = nightTime(n) || event.time || '';
+		const back = () => turnCard(nightName(nightByKey(key) || n), nightPage(key), -1);
+		page.tdcBack = back;
+		page.tdcSave = () => {
+			if (!date.value) { TDC.status(cardEls.status, 'Choose the date the night moves to.', ''); return false; }
+			return write(cardEls.status, () => call('tdc_set_league_night', Object.assign(nightStage(n), { p_starts_at: instant(date.value, time.value) }))).then((ok) => {
+				if (ok) { back(); TDC.status(cardEls.status, 'The night is moved.', 'success'); }
+				return false;   // the card stays, back on the night
+			});
+		};
+		return page;
+	}
+	// A night's own rules, laid over the season's (tdc_set_league_night_rules):
+	// the keys that differ and no others, so a later change to the season's
+	// still reaches the night's other rules
+	function keepNightRules(n, changed, back) {
+		const own = Object.assign({}, n.rules, changed);
+		for (const k of Object.keys(own)) if (own[k] === undefined) delete own[k];
+		return write(cardEls.status, async () => {
+			const done = await call('tdc_set_league_night_rules', { p_stage_id: n.stage_id, p_rules: own });
+			keepNightRules.kept = done && done.matches_kept > 0 ? done.matches_kept : 0;
+		}).then((ok) => {
+			if (ok) {
+				back();
+				const kept = keepNightRules.kept;
+				TDC.status(cardEls.status, kept ? matchesSaid(kept) + ' already being played ' + (kept === 1 ? 'keeps' : 'keep') + ' the rules ' + (kept === 1 ? 'it' : 'they') + ' started with.' : 'The night’s rules are saved.', kept ? '' : 'success');
+			}
+			return false;
+		});
+	}
+	function nightRulePage(key) {
+		const n = nightByKey(key), rk = 'n' + n.round, c = winControls(roundRule(rk)), fallback = ruleOfEvent();
+		const row = node('div', 'mg-card-row mg-rule-reset');
+		const reset = node('button', 'btn btn-secondary btn-sm', 'Reset to the season’s');
+		reset.type = 'button';
+		reset.dataset.noDots = '';
+		reset.addEventListener('click', () => c.set(fallback));
+		row.append(reset);
+		c.body.append(row);
+		const back = () => turnCard(nightName(nightByKey(key) || n), nightPage(key), -1);
+		c.body.tdcBack = back;
+		c.body.tdcSave = () => {
+			const changes = c.read();
+			if (!changes) return false;
+			const rule = ruleOnly(Object.assign({}, roundRule(rk), changes)), same = sameRule(rule, fallback);
+			return keepNightRules(n, { win_condition_type: same ? undefined : rule.win_type, win_condition_target: same ? undefined : rule.target,
+				max_match_minutes: same ? undefined : rule.win_type === 'timed' ? rule.minutes : 0 }, back);
+		};
+		return c.body;
+	}
+	function nightDisciplinePage(key) {
+		const n = nightByKey(key);
+		let picked = n.rules.discipline || event.discipline;
+		const row = div('');
+		row.className = 'mg-disciplines';
+		const mark = () => row.querySelectorAll('.mg-discipline').forEach((b) => {
+			const on = b.dataset.discipline === picked;
+			b.classList.toggle('is-on', on);
+			b.setAttribute('aria-pressed', on ? 'true' : 'false');
+		});
+		row.append(...Object.entries(TDCMatchDef.DISCIPLINE).map(([k, name]) => {
+			const card = document.createElement('button');
+			card.type = 'button';
+			card.className = 'mg-discipline';
+			card.dataset.discipline = k;
+			card.dataset.noDots = '';
+			card.innerHTML = rackSvg(rackOf(k)) + '<span class="mg-discipline-name"></span>';
+			card.querySelector('.mg-discipline-name').textContent = name;
+			card.addEventListener('click', () => { picked = k; mark(); });
+			return card;
+		}));
+		mark();
+		const page = div('');
+		page.append(row, node('p', 'hint', 'The season plays ' + (TDCMatchDef.DISCIPLINE[event.discipline] || event.discipline) + '. Choose it again to put this night back to the season’s.'));
+		const back = () => turnCard(nightName(nightByKey(key) || n), nightPage(key), -1);
+		page.tdcBack = back;
+		page.tdcSave = () => keepNightRules(n, { discipline: picked === event.discipline ? undefined : picked }, back);
+		return page;
+	}
+
+	// Run the night (new-ui.md §5.3, §5.7), from the draw's empty space, for
+	// whoever runs it: Make the schedule from the settings the season keeps
+	// (tdc_make_league_schedule: the Format card's, the Season dates card's
+	// and the Tables card's, through today's generator), Start all for the
+	// chosen night, and Clear the schedule.
+	function leagueRunCard() {
+		const body = div(''), line = (t, cls) => body.append(node('p', 'mg-run-line' + (cls ? ' ' + cls : ''), t));
+		const fixtures = [...FIX.values()], started = fixtures.filter((f) => f.match_id).length, nights = NIGHTS.filter((n) => n.count).length;
+		const night = nightByKey(chosenNight);
+		line(fixtures.length ? matchesSaid(fixtures.length) + ' over ' + nights + (nights === 1 ? ' night' : ' nights') + (started ? ', ' + started + ' started.' : '.') : 'No schedule yet.');
+		// What Make the schedule will use, in a line, and where each is set
+		const uses = ['each pair meets ' + (event.meets === 1 ? 'once' : event.meets === 2 ? 'twice' : event.meets + ' times'), event.per_night + (event.per_night === 1 ? ' round a night' : ' rounds a night')];
+		if (event.date) uses.push((event.weekday != null && WEEKDAY[event.weekday] ? (event.every === 2 ? 'every 2nd ' : '') + WEEKDAY[event.weekday] + 's ' : (event.every === 2 ? 'every 2 weeks ' : 'weekly ')) + 'from ' + shortDay(event.date));
+		if (event.time) uses.push(event.time);
+		if (event.skipped.length) uses.push(event.skipped.length + (event.skipped.length === 1 ? ' night skipped' : ' nights skipped'));
+		if (tablesOf().length && event.tables_per_match) uses.push('tables ' + formatTables(tablesOf()) + ', ' + event.tables_per_match + ' a match');
+		line('Make the schedule uses: ' + uses.join(' · ') + '. Set on the Format, Season dates and Tables cards.', 'is-muted');
+		if (!event.date) line('No first night is set, so the rounds will have no dates yet.', 'is-muted');
+		const row = node('div', 'mg-run-actions');
+		const make = (replace) => write(cardEls.status, () => call('tdc_make_league_schedule', { p_league_season_id: CID, p_replace: replace, p_detach_matches: replace }));
+		row.append(actButton('btn-primary', fixtures.length ? 'Make the schedule again' : 'Make the schedule', async () => {
+			if (fixtures.length && !confirm('Replace the whole schedule?' + (started ? '\n\n' + matchesSaid(started) + (started === 1 ? ' has' : ' have') + ' already been started. ' +
+				(started === 1 ? 'It stays' : 'They stay') + ' in the records, but ' + (started === 1 ? 'it leaves' : 'they leave') + ' the schedule.' : ''))) return;
+			chosenNight = null;   // a fresh schedule opens on its own next night
+			if (await make(!!fixtures.length)) TDC.cardClose(cardDlg);
+		}));
+		const todo = night ? night.mks.filter((mk) => !FIX.get(mk).is_bye && !FIX.get(mk).match_id).length : 0;
+		if (todo) row.append(actButton('btn-primary', 'Start all on ' + nightName(night) + ' (' + matchesSaid(todo) + ')', async () => {
+			if (await write(cardEls.status, () => call('tdc_start_league_night', nightStage(night)))) TDC.cardClose(cardDlg);
+		}));
+		if (fixtures.length) row.append(actButton('btn-danger', 'Clear the schedule', async () => {
+			if (!confirm('Clear the whole schedule?' + (started ? '\n\n' + matchesSaid(started) + (started === 1 ? ' has' : ' have') + ' already been started. ' +
+				(started === 1 ? 'It is' : 'They are') + ' kept, but ' + (started === 1 ? 'it leaves' : 'they leave') + ' the schedule.' : ''))) return;
+			chosenNight = null;
+			if (await write(cardEls.status, () => call('tdc_clear_league_fixtures', { p_league_season_id: CID, p_detach_matches: true }))) TDC.cardClose(cardDlg);
+		}));
+		body.append(row);
+		openCard('Run the night', body, null);
+	}
+
+	// A place dropped (new-ui.md §5.7: "A no-show: drag a player onto another
+	// place to swap, or the match onto next week's square"), kept at once:
+	// - onto another place of the night: the two change places (the 30 Nov
+	//   swap, tdc_swap_league_fixture_sides), asked first only where a match
+	//   is already started there;
+	// - onto another night's square: the match moves to that night, to the end
+	//   of it, at its time (tdc_set_league_fixture; a night with nothing yet
+	//   becomes a new round);
+	// - onto a table: put on it (leagueSetTable).
+	async function leagueDropOn(from, to) {
+		const A = from.dataset.mk, fa = FIX.get(A);
+		if (!fa || !SRC.get(A)) return;
+		TDC.status(statusEl, '', '');
+		if (to.dataset.table) { leagueSetTable(A, Number(to.dataset.table), statusEl); return; }
+		if (to.dataset.night) {
+			const n = nightByKey(to.dataset.night), said = pairSaid(A);
+			if (!n) return;
+			if (fa.match_status === 'complete') { TDC.status(statusEl, 'A signed match stays on the night it was played.', ''); return; }
+			const round = n.round ?? Math.max(0, ...NIGHTS.map((x) => x.round || 0)) + 1;
+			const when = n.date ? { p_scheduled_at: instant(n.date, n.time) } : { p_clear_schedule: true };
+			const ok = await TDC.busy(to, write(statusEl, () => call('tdc_set_league_fixture', Object.assign({ p_fixture_id: fa.fixture_id, p_round: round }, when))), statusEl);
+			if (ok) TDC.status(statusEl, said + ' moved to ' + nightName(n) + '.', 'success');
+			return;
+		}
+		const B = to.dataset.mk, fb = FIX.get(B);
+		if (!fb) return;
+		const ja = Number(from.dataset.slot), jb = Number(to.dataset.slot), sa = sidesOf(A)[ja], sb = sidesOf(B)[jb];
+		if (!sa.key) { TDC.status(statusEl, 'Drag a player onto another place to swap the two.', ''); return; }
+		const started = [fa, fb].filter((x) => x.match_id).length;
+		if (started && !confirm('Swap ' + sideSaid(sa) + ' and ' + sideSaid(sb) + '?\n\nA match already started here is taken off if nothing has been played in it; one with frames played stops the swap.')) return;
+		const said = sideSaid(sa) + ' and ' + sideSaid(sb) + ' swapped.';
+		const ok = await TDC.busy(to, write(statusEl, () => call('tdc_swap_league_fixture_sides', { p_fixture_a: fa.fixture_id, p_side_a: ja ? 'away' : 'home', p_fixture_b: fb.fixture_id, p_side_b: jb ? 'away' : 'home' })), statusEl);
+		if (ok) TDC.status(statusEl, said, 'success');
+	}
+
 	/* ---------- Start ---------- */
 	TDCLoader.hold((async () => {
+		// A link from an old league address says so (&k=league, the forwards'):
+		// a league's words then, whatever else can be found out
+		const SAID_LEAGUE = new URLSearchParams(location.search).get('k') === 'league';
 		if (CID && !UUID.test(CID)) {
-			TDC.status(statusEl, 'TDC (Error): that is not a tournament’s link (?c= takes the tournament’s id).', 'error');
+			const w = SAID_LEAGUE ? 'league' : 'tournament';
+			TDC.status(statusEl, 'TDC (Error): that is not a ' + w + '’s link (?c= takes the ' + w + '’s id).', 'error');
 			console.error('[' + AREA + '] ?c= is not an id: ' + CID);
 			return;
 		}
@@ -6598,12 +7378,21 @@
 		catch (e) { TDC.error(AREA, 'who is signed in could not be read, so the page shows as to someone signed out.', e, statusEl); }
 		let found;
 		try { found = await load(); }
-		catch (e) { TDC.error(AREA, 'the tournament could not be read.', e, statusEl); return; }
+		catch (e) { TDC.error(AREA, 'the ' + (SAID_LEAGUE ? 'league' : 'tournament') + ' could not be read.', e, statusEl); return; }
 		if (!found) {
 			// Not there, or not public and nobody signed in: the read says the same
-			// for both, so a stranger learns nothing of an unlisted tournament
-			if (!SIGNED_IN) { TDC.status(statusEl, 'Sign in to see this tournament.', ''); TDC.requireSession(AREA); return; }
-			TDC.status(statusEl, 'TDC (Error): there is no such tournament, or it has been deleted.', 'error');
+			// for both, so a stranger learns nothing of an unlisted tournament.
+			// Said in a league's words for a league season's id
+			// (tdc_competition_kind: only which words to use) or an old league
+			// address (7 Dec; new-ui.md §9, P3's note)
+			let w = SAID_LEAGUE ? 'league' : 'tournament';
+			if (!SAID_LEAGUE) {
+				const kind = await rpc('tdc_competition_kind', { p_competition_id: CID });
+				if (kind.error) console.error('[' + AREA + '] what this id is could not be read, so the page says tournament.', kind.error);
+				else if (kind.data === 'league') w = 'league';
+			}
+			if (!SIGNED_IN) { TDC.status(statusEl, 'Sign in to see this ' + w + '.', ''); TDC.requireSession(AREA); return; }
+			TDC.status(statusEl, 'TDC (Error): there is no such ' + w + ', or it has been deleted.', 'error');
 			console.error('[' + AREA + '] tdc_competition_view answered nothing for ' + CID + '.');
 			return;
 		}
@@ -6620,12 +7409,11 @@
 		}
 		if (!CID) {
 			if (new URLSearchParams(location.search).get('deleted')) TDC.status(statusEl, 'Deleted. This is a new tournament: name it to create it.', 'success');
-			else if (!SIGNED_IN) TDC.status(statusEl, 'A new tournament. Sign in to create it.', '');
+			else if (!SIGNED_IN) TDC.status(statusEl, 'A new ' + what() + '. Sign in to create it.', '');
 		}
 		document.getElementById('mg-sport-step').hidden = false;
 		document.getElementById('mg-rules-step').hidden = false;
-		// A league season's nights, their draw and the tables come with the night strip (P4)
-		for (const id of ['mg-entities-step', 'mg-matches-step']) { const el = document.getElementById(id); if (el) el.hidden = !CID || (LEAGUE && id === 'mg-matches-step'); }
+		for (const id of ['mg-entities-step', 'mg-matches-step']) { const el = document.getElementById(id); if (el) el.hidden = !CID; }
 		drawAll();
 		try {
 			// The banner (parts/banner.js): the pool table opened at once, each part's

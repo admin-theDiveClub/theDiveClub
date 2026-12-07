@@ -1599,6 +1599,17 @@
 .mg-night.is-drop .mg-sq-box { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 :is(.tdc-card, .cc) button.mg-night:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
 .mg-nights-line { min-height: 1.3em; margin: var(--space-2) 0 0; color: var(--text-muted); font-size: 0.85rem; line-height: 1.3; text-align: center; }
+/* A league's nights on the tournament page (competition.js; 7 Dec). The
+   chosen night's matches are the Rounds view's rows, a session line between
+   sessions (league.css's .fx-session-line, across the row); the season's
+   cross table leaves out the round robin's points (a league's points are its
+   standings' own); the night's card: its Add a match and Remove night */
+.mg-night-rounds .fx-session-line { justify-self: stretch; }
+.mg-robin.is-league .mg-cross-pts { display: none; }
+.mg-night-card .mg-night-add { margin-bottom: var(--space-3); }
+.mg-night-card .mg-run-actions { margin-bottom: var(--space-4); }
+.mg-night-card .mg-add-head { margin-top: var(--space-4); }
+.mg-night-card .mg-night-remove { margin-bottom: 0; }
 
 /* The hour bar (new-ui.md §3.5; parts/time.js): one bar from noon to noon,
    the open hours green on it, a handle at each end with its time over it

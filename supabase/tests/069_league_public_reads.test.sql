@@ -108,7 +108,7 @@ select is((select count(*)::int from jsonb_array_elements(:'s'::jsonb -> 'fixtur
 select is((select string_agg(p ->> 'display_name', ',' order by p ->> 'display_name') from jsonb_array_elements(:'st'::jsonb -> 'players') p),
 	'Pub A1,Pub A2,Pub H1,Pub H2', 'Standings: display names, with switch off');
 select is((select string_agg(k, ',' order by k) from jsonb_object_keys((:'st'::jsonb -> 'players') -> 0) k),
-	'display_name,key,stats,team_id', 'no picture, player id or full name');
+	'display_name,in_league,key,stats,team_id', 'no picture, player id or full name; whether they are still in the league (7 Dec)');
 select is((select string_agg(k, ',' order by k) from jsonb_object_keys(((:'st'::jsonb -> 'players') -> 0) -> 'stats') k),
 	'frames_played,frames_won', 'only the counts behind the ranking columns');
 select is((select string_agg(c ->> 'name', ',' order by (c ->> 'position')::int) from jsonb_array_elements(:'st'::jsonb -> 'columns') c where c ->> 'scope' = 'player'),
@@ -164,7 +164,8 @@ select throws_ok($$ select * from public.tbl_league_seasons $$, '42501', null, '
 select tests.sign_out();
 select is((select string_agg(object_kind || ' ' || object_name, E'\n' order by object_kind, object_name)
 		from private.tdc_audit_anon_reach()),
-	E'function public.tdc_competition_view(p_competition_id uuid)
+	E'function public.tdc_competition_kind(p_competition_id uuid)
+function public.tdc_competition_view(p_competition_id uuid)
 function public.tdc_draw_state(p_tournament_id uuid)
 function public.tdc_home_cards()
 function public.tdc_public_draw(p_tournament_id uuid)

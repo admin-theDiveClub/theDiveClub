@@ -12,7 +12,8 @@
 //       chosen, onChoose(key), onOpen(key), words(night) })
 //       → { el, chosen, choose(key), set(nights), nightAt(x, y), mark(key) }
 //     state: played · tonight · next · later · skipped (worked out from the
-//       date when not given); onOpen: a second tap on the chosen night, given
+//       date when not given; a night with no date is later, said by its
+//       label); onOpen: a second tap on the chosen night, given
 //       only for whoever runs it; nightAt and mark: for a page's own drag (a
 //       match dropped on a night's square)
 //   TDCTime.hourBar({ closed, stretches: [[from, to], …], onChange(value) })
@@ -52,6 +53,7 @@ const TDCTime = (() => {
 				return n.state;
 			}
 			if (n.skipped) return 'skipped';
+			if (!n.date) return 'later';   // a night with no date yet (a league round not dated): to come
 			if (n.date < now) return 'played';
 			if (n.date === now) return 'tonight';
 			if (!next) { next = true; return 'next'; }
@@ -77,12 +79,12 @@ const TDCTime = (() => {
 				b.dataset.noDots = '';
 				b.setAttribute('role', 'option');
 				b.setAttribute('aria-selected', n.key === pick ? 'true' : 'false');
-				b.setAttribute('aria-label', dayWords(n.date) + ', ' + NIGHT_SAID[states[i]]);
+				b.setAttribute('aria-label', (n.date ? dayWords(n.date) : n.label || 'No date yet') + ', ' + NIGHT_SAID[states[i]]);
 				b.append(node('i', 'mg-sq-box is-' + NIGHT_SQUARE[states[i]]));
 				return b;
 			}));
 			const c = list.find((n) => n.key === pick), at = c ? list.indexOf(c) : -1;
-			line.textContent = !c ? '' : words ? words(c) : dayWords(c.date) + (c.label ? ' · ' + c.label : '') + (states[at] === 'skipped' ? ' · skipped' : '');
+			line.textContent = !c ? '' : words ? words(c) : (c.date ? dayWords(c.date) + (c.label ? ' · ' + c.label : '') : c.label || 'No date yet') + (states[at] === 'skipped' ? ' · skipped' : '');
 		}
 		row.addEventListener('click', (e) => {
 			const b = e.target.closest('button.mg-night');

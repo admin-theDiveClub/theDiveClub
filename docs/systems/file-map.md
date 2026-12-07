@@ -22,7 +22,7 @@
 - `scripts/venue-picker.js` (`TDCVenuePicker`): the venues a competition is played at, a search box adding pills, on the league and tournament create pages and Settings tabs; `chosen()` and `choose(ids)` for a page that keeps the list itself (the create sandbox).
 - `scripts/tdc.js` holds the shared helpers (`TDC.error`, `TDC.status`, `TDC.fadeErrors` (a TV's errors clear themselves), `TDC.showSupabaseError`, `TDC.getSession`, `TDC.requireSession`, `TDC.safeNext`, `TDC.getMyPlayer`, `TDC.flushPushes`). †
 - **`scripts/league-nav.js`**: **a league's pages in one horizontal pill**, styled in `forms.css` (`.league-nav`) like a select pill, the current one in green: Season · Fixtures · Standings · Run it · Settings · New… †
-- **`scripts/league-rules.js`** + `_includes/league/rules.html`: a league's Rules tab, the rules as a written document; `scripts/tournament-rules.js` + `_includes/tournament/rules.html` a tournament's;… †
+- A league's Rules tab (`scripts/league-rules.js` + `_includes/league/rules.html`) was removed on 7 Dec: its words are `scripts/parts/league-rules-sheet.js`'s, on the league's page. **`scripts/tournament-rules.js`** + `_includes/tournament/rules.html` a tournament's;… †
 - **Since 24 Nov a league's Manage menu is Overview, then Schedule, People and Settings in headed groups**, several pages showing their `data-part` of one panel (`docs/systems/leagues.md`, "The admin pages, one job each").
 - **`_includes/league/{season,fixtures,manage,settings}.html`**: each tab's panel, written as the page it used to be. †
 - **`scripts/ring-status.js` + `stylesheets/status.css`**: **UV's ring status design**, ported from his demo without redesign. †
@@ -105,7 +105,7 @@
   - `tournaments/bracket/index.html` + `scripts/tournament-bracket.js` + `stylesheets/bracket.css`: the draw. †
   - **Leagues (22 Oct, step 2).** Four pages, in the shape of the tournament ones; none of them touches a stylesheet, so they use only the components in `forms.css`. Every read is one call and **everything is read again after every write**, as on the tournament pages.
     - `leagues/index.html` + `scripts/leagues.js`: `tdc_my_leagues`. †
-    - `leagues/new/index.html` + `scripts/league-new.js`: a league and its first season in two calls (`tdc_create_league`, then `tdc_create_league_season`, which makes the caller its director). †
+    - `leagues/new/index.html`: since 7 Dec a small page that forwards to `/competition/?new=league` (the blank league page; `docs/systems/competition.md`, "The old addresses, and a new league"). `scripts/league-new.js` is loaded by no page now. Before: a league and its first season in two calls (`tdc_create_league`, then `tdc_create_league_season`, which makes the caller its director). †
     - `leagues/manage/index.html` + `scripts/league-manage.js`: the director's screen, at `?s=<league season id>`. †
     - `leagues/fixtures/index.html` + `scripts/league-fixtures.js`: the schedule, at `?s=<league season id>`, readable by anyone signed in and run by the director. †
     - **Standings:** `_includes/league/standings.html` + `scripts/league-standings.js`, the Standings tab (Individual and Team Rankings); `scripts/league-standings-edit.js`, the columns builder at the foot of the Settings… †
@@ -115,7 +115,7 @@
     - `leagues/my-matches/index.html` + `scripts/league-my-matches.js` (styles in `stylesheets/my-matches.css`) (30 Nov): **Your matches tonight**, where the league follow page's QR goes: the signed-in player's fixtures tonight, each opening its match or card.
     - `scripts/league-sessions.js` (30 Nov): `TDCLeagueSessions`, the one count of sessions within a night (`of`) and the session line (`line`), used by `league-fixtures.js` and `league-follow.js`.
     - `leagues/card/index.html` + `scripts/league-card.js`: **the captain's scorecard**, at `?m=<match id>`. †
-    - `leagues/season/index.html` + `scripts/league-season.js`: for people who play. †
+    - `leagues/season/index.html`, and `leagues/fixtures/`, `leagues/manage/`, `leagues/settings/`: since 7 Dec small pages that forward to `/competition/?c=<season id>&k=league`. The old page's scripts (`league-season.js`, `league-fixtures.js`, `league-standings.js`, `league-manage.js`, `league-settings.js`, `team-ask.js`) and its includes in `_includes/league/` are loaded by no page now and stay until the teams are taken from them (`docs/design/new-ui.md` §9, P4). Before: `scripts/league-season.js`: for people who play. †
   - `match-v2/index.html` + `scripts/match-v2.js` + `stylesheets/match-v2.css`: **the new match page**, `/match-v2/?id=<match id>`, built beside `/match/` while UV designs it. †
     - `venues/index.html` + `scripts/venue.js` + `stylesheets/venue.css`: **a venue's page**, `/venues/?v=<venue id>`: its details, hours, and every listed league and tournament tied to it. †
     - `players/index.html` + `scripts/player.js` + `stylesheets/player.css`: **the player search, the feed and whom you follow** at `/players/` (Players in the left menu), and **a player's profile**, `/players/?p=<player…` †
@@ -123,7 +123,7 @@
   - `scripts/points-formula.js`: `TDCPoints`, the points formula, pure and page-free; tested by `tools/points-tests/`. †
   - `tools/page-check/`: the page check (headless Chrome, no packages), its seed, `compare.mjs` (screenshots pixel by pixel) and `styles.mjs` (computed styles against the last commit), on the local copy; a page's steps in `pages/<page>.mjs` (`docs/systems/tests.md`, "A page against the local copy").
   - `scripts/parts/rules-sheet.js`: `TDCRulesSheet`, a tournament's rules as a written document (the old Rules tab's words) for the tournament page's Rules screen.
-  - `scripts/parts/league-rules-sheet.js` (7 Dec): `TDCLeagueRulesSheet`, a league's rules as a written document (the old league Rules tab's words, which keeps its own copy until the league pages forward) for a league season's Rules screen on the tournament page.
+  - `scripts/parts/league-rules-sheet.js` (7 Dec): `TDCLeagueRulesSheet`, a league's rules as a written document (the old league Rules tab's words; that tab went on 7 Dec) for a league season's Rules screen on the tournament page.
   - `competition/index.html` and `scripts/competition.js`: the tournament page, `/competition/?c=` (`docs/systems/competition.md`), every tournament link opening it since 5 Dec; the create sandbox's script wired to the live functions (`docs/design/competition-page.md`).
   - `competition/tv/index.html` + `scripts/competition-tv-seed.js`, `scripts/competition-tv.js` + `stylesheets/competition-tv.css` (7 Dec): **the tournament's TV page**, `/competition/tv/?c=`, opened from the tournament page's QR card: the tournament page's own scripts, seen as a player and laid out for a screen (`docs/systems/competition.md`, "The TV page"). Checked by `tools/page-check/pages/competition-tv.mjs`.
   - `scripts/parts/` (`common.js` TDCParts, `card.js` TDCCard, `fields.js` TDCFields, `banner.js` TDCBanner) and `stylesheets/parts.css`: the new UI's shared parts (`docs/design/in-place-editing.md` §2), drawn by the tournament page and the create sandbox.

@@ -3,9 +3,10 @@ title: League Settings
 permalink: /leagues/settings/index.html
 ---
 {% comment %}
-	League Settings is a tab of the league's one page since 29 Oct (UV). This
-	address is kept for links, bookmarks and notifications already sent, and
-	forwards to the tab with everything else in the address kept.
+	The old League Settings address, kept for links and bookmarks. Since 7 Dec
+	it forwards to the league's page, /competition/?c=<season id>
+	(docs/design/new-ui.md §5.5), where each setting is on the card of the
+	thing it changes, or to the list with no id.
 {% endcomment %}
 <!doctype html>
 <html lang="en">
@@ -19,14 +20,12 @@ permalink: /leagues/settings/index.html
 	<title>League Settings — The Dive Club</title>
 	<script>
 		(() => {
-			const u = new URL('/leagues/season/', location.origin);
-			new URLSearchParams(location.search).forEach((v, k) => u.searchParams.set(k, v));
-			u.searchParams.set('tab', 'settings');
-			location.replace(u);
+			const s = new URLSearchParams(location.search).get('s');
+			location.replace(s ? '/competition/?c=' + encodeURIComponent(s) + '&k=league' : '/leagues/');
 		})();
 	</script>
 </head>
 <body>
-	<p><a href="/leagues/season/?tab=settings">League Settings has moved to the league's page.</a></p>
+	<p><a href="/leagues/">League Settings has moved to the league's page.</a></p>
 </body>
 </html>
