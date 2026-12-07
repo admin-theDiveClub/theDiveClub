@@ -5,7 +5,8 @@
 --     pictures, the venues in order, the draw's state, where the caller stands
 --   signed out: only a tournament visible to the public; otherwise null, as
 --     for no such tournament
---   tournaments only: a league season answers null until the league page
+--   a league season is answered too since 7 Dec (migration 20261207110424),
+--     by its own rule: test 151
 --   the exact keys, so a later opening fails here
 begin;
 \ir _helpers.psql
@@ -94,11 +95,11 @@ select is((public.tdc_competition_view(:'open'))->'competition'->>'name' || ' ' 
 	'View Open false', 'a public one, run by nobody looking');
 select is(public.tdc_competition_view(gen_random_uuid()), null, 'no such tournament: null');
 
--- A league season is not read here yet
+-- A league season is read here too (7 Dec), under its own id: test 151
 select tests.sign_in(:'dee');
 select public.tdc_create_league('View League', tests.rules('{"team_size": 1}')) as league \gset
 select public.tdc_create_league_season(:'league', 'Spring') as season \gset
-select is(public.tdc_competition_view(:'season'), null, 'a league season: null, until the league page');
+select is((public.tdc_competition_view(:'season'))->'series'->>'called', 'league', 'a league season answers, called a league');
 select tests.sign_out();
 
 select * from finish();

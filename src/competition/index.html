@@ -25,6 +25,9 @@ extraScripts:
   - /scripts/parts/rules-sheet.js
   - /scripts/parts/squares.js
   - /scripts/parts/rule-tree.js
+  - /scripts/parts/time.js
+  - /scripts/parts/person.js
+  - /scripts/parts/league-rules-sheet.js
   - /scripts/competition.js
 ---
 {% comment %}
@@ -54,6 +57,9 @@ extraScripts:
 	<section class="mg-step" id="mg-sport-step" aria-label="The tournament" hidden>
 		<div class="mg-sports" id="mg-sports"></div>
 	</section>
+	<!-- Notes from whoever runs a league season, the message pill
+	     (TDCParts.message; new-ui.md §5.3). Hidden, keeping no room, with no note -->
+	<div class="mg-notes" id="mg-notes" hidden></div>
 
 	<!-- Under the banner the win condition, the discipline, the format and the
 	     team size, a tile each showing what is chosen -->

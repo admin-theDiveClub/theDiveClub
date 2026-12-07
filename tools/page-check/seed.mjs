@@ -16,6 +16,19 @@
 //   full_tournament_id  "Page check full …": visible to the public, a date and
 //                       time a week on, two venues, a referee, recurring, four
 //                       players confirmed (every part filled)
+// Then a singles league like Summer Singles (docs/design/new-ui.md §5, P3;
+// pages/competition-league.mjs), through today's league functions as the
+// league pages call them: "Page check singles …", an earlier season finished
+// (for History) and the season the check opens:
+//   league_id, league_season_id   visible to the public, players put their
+//                       name down, Paid also confirms, The Dive Club, dates;
+//                       the 16 players in the league, Player 02 to 13 having
+//                       said they are playing (Player 01 not yet: the check's
+//                       player); three more accounts with a name down
+//                       (Player 17 to 19); Player 20 in nothing
+//   league_past_season_id   the earlier season, finished
+//   team_league_season_id   "Page check teams …", a team league's season with
+//                       Player 01 and 02 in it, on no team (Away and Suspend)
 // The director is made an admin of the two venues first, straight in the
 // local database (docker exec … psql, as postgres: a venue's staff is set by
 // migrations, not by a function). Each step 1 to 13 of
@@ -71,10 +84,10 @@ async function account(email, display, given, family) {
 }
 
 // The site's own default rules (defined once, in match-settings.js)
-function defaultRules() {
+function defaultRules(which = 'DEFAULT_RULES') {
 	const code = readFileSync(join(ROOT, 'src', 'scripts', 'match-settings.js'), 'utf8');
 	const ctx = vm.createContext({});
-	return vm.runInContext(code + ';TDCMatchDef.DEFAULT_RULES', ctx);
+	return vm.runInContext(code + ';TDCMatchDef.' + which, ctx);
 }
 
 const director = await account('director@page-check.local', 'Page Check Director', 'Page', 'Director');
@@ -83,9 +96,16 @@ for (let i = 1; i <= COUNT; i++) {
 	const n = String(i).padStart(2, '0');
 	players.push(await account('player' + n + '@page-check.local', 'Player ' + n, 'Player', n));
 }
-const rows = await call('/rest/v1/tbl_players?select=id,user_id&user_id=in.(' + [director, ...players].map((a) => a.user_id).join(',') + ')', { token: director.token });
+// Four more for the league alone (17 to 20), in no tournament, so the
+// tournaments stay as they were
+const extras = [];
+for (let i = COUNT + 1; i <= COUNT + 4; i++) {
+	const n = String(i).padStart(2, '0');
+	extras.push(await account('player' + n + '@page-check.local', 'Player ' + n, 'Player', n));
+}
+const rows = await call('/rest/v1/tbl_players?select=id,user_id&user_id=in.(' + [director, ...players, ...extras].map((a) => a.user_id).join(',') + ')', { token: director.token });
 const playerOf = new Map(rows.map((r) => [r.user_id, r.id]));
-for (const a of [director, ...players]) {
+for (const a of [director, ...players, ...extras]) {
 	a.player_id = playerOf.get(a.user_id);
 	if (!a.player_id) throw new Error('no player row for ' + a.email + ': the sign-up trigger did not run.');
 }
@@ -136,7 +156,32 @@ const newMatch = (how) => call('/rest/v1/rpc/tdc_create_match', {
 const matchLag = await newMatch('lag_each_frame'), matchSchedule = await newMatch('by_schedule');
 if (typeof matchLag !== 'string' || typeof matchSchedule !== 'string') throw new Error('tdc_create_match did not give a match id: ' + JSON.stringify([matchLag, matchSchedule]));
 
+// The singles league (the header says what it holds). A league's default
+// rules are a team's; a singles league is the same with one a side, a race
+const rpc = (fn, body, as = director) => call('/rest/v1/rpc/' + fn, { method: 'POST', token: as.token, body });
+const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toISOString().slice(0, 10); };
+const league = await rpc('tdc_create_league', { p_name: 'Page check singles ' + stamp, p_venue_id: null,
+	p_rules: Object.assign({}, defaultRules('LEAGUE_DEFAULT_RULES'), { team_size: 1, win_condition_type: 'race_to', win_condition_target: 5, draws_allowed: false }) });
+const pastSeason = await rpc('tdc_create_league_season', { p_league_id: league, p_name: 'Winter', p_season_name: 'Page check winter ' + stamp, p_starts_on: day(-120), p_ends_on: day(-30), p_max_reserves: 0 });
+await rpc('tdc_set_league_season_venues', { p_league_season_id: pastSeason, p_venue_ids: [venues[0]] });
+await rpc('tdc_set_league_season_status', { p_league_season_id: pastSeason, p_status: 'finished' });
+const season = await rpc('tdc_create_league_season', { p_league_id: league, p_name: 'Summer', p_season_name: 'Page check summer ' + stamp, p_starts_on: day(14), p_ends_on: day(98), p_max_reserves: 0 });
+if (typeof league !== 'string' || typeof season !== 'string' || typeof pastSeason !== 'string') throw new Error('the league was not made: ' + JSON.stringify([league, pastSeason, season]));
+await rpc('tdc_update_league_season', { p_league_season_id: season, p_entry_mode: 'interested', p_paid_confirms: true, p_is_listed: true });
+for (const p of players) await rpc('tdc_add_league_entrant', { p_league_season_id: season, p_player_id: p.player_id, p_status: 'active' });
+for (const p of players.slice(1, 13)) await rpc('tdc_confirm_league_entry', { p_league_season_id: season }, p);
+for (const p of extras.slice(0, 3)) await rpc('tdc_league_show_interest', { p_league_season_id: season }, p);
+
+// A team league, its season with two players in it and on no team yet: the
+// person screen's Away and Suspend, which today's database keeps in a team
+// league only (teams themselves come with P5)
+const teamLeague = await rpc('tdc_create_league', { p_name: 'Page check teams ' + stamp, p_venue_id: null, p_rules: defaultRules('LEAGUE_DEFAULT_RULES') });
+const teamSeason = await rpc('tdc_create_league_season', { p_league_id: teamLeague, p_name: 'Summer', p_season_name: 'Page check teams summer ' + stamp, p_starts_on: day(14), p_ends_on: day(98), p_max_reserves: 2 });
+if (typeof teamSeason !== 'string') throw new Error('the team league was not made: ' + JSON.stringify([teamLeague, teamSeason]));
+for (const p of players.slice(0, 2)) await rpc('tdc_add_league_entrant', { p_league_season_id: teamSeason, p_player_id: p.player_id, p_status: 'active' });
+
 const strip = ({ token, ...a }) => a;   // tokens expire; check.mjs signs in itself
 mkdirSync(OUT, { recursive: true });
-writeFileSync(SEED_FILE, JSON.stringify({ made: new Date().toISOString(), tournament_id: tournament, full_tournament_id: full, match_lag_id: matchLag, match_schedule_id: matchSchedule, director: strip(director), players: players.map(strip) }, null, '\t') + '\n');
-console.log('Seeded the local copy: ' + COUNT + ' players confirmed in "Page check ' + stamp + '" (' + tournament + '), and "Page check full ' + stamp + '" (' + full + '). Accounts and ids in ' + SEED_FILE);
+writeFileSync(SEED_FILE, JSON.stringify({ made: new Date().toISOString(), tournament_id: tournament, full_tournament_id: full, match_lag_id: matchLag, match_schedule_id: matchSchedule,
+	league_id: league, league_season_id: season, league_past_season_id: pastSeason, team_league_season_id: teamSeason, league_extras: extras.map(strip), director: strip(director), players: players.map(strip) }, null, '\t') + '\n');
+console.log('Seeded the local copy: ' + COUNT + ' players confirmed in "Page check ' + stamp + '" (' + tournament + '), and "Page check full ' + stamp + '" (' + full + '); a singles league, "Page check singles ' + stamp + '", its season ' + season + '. Accounts and ids in ' + SEED_FILE);

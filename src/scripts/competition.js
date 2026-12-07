@@ -48,6 +48,12 @@
 	let VIEW = null;          // tdc_competition_view's answer
 	let RUNS = false;         // whoever is looking runs it (or it is a new one being made), with their controls on
 	let CAN_RUN = false;      // the database's own answer (competition.i_run_it), whatever "See it as a player" says
+	// A league season (docs/design/new-ui.md §5; 7 Dec) is the same page: the
+	// view's own word for it (series.called). Its reads and writes are the
+	// league's own functions (below, "A league season"); every part not named
+	// there is the tournament's, as it is
+	let LEAGUE = false;
+	const what = () => (LEAGUE ? 'league' : 'tournament');
 	// See it as a player (docs/design/new-ui.md §4, §7 item 5; 7 Dec): for
 	// whoever runs it, a switch on the Status card that turns their controls
 	// off, so the page is the one a player has, read as a player reads it (no
@@ -111,6 +117,8 @@
 		const v = must(await rpc('tdc_competition_view', { p_competition_id: CID }), 'the tournament');
 		if (!v) return false;
 		VIEW = v;
+		LEAGUE = !!(v.series && v.series.called === 'league');
+		if (LEAGUE) return loadLeague(v);
 		const c = v.competition, s = c.settings || {}, st = (v.stages || [])[0] || {}, r = c.rules || {}, fo = st.format_options || {};
 		CAN_RUN = !!c.i_run_it;
 		RUNS = CAN_RUN && !asPlayer;
@@ -377,11 +385,13 @@
 	const dateOf = (key) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d); };
 	// The tournament's QR: its short link (/T-<code>), as the follow page's;
 	// the page's own address until it has one
-	const qrLink = () => (event.short_code ? location.origin + '/T-' + event.short_code : location.href);
+	const codePrefix = () => (LEAGUE ? 'L-' : 'T-');   // a league's short link is its league's (L-), a tournament's its own
+	const qrLink = () => (event.short_code ? location.origin + '/' + codePrefix() + event.short_code : location.href);
 	// The banner's view (TDCBanner.draw): an empty part's label shown to
 	// whoever runs it, so it can be tapped and filled, and left out for anyone
 	// else (Q2, DECISIONS 4 Dec)
 	function bannerView() {
+		if (LEAGUE) return leagueBannerView();
 		const status = statusShown();
 		if (!STATUS_WORDS[status]) throw new Error('the tournament’s status "' + status + '" has no words to show it by.');
 		return {
@@ -392,6 +402,7 @@
 	}
 	function drawDetails() {
 		TDCBanner.draw(bannerView());
+		showNotes();
 		if (event.name) document.title = event.name + ' — The Dive Club';
 		const title = document.getElementById('cp-title');
 		if (title) title.textContent = event.name || 'New tournament';
@@ -410,14 +421,14 @@
 	   for (the card's own line), in the database's words, and the card stays
 	   up. write() resolves to whether the change was kept. */
 	async function write(statusTo, run) {
-		if (viewing) { TDC.status(statusTo, 'This is an earlier tournament, shown as it was. Go back to the current one to change anything.', ''); return false; }
-		if (!RUNS) { TDC.status(statusTo, 'Only the people running this tournament can change it.', ''); return false; }
+		if (viewing) { TDC.status(statusTo, 'This is an earlier ' + (LEAGUE ? 'season' : 'tournament') + ', shown as it was. Go back to the current one to change anything.', ''); return false; }
+		if (!RUNS) { TDC.status(statusTo, 'Only the people running this ' + what() + ' can change it.', ''); return false; }
 		try {
 			await run();
 			// Then the draw brought up to date, as the live draw page does after
 			// every write (tdc_resolve_draw: moves people up, starts what is
 			// ready, hands out tables; harmless with no draw, and idempotent)
-			if (CID) await call('tdc_resolve_draw', { p_tournament_id: CID });
+			if (CID && !LEAGUE) await call('tdc_resolve_draw', { p_tournament_id: CID });   // a season's nights and their draw come with the night strip (P4)
 		} catch (e) {
 			TDC.showSupabaseError(AREA, e, statusTo);
 			await refresh(null);   // whatever did go through is shown
@@ -428,9 +439,9 @@
 	// The tournament read again and drawn; false (said) if it could not be
 	async function refresh(statusTo) {
 		try {
-			if (!(await load())) { TDC.status(statusTo || statusEl, 'TDC (Error): the tournament is no longer there.', 'error'); return false; }
+			if (!(await load())) { TDC.status(statusTo || statusEl, 'TDC (Error): the ' + what() + ' is no longer there.', 'error'); return false; }
 		} catch (e) {
-			TDC.error(AREA, 'the change was made, but the tournament could not be read again, so the page may be out of date. Reload it.', e, statusTo || statusEl);
+			TDC.error(AREA, 'the change was made, but the ' + what() + ' could not be read again, so the page may be out of date. Reload it.', e, statusTo || statusEl);
 			return false;
 		}
 		drawAll();
@@ -448,9 +459,27 @@
 	// keeps it (tdc_update_tournament, tdc_set_format_options,
 	// tdc_set_tournament_recurring, tdc_set_series_name, tdc_set_tournament_venues and _tables). A
 	// field no write is built for is an error, never dropped (CLAUDE.md §1).
+	// The match rules a change holds, laid over the rules as they are kept
+	// (RULES3), whole, as the function that keeps them takes them; null when
+	// the change holds none. A tournament's and a league's alike.
+	const BREAK_KEYS = Object.assign({ track_breaks: 'track_breaks', break_finish: 'break_finish_enabled', reverse_bf: 'reverse_break_finish_enabled', golden_break: 'golden_break_enabled' },
+		Object.fromEntries(SAME_RULES.map((k) => [k, k])));   // the match rules the cards' trees keep (SAME_RULES)
+	function rulesWith(changes, take) {
+		if (!['discipline', 'win_type', 'target', 'minutes'].concat(Object.keys(BREAK_KEYS)).some((k) => k in changes)) return null;
+		if (!RULES3) throw new Error('TDC (Error): the ' + what() + '’s rules were not read, so they cannot be changed.');
+		const rules = Object.assign({}, RULES3);
+		if ('discipline' in changes) rules.discipline = take('discipline');
+		if ('win_type' in changes) rules.win_condition_type = take('win_type');
+		if ('target' in changes) rules.win_condition_target = take('target');
+		for (const [k, key] of Object.entries(BREAK_KEYS)) if (k in changes) { const v = take(k); rules[key] = typeof DR[key] === 'boolean' ? !!v : v; }
+		if ('minutes' in changes) rules.max_match_minutes = take('minutes');
+		else if (rules.win_condition_type !== 'timed' && 'win_type' in changes) rules.max_match_minutes = 0;
+		return rules;
+	}
 	const FORMAT_OPTION_KEYS = ['meetings', 'groups', 'through', 'knockout_top', 'swiss_rounds', 'knockout_format', 'grand_final_reset'];
 	function commit(changes, statusTo) {
 		if (!CID) return createWith(changes, statusTo);
+		if (LEAGUE) return leagueCommit(changes, statusTo);
 		return write(statusTo, async () => {
 			const up = {}, left = new Set(Object.keys(changes));
 			const take = (k) => { left.delete(k); return changes[k]; };
@@ -460,19 +489,8 @@
 				if (date) up.p_starts_at = instant(date, time); else up.p_clear_starts_at = true;
 			}
 			if ('status' in changes) { const s = take('status'); if (s === 'auto') up.p_auto_status = true; else up.p_status = s; }
-			const BREAK_KEYS = Object.assign({ track_breaks: 'track_breaks', break_finish: 'break_finish_enabled', reverse_bf: 'reverse_break_finish_enabled', golden_break: 'golden_break_enabled' },
-				Object.fromEntries(SAME_RULES.map((k) => [k, k])));   // the match rules the cards' trees keep (SAME_RULES)
-			if (['discipline', 'win_type', 'target', 'minutes'].concat(Object.keys(BREAK_KEYS)).some((k) => k in changes)) {
-				if (!RULES3) throw new Error('TDC (Error): the tournament’s rules were not read, so they cannot be changed.');
-				const rules = Object.assign({}, RULES3);
-				if ('discipline' in changes) rules.discipline = take('discipline');
-				if ('win_type' in changes) rules.win_condition_type = take('win_type');
-				if ('target' in changes) rules.win_condition_target = take('target');
-				for (const [k, key] of Object.entries(BREAK_KEYS)) if (k in changes) { const v = take(k); rules[key] = typeof DR[key] === 'boolean' ? !!v : v; }
-				if ('minutes' in changes) rules.max_match_minutes = take('minutes');
-				else if (rules.win_condition_type !== 'timed' && 'win_type' in changes) rules.max_match_minutes = 0;
-				up.p_rules = rules;
-			}
+			const rules = rulesWith(changes, take);
+			if (rules) up.p_rules = rules;
 			if ('format' in changes) up.p_format = take('format');
 			if ('progression' in changes) up.p_progression = take('progression');
 			if ('third_place' in changes) up.p_third_place = take('third_place');
@@ -544,6 +562,12 @@
 	// then deleted; Remove clears it the same way. As Settings did it
 	// (tournament-settings.js): an upload not named is deleted again.
 	const PICTURE_BUCKET = 'tournament-pictures';
+	// A league's picture is the league's own, in its own bucket and folder
+	// (league-pictures/<league id>/, tdc_set_league_picture), for whoever may
+	// manage the league (the database decides)
+	const picBucket = () => (LEAGUE ? 'league-pictures' : PICTURE_BUCKET);
+	const picOwner = () => (LEAGUE ? VIEW.series.series_id : CID);
+	const setPicture = (path) => (LEAGUE ? call('tdc_set_league_picture', { p_league_id: picOwner(), p_path: path }) : call('tdc_set_tournament_picture', { p_tournament_id: CID, p_path: path }));
 	function pictureCard() {
 		if (!CID) { TDC.status(statusEl, 'Give the tournament a name first: saving its name creates it, then it can have a picture.', ''); nameCard(); return; }
 		let picked = event.picture, blob = null;
@@ -555,7 +579,7 @@
 		const preview = body.querySelector('.mg-card-preview'), [choose, remove] = body.querySelectorAll('button');
 		const file = body.querySelector('input');
 		const show = () => {
-			preview.replaceChildren(picBox(picked, 'The tournament’s picture'));
+			preview.replaceChildren(picBox(picked, 'The ' + what() + '’s picture'));
 			choose.textContent = picked ? 'Change the picture' : 'Choose a picture';
 			remove.hidden = !picked;
 		};
@@ -589,18 +613,18 @@
 			let uploaded = null;
 			return write(cardEls.status, async () => {
 				if (blob) {
-					uploaded = CID + '/' + crypto.randomUUID() + '.' + (blob.type === 'image/webp' ? 'webp' : 'jpg');
-					const { error } = await supabaseClient.storage.from(PICTURE_BUCKET).upload(uploaded, blob, { contentType: blob.type, upsert: false });
+					uploaded = picOwner() + '/' + crypto.randomUUID() + '.' + (blob.type === 'image/webp' ? 'webp' : 'jpg');
+					const { error } = await supabaseClient.storage.from(picBucket()).upload(uploaded, blob, { contentType: blob.type, upsert: false });
 					if (error) { uploaded = null; throw error; }
 				}
 				let old;
-				try { old = await call('tdc_set_tournament_picture', { p_tournament_id: CID, p_path: uploaded }); }
+				try { old = await setPicture(uploaded); }
 				catch (e) {
-					if (uploaded) await supabaseClient.storage.from(PICTURE_BUCKET).remove([uploaded]);   // not named, so not left behind
+					if (uploaded) await supabaseClient.storage.from(picBucket()).remove([uploaded]);   // not named, so not left behind
 					throw e;
 				}
 				if (old) {
-					const { error } = await supabaseClient.storage.from(PICTURE_BUCKET).remove([old]);
+					const { error } = await supabaseClient.storage.from(picBucket()).remove([old]);
 					if (error) console.error('[' + AREA + '] the old picture could not be deleted; it only takes up room.', error);
 				}
 			});
@@ -617,12 +641,13 @@
 	function nameCard() {
 		const body = div('<input type="text" id="mg-name" maxlength="120" autocomplete="off" aria-label="The tournament’s name">');
 		const input = body.querySelector('input');
+		if (LEAGUE) input.setAttribute('aria-label', 'The league’s name');
 		input.value = event.name;
 		input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); cardEls.save.click(); } });
-		openCard(LABEL.event, body, () => {
+		openCard(LEAGUE ? LEAGUE_LABEL.event : LABEL.event, body, () => {
 			const name = input.value.trim();
 			if (name.length < 2) {
-				TDC.status(cardEls.status, 'Give the tournament a name first.', '');
+				TDC.status(cardEls.status, 'Give the ' + what() + ' a name first.', '');
 				input.focus();
 				return false;
 			}
@@ -636,6 +661,7 @@
 	// may stay empty. The banner shows the name, or Recurring when it is on and
 	// there is none.
 	function seriesCard() {
+		if (LEAGUE) { seasonCard(); return; }
 		const body = div('<div class="field"><input type="text" id="mg-season" maxlength="120" autocomplete="off" aria-label="The season’s name"></div>' +
 			'<div class="field"><label for="mg-recurring">Recurring</label><input type="checkbox" id="mg-recurring">' +
 			'<div class="hint">A tournament played again and again, such as every Friday. While it is on, Make the next one appears here: every setting carried over and nobody entered. History lists the others.</div></div>');
@@ -741,7 +767,7 @@
 		back.type = 'button';
 		back.dataset.noDots = '';
 		back.addEventListener('click', () => goTo(BACK));
-		line.replaceChildren(node('span', 'mg-viewing-said', dayWords(event.date) + ' · another tournament of the series, read only'), back);
+		line.replaceChildren(node('span', 'mg-viewing-said', LEAGUE ? (event.season || 'Another season') + ' · another season of the league, read only' : dayWords(event.date) + ' · another tournament of the series, read only'), back);
 	}
 	// The date and time (UV, 4 Dec: "Add a text element to the banner for date and
 	// time. Clicking should bring up a card with a calender, date selector and
@@ -757,6 +783,7 @@
 	const arrow = (step, label) => '<button type="button" class="cc-icon" data-step="' + step + '" aria-label="' + label + '" data-no-dots>' +
 		'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ARROW[step] + '"/></svg></button>';
 	function whenCard() {
+		if (LEAGUE) { datesCard(); return; }
 		const body = div('<div class="mg-cal">' +
 			'<div class="mg-cal-head">' + arrow(-1, 'The month before') + '<div class="cal-month-name" aria-live="polite"></div>' + arrow(1, 'The month after') + '</div>' +
 			'<table class="cal"><thead><tr>' + ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => '<th scope="col">' + d + '</th>').join('') + '</tr></thead><tbody></tbody></table></div>' +
@@ -831,7 +858,7 @@
 		ensureCard();
 		// The tables in use are on the Tables card since 5 Dec (UV; tablesCard)
 		const body = div('<div class="field"><label for="mg-venues-search" class="visually-hidden">' + LABEL.venue + '</label><div id="mg-venues"></div>' +
-			'<div class="hint">Where it is played: as many as you like, or none, from the venues you own or run. Listing a venue gives its staff no say in the tournament.</div></div>');
+			'<div class="hint">Where it is played: as many as you like, or none, from the venues you own or run. Listing a venue gives its staff no say in the ' + what() + '.</div></div>');
 		const root = body.querySelector('#mg-venues');
 		const picker = TDCVenuePicker.create(root, AREA, cardEls.status);
 		let ready = false;
@@ -921,7 +948,7 @@
 						const roleId = ROLE_ID.get(o.player_id + ':' + o.role);
 						const ok = await write(cardEls.status, async () => {
 							if (!roleId) throw new Error('TDC (Error): ' + o.display_name + '’s role was not read, so they cannot be taken off. Reload the page.');
-							await call('tdc_remove_competition_role', { p_role_id: roleId });
+							await call(LEAGUE ? 'tdc_remove_league_role' : 'tdc_remove_competition_role', { p_role_id: roleId });
 						});
 						if (!ok) return;
 						TDC.status(cardEls.status, '', '');
@@ -983,7 +1010,8 @@
 			const p = chosen;
 			// On at once (tdc_add_competition_role); a walk-in is refused there too
 			TDC.busy(add, (async () => {
-			if (!(await write(cardEls.status, () => call('tdc_add_competition_role', { p_tournament_id: CID, p_player_id: p.id, p_role: r.key })))) return;
+			if (!(await write(cardEls.status, () => (LEAGUE ? call('tdc_add_league_role', { p_league_season_id: CID, p_player_id: p.id, p_role: r.key })
+				: call('tdc_add_competition_role', { p_tournament_id: CID, p_player_id: p.id, p_role: r.key }))))) return;
 			TDC.status(cardEls.status, '', '');
 			chosen = null;
 			search.value = '';
@@ -1058,7 +1086,7 @@
 	// written document (TDCRulesSheet, the old Rules tab's words) and Back.
 	function detailsCard() {
 		ensureCard();
-		openCard('Details', detailsPage(), null);
+		openCard('Details', LEAGUE ? leagueDetailsPage() : detailsPage(), null);
 	}
 	function detailsPage() {
 		const page = div(''), rows = node('dl', 'mg-facts');
@@ -1106,10 +1134,10 @@
 	function codeCard() {
 		if (!RUNS || viewing || !CID) return;
 		ensureCard();
-		const body = div('<div class="field"><label for="mg-code-in">Short link</label><div class="mg-code-row"><span class="mg-code-prefix">T-</span><input type="text" id="mg-code-in" maxlength="8" autocomplete="off" spellcheck="false" autocapitalize="characters"></div>' +
+		const body = div('<div class="field"><label for="mg-code-in">Short link</label><div class="mg-code-row"><span class="mg-code-prefix">' + codePrefix() + '</span><input type="text" id="mg-code-in" maxlength="8" autocomplete="off" spellcheck="false" autocapitalize="characters"></div>' +
 			'<div class="hint mg-code-preview"></div><div class="hint">Changing it stops the old link and every match link straight away, and anybody can then take the old code.</div></div>');
 		const input = body.querySelector('#mg-code-in'), preview = body.querySelector('.mg-code-preview');
-		const show = () => { preview.textContent = 'thediveclub.org/T-' + input.value + '. Its matches take this code and a number: T-' + input.value + '-1, T-' + input.value + '-2.'; };
+		const show = () => { const code = codePrefix() + input.value; preview.textContent = 'thediveclub.org/' + code + '. Its matches take this code and a number: ' + code + '-1, ' + code + '-2.'; };
 		input.addEventListener('input', () => {
 			const clean = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 			if (clean !== input.value) input.value = clean;
@@ -1121,10 +1149,11 @@
 			const code = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');   // as typed, or pasted
 			if (code === (event.short_code || '')) return true;   // unchanged: nothing to keep
 			if (code.length < 2) { TDC.status(cardEls.status, CODE_SAID.too_short, ''); return false; }
-			const { data, error } = await supabaseClient.rpc('tdc_short_code_status', { p_kind: 'tournament', p_id: CID, p_code: code });
+			const kind = LEAGUE ? 'season' : 'tournament';   // a season's code is its league's (tdc_short_code_status and tdc_set_short_code find it)
+			const { data, error } = await supabaseClient.rpc('tdc_short_code_status', { p_kind: kind, p_id: CID, p_code: code });
 			if (error) { TDC.showSupabaseError(AREA, error, cardEls.status); return false; }
 			if (data !== 'available' && data !== 'yours') { TDC.status(cardEls.status, CODE_SAID[data] || 'That code cannot be used. Try another.', ''); return false; }
-			return write(cardEls.status, () => call('tdc_set_short_code', { p_kind: 'tournament', p_id: CID, p_code: code }));
+			return write(cardEls.status, () => call('tdc_set_short_code', { p_kind: kind, p_id: CID, p_code: code }));
 		});
 	}
 	function qrCard() {
@@ -1153,6 +1182,7 @@
 	// The status the badge shows (TDCBanner.draw)
 	const statusShown = () => statusNow();
 	function statusCard() {
+		if (LEAGUE) { leagueStatusCard(); return; }
 		let picked = STATUS_WORDS[event.status] ? event.status : 'auto';
 		const body = div('<div class="mg-statuses"></div>');
 		const box = body.firstChild;
@@ -1726,17 +1756,20 @@
 		// quietly (CLAUDE.md §1; plan §8.0 b)
 		if (!TDCMatchDef.WIN_CONDITION[event.win_type]) throw new Error('the win condition "' + event.win_type + '" has no words to show it by.');
 		if (!TDCMatchDef.DISCIPLINE[event.discipline]) throw new Error('the discipline "' + event.discipline + '" has no words to show it by.');
-		if (!TDCCompetitionDef.FORMAT[event.format]) throw new Error('the format "' + event.format + '" has no words to show it by.');
+		if (!LEAGUE && !TDCCompetitionDef.FORMAT[event.format]) throw new Error('the format "' + event.format + '" has no words to show it by.');
+		if (LEAGUE && !SEASON_FORMAT[event.season_format]) throw new Error('the season format "' + event.season_format + '" has no words to show it by.');
 		if (!(Number.isInteger(event.team_size) && event.team_size >= 1 && event.team_size <= TEAM_SIZE.max)) throw new Error('the team size "' + event.team_size + '" is not one the page can show.');
-		const disc = TDCMatchDef.DISCIPLINE[event.discipline], fmt = TDCCompetitionDef.FORMAT[event.format];
+		// A league's format is its season's (new-ui.md §5.2), drawn as the table it adds up to
+		const disc = TDCMatchDef.DISCIPLINE[event.discipline], fmt = LEAGUE ? SEASON_FORMAT[event.season_format].name : TDCCompetitionDef.FORMAT[event.format];
 		const can = (fn) => (RUNS && !viewing ? fn : null);   // the cards are whoever runs it's; the tiles look the same for everyone (Q1)
 		// The tiles (parts/fields.js): picture, the words under it, what a screen reader hears, the card a tap opens
 		TDCFields.tiles(document.getElementById('mg-rules'), [
 			{ key: 'win', picture: '<span class="mg-rule-number">' + winPicture() + '</span>', words: winWords(),
 				said: LABEL.win + ': ' + winWords() + (NUMBERLESS[event.win_type] || !event.target ? '' : ', ' + event.target + ' frames'), open: can(winCard) },
 			{ key: 'discipline', picture: rackSvg(rackOf(event.discipline)), words: disc, said: LABEL.discipline + ': ' + disc, open: can(disciplineCard) },
-			{ key: 'format', picture: formatSvg(event.format), words: fmt, said: LABEL.format + ': ' + fmt, open: can(formatCard) },
-			{ key: 'team', picture: sizePicture(event.team_size), words: vs(event.team_size), said: LABEL.team + ': ' + vs(event.team_size), open: can(teamCard) }]);   // its words what is chosen, as the others' (UV, 4 Dec: "Team size card should show value selected rather than \"team size\"")
+			{ key: 'format', picture: formatSvg(LEAGUE ? SEASON_FORMAT[event.season_format].drawing : event.format), words: fmt, said: LABEL.format + ': ' + fmt, open: can(LEAGUE ? seasonFormatCard : formatCard) },
+			// A league's team size, reserves and lineups are the teams' chunk (P5): the tile shows it and opens nothing yet
+			{ key: 'team', picture: sizePicture(event.team_size), words: vs(event.team_size), said: LABEL.team + ': ' + vs(event.team_size), open: LEAGUE ? null : can(teamCard) }]);   // its words what is chosen, as the others' (UV, 4 Dec: "Team size card should show value selected rather than \"team size\"")
 		redrawMatches();
 	}
 
@@ -1907,11 +1940,14 @@
 		// The heading is the list's button, for the keyboard; a tap anywhere on the
 		// list opens its card (UV, 4 Dec: "clicking on interested list should open a
 		// pop-up to manage")
+		// A league gives the names with a name down to whoever runs it alone; anyone
+		// else sees how many there are (the view's count), and no row
+		const unnamed = LEAGUE && !RUNS && status === 'interested' ? event.interested_count : 0, count = people.length || unnamed;
 		const open = node('button', 'mg-entity-open', STATUS_NAME[status] + ' ');
 		open.type = 'button';
 		open.dataset.noDots = '';
-		open.append(node('span', 'mg-entity-count', String(people.length)));   // the count plain, no pill (UV, 4 Dec)
-		open.setAttribute('aria-label', STATUS_NAME[status] + ', ' + people.length + (people.length === 1 ? ' entry' : ' entries') + '. Manage the list');
+		open.append(node('span', 'mg-entity-count', String(count)));   // the count plain, no pill (UV, 4 Dec)
+		open.setAttribute('aria-label', STATUS_NAME[status] + ', ' + count + (count === 1 ? ' entry' : ' entries') + '. Manage the list');
 		const head = node('h3', 'mg-entity-head');
 		head.append(open);
 		col.addEventListener('click', () => listCard(status));
@@ -1933,7 +1969,7 @@
 		const body = node('tbody');
 		if (!people.length) {
 			const tr = node('tr', 'mg-entity-none');
-			const td = node('td', '', 'Nobody yet');
+			const td = node('td', '', unnamed ? unnamed + (unnamed === 1 ? ' name down' : ' names down') : 'Nobody yet');
 			td.colSpan = 2;
 			tr.append(td);
 			body.append(tr);
@@ -1944,7 +1980,7 @@
 			name.append(node('span', 'mg-entity-display', entryName(p)));
 			// Under it, grey: a player's own name when it differs from their display
 			// name (UV, 4 Dec: "Display Name / Name"); a team's players (UV, 4 Dec)
-			const under = isTeam(p) ? p.members.map((m) => m.display_name).join(', ') : (p.full_name && p.full_name !== p.display_name ? p.full_name : '');
+			const under = isTeam(p) ? p.members.map((m) => m.display_name).join(', ') : p.away ? 'Away' : (p.full_name && p.full_name !== p.display_name ? p.full_name : '');   // away: a league's player sitting out
 			if (under) name.append(node('span', 'mg-entity-full', under));
 			const pic = node('td', 'mg-entity-pic');
 			pic.append(entityFace(p));
@@ -2055,6 +2091,7 @@
 		return at ? at : null;
 	}
 	function entryRow() {
+		if (LEAGUE) return leagueEntryRow();
 		const box = node('div', 'mg-enter-box');
 		const mode = ENTRY_MODE[event.entry_mode] ? event.entry_mode : 'td_only';
 		if (mode === 'td_only') { box.hidden = true; return box; }
@@ -2118,6 +2155,7 @@
 		try { wanted = sessionStorage.getItem(ENTER_STORE); sessionStorage.removeItem(ENTER_STORE); }
 		catch (e) { TDC.error(AREA, 'what you pressed before signing in could not be read, so press it again.', e, statusEl); }
 		const mode = event.entry_mode;
+		if (LEAGUE) { if (wanted && me && CID && mode !== 'td_only' && !VIEW.me.status) leagueJoin('join', document.querySelector('.mg-enter') || document.getElementById('mg-entities')); return; }
 		if (!wanted || !me || !CID || mode === 'td_only' || !ENTRY_MODE[mode] || myEntry()) return;
 		// What they pressed, as far as the mode and the places still allow
 		const to = wanted === 'confirmed' && mode === 'self_confirm' && !fullConfirmed() ? 'confirmed' : 'interested';
@@ -2134,9 +2172,10 @@
 	// In the compact view the table gives way to its players in its order, a
 	// picture and name each, down one column and on to the next (viewSwitch). A
 	// tap on a player puts them in focus (focusOn).
-	const standingsNow = () => statusNow() === 'in_progress' || statusNow() === 'complete';
+	const standingsNow = () => statusNow() === 'in_progress' || statusNow() === 'complete' || statusNow() === 'on_break';   // on_break: a league season's, between nights
 	let shownStandings = null;
 	function standingsView(asList) {
+		if (LEAGUE) return leagueStandingsView(asList);
 		const keys = DRAWN ? [...new Set(DRAWN.filter(Boolean))] : confirmedSides().map((e) => e.key);
 		const st = new Map(keys.map((k, i) => [k, { k, at: i, p: 0, w: 0, d: 0, l: 0, fw: 0, fl: 0, wo: 0 }]));
 		const alive = new Set(), playing = new Set();
@@ -2170,6 +2209,12 @@
 			.map((x) => ({ k: x.k, name: entryName(entryByKey(x.k)), out: out(x), stats: standingStats(x) }));
 		const ranked = TDCStandings.rank(listed, cols);
 		const rows = ranked.filter((r) => !r.out).concat(ranked.filter((r) => r.out));
+		return standingsDrawn(rows, cols, state, asList);
+	}
+	// The standings drawn: the table, or its players in its order (asList);
+	// rows ranked (TDCStandings.rank), state(row) its class and what a screen
+	// reader hears for its colour. A tournament's and a league's alike.
+	function standingsDrawn(rows, cols, state, asList) {
 		const wrap = node('div', 'mg-entity-sides mg-standings');
 		// A player puts them in focus (focusOn); anywhere else, the standings' own
 		// settings (UV, 4 Dec: "when user clicks on empty area around standings,
@@ -2253,7 +2298,7 @@
 	function standingsSet() {
 		let out = 'grey';
 		try { out = localStorage.getItem(OUT_STORE) || 'grey'; } catch (e) { /* private window: grey */ }
-		const columns = COLUMNS ? COLUMNS.slice().sort((a, b) => a.position - b.position) : STANDING_DEFAULT;
+		const columns = COLUMNS ? COLUMNS.slice().sort((a, b) => a.position - b.position) : LEAGUE ? [] : STANDING_DEFAULT;   // a league's are seeded with the season; none shows rank and name alone
 		return { columns, out: STANDING_OUT[out] ? out : 'grey' };
 	}
 	// The standings' settings (UV, 4 Dec: "when user clicks on empty area
@@ -2271,6 +2316,9 @@
 	function standingsCard() {
 		if (!RUNS) return;   // the columns are whoever runs it's (Q1, DECISIONS 4 Dec)
 		const S = TDCStandings;
+		// A league's columns are its players' (scope player), built from the
+		// league's own values (tdc_standing_variables), and nobody is knocked out
+		const scope = LEAGUE ? 'player' : 'entrant', vars = LEAGUE ? LG.vars : STANDING_VARS, words = new Map(vars);
 		const body = div('<div class="mg-sc-cols"></div><div class="mg-card-row sc-reset-row"><button type="button" class="btn btn-secondary btn-sm mg-sc-reset">Put the default columns back</button></div>' +
 			'<p class="mg-add-head">A new column</p><div class="field"><label for="mg-sc-name">Name</label><input type="text" id="mg-sc-name" maxlength="20" autocomplete="off" placeholder="Win %"></div>' +
 			'<p class="mg-add-head">Values</p><div class="sc-keys mg-sc-vars"></div><p class="mg-add-head">Operators</p><div class="sc-keys mg-sc-ops"></div>' +
@@ -2285,13 +2333,14 @@
 		const colsBox = q('.mg-sc-cols'), varsBox = q('.mg-sc-vars'), opsBox = q('.mg-sc-ops'), num = q('#mg-sc-num'), numAdd = q('.mg-sc-num-add');
 		const eq = q('.mg-sc-eq'), undo = q('.mg-sc-undo'), clear = q('.mg-sc-clear'), nameIn = q('#mg-sc-name'), decimals = q('#mg-sc-decimals'), higher = q('#mg-sc-higher'), add = q('.mg-sc-add');
 		const outSel = q('#mg-st-out');
+		q('.mg-sc-out').hidden = LEAGUE;
 		outSel.append(...Object.entries(STANDING_OUT).map(([k, n]) => new Option(n, k, false, k === standingsSet().out)));
 		let tokens = [];
 		// Each change kept at once, as the live builder keeps it
 		// (league-standings-edit.js): the column functions, then the standings
 		// and the columns drawn again from what was read back
 		const own = () => {
-			if (!COLUMNS) throw new Error('This tournament has no columns of its own yet. Press "Put the default columns back" first.');
+			if (!COLUMNS) throw new Error('This ' + what() + ' has no columns of its own yet. Press "Put the default columns back" first.');
 		};
 		const keep = (run, said, on) => TDC.busy(on || colsBox, write(cardEls.status, run).then((ok) => {
 			if (!ok) { drawCols(); return false; }
@@ -2327,7 +2376,7 @@
 				td.append(row);
 				tools.append(td);
 				const th = node('th', 'sc-name', c.name);
-				th.append(node('span', 'sub', S.words(c.equation, STANDING_WORDS) + (c.decimals ? ' · ' + c.decimals + ' dp' : '') + (c.higher_first ? '' : ' · lowest first')));
+				th.append(node('span', 'sub', S.words(c.equation, words) + (c.decimals ? ' · ' + c.decimals + ' dp' : '') + (c.higher_first ? '' : ' · lowest first')));
 				names.append(th);
 				const rc = node('td'), input = node('input');
 				Object.assign(input, { type: 'number', id: 'mg-sc-rank-' + c.id, min: '0', max: String(Math.min(cols.length, 20)), value: String(c.rank_priority || 0), inputMode: 'numeric' });
@@ -2368,7 +2417,7 @@
 		});
 		q('.mg-sc-reset').addEventListener('click', () => {
 			if (!confirm('Put the default columns back in the standings?\n\nEvery column it has now is replaced.')) return;
-			keep(() => call('tdc_reset_standing_columns', { p_league_season_id: CID, p_scope: 'entrant' }), 'The standings have their default columns again.', q('.mg-sc-reset'));
+			keep(() => call('tdc_reset_standing_columns', { p_league_season_id: CID, p_scope: scope }), 'The standings have their default columns again.', q('.mg-sc-reset'));
 		});
 		const keyButton = (text, token, op) => {
 			const b = node('button', 'btn btn-secondary btn-sm sc-key' + (op ? ' sc-op' : ''), text);
@@ -2377,7 +2426,7 @@
 			b.dataset.token = JSON.stringify(token);
 			return b;
 		};
-		varsBox.append(...STANDING_VARS.map(([k, w]) => keyButton(w, V(k))));
+		varsBox.append(...vars.map(([k, w]) => keyButton(w, V(k))));
 		opsBox.append(...Object.keys(S.OPS).map((op) => keyButton(S.sign(op), { t: 'op', v: op }, true)), keyButton('(', { t: 'paren', v: '(' }, true), keyButton(')', { t: 'paren', v: ')' }, true));
 		function drawDraft() {
 			const st = S.what(tokens), full = tokens.length >= 40;
@@ -2387,7 +2436,7 @@
 				b.disabled = t.t === 'op' ? full || st.wantValue : t.v === '(' ? full || !st.wantValue : st.wantValue || st.depth === 0;
 			}
 			num.disabled = numAdd.disabled = full || !st.wantValue;
-			eq.replaceChildren(...(tokens.length ? tokens.map((t) => node('span', 'sc-part sc-part-' + t.t, t.t === 'var' ? STANDING_WORDS.get(t.v) || t.v : t.t === 'op' ? S.sign(t.v) : String(t.v))) : [node('span', 'muted', 'Press a value to start.')]));
+			eq.replaceChildren(...(tokens.length ? tokens.map((t) => node('span', 'sc-part sc-part-' + t.t, t.t === 'var' ? words.get(t.v) || t.v : t.t === 'op' ? S.sign(t.v) : String(t.v))) : [node('span', 'muted', 'Press a value to start.')]));
 			undo.disabled = clear.disabled = !tokens.length;
 			add.disabled = !!st.problem || !nameIn.value.trim();
 		}
@@ -2414,7 +2463,7 @@
 			const sameEq = cols.find((c) => JSON.stringify(c.equation) === JSON.stringify(tokens));
 			if (sameEq) { TDC.status(cardEls.status, '"' + sameEq.name + '" already works that out.', 'error'); return; }
 			const equation = tokens.slice();
-			keep(() => call('tdc_add_standing_column', { p_league_season_id: CID, p_scope: 'entrant', p_name: name, p_equation: equation,
+			keep(() => call('tdc_add_standing_column', { p_league_season_id: CID, p_scope: scope, p_name: name, p_equation: equation,
 				p_decimals: Number(decimals.value) || 0, p_higher_first: higher.checked }),
 			'Added "' + name + '" to the standings. Give it a rank order above if it should decide the order.', add).then((ok) => {
 				if (!ok) return;
@@ -2464,7 +2513,7 @@
 		box.classList.remove('is-compact');
 		if (view.parentNode !== box) box.prepend(view);   // left where it is once there: taken out and put back, its knob stops short
 		const enter = entryRow(), wasEnter = box.querySelector(':scope > .mg-enter-box');
-		if (standing) enter.hidden = true;   // nobody enters once it is under way (the live rule is open: STATUS §5)
+		if (standing && !LEAGUE) enter.hidden = true;   // nobody enters once it is under way (the live rule is open: STATUS §5); a league takes names all season, as its functions do
 		if (wasEnter) wasEnter.replaceWith(enter); else box.prepend(enter);
 		// The places over them all, until play starts (nobody enters after)
 		const wasPlaces = box.querySelector(':scope > .mg-places');
@@ -2677,7 +2726,7 @@
 	// name over 100 characters is left in the box to shorten.
 	function listCard(status) {
 		if (!RUNS) return;   // whoever runs it only (Q1, DECISIONS 4 Dec); an earlier tournament's opens, and says it cannot be changed
-		openCard(STATUS_NAME[status], listPage(status), null);
+		openCard(STATUS_NAME[status], LEAGUE ? leagueListPage(status) : listPage(status), null);
 	}
 	function listPage(status) {
 		const teams = event.team_size > 1;
@@ -5500,6 +5549,7 @@
 	// Redrawn whenever what it is drawn from changes: the win condition, the
 	// format, the team size, the confirmed players
 	function redrawMatches() {
+		if (LEAGUE) return;   // a season's nights, their draw and tables come with the night strip (P4)
 		try {
 			drawMatches();
 			if (standingsNow()) drawLists();   // the standings follow every result
@@ -5618,6 +5668,893 @@
 	document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && CID) onLive(); });
 	document.addEventListener('close', (e) => { if (e.target === TDCCard.dlg && liveWaiting) onLive(); }, true);
 
+	/* ---------- A league season (docs/design/new-ui.md §5.1, §5.3, §5.4; 7 Dec) ----------
+	   The same page: /competition/?c=<season id>, a season keeping its id. The
+	   banner, the pop-up card, the tiles and their trees, the places, the two
+	   lists, the view switch, the tap cue and See it as a player are the
+	   tournament's own, used as they are. What differs is here: what a season
+	   is read from, and the league's own functions for every change, the ones
+	   the league pages call today (docs/systems/competition.md lists them).
+
+	   Read: tdc_competition_view (the banner, the tiles, the settings, who is
+	   looking), then the league's own reads for its people, which keep test
+	   069's rule for who sees what: tdc_league_season_entrants and
+	   tdc_league_season_readiness for whoever runs it, tdc_league_season_rosters
+	   signed in, and the standings from tdc_league_standings signed in and
+	   tdc_public_league_standings signed out.
+
+	   A league's words on the page: the league's name is the banner's name and
+	   the season's the line under it; the two lists keep their names, Interested
+	   holding the league's "name down" and Confirmed its "in the league" (a
+	   player away stays there, marked Away; the suspended are a grey group at
+	   the Confirmed card's foot); accounts only. The nights, their draw and the
+	   tables come with the night strip (P4), teams with P5. */
+	const LEAGUE_LABEL = { event: 'League name', series: 'Season name', when: 'Season dates' };
+	const SEASON_STATUS = TDCCompetitionDef.SEASON_STATUS;   // the competition's status -> the league functions' own
+	const SEASON_WORDS = Object.fromEntries(Object.entries(SEASON_STATUS).map(([k, old]) => [k, TDCMatchDef.LEAGUE_STATUS[old]]));
+	const SEASON_FORMAT = TDCCompetitionDef.SEASON_FORMAT;
+	const sched = (key) => TDCCompetitionDef.scheduleSetting(key);
+	const LEAGUE_ENTRY = TDCCompetitionDef.LEAGUE_ENTRY_MODE, LEAGUE_ENTRY_HINT = TDCCompetitionDef.LEAGUE_ENTRY_HINT;
+	const LEAGUE_MODE_KEY = { td_only: 'ld_only', interested: 'interested', self_confirm: 'self_confirm' };   // the page's key -> the league functions'
+	// A league's own status -> the list it is on here
+	const LIST_OF_LEAGUE = { active: 'confirmed', inactive: 'confirmed', interested: 'interested', withdrawn: 'withdrawn', suspended: 'suspended' };
+	const SUSPENDED = 'Suspended';
+	const WEEKDAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+	// What the league's own reads gave, beside event: whether it is ready to
+	// begin, each player's counts for the standings (by the entry's key), the
+	// values a standings column may use, the league's other seasons, its
+	// document, and whether the one looking may manage the league itself
+	let LG = { ready: null, stats: new Map(), vars: [], seasons: [], document_path: null, has_document: false, show_rules: true, may_manage: false };
+
+	async function loadLeague(v) {
+		const c = v.competition, s = c.settings || {}, r = c.rules || {}, sch = c.schedule || {};
+		CAN_RUN = !!c.i_run_it;
+		RUNS = CAN_RUN && !asPlayer;
+		const id = { p_league_season_id: CID };
+		const [people, ready, table, cols, own, vars] = await Promise.all([
+			RUNS ? rpc('tdc_league_season_entrants', id) : SIGNED_IN ? rpc('tdc_league_season_rosters', id) : null,
+			RUNS ? rpc('tdc_league_season_readiness', id) : null,
+			// The standings with matches still being played (the league pages' Live
+			// switch is gone: new-ui.md §5.4); signed out, the public read
+			SIGNED_IN ? rpc('tdc_league_standings', { p_league_season_id: CID, p_live: true }) : rpc('tdc_public_league_standings', id),
+			SIGNED_IN ? supabaseClient.from('tbl_league_standing_columns').select('id, name, equation, decimals, rank_priority, higher_first, position')
+				.eq('league_season_id', CID).eq('scope', 'player').order('position') : null,
+			SIGNED_IN ? supabaseClient.from('tbl_leagues').select('rules').eq('id', v.series.series_id).maybeSingle() : null,   // the league's own rules, as tdc_update_league takes them
+			RUNS ? rpc('tdc_standing_variables') : null
+		]);
+		RULES3 = own ? (must(own, 'the league’s rules') || {}).rules || null : null;
+		const standings = must(table, 'the standings') || {};
+		const counted = Array.isArray(standings.players) ? standings.players : [];
+		const colRows = cols ? must(cols, 'the standings’ columns') || [] : (standings.columns || []).filter((x) => x.scope === 'player');
+		COLUMNS = colRows.length ? colRows : null;
+		LG = {
+			ready: ready ? (must(ready, 'whether it is ready to begin') || [])[0] || null : null,
+			stats: new Map(),
+			vars: (vars ? must(vars, 'the standings’ values') || [] : []).filter((x) => x.scope === 'player').sort((a, b) => a.ord - b.ord).map((x) => [x.key, x.label]),
+			seasons: ((v.series && v.series.competitions) || []).filter((o) => o.competition_id !== CID),
+			document_path: (v.series && v.series.document_path) || null,
+			has_document: !!(v.series && v.series.has_document),
+			show_rules: !v.series || v.series.show_generated_rules !== false,
+			may_manage: !!(v.series && v.series.i_may_manage)
+		};
+		// The players. For whoever runs it every entrant, keyed by the entrant's
+		// id (the writes take it), with their pictures; for anyone else signed
+		// in, those on the league's rosters (in the league, or away); signed out,
+		// whoever the public standings name. Then anybody the standings count who
+		// is on no list (a player who left after playing), on no list here either
+		const fullName = (p) => [p.first_name, p.last_name].filter(Boolean).join(' ').trim() || null;
+		const rated = (pid) => (pid && rating.has(pid) ? rating.get(pid) : null);
+		const listOfStatus = (st) => {
+			if (!LIST_OF_LEAGUE[st]) throw new Error('a player’s status in the league is "' + st + '", which the page has no list for.');
+			return LIST_OF_LEAGUE[st];
+		};
+		let entries = [];
+		const got = people ? must(people, 'its players') || [] : [];
+		if (RUNS) {
+			const faces = new Map();
+			const ids = got.map((e) => e.player_id);
+			if (ids.length) {
+				for (const p of must(await supabaseClient.from('tbl_players').select('id, avatar_path').in('id', ids), 'the players’ pictures') || []) faces.set(p.id, p.avatar_path);
+			}
+			entries = got.map((e) => ({ key: e.entrant_id, kind: 'player', player_id: e.player_id, person_id: e.player_id, walk_in: false,
+				display_name: e.display_name || 'Player', full_name: fullName(e), avatar_path: faces.get(e.player_id) || null, rating: rated(e.player_id),
+				status: listOfStatus(e.status), league_status: e.status, away: e.status === 'inactive', paid: !!e.paid_at, said_playing: !!e.confirmed_at,
+				team_id: e.team_id || null, team_name: e.team_name || null }));
+		} else if (SIGNED_IN) {
+			entries = got.filter((e) => e.status === 'active' || e.status === 'inactive').map((e) => ({ key: 'p:' + e.player_id, kind: 'player', player_id: e.player_id, person_id: e.player_id,
+				walk_in: false, display_name: e.display_name || 'Player', full_name: null, avatar_path: e.avatar_path || null, rating: rated(e.player_id),
+				status: 'confirmed', league_status: e.status, away: e.status === 'inactive', paid: false, team_id: e.team_id || null }));
+		}
+		const byName = (a, b) => a.display_name.localeCompare(b.display_name, undefined, { numeric: true, sensitivity: 'base' });
+		const keyOfPlayer = new Map(entries.map((e) => [e.player_id, e.key]));
+		for (const p of counted) {
+			// Signed out the public read names nobody by id: its own number is the key
+			let key = SIGNED_IN ? keyOfPlayer.get(p.player_id) : null;
+			if (!key) {
+				key = SIGNED_IN ? 'p:' + p.player_id : 'n:' + p.key;
+				entries.push({ key, kind: 'player', player_id: SIGNED_IN ? p.player_id : null, person_id: SIGNED_IN ? p.player_id : null, walk_in: false,
+					display_name: p.display_name || 'Player', full_name: null, avatar_path: p.avatar_path || null, rating: SIGNED_IN ? rated(p.player_id) : null,
+					status: SIGNED_IN ? 'played' : 'confirmed', league_status: null, away: false, paid: false, team_id: p.team_id || null });
+			}
+			LG.stats.set(key, p.stats || {});
+		}
+		entries.sort(byName);
+		const fresh = Object.assign(copyOf(FRESH), {
+			// The picture and the name are the league's own; the line under it is the season
+			picture: v.series.picture_path ? TDC.pictureUrl('league-pictures', v.series.picture_path) : null, picture_path: v.series.picture_path || null,
+			name: v.series.name || '', season: c.name || '', recurring: false,
+			date: c.starts_on || '', ends: c.ends_on || '', time: sch.time || '',
+			discipline: r.discipline || DR.discipline, win_type: r.win_condition_type || DR.win_condition_type,
+			track_breaks: !!r.track_breaks, break_finish: !!r.break_finish_enabled, reverse_bf: !!r.reverse_break_finish_enabled, golden_break: !!r.golden_break_enabled,
+			...Object.fromEntries(SAME_RULES.map((k) => [k, r[k] !== undefined ? r[k] : DR[k]])),
+			target: Number.isInteger(r.win_condition_target) ? r.win_condition_target : DR.win_condition_target,
+			minutes: r.max_match_minutes > 0 ? r.max_match_minutes : 45,
+			team_size: s.side_size || 1, play: s.play || 'singles', max_reserves: s.max_reserves || 0,
+			// The season's schedule settings (competition.schedule), each what it is while nothing is kept
+			season_format: sch.format || sched('format').default, meets: sch.meets ?? sched('meets').default, per_night: sch.per_night ?? sched('per_night').default,
+			weekday: sch.weekday ?? null, every: sch.every === 2 ? 2 : 1, skipped: Array.isArray(sch.skipped) ? sch.skipped.slice() : [],
+			format: SEASON_FORMAT[sch.format || sched('format').default] ? SEASON_FORMAT[sch.format || sched('format').default].drawing : 'round_robin',
+			venues: (c.venues || []).map((x) => ({ id: x.id, name: x.name })),
+			// Signed out the view gives a role's name and not its key: the director's word is the page's own for all
+			officials: (v.officials || []).map((o) => Object.assign({}, o, !o.role && o.role_name === 'League director' ? { role_name: ROLE_NAME.director } : null)),
+			max_entries: s.max_entries ?? null, entry_fee: s.entry_fee_credits || 0, entry_mode: ENTRY_MODE_DB[s.entry_mode] || 'td_only',
+			listed: !!s.is_listed, paid_confirms: !!s.paid_confirms, shows_players: !!s.public_shows_players,
+			status: c.status, status_now: c.status, would_be: null,
+			short_code: (v.series && v.series.short_code) || null,
+			notes: c.notes || '',
+			// The places: whoever runs it counts the lists they see (a player away keeps
+			// a place); anyone else has the view's counts, the names down unnamed
+			confirmed_count: RUNS ? entries.filter((e) => e.status === 'confirmed').length : Number(c.confirmed_count) || 0,
+			interested_count: RUNS ? entries.filter((e) => e.status === 'interested').length : Math.max(0, (Number(c.entries_count) || 0) - (Number(c.confirmed_count) || 0)),
+			entries
+		});
+		ROLE_ID = new Map((v.officials || []).filter((o) => o.role_id).map((o) => [o.player_id + ':' + o.role, o.role_id]));
+		LOOSE = [];
+		HISTORY = [];
+		ROUND_FULL = new Map();
+		FIX = new Map();
+		Object.keys(event).forEach((k) => delete event[k]);
+		Object.assign(event, fresh);
+		return true;
+	}
+
+	// The banner: the league's name, the season under it, the season's nights
+	// in a line ("Mondays · 2 Nov – 1 Feb · 19:30"), the status in the league's words
+	const shortDay = (key) => dateOf(key).toLocaleDateString([], { day: 'numeric', month: 'short' });
+	function seasonLine() {
+		const parts = [];
+		if (event.weekday != null && WEEKDAY[event.weekday]) parts.push(event.every === 2 ? 'Every 2nd ' + WEEKDAY[event.weekday] : WEEKDAY[event.weekday] + 's');
+		if (event.date && event.ends) parts.push(shortDay(event.date) + ' – ' + shortDay(event.ends));
+		else if (event.date) parts.push('From ' + shortDay(event.date));
+		else if (event.ends) parts.push('To ' + shortDay(event.ends));
+		if (event.time) parts.push(event.time);
+		return parts.join(' · ');
+	}
+	function leagueBannerView() {
+		const status = statusNow();
+		if (!SEASON_WORDS[status]) throw new Error('the season’s status "' + status + '" has no words to show it by.');
+		return {
+			picture: event.picture, name: event.name, series: event.season, day: null, time: '', whenText: seasonLine(),
+			venues: event.venues.map((v) => v.name), officials: event.officials, status, statusWords: SEASON_WORDS,
+			qr: qrLink(), code: event.short_code ? codePrefix() + event.short_code : '', placeholders: RUNS, labels: LEAGUE_LABEL
+		};
+	}
+	// Notes from whoever runs it, under the banner as the message pill
+	// (new-ui.md §5.3, §3.10). With no note the pill closes up and keeps no
+	// room (Claude's, answering P1's open question for a pill under a banner).
+	// A league's only: nothing keeps a tournament's notes
+	function showNotes() {
+		const pill = document.getElementById('mg-notes');
+		if (!pill) return;
+		const text = LEAGUE ? (event.notes || '').trim() : '';
+		if (text) TDCParts.message(pill, text, { hint: 'From whoever runs the league' });
+		else if (pill.classList.contains('mg-msg')) TDCParts.message(pill, '');
+		pill.hidden = !text;
+	}
+
+	// A league's changes, each field to the league function that keeps it
+	// (docs/systems/competition.md, "A league season"): the league's own name
+	// and rules (tdc_update_league), the season's name, dates and entry
+	// settings (tdc_update_league_season, tdc_set_league_public_players), its
+	// status, venues, notes and schedule settings. A field no write is built
+	// for is an error, never dropped (CLAUDE.md §1).
+	const SCHEDULE_FIELD = { season_format: 'format', meets: 'meets', per_night: 'per_night', weekday: 'weekday', every: 'every', time: 'time', skipped: 'skipped' };
+	function leagueCommit(changes, statusTo) {
+		return write(statusTo, async () => {
+			const left = new Set(Object.keys(changes)), league = {}, season = {}, schedule = {};
+			const take = (k) => { left.delete(k); return changes[k]; };
+			const leagueId = VIEW.series.series_id;
+			if ('name' in changes) league.p_name = take('name');
+			const rules = rulesWith(changes, take);
+			if (rules) league.p_rules = rules;
+			if ('season' in changes) season.p_name = take('season');
+			if ('date' in changes || 'ends' in changes) {
+				// Both dates set exactly as given: a blank clears that one
+				const from = 'date' in changes ? take('date') : event.date, to = 'ends' in changes ? take('ends') : event.ends;
+				Object.assign(season, { p_starts_on: from || null, p_ends_on: to || null, p_clear_dates: true });
+			}
+			if ('entry_mode' in changes) season.p_entry_mode = LEAGUE_MODE_KEY[take('entry_mode')];
+			if ('listed' in changes) season.p_is_listed = take('listed');
+			if ('paid_confirms' in changes) season.p_paid_confirms = take('paid_confirms');
+			for (const [k, key] of Object.entries(SCHEDULE_FIELD)) if (k in changes) { const v = take(k); schedule[key] = v === '' || v === undefined ? null : v; }
+			const status = 'status' in changes ? take('status') : null;
+			const shows = 'shows_players' in changes ? take('shows_players') : null;
+			const venues = 'venues' in changes ? take('venues') : null;
+			const notes = 'notes' in changes ? take('notes') : undefined;
+			if (left.size) throw new Error('TDC (Error): the page has no write for ' + [...left].join(', ') + ' on a league, so nothing was changed.');
+			if (status != null && !SEASON_STATUS[status]) throw new Error('TDC (Error): a season cannot be "' + status + '".');
+			if (Object.keys(league).length) await call('tdc_update_league', Object.assign({ p_league_id: leagueId }, league));
+			if (Object.keys(season).length) await call('tdc_update_league_season', Object.assign({ p_league_season_id: CID }, season));
+			if (Object.keys(schedule).length) await call('tdc_set_league_season_schedule', { p_league_season_id: CID, p_schedule: schedule });
+			if (status != null) await call('tdc_set_league_season_status', { p_league_season_id: CID, p_status: SEASON_STATUS[status] });
+			if (shows != null) await call('tdc_set_league_public_players', { p_league_season_id: CID, p_show: !!shows });
+			if (venues) await call('tdc_set_league_season_venues', { p_league_season_id: CID, p_venue_ids: venues.map((x) => x.id) });
+			if (notes !== undefined) await call('tdc_set_league_season_notes', { p_league_season_id: CID, p_notes: notes });
+		});
+	}
+
+	// A row at a card's foot that opens another screen, or another card: what
+	// it is, and under it what it holds now (as Entry settings' row)
+	function openRow(name, sub, act, cls) {
+		const b = node('button', 'mg-entry mg-entry-settings' + (cls ? ' ' + cls : ''));
+		b.type = 'button';
+		b.dataset.noDots = '';
+		b.append(node('span', 'person-name', name), node('span', 'person-sub', sub || ''));
+		b.addEventListener('click', act);
+		return b;
+	}
+
+	// The season (new-ui.md §5.3, "Season line"): its name, kept on Save; then
+	// New season, for whoever may manage the league (tdc_create_league_season:
+	// the league's rules and the venues carried, whoever makes it its director;
+	// the page then moves to it); then History, the league's other seasons, a
+	// tap showing one in place, read only (?c= that season, &back= this one)
+	function seasonCard() {
+		const body = div('<div class="field"><input type="text" id="mg-season" maxlength="120" autocomplete="off" aria-label="The season’s name"></div>');
+		const input = body.querySelector('#mg-season');
+		input.value = event.season || '';
+		input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); cardEls.save.click(); } });
+		const box = node('div', 'mg-series-box');
+		if (LG.may_manage && !viewing) {
+			const form = div('<p class="mg-add-head">New season</p>' +
+				'<div class="field"><label for="mg-next-name">Name</label><input type="text" id="mg-next-name" maxlength="120" autocomplete="off"></div>' +
+				'<div class="hint">The league’s rules and its venues are carried over, and you run it. Nobody is entered: its players, dates and entry settings start empty.</div>');
+			form.className = 'mg-add-box mg-next-box';
+			const nameIn = form.querySelector('#mg-next-name');
+			const next = node('button', 'btn btn-secondary mg-next', 'New season');
+			next.type = 'button';
+			next.addEventListener('click', () => TDC.busy(next, (async () => {
+				const name = nameIn.value.trim();
+				if (name.length < 2) { TDC.status(cardEls.status, 'Give the new season a name first.', ''); nameIn.focus(); return; }
+				next.disabled = true;
+				const { data: id, error } = await rpc('tdc_create_league_season', { p_league_id: VIEW.series.series_id, p_name: name });
+				if (error) { next.disabled = false; TDC.showSupabaseError(AREA, error, cardEls.status); return; }
+				if (!id) { next.disabled = false; TDC.error(AREA, 'the new season was not made, and no reason was given.', null, cardEls.status); return; }
+				goTo(id);
+			})(), cardEls.status));
+			form.append(next);
+			box.append(form);
+		}
+		if (LG.seasons.length && !viewing) {
+			box.append(node('p', 'mg-entry-group-name', 'History'));
+			for (const o of LG.seasons) {
+				const dates = o.starts_on && o.ends_on ? shortDay(o.starts_on) + ' – ' + shortDay(o.ends_on) + ' ' + dateOf(o.ends_on).getFullYear() : o.starts_on ? 'From ' + shortDay(o.starts_on) + ' ' + dateOf(o.starts_on).getFullYear() : 'No dates set';
+				const row = personRow('button', face(null, o.name), o.name, [dates, SEASON_WORDS[o.status] || o.status].join(' · '));
+				row.addEventListener('click', () => goTo(o.competition_id, CID));
+				box.append(row);
+			}
+		}
+		if (box.childNodes.length) body.append(box);
+		openCard(LEAGUE_LABEL.series, body, () => {
+			const name = input.value.trim();
+			if (name.length < 2) { TDC.status(cardEls.status, 'The season needs a name of two characters or more.', ''); input.focus(); return false; }
+			if (name === event.season) return true;
+			return commit({ season: name }, cardEls.status);
+		});
+		input.focus();
+	}
+
+	// The season's dates (new-ui.md §5.3, §3.6): the range calendar taking the
+	// first and last night, the night of the week, every week or two, a tap on
+	// a night skipping it; under it the time. Kept on Save: the two dates are
+	// the season's own (tdc_update_league_season, sent only when changed: a
+	// period shared with another league refuses a change), the rest its
+	// schedule settings (tdc_set_league_season_schedule)
+	function datesCard() {
+		ensureCard();
+		const cal = TDCTime.rangeCalendar({ first: event.date, last: event.ends, weekday: event.weekday, every: event.every, skipped: event.skipped,
+			onChange: () => TDC.status(cardEls.status, '', '') });
+		const body = div('<div class="mg-when-row mg-season-time-row"><div class="field"><label for="mg-season-time">Time</label><input type="time" id="mg-season-time"></div></div>');
+		body.prepend(cal.el);
+		const time = body.querySelector('#mg-season-time');
+		time.value = event.time || '';
+		const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+		openCard(LEAGUE_LABEL.when, body, () => {
+			const v = cal.value;
+			if (v.first && v.last && v.last < v.first) { TDC.status(cardEls.status, 'The season cannot end before it starts.', ''); return false; }
+			const changes = {};
+			if ((v.first || '') !== (event.date || '') || (v.last || '') !== (event.ends || '')) { changes.date = v.first || ''; changes.ends = v.last || ''; }
+			if ((v.weekday ?? null) !== (event.weekday ?? null)) changes.weekday = v.weekday ?? '';
+			if (v.every !== event.every) changes.every = v.every;
+			if (!same(v.skipped, event.skipped)) changes.skipped = v.skipped;
+			if ((time.value || '') !== (event.time || '')) changes.time = time.value || '';
+			if (!Object.keys(changes).length) return true;
+			return commit(changes, cardEls.status);
+		});
+	}
+
+	// The status (new-ui.md §5.3): the season's four, set by hand as today
+	// (tdc_set_league_season_status), kept on Save; then Ready to begin (the
+	// Manage tab's Overview, tdc_league_season_readiness): those in the league
+	// who have said they are playing as squares, then each thing in the way as
+	// a line that opens the card that fixes it; then See it as a player
+	function leagueStatusCard() {
+		let picked = SEASON_WORDS[event.status] ? event.status : null;
+		const body = div('<div class="mg-statuses"></div>');
+		const box = body.firstChild;
+		const mark = () => box.querySelectorAll('button').forEach((b) => {
+			const on = b.dataset.status === picked;
+			b.classList.toggle('is-on', on);
+			b.setAttribute('aria-pressed', on ? 'true' : 'false');
+		});
+		box.append(...Object.entries(SEASON_WORDS).map(([key, words]) => {
+			const b = node('button', 'mg-size mg-status-pick', words);
+			b.type = 'button';
+			b.dataset.status = key;
+			b.dataset.noDots = '';   // a choice waits on nothing
+			b.addEventListener('click', () => { picked = key; mark(); });
+			return b;
+		}));
+		mark();
+		const ready = readyBox();
+		if (ready) body.append(ready);
+		if (!viewing && CID) body.append(asPlayerRow());
+		openCard('Status', body, () => {
+			if (!picked) { TDC.status(cardEls.status, 'Choose a status first.', ''); return false; }
+			if (picked === event.status) return true;
+			return commit({ status: picked }, cardEls.status);
+		});
+	}
+	function readyBox() {
+		const r = LG.ready;
+		if (!r) return null;
+		const box = node('div', 'mg-ready');
+		box.append(node('p', 'mg-add-head', 'Ready to begin'));
+		const said = Number(r.confirmed) || 0, waiting = Number(r.waiting) || 0, total = Number(r.active_players) || 0;
+		const words = !total ? 'Nobody is in the league yet' : r.ready ? 'Ready: all ' + total + ' in the league have said they are playing' : said + ' of ' + total + ' in the league have said they are playing';
+		const toList = () => openCard(STATUS_NAME.confirmed, leagueListPage('confirmed'), null);
+		const meter = TDCSquares.meter({ groups: total ? [{ state: 'in', count: said }, { state: 'waiting', count: waiting }] : [{ state: 'open', count: 1 }], words, said: 'Ready to begin: ' + words });
+		meter.classList.add('mg-ready-meter');
+		box.append(meter);
+		// What is in the way, each a line opening the card that fixes it
+		const lines = [];
+		if (!total) lines.push(openRow('Nobody is in the league yet', 'Add players on the Confirmed card', toList, 'mg-ready-line'));
+		if (waiting) lines.push(openRow('Waiting for ' + waiting + (waiting === 1 ? ' player' : ' players') + ' to say they are playing', (r.waiting_names || []).join(', '), toList, 'mg-ready-line'));
+		if (event.team_size > 1 && Number(r.unplaced) > 0) lines.push(openRow(r.unplaced === 1 ? '1 player is on no team' : r.unplaced + ' players are on no team', 'Place them from the Confirmed card', toList, 'mg-ready-line'));
+		if ((r.teams_no_captain || []).length) lines.push(openRow('No captain for ' + r.teams_no_captain.join(', '), 'You can still run that team’s night yourself', toList, 'mg-ready-line'));
+		if (!event.date) lines.push(openRow('No season dates yet', 'Set the first and last night', () => datesCard(), 'mg-ready-line'));
+		if (!event.venues.length) lines.push(openRow('No venue yet', 'Choose where it is played', () => venueCard(), 'mg-ready-line'));
+		box.append(...lines);
+		return box;
+	}
+
+	// The season format's card (new-ui.md §5.2, §5.3): the season format (only
+	// Fixtures set in advance until the other two are built), then Each pair
+	// meets and Matches a night as squares, each with its number box (rule 6).
+	// Kept on Save in the season's schedule settings; Make the schedule takes
+	// them when the nights are built (P4)
+	function seasonFormatCard() {
+		ensureCard();
+		let picked = event.season_format;
+		const body = div('<div class="mg-statuses mg-season-formats"></div><div class="mg-format-body"></div><p class="hint mg-season-format-hint"></p>');
+		body.className = 'mg-format mg-season-format';
+		const row = body.querySelector('.mg-season-formats'), drawing = body.querySelector('.mg-format-body'), hint = body.querySelector('.mg-season-format-hint');
+		const mark = () => {
+			row.querySelectorAll('button').forEach((b) => { const on = b.dataset.format === picked; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+			drawing.innerHTML = formatSvg(SEASON_FORMAT[picked].drawing);
+			hint.textContent = SEASON_FORMAT[picked].hint;
+		};
+		row.append(...Object.entries(SEASON_FORMAT).map(([key, f]) => {
+			const b = node('button', 'mg-size mg-status-pick', f.name);
+			b.type = 'button';
+			b.dataset.format = key;
+			b.dataset.noDots = '';
+			b.addEventListener('click', () => { picked = key; mark(); });
+			return b;
+		}));
+		mark();
+		const say = (why) => TDC.status(cardEls.status, why || '', '');
+		const pick = (key, id) => {
+			const def = sched(key);
+			const p = TDCSquares.picker({ label: def.label, min: def.min, max: def.max, value: event[key], id, say, onChange: () => say('') });
+			const field = node('div', 'field mg-season-pick');
+			const label = node('label', null, def.label);
+			label.htmlFor = id;
+			field.append(label, p.el);
+			body.append(field);
+			return p;
+		};
+		const meets = pick('meets', 'mg-season-meets'), perNight = pick('per_night', 'mg-season-per-night');
+		openCard(LABEL.format, body, () => {
+			const changes = {};
+			if (picked !== event.season_format) changes.season_format = picked;
+			if (meets.value !== event.meets) changes.meets = meets.value;
+			if (perNight.value !== event.per_night) changes.per_night = perNight.value;
+			for (const [k, key] of [['meets', 'meets'], ['per_night', 'per_night']]) {
+				const def = sched(key), n = k in changes ? changes[k] : event[k];
+				if (!(Number.isInteger(n) && n >= def.min && n <= def.max)) { say(def.label + ' is a whole number from ' + def.min + ' to ' + def.max + '.'); return false; }
+			}
+			if (!Object.keys(changes).length) return true;
+			return commit(changes, cardEls.status);
+		});
+	}
+
+	// Details (new-ui.md §5.3, "Banner's empty space"), for everybody: what the
+	// season is, in rows; the notes from whoever runs it, who writes them on a
+	// screen of their own; Rules, the whole written document
+	function leagueDetailsPage() {
+		const page = div(''), rows = node('dl', 'mg-facts');
+		const win = ruleWords(ruleOfEvent());
+		[
+			['League', event.name],
+			['Season', event.season],
+			['When', seasonLine() || 'Not set yet'],
+			['Where', event.venues.length ? event.venues.map((v) => v.name).join(', ') : 'Not set yet'],
+			['Format', SEASON_FORMAT[event.season_format].name + ' · each pair meets ' + (event.meets === 1 ? 'once' : event.meets + ' times')],
+			['Win condition', win.main + (win.more ? ' · ' + win.more : '')],
+			['Discipline', TDCMatchDef.DISCIPLINE[event.discipline] || event.discipline],
+			['Team size', vs(event.team_size)],
+			['Entries', LEAGUE_ENTRY[LEAGUE_MODE_KEY[event.entry_mode]] || event.entry_mode],
+			['Status', SEASON_WORDS[statusNow()] || statusNow()]
+		].forEach(([k, v]) => rows.append(node('dt', '', k), node('dd', '', v)));
+		page.append(rows);
+		if (event.notes) {
+			page.append(node('p', 'mg-add-head', 'Notes from whoever runs it'));
+			const notes = node('p', 'mg-notes-text', event.notes);
+			page.append(notes);
+		}
+		if (RUNS && !viewing) page.append(openRow('Notes', event.notes ? 'Shown under the banner' : 'None yet. Shown under the banner once written', () => turnCard('Notes', notesPage(), 1), 'mg-notes-open'));
+		page.append(openRow('Rules', 'The whole rules document', () => turnCard('Rules', leagueRulesPage(), 1), 'mg-rules-open'));
+		return page;
+	}
+	// The notes, written by whoever runs it (tdc_set_league_season_notes): a
+	// definition, so kept on Save, then back to Details
+	const NOTES_MAX = 2000;
+	function notesPage() {
+		const page = div('<div class="field"><label for="mg-notes-in">Notes from whoever runs it</label>' +
+			'<textarea id="mg-notes-in" rows="5" maxlength="' + NOTES_MAX + '" autocomplete="off"></textarea>' +
+			'<div class="hint">Shown to everybody under the banner, and here. Leave it empty for no note.</div></div>');
+		const input = page.querySelector('textarea');
+		input.value = event.notes || '';
+		const back = () => turnCard('Details', leagueDetailsPage(), -1);
+		page.tdcBack = back;
+		page.tdcSave = () => {
+			const text = input.value.trim();
+			if (text.length > NOTES_MAX) { TDC.status(cardEls.status, 'Notes can be ' + NOTES_MAX.toLocaleString('en') + ' characters at most.', ''); return false; }
+			if (text === (event.notes || '')) { back(); return false; }
+			return commit({ notes: text }, cardEls.status).then((ok) => {
+				if (!ok) return false;
+				back();
+				TDC.status(cardEls.status, text ? 'Notes saved.' : 'Notes cleared.', 'success');
+				return false;   // the card stays, back on Details
+			});
+		};
+		return page;
+	}
+	// The Rules screen (new-ui.md §5.3; the live Rules tab and Settings › League):
+	// the league's own document, a PDF opened in a new tab through a link made
+	// on the tap (signed in; a stranger is asked to sign in), then the written
+	// rules unless the league hides them, then who to ask. For whoever may
+	// manage the league: Upload or Replace the PDF, Remove, and Show the
+	// generated rules, each kept at once as on Settings (tdc_set_league_document,
+	// tdc_set_league_show_rules; the file in league-documents/<league id>/)
+	const DOC_BUCKET = 'league-documents', DOC_MAX_BYTES = 5 * 1024 * 1024;
+	function leagueRulesPage() {
+		const page = div('<div class="mg-rules-doc"><div class="mg-league-doc"></div><div class="mg-rules-intro"></div><div class="mg-rules-body"></div><h3 class="mg-add-head">Who runs it</h3><div class="mg-rules-people"></div></div>');
+		page.tdcBack = () => turnCard('Details', leagueDetailsPage(), -1);
+		const docBox = page.querySelector('.mg-league-doc'), intro = page.querySelector('.mg-rules-intro'), body = page.querySelector('.mg-rules-body');
+		const leagueId = VIEW.series.series_id, mayEdit = LG.may_manage && !asPlayer && !viewing;
+		const said = (text, kind) => TDC.status(cardEls.status, text, kind || '');
+		function drawRules() {
+			intro.replaceChildren();
+			body.replaceChildren();
+			if (!LG.show_rules && LG.has_document) return;   // hidden only while there is a document to read instead
+			const doc = TDCLeagueRulesSheet.build({ league: event.name || 'this league', season: event.season || 'this season',
+				rules: Object.assign({}, DR, (VIEW && VIEW.competition && VIEW.competition.rules) || {}), reserves: event.max_reserves });
+			intro.replaceChildren(...doc.intro);
+			body.replaceChildren(...doc.body);
+		}
+		async function openDocument() {
+			// The tab is opened before the wait, or a phone blocks it as a pop-up
+			const tab = window.open('', '_blank');
+			if (tab) tab.opener = null;
+			const { data, error } = await supabaseClient.storage.from(DOC_BUCKET).createSignedUrl(LG.document_path, 300);
+			if (error) { if (tab) tab.close(); TDC.showSupabaseError(AREA, error, cardEls.status); return; }
+			if (tab) tab.location.replace(data.signedUrl); else location.href = data.signedUrl;
+		}
+		const isPdf = async (file) => String.fromCharCode(...new Uint8Array(await file.slice(0, 5).arrayBuffer())) === '%PDF-';
+		// Anything in the folder that is not the current document: left by an
+		// upload that failed half way, and it would use up the folder's one spare place
+		async function clearLeftovers() {
+			const { data, error } = await supabaseClient.storage.from(DOC_BUCKET).list(leagueId);
+			if (error) throw error;
+			const extra = (data || []).map((f) => leagueId + '/' + f.name).filter((p) => p !== LG.document_path);
+			if (extra.length) { const { error: delErr } = await supabaseClient.storage.from(DOC_BUCKET).remove(extra); if (delErr) throw delErr; }
+		}
+		function drawDocument() {
+			const parts = [];
+			if (LG.has_document) {
+				const link = node('a', 'lr-document-link mg-league-doc-link', SIGNED_IN ? 'League document' : 'Sign in to read the league document');
+				if (SIGNED_IN) {
+					link.href = '#';
+					link.addEventListener('click', (e) => { e.preventDefault(); TDC.busy(link, openDocument(), cardEls.status); });
+					parts.push(link, node('p', 'hint', 'A PDF from whoever runs this league. It opens in a new tab.'));
+				} else {
+					link.href = '/accounts/?next=' + encodeURIComponent(location.pathname + location.search);
+					parts.push(link);
+				}
+			}
+			if (mayEdit) {
+				const tools = div('<p class="mg-add-head">The league’s document</p><p class="hint mg-league-doc-state"></p>' +
+					'<div class="mg-card-row"><button type="button" class="btn btn-secondary btn-sm mg-league-doc-choose"></button>' +
+					'<button type="button" class="btn btn-danger btn-sm mg-league-doc-remove">Remove</button></div>' +
+					'<input type="file" accept="application/pdf,.pdf" hidden>' +
+					'<div class="field field-beside mg-league-doc-rules"><label for="mg-doc-show-rules">Show the generated rules</label><input type="checkbox" id="mg-doc-show-rules"></div>' +
+					'<div class="hint">One PDF, 5 MB at most. With a document, the written rules below can be hidden; the document and who runs it stay.</div>');
+				tools.className = 'mg-add-box mg-league-doc-tools';
+				const choose = tools.querySelector('.mg-league-doc-choose'), remove = tools.querySelector('.mg-league-doc-remove'), file = tools.querySelector('input[type=file]');
+				const showBox = tools.querySelector('#mg-doc-show-rules');
+				tools.querySelector('.mg-league-doc-state').textContent = LG.document_path ? 'A document is uploaded.' : 'No document yet.';
+				choose.textContent = LG.document_path ? 'Replace the PDF' : 'Upload a PDF';
+				remove.hidden = !LG.document_path;
+				tools.querySelector('.mg-league-doc-rules').hidden = !LG.document_path;
+				showBox.checked = LG.show_rules;
+				choose.addEventListener('click', () => file.click());
+				// Each kept at once, straight to the league's own functions (not the
+				// season's: write() is not used, so the page is read again here)
+				const after = async (text) => { await refresh(cardEls.status); TDC.cardResize(cardDlg, () => { drawDocument(); drawRules(); }); said(text, 'success'); };
+				file.addEventListener('change', () => {
+					const f = file.files[0];
+					file.value = '';
+					if (!f) return;
+					TDC.busy(choose, (async () => {
+						said('');
+						if (f.size > DOC_MAX_BYTES) { said('That file is over 5 MB.', 'error'); return; }
+						if (!(await isPdf(f))) { said('That file is not a PDF.', 'error'); return; }
+						try {
+							await clearLeftovers();
+							const path = leagueId + '/' + crypto.randomUUID() + '.pdf';
+							const up = await supabaseClient.storage.from(DOC_BUCKET).upload(path, f, { contentType: 'application/pdf', upsert: false });
+							if (up.error) { TDC.showSupabaseError(AREA, up.error, cardEls.status); return; }
+							const { data: old, error } = await rpc('tdc_set_league_document', { p_league_id: leagueId, p_path: path });
+							if (error) { await supabaseClient.storage.from(DOC_BUCKET).remove([path]); TDC.showSupabaseError(AREA, error, cardEls.status); return; }
+							if (old) { const { error: delErr } = await supabaseClient.storage.from(DOC_BUCKET).remove([old]); if (delErr) console.error('[' + AREA + '] the old document could not be deleted; it only takes up room.', delErr); }
+							await after('Document saved.');
+						} catch (err) { TDC.error(AREA, 'the document could not be saved.', err, cardEls.status); }
+					})(), cardEls.status);
+				});
+				remove.addEventListener('click', () => TDC.busy(remove, (async () => {
+					if (!confirm('Remove the league document?\n\nPlayers can no longer open it, and the generated rules show again.')) return;
+					said('');
+					try {
+						const { data: old, error } = await rpc('tdc_set_league_document', { p_league_id: leagueId, p_path: null });
+						if (error) { TDC.showSupabaseError(AREA, error, cardEls.status); return; }
+						if (old) { const { error: delErr } = await supabaseClient.storage.from(DOC_BUCKET).remove([old]); if (delErr) console.error('[' + AREA + '] the document’s file could not be deleted; it only takes up room.', delErr); }
+						await after('Document removed.');
+					} catch (err) { TDC.error(AREA, 'the document could not be removed.', err, cardEls.status); }
+				})(), cardEls.status));
+				showBox.addEventListener('change', () => TDC.busy(showBox, (async () => {
+					const wanted = showBox.checked;
+					const { error } = await rpc('tdc_set_league_show_rules', { p_league_id: leagueId, p_show: wanted });
+					if (error) { showBox.checked = !wanted; TDC.showSupabaseError(AREA, error, cardEls.status); return; }
+					await after(wanted ? 'The generated rules show.' : 'The generated rules are hidden.');
+				})(), cardEls.status));
+				parts.push(tools);
+			}
+			docBox.replaceChildren(...parts);
+		}
+		drawDocument();
+		drawRules();
+		const people = event.officials.filter((o) => roleName(o) === ROLE_NAME.director);
+		TDCRulesDoc.contact(page.querySelector('.mg-rules-people'), people.length ? people : event.officials);
+		return page;
+	}
+
+	// The player's own buttons (new-ui.md §5.4, "The entry button's states"),
+	// as the Season tab offers them: Join this league where players may put
+	// their own name down (tdc_league_show_interest decides whether that is a
+	// name down or straight in), Withdraw while only a name is down
+	// (tdc_withdraw_league_entry), once in the league Confirm that I am playing
+	// and I am not playing (tdc_confirm_league_entry, tdc_unconfirm_league_entry),
+	// and on a team I am away for a while and I am back
+	// (tdc_set_team_player_active; not in a singles league, where only whoever
+	// runs it marks a player away). Under them, where you stand
+	function leagueEntryRow() {
+		const box = node('div', 'mg-enter-box');
+		const mine = (VIEW && VIEW.me) || {}, st = mine.status || null, mode = event.entry_mode, teams = event.team_size > 1;
+		if (viewing || (!st && mode === 'td_only')) { box.hidden = true; return box; }
+		const button = (words, act, primary) => {
+			const b = node('button', 'btn ' + (primary ? 'btn-primary' : 'btn-secondary') + ' mg-enter');
+			b.type = 'button';
+			b.dataset.act = act;
+			b.append(node('span', 'mg-enter-word', words));
+			b.addEventListener('click', () => leagueJoin(act, b));
+			return b;
+		};
+		const list = [];
+		let line = '';
+		if (!st) list.push(button('Join this league', 'join', true));
+		else if (st === 'withdrawn') {
+			if (mode !== 'td_only') list.push(button('Join this league again', 'join', true));
+			line = 'You withdrew from this league.' + (mode === 'td_only' ? ' Whoever runs it can add you back.' : '');
+		} else if (st === 'interested') {
+			list.push(button('Withdraw', 'withdraw', false));
+			line = 'Your name is down. Whoever runs the league will let you in.';
+		} else if (st === 'active') {
+			if (!mine.confirmed_at) list.push(button('Confirm that I am playing', 'confirm', true));
+			else list.push(button('I am not playing', 'unconfirm', false));
+			if (teams && mine.entity_id) list.push(button('I am away for a while', 'away', false));
+			line = mine.confirmed_at ? 'You are in the league, and have said you are playing.' : 'You are in this league. Are you playing?';
+		} else if (st === 'inactive') {
+			if (teams && mine.entity_id) list.push(button('I am back', 'back', true));
+			line = teams ? 'You are marked away.' : 'You are marked away. Whoever runs the league marks you back.';
+		} else if (st === 'suspended') line = 'Your place in this league has been suspended. Speak to whoever runs it.';
+		else throw new Error('your place in the league is "' + st + '", which the page has no words for.');
+		box.append(...list);
+		if (line) box.append(node('p', 'hint mg-enter-line', line));
+		return box;
+	}
+	function leagueJoin(act, onBox) {
+		if (!me) {
+			try { sessionStorage.setItem(ENTER_STORE, act); }
+			catch (e) { TDC.error(AREA, 'what you pressed could not be kept in this browser, so press it again once signed in.', e, statusEl); }
+			TDC.requireSession(AREA);
+			return;
+		}
+		const id = { p_league_season_id: CID }, mine = (VIEW && VIEW.me) || {};
+		const team = () => ({ p_team_id: mine.entity_id, p_player_id: me.player_id });
+		const RUN = {
+			join: () => rpc('tdc_league_show_interest', id),
+			withdraw: () => rpc('tdc_withdraw_league_entry', id),
+			confirm: () => rpc('tdc_confirm_league_entry', id),
+			unconfirm: () => rpc('tdc_unconfirm_league_entry', id),
+			away: () => rpc('tdc_set_team_player_active', Object.assign(team(), { p_active: false })),
+			back: () => rpc('tdc_set_team_player_active', Object.assign(team(), { p_active: true }))
+		};
+		if (!RUN[act]) { TDC.error(AREA, 'the page has nothing to do for "' + act + '".', null, statusEl); return; }
+		TDC.busy(onBox, (async () => {
+			const { data, error } = await RUN[act]();
+			if (error) { TDC.showSupabaseError(AREA, error, statusEl); return; }
+			const said = { join: data === 'active' ? 'You are in the league.' : 'Your name is down.', withdraw: 'You withdrew.', confirm: 'You have said you are playing.',
+				unconfirm: 'You have said you are not playing.', away: 'You are marked away.', back: 'You are back.' }[act];
+			if (await refresh(statusEl)) TDC.status(statusEl, said, 'success');
+		})(), statusEl);
+	}
+
+	// The standings (new-ui.md §5.3): individual rankings, each player's counts
+	// from the league's own read, ranked by the season's own columns
+	// (TDCStandings.rank, as the Standings tab). A player away is grey, at the
+	// foot as a tournament's knocked out are, and gone with Active only
+	function leagueStandingsView(asList) {
+		const cols = standingsSet().columns;
+		const listed = [...LG.stats].filter(([k]) => entryByKey(k)).map(([k, stats]) => ({ k, name: entryName(entryByKey(k)), out: !!entryByKey(k).away, stats }))
+			.filter((x) => !(activePlayersOnly && x.out));
+		const ranked = TDCStandings.rank(listed, cols);
+		const rows = ranked.filter((r) => !r.out).concat(ranked.filter((r) => r.out));
+		return standingsDrawn(rows, cols, (r) => (r.out ? ['is-out', ', away'] : ['is-in', '']), asList);
+	}
+
+	// A list's card for a league (new-ui.md §5.3, "Players card"): the places
+	// at its head, its players, a tap on one sliding to their screen; the
+	// Interested card ends with the withdrawn and the Confirmed card with the
+	// suspended, each a grey group; then adding, accounts only (a league takes
+	// no walk-in): tdc_search_league_players, a tap on a result putting them on
+	// this list at once (tdc_add_league_entrant). The Confirmed card ends with
+	// its Entry settings
+	function leagueListPage(status) {
+		const page = div('<div class="mg-places-head"></div><div class="mg-entry-rows"></div><div class="mg-add-box">' +
+			'<div class="field mg-add"><label for="mg-entry-search">Add a player</label>' +
+			'<div class="mg-add-row is-alone"><input type="search" id="mg-entry-search" autocomplete="off" maxlength="100" placeholder="Search by name"></div>' +
+			'<div class="player-pick"><div class="pick-results"></div></div>' +
+			'<div class="hint">Players with an account only: a league takes no walk-ins.</div></div></div>');
+		const rows = page.querySelector('.mg-entry-rows'), search = page.querySelector('#mg-entry-search'), results = page.querySelector('.pick-results');
+		const row = (e) => {
+			const sub = [e.away ? 'Away' : '', e.paid ? 'Paid' : '', personSub(e)].filter(Boolean).join(' · ');
+			const b = personRow('button', face(e.avatar_path, e.display_name), e.display_name, sub);
+			b.addEventListener('click', () => turnCard(STATUS_NAME[e.status] || SUSPENDED, leaguePersonPage(e.key, status), 1));
+			return b;
+		};
+		function drawRows() {
+			const groups = [], people = listOf(status);
+			const mine = node('div', 'mg-entry-group');
+			if (people.length) mine.append(...people.map(row));
+			else mine.append(node('p', 'muted mg-entry-none', 'Nobody yet.'));
+			groups.push(mine);
+			const foot = status === 'interested' ? ['withdrawn', STATUS_NAME.withdrawn] : ['suspended', SUSPENDED];
+			if (listOf(foot[0]).length) {
+				const gone = node('div', 'mg-entry-group is-withdrawn');
+				gone.dataset.group = foot[0];
+				gone.append(node('p', 'mg-entry-group-name', foot[1]), ...listOf(foot[0]).map(row));
+				groups.push(gone);
+			}
+			rows.replaceChildren(...groups);
+			page.querySelector('.mg-places-head').replaceChildren(placesMeter(null));
+		}
+		const WHERE = { active: 'In the league', inactive: 'In the league, away', interested: 'Name down', withdrawn: 'Withdrawn', suspended: 'Suspended' };
+		let run = 0, timer = null, adding = false;
+		async function find(term) {
+			const mine = ++run, typed = term.trim();
+			if (typed.length < 2) { results.replaceChildren(); return; }
+			const { data, error } = await rpc('tdc_search_league_players', { p_league_season_id: CID, p_query: typed, p_limit: 20 });
+			if (mine !== run) return;   // a later keystroke has overtaken this one
+			if (error) { TDC.showSupabaseError(AREA, error, cardEls.status); return; }
+			if (!data || !data.length) { results.replaceChildren(node('p', 'muted', 'Nobody by that name with an account.')); return; }
+			results.replaceChildren(...data.map((p) => {
+				const b = node('button', 'pick-result');
+				b.type = 'button';
+				b.dataset.noDots = '';
+				b.append(personBits(face(p.avatar_path, p.display_name), p.display_name, [p.full_name && p.full_name !== p.display_name ? p.full_name : '', WHERE[p.entrant_status] || ''].filter(Boolean).join(' · ')));
+				b.addEventListener('click', () => {
+					if (p.entrant_status) { TDC.status(cardEls.status, p.display_name + ' is already here: ' + (WHERE[p.entrant_status] || p.entrant_status).toLowerCase() + '.', ''); return; }
+					if (adding) return;   // tapped twice while the first is kept
+					adding = true;
+					TDC.busy(page.querySelector('.mg-add-row'), (async () => {
+						if (!(await write(cardEls.status, () => call('tdc_add_league_entrant', { p_league_season_id: CID, p_player_id: p.id, p_status: status === 'confirmed' ? 'active' : 'interested' })))) return;
+						TDC.status(cardEls.status, '', '');
+						run++;
+						search.value = '';
+						results.replaceChildren();
+						TDC.cardResize(cardDlg, drawRows);
+						search.focus();
+					})().finally(() => { adding = false; }), cardEls.status);
+				});
+				return b;
+			}));
+		}
+		search.addEventListener('input', () => {
+			clearTimeout(timer);
+			const term = search.value;
+			timer = setTimeout(() => TDC.busy(results, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);
+		});
+		drawRows();
+		if (status === 'confirmed') page.append(openRow('Entry settings', leagueEntrySummary(), () => turnCard('Entry settings', leagueEntrySettingsPage(), 1)));
+		return page;
+	}
+
+	// A league's entry settings (new-ui.md §5.3; the Manage tab's "How players
+	// get in"), on their own screen with their Save: how players get in,
+	// Visible to public, Show players' names and faces, and Paid also confirms
+	// (new-ui.md §7 item 1: the season's own switch, so it is undone by
+	// turning it off). The maximum, the fee and who pays are not a league's
+	// yet: today's league functions keep none (new-ui.md §9)
+	const leagueEntrySummary = () => [LEAGUE_ENTRY[LEAGUE_MODE_KEY[event.entry_mode]] || event.entry_mode, event.listed ? 'Public' : 'Not public',
+		event.paid_confirms ? 'Paid confirms' : ''].filter(Boolean).join(' · ');
+	function leagueEntrySettingsPage() {
+		const page = div('<div class="field"><label for="mg-set-mode">Entries</label><select id="mg-set-mode"></select><div class="hint mg-set-mode-hint"></div></div>' +
+			'<div class="field"><label for="mg-set-listed">Visible to public</label><input type="checkbox" id="mg-set-listed">' +
+			'<div class="hint">On, anyone with the link can open the league without signing in, and it shows in the league search. Off, it stays out of the search and people sign in first.</div></div>' +
+			'<div class="field"><label for="mg-set-faces">Show players’ names and faces</label><input type="checkbox" id="mg-set-faces">' +
+			'<div class="hint">For people not signed in, while Visible to public is on. Off, the standings show only display names and rank.</div></div>' +
+			'<div class="field"><label for="mg-set-paid">Paid also confirms</label><input type="checkbox" id="mg-set-paid">' +
+			'<div class="hint">Ticking somebody as paid puts them in the league. Leave this off if you confirm on something other than payment.</div></div>');
+		page.className = 'mg-entry-set';
+		const q = (c) => page.querySelector(c);
+		const mode = q('#mg-set-mode'), hint = q('.mg-set-mode-hint'), listed = q('#mg-set-listed'), faces = q('#mg-set-faces'), paid = q('#mg-set-paid');
+		const now = LEAGUE_MODE_KEY[event.entry_mode] || 'ld_only';
+		mode.append(...Object.entries(LEAGUE_ENTRY).map(([key, name]) => new Option(name, key, false, key === now)));
+		// Listing a league nobody can put their name down for leaves it out of
+		// the search (tdc_search_leagues): said, as on Manage
+		const showHint = () => {
+			hint.textContent = (LEAGUE_ENTRY_HINT[mode.value] || '') + (listed.checked && mode.value === 'ld_only'
+				? ' It will not appear in the league search while this is set: there would be no way in from there. Share its link instead, or let players put their name down.' : '');
+		};
+		mode.addEventListener('change', showHint);
+		listed.addEventListener('change', showHint);
+		listed.checked = !!event.listed;
+		faces.checked = !!event.shows_players;
+		paid.checked = !!event.paid_confirms;
+		showHint();
+		const back = () => turnCard(STATUS_NAME.confirmed, leagueListPage('confirmed'), -1);
+		page.tdcBack = back;
+		page.tdcSave = () => {
+			if (!LEAGUE_ENTRY[mode.value]) { TDC.status(cardEls.status, 'Choose how players get in.', ''); return false; }
+			const changes = {}, pageMode = Object.keys(LEAGUE_MODE_KEY).find((k) => LEAGUE_MODE_KEY[k] === mode.value);
+			if (pageMode !== event.entry_mode) changes.entry_mode = pageMode;
+			if (listed.checked !== !!event.listed) changes.listed = listed.checked;
+			if (faces.checked !== !!event.shows_players) changes.shows_players = faces.checked;
+			if (paid.checked !== !!event.paid_confirms) changes.paid_confirms = paid.checked;
+			if (!Object.keys(changes).length) { back(); return false; }
+			return commit(changes, cardEls.status).then((ok) => {
+				if (!ok) return false;
+				back();
+				TDC.status(cardEls.status, 'Entry settings saved.', 'success');
+				return false;   // the card stays, back on its list
+			});
+		};
+		return page;
+	}
+
+	// A player's screen in a league (new-ui.md §5.3, §3.9; TDCPerson): the
+	// picture with the rating, the names, the star, then the Director's
+	// section, each control kept at once: Paid (tdc_set_league_entrant; with
+	// the season's Paid also confirms on, the database puts a name down in the
+	// league), the moves between the lists and Withdraw, Remove
+	// (tdc_remove_league_entrant, asked first); and in a team league Away, a
+	// switch (today's functions keep away with no date: new-ui.md §9), and
+	// Suspend or Lift the suspension (tdc_set_league_entrants_status;
+	// suspending asks first, as Manage does). Titled with the list they are on
+	function leaguePersonPage(key, from) {
+		const p = entryByKey(key);
+		const page = div('');
+		const starBox = node('div', 'mg-player-star'), controls = node('div', 'mg-entry-controls');
+		const head = TDCPerson.head({ display_name: p.display_name, full_name: personSub(p), avatar_path: p.avatar_path, rating: ratingText(p.rating), walk_in: false });
+		page.append(head, starBox, controls);   // as the tournament's player screen: the star, then the controls
+		const back = () => turnCard(STATUS_NAME[from], leagueListPage(from), -1);
+		page.tdcBack = back;
+		const one = { p_entrant_ids: [key] };
+		const ACT = {
+			paid: (on) => call('tdc_set_league_entrant', { p_entrant_id: key, p_paid: !!on }),
+			away: (on) => call('tdc_set_league_entrant', { p_entrant_id: key, p_status: on ? 'inactive' : 'active' }),
+			confirmed: () => call('tdc_set_league_entrants_status', Object.assign({ p_status: 'active' }, one)),
+			interested: () => call('tdc_set_league_entrants_status', Object.assign({ p_status: 'interested' }, one)),
+			withdraw: () => call('tdc_set_league_entrant', { p_entrant_id: key, p_status: 'withdrawn' }),
+			suspend: () => call('tdc_set_league_entrants_status', Object.assign({ p_status: 'suspended' }, one)),
+			lift: () => call('tdc_set_league_entrants_status', Object.assign({ p_status: 'active' }, one)),
+			remove: () => call('tdc_remove_league_entrant', { p_entrant_id: key })
+		};
+		function draw() {
+			const e = entryByKey(key);
+			if (!e) return;
+			const raw = e.league_status, inLeague = raw === 'active' || raw === 'inactive';
+			const moves = [];
+			if (raw === 'interested' || raw === 'withdrawn') moves.push({ key: 'confirmed', words: 'Move to ' + STATUS_NAME.confirmed });
+			if (inLeague || raw === 'withdrawn') moves.push({ key: 'interested', words: 'Move to ' + STATUS_NAME.interested });
+			if (raw !== 'withdrawn' && raw !== 'suspended') moves.push({ key: 'withdraw', words: 'Withdraw' });
+			// Away and Suspend in a team league only: today's database keeps neither for
+			// a singles league's player ("an entry is interested, in or withdrawn";
+			// new-ui.md §9), and no new rule is built for it here
+			const teams = event.team_size > 1;
+			const sections = TDCPerson.sections({ director: { paid: e.paid, moves, league: { away: teams && inLeague ? raw === 'inactive' : null, suspended: raw === 'suspended', suspend: teams, team: false } } },
+				(role, action, value) => act(action, value));
+			controls.replaceChildren(...sections);
+			cardEls.title.textContent = STATUS_NAME[e.status] || SUSPENDED;
+		}
+		function act(action, value) {
+			const e = entryByKey(key), name = e ? e.display_name : 'This player';
+			let run = action === 'suspend' && e && e.league_status === 'suspended' ? 'lift' : action;
+			if (!ACT[run]) { TDC.error(AREA, 'the person screen has no control for "' + action + '" in a league.', null, cardEls.status); return; }
+			if (run === 'suspend' && !confirm('Suspend ' + name + '?\n\nThey come off their team and lose their place until you put them back.')) return;
+			if (run === 'remove' && !confirm('Take ' + name + ' out of this league?\n\nTo keep them on the list but out of the league, withdraw them instead.')) { return; }
+			const wasList = e ? e.status : null;
+			TDC.busy(controls, (async () => {
+				const ok = await write(cardEls.status, () => ACT[run](value));
+				if (!ok) { draw(); return; }   // the switches put back as the database has them
+				if (run === 'remove') { back(); return; }
+				const now = entryByKey(key);
+				if (!now) { back(); return; }
+				TDC.cardResize(cardDlg, draw);
+				const moved = now.status !== wasList;
+				const SAID = {
+					paid: value ? name + ' is marked paid' + (moved ? ', so moved to ' + STATUS_NAME.confirmed + '.' : '.') : 'Paid taken off ' + name + '.',
+					away: value ? name + ' is away.' : name + ' is back.',
+					confirmed: name + ' moved to ' + STATUS_NAME.confirmed + '.', interested: name + ' moved to ' + STATUS_NAME.interested + '.',
+					withdraw: name + ' withdrew.', suspend: name + ' is suspended.', lift: 'The suspension is lifted: ' + name + ' is in the league again.'
+				};
+				TDC.status(cardEls.status, SAID[run] || '', 'success');
+			})(), cardEls.status);
+		}
+		// The screen's controls drawn once it is the card's (the title is the card's own)
+		setTimeout(draw, 0);
+		TDC.busy(starBox, (async () => {
+			const profile = await profileOf(p.player_id);
+			const badge = head.querySelector('.mg-player-badge'), r = ratingText(ratingOf(profile));
+			if (badge) { badge.textContent = r || '–'; badge.setAttribute('aria-label', r ? 'Rating ' + r + ' out of 10' : 'No rating'); }
+			const { svg } = TDCStar.draw('Star for ' + p.display_name, [{ counts: starCounts(profile), adjusted: true, cls: profile.player.is_me ? '' : 'star-cream' }], STAR_SET, STAR_SPOKES, { stats: true });
+			starBox.replaceChildren(svg);
+		})().catch((e) => TDC.error(AREA, 'the player\'s star could not be read.', e, cardEls.status)), cardEls.status);
+		return page;
+	}
+
 	/* ---------- Start ---------- */
 	TDCLoader.hold((async () => {
 		if (CID && !UUID.test(CID)) {
@@ -5641,7 +6578,7 @@
 		// Whoever runs it: the draw brought up to date first, as the live draw
 		// page does on load (tdc_resolve_draw moves people up, starts what is
 		// ready, hands out tables), then read again
-		if (RUNS && !viewing && FIX.size) {
+		if (RUNS && !viewing && FIX.size && !LEAGUE) {
 			const { error } = await rpc('tdc_resolve_draw', { p_tournament_id: CID });
 			if (error) TDC.showSupabaseError(AREA, error, statusEl);
 			else {
@@ -5655,7 +6592,8 @@
 		}
 		document.getElementById('mg-sport-step').hidden = false;
 		document.getElementById('mg-rules-step').hidden = false;
-		for (const id of ['mg-entities-step', 'mg-matches-step']) { const el = document.getElementById(id); if (el) el.hidden = !CID; }
+		// A league season's nights, their draw and the tables come with the night strip (P4)
+		for (const id of ['mg-entities-step', 'mg-matches-step']) { const el = document.getElementById(id); if (el) el.hidden = !CID || (LEAGUE && id === 'mg-matches-step'); }
 		drawAll();
 		try {
 			// The banner (parts/banner.js): the pool table opened at once, each part's

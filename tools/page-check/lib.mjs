@@ -11,12 +11,18 @@ import { spawn, execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdtempSync, rmSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, extname, normalize, dirname } from 'node:path';
+import { join, extname, normalize, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const OUT = join(ROOT, 'private-data', 'page-check');   // git ignores private-data/
 export const SEED_FILE = join(OUT, 'seed.json');
+
+// The Mac and the Windows laptop both run these (7 Dec). On Windows npx is a
+// .cmd file, which Node starts only through a shell; the arguments here are
+// fixed words, never anything typed in.
+const WIN = process.platform === 'win32';
+const npx = (args, opts) => (WIN ? execFileSync('npx ' + args.join(' '), { ...opts, shell: true }) : execFileSync('npx', args, opts));
 
 // The local Supabase's address and keys, read from the CLI each time so no key
 // is kept in the repo. Refuses anything but this laptop: these tools never
@@ -24,9 +30,9 @@ export const SEED_FILE = join(OUT, 'seed.json');
 export function localEnv() {
 	let text;
 	try {
-		text = execFileSync('npx', ['supabase', 'status', '-o', 'env'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+		text = npx(['supabase', 'status', '-o', 'env'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 	} catch (e) {
-		throw new Error('the local Supabase is not running (npx supabase start; OrbStack must be open).');
+		throw new Error('the local Supabase is not running (npx supabase start; OrbStack on the Mac or Docker Desktop on Windows must be open).');
 	}
 	const env = {};
 	for (const line of text.split('\n')) {
@@ -69,9 +75,9 @@ const TYPES = {
 	'.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml'
 };
 export async function serveSite({ build = true, dir = null } = {}) {
-	const site = dir || join(ROOT, '_site');
-	if (dir && !existsSync(join(dir, 'index.html'))) throw new Error('no built site in ' + dir + '.');
-	if (build && !dir) execFileSync('npx', ['@11ty/eleventy', '--quiet'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+	const site = dir ? resolve(dir) : join(ROOT, '_site');   // resolved: on Windows a folder given with / would never match the paths under it
+	if (dir && !existsSync(join(site, 'index.html'))) throw new Error('no built site in ' + dir + '.');
+	if (build && !dir) npx(['@11ty/eleventy', '--quiet'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 	const server = createServer((req, res) => {
 		const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
 		let file = normalize(join(site, path));
@@ -97,7 +103,10 @@ export async function serveSite({ build = true, dir = null } = {}) {
 }
 
 // Headless Chrome with a throwaway profile, and a DevTools client on it
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = !WIN ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+	: [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA].filter(Boolean)
+		.map((dir) => join(dir, 'Google', 'Chrome', 'Application', 'chrome.exe')).find((file) => existsSync(file))
+		|| join(process.env.PROGRAMFILES || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe');
 export async function launchChrome() {
 	if (!existsSync(CHROME)) throw new Error('Google Chrome is not installed at ' + CHROME + '.');
 	const profile = mkdtempSync(join(tmpdir(), 'tdc-page-check-'));
@@ -119,7 +128,8 @@ export async function launchChrome() {
 		try { await Promise.race([cdp.send('Browser.close'), sleep(2000)]); } catch (e) { /* already gone */ }
 		cdp.close();
 		if (proc.exitCode === null) proc.kill('SIGKILL');
-		try { rmSync(profile, { recursive: true, force: true }); } catch (e) { /* left in tmp */ }
+		// Windows holds the profile's files a moment after Chrome has gone: tried again before it is left in tmp
+		try { rmSync(profile, { recursive: true, force: true, maxRetries: 15, retryDelay: 200 }); } catch (e) { /* left in tmp */ }
 	});
 	return { cdp, close };
 }

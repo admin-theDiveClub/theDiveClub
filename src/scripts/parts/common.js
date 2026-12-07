@@ -114,11 +114,13 @@ const TDCParts = (() => {
 	// Read when asked for, so a page with no status to show (the match page,
 	// for the message pill) need not load poster-words.js
 	const statusWords = () => TDCPosterWords.STATUS;
-	const STATUS_BADGE = { draft: 'pending', open: 'needs-you', in_progress: 'live', complete: 'verified', cancelled: 'pending' };
-	function statusBadge(status) {
+	// words: a page's own words for the statuses (a league season's: Taking
+	// entries, Running, On break, Finished); the poster's when not given
+	const STATUS_BADGE = { draft: 'pending', open: 'needs-you', in_progress: 'live', on_break: 'pending', complete: 'verified', cancelled: 'pending' };
+	function statusBadge(status, words) {
 		const b = document.createElement('span');
 		b.className = 'badge ' + STATUS_BADGE[status];
-		b.textContent = statusWords()[status];
+		b.textContent = (words || statusWords())[status];
 		return b;
 	}
 

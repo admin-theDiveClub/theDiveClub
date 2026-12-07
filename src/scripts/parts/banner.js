@@ -33,7 +33,11 @@
 //                avatar_path, role, role_name, rank }], status: a status key,
 //                qr: the QR's link, code: the short code shown under it
 //                (UV, 6 Dec; 'T-…'), placeholders: true to show an empty part's
-//                label (whoever runs it), false to leave it out }
+//                label (whoever runs it), false to leave it out;
+//                optional, for a league season (7 Dec): labels { event, series,
+//                when, … } over LABEL's, whenText the dates line in the
+//                page's own words ('' while there is none), statusWords the
+//                badge's words by status }
 //   TDCBanner.LABEL        an empty part's label, the title of its card
 //
 // Load after tdc.js, credits-card.js (the QR), ring-status.js, poster-words.js,
@@ -90,20 +94,25 @@ const TDCBanner = (() => {
 	function draw(view) {
 		if (!list) return;   // not mounted yet: mount draws it
 		const show = !!view.placeholders;
+		// A page's own labels for its empty parts (a league's name is "League
+		// name"), its own words for the dates line (a season's nights) and for
+		// the statuses; the banner's own when not given
+		const L = view.labels ? Object.assign({}, LABEL, view.labels) : LABEL;
 		list.querySelectorAll('.mg-pic').forEach((box) => box.replaceChildren(TDCParts.picBox(view.picture)));
 		list.querySelectorAll('.mg-details').forEach((det) => {
 			const q = (c) => det.querySelector(c);
 			const line = (el, has, fill) => { el.hidden = !has && !show; fill(); };
-			q('.mg-event').textContent = view.name || LABEL.event;
+			q('.mg-event').textContent = view.name || L.event;
 			const series = q('.mg-series');
-			line(series, !!view.series, () => { series.textContent = view.series || LABEL.series; });
+			line(series, !!view.series, () => { series.textContent = view.series || L.series; });
 			const when = q('.mg-when');
-			line(when, !!view.day, () => when.replaceChildren(...TDCParts.whenLine(view.day, view.time, LABEL.when)));
+			if (view.whenText != null) line(when, !!view.whenText, () => when.replaceChildren(...TDCParts.marked(TDCParts.clockMark(), view.whenText || L.when)));
+			else line(when, !!view.day, () => when.replaceChildren(...TDCParts.whenLine(view.day, view.time, L.when)));
 			const venue = q('.mg-venue');
-			line(venue, view.venues.length > 0, () => venue.replaceChildren(...TDCParts.marked(TDC.venueMark(null), view.venues.length ? view.venues.join(', ') : LABEL.venue)));
-			q('.mg-status').replaceChildren(TDCParts.statusBadge(view.status));
+			line(venue, view.venues.length > 0, () => venue.replaceChildren(...TDCParts.marked(TDC.venueMark(null), view.venues.length ? view.venues.join(', ') : L.venue)));
+			q('.mg-status').replaceChildren(TDCParts.statusBadge(view.status, view.statusWords));
 			const code = q('.mg-code');
-			line(code, !!view.code, () => { code.textContent = view.code || LABEL.code; });
+			line(code, !!view.code, () => { code.textContent = view.code || L.code; });
 			const dirs = q('.mg-directors');
 			line(dirs, view.officials.length > 0, () => {
 				if (view.officials.length) dirs.replaceChildren(...TDCParts.byRank(view.officials).map(TDCParts.bannerPerson));

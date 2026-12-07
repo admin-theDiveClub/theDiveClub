@@ -151,6 +151,9 @@ async function run(cdp, visitor, width) {
 	await send('Log.enable');
 	await send('Page.enable');
 	await send('Emulation.setDeviceMetricsOverride', { width, height: width < 600 ? 900 : 1000, deviceScaleFactor: width < 600 ? 2 : 1, mobile: width < 600 });
+	// Dates in words as the club reads them (14 Dec), whatever the laptop's own
+	// language is: the Windows laptop's Chrome wrote Dec 14 (7 Dec)
+	await send('Emulation.setLocaleOverride', { locale: 'en-ZA' });
 	// --still: the phone's "less motion" on, so moving drawings (the pool table's
 	// balls) stand still and two runs' screenshots can be compared byte for byte
 	if (args.includes('--still')) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });

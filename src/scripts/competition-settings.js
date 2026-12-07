@@ -64,6 +64,43 @@ const TDCCompetitionDef = (() => {
 	];
 	const byKey = new Map(SETTINGS.map((s) => [s.key, s]));
 
+	// A league season (docs/design/new-ui.md §5.2 to §5.4; 7 Dec). Its
+	// statuses are the competition's, named as the league pages name them
+	// (TDCMatchDef.LEAGUE_STATUS, by the league functions' own keys); who may
+	// enter in the league pages' words (Manage, "How players get in"), by the
+	// league functions' keys (tdc_update_league_season).
+	const SEASON_STATUS = { open: 'taking_entries', in_progress: 'running', on_break: 'on_break', complete: 'finished' };
+	const LEAGUE_ENTRY_MODE = {
+		ld_only: 'I add everybody myself',
+		interested: 'Players can put their name down, and I confirm them',
+		self_confirm: 'Players can join straight away'
+	};
+	const LEAGUE_ENTRY_HINT = {
+		ld_only: 'Nobody can put themselves down. You search for them and add them.',
+		interested: 'Players find the league and put their name down. You confirm them from the Interested list.',
+		self_confirm: 'Players are in as soon as they ask. Right for an open league, or one paid for at the desk.'
+	};
+	// The season format (§5.2): only Fixtures set in advance until the other
+	// two are built (P5); drawn as the table it adds up to.
+	const SEASON_FORMAT = {
+		fixed: { name: 'Fixtures set in advance', drawing: 'round_robin', hint: 'Each pair meets a set number of times, spread over the season’s nights. The table adds up.' }
+	};
+	// A season's schedule settings, kept as one object on the season
+	// (competition.schedule, tdc_set_league_season_schedule; checked by
+	// private.tdc_schedule_problem): key, label, the card that holds it, its
+	// bounds and what it is while nothing is kept. The first and last night
+	// are the season's own dates.
+	const SCHEDULE = [
+		{ key: 'format', label: 'Season format', card: 'format', kept: 'save', values: SEASON_FORMAT, default: 'fixed' },
+		{ key: 'meets', label: 'Each pair meets', card: 'format', kept: 'save', min: 1, max: 4, default: 1 },
+		{ key: 'per_night', label: 'Matches a night', card: 'format', kept: 'save', min: 1, max: 3, default: 1 },
+		{ key: 'weekday', label: 'Night of the week', card: 'when', kept: 'save', min: 0, max: 6, default: null },   // Monday 0
+		{ key: 'every', label: 'How often', card: 'when', kept: 'save', values: { 1: 'Every week', 2: 'Every 2 weeks' }, default: 1 },
+		{ key: 'time', label: 'Time', card: 'when', kept: 'save', default: null },
+		{ key: 'skipped', label: 'Skipped nights', card: 'when', kept: 'save', default: [] }
+	];
+	const scheduleSetting = (key) => SCHEDULE.find((x) => x.key === key);
+
 	// A setting's words for one of its values, or null when it has no such value
 	function words(key, value) {
 		const s = byKey.get(key);
@@ -79,5 +116,6 @@ const TDCCompetitionDef = (() => {
 	// A team size in words (UV, 4 Dec: "show: 1 vs 1, X vs X, etc.")
 	const vs = (n) => n + ' vs ' + n;
 
-	return { FORMAT, FORMAT_OFFERED, PROGRESSION, ENTRY_MODE, SETTINGS, setting: (key) => byKey.get(key), words, offered, vs };
+	return { FORMAT, FORMAT_OFFERED, PROGRESSION, ENTRY_MODE, SETTINGS, setting: (key) => byKey.get(key), words, offered, vs,
+		SEASON_STATUS, LEAGUE_ENTRY_MODE, LEAGUE_ENTRY_HINT, SEASON_FORMAT, SCHEDULE, scheduleSetting };
 })();

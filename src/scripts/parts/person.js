@@ -18,6 +18,12 @@
 //   TDCPerson.sections({ director, captain, staff }, on)   → [section, …]
 //     director: { paid, moves: [{ key, words }], league: { away_until,
 //                 suspended, team } | null }
+//       a league that keeps away with no date gives league.away (true or
+//       false) in place of away_until, and Away is a switch (null: no Away
+//       control, for somebody not in the league); league.team false leaves
+//       Move to a team out (a singles league has no teams); league.suspend
+//       false leaves Suspend out (today's database suspends nobody in a
+//       singles league)
 //     captain:  { team, seat, seats, reserves, filled, captain }
 //     staff:    { verified, credits, orders, linked }
 //     a role left out (or null) has no section
@@ -90,11 +96,12 @@ const TDCPerson = (() => {
 	function director(d, tell) {
 		const acts = node('div', 'mg-player-actions');
 		acts.append(...(d.moves || []).map((m) => act('director', m.key, m.words, 'btn-secondary', tell)));
-		if (d.league) acts.append(act('director', 'suspend', d.league.suspended ? 'Lift the suspension' : 'Suspend', 'btn-secondary', tell));
+		if (d.league && d.league.suspend !== false) acts.append(act('director', 'suspend', d.league.suspended ? 'Lift the suspension' : 'Suspend', 'btn-secondary', tell));
 		acts.append(act('director', 'remove', 'Remove', 'btn-danger', tell));
 		const rows = d.league ? [
-			row('director', 'away', 'Away until', d.league.away_until || 'Not away', tell),
-			row('director', 'team', 'Move to a team', d.league.team || 'On no team', tell)
+			!('away' in d.league) ? row('director', 'away', 'Away until', d.league.away_until || 'Not away', tell)
+				: d.league.away == null ? null : toggle('director', 'away', 'Away', d.league.away, tell),
+			d.league.team === false ? null : row('director', 'team', 'Move to a team', d.league.team || 'On no team', tell)
 		] : [];
 		return section('director', 'Director', [toggle('director', 'paid', 'Paid', d.paid, tell), ...rows, acts]);
 	}
