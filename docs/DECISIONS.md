@@ -542,3 +542,12 @@ These predate the log. They are recorded here because every one of them is a dec
 *Rejected:* opening the tournament's entry reads to a league (two rules for who sees a season's players); keeping the schedule settings in the browser until the nights are built (lost between a director's phone and laptop); a control that the database always refuses.
 *For UV (`new-ui.md` §9):* whether a note is the season's or the league's; whether Paid also confirms starts on; whether a singles league needs Away and Suspend; that a league keeps no maximum, fee or pay-by; what New season carries over.
 *Touches:* migration `20261207110424`; tests `151`, `145`; `competition.js`, `competition-settings.js`, `competition/index.html`, `parts/league-rules-sheet.js` (new), `parts/person.js`, `banner.js`, `common.js`, `parts.css`; `tools/page-check/` (`lib.mjs` and `check.mjs` on Windows, `seed.mjs`'s leagues, `pages/competition-league.mjs`).
+
+## 2026-12-07 — Claude Code commits on production; it never pushes
+
+*Decided by:* UV
+*What:* Claude Code commits its own work: on `production` only, once a task's checks pass, one commit per task, with the subject and body as before. It never pushes, never commits to `main`, and never amends, rebases, resets or merges; `.claude/settings.json` blocks those and allows a commit. A migration is committed with its code and pushed to the database by UV. Claude in claude.ai does not commit. An unclean tree at the start of a task is said in one sentence, with the question whether to commit what is there.
+*Why:* UV gave the rule, not a reason. *Claude's reading:* in the new UI run UV was already committing each session's work without checking it (`docs/design/new-ui.md` §0), so the commit was a step of his with nothing of his in it.
+*Replaces:* the "Unchanged" line of 21 Oct 2026, "Commit messages carry a body, not just a subject" ("Claude still never commits or pushes. The message is handed over; UV commits"); that entry's rule on the message itself stands. Also the wording of `new-ui.md` §0 as written on 6 Dec ("UV commits between sessions without checking").
+*Kept as it was:* pushing, `main`, and the database are UV's; nothing reaches the live site or the live database without him.
+*Touches:* `CLAUDE.md` §1, §3 step 7 and §9's stop-hook line; `docs/design/new-ui.md` §0; `.claude/settings.json`.
