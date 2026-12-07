@@ -471,8 +471,11 @@
    Each a green line round it and no shadow, pressed or not (UV, 4 Dec: "remove
    the inset card from each and just use a green outline"). */
 .mg-rules { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); max-width: 36rem; margin: 0 auto; }
+/* On a page (.tdc-card) and in a pop-up card (the match page's More card, 7 Dec) */
 .tdc-card button.mg-rule,
-.tdc-card button.mg-rule:active {
+.tdc-card button.mg-rule:active,
+.cc.mg-card button.mg-rule,
+.cc.mg-card button.mg-rule:active {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -493,7 +496,8 @@
 	text-transform: none;
 	cursor: pointer;
 }
-.tdc-card button.mg-rule:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.tdc-card button.mg-rule:focus-visible,
+.cc.mg-card button.mg-rule:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .mg-rule-picture { display: flex; align-items: center; justify-content: center; width: 100%; height: 4rem; }
 .mg-rule-picture .mg-rack { width: 4rem; }
 .mg-rule-picture .mg-format-preview { width: 100%; height: 100%; }

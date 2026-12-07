@@ -5,7 +5,7 @@
 // exception, any failed request the browser reports as an error, and any
 // "TDC (Error)" shown on the page, unless a step says it expects one.
 //
-//   node tools/page-check/check.mjs <page> [--as director,owner,player,signed-out]
+//   node tools/page-check/check.mjs <page> [--as director,owner,player,player<N>,signed-out]
 //        [--widths 420,1280] [--no-build] [--still] [--site <built site>]
 //
 // <page> is a file in tools/page-check/pages/ (its header says what it covers).
@@ -27,7 +27,10 @@
 // resized for such a picture sets off docs/STATUS.md §1a TP1),
 // { name, wait: ms }, { name, dump: 'js' } (what it returns, an object,
 // kept as JSON beside the screenshots: an element's computed styles, say, for
-// compare.mjs to hold exactly between two runs);
+// compare.mjs to hold exactly between two runs),
+// { name, keep: 'key', from: 'js' } (what it returns is kept under the key and
+// handed to every later run's path(seed, visitor, width, kept) and
+// steps(seed, visitor, width, kept): a match one visitor makes, opened by the next);
 // any step may add expectError: true. A page file's state: '<name>' starts the
 // page from tools/page-check/states/<name>.json (browser storage set before it
 // loads). A page file's allow: [pattern, …] names
@@ -65,6 +68,7 @@ if (spec.db !== 'local' && visitors.some((v) => v !== 'signed-out')) {
 	process.exit(2);
 }
 const seed = spec.db === 'local' ? readSeed() : null;
+const kept = {};   // a step's keep: what one run made, for the runs after it
 const env = spec.db === 'local' ? localEnv() : null;
 // Not served on the local copy (npx supabase start runs no edge functions), so
 // a call to one fails there by design: listed as a note, tested on the live
@@ -220,8 +224,10 @@ async function run(cdp, visitor, width) {
 		let stored = '';
 		if (visitor !== 'signed-out') {
 			step = 'sign in as ' + visitor;
-			// director, owner (a venue's owner who runs nothing yet: the only one who may make a league), or the first player
-			const who = visitor === 'director' ? seed.director : visitor === 'owner' ? seed.owner : seed.players[0];
+			// director, owner (a venue's owner who runs nothing yet: the only one who may make a league), the first player, or
+			// player<N> for the seed's Nth (player6 is Player 06), for a page several players each see their own way (P6)
+			const nth = /^player(\d+)$/.exec(visitor);
+			const who = visitor === 'director' ? seed.director : visitor === 'owner' ? seed.owner : seed.players[nth ? Number(nth[1]) - 1 : 0];
 			if (!who) throw new Error('the seed has no ' + visitor + ': run node tools/page-check/seed.mjs again');
 			const res = await fetch(env.url + '/auth/v1/token?grant_type=password', {
 				method: 'POST', headers: { apikey: env.publishable, 'Content-Type': 'application/json' },
@@ -237,7 +243,7 @@ async function run(cdp, visitor, width) {
 	}
 	step = 'load';
 	const urlFor = (path) => site.url + path + (env ? (path.includes('?') ? '&' : '?') + 'db=local' : '');
-	const path = typeof spec.path === 'function' ? spec.path(seed) : spec.path;
+	const path = typeof spec.path === 'function' ? spec.path(seed, visitor, width, kept) : spec.path;
 	const url = urlFor(path);
 	const wait = loaded();
 	await send('Page.navigate', { url });
@@ -251,7 +257,7 @@ async function run(cdp, visitor, width) {
 	}
 	await checkShown();
 
-	const steps = typeof spec.steps === 'function' ? spec.steps(seed, visitor) : (spec.steps || []);
+	const steps = typeof spec.steps === 'function' ? spec.steps(seed, visitor, width, kept) : (spec.steps || []);
 	for (const s of steps) {
 		step = s.name;
 		expectError = !!s.expectError;
@@ -283,6 +289,14 @@ async function run(cdp, visitor, width) {
 			try { r = await evaluate(s.eval); } catch (e) { if (!s.leaves) throw e; }   // the page left while it was being asked
 			if (typeof r === 'string' && r) problem('step', r);
 			else if (w) { errorsShown.clear(); await w; await settle(600); }
+		}
+		if (s.keep) {
+			// Something one run makes that a later run opens (a match the first
+			// player starts, which the second then answers): what the page says,
+			// kept under s.keep and given to every later run's path and steps
+			const r = await evaluate(s.from);
+			if (r == null || r === '') problem('step', 'nothing to keep as ' + s.keep);
+			else kept[s.keep] = r;
 		}
 		if (s.wait) await sleep(s.wait);
 		await settle();

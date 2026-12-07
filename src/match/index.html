@@ -5,6 +5,9 @@ description: "Match scorecard: frame-by-frame scoring, timing, history and match
 hideFooter: true
 extraStyles:
   - /stylesheets/player-star.css
+  - /stylesheets/league.css
+  - /stylesheets/league-join.css
+  - /stylesheets/banner-table.css
   - /stylesheets/parts.css
   - /stylesheets/match.css
 extraScripts:
@@ -12,16 +15,28 @@ extraScripts:
   - /scripts/hero.js
   - /scripts/player-star.js
   - /scripts/parts/common.js
+  - /scripts/parts/card.js
+  - /scripts/parts/fields.js
+  - /scripts/parts/squares.js
+  - /scripts/parts/rule-tree.js
+  - /scripts/parts/rule-cards.js
+  - /scripts/banner-table.js
+  - /scripts/league-standings-def.js
+  - /scripts/league-card.js
+  - /scripts/match-new.js
   - /scripts/match.js
 ---
 {% comment %}
-	One mode: /match/?id=<uuid>, that match read from the database. There was
+	/match/?m=<uuid> (and still ?id=), that match read from the database: two
+	players or two pairs on the stage, two teams on the night's scorecard
+	(_includes/match/team-card.html); /match/?new=1 is New Match, the page
+	before the match starts (match-new.js). There was
 	a mockup match in /scripts/match.js that /match/ with no id rendered;
 	it was removed on 21 Oct once there were real matches to look at.
 
-	Frames read and save. Match settings do not save yet — changing one in the
-	panel affects this screen only. The notice at the top of the panels below
-	says so on screen.
+	Frames and settings read and save. What the page has to say while a match
+	is on is said on the message pill (#mv-msg, match.js paintStageNote); the
+	notice under the stage is only for a match that could not be drawn.
 
 	There is one match page. Leagues, tournaments and social matches are not
 	different pages — they are the same page reading different settings.
@@ -32,9 +47,11 @@ extraScripts:
 	sideways, home first. The rings sit in the middle: the cream ring with the
 	frame and the win condition, the break event round it. A green pill runs
 	round the scores and the rings (UV, 2 Nov), the special wins and the more
-	button filling its round ends. Below the stage, in order: the notice,
-	the undo slide, frame history, stats, timing and the scorecard. Match
-	settings open from the more pop-up.
+	button filling its round ends. Below the stage, in order: the undo slide,
+	frame history, stats, timing and the scorecard. The more button opens the
+	More card (the pop-up card, parts/card.js): the match's settings as the
+	four tiles, each opening the competition's own card (parts/rule-cards.js),
+	When, Details and the match's actions (docs/design/new-ui.md §6, 7 Dec).
 {% endcomment %}
 
 {% comment %}
@@ -85,15 +102,22 @@ extraScripts:
 				<div class="status" id="result-status"></div>
 			</section>
 
+			{% comment %}Final score as squares (docs/design/new-ui.md §6, 7 Dec): a row a side, a square a frame in the order played (match.js, renderFinal). The frame-by-frame tables (UV, 28 Nov) are kept, folded under it.{% endcomment %}
 			<section class="rv-section" aria-label="Final score">
-				<h2>Final score <button type="button" class="link-toggle rv-widths" id="rv-widths"></button></h2>
+				<h2>Final score</h2>
+				<div class="rv-squares" id="final-squares"></div>
+			</section>
+
+			<details class="set-group mv-fold" id="rv-frames-fold">
+				<summary><h2>Frame by frame</h2></summary>
+				<p class="rv-widths-row"><button type="button" class="link-toggle rv-widths" id="rv-widths"></button></p>
 				{% comment %}Two tables from the same frames, swapped by CSS on orientation, as the frame history's.{% endcomment %}
 				<div class="table-scroll rv-table-box">
 					<table class="final-tall" id="final-tall"></table>
 					<div class="final-scroll" id="final-scroll"><table class="final-wide" id="final-wide"></table></div>
 				</div>
 				<p class="rv-key" id="final-key"></p>
-			</section>
+			</details>
 
 			<details class="set-group mv-fold" id="rv-graph-fold">
 				<summary><h2>Score over time</h2></summary>
@@ -110,13 +134,39 @@ extraScripts:
 				<div id="rv-stats"></div>
 			</details>
 
-			<details class="set-group mv-fold" id="rv-facts-fold">
-				<summary><h2>The match</h2></summary>
-				<div class="result-facts" id="result-facts"></div>
-			</details>
+			{% comment %}The match's facts: a row that opens the Details card (match.js, openDetails), as the More card's does on a live match.{% endcomment %}
+			<div class="rv-details" id="rv-details"></div>
 		</div>
 	</div>
 	<div class="rv-balls" id="rv-balls" aria-hidden="true"></div>
+</div>
+
+{% comment %}
+	A team match (docs/design/new-ui.md §6, 7 Dec): the night's scorecard, in
+	place of the stage. Hidden until match.js has read the match and found two
+	teams (loadMatch), when it hides the stage and league-card.js draws this.
+{% endcomment %}
+{% include "match/team-card.html" %}
+
+{% comment %}
+	New Match (docs/design/new-ui.md §6, 7 Dec): the page before the match
+	starts, /match/?new=1, in place of the stage (match.js hands over to
+	match-new.js, TDCNewMatch.start). Two places (you, and an empty one that
+	opens the add box), the four tiles, the date, and Start on the yellow pill
+	at the foot of the screen. Nothing is kept until Start.
+{% endcomment %}
+<div class="tdc-card new-match" id="new-match" hidden>
+	<h1 class="nm-title">New Match</h1>
+	<div class="nm-places" id="nm-places"></div>
+	<div class="mg-rules" id="nm-rules"></div>
+	<div class="nm-when-row" id="nm-when"></div>
+	<div class="status" id="nm-status"></div>
+	<div class="tc-foot" id="nm-foot">
+		<div class="mg-msg tc-msg" id="nm-msg" role="status" aria-live="polite"></div>
+		<div class="tc-pill">
+			<button type="button" class="tc-pill-btn" id="nm-start" disabled>Start</button>
+		</div>
+	</div>
 </div>
 
 <div class="match-page" id="match-page">
@@ -175,17 +225,16 @@ extraScripts:
 			</div>
 		</div>
 
-		{% comment %}Over the stage's foot: "Offline · n waiting" and "Someone else has scored" (stage-note, UV 30 Oct), then the page's messages (stage-status).{% endcomment %}
-		<div class="stage-foot">
-			<div class="stage-note" id="stage-note"></div>
+		{% comment %}The page's status line: every message is still written here (TDC.status, TDC.error, the dots), kept out of sight and said on the message pill above (match.js, readStatusLine; 7 Dec).{% endcomment %}
+		<div class="stage-foot" aria-hidden="true">
 			<div class="stage-status" id="stage-status"></div>
 		</div>
 	</div>
 
 	<div class="below">
 
-		<!-- Where this match's data came from, and anything the page cannot do
-		     with it yet. Hidden unless there is something to say. -->
+		<!-- Why no match is drawn (no id, a wrong id, signed out, not found).
+		     Hidden once one is. -->
 		<div class="match-notice" id="match-notice" hidden></div>
 
 		<!-- Slide to undo the last frame: the first thing below the stage, so
@@ -261,43 +310,6 @@ extraScripts:
 		</section>
 
 	</div>
-
-	<!-- Match settings, opened from the more pop-up -->
-	<div class="panel-scrim" id="panel-scrim" hidden></div>
-	<aside class="settings-panel" id="settings-panel" hidden aria-label="Match settings">
-		<div class="panel-head">
-			<h2>Match</h2>
-			<button type="button" class="panel-close" id="panel-close" aria-label="Close">&times;</button>
-		</div>
-
-		<div class="panel-body">
-			<p class="context-line" id="context-line"></p>
-			<div class="badge-row" id="badge-row"></div>
-			<p class="context-line" id="change-note" hidden>The rules and the time are set by whoever runs this tournament.</p>
-
-			<div class="panel-note" id="panel-note" hidden></div>
-
-			{% comment %}
-				When the match is played. Not one of the generated settings: it
-				is a column rather than a rule, and changing it re-derives
-				nothing, so it saves through its own function.
-			{% endcomment %}
-			<div class="set-card">
-				<h3>When</h3>
-				<div class="field set-row">
-					<label for="match-when">Date and time</label>
-					<input type="datetime-local" id="match-when">
-					<div class="hint">Leave blank for no particular time. Both players are told when this changes.</div>
-				</div>
-			</div>
-
-			{% comment %}
-				The cards are built from the definitions in match.js: each setting
-				names its group, so adding one there is the only edit needed.
-			{% endcomment %}
-			<div id="set-groups"></div>
-		</div>
-	</aside>
 
 </div>
 

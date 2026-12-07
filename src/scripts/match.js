@@ -75,7 +75,7 @@
 	const {
 		DISCIPLINE, BREAK_OUTCOME, RESULT_EVENT, RESULT_SHORT, BREAK_DETERMINATION,
 		WIN_CONDITION, TIME_EXPIRY, TIEBREAK, SCORE_ENTRY, APPROVAL, SIDE_TAG,
-		GROUPS, SETTINGS, layout
+		SETTINGS
 	} = TDCMatchDef;
 
 	// This page's sides are the two players.
@@ -91,7 +91,6 @@
 		scoreHome: el('mv-score-home'), scoreAway: el('mv-score-away'),
 		whoHome: el('mv-who-home'), whoAway: el('mv-who-away'),
 		yellow: el('mv-yellow'), infos: [...document.querySelectorAll('.mv-info')], breakRing: el('mv-break'), pill: el('mv-pill'), breakerGlows: document.querySelectorAll('.mv-breaker-glow'),
-		stageNote: el('stage-note'),
 		overlay: el('overlay'), overlayQ: el('overlay-q'), overlayRow: el('overlay-row'), overlayHint: el('overlay-hint'),
 		msg: el('mv-msg'),
 		choices: { home: document.querySelector('.mv-choice[data-for="home"]'), away: document.querySelector('.mv-choice[data-for="away"]') },
@@ -101,13 +100,7 @@
 		tallTable: el('history-tall'), wideTable: el('history-wide'), historyLegend: el('history-legend'),
 		wideScroll: document.querySelector('#history-panel .history-scroll'), tlWidths: el('tl-widths'),
 		statsPanel: el('stats-panel'), playerStats: el('player-stats'), matchStats: el('match-stats'),
-		scrim: el('panel-scrim'),
-		panel: el('settings-panel'), panelClose: el('panel-close'),
-		contextLine: el('context-line'), badgeRow: el('badge-row'), panelNote: el('panel-note'),
 		banner: el('mv-banner'), bannerName: el('mv-banner-name'), bannerRound: el('mv-banner-round'),
-		changeNote: el('change-note'),
-		when: el('match-when'),
-		setGroups: el('set-groups'),
 		notice: el('match-notice'),
 		cardPanel: el('card-panel'), cardBody: el('card-body'),
 		cellMenu: el('cell-menu'), cellMenuQ: el('cell-menu-q'),
@@ -120,7 +113,7 @@
 		finalTall: el('final-tall'), finalWide: el('final-wide'), finalScroll: el('final-scroll'), finalKey: el('final-key'),
 		rvGraph: el('rv-graph'), rvStarsFold: el('rv-stars-fold'), rvStars: el('rv-stars'), rvStats: el('rv-stats'),
 		statsGrid: el('stats-grid'), liveGraph: el('live-graph'),
-		resultFacts: el('result-facts'), resultAgreed: el('result-agreed'),
+		rvDetails: el('rv-details'), finalSquares: el('final-squares'), resultAgreed: el('result-agreed'),
 		resultActions: el('result-actions'), resultStatus: el('result-status')
 	};
 
@@ -416,13 +409,6 @@
 	// ─────────────────────────────────────────────────────────────────
 	// Small builders
 	// ─────────────────────────────────────────────────────────────────
-
-	function badge(text, cls) {
-		const b = document.createElement('span');
-		b.className = 'badge' + (cls ? ' ' + cls : '');
-		b.textContent = text;
-		return b;
-	}
 
 	// Everything that changes the card. The timing controls are not here: a
 	// clock is this screen's own business and changes nothing anyone else sees.
@@ -1574,14 +1560,74 @@
 		showWhoOverlay(ev, sides);
 	}
 
-	// "Offline · n waiting" and "Someone else has scored" said on the stage
-	// too (UV, 30 Oct): the notice is under the stage, out of sight while
-	// scoring. A line of its own over the stage's foot, so it never takes the
-	// place of a message on the status line.
-	let noteOffline = '';
-	let noteStale = '';
+	// Everything the page has to tell whoever is at the stage is said on the
+	// message pill (docs/design/new-ui.md §6, 7 Dec: "the notices through the
+	// message pill"). It was three places: the notice under the stage, out of
+	// sight while scoring; a note over the stage's foot; and the status line
+	// beside it. One painter decides what the pill says, most pressing first:
+	//   1  somebody else has scored, or a change was refused  (until answered)
+	//   2  an error on the status line                        (until OK)
+	//   3  the question on the yellow pill (the lag), with anything from
+	//      4 or 5 as its smaller line
+	//   4  a message on the status line                       (a few seconds)
+	//   5  offline, or changes still to send
+	//   6  "Watching this match", once, to somebody who cannot score
+	// The status line itself (#stage-status) is still what every call writes
+	// to (TDC.status, TDC.error, the dots); it is kept on the page out of
+	// sight and read here, so no caller changed.
+	const NOTE_SAID_MS = 5000;    // how long a message that is not an error stays
+	const NOTE_WATCH_MS = 6000;   // how long "Watching this match" stays
+	let noteStale = null;     // { text, hint, act }: act the button's data-act ('refreshnow' or 'noteok')
+	let noteOffline = null;   // { text, hint }
+	let noteSaid = null;      // { text, error, links } from the status line
+	let noteWatch = '';       // 'due' until it has been on the pill, 'up' while it is, 'done' after
+	let lagWords = '';        // the question asked on the yellow pill
+	let saidTimer = 0, watchTimer = 0;
 	function paintStageNote() {
-		els.stageNote.textContent = [noteStale, noteOffline].filter(Boolean).join(' · ');
+		if (noteStale) {
+			stageMessage(noteStale.text, { hint: noteStale.hint,
+				buttons: [mbtn(noteStale.act === 'refreshnow' ? 'Refresh' : 'OK', 'primary', { act: noteStale.act })] });
+			return;
+		}
+		if (noteSaid && noteSaid.error) {
+			const ours = /^TDC \(Error\):\s*/.test(noteSaid.text);
+			stageMessage(ours ? 'TDC (Error)' : noteSaid.text, { hint: ours ? noteSaid.text.replace(/^TDC \(Error\):\s*/, '') : '',
+				buttons: [...noteSaid.links, mbtn('OK', '', { act: 'noteok' })] });
+			return;
+		}
+		const lag = stageAsk === 'lag' ? lagWords : '';
+		if (lag) { stageMessage(lag, { hint: noteSaid ? noteSaid.text : noteOffline ? noteOffline.text : '' }); return; }
+		if (noteSaid) { stageMessage(noteSaid.text, { buttons: noteSaid.links }); return; }
+		if (noteOffline) { stageMessage(noteOffline.text, { hint: noteOffline.hint }); return; }
+		if (noteWatch === 'due' || noteWatch === 'up') {
+			stageMessage('Watching this match', { hint: noEditNote || 'Only the players and venue staff can score it.' });
+			if (noteWatch === 'due') {
+				noteWatch = 'up';
+				watchTimer = setTimeout(() => { noteWatch = 'done'; paintStageNote(); }, NOTE_WATCH_MS);
+			}
+			return;
+		}
+		stageMessage(null);
+	}
+	// The status line read onto the pill each time it changes
+	function readStatusLine() {
+		clearTimeout(saidTimer);
+		const text = els.stageStatus.textContent.trim();
+		if (!text) noteSaid = null;
+		else {
+			noteSaid = { text, error: els.stageStatus.classList.contains('error'),
+				links: [...els.stageStatus.querySelectorAll('a')].map((a) => a.cloneNode(true)) };
+			if (!noteSaid.error) saidTimer = setTimeout(() => { noteSaid = null; paintStageNote(); }, NOTE_SAID_MS);
+		}
+		paintStageNote();
+	}
+	new MutationObserver(readStatusLine).observe(els.stageStatus, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+	// OK on the pill: what it said has been read
+	function noteAnswered() {
+		noteStale = null;
+		clearTimeout(saidTimer);
+		noteSaid = null;
+		paintStageNote();
 	}
 
 	function setOutcome(value) {
@@ -2548,8 +2594,8 @@
 	// Nothing asked on the stage: the message fades, the pill goes back.
 	function clearStageAsk() {
 		stageAsk = null;
-		stageMessage(null);
 		pillChoice(null);
+		paintStageNote();
 	}
 
 	// Who won the lag (who breaks this frame, under Pre-determined), asked
@@ -2562,7 +2608,8 @@
 	function askLag() {
 		const schedule = MATCH.rules.break_determination === 'by_schedule';
 		stageAsk = 'lag';
-		stageMessage(schedule ? 'Who breaks this frame?' : 'Who won the lag?');
+		lagWords = schedule ? 'Who breaks this frame?' : 'Who won the lag?';
+		paintStageNote();
 		pillChoice(['home', 'away'].map((side) => ({
 			side, act: 'breakside', value: side,
 			key: MATCH[side].name,
@@ -2596,21 +2643,6 @@
 	}
 	new ResizeObserver(() => { if (choiceKey) fitChoiceWords(); }).observe(els.stage);
 	document.fonts.ready.then(() => { if (choiceKey) fitChoiceWords(); });
-
-	// Match settings opens from the more pop-up (UV, 30 Oct: the nav's Match
-	// button went when the nav hid on this page; the nav stays since, the
-	// button not brought back; the lag question offered it too until the lag
-	// moved to the yellow pill, 30 Nov). Not
-	// a data-act: it changes nothing on the card, so a watcher may open it
-	// too, as the nav button let them. From More the pop-up closes first.
-	function settingsButton() {
-		const b = mbtn('Match settings', '', {});
-		b.addEventListener('click', () => {
-			if (overlayMode === 'more') closeOverlay();
-			openPanel();
-		});
-		return b;
-	}
 
 	// Anyone who can open the match may share it (UV, 9 Nov). Not a data-act:
 	// it changes nothing on the card, so a watcher has it too.
@@ -2771,16 +2803,140 @@
 		els.overlay.hidden = false;
 	}
 
-	// One ⋯ on the new stage, so one pop-up (UV, 30 Oct): each player's box,
-	// headed by their picture and names, with their walkover; the match's
-	// actions between them. The same acts as each card's ⋯ had. Off for a
-	// watcher as before (mbtn, WRITE_ACTS), and the walkovers and abandon off
-	// once the match is over, when the old cards had no ⋯ at all.
+	// ─── The More card (docs/design/new-ui.md §6; 7 Dec) ─────────────
+	// One ⋯ on the stage, so one pop-up (UV, 30 Oct). Since 7 Dec it is the
+	// site's pop-up card (parts/card.js), and it holds what the settings panel
+	// held: the match's settings as four tiles (parts/fields.js), each opening
+	// the competition's own card (parts/rule-cards.js) on a screen of this card
+	// with its own Save; When, which opens the date card; Details, the match's
+	// facts, for everybody; who won the lag; then each player's box, headed by
+	// their picture and names, with their walkover, and the match's actions
+	// between them: the same acts as before. Off for a watcher as before
+	// (mbtn, WRITE_ACTS), and the walkovers and abandon off once the match is
+	// over. A tile opens for whoever may change the rules (tdc_may_change_match)
+	// until the card is settled; for anybody else it shows what is set and is
+	// not pressed, as on the competition's page, and Details says the rest.
+	// The fourth tile is Officials (Claude's: a match has no format to choose,
+	// and its referee and approval settings need a card): the referee, kept at
+	// once, and Scores and approval on a screen of its own with its Save.
+	const cardLine = () => TDCCard.els.status;
+	const mayChangeNow = () => canChange && !settled();
+	const sideSize = () => MATCH.home.players.length;
+	let moreWatched = false;
 	function showMore() {
 		overlayMode = 'more';
-		els.overlayQ.textContent = 'More';
-		els.overlayHint.textContent = '';
-		const body = div('mv-more-body');
+		TDCCard.area = AREA;
+		TDCCard.open('More', moreBody(), null);
+		if (!moreWatched) {
+			moreWatched = true;
+			// Closed by its bar, a tap outside or Escape: the stage is the page again
+			TDCCard.dlg.addEventListener('close', () => {
+				if (overlayMode !== 'more') return;
+				overlayMode = null;
+				renderStage();
+			});
+		}
+	}
+	// An act chosen on it puts the card away first, as the overlay went
+	function closeMore() {
+		if (overlayMode !== 'more') return;
+		overlayMode = null;
+		TDCCard.close();
+	}
+	const backToMore = () => TDCCard.turn('More', moreBody(), -1);
+
+	// A row that opens a screen: its name over what is set (parts.css, as the
+	// competition page's rows)
+	function moreRow(name, sub, act) {
+		const b = document.createElement('button');
+		b.type = 'button';
+		b.className = 'mg-entry mg-entry-settings';
+		b.dataset.noDots = '';
+		const n = document.createElement('span'), s = document.createElement('span');
+		n.className = 'person-name'; n.textContent = name;
+		s.className = 'person-sub';
+		if (sub instanceof Node) s.append(sub); else s.textContent = sub || '';
+		b.append(n, s);
+		b.addEventListener('click', act);
+		return b;
+	}
+
+	function whenWords() {
+		if (!MATCH.scheduled_at) return 'No time set';
+		const d = new Date(MATCH.scheduled_at);
+		return isNaN(d) ? 'TDC (Error)' : d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+			+ ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+	}
+	const refereeWords = () => (MATCH.referee ? player(MATCH.referee).display_name : 'No referee');
+	// The approval tree's settings in a line, in the site's own words (TDCMatchDef)
+	function approvalWords() {
+		const r = MATCH.rules;
+		const windowed = r.approval_mode === 'dispute_window' || r.approval_mode === 'both';
+		return [r.referee_required ? 'Referee at every match' : '', SCORE_ENTRY[r.score_entry_mode] || r.score_entry_mode,
+			(APPROVAL[r.approval_mode] || r.approval_mode) + (windowed ? ' (' + r.dispute_window_hours + 'h)' : '')].filter(Boolean).join(' · ');
+	}
+
+	function moreTiles(box) {
+		const st = TDCRuleCards.settingsOf(MATCH.rules);
+		const open = (go) => (mayChangeNow() ? go : null);
+		const disc = DISCIPLINE[st.discipline] || 'TDC (Error)';
+		const n = sideSize();
+		const win = TDCFields.winWords(st);
+		TDCFields.tiles(box, [
+			{ key: 'win', picture: TDCFields.winPicture(st), words: win,
+				said: 'Win condition: ' + win + (TDCFields.NUMBERLESS[st.win_type] || !st.target ? '' : ', ' + st.target + ' frames'), open: open(() => ruleScreen('win')) },
+			{ key: 'discipline', picture: TDCFields.rack(st.discipline), words: disc, said: 'Discipline: ' + disc, open: open(() => ruleScreen('discipline')) },
+			// The sides are fixed once a match is made (matches.md, "Doubles")
+			{ key: 'team', picture: TDCFields.sizePicture(n), words: n + ' vs ' + n, said: 'Team size: ' + n + ' vs ' + n, open: null },
+			{ key: 'officials', picture: '<span class="mg-rule-pair">' + TDCParts.ring('user') + '</span>', words: 'Officials',
+				said: 'Officials: ' + refereeWords() + '. ' + approvalWords(), open: open(officialsScreen) }
+		]);
+	}
+
+	function moreBody() {
+		const body = div('mv-more-card');
+		const tiles = div('mg-rules');
+		moreTiles(tiles);
+		body.append(tiles);
+		// Said only to somebody who can score but not change the rules, so a
+		// watcher is not told about a tournament they are not in
+		if (canEdit && !canChange) body.append(div('mv-more-said', 'The rules and the time are set by whoever runs this ' + (MATCH.context.kind === 'league' ? 'league' : 'tournament') + '.'));
+		const when = moreRow('When', whenWords(), () => { if (mayChangeNow()) TDCCard.turn('When', whenScreen(), 1); });
+		if (!mayChangeNow()) { when.setAttribute('aria-disabled', 'true'); when.tabIndex = -1; }
+		body.append(when, moreRow('Details', detailsWords(), () => TDCCard.turn('Details', detailsBody(backToMore), 1)));
+
+		// Who won the lag: not a rule, so whoever may score records it (UV,
+		// 24 Oct), at once, through the save the rules go by with the rules as
+		// they are. Only where the lag is for the match, and breaks are recorded
+		const r = MATCH.rules;
+		if (r.track_breaks && r.break_determination !== 'lag_each_frame' && r.break_determination !== 'by_schedule') {
+			const lag = div('mv-more-lag');
+			lag.append(div('mv-more-label', 'Lag winner'));
+			const row = div('mg-sizes');
+			for (const side of ['home', 'away']) {
+				const b = document.createElement('button');
+				b.type = 'button';
+				b.className = 'mg-size' + (MATCH.first_break_side === side ? ' is-on' : '');
+				b.textContent = MATCH[side].name;
+				b.setAttribute('aria-pressed', MATCH.first_break_side === side ? 'true' : 'false');
+				b.disabled = !canEdit || settled() || !!matchOver();
+				b.addEventListener('click', () => {
+					if (MATCH.first_break_side === side) return;
+					if (liveMatchId && isOffline()) { TDC.status(cardLine(), 'Match settings need a connection. Keep scoring: this will come back.', ''); return; }
+					MATCH.first_break_side = side;
+					recomputeBreaks();
+					draft = newDraft();
+					renderAll();
+					TDCCard.swap(moreBody());
+					if (liveMatchId) persistSettings();
+				});
+				row.append(b);
+			}
+			lag.append(row);
+			body.append(lag);
+		}
+
+		const acts = div('mv-more-body');
 		const box = (side) => {
 			const s = div('mv-more-side');
 			const who = div('mv-more-who');
@@ -2789,17 +2945,207 @@
 			return s;
 		};
 		const mid = div('mv-more-match');
+		const pause = mbtn(timerRunning(matchTimer) ? 'Pause match' : 'Resume match', '', { act: 'togglematchtimer' }, !!matchOver());
+		// Pause match redraws its own words, so it reads Resume
+		pause.addEventListener('click', () => setTimeout(() => { pause.textContent = timerRunning(matchTimer) ? 'Pause match' : 'Resume match'; }, 0));
 		mid.append(
 			mbtn('Abandon frame', '', { act: 'abandon' }, matchOver()),
 			mbtn('Change table', '', { act: 'changetable' }, MATCH.tables.length < 2),
-			mbtn(timerRunning(matchTimer) ? 'Pause match' : 'Resume match', '', { act: 'togglematchtimer' }, !!matchOver()),
-			matchShareButton(),
-			settingsButton(),
-			mbtn('Close', '', { act: 'closeoverlay' })
+			pause,
+			matchShareButton()
 		);
-		body.append(box('home'), mid, box('away'));
-		els.overlayRow.replaceChildren(body);
-		els.overlay.hidden = false;
+		acts.append(box('home'), mid, box('away'));
+		body.append(acts);
+		return body;
+	}
+
+	// ─── The rule cards, on the More card's screens ───
+	// The match's rules with a card's changes laid over them, kept whole by
+	// tdc_update_match_settings (which re-derives every break side and puts
+	// back any frame the new rules made impossible, and says how many), then
+	// the match read again. A refusal is said on the card and the card stays.
+	// A rule this match's ruleset has no key for (an older version's) is left
+	// out while it is still what a match without it plays to.
+	async function keepRules(changes) {
+		if (!liveMatchId) return false;
+		if (isOffline()) { TDC.status(cardLine(), 'Match settings need a connection. Keep scoring: this will come back.', ''); return false; }
+		let rules;
+		try { rules = TDCRuleCards.rulesWith(MATCH.rules, changes); }
+		catch (e) { TDC.error(AREA, 'the rules could not be put together.', e, cardLine()); return false; }
+		const DR = TDCMatchDef.DEFAULT_RULES;
+		for (const k of Object.keys(rules)) if (!(k in MATCH.rules) && rules[k] === DR[k]) delete rules[k];
+		const firstBreak = MATCH.first_break_side;
+		const { data, error } = await inTurn('', () => supabaseClient.rpc('tdc_update_match_settings', {
+			p_match_id: liveMatchId, p_rules: rules, p_first_break_side: firstBreak
+		}));
+		if (error === NOT_SENT) TDC.status(cardLine(), 'Not saved: someone else has scored this match. Check the score, then save again.', '');
+		else if (error) TDC.showSupabaseError(AREA, error, cardLine());
+		// Said on the card, so the page's own line is left alone; the match is read again either way
+		await savingFinished(error === NOT_SENT ? error : null, '');
+		if (error) return false;
+		const parts = [];
+		if (data && data.breaks_changed) parts.push(`${data.breaks_changed} break${data.breaks_changed === 1 ? '' : 's'} re-worked`);
+		if (data && data.results_downgraded) parts.push(`${data.results_downgraded} frame${data.results_downgraded === 1 ? '' : 's'} no longer a break & finish`);
+		return parts.length ? 'Saved: ' + parts.join(', ') + '.' : 'Saved.';
+	}
+	// A screen's Save: kept, then back to More with what it did said there
+	const keptThenBack = (kept) => Promise.resolve(kept).then((said) => {
+		if (!said) return false;
+		backToMore();
+		TDC.status(cardLine(), said === true ? 'Saved.' : said, 'success');
+		return false;   // the card stays, back on More
+	});
+	const RULE_SCREEN = { win: ['Win condition', (st) => TDCRuleCards.win(st)], discipline: ['Discipline', (st) => TDCRuleCards.discipline(st)] };
+	function ruleScreen(which) {
+		const [title, make] = RULE_SCREEN[which];
+		const c = make(TDCRuleCards.settingsOf(MATCH.rules));
+		c.body.tdcBack = backToMore;
+		c.body.tdcSave = () => {
+			const changes = c.read();
+			return changes ? keptThenBack(keepRules(changes)) : false;
+		};
+		TDCCard.turn(title, c.body, 1);
+	}
+
+	// Officials: the match's own referee (tdc_set_match_referee; a person, so
+	// kept at once), then Scores and approval, the approval tree on a screen of
+	// its own with its Save (in-place-editing.md §1.5)
+	function officialsScreen() { TDCCard.turn('Officials', officialsBody(), 1); }
+	function officialsBody() {
+		const page = div('mv-officials');
+		const def = SETTINGS.find((d) => d.key === 'referee');
+		const field = div('field');
+		const label = document.createElement('label');
+		label.textContent = def ? def.label : 'Referee';
+		label.htmlFor = 'set-referee-search';
+		field.append(label, TDCMatchDef.playerPicker({
+			id: 'set-referee-search',
+			chosen: MATCH.referee ? PLAYERS[MATCH.referee] || null : null,
+			disabled: !mayChangeNow(),
+			status: cardLine(),
+			onPick: (p) => persistReferee(p).then(() => { if (overlayMode === 'more') TDCCard.swap(officialsBody()); })
+		}));
+		if (def && def.hint) field.append(div('hint', def.hint));
+		page.append(field, moreRow('Scores and approval', approvalWords(), () => {
+			const c = TDCRuleCards.approval(TDCRuleCards.settingsOf(MATCH.rules));
+			const tree = div('mg-approval');
+			tree.append(c.body);
+			tree.tdcBack = () => TDCCard.turn('Officials', officialsBody(), -1);
+			tree.tdcSave = () => Promise.resolve(keepRules(c.read())).then((said) => {
+				if (!said) return false;
+				TDCCard.turn('Officials', officialsBody(), -1);
+				TDC.status(cardLine(), 'Scores and approval saved.', 'success');
+				return false;
+			});
+			TDCCard.turn('Scores and approval', tree, 1);
+		}));
+		page.tdcBack = backToMore;
+		return page;
+	}
+
+	// ─── When the match is played: the date card ───
+	// A column, not a rule: changing it re-derives nothing, so it has its own
+	// function (tdc_set_match_time) rather than going through
+	// tdc_update_match_settings, which rebuilds every break side and can put
+	// frames back. The month calendar over the date and the time
+	// (TDCRuleCards.when), in the viewer's own zone, as the field it replaced
+	// was; kept on Save. No day and no time clears it.
+	const pad2 = (n) => String(n).padStart(2, '0');
+	function whenScreen() {
+		const d = MATCH.scheduled_at ? new Date(MATCH.scheduled_at) : null;
+		const ok = d && !isNaN(d.getTime());
+		const c = TDCRuleCards.when({
+			date: ok ? `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` : '',
+			time: ok ? `${pad2(d.getHours())}:${pad2(d.getMinutes())}` : ''
+		});
+		c.body.tdcBack = backToMore;
+		c.body.tdcSave = () => {
+			const kept = c.read();
+			if (!kept) return false;
+			if (kept.date && !kept.time) { TDC.status(cardLine(), 'Choose the time too.', ''); return false; }
+			let iso = null;
+			if (kept.date) {
+				const at = new Date(kept.date + 'T' + kept.time);
+				if (isNaN(at.getTime())) { TDC.error(AREA, 'the date entered could not be read: ' + kept.date + ' ' + kept.time, null, cardLine()); return false; }
+				iso = at.toISOString();
+			}
+			return keptThenBack(persistWhen(iso));
+		};
+		return c.body;
+	}
+
+	// The time kept; true (or what to say) once it is, false when refused or not sent
+	async function persistWhen(iso) {
+		if (!liveMatchId) return false;
+		if (isOffline()) { TDC.status(cardLine(), 'Changing when the match is played needs a connection.', ''); return false; }
+		// Nothing to say and nobody to tell if it has not moved.
+		const now = MATCH.scheduled_at ? new Date(MATCH.scheduled_at).toISOString() : null;
+		if (now === iso) return true;
+		const { error } = await inTurn('', () => supabaseClient.rpc('tdc_set_match_time', {
+			p_match_id: liveMatchId,
+			p_scheduled_at: iso
+		}));
+		if (error === NOT_SENT) TDC.status(cardLine(), 'Not saved: someone else has scored this match. Check the score, then save again.', '');
+		else if (error) TDC.showSupabaseError(AREA, error, cardLine());
+		await savingFinished(error === NOT_SENT ? error : null, '');
+		if (error) return false;
+		tellTheOther('time_set');
+		return iso ? 'Time saved. Both players have been told.' : 'Time cleared.';
+	}
+
+	// ─── Details: the match's facts, for everybody (new-ui.md §6) ───
+	// What the settings panel's top lines and a finished match's "The match"
+	// fold said, as the competition's Details card says an event's: rows of
+	// what is set, nothing to change. From the More card (with Back) and from
+	// the finished match's Details row.
+	const yesNo = (v) => (v ? 'Yes' : 'No');
+	function detailsWords() {
+		const c = MATCH.context;
+		return c.kind === 'social' ? 'Social match' : [c.name, c.season, c.round].filter(Boolean).join(' · ');
+	}
+	function detailsBody(back) {
+		const page = div('mv-details');
+		const dl = document.createElement('dl');
+		dl.className = 'mg-facts';
+		const row = (k, v) => {
+			const dt = document.createElement('dt'), dd = document.createElement('dd');
+			dt.textContent = k;
+			if (v instanceof Node) dd.append(v); else dd.textContent = v;
+			dl.append(dt, dd);
+		};
+		const r = MATCH.rules, c = MATCH.context;
+		const st = TDCRuleCards.settingsOf(r);
+		row(c.kind === 'tournament' ? 'Tournament' : c.kind === 'league' ? 'League' : 'Match', c.kind === 'social' ? 'Social match, not part of a league or tournament' : detailsWords());
+		row('When', whenWords());
+		if (MATCH.venues.length) row(MATCH.venues.length === 1 ? 'Venue' : 'Venues', TDC.venueTags(MATCH.venues));
+		row('Counts for ranking', yesNo(MATCH.sanctioned));
+		row('Score', `${scoreOf('home')} – ${scoreOf('away')}` + (matchOver() || (MATCH.entered && MATCH.complete) ? ' · complete' : ' · in progress'));
+		row('Discipline', DISCIPLINE[r.discipline] || 'TDC (Error)');
+		row('Win condition', TDCFields.NUMBERLESS[st.win_type] ? WIN_CONDITION[st.win_type] || 'TDC (Error)' : (WIN_CONDITION[st.win_type] || 'TDC (Error)') + ' ' + st.target);
+		row('Team size', sideSize() + ' vs ' + sideSize());
+		row('Frames played', String(MATCH.frames.length));
+		if (r.track_breaks) {
+			row('Who breaks', BREAK_DETERMINATION[r.break_determination] || 'TDC (Error)');
+			const wins = [r.break_finish_enabled ? RESULT_SHORT.break_and_finish : '', r.break_finish_enabled && r.golden_break_enabled ? RESULT_SHORT.golden_break : '',
+				r.reverse_break_finish_enabled ? RESULT_SHORT.reverse_break_and_finish : ''].filter(Boolean);
+			row('Special wins', wins.length ? wins.join(', ') + (r.break_finish_enabled && r.break_finish_requires_breaker ? ' · B&F needs the breaker' : '') : 'None');
+			const bf = MATCH.frames.filter((f) => f.result_event === 'break_and_finish' || f.result_event === 'golden_break').length;
+			if (r.break_finish_enabled) row('Break & finishes', String(bf));
+		} else row('Breaks', 'Not recorded');
+		row('Draws', r.draws_allowed ? 'Allowed' : 'Not allowed' + (TIEBREAK[r.tiebreak_method] ? ' · if level: ' + TIEBREAK[r.tiebreak_method] : ''));
+		if (r.max_match_minutes > 0) row('Match clock', r.max_match_minutes + ' min · ' + (TIME_EXPIRY[r.on_time_expiry] || r.on_time_expiry));
+		if (r.shot_clock_enabled) row('Shot clock', r.shot_clock_seconds + ' s');
+		const timed = MATCH.frames.filter((f) => f.started_at && f.ended_at);
+		if (timed.length) row('Average frame', dur(timed.reduce((t, f) => t + frameSecs(f), 0) / timed.length));
+		row('Referee', refereeWords());
+		row('Scores and approval', approvalWords());
+		page.append(dl);
+		if (back) page.tdcBack = back;
+		return page;
+	}
+	function openDetails() {
+		TDCCard.area = AREA;
+		TDCCard.open('Details', detailsBody(null), null);
 	}
 
 	// Whose a special win is, when the rules let either player have it: the
@@ -2817,12 +3163,11 @@
 
 	// The overlay's own taps, before onClick has them: a result chosen in
 	// it puts the overlay away first (the old cards' result buttons were
-	// never in one), and Pause match redraws the pop-up so it reads Resume.
+	// never in one).
 	els.overlay.addEventListener('click', (e) => {
 		const b = e.target.closest('[data-act]');
 		if (!b || b.disabled) return;
 		if (b.dataset.act === 'result') { setOverlayMode(null); els.overlay.hidden = true; }
-		if (b.dataset.act === 'togglematchtimer') setTimeout(() => { if (overlayMode === 'more') showMore(); }, 0);
 	});
 
 	// The match is over on the card. Asking before submitting is the difference
@@ -2874,249 +3219,8 @@
 		renderStage();
 	}
 
-	// ─────────────────────────────────────────────────────────────────
-	// Settings panel, grouped into cards
-	// ─────────────────────────────────────────────────────────────────
-
-	const settingValue = (def) => (def.scope === 'match' ? MATCH[def.key] : MATCH.rules[def.key]);
-
-	function setSetting(def, raw) {
-		let value = raw;
-		if (def.type === 'bool') value = !!raw;
-		if (def.type === 'int') {
-			value = parseInt(raw, 10);
-			if (isNaN(value)) {
-				TDC.error(AREA, `"${def.label}" needs a number.`, raw, els.stageStatus);
-				return false;
-			}
-			if (def.min !== undefined) value = Math.max(def.min, value);
-			if (def.max !== undefined) value = Math.min(def.max, value);
-		}
-		if (def.scope === 'match') MATCH[def.key] = value;
-		else MATCH.rules[def.key] = value;
-		return true;
-	}
-
-	function renderSetting(def) {
-		// A select's options are often long (team names, rule names), so it gets
-		// its own full-width line instead of being squeezed beside the label.
-		const row = div('field set-row' + (def.type === 'select' ? ' stack' : ''));
-		const label = document.createElement('label');
-		label.id = 'set-label-' + def.key;   // fixed, so a redraw of the panel is not taken for a new field (tdc-controls.js, itemKey)
-		label.textContent = def.label;
-		label.htmlFor = 'set-' + def.key;
-
-		// The referee is a search, saved on its own (persistReferee), and only
-		// by whoever may change the rules: a referee scores, they do not pick
-		// who referees (UV, 24 Oct).
-		if (def.type === 'player') {
-			label.htmlFor = 'set-referee-search';
-			row.append(label, TDCMatchDef.playerPicker({
-				id: 'set-referee-search',
-				chosen: MATCH.referee ? PLAYERS[MATCH.referee] || null : null,
-				disabled: !canChange || settled(),
-				status: els.stageStatus,
-				onPick: persistReferee
-			}));
-			if (def.hint) row.append(div('hint', def.hint));
-			return row;
-		}
-
-		const value = settingValue(def);
-		let input;
-
-		if (def.type === 'select') {
-			input = document.createElement('select');
-			const options = typeof def.options === 'function' ? def.options() : def.options;
-			for (const [v, text] of Object.entries(options)) {
-				const o = document.createElement('option');
-				o.value = v;
-				o.textContent = text;
-				if (v === value) o.selected = true;
-				input.append(o);
-			}
-		} else if (def.type === 'bool') {
-			input = document.createElement('input');
-			input.type = 'checkbox';
-			input.className = 'set-check';
-			input.checked = !!value;
-		} else if (def.type === 'int') {
-			input = document.createElement('input');
-			input.type = 'number';
-			input.inputMode = 'numeric';
-			if (def.min !== undefined) input.min = def.min;
-			if (def.max !== undefined) input.max = def.max;
-			input.value = value;
-		} else {
-			input = document.createElement('input');
-			input.type = 'text';
-			input.value = value == null ? '' : value;
-			if (def.placeholder) input.placeholder = def.placeholder;
-		}
-
-		input.id = 'set-' + def.key;
-		input.dataset.setting = def.key;
-		// A watcher sees the match's settings but cannot change them. Disabled
-		// rather than hidden: knowing it is a race to 7 is the point. In a
-		// tournament the players see them disabled too: the rules are the
-		// director's (audit A2, 24 Oct). The lag winner is not a rule: whoever
-		// may score records it, and the database lets it through with the
-		// rules unchanged.
-		if (!(def.key === 'first_break_side' ? canEdit : canChange)) input.disabled = true;
-
-		row.append(label, input);
-		if (def.hint) row.append(div('hint', def.hint));
-		return row;
-	}
-
-	function renderPanel() {
-		const c = MATCH.context;
-		renderBanner();
-		// The venues each with their picture (UV, 24 Nov; TDC.venueTags)
-		if (c.kind === 'social') els.contextLine.textContent = 'Social match · not part of a league or tournament';
-		else {
-			const parts = [c.name, c.season, c.round].filter(Boolean);
-			if (MATCH.venues.length) parts.push(TDC.venueTags(MATCH.venues));
-			els.contextLine.replaceChildren();
-			parts.forEach((p, i) => { if (i) els.contextLine.append(' · '); els.contextLine.append(p); });
-		}
-
-		els.badgeRow.replaceChildren(
-			badge(DISCIPLINE[MATCH.rules.discipline] || 'TDC (Error)'),
-			badge(MATCH.sanctioned ? 'Sanctioned' : 'Casual', MATCH.sanctioned ? 'verified' : ''),
-			badge(matchOver() || (MATCH.entered && MATCH.complete) ? 'Complete' : 'In progress'),
-			badge(`${scoreOf('home')} — ${scoreOf('away')}`)
-		);
-
-		renderWhen();
-		// Said only to somebody who can score but not change the rules, so a
-		// watcher is not told about a tournament they are not in.
-		els.changeNote.hidden = canChange || !canEdit;
-
-		els.setGroups.replaceChildren();
-		for (const group of GROUPS) {
-			const defs = SETTINGS.filter((d) => d.group === group && (!d.when || d.when(MATCH.rules)));
-			if (!defs.length) continue;
-			const card = div('set-card');
-			card.append(heading('h3', group));
-			card.append(...layout(defs, renderSetting, { rows: false }));
-			els.setGroups.append(card);
-		}
-	}
-
-	// ─── When the match is played ───
-	// A column, not a rule: changing it re-derives nothing, so it has its own
-	// function rather than going through tdc_update_match_settings, which
-	// rebuilds every break side and can put frames back.
-
-	// A datetime-local input wants "2026-10-21T19:30" in the viewer's own zone,
-	// which is what the browser gives back. toISOString would hand it UTC and
-	// show the wrong hour to everyone but Greenwich.
-	function localInputValue(iso) {
-		if (!iso) return '';
-		const d = new Date(iso);
-		if (isNaN(d.getTime())) return '';
-		const pad = (n) => String(n).padStart(2, '0');
-		return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-			+ `T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-	}
-
-	function renderWhen() {
-		// Not while it is being typed in, or the cursor jumps back a character
-		// at a time as the panel redraws.
-		if (document.activeElement !== els.when) {
-			els.when.value = localInputValue(MATCH.scheduled_at);
-		}
-		els.when.disabled = !canChange || settled();
-	}
-
-	async function persistWhen() {
-		if (!liveMatchId) return;
-		if (isOffline()) { blockedOffline('Changing when the match is played'); return; }
-
-		const raw = (els.when.value || '').trim();
-		let iso = null;
-		if (raw) {
-			const d = new Date(raw);
-			if (isNaN(d.getTime())) {
-				TDC.error(AREA, 'the date entered could not be read: ' + raw, null, els.stageStatus);
-				return;
-			}
-			iso = d.toISOString();
-		}
-
-		// Nothing to say and nobody to tell if it has not moved.
-		if ((MATCH.scheduled_at || null) === iso) return;
-
-		// A native field, not a control or a button: given the dots here.
-		const { error } = await TDC.busy(els.when, inTurn('Saving the time…', () => supabaseClient.rpc('tdc_set_match_time', {
-			p_match_id: liveMatchId,
-			p_scheduled_at: iso
-		})), els.stageStatus);
-		await savingFinished(error, iso ? 'Time saved. Both players have been told.' : 'Time cleared.');
-		if (!error) tellTheOther('time_set');
-	}
-
-	function showPanelNote(lines) {
-		if (!lines.length) {
-			els.panelNote.hidden = true;
-			return;
-		}
-		els.panelNote.replaceChildren(
-			div('', 'That change did not fit frames already played, so they were adjusted:'),
-			...lines.map((t) => div('note-line', t))
-		);
-		els.panelNote.hidden = false;
-	}
-
-	// Rebuilding the panel destroys the element whose change we are handling,
-	// which fires blur and re-enters this handler. So the data is updated now
-	// and the repaint is deferred to the next frame, with focus put back.
-	let settingRenderPending = false;
-
-	function scheduleSettingsRender(focusId) {
-		if (settingRenderPending) return;
-		settingRenderPending = true;
-		requestAnimationFrame(() => {
-			settingRenderPending = false;
-			renderAll();
-			const again = focusId && document.getElementById(focusId);
-			if (again) again.focus();
-		});
-	}
-
-	function onSettingChange(e) {
-		if (settingRenderPending) return;
-		const input = e.target.closest('[data-setting]');
-		if (!input) return;
-		const def = SETTINGS.find((d) => d.key === input.dataset.setting);
-		if (!def) {
-			TDC.error(AREA, 'no definition for setting: ' + input.dataset.setting);
-			return;
-		}
-
-		if (!canEdit) {
-			scheduleSettingsRender(input.id);   // put the control back
-			TDC.status(els.stageStatus, 'Only the players and venue staff can change this match.', '');
-			return;
-		}
-
-		// A settings change moves the whole match, so it waits for a connection
-		// rather than being replayed later on top of who knows what.
-		if (liveMatchId && isOffline()) {
-			scheduleSettingsRender(input.id);   // put the control back
-			TDC.status(els.stageStatus, 'Match settings need a connection. Keep scoring — this will come back.', '');
-			showPanelNote(['Settings are paused while this phone is offline.']);
-			return;
-		}
-		if (!setSetting(def, def.type === 'bool' ? input.checked : input.value)) return;
-
-		showPanelNote(recomputeBreaks());
-		draft = newDraft();
-		scheduleSettingsRender(input.id);
-
-		if (liveMatchId) persistSettings();
-	}
+	// The settings panel went on 7 Dec (docs/design/new-ui.md §6): the match's
+	// settings are the More card's tiles and their cards, above.
 
 	// A column, not a rule, like the time: tdc_set_match_referee, which
 	// re-derives nothing and leaves card_version alone. Read back after, so
@@ -3131,9 +3235,6 @@
 		}));
 		await savingFinished(error, player ? `${player.display_name} is refereeing.` : 'Referee removed.');
 	}
-
-	const openPanel  = () => { els.panel.hidden = false; els.scrim.hidden = false; };
-	const closePanel = () => { els.panel.hidden = true;  els.scrim.hidden = true; };
 
 	// ─────────────────────────────────────────────────────────────────
 	// Actions
@@ -3253,16 +3354,15 @@
 				showMore(side);
 				return;
 			case 'walkover':
-				overlayMode = null;
-				els.overlay.hidden = true;
+				closeMore();
 				walkover(side);
 				return;
 			case 'abandon':
-				overlayMode = null;
-				els.overlay.hidden = true;
+				closeMore();
 				abandonFrame();
 				return;
 			case 'changetable':
+				closeMore();
 				showTablePicker();
 				return;
 			case 'settable':
@@ -3289,6 +3389,9 @@
 
 			case 'refreshnow':
 				refreshFromRemote();
+				return;
+			case 'noteok':
+				noteAnswered();
 				return;
 
 			// ── Scorecard ────────────────────────────────────────────
@@ -3445,7 +3548,7 @@
 		renderStage();
 		renderTimePanel();
 		renderHistory();
-		renderPanel();
+		renderBanner();
 	}
 
 	// ─────────────────────────────────────────────────────────────────
@@ -3468,10 +3571,13 @@
 		els.notice.hidden = false;
 	}
 
+	// The notice under the stage is only for a match that could not be drawn
+	// (no id, a wrong id, signed out, not found); once one is, what the page has
+	// to say is on the message pill (paintStageNote).
 	function hideNotice() {
 		els.notice.hidden = true;
 		els.notice.replaceChildren();
-		noteStale = '';
+		noteStale = null;
 		paintStageNote();
 	}
 
@@ -3598,13 +3704,13 @@
 	// tournament and round it is, and a tap opens its page. The stage gives
 	// up the banner's height so it still fits the screen (match.css). A
 	// singles league's night (19 Nov) says its league and round, and a tap
-	// opens the league's Fixtures.
+	// opens the league's page.
 	function renderBanner() {
 		const c = MATCH && MATCH.context;
 		if (!c || (c.kind !== 'tournament' && c.kind !== 'league')) { els.banner.hidden = true; return; }
 		const league = c.kind === 'league';
 		els.banner.href = league
-			? '/leagues/season/?s=' + encodeURIComponent(c.leagueSeasonId) + '&tab=fixtures'
+			? '/competition/?c=' + encodeURIComponent(c.leagueSeasonId) + '&k=league'   // the league's own page (the old Fixtures tab forwards there)
 			: '/competition/?c=' + encodeURIComponent(c.tournamentId);
 		els.bannerName.textContent = c.name;
 		// Several venues are counted: naming the first, for one match, could send
@@ -3636,12 +3742,24 @@
 			return null;
 		}
 
-		// Teams are not built yet, and guessing at a team name would be worse
-		// than saying so.
+		// Two teams: the night's scorecard, which is this page for a team
+		// match since 7 Dec (docs/design/new-ui.md §6; it was /leagues/card/).
+		// Its markup is on the page (_includes/match/team-card.html) and its
+		// script reads and draws it (league-card.js, TDCTeamCard); the stage
+		// is for two players, or two pairs, and is put away.
+		if (m.home_side_kind === 'team' && m.away_side_kind === 'team') {
+			if (!window.TDCTeamCard) {
+				TDC.error(AREA, 'the team scorecard did not load, so this team match cannot be shown.', m, els.stageStatus);
+				showNotice('<strong>This is a team match.</strong> TDC (Error): its scorecard did not load. Reload the page.', 'error');
+				return null;
+			}
+			els.matchPage.hidden = true;
+			window.TDCTeamCard.start();
+			return null;
+		}
 		if (m.home_side_kind !== 'player' || m.away_side_kind !== 'player') {
-			TDC.error(AREA, 'team matches need the teams table, which does not exist yet', m, els.stageStatus);
-			showNotice('<strong>This is a team match.</strong> The teams table has not been built yet, '
-				+ 'so this page cannot show it. Singles matches work.', 'error');
+			TDC.error(AREA, 'a match between a team and a player cannot be shown', m, els.stageStatus);
+			showNotice('<strong>This match cannot be shown.</strong> TDC (Error): one side is a team and the other a player.', 'error');
 			return null;
 		}
 
@@ -3794,12 +3912,6 @@
 	function opponentName() {
 		const other = MATCH[otherSide(mySide() || 'home')];
 		return other ? other.name : 'the other player';
-	}
-
-	function factRow(label, value) {
-		const row = div('fact');
-		row.append(div('fact-k', label), div('fact-v', value));
-		return row;
 	}
 
 	// ─── Less motion (prefs.js: data-motion on <html>, else the device's own) ───
@@ -4170,7 +4282,28 @@
 		t.classList.toggle('by-time', byTime);
 	}
 
+	// Final score as squares (docs/design/new-ui.md §6, 7 Dec): a row a
+	// side, a square a frame in the order played: green the frames that side
+	// won, grey the ones it lost, an outline a frame nobody won (abandoned).
+	// The side's name and its score are the words under its row.
+	function renderFinalSquares() {
+		const done = MATCH.frames.filter((f) => f.status === 'complete' || f.winner_side);
+		const rows = ['home', 'away'].map((side) => {
+			const row = div('rv-sq-side');
+			row.dataset.side = side;
+			const won = done.filter((f) => f.winner_side === side).length;
+			row.append(TDCSquares.meter({
+				squares: done.map((f) => (f.winner_side === side ? 'in' : f.winner_side ? 'off' : 'free')),
+				words: MATCH[side].name + ' · ' + scoreOf(side),
+				said: `${MATCH[side].name}: ${won} of ${done.length} frame${done.length === 1 ? '' : 's'}`
+			}));
+			return row;
+		});
+		els.finalSquares.replaceChildren(...rows);
+	}
+
 	function renderFinal() {
+		renderFinalSquares();
 		renderFinalTall();
 		renderFinalWide();
 		sizeTable(els.finalWide, els.finalScroll);
@@ -4371,31 +4504,8 @@
 		drawScoreGraph(els.rvGraph);
 		loadStars();
 
-		const facts = [];
-		facts.push(factRow('Discipline', DISCIPLINE[MATCH.rules.discipline] || 'TDC (Error)'));
-		facts.push(factRow('Format', MATCH.rules.win_condition_type === 'free_play'
-			? WIN_CONDITION.free_play
-			: (WIN_CONDITION[MATCH.rules.win_condition_type] || 'TDC (Error)') + ' ' + MATCH.rules.win_condition_target));
-		facts.push(factRow('Frames played', String(MATCH.frames.length)));
-		if (MATCH.rules.track_breaks) {
-			facts.push(factRow('Breaks', BREAK_DETERMINATION[MATCH.rules.break_determination] || 'TDC (Error)'));
-			const bf = MATCH.frames.filter((f) => f.result_event === 'break_and_finish'
-				|| f.result_event === 'golden_break').length;
-			facts.push(factRow('Break & finishes', String(bf)));
-		}
-		const timed = MATCH.frames.filter((f) => f.started_at && f.ended_at);
-		if (timed.length) {
-			const avg = timed.reduce((t, f) => t + frameSecs(f), 0) / timed.length;
-			facts.push(factRow('Average frame', dur(avg)));
-		}
-		if (MATCH.venues.length) {
-			// Each venue with its picture (UV, 24 Nov; TDC.venueTags)
-			const row = factRow(MATCH.venues.length === 1 ? 'Venue' : 'Venues', '');
-			row.querySelector('.fact-v').append(TDC.venueTags(MATCH.venues));
-			facts.push(row);
-		}
-		if (MATCH.referee) facts.push(factRow('Referee', player(MATCH.referee).display_name));
-		els.resultFacts.replaceChildren(...facts);
+		// The match's facts are the Details card's (7 Dec), opened by its row
+		els.rvDetails.replaceChildren(moreRow('Details', detailsWords(), openDetails));
 
 		// The card can still be waiting on somebody, so this page has to be able
 		// to answer it. The scorecard panel lives on the stage, and the stage is
@@ -4799,20 +4909,21 @@
 		if (!liveMatchId) return;
 		const n = queuedCount();
 
+		els.notice.hidden = true;
+		els.notice.replaceChildren();
+		// "Live match. Frames and settings are saved as you change them" is no
+		// longer said: it is how every page works.
 		if (!canEdit) {
-			showNotice('<strong>Watching this match.</strong> Only the two players and venue staff can score it. '
-				+ 'The score updates when they do — reload to see the latest.');
+			noteOffline = null;
+			if (!noteWatch) noteWatch = 'due';
 		} else if (isOffline()) {
-			showNotice('<strong>Offline.</strong> Keep scoring — frames are kept on this phone and sent when '
-				+ 'you are back online'
-				+ (n ? `. <strong>${n} waiting.</strong>` : '.')
-				+ ' Match settings and corrections to earlier frames are paused until then.', 'warn');
+			noteOffline = { text: n ? `Offline · ${n} waiting` : 'Offline',
+				hint: 'Keep scoring: frames are kept on this phone and sent when you are back online. Settings and corrections wait until then.' };
 		} else if (n) {
-			showNotice(`<strong>${n} change${n === 1 ? '' : 's'} still to send.</strong>`, 'warn');
+			noteOffline = { text: `${n} change${n === 1 ? '' : 's'} still to send`, hint: '' };
 		} else {
-			showNotice('<strong>Live match.</strong> Frames and settings are saved as you change them.', 'warn');
+			noteOffline = null;
 		}
-		noteOffline = !canEdit ? '' : isOffline() ? (n ? `Offline · ${n} waiting` : 'Offline') : (n ? `${n} waiting` : '');
 		paintStageNote();
 	}
 
@@ -4852,12 +4963,10 @@
 
 		if (q.card_version !== null && m.card_version !== q.card_version) {
 			const n = q.ops.length;
-			showNotice('<strong>Someone else has scored this match.</strong> The '
-				+ (n === 1 ? 'change saved on this phone has' : `${n} changes saved on this phone have`)
-				+ ' not been sent, because sending them now would renumber their frames. '
-				+ 'Check the card against what you wrote down before carrying on.', 'error');
+			noteStale = { text: 'Someone else has scored', act: 'noteok',
+				hint: (n === 1 ? 'The change saved on this phone has' : `The ${n} changes saved on this phone have`)
+					+ ' not been sent: sending them now would renumber their frames. Check the card against what you wrote down.' };
 			TDC.error(AREA, 'queue held back: card_version moved from ' + q.card_version + ' to ' + m.card_version);
-			noteStale = 'Someone else has scored';
 			paintStageNote();
 			return;
 		}
@@ -4878,8 +4987,9 @@
 				// left in the queue is what has not been sent.
 				writeQueue(q);
 				TDC.showSupabaseError(AREA, opError, els.stageStatus);
-				showNotice('<strong>Something saved on this phone was refused.</strong> '
-					+ 'Nothing after it has been sent. The message below the scoreboard says what happened.', 'error');
+				noteStale = { text: 'A change saved on this phone was refused', act: 'noteok',
+					hint: 'Nothing after it has been sent. ' + els.stageStatus.textContent.trim() };
+				paintStageNote();
 				return;
 			}
 			q.ops.shift();
@@ -4983,13 +5093,11 @@
 			const more = b.notSent
 				? ` The ${b.notSent === 1 ? 'change' : b.notSent + ' changes'} you made after it ${b.notSent === 1 ? 'was' : 'were'} not sent either.`
 				: '';
-			showNotice('<strong>Someone else has scored this match.</strong> Your last change was '
-				+ 'not saved, because it was aimed at the card as it was before theirs.' + more
-				+ ' The score above is up to date — check it, then carry on.', 'error');
-			// The stage says it once, on the note (16 Nov: a second line saying
-			// the same lay over the bottom player's name); any older message goes.
+			// Said once, on the pill; any older message on the status line goes
 			TDC.status(els.stageStatus, '', '');
-			noteStale = 'Someone else has scored';
+			noteStale = { text: 'Someone else has scored', act: 'noteok',
+				hint: 'Your last change was not saved: it was aimed at the card as it was before theirs.' + more
+					+ ' The score is up to date. Check it, then carry on.' };
 			paintStageNote();
 			console.error('[' + AREA + '] write refused: ' + (moved.details || moved.message));
 			return true;
@@ -5321,10 +5429,7 @@
 			if (saving > 0) { staleKnown = true; return; }
 			if (busyScoring()) {
 				staleKnown = true;
-				showNotice('<strong>Someone else has scored this match.</strong> '
-					+ 'Finish what you are doing, then <button type="button" class="link-toggle" '
-					+ 'data-act="refreshnow">refresh</button> to see it.', '');
-				noteStale = 'Someone else has scored';
+				noteStale = { text: 'Someone else has scored', act: 'refreshnow', hint: 'Finish what you are doing, then refresh to see it.' };
 				paintStageNote();
 				return;
 			}
@@ -5361,8 +5466,6 @@
 
 	function start() {
 		document.addEventListener('click', onClick);
-		els.panel.addEventListener('change', onSettingChange);
-		els.when.addEventListener('change', persistWhen);
 		// The slide reaching its end is the undo; the control puts itself back.
 		els.undoSlide.addEventListener('change', () => {
 			if (Number(els.undoSlide.value) <= Number(els.undoSlide.min)) undo();
@@ -5398,11 +5501,9 @@
 		graphWatch.observe(els.liveGraph);
 		graphWatch.observe(els.rvGraph);
 		window.addEventListener('resize', placeResult);
-		els.panelClose.addEventListener('click', closePanel);
-		els.scrim.addEventListener('click', closePanel);
 		document.addEventListener('keydown', (e) => {
 		if (e.key !== 'Escape') return;
-		if (cellMenuOpen) closeCellMenu(); else closePanel();
+		if (cellMenuOpen) closeCellMenu();
 	});
 
 	// Anywhere outside it closes it, the way a menu should. Capture, so it runs
@@ -5422,7 +5523,24 @@
 	}
 
 	TDCLoader.hold((async () => {
-		const id = new URLSearchParams(location.search).get('id');
+		// /match/?m=<match> (docs/design/competitions.md §11.1); ?id= is still
+		// read, so every link, QR code and notification already sent opens
+		const query = new URLSearchParams(location.search);
+		const id = query.get('m') || query.get('id');
+
+		// New Match: the page before a match starts (match-new.js; 7 Dec). The
+		// stage is for a match that exists, and is put away.
+		if (query.has('new') && !id) {
+			els.matchPage.hidden = true;
+			if (typeof TDCNewMatch === 'undefined') {
+				els.matchPage.hidden = false;
+				TDC.error(AREA, 'New Match did not load.', null, els.stageStatus);
+				showNotice('<strong>New Match could not be shown.</strong> TDC (Error): its script did not load. Reload the page.', 'error');
+				return;
+			}
+			await TDCNewMatch.start();
+			return;
+		}
 
 		// Nothing is drawn without a match. Both of these used to fall back to
 		// the mockup, which meant a wrong address quietly showed somebody a
@@ -5531,6 +5649,19 @@
 
 		renderOfflineNotice();
 		start();
+
+		// New Match's second calls (the time, the referee) that failed are said
+		// here, on the match they left without one (match-new.js keeps them for
+		// this tab); they used to be said on a page that was already leaving.
+		try {
+			const notKept = JSON.parse(sessionStorage.getItem('tdc.match.notKept') || 'null');
+			if (notKept && notKept.id === liveMatchId) {
+				sessionStorage.removeItem('tdc.match.notKept');
+				TDC.error(AREA, 'the match started, but ' + notKept.what.join(' and ') + ' could not be saved. Set ' + (notKept.what.length > 1 ? 'them' : 'it') + ' from the more button.', notKept, els.stageStatus);
+			}
+		} catch (err) {
+			console.error('[' + AREA + '] could not read what New Match did not save.', err);
+		}
 
 		// Anything left over from a previous visit goes now.
 		if (!isOffline() && queuedCount()) flushQueue();

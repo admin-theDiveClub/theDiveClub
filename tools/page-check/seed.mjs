@@ -259,9 +259,52 @@ const owner = await account('owner@page-check.local', 'Page Check Owner', 'Page'
 sql("insert into public.tbl_venue_staff (venue_id, user_id, role) select id, '" + owner.user_id + "'::uuid, 'owner' from public.tbl_venues where name = 'Billiard Café (Rivonia)' on conflict (venue_id, user_id) do nothing");
 if (sql("select count(*) from public.tbl_venue_staff where user_id = '" + owner.user_id + "'::uuid and role = 'owner'") !== '1') throw new Error('the owner account was not made an owner: the local database has no Billiard Café (Rivonia).');
 
+// The match page's own checks (P6). Each check writes only to its own.
+// A finished singles match (pages/match-singles.mjs, for a visitor run alone): Player 01 beat Player 02
+// in a race to 3, 3-1, the card sent by Player 01 and agreed by Player 02
+const raceTo3 = Object.assign({}, defaultRules(), { win_condition_type: 'race_to', win_condition_target: 3 });
+const matchDone = await rpc('tdc_create_match', { p_opponent_player_id: players[1].player_id, p_rules: raceTo3, p_first_break_side: null, p_venue_id: null, p_i_am: 'home' }, players[0]);
+if (typeof matchDone !== 'string') throw new Error('the finished match was not made: ' + JSON.stringify(matchDone));
+const playedAt = Date.now() - 60 * 60000;
+for (const [i, side] of ['home', 'away', 'home', 'home'].entries()) {
+	done(await rpc('tdc_record_frame', { p_match_id: matchDone, p_frame_no: i + 1, p_frame: { break_outcome: null, winner_side: side, result_event: 'win', status: 'complete', home_players: [players[0].player_id], away_players: [players[1].player_id],
+		rack_started_at: null, started_at: new Date(playedAt + i * 600000).toISOString(), ended_at: new Date(playedAt + i * 600000 + 420000).toISOString(), paused_seconds: 0 } }, players[0]), 'a frame of the finished match was not recorded');
+}
+done(await rpc('tdc_submit_card', { p_match_id: matchDone }, players[0]), 'the finished match\'s card was not sent');
+done(await rpc('tdc_answer_card', { p_match_id: matchDone, p_agree: true, p_note: null }, players[1]), 'the finished match\'s card was not agreed');
+// A doubles match (pages/match-doubles.mjs): Players 01 and 03 at home to
+// Players 02 and 04, nothing played
+const matchDoubles = await rpc('tdc_create_team_match', { p_home_players: [players[0].player_id, players[2].player_id], p_away_players: [players[1].player_id, players[3].player_id],
+	p_rules: defaultRules(), p_first_break_side: null, p_venue_id: null }, players[0]);
+if (typeof matchDoubles !== 'string') throw new Error('the doubles match was not made: ' + JSON.stringify(matchDoubles));
+// A team night (pages/match-team-night.mjs): a league of teams of three with
+// a reserve each, Cue Tips (Players 01 to 04, Player 01 its captain) at home
+// to Pocket Aces (Players 06 to 09, Player 06 its captain), the night's match
+// started and neither lineup in. Player 12 is in neither team
+const cardLeague = await rpc('tdc_create_league', { p_name: 'Page check card ' + stamp, p_venue_id: null, p_rules: Object.assign({}, defaultRules('LEAGUE_DEFAULT_RULES'), { team_size: 3 }) });
+const cardSeason = await rpc('tdc_create_league_season', { p_league_id: cardLeague, p_name: 'Card', p_season_name: 'Page check card ' + stamp, p_starts_on: day(0), p_ends_on: day(70), p_max_reserves: 2 });
+if (typeof cardSeason !== 'string') throw new Error('the card league was not made: ' + JSON.stringify([cardLeague, cardSeason]));
+await rpc('tdc_set_league_season_venues', { p_league_season_id: cardSeason, p_venue_ids: [venues[0]] });
+await rpc('tdc_update_league_season', { p_league_season_id: cardSeason, p_is_listed: true });
+const cardPlayers = [...players.slice(0, 4), ...players.slice(5, 9)];
+for (const p of cardPlayers) await rpc('tdc_add_league_entrant', { p_league_season_id: cardSeason, p_player_id: p.player_id, p_status: 'active' });
+const cueTips = await rpc('tdc_create_team', { p_league_season_id: cardSeason, p_name: 'Cue Tips' });
+const pocketAces = await rpc('tdc_create_team', { p_league_season_id: cardSeason, p_name: 'Pocket Aces' });
+if (typeof cueTips !== 'string' || typeof pocketAces !== 'string') throw new Error('the card league\'s teams were not made: ' + JSON.stringify([cueTips, pocketAces]));
+for (const p of players.slice(0, 4)) done(await rpc('tdc_team_claim_player', { p_team_id: cueTips, p_player_id: p.player_id }), 'a player was not put on Cue Tips');
+for (const p of players.slice(5, 9)) done(await rpc('tdc_team_claim_player', { p_team_id: pocketAces, p_player_id: p.player_id }), 'a player was not put on Pocket Aces');
+done(await rpc('tdc_team_set_captain', { p_team_id: cueTips, p_player_id: players[0].player_id, p_is_captain: true }), 'Cue Tips has no captain');
+done(await rpc('tdc_team_set_captain', { p_team_id: pocketAces, p_player_id: players[5].player_id, p_is_captain: true }), 'Pocket Aces has no captain');
+await rpc('tdc_set_league_season_status', { p_league_season_id: cardSeason, p_status: 'running' });
+const cardFixture = await rpc('tdc_add_league_fixture', { p_league_season_id: cardSeason, p_round: 1, p_home_team_id: cueTips, p_away_team_id: pocketAces });
+if (typeof cardFixture !== 'string') throw new Error('the team night\'s fixture was not made: ' + JSON.stringify(cardFixture));
+const cardMatch = await rpc('tdc_create_league_match', { p_fixture_id: cardFixture });
+if (typeof cardMatch !== 'string') throw new Error('the team night\'s match was not made: ' + JSON.stringify(cardMatch));
+
 const strip = ({ token, ...a }) => a;   // tokens expire; check.mjs signs in itself
 mkdirSync(OUT, { recursive: true });
 writeFileSync(SEED_FILE, JSON.stringify({ made: new Date().toISOString(), tournament_id: tournament, full_tournament_id: full, match_lag_id: matchLag, match_schedule_id: matchSchedule,
+	match_done_id: matchDone, match_doubles_id: matchDoubles, card_season_id: cardSeason, card_match_id: cardMatch,
 	league_id: league, league_season_id: season, league_past_season_id: pastSeason, team_league_season_id: teamSeason, nights_league_id: nightLeague, nights_season_id: nightSeason,
 	mainstream_season_id: mainSeason, breakers_team_id: breakers, chalkers_team_id: chalkers, knockouts_season_id: koSeason, socials_season_id: socialSeason, league_extras: extras.map(strip), director: strip(director), owner: strip(owner), players: players.map(strip) }, null, '\t') + '\n');
 console.log('Seeded the local copy: ' + COUNT + ' players confirmed in "Page check ' + stamp + '" (' + tournament + '), and "Page check full ' + stamp + '" (' + full + '); a singles league, "Page check singles ' + stamp + '", its season ' + season + '. Accounts and ids in ' + SEED_FILE);

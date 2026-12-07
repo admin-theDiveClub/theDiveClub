@@ -206,5 +206,52 @@ const TDCFields = (() => {
 		}));
 	}
 
-	return { rack: (key) => rackSvg(rackOf(key)), rackSvg, rackOf, formatDrawing: formatSvg, INFINITY, NUMBERLESS, winPicture, winWords, sizePicture, tiles };
+	// An ordered row's handle: the six dots (docs/design/in-place-editing.md §2,
+	// "Ordered rows"). Moved here word for word from competition.js on 7 Dec, so
+	// the match page's lineup rows wear the same handle.
+	const DRAG_DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>';
+
+	// A row dragged by its handle (the tournament's team screen, a league's and
+	// New Match's doubles seats): the row follows the finger, the others make
+	// room where it would go, and move(from, to) is told when it is let go; the
+	// arrow keys move it one place. The rows are the box's .mg-member. Moved
+	// here word for word from competition.js on 7 Dec.
+	function dragRows(box, move, handle, row, from) {
+		handle.addEventListener('pointerdown', (ev) => {
+			if (ev.button > 0) return;
+			ev.preventDefault();
+			handle.setPointerCapture(ev.pointerId);
+			const rows = [...box.querySelectorAll('.mg-member')];
+			const mids = rows.map((r) => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; });
+			const y0 = ev.clientY;
+			let to = from;
+			row.classList.add('is-dragging');
+			const follow = (e) => {
+				const dy = e.clientY - y0, y = mids[from] + dy;
+				row.style.transform = 'translateY(' + dy + 'px)';
+				to = mids.filter((m, i) => i !== from && m < y).length;
+				rows.forEach((r, i) => {
+					if (i === from) return;
+					const shift = i > from && i <= to ? mids[i - 1] - mids[i] : i < from && i >= to ? mids[i + 1] - mids[i] : 0;
+					r.style.transform = shift ? 'translateY(' + shift + 'px)' : '';
+				});
+			};
+			const drop = () => {
+				handle.removeEventListener('pointermove', follow);
+				handle.removeEventListener('pointerup', drop);
+				handle.removeEventListener('pointercancel', drop);
+				row.classList.remove('is-dragging');
+				rows.forEach((r) => { r.style.transform = ''; });
+				if (to !== from) move(from, to);
+			};
+			handle.addEventListener('pointermove', follow);
+			handle.addEventListener('pointerup', drop);
+			handle.addEventListener('pointercancel', drop);
+		});
+		handle.addEventListener('keydown', (e) => {
+			if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); move(from, from + (e.key === 'ArrowUp' ? -1 : 1)); }
+		});
+	}
+
+	return { rack: (key) => rackSvg(rackOf(key)), rackSvg, rackOf, formatDrawing: formatSvg, INFINITY, NUMBERLESS, winPicture, winWords, sizePicture, tiles, DRAG_DOTS, dragRows };
 })();

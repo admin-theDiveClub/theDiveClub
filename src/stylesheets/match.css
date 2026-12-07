@@ -963,8 +963,8 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
 
 
 /* ── The more pop-up's layout (UV, 30 Oct) ──────────────────────────
-   Inside the overlay: upright each player's box above and below the
-   match's actions, sideways either side of them. A player's box is headed
+   On the More card: each player's box above and below the match's
+   actions. A player's box is headed
    by their picture and names, drawn as on the stage (paintWho) in a size
    container of its own. */
 .mv-more-body {
@@ -989,10 +989,9 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
 	display: grid;
 	place-items: center;
 }
-@media (orientation: landscape) {
-	.mv-more-body { grid-template-columns: 1fr minmax(0, 13rem) 1fr; align-items: start; }
-	.mv-more-match { align-self: center; }
-}
+/* One column at every width: the pop-up card it sits in (new-ui.md §6) is
+   as narrow on a wide screen as on a phone, and three across clipped the
+   names. */
 
 /* ════════════════════════════════════════════════════════════════
    Below the stage: the panels, the settings panel and the result, in the
@@ -1392,90 +1391,21 @@ td.edit:hover { background: color-mix(in srgb, var(--color-primary) 15%, transpa
 }
 .player-stats .st-yellow .st-v { color: var(--color-warning); }
 
-/* ── Settings panel ──────────────────────────────────────────────── */
-/* Starts below the fixed nav, so the nav stays reachable with the panel open.
-   It floats over the stage, so it keeps a solid sheet to read on: through it
-   the scores and rings would run behind its words. A shadow, no line. Wide
-   enough for a dropdown or a sideways number beside its label. */
-.panel-scrim {
-	position: fixed;
-	inset: var(--mv-top) 0 0 0;
-	background: var(--scrim);
-	z-index: 150;
-}
-.settings-panel {
-	position: fixed;
-	top: var(--mv-top);
-	right: 0;
-	bottom: 0;
-	width: min(26rem, 100vw);
-	z-index: 160;
-	background: var(--bg-base);
-	box-shadow: var(--nm-card);
-	display: flex;
-	flex-direction: column;
-	overflow: hidden;
-}
-.panel-head {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding: 0 var(--space-4);
-	height: var(--nm-field);
-	border-bottom: 1px solid var(--border-color);
-	flex: 0 0 auto;
-}
-.panel-head h2 { font-size: 1.05rem; margin: 0; }
-.panel-close {
-	background: none;
-	border: none;
-	color: var(--text-primary);
-	font-size: 1.75rem;
-	line-height: 1;
-	cursor: pointer;
-	padding: 0 0.25rem;
-}
-.panel-body {
-	flex: 1 1 auto;
-	min-height: 0;
-	padding: var(--space-5) var(--space-4);
-	overflow-y: auto;
-	-webkit-overflow-scrolling: touch;
-}
-
-.context-line { margin: 0 0 var(--space-3); font-size: 0.85rem; color: var(--text-muted); }
-.badge-row { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-5); }
-
-/* ── Settings cards ──────────────────────────────────────────────── */
-/* One sunken group for each heading, its rows ordinary .field rows drawn by
-   design.css (renderSetting), set out as an open .set-group's are: the words
-   along one edge, the fields' own words in from theirs. */
-.set-card {
-	padding: var(--space-5);
-	margin-bottom: var(--space-5);
-	border-radius: var(--nm-field-radius);
-	box-shadow: var(--nm-sunken);
-}
-.set-card h3 {
-	margin: 0 0 var(--space-4);
-	font-size: 1.1rem;
-	color: var(--text-primary);
-}
-.set-card .field > label,
-.set-card .field > .hint { padding-left: 0; }
-.set-card > .field:last-child { margin-bottom: 0; }
-@media (max-width: 24rem) {
-	.panel-body { padding-right: var(--space-2); padding-left: var(--space-2); }
-	.set-card { padding: var(--space-4) var(--space-3); }
-}
-
-/* Read-only: a watcher sees the match but cannot change it. Dimmed rather
-   than hidden — knowing it is a race to 5 is the point. */
-.set-row input:disabled,
-.set-row select:disabled {
-	opacity: 0.5;
-	cursor: not-allowed;
-}
+/* ── The More card (docs/design/new-ui.md §6, 7 Dec) ───────────────── */
+/* The more button opens the pop-up card (parts/card.js): the match's
+   settings as the four tiles (parts.css, .mg-rules), When and Details as
+   rows, the lag winner as two choices, then the match's actions (the
+   .mv-more-body above). The settings panel that slid in from the right is
+   gone. */
+.mv-more-card { display: grid; gap: var(--space-4); }
+.mv-more-said,
+.mv-more-label { margin: 0; font-size: 0.85rem; color: var(--text-muted); text-align: center; }
+.mv-more-lag { display: grid; gap: var(--space-2); }
+.cc.mg-card .mv-more-card button.mg-entry.mg-entry-settings { margin-top: 0; }
+.cc.mg-card .mv-more-card button.mg-entry.mg-entry-settings[aria-disabled="true"] { cursor: default; }
+.mv-officials { display: grid; gap: var(--space-4); }
+.mv-details .mg-facts dd { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.mv-details .mg-facts dt { overflow-wrap: anywhere; }
 
 /* ── Scorecard panel ─────────────────────────────────────────────── */
 .card-line { margin-bottom: var(--space-3); line-height: 1.45; }
@@ -1651,17 +1581,30 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 	.final-tall th, .final-tall td { padding-right: var(--space-1); padding-left: var(--space-1); }
 }
 
-.result-facts { display: grid; grid-template-columns: minmax(0, 1fr); }
-.fact {
-	display: flex;
-	justify-content: space-between;
-	gap: var(--space-4);
-	padding: var(--space-2) 0;
-	border-bottom: 1px solid var(--border-color);
+/* Final score as squares (7 Dec): a row a side, the side's name and score
+   the words under it (parts.css, .mg-sq-meter) */
+.rv-squares { display: grid; gap: var(--space-4); justify-items: center; }
+.rv-sq-side { max-width: 100%; }
+.rv-widths-row { margin: 0 0 var(--space-2); text-align: center; }
+.rv-widths-row:not(:has(.rv-widths:not([hidden]))) { display: none; }
+/* The row that opens the Details card, set out as a fold's heading is */
+.rv-details { margin: 0 0 var(--space-4); }
+.rv-details > button {
+	display: grid;
+	justify-items: center;
+	gap: var(--space-1);
+	width: 100%;
+	margin: 0;
+	padding: var(--space-3) var(--space-3);
+	border: 0;
+	background: none;
+	color: var(--text-primary);
+	font: inherit;
+	text-align: center;
+	cursor: pointer;
 }
-.fact-k { color: var(--text-muted); overflow-wrap: anywhere; }
-.fact-v { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
-.fact:last-child { border-bottom: 0; }
+.rv-details .person-name { font-size: 1.1rem; font-weight: 700; }
+.rv-details .person-sub { font-size: 0.85rem; color: var(--text-muted); }
 
 
 /* ── The menu that drops out of a history cell ───────────────────── */
@@ -1732,7 +1675,6 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 	text-align: center;
 }
 @media (orientation: landscape) {
-	.overlay-card:has(.mv-more-body) { width: min(100%, 46rem); }
 }
 .overlay-q {
 	margin: 0;
@@ -1796,53 +1738,22 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 	z-index: 40;
 }
 
-/* Over the stage's foot: the note ("Offline · n waiting", "Someone else
-   has scored"), then the page's messages. The status line is reached by
-   its id: TDC.status rewrites its class. */
+/* The page's status line (#stage-status): every message is written to it
+   (TDC.status, TDC.error, the dots) and said on the message pill above the
+   yellow pill (match.js, readStatusLine; 7 Dec). Kept on the page, out of
+   sight: it lay over the bottom player's name. */
 .stage-foot {
 	position: absolute;
-	left: var(--space-3);
-	right: var(--space-3);
-	bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));   /* clear of the home bar: the stage runs to the screen's foot */
-	z-index: 4;
-	display: grid;
-	gap: var(--space-1);
-	text-align: center;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
 	pointer-events: none;
 }
-.stage-note { font-size: 0.85rem; color: var(--color-warning); }
-.stage-note:empty { display: none; }
-/* TDC.status gives this line the class .status, which design.css sinks into a
-   slot of its own; over the stage it stays plain words, as it always was. */
-#stage-status {
-	display: block;
-	margin: 0;
-	min-height: 0;
-	padding: 0;
-	border-radius: 0;
-	font-size: 0.85rem;
-	overflow-wrap: normal;
-	box-shadow: none;
-}
-#stage-status a,
-#stage-status button { pointer-events: auto; }
-/* The foot lies over the bottom player's name (upright), so a line with words
-   sits on its own solid pill, never mixed into the name's letters (16 Nov). */
-.stage-foot > .stage-note:not(:empty),
-.stage-foot > #stage-status:not(:empty) {
-	justify-self: center;
-	max-width: 100%;
-	padding: var(--space-1) var(--space-3);
-	border-radius: 999px;
-	background: var(--bg-base);
-	box-shadow: var(--shadow-panel);
-}
 
-/* Where the data came from, and what the page can't do with it yet: first
-   below the stage. And in the settings panel, what a change did to frames
-   already played. Sunken, the colour in a small strip. */
-.match-notice,
-.panel-note {
+/* Why no match is drawn (no id, a wrong id, signed out, not found): first
+   below the stage. Sunken, the colour in a small strip. */
+.match-notice {
 	position: relative;
 	margin: 0 0 var(--space-5);
 	padding: var(--space-4) var(--nm-pad);
@@ -1850,8 +1761,7 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 	line-height: 1.45;
 	box-shadow: var(--nm-sunken);
 }
-.match-notice::before,
-.panel-note::before {
+.match-notice::before {
 	content: "";
 	position: absolute;
 	top: var(--space-4);
@@ -1866,13 +1776,6 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 .match-notice .link-toggle { font-size: inherit; }
 .match-notice.warn { --note-strip: var(--color-warning); }
 .match-notice.error { --note-strip: var(--color-error); }
-.panel-note { --note-strip: var(--color-owner); }
-.panel-note .note-line {
-	margin-top: var(--space-1);
-	font-size: 0.85rem;
-	color: var(--text-muted);
-}
-
 /* ── This page ──────────────────────────────────── */
 
 /* The plain-win button while a win can be given (renderStage,
@@ -2017,3 +1920,218 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 @media (prefers-reduced-motion: reduce) {
 	:root:not([data-motion="full"]) :is(.mv-tour-hole, .mv-tour-say) { transition: none; }
 }
+
+/* ── A team match: the night's scorecard on this page (7 Dec) ─────────
+   docs/design/new-ui.md §6. The card's markup is _includes/match/
+   team-card.html, drawn by league-card.js; its own look is league.css,
+   league-join.css and banner-table.css, as on the page it came from. Here:
+   what the new UI changed in its drawing. */
+.team-card[hidden] { display: none; }
+/* Room under the page for the yellow pill, so nothing is ever behind it */
+.team-card.has-foot { padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); }
+
+/* The yellow pill, fixed at the foot of the screen: the stage's yellow line
+   and glow round the one thing that moves the night on (Lock the lineup,
+   then each side's signature); the message pill (parts.css, .mg-msg) over it */
+.tc-foot {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+	z-index: 40;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);   /* so a long message wraps inside the screen */
+	justify-items: center;
+	gap: var(--space-2);
+	padding: 0 var(--space-3);
+	pointer-events: none;
+}
+.tc-foot[hidden] { display: none; }
+.tc-foot > .tc-msg { max-width: min(100%, 30rem); }
+.tc-pill {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--space-2);
+	box-sizing: border-box;
+	max-width: min(100%, 30rem);
+	padding: var(--space-2);
+	border: var(--match-break-stroke, 2px) solid var(--color-warning);
+	border-radius: 1.9rem;
+	background: var(--bg-base);
+	box-shadow: var(--match-mark-shadow, var(--shadow-panel));
+	pointer-events: auto;
+}
+.tdc-card button.tc-pill-btn,
+.tdc-card button.tc-pill-btn:active {
+	flex: 1 1 auto;
+	width: auto;
+	min-height: 2.75rem;
+	margin: 0;
+	padding: 0 var(--space-5);
+	border: 0;
+	border-radius: var(--radius-pill);
+	background: var(--color-warning);
+	box-shadow: none;
+	color: var(--bg-base);
+	font: inherit;
+	font-weight: 700;
+	letter-spacing: normal;
+	text-transform: none;
+	white-space: normal;
+	cursor: pointer;
+}
+.tdc-card button.tc-pill-btn[hidden] { display: none; }
+.tdc-card button.tc-pill-btn:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+
+/* A position as a square: green with somebody in it, a grey outline with
+   nobody, grey for a reserve */
+.tc-sq {
+	display: inline-grid;
+	place-items: center;
+	box-sizing: border-box;
+	min-width: 1.9rem;
+	height: 1.9rem;
+	padding: 0 0.2rem;
+	border: 1.5px solid var(--color-primary);
+	border-radius: 3px;
+	color: var(--text-primary);
+	font-size: 0.8rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+.tc-sq.is-free { border-color: var(--text-muted); color: var(--text-muted); }
+.tc-sq.is-reserve { border-color: transparent; color: var(--text-muted); font-weight: 400; }
+/* A team's positions as the squares meter, over its table */
+.tdc-card .lu-state.tc-meter { display: grid; justify-items: center; }
+
+/* An ordered row: the six dots, then the position's square (parts.css,
+   .mg-drag: the same handle, here on a page and not in a pop-up card) */
+.tc-order { display: inline-flex; align-items: center; gap: var(--space-1); }
+.tdc-card button.tc-drag,
+.tdc-card button.tc-drag:active {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 1.5rem;
+	height: 2.25rem;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--text-muted);
+	cursor: grab;
+	touch-action: none;   /* a drag here moves the row, not the page */
+}
+.tdc-card button.tc-drag:disabled { visibility: hidden; }
+.tdc-card button.tc-drag:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.lu-team.is-managing .sd-table.lu-table { --sd-w-rank: 4.25rem; }
+
+/* The other side face down until both lineups are in: each of its positions
+   a card turned over (its square hatched, nobody's name beside it) */
+.lu-team.is-facedown .lu-row-sc .tc-sq {
+	min-width: 2.6rem;
+	height: 1.9rem;
+	border-color: var(--text-muted);
+	border-radius: var(--radius-md);
+	background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text-muted) 30%, transparent) 0 5px, transparent 5px 10px);
+	color: var(--text-primary);
+}
+.lu-team.is-facedown .sd-table.lu-table { --sd-w-rank: 3.25rem; }
+
+/* A view on the site's switch with an icon at each end, its name under it
+   (two tab pills before) */
+.tc-view { display: grid; justify-items: center; gap: var(--space-1); margin: var(--space-3) 0; }
+.tdc-card .tc-view > .field.tc-view-switch { margin: 0; }
+.tc-view .tdc-switch-track { background: var(--switch-fill); }
+.tc-view-name { margin: 0; font-weight: 600; text-align: center; }
+.tdc-card .lu-views.tc-view { height: auto; padding: 0; }
+/* This season, folded under the two teams */
+.lu-season-fold { margin-top: var(--space-4); }
+/* The league's name over the banner leads to the league's page */
+.tc-league-link { color: inherit; text-decoration: none; }
+.tc-league-link:hover,
+.tc-league-link:focus-visible { text-decoration: underline; }
+
+/* ── New Match: the page before the match starts (7 Dec) ──────────────
+   docs/design/new-ui.md §6; match-new.js. Two places, the four tiles
+   (parts.css, .mg-rules), the date, and Start on the yellow pill (.tc-foot,
+   above). */
+.new-match[hidden] { display: none; }
+.new-match { padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); }
+.new-match .nm-title { text-align: center; }
+.nm-places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-5); }
+.tdc-card .nm-place,
+.tdc-card button.nm-place,
+.tdc-card button.nm-place:active {
+	display: grid;
+	align-content: start;
+	justify-items: center;
+	gap: var(--space-3);
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 0;
+	margin: 0;
+	padding: var(--space-4) var(--space-2);
+	border: 1px solid var(--text-muted);
+	border-radius: var(--radius-md);
+	background: none;
+	box-shadow: none;
+	color: var(--text-primary);
+	font: inherit;
+	letter-spacing: normal;
+	text-align: center;
+	text-transform: none;
+	white-space: normal;
+}
+.tdc-card button.nm-place { cursor: pointer; }
+.tdc-card .nm-place.is-full { border-color: var(--color-primary); }
+.tdc-card button.nm-place:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.nm-place-head { font-size: 0.85rem; color: var(--text-muted); }
+.nm-seat { display: grid; justify-items: center; gap: var(--space-2); min-width: 0; max-width: 100%; }
+.nm-seat .mg-face { width: 4rem; height: 4rem; font-size: 1.4rem; }
+.nm-seat-name { font-weight: 600; overflow-wrap: anywhere; }
+.nm-seat.is-empty .nm-seat-name { font-weight: 400; color: var(--text-muted); }
+.nm-seat-plus {
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	width: 4rem;
+	height: 4rem;
+	border: 2px dashed var(--text-muted);
+	border-radius: var(--radius-round);
+	color: var(--text-muted);
+	font-size: 1.75rem;
+	line-height: 1;
+}
+.nm-when-row { margin: var(--space-5) 0 0; }
+.tdc-card button.nm-when,
+.tdc-card button.nm-when:active {
+	display: grid;
+	justify-items: center;
+	gap: var(--space-1);
+	width: 100%;
+	min-height: 0;
+	margin: 0;
+	padding: var(--space-4) var(--space-3) 0;
+	border: 0;
+	border-top: 1px solid var(--text-muted);
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--text-primary);
+	font: inherit;
+	letter-spacing: normal;
+	text-align: center;
+	text-transform: none;
+	cursor: pointer;
+}
+.nm-when .person-name { font-weight: 600; }
+.nm-when .person-sub { font-size: 0.85rem; color: var(--text-muted); }
+.tdc-card button.tc-pill-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.nm-side { display: grid; gap: var(--space-4); }
+.nm-side .mg-team-members:empty { display: none; }
+.cc.mg-card button.mg-size .mg-size-name { display: block; margin-top: var(--space-1); }

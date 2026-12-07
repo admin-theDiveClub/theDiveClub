@@ -1,79 +1,29 @@
 ---
-layout: layout.html
 title: New Match
-description: "Start a match against another player."
-extraStyles:
-  - /stylesheets/league.css
-extraScripts:
-  - /scripts/match-settings.js
-  - /scripts/match-new.js
+permalink: /matches/new/index.html
 ---
 {% comment %}
-	Opponent at the top, settings below. The settings are generated from the
-	same list the match page's panel uses (match-settings.js), so adding a
-	setting is one edit there and none here.
-
-	Only the few worth deciding before play are shown; the rest sit in closed
-	groups. Skipping all of it gives the simple card — two names, two scores,
-	a win button each side.
+	The old address of the New Match form, kept for links, bookmarks and the
+	home page's button. Since 7 Dec it forwards to the match page before a
+	match starts, /match/?new=1 (docs/design/new-ui.md §6; match-new.js).
 {% endcomment %}
-
-<div class="tdc-card">
-	<h1>New Match</h1>
-
-	{% comment %}
-		Singles or doubles (UV, 19 Nov). The site's pill (.cp-views, league.css),
-		its thumb added by tdc-controls.js. 2 v 2 shows the two sides as seats,
-		you in the first; a tap on an empty seat points the search below at it.
-	{% endcomment %}
-	<div class="cp-views new-format" id="match-format" role="group" aria-label="Players a side">
-		<button type="button" class="cp-view" data-format="singles" aria-pressed="true">1 v 1</button>
-		<button type="button" class="cp-view" data-format="doubles" aria-pressed="false">2 v 2</button>
-	</div>
-
-	<div class="dbl" id="doubles" hidden>
-		<div class="dbl-side">
-			<div class="dbl-head">Your side</div>
-			<div class="dbl-seats" id="dbl-home"></div>
-		</div>
-		<div class="dbl-side">
-			<div class="dbl-head">Opponents</div>
-			<div class="dbl-seats" id="dbl-away"></div>
-		</div>
-	</div>
-
-	<!-- Who you are playing. Stays at the top once chosen. -->
-	<div class="field" id="opponent-field">
-		<label for="opponent-search">Opponent</label>
-		<input type="search" id="opponent-search" autocomplete="off" placeholder="Search by name">
-		<div class="hint">Two letters or more.</div>
-	</div>
-
-	<div id="opponent-results"></div>
-
-	<div class="chosen" id="opponent-chosen" hidden>
-		<div class="chosen-avatar" id="chosen-avatar"></div>
-		<div class="chosen-names">
-			<div class="chosen-display" id="chosen-display"></div>
-			<div class="chosen-full" id="chosen-full"></div>
-		</div>
-		<button type="button" class="link" id="opponent-clear">Change</button>
-	</div>
-
-	{% comment %}
-		Optional, and blank on purpose. Most matches are started at the table
-		and are happening now; a time is for a fixture arranged in advance.
-	{% endcomment %}
-	<div class="field">
-		<label for="match-when">When</label>
-		<input type="datetime-local" id="match-when">
-		<div class="hint">Leave this blank if you are playing now.</div>
-	</div>
-
-	<!-- Settings, built by match-new.js -->
-	<div id="settings-main"></div>
-	<div id="settings-rest"></div>
-
-	<button type="button" class="btn-primary" id="create-btn" disabled>Start Match</button>
-	<div class="status" id="create-status"></div>
-</div>
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#202020">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<!-- The light theme's bar for the moment this page shows (prefs.js does it on every other page; #f4e8d2 is the light --bg-base) -->
+	<script>try { if (localStorage.getItem('tdc.theme') === 'light') { document.querySelector('meta[name="theme-color"]').content = '#f4e8d2'; document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default'; } } catch (e) {}</script>
+	<title>New Match — The Dive Club</title>
+	<script>
+		(() => {
+			location.replace('/match/?new=1');
+		})();
+	</script>
+</head>
+<body>
+	<p><a href="/match/?new=1">New Match has moved to the match page.</a></p>
+</body>
+</html>

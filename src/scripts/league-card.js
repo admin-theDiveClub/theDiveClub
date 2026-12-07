@@ -1,4 +1,11 @@
-// The captain's scorecard (/leagues/card/?m=<match id>).
+// The captain's scorecard: the match page for a team match, /match/?m=<match id>
+// (docs/design/new-ui.md §6, 7 Dec; it was /leagues/card/?m=, which forwards).
+// match.js reads the match, and for two teams shows this card's markup
+// (_includes/match/team-card.html) and calls TDCTeamCard.start(). Every rule of
+// the card is as it was; on 7 Dec only its drawing changed: the lineup as
+// ordered rows with the positions as squares, the other side face down until
+// both lock, Lock and the signatures on the yellow pill at the foot of the
+// screen, the views on icon switches, This season folded.
 //
 // A full recording surface in its own right: a captain runs the whole night
 // from this grid. It is not management around the match page — there is one
@@ -39,7 +46,8 @@
 // when Lock is pressed; UV, 12 Nov), tdc_swap_frame_player, tdc_record_frame,
 // tdc_submit_card, tdc_answer_card.
 //
-// Needs: tdc.js, match-settings.js, league-nav.js.
+// Needs: tdc.js, match-settings.js, parts/common.js (the message pill),
+// parts/squares.js (the meter), parts/fields.js (the ordered rows' handle).
 
 (() => {
 	const AREA = 'Team card';
@@ -73,6 +81,7 @@
 		changedSince: el('changed-since'), changedCount: el('changed-count'), changedList: el('changed-list'),
 		signHome: el('sign-home'), signAway: el('sign-away'), disputeBtn: el('dispute-btn'),
 		share: el('share-btn'), sheet: el('sheet-btn'),
+		root: el('team-card'), foot: el('tc-foot'), footMsg: el('tc-msg'), viewPick: el('player-view-pick'), viewName: el('player-view-name'),
 		status: el('page-status')
 	};
 
@@ -82,7 +91,8 @@
 		return;
 	}
 
-	const matchId = new URLSearchParams(location.search).get('m');
+	// /match/?m=<id>; ?id= still read, as the match page reads both (7 Dec)
+	const matchId = new URLSearchParams(location.search).get('m') || new URLSearchParams(location.search).get('id');
 	// The scores that fade when a re-read changes them (TDC.liveFade).
 	els.sumHomeScore.dataset.live = 'sum|home';
 	els.sumAwayScore.dataset.live = 'sum|away';
@@ -179,12 +189,8 @@
 			return false;
 		}
 		if (data.home_side_kind !== 'team' || data.away_side_kind !== 'team') {
-			// A singles match, a singles league's night among them (19 Nov), is
-			// scored on the match page: a link here goes on there.
-			if (data.home_side_kind === 'player' && data.away_side_kind === 'player') {
-				location.replace('/match/?id=' + encodeURIComponent(matchId));
-				return false;
-			}
+			// match.js starts this card for two teams only (7 Dec); anything
+			// else reaching here is said, never sent round again.
 			TDC.error(AREA, 'this is not a team match. A singles match is scored on the match page.', null, els.status);
 			return false;
 		}
@@ -217,8 +223,8 @@
 			TDC.runWords(name, teamName(side));   // wrapping between words, a word too long running (UV, 16 Nov)
 		}
 
-		// The league's pages, once the match has said which season it is in.
-		TDCLeagueNav.show(match.league_season_id);
+		// No league tabs over the card since 7 Dec: the old league pages
+		// forward to the league's own page, which the heading's line opens.
 		return true;
 	}
 
@@ -413,6 +419,28 @@
 		renderSummary(both);
 		renderPlayers(both);
 		renderSignatures(both);
+		paintFoot(locked, both);
+	}
+
+	// The yellow pill at the foot of the screen (7 Dec): Lock the lineup while
+	// one is being set, each side's signature while it does not stand; over
+	// it the message pill says where the card stands (stateDetail's words).
+	// The buttons are shown and hidden where they always were (renderLineups,
+	// renderSignatures); this only puts the pill away with nothing to press.
+	function paintFoot(locked, both) {
+		// The signatures' buttons live outside their section now: with the
+		// section hidden (renderSignatures left early) they go too
+		if (els.signPanel.hidden) { els.signHome.hidden = true; els.signAway.hidden = true; }
+		const lock = !els.lockBtn.hidden;
+		const signs = [els.signHome, els.signAway].filter((b) => !b.hidden).length;
+		els.foot.hidden = !lock && !signs;
+		els.root.classList.toggle('has-foot', !els.foot.hidden);
+		if (els.foot.hidden) { TDCParts.message(els.footMsg, null); return; }
+		// Short, so the pill never covers more than it must: while a lineup is
+		// being set, that it stays hidden; at the signatures, who is waited on
+		const state = cardState && cardState.state;
+		if (lock) TDCParts.message(els.footMsg, 'Lock when your order is right', { hint: 'Hidden from the other side until both lineups are in.' });
+		else TDCParts.message(els.footMsg, 'Sign when the card is right', { hint: state === 'awaiting' || state === 'disputed' ? stateDetail(locked, both) : '' });
 	}
 
 	const score = (side) => card.filter((f) => f.winner_side === side).length;
@@ -512,6 +540,16 @@
 				picture: seasonRow && seasonRow.tbl_leagues && seasonRow.tbl_leagues.picture_path,
 				league: info.league_name, season: info.name, venues,
 			});
+			// The league's tabs over the card went with the old page (new-ui.md
+			// §6, P6): the league's name here is the way back to its page
+			const named = els.cardLine.querySelector('.sd-l-league');
+			if (named && match.league_season_id) {
+				const a = document.createElement('a');
+				a.className = 'tc-league-link';
+				a.href = '/competition/?c=' + encodeURIComponent(match.league_season_id) + '&k=league';
+				a.textContent = named.textContent;
+				named.replaceChildren(a);
+			}
 		}
 	}
 
@@ -665,7 +703,7 @@
 
 	function renderLineups(locked, both, canSet) {
 		els.lineups.hidden = both;
-		if (els.lineups.hidden) return;
+		if (els.lineups.hidden) { els.lockBtn.hidden = true; return; }
 		const managing = canSet && working && !locked[working] ? working : null;
 
 		renderCompare();
@@ -686,13 +724,10 @@
 		// sight in the section otherwise. No hint any more (UV, 18 Nov: the
 		// grey words under the team's name gave way to Scorecard · Stats).
 		els.squadHint.hidden = true;
-		els.lockRow.hidden = !managing;
-		if (managing) {
-			els.teamTables.querySelector('.lu-team[data-side="' + managing + '"]').append(els.lockRow);
-			showLockCount();
-		} else {
-			els.lineups.append(els.lockRow);
-		}
+		// Lock is on the yellow pill at the foot of the screen (7 Dec); it was
+		// a button moved under the table being set up
+		els.lockBtn.hidden = !managing;
+		if (managing) showLockCount();
 	}
 
 	// Scorecard · Stats (UV, 18 Nov; it replaced the scorecard at the foot of
@@ -745,6 +780,22 @@
 		return heads;
 	}
 
+	// A position as a square (7 Dec: "positions as squares"): its letter and
+	// number in a small square, green where somebody is in it, a grey outline
+	// where nobody is, grey for a reserve
+	function posSquare(text, state) {
+		return node('span', 'tc-sq is-' + state, text);
+	}
+	// A team's positions as the squares meter (parts/squares.js), over its
+	// table: green a position with somebody in, a green outline one still
+	// empty, a grey outline each reserve; the words under it say the same
+	function positionsMeter(filled, n, reserves, words) {
+		return TDCSquares.meter({
+			groups: [{ state: 'in', count: filled }, { state: 'waiting', count: Math.max(0, n - filled) }, { state: 'free', count: reserves }],
+			words, said: words
+		});
+	}
+
 	// A table this reader cannot change, on Scorecard: one row per position
 	// (its players' positions are not known to the reader). Its picture and
 	// Player columns are hidden on Scorecard (UV, 18 Nov: the positions only),
@@ -760,7 +811,9 @@
 			const tr = node('tr', 'lu-row-sc');
 			const pic = node('td', 'sd-pic');
 			if (r) pic.append(avatar(r.player_id, r.display_name));
-			tr.append(node('td', 'sd-rank lu-ctl lu-pos', mine + p), pic,
+			const pos = node('td', 'sd-rank lu-ctl lu-pos');
+			pos.append(posSquare(mine + p, r ? 'in' : 'free'));
+			tr.append(pos, pic,
 				node('td', 'sd-name' + (r ? '' : ' lu-empty-name'), r ? r.display_name : '–'), ...scCells(side, p));
 			rows.push(tr);
 		}
@@ -850,15 +903,31 @@
 		// The state line on a table this reader cannot change (UV, 18 Nov: kept
 		// there, the only sign the other side has locked; gone from the table
 		// being set up, with the hint, for Scorecard · Stats).
+		// Its positions as squares, the state in the words under them (7 Dec;
+		// the words alone before)
+		const n = positionsOf(side);
 		if (!manage) {
-			let state;
+			let state, filled = 0;
 			if (locked[side]) {
-				const filled = theirs.filter((l) => l.player_id || l.hidden).length;
+				filled = theirs.filter((l) => l.player_id || l.hidden).length;
 				state = 'Locked: ' + filled + ' of ' + theirs.length + ' positions filled.'
 					+ (!posFor.size && theirs.some((l) => l.hidden) ? ' The order is sealed until both lineups are in.' : '');
 			} else state = 'Still choosing.';
-			box.append(node('p', 'lu-state' + (locked[side] ? ' is-locked' : ''), state));
+			const line = node('div', 'lu-state tc-meter' + (locked[side] ? ' is-locked' : ''));
+			line.append(positionsMeter(filled, Math.max(n, filled), 0, state));
+			box.append(line);
+		} else {
+			const list = orderFor(side);
+			const filled = list.slice(0, n).filter(Boolean).length, reserves = Math.max(0, list.length - n);
+			const line = node('div', 'lu-state tc-meter');
+			line.append(positionsMeter(filled, n, reserves, filled + ' of ' + n + ' positions filled' + (reserves ? ' · ' + plural(reserves, 'reserve') : '')));
+			box.append(line);
 		}
+		// Face down (7 Dec): a side whose order this reader may not read yet
+		// (tdc_match_lineup withholds it until both lock) shows a face-down
+		// row for each position, on Scorecard, which it opens on
+		const faceDown = !manage && !posFor.size;
+		box.classList.toggle('is-facedown', faceDown);
 		if (manage) {
 			box.dataset.pull = 'off';      // a drag here must not reload the page
 			if (drag) endDrag(false);      // a live update redraws the rows under it
@@ -868,17 +937,23 @@
 		// team's table on Scorecard (a captain's too, once locked) and the
 		// opposition's on Stats; anybody not in the match, the league director
 		// not setting a side included, opens both on Stats (UV, 18 Nov).
-		const shown = luView.get(side) || (side === own ? 'scorecard' : 'stats');
-		const views = node('div', 'cp-views lu-views');
-		views.setAttribute('role', 'group');
-		views.setAttribute('aria-label', 'Scorecard or stats');
-		for (const [key, label] of [['scorecard', 'Scorecard'], ['stats', 'Stats']]) {
-			const b = node('button', 'cp-view', label);
-			b.type = 'button';
-			b.dataset.luView = key;
-			b.setAttribute('aria-pressed', key === shown ? 'true' : 'false');
-			views.append(b);
-		}
+		const shown = luView.get(side) || (side === own || faceDown ? 'scorecard' : 'stats');
+		// The site's switch with an icon at each end (7 Dec; two tab pills
+		// before), its name under it
+		const views = node('div', 'tc-view lu-views');
+		const field = node('div', 'field tc-view-switch');
+		const pickId = 'lu-view-' + side;
+		const label = node('label', 'visually-hidden', 'Show ' + teamName(side) + '\'s season stats');
+		label.htmlFor = pickId;
+		const pick = node('input');
+		pick.type = 'checkbox';
+		pick.id = pickId;
+		pick.dataset.iconOn = 'podium';
+		pick.dataset.iconOff = 'grid';
+		pick.dataset.luSwitch = side;
+		pick.checked = shown === 'stats';
+		field.append(label, pick);
+		views.append(field, node('p', 'tc-view-name', shown === 'stats' ? 'Stats' : 'Scorecard'));
 		box.append(views);
 		box.dataset.view = shown;
 		// Your own team once locked (UV, 18 Nov): its Scorecard shows the
@@ -908,7 +983,9 @@
 		} else {
 			const statRows = roster.map((r) => {
 				const p = posFor.get(r.player_id);
-				const tr = playerRow(r, cols, node('td', 'sd-rank lu-ctl lu-pos lu-lead', p ? (side === 'home' ? 'H' : 'A') + p : ''));
+				const lead = node('td', 'sd-rank lu-ctl lu-pos lu-lead');
+				if (p) lead.append(posSquare((side === 'home' ? 'H' : 'A') + p, 'in'));
+				const tr = playerRow(r, cols, lead);
 				tr.classList.add('lu-row-stats');
 				return tr;
 			});
@@ -963,9 +1040,8 @@
 		const list = orderFor(side);
 		const byId = new Map(roster.map((r) => [r.player_id, r]));
 		const rows = list.map((id, i) => {
-			const pill = movePill(i, n, list.length, id ? byId.get(id).display_name : null);
 			const first = node('td', 'sd-rank lu-ctl lu-move-cell');
-			first.append(pill);
+			first.append(orderHandle(i, n, id ? byId.get(id).display_name : null));
 			const scs = scCells(side, i < n ? i + 1 : null);   // a reserve has no frames
 			if (!id) {
 				const tr = node('tr', 'lu-empty-row lu-order-row');
@@ -984,7 +1060,7 @@
 		for (const r of roster) {
 			if (list.includes(r.player_id)) continue;
 			const first = node('td', 'sd-rank lu-ctl lu-move-cell');
-			first.append(movePill(-1, n, 0, r.display_name));
+			first.append(orderHandle(-1, n, r.display_name));
 			const tr = playerRow(r, cols, first, scCells(side, null));
 			tr.dataset.key = r.player_id;
 			tr.classList.add('lu-out-row');
@@ -1005,34 +1081,23 @@
 		return rows;
 	}
 
-	// The position pill (UV, 18 Nov): the stepper's look, an up arrow on the
-	// left and a down arrow on the right, each moving the player one place in
-	// the order. The number is the position, "–" for a reserve. At = -1:
-	// somebody who cannot be moved (away or withdrawn), the pill greyed.
-	const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="100" d="M12 20V4"/><path pathLength="100" d="M5 11l7-7 7 7"/></svg>';
-	function movePill(at, n, length, name) {
-		const pill = node('span', 'tdc-stepper is-across lu-move' + (at < 0 || !name ? ' is-disabled' : ''));
-		const btn = (dir, label) => {
-			const b = node('button', 'tdc-chevron lu-move-' + dir);
-			b.type = 'button';
-			b.innerHTML = ARROW;
-			b.dataset.action = 'move-' + dir;
-			b.setAttribute('aria-label', name ? 'Move ' + name + ' ' + label : label);
-			b.addEventListener('pointerdown', (e) => { if (e.button === 0) e.preventDefault(); });   // keep focus, no selection
-			return b;
-		};
-		const up = btn('up', 'up'), down = btn('down', 'down');
-		// An arrow with nowhere to go is made invisible and switched off, not
-		// hidden: a hidden one took more room than a shown one, so pills with
-		// one arrow came out wider (UV, 18 Nov).
-		const off = (b, isOff) => { b.disabled = isOff; b.classList.toggle('is-off', isOff); if (isOff) b.setAttribute('aria-hidden', 'true'); };
-		off(up, !name || at <= 0);
-		off(down, !name || at < 0 || at >= length - 1);
-		const view = node('span', 'tdc-stepper-window');
-		view.append(node('span', 'lu-move-num' + (at >= 0 && at < n ? '' : ' is-reserve'), at >= 0 && at < n ? String(at + 1) : '–'));
-		pill.style.setProperty('--chars', String(Math.max(1, String(n).length)));
-		pill.append(up, view, down);
-		return pill;
+	// An ordered row's handle and number (7 Dec; docs/design/in-place-editing.md
+	// §2, "Ordered rows": the six dots and the number; the arrows' pill
+	// before): the row is dragged by the handle, or moved a place by its arrow
+	// keys; the number is the position in its square, "–" for a reserve.
+	// At = -1: somebody who cannot be moved (away or withdrawn), no handle.
+	function orderHandle(at, n, name) {
+		const wrap = node('span', 'tc-order');
+		const handle = node('button', 'mg-drag tc-drag');
+		handle.type = 'button';
+		handle.innerHTML = TDCFields.DRAG_DOTS;
+		handle.dataset.noDots = '';
+		handle.disabled = at < 0 || !name;
+		if (name) handle.setAttribute('aria-label', 'Move ' + name + ': drag, or the arrow keys');
+		else handle.setAttribute('aria-hidden', 'true');
+		const inPosition = at >= 0 && at < n;
+		wrap.append(handle, posSquare(inPosition ? String(at + 1) : '–', inPosition ? (name ? 'in' : 'free') : 'reserve'));
+		return wrap;
 	}
 
 	// A change to the order: drawn again in place, every row that moved
@@ -1874,9 +1939,9 @@
 	function showView() {
 		els.h2hView.hidden = playerView !== 'h2h';
 		els.sessionView.hidden = playerView !== 'session';
-		for (const b of els.playerViews.querySelectorAll('.cp-view')) {
-			b.setAttribute('aria-pressed', String(b.dataset.view === playerView));
-		}
+		// The icon switch (7 Dec): off Head to head, on By session, its name under it
+		els.viewPick.checked = playerView === 'session';
+		els.viewName.textContent = playerView === 'session' ? 'By session' : 'Head to head';
 	}
 
 	// The player in a position tonight, as a column heading: picture, name
@@ -2935,24 +3000,35 @@
 	// Nothing is sent until the lock (UV, 12 Nov). And Scorecard · Stats (UV,
 	// 18 Nov): switched in place, so the thumb slides and nothing is redrawn.
 	els.teamTables.addEventListener('click', (e) => {
-		const v = e.target.closest('button[data-lu-view]');
-		if (v) {
-			const box = v.closest('.lu-team');
-			if (drag) endDrag(false);
-			luView.set(box.dataset.side, v.dataset.luView);
-			box.dataset.view = v.dataset.luView;
-			for (const b of box.querySelectorAll('button[data-lu-view]')) b.setAttribute('aria-pressed', b === v ? 'true' : 'false');
-			return;
-		}
-		const b = e.target.closest('.lu-team.is-managing button[data-action^="move-"]');
+	});
+	// Scorecard · Stats on its icon switch (7 Dec): switched in place
+	els.teamTables.addEventListener('change', (e) => {
+		const v = e.target.closest('input[data-lu-switch]');
+		if (!v) return;
+		const box = v.closest('.lu-team');
+		if (drag) endDrag(false);
+		const view = v.checked ? 'stats' : 'scorecard';
+		luView.set(box.dataset.side, view);
+		box.dataset.view = view;
+		box.querySelector('.lu-views .tc-view-name').textContent = view === 'stats' ? 'Stats' : 'Scorecard';
+	});
+	// The handle's arrow keys (7 Dec; the arrows' taps before): up swaps a
+	// player with the one above, down with the one below
+	els.teamTables.addEventListener('keydown', (e) => {
+		if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+		const b = e.target.closest('.lu-team.is-managing .tc-drag');
 		if (!b) return;
+		e.preventDefault();
 		const id = b.closest('tr').dataset.player;
 		const list = orderFor(working).slice();
 		const i = list.indexOf(id);
-		const j = i + (b.dataset.action === 'move-up' ? -1 : 1);
+		const j = i + (e.key === 'ArrowUp' ? -1 : 1);
 		if (i < 0 || j < 0 || j >= list.length) return;
 		[list[i], list[j]] = [list[j], list[i]];
 		setOrder(list);
+		// The same player's handle keeps the keys after the redraw
+		const again = els.teamTables.querySelector('.lu-team.is-managing tr[data-player="' + id + '"] .tc-drag');
+		if (again) again.focus();
 	});
 
 	// Dragging a player through the order (UV, 18 Nov): a green line shows
@@ -3021,8 +3097,11 @@
 	els.teamTables.addEventListener('pointerdown', (e) => {
 		if (e.button !== 0 || drag) return;
 		const tr = e.target.closest('.lu-team.is-managing tr.lu-order-row[data-player]');
-		if (!tr || tr.classList.contains('lu-out-row') || e.target.closest('.lu-move')) return;
+		if (!tr || tr.classList.contains('lu-out-row')) return;
 		drag = { id: tr.dataset.player, row: tr, x: e.clientX, y: e.clientY, y0: e.clientY, pointer: e.pointerType, active: false, timer: 0 };
+		// By the handle (7 Dec, the ordered rows' six dots) the row is picked
+		// up at once, by finger or mouse; anywhere else on it, as before
+		if (e.target.closest('.tc-drag')) { e.preventDefault(); startDrag(); return; }
 		if (e.pointerType === 'mouse') e.preventDefault();   // no text selection
 		else drag.timer = setTimeout(() => { if (drag) startDrag(); }, DRAG_HOLD_MS);
 	});
@@ -3165,10 +3244,8 @@
 
 	// The view toggle. Nothing is saved to the database, so no dots
 	// (docs/systems/dots.md).
-	els.playerViews.addEventListener('click', (e) => {
-		const b = e.target.closest('.cp-view');
-		if (!b || b.dataset.view === playerView) return;
-		playerView = b.dataset.view;
+	els.viewPick.addEventListener('change', () => {
+		playerView = els.viewPick.checked ? 'session' : 'h2h';
 		try { localStorage.setItem(VIEW_KEY, playerView); } catch { /* kept for this visit only */ }
 		showView();
 	});
@@ -3257,7 +3334,11 @@
 	}
 
 	// ─── Start ───
-	TDCLoader.hold((async () => {
+	// Called by the match page once it has read the match and found two teams
+	// (match.js, loadMatch; 7 Dec): the card's part of the page is shown and
+	// read. Once only.
+	let started = false;
+	const start = () => { if (started) return null; started = true; els.root.hidden = false; return TDCLoader.hold((async () => {
 		const session = await TDC.requireSession(AREA);
 		if (!session) return;
 
@@ -3321,5 +3402,6 @@
 
 		await loadAll();
 		startLive();
-	})(), 'Team card');
+	})(), 'Team card'); };
+	window.TDCTeamCard = { start };
 })();
