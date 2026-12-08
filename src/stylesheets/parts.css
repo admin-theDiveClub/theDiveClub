@@ -270,6 +270,7 @@
 .mg-card-qr svg { display: block; width: 100%; height: 100%; }
 /* Under the code, the tournament on a TV (UV, 7 Dec; competition.js, qrCard):
    the TV page's link as a button the code's width, what it is for under it */
+:is(.tdc-card, .cc) button.mg-card-qr-share,
 :is(.tdc-card, .cc) a.mg-card-qr-tv { display: flex; justify-content: center; width: min(100%, 22rem); box-sizing: border-box; margin: var(--space-4) auto 0; text-decoration: none; }
 .cc .mg-card-qr-said { margin: var(--space-2) auto 0; max-width: 22rem; text-align: center; }
 /* Create Event's pop-up cards (/sandbox/manage/create/, sandbox-create.js; UV,
@@ -1378,40 +1379,8 @@
    screen's sections and the message pill. Each on a page's own card or a
    pop-up card alike (:is(.tdc-card, .cc)), in both themes (tokens only). */
 
-/* The message pill (new-ui.md §3.10; parts/common.js, TDCParts.message; UV,
-   30 Nov, on the match page, whose match.css held it as .mv-msg until 7 Dec):
-   what the page has to tell the player, on a raised pill, its words in
-   yellow. Solid, so it never mixes with what is under it. Fades out when
-   there is nothing to say. Where it sits is its page's. */
-.mg-msg {
-	box-sizing: border-box;
-	width: max-content;
-	max-width: 100%;
-	display: grid;
-	justify-items: center;
-	gap: var(--space-1);
-	padding: var(--space-2) var(--space-4);
-	border-radius: var(--radius-pill);
-	background: var(--bg-base);
-	box-shadow: var(--nm-raised-small);
-	color: var(--color-warning);
-	text-align: center;
-	opacity: 0;
-	visibility: hidden;
-	pointer-events: none;
-	transition: opacity var(--control-reveal) ease, visibility 0s linear var(--control-reveal);
-}
-.mg-msg[data-shown] { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity var(--control-reveal) ease, visibility 0s; }
-.mg-msg-q { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.25; }
-.mg-msg-hint { margin: 0; font-size: 0.8rem; line-height: 1.3; color: var(--text-muted); }
-/* On a page's own card a paragraph has a gap under it (forms.css, .tdc-card p),
-   which opened the pill up (7 Dec, found on the tournament page): none here */
-.mg-msg > .mg-msg-q,
-.mg-msg > .mg-msg-hint { margin: 0; }
-.mg-msg-q:empty,
-.mg-msg-hint:empty,
-.mg-msg-row:empty { display: none; }
-.mg-msg-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+/* The message pill (TDCParts.message) is styled in design.css since 8 Dec:
+   the site's shell says its notices on it, so every page has it. */
 
 /* Squares (new-ui.md §3.1, §3.2; parts/squares.js): a count drawn as squares,
    one a place, in a row that wraps. Green filled: in; a green outline:
@@ -1983,3 +1952,69 @@
 .mg-account-country { margin-top: var(--space-4); }
 .mg-account-country[hidden] { display: none; }
 .mg-account .hint { margin-top: var(--space-2); }
+/* ---------- The one list of leagues and tournaments (/competitions/; 8 Dec,
+   docs/design/new-ui.md §6; scripts/competitions.js) ----------
+   Small banners (.mg-small, above), each with its places as squares on its
+   last line; over them the search, the racks as picture choices, a switch
+   for singles or teams and Active only. The page has no card round it
+   (.mg-page), so it keeps its own side room. */
+.tdc-card.mg-page.cl-page { padding-left: var(--space-3); padding-right: var(--space-3); }
+.cl-find { display: flex; flex-direction: column; gap: var(--space-4); margin: 0 0 var(--space-5); }
+.cl-find > .field { margin: 0; }
+.cl-racks { grid-auto-columns: minmax(0, 6.5rem); }
+.cl-racks .mg-rack { width: 3rem; }
+.cl-switches { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--space-4) var(--space-6); }
+.cl-switches .mg-stops { margin: 0; }
+.cl-switches > .field.cl-active { display: flex; flex-direction: column-reverse; align-items: center; gap: var(--space-2); margin: 0; }
+.cl-switches > .field.cl-active > label { margin: 0; font-weight: 600; }
+.cl-msg { margin: 0 auto var(--space-5); }
+.cl-msg[hidden] { display: none; }
+.cl-section + .cl-section { margin-top: var(--space-6); }
+.cl-count { font-family: var(--font-body); font-size: 0.85rem; font-weight: 400; }
+.cl-list > .cl-none { grid-column: 1 / -1; margin: 0; }
+.cl-banner { align-items: flex-start; }
+.cl-banner .cl-me { color: var(--text-primary); font-weight: 600; }
+.cl-banner .cl-me.is-asked { color: var(--color-warning); }
+.cl-banner .cl-places { --sq: 0.6rem; --sq-gap: 0.2rem; margin-top: var(--space-1); }
+.cl-banner .cl-places .mg-sq-row { justify-content: flex-start; }
+.cl-banner .cl-places .mg-sq-words { margin-top: 0.2rem; font-size: 0.8rem; text-align: left; }
+.cl-run { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
+.cl-run > .btn-link { flex: 1 1 12rem; margin: 0; }
+
+/* ---------- A match as a row in its state's colour (TDCParts.matchRow; 8 Dec,
+   new-ui.md §10 MT22 and HM1; ui-list 19) ----------
+   Who in the state's colour (grey not started, yellow playing or waiting on
+   you, green finished, red abandoned or disputed), what else is said a line
+   each, the score large at its end. A list of them (.mg-match-rows) is one
+   outlined box with a hairline between the rows. */
+.mg-match-rows { margin: 0; padding: 0 var(--space-3); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
+.mg-match-rows:empty { display: none; }
+.mg-match-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--border-color); color: var(--text-primary); text-decoration: none; }
+.mg-match-row:last-child { border-bottom: 0; }
+a.mg-match-row:hover,
+a.mg-match-row:focus-visible { background: var(--hover-wash); outline: none; }
+.mg-match-row-pic { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; }
+.mg-match-row-words { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; text-align: left; }
+.mg-match-row-name { font-weight: 700; overflow-wrap: anywhere; color: var(--text-muted); }
+.mg-match-row.is-in_progress .mg-match-row-name,
+.mg-match-row.is-asked .mg-match-row-name { color: var(--color-warning); }
+.mg-match-row.is-complete .mg-match-row-name { color: var(--color-primary); }
+.mg-match-row.is-abandoned .mg-match-row-name,
+.mg-match-row.is-disputed .mg-match-row-name { color: var(--color-error); }
+.mg-match-row-line { font-size: 0.85rem; line-height: 1.35; color: var(--text-muted); overflow-wrap: anywhere; }
+.mg-match-row-line.is-asked { color: var(--color-warning); font-weight: 600; }
+.mg-match-row-score { flex: none; font-family: var(--font-display); font-size: 1.6rem; line-height: 1.32; white-space: nowrap; }
+.mg-match-row-score .is-won { color: var(--color-primary); }
+.mg-match-row-score .is-quiet { color: var(--text-muted); }
+.mg-match-row-colon { display: inline-block; margin: 0 0.25em; }
+/* My Matches (/matches/; scripts/matches.js): the switch over the list, New
+   Match under it */
+.mm-page .mg-stops { margin-bottom: var(--space-4); }
+.mm-new { display: flex; justify-content: center; margin-top: var(--space-5); }
+.mm-new > .btn-link { flex: 0 1 18rem; margin: 0; }
+.mm-none { margin: var(--space-4) 0; text-align: center; }
+/* Your matches tonight (/competition/my-match/; scripts/competition-my-match.js):
+   the league's name and its details under the heading (UV, 30 Nov) */
+.mm-league { margin: 0; font-weight: 600; text-align: center; }
+.mm-details { margin: 2px 0 var(--space-4); color: var(--text-muted); font-size: 0.8rem; line-height: 1.3; text-align: center; }
+.mm-league:empty, .mm-details:empty { display: none; }

@@ -1,7 +1,7 @@
 ---
 layout: layout.html
-title: Tournament on a TV
-description: "A tournament at The Dive Club on a TV: its draw, its players, and how to get to your match."
+title: On a TV
+description: "A tournament or a league night at The Dive Club on a TV: its draw or its matches, its players, and how to get to your match."
 hideLoader: true
 hideFooter: true
 extraStyles:
@@ -20,7 +20,6 @@ extraScripts:
   - /scripts/league-standings-def.js
   - /scripts/pool-sim.js
   - /scripts/sport-icons.js
-  - /scripts/parts/common.js
   - /scripts/parts/card.js
   - /scripts/parts/fields.js
   - /scripts/parts/banner.js
@@ -55,8 +54,13 @@ extraScripts:
 	follow page of 28 Nov sets it up; UV, 7 Dec: the table under the bracket,
 	on this page only). Nothing is tapped but the Active only switch.
 
+	A league season too (8 Dec; docs/design/new-ui.md §6: one follow page for
+	both): the same side with the season's nights as squares under the tiles
+	(the night strip, tonight's chosen), and on the cloth the chosen night's
+	matches, fitted, in place of the draw.
+
 	The banner competition.js draws is kept out of sight, with the page's
-	pills and a season's nights: that script draws them whatever the page.
+	pills: that script draws them whatever the page.
 {% endcomment %}
 
 <div class="tdc-card mg-page mg-create tv" id="tv">
@@ -70,6 +74,11 @@ extraScripts:
 		<!-- The four tiles: win condition, discipline, format, team size (drawRules) -->
 		<section class="mg-step" id="mg-rules-step" aria-label="Win condition, discipline, format and team size" hidden>
 			<div class="mg-rules" id="mg-rules"></div>
+		</section>
+
+		<!-- A league season's nights as squares, tonight's chosen (drawNights; TDCTime.nightStrip). Hidden on a tournament -->
+		<section class="mg-step mg-nights-step" id="mg-nights-step" aria-label="The season's nights" hidden>
+			<div id="mg-nights"></div>
 		</section>
 
 		<!-- How to get in, or to your match: its words, the QR, the short link, the steps (competition-tv.js, drawHow) -->
@@ -104,9 +113,6 @@ extraScripts:
 	<!-- What competition.js draws that the TV does not show (see above) -->
 	<div class="mg-seen-as" id="mg-seen-as" hidden></div>
 	<div class="mg-notes" id="mg-notes" hidden></div>
-	<section class="mg-step mg-nights-step" id="mg-nights-step" aria-hidden="true" hidden>
-		<div id="mg-nights"></div>
-	</section>
 	<section class="mg-step tv-unused" id="mg-sport-step" aria-hidden="true" hidden>
 		<div class="mg-sports" id="mg-sports"></div>
 	</section>

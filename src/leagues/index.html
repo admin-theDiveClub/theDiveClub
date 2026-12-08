@@ -1,82 +1,26 @@
 ---
-layout: layout.html
 title: Leagues
-description: "Leagues you run or play in."
-extraStyles:
-  - /stylesheets/league.css
-  - /stylesheets/player-star.css
-extraScripts:
-  - /scripts/match-settings.js
-  - /scripts/league-standings-def.js
-  - /scripts/player-star.js
-  - /scripts/leagues.js
+permalink: /leagues/index.html
 ---
 {% comment %}
-	The way into a league, in the same shape as /tournaments/.
-
-	Everything comes from one call to tdc_my_leagues, which returns the league
-	seasons this account runs and the ones it is entered in, newest first.
-	A season you run opens its management page; one you play in opens the
-	season page, where you confirm your place and see your team.
+	The old leagues list, kept for links, bookmarks and the installed app's
+	shortcuts. Since 8 Dec leagues and tournaments are one list,
+	/competitions/ (docs/design/new-ui.md §6; docs/design/competitions.md
+	§11.2: every old address forwards). The old page is in git history.
 {% endcomment %}
-
-<div class="tdc-card">
-	<h1>Leagues</h1>
-
-	{% comment %}
-		A card per season (leagues.js, league.css). The line under it is only
-		for somebody in no league.
-	{% endcomment %}
-	<div class="section">
-		<p class="muted" id="intro" hidden></p>
-		<div class="league-cards" id="league-list"></div>
-	</div>
-
-	{% comment %}
-		Leagues looking for players. Only the ones whose director has listed
-		them and opened them to names appear — a league in the results that
-		nobody can join is a dead end with a name on it.
-	{% endcomment %}
-	<div class="section">
-		<h2>Search for a League</h2>
-
-		{% comment %}
-			Filtered in the database (tdc_search_leagues). The discipline and
-			status menus are filled from TDCMatchDef by leagues.js. Singles
-			finds nothing until singles leagues exist (docs/STATUS.md).
-		{% endcomment %}
-		<div class="league-search">
-			<div class="field">
-				<input type="search" id="league-search" autocomplete="off" placeholder="Name, season or venue" aria-label="Find a league">
-			</div>
-
-			<div class="league-filters">
-				<div class="field drop-joined">
-					<label for="filter-discipline">Discipline</label>
-					<select id="filter-discipline"><option value="">All</option></select>
-				</div>
-				<div class="field drop-joined">
-					<label for="filter-status">Status</label>
-					<select id="filter-status"><option value="">All</option></select>
-				</div>
-				<div class="field drop-joined">
-					<label for="filter-kind">Type</label>
-					<select id="filter-kind">
-						<option value="">All</option>
-						<option value="team">Team</option>
-						<option value="singles">Singles</option>
-					</select>
-				</div>
-			</div>
-		</div>
-
-		<div class="league-tiles scroll-x" id="open-list"></div>
-	</div>
-
-	<div class="section" id="run-league" hidden>
-		<h2>Run a league</h2>
-		<a href="/leagues/new/" class="btn-primary btn-link" id="new-league">Create a League</a>
-	</div>
-
-	<div class="status" id="list-status"></div>
-</div>
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#202020">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<!-- The light theme's bar for the moment this page shows (prefs.js does it on every other page; #f4e8d2 is the light --bg-base) -->
+	<script>try { if (localStorage.getItem('tdc.theme') === 'light') { document.querySelector('meta[name="theme-color"]').content = '#f4e8d2'; document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default'; } } catch (e) {}</script>
+	<title>Leagues — The Dive Club</title>
+	<script>location.replace('/competitions/');</script>
+</head>
+<body>
+	<p><a href="/competitions/">Leagues and tournaments are now one list.</a></p>
+</body>
+</html>

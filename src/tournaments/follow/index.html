@@ -1,63 +1,31 @@
 ---
-layout: layout.html
 title: Follow
-description: "A tournament at The Dive Club, for the screen at the venue."
-hideFooter: true
-extraStyles:
-  - /stylesheets/follow.css
-extraScripts:
-  - /scripts/match-settings.js
-  - /scripts/poster-words.js
-  - /scripts/tournament-follow.js
-  - /scripts/hero.js
+permalink: /tournaments/follow/index.html
 ---
 {% comment %}
-	The tournament follow page (UV, 28 Nov; docs/systems/tournaments.md, "The
-	follow page"): /tournaments/follow/?t=<id>. The TD puts it on a TV at the
-	venue and leaves it for the night. Signed in only; any signed-in account.
-
-	The side (left when the screen is wide, on top when it is tall): the
-	tournament's name, a square QR and the details under it. The main part
-	(right, or below): the entrants until play starts (beside the knockout's
-	empty bracket while the draw is a draft, 29 Nov), then the bracket,
-	which is the draw page itself in a frame (&tv=1). The QR opens the
-	tournament's short link (entering) until play starts, then each player's
-	own match (/tournaments/my-match/). It all changes by itself
-	(tournament-follow.js).
+	The old tournament follow page's address (UV, 28 Nov), kept for the links
+	and bookmarks on a venue's TV. Since 8 Dec it forwards to the TV page,
+	/competition/tv/?c=<tournament id> (built 7 Dec; docs/systems/
+	competition.md, "The TV page"), or to the list with no id.
 {% endcomment %}
-<div class="fw" id="follow">
-	{% comment %}
-		The side, read top to bottom from across the room (UV, 2 Dec: "Make the
-		left section of the follow page prettier ... try to communicate to
-		viewer"): the tournament's picture (its venue's when it has none) and
-		name; whether entries are open (nothing once play starts); what to do
-		(the words above the code); the code; what it does; then where and
-		when, the game, how many are playing and who runs it, each its own
-		group (tournament-follow.js, drawPicture, drawState, drawFacts;
-		follow.css, .fw-side-t). Flat, as fitSide measures the side's children.
-	{% endcomment %}
-	<section class="fw-side fw-side-t">
-		<div class="fw-tpic" id="fw-tpic"></div>
-		<h1 class="fw-name" id="fw-name"></h1>
-		<p class="fw-state" id="fw-state"></p>
-		<p class="fw-scan" id="fw-scan"></p>
-		<div class="fw-qr" id="fw-qr" aria-hidden="true"></div>
-		<p class="fw-link" id="fw-link"></p>
-		<div class="fw-facts" id="fw-facts"></div>
-	</section>
-	<section class="fw-main" id="fw-main">
-		{% comment %}
-			The home page's pool table, playing, as the main part's ground (UV,
-			29 Nov; scripts/hero.js, set up as on the home page): the table
-			under the entrants and the bracket, the balls over them.
-		{% endcomment %}
-		<div class="hero-stage fw-hero" id="hero-stage" data-logo="off" data-markings="off" data-margin="0.5" data-balls="fw-balls" aria-hidden="true"></div>
-		<div class="fw-entrants" id="fw-entrants"></div>
-		<iframe class="fw-bracket" id="fw-bracket" title="The draw" hidden></iframe>
-		<div class="fw-balls" id="fw-balls" aria-hidden="true"></div>
-	</section>
-	<div class="status fw-status" id="page-status"></div>
-	<div class="fw-clock" id="fw-clock" aria-hidden="true">
-		<svg viewBox="0 0 24 24"><circle class="fw-clock-face" cx="12" cy="12" r="10"/><circle class="fw-clock-sweep" cx="12" cy="12" r="10" pathLength="100"/><line class="fw-clock-hand" x1="12" y1="12" x2="12" y2="5"/></svg>
-	</div>
-</div>
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#202020">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<!-- The light theme's bar for the moment this page shows (prefs.js does it on every other page; #f4e8d2 is the light --bg-base) -->
+	<script>try { if (localStorage.getItem('tdc.theme') === 'light') { document.querySelector('meta[name="theme-color"]').content = '#f4e8d2'; document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default'; } } catch (e) {}</script>
+	<title>Follow — The Dive Club</title>
+	<script>
+		(() => {
+			const id = new URLSearchParams(location.search).get('t');
+			location.replace(id ? '/competition/tv/?c=' + encodeURIComponent(id) : '/competitions/');
+		})();
+	</script>
+</head>
+<body>
+	<p><a href="/competitions/">The tournament’s TV page has moved.</a></p>
+</body>
+</html>

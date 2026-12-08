@@ -10,7 +10,6 @@ extraStyles:
 extraScripts:
   - /scripts/match-settings.js
   - /scripts/player-star.js
-  - /scripts/parts/common.js
   - /scripts/parts/card.js
   - /scripts/parts/squares.js
   - /scripts/player.js
@@ -102,10 +101,8 @@ extraScripts:
 
 		<!-- One sunken pill (UV, 19 Nov): the tabs along its top, the chosen tab's content inside it. -->
 			<div class="pp-tabs">
-			<div class="cp-views pp-views" id="pp-views" role="group" aria-label="Show">
-			<button type="button" class="cp-view" data-tab="cmp" aria-pressed="false">Compare</button>
-			<button type="button" class="cp-view" data-tab="profile" aria-pressed="true">Profile</button>
-		</div>
+			<!-- Compare or Profile: an icon switch since 8 Dec (player.js; TDCParts.stops; new-ui.md §10 SN11) -->
+			<div class="pp-views" id="pp-views"></div>
 
 		<div id="pp-tab-profile">
 			<!-- The player star sits above Leagues (UV, 20 Nov; UV 19 Nov; docs/design/player-star.md),

@@ -17,13 +17,4 @@
 .si button.link { font-family: inherit; cursor: pointer; }
 
 /* Closed without signing in, where the page needs it (TDC.requireSession): one line at the top. */
-.tdc-signed-out {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: var(--space-3);
-	flex-wrap: wrap;
-	margin: var(--space-4) auto;
-	color: var(--text-muted);
-}
-.tdc-signed-out .btn { margin: 0; }
+.tdc-signed-out { margin: var(--space-4) auto; }   /* a message pill (design.css, .mg-msg) since 8 Dec */

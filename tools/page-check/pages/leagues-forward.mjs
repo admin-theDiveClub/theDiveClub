@@ -4,7 +4,7 @@
 // so a season that is gone or not visible is said in a league's words.
 //   /leagues/season/?s=X (any tab, the Rules tab too, and &team=),
 //   /leagues/fixtures/, /leagues/manage/, /leagues/settings/   → /competition/?c=X&k=league
-//   any of them with no id, and /leagues/new/?l=<league id>     → /leagues/
+//   any of them with no id, and /leagues/new/?l=<league id>     → /competitions/
 //   /leagues/new/                                               → /competition/?new=league
 // As the director, a player and signed out, on the seed's nights league
 // (visible to the public). As the owner (the seed's account that owns a venue:
@@ -16,7 +16,7 @@
 
 const NONE = '00000000-0000-4000-8000-000000000000';
 // The new page has drawn (or said why it cannot), or the list has
-const landed = "(location.pathname === '/competition/' && (!!document.querySelector('.mg-sport.is-banner .mg-event') || /Sign in to see|no such/.test((document.getElementById('mg-status') || {}).textContent || ''))) || (location.pathname === '/leagues/' && document.readyState === 'complete')";
+const landed = "(location.pathname === '/competition/' && (!!document.querySelector('.mg-sport.is-banner .mg-event') || /Sign in to see|no such/.test((document.getElementById('mg-status') || {}).textContent || ''))) || (location.pathname === '/competitions/' && document.readyState === 'complete')";
 // Waits for the forward to arrive (a goto waits for the old address alone): the address, then the page drawn
 const at = (want) => '(async () => { const here = () => location.pathname + location.search.replace(/[?&]db=local/, ""); const t = Date.now(); while (Date.now() - t < 12000) { if (here() === ' + JSON.stringify(want) + ' && (' + landed + ')) return null; await new Promise((r) => setTimeout(r, 150)); } return "landed on " + location.href; })()';
 const said = '(document.getElementById("mg-status") || {}).textContent || ""';
@@ -49,8 +49,8 @@ const forwards = (seed, visitor) => {
 	];
 	for (const [name, path] of old) steps.push({ name: name + ': the old address', goto: path }, { name: name + ': forwarded with the id', eval: at(to) },
 		{ name: name + ': the league’s page shown', eval: '/Page check nights/.test((document.querySelector(".mg-details .mg-event") || {}).textContent || "") ? null : "the page says " + ' + said });
-	for (const page of ['season', 'fixtures', 'manage', 'settings']) steps.push({ name: '/leagues/' + page + '/ with no id', goto: '/leagues/' + page + '/' }, { name: '/leagues/' + page + '/ with no id: the list', eval: at('/leagues/') });
-	steps.push({ name: 'a further season’s old address', goto: '/leagues/new/?l=' + seed.nights_league_id }, { name: 'a further season: the list', eval: at('/leagues/') });
+	for (const page of ['season', 'fixtures', 'manage', 'settings']) steps.push({ name: '/leagues/' + page + '/ with no id', goto: '/leagues/' + page + '/' }, { name: '/leagues/' + page + '/ with no id: the list', eval: at('/competitions/') });
+	steps.push({ name: 'a further season’s old address', goto: '/leagues/new/?l=' + seed.nights_league_id }, { name: 'a further season: the list', eval: at('/competitions/') });
 	// A season that is not there, through an old address: a league's words
 	steps.push({ name: 'an old address, a season that is gone', goto: '/leagues/season/?s=' + NONE });
 	steps.push(visitor === 'signed-out'

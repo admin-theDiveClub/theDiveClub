@@ -1,0 +1,31 @@
+---
+layout: layout.html
+title: Your match
+description: "Your match in a tournament or a league night at The Dive Club."
+hideFooter: true
+extraStyles:
+  - /stylesheets/parts.css
+extraScripts:
+  - /scripts/competition-my-match.js
+---
+{% comment %}
+	Where the TV page's QR sends a player (docs/systems/competition.md, "The TV
+	page"): /competition/my-match/?c=<id>, one page for a tournament and a
+	league season (8 Dec; docs/design/new-ui.md §6). The old addresses,
+	/tournaments/my-match/?t= and /leagues/my-matches/?s=, forward here.
+
+	A tournament: nothing to show of its own, the dots, then the scanner's
+	match being played or waiting for them, or the tournament's page (signed
+	out or not on the draw: on Rounds). A league season: signed out, the
+	sign-in card; then the signed-in player's matches tonight, each a row in
+	its state's colour opening its match (singles) or scorecard (teams); not in
+	the league, its page (competition-my-match.js).
+{% endcomment %}
+<div class="tdc-card wide mg-page mm-page">
+	<h1 id="mm-head">Your match</h1>
+	<p class="mm-league" id="mm-league"></p>
+	<p class="mm-details" id="mm-details"></p>
+	<div class="mg-match-rows" id="mm-list"></div>
+	<p class="muted mm-none" id="mm-none" hidden></p>
+	<div class="status" id="page-status" role="status"></div>
+</div>

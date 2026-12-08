@@ -18,7 +18,6 @@ extraScripts:
   - /scripts/league-standings-def.js
   - /scripts/pool-sim.js
   - /scripts/sport-icons.js
-  - /scripts/parts/common.js
   - /scripts/parts/card.js
   - /scripts/parts/fields.js
   - /scripts/parts/banner.js
@@ -47,9 +46,10 @@ extraScripts:
 	nothing on it is wired to the database. The parts are listed in
 	docs/design/in-place-editing.md §2.
 
-	Every other element set on the site, not yet in the new design, is on
-	/sandbox/outstanding/; as each is redesigned it moves here and leaves there
-	(UV, 4 Dec).
+	What is still to be designed or built is on /sandbox/outstanding/ (16 sets
+	since P8 emptied it, 8 Dec); the parts the new design keeps as they are
+	have a page of their own, /sandbox/kept/, linked at the foot of this one
+	(docs/design/new-ui.md §10).
 
 	Under the create page's boxes, the parts made for the new UI across the
 	site (docs/design/new-ui.md §3; 7 Dec), each in a card of its own with
@@ -98,5 +98,11 @@ extraScripts:
 	<section class="mg-step" id="mg-parts-step" aria-label="The new parts">
 		<div class="status" id="mg-parts-status" role="status"></div>
 		<div class="mg-parts" id="mg-parts"></div>
+	</section>
+
+	<!-- The rest of the sandbox (8 Dec): the parts the new design keeps as they
+	     are, and what is still to be designed or built -->
+	<section class="mg-step" id="mg-more-step" aria-label="More of the sandbox">
+		<div class="mg-small-grid" id="mg-more"></div>
 	</section>
 </div>

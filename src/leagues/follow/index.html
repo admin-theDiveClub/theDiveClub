@@ -1,44 +1,32 @@
 ---
-layout: layout.html
 title: Follow
-description: "Tonight's league matches at The Dive Club, for the screen at the venue."
-hideFooter: true
-extraStyles:
-  - /stylesheets/follow.css
-extraScripts:
-  - /scripts/league-sessions.js
-  - /scripts/league-follow.js
-  - /scripts/hero.js
+permalink: /leagues/follow/index.html
 ---
 {% comment %}
-	The league follow page (UV, 30 Nov; docs/systems/leagues.md, "The league
-	follow page"): /leagues/follow/?s=<league season id>. Whoever runs the
-	league puts it on a TV at the venue and leaves it for the night. Signed in
-	only; any signed-in account. Built from the tournament follow page: the
-	same layout, stylesheet and pool table.
-
-	The side (left when the screen is wide, on top when it is tall): the
-	league's name, the season and tonight's date, a square QR to each
-	player's matches tonight (/leagues/my-matches/) and numbered steps. The
-	main part: tonight's matches, split by session as on the fixtures page,
-	each with its state and live score. It all changes by itself
-	(league-follow.js).
+	The old league follow page's address (UV, 30 Nov), kept for the links and
+	bookmarks on a venue's TV. Since 8 Dec it forwards to the one TV page,
+	/competition/tv/?c=<season id> (docs/design/new-ui.md §6: one follow page
+	for both; docs/systems/competition.md, "The TV page"), or to the list
+	with no id.
 {% endcomment %}
-<div class="fw" id="follow">
-	<section class="fw-side">
-		<h1 class="fw-name" id="fw-name"></h1>
-		<p class="fw-link" id="fw-when"></p>
-		<div class="fw-qr" id="fw-qr" aria-hidden="true"></div>
-		<p class="fw-scan">Scan for your match</p>
-		<ol class="fw-steps" id="fw-steps"></ol>
-	</section>
-	<section class="fw-main" id="fw-main">
-		<div class="hero-stage fw-hero" id="hero-stage" data-logo="off" data-markings="off" data-margin="0.5" data-balls="fw-balls" aria-hidden="true"></div>
-		<div class="fw-entrants fw-night" id="fw-night"></div>
-		<div class="fw-balls" id="fw-balls" aria-hidden="true"></div>
-	</section>
-	<div class="status fw-status" id="page-status"></div>
-	<div class="fw-clock" id="fw-clock" aria-hidden="true">
-		<svg viewBox="0 0 24 24"><circle class="fw-clock-face" cx="12" cy="12" r="10"/><circle class="fw-clock-sweep" cx="12" cy="12" r="10" pathLength="100"/><line class="fw-clock-hand" x1="12" y1="12" x2="12" y2="5"/></svg>
-	</div>
-</div>
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#202020">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<!-- The light theme's bar for the moment this page shows (prefs.js does it on every other page; #f4e8d2 is the light --bg-base) -->
+	<script>try { if (localStorage.getItem('tdc.theme') === 'light') { document.querySelector('meta[name="theme-color"]').content = '#f4e8d2'; document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default'; } } catch (e) {}</script>
+	<title>Follow — The Dive Club</title>
+	<script>
+		(() => {
+			const id = new URLSearchParams(location.search).get('s');
+			location.replace(id ? '/competition/tv/?c=' + encodeURIComponent(id) : '/competitions/');
+		})();
+	</script>
+</head>
+<body>
+	<p><a href="/competitions/">The league’s TV page has moved.</a></p>
+</body>
+</html>

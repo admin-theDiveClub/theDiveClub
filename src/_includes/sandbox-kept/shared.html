@@ -1,0 +1,543 @@
+<!--
+	The kept parts' page's part for the site's shell, the shared parts, the shop and
+	its cards, and the staff pages (src/sandbox/kept/index.html includes it).
+	Each set is copied from the code that draws it today, with made-up content.
+
+	A set's view is a .tdc-card where its own page holds it inside the page's card.
+	A plain .os-view is a set that lies outside any card on its page: the nav, its
+	menus and strips, the footer, the cart bar, and every card over the page (.cc,
+	appended to <body> by its script).
+-->
+
+<!-- SN1: src/_includes/nav.html (the bar); scripts/nav.js makeRing, showNavAvatar and the peek tab (peekTab); stylesheets/nav.css -->
+<section class="os-set" id="os-SN1" aria-labelledby="os-SN1-name">
+	<header class="os-head">
+		<span class="os-code">SN1</span>
+		<h2 class="os-name" id="os-SN1-name">Nav bar</h2>
+		<p class="os-where">Every page</p>
+	</header>
+	<div class="os-view">
+		<!-- Signed out: the menu and the account as icons -->
+		<nav class="site-nav">
+			<button class="nav-menu-toggle" aria-label="Open menu" aria-expanded="false">
+				<span class="tdc-ring nav-ring" data-os-fill="ring" data-os-text="menu"></span>
+				<span class="nav-notify-pip" hidden></span>
+			</button>
+			<a href="/" class="nav-logo">
+				<img class="for-dark" src="/resources/branding/icon-primary.svg" alt="The Dive Club">
+				<img class="for-light" src="/resources/branding/logo-mark-light.svg" alt="The Dive Club">
+			</a>
+			<div class="nav-right">
+				<span class="nav-offline" hidden role="status">
+					<span class="nav-offline-pip" aria-hidden="true"></span>Offline
+				</span>
+				<button class="nav-profile" aria-label="Account" aria-expanded="false">
+					<span class="tdc-ring nav-ring" data-os-fill="ring" data-os-text="user"></span>
+					<span class="nav-initials" aria-hidden="true" hidden></span>
+					<span class="nav-avatar-wrap"><img class="nav-avatar" alt="" hidden></span>
+				</button>
+			</div>
+		</nav>
+		<!-- Signed in with no picture (the initials), something unread (the pip), offline -->
+		<nav class="site-nav">
+			<button class="nav-menu-toggle" aria-label="Open menu" aria-expanded="false">
+				<span class="tdc-ring nav-ring" data-os-fill="ring" data-os-text="menu"></span>
+				<span class="nav-notify-pip"></span>
+			</button>
+			<a href="/" class="nav-logo">
+				<img class="for-dark" src="/resources/branding/icon-primary.svg" alt="The Dive Club">
+				<img class="for-light" src="/resources/branding/logo-mark-light.svg" alt="The Dive Club">
+			</a>
+			<div class="nav-right">
+				<span class="nav-offline" role="status">
+					<span class="nav-offline-pip" aria-hidden="true"></span>Offline
+				</span>
+				<button class="nav-profile" aria-label="Account" aria-expanded="false">
+					<span class="tdc-ring nav-ring" hidden></span>
+					<span class="nav-initials" aria-hidden="true">TM</span>
+					<span class="nav-avatar-wrap"><img class="nav-avatar" alt="" hidden></span>
+				</button>
+			</div>
+		</nav>
+		<!-- The tab left at the top while the bar is out of the way -->
+		<button type="button" class="nav-peek" aria-label="Show the menu bar"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M5 3l7 6 7-6"/></svg></button>
+	</div>
+</section>
+
+<!-- SN2: src/_includes/nav.html (.nav-menu, the menu links from _data/navLinks.json); scripts/nav.js notifyRow, notifyWhen; stylesheets/nav.css. In the installed app (Reload shown, Get the app gone), the tray open -->
+<section class="os-set" id="os-SN2" aria-labelledby="os-SN2-name">
+	<header class="os-head">
+		<span class="os-code">SN2</span>
+		<h2 class="os-name" id="os-SN2-name">Side menu and notifications</h2>
+		<p class="os-where">Every page</p>
+	</header>
+	<div class="os-view">
+		<div class="nav-menu open">
+			<div class="nav-notify-wrap">
+				<button type="button" class="nav-menu-row nav-notify" aria-expanded="true">
+					<span class="nav-menu-icon">
+						<span class="tdc-ring nav-ring" data-os-fill="ring" data-os-text="bell"></span>
+						<span class="nav-notify-pip"></span>
+					</span>
+					<span>Notifications</span>
+				</button>
+				<div class="nav-notify-tray open" role="region" aria-label="Notifications">
+					<div class="nav-notify-list">
+						<div class="nav-notify-item">
+							<a class="nav-notify-main" href="/match/">
+								<span class="nav-notify-title">Scorecard to check</span>
+								<span class="nav-notify-body">Aisha Patel submitted 5 – 3. Tap to agree or say what is wrong.</span>
+								<span class="nav-notify-when">12 min ago</span>
+							</a>
+							<button type="button" class="nav-notify-clear" aria-label="Clear: Scorecard to check">×</button>
+						</div>
+						<div class="nav-notify-item seen">
+							<a class="nav-notify-main" href="/match/">
+								<span class="nav-notify-title">Scorecard agreed</span>
+								<span class="nav-notify-body">Liam van Wyk agreed the card. 4 – 5 is settled.</span>
+								<span class="nav-notify-when">Yesterday</span>
+							</a>
+							<button type="button" class="nav-notify-clear" aria-label="Clear: Scorecard agreed">×</button>
+						</div>
+					</div>
+					<div class="nav-notify-empty" hidden>Nothing yet.</div>
+					<button type="button" class="nav-notify-clear-all">Clear all</button>
+				</div>
+			</div>
+			<ul>
+				<li><a href="/">Home</a></li>
+				<li><a href="/matches/">My Matches</a></li>
+				<li><a href="/tournaments/">Tournaments</a></li>
+				<li><a href="/leagues/">Leagues</a></li>
+				<li><a href="/venues/">Affiliate Clubs</a></li>
+				<li><a href="/players/">Players</a></li>
+				<li><a href="/shop/">Shop</a></li>
+			</ul>
+			<button type="button" class="nav-menu-row nav-scan">
+				<span class="nav-menu-icon"><span class="tdc-ring nav-ring" data-os-fill="ring" data-os-text="scan"></span></span>
+				<span>Scan a code</span>
+			</button>
+			<button type="button" class="nav-menu-row nav-howto" hidden>
+				<span class="nav-menu-icon"><span class="tdc-ring nav-ring"></span></span>
+				<span>How to score</span>
+			</button>
+			<a class="nav-menu-row nav-get-app-row" href="/install/" hidden>
+				<span class="nav-menu-icon"><span class="tdc-ring nav-ring"></span></span>
+				<span>Get the app</span>
+			</a>
+			<button type="button" class="nav-menu-row nav-reload">
+				<span class="nav-menu-icon"><span class="tdc-ring nav-ring" data-os-fill="ring" data-os-text="reload"></span></span>
+				<span>Reload</span>
+			</button>
+		</div>
+	</div>
+</section>
+
+<!-- SN4: scripts/nav.js drawActive (nothing going on: .nav-account-empty and three rows), menuRow; stylesheets/nav.css -->
+<section class="os-set" id="os-SN4" aria-labelledby="os-SN4-name">
+	<header class="os-head">
+		<span class="os-code">SN4</span>
+		<h2 class="os-name" id="os-SN4-name">Profile menu with nothing going on</h2>
+		<p class="os-where">Every page, signed in</p>
+	</header>
+	<div class="os-view">
+		<div class="nav-account-middle">
+			<span class="nav-account-dots" aria-hidden="true"></span>
+			<div>
+				<p class="nav-account-empty">You are not in anything right now.</p>
+				<section class="nav-account-section">
+					<a class="nav-account-row" href="/matches/new/">
+						<span class="nav-account-row-name">Start a match</span>
+						<span class="nav-account-row-line"></span>
+					</a>
+					<a class="nav-account-row" href="/leagues/">
+						<span class="nav-account-row-name">Find a league</span>
+						<span class="nav-account-row-line"></span>
+					</a>
+					<a class="nav-account-row" href="/tournaments/">
+						<span class="nav-account-row-name">Find a tournament</span>
+						<span class="nav-account-row-line"></span>
+					</a>
+				</section>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- SN7: src/_includes/footer.html (.site-partners, list from _data/partners.json); scripts/partners.js tints each icon (--pt-tinted); stylesheets/footer.css -->
+<section class="os-set" id="os-SN7" aria-labelledby="os-SN7-name">
+	<header class="os-head">
+		<span class="os-code">SN7</span>
+		<h2 class="os-name" id="os-SN7-name">Partners band</h2>
+		<p class="os-where">Home page</p>
+	</header>
+	<div class="os-view">
+		<section class="site-partners" aria-label="Partners and sponsors">
+			<div class="pt-view">
+			<ul class="pt-list">
+				<li>
+					<span class="pt-logo" role="img" aria-label="The Dive Club (test icon)" title="The Dive Club (test icon)" data-pt-icon="/resources/partners/tdc-test.svg"></span>
+				</li>
+			</ul>
+			</div>
+		</section>
+	</div>
+</section>
+
+<!-- SN8: src/_includes/footer.html (footer.site-footer); stylesheets/footer.css -->
+<section class="os-set" id="os-SN8" aria-labelledby="os-SN8-name">
+	<header class="os-head">
+		<span class="os-code">SN8</span>
+		<h2 class="os-name" id="os-SN8-name">Footer</h2>
+		<p class="os-where">Every page but the match</p>
+	</header>
+	<div class="os-view">
+		<footer class="site-footer">
+			<div class="ft-inner">
+				<div class="ft-grid">
+					<div class="ft-brand">
+						<a href="/" class="ft-mark" aria-label="The Dive Club, home">
+							<img class="for-dark" src="/resources/branding/icon-primary.svg" alt="">
+							<img class="for-light" src="/resources/branding/logo-mark-light.svg" alt="">
+							<span class="ft-name">The Dive Club</span>
+						</a>
+						<p class="ft-tag">A pool lounge in Lonehill. Leagues, tournaments and social nights on the felt.</p>
+						<ul class="ft-social" aria-label="The Dive Club elsewhere">
+							<li><a aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.2" fill="currentColor"/></svg></a></li>
+							<li><a aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.6h2.6l.4-3h-3V8.5c0-.9.3-1.5 1.6-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.9v3h2.6V21z"/></svg></a></li>
+							<li><a aria-label="TikTok" title="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.3 3c.3 2.2 1.6 3.6 3.7 3.8v3c-1.4 0-2.7-.4-3.7-1.1v6.1a5.4 5.4 0 1 1-5.4-5.4h.6v3.1a2.4 2.4 0 1 0 1.7 2.3V3z"/></svg></a></li>
+							<li><a aria-label="WhatsApp" title="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4.2 19.8l1.1-3.9A8.2 8.2 0 1 1 8.4 19z"/><path fill="currentColor" d="M9.3 7.6c.2 0 .4 0 .5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.6c.6 1.2 1.6 2.1 2.8 2.7l.6-.6c.2-.2.4-.2.6-.1l1.6.8c.2.1.3.3.3.5 0 .9-.8 1.7-1.8 1.7-2.9-.1-6-3.1-6.1-6.1 0-1 .7-1.9 1.4-2.1z"/></svg></a></li>
+						</ul>
+					</div>
+
+					<div class="ft-visit">
+						<h2>Visit</h2>
+						<address>C5, The Gantry<br>Lonehill, Fourways<br>Johannesburg</address>
+						<p class="ft-hours">Opening soon</p>
+					</div>
+
+					<nav aria-label="Play">
+						<h2>Play</h2>
+						<ul>
+							<li><a href="/leagues/">Leagues</a></li>
+							<li><a href="/tournaments/">Tournaments</a></li>
+							<li><a href="/matches/">My matches</a></li>
+						</ul>
+					</nav>
+
+					<nav aria-label="The club">
+						<h2>The club</h2>
+						<ul>
+							<li><a href="/shop/">Shop</a></li>
+							<li><a href="/about/">About</a></li>
+							<li><a href="/contact/">Contact</a></li>
+							<li><a href="/install/">Get the app</a></li>
+						</ul>
+					</nav>
+				</div>
+
+				<div class="ft-base">
+					<span>© 2026 The Dive Club</span>
+					<ul>
+						<li><a href="/privacypolicy.html">Privacy</a></li>
+						<li><a href="/termsofservice.html">Terms</a></li>
+						<li><a href="/refunds/">Refunds</a></li>
+						<li><a href="/delivery/">Delivery</a></li>
+					</ul>
+				</div>
+			</div>
+		</footer>
+	</div>
+</section>
+
+<!-- SN13: scripts/match-new.js renderSettings (one details.set-group per TDCMatchDef GROUPS); tdc-controls.js folds them; stylesheets/design.css .set-group -->
+<section class="os-set" id="os-SN13" aria-labelledby="os-SN13-name">
+	<header class="os-head">
+		<span class="os-code">SN13</span>
+		<h2 class="os-name" id="os-SN13-name">Folding groups</h2>
+		<p class="os-where">New match, the team card, fixtures, league settings</p>
+	</header>
+	<div class="os-view tdc-card">
+		<details class="set-group" data-group="Match settings"><summary>Match settings</summary></details>
+		<details class="set-group" data-group="Timing"><summary>Timing</summary></details>
+		<details class="set-group" data-group="Officials and approval"><summary>Officials and approval</summary></details>
+	</div>
+</section>
+
+<!-- SH2: src/shop/index.html (.shop-foot, the policies from its front matter); stylesheets/shop.css .shop-policies over league.css .lr-doc, .lr-section -->
+<section class="os-set" id="os-SH2" aria-labelledby="os-SH2-name">
+	<header class="os-head">
+		<span class="os-code">SH2</span>
+		<h2 class="os-name" id="os-SH2-name">Shop's policy links</h2>
+		<p class="os-where">/shop/</p>
+	</header>
+	<div class="os-view tdc-card">
+		<article class="lr-doc shop-foot">
+			<section class="lr-section">
+				<h2>Our policies</h2>
+				<ul class="shop-policies">
+					<li><a href="/termsofservice.html">Terms and Conditions</a></li>
+					<li><a href="/privacypolicy.html">Privacy Policy</a></li>
+					<li><a href="/refunds/">Refunds and Cancellations</a></li>
+					<li><a href="/delivery/">Delivery</a></li>
+				</ul>
+			</section>
+		</article>
+	</div>
+</section>
+
+<!-- SH3: src/shop/index.html (#shop-cartbar); scripts/shop.js drawBar; stylesheets/shop.css .shop-cartbar (fixed to the screen's foot) -->
+<section class="os-set" id="os-SH3" aria-labelledby="os-SH3-name">
+	<header class="os-head">
+		<span class="os-code">SH3</span>
+		<h2 class="os-name" id="os-SH3-name">Cart bar</h2>
+		<p class="os-where">/shop/, with something in the cart</p>
+	</header>
+	<div class="os-view">
+		<button type="button" class="shop-cartbar">
+			<span class="shop-cartbar-count">3 items</span>
+			<span class="shop-cartbar-total">· 80 credits</span>
+			<span class="shop-cartbar-go">View cart</span>
+		</button>
+	</div>
+</section>
+
+<!-- SH6: scripts/shop.js buildCart, drawCartNow, drawPayNow; the venue's mark as TDC.venueMark draws it with no picture (scripts/tdc.js venueMark, venuePin); stylesheets/shop.css and credits-card.css -->
+<section class="os-set" id="os-SH6" aria-labelledby="os-SH6-name">
+	<header class="os-head">
+		<span class="os-code">SH6</span>
+		<h2 class="os-name" id="os-SH6-name">Cart and checkout</h2>
+		<p class="os-where">/shop/</p>
+	</header>
+	<div class="os-view">
+		<dialog class="cc shop-cart" data-pull="off" open>
+			<button type="button" class="cc-grab" aria-label="Close" data-no-dots></button>
+			<div class="cc-head">
+				<h2 tabindex="-1">Your order</h2>
+				<button type="button" class="cc-icon" aria-label="Close">✕</button>
+			</div>
+			<ul class="shop-cart-lines">
+				<li class="shop-cart-line">
+					<span class="shop-pic"><span class="shop-pic-none">T</span></span>
+					<div class="shop-words"><div class="shop-name">Taom Chalk</div><div class="shop-price">60 credits · R60</div></div>
+					<button type="button" class="shop-step" aria-label="One fewer Taom Chalk">−</button>
+					<span class="shop-step-n">2</span>
+					<button type="button" class="shop-step is-plus" aria-label="One more Taom Chalk">+</button>
+				</li>
+				<li class="shop-cart-line">
+					<span class="shop-pic"><span class="shop-pic-none">C</span></span>
+					<div class="shop-words"><div class="shop-name">Coke 330 ml</div><div class="shop-price">20 credits · R20</div></div>
+					<button type="button" class="shop-step" aria-label="One fewer Coke 330 ml">−</button>
+					<span class="shop-step-n">1</span>
+					<button type="button" class="shop-step is-plus" aria-label="One more Coke 330 ml">+</button>
+				</li>
+				<li class="shop-cart-line is-off">
+					<span class="shop-pic"><span class="shop-pic-none">I</span></span>
+					<div class="shop-words"><div class="shop-name">Iced tea</div><div class="shop-price">No longer available</div></div>
+					<button type="button" class="shop-step" aria-label="Remove Iced tea">Remove</button>
+				</li>
+			</ul>
+			<section class="shop-checkout">
+				<h3 class="cc-label">Pay with</h3>
+				<button type="button" class="cc-way shop-way is-on" data-pay="credits" data-no-dots aria-pressed="true"><span>Credits</span><small>120 credits</small></button>
+				<button type="button" class="cc-way shop-way" data-pay="club" data-no-dots aria-pressed="false"><span>At the club</span><small></small></button>
+				<p class="shop-pay-said">Leaves 40 credits.</p>
+				<button type="button" class="btn btn-secondary shop-add-credits" hidden>Add credits</button>
+				<h3 class="cc-label">Collect</h3>
+				<div class="shop-collect-box">
+					<div class="shop-name"><span class="venue-mark is-pin" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width: var(--icon-line);"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" vector-effect="non-scaling-stroke"/><path d="M12 7a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5z" vector-effect="non-scaling-stroke"/></svg></span>The Dive Club</div>
+					<div class="shop-price">Café: made when you arrive. Merch: collect within 30 days.</div>
+				</div>
+			</section>
+			<div class="shop-cart-total"><span>Total</span><span class="shop-cart-sum">80 credits · R80</span></div>
+			<button type="button" class="btn btn-primary">Place order</button>
+			<div class="status"></div>
+		</dialog>
+	</div>
+</section>
+
+<!-- SH7: scripts/shop-order.js build, draw (the QR: TDCCredits.qrSvg); opened with showModal, so no .cc-grab; stylesheets/shop-order.css and credits-card.css -->
+<section class="os-set" id="os-SH7" aria-labelledby="os-SH7-name">
+	<header class="os-head">
+		<span class="os-code">SH7</span>
+		<h2 class="os-name" id="os-SH7-name">Order card</h2>
+		<p class="os-where">/shop/ after placing an order; the profile's orders</p>
+	</header>
+	<div class="os-view">
+		<dialog class="cc shop-order" data-pull="off" open>
+			<div class="cc-head">
+				<h2 tabindex="-1">Your order</h2>
+				<button type="button" class="cc-icon" aria-label="Close">✕</button>
+			</div>
+			<div class="so-top">
+				<div class="so-label">B27</div>
+				<p class="so-said">Show this when you collect</p>
+				<div class="cc-qr so-qr" role="img" aria-label="QR code for order B27" data-os-fill="qr" data-os-text="https://thediveclub.org/staff/orders/?order=6f1c2a9e-4b7d-4e2a-9c31-5d8e0b7a4f12"></div>
+			</div>
+			<ol class="so-steps" aria-label="Order status">
+				<li class="is-done">Placed</li>
+				<li class="is-done" aria-current="step">Preparing</li>
+				<li>Ready</li>
+				<li>Collected</li>
+			</ol>
+			<div class="cc-state so-state is-over" hidden>Cancelled · 80 credits back</div>
+			<div class="cc-lines so-lines">
+				<div class="cc-line"><span>Taom Chalk × 2</span><span>60</span></div>
+				<div class="cc-line"><span>Coke 330 ml</span><span>20</span></div>
+				<div class="cc-line is-total so-paid"><span>Paid · credits</span><span>80 credits</span></div>
+			</div>
+			<p class="so-collect"><span class="venue-mark is-pin" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width: var(--icon-line);"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" vector-effect="non-scaling-stroke"/><path d="M12 7a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5z" vector-effect="non-scaling-stroke"/></svg></span>The Dive Club · Café: made when you arrive. Merch: collect by Fri 11 Dec.</p>
+			<button type="button" class="btn btn-secondary" hidden>Cancel order</button>
+			<button type="button" class="btn btn-primary">Done</button>
+			<div class="status"></div>
+		</dialog>
+	</div>
+</section>
+
+<!-- SH9: scripts/credits-card.js showStep('pay'), drawCheckout, drawWho, drawReceiptTo; stylesheets/credits-card.css -->
+<section class="os-set" id="os-SH9" aria-labelledby="os-SH9-name">
+	<header class="os-head">
+		<span class="os-code">SH9</span>
+		<h2 class="os-name" id="os-SH9-name">Add credits: checkout</h2>
+		<p class="os-where">The profile menu's credits; the profile; the shop's checkout</p>
+	</header>
+	<div class="os-view">
+		<dialog class="cc" data-pull="off" open>
+			<button type="button" class="cc-grab" aria-label="Close" data-no-dots></button>
+			<div class="cc-head">
+				<button type="button" class="cc-icon" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+				<h2 tabindex="-1">Checkout</h2>
+				<button type="button" class="cc-icon" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></button>
+			</div>
+			<div class="field cc-venue" hidden><label>Venue</label><select data-control="none"></select></div>
+			<section>
+				<div class="cc-lines">
+					<div class="cc-line"><span>200 credits</span><span>R 200</span></div>
+					<div class="cc-line is-off"><span>10% off</span><span>− R 20</span></div>
+					<div class="cc-line is-total"><span>Total</span><span>R 180</span></div>
+				</div>
+				<div class="cc-who">
+					<span class="cc-who-pic">TM</span>
+					<span class="cc-who-text"><span class="cc-who-name">Thabo M</span><span class="cc-who-mail">Receipt to thabo.mokoena@example.com</span></span>
+				</div>
+				<h3 class="cc-label">Pay with</h3>
+				<div class="cc-way is-off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3z"/><path d="M3 10h18"/></svg><span>Card or Instant EFT</span><small>Coming soon</small></div>
+				<div class="cc-way is-on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6v10H3z"/><path d="M9 20v-6h6v6"/></svg><span>Pay at the club</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div>
+				<button type="button" class="btn btn-primary cc-pay-go">Get my code · R 180</button>
+			</section>
+			<div class="status"></div>
+		</dialog>
+	</div>
+</section>
+
+<!-- SH10: scripts/credits-card.js showStep('code'), showCode, drawState, drawQr (TDCCredits.qrSvg); stylesheets/credits-card.css -->
+<section class="os-set" id="os-SH10" aria-labelledby="os-SH10-name">
+	<header class="os-head">
+		<span class="os-code">SH10</span>
+		<h2 class="os-name" id="os-SH10-name">Add credits: the code to show at the bar</h2>
+		<p class="os-where">The profile menu's credits; the profile's Credits</p>
+	</header>
+	<div class="os-view">
+		<dialog class="cc" data-pull="off" open>
+			<button type="button" class="cc-grab" aria-label="Close" data-no-dots></button>
+			<div class="cc-head">
+				<button type="button" class="cc-icon" aria-label="Back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+				<h2 tabindex="-1">Pay at the club</h2>
+				<button type="button" class="cc-icon" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></button>
+			</div>
+			<div class="field cc-venue" hidden><label>Venue</label><select data-control="none"></select></div>
+			<section class="cc-code-step">
+				<p>Show this at the bar. Pay R 180, and 200 credits land here.</p>
+				<div class="cc-qr" role="img" aria-label="QR code for 7K4Q" data-os-fill="qr" data-os-text="https://thediveclub.org/staff/top-ups/?code=7K4Q"></div>
+				<div class="cc-code">7K4Q</div>
+				<div class="cc-state is-waiting">Waiting for payment</div>
+				<p class="cc-until">Until Fri 18:30 · kept in your profile under Credits</p>
+				<button type="button" class="btn btn-primary" hidden>New amount</button>
+				<button type="button" class="btn btn-secondary">Done</button>
+			</section>
+			<div class="status"></div>
+		</dialog>
+	</div>
+</section>
+
+<!-- SH11: scripts/qr-scan.js build (the camera's picture is empty here); TDC.cardOpen adds .cc-grab; stylesheets/qr-scan.css -->
+<section class="os-set" id="os-SH11" aria-labelledby="os-SH11-name">
+	<header class="os-head">
+		<span class="os-code">SH11</span>
+		<h2 class="os-name" id="os-SH11-name">QR scanner</h2>
+		<p class="os-where">The menu's Scan a code; /staff/orders/, /staff/top-ups/</p>
+	</header>
+	<div class="os-view">
+		<dialog class="cc qs" data-pull="off" open>
+			<button type="button" class="cc-grab" aria-label="Close" data-no-dots></button>
+			<div class="cc-head">
+				<h2 tabindex="-1">Scan a code</h2>
+				<button type="button" class="cc-icon" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></button>
+			</div>
+			<div class="qs-view">
+				<video muted playsinline aria-hidden="true"></video>
+				<div class="qs-frame" aria-hidden="true"></div>
+			</div>
+			<p class="muted qs-hint">Point the camera at a Dive Club QR.</p>
+			<div class="status" role="status"></div>
+		</dialog>
+	</div>
+</section>
+
+<!-- ST4: scripts/staff-orders.js buildSheet, drawSheet, drawMethod (opened with showModal, so no .cc-grab); stylesheets/staff-orders.css and credits-card.css -->
+<section class="os-set" id="os-ST4" aria-labelledby="os-ST4-name">
+	<header class="os-head">
+		<span class="os-code">ST4</span>
+		<h2 class="os-name" id="os-ST4-name">Order hand-over card</h2>
+		<p class="os-where">/staff/orders/</p>
+	</header>
+	<div class="os-view">
+		<dialog class="cc oq-sheet" data-pull="off" open>
+			<div class="cc-head">
+				<h2 tabindex="-1">Order <span class="oq-sheet-label">B25</span></h2>
+				<button type="button" class="cc-icon" aria-label="Close">✕</button>
+			</div>
+			<div class="oq-person">
+				<span class="oq-pic" aria-hidden="true">NK</span>
+				<div>
+					<div class="oq-person-name">Naledi K</div>
+					<div class="oq-person-full">Naledi <span class="tdc-surname">Khumalo</span></div>
+				</div>
+			</div>
+			<p class="oq-step is-ready">Ready · placed 3 days ago</p>
+			<div class="cc-lines oq-sheet-lines">
+				<div class="cc-line"><span>Dive Club cap</span><span>250</span></div>
+				<div class="cc-line is-total oq-club"><span>To pay</span><span>R250 · 250 credits</span></div>
+			</div>
+			<p class="oq-said" hidden></p>
+			<div class="oq-ways" role="group" aria-label="How they paid">
+				<button type="button" class="cc-way oq-way is-on" data-method="cash" data-no-dots aria-pressed="true"><span>Cash</span></button>
+				<button type="button" class="cc-way oq-way" data-method="card" data-no-dots aria-pressed="false"><span>Card</span></button>
+			</div>
+			<button type="button" class="btn btn-primary oq-main">Mark collected · R250</button>
+			<button type="button" class="btn btn-secondary oq-back">Back to Preparing</button>
+			<button type="button" class="btn btn-secondary oq-cancel">Cancel order</button>
+			<div class="status"></div>
+		</dialog>
+	</div>
+</section>
+
+<!-- ST13: src/staff/codes/index.html (#result-area); scripts/staff-codes.js the new batch (code-item, result-sub); stylesheets/forms.css #result-sub, .code-list, .code-item (and their print look) -->
+<section class="os-set" id="os-ST13" aria-labelledby="os-ST13-name">
+	<header class="os-head">
+		<span class="os-code">ST13</span>
+		<h2 class="os-name" id="os-ST13-name">Printed redeem codes</h2>
+		<p class="os-where">/staff/codes/</p>
+	</header>
+	<div class="os-view tdc-card">
+		<h2 class="no-print">New codes<span class="sub" id="result-sub"> · 3 codes · 50 credits each · Till printout, 4 Dec</span></h2>
+		<p class="hint no-print">These codes are shown once. They aren't stored anywhere as plain text, so if this list is lost, the credits it printed can no longer be redeemed.</p>
+		<div class="code-list">
+			<div class="code-item"><div class="code-value">7KQ4-M2XR-9HTD</div><div class="code-value-credits">50 credits</div></div>
+			<div class="code-item"><div class="code-value">P3WN-8CJF-L6YB</div><div class="code-value-credits">50 credits</div></div>
+			<div class="code-item"><div class="code-value">H9VE-4RKU-2MZS</div><div class="code-value-credits">50 credits</div></div>
+		</div>
+		<button type="button" class="btn-primary no-print">Print this list</button>
+		<button type="button" class="btn-secondary no-print">Generate Another Batch</button>
+	</div>
+</section>

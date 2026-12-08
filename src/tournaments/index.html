@@ -1,36 +1,26 @@
 ---
-layout: layout.html
 title: Tournaments
-description: "Tournaments you run or are entered in, and ones open for entry."
-extraScripts:
-  - /scripts/tournaments.js
+permalink: /tournaments/index.html
 ---
 {% comment %}
-	The way into a tournament, in the same shape as /matches/.
-
-	Your own come from one call to tdc_my_tournaments, which returns the
-	ones this account runs and the ones it is entered in, with the entrant
-	count counted rather than stored. Open for entry comes from
-	tdc_open_tournaments: the ones a director made visible to public that
-	this account could enter and has not (UV, 5 Nov).
+	The old tournaments list, kept for links, bookmarks and the installed app's
+	shortcuts. Since 8 Dec leagues and tournaments are one list,
+	/competitions/ (docs/design/new-ui.md §6; docs/design/competitions.md
+	§11.2: every old address forwards). The old page is in git history.
 {% endcomment %}
-
-<div class="tdc-card">
-	<h1>Tournaments</h1>
-
-	<div id="new-tournament" hidden><a href="/competition/" class="btn-primary btn-link">Create a Tournament</a></div>
-
-	<div class="section">
-		<h2>Your Tournaments</h2>
-		<p class="muted" id="intro">Tournaments you run or are entered in.</p>
-		<div id="tournament-list"></div>
-	</div>
-
-	<div class="section">
-		<h2>Open for entry</h2>
-		<p class="muted" id="open-intro">Tournaments you can enter.</p>
-		<div id="open-list"></div>
-	</div>
-
-	<div class="status" id="list-status"></div>
-</div>
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#202020">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<!-- The light theme's bar for the moment this page shows (prefs.js does it on every other page; #f4e8d2 is the light --bg-base) -->
+	<script>try { if (localStorage.getItem('tdc.theme') === 'light') { document.querySelector('meta[name="theme-color"]').content = '#f4e8d2'; document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default'; } } catch (e) {}</script>
+	<title>Tournaments — The Dive Club</title>
+	<script>location.replace('/competitions/');</script>
+</head>
+<body>
+	<p><a href="/competitions/">Leagues and tournaments are now one list.</a></p>
+</body>
+</html>

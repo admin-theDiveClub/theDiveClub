@@ -179,7 +179,13 @@ async function run(cdp, visitor, width) {
 	// Quiet: the site's own count of calls in flight (supabaseClient.js) at rest,
 	// then a moment for drawing and the cards' movement
 	const settle = async (ms = 350) => {
-		await evaluate('typeof TDCNet !== "undefined" ? TDCNet.quiet() : null');
+		// A page that moves on by itself once the database has answered (a forward
+		// that reads first, as /competition/my-match/): the browser drops the
+		// question it was being asked, so the page it lands on is asked instead
+		for (let i = 0; ; i++) {
+			try { await evaluate('typeof TDCNet !== "undefined" ? TDCNet.quiet() : null'); break; }
+			catch (e) { if (i >= 4 || !/navigated or closed/.test(String((e && e.message) || e))) throw e; await sleep(1200); }
+		}
 		await sleep(args.includes('--still') ? Math.max(ms, 1500) : ms);   // still: every fade over before a screenshot
 	};
 	const errorsShown = new Set();

@@ -73,8 +73,7 @@ body:not(:has(#mv-stage))::before { opacity: 0; }
 
 /* Something you press to open is set into the card (UV, 4 Dec: "let all clickable
    elements have inner shadow rather than outer"; it stood up until then). */
-.tile-link,
-.match-card {
+.tile-link {
 	border: 0;
 	border-radius: var(--nm-field-radius);
 	background: transparent;
@@ -82,8 +81,7 @@ body:not(:has(#mv-stage))::before { opacity: 0; }
 	-webkit-backdrop-filter: none;
 	backdrop-filter: none;
 }
-.tile-link,
-.match-card { margin-bottom: var(--space-5); padding: var(--space-4) var(--nm-pad); }
+.tile-link { margin-bottom: var(--space-5); padding: var(--space-4) var(--nm-pad); }
 /* A staff tile says its tier in its heading's colour, not a ring round it. */
 .tile-link.tile-staff,
 .tile-link.tile-admin,
@@ -92,11 +90,7 @@ body:not(:has(#mv-stage))::before { opacity: 0; }
 .tile-link.tile-admin { color: var(--color-primary); }
 .tile-link.tile-owner { color: var(--color-owner); }
 .tile-link .sub { color: var(--text-muted); }
-.match-card:hover,
-.match-card.needs-you { border: 0; box-shadow: var(--nm-sunken); }
-.tile-link:active,
-.match-card:active { box-shadow: var(--nm-pressed); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
-.match-card.needs-you .match-opponent { color: var(--color-primary); }
+.tile-link:active { box-shadow: var(--nm-pressed); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
 
 /* ── Fields ────────────────────────────────────────────────────────── */
 .field { margin-bottom: var(--space-5); }
@@ -660,9 +654,6 @@ table .tdc-check { --rs: var(--card-title-caps); }
 .cc .player-pick .pick-result,
 .cc .player-pick .pick-result:active,
 .cc .venue-pill { padding-left: 0; box-shadow: none; }
-/* A picture is a plain circle, no line round it. */
-.chosen-avatar { border: 0; box-shadow: var(--shadow-pic); }
-.chosen { border: 0; }
 
 /* ── Status messages ───────────────────────────────────────────────── */
 /* TDC.status's own classes, in a sunken slot that grows for a longer message. */
@@ -925,9 +916,8 @@ button.league-nav-item:focus-visible { outline: 2px solid var(--nm-light-colour)
 }
 .venue-mark > img { width: 100%; height: 100%; object-fit: cover; }
 .venue-mark.is-pin > svg { width: 100%; height: 100%; }
-/* These two draw the picture as their own background, under an inset shadow. */
+/* This draws the picture as its own background, under an inset shadow. */
 .avatar-large:not(.placeholder) { box-shadow: var(--nm-pic-sunken); }
-.chosen-avatar:where([style*="background-image"]) { box-shadow: var(--nm-pic-sunken-small); }
 
 /* A league's shield and a team's hexagon (TDC.leaguePic, TDC.teamPic). The box
    they stand in gives up its circle. The shadow is the page round the shape,
@@ -1077,3 +1067,45 @@ html :is(.team-name, .fx-name, .team-box-name, .team-sep-name, .pp-team-name, .s
 	:root:not([data-motion="full"]) .tdc-run > .lj-run { display: inline; animation: none; }
 	:root:not([data-motion="full"]) .tdc-run.is-long { text-overflow: ellipsis; -webkit-mask-image: none; mask-image: none; }
 }
+
+/* ── The message pill ──────────────────────────────────────────────── */
+/* Here since 8 Dec (it was parts.css's): the shell's own notices are on it
+   (Get the app, linked to your league record, not signed in), so it is on
+   every page (docs/design/new-ui.md §6, "Home and the shell"). */
+/* The message pill (new-ui.md §3.10; parts/common.js, TDCParts.message; UV,
+   30 Nov, on the match page, whose match.css held it as .mv-msg until 7 Dec):
+   what the page has to tell the player, on a raised pill, its words in
+   yellow. Solid, so it never mixes with what is under it. Fades out when
+   there is nothing to say. Where it sits is its page's. */
+.mg-msg {
+	box-sizing: border-box;
+	width: max-content;
+	max-width: 100%;
+	display: grid;
+	justify-items: center;
+	gap: var(--space-1);
+	padding: var(--space-2) var(--space-4);
+	border-radius: var(--radius-pill);
+	background: var(--bg-base);
+	box-shadow: var(--nm-raised-small);
+	color: var(--color-warning);
+	text-align: center;
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	transition: opacity var(--control-reveal) ease, visibility 0s linear var(--control-reveal);
+}
+.mg-msg[data-shown] { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity var(--control-reveal) ease, visibility 0s; }
+.mg-msg-q { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.25; }
+.mg-msg-hint { margin: 0; font-size: 0.8rem; line-height: 1.3; color: var(--text-muted); }
+/* On a page's own card a paragraph has a gap under it (forms.css, .tdc-card p),
+   which opened the pill up (7 Dec, found on the tournament page): none here */
+.mg-msg > .mg-msg-q,
+.mg-msg > .mg-msg-hint { margin: 0; }
+.mg-msg-q:empty,
+.mg-msg-hint:empty,
+.mg-msg-row:empty { display: none; }
+.mg-msg-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+/* Its buttons are small and as wide as their words; an error's words are red */
+.mg-msg .mg-msg-row .btn { flex: 0 1 auto; width: auto; margin: 0; }
+.mg-msg.is-error { color: var(--color-error); }

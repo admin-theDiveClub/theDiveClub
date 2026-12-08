@@ -37,7 +37,7 @@ html.tv-on, html.tv-on body { height: 100%; overflow: hidden; }
    banner (kept its size so it is measured as on any page; the table is under
    the draw here), and the page's pills and a season's nights */
 .tv .tv-unused { position: fixed; left: -200vw; top: 0; width: 26rem; visibility: hidden; }
-.tv .mg-seen-as, .tv .mg-notes, .tv .mg-nights-step { display: none !important; }
+.tv .mg-seen-as, .tv .mg-notes { display: none !important; }
 
 /* ── The side: the event's details, the tiles, what to do ── */
 .tv-side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; min-height: 0; }
@@ -64,6 +64,16 @@ html.tv-on, html.tv-on body { height: 100%; overflow: hidden; }
 .tv .mg-rule-picture .mg-rack { width: 3.2rem; }
 .tv .mg-rule-number { font-size: 2.6rem; }
 .tv .mg-rule-name { font-size: 0.75rem; }
+
+/* A league season's nights, under the tiles (8 Dec; TDCTime.nightStrip, drawn
+   by competition.js): the squares as on the league's page, the chosen
+   night's words under them. A tap chooses another night, the one thing in
+   the side that takes one; nothing opens (the page is seen as a player) */
+.tv .mg-nights-step { flex: none; }
+.tv .mg-nights { --sq: 0.95rem; pointer-events: auto; }
+.tv .mg-nights.is-mid { --sq: 0.75rem; }
+.tv .mg-nights.is-small { --sq: 0.55rem; }
+.tv .mg-nights-line { margin-top: 0.4rem; font-size: 0.85rem; }
 
 /* What to do: a card as the page's others (a grey line, nothing raised; the
    state's colour once play is on), its heading in the display face, the QR as
@@ -97,6 +107,11 @@ html.tv-on, html.tv-on body { height: 100%; overflow: hidden; }
 .tv-step-no { flex: none; display: flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; border: var(--tv-line) solid var(--color-primary); border-radius: var(--radius-sm); color: var(--color-primary); font-weight: 700; font-variant-numeric: tabular-nums; }
 .tv-how[data-tone="live"] .tv-step-no { border-color: var(--color-warning); color: var(--color-warning); }
 .tv .tv-how-note { margin: 0; font-size: 0.85rem; line-height: 1.3; color: var(--text-muted); }
+/* Six steps (a league night): smaller and closer, so the code keeps its room */
+.tv .tv-how.is-long { row-gap: 0.5rem; padding: 0.8rem 0.9rem; }
+.tv .tv-how.is-long .tv-steps { gap: 0.3rem; }
+.tv .tv-how.is-long .tv-steps li { gap: 0.5rem; font-size: 0.82rem; white-space: normal; }
+.tv .tv-how.is-long .tv-step-no { width: 1.3rem; height: 1.3rem; font-size: 0.8rem; }
 
 /* ── The main part: the pool table, playing; on its cloth the players until
    play starts, then the draw (UV, 7 Dec: the table under the bracket, on this
@@ -177,6 +192,26 @@ html.tv-on[data-tv-state="entries"] #mg-tables-step { display: none !important; 
 .tv :is(.mg-gf-top, .mg-gf-mid, .mg-gf-end)::after { border-left-width: var(--tv-line); }
 .tv .mg-pack-lines path { stroke-width: var(--tv-line); }
 .tv .mg-lane-line { margin: 0.7em 0; }
+
+/* A league night on the cloth (8 Dec): the chosen night's matches as the
+   page's Rounds view lays them (parts.css, .mg-rounds), the night's name
+   across the top, then the matches in as many columns as give the largest
+   text (--tv-night-cols, --tv-fs; competition-tv.js, fitNight). A session's
+   line stays with the matches under it. When even the smallest text does
+   not fit, the cloth scrolls (.is-scrolling). */
+.tv .mg-matches.is-league { align-content: start; }
+.tv .mg-matches.is-league.is-scrolling { overflow-y: auto; pointer-events: auto; scrollbar-width: thin; }
+.tv .mg-night-rounds { display: block; width: 100%; max-width: none; margin: 0; font-size: var(--tv-fs, 1rem); }
+.tv .mg-night-rounds .mg-rounds-round { display: block; columns: var(--tv-night-cols, 1); column-gap: 2em; }
+.tv.tdc-card .mg-night-rounds button.mg-round-head { column-span: all; display: block; width: 100%; margin: 0 0 0.5em; padding: 0; font-size: 1em; text-align: center; }
+.tv .mg-night-rounds .mg-match { break-inside: avoid; margin: 0 0 0.45em; }
+.tv.tdc-card .mg-night-rounds button.mg-match.has-sides,
+.tv .mg-night-rounds .mg-match.is-bye.has-sides { gap: 0.8em; width: 100%; min-height: 2.4em; padding: 0.25em 0.6em; }
+.tv .mg-night-rounds .mg-side-pic { width: 1.5em; height: 1.5em; }
+.tv .mg-night-rounds .mg-side-score { font-family: var(--font-display); font-size: 1.25em; line-height: 1; }
+.tv .mg-night-rounds .fx-session-line { break-after: avoid; margin: 0.3em 0 0.45em; font-size: 0.8em; }
+.tv .mg-matches.is-league .mg-matches-none { margin: 0; font-size: 1.4rem; text-align: center; align-self: center; }
+html.tv-on[data-tv-state="league"] .tv .mg-night-draw { font-size: 1rem; }
 
 /* The players on the cloth, before play: the places as squares, then
    Interested and Confirmed side by side as on the tournament page, Confirmed

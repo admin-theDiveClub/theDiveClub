@@ -1,4 +1,8 @@
-// The tournament's TV page (/competition/tv/?c=<id>; UV, 7 Dec: "Lets make
+// The TV page, a tournament's or a league season's (/competition/tv/?c=<id>;
+// a league since 8 Dec, docs/design/new-ui.md §6: one follow page for both,
+// "the league's follow page with the night strip on its side". For a league
+// the side holds the season's nights as squares under the tiles and the
+// cloth the chosen night's matches, fitted: fitNight below). UV, 7 Dec: "Lets make
 // the competition follow page (the tv page) ... based on the new UI", then
 // "implement on the site"; docs/systems/competition.md, "The TV page"). The
 // tournament page's own script (competition.js) has drawn the tiles, the
@@ -17,7 +21,7 @@
 //     open automatically"), the QR large, the short link, the steps. The QR's
 //     addresses are the follow page's (docs/systems/tournaments.md, "The
 //     follow page"): the tournament's short link until play starts, then
-//     /tournaments/my-match/, which opens the scanner's own match.
+//     /competition/my-match/, which opens the scanner's own match.
 //   - The draw fitted to the screen (UV: "fit the entire bracket into the main
 //     space and let the cards in the bracket be wider to show as much of the
 //     player names as possible (without being unnecessarily long)"): the cards'
@@ -37,7 +41,7 @@
 //       view: the banner's view (parts/banner.js: picture, name, series, day,
 //       time, venues, officials, status, code); entryMode: 'td_only',
 //       'interested' or 'self_confirm'; league: true for a league season,
-//       which this page does not show.
+//       with teamSize (1: singles) and night (the chosen night in words).
 //
 // Load after competition-tv-seed.js, competition.js and hero.js; needs
 // parts/common.js, parts/squares.js and credits-card.js (the QR).
@@ -135,6 +139,11 @@ const TDCTv = (() => {
 			const when = node('span', 'mg-when');
 			when.append(...TDCParts.whenLine(v.day, v.time, ''));
 			text.append(when);
+		} else if (v.whenText) {
+			// A league season's dates, in the banner's own words
+			const when = node('span', 'mg-when');
+			when.append(...TDCParts.marked(TDCParts.clockMark(), v.whenText));
+			text.append(when);
 		}
 		if (v.venues.length) {
 			const venue = node('span', 'mg-venue');
@@ -192,14 +201,14 @@ const TDCTv = (() => {
 	   themselves down, the code opens the tournament, to enter; where only
 	   whoever runs it enters them, or it is not open yet, it opens the
 	   tournament and says no more. Under way it opens the scanner's own match
-	   (/tournaments/my-match/: signed in and on the draw, their match; anyone
+	   (/competition/my-match/: signed in and on the draw, their match; anyone
 	   else, the draw). Finished, the tournament. */
 	const ENTER_TAP = { interested: 'Tap I’m interested', self_confirm: 'Tap Confirm my entry' };
 	function howFor(state, d) {
 		const code = d.view.code || '';
 		const page = code ? location.origin + '/' + code : location.origin + '/competition/?c=' + encodeURIComponent(d.cid);
 		const typed = code ? location.host + '/' : '';
-		if (state === 'play') return { tone: 'live', head: 'Scan for your match', link: location.origin + '/tournaments/my-match/?t=' + encodeURIComponent(d.cid),
+		if (state === 'play') return { tone: 'live', head: 'Scan for your match', link: location.origin + '/competition/my-match/?c=' + encodeURIComponent(d.cid),
 			steps: ['Scan the code with your camera', 'Your match opens by itself'],
 			note: 'Not signed in, or not playing right now? It opens the draw.', typedSaid: 'The draw: ', typed, code };
 		if (state === 'done') return { tone: 'done', head: 'Scan for the results', link: page, steps: [], typedSaid: 'or ', typed, code };
@@ -207,10 +216,23 @@ const TDCTv = (() => {
 			steps: ['Scan the code with your camera', 'Sign in, or make an account', ENTER_TAP[d.entryMode]], typedSaid: 'or ', typed, code };
 		return { tone: 'done', head: 'Scan for the tournament', link: page, steps: [], typedSaid: 'or ', typed, code };
 	}
+	// A league night: the code opens the scanner's own matches tonight
+	// (/competition/my-match/), the steps the league follow page's (UV, 30 Nov
+	// to 2 Dec), by singles or teams
+	const LEAGUE_STEPS = {
+		singles: ['Scan the code', 'Sign in or sign up', 'Open your match', 'Tap the yellow circle for who won the lag', 'Enter each frame as you play', 'Both players submit at the end'],
+		teams: ['Scan the code', 'Sign in or sign up', 'Open your team’s scorecard', 'Captains lock the lineup', 'Enter each frame as you play', 'Both captains sign at the end']
+	};
+	function howForLeague(d) {
+		const code = d.view.code || '';
+		return { tone: 'live', head: 'Scan for your matches', link: location.origin + '/competition/my-match/?c=' + encodeURIComponent(d.cid),
+			steps: LEAGUE_STEPS[d.teamSize === 1 ? 'singles' : 'teams'], typedSaid: 'The league: ', typed: code ? location.host + '/' : '', code };
+	}
 	let shownLink = null;   // the QR's link as drawn, so it is drawn again only when it changes
 	function drawHow(h) {
 		const box = el('tv-how');
 		box.dataset.tone = h.tone;
+		box.classList.toggle('is-long', h.steps.length > 4);
 		const qr = node('div', 'tv-qr');
 		qr.setAttribute('role', 'img');
 		qr.setAttribute('aria-label', 'A QR code: ' + h.head);
@@ -306,6 +328,7 @@ const TDCTv = (() => {
 	let fitting = false, again = false;
 	async function fitDraw() {
 		if (fitting) { again = true; return; }
+		if (draw.querySelector('.mg-night-rounds')) { fitNight(); return; }   // a league night (below)
 		const grids = [...draw.querySelectorAll('.mg-bracket')];
 		if (!grids.length || !draw.clientHeight) return;
 		fitting = true;
@@ -353,6 +376,55 @@ const TDCTv = (() => {
 	const askFit = () => { if (fitting) { again = true; return; } cancelAnimationFrame(asked); asked = requestAnimationFrame(fitDraw); };
 	new MutationObserver(() => { if (!fitting) askFit(); }).observe(draw, { childList: true, subtree: true });
 	new ResizeObserver(askFit).observe(draw);
+
+	/* ---------- A league night's matches, fitted ----------
+	   The chosen night as the page's Rounds view lays it (competition.js,
+	   nightRounds): the night's name, a session's line, a row a match. The
+	   text is the largest at which every match fits the cloth and no name is
+	   cut, in one, two or three columns, whichever gives the larger text
+	   (--tv-fs, --tv-night-cols). Never below MIN_NIGHT: when even that does
+	   not fit, the text stays there and the matches scroll (UV, 30 Nov:
+	   "scrollable when things don't fit"). */
+	const MIN_NIGHT = 1, MAX_NIGHT = 2.2;   // rem (the floor Claude's, as the league follow page's)
+	function fitNight() {
+		const list = draw.querySelector('.mg-night-rounds');
+		if (!list || !draw.clientHeight) return;
+		fitting = true;
+		try {
+			const r = rem(), cs = getComputedStyle(draw);
+			const availH = draw.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+			const fits = () => list.scrollHeight <= availH + 1 && list.scrollWidth <= list.clientWidth + 1
+				&& [...list.querySelectorAll('.mg-side-name')].every((n) => n.scrollWidth <= n.clientWidth + 1);
+			const top = draw.scrollTop;   // the place scrolled to, kept across a re-read and a refit
+			draw.classList.remove('is-scrolling');
+			let best = { size: 0, cols: 1 };
+			for (let cols = 1; cols <= 3; cols++) {
+				draw.style.setProperty('--tv-night-cols', String(cols));
+				draw.style.setProperty('--tv-fs', MIN_NIGHT * r + 'px');
+				if (!fits()) continue;
+				let lo = MIN_NIGHT, hi = MAX_NIGHT;
+				for (let i = 0; i < 10; i++) {
+					const mid = (lo + hi) / 2;
+					draw.style.setProperty('--tv-fs', mid * r + 'px');
+					if (fits()) lo = mid; else hi = mid;
+				}
+				if (lo > best.size + 0.02) best = { size: lo, cols };
+			}
+			if (best.size) {
+				draw.style.setProperty('--tv-night-cols', String(best.cols));
+				// A little under the largest fit: a name within a pixel of its room passes the test and is still cut
+				draw.style.setProperty('--tv-fs', Math.max(MIN_NIGHT, best.size * 0.97) * r + 'px');
+			} else {
+				draw.style.setProperty('--tv-night-cols', '2');
+				draw.style.setProperty('--tv-fs', MIN_NIGHT * r + 'px');
+				draw.classList.add('is-scrolling');
+				draw.scrollTop = top;
+			}
+		} catch (e) {
+			TDC.error(AREA, 'the night’s matches could not be fitted to the screen.', e, statusEl);
+		}
+		requestAnimationFrame(() => requestAnimationFrame(() => { fitting = false; }));
+	}
 
 	/* ---------- The players before play, fitted ----------
 	   The places as squares over them, then the two lists: the text and
@@ -408,14 +480,12 @@ const TDCTv = (() => {
 	let shown = '';
 	function show(d) {
 		try {
-			if (d.league) {
-				TDC.status(statusEl, 'The TV page shows a tournament. This is a league season: open it on its own page.', '');
-				return;
-			}
-			const v = d.view, state = v.status === 'in_progress' ? 'play' : v.status === 'complete' ? 'done' : 'entries';
+			// A league season: its night's matches from the first day to the last
+			const v = d.view, state = d.league ? 'league' : v.status === 'in_progress' ? 'play' : v.status === 'complete' ? 'done' : 'entries';
 			document.documentElement.dataset.tvState = state;
-			const h = howFor(state, d);
-			const now = JSON.stringify([v.picture, v.name, v.series, v.day ? +v.day : null, v.time, v.venues, v.officials.map((o) => [o.display_name, o.avatar_path, o.role, o.role_name]), v.status, h]);
+			const h = d.league ? howForLeague(d) : howFor(state, d);
+			if (d.league) tomorrow();
+			const now = JSON.stringify([v.picture, v.name, v.series, v.day ? +v.day : null, v.time, v.whenText, v.venues, v.officials.map((o) => [o.display_name, o.avatar_path, o.role, o.role_name]), v.status, h]);
 			if (now !== shown) {
 				shown = now;
 				drawEvent(v);
@@ -427,6 +497,17 @@ const TDCTv = (() => {
 		} catch (e) {
 			TDC.error(AREA, 'the side of the TV page could not be drawn.', e, statusEl);
 		}
+	}
+	// A league's TV moves on to the next night by itself: the page opens on
+	// tonight's (competition.js, layLeague: a night runs to 06:00), so it is
+	// opened again just after 06:00. The real page only
+	let dawn = 0;
+	function tomorrow() {
+		if (dawn || !LIVE) return;
+		const at = new Date();
+		at.setHours(6, 1, 0, 0);
+		if (at <= new Date()) at.setDate(at.getDate() + 1);
+		dawn = setTimeout(() => location.reload(), at - new Date());
 	}
 	document.addEventListener('tdc-competition-drawn', (e) => show(e.detail));
 	// The fonts arriving change every width and height

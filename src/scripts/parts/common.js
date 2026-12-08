@@ -317,6 +317,33 @@ const TDCParts = (() => {
 	}
 
 	// Facts as the Details card lays them (.mg-facts): [[label, text or node], …]
+	// A match as a row in its state's colour (8 Dec, new-ui.md §6 and §10 MT22,
+	// HM1; ui-list 19: a match's state is the colour of its label, never a
+	// badge): who, a line each for what else is said, and the score large at
+	// its end. state: scheduled (grey), in_progress (yellow), complete (green),
+	// abandoned or disputed (red), asked (yellow: it waits on the reader).
+	// score: { mine, theirs, mark } (mark false: nobody's side picked out, as
+	// for a referee); null or left out: a dash. said: the state in words, read
+	// out and the row's tooltip. As the profile's rows (player.js, matchRow).
+	function matchRow(o) {
+		const row = node(o.href ? 'a' : 'div', 'mg-match-row is-' + (o.state || 'scheduled') + (o.cls ? ' ' + o.cls : ''));
+		if (o.href) row.href = o.href;
+		if (o.said) { row.title = o.said; row.append(node('span', 'mg-sr', o.said + ':')); }
+		if (o.pic) { const pic = node('span', 'mg-match-row-pic'); pic.append(o.pic); row.append(pic); }
+		const words = node('span', 'mg-match-row-words');
+		words.append(node('span', 'mg-match-row-name', o.name));
+		for (const l of (o.lines || []).filter((x) => x != null && x !== '')) { const line = node('span', 'mg-match-row-line'); line.append(l); words.append(line); }
+		row.append(words);
+		const s = o.score, score = node('span', 'mg-match-row-score');
+		if (!s) score.append(node('span', 'is-quiet', '–'));
+		else {
+			const won = s.mark !== false && s.mine > s.theirs, lost = s.mark !== false && s.mine < s.theirs;
+			score.append(node('span', won ? 'is-won' : lost ? 'is-quiet' : null, String(s.mine)), node('span', 'is-quiet mg-match-row-colon', ':'), node('span', won || lost ? 'is-quiet' : null, String(s.theirs)));
+		}
+		row.append(score);
+		return row;
+	}
+
 	function facts(rows) {
 		const dl = node('dl', 'mg-facts');
 		for (const [label, value] of rows.filter((r) => r && r[1] != null && r[1] !== '')) {
@@ -411,7 +438,7 @@ const TDCParts = (() => {
 
 	return {
 		ring, picBox, byRank, ROLE_NAME, roleName, face, bannerPerson, clockMark, whole, marked, whenLine, STATUS_BADGE, statusBadge, message,
-		person, addBox, stops, smallBanner, facts, openRow, heading, choices, field, input, cross, cueTaps,
+		person, addBox, stops, smallBanner, matchRow, facts, openRow, heading, choices, field, input, cross, cueTaps,
 		get STATUS_WORDS() { return statusWords(); }
 	};
 })();

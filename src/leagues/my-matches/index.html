@@ -1,25 +1,31 @@
 ---
-layout: layout.html
 title: Your matches tonight
-description: "Your league matches tonight at The Dive Club."
-hideFooter: true
-extraStyles:
-  - /stylesheets/my-matches.css
-extraScripts:
-  - /scripts/league-my-matches.js
+permalink: /leagues/my-matches/index.html
 ---
 {% comment %}
-	Where the league follow page's QR sends a player (UV, 30 Nov;
-	docs/systems/leagues.md, "The league follow page"):
-	/leagues/my-matches/?s=<league season id>. Signed out, sign in or sign up
-	first and come back. Then the signed-in player's matches tonight in this
-	season, each opening its match (singles) or card (teams); one line if they
-	are not in the league or have none tonight (league-my-matches.js).
+	The old address of a league player's matches tonight (UV, 30 Nov), kept for
+	QR codes already on a screen. Since 8 Dec it forwards to the one my-match
+	page, /competition/my-match/?c=<season id> (docs/design/new-ui.md §6), or
+	to the list with no id.
 {% endcomment %}
-<div class="tdc-card">
-	<h1>Your matches tonight</h1>
-	<p class="hint" id="mm-league"></p>
-	<p class="mm-details" id="mm-details"></p>
-	<div id="mm-list"></div>
-	<div class="status" id="page-status"></div>
-</div>
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#202020">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<!-- The light theme's bar for the moment this page shows (prefs.js does it on every other page; #f4e8d2 is the light --bg-base) -->
+	<script>try { if (localStorage.getItem('tdc.theme') === 'light') { document.querySelector('meta[name="theme-color"]').content = '#f4e8d2'; document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default'; } } catch (e) {}</script>
+	<title>Your matches tonight — The Dive Club</title>
+	<script>
+		(() => {
+			const id = new URLSearchParams(location.search).get('s');
+			location.replace(id ? '/competition/my-match/?c=' + encodeURIComponent(id) : '/competitions/');
+		})();
+	</script>
+</head>
+<body>
+	<p><a href="/competitions/">Your matches tonight have moved.</a></p>
+</body>
+</html>

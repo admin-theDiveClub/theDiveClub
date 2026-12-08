@@ -143,9 +143,10 @@
 - `tbl_frames.referee_player_id` (per frame, from the first scoring migration) is unrelated and still written by nothing.
 - Tests: `supabase/tests/031_match_referee.test.sql`.
 
-### The match list (`src/matches/`, `scripts/matches.js`)
+### My Matches (`src/matches/`, `scripts/matches.js`)
 - `/matches/` is the way into a match. Without it a match is only reachable by pasting its id into the address bar.
-- One call to `tdc_my_matches`, which counts each scoreline from the frames. Counting in the browser would be one request per match to work out two numbers.
+- **Since 8 Dec** (`docs/design/new-ui.md` §6) each match is a row in its state's colour, the score large at its end and no badge (`TDCParts.matchRow`, `parts.css` `.mg-match-row`): grey not started, yellow being played, green finished, red abandoned or disputed; a row that waits on the reader is yellow and says what is wanted, one waiting on the other side says "Waiting on them" (`stateOf`). Under the name: what the match belongs to and when. A team match opens its scorecard (`/match/?m=`), any other `/match/?id=`. The filter is an icon switch of four stops (`TDCParts.stops`: All, Leagues, Tournaments, Singles, the last meaning in no league or tournament), kept in the browser (`tdc.matches.show`). New Match opens `/match/?new=1`.
+- One call to `tdc_my_match_list` (migration `20261208064541`, test `154`): `tdc_my_matches`' rows, each with what the match belongs to (`kind`: league, tournament or social; `competition_id`; `competition`, a league's name and not its season's) and whether it is doubles. It calls `tdc_my_matches`, which decides which matches are mine and counts each scoreline from the frames. Counting in the browser would be one request per match to work out two numbers.
 - "My matches" is not only the matches you are a side of — in a team match the sides are teams and the people are in frames, so the function looks through `tbl_frame_participants` too. Since 24 Oct it also lists matches you referee, tagged **Referee** and read "Alice v Bob" with no side picked out.
 - The scoreline always puts this player's frames first. Nobody should have to work out which number is theirs.
 

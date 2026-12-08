@@ -6,9 +6,9 @@
 
 Updated at every milestone, in the same breath as giving UV a commit subject. Never batched to the end of a session.
 
-Last updated: **8 Dec 2026** (the new UI across the site, prompt P7: a profile and a venue changed in place, the Account card, the shop and credit pricing edited where they are seen, the staff page as Scan or search onto the person's card; no migration; §2.) Earlier updates: `git log docs/STATUS.md`.
+Last updated: **8 Dec 2026** (the new UI across the site, prompt P8: one list for leagues and tournaments, My Matches, the TV and my-match pages for both, the shell's pills, the outstanding page emptied, the old pages' code deleted, a sweep of every page; one migration; §2. This list lost 72 rows whose pages are gone.) Earlier updates: `git log docs/STATUS.md`.
 
-**Production is current through `20261207140411`** (its migration list read 7 Dec: the two of 6 Dec and the new UI's P3 and P4 migrations are pushed, and `main` holds P1 to P4). **Waiting to push: `20261207154642_league_teams_and_night_formats`** (a team's order, a tournament night's draw and its finishing places in the league's table, pairing a night). **Push it before P5's commit reaches `main`:** the league page calls its functions, and until P5 is live a team league's teams have no page there (the old Season tab forwards since P4). The edge functions `device-login` (28 Nov) and `notify-card` (version 7, reading the match's entities, 3 Dec) are deployed.
+**Production is current through `20261207140411`** (its migration list read 8 Dec; `main` holds P1 to P4). **Waiting to push, in this order: `20261207154642_league_teams_and_night_formats`** (a team's order, a tournament night's draw and its finishing places in the league's table, pairing a night) **and `20261208064541_competitions_list`** (the one list's read and My Matches' read). **Push both before P5 to P8 reach `main`:** the league page, `/competitions/` and `/matches/` call their functions. The edge functions `device-login` (28 Nov) and `notify-card` (version 7, reading the match's entities, 3 Dec) are deployed.
 
 ---
 
@@ -48,32 +48,22 @@ Nothing here can be done by Claude.
 
 | | What | Why it matters |
 |---|---|---|
+| 4gj | **Push `20261207154642`, then `20261208064541`; then the one check of the new UI, page by page** (8 Dec; `docs/design/new-ui.md` §9) | Everything P1 to P8 built, in one list ordered by page: each row says where to look and what is there, with Claude's own choices marked and where to change them. On your iPhone first: nothing was looked at in WebKit. Nothing goes to `main` before it. The rows below that name a league's or a tournament's old screens were taken out on 8 Dec (those pages are gone); what is left below is about behaviour that still stands |
 | 4gi | **Deploy, then open a tournament's TV page from its QR card, on the TV** (7 Dec; page only; `docs/systems/competition.md`, "The TV page") | † |
 | 4gh | **Push `20261206100348`, deploy, then scan a tournament banner's QR signed out, and press Add on Co-ordinators on a new tournament** (6 Dec; DECISIONS 6 Dec) | The QR opens `/competition/?c=`, a hidden poster or not (signed out, a tournament not visible to the public asks for a sign-in); Add before the name is saved says to name it first. Tested (066, 144, `competition-run`) |
 | 4gg | **Deploy, then try the new dots on a phone** (5 Dec; page only) | † |
 | 4gf | **Push `20261204175408`, `20261205002739`, `20261205002934`, `20261205003207`, `20261205160104`, deploy, then run a test tournament on `/competition/`** (5 Dec; the tournament page, the port and the switch: every tournament link opens it; **push before deploying**) | † |
 | 4gd | **Set two venues' table counts on each venue's page** (the + after its tables, since 8 Dec; 3 Dec; `docs/design/competitions.md` §8) | Randpark Ridge lists 20 tables, but BC's draw used table 21. Basil's has no count, but Summer Singles used tables 1 to 3. The move makes each venue's tables from its count |
-| 4gb | **Deploy, then see Run the draw's "the draw has moved on" card folded, closed on opening** (2 Dec; page only) | Annual Scotch Doubles' draw is right now (checked 3 Dec: all 15 fixtures have their match, no pair in two rounds), so Update the draw is no longer needed there |
-| 4ga | **Deploy, then open BC Demo's follow page on the TV** (2 Dec; `docs/systems/tournaments.md`, "The layout") | The TV's draw is from the outside in, the later columns spread evenly, the semi-finals centred, the final lifted; the first round's cards sit beside the match they feed again (2 Dec, evening: spread evenly they sat beside the wrong matches), level with the slot each feeds, its arrow straight into the card's side; the first round's column only as tall as it needs; the gap between cards no longer grown to fill the height (all views). Rendered headless with Annual Scotch Doubles' live draw at 1380×830 and 1840×1200 (TV) and 1440×900 (public): cards packed, every card inside. The side and its QR at 80% (tournament and league follow pages; not rendered, the page needs a sign-in). Not seen on the TV |
 | 4fz | **Deploy, then open a live match on your phone as one of its players** (2 Dec; DECISIONS 2 Dec, "How to score"; `docs/systems/matches.md`, same name) | Page only, no migration. The screen dims round the lag rings (while the lag is asked), then the scores, then slide to undo (the page scrolls down to it), then the whole stage; each tap moves on, the last closes it, and no tap scores or answers the lag. Open the match again: nothing. Menu › **How to score** shows it again. A watcher sees neither. Driven headless on the local copy at 420×860, 375×667 and 844×390; **not on a real phone**; the service worker may hold the old page at first |
 | 4fy | **Deploy, then clear BC Demo's final** (2 Dec; DECISIONS 2 Dec, "Clear result steps back; a match can be rewired"; `docs/systems/tournaments.md`, "Clear result") | ⋯ › Clear result on the final: Winner of SF 1 v Winner of SF 2 again, arrows in, its match gone; then on SF 2: Test4 and UV out, QF 3 and QF 4 reopened. Drag a slot onto a match with a score: the question says it is deleted, then it rewires |
 | 4fx | **Play a tournament through with auto-progress on** (2 Dec; DECISIONS 2 Dec, "A match starts when a result gives it both players"; `docs/systems/tournaments.md`) | The first semi-final starts by itself once both its players are known, with nothing else in round 2 started; the final starts once both semi-finals are won. Two bye players meeting in round 2 wait for Start match. Tests pass |
 | 4fw | **Deploy, then win a tournament match on a phone with Run the draw closed** (2 Dec; **push before deploying**; DECISIONS 2 Dec, "A tournament match locks when it is won"; `docs/systems/tournaments.md`, Progression) | Open to dispute, then locked: the deciding frame submits with no question, the card locks, "Match over. The result is in.", and the winner is in the next round on the TV without a director touching anything. Then correct it from the draw (⋯ → score → Lock it). Tests pass |
-| 4fu | **Deploy, then score a frame on a started tournament and watch the TV's follow page** (2 Dec; deploy only; `docs/systems/tournaments.md`, "The bracket frame") | The draw re-fits only when its room changes, so a new score shows about a second sooner on a TV's processor (filmed headless with the CPU slowed 6×: 2.4 s → 1.5 s). A winner arriving in the next round still re-fits. Not seen on the TV |
-| 4fv | **Decide: the league follow page live, and the fade on the TV** (2 Dec, found by Claude) | The league follow page has no live feed: a score waits up to 10 s for its next read. On the TV draw a changed score fades out and in (29 Oct fade), blank for an instant. Proposed: a live feed on the league page (10 s kept as the backup); the TV showing a new score with no fade |
 | 4ft | **Try the cue ball on a tournament** (2 Dec; `20261202101234_tournament_draw_breaker_from_score`; `docs/systems/tournaments.md`; the arrivals half is now 4fx) | On the TV, step a director's score up on Rounds: the cue ball moves with it (lag home, 0–1 away, 1–1 home). Tested (137), not seen on a screen |
 | 4fs | **Deploy, then watch a banner and the home page's table on your phone** (2 Dec; deploy only; `docs/systems/file-map-detail.md`, the hero) | Your sandbox values everywhere: cloth speed 3 → 2 (a ball rolling at 4 balls a second runs 4 balls), cushion strips spin 0.4 → 0.7, side off cushions 0.8 → 0.85 (so side off a cushion acts as 0.26). The rest unchanged. Values only; not rendered |
-| 4fq | **Deploy, then look at a started tournament's follow page on the TV** (2 Dec; `docs/systems/tournaments.md`, "The follow page"; **push both before deploying**, or the TV has no breaker, picture or directors) | Each match outlined in its state colour, no card, strip or name; headings smaller, clear of the cards and in their round's state; arrows yellow dotted playing, green dotted submitted, green solid published; scores in a column; no picture space in a card without pictures; arrows steady on each update; a small cue ball left of the score of whoever breaks the frame being played (set the lag, finish a frame: it moves under alternate breaks); the left side: the tournament's picture (or the venue's), Entries open / Draft draw under the name until play starts, the words above the code, what it does under it, where then when, the game, the count, the directors with pictures; a lone prelim between its match and the next card; the final above the semi-finals (outside in); the draw out to the cushions; the clock top left; the details without labels; an error gone after 5 s. Rendered headless on the local copy, not on the TV |
-| 4fr | **Deploy, then look at Manage › Tables** (2 Dec; DECISIONS 2 Dec, "Tables set in advance"; `docs/systems/tournaments.md`, "Tables set in advance") | Every card says what auto will do ("Waiting for the first available table from tables: 1-8", "Table 1 · set in advance", "Table 1 · waiting for it: in use by A v B"). Any match, players known or not, can be given a table in advance on its card; it does not hold the table until its players are known. Bracket · Rounds on Tables too. Headless at 420 on the local copy; not on a phone |
-| 4fo | **Deploy, then open Manage › Tables** (2 Dec; DECISIONS 2 Dec, "Tournament tables"; `docs/systems/tournaments.md`, "Tables") | **Push before deploying**, or the Draw page fails (it reads `tables`). Type the tables (e.g. 1-8), Save: round 1 gets them in order, the rest wait. A finished match's table goes to the next while Draw or Tables is open on the TD's phone. Change one on its card (Auto, No table, a table; a table in use asks, then swaps). Tables show on Draw and the TV. Headless at 420 on the local copy; not on a phone |
 | 4fp | **Decide: fix the bye left in round 2** (2 Dec, found by Claude; **hit tonight**, see 4gb) | When a knockout's bye is filled by the next confirmed player, the bye's player stays in round 2 too, so they appear twice. `private.tdc_follow_entrants` step 2. Annual Scotch Doubles' draw was made on the page, not by a migration, and three teams are in round 1 and round 2 at once |
 | 4fm | **Mark each row below tried or drop** (2 Dec) | A pass with Claude, a list of ids at a time; a dropped row comes out here and in `STATUS-detail.md`. §2 and §3b too (`/match-v2/` is gone) |
 | 4fl | **Deploy, then answer the lag on a match** (30 Nov) | † |
-| 4fk | **Deploy, then put Summer Singles on the TV at Basil's** (30 Nov) | † |
 | 4fj | **Deploy, then open Basil's draw on Run the draw; and run the backfill list** (30 Nov) | † |
-| 4fi | **Deploy, then edit and swap fixtures on a league's Schedule** (30 Nov) | † |
-| 4fh | **Deploy, then set a tournament's status** (30 Nov) | † |
-| 4fg | **Deploy, then open Summer Singles' Fixtures** (30 Nov) | † |
 | 4ff | **Open Summer Singles' Fixtures** (30 Nov) | † |
 | 4fe | **Deploy, then try a draft draw, Clear draw and deleting** (29 Nov) | † |
 | 4fd | **Deploy, then run a Swiss night** (28 Nov) | † |
@@ -81,7 +71,6 @@ Nothing here can be done by Claude.
 | 4fb | **Deploy, then run a round robin** (28 Nov) | † |
 | 4fa | **Deploy, then run a double-elimination night** (28 Nov) | † |
 | 4ez | **Deploy, then buy a knocked-out player back in** (28 Nov) | † |
-| 4ey | **Deploy, then open a tournament's follow page on the TV and a phone** (28 Nov) | † |
 | 4ex | **Deploy, then play a match on a phone and in the installed app, and look at the finished match** (28 Nov) | † |
 | 4ew | **Deploy, then confirm players on a new tournament and watch the draw** (28 Nov) | † |
 | 4ev | **Deploy, then make a tournament and open its poster signed out** (28 Nov) | † |
@@ -93,25 +82,14 @@ Nothing here can be done by Claude.
 | 4ep | **Deploy the site, then paste a messy walk-in list** (28 Nov) | † |
 | 4ep | **Check the Redirect URLs, deploy, then try the sign-in card** (28 Nov) | † |
 | 4eo | **Deploy the site, then sign a TV in with your phone** (28 Nov) | † |
-| 4en | **Deploy, then put a tournament's follow page on the TV** (28 Nov) | † |
 | 4em | **Deploy, then try Scan a code on two phones, an iPhone in the installed app above all** (28 Nov) | † |
 | 4el | **Deploy, then open the home page signed in: your QR where the logo was** (28 Nov) | † |
 | 4ek | **Try the QR small-dot look and the rectangle on `/sandbox/qr/`** (28 Nov) | † |
 | 4ej | **Deploy, then scan the new QRs with a phone: the Add credits card and an order** (28 Nov) | † |
-| 4ei | **Deploy, then on a phone: W/O on a started match, Publish only for a winning score, the public draw live** (27 Nov) | † |
-| 4eh | **Deploy, then on a phone: a match's ⋯ and the coloured match names on Run the draw** (27 Nov) | † |
-| 4eg | **Deploy, then open Basil's draw signed out** (27 Nov) | † |
-| 4ef | **Deploy, then on a phone: Start round, and the bracket folded and fitted** (27 Nov) | † |
 | 4ee | **Deploy, then open Basil's draw** | † |
-| 4ed | **Deploy, then run a round from Rounds on a phone** (27 Nov) | † |
 | 4ee | **Deploy, then make a wallpaper and open it on a TV** (27 Nov) | † |
 | 4ec | **Deploy, then use the site as usual** (27 Nov) | † |
-| 4eb | **Deploy, then try walk-ins on a tournament's Entrants** (27 Nov) | † |
-| 4ea | **Deploy, then open Tournaments and Leagues as the owner account and as an ordinary player** (27 Nov) | † |
-| 4dz | **Deploy, then open a team on a league's Season tab** (25 Nov) | † |
-| 4dy | **Deploy, then open a league's Season tab on your iPhone: the team cards** (25 Nov) | † |
 | 4dx | **Deploy, then change a frame from two phones on a league night** (25 Nov) | † |
-| 4dw | **Deploy, then open a tournament's Manage › Entrants on a phone** (25 Nov) | † |
 | 4dv | **Deploy, then make Basil's Friday Super Comp recurring** (25 Nov) | † |
 | 4du | **Open Summer Singles** (25 Nov) | † |
 | 4dt | **Run `npm install`, deploy, then open Taom Chalk on `/shop/`** (25 Nov) | † |
@@ -126,7 +104,6 @@ Nothing here can be done by Claude.
 | 4dk | **Deploy, then give a tournament a picture** (24 Nov) | † |
 | 4dj | **Deploy, then open a tournament poster** (24 Nov) | † |
 | 4di | **Deploy, then stock the shop** (24 Nov) | † |
-| 4dh | **Deploy, then look at Join this league** (24 Nov) | † |
 | 4dg | **Deploy, then buy credits at the bar** (24 Nov) | † |
 | 4df | **Deploy, then make a singles league and play a night** (19 Nov) | † |
 | 4de | **Deploy `notify-card`, deploy the site, then play a 2 v 2 on four phones** (19 Nov) | † |
@@ -139,22 +116,15 @@ Nothing here can be done by Claude.
 | 4cx | **Deploy, then watch a banner and the home page's table on your phone** (18 Nov) | † |
 | 4cw | **Deploy, then open a night at lineups as somebody not in the match, as a player in it, and as a captain** (18 Nov) | † |
 | 4cv | **Deploy, then open a night's scorecard on your phone and a computer** (18 Nov) | † |
-| 4cu | **Deploy, then open a league on a computer, then on your phone** (18 Nov) | † |
-| 4ct | **Deploy, then open a league's Standings tab on your phone and a computer, signed in and signed out** (18 Nov) | † |
 | 4cs | **Deploy, then on your phone in a browser open the home page, then another page** (18 Nov) | † |
 | 4cr | **Open your profile menu and the home page: The Apprentices v Break and Blaze is gone from both; deploy for the stacked cards** (18 Nov) | † |
 | 4cq | **Deploy (with 4cp), then open a night at lineups as a captain, on your phone and a computer** (18 Nov) | † |
 | 4cp | **Deploy, then open a night at lineups as a captain, then as a player who is not captain** (18 Nov) | † |
-| 4cn | **Deploy, then open a league's Fixtures tab → Planner, as a player and as the director** (18 Nov) | † |
-| 4co | **Deploy, then open a league on your phone, then a scorecard** (18 Nov) | † |
 | 4cm | **Deploy, then open a night at lineups as a captain, and as a player; then a league's Season and Fixtures tabs** (18 Nov) | † |
 | 4cl | **Deploy, then open the home page signed in while a night of yours is at lineups, and again once it is being played; then the league's short link** (18 Nov) | † |
-| 4ck | **Deploy, then open a league season** (18 Nov) | † |
 | 4cj | **Deploy, then pull down at the top of a few pages on your iPhone, in Safari and in the installed app** (17 Nov) | † |
 | 4ci | **Deploy, then watch a banner and the home page's table on your phone** (17 Nov) | † |
 | 4ch | **Deploy, then glance at the banners and team names on your phone and a computer** (17 Nov) | † |
-| 4cg | **Deploy, then open 8-Ball Mainstream → Standings on your phone, signed in and signed out** (17 Nov) | † |
-| 4cf | **Deploy, then open 8-Ball Mainstream → Fixtures → All fixtures on your phone; then glance round the site's links** (17 Nov) | † |
 | 4ce | **Deploy, then sign in with an account missing a surname** (17 Nov) | † |
 | 4cd | **Deploy, then open The Dive Club's venue page** (17 Nov) | † |
 | 4cc | **Deploy, then open the menu: Affiliate Clubs** (17 Nov) | † |
@@ -168,9 +138,6 @@ Nothing here can be done by Claude.
 | 4bu | **Deploy, then open a scorecard on your phone and a computer: sessions, Now and next, head to head** (17 Nov) | † |
 | 4bs | **Deploy, then open a scorecard on your phone: head to head and the L and W switches** (17 Nov) | † |
 | 4bt | **Deploy, then watch a page with cards on your phone for half a minute** (17 Nov) | † |
-| 4br | **Deploy, then open 8-Ball Mainstream's Season tab** (17 Nov) | † |
-| 4bq | **Deploy, then open 8-Ball Mainstream's Season tab, a card, Run it, Settings and your profile** (16 Nov) | † |
-| 4bp | **Open 8-Ball Mainstream's Schedule tab as an LD, with DevTools' console open** (16 Nov) | † |
 | 4bo | **Deploy, then open a round-6 card before the lineups lock** (16 Nov) | † |
 | 4bn | **Deploy, then look at 8-Ball Mainstream's settings and a round-6 card** (16 Nov) | † |
 | 4bm | **Deploy, then on your phone and computer: the pool tables pause** (16 Nov) | † |
@@ -183,8 +150,6 @@ Nothing here can be done by Claude.
 | 4bf | **Deploy, then sign in on the installed app and close the home page's card** (16 Nov) | † |
 | 4be | **Deploy, then look at the sponsor banner and the Matches card on your iPhone** (16 Nov) | † |
 | 4bd | **Open the home page: the logo and the markings first** (16 Nov) | † |
-| 4bc | **Deploy, then look at the home page's three cards** (16 Nov) | † |
-| 4bb | **Look at the home page's Get the app card** (16 Nov) | † |
 | 4ba | **Look at the new home page on a phone** (16 Nov) | † |
 | 4az | **Look at the colours and the profile menu** (16 Nov) | † |
 | 4ay | **Open `/install/` in Chrome on your iPhone** (16 Nov) | † |
@@ -204,30 +169,21 @@ Nothing here can be done by Claude.
 | 00000000000000000 | **Deploy, then try the break event saved on the match** | † |
 | 00000000000000000a | **Look at `/match/` with settings off, and the scores** | † |
 | 0000000000000000 | **Play a match on `/match/` with the new look on your live server, both ways up, before anything is deployed** (30 Oct) | † |
-| 000000000000000 | **Deploy (`20261029203451` pushed, confirmed 5 Nov), run `supabase/seed/dummy-player-nicknames.sql`, then look at the Standings tab** | † |
-| 00000000000000 | **Deploy (`20261029194712` pushed, confirmed 5 Nov), then open a league's Standings tab** | † |
 | 0000000000000 | **Deploy, then give a team a picture** | † |
-| 000000000000 | **Deploy, then open `/matches/`** | † |
 | 00000000000 | **Deploy, then sign both sides as Owner@TDC** | † |
 | 0000000000 | **Try the undo rule** | † |
 | 000000000 | **Try Tables available** | † |
 | 00000000 | **Try the live scores, and the refusals** | † |
 | 0000000 | **Deploy, then give a league a picture** | † |
-| 000000 | **Deploy, then open a season page** | † |
-| 00000 | **Deploy, then try the fixtures page** | † |
 | 0000 | **Deploy, then try the referee** | † |
-| 000 | **Deploy (migration pushed, confirmed 24 Oct), then try `/leagues/`** | † |
 | 00b | **Retest the merge** | † |
 | 00a | **Try A4** (pushed, confirmed 24 Oct) | Nothing to see: the card sends neither of the things it refuses. Record one result and one lag on Team 0 v Team 3 (frame 15 has Thabo Mokoena in it, who has since moved to Team 2; it must still save) |
 | 00 | **Deploy if not done, then try A2/A3** | † |
-| 0a | **Try the league settings page** | † |
 | 0a2 | **Try the team limit** | † |
 | 0a3 | **Finish the night on the new card** | † |
 | 0b | **Play a singles match straight after pushing** | † |
 | 0c | **Retest Name Down → In the League** | † |
-| 0d | **Try the league pages on a phone** | Steps 2 and 3 are pushed and were proven only on a throwaway Postgres driven by headless Chromium. At `/leagues/`: create a league, add a second account, make two teams, confirm as both, generate the fixtures, start a match |
 | 1 | **Play through sections 8, 11, 12, 13 and 14 of the test plan** | Several builds are proven only against a scratch database. The logic is verified; a real league night is not |
-| 1b | **Try the bracket editor on a real draw** | † |
 | 2 | **Retest the walk-in merge via `/staff/link/`** | The one thing left that could lose real data. Changed on 21 Oct and again on 24 Oct (A5), so earlier testing no longer counts. Now covered locally by `028_merge_players`; the steps are in 00b |
 | 3 | **Enable the signup bot check** (Turnstile or hCaptcha) | Self-entry currently rests on a confirmed email address alone. The bot check is the other half of "a verified account" |
 | 4 | **Paste a link after deploying** (3 Nov) | † |
@@ -235,29 +191,13 @@ Nothing here can be done by Claude.
 | 4c | **Look at the footer** | † |
 | 4d | **Deploy, then look at a player's page** (5 Nov) | † |
 | 4e | **Deploy, then try Open for entry** (5 Nov) | † |
-| 4i | **Deploy, then fill and shuffle a draw** (5 Nov) | † |
-| 4j | **Tabs, pictures and the tournament banner** (5 Nov) | † |
-| 4g | **The draw page redesign, all six steps, and UV's second to sixth passes** (5 Nov) | † |
-| 4h | **Drag players onto a draw** (5 Nov) | † |
-| 4f | **Deploy, then make an empty draw** (5 Nov) | † |
-| 4n | **Set my lineup, the ring on the Teams tab, players indented** | † |
-| 4r | **Deploy, then watch a draw on a second screen** (5 Nov) | † |
 | 4z | **Deploy (`20261105214625` pushed, confirmed 6 Nov), then watch the feed** (5 Nov) | † |
 | 4aa | **Deploy, then edit the titles** (6 Nov) | † |
 | 4ab | **Look at the neumorphism page** | † |
 | 4ac | **Short links, being built in steps** (9 Nov) | † |
-| 4ad | **Look at the new league cards and pictures** | † |
-| 4ah | **Look at My Season** | † |
-| 4ag | **Look at the restyled league page, banners and collapsibles** | † |
-| 4af | **Deploy, then look at a league's one page** (10 Nov) | † |
 | 4ah | **Deploy, then open a player's short link** (10 Nov) | † |
 | 4ai | **Deploy, then sign up** (10 Nov) | † |
-| 4aj | **Deploy, then open a league signed out** (10 Nov) | † |
-| 4am | **Deploy, then try the fixtures page and the league document** (10 Nov) | † |
 | 4ao | **Deploy, then open a team card in each state** | † |
-| 4an | **Deploy, then look at a league's Fixtures tab as a player** (11 Nov) | † |
-| 4al | **Look at the Rules tab and the two pills** | † |
-| 4ak | **Look at the Season tab** | † |
 | 4ae | **Look at the banners** | † |
 | 4y | **Deploy (`20261105212922` pushed, confirmed 5 Nov), then stop following somebody** | † |
 | 4x | **Deploy (`20261105205913` and `20261105211524` pushed, confirmed 5 Nov), then open the profile menu** | † |
@@ -266,11 +206,7 @@ Nothing here can be done by Claude.
 | 4u | **Deploy (`20261105204243` pushed, confirmed 5 Nov), then open the profile menu** | † |
 | 4t | **Deploy, then choose venues** | † |
 | 4s | **Enter the hours** | † |
-| 4q | **Deploy, then drag a player into the next round** (5 Nov) | † |
-| 4p | **Deploy, then tap your tournaments on `/tournaments/`** (5 Nov) | † |
 | 4o | **Deploy, then look at a tournament's poster** (5 Nov) | † |
-| 4m | **Deploy, then ask to join a team** (5 Nov) | † |
-| 4l | **The season page's Teams · Players tabs, and Run it's team list** | † |
 | 4a | **Look at the light theme on the phone** | † |
 
 ---
@@ -328,8 +264,8 @@ Lower-priority audit items are in `docs/BACKLOG.md` §7.
 | Admin pages, one job each | Admin pages | † |
 | The Manage page: how anyone creates and runs a tournament or league | Manage, 3 Dec | **Being designed on `/sandbox/manage/`** (UV, 3 Dec), a look only. The Sport step's four moving icons, and the tap that turns one into a banner holding the event's details (3 Dec); shadows on test. Create Event on `/sandbox/manage/create/` (UV, 3 Dec), the pool table only, played and drawn as the hero's; a tournament created and edited in place by pop-up cards (4 Dec): every banner part has its card, on a dummy tournament; the series line is the season's name (UV, 4 Dec); date and time with its calendar card, the win condition, discipline and format, a card each under the banner opening its pop-up, the team size as a card (1 vs 1 or X vs X); the players as a player sees them, Confirmed and Interested, each list managed in its own card (add an account by a tap on a search result, its picture shown, or, with team size above 1, a team; walk-ins pasted, a name a line; a player's card and a team's screen for Paid, move, withdraw, remove, and a team's players; all kept at once) (4 Dec); under them the match settings, the default draw's bracket for the confirmed players, a round's or a match's win condition set in its card, every format drawn, a double knockout ending with a Double Life (the grand final, renamed) or a Plate, Run the draw (Shuffle and fill, an animated shuffle, Start round, drag, the status question) and a match's card (Start, scores, lag, Publish, W/O; winners on) for knockouts (4 Dec); entry settings on the Confirmed card, progression on Format, how a side plays and reserves on Team size, a team's players ordered with captains, the status badge under the picture (4 Dec). The collapsed banner waits on UV |
 | **The tournament page, built as designed** (UV, 4 Dec) | Tournament page, 4 Dec | `/competition/?c=` does what `/sandbox/manage/create/` does on the real database, in 14 steps (`docs/design/competition-page.md`; process `in-place-editing.md` §4). **Step 0 done 4 Dec** (plan, ledger, 36 questions in §8.0, the local switch and page check). **Step 1 done 4 Dec:** the banner and tiles from `tdc_competition_view`, the card, banner and tiles moved into shared parts (`scripts/parts/`, `parts.css`) the sandbox draws too; Q1–Q4 answered. **5 Dec, the port** (UV: "My new UI but all functionality working with the live DB"): steps 2, 3, 4, 6, 7, 8, 10, 11 built onto the live functions, every write proved on the local copy (4gf to try). **5 Dec, the switch** (UV): every tournament link opens it, every old address forwards (the TV's frame excepted), the compact switch over the standings. **Left:** teams (5), the Plate (9), timed matches (12), §8.0 (c) of the plan; a home for the poster settings, and links to the TV page and the poster (left out, UV 5 Dec); seeds and inserting a round later (BACKLOG, UV 6 Dec). Opus |
-| **The new UI across the site** (UV, 6 Dec) | New UI, one chat a prompt | The tournament page's way of working taken to every other page, in nine prompts with one check by UV at the end (`docs/design/new-ui.md`: its §0 how the run works, §8 the ledger, §9 what UV looks at). Work stays on `production`; nothing to `main` and no migration pushed until that check. **P1 done 7 Dec:** the new parts in shared code (`scripts/parts/`, `parts.css`) and on `/sandbox/`, the 5 Dec rule tree moved into the parts, the match page's message pill through the shared part (proved the same). **P2 done 7 Dec:** on the tournament page a match's scores as squares beside the number boxes, the places meter, every match setting on a card (Breaks, Timing, Scores and approval), what can be tapped outlined once, See it as a player; no migration (test `150`). **P3 done 7 Dec:** a league season opens at `/competition/?c=<season id>` (banner and its cards, tiles, players and the person screen, entry settings, standings, Details and Rules, Ready to begin), every write through today's league functions; one migration (test `151`); the old league pages untouched; what is for UV is in `new-ui.md` §9. **P4 done 7 Dec:** the night strip, the chosen night's matches (Rounds view and the season's cross table), the league match card (scores as squares, Publish, W/O, Clear result), the night's card with its own rules, Run the night (Make the schedule from the season's settings), the Tables card; the old league addresses forward to `/competition/` and `/leagues/new/` opens a blank league page; one migration (test `152`). **P5 done 7 Dec:** team leagues on the new page (the teams on the Confirmed list, a team's screen with its order, captains, add box and picture, Move to a team, the Team size card with the lineups tree and Who meets whom) and the other two season formats (a night as a tournament of its own with its places counted into the table by the podium's points; Who's here and Pair them); one migration (test `153`). **P6 done 8 Dec:** on `/match/` the More pop-up is the pop-up card with the four tiles opening the competition's own cards (now the shared `parts/rule-cards.js`), When on the date card and a Details card, the settings panel gone; every notice on the message pill; Final score as squares; New Match is `/match/?new=1` (two places, the tiles, the date, Start) and `/matches/new/` forwards; a team night's scorecard is drawn on `/match/?m=` (ordered rows with squares, the other side face down, Lock and Sign on a yellow pill at the foot, icon switches, folds), its rules untouched, and `/leagues/card/` forwards; no migration. **P7 done 8 Dec:** a player's profile changed in place by its owner (picture, names; Form as squares, the filters one switch, leagues as small banners, a Details card) with the Account card from the profile menu in place of `/accounts/profile/`; a venue changed in place (cards for each part, hours on the week strip and hour bar, tables as a row with a +), its Settings tab gone; the shop edited on the shop by its owner (categories dragged, + to add, an Owner section on a product) and credit pricing on the Add credits card; `/staff/` as Scan or search onto the person's card (Verify ID, credits, Redeem a code, Link, Their orders, a new walk-in from the search), six old staff pages forwarding, Top-ups and Verifications rows opening cards; today's `tdc_` writers and permissions only, every money write read back in the ledger; no migration. **Next: P8**, the lists, My Matches, the follow and my-match pages, home and the shell, the outstanding page emptied and a full sweep (`new-ui.md` §6, §8). Opus, a new chat |
-| The site in the new design (UV, 4 Dec) | New design, 4 Dec | `/sandbox/` is the design as it stands (the create page's banner, settings cards, players and bracket); `/sandbox/outstanding/` holds the **164 sets** still to redesign, each as it looks today. UV says what to change; a redesigned set moves to `/sandbox/` and leaves the outstanding page. The palette editor (`scripts/sandbox.js`) and the other `/sandbox/*` pages are no longer linked from `/sandbox/`: UV to say whether they stay |
+| **The new UI across the site** (UV, 6 Dec) | New UI, one chat a prompt | The tournament page's way of working taken to every other page, in nine prompts with one check by UV at the end (`docs/design/new-ui.md`: its §0 how the run works, §8 the ledger, §9 what UV looks at). Work stays on `production`; nothing to `main` and no migration pushed until that check. **P1 done 7 Dec:** the new parts in shared code (`scripts/parts/`, `parts.css`) and on `/sandbox/`, the 5 Dec rule tree moved into the parts, the match page's message pill through the shared part (proved the same). **P2 done 7 Dec:** on the tournament page a match's scores as squares beside the number boxes, the places meter, every match setting on a card (Breaks, Timing, Scores and approval), what can be tapped outlined once, See it as a player; no migration (test `150`). **P3 done 7 Dec:** a league season opens at `/competition/?c=<season id>` (banner and its cards, tiles, players and the person screen, entry settings, standings, Details and Rules, Ready to begin), every write through today's league functions; one migration (test `151`); the old league pages untouched; what is for UV is in `new-ui.md` §9. **P4 done 7 Dec:** the night strip, the chosen night's matches (Rounds view and the season's cross table), the league match card (scores as squares, Publish, W/O, Clear result), the night's card with its own rules, Run the night (Make the schedule from the season's settings), the Tables card; the old league addresses forward to `/competition/` and `/leagues/new/` opens a blank league page; one migration (test `152`). **P5 done 7 Dec:** team leagues on the new page (the teams on the Confirmed list, a team's screen with its order, captains, add box and picture, Move to a team, the Team size card with the lineups tree and Who meets whom) and the other two season formats (a night as a tournament of its own with its places counted into the table by the podium's points; Who's here and Pair them); one migration (test `153`). **P6 done 8 Dec:** on `/match/` the More pop-up is the pop-up card with the four tiles opening the competition's own cards (now the shared `parts/rule-cards.js`), When on the date card and a Details card, the settings panel gone; every notice on the message pill; Final score as squares; New Match is `/match/?new=1` (two places, the tiles, the date, Start) and `/matches/new/` forwards; a team night's scorecard is drawn on `/match/?m=` (ordered rows with squares, the other side face down, Lock and Sign on a yellow pill at the foot, icon switches, folds), its rules untouched, and `/leagues/card/` forwards; no migration. **P7 done 8 Dec:** a player's profile changed in place by its owner (picture, names; Form as squares, the filters one switch, leagues as small banners, a Details card) with the Account card from the profile menu in place of `/accounts/profile/`; a venue changed in place (cards for each part, hours on the week strip and hour bar, tables as a row with a +), its Settings tab gone; the shop edited on the shop by its owner (categories dragged, + to add, an Owner section on a product) and credit pricing on the Add credits card; `/staff/` as Scan or search onto the person's card (Verify ID, credits, Redeem a code, Link, Their orders, a new walk-in from the search), six old staff pages forwarding, Top-ups and Verifications rows opening cards; today's `tdc_` writers and permissions only, every money write read back in the ledger; no migration. **P8 done 8 Dec:** `/competitions/`, one list for leagues and tournaments (small banners, the racks as filters, Singles / Teams, Active only), `/leagues/` and `/tournaments/` forwarding; My Matches as rows in their states' colours with an icon switch; the TV page for a league too (the night strip on its side) and one my-match page for both, the old follow and my-match pages forwarding and the old draw page's frame gone; the shell's strips, the home page's Get the app and the signed-out line on the message pill, the home page's you-and-star in the person screen's look, Compare / Profile an icon switch, Share on the QR card; the outstanding page emptied (16 sets left, 32 kept on `/sandbox/kept/`); the old league and tournament pages' scripts, includes and stylesheets deleted; every page swept as seven kinds of visitor (`check.mjs sweep`); `new-ui.md` §9 one list by page; one migration (test `154`). **Left: UV's one check (4gj), then P9**, tap the winner, after UV's notes. |
+| The site in the new design (UV, 4 Dec) | New design, 4 Dec | `/sandbox/` is the design as it stands (the create page's banner, settings cards, players and bracket, then the new parts a card each). **The outstanding page was emptied on 8 Dec** (`new-ui.md` §10): of its 164 sets 116 came off, 32 the design keeps as they are moved to `/sandbox/kept/`, and **16 are left on `/sandbox/outstanding/`**: tap the winner's three (P9), the owner's title and points tools (five, "later"), and eight of the team scorecard and the match page that wait for UV's word (§6, "The scorecard on the match page"). The palette editor (`scripts/sandbox.js`) and the other `/sandbox/*` pages are not linked from `/sandbox/`: UV to say whether they stay |
 
 ---
 
@@ -357,14 +293,9 @@ In the order it probably makes sense.
 | What | Notes |
 |---|---|
 | **The custom controls, now site-wide** | † |
-| **The rotation grid's new look (24 Oct)** | † |
-| **League manage, two moves (24 Oct)** | † |
-| **League fixtures: the planner (24 Oct)** | † |
-| **A league's pages in one pill (24 Oct)** | † |
 | **The team card, UV's layout (24 Oct)** | † |
 | **The team card: head to head, sessions two to a row (28 Oct)** | † |
 | **`/match/`: the red undo slide and wider panels (28 Oct)** | † |
-| **Teams and payment, by team (24 Oct)** | On `/leagues/manage/`, a heading row for each team (its name and how many players), players on no team last. Render-checked on a stand-in |
 | **`/match/` failed to start, fixed 26 Oct; the Match button's look is UV's call** | † |
 | **A player cannot start their own match** | † |
 
@@ -426,7 +357,7 @@ Agreed in principle, nothing written. **After RD1** marks a competition feature 
 | **Close a tournament to specific players** | **After RD1.** † |
 | **`player_facing` on `TDCMatchDef`** | † |
 | **Entry fee charging** | **Blocked** on the credit ledger's `ref_table` / `ref_id`, undecided for travelling leagues |
-| **The league follow page, step 2** | **After RD1** (one follow page). † |
+| **The league on a TV, step 2** | The one TV page is built (8 Dec), so this can be designed. † |
 | **Swiss on the create page** (4rd) | Off the Format card's list for now (UV, 4 Dec: "Ignore swiss for now. I don't even know how it works"); its drawing code is kept. To explain to UV, then plan, when it comes back |
 | **A double knockout's Plate, and the grand final's join, on the live draw** (4pl) | **After RD1.** Drawn on `/sandbox/manage/create/` only (ui-list 102; `docs/design/tournament-formats.md` §3): the live draw has no Plate and draws no line from the losers' final into the grand final |
 | **Matches start on their own, a tournament setting on the live site** (4as) | **After RD1.** A switch on the create page's Format card only (ui-list 109; DECISIONS 4 Dec): live, `tdc_resolve_draw` starts arrivals whenever progression is automatic, with no column to turn it off, and holds two players from byes for Start round |
@@ -482,12 +413,11 @@ Real, small, and none of them blocking.
 | **A singles league's player cannot be away or suspended** (7 Dec) | Today's database refuses both for a solo entry, so the new page offers them in a team league only (`docs/design/new-ui.md` §9, P3). Needs UV's word and a migration if a singles league should have them |
 | **A league's tournament night runs on its own tournament page** (7 Dec) | Claude's choice, for UV's final check: the night's draw is a tournament tied to the night, with a line leading back to the league; drawn inside the league page it is not. Nothing on the league page removes such a night, or leaves one out of the table (`docs/design/new-ui.md` §9, P5) |
 | **The scorecard on the match page: what was not redrawn** (8 Dec) | The team banner, Now and next on the message pill, Your frames in focus, a signed session's marks as squares, and the match's small tournament banner wait on parts P8 makes or on tap the winner (P9); a refusal is still written at the card's foot (the row above). For UV's final check (`docs/design/new-ui.md` §9, P6) |
-| **The site still writes the old match addresses** (8 Dec) | The menu, the lists and the notifications link to `/matches/new/`, `/leagues/card/?m=` and `/match/?id=`; each forwards or still opens, so nothing is broken. With `league-nav.js` and the old card page's and New Match form's unused styles, for P8's sweep (`new-ui.md` §9, P6) |
+| **The owner's board scrolls sideways on a phone** (8 Dec) | Found by the sweep, not from the new UI: `/staff/board/` is 465px wide at 420. A drop-down with no label beside it opens a list as wide as its longest option (`design.css`, `.tdc-drop.is-unlabelled .tdc-drop-clip`), and the shut list of the one at the board's right edge still reaches past the screen. The fix is in the shared drop-down (keep a list inside the screen), so it is for UV's word; `check.mjs sweep` does not measure that page meanwhile |
+| **Notifications still carry the old addresses** (8 Dec) | The menu, the footer, the lists and the pages link straight to the new pages since P8; a notification written by the database still carries an old address (`/leagues/card/?m=`, a league's or a tournament's old page), which forwards, one more page load. Changing them means patching the functions that write them; for UV's word (`new-ui.md` §9.14) |
 | **A venue's staff cannot be changed on the site** (8 Dec) | The venue's page shows who runs it and nothing changes it: no function adds or removes a venue's owner, admins or staff. Needs UV's word on who may, and a migration (`docs/design/new-ui.md` §9, P7; §4, "A venue: what is still missing") |
 | **Staff see a player's open orders only** (8 Dec) | Their orders on the staff page lists what is placed, being made or ready at that venue; no staff read of a player's collected or cancelled orders exists, and none was added under P7's "no new money rule". For UV's word (`new-ui.md` §9, P7) |
 | **A shop product cannot be deleted** (8 Dec) | Seen again while moving the products onto the shop: a product is taken out of the shop, never removed; no function deletes one (`new-ui.md` §9, P7) |
-| **Left over from the old Account, venue and staff pages** (8 Dec) | `staff-products.css`, `staff-credits.css` and the old venue rules in `sandbox.css` are loaded by the outstanding page alone; `staff-common.js` keeps three helpers no page calls; the notification prompt and the install page still write `/accounts/profile/#notifications`, which forwards. For P8's sweep (`new-ui.md` §9, P7) |
-| **The old league pages' scripts are still in the repo** (7 Dec) | Loaded by no page since P4, and P5 has taken the teams from them: `league-season.js`, `league-fixtures.js`, `league-standings.js`, `league-manage.js`, `league-settings.js`, `league-new.js`, `team-ask.js`, the `league/*.html` includes. For P8's sweep (`new-ui.md` §5.5, §9) |
 | **The entry button's "places left" counts Confirmed alone** (7 Dec) | The database, and the new places meter, count Interested too (`docs/design/new-ui.md` §9, P2; `competition-page.md` Q15) |
 | Settings writes are still last-write-wins | Frames are guarded, settings are not |
 | The match list and nav are not live | Everything else is |

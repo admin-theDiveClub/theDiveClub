@@ -94,19 +94,19 @@ const TDC = (() => {
 		TDCSignIn.open({
 			onClose() {
 				if (document.getElementById('tdc-signed-out')) return;
+				// A message pill since 8 Dec (parts/common.js, on every page; new-ui.md §10 AC3)
 				const host = document.querySelector('main') || document.body;
 				const note = document.createElement('div');
 				note.id = 'tdc-signed-out';
 				note.className = 'tdc-signed-out';
-				const text = document.createElement('span');
-				text.textContent = "You're not signed in.";
 				const btn = document.createElement('button');
 				btn.type = 'button';
 				btn.className = 'btn btn-primary btn-sm';
 				btn.textContent = 'Log In';
 				btn.addEventListener('click', () => TDCSignIn.open());
-				note.append(text, btn);
 				host.prepend(note);
+				if (typeof TDCParts === 'undefined') { error('SignIn', 'the message pill is missing (parts/common.js), so the line is plain.'); note.append('You’re not signed in. ', btn); return; }
+				TDCParts.message(note, 'You’re not signed in', { buttons: [btn] });
 			}
 		});
 	}

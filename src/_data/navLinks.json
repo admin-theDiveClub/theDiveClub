@@ -8,12 +8,8 @@
     "url": "/matches/"
   },
   {
-    "label": "Tournaments",
-    "url": "/tournaments/"
-  },
-  {
-    "label": "Leagues",
-    "url": "/leagues/"
+    "label": "Leagues and Tournaments",
+    "url": "/competitions/"
   },
   {
     "label": "Affiliate Clubs",

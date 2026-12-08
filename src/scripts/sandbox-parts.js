@@ -260,4 +260,29 @@
 		TDCParts.message(pill, 'Who won the lag?');
 		return [group(pill), row];
 	});
+
+	/* ---------- A match as a row (P8, 8 Dec) ---------- */
+	card('match-row', 'Match row', 'new-ui.md §6, My Matches: a match as a row in its state’s colour, the score at its end. Also the home page’s live match and a league night’s matches on the my-match page.', () => {
+		const rows = node('div', 'mg-match-rows');
+		const row = (state, said, name, lines, score) => TDCParts.matchRow({ state, said, name, lines, score, pic: TDCParts.face(null, name.replace(/^vs /, '')) });
+		rows.append(
+			row('asked', 'Waiting on you', 'vs ' + B, ['Tuesday League · Night 6', 'Confirm the score'], { mine: 7, theirs: 5 }),
+			row('in_progress', 'Being played', 'vs Sipho', ['The Dive Club Open · Round 2', 'Table 3'], { mine: 2, theirs: 2 }),
+			row('scheduled', 'Not started', 'vs Lerato', ['Tuesday League · Night 7', 'Tue 15 Dec, 19:00'], null),
+			row('complete', 'Finished', 'vs Kagiso', ['The Dive Club Open · Round 1'], { mine: 5, theirs: 3 }),
+			row('complete', 'Finished', 'vs Naledi', ['Tuesday League · Night 5'], { mine: 4, theirs: 7 }),
+			row('disputed', 'Disputed', 'vs Musa', ['Tuesday League · Night 4', 'The scores do not agree'], { mine: 6, theirs: 6, mark: false }),
+			row('abandoned', 'Abandoned', 'vs Zanele', ['Friendly'], { mine: 1, theirs: 0, mark: false })
+		);
+		return [group(rows)];
+	});
+
+	/* ---------- The rest of the sandbox (P8, 8 Dec; new-ui.md §10) ---------- */
+	const more = document.getElementById('mg-more');
+	if (more) {
+		more.append(
+			TDCParts.smallBanner({ href: '/sandbox/kept/', state: 'complete', said: 'Kept', name: 'Kept parts', lines: ['32 sets the new design keeps as they are'] }),
+			TDCParts.smallBanner({ href: '/sandbox/outstanding/', state: 'scheduled', said: 'To do', name: 'Outstanding', lines: ['16 sets still to be designed or built'] })
+		);
+	}
 })();

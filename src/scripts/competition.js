@@ -1061,15 +1061,33 @@
 		const body = div(''), code = node('div', 'mg-card-qr');
 		code.append(TDCCredits.qrSvg(qrLink()));
 		body.append(code);
+		// Share (8 Dec; new-ui.md §6: "Share on the QR card"): the phone's share
+		// sheet with the short link, or the link copied where there is none
+		if (CID) {
+			const share = node('button', 'btn btn-secondary mg-card-qr-share', 'Share');
+			share.type = 'button';
+			share.addEventListener('click', async () => {
+				const url = qrLink();
+				try {
+					if (navigator.share) { await navigator.share({ title: event.name || document.title, url }); return; }
+					await navigator.clipboard.writeText(url);
+					TDC.status(cardEls.status, 'Link copied: ' + url.replace(/^https?:\/\//, ''), 'success');
+				} catch (e) {
+					if (e && e.name === 'AbortError') return;   // the share sheet closed
+					TDC.error(AREA, 'the link could not be shared or copied.', e, cardEls.status);
+				}
+			});
+			body.append(share);
+		}
 		// The tournament on a TV (UV, 7 Dec: "allow user to open from the QR code
 		// pop-up"): the TV page's link under the code, for everybody who may see
 		// the tournament, as the follow page was any signed-in account's
-		// (docs/systems/competition.md, "The TV page"). Not a league season's:
-		// the TV page shows a tournament
-		if (CID && !LEAGUE) {
+		// (docs/systems/competition.md, "The TV page"). A league season's too
+		// since 8 Dec (new-ui.md §6: one follow page for both)
+		if (CID) {
 			const tv = node('a', 'btn btn-secondary mg-card-qr-tv', 'Open the TV page');
 			tv.href = TV_PAGE + '?c=' + encodeURIComponent(CID);
-			body.append(tv, node('p', 'hint mg-card-qr-said', 'For a screen at the venue: the draw, and how players get to their match.'));
+			body.append(tv, node('p', 'hint mg-card-qr-said', 'For a screen at the venue: ' + (LEAGUE ? 'the night’s matches' : 'the draw') + ', and how players get to their match.'));
 		}
 		openCard('QR code', body, null);
 	}
@@ -1081,7 +1099,12 @@
 	function tellDrawn() {
 		if (!CID) return;
 		let detail;
-		try { detail = LEAGUE ? { league: true, cid: CID } : { view: bannerView(), cid: CID, entryMode: event.entry_mode, league: false }; }
+		// A league season too (8 Dec, new-ui.md §6: one follow page for both): its
+		// banner's view, how many a side and the night whose matches are drawn
+		try {
+			if (LEAGUE) { const n = nightByKey(chosenNight); detail = { league: true, view: bannerView(), cid: CID, entryMode: event.entry_mode, teamSize: event.team_size, night: n ? nightWords(n) : '' }; }
+			else detail = { view: bannerView(), cid: CID, entryMode: event.entry_mode, league: false };
+		}
 		catch (e) { TDC.error(AREA, 'the page could not say what it drew, so a TV page shows its side as it last was.', e, statusEl); return; }
 		document.dispatchEvent(new CustomEvent('tdc-competition-drawn', { detail }));
 	}
@@ -7019,6 +7042,7 @@
 	   Publish), and a walkover is one at the win condition to nothing with the
 	   reason Walkover. */
 	let NIGHTS = [], chosenNight = null, nightStripPart = null;
+	const NIGHT_ENDS = 6;   // o'clock in the morning: until then it is still last night (layLeague)
 	const WALKOVER = 'Walkover';   // the reason a walkover's score is kept with (tdc_league_standings counts its frames as walkovers)
 	const nightByKey = (key) => NIGHTS.find((n) => n.key === key) || null;
 	const nightMks = (key) => { const n = nightByKey(key); return n ? n.mks.slice() : []; };
@@ -7145,9 +7169,11 @@
 		}
 		nights.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.round || 0) - (b.round || 0));
 		NIGHTS = nights;
-		// The chosen night kept; else tonight's, the next, or the last
+		// The chosen night kept; else tonight's, the next, or the last. A night
+		// runs to 06:00 (the league's follow page, 30 Nov: a night that goes past
+		// midnight is still last night's), so before then "tonight" is yesterday
 		if (!nightByKey(chosenNight)) {
-			const today = keyOf(new Date()), live = nights.filter((n) => !n.skipped || n.count);
+			const today = keyOf(new Date(Date.now() - NIGHT_ENDS * 3600000)), live = nights.filter((n) => !n.skipped || n.count);
 			const next = live.find((n) => n.date && n.date >= today) || live.find((n) => !n.date);
 			chosenNight = next ? next.key : live.length ? live[live.length - 1].key : nights.length ? nights[0].key : null;
 		}
@@ -7337,7 +7363,7 @@
 			const go = node('button', 'btn btn-secondary mg-mc-open', singles ? 'Open the match page' : 'Open the scorecard');
 			go.type = 'button';
 			go.dataset.noDots = '';
-			go.addEventListener('click', () => { location.href = (singles ? '/match/?id=' : '/leagues/card/?m=') + encodeURIComponent(f.match_id); });
+			go.addEventListener('click', () => { location.href = (singles ? '/match/?id=' : '/match/?m=') + encodeURIComponent(f.match_id); });
 			page.append(go);
 		}
 		if (!RUNS || viewing || !f) {

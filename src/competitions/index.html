@@ -1,0 +1,67 @@
+---
+layout: layout.html
+title: Leagues and Tournaments
+description: "Every league and tournament you run or play in, and the ones open to enter."
+extraStyles:
+  - /stylesheets/league.css
+  - /stylesheets/parts.css
+extraScripts:
+  - /scripts/match-settings.js
+  - /scripts/competition-settings.js
+  - /scripts/poster-words.js
+  - /scripts/parts/fields.js
+  - /scripts/parts/squares.js
+  - /scripts/competitions.js
+---
+{% comment %}
+	One list for leagues and tournaments (8 Dec; docs/design/new-ui.md §6,
+	docs/design/competitions.md §11.1). /leagues/ and /tournaments/ forward
+	here. Each is a small banner (TDCParts.smallBanner): its picture, name,
+	season, date, venues, the game, its status as the colour down its edge, its
+	places as squares. Over them: a search, the racks as picture choices (the
+	discipline), a switch for singles or teams, and Active only.
+
+	One read, tdc_competitions_list (migration 20261208064541): the ones this
+	account runs or is in, and the ones open to enter, by the old lists' own
+	rules. Everything below is filtered in the browser from that one answer.
+
+	Run a league and Run a tournament open the blank page (/competition/):
+	its name's first Save makes it. For whoever may (TDC.canCreateCompetitions).
+{% endcomment %}
+
+<div class="tdc-card wide mg-page cl-page">
+	<h1>Leagues and Tournaments</h1>
+
+	<div class="cl-find">
+		<div class="field cl-search">
+			<input type="search" id="cl-search" autocomplete="off" placeholder="Name, season or venue" aria-label="Find a league or tournament">
+		</div>
+		<div class="mg-disciplines cl-racks" id="cl-racks" role="group" aria-label="Discipline"></div>
+		<div class="cl-switches">
+			<div id="cl-kind"></div>
+			<div class="field mg-matches-view mg-active-view cl-active">
+				<label for="cl-active">Active only</label>
+				<input type="checkbox" id="cl-active">
+			</div>
+		</div>
+	</div>
+
+	<div class="cl-msg" id="cl-msg" hidden></div>
+
+	<section class="cl-section" aria-labelledby="cl-mine-head">
+		<h2 id="cl-mine-head">Yours <span class="muted cl-count" id="cl-mine-count"></span></h2>
+		<div class="mg-small-grid cl-list" id="cl-mine"></div>
+	</section>
+
+	<section class="cl-section" aria-labelledby="cl-open-head">
+		<h2 id="cl-open-head">Open to enter <span class="muted cl-count" id="cl-open-count"></span></h2>
+		<div class="mg-small-grid cl-list" id="cl-open"></div>
+	</section>
+
+	<div class="cl-run" id="cl-run" hidden>
+		<a href="/competition/?new=league" class="btn-primary btn-link" id="cl-run-league">Run a league</a>
+		<a href="/competition/" class="btn-primary btn-link" id="cl-run-tournament">Run a tournament</a>
+	</div>
+
+	<div class="status" id="cl-status" role="status"></div>
+</div>

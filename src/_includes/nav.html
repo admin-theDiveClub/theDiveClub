@@ -43,24 +43,21 @@
 <!-- Linked to your league record (16 Nov, UV; nav.js, "League records").
      Signing in links a league placeholder with the same email by itself;
      this says so, with a button to each league, above Get the app. Kept on
-     this device until ✕. A failed link shows its error here instead. -->
-<div class="nav-linked" id="nav-linked" role="status" hidden>
-	<span class="nav-linked-text" id="nav-linked-text"></span>
-	<span class="nav-linked-go" id="nav-linked-go"></span>
-	<button type="button" class="nav-linked-x" id="nav-linked-x" aria-label="Hide this">✕</button>
-</div>
+     this device until Done. A failed link shows its error here instead.
+     A message pill since 8 Dec (TDCParts.message; new-ui.md §6): nav.js
+     writes its words and its buttons. -->
+<div class="nav-msg" id="nav-linked" hidden></div>
 
 <!-- Getting the app (13 Nov; nav.js, "Getting the app"). In the page's flow,
      straight under the bar, so it pushes the page down rather than covering
      it. Phones only, never in the installed app: shown on the home page only
      (UV, 18 Nov), ✕ hiding it for that visit. In the installed app it is the
      one-off welcome instead, on any page. nav.js
-     writes the words and the button. -->
-<div class="nav-get-app" id="nav-get-app" role="region" aria-label="Get the app" hidden>
-	<span class="nav-get-app-text" id="nav-get-app-text"></span>
-	<a class="nav-get-app-go" id="nav-get-app-go" href="/install/"></a>
-	<button type="button" class="nav-get-app-x" id="nav-get-app-x" aria-label="Hide this">✕</button>
-</div>
+     writes the words and the button. A message pill since 8 Dec
+     (TDCParts.message; new-ui.md §6). On the home page the offer is said on
+     the home page's own pill on the cloth instead (#home-install), so it is
+     said once. -->
+<div class="nav-msg" id="nav-get-app" hidden></div>
 
 <div class="nav-menu" id="nav-menu">
 	<!-- Notifications. Hidden until nav.js finds a signed-in player: there is

@@ -1,6 +1,6 @@
 // The home page's content on the cloth (UV, 16 Nov; cut down on 20 Nov, when UV removed the
-// Matches, Leagues and Tournaments cards): your live match, in the Get the app card's place
-// (live-match.js draws it), and your player star (player-star.js). Everything comes from one
+// Matches, Leagues and Tournaments cards): your live match, in the Get the app pill's place
+// (live-match.js draws it), and you over your player star (parts/person.js, player-star.js). Everything comes from one
 // call, tdc_home_cards (migration 20261116132606), which says whether you are signed in
 // and lists your live matches; the star is read from tdc_player_profile.
 (function () {
@@ -17,32 +17,15 @@
 		return e;
 	}
 
-	function initials(name) {
-		// Words that start with a letter or digit, so a name reads as its first two letters.
-		return (name || '?').split(/\s+/).filter(function (w) { return /^[\p{L}\p{N}]/u.test(w); }).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || '?';
-	}
-
-	// Your picture and display name, above your star (UV, 20 Nov): the picture, or your
-	// initials without one, then the name in the display face. Not a link.
-	function whoRow(me) {
-		var row = el('div', 'home-star-who');
-		var pic = el('span', 'home-star-pic');
-		var url = TDC.pictureUrl('player-avatars', me.avatar_path);
-		if (url) {
-			var img = el('img');
-			img.alt = '';
-			img.onerror = function () {
-				console.error('[' + AREA + '] your picture could not be loaded, using your initials.', url);
-				img.remove();
-				pic.textContent = initials(me.display_name);
-			};
-			img.src = url;
-			pic.append(img);
-		} else {
-			pic.textContent = initials(me.display_name);
-		}
-		row.append(pic, el('span', 'home-star-name', me.display_name));
-		return row;
+	// You, above your star (UV, 20 Nov): the person screen's head since 8 Dec
+	// (TDCPerson.head; docs/design/new-ui.md §10 HM3: "Person screen look"): your
+	// picture, or your initials without one, wearing your rating from the star
+	// below it, your display name in the display face and your full name under
+	// it. Not a link.
+	function whoRow(me, rating) {
+		var full = [me.first_name, me.last_name].filter(Boolean).join(' ');
+		return TDCPerson.head({ display_name: me.display_name, full_name: full === me.display_name ? '' : full, avatar_path: me.avatar_path,
+			rating: rating, walk_in: false });
 	}
 
 	// Your live match (UV, 18 Nov; live-match.js draws it): in the Get the app card's
@@ -84,7 +67,9 @@
 			}
 			var set = TDCStar.defaults();
 			var counts = TDCStar.count(TDCStar.allFrames(p), set.walkovers);
-			body.replaceChildren(whoRow(me), TDCStar.draw('Your star', [{ counts: counts, adjusted: true }], set, TDCStar.LEAGUE_SPOKES, { stats: true }).svg);
+			// The rating as the profile says it: from this star's own counts, two decimals
+			var rating = TDCStar.rating(counts, set, TDCStar.LEAGUE_SPOKES).toFixed(2);
+			body.replaceChildren(whoRow(me, rating), TDCStar.draw('Your star', [{ counts: counts, adjusted: true }], set, TDCStar.LEAGUE_SPOKES, { stats: true }).svg);
 		})();
 		work.catch(function (e) { card.hidden = true; TDC.error(AREA, 'your star could not be drawn.', e, statusEl); });
 		TDC.busy(body, work);

@@ -6,6 +6,7 @@ hideFooter: true
 extraStyles:
   - /stylesheets/footer.css
   - /stylesheets/home.css
+  - /stylesheets/parts.css
   - /stylesheets/live-match.css
   - /stylesheets/player-star.css
 extraScripts:
@@ -13,6 +14,7 @@ extraScripts:
   - /scripts/home.js
   - /scripts/live-match.js
   - /scripts/player-star.js
+  - /scripts/parts/person.js
   - /scripts/home-cards.js
 ---
 {% comment %}
@@ -138,81 +140,40 @@ extraScripts:
 	.home-qr[hidden] { display: none; }
 	.home-qr svg { display: block; width: 100%; height: 100%; }
 
-	/* Get the app (UV, 16 Nov): a raised glass card on any device not running the
-	   installed app, on the first screen with the logo and the markings, scrolling
-	   away with them: at the top of the table, between the top cushion and the
-	   black's cross (UV); with the table on its side (the cross at the left), between
-	   the top cushion and the logo (UV). home.js places it, centred in that band.
-	   Still a raised card: over the balls, cut off by the table's edge. */
+	/* Get the app (UV, 16 Nov): on any device not running the installed app, on the
+	   first screen with the logo and the markings, scrolling away with them: at the
+	   top of the table, between the top cushion and the black's cross (UV); with the
+	   table on its side (the cross at the left), between the top cushion and the logo
+	   (UV). home.js places it, centred in that band. A message pill since 8 Dec
+	   (design.css, .mg-msg; docs/design/new-ui.md §10 HM2: "Message pill with
+	   Install"), its words and buttons written by home.js and, on a phone, by nav.js
+	   (the one-tap install, the app's welcome). Over the balls, cut off by the
+	   table's edge, as every raised thing on the cloth. */
 	.home-install.home-raised {
 		position: absolute;
 		left: 0;
 		top: 0;
-		width: min(calc(100% - 2 * var(--space-4)), 32rem);
+		max-width: calc(100% - 2 * var(--space-4));
 	}
-	.home-install {
-		box-sizing: border-box;
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		padding: var(--space-3) var(--space-4);
-		border: 1px solid var(--border-color);
-		border-radius: var(--radius-lg);
-		background: color-mix(in srgb, var(--bg-base) 35%, transparent);
-		-webkit-backdrop-filter: blur(12px) saturate(140%);
-		backdrop-filter: blur(12px) saturate(140%);
-		box-shadow: var(--shadow-panel), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-		color: var(--text-primary);
-		text-decoration: none;
-	}
-	/* The link takes the card but its ✕ (UV, 16 Nov), which hides it until the next
-	   visit (home.js); the ✕ as the Get the app strip's (nav.css .nav-get-app-x) */
-	.home-install-link {
-		flex: 1 1 auto;
-		min-width: 0;
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		color: inherit;
-		text-decoration: none;
-	}
-	.home-install-x {
-		flex: 0 0 auto;
-		width: 2.25rem;
-		height: 2.25rem;
-		margin-right: calc(-1 * var(--space-2));
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-muted);
-		font-size: 1rem;
-		cursor: pointer;
-	}
-	.home-install-icon { width: 40px; height: 40px; flex: 0 0 auto; }
-	/* Too tall for the room above the logo (a phone on its side; home.js): one line,
-	   the icon and "Get the app" only (UV, 16 Nov) */
-	.home-install.is-compact { padding: var(--space-2) var(--space-3); }
-	.home-install.is-compact .home-install-icon { width: 28px; height: 28px; }
-	.home-install.is-compact .home-install-sub { display: none; }
-	.home-install-words { flex: 1 1 auto; min-width: 0; }
-	.home-install-title { display: block; font-weight: 600; }
-	.home-install-sub { display: block; font-size: 0.85rem; color: var(--text-muted); }
-	.home-install-go { flex: 0 0 auto; font-size: 1.4rem; color: var(--text-muted); }
+	.home-install[hidden] { display: none; }
+	/* Too tall for the room above the logo (a phone on its side; home.js): the words
+	   and the buttons only (UV, 16 Nov) */
+	.home-install.is-compact .mg-msg-hint { display: none; }
 	/* Your live match (UV, 18 Nov): signed in, on any device, a team night at lineups
 	   or being played, or a singles match being played (home-cards.js fills it from
-	   tdc_home_cards' 'live'). The Get the app card's glass with a yellow glow inside,
-	   in its place (home.js places whichever shows; while this shows, Get the app is
-	   hidden, UV). One card per match, stacked, playing first. Each opens the scorecard. */
-	/* The card itself is shared with the league page (live-match.js, live-match.css). */
+	   tdc_home_cards' 'live'), in Get the app's place (home.js places whichever shows;
+	   while this shows, Get the app is hidden, UV). One row a match, playing first,
+	   My Matches' own row since 8 Dec (live-match.js, live-match.css). Each opens the
+	   match page. */
 	.home-live.home-raised {
 		position: absolute;
 		left: 0;
 		top: 0;
 		width: min(calc(100% - 2 * var(--space-4)), 32rem);
 	}
-	.home-live.is-compact .live-card { padding: var(--space-2) var(--space-3); }
-	.home-live.is-compact .live-face { width: 28px; height: 28px; }
-	.home-live.is-compact .live-card-sub { display: none; }
+	.home-live.is-compact .mg-match-row { padding: var(--space-2) 0; }
+	.home-live.is-compact .mg-match-row-pic { width: 28px; height: 28px; }
+	.home-live.is-compact .mg-match-row-line { display: none; }
 	/* The page's content takes the room left, so the footer is always at the foot
 	   of the cloth, however little there is above it (UV, 16 Nov) */
 	.home-content { flex: 1 0 auto; }
@@ -229,17 +190,7 @@ extraScripts:
 			<img class="for-light" src="/resources/branding/logo-primary-light.svg" alt="">
 			<div class="home-qr" id="home-qr" role="img" aria-label="QR code to your player page" hidden></div>
 		</div>
-		<div class="home-install home-raised" id="home-install" role="region" aria-label="Get the app" hidden>
-			<a class="home-install-link" href="/install/">
-				<img class="home-install-icon" src="/resources/branding/icon-primary.svg" alt="">
-				<span class="home-install-words">
-					<span class="home-install-title">Get the app</span>
-					<span class="home-install-sub">Install The Dive Club on this device</span>
-				</span>
-				<span class="home-install-go" aria-hidden="true">›</span>
-			</a>
-			<button type="button" class="home-install-x" id="home-install-x" aria-label="Hide this">✕</button>
-		</div>
+		<div class="home-install home-raised" id="home-install" hidden></div>
 		<div class="home-live live-cards home-raised" id="home-live" role="region" aria-label="Your match" hidden></div>
 		<!-- A solid grey line across the bottom of the table (UV, 20 Nov), where the first
 		     screen's cloth ends and the player star begins; in the scrolling box, so it

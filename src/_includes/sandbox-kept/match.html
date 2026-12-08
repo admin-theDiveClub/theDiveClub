@@ -1,0 +1,284 @@
+<!--
+	The match: /match/ (the stage, the panels below it, the finished match),
+	/matches/ and /matches/new/. Made-up content throughout: Thabo Mokoena v
+	Aisha Patel, a race to 5 at The Dive Club, Aisha won the lag and the breaks
+	alternate; live at 3-2 with frame 6 in play (Thabo breaking, a ball in),
+	finished 5-3. The live sets' numbers are those frames run through match.js's
+	own counting (renderTallTable, renderStats, drawScoreGraph …), so they agree
+	with each other. /match/ has no page card, so its views are not .tdc-card;
+	/matches/ and /matches/new/ are in one, so theirs are.
+-->
+
+<!-- MT2: src/match/index.html .mv-stage; match.js renderStage(), buildBreak(), paintWho(), paintScore(), paintInfo(), placeKnob(); match.css "The stage". A page of its own (/sandbox/kept/stage/), its geometry worked out by match.js's own functions for 390 x 844: frame 6 of a race to 5, Thabo breaking, In chosen -->
+<section class="os-set" id="os-MT2" aria-labelledby="os-MT2-name">
+	<header class="os-head">
+		<span class="os-code">MT2</span>
+		<h2 class="os-name" id="os-MT2-name">The stage</h2>
+		<p class="os-where">/match/</p>
+	</header>
+	<div class="os-view">
+		<div class="os-frame" data-os-w="390" data-os-h="844"><iframe src="/sandbox/kept/stage/" title="The match stage on a phone" loading="lazy"></iframe></div>
+	</div>
+</section>
+
+<!-- MT4: match.js askLag(), pillChoice(), stageMessage(), fitChoiceWords(); match.css .mv-choice, .mv-msg (where the pill sits), .mv-stage[data-choice]; parts.css .mg-msg (the pill's look, the shared part since 7 Dec: parts/common.js, TDCParts.message). /sandbox/kept/stage-lag/: the first frame, the lag asked on the yellow pill and the question in the raised pill above it -->
+<section class="os-set" id="os-MT4" aria-labelledby="os-MT4-name">
+	<header class="os-head">
+		<span class="os-code">MT4</span>
+		<h2 class="os-name" id="os-MT4-name">The lag on the stage</h2>
+		<p class="os-where">/match/</p>
+	</header>
+	<div class="os-view">
+		<div class="os-frame" data-os-w="390" data-os-h="844"><iframe src="/sandbox/kept/stage-lag/" title="The lag asked on the stage, on a phone" loading="lazy"></iframe></div>
+	</div>
+</section>
+
+<!-- MT6: src/match/index.html #mv-tour; match.js tourSteps(), placeTour(); match.css .mv-tour. /sandbox/kept/stage-tour/: How to score at its scores step, the screen dimmed round the green pill -->
+<section class="os-set" id="os-MT6" aria-labelledby="os-MT6-name">
+	<header class="os-head">
+		<span class="os-code">MT6</span>
+		<h2 class="os-name" id="os-MT6-name">How to score</h2>
+		<p class="os-where">/match/</p>
+	</header>
+	<div class="os-view">
+		<div class="os-frame" data-os-w="390" data-os-h="844"><iframe src="/sandbox/kept/stage-tour/" title="How to score over the stage, on a phone" loading="lazy"></iframe></div>
+	</div>
+</section>
+
+<!-- MT9: src/match/index.html #undo-row; match.js renderHistory() sets its label; tdc-controls.js makes the range a slide (.tdc-slide, controls.css); match.css .undo-row -->
+<section class="os-set" id="os-MT9" aria-labelledby="os-MT9-name">
+	<header class="os-head">
+		<span class="os-code">MT9</span>
+		<h2 class="os-name" id="os-MT9-name">Slide to undo</h2>
+		<p class="os-where">/match/</p>
+	</header>
+	<div class="os-view">
+		<div class="undo-row">
+			<input type="range" min="0" max="100" data-control="slide" data-tone="error" data-label="Slide to undo frame 5">
+		</div>
+	</div>
+</section>
+
+<!-- MT12: src/match/index.html #graph-fold; match.js drawScoreGraph(), graphData(); match.css "The score over time". Drawn for a 358px box (a phone's), after its drawing in; the fold is open here, closed on opening -->
+<section class="os-set" id="os-MT12" aria-labelledby="os-MT12-name">
+	<header class="os-head">
+		<span class="os-code">MT12</span>
+		<h2 class="os-name" id="os-MT12-name">Score over time</h2>
+		<p class="os-where">/match/</p>
+	</header>
+	<div class="os-view">
+		<details class="set-group mv-fold" open>
+			<summary><h2>Score over time</h2></summary>
+			<div class="score-graph">
+				<div class="sg-key">
+					<div class="sg-key-item"><svg class="sg-swatch" viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" class="sg-line sg-home"></line><circle cx="14" cy="6" r="4" class="sg-dot sg-home"></circle></svg><div class="sg-key-name">Thabo</div></div>
+					<div class="sg-key-item"><svg class="sg-swatch" viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" class="sg-line sg-away"></line><circle cx="14" cy="6" r="4" class="sg-dot sg-away"></circle></svg><div class="sg-key-name">Aisha</div></div>
+					<div class="sg-key-item sg-key-note"><svg class="sg-swatch" viewBox="0 0 28 12" aria-hidden="true"><circle cx="8" cy="6" r="4.5" class="sg-ring sg-ring-bf"></circle><circle cx="20" cy="6" r="4.5" class="sg-ring sg-ring-gb"></circle></svg><div class="sg-key-name">Break &amp; finish, golden break</div></div>
+				</div>
+				<div class="sg-plot">
+					<svg class="sg-svg" width="358" height="190" viewBox="0 0 358 190" role="img" aria-label="Frames won over time: Thabo 3, Aisha 2">
+						<g class="sg-grid">
+							<line x1="26" x2="293.56" y1="160" y2="160" class="sg-base"></line><text x="18" y="160" class="sg-tick sg-tick-y">0</text>
+							<line x1="26" x2="293.56" y1="130.8" y2="130.8" class=""></line><text x="18" y="130.8" class="sg-tick sg-tick-y">1</text>
+							<line x1="26" x2="293.56" y1="101.6" y2="101.6" class=""></line><text x="18" y="101.6" class="sg-tick sg-tick-y">2</text>
+							<line x1="26" x2="293.56" y1="72.4" y2="72.4" class=""></line><text x="18" y="72.4" class="sg-tick sg-tick-y">3</text>
+							<line x1="26" x2="293.56" y1="43.2" y2="43.2" class=""></line><text x="18" y="43.2" class="sg-tick sg-tick-y">4</text>
+							<line x1="26" x2="293.56" y1="14" y2="14" class=""></line><text x="18" y="14" class="sg-tick sg-tick-y">5</text>
+							<line x1="26" x2="293.56" y1="14" y2="14" class="sg-target"></line><text x="30" y="9" class="sg-tick sg-target-word">Race to 5</text>
+							<text x="26" y="178" class="sg-tick sg-tick-x">0:00</text><text x="106.63" y="178" class="sg-tick sg-tick-x">0:10</text><text x="187.26" y="178" class="sg-tick sg-tick-x">0:20</text><text x="267.89" y="178" class="sg-tick sg-tick-x">0:30</text>
+							<text x="293.56" y="189" class="sg-tick sg-axis-word">Time since the first rack</text>
+						</g>
+						<defs><clipPath id="sg-clip-live-graph"><rect x="0" y="0" width="358" height="190"></rect></clipPath></defs>
+						<g clip-path="url(#sg-clip-live-graph)">
+							<path d="M26 160 H78.0 H108.0 H170.5 V130.8 H217.2 V101.6 H274.5" class="sg-line sg-away"></path>
+							<path d="M274.5 101.6 H293.6" class="sg-line sg-now sg-away"></path>
+							<path d="M26 160 H78.0 V130.8 H108.0 V101.6 H170.5 H217.2 H274.5 V72.4" class="sg-line sg-home"></path>
+							<path d="M274.5 72.4 H293.6" class="sg-line sg-now sg-home"></path>
+							<circle cx="78.01" cy="130.8" r="4.5" class="sg-dot sg-home"></circle>
+							<circle cx="107.97" cy="101.6" r="7.5" class="sg-ring sg-ring-bf"></circle><circle cx="107.97" cy="101.6" r="4.5" class="sg-dot sg-home"></circle>
+							<circle cx="170.46" cy="130.8" r="4.5" class="sg-dot sg-away"></circle>
+							<circle cx="217.23" cy="101.6" r="4.5" class="sg-dot sg-away"></circle>
+							<circle cx="274.48" cy="72.4" r="4.5" class="sg-dot sg-home"></circle>
+						</g>
+						<text x="301.56" y="72.4" class="sg-end">Thabo</text>
+						<text x="301.56" y="101.6" class="sg-end">Aisha</text>
+						<line y1="14" y2="160" class="sg-cross" visibility="hidden"></line>
+						<rect x="26" y="0" width="267.56" height="190" class="sg-hit"></rect>
+					</svg>
+					<div class="sg-tip" hidden></div>
+				</div>
+			</div>
+		</details>
+	</div>
+</section>
+
+<!-- MT13: src/match/index.html #stats-panel; match.js renderStats(); match.css "Stats". Each player's, then the match's: stacked upright, side by side sideways and on a PC. The same grid moves into the finished match's Stats fold. Open here, closed on opening -->
+<section class="os-set" id="os-MT13" aria-labelledby="os-MT13-name">
+	<header class="os-head">
+		<span class="os-code">MT13</span>
+		<h2 class="os-name" id="os-MT13-name">Stats</h2>
+		<p class="os-where">/match/</p>
+	</header>
+	<div class="os-view">
+		<details class="set-group mv-fold" open>
+			<summary><h2>Stats</h2></summary>
+			<div class="stats-grid">
+				<table class="stats-table player-stats">
+					<thead><tr><th class="ps-side">Thabo</th><th></th><th class="ps-side">Aisha</th></tr></thead>
+					<tbody>
+						<tr class="st-group"><th colspan="3">Frames</th></tr>
+						<tr class="st-won"><td class="st-v" data-live="ps|Frames won|home">3</td><th class="st-k">Frames won</th><td class="st-v" data-live="ps|Frames won|away">2</td></tr>
+						<tr><td class="st-v" data-live="ps|Break &amp; finish|home">1</td><th class="st-k">Break &amp; finish</th><td class="st-v" data-live="ps|Break &amp; finish|away">0</td></tr>
+						<tr><td class="st-v" data-live="ps|Golden break|home">0</td><th class="st-k">Golden break</th><td class="st-v" data-live="ps|Golden break|away">0</td></tr>
+						<tr><td class="st-v" data-live="ps|Reverse B&amp;F|home">0</td><th class="st-k">Reverse B&amp;F</th><td class="st-v" data-live="ps|Reverse B&amp;F|away">0</td></tr>
+						<tr><td class="st-v" data-live="ps|Won by default|home">0</td><th class="st-k">Won by default</th><td class="st-v" data-live="ps|Won by default|away">0</td></tr>
+						<tr><td class="st-v" data-live="ps|Won on own break|home">1</td><th class="st-k">Won on own break</th><td class="st-v" data-live="ps|Won on own break|away">1</td></tr>
+						<tr><td class="st-v" data-live="ps|Won on the other's break|home">2</td><th class="st-k">Won on the other's break</th><td class="st-v" data-live="ps|Won on the other's break|away">1</td></tr>
+						<tr><td class="st-v" data-live="ps|Average frame won|home">4:38</td><th class="st-k">Average frame won</th><td class="st-v" data-live="ps|Average frame won|away">5:44</td></tr>
+					</tbody>
+					<tbody class="st-yellow">
+						<tr class="st-group"><th colspan="3">Breaks</th></tr>
+						<tr><td class="st-v" data-live="ps|Breaks taken|home">2</td><th class="st-k">Breaks taken</th><td class="st-v" data-live="ps|Breaks taken|away">3</td></tr>
+						<tr><td class="st-v" data-live="ps|Dry|home">0</td><th class="st-k">Dry</th><td class="st-v" data-live="ps|Dry|away">1</td></tr>
+						<tr><td class="st-v" data-live="ps|In|home">1</td><th class="st-k">In</th><td class="st-v" data-live="ps|In|away">1</td></tr>
+						<tr><td class="st-v" data-live="ps|Scratch|home">1</td><th class="st-k">Scratch</th><td class="st-v" data-live="ps|Scratch|away">0</td></tr>
+						<tr><td class="st-v" data-live="ps|Foul|home">0</td><th class="st-k">Foul</th><td class="st-v" data-live="ps|Foul|away">1</td></tr>
+						<tr><td class="st-v" data-live="ps|Not recorded|home">0</td><th class="st-k">Not recorded</th><td class="st-v" data-live="ps|Not recorded|away">0</td></tr>
+					</tbody>
+					<tbody class="st-yellow">
+						<tr class="st-group"><th colspan="3">Racking</th></tr>
+						<tr><td class="st-v" data-live="ps|Racks|home">2</td><th class="st-k">Racks</th><td class="st-v" data-live="ps|Racks|away">3</td></tr>
+						<tr><td class="st-v" data-live="ps|Rack time|home">1:59</td><th class="st-k">Rack time</th><td class="st-v" data-live="ps|Rack time|away">3:29</td></tr>
+						<tr><td class="st-v" data-live="ps|Average rack|home">1:00</td><th class="st-k">Average rack</th><td class="st-v" data-live="ps|Average rack|away">1:10</td></tr>
+					</tbody>
+				</table>
+				<table class="stats-table match-stats">
+					<tbody>
+						<tr class="st-group"><th colspan="2">Result</th></tr>
+						<tr><th class="st-k">Score</th><td class="st-v" data-live="ms|Result|Score">3 – 2</td></tr>
+						<tr><th class="st-k">Race to</th><td class="st-v" data-live="ms|Result|Race to">5</td></tr>
+						<tr><th class="st-k">Frames played</th><td class="st-v" data-live="ms|Result|Frames played">5, frame 6 in play</td></tr>
+					</tbody>
+					<tbody>
+						<tr class="st-group"><th colspan="2">Time</th></tr>
+						<tr class="live"><th class="st-k">Match time so far</th><td class="st-v">33:11</td></tr>
+						<tr><th class="st-k">Playing time</th><td class="st-v" data-live="ms|Time|Playing time">25:21</td></tr>
+						<tr><th class="st-k">Racking time</th><td class="st-v" data-live="ms|Time|Racking time">5:28</td></tr>
+						<tr><th class="st-k">Average frame</th><td class="st-v" data-live="ms|Time|Average frame">5:04</td></tr>
+						<tr><th class="st-k">Average rack</th><td class="st-v" data-live="ms|Time|Average rack">1:06</td></tr>
+						<tr><th class="st-k">Longest frame</th><td class="st-v" data-live="ms|Time|Longest frame">6:41 (frame 3)</td></tr>
+						<tr><th class="st-k">Shortest frame</th><td class="st-v" data-live="ms|Time|Shortest frame">2:45 (frame 2)</td></tr>
+					</tbody>
+					<tbody>
+						<tr class="st-group"><th colspan="2">Breaks</th></tr>
+						<tr><th class="st-k">Breaker won the frame</th><td class="st-v" data-live="ms|Breaks|Breaker won the frame">2 of 5 (40%)</td></tr>
+						<tr><th class="st-k">A ball in off the break</th><td class="st-v" data-live="ms|Breaks|A ball in off the break">2 of 5 (40%)</td></tr>
+					</tbody>
+				</table>
+			</div>
+		</details>
+	</div>
+</section>
+
+<!-- MT15: match.js renderTimePanel() with the shot clock on (30 seconds, two extensions of 30 seconds each): the shot clock's readouts and buttons, the extensions' pips (.ext-line, .pip, .mbtn.ext). Aisha on the clock with one extension used, so only her +30s can be pressed. The fold's readouts above it are MT14's -->
+<section class="os-set" id="os-MT15" aria-labelledby="os-MT15-name">
+	<header class="os-head">
+		<span class="os-code">MT15</span>
+		<h2 class="os-name" id="os-MT15-name">Timing with a shot clock</h2>
+		<p class="os-where">/match/</p>
+	</header>
+	<div class="os-view">
+		<details class="set-group mv-fold" open>
+			<summary><h2>Timing</h2></summary>
+			<div>
+				<div class="time-readout"><div class="time-key">State</div><div class="time-val">Frame 6 running</div></div>
+				<div class="time-readout"><div class="time-key">Table</div><div class="time-val">Table not set</div></div>
+				<div class="time-readout"><div class="time-key">Rack time</div><div class="time-val">0:52</div></div>
+				<div class="time-readout live"><div class="time-key">Frame time</div><div class="time-val">1:30</div></div>
+				<div class="time-readout live"><div class="time-key">Match time</div><div class="time-val">33:11</div></div>
+				<div class="time-actions"><button type="button" class="mbtn" data-act="toggleframe">Pause frame</button><button type="button" class="mbtn" data-act="togglematchtimer">Pause match</button></div>
+				<div class="time-note">Racking starts when the last frame ends. The frame starts when a break event is entered, and ends when a result is pressed. Pausing records the stoppage separately, so stalling still shows in the wall clock.</div>
+				<h3>Shot clock</h3>
+				<div class="time-readout"><div class="time-key">On the clock</div><div class="time-val">Aisha</div></div>
+				<div class="time-readout live"><div class="time-key">Remaining</div><div class="time-val">18s</div></div>
+				<div class="time-actions"><button type="button" class="mbtn" data-act="turn" data-side="home">Thabo</button><button type="button" class="mbtn" data-act="turn" data-side="away">Aisha</button></div>
+				<div class="time-actions"><button type="button" class="mbtn" data-act="toggleshot">Pause shot</button><button type="button" class="mbtn" data-act="resetshot">Reset shot</button></div>
+				<h3>Extensions</h3>
+				<div class="ext-line"><div class="time-key">Thabo</div><div class="ext-pips"><div class="pip on"></div><div class="pip on"></div></div><button type="button" class="mbtn ext" data-act="ext" data-side="home" disabled>+30s</button></div>
+				<div class="ext-line"><div class="time-key">Aisha</div><div class="ext-pips"><div class="pip on"></div><div class="pip"></div></div><button type="button" class="mbtn ext" data-act="ext" data-side="away">+30s</button></div>
+				<div class="time-note">An extension can only be given to the side currently on the clock.</div>
+			</div>
+		</details>
+	</div>
+</section>
+
+<!-- MT16: src/match/index.html #card-panel; match.js renderCard(), rowOf(); match.css "Scorecard panel". Still being played, seen by Thabo, who started the match (so Delete match is his too). #card-body kept: match.css reaches its last line by it -->
+<section class="os-set" id="os-MT16" aria-labelledby="os-MT16-name">
+	<header class="os-head">
+		<span class="os-code">MT16</span>
+		<h2 class="os-name" id="os-MT16-name">Scorecard</h2>
+		<p class="os-where">/match/</p>
+	</header>
+	<div class="os-view">
+		<section class="mv-section" aria-label="Scorecard">
+			<h2>Scorecard</h2>
+			<div id="card-body">
+				<div class="card-line">When the match is over, submit the card and Aisha can check it.</div>
+				<div class="card-row"><button type="button" class="mbtn result" data-act="submitcard">Submit scorecard</button></div>
+				<div class="card-row"><button type="button" class="mbtn" data-act="deletematch">Delete match</button></div>
+			</div>
+		</section>
+	</div>
+</section>
+
+<!-- MT18: src/match/index.html #result-view; match.js renderResult(), paintResultPlayers(), placeResult(); hero.js; match.css "The finished match, on the table". A page of its own (/sandbox/kept/finished/): the table and the box on its cloth are fixed to the screen. Thabo beat Aisha 5-3, the card waiting on Aisha, who is reading -->
+<section class="os-set" id="os-MT18" aria-labelledby="os-MT18-name">
+	<header class="os-head">
+		<span class="os-code">MT18</span>
+		<h2 class="os-name" id="os-MT18-name">The finished match</h2>
+		<p class="os-where">/match/</p>
+	</header>
+	<div class="os-view">
+		<div class="os-frame" data-os-w="390" data-os-h="844"><iframe src="/sandbox/kept/finished/" title="The finished match on a phone" loading="lazy"></iframe></div>
+	</div>
+</section>
+
+<!-- MT20: src/match/index.html #rv-stars-fold; match.js paintStars(), ratingChange(); TDCStar.draw (player-star.js, drawn by the script at the end); match.css .rv-stars. Each player's all-time star (made-up counts), home green and away cream, the rating and how this match moved it (TDCStar.rating of the counts with and without this match's eight frames). Shown to someone signed in. Open here, closed on opening -->
+<section class="os-set" id="os-MT20" aria-labelledby="os-MT20-name">
+	<header class="os-head">
+		<span class="os-code">MT20</span>
+		<h2 class="os-name" id="os-MT20-name">Stars and ratings</h2>
+		<p class="os-where">/match/</p>
+	</header>
+	<div class="os-view">
+		<details class="set-group mv-fold" open>
+			<summary><h2>Stars and ratings</h2></summary>
+			<div class="rv-stars">
+				<div class="rv-star" data-star="home">
+					<div class="rv-star-head"><div class="rv-star-name">Thabo</div><div class="rv-star-rating">5.07</div><div class="rv-change is-up" title="Up 0.01 this match">Up 0.01 this match</div></div>
+				</div>
+				<div class="rv-star" data-star="away">
+					<div class="rv-star-head"><div class="rv-star-name">Aisha</div><div class="rv-star-rating">4.89</div><div class="rv-change is-down" title="Down 0.03 this match">Down 0.03 this match</div></div>
+				</div>
+			</div>
+		</details>
+	</div>
+</section>
+
+<script>
+	// MT20's stars: match.js paintStars(), TDCStar.draw with each player's made-up
+	// all-time counts, home green and away cream
+	document.addEventListener('DOMContentLoaded', () => {
+		const set = TDCStar.defaults();
+		const counts = {
+			home: { fp: 186, fw: 104, b: 92, bw: 58, ob: 94, obw: 46, r: 80, i: 34, bf: 9 },
+			away: { fp: 142, fw: 70, b: 70, bw: 41, ob: 72, obw: 29, r: 62, i: 25, bf: 5 }
+		};
+		const names = { home: 'Thabo', away: 'Aisha' };
+		document.querySelectorAll('#os-MT20 .rv-star[data-star]').forEach((box) => {
+			const side = box.dataset.star;
+			const { svg } = TDCStar.draw('Star for ' + names[side], [{ counts: counts[side], adjusted: true, cls: side === 'home' ? '' : 'star-cream' }], set, TDCStar.LEAGUE_SPOKES, { stats: true });
+			box.append(svg);
+		});
+	});
+</script>

@@ -28,12 +28,26 @@
 	function init() {
 		var strips = ['nav-linked', 'nav-get-app'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
 		var bar = document.querySelector('.site-nav');
-		// The Get the app card (UV, 16 Nov): never in the installed app
+		// Get the app (UV, 16 Nov): never in the installed app. A message pill since
+		// 8 Dec (TDCParts.message; new-ui.md §10 HM2), with Install and Not now.
+		// Not now hides it until the next visit (UV, 16 Nov): nothing is kept. On a
+		// phone nav.js writes it again once it knows the device (a one-tap install
+		// on Android, the way through an in-app browser), and the app's own welcome
+		// is said on it in the installed app
 		var card = document.getElementById('home-install');
-		if (card && !runningInstalled()) card.hidden = false;
-		// Its ✕ hides it until the next visit (UV, 16 Nov): nothing is kept
-		var cardX = document.getElementById('home-install-x');
-		if (card && cardX) cardX.addEventListener('click', function () { card.hidden = true; });
+		if (card && !runningInstalled()) {
+			var go = document.createElement('a');
+			go.className = 'btn btn-primary btn-sm';
+			go.href = '/install/';
+			go.textContent = 'Install';
+			var later = document.createElement('button');
+			later.type = 'button';
+			later.className = 'btn btn-secondary btn-sm';
+			later.textContent = 'Not now';
+			later.addEventListener('click', function () { card.hidden = true; });
+			TDCParts.message(card, 'Get the app', { hint: 'Install The Dive Club on this device', buttons: [go, later] });
+			card.hidden = false;
+		}
 		// Your live match (UV, 18 Nov; home-cards.js fills it and hides Get the app): it
 		// takes the Get the app card's place, so whichever shows is the one placed
 		var live = document.getElementById('home-live');

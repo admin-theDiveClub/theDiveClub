@@ -1,15 +1,20 @@
-// /sandbox/outstanding/, every element set not yet in the new design, as each
-// looks today. Loads the shared parts' styles (parts.css) since 4 Dec for its
-// placeholder icons (.mg-ring): proves the move left it as it was. The whole
-// page in one screenshot; signed out.
+// /sandbox/outstanding/, the element sets still to be designed or built, as
+// each looks today: 16 of them since P8 emptied the page (8 Dec;
+// docs/design/new-ui.md §10). The whole page in one screenshot; signed out.
+
+const count = `(() => {
+	const ids = [...document.querySelectorAll('.os-set')].map((s) => s.id.replace('os-', ''));
+	const want = 'SC1 SC4 SC5 SC6 SC7 SC8 SC9 SC10 MT1 MT10 MT11 ST14 ST15 ST16 ST17 ST18'.split(' ');
+	const lost = want.filter((id) => !ids.includes(id)), extra = ids.filter((id) => !want.includes(id));
+	if (lost.length || extra.length) return 'missing: ' + (lost.join(' ') || 'none') + '; not expected: ' + (extra.join(' ') || 'none');
+	const w = document.documentElement;
+	return w.scrollWidth > w.clientWidth + 1 ? 'the page is ' + w.scrollWidth + ' wide in ' + w.clientWidth : null;
+})()`;
 
 export default {
 	path: '/sandbox/outstanding/',
-	// The page shows the shop's error line as one of its sets, on purpose
-	// (_includes/outstanding/shared.html: a cart that could not change)
-	allow: ['could not change your cart'],
 	as: ['signed-out'],
 	steps: [
-		{ name: 'the whole page', wait: 1500, shot: 'full' }
+		{ name: 'the 16 sets that stay, nothing sideways', wait: 1500, eval: count, shot: 'full' }
 	]
 };

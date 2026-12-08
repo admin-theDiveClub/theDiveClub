@@ -1002,62 +1002,24 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 /* The site's bars and panels that are fixed to the screen (the nav, its two
    menus, the shop's cart bar), laid in their cards where they stand: placing
    only, nothing of their look */
-#os-SN1 .site-nav, #os-SN2 .nav-menu, #os-SN3 .nav-account, #os-SN4 .nav-account, #os-SH3 .shop-cartbar { position: relative; inset: auto; }
+#os-SN1 .site-nav, #os-SN2 .nav-menu, #os-SN4 .nav-account, #os-SH3 .shop-cartbar { position: relative; inset: auto; }
 #os-SN1 .site-nav + .site-nav { margin-top: var(--space-4); }
 #os-SN1 .nav-peek { position: relative; top: 0; display: block; margin-top: var(--space-4); }
 #os-SH3 .shop-cartbar { transform: none; margin: 0 auto; }
-/* The match's settings panel: as wide as the screen up to 26rem on its page,
-   so as wide as the card up to that here */
-#os-MT17 .settings-panel { left: 0; width: auto; max-width: 26rem; margin-left: auto; }
 /* A whole screen in a frame (a TV page, the match stage on a phone), drawn at
    its own size and scaled to the card (sandbox-outstanding.js, fitFrames) */
 .os-frame { position: relative; margin: 0 auto; overflow: hidden; border: 1px solid var(--text-muted); border-radius: var(--radius-sm); }
 .os-frame iframe { display: block; width: var(--os-w); height: var(--os-h); border: 0; transform: scale(var(--os-scale, 1)); transform-origin: 0 0; }
 
-/* Styles two pages keep in their own <style>, copied here word for word for
-   their sets, as they are today (:where keeps their weight as on the page).
-   From src/index.html: the logo's square with your QR (HM4) and Get the app
-   (HM2), without the placing on the cloth (.home-raised). */
+/* Styles the home page keeps in its own <style>, copied here word for word
+   for its set, as they are today (:where keeps their weight as on the page):
+   the logo's square with your QR (HM4), without the placing on the cloth. */
 :where(#os-HM4) .home-logo { display: grid; place-items: center; height: var(--home-first, 100%); }
 :where(#os-HM4) .home-logo img { display: block; width: var(--home-logo-size, 0px); height: var(--home-logo-size, 0px); }
 :where(#os-HM4) .home-logo.has-qr > img { display: none; }
 :where(#os-HM4) .home-qr { width: var(--home-logo-size, 0px); height: var(--home-logo-size, 0px); border-radius: var(--radius-md); overflow: hidden; background: var(--qr-paper); }
 :where(#os-HM4) .home-qr[hidden] { display: none; }
 :where(#os-HM4) .home-qr svg { display: block; width: 100%; height: 100%; }
-:where(#os-HM2) .home-install {
-	box-sizing: border-box;
-	display: flex;
-	align-items: center;
-	gap: var(--space-3);
-	padding: var(--space-3) var(--space-4);
-	border: 1px solid var(--border-color);
-	border-radius: var(--radius-lg);
-	background: color-mix(in srgb, var(--bg-base) 35%, transparent);
-	-webkit-backdrop-filter: blur(12px) saturate(140%);
-	backdrop-filter: blur(12px) saturate(140%);
-	box-shadow: var(--shadow-panel), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-	color: var(--text-primary);
-	text-decoration: none;
-}
-:where(#os-HM2) .home-install-link { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-3); color: inherit; text-decoration: none; }
-:where(#os-HM2) .home-install-x { flex: 0 0 auto; width: 2.25rem; height: 2.25rem; margin-right: calc(-1 * var(--space-2)); padding: 0; border: 0; background: none; color: var(--text-muted); font-size: 1rem; cursor: pointer; }
-:where(#os-HM2) .home-install-icon { width: 40px; height: 40px; flex: 0 0 auto; }
-:where(#os-HM2) .home-install-words { flex: 1 1 auto; min-width: 0; }
-:where(#os-HM2) .home-install-title { display: block; font-weight: 600; }
-:where(#os-HM2) .home-install-sub { display: block; font-size: 0.85rem; color: var(--text-muted); }
-:where(#os-HM2) .home-install-go { flex: 0 0 auto; font-size: 1.4rem; color: var(--text-muted); }
-/* From src/accounts/profile/index.html: the account's rows (AC5 to AC9) */
-:where(#os-AC5, #os-AC6, #os-AC7, #os-AC8, #os-AC9) .kv { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; font-size: 1rem; }
-:where(#os-AC5, #os-AC6, #os-AC7, #os-AC8, #os-AC9) .kv .k { color: var(--text-muted); }
-:where(#os-AC5, #os-AC6, #os-AC7, #os-AC8, #os-AC9) .kv .v { text-align: right; word-break: break-all; }
-:where(#os-AC5, #os-AC6, #os-AC7, #os-AC8, #os-AC9) .id-row { padding: 0.75rem 0; }
-:where(#os-AC5, #os-AC6, #os-AC7, #os-AC8, #os-AC9) .id-row .id-value { font-family: ui-monospace, monospace; letter-spacing: 0.05em; }
-:where(#os-AC5, #os-AC6, #os-AC7, #os-AC8, #os-AC9) .id-row .badges { margin-top: 0.4rem; display: flex; flex-wrap: wrap; gap: 0.4rem; }
-:where(#os-AC5, #os-AC6, #os-AC7, #os-AC8, #os-AC9) .muted { color: var(--text-muted); font-size: 0.85rem; }
-:where(#os-AC9) .devices-list:empty { min-height: 3rem; }
-:where(#os-AC9) .device-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-:where(#os-AC9) .device-name { min-width: 0; overflow-wrap: anywhere; }
-:where(#os-AC9) .device-head .btn, :where(#os-AC9) .device-head .badge { flex: 0 0 auto; }
 
 /* The new parts on /sandbox/ (sandbox-parts.js; docs/design/new-ui.md §3,
    7 Dec): each in a card of the page's width, a grey line round it, as the
@@ -1081,64 +1043,3 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 :is(.tdc-card, .cc) button.mg-chip.mg-part-drag { position: relative; z-index: 3; cursor: grab; touch-action: none; }
 :is(.tdc-card, .cc) button.mg-chip.mg-part-drag.is-dragging { border-color: var(--color-primary); color: var(--color-primary); cursor: grabbing; }
 .mg-part .mg-player { margin-bottom: 0; }
-
-/* ---------- Kept for the outstanding page (8 Dec) ----------
- * The venue page changed in place (new-ui.md §6) and venue.css let these go;
- * the outstanding page still draws VN2 to VN5 as they were, until P8 empties
- * it. Each rule is the old one, word for word, scoped to an outstanding card. */
-.os-set dl.venue-hours {
-	display: grid;
-	grid-template-columns: max-content minmax(0, 1fr);
-	gap: var(--space-2) var(--space-5);
-	max-width: 24rem;
-	margin: 0 auto var(--space-2);
-	padding: var(--space-4) var(--nm-pad);
-	border-radius: var(--nm-field-radius);
-	box-shadow: var(--nm-sunken);
-	box-sizing: border-box;
-}
-.os-set .venue-hours-row { display: contents; }
-.os-set .venue-hours dt { color: var(--text-muted); }
-.os-set .venue-hours dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-.os-set .venue-hours-row.is-closed dd { color: var(--text-muted); }
-.os-set .venue-hours-row.is-today :is(dt, dd) { color: var(--color-primary); font-weight: 600; }
-.os-set .tdc-card .venue-hours-note, .os-set.tdc-card .venue-hours-note { margin: 0 0 var(--space-2); font-size: 0.85rem; color: var(--text-muted); text-align: center; }
-.os-set .venue-tiles { margin-top: 0; }
-.os-set .tournament-status-open        { --strip-color: var(--color-primary); }
-.os-set .tournament-status-in_progress { --strip-color: var(--color-warning); }
-.os-set .tournament-status-draft,
-.os-set .tournament-status-complete,
-.os-set .tournament-status-cancelled   { --strip-color: var(--text-muted); }
-.os-set .venue-tiles .league-tile-pic > svg { width: 55%; height: 55%; }
-.os-set .vs-hours { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-5); }
-.os-set .vs-day {
-	display: grid;
-	grid-template-columns: 6.5rem minmax(0, 1fr) auto;
-	align-items: center;
-	gap: var(--space-2) var(--space-3);
-}
-.os-set .vs-day-name { font-weight: 600; }
-.os-set .vs-spans { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-.os-set .vs-closed { color: var(--text-muted); }
-.os-set .vs-span { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.os-set .vs-span input[type="time"] { width: auto; min-width: 0; flex: 0 1 7.5rem; margin: 0; }
-.os-set .vs-to { color: var(--text-muted); font-size: 0.85rem; }
-.os-set .vs-span-x,
-.os-set .vs-add { margin: 0; }
-@media (max-width: 30rem) {
-	.os-set .vs-day { grid-template-columns: minmax(0, 1fr) auto; }
-	.os-set .vs-spans { grid-column: 1 / -1; grid-row: 2; }
-}
-.os-set .venue-card.venue-is-open { --strip-color: var(--color-primary); }
-.os-set .venue-card.venue-is-closed { --strip-color: var(--text-muted); }
-.os-set .venue-card-pic {
-	flex: none;
-	display: grid;
-	place-items: center;
-	width: 5rem;
-	height: 5rem;
-	color: var(--color-primary);
-}
-.os-set .venue-card-pic img { width: 100%; height: 100%; object-fit: contain; }
-.os-set .venue-card .venue-open { margin-top: var(--space-1); text-align: left; }
-.os-set .venue-pill .venue-pill-run { flex: 1 1 auto; font-size: 0.85rem; color: var(--text-muted); }

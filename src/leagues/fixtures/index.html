@@ -22,11 +22,11 @@ permalink: /leagues/fixtures/index.html
 	<script>
 		(() => {
 			const s = new URLSearchParams(location.search).get('s');
-			location.replace(s ? '/competition/?c=' + encodeURIComponent(s) + '&k=league' : '/leagues/');
+			location.replace(s ? '/competition/?c=' + encodeURIComponent(s) + '&k=league' : '/competitions/');
 		})();
 	</script>
 </head>
 <body>
-	<p><a href="/leagues/">Fixtures has moved to the league's page.</a></p>
+	<p><a href="/competitions/">Fixtures has moved to the league's page.</a></p>
 </body>
 </html>

@@ -130,24 +130,5 @@ const TDCStaff = (() => {
 		});
 	}
 
-	// One player by id. (Used by the old staff pages, which forward to /staff/
-	// since 8 Dec; no page calls it now.)
-	async function getPlayer(area, id, statusEl) {
-		const { data, error } = await supabaseClient
-			.from('tbl_players')
-			.select('id, display_name, first_name, last_name, player_type, user_id, created_at')
-			.eq('id', id)
-			.maybeSingle();
-		if (error) {
-			TDC.error(area, 'could not load that player.', error, statusEl);
-			return null;
-		}
-		if (!data) {
-			TDC.error(area, 'player not found.', { id }, statusEl);
-			return null;
-		}
-		return data;
-	}
-
-	return { loadVenues, cleanQuery, searchPlayers, playerLabel, renderResults, attachSearch, getPlayer };
+	return { loadVenues, cleanQuery, searchPlayers, playerLabel, renderResults, attachSearch };
 })();

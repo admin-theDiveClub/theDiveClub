@@ -1,93 +1,34 @@
 ---
-layout: layout.html
 title: Draw
-description: "A tournament: the draw, and for whoever runs it, the entrants and the settings."
-extraStyles:
-  - /stylesheets/league.css
-  - /stylesheets/league-join.css
-  - /stylesheets/bracket.css
-  - /stylesheets/banner-table.css
-extraScripts:
-  - /scripts/banner-table.js
-  - /scripts/match-settings.js
-  - /scripts/tournament-nav.js
-  - /scripts/league-standings-def.js
-  - /scripts/tournament-table.js
-  - /scripts/tournament-bracket.js
-  - /scripts/tournament-manage.js
-  - /scripts/venue-picker.js
-  - /scripts/short-code-field.js
-  - /scripts/tournament-settings.js
-  - /scripts/poster-words.js
-  - /scripts/tournament-poster-settings.js
-  - /scripts/league-standings-edit.js
-  - /scripts/tournament-table-settings.js
-  - /scripts/rules-doc.js
-  - /scripts/tournament-rules.js
-  - /scripts/tournament-history.js
-  - /scripts/tournament-next.js
+permalink: /tournaments/bracket/index.html
 ---
 {% comment %}
-	A tournament's one page (UV, 5 Nov): Draw and Rules for everybody, and Run the draw,
-	Entrants and Settings in a second pill for whoever runs it (UV, 10 Nov), as
-	tabs that switch in place (tournament-nav.js), as a league season's are, at
-	/tournaments/bracket/?t=<tournament id>&tab=<rules|run|entrants|settings>. Each
-	tab's panel is its own include in _includes/tournament/, the first two
-	written as the pages they used to be, and each panel's script starts the
-	first time its tab is opened. The Poster keeps its own address (anybody
-	can open it, signed in or not) and is a link at the end of the bar.
-
-	The old Entrants address forwards here: /tournaments/manage/.
-
-	Since 5 Dec the tournament page is /competition/ (UV: every old address
-	forwards, no way back to the old controls). Only the TV's follow page
-	still draws this page, in its frame (&tv=1, tournament-follow.js); every
-	other visit forwards with the tournament's id (the tab dropped, &mode=rounds
-	kept), or to the list with none. The forward runs behind the loader.
+	The old draw page's address (and its tabs), kept for links, bookmarks and
+	notifications already sent. Since 5 Dec the tournament page is
+	/competition/ (UV: every old address forwards, no way back to the old
+	controls); until 8 Dec the old follow page still drew this page in its
+	frame (&tv=1), which the TV page replaced (docs/design/new-ui.md §6). It
+	forwards with the tournament's id (the tab dropped, &mode=rounds kept), or
+	to the list with none.
 {% endcomment %}
-<script>
-	(() => {
-		const q = new URLSearchParams(location.search);
-		if (q.get('tv') === '1') return;
-		const t = q.get('t');
-		if (!t) { location.replace('/tournaments/'); return; }
-		location.replace('/competition/?c=' + encodeURIComponent(t) + (q.get('mode') === 'rounds' ? '&mode=rounds' : ''));
-	})();
-</script>
-
-<div class="tdc-card wide">
-	<nav class="league-nav" id="tournament-nav" hidden></nav>
-	<nav class="league-nav league-nav-admin" id="tournament-nav-admin" hidden></nav>
-
-	<div class="tournament-panel" data-tab="draw" data-title="Draw" hidden>
-{% include "tournament/draw.html" %}
-	</div>
-
-	<div class="tournament-panel" data-tab="rules" data-title="Tournament Rules" hidden>
-{% include "tournament/rules.html" %}
-	</div>
-
-	<div class="tournament-panel" data-tab="entrants" data-title="Entrants" hidden>
-{% include "tournament/entrants.html" %}
-	</div>
-
-	<div class="tournament-panel" data-tab="settings" data-title="Tournament Settings" hidden>
-{% include "tournament/settings.html" %}
-	</div>
-
-	<div class="tournament-panel" data-tab="table-settings" data-title="Table" hidden>
-{% include "tournament/table-settings.html" %}
-	</div>
-
-	<div class="tournament-panel" data-tab="poster-settings" data-title="Poster Settings" hidden>
-{% include "tournament/poster.html" %}
-	</div>
-
-	<div class="tournament-panel" data-tab="history" data-title="History" hidden>
-{% include "tournament/history.html" %}
-	</div>
-
-	<div class="tournament-panel" data-tab="next" data-title="Next Tournament" hidden>
-{% include "tournament/next.html" %}
-	</div>
-</div>
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#202020">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<!-- The light theme's bar for the moment this page shows (prefs.js does it on every other page; #f4e8d2 is the light --bg-base) -->
+	<script>try { if (localStorage.getItem('tdc.theme') === 'light') { document.querySelector('meta[name="theme-color"]').content = '#f4e8d2'; document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default'; } } catch (e) {}</script>
+	<title>Draw — The Dive Club</title>
+	<script>
+		(() => {
+			const id = new URLSearchParams(location.search).get('t');
+			location.replace(id ? '/competition/?c=' + encodeURIComponent(id) + (new URLSearchParams(location.search).get('mode') === 'rounds' ? '&mode=rounds' : '') : '/competitions/');
+		})();
+	</script>
+</head>
+<body>
+	<p><a href="/competitions/">The draw has moved to the tournament’s page.</a></p>
+</body>
+</html>

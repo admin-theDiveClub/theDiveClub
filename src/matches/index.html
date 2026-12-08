@@ -2,24 +2,32 @@
 layout: layout.html
 title: My Matches
 description: "Every match you have played or are playing, newest first."
+extraStyles:
+  - /stylesheets/parts.css
 extraScripts:
   - /scripts/matches.js
 ---
 {% comment %}
-	The way into a match. Without this a match is only reachable by pasting its
-	id into the address bar.
+	The way into a match (docs/systems/matches.md, "My Matches"). Each match is
+	a row in its state's colour (TDCParts.matchRow; 8 Dec, docs/design/
+	new-ui.md §6; ui-list 19: no badges), its score large at the end; over the
+	list an icon switch: All, Leagues, Tournaments, Singles, as the profile's.
 
-	The list is built by matches.js from tdc_my_matches, which counts each
-	scoreline from the frames — the score is never stored anywhere.
+	One read, tdc_my_match_list (migration 20261208064541): tdc_my_matches'
+	rows, each with what the match belongs to. The scoreline is counted from
+	the frames; it is never stored anywhere.
 {% endcomment %}
 
-<div class="tdc-card">
+<div class="tdc-card wide mg-page mm-page">
 	<h1>My Matches</h1>
-	<p class="muted" id="intro">Matches you have played or are playing, newest first.</p>
 
-	<a href="/matches/new/" class="btn-primary btn-link" id="new-match">Start a Match</a>
+	<div id="mm-filter"></div>
+	<div class="mg-match-rows" id="match-list"></div>
+	<p class="muted mm-none" id="mm-none" hidden></p>
 
-	<div id="match-list"></div>
+	<div class="mm-new">
+		<a href="/match/?new=1" class="btn-primary btn-link" id="new-match">New Match</a>
+	</div>
 
-	<div class="status" id="list-status"></div>
+	<div class="status" id="list-status" role="status"></div>
 </div>

@@ -1,0 +1,211 @@
+
+
+<!-- ═══ Home ═══ -->
+
+<!-- HM4: home-cards.js drawQr(); index.html #home-logo.has-qr > #home-qr; its styles are index.html's inline <style> (.home-logo, .home-logo.has-qr > img, .home-qr, .home-qr svg), not home.css; the QR is TDCCredits.qrSvg. The two logo <img>s are left out: .has-qr hides them -->
+<section class="os-set" id="os-HM4" aria-labelledby="os-HM4-name">
+	<header class="os-head">
+		<span class="os-code">HM4</span>
+		<h2 class="os-name" id="os-HM4-name">Your QR code in the logo's place</h2>
+		<p class="os-where">/</p>
+	</header>
+	<div class="os-view">
+		<!-- placement: home.js sets --home-logo-size from the cloth (the shorter side over the golden ratio) and --home-first to the cloth's visible height -->
+		<div class="home-logo has-qr" style="--home-logo-size: 14rem; --home-first: auto;">
+			<div class="home-qr" role="img" aria-label="QR code to your player page" data-os-fill="qr" data-os-text="https://thediveclub.org/Naledi-Khumalo"></div>
+		</div>
+	</div>
+</section>
+
+<!-- ═══ Players ═══ -->
+
+<!-- PL13: player.js renderCompareStar(): TDCStar.draw with two layers (you green, star-a; them cream, dashed), both adjusted, { stats: true } (script at the end of this file); players/index.html #pp-cmp-star.pp-star; player.css .pp-star; player-star.css -->
+<section class="os-set" id="os-PL13" aria-labelledby="os-PL13-name">
+	<header class="os-head">
+		<span class="os-code">PL13</span>
+		<h2 class="os-name" id="os-PL13-name">One star for both players</h2>
+		<p class="os-where">/players/?p=</p>
+	</header>
+	<div class="os-view tdc-card">
+		<div class="pp-star" data-os-people-star="compare"></div>
+	</div>
+</section>
+
+<!-- ═══ Accounts, signing in, the TV, installing ═══ -->
+
+<!-- AC1: sign-in.js build() (#si-google-block, GOOGLE_MARK) and setMode('login'), which moves the block under the links with "— or —" first; the card is dialog.cc.si on <body>, outside any .tdc-card; forms.css .btn-google, .btn-google-mark; design.css .tdc-card button.btn-google; sign-in.css .si-or, .si .btn-google -->
+<section class="os-set" id="os-AC1" aria-labelledby="os-AC1-name">
+	<header class="os-head">
+		<span class="os-code">AC1</span>
+		<h2 class="os-name" id="os-AC1-name">Continue with Google</h2>
+		<p class="os-where">the sign-in card, every page · /accounts/</p>
+	</header>
+	<div class="os-view">
+		<div class="si">
+			<div>
+				<div class="si-or">— or —</div>
+				<button type="button" class="btn btn-google">
+					<span class="btn-google-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.9 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.9c-.6 3-2.2 5.5-4.7 7.2l7.7 6c4.5-4.2 7-10.3 7-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg></span>
+					Continue with Google
+				</button>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- AC10: install/index.html header.install-head; install.js show() and the "Not your phone?" picker (PICK, the change button's handler), drawn opened; install.css .install-head, .install-eyebrow, .install-link, .install-pick, .install-btn; the page's .install sits outside any .tdc-card -->
+<section class="os-set" id="os-AC10" aria-labelledby="os-AC10-name">
+	<header class="os-head">
+		<span class="os-code">AC10</span>
+		<h2 class="os-name" id="os-AC10-name">The install page's heading and Not your phone?</h2>
+		<p class="os-where">/install/</p>
+	</header>
+	<div class="os-view">
+		<header class="install-head">
+			<span class="install-eyebrow">iPhone · Safari</span>
+			<h1>Put The Dive Club on your home screen</h1>
+			<p>It then opens like an app: full screen, one tap from your home screen.</p>
+			<button type="button" class="install-link" aria-expanded="true">Not your phone?</button>
+			<div class="install-pick" role="group" aria-label="Show the steps for">
+				<button type="button" class="install-btn" data-for="ios-safari" aria-pressed="true">iPhone, Safari</button>
+				<button type="button" class="install-btn" data-for="ios-other" aria-pressed="false">iPhone, another browser</button>
+				<button type="button" class="install-btn" data-for="android" aria-pressed="false">Android</button>
+				<button type="button" class="install-btn" data-for="in-app" aria-pressed="false">Inside Instagram, Facebook…</button>
+			</div>
+		</header>
+	</div>
+</section>
+
+<!-- AC11: install/index.html .install-caption and .install-controls (under the drawn iPhone); install.js render() (the caption), setPlay(), applyMode(); install.css .install-caption, .install-controls, .install-btn, .install-btn.is-on, .install-seg (its thumb from tdc-controls.js tabBars) -->
+<section class="os-set" id="os-AC11" aria-labelledby="os-AC11-name">
+	<header class="os-head">
+		<span class="os-code">AC11</span>
+		<h2 class="os-name" id="os-AC11-name">The step's caption, Pause, Start again and Full or Compact</h2>
+		<p class="os-where">/install/</p>
+	</header>
+	<div class="os-view">
+		<div class="install-caption" aria-live="polite">
+			<span class="n">Step 2 of 5</span>
+			<span class="t">Tap Share</span>
+		</div>
+		<div class="install-controls">
+			<button class="install-btn is-on" type="button">Pause</button>
+			<button class="install-btn" type="button">Start again</button>
+			<div class="install-seg" role="group" aria-label="Layout">
+				<button type="button" aria-pressed="true">Full</button>
+				<button type="button" aria-pressed="false">Compact</button>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- AC12: install.js STEPS → the step list, render() (is-live, is-done, the bar's width); install/index.html .install-window > ol#ins-steps.install-steps; install.css .install-steps, .install-step, .num, .st, .sd, .bar, .is-live, .is-done -->
+<section class="os-set" id="os-AC12" aria-labelledby="os-AC12-name">
+	<header class="os-head">
+		<span class="os-code">AC12</span>
+		<h2 class="os-name" id="os-AC12-name">The drawn steps' list, the live one glowing</h2>
+		<p class="os-where">/install/</p>
+	</header>
+	<div class="os-view">
+		<div class="install-window">
+			<ol class="install-steps">
+				<li><button type="button" class="install-step is-lead is-done"><span class="num"></span><span class="st">Open thediveclub.org in Safari</span><span class="sd">Already here in Safari? Start at 1.</span><span class="bar" style="width: 0px;"></span></button></li>
+				<li><button type="button" class="install-step is-done"><span class="num">1</span><span class="st">Tap ⋯</span><span class="sd">The round button at the bottom right.</span><span class="bar" style="width: 0px;"></span></button></li>
+				<li><button type="button" class="install-step is-live"><span class="num">2</span><span class="st">Tap Share</span><span class="sd">At the top of the menu.</span><span class="bar" style="width: 40%;"></span></button></li>
+				<li><button type="button" class="install-step"><span class="num">3</span><span class="st">Find Add to Home Screen</span><span class="sd">Tap View More, then drag the sheet up by its top.</span><span class="bar" style="width: 0px;"></span></button></li>
+				<li><button type="button" class="install-step"><span class="num">4</span><span class="st">Switch on Open as Web App, then tap Add</span><span class="sd">It makes The Dive Club open full screen, like an app.</span><span class="bar" style="width: 0px;"></span></button></li>
+				<li><button type="button" class="install-step"><span class="num">5</span><span class="st">Open it from your home screen</span><span class="sd">The Dive Club now sits with your other apps.</span><span class="bar" style="width: 0px;"></span></button></li>
+			</ol>
+		</div>
+	</div>
+</section>
+
+<!-- AC13: install/index.html section.install-for[data-for="ios-other"]: .install-cta (#ins-ios-copy) and .install-list (static markup; install.js only shows the section); install.css .install-for, .install-cta, .install-btn-main, .install-cta-note, .install-list -->
+<section class="os-set" id="os-AC13" aria-labelledby="os-AC13-name">
+	<header class="os-head">
+		<span class="os-code">AC13</span>
+		<h2 class="os-name" id="os-AC13-name">Written steps, with their button</h2>
+		<p class="os-where">/install/</p>
+	</header>
+	<div class="os-view">
+		<section class="install-for" data-for="ios-other">
+			<div class="install-cta">
+				<button type="button" class="install-btn install-btn-main">Copy the link</button>
+				<span class="install-cta-note">Then open it in Safari.</span>
+			</div>
+			<ol class="install-list">
+				<li><span class="st">Copy the link</span><span class="sd">With the button above, or type thediveclub.org/install.</span></li>
+				<li><span class="st">Open Safari and paste it into the address bar</span><span class="sd">Safari is the blue compass on your home screen.</span></li>
+				<li><span class="st">Follow the steps there</span><span class="sd">This page opens again in Safari, with every step drawn out.</span></li>
+			</ol>
+		</section>
+	</div>
+</section>
+
+<script>
+	// The parts of these sets that the pages draw with the site's own helpers beyond
+	// what sandbox-outstanding.js fills: the icons as TDCRing draws them on their pages
+	// (player.js wakeIcons and followingRow, venue.js iconLink: the ring with the icon
+	// already drawn, each in its page's colour), and the stars drawn with more than the
+	// made-up league star (a league's average, two players). Shared helpers only.
+	document.addEventListener('DOMContentLoaded', () => {
+		const AREA = 'Outstanding';
+		const statusEl = document.getElementById('os-status');
+		const where = (el) => {
+			const set = el.closest('.os-set');
+			return set ? set.id.replace(/^os-/, '') : 'a set';
+		};
+
+		for (const face of document.querySelectorAll('[data-os-people-ring]')) {
+			const icon = face.dataset.osPeopleRing;
+			const owner = face.closest('button, a');
+			const label = (owner && owner.getAttribute('aria-label')) || icon;
+			try {
+				face.innerHTML = TDCRing.svg();
+				new TDCRing.RingStatus(face, { icons: [icon], labels: { [icon]: label, empty: label }, initial: icon });
+			} catch (e) {
+				TDC.error(AREA, where(face) + '\'s icon "' + icon + '" could not be drawn.', e, statusEl);
+			}
+		}
+
+		// Made-up counts (player-star.js count()): Thabo all time and in the league,
+		// Naledi (you, on Compare) all time and in the league, and the league's pooled
+		// average (tdc_league_star_average).
+		const THABO = { fp: 96, fw: 57, b: 47, bw: 36, ob: 45, obw: 18, bf: 5 };
+		const THABO_LEAGUE = { fp: 36, fw: 20, b: 17, bw: 12, ob: 15, obw: 6, bf: 2 };
+		const NALEDI = { fp: 120, fw: 64, b: 58, bw: 41, ob: 54, obw: 19, bf: 4 };
+		const NALEDI_LEAGUE = { fp: 24, fw: 11, b: 12, bw: 8, ob: 11, obw: 3, bf: 1 };
+		const AVERAGE = { fp: 610, fw: 305, b: 280, bw: 190, ob: 280, obw: 90, bf: 17 };
+		// A team league's settings, as TDCStar.leagueSettings gives them
+		const league = () => {
+			const set = TDCStar.defaults(0);
+			set.std.win = 50;
+			return set;
+		};
+		const STARS = {
+			// player.js renderTeams: somebody else's league card, cream
+			league: () => TDCStar.draw('Star for Thabo M in Wednesday 8-Ball League',
+				[{ counts: THABO_LEAGUE, certain: 0.75, avg: AVERAGE, cls: 'star-cream' }],
+				league(), TDCStar.LEAGUE_SPOKES, { bare: false }),
+			// player.js renderCompareStar
+			compare: () => TDCStar.draw('Star comparing you and Thabo M', [
+				{ counts: NALEDI, cls: 'star-a', adjusted: true },
+				{ counts: THABO, dashed: true, adjusted: true }
+			], TDCStar.defaults(), TDCStar.LEAGUE_SPOKES, { stats: true }),
+			// player.js renderShared
+			shared: () => TDCStar.draw('Star comparing you and Thabo M in Wednesday 8-Ball League', [
+				{ counts: NALEDI_LEAGUE, certain: 0.6, avg: AVERAGE },
+				{ counts: THABO_LEAGUE, dashed: true }
+			], league(), TDCStar.LEAGUE_SPOKES)
+		};
+		for (const box of document.querySelectorAll('[data-os-people-star]')) {
+			const kind = box.dataset.osPeopleStar;
+			try {
+				if (!STARS[kind]) throw new Error('no star called "' + kind + '"');
+				box.append(STARS[kind]().svg);
+			} catch (e) {
+				TDC.error(AREA, where(box) + '\'s star could not be drawn.', e, statusEl);
+			}
+		}
+	});
+</script>

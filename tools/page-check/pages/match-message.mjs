@@ -25,11 +25,13 @@ const styles = `(() => {
 	return { words: pill.children[0].textContent, shown: pill.hasAttribute('data-shown'), box: { left: n(r.left), top: n(r.top), width: n(r.width), height: n(r.height) },
 		pill: read(pill), line: read(pill.children[0]), smaller: read(pill.children[1]), buttons: read(pill.children[2]) };
 })()`;
-const asked = (words) => `(() => {
+// The pill fades in: the fade is waited for, since a busy laptop once caught it half way (8 Dec)
+const asked = (words) => `(async () => {
 	const pill = ${pill};
 	if (!pill.hasAttribute('data-shown')) return 'the pill is not shown';
 	if (pill.children[0].textContent !== ${JSON.stringify(words)}) return 'the pill says "' + pill.children[0].textContent + '"';
 	const cs = getComputedStyle(pill);
+	for (let i = 0; i < 12 && cs.opacity !== '1'; i++) await new Promise((r) => setTimeout(r, 125));
 	if (cs.visibility !== 'visible' || cs.opacity !== '1') return 'the pill is not to be seen';
 	if (getComputedStyle(pill.children[1]).display !== 'none' || getComputedStyle(pill.children[2]).display !== 'none') return 'an empty smaller line or row takes room';
 	const yellow = document.getElementById('mv-yellow').getBoundingClientRect(), r = pill.getBoundingClientRect();

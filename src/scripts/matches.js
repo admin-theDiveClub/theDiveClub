@@ -1,18 +1,24 @@
-// My matches (/matches/). The way into a match page.
+// My Matches (/matches/). The way into a match page.
 //
-// Everything comes from one call to tdc_my_matches, which counts each scoreline
-// from the frames. Counting them here instead would be one request per match to
-// work out two numbers.
+// Everything comes from one call to tdc_my_match_list (20261208064541), which
+// is tdc_my_matches (each scoreline counted from the frames) with what each
+// match belongs to: a league, a tournament or neither. Each is a row in its
+// state's colour (TDCParts.matchRow; 8 Dec, docs/design/new-ui.md §6; UV's
+// ui-list 19: a state is a colour, never a badge), and an icon switch over
+// the list shows All, Leagues, Tournaments or Singles, as the profile's does
+// (player.js, FILTER_STOPS and MATCH_FILTERS: Singles is a social match
+// between two people).
 //
-// Needs: tdc.js.
+// Needs: tdc.js, parts/common.js.
 
 (() => {
 	const AREA = 'Matches';
 
 	const els = {
 		list: document.getElementById('match-list'),
-		status: document.getElementById('list-status'),
-		intro: document.getElementById('intro')
+		filter: document.getElementById('mm-filter'),
+		none: document.getElementById('mm-none'),
+		status: document.getElementById('list-status')
 	};
 
 	const missing = Object.entries(els).filter(([, v]) => !v).map(([k]) => k);
@@ -23,13 +29,7 @@
 
 	const DISCIPLINE = { '8ball': '8-Ball', '9ball': '9-Ball', '10ball': '10-Ball', blackball: 'Blackball' };
 	const WIN_CONDITION = { race_to: 'Race to', best_of: 'Best of', fixed_frames: 'Frames', timed: 'Timed', free_play: 'Free play' };
-
-	const el = (tag, cls, text) => {
-		const n = document.createElement(tag);
-		if (cls) n.className = cls;
-		if (text !== undefined) n.textContent = text;
-		return n;
-	};
+	const KIND = { league: 'League', tournament: 'Tournament', social: 'Social' };
 
 	// "Today", "Yesterday", then the date. A league player looking for last
 	// night's match should not have to read a timestamp to find it.
@@ -44,83 +44,89 @@
 		const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 		if (days === 0) return 'Today ' + time;
 		if (days === 1) return 'Yesterday ' + time;
-		if (days < 7) return d.toLocaleDateString([], { weekday: 'long' }) + ' ' + time;
+		if (days > 1 && days < 7) return d.toLocaleDateString([], { weekday: 'long' }) + ' ' + time;
 		return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 	}
 
-	// The scoreline is this player's frames first, always. Someone reading their
-	// own list should not have to work out which number is theirs.
-	// A match this player referees reads home first, with nobody's side picked out.
-	function scoreline(m) {
-		const wrap = el('span', 'match-score');
-		const mine = el('strong', !m.refereeing && m.my_frames > m.their_frames ? 'win' : '', String(m.my_frames));
-		wrap.append(mine, el('span', 'dash', '–'), el('span', '', String(m.their_frames)));
-		return wrap;
+	// What the row's colour says, in words: where the scorecard stands comes
+	// first, as it is the only thing on this list that might be waiting on
+	// the person reading it; then the match's own state.
+	const STATE = { scheduled: 'Not started', in_progress: 'Playing', complete: 'Finished', abandoned: 'Abandoned' };
+	function stateOf(m) {
+		const card = (m.card_state && m.card_state.state) || 'in_progress';
+		if (card === 'disputed') return { state: 'disputed', said: 'Disputed' };
+		if (m.needs_me) return { state: 'asked', said: 'Needs you' };
+		if (card === 'awaiting') return { state: 'in_progress', said: 'Waiting on them' };
+		if (!STATE[m.status]) { TDC.error(AREA, 'a match has a state this page does not know: ' + m.status); return { state: 'scheduled', said: m.status }; }
+		return { state: m.status, said: STATE[m.status] };
 	}
 
-	function card(m) {
-		const a = document.createElement('a');
-		a.className = 'match-card' + (m.needs_me ? ' needs-you' : '');
-		// A team match (20261029140544, UV 29 Oct): the team card, which a
-		// captain or the league director sees whole and a player sees as
-		// their own frames (the player's view, league-card.js).
-		a.href = m.team_match
-			? '/leagues/card/?m=' + encodeURIComponent(m.id)
-			: '/match/?id=' + encodeURIComponent(m.id);
+	function row(m) {
+		const st = stateOf(m);
+		const game = [];
+		if (m.discipline) game.push(DISCIPLINE[m.discipline] || m.discipline);
+		if (m.win_condition === 'free_play') game.push(WIN_CONDITION.free_play);
+		else if (m.win_condition && m.target) game.push((WIN_CONDITION[m.win_condition] || m.win_condition) + ' ' + m.target);
+		const told = [st.said];
+		if (m.refereeing) told.push('Referee');
+		if (m.sanctioned) told.push('Sanctioned');
+		const said = document.createElement('span');
+		said.textContent = told.join(' · ');
+		if (st.state === 'asked') said.className = 'mg-match-row-line is-asked';
+		return TDCParts.matchRow({
+			// A team night is the match page too (/match/?m=, 7 Dec)
+			href: (m.team_match ? '/match/?m=' : '/match/?id=') + encodeURIComponent(m.id),
+			state: st.state,
+			said: st.said,
+			// For a refereed match the function sends both names ("Alice : Bob").
+			name: m.refereeing ? m.opponent : 'vs ' + m.opponent,
+			lines: [m.competition || KIND[m.kind] || m.kind, game.join(' · '), when(m.played_at), said],
+			// Your frames first, always; a match you referee reads home first,
+			// with nobody's side picked out. No score until a frame is in.
+			score: m.frames_played || m.status === 'complete' ? { mine: m.my_frames, theirs: m.their_frames, mark: !m.refereeing } : null
+		});
+	}
 
-		const top = el('div', 'match-top');
-		// For a refereed match the function sends both names ("Alice : Bob").
-		top.append(el('span', 'match-opponent', m.refereeing ? m.opponent : 'vs ' + m.opponent), scoreline(m));
+	// The profile's four (player.js)
+	const STOPS = [
+		{ key: 'all', name: 'All matches', icon: 'list' },
+		{ key: 'league', name: 'Leagues', icon: 'shield' },
+		{ key: 'tournament', name: 'Tournaments', icon: 'bracket' },
+		{ key: 'singles', name: 'Singles', icon: 'cue' }
+	];
+	const FILTERS = {
+		all: { of: (ms) => ms, none: 'You have not played a match on here yet. Once someone scores a match you are in, it will show up here.' },
+		league: { of: (ms) => ms.filter((m) => m.kind === 'league'), none: 'No league matches yet.' },
+		tournament: { of: (ms) => ms.filter((m) => m.kind === 'tournament'), none: 'No tournament matches yet.' },
+		singles: { of: (ms) => ms.filter((m) => m.kind === 'social' && !m.doubles), none: 'No singles matches yet.' }
+	};
+	const STORE = 'tdc.matches.show';
+	let all = [], show = 'all';
+	try { const kept = localStorage.getItem(STORE); if (kept && FILTERS[kept]) show = kept; } catch (e) { /* private mode: the default */ }
 
-		const meta = el('div', 'match-meta');
-		const bits = [];
-		if (m.played_at) bits.push(when(m.played_at));
-		if (m.discipline) bits.push(DISCIPLINE[m.discipline] || m.discipline);
-		if (m.win_condition === 'free_play') bits.push(WIN_CONDITION.free_play);
-		else if (m.win_condition && m.target) {
-			bits.push((WIN_CONDITION[m.win_condition] || m.win_condition) + ' ' + m.target);
-		}
-		if (!m.frames_played) bits.push('No frames yet');
-		meta.textContent = bits.join(' · ');
-
-		const tags = el('div', 'match-tags');
-
-		// Where the scorecard stands comes first: it is the only thing on this
-		// list that might be waiting on the person reading it.
-		const card = (m.card_state && m.card_state.state) || 'in_progress';
-		if (m.needs_me) tags.append(el('span', 'badge needs-you', 'Needs you'));
-		else if (card === 'awaiting') tags.append(el('span', 'badge', 'Waiting on them'));
-		else if (card === 'agreed') tags.append(el('span', 'badge verified', 'Agreed'));
-		else if (card === 'disputed') tags.append(el('span', 'badge disputed', 'Disputed'));
-		else if (m.status === 'in_progress') tags.append(el('span', 'badge', 'In progress'));
-
-		if (m.refereeing) tags.append(el('span', 'badge', 'Referee'));
-		if (m.status === 'abandoned') tags.append(el('span', 'badge', 'Abandoned'));
-		if (m.sanctioned) tags.append(el('span', 'badge verified', 'Sanctioned'));
-
-		a.append(top, meta);
-		if (tags.childElementCount) a.append(tags);
-		return a;
+	function draw() {
+		const f = FILTERS[show], list = f.of(all);
+		els.list.replaceChildren(...list.map(row));
+		els.none.textContent = list.length ? '' : f.none;
+		els.none.hidden = !!list.length;
 	}
 
 	TDCLoader.hold((async () => {
 		const session = await TDC.requireSession(AREA);
-		if (!session) return;   // requireSession has already sent them to log in
+		if (!session) return;   // the sign-in card is open over the page
 
-		const { data, error } = await supabaseClient.rpc('tdc_my_matches', { p_limit: 50 });
-
+		const { data, error } = await supabaseClient.rpc('tdc_my_match_list', { p_limit: 50 });
 		if (error) { TDC.showSupabaseError(AREA, error, els.status); return; }
 
-		if (!data || !data.length) {
-			els.intro.textContent = 'You have not played a match on here yet.';
-			TDC.status(els.status,
-				'Once someone scores a match you are in, it will show up here.', '');
-			return;
+		all = data || [];
+		// The switch only once there is something to choose between
+		if (all.length) {
+			els.filter.replaceChildren(TDCParts.stops({ stops: STOPS, value: show, label: 'Show matches', onChange(key) {
+				show = key;
+				try { localStorage.setItem(STORE, key); } catch (e) { /* private mode */ }
+				draw();
+			} }).el);
 		}
-
-		els.list.replaceChildren(...data.map(card));
-		els.intro.textContent = data.length === 1
-			? 'One match.'
-			: `${data.length} matches, newest first.`;
+		draw();
 	})(), 'Matches');
 })();

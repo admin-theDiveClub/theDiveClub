@@ -1,27 +1,13 @@
 ---
 layout: layout.html
 title: Outstanding
-description: "Every element set on the site not yet in the new design, each drawn as a player sees it today. A look only, not part of the product."
+description: "The element sets on the site not yet in the new design, each drawn as a player sees it today. A look only, not part of the product."
 hideLoader: true
 extraStyles:
   - /stylesheets/league.css
   - /stylesheets/league-join.css
-  - /stylesheets/live-match.css
-  - /stylesheets/my-matches.css
-  - /stylesheets/bracket.css
-  - /stylesheets/poster.css
   - /stylesheets/match.css
-  - /stylesheets/player.css
   - /stylesheets/player-star.css
-  - /stylesheets/venue.css
-  - /stylesheets/home.css
-  - /stylesheets/shop.css
-  - /stylesheets/shop-order.css
-  - /stylesheets/install.css
-  - /stylesheets/staff-orders.css
-  - /stylesheets/staff-top-ups.css
-  - /stylesheets/staff-products.css
-  - /stylesheets/staff-credits.css
   - /stylesheets/title-ladder.css
   - /stylesheets/points-tuning.css
   - /stylesheets/banner-table.css
@@ -31,57 +17,44 @@ extraStyles:
 extraScripts:
   - /scripts/player-star.js
   - /scripts/banner-table.js
-  - /scripts/partners.js
   - /scripts/pool-sim.js
   - /scripts/sport-icons.js
   - /scripts/sandbox-outstanding.js
 ---
 {% comment %}
-	The outstanding page (UV, 4 Dec): "add every other element 'set' that you
-	can find on the site that we haven't accounted for already". Each set is in
-	its own card (.os-set, styles at the end of sandbox.css), in the state it is
-	in right now: drawn as a player sees it on its own page, with that page's
-	own stylesheets, and made-up content. No controls on the page and nothing
-	new about the sets themselves: UV says what to change, and as each set is
-	redesigned it moves to the sandbox's main page (/sandbox/) and leaves here.
+	The outstanding page (UV, 4 Dec: "add every other element 'set' that you
+	can find on the site that we haven't accounted for already"), emptied by
+	P8 on 8 Dec (docs/design/new-ui.md §10): of its 164 sets, 116 came off
+	(built into the product, or gone with the old pages), 32 moved to the
+	sandbox as the parts the new design keeps (/sandbox/kept/), and what is
+	the home page's picture, name and star took the person screen's look (HM3),
+	and what is left here is what is still to be designed or built:
 
-	The sets are static markup copied from the code that draws them, one file a
-	part of the site (src/_includes/outstanding/), each set preceded by a
-	comment naming its source; scripts/sandbox-outstanding.js fills in what the
-	shared helpers draw (pictures, team names, QR, the star) and scales the
-	screens shown in frames (the TV pages and the match stage, which are pages
-	of their own under this folder, as their stylesheets take over a whole
-	screen). Nothing here reads or writes the database.
+	  SC7, SC8, MT11            tap the winner (P9, after UV's notes)
+	  ST14 to ST18              the owner's title and points tools ("later")
+	  SC1, SC4, SC5, SC6,       the team scorecard and the match page: what
+	  SC9, SC10, MT1, MT10      P6 did not build, waiting for UV's word
 
-	Left out because the create page has them already (docs/design/
-	in-place-editing.md §2): the fields, drop-downs, steppers and switches; the
-	pop-up card's shell; an event's banner; the Confirmed and Interested lists;
-	the people rows, the add box and the ordered rows; the bracket's columns and
-	lines; the status badge. Not linked from the nav.
+	Each set is in its own card (.os-set, styles at the end of sandbox.css),
+	in the state it is in right now: drawn as a player sees it on its own
+	page, with that page's own stylesheets, and made-up content. The sets are
+	static markup copied from the code that draws them, one file a part of the
+	site (src/_includes/outstanding/), each set preceded by a comment naming
+	its source; scripts/sandbox-outstanding.js fills in what the shared helpers
+	draw (pictures, team names, the star). Nothing here reads or writes the
+	database. Not linked from the nav.
 {% endcomment %}
 
 <div class="os-page">   <!-- no page card (UV, 4 Dec); each set's view is a .tdc-card where its own page has one (sandbox.css, .os-view) -->
 	<h1 class="visually-hidden">Outstanding</h1>   <!-- no heading shown, as on the sandbox's main page; kept for screen readers -->
 	<div class="status" id="os-status" role="status"></div>
 
-	<h2 class="os-group" id="os-leagues">Leagues</h2>
-	{% include "outstanding/leagues.html" %}
-
-	<h2 class="os-group" id="os-league-admin">The schedule and running a league</h2>
-	{% include "outstanding/league-admin.html" %}
-
 	<h2 class="os-group" id="os-scorecard">The team scorecard</h2>
 	{% include "outstanding/scorecard.html" %}
-
-	<h2 class="os-group" id="os-tournaments">Tournaments</h2>
-	{% include "outstanding/tournaments.html" %}
 
 	<h2 class="os-group" id="os-match">The match</h2>
 	{% include "outstanding/match.html" %}
 
-	<h2 class="os-group" id="os-people">Home, players, venues and accounts</h2>
-	{% include "outstanding/people.html" %}
-
-	<h2 class="os-group" id="os-shared">The site's shell, shared parts, shop and staff</h2>
+	<h2 class="os-group" id="os-shared">The owner's tools</h2>
 	{% include "outstanding/shared.html" %}
 </div>

@@ -1,0 +1,59 @@
+---
+layout: layout.html
+title: Kept parts
+description: "The parts of the site the new design keeps as they are, each drawn as a player sees it. A look only, not part of the product."
+hideLoader: true
+extraStyles:
+  - /stylesheets/league.css
+  - /stylesheets/match.css
+  - /stylesheets/player.css
+  - /stylesheets/player-star.css
+  - /stylesheets/home.css
+  - /stylesheets/shop.css
+  - /stylesheets/shop-order.css
+  - /stylesheets/install.css
+  - /stylesheets/staff-orders.css
+  - /stylesheets/banner-table.css
+  - /stylesheets/sport-icons.css
+  - /stylesheets/sandbox.css
+  - /stylesheets/parts.css
+extraScripts:
+  - /scripts/player-star.js
+  - /scripts/banner-table.js
+  - /scripts/partners.js
+  - /scripts/pool-sim.js
+  - /scripts/sport-icons.js
+  - /scripts/sandbox-outstanding.js
+---
+{% comment %}
+	The parts the new design keeps (8 Dec; docs/design/new-ui.md §10, the 32
+	sets marked "new look only": "what it does stays; it moves to the new
+	design (no page card, hard shadows, no glow) and onto /sandbox/"). They
+	were on /sandbox/outstanding/ until P8 emptied it; the sandbox's main page
+	(/sandbox/) links here. A page of their own, not the main page itself,
+	because each set is drawn with its own page's stylesheet (the match
+	page's, the shop's, the install page's), which would restyle the create
+	page's parts beside them (Claude's, new-ui.md §9).
+
+	Each set is in its own box (.os-set, styles at the end of sandbox.css),
+	static markup copied from the code that draws it, one file a part of the
+	site (src/_includes/sandbox-kept/), each set preceded by a comment naming
+	its source; scripts/sandbox-outstanding.js fills in what the shared helpers
+	draw (pictures, QR, the star) and scales the screens shown in frames (the
+	match stage and the finished match, pages of their own under this folder).
+	Nothing here reads or writes the database. Not linked from the nav.
+{% endcomment %}
+
+<div class="os-page">   <!-- no page card, as every page in the new design -->
+	<h1 class="visually-hidden">Kept parts</h1>
+	<div class="status" id="os-status" role="status"></div>
+
+	<h2 class="os-group" id="os-match">The match</h2>
+	{% include "sandbox-kept/match.html" %}
+
+	<h2 class="os-group" id="os-people">Home, players and accounts</h2>
+	{% include "sandbox-kept/people.html" %}
+
+	<h2 class="os-group" id="os-shared">The site's shell, shop and staff</h2>
+	{% include "sandbox-kept/shared.html" %}
+</div>

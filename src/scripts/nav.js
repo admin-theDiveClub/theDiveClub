@@ -345,10 +345,8 @@
 	}
 
 	function activeMatch(m) {
-		// As /matches/: a team night opens the team card.
-		const href = m.team_match
-			? '/leagues/card/?m=' + encodeURIComponent(m.id)
-			: '/match/?id=' + encodeURIComponent(m.id);
+		// As /matches/: a team night is the match page too (/match/?m=, 7 Dec).
+		const href = (m.team_match ? '/match/?m=' : '/match/?id=') + encodeURIComponent(m.id);
 		const playing = m.status === 'in_progress';
 		const line = [];
 		if (m.refereeing) line.push('Referee');
@@ -372,8 +370,8 @@
 	}
 
 	function activeLeague(l) {
-		// As /leagues/: everybody, the LD included, lands on Standings (UV, 18 Nov).
-		const href = '/leagues/season/?s=' + encodeURIComponent(l.league_season_id);
+		// The league's page (/competition/?c=<season id>, 7 Dec)
+		const href = '/competition/?c=' + encodeURIComponent(l.league_season_id);
 		const inIt = l.my_status === 'active';
 		return menuRow(href, LEAGUE_STRIP[l.status], l.league_name, [
 			LEAGUE_SAID[l.status] || l.status,
@@ -472,8 +470,8 @@
 		].filter(Boolean);
 		const sections = [
 			activeSection('Matches', '/matches/', data.matches || [], activeMatch),
-			activeSection('Leagues', '/leagues/', data.leagues || [], activeLeague),
-			activeSection('Tournaments', '/tournaments/', data.tournaments || [], activeTournament)
+			activeSection('Leagues', '/competitions/', data.leagues || [], activeLeague),
+			activeSection('Tournaments', '/competitions/', data.tournaments || [], activeTournament)
 		].filter(Boolean);
 		// What you're in comes first, the people after it (UV, 16 Nov).
 		if (sections.length) {
@@ -482,9 +480,8 @@
 		}
 		const box = menuEl('section', 'nav-account-section');
 		box.append(
-			menuRow('/matches/new/', '', 'Start a match', []),
-			menuRow('/leagues/', '', 'Find a league', []),
-			menuRow('/tournaments/', '', 'Find a tournament', []));
+			menuRow('/match/?new=1', '', 'Start a match', []),
+			menuRow('/competitions/', '', 'Find a league or tournament', []));
 		accountList.replaceChildren(menuEl('p', 'nav-account-empty', 'You are not in anything right now.'), box, ...peopleSections);
 	}
 
@@ -894,34 +891,33 @@
 	// fails says so in the same strip, on every page until it is sorted.
 	const LINKED = 'tdc.league-linked';   // { user, seasons: [{ id, league, season }] }
 	const linkedStrip = document.getElementById('nav-linked');
-	const linkedText  = document.getElementById('nav-linked-text');
-	const linkedGo    = document.getElementById('nav-linked-go');
-	const linkedX     = document.getElementById('nav-linked-x');
+	// A button on a message pill (the strips are pills since 8 Dec; TDCParts.message)
+	function pillButton(label, on, href) {
+		const b = document.createElement(href ? 'a' : 'button');
+		if (href) b.href = href; else b.type = 'button';
+		b.className = 'btn btn-secondary btn-sm';
+		b.textContent = label;
+		if (on) b.addEventListener('click', on);
+		return b;
+	}
 
 	function readLinked() {
 		try { return JSON.parse(localStorage.getItem(LINKED) || 'null'); } catch (e) { return null; }
 	}
 
 	function showLinked(seasons) {
-		if (!linkedStrip || !linkedText || !linkedGo) return;
+		if (!linkedStrip) return;
 		linkedStrip.classList.remove('is-error');
-		linkedText.textContent = 'Your account has been linked to your existing league stats.';
-		linkedGo.replaceChildren(...seasons.map((s) => {
-			const a = document.createElement('a');
-			a.href = '/leagues/season/?s=' + encodeURIComponent(s.id);
-			a.textContent = s.league;
-			// Going to the league counts as done, like ✕ (UV, 16 Nov).
-			a.addEventListener('click', forgetLinked);
-			return a;
-		}));
+		// Going to the league counts as done, like Done (UV, 16 Nov).
+		TDCParts.message(linkedStrip, 'Your account has been linked to your existing league stats.', { buttons: [
+			...seasons.map((s) => pillButton(s.league, forgetLinked, '/competition/?c=' + encodeURIComponent(s.id))),
+			pillButton('Done', hideLinked)] });
 		linkedStrip.hidden = false;
 	}
-
 	function showLinkError(message) {
-		if (!linkedStrip || !linkedText || !linkedGo) return;
+		if (!linkedStrip) return;
 		linkedStrip.classList.add('is-error');
-		linkedText.textContent = message;
-		linkedGo.replaceChildren();
+		TDCParts.message(linkedStrip, message, { buttons: [pillButton('Hide', hideLinked)] });
 		linkedStrip.hidden = false;
 	}
 
@@ -929,11 +925,11 @@
 		try { localStorage.removeItem(LINKED); } catch (e) { /* nothing kept to clear */ }
 	}
 
-	if (linkedX) linkedX.addEventListener('click', () => {
+	function hideLinked() {
 		const wasError = linkedStrip.classList.contains('is-error');
 		linkedStrip.hidden = true;
 		if (!wasError) forgetLinked();
-	});
+	}
 
 	async function linkLeagueRecords(session) {
 		if (!linkedStrip) {
@@ -1128,11 +1124,14 @@
 			console.error('[' + AREA + '] device.js is missing, so the install strip is off.');
 			return;
 		}
-		const strip = document.getElementById('nav-get-app');
-		const text  = document.getElementById('nav-get-app-text');
-		const go    = document.getElementById('nav-get-app-go');
-		const x     = document.getElementById('nav-get-app-x');
+		const path = location.pathname;
+		const onHome = path === '/' || path === '/index.html';
+		// A message pill since 8 Dec. On the home page the home's own pill on the
+		// cloth says it (#home-install, index.html; home.js places it), so the
+		// offer is said once; everywhere else the pill under the bar
+		const strip = (onHome && document.getElementById('home-install')) || document.getElementById('nav-get-app');
 		const row   = document.getElementById('nav-get-app-row');
+		let go = null;   // the pill's button as last drawn (the dots show on it while it works)
 
 		const WELCOMED = 'tdc.app-welcomed';  // the app's welcome is over
 		const SEEN = 'tdc.device-seen';       // the last day's record, so it is sent once a day
@@ -1141,24 +1140,20 @@
 			set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* not kept: it shows again */ } },
 			del(k) { try { localStorage.removeItem(k); } catch (e) { /* nothing kept to clear */ } }
 		};
-		const path = location.pathname;
-		const onHome = path === '/' || path === '/index.html';
-
-		let onGo = null;   // what the strip's button does, when it is not a plain link
+		// The pill's words, its button (a plain link unless it is given something
+		// to do) and Not now
 		function fill(words, label, href, action) {
-			if (!strip || !text || !go) return;
-			text.textContent = words;
-			go.textContent = label;
-			go.href = href;
-			onGo = action || null;
+			if (!strip) return;
+			go = pillButton(label, action ? (e) => { e.preventDefault(); action(); } : null, href);
+			go.classList.replace('btn-secondary', 'btn-primary');
+			TDCParts.message(strip, words, { buttons: [go, pillButton('Not now', dismiss)] });
 			strip.hidden = false;
 		}
 		function hide() { if (strip) strip.hidden = true; }
-		if (go) go.addEventListener('click', (e) => {
-			if (!onGo) return;
-			e.preventDefault();
-			onGo();
-		});
+		function dismiss() {
+			hide();
+			if (D.installed) store.set(WELCOMED, '1');
+		}
 
 		TDC.getSession(AREA).then((session) => {
 			if (session) record(session);
@@ -1200,11 +1195,6 @@
 			if (row) row.hidden = true;
 		});
 
-		if (x) x.addEventListener('click', () => {
-			hide();
-			if (D.installed) store.set(WELCOMED, '1');
-		});
-
 		function welcome(session) {
 			if (store.get(WELCOMED)) return;
 			if (!session) {
@@ -1225,22 +1215,22 @@
 			// changed later (the Account card's Notifications screen since 8 Dec; the
 			// old address forwards to it). The flow is that screen's button's (push-core.js).
 			fill('Turn on notifications to hear about your matches. You can change them any time in your account.',
-				'Turn on', '/accounts/profile/#notifications', () => {
+				'Turn on', '/players/?me&account=notifications', () => {
 					if (typeof TDCPush === 'undefined') {
-						TDC.error(AREA, 'push-core.js is not loaded, so notifications cannot be turned on here.', null, text);
+						TDC.error(AREA, 'push-core.js is not loaded, so notifications cannot be turned on here.', null, null);
 						return;
 					}
 					TDC.busy(go, TDCPush.subscribe().then((result) => {
 						if (result.ok) {
 							store.set(WELCOMED, '1');
-							fill('Notifications are on. You can change them any time in your account.', 'Account', '/accounts/profile/#notifications');
+							fill('Notifications are on. You can change them any time in your account.', 'Account', '/players/?me&account=notifications');
 						} else if ('Notification' in window && Notification.permission === 'denied') {
 							// The phone said no: only its own settings can undo that
 							store.set(WELCOMED, '1');
-							fill('Notifications are off on this phone. Turn them on in the phone\'s settings for this app, then in your account.', 'Account', '/accounts/profile/#notifications');
+							fill('Notifications are off on this phone. Turn them on in the phone\'s settings for this app, then in your account.', 'Account', '/players/?me&account=notifications');
 						} else {
 							console.error('[' + AREA + '] notifications could not be turned on from the welcome strip.', result.message);
-							fill(result.message, 'Account', '/accounts/profile/#notifications');
+							fill(result.message, 'Account', '/players/?me&account=notifications');
 						}
 					}));
 				});

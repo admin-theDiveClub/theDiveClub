@@ -1,20 +1,31 @@
 ---
-layout: layout.html
 title: Your match
-description: "Your match in a tournament at The Dive Club."
-hideFooter: true
-extraScripts:
-  - /scripts/tournament-my-match.js
+permalink: /tournaments/my-match/index.html
 ---
 {% comment %}
-	Where the follow page's QR sends a player once play has started (UV, 28 Nov;
-	docs/systems/tournaments.md, "The follow page"): /tournaments/my-match/?t=<id>.
-	Signed out, sign in first and come back. Then the match being played or
-	waiting for this player on the draw, the latest round first; if there is none
-	(not in it, knocked out, waiting for a match to be made), the draw.
-	Nothing to show of its own: the dots, then a redirect, or an error.
+	The old address of a tournament player's match (UV, 28 Nov), kept for QR
+	codes already on a screen. Since 8 Dec it forwards to the one my-match
+	page, /competition/my-match/?c=<tournament id> (docs/design/new-ui.md §6),
+	or to the list with no id.
 {% endcomment %}
-<div class="tdc-card">
-	<h1>Your match</h1>
-	<div class="status" id="page-status"></div>
-</div>
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#202020">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<!-- The light theme's bar for the moment this page shows (prefs.js does it on every other page; #f4e8d2 is the light --bg-base) -->
+	<script>try { if (localStorage.getItem('tdc.theme') === 'light') { document.querySelector('meta[name="theme-color"]').content = '#f4e8d2'; document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default'; } } catch (e) {}</script>
+	<title>Your match — The Dive Club</title>
+	<script>
+		(() => {
+			const id = new URLSearchParams(location.search).get('t');
+			location.replace(id ? '/competition/my-match/?c=' + encodeURIComponent(id) : '/competitions/');
+		})();
+	</script>
+</head>
+<body>
+	<p><a href="/competitions/">Your match has moved.</a></p>
+</body>
+</html>

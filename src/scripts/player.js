@@ -810,7 +810,7 @@
 	function showTab(tab, btn) {
 		const other = them && !them.player.is_me;
 		const t = other && tab !== 'profile' ? 'cmp' : 'profile';
-		for (const b of els.views.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', String(b.dataset.tab === t));
+		if (viewSwitch.value !== t) viewSwitch.set(t);
 		els.profile.hidden = t !== 'profile';
 		els.cmpTab.hidden = t !== 'cmp';
 		const url = new URL(location.href);
@@ -819,10 +819,13 @@
 		sizeKeys();
 		if (btn) TDC.busy(btn, pause(), els.status);
 	}
-	els.views.addEventListener('click', (e) => {
-		const b = e.target.closest('[data-tab]');
-		if (b) showTab(b.dataset.tab, b);
-	});
+	// An icon switch since 8 Dec (TDCParts.stops; new-ui.md §10 SN11: a tab pill
+	// is an icon switch), two tab buttons in a sunken pill until then. Each stop
+	// keeps the tab's name (data-tab), so a link or a check finds it as before
+	const viewSwitch = TDCParts.stops({ stops: [{ key: 'cmp', name: 'Compare', icon: 'follow' }, { key: 'profile', name: 'Profile', icon: 'smile' }],
+		value: 'profile', label: 'Show', onChange: (key) => showTab(key) });
+	for (const b of viewSwitch.el.querySelectorAll('[data-stop]')) b.dataset.tab = b.dataset.stop;
+	els.views.replaceChildren(viewSwitch.el);
 	// The match filter (UV, 20 Nov: one choice for the Profile tab and both halves
 	// of Compare; a new choice starts every list on its first page). Since 8 Dec
 	// one switch of four stops (TDCParts.stops; four tab buttons until then),
@@ -1085,12 +1088,13 @@
 	let feedTimer = null;
 
 	function feedRow(m) {
-		const row = node('a', 'pp-row');
-		row.href = matchHref({ team_match: m.team_match, match_id: m.id });
+		// In its state's colour, as a match row (8 Dec, new-ui.md §10 PL2; ui-list
+		// 19: no strip and no badge): yellow playing, green finished
 		const state = m.finished ? 'complete' : 'in_progress';
-		const strip = node('span', 'pp-state fx-state-' + state);
-		strip.title = STATE[state];
-		strip.append(node('span', 'pp-sr', strip.title));
+		const row = node('a', 'pp-row is-' + state);
+		row.href = matchHref({ team_match: m.team_match, match_id: m.id });
+		row.title = STATE[state];
+		const strip = node('span', 'pp-sr', STATE[state] + ':');
 		let pic;
 		if (m.team_match) {
 			pic = node('span', 'team-pic pp-row-pic');
