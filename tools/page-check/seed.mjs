@@ -289,6 +289,12 @@ done(await rpc('tdc_answer_card', { p_match_id: matchDone, p_agree: true, p_note
 const matchDoubles = await rpc('tdc_create_team_match', { p_home_players: [players[0].player_id, players[2].player_id], p_away_players: [players[1].player_id, players[3].player_id],
 	p_rules: defaultRules(), p_first_break_side: null, p_venue_id: null }, players[0]);
 if (typeof matchDoubles !== 'string') throw new Error('the doubles match was not made: ' + JSON.stringify(matchDoubles));
+// A match still to come (pages/matches.mjs): Player 01 at home to Player 05,
+// set for 19:00 the day after tomorrow, nothing played
+const matchSoon = await rpc('tdc_create_match', { p_opponent_player_id: players[4].player_id, p_rules: raceTo3, p_first_break_side: null, p_venue_id: null, p_i_am: 'home' }, players[0]);
+if (typeof matchSoon !== 'string') throw new Error('the match to come was not made: ' + JSON.stringify(matchSoon));
+const soon = new Date(); soon.setDate(soon.getDate() + 2); soon.setHours(19, 0, 0, 0);
+done(await rpc('tdc_set_match_time', { p_match_id: matchSoon, p_scheduled_at: soon.toISOString() }, players[0]), 'the match to come was not given its time');
 // A team night (pages/match-team-night.mjs): a league of teams of three with
 // a reserve each, Cue Tips (Players 01 to 04, Player 01 its captain) at home
 // to Pocket Aces (Players 06 to 09, Player 06 its captain), the night's match
@@ -349,7 +355,7 @@ for (const p of players.slice(5, 11)) {
 const strip = ({ token, ...a }) => a;   // tokens expire; check.mjs signs in itself
 mkdirSync(OUT, { recursive: true });
 writeFileSync(SEED_FILE, JSON.stringify({ made: new Date().toISOString(), tournament_id: tournament, full_tournament_id: full, match_lag_id: matchLag, match_schedule_id: matchSchedule,
-	match_done_id: matchDone, match_doubles_id: matchDoubles, card_season_id: cardSeason, card_match_id: cardMatch,
+	match_done_id: matchDone, match_doubles_id: matchDoubles, match_soon_id: matchSoon, card_season_id: cardSeason, card_match_id: cardMatch,
 	league_id: league, league_season_id: season, league_past_season_id: pastSeason, team_league_season_id: teamSeason, nights_league_id: nightLeague, nights_season_id: nightSeason,
 	mainstream_season_id: mainSeason, breakers_team_id: breakers, chalkers_team_id: chalkers, knockouts_season_id: koSeason, socials_season_id: socialSeason, league_extras: extras.map(strip), venue_id: dive, venue_plain_id: plainVenue, venue_owner: strip(venueOwner), staff: strip(staffMember), shop_cola_id: cola, shop_chalk_id: chalk, shop_order_id: order.id,
 	director: strip(director), owner: strip(owner), players: players.map(strip) }, null, '\t') + '\n');

@@ -172,12 +172,12 @@ as $$
 			select 1 from public.tbl_round_rules r
 			join public.tbl_stages st on st.id = r.stage_id and st.competition_id = p_t and st.position = 1
 			left join public.tbl_tournament_round_rules o on o.tournament_id = p_t and o.bracket = r.bracket and o.round = r.round
-			where o.rules is distinct from r.rules || '{"team_size": 0, "version": 3}'::jsonb
+			where o.rules is distinct from private.tdc_rules_for_round(p_t, r.bracket, r.round)
 				or o.created_by is distinct from r.created_by);
 $$;
 
 select is(tests.rr(:'ko'), '2:7 3:9', 'round rules set: the old table has them');
-select ok(tests.rr_same(:'ko'), 'and holds each whole: the new rules with team size 0 and version 3');
+select ok(tests.rr_same(:'ko'), 'and holds each whole: the tournament''s rules with the round''s own laid over (8 Dec)');
 select ok(not (select r.rules ? 'team_size' or r.rules ? 'version' from public.tbl_round_rules r join public.tbl_stages st on st.id = r.stage_id
 		where st.competition_id = :'ko' and r.round = 2), 'the new table holds a round''s rules without them');
 

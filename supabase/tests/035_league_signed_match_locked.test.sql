@@ -38,9 +38,9 @@ select throws_ok(format($$ select public.tdc_detach_league_match(%L) $$, :'fx'),
 	'P0001', 'Both captains have signed this match, so it stays on its fixture.',
 	'a signed match cannot be taken off');
 select throws_like(format($$ select public.tdc_clear_league_fixtures(%L, true) $$, :'season'),
-	'One match has been signed by both captains%', 'the schedule holding it cannot be cleared, even confirmed');
+	'One match is finished, so the schedule cannot be cleared or replaced. Clear that match''s result first%', 'the schedule holding it cannot be cleared, even confirmed');
 select throws_like(format($$ select public.tdc_generate_league_fixtures(%L, 1, null, 7, true, true) $$, :'season'),
-	'One match has been signed by both captains%', 'nor replaced by generating again');
+	'One match is finished, so the schedule cannot be cleared or replaced. Clear that match''s result first%', 'nor replaced by generating again');
 select tests.sign_out();
 
 select is((select match_id from public.tbl_league_fixtures where id = :'fx'), :'m2'::uuid,

@@ -30,10 +30,9 @@
 //
 // A finger is played by pointer events sent to the page (a part follows a
 // drag on the window, so no real pointer is needed). Each card is pictured
-// alone, without scrolling to it; a pop-up card as the screen shows it. One
-// error is allowed, and listed whenever it shows: the pool-table banner's NaN
-// at 1280px once it leaves the screen (a pop-up card opening can scroll the
-// page), which is docs/STATUS.md §1a TP1, not these parts.
+// alone, without scrolling to it; a pop-up card as the screen shows it. No
+// error is allowed (the pool-table banner's NaN, docs/STATUS.md §1a TP1, was
+// fixed on 8 Dec; sandbox-index holds it).
 
 const H = `
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -84,7 +83,6 @@ export default {
 	path: '/sandbox/',
 	as: ['signed-out'],
 	ready: 'document.querySelector("#mg-part-message .mg-msg[data-shown]") != null && document.querySelector(".mg-sport")?.getAttribute("aria-pressed") === "true"',
-	allow: ['attribute (d|viewBox): Expected number.*sport-icons\\.js'],
 	steps: [
 		{ name: 'every part has its card, none failed', eval: js(`
 			const missing = ${JSON.stringify(KEYS)}.filter((k) => !part(k));

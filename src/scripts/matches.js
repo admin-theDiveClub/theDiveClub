@@ -32,7 +32,9 @@
 	const KIND = { league: 'League', tournament: 'Tournament', social: 'Social' };
 
 	// "Today", "Yesterday", then the date. A league player looking for last
-	// night's match should not have to read a timestamp to find it.
+	// night's match should not have to read a timestamp to find it. A match
+	// still to come reads the other way: "Tomorrow", then its day, date and
+	// time (8 Dec: a future fixture showed a bare date, as if long past).
 	function when(iso) {
 		if (!iso) return '';
 		const d = new Date(iso);
@@ -43,6 +45,8 @@
 
 		const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 		if (days === 0) return 'Today ' + time;
+		if (days === -1) return 'Tomorrow ' + time;
+		if (days < -1) return d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + time;
 		if (days === 1) return 'Yesterday ' + time;
 		if (days > 1 && days < 7) return d.toLocaleDateString([], { weekday: 'long' }) + ' ' + time;
 		return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
@@ -52,12 +56,16 @@
 	// first, as it is the only thing on this list that might be waiting on
 	// the person reading it; then the match's own state.
 	const STATE = { scheduled: 'Not started', in_progress: 'Playing', complete: 'Finished', abandoned: 'Abandoned' };
+	// Not started and set for a time still to come (a fixture's own time: the
+	// list's date is when it started, else when it is set for)
+	const upcoming = (m) => m.status === 'scheduled' && !!m.played_at && new Date(m.played_at).getTime() > Date.now();
 	function stateOf(m) {
 		const card = (m.card_state && m.card_state.state) || 'in_progress';
 		if (card === 'disputed') return { state: 'disputed', said: 'Disputed' };
 		if (m.needs_me) return { state: 'asked', said: 'Needs you' };
 		if (card === 'awaiting') return { state: 'in_progress', said: 'Waiting on them' };
 		if (!STATE[m.status]) { TDC.error(AREA, 'a match has a state this page does not know: ' + m.status); return { state: 'scheduled', said: m.status }; }
+		if (upcoming(m)) return { state: 'scheduled', said: 'Upcoming' };
 		return { state: m.status, said: STATE[m.status] };
 	}
 

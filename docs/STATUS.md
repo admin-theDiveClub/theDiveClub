@@ -6,9 +6,9 @@
 
 Updated at every milestone, in the same breath as giving UV a commit subject. Never batched to the end of a session.
 
-Last updated: **8 Dec 2026** (the new UI across the site, prompt P9, the last: tap the winner as a shared part with its look as switches on `/sandbox/`, on a team night's frames, a frame's card from a match's history and the lag on a match card; no migration; §2. Two rows about the L and W switches went with them.) Earlier updates: `git log docs/STATUS.md`.
+Last updated: **8 Dec 2026** (the fix run, UV's "fix anything broken", group 1, the competition pages: the entry button's places counted as the database counts them, a round's rules kept as overrides of the tournament's, the banner's NaN at 1280 (TP1), the words when a schedule cannot be cleared, a score taken off a match with no frames, the draw's away place, a fixture still to come read as Upcoming; three migrations waiting, below. Seven rows went with them.) Earlier updates: `git log docs/STATUS.md`.
 
-**Production is current through `20261207140411`** (its migration list read 8 Dec; `main` holds P1 to P4). **Waiting to push, in this order: `20261207154642_league_teams_and_night_formats`** (a team's order, a tournament night's draw and its finishing places in the league's table, pairing a night) **and `20261208064541_competitions_list`** (the one list's read and My Matches' read). **Push both before P5 to P8 reach `main`:** the league page, `/competitions/` and `/matches/` call their functions. The edge functions `device-login` (28 Nov) and `notify-card` (version 7, reading the match's entities, 3 Dec) are deployed.
+**Production is current through `20261208064541`** (UV, 8 Dec; `main` holds P1 to P9). **Waiting to push, in this order: `20261208135705_round_rules_as_overrides`** (a round's rules kept as what it changed; on production ten rows that changed nothing go and one keeps its race), **`20261208140502_league_clear_schedule_words`** (the refusal's words) **and `20261208141616_draw_cascade_away_and_score_taken_off`** (the draw's away place; a published score taken off a match with no frames reopens it). **Push them with the site**: the pages work before and after, the fixes arrive with the migrations. The edge functions `device-login` (28 Nov) and `notify-card` (version 7, reading the match's entities, 3 Dec) are deployed.
 
 ---
 
@@ -224,7 +224,6 @@ Found in a read-only review of every migration, the front end, the edge function
 | A2 + A3 | `tdc_update_match_settings`, `tdc_set_match_time` | A player could change a competition match's rules after approval (e.g. approval off, which unpublished it), or move it and its lineup cutoff | **Pushed (`20261024082447`); `match.js` deploys with the site.** UV to try it (§1, 00). Directors only, never once settled; the lag winner stays with the players |
 | A4 | `tdc_record_frame`, team matches | A sent player list could put anybody into a team frame, and being in a frame grants edit rights | † |
 | A5 | `private.tdc_merge_players` | Missed `tbl_league_match_squad`, `tbl_league_match_order` and `tbl_notification_prefs`; a merge emptied lineups and reset notification settings | **Pushed (`20261024090641`, confirmed 24 Oct); UV to retest (§1, 00b)** (`docs/systems/foundations.md`). All 22 references handled; on a clash the account's row wins |
-| TP1 | The tournament page's banner, 1280px wide | The pool table's moving balls and cue are not drawn ("+" in their place) and the console shows NaN in `sport-icons.js` (`lay`, `castDots`) once play starts: the banner is measured at no size (0 ÷ 0). In the committed code (`b289210`, `competition-formats` at 1280); it passed before the dots rewrite joined that commit; not at 420. **7 Dec:** `check.mjs competition-full` at 1280 fails on it alone, 243 errors as all three visitors once the draw is scrolled to, the same on the commit before (`2a69b7c`); its 18 pictures are right. Later on 7 Dec (after P2) it passed there six runs of six: it comes and goes | Not fixed (5 Dec). Find where the banner is laid out while it has no size. Clue (5 Dec): a check that scrolls the banner off screen at 1280 sets it off every time. Clue (7 Dec): a page check's picture of one element alone (`shot: { of }`, the viewport resized to take it) sets it off at 420 and 1280 alike, thousands of errors and the page too slow to save; the same steps with plain pictures pass with none (`competition-run`) |
 
 ### Before more real players join
 
@@ -403,8 +402,6 @@ Real, small, and none of them blocking.
 
 | | Area |
 |---|---|
-| **A match locked at 0-0 with no result** | † |
-| **`tdc_cascade_draw` leaves an away place filled when it should empty** | † |
 | **The Settings tab is 570px wide on a 420px phone** | † |
 | **Deleting an account leaves an accountless league player** | † |
 | **Nothing tells the players the fixtures are out** | Generating notifies nobody on purpose (`docs/DECISIONS.md`): a fresh schedule is the director's working document and regenerating it is ordinary. Telling them should be a separate act, as sharing a tournament poster is. Not built |
@@ -412,7 +409,6 @@ Real, small, and none of them blocking.
 | The team card records a winner, not how they won | The night's scorecard (on `/match/?m=` for a team match since 8 Dec) enters winner-only. Break detail, break & finish and the rest are on the stage, which a team match never shows — so on a league night those are unreachable. Fine for a club night; a nationals night that tracks breaks would want them |
 | **The card page shows its messages at the bottom** | † |
 | **The card tells the LD the other order is "sealed"** | Before both lock, the panel for the locked side says "sealed until you lock yours". True for a captain; the league director can see both orders all along. Wording only. Found 24 Oct |
-| **A round with its own win condition does not take the tournament's later rule changes** (7 Dec) | Its rule is kept as a whole ruleset, so the round keeps the breaks, timing and approval of the day it was set. Needs UV's word and a migration (`docs/design/new-ui.md` §9, P2) |
 | **A singles league's player cannot be away or suspended** (7 Dec) | Today's database refuses both for a solo entry, so the new page offers them in a team league only (`docs/design/new-ui.md` §9, P3). Needs UV's word and a migration if a singles league should have them |
 | **A league's tournament night runs on its own tournament page** (7 Dec) | Claude's choice, for UV's final check: the night's draw is a tournament tied to the night, with a line leading back to the league; drawn inside the league page it is not. Nothing on the league page removes such a night, or leaves one out of the table (`docs/design/new-ui.md` §9, P5) |
 | **The scorecard on the match page: what was not redrawn** (8 Dec) | The team banner, Now and next on the message pill, Your frames in focus, a signed session's marks as squares, and the match's small tournament banner were not redrawn (the frames themselves are tap the winner since P9); a refusal is still written at the card's foot (the row above). For UV's final check (`docs/design/new-ui.md` §9, P6) |
@@ -421,11 +417,9 @@ Real, small, and none of them blocking.
 | **A venue's staff cannot be changed on the site** (8 Dec) | The venue's page shows who runs it and nothing changes it: no function adds or removes a venue's owner, admins or staff. Needs UV's word on who may, and a migration (`docs/design/new-ui.md` §9, P7; §4, "A venue: what is still missing") |
 | **Staff see a player's open orders only** (8 Dec) | Their orders on the staff page lists what is placed, being made or ready at that venue; no staff read of a player's collected or cancelled orders exists, and none was added under P7's "no new money rule". For UV's word (`new-ui.md` §9, P7) |
 | **A shop product cannot be deleted** (8 Dec) | Seen again while moving the products onto the shop: a product is taken out of the shop, never removed; no function deletes one (`new-ui.md` §9, P7) |
-| **The entry button's "places left" counts Confirmed alone** (7 Dec) | The database, and the new places meter, count Interested too (`docs/design/new-ui.md` §9, P2; `competition-page.md` Q15) |
 | **Every page but the tournament page asks on after its sign-in is lost** (8 Dec) | About 55 scripts read the session once as the page opens, the site's bar among them (seen in `competition-live`: notifications, pushes and emails are refused on every ask once the session is gone). It is lost when two tabs renew one token at once (production logs, 8 Dec; supabase-js 2.117.1 drops the session on the refused renewal). The tournament page checks before each background read since 8 Dec; a site-wide answer needs UV's word |
 | Settings writes are still last-write-wins | Frames are guarded, settings are not |
 | The match list and nav are not live | Everything else is |
-| A future fixture does not read as upcoming in the match list | |
 | **Venue staff are rank 0 against a match referee** | In a social match at a venue, staff may score but cannot change a frame the referee set (staff outrank only inside a tournament that belongs to their venue). Nobody has hit it; found 24 Oct |
 | `hero.jpg` is 0 bytes | Nothing references it. UV, 3 Nov: dealt with later, with the home page design (P1, P2) |
 

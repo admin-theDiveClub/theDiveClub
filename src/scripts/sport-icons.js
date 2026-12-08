@@ -1050,7 +1050,8 @@ const TDCSportIcons = (() => {
 	function scale(s) {
 		if (!s) return;
 		const vb = s.svg.viewBox.baseVal, box = s.svg.getBoundingClientRect();
-		if (!vb.width || !box.width) return;
+		// No size either way (hidden, or a window with none): the scale it had stands
+		if (!(vb.width > 0) || !(vb.height > 0) || !(box.width > 0) || !(box.height > 0)) return;
 		s.ppu = Math.min(box.width / vb.width, box.height / vb.height);
 		if (s.resize) s.resize(s.ppu);
 		if (s.shade) cast(s);
@@ -1299,9 +1300,16 @@ const TDCSportIcons = (() => {
 	   (UV, 3 Dec: the resize animated, not jumping at the end); measure() says
 	   the box that needs, and how far in the inner space starts. */
 	const iconPx = new WeakMap(), drawnAt = new WeakMap(), turnOf = new WeakMap();
+	// An icon with no size (hidden, or the window itself with none: a desktop
+	// window being restored is 1px wide for a moment) measures 0 and is not
+	// kept, so it is measured again once it has one (8 Dec, STATUS TP1: kept,
+	// the 0 made every later layout 0 / 0)
 	function measure(svgEl, turn, stretch, across) {
-		if (!iconPx.has(svgEl)) iconPx.set(svgEl, svgEl.getBoundingClientRect().height);
-		const px = iconPx.get(svgEl), z = size(svgEl.dataset.sport), a = (turn || 0) * Math.PI / 180;
+		if (!iconPx.has(svgEl)) {
+			const high = svgEl.getBoundingClientRect().height;
+			if (high > 0) iconPx.set(svgEl, high);
+		}
+		const px = iconPx.get(svgEl) || 0, z = size(svgEl.dataset.sport), a = (turn || 0) * Math.PI / 180;
 		const c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a)), long = z.h + (stretch || 0), thick = z.w + (across || 0);
 		return {
 			px,
@@ -1321,6 +1329,14 @@ const TDCSportIcons = (() => {
 			return { stretch: 0, across: 0 };
 		}
 		const ppu = measure(svgEl).px / z.S, turn = box.turn || 0, a = turn * Math.PI / 180;
+		// Nothing to lay out into: an icon or a box with no size. The drawing is
+		// left as it is and says so (unsized), for its page to lay it out again
+		// once there is room; laid out here, its lengths were 0 / 0 and the
+		// moving scene never recovered (STATUS TP1, found at 1280px)
+		if (!(ppu > 0) || !(box.width > 0) || !(box.height > 0)) {
+			const was = drawnAt.get(svgEl) || [0, 0];
+			return { stretch: was[0], across: was[1], unsized: true };
+		}
 		const c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
 		// The box inside its padding, in the drawing's units
 		const w = box.width / ppu - 2 * z.pad, h = box.height / ppu - 2 * z.pad;

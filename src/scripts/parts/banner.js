@@ -166,11 +166,15 @@ const TDCBanner = (() => {
 	const portrait = matchMedia('(orientation: portrait) and (max-width: 36rem)');
 	const DESK_ICON = '22rem';
 	const iconSize = () => portrait.matches ? list.clientWidth + 'px' : DESK.matches ? DESK_ICON : '';
+	// unsized: an icon on show measured nothing (the page had no size just
+	// then), so the icons are laid again at the next change of size (relay)
+	let unsized = false;
 	function layIcons(svgs) {
 		const size = iconSize();
 		if (size) step.style.setProperty('--si-size', size);
 		else step.style.removeProperty('--si-size');
 		svgs.forEach((svg) => TDCSportIcons.shape(svg, null));
+		unsized = svgs.some((svg) => !svg.closest('[hidden]') && !(TDCSportIcons.measure(svg).px > 0));
 		iconH = Math.max(...svgs.map((svg) => TDCSportIcons.measure(svg).thin));
 		svgs.forEach(layIcon);
 	}
@@ -569,12 +573,17 @@ const TDCBanner = (() => {
 		// The icons follow it too, in portrait as wide as the card.
 		let seenW = list.clientWidth;
 		const relay = () => requestAnimationFrame(() => {
+			// The page has no width (its window has none for a moment, or the
+			// banner is hidden): nothing to lay out. The list's own change of
+			// size brings this back once it has one (8 Dec, STATUS TP1: laid out
+			// at no width, the table's lengths were 0 / 0 from then on)
+			if (!list.clientWidth) return;
 			if (!open && !busy) { layIcons(svgs); return; }
 			stale = true;
 			if (!open || busy) return;
 			// The icon's size changed with the page (a desktop's is larger): the
 			// icons measured again first, so the banner takes its new scale
-			if (iconSize() !== step.style.getPropertyValue('--si-size')) layIcons(svgs);
+			if (unsized || iconSize() !== step.style.getPropertyValue('--si-size')) layIcons(svgs);
 			const { svg, det } = parts(open), banner = bannerBox(svg, det);
 			TDCSportIcons.shape(svg, banner);
 			showDetails(svg, det, 1, banner.width, banner.height, banner);

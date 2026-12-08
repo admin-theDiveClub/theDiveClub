@@ -3,7 +3,9 @@
 //               end, no badge; a row opens the match page; the icon switch
 //               (All, Leagues, Tournaments, Singles) narrows the list and
 //               All brings it back; New Match opens the match page before a
-//               match (/match/?new=1).
+//               match (/match/?new=1). The seed's match still to come (set
+//               for 19:00 the day after tomorrow) reads Upcoming, with its
+//               day and time.
 //   director    the same, with the matches they are in.
 //   signed-out  the sign-in card, and no list.
 // It changes nothing in the database.
@@ -42,6 +44,16 @@ const list = [
 	step('New Match opens the match page', `return $('#new-match').getAttribute('href') === '/match/?new=1' ? null : 'New Match opens ' + $('#new-match').getAttribute('href');`)
 ];
 
+// The seed's match still to come, Player 01's (docs/STATUS.md §6, fixed 8 Dec:
+// it showed a bare date and "Not started", as if long past)
+const soonStep = (id) => step('a match still to come reads as upcoming', `
+	const r = rows().find((x) => x.getAttribute('href') === '/match/?id=' + ${JSON.stringify(id)});
+	if (!r) return 'the match to come is not on the list';
+	const t = r.textContent;
+	if (!/Upcoming/.test(t) || /Not started/.test(t)) return 'it does not say Upcoming: ' + t;
+	if (!/is-scheduled/.test(r.className)) return 'it is not in the not-started colour: ' + r.className;
+	return /(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\\w*,? \\d{1,2} \\w+ 19:00/.test(t) ? null : 'it does not give its day and time: ' + t;`, { shot: true });
+
 export default {
 	db: 'local',
 	as: ['player', 'director', 'signed-out'],
@@ -49,5 +61,5 @@ export default {
 	ready: '!!document.querySelector("#match-list .mg-match-row, #mm-none:not([hidden]), dialog[open]")',
 	steps: (seed, visitor) => (visitor === 'signed-out'
 		? [step('the sign-in card, and no list', `return (await until(() => document.querySelector('dialog[open]'), 6000)) ? (rows().length ? 'the list is drawn for nobody' : null) : 'no sign-in card';`, { shot: true })]
-		: list)
+		: visitor === 'player' ? [list[0], soonStep(seed.match_soon_id), ...list.slice(1)] : list)
 };

@@ -27,10 +27,7 @@
 //     finger), a number the win condition cannot take refused in words and
 //     put back, the draft kept, then Publish (the winner green, the loser grey)
 // A finger is played by pointer events sent to the page, as sandbox-parts does.
-// Its pictures are plain ones (shot: true): a picture of one element alone
-// (shot: { of }) resizes the browser's viewport to take it, which sets off the
-// pool-table banner's NaN on this page (docs/STATUS.md §1a TP1; found 7 Dec:
-// the same steps pass with no error once the pictures are plain).
+// Its pictures are plain ones (shot: true).
 
 // What every step's script starts with: small helpers to wait, type and save
 const H = `
@@ -447,6 +444,30 @@ export default {
 			if (!$('#mg-entities .mg-places').classList.contains('is-mid')) return 'thirty-two places are not drawn smaller';
 			const line = ($('#mg-entities .mg-enter-info') || {}).textContent || '';
 			return /16 places left/.test(line) ? null : 'the entry button lost its places left line: ' + line;`, { shot: true }),
+		// The button counts as the database does (8 Dec: it counted Confirmed alone,
+		// so 16 confirmed and 1 interested of 32 read "16 places left")
+		step('an Interested entry takes a place on the entry button too', `
+			const line = () => ($('#mg-entities .mg-enter-info') || {}).textContent || '';
+			$('.mg-entity-list[data-list=confirmed]').click();
+			if (!(await until(() => card() && card().querySelector('#mg-entry-paste')))) return 'the Confirmed card did not open';
+			set('#mg-entry-paste', 'Walk Three');
+			card().querySelector('.mg-paste .mg-add-go').click();
+			await quiet();
+			if (!(await until(() => /Added 1 walk-in/.test(said())))) return 'the card says ' + said();
+			await close();
+			if (!(await until(() => count('interested') === 1 && count('confirmed') === 16))) return 'this step needs the walk-in Interested: Interested ' + count('interested') + ', Confirmed ' + count('confirmed');
+			if (!(await until(() => /15 places left/.test(line())))) return 'with 16 confirmed and 1 interested of 32 the button says: ' + line();
+			const p = places();
+			if (!p || !/16 confirmed · 1 interested · 15 free/.test(p.words)) return 'the places say ' + (p ? p.words : 'nothing');
+			$('.mg-entity-list[data-list=interested]').click();
+			if (!(await until(card))) return 'the Interested card did not open';
+			const row = [...card().querySelectorAll('.mg-entry')].find((b) => /Walk Three/.test(b.textContent)); if (!row) return 'Walk Three is not on the card';
+			row.click();
+			await sleep(600);
+			const e = await press('Remove', card()); if (e) return e;
+			await until(() => !/Walk Three/.test(card().textContent));
+			await close();
+			return (await until(() => /16 places left/.test(line()))) ? null : 'back at 16 confirmed the button says: ' + line();`, { shot: true }),
 		// The draw
 		step('the draw cleared, then shuffled and filled', `
 			$('#mg-matches').click();

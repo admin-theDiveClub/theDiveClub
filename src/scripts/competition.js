@@ -1909,7 +1909,7 @@
 	// Confirm my entry while interested where that is allowed. Each says on a
 	// second line the fee and the places left (UV: "The button will also hold
 	// additional information"; a Pay button beside it once payment exists);
-	// Confirm my entry not offered once Confirmed is full. Under them, where
+	// Confirm my entry not offered once every place is taken (fullFor). Under them, where
 	// you stand. Signed out, a tap keeps what was pressed in this browser and
 	// opens the sign-in card; signed in again (the card reloads the page) it
 	// is done without a second tap (UV: "they should be marked as interested
@@ -1918,7 +1918,13 @@
 	const ENTER_STORE = 'tdc.competition.enter';
 	const ENTERED = { interested: 'Your name is down. Whoever is running this will confirm entries.', confirmed: 'You are in.', withdrawn: 'You withdrew.' };
 	let me = null;   // the signed-in account's player: { player_id, display_name, full_name, avatar_path }, or null
-	const fullConfirmed = () => !!event.max_entries && listOf('confirmed').length >= event.max_entries;
+	// The places, as the database counts them (tdc_enter_tournament,
+	// tdc_add_entrant): every entry not withdrawn takes one, Interested as
+	// Confirmed, the same count the places meter draws; a player's own entry is
+	// not counted against them, so somebody whose name is down may still confirm
+	// in a full tournament (8 Dec: the button counted Confirmed alone)
+	const placesLeft = () => (event.max_entries ? Math.max(0, event.max_entries - event.confirmed_count - event.interested_count) : null);
+	const fullFor = (mine) => !!event.max_entries && event.confirmed_count + event.interested_count - (mine ? 1 : 0) >= event.max_entries;
 	function myEntry() {
 		const at = me ? whereIs({ player_id: me.player_id }) : null;
 		return at ? at : null;
@@ -1929,12 +1935,14 @@
 		const mode = ENTRY_MODE[event.entry_mode] ? event.entry_mode : 'td_only';
 		if (mode === 'td_only') { box.hidden = true; return box; }
 		const at = myEntry(), onTeam = at && isTeam(at.entry), st = at ? at.entry.status : null;
-		const inIt = st === 'interested' || st === 'confirmed', full = fullConfirmed();
+		const inIt = st === 'interested' || st === 'confirmed', full = fullFor(inIt), left = placesLeft();
+		// Somebody already in is not told "Full": their place is one of those taken
 		const info = [event.entry_fee ? event.entry_fee + ' credits' : '',
-			event.max_entries ? (full ? 'Full' : (event.max_entries - listOf('confirmed').length) + ' places left') : ''].filter(Boolean).join(' · ');
-		const button = (words, to, primary, said) => {
+			left === null ? '' : left ? left + (left === 1 ? ' place left' : ' places left') : inIt ? '' : 'Full'].filter(Boolean).join(' · ');
+		const button = (words, to, primary, said, off) => {
 			const b = node('button', 'btn ' + (primary ? 'btn-primary' : 'btn-secondary') + ' mg-enter');
 			b.type = 'button';
+			b.disabled = !!off;
 			b.append(node('span', 'mg-enter-word', words));
 			if (said) b.append(node('span', 'mg-enter-info', said));
 			b.addEventListener('click', () => enterAs(to, b));
@@ -1943,7 +1951,8 @@
 		const list = [];
 		if (!onTeam) {
 			if (mode === 'self_confirm' && st !== 'confirmed' && !full) list.push(button('Confirm my entry', 'confirmed', true, info));
-			if (!inIt) list.push(button('I’m interested', 'interested', mode !== 'self_confirm', mode === 'self_confirm' && !full ? '' : info));
+			// Full: the database would refuse the press, so the button says so and is off
+			if (!inIt) list.push(button('I’m interested', 'interested', mode !== 'self_confirm', mode === 'self_confirm' && !full ? '' : info, full));
 			if (inIt) list.push(button('Withdraw', 'withdrawn', false, ''));
 		}
 		box.append(...list);
@@ -1991,7 +2000,7 @@
 		if (LEAGUE) { if (wanted && me && CID && mode !== 'td_only' && !VIEW.me.status) leagueJoin('join', document.querySelector('.mg-enter') || document.getElementById('mg-entities')); return; }
 		if (!wanted || !me || !CID || mode === 'td_only' || !ENTRY_MODE[mode] || myEntry()) return;
 		// What they pressed, as far as the mode and the places still allow
-		const to = wanted === 'confirmed' && mode === 'self_confirm' && !fullConfirmed() ? 'confirmed' : 'interested';
+		const to = wanted === 'confirmed' && mode === 'self_confirm' && !fullFor(false) ? 'confirmed' : 'interested';
 		enterAs(to, document.querySelector('.mg-enter') || document.getElementById('mg-entities'));
 	}
 	// Standings in place of the lists once the event is under way or finished

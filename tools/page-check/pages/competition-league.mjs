@@ -34,9 +34,7 @@
 // Signed out (the season is visible to the public): the same banner, Join this
 // league, the standings by display name, nothing opening but Details and the QR.
 //
-// Its pictures are plain ones (shot: true), as competition-run's: a picture of
-// one element alone resizes the viewport, which sets off the banner's NaN
-// (docs/STATUS.md §1a TP1).
+// Its pictures are plain ones (shot: true), as competition-run's.
 
 const H = `
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

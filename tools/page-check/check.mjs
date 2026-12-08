@@ -23,8 +23,10 @@
 // another address, which is waited for before the next step),
 // { name, shot: true } (shot: 'full' for the whole page; shot: { of: selector }
 // for one element alone, wherever on the page it is, without scrolling to
-// it; not on a page with the pool-table banner open, where the viewport
-// resized for such a picture sets off docs/STATUS.md §1a TP1),
+// it; the browser resizes its window to take such a picture),
+// { name, window: [width, height] } (the window made that size, [1, 1] for a
+// desktop window with no room for a moment; window: 'back' gives the run's
+// own size again),
 // { name, wait: ms }, { name, dump: 'js' } (what it returns, an object,
 // kept as JSON beside the screenshots: an element's computed styles, say, for
 // compare.mjs to hold exactly between two runs),
@@ -310,6 +312,11 @@ async function run(cdp, visitor, width, turn = 1) {
 			const r = await evaluate(s.from);
 			if (r == null || r === '') problem('step', 'nothing to keep as ' + s.keep);
 			else kept[s.keep] = r;
+		}
+		if (s.window) {
+			const back = s.window === 'back';
+			await send('Emulation.setDeviceMetricsOverride', back ? { width, height: width < 600 ? 900 : 1000, deviceScaleFactor: width < 600 ? 2 : 1, mobile: width < 600 }
+				: { width: s.window[0], height: s.window[1], deviceScaleFactor: width < 600 ? 2 : 1, mobile: width < 600 });
 		}
 		if (s.wait) await sleep(s.wait);
 		await settle();

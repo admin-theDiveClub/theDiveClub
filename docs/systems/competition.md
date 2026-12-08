@@ -106,7 +106,7 @@ A night is a stage of the season (`tbl_stages`: its `position` is the round, `st
 | Lag | who won the lag, on the match's own settings: a tap on a player's picture (`lagPart`, tap the winner with `tone: 'lag'`, `scripts/parts/winner.js`, 8 Dec); changed to the other player, never cleared; not shown once the match is published | `tdc_update_match_settings` (the rules read first and sent back unchanged) |
 | Publish | the score as it stands made final: the match is finished with it and the standings count it | `tdc_set_match_override`, mode `final` |
 | W/O to either player (two buttons, at 0–0) | the match made if it is not, then a published score at the win condition to nothing with the reason Walkover; the standings count its frames as walkovers | `tdc_create_league_match`, `tdc_set_match_override` |
-| Use the frames | the director's score taken off, the frames played counted again | `tdc_clear_match_override` |
+| Use the frames | the director's score taken off, the frames played counted again. A published score taken off a match with no frames reopens it (not started again, the card moved on: `20261208141616`, 8 Dec; it stayed complete and approved at 0-0) | `tdc_clear_match_override` |
 | Clear result, Undo the walkover (asked first) | the score off and every frame deleted: the match back to just started | `tdc_clear_match_override`, `tdc_reset_league_match` |
 | Remove from the schedule (asked first; a match not started, or a bye, whose box opens its card for whoever runs it) | the one fixture off the schedule | `tdc_remove_league_fixture` |
 | Table | No table or one of the tables in use, at once; a table another match of the night has asks to swap the two | `tdc_set_league_fixture` |
