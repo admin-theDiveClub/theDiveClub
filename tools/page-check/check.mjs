@@ -6,7 +6,7 @@
 // "TDC (Error)" shown on the page, unless a step says it expects one.
 //
 //   node tools/page-check/check.mjs <page> [--as director,owner,venue-owner,staff,player,player<N>,signed-out]
-//        [--widths 420,1280] [--no-build] [--still] [--site <built site>]
+//        [--widths 420,1280] [--no-build] [--still] [--site <built site>] [--engine webkit]
 //
 // <page> is a file in tools/page-check/pages/ (its header says what it covers).
 // Screenshots go to private-data/page-check/<page>/ (git ignores it), one per
@@ -48,7 +48,9 @@
 // --still: the phone's "less motion" on and every fade waited for, so two runs'
 // screenshots compare (compare.mjs). --site <folder>: serve a site already
 // built elsewhere (the last commit's, for the screenshots from before a change;
-// docs/systems/tests.md says how) and build nothing.
+// docs/systems/tests.md says how) and build nothing. --engine webkit: the same
+// run in WebKit, an iPhone's engine, in place of Chrome (webkit.mjs; its
+// pictures go to private-data/page-check/<page>-webkit/).
 
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -56,7 +58,7 @@ import { pathToFileURL } from 'node:url';
 import { ROOT, OUT, serveSite, launchChrome, readSeed, readState, storageScript, localEnv, sleep } from './lib.mjs';
 
 const args = process.argv.slice(2);
-const name = args.find((a) => !a.startsWith('--') && !args[args.indexOf(a) - 1]?.match(/^--(as|widths|site)$/));
+const name = args.find((a) => !a.startsWith('--') && !args[args.indexOf(a) - 1]?.match(/^--(as|widths|site|engine)$/));
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 if (!name) {
 	console.error('Usage: node tools/page-check/check.mjs <page> [--as director,player,signed-out] [--widths 420,1280] [--no-build]');
@@ -83,7 +85,12 @@ const DIALOGS = `(() => {
 	window.prompt = (t) => { log('prompt', t); try { const a = JSON.parse(sessionStorage.getItem('pc.prompt') || '[]'); const v = a.shift(); sessionStorage.setItem('pc.prompt', JSON.stringify(a)); return v == null ? null : String(v); } catch (e) { return null; } };
 	window.alert = (t) => log('alert', t);
 })();`;
-const shots = join(OUT, name);
+const engine = opt('engine', 'chrome');
+if (engine !== 'chrome' && engine !== 'webkit') {
+	console.error('--engine is chrome (the default) or webkit, not ' + engine + '.');
+	process.exit(2);
+}
+const shots = join(OUT, name + (engine === 'webkit' ? '-webkit' : ''));
 rmSync(shots, { recursive: true, force: true });
 mkdirSync(shots, { recursive: true });
 
@@ -92,7 +99,7 @@ const notes = [];
 let site, chrome;
 try {
 	site = await serveSite({ build: !args.includes('--no-build'), dir: opt('site', null) });
-	chrome = await launchChrome();
+	chrome = engine === 'webkit' ? await (await import('./webkit.mjs')).launchWebkit() : await launchChrome();
 	const { cdp } = chrome;
 	// A visitor listed twice (a story told in turns) keeps each turn's pictures:
 	// the second turn's are named <visitor>-2-…, so the first's are not written over
@@ -114,12 +121,12 @@ if (notes.length) {
 	for (const n of notes) console.log('  ' + n);
 }
 if (problems.length) {
-	console.log('\nFAILED: ' + problems.length + ' problem(s) on ' + name + ':');
+	console.log('\nFAILED: ' + problems.length + ' problem(s) on ' + name + (engine === 'webkit' ? ' in WebKit' : '') + ':');
 	for (const p of problems) console.log('  [' + p.visitor + ' ' + p.width + 'px] ' + p.step + ': ' + p.kind + ': ' + p.text);
 	console.log('\nScreenshots: ' + shots);
 	process.exit(1);
 }
-console.log('\nPASSED: ' + name + ', ' + ran + ' run(s) (' + visitors.join(', ') + ' at ' + widths.join(', ') + 'px), no errors. Screenshots: ' + shots);
+console.log('\nPASSED: ' + name + (engine === 'webkit' ? ' in WebKit' : '') + ', ' + ran + ' run(s) (' + visitors.join(', ') + ' at ' + widths.join(', ') + 'px), no errors. Screenshots: ' + shots);
 
 // A console argument in words: a value as it is, an Error by its message, an
 // object by its first properties (as the console would preview it)
