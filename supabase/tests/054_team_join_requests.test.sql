@@ -147,7 +147,8 @@ select tests.sign_out();
 -- ─── The walk-in merge carries a request ───
 
 insert into public.tbl_venues (name, slug) values ('Ask Venue', 'ask-venue') returning id as venue \gset
-insert into public.tbl_venue_staff (venue_id, user_id, role) values (:'venue', :'staff', 'staff');
+-- An admin: plain staff no longer link a walk-in to an account (20261208150342, audit B4)
+insert into public.tbl_venue_staff (venue_id, user_id, role) values (:'venue', :'staff', 'admin');
 
 select tests.sign_in(:'staff');
 select public.tdc_create_walk_in(:'venue', 'P5 Walk-in') as w5 \gset

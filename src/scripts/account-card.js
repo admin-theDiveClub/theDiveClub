@@ -468,8 +468,11 @@ const TDCAccount = (() => {
 			const value = number.value.trim();
 			if (!value) { say('Please enter your ' + (kind === 'passport' ? 'passport number.' : 'ID number.'), 'error'); return false; }
 			if (kind === 'passport' && !/^[A-Za-z]{2}$/.test(country)) { say('Please choose the country that issued your passport.', 'error'); return false; }
-			const { error } = await supabaseClient.rpc('tdc_add_my_identifier', { p_kind: kind, p_value: value, p_issuing_country: kind === 'passport' ? country : null });
+			const { data: added, error } = await supabaseClient.rpc('tdc_add_my_identifier', { p_kind: kind, p_value: value, p_issuing_country: kind === 'passport' ? country : null });
 			if (error) { TDC.showSupabaseError(AREA, error, status()); return false; }
+			// Nothing back: not added, and the database does not say why (audit B5,
+			// 8 Dec: it used to say when a number was somebody else's)
+			if (!added) { say('That could not be added. If it is already on your account there is nothing more to do; if not, please speak to staff at the front desk.', 'error'); return false; }
 			await read(false);
 			say('ID saved. Show your ID document at the front desk to get verified.', 'success');
 			return false;   // the card stays, showing it

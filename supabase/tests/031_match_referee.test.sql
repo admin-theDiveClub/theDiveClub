@@ -32,7 +32,8 @@ select tests.player_of(:'rae') as rae_p \gset
 select tests.player_of(:'kim') as kim_p \gset
 
 insert into public.tbl_venues (name, slug) values ('Ref Venue', 'ref-venue') returning id as venue \gset
-insert into public.tbl_venue_staff (venue_id, user_id, role) values (:'venue', :'staff', 'staff');
+-- An admin: plain staff no longer link a walk-in to an account (20261208150342, audit B4)
+insert into public.tbl_venue_staff (venue_id, user_id, role) values (:'venue', :'staff', 'admin');
 select tests.sign_in(:'staff');
 select public.tdc_create_walk_in(:'venue', 'Walter Walk-in') as walter \gset
 select public.tdc_create_walk_in(:'venue', 'Kim Walk-in') as wkim \gset

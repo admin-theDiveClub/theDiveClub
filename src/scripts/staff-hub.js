@@ -148,6 +148,8 @@ TDCLoader.hold((async () => {
 				verified: who.verified,
 				credits: guest ? false : who.balance, adjust: adminHere(),
 				redeem: !guest,
+				// Linking is an owner's or admin's (the database refuses plain staff: audit B4, 8 Dec)
+				link: adminHere(),
 				linked: !!p.user_id, linkWords: p.user_id ? 'Link a walk-in record' : 'Link to an account', linkNow: p.user_id ? '' : 'No account',
 				orders: who.orders.length
 			} }, (role, action) => SCREENS[action]())

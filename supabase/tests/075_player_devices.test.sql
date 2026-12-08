@@ -50,7 +50,8 @@ select tests.sign_in(:'sam');
 select public.tdc_record_device('android', 'chrome', false);
 select tests.sign_out();
 insert into public.tbl_venues (name, slug) values ('Dev Venue', 'dev-venue') returning id as venue \gset
-insert into public.tbl_venue_staff (venue_id, user_id, role) values (:'venue', :'staff', 'staff');
+-- An admin: plain staff no longer link a walk-in to an account (20261208150342, audit B4)
+insert into public.tbl_venue_staff (venue_id, user_id, role) values (:'venue', :'staff', 'admin');
 select tests.sign_in(:'staff');
 select public.tdc_create_walk_in(:'venue', 'Sam Walk-in') as wsam \gset
 select public.tdc_staff_link_account(:'venue', :'wsam', :'psam');

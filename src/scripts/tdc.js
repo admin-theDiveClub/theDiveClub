@@ -118,9 +118,15 @@ const TDC = (() => {
 	// Only allow redirects to pages on this site (stops "?next=https://evil.site" tricks).
 	function safeNext(fallback = '/') {
 		const next = new URLSearchParams(location.search).get('next');
-		if (next && next.startsWith('/') && !next.startsWith('//')) {
-			return next;
-		}
+		if (!next) return fallback;
+		// Read as the browser will read it, and kept only when it stays on this
+		// site (audit B3, 8 Dec). The text alone is not enough: "/\evil.example"
+		// begins with one slash and is "//evil.example" to a browser, another
+		// site, and a tab or a line break inside it is dropped the same way.
+		try {
+			const to = new URL(next, location.origin);
+			if (to.origin === location.origin && next.startsWith('/')) return to.pathname + to.search + to.hash;
+		} catch (e) { /* not an address at all: the fallback */ }
 		return fallback;
 	}
 

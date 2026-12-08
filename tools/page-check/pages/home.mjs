@@ -6,6 +6,9 @@
 //               Matches' row; under the first screen, the person screen's
 //               head (picture, rating, name) over their star.
 // Nothing scrolls sideways. It changes nothing in the database.
+// Both also read where a sign-in may send somebody afterwards (TDC.safeNext,
+// ?next=; audit B3, 8 Dec): a page of this site, never another site, however
+// the address is dressed (a backslash, a tab, two slashes).
 
 const H = `
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -29,12 +32,25 @@ export default {
 			if (!shown(pill)) return 'neither Get the app nor a live match shows';
 			if (!pill.classList.contains('mg-msg') || !pill.hasAttribute('data-shown')) return 'Get the app is not a message pill';
 			const buttons = [...pill.querySelectorAll('.mg-msg-row .btn')].map((b) => b.textContent);
-			if (buttons.join('|') !== 'Install|Not now') return 'its buttons are ' + buttons.join(', ');
+			// (How on an iPhone, which has no one-tap install: nav.js words the pill for the device; seen in WebKit, 8 Dec)
+			if (!['Install|Not now', 'How|Not now'].includes(buttons.join('|'))) return 'its buttons are ' + buttons.join(', ');
 			const b = pill.getBoundingClientRect();
 			return b.left >= 0 && b.right <= innerWidth ? null : 'the pill runs off the screen';`),
 		step('nothing scrolls sideways', `
 			const w = document.documentElement;
 			return w.scrollWidth > w.clientWidth + 1 ? 'the page is ' + w.scrollWidth + ' wide in ' + w.clientWidth : null;`),
+		step('after a sign-in: a page of this site only', `
+			const was = location.pathname + location.search + location.hash;
+			const to = (next) => { history.replaceState(null, '', '/?next=' + encodeURIComponent(next)); return TDC.safeNext('/'); };
+			const kept = [['/match/?id=1&frame=2#card', '/match/?id=1&frame=2#card'], ['/competition/?c=abc&k=league', '/competition/?c=abc&k=league'], ['/', '/']];
+			const sent = ['https://evil.example/', '//evil.example', '/\\\\evil.example', '/\\\\/evil.example', '\\\\\\\\evil.example', '/\\t/evil.example', '/\\n/evil.example', 'javascript:alert(1)', 'match/?id=1'];
+			const wrong = [];
+			for (const [next, want] of kept) { const got = to(next); if (got !== want) wrong.push(JSON.stringify(next) + ' gave ' + got); }
+			for (const next of sent) { const got = to(next); if (got !== '/') wrong.push(JSON.stringify(next) + ' gave ' + got); }
+			history.replaceState(null, '', '/?next=');
+			if (TDC.safeNext('/matches/') !== '/matches/') wrong.push('no next did not give the fallback');
+			history.replaceState(null, '', was);
+			return wrong.length ? wrong.join('; ') : null;`),
 		step('Not now hides it', `
 			const pill = $('#home-install');
 			if (!shown(pill)) return null;

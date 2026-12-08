@@ -14,14 +14,17 @@
 //                Verifications: Active only, a row's card, Revoke.
 //   staff        the same without what is an owner's or admin's: the credits
 //                row shows the balance and opens nothing, no Void, no admin
-//                tiles, Verifications refused; a top-up confirmed.
+//                tiles, Verifications refused; a top-up confirmed. No link
+//                row either (8 Dec, audit B4), and the database refuses the
+//                link when it is asked for anyway.
 //   player       not staff: told so, nothing else on the page.
 //   signed out   asked to sign in.
 // Every money write here (adjust, redeem, top-up) is read back from the page
 // (tdc_staff_credit_balance) and, after the run, in tbl_credit_ledger by hand
 // (docs/systems/tests.md, "The money checks"). What a run leaves: Player 05's
 // balance 30 up (the redeemed code), one top-up confirmed, a walk-in joined to
-// one of Players 13 to 16, their passport's verification revoked (the owner).
+// one of Players 13 to 16 (the owner's; the staff member's walk-in stays),
+// their passport's verification revoked (the owner).
 
 const H = `
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -76,7 +79,7 @@ const works = (seed, visitor, width) => {
 		step('search opens the person\'s card', `return await person(${JSON.stringify(p5.display_name)});`, { shot: true }),
 		step('the Staff section', `
 			const keys = [...card().querySelectorAll('.mg-person-section[data-role=staff] [data-act]')].map((b) => b.dataset.act).join(',');
-			if (keys !== 'verify,credits,redeem,link,orders') return 'the rows are ' + keys;
+			if (keys !== ${JSON.stringify(admin ? 'verify,credits,redeem,link,orders' : 'verify,credits,redeem,orders')}) return 'the rows are ' + keys;
 			if (card().querySelector('.mg-player-badge')) return 'a rating is drawn on a card that reads none';
 			if (now('credits') !== (await balance(${JSON.stringify(p5.player_id)})) + ' credits') return 'the balance row says ' + now('credits');
 			if (now('orders') !== '1') return 'Their orders says ' + now('orders');
@@ -170,7 +173,8 @@ const works = (seed, visitor, width) => {
 			card().querySelector('.mg-card-save').click(); await quiet();
 			if (!(await turned(${JSON.stringify(walker)}, 8000))) return 'their card did not open: ' + said();
 			if (!/added\\. Verify their ID now/.test(said())) return 'the card said: ' + said();
-			return now('verify') === 'Not verified' && now('link') === 'No account' && !row('credits').disabled === ${admin} ? null : 'the rows say ' + now('verify') + ', ' + now('link');`, { shot: true }),
+			const link = row('link') ? now('link') : 'no link row';
+			return now('verify') === 'Not verified' && link === ${JSON.stringify(admin ? 'No account' : 'no link row')} && !row('credits').disabled === ${admin} ? null : 'the rows say ' + now('verify') + ', ' + link;`, { shot: true }),
 		step('verify: a wrong number refused in words', `
 			const e = await tool('verify', 'Verify ID'); if (e) return e;
 			const doc = card().querySelector('.staff-document');
@@ -182,7 +186,15 @@ const works = (seed, visitor, width) => {
 			set(card().querySelector('.staff-document .field:not([hidden]) input[type=text]'), ${JSON.stringify(passport)});
 			const e = await keep(${JSON.stringify(walker)}); if (e) return e;
 			return now('verify') === 'Verified' && /is verified/.test(said()) ? null : 'the row says ' + now('verify') + '; the card: ' + said();`, { shot: true }),
-		step('link: the walk-in joins an account', `
+		// Plain staff: no link row, and asked straight, the database refuses
+		// (tdc_staff_link_account: an owner or admin only; audit B4, 8 Dec)
+		...(admin ? [] : [step('link: not a staff member\'s', `
+			if (row('link')) return 'the link row is offered to plain staff';
+			const { data: w } = await supabaseClient.from('tbl_players').select('id').eq('display_name', ${JSON.stringify(walker)});
+			if (!(w || []).length) return 'the walk-in is not to be found';
+			const { error } = await supabaseClient.rpc('tdc_staff_link_account', { p_venue_id: venue(), p_walk_in_player_id: w[0].id, p_account_player_id: ${JSON.stringify(joins.player_id)} });
+			return error && /^Only an owner or admin of this venue/.test(error.message) ? null : 'the database answered: ' + (error ? error.message : 'linked');`, { expectError: true })]),
+		...(!admin ? [] : [step('link: the walk-in joins an account', `
 			const e = await tool('link', 'Link to an account'); if (e) return e;
 			if (!card().querySelector('.mg-card-save').hidden) return 'Save shows before the account is picked';
 			if (!(await search(card(), ${JSON.stringify(joins.display_name)}))) return 'the account search did not answer';
@@ -192,7 +204,7 @@ const works = (seed, visitor, width) => {
 			const e2 = await keep(${JSON.stringify(joins.display_name)}); if (e2) return e2;
 			if (!/^Linked\\./.test(said())) return 'the card said: ' + said();
 			const { data } = await supabaseClient.from('tbl_players').select('id').eq('display_name', ${JSON.stringify(walker)});
-			return (data || []).length ? 'the walk-in record is still there after the link' : null;`, { shot: true }),
+			return (data || []).length ? 'the walk-in record is still there after the link' : null;`, { shot: true })]),
 		step('close', `await close(); return null;`),
 
 		...go('opened on a person', '/staff/?p=' + p5.player_id, 'dialog.mg-card[open] .mg-person-section[data-role=staff]'),
