@@ -887,7 +887,7 @@ UV: a pasted line keeps only its text, made neat; "4) UV", "4. UV", "4 UV420" an
   2. **One step back:** each match feeding it (`winner_of` / `loser_of`) that has a result, not a bye, is reopened through the forward half, which empties this fixture's slot, deletes its match and takes its own result out of later rounds. A bye stays a bye, its player through.
   3. **Its own result**, where its match (or award) is still there: round 1, or nothing before it had a result. As the first version.
   4. Tables handed again (`private.tdc_assign_tables`): a later match that lost a player gives back its auto table; one set in advance stays.
-  - `p_back` false runs 3 and 4 only: the walkover's Undo.
+  - `p_back` false runs 3 and 4 only: the walkover's Undo, and **since 8 Dec the match card's Clear result on `/competition/`** (UV, 8 Dec: "This match only: SF1's 5-4 goes, its two players stay in it, QF scores kept, the winner leaves the final"; `clearButton`, `competition.js`). The page no longer asks for the step back (1 and 2), which the function still has; the button shows only on a match with a result of its own (`clearable`), and its question says the players stay and the matches before it keep their results.
   - Nothing to do (no result, nothing before it to reopen, nothing to wire back): refused, "This match has no result to clear, and nothing before it to reopen."
   - Nothing refills by itself: `tdc_resolve_draw` moves nobody until a score is entered again; then it moves on and starts as any result does.
   - **Not covered:** a sanctioned tournament (its matches cannot be deleted, so the clear is refused where one would be); a Swiss round or a knockout from group places already drawn is not re-drawn; a slot in the losers' bracket is not wired back.

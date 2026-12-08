@@ -663,7 +663,8 @@ These predate the log. They are recorded here because every one of them is a dec
 
 *Decided by:* UV, 8 Dec: "The lag should be a toggle like we had before but in the site style".
 *The rule:* who won the lag is entered on the site's three-stop switch with the cue ball in the lag's yellow, between the two players of a frame (a team night, a frame's card from a match's history) and between the two names on a competition's match card. Who won the frame stays tap the winner. No database change.
-*Claude's, not ruled on by UV:* three stops (left, nobody, right) and not two, as a frame may have nobody down for the lag; where the lag may only be changed (a match's first break, a frame in the history) the middle sends the switch back and the page says why; whoever may not change it sees the switch where it stands, not movable, and no switch where nobody is down.
+*Accepted by UV, 8 Dec, on the panel ("All as read"):* three stops, left player, not set, right player, wherever P9 made the lag tap the winner.
+*Claude's, not ruled on by UV:* where the lag may only be changed (a match's first break, a frame in the history) the middle sends the switch back and the page says why; whoever may not change it sees the switch where it stands, not movable, and no switch where nobody is down.
 *Replaces:* what P9 built on 8 Dec, *Claude's* choices: a cue ball to tap beside each player, and the lag as tap the winner in yellow on the match card.
 *Touches:* `scripts/parts/winner.js`, `scripts/competition.js` (`lagPart`), `scripts/league-card.js`, `scripts/match.js`, `stylesheets/parts.css`.
 
@@ -673,3 +674,11 @@ These predate the log. They are recorded here because every one of them is a dec
 *Replaces:* the limit in 4 Dec's rule for the create page ("Only apply to the new create page elements"): it is the whole site's now.
 *Claude's, not ruled on by UV:* what counts as neither a toggle nor a pill and so stays round: text fields, steppers, drop-downs, the status line, sliders, pictures, dots, the verified and paid ticks, and the league's bottom tab bar (18 Nov). The list is in `docs/ui.md`.
 *Touches:* the shared stylesheets (`variables.css` states the rule); no script, no migration.
+
+## 2026-12-08 — Clear result clears the one match chosen
+
+*Decided by:* UV, 8 Dec, on the panel ("This match only: SF1's 5-4 goes, its two players stay in it, QF scores kept, the winner leaves the final"), after testing: "It seems like clear the result clears too much history from a tournament".
+*Replaces:* the step back in 2 Dec, "Clear result steps back; a match can be rewired", on the tournament page's match card. Rewiring by the drag stands.
+*Rejected by UV:* the two matches before it reopened with their scores kept (a migration); two buttons, Clear result and Step back; leaving it.
+*How:* the card calls `tdc_clear_fixture_result` with `p_back` false, the path the walkover's Undo already used. No migration; the function keeps its step back, unused by the page.
+*What goes with it:* a match with nothing scored no longer offers Clear result to reopen the matches before it; each of those is cleared on its own card.

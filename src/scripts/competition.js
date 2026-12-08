@@ -4410,16 +4410,13 @@
 		return seen;
 	}
 	const settledResult = (r) => !!(r && (r.award || r.published));
-	// Whether Clear result has anything to do: a result here, or a match
-	// feeding it with one (tdc_clear_fixture_result steps back)
+	// Whether Clear result has anything to do: a result on this match itself.
+	// It clears the one match chosen (UV, 8 Dec: "This match only: SF1's 5-4
+	// goes, its two players stay in it, QF scores kept, the winner leaves the
+	// final"); from 2 Dec until then it stepped back, reopening the two matches
+	// that fed it, so a match with nothing scored was clearable too
 	function clearable(mk) {
-		const f = FIX.get(mk);
-		if (!f) return false;
-		if (resultOf(mk, sidesOf(mk))) return true;
-		return [f.home_feeder_id, f.away_feeder_id].some((id) => {
-			const g = id && FIX.get(MK_OF_ID.get(id));
-			return !!(g && (g.match_id || (g.advanced_entrant_id && g.advance_reason && g.advance_reason !== 'bye')));
-		});
+		return !!(FIX.get(mk) && resultOf(mk, sidesOf(mk)));
 	}
 	/* Tables (UV, 4 Dec: "Build 1, 2, 3, 4, 5 and 6"), as the live draw's
 	   (tournaments.md, "Tables", "Tables set in advance"): the tables in use,
@@ -5159,14 +5156,14 @@
 			if (!clearable(mk)) return;
 			const firstRound = f.round === 1 || f.bracket === 'group';
 			actions.append(actButton('btn-danger', 'Clear result', () => {
-				if (!confirm(!firstRound
-					? 'Clear ' + m.title + '? Its players go back out, the matches that sent them reopen at 0-0, and whoever it put through comes out of later rounds. Any match started in those places is deleted.'
-					: 'Clear the result of ' + m.title + '? Whoever it put through comes out of later rounds, and any match started there is deleted.')) return false;
-				return act(() => call('tdc_clear_fixture_result', { p_fixture_id: f.fixture_id, p_back: true }));
+				if (!confirm('Clear the result of ' + m.title + '? Its players stay in it' + (firstRound ? '' : ' and the matches before it keep their results') +
+					'. Whoever it put through comes out of later rounds, and any match started there is deleted.')) return false;
+				// This match alone (p_back false: the function's own result cleared in place, nothing before it reopened)
+				return act(() => call('tdc_clear_fixture_result', { p_fixture_id: f.fixture_id, p_back: false }));
 			}));
 		}
 		if (typeof drawActions === 'function') drawActions();
-		if (!(r && r.started) && !(r && r.award)) clearButton();   // nothing scored here, but a match before it to reopen
+		if (!(r && r.started) && !(r && r.award)) clearButton();   // a result here with no match being played and no walkover
 		if (mine && (actions.childNodes.length || (r && r.started))) page.append(actions);
 		// Its table (UV, 4 Dec), kept at once: where it stands in words, then
 		// Auto, No table and each table in use (tdc_set_fixture_table)
