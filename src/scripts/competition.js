@@ -151,7 +151,11 @@
 		const fresh = Object.assign(copyOf(FRESH), opts, {
 			picture: c.picture_path ? TDC.pictureUrl('tournament-pictures', c.picture_path) : null, picture_path: c.picture_path || null,
 			name: c.name || '',
-			season: v.series && v.series.recurring && v.series.name && v.series.name !== c.name ? v.series.name : '',
+			// The series' name where it has one of its own: it follows its first
+			// tournament's until then, which is no season name. Recurring or not
+			// (8 Dec: shown only while Recurring was on, so a season named on a
+			// tournament that is not recurring was kept and never drawn)
+			season: v.series && v.series.name && v.series.name !== c.name ? v.series.name : '',
 			recurring: !!(v.series && v.series.recurring),
 			date: when ? when.date : c.starts_on || '', time: when && when.time !== '00:00' ? when.time : '',
 			discipline: r.discipline || DR.discipline, win_type: r.win_condition_type || DR.win_condition_type,
