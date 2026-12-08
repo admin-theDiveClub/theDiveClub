@@ -184,6 +184,13 @@
   --nav-top: env(safe-area-inset-top, 0px);
   --nav-total: calc(var(--nav-height) + var(--nav-top));
   --nav-slide: 0.5s;              /* the bar sliding away and back on scroll */
+  /* The foot of a phone's screen kept clear (UV, 8 Dec: "a gap above the foot
+     of the screen about the size of iOS's bottom bar"): the home bar's room,
+     34px, in Safari too, where the phone itself reports none (the inset is 34
+     only in the installed app). Where a card's content stops when scrolled to
+     its end; never where it is cut off. 34 is Claude's reading of "the bottom
+     bar" */
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), 34px);
   --tabbar-height: 4rem;          /* the league tabs' bottom bar on a phone (UV, 18 Nov): the pill holding an icon over each word */
   --livepill-height: 1.6rem;      /* the bar's live match pill: one line of 0.85rem words and a little room (UV, 18 Nov) */
   --tabbar-total: calc(var(--tabbar-height) + 2 * var(--space-2) + env(safe-area-inset-bottom, 0px));   /* with its padding and the home bar */

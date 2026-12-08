@@ -1051,6 +1051,14 @@ const TDC = (() => {
 			if (e.button || dlg.tdcSink) return;
 			drag = { id: e.pointerId, y: e.clientY, dy: 0 };
 			dragged = false;
+		// How far a pull must go to close, and the card back in its place from dy
+		// down when it is let go short of that
+		const far = () => Math.min(120, dlg.offsetHeight / 4);
+		const back = (dy) => {
+			dlg.style.transform = '';
+			const ms = cardMs(dlg, '--cc-rise');
+			if (ms) dlg.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: ms / 2, easing: CARD_EASE });
+		};
 			grab.setPointerCapture(e.pointerId);
 		});
 		grab.addEventListener('pointermove', (e) => {
@@ -1064,10 +1072,8 @@ const TDC = (() => {
 			const { dy } = drag;
 			drag = null;
 			if (!dragged) return;   // a tap: the click that follows closes
-			if (e.type === 'pointerup' && dy > Math.min(120, dlg.offsetHeight / 4)) { shut(); return; }
-			dlg.style.transform = '';
-			const ms = cardMs(dlg, '--cc-rise');
-			if (ms) dlg.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: ms / 2, easing: CARD_EASE });
+			if (e.type === 'pointerup' && dy > far()) { shut(); return; }
+			back(dy);
 		};
 		grab.addEventListener('pointerup', let_go);
 		grab.addEventListener('pointercancel', let_go);
@@ -1081,6 +1087,57 @@ const TDC = (() => {
 		}).observe(dlg, { childList: true });
 	}
 
+		// The same pull from anywhere on the card once it is at its top (UV, 8 Dec:
+		// "when i reach the top of the card and i scroll down further, i should be
+		// dragging the card toward closed and then the card should close"). A
+		// finger that scrolls the card to its top and keeps going down, or goes
+		// down on a card that does not scroll, takes the card with it; let go
+		// past the bar's distance it closes, short of it it springs back. Not
+		// from a control that takes its own drags (its touch-action), a text box,
+		// or a list inside the card that is itself scrolled down. A finger only:
+		// the mouse has the bar.
+		const takesDrag = (t) => {
+			for (let n = t instanceof Element ? t : null; n && n !== dlg; n = n.parentElement) {
+				if (n === grab || n.matches('textarea, select, input[type="range"], [contenteditable=""], [contenteditable="true"]')) return true;
+				const cs = getComputedStyle(n), ta = cs.touchAction;
+				if (ta !== 'auto' && ta !== 'manipulation' && !ta.includes('pan-y')) return true;
+				if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1 && n.scrollTop > 0) return true;
+			}
+			return false;
+		};
+		let pull = null;   // { x, y, on, dy } while a finger is on the card; on once it is pulling it
+		dlg.addEventListener('touchstart', (e) => {
+			pull = null;
+			if (e.touches.length !== 1 || dlg.tdcSink || dlg.tdcTurn || takesDrag(e.target)) return;
+			pull = { x: e.touches[0].clientX, y: e.touches[0].clientY, on: false, dy: 0 };
+		}, { passive: true });
+		dlg.addEventListener('touchmove', (e) => {
+			if (!pull) return;
+			if (e.touches.length !== 1) { if (pull.on) back(pull.dy); pull = null; return; }
+			const t = e.touches[0];
+			if (!pull.on) {
+				// Still scrolling its content: the pull is measured from where the top is reached
+				if (dlg.scrollTop > 0) { pull.x = t.clientX; pull.y = t.clientY; return; }
+				const dx = t.clientX - pull.x, dy = t.clientY - pull.y;
+				if (dy < -4 || (Math.abs(dx) > 8 && Math.abs(dx) > dy)) { pull = null; return; }   // up, or more sideways than down: not a pull
+				if (dy < 6) return;
+				pull.on = true;
+				pull.y = t.clientY;
+			}
+			if (e.cancelable) e.preventDefault();   // the card moves; nothing scrolls or bounces under the finger
+			pull.dy = Math.max(0, t.clientY - pull.y);
+			dlg.style.transform = `translateY(${pull.dy}px)`;
+		}, { passive: false });
+		const pullEnd = (e) => {
+			if (!pull) return;
+			const { on, dy } = pull;
+			pull = null;
+			if (!on) return;
+			if (e.type === 'touchend' && dy > far()) { shut(); return; }
+			back(dy);
+		};
+		dlg.addEventListener('touchend', pullEnd);
+		dlg.addEventListener('touchcancel', pullEnd);
 	// The part a card is opened from stays in sight (UV, 4 Dec: "when the card
 	// goes away, the element they first clicked on is visible on the screen.
 	// Preferably just above where the top of the card was but when the card
@@ -1126,6 +1183,7 @@ const TDC = (() => {
 		dlg.style.transform = '';
 		const sinking = dlg.tdcSink;
 		if (sinking) {
+			dlg.dataset.pull = 'off';   // a pull down inside a card is the card's (cardGrab), never the page's reload (pull-refresh.js)
 			// Opened again while it sinks: it rises again.
 			dlg.tdcSink = null;
 			for (const a of sinking) if (a) a.cancel();

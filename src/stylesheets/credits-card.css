@@ -7,10 +7,27 @@
 .cc {
 	width: 100%;
 	max-width: var(--cc-width);
-	max-height: calc(100dvh - var(--space-5));
+	/* Where a card sits (UV, 8 Dec). Its top edge never goes above the nav
+	   bar's bottom edge, the bar slid away or not: the card's room starts
+	   there (top), and it is no taller than that room. On a phone its content
+	   stops, scrolled to its end, the home bar's room above the screen's foot
+	   (--safe-bottom, variables.css), in Safari as in the installed app; the
+	   card itself still reaches the foot, so content shows right down to it
+	   while it scrolls. */
+	top: var(--nav-total);
+	--cc-room: calc(min(100dvh, 100%) - var(--nav-total));   /* the screen as the card is placed in it, whichever way the browser measures it */
+	max-height: var(--cc-room);
 	margin: auto auto 0;
-	padding: var(--space-3) var(--space-5) var(--space-5);
-	padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
+	padding: var(--cc-pad-top) var(--space-5) var(--space-5);
+	padding-bottom: calc(var(--space-5) + var(--safe-bottom));
+	/* The bar at its top (.cc-grab, below) and the strip it stays on (::before) */
+	--cc-pad-top: var(--space-3);
+	--cc-grab-bar: 5px;
+	--cc-grab-top: calc(var(--cc-pad-top) - var(--space-2));                            /* the bar's button below the card's top edge */
+	--cc-grab-stick: calc(-1 * var(--space-2));                                           /* the same, as a sticky box is placed: from inside the padding */
+	--cc-grab-under: calc(var(--space-3) - (var(--space-4) - var(--cc-grab-bar)) / 2);   /* under the button, to the title's capitals */
+	--cc-strip: calc(var(--cc-grab-top) + var(--space-4) + var(--cc-grab-under));        /* the card's top edge to its head */
+	scroll-padding-top: var(--cc-strip);
 	border: 0;
 	border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 	background: var(--bg-base);
@@ -26,8 +43,28 @@
 	overscroll-behavior: contain;
 }
 .cc::backdrop { background: var(--scrim); }
+/* The bar is always in sight (UV, 8 Dec: it was the first thing in the card
+   and scrolled away with the rest): it stays at the card's top (.cc-grab,
+   sticky), on a strip of the card's own ground from the card's top edge down
+   to its head, which the content goes under. The strip is the card's, not the
+   bar's, so the bar's handle is no larger. It takes no room of its own: a
+   float whose margins take its height back, since a block's margins would
+   collapse into the bar's and move it. */
+.cc::before {
+	content: "";
+	position: sticky;
+	top: calc(-1 * var(--cc-pad-top));   /* from the card's top edge: a sticky box is placed from inside the card's padding */
+	z-index: 3;
+	float: left;
+	width: calc(100% + 2 * var(--space-5));
+	height: var(--cc-strip);
+	margin: calc(-1 * var(--cc-pad-top)) calc(-1 * var(--space-5)) calc(var(--cc-pad-top) - var(--cc-strip));
+	border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+	background: var(--bg-base);
+}
 @media (min-width: 40rem) {
-	.cc { margin: auto; border-radius: var(--radius-lg); padding-bottom: var(--space-5); }
+	/* Centred in the room under the nav bar, a little clear of both; no home bar to keep clear of */
+	.cc { margin: auto; max-height: calc(var(--cc-room) - var(--space-5)); border-radius: var(--radius-lg); padding-bottom: var(--space-5); }
 }
 
 /* ─── The head: back, the title, close ───
@@ -117,13 +154,15 @@
    as above event name"; sandbox-create.js, GAP, 12px). Each card's own ✕ (a .cc-icon labelled Close) stays in its head,
    unseen: the bar presses it, so a card that does more on closing still does. */
 .cc-grab {
-	--cc-grab-bar: 5px;
+	position: sticky;   /* always in sight, over the strip (.cc::before, above) */
+	top: var(--cc-grab-stick);
+	z-index: 4;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	width: 5rem;
 	height: var(--space-4);
-	margin: calc(-1 * var(--space-2)) auto calc(var(--space-3) - (var(--space-4) - var(--cc-grab-bar)) / 2);   /* the bar is centred in the button */
+	margin: calc(-1 * var(--space-2)) auto var(--cc-grab-under);   /* the bar is centred in the button */
 	padding: 0;
 	border: 0;
 	background: none;
