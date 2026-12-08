@@ -612,3 +612,10 @@ These predate the log. They are recorded here because every one of them is a dec
 *Why:* the part only draws and reports taps: which special wins fit, who may change a frame, `card_version` and the signatures are the pages' own code, called as the switches and the menu called it, so no rule could move and no database change was needed. A constant read by every page means UV's choice is one line.
 *Rejected:* choosing the look for UV and building only that; a Save button on the frame's card (the menu kept each choice at once, and a correction re-derives every later frame, so the page already re-reads after each); deleting the three-way switch's code, which no page uses now (for UV's word).
 *Touches:* `scripts/parts/winner.js` (new), `league-card.js`, `match.js`, `competition.js`, `sandbox-parts.js`; `parts.css`, `league.css`, `match.css`, `status.css`, `sandbox.css`; `/sandbox/outstanding/` (SC7, SC8, MT11 off); `tools/page-check/` (`sandbox-parts`, `match-team-night`, `match-singles`, `competition-nights`, `competition-run`, `sandbox-outstanding`, `seed.mjs`).
+
+## 2026-12-08 — On the TV page an error is a card that goes after 3 seconds
+
+*Decided by:* UV, 8 Dec ("the error is showing up and causing the entire page's formatting to change. It should be a "pop-up-style card" that goes away after 3 seconds").
+*Why:* nobody is at a TV to dismiss a line, and one line must never move the draw. It moved because the line's look hung on a class that every message rewrites.
+*Claude's, not ruled on by UV (STATUS §5):* built in the same task, the tournament page's lines when a read fails (their words, a second try 5 s later before anything is said), and on the TV the signed-out line staying where an error goes, since Log In is the only way back.
+*Rejected:* dropping the half-minute read (it is how another director's change to the draw arrives); mending the other pages' scripts and two tabs renewing one sign-in at once (site-wide, not asked for).

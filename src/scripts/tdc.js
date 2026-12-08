@@ -91,24 +91,28 @@ const TDC = (() => {
 			location.replace('/accounts/?next=' + encodeURIComponent(location.pathname + location.search));
 			return;
 		}
-		TDCSignIn.open({
-			onClose() {
-				if (document.getElementById('tdc-signed-out')) return;
-				// A message pill since 8 Dec (parts/common.js, on every page; new-ui.md §10 AC3)
-				const host = document.querySelector('main') || document.body;
-				const note = document.createElement('div');
-				note.id = 'tdc-signed-out';
-				note.className = 'tdc-signed-out';
-				const btn = document.createElement('button');
-				btn.type = 'button';
-				btn.className = 'btn btn-primary btn-sm';
-				btn.textContent = 'Log In';
-				btn.addEventListener('click', () => TDCSignIn.open());
-				host.prepend(note);
-				if (typeof TDCParts === 'undefined') { error('SignIn', 'the message pill is missing (parts/common.js), so the line is plain.'); note.append('You’re not signed in. ', btn); return; }
-				TDCParts.message(note, 'You’re not signed in', { buttons: [btn] });
-			}
-		});
+		TDCSignIn.open({ onClose() { signedOutLine(); } });
+	}
+
+	// That line by itself, the card not opened: for a page somebody is watching
+	// that finds its sign-in gone (8 Dec, the tournament page and its TV page:
+	// a card must not rise over a screen nobody is touching). Log In opens the
+	// card. hint: a smaller line under it, what the page has stopped doing.
+	function signedOutLine(hint) {
+		if (document.getElementById('tdc-signed-out')) return;
+		// A message pill since 8 Dec (parts/common.js, on every page; new-ui.md §10 AC3)
+		const host = document.querySelector('main') || document.body;
+		const note = document.createElement('div');
+		note.id = 'tdc-signed-out';
+		note.className = 'tdc-signed-out';
+		const btn = document.createElement('button');
+		btn.type = 'button';
+		btn.className = 'btn btn-primary btn-sm';
+		btn.textContent = 'Log In';
+		btn.addEventListener('click', signInHere);   // the card; closed again, this line is here already
+		host.prepend(note);
+		if (typeof TDCParts === 'undefined') { error('SignIn', 'the message pill is missing (parts/common.js), so the line is plain.'); note.append('You’re not signed in. ' + (hint ? hint + ' ' : ''), btn); return; }
+		TDCParts.message(note, 'You’re not signed in', { hint: hint || '', buttons: [btn] });
 	}
 
 	// Only allow redirects to pages on this site (stops "?next=https://evil.site" tricks).
@@ -1227,7 +1231,7 @@ const TDC = (() => {
 		a.finished.then(end, end);
 	}
 
-	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, showSupabaseError, getSession, requireSession, safeNext, getMyPlayer, canCreateCompetitions, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
+	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, showSupabaseError, getSession, requireSession, signedOutLine, safeNext, getMyPlayer, canCreateCompetitions, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
 		get writes() { return writes; }, writeSince, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, leaguePic, tournamentPic, shieldPic, teamPic, playerTeamPic, SHAPES, shaped, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
 		cardOpen, cardClose, cardTurn, cardResize };
 })();

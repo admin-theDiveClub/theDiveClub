@@ -509,6 +509,11 @@ const TDCTv = (() => {
 		if (at <= new Date()) at.setDate(at.getDate() + 1);
 		dawn = setTimeout(() => location.reload(), at - new Date());
 	}
+	// An error on the page's line goes by itself (UV, 8 Dec: "a pop-up-style
+	// card that goes away after 3 seconds"; the card is competition-tv.css's,
+	// #mg-status); the console keeps it. Nobody is at a TV to read it twice
+	const ERROR_MS = 3000;
+	if (el('tv')) TDC.fadeErrors(el('tv'), ERROR_MS);
 	document.addEventListener('tdc-competition-drawn', (e) => show(e.detail));
 	// The fonts arriving change every width and height
 	if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitName(); askFit(); fitPlayers(); });

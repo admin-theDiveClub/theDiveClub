@@ -31,8 +31,35 @@ html.tv-on, html.tv-on body { height: 100%; overflow: hidden; }
 	pointer-events: none;   /* a stray mouse opens nothing */
 }
 .tv .mg-step { margin: 0; }
-.tv .tv-status { position: absolute; left: 2.4rem; right: 2.4rem; bottom: 1.35rem; z-index: 5; margin: 0; }
-.tv .tv-status:empty { display: none; }
+/* The page's one line, as a card over the foot of the screen (UV, 8 Dec: "It
+   should be a pop-up-style card that goes away after 3 seconds"): the pop-up
+   card's ground and its hard shadow (credits-card.css, .cc), over the page and
+   out of its grid, so nothing moves when it shows; an error goes by itself
+   (competition-tv.js, TDC.fadeErrors). By its id, never a class: every message
+   rewrites the line's classes (TDC.status, TDC.error), and with the class gone
+   the line took a cell of the grid and the side and the table changed places.
+   The signed-out line (TDC.signedOutLine, when the TV's sign-in is gone) sits
+   in the same place and stays: Log In is the only way back. */
+.tv #mg-status,
+html.tv-on #tdc-signed-out {
+	position: absolute;
+	/* Over the table, clear of the side and its QR: the side's 21rem and the
+	   1.2rem beside it (the grid above) put the table's middle 11.1rem right
+	   of the screen's */
+	left: calc(50% + 11.1rem);
+	bottom: 1.35rem;
+	z-index: 5;
+	transform: translateX(-50%);
+	box-sizing: border-box;
+	width: max-content;
+	max-width: calc(100% - 31rem);
+	margin: 0;
+	background: var(--bg-base);
+	box-shadow: calc(var(--nm-x) * 2.5) calc(var(--nm-y) * 2.5) var(--nm-blur) var(--nm-dark);
+}
+.tv #mg-status { min-height: 0; padding: 0.8rem 1.6rem; border-radius: var(--radius-lg); font-size: 1.1rem; }
+.tv #mg-status:empty { display: none; }
+html.tv-on #tdc-signed-out { position: fixed; z-index: 6; }   /* outside the TV's own box, which takes no taps */
 /* What the tournament page's script draws that the TV does not show: its
    banner (kept its size so it is measured as on any page; the table is under
    the draw here), and the page's pills and a season's nights */

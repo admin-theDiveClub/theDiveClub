@@ -436,19 +436,30 @@
 			if (CID && !LEAGUE) await call('tdc_resolve_draw', { p_tournament_id: CID });   // a season's nights and their draw come with the night strip (P4)
 		} catch (e) {
 			TDC.showSupabaseError(AREA, e, statusTo);
-			await refresh(null);   // whatever did go through is shown
+			await refresh(null, 'refused');   // whatever did go through is shown
 			return false;
 		}
 		return refresh(statusTo);
 	}
-	// The tournament read again and drawn; false (said) if it could not be
-	async function refresh(statusTo) {
+	// The tournament read again and drawn; false (said) if it could not be.
+	// why says what the read is for (8 Dec: every failed read said "the change
+	// was made, but…", the half-minute read's and a refused change's too):
+	// nothing, after a change that was kept, the only one that may say so;
+	// 'refused', after a change the database refused (the refusal is on the
+	// card's own line already); 'live', in the background (Live, below). The
+	// last two are said as a background miss, and only while someone is still
+	// signed in (stillSignedIn, missed)
+	async function refresh(statusTo, why) {
+		const kept = why !== 'refused' && why !== 'live';
 		try {
+			if (!kept && !(await stillSignedIn())) return false;
 			if (!(await load())) { TDC.status(statusTo || statusEl, 'TDC (Error): the ' + what() + ' is no longer there.', 'error'); return false; }
 		} catch (e) {
-			TDC.error(AREA, 'the change was made, but the ' + what() + ' could not be read again, so the page may be out of date. Reload it.', e, statusTo || statusEl);
+			if (kept) TDC.error(AREA, 'the change was made, but the ' + what() + ' could not be read again, so the page may be out of date. Reload it.', e, statusTo || statusEl);
+			else missed(e);
 			return false;
 		}
+		caughtUp();
 		drawAll();
 		listen();
 		fillRatings().catch((e) => TDC.error(AREA, 'the ratings could not be read.', e, statusEl));
@@ -5461,20 +5472,77 @@
 	   and the director's scores), and the tournament read again a moment after
 	   any change, so a score entered on a player's phone shows here; signed
 	   out, read again every half-minute. Paused while a card is open, so
-	   nothing moves under a finger; read when it closes. */
+	   nothing moves under a finger; read when it closes.
+
+	   A read in the background that fails (8 Dec; a phone or laptop waking
+	   before its network is back is the likely one) goes to the console at
+	   once and is tried once more RETRY_AFTER later (Claude's suggestion); only
+	   if that fails too is it said on the page, in a line of its own with the
+	   reason, and the next read that works takes that line away, and no other.
+	   Before each such read, somebody the page opened as signed in is checked
+	   to be signed in still: a browser that has lost its session is refused
+	   every signed-in read from then on, so the page stops reading, says so
+	   once on the site's signed-out line and waits for the sign-in card, which
+	   opens the page again. The card is never opened from here. */
 	let liveChannel = null, liveKey = '', liveTimer = null, pollTimer = null, liveWaiting = false;
-	const LIVE_DELAY = 1500, POLL_EVERY = 30000;
-	function onLive() {
+	let misses = 0, missSaid = '', signedOut = false;
+	const LIVE_DELAY = 1500, POLL_EVERY = 30000, RETRY_AFTER = 5000;
+	// after: how long to wait, when it is not LIVE_DELAY (the live channel
+	// calls this with the change it heard, which is not a wait)
+	function onLive(after) {
+		if (signedOut) return;
 		clearTimeout(liveTimer);
 		liveTimer = setTimeout(async () => {
 			if (TDCCard.dlg && TDCCard.dlg.open) { liveWaiting = true; return; }
 			liveWaiting = false;
-			await refresh(null);
+			await refresh(null, 'live');
 			listen();
-		}, LIVE_DELAY);
+		}, typeof after === 'number' ? after : LIVE_DELAY);
+	}
+	// A background read that failed: the first of a run to the console and
+	// tried again; from the second, on the page's line
+	function missed(e) {
+		const reason = (e && e.message) || String(e);
+		misses += 1;
+		if (misses === 1) {
+			console.error('[' + AREA + '] the page could not be brought up to date (' + reason + '). Trying once more in ' + RETRY_AFTER / 1000 + ' s before saying so on the page.', e);
+			onLive(RETRY_AFTER);
+			return;
+		}
+		TDC.error(AREA, 'the page could not be brought up to date (' + reason + '). It shows what it last read; trying again.', e, statusEl);
+		missSaid = statusEl.textContent;
+	}
+	// A read that worked: the miss's line goes, if it is still what the page's
+	// line says (another error written there since is left alone)
+	function caughtUp() {
+		misses = 0;
+		if (missSaid && statusEl.textContent === missSaid) TDC.status(statusEl, '');
+		missSaid = '';
+	}
+	// Whether whoever the page opened for is signed in still (true for a page
+	// opened signed out: its reads need nobody). The library is asked itself,
+	// not TDC.getSession, which answers "nobody" both when the session is gone
+	// and when it could not be checked (a token that could not be renewed with
+	// no network): the second is a miss, tried again, and only a session that
+	// is gone with no error stops the page
+	async function stillSignedIn() {
+		if (!SIGNED_IN) return true;
+		if (signedOut) return false;
+		const { data, error } = await supabaseClient.auth.getSession();
+		if (error) { error.message = 'whether you are still signed in could not be checked: ' + error.message; throw error; }
+		if (data && data.session) return true;
+		signedOut = true;
+		clearTimeout(liveTimer);
+		clearInterval(pollTimer);
+		pollTimer = null;
+		if (liveChannel) { supabaseClient.removeChannel(liveChannel); liveChannel = null; liveKey = ''; }
+		console.error('[' + AREA + '] the sign-in this page was opened with is gone from this browser, so the page has stopped bringing itself up to date. It shows what it last read; signing in opens it again.');
+		caughtUp();   // the reason is known now
+		TDC.signedOutLine('This page has stopped updating. Log in to carry on.');
+		return false;
 	}
 	function listen() {
-		if (!CID || viewing) return;
+		if (!CID || viewing || signedOut) return;
 		if (!SIGNED_IN) { if (!pollTimer) pollTimer = setInterval(onLive, POLL_EVERY); return; }
 		const ids = [...FIX.values()].map((f) => f.match_id).filter(Boolean).sort();
 		const key = ids.join(',');
@@ -6508,7 +6576,7 @@
 		try { await run(); }
 		catch (e) {
 			TDC.showSupabaseError(AREA, e, statusTo);
-			await refresh(null);   // whatever did go through is shown
+			await refresh(null, 'refused');   // whatever did go through is shown
 			return false;
 		}
 		return refresh(statusTo);
