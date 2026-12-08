@@ -19,6 +19,7 @@ extraScripts:
   - /scripts/parts/squares.js
   - /scripts/parts/rule-tree.js
   - /scripts/parts/rule-cards.js
+  - /scripts/parts/winner.js
   - /scripts/banner-table.js
   - /scripts/league-standings-def.js
   - /scripts/league-card.js
@@ -241,15 +242,6 @@ extraScripts:
 		     thumb cannot take a frame away. -->
 		<div class="undo-row" id="undo-row" hidden>
 			<input type="range" id="undo-slide" min="0" max="100" data-control="slide" data-tone="error" data-label="Slide to undo the last frame">
-		</div>
-
-		<!-- The little menu that drops out of a history cell. It lives here
-		     rather than over the stage, because the stage is off the top of
-		     the screen when somebody is looking at the table. -->
-		<div class="cell-menu" id="cell-menu" hidden role="dialog" aria-label="Change this frame">
-			<p class="cell-menu-q" id="cell-menu-q"></p>
-			<div class="cell-menu-row" id="cell-menu-row"></div>
-			<p class="cell-menu-hint" id="cell-menu-hint"></p>
 		</div>
 
 		<!-- Frame history. Everything in the table can be corrected during the

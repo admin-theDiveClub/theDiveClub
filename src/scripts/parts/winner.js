@@ -1,0 +1,348 @@
+// Tap the winner (docs/design/new-ui.md §3.4; in-place-editing.md §2, "Tap the
+// winner"): one of two sides chosen by a tap on it, as the yellow pill asks
+// for the lag. A frame's result (green) or a lag (yellow); the special wins
+// the page says fit as small chips under the frame once there is a winner;
+// a second, smaller question on the same row, who broke, as a cue ball by
+// each side. It takes the place of the team scorecard's L and W switches, the
+// match page's menu to correct a frame and the lag's two buttons on a
+// competition's match card.
+//
+// UV, 6 Dec: "Tap the winner needs some work", with no notes given, so its
+// look is three choices a page (or the sandbox's switches) may set, and one
+// constant, LOOK below, is what every live page uses (Claude's default:
+// DECISIONS 8 Dec; new-ui.md §9.13):
+//   tap      ring: the picture in a ring · name: the player's name ·
+//            half: the winner's half of the row
+//   special  chips: under the frame once a winner is tapped ·
+//            hold: a hold on a side opens the choices, the one chosen marked
+//            on the ring
+//   clear    again: tap the winner again · slide: a slide to undo under the
+//            frame, as the stage has it
+//
+// Nothing here belongs to one page: data in, callbacks out, and no rule of
+// the game. Which special wins fit, who may enter a frame and what a change
+// writes are the page's. Load after tdc.js and ring-status.js (the cue
+// ball); the slide is the site's own (tdc-controls.js). Styles: parts.css,
+// .mg-tw*.
+//
+//   TDCWinner.frame({
+//       sides: [{ key, name, pic, sub, badge, extra, empty }, { … }],   left first; extra: the
+//                                    page's own control laid over the name (a reserve's list)
+//       value, special,              who won (a side's key, or null), and how
+//       specials: (key) => [{ key, words, said }],   what fits that side now
+//       extras: [{ key, words, said, on }], onExtra(key),   chips that are not a winner's
+//       tone: 'win' | 'lag',         green, or the lag's yellow
+//       said: (name) => words,       a side's label ("Thabo won the frame")
+//       lag: { value, clear, asked, edited, said, onChange(key | null, el), onRefuse(why) },
+//       clear: true,                 may the answer be taken back
+//       words: { key: words },       a special win's mark where specials() no longer lists it
+//       disabled, edited, label, slideLabel, noDots, look,   disabled when made: the ring is no
+//                                    button, so a picture in it keeps its own tap (a profile)
+//       onChange(value, special, el), onRefuse(why)   why: 'fixed' | 'slide'
+//   el, last in onChange, lag.onChange and onExtra, is the control that was
+//   pressed: a page that saves at once serves its dots on it (TDC.writer's
+//   dots), so they do not depend on the control outliving the page's redraw.
+//   }) → { el, value, special, set({ value, special, disabled, edited, lag }) }
+//   TDCWinner.LOOK            the look the live pages use
+//   TDCWinner.TAPS, SPECIALS, CLEARS   every choice, for the sandbox's switches
+const TDCWinner = (() => {
+	'use strict';
+	const AREA = 'Winner';
+
+	const TAPS = ['ring', 'name', 'half'], SPECIALS = ['chips', 'hold'], CLEARS = ['again', 'slide'];
+	// The one constant (new-ui.md §3.4): the look every live page draws.
+	// Claude's default until UV chooses on /sandbox/ (Tap the winner's card)
+	const LOOK = Object.freeze({ tap: 'ring', special: 'chips', clear: 'again' });
+	const HOLD_MS = 450;   // a finger kept on a side this long opens its choices (special: 'hold')
+
+	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+	const pressed = (b, on) => b.setAttribute('aria-pressed', on ? 'true' : 'false');
+	const cueBall = () => '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
+		TDCRing.ICONS.cue.strokes.map((d) => '<path d="' + d + '"/>').join('') + '</svg>';
+
+	function lookOf(given) {
+		const look = Object.assign({}, LOOK, given || {});
+		if (!TAPS.includes(look.tap)) throw new Error('tap the winner has no "' + look.tap + '" to tap.');
+		if (!SPECIALS.includes(look.special)) throw new Error('tap the winner has no "' + look.special + '" for the special wins.');
+		if (!CLEARS.includes(look.clear)) throw new Error('tap the winner has no "' + look.clear + '" to clear with.');
+		return look;
+	}
+
+	function frame(opts) {
+		const look = lookOf(opts.look);
+		const sides = opts.sides || [];
+		if (sides.length !== 2) throw new Error('tap the winner needs its two sides.');
+		const keys = sides.map((s, i) => (s.key != null ? s.key : i ? 'away' : 'home'));
+		const tone = opts.tone === 'lag' ? 'lag' : 'win';
+		const said = opts.said || ((name) => name + (tone === 'lag' ? ' won the lag' : ' won the frame'));
+		const mayClear = opts.clear !== false;
+		const st = {
+			value: opts.value != null ? opts.value : null,
+			special: opts.special || null,
+			disabled: !!opts.disabled,
+			edited: !!opts.edited,
+			lag: opts.lag ? Object.assign({ value: null, clear: true, asked: false, edited: false }, opts.lag) : null,
+			held: null   // the side whose choices a hold has opened
+		};
+
+		const root = node('div', 'mg-tw');
+		root.dataset.tap = look.tap;
+		root.dataset.tone = tone;
+		root.setAttribute('role', 'group');
+		if (opts.label) root.setAttribute('aria-label', opts.label);
+
+		// A side: its ring (the picture), then its name with what the page puts
+		// under it. What is tapped is the ring, the name or the whole half
+		const hits = [], sideEls = [], marks = [];
+		sides.forEach((s, i) => {
+			const side = node('div', 'mg-tw-side ' + (i ? 'is-right' : 'is-left'));
+			// A frame nobody here may change has no button for a ring, so the
+			// picture in it can still be the page's own way somewhere (a profile)
+			const fixed = look.tap === 'ring' && !!opts.disabled;
+			const ring = node(look.tap === 'ring' && !fixed ? 'button' : 'span', 'mg-tw-ring');
+			const pic = node('span', 'mg-tw-pic');
+			if (s.pic) pic.append(s.pic); else pic.classList.add('is-empty');
+			const mark = node('span', 'mg-tw-mark');   // the special win chosen, where no chip says it
+			mark.hidden = true;
+			ring.append(pic, mark);
+			const who = node('span', 'mg-tw-who');
+			const name = node(look.tap === 'name' ? 'button' : 'span', 'mg-tw-name' + (s.empty ? ' is-empty' : ''), s.name);
+			who.append(name);
+			if (s.badge) who.append(node('span', 'badge mg-tw-badge', s.badge));
+			let sub = null;
+			if (s.sub != null && s.sub !== '') { sub = node('span', 'mg-tw-sub'); sub.append(s.sub); who.append(sub); }
+			// The page's own control (a reserve's list) lies over the name; where
+			// the name is what is tapped, over the line under it
+			if (s.extra) {
+				const x = node('span', 'mg-tw-extra');
+				x.append(s.extra);
+				let under = who;
+				if (look.tap !== 'ring') { if (!sub) { sub = node('span', 'mg-tw-sub', s.extraWords || 'Change'); who.append(sub); } under = sub; }
+				under.append(x);
+				under.classList.add('has-extra');
+			}
+			side.append(ring, who);
+			const hit = look.tap === 'ring' ? ring : look.tap === 'name' ? name : side;
+			if (hit.tagName === 'BUTTON') { hit.type = 'button'; if (opts.noDots) hit.dataset.noDots = ''; }
+			else if (!fixed) { hit.setAttribute('role', 'button'); hit.classList.add('mg-tw-hit'); }
+			if (!fixed) hit.setAttribute('aria-label', said(s.name));
+			hits.push(hit); sideEls.push(side); marks.push(mark);
+			if (!fixed) wire(hit, i);
+		});
+
+		// Between them: who broke, a cue ball each (a second, smaller question),
+		// or nothing but a "v"
+		const mid = node('div', 'mg-tw-mid');
+		const cues = [];
+		if (st.lag) {
+			const lagSaid = st.lag.said || ((name) => name + ' won the lag');
+			sides.forEach((s, i) => {
+				const b = node('button', 'mg-tw-cue ' + (i ? 'is-right' : 'is-left'));
+				b.type = 'button';
+				if (opts.noDots) b.dataset.noDots = '';
+				b.innerHTML = cueBall();
+				b.setAttribute('aria-label', lagSaid(s.name));
+				b.addEventListener('click', () => tapLag(i, b));   // heard by the page too: the dots of a save go to the button pressed
+				cues.push(b);
+			});
+			mid.append(...cues);
+		} else {
+			mid.append(node('span', 'mg-tw-v', 'v'));
+			mid.firstChild.setAttribute('aria-hidden', 'true');
+		}
+		const chipsBox = node('div', 'mg-chips mg-tw-chips');
+		const extrasBox = node('div', 'mg-chips mg-tw-extras');
+		const undoBox = node('div', 'mg-tw-undo');
+		root.append(sideEls[0], mid, sideEls[1], chipsBox, extrasBox, undoBox);
+
+		function wire(hit, i) {
+			let timer = null, swallow = false;
+			// The click that ends a hold is not a tap; one that never comes (the finger slid off) is forgotten
+			const stop = () => { clearTimeout(timer); timer = null; if (swallow) setTimeout(() => { swallow = false; }, 0); };
+			// Not the page's own things inside a tapped half (a reserve's list, a cue ball)
+			const own = (e) => !e.target.closest('.mg-tw-extra, .mg-tw-cue, select, a, input');
+			hit.addEventListener('click', (e) => {
+				if (!own(e)) return;
+				if (swallow) { swallow = false; return; }
+				tap(i, hit);
+			});
+			if (hit.tagName !== 'BUTTON') {
+				hit.addEventListener('keydown', (e) => {
+					if (e.target !== hit || (e.key !== 'Enter' && e.key !== ' ')) return;
+					e.preventDefault();
+					tap(i, hit);
+				});
+			}
+			if (look.special !== 'hold') return;
+			hit.addEventListener('pointerdown', (e) => {
+				if (st.disabled || e.button > 0 || !own(e)) return;
+				stop();
+				swallow = false;
+				timer = setTimeout(() => { timer = null; swallow = true; st.held = keys[i]; draw(); }, HOLD_MS);
+			});
+			for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) hit.addEventListener(ev, stop);
+			hit.addEventListener('contextmenu', (e) => { if (!st.disabled) e.preventDefault(); });   // a long press is the hold, not the phone's menu
+		}
+
+		const refuse = (why) => { if (opts.onRefuse) opts.onRefuse(why); };
+		function change(value, special, el) {
+			st.value = value;
+			st.special = special || null;
+			st.held = null;
+			draw();
+			if (opts.onChange) opts.onChange(st.value, st.special, el && el.isConnected ? el : null);
+		}
+		function tap(i, el) {
+			if (st.disabled) return;
+			const key = keys[i];
+			if (st.value !== key) { change(key, null, el); return; }
+			// The winner tapped again: the answer taken back, where it may be
+			if (!mayClear) { refuse('fixed'); return; }
+			if (look.clear !== 'again') { refuse('slide'); return; }
+			change(null, null, el);
+		}
+		function tapLag(i, el) {
+			if (st.disabled || !st.lag) return;
+			const key = keys[i];
+			if (st.lag.value === key) {
+				if (st.lag.clear === false) { if (st.lag.onRefuse) st.lag.onRefuse('fixed'); return; }
+				st.lag.value = null;
+			} else st.lag.value = key;
+			draw();
+			if (st.lag.onChange) st.lag.onChange(st.lag.value, el && el.isConnected ? el : null);
+		}
+
+		// A chip is kept across redraws by what it is (id), never made again:
+		// the one just pressed stays on the page, where the dots of the save it
+		// set off can find it (tdc-controls.js), and keeps the keyboard's place
+		const kept = new Map();
+		const chip = (id, words, on, label, act) => {
+			let b = kept.get(id);
+			if (!b) {
+				b = node('button', 'mg-chip');
+				b.type = 'button';
+				if (opts.noDots) b.dataset.noDots = '';
+				b.addEventListener('click', () => b.tdcAct(b));
+				kept.set(id, b);
+			}
+			if (b.textContent !== words) b.textContent = words;
+			b.classList.toggle('is-on', !!on);
+			if (label) b.setAttribute('aria-label', label);
+			pressed(b, !!on);
+			b.tdcAct = act;
+			return b;
+		};
+		const lay = (box, list) => {
+			if (list.length !== box.children.length || list.some((b, i) => box.children[i] !== b)) box.replaceChildren(...list);
+			box.hidden = !list.length;
+		};
+		// A choice made on a hold puts the choices away, the chip pressed with
+		// them: the side takes its place, for the dots and the keyboard
+		const choose = (at, value, special, b) => {
+			if (look.special === 'hold') hits[at].focus({ preventScroll: true });
+			change(value, special, look.special === 'hold' ? hits[at] : b);
+		};
+		let listening = false;
+		function away(e) {
+			if (root.isConnected && root.contains(e.target)) return;
+			st.held = null;
+			if (root.isConnected) draw();
+			else { listening = false; document.removeEventListener('pointerdown', away); }
+		}
+		function draw() {
+			root.classList.toggle('is-disabled', st.disabled);
+			root.classList.toggle('is-edited', st.edited);
+			root.dataset.value = st.value == null ? '' : String(st.value);
+			const fits = (key) => (key != null && opts.specials ? opts.specials(key) || [] : []);
+			sides.forEach((s, i) => {
+				const won = st.value === keys[i];
+				sideEls[i].classList.toggle('is-won', won);
+				sideEls[i].classList.toggle('is-lost', st.value != null && !won);
+				if (hits[i].tagName === 'BUTTON') hits[i].disabled = st.disabled;
+				else if (!hits[i].hasAttribute('role')) return;   // nothing to press: said on the group below
+				else { hits[i].tabIndex = st.disabled ? -1 : 0; hits[i].setAttribute('aria-disabled', st.disabled ? 'true' : 'false'); }
+				pressed(hits[i], won);
+			});
+			// Where nothing can be pressed, the group says how the frame stands
+			if (st.disabled) {
+				const at = keys.indexOf(st.value);
+				const how = at < 0 ? '' : said(sides[at].name) + (st.special && opts.words && opts.words[st.special] ? ', ' + opts.words[st.special] : '');
+				root.setAttribute('aria-label', [opts.label, how].filter(Boolean).join(': '));
+			} else if (opts.label) root.setAttribute('aria-label', opts.label);
+			else root.removeAttribute('aria-label');
+			cues.forEach((b, i) => {
+				const on = st.lag.value === keys[i];
+				b.classList.toggle('is-on', on);
+				b.classList.toggle('is-asked', !!st.lag.asked && st.lag.value == null);
+				b.classList.toggle('is-edited', !!st.lag.edited);
+				pressed(b, on);
+				b.disabled = st.disabled;
+			});
+
+			// The special wins: chips under the frame for the winner's side, or,
+			// under 'hold', for the side held, with the plain win first
+			const forSide = look.special === 'hold' ? st.held : st.value;
+			const offered = st.disabled ? [] : fits(forSide);
+			const chips = [];
+			if (offered.length) {
+				const at = keys.indexOf(forSide), name = sides[at].name;
+				if (look.special === 'hold') chips.push(chip(forSide + '|', 'Win', st.value === forSide && !st.special, said(name), (b) => choose(at, forSide, null, b)));
+				for (const o of offered) {
+					const on = st.value === forSide && st.special === o.key;
+					// A chip chosen tapped again is a plain win (chips); under hold it stays chosen
+					chips.push(chip(forSide + '|' + o.key, o.words, on, name + ': ' + (o.said || o.words), (b) => choose(at, forSide, on && look.special === 'chips' ? null : o.key, b)));
+				}
+				chipsBox.dataset.side = at ? 'right' : 'left';
+			} else if (st.held != null) st.held = null;   // nothing to choose: the hold was a tap that did nothing
+			lay(chipsBox, chips);
+			// What is not a winner's (a frame abandoned), on a row of its own
+			lay(extrasBox, (st.disabled ? [] : opts.extras || []).map((x) => chip('extra|' + x.key, x.words, !!x.on, x.said || x.words, (b) => { if (opts.onExtra) opts.onExtra(x.key, b); })));
+			// A tap anywhere else puts a hold's choices away
+			if ((st.held != null) !== listening) {
+				listening = !listening;
+				document[listening ? 'addEventListener' : 'removeEventListener']('pointerdown', away);
+			}
+
+			// The special win said on the ring wherever no chip says it: under
+			// 'hold', and for anyone who may not change the frame
+			sides.forEach((s, i) => {
+				const o = st.value === keys[i] && st.special ? (fits(keys[i]).find((x) => x.key === st.special) || (opts.words && opts.words[st.special] ? { words: opts.words[st.special] } : null)) : null;
+				const show = !!o && (look.special === 'hold' || st.disabled);
+				marks[i].hidden = !show;
+				marks[i].textContent = show ? o.words : '';
+			});
+
+			// Slide to undo, as the stage has it (clear: 'slide')
+			const slide = look.clear === 'slide' && mayClear && !st.disabled && st.value != null;
+			undoBox.hidden = !slide;
+			if (!slide) undoBox.replaceChildren();
+			else if (!undoBox.firstChild) {
+				const input = node('input');
+				input.type = 'range';
+				input.min = '0';
+				input.max = '100';
+				input.dataset.control = 'slide';
+				input.dataset.tone = 'error';
+				input.dataset.label = opts.slideLabel || 'Slide to clear';
+				input.addEventListener('change', () => { if (Number(input.value) <= Number(input.min)) change(null, null, null); });
+				undoBox.append(input);
+				if (typeof TDCControls !== 'undefined' && TDCControls.scan) TDCControls.scan(undoBox);
+				else TDC.error(AREA, 'the slide to undo needs the site\'s controls (tdc-controls.js).');
+			}
+		}
+
+		draw();
+		return {
+			el: root,
+			get value() { return st.value; },
+			get special() { return st.special; },
+			set(next) {
+				for (const k of ['value', 'special', 'disabled', 'edited']) if (k in next) st[k] = k === 'disabled' || k === 'edited' ? !!next[k] : next[k];
+				if (next.lag && st.lag) Object.assign(st.lag, next.lag);
+				draw();
+			}
+		};
+	}
+
+	return { frame, LOOK, TAPS, SPECIALS, CLEARS };
+})();

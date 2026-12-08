@@ -20,6 +20,12 @@
 //     second stretch; the week strip, a day's bar on a card and kept on Save
 //   The podium; the four trees (Breaks, Timing, Approval, Lineups) and Who
 //     meets whom; the person screen's three sections; the message pill
+//   Tap the winner (P9, 8 Dec): the live look (the picture in a ring, chips
+//     under the frame, tap again to clear): a frame won, who broke, a special
+//     win set and cleared, one that no longer fits who broke made a plain
+//     win, the winner taken back; the lag changed but never cleared; a frame
+//     nobody may change. Then each other choice of its look: the name, the
+//     half, a hold for the special wins, the slide to undo
 //   Then every card again in the light theme.
 //
 // A finger is played by pointer events sent to the page (a part follows a
@@ -56,11 +62,23 @@ const leave = async (input) => { input.dispatchEvent(new Event('change', { bubbl
 const wrong = (input) => input.closest('.mg-sq-num').classList.contains('is-wrong');
 const rule = async (type) => { $('#mg-part-picker .mg-part-rules [data-rule=' + type + ']').click(); await sleep(80); };
 const colour = (v) => { const p = document.createElement('span'); p.style.color = 'var(' + v + ')'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
+// Tap the winner: its frame, the lag and the frame nobody may change; a side's
+// ring, name and half; the cue balls; the chips under it; a look switched
+const tw = (id) => $('#mg-tw-' + (id || 'frame'));
+const twSide = (i, id) => $$('.mg-tw-side', tw(id))[i];
+const twRing = (i, id) => $('.mg-tw-ring', twSide(i, id));
+const twName = (i, id) => $('.mg-tw-name', twSide(i, id));
+const twCue = (i) => $$('.mg-tw-cue', tw())[i];
+const twChips = (id) => $$('.mg-tw-chips .mg-chip', tw(id));
+const twChip = (words) => twChips().find((b) => b.textContent === words);
+const twWon = (id) => $$('.mg-tw-side', tw(id)).map((x) => (x.classList.contains('is-won') ? 'W' : x.classList.contains('is-lost') ? 'L' : '-')).join('');
+const twLook = async (v) => { $('#mg-part-winner [data-look="' + v + '"]').click(); await sleep(60); };
+const press = async (el) => { el.click(); await sleep(40); };
 `;
 const js = (body) => '(async () => { ' + H + body + ' })()';
 const shot = (key) => ({ of: '#mg-part-' + key });
 const card = 'dialog.mg-card[open]';
-const KEYS = ['meter', 'picker', 'calendar', 'nights', 'hours', 'podium', 'tree-breaks', 'tree-timing', 'tree-approval', 'tree-lineups', 'person', 'message'];
+const KEYS = ['meter', 'picker', 'calendar', 'nights', 'winner', 'hours', 'podium', 'tree-breaks', 'tree-timing', 'tree-approval', 'tree-lineups', 'person', 'message'];
 
 export default {
 	path: '/sandbox/',
@@ -520,6 +538,119 @@ export default {
 			if (getComputedStyle(pill).visibility !== 'hidden' || getComputedStyle(pill).opacity !== '0') return 'the pill did not fade out';
 			$$('.mg-part-row .btn', m)[0].click(); await sleep(40);
 			return pill.hasAttribute('data-shown') && $('.mg-msg-q', pill).textContent === 'Who won the lag?' ? null : 'the pill did not come back';`) },
+
+		// ── Tap the winner (new-ui.md §3.4) ──
+		{ name: 'tap the winner: the live look is the picture, chips and tap again', eval: js(`
+			const live = $$('#mg-part-winner [data-look].is-on').map((b) => b.dataset.look).join(' ');
+			if (live !== 'tap:ring special:chips clear:again') return 'the chosen look is ' + live;
+			if ($$('#mg-part-winner [data-look]').filter((b) => / · live$/.test(b.textContent)).map((b) => b.dataset.look).join(' ') !== live) return 'the live look is not marked on its chips';
+			if (twRing(0).tagName !== 'BUTTON' || twName(0).tagName === 'BUTTON') return 'the ring is not what is tapped';
+			if (twWon() !== '--' || twChips().length) return 'the frame does not start with no winner';
+			return getComputedStyle(twRing(0)).borderTopColor === colour('--text-muted') ? null : 'an undecided ring is not grey';`) },
+		{ name: 'tap the winner: a tap on the picture wins the frame', eval: js(`
+			await press(twRing(0));
+			if (twWon() !== 'WL' || twRing(0).getAttribute('aria-pressed') !== 'true') return 'Bongani is not the winner: ' + twWon();
+			if (said('winner') !== 'Bongani won frame 3.') return 'not told: ' + said('winner');
+			if (getComputedStyle(twRing(0)).borderTopColor !== colour('--color-primary')) return 'the winner\\'s ring is not green';
+			if (getComputedStyle(twName(0)).color !== colour('--color-primary') || getComputedStyle(twName(1)).color !== colour('--text-muted')) return 'the names are not green and grey';
+			if (twChips().length) return 'special wins offered before anyone is down as breaking';
+			return twCue(0).classList.contains('is-asked') && twCue(1).classList.contains('is-asked') ? null : 'a frame won with no lag does not ask for it';`) },
+		{ name: 'tap the winner: who broke, then the special wins that fit', eval: js(`
+			await press(twCue(0));
+			if (!twCue(0).classList.contains('is-on') || twCue(1).classList.contains('is-on') || said('winner') !== 'Bongani broke.') return 'the cue ball did not take: ' + said('winner');
+			if (getComputedStyle(twCue(0)).color !== colour('--color-warning')) return 'the breaker\\'s cue ball is not yellow';
+			if (twChips().map((b) => b.textContent).join(' ') !== 'B&F GB') return 'the breaker who won is offered: ' + twChips().map((b) => b.textContent).join(' ');
+			if ($('.mg-tw-chips', tw()).dataset.side !== 'left') return 'the chips are not under the winner';
+			await press(twChip('B&F'));
+			if (!twChip('B&F').classList.contains('is-on') || said('winner') !== 'Bongani won frame 3, a break and finish.') return 'the special win did not take: ' + said('winner');
+			return getComputedStyle(twChip('B&F')).color === colour('--color-primary') ? null : 'the chosen chip is not green';`), shot: shot('winner') },
+		{ name: 'tap the winner: the chip again is a plain win; a special win that no longer fits who broke is too', eval: js(`
+			await press(twChip('B&F'));
+			if (twChips().some((b) => b.classList.contains('is-on')) || said('winner') !== 'Bongani won frame 3.' || twWon() !== 'WL') return 'the special win did not clear: ' + said('winner');
+			await press(twChip('GB'));
+			if (!twChip('GB').classList.contains('is-on')) return 'the golden break did not take';
+			await press(twCue(1));
+			if (twChips().map((b) => b.textContent + (b.classList.contains('is-on') ? '*' : '')).join(' ') !== 'rB&F') return 'with Thandi breaking Bongani is offered: ' + twChips().map((b) => b.textContent + (b.classList.contains('is-on') ? '*' : '')).join(' ');
+			return twWon() === 'WL' ? null : 'moving the lag changed the winner';`) },
+		{ name: 'tap the winner: the other player tapped takes the frame; the winner tapped again clears it', eval: js(`
+			await press(twChip('rB&F'));
+			await press(twRing(1));
+			if (twWon() !== 'LW' || twChips().some((b) => b.classList.contains('is-on'))) return 'the frame did not go to Thandi as a plain win';
+			if (twChips().map((b) => b.textContent).join(' ') !== 'B&F GB') return 'Thandi, who broke, is offered: ' + twChips().map((b) => b.textContent).join(' ');
+			await press(twRing(1));
+			if (twWon() !== '--' || twChips().length || said('winner') !== 'Frame 3: no winner.') return 'the winner was not taken back: ' + said('winner');
+			return twCue(1).classList.contains('is-on') ? null : 'clearing the winner cleared who broke';`) },
+		{ name: 'tap the winner: the lag in yellow, changed to the other player, never cleared', eval: js(`
+			if (getComputedStyle(twRing(0, 'lag')).borderTopColor !== colour('--color-warning')) return 'a lag not yet in does not ask in yellow';
+			if ($('.mg-tw-cue', tw('lag')) || !$('.mg-tw-v', tw('lag'))) return 'the lag has cue balls of its own';
+			await press(twRing(0, 'lag'));
+			if (twWon('lag') !== 'WL' || said('winner') !== 'Bongani won the lag.') return 'the lag did not take: ' + said('winner');
+			if (getComputedStyle(twRing(0, 'lag')).borderTopColor !== colour('--color-warning') || getComputedStyle(twName(0, 'lag')).color !== colour('--color-warning')) return 'the lag\\'s winner is not yellow';
+			await press(twRing(0, 'lag'));
+			if (twWon('lag') !== 'WL' || said('winner') !== 'The lag can be changed to the other player, not cleared.') return 'the lag was cleared, or the refusal not said: ' + said('winner');
+			await press(twRing(1, 'lag'));
+			return twWon('lag') === 'LW' && said('winner') === 'Thandi won the lag.' ? null : 'the lag did not change to Thandi';`) },
+		{ name: 'tap the winner: a frame nobody may change says its special win on the ring', eval: js(`
+			if ($$('button', tw('read')).some((b) => !b.disabled)) return 'a button can still be pressed';
+			if (twWon('read') !== 'LW') return 'its winner is not shown';
+			const mark = $('.mg-tw-mark', twSide(1, 'read'));
+			if (mark.hidden || mark.textContent !== 'rB&F' || !$('.mg-tw-mark', twSide(0, 'read')).hidden) return 'the special win is not on the winner\\'s ring';
+			if ($$('.mg-tw-chips .mg-chip', tw('read')).length) return 'chips are offered';
+			const cues = $$('.mg-tw-cue', tw('read'));
+			if (getComputedStyle(cues[0]).visibility !== 'visible' || getComputedStyle(cues[1]).visibility !== 'hidden') return 'only who broke should show';
+			await press(twRing(0, 'read'));
+			return twWon('read') === 'LW' ? null : 'a tap changed it';`) },
+		{ name: 'tap the winner, the name: the name is the button', eval: js(`
+			await twLook('tap:name');
+			if (twName(0).tagName !== 'BUTTON' || twRing(0).tagName === 'BUTTON') return 'the name is not what is tapped';
+			await press(twRing(0));
+			if (twWon() !== '--') return 'the picture still takes the tap';
+			await press(twName(0));
+			if (twWon() !== 'WL' || said('winner') !== 'Bongani won frame 3.') return 'the name did not win the frame: ' + said('winner');
+			if (getComputedStyle(twName(0)).borderTopColor !== colour('--color-primary')) return 'the winner\\'s name has no green line';
+			await press(twName(0));
+			return twWon() === '--' ? null : 'the name tapped again did not clear it';`), shot: shot('winner') },
+		{ name: 'tap the winner, the half: the winner\'s half of the row, not what lies in it', eval: js(`
+			await twLook('tap:half');
+			if (twSide(1).getAttribute('role') !== 'button' || twSide(1).tabIndex !== 0) return 'the half is not a button';
+			await press(twSide(1));
+			if (twWon() !== 'LW' || said('winner') !== 'Thandi won frame 3.') return 'the half did not win the frame: ' + said('winner');
+			await press(twCue(0));
+			if (twWon() !== 'LW' || !twCue(0).classList.contains('is-on')) return 'a cue ball changed the winner, or did not take';
+			twSide(0).focus();
+			twSide(0).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await sleep(40);
+			if (twWon() !== 'WL') return 'Enter on a half does not win it';
+			if (getComputedStyle(twSide(0)).borderTopColor !== colour('--color-primary')) return 'the winner\\'s half has no green line';
+			return null;`), shot: shot('winner') },
+		{ name: 'tap the winner, a hold: the choices open on a hold, the one chosen marked on the ring', eval: js(`
+			await twLook('tap:ring'); await twLook('special:hold');
+			if (twWon() !== 'WL' || twChips().length) return 'chips show before a hold';
+			const r = twRing(1);
+			ptr('pointerdown', r, mid(r)); await sleep(600);
+			if (twChips().map((b) => b.textContent).join(' ') !== 'Win rB&F') return 'a hold on Thandi, who did not break, offers: ' + twChips().map((b) => b.textContent).join(' ');
+			ptr('pointerup', r, mid(r)); r.click(); await sleep(40);
+			if (twWon() !== 'WL') return 'the hold was taken as a tap';
+			await press(twChip('rB&F'));
+			if (twWon() !== 'LW' || said('winner') !== 'Thandi won frame 3, a reverse break and finish.') return 'the choice did not take: ' + said('winner');
+			const mark = $('.mg-tw-mark', twSide(1));
+			if (twChips().length || mark.hidden || mark.textContent !== 'rB&F') return 'the choices stayed, or the ring is not marked';
+			await press(twRing(0));
+			return twWon() === 'WL' && $('.mg-tw-mark', twSide(0)).hidden ? null : 'a tap is not a plain win';`), shot: shot('winner') },
+		{ name: 'tap the winner, the slide: a tap on the winner does nothing, the slide clears', eval: js(`
+			await twLook('special:chips'); await twLook('clear:slide');
+			const slide = $('.mg-tw-undo input[type=range]', tw());
+			if (!slide || !slide.closest('.tdc-slide') || $('.tdc-slide-label', tw()).textContent !== 'Slide to clear frame 3') return 'no slide to undo under a frame with a winner';
+			await press(twRing(0));
+			if (twWon() !== 'WL' || !/slide to undo/.test(said('winner'))) return 'the winner tapped again cleared it, or said nothing: ' + said('winner');
+			slide.value = slide.min; slide.dispatchEvent(new Event('change', { bubbles: true })); await sleep(60);
+			if (twWon() !== '--' || said('winner') !== 'Frame 3: no winner.') return 'the slide did not clear it: ' + said('winner');
+			if (!$('.mg-tw-undo', tw()).hidden) return 'the slide stays under a frame with no winner';
+			if ($('.mg-tw-undo', tw('lag')).hidden === false) return 'the lag, never cleared, has a slide';
+			await press(twRing(1));
+			return twWon() === 'LW' ? null : 'the frame cannot be won again';`), shot: shot('winner') },
+		{ name: 'tap the winner: back to the live look', eval: js(`
+			await twLook('clear:again'); await press(twCue(1));
+			return twChips().map((b) => b.textContent).join(' ') === 'B&F GB' ? null : 'the live look did not come back';`) },
 
 		// ── Both themes ──
 		{ name: 'the light theme: the parts take its colours', eval: js(`

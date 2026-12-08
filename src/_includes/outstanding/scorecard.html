@@ -246,173 +246,6 @@
 	</div>
 </section>
 
-<!-- SC7: league-card.js renderSessions(), sessionBlock(), markSessionScore(), frameRow(), playerCell(), reservePick(), toggles(), winStops(), changeNote(); league.css .cs-session, .cs-title, .cs-fold, .cs-grid, .cs-row, .cs-head, .cs-player, .cs-seat, .cs-namebox, .cs-badge, .cs-toggles, .cs-tog, .cs-change-note, .cs-tots, .cs-tot-value -->
-<section class="os-set" id="os-SC7" aria-labelledby="os-SC7-name">
-	<header class="os-head">
-		<span class="os-code">SC7</span>
-		<h2 class="os-name" id="os-SC7-name">A session: frame rows of player, L and W switches, player, with totals</h2>
-		<p class="os-where">/leagues/card/</p>
-	</header>
-	<div class="os-view tdc-card">
-		<!-- Read by the home captain: session 1 played and folded, session 2 open and glowing (frames 7 and 8 are in Now). On a PC the sessions sit in two columns (#session-list, placed by placeSessions()); shown here one under the other, as on a phone -->
-		<div style="--card-score: var(--color-warning); --card-score-glow: 0 0 10px color-mix(in srgb, var(--color-warning) 60%, transparent); --cs-specials: 1;">   <!-- body[data-card-state="playing"] and the room render() keeps on the body for W's special stops (cs-specials) -->
-			<details class="cs-session set-group">
-				<summary class="cs-title"><span class="cs-title-text">Session 1</span><span class="cs-fold"><span class="cs-team cs-home" data-os-fill="runName" data-os-text="Break and Blaze"></span><span class="cs-fold-score"><span class="cs-tot-value is-winner" data-live="ses|Session 1|home">3</span><span class="cs-colon">:</span><span class="cs-tot-value is-loser" data-live="ses|Session 1|away">1</span></span><span class="cs-team cs-away" data-os-fill="runName" data-os-text="Cheeky Tigers"></span></span></summary>
-				<div class="cs-grid">
-					<div class="cs-row cs-head"><span class="cs-team cs-home" data-os-fill="runName" data-os-text="Break and Blaze"></span><span class="cs-team cs-away" data-os-fill="runName" data-os-text="Cheeky Tigers"></span></div>
-					<div class="cs-row cs-frame">
-						<div class="cs-player cs-home is-won">
-							<span class="cs-seat"><span class="card-person"><span class="person-pic pic-link" role="link" tabindex="0" title="Open their profile">JP</span><span class="cs-namebox"><span class="card-person-name">Jason Pillay</span><span class="cs-sub">H1</span></span></span></span>
-						</div>
-						<div class="cs-toggles">
-							<span class="cs-tog cs-tog-lag"><select data-control="tri" data-icon="cue" data-tone="warning" data-letter="L" data-action="lag" data-frame="1" aria-label="Lag, frame 1"><option value="home" selected>Break and Blaze won the lag</option><option value="">Nobody yet</option><option value="away">Cheeky Tigers won the lag</option></select></span>
-							<span class="cs-tog cs-tog-win"><select data-control="tri" data-icon="w" data-letter="W" data-action="win" data-frame="1" data-icons="w bf gb rbf" aria-label="Winner, frame 1"><option value="home:break_and_finish" data-icon="bf" data-letter="BF">Break and Blaze won with a break and finish</option><option value="home" selected>Break and Blaze won the frame</option><option value="">Nobody yet</option><option value="away">Cheeky Tigers won the frame</option><option value="away:reverse_break_and_finish" data-icon="rbf" data-letter="rBF">Cheeky Tigers won with a reverse break and finish</option></select></span>
-						</div>
-						<div class="cs-player cs-away">
-							<span class="cs-seat"><span class="card-person"><span class="person-pic pic-link" role="link" tabindex="0" title="Open their profile">AP</span><span class="cs-namebox"><span class="card-person-name">Aisha Patel</span><span class="cs-sub">A1</span></span></span></span>
-						</div>
-					</div>
-					<div class="cs-row cs-frame">
-						<div class="cs-player cs-home">
-							<span class="cs-seat"><span class="card-person"><span class="person-pic pic-link" role="link" tabindex="0" title="Open their profile">SD</span><span class="cs-namebox"><span class="card-person-name">Sipho Dlamini</span><span class="cs-sub">H2</span></span></span></span>
-						</div>
-						<div class="cs-toggles">
-							<span class="cs-tog cs-tog-lag"><select data-control="tri" data-icon="cue" data-tone="warning" data-letter="L" data-action="lag" data-frame="2" aria-label="Lag, frame 2"><option value="home">Break and Blaze won the lag</option><option value="">Nobody yet</option><option value="away" selected>Cheeky Tigers won the lag</option></select></span>
-							<span class="cs-tog cs-tog-win"><select data-control="tri" data-icon="w" data-letter="W" data-action="win" data-frame="2" data-icons="w bf gb rbf" aria-label="Winner, frame 2"><option value="home:reverse_break_and_finish" data-icon="rbf" data-letter="rBF">Break and Blaze won with a reverse break and finish</option><option value="home">Break and Blaze won the frame</option><option value="">Nobody yet</option><option value="away" selected>Cheeky Tigers won the frame</option><option value="away:break_and_finish" data-icon="bf" data-letter="BF">Cheeky Tigers won with a break and finish</option></select></span>
-						</div>
-						<div class="cs-player cs-away is-won">
-							<span class="cs-seat"><span class="card-person"><span class="person-pic pic-link" role="link" tabindex="0" title="Open their profile">NK</span><span class="cs-namebox"><span class="card-person-name">Naledi Khumalo</span><span class="cs-sub">A2</span></span></span></span>
-						</div>
-					</div>
-					<div class="cs-row cs-frame">
-						<div class="cs-player cs-home is-won">
-							<span class="cs-seat"><span class="card-person"><span class="person-pic pic-link" role="link" tabindex="0" title="Open their profile">TM</span><span class="cs-namebox"><span class="card-person-name">Thabo Mokoena</span><span class="cs-sub">H3</span></span></span></span>
-						</div>
-						<div class="cs-toggles">
-							<span class="cs-tog cs-tog-lag"><select data-control="tri" data-icon="cue" data-tone="warning" data-letter="L" data-action="lag" data-frame="3" aria-label="Lag, frame 3"><option value="home">Break and Blaze won the lag</option><option value="">Nobody yet</option><option value="away" selected>Cheeky Tigers won the lag</option></select></span>
-							<span class="cs-tog cs-tog-win"><select data-control="tri" data-icon="w" data-letter="W" data-action="win" data-frame="3" data-icons="w bf gb rbf" aria-label="Winner, frame 3"><option value="home:reverse_break_and_finish" data-icon="rbf" data-letter="rBF">Break and Blaze won with a reverse break and finish</option><option value="home" selected>Break and Blaze won the frame</option><option value="">Nobody yet</option><option value="away">Cheeky Tigers won the frame</option><option value="away:break_and_finish" data-icon="bf" data-letter="BF">Cheeky Tigers won with a break and finish</option></select></span>
-						</div>
-						<div class="cs-player cs-away">
-							<span class="cs-seat"><span class="card-person"><span class="person-pic pic-link" role="link" tabindex="0" title="Open their profile">MS</span><span class="cs-namebox"><span class="card-person-name">Megan Smith</span><span class="cs-sub">A3</span></span></span></span>
-						</div>
-					</div>
-					<div class="cs-row cs-frame">
-						<div class="cs-player cs-home is-won">
-							<span class="cs-seat"><span class="card-person"><span class="person-pic pic-link" role="link" tabindex="0" title="Open their profile">LV</span><span class="cs-namebox"><span class="card-person-name">Liam van Wyk</span><span class="cs-sub">H4</span></span></span></span>
-						</div>
-						<div class="cs-toggles">
-							<span class="cs-tog cs-tog-lag"><select data-control="tri" data-icon="cue" data-tone="warning" data-letter="L" data-action="lag" data-frame="4" aria-label="Lag, frame 4"><option value="home" selected>Break and Blaze won the lag</option><option value="">Nobody yet</option><option value="away">Cheeky Tigers won the lag</option></select></span>
-							<span class="cs-tog cs-tog-win"><select data-control="tri" data-icon="w" data-letter="W" data-action="win" data-frame="4" data-icons="w bf gb rbf" aria-label="Winner, frame 4"><option value="home:break_and_finish" data-icon="bf" data-letter="BF" selected>Break and Blaze won with a break and finish</option><option value="home">Break and Blaze won the frame</option><option value="">Nobody yet</option><option value="away">Cheeky Tigers won the frame</option><option value="away:reverse_break_and_finish" data-icon="rbf" data-letter="rBF">Cheeky Tigers won with a reverse break and finish</option></select></span>
-						</div>
-						<div class="cs-player cs-away">
-							<span class="cs-seat"><span class="card-person"><span class="person-pic pic-link" role="link" tabindex="0" title="Open their profile">RG</span><span class="cs-namebox"><span class="card-person-name">Riya Govender</span><span class="cs-sub">A4</span></span></span></span>
-						</div>
-					</div>
-					<div class="cs-row cs-total">
-						<div class="cs-tots"><span class="cs-tot cs-home"><span class="cs-tot-label">Total</span><span class="cs-tot-value is-winner" data-live="tot|Session 1|home">3</span></span><span class="cs-tot cs-away"><span class="cs-tot-label">Total</span><span class="cs-tot-value is-loser" data-live="tot|Session 1|away">1</span></span></div>
-					</div>
-				</div>
-			</details>
-			<details class="cs-session set-group is-active" open>
-				<summary class="cs-title"><span class="cs-title-text">Session 2</span><span class="cs-fold"><span class="cs-team cs-home" data-os-fill="runName" data-os-text="Break and Blaze"></span><span class="cs-fold-score"><span class="cs-tot-value" data-live="ses|Session 2|home">1</span><span class="cs-colon">:</span><span class="cs-tot-value" data-live="ses|Session 2|away">1</span></span><span class="cs-team cs-away" data-os-fill="runName" data-os-text="Cheeky Tigers"></span></span></summary>
-				<div class="cs-grid">
-					<div class="cs-row cs-head"><span class="cs-team cs-home" data-os-fill="runName" data-os-text="Break and Blaze"></span><span class="cs-team cs-away" data-os-fill="runName" data-os-text="Cheeky Tigers"></span></div>
-					<div class="cs-row cs-frame">
-						<div class="cs-player cs-home is-won">
-							<span class="cs-seat"><span class="card-person"><span class="person-pic pic-link" role="link" tabindex="0" title="Open their profile">JP</span><span class="cs-namebox"><span class="card-person-name">Jason Pillay</span><span class="cs-sub">H1</span></span></span></span>
-						</div>
-						<div class="cs-toggles">
-							<span class="cs-tog cs-tog-lag"><select data-control="tri" data-icon="cue" data-tone="warning" data-letter="L" data-action="lag" data-frame="5" aria-label="Lag, frame 5"><option value="home">Break and Blaze won the lag</option><option value="">Nobody yet</option><option value="away" selected>Cheeky Tigers won the lag</option></select></span>
-							<span class="cs-tog cs-tog-win"><select data-control="tri" data-icon="w" data-letter="W" data-action="win" data-frame="5" data-icons="w bf gb rbf" aria-label="Winner, frame 5"><option value="home:reverse_break_and_finish" data-icon="rbf" data-letter="rBF">Break and Blaze won with a reverse break and finish</option><option value="home" selected>Break and Blaze won the frame</option><option value="">Nobody yet</option><option value="away">Cheeky Tigers won the frame</option><option value="away:break_and_finish" data-icon="bf" data-letter="BF">Cheeky Tigers won with a break and finish</option></select></span>
-						</div>
-						<div class="cs-player cs-away">
-							<span class="cs-seat"><span class="card-person"><span class="person-pic pic-link" role="link" tabindex="0" title="Open their profile">NK</span><span class="cs-namebox"><span class="card-person-name">Naledi Khumalo</span><span class="cs-sub">A2</span></span></span></span>
-						</div>
-					</div>
-					<div class="cs-row cs-frame">
-						<div class="cs-player cs-home">
-							<span class="cs-seat"><span class="card-person"><span class="person-pic pic-link" role="link" tabindex="0" title="Open their profile">KN</span><span class="cs-namebox"><span class="card-person-name">Kabelo Nkosi</span><span class="cs-sub">H2</span></span></span><span class="badge cs-badge">Reserve</span></span>
-						</div>
-						<div class="cs-toggles">
-							<span class="cs-tog cs-tog-lag"><select data-control="tri" data-icon="cue" data-tone="warning" data-letter="L" data-action="lag" data-frame="6" aria-label="Lag, frame 6"><option value="home">Break and Blaze won the lag</option><option value="">Nobody yet</option><option value="away" selected>Cheeky Tigers won the lag</option></select></span>
-							<span class="cs-tog cs-tog-win is-edited"><select data-control="tri" data-accept data-icon="w" data-letter="W" data-action="win" data-frame="6" data-icons="w bf gb rbf" aria-label="Winner, frame 6"><option value="home:reverse_break_and_finish" data-icon="rbf" data-letter="rBF">Break and Blaze won with a reverse break and finish</option><option value="home">Break and Blaze won the frame</option><option value="">Nobody yet</option><option value="away" selected>Cheeky Tigers won the frame</option><option value="away:break_and_finish" data-icon="bf" data-letter="BF">Cheeky Tigers won with a break and finish</option></select></span>
-						</div>
-						<div class="cs-player cs-away is-won">
-							<span class="cs-seat"><span class="card-person"><span class="person-pic pic-link" role="link" tabindex="0" title="Open their profile">MS</span><span class="cs-namebox"><span class="card-person-name">Megan Smith</span><span class="cs-sub">A3</span></span></span></span>
-						</div>
-						<p class="cs-change-note">Changed by Aisha Patel · tap the blue tick to accept</p>
-					</div>
-					<div class="cs-row cs-frame">
-						<div class="cs-player cs-home">
-							<span class="cs-seat is-pickable" title="Put a reserve in for Thabo Mokoena"><span class="card-person"><span class="person-pic pic-link" role="link" tabindex="0" title="Open their profile">TM</span><span class="cs-namebox"><span class="card-person-name">Thabo Mokoena</span><span class="cs-sub">H3</span></span></span><select class="cs-reserve" data-control="none" data-action="reserve" data-frame="f7" aria-label="Reserve for Break and Blaze in frame 7"><option value="" selected>Reserve…</option><option value="p-kabelo">Kabelo Nkosi</option></select></span>
-						</div>
-						<div class="cs-toggles">
-							<span class="cs-tog cs-tog-lag"><select data-control="tri" data-icon="cue" data-tone="warning" data-letter="L" data-action="lag" data-frame="7" aria-label="Lag, frame 7"><option value="home" selected>Break and Blaze won the lag</option><option value="">Nobody yet</option><option value="away">Cheeky Tigers won the lag</option></select></span>
-							<span class="cs-tog cs-tog-win"><select data-control="tri" data-icon="w" data-letter="W" data-action="win" data-frame="7" data-icons="w bf gb rbf" aria-label="Winner, frame 7"><option value="home:break_and_finish" data-icon="bf" data-letter="BF">Break and Blaze won with a break and finish</option><option value="home">Break and Blaze won the frame</option><option value="" selected>Nobody yet</option><option value="away">Cheeky Tigers won the frame</option><option value="away:reverse_break_and_finish" data-icon="rbf" data-letter="rBF">Cheeky Tigers won with a reverse break and finish</option></select></span>
-						</div>
-						<div class="cs-player cs-away">
-							<span class="cs-seat"><span class="card-person"><span class="person-pic pic-link" role="link" tabindex="0" title="Open their profile">RG</span><span class="cs-namebox"><span class="card-person-name">Riya Govender</span><span class="cs-sub">A4</span></span></span></span>
-						</div>
-					</div>
-					<div class="cs-row cs-frame">
-						<div class="cs-player cs-home">
-							<span class="cs-seat is-pickable" title="Put a reserve in for Liam van Wyk"><span class="card-person"><span class="person-pic pic-link" role="link" tabindex="0" title="Open their profile">LV</span><span class="cs-namebox"><span class="card-person-name">Liam van Wyk</span><span class="cs-sub">H4</span></span></span><select class="cs-reserve" data-control="none" data-action="reserve" data-frame="f8" aria-label="Reserve for Break and Blaze in frame 8"><option value="" selected>Reserve…</option><option value="p-kabelo">Kabelo Nkosi</option></select></span>
-						</div>
-						<div class="cs-toggles">
-							<span class="cs-tog cs-tog-lag"><select data-control="tri" data-icon="cue" data-tone="warning" data-letter="L" data-action="lag" data-frame="8" aria-label="Lag, frame 8"><option value="home">Break and Blaze won the lag</option><option value="" selected>Nobody yet</option><option value="away">Cheeky Tigers won the lag</option></select></span>
-							<span class="cs-tog cs-tog-win"><select data-control="tri" data-icon="w" data-letter="W" data-action="win" data-frame="8" data-icons="w bf gb rbf" aria-label="Winner, frame 8"><option value="home">Break and Blaze won the frame</option><option value="" selected>Nobody yet</option><option value="away">Cheeky Tigers won the frame</option></select></span>
-						</div>
-						<div class="cs-player cs-away">
-							<span class="cs-seat"><span class="card-person"><span class="person-pic pic-link" role="link" tabindex="0" title="Open their profile">AP</span><span class="cs-namebox"><span class="card-person-name">Aisha Patel</span><span class="cs-sub">A1</span></span></span></span>
-						</div>
-					</div>
-					<div class="cs-row cs-total">
-						<div class="cs-tots"><span class="cs-tot cs-home"><span class="cs-tot-label">Total</span><span class="cs-tot-value" data-live="tot|Session 2|home">1</span></span><span class="cs-tot cs-away"><span class="cs-tot-label">Total</span><span class="cs-tot-value" data-live="tot|Session 2|away">1</span></span></div>
-					</div>
-				</div>
-			</details>
-		</div>
-	</div>
-</section>
-
-<!-- SC8: league-card.js toggles(), winStops(), specials(), fits(); tdc-controls.js triControl() (select[data-control="tri"]); design.css .tdc-tri; league.css .cs-grid .tdc-tri, .cs-toggles, .cs-tog, .is-edited, .is-no-lag -->
-<section class="os-set" id="os-SC8" aria-labelledby="os-SC8-name">
-	<header class="os-head">
-		<span class="os-code">SC8</span>
-		<h2 class="os-name" id="os-SC8-name">The L and W switches, with the special wins' letters</h2>
-		<p class="os-where">/leagues/card/</p>
-	</header>
-	<div class="os-view tdc-card">
-		<!-- One frame's L over W, in each state they take: nothing in; the lag in, W's special stops opened; won with a special; a discrepancy to accept; a win with nobody on L; greyed for a viewer who may not enter -->
-		<div class="cs-grid" style="display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4);">   <!-- placement only: the switches side by side; .cs-grid gives them the frame row's size -->
-			<div class="cs-toggles">
-				<span class="cs-tog cs-tog-lag"><select data-control="tri" data-icon="cue" data-tone="warning" data-letter="L" data-action="lag" data-frame="13" aria-label="Lag, frame 13"><option value="home">Break and Blaze won the lag</option><option value="" selected>Nobody yet</option><option value="away">Cheeky Tigers won the lag</option></select></span>
-				<span class="cs-tog cs-tog-win"><select data-control="tri" data-icon="w" data-letter="W" data-action="win" data-frame="13" data-icons="w bf gb rbf" aria-label="Winner, frame 13"><option value="home">Break and Blaze won the frame</option><option value="" selected>Nobody yet</option><option value="away">Cheeky Tigers won the frame</option></select></span>
-			</div>
-			<div class="cs-toggles">
-				<span class="cs-tog cs-tog-lag"><select data-control="tri" data-icon="cue" data-tone="warning" data-letter="L" data-action="lag" data-frame="14" aria-label="Lag, frame 14"><option value="home" selected>Break and Blaze won the lag</option><option value="">Nobody yet</option><option value="away">Cheeky Tigers won the lag</option></select></span>
-				<span class="cs-tog cs-tog-win"><select data-control="tri" data-icon="w" data-letter="W" data-action="win" data-frame="14" data-icons="w bf gb rbf" aria-label="Winner, frame 14"><option value="home:break_and_finish" data-icon="bf" data-letter="BF">Break and Blaze won with a break and finish</option><option value="home">Break and Blaze won the frame</option><option value="" selected>Nobody yet</option><option value="away">Cheeky Tigers won the frame</option><option value="away:reverse_break_and_finish" data-icon="rbf" data-letter="rBF">Cheeky Tigers won with a reverse break and finish</option></select></span>
-			</div>
-			<div class="cs-toggles">
-				<span class="cs-tog cs-tog-lag"><select data-control="tri" data-icon="cue" data-tone="warning" data-letter="L" data-action="lag" data-frame="15" aria-label="Lag, frame 15"><option value="home" selected>Break and Blaze won the lag</option><option value="">Nobody yet</option><option value="away">Cheeky Tigers won the lag</option></select></span>
-				<span class="cs-tog cs-tog-win"><select data-control="tri" data-icon="w" data-letter="W" data-action="win" data-frame="15" data-icons="w bf gb rbf" aria-label="Winner, frame 15"><option value="home:break_and_finish" data-icon="bf" data-letter="BF">Break and Blaze won with a break and finish</option><option value="home">Break and Blaze won the frame</option><option value="">Nobody yet</option><option value="away">Cheeky Tigers won the frame</option><option value="away:reverse_break_and_finish" data-icon="rbf" data-letter="rBF" selected>Cheeky Tigers won with a reverse break and finish</option></select></span>
-			</div>
-			<div class="cs-toggles">
-				<span class="cs-tog cs-tog-lag"><select data-control="tri" data-icon="cue" data-tone="warning" data-letter="L" data-action="lag" data-frame="11" aria-label="Lag, frame 11"><option value="home" selected>Break and Blaze won the lag</option><option value="">Nobody yet</option><option value="away">Cheeky Tigers won the lag</option></select></span>
-				<span class="cs-tog cs-tog-win is-edited"><select data-control="tri" data-accept data-icon="w" data-letter="W" data-action="win" data-frame="11" data-icons="w bf gb rbf" aria-label="Winner, frame 11"><option value="home:break_and_finish" data-icon="bf" data-letter="BF">Break and Blaze won with a break and finish</option><option value="home">Break and Blaze won the frame</option><option value="">Nobody yet</option><option value="away" selected>Cheeky Tigers won the frame</option><option value="away:reverse_break_and_finish" data-icon="rbf" data-letter="rBF">Cheeky Tigers won with a reverse break and finish</option></select></span>
-			</div>
-			<div class="cs-toggles">
-				<span class="cs-tog cs-tog-lag is-no-lag"><select data-control="tri" data-icon="cue" data-tone="warning" data-letter="L" data-action="lag" data-frame="9" aria-label="Lag, frame 9"><option value="home">Break and Blaze won the lag</option><option value="" selected>Nobody yet</option><option value="away">Cheeky Tigers won the lag</option></select></span>
-				<span class="cs-tog cs-tog-win"><select data-control="tri" data-icon="w" data-letter="W" data-action="win" data-frame="9" data-icons="w bf gb rbf" aria-label="Winner, frame 9"><option value="home">Break and Blaze won the frame</option><option value="">Nobody yet</option><option value="away" selected>Cheeky Tigers won the frame</option></select></span>
-			</div>
-			<div class="cs-toggles">
-				<span class="cs-tog cs-tog-lag"><select data-control="tri" data-icon="cue" data-tone="warning" data-letter="L" data-action="lag" data-frame="10" disabled aria-label="Lag, frame 10"><option value="home">Break and Blaze won the lag</option><option value="">Nobody yet</option><option value="away" selected>Cheeky Tigers won the lag</option></select></span>
-				<span class="cs-tog cs-tog-win"><select data-control="tri" data-icon="w" data-letter="W" data-action="win" data-frame="10" data-icons="w bf gb rbf" disabled aria-label="Winner, frame 10"><option value="home:reverse_break_and_finish" data-icon="rbf" data-letter="rBF">Break and Blaze won with a reverse break and finish</option><option value="home" selected>Break and Blaze won the frame</option><option value="">Nobody yet</option><option value="away">Cheeky Tigers won the frame</option><option value="away:break_and_finish" data-icon="bf" data-letter="BF">Cheeky Tigers won with a break and finish</option></select></span>
-			</div>
-		</div>
-	</div>
-</section>
-
 <!-- SC9: league-card.js sessionTable(), frameMark(), markSessionScore(); league.css .cs-done, .cs-done-title, .cs-done-score, .cs-done-table, .cs-done-name, .cs-done-mark, .h2h-mark -->
 <section class="os-set" id="os-SC9" aria-labelledby="os-SC9-name">
 	<header class="os-head">
@@ -508,6 +341,34 @@
 			share: { share: 'Share', empty: 'Share', loading: 'Working' },
 			picture: { picture: 'Share a picture of the scoresheet', empty: 'Share', loading: 'Working' }
 		};
+		// A frame row as league-card.js draws it since tap the winner (P9, 8 Dec;
+		// frameTap, parts/winner.js): the row's markup here is what the page held
+		// before (two players' cells either side of the L and W switches), read
+		// for who sits where, who has the lag and who won, and drawn as the part
+		const CHIP = { break_and_finish: 'B&F', golden_break: 'GB', reverse_break_and_finish: 'rB&F' };
+		document.querySelectorAll('.os-set .cs-row.cs-frame').forEach((row) => {
+			try {
+				const lag = row.querySelector('select[data-action=lag]'), win = row.querySelector('select[data-action=win]');
+				if (!lag || !win) return;
+				const seat = (side) => {
+					const cell = row.querySelector('.cs-player.cs-' + side), pic = cell.querySelector('.person-pic');
+					const face = pic ? document.createElement('span') : null;
+					if (face) { face.className = 'person-pic'; face.textContent = pic.textContent; }
+					const name = cell.querySelector('.card-person-name');
+					return { key: side, name: name ? name.textContent : 'Empty seat', empty: !name, pic: face, sub: (cell.querySelector('.cs-sub') || {}).textContent || '', badge: cell.querySelector('.cs-badge') ? 'Reserve' : null };
+				};
+				const [winner, special] = win.value.split(':');
+				const offered = (side) => [...win.options].map((o) => o.value.split(':')).filter(([s, e]) => s === side && e).map(([, e]) => ({ key: e, words: CHIP[e] }));
+				const part = TDCWinner.frame({
+					label: win.getAttribute('aria-label'), noDots: true, disabled: win.disabled, sides: [seat('home'), seat('away')],
+					value: winner || null, special: special || null, words: CHIP, specials: offered, lag: { value: lag.value || null, asked: !!winner && !lag.value }
+				});
+				const note = row.querySelector('.cs-change-note');
+				row.replaceChildren(...[part.el, note].filter(Boolean));
+			} catch (err) {
+				TDC.error('Outstanding', 'a frame row of the scorecard could not be drawn.', err, document.getElementById('os-status'));
+			}
+		});
 		document.querySelectorAll('[data-os-sc-ring]').forEach((face) => {
 			const icon = face.dataset.osScRing;
 			try {

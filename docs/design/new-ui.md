@@ -16,7 +16,7 @@ Read with `docs/design/in-place-editing.md` (the rules and the parts already bui
 | **No waiting, no questions mid-run** | For this run UV replaces CLAUDE.md §1's "plan first, then wait" and §9's "one step at a time with UV present": the prompt is the go-ahead; no plan mode. Where something is not settled, take the most reasonable reading, build it so it is easy to change, record it as *Claude's* in DECISIONS and add it to §9 |
 | **Everything else in CLAUDE.md holds** | Claude Code commits on `production` only, one commit per task once its checks pass; it never pushes, never commits to `main`, never amends, rebases, resets or merges (UV, 7 Dec). LF and tabs. `TDC (Error)` and `console.error('[Area] …')` on every failure, never a silent fallback. Writes through `tdc_` functions; patch a function from its latest text, never retype it. One place per permission. A setting defined once. Every new player-referencing table into `private.tdc_merge_players`. A test for every new function. Docs written once, in place (§3 of CLAUDE.md) |
 | **Branch and live data** | Work on `production`. **Nothing to `main` and no migration pushed until UV's final check.** Live nights this week (Basil's, Monday to Wednesday) run on `main` as it is; a fix for a live night goes to `main` as a hotfix and is merged back into `production` (CLAUDE.md §7). Production's database is read only |
-| **Held** | **Tap the winner** (§3.4): UV has notes still to give. Until then every place that would use it keeps today's control, and prompt P9 builds it |
+| **Tap the winner** | Built by P9 on 8 Dec (§3.4). UV gave no notes ("needs some work", 6 Dec), so its look is three switches on `/sandbox/` for UV to choose by trying, and one constant sets what the live pages draw until he does |
 | **Each session ends with** | `npm run check`; `npx supabase db reset`; `npx supabase test db`; `tools/page-check/` (`node tools/page-check/check.mjs`) on every page touched, at 420 and 1280, as the one who runs it, a player and signed out; every server it started stopped. Then: this file's ledger ticked and §9 added to; `in-place-editing.md` §2 for every part made or changed; the system file in place; `docs/STATUS.md`; DECISIONS (*Claude's*); `docs/ui-list.md` for UV's points. Then the session commits it all as one commit on `production`, and tells UV the subject and the next prompt's number |
 
 ### Where things are (paths from the repo root)
@@ -62,7 +62,7 @@ UV's (4 to 6 Dec):
 *Claude's*, built by this run (UV still reviewing the plan):
 
 6. **A count is drawn as squares.** If a number has a limit, show the limit. Drag or tap to set it, the number showing above the finger; where a director sets it, the number box stays beside the squares (**UV, 6 Dec** for the last two).
-7. **A result is a tap on who won.** No switches or menus for results. (Held, §0.)
+7. **A result is a tap on who won.** No switches or menus for results (§3.4).
 8. **Time is drawn.** Days on the calendar, hours on a bar, a season's nights as squares.
 9. **Owners edit their own pages in place too.** Shop, prices, venue, profile. Staff tools become a section on the card of whoever they act on.
 10. **Filters become focus.** Tap a player or team to bring their things forward; Active only hides what is done.
@@ -82,7 +82,7 @@ The test for any page: find each input on it, look it up here.
 | A drop-down of people, venues or countries | **Add box** search (built) |
 | Yes/no settings that depend on each other | **Rule tree** (built; §3.8 adds four) |
 | Up and down arrows | **Ordered rows**, dragged (built) |
-| L / W switches, the correct-a-frame menu | **Tap the winner** (§3.4, held) |
+| L / W switches, the correct-a-frame menu | **Tap the winner** (§3.4) |
 | Filters (team, dates, state) | **Focus** and **Active only** (built), **Night strip** (§3.3) |
 | Tab pills | **Icon switch** of 2 or 3 stops (built) |
 | A settings page or tab | **The card of the thing it changes** |
@@ -122,9 +122,24 @@ All in `src/scripts/parts/` and `src/stylesheets/parts.css`, shown on `/sandbox/
 - A match dragged onto a night's square moves it to that night (whoever runs it).
 - Replaces the league's dates pill, the Season tab's calendar, the fixtures filters and the round headings in All fixtures.
 
-### 3.4 Tap the winner (held, P9)
+### 3.4 Tap the winner (P9)
 
-UV, 6 Dec: "Tap the winner needs some work." Not built until UV's notes are in this section. The idea as it stands: a frame decided by tapping who won it (as the yellow pill already asks for the lag); the special wins the rules allow as small chips under it; tap the winner again to clear. For the team night's sessions, a frame in a match's history, a director correcting a match, the lag on a match card.
+UV, 6 Dec: "Tap the winner needs some work." No notes followed, so P9 built it with its look as switches (UV, 8 Dec: "build the part … with its look as switches on /sandbox/, so I can choose by trying"). **The look below is not settled: every default is *Claude's*.**
+
+- **The part:** `TDCWinner.frame` (`scripts/parts/winner.js`, styles in `parts.css`). Two sides, each a picture, a name and a line under it; a tap on one says it won. Data in, callbacks out: the page does the saving.
+- **The lag,** where the frame has one, is a cue ball beside each side: a tap says who won it. Where the page asks for it (a team frame with a winner and no lag), the cue balls are outlined in dashed yellow. Where the part is only a lag (a match card), the tap on the side is the lag.
+- **The special wins** are the ones the page hands it for that side (the rules and who broke decide; the part decides nothing).
+- **A change someone else made** draws the frame blue, as the switches did; whoever may not change it sees it with nothing to press.
+
+| The look | The choices | Live now (*Claude's*) |
+|---|---|---|
+| What is tapped | The player's picture in a ring · the player's name · the half of the frame row on the winner's side | The picture in a ring |
+| The special wins (B&F, rB&F, GB) | Small chips under the frame once a winner is tapped · a hold on the winner opening the choices | Chips under the frame |
+| Clearing | Tap the winner again · slide to undo, as the stage has it | Tap again |
+
+**One constant sets what the live pages draw:** `TDCWinner.LOOK` at the top of `scripts/parts/winner.js` (`{ tap: 'ring', special: 'chips', clear: 'again' }`). Every variant is on `/sandbox/` › Tap the winner, the live ones marked.
+
+**Where it is (P9):** a team night's sessions, Now and next and Your frames, in place of the L / W switches (SC7, SC8); a frame opened from a match's history, in place of the menu under the cell (MT11); the lag on a competition's match card. Every rule is as it was: which special wins the rules allow, who may change a frame someone senior entered, `card_version`, the card's signatures following its content. No database change.
 
 ### 3.5 Hour bar (P1)
 
@@ -274,7 +289,7 @@ Team size at X vs X: the players card shows teams (picture, name, players grey u
 |---|---|---|
 | **The match** `/match/` | Match settings form (MT17) → the four tiles in the More card, each opening the competition's card; When → the date card; the notice under the stage and the messages at its foot → the message pill; Final score → two rows of squares; the match's facts → a Details-style card. Stays: the stage, the yellow pill, the lag rings, How to score, slide to undo, the folds | P6 |
 | **New Match** `/matches/new/` | No form page: the match page before it starts. Two empty places (a tap opens the add box), the four tiles, the date, Start. 1 v 1 / 2 v 2 is the Team size tile; doubles seats as ordered rows. The old address forwards | P6 |
-| **A team night's scorecard** `/leagues/card/` | Becomes the match page for teams (`competitions.md` §11.1): the two teams' banner; lineups as ordered rows, positions as squares, Lock on the yellow pill, the other side face down until both lock; Head to head / By session as an icon switch; sign and submit on the yellow pill as the singles end of a match; changelog folded, closed. **Session frames keep today's L / W input until P9.** The old address forwards | P6 |
+| **A team night's scorecard** `/leagues/card/` | Becomes the match page for teams (`competitions.md` §11.1): the two teams' banner; lineups as ordered rows, positions as squares, Lock on the yellow pill, the other side face down until both lock; Head to head / By session as an icon switch; sign and submit on the yellow pill as the singles end of a match; changelog folded, closed. Session frames are tap the winner (§3.4, P9). The old address forwards | P6 |
 | **My Matches** `/matches/` | Rows in their state's colour, no badges (ui-list 19), score large; All · Leagues · Tournaments · Singles as an icon switch | P8 |
 | **Leagues and tournaments lists** | One `/competitions/` (`competitions.md` §11.1): each a small banner (picture, name, season, date, venue, status colour, places as squares); filters → the racks as picture choices, status by colour, Singles / Teams switch; Run a league / tournament → a blank page | P8 |
 | **Follow page, my match** | One each for both; the league's follow page gets the night strip on its side; the tournament TV redrawn from the shared parts (**built 7 Dec ahead of P8**, at UV's asking: `/competition/tv/`, `docs/systems/competition.md`, "The TV page"; the old follow page still frames the old draw page, `&tv=1`). Layout as UV set 28 Nov to 2 Dec | P8 |
@@ -317,7 +332,7 @@ Ticked by each session with the date.
 | P6 | The match page, New Match, the team scorecard on the match page (§6) | 8 Dec |
 | P7 | Profile and Account card, venue, shop and pricing, staff (§6) | 8 Dec |
 | P8 | Lists, My Matches, follow and my-match pages, home and shell; the outstanding page emptied; a full sweep; §9 finished (§6, §8 coverage) | 8 Dec |
-| P9 | Tap the winner, after UV's notes (§3.4) | |
+| P9 | Tap the winner (§3.4): the part, its look as switches on `/sandbox/` (no notes given), and its three places | 8 Dec |
 
 ---
 
@@ -453,6 +468,13 @@ Locally: `match_done_id`, `match_doubles_id`, `card_match_id` in the seed.
 | P6 | The card's messages | **Seen again, not changed:** a refusal (a reserve rule, say) is still written on the line at the foot of the card, under every frame (STATUS §6). The message pill over the yellow pill would be its place; not in this chunk's rows, so left for your word |
 | P6 | Found while looking, and fixed | New Match's ordered rows stacked the handle, the person and the cross on three lines at 420 (the wrong row class); the More card's Walkover boxes sat three across on a wide screen and clipped the names (one column at every width now); the card had lost its way back to the league with the league's tabs (the league's name over its banner is the link) |
 | P8 | The strip over a match that names its league or tournament | Its link goes to `/competitions/` when the match has lost its competition, and to the competition's page otherwise. P8 did not redraw it (MT1 is in the row above) |
+| P9 | A team match once both lock › a session; Now and next; Your frames (locally `card_match_id`) | **The L and W switches are gone: a frame is tap the winner** (§3.4). A tap on a picture says who won; the cue ball beside each player is the lag (*Claude's:* a win with no lag outlines the cue balls in dashed yellow, for whoever may enter it, where L glowed blue for everybody); B&F, rB&F and GB are chips under the winner's side, only the ones the league allows and that fit who won the lag; a tap on the winner again clears the frame. What each tap saves, who may enter it and what it does to the signatures is the switches' own code (`frameTapped`), untouched. The reserve's list is laid over the name, as it was over the seat |
+| P9 | The same, a frame the other captain changed | Blue, as before, with the note under it. **The blue tick on the switch became a blue chip under the note**, "Accept the lag" or "Accept the result" (*Claude's*: the tick lived on the switch). It calls what the tick called |
+| P9 | The same, a player's picture on a frame you may enter | *Claude's:* it no longer opens that player's profile, because the picture is what is tapped for the win. On a frame you may not enter, and everywhere else on the card, it opens the profile as before. Choosing "the name" on the constant swaps the two |
+| P9 | `/match/?m=<a match>` › Frame history › any cell of a frame | **A frame opens on the pop-up card, and the menu under the cell is gone** (MT11). One card for the whole frame, whichever cell was tapped: tap the winner with who broke as the cue balls, the special wins that fit as chips, Abandoned a chip of its own; under it On the break (Dry, In, Scratch, Foul, None) and Back to the rule. Each tap is kept at once, as the menu's buttons were (`setCell`, untouched); the card stays up for a second correction. *Claude's:* no Save button; a second tap on the winner does not clear (a frame in the history has a winner or is abandoned; `clear: false` in `frameCardBody`, `scripts/match.js`) |
+| P9 | The frame's card, a break & finish tapped on a frame with nothing potted on the break | **Found, and now said:** the page has always made such a frame a plain win without a word (the rule is right: a B&F needs a ball potted on the break). The card says "A break & finish needs a ball potted on the break: set On the break to In, then tap it again." The question "Frame 3 can no longer be a break & finish" is on the card too, with its two answers |
+| P9 | A competition's match card › Lag (a tournament or a league night, before it is published) | The lag is a tap on a player's picture, where two buttons were. It can be changed to the other player, not cleared, as before. Not changed: `/sandbox/create/`'s own match card (made-up data) keeps its two buttons |
+| P9 | The three-way switch (`tdc-tri`: `tdc-controls.js`, `status.css`, `design.css`) | **For UV:** no page uses it any more. Left in place; say if it should go |
 
 ### 9.7 My Matches: `/matches/`
 
@@ -564,6 +586,8 @@ Made-up data; nothing on these pages is kept or wired.
 | P8 | `/sandbox/outstanding/` | **Emptied (§10).** Of its 164 sets, 116 came off (built into the product, or gone with the old pages), 32 moved to `/sandbox/kept/`, and **16 stay**, each still to be designed or built: SC7, SC8 and MT11 (tap the winner, P9); ST14 to ST18 (the owner's title and points tools, "later"); SC1, SC4, SC5, SC6, SC9, SC10, MT1 and MT10 (what P6 left for your word: the row "The card: what §10 names and this chunk did not build" above) |
 | P8 | `/sandbox/kept/` (linked at the foot of `/sandbox/`) | The 32 sets §10 marks "new look only": what each does stays, drawn as it is on its own page, no page card. *Claude's:* a page of their own and not the main sandbox page, because each is drawn with its own page's stylesheet (the match page's, the shop's, the install page's), which would restyle the create page's parts beside them. Say if you want them on `/sandbox/` itself |
 | P8 | `/sandbox/` › Match row; the two banners at its foot | P8's new part with a row in each state, and the way to the kept parts and the outstanding page |
+| P9 | `/sandbox/` › Tap the winner | **For UV: choose its look.** Three rows of chips (what is tapped, the special wins, clearing) redraw the three examples under them: a frame with a lag and special wins, a lag on its own, and a frame as somebody who may not change it sees it. The chips marked "live" are what the pages draw now. Tell me the three you want and the constant is changed in one line (`TDCWinner.LOOK`, `scripts/parts/winner.js`); *Claude's* default is the picture in a ring, chips under the frame, tap again to clear |
+| P9 | `/sandbox/outstanding/` | SC7, SC8 and MT11 came off: **13 stay** (ST14 to ST18, "later"; SC1, SC4, SC5, SC6, SC9, SC10, MT1 and MT10, for your word). SC4 and SC5 show frames, so their rows are drawn as the new part there |
 
 ### 9.14 The old addresses and the old pages' code
 
@@ -599,7 +623,11 @@ Made-up data; nothing on these pages is kept or wired.
 | P8 | The pool-table banner at 1280 (STATUS §1a TP1) | Seen in every chunk and not from this run: the banner logs NaN once it leaves the screen at 1280. The checks that meet it name it as the one error they allow |
 | P3 | The page checks on this Windows laptop | **Found and fixed in the tools:** they ran on the Mac only. `tools/page-check/lib.mjs` now starts `npx` and finds Chrome on Windows, serves a built site given with either slash, and clears Chrome's throwaway profile; `check.mjs` sets the browser to South African English, so dates read "14 Dec" on both machines. Eight empty `tdc-page-check-*` folders from before the fix are left in this laptop's Temp folder (I may not delete outside the repo) |
 | P8 | WebKit | **Not done, in any chunk:** this laptop has headless Chrome only, so nothing was looked at in WebKit (your iPhone's engine). Every page and card was looked at in Chrome at 420 and 1280, dark theme. The first thing for your own check on the phone |
-| P8 | Tap the winner (§3.4) | **Held for P9**, after your notes: the match card, the frame history and the team scorecard keep today's controls (SC7, SC8, MT11 on the outstanding page) |
+| P9 | Tap the winner (§3.4), how it was checked | `npm run check`; the database reset and its 3,010 tests (no migration); on the local copy at 420 and 1280: `sandbox-parts` (the live look and each variant), `match-team-night` (a session scored by both captains, a special win set and cleared, a change accepted), `match-singles` (a frame corrected from the history), `competition-nights` and `competition-run` (the lag on a match card), `sandbox-outstanding`, and `match-doubles`, `match-look`, `match-message`, `competition-look`, `sandbox-index` for what shares their code |
+| P9 | `/match/` and a team match, before and after (`tests.md`, "Before and after") | **A singles match is as it was:** `match-look`'s 18 pictures the same but one stray pixel on the stage at 420, `match-message`'s 14 pictures and the pill's 2,818 computed values the same (the frame history's menu is not in those pictures; it only shows once a cell is tapped). **A team match:** the lineups being set, the locked lineup with the other side face down and the signed-out page are the same picture at both widths (11 pictures); every picture that shows the frames differs, on purpose: the rows are the new part (the card about 10px a frame taller) and the story now ends 7 : 2 where it ended 9 : 0 |
+| P9 | The page checks themselves | **Found and fixed in the tools:** a check that lists a visitor twice (the team night's two captains take turns) wrote the second turn's pictures over the first's; the second turn's are now named `<visitor>-2-…`. The team night's check pressed a row it had found before a wait, which the card had redrawn meanwhile (nothing a finger can do); it finds the row again now. `seed.mjs` takes fixed names for a before and after (`PAGE_CHECK_STAMP`), and its card league has the three special wins on |
+| P9 | A save's dots on a team frame | *Claude's:* the part hands the page the control that was pressed, and the scorecard serves the save's dots on it at once (`frameTapped`'s `used`), where the site otherwise finds the pressed button a moment later. So they do not depend on the row outliving the card's re-read |
+| P9 | WebKit | **Not done**, as in every chunk: headless Chrome only, dark theme, plus each sandbox card in the light theme. Tap the winner is a touch part: a hold (one of the variants) and the tap on a picture are the first things to try on the phone |
 
 ---
 
@@ -607,7 +635,7 @@ Made-up data; nothing on these pages is kept or wired.
 
 "New look only": what it does stays; it moves to the new design (no page card, hard shadows, no glow) and onto `/sandbox/`. "done": the tournament page already replaced it; P8 takes it off the outstanding page.
 
-**What P8 did with them (8 Dec):** 116 sets came off (built into the product by P2 to P8, or gone with the old pages), the 32 marked "New look only" stand on `/sandbox/kept/` drawn as they are, and 16 stay on `/sandbox/outstanding/`: SC7, SC8 and MT11 (P9), ST14 to ST18 ("later"), and SC1, SC4, SC5, SC6, SC9, SC10, MT1 and MT10, which P6 left for UV's word (§9.6). The table below is the record of what each became, and is not kept up after the run.
+**What P8 did with them (8 Dec):** 116 sets came off (built into the product by P2 to P8, or gone with the old pages), the 32 marked "New look only" stand on `/sandbox/kept/` drawn as they are, and 16 stay on `/sandbox/outstanding/`: SC7, SC8 and MT11 (P9), ST14 to ST18 ("later"), and SC1, SC4, SC5, SC6, SC9, SC10, MT1 and MT10, which P6 left for UV's word (§9.6). P9 took SC7, SC8 and MT11 off (tap the winner), so 13 stay. The table below is the record of what each became, and is not kept up after the run.
 
 **Leagues**
 

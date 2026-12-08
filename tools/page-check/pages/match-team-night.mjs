@@ -10,12 +10,21 @@
 //               face down, a player moved by the handle's arrow key, Lock on
 //               the yellow pill. The home side stays face down.
 //   player      the home captain: the away side face down though it is locked
-//               (the blind exchange), Lock; both lineups open; every frame
-//               given on the sessions' W switches; Sign on the yellow pill.
+//               (the blind exchange), Lock; both lineups open; then the
+//               frames by tap the winner (new-ui.md §3.4, P9; parts/winner.js,
+//               where the L and W switches were): the first frame's lag on its
+//               cue ball, its winner by a tap on the picture, a special win
+//               set on its chip and cleared, the winner taken back and given
+//               again; then every frame but the third to the home side.
+//   player6     again: the third frame to the away side (the session scored
+//               by both captains), then the second, which the home captain
+//               entered, changed to the away side: the frame's line blue.
+//   player      again: "Changed by Player 06" and a blue chip to accept it;
+//               accepted; Sign on the yellow pill.
 //   director    runs the league: signs for the away side on the yellow pill;
 //               the card is agreed; Head to head / By session on the icon
 //               switch; the changelog folded.
-//   player2     plays for the home side: reads the finished card.
+//   player2     plays for the home side: reads the finished card, 7 : 2.
 //   player12    in neither team: reads it.
 //   signed out  is asked to sign in.
 // The page's own questions (Lock this lineup? Sign this card?) are answered yes.
@@ -47,19 +56,120 @@ const setting = (side) => `(async () => {
 	return box.querySelector('tr.lu-order-row').dataset.player !== first ? null : 'the arrow key did not move the player';
 })()`;
 const lockIt = `(() => { const b = document.getElementById('lock-btn'); if (!b.hidden) b.click(); return null; })()`;
-// Every frame without a result given to the home side, on its W switch
-const play = `(async () => {
+// Tap the winner on the scorecard: a frame of the sessions by its number, its
+// two sides (home at the left), their rings and cue balls, the chips under it
+const tw = `
 	${sleepJs}
-	const todo = () => { const seen = new Set(); return [...document.querySelectorAll('select[data-action=win][data-frame]')].filter((s) => !s.disabled && !s.value && !seen.has(s.dataset.frame) && seen.add(s.dataset.frame)); };
-	for (let i = 0; i < 40; i++) {
-		const next = todo()[0];
-		if (!next) break;
-		next.value = 'home';
-		next.dispatchEvent(new Event('change', { bubbles: true }));
-		await sleep(900);
+	const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (fn()) return true; await sleep(100); } return false; };
+	const fr = (no) => document.querySelector('#session-list .mg-tw[data-frame="' + no + '"]');
+	const frames = () => [...new Set([...document.querySelectorAll('#session-list .mg-tw[data-frame]')].map((x) => Number(x.dataset.frame)))].sort((a, b) => a - b);
+	const at = (side) => (side === 'home' ? 0 : 1);
+	const ring = (no, side) => fr(no).querySelectorAll('.mg-tw-side')[at(side)].querySelector('.mg-tw-ring');
+	const cue = (no, side) => fr(no).querySelectorAll('.mg-tw-cue')[at(side)];
+	const won = (no) => fr(no).dataset.value;
+	const lag = (no) => (cue(no, 'home').classList.contains('is-on') ? 'home' : cue(no, 'away').classList.contains('is-on') ? 'away' : '');
+	const chips = (no) => [...fr(no).querySelectorAll('.mg-tw-chips .mg-chip')];
+	const chip = (no, words) => chips(no).find((b) => b.textContent === words);
+	const chosen = (no) => chips(no).filter((b) => b.classList.contains('is-on')).map((b) => b.textContent).join(' ');
+	const open = () => frames().length > 0 && fr(frames()[0]).querySelector('button.mg-tw-ring:not(:disabled)') != null;   // the card can still be scored
+	// A tap, then the save and the card read again. Its session is opened first
+	// (a tap lands only on what is shown, and the save's dots go to what was
+	// tapped), and what is tapped is found again after that wait: the card may
+	// have been read and drawn again meanwhile, and a finger cannot press a row
+	// that is no longer on the page
+	const tap = async (find) => { const d = find().closest('details'); if (d && !d.open) { d.open = true; await sleep(450); } find().click(); await sleep(1100); };
+	const colour = (v) => { const p = document.createElement('span'); p.style.color = 'var(' + v + ')'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
+`;
+// The home captain's first frame: the lag, the winner, a special win set and cleared
+const firstFrame = `(async () => {
+	${tw}
+	if (document.querySelector('select[data-action=win], select[data-action=lag], .cs-toggles')) return 'the L and W switches are still drawn';
+	const all = frames();
+	if (all.length !== 9) return 'the sessions do not hold nine frames to tap: ' + all.length;
+	if (!open()) return null;   // signed on an earlier run
+	const n = all[0];
+	if (ring(n, 'home').tagName !== 'BUTTON' || fr(n).dataset.tap !== 'ring') return 'the picture in its ring is not what is tapped';
+	if (lag(n) !== 'home') { await tap(() => cue(n, 'home')); }
+	if (lag(n) !== 'home') return 'the lag did not go to the home side';
+	if (getComputedStyle(cue(n, 'home')).color !== colour('--color-warning')) return 'the lag\\'s cue ball is not yellow';
+	if (won(n) !== 'home') { await tap(() => ring(n, 'home')); }
+	if (won(n) !== 'home') return 'the frame did not go to the home side';
+	if (getComputedStyle(ring(n, 'home')).borderTopColor !== colour('--color-primary')) return 'the winner\\'s ring is not green';
+	if (chips(n).map((b) => b.textContent).join(' ') !== 'B&F GB') return 'the breaker who won is offered: ' + chips(n).map((b) => b.textContent).join(' ');
+	if (chosen(n)) { await tap(() => chip(n, chosen(n))); }
+	await tap(() => chip(n, 'B&F'));
+	if (chosen(n) !== 'B&F' || won(n) !== 'home') return 'the break and finish was not kept: ' + document.getElementById('page-status').textContent;
+	return null;
+})()`;
+const specialCleared = `(async () => {
+	${tw}
+	if (!open()) return null;
+	const n = frames()[0];
+	if (chosen(n) !== 'B&F') return 'no break and finish to clear';
+	// The lag moved to the other side: a break and finish no longer fits, so a plain win, and the other chip
+	await tap(() => cue(n, 'away'));
+	if (lag(n) !== 'away' || won(n) !== 'home' || chosen(n)) return 'the lag moved, and the frame is ' + won(n) + ' ' + chosen(n);
+	if (chips(n).map((b) => b.textContent).join(' ') !== 'rB&F') return 'with the away side breaking the home winner is offered: ' + chips(n).map((b) => b.textContent).join(' ');
+	await tap(() => chip(n, 'rB&F'));
+	if (chosen(n) !== 'rB&F') return 'the reverse break and finish was not kept';
+	await tap(() => chip(n, 'rB&F'));
+	if (chosen(n) || won(n) !== 'home') return 'the special win tapped again did not leave a plain win';
+	// The winner tapped again: no result, the lag kept; then given again
+	await tap(() => ring(n, 'home'));
+	if (won(n) !== '' || lag(n) !== 'away' || chips(n).length) return 'the winner tapped again did not clear the frame: ' + won(n);
+	await tap(() => cue(n, 'home'));
+	await tap(() => ring(n, 'home'));
+	return won(n) === 'home' && lag(n) === 'home' ? null : 'the frame was not given again';
+})()`;
+// Every frame without a result, but the third, given to the home side
+const playHome = `(async () => {
+	${tw}
+	if (!open()) return null;
+	const all = frames(), left = all[2];
+	for (const n of all) {
+		if (n === left || won(n)) continue;
+		if (ring(n, 'home').disabled) return 'frame ' + n + ' cannot be entered';
+		await tap(() => ring(n, 'home'));
+		if (won(n) !== 'home') return 'frame ' + n + ' did not go to the home side: ' + document.getElementById('page-status').textContent;
 	}
-	await sleep(1500);
-	return todo().length ? todo().length + ' frames still have no result' : null;
+	// A frame won with nobody down for the lag asks for it
+	const asks = all.find((n) => n !== left && n !== all[0] && won(n) && !lag(n));
+	if (asks && !cue(asks, 'home').classList.contains('is-asked')) return 'a frame won with no lag does not ask for it';
+	return null;
+})()`;
+// The away captain: the third frame, then the second (the home captain's) changed
+const playAway = `(async () => {
+	${tw}
+	if (!open()) return null;
+	const all = frames(), mine = all[2], theirs = all[1];
+	if (!won(mine)) { await tap(() => ring(mine, 'away')); }
+	if (won(mine) !== 'away') return 'the third frame did not go to the away side: ' + document.getElementById('page-status').textContent;
+	if (won(theirs) !== 'away') { await tap(() => ring(theirs, 'away')); await sleep(600); }
+	if (won(theirs) !== 'away') return 'the second frame was not changed: ' + document.getElementById('page-status').textContent;
+	if (!fr(theirs).classList.contains('is-edited')) return null;   // accepted on an earlier run
+	if (getComputedStyle(ring(theirs, 'away')).borderTopColor !== colour('--color-edited')) return 'a changed frame\\'s ring is not blue';
+	const note = fr(theirs).parentElement.querySelector('.cs-change-note');
+	if (!note || !/^Changed by /.test(note.textContent)) return 'nobody is named as changing it';
+	return note.querySelector('.cs-accept') ? 'whoever changed it is offered its own change to accept' : null;
+})()`;
+// The home captain accepts the change
+const accept = `(async () => {
+	${tw}
+	if (!open()) return null;
+	const theirs = frames()[1];
+	const row = () => fr(theirs).parentElement;
+	const chipIn = () => row().querySelector('.cs-change-note button.cs-accept');
+	if (!fr(theirs).classList.contains('is-edited')) return won(theirs) === 'away' ? null : 'the second frame is not the away side\\'s';
+	if (!chipIn() || chipIn().textContent !== 'Accept the result') return 'no chip to accept the change: ' + (row().querySelector('.cs-change-note') || {}).textContent;
+	if (!/^Changed by Player 06/.test(row().querySelector('.cs-change-note').textContent)) return 'the note does not say who changed it: ' + row().querySelector('.cs-change-note').textContent;
+	if (getComputedStyle(chipIn()).color !== colour('--color-edited')) return 'the chip is not blue';
+	await tap(() => chipIn());
+	if (!(await until(() => !fr(theirs).classList.contains('is-edited') && !row().querySelector('.cs-change-note')))) return 'accepted, the blue line or the note stays: ' + document.getElementById('page-status').textContent;
+	return won(theirs) === 'away' ? null : 'accepting changed the frame';
+})()`;
+const counted = `(() => {
+	const h = document.getElementById('sum-home-score').textContent, a = document.getElementById('sum-away-score').textContent;
+	return h === '7' && a === '2' ? null : 'the score says ' + h + ' : ' + a;
 })()`;
 const sign = (side) => `(() => { const b = document.getElementById('sign-${side}'); if (b.hidden) return null; if (document.getElementById('tc-foot').hidden || !b.closest('.tc-pill')) return 'Sign is not on the yellow pill'; b.click(); return null; })()`;
 const reads = [
@@ -67,14 +177,16 @@ const reads = [
 	{ name: 'the card read by somebody who cannot change it', eval: `(() => {
 		if (!document.getElementById('tc-foot').hidden) return 'the yellow pill is offered';
 		if (document.getElementById('sign-panel').hidden) return 'the result is not shown';
-		return document.getElementById('sum-home-score').textContent === '9' ? null : 'the home score says ' + document.getElementById('sum-home-score').textContent;
+		if (document.querySelector('#session-list button.mg-tw-ring, #session-list .mg-tw-chips .mg-chip, .cs-accept')) return 'a frame can be tapped';
+		const h = document.getElementById('sum-home-score').textContent, a = document.getElementById('sum-away-score').textContent;
+		return h === '7' && a === '2' ? null : 'the score says ' + h + ' : ' + a;
 	})()`, wait: 600, shot: 'full' }
 ];
 
 export default {
 	db: 'local',
 	dialogs: true,
-	as: ['player6', 'player', 'director', 'player2', 'player12', 'signed-out'],
+	as: ['player6', 'player', 'player6', 'player', 'director', 'player2', 'player12', 'signed-out'],
 	path: (seed, visitor) => (visitor === 'player6' ? '/leagues/card/?m=' : '/match/?m=') + seed.card_match_id,
 	ready: '!document.getElementById("match-notice").hidden || (!document.getElementById("team-card").hidden && (!document.getElementById("lineups").hidden || !document.getElementById("sign-panel").hidden))',
 	steps: (seed, visitor) => {
@@ -89,7 +201,9 @@ export default {
 				if (document.getElementById('lineups').hidden) return null;   // the home side locked too, on an earlier run
 				const home = document.querySelector('.lu-team[data-side=home]');
 				return home.classList.contains('is-facedown') ? null : 'the home side is not face down';
-			})()`, shot: 'full' }
+			})()`, shot: 'full' },
+			// The second visit, once both lineups are in and the home captain has scored
+			{ name: 'the away captain: the third frame, and the second changed', eval: `document.getElementById('lineups').hidden ? ${playAway} : null`, wait: 600, shot: 'full' }
 		];
 		if (visitor === 'player') return [
 			onCard,
@@ -102,13 +216,17 @@ export default {
 			{ name: 'the home lineup being set', eval: setting('home'), shot: 'full' },
 			{ name: 'Lock on the yellow pill', eval: lockIt, wait: 3000 },
 			{ name: 'both lineups open', eval: `document.getElementById('lineups').hidden && !document.getElementById('sign-panel').hidden ? null : 'the lineups did not give way to the scorecard'`, shot: 'full' },
-			{ name: 'every frame to the home side', eval: play, wait: 800 },
-			{ name: 'the score counted', eval: `document.getElementById('sum-home-score').textContent === '9' ? null : 'the home score says ' + document.getElementById('sum-home-score').textContent`, shot: 'full' },
-			{ name: 'Sign on the yellow pill', eval: sign('home'), wait: 2500 },
-			{ name: 'signed for home', eval: `document.getElementById('sign-home').hidden ? null : 'Sign for home is still offered'`, shot: 'full' }
+			{ name: 'the first frame: the lag, the winner, a break and finish', eval: firstFrame, wait: 400, shot: { of: '#session-list' } },
+			{ name: 'the special win cleared, the winner taken back and given again', eval: specialCleared, wait: 400 },
+			{ name: 'every frame but the third to the home side', eval: playHome, wait: 800, shot: 'full' },
+			// The second visit, once the away captain has scored: the change accepted, then signed
+			{ name: 'the away captain’s change accepted on its blue chip', eval: `(() => { const left = [...document.querySelectorAll('#session-list .mg-tw[data-frame]')].some((x) => !x.dataset.value); return left ? null : ${accept}; })()`, wait: 600, shot: { of: '#session-list' } },
+			{ name: 'Sign on the yellow pill, once every frame is in', eval: `(() => { const left = [...document.querySelectorAll('#session-list .mg-tw[data-frame]')].some((x) => !x.dataset.value); return left ? null : ${sign('home')}; })()`, wait: 2500 },
+			{ name: 'signed for home, or a frame still to come', eval: `(() => { const left = [...document.querySelectorAll('#session-list .mg-tw[data-frame]')].some((x) => !x.dataset.value); return left || document.getElementById('sign-home').hidden ? null : 'Sign for home is still offered'; })()`, shot: 'full' }
 		];
 		if (visitor === 'director') return [
 			onCard,
+			{ name: 'the score counted', eval: counted },
 			{ name: 'the director signs for away', eval: sign('away'), wait: 2500 },
 			{ name: 'the card agreed', eval: `(() => {
 				if (!document.getElementById('sign-away').hidden || !document.getElementById('sign-home').hidden) return 'a signature is still offered';

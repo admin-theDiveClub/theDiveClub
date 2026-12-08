@@ -1698,22 +1698,14 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 .cs-session[open]:not(.is-closing) > summary .cs-fold { display: none; }
 .cs-title-score { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--card-score, var(--text-muted)); text-shadow: var(--card-score-glow, none); }
 .cs-session[open]:not(.is-closing) > summary .cs-title-score { display: none; }
-/* The one place the switches are smaller than a field: a frame has two, a night
- * many frames, and the players' names need the row. The knob is three to the
- * track, and the totals below reckon from the same height. */
-.cs-grid,
-.cs-grid .tdc-tri {
-	--tri-width: 6.25rem;
-	--tri-height: 2.4rem;
-	--nm-knob: 1.9rem;
-}
-/* The middle column is the switch's own width (UV, 19 Nov: the L and W
- * letters went inside the track), plus, on every frame, the room W takes
- * fully open with the special wins this league has on (UV, 19 Nov: "reserve
- * always"), so nothing moves or re-wraps when W opens. --cs-specials is the
- * most stops W can gain on one side (league-card.js, on the body); W's box
- * is balanced either side of its middle, so twice that many steps. */
-.cs-grid { --cs-mid: calc(var(--tri-width) + var(--cs-specials, 0) * (var(--tri-width) - var(--tri-height))); }
+/* A frame is tap the winner across the whole row (8 Dec; league-card.js,
+ * frameTap; parts/winner.js, parts.css .mg-tw), where two players' cells stood
+ * either side of the L and W switches until then: its own three columns are
+ * the row's, the middle (--cs-mid) the two cue balls for the lag, a total
+ * under each. */
+.cs-grid { --cs-mid: 5rem; --tw-mid: var(--cs-mid); }
+.cs-row > .mg-tw { grid-column: 1 / -1; column-gap: var(--cs-gap, var(--space-2)); }
+.cs-row > .mg-tw .mg-tw-mid { justify-content: space-around; }
 .cs-row {
 	display: grid;
 	--cs-gap: var(--space-2);   /* also read by the heading row's padding */
@@ -1742,8 +1734,8 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
  * is the right; the name in it left to right). Once it runs, it runs from
  * the left as every running name does. */
 /* Under a frame with an open discrepancy (UV, 25 Nov; league-card.js,
- * changeNote): who changed it and, for whoever has the tick, how to accept.
- * Across the whole row, in the discrepancy's blue. */
+ * changeNote): who changed it and, for whoever may accept it, a chip for
+ * each thing changed. Across the whole row, in the discrepancy's blue. */
 .cs-change-note {
 	grid-column: 1 / -1;
 	margin: 0;
@@ -1751,6 +1743,9 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 	font-size: 0.8rem;
 	color: var(--color-edited);
 }
+/* Whoever may accept it: a blue chip for each thing changed (changeNote) */
+.cs-accepts { display: flex; margin-top: var(--space-1); }
+:is(.tdc-card, .cc) button.mg-chip.cs-accept { border-color: var(--color-edited); color: var(--color-edited); }
 .cs-row.cs-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .cs-head .cs-team { display: flex; justify-content: safe center; }
 .cs-head .cs-home { grid-column: 1; padding-right: calc((var(--cs-mid) + var(--cs-gap)) / 2); }
@@ -1758,86 +1753,23 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 .cs-head .cs-team > .lj-run { flex: none; direction: ltr; }
 .cs-head .cs-team.is-long { direction: ltr; padding-left: 0; padding-right: 0; }
 
-.cs-player { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; align-items: center; text-align: center; }
-.cs-player.is-won .card-person-name { color: var(--color-primary); font-weight: 700; }
 .cs-sub { font-size: 0.85rem; color: var(--text-muted); }
 .cs-empty { color: var(--text-muted); font-style: italic; }
 
-/* A seat: the player, and a Reserve badge when it is not the position's
- * own player. Where a reserve can go in, the seat is the way in: the
- * picker lies invisibly over it, so a tap opens the phone's own list. */
-.cs-seat {
-	position: relative;
-	display: inline-flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-1) var(--space-2);
-	max-width: 100%;
-	border-radius: var(--radius-pill);
-}
-.cs-player.cs-home .cs-seat,
-.cs-player.cs-home .card-person { flex-direction: row-reverse; }
-/* The name and its position in one box, the position centred under the name
- * (UV, 17 Nov; it was under the picture and name together, at the side's
- * end). The name keeps its side's alignment. */
-.cs-namebox { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1); min-width: 0; }
-.cs-namebox > .cs-sub { align-self: center; text-align: center; }
-/* A name on two lines is centred, on every screen (UV, 17 Nov; on a phone
- * only since 12 Nov): the scorecard's players and the head to head's player
- * column. A name on one line is as wide as its box, so it does not move. */
-.cs-player .card-person-name,
-.cs-player .cs-empty,
+/* A name on two lines is centred (UV, 17 Nov): the head to head's player
+ * column. */
 .h2h-row .card-person-name { text-align: center; }
-.cs-seat.is-pickable { padding: 2px var(--space-2) 2px 2px; cursor: pointer; transition: background-color 0.2s ease; }
-.cs-player.cs-home .cs-seat.is-pickable { padding: 2px 2px 2px var(--space-2); }
-.cs-seat.is-pickable:hover { background: var(--hover-wash); }
-.cs-seat.is-pickable:focus-within { outline: 2px solid var(--nm-light-colour); outline-offset: 2px; }
-.cs-seat.is-pickable .card-person-name,
-.cs-seat.is-pickable .cs-empty { text-decoration: underline dotted; text-underline-offset: 3px; }
-.tdc-card .cs-seat > select.cs-reserve {
-	position: absolute;
-	inset: 0;
-	width: 100%;
-	min-height: 0;
-	height: 100%;
-	margin: 0;
-	padding: 0;
-	opacity: 0;
-	cursor: pointer;
-	font-size: 16px;
-	box-shadow: none;
-}
 .tdc-card .cs-badge {
 	padding: 0.05rem 0.4rem;
 	color: var(--color-warning);
 }
-/* The picture above the name on every screen (UV, 19 Nov; on a phone only
- * until then), so the name has the column. */
-.cs-seat,
-.cs-player.cs-home .cs-seat { flex-direction: column; }
-.cs-player .card-person,
-.cs-player.cs-home .card-person { flex-direction: column; gap: var(--space-1); }
-.cs-seat.is-pickable,
-.cs-player.cs-home .cs-seat.is-pickable { padding: var(--space-1); border-radius: var(--radius-md); }
-
-/* L over W in the middle: home at the left end, nobody in the middle, away
- * at the right, the letter inside the track at each end (UV, 19 Nov; it sat
- * outside until then). Under them, once the lag is in, a switch per special
- * win the league has on. */
-.cs-toggles { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
-.cs-tog { display: flex; align-items: center; }
-
 /* The totals, either side of the middle, under each team's end. */
 .cs-total { border-bottom: none; }
 .cs-tots {
 	grid-column: 2;
 	display: flex;
 	justify-content: space-between;
-	/* Each total centred under L's end knob: L is centred in the column, so
-	 * its ends are half the room W is given beyond L in from the column's
-	 * edges, then half the track's height, less half a total's width. A
-	 * margin, as it can come out a little below zero. */
-	margin: 0 calc((var(--cs-mid) - var(--tri-width)) / 2 + var(--tri-height) / 2 - 1.25rem);
+	/* Each total under its side's cue ball: two of them fill the middle */
 }
 .cs-tot { display: flex; flex-direction: column; align-items: center; width: 2.5rem; }
 .cs-tot-label { font-size: 0.85rem; color: var(--text-muted); }
@@ -1850,18 +1782,16 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 .cs-tot-value.is-loser { color: var(--text-muted); text-shadow: none; }
 
 /* A small phone keeps every frame on one row, the names either side of the
- * switches (UV, 12 Nov: a name wraps over its words rather than the switches
- * dropping under the names, as they did until then). The switches a little
- * smaller to leave the names their room; a name breaks inside a word only
- * when that word alone is too wide. */
+ * middle (UV, 12 Nov: a name wraps over its words rather than the middle
+ * dropping under the names). The names a little smaller for their room; a
+ * name breaks inside a word only when that word alone is too wide. */
 @media (max-width: 24rem) {
-	.cs-grid,
-	.cs-grid .tdc-tri,
-	.qv-list,
-	.qv-list .tdc-tri { --tri-width: 5.25rem; --tri-height: 2.2rem; --nm-knob: 1.7rem; }
+	.cs-grid, .qv-list { --cs-mid: 4.5rem; }
+	.cs-tot { width: 2.25rem; }
 	.cs-row { --cs-gap: var(--space-1); }
-	.cs-player .card-person-name { font-size: 0.9rem; }
-	.cs-sub { font-size: 0.75rem; }
+	.cs-row .mg-tw { --tw-ring: 2.75rem; }
+	.cs-row .mg-tw-name { font-size: 0.9rem; }
+	.cs-row .mg-tw-sub { font-size: 0.75rem; }
 	.qv-pill { padding-left: var(--space-2); padding-right: var(--space-2); }
 	.cj-mid .jumbo-status { white-space: normal; text-align: center; }
 }
@@ -2511,9 +2441,7 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
  * card is in. */
 .qv-list { max-width: 40rem; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-3); }
 .qv-group { display: contents; }
-.qv-list,
-.qv-list .tdc-tri { --tri-width: 6.25rem; --tri-height: 2.4rem; --nm-knob: 1.9rem; }
-.qv-list { --cs-mid: calc(var(--tri-width) + var(--cs-specials, 0) * (var(--tri-width) - var(--tri-height))); }   /* as .cs-grid's */
+.qv-list { --cs-mid: 5rem; --tw-mid: var(--cs-mid); }   /* as .cs-grid's */
 .qv-pill {
 	padding: var(--space-2) var(--space-3) var(--space-1);
 	border-radius: var(--nm-field-radius);

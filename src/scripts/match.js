@@ -103,8 +103,6 @@
 		banner: el('mv-banner'), bannerName: el('mv-banner-name'), bannerRound: el('mv-banner-round'),
 		notice: el('match-notice'),
 		cardPanel: el('card-panel'), cardBody: el('card-body'),
-		cellMenu: el('cell-menu'), cellMenuQ: el('cell-menu-q'),
-		cellMenuRow: el('cell-menu-row'), cellMenuHint: el('cell-menu-hint'),
 		matchPage: el('match-page'), resultView: el('result-view'),
 		resultScore: el('result-score'), resultLine: el('result-line'),
 		resultLabel: el('result-label'),
@@ -415,7 +413,7 @@
 	const WRITE_ACTS = new Set([
 		'breakside', 'result', 'more', 'walkover', 'abandon',
 		'changetable', 'settable', 'pick', 'pickplayer',
-		'editside', 'editbreak', 'editcell', 'setcell'
+		'editside', 'editbreak', 'editcell'
 	]);
 
 	// Scorecard actions are not frame edits. A player answers a card they are
@@ -2180,8 +2178,8 @@
 	}
 
 	function renderHistory() {
-		// The cells are about to be replaced, so an anchor into them is stale.
-		if (cellMenuOpen) closeCellMenu();
+		// A frame's card that is up follows the frames (drawFrameCard)
+		drawFrameCard();
 		const n = MATCH.frames.length;
 		els.undoRow.hidden = undoRowHidden();
 		els.undoSlide.dataset.label = n ? `Slide to undo frame ${n}` : 'Slide to undo the last frame';
@@ -2335,64 +2333,152 @@
 
 	const frameByNo = (no) => MATCH.frames.find((x) => x.no === Number(no));
 
-	// Portrait: tapping a side's cell says that side won, and offers only the
-	// results that fit who broke.
-	function editSide(no, side, anchor) {
+	// ─────────────────────────────────────────────────────────────────
+	// A frame's card (new-ui.md §3.4, tap the winner; 8 Dec)
+	//
+	// A tap on any cell of a frame in the history opens that frame on the
+	// pop-up card (parts/card.js), where a menu hung under the cell until
+	// then: tap the winner (parts/winner.js) with the two sides, a tap on a
+	// picture who won it, the cue ball by each who broke it, the special wins
+	// that fit who broke as chips under the winner (resultsFor, as the menu
+	// offered them), Abandoned a chip of its own; under it what happened on
+	// the break, and the way back to the break rule. Every tap is setCell, as
+	// the menu's buttons were, kept at once; the card stays up and is drawn
+	// again from what the page holds (renderHistory), so a second correction
+	// to the frame needs no second tap on the table.
+	// ─────────────────────────────────────────────────────────────────
+	let frameCardNo = null;       // the frame whose card is up
+	let frameCardAsk = null;      // { field, value, lost }: the question on it (confirmCellChange)
+	let frameCardWatched = false;
+	const frameCardUp = () => frameCardNo !== null && TDCCard.dlg && TDCCard.dlg.open && !!TDCCard.els.body.querySelector('.mv-frame-card');
+
+	function openFrameCard(no) {
 		const f = frameByNo(no);
 		if (!f) { TDC.error(AREA, 'no frame numbered ' + no, null, els.stageStatus); return; }
-		openCellMenu(anchor, `Frame ${f.no} — ${MATCH[side].name}`, [
-			...resultsFor(side, f.break_side).map((ev) =>
-				mbtn(RESULT_EVENT[ev], f.winner_side === side && f.result_event === ev && f.status === 'complete' ? 'on' : '',
-					{ act: 'setcell', field: 'result', no, value: side + ':' + ev })),
-			mbtn('Abandoned', f.status === 'abandoned' ? 'on' : '', { act: 'setcell', field: 'result', no, value: 'abandoned' })
-		], 'Only the results that fit who broke are offered.');
-	}
-
-	// Portrait: the middle cell covers both break fields.
-	function editBreak(no, anchor) {
-		const f = frameByNo(no);
-		if (!f) { TDC.error(AREA, 'no frame numbered ' + no, null, els.stageStatus); return; }
-		cellAnchor = anchor;
-		openCellMenu(anchor, `Frame ${f.no} — the break`, [
-			mbtn('Who broke', '', { act: 'editcell', field: 'break_side', no }),
-			mbtn('Break event', '', { act: 'editcell', field: 'break_outcome', no })
-		], 'Who broke, and what happened.');
-	}
-
-	function editCell(field, no, anchor) {
-		const f = frameByNo(no);
-		if (!f) { TDC.error(AREA, 'no frame numbered ' + no, null, els.stageStatus); return; }
-		if (anchor) cellAnchor = anchor;
-
-		if (field === 'break_side') {
-			openCellMenu(cellAnchor, `Frame ${f.no} — who broke?`, [
-				mbtn(MATCH.home.name, f.break_side === 'home' ? 'on' : '', { act: 'setcell', field, no, value: 'home' }),
-				mbtn(MATCH.away.name, f.break_side === 'away' ? 'on' : '', { act: 'setcell', field, no, value: 'away' }),
-				mbtn('Back to the rule', '', { act: 'setcell', field, no, value: 'auto' }, !f.break_side_manual)
-			], f.break_side_manual
-				? 'Set by hand, so the break rule leaves it alone.'
-				: `Currently derived from "${BREAK_DETERMINATION[MATCH.rules.break_determination]}". Changing it here fixes it in place.`);
-		} else if (field === 'break_outcome') {
-			openCellMenu(cellAnchor, `Frame ${f.no} — on the break`, [
-				...Object.entries(BREAK_OUTCOME).map(([v, label]) =>
-					mbtn(label, f.break_outcome === v ? 'on' : '', { act: 'setcell', field, no, value: v })),
-				mbtn('None', f.break_outcome === null ? 'on' : '', { act: 'setcell', field, no, value: 'none' })
-			], 'Scratch is the cue ball pocketed. Foul is anything else.');
-		} else if (field === 'result') {
-			const buttons = [];
-			for (const side of ['home', 'away']) {
-				for (const ev of resultsFor(side, f.break_side)) {
-					const on = f.winner_side === side && f.result_event === ev && f.status === 'complete';
-					buttons.push(mbtn(`${SIDE_TAG[side]} — ${RESULT_EVENT[ev]}`, on ? 'on' : '',
-						{ act: 'setcell', field: 'result', no, value: side + ':' + ev }));
-				}
-			}
-			buttons.push(mbtn('Abandoned', f.status === 'abandoned' ? 'on' : '', { act: 'setcell', field: 'result', no, value: 'abandoned' }));
-			openCellMenu(cellAnchor, `Frame ${f.no} — who won, and how`, buttons,
-				'Only the results that fit who broke are offered.');
-		} else {
-			TDC.error(AREA, 'unknown history field: ' + field);
+		frameCardNo = f.no;
+		frameCardAsk = null;
+		TDCCard.area = AREA;
+		TDCCard.open('Frame ' + f.no, frameCardBody(f), null);
+		if (!frameCardWatched) {
+			frameCardWatched = true;
+			TDCCard.dlg.addEventListener('close', () => { frameCardNo = null; frameCardAsk = null; });
+			// What the stage says while the card is up (a correction kept, or
+			// why it was not) is said on the card too, which lies over it
+			new MutationObserver(() => {
+				if (!frameCardUp() || !els.stageStatus.textContent) return;   // a line cleared on the stage leaves the card's own
+				const line = TDCCard.els.status;
+				if (line.textContent !== els.stageStatus.textContent) line.textContent = els.stageStatus.textContent;
+				if (line.className !== els.stageStatus.className) line.className = els.stageStatus.className;
+			}).observe(els.stageStatus, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
 		}
+	}
+	// The card drawn again in place (renderHistory: after a correction, a
+	// re-read, a change from another phone); put away if its frame is gone
+	function drawFrameCard() {
+		if (frameCardNo === null) return;
+		if (!frameCardUp()) { frameCardNo = null; frameCardAsk = null; return; }
+		const f = frameByNo(frameCardNo);
+		if (!f) { TDCCard.close(); return; }
+		TDCCard.swap(frameCardBody(f));
+	}
+	// A side's picture for its ring: the player's, or a pair's two
+	function framePic(side) {
+		const players = (MATCH[side].players || []).map(player);
+		if (!players.length) return null;
+		if (players.length === 1) return whoPic(players[0]);
+		const pair = div('mv-frame-pair');
+		pair.append(...players.slice(0, 2).map(whoPic));
+		return pair;
+	}
+	function frameCardBody(f) {
+		const body = div('mv-frame-card');
+		const no = f.no;
+		// A correction, as onClick guards its own: not by a watcher, and not
+		// offline (corrections re-derive everything after them, so they wait
+		// for a connection)
+		const edit = (field, value, confirmed) => {
+			if (!canEdit) { TDC.status(TDCCard.els.status, 'Only the players and venue staff can score this match.', ''); drawFrameCard(); return; }
+			if (liveMatchId && isOffline()) { TDCCard.close(); blockedOffline('Correcting an earlier frame'); return; }
+			TDC.status(TDCCard.els.status, '', '');
+			setCell(field, no, value, !!confirmed);
+			// A special win the frame could not keep (recomputeBreaks made it a
+			// win): said here, or the chip would only seem not to take
+			const ev = field === 'result' ? String(value).split(':')[1] : null;
+			const now = frameByNo(no);
+			if (ev && ev !== 'win' && now && now.status === 'complete' && now.result_event === 'win') {
+				TDC.status(TDCCard.els.status, (ev === 'reverse_break_and_finish' ? 'A ' + RESULT_EVENT[ev] + ' goes to the side that did not break.'
+					: 'A ' + RESULT_EVENT[ev].toLowerCase() + ' needs a ball potted on the break: set On the break to In, then tap it again.'), '');
+			}
+		};
+		const button = (cls, words, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = words; b.addEventListener('click', fn); return b; };
+		const hint = (words) => { const p = document.createElement('p'); p.className = 'hint mv-frame-hint'; p.textContent = words; return p; };
+
+		// Asked rather than done quietly (setCell): the correction would cost
+		// the frame its special win
+		if (frameCardAsk) {
+			const { field, value, lost } = frameCardAsk;
+			const name = RESULT_EVENT[lost.event].toLowerCase();
+			const q = document.createElement('p');
+			q.className = 'mv-frame-q';
+			q.textContent = `Frame ${no} can no longer be a ${name}`;
+			const row = div('mv-frame-row');
+			row.append(
+				button('btn btn-primary btn-sm', `Record it as a ${RESULT_EVENT.win.toLowerCase()}`, () => edit(field, value, true)),
+				button('btn btn-secondary btn-sm', 'Leave it as it is', () => { frameCardAsk = null; drawFrameCard(); }));
+			body.append(q, hint(`A ${name} ${lost.because}. The frame still counts to the same player either way.`), row);
+			return body;
+		}
+
+		const tracked = !!MATCH.rules.track_breaks;
+		const done = f.status === 'complete';
+		const chipWords = (ev) => RESULT_SHORT[ev] || RESULT_EVENT[ev];
+		const part = TDCWinner.frame({
+			label: 'Frame ' + no,
+			sides: ['home', 'away'].map((side) => ({ key: side, name: MATCH[side].name, pic: framePic(side) })),
+			value: done ? f.winner_side : null,
+			special: done && f.result_event && f.result_event !== 'win' ? f.result_event : null,
+			words: RESULT_SHORT,
+			// Only the results that fit who broke are offered
+			specials: (side) => resultsFor(side, f.break_side).filter((ev) => ev !== 'win').map((ev) => ({ key: ev, words: chipWords(ev), said: RESULT_EVENT[ev] })),
+			extras: [{ key: 'abandoned', words: 'Abandoned', on: f.status === 'abandoned' }],
+			onExtra: () => edit('result', 'abandoned'),
+			said: (name) => name + ' won frame ' + no,
+			// A frame in the history has a winner or is abandoned, never neither:
+			// a second tap on the winner changes nothing (Claude's; new-ui.md §9.6)
+			clear: false,
+			onRefuse: () => TDC.status(TDCCard.els.status, 'Tap the other player to change who won, or Abandoned if nobody did.', ''),
+			lag: tracked ? {
+				value: f.break_side || null, clear: false, said: (name) => name + ' broke frame ' + no,
+				onChange: (side) => edit('break_side', side),
+				onRefuse: () => TDC.status(TDCCard.els.status, 'Tap the other cue ball to change who broke.', '')
+			} : null,
+			onChange: (side, ev) => edit('result', side + ':' + (ev || 'win'))
+		});
+		body.append(part.el);
+		if (!tracked) { body.append(hint('Tap who won the frame.')); return body; }
+		body.append(hint('Tap who won the frame; the cue ball is who broke. Only the results that fit who broke are offered.'));
+
+		const label = (words) => { const p = document.createElement('p'); p.className = 'mg-mc-label'; p.textContent = words; return p; };
+		const chips = (said) => { const box = div('mg-chips mv-frame-chips'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', said); return box; };
+		const chip = (words, on, fn, off) => {
+			const b = button('mg-chip' + (on ? ' is-on' : ''), words, fn);
+			b.setAttribute('aria-pressed', on ? 'true' : 'false');
+			b.disabled = !!off;
+			return b;
+		};
+		// What happened on the break
+		const outcome = chips('On the break');
+		outcome.append(
+			...Object.entries(BREAK_OUTCOME).map(([v, words]) => chip(words, f.break_outcome === v, () => edit('break_outcome', v))),
+			chip('None', f.break_outcome === null, () => edit('break_outcome', 'none')));
+		body.append(label('On the break'), outcome, hint('Scratch is the cue ball pocketed. Foul is anything else.'));
+		// Who broke, set by hand or by the rule
+		const rule = chips('Who broke');
+		rule.append(chip('Back to the rule', false, () => edit('break_side', 'auto'), !f.break_side_manual));
+		body.append(label('Who broke'), rule, hint(f.break_side_manual
+			? 'Set by hand, so the break rule leaves it alone.'
+			: `Currently derived from "${BREAK_DETERMINATION[MATCH.rules.break_determination]}". Changing it here fixes it in place.`));
+		return body;
 	}
 
 	// Would this correction stop the frame's result from being possible?
@@ -2439,13 +2525,11 @@
 		return null;
 	}
 
+	// Asked on the frame's card (frameCardBody draws it)
 	function confirmCellChange(field, no, value, lost) {
-		const name = RESULT_EVENT[lost.event].toLowerCase();
-		openCellMenu(cellAnchor, `Frame ${no} can no longer be a ${name}`, [
-			mbtn(`Record it as a ${RESULT_EVENT.win.toLowerCase()}`, 'result',
-				{ act: 'setcell', field, no, value, confirmed: '1' }),
-			mbtn('Leave it as it is', '', { act: 'closecellmenu' })
-		], `A ${name} ${lost.because}. The frame still counts to the same player either way.`);
+		frameCardAsk = { field, value, lost };
+		if (frameCardNo !== no) openFrameCard(no);
+		else drawFrameCard();
 	}
 
 	function setCell(field, no, value, confirmed) {
@@ -2484,7 +2568,7 @@
 		const changed = recomputeBreaks()
 			.filter((line) => !(confirmed && line.startsWith(`Frame ${no}:`)));
 		draft = newDraft();
-		closeCellMenu();
+		frameCardAsk = null;
 		renderAll();
 
 		const done = changed.length
@@ -2495,53 +2579,6 @@
 		// one is sent; reading back is what brings the rest into line.
 		if (liveMatchId) persistFrame(no, done);
 		else TDC.status(els.stageStatus, done, changed.length ? '' : 'success');
-	}
-
-	// ─────────────────────────────────────────────────────────────────
-	// The history cell menu
-	//
-	// Corrections are made in the table, so the choices belong at the cell
-	// being corrected. The stage overlay is still right for the questions the
-	// stage asks — who won the lag, who is playing — but using it here put the
-	// answer a screen away from the question.
-	// ─────────────────────────────────────────────────────────────────
-
-	let cellMenuOpen = false;
-	let cellAnchor = null;      // the cell the menu belongs to
-
-	function openCellMenu(anchor, question, buttons, hint) {
-		els.cellMenuQ.textContent = question;
-		els.cellMenuHint.textContent = hint || '';
-		els.cellMenuHint.hidden = !hint;
-		els.cellMenuRow.replaceChildren(...buttons);
-		els.cellMenu.hidden = false;
-		cellMenuOpen = true;
-
-		if (!anchor) return;
-
-		// Positioned against the page, under the cell, and nudged back inside
-		// the window if the cell is near an edge.
-		const cell = anchor.getBoundingClientRect();
-		const host = els.cellMenu.offsetParent || document.body;
-		const base = host.getBoundingClientRect();
-		const menu = els.cellMenu.getBoundingClientRect();
-
-		let left = cell.left - base.left + (cell.width / 2) - (menu.width / 2);
-		left = Math.max(8, Math.min(left, base.width - menu.width - 8));
-
-		let top = cell.bottom - base.top + 6;
-		// No room below? Put it above the cell instead.
-		if (cell.bottom + menu.height + 12 > window.innerHeight && cell.top > menu.height) {
-			top = cell.top - base.top - menu.height - 6;
-		}
-
-		els.cellMenu.style.left = left + 'px';
-		els.cellMenu.style.top = top + 'px';
-	}
-
-	function closeCellMenu() {
-		els.cellMenu.hidden = true;
-		cellMenuOpen = false;
 	}
 
 	// ─────────────────────────────────────────────────────────────────
@@ -3308,7 +3345,7 @@
 		// Corrections to earlier frames re-derive everything after them, so they
 		// wait for a connection. Recording new frames does not, and carries on.
 		if (liveMatchId && isOffline()
-			&& ['editside', 'editbreak', 'editcell', 'setcell'].includes(act)) {
+			&& ['editside', 'editbreak', 'editcell'].includes(act)) {
 			closeOverlay();
 			blockedOffline('Correcting an earlier frame');
 			return;
@@ -3382,9 +3419,6 @@
 			}
 			case 'closeoverlay':
 				closeOverlay();
-				return;
-			case 'closecellmenu':
-				closeCellMenu();
 				return;
 
 			case 'refreshnow':
@@ -3463,19 +3497,13 @@
 				return;
 
 			// ── Frame history ────────────────────────────────────────
+			// Any cell of a frame opens that frame's card (openFrameCard).
+			// Number(), because a data attribute is a string and this ends up
+			// as the integer frame number the database is asked for.
 			case 'editside':
-				editSide(Number(b.dataset.no), side, b);
-				return;
 			case 'editbreak':
-				editBreak(Number(b.dataset.no), b);
-				return;
 			case 'editcell':
-				// Number(), because a data attribute is a string and this ends up
-				// as the integer frame number the database is asked for.
-				editCell(b.dataset.field, Number(b.dataset.no), null);
-				return;
-			case 'setcell':
-				setCell(b.dataset.field, Number(b.dataset.no), b.dataset.value, b.dataset.confirmed === '1');
+				openFrameCard(Number(b.dataset.no));
 				return;
 
 			// ── Timing panel ─────────────────────────────────────────
@@ -5415,8 +5443,8 @@
 		// Another phone's break event is not this phone scoring (onBreakInPlay)
 		// A question on the yellow pill (stageAsk) holds it back as the
 		// overlay that asked it did
-		if (draft.remoteBreak) return !!(overlayMode || stageAsk || cellMenuOpen);
-		return !!(draft.break_outcome || frameStartedAt !== null || overlayMode || stageAsk || cellMenuOpen);
+		if (draft.remoteBreak) return !!(overlayMode || stageAsk || frameCardNo !== null);
+		return !!(draft.break_outcome || frameStartedAt !== null || overlayMode || stageAsk || frameCardNo !== null);
 	}
 
 	function onRemoteChange() {
@@ -5501,19 +5529,6 @@
 		graphWatch.observe(els.liveGraph);
 		graphWatch.observe(els.rvGraph);
 		window.addEventListener('resize', placeResult);
-		document.addEventListener('keydown', (e) => {
-		if (e.key !== 'Escape') return;
-		if (cellMenuOpen) closeCellMenu();
-	});
-
-	// Anywhere outside it closes it, the way a menu should. Capture, so it runs
-	// before the click handler that might open another one.
-	document.addEventListener('click', (e) => {
-		if (!cellMenuOpen) return;
-		if (els.cellMenu.contains(e.target)) return;
-		if (e.target.closest('[data-act="editcell"], [data-act="editbreak"], [data-act="editside"]')) return;
-		closeCellMenu();
-	}, true);
 
 		recomputeBreaks();
 		syncClocks();

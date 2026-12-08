@@ -6,7 +6,7 @@
 // The pages that take each part are new-ui.md §4 to §6.
 //
 // Needs parts/common.js, card.js, squares.js, time.js, podium.js,
-// rule-tree.js and person.js, and match-settings.js.
+// rule-tree.js, person.js and winner.js, and match-settings.js.
 (() => {
 	'use strict';
 	const AREA = 'SandboxParts';
@@ -171,6 +171,84 @@
 		return [strip.el, group(sub('A match to drag onto a night'), match)];
 	});
 
+	/* ---------- 3.4 Tap the winner (P9, 8 Dec) ---------- */
+	// Its look is not settled (UV, 6 Dec: "needs some work"), so each choice is
+	// a switch here: what is tapped, where the special wins are, how it is
+	// cleared. The live pages draw TDCWinner.LOOK, marked "live" on its chips
+	card('winner', 'Tap the winner', 'new-ui.md §3.4: a frame decided by a tap on who won it, as the yellow pill asks for the lag. The three rows of chips are its look, to try; the ones marked live are what the scorecard, a frame’s card and a match card’s lag draw today.', (say) => {
+		const W = TDCWinner;
+		const CHOICES = [
+			['tap', 'What is tapped', { ring: 'The picture', name: 'The name', half: 'Their half' }, W.TAPS],
+			['special', 'Special wins', { chips: 'Chips under the frame', hold: 'Hold the winner' }, W.SPECIALS],
+			['clear', 'Clearing', { again: 'Tap the winner again', slide: 'Slide to undo' }, W.CLEARS]
+		];
+		const SPECIAL = { break_and_finish: ['B&F', 'break and finish'], golden_break: ['GB', 'golden break'], reverse_break_and_finish: ['rB&F', 'reverse break and finish'] };
+		const look = Object.assign({}, W.LOOK);
+		const frame = { value: null, special: null, lag: null }, lag = { value: null };
+		const holder = node('div', 'mg-part-tw');
+		const names = { home: A, away: B };
+		const sidesOf = () => [{ key: 'home', name: A, pic: TDCParts.face(null, A), sub: 'H1' }, { key: 'away', name: B, pic: TDCParts.face(null, B), sub: 'A1', badge: 'Reserve' }];
+		// The special wins a side may claim: the breaker's own, or the other player's off the break; none until the lag is in
+		const fits = (key) => (!frame.lag ? [] : (key === frame.lag ? ['break_and_finish', 'golden_break'] : ['reverse_break_and_finish']).map((k) => ({ key: k, words: SPECIAL[k][0], said: SPECIAL[k][1] })));
+		const words = Object.fromEntries(Object.entries(SPECIAL).map(([k, v]) => [k, v[0]]));
+		function draw() {
+			const refuse = (why) => say(why === 'slide' ? 'Tapping the winner again does nothing with this look: slide to undo.' : 'The lag can be changed to the other player, not cleared.');
+			const one = W.frame({
+				look, noDots: true, label: 'Frame 3', sides: sidesOf(), value: frame.value, special: frame.special, specials: fits, words,
+				slideLabel: 'Slide to clear frame 3',
+				lag: { value: frame.lag, asked: frame.value != null, said: (name) => name + ' broke', onChange: (key) => {
+					frame.lag = key;
+					// A special win that no longer fits who broke is a plain win, as on the scorecard
+					if (frame.special && !fits(frame.value).some((o) => o.key === frame.special)) frame.special = null;
+					say(key ? names[key] + ' broke.' : 'Nobody down as breaking.');
+					draw();
+				} },
+				onChange: (value, special) => {
+					frame.value = value;
+					frame.special = special;
+					say(value == null ? 'Frame 3: no winner.' : names[value] + ' won frame 3' + (special ? ', a ' + SPECIAL[special][1] + '.' : '.'));
+					draw();
+				},
+				onRefuse: refuse
+			});
+			one.el.id = 'mg-tw-frame';
+			const two = W.frame({
+				look, noDots: true, tone: 'lag', clear: false, label: 'Lag', sides: [{ key: 'home', name: A, pic: TDCParts.face(null, A) }, { key: 'away', name: B, pic: TDCParts.face(null, B) }], value: lag.value,
+				onChange: (value) => { lag.value = value; say(names[value] + ' won the lag.'); }, onRefuse: refuse
+			});
+			two.el.id = 'mg-tw-lag';
+			const three = W.frame({ look, disabled: true, label: 'Frame 2', sides: sidesOf(), value: 'away', special: 'reverse_break_and_finish', words, lag: { value: 'home' } });
+			three.el.id = 'mg-tw-read';
+			holder.replaceChildren(
+				group(sub('A frame: a cue ball for who broke, a tap for who won, then the special wins that fit'), one.el),
+				group(sub('The lag on a match card: changed to the other player, never cleared'), two.el),
+				group(sub('For someone who may not change it'), three.el)
+			);
+		}
+		const switches = CHOICES.map(([key, title, said, all]) => {
+			const row = node('div', 'mg-chips mg-part-looks');
+			row.setAttribute('role', 'group');
+			row.setAttribute('aria-label', title);
+			row.append(...all.map((v) => {
+				const b = node('button', 'mg-chip' + (look[key] === v ? ' is-on' : ''), said[v] + (W.LOOK[key] === v ? ' · live' : ''));
+				b.type = 'button';
+				b.dataset.noDots = '';
+				b.dataset.look = key + ':' + v;
+				b.setAttribute('aria-pressed', look[key] === v ? 'true' : 'false');
+				b.addEventListener('click', () => {
+					look[key] = v;
+					row.querySelectorAll('button').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+					say(title + ': ' + said[v].toLowerCase() + '.');
+					draw();
+				});
+				return b;
+			}));
+			return group(sub(title), row);
+		});
+		draw();
+		return [...switches, holder];
+	});
+
 	/* ---------- 3.5 The hour bar and the week strip ---------- */
 	card('hours', 'Hour bar and week strip', 'new-ui.md §3.5: a day’s hours on one bar from noon to noon; a week of them at a glance. A tap on a day opens its bar in a card.', (say) => {
 		const open = (from, to) => ({ closed: false, stretches: [[from, to]] });
@@ -282,7 +360,7 @@
 	if (more) {
 		more.append(
 			TDCParts.smallBanner({ href: '/sandbox/kept/', state: 'complete', said: 'Kept', name: 'Kept parts', lines: ['32 sets the new design keeps as they are'] }),
-			TDCParts.smallBanner({ href: '/sandbox/outstanding/', state: 'scheduled', said: 'To do', name: 'Outstanding', lines: ['16 sets still to be designed or built'] })
+			TDCParts.smallBanner({ href: '/sandbox/outstanding/', state: 'scheduled', said: 'To do', name: 'Outstanding', lines: ['13 sets still to be designed or built'] })
 		);
 	}
 })();

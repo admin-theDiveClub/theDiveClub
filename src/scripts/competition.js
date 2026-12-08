@@ -4935,6 +4935,30 @@
 		if (!m) return;
 		openCard(m.title, matchPage(mk), null);
 	}
+	// The lag on a match's card (who broke first): tap the winner in the lag's
+	// yellow (parts/winner.js; new-ui.md §3.4, 8 Dec), a tap on the picture of
+	// whoever won it. Written to the match's own settings
+	// (tdc_update_match_settings, its rules sent back as they are); it can be
+	// changed to the other player, not cleared, as live. A tournament's match
+	// and a league's (matchPage, leagueMatchPage); act is the card's own write
+	function lagPart(r, sd, names, act, statusTo) {
+		const lag = div('<div class="mg-mc-label">Lag</div><div class="mg-mc-lag"></div>');
+		const pic = (x) => { const e = x.key ? entryByKey(x.key) : null; return !e ? null : isTeam(e) ? teamFace(e) : face(e.avatar_path, e.display_name); };
+		const part = TDCWinner.frame({
+			tone: 'lag', clear: false, label: 'Lag', value: r.lag || null,
+			sides: ['home', 'away'].map((side, k) => ({ key: side, name: names[k], pic: pic(sd[k]) })),
+			onRefuse: () => TDC.status(statusTo, 'The lag can be changed to the other player, not cleared.', ''),
+			onChange: (side) => {
+				TDC.busy(part.el, act(async () => {
+					const { data, error } = await supabaseClient.from('tbl_matches').select('rules').eq('id', r.match_id).single();
+					if (error) throw error;
+					await call('tdc_update_match_settings', { p_match_id: r.match_id, p_rules: data.rules, p_first_break_side: side });
+				}).then((ok) => { if (!ok) part.set({ value: r.lag || null }); return ok; }), statusTo);   // refused: back to what the match has
+			}
+		});
+		lag.querySelector('.mg-mc-lag').append(part.el);
+		return lag;
+	}
 	function matchPage(mk) {
 		if (LEAGUE) return leagueMatchPage(mk);   // a league fixture's: the same card, the league's own writes
 		const m = SRC.get(mk), f = FIX.get(mk), sd = sidesOf(mk), page = div('');
@@ -5019,28 +5043,9 @@
 			});
 			scores.append(squares.el);
 			page.append(scores);
-			if (!r.published) {
-				// The lag (who broke first), on the match's own settings
-				// (tdc_update_match_settings, its rules sent back as they are); it
-				// can be changed to the other player, not cleared, as live
-				const lag = div('<div class="mg-mc-label">Lag</div><div class="mg-sizes mg-mc-lag"></div>');
-				const box = lag.querySelector('.mg-mc-lag');
-				['home', 'away'].forEach((side, k) => {
-					const b = node('button', 'mg-size' + (r.lag === side ? ' is-on' : ''), names[k]);
-					b.type = 'button';
-					b.setAttribute('aria-pressed', r.lag === side ? 'true' : 'false');
-					b.addEventListener('click', () => {
-						if (r.lag === side) { TDC.status(cardEls.status, 'The lag can be changed to the other player, not cleared.', ''); return; }
-						TDC.busy(b, act(async () => {
-							const { data, error } = await supabaseClient.from('tbl_matches').select('rules').eq('id', r.match_id).single();
-							if (error) throw error;
-							await call('tdc_update_match_settings', { p_match_id: r.match_id, p_rules: data.rules, p_first_break_side: side });
-						}), cardEls.status);
-					});
-					box.append(b);
-				});
-				page.append(lag);
-			}
+			// The lag (who broke first), on the match's own settings: tap the winner
+			// (lagPart, below)
+			if (!r.published) page.append(lagPart(r, sd, names, act, cardEls.status));
 			// The buttons of a started match follow its score as it is typed
 			var drawActions = () => {
 				if (typing) return;
@@ -7433,26 +7438,8 @@
 			});
 			scores.append(squares.el);
 			page.append(scores);
-			if (!r.published) {
-				// The lag, on the match's own settings, as a tournament's
-				const lag = div('<div class="mg-mc-label">Lag</div><div class="mg-sizes mg-mc-lag"></div>');
-				const box = lag.querySelector('.mg-mc-lag');
-				['home', 'away'].forEach((side, k) => {
-					const b = node('button', 'mg-size' + (r.lag === side ? ' is-on' : ''), names[k]);
-					b.type = 'button';
-					b.setAttribute('aria-pressed', r.lag === side ? 'true' : 'false');
-					b.addEventListener('click', () => {
-						if (r.lag === side) { TDC.status(cardEls.status, 'The lag can be changed to the other player, not cleared.', ''); return; }
-						TDC.busy(b, act(async () => {
-							const { data, error } = await supabaseClient.from('tbl_matches').select('rules').eq('id', r.match_id).single();
-							if (error) throw error;
-							await call('tdc_update_match_settings', { p_match_id: r.match_id, p_rules: data.rules, p_first_break_side: side });
-						}), cardEls.status);
-					});
-					box.append(b);
-				});
-				page.append(lag);
-			}
+			// The lag, on the match's own settings, as a tournament's (lagPart)
+			if (!r.published) page.append(lagPart(r, sd, names, act, cardEls.status));
 			// A level score publishes where the league allows a draw, or the win condition is one that can end level
 			const levelOk = () => !!event.draws_allowed || !!LEVEL[matchRule(m.rk, m.i).win_type];
 			var drawActions = () => {

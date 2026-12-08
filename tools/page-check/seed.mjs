@@ -133,7 +133,8 @@ for (const a of [director, ...players, ...extras]) {
 	if (!a.player_id) throw new Error('no player row for ' + a.email + ': the sign-up trigger did not run.');
 }
 
-const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+// PAGE_CHECK_STAMP names everything the same on two seedings, for a before and after of a page that shows those names (tests.md, "Before and after")
+const stamp = process.env.PAGE_CHECK_STAMP || new Date().toISOString().slice(0, 16).replace('T', ' ');
 const tournament = await call('/rest/v1/rpc/tdc_create_tournament', {
 	method: 'POST', token: director.token,
 	body: { p_name: 'Page check ' + stamp, p_rules: defaultRules() }
@@ -292,7 +293,7 @@ if (typeof matchDoubles !== 'string') throw new Error('the doubles match was not
 // a reserve each, Cue Tips (Players 01 to 04, Player 01 its captain) at home
 // to Pocket Aces (Players 06 to 09, Player 06 its captain), the night's match
 // started and neither lineup in. Player 12 is in neither team
-const cardLeague = await rpc('tdc_create_league', { p_name: 'Page check card ' + stamp, p_venue_id: null, p_rules: Object.assign({}, defaultRules('LEAGUE_DEFAULT_RULES'), { team_size: 3 }) });
+const cardLeague = await rpc('tdc_create_league', { p_name: 'Page check card ' + stamp, p_venue_id: null, p_rules: Object.assign({}, defaultRules('LEAGUE_DEFAULT_RULES'), { team_size: 3, break_finish_enabled: true, golden_break_enabled: true, reverse_break_finish_enabled: true }) });   // the special wins on, for tap the winner's chips (P9)
 const cardSeason = await rpc('tdc_create_league_season', { p_league_id: cardLeague, p_name: 'Card', p_season_name: 'Page check card ' + stamp, p_starts_on: day(0), p_ends_on: day(70), p_max_reserves: 2 });
 if (typeof cardSeason !== 'string') throw new Error('the card league was not made: ' + JSON.stringify([cardLeague, cardSeason]));
 await rpc('tdc_set_league_season_venues', { p_league_season_id: cardSeason, p_venue_ids: [venues[0]] });

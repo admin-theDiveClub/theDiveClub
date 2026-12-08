@@ -76,23 +76,6 @@
 	</div>
 </section>
 
-<!-- MT11: src/match/index.html #cell-menu; match.js editSide(), openCellMenu(); match.css .cell-menu. A tap on Aisha's cell of frame 4 (Thabo broke, so a reverse B&F is offered and a B&F is not) -->
-<section class="os-set" id="os-MT11" aria-labelledby="os-MT11-name">
-	<header class="os-head">
-		<span class="os-code">MT11</span>
-		<h2 class="os-name" id="os-MT11-name">The menu to correct a frame</h2>
-		<p class="os-where">/match/</p>
-	</header>
-	<div class="os-view">
-		<!-- Placement: openCellMenu places it under the cell tapped (absolute in .below); here it stands where it is -->
-		<div class="cell-menu" role="dialog" aria-label="Change this frame" style="position: relative;">
-			<p class="cell-menu-q">Frame 4 — Aisha</p>
-			<div class="cell-menu-row"><button type="button" class="mbtn on" data-act="setcell" data-field="result" data-no="4" data-value="away:win">Win</button><button type="button" class="mbtn" data-act="setcell" data-field="result" data-no="4" data-value="away:reverse_break_and_finish">Reverse B&amp;F</button><button type="button" class="mbtn" data-act="setcell" data-field="result" data-no="4" data-value="abandoned">Abandoned</button></div>
-			<p class="cell-menu-hint">Only the results that fit who broke are offered.</p>
-		</div>
-	</div>
-</section>
-
 <script>
 	// MT20's stars: match.js paintStars(), TDCStar.draw with each player's made-up
 	// all-time counts, home green and away cream

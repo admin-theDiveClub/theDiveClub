@@ -153,7 +153,9 @@
 	}
 
 	// A player's picture, or their initials in a circle when they have none.
-	function avatar(playerId, name) {
+	// plain: not a way to their profile, where the picture is itself what is
+	// tapped (a frame's winner, frameTap)
+	function avatar(playerId, name, plain) {
 		const box = node('span', 'person-pic');
 		const url = TDC.pictureUrl('player-avatars', pictures.get(playerId));
 		if (url) {
@@ -165,7 +167,7 @@
 		} else {
 			box.textContent = (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 		}
-		return TDC.profilePic(box, playerId);   // opens their profile (UV, 5 Nov)
+		return plain ? box : TDC.profilePic(box, playerId);   // opens their profile (UV, 5 Nov)
 	}
 
 	// A name with its picture beside it, everywhere a player is named.
@@ -402,10 +404,6 @@
 		const both = locked.home && locked.away;
 		const canSet = working && (lineupState.i_run_it || lineupState.my_side === working);
 
-		// The room W takes fully open, kept on every frame (UV, 19 Nov), so
-		// nothing moves when it opens: the most stops it can gain on one side
-		// (league.css, --cs-specials).
-		document.body.style.setProperty('--cs-specials', mostSpecialsOneSide());
 		renderBanner(locked, both);
 		renderSwitch(both);
 		renderLineups(locked, both, canSet);
@@ -1331,7 +1329,7 @@
 		top.append(node('span', 'qv-where', 'Session ' + (f.session || 1) + ' · F' + f.frame_no));
 		if (f.break_side) top.append(node('span', 'qv-live', 'Under way'));
 		const row = node('div', 'cs-row cs-frame');
-		row.append(playerCell(f, 'home', lockedCard), toggles(f, mayEnter, 'home', 'quick'), playerCell(f, 'away', lockedCard));
+		row.append(frameTap(f, mayEnter, [seat(f, 'home', lockedCard, mayEnter), seat(f, 'away', lockedCard, mayEnter)], 'quick'));
 		changeNote(row, f, mayEnter);
 		return [top, row];
 	}
@@ -1552,17 +1550,16 @@
 			&& (!strict || f.frame_no === nextOpen)
 			&& canRecord(f);
 
-		row.append(
-			playerCell(f, 'home', lockedCard),
-			toggles(f, mayEnter),
-			playerCell(f, 'away', lockedCard));
+		row.append(frameTap(f, mayEnter, [seat(f, 'home', lockedCard, mayEnter), seat(f, 'away', lockedCard, mayEnter)]));
 		changeNote(row, f, mayEnter);
 		return row;
 	}
 
 	// Under a frame with an open discrepancy (UV, 25 Nov), across the row:
-	// who changed it, for everybody, and, for whoever has the blue tick on
-	// it, how to accept. It replaces nothing: the glow and the tick stay.
+	// who changed it, for everybody, and, for whoever may accept it, a blue
+	// chip for each thing changed (the lag, the result), where the blue tick
+	// on its switch was until tap the winner (8 Dec). The blue line on the
+	// frame stays.
 	function rosterName(id) {
 		for (const roster of rosters.values()) {
 			const r = roster.find((x) => x.player_id === id);
@@ -1572,115 +1569,120 @@
 	}
 	function changeNote(row, f, mayEnter) {
 		const who = changedBy.get(f.frame_no);
-		if (!who || !who.size) return;
-		const names = [...who].map((id) => rosterName(id) || changerNames.get(id) || 'somebody');
-		const tick = mayEnter && (toAccept.has(f.frame_no + '|lag') || toAccept.has(f.frame_no + '|win'));
-		row.append(node('p', 'cs-change-note',
-			'Changed by ' + names.join(' and ') + (tick ? ' · tap the blue tick to accept' : '')));
+		const things = mayEnter ? ['lag', 'win'].filter((t) => toAccept.has(f.frame_no + '|' + t)) : [];
+		if (!(who && who.size) && !things.length) return;
+		const names = who && who.size ? [...who].map((id) => rosterName(id) || changerNames.get(id) || 'somebody') : [];
+		const note = node('p', 'cs-change-note', names.length ? 'Changed by ' + names.join(' and ') : 'Changed');
+		row.append(note);
+		if (!things.length) return;
+		const box = node('span', 'mg-chips cs-accepts');
+		for (const t of things) {
+			const b = node('button', 'mg-chip cs-accept', t === 'lag' ? 'Accept the lag' : 'Accept the result');
+			b.type = 'button';
+			b.dataset.accept = t;
+			b.dataset.frame = f.frame_no;
+			b.addEventListener('click', () => acceptChange(f.frame_no, t));
+			box.append(b);
+		}
+		note.append(box);
 	}
 
-	// A seat: the player's picture and name, a Reserve badge when somebody
-	// other than the position's own player sits in it, and the frame and
-	// position under it. Where this person may put a reserve in, the name is
-	// the way in (UV, 24 Oct): the reserve picker lies invisibly over it, so a
-	// tap on the name opens the phone's own list.
-	function playerCell(f, side, lockedCard) {
-		const cell = node('div', 'cs-player cs-' + side + (f.winner_side === side ? ' is-won' : ''));
+	// A seat, as tap the winner takes a side (parts/winner.js): the player's
+	// picture and name, a Reserve badge when somebody other than the position's
+	// own player sits in it, and the position under it. Where this person may
+	// put a reserve in, the name is the way in (UV, 24 Oct): the reserve picker
+	// lies invisibly over it, so a tap on the name opens the phone's own list.
+	// The picture opens their profile unless it is what is tapped (mayEnter).
+	function seat(f, side, lockedCard, mayEnter) {
 		const id = side === 'home' ? f.home_player_id : f.away_player_id;
 		const name = side === 'home' ? f.home_player : f.away_player;
 		const pos = posOf(f, side);
 		const regular = (lineup.find((l) => l.side === side && l.lineup_slot === pos) || {}).player_id;
-
-		const seat = node('span', 'cs-seat');
-		seat.append(id ? person(id, name) : node('span', 'cs-empty', 'Empty seat'));
-		if (id && regular && id !== regular) seat.append(node('span', 'badge cs-badge', 'Reserve'));
-
 		const pick = f.status === 'pending' && !lockedCard ? reservePick(f, side) : null;
-		if (pick) {
-			seat.classList.add('is-pickable');
-			seat.title = id ? 'Put a reserve in for ' + name : 'Put somebody in this seat';
-			seat.append(pick);
-		}
-		cell.append(seat);
-
+		if (pick) pick.title = id ? 'Put a reserve in for ' + name : 'Put somebody in this seat';
 		// The position alone (UV, 17 Nov): the frame's number left the sessions,
-		// and in Now and next it sits beside the session (quickPill). Centred
-		// under the name (UV, 17 Nov): the two share a box, the picture beside it.
+		// and in Now and next it sits beside the session (quickPill).
 		const sub = [];
 		if (pos) sub.push((side === 'home' ? 'H' : 'A') + pos);
 		if (f.result_event === 'default' && f.winner_side === side) sub.push('Walkover');
-		const label = seat.querySelector('.card-person-name, .cs-empty');
-		const box = node('span', 'cs-namebox');
-		label.replaceWith(box);
-		box.append(label, node('span', 'cs-sub', sub.join(' · ')));
-		return cell;
+		return {
+			key: side, name: id ? name : 'Empty seat', empty: !id, pic: id ? avatar(id, name, mayEnter && TDCWinner.LOOK.tap !== 'name') : null,
+			badge: id && regular && id !== regular ? 'Reserve' : null, sub: sub.join(' · '), extra: pick, extraWords: 'Put somebody in'
+		};
 	}
 
-	// L over W, each a three-way switch (UV, 24 Oct): home at the left,
-	// nobody in the middle, away at the right. L is who won the lag (the
-	// frame's break_side), W who won the frame. A viewer who may not enter the
-	// frame sees them as they stand, greyed.
+	// One frame: tap the winner (parts/winner.js; new-ui.md §3.4, 8 Dec), where
+	// L over W, two three-way switches, were (UV, 24 Oct). A tap on a player's
+	// picture is who won the frame, a tap on the winner again clears it; the
+	// cue ball by each side is who won the lag (the frame's break_side), in
+	// the warning colour so it never reads as the result (UV, 24 Oct); the
+	// special wins the league has on, and that fit the lag where it is
+	// (fits()), are chips under the winner once the lag is in. A viewer who
+	// may not enter the frame sees it as it stands. Every rule is where it
+	// was: a tap calls frameTapped, the L and W switches' own handler.
 	//
-	// left is the side at the left end: home on the captain's card; on a
-	// player's own rows their side, so their end is always the left (UV,
-	// 29 Oct). The select's values are sides either way.
-	//
-	// where is 'quick' for Now and next: the same frame's switches are also
-	// in its session, and the controls (tdc-controls.js) carry a switch
-	// through a redraw by its action, frame and player, so the quick copy is
-	// told apart by its data-player.
-	function toggles(f, mayEnter, left = 'home', where = '') {
-		const right = left === 'home' ? 'away' : 'home';
-		const cell = node('div', 'cs-toggles');
-		for (const [action, letter, value, words] of [
-			['lag', 'L', f.break_side, 'won the lag'],
-			['win', 'W', f.winner_side, 'won the frame']]) {
-			// The letter is drawn inside the track at each end, in place of
-			// the end's dot (UV, 19 Nov; tdc-controls.js, data-letter).
-			const line = node('span', 'cs-tog cs-tog-' + action);
-			// An open discrepancy: the track glows blue inside, for everybody,
-			// as the frame's cells in the tables do (UV, 17 Nov).
-			if ((edited.get(f.frame_no) || {})[action]) line.classList.add('is-edited');
-			// A win recorded with nobody on L (UV, 19 Nov): the lag's track
-			// glows blue inside as a discrepancy's does, asking for it. Not a
-			// walkover, which has no lag.
-			if (action === 'lag' && f.status === 'complete' && f.winner_side && !f.break_side
-				&& f.result_event !== 'default') line.classList.add('is-no-lag');
-			const pick = document.createElement('select');
-			pick.dataset.control = 'tri';
-			// A discrepancy this reader may accept (UV, 17 Nov): a blue tick
-			// where the middle dot is. Tapping it accepts; tapping an end
-			// still sets that end (tdc-controls.js, data-accept).
-			if (mayEnter && toAccept.has(f.frame_no + '|' + action)) pick.dataset.accept = '';
-			// The lag in the warning colour with a spotted cue ball (UV, 24 Oct),
-			// so it never reads as the result.
-			if (action === 'lag') { pick.dataset.icon = 'cue'; pick.dataset.tone = 'warning'; }
-			// W's knob wears a W, not a tick (UV, 19 Nov): a plain win. Tapping
-			// W's chosen stop again clears it.
-			if (action === 'win') pick.dataset.icon = 'w';
-			pick.dataset.letter = letter;
-			// The action and frame tell the page's redraw which live control
-			// this is, so its animation carries on (tdc-controls.js).
-			pick.dataset.action = action;
-			pick.dataset.frame = f.frame_no;
-			if (where) pick.dataset.player = where;
-			pick.append(
-				new Option(teamName(left) + ' ' + words, left, false, value === left),
-				new Option('Nobody yet', '', false, !value),
-				new Option(teamName(right) + ' ' + words, right, false, value === right));
-			if (action === 'win') winStops(pick, f, left, right);
-			pick.disabled = !mayEnter;
-			pick.setAttribute('aria-label', (action === 'lag' ? 'Lag' : 'Winner') + ', frame ' + f.frame_no);
-			line.append(pick);
-			cell.append(line);
+	// seats is the two sides, left first: home on the captain's card; on a
+	// player's own rows their side, so they are always at the left (UV,
+	// 29 Oct). where is 'quick' for Now and next, whose frames are also drawn
+	// in their sessions.
+	const RESULT_CHIP = { break_and_finish: 'B&F', golden_break: 'GB', reverse_break_and_finish: 'rB&F' };
+	let tapFocus = null;   // the control last tapped, to take the keyboard's place again once the card is redrawn
+	function frameTap(f, mayEnter, seats, where = '') {
+		const league = specials();
+		// The special win shown: one the league has on and that fits the lag
+		const special = () => (f.status === 'complete' && RESULT_ICON[f.result_event] && league.includes(f.result_event)
+			&& fits(f.result_event, f, f.winner_side) ? f.result_event : null);
+		// A win recorded with nobody down for the lag (UV, 19 Nov) asks for
+		// it. Not a walkover, which has no lag.
+		const asked = () => f.status === 'complete' && !!f.winner_side && !f.break_side && f.result_event !== 'default';
+		// An open discrepancy: the frame's line blue, for everybody, as its
+		// cells in the tables are (UV, 17 Nov).
+		const open = edited.get(f.frame_no) || {};
+		const tapped = () => {
+			const a = document.activeElement;
+			if (!a || !part.el.contains(a)) { tapFocus = null; return; }
+			const chips = a.closest('.mg-tw-chips');
+			const at = chips ? chips.dataset.side : a.closest('.is-right') ? 'right' : 'left';
+			tapFocus = { frame: f.frame_no, where, sel: a.classList.contains('mg-tw-cue') ? '.mg-tw-cue.is-' + at : '.mg-tw-side.is-' + at + ' [aria-pressed], .mg-tw-side.is-' + at + '[aria-pressed]' };
+		};
+		const part = TDCWinner.frame({
+			label: 'Frame ' + f.frame_no, sides: seats, disabled: !mayEnter, edited: !!open.win,
+			value: f.winner_side || null, special: special(), words: RESULT_CHIP,
+			said: (name) => name + ' won frame ' + f.frame_no,
+			// With the lag on nobody, a plain win only (the switch had no stops beyond W until the lag was in)
+			specials: (side) => (f.break_side ? league.filter((e) => fits(e, f, side)).map((e) => ({ key: e, words: RESULT_CHIP[e], said: 'won with ' + RESULT_WORDS[e] })) : []),
+			lag: {
+				value: f.break_side || null, asked: asked(), edited: !!open.lag, said: (name) => name + ' won the lag, frame ' + f.frame_no,
+				onChange: (side, used) => {
+					tapped();
+					frameTapped(f.frame_no, 'lag', side, null, used);
+					// The lag may have made a special win a plain one, and changes which fit
+					part.set({ special: special(), lag: { asked: asked() } });
+				}
+			},
+			onChange: (side, event, used) => {
+				tapped();
+				frameTapped(f.frame_no, side && event ? 'special' : 'win', side, event, used);
+				part.set({ lag: { asked: asked() } });
+			}
+		});
+		part.el.dataset.frame = f.frame_no;
+		if (where) part.el.dataset.where = where;
+		const was = tapFocus;
+		if (was && was.frame === f.frame_no && was.where === where) {
+			requestAnimationFrame(() => {
+				if (tapFocus !== was || !part.el.isConnected) return;
+				tapFocus = null;
+				const a = document.activeElement, to = part.el.querySelector(was.sel);
+				if (to && !to.disabled && (!a || a === document.body)) to.focus({ preventScroll: true });
+			});
 		}
-		return cell;
+		return part.el;
 	}
 
 	// ─── Break & finish and golden break (UV, 29 Oct) ───
-	// The special wins the league has on, in the order their switches are
-	// drawn under W (UV, 19 Nov; until then a repeat tap on W stepped
-	// through them).
+	// The special wins the league has on, in the order their chips are drawn
+	// under the winner (frameTap).
 	const RESULT_ICON = { break_and_finish: 'bf', golden_break: 'gb', reverse_break_and_finish: 'rbf' };
 	const RESULT_MARK = { break_and_finish: 'BF', golden_break: 'GB', reverse_break_and_finish: 'rBF' };
 	const RESULT_WORDS = { break_and_finish: 'a break and finish', golden_break: 'a golden break', reverse_break_and_finish: 'a reverse break and finish' };
@@ -1702,44 +1704,6 @@
 		if (event === 'reverse_break_and_finish') return !!f.break_side && f.break_side !== side;
 		return !breakerRule() || f.break_side === side;
 	}
-	// The most stops W can gain on one side, for the room kept for it. Under
-	// "needs the breaker" BF and GB go to one side and rBF to the other, so
-	// whichever is more; without it BF and GB fit either side, so the side
-	// that did not break can have them and rBF too.
-	function mostSpecialsOneSide() {
-		const s = specials();
-		const breakerOnes = s.filter((e) => e !== 'reverse_break_and_finish').length;
-		const reverse = s.includes('reverse_break_and_finish') ? 1 : 0;
-		return breakerRule() ? Math.max(breakerOnes, reverse) : breakerOnes + reverse;
-	}
-
-	// The special wins on W's own switch (UV, 19 Nov): once the lag is in,
-	// a stop beyond W at each end for every special win that fits that side
-	// (fits(): BF and GB the breaker's, rBF the other's), outward from W in
-	// specials() order, the knob wearing its letters there. No blank stops
-	// (UV, 19 Nov): the switch is as long as what fits, the middle wherever
-	// "Nobody yet" falls. A special's value is "side:event".
-	function winStops(pick, f, left, right) {
-		pick.dataset.icons = 'w bf gb rbf';
-		if (!f.break_side) return;
-		const at = (side) => specials().filter((e) => fits(e, f, side));
-		const l = at(left), r = at(right);
-		if (!l.length && !r.length) return;
-		const chosen = f.status === 'complete' && RESULT_ICON[f.result_event] && specials().includes(f.result_event)
-			&& fits(f.result_event, f, f.winner_side) ? f.winner_side + ':' + f.result_event : null;
-		const stop = (side, e) => {
-			const o = new Option(teamName(side) + ' won with ' + RESULT_WORDS[e], side + ':' + e, false, chosen === side + ':' + e);
-			o.dataset.icon = RESULT_ICON[e];
-			o.dataset.letter = RESULT_MARK[e];
-			return o;
-		};
-		const keep = pick.value;
-		pick.prepend(...l.map((e) => stop(left, e)).reverse());
-		pick.append(...r.map((e) => stop(right, e)));
-		// A special chosen is the stop shown; otherwise W's own, as drawn.
-		pick.value = chosen || keep;
-	}
-
 	// Who could come in as a reserve for a side: anybody active on the team
 	// who is not in tonight's order (rule 2). The same test reservePick uses.
 	function reservesFor(side) {
@@ -1832,8 +1796,8 @@
 		if (done) { renderMineTables(frames, sideOf(frames[0])); return; }
 
 		// One block, as a session is drawn: a row per frame, the player at
-		// the left with the session and frame under their name, their L and
-		// W (their end the left), the opponent at the right.
+		// the left with the session and frame under their name, the
+		// opponent at the right, tap the winner between them.
 		const block = node('details', 'cs-session set-group cs-mine');
 		block.open = !foldedSessions.has('mine');
 		block.addEventListener('toggle', () => {
@@ -1856,9 +1820,8 @@
 			const mayEnter = f.result_event !== 'default' && !lockedCard && f.home_player_id && f.away_player_id
 				&& (!strict || f.frame_no === nextOpen);
 			const row = node('div', 'cs-row cs-frame');
-			row.append(mineCell(f, me, 'cs-home', 'Session ' + (f.session || 1) + ' · F' + f.frame_no),
-				toggles(f, mayEnter, me),
-				mineCell(f, them, 'cs-away', (them === 'home' ? 'H' : 'A') + (posOf(f, them) || '')));
+			row.append(frameTap(f, mayEnter, [mineSeat(f, me, 'Session ' + (f.session || 1) + ' · F' + f.frame_no, mayEnter),
+				mineSeat(f, them, (them === 'home' ? 'H' : 'A') + (posOf(f, them) || ''), mayEnter)]));
 			changeNote(row, f, mayEnter);
 			grid.append(row);
 		}
@@ -1867,14 +1830,13 @@
 	}
 
 	// One seat on a player's row: the picture and name, a line under it.
-	function mineCell(f, side, cls, sub) {
-		const cell = node('div', 'cs-player ' + cls + (f.winner_side === side ? ' is-won' : ''));
+	function mineSeat(f, side, sub, mayEnter) {
 		const id = side === 'home' ? f.home_player_id : f.away_player_id;
 		const name = side === 'home' ? f.home_player : f.away_player;
-		const seat = node('span', 'cs-seat');
-		seat.append(id ? person(id, name) : node('span', 'cs-empty', 'Empty seat'));
-		cell.append(seat, node('span', 'cs-sub', sub + (f.result_event === 'default' && f.winner_side === side ? ' · Walkover' : '')));
-		return cell;
+		return {
+			key: side, name: id ? name : 'Empty seat', empty: !id, pic: id ? avatar(id, name, mayEnter && TDCWinner.LOOK.tap !== 'name') : null,
+			sub: sub + (f.result_event === 'default' && f.winner_side === side ? ' · Walkover' : '')
+		};
 	}
 
 	// The player's own table (UV, 29 Oct): by session, a row per frame with
@@ -2064,7 +2026,7 @@
 	}
 
 	// Who sat in a frame for a side, and whether they were a reserve: anybody
-	// who is not the player locked into that position (playerCell's Reserve
+	// who is not the player locked into that position (seat's Reserve
 	// badge, and a latecomer in an empty position).
 	function seatOf(f, side) {
 		const id = side === 'home' ? f.home_player_id : f.away_player_id;
@@ -3145,8 +3107,7 @@
 	});
 
 
-	// The reserve pickers and the L and W switches, inside the sessions, and
-	// a player's own L and W in their frames.
+	// The reserve pickers, inside the sessions and Now and next.
 	const onFrameChange = (e) => {
 		const pick = e.target.closest('[data-action="reserve"]');
 		if (pick) {
@@ -3154,16 +3115,16 @@
 			write('Saving', () => supabaseClient.rpc('tdc_swap_frame_player', {
 				p_frame_id: pick.dataset.frame, p_player_id: pick.value
 			}));
-			return;
 		}
+	};
 
-		const tri = e.target.closest('select[data-action="lag"], select[data-action="win"]');
-		if (!tri) return;
-		// A special win's stop on W (UV, 19 Nov) is "side:event".
-		const [sideValue, event] = tri.value.split(':');
-		const action = tri.dataset.action === 'win' && event ? 'special' : tri.dataset.action;
-		const side = sideValue === 'home' || sideValue === 'away' ? sideValue : null;
-		const frameNo = parseInt(tri.dataset.frame, 10);
+	// A frame tapped (frameTap; the L and W switches' handler until 8 Dec, its
+	// body as it was): action is 'lag' (side won it, or nobody), 'win' (side
+	// won the frame, or nobody: cleared) or 'special' (side won with event).
+	// used is the control pressed (the part hands it over): the save's dots are
+	// served on it here, at once, as the card's re-read may redraw the row
+	// before anything else could find the button.
+	const frameTapped = (frameNo, action, side, event, used) => {
 		const f = card.find((x) => x.frame_no === frameNo);
 		if (!f) { TDC.error(AREA, 'no frame ' + frameNo + ' on this card.', null, els.status); return; }
 
@@ -3187,9 +3148,9 @@
 				break_side: f.break_side
 			};
 			for (const k of Object.keys(p)) if (p[k] === null || p[k] === undefined) delete p[k];
-			write(what + ' frame ' + frameNo, () => supabaseClient.rpc('tdc_record_frame', {
+			cardWriter.write(what + ' frame ' + frameNo, () => supabaseClient.rpc('tdc_record_frame', {
 				p_match_id: matchId, p_frame_no: frameNo, p_frame: p
-			})).then((ok) => {
+			}), null, used ? { dots: used } : undefined).then((ok) => {
 				if (!ok) u.failed = true;
 				if (--u.saves || unsaved.get(frameNo) !== u) return;
 				unsaved.delete(frameNo);
@@ -3227,20 +3188,15 @@
 	els.mineFrames.addEventListener('change', onFrameChange);
 	els.quickList.addEventListener('change', onFrameChange);
 
-	// The blue tick tapped (UV, 17 Nov): the change is accepted and the frame
-	// stands as it is. Nothing on the frame is written, so no signature is
-	// lost. The re-read clears the tick and the glow.
-	const onAccept = (e) => {
-		const tri = e.target.closest('select[data-action="lag"], select[data-action="win"]');
-		if (!tri) return;
-		const frameNo = parseInt(tri.dataset.frame, 10);
+	// A change accepted (UV, 17 Nov; changeNote's blue chip, the blue tick on
+	// the switch until 8 Dec): the frame stands as it is. Nothing on the frame
+	// is written, so no signature is lost. The re-read clears the chip and the
+	// blue line. thing is 'lag' or 'win'.
+	const acceptChange = (frameNo, thing) => {
 		write('Accepting frame ' + frameNo, () => supabaseClient.rpc('tdc_accept_frame_change', {
-			p_match_id: matchId, p_frame_no: frameNo, p_thing: tri.dataset.action === 'lag' ? 'lag' : 'result'
+			p_match_id: matchId, p_frame_no: frameNo, p_thing: thing === 'lag' ? 'lag' : 'result'
 		}));
 	};
-	els.sessions.addEventListener('tdc-accept', onAccept);
-	els.mineFrames.addEventListener('tdc-accept', onAccept);
-	els.quickList.addEventListener('tdc-accept', onAccept);
 
 	// The view toggle. Nothing is saved to the database, so no dots
 	// (docs/systems/dots.md).

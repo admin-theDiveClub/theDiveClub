@@ -92,8 +92,12 @@ try {
 	site = await serveSite({ build: !args.includes('--no-build'), dir: opt('site', null) });
 	chrome = await launchChrome();
 	const { cdp } = chrome;
+	// A visitor listed twice (a story told in turns) keeps each turn's pictures:
+	// the second turn's are named <visitor>-2-…, so the first's are not written over
+	const turns = {};
 	for (const visitor of visitors) {
-		for (const width of widths) await run(cdp, visitor, width);
+		turns[visitor] = (turns[visitor] || 0) + 1;
+		for (const width of widths) await run(cdp, visitor, width, turns[visitor]);
 	}
 } catch (e) {
 	problems.push({ visitor: '-', width: '-', step: 'setup', kind: 'error', text: e.message });
@@ -124,7 +128,8 @@ function argText(a) {
 	return a.description || a.type;
 }
 
-async function run(cdp, visitor, width) {
+async function run(cdp, visitor, width, turn = 1) {
+	const pic = visitor + (turn > 1 ? '-' + turn : '') + '-' + width;
 	const ctx = await cdp.send('Target.createBrowserContext', { disposeOnDetach: true });
 	const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank', browserContextId: ctx.browserContextId });
 	const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
@@ -209,14 +214,14 @@ async function run(cdp, visitor, width) {
 			await evaluate('(() => { const n = document.querySelector(".site-nav"); if (n) n.style.visibility = "hidden"; })()');
 			const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip });
 			await evaluate('(() => { const n = document.querySelector(".site-nav"); if (n) n.style.visibility = ""; })()');
-			writeFileSync(join(shots, visitor + '-' + width + (label ? '-' + label : '') + '.png'), Buffer.from(data, 'base64'));
+			writeFileSync(join(shots, pic + (label ? '-' + label : '') + '.png'), Buffer.from(data, 'base64'));
 			return;
 		} else if (full) {
 			const m = await send('Page.getLayoutMetrics');
 			clip = { x: 0, y: 0, width: Math.ceil(m.cssContentSize.width), height: Math.ceil(m.cssContentSize.height), scale: 1 };
 		}
 		const { data } = await send('Page.captureScreenshot', clip ? { format: 'png', captureBeyondViewport: true, clip } : { format: 'png', captureBeyondViewport: false });
-		writeFileSync(join(shots, visitor + '-' + width + (label ? '-' + label : '') + '.png'), Buffer.from(data, 'base64'));
+		writeFileSync(join(shots, pic + (label ? '-' + label : '') + '.png'), Buffer.from(data, 'base64'));
 	};
 
 	// A state: the page's browser storage set before it loads
@@ -314,7 +319,7 @@ async function run(cdp, visitor, width) {
 			// kept beside the screenshots as JSON for compare.mjs to hold exactly
 			const r = await evaluate(s.dump);
 			if (r == null || typeof r !== 'object') problem('step', 'nothing to keep: ' + (typeof r === 'string' ? r : String(r)));
-			else writeFileSync(join(shots, visitor + '-' + width + '-' + s.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.json'), JSON.stringify(r, null, '\t') + '\n');
+			else writeFileSync(join(shots, pic + '-' + s.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.json'), JSON.stringify(r, null, '\t') + '\n');
 		}
 		if (s.shot) await shoot(s.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase(), s.shot === true ? false : s.shot);
 		expectError = false;

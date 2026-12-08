@@ -1043,3 +1043,6 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 :is(.tdc-card, .cc) button.mg-chip.mg-part-drag { position: relative; z-index: 3; cursor: grab; touch-action: none; }
 :is(.tdc-card, .cc) button.mg-chip.mg-part-drag.is-dragging { border-color: var(--color-primary); color: var(--color-primary); cursor: grabbing; }
 .mg-part .mg-player { margin-bottom: 0; }
+/* Tap the winner's card: its three rows of look switches, then the examples */
+.mg-part-tw { margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--border-color); }
+.mg-part-tw .mg-tw { max-width: 26rem; margin: 0 auto; }

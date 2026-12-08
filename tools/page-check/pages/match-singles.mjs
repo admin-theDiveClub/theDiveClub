@@ -1,10 +1,17 @@
 // A singles match played through on the match page (docs/design/new-ui.md §6,
 // P6), on the local copy, each run a match of its own:
 //   Player 01   opens the old New Match address (it forwards to /match/?new=1),
-//               adds Player 02 in the empty place, looks at each tile's card,
-//               sets a time, starts the match, sees the More card (the four
-//               tiles, When, Details), gives five frames, sends the card, and
-//               sees the finished match: Final score as squares, Details.
+//               adds Player 02 in the empty place, looks at each tile's card
+//               (on Discipline: Record who breaks and B&F on, kept), sets a
+//               time, starts the match, sees the More card (the four
+//               tiles, When, Details), gives two frames, corrects the first
+//               from the history on its card (tap the winner, new-ui.md §3.4,
+//               P9: a break and finish on its chip; who broke moved, which
+//               the card asks about first, left, then recorded as a win; the
+//               way back to the break rule; the break's event; the other
+//               player; the winner tapped again refused; Abandoned; then put
+//               right), gives three more, sends the card,
+//               and sees the finished match: Final score as squares, Details.
 //   Player 02   opens that match and agrees the card.
 //   director    (in no way part of it) watches the finished match.
 //   signed out  is asked to sign in.
@@ -25,6 +32,91 @@ export const give = (side) => `(async () => {
 	}
 	return 'the ${side} side could not be given a frame';
 })()`;
+// A frame's card, opened from the history (match.js, openFrameCard): tap the
+// winner on the pop-up card, each tap kept at once, the card staying up
+const fc = `
+	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+	const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (fn()) return true; await sleep(100); } return false; };
+	const card = () => document.querySelector('dialog.mg-card[open] .mv-frame-card');
+	const tw = () => card() && card().querySelector('.mg-tw');
+	const ring = (i) => tw().querySelectorAll('.mg-tw-ring')[i];
+	const cue = (i) => tw().querySelectorAll('.mg-tw-cue')[i];
+	const chip = (words) => [...card().querySelectorAll('.mg-chip')].find((b) => b.textContent === words);
+	const line = () => document.querySelector('dialog.mg-card[open] .status').textContent;
+	const stage = () => document.getElementById('mv-score-home').textContent + ':' + document.getElementById('mv-score-away').textContent;
+	// Kept: the card and the stage both say it, and nothing is said of it (UV, 30 Oct: no line saying what a call did; only an error is)
+	const kept = async (value, score) => { const ok = await until(() => tw() && tw().dataset.value === value && stage() === score); await sleep(900); return ok && tw().dataset.value === value && stage() === score && !line() ? null : 'the card says ' + (tw() && tw().dataset.value) + ', the stage ' + stage() + ', the line: ' + line(); };
+`;
+const frameCard = () => [
+	{ name: 'a tap on frame 1 in the history', eval: `(() => { if (document.getElementById('cell-menu')) return 'the old menu is still on the page'; const c = document.querySelector('[data-act=editside][data-no="1"]'); if (!c) return 'frame 1 has no cell to tap'; c.click(); return null; })()`, wait: 700 },
+	{ name: 'frame 1 on its card: tap the winner', eval: `(async () => {
+		${fc}
+		if (!tw()) return 'no card for the frame';
+		if (document.querySelector('dialog.mg-card[open] h2').textContent !== 'Frame 1') return 'the card is called ' + document.querySelector('dialog.mg-card[open] h2').textContent;
+		if (!document.querySelector('dialog.mg-card[open] .mg-card-save').hidden) return 'the card has a Save: a correction is kept at once';
+		if (tw().dataset.value !== 'home' || ring(0).getAttribute('aria-pressed') !== 'true') return 'Player 01 is not shown as the winner';
+		if ([...tw().querySelectorAll('.mg-tw-name')].map((n) => n.textContent).join(' v ') !== 'Player 01 v Player 02') return 'the sides are ' + [...tw().querySelectorAll('.mg-tw-name')].map((n) => n.textContent).join(' v ');
+		return chip('Abandoned') && chip('Abandoned').getAttribute('aria-pressed') === 'false' ? null : 'no Abandoned chip';
+	})()`, shot: true },
+	{ name: 'a break and finish on its chip, kept at once', eval: `(async () => {
+		${fc}
+		if (!cue(0)) return 'who broke is not on the card, though this match records it';
+		if (!cue(0).classList.contains('is-on')) return 'Player 01, who won the lag, is not shown as breaking frame 1';
+		if (!chip('B&F') || chip('rB&F')) return 'the breaker who won is offered: ' + [...card().querySelectorAll('.mg-tw-chips .mg-chip')].map((b) => b.textContent).join(' ');
+		// With nothing potted on the break it cannot be one: the frame stays a win, and the card says why
+		chip('B&F').click(); await sleep(1500);
+		if (chip('B&F').getAttribute('aria-pressed') === 'true' || !/needs a ball potted on the break/.test(line())) return 'a break and finish with no ball in off the break: ' + chip('B&F').getAttribute('aria-pressed') + ', the line: ' + line();
+		chip('In').click();
+		if (!(await until(() => chip('In') && chip('In').getAttribute('aria-pressed') === 'true'))) return 'In was not kept: ' + line();
+		await sleep(700);
+		chip('B&F').click();
+		if (!(await until(() => chip('B&F') && chip('B&F').getAttribute('aria-pressed') === 'true'))) return 'the break and finish was not kept: ' + line();
+		await sleep(900);
+		if (chip('B&F').getAttribute('aria-pressed') !== 'true' || line()) return 'read again, the break and finish is gone, or something is said: ' + line();
+		return stage() === '2:0' ? null : 'the score moved: ' + stage();
+	})()`, wait: 600, shot: true },
+	{ name: 'who broke moved under a break and finish: the card asks first', eval: `(async () => {
+		${fc}
+		const ask = () => card() && card().querySelector('.mv-frame-q');
+		const answer = (words) => [...card().querySelectorAll('.mv-frame-row .btn')].find((b) => b.textContent === words);
+		cue(1).click();
+		if (!(await until(ask))) return 'nothing was asked: ' + line();
+		if (ask().textContent !== 'Frame 1 can no longer be a break & finish' || !/has to go to the side that broke/.test(card().textContent)) return 'the card asks: ' + card().textContent;
+		answer('Leave it as it is').click();
+		if (!(await until(() => tw() && cue(0).classList.contains('is-on') && chip('B&F').getAttribute('aria-pressed') === 'true'))) return 'left as it is, the frame changed';
+		cue(1).click();
+		if (!(await until(ask))) return 'nothing was asked the second time';
+		answer('Record it as a win').click();
+		if (!(await until(() => tw() && cue(1).classList.contains('is-on') && tw().dataset.value === 'home' && !chip('B&F') && !!chip('rB&F') && chip('rB&F').getAttribute('aria-pressed') === 'false'))) return 'recorded as a win, the card says: ' + card().textContent + ' ' + line();
+		return stage() === '2:0' ? null : 'the score moved: ' + stage();
+	})()`, wait: 600, shot: true },
+	{ name: 'back to the break rule, and the break’s event', eval: `(async () => {
+		${fc}
+		if (chip('Back to the rule').disabled) return 'Back to the rule is not offered once who broke was set by hand';
+		chip('Back to the rule').click();
+		if (!(await until(() => tw() && cue(0).classList.contains('is-on') && chip('Back to the rule').disabled))) return 'the break did not go back to the rule: ' + line();
+		chip('Dry').click();
+		if (!(await until(() => chip('Dry') && chip('Dry').getAttribute('aria-pressed') === 'true'))) return 'Dry was not kept: ' + line();
+		chip('None').click();
+		return (await until(() => chip('None') && chip('None').getAttribute('aria-pressed') === 'true' && chip('Dry').getAttribute('aria-pressed') === 'false')) ? null : 'None was not kept: ' + line();
+	})()`, wait: 600, shot: true },
+	{ name: 'the frame corrected to the other player, the card staying up', eval: `(async () => { ${fc} ring(1).click(); return kept('away', '1:1'); })()`, shot: true },
+	{ name: 'the winner tapped again is refused, in words', eval: `(async () => {
+		${fc}
+		ring(1).click(); await sleep(600);
+		return tw().dataset.value === 'away' && stage() === '1:1' && /Tap the other player/.test(line()) ? null : 'a second tap on the winner: ' + tw().dataset.value + ' ' + stage() + ' ' + line();
+	})()` },
+	{ name: 'abandoned, then given back to Player 01', eval: `(async () => {
+		${fc}
+		chip('Abandoned').click();
+		if (!(await until(() => tw() && tw().dataset.value === '' && chip('Abandoned').getAttribute('aria-pressed') === 'true' && stage() === '1:0'))) return 'the frame was not abandoned: ' + stage() + ' ' + line();
+		await sleep(500);
+		ring(0).click();
+		return kept('home', '2:0');
+	})()`, wait: 600, shot: true },
+	closeCard,
+	{ name: 'the card put away, the score as it was', eval: `document.querySelector('dialog.mg-card[open]') ? 'the card is still up' : (${score(2, 0)})`, wait: 400 }
+];
 const more = `(() => { const q = document.querySelector('.mv-more-q'); if (!q) return 'no more button on the stage'; q.dispatchEvent(new MouseEvent('click', { bubbles: true })); return null; })()`;
 const score = (home, away) => `(() => { const h = document.getElementById('mv-score-home').textContent, a = document.getElementById('mv-score-away').textContent; return h === '${home}' && a === '${away}' ? null : 'the stage says ' + h + ' : ' + a; })()`;
 export const finished = [
@@ -79,8 +171,17 @@ export default {
 			{ name: 'the Win condition card', expect: 'dialog.mg-card[open] .mg-card-save', shot: true },
 			closeCard,
 			{ name: 'open Discipline', click: '#nm-rules .mg-rule[data-rule=discipline]', wait: 600 },
-			{ name: 'the Discipline card', expect: 'dialog.mg-card[open] .mg-card-save', shot: true },
-			closeCard,
+			{ name: 'the Discipline card', expect: 'dialog.mg-card[open] .mg-card-save' },
+			// Who breaks recorded and the break and finish on, so a frame's card has its cue balls and its special wins (P9)
+			{ name: 'Record who breaks and B&F on', eval: `(() => {
+				const key = (k) => document.querySelector('dialog.mg-card[open] button.mg-break[data-key=' + k + ']');
+				if (!key('track_breaks') || !key('break_finish')) return 'the Breaks tree is not on the Discipline card';
+				if (!key('track_breaks').classList.contains('is-on')) key('track_breaks').click();
+				if (!key('break_finish').classList.contains('is-on')) key('break_finish').click();
+				return key('track_breaks').classList.contains('is-on') && key('break_finish').classList.contains('is-on') ? null : 'the tree did not take the taps';
+			})()`, wait: 300, shot: true },
+			{ name: 'Save keeps the discipline', eval: 'document.querySelector("dialog.mg-card[open] .mg-card-save").click()', wait: 900 },
+			{ name: 'the card put away', eval: 'document.querySelector("dialog.mg-card[open]") ? "the Discipline card stayed up" : null' },
 			{ name: 'open Team size', click: '#nm-rules .mg-rule[data-rule=team]', wait: 600 },
 			{ name: 'the Team size card', expect: 'dialog.mg-card[open] .mg-sizes .mg-size.is-on', shot: true },
 			closeCard,
@@ -105,7 +206,9 @@ export default {
 			closeCard,
 			...[1, 2, 3, 4, 5].flatMap((n) => [
 				{ name: 'frame ' + n + ' to Player 01', eval: give('home'), wait: 1300 },
-				...(n < 5 ? [{ name: 'the score after frame ' + n, eval: score(n, 0) }] : [])
+				...(n < 5 ? [{ name: 'the score after frame ' + n, eval: score(n, 0) }] : []),
+				// A frame corrected from the history, with two played
+				...(n === 2 ? frameCard() : [])
 			]),
 			{ name: 'the card asked for', expect: '#overlay:not([hidden]) [data-act=finishmatch]', shot: true },
 			{ name: 'send the card', click: '#overlay [data-act=finishmatch]', wait: 2200 },

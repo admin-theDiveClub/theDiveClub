@@ -99,7 +99,7 @@ A night is a stage of the season (`tbl_stages`: its `position` is the round, `st
 |---|---|---|
 | Start match | makes the match from the fixture | `tdc_create_league_match` |
 | The two number boxes and their squares | a director's score, kept as a draft a moment after it is typed or dragged | `tdc_set_match_override`, mode `draft` (the tournament's record, `tbl_match_result_override`; `private.tdc_can_override_match` lets whoever runs the league) |
-| Lag | who won the lag, on the match's own settings | `tdc_update_match_settings` |
+| Lag | who won the lag, on the match's own settings: a tap on a player's picture (`lagPart`, tap the winner with `tone: 'lag'`, `scripts/parts/winner.js`, 8 Dec); changed to the other player, never cleared; not shown once the match is published | `tdc_update_match_settings` (the rules read first and sent back unchanged) |
 | Publish | the score as it stands made final: the match is finished with it and the standings count it | `tdc_set_match_override`, mode `final` |
 | W/O to either player (two buttons, at 0–0) | the match made if it is not, then a published score at the win condition to nothing with the reason Walkover; the standings count its frames as walkovers | `tdc_create_league_match`, `tdc_set_match_override` |
 | Use the frames | the director's score taken off, the frames played counted again | `tdc_clear_match_override` |

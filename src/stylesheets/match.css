@@ -1607,35 +1607,24 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 .rv-details .person-sub { font-size: 0.85rem; color: var(--text-muted); }
 
 
-/* ── The menu that drops out of a history cell ───────────────────── */
-/* It floats over the table, so it keeps a solid sheet to read on, as the
-   settings panel does. */
-.below { position: relative; }      /* the menu is placed against this */
-.cell-menu {
-	position: absolute;
-	z-index: 40;
-	width: max-content;
-	max-width: min(20rem, calc(100vw - 2rem));
-	padding: var(--space-4);
-	border-radius: var(--nm-field-radius);
-	background: var(--bg-base);
-	box-shadow: var(--nm-card);
-}
-.cell-menu[hidden] { display: none; }
-.cell-menu-q {
-	margin: 0 0 var(--space-3);
-	font-weight: 600;
-	color: var(--color-primary);
-}
-.cell-menu-row { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.cell-menu-row .mbtn { flex: 1 1 auto; }
-.cell-menu-hint {
-	margin: var(--space-3) 0 0;
-	font-size: 0.85rem;
-	line-height: 1.4;
-	color: var(--text-muted);
-}
-.cell-menu-hint[hidden] { display: none; }
+/* ── A frame's card (match.js, frameCardBody; new-ui.md §3.4, 8 Dec) ──
+   A tap on a cell of the history opens its frame on the pop-up card: tap the
+   winner (parts.css, .mg-tw), then what happened on the break and the way
+   back to the break rule as chips. The menu that hung under the cell until
+   then is gone. */
+.below { position: relative; }
+.mv-frame-card .mg-tw { --tw-ring: 3.5rem; max-width: 24rem; margin: var(--space-2) auto 0; }
+.mv-frame-card .mv-pic { font-size: 0.95rem; background: none; box-shadow: none; }
+.mv-frame-pair { position: relative; }
+.mv-frame-pair > .mv-pic { position: absolute; width: 64%; height: 64%; font-size: 0.7rem; }
+.mv-frame-pair > .mv-pic:first-child { left: 0; top: 0; }
+.mv-frame-pair > .mv-pic:last-child { right: 0; bottom: 0; }
+.mv-frame-hint { margin: var(--space-2) 0 var(--space-4); font-size: 0.85rem; line-height: 1.4; color: var(--text-muted); text-align: center; }
+.mv-frame-card .mg-mc-label { text-align: center; }
+.mv-frame-chips { margin-bottom: var(--space-1); }
+.mv-frame-q { margin: var(--space-2) 0 0; font-weight: 600; color: var(--color-warning); text-align: center; }
+.mv-frame-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.mv-frame-row .btn { flex: 0 1 auto; width: auto; margin: 0; }
 
 /* A cell you can change should look like one. */
 .history-tall .edit, .history-wide .edit { cursor: pointer; }
