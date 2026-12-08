@@ -145,7 +145,9 @@ async function run(cdp, visitor, width, turn = 1) {
 	const send = (m, p) => cdp.send(m, p, sessionId);
 	let step = 'load';
 	let expectError = false;
-	const allowed = (spec.allow || []).map((p) => new RegExp(p));
+	// WebKit with no screen refuses the wake lock, so a TV page says its own
+	// line about it: the test browser's doing, listed as expected, not failed
+	const allowed = (spec.allow || []).concat(engine === 'webkit' ? ['the screen is not being kept awake \\(Permission was denied\\)'] : []).map((p) => new RegExp(p));
 	const problem = (kind, text) => {
 		if (expectError) return;
 		if (allowed.some((re) => re.test(text))) { notes.push('[' + visitor + ' ' + width + 'px] ' + step + ': expected: ' + text.slice(0, 160)); return; }

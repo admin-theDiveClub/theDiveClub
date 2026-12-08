@@ -37,7 +37,12 @@ export async function launchWebkit() {
 		for (const source of s.scripts) await s.context.addInitScript({ content: source });
 		s.page = await s.context.newPage();
 		s.page.on('load', () => emit('Page.loadEventFired', {}, id));
-		s.page.on('pageerror', (e) => emit('Runtime.exceptionThrown', { exceptionDetails: { text: String(e && e.message || e), exception: { description: String(e && (e.stack || e.message) || e) } } }, id));
+		// A ResizeObserver's "loop completed" notice is not a script's exception:
+		// Chrome's DevTools does not raise one for it, so it is not passed on here
+		s.page.on('pageerror', (e) => {
+			if (/^ResizeObserver loop/.test(String(e && e.message || e))) return;
+			emit('Runtime.exceptionThrown', { exceptionDetails: { text: String(e && e.message || e), exception: { description: String(e && (e.stack || e.message) || e) } } }, id);
+		});
 		s.page.on('console', (msg) => {
 			const type = msg.type();
 			// A request that failed is a console error here, with its address apart:
