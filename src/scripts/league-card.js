@@ -1656,7 +1656,7 @@
 	// One frame: tap the winner (parts/winner.js; new-ui.md §3.4, 8 Dec), where
 	// L over W, two three-way switches, were (UV, 24 Oct). A tap on a player's
 	// picture is who won the frame, a tap on the winner again clears it; the
-	// cue ball by each side is who won the lag (the frame's break_side), in
+	// switch between the sides is who won the lag (the frame's break_side), in
 	// the warning colour so it never reads as the result (UV, 24 Oct); the
 	// special wins the league has on, and that fit the lag where it is
 	// (fits()), are chips under the winner once the lag is in. A viewer who
@@ -1685,7 +1685,7 @@
 			if (!a || !part.el.contains(a)) { tapFocus = null; return; }
 			const chips = a.closest('.mg-tw-chips');
 			const at = chips ? chips.dataset.side : a.closest('.is-right') ? 'right' : 'left';
-			tapFocus = { frame: f.frame_no, where, sel: a.classList.contains('mg-tw-cue') ? '.mg-tw-cue.is-' + at : '.mg-tw-side.is-' + at + ' [aria-pressed], .mg-tw-side.is-' + at + '[aria-pressed]' };
+			tapFocus = { frame: f.frame_no, where, sel: a.classList.contains('mg-tw-lag') ? 'select.mg-tw-lag' : '.mg-tw-side.is-' + at + ' [aria-pressed], .mg-tw-side.is-' + at + '[aria-pressed]' };
 		};
 		const part = TDCWinner.frame({
 			label: 'Frame ' + f.frame_no, sides: seats, disabled: !mayEnter, edited: !!open.win,
@@ -1695,9 +1695,10 @@
 			specials: (side) => (f.break_side ? league.filter((e) => fits(e, f, side)).map((e) => ({ key: e, words: RESULT_CHIP[e], said: 'won with ' + RESULT_WORDS[e] })) : []),
 			lag: {
 				value: f.break_side || null, asked: asked(), edited: !!open.lag, said: (name) => name + ' won the lag, frame ' + f.frame_no,
-				onChange: (side, used) => {
+				key: f.frame_no + '|' + (where || ''),   // the switch handed on through the redraw after its save
+				onChange: (side) => {
 					tapped();
-					frameTapped(f.frame_no, 'lag', side, null, used);
+					frameTapped(f.frame_no, 'lag', side, null, null);   // the switch serves its own dots
 					// The lag may have made a special win a plain one, and changes which fit
 					part.set({ special: special(), lag: { asked: asked() } });
 				}

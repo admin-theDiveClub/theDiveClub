@@ -1701,7 +1701,7 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 /* A frame is tap the winner across the whole row (8 Dec; league-card.js,
  * frameTap; parts/winner.js, parts.css .mg-tw), where two players' cells stood
  * either side of the L and W switches until then: its own three columns are
- * the row's, the middle (--cs-mid) the two cue balls for the lag, a total
+ * the row's, the middle (--cs-mid) the lag's switch, a total
  * under each. */
 .cs-grid { --cs-mid: 5rem; --tw-mid: var(--cs-mid); }
 .cs-row > .mg-tw { grid-column: 1 / -1; column-gap: var(--cs-gap, var(--space-2)); }

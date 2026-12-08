@@ -67,7 +67,9 @@ const tw = (id) => $('#mg-tw-' + (id || 'frame'));
 const twSide = (i, id) => $$('.mg-tw-side', tw(id))[i];
 const twRing = (i, id) => $('.mg-tw-ring', twSide(i, id));
 const twName = (i, id) => $('.mg-tw-name', twSide(i, id));
-const twCue = (i) => $$('.mg-tw-cue', tw())[i];
+// Who broke: the site's three-stop switch between the sides (ui-list 176), read and tapped by its ends
+const cueOf = (root, i) => { const sel = root && root.querySelector('select.mg-tw-lag'); if (!sel) return null; const w = sel.closest('.tdc-tri'), mid = sel.closest('.mg-tw-mid'); return { sel, wrap: w, closest: (s) => w.closest(s), click: () => { const r = w.getBoundingClientRect(); w.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.height / 2 + (i ? 2 : 0) * (r.width - r.height) / 2, clientY: r.top + r.height / 2 })); }, classList: { contains: (c) => (c === 'is-on' ? sel.value === (i ? 'R' : 'L') : mid.classList.contains(c)) } }; };
+const twCue = (i) => cueOf(tw(), i);
 const twChips = (id) => $$('.mg-tw-chips .mg-chip', tw(id));
 const twChip = (words) => twChips().find((b) => b.textContent === words);
 const twWon = (id) => $$('.mg-tw-side', tw(id)).map((x) => (x.classList.contains('is-won') ? 'W' : x.classList.contains('is-lost') ? 'L' : '-')).join('');
@@ -556,7 +558,10 @@ export default {
 		{ name: 'tap the winner: who broke, then the special wins that fit', eval: js(`
 			await press(twCue(0));
 			if (!twCue(0).classList.contains('is-on') || twCue(1).classList.contains('is-on') || said('winner') !== 'Bongani broke.') return 'the cue ball did not take: ' + said('winner');
-			if (getComputedStyle(twCue(0)).color !== colour('--color-warning')) return 'the breaker\\'s cue ball is not yellow';
+			if (twCue(0).wrap.dataset.tone !== 'warning' || $('.mg-tw-cue', tw())) return 'who broke is not the site’s switch in the lag’s yellow';
+			// The knob goes where the tap was: the page drew the frame again inside the change, and the switch was handed on
+			for (let i = 0; i < 20 && twCue(0).wrap.dataset.at !== 'left'; i++) await new Promise((r) => setTimeout(r, 100));
+			if (twCue(0).wrap.dataset.at !== 'left') return 'the switch’s knob did not go to the side tapped: ' + twCue(0).wrap.dataset.at;
 			if (twChips().map((b) => b.textContent).join(' ') !== 'B&F GB') return 'the breaker who won is offered: ' + twChips().map((b) => b.textContent).join(' ');
 			if ($('.mg-tw-chips', tw()).dataset.side !== 'left') return 'the chips are not under the winner';
 			await press(twChip('B&F'));
@@ -580,7 +585,7 @@ export default {
 			return twCue(1).classList.contains('is-on') ? null : 'clearing the winner cleared who broke';`) },
 		{ name: 'tap the winner: the lag in yellow, changed to the other player, never cleared', eval: js(`
 			if (getComputedStyle(twRing(0, 'lag')).borderTopColor !== colour('--color-warning')) return 'a lag not yet in does not ask in yellow';
-			if ($('.mg-tw-cue', tw('lag')) || !$('.mg-tw-v', tw('lag'))) return 'the lag has cue balls of its own';
+			if ($('.mg-tw-lag', tw('lag')) || !$('.mg-tw-v', tw('lag'))) return 'the lag has a switch of its own';
 			await press(twRing(0, 'lag'));
 			if (twWon('lag') !== 'WL' || said('winner') !== 'Bongani won the lag.') return 'the lag did not take: ' + said('winner');
 			if (getComputedStyle(twRing(0, 'lag')).borderTopColor !== colour('--color-warning') || getComputedStyle(twName(0, 'lag')).color !== colour('--color-warning')) return 'the lag\\'s winner is not yellow';
@@ -594,8 +599,8 @@ export default {
 			const mark = $('.mg-tw-mark', twSide(1, 'read'));
 			if (mark.hidden || mark.textContent !== 'rB&F' || !$('.mg-tw-mark', twSide(0, 'read')).hidden) return 'the special win is not on the winner\\'s ring';
 			if ($$('.mg-tw-chips .mg-chip', tw('read')).length) return 'chips are offered';
-			const cues = $$('.mg-tw-cue', tw('read'));
-			if (getComputedStyle(cues[0]).visibility !== 'visible' || getComputedStyle(cues[1]).visibility !== 'hidden') return 'only who broke should show';
+			const sw = $('select.mg-tw-lag', tw('read'));
+			if (!sw || !sw.disabled || sw.value !== 'L' || getComputedStyle(sw.closest('.tdc-tri')).visibility !== 'visible') return 'who broke is not shown on a switch that cannot be moved';
 			await press(twRing(0, 'read'));
 			return twWon('read') === 'LW' ? null : 'a tap changed it';`) },
 		{ name: 'tap the winner, the name: the name is the button', eval: js(`

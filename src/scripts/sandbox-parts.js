@@ -175,7 +175,7 @@
 	// Its look is not settled (UV, 6 Dec: "needs some work"), so each choice is
 	// a switch here: what is tapped, where the special wins are, how it is
 	// cleared. The live pages draw TDCWinner.LOOK, marked "live" on its chips
-	card('winner', 'Tap the winner', 'new-ui.md §3.4: a frame decided by a tap on who won it, as the yellow pill asks for the lag. The three rows of chips are its look, to try; the ones marked live are what the scorecard, a frame’s card and a match card’s lag draw today.', (say) => {
+	card('winner', 'Tap the winner', 'new-ui.md §3.4: a frame decided by a tap on who won it, as the yellow pill asks for the lag. The three rows of chips are its look, to try; the ones marked live are what the scorecard and a frame’s card draw today.', (say) => {
 		const W = TDCWinner;
 		const CHOICES = [
 			['tap', 'What is tapped', { ring: 'The picture', name: 'The name', half: 'Their half' }, W.TAPS],
@@ -196,7 +196,7 @@
 			const one = W.frame({
 				look, noDots: true, label: 'Frame 3', sides: sidesOf(), value: frame.value, special: frame.special, specials: fits, words,
 				slideLabel: 'Slide to clear frame 3',
-				lag: { value: frame.lag, asked: frame.value != null, said: (name) => name + ' broke', onChange: (key) => {
+				lag: { key: 'sandbox-frame', value: frame.lag, asked: frame.value != null, said: (name) => name + ' broke', onChange: (key) => {
 					frame.lag = key;
 					// A special win that no longer fits who broke is a plain win, as on the scorecard
 					if (frame.special && !fits(frame.value).some((o) => o.key === frame.special)) frame.special = null;
@@ -217,11 +217,11 @@
 				onChange: (value) => { lag.value = value; say(names[value] + ' won the lag.'); }, onRefuse: refuse
 			});
 			two.el.id = 'mg-tw-lag';
-			const three = W.frame({ look, disabled: true, label: 'Frame 2', sides: sidesOf(), value: 'away', special: 'reverse_break_and_finish', words, lag: { value: 'home' } });
+			const three = W.frame({ look, disabled: true, label: 'Frame 2', sides: sidesOf(), value: 'away', special: 'reverse_break_and_finish', words, lag: { key: 'sandbox-read', value: 'home' } });
 			three.el.id = 'mg-tw-read';
 			holder.replaceChildren(
-				group(sub('A frame: a cue ball for who broke, a tap for who won, then the special wins that fit'), one.el),
-				group(sub('The lag on a match card: changed to the other player, never cleared'), two.el),
+				group(sub('A frame: the switch for who broke, a tap for who won, then the special wins that fit'), one.el),
+				group(sub('A lag asked on its own: changed to the other player, never cleared'), two.el),
 				group(sub('For someone who may not change it'), three.el)
 			);
 		}

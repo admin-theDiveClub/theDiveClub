@@ -109,14 +109,17 @@ const scored = (name, rule, frames, minutes, n, body, home, away, extra) => step
 	if (sqScore(0) !== ${home} || sqScore(1) !== ${away}) return 'the boxes say ' + sqScore(0) + '-' + sqScore(1) + ', not ${home}-${away}';
 	if (sqFilled(0) !== ${home} || sqFilled(1) !== ${away}) return 'the squares show ' + sqFilled(0) + '-' + sqFilled(1) + ', not ${home}-${away}';
 	if (!/is-live/.test(sqRow(0).children[0].className)) return 'a draft is not yellow';
-	// The lag: tap the winner in its yellow (parts/winner.js, P9), a tap on a side's picture, kept; the one chosen tapped again is refused
-	const lag = () => [...card().querySelectorAll('.mg-mc-lag .mg-tw[data-tone=lag] button.mg-tw-ring')];
-	if (lag().length !== 2 || card().querySelector('.mg-mc-lag .mg-size')) return 'the lag is not two pictures to tap';
-	if (!lag().some((b) => b.getAttribute('aria-pressed') === 'true')) {
-		lag()[1].click(); await quiet();
-		if (!(await until(() => card() && lag().length === 2 && lag()[1].getAttribute('aria-pressed') === 'true'))) return 'the lag was not kept: ' + said();
-		lag()[1].click(); await sleep(250);
-		if (!/changed to the other player, not cleared/.test(said()) || lag()[1].getAttribute('aria-pressed') !== 'true') return 'the lag tapped again was cleared, or nothing was said: ' + said();
+	// The lag: the site's three-stop switch between the two names (UV, 8 Dec; ui-list 176), kept; put back to the middle it is refused
+	const lagSel = () => card().querySelector('#mg-mc-lag');
+	const lagAt = () => (lagSel() ? lagSel().value : null);
+	const lagTap = (i) => { const w = lagSel().closest('.tdc-tri'), r = w.getBoundingClientRect(); w.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.height / 2 + i * (r.width - r.height) / 2, clientY: r.top + r.height / 2 })); };
+	if (!lagSel() || !lagSel().closest('.tdc-tri') || card().querySelector('.mg-mc-lag .mg-tw, .mg-mc-lag .mg-size')) return 'the lag is not the site’s switch';
+	if (card().querySelectorAll('.mg-mc-lag .mg-mc-lag-name').length !== 2) return 'the lag’s switch has no name either side';
+	if (!lagAt()) {
+		lagTap(2); await quiet();
+		if (!(await until(() => card() && lagSel() && lagAt() === 'away'))) return 'the lag was not kept: ' + said();
+		lagTap(2); await sleep(400);
+		if (!/changed to the other player, not cleared/.test(said()) || lagAt() !== 'away') return 'the lag put back to the middle was cleared, or nothing was said: ' + said();
 		await sleep(400);
 	}
 	const e = await press('Publish', card()); if (e) return e + ': ' + said();

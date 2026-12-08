@@ -944,7 +944,10 @@
 .mg-mc-scores { display: grid; gap: var(--space-2); }   /* a score a row, so a name has the room */
 .mg-mc-scores .field label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mg-mc-label { margin: var(--space-2) 0; font-size: 0.85rem; color: var(--text-muted); }
-.mg-mc-lag { margin-bottom: var(--space-4); }
+/* The lag: the two names with the site's three-stop switch between them (UV, 8 Dec) */
+.mg-mc-lag { display: flex; align-items: center; justify-content: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.mg-mc-lag-name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.mg-mc-lag-name.is-right { text-align: left; }
 /* Run the draw's card: what the draw is, then its buttons */
 .mg-run-line { margin: 0 0 var(--space-4); }
 .mg-run-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
@@ -2043,7 +2046,7 @@ a.mg-match-row:focus-visible { background: var(--hover-wash); outline: none; }
 /* ── Tap the winner (parts/winner.js; new-ui.md §3.4, 8 Dec) ─────────────
    One of two sides chosen by a tap on it: a frame's winner (green) or a lag
    (yellow, data-tone="lag"). Each side its picture in a ring over its name,
-   as the scorecard has had them since 19 Nov; between them a cue ball each
+   as the scorecard has had them since 19 Nov; between them the site's switch
    for who broke, or a "v". The special wins that fit are chips under the
    winner's side; a slide to undo under the frame where the look asks. Flat:
    lines and colour only, no glow. What is tapped is data-tap: ring (the
@@ -2051,7 +2054,6 @@ a.mg-match-row:focus-visible { background: var(--hover-wash); outline: none; }
 .mg-tw {
 	--tw-tone: var(--color-primary);
 	--tw-ring: 3rem;
-	--tw-cue: 2rem;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) minmax(var(--tw-mid, 0px), auto) minmax(0, 1fr);
 	align-items: start;   /* the two rings level, whatever is under each name */
@@ -2199,40 +2201,18 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 .mg-tw.is-edited .mg-tw-side.mg-tw-hit.is-won { border-color: var(--color-edited); }
 .mg-tw-side.mg-tw-hit[aria-disabled="true"]:not(.is-won) { border-color: transparent; }
 
-/* Between the sides: who broke, a cue ball each, the one chosen in the lag's
-   yellow; with no such question, a "v" */
+/* Between the sides: who broke, the site's three-stop switch, the cue ball in
+   the lag's yellow (UV, 8 Dec: "The lag should be a toggle like we had before
+   but in the site style"; tdc-controls.js, tri); with no such question, a "v" */
 .mg-tw-mid { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); height: var(--tw-ring); }
+.mg-tw-mid.has-lag { justify-content: center; }
 .mg-tw[data-tap="half"] .mg-tw-mid { align-self: center; }
 .mg-tw-v { width: 100%; color: var(--text-muted); font-size: 0.85rem; text-align: center; }
-:is(.tdc-card, .cc) button.mg-tw-cue,
-:is(.tdc-card, .cc) button.mg-tw-cue:active {
-	flex: none;
-	display: grid;
-	place-items: center;
-	box-sizing: border-box;
-	width: var(--tw-cue);
-	min-width: 0;
-	height: var(--tw-cue);
-	min-height: 0;
-	margin: 0;
-	padding: 0;
-	border: 1px solid transparent;
-	border-radius: var(--radius-round);
-	background: none;
-	box-shadow: none;
-	color: var(--border-color);
-	cursor: pointer;
-	transition: color var(--control-motion) ease, border-color var(--control-motion) ease;
-}
-.mg-tw-cue svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-:is(.tdc-card, .cc) button.mg-tw-cue.is-on { color: var(--color-warning); }
-/* A frame with a winner and no lag: the question, a dashed yellow line round each ball */
-:is(.tdc-card, .cc) button.mg-tw-cue.is-asked { border: 1px dashed var(--color-warning); color: var(--text-muted); }
-:is(.tdc-card, .cc) button.mg-tw-cue.is-edited.is-on { border: 1px solid var(--color-edited); color: var(--color-edited); }
-:is(.tdc-card, .cc) button.mg-tw-cue:disabled { opacity: 1; cursor: default; }
-:is(.tdc-card, .cc) button.mg-tw-cue:disabled:not(.is-on) { visibility: hidden; }
-:is(.tdc-card, .cc) button.mg-tw-cue:focus-visible { outline: 2px solid var(--color-warning); outline-offset: 2px; }
-.mg-tw:not(.is-disabled) button.mg-tw-cue:not(.is-on):hover { color: var(--text-muted); }
+/* A frame with a winner and no lag: the question, a dashed yellow line round the switch */
+.mg-tw-mid.is-asked .tdc-tri { outline: 1px dashed var(--color-warning); outline-offset: 3px; }
+.mg-tw-mid.is-edited .tdc-tri { --switch-fill: var(--color-edited); }
+/* Nobody down for it and nothing to change: no switch, its room kept */
+.mg-tw-mid.is-blank .tdc-tri { visibility: hidden; }
 
 /* Under the frame: the special wins under the winner's side, what is not a
    winner's in the middle, the slide to undo */

@@ -2339,7 +2339,7 @@
 	// A tap on any cell of a frame in the history opens that frame on the
 	// pop-up card (parts/card.js), where a menu hung under the cell until
 	// then: tap the winner (parts/winner.js) with the two sides, a tap on a
-	// picture who won it, the cue ball by each who broke it, the special wins
+	// picture who won it, the switch between them who broke it, the special wins
 	// that fit who broke as chips under the winner (resultsFor, as the menu
 	// offered them), Abandoned a chip of its own; under it what happened on
 	// the break, and the way back to the break rule. Every tap is setCell, as
@@ -2448,15 +2448,15 @@
 			clear: false,
 			onRefuse: () => TDC.status(TDCCard.els.status, 'Tap the other player to change who won, or Abandoned if nobody did.', ''),
 			lag: tracked ? {
-				value: f.break_side || null, clear: false, said: (name) => name + ' broke frame ' + no,
+				value: f.break_side || null, clear: false, said: (name) => name + ' broke frame ' + no, key: 'history|' + no,
 				onChange: (side) => edit('break_side', side),
-				onRefuse: () => TDC.status(TDCCard.els.status, 'Tap the other cue ball to change who broke.', '')
+				onRefuse: () => TDC.status(TDCCard.els.status, 'Slide the switch to the other player to change who broke.', '')
 			} : null,
 			onChange: (side, ev) => edit('result', side + ':' + (ev || 'win'))
 		});
 		body.append(part.el);
 		if (!tracked) { body.append(hint('Tap who won the frame.')); return body; }
-		body.append(hint('Tap who won the frame; the cue ball is who broke. Only the results that fit who broke are offered.'));
+		body.append(hint('Tap who won the frame; the switch between them is who broke. Only the results that fit who broke are offered.'));
 
 		const label = (words) => { const p = document.createElement('p'); p.className = 'mg-mc-label'; p.textContent = words; return p; };
 		const chips = (said) => { const box = div('mg-chips mv-frame-chips'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', said); return box; };

@@ -658,3 +658,11 @@ These predate the log. They are recorded here because every one of them is a dec
 *The choices:* (1) **`playwright-core`, not `playwright`**: the same library without the step that fetches every browser on install; WebKit alone is fetched by hand, once per machine. (2) **The checker is not rewritten.** One file (`webkit.mjs`) answers the DevTools calls the checker already makes, so the 41 page files run in either engine unchanged and Chrome's run is byte for byte what it was. (3) **Nothing on the site was changed for WebKit**: nothing was found that breaks only there. What differs is the test browser's own (a drawn scrollbar, a button's default face, the wake lock refused headless) and is written in `tests.md` so it is not chased again.
 *Rejected:* every check in both engines on every run (twice the time; WebKit is asked for by name); changing the nav's initials' face or the TV page's wake-lock line, neither of them broken on a phone.
 *Touches:* `package.json`, `tools/page-check/webkit.mjs`, `check.mjs` (`--engine`). No migration.
+
+## 2026-12-08 — The lag is the site's switch, not tap the winner
+
+*Decided by:* UV, 8 Dec: "The lag should be a toggle like we had before but in the site style".
+*The rule:* who won the lag is entered on the site's three-stop switch with the cue ball in the lag's yellow, between the two players of a frame (a team night, a frame's card from a match's history) and between the two names on a competition's match card. Who won the frame stays tap the winner. No database change.
+*Claude's, not ruled on by UV:* three stops (left, nobody, right) and not two, as a frame may have nobody down for the lag; where the lag may only be changed (a match's first break, a frame in the history) the middle sends the switch back and the page says why; whoever may not change it sees the switch where it stands, not movable, and no switch where nobody is down.
+*Replaces:* what P9 built on 8 Dec, *Claude's* choices: a cue ball to tap beside each player, and the lag as tap the winner in yellow on the match card.
+*Touches:* `scripts/parts/winner.js`, `scripts/competition.js` (`lagPart`), `scripts/league-card.js`, `scripts/match.js`, `stylesheets/parts.css`.

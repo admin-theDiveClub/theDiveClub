@@ -5010,28 +5010,32 @@
 		ensureCard();   // the page is built before the card opens, and a started match's lag reads the card's line (8 Dec: the first card opened after a load threw, and nothing opened)
 		openCard(m.title, matchPage(mk), null);
 	}
-	// The lag on a match's card (who broke first): tap the winner in the lag's
-	// yellow (parts/winner.js; new-ui.md §3.4, 8 Dec), a tap on the picture of
-	// whoever won it. Written to the match's own settings
-	// (tdc_update_match_settings, its rules sent back as they are); it can be
-	// changed to the other player, not cleared, as live. A tournament's match
-	// and a league's (matchPage, leagueMatchPage); act is the card's own write
+	// The lag on a match's card (who broke first): the site's three-stop
+	// switch between the two names, the cue ball in the lag's yellow (UV, 8 Dec:
+	// "The lag should be a toggle like we had before but in the site style").
+	// Written to the match's own settings (tdc_update_match_settings, its rules
+	// sent back as they are); it can be changed to the other player, not
+	// cleared, as live. A tournament's match and a league's (matchPage,
+	// leagueMatchPage); act is the card's own write
 	function lagPart(r, sd, names, act, statusTo) {
-		const lag = div('<div class="mg-mc-label">Lag</div><div class="mg-mc-lag"></div>');
-		const pic = (x) => { const e = x.key ? entryByKey(x.key) : null; return !e ? null : isTeam(e) ? teamFace(e) : face(e.avatar_path, e.display_name); };
-		const part = TDCWinner.frame({
-			tone: 'lag', clear: false, label: 'Lag', value: r.lag || null,
-			sides: ['home', 'away'].map((side, k) => ({ key: side, name: names[k], pic: pic(sd[k]) })),
-			onRefuse: () => TDC.status(statusTo, 'The lag can be changed to the other player, not cleared.', ''),
-			onChange: (side) => {
-				TDC.busy(part.el, act(async () => {
-					const { data, error } = await supabaseClient.from('tbl_matches').select('rules').eq('id', r.match_id).single();
-					if (error) throw error;
-					await call('tdc_update_match_settings', { p_match_id: r.match_id, p_rules: data.rules, p_first_break_side: side });
-				}).then((ok) => { if (!ok) part.set({ value: r.lag || null }); return ok; }), statusTo);   // refused: back to what the match has
-			}
+		const lag = div('<div class="mg-mc-label">Lag</div><div class="mg-mc-lag"><span class="mg-mc-lag-name"></span>' +
+			'<select id="mg-mc-lag" data-control="tri" data-icon="cue" data-tone="warning" aria-label="Who won the lag"></select><span class="mg-mc-lag-name is-right"></span></div>');
+		const sel = lag.querySelector('select'), has = () => (r.lag === 'home' || r.lag === 'away' ? r.lag : '');
+		lag.querySelectorAll('.mg-mc-lag-name').forEach((n, k) => { n.textContent = names[k]; });
+		sel.append(new Option(names[0] + ' won the lag', 'home'), new Option('Nobody', ''), new Option(names[1] + ' won the lag', 'away'));
+		sel.value = has();
+		// Heard on the part, not the select, so the switch's own listeners run first (tdc-controls.js)
+		lag.addEventListener('change', (e) => {
+			if (e.target !== sel) return;
+			const side = sel.value;
+			if (side === has()) return;
+			if (!side) { sel.value = has(); TDC.status(statusTo, 'The lag can be changed to the other player, not cleared.', ''); return; }
+			act(async () => {
+				const { data, error } = await supabaseClient.from('tbl_matches').select('rules').eq('id', r.match_id).single();
+				if (error) throw error;
+				await call('tdc_update_match_settings', { p_match_id: r.match_id, p_rules: data.rules, p_first_break_side: side });
+			}).then((ok) => { if (!ok) sel.value = has(); });   // refused: back to what the match has
 		});
-		lag.querySelector('.mg-mc-lag').append(part.el);
 		return lag;
 	}
 	function matchPage(mk) {

@@ -243,7 +243,7 @@ const director = [
 		await close();
 		if (!boxes().every((b) => /^Table [123]$/.test((b.querySelector('.mg-match-table') || {}).textContent || ''))) return 'a match being played does not show its table';
 		return boxes().every((b) => scores(b).join('-') === '0-0' && b.querySelectorAll('.mg-side-score.is-draft').length === 2) ? null : 'the matches do not show as started: ' + JSON.stringify(boxes().map(scores));`),
-	step('a score typed, and the lag by a tap on a picture', `
+	step('a score typed, and the lag on its switch', `
 		const b = boxes()[0], who = names(b);
 		let e = await openMatch(b); if (e) return e;
 		if (!(await until(() => $('#mg-mc-home') && card().querySelectorAll('.mg-sq-side').length === 2))) return 'the match card has no score boxes';
@@ -255,15 +255,17 @@ const director = [
 		await sqType(1, 1); await draftKept();
 		if (sqScore(0) !== 3 || sqScore(1) !== 1 || sqFilled(0) !== 3 || sqFilled(1) !== 1) return 'the score shows ' + sqScore(0) + '-' + sqScore(1) + ', squares ' + sqFilled(0) + '-' + sqFilled(1);
 		if (button('W/O to', card())) return 'a walkover is still offered with a score typed';
-		// The lag: tap the winner in yellow (parts/winner.js, P9), a tap on the picture; changed, never cleared
-		const lag = () => [...card().querySelectorAll('.mg-mc-lag .mg-tw[data-tone=lag] button.mg-tw-ring')];
-		if (lag().length !== 2 || lag().some((b) => b.getAttribute('aria-pressed') === 'true')) return 'the lag is not two pictures to tap, neither chosen';
-		lag()[1].click(); await quiet();
-		if (!(await until(() => card() && lag().length === 2 && lag()[1].getAttribute('aria-pressed') === 'true'))) return 'the lag was not kept: ' + said();
-		lag()[1].click(); await sleep(200);
-		if (!/changed to the other player, not cleared/.test(said()) || lag()[1].getAttribute('aria-pressed') !== 'true') return 'the lag tapped again was cleared, or nothing was said: ' + said();
-		lag()[0].click(); await quiet();
-		if (!(await until(() => card() && lag().length === 2 && lag()[0].getAttribute('aria-pressed') === 'true' && lag()[1].getAttribute('aria-pressed') === 'false'))) return 'the lag did not change to the other player: ' + said();
+		// The lag: the site's three-stop switch between the two names (UV, 8 Dec; ui-list 176); changed, never cleared
+		const lagSel = () => card().querySelector('#mg-mc-lag');
+		const lagAt = () => (lagSel() ? lagSel().value : null);
+		const lagTap = (i) => { const w = lagSel().closest('.tdc-tri'), r = w.getBoundingClientRect(); w.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.height / 2 + i * (r.width - r.height) / 2, clientY: r.top + r.height / 2 })); };
+		if (!lagSel() || !lagSel().closest('.tdc-tri') || lagAt()) return 'the lag is not the site’s switch at its middle: ' + lagAt();
+		lagTap(2); await quiet();
+		if (!(await until(() => card() && lagSel() && lagAt() === 'away'))) return 'the lag was not kept: ' + said();
+		lagTap(2); await sleep(400);
+		if (!/changed to the other player, not cleared/.test(said()) || lagAt() !== 'away') return 'the lag put back to the middle was cleared, or nothing was said: ' + said();
+		lagTap(0); await quiet();
+		if (!(await until(() => card() && lagSel() && lagAt() === 'home'))) return 'the lag did not change to the other player: ' + said();
 		return null;`, { shot: true }),
 	step('the match published from its card', `
 		let e = await press('Publish', card()); if (e) return e + ': ' + said();

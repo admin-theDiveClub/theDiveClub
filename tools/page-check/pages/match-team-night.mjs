@@ -72,7 +72,9 @@ const tw = `
 	const frames = () => [...new Set([...document.querySelectorAll('#session-list .mg-tw[data-frame]')].map((x) => Number(x.dataset.frame)))].sort((a, b) => a - b);
 	const at = (side) => (side === 'home' ? 0 : 1);
 	const ring = (no, side) => fr(no).querySelectorAll('.mg-tw-side')[at(side)].querySelector('.mg-tw-ring');
-	const cue = (no, side) => fr(no).querySelectorAll('.mg-tw-cue')[at(side)];
+	// The lag: the site's three-stop switch between the sides (ui-list 176), read and tapped by its ends
+	const cueOf = (root, i) => { const sel = root && root.querySelector('select.mg-tw-lag'); if (!sel) return null; const w = sel.closest('.tdc-tri'), mid = sel.closest('.mg-tw-mid'); return { sel, wrap: w, closest: (s) => w.closest(s), click: () => { const r = w.getBoundingClientRect(); w.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.height / 2 + (i ? 2 : 0) * (r.width - r.height) / 2, clientY: r.top + r.height / 2 })); }, classList: { contains: (c) => (c === 'is-on' ? sel.value === (i ? 'R' : 'L') : mid.classList.contains(c)) } }; };
+	const cue = (no, side) => cueOf(fr(no), at(side));
 	const won = (no) => fr(no).dataset.value;
 	const lag = (no) => (cue(no, 'home').classList.contains('is-on') ? 'home' : cue(no, 'away').classList.contains('is-on') ? 'away' : '');
 	const chips = (no) => [...fr(no).querySelectorAll('.mg-tw-chips .mg-chip')];
@@ -98,7 +100,7 @@ const firstFrame = `(async () => {
 	if (ring(n, 'home').tagName !== 'BUTTON' || fr(n).dataset.tap !== 'ring') return 'the picture in its ring is not what is tapped';
 	if (lag(n) !== 'home') { await tap(() => cue(n, 'home')); }
 	if (lag(n) !== 'home') return 'the lag did not go to the home side';
-	if (getComputedStyle(cue(n, 'home')).color !== colour('--color-warning')) return 'the lag\\'s cue ball is not yellow';
+	if (!cue(n, 'home').wrap || cue(n, 'home').wrap.dataset.tone !== 'warning' || fr(n).querySelector('.mg-tw-cue')) return 'the lag is not the site’s switch in the lag’s yellow';
 	if (won(n) !== 'home') { await tap(() => ring(n, 'home')); }
 	if (won(n) !== 'home') return 'the frame did not go to the home side';
 	if (getComputedStyle(ring(n, 'home')).borderTopColor !== colour('--color-primary')) return 'the winner\\'s ring is not green';

@@ -40,7 +40,9 @@ const fc = `
 	const card = () => document.querySelector('dialog.mg-card[open] .mv-frame-card');
 	const tw = () => card() && card().querySelector('.mg-tw');
 	const ring = (i) => tw().querySelectorAll('.mg-tw-ring')[i];
-	const cue = (i) => tw().querySelectorAll('.mg-tw-cue')[i];
+	// Who broke: the site's three-stop switch between the sides (ui-list 176), read and tapped by its ends
+	const cueOf = (root, i) => { const sel = root && root.querySelector('select.mg-tw-lag'); if (!sel) return null; const w = sel.closest('.tdc-tri'), mid = sel.closest('.mg-tw-mid'); return { sel, wrap: w, closest: (s) => w.closest(s), click: () => { const r = w.getBoundingClientRect(); w.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.height / 2 + (i ? 2 : 0) * (r.width - r.height) / 2, clientY: r.top + r.height / 2 })); }, classList: { contains: (c) => (c === 'is-on' ? sel.value === (i ? 'R' : 'L') : mid.classList.contains(c)) } }; };
+	const cue = (i) => cueOf(tw(), i);
 	const chip = (words) => [...card().querySelectorAll('.mg-chip')].find((b) => b.textContent === words);
 	const line = () => document.querySelector('dialog.mg-card[open] .status').textContent;
 	const stage = () => document.getElementById('mv-score-home').textContent + ':' + document.getElementById('mv-score-away').textContent;

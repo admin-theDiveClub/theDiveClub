@@ -127,7 +127,7 @@ All in `src/scripts/parts/` and `src/stylesheets/parts.css`, shown on `/sandbox/
 UV, 6 Dec: "Tap the winner needs some work." No notes followed, so P9 built it with its look as switches (UV, 8 Dec: "build the part … with its look as switches on /sandbox/, so I can choose by trying"). **The look below is not settled: every default is *Claude's*.**
 
 - **The part:** `TDCWinner.frame` (`scripts/parts/winner.js`, styles in `parts.css`). Two sides, each a picture, a name and a line under it; a tap on one says it won. Data in, callbacks out: the page does the saving.
-- **The lag,** where the frame has one, is a cue ball beside each side: a tap says who won it. Where the page asks for it (a team frame with a winner and no lag), the cue balls are outlined in dashed yellow. Where the part is only a lag (a match card), the tap on the side is the lag.
+- **The lag,** where the frame has one, is the site's three-stop switch between the two sides, the cue ball in the lag's yellow: left, nobody, right (UV, 8 Dec: "The lag should be a toggle like we had before but in the site style"; a cue ball beside each side until then). Where the page asks for it (a team frame with a winner and no lag), the switch is outlined in dashed yellow. On a competition's match card the lag is that switch alone, between the two names.
 - **The special wins** are the ones the page hands it for that side (the rules and who broke decide; the part decides nothing).
 - **A change someone else made** draws the frame blue, as the switches did; whoever may not change it sees it with nothing to press.
 

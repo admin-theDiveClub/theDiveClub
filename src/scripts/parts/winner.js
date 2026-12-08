@@ -2,10 +2,11 @@
 // winner"): one of two sides chosen by a tap on it, as the yellow pill asks
 // for the lag. A frame's result (green) or a lag (yellow); the special wins
 // the page says fit as small chips under the frame once there is a winner;
-// a second, smaller question on the same row, who broke, as a cue ball by
-// each side. It takes the place of the team scorecard's L and W switches, the
-// match page's menu to correct a frame and the lag's two buttons on a
-// competition's match card.
+// a second, smaller question on the same row, who broke, as the site's
+// three-stop switch between the two sides (UV, 8 Dec: "The lag should be a
+// toggle like we had before but in the site style": the cue ball in the
+// lag's yellow; left, nobody, right). It takes the place of the team
+// scorecard's W switch and the match page's menu to correct a frame.
 //
 // UV, 6 Dec: "Tap the winner needs some work", with no notes given, so its
 // look is three choices a page (or the sandbox's switches) may set, and one
@@ -22,7 +23,7 @@
 // Nothing here belongs to one page: data in, callbacks out, and no rule of
 // the game. Which special wins fit, who may enter a frame and what a change
 // writes are the page's. Load after tdc.js and ring-status.js (the cue
-// ball); the slide is the site's own (tdc-controls.js). Styles: parts.css,
+// ball); the slide and the lag's switch are the site's own (tdc-controls.js). Styles: parts.css,
 // .mg-tw*.
 //
 //   TDCWinner.frame({
@@ -33,15 +34,18 @@
 //       extras: [{ key, words, said, on }], onExtra(key),   chips that are not a winner's
 //       tone: 'win' | 'lag',         green, or the lag's yellow
 //       said: (name) => words,       a side's label ("Thabo won the frame")
-//       lag: { value, clear, asked, edited, said, onChange(key | null, el), onRefuse(why) },
+//       lag: { value, clear, asked, edited, said, key, onChange(key | null), onRefuse(why) },
+//                                    key: what tells this switch from the page's others (a frame's
+//                                    number), so it is handed on through a redraw (tdc-controls.js)
 //       clear: true,                 may the answer be taken back
 //       words: { key: words },       a special win's mark where specials() no longer lists it
 //       disabled, edited, label, slideLabel, noDots, look,   disabled when made: the ring is no
 //                                    button, so a picture in it keeps its own tap (a profile)
 //       onChange(value, special, el), onRefuse(why)   why: 'fixed' | 'slide'
-//   el, last in onChange, lag.onChange and onExtra, is the control that was
-//   pressed: a page that saves at once serves its dots on it (TDC.writer's
-//   dots), so they do not depend on the control outliving the page's redraw.
+//   el, last in onChange and onExtra, is the control that was pressed: a
+//   page that saves at once serves its dots on it (TDC.writer's dots), so
+//   they do not depend on the control outliving the page's redraw. The
+//   lag's switch serves its own, as every switch does.
 //   }) → { el, value, special, set({ value, special, disabled, edited, lag }) }
 //   TDCWinner.LOOK            the look the live pages use
 //   TDCWinner.TAPS, SPECIALS, CLEARS   every choice, for the sandbox's switches
@@ -53,12 +57,11 @@ const TDCWinner = (() => {
 	// The one constant (new-ui.md §3.4): the look every live page draws.
 	// Claude's default until UV chooses on /sandbox/ (Tap the winner's card)
 	const LOOK = Object.freeze({ tap: 'ring', special: 'chips', clear: 'again' });
+	let made = 0;   // the lag switches made with no key of the page's own
 	const HOLD_MS = 450;   // a finger kept on a side this long opens its choices (special: 'hold')
 
 	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 	const pressed = (b, on) => b.setAttribute('aria-pressed', on ? 'true' : 'false');
-	const cueBall = () => '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
-		TDCRing.ICONS.cue.strokes.map((d) => '<path d="' + d + '"/>').join('') + '</svg>';
 
 	function lookOf(given) {
 		const look = Object.assign({}, LOOK, given || {});
@@ -130,22 +133,34 @@ const TDCWinner = (() => {
 			if (!fixed) wire(hit, i);
 		});
 
-		// Between them: who broke, a cue ball each (a second, smaller question),
-		// or nothing but a "v"
+		// Between them: who broke (a second, smaller question), the site's
+		// three-stop switch with the cue ball in the lag's yellow: left for the
+		// left side, right for the right, the middle for nobody (UV, 8 Dec).
+		// Or nothing but a "v"
 		const mid = node('div', 'mg-tw-mid');
-		const cues = [];
+		let lagSel = null;
 		if (st.lag) {
 			const lagSaid = st.lag.said || ((name) => name + ' won the lag');
-			sides.forEach((s, i) => {
-				const b = node('button', 'mg-tw-cue ' + (i ? 'is-right' : 'is-left'));
-				b.type = 'button';
-				if (opts.noDots) b.dataset.noDots = '';
-				b.innerHTML = cueBall();
-				b.setAttribute('aria-label', lagSaid(s.name));
-				b.addEventListener('click', () => tapLag(i, b));   // heard by the page too: the dots of a save go to the button pressed
-				cues.push(b);
-			});
-			mid.append(...cues);
+			lagSel = node('select', 'mg-tw-lag');
+			lagSel.dataset.control = 'tri';
+			lagSel.dataset.icon = 'cue';
+			lagSel.dataset.tone = 'warning';
+			// What the site's controls know this switch by through a redraw (triKey)
+			lagSel.dataset.action = 'tw-lag';
+			// With no key from the page, one of its own: two switches must never share one
+			lagSel.dataset.frame = st.lag.key != null ? String(st.lag.key) : 'tw' + (++made);
+			lagSel.setAttribute('aria-label', (opts.label ? opts.label + ': ' : '') + 'who won the lag');
+			lagSel.append(new Option(lagSaid(sides[0].name), 'L'), new Option('Nobody', ''), new Option(lagSaid(sides[1].name), 'R'));
+			lagSel.value = st.lag.value === keys[0] ? 'L' : st.lag.value === keys[1] ? 'R' : '';
+			// Heard on what holds the switch, not on the select: the switch's own
+			// listeners (tdc-controls.js) must run first, as a page that draws
+			// again inside onChange hands the switch to its new select at once
+			const heard = lagSel;
+			mid.addEventListener('change', (e) => { if (e.target === heard) tapLag(heard.value === 'L' ? 0 : heard.value === 'R' ? 1 : -1); });
+			mid.append(lagSel);
+			mid.classList.add('has-lag');
+			if (typeof TDCControls !== 'undefined' && TDCControls.scan) TDCControls.scan(mid);
+			else TDC.error(AREA, 'the lag\'s switch needs the site\'s controls (tdc-controls.js).');
 		} else {
 			mid.append(node('span', 'mg-tw-v', 'v'));
 			mid.firstChild.setAttribute('aria-hidden', 'true');
@@ -159,8 +174,8 @@ const TDCWinner = (() => {
 			let timer = null, swallow = false;
 			// The click that ends a hold is not a tap; one that never comes (the finger slid off) is forgotten
 			const stop = () => { clearTimeout(timer); timer = null; if (swallow) setTimeout(() => { swallow = false; }, 0); };
-			// Not the page's own things inside a tapped half (a reserve's list, a cue ball)
-			const own = (e) => !e.target.closest('.mg-tw-extra, .mg-tw-cue, select, a, input');
+			// Not the page's own things inside a tapped half (a reserve's list, the lag's switch)
+			const own = (e) => !e.target.closest('.mg-tw-extra, .tdc-tri, select, a, input');
 			hit.addEventListener('click', (e) => {
 				if (!own(e)) return;
 				if (swallow) { swallow = false; return; }
@@ -201,15 +216,16 @@ const TDCWinner = (() => {
 			if (look.clear !== 'again') { refuse('slide'); return; }
 			change(null, null, el);
 		}
-		function tapLag(i, el) {
-			if (st.disabled || !st.lag) return;
-			const key = keys[i];
-			if (st.lag.value === key) {
-				if (st.lag.clear === false) { if (st.lag.onRefuse) st.lag.onRefuse('fixed'); return; }
-				st.lag.value = null;
-			} else st.lag.value = key;
+		// The switch moved: i its side, or -1 for the middle. One that may not
+		// be cleared goes back to where it was, and the page says why
+		function tapLag(i) {
+			if (!st.lag) return;
+			const key = i < 0 ? null : keys[i];
+			if (st.disabled || key === st.lag.value) { draw(); return; }
+			if (key == null && st.lag.clear === false) { draw(); if (st.lag.onRefuse) st.lag.onRefuse('fixed'); return; }
+			st.lag.value = key;
 			draw();
-			if (st.lag.onChange) st.lag.onChange(st.lag.value, el && el.isConnected ? el : null);
+			if (st.lag.onChange) st.lag.onChange(st.lag.value);
 		}
 
 		// A chip is kept across redraws by what it is (id), never made again:
@@ -270,14 +286,14 @@ const TDCWinner = (() => {
 				root.setAttribute('aria-label', [opts.label, how].filter(Boolean).join(': '));
 			} else if (opts.label) root.setAttribute('aria-label', opts.label);
 			else root.removeAttribute('aria-label');
-			cues.forEach((b, i) => {
-				const on = st.lag.value === keys[i];
-				b.classList.toggle('is-on', on);
-				b.classList.toggle('is-asked', !!st.lag.asked && st.lag.value == null);
-				b.classList.toggle('is-edited', !!st.lag.edited);
-				pressed(b, on);
-				b.disabled = st.disabled;
-			});
+			if (lagSel) {
+				const want = st.lag.value === keys[0] ? 'L' : st.lag.value === keys[1] ? 'R' : '';
+				if (lagSel.value !== want) lagSel.value = want;
+				if (lagSel.disabled !== st.disabled) lagSel.disabled = st.disabled;
+				mid.classList.toggle('is-asked', !!st.lag.asked && st.lag.value == null && !st.disabled);
+				mid.classList.toggle('is-edited', !!st.lag.edited && st.lag.value != null);
+				mid.classList.toggle('is-blank', st.disabled && st.lag.value == null);   // nobody down and nothing to change: no switch
+			}
 
 			// The special wins: chips under the frame for the winner's side, or,
 			// under 'hold', for the side held, with the plain win first
