@@ -406,16 +406,22 @@ export default {
 			if (!(await until(() => card() && card().querySelector('#mg-entry-search') && /Confirmed/.test(card().querySelector('h2').textContent)))) return 'a tap on the places did not open the Confirmed card';
 			await close();
 			return null;`, { shot: true }),
-		step('a walk-in paid moves to Confirmed; the other removed', `
+		step('a walk-in paid stays where they are, then is moved to Confirmed still paid; the other removed', `
 			$('.mg-entity-list[data-list=interested]').click();
 			if (!(await until(card))) return 'the Interested card did not open';
 			let row = [...card().querySelectorAll('.mg-entry')].find((b) => /Walk One/.test(b.textContent)); if (!row) return 'Walk One is not on the card';
 			row.click();
 			if (!(await until(() => $('#mg-entry-paid')))) return 'Walk One’s card did not open';
 			await sleep(500);
+			// Paid moves nobody (UV, 8 Dec: the player's own screen as the quick buttons)
 			$('#mg-entry-paid').click();
 			await quiet();
+			if (!$('#mg-entry-paid').checked) return 'Paid did not take: ' + said();
+			if (count('interested') !== 2 || /Confirmed/.test(card().querySelector('h2').textContent)) return 'Paid moved Walk One: Interested ' + count('interested') + ', the card ' + card().querySelector('h2').textContent;
+			// The move is its own button, and leaves Paid on
+			let e0 = await press('Move to Confirmed', card()); if (e0) return e0;
 			if (!(await until(() => /moved to Confirmed/.test(said())))) return 'the card says ' + said();
+			if (/Paid taken off/.test(said()) || !$('#mg-entry-paid').checked) return 'the move took Paid off';
 			await close();
 			$('.mg-entity-list[data-list=interested]').click();
 			if (!(await until(card))) return 'the Interested card did not open again';

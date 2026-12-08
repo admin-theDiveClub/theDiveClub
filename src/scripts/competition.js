@@ -2861,7 +2861,7 @@
 
 	// An entry's Paid and moves, each kept as it is done (UV, 4 Dec: "paid and
 	// other controls should save automatically (so no save button)"): Paid, the
-	// site's switch; then Move to the other list (either, for a withdrawn
+	// site's switch, which moves nobody; then Move to the other list (either, for a withdrawn
 	// entry), Withdraw and Remove in a row. A move redraws the buttons, and a
 	// player's screen takes the new list's name as its title; Remove goes back to
 	// the list (from). The same for a player and a team.
@@ -2874,15 +2874,14 @@
 		// The entry's status and Paid together (tdc_set_entrant), kept at once
 		const set = (fields) => write(cardEls.status, () => call('tdc_set_entrant', Object.assign({ p_entrant_id: key },
 			'status' in fields ? { p_status: fields.status } : {}, 'paid' in fields ? { p_paid: fields.paid } : {})));
-		// Paid is always confirmed (UV, 4 Dec: "Paid should always be confirmed"):
-		// ticking it moves an interested or withdrawn entry to Confirmed
+		// Paid moves nobody, as the list cards' quick buttons (quickButtons): UV,
+		// 8 Dec, asked whether the two should agree, "Go with your recommendations
+		// for now"; from 4 Dec until then ticking it moved the entry to Confirmed
+		// ("Paid should always be confirmed"). It is sent with the entry's own
+		// status, which tdc_set_entrant takes over the tournament's "paid confirms"
 		paid.addEventListener('change', () => TDC.busy(paid, (async () => {
-			const e = entryByKey(key), moving = paid.checked && e.status !== 'confirmed';
-			if (!(await set(paid.checked ? { paid: true, status: 'confirmed' } : { paid: false }))) { paid.checked = !!(entryByKey(key) || {}).paid; return; }
-			if (!moving) return;
-			if (!isTeam(e)) cardEls.title.textContent = STATUS_NAME.confirmed;
-			TDC.status(cardEls.status, entryName(e) + ' paid, so moved to Confirmed.', 'success');
-			drawActs();
+			const e = entryByKey(key);
+			if (!(await set({ paid: paid.checked, status: e.status }))) paid.checked = !!(entryByKey(key) || {}).paid;
 		})(), cardEls.status));
 		function drawActs() {
 			const e = entryByKey(key);
@@ -2890,11 +2889,11 @@
 				const b = node('button', 'btn btn-secondary btn-sm', s === 'withdrawn' ? 'Withdraw' : 'Move to ' + STATUS_NAME[s]);
 				b.type = 'button';
 				b.addEventListener('click', () => TDC.busy(b, (async () => {
-					const wasPaid = !!entryByKey(key).paid && s !== 'confirmed';   // leaving Confirmed takes Paid off
-					if (!(await set(wasPaid ? { status: s, paid: false } : { status: s }))) return;
-					if (wasPaid) paid.checked = false;
+					// A move leaves Paid as it is, as the quick buttons' (8 Dec; leaving
+					// Confirmed took it off until then)
+					if (!(await set({ status: s }))) return;
 					if (!isTeam(e)) cardEls.title.textContent = STATUS_NAME[s];
-					TDC.status(cardEls.status, entryName(e) + (s === 'withdrawn' ? ' withdrew.' : ' moved to ' + STATUS_NAME[s] + '.') + (wasPaid ? ' Paid taken off.' : ''), 'success');
+					TDC.status(cardEls.status, entryName(e) + (s === 'withdrawn' ? ' withdrew.' : ' moved to ' + STATUS_NAME[s] + '.'), 'success');
 					drawActs();
 				})(), cardEls.status));
 				return b;

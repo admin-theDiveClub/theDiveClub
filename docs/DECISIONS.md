@@ -697,3 +697,10 @@ These predate the log. They are recorded here because every one of them is a dec
 *Against an earlier rule, as UV asked:* on these buttons Paid does not confirm and a move does not take Paid off ("independant"). The entry's own screen keeps 4 Dec's "Paid should always be confirmed" until UV says otherwise. No database change: Paid is sent with the entry's own status, which `tdc_set_entrant` takes over the tournament's "paid confirms".
 *Claude's:* the buttons are the site's choice buttons (no card is named "connector"); a tournament's cards only.
 *Touches:* `scripts/competition.js` (`quickButtons`, `listPage`), `stylesheets/parts.css`.
+
+## 2026-12-08 — Paid moves nobody on a tournament entry's own screen either
+
+*Decided by:* UV, 8 Dec ("Go with your recommendations for now"), asked whether Paid on the player's own screen should agree with the quick buttons; Claude's recommendation was that it should.
+*Replaces:* 4 Dec's "Paid should always be confirmed" on `/competition/`. The tick on a paid player's picture stays.
+*Claude's, to make the two agree:* a move no longer takes Paid off (leaving Confirmed did).
+*How:* Paid is sent with the entry's own status, which `tdc_set_entrant` takes over the tournament's "paid confirms". Page only; a league's entries keep their season's "Paid also confirms".
