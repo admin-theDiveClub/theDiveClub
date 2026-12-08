@@ -174,6 +174,12 @@
   --radius-lg: 10px;
   --radius-pill: 999px;
   --radius-round: 50%;
+  /* Only a button is a pill (UV, 8 Dec: "all toggles and pills should be in the
+     new style rather than circles or pills"; "only buttons should remain round
+     pills"). A switch, a tick's well, a badge and a chip: --radius-sm. A row of
+     choices or of tabs: --radius-lg, the thumb that slides in it --radius-md.
+     A field, a drop-down and a button keep their round ends; a picture and a
+     dot stay round. */
   --radius-badge: 0.3em;   /* a rating badge on the create page: a rectangle with rounded corners, never an oval (UV, 4 Dec; sandbox.css); in em, so it follows the badge's size */
 
   /* The fixed nav: its own height, and how far it reaches up behind a

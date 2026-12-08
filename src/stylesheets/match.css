@@ -1482,7 +1482,7 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 	left: -0.35rem;
 	bottom: -0.25rem;
 	padding: 0.05rem 0.35rem;
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-badge);
 	background: var(--bg-base);
 	box-shadow: var(--nm-raised-small);
 	color: var(--color-primary);
@@ -1895,7 +1895,7 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 	justify-items: center;
 	gap: var(--space-1);
 	padding: var(--space-2) var(--space-4);
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-lg);
 	background: var(--bg-base);
 	box-shadow: var(--nm-raised-small);
 	color: var(--color-warning);

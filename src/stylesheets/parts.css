@@ -772,14 +772,6 @@
 	white-space: nowrap;
 	pointer-events: none;
 }
-/* No pills on the create page or its cards: the status badge and the switches
-   are rectangles with rounded corners, a switch's knob a rounded square to fit
-   its track (UV, 4 Dec: "everywhere where we have a pill, replace with rounded
-   rectangles", "like badges for example"; "big buttons should keep them. Only
-   apply to the new create page elements"). Every button keeps its pill, the
-   small ones too (UV, 4 Dec: "all big buttons (like reset to default) should be
-   pills like the save button"); so do the drop-down and the status line. */
-:is(.mg-create, .cc.mg-card) :is(.badge, .tdc-switch, .tdc-switch-track, .tdc-switch-knob, .tdc-tri, .tdc-tri-track, .tdc-tri-knob) { border-radius: var(--radius-sm); }
 .mg-player-name { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.1; color: var(--text-primary); }
 .mg-player-full { font-size: 0.9rem; color: var(--text-muted); }
 .mg-player-full:empty { display: none; }

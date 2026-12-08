@@ -300,6 +300,7 @@
 }
 .tdc-select > .tdc-chevron.is-end { visibility: hidden; }
 
+.tdc-select { border-radius: var(--radius-lg); }   /* a row of choices, not a pill (UV, 8 Dec; variables.css) */
 .tdc-select-track {
 	position: relative;
 	flex: 1 1 auto;
@@ -322,7 +323,7 @@
 	top: 0;
 	bottom: 0;
 	left: 0;
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-md);
 	background: var(--color-primary);
 	pointer-events: none;
 	transition-property: none;
@@ -340,7 +341,7 @@
 	margin: 0;
 	padding: var(--space-2) var(--space-3);
 	border: none;
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-md);
 	background: none;
 	color: var(--text-primary);
 	font-family: inherit;
@@ -415,7 +416,7 @@
 	height: var(--slide-height);
 	padding: var(--space-1);
 	border: var(--control-border) solid var(--control-line);
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-lg);
 	container-type: inline-size;
 	touch-action: pan-y;
 	user-select: none;
@@ -447,7 +448,7 @@
 	place-items: center;
 	width: var(--slide-knob);
 	height: var(--slide-knob);
-	border-radius: var(--radius-round);
+	border-radius: var(--radius-md);
 	background: var(--control-line);
 	color: var(--bg-base);
 	cursor: grab;

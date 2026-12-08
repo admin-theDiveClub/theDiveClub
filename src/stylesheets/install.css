@@ -235,10 +235,11 @@
 }
 .install-btn { box-shadow: var(--nm-sunken); }
 .install-btn:active { box-shadow: var(--nm-pressed); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
+.install-seg button { border-radius: var(--radius-md); }   /* a choice in a row of choices (UV, 8 Dec; variables.css) */
 .install-seg {
 	display: inline-flex;
 	overflow: hidden;
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-lg);
 	box-shadow: var(--nm-sunken);
 }
 .install-seg button { z-index: 1; }

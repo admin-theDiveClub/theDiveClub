@@ -481,7 +481,7 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 	--nm-knob: calc(var(--switch-height) - 2 * var(--knob-gap));
 	--switch-width: calc(2 * var(--nm-knob) + 2 * var(--knob-gap));
 	overflow: hidden;
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-sm);
 	/* A grey line round the pill, as a field's (UV, 4 Dec: "Add a grey outline to the
 	   toggle pill but leave the knob alone"): a ring just outside it, so the knob
 	   inside keeps its size and nothing is drawn over it */
@@ -511,7 +511,7 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 	left: var(--knob-gap);
 	width: var(--nm-knob);
 	height: var(--nm-knob);
-	border-radius: var(--radius-round);
+	border-radius: var(--radius-sm);
 	background: var(--switch-knob);   /* solid, the background's colour (UV, 4 Dec); it was see-through */
 	/* The pill's grey line round the knob too (UV, 4 Dec: "add a grey outline to the
 	   knob as well"): a ring just outside it, cut off where the knob meets the
@@ -535,7 +535,7 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 	--nm-knob: calc(var(--tri-height) - 2 * var(--knob-gap));
 	--tri-width: calc(3 * var(--nm-knob) + 2 * var(--knob-gap));
 	overflow: hidden;
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-sm);
 	box-shadow: 0 0 0 1px var(--text-muted);   /* the switch's grey line (UV, 4 Dec) */
 }
 .tdc-tri-track {
@@ -741,7 +741,7 @@ button.league-nav-item:focus-visible { outline: 2px solid var(--nm-light-colour)
 	bottom: var(--space-1);
 	left: 0;
 	width: var(--nm-tab-width, 0px);
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-md);
 	box-shadow: var(--nm-raised-small);
 	transform: translateX(var(--nm-tab-x, 0px));
 	transition: transform 0.25s ease, width 0.25s ease;
@@ -1091,7 +1091,7 @@ html :is(.team-name, .fx-name, .team-box-name, .team-sep-name, .pp-team-name, .s
 	justify-items: center;
 	gap: var(--space-1);
 	padding: var(--space-2) var(--space-4);
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-lg);
 	background: var(--bg-base);
 	box-shadow: var(--nm-raised-small);
 	color: var(--color-warning);

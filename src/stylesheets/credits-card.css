@@ -293,7 +293,7 @@
 	align-items: center;
 	gap: var(--space-1);
 	padding: var(--space-1) var(--space-3);
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-sm);
 	box-shadow: var(--nm-sunken-small);
 	color: var(--text-muted);
 	font-size: 0.75rem;
@@ -382,7 +382,7 @@
 	gap: var(--space-2);
 	margin-top: var(--space-3);
 	padding: var(--space-1) var(--space-4);
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-sm);
 	box-shadow: var(--nm-sunken-small);
 	font-size: 0.85rem;
 }

@@ -666,3 +666,10 @@ These predate the log. They are recorded here because every one of them is a dec
 *Claude's, not ruled on by UV:* three stops (left, nobody, right) and not two, as a frame may have nobody down for the lag; where the lag may only be changed (a match's first break, a frame in the history) the middle sends the switch back and the page says why; whoever may not change it sees the switch where it stands, not movable, and no switch where nobody is down.
 *Replaces:* what P9 built on 8 Dec, *Claude's* choices: a cue ball to tap beside each player, and the lag as tap the winner in yellow on the match card.
 *Touches:* `scripts/parts/winner.js`, `scripts/competition.js` (`lagPart`), `scripts/league-card.js`, `scripts/match.js`, `stylesheets/parts.css`.
+
+## 2026-12-08 — Only a button is a pill: every toggle and pill is a rounded rectangle
+
+*Decided by:* UV, 8 Dec ("all toggles and pills should be in the new style rather than circles or pills"; "only buttons should remain round pills").
+*Replaces:* the limit in 4 Dec's rule for the create page ("Only apply to the new create page elements"): it is the whole site's now.
+*Claude's, not ruled on by UV:* what counts as neither a toggle nor a pill and so stays round: text fields, steppers, drop-downs, the status line, sliders, pictures, dots, the verified and paid ticks, and the league's bottom tab bar (18 Nov). The list is in `docs/ui.md`.
+*Touches:* the shared stylesheets (`variables.css` states the rule); no script, no migration.

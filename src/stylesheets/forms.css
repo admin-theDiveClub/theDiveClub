@@ -198,7 +198,7 @@
 	font-size: 0.75rem;
 	font-weight: 600;
 	padding: 0.15rem 0.5rem;
-	border-radius: 999px;
+	border-radius: var(--radius-sm);
 	border: 1px solid var(--border-color);
 	color: var(--text-muted);
 	vertical-align: middle;
@@ -353,7 +353,7 @@
 	max-width: 100%;
 	padding: 0.25rem 0.3rem 0.25rem 0.75rem;
 	border: 1px solid var(--border-color);
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-sm);
 	background: var(--bg-surface);
 	font-size: 0.85rem;
 	font-weight: 600;
@@ -897,7 +897,7 @@
 	margin: 0 auto var(--space-5);
 	padding: var(--space-1);
 	border: var(--control-border) solid var(--control-line);
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-lg);
 }
 .league-nav[hidden] { display: none; }
 /* The outline stays put; the pages scroll inside it, as a select pill's
@@ -908,13 +908,13 @@
 	min-width: 0;
 	overflow-x: auto;
 	scrollbar-width: none;
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-lg);
 }
 .league-nav-track::-webkit-scrollbar { display: none; }
 .league-nav-item {
 	flex: 0 0 auto;
 	padding: var(--space-2) var(--space-3);
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-md);
 	color: var(--text-primary);
 	font-size: var(--select-text);
 	font-weight: 600;

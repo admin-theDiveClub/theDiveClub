@@ -325,7 +325,7 @@
 	min-width: 0;
 	height: 2rem;
 	padding: 0 var(--space-3);
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-sm);
 	box-shadow: var(--nm-sunken-small);
 	user-select: none;
 }
@@ -1860,7 +1860,7 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 	height: var(--nm-field);
 	margin: 0 auto var(--space-5);
 	padding: var(--space-1);
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-lg);
 	box-shadow: var(--nm-sunken);
 	overflow-x: auto;
 	scrollbar-width: none;
@@ -1878,7 +1878,7 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 	margin: 0;
 	padding: 0 var(--space-3);
 	border: none;
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-md);
 	background: transparent;
 	color: var(--text-primary);
 	font-size: 1rem;
@@ -2824,7 +2824,7 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 	margin-bottom: var(--space-3);
 	box-shadow: var(--nm-sunken);
 }
-.sc-part { padding: 0 var(--space-2); border-radius: var(--radius-pill); line-height: 1.8; }
+.sc-part { padding: 0 var(--space-2); border-radius: var(--radius-sm); line-height: 1.8; }
 .sc-part-var,
 .sc-part-num { box-shadow: var(--nm-raised-small); }
 .sc-part-var { color: var(--color-primary); font-weight: 600; }
@@ -3334,6 +3334,7 @@ body:has(.site-nav.is-hidden) .league-tabbar { transform: translateY(calc(100% +
 	z-index: 2;
 	pointer-events: auto;
 }
+.league-tabbar .tdc-tab-thumb { border-radius: var(--radius-pill); }   /* the bar's tabs are buttons: its thumb stays a pill (8 Dec) */
 .league-tabbar .league-nav-item.league-tab {
 	position: relative;
 	z-index: 1;

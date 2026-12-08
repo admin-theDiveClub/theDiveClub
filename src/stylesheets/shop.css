@@ -63,7 +63,7 @@
 	min-width: var(--shop-badge);
 	height: var(--shop-badge);
 	padding: 0 var(--space-2);
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-sm);
 	background: var(--nm-light-colour);
 	color: var(--color-on-primary);
 	font-size: 0.8rem;
@@ -170,7 +170,7 @@ body:has(.shop-cartbar:not([hidden])) main { padding-bottom: calc(var(--shop-bar
 	min-height: var(--shop-bar);
 	padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
 	border: 0;
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-lg);
 	background: var(--bg-base);
 	color: var(--text-primary);
 	font: inherit;
