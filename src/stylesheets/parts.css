@@ -711,6 +711,19 @@
 .cc.mg-card button.mg-entry + button.mg-entry { margin-top: var(--space-2); }
 .cc.mg-card button.mg-entry:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .mg-entry .person { padding-left: 0; }   /* in line with the card's words, as the Co-ordinators' rows */
+/* An entry's row on the Interested and Confirmed cards: the person, a tap
+   opening their own screen, and the quick buttons (UV, 8 Dec; quickButtons):
+   beside the name where the card has the room, under it on a phone. The
+   card's selector buttons (.mg-size), small; Paid yellow when on */
+.mg-entry-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; column-gap: var(--space-3); }
+.mg-entry-line + .mg-entry-line { margin-top: var(--space-2); }
+.cc.mg-card .mg-entry-line > button.mg-entry { flex: 1 1 11rem; width: auto; min-width: 0; }
+.mg-quick, .mg-quick .mg-sizes { display: flex; flex: none; gap: var(--space-1); max-width: 100%; }
+:is(.tdc-card, .cc.mg-card) .mg-quick button.mg-size,
+:is(.tdc-card, .cc.mg-card) .mg-quick button.mg-size:active { padding: var(--space-1) var(--space-2); font-size: 0.8rem; color: var(--text-muted); }
+:is(.tdc-card, .cc.mg-card) .mg-quick button.mg-size:not(.is-on) { border-color: color-mix(in srgb, var(--text-muted) 45%, transparent); }
+:is(.tdc-card, .cc.mg-card) .mg-quick button.mg-size.is-on { color: var(--color-primary); }
+:is(.tdc-card, .cc.mg-card) .mg-quick button.mg-size.mg-quick-paid.is-on { border-color: var(--color-warning); color: var(--color-warning); }
 .mg-entry .person:hover { background: none; }
 .mg-entry-group.is-withdrawn .mg-entry { opacity: 0.55; }
 .mg-add-row.is-alone { grid-template-columns: minmax(0, 1fr); }   /* the search alone, no Player / Team drop-down (team size 1) */

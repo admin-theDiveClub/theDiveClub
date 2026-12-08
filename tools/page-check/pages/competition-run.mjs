@@ -459,6 +459,51 @@ export default {
 			if (!$('#mg-entities .mg-places').classList.contains('is-mid')) return 'thirty-two places are not drawn smaller';
 			const line = ($('#mg-entities .mg-enter-info') || {}).textContent || '';
 			return /16 places left/.test(line) ? null : 'the entry button lost its places left line: ' + line;`, { shot: true }),
+		// The quick buttons beside each entry (UV, 8 Dec; ui-list 192): one of
+		// Withdrawn, Interested, Confirmed on; Paid yellow and moving nobody; the
+		// name still opens the entry's own screen. Left as it was found
+		step('quick buttons on the Confirmed and Interested cards', `
+			const WHO = 'Player 15';
+			const openList = async (list) => { await close(); $('.mg-entity-list[data-list=' + list + ']').click(); return (await until(() => card() && card().querySelector('#mg-entry-search'))) ? null : 'the ' + list + ' card did not open'; };
+			const line = () => [...card().querySelectorAll('.mg-entry-line')].find((l) => l.querySelector('.person-name').textContent === WHO);
+			const q = (k) => line() && line().querySelector(k === 'paid' ? '.mg-quick-paid' : '.mg-quick [data-choice=' + k + ']');
+			const on = (k) => !!q(k) && q(k).classList.contains('is-on');
+			const shown = () => ['withdrawn', 'interested', 'confirmed'].filter(on).join(' ');
+			const tap = async (k) => { q(k).click(); await quiet(); };
+			let e = await openList('confirmed'); if (e) return e;
+			if (!line()) return WHO + ' has no row with quick buttons';
+			if (card().querySelectorAll('.mg-entry-line').length !== card().querySelectorAll('.mg-entry-rows .mg-entry').length) return 'not every row has its quick buttons';
+			if (shown() !== 'confirmed' || on('paid')) return 'on the Confirmed card ' + WHO + ' shows ' + shown() + (on('paid') ? ', paid' : '');
+			// Paid: yellow, and nobody moves
+			await tap('paid');
+			if (!(await until(() => on('paid')))) return 'Paid did not take: ' + said();
+			const probe = document.createElement('i'); probe.style.color = 'var(--color-warning)'; card().append(probe);
+			const yellow = getComputedStyle(probe).color; probe.remove();
+			if (getComputedStyle(q('paid')).color !== yellow || getComputedStyle(q('paid')).borderTopColor !== yellow) return 'Paid is not yellow when on';
+			if (shown() !== 'confirmed') return 'Paid moved ' + WHO + ' to ' + shown();
+			// The one chosen again does nothing; another moves them, Paid kept
+			await tap('confirmed');
+			if (shown() !== 'confirmed') return 'Confirmed tapped again turned it off';
+			await tap('interested');
+			if (!(await until(() => !line()))) return WHO + ' stayed on the Confirmed card: ' + said();
+			if (!/moved to Interested/.test(said())) return 'the card says ' + said();
+			e = await openList('interested'); if (e) return e;
+			if (!line() || shown() !== 'interested') return 'on the Interested card ' + WHO + ' shows ' + (line() ? shown() : 'no row');
+			if (!on('paid')) return 'a move took Paid off';
+			if (count('interested') !== 1 || count('confirmed') !== 15) return 'Interested ' + count('interested') + ', Confirmed ' + count('confirmed');
+			// The name still opens their own screen
+			line().querySelector('.mg-entry').click();
+			if (!(await until(() => $('#mg-entry-paid')))) return 'the name did not open ' + WHO + '’s own screen';
+			// Back as they were: Confirmed, not paid
+			e = await openList('interested'); if (e) return e;
+			await tap('paid');
+			if (!(await until(() => line() && !on('paid')))) return 'Paid did not come off: ' + said();
+			if (shown() !== 'interested') return 'taking Paid off moved ' + WHO + ' to ' + shown();
+			await tap('confirmed');
+			if (!(await until(() => !line()))) return WHO + ' stayed on the Interested card: ' + said();
+			e = await openList('confirmed'); if (e) return e;   // open for the picture
+			return count('interested') === 0 && count('confirmed') === 16 ? null : 'Interested ' + count('interested') + ', Confirmed ' + count('confirmed');`, { shot: true }),
+		step('the Confirmed card closed again', `await close(); return null;`),
 		// The button counts as the database does (8 Dec: it counted Confirmed alone,
 		// so 16 confirmed and 1 interested of 32 read "16 places left")
 		step('an Interested entry takes a place on the entry button too', `

@@ -689,3 +689,11 @@ These predate the log. They are recorded here because every one of them is a dec
 *Replaces:* the maximum's place in 4 Dec, "Where a tournament's settings live on its page" ("Max entries should be a setting on the confirmed pop-up card"). The fee, the entry mode and Visible to public stay on the Confirmed card's Entry settings.
 *Claude's:* where on the card (under the format's own options), and that the Entry settings row's summary drops "Up to n".
 *Touches:* `scripts/competition.js` (`formatCard`, `entrySettingsPage`). No migration: the same `tdc_update_tournament`.
+
+## 2026-12-08 — Quick buttons on a tournament's entry cards; Paid there moves nobody
+
+*Decided by:* UV, 8 Dec ("next to each player, add selector buttons … so that we can set interested, confirmed and paid. Withrawn, interested and confirmed: only one can be on at any time. Let paid be in yellow when on and it should be independant of the other three. This will not replace the page we have for each player").
+*The rule:* on the Interested and Confirmed cards each entry has Withdrawn · Interested · Confirmed (one on) and Paid (yellow when on), kept at once; a tap on the name still opens the entry's own screen.
+*Against an earlier rule, as UV asked:* on these buttons Paid does not confirm and a move does not take Paid off ("independant"). The entry's own screen keeps 4 Dec's "Paid should always be confirmed" until UV says otherwise. No database change: Paid is sent with the entry's own status, which `tdc_set_entrant` takes over the tournament's "paid confirms".
+*Claude's:* the buttons are the site's choice buttons (no card is named "connector"); a tournament's cards only.
+*Touches:* `scripts/competition.js` (`quickButtons`, `listPage`), `stylesheets/parts.css`.

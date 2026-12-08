@@ -2655,7 +2655,10 @@
 					(e.members.length > event.team_size ? ' · ' + (e.members.length - event.team_size) + (e.members.length - event.team_size === 1 ? ' reserve' : ' reserves') : ''))
 				: personRow('button', face(e.avatar_path, e.display_name), e.display_name, personSub(e));
 			b.addEventListener('click', () => (isTeam(e) ? turnCard(entryName(e), teamPage(e.key, status), 1) : turnCard(STATUS_NAME[e.status], playerPage(e.key, status), 1)));
-			return b;
+			// Beside it, the quick buttons; the name still opens the entry's own screen
+			const line = node('div', 'mg-entry-line');
+			line.append(b, quickButtons(e, () => TDC.cardResize(cardDlg, drawRows)));
+			return line;
 		};
 		function drawRows() {
 			const groups = [];
@@ -2767,6 +2770,41 @@
 			page.append(open);
 		}
 		return page;
+	}
+
+	// The quick buttons beside an entry on the Interested and Confirmed cards
+	// (UV, 8 Dec: "next to each player, add selector buttons (like we use for
+	// the connector cards settings) so that we can set interested, confirmed
+	// and paid. Withrawn, interested and confirmed: only one can be on at any
+	// time. Let paid be in yellow when on and it should be independant of the
+	// other three. This will not replace the page we have for each player"):
+	// the card's selector buttons (.mg-size), Withdrawn, Interested, Confirmed,
+	// the entry's own one on; then Paid, yellow when on. Each kept at once
+	// (tdc_set_entrant). Paid here moves nobody: it is sent with the entry's
+	// own status, which the database takes over "paid confirms"; a move leaves
+	// Paid as it is. The entry's own screen keeps UV's 4 Dec rule (Paid is
+	// always confirmed; entryControls). after(): the card's rows drawn again
+	const QUICK = ['withdrawn', 'interested', 'confirmed'];
+	function quickButtons(e, after) {
+		const name = entryName(e), box = node('div', 'mg-quick');
+		const send = (b, fields, said) => TDC.busy(b, (async () => {
+			if (!(await write(cardEls.status, () => call('tdc_set_entrant', Object.assign({ p_entrant_id: e.key }, fields))))) { pick.set(e.status); return; }
+			TDC.status(cardEls.status, said, 'success');
+			after();
+		})(), cardEls.status);
+		// One of the three: the site's choice buttons (TDCParts.choices), the entry's own on
+		const pick = TDCParts.choices(QUICK.map((s) => [s, STATUS_NAME[s]]), e.status, (s) => {
+			if (s === e.status) return;
+			send(pick.el.querySelector('[data-choice="' + s + '"]'), { p_status: s }, name + (s === 'withdrawn' ? ' withdrew.' : ' moved to ' + STATUS_NAME[s] + '.'));
+		}, name + ': which list');
+		const paid = node('button', 'mg-size mg-quick-paid' + (e.paid ? ' is-on' : ''), 'Paid');
+		paid.type = 'button';
+		paid.dataset.noDots = '';
+		paid.setAttribute('aria-pressed', e.paid ? 'true' : 'false');
+		paid.setAttribute('aria-label', name + ': paid');
+		paid.addEventListener('click', () => send(paid, { p_paid: !e.paid, p_status: e.status }, name + (e.paid ? ' not paid.' : ' paid.')));
+		box.append(pick.el, paid);
+		return box;
 	}
 
 	// The Confirmed card's entry settings (UV, 4 Dec: "Max entries should be a
