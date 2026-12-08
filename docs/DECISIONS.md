@@ -704,3 +704,13 @@ These predate the log. They are recorded here because every one of them is a dec
 *Replaces:* 4 Dec's "Paid should always be confirmed" on `/competition/`. The tick on a paid player's picture stays.
 *Claude's, to make the two agree:* a move no longer takes Paid off (leaving Confirmed did).
 *How:* Paid is sent with the entry's own status, which `tdc_set_entrant` takes over the tournament's "paid confirms". Page only; a league's entries keep their season's "Paid also confirms".
+
+## 2026-12-08 — UV's rulings on five questions
+
+*Decided by:* UV, 8 Dec ("Go with your recommendations for now"), on five questions each put with Claude's recommendation. "For now" is his.
+1. **Unlock (ui-list 188) is the card's Send back**, offered on a published match too: a reason is asked and the players see it. *Rejected:* an Unlock button of its own with no reason.
+2. **An unlocked match's winner stays in the next round** until the new result is in; the next round changes only if the winner does. *Rejected:* out at once, as Clear result.
+3. **Interested entries take no place (ui-list 193): build it**, with its migration.
+4. Paid on an entry's own screen: the entry above.
+5. **Claude's readings stand:** what stays round under "Only a button is a pill" (its entry above, and `docs/ui.md`), the quick buttons as the site's choice buttons on a tournament's cards only, the maximum under the format's own options, the Entries columns.
+*Not built with this:* 1 to 3 need migrations (STATUS TP3, TP4).
