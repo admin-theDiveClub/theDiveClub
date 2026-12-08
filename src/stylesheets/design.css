@@ -278,9 +278,15 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 .tdc-drop.is-unlabelled .tdc-drop-button { justify-content: space-between; text-align: left; }
 .tdc-drop.is-unlabelled .tdc-drop-value { max-width: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* Open, its options start where its words do, each on one line, the list as wide
-   as its longest (the drop-down may be narrower, sized to the one chosen) */
-.tdc-drop.is-unlabelled .tdc-drop-clip { left: calc(-1 * var(--nm-pad)); right: auto; width: max-content; min-width: calc(100% + var(--nm-pad)); }
+   as its longest (the drop-down may be narrower, sized to the one chosen). The
+   list stays inside the screen: where its longest option would pass the
+   screen's right edge it is as wide as the room there is, and its words wrap
+   (.is-tight and --nm-list-room, tdc-controls.js, placeList; 8 Dec: shut too,
+   the list of the one at the owner's board's right edge made the page 45px too
+   wide on a phone) */
+.tdc-drop.is-unlabelled .tdc-drop-clip { left: calc(-1 * var(--nm-pad)); right: auto; width: max-content; min-width: calc(100% + var(--nm-pad)); max-width: var(--nm-list-room, none); }
 .tdc-drop.is-unlabelled .tdc-drop-list li { white-space: nowrap; overflow-wrap: normal; }
+.tdc-drop.is-unlabelled.is-tight .tdc-drop-list li { white-space: normal; overflow-wrap: anywhere; }
 .tdc-drop-button svg {
 	flex: none;
 	width: 1.25rem;

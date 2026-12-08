@@ -991,12 +991,31 @@ const TDCControls = (() => {
 			const left = value.getBoundingClientRect().left - whole.left;
 			(field || box).style.setProperty('--nm-selection-left', left + 'px');
 			box.style.setProperty('--nm-selection-left', left + 'px');
+			placeList();   // before the height: a list with less room is taller
 			box.style.setProperty('--nm-list-height', list.getBoundingClientRect().height + 'px');
 			// A label with no room beside the selection goes above the pill.
 			if (field && label && whole.width && !field.classList.contains('drop-joined')) {
 				field.classList.remove('drop-stacked');
 				if (label.scrollWidth > label.clientWidth + 1 || label.scrollHeight > label.clientHeight + 1) field.classList.add('drop-stacked');
 			}
+		}
+		// With no label beside it the list is as wide as its longest option, wider
+		// than the drop-down may be (design.css, .is-unlabelled). It stays inside
+		// the screen: where that would pass the screen's right edge the list is as
+		// wide as the room there is, and its words wrap (.is-tight). Shut too: a
+		// shut list still makes its page wider. Measured at its own width each
+		// time, so a wider screen gives the one line back.
+		function placeList() {
+			if (!box.classList.contains('is-unlabelled') || !box.isConnected) return;
+			const was = box.classList.contains('is-tight') ? box.style.getPropertyValue('--nm-list-room') : '';
+			box.classList.remove('is-tight');
+			box.style.removeProperty('--nm-list-room');
+			const at = clip.getBoundingClientRect();
+			const room = Math.floor(document.documentElement.clientWidth - at.left);
+			if (!at.width || at.right <= document.documentElement.clientWidth + 0.5 || room <= 0) return;
+			box.style.setProperty('--nm-list-room', room + 'px');
+			box.classList.add('is-tight');
+			if (isOpen() && was !== room + 'px') showActive(active);   // the wash under the chosen option, where its line is now
 		}
 		const refit = new ResizeObserver(fit);
 		[value, button, list].forEach((part) => refit.observe(part));
@@ -1036,6 +1055,7 @@ const TDCControls = (() => {
 			if (select.disabled || isOpen()) return;
 			if (dropOpen) dropOpen.close(false);
 			dropOpen = { box, close };
+			placeList();   // where the drop-down is now: it may have moved since it was last measured
 			box.classList.add('ready');
 			button.setAttribute('aria-expanded', 'true');
 			showActive(select.selectedIndex);

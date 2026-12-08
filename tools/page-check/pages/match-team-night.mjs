@@ -5,6 +5,9 @@
 // 09, Player 06 captain), teams of three. One story across the visitors, in
 // this order, each step doing its part only if it is still to do, so a second
 // width (or a second run) checks what the first left:
+//   director    first, before a lineup is locked: runs the league and is on
+//               neither team, so the Lock pill is worded for them ("You see
+//               both"; 8 Dec). Looks only.
 //   player6     the away captain, by the OLD address (it forwards): the lineup
 //               as ordered rows with the positions as squares, the home side
 //               face down, a player moved by the handle's arrow key, Lock on
@@ -24,7 +27,11 @@
 //   director    runs the league: signs for the away side on the yellow pill;
 //               the card is agreed; Head to head / By session on the icon
 //               switch; the changelog folded.
-//   player2     plays for the home side: reads the finished card, 7 : 2.
+//   player2     plays for the home side: reads the finished card, 7 : 2. What
+//               the card has to say is on the message pill at the foot of
+//               the screen, never at the foot of the card (8 Dec): a refusal
+//               stays until OK, an error of the site's own keeps its name as
+//               the line, a plain message goes by itself.
 //   player12    in neither team: reads it.
 //   signed out  is asked to sign in.
 // The page's own questions (Lock this lineup? Sign this card?) are answered yes.
@@ -175,18 +182,74 @@ const sign = (side) => `(() => { const b = document.getElementById('sign-${side}
 const reads = [
 	onCard,
 	{ name: 'the card read by somebody who cannot change it', eval: `(() => {
-		if (!document.getElementById('tc-foot').hidden) return 'the yellow pill is offered';
+		if (!document.getElementById('tc-foot').hidden && !document.getElementById('lock-row').hidden) return 'the yellow pill is offered';
 		if (document.getElementById('sign-panel').hidden) return 'the result is not shown';
 		if (document.querySelector('#session-list button.mg-tw-ring, #session-list .mg-tw-chips .mg-chip, .cs-accept')) return 'a frame can be tapped';
 		const h = document.getElementById('sum-home-score').textContent, a = document.getElementById('sum-away-score').textContent;
 		return h === '7' && a === '2' ? null : 'the score says ' + h + ' : ' + a;
 	})()`, wait: 600, shot: 'full' }
 ];
+// What the card has to say: on the message pill over the yellow pill, on the
+// screen wherever the card is scrolled to (it was a line at the card's foot,
+// under every frame). Said here through the card's own status line, which is
+// what every refusal and error is written to.
+const says = `
+	${sleepJs}
+	const line = document.getElementById('page-status'), foot = document.getElementById('tc-foot'), msg = document.getElementById('tc-msg');
+	const say = async (text, type) => { TDC.status(line, text, type); await sleep(400); };
+	const onScreen = () => { const b = msg.getBoundingClientRect(); return b.width > 0 && b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth; };
+	const ok = () => [...msg.querySelectorAll('.btn')].find((b) => b.textContent === 'OK');
+`;
+const said = [
+	{ name: 'the card’s status line is out of sight', eval: `(() => {
+		const b = document.getElementById('page-status').getBoundingClientRect();
+		return b.width <= 1 && b.height <= 1 ? null : 'the status line is ' + Math.round(b.width) + ' by ' + Math.round(b.height) + ' on the card';
+	})()` },
+	{ name: 'a refusal is on the message pill, on the screen', eval: `(async () => { ${says}
+		scrollTo(0, 0);
+		await say('That is not your frame. A captain or the league director can change anybody’s.', 'error');
+		if (foot.hidden || !msg.hasAttribute('data-shown')) return 'no message pill';
+		if (!msg.classList.contains('is-error')) return 'the pill is not in the refusal’s colour';
+		if (!/That is not your frame/.test(msg.textContent)) return 'the pill says: ' + msg.textContent;
+		if (!document.getElementById('lock-row').hidden) return 'the yellow pill shows with nothing to press';
+		if (!onScreen()) return 'the pill is not on the screen';
+		return ok() ? null : 'no OK on a refusal';
+	})()`, shot: true },
+	{ name: 'OK takes it away', eval: `(async () => { ${says}
+		ok().click(); await sleep(400);
+		return foot.hidden && !line.textContent ? null : 'the pill stays after OK';
+	})()` },
+	{ name: 'an error of the site’s own: its name, then what went wrong', eval: `(async () => { ${says}
+		await say('TDC (Error): [Card] a test of where an error shows.', 'error');
+		const first = msg.querySelector('.mg-msg-line, p, span');
+		if (!/^TDC \\(Error\\)/.test(msg.textContent.trim())) return 'the pill says: ' + msg.textContent;
+		if (!/a test of where an error shows/.test(msg.textContent)) return 'what went wrong is not on the pill: ' + msg.textContent;
+		ok().click(); await sleep(400);
+		return foot.hidden ? null : 'the pill stays after OK';
+	})()`, expectError: true },
+	{ name: 'a plain message goes by itself', eval: `(async () => { ${says}
+		await say('Saved.', 'success');
+		if (foot.hidden || !/Saved\\./.test(msg.textContent)) return 'a plain message is not on the pill';
+		if (msg.classList.contains('is-error') || ok()) return 'a plain message is drawn as a refusal';
+		await sleep(5400);
+		return foot.hidden ? null : 'the plain message is still there after five seconds';
+	})()` }
+];
+// A director on neither team, while a lineup is still being set: the Lock
+// pill's words are theirs. Later (the lineups in) this step has nothing to see.
+const directorWords = { name: 'a director setting a side: the Lock pill’s words', eval: `(() => {
+	if (document.getElementById('lineups').hidden || document.getElementById('lock-btn').hidden) return null;
+	const t = document.getElementById('tc-msg').textContent;
+	if (/your order|Hidden from the other side/.test(t)) return 'the pill speaks to a captain: ' + t;
+	return /Lock when this order is right/.test(t) && /You see both/.test(t) ? null : 'the pill says: ' + t;
+})()`, shot: true };
+// The director's later steps are for the card once both lineups are in
+const onceIn = (steps) => steps.map((s) => (s.eval ? Object.assign({}, s, { eval: '(document.getElementById("lineups").hidden ? (' + s.eval + ') : null)' }) : s));
 
 export default {
 	db: 'local',
 	dialogs: true,
-	as: ['player6', 'player', 'player6', 'player', 'director', 'player2', 'player12', 'signed-out'],
+	as: ['director', 'player6', 'player', 'player6', 'player', 'director', 'player2', 'player12', 'signed-out'],
 	path: (seed, visitor) => (visitor === 'player6' ? '/leagues/card/?m=' : '/match/?m=') + seed.card_match_id,
 	ready: '!document.getElementById("match-notice").hidden || (!document.getElementById("team-card").hidden && (!document.getElementById("lineups").hidden || !document.getElementById("sign-panel").hidden))',
 	steps: (seed, visitor) => {
@@ -226,11 +289,13 @@ export default {
 		];
 		if (visitor === 'director') return [
 			onCard,
+			directorWords,
+			...onceIn([
 			{ name: 'the score counted', eval: counted },
 			{ name: 'the director signs for away', eval: sign('away'), wait: 2500 },
 			{ name: 'the card agreed', eval: `(() => {
 				if (!document.getElementById('sign-away').hidden || !document.getElementById('sign-home').hidden) return 'a signature is still offered';
-				return document.getElementById('tc-foot').hidden ? null : 'the yellow pill stays with nothing to press';
+				return document.getElementById('tc-foot').hidden || document.getElementById('lock-row').hidden ? null : 'the yellow pill stays with nothing to press';
 			})()`, shot: 'full' },
 			{ name: 'Head to head on the icon switch', eval: `(() => {
 				const pick = document.getElementById('player-view-pick');
@@ -242,7 +307,7 @@ export default {
 			{ name: 'back to Head to head', eval: `(() => { document.getElementById('player-view-pick').click(); return document.getElementById('h2h-view').hidden ? 'Head to head did not come back' : null; })()` },
 			{ name: 'the changelog folded', eval: `document.getElementById('changed-since').open ? 'the changelog is open' : null` },
 			{ name: 'the league’s name leads back to the league', eval: `(() => { const a = document.querySelector('#card-line a.tc-league-link'); return a && /^\\/competition\\/\\?c=[0-9a-f-]{36}&k=league$/.test(a.getAttribute('href')) ? null : 'no link to the league over the banner'; })()` }
-		];
-		return reads;
+		])];
+		return visitor === 'player2' ? [...reads, ...said] : reads;
 	}
 };

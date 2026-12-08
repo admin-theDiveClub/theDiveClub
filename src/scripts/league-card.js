@@ -425,19 +425,61 @@
 	// it the message pill says where the card stands (stateDetail's words).
 	// The buttons are shown and hidden where they always were (renderLineups,
 	// renderSignatures); this only puts the pill away with nothing to press.
+	//
+	// What the card has to say is on that message pill too (8 Dec). Every
+	// message is still written to the status line (#page-status: TDC.status,
+	// TDC.error, a refusal from the database); the line is kept out of sight
+	// (match.css) and read onto the pill, as the match page's is (match.js,
+	// readStatusLine). It was at the card's foot, under every frame, where a
+	// captain who had picked a reserve at the top never saw why nothing
+	// changed (STATUS §6, 24 Oct). A refusal or an error stays until OK;
+	// anything else a few seconds. With nothing to press the pill shows alone.
+	const SAID_MS = 5000;
+	let said = null, saidTimer = 0;   // { text, error, links } from the status line
+	let footFor = [{}, false];        // paintFoot's last locked and both
+	function readStatusLine() {
+		clearTimeout(saidTimer);
+		const text = els.status.textContent.trim();
+		if (!text) said = null;
+		else {
+			said = { text, error: els.status.classList.contains('error'),
+				links: [...els.status.querySelectorAll('a')].map((a) => a.cloneNode(true)) };
+			if (!said.error) saidTimer = setTimeout(() => { said = null; paintFoot(...footFor); }, SAID_MS);
+		}
+		paintFoot(...footFor);
+	}
+	new MutationObserver(readStatusLine).observe(els.status, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
 	function paintFoot(locked, both) {
+		footFor = [locked, both];
 		// The signatures' buttons live outside their section now: with the
 		// section hidden (renderSignatures left early) they go too
 		if (els.signPanel.hidden) { els.signHome.hidden = true; els.signAway.hidden = true; }
 		const lock = !els.lockBtn.hidden;
 		const signs = [els.signHome, els.signAway].filter((b) => !b.hidden).length;
-		els.foot.hidden = !lock && !signs;
+		// The yellow pill only with something to press; the foot for it or a message
+		els.lockRow.hidden = !lock && !signs;
+		els.foot.hidden = els.lockRow.hidden && !said;
 		els.root.classList.toggle('has-foot', !els.foot.hidden);
+		els.footMsg.classList.toggle('is-error', !!(said && said.error));
+		if (said) {
+			// An error of the site's own keeps its name as the line, the rest under it
+			const ours = said.error && /^TDC \(Error\):\s*/.test(said.text);
+			const ok = node('button', 'btn btn-secondary', 'OK');
+			ok.type = 'button';
+			ok.addEventListener('click', () => TDC.status(els.status, '', ''));
+			TDCParts.message(els.footMsg, ours ? 'TDC (Error)' : said.text, { hint: ours ? said.text.replace(/^TDC \(Error\):\s*/, '') : '',
+				buttons: said.error ? [...said.links, ok] : said.links });
+			return;
+		}
 		if (els.foot.hidden) { TDCParts.message(els.footMsg, null); return; }
 		// Short, so the pill never covers more than it must: while a lineup is
 		// being set, that it stays hidden; at the signatures, who is waited on
 		const state = cardState && cardState.state;
-		if (lock) TDCParts.message(els.footMsg, 'Lock when your order is right', { hint: 'Hidden from the other side until both lineups are in.' });
+		// Worded for who is looking (8 Dec): a league director setting a side
+		// that is not their own sees both orders all along, and it is not theirs
+		const forThem = !!lineupState && !!lineupState.i_run_it && working !== lineupState.my_side;
+		if (lock && forThem) TDCParts.message(els.footMsg, 'Lock when this order is right', { hint: 'Each captain sees the other team’s order only once both lineups are in. You see both.' });
+		else if (lock) TDCParts.message(els.footMsg, 'Lock when your order is right', { hint: 'Hidden from the other side until both lineups are in.' });
 		else TDCParts.message(els.footMsg, 'Sign when the card is right', { hint: state === 'awaiting' || state === 'disputed' ? stateDetail(locked, both) : '' });
 	}
 

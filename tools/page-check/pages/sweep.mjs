@@ -64,8 +64,8 @@ export default {
 		visit('/staff/points/'),
 		// The titles page tells everybody but The Dive Club's owner that it is not theirs (the database's refusal, logged)
 		visit('/staff/titles/', { expectError: visitor !== 'venue-owner' }),
-		// Known, and not measured: the board is 45px too wide on a phone, from a drop-down's shut list at its right edge (docs/STATUS.md §6, found by this sweep on 8 Dec)
-		visit('/staff/board/', { wide: true }),
+		// Measured again since 8 Dec: it was 45px too wide on a phone, from a drop-down's shut list at its right edge (design.css, .is-unlabelled; tdc-controls.js, placeList)
+		visit('/staff/board/'),
 		// The account, getting the app, the policies
 		visit('/accounts/'),
 		visit('/accounts/reset/'),

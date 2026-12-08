@@ -1937,6 +1937,22 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 }
 .tc-foot[hidden] { display: none; }
 .tc-foot > .tc-msg { max-width: min(100%, 30rem); }
+/* Long words (a refusal from the database) wrap inside the pill, which is a
+   rounded box then, not a pill a line high */
+.tc-foot > .tc-msg { overflow-wrap: anywhere; border-radius: 1.4rem; }
+.tc-pill[hidden] { display: none; }
+/* The card's status line (#page-status): every message is written to it and
+   said on the message pill over the yellow pill (league-card.js,
+   readStatusLine; 8 Dec). Kept on the page, out of sight, as the stage's is
+   (.stage-foot): at the card's foot it was under every frame */
+.team-card > #page-status {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	pointer-events: none;
+}
 .tc-pill {
 	display: flex;
 	flex-wrap: wrap;
