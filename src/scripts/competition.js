@@ -1498,6 +1498,11 @@
 		const o = formatOptions();
 		const card = div('<div class="mg-format-pick"><select id="mg-format-select" aria-label="Format"></select></div>' +
 			'<div class="mg-format-body"></div>' + OPTION_FIELDS +
+			// The most who may enter (UV, 8 Dec: "The max players in a tournament should be
+			// set on the format pop-up"; on the Confirmed card's entry settings until then)
+			'<div class="field mg-format-max"><label for="mg-format-max">Maximum entrants</label>' +
+			'<input type="number" id="mg-format-max" inputmode="numeric" min="' + MAX_MIN + '" max="' + MAX_MAX + '" step="1" placeholder="No limit">' +
+			'<div class="hint">Leave blank for no limit. Withdrawn entrants do not take up a place.</div></div>' +
 			'<div class="field mg-format-progression"><label for="mg-format-progression">Moving between rounds</label><select id="mg-format-progression"></select>' +
 			'<div class="hint">You can always move anybody by hand, in either setting.</div></div>' +
 			'<div class="field mg-format-start"><label for="mg-format-start">Matches start on their own</label><input type="checkbox" id="mg-format-start">' +
@@ -1518,6 +1523,8 @@
 		finish.append(...Object.entries(FINISH).map(([v, name]) => new Option(name, v, false, v === o.de_finish)));
 		meetings.append(...Object.entries(MEETINGS).map(([v, name]) => new Option(name, v, false, Number(v) === o.meetings)));
 		ko.append(...Object.entries(KO_FORMAT).map(([v, name]) => new Option(name, v, false, v === o.knockout_format)));
+		const maxIn = q('#mg-format-max');
+		maxIn.value = event.max_entries ? String(event.max_entries) : '';
 		third.checked = o.third_place;
 		reset.checked = o.grand_final_reset;
 		groups.value = o.groups == null ? '' : String(o.groups);
@@ -1562,10 +1569,14 @@
 		};
 		openCard(LABEL.format, card, () => {
 			if (!PROGRESSION[prog.value]) { TDC.status(cardEls.status, 'Choose how winners move between rounds.', ''); return false; }
+			const max = maxIn.value.trim() === '' ? null : Number(maxIn.value);
+			if (max !== null && !(Number.isInteger(max) && max >= MAX_MIN && max <= MAX_MAX)) {
+				TDC.status(cardEls.status, 'Maximum entrants is a whole number from ' + MAX_MIN + ' to ' + MAX_MAX + ', or blank for no limit.', ''); return false;
+			}
 			let changes;
 			try {
 				changes = {
-					format: picked, progression: prog.value, auto_start: startOwn.checked,
+					format: picked, progression: prog.value, auto_start: startOwn.checked, max_entries: max,
 					third_place: third.checked, grand_final_reset: reset.checked,
 					meetings: MEETINGS[meetings.value] ? Number(meetings.value) : 1,
 					groups: numberOf(groups, 'groups', true, 'Groups'),
@@ -1583,7 +1594,7 @@
 			delete changes.de_finish;
 			if (changes.progression === 'manual') delete changes.auto_start;   // shown only with winners moving on automatically
 			// Only what changed is sent
-			const was = Object.assign({ format: event.format, progression: event.progression, auto_start: event.auto_start !== false }, formatOptions());
+			const was = Object.assign({ format: event.format, progression: event.progression, auto_start: event.auto_start !== false, max_entries: event.max_entries || null }, formatOptions());
 			for (const k of Object.keys(changes)) if ((changes[k] ?? null) === (was[k] ?? null)) delete changes[k];
 			if (!Object.keys(changes).length) return true;
 			// A change that makes a different draw clears the draw (UV, 4 Dec: "We
@@ -2377,7 +2388,7 @@
 	// database counts them (tdc_enter_tournament, tdc_add_entrant). Its words
 	// under it. Above the players until play starts, and at the head of the
 	// Interested and Confirmed cards. onTap: the page's own, for whoever runs it
-	// (the Confirmed card, which holds the maximum); none for anyone else
+	// (the Confirmed card; the maximum itself is on the Format card); none for anyone else
 	function placesMeter(onTap) {
 		const c = event.confirmed_count, i = event.interested_count, max = event.max_entries || 0, free = Math.max(0, max - c - i);
 		const words = c + ' confirmed · ' + i + ' interested · ' + (max ? free + ' free' : 'no limit');
@@ -2760,12 +2771,13 @@
 
 	// The Confirmed card's entry settings (UV, 4 Dec: "Max entries should be a
 	// setting on the confirmed pop-up card. Same for entree fee and entry mode
-	// and listed publicly"), on a screen of their own slid to from the card's
+	// and listed publicly"; the maximum moved to the Format card on 8 Dec, UV:
+	// "The max players in a tournament should be set on the format pop-up",
+	// formatCard), on a screen of their own slid to from the card's
 	// foot, with their own Save (UV, 4 Dec, on the panel; the screen, Claude's:
 	// the list's adding is kept at once, so no Save sits beside it). Each worded
 	// as the old New Tournament page worded it (tournament-new.js; the page
-	// forwards here since 5 Dec): Maximum entrants (blank for no limit, 2 to 1,024),
-	// Entry fee (credits, shown only: nothing charges it), Entries (the three
+	// forwards here since 5 Dec): Entry fee (credits, shown only: nothing charges it), Entries (the three
 	// modes and the sentence for the one chosen), Visible to public. Save keeps
 	// them and goes back to the list; Back leaves them as they were.
 	const ENTRY_MODE = { td_only: 'I add everybody myself', interested: 'Anyone can mark themselves interested', self_confirm: 'Anyone can confirm their own entry' };
@@ -2775,21 +2787,17 @@
 		self_confirm: 'Players can confirm their own entry. Right for a free tournament, or one paid for at the desk.'
 	};
 	const MAX_MIN = 2, MAX_MAX = 1024;
-	const entrySummary = () => [event.max_entries ? 'Up to ' + event.max_entries : 'No limit', event.entry_fee ? event.entry_fee + ' credits' : 'Free',
+	const entrySummary = () => [event.entry_fee ? event.entry_fee + ' credits' : 'Free',
 		ENTRY_MODE[event.entry_mode] || ENTRY_MODE.td_only, event.listed ? 'Public' : 'Not public'].join(' · ');
 	function entrySettingsPage() {
-		const page = div('<div class="field"><label for="mg-set-max">Maximum entrants</label>' +
-			'<input type="number" id="mg-set-max" inputmode="numeric" min="' + MAX_MIN + '" max="' + MAX_MAX + '" step="1" placeholder="No limit">' +
-			'<div class="hint">Leave blank for no limit. Withdrawn entrants do not take up a place.</div></div>' +
-			'<div class="field"><label for="mg-set-fee">Entry fee (credits)</label><input type="number" id="mg-set-fee" inputmode="numeric" min="0" step="1">' +
+		const page = div('<div class="field"><label for="mg-set-fee">Entry fee (credits)</label><input type="number" id="mg-set-fee" inputmode="numeric" min="0" step="1">' +
 			'<div class="hint">0 is free to enter.</div></div>' +
 			'<div class="field"><label for="mg-set-mode">Entries</label><select id="mg-set-mode"></select><div class="hint mg-set-mode-hint"></div></div>' +
 			'<div class="field"><label for="mg-set-listed">Visible to public</label><input type="checkbox" id="mg-set-listed">' +
 			'<div class="hint">Signed-in players can find it under Open for entry on Tournaments, while they can enter themselves. Turning it on shares the poster.</div></div>');
 		page.className = 'mg-entry-set';
 		const q = (c) => page.querySelector(c);
-		const maxIn = q('#mg-set-max'), feeIn = q('#mg-set-fee'), mode = q('#mg-set-mode'), hint = q('.mg-set-mode-hint'), listed = q('#mg-set-listed');
-		maxIn.value = event.max_entries ? String(event.max_entries) : '';
+		const feeIn = q('#mg-set-fee'), mode = q('#mg-set-mode'), hint = q('.mg-set-mode-hint'), listed = q('#mg-set-listed');
 		feeIn.value = String(Number.isInteger(event.entry_fee) && event.entry_fee >= 0 ? event.entry_fee : 0);
 		mode.append(...Object.entries(ENTRY_MODE).map(([key, name]) => new Option(name, key, false, key === (ENTRY_MODE[event.entry_mode] ? event.entry_mode : 'td_only'))));
 		const showHint = () => { hint.textContent = ENTRY_HINT[mode.value] || ''; };
@@ -2800,12 +2808,10 @@
 		page.tdcBack = back;
 		page.tdcSave = () => {
 			const say = (why) => { TDC.status(cardEls.status, why, ''); return false; };
-			const m = maxIn.value.trim() === '' ? null : Number(maxIn.value);
-			if (m !== null && !(Number.isInteger(m) && m >= MAX_MIN && m <= MAX_MAX)) return say('Maximum entrants is a whole number from ' + MAX_MIN + ' to ' + MAX_MAX + ', or blank for no limit.');
 			const fee = Number(feeIn.value);
 			if (!(Number.isInteger(fee) && fee >= 0)) return say('The entry fee is a whole number of credits, 0 or more.');
 			if (!ENTRY_MODE[mode.value]) return say('Choose how people get in.');
-			return commit({ max_entries: m, entry_fee: fee, entry_mode: mode.value, listed: listed.checked }, cardEls.status).then((ok) => {
+			return commit({ entry_fee: fee, entry_mode: mode.value, listed: listed.checked }, cardEls.status).then((ok) => {
 				if (!ok) return false;
 				back();
 				TDC.status(cardEls.status, 'Entry settings saved.', 'success');

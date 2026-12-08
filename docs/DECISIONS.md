@@ -682,3 +682,10 @@ These predate the log. They are recorded here because every one of them is a dec
 *Rejected by UV:* the two matches before it reopened with their scores kept (a migration); two buttons, Clear result and Step back; leaving it.
 *How:* the card calls `tdc_clear_fixture_result` with `p_back` false, the path the walkover's Undo already used. No migration; the function keeps its step back, unused by the page.
 *What goes with it:* a match with nothing scored no longer offers Clear result to reopen the matches before it; each of those is cleared on its own card.
+
+## 2026-12-08 — A tournament's maximum entrants is set on the Format card
+
+*Decided by:* UV, 8 Dec ("The max players in a tournament should be set on the format pop-up").
+*Replaces:* the maximum's place in 4 Dec, "Where a tournament's settings live on its page" ("Max entries should be a setting on the confirmed pop-up card"). The fee, the entry mode and Visible to public stay on the Confirmed card's Entry settings.
+*Claude's:* where on the card (under the format's own options), and that the Entry settings row's summary drops "Up to n".
+*Touches:* `scripts/competition.js` (`formatCard`, `entrySettingsPage`). No migration: the same `tdc_update_tournament`.

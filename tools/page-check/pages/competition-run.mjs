@@ -426,20 +426,32 @@ export default {
 			await until(() => !/Walk Two/.test(card().textContent));
 			await close();
 			return count('interested') === 0 && count('confirmed') === 16 ? null : 'Interested ' + count('interested') + ', Confirmed ' + count('confirmed');`),
+		// The maximum is the Format card's (UV, 8 Dec: "The max players in a tournament should be set on the format pop-up"; ui-list 190)
+		step('the maximum, on the Format card: kept and read back', `
+			let e = await tile('format'); if (e) return e;
+			if (!$('#mg-format-max')) return 'no Maximum entrants on the Format card';
+			if ($('#mg-format-max').value !== '') return 'a new tournament has a maximum: ' + $('#mg-format-max').value;
+			set('#mg-format-max', '32');
+			e = await save(); if (e) return e;
+			e = await tile('format'); if (e) return e;
+			const kept = $('#mg-format-max').value, fmt = $('#mg-format-select').value;
+			await close();
+			return kept === '32' && fmt === 'single_elimination' ? null : 'read back: maximum ' + kept + ', format ' + fmt;`),
 		step('entry settings', `
 			$('.mg-entity-list[data-list=confirmed]').click();
 			if (!(await until(card))) return 'the Confirmed card did not open';
 			card().querySelector('.mg-entry-settings').click();
-			if (!(await until(() => $('#mg-set-max')))) return 'the entry settings did not open';
+			if (!(await until(() => $('#mg-set-fee')))) return 'the entry settings did not open';
 			await sleep(500);
-			set('#mg-set-max', '32'); set('#mg-set-mode', 'interested'); tick('#mg-set-listed', true);
+			if ($('#mg-set-max')) return 'the maximum is still on Entry settings';
+			set('#mg-set-mode', 'interested'); tick('#mg-set-listed', true);
 			pressSave();
 			await quiet();
 			if (!(await until(() => /Entry settings saved/.test(said())))) return 'the card says ' + said();
 			const t = card().querySelector('.mg-entry-settings').textContent;
 			const head = await until(() => { const h = places(card()); return h && /16 free/.test(h.words) ? h : null; }, 3000);
 			await close();
-			if (!(/Up to 32/.test(t) && /Public/.test(t))) return 'the settings say ' + t;
+			if (/Up to/.test(t) || !/Public/.test(t)) return 'the settings say ' + t;
 			// With a maximum the places are its squares: 16 confirmed, 16 free, smaller past 16
 			const p = places();
 			if (!p || !/16 confirmed · 0 interested · 16 free/.test(p.words) || p.all !== 32 || p.n('in') !== 16 || p.n('free') !== 16) return 'the places say ' + (p ? p.words + ' in ' + p.all + ' squares' : 'nothing');
