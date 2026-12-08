@@ -619,6 +619,24 @@
 .mg-entity-table td:last-child { padding-right: 0; }
 .mg-entity-list[data-side="left"] td { text-align: right; }
 .mg-entity-list[data-side="right"] td { text-align: left; }
+/* The Entries view on a wide screen: a list's players in as many columns as
+   there is room for, read down a column then the next, the columns kept
+   even in length (UV, 8 Dec: "in the
+   "entries" view in the players section are put into columns where
+   possible"). A phone's two lists stay one column each. Not the TV, which
+   lays its own out (competition-tv.css) */
+@media (min-width: 48rem) {
+	.mg-entity-sides:not(.tv *) .mg-entity-list > .mg-entity-table,
+	.mg-entity-sides:not(.tv *) .mg-entity-list > .mg-entity-table > tbody { display: block; }
+	.mg-entity-sides:not(.tv *) .mg-entity-list > .mg-entity-table > tbody { columns: 13rem; column-gap: var(--space-5); }
+	.mg-entity-sides:not(.tv *) .mg-entity-list > .mg-entity-table tr { display: flex; align-items: center; break-inside: avoid; }
+	/* The left list fills from the line between the two outwards, as it is aligned to it */
+	.mg-entity-sides:not(.tv *) .mg-entity-list[data-side="left"] > .mg-entity-table > tbody { direction: rtl; }
+	.mg-entity-sides:not(.tv *) .mg-entity-list[data-side="left"] > .mg-entity-table tr { direction: ltr; justify-content: flex-end; }
+	.mg-entity-sides:not(.tv *) .mg-entity-list > .mg-entity-table td.mg-entity-name { flex: 0 1 auto; min-width: 0; }
+	.mg-entity-sides:not(.tv *) .mg-entity-list > .mg-entity-table td.mg-entity-pic { flex: none; }
+	.mg-entity-sides:not(.tv *) .mg-entity-list > .mg-entity-table tr.mg-entity-none td { flex: 1 1 auto; }
+}
 /* The compact view (UV, 4 Dec; sandbox-create.js, viewSwitch): the site's
    switch centred above the lists, no label shown; each list its pictures alone
    with their ratings, as many across as fit and spread over the row, the left
