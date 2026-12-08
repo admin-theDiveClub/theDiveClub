@@ -122,7 +122,7 @@ Abbreviations: TM `tournament-manage.js`, TP `tournament-poster.js`, TS `tournam
 
 | # | Step | Question | Why |
 |---|---|---|---|
-| Q1 | 1 | What a tap opens for someone who does not run the tournament | **Answered 4 Dec** (DECISIONS, "What someone who does not run a tournament gets on its page"): the QR's card and a match's summary only. On the sandbox everyone opens every card, the director's controls included |
+| Q1 | 1 | What a tap opens for someone who does not run the tournament | **Answered 4 Dec** (DECISIONS, "What someone who does not run a tournament gets on its page"): the QR's card and a match's summary only. On the sandbox everyone opens every card, the director's controls included. **Replaced 8 Dec** (DECISIONS, "Anyone opens a tournament's cards"): every card opens, locked for whoever does not run it |
 | Q2 | 1 | What a player sees for an empty part | **Answered 4 Dec** (*Claude's*): the label for whoever runs it, left out for anyone else. The banner shows "Event name", "Season name", "Date and time", "Venues", "Name / Director" to everyone; rule 3 says no empty places |
 | Q3 | 1 | Referees, scorers and the status on the banner for everyone | **Answered 4 Dec** (*Claude's*): shown to everyone. Today only directors are shown publicly (the follow page), and the status and officials reads are for the signed-in |
 | Q4 | 1 | A Swiss tournament on the page | **Answered 4 Dec** (*Claude's*): shown as Swiss, nothing to run it. The sandbox shows any Swiss tournament as single elimination |

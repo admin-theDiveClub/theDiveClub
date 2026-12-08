@@ -26,10 +26,47 @@
 //   TDCCard.picture(target)                     the picture screen: { body, save }
 //   TDCCard.writer(area, after)                 a page's write(status, work)
 //   TDCCard.call(fn, args)                      a database call that throws
+//   TDCCard.lock = { line(), live }             who may only look (below)
+//
+// A card shown to somebody who may not change what it holds (UV, 8 Dec:
+// "anyone can open the cards and see what is set, but the controls are locked
+// for anyone who does not run it"). The page says who that is, once:
+// lock.line() answers the line to say, or '' for whoever may change things.
+// While it answers a line, every card the page opens is locked after its body
+// is built: each control off (a custom part follows its element's disabled,
+// tdc-controls.js), nothing in it takes a tap or the keyboard, no Save, the
+// line under the title. What matches lock.live stays as it is: a row that
+// only moves to another screen, which is then locked the same way. A card is
+// watched while it is up, so what it draws later (a list read afterwards, a
+// control switched back on) is locked too. A card that is everybody's
+// (body.tdcFree: a QR, the details, a card that decides for itself who may
+// change what) is left alone, and so are the screens it turns to.
 const TDCCard = (() => {
 	'use strict';
 	let area = 'Card';
 	let cardDlg = null, cardEls = null, cardSave = null, cardBack = null, cardPage = null, saving = false;   // cardPage: the screen showing
+	let lock = null, lockedNow = false, cardFree = false;   // the page's lock; this card locked; this card everybody's
+	const CONTROLS = 'button, input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable=""], [contenteditable="true"]';
+	function lockIn(root) {
+		for (const el of root.querySelectorAll(CONTROLS)) {
+			if (lock.live && el.closest(lock.live)) continue;
+			if ('disabled' in el) { if (!el.disabled) el.disabled = true; }
+			else if (el.getAttribute('aria-disabled') !== 'true') { el.setAttribute('aria-disabled', 'true'); el.tabIndex = -1; }
+		}
+		if (lock.live) for (const el of root.querySelectorAll(lock.live)) if (el.dataset.cardLive === undefined) el.dataset.cardLive = '';   // credits-card.css: it still takes a tap
+	}
+	// After a screen is the card's: locked or not, said, and its Save gone
+	function applyLock() {
+		const line = lock && !cardFree ? lock.line() : '';
+		lockedNow = !!line;
+		cardDlg.classList.toggle('is-locked', lockedNow);
+		cardEls.locked.textContent = line || '';
+		cardEls.locked.hidden = !lockedNow;
+		if (!lockedNow) return;
+		cardSave = null;
+		cardEls.save.hidden = true;
+		lockIn(cardEls.body);
+	}
 	function buildCard() {
 		cardDlg = document.createElement('dialog');
 		cardDlg.className = 'cc mg-card';
@@ -40,16 +77,19 @@ const TDCCard = (() => {
 			'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
 			'<h2 id="mg-card-title" tabindex="-1" autofocus></h2>' +
 			'<button type="button" class="cc-icon" aria-label="Close">✕</button></div>' +
+			'<p class="hint mg-card-locked" hidden></p>' +
 			'<div class="mg-card-body"></div><div class="status" role="status"></div>' +
 			'<button type="button" class="btn btn-primary mg-card-save">Save</button>';
 		document.body.appendChild(cardDlg);
 		const q = (c) => cardDlg.querySelector(c);
-		cardEls = { title: q('h2'), body: q('.mg-card-body'), status: q('.status'), save: q('.mg-card-save'), back: q('.mg-card-back') };
+		cardEls = { title: q('h2'), body: q('.mg-card-body'), status: q('.status'), save: q('.mg-card-save'), back: q('.mg-card-back'), locked: q('.mg-card-locked') };
+		// A locked card stays locked whatever it draws afterwards
+		new MutationObserver(() => { if (lockedNow) lockIn(cardEls.body); }).observe(cardEls.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
 		q('.cc-icon[aria-label="Close"]').addEventListener('click', () => TDC.cardClose(cardDlg));
 		cardEls.back.addEventListener('click', () => { if (cardBack) cardBack(); });
 		cardDlg.addEventListener('click', (e) => { if (e.target === cardDlg) TDC.cardClose(cardDlg); });
 		cardEls.save.addEventListener('click', () => {
-			if (saving) return;
+			if (saving || !cardSave) return;   // a locked card has none (Enter in a box presses Save)
 			let kept;
 			try { kept = cardSave(); }
 			catch (e) { TDC.error(area, 'the change could not be saved.', e, cardEls.status); return; }
@@ -78,6 +118,8 @@ const TDCCard = (() => {
 		cardEls.save.hidden = !save;
 		cardBack = null;
 		cardEls.back.hidden = true;
+		cardFree = !!body.tdcFree;
+		applyLock();
 		TDC.cardOpen(cardDlg);
 	}
 	// A card with more than one screen (a list's, then a player's): each screen
@@ -96,11 +138,13 @@ const TDCCard = (() => {
 		cardEls.save.hidden = !cardSave;
 		cardBack = page.tdcBack || null;
 		cardEls.back.hidden = !cardBack;
+		if (page.tdcFree !== undefined) cardFree = !!page.tdcFree;   // else as the card it is a screen of
+		applyLock();
 		turn(page, dir, dropPage);
 	}
 	// This screen drawn again in place, the card's height following
 	function swap(page) {
-		TDC.cardResize(cardDlg, () => { cardEls.body.replaceChildren(page); cardPage = page; });
+		TDC.cardResize(cardDlg, () => { cardEls.body.replaceChildren(page); cardPage = page; if (lockedNow) lockIn(cardEls.body); });
 	}
 	// A screen gone from the card leaves the page once nothing on it is still
 	// served by the dots (a switch just changed, tdc-controls.js: Paid tapped,
@@ -208,6 +252,8 @@ const TDCCard = (() => {
 	}
 	return {
 		set area(a) { area = a; },
+		set lock(l) { lock = l; },
+		get locked() { return lockedNow; },
 		open: openCard,
 		turn: turnCard,
 		swap,

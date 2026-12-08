@@ -18,7 +18,8 @@
 // Each run adds two nights to the season (a night's draw is not removed from
 // here), so what it checks is counted from what the database says.
 //
-// As a player: the night's line and the table, and nothing opening Run the
+// As a player: the night's line and the table, the standings' card opening
+// locked (DECISIONS 8 Dec; competition-locked.mjs) and nothing opening Run the
 // night. Signed out (the season is public): the line and the table.
 
 const H = `
@@ -180,13 +181,18 @@ const director = [
 
 const player = [
 	{ name: 'banner open', expect: '.mg-sport.is-banner .mg-details .mg-event', wait: 900 },
-	step('a player: the night’s line, the table, and nothing opening Run the night', `
+	step('a player: the night’s line, the table, the standings’ card locked, and nothing opening Run the night', `
 		if (!(await until(() => squares().length >= 2))) return squares().length + ' nights on the strip';
 		for (const b of squares()) { b.click(); await sleep(300); if ($('#mg-night-draw') && /1st /.test($('#mg-night-draw').textContent)) break; }
 		if (!$('#mg-night-draw') || !/1st /.test($('#mg-night-draw').textContent) || !/won by/.test($('#mg-nights .mg-nights-line').textContent)) return 'no line for a played night’s draw';
 		let e = await tableMatches(id()); if (e) return e;
-		$('#mg-entities .mg-view3-name').click(); await sleep(500);
-		if (card()) { await close(); return 'a player opened the Standings card'; }
+		await close();   // a tap on the chosen night opens its card, locked
+		$('#mg-entities .mg-view3-name').click();
+		const d = await until(card, 3000); if (!d) return 'the standings’ card did not open for a player';
+		await sleep(400);
+		const bad = title() !== 'Standings' ? 'a tap beside the standings opened "' + title() + '"' : !d.classList.contains('is-locked') ? 'the Standings card is not locked for a player' : !d.querySelector('.mg-card-save').hidden ? 'the Standings card shows Save to a player' : [...d.querySelectorAll('.mg-card-body :is(input, select, button)')].some((x) => !x.disabled && !x.closest('[hidden]') && !x.closest('[data-card-live]') && x.getClientRects().length) ? 'the Standings card has a live control for a player' : null;
+		await close();
+		if (bad) return bad;
 		return await nothing($('#mg-matches'), 'the draw’s empty space');`, { shot: true })
 ];
 

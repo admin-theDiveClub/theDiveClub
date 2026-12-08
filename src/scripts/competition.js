@@ -567,6 +567,24 @@
 	   its title, body, status, save and back, as every card here uses them. */
 	let cardDlg = null, cardEls = null;
 	TDCCard.area = AREA;
+	// Anyone opens a card and sees what is set; its controls are locked for
+	// whoever does not run it (UV, 8 Dec; DECISIONS 8 Dec, in place of 4 Dec's
+	// "What someone who does not run a tournament gets on its page"). The lock
+	// is the shared card's (parts/card.js): every control off, no Save, this
+	// line under the title; the rows that only move to another screen stay
+	// live (Entry settings, Scores and approval, a night's rows), with Open the
+	// match page, History's rows, See it as a player and the standings' own
+	// Knocked out, which is how this browser shows them and no setting of the
+	// tournament's. An earlier tournament is locked for everybody (History).
+	// write() still refuses, and the database after it. A card that is
+	// everybody's says so itself (tdcFree: the QR, the details, a league
+	// team's, which decides who may change it)
+	const locked = () => !RUNS || viewing;
+	const lockLine = () => (viewing ? 'This is an earlier ' + (LEAGUE ? 'season' : 'tournament') + ', shown as it was.' : !RUNS ? 'Only the people running this ' + what() + ' can change it.' : '');
+	TDCCard.lock = { line: lockLine, live: '.mg-entry-settings, .mg-mc-open, .mg-as-player, .mg-series-box .mg-entry, .mg-sc-out' };
+	// A card opens for whoever runs it, and for anybody once there is a
+	// tournament to look at (nothing on a blank page while signed out)
+	const mayOpen = () => RUNS || !!CID;
 	function openCard(title, body, save) { TDCCard.open(title, body, save); cardDlg = TDCCard.dlg; cardEls = TDCCard.els; }
 	const turnCard = (title, page, dir) => TDCCard.turn(title, page, dir);
 	const dropPage = (old) => TDCCard.drop(old);
@@ -772,6 +790,22 @@
 	// label is for screen readers only, as the card's title says it already.
 	function venueCard() {
 		ensureCard();
+		// Whoever only looks: the venues as the pills show them, with no cross
+		// and no search (the picker finds the venues its user owns or runs, and
+		// needs a sign-in)
+		if (locked()) {
+			const body = div('<div class="player-pick venue-pick"><div class="venue-pills"></div></div>'), pills = body.querySelector('.venue-pills');
+			const all = (VIEW && VIEW.competition && VIEW.competition.venues) || [];
+			for (const v of event.venues) {
+				const pill = node('span', 'venue-pill'), named = node('span', 'venue-pill-name');
+				named.append(TDC.venueMark(all.find((x) => x.id === v.id) || null), document.createTextNode(v.name));
+				pill.append(named);
+				pills.append(pill);
+			}
+			if (!event.venues.length) body.replaceChildren(node('p', 'muted', 'No venue set yet.'));
+			openCard(LABEL.venue, body, null);
+			return;
+		}
 		// The tables in use are on the Tables card since 5 Dec (UV; tablesCard)
 		const body = div('<div class="field"><label for="mg-venues-search" class="visually-hidden">' + LABEL.venue + '</label><div id="mg-venues"></div>' +
 			'<div class="hint">Where it is played: as many as you like, or none, from the venues you own or run. Listing a venue gives its staff no say in the ' + what() + '.</div></div>');
@@ -871,7 +905,8 @@
 						drawList();
 						pickRole();
 					})(), cardEls.status));
-					row.append(who, remove);
+					row.append(who);
+					if (!locked()) row.append(remove);   // nobody is taken off by somebody who only looks
 					return row;
 				}));
 				return group;
@@ -938,6 +973,10 @@
 			})(), cardEls.status);
 		});
 		drawList();
+		// Whoever only looks: the people, and Scores and approval. No adding, so
+		// no roles to read
+		const looking = locked();
+		if (looking) body.querySelector('.mg-add-box').remove();
 		// Scores and approval (new-ui.md §3.8, §4; 7 Dec): who enters scores and
 		// how a result is approved, on a screen of its own with its Save, as the
 		// people above are kept at once (rule 5; the Confirmed card's Entry
@@ -949,6 +988,7 @@
 		open.append(node('span', 'person-name', 'Scores and approval'), node('span', 'person-sub', approvalSummary()));
 		open.addEventListener('click', () => turnCard('Scores and approval', approvalPage(), 1));
 		body.append(open);
+		if (looking) return body;
 		// The roles read once the card holds this screen (the dots need it on the page)
 		setTimeout(() => TDC.busy(body.querySelector('.mg-add-row'), (async () => {
 			const { data, error } = await supabaseClient.from('tbl_competition_role_types').select('key, name, rank').order('rank', { ascending: false });
@@ -1002,7 +1042,9 @@
 	// written document (TDCRulesSheet, the old Rules tab's words) and Back.
 	function detailsCard() {
 		ensureCard();
-		openCard('Details', LEAGUE ? leagueDetailsPage() : detailsPage(), null);
+		const page = LEAGUE ? leagueDetailsPage() : detailsPage();
+		page.tdcFree = true;   // everybody's: nothing on it is locked
+		openCard('Details', page, null);
 	}
 	function detailsPage() {
 		const page = div(''), rows = node('dl', 'mg-facts');
@@ -1104,6 +1146,7 @@
 			tv.href = TV_PAGE + '?c=' + encodeURIComponent(CID);
 			body.append(tv, node('p', 'hint mg-card-qr-said', 'For a screen at the venue: ' + (LEAGUE ? 'the night’s matches' : 'the draw') + ', and how players get to their match.'));
 		}
+		body.tdcFree = true;   // everybody's
 		openCard('QR code', body, null);
 	}
 	// The TV page (/competition/tv/; competition-tv.js) is this page laid out
@@ -1169,7 +1212,7 @@
 		// (tdc_may_delete_tournament), the name typed to confirm, refused with
 		// ranked matches as today (tdc_delete_tournament); then the page is the
 		// blank tournament
-		if (!viewing && CID) {
+		if (!locked() && CID) {
 			const del = node('button', 'btn btn-danger btn-sm mg-delete', 'Delete this tournament');
 			del.type = 'button';
 			del.hidden = true;
@@ -1192,7 +1235,7 @@
 			})(), cardEls.status));
 			body.append(del);
 		}
-		if (!viewing && CID) body.append(asPlayerRow());
+		if (CAN_RUN && !viewing && CID) body.append(asPlayerRow());   // the way back too, while it is seen as a player: the switch stays live on the locked card
 		openCard('Status', body, () => commit({ status: picked }, cardEls.status));
 	}
 	// See it as a player: the site's switch, acting at once (how the page is
@@ -1215,10 +1258,6 @@
 		const ok = await refresh(onCard ? cardEls.status : statusEl);
 		showSeenAs();
 		if (ok && onCard) TDCCard.close();
-	}
-	// The switch alone, for whoever runs it while they see it as a player: a tap on the status badge
-	function asPlayerCard() {
-		openCard('Status', asPlayerRow(), null);
 	}
 	// The pill over the page while it is seen as a player (the message pill,
 	// parts/common.js; new-ui.md §2: a notice is a message pill), with the way back
@@ -1587,15 +1626,17 @@
 		if (!(Number.isInteger(event.team_size) && event.team_size >= 1 && event.team_size <= TEAM_SIZE.max)) throw new Error('the team size "' + event.team_size + '" is not one the page can show.');
 		// A league's format is its season's (new-ui.md §5.2), drawn as the table it adds up to
 		const disc = TDCMatchDef.DISCIPLINE[event.discipline], fmt = LEAGUE ? SEASON_FORMAT[event.season_format].name : TDCCompetitionDef.FORMAT[event.format];
-		const can = (fn) => (RUNS && !viewing ? fn : null);   // the cards are whoever runs it's; the tiles look the same for everyone (Q1)
+		const can = (fn) => (mayOpen() ? fn : null);   // anybody's to open; locked for whoever does not run it (UV, 8 Dec)
 		// The tiles (parts/fields.js): picture, the words under it, what a screen reader hears, the card a tap opens
 		TDCFields.tiles(document.getElementById('mg-rules'), [
 			{ key: 'win', picture: '<span class="mg-rule-number">' + winPicture() + '</span>', words: winWords(),
 				said: LABEL.win + ': ' + winWords() + (NUMBERLESS[event.win_type] || !event.target ? '' : ', ' + event.target + ' frames'), open: can(winCard) },
 			{ key: 'discipline', picture: rackSvg(rackOf(event.discipline)), words: disc, said: LABEL.discipline + ': ' + disc, open: can(disciplineCard) },
 			{ key: 'format', picture: formatSvg(LEAGUE ? SEASON_FORMAT[event.season_format].drawing : event.format), words: fmt, said: LABEL.format + ': ' + fmt, open: can(LEAGUE ? seasonFormatCard : formatCard) },
-			// A league's team size, reserves and lineups: its own Team size card (leagueTeamSizeCard)
-			{ key: 'team', picture: sizePicture(event.team_size), words: vs(event.team_size), said: LABEL.team + ': ' + vs(event.team_size), open: can(LEAGUE ? leagueTeamSizeCard : teamCard) }]);   // its words what is chosen, as the others' (UV, 4 Dec: "Team size card should show value selected rather than \"team size\"")
+			// A league's team size, reserves and lineups: its own Team size card
+			// (leagueTeamSizeCard), closed signed out: the league's rules it shows
+			// are read only by someone signed in
+			{ key: 'team', picture: sizePicture(event.team_size), words: vs(event.team_size), said: LABEL.team + ': ' + vs(event.team_size), open: LEAGUE && locked() && !SIGNED_IN ? null : can(LEAGUE ? leagueTeamSizeCard : teamCard) }]);   // its words what is chosen, as the others' (UV, 4 Dec: "Team size card should show value selected rather than \"team size\"")
 		redrawMatches();
 	}
 
@@ -2156,7 +2197,7 @@
 	// places, Higher is better, Add the column. Under it the knocked out, grey
 	// or hidden (Claude's).
 	function standingsCard() {
-		if (!RUNS) return;   // the columns are whoever runs it's (Q1, DECISIONS 4 Dec)
+		if (locked() && !SIGNED_IN) return;   // the columns are read by somebody signed in
 		const S = TDCStandings;
 		// A league's columns are its players' (scope player), built from the
 		// league's own values (tdc_standing_variables), and nobody is knocked out
@@ -2322,6 +2363,9 @@
 		});
 		drawCols();
 		drawDraft();
+		// Whoever only looks: the columns as they are, and Knocked out (theirs to
+		// choose). Nothing to build a column with
+		if (locked()) for (const el of [...body.children]) if (!el.matches('.mg-sc-cols, .mg-sc-out')) el.hidden = true;
 		const podium = scope === 'player' ? podiumBlock() : null;   // points for finishing places, where nights are tournaments
 		if (podium) body.prepend(podium);
 		openCard('Standings', body, null);
@@ -2363,7 +2407,7 @@
 		// The places over them all, until play starts (nobody enters after)
 		const wasPlaces = box.querySelector(':scope > .mg-places');
 		if (wasPlaces) wasPlaces.remove();
-		if (CID && !standing) box.prepend(placesMeter(RUNS && !viewing ? () => listCard('confirmed') : null));
+		if (CID && !standing) box.prepend(placesMeter(mayOpen() ? () => listCard('confirmed') : null));
 		cueTaps();
 		const was = box.querySelector(':scope > .mg-entity-sides');
 		if (was) was.replaceWith(sides); else box.append(sides);
@@ -2570,7 +2614,10 @@
 	// 4 Dec: "When adding walk-ins, always add as interested"), all kept at once. Someone already in is left out and named; a
 	// name over 100 characters is left in the box to shorten.
 	function listCard(status) {
-		if (!RUNS) return;   // whoever runs it only (Q1, DECISIONS 4 Dec); an earlier tournament's opens, and says it cannot be changed
+		// Whoever does not run it: Confirmed alone, its places and its Entry
+		// settings (UV, 8 Dec); the players are on the page, and who is
+		// interested, paid or withdrawn is whoever runs it's to see
+		if (!RUNS && (status !== 'confirmed' || !CID)) return;
 		openCard(STATUS_NAME[status], LEAGUE ? leagueListPage(status) : listPage(status), null);
 	}
 	function listPage(status) {
@@ -2698,6 +2745,7 @@
 		})(), cardEls.status));
 		showKind();
 		drawRows();
+		if (!RUNS) { rows.remove(); page.querySelectorAll('.mg-add-box').forEach((b) => b.remove()); }   // no rows, nothing to add with (listCard)
 		// The Confirmed card ends with its entry settings, a row sliding on to them
 		if (status === 'confirmed') {
 			const open = node('button', 'mg-entry mg-entry-settings');
@@ -3347,7 +3395,7 @@
 		b.setAttribute('aria-label', name + ': ' + ruleSaid(roundRule(rk)) + (LEAGUE ? '. Open the night' : '. Set the whole round'));
 		// A league night's heading opens the night's card: its own rules are there
 		b.addEventListener('click', () => {
-			if (LEAGUE) { if (RUNS && !viewing) nightCard(chosenNight); return; }
+			if (LEAGUE) { nightCard(chosenNight); return; }
 			ruleCard(name, roundRule(rk), ruleOfEvent(), (r) => keepRule('round_rules', rk, r, ruleOfEvent()), roundMatches(rk));
 		});
 		return b;
@@ -4541,7 +4589,9 @@
 	// 5 Dec: "clicking on an individual table should show me options for that
 	// table only. clicking in empty space can open as you have it now")
 	function tablesCard(only) {
-		if (!mayTables()) return;
+		// Whoever may not set them: the whole card from its empty space, locked,
+		// once there are tables (a table's own tap opens its match, as before)
+		if (!mayTables() && (only || !CID || !tablesOf().length)) return;
 		ensureCard();
 		openCard(only ? 'Table ' + only : 'Tables', tablesPage(only), null);
 	}
@@ -4957,6 +5007,7 @@
 	function matchCard(mk) {
 		const m = SRC.get(mk);
 		if (!m) return;
+		ensureCard();   // the page is built before the card opens, and a started match's lag reads the card's line (8 Dec: the first card opened after a load threw, and nothing opened)
 		openCard(m.title, matchPage(mk), null);
 	}
 	// The lag on a match's card (who broke first): tap the winner in the lag's
@@ -4999,18 +5050,28 @@
 			act(() => call('tdc_set_fixture', { p_fixture_id: f.fixture_id, p_advanced_entrant_id: x.key, p_advance_reason: 'walkover' })))));
 		// A finished match opens on its summary (UV, 4 Dec); every match the
 		// database has made has the match page's button; the director's controls
-		// follow, headed Director once there is a summary. Anyone who does not
-		// run it sees the summary and the match page alone (Q1, DECISIONS 4 Dec)
+		// follow, headed Director once there is a summary. One card for
+		// everybody (UV, 8 Dec: "Combine the directors controls and the match
+		// summary but keep the controls locked for non-directors and
+		// non-directors shouldn't see the arrows to change number either"):
+		// whoever does not run it sees the same score rows, lag, table and win
+		// condition, locked by the card (openCard), and none of the buttons
+		// that act (Start, W/O, Publish, Send back, Use the frames, Clear
+		// result), which are whoever runs it's
+		const mine = !locked();
 		const settled = settledResult(r);
 		if (settled) page.append(matchSummary(mk, sd, r, names));
 		if (r && r.match_id) {
-			const go = node('button', 'btn btn-secondary mg-mc-open', 'Open the match page');
+			// In its match's state's colour, as the draw's boxes (UV, 8 Dec: "open
+			// the match page button should be in yellow or green or grey
+			// (depending on status)"; paintStates)
+			const go = node('button', 'btn btn-secondary mg-mc-open' + (settled ? ' is-done' : r.started ? ' is-live' : ''), 'Open the match page');
 			go.type = 'button';
 			go.dataset.noDots = '';
 			go.addEventListener('click', () => { location.href = '/match/?id=' + encodeURIComponent(r.match_id); });
 			page.append(go);
 		}
-		if (!RUNS || viewing || !f) {
+		if (!f) {
 			if (!settled) line(both ? names[0] + ' v ' + names[1] + (r && r.started ? ': ' + r.home + '–' + r.away + (r.published ? '' : ', being played') : '') : 'Waiting for ' + names.filter((n, k) => !sd[k].key).join(' and ') + '.', 'is-muted');
 			return page;
 		}
@@ -5027,8 +5088,8 @@
 			actions.append(actButton('btn-primary', 'Start match', () => act(() => call('tdc_create_fixture_match', { p_fixture_id: f.fixture_id }))));
 			walkovers();
 		} else {
-			if (r.needs_approval) line('The players have sent in their scorecard: publish it, or send it back.', 'is-muted');
-			if (r.objection) line('A player has objected to the score.', 'is-muted');
+			if (mine && r.needs_approval) line('The players have sent in their scorecard: publish it, or send it back.', 'is-muted');
+			if (mine && r.objection) line('A player has objected to the score.', 'is-muted');
 			const scores = div('');
 			scores.className = 'mg-mc-scores';
 			// Each score kept as a draft a moment after it is typed (the live draw's
@@ -5102,7 +5163,7 @@
 		}
 		if (typeof drawActions === 'function') drawActions();
 		if (!(r && r.started) && !(r && r.award)) clearButton();   // nothing scored here, but a match before it to reopen
-		if (actions.childNodes.length || (r && r.started)) page.append(actions);
+		if (mine && (actions.childNodes.length || (r && r.started))) page.append(actions);
 		// Its table (UV, 4 Dec), kept at once: where it stands in words, then
 		// Auto, No table and each table in use (tdc_set_fixture_table)
 		if (tablesOf().length || tableSet()[mk] !== undefined) {
@@ -5134,7 +5195,7 @@
 		rule.dataset.noDots = '';
 		rule.append(node('span', 'person-name', 'Win condition'), node('span', 'person-sub', ruleSaid(matchRule(m.rk, m.i))));
 		rule.addEventListener('click', () => turnCard('Win condition', rulePage(mk), 1));
-		page.append(rule);
+		if (mine || SIGNED_IN) page.append(rule);   // a match's own rule is read by somebody signed in
 		return page;
 	}
 	// A match's win condition on its own screen: the controls, Reset to default
@@ -5150,7 +5211,7 @@
 		reset.dataset.noDots = '';
 		reset.addEventListener('click', () => c.set(fallback));
 		row.append(reset);
-		c.body.append(row);
+		if (!locked()) c.body.append(row);   // nothing that acts for whoever only looks
 		const back = () => turnCard(m.title, matchPage(mk), -1);
 		c.body.tdcBack = back;
 		c.body.tdcSave = () => {
@@ -5420,7 +5481,7 @@
 	// resolving to whether it was kept); more: anything else the card holds
 	// under the rule (a round's matches). Whoever runs it only (Q1)
 	function ruleCard(title, start, fallback, keepIt, more) {
-		if (!RUNS || viewing) return;
+		if (!mayOpen() || (locked() && !SIGNED_IN)) return;   // a round's own rule is read by somebody signed in
 		const c = winControls(start);
 		const row = node('div', 'mg-card-row mg-rule-reset');
 		const reset = node('button', 'btn btn-secondary btn-sm', 'Reset to default');
@@ -5428,8 +5489,11 @@
 		reset.dataset.noDots = '';   // only the controls move; nothing is kept
 		reset.addEventListener('click', () => c.set(fallback));
 		row.append(reset);
-		c.body.append(row);
-		if (more) c.body.append(more);
+		// Whoever only looks: the rule, with nothing that acts (Reset, a round's matches added by hand)
+		if (!locked()) {
+			c.body.append(row);
+			if (more) c.body.append(more);
+		}
 		openCard(title, c.body, () => {
 			const changes = c.read();
 			if (!changes) return false;
@@ -5861,7 +5925,7 @@
 		input.value = event.season || '';
 		input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); cardEls.save.click(); } });
 		const box = node('div', 'mg-series-box');
-		if (LG.may_manage && !viewing) {
+		if (LG.may_manage && !locked()) {
 			const form = div('<p class="mg-add-head">New season</p>' +
 				'<div class="field"><label for="mg-next-name">Name</label><input type="text" id="mg-next-name" maxlength="120" autocomplete="off"></div>' +
 				'<div class="hint">The league’s rules and its venues are carried over, and you run it. Nobody is entered: its players, dates and entry settings start empty.</div>');
@@ -5954,7 +6018,7 @@
 		mark();
 		const ready = readyBox();
 		if (ready) body.append(ready);
-		if (!viewing && CID) body.append(asPlayerRow());
+		if (CAN_RUN && !viewing && CID) body.append(asPlayerRow());   // live on the locked card too: the way back
 		openCard('Status', body, () => {
 			if (!picked) { TDC.status(cardEls.status, 'Choose a status first.', ''); return false; }
 			if (picked === event.status) return true;
@@ -6377,6 +6441,7 @@
 			timer = setTimeout(() => TDC.busy(results, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);
 		});
 		drawRows();
+		if (!RUNS) { rows.remove(); page.querySelectorAll('.mg-add-box').forEach((b) => b.remove()); }   // no rows, nothing to add with (listCard)
 		if (status === 'confirmed') page.append(openRow('Entry settings', leagueEntrySummary(), () => turnCard('Entry settings', leagueEntrySettingsPage(), 1)));
 		return page;
 	}
@@ -6639,7 +6704,9 @@
 		const t = teamById(teamId);
 		if (!t || !SIGNED_IN) return;
 		ensureCard();
-		openCard(t.name, leagueTeamPage(teamId, null), null);
+		const page = leagueTeamPage(teamId, null);
+		page.tdcFree = true;   // its own rule decides who may change it (may(): its captain, whoever runs the league)
+		openCard(t.name, page, null);
 	}
 	// The team screen (new-ui.md §5.8). from: the list whose card it was
 	// opened from (Back goes there), or null when it is a card of its own
@@ -7276,7 +7343,7 @@
 		if (!nightStripPart) {
 			nightStripPart = TDCTime.nightStrip({ nights: list, chosen: chosenNight,
 				onChoose: (key) => { chosenNight = key; redrawMatches(); showNightDraw(); },
-				onOpen: (key) => nightCard(key),   // whoever runs it only (nightCard)
+				onOpen: (key) => nightCard(key),
 				words: (x) => { const n = nightByKey(x.key); return n ? nightWords(n) : ''; } });
 			box.replaceChildren(nightStripPart.el);
 		} else {
@@ -7444,15 +7511,16 @@
 		const act = (run) => write(cardEls.status, run).then((ok) => { if (ok) again(); return ok; });
 		const actions = node('div', 'mg-run-actions');
 		const settled = settledResult(r);
+		const own = !locked();   // whoever runs it; anybody else sees the same card locked, without the buttons that act (matchPage)
 		if (settled) page.append(matchSummary(mk, sd, r, names));
 		if (f && f.match_id) {
-			const go = node('button', 'btn btn-secondary mg-mc-open', singles ? 'Open the match page' : 'Open the scorecard');
+			const go = node('button', 'btn btn-secondary mg-mc-open' + (settled ? ' is-done' : r && r.started ? ' is-live' : ''), singles ? 'Open the match page' : 'Open the scorecard');
 			go.type = 'button';
 			go.dataset.noDots = '';
 			go.addEventListener('click', () => { location.href = (singles ? '/match/?id=' : '/match/?m=') + encodeURIComponent(f.match_id); });
 			page.append(go);
 		}
-		if (!RUNS || viewing || !f) {
+		if (!f) {
 			if (!settled) line(both ? names[0] + ' v ' + names[1] + (r && r.started ? ': ' + r.home + '–' + r.away + (r.published ? '' : ', being played') : '') : names[0] + ' has a bye.', 'is-muted');
 			return page;
 		}
@@ -7541,7 +7609,7 @@
 			};
 			drawActions();
 		}
-		if (actions.childNodes.length) page.append(actions);
+		if (own && actions.childNodes.length) page.append(actions);
 		// Its table, kept at once: No table, or one of the tables in use
 		const mine = Array.isArray(f.table_numbers) ? f.table_numbers : [];
 		if (both && (tablesOf().length || mine.length)) {
@@ -7567,7 +7635,7 @@
 			page.append(tbl);
 		}
 		// A made singles match's own win condition (a match not made yet plays its night's: the night's card)
-		if (singles && f.match_id && !(r && r.award)) {
+		if (singles && f.match_id && !(r && r.award) && (own || SIGNED_IN)) {
 			const rule = node('button', 'mg-entry mg-entry-settings');
 			rule.type = 'button';
 			rule.dataset.noDots = '';
@@ -7584,7 +7652,7 @@
 	// night's own rules, Start all, Add a match, Remove night. Everything
 	// kept at once but the screens with a Save of their own.
 	function nightCard(key) {
-		if (!RUNS || viewing) return;
+		if (!mayOpen()) return;   // anybody's to open; locked, and without what acts, for whoever does not run it
 		const n = nightByKey(key);
 		if (!n) return;
 		ensureCard();
@@ -7623,11 +7691,12 @@
 			page.append(openRow('Discipline', (TDCMatchDef.DISCIPLINE[disc] || disc) + (disc === event.discipline ? ' · the season’s' : ' · this night’s own'), () => turnCard('Discipline', nightDisciplinePage(key), 1)));
 			const todo = fixtures.filter((f) => !f.is_bye && !f.match_id).length;
 			const row = node('div', 'mg-run-actions');
-			if (todo) row.append(actButton('btn-primary', 'Start all (' + matchesSaid(todo) + ')', () => act(() => call('tdc_start_league_night', nightStage(n)), 'Started. Players score on the match page; tap a match to enter or correct a score.')));
+			if (todo && !locked()) row.append(actButton('btn-primary', 'Start all (' + matchesSaid(todo) + ')', () => act(() => call('tdc_start_league_night', nightStage(n)), 'Started. Players score on the match page; tap a match to enter or correct a score.')));
 			if (row.childNodes.length) page.append(row);
 		} else {
 			page.append(node('p', 'mg-run-line is-muted', n.skipped ? 'A skipped night: nothing is scheduled on it.' : 'Nothing is scheduled on this night yet.'));
 		}
+		if (locked()) return page;   // what is set, and nothing that acts (Add a match, Remove night)
 		// Add a match, at once: to this night's round and time (a night with nothing yet becomes a new round)
 		const teams = [...LG.teams.entries()].sort((a, b) => a[1].localeCompare(b[1], undefined, { numeric: true, sensitivity: 'base' }));
 		const add = div('<p class="mg-add-head">Add a match</p><div class="mg-when-row mg-night-add"><div class="field"><label for="mg-night-home">Home</label><select id="mg-night-home"></select></div>' +
@@ -7877,12 +7946,16 @@
 		drawAll();
 		try {
 			// The banner (parts/banner.js): the pool table opened at once, each part's
-			// tap opening its card for whoever runs it; the QR's for everyone (Q1)
+			// tap opening its card (onPart, below)
 			const CARDS = { status: statusCard, picture: pictureCard, name: nameCard, series: seriesCard, when: whenCard, venues: venueCard, officials: whoCard, qr: qrCard, code: codeCard, space: detailsCard };
 			await TDCBanner.mount({ list, step: document.getElementById('mg-sport-step'), area: AREA, statusEl, shadows: SHADOWS,
 				onPart: (part) => {
-					if (part === 'qr' || part === 'space' || (RUNS && !viewing)) CARDS[part]();
-					else if (part === 'status' && CAN_RUN && asPlayer && !viewing) asPlayerCard();   // the way back from seeing it as a player
+					// Everybody's: the QR and the details. The rest for whoever runs it,
+					// and locked for anybody else once there is a tournament (UV, 8
+					// Dec), but for the picture and the short code, which hold nothing
+					// more to see than the banner shows
+					if (part === 'qr' || part === 'space' || !locked()) CARDS[part]();
+					else if (CID && part !== 'picture' && part !== 'code') CARDS[part]();
 				} }, bannerView());
 		} catch (e) {
 			TDC.error(AREA, 'the pool table could not be drawn.', e, statusEl);

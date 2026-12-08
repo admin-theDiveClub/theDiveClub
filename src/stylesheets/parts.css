@@ -280,6 +280,21 @@
 .mg-card-preview { height: 8rem; margin-bottom: var(--space-4); }
 .mg-card-row { display: flex; justify-content: center; gap: var(--space-3); }
 .cc.mg-card .mg-card-save { margin-top: var(--space-5); }
+/* A card shown to somebody who may not change what it holds (UV, 8 Dec: "anyone
+   can open the cards and see what is set, but the controls are locked";
+   parts/card.js, lockIn): the line that says so under the title, grey;
+   nothing in the card takes a tap, a hover or the keyboard except what only
+   moves to another screen (data-card-live) and a link. The taps land on the
+   card's body, never on the card itself, whose own tap closes it. A number has
+   no arrows (UV, 8 Dec: "non-directors shouldn't see the arrows to change
+   number either"). Each control greys as it does anywhere when it is off. */
+.cc.mg-card .mg-card-locked { margin: 0 0 var(--space-4); font-size: 0.85rem; color: var(--text-muted); }   /* a hint's size and grey (design.css, .field .hint) */
+.cc.mg-card .mg-card-locked[hidden] { display: none; }
+.cc.mg-card.is-locked .mg-card-body > * { pointer-events: none; }
+.cc.mg-card.is-locked .mg-card-body :is([data-card-live], [data-card-live] *, a[href]) { pointer-events: auto; }
+.cc.mg-card.is-locked .tdc-stepper > .tdc-chevron { display: none !important; }
+.cc.mg-card.is-locked button.mg-size:disabled:not(.is-on) { color: var(--text-muted); }   /* one of a few: the chosen one alone in the page's colour */
+.cc.mg-card.is-locked .sc-cols .sc-tools { display: none; }   /* the standings' columns: no row of move and remove */
 /* Co-ordinators (UV, 4 Dec; sandbox-create.js, whoCard): everyone on it in groups
    by role, a grey line between the groups, each person their picture, name and
    role with a red cross at the right (every cross on the site is red, ui.md);
@@ -1370,6 +1385,12 @@
 .mg-mc-sum-row.is-lost .person-name { color: var(--text-muted); }
 .mg-mc-sum-more { margin: var(--space-2) 0 0; }
 .cc.mg-card .mg-mc-open { width: 100%; margin-bottom: var(--space-4); }
+/* In its match's state's colour, as the draw's boxes (UV, 8 Dec: "open the
+   match page button should be in yellow or green or grey (depending on
+   status)"): grey until it is played, yellow while it is, green once done */
+.cc.mg-card button.mg-mc-open { color: var(--text-muted); }
+.cc.mg-card button.mg-mc-open.is-live { color: var(--color-warning); }
+.cc.mg-card button.mg-mc-open.is-done { color: var(--color-primary); }
 .mg-mc-td { margin-top: var(--space-2); }
 
 

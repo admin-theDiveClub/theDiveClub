@@ -20,9 +20,11 @@
 // It clears the schedule first, so it runs again at the other width.
 //
 // As a player in the league: the strip and the night's matches, the cross
-// table, a match's card with nothing of whoever runs it, and nothing else
-// opening. Signed out (the season is visible to the public): the strip, and no
-// pairings (supabase/tests/069: a stranger is not shown who plays whom).
+// table, and the night's card, the tables' and a match's opening locked, with
+// none of the buttons that act (DECISIONS 8 Dec; competition-locked.mjs).
+// Signed out (the season is visible to the public): the strip, the night's
+// card locked, and no pairings on the page or on that card (supabase/tests/069:
+// a stranger is not shown who plays whom).
 //
 // A mouse is played by pointer events sent to the page (the draw's drag takes
 // a mouse that moves 6px; a finger's hold is the same code after it begins).
@@ -96,6 +98,8 @@ const sqType = async (i, v) => { const el = sqBox(i); el.focus(); el.value = Str
 const draftKept = async () => { await sleep(900); await quiet(); };   // a draft is kept a moment after the last change
 // A tap that must open nothing: what it opened, if it did
 const nothing = async (el, what) => { if (!el) return 'no ' + what + ' on the page'; el.click(); await sleep(500); if (!card()) return null; const t = title(); await close(); return 'a tap on ' + what + ' opened the ' + t + ' card'; };
+// A tap that must open a locked card, holding none of what is listed: what is wrong, if anything (the card is left up when all is well)
+const locks = async (el, what, not) => { await close(); if (!el) return 'no ' + what + ' on the page'; el.click(); const d = await until(card, 3000); if (!d) return 'a tap on ' + what + ' opened nothing'; await quiet(); const has = (not || []).find((x) => [...d.querySelectorAll('.mg-card-body ' + x)].some((n) => n.getClientRects().length)); const live = [...d.querySelectorAll('.mg-card-body :is(input, select, textarea, button)')].find((x) => !x.disabled && !x.closest('[hidden]') && !x.closest('[data-card-live]')); const bad = !d.classList.contains('is-locked') ? 'is not locked' : !d.querySelector('.mg-card-save').hidden ? 'shows Save' : has ? 'holds ' + has : live ? 'has a live control: ' + (live.textContent || live.className).trim().slice(0, 40) : null; if (bad) { const t = title(); await close(); return 'the ' + t + ' card a tap on ' + what + ' opened ' + bad; } return null; };
 `;
 const step = (name, body, extra) => Object.assign({ name, eval: '(async () => { ' + H + body + ' })()' }, extra || {});
 
@@ -396,19 +400,24 @@ const director = [
 
 const player = [
 	...stripSteps,
-	step('the night’s matches, and nothing of whoever runs it', `
+	step('the night’s card, locked', `
 		if (!(await until(() => boxes().length === 2))) return boxes().length + ' matches tonight';
-		let e = await nothing(chosen(), 'the chosen night'); if (e) return e;
-		e = await nothing($('#mg-matches .mg-round-head'), 'the night’s heading'); if (e) return e;
-		e = await nothing($('#mg-matches'), 'the space round the matches'); if (e) return e;
-		// The tables show to everybody, as a tournament's; only whoever runs it opens their card
-		if ($$('#mg-table-list .mg-table-box').length !== 3) return $$('#mg-table-list .mg-table-box').length + ' tables shown to a player';
-		e = await nothing($('#mg-table-list'), 'the tables'); if (e) return e;
-		e = await openMatch(boxes()[0]); if (e) return e;
-		if (!card().querySelector('.mg-mc-summary') || !card().querySelector('.mg-mc-open')) return 'a played match’s card has no summary or no way to its page';
-		if ($('#mg-mc-home') || card().querySelector('.mg-run-actions') || card().querySelector('.mg-mc-tables')) return 'a player is given the director’s controls';
-		await close();
+		const e = await locks(chosen(), 'the chosen night', ['.mg-run-actions', '.btn-danger']); if (e) return e;
+		if (button('Start all', card()) || button('Add a match', card())) return 'the night’s card offers a player ' + card().textContent.slice(0, 160);
 		return null;`, { shot: true }),
+	step('the night’s heading, the tables and a match: locked, nothing that acts', `
+		let e = await locks($('#mg-matches .mg-round-head'), 'the night’s heading', ['.mg-run-actions']); if (e) return e;
+		await close();
+		e = await nothing($('#mg-matches'), 'the space round the matches'); if (e) return e;
+		// The tables show to everybody, as a tournament's, and their card opens locked
+		if ($$('#mg-table-list .mg-table-box').length !== 3) return $$('#mg-table-list .mg-table-box').length + ' tables shown to a player';
+		e = await locks($('#mg-table-list'), 'the tables', ['.mg-run-actions']); if (e) return e;
+		// A match: the one card, locked, its way to the match page live
+		e = await locks(boxes()[0], 'a played match', ['.mg-run-actions']); if (e) return e;
+		const go = card().querySelector('.mg-mc-open');
+		if (!go || go.disabled) return 'a played match’s card has no way to its page';
+		return null;`, { shot: true }),
+	step('the match card closed', `await close(); return null;`),
 	step('another night, and who has played whom', `
 		let e = await choose(1); if (e) return e;
 		if (boxes().length !== 4) return boxes().length + ' matches on the next night';
@@ -436,8 +445,12 @@ const signedOut = [
 		if (!(await until(() => $('#mg-matches .mg-matches-none')))) return 'nothing said where the matches would be';
 		if (!/Sign in to see who plays whom/.test($('#mg-matches').textContent)) return 'the page says ' + $('#mg-matches').textContent.slice(0, 120);
 		if ($('#mg-matches .mg-match')) return 'a match shows to a stranger';
-		const e = await nothing(chosen(), 'the chosen night'); if (e) return e;
 		return /match/.test(line()) ? null : 'the line under the strip says ' + line();`, { shot: true }),
+	step('the night’s card for a stranger: locked, and nobody named', `
+		const e = await locks(chosen(), 'the chosen night', ['.mg-run-actions', '.mg-match', '.btn-danger']); if (e) return e;
+		const t = card().querySelector('.mg-card-body').textContent;
+		return /Player [0-9]/.test(t) ? 'the night’s card names players to a stranger: ' + t.slice(0, 160) : null;`, { shot: true }),
+	step('the night’s card closed', `await close(); return null;`),
 	step('the standings, by display name', `
 		await view('standings');
 		return (await until(() => $$('.mg-standings-table tbody tr[data-key]').length === 6)) ? null : $$('.mg-standings-table tbody tr[data-key]').length + ' rows in the standings';`)

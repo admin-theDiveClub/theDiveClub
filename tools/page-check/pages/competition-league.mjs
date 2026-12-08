@@ -28,11 +28,13 @@
 // code, and a new empty season in History for each run.
 //
 // As a player (Player 01, in the league, not yet said playing): the same
-// banner, nothing of whoever runs it opening, the names down a count only,
+// banner, what whoever runs it taps opening locked (DECISIONS 8 Dec;
+// competition-locked.mjs), the names down a count only,
 // Confirm that I am playing and I am not playing (each read back after a
 // reload), Details and the Rules screen with no controls, the standings.
 // Signed out (the season is visible to the public): the same banner, Join this
-// league, the standings by display name, nothing opening but Details and the QR.
+// league, the standings by display name, the same cards locked, the
+// standings' own and Team size (their data needs a sign-in) closed.
 //
 // Its pictures are plain ones (shot: true), as competition-run's.
 
@@ -62,10 +64,18 @@ const tb = (k) => card().querySelector('.mg-break[data-key="' + k + '"]');
 const places = (root) => { const m = (root || $('#mg-entities')).querySelector('.mg-places'); return m ? { tag: m.tagName, words: m.querySelector('.mg-sq-words').textContent, n: (st) => m.querySelectorAll('.mg-sq-box.is-' + st).length } : null; };
 // A tap that must open nothing: what it opened, if it did
 const nothing = async (sel, what) => { const el = $(sel); if (!el) return 'no ' + what + ' on the page'; el.click(); await sleep(500); if (!card()) return null; const t = title(); await close(); return 'a tap on ' + what + ' opened the ' + t + ' card'; };
-const allShut = async () => {
-	for (const [sel, what] of [['.mg-sport .mg-event', 'the name'], ['.mg-sport .mg-pic', 'the picture'], ['.mg-sport .mg-series', 'the season'], ['.mg-sport .mg-when', 'the dates'], ['.mg-sport .mg-venue', 'the venues'], ['.mg-sport .mg-directors', 'the co-ordinators'],
+// A tap that must open a locked card, saying why on its line: what is wrong, if anything
+const locks = async (sel, what, line) => { const el = $(sel); if (!el) return 'no ' + what + ' on the page'; el.click(); const d = await until(card, 3000); if (!d) return 'a tap on ' + what + ' opened nothing'; await sleep(300); const said = d.querySelector('.mg-card-locked'); const bad = !d.classList.contains('is-locked') ? 'is not locked' : !d.querySelector('.mg-card-save').hidden ? 'shows Save' : line && (!said || said.hidden || said.textContent !== line) ? 'says ' + JSON.stringify(said && !said.hidden ? said.textContent : null) : null; await close(); return bad ? 'the card a tap on ' + what + ' opened ' + bad : null; };
+// Every tap of whoever does not run it, in turn: what is set opens locked,
+// the picture and the names down stay closed, and signed out the Team size
+// tile too (the league's rules it shows are read only by someone signed in)
+const allSeen = async (signedIn) => {
+	for (const [sel, what] of [['.mg-sport .mg-event', 'the name'], ['.mg-sport .mg-series', 'the season'], ['.mg-sport .mg-when', 'the dates'], ['.mg-sport .mg-venue', 'the venues'], ['.mg-sport .mg-directors', 'the co-ordinators'],
 		['.mg-sport .mg-status', 'the status badge'], ['#mg-rules .mg-rule[data-rule=win]', 'the Win condition tile'], ['#mg-rules .mg-rule[data-rule=discipline]', 'the Discipline tile'], ['#mg-rules .mg-rule[data-rule=format]', 'the Format tile'],
-		['#mg-rules .mg-rule[data-rule=team]', 'the Team size tile'], ['#mg-entities .mg-places', 'the places'], ['#mg-entities .mg-entity-list[data-list=confirmed]', 'the Confirmed list'], ['#mg-entities .mg-entity-list[data-list=interested]', 'the Interested list']]) {
+		['#mg-entities .mg-places', 'the places'], ['#mg-entities .mg-entity-list[data-list=confirmed]', 'the Confirmed list']].concat(signedIn ? [['#mg-rules .mg-rule[data-rule=team]', 'the Team size tile']] : [])) {
+		const e = await locks(sel, what, 'Only the people running this league can change it.'); if (e) return e;
+	}
+	for (const [sel, what] of [['.mg-sport .mg-pic', 'the picture'], ['#mg-entities .mg-entity-list[data-list=interested]', 'the Interested list']].concat(signedIn ? [] : [['#mg-rules .mg-rule[data-rule=team]', 'the Team size tile']])) {
 		const e = await nothing(sel, what); if (e) return e;
 	}
 	return null;
@@ -580,20 +590,20 @@ const director = (seed) => [
 		const row = [...card().querySelectorAll('.mg-series-box .mg-entry')].find((b) => /Winter/.test(b.textContent)); if (!row) return 'Winter is not in History';
 		row.click();
 		return null;`, { wait: 3000 }),
-	step('the earlier season says it is one, and opens nothing to change', `
+	step('the earlier season says it is one, and its cards open locked', `
 		if (!(await until(() => /back=/.test(location.search) && $('.mg-sport.is-banner .mg-event') && $('.mg-viewing-said')))) return 'the earlier season did not open';
 		await quiet();
 		if (!/another season of the league, read only/.test($('.mg-viewing-said').textContent)) return 'the line says ' + $('.mg-viewing-said').textContent;
 		if (!/Finished/.test(badge())) return 'the badge says ' + badge();
 		if (!/^Winter/.test($('.mg-details .mg-series').textContent)) return 'the season line is ' + $('.mg-details .mg-series').textContent;
 		for (const [sel, what] of [['.mg-sport .mg-event', 'the name'], ['.mg-sport .mg-series', 'the season'], ['.mg-sport .mg-when', 'the dates'], ['.mg-sport .mg-status', 'the status badge'], ['#mg-rules .mg-rule[data-rule=win]', 'the Win condition tile'], ['#mg-rules .mg-rule[data-rule=format]', 'the Format tile']]) {
-			const e = await nothing(sel, what); if (e) return e;
+			const e = await locks(sel, what, 'This is an earlier season, shown as it was.'); if (e) return e;
 		}
 		return null;`, { shot: true }),
 
 	// ── See it as a player ──
 	{ name: 'back on the season', goto: '/competition/?c=' + seed.league_season_id },
-	step('See it as a player: the controls go, and the player’s own view shows', `
+	step('See it as a player: the cards lock, and the player’s own view shows', `
 		if (!(await until(() => $('.mg-sport.is-banner .mg-details .mg-event') && $('#mg-entities .mg-places')))) return 'the page did not come back';
 		await quiet();
 		if (pill()) return 'the pill shows before the switch is on';
@@ -604,10 +614,9 @@ const director = (seed) => [
 		if (!(await until(() => !card() && pill()))) return 'the card did not close on a pill: ' + pill();
 		await quiet();
 		if (!/Seeing it as a player/.test(pill())) return 'the pill says ' + pill();
-		if ($('#mg-entities .mg-places').tagName === 'BUTTON') return 'the places are still a button';
 		if ($$('.mg-entity-list[data-list=interested] .mg-entity-display').length || !/3 names down/.test($('.mg-entity-list[data-list=interested]').textContent)) return 'the names down show as to whoever runs it';
-		const shut = [['.mg-sport .mg-event', 'the name'], ['.mg-sport .mg-series', 'the season'], ['.mg-sport .mg-when', 'the dates'], ['#mg-rules .mg-rule[data-rule=format]', 'the Format tile'], ['#mg-entities .mg-places', 'the places'], ['#mg-entities .mg-entity-list[data-list=confirmed]', 'the Confirmed list']];
-		for (const [sel, what] of shut) { e = await nothing(sel, what); if (e) return e; }
+		const seen = [['.mg-sport .mg-event', 'the name'], ['.mg-sport .mg-series', 'the season'], ['.mg-sport .mg-when', 'the dates'], ['#mg-rules .mg-rule[data-rule=format]', 'the Format tile'], ['#mg-entities .mg-places', 'the places'], ['#mg-entities .mg-entity-list[data-list=confirmed]', 'the Confirmed list']];
+		for (const [sel, what] of seen) { e = await locks(sel, what, 'Only the people running this league can change it.'); if (e) return e; }
 		e = await space(); if (e) return e;
 		if (card().querySelector('.mg-notes-open')) return 'Notes can be written while seen as a player';
 		await close();
@@ -676,17 +685,17 @@ const director = (seed) => [
 		return q.length >= 3 ? null : 'only these were asked: ' + JSON.stringify(q);`)
 ];
 
-// Anyone who does not run it: nothing of whoever runs it opens, Details and Rules do
+// Anyone who does not run it: what whoever runs it taps opens locked, Details and Rules as they are
 const reader = (visitor) => [
-	step('nothing outlined, no pill, nothing of whoever runs it opens', `
+	step('nothing outlined, no pill, and what whoever runs it taps opens locked', `
 		await sleep(1800);
 		if ($('.mg-page').dataset.tapCue || $('.mg-tap-cue')) return 'parts were outlined to tap for the ${visitor}';
 		if (pill() || $('#mg-seen-as').getClientRects().length) return 'the seen-as pill shows to the ${visitor}';
 		if (notes() || $('#mg-notes').getClientRects().length) return 'a note, or room for one, shows with none written';
-		return await allShut();`),
+		return await allSeen(${visitor === 'player'});`),
 	step('the places and the lists: the names down a count only', `
 		const p = places();
-		if (!p || p.words !== '16 confirmed · 3 interested · no limit' || p.tag === 'BUTTON') return 'the places say ' + (p ? p.words + ' as a ' + p.tag : 'nothing');
+		if (!p || p.words !== '16 confirmed · 3 interested · no limit' || p.tag !== 'BUTTON') return 'the places say ' + (p ? p.words + ' as a ' + p.tag : 'nothing');
 		if ($$('.mg-entity-list[data-list=confirmed] .mg-entity-display').length !== 16) return $$('.mg-entity-list[data-list=confirmed] .mg-entity-display').length + ' confirmed shown';
 		const names = $$('.mg-entity-list[data-list=confirmed] .mg-entity-display').map((x) => x.textContent.trim());
 		if (names[0] !== 'Player 01' || names[15] !== 'Player 16') return 'the confirmed are not in order of name: ' + names.join(', ');
@@ -707,7 +716,7 @@ const reader = (visitor) => [
 	step('the standings: sixteen players, by name while nothing is played', `
 		await view('standings');
 		if (!(await until(() => $$('.mg-standings-table tbody tr[data-key]').length === 16))) return $$('.mg-standings-table tbody tr[data-key]').length + ' rows in the standings';
-		const e = await nothing('#mg-entities .mg-view3-name', 'beside the standings');
+		const e = ${visitor === 'player'} ? await locks('#mg-entities .mg-view3-name', 'beside the standings', 'Only the people running this league can change it.') : await nothing('#mg-entities .mg-view3-name', 'beside the standings');
 		await view('entries');
 		return e;`, { shot: true })
 ];

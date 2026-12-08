@@ -23,8 +23,10 @@
 //
 // As Player 01, Breakers' captain: their own team's screen with every
 // control but Delete, a row moved and back; another team's screen read only;
-// the Team size tile opening nothing. Signed out: the teams on the Confirmed
-// list, and a tap opening nothing.
+// the Team size tile and the Confirmed heading opening their cards locked
+// (DECISIONS 8 Dec; competition-locked.mjs), the Confirmed card with no rows
+// and nothing to add with. Signed out: the teams on the Confirmed list, and a
+// tap on one opening that same locked card.
 
 const H = `
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -43,6 +45,8 @@ const button = (words, within) => [...(within || document).querySelectorAll('but
 const tile = async (key) => { await close(); $('#mg-rules .mg-rule[data-rule=' + key + ']').click(); return (await until(card, 3000)) ? null : 'no card for the ' + key + ' tile'; };
 const view = async (v) => { $('#mg-entities .mg-view3-stop[data-view=' + v + ']').click(); await sleep(500); };
 const nothing = async (el, what) => { if (!el) return 'no ' + what + ' on the page'; el.click(); await sleep(600); if (!card()) return null; const t = title(); await close(); return 'a tap on ' + what + ' opened "' + t + '"'; };
+// A tap that must open a locked card by that name, holding none of what is listed: what is wrong, if anything
+const locks = async (el, what, name, not) => { if (!el) return 'no ' + what + ' on the page'; el.click(); const d = await until(card, 3000); if (!d) return 'a tap on ' + what + ' opened nothing'; await quiet(); const t = title(); const has = (not || []).find((x) => [...d.querySelectorAll('.mg-card-body ' + x)].some((n) => n.getClientRects().length)); const bad = t !== name ? 'opened "' + t + '"' : !d.classList.contains('is-locked') ? 'opened a card that is not locked' : !d.querySelector('.mg-card-save').hidden ? 'opened a card with Save' : has ? 'opened a card holding ' + has : null; await close(); return bad ? 'a tap on ' + what + ' ' + bad : null; };
 // The Confirmed list on the page: its team rows and the rows of those on no team
 const list = () => $('#mg-entities .mg-entity-list[data-list=confirmed]');
 const teamRows = () => [...list().querySelectorAll('tr[data-team]')];
@@ -270,18 +274,18 @@ const player = listSteps.concat([
 		if (!/Captain/.test(members()[0].textContent + members().map((r) => r.textContent).join(' '))) return 'the captain is not named';
 		await close();
 		return null;`),
-	step('the Team size tile and the Confirmed heading open nothing', `
-		let e = await nothing($('#mg-rules .mg-rule[data-rule=team]'), 'the Team size tile'); if (e) return e;
-		return await nothing(list().querySelector('.mg-entity-open'), 'the Confirmed heading');`)
+	step('the Team size tile and the Confirmed heading open locked', `
+		let e = await locks($('#mg-rules .mg-rule[data-rule=team]'), 'the Team size tile', 'Team size', ['.tdc-stepper > .tdc-chevron']); if (e) return e;
+		return await locks(list().querySelector('.mg-entity-open'), 'the Confirmed heading', 'Confirmed', ['.mg-entry-rows', '.mg-add-box', '.mg-team-add']);`, { shot: true })
 ]);
 
 const signedOut = [
 	{ name: 'banner open', expect: '.mg-sport.is-banner .mg-details .mg-event', wait: 900 },
-	step('signed out: the teams on the Confirmed list, and a tap opening nothing', `
+	step('signed out: the teams on the Confirmed list, and a tap opening the Confirmed card locked', `
 		if (!(await until(() => teamRows().length >= 2))) return teamRows().length + ' teams on the Confirmed list';
 		const stops = $$('#mg-entities .mg-view3-stop').map((b) => b.getAttribute('aria-label')).join(', ');
 		if (stops !== 'Entries, Individual, Team') return 'the stops are ' + stops;
-		return await nothing(teamRow('Breakers').querySelector('.mg-entity-display'), 'a team');`, { shot: true })
+		return await locks(teamRow('Breakers').querySelector('.mg-entity-display'), 'a team', 'Confirmed', ['.mg-entry-rows', '.mg-add-box', '.mg-team-add']);`, { shot: true })
 ];
 
 export default {
