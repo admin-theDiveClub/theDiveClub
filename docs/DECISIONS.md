@@ -617,5 +617,6 @@ These predate the log. They are recorded here because every one of them is a dec
 
 *Decided by:* UV, 8 Dec ("the error is showing up and causing the entire page's formatting to change. It should be a "pop-up-style card" that goes away after 3 seconds").
 *Why:* nobody is at a TV to dismiss a line, and one line must never move the draw. It moved because the line's look hung on a class that every message rewrites.
-*Claude's, not ruled on by UV (STATUS §5):* built in the same task, the tournament page's lines when a read fails (their words, a second try 5 s later before anything is said), and on the TV the signed-out line staying where an error goes, since Log In is the only way back.
+*Also decided by UV, the same day (his answers on the panel, to what Claude had built):* the two lines' words are kept ("TDC (Error): the page could not be brought up to date (reason). It shows what it last read; trying again."; "You're not signed in" with "This page has stopped updating. Log in to carry on."), and on the TV the signed-out line stays until somebody logs in, where an error goes.
+*Claude's, not ruled on by UV (STATUS §5):* a second try 5 s later before anything is said on the page; a TV whose sign-in is gone stops reading, rather than carrying on with the signed-out reads.
 *Rejected:* dropping the half-minute read (it is how another director's change to the draw arrives); mending the other pages' scripts and two tabs renewing one sign-in at once (site-wide, not asked for).
