@@ -1045,12 +1045,6 @@ const TDC = (() => {
 			const own = [...dlg.querySelectorAll('.cc-head > .cc-icon[aria-label="Close"]')].find((b) => !b.closest('[hidden]'));
 			if (own) own.click(); else cardClose(dlg);
 		};
-		let drag = null;   // { id, y, dy } while a finger or the mouse holds the bar
-		let dragged = false;
-		grab.addEventListener('pointerdown', (e) => {
-			if (e.button || dlg.tdcSink) return;
-			drag = { id: e.pointerId, y: e.clientY, dy: 0 };
-			dragged = false;
 		// How far a pull must go to close, and the card back in its place from dy
 		// down when it is let go short of that
 		const far = () => Math.min(120, dlg.offsetHeight / 4);
@@ -1059,6 +1053,12 @@ const TDC = (() => {
 			const ms = cardMs(dlg, '--cc-rise');
 			if (ms) dlg.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: ms / 2, easing: CARD_EASE });
 		};
+		let drag = null;   // { id, y, dy } while a finger or the mouse holds the bar
+		let dragged = false;
+		grab.addEventListener('pointerdown', (e) => {
+			if (e.button || dlg.tdcSink) return;
+			drag = { id: e.pointerId, y: e.clientY, dy: 0 };
+			dragged = false;
 			grab.setPointerCapture(e.pointerId);
 		});
 		grab.addEventListener('pointermove', (e) => {
@@ -1081,12 +1081,6 @@ const TDC = (() => {
 			if (dragged) { dragged = false; e.preventDefault(); return; }   // a pull already decided
 			shut();
 		});
-		dlg.prepend(grab);
-		new MutationObserver(() => {
-			if (grab.parentNode !== dlg || dlg.firstElementChild !== grab) dlg.prepend(grab);
-		}).observe(dlg, { childList: true });
-	}
-
 		// The same pull from anywhere on the card once it is at its top (UV, 8 Dec:
 		// "when i reach the top of the card and i scroll down further, i should be
 		// dragging the card toward closed and then the card should close"). A
@@ -1138,6 +1132,12 @@ const TDC = (() => {
 		};
 		dlg.addEventListener('touchend', pullEnd);
 		dlg.addEventListener('touchcancel', pullEnd);
+		dlg.prepend(grab);
+		new MutationObserver(() => {
+			if (grab.parentNode !== dlg || dlg.firstElementChild !== grab) dlg.prepend(grab);
+		}).observe(dlg, { childList: true });
+	}
+
 	// The part a card is opened from stays in sight (UV, 4 Dec: "when the card
 	// goes away, the element they first clicked on is visible on the screen.
 	// Preferably just above where the top of the card was but when the card
@@ -1177,13 +1177,13 @@ const TDC = (() => {
 	function cardOpen(dlg) {
 		if (!dlg.tdcCard) {
 			dlg.tdcCard = true;
+			dlg.dataset.pull = 'off';   // a pull down inside a card is the card's (cardGrab), never the page's reload (pull-refresh.js)
 			dlg.addEventListener('cancel', (e) => { e.preventDefault(); cardClose(dlg); });
 			cardGrab(dlg);
 		}
 		dlg.style.transform = '';
 		const sinking = dlg.tdcSink;
 		if (sinking) {
-			dlg.dataset.pull = 'off';   // a pull down inside a card is the card's (cardGrab), never the page's reload (pull-refresh.js)
 			// Opened again while it sinks: it rises again.
 			dlg.tdcSink = null;
 			for (const a of sinking) if (a) a.cancel();
