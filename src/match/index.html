@@ -96,12 +96,6 @@ extraScripts:
 				<p class="rv-where" id="rv-where"></p>
 			</header>
 
-			<section class="rv-section rv-card" id="rv-card" aria-label="The scorecard">
-				<div id="result-agreed"></div>
-				<div class="card-row" id="result-actions"></div>
-				<div class="status" id="result-status"></div>
-			</section>
-
 			{% comment %}Final score as squares (docs/design/new-ui.md §6, 7 Dec): a row a side, a square a frame in the order played (match.js, renderFinal). The frame-by-frame tables (UV, 28 Nov) are kept, folded under it.{% endcomment %}
 			<section class="rv-section" aria-label="Final score">
 				<h2>Final score</h2>
@@ -136,6 +130,13 @@ extraScripts:
 
 			{% comment %}The match's facts: a row that opens the Details card (match.js, openDetails), as the More card's does on a live match.{% endcomment %}
 			<div class="rv-details" id="rv-details"></div>
+
+			{% comment %}The scorecard's own card, last on the page (UV, 8 Dec: "The card for something is wrong and share on post-match page should be at the end of the page"): who agreed it, what a player can still say about it, and Share (match.js, renderResult).{% endcomment %}
+			<section class="rv-section rv-card" id="rv-card" aria-label="The scorecard">
+				<div id="result-agreed"></div>
+				<div class="card-row" id="result-actions"></div>
+				<div class="status" id="result-status"></div>
+			</section>
 		</div>
 	</div>
 	<div class="rv-balls" id="rv-balls" aria-hidden="true"></div>

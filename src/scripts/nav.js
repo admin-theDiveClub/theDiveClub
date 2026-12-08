@@ -986,7 +986,11 @@
 		const y = Math.max(0, window.scrollY);   // a phone's bounce past the top reads negative
 		const dy = y - lastY;
 		lastY = y;
-		if (y <= 4) { upBy = 0; downBy = 0; setNavHidden(false); return; }
+		// The top of the page brings the bar back, except on a page that keeps it
+		// out of the way (below): there it goes again, its small tab left to
+		// bring it back (UV, 8 Dec: "when I scroll to top of page, the nav bar
+		// should hide and show the little arrow to allow user to open again")
+		if (y <= 4) { upBy = 0; downBy = 0; if (autoOn) topAuto(); else setNavHidden(false); return; }
 		if (dy > 0) {
 			upBy = 0;
 			downBy += dy;
@@ -1012,7 +1016,7 @@
 	// it, never while one of its menus is open or it holds the focus. The
 	// long-scroll rule above still applies too. Unmarked, the bar shows.
 	const PEEK_FOR = 3000, AWAY_FOR = 1000, FIRST_FOR = 1500, EDGE = 12, PULL_FOR = 24;
-	let autoOn = false, autoTimer = null, pullFrom = null;
+	let autoOn = false, autoTimer = null, autoWaiting = false, pullFrom = null;
 	const peekTab = document.createElement('button');
 	peekTab.type = 'button';
 	peekTab.className = 'nav-peek';
@@ -1030,13 +1034,24 @@
 	window.addEventListener('scroll', () => { if (autoOn) paintPeekTab(); }, { passive: true });
 	function hideLater(ms) {
 		clearTimeout(autoTimer);
+		autoWaiting = false;
 		if (!autoOn) return;
+		autoWaiting = true;
 		autoTimer = setTimeout(function again() {
+			autoWaiting = false;
 			if (!autoOn) return;
-			if (navBusy()) { autoTimer = setTimeout(again, AWAY_FOR); return; }
+			if (navBusy()) { autoWaiting = true; autoTimer = setTimeout(again, AWAY_FOR); return; }
 			setNavHidden(true);
 			paintPeekTab();
 		}, ms);
+	}
+	// At the top of a page that keeps the bar out of the way: a bar brought
+	// back by a long scroll up goes again a moment later, unless it is already
+	// on its way out (a peek keeps its own, longer, time)
+	function topAuto() {
+		if (!navBar) return;
+		if (navBar.classList.contains('is-hidden')) paintPeekTab();
+		else if (!autoWaiting) hideLater(AWAY_FOR);
 	}
 	function peekNav(ms) {
 		if (!autoOn) return;
@@ -1048,6 +1063,7 @@
 		if (on === autoOn || !navBar) return;
 		autoOn = on;
 		clearTimeout(autoTimer);
+		autoWaiting = false;
 		if (on) hideLater(FIRST_FOR);
 		else setNavHidden(false);
 		paintPeekTab();

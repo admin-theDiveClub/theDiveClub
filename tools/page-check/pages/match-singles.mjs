@@ -13,12 +13,48 @@
 //               right), gives three more, sends the card,
 //               and sees the finished match: Final score as squares, Details.
 //   Player 02   opens that match and agrees the card.
-//   director    (in no way part of it) watches the finished match.
+//   director    (in no way part of it) watches the finished match: the
+//               scorecard's card (who agreed it, Share) last on the page
+//               (UV, 8 Dec; ui-list 184).
+// On the stage, Player 01 also scrolls down and back to the top of the page:
+// the bar goes again and its small arrow is left (UV, 8 Dec; ui-list 185).
 //   signed out  is asked to sign in.
 // The match Player 01 makes is handed on to the runs after (check.mjs, keep);
 // run for one visitor alone, they open the seed's finished match instead.
 
 const shown = (sel) => `(() => { const el = document.querySelector(${JSON.stringify(sel)}); return !!el && el.getClientRects().length > 0; })()`;
+// The scorecard's card is the last thing on a finished match, Share in it
+const cardLast = { name: 'the scorecard’s card is last on the page, Share in it', eval: `(() => {
+	const c = document.getElementById('rv-card'); if (!c || !c.getClientRects().length) return 'no scorecard card on the finished match';
+	let n = c.nextElementSibling; while (n && !n.getClientRects().length) n = n.nextElementSibling;
+	if (n) return 'under the scorecard’s card: ' + (n.id || n.className || n.tagName);
+	const below = [...c.parentElement.children].filter((x) => x !== c && x.getClientRects().length && x.getBoundingClientRect().top >= c.getBoundingClientRect().bottom - 1);
+	if (below.length) return 'drawn under the scorecard’s card: ' + (below[0].id || below[0].className);
+	return [...c.querySelectorAll('#result-actions button')].some((b) => b.textContent.trim() === 'Share') ? null : 'no Share on the scorecard’s card';
+})()` };
+// The bar on a page that keeps it out of the way: brought back by a long
+// scroll up, it goes again at the top of the page, its arrow left. The page is
+// made tall for the step, so there is a top to scroll back to.
+const barAtTop = { name: 'at the top of the page the bar goes again, its arrow left', eval: `(async () => {
+	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+	const bar = document.querySelector('.site-nav'), tab = document.querySelector('.nav-peek');
+	if (!bar || !tab) return 'no bar or no arrow on the page';
+	if (!document.body.hasAttribute('data-nav-auto')) return 'the match page does not keep the bar out of the way';
+	const was = document.body.style.minHeight;
+	document.body.style.minHeight = '400vh';
+	try {
+		for (let y = 0; y <= 900; y += 150) { window.scrollTo(0, y); await sleep(60); }
+		for (let y = 900; y >= 300; y -= 150) { window.scrollTo(0, y); await sleep(60); }
+		await sleep(150);
+		if (bar.classList.contains('is-hidden')) return 'a long scroll up did not bring the bar back';
+		for (let y = 300; y >= 0; y -= 100) { window.scrollTo(0, y); await sleep(60); }
+		await sleep(1600);
+		if (!bar.classList.contains('is-hidden')) return 'the bar stayed at the top of the page';
+		if (tab.hidden || !tab.getClientRects().length) return 'the bar went, and no arrow was left to bring it back';
+		tab.click(); await sleep(400);
+		return bar.classList.contains('is-hidden') ? 'the arrow did not bring the bar back' : null;
+	} finally { document.body.style.minHeight = was; window.scrollTo(0, 0); }
+})()` };
 const closeCard = { name: 'close the card', eval: 'document.querySelector("dialog.mg-card .cc-icon[aria-label=Close]").click()', wait: 500 };
 // One frame to a side: the lag answered if it is asked, then the side's half of the pill
 export const give = (side) => `(async () => {
@@ -154,6 +190,7 @@ export default {
 		if (visitor === 'director') return [
 			{ name: 'a watcher sees the finished match', expect: '#result-view:not([hidden]) #final-squares .mg-sq-meter', wait: 1000, shot: 'full' },
 			{ name: 'nothing for a watcher to answer', eval: `document.querySelector('#result-view [data-act=agreecard], #result-view [data-act=submitcard]') ? 'a watcher is offered the card' : null` },
+			cardLast,
 			{ name: 'open Details', click: '#rv-details button', wait: 600 },
 			{ name: 'the Details card', expect: 'dialog.mg-card[open] .mg-facts', shot: true },
 			closeCard
@@ -196,6 +233,7 @@ export default {
 			{ name: 'Start', eval: 'document.getElementById("nm-start").click()', leaves: true },
 			{ name: 'the match opens', keep: 'match', from: 'new URLSearchParams(location.search).get("m")', wait: 1500 },
 			{ name: 'on the stage', eval: 'location.pathname === "/match/" && !new URLSearchParams(location.search).has("new") && !document.getElementById("match-page").hidden ? null : "not on the match: " + location.pathname + location.search', shot: true },
+			barAtTop,
 			{ name: 'open More', eval: more, wait: 700 },
 			{ name: 'the More card', expect: 'dialog.mg-card[open] .mv-more-card .mg-rule', shot: true },
 			{ name: 'the four tiles on the match', eval: '(() => { const t = [...document.querySelectorAll("dialog.mg-card[open] .mv-more-card .mg-rule")]; if (t.length !== 4) return t.length + " tiles"; return t[2].getAttribute("aria-disabled") === "true" ? null : "Team size can be pressed on a match that exists"; })()' },
