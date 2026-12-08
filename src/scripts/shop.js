@@ -19,8 +19,17 @@
 // the page) or at the club (paid at hand-over), where to collect, the total, Place order
 // (tdc_place_order; migration 20261124152509). The order card then opens over the page
 // (TDCOrder, scripts/shop-order.js).
+// For the venue's owner or an admin (8 Dec; docs/design/new-ui.md §6) the shop is changed in
+// place, the products page (/staff/products/) until then: every category shows (an empty one
+// too) with a handle to drag it to its place and a + after the last; a category's sheet always
+// lists its products, the ones out of the shop too, with an Owner section (its name, Add a
+// product, Delete once empty); a product's card gains an Owner section (Details: name, price,
+// category, collected or made at the bar; Picture; In the shop, a switch kept at once). Each
+// opens the shared pop-up card (parts/card.js) over the sheet, kept on Save by the writers the
+// products page used, and the shop is read again after each (tdc_staff_shop, which refuses
+// anyone else: private.tdc_can_manage_shop).
 // Needs: supabaseClient.js, tdc.js, credits-card.js and .css (the card's look, reused for the
-// cart), shop-order.js.
+// cart), shop-order.js; parts/common.js, card.js, fields.js and parts.css for the owner's cards.
 
 TDCLoader.hold((async () => {
 	const AREA = 'Shop';
@@ -48,6 +57,10 @@ TDCLoader.hold((async () => {
 	}
 
 	let shop = null;       // tdc_shop
+	let manages = false;   // the venue's owner or an admin (the database checks again on every write)
+	let mine = null;       // tdc_staff_shop: every category and product, in the shop or not
+	// What the page draws: all of it for whoever manages the shop, what is on sale for anyone else
+	const cats = () => (manages && mine ? mine.categories : shop.categories);
 	let cart = null;       // tdc_my_cart, or null signed out
 	let signedIn = false;
 	const saving = new Set();   // products with a write in flight
@@ -84,29 +97,54 @@ TDCLoader.hold((async () => {
 	}
 
 	// ─── The category cards ───
+	const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 	function drawCats() {
-		const cats = shop.categories;
-		els.empty.hidden = cats.length > 0;
-		els.cats.replaceChildren(...cats.map((c) => {
+		const list = cats();
+		els.empty.hidden = list.length > 0 || manages;
+		const cards = list.map((c, i) => {
 			const b = make('button', 'shop-cat');
 			b.type = 'button';
 			b.dataset.noDots = '';   // opens the sheet, no wait of its own (tdc-controls.js)
+			b.dataset.category = c.id;
 			const withPic = c.products.find((p) => p.picture_path) || c.products[0];
-			const low = Math.min(...c.products.map((p) => p.price_credits));
 			const n = c.products.length;
+			const low = n ? Math.min(...c.products.map((p) => p.price_credits)) : 0;
+			const off = c.products.filter((p) => p.active === false).length;
 			const words = make('span', 'shop-cat-words');
 			words.append(make('span', 'shop-cat-name', c.name),
-				make('span', 'shop-cat-sub', n === 1 ? `${low} credits` : `${n} items · from ${low} credits`));
+				make('span', 'shop-cat-sub', (!n ? 'No products yet' : n === 1 ? `${low} credits` : `${n} items · from ${low} credits`) + (off ? ` · ${off} not in the shop` : '')));
 			const inCart = c.products.reduce((t, p) => t + qtyOf(p.id), 0);
-			b.append(pic(withPic.picture_path, c.name, 'shop-cat-pic'), words);
+			b.append(pic(withPic ? withPic.picture_path : null, c.name, 'shop-cat-pic'), words);
 			if (inCart) {
 				const badge = make('span', 'shop-badge', String(inCart));
 				badge.setAttribute('aria-label', `${inCart} in your cart`);
 				b.append(badge);
 			}
 			b.addEventListener('click', () => openSheet(c));
-			return b;
-		}));
+			if (!manages) return b;
+			// For whoever manages the shop: the card in a box with its handle (dragCat)
+			const box = make('div', 'shop-cat-box');
+			const handle = make('button', 'shop-cat-handle');
+			handle.type = 'button';
+			handle.dataset.noDots = '';
+			handle.setAttribute('aria-label', `Move ${c.name}, number ${i + 1} (arrow keys)`);
+			handle.innerHTML = TDCFields.DRAG_DOTS;
+			dragCat(handle, box, i);
+			box.append(b, handle);
+			return box;
+		});
+		if (manages) {
+			const add = make('button', 'shop-cat shop-cat-add');
+			add.type = 'button';
+			add.dataset.noDots = '';
+			add.dataset.act = 'add-category';
+			add.setAttribute('aria-label', 'Add a category');
+			add.innerHTML = '<span class="shop-cat-plus">' + PLUS + '</span><span class="shop-cat-words"><span class="shop-cat-name">Add a category</span></span>';
+			add.addEventListener('click', () => categoryCard(null));
+			cards.push(add);
+		}
+		els.cats.classList.toggle('is-owner', manages);
+		els.cats.replaceChildren(...cards);
 	}
 
 	function pic(path, name, cls) {
@@ -347,7 +385,7 @@ TDCLoader.hold((async () => {
 		// the list, or the card of a category's only product, goes back to the category cards
 		// on the page, closing the sheet.
 		back.addEventListener('click', () => {
-			if (sheetProd && sheetCat.products.length > 1) { sheetProd = null; drawSheet(-1); }
+			if (sheetProd && (manages || sheetCat.products.length > 1)) { sheetProd = null; drawSheet(-1); }
 			else TDC.cardClose(sheetDlg);
 		});
 		close.addEventListener('click', () => TDC.cardClose(sheetDlg));
@@ -357,7 +395,8 @@ TDCLoader.hold((async () => {
 	function openSheet(cat) {
 		if (!sheetDlg) buildSheet();
 		sheetCat = cat;
-		sheetProd = cat.products.length === 1 ? cat.products[0] : null;
+		// Whoever manages the shop always gets the list: its Owner section is there
+		sheetProd = !manages && cat.products.length === 1 ? cat.products[0] : null;
 		pickQty = sheetProd ? (qtyOf(sheetProd.id) || 1) : 1;
 		TDC.status(sheetEls.status, '', '');
 		drawSheet(0);
@@ -386,11 +425,13 @@ TDCLoader.hold((async () => {
 		const list = make('ul', 'shop-list');
 		list.append(...cat.products.map((p) => {
 			const li = make('li');
-			const b = make('button', 'shop-item');
+			const b = make('button', 'shop-item' + (p.active === false ? ' is-off' : ''));
 			b.type = 'button';
 			b.dataset.noDots = '';
+			b.dataset.product = p.id;
 			const words = make('span', 'shop-words');
 			words.append(make('span', 'shop-name', p.name), make('span', 'shop-price', price(p.price_credits)));
+			if (p.active === false) words.append(make('span', 'shop-collect', 'Not in the shop'));
 			b.append(pic(p.picture_path, p.name), words);
 			const n = qtyOf(p.id);
 			if (n) {
@@ -409,7 +450,9 @@ TDCLoader.hold((async () => {
 			return li;
 		}));
 		const page = make('div', 'shop-sheet-page');
-		page.append(list);
+		if (cat.products.length) page.append(list);
+		else page.append(make('p', 'muted shop-none', 'No products yet.'));
+		if (manages) page.append(categoryOwner(cat));
 		showPage(page, dir);
 	}
 
@@ -455,16 +498,215 @@ TDCLoader.hold((async () => {
 			if (!ok || !sheetOpen()) return;
 			// Back to the category's list, which shows what is now in the cart; a category of
 			// one has no list, so the sheet closes.
-			if (sheetCat.products.length === 1) TDC.cardClose(sheetDlg);
+			if (!manages && sheetCat.products.length === 1) TDC.cardClose(sheetDlg);
 			else { sheetProd = null; drawSheet(-1); }
 		});
 		draw();
 		const words = make('div', 'shop-prod-words');
 		words.append(name, cost, how);
 		const page = make('div', 'shop-sheet-page');
-		page.append(hero, words, row, go);
+		page.append(hero, words);
+		// Out of the shop (seen only by whoever manages it): nothing to add to a cart
+		if (p.active === false) how.textContent = 'Not in the shop';
+		else page.append(row, go);
+		if (manages) page.append(productOwner(p));
 		showPage(page, dir);
 		if (model) model.show();
+	}
+
+	// ─── For the venue's owner or an admin: the shop changed in place (8 Dec) ───
+	// After every write the shop is read again, both as it is sold and as it is managed, and the
+	// page and the open sheet are drawn from what came back (CLAUDE.md §5.6).
+	async function readAgain() {
+		const [sold, all] = await Promise.all([
+			supabaseClient.rpc('tdc_shop', { p_venue_id: shop.venue_id }),
+			supabaseClient.rpc('tdc_staff_shop', { p_venue_id: shop.venue_id })
+		]);
+		if (sold.error) throw sold.error;
+		if (all.error) throw all.error;
+		shop = sold.data;
+		mine = all.data;
+		drawCats();
+		drawBar();
+		if (!sheetOpen()) return;
+		// The sheet on what it showed: the product wherever it now is, else its category's list
+		const list = cats();
+		const prodAt = sheetProd ? list.find((c) => c.products.some((p) => p.id === sheetProd.id)) : null;
+		const cat = prodAt || list.find((c) => c.id === sheetCat.id);
+		if (!cat) { TDC.cardClose(sheetDlg); return; }
+		sheetCat = cat;
+		sheetProd = prodAt ? cat.products.find((p) => p.id === sheetProd.id) : null;
+		drawSheet(0);
+	}
+	const ownWrite = (statusTo, run) => TDCCard.writer(AREA, readAgain)(statusTo, run);
+	const cardStatus = () => TDCCard.els.status;
+
+	// A category's card: its name (a new one's too), kept on Save
+	function categoryCard(c) {
+		const box = TDCParts.input('text', c ? c.name : '', { autocomplete: 'off' });
+		const body = make('div', 'mg-entry-set');
+		body.append(TDCParts.field('Name', box));
+		TDCCard.open(c ? 'Category' : 'New category', body, () => {
+			const name = box.value.trim();
+			if (!name) { TDC.status(cardStatus(), 'Give the category a name.', 'error'); box.focus(); return false; }
+			if (c && name === c.name) return true;
+			return ownWrite(cardStatus(), () => TDCCard.call('tdc_save_shop_category', { p_venue_id: shop.venue_id, p_category_id: c ? c.id : null, p_name: name }));
+		});
+	}
+
+	// A category dragged by its handle to its place among the others, kept as it is let go (a
+	// list, not a definition). The grid's own drag: the shared ordered rows (TDCFields.dragRows)
+	// move up and down a list only. The arrow keys move it one place.
+	function moveCat(from, to) {
+		const ids = cats().map((c) => c.id);
+		if (to < 0 || to >= ids.length || to === from) return;
+		ids.splice(to, 0, ids.splice(from, 1)[0]);
+		TDC.status(els.status, '', '');
+		return TDC.busy(els.cats, ownWrite(els.status, () => TDCCard.call('tdc_set_shop_category_order', { p_venue_id: shop.venue_id, p_category_ids: ids })).then(() => {
+			const handle = els.cats.querySelectorAll('.shop-cat-handle')[to];
+			if (handle) handle.focus({ preventScroll: true });
+		}), els.status);
+	}
+	function dragCat(handle, box, from) {
+		handle.addEventListener('pointerdown', (ev) => {
+			if (ev.button > 0) return;
+			ev.preventDefault();
+			const boxes = [...els.cats.querySelectorAll('.shop-cat-box')];
+			const mids = boxes.map((b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+			const x0 = ev.clientX, y0 = ev.clientY;
+			let to = from;
+			box.classList.add('is-dragging');
+			const follow = (e) => {
+				if (e.pointerId !== ev.pointerId) return;
+				const dx = e.clientX - x0, dy = e.clientY - y0;
+				box.style.transform = `translate(${dx}px, ${dy}px)`;
+				const x = mids[from][0] + dx, y = mids[from][1] + dy;
+				let near = Infinity;
+				mids.forEach(([mx, my], i) => { const d = (mx - x) ** 2 + (my - y) ** 2; if (d < near) { near = d; to = i; } });
+				boxes.forEach((b, i) => b.classList.toggle('is-drop', i === to && i !== from));
+			};
+			const drop = (e) => {
+				if (e.pointerId !== ev.pointerId) return;
+				window.removeEventListener('pointermove', follow);
+				window.removeEventListener('pointerup', drop);
+				window.removeEventListener('pointercancel', drop);
+				box.classList.remove('is-dragging');
+				box.style.transform = '';
+				boxes.forEach((b) => b.classList.remove('is-drop'));
+				if (e.type === 'pointerup') moveCat(from, to);
+			};
+			window.addEventListener('pointermove', follow);
+			window.addEventListener('pointerup', drop);
+			window.addEventListener('pointercancel', drop);
+		});
+		handle.addEventListener('keydown', (e) => {
+			const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
+			if (by == null) return;
+			e.preventDefault();
+			moveCat(from, from + by);
+		});
+	}
+
+	// The Owner section on a category's sheet: its name, a product added, the category deleted
+	// once it holds nothing (the database refuses otherwise)
+	function categoryOwner(c) {
+		const box = make('section', 'shop-owner');
+		box.append(TDCParts.heading('Owner'),
+			TDCParts.openRow('Name', c.name, () => categoryCard(c), 'name'),
+			TDCParts.openRow('Add a product', '', () => productCard(null, c), 'add-product'));
+		if (!c.products.length) {
+			const del = make('button', 'btn btn-danger btn-sm shop-owner-delete', 'Delete this category');
+			del.type = 'button';
+			del.addEventListener('click', () => {
+				if (!confirm(`Delete the category ${c.name}?`)) return;
+				TDC.busy(del, ownWrite(sheetEls.status, () => TDCCard.call('tdc_delete_shop_category', { p_category_id: c.id })), sheetEls.status);
+			});
+			box.append(del);
+		}
+		return box;
+	}
+
+	// The Owner section on a product's card: rows that open their card, what each holds in grey,
+	// and In the shop, a switch kept at once (off when it runs out: there are no stock counts)
+	function productOwner(p) {
+		const box = make('section', 'shop-owner');
+		const sw = make('div', 'shop-owner-switch');
+		const id = 'shop-in-' + p.id;
+		const label = make('label', null, 'In the shop');
+		label.htmlFor = id;
+		const tick = make('input');
+		tick.type = 'checkbox';
+		tick.id = id;
+		tick.checked = p.active !== false;
+		tick.addEventListener('change', async () => {
+			const want = tick.checked;
+			TDC.status(sheetEls.status, '', '');
+			const kept = await TDC.busy(sw, ownWrite(sheetEls.status, () => TDCCard.call('tdc_set_shop_product_active', { p_product_id: p.id, p_active: want })), sheetEls.status);
+			if (!kept) tick.checked = !want;
+		});
+		sw.append(label, tick);
+		box.append(TDCParts.heading('Owner'),
+			TDCParts.openRow('Details', `${p.price_credits} credits`, () => productCard(p, null), 'details'),
+			TDCParts.openRow('Picture', p.picture_path ? 'Change it' : 'None yet', () => pictureCard(p), 'picture'),
+			sw);
+		return box;
+	}
+
+	// A product's card (a new one's too): name, price in credits with the rand beside it, its
+	// category, collected or made at the bar; kept on Save. A new one is in the shop at once and
+	// its card opens in the sheet, where its picture is added.
+	function productCard(p, cat) {
+		const body = make('div', 'mg-entry-set');
+		const name = TDCParts.input('text', p ? p.name : '', { autocomplete: 'off' });
+		const cost = TDCParts.input('number', p ? String(p.price_credits) : '', { min: '1', step: '1', inputmode: 'numeric' });
+		const costField = TDCParts.field('Price in credits', cost);
+		const inRand = make('div', 'hint');
+		costField.append(inRand);
+		const drawRand = () => {
+			const n = parseInt(cost.value, 10);
+			const r = Number.isInteger(n) && n > 0 ? rand(n) : null;
+			inRand.textContent = r ? `${r} at today's price per credit` : '';
+		};
+		cost.addEventListener('input', drawRand);
+		cost.addEventListener('change', drawRand);
+		drawRand();
+		const inCat = TDCParts.choices(cats().map((c) => [c.id, c.name]), p ? p.category_id : cat.id, null, 'Category');
+		const how = TDCParts.choices([['bar', 'Made at the bar'], ['collect', 'Collected']], p ? p.collect : 'bar', null, 'Collected or made at the bar');
+		body.append(TDCParts.field('Name', name), costField, TDCParts.heading('Category'), inCat.el, TDCParts.heading('Collected or made at the bar'), how.el);
+		TDCCard.open(p ? 'Product' : 'New product', body, () => {
+			const n = parseInt(cost.value, 10);
+			if (!name.value.trim()) { TDC.status(cardStatus(), 'Give the product a name.', 'error'); name.focus(); return false; }
+			if (!Number.isInteger(n) || n < 1) { TDC.status(cardStatus(), 'Give a price of at least 1 credit.', 'error'); cost.focus(); return false; }
+			let made = null;
+			return ownWrite(cardStatus(), async () => {
+				made = await TDCCard.call('tdc_save_shop_product', {
+					p_venue_id: shop.venue_id, p_product_id: p ? p.id : null, p_category_id: inCat.value, p_name: name.value,
+					p_price_credits: n, p_collect: how.value, p_active: p ? p.active !== false : true
+				});
+			}).then((kept) => {
+				if (kept && !p && made && sheetOpen()) {
+					const at = cats().find((c) => c.products.some((x) => x.id === made));
+					if (at) { sheetCat = at; sheetProd = at.products.find((x) => x.id === made); pickQty = 1; drawSheet(1); }
+				}
+				return kept;
+			});
+		});
+	}
+
+	// A product's picture: the shared picture screen (cropped square, 512px, re-encoded so the
+	// photo's location is gone, a new random name in the product's folder), kept on Save
+	function pictureCard(p) {
+		const { body, save } = TDCCard.picture({
+			now: TDC.pictureUrl(BUCKET, p.picture_path), bucket: BUCKET, owner: p.id, area: AREA, write: ownWrite,
+			box: (address) => {
+				const shown = make('span', 'shop-pic shop-card-pic');
+				if (address) { const img = make('img'); img.alt = ''; img.src = address; shown.append(img); }
+				else shown.append(make('span', 'shop-pic-none', p.name.slice(0, 1).toUpperCase()));
+				return shown;
+			},
+			set: (path) => TDCCard.call('tdc_set_shop_product_picture', { p_product_id: p.id, p_path: path })
+		});
+		TDCCard.open('Picture', body, save);
 	}
 
 	function drawBar() {
@@ -651,6 +893,19 @@ TDCLoader.hold((async () => {
 
 	// Credits added from the checkout's Add credits land only when staff confirm; read again then.
 	window.addEventListener('tdc:credits-changed', () => { if (cartOpen()) loadBalance(); });
+	// The price of a credit changed on the Add credits card (its owner's Pricing): the rand beside
+	// every price is read again
+	window.addEventListener('tdc:prices-changed', async () => {
+		try {
+			if (manages) { await readAgain(); return; }
+			const { data, error } = await supabaseClient.rpc('tdc_shop', { p_venue_id: shop.venue_id });
+			if (error) throw error;
+			shop = data;
+			drawCats();
+		} catch (err) {
+			TDC.showSupabaseError(AREA, err, els.status);
+		}
+	});
 
 	async function rereadCart() {
 		const got = await supabaseClient.rpc('tdc_my_cart', { p_venue_id: shop.venue_id });
@@ -718,6 +973,14 @@ TDCLoader.hold((async () => {
 		const got = await TDC.busy(card, supabaseClient.rpc('tdc_my_cart', { p_venue_id: shop.venue_id }), els.status);
 		if (got.error) TDC.showSupabaseError(AREA, got.error, els.status);
 		else cart = got.data;
+		// Whoever manages this venue's shop gets all of it, and the parts that change it
+		const role = await supabaseClient.from('tbl_venue_staff').select('role').eq('user_id', session.user.id).eq('venue_id', shop.venue_id).maybeSingle();
+		if (role.error) TDC.error(AREA, 'could not check whether you manage the shop.', role.error, els.status);
+		else if (role.data && ['owner', 'admin'].includes(role.data.role)) {
+			const all = await TDC.busy(card, supabaseClient.rpc('tdc_staff_shop', { p_venue_id: shop.venue_id }), els.status);
+			if (all.error) TDC.showSupabaseError(AREA, all.error, els.status);
+			else { mine = all.data; manages = true; TDCCard.area = AREA; }
+		}
 	}
 	drawCats();
 	drawBar();

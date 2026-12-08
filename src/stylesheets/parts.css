@@ -1904,3 +1904,82 @@
 .mg-night-draw { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); margin: var(--space-3) auto 0; padding: var(--space-3); border: 1px solid var(--border-color); border-radius: var(--radius-md); color: inherit; text-align: center; text-decoration: none; }
 .mg-night-draw-places { font-size: 0.85rem; color: var(--text-muted); }
 .mg-night-draw-go { color: var(--color-primary); font-weight: 600; }
+
+/* ---------- P7 (8 Dec): parts for the profile, a venue, the shop and staff ---------- */
+/* Read out, not shown */
+.mg-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* The add box on a page of its own (parts/common.js, addBox): nothing found, said in grey */
+.mg-add-box .mg-add-none { margin: var(--space-2) 0 0; }
+.mg-add-box .pick-result.is-offer .person-name { color: var(--color-primary); }
+/* A row that opens nothing for whoever is looking: shown, not pressed */
+:is(.tdc-card, .cc) button.mg-person-row.is-still,
+:is(.tdc-card, .cc) button.mg-person-row.is-still:active { cursor: default; opacity: 1; }
+:is(.tdc-card, .cc) button.mg-person-row svg { flex: none; width: 1rem; height: 1rem; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Choice buttons in a row of as many as there are (Cash / Card; a document's kind) */
+.mg-sizes.mg-choice-row { grid-template-columns: repeat(auto-fit, minmax(0, 8rem)); }
+/* A switch of several stops (parts/common.js, stops): the three-knob view
+   switch for any count. --n stops long; the knob's place is --p (0 to 1). */
+.mg-stops { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); }
+.mg-stops-switch { --switch-width: calc(var(--n) * var(--nm-knob) + 2 * var(--knob-gap)); }
+.mg-stops-switch .tdc-switch-track { background: radial-gradient(circle, var(--text-muted) 0 2.5px, transparent 3px) 0 0 / var(--nm-knob) 100% repeat-x, var(--color-primary); }
+.mg-stops-switch .tdc-switch-knob { z-index: 1; transition: transform 0.2s ease; }
+:is(.tdc-card, .cc) button.mg-stops-stop,
+:is(.tdc-card, .cc) button.mg-stops-stop:active { position: absolute; z-index: 2; top: 0; bottom: 0; left: calc(var(--i) * 100% / var(--n)); width: calc(100% / var(--n)); height: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; cursor: pointer; }
+.mg-stops-name { margin: 0; font-weight: 600; text-align: center; }
+:is(.tdc-card, .cc) .mg-stops > .mg-stops-name { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .mg-stops-switch .tdc-switch-knob { transition: none; } }
+/* The small banner (parts/common.js, smallBanner): a thing in a row, its
+   state the colour of the line down its edge, no badge */
+:is(.tdc-card, .cc) :is(a, button, div).mg-small,
+:is(.tdc-card, .cc) button.mg-small:active {
+	position: relative; box-sizing: border-box; display: flex; align-items: center; gap: var(--space-3);
+	width: 100%; min-width: 0; height: auto; min-height: 3.5rem; margin: 0; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+	border: 1px solid var(--text-muted); border-radius: var(--radius-md); background: none; box-shadow: none;
+	color: var(--text-primary); font: inherit; font-weight: 400; letter-spacing: normal; text-transform: none; text-align: left; text-decoration: none; overflow: hidden;
+}
+:is(a, button).mg-small { cursor: pointer; }
+:is(a, button).mg-small:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.mg-small + .mg-small { margin-top: var(--space-3); }
+.mg-small-edge { position: absolute; left: 0; top: 0; bottom: 0; width: 0.35rem; background: var(--text-muted); }
+.mg-small.is-in .mg-small-edge { background: var(--color-primary); }
+.mg-small.is-live .mg-small-edge { background: var(--color-warning); }
+.mg-small.is-waiting .mg-small-edge { background: none; box-shadow: inset 0 0 0 1.5px var(--color-primary); }
+.mg-small.is-off .mg-small-edge { background: var(--border-color); }
+.mg-small-pic { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
+.mg-small-pic > * { max-width: 100%; max-height: 100%; }
+.mg-small-pic:empty { display: none; }
+.mg-small-pic img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-sm); }
+.mg-small-pic svg { width: 100%; height: 100%; color: var(--text-muted); }
+.mg-small-words { flex: 1 1 auto; display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.mg-small-name { font-family: var(--font-display); font-size: 1.15rem; line-height: 1.15; overflow-wrap: anywhere; }
+.mg-small-line { font-size: 0.85rem; line-height: 1.3; color: var(--text-muted); overflow-wrap: anywhere; }
+.mg-small-end { flex: none; display: flex; align-items: center; }
+/* Small banners side by side where there is room (a venue's leagues) */
+.mg-small-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-3); }
+.mg-small-grid > .mg-small + .mg-small { margin-top: 0; }
+/* A result with no picture (a country): its words, a line each; the names'
+   own look is the person row's (league.css), said again here for a page
+   without it, as the Account card opens on any page */
+.mg-add-box .pick-result > .person-names { display: flex; flex-direction: column; min-width: 0; }
+.mg-add-box .pick-result > .person-names .person-name { font-weight: 600; }
+.mg-add-box .pick-result > .person-names .person-sub { font-size: 0.85rem; color: var(--text-muted); }
+/* The Account card (scripts/account-card.js): rows that open a screen, and a
+   list of things each with its words and what is at its end */
+.mg-account-rows + .mg-add-head,
+.mg-account .mg-add-head { margin-top: var(--space-4); }
+.mg-account > .mg-add-head:first-child,
+.mg-account > div > .mg-add-head:first-child { margin-top: 0; }
+.mg-account-foot { margin-top: var(--space-4); }
+.mg-account-foot .btn { flex: 0 1 auto; width: auto; margin: 0; }
+.mg-account .mg-card-row .btn { flex: 0 1 auto; width: auto; margin: 0; }
+.mg-account-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; }
+.mg-account-item + .mg-account-item { border-top: 1px solid var(--border-color); }
+.mg-account-words { flex: 1 1 auto; display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.mg-account-name { font-weight: 600; overflow-wrap: anywhere; }
+.mg-account-id { font-variant-numeric: tabular-nums; letter-spacing: 0.05em; }
+.mg-account-sub { margin: 0; font-size: 0.85rem; line-height: 1.3; color: var(--text-muted); overflow-wrap: anywhere; }
+.mg-account-mark { flex: none; font-size: 0.85rem; font-weight: 600; color: var(--color-primary); }
+.mg-account-venue { display: inline-flex; align-items: center; gap: var(--space-2); vertical-align: middle; }
+.mg-account-country { margin-top: var(--space-4); }
+.mg-account-country[hidden] { display: none; }
+.mg-account .hint { margin-top: var(--space-2); }

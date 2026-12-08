@@ -41,6 +41,17 @@
 //                       running, The Dive Club, first night today at 19:30
 //   owner               an account that owns a venue no check uses and runs
 //                       nothing: the one who may make a league (--as owner)
+//   venue_id            The Dive Club (the director is its admin); venue_plain_id
+//                       Billiard Café (Randpark Ridge), which no account manages
+//   venue_owner, staff  The Dive Club's owner and a plain staff member there
+//                       (--as venue-owner, --as staff), for the profile, venue,
+//                       shop and staff checks (P7)
+//   shop                two products on The Dive Club's shop (Page check cola
+//                       in the first category, made at the bar; Page check
+//                       chalk in the second, collected); Player 05 holds 200
+//                       credits there and has an order placed (pay at the
+//                       club); Players 06 to 11 each wait on a 50-credit
+//                       top-up, one for each run that confirms one
 // The director is made an admin of the two venues first, straight in the
 // local database (docker exec … psql, as postgres: a venue's staff is set by
 // migrations, not by a function). Each step 1 to 13 of
@@ -301,10 +312,44 @@ if (typeof cardFixture !== 'string') throw new Error('the team night\'s fixture 
 const cardMatch = await rpc('tdc_create_league_match', { p_fixture_id: cardFixture });
 if (typeof cardMatch !== 'string') throw new Error('the team night\'s match was not made: ' + JSON.stringify(cardMatch));
 
+// The venue, shop and staff checks (P7). The Dive Club's owner and a plain
+// staff member there, straight in the local database as the director's role
+// is; then, through the site's own functions: two products, credits for
+// Player 05 (an owner's adjustment, with its reason), an order of theirs
+// waiting at the bar, and a top-up waiting for each of Players 06 to 11.
+const venueOwner = await account('venueowner@page-check.local', 'Page Check Venue Owner', 'Page', 'Venue Owner');
+const staffMember = await account('staff@page-check.local', 'Page Check Staff', 'Page', 'Staff');
+const dive = sql("select id from public.tbl_venues where active and name = 'The Dive Club'");
+const plainVenue = sql("select id from public.tbl_venues where active and name = 'Billiard Café (Randpark Ridge)'");
+if (!dive || !plainVenue) throw new Error('the local database does not have The Dive Club and Billiard Café (Randpark Ridge) as active venues.');
+sql("insert into public.tbl_venue_staff (venue_id, user_id, role) values ('" + dive + "', '" + venueOwner.user_id + "', 'owner'), ('" + dive + "', '" + staffMember.user_id + "', 'staff') on conflict (venue_id, user_id) do nothing");
+const shopNow = await rpc('tdc_staff_shop', { p_venue_id: dive }, venueOwner);
+if (!shopNow || !Array.isArray(shopNow.categories) || shopNow.categories.length < 2) throw new Error('The Dive Club\'s shop has fewer than two categories: ' + JSON.stringify(shopNow));
+const product = async (cat, name, price, collect) => {
+	const had = cat.products.find((x) => x.name === name);
+	if (had) return had.id;
+	const id = await rpc('tdc_save_shop_product', { p_venue_id: dive, p_product_id: null, p_category_id: cat.id, p_name: name, p_price_credits: price, p_collect: collect, p_active: true }, venueOwner);
+	if (typeof id !== 'string') throw new Error(name + ' was not added to the shop: ' + JSON.stringify(id));
+	return id;
+};
+const cola = await product(shopNow.categories[0], 'Page check cola', 20, 'bar');
+const chalk = await product(shopNow.categories[1], 'Page check chalk', 45, 'collect');
+const balance = await rpc('tdc_staff_adjust_credits', { p_venue_id: dive, p_player_id: players[4].player_id, p_amount: 200, p_reason: 'Page check seed', p_idempotency_key: 'page-check-seed-' + Date.now() }, venueOwner);
+if (typeof balance !== 'number') throw new Error('Player 05 was not given credits: ' + JSON.stringify(balance));
+const cart = await rpc('tdc_set_cart_qty', { p_product_id: cola, p_qty: 2 }, players[4]);
+done(cart, 'Player 05\'s cart was not filled');
+const order = await rpc('tdc_place_order', { p_venue_id: dive, p_pay_with: 'club', p_expected_total: cart.total_credits, p_idempotency_key: 'page-check-order-' + Date.now() }, players[4]);
+if (!order || !order.id) throw new Error('Player 05\'s order was not placed: ' + JSON.stringify(order));
+for (const p of players.slice(5, 11)) {
+	const t = await rpc('tdc_start_top_up', { p_venue_id: dive, p_credits: 50 }, p);
+	if (!t || !t.code) throw new Error(p.display_name + '\'s top-up was not started: ' + JSON.stringify(t));
+}
+
 const strip = ({ token, ...a }) => a;   // tokens expire; check.mjs signs in itself
 mkdirSync(OUT, { recursive: true });
 writeFileSync(SEED_FILE, JSON.stringify({ made: new Date().toISOString(), tournament_id: tournament, full_tournament_id: full, match_lag_id: matchLag, match_schedule_id: matchSchedule,
 	match_done_id: matchDone, match_doubles_id: matchDoubles, card_season_id: cardSeason, card_match_id: cardMatch,
 	league_id: league, league_season_id: season, league_past_season_id: pastSeason, team_league_season_id: teamSeason, nights_league_id: nightLeague, nights_season_id: nightSeason,
-	mainstream_season_id: mainSeason, breakers_team_id: breakers, chalkers_team_id: chalkers, knockouts_season_id: koSeason, socials_season_id: socialSeason, league_extras: extras.map(strip), director: strip(director), owner: strip(owner), players: players.map(strip) }, null, '\t') + '\n');
+	mainstream_season_id: mainSeason, breakers_team_id: breakers, chalkers_team_id: chalkers, knockouts_season_id: koSeason, socials_season_id: socialSeason, league_extras: extras.map(strip), venue_id: dive, venue_plain_id: plainVenue, venue_owner: strip(venueOwner), staff: strip(staffMember), shop_cola_id: cola, shop_chalk_id: chalk, shop_order_id: order.id,
+	director: strip(director), owner: strip(owner), players: players.map(strip) }, null, '\t') + '\n');
 console.log('Seeded the local copy: ' + COUNT + ' players confirmed in "Page check ' + stamp + '" (' + tournament + '), and "Page check full ' + stamp + '" (' + full + '); a singles league, "Page check singles ' + stamp + '", its season ' + season + '. Accounts and ids in ' + SEED_FILE);

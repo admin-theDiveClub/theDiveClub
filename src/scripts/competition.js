@@ -580,66 +580,10 @@
 	// folder), set(path) (the function that names it and gives the old path),
 	// box(address) (how it is drawn), write (who may: write, or a team's) }
 	function pictureBody(target) {
-		let picked = target.now, blob = null;
-		const body = document.createElement('div');
-		body.innerHTML = '<div class="mg-card-preview"></div><div class="mg-card-row">' +
-			'<button type="button" class="btn btn-secondary btn-sm"></button>' +
-			'<button type="button" class="btn btn-danger btn-sm">Remove</button></div>' +
-			'<input type="file" accept="image/*" hidden>';
-		const preview = body.querySelector('.mg-card-preview'), [choose, remove] = body.querySelectorAll('button');
-		const file = body.querySelector('input');
-		const show = () => {
-			preview.replaceChildren(target.box(picked));
-			choose.textContent = picked ? 'Change the picture' : 'Choose a picture';
-			remove.hidden = !picked;
-		};
-		choose.addEventListener('click', () => file.click());
-		// The dots on the button from the picture's choosing to its being shown (UV,
-		// 29 Oct: never a loading message)
-		file.addEventListener('change', () => TDC.busy(choose, (async () => {
-			const f = file.files && file.files[0];
-			file.value = '';
-			if (!f) return;
-			TDC.status(cardEls.status, '', '');
-			try {
-				const ready = await TDC.preparePicture(f, 512, AREA, cardEls.status);
-				if (!ready) return;
-				blob = ready;
-				picked = await new Promise((done, fail) => {
-					const r = new FileReader();
-					r.onload = () => done(r.result);
-					r.onerror = () => fail(r.error);
-					r.readAsDataURL(blob);
-				});
-				show();
-			} catch (e) {
-				TDC.error(AREA, 'the picture could not be read.', e, cardEls.status);
-			}
-		})(), cardEls.status));
-		remove.addEventListener('click', () => { picked = null; blob = null; show(); });
-		show();
-		const save = () => {
-			if (picked === target.now) return true;   // nothing changed
-			let uploaded = null;
-			return (target.write || write)(cardEls.status, async () => {
-				if (blob) {
-					uploaded = target.owner + '/' + crypto.randomUUID() + '.' + (blob.type === 'image/webp' ? 'webp' : 'jpg');
-					const { error } = await supabaseClient.storage.from(target.bucket).upload(uploaded, blob, { contentType: blob.type, upsert: false });
-					if (error) { uploaded = null; throw error; }
-				}
-				let old;
-				try { old = await target.set(uploaded); }
-				catch (e) {
-					if (uploaded) await supabaseClient.storage.from(target.bucket).remove([uploaded]);   // not named, so not left behind
-					throw e;
-				}
-				if (old) {
-					const { error } = await supabaseClient.storage.from(target.bucket).remove([old]);
-					if (error) console.error('[' + AREA + '] the old picture could not be deleted; it only takes up room.', error);
-				}
-			});
-		};
-		return { body, save };
+		// The screen itself is the shared part's since 8 Dec (parts/card.js,
+		// TDCCard.picture: moved there word for word for the profile, a venue
+		// and a product); the page gives its own write and area
+		return TDCCard.picture(Object.assign({ write, area: AREA }, target));
 	}
 	function pictureCard() {
 		if (!CID) { TDC.status(statusEl, 'Give the tournament a name first: saving its name creates it, then it can have a picture.', ''); nameCard(); return; }

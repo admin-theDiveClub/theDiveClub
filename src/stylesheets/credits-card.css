@@ -356,3 +356,32 @@
 
 .cc .status:empty { display: none; }
 .cc .status { margin-top: var(--space-3); }
+
+/* ---------- Pricing, for the venue's owner or an admin (8 Dec; credits-card.js) ---------- */
+.cc .cc-pricing-open { display: block; width: auto; margin: var(--space-4) auto 0; }
+.cc-pricing .field { margin-bottom: var(--space-3); }
+/* The slider with no thumb: its groove, and a tick a discount step, dragged along it */
+.cc-p-slider { margin-top: var(--space-2); }
+.cc-p-groove { height: var(--cc-track); margin: var(--space-3) 0 0; border-radius: var(--radius-pill); box-shadow: var(--nm-sunken-small); }
+.cc-p-track { height: 3rem; touch-action: none; }
+.cc-p-track:empty { display: block; }
+.cc button.cc-tick.cc-p-handle,
+.cc button.cc-tick.cc-p-handle:active {
+	width: auto; height: auto; min-height: 0; margin: 0; padding: 0 var(--space-1) var(--space-1);
+	border: 0; border-radius: var(--radius-sm); background: none; box-shadow: none;
+	color: var(--color-primary); font: inherit; font-size: 0.75rem; line-height: 1.2; cursor: grab; touch-action: none;
+}
+.cc button.cc-tick.cc-p-handle::before { height: var(--space-3); }
+.cc button.cc-tick.cc-p-handle.is-dragging { cursor: grabbing; color: var(--text-primary); }
+.cc button.cc-tick.cc-p-handle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.cc-p-ends { display: flex; justify-content: space-between; color: var(--text-muted); font-size: 0.75rem; }
+/* A step's row: where it starts, its percent, a cross */
+.cc-p-tiers { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-3); }
+.cc-p-tier { display: flex; align-items: center; gap: var(--space-2); }
+.cc-p-from { min-width: 5.5rem; font-variant-numeric: tabular-nums; }
+.cc-p-unit { color: var(--text-muted); font-size: 0.85rem; }
+.cc-p-tier input { width: 4.5rem; flex: none; margin: 0 0 0 auto; text-align: center; }
+.cc .cc-p-add { display: block; width: auto; margin: var(--space-3) auto 0; }
+.cc-p-range { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.cc-p-range .field { margin-bottom: 0; }
+.cc .cc-p-save { margin-top: var(--space-5); }

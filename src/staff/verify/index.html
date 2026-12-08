@@ -1,60 +1,21 @@
 ---
-layout: layout.html
 title: Verify ID
-description: Staff ID verification.
-extraScripts:
-  - /scripts/staff-common.js
-  - /scripts/staff-verify.js
+permalink: /staff/verify/index.html
 ---
-<div class="tdc-card">
-	<h1>Verify ID</h1>
-	<p class="muted" id="venue-line"></p>
-
-	<div id="staff-area" hidden>
-		<div class="field" id="venue-field" hidden>
-			<label for="venue-select">Venue</label>
-			<select id="venue-select"></select>
-		</div>
-
-		<!-- 1. Find the player -->
-		<div id="search-step">
-			<div class="field">
-				<label for="player-search">Find player</label>
-				<input type="search" id="player-search" autocomplete="off" placeholder="Name or display name">
-				<div class="hint">Type at least 2 letters.</div>
-			</div>
-			<div class="results" id="results"></div>
-		</div>
-
-		<!-- 2. Check the document -->
-		<form id="verify-form" novalidate hidden>
-			<div class="selected-player">
-				<div id="selected-name"></div>
-				<div class="sub" id="selected-sub"></div>
-			</div>
-
-			<div class="field">
-				<label for="doc-kind">Document shown</label>
-				<select id="doc-kind">
-					<option value="sa_id">South African ID</option>
-					<option value="passport">Passport</option>
-				</select>
-			</div>
-			<div class="field">
-				<label for="doc-number" id="doc-number-label">ID number on the document</label>
-				<input type="text" id="doc-number" autocomplete="off" inputmode="numeric" maxlength="30">
-				<div class="hint">Type it from the physical document, not from the player's phone.</div>
-			</div>
-			<div class="field" id="doc-country-field" hidden>
-				<label for="doc-country">Issuing country code</label>
-				<input type="text" id="doc-country" maxlength="2" autocomplete="off" placeholder="e.g. ZW, GB">
-			</div>
-			<div class="hint" style="margin-bottom: 1rem;">Also check that the photo matches the person in front of you.</div>
-
-			<button type="submit" class="btn-primary" id="verify-btn">Verify</button>
-			<button type="button" class="btn-secondary" id="back-btn">Choose a Different Player</button>
-		</form>
-	</div>
-
-	<div class="status" id="status-msg"></div>
-</div>
+{% comment %}
+	The old address of the staff Verify ID page, kept for bookmarks and links already sent. Since
+	8 Dec (docs/design/new-ui.md §6) a player is verified on their card on the staff page (scripts/staff-hub.js); ?player=<id>, as Add Walk-in linked it, opens that player's card.
+{% endcomment %}
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#202020">
+	<title>Verify ID — The Dive Club</title>
+	<script>(() => { const p = new URLSearchParams(location.search).get('player'); location.replace('/staff/' + (p ? '?p=' + encodeURIComponent(p) : '')); })();</script>
+</head>
+<body>
+	<p><a href="/staff/">Verify an ID on the player's card, from the staff page.</a></p>
+</body>
+</html>

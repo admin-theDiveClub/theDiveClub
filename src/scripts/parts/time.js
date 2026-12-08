@@ -1,7 +1,7 @@
 // Time, drawn (docs/design/new-ui.md rule 8, §3.3, §3.5, §3.6; in-place-
 // editing.md §2): a season's nights as squares (the night strip), a day's
-// hours on one bar from noon to noon (the hour bar) and a week of them at a
-// glance (the week strip), and a first and a last night on the month calendar
+// hours on one bar from noon to noon (the hour bar; a morning opening at its
+// far end) and a week of them at a glance (the week strip), and a first and a last night on the month calendar
 // with a dot on each night between (the range calendar).
 //
 // Nothing here belongs to one page: data in, callbacks out. Load after tdc.js;
@@ -115,8 +115,14 @@ const TDCTime = (() => {
 	   One bar from noon to noon in half-hour steps, so an evening that runs
 	   past midnight (14:00 to 02:00) is one stretch: a handle at each end,
 	   its time over it; ticks at 12, 18, 00, 06, 12. Closed is a choice
-	   button; a second stretch can be added for split hours. A stretch cannot
-	   cross noon: that is another day's bar. */
+	   button; a second stretch can be added for split hours.
+	   Hours before noon (8 Dec; UV's "go" said nothing, so the rule he gave
+	   as the default, recorded as Claude's): a stretch belongs to the day it
+	   opens, and a morning opening is drawn at that day's bar's far end. So
+	   10:00 to 02:00 is filled from 10 at the right to the bar's end and
+	   from its start to 02: the bar is a ring, each stretch [where it opens,
+	   how many half-hours it runs], and the opening handle dragged past the
+	   closing one lands in the morning. */
 	const STEPS = 48;
 	const stepOf = (time, end) => {
 		const [h, m] = String(time).split(':').map(Number);
@@ -125,16 +131,31 @@ const TDCTime = (() => {
 		return end && s === 0 ? STEPS : s;
 	};
 	const timeOf = (step) => { const mins = (12 * 60 + step * 30) % (24 * 60); return pad2(Math.floor(mins / 60)) + ':' + pad2(mins % 60); };
-	// A day's hours as steps: [[a, b], …] in order, a < b
+	const ring = (n) => ((n % STEPS) + STEPS) % STEPS;
+	// A day's hours as stretches on the ring: [[opens at, half-hours], …] in
+	// the bar's order. A close at or before its opening is the next day's
+	// (the same hour: the whole day round)
 	function stepsOf(value) {
 		if (!value || value.closed) return [];
 		return (value.stretches || []).map(([from, to]) => {
-			const a = stepOf(from), b = stepOf(to, true);
-			if (b <= a) throw new Error('hours from ' + from + ' to ' + to + ' cross noon, which one bar cannot show.');
-			return [a, b];
+			const a = stepOf(from);
+			return [a, ring(stepOf(to) - a) || STEPS];
 		}).sort((x, y) => x[0] - y[0]);
 	}
-	const fills = (track, list) => track.replaceChildren(...list.map(([a, b]) => {
+	// Where a stretch closes on the bar: 1 to 48 (noon is the far end, never the near one)
+	const closeOf = ([a, len]) => ring(a + len) || STEPS;
+	// A stretch's fills: one, or two when it runs past the bar's end
+	const pieces = (list) => list.flatMap(([a, len]) => (a + len <= STEPS ? [[a, a + len]] : [[a, STEPS], [0, a + len - STEPS]]));
+	// Whether stretches may stand together: none over another, a half-hour between two
+	function standTogether(list) {
+		const taken = new Array(STEPS).fill(false);
+		for (const [a, len] of list) {
+			if (len < 1 || len > STEPS) return false;
+			for (let i = 0; i < len; i++) { const c = ring(a + i); if (taken[c]) return false; taken[c] = true; }
+		}
+		return list.length < 2 || list.every(([a, len], i) => list.every((other, j) => i === j || ring(a + len) !== other[0]));
+	}
+	const fills = (track, list) => track.replaceChildren(...pieces(list).map(([a, b]) => {
 		const f = node('i', 'mg-hours-fill');
 		f.style.left = (a / STEPS * 100) + '%';
 		f.style.width = ((b - a) / STEPS * 100) + '%';
@@ -146,7 +167,7 @@ const TDCTime = (() => {
 		row.append(...['12', '18', '00', '06', '12'].map((t) => node('span', null, t)));
 		return row;
 	};
-	const DEFAULT_STRETCH = [4, 28];    // 14:00 to 02:00, an opened day's first hours
+	const DEFAULT_STRETCH = [4, 24];    // 14:00 to 02:00, an opened day's first hours
 	const SECOND_STRETCH = 4;           // a second stretch starts two hours long
 	function hourBar(opts) {
 		const { onChange } = opts;
@@ -159,17 +180,21 @@ const TDCTime = (() => {
 		bar.append(track);
 		acts.append(shut, more);
 		root.append(bar, ticks(), acts);
-		const value = () => ({ closed, stretches: closed ? [] : list.map(([a, b]) => [timeOf(a), timeOf(b)]) });
+		const value = () => ({ closed, stretches: closed ? [] : list.map((s) => [timeOf(s[0]), timeOf(closeOf(s))]) });
 		const changed = () => { draw(); if (onChange) onChange(value()); };
-		// How far a handle may go: a stretch at least half an hour, a half-hour between two
-		const limits = (i, end) => (end
-			? [list[i][0] + 1, i + 1 < list.length ? list[i + 1][0] - 1 : STEPS]
-			: [i > 0 ? list[i - 1][1] + 1 : 0, list[i][1] - 1]);
+		// Where a handle stands on the bar
+		const at = (i, end) => (end ? closeOf(list[i]) : list[i][0]);
+		// A handle put on a step: the other end stays where it is. Refused (the
+		// handle stays) where the stretch would run over another, or touch it.
 		function move(i, end, step) {
-			const [lo, hi] = limits(i, end), s = Math.max(lo, Math.min(hi, step));
-			if (list[i][end ? 1 : 0] === s) return;
-			list[i][end ? 1 : 0] = s;
+			const [a, len] = list[i], close = ring(a + len);
+			const next = end ? [a, ring(step - a) || STEPS] : [ring(step), ring(close - step) || STEPS];
+			if (next[0] === a && next[1] === len) return false;
+			const tried = list.map((s, j) => (j === i ? next : s));
+			if (!standTogether(tried)) return false;
+			list = tried;
 			changed();
+			return true;
 		}
 		function draw() {
 			root.classList.toggle('is-closed', closed);
@@ -183,20 +208,20 @@ const TDCTime = (() => {
 			if (closed) return;
 			list.forEach((s, i) => [0, 1].forEach((end) => {
 				const h = node('button', 'mg-hours-handle ' + (end ? 'is-to' : 'is-from') + (i ? ' is-second' : ''));
+				const here = at(i, !!end);
 				h.type = 'button';
 				h.dataset.noDots = '';
 				h.dataset.stretch = String(i);
 				h.dataset.end = String(end);
 				h.dataset.pull = 'off';
-				h.style.left = (s[end] / STEPS * 100) + '%';
-				const [lo, hi] = limits(i, !!end);
+				h.style.left = (here / STEPS * 100) + '%';
 				h.setAttribute('role', 'slider');
 				h.setAttribute('aria-label', (list.length > 1 ? (i ? 'Second stretch, ' : 'First stretch, ') : '') + (end ? 'closes' : 'opens'));
-				h.setAttribute('aria-valuemin', String(lo));
-				h.setAttribute('aria-valuemax', String(hi));
-				h.setAttribute('aria-valuenow', String(s[end]));
-				h.setAttribute('aria-valuetext', timeOf(s[end]));
-				h.append(node('span', 'mg-hours-label', timeOf(s[end])));
+				h.setAttribute('aria-valuemin', '0');
+				h.setAttribute('aria-valuemax', String(STEPS));
+				h.setAttribute('aria-valuenow', String(here));
+				h.setAttribute('aria-valuetext', timeOf(here));
+				h.append(node('span', 'mg-hours-label', timeOf(here)));
 				bar.append(h);
 			}));
 		}
@@ -208,8 +233,8 @@ const TDCTime = (() => {
 			e.preventDefault();
 			const i = Number(h.dataset.stretch), end = h.dataset.end === '1';
 			root.classList.add('is-setting');
-			const at = (ev) => { const r = track.getBoundingClientRect(); return Math.round((ev.clientX - r.left) / r.width * STEPS); };
-			const drag = (ev) => { if (ev.pointerId === e.pointerId) move(i, end, at(ev)); };
+			const under = (ev) => { const r = track.getBoundingClientRect(); return Math.max(0, Math.min(STEPS, Math.round((ev.clientX - r.left) / r.width * STEPS))); };
+			const drag = (ev) => { if (ev.pointerId === e.pointerId) move(i, end, under(ev)); };
 			const done = (ev) => {
 				if (ev.pointerId !== e.pointerId) return;
 				window.removeEventListener('pointermove', drag);
@@ -226,12 +251,12 @@ const TDCTime = (() => {
 		bar.addEventListener('keydown', (e) => {
 			const h = e.target.closest('.mg-hours-handle');
 			if (!h) return;
-			const i = Number(h.dataset.stretch), end = h.dataset.end === '1', now = list[i][end ? 1 : 0];
-			const [lo, hi] = limits(i, end);
-			const to = { ArrowRight: now + 1, ArrowUp: now + 1, ArrowLeft: now - 1, ArrowDown: now - 1, Home: lo, End: hi }[e.key];
-			if (to == null) return;
+			const i = Number(h.dataset.stretch), end = h.dataset.end === '1';
+			const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, Home: -STEPS, End: STEPS }[e.key];
+			if (by == null) return;
 			e.preventDefault();
-			move(i, end, to);
+			// Home and End: as far as the handle goes that way, a half-hour at a time
+			for (let n = Math.abs(by), dir = Math.sign(by); n > 0; n--) if (!move(i, end, at(i, end) + dir)) break;
 			const again = bar.querySelector('.mg-hours-handle[data-stretch="' + i + '"][data-end="' + (end ? 1 : 0) + '"]');
 			if (again) again.focus({ preventScroll: true });
 		});
@@ -242,15 +267,14 @@ const TDCTime = (() => {
 		});
 		// A second stretch, for split hours: the one stretch split in two with an
 		// hour between (Claude's), its inner handles then dragged apart; one too
-		// short to split gets a second after it, or before it. Removing the
-		// second joins them again, from the first's opening to the second's close.
+		// short to split gets a second after it. Removing the second joins them
+		// again, from the first's opening to the second's close.
 		more.addEventListener('click', () => {
-			if (list.length > 1) list = [[list[0][0], list[1][1]]];
+			if (list.length > 1) list = [[list[0][0], ring(list[1][0] + list[1][1] - list[0][0]) || STEPS]];
 			else {
-				const [a, b] = list[0], mid = Math.round((a + b) / 2);
-				if (b - a >= 4) list = [[a, mid - 1], [mid + 1, b]];
-				else if (STEPS - b > SECOND_STRETCH) list.push([b + 1, b + 1 + SECOND_STRETCH]);
-				else list.unshift([a - 1 - SECOND_STRETCH, a - 1]);
+				const [a, len] = list[0], mid = Math.round(len / 2);
+				if (len >= 4) list = [[a, mid - 1], [ring(a + mid + 1), len - mid - 1]];
+				else list.push([ring(a + len + 1), SECOND_STRETCH]);
 			}
 			changed();
 		});
@@ -282,7 +306,7 @@ const TDCTime = (() => {
 				fills(r.track, list);
 				r.b.classList.toggle('is-closed', !list.length);
 				if (!list.length) r.track.append(node('span', 'mg-week-closed', 'Closed'));
-				r.b.setAttribute('aria-label', DAY_NAMES[i] + ': ' + (list.length ? list.map(([a, b]) => timeOf(a) + ' to ' + timeOf(b)).join(' and ') : 'closed'));
+				r.b.setAttribute('aria-label', DAY_NAMES[i] + ': ' + (list.length ? list.map((st) => timeOf(st[0]) + ' to ' + timeOf(closeOf(st))).join(' and ') : 'closed'));
 			});
 		}
 		set(opts.days);

@@ -23,6 +23,9 @@
 //   TDCCard.drop(old)                           a screen gone, once its dots are
 //   TDCCard.dlg, TDCCard.els                    the dialog; its title, body,
 //                                               status, save and back
+//   TDCCard.picture(target)                     the picture screen: { body, save }
+//   TDCCard.writer(area, after)                 a page's write(status, work)
+//   TDCCard.call(fn, args)                      a database call that throws
 const TDCCard = (() => {
 	'use strict';
 	let area = 'Card';
@@ -107,6 +110,102 @@ const TDCCard = (() => {
 		if (old.querySelector('[data-dots]:not([data-dots=""])')) { old.hidden = true; setTimeout(() => dropPage(old), 250); return; }
 		old.remove();
 	}
+	// The picture screen's body and its Save (in-place-editing.md §2, "Picture
+	// screen"), for any picture: the picture as it shows, Choose a picture
+	// (Change once there is one) and Remove; the picture prepared in the
+	// browser (TDC.preparePicture: 512px, re-encoded, location stripped), kept
+	// on the card's Save. Moved word for word from the tournament page
+	// (competition.js, pictureBody) on 8 Dec.
+	//   target: { now (the picture's address, or null), bucket, owner (its
+	//     folder), set(path) → the old path (it names the new one, or null),
+	//     box(address) → how it is drawn, write(status, work) → the page's own
+	//     write (resolves to whether it was kept), area, size (512), whole
+	//     (the whole picture, not its middle square) }
+	//   → { body, save }
+	function picture(target) {
+		ensureCard();
+		const AREA = target.area || area;
+		let picked = target.now, blob = null;
+		const body = document.createElement('div');
+		body.innerHTML = '<div class="mg-card-preview"></div><div class="mg-card-row">' +
+			'<button type="button" class="btn btn-secondary btn-sm"></button>' +
+			'<button type="button" class="btn btn-danger btn-sm">Remove</button></div>' +
+			'<input type="file" accept="image/*" hidden>';
+		const preview = body.querySelector('.mg-card-preview'), [choose, remove] = body.querySelectorAll('button');
+		const file = body.querySelector('input');
+		const show = () => {
+			preview.replaceChildren(target.box(picked));
+			choose.textContent = picked ? 'Change the picture' : 'Choose a picture';
+			remove.hidden = !picked;
+		};
+		choose.addEventListener('click', () => file.click());
+		// The dots on the button from the picture's choosing to its being shown (UV,
+		// 29 Oct: never a loading message)
+		file.addEventListener('change', () => TDC.busy(choose, (async () => {
+			const f = file.files && file.files[0];
+			file.value = '';
+			if (!f) return;
+			TDC.status(cardEls.status, '', '');
+			try {
+				const ready = await TDC.preparePicture(f, target.size || 512, AREA, cardEls.status, target.whole ? { whole: true } : undefined);
+				if (!ready) return;
+				blob = ready;
+				picked = await new Promise((done, fail) => {
+					const r = new FileReader();
+					r.onload = () => done(r.result);
+					r.onerror = () => fail(r.error);
+					r.readAsDataURL(blob);
+				});
+				show();
+			} catch (e) {
+				TDC.error(AREA, 'the picture could not be read.', e, cardEls.status);
+			}
+		})(), cardEls.status));
+		remove.addEventListener('click', () => { picked = null; blob = null; show(); });
+		show();
+		const save = () => {
+			if (picked === target.now) return true;   // nothing changed
+			let uploaded = null;
+			return target.write(cardEls.status, async () => {
+				if (blob) {
+					uploaded = target.owner + '/' + crypto.randomUUID() + '.' + (blob.type === 'image/webp' ? 'webp' : 'jpg');
+					const { error } = await supabaseClient.storage.from(target.bucket).upload(uploaded, blob, { contentType: blob.type, upsert: false });
+					if (error) { uploaded = null; throw error; }
+				}
+				let old;
+				try { old = await target.set(uploaded); }
+				catch (e) {
+					if (uploaded) await supabaseClient.storage.from(target.bucket).remove([uploaded]);   // not named, so not left behind
+					throw e;
+				}
+				if (old) {
+					const { error } = await supabaseClient.storage.from(target.bucket).remove([old]);
+					if (error) console.error('[' + AREA + '] the old picture could not be deleted; it only takes up room.', error);
+				}
+			});
+		};
+		return { body, save };
+	}
+	// A page's write for a card with no page of its own behind it: the work is
+	// run, a refusal said on the status given in the database's words, then the
+	// page's own reading again (after). Resolves to whether it was kept.
+	function writer(areaName, after) {
+		return async (statusTo, run) => {
+			try { await run(); }
+			catch (e) { TDC.showSupabaseError(areaName, e, statusTo); return false; }
+			if (after) {
+				try { await after(); }
+				catch (e) { TDC.error(areaName, 'the change was made, but the page could not be read again. Reload it.', e, statusTo); return false; }
+			}
+			return true;
+		};
+	}
+	// A database call that throws its refusal, for a write
+	async function call(fn, args) {
+		const { data, error } = await supabaseClient.rpc(fn, args);
+		if (error) throw error;
+		return data;
+	}
 	return {
 		set area(a) { area = a; },
 		open: openCard,
@@ -114,6 +213,7 @@ const TDCCard = (() => {
 		swap,
 		drop: dropPage,
 		close: () => { if (cardDlg) TDC.cardClose(cardDlg); },
+		picture, writer, call,
 		get dlg() { ensureCard(); return cardDlg; },
 		get els() { ensureCard(); return cardEls; }
 	};

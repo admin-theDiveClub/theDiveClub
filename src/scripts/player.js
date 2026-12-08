@@ -14,6 +14,18 @@
 //     scrolls (UV, 5 Nov); no sunken halves (UV, 17 Nov).
 // Your own profile has no toggle and no buttons for others.
 //
+// Since 8 Dec (docs/design/new-ui.md §6; in-place-editing.md §2): its owner
+// changes it in place: a tap on the picture opens the Picture card, on the
+// names the Names card (each kept on Save, the page then read again), the
+// verified mark and More open the Account card (account-card.js). For anyone,
+// the hero's empty space (and for others its names) opens the Details card,
+// which About became. Form is a row of squares; the match filters one switch
+// of four stops; a match row's name is in its state's colour, no strip; a
+// league is a small banner; finding a player and Compare someone else are add
+// boxes (Compare's pinned heads are as they were). "Is this you?" and an
+// earlier record are asked on the message pill under your own hero. Only the
+// drawing changed: what is read and counted is as before.
+//
 // Each Profile section is drawn by one function for a "view": a player and
 // the boxes to draw into (data-part). The Profile tab is one view, the
 // player shown; Compare is two, you and them, so both sides are the Profile
@@ -30,8 +42,9 @@
 // them yet (UV, 5 Nov: shown, a tap says so). Honours are off the page until
 // they are built (UV, 5 Nov).
 //
-// Needs: tdc.js, match-settings.js (TDCMatchDef), player-star.js. (A team's
-// place in its league was removed from the league cards on 20 Nov, UV.)
+// Needs: tdc.js, match-settings.js (TDCMatchDef), player-star.js, and the
+// shared parts: parts/common.js, card.js, squares.js (parts.css).
+// (A team's place in its league was removed from the league cards on 20 Nov, UV.)
 
 (() => {
 	const AREA = 'Player';
@@ -39,16 +52,19 @@
 	const els = {
 		status: el('pp-status'), body: el('pp-body'),
 		pic: el('pp-pic'), verified: el('pp-verified'), rating: el('pp-rating'), name: el('pp-name'), full: el('pp-full'),
+		hero: document.querySelector('.pp-hero'), names: document.querySelector('.pp-names'), more: el('pp-more'), msg: el('pp-msg'),
 		actions: el('pp-actions'), views: el('pp-views'),
 		profile: el('pp-tab-profile'), cmpTab: el('pp-tab-cmp'),
-		aboutTitle: el('pp-about-title'), about: el('pp-about'), cAbout: el('pp-c-about'),
-		follow: el('pp-follow'), find: el('pp-find'), findInput: el('pp-find-input'),
-		findNote: el('pp-find-note'), findResults: el('pp-find-results'),
+		cAbout: el('pp-c-about'),
+		follow: el('pp-follow'), find: el('pp-find'), findBox: el('pp-find-box'),
 		following: el('pp-following'), followingNote: el('pp-following-note')
 	};
+	TDCCard.area = AREA;
 
 	const params = new URLSearchParams(location.search);
-	const playerId = params.get('p');
+	// ?me (the old Account page's forward, and "your own profile" from anywhere):
+	// your own id, found once signed in (Start)
+	let playerId = params.get('p');
 	let them = null;     // tdc_player_profile of the player shown
 	let mine = null;     // and of the person looking, for side by side; or whoever was picked for the left half (UV, 28 Nov)
 	let me = null;       // the person looking (TDC.getMyPlayer), for the left card's "Me" row
@@ -81,18 +97,24 @@
 	const day = (iso) => new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
 	const monthYear = (iso) => new Date(iso).toLocaleDateString('en-ZA', { month: 'short', year: 'numeric' });
 	const kindLabel = (m) => (m.kind === 'social' ? 'Social' : m.competition || (m.kind === 'league' ? 'League' : 'Tournament'));
-	const matchHref = (m) => (m.team_match ? '/leagues/card/?m=' : '/match/?id=') + encodeURIComponent(m.match_id);
+	// A team night's scorecard is the match page too (/match/?m=, 7 Dec; the old /leagues/card/ forwards there)
+	const matchHref = (m) => (m.team_match ? '/match/?m=' : '/match/?id=') + encodeURIComponent(m.match_id);
+	// A league's page (/competition/?c=<season id>, 7 Dec; the old /leagues/season/ forwards there)
+	const leagueHref = (seasonId) => '/competition/?c=' + encodeURIComponent(seasonId);
+	// A face for a row drawn by the shared parts (their own circle round it): the photo, or the initials
+	function faceOf(path, name) {
+		const url = TDC.pictureUrl('player-avatars', path);
+		if (!url) return document.createTextNode(initials(name));
+		const img = document.createElement('img');
+		img.src = url;
+		img.alt = '';
+		img.loading = 'lazy';
+		return img;
+	}
 	const playerHref = (id) => '/players/?p=' + encodeURIComponent(id);
 	const themName = () => (them ? them.player.display_name : 'them');
 	// The left half of Compare: you, or the player picked for it (UV, 28 Nov).
 	const leftName = () => (mine && !mine.player.is_me ? mine.player.display_name : 'you');
-
-	// A win or a loss as a dot: green and glowing, an empty ring, or half for a draw.
-	function resultDot(r, title) {
-		const d = node('span', 'pp-dot pp-dot-' + r.toLowerCase());
-		d.title = title || { W: 'Won', L: 'Lost', D: 'Drawn' }[r];
-		return d;
-	}
 
 	// ─── Counting ───
 	// The player's finished matches and their frames inside the period: the
@@ -118,18 +140,158 @@
 		document.title = p.display_name + ' — The Dive Club';
 
 		// Only a photo can be shown large: initials help nobody recognise anyone.
+		// On your own profile the picture opens its card instead (8 Dec), photo or not.
 		const photo = !!TDC.pictureUrl('player-avatars', p.avatar_path);
-		els.pic.classList.toggle('pp-pic-zoomable', photo);
-		if (photo) {
+		els.pic.classList.toggle('pp-pic-zoomable', photo || !!p.is_me);
+		if (photo || p.is_me) {
 			els.pic.setAttribute('role', 'button');
 			els.pic.tabIndex = 0;
-			els.pic.setAttribute('aria-label', 'Show ' + p.display_name + '\'s picture large');
+			els.pic.setAttribute('aria-label', p.is_me ? 'Change your picture' : 'Show ' + p.display_name + '\'s picture large');
+		}
+		// The names: yours open the Names card; anybody else's the Details card
+		els.names.setAttribute('role', 'button');
+		els.names.tabIndex = 0;
+		els.names.setAttribute('aria-label', p.is_me ? 'Change your names' : 'About ' + p.display_name);
+		// The verified mark on your own banner opens the Account card's ID screen (AC5)
+		if (p.is_me) {
+			els.verified.setAttribute('role', 'button');
+			els.verified.tabIndex = 0;
+			els.verified.title = 'ID verified. Tap for your ID';
+			// More is your account, on your own profile
+			els.more.removeAttribute('data-unbuilt');
+			els.more.title = 'Your account';
+			els.more.setAttribute('aria-label', 'Your account');
 		}
 
 		const other = !p.is_me;
 		for (const b of els.actions.querySelectorAll('[data-others]')) b.hidden = !other;
 		els.views.hidden = !other;
-		els.aboutTitle.textContent = 'About ' + p.display_name;
+	}
+
+	// ─── Changed in place by its owner (8 Dec; in-place-editing.md §2) ───
+	// After every write the profile is read again and the hero drawn from it.
+	async function readAgain() {
+		const r = await supabaseClient.rpc('tdc_player_profile', { p_player_id: playerId });
+		if (r.error) throw r.error;
+		if (!check(r, 'profile')) throw new Error('the profile came back in a shape this page does not know.');
+		them = r.data;
+		for (const v of views) if (!v.side) v.p = them;
+		renderHero();
+		fitName();
+		wakeIcons();
+	}
+	const ownWrite = TDCCard.writer(AREA, readAgain);
+	// The picture (the shared picture screen): prepared in the browser, kept on
+	// Save; tbl_players holds its path, as the old Account page wrote it.
+	function openPicture() {
+		const p = them.player;
+		const shown = (address) => {
+			const box = node('span', 'pp-card-pic');
+			if (address) { const img = document.createElement('img'); img.src = address; img.alt = ''; box.append(img); }
+			else box.textContent = initials(p.display_name);
+			return box;
+		};
+		const { body, save } = TDCCard.picture({
+			now: TDC.pictureUrl('player-avatars', p.avatar_path), bucket: 'player-avatars', owner: p.player_id, box: shown, write: ownWrite, area: AREA,
+			set: async (path) => {
+				const old = p.avatar_path || null;
+				const { data, error } = await supabaseClient.from('tbl_players').update({ avatar_path: path }).eq('id', p.player_id).select('id');
+				if (error) throw error;
+				if (!data || data.length !== 1) throw new Error('the picture was not saved (no row updated).');
+				// The nav shows this picture too, on every page
+				window.dispatchEvent(new CustomEvent('tdc:avatar-changed', { detail: { path } }));
+				return old;
+			}
+		});
+		TDCCard.open('Picture', body, save);
+	}
+	// The names: display name, first name, surname (your short link needs the last two)
+	async function openNames(from) {
+		const session = await TDC.getSession(AREA);
+		const row = session ? await TDC.busy(from, TDC.getMyPlayer(AREA, session.user.id, els.status), els.status) : null;
+		if (!row) return;
+		const body = node('div', 'mg-entry-set');
+		const display = TDCParts.input('text', row.display_name || '', { autocomplete: 'nickname', maxlength: '40' });
+		const first = TDCParts.input('text', row.first_name || '', { autocomplete: 'given-name' });
+		const last = TDCParts.input('text', row.last_name || '', { autocomplete: 'family-name' });
+		body.append(TDCParts.field('Display name', display, 'What everybody sees beside your matches.'), TDCParts.field('First name', first),
+			TDCParts.field('Surname', last, 'Your short link needs your full first name and surname.'));
+		TDCCard.open('Names', body, () => {
+			const name = display.value.trim();
+			if (!name) { TDC.status(TDCCard.els.status, 'Display name can\'t be empty.', 'error'); return false; }
+			return ownWrite(TDCCard.els.status, async () => {
+				const { data, error } = await supabaseClient.from('tbl_players')
+					.update({ display_name: name, first_name: first.value.trim() || null, last_name: last.value.trim() || null })
+					.eq('id', row.id).select('id');
+				if (error) throw error;
+				if (!data || data.length !== 1) throw new Error('details were not saved (no row updated).');
+			});
+		});
+	}
+	// Details (About, until 8 Dec): the same facts, on a card
+	function openDetails() {
+		const rows = aboutRows(them).filter(([label]) => label !== 'Plays' || discipline(them));   // Plays left out when nothing says what they play, as before
+		TDCCard.open(them.player.display_name, TDCParts.facts(rows), null);
+	}
+	const openAccount = (screen, from) => {
+		if (typeof TDCAccount === 'undefined') { TDC.error(AREA, 'account-card.js is not loaded, so your account cannot open.', null, els.status); return; }
+		TDC.busy(from, TDCAccount.open(screen), els.status);
+	};
+	const pressed = (e) => e.type === 'click' || ((e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), true));
+	for (const type of ['click', 'keydown']) {
+		els.names.addEventListener(type, (e) => {
+			if (!them || !pressed(e)) return;
+			if (them.player.is_me) openNames(els.names); else openDetails();
+		});
+		els.verified.addEventListener(type, (e) => { if (them && them.player.is_me && pressed(e)) openAccount('id', els.verified); });
+	}
+	els.more.addEventListener('click', () => { if (them && them.player.is_me) openAccount(undefined, els.more); });
+	// The hero's empty space: Details, for anybody
+	els.hero.addEventListener('click', (e) => {
+		if (!them || e.target.closest('button, a, [role="button"], .pp-pic-wrap, .pp-names, .mg-msg')) return;
+		openDetails();
+	});
+
+	// ─── Asked on the message pill, on your own profile (8 Dec; AC6, AC7) ───
+	// A director asking whether a tournament walk-in is you (tdc_my_connect_requests,
+	// tdc_answer_connect) and an earlier walk-in record with your confirmed email
+	// (tdc_find_my_walk_in, tdc_claim_my_walk_in): one question at a time, the
+	// director's first. Yes and Link it run the walk-in merge on the server, so
+	// the page loads again: the account's player id is now the walk-in's.
+	async function askOwn() {
+		const [asks, walkIns] = await Promise.all([supabaseClient.rpc('tdc_my_connect_requests'), supabaseClient.rpc('tdc_find_my_walk_in')]);
+		if (asks.error) { TDC.showSupabaseError(AREA, asks.error, els.status); return; }
+		if (walkIns.error) { TDC.error(AREA, 'could not check for an earlier walk-in record.', walkIns.error, els.status); return; }
+		const button = (words, cls, run) => {
+			const b = node('button', 'btn btn-sm ' + cls, words);
+			b.type = 'button';
+			b.addEventListener('click', () => TDC.busy(b, run(), els.status));
+			return b;
+		};
+		const ask = (asks.data || [])[0], w = (walkIns.data || [])[0];
+		if (ask) {
+			const answer = async (yes) => {
+				const { error } = await supabaseClient.rpc('tdc_answer_connect', { p_request_id: ask.id, p_accept: yes });
+				TDC.flushPushes();
+				if (error) { TDC.showSupabaseError(AREA, error, els.status); return; }
+				if (yes) { location.reload(); return; }
+				await askOwn();
+			};
+			TDCParts.message(els.msg, 'Is this you? “' + ask.walk_in_name + '” in ' + ask.tournament_name, {
+				hint: 'Asked by ' + (ask.asked_by_name || 'whoever runs it') + '. Yes links their matches to your account.',
+				buttons: [button('Yes', 'btn-primary', () => answer(true)), button('Not me', 'btn-secondary', () => answer(false))]
+			});
+		} else if (w) {
+			const full = [w.first_name, w.last_name].filter(Boolean).join(' ');
+			TDCParts.message(els.msg, 'We found your earlier record: ' + w.display_name, {
+				hint: (full ? full + ' · ' : '') + 'added ' + new Date(w.created_at).toLocaleDateString() + '. Linking it brings its matches to your account.',
+				buttons: [button('Link it', 'btn-primary', async () => {
+					const { error } = await supabaseClient.rpc('tdc_claim_my_walk_in', { p_walk_in_player_id: w.player_id });
+					if (error) { TDC.showSupabaseError(AREA, error, els.status); return; }
+					location.reload();
+				})]
+			});
+		} else TDCParts.message(els.msg, '');
 	}
 
 	// The display name in its half of the hero: wrapped between words, never
@@ -210,26 +372,36 @@
 		if (last.some((f) => f.opponent === undefined)) {
 			TDC.error(AREA, "The profile does not name each frame's opponent yet. Push migration 20261120130000.", null, els.status);
 		}
-		// A row a frame (UV, 20 Nov): the dot in the middle, the match's opponent
-		// beside it, a grey line between rows. The opponent is the player in that
-		// frame, also on a team night.
-		box.replaceChildren(...last.map((f) => {
+		// A row of squares (8 Dec, new-ui.md §10 PL7; rows of dots until then):
+		// a frame a square, oldest left, won filled in the player's colour, lost
+		// grey, a yellow line round one they broke. A tap on a square says that
+		// frame under the row: won or lost, the break, the player across the
+		// table (the frame's own opponent, migration 20261120130000) and the day.
+		// On Compare each player's row is under the other's (PL15).
+		const words = (f) => {
 			const m = byMatch.get(f.match_id);
-			const d = resultDot(f.won ? 'W' : 'L');
-			if (f.broke) d.classList.add('pp-dot-broke');
-			d.title = (f.won ? 'Won' : 'Lost') + (f.broke ? ', broke' : '') + (m ? ' · v ' + m.opponent + ', ' + day(m.played_at) : '');
-			// On Compare each half reads toward the line down the middle: yours
-			// Opp | Result, theirs Result | Opp (UV, 20 Nov), so the two dots sit
-			// side by side at the centre. On the Profile tab the dot is in the middle.
-			// The player across the table (UV, 20 Nov), not the match's team: the
-			// frame's own opponent, from migration 20261120130000.
-			const opp = node('span', 'muted pp-form-opp', f.opponent || '');
-			const row = node('div', 'pp-form-row' + (v.side ? ' is-' + v.side : ''));
-			if (v.side === 'mine') row.append(opp, d);
-			else if (v.side === 'them') row.append(d, opp);
-			else row.append(node('span'), d, opp);
-			return row;
-		}));
+			return (f.won ? 'Won' : 'Lost') + (f.broke ? ', broke' : '') + (f.opponent ? ' · v ' + f.opponent : '') + (m ? ' · ' + day(m.played_at) : '');
+		};
+		const won = last.filter((f) => f.won).length;
+		const row = TDCSquares.meter({ squares: last.map((f) => (f.won ? 'in' : 'off')), said: (v.side ? v.p.player.display_name + ': ' : '') + won + ' of the last ' + last.length + ' frames won' });
+		const line = node('p', 'muted pp-form-line');
+		line.setAttribute('aria-live', 'polite');
+		const squares = [...row.querySelectorAll('.mg-sq-box')];
+		squares.forEach((sq, i) => {
+			if (last[i].broke) sq.classList.add('pp-sq-broke');
+			sq.title = words(last[i]);
+		});
+		row.addEventListener('click', (e) => {
+			const sq = e.target.closest('.mg-sq-box'), at = squares.indexOf(sq);
+			if (at < 0) return;
+			const again = sq.classList.contains('is-chosen');
+			for (const x of squares) x.classList.remove('is-chosen');
+			if (!again) sq.classList.add('is-chosen');
+			line.textContent = again ? '' : words(last[at]);
+		});
+		const wrap = node('div', 'pp-form-row' + (v.side ? ' is-' + v.side : ''));
+		wrap.append(row, line);
+		box.replaceChildren(wrap);
 	}
 
 	// Frames won since the last one lost, over every finished frame; null with none.
@@ -312,71 +484,56 @@
 		return box;
 	}
 
+	// A league as a small banner (8 Dec, new-ui.md §10 PL6; a card until then):
+	// its shield, its name in the display face, the team and the role under it
+	// (none for a team of one), the season and venues, the star at its end; the
+	// edge green while they play in it, grey while away. It opens the league.
 	function renderTeams(v, sets) {
 		const box = v.part('teams');
 		if (!v.p.teams.length) { box.replaceChildren(node('p', 'muted pp-empty', 'Not in a league yet.')); return; }
 		const list = v.side ? v.p.teams.filter((t) => !shared.has(t.league_season_id)) : v.p.teams;
 		box.replaceChildren(...list.map((t) => {
-			const a = node('a', 'pp-team' + (v.side ? ' is-' + v.side : ''));
-			// A league card opens the league's first page, Standings (UV, 20 Nov); the
-			// old &team= opened the Season tab on the team.
-			a.href = '/leagues/season/?s=' + encodeURIComponent(t.league_season_id);
-			const names = node('span', 'pp-team-names');
-			// The league's name heads the card in the display face (UV, 20 Nov), then the
-			// team's, then the season and venue. Each name has its picture beside it (UV,
-			// 21 Nov), on the inside on Compare (toward the middle line).
-			// No team line in a singles league (UV, 21 Nov): a team of one has no name of
-			// its own, and the player is already named at the top of the page.
-			names.append(...[named('league', t.league_picture, node('span', 'pp-league-name', t.league_name)),
-				teamOfOne(t, v.p.player) ? null : t.team_id ? named('team', t.team_picture, node('span', 'pp-team-name', t.team_name || 'No team yet'))
-					: node('span', 'pp-team-name', 'No team yet'),
-				// The role (Player, Captain) directly under the team name (UV, 21 Nov); none
-				// for a team of one.
-				teamOfOne(t, v.p.player) ? null : node('span', 'muted pp-team-role', t.is_captain ? 'Captain' : 'Player'),
-				seasonSub(t)].filter(Boolean));
-			a.append(names);
+			const solo = teamOfOne(t, v.p.player);
+			let star = null;
 			const got = sets && t.team_id ? sets[t.league_season_id + t.team_id] : null;
 			if (got) {
 				const set = got.set;
 				const certain = TDCStar.leagueSolid(v.p, t.league_season_id, got.scheduled);
 				const counts = TDCStar.count(TDCStar.leagueFrames(v.p, t.league_season_id), set.walkovers);
 				const { svg } = TDCStar.draw('Star for ' + v.p.player.display_name + ' in ' + t.league_name, [{ counts, certain, avg: got.avg, cls: (v.side ? v.side === 'mine' : v.p.player.is_me) ? '' : 'star-cream' }], set, TDCStar.LEAGUE_SPOKES, { bare: !!v.side });
-				const star = node('span', 'pp-team-star');
+				star = node('span', 'pp-team-star');
 				star.append(svg);
-				a.append(star);
 			}
-			return a;
+			const pic = node('span', 'pp-lg-pic');
+			pic.append(TDC.leaguePic(t.league_picture));
+			return TDCParts.smallBanner({
+				href: leagueHref(t.league_season_id), pic, name: t.league_name, cls: 'pp-team' + (v.side ? ' is-' + v.side : ''),
+				// No team line in a singles league (UV, 21 Nov): a team of one has no name of its own
+				lines: [solo ? null : t.team_id ? named('team', t.team_picture, node('span', 'pp-team-name', t.team_name || 'No team yet')) : node('span', 'pp-team-name', 'No team yet'),
+					solo ? null : (t.is_captain ? 'Captain' : 'Player'), seasonSub(t)],
+				state: t.status === 'inactive' ? 'off' : 'in', said: t.status === 'inactive' ? 'Away' : 'Playing', end: star
+			});
 		}));
 	}
 
-	// One card for a league both players are in, with one star: yours the green
-	// shape, theirs the solid cream line (UV, 20 Nov), the league's average yellow
-	// and UV's standards the grey pentagon. Under each label: yours | theirs | the
-	// league's (Claude's addition, for UV to judge).
+	// One small banner for a league both players are in, with one star: yours the
+	// green shape, theirs the solid cream line (UV, 20 Nov), the league's average
+	// yellow and UV's standards the grey pentagon. Each player's team a line, yours
+	// first; none in a singles league.
 	function renderShared(sets) {
 		const box = el('pp-cmp-shared');
 		box.replaceChildren(...[...shared].map((sid) => {
 			const m = mine.teams.find((t) => t.league_season_id === sid);
 			const t = them.teams.find((x) => x.league_season_id === sid);
-			const a = node('a', 'pp-team pp-team-shared');
-			a.href = '/leagues/season/?s=' + encodeURIComponent(sid);
-			const head = node('span', 'pp-shared-head');
-			head.append(named('league', t.league_picture, node('span', 'pp-league-name', t.league_name)),
-				seasonSub(t));
-			const sides = node('span', 'pp-shared-sides');
-			// No player names (the heads above are pinned to the page) and no team
-			// place (UV, 20 Nov): the colours say whose team is whose.
+			const sides = [];
 			for (const [x, cls, who] of [[m, 'pp-shared-me', mine.player], [t, 'pp-shared-them', them.player]]) {
 				if (teamOfOne(x, who)) continue;   // no team line in a singles league (UV, 21 Nov)
-				const side = node('span', 'pp-shared-side ' + cls + ' ' + (cls === 'pp-shared-me' ? 'is-mine' : 'is-them'));
-				// The hexagon on the inside, toward the middle (yours right of its name, theirs left).
+				const side = node('span', 'pp-shared-side ' + cls);
 				side.append(x.team_id ? named('team', x.team_picture, node('span', 'pp-team-name', x.team_name || 'No team yet'))
-					: node('span', 'pp-team-name', 'No team yet'));
-				if (!teamOfOne(x, who)) side.append(node('span', 'muted pp-team-role', x.is_captain ? 'Captain' : 'Player'));
-				sides.append(side);
+					: node('span', 'pp-team-name', 'No team yet'), node('span', 'pp-team-role', x.is_captain ? ' · Captain' : ' · Player'));
+				sides.push(side);
 			}
-			a.append(head);
-			if (sides.children.length) a.append(sides);
+			let star = null;
 			const gm = sets && sets[sid + m.team_id];
 			const gt = sets && sets[sid + t.team_id];
 			if (gm && gt) {
@@ -385,11 +542,15 @@
 					{ counts: count(mine), certain: TDCStar.leagueSolid(mine, sid, gm.scheduled), avg: gm.avg },
 					{ counts: count(them), dashed: true }
 				], gt.set, TDCStar.LEAGUE_SPOKES);
-				const star = node('span', 'pp-team-star');
+				star = node('span', 'pp-team-star');
 				star.append(svg);
-				a.append(star);
 			}
-			return a;
+			const pic = node('span', 'pp-lg-pic');
+			pic.append(TDC.leaguePic(t.league_picture));
+			return TDCParts.smallBanner({
+				href: leagueHref(sid), pic, name: t.league_name, cls: 'pp-team pp-team-shared',
+				lines: [...sides, seasonSub(t)], state: 'in', said: 'Both playing', end: star
+			});
 		}));
 	}
 
@@ -406,17 +567,19 @@
 	// colours from league.css (.fx-state-*).
 	const STATE = { scheduled: 'Not started', in_progress: 'Playing', complete: 'Finished', abandoned: 'Abandoned' };
 
+	// A row in its state's colour (8 Dec, new-ui.md §10 PL9; ui-list 19: a
+	// match's state is the colour of its label, no badge and no strip): the
+	// row's name grey not started, yellow playing, green finished, red
+	// abandoned (player.css, .pp-row.is-*), the state in words read out.
 	function matchRow(m) {
-		const row = node('a', 'pp-row');
+		const row = node('a', 'pp-row is-' + m.status);
 		row.href = matchHref(m);
-		const strip = node('span', 'pp-state fx-state-' + m.status);
-		strip.title = STATE[m.status] || m.status;
-		strip.append(node('span', 'pp-sr', strip.title));
+		row.title = STATE[m.status] || m.status;
 		// The opponent's picture opens their profile, the row their match (UV, 5 Nov).
 		const pic = m.team_match ? node('span', 'team-pic pp-row-pic') : TDC.profilePic(avatar(m.opponent_avatar, m.opponent), m.opponent_player_id);
 		if (m.team_match) pic.append(TDC.teamPic(m.opponent_team_picture));
 		// Doubles (20261119124608): "with Bob vs Carol & Dan".
-		row.append(strip, pic, rowNames((m.doubles && m.partner ? 'with ' + m.partner + ' ' : '') + 'vs ' + m.opponent, m),
+		row.append(node('span', 'pp-sr', row.title + ':'), pic, rowNames((m.doubles && m.partner ? 'with ' + m.partner + ' ' : '') + 'vs ' + m.opponent, m),
 			// The score once a frame is in.
 			m.status !== 'complete' && !m.mine && !m.theirs ? node('span', 'pp-score muted', '–') : scoreNode('pp-score', m.mine, m.theirs));
 		return row;
@@ -479,8 +642,8 @@
 		v.part('page-matches').addEventListener('change', () => renderMatches(v));
 	}
 
-	// About as label and value pairs: a list on the Profile tab, one table
-	// on Compare (UV, 5 Nov).
+	// About as label and value pairs: the Details card's facts (openDetails; a
+	// list on the Profile tab until 8 Dec), one table on Compare (UV, 5 Nov).
 	function aboutRows(p) {
 		const rows = [];
 		const add = (label, value) => rows.push([label, value]);
@@ -493,26 +656,13 @@
 		teams.forEach((t, i) => {
 			if (i) tl.append(document.createTextNode(', '));
 			const a = node('a', 'team-name', t.team_name + (t.is_captain && !isSingles(t) ? ' (C)' : ''));
-			a.href = '/leagues/season/?s=' + encodeURIComponent(t.league_season_id) + '&team=' + encodeURIComponent(t.team_id);
+			a.href = leagueHref(t.league_season_id);
 			tl.append(a);
 		});
 		add('Teams', tl);
 		add('Status', node('span', p.player.verified ? 'pp-primary' : 'muted', p.player.verified ? 'ID verified' : 'Not verified'));
 		add('Member since', document.createTextNode(monthYear(p.player.since)));
 		return rows;
-	}
-
-	function renderAbout() {
-		const rows = [];
-		for (const [label, value] of aboutRows(them)) {
-			// The Profile tab leaves out Plays when nothing says what they play, as before.
-			if (label === 'Plays' && !discipline(them)) continue;
-			rows.push(node('dt', 'muted', label));
-			const dd = node('dd');
-			dd.append(value);
-			rows.push(dd);
-		}
-		els.about.replaceChildren(...rows);
 	}
 
 	// Compare's About: one table, yours on the left, theirs on the right, the
@@ -650,7 +800,6 @@
 			renderMatches(v);
 		}
 		renderPeriod();
-		renderAbout();
 		if (mine) { renderCompareStreak(); renderCompareHeads(); renderCompareAbout(); }
 	}
 
@@ -674,16 +823,27 @@
 		const b = e.target.closest('[data-tab]');
 		if (b) showTab(b.dataset.tab, b);
 	});
-	// The match tabs (UV, 20 Nov): one choice for the Profile tab and both halves of
-	// Compare; a new tab starts every list on its first page.
-	document.addEventListener('click', (e) => {
-		const b = e.target.closest('.pp-mtabs [data-mfilter]');
-		if (!b || !them || !MATCH_FILTERS[b.dataset.mfilter]) return;
-		matchFilter = b.dataset.mfilter;
-		for (const x of document.querySelectorAll('.pp-mtabs [data-mfilter]')) x.setAttribute('aria-pressed', String(x.dataset.mfilter === matchFilter));
-		for (const v of views) { v.part('page-matches').value = '1'; renderMatches(v); }
-		TDC.busy(b, pause(), els.status);
+	// The match filter (UV, 20 Nov: one choice for the Profile tab and both halves
+	// of Compare; a new choice starts every list on its first page). Since 8 Dec
+	// one switch of four stops (TDCParts.stops; four tab buttons until then),
+	// drawn wherever the page has a place for it, each following the others.
+	const FILTER_STOPS = [
+		{ key: 'all', name: 'All matches', icon: 'list' },
+		{ key: 'league', name: 'Leagues', icon: 'shield' },
+		{ key: 'tournament', name: 'Tournaments', icon: 'bracket' },
+		{ key: 'singles', name: 'Singles', icon: 'cue' }
+	];
+	const filterSwitches = [...document.querySelectorAll('.pp-mtabs')].map((box) => {
+		const sw = TDCParts.stops({ stops: FILTER_STOPS, value: matchFilter, label: 'Show matches', onChange: setFilter });
+		box.replaceChildren(sw.el);
+		return sw;
 	});
+	function setFilter(key) {
+		if (!them || !MATCH_FILTERS[key]) return;
+		matchFilter = key;
+		for (const sw of filterSwitches) if (sw.value !== key) sw.set(key);
+		for (const v of views) { v.part('page-matches').value = '1'; renderMatches(v); }
+	}
 
 	// ─── The large picture ───
 	// Players use it to recognise each other (UV, 5 Nov). A tap on the hero's
@@ -751,11 +911,13 @@
 		});
 	}
 
-	els.pic.addEventListener('click', openZoom);
+	// Your own picture opens its card (8 Dec); anybody else's is shown large
+	const onPic = () => { if (them && them.player.is_me) openPicture(); else openZoom(); };
+	els.pic.addEventListener('click', onPic);
 	els.pic.addEventListener('keydown', (e) => {
 		if (e.key !== 'Enter' && e.key !== ' ') return;
 		e.preventDefault();
-		openZoom();
+		onPic();
 	});
 
 	// ─── Not built yet, and the bar ───
@@ -830,31 +992,21 @@
 	// /players/ with nobody in the address. Each result only links to the
 	// profile. tdc_search_opponents already answers this: everyone with an
 	// account but you, at least two letters typed.
-	let findRun = 0;
-	async function findPlayers(term) {
-		const run = ++findRun;
-		TDC.status(els.findNote, '', '');
-		if (term.trim().length < 2) { els.findResults.replaceChildren(); return; }
-
-		const { data, error } = await TDC.busy(el('pp-find-dots'), supabaseClient.rpc('tdc_search_opponents', { p_query: term, p_limit: 20 }));
-		if (run !== findRun) return;   // a later keystroke has overtaken this one
-		if (error) { TDC.showSupabaseError(AREA, error, els.findNote); return; }
-
-		if (!data.length) TDC.status(els.findNote, 'Nobody by that name. Only players with an account can be found.', '');
-		els.findResults.replaceChildren(...data.map((p) => {
-			const row = node('a', 'pp-row');
-			row.href = '/players/?p=' + encodeURIComponent(p.id);
-			const names = node('span', 'pp-row-names');
-			names.append(node('span', 'pp-row-name', p.display_name));
-			if (p.full_name) {
-				const full = node('span', 'muted pp-row-sub');
-				full.append(TDC.fullName(p.full_name, p.surname));
-				names.append(full);
-			}
-			row.append(avatar(p.avatar_path, p.display_name, 'pp-row-pic'), names);
-			return row;
-		}));
+	// Since 8 Dec the search is the add box (TDCParts.addBox; new-ui.md §10 PL1).
+	const NOBODY = 'Nobody by that name. Only players with an account can be found.';
+	async function searchPlayers(term) {
+		const { data, error } = await supabaseClient.rpc('tdc_search_opponents', { p_query: term, p_limit: 20 });
+		if (error) throw error;
+		return data;
 	}
+	const found = (p) => ({ pic: faceOf(p.avatar_path, p.display_name), name: p.display_name, sub: p.full_name ? TDC.fullName(p.full_name, p.surname) : null, value: p.id });
+	const findBox = TDCParts.addBox({
+		id: 'pp-find-input', label: 'Search for a player', showLabel: false, placeholder: 'Search by name', none: NOBODY,
+		find: async (term) => (await searchPlayers(term)).map(found),
+		onPick: (id, b) => { TDC.busy(b, new Promise(() => {})); location.href = playerHref(id); },
+		onError: (e) => TDC.showSupabaseError(AREA, e, els.status)
+	});
+	els.findBox.append(findBox.el);
 
 	// ─── Compare any two players (UV, 28 Nov) ───
 	// A tap on the left card opens a search (the find page's, tdc_search_opponents:
@@ -862,51 +1014,26 @@
 	// left out; once someone else is on the left, a "Me" row brings you back. The
 	// one picked is read in full and takes the left half; the address keeps them
 	// (&vs=), so a reload or a shared link opens the same pair.
-	const pick = {
-		box: el('pp-c-pick'), input: el('pp-c-pick-input'), dots: el('pp-c-pick-dots'),
-		note: el('pp-c-pick-note'), results: el('pp-c-pick-results')
-	};
+	// Since 8 Dec the search is the add box (PL12).
+	const pick = { box: el('pp-c-pick') };
 	const leftCard = () => document.querySelector('.pp-c-who[data-side="mine"]');
-
-	function pickRow(id, avatarPath, name, sub) {
-		const row = node('button', 'pp-row');
-		row.type = 'button';
-		row.dataset.pick = id;
-		const names = node('span', 'pp-row-names');
-		names.append(node('span', 'pp-row-name', name));
-		if (sub) {
-			const s = node('span', 'muted pp-row-sub');
-			s.append(sub);
-			names.append(s);
-		}
-		row.append(avatar(avatarPath, name, 'pp-row-pic'), names);
-		return row;
-	}
 	// "Me" heads the list while someone else is on the left.
-	const meRows = () => (me && !mine.player.is_me ? [pickRow(me.id, me.avatar_path, 'Me', me.display_name)] : []);
+	const meRows = () => (me && !mine.player.is_me ? [{ pic: faceOf(me.avatar_path, me.display_name), name: 'Me', sub: me.display_name, value: me.id }] : []);
+	const pickBox = TDCParts.addBox({
+		id: 'pp-c-pick-input', label: 'Search for a player to compare', showLabel: false, placeholder: 'Compare someone else: search by name', none: NOBODY,
+		first: meRows,
+		find: async (term) => meRows().concat((await searchPlayers(term)).filter((p) => p.id !== them.player.player_id && p.id !== mine.player.player_id).map(found)),
+		onPick: (id) => setLeft(id),
+		onError: (e) => TDC.showSupabaseError(AREA, e, els.status)
+	});
+	pick.box.append(pickBox.el);
 
 	function openPick(open) {
 		pick.box.hidden = !open;
 		leftCard().setAttribute('aria-expanded', String(open));
 		if (!open) return;
-		pick.input.value = '';
-		TDC.status(pick.note, '', '');
-		pick.results.replaceChildren(...meRows());
-		pick.input.focus();
-	}
-
-	let pickRun = 0;
-	async function searchPick(term) {
-		const run = ++pickRun;
-		TDC.status(pick.note, '', '');
-		if (term.trim().length < 2) { pick.results.replaceChildren(...meRows()); return; }
-		const { data, error } = await TDC.busy(pick.dots, supabaseClient.rpc('tdc_search_opponents', { p_query: term, p_limit: 20 }));
-		if (run !== pickRun) return;   // a later keystroke has overtaken this one
-		if (error) { TDC.showSupabaseError(AREA, error, pick.note); return; }
-		const found = data.filter((p) => p.id !== them.player.player_id && p.id !== mine.player.player_id);
-		if (!found.length) TDC.status(pick.note, 'Nobody by that name. Only players with an account can be found.', '');
-		pick.results.replaceChildren(...meRows(), ...found.map((p) =>
-			pickRow(p.id, p.avatar_path, p.display_name, p.full_name ? TDC.fullName(p.full_name, p.surname) : null)));
+		pickBox.reset();
+		pickBox.input.focus();
 	}
 
 	// The player picked takes the left half; the page re-reads their profile.
@@ -933,8 +1060,6 @@
 	}
 
 	els.cmpTab.addEventListener('click', (e) => {
-		const row = e.target.closest('#pp-c-pick-results [data-pick]');
-		if (row) { setLeft(row.dataset.pick); return; }
 		if (e.target.closest('.pp-c-who[data-side="mine"]')) openPick(pick.box.hidden);
 	});
 	els.cmpTab.addEventListener('keydown', (e) => {
@@ -945,13 +1070,6 @@
 	document.addEventListener('pointerdown', (e) => {
 		if (!pick.box.hidden && !e.target.closest('#pp-c-pick, .pp-c-who[data-side="mine"]')) openPick(false);
 	});
-	let pickTimer = null;
-	pick.input.addEventListener('input', () => {
-		clearTimeout(pickTimer);
-		const term = pick.input.value;
-		pickTimer = setTimeout(() => searchPick(term), 250);
-	});
-
 	// ─── The feed (UV, 5 Nov) ───
 	// Matches being played and results from the players you follow, from
 	// tdc_my_feed. Every row opens its match to watch, or a league night's card.
@@ -1123,13 +1241,6 @@
 		}), () => 'You no longer follow ' + name + '.', { single: 'stop|' + b.dataset.stop, dots: b, leaves: true });
 	});
 
-	let findTimer = null;
-	els.findInput.addEventListener('input', () => {
-		clearTimeout(findTimer);
-		const term = els.findInput.value;
-		findTimer = setTimeout(() => findPlayers(term), 250);
-	});
-
 	// The short link once they have a first name and surname, else the long one
 	// (UV, 10 Nov). Your own page says why yours is long.
 	function wireShare() {
@@ -1162,6 +1273,20 @@
 	TDCLoader.hold((async () => {
 		const session = await TDC.requireSession(AREA);
 		if (!session) return;
+		// ?me: your own profile, its id put in the address so a reload and Share are as ever
+		const account = params.get('account');
+		if (!playerId && params.has('me')) {
+			const row = await TDC.getMyPlayer(AREA, session.user.id, els.status);
+			if (!row) return;
+			playerId = row.id;
+		}
+		if (params.has('me') || account !== null) {
+			const url = new URL(location.href);
+			url.searchParams.delete('me');
+			url.searchParams.delete('account');
+			if (playerId) url.searchParams.set('p', playerId);
+			history.replaceState(null, '', url);
+		}
 		if (!playerId) {
 			document.title = 'Players — The Dive Club';
 			els.find.hidden = false;
@@ -1209,6 +1334,13 @@
 		els.body.hidden = false;
 		fitName();   // measured once it is shown
 		if (them.player.is_me) wakeIcons(); else drawFollow();
+		if (them.player.is_me) {
+			// What you can change, shown once (in-place-editing.md §2), and what is asked of you
+			TDCParts.cueTaps([els.pic, els.names], 'profile');
+			askOwn();
+			// The old Account page's address lands here with a screen to open
+			if (account !== null) openAccount(account && account !== 'menu' ? account : undefined, els.more);
+		}
 		const sets = await leagueSets();
 		for (const v of views) renderTeams(v, sets);
 		if (mine) renderShared(sets);

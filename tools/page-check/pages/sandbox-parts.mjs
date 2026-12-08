@@ -15,7 +15,8 @@
 //   The range calendar: the days between shaded, a dot on each night, a night
 //     skipped and brought back (the strip following), the night of the week
 //     and every 2 weeks
-//   The hour bar: a closing dragged across midnight, the arrow keys, Closed, a
+//   The hour bar: a closing dragged across midnight, an opening dragged past
+//   the closing (the morning, 8 Dec), the arrow keys, Closed, a
 //     second stretch; the week strip, a day's bar on a card and kept on Save
 //   The podium; the four trees (Breaks, Timing, Approval, Lineups) and Who
 //     meets whom; the person screen's three sections; the message pill
@@ -339,14 +340,19 @@ export default {
 			if (Math.abs(f.width - track.width * 24 / 48) > 1.5) return 'the green does not run from 14:00 to 02:00';
 			const mid00 = track.left + track.width / 2;
 			return f.left < mid00 && f.right > mid00 ? null : 'the stretch does not cross midnight';`), shot: shot('hours') },
-		{ name: 'hour bar: held at its ends and at half an hour; the arrow keys', eval: js(`
+		// The bar is a ring since 8 Dec (a venue's morning opening): the far end is
+		// noon, and an opening dragged past the closing is the morning of the same
+		// day, drawn at the bar's far end and carrying on from its near end.
+		{ name: 'hour bar: an opening dragged past the closing is the morning; held at the far end; the arrow keys', eval: js(`
 			const h = $('#mg-part-hours .mg-part-group + .mg-part-group .mg-hours'), track = $('.mg-hours-track', h).getBoundingClientRect();
 			const at = (step) => ({ x: track.left + track.width * step / 48, y: track.top });
+			down($('.mg-hours-handle.is-from', h)); move(at(44)); up(at(44)); await sleep(30);
+			if (said('hours') !== 'A day: 10:00 to 02:00.') return 'the opening past the closing: ' + said('hours');
+			if ($$('.mg-hours-fill', h).length !== 2) return 'a morning opening is not drawn at both ends of the bar';
+			down($('.mg-hours-handle.is-from', h)); move(at(4)); up(at(4)); await sleep(30);
+			if (said('hours') !== 'A day: 14:00 to 02:00.' || $$('.mg-hours-fill', h).length !== 1) return 'the opening back to the afternoon: ' + said('hours');
 			down($('.mg-hours-handle.is-to', h)); move(at(60)); up(at(60)); await sleep(30);
 			if ($('.mg-hours-handle.is-to .mg-hours-label', h).textContent !== '12:00') return 'the closing went past noon';
-			down($('.mg-hours-handle.is-from', h)); move(at(60)); up(at(60)); await sleep(30);
-			if ($('.mg-hours-handle.is-from .mg-hours-label', h).textContent !== '11:30') return 'a stretch can be shorter than half an hour';
-			down($('.mg-hours-handle.is-from', h)); move(at(4)); up(at(4)); await sleep(30);
 			const to = $('.mg-hours-handle.is-to', h);
 			to.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); await sleep(20);
 			return $('.mg-hours-handle.is-to', h).getAttribute('aria-valuetext') === '11:30' && said('hours') === 'A day: 14:00 to 11:30.' ? null : 'the arrow key: ' + said('hours');`) },

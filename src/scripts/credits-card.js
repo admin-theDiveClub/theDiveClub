@@ -18,6 +18,13 @@
 // tdc:credits-changed, so whatever shows a balance or a request reads again. The prices and the sums are the database's
 // (migration 20261124112328): the page only previews them, and the code step
 // shows what the request was saved with.
+// Pricing, for the venue's owner or an admin (8 Dec; docs/design/new-ui.md §6):
+// a Pricing button under the amount turns the card to a fourth screen: what a
+// credit costs in rand, the discount steps as ticks dragged along the slider
+// (each with its percent, a cross to take it off, + to add one), and the
+// slider's own range. Kept on Save by tdc_set_credit_prices, which checks all
+// of it again and refuses in words; the card then reads the prices again and
+// goes back to the amount. The pricing half of /staff/credits/ until then.
 // Styles: stylesheets/credits-card.css; tokens --cc-* in variables.css.
 
 const TDCCredits = (() => {
@@ -34,6 +41,8 @@ const TDCCredits = (() => {
 	let topUp = null;      // the request on the code step
 	let pollTimer = null;
 	let opening = 0;       // only the latest open draws
+	let roles = null;      // the venues I work at and as what, read once a visit (who may set the prices)
+	let draft = null;      // the pricing being changed: { tiers: [{ at, pct }] }, the rest in its boxes
 
 	// ─── Small builders ───
 	function el(tag, cls, text) {
@@ -157,7 +166,12 @@ const TDCCredits = (() => {
 			return c;
 		};
 		ways.append(chip(ICON.card, 'Card'), chip(ICON.eft, 'Instant EFT'), chip(ICON.club, 'At the club', true));
-		amountStep.append(amountBox, slider, sum, toPay, ways);
+		// For the venue's owner or an admin: the prices themselves (openPricing)
+		const pricing = el('button', 'btn btn-secondary btn-sm cc-pricing-open', 'Pricing');
+		pricing.type = 'button';
+		pricing.dataset.noDots = '';
+		pricing.hidden = true;
+		amountStep.append(amountBox, slider, sum, toPay, ways, pricing);
 
 		// 2. Checkout
 		const payStep = el('section');
@@ -193,12 +207,47 @@ const TDCCredits = (() => {
 		done.type = 'button';
 		codeStep.append(codeSaid, qr, code, state, untilLine, again, done);
 
+		// 4. Pricing (owners and admins): rand per credit, the discount steps on the slider, its range
+		const priceStep = el('section', 'cc-pricing');
+		const numBox = (label, id, attrs) => {
+			const f = el('div', 'field');
+			const l = el('label', null, label);
+			const i = el('input');
+			i.type = 'number';
+			i.id = id;
+			l.htmlFor = id;
+			i.dataset.control = 'none';   // plain boxes: a stepper's arrows leave no room for "1000"
+			for (const [k, v] of Object.entries(attrs)) i.setAttribute(k, v);
+			f.append(l, i);
+			return [f, i];
+		};
+		const [randField, pRand] = numBox('Rand per credit', 'cc-p-rand', { min: '0.01', step: '0.01', inputmode: 'decimal' });
+		const pSlider = el('div', 'cc-slider cc-p-slider');
+		const pTrack = el('div', 'cc-ticks cc-p-track');
+		const pEnds = el('div', 'cc-p-ends');
+		pSlider.append(el('div', 'cc-p-groove'), pTrack, pEnds);
+		const pTiers = el('div', 'cc-p-tiers');
+		const pAdd = el('button', 'btn btn-secondary btn-sm cc-p-add', 'Add a discount step');
+		pAdd.type = 'button';
+		pAdd.dataset.noDots = '';
+		const pRange = el('div', 'cc-p-range');
+		const [minField, pMin] = numBox('Fewest', 'cc-p-min', { min: '1', step: '1', inputmode: 'numeric' });
+		const [maxField, pMax] = numBox('Most', 'cc-p-max', { min: '1', step: '1', inputmode: 'numeric' });
+		const [stepField, pStep] = numBox('In steps of', 'cc-p-step', { min: '1', step: '1', inputmode: 'numeric' });
+		pRange.append(minField, maxField, stepField);
+		const pSave = el('button', 'btn btn-primary cc-p-save', 'Save');
+		pSave.type = 'button';
+		priceStep.append(randField, el('h3', 'cc-label', 'Discount steps'), pSlider, pTiers, pAdd,
+			el('h3', 'cc-label', 'Credits on the slider'), pRange, pSave);
+		priceStep.hidden = true;
+
 		const status = el('div', 'status');
-		dlg.append(head, venueField, amountStep, payStep, codeStep, status);
+		dlg.append(head, venueField, amountStep, payStep, codeStep, priceStep, status);
 		document.body.appendChild(dlg);
 
-		els = { back, title, close, venueField, venueSel, amountStep, amount, range, ticks, save, price, toPay,
-			payStep, lines, whoPic, whoName, whoMail, getCode, codeStep, codeSaid, qr, code, state, untilLine, again, done, status };
+		els = { back, title, close, venueField, venueSel, amountStep, amount, range, ticks, save, price, toPay, pricing,
+			payStep, lines, whoPic, whoName, whoMail, getCode, codeStep, codeSaid, qr, code, state, untilLine, again, done, status,
+			priceStep, pRand, pTrack, pEnds, pTiers, pAdd, pMin, pMax, pStep, pSave };
 
 		close.addEventListener('click', shut);
 		done.addEventListener('click', shut);
@@ -224,23 +273,28 @@ const TDCCredits = (() => {
 		});
 		getCode.addEventListener('click', startTopUp);
 		again.addEventListener('click', () => showStep('amount'));
+		pricing.addEventListener('click', openPricing);
+		pAdd.addEventListener('click', addTier);
+		pSave.addEventListener('click', savePricing);
+		for (const box of [pMin, pMax, pStep]) box.addEventListener('input', () => drawPricing());
 	}
 
 	// The new step slides in, from the right going on, from the left going back, and the card
 	// grows or shrinks to it (UV, 25 Nov; TDC.cardTurn). The slide is measured once whoever
 	// called this has filled the step in (showCode fills the code after), so a microtask on.
 	function showStep(step) {
-		const steps = [els.amountStep, els.payStep, els.codeStep];
+		const steps = [els.amountStep, els.payStep, els.codeStep, els.priceStep];
 		const old = steps.find((s) => !s.hidden) || null;
-		const now = steps[['amount', 'pay', 'code'].indexOf(step)];
+		const now = steps[['amount', 'pay', 'code', 'price'].indexOf(step)];
 		const turn = TDC.cardTurn(dlg, old);
 		const across = dlg.open ? Math.sign(steps.indexOf(now) - steps.indexOf(old)) : 0;   // opening: it rises, nothing slides
 		els.amountStep.hidden = step !== 'amount';
 		els.payStep.hidden = step !== 'pay';
 		els.codeStep.hidden = step !== 'code';
-		els.back.hidden = step !== 'pay';
+		els.priceStep.hidden = step !== 'price';
+		els.back.hidden = step !== 'pay' && step !== 'price';
 		els.venueField.hidden = step !== 'amount' || venues.length < 2;
-		els.title.textContent = step === 'amount' ? 'Add credits' : step === 'pay' ? 'Checkout' : 'Pay at the club';
+		els.title.textContent = step === 'amount' ? 'Add credits' : step === 'pay' ? 'Checkout' : step === 'price' ? 'Pricing' : 'Pay at the club';
 		TDC.status(els.status, '', '');
 		if (step !== 'code') stopPoll();
 		queueMicrotask(() => turn(now, across));
@@ -285,6 +339,154 @@ const TDCCredits = (() => {
 			return tick;
 		});
 		els.ticks.replaceChildren(...rows);
+	}
+
+	// ─── Pricing (the venue's owner or an admin) ───
+	const mayPrice = () => !!(roles && roles.some((r) => r.venue_id === venueId && (r.role === 'owner' || r.role === 'admin')));
+	// The slider's range as its three boxes stand, or null while they make no slider
+	function draftRange() {
+		const [min, max, step] = [els.pMin, els.pMax, els.pStep].map((b) => parseInt(b.value, 10));
+		return [min, max, step].every(Number.isInteger) && step > 0 && max > min ? { min, max, step } : null;
+	}
+	const snap = (r, n) => Math.min(r.max, Math.max(r.min, Math.round((n - r.min) / r.step) * r.step + r.min));
+
+	function openPricing() {
+		if (!prices || !mayPrice()) return;
+		draft = { tiers: (prices.tiers || []).map((t) => ({ at: t.at, pct: t.pct })) };
+		els.pRand.value = (prices.cents_per_credit / 100).toFixed(2);
+		els.pMin.value = String(prices.min_credits);
+		els.pMax.value = String(prices.max_credits);
+		els.pStep.value = String(prices.step_credits);
+		drawPricing();
+		showStep('price');
+	}
+
+	// A discount step's tick on the slider: dragged along it (the arrow keys move it a step)
+	function tierHandle(t, r) {
+		const h = el('button', 'cc-tick cc-p-handle');
+		h.type = 'button';
+		h.dataset.noDots = '';
+		h.dataset.pull = 'off';
+		h.setAttribute('role', 'slider');
+		h.setAttribute('aria-valuemin', String(r.min));
+		h.setAttribute('aria-valuemax', String(r.max));
+		t.place = () => {
+			const at = Math.min(r.max, Math.max(r.min, t.at));
+			h.style.left = ((at - r.min) / (r.max - r.min)) * 100 + '%';
+			h.replaceChildren(el('b', null, (Number.isInteger(t.pct) ? t.pct : '?') + '% off'), String(t.at));
+			h.setAttribute('aria-label', 'Discount step, from ' + t.at + ' credits. Drag it along the slider');
+			h.setAttribute('aria-valuenow', String(t.at));
+			if (t.said) t.said.textContent = 'From ' + t.at;
+		};
+		t.place();
+		t.handle = h;
+		h.addEventListener('pointerdown', (e) => {
+			if (e.button > 0) return;
+			e.preventDefault();
+			h.classList.add('is-dragging');
+			const move = (ev) => {
+				if (ev.pointerId !== e.pointerId) return;
+				const box = els.pTrack.getBoundingClientRect();
+				t.at = snap(r, r.min + ((ev.clientX - box.left) / box.width) * (r.max - r.min));
+				t.place();
+			};
+			const done = (ev) => {
+				if (ev.pointerId !== e.pointerId) return;
+				window.removeEventListener('pointermove', move);
+				window.removeEventListener('pointerup', done);
+				window.removeEventListener('pointercancel', done);
+				drawPricing();
+			};
+			window.addEventListener('pointermove', move);
+			window.addEventListener('pointerup', done);
+			window.addEventListener('pointercancel', done);
+		});
+		h.addEventListener('keydown', (e) => {
+			const by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+			if (by == null) return;
+			e.preventDefault();
+			t.at = snap(r, t.at + by * r.step);
+			drawPricing();
+			if (t.handle) t.handle.focus({ preventScroll: true });
+		});
+		return h;
+	}
+
+	// A discount step's row under the slider: where it starts, its percent, a cross
+	function tierRow(t) {
+		const row = el('div', 'cc-p-tier');
+		t.said = el('span', 'cc-p-from', 'From ' + t.at);
+		const pct = el('input');
+		pct.type = 'number';
+		pct.inputMode = 'numeric';
+		pct.min = '1';
+		pct.max = '90';
+		pct.step = '1';
+		pct.dataset.control = 'none';
+		pct.value = Number.isInteger(t.pct) ? String(t.pct) : '';
+		pct.setAttribute('aria-label', 'Percent off');
+		pct.addEventListener('input', () => {
+			const n = parseInt(pct.value, 10);
+			t.pct = Number.isInteger(n) ? n : null;
+			if (t.place) t.place();
+		});
+		const cross = el('button', 'cc-icon cc-p-cross');
+		cross.type = 'button';
+		cross.dataset.noDots = '';
+		cross.setAttribute('aria-label', 'Take this discount step off');
+		cross.append(icon(ICON.close));
+		cross.addEventListener('click', () => {
+			draft.tiers = draft.tiers.filter((x) => x !== t);
+			TDC.cardResize(dlg, drawPricing);
+		});
+		row.append(t.said, el('span', 'cc-p-unit', 'credits'), pct, el('span', 'cc-p-unit', '% off'), cross);
+		return row;
+	}
+
+	function drawPricing() {
+		const r = draftRange();
+		draft.tiers.sort((a, b) => a.at - b.at);
+		for (const t of draft.tiers) { t.place = null; t.handle = null; }
+		els.pTiers.replaceChildren(...draft.tiers.map(tierRow));
+		els.pTrack.replaceChildren(...(r ? draft.tiers.map((t) => tierHandle(t, r)) : []));
+		els.pEnds.replaceChildren(el('span', null, r ? String(r.min) : ''), el('span', null, r ? String(r.max) : ''));
+	}
+
+	// A new step: halfway from the last one to the slider's end, five percent more
+	function addTier() {
+		const r = draftRange();
+		if (!r) { TDC.status(els.status, 'Fill in the fewest and most credits and the step first.', 'error'); return; }
+		TDC.status(els.status, '', '');
+		const last = draft.tiers[draft.tiers.length - 1];
+		draft.tiers.push({ at: snap(r, ((last ? last.at : r.min) + r.max) / 2), pct: Math.min(90, (last && Number.isInteger(last.pct) ? last.pct : 0) + 5) });
+		TDC.cardResize(dlg, drawPricing);
+	}
+
+	async function savePricing() {
+		const cents = Math.round(parseFloat(els.pRand.value) * 100);
+		const ints = [els.pMin, els.pMax, els.pStep].map((b) => parseInt(b.value, 10));
+		if (!Number.isFinite(cents) || cents < 1) { TDC.status(els.status, 'Enter what one credit costs, at least 1 cent.', 'error'); return; }
+		if (!ints.every(Number.isInteger)) { TDC.status(els.status, 'Fill in the fewest and most credits and the step.', 'error'); return; }
+		if (draft.tiers.some((t) => !Number.isInteger(t.pct))) { TDC.status(els.status, 'Each discount step needs a percent, or take it off.', 'error'); return; }
+		const tiers = draft.tiers.map((t) => ({ at: t.at, pct: t.pct })).sort((a, b) => a.at - b.at);
+		els.pSave.disabled = true;
+		TDC.status(els.status, '', '');
+		try {
+			const { error } = await TDC.busy(els.pSave, supabaseClient.rpc('tdc_set_credit_prices', {
+				p_venue_id: venueId, p_cents_per_credit: cents, p_min_credits: ints[0], p_max_credits: ints[1], p_step_credits: ints[2], p_tiers: tiers
+			}), els.status);
+			if (error) { TDC.showSupabaseError(AREA, error, els.status); return; }
+			// Read again from the database (the card's own prices), then back to the amount
+			const got = await TDC.busy(els.pSave, supabaseClient.rpc('tdc_credit_prices', { p_venue_id: venueId }), els.status);
+			if (got.error) { TDC.showSupabaseError(AREA, got.error, els.status); return; }
+			usePrices(got.data);
+			showStep('amount');
+			window.dispatchEvent(new CustomEvent('tdc:prices-changed'));
+		} catch (err) {
+			TDC.error(AREA, 'unexpected problem saving the pricing.', err, els.status);
+		} finally {
+			els.pSave.disabled = false;
+		}
 	}
 
 	// ─── 2. Checkout ───
@@ -556,13 +758,18 @@ const TDCCredits = (() => {
 			els.toPay.disabled = true;
 			return false;
 		}
+		usePrices(data);
+		return true;
+	}
+	// The venue's prices, as the database gave them: the amount's range and where it starts
+	function usePrices(data) {
 		prices = data;
 		els.amount.min = els.range.min = String(prices.min_credits);
 		els.amount.max = els.range.max = String(prices.max_credits);
 		els.amount.step = els.range.step = String(prices.step_credits);
 		// Start on a round amount near the middle of the low end: 100 on 10 to 1,000.
 		setAmount(onSlider(Math.min(prices.max_credits, Math.max(prices.min_credits, 100))));
-		return true;
+		els.pricing.hidden = !mayPrice();
 	}
 
 	async function open(opts = {}) {
@@ -573,6 +780,7 @@ const TDCCredits = (() => {
 		els.toPay.disabled = true;   // until the price has arrived
 		els.price.textContent = '';
 		els.save.textContent = '';
+		els.pricing.hidden = true;
 		showStep(opts.topUp ? 'code' : 'amount');
 		TDC.cardOpen(dlg);
 
@@ -590,11 +798,15 @@ const TDCCredits = (() => {
 
 		const work = Promise.all([
 			supabaseClient.from('tbl_venues').select('id, name').eq('active', true).eq('sells_credits', true).order('name'),
-			me ? Promise.resolve(me) : TDC.getMyPlayer(AREA, session.user.id, els.status)
+			me ? Promise.resolve(me) : TDC.getMyPlayer(AREA, session.user.id, els.status),
+			roles ? Promise.resolve({ data: roles }) : supabaseClient.from('tbl_venue_staff').select('venue_id, role').eq('user_id', session.user.id)
 		]);
-		const [ven, player] = await TDC.busy(els.amountStep, work, els.status);
+		const [ven, player, staff] = await TDC.busy(els.amountStep, work, els.status);
 		if (mine !== opening) return;
 		me = player || me;
+		// Who may set the prices: failing to find out leaves the button off, and says so
+		if (staff.error) TDC.error(AREA, 'could not check whether you set the prices here.', staff.error, els.status);
+		else roles = staff.data || [];
 		if (ven.error) {
 			TDC.error(AREA, 'could not load the venues that sell credits.', ven.error, els.status);
 			return;

@@ -262,3 +262,40 @@ body:has(.shop-cartbar:not([hidden])) main { padding-bottom: calc(var(--shop-bar
 	border-radius: var(--radius-lg);
 	box-shadow: var(--nm-sunken-small);
 }
+
+/* ---------- For the venue's owner or an admin (8 Dec; shop.js) ---------- */
+/* A category in a box with its handle; the + after the last */
+.shop-cat-box { position: relative; display: flex; min-width: 0; }
+.shop-cat-box.is-dragging { z-index: 3; opacity: 0.9; }
+.shop-cat-box.is-drop > .shop-cat { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+@media (max-width: 39.99rem) {
+	.shop-cats.is-owner > .shop-cat-box:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+	.shop-cats.is-owner > .shop-cat-box:first-child:nth-last-child(odd) .shop-cat-pic { aspect-ratio: var(--shop-lead-ratio); }
+	.tdc-card .shop-cats.is-owner > button.shop-cat-add:first-child { grid-column: auto; }
+}
+.tdc-card button.shop-cat-handle,
+.tdc-card button.shop-cat-handle:active {
+	position: absolute; top: var(--space-2); left: var(--space-2);
+	display: grid; place-items: center; width: 2.25rem; height: 2.25rem; min-height: 0; margin: 0; padding: 0;
+	border: 0; border-radius: var(--radius-round); background: var(--bg-base); box-shadow: var(--nm-raised-small);
+	color: var(--text-muted); cursor: grab; touch-action: none;
+}
+.tdc-card button.shop-cat-handle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.shop-cat-handle svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
+.tdc-card button.shop-cat.shop-cat-add { align-items: center; justify-content: center; min-height: 8rem; border: 1.5px dashed var(--text-muted); box-shadow: none; text-align: center; color: var(--text-muted); }
+.shop-cat-plus { display: grid; place-items: center; color: var(--color-primary); }
+.shop-cat-plus svg { width: 2rem; height: 2rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+/* A product out of the shop, on its category's list */
+.shop-item.is-off .shop-name { color: var(--text-muted); }
+.shop-item.is-off .shop-pic { opacity: 0.5; }
+.shop-item.is-off .shop-collect { color: var(--color-warning); }
+.shop-none { margin: var(--space-3) var(--space-1); }
+/* The Owner section on a sheet: rows that open their card, a switch, a delete */
+.shop-owner { margin-top: var(--space-5); }
+.shop-owner .mg-add-head { margin: 0 var(--space-1) var(--space-2); }
+.shop-owner-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-1); border-top: 1px solid var(--border-color); }
+.shop-owner-switch label { margin: 0; }
+.cc .shop-owner-delete { display: block; width: auto; margin: var(--space-4) auto 0; }
+/* The picture on its card */
+.shop-pic.shop-card-pic { width: 9rem; height: 9rem; margin: 0 auto; }
+.shop-pic.shop-card-pic .shop-pic-none { font-size: 2.5rem; }

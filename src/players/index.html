@@ -4,11 +4,15 @@ title: Player
 description: "A player's profile: form, stats, leagues and teams, and how you match up."
 extraStyles:
   - /stylesheets/league.css
+  - /stylesheets/parts.css
   - /stylesheets/player.css
   - /stylesheets/player-star.css
 extraScripts:
   - /scripts/match-settings.js
   - /scripts/player-star.js
+  - /scripts/parts/common.js
+  - /scripts/parts/card.js
+  - /scripts/parts/squares.js
   - /scripts/player.js
 ---
 {% comment %}
@@ -16,9 +20,15 @@ extraScripts:
 	a league's season page or its standings. Built 5 Nov from UV's combined
 	design (artboard D on the "Player Profile Designs" canvas): the hero, then
 	a toggle between Compare (opens first for another player, UV 20 Nov) and the player's Profile (Head to head was removed 20 Nov); formerly Profile, Head to head and
-	Compare (your stats against theirs). Your own profile shows no toggle;
-	your account settings stay on /accounts/profile/. No bar above the hero
-	(UV, 5 Nov): Share and More are ring icons beside Challenge and Follow.
+	Compare (your stats against theirs). Your own profile shows no toggle.
+	No bar above the hero (UV, 5 Nov): Share and More are ring icons beside
+	Challenge and Follow.
+
+	Since 8 Dec (docs/design/new-ui.md §6) its owner changes it in place (the
+	picture and the names each open a card) and the private half of the old
+	Account page is the Account card (scripts/account-card.js), opened by More
+	and the verified mark on your own profile; About is the Details card, from
+	the hero's empty space; the shared parts draw the rest (parts.css).
 
 	Every number is counted by scripts/player.js from tdc_player_profile
 	(migration 20261105044302). Signed in only (UV, 5 Nov).
@@ -37,13 +47,8 @@ extraScripts:
 
 	<section id="pp-find" hidden>
 		<h1>Players</h1>
-		<label for="pp-find-input" class="pp-sr">Search for a player</label>
-		<div class="pp-find-field">
-			<input type="search" id="pp-find-input" autocomplete="off" placeholder="Search by name">
-			<span class="pp-find-dots" id="pp-find-dots" aria-hidden="true"></span>
-		</div>
-		<p id="pp-find-note" class="status" role="status"></p>
-		<div id="pp-find-results" class="pp-find-results"></div>
+		<!-- The add box (8 Dec; player.js, TDCParts.addBox): each result opens the profile. -->
+		<div id="pp-find-box"></div>
 
 		<!-- What the players you follow are playing and have played (UV, 5 Nov).
 		     Shown once you follow somebody; live while the page is open. -->
@@ -87,10 +92,12 @@ extraScripts:
 				<button type="button" class="pp-icon pp-icon-primary" data-icon="cue" data-others data-unbuilt="Challenge" title="Challenge" aria-label="Challenge"></button>
 				<button type="button" class="pp-icon" id="pp-follow" data-icon="follow" data-others title="Follow" aria-label="Follow" aria-pressed="false"></button>
 				<button type="button" class="pp-icon" id="pp-share" data-icon="share" title="Share profile" aria-label="Share profile"></button>
-				<button type="button" class="pp-icon" data-icon="more" data-unbuilt="More options" title="More options" aria-label="More options"></button>
+				<button type="button" class="pp-icon" id="pp-more" data-icon="more" data-unbuilt="More options" title="More options" aria-label="More options"></button>
 			</div>
 			<p class="status" data-note role="status"></p>
-			<p class="muted pp-link-note" id="pp-link-note" hidden>Your short link needs your full first name and surname. <a href="/accounts/profile/">Add them to your account</a>.</p>
+			<p class="muted pp-link-note" id="pp-link-note" hidden>Your short link needs your full first name and surname. Tap your name to add them.</p>
+			<!-- What is asked of you, on your own profile (8 Dec; player.js askOwn): "Is this you?" and an earlier record, on the message pill. -->
+			<div class="pp-msg" id="pp-msg"></div>
 		</header>
 
 		<!-- One sunken pill (UV, 19 Nov): the tabs along its top, the chosen tab's content inside it. -->
@@ -117,7 +124,7 @@ extraScripts:
 
 			<section class="pp-section">
 				<h2>Form</h2>
-				<p class="muted pp-sub">Last 10 frames · newest at the foot · yellow ring: broke</p>
+				<p class="muted pp-sub">Last 10 frames · newest on the right · yellow line: broke</p>
 				<div class="pp-form" data-part="form"></div>
 				<p class="pp-streak" data-part="streak"></p>
 			</section>
@@ -128,21 +135,12 @@ extraScripts:
 			     (migration 20261105064410); only finished matches are counted. -->
 			<section class="pp-section">
 				<h2>Matches</h2>
-				<div class="cp-views pp-mtabs" role="group" aria-label="Show matches">
-					<button type="button" class="cp-view" data-mfilter="all" aria-pressed="true">All Matches</button>
-					<button type="button" class="cp-view" data-mfilter="league" aria-pressed="false">Leagues</button>
-					<button type="button" class="cp-view" data-mfilter="tournament" aria-pressed="false">Tournaments</button>
-					<button type="button" class="cp-view" data-mfilter="singles" aria-pressed="false">Singles</button>
-				</div>
+				<!-- One switch of four stops (8 Dec; player.js FILTER_STOPS, TDCParts.stops). -->
+				<div class="pp-mtabs"></div>
 				<div class="pp-head pp-head-solo"><input type="number" id="pp-page-matches" data-part="page-matches" data-stepper="across" min="1" max="1" value="1" aria-label="Matches: page"></div>
 				<div data-part="matches"></div>
 			</section>
-
-			<section class="pp-section">
-				<h2 id="pp-about-title">About</h2>
-				<dl class="pp-about" id="pp-about"></dl>
-				<p class="status" data-note role="status"></p>
-			</section>
+			<!-- About is the Details card since 8 Dec (player.js openDetails): a tap on the hero's empty space. -->
 		</div>
 
 		<!-- Compare (UV, 5 Nov): the two profiles side by side, you on the left,
@@ -157,16 +155,9 @@ extraScripts:
 				<div class="pp-c-who" data-side="mine"></div>
 				<div class="pp-c-who" data-side="them"></div>
 				<!-- Compare any two players (UV, 28 Nov): a tap on the left card opens this
-				     search, and the player picked takes the left half. player.js pickLeft. -->
-				<div class="pp-c-pick" id="pp-c-pick" hidden>
-					<label for="pp-c-pick-input" class="pp-sr">Search for a player to compare</label>
-					<div class="pp-find-field">
-						<input type="search" id="pp-c-pick-input" autocomplete="off" placeholder="Compare someone else: search by name">
-						<span class="pp-find-dots" id="pp-c-pick-dots" aria-hidden="true"></span>
-					</div>
-					<p id="pp-c-pick-note" class="status" role="status"></p>
-					<div id="pp-c-pick-results" class="pp-find-results"></div>
-				</div>
+				     search, the add box since 8 Dec, and the player picked takes the left
+				     half. player.js pickBox, setLeft. -->
+				<div class="pp-c-pick" id="pp-c-pick" hidden></div>
 			</div>
 			<div class="pp-c-body">
 				<!-- The player star: one across both halves, you green and them blue (UV, 19 Nov),
@@ -181,9 +172,10 @@ extraScripts:
 				<div class="pp-list" data-side="them" data-part="teams"></div>
 
 				<h2 class="pp-c-h">Form</h2>
-				<p class="muted pp-sub pp-c-wide">Last 10 frames · newest at the foot · yellow ring: broke</p>
-				<div class="pp-form pp-form-down" data-side="mine" data-part="form"></div>
-				<div class="pp-form pp-form-down" data-side="them" data-part="form"></div>
+				<p class="muted pp-sub pp-c-wide">Last 10 frames · newest on the right · yellow line: broke</p>
+				<!-- Two rows of squares, yours over theirs (8 Dec). -->
+				<div class="pp-form pp-c-wide" data-side="mine" data-part="form"></div>
+				<div class="pp-form pp-c-wide" data-side="them" data-part="form"></div>
 				<!-- One streak row across both halves (UV, 28 Nov): "Streak" in the middle, each
 				     player's number on their own side, "–" for one with no frames. player.js
 				     renderCompareStreak. Two cells had slid out of place when one was empty. -->
@@ -191,12 +183,7 @@ extraScripts:
 
 				<!-- Matches: one tab row for both halves (UV, 20 Nov), each half its own page and list. -->
 				<h2 class="pp-c-h">Matches</h2>
-				<div class="cp-views pp-mtabs pp-c-wide" role="group" aria-label="Show matches">
-					<button type="button" class="cp-view" data-mfilter="all" aria-pressed="true">All Matches</button>
-					<button type="button" class="cp-view" data-mfilter="league" aria-pressed="false">Leagues</button>
-					<button type="button" class="cp-view" data-mfilter="tournament" aria-pressed="false">Tournaments</button>
-					<button type="button" class="cp-view" data-mfilter="singles" aria-pressed="false">Singles</button>
-				</div>
+				<div class="pp-mtabs pp-c-wide"></div>
 				<div data-side="mine">
 					<div class="pp-head pp-head-solo"><input type="number" data-part="page-matches" data-stepper="across" min="1" max="1" value="1" aria-label="Your matches: page"></div>
 					<div data-part="matches"></div>

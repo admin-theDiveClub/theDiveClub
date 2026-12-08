@@ -1,0 +1,588 @@
+// The Account card (docs/design/new-ui.md §6, "Account"; in-place-editing.md §2,
+// "Account card"; 8 Dec): the private half of the old Account page
+// (/accounts/profile/), on a pop-up card over any page. The public half (the
+// picture and the names) is edited on the player's own profile (player.js).
+//
+//   TDCAccount.open()          the card at its list of screens
+//   TDCAccount.open('id')      straight to one: signin · password · devices ·
+//                              notifications · id · credits · redeem
+//
+// Opened by the profile menu's banner (nav.js), by "More options" and the
+// verified mark on your own profile (player.js), and by the old address, which
+// forwards to your profile with the card open (accounts/profile/index.html).
+// Signed out, the sign-in card opens instead.
+//
+// Every screen is the old page's section, its reads and writes unchanged
+// (profile.js, profile-devices.js and push.js, which this file replaces):
+//   Sign-in and email      the email and how you sign in; a new email (Save)
+//   Password               current, new, again; the emailed code when asked
+//   Where you're signed in tdc_my_sessions: a row a device, a cross signs it
+//                          out; Sign out everywhere else; Log out (this device)
+//   Notifications          this device on, a test; a switch a category; the
+//                          shop's emails, a switch each
+//   ID                     your document, masked, and who verified it; with
+//                          none, one is added: the document as choice buttons,
+//                          a passport's country by search (Save)
+//   Credits and orders     your balance a venue, requests waiting for payment,
+//                          your orders; a tap opens the Add credits card or
+//                          the order card
+//   Redeem a code          the venue when there are several, the code, Redeem
+// Definitions keep on Save; switches, sign-outs and a redeemed code at once.
+//
+// On every page (layout.html), after tdc.js, ring-status.js and
+// credits-card.js. The card itself is the shared one (parts/card.js) with the
+// shared helpers (parts/common.js) and their styles (parts.css): a page that
+// does not load them gets them here the first time the card opens, so no other
+// page pays for them. The order card (shop-order.js) the same, when an order
+// is opened.
+
+const TDCAccount = (() => {
+	'use strict';
+	const AREA = 'Account';
+	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+	let user = null, player = null, showing = null;   // showing: the screen up now, so a change elsewhere reads it again
+
+	// ─── What the card is built from, fetched once when a page has not got it ───
+	const stamp = () => { const s = document.querySelector('script[src*="/scripts/tdc.js"]'); return s ? new URL(s.src).search : ''; };
+	const loading = {};
+	function script(path, here) {
+		if (here()) return Promise.resolve();
+		if (!loading[path]) {
+			loading[path] = new Promise((done, fail) => {
+				const s = document.createElement('script');
+				s.src = path + stamp();
+				s.onload = () => done();
+				s.onerror = () => { delete loading[path]; fail(new Error(path + ' could not be loaded.')); };
+				document.head.append(s);
+			});
+		}
+		return loading[path];
+	}
+	function style(path) {
+		if (document.querySelector('link[rel="stylesheet"][href*="' + path + '"]')) return;
+		const l = document.createElement('link');
+		l.rel = 'stylesheet';
+		l.href = path + stamp();
+		document.head.append(l);
+	}
+	async function ready() {
+		style('/stylesheets/parts.css');
+		await script('/scripts/parts/common.js', () => typeof TDCParts !== 'undefined');
+		await script('/scripts/parts/card.js', () => typeof TDCCard !== 'undefined');
+	}
+	async function orderCard() {
+		style('/stylesheets/shop-order.css');
+		await script('/scripts/shop-order.js', () => typeof TDCOrder !== 'undefined');
+	}
+
+	const status = () => TDCCard.els.status;
+	const say = (words, kind) => TDC.status(status(), words, kind || '');
+	// What a screen holds is put in with the card's height following
+	const fill = (box, ...parts) => TDC.cardResize(TDCCard.dlg, () => box.replaceChildren(...parts.filter(Boolean)));
+	const credits = (n) => n + (n === 1 ? ' credit' : ' credits');
+	const rand = (cents) => 'R' + (cents / 100).toFixed(cents % 100 ? 2 : 0);
+
+	// ─── The card and its screens ───
+	const SCREENS = {
+		signin: ['Sign-in and email', signInScreen],
+		password: ['Password', passwordScreen],
+		devices: ['Where you’re signed in', devicesScreen],
+		notifications: ['Notifications', notificationsScreen],
+		id: ['ID', idScreen],
+		credits: ['Credits and orders', creditsScreen],
+		redeem: ['Redeem a code', redeemScreen]
+	};
+	const providers = () => (user.app_metadata && user.app_metadata.providers) || [];
+
+	function menu() {
+		const page = node('div', 'mg-account');
+		const rows = node('div', 'mg-account-rows');
+		const row = (key, now) => TDCParts.openRow(SCREENS[key][0], now, (b) => go(key, b), key);
+		rows.append(...[
+			row('signin', user.email || ''),
+			providers().includes('email') ? row('password', '') : null,
+			row('devices', ''),
+			row('notifications', ''),
+			row('id', ''),
+			row('credits', ''),
+			row('redeem', '')
+		].filter(Boolean));
+		// This device only (28 Nov, the device manager): supabase-js's default
+		// signs out every device; the others are signed out on their screen
+		const out = node('button', 'btn btn-secondary btn-sm mg-account-out', 'Log out');
+		out.type = 'button';
+		out.addEventListener('click', () => TDC.busy(out, logOut(), status()));
+		const foot = node('div', 'mg-card-row mg-account-foot');
+		foot.append(out);
+		page.append(rows, foot);
+		showing = null;
+		return page;
+	}
+	async function logOut() {
+		const { error } = await supabaseClient.auth.signOut({ scope: 'local' });
+		if (error) { TDC.showSupabaseError(AREA, error, status()); return; }
+		location.replace('/');
+	}
+	// A screen: built (its reads made, the dots on the row tapped), then slid on
+	async function go(key, from) {
+		const [title, make] = SCREENS[key];
+		const making = (async () => {
+			let page;
+			try { page = await make(); }
+			catch (e) { TDC.error(AREA, 'that screen could not be read.', e, status()); return; }
+			if (!page) return;
+			page.tdcBack = () => TDCCard.turn('Account', menu(), -1);
+			TDCCard.turn(title, page, 1);
+			showing = { key, page };
+		})();
+		return from ? TDC.busy(from, making, status()) : making;
+	}
+
+	async function open(screen) {
+		const session = await TDC.getSession(AREA);
+		if (!session) {
+			if (typeof TDCSignIn !== 'undefined') TDCSignIn.open();
+			else TDC.error(AREA, 'sign in to open your account.');
+			return;
+		}
+		user = session.user;
+		try { await ready(); }
+		catch (e) { TDC.error(AREA, 'the Account card could not be loaded. Check the connection and try again.', e); return; }
+		TDCCard.area = AREA;
+		TDCCard.open('Account', menu(), null);
+		if (!player) player = await TDC.getMyPlayer(AREA, user.id, status());
+		if (screen && SCREENS[screen] && player) await go(screen);
+	}
+
+	// ─── Sign-in and email (AC8) ───
+	const PROVIDER = { email: 'Email and password', google: 'Google' };
+	async function signInScreen() {
+		const page = node('div', 'mg-account mg-entry-set');
+		const has = providers();
+		page.append(TDCParts.facts([
+			['Email', user.email || 'TDC (No Email)'],
+			['Sign in with', has.length ? has.map((p) => PROVIDER[p] || p).join(', ') : 'TDC (No sign-in methods)']
+		]));
+		// Only an account that signs in with email and password changes its email
+		// here (a Google account's is Google's)
+		if (!has.includes('email')) return page;
+		const email = TDCParts.input('email', '', { autocomplete: 'email', placeholder: 'you@example.com' });
+		page.append(TDCParts.field('New email', email, 'A confirmation link goes to both addresses; your email changes once both are confirmed.'));
+		page.tdcSave = async () => {
+			const next = email.value.trim();
+			if (!next || !email.checkValidity()) { say('Please enter a valid email address.', 'error'); return false; }
+			if (next.toLowerCase() === (user.email || '').toLowerCase()) { say('That’s already your email address.', 'error'); return false; }
+			const { error } = await supabaseClient.auth.updateUser({ email: next }, { emailRedirectTo: location.origin + '/accounts/profile/' });
+			if (error) { TDC.showSupabaseError(AREA, error, status()); return false; }
+			email.value = '';
+			say('Check both ' + user.email + ' and ' + next + ' for a confirmation link. Your email changes once both are confirmed.', 'success');
+			return false;   // the card stays, saying so
+		};
+		return page;
+	}
+
+	// ─── Password ───
+	async function passwordScreen() {
+		const page = node('div', 'mg-account mg-entry-set');
+		const current = TDCParts.input('password', '', { autocomplete: 'current-password' });
+		const next = TDCParts.input('password', '', { autocomplete: 'new-password' });
+		const again = TDCParts.input('password', '', { autocomplete: 'new-password' });
+		const code = TDCParts.input('text', '', { inputmode: 'numeric', autocomplete: 'one-time-code' });
+		const codeField = TDCParts.field('Code from your email', code);
+		codeField.hidden = true;
+		page.append(TDCParts.field('Current password', current), TDCParts.field('New password', next, 'At least 8 characters, with letters and numbers.'),
+			TDCParts.field('New password again', again), codeField);
+		page.tdcSave = async () => {
+			const password = next.value;
+			if (!current.value) { say('Please enter your current password.', 'error'); return false; }
+			if (password.length < 8 || !(/[A-Za-z]/.test(password) && /[0-9]/.test(password))) { say('New password must be at least 8 characters, with letters and numbers.', 'error'); return false; }
+			if (password !== again.value) { say('The two new passwords don’t match.', 'error'); return false; }
+			// If the code box is showing, the emailed code is required
+			const codeNeeded = !codeField.hidden, nonce = code.value.replace(/\s/g, '');
+			if (codeNeeded && !nonce) { say('Please enter the code we emailed you.', 'error'); return false; }
+			const attributes = { password, currentPassword: current.value };
+			if (codeNeeded) attributes.nonce = nonce;
+			const { error } = await supabaseClient.auth.updateUser(attributes);
+			if (error && error.code === 'reauthentication_needed') {
+				// Last login was more than 24 hours ago: Supabase wants an emailed code first
+				const { error: reauthErr } = await supabaseClient.auth.reauthenticate();
+				if (reauthErr) { TDC.showSupabaseError(AREA, reauthErr, status()); return false; }
+				TDC.cardResize(TDCCard.dlg, () => { codeField.hidden = false; });
+				code.focus();
+				say('For your security, we’ve emailed you a verification code. Enter it above and tap Save again.');
+				return false;
+			}
+			if (error && error.code === 'reauthentication_not_valid') { say('That code is wrong or has expired. Check the latest email, or open this screen again for a new code.', 'error'); return false; }
+			if (error) { TDC.showSupabaseError(AREA, error, status()); return false; }
+			for (const i of [current, next, again, code]) i.value = '';
+			TDC.cardResize(TDCCard.dlg, () => { codeField.hidden = true; });
+			say('Password changed.', 'success');
+			return false;   // the card stays, saying so
+		};
+		return page;
+	}
+
+	// ─── Where you're signed in (AC9; the device manager, 28 Nov) ───
+	// The device's name from its browser's user agent. The same rules as deviceOf
+	// in the edge function device-login (supabase/functions/device-login/index.ts),
+	// which names the TV on the phone's Allow screen: change both together.
+	function deviceOf(ua) {
+		ua = ua || '';
+		const tv = /SmartTV|SMART-TV|Tizen|Web0S|webOS|NetCast|BRAVIA|AFT[A-Z]|Android TV|GoogleTV|CrKey|HbbTV|Roku|PlayStation|Xbox/i.test(ua);
+		const os = /iPhone/.test(ua) ? 'iPhone'
+			: /iPad/.test(ua) ? 'iPad'
+			: /Tizen/.test(ua) ? 'Samsung TV'
+			: /Web0S|webOS|NetCast/.test(ua) ? 'LG TV'
+			: /AFT[A-Z]/.test(ua) ? 'Fire TV'
+			: /CrKey|GoogleTV/.test(ua) ? 'Google TV'
+			: /Android/.test(ua) ? (tv ? 'Android TV' : 'Android')
+			: /CrOS/.test(ua) ? 'Chromebook'
+			: /Macintosh|Mac OS X/.test(ua) ? 'Mac'
+			: /Windows/.test(ua) ? 'Windows'
+			: /Linux/.test(ua) ? (tv ? 'a TV' : 'Linux')
+			: tv ? 'a TV' : 'a device';
+		const browser = /SamsungBrowser/.test(ua) ? 'Samsung Internet'
+			: /EdgA|EdgiOS|Edg\//.test(ua) ? 'Edge'
+			: /OPR\/|Opera/.test(ua) ? 'Opera'
+			: /Firefox|FxiOS/.test(ua) ? 'Firefox'
+			: /CriOS|Chrome\//.test(ua) ? 'Chrome'
+			: /Safari\//.test(ua) ? 'Safari'
+			: '';
+		return browser ? browser + ' on ' + os : (os === 'a device' ? 'A browser' : os);
+	}
+	const day = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+	// Supabase stamps a session about once an hour while it is in use, so nothing finer than that
+	function ago(iso) {
+		const mins = (Date.now() - new Date(iso).getTime()) / 60000;
+		if (mins < 60) return 'in the last hour';
+		const hours = Math.floor(mins / 60);
+		if (hours < 24) return hours === 1 ? 'an hour ago' : hours + ' hours ago';
+		const days = Math.floor(hours / 24);
+		if (days < 7) return days === 1 ? 'yesterday' : days + ' days ago';
+		return day(iso);
+	}
+	async function devicesScreen() {
+		const page = node('div', 'mg-account'), list = node('div', 'mg-account-list');
+		const others = node('button', 'btn btn-secondary btn-sm', 'Sign out everywhere else');
+		others.type = 'button';
+		const foot = node('div', 'mg-card-row mg-account-foot');
+		foot.append(others);
+		page.append(list, foot);
+		const row = (s) => {
+			const r = node('div', 'mg-account-item');
+			const words = node('div', 'mg-account-words');
+			const name = s.qr && s.qr.device ? s.qr.device : deviceOf(s.user_agent);
+			words.append(node('span', 'mg-account-name', name));
+			if (s.qr) words.append(node('span', 'mg-account-sub', 'Signed in by QR' + (s.qr.allowed_by_user_agent ? ' from ' + deviceOf(s.qr.allowed_by_user_agent) : '')));
+			words.append(node('span', 'mg-account-sub', ['Signed in ' + day(s.created_at), s.current ? 'in use now' : 'last used ' + ago(s.last_used_at), s.ip].filter(Boolean).join(' · ')));
+			r.append(words);
+			if (s.current) r.append(node('span', 'mg-account-mark', 'This device'));
+			else {
+				r.append(TDCParts.cross('Sign out ' + name, async (b) => {
+					say('');
+					const { error } = await TDC.busy(b, supabaseClient.rpc('tdc_sign_out_session', { p_session_id: s.id }), status());
+					if (error) { TDC.showSupabaseError(AREA, error, status()); return; }
+					await read();
+					say(name + ' is signed out. It may keep working until it next loads a page, and within the hour at most.', 'success');
+				}));
+			}
+			return r;
+		};
+		async function read() {
+			const { data, error } = await supabaseClient.rpc('tdc_my_sessions');
+			if (error) { TDC.showSupabaseError(AREA, error, status()); return false; }
+			const all = data || [];
+			const draw = () => { list.replaceChildren(...all.map(row)); others.hidden = !all.some((s) => !s.current); };
+			if (page.isConnected) TDC.cardResize(TDCCard.dlg, draw); else draw();
+			return true;
+		}
+		others.addEventListener('click', async () => {
+			say('');
+			const { data, error } = await TDC.busy(others, supabaseClient.rpc('tdc_sign_out_other_sessions'), status());
+			if (error) { TDC.showSupabaseError(AREA, error, status()); return; }
+			await read();
+			say((data === 1 ? '1 other device is' : data + ' other devices are') + ' signed out. They may keep working until they next load a page, and within the hour at most.', 'success');
+		});
+		return (await read()) ? page : null;
+	}
+
+	// ─── Notifications ───
+	const PUSH_LABEL = { match: 'Matches', tournament: 'Tournaments', league: 'Leagues', admin: 'Account and admin', shop: 'Shop' };
+	const PUSH_HINT = {
+		match: 'Scorecards, results, and somebody changing a frame on your card.',
+		tournament: 'Being entered or confirmed, and when your next match is ready.',
+		league: 'League nights and standings.',
+		admin: 'Anything about your account itself.',
+		shop: 'Your order is ready to collect, or it was cancelled.'
+	};
+	const EMAIL_LABEL = {
+		top_up_paid: 'Credits added', order_placed: 'Order placed', order_ready: 'Ready to collect',
+		order_collected: 'Collected (your receipt)', order_cancelled: 'Order cancelled'
+	};
+	// The test's own "TDC (…)" message, when the function sent one
+	async function sendTest() {
+		const { data, error } = await supabaseClient.functions.invoke('send-test-notification', {
+			body: { title: 'Match Starting', body: 'Your match on Table 3 starts in 10 minutes.', icon: '/resources/icons/notifications/test.png' }
+		});
+		if (error) {
+			console.error('[' + AREA + '] the test notification could not be sent.', error);
+			let message = 'TDC (Error): ' + error.message;
+			try {
+				if (error.context && typeof error.context.json === 'function') {
+					const details = await error.context.json();
+					if (details && details.error) message = details.error;
+				}
+			} catch (readErr) { console.error('[' + AREA + '] the error’s details could not be read.', readErr); }
+			say(message, 'error');
+			return;
+		}
+		if (data.error) { say(data.error, 'error'); return; }
+		const sent = data.results.filter((r) => r.status === 'sent').length, failed = data.results.filter((r) => r.status === 'failed').length;
+		say('Sent to ' + sent + ' device(s)' + (failed ? ', ' + failed + ' failed' : '') + '.');
+	}
+	async function notificationsScreen() {
+		const [push, emails] = await Promise.all([supabaseClient.rpc('tdc_notification_prefs'), supabaseClient.rpc('tdc_email_prefs')]);
+		if (push.error) { TDC.showSupabaseError(AREA, push.error, status()); return null; }
+		if (emails.error) { TDC.showSupabaseError(AREA, emails.error, status()); return null; }
+		const page = node('div', 'mg-account mg-entry-set');
+		// This device. On an iPhone in a browser (13 Nov) the phone sends a website
+		// nothing, only the installed app, so the button leads to the install steps
+		const on = node('button', 'btn btn-secondary btn-sm'), test = node('button', 'btn btn-secondary btn-sm', 'Send a test');
+		on.type = test.type = 'button';
+		const row = node('div', 'mg-card-row');
+		const needsApp = typeof TDCDevice !== 'undefined' && TDCDevice.os === 'ios' && !TDCDevice.installed;
+		on.textContent = needsApp ? 'Get the app first' : 'Turn on for this device';
+		on.addEventListener('click', () => {
+			if (needsApp) { location.href = '/install/'; return; }
+			say('');
+			TDC.busy(on, TDCPush.subscribe().then((result) => say(result.message, result.ok ? 'success' : '')), status());
+		});
+		test.addEventListener('click', () => { say(''); TDC.busy(test, sendTest(), status()); });
+		row.append(on);
+		if (!needsApp) row.append(test);
+		page.append(TDCParts.heading('This device'), row);
+		if (needsApp) page.append(node('p', 'hint', 'On an iPhone, notifications only come to the app. Put it on your home screen, open it from there, and turn them on here.'));
+
+		// A switch a category. They govern the push only: the notification is
+		// recorded either way and waits in the bell menu. Queued, never refused
+		// (TDC.writer): three switches flicked quickly save all three, in order.
+		const writer = TDC.writer({ area: AREA, status: status() });
+		const toggle = (id, label, checked, hint, save) => {
+			const box = TDCParts.input('checkbox');
+			box.id = id;
+			box.checked = checked;
+			box.addEventListener('change', () => writer.write('Saving', async () => {
+				const res = await save(box.checked);
+				// Put the switch back: leaving it where the finger left it says the setting changed when it did not
+				if (res.error) box.checked = !box.checked;
+				return res;
+			}, () => ''));
+			return TDCParts.field(label, box, hint);
+		};
+		page.append(TDCParts.heading('What buzzes your phone'), ...(push.data || []).map((p) => toggle('mg-account-push-' + p.category,
+			PUSH_LABEL[p.category] || p.category, p.push_enabled, PUSH_HINT[p.category],
+			(enabled) => supabaseClient.rpc('tdc_set_notification_pref', { p_category: p.category, p_enabled: enabled }))));
+		page.append(TDCParts.heading('Emails' + (emails.data.email ? ', from the shop, to ' + emails.data.email : '')), ...(emails.data.prefs || []).map((p) => toggle('mg-account-email-' + p.kind,
+			EMAIL_LABEL[p.kind] || p.kind, p.enabled, null,
+			(enabled) => supabaseClient.rpc('tdc_set_email_pref', { p_kind: p.kind, p_enabled: enabled }))));
+		return page;
+	}
+
+	// ─── ID (AC5) ───
+	const maskValue = (i) => (i.kind === 'passport' ? i.issuing_country + ' •••••' + i.value.slice(-3) : '•••••••••• ' + i.value.slice(-3));
+	// Every country by its two letters (a passport's issuing country), named by
+	// the browser; the database checks the two letters whatever is picked
+	let countryList = null;
+	function countries() {
+		if (countryList) return countryList;
+		const names = new Intl.DisplayNames(['en'], { type: 'region' }), out = [], A = 65;
+		for (let a = 0; a < 26; a++) for (let b = 0; b < 26; b++) {
+			const code = String.fromCharCode(A + a, A + b);
+			if (['EU', 'EZ', 'UN', 'ZZ', 'QO'].includes(code) || (code[0] === 'X' && code !== 'XK')) continue;
+			let name;
+			try { name = names.of(code); } catch { continue; }
+			if (name && name !== code && !/Unknown/i.test(name)) out.push({ code, name });
+		}
+		countryList = out.sort((x, y) => x.name.localeCompare(y.name));
+		return countryList;
+	}
+	async function idScreen() {
+		const page = node('div', 'mg-account mg-entry-set'), box = node('div');
+		page.append(box);
+		let kind = 'sa_id', country = '';
+		async function read(first) {
+			const [ids, vers] = await Promise.all([
+				supabaseClient.from('tbl_player_identifiers').select('id, kind, value, issuing_country, created_at')
+					.eq('player_id', player.id).in('kind', ['sa_id', 'passport']).order('created_at'),
+				supabaseClient.from('tbl_identifier_verifications').select('identifier_id, created_at, tbl_venues ( name )').is('revoked_at', null)
+			]);
+			if (ids.error) { TDC.error(AREA, 'could not load your ID details.', ids.error, status()); return false; }
+			if (vers.error) { TDC.error(AREA, 'could not load your verifications.', vers.error, status()); return false; }
+			const parts = ids.data.map((i) => {
+				const r = node('div', 'mg-account-item'), words = node('div', 'mg-account-words');
+				const by = vers.data.filter((v) => v.identifier_id === i.id);
+				words.append(node('span', 'mg-account-sub', i.kind === 'sa_id' ? 'South African ID' : 'Passport'), node('span', 'mg-account-name mg-account-id', maskValue(i)));
+				for (const v of by) words.append(node('span', 'mg-account-mark', 'Verified · ' + (v.tbl_venues && v.tbl_venues.name ? v.tbl_venues.name : 'TDC (Unknown venue)')));
+				if (!by.length) words.append(node('span', 'mg-account-sub', 'Not verified. Show your ID document at the front desk to get verified.'));
+				r.append(words);
+				return r;
+			});
+			// No ID yet: one is added here
+			page.tdcSave = ids.data.length ? null : save;
+			if (!ids.data.length) parts.push(form());
+			if (first) box.replaceChildren(...parts);
+			else {
+				fill(box, ...parts);
+				TDCCard.els.save.hidden = !page.tdcSave;   // nothing more to keep once an ID is in
+			}
+			return true;
+		}
+		let number = null;
+		function form() {
+			const f = node('div', 'mg-entry-set');
+			number = TDCParts.input('text', '', { autocomplete: 'off', inputmode: 'numeric' });
+			const numberField = TDCParts.field('ID number', number);
+			const chosen = node('p', 'mg-account-sub');
+			const search = TDCParts.addBox({
+				label: 'Issuing country', placeholder: 'Search for the country', none: 'No country by that name.',
+				find: async (term) => countries().filter((c) => c.name.toLowerCase().includes(term.toLowerCase()) || c.code === term.toUpperCase()).slice(0, 8)
+					.map((c) => ({ name: c.name, sub: c.code, value: c })),
+				onPick: (c) => { country = c.code; chosen.textContent = c.name + ' (' + c.code + ')'; search.reset(); TDC.cardResize(TDCCard.dlg, () => {}); }
+			});
+			const countryField = node('div', 'mg-account-country');
+			countryField.append(search.el, chosen);
+			countryField.hidden = true;
+			// Passport needs a country; SA ID doesn't
+			const kinds = TDCParts.choices([['sa_id', 'South African ID'], ['passport', 'Passport']], kind, (k) => {
+				kind = k;
+				TDC.cardResize(TDCCard.dlg, () => {
+					countryField.hidden = k !== 'passport';
+					numberField.querySelector('label').textContent = k === 'passport' ? 'Passport number' : 'ID number';
+					number.inputMode = k === 'passport' ? 'text' : 'numeric';
+				});
+			}, 'Document');
+			f.append(TDCParts.heading('Add your ID'), kinds.el, numberField, countryField);
+			return f;
+		}
+		async function save() {
+			const value = number.value.trim();
+			if (!value) { say('Please enter your ' + (kind === 'passport' ? 'passport number.' : 'ID number.'), 'error'); return false; }
+			if (kind === 'passport' && !/^[A-Za-z]{2}$/.test(country)) { say('Please choose the country that issued your passport.', 'error'); return false; }
+			const { error } = await supabaseClient.rpc('tdc_add_my_identifier', { p_kind: kind, p_value: value, p_issuing_country: kind === 'passport' ? country : null });
+			if (error) { TDC.showSupabaseError(AREA, error, status()); return false; }
+			await read(false);
+			say('ID saved. Show your ID document at the front desk to get verified.', 'success');
+			return false;   // the card stays, showing it
+		}
+		return (await read(true)) ? page : null;
+	}
+
+	// ─── Credits and orders ───
+	const ORDER_STATUS = { placed: 'Placed', preparing: 'Preparing', ready: 'Ready', collected: 'Collected', cancelled: 'Cancelled' };
+	// Every active venue that sells credits (tbl_venues.sells_credits; UV, 17 Nov)
+	async function sellers() {
+		const { data, error } = await supabaseClient.from('tbl_venues').select('id, name, picture_path').eq('active', true).eq('sells_credits', true).order('name');
+		if (error) { TDC.error(AREA, 'could not load venues.', error, status()); return null; }
+		return data || [];
+	}
+	async function creditsScreen() {
+		const page = node('div', 'mg-account'), box = node('div');
+		page.append(box);
+		async function read(first) {
+			const venues = await sellers();
+			if (!venues) return false;
+			if (!venues.length) { const none = node('p', 'muted', 'No venues yet.'); if (first) box.replaceChildren(none); else fill(box, none); return true; }
+			// Every venue's balance, requests and orders asked at once (UV, 16 Nov)
+			const [balances, topUps, orders] = await Promise.all([
+				Promise.all(venues.map((v) => supabaseClient.rpc('tdc_my_credit_balance', { p_venue_id: v.id }))),
+				Promise.all(venues.map((v) => supabaseClient.rpc('tdc_my_top_ups', { p_venue_id: v.id }))),
+				Promise.all(venues.map((v) => supabaseClient.rpc('tdc_my_orders', { p_venue_id: v.id })))
+			]);
+			const parts = [], named = (v) => { const s = node('span', 'mg-account-venue'); s.append(TDC.venueMark(v), v.name); return s; };
+			// A balance: a tap opens the Add credits card on that venue
+			const rows = node('div', 'mg-account-rows');
+			venues.forEach((v, i) => {
+				const { data: n, error } = balances[i];
+				if (error) TDC.error(AREA, 'could not load your balance at ' + v.name + '.', error, status());
+				rows.append(TDCParts.openRow(named(v), error ? 'TDC (Error)' : credits(n), () => TDCCredits.open({ venueId: v.id })));
+			});
+			parts.push(rows);
+			// A request still waiting for payment, with its code and how long it lasts
+			const waiting = node('div', 'mg-account-rows');
+			venues.forEach((v, i) => {
+				const { data, error } = topUps[i];
+				if (error) { TDC.error(AREA, 'could not load your credit requests at ' + v.name + '.', error, status()); return; }
+				for (const t of (data || []).filter((r) => r.state === 'waiting')) {
+					const ends = new Date(t.expires_at);
+					waiting.append(TDCParts.openRow(t.code + ' · ' + credits(t.credits) + ' · ' + rand(t.pay_cents),
+						'until ' + ends.toLocaleDateString(undefined, { weekday: 'short' }) + ' ' + ends.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
+						() => TDCCredits.open({ topUp: t })));
+				}
+			});
+			if (waiting.children.length) parts.push(TDCParts.heading('Waiting for payment'), waiting);
+			// Orders: every open one and the last 10, newest first (tdc_my_orders)
+			const mine = node('div', 'mg-account-rows');
+			venues.forEach((v, i) => {
+				const { data, error } = orders[i];
+				if (error) { TDC.error(AREA, 'could not load your orders at ' + v.name + '.', error, status()); return; }
+				for (const o of data || []) {
+					const when = new Date(o.placed_at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+					const words = node('span');
+					words.append(o.label + ' · ' + credits(o.total_credits) + ' · ' + when);
+					if (venues.length > 1) words.append(' · ', named(v));
+					mine.append(TDCParts.openRow(words, ORDER_STATUS[o.status] || 'TDC (Error)', async (b) => {
+						try { await TDC.busy(b, orderCard(), status()); }
+						catch (e) { TDC.error(AREA, 'the order card could not be loaded. Check the connection and try again.', e, status()); return; }
+						TDCOrder.open(o);
+					}));
+				}
+			});
+			parts.push(TDCParts.heading('Orders'), mine.children.length ? mine : node('p', 'muted', 'No orders yet.'));
+			if (first) box.replaceChildren(...parts); else fill(box, ...parts);
+			return true;
+		}
+		page.tdcRead = () => read(false);
+		return (await read(true)) ? page : null;
+	}
+	// The cards say when credits land or an order changes: the screen showing
+	// them reads again (the two folded into one read)
+	let reread = null;
+	const changed = () => {
+		clearTimeout(reread);
+		reread = setTimeout(() => { if (showing && showing.page.isConnected && showing.page.tdcRead) showing.page.tdcRead(); }, 0);
+	};
+	window.addEventListener('tdc:credits-changed', changed);
+	window.addEventListener('tdc:orders-changed', changed);
+
+	// ─── Redeem a code ───
+	async function redeemScreen() {
+		const venues = await sellers();
+		if (!venues) return null;
+		const page = node('div', 'mg-account mg-entry-set');
+		if (!venues.length) { page.append(node('p', 'muted', 'No venues yet.')); return page; }
+		let venue = venues[0].id;
+		if (venues.length > 1) page.append(TDCParts.choices(venues.map((v) => [v.id, v.name]), venue, (k) => { venue = k; }, 'Venue').el);
+		const code = TDCParts.input('text', '', { autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
+		const go2 = node('button', 'btn btn-primary btn-sm', 'Redeem');
+		go2.type = 'button';
+		const row = node('div', 'mg-card-row mg-account-foot');
+		row.append(go2);
+		page.append(TDCParts.field('Code', code), row);
+		const redeem = async () => {
+			const typed = code.value.trim();
+			if (!typed) { say('Please enter a code.', 'error'); return; }
+			say('');
+			const { data, error } = await supabaseClient.rpc('tdc_redeem_code', { p_venue_id: venue, p_code: typed });
+			if (error) { TDC.showSupabaseError(AREA, error, status()); return; }
+			const got = (data || [])[0];
+			code.value = '';
+			say((got ? credits(got.credits_added) + ' added. You now have ' + credits(got.new_balance) + '.' : 'Credits added.'), 'success');
+			window.dispatchEvent(new CustomEvent('tdc:credits-changed'));
+		};
+		go2.addEventListener('click', () => TDC.busy(go2, redeem(), status()));
+		code.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go2.click(); } });
+		return page;
+	}
+
+	return { open, countries };   // countries: the staff page's Verify ID searches the same list
+})();

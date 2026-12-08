@@ -2,8 +2,13 @@
 layout: layout.html
 title: Verifications
 description: "Owners and admins: review and revoke ID verifications."
+extraStyles:
+  - /stylesheets/parts.css
+  - /stylesheets/staff.css
 extraScripts:
   - /scripts/staff-common.js
+  - /scripts/parts/common.js
+  - /scripts/parts/card.js
   - /scripts/staff-verifications.js
 ---
 <div class="tdc-card">
@@ -16,16 +21,13 @@ extraScripts:
 			<select id="venue-select"></select>
 		</div>
 
-		<div class="field drop-joined">
-			<label for="filter">Show</label>
-			<select id="filter">
-				<option value="active">Active</option>
-				<option value="revoked">Revoked</option>
-				<option value="all">All</option>
-			</select>
+		<!-- Active only (8 Dec): on, the verifications still standing; off, the revoked ones too. -->
+		<div class="staff-switch">
+			<label for="filter">Active only</label>
+			<input type="checkbox" id="filter" checked>
 		</div>
 
-		<div id="list"></div>
+		<div class="staff-rows" id="list"></div>
 	</div>
 
 	<div class="status" id="status-msg"></div>

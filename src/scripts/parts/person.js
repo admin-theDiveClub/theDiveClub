@@ -12,9 +12,10 @@
 // belongs to one page. Load after tdc.js, parts/common.js and parts/squares.js;
 // its styles are parts.css (.mg-player*, .mg-person-*).
 //
-//   TDCPerson.head({ display_name, full_name, avatar_path, rating, walk_in })
+//   TDCPerson.head({ display_name, full_name, avatar_path, rating, walk_in, badge })
 //       → the picture large with the rating on its rim, the display name, the
-//         full name grey, as the player card draws them
+//         full name grey, as the player card draws them (badge false: no
+//         rating on the rim, for a page that does not read one)
 //   TDCPerson.sections({ director, captain, staff }, on)   → [section, …]
 //     director: { paid, moves: [{ key, words }], league: { away_until,
 //                 suspended, team } | null }
@@ -26,6 +27,11 @@
 //       singles league)
 //     captain:  { team, seat, seats, reserves, filled, captain }
 //     staff:    { verified, credits, orders, linked }
+//       a staff tool the one looking may not use, or that does not suit the
+//       person, is left out by false (credits, redeem, link, orders); adjust
+//       false shows the balance with nothing to open (staff who are not an
+//       owner or admin); linkWords and linkNow word the link row (from an
+//       account it finds a walk-in record)
 //     a role left out (or null) has no section
 const TDCPerson = (() => {
 	'use strict';
@@ -36,7 +42,7 @@ const TDCPerson = (() => {
 		const box = node('div', 'mg-player');
 		const pic = node('span', 'mg-player-pic');
 		pic.append(TDCParts.face(p.avatar_path, p.display_name));
-		if (!p.walk_in) {
+		if (!p.walk_in && p.badge !== false) {
 			// A walk-in has no rating, so no badge
 			const badge = node('span', 'mg-player-badge', p.rating == null ? '–' : String(p.rating));
 			badge.setAttribute('aria-label', p.rating == null ? 'No rating' : 'Rating ' + p.rating + ' out of 10');
@@ -116,12 +122,13 @@ const TDCPerson = (() => {
 	}
 	// Staff: each tool a row that opens its card
 	function staff(s, tell) {
+		const balance = s.credits == null || s.credits === false ? '' : s.credits + (s.credits === 1 ? ' credit' : ' credits');
 		return section('staff', 'Staff', [
 			row('staff', 'verify', 'Verify ID', s.verified ? 'Verified' : 'Not verified', tell),
-			row('staff', 'credits', 'Add or remove credits', s.credits == null ? '' : s.credits + (s.credits === 1 ? ' credit' : ' credits'), tell),
-			row('staff', 'redeem', 'Redeem a code', '', tell),
-			row('staff', 'link', 'Link to an account', s.linked ? 'Linked' : 'A walk-in', tell),
-			row('staff', 'orders', 'Their orders', s.orders == null ? '' : String(s.orders), tell)
+			s.credits === false ? null : s.adjust === false ? TDCParts.openRow('Credits', balance, null, 'credits') : row('staff', 'credits', 'Add or remove credits', balance, tell),
+			s.redeem === false ? null : row('staff', 'redeem', 'Redeem a code', '', tell),
+			s.link === false ? null : row('staff', 'link', s.linkWords || 'Link to an account', s.linkNow != null ? s.linkNow : s.linked ? 'Linked' : 'A walk-in', tell),
+			s.orders === false ? null : row('staff', 'orders', 'Their orders', s.orders == null ? '' : String(s.orders), tell)
 		]);
 	}
 	const BUILD = { director, captain, staff };

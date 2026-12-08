@@ -4,13 +4,20 @@ title: Top-ups
 description: "Confirm a player's pay-at-the-club credits."
 extraScripts:
   - /scripts/staff-common.js
+  - /scripts/parts/common.js
+  - /scripts/parts/card.js
+  - /scripts/parts/person.js
   - /scripts/staff-top-ups.js
 extraStyles:
+  - /stylesheets/league.css
+  - /stylesheets/parts.css
+  - /stylesheets/staff.css
   - /stylesheets/staff-top-ups.css
 ---
 <!-- Buying credits, the staff side (24 Nov; docs/design/shop.md, Stage 1). Any staff.
      A player's QR is a link here with ?code=, so the phone's own camera opens the
-     request; Scan reads it from inside the app (28 Nov); the code can also be typed. -->
+     request; Scan reads it from inside the app (28 Nov); the code can also be typed.
+     Since 8 Dec a request opens its card over the queue (staff-top-ups.js show). -->
 <div class="tdc-card">
 	<h1>Top-ups</h1>
 	<p class="muted" id="venue-line"></p>
@@ -30,35 +37,10 @@ extraStyles:
 			<button type="button" class="btn-secondary" id="scan-btn">Scan</button>
 		</form>
 
-		<!-- One request, ready to confirm -->
-		<section id="request" class="tu-request" hidden>
-			<div class="tu-person">
-				<span class="tu-pic" id="req-pic" aria-hidden="true"></span>
-				<div>
-					<div class="tu-name" id="req-name"></div>
-					<div class="sub" id="req-full"></div>
-				</div>
-			</div>
-			<div class="kv"><span class="k">Credits</span><span class="v" id="req-credits"></span></div>
-			<div class="kv"><span class="k">To pay</span><span class="v tu-pay" id="req-pay"></span></div>
-			<div class="kv"><span class="k">Code</span><span class="v tu-code" id="req-code"></span></div>
-			<div class="kv"><span class="k">Asked</span><span class="v" id="req-when"></span></div>
-			<p class="tu-said" id="req-said" hidden></p>
-
-			<div id="req-act">
-				<div class="tu-method" role="group" aria-label="How they paid">
-					<button type="button" class="tu-way" id="pay-cash" aria-pressed="false">Cash</button>
-					<button type="button" class="tu-way" id="pay-card" aria-pressed="false">Card</button>
-				</div>
-				<button type="button" class="btn-primary" id="confirm-btn" disabled>Confirm payment</button>
-			</div>
-			<button type="button" class="btn-secondary" id="back-btn">Back to the list</button>
-		</section>
-
 		<!-- Everything waiting at this venue -->
 		<section id="waiting">
 			<h2>Waiting</h2>
-			<div class="results" id="waiting-list"></div>
+			<div class="staff-rows" id="waiting-list"></div>
 		</section>
 	</div>
 

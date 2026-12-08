@@ -16,19 +16,14 @@
 }
 
 /* The venue's picture stands plain (UV, 17 Nov): no shadow round it and no
- * sunken inset over it (design.css, "Pictures set into the page"), in the
- * banner and on Settings. The ids outrank that rule's :is() list. */
-.venue-hero .lj-pic,
-.venue-pic-preview { box-shadow: none; }
-#v-pic::after,
-#vs-pic::after { content: none; }
+ * sunken inset over it (design.css, "Pictures set into the page"). The id
+ * outranks that rule's :is() list. */
+.venue-hero .lj-pic { box-shadow: none; }
+#v-pic::after { content: none; }
 /* Shown in full (UV, 17 Nov): no circle, the whole picture fitted in its box. */
 .venue-hero .lj-pic,
-.venue-pic-preview,
-#v-pic,
-#vs-pic { border-radius: 0; overflow: visible; }
-#v-pic img,
-#vs-pic img { object-fit: contain; }
+#v-pic { border-radius: 0; overflow: visible; }
+#v-pic img { object-fit: contain; }
 
 /* The status strip says whether it is open: green, or grey when closed. */
 .venue-hero.venue-is-open { --strip-color: var(--color-primary); }
@@ -82,81 +77,52 @@
 #v-about-box,
 #v-hours-box { margin-top: var(--space-5); }
 
-/* The week, sunk into the card as the notes are; today in green. */
-.venue-hours {
-	display: grid;
-	grid-template-columns: max-content minmax(0, 1fr);
-	gap: var(--space-2) var(--space-5);
-	max-width: 24rem;
-	margin: 0 auto var(--space-2);
-	padding: var(--space-4) var(--nm-pad);
-	border-radius: var(--nm-field-radius);
-	box-shadow: var(--nm-sunken);
-	box-sizing: border-box;
-}
-.venue-hours-row { display: contents; }
-.venue-hours dt { color: var(--text-muted); }
-.venue-hours dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-.venue-hours-row.is-closed dd { color: var(--text-muted); }
-.venue-hours-row.is-today :is(dt, dd) { color: var(--color-primary); font-weight: 600; }
-.tdc-card .venue-hours-note { margin: 0 0 var(--space-2); font-size: 0.85rem; color: var(--text-muted); text-align: center; }
+/* The week: seven thin bars (parts.css, .mg-week), today's name in green */
+.venue-hours { max-width: 26rem; margin: 0 auto var(--space-2); }
+.venue-hours .mg-week-day.is-today .mg-week-name { color: var(--color-primary); font-weight: 700; }
+.venue-hours button.mg-week-day { min-height: 2rem; }
+/* A line of words under a part (the hours' note, the tables' note) */
+.tdc-card .venue-note { margin: var(--space-2) 0 0; font-size: 0.85rem; color: var(--text-muted); text-align: center; }
+.venue-note.is-empty, .lj-notes.is-empty { font-style: italic; }
+/* What whoever manages the venue taps: a card opens (the green outline shown once is the shared .mg-tap-cue) */
+.venue-tap { cursor: pointer; border-radius: var(--radius-md); }
+.venue-tap:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.venue-hero { cursor: pointer; }
 
-/* Leagues and tournaments: the Leagues page's tiles. A tournament's strip in
- * its state's colour, as the home page's: yellow under way, green open, grey
- * otherwise. */
-.venue-tiles { margin-top: 0; }
-.tournament-status-open        { --strip-color: var(--color-primary); }
-.tournament-status-in_progress { --strip-color: var(--color-warning); }
-.tournament-status-draft,
-.tournament-status-complete,
-.tournament-status-cancelled   { --strip-color: var(--text-muted); }
-/* A tournament's bare trophy only: a league's shield draws its shading as svg
- * layers inside .tdc-shaped, which must keep their own size. */
-.venue-tiles .league-tile-pic > svg { width: 55%; height: 55%; }
+/* Tables: a row of the small table outlines (parts.css, .mg-table-box), a + after the last */
+#v-tables-box { margin-top: var(--space-5); }
+.venue-tables-row { gap: var(--space-3); }
+.venue-tables-row .mg-table-box { display: block; width: 2.25rem; }
+.tdc-card .venue-tables-row button.mg-table-box,
+.tdc-card .venue-tables-row button.mg-table-box:active { height: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; box-shadow: none; color: var(--text-primary); font: inherit; cursor: pointer; }
+.tdc-card .venue-tables-row button.mg-table-box:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.venue-table-plus { display: grid; place-items: center; aspect-ratio: 1 / 2; border: 1.5px dashed var(--text-muted); color: var(--color-primary); box-sizing: border-box; }
+.venue-table-plus svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
-/* ── Settings ── */
-#settings .lj-heading { margin-top: var(--space-6); }
-.venue-pic-preview { width: 4.5rem; height: 4.5rem; flex: none; }
-.vs-no-pic { font-size: 0.8rem; color: var(--text-muted); }
+/* The icons: for whoever manages the venue each is a button, one not set yet faint */
+.tdc-card button.lj-icon.venue-icon,
+.tdc-card button.lj-icon.venue-icon:active { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; cursor: pointer; }
+.venue-icon.is-unset { opacity: 0.35; }
+.venue-hero .venue-actions { justify-content: center; margin: var(--space-3) 0 0; }
+/* On a card: the picture whole, the link a card's field opens, lines one under another */
+.venue-card-shown { display: grid; place-items: center; width: 100%; height: 100%; color: var(--color-primary); }
+.venue-card-shown img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.venue-card-shown svg { width: 3rem; height: 3rem; }
+.venue-card-open { margin-top: var(--space-4); }
+.venue-card-open .btn { flex: 0 1 auto; width: auto; margin: 0; }
+.venue-lines { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
 
-/* The hours: a row a day, the day's name, its times, and the button to add one. */
-.tdc-card .vs-hours-hint { margin-top: 0; }
-.vs-hours { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-5); }
-.vs-day {
-	display: grid;
-	grid-template-columns: 6.5rem minmax(0, 1fr) auto;
-	align-items: center;
-	gap: var(--space-2) var(--space-3);
-}
-.vs-day-name { font-weight: 600; }
-.vs-spans { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-.vs-closed { color: var(--text-muted); }
-.vs-span { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.vs-span input[type="time"] { width: auto; min-width: 0; flex: 0 1 7.5rem; margin: 0; }
-.vs-to { color: var(--text-muted); font-size: 0.85rem; }
-.tdc-card .vs-span-x,
-.tdc-card .vs-add { margin: 0; }
-@media (max-width: 30rem) {
-	.vs-day { grid-template-columns: minmax(0, 1fr) auto; }
-	.vs-spans { grid-column: 1 / -1; grid-row: 2; }
-}
+/* Leagues and tournaments: small banners (parts.css, .mg-small), side by side where there is room */
+.venue-tiles.is-empty { display: block; }
+.venue-tiles .mg-small-pic > svg { width: 70%; height: 70%; }
 
 /* ── Affiliate Clubs: every venue (/venues/ with no venue named; UV, 17 Nov) ──
- * The Leagues page's wide cards (league.css, .lc), the strip green open and
- * grey closed; the picture whole and plain, as on the venue's own page. */
+ * A small banner each since 8 Dec (parts.css, .mg-small), the edge green open
+ * and grey closed; the picture whole and plain, as on the venue's own page. */
 .venue-search { margin-bottom: var(--space-5); }
-.venue-card.venue-is-open { --strip-color: var(--color-primary); }
-.venue-card.venue-is-closed { --strip-color: var(--text-muted); }
-.venue-card-pic {
-	flex: none;
-	display: grid;
-	place-items: center;
-	width: 5rem;
-	height: 5rem;
-	color: var(--color-primary);
-}
-.venue-card-pic img { width: 100%; height: 100%; object-fit: contain; }
+.venue-card .mg-small-pic { width: 4rem; height: 4rem; }
+.venue-card-pic { display: grid; place-items: center; width: 100%; height: 100%; color: var(--color-primary); }
+.venue-card-pic img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
 .venue-card-pic svg { width: 60%; height: 60%; }
-.tdc-card .venue-card .venue-open { margin-top: var(--space-1); text-align: left; }
-.venue-pill .venue-pill-run { flex: 1 1 auto; font-size: 0.85rem; color: var(--text-muted); }
+.venue-card .venue-open.is-open { color: var(--color-primary); }
 .tdc-card .venue-none { text-align: center; }

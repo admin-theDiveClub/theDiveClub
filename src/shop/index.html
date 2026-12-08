@@ -5,10 +5,14 @@ title: Shop
 description: "The Dive Club's shop: café items, apparel and pool accessories, priced in credits and collected at the club."
 extraStyles:
   - /stylesheets/league.css
+  - /stylesheets/parts.css
   - /stylesheets/shop.css
   - /stylesheets/shop-order.css
 extraScripts:
   - /scripts/shop-order.js
+  - /scripts/parts/common.js
+  - /scripts/parts/card.js
+  - /scripts/parts/fields.js
   - /scripts/shop.js
 updated: "24 November 2026"
 credits_line: "Credits also pay for pool table time, games and activities, arcade games, driving simulators, and league, tournament and event entries."
@@ -32,7 +36,11 @@ policies:
 	asks for a sign-in.
 	The cart bar follows at the foot and opens the cart over the page, which is the
 	checkout too (Stage 3): Pay with, Collect, Place order, then the order card
-	(scripts/shop-order.js). Drawn by scripts/shop.js; styles in shop.css. Ends with the four policy
+	(scripts/shop-order.js). Its owner or an admin changes it in place since 8 Dec
+	(docs/design/new-ui.md §6; shop.js, "For the venue's owner or an admin"): categories
+	dragged into order with a + after the last, an Owner section on a category's sheet
+	and on a product's card; the products page forwards here.
+	Drawn by scripts/shop.js; styles in shop.css. Ends with the four policy
 	links and the company block, which PayFast's review asked to see. Never list
 	restricted products here (UV, 14 Nov). In the menu as "Shop" (_data/navLinks.json).
 {% endcomment %}

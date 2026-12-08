@@ -160,8 +160,258 @@ const TDCParts = (() => {
 		return where;
 	}
 
+	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+	// A person in a row (picture, name, a grey line under it), as a card's rows
+	// and a search's results draw them (the tournament page's personBits; its
+	// look is league.css's .person, which a page drawing people loads)
+	function person(pic, name, sub) {
+		const who = node('span', 'person');
+		const picBox = node('span', 'person-pic');
+		picBox.append(pic);
+		const names = node('span', 'person-names');
+		names.append(node('span', 'person-name', name));
+		if (sub) { const s = node('span', 'person-sub'); s.append(sub); names.append(s); }
+		who.append(picBox, names);
+		return who;
+	}
+
+	// The add box (in-place-editing.md §2, "Add box"; new-ui.md §6: a player
+	// found, Compare someone else, the staff's search): inside a grey line the
+	// search, its results under it, each a card row with no pill; a tap on a
+	// result is the page's. For any page: what is searched and what a result
+	// does are given.
+	//   label, placeholder, hint   the search's words (label read out if hidden)
+	//   find(term) → Promise<[{ pic, name, sub, value }]>   two letters or more
+	//                              (pic left out: the words alone)
+	//   first() → rows shown with nothing typed (optional)
+	//   offer(term) → a row offered after the results (a new walk-in), or null
+	//   onPick(value, button)      a result tapped
+	//   none                       said when nothing is found
+	//   onError(error)             a search that failed (the page says so)
+	// → { el, input, results, reset() }
+	let boxCount = 0;
+	function addBox(opts) {
+		const id = opts.id || 'mg-add-box-' + (++boxCount);
+		const box = node('div', 'mg-add-box');
+		const field = node('div', 'field mg-add');
+		const label = node('label', opts.showLabel === false ? 'mg-sr' : null, opts.label || 'Search');
+		label.htmlFor = id;
+		const input = node('input');
+		input.type = 'search';
+		input.id = id;
+		input.autocomplete = 'off';
+		if (opts.placeholder) input.placeholder = opts.placeholder;
+		field.append(label, input);
+		if (opts.hint) field.append(node('div', 'hint', opts.hint));
+		const pick = node('div', 'player-pick'), results = node('div', 'pick-results');
+		pick.append(results);
+		box.append(field, pick);
+		let run = 0, timer = null;
+		const row = (r) => {
+			const b = node('button', 'pick-result' + (r.cls ? ' ' + r.cls : ''));
+			b.type = 'button';
+			b.dataset.noDots = '';   // drawn again at every search: the dots are served on the results
+			// A result with no picture to draw (a country) is its words alone
+			if (r.pic == null) {
+				const words = node('span', 'person-names');
+				words.append(node('span', 'person-name', r.name));
+				if (r.sub) { const sub = node('span', 'person-sub'); sub.append(r.sub); words.append(sub); }
+				b.append(words);
+			} else b.append(person(r.pic, r.name, r.sub));
+			b.addEventListener('click', () => opts.onPick(r.value, b));
+			return b;
+		};
+		const firstRows = () => (opts.first ? opts.first() : []).map(row);
+		async function find(term) {
+			const mine = ++run, typed = term.trim();
+			if (typed.length < 2) { results.replaceChildren(...firstRows()); return; }
+			const found = await opts.find(typed);
+			if (mine !== run) return;   // a later keystroke has overtaken this one
+			const rows = (found || []).map(row);
+			if (!rows.length && opts.none !== '') rows.push(node('p', 'muted mg-add-none', opts.none || 'Nobody by that name.'));
+			const offered = opts.offer ? opts.offer(typed) : null;
+			if (offered) rows.push(row(offered));
+			results.replaceChildren(...rows);
+		}
+		input.addEventListener('input', () => {
+			clearTimeout(timer);
+			const term = input.value;
+			timer = setTimeout(() => TDC.busy(results, find(term).catch((e) => { if (opts.onError) opts.onError(e); else TDC.error('Search', 'the search failed.', e); })), 250);
+		});
+		results.replaceChildren(...firstRows());
+		return {
+			el: box, input, results,
+			reset() { run++; clearTimeout(timer); input.value = ''; results.replaceChildren(...firstRows()); }
+		};
+	}
+
+	// A switch of several stops (the tournament page's three-knob view switch,
+	// UV 6 Dec, for any page and any count): the site's toggle as many knobs
+	// long as it has stops, a grey dot at each, the knob on the one shown with
+	// that stop's icon (ring-status.js), its name under it.
+	//   stops: [{ key, name, icon }], value, onChange(key), label
+	// → { el, value, set(key) }
+	function stops(opts) {
+		const list = opts.stops;
+		let value = list.some((s) => s.key === opts.value) ? opts.value : list[0].key;
+		const root = node('div', 'mg-stops');
+		const sw = node('span', 'tdc-switch has-icons mg-stops-switch');
+		sw.style.setProperty('--n', String(list.length));
+		sw.setAttribute('role', 'radiogroup');
+		sw.setAttribute('aria-label', opts.label || 'Show');
+		const faceBox = node('span', 'tdc-ring'), knob = node('span', 'tdc-switch-knob');
+		faceBox.innerHTML = TDCRing.svg();
+		knob.append(faceBox);
+		sw.append(node('span', 'tdc-switch-track'), knob);
+		const name = node('p', 'mg-stops-name');
+		const ringState = new TDCRing.RingStatus(faceBox, { icons: [...new Set(list.map((s) => s.icon))], labels: { loading: 'Working' }, initial: list.find((s) => s.key === value).icon });
+		const buttons = list.map((s, i) => {
+			const b = node('button', 'mg-stops-stop');
+			b.type = 'button';
+			b.dataset.stop = s.key;
+			b.dataset.noDots = '';
+			b.style.setProperty('--i', String(i));
+			b.setAttribute('role', 'radio');
+			b.setAttribute('aria-label', s.name);
+			b.addEventListener('click', () => { if (s.key === value) return; set(s.key); if (opts.onChange) opts.onChange(s.key); });
+			sw.append(b);
+			return b;
+		});
+		function set(key) {
+			const at = list.findIndex((s) => s.key === key);
+			if (at < 0) throw new Error('the switch has no stop "' + key + '".');
+			value = key;
+			sw.style.setProperty('--p', String(list.length > 1 ? at / (list.length - 1) : 0));
+			ringState.setState(list[at].icon);
+			name.textContent = list[at].name;
+			buttons.forEach((b, n) => b.setAttribute('aria-checked', n === at ? 'true' : 'false'));
+		}
+		root.append(sw, name);
+		set(value);
+		return { el: root, get value() { return value; }, set };
+	}
+
+	// The small banner (new-ui.md §6, §10: a league on a profile, a venue's
+	// leagues and tournaments, a club in the list; the lists in P8): one thing
+	// in a row or a tile, its picture, its name in the display face, grey
+	// lines under it, its state as the colour of the line down its edge (no
+	// badge), and whatever the page adds at its end (a star, a count).
+	//   href (a link) or onTap (a button); pic: an element; name; lines: [text
+	//   or node, …]; state: in · live · waiting · off (the squares' colours);
+	//   said: the state in words (read out, and the edge's title); end: a node
+	function smallBanner(o) {
+		const box = node(o.href ? 'a' : o.onTap ? 'button' : 'div', 'mg-small' + (o.state ? ' is-' + o.state : '') + (o.cls ? ' ' + o.cls : ''));
+		if (o.href) box.href = o.href;
+		else if (o.onTap) { box.type = 'button'; box.dataset.noDots = ''; box.addEventListener('click', o.onTap); }
+		const edge = node('span', 'mg-small-edge');
+		if (o.said) { edge.title = o.said; edge.append(node('span', 'mg-sr', o.said)); }
+		const pic = node('span', 'mg-small-pic');
+		if (o.pic) pic.append(o.pic);
+		const words = node('span', 'mg-small-words');
+		words.append(node('span', 'mg-small-name', o.name));
+		for (const l of (o.lines || []).filter((x) => x != null && x !== '')) { const line = node('span', 'mg-small-line'); line.append(l); words.append(line); }
+		box.append(edge, pic, words);
+		if (o.end) { const end = node('span', 'mg-small-end'); end.append(o.end); box.append(end); }
+		return box;
+	}
+
+	// Facts as the Details card lays them (.mg-facts): [[label, text or node], …]
+	function facts(rows) {
+		const dl = node('dl', 'mg-facts');
+		for (const [label, value] of rows.filter((r) => r && r[1] != null && r[1] !== '')) {
+			const dd = node('dd');
+			dd.append(value);
+			dl.append(node('dt', null, label), dd);
+		}
+		return dl;
+	}
+	// A row that opens a screen or a card: what it is, what it holds now in
+	// grey, an arrow (the person screen's rows, for any card). on: null, shown
+	// and not pressed (no arrow)
+	function openRow(words, now, on, key) {
+		const b = node('button', 'mg-person-row' + (on ? '' : ' is-still'));
+		b.type = 'button';
+		b.dataset.noDots = '';
+		if (key) b.dataset.act = key;
+		const nowBox = node('span', 'mg-person-row-now');
+		nowBox.append(now == null ? '' : now);
+		const name = node('span', 'mg-person-row-name');
+		name.append(words);
+		b.append(name, nowBox);
+		if (on) {
+			b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>');
+			b.addEventListener('click', () => on(b));
+		} else b.disabled = true;
+		return b;
+	}
+	// A grey heading over a group on a card (.mg-add-head)
+	const heading = (text) => node('p', 'mg-add-head', text);
+	// Choice buttons (in-place-editing.md §2): words with no box, the chosen one
+	// a green line round it. options: [[key, words], …] → { el, value, set(key) }
+	function choices(options, value, onChange, label) {
+		const row = node('div', 'mg-sizes mg-choice-row');
+		row.setAttribute('role', 'group');
+		if (label) row.setAttribute('aria-label', label);
+		let now = value;
+		const buttons = options.map(([key, words]) => {
+			const b = node('button', 'mg-size', words);
+			b.type = 'button';
+			b.dataset.choice = key;
+			b.dataset.noDots = '';
+			b.addEventListener('click', () => { set(key); if (onChange) onChange(key); });
+			row.append(b);
+			return b;
+		});
+		function set(key) {
+			now = key;
+			buttons.forEach((b) => { const on = b.dataset.choice === String(key); b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+		}
+		set(now);
+		return { el: row, get value() { return now; }, set };
+	}
+	// A field: its label, its control, a hint (the settings screen's, .mg-entry-set)
+	let fieldCount = 0;
+	function field(labelText, control, hint) {
+		const f = node('div', 'field');
+		if (!control.id) control.id = 'mg-field-' + (++fieldCount);
+		const label = node('label', null, labelText);
+		label.htmlFor = control.id;
+		f.append(label, control);
+		if (hint) f.append(node('div', 'hint', hint));
+		return f;
+	}
+	const input = (type, value, attrs) => {
+		const i = node('input');
+		i.type = type;
+		if (value != null) i.value = value;
+		for (const [k, v] of Object.entries(attrs || {})) i.setAttribute(k, v);
+		return i;
+	};
+	// The red cross at a row's end (.mg-remove)
+	function cross(label, on) {
+		const b = node('button', 'mg-remove');
+		b.type = 'button';
+		b.setAttribute('aria-label', label);
+		b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>';
+		b.addEventListener('click', () => on(b));
+		return b;
+	}
+	// What can be tapped, shown once (in-place-editing.md §2): for whoever may
+	// change a page, each part that opens a card for them is outlined in green
+	// as the page opens, once a visit (the tournament page's showTaps, for any
+	// page): parts: the elements; key: what "once" is kept under
+	const cued = new Set();
+	function cueTaps(parts, key) {
+		if (cued.has(key)) return;
+		cued.add(key);
+		for (const p of parts) if (p) p.classList.add('mg-tap-cue');
+		setTimeout(() => { for (const p of parts) if (p) p.classList.remove('mg-tap-cue'); }, 1700);   // as the animation (parts.css, mg-tap-cue)
+	}
+
 	return {
 		ring, picBox, byRank, ROLE_NAME, roleName, face, bannerPerson, clockMark, whole, marked, whenLine, STATUS_BADGE, statusBadge, message,
+		person, addBox, stops, smallBanner, facts, openRow, heading, choices, field, input, cross, cueTaps,
 		get STATUS_WORDS() { return statusWords(); }
 	};
 })();

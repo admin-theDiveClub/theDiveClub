@@ -5,7 +5,7 @@
 // exception, any failed request the browser reports as an error, and any
 // "TDC (Error)" shown on the page, unless a step says it expects one.
 //
-//   node tools/page-check/check.mjs <page> [--as director,owner,player,player<N>,signed-out]
+//   node tools/page-check/check.mjs <page> [--as director,owner,venue-owner,staff,player,player<N>,signed-out]
 //        [--widths 420,1280] [--no-build] [--still] [--site <built site>]
 //
 // <page> is a file in tools/page-check/pages/ (its header says what it covers).
@@ -227,7 +227,9 @@ async function run(cdp, visitor, width) {
 			// director, owner (a venue's owner who runs nothing yet: the only one who may make a league), the first player, or
 			// player<N> for the seed's Nth (player6 is Player 06), for a page several players each see their own way (P6)
 			const nth = /^player(\d+)$/.exec(visitor);
-			const who = visitor === 'director' ? seed.director : visitor === 'owner' ? seed.owner : seed.players[nth ? Number(nth[1]) - 1 : 0];
+			// venue-owner and staff: The Dive Club's owner and a plain staff member there (P7)
+			const who = visitor === 'director' ? seed.director : visitor === 'owner' ? seed.owner : visitor === 'venue-owner' ? seed.venue_owner : visitor === 'staff' ? seed.staff
+				: seed.players[nth ? Number(nth[1]) - 1 : 0];
 			if (!who) throw new Error('the seed has no ' + visitor + ': run node tools/page-check/seed.mjs again');
 			const res = await fetch(env.url + '/auth/v1/token?grant_type=password', {
 				method: 'POST', headers: { apikey: env.publishable, 'Content-Type': 'application/json' },

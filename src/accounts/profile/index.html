@@ -1,248 +1,45 @@
 ---
-layout: layout.html
-title: Profile
-description: Your The Dive Club profile.
-extraStyles:
-  - /stylesheets/shop-order.css
-extraScripts:
-  - /scripts/shop-order.js
-  - /scripts/profile.js
-  - /scripts/profile-devices.js
-  - /scripts/push.js
+title: Account
+permalink: /accounts/profile/index.html
 ---
-<style>
-	.section { margin-top: var(--space-6); }
-	.section:first-of-type { margin-top: 0; }
-	.kv { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; font-size: 1rem; }
-	.kv .k { color: var(--text-muted); }
-	.kv .v { text-align: right; word-break: break-all; }
-	.id-row { padding: 0.75rem 0; }
-	.id-row .id-value { font-family: ui-monospace, monospace; letter-spacing: 0.05em; }
-	.id-row .badges { margin-top: 0.4rem; display: flex; flex-wrap: wrap; gap: 0.4rem; }
-	.muted { color: var(--text-muted); font-size: 0.85rem; }
-	.avatar-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem; }
-	.avatar-large {
-		flex: 0 0 auto; width: 5rem; height: 5rem; border-radius: 50%;
-		box-shadow: var(--shadow-pic);
-		background-size: cover; background-position: center;
-	}
-	.avatar-large.placeholder {
-		display: flex; align-items: center; justify-content: center;
-		color: var(--text-muted);
-		font-size: 1.6rem; font-weight: 600; letter-spacing: 0.03em;
-	}
-	.avatar-actions { flex: 1 1 auto; min-width: 0; }
-	.devices-list:empty { min-height: 3rem; }   /* room for the dots while it loads */
-	.device-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-	.device-name { min-width: 0; overflow-wrap: anywhere; }
-	.device-head .btn, .device-head .badge { flex: 0 0 auto; }
-</style>
-
-<div class="tdc-card">
-	<h1>Profile</h1>
-
-	<!-- Earlier walk-in record found by confirmed email (hidden unless there is one) -->
-	<div class="section" id="claim-section" hidden>
-		<h2>We found your earlier record</h2>
-		<p class="muted">Staff added a record for you with this email before you signed up. Link it to keep its history on your account.</p>
-		<div id="claim-list"></div>
-		<div class="status" id="claim-status"></div>
-	</div>
-
-	<!-- A director asking whether a tournament walk-in is me (27 Nov; tdc_my_connect_requests). The notification opens #connect -->
-	<div class="section" id="connect" hidden>
-		<h2>Is this you?</h2>
-		<p class="muted">Whoever runs a tournament entered someone as a walk-in and thinks it is you. Accept, and that walk-in's results join your account. Decline, and it stays a walk-in.</p>
-		<div id="connect-list"></div>
-		<div class="status" id="connect-status"></div>
-	</div>
-
-	<!-- Profile picture (visible to other players) -->
-	<div class="section">
-		<h2>Profile picture</h2>
-		<div class="avatar-row">
-			<div class="avatar-large placeholder" id="avatar-preview"></div>
-			<div class="avatar-actions">
-				<!-- image/* rather than a list of types: on iPhone it makes Safari
-				     hand us a JPEG instead of the HEIC the camera actually saved. -->
-				<input type="file" id="avatar-file" accept="image/*" hidden>
-				<button type="button" class="btn-primary" id="avatar-choose">Choose Picture</button>
-				<button type="button" class="btn-secondary" id="avatar-remove" hidden>Remove Picture</button>
-			</div>
-		</div>
-		<p class="muted">Other players see this next to your name. The middle of the picture is used, shrunk to 512px, and the location data phones attach to photos is removed.</p>
-		<div class="status" id="avatar-status"></div>
-	</div>
-
-	<!-- Player details (visible to other players) -->
-	<div class="section">
-		<h2>Your details</h2>
-		<form id="details-form" novalidate>
-			<div class="field">
-				<label for="display-name">Display name</label>
-				<input type="text" id="display-name" maxlength="100" autocomplete="nickname" required>
-				<div class="hint">How other players see you.</div>
-			</div>
-			<div class="field">
-				<label for="first-name">First name</label>
-				<input type="text" id="first-name" maxlength="100" autocomplete="given-name">
-			</div>
-			<div class="field">
-				<label for="last-name">Surname</label>
-				<input type="text" id="last-name" maxlength="100" autocomplete="family-name">
-			</div>
-			<button type="submit" class="btn-primary" id="details-btn">Save Details</button>
-		</form>
-		<div class="status" id="details-status"></div>
-	</div>
-
-	<!-- Credits -->
-	<div class="section">
-		<h2>Credits</h2>
-		<div id="credits-list"></div>
-		<!-- Buying credits (24 Nov): a request waiting for payment, with its
-		     code, and the button that opens the Add credits card. -->
-		<div id="topups-list"></div>
-		<button type="button" class="btn-primary" id="add-credits-btn" style="margin-top: 1rem;" hidden>Add credits</button>
-
-		<form id="redeem-form" novalidate style="margin-top: 1rem;">
-			<div class="field" id="redeem-venue-field" hidden>
-				<label for="redeem-venue">Venue</label>
-				<select id="redeem-venue"></select>
-			</div>
-			<div class="field">
-				<label for="redeem-code">Redeem a code</label>
-				<input type="text" id="redeem-code" autocomplete="off" placeholder="XXXX-XXXX-XXXX">
-				<div class="hint">Given to you by staff after a cash payment in the club.</div>
-			</div>
-			<button type="submit" class="btn-primary" id="redeem-btn">Redeem</button>
-		</form>
-		<div class="status" id="credits-status"></div>
-	</div>
-
-	<!-- Shop orders (24 Nov; docs/design/shop.md, Stage 3): every open order and the
-	     last 10; a tap on Show opens the order card (scripts/shop-order.js). -->
-	<div class="section">
-		<h2>Orders</h2>
-		<div id="orders-list"></div>
-		<div class="status" id="orders-status"></div>
-	</div>
-
-	<!-- ID verification (private) -->
-	<div class="section">
-		<h2>ID verification</h2>
-		<p class="muted">Only you can see this. Some activities, like leagues, need a verified ID. Staff verify it in person by checking your ID document.</p>
-
-		<div id="id-list"></div>
-
-		<form id="id-form" novalidate hidden>
-			<div class="field">
-				<label for="id-kind">Document</label>
-				<select id="id-kind">
-					<option value="sa_id">South African ID</option>
-					<option value="passport">Passport</option>
-				</select>
-			</div>
-			<div class="field">
-				<label for="id-value" id="id-value-label">ID number</label>
-				<input type="text" id="id-value" autocomplete="off" inputmode="numeric" maxlength="30">
-			</div>
-			<div class="field" id="id-country-field" hidden>
-				<label for="id-country">Issuing country code</label>
-				<input type="text" id="id-country" maxlength="2" autocomplete="off" placeholder="e.g. ZW, GB">
-				<div class="hint">The two-letter code printed on your passport.</div>
-			</div>
-			<div class="hint" style="margin-bottom: 1rem;">This can't be changed once saved. Please check it carefully.</div>
-			<button type="submit" class="btn-primary" id="id-btn">Save ID</button>
-		</form>
-		<div class="status" id="id-status"></div>
-	</div>
-
-	<!-- Notifications. id="notifications": the installed app's welcome links
-	     here (nav.js). On an iPhone in a browser push.js turns the button into
-	     a way to the install steps, as notifications only work in the app. -->
-	<div class="section" id="notifications">
-		<h2>Notifications</h2>
-		<p class="muted" id="notif-hint">On iPhone, add this site to your Home Screen first, then enable notifications from there.</p>
-		<button type="button" class="btn-primary" id="enable-notifications">Enable Notifications</button>
-		<button type="button" class="btn-secondary" id="notif-preset-1">Send Test Notification</button>
-		<div class="status" id="notif-status"></div>
-
-		<!--
-			What buzzes your phone. These govern the push only — everything is
-			recorded either way and waits in the bell menu, so turning one off
-			means "stop interrupting me", not "keep it from me". Said on the
-			page, because that is not obvious from a switch.
-
-			Built from whatever tdc_notification_prefs returns rather than
-			listed here, so a category added in the database appears without
-			a page edit.
-		-->
-		<h3>What buzzes your phone</h3>
-		<p class="muted">Everything is kept in your notifications menu either way. These only decide what interrupts you.</p>
-		<div id="notif-prefs"></div>
-		<div class="status" id="notif-prefs-status"></div>
-	</div>
-
-	<!-- Emails (shop Stage 5). id="emails": every receipt email's "Choose which emails you get"
-	     links here. One switch per email, all on until turned off; built by push.js from
-	     tdc_email_prefs. Separate from the Shop notification switch, which governs the push only. -->
-	<div class="section" id="emails">
-		<h2>Emails</h2>
-		<p class="muted" id="email-prefs-to"></p>
-		<div id="email-prefs"></div>
-		<div class="status" id="email-prefs-status"></div>
-	</div>
-
-	<!-- Account (login details) -->
-	<div class="section">
-		<h2>Account</h2>
-		<div class="kv"><span class="k">Email</span><span class="v" id="account-email"></span></div>
-		<div class="kv"><span class="k">Sign-in methods</span><span class="v" id="account-methods"></span></div>
-
-		<form id="password-form" novalidate hidden style="margin-top: 1rem;">
-			<h2 style="margin-top: 1rem;">Change password</h2>
-			<div class="field">
-				<label for="current-password">Current password</label>
-				<input type="password" id="current-password" autocomplete="current-password" required>
-			</div>
-			<div class="field">
-				<label for="pw-new">New password</label>
-				<input type="password" id="pw-new" autocomplete="new-password" required minlength="8">
-				<div class="hint">At least 8 characters, with letters and numbers.</div>
-			</div>
-			<div class="field">
-				<label for="pw-confirm">Confirm new password</label>
-				<input type="password" id="pw-confirm" autocomplete="new-password" required minlength="8">
-			</div>
-			<!-- Shown only when Supabase asks for an emailed code (last login more than 24 hours ago) -->
-			<div class="field" id="pw-code-field" hidden>
-				<label for="pw-code">Verification code</label>
-				<input type="text" id="pw-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
-				<div class="hint">We've emailed you a code. Enter it here, then tap Change Password again.</div>
-			</div>
-			<button type="submit" class="btn-primary" id="password-btn">Change Password</button>
-		</form>
-		<div class="status" id="password-status"></div>
-
-		<form id="email-form" novalidate hidden style="margin-top: 1rem;">
-			<h2 style="margin-top: 1rem;">Change email</h2>
-			<div class="field">
-				<label for="new-email">New email address</label>
-				<input type="email" id="new-email" autocomplete="email" required>
-				<div class="hint">We'll email a confirmation link to both your current and your new address. The change happens once both are confirmed.</div>
-			</div>
-			<button type="submit" class="btn-primary" id="email-btn">Change Email</button>
-		</form>
-		<div class="status" id="email-status"></div>
-
-		<!-- The device manager (28 Nov; scripts/profile-devices.js, tdc_my_sessions): everywhere
-		     this account is signed in, with Sign out for each other device. -->
-		<h2 style="margin-top: 1.5rem;">Where you're signed in</h2>
-		<div class="devices-list" id="devices-list"></div>
-		<button type="button" class="btn-secondary" id="devices-others" style="margin-top: 0.5rem;" hidden>Sign out everywhere else</button>
-		<div class="status" id="devices-status"></div>
-
-		<button type="button" class="btn-secondary" id="logout-btn" style="margin-top: 1rem;">Log Out</button>
-	</div>
-</div>
+{% comment %}
+	The old address of the Account page, kept for links, bookmarks, emails and
+	notifications already sent (the shop's order notifications and receipts, a
+	director's "Is this you?", the email-change confirmation). Since 8 Dec
+	(docs/design/new-ui.md §6) the page is split: the picture and names are
+	changed on your own profile, and everything private is the Account card
+	(scripts/account-card.js). This forwards to your profile (/players/?me,
+	which player.js turns into your own id) with the card open:
+	  #notifications, #emails → the Notifications screen
+	  #connect                → the profile alone: the question is on its
+	                            message pill
+	  nothing                 → Credits and orders (what an order's
+	                            notification is about)
+	  anything else           → Sign-in and email, the rest of the address
+	                            passed on (an email-change confirmation's own
+	                            words, which supabase-js reads on any page)
+{% endcomment %}
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#202020">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<!-- The light theme's bar for the moment this page shows (prefs.js does it on every other page; #f4e8d2 is the light --bg-base) -->
+	<script>try { if (localStorage.getItem('tdc.theme') === 'light') { document.querySelector('meta[name="theme-color"]').content = '#f4e8d2'; document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default'; } } catch (e) {}</script>
+	<title>Account — The Dive Club</title>
+	<script>
+		(() => {
+			const hash = location.hash, rest = location.search.replace(/^\?/, '');
+			const screen = { '#notifications': 'notifications', '#emails': 'notifications', '#connect': '' }[hash];
+			if (screen !== undefined) { location.replace('/players/?me' + (screen ? '&account=' + screen : '')); return; }
+			if (!hash && !rest) { location.replace('/players/?me&account=credits'); return; }
+			location.replace('/players/?me&account=signin' + (rest ? '&' + rest : '') + hash);
+		})();
+	</script>
+</head>
+<body>
+	<p><a href="/players/?me&amp;account=menu">Your account has moved onto your profile.</a></p>
+</body>
+</html>

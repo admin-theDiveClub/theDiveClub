@@ -4,6 +4,8 @@
 //                    is opened inside the app; anything else is said in the sheet and
 //                    scanning goes on. If the camera can't be used, the sheet says why
 //                    and stays open until it is closed.
+//   TDCScan.open({ onPath(path) })   the same, the page given each of our links
+//                    first: true means it took it (the sheet closes, the page stays).
 //
 // Opened from the menu's "Scan a code" (everyone, every page; nav.js) and the staff
 // Top-ups and Orders pages' Scan button. Loaded on every page by layout.html.
@@ -27,6 +29,7 @@ const TDCScan = (() => {
 	const OURS = new Set(['thediveclub.org', 'www.thediveclub.org', location.host]);
 
 	let dlg = null;
+	let onPath = null;            // the page's own taker of a link read, for this opening
 	let els = {};
 	let stream = null;
 	let timer = null;
@@ -180,6 +183,10 @@ const TDCScan = (() => {
 		if (navigator.vibrate) { try { navigator.vibrate(30); } catch { /* not allowed: no matter */ } }
 		stop();
 		TDC.status(els.status, '', '');
+		// A page that asked for the link itself (the staff page: a player's link
+		// opens their card there, 8 Dec) takes it and the sheet closes; anything
+		// it does not take is opened as before.
+		if (onPath && onPath(path) === true) { shut(); return true; }
 		// The page it opens reads its ?code= or ?order= from the server, as from the camera.
 		location.assign(path);
 		return true;
@@ -238,9 +245,10 @@ const TDCScan = (() => {
 		if (els.video) els.video.srcObject = null;
 	}
 
-	async function open() {
+	async function open(opts) {
 		if (!dlg) build();
 		stop();
+		onPath = opts && typeof opts.onPath === 'function' ? opts.onPath : null;
 		const mine = ++session;
 		lastBad = null;
 		TDC.status(els.status, '', '');

@@ -10,10 +10,10 @@ Built from UV's combined design (artboard D, "Player Profile Designs" canvas on 
 
 | Part | What | From |
 |---|---|---|
-| Hero | Picture in a green ring with the verified tick, left of the centre line; display name and full name right of it. A tap on a photo shows it large (below) | `player` |
-| Buttons | Ring icons in one row: Challenge (the cue ball, green ring; not built), Follow (below), Share (the phone's share sheet, else copies the link; the player's short link, or the long address if they have none, and then your own page says why; `docs/systems/foundations.md`, "Short links"), More (not built) | `tdc_i_follow` |
+| Hero | Picture in a green ring with the verified tick, left of the centre line; display name and full name right of it. A tap on a photo shows it large (below). **Your own (8 Dec):** a tap on the picture opens its card, on the names the Names card, on the verified tick the Account card's ID screen; for anybody a tap on the hero's empty space (and on somebody else's names) opens **Details**, which About became ("Changed in place", below) | `player` |
+| Buttons | Ring icons in one row: Challenge (the cue ball, green ring; not built), Follow (below), Share (the phone's share sheet, else copies the link; the player's short link, or the long address if they have none, and then your own page says why; `docs/systems/foundations.md`, "Short links"), More (on your own profile it opens the Account card, 8 Dec; on anyone else's not built) | `tdc_i_follow` |
 | Toggle | **Compare · Profile** (20 Nov, UV; Head to head was removed, below). Compare opens first for another player's page; `&tab=profile` in the address keeps Profile on reload; an old `&tab=h2h` or `&tab=cmp` opens Compare. Your own profile has no toggle | |
-| Profile | Form (their last 10 frames, a yellow ring where they broke), Stats with a period (All time · Last 90 days · Last 30 days) in four boxes, leagues and teams with the team's place, recent matches (3, then See all), the last match's frames, honours, about. The frame difference per night is on Compare only (17 Nov) | `matches`, `frames`, `teams` |
+| Profile | Form (their last 10 frames **as squares** since 8 Dec: won filled in the player's colour, lost grey, a yellow line round one they broke; a tap on a square says that frame under the row), Stats with a period (All time · Last 90 days · Last 30 days) in four boxes, leagues and teams (**each league a small banner** since 8 Dec: its shield, name, the team and role, season and venues, the star at its end, the edge green while they play and grey while away), recent matches (3, then See all; a row's name in its state's colour, no strip, since 8 Dec; the four filter buttons one switch of four stops, `TDCParts.stops`). About is the Details card. The frame difference per night is on Compare only (17 Nov) | `matches`, `frames`, `teams` |
 | ~~Head to head~~ | **Removed completely on 20 Nov (UV):** the tab, its panel, its code and styles (the meetings, the split bar, the last meeting, the rematch button). `tdc_head_to_head` is still in the database (migration `20261105044302`) but nothing calls it | ~~`tdc_head_to_head`~~ |
 | Compare | Both profiles side by side, yours left: every Profile section, each player's picture and names frozen at the top of their half | both profiles |
 
@@ -60,7 +60,18 @@ The display font's line height on this page (the name, the stat numbers, the tea
 
 **Every state, counted or not (migration `20261105064410`).** `tdc_player_profile` now lists every match the player is in, each with its `status`: through their frames (a team night once both lineups lock, since the lock creates the frames), a singles match naming them before any frame, and a team night's **squad** before the lock. UV asked for a league night once the player is in their team's lineup; the order is a blind exchange until both sides lock, so the function reads the squad (open to read) instead and never the order, or the profile would tell an opponent who is playing. What is counted is unchanged: `frames` holds finished frames of finished matches only, and the page counts matches only where `status` is `complete` (`inPeriod`, `count`). A page served before the push says "Push migration 20261105064410" rather than showing empty lists. Tests: `046_player_profile_every_state`.
 
-**Your own profile** has no toggle and none of the buttons meant for somebody else. Account settings stay on `/accounts/profile/`.
+**Your own profile** has no toggle and none of the buttons meant for somebody else. `/players/?me` opens it (the id is then put in the address, so a reload and Share are as ever).
+
+**Changed in place by its owner (8 Dec; `docs/design/new-ui.md` §6; `player.js`, "Changed in place by its owner").** The old Account page's public half is here; its private half is the Account card (`docs/systems/foundations.md`, "The Account card"), opened by More and by the verified tick, and by `&account=<screen>` in the address (the old Account address forwards so).
+
+| Part | What | Writes |
+|---|---|---|
+| The picture | The shared picture screen (`TDCCard.picture`): prepared in the browser, kept on Save; the nav's picture follows | the storage bucket and `tbl_players.avatar_path`, as the old page wrote them |
+| The names | The Names card: display name, first name, surname, on Save | the same update of `tbl_players` the old page made |
+| Details | The About facts on a card, for anybody; on Compare the two Abouts stay one table | — |
+| Is this you?, an earlier record | The message pill under your own hero, one question at a time, a director's first: Yes / Not me; Link it. Yes and Link it run the walk-in merge on the server, so the page loads again (the account's player id is the walk-in's from then) | `tdc_my_connect_requests`, `tdc_answer_connect`; `tdc_find_my_walk_in`, `tdc_claim_my_walk_in` |
+
+After every write the profile is read again and the hero drawn from it. As the page opens, the picture and the names are outlined once (`TDCParts.cueTaps`). Only the drawing changed: what is read and counted is as before. Compare's two pinned heads are as UV set them (28 Nov). Checked by `tools/page-check/pages/profile.mjs` (`docs/systems/tests.md`).
 
 **Home venue was removed from About on 20 Nov (UV).** **Not built yet** (UV, 5 Nov: shown, a tap says so): Challenge, the rematch, Home venue (removed 20 Nov; About's row), More. Each is a control with `data-unbuilt="<name>"`; a tap writes "<name> is not built yet." on its section's note line (`[data-note]`), or the page's status line.
 
@@ -195,7 +206,7 @@ The button is the person with a plus, turning to a green tick once you follow. I
 
 ### The player search (`/players/` with nobody in the address, UV 5 Nov)
 
-Players in the left menu. Type two letters: each result is a link to that player's profile and does nothing else. It reuses `tdc_search_opponents`: everyone with an account but you, by display, first or last name, 20 at most. Walk-ins are not found, and "Nobody by that name" says so. Signed in only, as the profile is. The dots run on a small spot of their own at the field's right, because on the field they would dim it under the person's typing.
+Players in the left menu. Type two letters: each result is a link to that player's profile and does nothing else. Since 8 Dec the search is the shared add box (`TDCParts.addBox`), as Compare someone else is. It reuses `tdc_search_opponents`: everyone with an account but you, by display, first or last name, 20 at most. Walk-ins are not found, and "Nobody by that name" says so. Signed in only, as the profile is. The dots run on a small spot of their own at the field's right, because on the field they would dim it under the person's typing.
 
 ### The feed (UV, 5 Nov; migration `20261105214625`, test `064_my_feed`)
 

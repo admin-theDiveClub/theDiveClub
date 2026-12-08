@@ -1,101 +1,21 @@
 ---
-layout: layout.html
 title: Credits
-description: "Look up a player's credit balance and make manual adjustments."
-extraScripts:
-  - /scripts/staff-common.js
-  - /scripts/staff-credits.js
-extraStyles:
-  - /stylesheets/staff-credits.css
+permalink: /staff/credits/index.html
 ---
-<div class="tdc-card">
-	<h1>Credits</h1>
-	<p class="muted" id="venue-line"></p>
-
-	<div id="staff-area" hidden>
-		<div class="field" id="venue-field" hidden>
-			<label for="venue-select">Venue</label>
-			<select id="venue-select"></select>
-		</div>
-
-		<!-- 1. Find the player -->
-		<div id="search-step">
-			<div class="field">
-				<label for="player-search">Find player</label>
-				<input type="search" id="player-search" autocomplete="off" placeholder="Name or display name">
-				<div class="hint">Type at least 2 letters.</div>
-			</div>
-			<div class="results" id="results"></div>
-		</div>
-
-		<!-- 2. Balance and adjustment -->
-		<div id="balance-area" hidden>
-			<div class="selected-player">
-				<div id="selected-name"></div>
-				<div class="sub" id="selected-sub"></div>
-			</div>
-
-			<p id="balance-line" class="balance-line">&nbsp;</p>
-
-			<div id="adjust-area" hidden>
-				<form id="adjust-form" novalidate>
-					<div class="field">
-						<label for="adjust-direction">Direction</label>
-						<select id="adjust-direction">
-							<option value="add">Add credits</option>
-							<option value="remove">Remove credits</option>
-						</select>
-					</div>
-					<div class="field">
-						<label for="adjust-amount">Amount</label>
-						<input type="number" id="adjust-amount" inputmode="numeric" min="1" step="1" autocomplete="off">
-					</div>
-					<div class="field">
-						<label for="adjust-reason">Reason</label>
-						<input type="text" id="adjust-reason" maxlength="500" autocomplete="off" placeholder="e.g. Goodwill credit, machine fault on Table 3">
-						<div class="hint">Shown in the player's and the venue's credit history. Required.</div>
-					</div>
-
-					<button type="submit" class="btn-primary" id="adjust-btn">Apply adjustment</button>
-				</form>
-			</div>
-
-			<button type="button" class="btn-secondary" id="back-btn">Choose a Different Player</button>
-		</div>
-	</div>
-
-	<div class="status" id="status-msg"></div>
-
-	<!-- Pricing (24 Nov; docs/design/shop.md, Stage 1): what a credit costs on the site's
-	     Add credits card, the slider's range, and discount steps (money off). Owners and
-	     admins of a venue that sells credits. -->
-	<section id="pricing" class="section" hidden>
-		<h2>Pricing</h2>
-		<form id="pricing-form" novalidate>
-			<div class="field">
-				<label for="price-rand">Rand per credit</label>
-				<input type="number" id="price-rand" inputmode="decimal" min="0.01" max="1000" step="0.01">
-			</div>
-			<div class="field">
-				<label for="price-min">Fewest credits</label>
-				<input type="number" id="price-min" inputmode="numeric" min="1" max="100000" step="1">
-			</div>
-			<div class="field">
-				<label for="price-max">Most credits</label>
-				<input type="number" id="price-max" inputmode="numeric" min="1" max="100000" step="1">
-			</div>
-			<div class="field">
-				<label for="price-step">In steps of</label>
-				<input type="number" id="price-step" inputmode="numeric" min="1" max="100000" step="1">
-			</div>
-
-			<h3>Discounts</h3>
-			<p class="hint">Money off when someone buys at least this many credits. None means no discount.</p>
-			<div id="tier-list"></div>
-			<button type="button" class="btn-secondary" id="tier-add">Add a discount</button>
-
-			<button type="submit" class="btn-primary" id="pricing-save">Save pricing</button>
-		</form>
-		<div class="status" id="pricing-status"></div>
-	</section>
-</div>
+{% comment %}
+	The old address of the staff Credits page, kept for bookmarks and links already sent. Since
+	8 Dec (docs/design/new-ui.md §6) credits are added or removed on the player's card on the staff page (scripts/staff-hub.js), and what a credit costs is set on the Add credits card (scripts/credits-card.js, Pricing).
+{% endcomment %}
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#202020">
+	<title>Credits — The Dive Club</title>
+	<script>location.replace('/staff/');</script>
+</head>
+<body>
+	<p><a href="/staff/">Adjust a player's credits on their card, from the staff page.</a></p>
+</body>
+</html>

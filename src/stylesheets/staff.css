@@ -1,0 +1,41 @@
+/* The staff page (/staff/; 8 Dec, docs/design/new-ui.md §6; scripts/staff-hub.js): Scan or
+   search over the tiles, the person's card, and the print block for a batch of codes. The
+   cards' own parts are parts.css; the tiles forms.css (.tile-link); the codes forms.css
+   (.code-list). Also loaded by Top-ups and Verifications for their rows and cards. */
+.staff-find { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-5); }
+.tdc-card .staff-find .btn { margin: 0; }
+.staff-find .mg-add-box .field { margin: 0; }
+/* The search's own offer: a new walk-in, a green + where a face would be */
+.mg-face.staff-plus { display: grid; place-items: center; color: var(--color-primary); }
+.staff-plus svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+/* On a card: somebody picked (a host, the other record), a document, a batch of codes */
+.staff-chosen { margin-top: var(--space-3); }
+.staff-chosen:empty { display: none; }
+.staff-document { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-3); }
+.staff-document .field { margin: 0; }
+.staff-host { margin-bottom: var(--space-3); }
+.staff-codes-said { margin: 0 0 var(--space-2); font-weight: 600; }
+.staff-codes .code-list { max-height: 40vh; overflow-y: auto; }
+.cc .staff-codes .btn { margin-top: var(--space-4); }
+/* Rows that open a card on a staff page (Top-ups' waiting list, Verifications) */
+.staff-rows { display: flex; flex-direction: column; margin-bottom: var(--space-4); }
+.staff-rows:empty { display: none; }
+.staff-row-words { display: flex; flex-direction: column; min-width: 0; text-align: left; }
+.staff-row-sub { color: var(--text-muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+.staff-rows .mg-person-row.is-revoked .mg-person-row-name { color: var(--text-muted); }
+.staff-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.staff-switch label { margin: 0; }
+/* A request to pay, on its card: the amount large, Cash or Card, Confirm */
+.staff-pay { color: var(--color-primary); font-weight: 700; font-size: 1.25rem; }
+.staff-code { font-family: var(--font-mono, monospace); letter-spacing: 0.15em; font-weight: 700; }
+.staff-said { margin: var(--space-3) 0 0; color: var(--color-warning); }
+.cc .staff-confirm { margin-top: var(--space-4); }
+.cc .staff-revoke { display: block; width: auto; margin: var(--space-3) auto 0; }
+
+/* The printer's copy of a batch of codes: on paper only */
+.staff-print { display: none; }
+@media print {
+	.staff-printing dialog, .staff-printing footer, .staff-printing .site-footer { display: none !important; }
+	.staff-printing .staff-print { display: block; padding: 1rem; color: #000; }
+	.staff-print-head { margin: 0 0 1rem; font-weight: 700; }
+}

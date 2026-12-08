@@ -1,0 +1,137 @@
+// A player's profile and the Account card (docs/design/new-ui.md §6, P7), on
+// the local copy:
+//   Player 01   their own profile: the hero's parts open their cards (Names
+//               kept on Save and read again, Picture, Details from the empty
+//               space), form as squares (a tapped square says its frame), the
+//               match filter as one switch, rows in their state's colour, no
+//               strip; More opens the Account card, each of its screens in
+//               turn (an ID added: passport, the country by search); the old
+//               Account address forwards to the profile with the card open on
+//               Notifications; /players/ finds a player through the add box.
+//   Player 02   Player 01's profile: Compare first, two rows of squares, the
+//               switch, Compare someone else as the add box; the names open
+//               Details, never the Names card; nothing of the owner's opens.
+//   signed out  is asked to sign in.
+
+const card = 'dialog.mg-card[open]';
+const closeCard = { name: 'close the card', eval: 'document.querySelector("dialog.mg-card .cc-icon[aria-label=Close]").click()', wait: 600 };
+const title = (words) => `(() => { const t = document.querySelector('${card} h2'); return t && t.textContent === ${JSON.stringify(words)} ? null : 'the card is titled ' + (t ? t.textContent : 'nothing'); })()`;
+const row = (key) => `(() => { const b = document.querySelector('${card} .mg-person-row[data-act=${key}]'); if (!b) return 'the Account card has no ${key} row'; b.click(); return null; })()`;
+const back = { name: 'back to the list', eval: `(() => { const b = document.querySelector('${card} .mg-card-back'); if (!b || b.hidden) return 'no Back on the screen'; b.click(); return null; })()`, wait: 700 };
+const type = (sel, words) => `(() => { const i = document.querySelector(${JSON.stringify(sel)}); if (!i) return 'nothing matches ${sel}'; i.value = ${JSON.stringify(words)}; i.dispatchEvent(new Event('input', { bubbles: true })); return null; })()`;
+const screen = (key, words, shows) => [
+	{ name: 'open ' + words, eval: row(key), wait: 900 },
+	{ name: words, eval: title(words) },
+	{ name: words + ' shows', expect: card + ' ' + shows, shot: true }
+];
+
+export default {
+	db: 'local',
+	as: ['player', 'player2', 'signed-out'],
+	path: (seed) => '/players/?p=' + seed.players[0].player_id,
+	ready: '!document.getElementById("pp-body").hidden || !!document.querySelector("dialog[open]") || /sign in/i.test(document.getElementById("pp-status").textContent)',
+	steps: (seed, visitor) => {
+		if (visitor === 'signed-out') return [
+			{ name: 'asked to sign in', eval: 'document.getElementById("pp-body").hidden ? null : "a profile is shown to somebody signed out"', shot: true }
+		];
+		if (visitor === 'player2') return [
+			{ name: 'Compare opens first', expect: '#pp-tab-cmp:not([hidden]) .pp-c-who[data-side=them]', wait: 800, shot: 'full' },
+			{ name: 'the heads', shot: { of: '.pp-c-head' } },
+			{ name: 'a league both play in', shot: { of: '#pp-cmp-shared .mg-small' } },
+			{ name: 'form, two rows', shot: { of: '#pp-tab-cmp [data-side=mine][data-part=form]' } },
+			{ name: 'a league in a half', shot: { of: '#pp-tab-cmp [data-side=mine][data-part=teams]' } },
+			{ name: 'two rows of squares', eval: '(() => { const n = document.querySelectorAll("#pp-tab-cmp [data-part=form] .mg-sq-meter").length; return n === 2 ? null : n + " rows of squares on Compare"; })()' },
+			{ name: 'one switch for the matches', eval: '(() => { const n = document.querySelectorAll("#pp-tab-cmp .pp-mtabs .mg-stops-stop").length; return n === 4 ? null : n + " stops on Compare\'s switch"; })()' },
+			{ name: 'tap the left head', click: '.pp-c-who[data-side=mine]', wait: 500 },
+			{ name: 'Compare someone else: the add box', expect: '#pp-c-pick:not([hidden]) .mg-add-box input[type=search]' },
+			{ name: 'search', eval: type('#pp-c-pick-input', 'Player 03'), wait: 1300 },
+			{ name: 'a player found', expect: '#pp-c-pick .pick-result .person-name', shot: true },
+			{ name: 'pick them', eval: '(() => { const b = [...document.querySelectorAll("#pp-c-pick .pick-result")].find((r) => r.querySelector(".person-name").textContent === "Player 03"); if (!b) return "Player 03 is not among the results"; b.click(); return null; })()', wait: 1500 },
+			{ name: 'Player 03 on the left', eval: '/Player 03/.test(document.querySelector(".pp-c-who[data-side=mine]").textContent) && new URLSearchParams(location.search).has("vs") ? null : "the left head says " + document.querySelector(".pp-c-who[data-side=mine]").textContent', shot: true },
+			{ name: 'the Profile tab', click: '#pp-views [data-tab=profile]', wait: 600 },
+			{ name: 'their names open Details', click: '.pp-names', wait: 600 },
+			{ name: 'the Details card', expect: card + ' .mg-facts', shot: true },
+			{ name: 'no Save on Details', eval: `document.querySelector('${card} .mg-card-save').hidden ? null : 'Details has a Save'` },
+			closeCard,
+			{ name: 'their picture opens no card', eval: `(() => { document.getElementById('pp-pic').click(); return document.querySelector('${card}') ? 'somebody else\\'s picture opened a card' : null; })()`, wait: 500 },
+			{ name: 'put the large picture away', eval: 'window.dispatchEvent(new Event("pointerdown")), null', wait: 600 },
+			{ name: 'More is not theirs to open', eval: `(() => { document.getElementById('pp-more').click(); return document.querySelector('${card}') ? 'More opened a card on somebody else\\'s profile' : null; })()`, wait: 400 }
+		];
+		return [
+			{ name: 'your own profile', expect: '#pp-tab-profile:not([hidden]) [data-part=star] svg', wait: 800, shot: 'full' },
+			{ name: 'the hero', shot: { of: '.pp-hero' } },
+			{ name: 'a league, a small banner', expect: '#pp-tab-profile [data-part=teams] .mg-small.pp-team', shot: { of: '#pp-tab-profile [data-part=teams] .mg-small.pp-team' } },
+			{ name: 'the matches', shot: { of: '#pp-tab-profile [data-part=matches]' } },
+			{ name: 'no About section', eval: 'document.getElementById("pp-about") ? "About is still on the page" : null' },
+			{ name: 'form as squares', eval: '(() => { const m = document.querySelector("#pp-tab-profile [data-part=form] .mg-sq-meter"); if (!m) return "no squares in Form"; const n = m.querySelectorAll(".mg-sq-box").length; return n >= 1 && n <= 10 ? null : n + " squares"; })()' },
+			{ name: 'tap a square', eval: '(() => { document.querySelector("#pp-tab-profile [data-part=form] .mg-sq-box").click(); const t = document.querySelector("#pp-tab-profile .pp-form-line").textContent; return /^(Won|Lost)/.test(t) ? null : "the square says: " + t; })()', shot: { of: '#pp-tab-profile [data-part=form]' } },
+			{ name: 'rows in their state, no strip', eval: '(() => { const rows = [...document.querySelectorAll("#pp-tab-profile [data-part=matches] .pp-row")]; if (!rows.length) return "no match rows"; if (document.querySelector("#pp-tab-profile [data-part=matches] .pp-state")) return "a state strip is still drawn"; return rows.every((r) => /is-(scheduled|in_progress|complete|abandoned)/.test(r.className)) ? null : "a row has no state"; })()' },
+			{ name: 'the switch', eval: '(() => { const s = document.querySelectorAll("#pp-tab-profile .pp-mtabs .mg-stops-stop"); return s.length === 4 ? null : s.length + " stops"; })()' },
+			{ name: 'switch to Leagues', click: '#pp-tab-profile .pp-mtabs .mg-stops-stop[data-stop=league]', wait: 500 },
+			{ name: 'Leagues chosen', eval: 'document.querySelector("#pp-tab-profile .pp-mtabs .mg-stops-name").textContent === "Leagues" ? null : "the switch says " + document.querySelector("#pp-tab-profile .pp-mtabs .mg-stops-name").textContent', shot: { of: '#pp-tab-profile .pp-mtabs' } },
+			{ name: 'back to All', click: '#pp-tab-profile .pp-mtabs .mg-stops-stop[data-stop=all]', wait: 400 },
+			{ name: 'tap the names', click: '.pp-names', wait: 900 },
+			{ name: 'the Names card', eval: title('Names') },
+			{ name: 'type a first name and a surname', eval: `(() => { const i = document.querySelectorAll('${card} input[type=text]'); if (i.length !== 3) return i.length + ' fields on the Names card'; i[1].value = 'Paige'; i[2].value = 'Checker'; return null; })()`, shot: true },
+			{ name: 'Save', click: card + ' .mg-card-save', wait: 1800 },
+			{ name: 'the names kept and read again', eval: `document.querySelector('${card}') ? 'the card stayed up: ' + document.querySelector('${card} .status').textContent : /Paige/.test(document.getElementById('pp-full').textContent) ? null : 'the hero says ' + document.getElementById('pp-full').textContent`, shot: true },
+			{ name: 'tap the picture', click: '#pp-pic', wait: 600 },
+			{ name: 'the Picture card', eval: title('Picture') },
+			{ name: 'a picture to choose', expect: card + ' .mg-card-preview .pp-card-pic', shot: true },
+			closeCard,
+			{ name: 'tap the hero\'s empty space', eval: 'document.querySelector(".pp-hero").click(), null', wait: 600 },
+			{ name: 'the Details card', expect: card + ' .mg-facts', shot: true },
+			closeCard,
+			{ name: 'More', click: '#pp-more', wait: 1200 },
+			{ name: 'the Account card', eval: title('Account') },
+			{ name: 'its rows', eval: `(() => { const keys = [...document.querySelectorAll('${card} .mg-person-row')].map((b) => b.dataset.act).join(' '); return keys === 'signin password devices notifications id credits redeem' ? null : 'the rows are: ' + keys; })()`, shot: true },
+			...screen('signin', 'Sign-in and email', '.mg-facts'), back,
+			...screen('password', 'Password', 'input[type=password]'), back,
+			...screen('devices', 'Where you’re signed in', '.mg-account-item .mg-account-mark'), back,
+			...screen('notifications', 'Notifications', 'input[type=checkbox]'),
+			{ name: 'a switch a category and an email', eval: `(() => { const n = document.querySelectorAll('${card} input[type=checkbox]').length; return n >= 10 ? null : n + ' switches'; })()` },
+			{ name: 'turn Leagues off', eval: `(() => { const b = document.getElementById('mg-account-push-league'); if (!b) return 'no Leagues switch'; b.click(); return null; })()`, wait: 1200 },
+			{ name: 'kept', eval: `(async () => { const { data, error } = await supabaseClient.rpc('tdc_notification_prefs'); if (error) return error.message; const p = data.find((x) => x.category === 'league'); return p && p.push_enabled === false ? null : 'Leagues is still on in the database'; })()` },
+			{ name: 'turn Leagues on again', eval: `(() => { document.getElementById('mg-account-push-league').click(); return null; })()`, wait: 1200 },
+			back,
+			// An ID is added once: a later run on the same database finds it there
+			{ name: 'open ID', eval: row('id'), wait: 900 },
+			{ name: 'ID', eval: title('ID') },
+			{ name: 'ID shows', expect: card + ' :is(.mg-choice-row, .mg-account-id)', shot: true },
+			{ name: 'add a passport, the country by search', eval: `(async () => {
+				const q = (c) => document.querySelector('${card} ' + c), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+				if (q('.mg-account-id')) return null;
+				q('.mg-choice-row [data-choice=passport]').click();
+				await sleep(500);
+				const i = q('.mg-account-country input[type=search]');
+				if (!i) return 'no country search for a passport';
+				i.value = 'South Af';
+				i.dispatchEvent(new Event('input', { bubbles: true }));
+				for (let n = 0; n < 20 && !q('.mg-account-country .pick-result'); n++) await sleep(150);
+				const found = q('.mg-account-country .pick-result');
+				if (!found) return 'no country found';
+				found.click();
+				await sleep(400);
+				if (!q('.mg-account-country .mg-account-sub').textContent.includes('South Africa (ZA)')) return 'the country chosen says ' + q('.mg-account-country .mg-account-sub').textContent;
+				q('.mg-entry-set input[type=text]').value = 'A1234567';
+				return null;
+			})()`, shot: true },
+			{ name: 'Save the ID', eval: `(() => { const b = document.querySelector('${card} .mg-card-save'); if (!b.hidden) b.click(); return null; })()`, wait: 1800 },
+			{ name: 'the ID kept, masked', eval: `(() => { const t = document.querySelector('${card} .mg-account-id'); return t && /ZA •••••567/.test(t.textContent) ? (document.querySelector('${card} .mg-card-save').hidden ? null : 'Save is still offered with an ID in') : 'the ID screen says ' + document.querySelector('${card} .mg-card-body').textContent; })()`, shot: true },
+			back,
+			...screen('credits', 'Credits and orders', '.mg-person-row'), back,
+			...screen('redeem', 'Redeem a code', 'input[type=text]'),
+			closeCard,
+			{ name: 'the old Account address', eval: 'location.assign("/accounts/profile/#notifications"), null', leaves: true, wait: 1500 },
+			{ name: 'forwards to your profile', eval: `location.pathname === '/players/' && new URLSearchParams(location.search).get('p') === ${JSON.stringify(seed.players[0].player_id)} && !new URLSearchParams(location.search).has('account') ? null : 'it landed on ' + location.pathname + location.search` },
+			{ name: 'with Notifications open', eval: title('Notifications'), shot: true },
+			closeCard,
+			{ name: 'find a player', goto: '/players/', wait: 800 },
+			{ name: 'the add box', expect: '#pp-find-box .mg-add-box input[type=search]' },
+			{ name: 'search', eval: type('#pp-find-input', 'Player 02'), wait: 1300 },
+			{ name: 'found', expect: '#pp-find-box .pick-result .person-name', shot: true },
+			{ name: 'a result opens the profile', eval: 'document.querySelector("#pp-find-box .pick-result").click(), null', leaves: true },
+			{ name: 'Player 02\'s profile', eval: `new URLSearchParams(location.search).get('p') === ${JSON.stringify(seed.players[1].player_id)} ? null : 'it opened ' + location.search` }
+		];
+	}
+};

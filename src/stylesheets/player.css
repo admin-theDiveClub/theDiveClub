@@ -716,3 +716,70 @@ body:has(.site-nav:not(.is-hidden)) .pp-c-head { top: var(--nav-total); }
 /* The player star (UV, 19 Nov): under the stat boxes, in the period; its key above it. */
 .pp-star-key { margin-top: var(--space-4); text-align: center; }
 .pp-star { margin-top: var(--space-2); }
+
+/* ---------- 8 Dec (new-ui.md §6): the profile changed in place; the shared parts ---------- */
+/* What its owner taps: the picture and the names (the green outline shown once is the shared .mg-tap-cue) */
+.pp-names[role="button"] { cursor: pointer; border-radius: var(--radius-md); }
+.pp-names[role="button"]:focus-visible { outline: var(--control-border) solid var(--text-primary); outline-offset: 3px; }
+.pp-verified[role="button"] { cursor: pointer; }
+.pp-hero { cursor: pointer; }
+.pp-hero .pp-actions, .pp-hero .status, .pp-hero .pp-link-note { cursor: auto; }
+/* The picture on its card: a circle, the photo or the initials */
+.pp-card-pic { display: grid; place-items: center; width: 8rem; height: 8rem; margin: 0 auto; border-radius: var(--radius-round); overflow: hidden; color: var(--color-primary); font-size: 2.5rem; font-weight: 700; box-shadow: var(--shadow-pic); }
+.pp-card-pic img { width: 100%; height: 100%; object-fit: cover; }
+/* What is asked of you: the message pill under the hero, in the middle */
+.pp-msg { display: flex; justify-content: center; }
+.pp-msg .mg-msg { margin-top: var(--space-3); }
+.pp-msg .mg-msg:not([data-shown]) { display: none; }
+.pp-msg .mg-msg .btn { flex: 0 1 auto; width: auto; margin: 0; }
+
+/* Form: a row of squares, a frame each (TDCSquares.meter); the words of the one tapped under it */
+.pp-form { display: block; }
+.pp-form::before, .pp-form::after { display: none; }
+.pp-form .pp-form-row,
+.pp-form .pp-form-row.is-mine,
+.pp-form .pp-form-row.is-them { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-height: 0; padding: 0; border: 0; }
+.pp-form .mg-sq-box { cursor: pointer; }
+.pp-form .mg-sq-box.pp-sq-broke { outline: 2px solid var(--color-warning); outline-offset: 2px; }
+.pp-form .mg-sq-box.is-chosen { box-shadow: 0 0 0 2px var(--text-primary); }
+.pp-form-line { min-height: 1.3em; margin: 0; font-size: 0.85rem; text-align: center; }
+/* Compare: yours green, theirs cream, as the stars */
+.pp-form[data-side="them"] .mg-sq-box.is-in { background: var(--text-primary); border-color: var(--text-primary); }
+.pp-form[data-side="them"] { margin-top: var(--space-2); }
+
+/* The match filter: one switch (TDCParts.stops) in the middle */
+.player-page .pp-mtabs { display: flex; justify-content: center; margin: var(--space-3) auto 0; }
+.player-page .pp-mtabs .mg-stops { margin-bottom: var(--space-2); }
+
+/* A match row in its state's colour: its name carries it (ui-list 19), no strip */
+.pp-row.is-scheduled .pp-row-name { color: var(--text-muted); }
+.pp-row.is-in_progress .pp-row-name { color: var(--color-warning); }
+.pp-row.is-complete .pp-row-name { color: var(--color-primary); }
+.pp-row.is-abandoned .pp-row-name { color: var(--color-error); }
+
+/* A league: the small banner (TDCParts.smallBanner), the star at its end; on a
+   narrow card the star goes under the words */
+.tdc-card :is(a, div).mg-small.pp-team { flex-wrap: wrap; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); border-radius: var(--radius-md); }
+.pp-list:has(> .pp-team) { gap: var(--space-3); }
+.pp-list > .mg-small.pp-team + .mg-small.pp-team { margin-top: 0; border-top: 1px solid var(--text-muted); border-radius: var(--radius-md); }
+.mg-small.pp-team .mg-small-pic { width: 2.5rem; height: 2.5rem; }
+.mg-small.pp-team .mg-small-pic .pp-lg-pic { display: block; width: 100%; height: 100%; }
+.mg-small.pp-team .mg-small-words { flex: 1 1 0; }   /* beside the picture; only the star goes under */
+.mg-small.pp-team .mg-small-end { flex: 0 0 100%; justify-content: center; }
+.mg-small.pp-team .pp-team-star { display: block; flex: 1 1 auto; width: 100%; }
+.mg-small.pp-team .pp-team-star .star-svg { display: block; margin: 0 auto; }
+.mg-small.pp-team .pp-nm { justify-content: flex-start; }
+.mg-small.pp-team .pp-nm .pp-nm-pic { width: 1.25rem; height: 1.25rem; }
+.tdc-card .mg-small.pp-team .pp-team-name { color: var(--text-muted); }
+.mg-small.pp-team-shared { display: flex; border-bottom: 1px solid var(--text-muted); border-radius: var(--radius-md); }
+.mg-small.pp-team-shared > * + * { margin-top: 0; }
+.mg-small.pp-team-shared .pp-shared-side { display: inline-flex; flex-direction: row; align-items: center; gap: var(--space-1); text-align: left; }
+.mg-small.pp-team-shared .pp-shared-me .pp-team-role { color: var(--color-primary); }
+.pp-c-body:has(> [data-part="teams"] .pp-team) > [data-side="them"][data-part="teams"] { border-left: 0; }
+.pp-c-body .mg-small.pp-team { padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); }
+.pp-c-body [data-side] > .mg-small.pp-team .mg-small-pic { width: 1.75rem; height: 1.75rem; }
+.pp-c-body [data-side] > .mg-small.pp-team .mg-small-name { font-size: 1rem; }
+
+/* Finding a player, and Compare someone else: the add box */
+#pp-find-box { margin-bottom: var(--space-4); }
+.pp-c-pick .mg-add-box .field { margin: 0; }

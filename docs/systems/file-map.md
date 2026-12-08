@@ -8,7 +8,7 @@
 - `_includes/footer.html` + `stylesheets/footer.css` are the site's footer, on every page but those with `hideFooter`. †
 - `_includes/nav.html` + `scripts/nav.js` + `stylesheets/nav.css` make up the shared nav. Nav items live in `_data/navLinks.json`.
   - **Reload button, shown only when running installed** (`display-mode: standalone`, or `navigator.standalone` on older iOS). †
-  - **The account button opens the profile menu** (31 Oct, `#nav-account`, outside the bar like `#nav-menu`): the player banner, the sunken middle (empty for now) and the theme and motion toggles. See `docs/ui.md`, "The profile menu".
+  - **The account button opens the profile menu** (31 Oct, `#nav-account`, outside the bar like `#nav-menu`): the player banner (since 8 Dec a tap on it opens the Account card, `scripts/account-card.js`), the sunken middle (empty for now) and the theme and motion toggles. See `docs/ui.md`, "The profile menu".
   - The account button shows the signed-in player's profile picture when they have one; **signed in without one, the display name's initials**; signed out, the generic icon. †
   - **The yellow strip above Get the app:** on every signed-in page load `nav.js` calls `tdc_link_my_league_records` before reading the player; a league placeholder it links is announced here with a button to each league… †
   - Note: `src/navLinks.json` is a stray duplicate and can be removed. **Still there as of 21 Oct** — Claude writes files through the device bridge and cannot delete one, so this needs `git rm` by hand.
@@ -74,8 +74,8 @@
 - Pages:
   - `index.html`: placeholder home page (logo, "Opening soon", My Account button) until the Phase 4 site.
   - `install/index.html` + `scripts/install.js` + `stylesheets/install.css` + `_includes/install/safari.svg`: **the install tutorial**, `/install/`. †
-  - **`scripts/credits-card.js` + `stylesheets/credits-card.css`**: **the Add credits card**, `TDCCredits.open()`, and **the site's QR look**, `TDCCredits.qrSvg(link)`, which the order card draws with too, on every page… †
-  - `shop/index.html` + `scripts/shop.js` + `stylesheets/shop.css`: **the Shop page**, `/shop/`: products from `tdc_shop` (readable signed out), the owner's categories as cards opening a product sheet and a product's card,… †
+  - **`scripts/credits-card.js` + `stylesheets/credits-card.css`**: **the Add credits card**, `TDCCredits.open()`, and **the site's QR look**, `TDCCredits.qrSvg(link)`, which the order card draws with too, on every page; since 8 Dec its Pricing screen for a venue's owner or admin… †
+  - `shop/index.html` + `scripts/shop.js` + `stylesheets/shop.css`: **the Shop page**, `/shop/`: products from `tdc_shop` (readable signed out), the owner's categories as cards opening a product sheet and a product's card; since 8 Dec edited in place by an owner or admin,… †
   - **`scripts/qr-scan.js` + `stylesheets/qr-scan.css`**: **the QR scanner**, `TDCScan.open()`, on every page (`layout.html`, after `credits-card.js`, whose sheet look it borrows). †
   - **`scripts/shop-order.js` + `stylesheets/shop-order.css`**: **the order card**, `TDCOrder.open(order)`, over the page; loaded by `/shop/` and the profile (`extraScripts`, after `credits-card.js`, whose QR maker it… †
   - **`supabase/functions/send-shop-emails/`**: the shop's receipt emails. †
@@ -84,17 +84,13 @@
   - **`scripts/device-login.js` + `stylesheets/device-login.css`**: **the QR for signing a TV in with a phone**, `TDCDeviceLogin.mount(box, { onSignedIn })` returning `{ open, close }`; talks to the edge function… †
   - **`tv/index.html` + `scripts/tv.js`** (28 Nov): **thediveclub.org/tv**, the phone's side: the code from the QR or typed, "Allow this device?", Allow or Cancel. Signed in only. Same section.
   - `accounts/reset/index.html` + `scripts/reset.js`: request a reset email, then set a new password.
-  - `accounts/profile/index.html` + `scripts/profile.js` + `scripts/push.js` (its subscribe flow is `scripts/push-core.js`, `TDCPush.subscribe()`, loaded on every page since 16 Nov so the installed app's welcome strip can… †
-  - **`scripts/profile-devices.js`**: **the device manager**, "Where you're signed in" in the profile's Account section (`#devices-list`, `#devices-others`, `#devices-status`; its few rules in the page's `<style>`). †
-  - Staff pages all load `scripts/staff-common.js` (`TDCStaff`: venue check, player search, results list) before their own script:
-    - `staff/index.html` + `scripts/staff-hub.js`: staff hub linking the tools below (nav "Staff" link, staff only).
+  - **`scripts/account-card.js`** (8 Dec): **the Account card**, `TDCAccount.open(screen)`, on every page (`layout.html`): the private half of the old Account page as a pop-up card of seven screens; `accounts/profile/index.html` is a page that forwards to your own profile with the card open. `scripts/push-core.js` (`TDCPush.subscribe()`) is the subscribe flow, on every page… †
+  - Staff pages all load `scripts/staff-common.js` (`TDCStaff`: venue check, player search) before their own script; the cards' look is `stylesheets/staff.css` (8 Dec):
+    - `staff/index.html` + `scripts/staff-hub.js`: **the staff page** (8 Dec): Scan or search, both opening the person's card and its Staff section (Verify ID, credits, Redeem a code, Link, Their orders); a new walk-in from the search's offer; redeem codes generated, printed and voided on a card; the tiles for the pages below. `?p=<player id>`, `?walk-in`, `?codes`. See `docs/systems/foundations.md`, "The staff page".
     - `staff/orders/index.html` + `scripts/staff-orders.js` + `stylesheets/staff-orders.css`: **the shop's order queue and hand-over**, any staff; `?order=` from the player's order QR opens its card; asks every 5 s, chimes… †
-    - `staff/top-ups/index.html` + `scripts/staff-top-ups.js` + `stylesheets/staff-top-ups.css`: **confirm a pay-at-the-club top-up**, any staff; `?code=` from the player's QR opens the request. †
-    - `staff/products/index.html` + `scripts/staff-products.js` + `stylesheets/staff-products.css` (24 Nov): **the shop's categories and products**, owners and admins; product pictures in `product-pictures`. See `docs/systems/foundations.md`, "The shop: products and the cart".
-    - `staff/verify/index.html` + `scripts/staff-verify.js`: find a player and verify their ID from the physical document. `?player=<id>` preselects a player.
-    - `staff/walk-in/index.html` + `scripts/staff-walk-in.js`: add a walk-in or guest (optional ID, phone, email).
-    - `staff/link/index.html` + `scripts/staff-link.js`: link a walk-in/guest record to a player's account (in store, after checking ID).
-    - `staff/verifications/index.html` + `scripts/staff-verifications.js`: owners/admins review the venue's ID verifications and revoke mistakes (reason required). Its hub tile shows only for owners/admins.
+    - `staff/top-ups/index.html` + `scripts/staff-top-ups.js` + `stylesheets/staff-top-ups.css`: **confirm a pay-at-the-club top-up**, any staff: the waiting requests as rows, each opening its card; `?code=` from the player's QR opens the request. †
+    - `staff/products/`, `staff/verify/`, `staff/walk-in/`, `staff/link/`, `staff/credits/`, `staff/codes/` (each an `index.html` alone since 8 Dec): **forwards**, to `/shop/` and to `/staff/` (`verify/?player=<id>` to `/staff/?p=<id>`, `walk-in/` to `?walk-in`, `codes/` to `?codes`). `stylesheets/staff-products.css` and `staff-credits.css` are loaded by the outstanding page alone, until P8 empties it.
+    - `staff/verifications/index.html` + `scripts/staff-verifications.js`: owners/admins review the venue's ID verifications as rows with an Active only switch; a row opens its card, where an active one is revoked (reason required). Its tile shows only for owners/admins.
   - `tournaments/index.html` + `scripts/tournaments.js`: the tournaments this account runs or is entered in. †
   - `tournaments/new/index.html`: forwards to `/competition/`, the blank page (5 Dec); `scripts/tournament-new.js` is unused since, kept until the old pages are deleted (RD1 step 7). †
   - `tournaments/manage/index.html`: forwards to `/competition/?c=` (5 Dec). `scripts/tournament-manage.js` is the old draw page's Entrants tab. †
@@ -117,8 +113,8 @@
     - `scripts/league-card.js` + `_includes/match/team-card.html`: **the captain's scorecard**, drawn on the match page for a team match since 8 Dec (`/match/?m=<match id>`; `TDCTeamCard.start`); `leagues/card/index.html` is a small page that forwards there. †
     - `leagues/season/index.html`, and `leagues/fixtures/`, `leagues/manage/`, `leagues/settings/`: since 7 Dec small pages that forward to `/competition/?c=<season id>&k=league`. The old page's scripts (`league-season.js`, `league-fixtures.js`, `league-standings.js`, `league-manage.js`, `league-settings.js`, `team-ask.js`) and its includes in `_includes/league/` are loaded by no page now and stay until the teams are taken from them (`docs/design/new-ui.md` §9, P4). Before: `scripts/league-season.js`: for people who play. †
   - `match-v2/index.html` + `scripts/match-v2.js` + `stylesheets/match-v2.css`: **the new match page**, `/match-v2/?id=<match id>`, built beside `/match/` while UV designs it. †
-    - `venues/index.html` + `scripts/venue.js` + `stylesheets/venue.css`: **a venue's page**, `/venues/?v=<venue id>`: its details, hours, and every listed league and tournament tied to it. †
-    - `players/index.html` + `scripts/player.js` + `stylesheets/player.css`: **the player search, the feed and whom you follow** at `/players/` (Players in the left menu), and **a player's profile**, `/players/?p=<player…` †
+    - `venues/index.html` + `scripts/venue.js` + `stylesheets/venue.css`: **a venue's page**, `/venues/?v=<venue id>`: its details, hours, and every listed league and tournament tied to it; since 8 Dec changed in place by whoever may manage it. †
+    - `players/index.html` + `scripts/player.js` + `stylesheets/player.css`: **the player search, the feed and whom you follow** at `/players/` (Players in the left menu), and **a player's profile**, `/players/?p=<player id>` (`?me`: your own), changed in place by its owner since 8 Dec… †
   - `staff/board/index.html`: the **Project Board** (owners only, gold hub tile). A thin page; its code lives outside `src/` in `tools/project-board/app/` (see "Project board" below).
   - `scripts/points-formula.js`: `TDCPoints`, the points formula, pure and page-free; tested by `tools/points-tests/`. †
   - `tools/page-check/`: the page check (headless Chrome, no packages), its seed, `compare.mjs` (screenshots pixel by pixel) and `styles.mjs` (computed styles against the last commit), on the local copy; a page's steps in `pages/<page>.mjs` (`docs/systems/tests.md`, "A page against the local copy").

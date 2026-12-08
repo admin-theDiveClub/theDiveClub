@@ -25,6 +25,7 @@
 	const accountDisplay = document.getElementById('nav-account-display');
 	const accountFull    = document.getElementById('nav-account-full');
 	const accountPlayer  = document.getElementById('nav-account-player');
+	const accountOpen    = document.getElementById('nav-account-open');
 	const prefTheme      = document.getElementById('nav-pref-theme');
 	const prefMotion     = document.getElementById('nav-pref-motion');
 
@@ -204,6 +205,17 @@
 		if (open && menu.classList.contains('open')) setMenu(false);
 		if (open) { loadActive(); loadCredits(); }
 	}
+
+	// The banner's picture and names open the Account card over the page (8 Dec,
+	// new-ui.md §6; scripts/account-card.js), the dots on the banner while its
+	// parts arrive; the menu closes behind it.
+	if (accountOpen) accountOpen.addEventListener('click', () => {
+		if (typeof TDCAccount === 'undefined') {
+			TDC.error(AREA, 'account-card.js is not loaded, so your account cannot open.');
+			return;
+		}
+		TDC.busy(accountOpen, TDCAccount.open().then(() => setAccount(false)));
+	});
 
 	// --- Your credits, under the banner (UV, 24 Nov) ---
 	// Shown here and on the profile page only, never on a page a player shows
@@ -1208,11 +1220,11 @@
 				store.set(WELCOMED, '1');
 				return;
 			}
-			if (path.startsWith('/accounts/profile')) return;   // the button is on this page
 			// Turn on asks the phone there and then (UV, 16 Nov: after signing in, not
-			// waiting for the profile page), with the profile page named as where they
-			// are changed later. The flow is the profile button's (push-core.js).
-			fill('Turn on notifications to hear about your matches. You can change them any time on your profile page.',
+			// waiting for the profile page), with the account named as where they are
+			// changed later (the Account card's Notifications screen since 8 Dec; the
+			// old address forwards to it). The flow is that screen's button's (push-core.js).
+			fill('Turn on notifications to hear about your matches. You can change them any time in your account.',
 				'Turn on', '/accounts/profile/#notifications', () => {
 					if (typeof TDCPush === 'undefined') {
 						TDC.error(AREA, 'push-core.js is not loaded, so notifications cannot be turned on here.', null, text);
@@ -1221,14 +1233,14 @@
 					TDC.busy(go, TDCPush.subscribe().then((result) => {
 						if (result.ok) {
 							store.set(WELCOMED, '1');
-							fill('Notifications are on. You can change them any time on your profile page.', 'Profile', '/accounts/profile/#notifications');
+							fill('Notifications are on. You can change them any time in your account.', 'Account', '/accounts/profile/#notifications');
 						} else if ('Notification' in window && Notification.permission === 'denied') {
 							// The phone said no: only its own settings can undo that
 							store.set(WELCOMED, '1');
-							fill('Notifications are off on this phone. Turn them on in the phone\'s settings for this app, then on your profile page.', 'Profile', '/accounts/profile/#notifications');
+							fill('Notifications are off on this phone. Turn them on in the phone\'s settings for this app, then in your account.', 'Account', '/accounts/profile/#notifications');
 						} else {
 							console.error('[' + AREA + '] notifications could not be turned on from the welcome strip.', result.message);
-							fill(result.message, 'Profile', '/accounts/profile/#notifications');
+							fill(result.message, 'Account', '/accounts/profile/#notifications');
 						}
 					}));
 				});

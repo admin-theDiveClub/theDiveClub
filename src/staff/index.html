@@ -2,11 +2,28 @@
 layout: layout.html
 title: Staff
 description: Staff tools.
+extraStyles:
+  - /stylesheets/league.css
+  - /stylesheets/parts.css
+  - /stylesheets/staff.css
 extraScripts:
   - /scripts/staff-common.js
+  - /scripts/parts/common.js
+  - /scripts/parts/card.js
+  - /scripts/parts/person.js
   - /scripts/staff-hub.js
 ---
-<div class="tdc-card">
+{% comment %}
+	The staff page (8 Dec; docs/design/new-ui.md §6; scripts/staff-hub.js): Scan
+	or search, both landing on the person's card, whose Staff section holds
+	Verify ID, credits, Redeem a code, Link and Their orders; a new walk-in is
+	the search's own offer. The old pages for those (verify, walk-in, link,
+	credits, codes) forward here. Orders, Top-ups and Verifications stay pages;
+	codes are generated and printed on a card; the shop's products and what a
+	credit costs are changed where they are seen (the shop, the Add credits
+	card). The print block at the foot carries a batch of codes to the printer.
+{% endcomment %}
+<div class="tdc-card no-print">
 	<h1>Staff</h1>
 	<p class="muted" id="venue-line"></p>
 	<div class="field" id="venue-field" hidden>
@@ -15,15 +32,17 @@ extraScripts:
 	</div>
 
 	<div id="staff-area" hidden>
+		<div class="staff-find">
+			<button type="button" class="btn btn-primary" id="staff-scan">Scan</button>
+			<div id="staff-search"></div>
+		</div>
+
 		<a class="tile-link tile-staff" href="/staff/orders/">Orders<span class="sub">The shop's orders: start them, mark them ready, hand them over. Scan the player's QR or type the number.</span></a>
 		<a class="tile-link tile-staff" href="/staff/top-ups/">Top-ups<span class="sub">A player paying at the bar for credits: scan their QR or type their code, take payment, confirm.</span></a>
-		<a class="tile-link tile-staff" href="/staff/verify/">Verify ID<span class="sub">Check a player's ID document and mark it verified.</span></a>
-		<a class="tile-link tile-staff" href="/staff/walk-in/">Add Walk-in or Guest<span class="sub">Create a player for someone without an account.</span></a>
-		<a class="tile-link tile-staff" href="/staff/link/">Link Walk-in to Account<span class="sub">Join an earlier walk-in record to a player who has signed up.</span></a>
-		<a class="tile-link tile-staff" href="/staff/codes/">Redeem Codes<span class="sub">Generate cash redeem codes to print, or void one made in error.</span></a>
-		<a class="tile-link tile-admin" href="/staff/verifications/" id="verifications-tile" hidden>Verifications<span class="sub">Owners and admins: review ID verifications and revoke mistakes.</span></a>
-		<a class="tile-link tile-admin" href="/staff/products/" id="products-tile" hidden>Products<span class="sub">Owners and admins: the shop's categories and products, prices and pictures.</span></a>
-		<a class="tile-link tile-admin" href="/staff/credits/" id="credits-tile" hidden>Credits<span class="sub">Owners and admins: look up a player's balance, adjust it by hand, and set what credits cost.</span></a>
+		<a class="tile-link tile-staff" href="/staff/?codes" id="codes-tile">Redeem Codes<span class="sub">Generate cash redeem codes to print, or void one made in error. A code is redeemed on the player's card.</span></a>
+		<a class="tile-link tile-admin" href="/staff/verifications/" hidden>Verifications<span class="sub">Owners and admins: review ID verifications and revoke mistakes.</span></a>
+		<a class="tile-link tile-admin" href="/shop/" hidden>Shop<span class="sub">Owners and admins: categories, products, prices and pictures are changed on the shop itself.</span></a>
+		<a class="tile-link tile-admin" href="/staff/" id="prices-tile" hidden>Credit prices<span class="sub">Owners and admins: what a credit costs and the discount steps, on the Add credits card.</span></a>
 		<a class="tile-link tile-owner" href="/staff/board/" id="board-tile" hidden>Project Board<span class="sub">Owners only: the task list for the business and the website.</span></a>
 		<a class="tile-link tile-owner" href="/staff/points/" id="points-tile" hidden>Points<span class="sub">Owners only: write and tune the points formulas.</span></a>
 		<a class="tile-link tile-owner" href="/staff/titles/" id="titles-tile" hidden>Titles<span class="sub">The Dive Club's owner: the title ladder.</span></a>
@@ -31,3 +50,5 @@ extraScripts:
 
 	<div class="status" id="status-msg"></div>
 </div>
+<!-- A batch of redeem codes for the printer (staff-hub.js codesMade): shown on paper only. -->
+<div class="staff-print" id="staff-print"></div>

@@ -55,7 +55,7 @@ const TDCStaff = (() => {
 		const pattern = `%${q}%`;
 		let query = supabaseClient
 			.from('tbl_players')
-			.select('id, display_name, first_name, last_name, player_type, user_id, created_at')
+			.select('id, display_name, first_name, last_name, player_type, user_id, created_at, avatar_path')
 			.or(`display_name.ilike.${pattern},first_name.ilike.${pattern},last_name.ilike.${pattern}`)
 			.order('display_name')
 			.limit(10);
@@ -130,7 +130,8 @@ const TDCStaff = (() => {
 		});
 	}
 
-	// One player by id (for links like /staff/verify/?player=...).
+	// One player by id. (Used by the old staff pages, which forward to /staff/
+	// since 8 Dec; no page calls it now.)
 	async function getPlayer(area, id, statusEl) {
 		const { data, error } = await supabaseClient
 			.from('tbl_players')

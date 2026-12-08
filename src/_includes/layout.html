@@ -135,6 +135,8 @@
 	<!-- The sign-in card (28 Nov): TDCSignIn.open(), with the QR for signing a screen in with a phone. -->
 	<script src="/scripts/device-login.js?v={{ build.version }}"></script>
 	<script src="/scripts/sign-in.js?v={{ build.version }}"></script>
+	<!-- The Account card (8 Dec): TDCAccount.open(), from the profile menu's banner and your own profile; the old Account page's private half. -->
+	<script src="/scripts/account-card.js?v={{ build.version }}"></script>
 
 	{% if extraScripts %}
 		{% for script in extraScripts %}

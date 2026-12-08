@@ -3,12 +3,14 @@
 // (the player's QR opens this page with ?code=; or the code is typed; or tapped in the Waiting list),
 // see who it is and what to charge, take the money, tap Cash or Card, and confirm. The credits land at
 // once (tdc_staff_confirm_top_up, which also refuses your own request and a paid, cancelled or expired
-// one). A wrong confirmation is put right by an owner or admin on /staff/credits/, never undone here.
-// Needs: supabaseClient.js, tdc.js, staff-common.js.
+// one). A wrong confirmation is put right by an owner or admin on the player's card on the staff page
+// (Add or remove credits), never undone here.
+// Since 8 Dec (docs/design/new-ui.md §6) the page stays a queue and a request opens its card (the
+// shared pop-up card): who it is, what to charge, Cash or Card as choice buttons, Confirm payment.
+// Needs: supabaseClient.js, tdc.js, staff-common.js, parts/common.js, card.js, person.js (parts.css).
 
 TDCLoader.hold((async () => {
 	const AREA = 'StaffTopUps';
-	const AVATAR_BUCKET = 'player-avatars';
 
 	const el = (id) => document.getElementById(id);
 	const els = {
@@ -18,21 +20,6 @@ TDCLoader.hold((async () => {
 		findCode:   el('find-code'),
 		findBtn:    el('find-btn'),
 		scanBtn:    el('scan-btn'),
-		request:    el('request'),
-		reqPic:     el('req-pic'),
-		reqName:    el('req-name'),
-		reqFull:    el('req-full'),
-		reqCredits: el('req-credits'),
-		reqPay:     el('req-pay'),
-		reqCode:    el('req-code'),
-		reqWhen:    el('req-when'),
-		reqSaid:    el('req-said'),
-		reqAct:     el('req-act'),
-		payCash:    el('pay-cash'),
-		payCard:    el('pay-card'),
-		confirmBtn: el('confirm-btn'),
-		backBtn:    el('back-btn'),
-		waiting:    el('waiting'),
 		list:       el('waiting-list')
 	};
 
@@ -47,10 +34,10 @@ TDCLoader.hold((async () => {
 	const roles = await TDCStaff.loadVenues(AREA, session.user.id, els);
 	if (!roles) return;
 	els.staffArea.hidden = false;
+	TDCCard.area = AREA;
 
 	const venue = () => els.selectEl.value;
-	let current = null;   // the request on screen
-	let method = null;    // 'cash' or 'card'
+	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
 	function rand(cents) {
 		return 'R' + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100));
@@ -62,10 +49,6 @@ TDCLoader.hold((async () => {
 		const d = new Date(iso);
 		return d.toLocaleDateString(undefined, { weekday: 'short' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 	}
-	function initials(name) {
-		return (name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
-	}
-
 	// ─── The Waiting list ───
 	async function loadList() {
 		const { data, error } = await TDC.busy(els.list, supabaseClient.rpc('tdc_staff_top_ups', { p_venue_id: venue() }), els.statusEl);
@@ -81,81 +64,68 @@ TDCLoader.hold((async () => {
 			els.list.replaceChildren(none);
 			return;
 		}
+		// A row a request: who, then its code, credits and when; what to charge at its end
 		els.list.replaceChildren(...rows.map((t) => {
-			const btn = document.createElement('button');
-			btn.type = 'button';
-			btn.className = 'result';
-			const name = document.createElement('div');
-			name.textContent = t.display_name;
-			const sub = document.createElement('div');
-			sub.className = 'sub';
-			sub.textContent = `${t.code} · ${t.credits} credits · ${rand(t.pay_cents)} · ${ago(t.created_at)}`;
-			btn.append(name, sub);
-			btn.addEventListener('click', () => show(t));
-			return btn;
+			const words = node('span', 'staff-row-words');
+			words.append(node('span', null, t.display_name), node('span', 'staff-row-sub', `${t.code} · ${t.credits} credits · ${ago(t.created_at)}`));
+			const row = TDCParts.openRow(words, rand(t.pay_cents), () => show(t), 'top-up');
+			row.dataset.code = t.code;
+			return row;
 		}));
 	}
 
-	// ─── One request ───
+	// ─── One request, on its card ───
+	// Who it is, what to charge, how they paid as choice buttons, Confirm payment. Only a
+	// waiting one can be confirmed; anything else says why.
 	function show(t) {
-		current = t;
-		method = null;
-		drawMethod();
 		TDC.status(els.statusEl, '', '');
-
-		els.reqName.textContent = t.display_name;
-		els.reqFull.replaceChildren(TDC.fullNameOf(t.first_name, t.last_name));
-		const url = TDC.pictureUrl(AVATAR_BUCKET, t.avatar_path);
-		if (url) {
-			const img = document.createElement('img');
-			img.alt = '';
-			img.src = url;
-			img.addEventListener('error', () => { els.reqPic.textContent = initials(t.display_name); });
-			els.reqPic.replaceChildren(img);
-		} else {
-			els.reqPic.textContent = initials(t.display_name);
-		}
-		els.reqCredits.textContent = `${t.credits}` + (t.discount_pct ? ` (${t.discount_pct}% off)` : '');
-		els.reqPay.textContent = rand(t.pay_cents);
-		els.reqCode.textContent = t.code;
-		els.reqWhen.textContent = ago(t.created_at);
-
-		// Only a waiting one can be confirmed; anything else says why.
+		const body = node('div', 'staff-request');
+		const full = [t.first_name, t.last_name].filter(Boolean).join(' ');
+		const pay = node('span', 'staff-pay', rand(t.pay_cents)), code = node('span', 'staff-code', t.code);
+		body.append(TDCPerson.head({ display_name: t.display_name, full_name: full, avatar_path: t.avatar_path, badge: false }),
+			TDCParts.facts([['Credits', `${t.credits}` + (t.discount_pct ? ` (${t.discount_pct}% off)` : '')], ['To pay', pay], ['Code', code], ['Asked', ago(t.created_at)]]));
 		const said = {
 			paid: `Already paid${t.paid_method ? ' (' + (t.paid_method === 'cash' ? 'Cash' : 'Card') + ')' : ''}. Nothing to do.`,
 			expired: 'This request has expired. Ask them to start a new one on their phone.',
 			cancelled: 'This request was cancelled. Ask them to show their newest code.'
 		}[t.state];
-		els.reqSaid.textContent = said || '';
-		els.reqSaid.hidden = !said;
-		els.reqAct.hidden = t.state !== 'waiting';
-		els.confirmBtn.textContent = `Confirm payment · ${rand(t.pay_cents)}`;
-
-		els.request.hidden = false;
-		els.waiting.hidden = true;
-		els.findForm.hidden = true;
+		if (said) body.append(node('p', 'staff-said', said));
+		if (t.state === 'waiting') {
+			const confirm = node('button', 'btn btn-primary staff-confirm', `Confirm payment · ${rand(t.pay_cents)}`);
+			confirm.type = 'button';
+			confirm.disabled = true;
+			const way = TDCParts.choices([['cash', 'Cash'], ['card', 'Card']], null, () => { confirm.disabled = false; }, 'How they paid');
+			confirm.addEventListener('click', async () => {
+				if (!way.value) return;
+				confirm.disabled = true;
+				try {
+					const { data, error } = await TDC.busy(confirm, supabaseClient.rpc('tdc_staff_confirm_top_up', {
+						p_venue_id: venue(), p_top_up_id: t.id, p_method: way.value
+					}), TDCCard.els.status);
+					if (error) {
+						TDC.showSupabaseError(AREA, error, TDCCard.els.status);
+						confirm.disabled = false;
+						return;
+					}
+					TDC.flushEmails();
+					TDCCard.close();
+					await backToList();
+					TDC.status(els.statusEl, `✓ ${t.credits} credits added for ${t.display_name}. Their balance: ${data}.`, 'success');
+				} catch (err) {
+					TDC.error(AREA, 'unexpected problem confirming that payment.', err, TDCCard.els.status);
+					confirm.disabled = false;
+				}
+			});
+			body.append(TDCParts.heading('How they paid'), way.el, confirm);
+		}
+		TDCCard.open('Top-up', body, null);
 	}
 
 	function backToList() {
-		current = null;
-		els.request.hidden = true;
-		els.waiting.hidden = false;
-		els.findForm.hidden = false;
 		// The QR's ?code= is done with once its request has been dealt with.
-		if (location.search) history.replaceState(null, '', location.pathname);
+		if (new URLSearchParams(location.search).has('code')) history.replaceState(null, '', location.pathname);
 		return loadList();
 	}
-
-	function drawMethod() {
-		for (const [btn, m] of [[els.payCash, 'cash'], [els.payCard, 'card']]) {
-			btn.setAttribute('aria-pressed', method === m ? 'true' : 'false');
-			btn.classList.toggle('is-on', method === m);
-		}
-		els.confirmBtn.disabled = !method;
-	}
-	els.payCash.addEventListener('click', () => { method = 'cash'; drawMethod(); });
-	els.payCard.addEventListener('click', () => { method = 'card'; drawMethod(); });
-	els.backBtn.addEventListener('click', () => { TDC.status(els.statusEl, '', ''); backToList(); });
 
 	async function find(code) {
 		const clean = (code || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
@@ -182,28 +152,6 @@ TDCLoader.hold((async () => {
 	// Scan: the player's QR read from inside the app (scripts/qr-scan.js); it opens
 	// this page's ?code= link, or an order's on the Orders page.
 	els.scanBtn.addEventListener('click', () => TDCScan.open());
-
-	els.confirmBtn.addEventListener('click', async () => {
-		if (!current || !method) return;
-		const t = current;
-		els.confirmBtn.disabled = true;
-		try {
-			const { data, error } = await TDC.busy(els.confirmBtn, supabaseClient.rpc('tdc_staff_confirm_top_up', {
-				p_venue_id: venue(), p_top_up_id: t.id, p_method: method
-			}), els.statusEl);
-			if (error) {
-				TDC.showSupabaseError(AREA, error, els.statusEl);
-				els.confirmBtn.disabled = false;
-				return;
-			}
-			TDC.flushEmails();
-			await backToList();
-			TDC.status(els.statusEl, `✓ ${t.credits} credits added for ${t.display_name}. Their balance: ${data}.`, 'success');
-		} catch (err) {
-			TDC.error(AREA, 'unexpected problem confirming that payment.', err, els.statusEl);
-			els.confirmBtn.disabled = false;
-		}
-	});
 
 	els.selectEl.addEventListener('change', () => { TDC.status(els.statusEl, '', ''); backToList(); });
 

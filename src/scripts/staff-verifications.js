@@ -1,6 +1,9 @@
 // Owners/admins: review and revoke ID verifications done at their venue (/staff/verifications/).
 // Revoking keeps the record, marked as revoked with a reason.
-// Needs: supabaseClient.js, tdc.js, staff-common.js.
+// Since 8 Dec (docs/design/new-ui.md §6): a row a verification, Active only a switch (on as the
+// page opens; off, the revoked ones show too), and a row opens its card: its facts, and for one
+// still standing a reason and Revoke.
+// Needs: supabaseClient.js, tdc.js, staff-common.js, parts/common.js, card.js (parts.css).
 
 TDCLoader.hold((async () => {
 	const AREA = 'StaffVerifications';
@@ -27,84 +30,72 @@ TDCLoader.hold((async () => {
 	const kindLabel = { sa_id: 'SA ID', passport: 'Passport' };
 	const when = (ts) => new Date(ts).toLocaleString();
 
-	function line(text, cls) {
-		const d = document.createElement('div');
-		if (cls) d.className = cls;
-		d.textContent = text;
-		return d;
-	}
+	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+	TDCCard.area = AREA;
 
 	async function load() {
-		els.list.textContent = '';
+		els.list.replaceChildren();
 		if (!['owner', 'admin'].includes(role())) {
 			TDC.status(els.statusEl, 'Only owners and admins can review verifications.', 'error');
 			return;
 		}
-
-		const { data, error } = await supabaseClient.rpc('tdc_list_venue_verifications', { p_venue_id: els.selectEl.value });
+		const { data, error } = await TDC.busy(els.list, supabaseClient.rpc('tdc_list_venue_verifications', { p_venue_id: els.selectEl.value }), els.statusEl);
 		if (error) {
 			TDC.showSupabaseError(AREA, error, els.statusEl);
 			return;
 		}
-
-		const show = els.filter.value;
-		const rows = (data || []).filter((v) =>
-			show === 'all' || (show === 'active' ? !v.revoked_at : !!v.revoked_at));
-
+		const rows = (data || []).filter((v) => !els.filter.checked || !v.revoked_at);
 		if (rows.length === 0) {
-			els.list.appendChild(line('No verifications to show.', 'muted'));
+			els.list.append(node('p', 'muted', els.filter.checked ? 'No active verifications.' : 'No verifications yet.'));
 			return;
 		}
+		els.list.replaceChildren(...rows.map((v) => {
+			const words = node('span', 'staff-row-words');
+			words.append(node('span', null, v.player_name || 'TDC (No name)'),
+				node('span', 'staff-row-sub', `${kindLabel[v.document_kind] || v.document_kind} ${v.document_hint} · ${when(v.verified_at)}`));
+			const row = TDCParts.openRow(words, v.revoked_at ? 'Revoked' : 'Active', () => show(v), 'verification');
+			row.classList.toggle('is-revoked', !!v.revoked_at);
+			return row;
+		}));
+	}
 
-		for (const v of rows) {
-			const card = document.createElement('div');
-			card.className = 'selected-player';
-			if (v.revoked_at) card.style.borderColor = 'var(--border-color)';
-
-			card.append(
-				line(v.player_name || 'TDC (No name)'),
-				line(`${kindLabel[v.document_kind] || v.document_kind} ${v.document_hint}`, 'sub'),
-				line(`Verified by ${v.verified_by_name} · ${when(v.verified_at)}`, 'sub')
-			);
-
-			if (v.revoked_at) {
-				card.append(line(`Revoked by ${v.revoked_by_name || 'TDC (Unknown staff)'} · ${when(v.revoked_at)} · "${v.revoke_reason}"`, 'sub'));
-			} else {
-				const reason = document.createElement('input');
-				reason.type = 'text';
-				reason.placeholder = 'Reason for revoking';
-				reason.maxLength = 200;
-				reason.style.marginTop = '0.75rem';
-
-				const btn = document.createElement('button');
-				btn.type = 'button';
-				btn.className = 'btn-secondary';
-				btn.style.marginTop = '0.5rem';
-				btn.textContent = 'Revoke';
-				btn.addEventListener('click', async () => {
-					if (!reason.value.trim()) {
-						TDC.status(els.statusEl, 'Please give a reason for revoking.', 'error');
-						reason.focus();
-						return;
-					}
-					btn.disabled = true;
-					const { error: revErr } = await supabaseClient.rpc('tdc_revoke_verification', {
-						p_verification_id: v.verification_id,
-						p_reason: reason.value.trim()
-					});
-					if (revErr) {
-						btn.disabled = false;
-						TDC.showSupabaseError(AREA, revErr, els.statusEl);
-						return;
-					}
-					TDC.status(els.statusEl, `✓ Verification for ${v.player_name} revoked.`, 'success');
-					await load();
-				});
-
-				card.append(reason, btn);
-			}
-			els.list.appendChild(card);
+	// One verification on its card: its facts; one still standing can be revoked, with a reason
+	function show(v) {
+		const body = node('div', 'mg-entry-set');
+		body.append(TDCParts.facts([
+			['Document', `${kindLabel[v.document_kind] || v.document_kind} ${v.document_hint}`],
+			['Verified by', v.verified_by_name], ['Verified', when(v.verified_at)],
+			['Revoked by', v.revoked_at ? (v.revoked_by_name || 'TDC (Unknown staff)') : null],
+			['Revoked', v.revoked_at ? when(v.revoked_at) : null],
+			['Reason', v.revoked_at ? v.revoke_reason : null]
+		]));
+		if (!v.revoked_at) {
+			const reason = TDCParts.input('text', '', { maxlength: '200', autocomplete: 'off' });
+			const btn = node('button', 'btn btn-danger btn-sm staff-revoke', 'Revoke');
+			btn.type = 'button';
+			btn.addEventListener('click', async () => {
+				if (!reason.value.trim()) {
+					TDC.status(TDCCard.els.status, 'Please give a reason for revoking.', 'error');
+					reason.focus();
+					return;
+				}
+				btn.disabled = true;
+				const { error: revErr } = await TDC.busy(btn, supabaseClient.rpc('tdc_revoke_verification', {
+					p_verification_id: v.verification_id,
+					p_reason: reason.value.trim()
+				}), TDCCard.els.status);
+				if (revErr) {
+					btn.disabled = false;
+					TDC.showSupabaseError(AREA, revErr, TDCCard.els.status);
+					return;
+				}
+				TDCCard.close();
+				await load();
+				TDC.status(els.statusEl, `✓ Verification for ${v.player_name} revoked.`, 'success');
+			});
+			body.append(TDCParts.field('Reason for revoking', reason), btn);
 		}
+		TDCCard.open(v.player_name || 'Verification', body, null);
 	}
 
 	els.filter.addEventListener('change', () => { TDC.status(els.statusEl, '', ''); load(); });

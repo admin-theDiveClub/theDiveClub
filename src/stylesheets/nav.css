@@ -382,7 +382,7 @@ body {
 
 /* The player banner: picture, display name, full name, then the player icon.
    Two links side by side (UV, 17 Nov): the main one (picture and names, out
-   to the banner's edges) opens the account's profile page; the icon, with
+   to the banner's edges) opens the Account card (8 Dec); the icon, with
    its own padding, opens the player profile. */
 .nav-account-banner {
 	flex: 0 0 auto;
@@ -401,6 +401,8 @@ body {
 	text-decoration: none;
 	-webkit-tap-highlight-color: transparent;
 }
+/* A button since 8 Dec (it opens the Account card over the page): the link's look kept */
+button.nav-account-banner-main { margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font: inherit; text-align: left; cursor: pointer; }
 .nav-account-banner-main:hover,
 .nav-account-banner-main:focus-visible { background: var(--hover-wash); outline: none; }
 .nav-account-pic {
