@@ -4,7 +4,7 @@
 
 ## 1. What it is
 
-**Three or four dots on whatever was tapped, while its call is out** (UV, 8 Dec: "show the dots animation on the element they just interacted with… There will be no more cruise. Dots show up and disappear on elements"). Inside a button's edges; small beside anything typed into and the score squares; on the part of a card that is loading (UV, 9 Dec). They appear the moment it is tapped, play an animation, and are gone when the call is back. Nothing travels from one target to the next and nothing is traced: the tapped thing has already shown its change (UV, 5 Dec: "all input should react first and then complete the network call so that user can move on"), so the dots only say that the network is still being asked. Just dots: no trails, glow, blur or anything else drawn. Each casts the site's hard shadow, and the 3D look is the old one (a sphere round the target, a nearer dot bigger and brighter).
+**Three or four dots on whatever was tapped, while its call is out** (UV, 8 Dec: "show the dots animation on the element they just interacted with… There will be no more cruise. Dots show up and disappear on elements"). Inside the edges of what was tapped: a button, anything typed into, the score squares; on the part of a card that is loading (UV, 9 Dec; small beside a field and the squares earlier that day, then "Where we show dots next to elements, show them on the elements themselves"). They appear the moment it is tapped, play an animation, and are gone when the call is back. Nothing travels from one target to the next and nothing is traced: the tapped thing has already shown its change (UV, 5 Dec: "all input should react first and then complete the network call so that user can move on"), so the dots only say that the network is still being asked. Just dots: no trails, glow, blur or anything else drawn. Each casts the site's hard shadow, and the 3D look is the old one (a sphere round the target, a nearer dot bigger and brighter).
 
 A target is neither dimmed nor blocked while it waits; it can be used again at once. **No call, no dots**: a change that saves nothing shows and that is all. Something loading with the page (`track`) is still hidden until it is back (UV, 28 Oct: nothing fades in before it is ready).
 
@@ -37,9 +37,9 @@ A target is neither dimmed nor blocked while it waits; it can be used again at o
 | A switch or three-way switch (`.tdc-switch-knob`, `.tdc-tri-knob`) | **Its knob**, inside its edges, followed as it slides (UV, 9 Dec: "show the dots on the toggle handle rather than just above the toggle area"; the ring inside a knob is hidden since 7 Nov, so until then they played on the middle of the whole switch) |
 | Holding a ring icon (`.tdc-ring circle.ring`) | That circle |
 | `line: true` (a ring drawn by its own border: the match page's info ring, the pull's ring, the picker's cards) | The middle of the border |
-| Typed into, and the score squares: a text or number field, a search, a stepper, `.mg-sq-pick` / `.mg-sq-row` / `.mg-sq-num`, `data-dots-beside`, or `opts.beside` | **Beside it, small** (UV, 9 Dec: "Where it is not possible to show the dots on an element (like director score input), we should show the dots small next to the element"): a ring `--dots-beside` across (the field's height if smaller), 6px after its right edge, after its last part for a row of parts (the squares), so it sits between the squares and the number box; on the left if it would pass the screen's edge |
+| `opts.beside` (nothing asks for it now) | **Beside it, small**: a ring `--dots-beside` across (the target's height if smaller), 6px after its right edge, after its last part for a row of parts; on the left if it would pass the screen's edge. Every field, search, stepper and the score squares had it until UV, 9 Dec: "Where we show dots next to elements, show them on the elements themselves" |
 | Anything on a pop-up card | Its own place as below, **and the card's top right as well** for as long as anything on the card waits (UV, 9 Dec: "On pop-up cards only, if a card is busy with a network call (any element on the card), then show the dots animation in top right of the card as well as on the element"): `cornerToo` serves a spot over the right end of the card's head (`.tdc-card-spot`, a `--card-dots-size` square, bigger than the head so its dots are bigger, UV: "let them show bigger"; taking no room) with each call, so it waits for every one |
-| Anything else | **Inside its edges** (UV, 9 Dec: "For buttons, etc., the dots should sit inside the boundaries of the element"): its shorter side, centred, less a dot's reach, so no dot passes it. `fake: true` forces this on something holding ring icons |
+| Anything else, a field, a search, a stepper and the score squares included | **Inside its edges** (UV, 9 Dec: "For buttons, etc., the dots should sit inside the boundaries of the element"): its shorter side, centred, less a dot's reach, so no dot passes it. `fake: true` forces this on something holding ring icons |
 
 A target that has left the page keeps its last place; `opts.follow` finds the element drawn in its place and the set moves there. A target hidden by the page (0 by 0) keeps its last place too.
 
@@ -87,7 +87,7 @@ Every animation is checked by running it whole in Node (scratch scripts, not kep
 
 | Token | Default | What |
 |---|---|---|
-| `--dots-beside` | 24px | Across the dots beside a field or the squares (§3); `--dots-ring-margin` went with the dots round a target (UV, 9 Dec) |
+| `--dots-beside` | 24px | Across the dots beside a target, when a serve asks (§3); `--dots-ring-margin` went with the dots round a target (UV, 9 Dec) |
 | `--dots-size` | 0.25 | A dot of size 1: this share of the ring's radius across |
 | `--dots-size-min` / `--dots-size-max` | 4px / 14px | ...kept between these |
 | `--dots-in` | 0.15s | The dots appearing |
@@ -104,6 +104,8 @@ Headless Chrome through the project's helpers (`tools/page-check/lib.mjs`: `serv
 
 **Checked 9 Dec, WebKit at 390, dark and light** (`tools/page-check/pages/dots-taps.mjs`, on the local copy, every call held 3 s in the page, 1.2 s on the match page): the Status card's loading part, the Co-ordinators search (beside), Add and a cross (inside), a director's score (beside the squares, before the number box), New Match's opponent search (beside), a frame given (on the score, not the info ring), Abandon frame (on More); a stepper's chevrons fading; nothing drawn stroke by stroke anywhere. **Not checked:** a phone.
 
+**Checked 9 Dec again, WebKit at 390** (`dots-taps.mjs`, after every field's dots went on it): both searches, the dots inside the field; a score typed, on its number box; a square tapped, inside that square; Add and a cross inside them. **Not checked:** a drag across the squares (the dots move square to square, worked out, not played), a phone.
+
 ## 7. On the site
 
 | Where | What gets the dots | How |
@@ -112,7 +114,8 @@ Headless Chrome through the project's helpers (`tools/page-check/lib.mjs`: `serv
 | Steppers, dates, pills, the slide (`serveAfter`, `serveHeld`) | The control | The number or choice shows at once; once the finger lets go, the dots for whatever that saved; `follow` finds the control the page draws again (`followField`) |
 | Every tapped part (a document listener in `tdc-controls.js`) | The part tapped (`TDC.tapPart`: a button, link, tile, row or anything that takes a tap) | Only when its tap set a call going and nothing served the dots for it. Not a control's parts, the nav, one the page already served, `data-no-dots`, or one hidden by its own press |
 | A tap that opens a card which then loads | The part of the card that is loading (UV, 9 Dec): the Status card's spot under the statuses (`.tdc-wait-spot`, `dots.css`) while it asks whether the tournament can be deleted | Gone when the read is back |
-| A search | Beside the search field (`TDCParts.addBox`, the tournament page's, New Match's, the referee's) | From the moment the search is asked until its results are drawn |
+| A search | On the search field (`TDCParts.addBox`, the tournament page's, New Match's, the referee's) | From the moment the search is asked until its results are drawn |
+| A director's score (a tournament match's card, a league fixture's) | **The square tapped or dragged to, or the number box typed into** (UV, 9 Dec: "let the dots show in the bar block that I just clicked on or dragged to"; "When I change numeric input, the dots should show there, not on the bar above") | One set for the card, moved to wherever the score was last changed (a drag takes it square to square), gone when the draft is back. The page notes the pointer's last place and the box last typed into (`scoreTouch`, `scoreSpot`, `scoreDots` in `competition.js`), since the squares save from their own handler |
 | A folding group (`fold()`) | `TDC.groupDots`: a spot on the heading's + / – (UV, 29 Oct) | It grows at once; its contents fade in when open and whatever the opening set loading is back; the dots only while that call is out |
 | `TDC.writer` (`{ dots: el, follow }`), `TDC.busy(el, work)` | The element | A save nobody claims within 30 ms goes to the part last tapped (`TDC.tapped()`, within 1.5 s and in the same card; if the page drew it again, the part now at the tap's place), else the focused element (§8) |
 | The nav: the bell, account, reload (`nav.js`) | The button | Account and reload wait for the page to go (`LEAVE_MS`) |

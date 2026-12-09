@@ -229,7 +229,7 @@ const TDCNewMatch = (() => {
 		search.addEventListener('input', () => {
 			clearTimeout(timer);
 			const term = search.value;
-			timer = setTimeout(() => TDC.busy(search, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardLine()))), 250);   // beside the search typed into (UV, 9 Dec)
+			timer = setTimeout(() => TDC.busy(search, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardLine()))), 250);   // on the search typed into (UV, 9 Dec)
 		});
 		drawRows();
 		return page;

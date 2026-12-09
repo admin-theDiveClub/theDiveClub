@@ -10,11 +10,12 @@
 //
 //   TDCDots.serve(el, promise, { reveal, status, timeout, follow, line, fake, move, from, end })
 //     el       the target. A ring icon (anything holding a .tdc-ring) plays
-//              inside its ring; a field (something typed into, a stepper,
-//              the score squares) small beside it (UV, 9 Dec: "show the dots
-//              small next to the element"); anything else inside its own
-//              edges, on a ring from its shorter side (UV, 9 Dec: "For
-//              buttons, etc., the dots should sit inside the boundaries")
+//              inside its ring; anything else inside its own edges, on a
+//              ring from its shorter side (UV, 9 Dec: "For buttons, etc.,
+//              the dots should sit inside the boundaries"), a field, a
+//              search, a stepper and the score squares too (UV, 9 Dec,
+//              later: "Where we show dots next to elements, show them on
+//              the elements themselves")
 //     promise  the call. The dots go when it settles, either way
 //     reveal   called when it settles (either way), to put what the database
 //              holds on the page; the page has already shown the change
@@ -27,7 +28,8 @@
 //     line     the target is itself a ring drawn by its border: the dots play
 //              inside the middle of that border
 //     fake     a ring from its shorter side even if it holds ring icons
-//     beside   true or false: beside the target or on it, whatever it is
+//     beside   true: small beside the target instead of on it (nothing
+//              asks for it since UV put every field's dots on it, 9 Dec)
 //     move     an animation's id, or a category ('pool'), for this serve alone
 //     from     'centre': the dots open out of the target's middle
 //     end      'gather': when the call is back they gather into its middle
@@ -346,15 +348,16 @@ const TDCDots = (() => {
 	// ─── Where the ring is ───
 	// Measured every frame, so scrolling or a layout change never strands
 	// the dots. A target that has gone keeps its last place (or is followed).
-	// A field gets its dots small beside it, where they cover nothing typed
-	// (BESIDE; UV, 9 Dec); anything else keeps them inside its own edges: the
-	// ring is drawn in from the shorter side by a front dot's half width
-	// (FRONT: an animation's nearest dot is at most about this many times its
-	// size), so no dot crosses the edge.
-	const BESIDE = 'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="file"]), textarea, .tdc-stepper, .mg-sq-pick, .mg-sq-row, .mg-sq-num, [data-dots-beside]';
-	const BESIDE_GAP = 6;     // px between a field and its dots
+	// Every target keeps its dots inside its own edges, a field, a search, a
+	// stepper and the score squares too (UV, 9 Dec: "Where we show dots next
+	// to elements, show them on the elements themselves"; small beside them
+	// earlier that day): the ring is drawn in from the shorter side by a front dot's
+	// half width (FRONT: an animation's nearest dot is at most about this many
+	// times its size), so no dot crosses the edge. Beside it only when a serve
+	// asks (opts.beside), which nothing does now.
+	const BESIDE_GAP = 6;     // px between a target and its dots, beside it
 	const FRONT = 1.5;
-	const besideOf = (el, o) => (o.beside !== undefined ? !!o.beside : !!(el.matches && el.matches(BESIDE)));
+	const besideOf = (el, o) => o.beside === true;
 	// The ring that keeps every dot inside a circle of radius R
 	function inside(R, T) {
 		const dot = clamp((R / (1 + T.size * FRONT / 2)) * T.size, T.min, T.max);

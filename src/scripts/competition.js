@@ -944,7 +944,7 @@
 			canAdd();
 			clearTimeout(timer);
 			const term = search.value;
-			timer = setTimeout(() => TDC.busy(search, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);   // beside the search typed into (UV, 9 Dec)
+			timer = setTimeout(() => TDC.busy(search, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);   // on the search typed into (UV, 9 Dec)
 		});
 		add.addEventListener('click', () => {
 			// A tournament not saved yet has no id to add anyone to (UV, 6 Dec), said
@@ -2696,7 +2696,7 @@
 			clearTimeout(timer);
 			if (on && !on()) { run++; return; }   // not a search now: any search under way is dropped
 			const term = search.value;
-			timer = setTimeout(() => TDC.busy(search, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);   // beside the search typed into (UV, 9 Dec)
+			timer = setTimeout(() => TDC.busy(search, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);   // on the search typed into (UV, 9 Dec)
 		};
 		search.addEventListener('input', go);
 		results.replaceChildren(...firstRows(''));
@@ -5190,6 +5190,46 @@
 		});
 		return lag;
 	}
+	// Where a score was last changed, for its dots (UV, 9 Dec: "For score input
+	// specifically, let the dots show in the bar block that I just clicked on or
+	// dragged to"; "When I change numeric input, the dots should show there, not
+	// on the bar above"): the pointer's last place, and the box typed into if the
+	// last change was typed. Heard first (capture), so a row of squares, which
+	// saves from its own handler, finds it already set.
+	const scoreTouch = { x: 0, y: 0, typed: null };
+	document.addEventListener('pointerdown', (e) => { scoreTouch.x = e.clientX; scoreTouch.y = e.clientY; scoreTouch.typed = null; }, true);
+	document.addEventListener('pointermove', (e) => { if (e.buttons) { scoreTouch.x = e.clientX; scoreTouch.y = e.clientY; } }, true);
+	document.addEventListener('input', (e) => { scoreTouch.typed = e.target; }, true);
+	// In one side's picker (.mg-sq-pick): the box typed into, else the square
+	// (or the number box) under the pointer, else the row
+	function scoreSpot(pick) {
+		if (!pick) return null;
+		if (scoreTouch.typed && pick.contains(scoreTouch.typed)) return scoreTouch.typed;
+		const at = document.elementFromPoint(scoreTouch.x, scoreTouch.y);
+		if (at && pick.contains(at)) {
+			const num = at.closest('.mg-sq-num');
+			if (num) return num.querySelector('input') || num;
+			const box = at.closest('.mg-sq-box');
+			if (box) return box;
+		}
+		return pick.querySelector('.mg-sq-row') || pick;
+	}
+	// One set of dots for a card's score, moved to wherever it was last changed
+	// (a drag takes them square to square) and gone when the save is back
+	function scoreDots(statusEl) {
+		let el = null, on = null, end = null;
+		return (target, p) => {
+			if (!target || (target === el && p === on)) return;
+			if (end) end();
+			let done;
+			const own = new Promise((res) => { done = res; });
+			el = target; on = p; end = done;
+			const stop = () => { done(); if (end === done) { el = null; on = null; end = null; } };
+			p.then(stop, stop);
+			TDC.busy(target, own, statusEl);
+		};
+	}
+
 	function matchPage(mk) {
 		if (LEAGUE) return leagueMatchPage(mk);   // a league fixture's: the same card, the league's own writes
 		const m = SRC.get(mk), f = FIX.get(mk), sd = sidesOf(mk), page = div('');
@@ -5251,18 +5291,18 @@
 			scores.className = 'mg-mc-scores';
 			// Each score kept as a draft a moment after it is typed (the live draw's
 			// tdc_set_match_override, mode draft: nobody moves until Publish)
-			// The dots beside the score touched from the moment it is touched,
-			// until its draft is back (UV, 9 Dec: "Where it is not possible to
-			// show the dots on an element (like director score input), we should
-			// show the dots small next to the element")
+			// The dots on the square tapped or dragged to, or the number box typed
+			// into, from the moment it is touched until its draft is back (UV, 9 Dec;
+			// scoreSpot)
 			let timer = null, typing = false, waiting = null;
+			const scoreAt = scoreDots(cardEls.status);
 			const saveScore = (home, away, side) => {
 				clearTimeout(timer);
 				// Past what a score may be (free play's box has no most): said, not kept
 				if (![home, away].every((v) => Number.isInteger(v) && v >= 0 && v <= FRAMES_MAX)) { TDC.status(cardEls.status, 'A score is a whole number from 0 to ' + FRAMES_MAX + '.', ''); if (waiting) { waiting.done(); waiting = null; } return; }
 				if (!waiting) { let done; waiting = { p: new Promise((res) => { done = res; }), done: (v) => done(v) }; }
-				const pick = squares.el.querySelectorAll('.mg-sq-pick')[side], w = waiting, touched = pick && (pick.querySelector('.mg-sq-row') || pick);
-				if (touched) TDC.busy(touched, w.p, cardEls.status);
+				const w = waiting;
+				scoreAt(scoreSpot(squares.el.querySelectorAll('.mg-sq-pick')[side]), w.p);
 				timer = setTimeout(() => {
 					waiting = null;
 					typing = true;
@@ -6622,7 +6662,7 @@
 		search.addEventListener('input', () => {
 			clearTimeout(timer);
 			const term = search.value;
-			timer = setTimeout(() => TDC.busy(search, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);   // beside the search typed into (UV, 9 Dec)
+			timer = setTimeout(() => TDC.busy(search, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);   // on the search typed into (UV, 9 Dec)
 		});
 		drawRows();
 		if (!RUNS) { rows.remove(); page.querySelectorAll('.mg-add-box').forEach((b) => b.remove()); }   // no rows, nothing to add with (listCard)
@@ -7746,17 +7786,17 @@
 			const scores = div('');
 			scores.className = 'mg-mc-scores';
 			// Each score kept as a draft a moment after it is typed, as a tournament's
-			// The dots beside the score touched from the moment it is touched,
-			// until its draft is back (UV, 9 Dec: "Where it is not possible to
-			// show the dots on an element (like director score input), we should
-			// show the dots small next to the element")
+			// The dots on the square tapped or dragged to, or the number box typed
+			// into, from the moment it is touched until its draft is back (UV, 9 Dec;
+			// scoreSpot)
 			let timer = null, typing = false, waiting = null;
+			const scoreAt = scoreDots(cardEls.status);
 			const saveScore = (home, away, side) => {
 				clearTimeout(timer);
 				if (![home, away].every((v) => Number.isInteger(v) && v >= 0 && v <= FRAMES_MAX)) { TDC.status(cardEls.status, 'A score is a whole number from 0 to ' + FRAMES_MAX + '.', ''); if (waiting) { waiting.done(); waiting = null; } return; }
 				if (!waiting) { let done; waiting = { p: new Promise((res) => { done = res; }), done: (v) => done(v) }; }
-				const pick = squares.el.querySelectorAll('.mg-sq-pick')[side], w = waiting, touched = pick && (pick.querySelector('.mg-sq-row') || pick);
-				if (touched) TDC.busy(touched, w.p, cardEls.status);
+				const w = waiting;
+				scoreAt(scoreSpot(squares.el.querySelectorAll('.mg-sq-pick')[side]), w.p);
 				timer = setTimeout(() => {
 					waiting = null;
 					typing = true;

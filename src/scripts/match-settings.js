@@ -455,7 +455,7 @@ const TDCMatchDef = (() => {
 			input.addEventListener('input', () => {
 				clearTimeout(timer);
 				const term = input.value;
-				timer = setTimeout(() => TDC.busy(input, search(term).catch((e) => TDC.error(AREA, 'the search failed.', e, status))), 250);   // beside the search typed into (UV, 9 Dec)
+				timer = setTimeout(() => TDC.busy(input, search(term).catch((e) => TDC.error(AREA, 'the search failed.', e, status))), 250);   // on the search typed into (UV, 9 Dec)
 			});
 
 			async function search(term) {

@@ -1,7 +1,7 @@
 // The dots on what was tapped (UV, 8 and 9 Dec; ui-list 195; docs/systems/
 // dots.md): wherever a tap waits on the network, the dots play on the thing
-// tapped, inside a button's edges, small beside anything typed into (a
-// search, a number box) and beside the score squares, on the part of a card
+// tapped, inside a button's edges, inside anything typed into (a search, a
+// number box) and the score squares (UV, 9 Dec), on the part of a card
 // that is loading; on the match page on the score, never on the info ring.
 // No icon draws itself stroke by stroke anywhere (a stepper's chevrons and a
 // switch's icon fade). Each call is slowed in the page (its fetch held 3 s)
@@ -9,8 +9,9 @@
 //
 //   director  on the seed's first tournament (not public): the Status card's
 //             loading part; the Co-ordinators search, Add and a cross (Player
-//             03 added, then taken off again); a match started, a score typed (the
-//             squares), then put back to not started as competition-locked-
+//             03 added, then taken off again); a match started, a score typed
+//             (on its number box) and a square tapped (on that square; UV,
+//             9 Dec), then put back to not started as competition-locked-
 //             match does, so the tournament is as the seed made it; the
 //             Format card's stepper (chevrons fading, nothing saved); the
 //             Season name card's switch (nothing saved).
@@ -66,7 +67,7 @@ const probe = async (what, act, want, kind) => {
 	if (bad) return what + ': ' + bad;
 	const got = await until(() => __dl.sets.slice(from).find((x) => x.el.matches(want)), 5000);
 	if (!got) return what + ': no dots on ' + want + '; dots on: ' + (__dl.sets.slice(from).map((x) => x.desc).join(', ') || 'nothing');
-	const others = __dl.sets.slice(from).filter((x) => x !== got);
+	const others = __dl.sets.slice(from).filter((x) => x !== got && !x.el.matches('.tdc-card-spot'));
 	if (others.length) return what + ': dots on ' + others.map((x) => x.desc).join(', ') + ' as well';
 	if (!got.layerOk) return what + ': the dots are behind the card (no layer in it)';
 	const { at, box } = got;
@@ -120,19 +121,29 @@ const director = () => [
 	// A card that loads a part of itself: the dots on that part
 	...both('the Status card: the dots on the part loading', `return await probe('the Status card', async () => { $('.mg-sport .mg-status').click(); return (await until(card)) ? null : 'no card'; }, '.tdc-wait-spot', 'inside');`),
 	{ name: 'the Status card: closed', eval: js('await close(); return null;') },
-	// Typed into: beside; a button: inside
+	// Typed into and a button: inside (UV, 9 Dec)
 	{ name: 'open Co-ordinators', eval: js(`$('.mg-sport .mg-directors').click(); await until(card); await quiet(); return $('#mg-official-search') ? null : 'no search on the card';`) },
-	...both('the search: the dots beside it', `return await probe('the search', async () => { const s = $('#mg-official-search'); s.focus(); s.value = 'Player 03'; s.dispatchEvent(new Event('input', { bubbles: true })); return null; }, '#mg-official-search', 'beside');`),
+	...both('the search: the dots on it', `return await probe('the search', async () => { const s = $('#mg-official-search'); s.focus(); s.value = 'Player 03'; s.dispatchEvent(new Event('input', { bubbles: true })); return null; }, '#mg-official-search', 'inside');`),
 	{ name: 'choose Player 03', eval: js(`const b = await until(() => [...card().querySelectorAll('.pick-result')].find((r) => r.querySelector('.result-name').textContent === 'Player 03')); if (!b) return 'Player 03 not found'; b.click(); await sleep(200); return null;`) },
 	...both('Add: the dots inside it', `return await probe('Add', async () => { const b = card().querySelector('.mg-add-go'); if (!b || b.disabled) return 'Add is off'; b.click(); return null; }, '.mg-add-go', 'inside');`),
 	{ name: 'Player 03 is on', eval: js(`return (await until(() => ${official('Player 03')})) ? null : 'Player 03 is not among the co-ordinators';`) },
 	...both('a cross: the dots inside it', `return await probe('the cross', async () => { const r = ${official('Player 03')}; const x = r && r.querySelector('.mg-remove'); if (!x) return 'no cross'; x.click(); return null; }, '.mg-remove', 'inside');`),
 	{ name: 'Player 03 is off again', eval: js(`const gone = await until(() => !(${official('Player 03')})); await close(); return gone ? null : 'Player 03 is still a co-ordinator';`) },
-	// The director's scores: beside the squares
+	// The director's scores: on the squares
 	{ name: 'start the match', eval: js(`$(${JSON.stringify(SEL)}).click(); await until(card); await quiet();
 		const start = actAny('Start match'); if (!start) { await close(); return 'no Start match on the card'; }
 		start.click(); return (await until(() => card() && $('#mg-mc-home'), 12000)) ? (await quiet(), null) : 'no score boxes after Start match';`) },
-	...both('a score typed: the dots beside its squares', `return await probe('the score', async () => { const box = $('#mg-mc-home'); box.focus(); box.value = box.value === '1' ? '2' : '1'; box.dispatchEvent(new Event('input', { bubbles: true })); box.dispatchEvent(new Event('change', { bubbles: true })); return null; }, '.mg-sq-row', 'beside');`),
+	...both('a score typed: the dots on its number box', `return await probe('the score', async () => { const box = $('#mg-mc-home'); box.focus(); box.value = box.value === '1' ? '2' : '1'; box.dispatchEvent(new Event('input', { bubbles: true })); box.dispatchEvent(new Event('change', { bubbles: true })); return null; }, '#mg-mc-home', 'inside');`),
+	// A square tapped: the dots on that square (UV, 9 Dec)
+	...both('a square tapped: the dots on it', `return await probe('the square', async () => {
+		document.activeElement && document.activeElement.blur();
+		const row = $('#mg-mc-home').closest('.mg-sq-pick').querySelector('.mg-sq-row'), sq = row && row.children[2];
+		if (!sq) return 'no third square';
+		sq.scrollIntoView({ block: 'center' }); await sleep(100);
+		const b = sq.getBoundingClientRect(), p = { bubbles: true, cancelable: true, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2, pointerId: 7, pointerType: 'touch', button: 0, buttons: 1, isPrimary: true };
+		window.__sq = sq;
+		row.dispatchEvent(new PointerEvent('pointerdown', p)); window.dispatchEvent(new PointerEvent('pointerup', { ...p, buttons: 0 }));
+		return null; }, '.mg-sq-box', 'inside').then((bad) => bad || (__dl.sets.filter((x) => x.el.matches('.mg-sq-box')).pop().el === window.__sq ? null : 'the dots are on another square'));`),
 	{ name: 'the match put back to not started', eval: js(BACK) },
 	// The stepper's chevrons fade (nothing saved)
 	{ name: 'the Format card’s chevrons fade', eval: js(`$('#mg-rules .mg-rule[data-rule=format]').click(); await until(card); await quiet();
@@ -154,7 +165,7 @@ const director = () => [
 
 const player = () => [
 	{ name: 'tap the empty place', eval: js(`$('#nm-places .nm-place[data-side=away]').click(); return (await until(() => $('dialog.mg-card[open] #nm-search'))) ? null : 'no search card';`) },
-	...both('the opponent search: the dots beside it', `return await probe('the search', async () => { const s = $('#nm-search'); s.focus(); s.value = 'Player 02'; s.dispatchEvent(new Event('input', { bubbles: true })); return null; }, '#nm-search', 'beside');`),
+	...both('the opponent search: the dots on it', `return await probe('the search', async () => { const s = $('#nm-search'); s.focus(); s.value = 'Player 02'; s.dispatchEvent(new Event('input', { bubbles: true })); return null; }, '#nm-search', 'inside');`),
 	{ name: 'tap Player 02', eval: js(`const b = await until(() => [...document.querySelectorAll('dialog.mg-card[open] .pick-result')].find((r) => r.querySelector('.person-name').textContent === 'Player 02')); if (!b) return 'Player 02 is not among the results'; b.click(); await sleep(700); return null;`) },
 	nothingDrawn,
 	{ name: 'Start', eval: 'document.getElementById("nm-start").click()', leaves: true },

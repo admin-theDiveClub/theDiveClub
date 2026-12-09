@@ -747,3 +747,9 @@ These predate the log. They are recorded here because every one of them is a dec
 
 *Decided by UV, 9 Dec,* by number on `/sandbox/loop/`: 37 of the 53 animations out of the random pick, every pool shot among them; the 16 left are listed in `docs/systems/dots.md` §4. Asked what the match page's idle ring (pool alone until now) should play: "Any of the 16 left in the loop".
 *Rejected:* keeping the pool shots in the idle ring by name; putting them back in the loop.
+
+## 2026-12-09 — The dots on the element, never beside it; a score's on what was touched
+
+*Decided by UV, 9 Dec:* "Where we show dots next to elements, show them on the elements themselves (network call elements)": a field, a search and a stepper keep the dots inside their edges, as a button does. Then for the score: "let the dots show in the bar block that I just clicked on or dragged to" and "When I change numeric input, the dots should show there, not on the bar above".
+*Claude's, how:* the page notes where the pointer last was and which box was last typed into, since the squares save from their own handler; one set for the card, moved as the score changes.
+*Rejected:* the dots small beside a field (earlier the same day).
