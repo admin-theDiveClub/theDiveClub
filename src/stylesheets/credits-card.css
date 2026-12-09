@@ -96,6 +96,11 @@
 	line-height: 1.32;
 	text-box: trim-both cap alphabetic;
 }
+/* Centred on the card (UV, 9 Dec: "center the headings on all pop-up cards (the
+   card headings only)"); with Back at its left, as much room again at its
+   right, so it stays centred on the card, not on what is left of the row */
+.cc-head h2 { text-align: center; }
+.cc-head > .cc-icon:first-child:not([hidden]) ~ h2 { margin-right: calc((var(--nm-field) + var(--card-title-caps)) / 2 + var(--space-2)); }   /* Back's room: its field less the margin taking its frame to the edge (above), and the gap */
 .cc-head h2:focus { outline: none; }   /* focused only so opening doesn't ring Close */
 /* Back: the frame as tall as the title's capitals (UV, 4 Dec: "make the frame
    around the close button on the cards smaller (same size as the card heading
