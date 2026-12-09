@@ -1074,11 +1074,11 @@ const TDCSportIcons = (() => {
 	   only, each as long as it is high (UV: "only cast shadows based on actual
 	   height"): a share of the page's shadow for each (CAST). Lines on the ground
 	   cast nothing.
-	   - A table (pool, snooker) casts none (UV, 9 Dec: "The lines that define the
-	     table shouldn't be casting their own shadow", and a ball's shadow showed
-	     through it as a blur where it should be see-through): play leaves them
-	     off whatever it is asked, so every table on the site agrees. The cushions',
-	     pockets' and balls' casts below stay unused
+	   - A table: the cushions, onto the cloth only, and each ball on the cloth.
+	     A cushion's nose stands a little higher than a ball's middle (36 and 28.5
+	     mm), so its shadow is a little longer. Not the pockets: the blue line round
+	     each casts nothing into its hole (UV, 9 Dec: "remove the shadow that was
+	     cast by the blue line only. Nothing else"; until then a crescent there)
 	   - Padel: the walls by their heights, inside the court and out: the glass
 	     has the cage above it (UV, 3 Dec), so the back wall and each side's first
 	     2 m panel stand 4 m (3 m of glass, 1 m of cage), the lower 2 m step 3 m
@@ -1092,8 +1092,7 @@ const TDCSportIcons = (() => {
 	   One flat colour for every shadow (sport-icons.css, .si-shade), so where two
 	   meet they do not darken. Drawn again when the light moves, and each dot's
 	   with the dot. */
-	const CAST = { cushion: 0.2, pocket: 0.2, ball: 0.16, metre: 0.13, car: 0.14 };   // pocket: its rim over the hole's floor
-	const NO_SHADOWS = ['cue_sports', 'snooker'];   // the tables cast none (UV, 9 Dec)
+	const CAST = { cushion: 0.2, ball: 0.16, metre: 0.13, car: 0.14 };
 	// How low the light is: every shadow this much longer (UV, 3 Dec: "cast a bit
 	// further, like the light source is a bit lower", then "a bit further than now")
 	const LOW = 2;
@@ -1125,38 +1124,19 @@ const TDCSportIcons = (() => {
 	// What stands still and casts, stretched by e and f, its shadow o (the icon's
 	// units) for each share of the page's: { d, rule, clip, net }, or null. edge:
 	// half the net shadow's edging (sport-icons.css, 4px), in the icon's units
-	// Each pocket's shadow, in its hole only (UV, 3 Dec: "let the pockets cast
-	// shadows into the holes only"): the hole less the hole moved along the shadow
-	// by the rim's height (CAST.pocket), a crescent on the side toward the light.
-	// Two circles of radius r, centres d apart: the hole's arc beyond the moved one
-	// (from a + al round to a - al, al where they cross), then the moved one's arc
-	// back inside the hole
-	function holeShadows(e, f, o) {
-		const dx = o[0] * CAST.pocket, dy = o[1] * CAST.pocket, dist = Math.hypot(dx, dy);
-		if (dist < 1e-6) return '';
-		const a = Math.atan2(dy, dx);
-		return HOLES.map((h) => {
-			const r = h.r, cx = h.x + h.sx * f / 2, cy = h.y + h.sy * e / 2, pts = [];
-			const at = (x, y, t) => [x + r * Math.cos(t), y + r * Math.sin(t)];
-			if (dist >= 2 * r) { for (let k = 0; k < 32; k++) pts.push(at(cx, cy, k * Math.PI / 16)); return pathData({ pts, closed: true }); }
-			const al = Math.acos(dist / (2 * r));
-			for (let k = 0; k <= 24; k++) pts.push(at(cx, cy, a + al + (2 * Math.PI - 2 * al) * k / 24));
-			for (let k = 0; k <= 24; k++) pts.push(at(cx + dx, cy + dy, a + Math.PI + al - 2 * al * k / 24));
-			return pathData({ pts, closed: true });
-		}).join('');
-	}
+
 	function fixedShadow(key, e, f, o, edge) {
 		const off = (p, h) => [p[0] + o[0] * h, p[1] + o[1] * h];
 		if (key === 'cue_sports' || key === 'snooker') {
 			// The cloth a cushion shades: the bed, less the bed moved along the shadow
 			// by the cushion's height. (A pocket stands lower than a cushion, and is
-			// part of the bed as drawn, so the mouths cast nothing.)
+			// part of the bed as drawn, so the mouths cast nothing; and its blue line
+			// casts nothing into its hole, UV, 9 Dec.)
 			const bed = stretchBed(e, f);
 			return {
 				d: 'M-1000 -1000H1000V1000H-1000Z' + pathData({ pts: bed.map((p) => off(p, CAST.cushion)), closed: true }),
 				rule: 'evenodd',
 				clip: pathData({ pts: bed, closed: true }),
-				holes: holeShadows(e, f, o),
 			};
 		}
 		if (key === 'padel') {
@@ -1198,12 +1178,7 @@ const TDCSportIcons = (() => {
 		const fixed = document.createElementNS(NS, 'path');
 		fixed.setAttribute('class', 'si-cast');
 		g.appendChild(fixed);
-		let net = null, holePath = null;
-		if (key === 'cue_sports' || key === 'snooker') {
-			holePath = document.createElementNS(NS, 'path');   // the pockets' shadows, in their holes
-			holePath.setAttribute('class', 'si-cast');
-			g.appendChild(holePath);
-		}
+		let net = null;
 		if (key === 'padel') {
 			net = document.createElementNS(NS, 'path');
 			net.setAttribute('class', 'si-cast si-cast-net');
@@ -1227,7 +1202,7 @@ const TDCSportIcons = (() => {
 			dg.setAttribute('clip-path', 'url(#' + cp.id + ')');
 			upper.insertBefore(dg, upper.querySelector('.si-raised').nextSibling);
 		}
-		s.shade = { g, dg, fixed, clip, net, holes: holePath, dots: [], o: [0, 0] };
+		s.shade = { g, dg, fixed, clip, net, dots: [], o: [0, 0] };
 	}
 	// The light's shadow in the icon's own units (turned with it), the still
 	// shadows for it, and the clip: the icon's edge (its viewBox) turned back into
@@ -1244,7 +1219,6 @@ const TDCSportIcons = (() => {
 		s.shade.fixed.setAttribute('d', fx.d);
 		s.shade.fixed.setAttribute('fill-rule', fx.rule);
 		if (s.shade.net) s.shade.net.setAttribute('d', fx.net);
-		if (s.shade.holes) s.shade.holes.setAttribute('d', fx.holes || '');
 	}
 	// Each dot's shadow: from its point moved by its height `from` to by `to`
 	// (the same for something in the air), as wide as w px. Hidden under less
@@ -1272,7 +1246,7 @@ const TDCSportIcons = (() => {
 		Object.assign(s, { svg: svgEl, statusEl, seen: true, awake: !!(opts && opts.awake) });
 		const was = drawnAt.get(svgEl);   // drawn stretched already: the scene too
 		if (was && s.stretch) s.stretch(was[0], was[1]);
-		if (opts && opts.shadows && !NO_SHADOWS.includes(svgEl.dataset.sport)) {
+		if (opts && opts.shadows) {
 			shadeFor(s);
 			const draw = s.draw;
 			s.draw = () => { draw(); castDots(s); };

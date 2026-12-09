@@ -5,7 +5,8 @@
 // (scripts/sport-icons.js, cue_sports, played by scripts/pool-sim.js), the one
 // the tournament page's banner is drawn with: a thin line for the cushions and
 // pockets, the holes and markings in grey, the balls at their real size, their
-// trails faded whole, no shadows (UV, 9 Dec). This script only puts
+// trails faded whole, hard shadows from the page's light (not the cushions'
+// line's, UV 9 Dec; sport-icons.js). This script only puts
 // that table where a page asks for one and tells the page where its cloth is;
 // it draws nothing of the table itself.
 //
@@ -86,7 +87,7 @@ const TDCPoolTable = (() => {
 		svg.classList.add('pt-table');
 		const top = TDCSportIcons.lift(svg, over);
 		top.classList.add('pt-table');
-		const playing = TDCSportIcons.play(svg, statusEl, { awake: !!awake });
+		const playing = TDCSportIcons.play(svg, statusEl, { shadows: true, awake: !!awake });
 		const layers = [svg, top];
 		let px = 0;
 		return {
