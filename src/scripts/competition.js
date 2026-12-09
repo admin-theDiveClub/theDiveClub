@@ -8127,7 +8127,7 @@
 	// Start, the two walkovers, the score's squares beside the number boxes,
 	// the lag, Publish, Use the frames, Clear result, its table and its own
 	// win condition. A team night's score is its scorecard's (P5): the card
-	// starts it and opens it.
+	// starts it, opens it and resets it.
 	function leagueMatchPage(mk) {
 		const m = SRC.get(mk), f = FIX.get(mk), sd = sidesOf(mk), page = div('');
 		let r = resultOf(mk, sd);
@@ -8224,6 +8224,18 @@
 				if (!confirm('Clear ' + names[0] + ' v ' + names[1] + '? Your score comes off, every frame played in it is deleted, and the match goes back to just started.')) return false;
 				return act(clear);
 			}, 'danger'));
+		// A team night reset: every frame, both lineups and every signature
+		// deleted, the match back at its lineups (the same match row, so the
+		// captains' scorecard links keep working); a signed one too, asked more
+		// firmly (DECISIONS 18 Nov, "Resetting a league night back to the schedule")
+		else acts.append(actCard('reset', 'Reset the match', () => {
+			const pair = names[0] + ' v ' + names[1], score = r ? r.home + '–' + r.away : '0–0';
+			const q = r && r.published
+				? pair + ' was signed ' + score + '. Reset it anyway? Every frame, both lineups and the signatures are deleted, and the match goes back to its lineups.'
+				: 'Reset ' + pair + ' (' + score + ')? Every frame and both lineups are deleted, and the match goes back to its lineups.';
+			if (!confirm(q)) return false;
+			return act(() => call('tdc_reset_league_match', { p_fixture_id: f.fixture_id }));
+		}, 'danger'));
 		// Off the schedule: a fixture with no match (tdc_remove_league_fixture)
 		acts.append(actCard('remove', 'Remove from the schedule', () => {
 			if (!confirm('Remove ' + (both ? names[0] + ' v ' + names[1] : names[0] + '’s bye') + ' from the schedule?')) return false;
@@ -8239,6 +8251,7 @@
 				if (k === 'publish') return !!now && !pub && !award && (r.home !== r.away || (levelOk() && !!r.home));
 				if (k === 'frames') return !!now && !award && !!(r && r.overridden);
 				if (k === 'clear') return !!now && !award;
+				if (k === 'reset') return !!f.match_id;
 				if (k === 'remove') return !both || (!now && !award);
 				if (k.startsWith('wo:')) return award ? award === k.slice(3) : both && (!now || (!pub && zero));
 				return false;
