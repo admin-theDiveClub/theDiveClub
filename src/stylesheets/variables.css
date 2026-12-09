@@ -137,6 +137,7 @@
   --loader-fade: 0.5s;            /* the loading screen fading out once the page is ready */
   --loader-blur: 24px;            /* the loading screen is see-through: how strongly it blurs the page under it (29 Oct) */
   --loader-wordmark: 1;           /* the loading screen's wordmark: its width as a multiple of the scene's (portal, ladder and diver; 3 Nov) */
+  --card-dots-size: 4.5rem;         /* a pop-up card's corner while anything on it waits: the square its dots play in (dots.css, .tdc-card-spot; UV, 9 Dec: "let them show bigger") */
   --group-dots-size: 1.6rem;      /* a folding group loading: the ring its dots go round, at the right of its heading (29 Oct) */
   --group-dots-stroke: 2.5px;     /* its outline (never seen) */
   /* The match page's score cards (match.css; docs/design/match-score-input.md) */

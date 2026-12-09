@@ -117,3 +117,11 @@ summary:has(> .group-dots[data-dots])::after { opacity: 0; }
 	color: var(--color-primary);
 	pointer-events: none;
 }
+
+/* A pop-up card's corner: the dots there while anything on the card waits
+   (dots.js, cornerToo; UV, 9 Dec). Over the right end of the card's head,
+   taking no room, so the head never moves; a square bigger than the head is
+   tall, so the dots there are bigger than on a small element (UV, 9 Dec:
+   "Where you show the dots in the top-right corner, let them show bigger") */
+.cc-head:has(> .tdc-card-spot) { position: relative; }
+.cc-head > .tdc-card-spot { position: absolute; top: 50%; right: 0; width: var(--card-dots-size); height: var(--card-dots-size); transform: translateY(-50%); color: var(--color-primary); pointer-events: none; }

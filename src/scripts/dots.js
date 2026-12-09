@@ -155,6 +155,7 @@ const TDCDots = (() => {
 			p.then(() => runReveal(opts, el), () => runReveal(opts, el));
 			return promise;
 		}
+		cornerToo(el, p, opts, load);
 		let r = records.get(el);
 		if (r && r.leaving) { finishNow(r); r = null; }
 		if (!r) {
@@ -184,6 +185,26 @@ const TDCDots = (() => {
 		};
 		p.then(back, back);
 		return promise;
+	}
+
+	// On a pop-up card, the card's top right too, for as long as anything on it
+	// waits (UV, 9 Dec: "On pop-up cards only, if a card is busy with a network
+	// call (any element on the card), then show the dots animation in top right
+	// of the card as well as on the element in the card"): a spot over the right
+	// end of the card's head (.tdc-card-spot, dots.css), served each call, so
+	// its dots wait for every one
+	function cornerToo(el, p, opts, load) {
+		if (el.classList.contains('tdc-card-spot')) return;
+		const card = el.closest('dialog.cc[open]'), head = card && card.querySelector('.cc-head');
+		if (!head) return;
+		let spot = head.querySelector(':scope > .tdc-card-spot');
+		if (!spot) {
+			spot = document.createElement('span');
+			spot.className = 'tdc-card-spot';
+			spot.setAttribute('aria-hidden', 'true');
+			head.append(spot);
+		}
+		enlist(spot, p, { status: opts.status, timeout: opts.timeout }, load);
 	}
 
 	// Its dots come (or, with less motion, it breathes). Not under the loading
