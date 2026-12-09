@@ -2256,6 +2256,15 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 .mg-tw-mark[hidden] { display: none; }
 
 /* The name, and what the page puts under it */
+/* A label beside the picture, a position (UV, 9 Dec: "keep the labels on the
+   outside of player pics (left of pic for left team and right of pic for
+   right team)"): grey and small, the picture still centred over the name */
+.mg-tw.has-heads .mg-tw-side { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: var(--space-2); row-gap: var(--space-1); }
+.mg-tw.has-heads .mg-tw-side > .mg-tw-ring { grid-column: 2; grid-row: 1; }
+.mg-tw.has-heads .mg-tw-side > .mg-tw-who { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+.mg-tw-head { grid-row: 1; font-size: 0.85rem; line-height: 1.25; color: var(--text-muted); }
+.mg-tw-side.is-left > .mg-tw-head { grid-column: 1; justify-self: end; }
+.mg-tw-side.is-right > .mg-tw-head { grid-column: 3; justify-self: start; }
 .mg-tw-who { display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 100%; min-width: 0; }
 :is(.tdc-card, .cc) .mg-tw-name,
 :is(.tdc-card, .cc) button.mg-tw-name:active {
@@ -2354,8 +2363,17 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
    change waits; the two stacked in the middle, the rings level with them */
 .mg-tw-mid.has-win { flex-direction: column; justify-content: center; height: auto; min-height: var(--tw-ring); gap: var(--space-2); }
 .mg-tw-win { display: flex; justify-content: center; }
+/* The switches centred down the row, between the top of the picture and the
+   foot of the name (UV, 9 Dec: "center toggles vertically in their containers") */
+.mg-tw > .mg-tw-mid:is(.has-lag, .has-win) { align-self: center; }
 .mg-tw-win.is-edited .tdc-tri { --switch-fill: var(--color-edited); }
 .mg-tw-win.is-blank .tdc-tri { visibility: hidden; }
+/* Once the lag or the win is set, the whole switch filled, its knob at the
+   side it went to (UV, 9 Dec: "the entire toggle should be filled rather
+   than just one player's side. The handle is enough communication"), as the
+   lag's in the match card (.mg-mc-lag) */
+.mg-tw-mid.is-set > .tdc-tri .tdc-tri-track,
+.mg-tw-win.is-set .tdc-tri-track { background: var(--switch-fill); }
 
 /* Under the frame: the special wins under the winner's side, what is not a
    winner's in the middle, the slide to undo */

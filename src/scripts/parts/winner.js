@@ -27,8 +27,10 @@
 // .mg-tw*.
 //
 //   TDCWinner.frame({
-//       sides: [{ key, name, pic, sub, badge, extra, empty }, { … }],   left first; extra: the
-//                                    page's own control laid over the name (a reserve's list)
+//       sides: [{ key, name, pic, sub, head, badge, extra, empty }, { … }],   left first; extra: the
+//                                    page's own control laid over the name (a reserve's list);
+//                                    head: a short grey label on the picture's outer side (a
+//                                    position, H1)
 //       value, special,              who won (a side's key, or null), and how
 //       specials: (key) => [{ key, words, said }],   what fits that side now
 //       extras: [{ key, words, said, on }], onExtra(key),   chips that are not a winner's
@@ -37,10 +39,17 @@
 //       lag: { value, clear, asked, edited, said, key, onChange(key | null), onRefuse(why) },
 //                                    key: what tells this switch from the page's others (a frame's
 //                                    number), so it is handed on through a redraw (tdc-controls.js)
-//       win: { key },                who won as a switch too (UV, 9 Dec: "I see the win toggle is
-//                                    missing"): the site's three-stop switch with the tick in the
-//                                    tone's green, under the lag's, kept with the tap on the ring;
-//                                    key as the lag's, what hands it on through a redraw
+//       win: { key, letter, icon, icons, specials },   who won as a switch too (UV, 9 Dec: "I
+//                                    see the win toggle is missing"): the site's three-stop switch
+//                                    in the tone's green, under the lag's, kept with the tap on the
+//                                    ring; key as the lag's, what hands it on through a redraw.
+//                                    The frame switches (UV, 9 Dec: "Show special wins and lag label
+//                                    inside the toggles like we had on the scorecard before the UI
+//                                    update"): letter, written in its track at each end (W); icon,
+//                                    its knob's (w); specials: true, the special wins that fit each
+//                                    side are stops beyond that end (each special's icon and letter,
+//                                    icons naming them all), in place of the chips. The lag's letter
+//                                    is lag.letter (L)
 //       clear: true,                 may the answer be taken back
 //       words: { key: words },       a special win's mark where specials() no longer lists it
 //       disabled, edited, label, slideLabel, noDots, look,   disabled when made: the ring is no
@@ -90,6 +99,7 @@ const TDCWinner = (() => {
 			edited: !!opts.edited,
 			lag: opts.lag ? Object.assign({ value: null, clear: true, asked: false, edited: false }, opts.lag) : null,
 			win: opts.win ? Object.assign({}, opts.win) : null,
+			stops: '',   // the win's switch's stops as drawn (winSwitch), to draw it again when they change
 			held: null   // the side whose choices a hold has opened
 		};
 
@@ -129,6 +139,9 @@ const TDCWinner = (() => {
 				under.append(x);
 				under.classList.add('has-extra');
 			}
+			// A label on the picture's outer side (UV, 9 Dec: "keep the labels on
+			// the outside of player pics"; parts.css, .has-heads)
+			if (s.head != null && s.head !== '') { side.append(node('span', 'mg-tw-head', s.head)); root.classList.add('has-heads'); }
 			side.append(ring, who);
 			const hit = look.tap === 'ring' ? ring : look.tap === 'name' ? name : side;
 			if (hit.tagName === 'BUTTON') { hit.type = 'button'; if (opts.noDots) hit.dataset.noDots = ''; }
@@ -154,6 +167,7 @@ const TDCWinner = (() => {
 			lagSel.dataset.action = 'tw-lag';
 			// With no key from the page, one of its own: two switches must never share one
 			lagSel.dataset.frame = st.lag.key != null ? String(st.lag.key) : 'tw' + (++made);
+			if (st.lag.letter) lagSel.dataset.letter = st.lag.letter;   // in its track at each end (the frame switches)
 			lagSel.setAttribute('aria-label', (opts.label ? opts.label + ': ' : '') + 'who won the lag');
 			lagSel.append(new Option(lagSaid(sides[0].name), 'L'), new Option('Nobody', ''), new Option(lagSaid(sides[1].name), 'R'));
 			lagSel.value = st.lag.value === keys[0] ? 'L' : st.lag.value === keys[1] ? 'R' : '';
@@ -174,18 +188,48 @@ const TDCWinner = (() => {
 		// for the right, the middle for nobody yet; the same answer as the tap
 		// on a ring, each moving the other. In a box of its own, so what the
 		// middle says of the lag (asked, changed) never marks it
+		// With specials, the special wins that fit each side are stops beyond
+		// its end, outward in the page's order, the knob wearing their icons
+		// there (the scorecard's W as it was, 19 Nov to 8 Dec): a stop's
+		// value is its side and the special ("L:golden_break"). The stops
+		// change with the lag, and the switch is then made again under the
+		// same key, so the site's controls grow its track from the old one
 		let winSel = null, winBox = null;
+		const inSwitch = !!(st.win && st.win.specials);   // the special wins are the switch's stops, not chips
+		const fitsOf = (key) => (key != null && opts.specials ? opts.specials(key) || [] : []);
+		function winSwitch() {
+			const sel = node('select', 'mg-tw-win-switch');
+			sel.dataset.control = 'tri';
+			sel.dataset.action = 'tw-win';
+			sel.dataset.frame = st.win.key != null ? String(st.win.key) : 'tw' + (++made);
+			if (st.win.letter) sel.dataset.letter = st.win.letter;
+			if (st.win.icon) sel.dataset.icon = st.win.icon;
+			if (st.win.icons) sel.dataset.icons = st.win.icons;
+			sel.setAttribute('aria-label', (opts.label ? opts.label + ': ' : '') + 'who won');
+			const stop = (i, o) => {
+				const opt = new Option(sides[i].name + ' ' + (o.said || o.words), (i ? 'R' : 'L') + ':' + o.key);
+				if (o.icon) opt.dataset.icon = o.icon;
+				if (o.letter) opt.dataset.letter = o.letter;
+				return opt;
+			};
+			const l = inSwitch ? fitsOf(keys[0]) : [], r = inSwitch ? fitsOf(keys[1]) : [];
+			sel.append(...l.slice().reverse().map((o) => stop(0, o)), new Option(said(sides[0].name), 'L'), new Option('Nobody yet', ''),
+				new Option(said(sides[1].name), 'R'), ...r.map((o) => stop(1, o)));
+			st.stops = [...sel.options].map((o) => o.value).join('|');
+			sel.value = winValue(sel);
+			return sel;
+		}
+		// What the switch shows: the winner's end, or the special's stop beyond it where it has one
+		function winValue(sel) {
+			const at = keys.indexOf(st.value);
+			if (at < 0) return '';
+			const end = at ? 'R' : 'L', special = st.special ? end + ':' + st.special : null;
+			return special && [...sel.options].some((o) => o.value === special) ? special : end;
+		}
 		if (st.win) {
 			winBox = node('span', 'mg-tw-win');
-			winSel = node('select', 'mg-tw-win-switch');
-			winSel.dataset.control = 'tri';
-			winSel.dataset.action = 'tw-win';
-			winSel.dataset.frame = st.win.key != null ? String(st.win.key) : 'tw' + (++made);
-			winSel.setAttribute('aria-label', (opts.label ? opts.label + ': ' : '') + 'who won');
-			winSel.append(new Option(said(sides[0].name), 'L'), new Option('Nobody yet', ''), new Option(said(sides[1].name), 'R'));
-			winSel.value = st.value === keys[0] ? 'L' : st.value === keys[1] ? 'R' : '';
-			const heard = winSel;
-			winBox.addEventListener('change', (e) => { if (e.target === heard) tapWin(heard.value === 'L' ? 0 : heard.value === 'R' ? 1 : -1); });
+			winSel = winSwitch();
+			winBox.addEventListener('change', (e) => { if (e.target === winSel) tapWin(winSel.value); });
 			winBox.append(winSel);
 			mid.append(winBox);
 			mid.classList.add('has-win');
@@ -247,12 +291,13 @@ const TDCWinner = (() => {
 		// clears, where the answer may be taken back (else it goes back, and
 		// the page says why). The switch serves its own dots, so no control
 		// is handed to the page
-		function tapWin(i) {
+		function tapWin(v) {
 			if (st.disabled) { draw(); return; }
-			const key = i < 0 ? null : keys[i];
-			if (key === st.value) { draw(); return; }
+			const [end, special] = v ? v.split(':') : [null, null];
+			const key = end === 'L' ? keys[0] : end === 'R' ? keys[1] : null;
+			if (key === st.value && (special || null) === (st.special || null)) { draw(); return; }
 			if (key == null && !mayClear) { draw(); refuse('fixed'); return; }
-			change(key, null, null);
+			change(key, special || null, null);
 		}
 		// The switch moved: i its side, or -1 for the middle. One that may not
 		// be cleared goes back to where it was, and the page says why
@@ -331,19 +376,30 @@ const TDCWinner = (() => {
 				mid.classList.toggle('is-asked', !!st.lag.asked && st.lag.value == null && !st.disabled);
 				mid.classList.toggle('is-edited', !!st.lag.edited && st.lag.value != null);
 				mid.classList.toggle('is-blank', st.disabled && st.lag.value == null);   // nobody down and nothing to change: no switch
+				mid.classList.toggle('is-set', st.lag.value != null);   // the whole switch filled (parts.css)
 			}
 			if (winSel) {
-				const want = st.value === keys[0] ? 'L' : st.value === keys[1] ? 'R' : '';
+				const l = inSwitch ? fitsOf(keys[0]) : [], r = inSwitch ? fitsOf(keys[1]) : [];
+				const stops = [...l.slice().reverse().map((o) => 'L:' + o.key), 'L', '', 'R', ...r.map((o) => 'R:' + o.key)].join('|');
+				if (stops !== st.stops) {
+					const was = winSel.closest('.tdc-tri') || winSel;
+					winSel = winSwitch();
+					winSel.disabled = st.disabled;
+					was.replaceWith(winSel);
+					if (typeof TDCControls !== 'undefined' && TDCControls.scan) TDCControls.scan(winBox);
+				}
+				const want = winValue(winSel);
 				if (winSel.value !== want) winSel.value = want;
 				if (winSel.disabled !== st.disabled) winSel.disabled = st.disabled;
 				winBox.classList.toggle('is-edited', st.edited && st.value != null);
 				winBox.classList.toggle('is-blank', st.disabled && st.value == null);
+				winBox.classList.toggle('is-set', st.value != null);
 			}
 
 			// The special wins: chips under the frame for the winner's side, or,
 			// under 'hold', for the side held, with the plain win first
 			const forSide = look.special === 'hold' ? st.held : st.value;
-			const offered = st.disabled ? [] : fits(forSide);
+			const offered = st.disabled || inSwitch ? [] : fits(forSide);
 			const chips = [];
 			if (offered.length) {
 				const at = keys.indexOf(forSide), name = sides[at].name;
@@ -368,7 +424,7 @@ const TDCWinner = (() => {
 			// 'hold', and for anyone who may not change the frame
 			sides.forEach((s, i) => {
 				const o = st.value === keys[i] && st.special ? (fits(keys[i]).find((x) => x.key === st.special) || (opts.words && opts.words[st.special] ? { words: opts.words[st.special] } : null)) : null;
-				const show = !!o && (look.special === 'hold' || st.disabled);
+				const show = !!o && !inSwitch && (look.special === 'hold' || st.disabled);
 				marks[i].hidden = !show;
 				marks[i].textContent = show ? o.words : '';
 			});

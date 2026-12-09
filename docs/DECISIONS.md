@@ -807,3 +807,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV, 9 Dec* ("I see the win toggle is missing"; "Move the submit buttons to the end of the page rather than as a constant pop-up"; Claude's recommendations taken, "Your suggestions were fine"): who won a frame is the site's three-stop switch under the lag's (home won, not set, away won), kept with the tap on the picture, each moving the other. Lock the lineup and the signatures are the last thing on the card with their line, no longer fixed to the foot; what the card says as it happens (a save, a refusal, an error) stays on the message pill at the foot while it is said.
 *Why:* a captain looks for the result where the lag is; a pill always over the card covered what was under it, and a message only at the card's end would go unseen while scoring at the top.
 *Partly replaces:* 8 Dec, "The lag is the site's switch, not tap the winner" (who won the frame stays tap the winner): on the scorecard it is both now. *Rejected:* every message at the end of the card too.
+
+## 2026-12-09 — The team scorecard's frame switches, and Sign in the signatures
+
+*Decided by UV, 9 Dec:* the lag's and win's switches carry their letters (L, W) and the special wins as stops beyond the W ("like we had on the scorecard before the UI update"), in place of the chips; a set switch is filled whole ("The handle is enough communication"); the positions sit beside the pictures in the sessions and on the heading line in Now and next; the page's cards grey-lined, nothing raised; Sign and submit at the end of the result card, under Signatures, not on the yellow pill.
+*Claude's:* the middle kept as wide as the switch fully open, so nothing moves when the special wins appear (the 19 Nov "reserve always"); Signatures a heading inside the result card, not a card within it.
+*Partly replaces:* the same day's "its buttons at the end": the yellow pill keeps Lock only.

@@ -81,7 +81,7 @@
 		changedSince: el('changed-since'), changedCount: el('changed-count'), changedList: el('changed-list'),
 		signHome: el('sign-home'), signAway: el('sign-away'), disputeBtn: el('dispute-btn'),
 		share: el('share-btn'), sheet: el('sheet-btn'),
-		root: el('team-card'), foot: el('tc-foot'), footMsg: el('tc-msg'), end: el('tc-end'), endMsg: el('tc-end-msg'), viewPick: el('player-view-pick'), viewName: el('player-view-name'),
+		root: el('team-card'), foot: el('tc-foot'), footMsg: el('tc-msg'), end: el('tc-end'), endMsg: el('tc-end-msg'), sfAsk: el('sf-ask'), viewPick: el('player-view-pick'), viewName: el('player-view-name'),
 		status: el('page-status')
 	};
 
@@ -422,9 +422,11 @@
 
 	// The yellow pill, the last thing on the card (7 Dec; at the end of the
 	// page since UV, 9 Dec: "rather than as a constant pop-up"): Lock the
-	// lineup while one is being set, each side's signature while it does not
-	// stand; over it a line says what it does (stateDetail's words). The
-	// buttons are shown and hidden where they always were (renderLineups,
+	// lineup while one is being set, a line over it saying what it does.
+	// Each side's signature is on the signatures card (UV, 9 Dec: "Sign and
+	// submit should be part of the signatures card"), its line over the
+	// buttons saying who is waited on (stateDetail's words). The buttons are
+	// shown and hidden where they always were (renderLineups,
 	// renderSignatures); this only puts the pill away with nothing to press.
 	//
 	// What the card has to say is on the message pill at the foot of the
@@ -453,13 +455,9 @@
 	new MutationObserver(readStatusLine).observe(els.status, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
 	function paintFoot(locked, both) {
 		footFor = [locked, both];
-		// The signatures' buttons live outside their section now: with the
-		// section hidden (renderSignatures left early) they go too
-		if (els.signPanel.hidden) { els.signHome.hidden = true; els.signAway.hidden = true; }
 		const lock = !els.lockBtn.hidden;
-		const signs = [els.signHome, els.signAway].filter((b) => !b.hidden).length;
-		// The yellow pill only with something to press; the foot only with a message
-		els.lockRow.hidden = !lock && !signs;
+		// The yellow pill only with Lock to press; the foot only with a message
+		els.lockRow.hidden = !lock;
 		els.end.hidden = els.lockRow.hidden;
 		els.foot.hidden = !said;
 		els.root.classList.toggle('has-foot', !els.foot.hidden);
@@ -478,16 +476,20 @@
 		TDCParts.message(els.footMsg, null);
 	}
 	// The line over the yellow pill: while a lineup is being set, that it
-	// stays hidden; at the signatures, who is waited on
+	// stays hidden. The line over the signatures card's buttons: who is
+	// waited on
 	function paintEnd(lock, locked, both) {
-		if (els.end.hidden) { TDCParts.message(els.endMsg, null); return; }
 		const state = cardState && cardState.state;
+		// The signatures card's line, while a signature is to give here
+		const signs = [els.signHome, els.signAway].some((b) => !b.hidden);
+		els.sfAsk.hidden = !signs;
+		els.sfAsk.textContent = signs ? 'Sign when the card is right.' + (state === 'awaiting' || state === 'disputed' ? ' ' + stateDetail(locked, both) : '') : '';
+		if (els.end.hidden) { TDCParts.message(els.endMsg, null); return; }
 		// Worded for who is looking (8 Dec): a league director setting a side
 		// that is not their own sees both orders all along, and it is not theirs
 		const forThem = !!lineupState && !!lineupState.i_run_it && working !== lineupState.my_side;
-		if (lock && forThem) TDCParts.message(els.endMsg, 'Lock when this order is right', { hint: 'Each captain sees the other team’s order only once both lineups are in. You see both.' });
-		else if (lock) TDCParts.message(els.endMsg, 'Lock when your order is right', { hint: 'Hidden from the other side until both lineups are in.' });
-		else TDCParts.message(els.endMsg, 'Sign when the card is right', { hint: state === 'awaiting' || state === 'disputed' ? stateDetail(locked, both) : '' });
+		if (forThem) TDCParts.message(els.endMsg, 'Lock when this order is right', { hint: 'Each captain sees the other team’s order only once both lineups are in. You see both.' });
+		else TDCParts.message(els.endMsg, 'Lock when your order is right', { hint: 'Hidden from the other side until both lineups are in.' });
 	}
 
 	const score = (side) => card.filter((f) => f.winner_side === side).length;
@@ -1374,11 +1376,20 @@
 
 		const top = node('div', 'qv-top');
 		// The session and the frame together, "Session 1 · F3" (UV, 17 Nov; the
-		// F was under the home player). F1, not Frame 1 (UV, 12 Nov).
-		top.append(node('span', 'qv-where', 'Session ' + (f.session || 1) + ' · F' + f.frame_no));
-		if (f.break_side) top.append(node('span', 'qv-live', 'Under way'));
+		// F was under the home player). F1, not Frame 1 (UV, 12 Nov). Each
+		// side's position on the same line, over its picture (UV, 9 Dec: "H1
+		// and A1 labels should be in line with frame headings for now and next
+		// matches"); not beside the picture, as in the sessions.
+		const seats = [seat(f, 'home', lockedCard, mayEnter), seat(f, 'away', lockedCard, mayEnter)];
+		const [homePos, awayPos] = seats.map((s) => { const h = s.head; s.head = ''; return h; });
+		const where = node('span', 'qv-mid');
+		where.append(node('span', 'qv-where', 'Session ' + (f.session || 1) + ' · F' + f.frame_no));
+		if (f.break_side) where.append(node('span', 'qv-live', 'Under way'));
+		top.append(node('span', 'qv-pos', homePos), where, node('span', 'qv-pos', awayPos));
 		const row = node('div', 'cs-row cs-frame');
-		row.append(frameTap(f, mayEnter, [seat(f, 'home', lockedCard, mayEnter), seat(f, 'away', lockedCard, mayEnter)], 'quick'));
+		row.append(frameTap(f, mayEnter, seats, 'quick'));
+		// The heading's columns are the frame's (league.css, .qv-top)
+		top.style.setProperty('--tw-specials', row.firstChild.style.getPropertyValue('--tw-specials') || '0');
 		changeNote(row, f, mayEnter);
 		return [top, row];
 	}
@@ -1650,13 +1661,13 @@
 		const pick = f.status === 'pending' && !lockedCard ? reservePick(f, side) : null;
 		if (pick) pick.title = id ? 'Put a reserve in for ' + name : 'Put somebody in this seat';
 		// The position alone (UV, 17 Nov): the frame's number left the sessions,
-		// and in Now and next it sits beside the session (quickPill).
+		// and in Now and next it sits beside the session (quickPill). Over the
+		// picture (UV, 9 Dec: "Show A1 and H1 labels above the player pics").
 		const sub = [];
-		if (pos) sub.push((side === 'home' ? 'H' : 'A') + pos);
 		if (f.result_event === 'default' && f.winner_side === side) sub.push('Walkover');
 		return {
 			key: side, name: id ? name : 'Empty seat', empty: !id, pic: id ? avatar(id, name, mayEnter && TDCWinner.LOOK.tap !== 'name') : null,
-			badge: id && regular && id !== regular ? 'Reserve' : null, sub: sub.join(' · '), extra: pick, extraWords: 'Put somebody in'
+			badge: id && regular && id !== regular ? 'Reserve' : null, sub: sub.join(' · '), head: pos ? (side === 'home' ? 'H' : 'A') + pos : '', extra: pick, extraWords: 'Put somebody in'
 		};
 	}
 
@@ -1701,10 +1712,15 @@
 			label: 'Frame ' + f.frame_no, sides: seats, disabled: !mayEnter, edited: !!open.win,
 			value: f.winner_side || null, special: special(), words: RESULT_CHIP,
 			said: (name) => name + ' won frame ' + f.frame_no,
-			win: { key: f.frame_no + '|' + (where || '') },   // handed on through the redraw after its save, as the lag's
+			// The frame switches (UV, 9 Dec: "Show special wins and lag label inside the toggles like we had
+			// on the scorecard before the UI update"): W in the win's track and on its knob, the special wins
+			// that fit as its stops beyond each end; L in the lag's. Handed on through the redraw after a save
+			win: { key: f.frame_no + '|' + (where || ''), letter: 'W', icon: 'w', icons: 'w bf gb rbf', specials: true },
 			// With the lag on nobody, a plain win only (the switch had no stops beyond W until the lag was in)
-			specials: (side) => (f.break_side ? league.filter((e) => fits(e, f, side)).map((e) => ({ key: e, words: RESULT_CHIP[e], said: 'won with ' + RESULT_WORDS[e] })) : []),
+			specials: (side) => (f.break_side ? league.filter((e) => fits(e, f, side)).map((e) => ({ key: e, words: RESULT_CHIP[e], said: 'won with ' + RESULT_WORDS[e],
+				icon: RESULT_ICON[e], letter: RESULT_MARK[e] })) : []),
 			lag: {
+				letter: 'L',
 				value: f.break_side || null, asked: asked(), edited: !!open.lag, said: (name) => name + ' won the lag, frame ' + f.frame_no,
 				key: f.frame_no + '|' + (where || ''),   // the switch handed on through the redraw after its save
 				onChange: (side) => {
@@ -1722,6 +1738,11 @@
 		});
 		part.el.dataset.frame = f.frame_no;
 		if (where) part.el.dataset.where = where;
+		// Room kept for the win's switch fully open (league.css, .has-switches): the most stops it can gain beyond one
+		// end. Under "needs the breaker" BF and GB go to one side and rBF to the other; without it all to either
+		const reverse = league.includes('reverse_break_and_finish') ? 1 : 0, breakerOnes = league.length - reverse;
+		part.el.classList.add('has-switches');
+		part.el.style.setProperty('--tw-specials', String(breakerRule() ? Math.max(breakerOnes, reverse) : league.length));
 		const was = tapFocus;
 		if (was && was.frame === f.frame_no && was.where === where) {
 			requestAnimationFrame(() => {

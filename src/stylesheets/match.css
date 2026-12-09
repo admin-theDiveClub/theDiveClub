@@ -2156,6 +2156,29 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
    league-join.css and pool-table.css, as on the page it came from. Here:
    what the new UI changed in its drawing. */
 .team-card[hidden] { display: none; }
+/* The new card style (UV, 9 Dec: "Use the new card style and shadows on the
+   page. No more raised cards"): every panel on the card is the competition
+   page's full-width card (in-place-editing.md §2): a grey line round it, small
+   corners, nothing raised or sunk, no glow (DECISIONS 3 Dec, "Hard shadows,
+   nothing lit, no glow"). What was marked by a glow keeps its colour as the
+   line: the session being played yellow, the lineup being set green. The page's
+   own card casts nothing either, as the competition page's (.mg-page) */
+.tdc-card.team-card { box-shadow: none; }
+.team-card :is(.cs-session.set-group, .lu-team, .lu-compare, .qv-pill, .sign-form.jumbo) {
+	border: 1px solid var(--text-muted);
+	border-radius: var(--radius-md);
+	box-shadow: none;
+}
+.team-card .cs-session.set-group.is-active { border-color: var(--color-warning); box-shadow: none; }
+.team-card .lu-team.is-managing { border-color: var(--color-primary); box-shadow: none; padding-inline: var(--space-3); }
+.team-card :is(.lu-team.is-managing, .sign-form.jumbo)::before { content: none; }   /* the green line inside the edge, and its shadows */
+.team-card .lu-compare { padding: var(--space-3); }
+/* The glows that were left: Now and next's line and its "Under way", a lag's
+   mark in the tables, the scores and the state's words */
+.team-card .qv-live-group .qv-line,
+.team-card .h2h-mark:is(.is-won, .is-lag),
+.team-card .h2h-mark.is-won::before { box-shadow: none; }
+.team-card :is(.qv-live, .cj-num, .cs-title-score, .cs-tot-value, .jumbo-status) { text-shadow: none; }
 /* Room under the page for the message pill while it is said, so nothing is behind it */
 .team-card.has-foot { padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); }
 
@@ -2210,7 +2233,7 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 	border: var(--match-break-stroke, 2px) solid var(--color-warning);
 	border-radius: 1.9rem;
 	background: var(--bg-base);
-	box-shadow: var(--match-mark-shadow, var(--shadow-panel));
+	box-shadow: none;   /* not raised (UV, 9 Dec: "No more raised cards"); its yellow line says it */
 	pointer-events: auto;
 }
 .tdc-card button.tc-pill-btn,

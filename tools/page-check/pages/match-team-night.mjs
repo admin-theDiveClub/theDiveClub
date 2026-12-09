@@ -23,8 +23,8 @@
 //               by both captains), then the second, which the home captain
 //               entered, changed to the away side: the frame's line blue.
 //   player      again: "Changed by Player 06" and a blue chip to accept it;
-//               accepted; Sign on the yellow pill.
-//   director    runs the league: signs for the away side on the yellow pill;
+//               accepted; Sign on the signatures card.
+//   director    runs the league: signs for the away side on the signatures card;
 //               the card is agreed; Head to head / By session on the icon
 //               switch; the changelog folded.
 //   player2     plays for the home side: reads the finished card, 7 : 2. What
@@ -82,12 +82,19 @@ const tw = `
 	const cue = (no, side) => cueOf(fr(no), at(side));
 	// Who won as a switch too (UV, 9 Dec: "I see the win toggle is missing"): under the lag's, an end tapped
 	const winSel = (no) => fr(no).querySelector('select.mg-tw-win-switch');
-	const winTap = (no, side) => () => { const w = winSel(no).closest('.tdc-tri'); return { closest: (s) => w.closest(s), click: () => { const r = w.getBoundingClientRect(); w.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.height / 2 + at(side) * (r.width - r.height), clientY: r.top + r.height / 2 })); } }; };
+	// A stop of the win's switch by its value ("L", "R", "L:golden_break"), tapped where it is on the track
+	const stopTap = (no, value) => { const sel = winSel(no), w = sel.closest('.tdc-tri'), list = [...sel.options], i = list.findIndex((o) => o.value === value); if (i < 0) return null; return { closest: (s) => w.closest(s), click: () => { const r = w.getBoundingClientRect(); w.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.height / 2 + (i / (list.length - 1)) * (r.width - r.height), clientY: r.top + r.height / 2 })); } }; };
+	const winTap = (no, side) => () => stopTap(no, side === 'home' ? 'L' : 'R');
+	// The letters written in a switch's track (the frame switches: L in the lag's, W and the special wins' in the win's)
+	const letters = (sel) => [...sel.closest('.tdc-tri').querySelectorAll('.tdc-tri-stops i.is-letter')].map((i) => i.textContent);
 	const won = (no) => fr(no).dataset.value;
 	const lag = (no) => (cue(no, 'home').classList.contains('is-on') ? 'home' : cue(no, 'away').classList.contains('is-on') ? 'away' : '');
-	const chips = (no) => [...fr(no).querySelectorAll('.mg-tw-chips .mg-chip')];
-	const chip = (no, words) => chips(no).find((b) => b.textContent === words);
-	const chosen = (no) => chips(no).filter((b) => b.classList.contains('is-on')).map((b) => b.textContent).join(' ');
+	// The special wins: stops on the win's switch beyond the winner's end (UV, 9 Dec, the frame switches), by their chip's words
+	const WORD = { break_and_finish: 'B&F', golden_break: 'GB', reverse_break_and_finish: 'rB&F' }, ORDER = Object.keys(WORD);
+	const endOf = (no) => (won(no) === 'home' ? 'L' : won(no) === 'away' ? 'R' : null);
+	const chips = (no) => (endOf(no) ? [...winSel(no).options].map((o) => o.value).filter((v) => v.startsWith(endOf(no) + ':')).map((v) => v.split(':')[1]).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).map((k) => WORD[k]) : []);
+	const chip = (no, words) => stopTap(no, endOf(no) + ':' + ORDER.find((k) => WORD[k] === words));
+	const chosen = (no) => { const v = winSel(no).value; return v.includes(':') ? WORD[v.split(':')[1]] : ''; };
 	const open = () => frames().length > 0 && fr(frames()[0]).querySelector('button.mg-tw-ring:not(:disabled)') != null;   // the card can still be scored
 	// A tap, then the save and the card read again. Its session is opened first
 	// (a tap lands only on what is shown, and the save's dots go to what was
@@ -115,11 +122,14 @@ const firstFrame = `(async () => {
 	if (!winSel(n) || winSel(n).value !== 'L') return 'the win\\'s switch does not follow the tap: ' + (winSel(n) ? '"' + winSel(n).value + '"' : 'none');
 	if (winSel(n).closest('.tdc-tri').dataset.tone) return 'the win\\'s switch is not in the brand green';
 	if (!(cue(n, 'home').wrap.compareDocumentPosition(winSel(n).closest('.tdc-tri')) & Node.DOCUMENT_POSITION_FOLLOWING)) return 'the win\\'s switch is not under the lag\\'s';
-	if (chips(n).map((b) => b.textContent).join(' ') !== 'B&F GB') return 'the breaker who won is offered: ' + chips(n).map((b) => b.textContent).join(' ');
-	if (chosen(n)) { await tap(() => chip(n, chosen(n))); }
+	if (chips(n).join(' ') !== 'B&F GB') return 'the breaker who won is offered: ' + chips(n).join(' ');
+	if (fr(n).querySelector('.mg-tw-chips .mg-chip')) return 'the special wins are still chips under the frame';
+	if (letters(cue(n, 'home').sel).join(' ') !== 'L L') return 'the lag\\'s switch does not say L: ' + letters(cue(n, 'home').sel).join(' ');
+	if (chosen(n)) { await tap(winTap(n, 'home')); }
 	await tap(() => chip(n, 'B&F'));
 	if (chosen(n) !== 'B&F' || won(n) !== 'home') return 'the break and finish was not kept: ' + document.getElementById('page-status').textContent;
-	return null;
+	const said = letters(winSel(n)).join(' ');
+	return /GB/.test(said) && /W/.test(said) ? null : 'the win\\'s switch does not say W and the special wins: ' + said;
 })()`;
 const specialCleared = `(async () => {
 	${tw}
@@ -129,11 +139,12 @@ const specialCleared = `(async () => {
 	// The lag moved to the other side: a break and finish no longer fits, so a plain win, and the other chip
 	await tap(() => cue(n, 'away'));
 	if (lag(n) !== 'away' || won(n) !== 'home' || chosen(n)) return 'the lag moved, and the frame is ' + won(n) + ' ' + chosen(n);
-	if (chips(n).map((b) => b.textContent).join(' ') !== 'rB&F') return 'with the away side breaking the home winner is offered: ' + chips(n).map((b) => b.textContent).join(' ');
+	if (chips(n).join(' ') !== 'rB&F') return 'with the away side breaking the home winner is offered: ' + chips(n).join(' ');
 	await tap(() => chip(n, 'rB&F'));
 	if (chosen(n) !== 'rB&F') return 'the reverse break and finish was not kept';
-	await tap(() => chip(n, 'rB&F'));
-	if (chosen(n) || won(n) !== 'home') return 'the special win tapped again did not leave a plain win';
+	// The plain win's stop (W) beside it: a plain win again
+	await tap(winTap(n, 'home'));
+	if (chosen(n) || won(n) !== 'home') return 'W did not leave a plain win';
 	// The winner tapped again: no result, the lag kept; then given again
 	await tap(() => ring(n, 'home'));
 	if (won(n) !== '' || lag(n) !== 'away' || chips(n).length) return 'the winner tapped again did not clear the frame: ' + won(n);
@@ -197,7 +208,7 @@ const counted = `(() => {
 	const h = document.getElementById('sum-home-score').textContent, a = document.getElementById('sum-away-score').textContent;
 	return h === '7' && a === '2' ? null : 'the score says ' + h + ' : ' + a;
 })()`;
-const sign = (side) => `(() => { const b = document.getElementById('sign-${side}'); if (b.hidden) return null; if (document.getElementById('tc-end').hidden || !b.closest('#tc-end .tc-pill')) return 'Sign is not on the yellow pill'; b.click(); return null; })()`;
+const sign = (side) => `(() => { const b = document.getElementById('sign-${side}'); if (b.hidden) return null; if (!b.closest('#sign-panel .sf-buttons')) return 'Sign is not on the signatures card'; if (!document.getElementById('lock-row').hidden) return 'the yellow pill is offered at the signatures'; const ask = document.getElementById('sf-ask'); if (ask.hidden || !/Sign when the card is right/.test(ask.textContent)) return 'no line over the signatures card’s buttons'; b.click(); return null; })()`;
 const reads = [
 	onCard,
 	{ name: 'the card read by somebody who cannot change it', eval: `(() => {
@@ -299,11 +310,21 @@ export default {
 			{ name: 'Lock on the yellow pill', eval: lockIt, wait: 3000 },
 			{ name: 'both lineups open', eval: `document.getElementById('lineups').hidden && !document.getElementById('sign-panel').hidden ? null : 'the lineups did not give way to the scorecard'`, shot: 'full' },
 			{ name: 'the first frame: the lag, the winner, a break and finish', eval: firstFrame, wait: 400, shot: { of: '#session-list' } },
+			{ name: 'Now and next: the positions on the heading line', eval: `(() => {
+				const top = document.querySelector('#quick .qv-top');
+				if (!top) return null;   // nothing in Now and next
+				const pos = [...top.querySelectorAll('.qv-pos')].map((x) => x.textContent);
+				if (pos.length !== 2 || !/^H\\d/.test(pos[0]) || !/^A\\d/.test(pos[1])) return 'the positions are not on the heading line: ' + pos.join(' ');
+				if (document.querySelector('#quick .mg-tw-head')) return 'a position is beside a picture in Now and next';
+				const ring = top.nextElementSibling.querySelector('.mg-tw-side.is-left .mg-tw-ring').getBoundingClientRect(), p = top.querySelector('.qv-pos').getBoundingClientRect();
+				return Math.abs((ring.left + ring.right) / 2 - (p.left + p.right) / 2) < 3 ? null : 'H is not over the picture';
+			})()`, shot: { of: '#quick' } },
 			{ name: 'the special win cleared, the winner taken back and given again', eval: specialCleared, wait: 400 },
 			{ name: 'every frame but the third to the home side', eval: playHome, wait: 800, shot: 'full' },
 			// The second visit, once the away captain has scored: the change accepted, then signed
 			{ name: 'the away captain’s change accepted on its blue chip', eval: `(() => { const left = [...document.querySelectorAll('#session-list .mg-tw[data-frame]')].some((x) => !x.dataset.value); return left ? null : ${accept}; })()`, wait: 600, shot: { of: '#session-list' } },
-			{ name: 'Sign on the yellow pill, once every frame is in', eval: `(() => { const left = [...document.querySelectorAll('#session-list .mg-tw[data-frame]')].some((x) => !x.dataset.value); return left ? null : ${sign('home')}; })()`, wait: 2500 },
+			{ name: 'the signatures card, Sign in it', eval: `document.getElementById('sign-panel').hidden ? 'no result' : null`, shot: { of: '#sign-panel' } },
+			{ name: 'Sign on the signatures card, once every frame is in', eval: `(() => { const left = [...document.querySelectorAll('#session-list .mg-tw[data-frame]')].some((x) => !x.dataset.value); return left ? null : ${sign('home')}; })()`, wait: 2500 },
 			{ name: 'signed for home, or a frame still to come', eval: `(() => { const left = [...document.querySelectorAll('#session-list .mg-tw[data-frame]')].some((x) => !x.dataset.value); return left || document.getElementById('sign-home').hidden ? null : 'Sign for home is still offered'; })()`, shot: 'full' }
 		];
 		if (visitor === 'director') return [

@@ -244,9 +244,17 @@
 		</div>
 
 		{% comment %}
-			The result, above the signatures (UV, 16 Nov): the two teams with
-			their badges either side of the final score.
+			The signatures card (UV, 9 Dec: "Update ... the signatures card so it
+			follows the new UI. Sign and submit should be part of the signatures
+			card"): the result's own card ends with it, under a heading drawn as
+			the head-to-head tables' are (the display face, a grey line either
+			side); the result, the teams with their badges
+			either side of the final score (UV, 16 Nov); each captain's line; what
+			it waits for; Sign for home and Sign for away in the main green;
+			Share; Raise a dispute.
 		{% endcomment %}
+		<div class="sf-card" id="sf-card">
+		<h3 class="h2h-title lj-heading sf-card-title">Signatures</h3>
 		<div class="cj-head sf-result">
 			<div class="cj-team">
 				<span class="team-pic cj-pic" id="res-home-pic"></span>
@@ -290,9 +298,13 @@
 			send (UV, 19 Nov): yellow, with the picture icon, above Raise a dispute;
 			it was an icon in the section's corner until later the same day.
 		{% endcomment %}
+		<p class="sf-ask" id="sf-ask" hidden></p>
 		<div class="sf-buttons">
+			<button type="button" class="btn btn-primary sf-sign" id="sign-home" data-side="home" hidden>Sign for home</button>
+			<button type="button" class="btn btn-primary sf-sign" id="sign-away" data-side="away" hidden>Sign for away</button>
 			<button type="button" class="btn btn-secondary sf-share" id="sheet-btn" aria-label="Share a picture of the scoresheet"><span class="tdc-ring" aria-hidden="true"></span><span>Share</span></button>
 			<button type="button" class="btn btn-danger" id="dispute-btn" hidden>Raise a dispute</button>
+		</div>
 		</div>
 	</section>
 
@@ -302,18 +314,15 @@
 		The yellow pill (new-ui.md §6, 7 Dec): what moves the night on, in the
 		stage's yellow, the last thing on the card (UV, 9 Dec: "Move the submit
 		buttons to the end of the page rather than as a constant pop-up"): Lock
-		the lineup while one is being set, then each side's signature while it
-		does not stand, with the line over it saying what it does (the message
-		pill, parts/common.js). The buttons are the card's own (league-card.js:
-		#lock-btn, #sign-home, #sign-away), only moved here; hidden with
-		nothing to press.
+		the lineup while one is being set, with the line over it saying what
+		it does (the message pill, parts/common.js). The signatures are on the
+		signatures card (9 Dec). Lock is the card's own (league-card.js,
+		#lock-btn), only moved here; hidden with nothing to press.
 	{% endcomment %}
 	<div class="tc-end" id="tc-end" hidden>
 		<div class="mg-msg tc-end-msg" id="tc-end-msg"></div>
 		<div class="tc-pill" id="lock-row">
 			<button type="button" class="tc-pill-btn" id="lock-btn">Lock the lineup</button>
-			<button type="button" class="tc-pill-btn" id="sign-home" data-side="home" hidden>Sign for home</button>
-			<button type="button" class="tc-pill-btn" id="sign-away" data-side="away" hidden>Sign for away</button>
 		</div>
 	</div>
 

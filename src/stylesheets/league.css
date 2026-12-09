@@ -1705,7 +1705,19 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
  * the row's, the middle (--cs-mid) the lag's switch, a total
  * under each. */
 .cs-grid { --cs-mid: 5rem; --tw-mid: var(--cs-mid); }
-.cs-row > .mg-tw { grid-column: 1 / -1; column-gap: var(--cs-gap, var(--space-2)); }
+.cs-row > .mg-tw { grid-column: 1 / -1; column-gap: var(--cs-gap, var(--space-2)); --tw-ring: 2.25rem; }   /* the pictures smaller (UV, 9 Dec: "Player pictures should be smaller") */
+/* The frame switches (UV, 9 Dec): the middle as wide as the win's switch fully
+   open with the special wins the league has on (--tw-specials, the most stops
+   it gains beyond one end: league-card.js, frameTap), so nothing moves when its
+   stops appear, as the old card kept it (19 Nov, "reserve always"). A knob is
+   the switch's height, and the switch keeps its middle stop centred */
+/* A knob a little larger than the site's switch (UV, 9 Dec: "Let the lag and
+   win toggles be slightly bigger") */
+.cs-row > .mg-tw.has-switches,
+.qv-top { --tw-knob: calc(var(--card-title-caps) * 1.2); --tw-mid: calc(var(--tw-knob) * (3 + 2 * var(--tw-specials, 0))); }
+.cs-row > .mg-tw.has-switches .mg-tw-mid .tdc-tri { --tri-height: var(--tw-knob); }
+/* A stop's letters (L, W, BF, GB, rBF) inside a knob's room */
+.cs-row .mg-tw-mid .tdc-tri-stops i.is-letter { font-size: 0.72rem; letter-spacing: -0.02em; }
 .cs-row > .mg-tw .mg-tw-mid { justify-content: space-around; }
 .cs-row {
 	display: grid;
@@ -1789,8 +1801,8 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 @media (max-width: 24rem) {
 	.cs-grid, .qv-list { --cs-mid: 4.5rem; }
 	.cs-tot { width: 2.25rem; }
-	.cs-row { --cs-gap: var(--space-1); }
-	.cs-row .mg-tw { --tw-ring: 2.75rem; }
+	.cs-row, .qv-top { --cs-gap: var(--space-1); }
+	.cs-row .mg-tw { --tw-ring: 2rem; }
 	.cs-row .mg-tw-name { font-size: 0.9rem; }
 	.cs-row .mg-tw-sub { font-size: 0.75rem; }
 	.qv-pill { padding-left: var(--space-2); padding-right: var(--space-2); }
@@ -2178,6 +2190,15 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 .cl-who td { padding-bottom: var(--space-2); border-bottom: 1px solid var(--border-color); font-size: 0.85rem; color: var(--text-muted); }
 .cl-who td::before { content: ''; display: inline-block; width: 3.2rem; }
 .cl-table tbody tr:last-child td { border-bottom: none; }
+/* The signatures (UV, 9 Dec: "Sign and submit should be part of the
+ * signatures card"): the end of the result's own grey-lined card, under a
+ * heading as the head-to-head tables' (.h2h-title.lj-heading); the result,
+ * the captains' lines, what it waits for, then Sign in the main green over
+ * Share and Raise a dispute. */
+.sign-form .sf-card { margin-top: var(--space-6); }
+.sign-form .sf-card > .sf-result { margin-top: 0; }
+.tdc-card .sf-ask { margin: var(--space-5) 0 var(--space-3); font-size: 1rem; line-height: 1.45; color: var(--text-muted); text-align: center; }
+.sf-ask[hidden] { display: none; }
 .sf-buttons { display: flex; flex-direction: column; gap: var(--space-3); }
 .sf-buttons > .btn { width: 100%; margin: 0; }
 /* Share, the scoresheet as a picture (UV, 19 Nov): yellow words and the
@@ -2473,7 +2494,14 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 	background: var(--border-color);
 }
 .qv-pill .cs-row { border-bottom: none; padding-top: var(--space-1); }
-.qv-top { display: flex; justify-content: center; align-items: baseline; gap: var(--space-2); font-size: 0.8rem; color: var(--text-muted); }
+/* The frame's heading in the frame's own three columns (.cs-row > .mg-tw):
+ * each side's position over its picture, the session and frame in the middle
+ * (UV, 9 Dec: "H1 and A1 labels should be in line with frame headings for
+ * now and next matches"); the middle as wide as the frame's, its words
+ * wrapping rather than widening it, so the positions stay over the pictures. */
+.qv-top { --cs-gap: var(--space-2); display: grid; grid-template-columns: minmax(0, 1fr) var(--tw-mid) minmax(0, 1fr); align-items: baseline; column-gap: var(--cs-gap); font-size: 0.8rem; color: var(--text-muted); text-align: center; }
+.qv-mid { display: flex; flex-wrap: wrap; justify-content: center; column-gap: var(--space-2); min-width: 0; }
+.qv-pos { font-size: 0.85rem; }
 .qv-live { font-weight: 700; color: var(--color-warning); text-shadow: 0 0 8px color-mix(in srgb, var(--color-warning) 55%, transparent); }
 
 /* ── Standings (UV, 29 Oct) ───────────────────────────────────────────
