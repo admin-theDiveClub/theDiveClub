@@ -16,7 +16,7 @@ import { H, js as base } from './competition-locked.mjs';
 // The first match with both its players, wherever the draw shows it
 const js = (body) => base("const SEL = '#mg-matches .mg-match.has-sides:not(.is-bye)'; " + body);
 // The first match back to not started, by the card's own buttons
-const BACK = `
+export const BACK = `
 	for (let n = 0; n < 6; n++) {
 		if (!card()) { $(SEL).click(); await until(card); await quiet(); }
 		const live = (w) => { const b = actButton(w) || [...card().querySelectorAll('.mg-mc-hang button')].find((x) => x.textContent.trim().startsWith(w)); return b && !b.disabled ? b : null; };

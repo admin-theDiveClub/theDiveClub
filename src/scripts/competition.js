@@ -5268,7 +5268,9 @@
 	// The scores card: the history bars once the frames are read, the lag, then
 	// a row a player (picture, name, squares, number box). waiting: the match
 	// not started, its rows shown at 0, their input disabled
-	function scoresCard({ m, sd, r, names, lag, waiting, onChange }) {
+	// frameBack: given for whoever runs it, the way back to the match's card from
+	// a frame's; a tap on a frame's square then opens that frame's card (framePage)
+	function scoresCard({ m, sd, r, names, lag, waiting, onChange, frameBack }) {
 		const card = node('div', 'mg-mc-card' + (waiting ? ' is-waiting' : ''));
 		let marks = [[], []];
 		const faceOf = (x) => {
@@ -5297,7 +5299,12 @@
 			// A score's k-th square is the k-th frame that side won: yellow where they broke it
 			const marksOf = (frames, who) => ['home', 'away'].map((side) => frames.map((fr, i) => [fr, i]).filter(([fr]) => fr.winner_side === side).map(([, i]) => who[i] === side));
 			// Its own card over the scores card (UV, 9 Dec: "Let match history sit in it's own card above the score input section")
-			const histCard = (h) => { const el = node('div', 'mg-mc-card mg-mc-hcard'); el.append(historyBars(h.frames, h.who, names, h.slots)); return el; };
+			const histCard = (h) => {
+				const el = node('div', 'mg-mc-card mg-mc-hcard');
+				el.append(historyBars(h.frames, h.who, names, h.slots));
+				if (frameBack) openFrames(el, h.frames, { matchId: r.match_id, names, face: (side) => faceOf(sd[side === 'home' ? 0 : 1]) || node('span', 'mg-sq-face'), back: frameBack });
+				return el;
+			};
 			let hist = null, last = SHOWN_BARS.get(r.match_id);
 			if (last) {
 				// Drawn as it was, handed over with the card itself (the fragment below), so the card's height is measured with it in
@@ -5336,6 +5343,114 @@
 			if (hist) { const both = document.createDocumentFragment(); both.append(hist, card); return { el: both, squares }; }
 		}
 		return { el: card, squares };
+	}
+	// A frame's card for whoever runs it (UV, 9 Dec: "for directors, clicking on
+	// a frame in match history (on competition page should allow you to set the
+	// properties of the frame (just like the pop-up in the match page)"): each
+	// played frame's square in the history a button, a tap reading the frame and
+	// turning the match's card to it (framePage), the dots on the square meanwhile
+	function openFrames(el, frames, ctx) {
+		el.querySelectorAll('.mg-sq-meter').forEach((bar) => {
+			bar.setAttribute('role', 'group');   // its squares are buttons now, not one picture
+			bar.querySelectorAll('.mg-sq-box').forEach((b, i) => {
+				if (i >= frames.length) return;
+				b.dataset.no = String(frames[i].frame_no);
+				b.setAttribute('role', 'button');
+				b.tabIndex = 0;
+				b.setAttribute('aria-label', 'Frame ' + frames[i].frame_no);
+			});
+		});
+		const open = (b) => {
+			const no = Number(b.dataset.no);
+			TDC.busy(b, frameRead(ctx.matchId, no)
+				.then((x) => turnCard('Frame ' + no, framePage({ ...ctx, no }, x), 1))
+				.catch((e) => TDC.error(AREA, 'frame ' + no + ' could not be read.', e, cardEls.status)), cardEls.status);
+		};
+		el.addEventListener('click', (e) => { const b = e.target.closest('.mg-sq-box[data-no]'); if (b) open(b); });
+		el.addEventListener('keydown', (e) => {
+			const b = e.target.closest('.mg-sq-box[data-no]');
+			if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(b); }
+		});
+	}
+	// The match's rules and the frame as it stands
+	async function frameRead(matchId, no) {
+		const [m, fr] = await Promise.all([
+			supabaseClient.from('tbl_matches').select('rules').eq('id', matchId).single(),
+			supabaseClient.from('tbl_frames').select('*').eq('match_id', matchId).eq('frame_no', no).single()
+		]);
+		if (m.error) throw m.error;
+		if (fr.error) throw fr.error;
+		return { rules: m.data.rules || {}, row: fr.data };
+	}
+	// The frame's card: the match page's own (parts/frame-card.js), every tap
+	// kept as the match page keeps a corrected frame (tdc_record_frame, the
+	// server working out who broke the frames after it), then the frame read
+	// again and the card drawn from it. Whoever runs the competition may
+	// correct a settled or published card (the frames' lock lets them through),
+	// so it is never locked here. A tap that would cost the frame its special
+	// win is asked first, as on the match page (TDCFrameCard.lostBy). Two taps
+	// in one (a golden break puts the break down as In) are one write. Back:
+	// the match's card
+	function framePage({ matchId, no, names, face, back }, read) {
+		let { rules, row } = read, ask = null, next = null;
+		const page = node('div', 'mg-mc-frame');
+		page.tdcBack = back;
+		const say = (words) => TDC.status(cardEls.status, words || '', '');
+		const draw = () => page.replaceChildren(TDCFrameCard.body({
+			f: { ...row, no }, rules, names: { home: names[0], away: names[1] }, face, canEdit: true, edit, ask,
+			onLeave: () => { ask = null; draw(); }, say
+		}));
+		// A tap, as the match page's setCell takes it
+		function apply(f, field, value) {
+			if (field === 'break_side') {
+				if (value === 'auto') f.break_side_manual = false;
+				else { f.break_side = value; f.break_side_manual = true; }
+			} else if (field === 'break_outcome') f.break_outcome = value === 'none' ? null : value;
+			else if (field === 'result') {
+				if (value === 'abandoned') { f.status = 'abandoned'; f.winner_side = null; f.result_event = null; }
+				else { const [side, ev] = value.split(':'); f.status = 'complete'; f.winner_side = side; f.result_event = ev; }
+			}
+		}
+		function edit(field, value, confirmed) {
+			say('');
+			const base = next || row;
+			if (!confirmed) {
+				const lost = TDCFrameCard.lostBy(base, field, value, rules);
+				if (lost) { ask = { field, value, lost }; draw(); return; }
+			}
+			if (!next) {
+				next = { ...row };
+				const at = document.activeElement;
+				queueMicrotask(() => save(at));
+			}
+			const lost = confirmed ? TDCFrameCard.lostBy(next, field, value, rules) : null;
+			apply(next, field, value);
+			if (lost) next.result_event = 'win';   // the question answered: a plain win
+		}
+		// What tdc_record_frame keeps, the rest of the frame sent back as it was
+		// (its times, referee and clicks); who broke only where it was set by hand
+		function payload(f) {
+			const p = { break_outcome: f.break_outcome ?? null, winner_side: f.winner_side ?? null, result_event: f.result_event ?? null, status: f.status,
+				paused_seconds: row.paused_seconds || 0 };
+			for (const k of ['rack_started_at', 'started_at', 'ended_at', 'referee_player_id', 'clicker_log']) if (row[k] != null) p[k] = row[k];
+			if (f.break_side_manual && f.break_side) p.break_side = f.break_side;
+			if (row.break_player_id && f.break_side_manual === row.break_side_manual && f.break_side === row.break_side) p.break_player_id = row.break_player_id;
+			if (f.status === 'abandoned' && row.abandon_reason) p.abandon_reason = row.abandon_reason;
+			if (f.result_event === 'default') p.break_outcome = null;   // awarded, never broken
+			return p;
+		}
+		function save(at) {
+			const f = next;
+			next = null;
+			ask = null;
+			const work = write(cardEls.status, () => call('tdc_record_frame', { p_match_id: matchId, p_frame_no: no, p_frame: payload(f), p_card_version: null }), { result: true })
+				.then(() => frameRead(matchId, no))
+				.then((x) => { ({ rules, row } = x); if (page.isConnected) draw(); })
+				.catch((e) => TDC.error(AREA, 'frame ' + no + ' could not be read again.', e, cardEls.status));
+			TDC.busy(at && page.contains(at) ? at : page, work, cardEls.status);
+		}
+		draw();
+		return page;
 	}
 	// The lag in the scores card: the site's three-stop switch (lagPart), open
 	// to whoever runs it while the match is made, unpublished and not a walkover
@@ -5524,6 +5639,7 @@
 			let shownPublished = !!(r && r.published);
 			sc = scoresCard({ m, sd, r, names, waiting: !started && !award,
 				lag: lagIn(r, sd, names, act, mine && !!(r && r.match_id) && !r.published && !award),
+				frameBack: mine ? () => turnCard(m.title, matchPage(mk), -1) : null,
 				onChange: (values, side) => {
 					if (shownPublished) { shownPublished = false; sc.squares.set({ published: false }); }
 					saveScore(values[0], values[1], side);
@@ -8069,6 +8185,7 @@
 			// The lag, on the match's own settings, as a tournament's (lagPart)
 			sc = scoresCard({ m, sd, r, names, waiting: !started && !award,
 				lag: lagIn(r, sd, names, act, own && !!(r && r.match_id) && !r.published && !award),
+				frameBack: own ? () => turnCard(m.title, matchPage(mk), -1) : null,
 				onChange: (values, side) => {
 					if (shownPublished) { shownPublished = false; sc.squares.set({ published: false }); }
 					saveScore(values[0], values[1], side);

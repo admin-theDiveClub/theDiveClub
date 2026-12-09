@@ -469,20 +469,7 @@
 	// ─────────────────────────────────────────────────────────────────
 
 	function resultsFor(side, breakSide) {
-		const r = MATCH.rules;
-		const breaking = breakSide === side;
-		const list = ['win'];
-
-		// With breaks untracked there is nothing but a winner, which is the
-		// whole point of the simple card: one button a side.
-		if (!r.track_breaks) return list;
-
-		if (r.break_finish_enabled && (breaking || !r.break_finish_requires_breaker)) {
-			list.push('break_and_finish');
-			if (r.golden_break_enabled) list.push('golden_break');
-		}
-		if (!breaking && r.reverse_break_finish_enabled) list.push('reverse_break_and_finish');
-		return list;
+		return TDCFrameCard.resultsFor(MATCH.rules, side, breakSide);
 	}
 
 	function resultDisabled(ev) {
@@ -1488,12 +1475,7 @@
 	// greyed, as before (paintButtons).
 	function shownByRules(value) {
 		if (!MATCH || value === 'more') return true;   // drawn before the match is read: all
-		const r = MATCH.rules;
-		if (!r.track_breaks) return false;
-		if (value === 'break_and_finish') return !!r.break_finish_enabled;
-		if (value === 'golden_break') return !!(r.break_finish_enabled && r.golden_break_enabled);
-		if (value === 'reverse_break_and_finish') return !!r.reverse_break_finish_enabled;
-		return true;   // a break event
+		return TDCFrameCard.shownByRules(MATCH.rules, value);
 	}
 	// What is shown, as one string, so the stage knows when to draw again.
 	// A declaration, since buildBreak runs before this line is reached.
@@ -2090,34 +2072,7 @@
 	// The same for any tree of cards (the frame's card too): list holds
 	// { from, to, on, yellow, edge, downAt, over }, measured against svg
 	function drawWires(svg, list) {
-		const box = svg.getBoundingClientRect();
-		if (!box.width) return;
-		svg.setAttribute('viewBox', '0 0 ' + box.width.toFixed(1) + ' ' + box.height.toFixed(1));
-		const paths = list.map((w) => {
-			const a = w.from.getBoundingClientRect(), b = w.to.getBoundingClientRect();
-			const ey = b.top - box.top;
-			let d;
-			if (w.edge) {
-				const sy = a.top + a.height / 2 - box.top, left = w.edge === 'left';
-				const sx = (left ? a.left : a.right) - box.left;
-				const at = w.downAt ? w.downAt.getBoundingClientRect() : null;
-				let x = at ? at.left + at.width / 2 - box.left : sx + (left ? -12 : 12);
-				if (left ? x > sx - 12 : x < sx + 12) x = sx + (left ? -12 : 12);
-				const r = Math.min(6, Math.abs(x - sx), ey - sy), k = left ? -1 : 1;
-				if (!(ey > sy)) return '';
-				d = 'M' + sx + ' ' + sy + 'H' + (x - k * r) + 'Q' + x + ' ' + sy + ' ' + x + ' ' + (sy + r) + 'V' + ey;
-				return '<path' + (w.on ? ' class="is-on' + (w.yellow ? ' is-yellow' : '') + '"' : '') + ' d="' + d + '"/>';
-			}
-			const ex = b.left + b.width / 2 - box.left, sy = a.bottom - box.top;
-			const sx = w.over ? Math.min(Math.max(ex, a.left - box.left + 8), a.right - box.left - 8) : a.left + a.width / 2 - box.left;
-			if (!(ey > sy)) return '';
-			const m = sy + Math.min(12, (ey - sy) / 2), t = Math.sign(ex - sx) * Math.min(6, Math.abs(ex - sx) / 2), r = Math.min(6, m - sy);
-			d = Math.abs(ex - sx) < 1 ? 'M' + sx + ' ' + sy + 'V' + ey
-				: 'M' + sx + ' ' + sy + 'V' + (m - r) + 'Q' + sx + ' ' + m + ' ' + (sx + t) + ' ' + m + 'H' + (ex - t) + 'Q' + ex + ' ' + m + ' ' + ex + ' ' + (m + r) + 'V' + ey;
-			return '<path' + (w.on ? ' class="is-on' + (w.yellow ? ' is-yellow' : '') + '"' : '') + ' d="' + d + '"/>';
-		});
-		// The lit ones last, so a grey line never crosses over a green one
-		svg.innerHTML = paths.filter((p, i) => p && !list[i].on).join('') + paths.filter((p, i) => p && list[i].on).join('');
+		TDCFrameCard.drawWires(svg, list);
 	}
 	const wiresWatch = new ResizeObserver(() => requestAnimationFrame(drawNewWires));
 	wiresWatch.observe(els.newScores);
@@ -2672,7 +2627,6 @@
 		return pair;
 	}
 	function frameCardBody(f) {
-		const body = div('mv-frame-card');
 		const no = f.no;
 		// A correction, as onClick guards its own: not by a watcher, and not
 		// offline (corrections re-derive everything after them, so they wait
@@ -2691,163 +2645,12 @@
 					: 'A ' + RESULT_EVENT[ev].toLowerCase() + ' needs a ball potted on the break: set On the break to In, then tap it again.'), '');
 			}
 		};
-		const button = (cls, words, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = words; b.addEventListener('click', fn); return b; };
-		const hint = (words) => { const p = document.createElement('p'); p.className = 'hint mv-frame-hint'; p.textContent = words; return p; };
-
-		// Asked rather than done quietly (setCell): the correction would cost
-		// the frame its special win
-		if (frameCardAsk) {
-			const { field, value, lost } = frameCardAsk;
-			const name = RESULT_EVENT[lost.event].toLowerCase();
-			const q = document.createElement('p');
-			q.className = 'mv-frame-q';
-			q.textContent = `Frame ${no} can no longer be a ${name}`;
-			const row = div('mv-frame-row');
-			row.append(
-				button('btn btn-primary btn-sm', `Record it as a ${RESULT_EVENT.win.toLowerCase()}`, () => edit(field, value, true)),
-				button('btn btn-secondary btn-sm', 'Leave it as it is', () => { frameCardAsk = null; drawFrameCard(); }));
-			body.append(q, hint(`A ${name} ${lost.because}. The frame still counts to the same player either way.`), row);
-			return body;
-		}
-
-		// Laid out as the stage's tree (UV, 9 Dec: "clicking on a specific frame
-		// should allow user to change properties of the frame (and this should be
-		// laid out in the new UI style with connected cards showing them what is
-		// possible)"): who broke on the break card, a line from its edge on the
-		// breaker's side to the break's card (what the break did), lines down to
-		// a card of special wins a side, then to a card a side for who won;
-		// Abandoned under them, and the way back to the break rule. What cannot be
-		// given is greyed; each card lit, and its line, where it can. Every tap is
-		// the same correction as before (edit: setCell), kept at once, the card
-		// drawn again from what the page holds
-		const tracked = !!MATCH.rules.track_breaks;
-		const done = f.status === 'complete';
-		const breaker = tracked ? f.break_side || null : null;
-		const shown = tracked ? NEW_SPECIALS.filter(shownByRules) : [];
-		const chipWords = (ev) => RESULT_SHORT[ev] || RESULT_EVENT[ev];
-		// The stage's rules for this frame's break (resultsFor, resultDisabled),
-		// and a golden break needing no In (UV, 9 Dec)
-		const possible = (side, ev) => !!breaker && resultsFor(side, breaker).includes(ev)
-			&& (ev === 'golden_break' ? !f.break_outcome || f.break_outcome === 'in'
-				: ev === 'break_and_finish' ? f.break_outcome === 'in'
-					: ev === 'reverse_break_and_finish' ? !!f.break_outcome && f.break_outcome !== 'in' : true);
-		const tree = div('mv-frame-tree');
-		const svg = document.createElementNS(SVG_NS, 'svg');
-		svg.setAttribute('class', 'mg-break-lines mv-new-wires');
-		svg.setAttribute('aria-hidden', 'true');
-		tree.append(svg);
-		const list = [];
-		let outRow = null, lagWire = null;
-		if (tracked) {
-			// Who broke: the switch, set by hand here (the rule's answer until then)
-			const lagCard = div('mg-break mv-new-lagcard is-yellow' + (breaker ? ' is-on' : ''));
-			lagCard.innerHTML = '<p class="mv-new-lag-label">Break</p><div class="mg-mc-lag">'
-				+ '<select data-control="tri" data-icon="cue" data-tone="warning"></select></div>';
-			const sel = lagCard.querySelector('select');
-			sel.id = 'mv-frame-lag-' + no;
-			sel.setAttribute('aria-label', 'Who broke frame ' + no);
-			sel.append(new Option(MATCH.home.name + ' broke', 'home'), new Option('Not known', ''), new Option(MATCH.away.name + ' broke', 'away'));
-			sel.value = breaker || '';
-			sel.disabled = !canEdit;
-			sel.addEventListener('change', () => {
-				if (!sel.value) {
-					sel.value = breaker || '';
-					TDC.status(TDCCard.els.status, 'Slide the switch to the other player to change who broke.', '');
-					return;
-				}
-				if (sel.value !== breaker) edit('break_side', sel.value);
-			});
-			tree.append(lagCard);
-			// What the break did
-			outRow = div('mv-new-row mv-new-set mv-new-outcomes mv-frame-outcomes is-yellow' + (breaker ? ' is-on' : ''));
-			outRow.setAttribute('role', 'group');
-			outRow.setAttribute('aria-label', 'On the break');
-			for (const [v, words] of [...Object.entries(BREAK_OUTCOME), ['none', 'None']]) {
-				const on = v === 'none' ? f.break_outcome === null : f.break_outcome === v;
-				// The chosen one tapped again clears it, as None (UV, 9 Dec)
-				const btn = button('mg-break' + (on ? ' is-on' : ''), words, () => { if (!on) edit('break_outcome', v); else if (v !== 'none') edit('break_outcome', 'none'); });
-				btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-				btn.disabled = !canEdit;
-				outRow.append(btn);
-			}
-			tree.append(outRow);
-			lagWire = { from: lagCard, to: outRow, on: !!breaker, yellow: true, edge: breaker === 'away' ? 'right' : 'left' };
-			list.push(lagWire);
-		}
-		// The special wins the rules allow, a card a side
-		const groups = {};
-		if (shown.length) {
-			const row = div('mv-new-row mv-new-specials');
-			['home', 'away'].forEach((side) => {
-				const g = div('mv-new-group mv-new-set');
-				g.style.setProperty('--k', String(shown.length));
-				g.setAttribute('role', 'group');
-				g.setAttribute('aria-label', MATCH[side].name + ': special wins');
-				let open = false;
-				for (const ev of shown) {
-					const on = done && f.winner_side === side && f.result_event === ev;
-					const can = possible(side, ev);
-					open = open || can;
-					const btn = button('mg-break mv-new-special' + (on ? ' is-on' : ''), chipWords(ev), () => {
-						if (on || !possible(side, ev)) return;
-						if (ev === 'golden_break' && f.break_outcome !== 'in') edit('break_outcome', 'in');
-						edit('result', side + ':' + ev);
-					});
-					btn.setAttribute('aria-label', MATCH[side].name + ': ' + RESULT_EVENT[ev]);
-					btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-					btn.disabled = !canEdit || (!can && !on);
-					g.append(btn);
-				}
-				g.classList.toggle('is-on', open);
-				if (outRow) list.push({ from: outRow, to: g, on: open, over: true });
-				row.append(g);
-				groups[side] = g;
-			});
-			tree.append(row);
-		}
-		// Who won: a card a side, the winner's filled
-		const winners = div('mv-new-row mv-frame-winners');
-		const winCard = {};
-		['home', 'away'].forEach((side) => {
-			const won = done && f.winner_side === side;
-			const btn = button('mg-break mv-frame-win' + (won ? ' is-on' : ''), '', () => {
-				if (won) { TDC.status(TDCCard.els.status, 'Tap the other player to change who won, or Abandoned if nobody did.', ''); return; }
-				edit('result', side + ':win');
-			});
-			btn.append(newStageFace(side), div('mv-frame-win-name', MATCH[side].name));
-			btn.setAttribute('aria-label', MATCH[side].name + ' won frame ' + no);
-			btn.setAttribute('aria-pressed', won ? 'true' : 'false');
-			btn.disabled = !canEdit;
-			winners.append(btn);
-			winCard[side] = btn;
-			if (breaker) list.push({ from: groups[side] || outRow, to: btn, on: true, over: true });
+		return TDCFrameCard.body({
+			f, rules: MATCH.rules, names: { home: MATCH.home.name, away: MATCH.away.name }, face: newStageFace, canEdit, edit,
+			ask: frameCardAsk, onLeave: () => { frameCardAsk = null; drawFrameCard(); },
+			say: (words) => TDC.status(TDCCard.els.status, words, '')
 		});
-		tree.append(winners);
-		if (lagWire && breaker) lagWire.downAt = groups[breaker] || winCard[breaker];
-		if (!breaker) list.length = 0;   // no line until who broke is known, as on the stage
-		body.append(tree);
-		// Abandoned, a card of its own under them
-		const ab = f.status === 'abandoned';
-		const abandon = button('mg-break mv-frame-abandon' + (ab ? ' is-on' : ''), 'Abandoned', () => { if (!ab) edit('result', 'abandoned'); });
-		abandon.setAttribute('aria-pressed', ab ? 'true' : 'false');
-		abandon.disabled = !canEdit;
-		body.append(abandon);
-		if (tracked) {
-			// Who broke, set by hand or by the rule
-			const back = button('mg-break mv-frame-back', 'Back to the rule', () => edit('break_side', 'auto'));
-			back.disabled = !canEdit || !f.break_side_manual;
-			body.append(back, hint(f.break_side_manual
-				? 'Who broke was set by hand, so the break rule leaves it alone.'
-				: `Who broke follows "${BREAK_DETERMINATION[MATCH.rules.break_determination]}". Changing it here fixes it in place.`));
-		}
-		// The lines, once the card is on the screen, again when it changes size
-		requestAnimationFrame(() => drawWires(svg, list));
-		if (frameWiresSeen) frameWiresSeen.disconnect();
-		frameWiresSeen = new ResizeObserver(() => requestAnimationFrame(() => drawWires(svg, list)));
-		frameWiresSeen.observe(tree);
-		return body;
 	}
-	let frameWiresSeen = null;
 
 	// Would this correction stop the frame's result from being possible?
 	//
@@ -2861,36 +2664,7 @@
 	// "because" says which rule is in the way, so the answer teaches the rule
 	// rather than just reporting a loss.
 	function resultLostBy(f, field, value) {
-		if (!f.result_event || f.result_event === 'win' || f.result_event === 'default') return null;
-
-		const after = {
-			break_side: f.break_side,
-			break_outcome: f.break_outcome,
-			winner_side: f.winner_side
-		};
-		if (field === 'break_side') {
-			if (value === 'auto') return null;   // back to the rule; recompute reports it
-			after.break_side = value;
-		} else if (field === 'break_outcome') {
-			after.break_outcome = value === 'none' ? null : value;
-		} else {
-			return null;
-		}
-
-		const lost = (because) => ({ event: f.result_event, because });
-
-		if (f.result_event === 'break_and_finish' || f.result_event === 'golden_break') {
-			if (after.break_outcome !== 'in') {
-				return lost('needs a ball potted on the break');
-			}
-			if (MATCH.rules.break_finish_requires_breaker && after.winner_side !== after.break_side) {
-				return lost('has to go to the side that broke');
-			}
-		}
-		if (f.result_event === 'reverse_break_and_finish' && after.winner_side === after.break_side) {
-			return lost('has to go to the side that did not break');
-		}
-		return null;
+		return TDCFrameCard.lostBy(f, field, value, MATCH.rules);
 	}
 
 	// Asked on the frame's card (frameCardBody draws it)

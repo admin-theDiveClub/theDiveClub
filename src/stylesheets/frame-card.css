@@ -1,0 +1,69 @@
+/* A frame's card (scripts/parts/frame-card.js; docs/design/in-place-editing.md
+   §2, "Frame card"), on the match page and the tournament page's match card,
+   and the tree's cards it shares with the match page's stage (.mv-new): moved
+   from match.css (9 Dec), loaded after parts.css and before match.css, so the
+   order against every other rule is as it was. */
+:is(.mv-new, .mv-frame-card) .is-disabled:is(.tdc-stepper, .tdc-tri) { opacity: 1; }
+/* The tree: the lag card, the break, the special wins, each a settings card's
+   connector card (parts.css .mg-break, here outside a pop-up card), joined by
+   lines (.mv-new-wires, match.js drawNewWires) */
+:is(.mv-new, .mv-frame-card) .mg-break {
+	box-sizing: border-box; display: block; width: 100%; min-height: 2.25rem; margin: 0; padding: var(--space-2);
+	border: 1px solid var(--text-muted); border-radius: var(--radius-sm); background: none; box-shadow: none;
+	color: var(--text-muted); font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; line-height: 1.25;
+	letter-spacing: normal; text-transform: none; text-align: center; cursor: pointer;
+}
+:is(.mv-new, .mv-frame-card) .mg-break.is-on { color: var(--color-primary); border-color: var(--color-primary); }
+:is(.mv-new, .mv-frame-card) button.mg-break:disabled { opacity: 0.4; cursor: not-allowed; }
+.mv-new-row { display: grid; gap: var(--space-2); }
+.mv-new-outcomes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mv-new-specials { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.mv-new-group { display: grid; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); gap: var(--space-1); }
+/* A card round the break's results and round each side's special wins (UV,
+   9 Dec), lit green where its path is open, a line from card to card */
+.mv-new-set { padding: var(--space-2); border: 1px solid var(--text-muted); border-radius: var(--radius-sm); }
+.mv-new-set.is-on { border-color: var(--color-primary); }
+/* The break in yellow, the special wins and the scores in green (UV, 9 Dec:
+   "break events in yellow. Special wins in green"): the lag card, the break's
+   card, its results and the line between them */
+:is(.mv-new, .mv-frame-card) .is-yellow.is-on,
+:is(.mv-new, .mv-frame-card) .is-yellow .mg-break.is-on { color: var(--color-warning); border-color: var(--color-warning); }
+:is(.mv-new, .mv-frame-card) .mv-new-lagcard.is-yellow.is-on .mv-new-lag-label { color: var(--color-warning); }
+.mv-new-wires path.is-on.is-yellow { stroke: var(--color-warning); }
+/* A lit button filled, its words in the colour that reads on it (UV, 9 Dec:
+   "where the special win and break event buttons are active, they should be
+   filled with contrast text"; the site's rule, design.css Buttons): a special
+   win green, the break's result yellow */
+:is(.mv-new, .mv-frame-card) button.mg-break.is-on { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); box-shadow: var(--nm-sunken-small); }
+:is(.mv-new, .mv-frame-card) button.mg-break.is-on:active:not(:disabled) { box-shadow: var(--nm-pressed-small); }
+:is(.mv-new, .mv-frame-card) .is-yellow button.mg-break.is-on { background: var(--color-warning); border-color: var(--color-warning); color: var(--color-on-warning); }
+:is(.mv-new, .mv-frame-card) .mg-break.mv-new-special { padding: var(--space-2) 0; font-size: 0.8rem; }
+/* The lag card: "Lag", then "Break", over its switch; a tap opens its pop-up once set */
+:is(.mv-new, .mv-frame-card) .mg-break.mv-new-lagcard { width: auto; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-4); cursor: default; }
+:is(.mv-new, .mv-frame-card) .mg-break.mv-new-lagcard[role="button"] { cursor: pointer; }
+.mv-new-lag-label { margin: 0; }
+:is(.mv-new, .mv-frame-card) .mv-new-lagcard .tdc-tri.is-disabled { opacity: 1; }
+.mv-new-wires { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+/* A frame's card (match.js, frameCardBody), laid out as the stage's tree
+   (UV, 9 Dec): the break card, the break's card (five: None too), a card of
+   special wins a side, a card a side for who won (picture and name, the
+   winner's filled), Abandoned and Back to the rule under them; the lines
+   behind (.mv-new-wires) */
+.mv-frame-tree { position: relative; display: grid; gap: var(--space-5); margin-bottom: var(--space-4); }
+.mv-frame-tree > :not(.mv-new-wires) { position: relative; z-index: 1; }
+.mv-frame-card .mv-new-outcomes.mv-frame-outcomes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.mv-frame-winners { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.mv-frame-card .mg-break.mv-frame-win { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-2); }
+.mv-frame-win .mg-sq-face { width: 2.25rem; height: 2.25rem; }
+.mv-frame-win-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mv-frame-card .mg-break.mv-frame-abandon,
+.mv-frame-card .mg-break.mv-frame-back { margin-bottom: var(--space-3); }
+.mv-frame-hint { margin: var(--space-2) 0 var(--space-4); font-size: 0.85rem; line-height: 1.4; color: var(--text-muted); text-align: center; }
+.mv-frame-q { margin: var(--space-2) 0 0; font-weight: 600; color: var(--color-warning); text-align: center; }
+.mv-frame-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.mv-frame-row .btn { flex: 0 1 auto; width: auto; margin: 0; }
+/* A winner's initials in the colour that reads on its filled card */
+.mv-frame-card .mg-break.mv-frame-win.is-on .mg-face { color: inherit; }
+/* A frame's square in the tournament page's match history, for whoever runs
+   it: a tap opens the frame's card (competition.js, openFrames) */
+.mg-mc-history .mg-sq-box[data-no] { cursor: pointer; }
