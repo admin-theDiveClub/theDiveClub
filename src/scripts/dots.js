@@ -392,6 +392,13 @@ const TDCDots = (() => {
 			if (cx + half > document.documentElement.clientWidth - 2) cx = b.left - BESIDE_GAP - half;
 			return { cx, cy: b.top + b.height / 2, r: inside(half, set.T) };
 		}
+		// A switch: on its knob, followed as it slides (UV, 9 Dec: "show the
+		// dots on the toggle handle rather than just above the toggle area")
+		const knob = !o.fake && el.querySelector && el.querySelector('.tdc-switch-knob, .tdc-tri-knob');
+		if (knob) {
+			const k = knob.getBoundingClientRect();
+			if (k.width) return { cx: k.left + k.width / 2, cy: k.top + k.height / 2, r: inside(Math.min(k.width, k.height) / 2, set.T) };   // inside its edges, as a button's
+		}
 		if (!o.fake) {
 			if (!set.circle || !set.circle.isConnected) set.circle = ringCircle(el) || null;
 			if (set.circle) {

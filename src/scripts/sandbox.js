@@ -95,6 +95,7 @@
 			{ name: '--account-foot',     label: 'Menu toggles bar', kind: 'colour', use: 'The flat colour behind the theme and motion toggles at the foot of the profile menu' },
 			{ name: '--tri-height',       label: 'Three-way height', kind: 'size', unit: 'rem', min: 1,  max: 3,   step: 0.05, use: 'How tall a three-way switch is (left, nobody, right: the team card\'s L and W)' },
 			{ name: '--tri-width',        label: 'Three-way width',  kind: 'size', unit: 'rem', min: 3,  max: 8,   step: 0.05, use: 'How wide a three-way switch is; longer than a switch so the three stops read as three' },
+			{ name: '--switch-icon-scale', label: 'Toggle icon size', kind: 'size', unit: '', min: 1, max: 1.6, step: 0.05, use: 'How big the icon in a toggle\'s knob is drawn, times its own size: the bigger, the less room round it. Its lines stay as heavy' },
 			{ name: '--icon-fade',        label: 'Icon fade',      kind: 'size', unit: 's',   min: 0.1,  max: 1,   step: 0.05, use: 'How long a control\'s icon takes to fade in or out: a stepper\'s chevron at its limit. Ring and switch icons simply appear' },
 		]],
 		['Match score cards', [

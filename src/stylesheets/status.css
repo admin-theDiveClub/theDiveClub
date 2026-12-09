@@ -272,6 +272,14 @@ table .tdc-check { --rs: var(--ring-size-table); }
 	pointer-events: none;
 }
 
+/* The icon in a toggle's knob with less room round it (UV, 9 Dec: "Give the
+   icons in the toggles a bit less margin"): drawn --switch-icon-scale times
+   bigger in its knob, its lines thinned by as much, so they are no heavier. */
+.tdc-switch.has-icons .tdc-switch-knob .tdc-ring svg,
+.tdc-tri .tdc-tri-knob .tdc-ring svg { transform: scale(var(--switch-icon-scale)); }
+.tdc-switch.has-icons .tdc-switch-knob .tdc-ring svg { stroke-width: calc(5px / var(--switch-icon-scale)); }
+.tdc-tri .tdc-tri-knob .tdc-ring svg { stroke-width: calc(3.5px / var(--switch-icon-scale)); }
+
 .is-disabled.tdc-check,
 .is-disabled.tdc-switch,
 .is-disabled.tdc-tri { opacity: 0.4; pointer-events: none; box-shadow: none; }

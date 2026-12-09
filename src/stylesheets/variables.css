@@ -115,6 +115,7 @@
   --nav-ring-size: 2.4rem;        /* the ring icons on the nav bar: menu, reload, bell, account */
   --tri-height: 2.4rem;           /* a three-way switch: left, nobody, right (the team card's L and W) */
   --tri-width: 6rem;
+  --switch-icon-scale: 1.25;      /* the icon in a toggle's knob, this many times its drawn size (UV, 9 Dec: less margin) */
   --icon-fade: 0.25s;             /* a control's icon fading in or out (a stepper's chevron at its limit) */
   /* The dots (dots.css, scripts/dots.js): the loading motion (rebuilt 5 Dec) */
   --dots-beside: 24px;            /* the most a field's dots take beside it (a box, a search, the score squares; UV, 9 Dec) */

@@ -33,6 +33,7 @@ A target is neither dimmed nor blocked while it waits; it can be used again at o
 
 | Target | Its ring |
 |---|---|
+| A switch or three-way switch (`.tdc-switch-knob`, `.tdc-tri-knob`) | **Its knob**, inside its edges, followed as it slides (UV, 9 Dec: "show the dots on the toggle handle rather than just above the toggle area"; the ring inside a knob is hidden since 7 Nov, so until then they played on the middle of the whole switch) |
 | Holding a ring icon (`.tdc-ring circle.ring`) | That circle |
 | `line: true` (a ring drawn by its own border: the match page's info ring, the pull's ring, the picker's cards) | The middle of the border |
 | Typed into, and the score squares: a text or number field, a search, a stepper, `.mg-sq-pick` / `.mg-sq-row` / `.mg-sq-num`, `data-dots-beside`, or `opts.beside` | **Beside it, small** (UV, 9 Dec: "Where it is not possible to show the dots on an element (like director score input), we should show the dots small next to the element"): a ring `--dots-beside` across (the field's height if smaller), 6px after its right edge, after its last part for a row of parts (the squares), so it sits between the squares and the number box; on the left if it would pass the screen's edge |
@@ -105,7 +106,7 @@ Headless Chrome through the project's helpers (`tools/page-check/lib.mjs`: `serv
 
 | Where | What gets the dots | How |
 |---|---|---|
-| Every switch, ring and three-way switch (`tdc-controls.js`, `serveChange`) | Its ring | The knob slides and the icon simply appears at once (UV, 9 Dec: no icon draws itself stroke by stroke; a stepper's chevrons and the date's tools fade over `--icon-fade`); if the change saved (`TDC.writer`'s `writeSince`, else any call `TDCNet` saw start), `serve` until the save and the re-read are back, then it shows what the box holds. While the dots are on it the control is handed to the box the page draws again (`liveChecks`, `liveTris`), so its target stays on the page |
+| Every switch, ring and three-way switch (`tdc-controls.js`, `serveChange`) | A switch's knob; a ring's ring | The knob slides and the icon simply appears at once (UV, 9 Dec: no icon draws itself stroke by stroke; a stepper's chevrons and the date's tools fade over `--icon-fade`); if the change saved (`TDC.writer`'s `writeSince`, else any call `TDCNet` saw start), `serve` until the save and the re-read are back, then it shows what the box holds. While the dots are on it the control is handed to the box the page draws again (`liveChecks`, `liveTris`), so its target stays on the page |
 | Steppers, dates, pills, the slide (`serveAfter`, `serveHeld`) | The control | The number or choice shows at once; once the finger lets go, the dots for whatever that saved; `follow` finds the control the page draws again (`followField`) |
 | Every tapped part (a document listener in `tdc-controls.js`) | The part tapped (`TDC.tapPart`: a button, link, tile, row or anything that takes a tap) | Only when its tap set a call going and nothing served the dots for it. Not a control's parts, the nav, one the page already served, `data-no-dots`, or one hidden by its own press |
 | A tap that opens a card which then loads | The part of the card that is loading (UV, 9 Dec): the Status card's spot under the statuses (`.tdc-wait-spot`, `dots.css`) while it asks whether the tournament can be deleted | Gone when the read is back |
