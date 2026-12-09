@@ -736,3 +736,9 @@ These predate the log. They are recorded here because every one of them is a dec
 *Decided by UV, 9 Dec:* "The page loading overlay needs to come back (the diver). But will only be used for page loading overlay": back on the tournament page and its TV page; never brought back after the page has loaded, never over a tab; the nav's icon no longer dives under less motion.
 *Claude's, how:* a tap is remembered for 1.5 s (`TDC.tapped`), so a save nobody claims goes to it before the focused element; a tap whose call nobody served gets the dots on the part tapped; a target in a pop-up card has its dots drawn in the card, which is over the page.
 *Rejected:* dots round a button (the 28 Oct margin): they passed its edges.
+
+## 2026-12-09 — A competition says itself that it changed
+
+*Decided by UV, 9 Dec:* "On competition page, user should be subscribed to all changes on the comp where matches are active"; asked, only while a match on it is being played, the half-minute read otherwise.
+*Claude's, how:* a trigger on every table a competition's changes land in sends one empty broadcast on a public topic `competition:<id>`, once a transaction; the page reads again through its usual functions, which decide what each visitor sees, so signed-out visitors and the TV are live too (`docs/systems/competition.md`, "Live").
+*Rejected (Claude's):* a read policy on the new tables, against their rule of every read through a `tdc_` function; publishing them to Supabase's table feed, which sends nothing to someone who cannot select the row.

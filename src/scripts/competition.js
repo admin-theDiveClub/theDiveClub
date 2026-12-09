@@ -5709,10 +5709,16 @@
 	const lessMotion = () => typeof TDCPrefs !== 'undefined' ? TDCPrefs.lessMotion : matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 	/* ---------- Live (as the live draw page keeps itself) ----------
-	   Signed in, the draw's matches are listened to (tbl_matches, their events
-	   and the director's scores), and the tournament read again a moment after
-	   any change, so a score entered on a player's phone shows here; signed
-	   out, read again every half-minute. Paused while a card is open, so
+	   While a match on it is being played, every change to the tournament is
+	   listened to, signed in or out (UV, 9 Dec): the database says
+	   "changed" on the topic competition:<id> for any write to it (migration
+	   20261209075739: the draw, an entry, a score, a table, a round's rule),
+	   and the tournament is read again a moment after, so a score entered on a
+	   player's phone or the draw changed by another director shows here. The
+	   message carries nothing; the read decides what this visitor sees. With
+	   no match being played, and as the fallback for a message missed (a
+	   phone locked, the connection down), read again every half-minute and
+	   whenever the tab is shown again. Paused while a card is open, so
 	   nothing moves under a finger; read when it closes.
 
 	   A read in the background that fails (8 Dec; a phone or laptop waking
@@ -5725,7 +5731,7 @@
 	   every signed-in read from then on, so the page stops reading, says so
 	   once on the site's signed-out line and waits for the sign-in card, which
 	   opens the page again. The card is never opened from here. */
-	let liveChannel = null, liveKey = '', liveTimer = null, pollTimer = null, liveWaiting = false;
+	let liveChannel = null, liveTimer = null, pollTimer = null, liveWaiting = false;
 	let misses = 0, missSaid = '', signedOut = false;
 	const LIVE_DELAY = 1500, POLL_EVERY = 30000, RETRY_AFTER = 5000;
 	// after: how long to wait, when it is not LIVE_DELAY (the live channel
@@ -5776,7 +5782,7 @@
 		clearTimeout(liveTimer);
 		clearInterval(pollTimer);
 		pollTimer = null;
-		if (liveChannel) { supabaseClient.removeChannel(liveChannel); liveChannel = null; liveKey = ''; }
+		if (liveChannel) { supabaseClient.removeChannel(liveChannel); liveChannel = null; }
 		console.error('[' + AREA + '] the sign-in this page was opened with is gone from this browser, so the page has stopped bringing itself up to date. It shows what it last read; signing in opens it again.');
 		caughtUp();   // the reason is known now
 		TDC.signedOutLine('This page has stopped updating. Log in to carry on.');
@@ -5784,24 +5790,16 @@
 	}
 	function listen() {
 		if (!CID || viewing || signedOut) return;
-		if (!SIGNED_IN) { if (!pollTimer) pollTimer = setInterval(onLive, POLL_EVERY); return; }
-		const ids = [...FIX.values()].map((f) => f.match_id).filter(Boolean).sort();
-		const key = ids.join(',');
-		if (liveChannel && key === liveKey) return;
-		if (liveChannel) supabaseClient.removeChannel(liveChannel);
-		liveKey = key;
-		const few = ids.length <= 20;   // a long filter is dropped and sorted out on arrival, as the live draw does
-		const has = (id) => !!id && ids.includes(id);
-		const ch = supabaseClient.channel('competition:' + CID);
-		if (ids.length) {
-			ch.on('postgres_changes', Object.assign({ event: 'UPDATE', schema: 'public', table: 'tbl_matches' }, few ? { filter: 'id=in.(' + ids.join(',') + ')' } : {}), (p) => { if (has(p.new && p.new.id)) onLive(); })
-				.on('postgres_changes', Object.assign({ event: 'INSERT', schema: 'public', table: 'tbl_match_events' }, few ? { filter: 'match_id=in.(' + ids.join(',') + ')' } : {}), (p) => { if (has(p.new && p.new.match_id)) onLive(); })
-				.on('postgres_changes', Object.assign({ event: '*', schema: 'public', table: 'tbl_match_result_override' }, few ? { filter: 'match_id=in.(' + ids.join(',') + ')' } : {}), onLive);
-		}
-		liveChannel = ch.subscribe((state, err) => { if (err) console.error('[' + AREA + '] live updates could not start; the page shows what it last read.', err); });
-		// A change to the draw itself made elsewhere (another director) is read
-		// every half-minute too: the fixtures are not listened to (STATUS RD1)
 		if (!pollTimer) pollTimer = setInterval(onLive, POLL_EVERY);
+		// Listened to while a match is being played, let go once none is
+		const playing = [...FIX.keys()].some(playingMatch);
+		if (playing === !!liveChannel) return;
+		if (!playing) { supabaseClient.removeChannel(liveChannel); liveChannel = null; return; }
+		liveChannel = supabaseClient.channel('competition:' + CID)
+			.on('broadcast', { event: 'changed' }, () => onLive())
+			.subscribe((state, err) => {
+				if (err || state === 'CHANNEL_ERROR' || state === 'TIMED_OUT') console.error('[' + AREA + '] live updates could not start (' + ((err && err.message) || state) + '); the page reads again every half-minute.', err || '');
+			});
 	}
 	document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && CID) onLive(); });
 	document.addEventListener('close', (e) => { if (e.target === TDCCard.dlg && liveWaiting) onLive(); }, true);
