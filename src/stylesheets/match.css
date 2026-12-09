@@ -1339,6 +1339,10 @@ body:has(#mv-banner:not([hidden])) .banner-wrap > .mv-new-table { height: calc(1
 	margin: 0 auto;
 	padding: var(--space-5) var(--space-4) var(--space-7);
 }
+/* Nothing in it (the notice hidden: a match is drawn), nothing of it: the
+   page is the screen, and only what is on the table scrolls (UV, 9 Dec: "you
+   shouldn't be able to scroll down. Only content inside table can be scrolled") */
+.below:not(:has(> :not([hidden]))) { display: none; }
 /* Sideways and on a PC the panels take the screen's width (UV, 28 Oct: the
    stats, side by side in 640px, were squashed): the whole width on a phone
    turned sideways, ten of twelve columns on a PC as every other page. The

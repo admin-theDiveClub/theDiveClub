@@ -108,6 +108,8 @@ export default {
 		{ name: 'the table fits the screen, its content scrolling inside', eval: `(() => {
 			const t = document.getElementById('mv-new-scores').getBoundingClientRect(), sc = document.getElementById('mv-new-scroll');
 			if (t.bottom > innerHeight + 1) return 'the table runs ' + Math.round(t.bottom - innerHeight) + 'px past the screen';
+			const se = document.scrollingElement;
+			if (se.scrollHeight > innerHeight + 1) return 'the page scrolls ' + (se.scrollHeight - innerHeight) + 'px';
 			if (sc.scrollHeight <= sc.clientHeight + 10) return 'nothing scrolls inside the table';
 			return null;
 		})()` },
