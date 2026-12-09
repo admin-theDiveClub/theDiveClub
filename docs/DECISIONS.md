@@ -714,3 +714,10 @@ These predate the log. They are recorded here because every one of them is a dec
 4. Paid on an entry's own screen: the entry above.
 5. **Claude's readings stand:** what stays round under "Only a button is a pill" (its entry above, and `docs/ui.md`), the quick buttons as the site's choice buttons on a tournament's cards only, the maximum under the format's own options, the Entries columns.
 *Not built with this:* 1 to 3 need migrations (STATUS TP3, TP4).
+
+## 2026-12-08 — One pool table on every page
+
+*Decided by:* UV, 8 Dec ("There are pages on the site that still use the old hero animation for the pool tables. They should all be styled like the new version"; then "Remove one of them (hero or banner). We can just use one for all pages"), agreeing to Claude's readings: the new version is the tournament page's banner table; every page is in, the home page and the TV page too; balls still roll over a banner's words.
+*Claude's, how:* every page uses the new table's own engine (`sport-icons.js`) through one small script, `pool-table.js`, which keeps what each page read from the old ones. `banner-table.js` and its sandbox are deleted; `hero.js` is off every site page and kept only for `/sandbox/hero/` and the wallpaper pages, which nobody asked to change.
+*What comes with the new table (Claude's, for UV to correct):* it sleeps after two minutes untouched (the TV page is kept awake); under less motion every table is still, so a banner keeps its table and the home page's no longer plays; no markings on a banner.
+*Rejected:* restyling the drawing inside both old scripts: two engines to keep alike.

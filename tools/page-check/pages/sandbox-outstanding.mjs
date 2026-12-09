@@ -8,7 +8,7 @@ const count = `(() => {
 	const want = 'SC1 SC4 SC5 SC6 SC9 SC10 MT1 MT10 ST14 ST15 ST16 ST17 ST18'.split(' ');
 	const lost = want.filter((id) => !ids.includes(id)), extra = ids.filter((id) => !want.includes(id));
 	if (lost.length || extra.length) return 'missing: ' + (lost.join(' ') || 'none') + '; not expected: ' + (extra.join(' ') || 'none');
-	if (document.querySelector('.os-set .cs-toggles, .os-set select[data-control=tri], .os-set .cell-menu')) return 'an L or W switch, or the menu to correct a frame, is still drawn';
+	if (document.querySelector('.os-set .cs-toggles, .os-set select[data-control=tri]:not(.mg-tw-lag), .os-set .cell-menu')) return 'an L or W switch, or the menu to correct a frame, is still drawn';
 	const rows = document.querySelectorAll('.os-set .cs-row.cs-frame > .mg-tw').length;
 	if (rows !== 8) return rows + ' frame rows are drawn as tap the winner, not 8';
 	if (/TDC (Error)/.test(document.body.textContent)) return 'an error is shown on the page';

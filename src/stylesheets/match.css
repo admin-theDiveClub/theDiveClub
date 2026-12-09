@@ -1913,7 +1913,7 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 /* ── A team match: the night's scorecard on this page (7 Dec) ─────────
    docs/design/new-ui.md §6. The card's markup is _includes/match/
    team-card.html, drawn by league-card.js; its own look is league.css,
-   league-join.css and banner-table.css, as on the page it came from. Here:
+   league-join.css and pool-table.css, as on the page it came from. Here:
    what the new UI changed in its drawing. */
 .team-card[hidden] { display: none; }
 /* Room under the page for the yellow pill, so nothing is ever behind it */

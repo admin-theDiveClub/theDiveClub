@@ -22,7 +22,7 @@ export default {
 	db: 'local',
 	as: ['signed-out', 'player'],
 	path: () => '/',
-	ready: '!!document.querySelector("#hero-stage canvas")',
+	ready: '!!document.querySelector("#hero-stage .sport-icon") && !!document.getElementById("hero-stage").heroBed',   // the pool table drawn and its cloth told to the page (pool-table.js)
 	steps: (seed, visitor) => [
 		{ name: 'the first screen', wait: 1500, shot: true },
 		step('Get the app is a message pill, or your match is in its place', `

@@ -30,8 +30,9 @@
 // back), fall (dropping back onto the table from above, bounced once it has
 // touched the cloth). What is left out of hero.js is the drawing: the trails,
 // the balls' rotation, the shot's words, the sliders. Kept in step with it by
-// hand: a change to the hero's rules is made here too (and in banner-table.js,
-// its other copy).
+// hand: a change to the hero's rules is made here too. Since 8 Dec this is the
+// table every page plays (pool-table.js); hero.js is left on its own sandbox
+// and the wallpaper maker, and banner-table.js, its other copy, is deleted.
 const TDCPoolSim = (function () {
 	'use strict';
 

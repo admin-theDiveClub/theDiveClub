@@ -1,0 +1,47 @@
+/* ─── The pool table on a page (scripts/pool-table.js; UV, 8 Dec) ───
+   The table is the sport icon's (sport-icons.css draws it); these are only the
+   rules for where it sits. Load after league.css (and league-join.css, whose
+   corner icons a banner moves) and sport-icons.css. */
+
+/* Each of the table's two layers (the ground; what stands up) is placed in its
+   box by the script; taps go through both to the page */
+.sport-icon.pt-table { position: absolute; pointer-events: none; }
+/* A page that leaves the markings out (a stage's data-markings="off", or its
+   markings on a canvas of the page's own): the baulk line, its dots and the
+   cross go, the pockets' holes stay */
+.sport-icon.pt-no-marks .si-mark:not(.si-hole),
+.sport-icon.pt-no-marks .si-dot { display: none; }
+
+/* A banner (every top banner marked data-banner-table): the script puts a
+   wrapper round it, the cloth under the banner, the cushions and the balls over
+   its words. In layers: 0 the ground, 1 the banner, 3 what stands up. */
+.banner-wrap { position: relative; }
+.banner-wrap > .sport-icon.pt-table { z-index: 0; }
+.banner-wrap > .sport-icon.pt-table.si-top,
+.banner-wrap > .si-balls { z-index: 3; }
+/* No edge but the table's (UV, 14 Nov: "the cushions and pockets are the edge"): the
+   banner's green line and its own sunken card are not drawn */
+.banner-wrap > .jumbo::before { visibility: hidden; }
+.banner-wrap > .jumbo {
+	z-index: 1;   /* the banner's content over the cloth */
+	box-shadow: none;
+	/* The content keeps the gap it had to the banner's line (league.css .jumbo: its
+	   padding less the line's inset, --space-2), now from the cushions (UV, 14 Nov:
+	   "everything is sitting too close to the edge of the table"): the script says how
+	   far in from the banner's edge each pair of cushions sits (--banner-in-x, -z) */
+	--banner-pad: calc(var(--space-5) + var(--space-2));
+	padding: calc(var(--banner-pad) - var(--space-2) + var(--banner-in-z, var(--space-2))) max(0px, calc(var(--banner-pad) - var(--space-2) + var(--banner-in-x, var(--space-2))));
+}
+@media (max-width: 30rem) {
+	.banner-wrap > .jumbo { --banner-pad: calc(var(--space-4) + var(--space-2)); }
+}
+/* The gap under the banner is measured from the table as drawn (UV, 24 Nov: "too much
+   space above the I'm interested button"): its lowest pockets stop short of the banner's
+   foot by --banner-out-z (the script), which comes off league.css's --space-5 */
+.banner-wrap > .jumbo { margin-bottom: max(0px, calc(var(--space-5) - var(--banner-out-z, 0px))); }
+/* The corner icons (Share, the way in; league-join.css) keep their gap to the corner
+   in from the cushions too, clear of the corner pocket */
+.banner-wrap > .jumbo > .lj-corner {
+	top: calc(var(--space-4) - var(--space-2) + var(--banner-in-z, var(--space-2)));
+	right: max(0px, calc(var(--space-4) - var(--space-2) + var(--banner-in-x, var(--space-2))));
+}

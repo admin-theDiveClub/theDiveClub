@@ -1,3 +1,8 @@
+// Since 8 Dec (UV: "Remove one of them (hero or banner). We can just use one for all
+// pages") this script is loaded only by its own sandbox, /sandbox/hero/, and the
+// wallpaper maker, /sandbox/wallpaper/: every page of the site draws its pool table with
+// pool-table.js, and banner-table.js, named in the notes below, is deleted.
+//
 // The hero (UV, 13 Nov; the home page since 16 Nov, frozen behind its content with the
 // balls over it, and /sandbox/hero/ with its sliders):
 // a pool table seen from straight above, the

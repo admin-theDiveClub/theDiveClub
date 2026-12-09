@@ -8,6 +8,7 @@ extraStyles:
   - /stylesheets/league.css
   - /stylesheets/parts.css
   - /stylesheets/sport-icons.css
+  - /stylesheets/pool-table.css
   - /stylesheets/player-star.css
   - /stylesheets/competition-tv.css
 extraScripts:
@@ -33,7 +34,7 @@ extraScripts:
   - /scripts/parts/league-rules-sheet.js
   - /scripts/league-sessions.js
   - /scripts/competition.js
-  - /scripts/hero.js
+  - /scripts/pool-table.js
   - /scripts/competition-tv.js
 ---
 {% comment %}
@@ -87,7 +88,7 @@ extraScripts:
 
 	<div class="tv-main" id="tv-main">
 		<!-- The pool table, playing, as the main part's ground (hero.js); the balls over what is on the cloth -->
-		<div class="hero-stage tv-table" id="hero-stage" data-logo="off" data-markings="off" data-margin="0.5" data-balls="tv-balls" aria-hidden="true"></div>
+		<div class="hero-stage tv-table" id="hero-stage" data-logo="off" data-markings="off" data-margin="0.5" data-balls="tv-balls" data-awake aria-hidden="true"></div>
 
 		<!-- What is on the cloth, inside the cushions (competition-tv.js, placeOnCloth) -->
 		<div class="tv-cloth" id="tv-cloth">

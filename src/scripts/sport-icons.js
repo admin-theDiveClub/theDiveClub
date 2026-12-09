@@ -11,9 +11,11 @@
 //                                 its box the drawing's own size rather than the
 //                                 icon's square, turn 90 lying down (the
 //                                 tournament page's tables, UV 5 Dec)
-//   TDCSportIcons.play(svgEl, statusEl, { shadows })  sets a drawn icon moving
+//   TDCSportIcons.play(svgEl, statusEl, { shadows, awake })  sets a drawn icon moving
 //                                 (below, "The moving icons"), casting shadows if
-//                                 asked (below, "Shadows"); returns { stop }
+//                                 asked (below, "Shadows"); awake: it does not
+//                                 sleep when the page is left untouched (a TV's
+//                                 table, pool-table.js); returns { stop }
 //   TDCSportIcons.shape(svgEl, { turn, width, height, stretch, across })  lays
 //                                 a drawn icon out in a box (px) at its icon's
 //                                 scale, turned (degrees clockwise: 0 upright, 90
@@ -129,7 +131,7 @@ const TDCSportIcons = (() => {
 	const holes = (e, f) => HOLES.map((h) => {
 		const cx = h.x + h.sx * f / 2, cy = h.y + h.sy * e / 2, pts = [];
 		for (let k = 0; k < 32; k++) pts.push([cx + h.r * Math.cos(k * Math.PI / 16), cy + h.r * Math.sin(k * Math.PI / 16)]);
-		return { pts, closed: true };
+		return { pts, closed: true, hole: true };   // si-hole: a page that leaves the markings out keeps the holes (pool-table.js)
 	});
 	function cueSports(e, f) {
 		const k = 1 + e / 2 / HZ, kx = 1 + f / 2 / HX, hx = HX + f / 2, bz = BAULK_Z * k, marks = [];
@@ -217,7 +219,7 @@ const TDCSportIcons = (() => {
 	function paths(key, e, f) {
 		const part = SPORTS[key].draw(e || 0, f || 0);
 		let floor = '', raised = '';
-		(part.marks || []).forEach((l) => { floor += '<path class="si-mark" d="' + pathData(l) + '"/>'; });
+		(part.marks || []).forEach((l) => { floor += '<path class="si-mark' + (l.hole ? ' si-hole' : '') + '" d="' + pathData(l) + '"/>'; });
 		(part.dots || []).forEach((p) => { floor += '<path class="si-dot" d="M' + n(p[0]) + ' ' + n(p[1]) + 'h0"/>'; });
 		(part.cage || []).forEach((l) => { raised += '<path class="si-cage" d="' + pathData(l) + '"/>'; });
 		(part.edge || []).forEach((l) => { raised += '<path class="si-edge" d="' + pathData(l) + '"/>'; });
@@ -1012,7 +1014,9 @@ const TDCSportIcons = (() => {
 	const awake = () => typeof TDCPrefs === 'undefined' || TDCPrefs.awake;
 	const reduceQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 	const lessMotion = () => typeof TDCPrefs !== 'undefined' ? TDCPrefs.lessMotion : !!(reduceQuery && reduceQuery.matches);
-	const wanted = () => awake() && !lessMotion() && performance.now() - touched < SLEEP && [...live].some((s) => s.seen);
+	// awake (play's option): a scene on a screen nobody touches, a TV's, keeps the loop going
+	const wanted = () => awake() && !lessMotion() && [...live].some((s) => s.seen) &&
+		(performance.now() - touched < SLEEP || [...live].some((s) => s.seen && s.awake));
 	function run() {
 		if (raf || !wanted()) return;
 		last = performance.now();
@@ -1255,7 +1259,7 @@ const TDCSportIcons = (() => {
 		const make = SCENES[svgEl.dataset.sport];
 		if (!make) throw new Error('there is no moving icon for "' + svgEl.dataset.sport + '".');
 		const s = make(svgEl);
-		Object.assign(s, { svg: svgEl, statusEl, seen: true });
+		Object.assign(s, { svg: svgEl, statusEl, seen: true, awake: !!(opts && opts.awake) });
 		const was = drawnAt.get(svgEl);   // drawn stretched already: the scene too
 		if (was && s.stretch) s.stretch(was[0], was[1]);
 		if (opts && opts.shadows) {

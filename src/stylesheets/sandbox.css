@@ -779,46 +779,6 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 }
 .hero-controls output { text-align: right; font-variant-numeric: tabular-nums; }
 
-/* ─── The banner (/sandbox/banner/; UV, 14 Nov) ───
-   The table itself is the site's (banner-table.css); here only the shot readout and the
-   speed switches (16 Nov). */
-.banner-shot {
-	min-height: 1.5em;
-	margin-top: var(--space-2);
-	text-align: center;
-}
-.banner-perf {
-	min-height: 1.5em;
-	font-variant-numeric: tabular-nums;
-}
-.banner-controls { margin-top: var(--space-3); }
-/* The physics sliders (UV, 17 Nov), laid out as the hero's */
-.banner-physics {
-	display: grid;
-	grid-template-columns: auto minmax(0, 1fr) 3.5em;
-	gap: var(--space-2) var(--space-3);
-	align-items: center;
-	margin-top: var(--space-3);
-}
-.banner-physics output { text-align: right; font-variant-numeric: tabular-nums; }
-/* Under each slider (UV, 18 Nov): its two ends, then what it does and what the value means now */
-.banner-physics .bp-ends {
-	grid-column: 2;
-	display: flex;
-	justify-content: space-between;
-	gap: var(--space-2);
-	margin-top: calc(-1 * var(--space-2));
-	font-size: 0.75rem;
-	color: var(--text-muted);
-}
-.banner-physics .bp-help {
-	grid-column: 1 / -1;
-	margin: 0 0 var(--space-3);
-	font-size: 0.85rem;
-	color: var(--text-muted);
-}
-.banner-physics .bp-now { display: block; color: var(--text-primary); }
-
 /* ─── The player star (/sandbox/star/, 19 Nov) ───
    Each spoke's standard and starting frames, the drawing switches, a star per
    player, and the counts. Laid out as the banner's physics sliders. */
