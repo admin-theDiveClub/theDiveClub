@@ -1,6 +1,9 @@
 // The loop (/sandbox/loop/; UV, 9 Dec): every animation the site picks
 // among (TDCDots.scenes not marked off), each in its own outlined card, its
-// name under it, and nothing to press. Each is played by the real engine
+// number and name under it (UV, 9 Dec: "so I can reference them"), and
+// nothing to press. The number is its place among every animation in
+// dots-scenes.js, so it stays put when another is taken out of the loop.
+// Each is played by the real engine
 // inside its card's square, as the dots play inside a button (TDCDots.serve
 // with move: its id, on a call that never comes back), while the card is on
 // the screen, and let go when it scrolls away, so the page costs only what
@@ -42,7 +45,10 @@
 		stage.className = 'al-stage';
 		const name = document.createElement('p');
 		name.className = 'al-name';
-		name.textContent = s.name;
+		const num = document.createElement('span');
+		num.className = 'al-num';
+		num.textContent = String(TDCDots.scenes.indexOf(s) + 1);
+		name.append(num, ' ' + s.name);
 		card.append(stage, name);
 		card.tdcLoop = { stage, id: s.id };
 		grid.append(card);

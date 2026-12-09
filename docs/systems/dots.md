@@ -18,7 +18,7 @@ A target is neither dimmed nor blocked while it waits; it can be used again at o
 | `variables.css` `--dots-*` | Every size and time (§5), on the main sandbox's Dots group |
 | `sandbox/dots/` + `scripts/sandbox-dots.js` | `/sandbox/dots/`: real components that pretend to call the network; any animation on repeat; motion; page load; every failure |
 | `sandbox/animations/` + `scripts/sandbox-animations.js` | `/sandbox/animations/`, the animation picker: every animation on its own ring, on the real engine (§4) |
-| `sandbox/loop/` + `scripts/sandbox-loop.js` | `/sandbox/loop/`, the loop (UV, 9 Dec): every animation the site picks among (not `off`), each in its own outlined card, played inside the card's square as on a button, its name under it; nothing to press. Where UV chooses which of the picker's come over |
+| `sandbox/loop/` + `scripts/sandbox-loop.js` | `/sandbox/loop/`, the loop (UV, 9 Dec): every animation the site picks among (not `off`), each in its own outlined card, played inside the card's square as on a button, its number (its place in `dots-scenes.js`, kept when another is taken out) and name under it; nothing to press. Where UV chooses which of the picker's come over |
 | `scripts/tdc.js` (`TDC.writer`, `TDC.busy`, `TDC.groupDots`), `scripts/tdc-controls.js`, `scripts/nav.js`, the tab bars, the fixtures page, `scripts/match.js`, `scripts/pull-refresh.js` | Where the site hands its calls to the dots (§7) |
 | `scripts/loader.js` + `stylesheets/loader.css` | The loading screen (§9, §9a); what is under it gets no dots |
 

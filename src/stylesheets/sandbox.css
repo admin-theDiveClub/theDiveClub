@@ -1004,3 +1004,4 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	color: var(--color-primary);
 }
 .al-name { margin: 0; font-size: 0.85rem; line-height: 1.3; text-align: center; }
+.al-num { color: var(--color-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
