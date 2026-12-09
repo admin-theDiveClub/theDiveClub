@@ -93,6 +93,7 @@
 		yellow: el('mv-yellow'), infos: [...document.querySelectorAll('.mv-info')], breakRing: el('mv-break'), pill: el('mv-pill'), breakerGlows: document.querySelectorAll('.mv-breaker-glow'),
 		overlay: el('overlay'), overlayQ: el('overlay-q'), overlayRow: el('overlay-row'), overlayHint: el('overlay-hint'),
 		msg: el('mv-msg'),
+		newHistory: el('mv-new-history'), newScores: el('mv-new-scores'),
 		choices: { home: document.querySelector('.mv-choice[data-for="home"]'), away: document.querySelector('.mv-choice[data-for="away"]') },
 		stageStatus: el('stage-status'),
 		timeBody: el('time-body'),
@@ -1699,7 +1700,389 @@
 		// yellow toggle (paintBreaker, above).
 		if (shownKey() !== winsShown) repaintWins();
 		else paintButtons();
+		renderNewStage();
 	}
+
+	// ─────────────────────────────────────────────────────────────────
+	// The new stage (UV, 9 Dec: "Just copy the match history and score input
+	// sections from the match pop-up on the competition page. This is our new
+	// stage"; "just copy over the UI for now and I will advise"; "Do not wire
+	// it up"). The competition page's match card as it draws them
+	// (competition.js: historyBars, scoresCard, lagPart, frameSlots,
+	// breakersOf), copied, filled from this match. A look only: the number
+	// boxes, the squares and the lag are disabled, as that card's are before a
+	// match starts (UV, 9 Dec: "do not grey-out, just disable input"), and
+	// nothing here writes. Drawn again with the stage (renderStage).
+	// ─────────────────────────────────────────────────────────────────
+
+	// The squares to show: the most frames the match can have while it is on,
+	// the frames played once it is over (competition.js, frameSlots)
+	function newStageSlots(rule, frames) {
+		const b = TDCSquares.bounds(rule, [0, 0]), n = Number(rule.target) || 0;
+		if (b.open) return frames.length;
+		const most = rule.win_type === 'fixed_frames' || rule.win_type === 'best_of' ? n : 2 * n - 1;
+		const home = frames.filter((fr) => fr.winner_side === 'home').length, away = frames.length - home;
+		const done = rule.win_type === 'fixed_frames' ? frames.length >= n : home >= b.win || away >= b.win;
+		return done ? frames.length : Math.max(most, frames.length);
+	}
+	// Who broke each frame, then who will break those to come where the rule
+	// says (competition.js, breakersOf, with this match's own rule)
+	function newStageBreakers(frames, lag, slots) {
+		const rule = MATCH.rules.break_determination, other = (x) => (x === 'home' ? 'away' : 'home'), out = [];
+		const ruled = rule !== 'lag_each_frame' && rule !== 'by_schedule', lagSide = lag === 'home' || lag === 'away' ? lag : null;
+		frames.forEach((fr, i) => {
+			let b = fr.break_side === 'home' || fr.break_side === 'away' ? fr.break_side : null;
+			if (!b && ruled) {
+				const prev = frames[i - 1], before = out[i - 1];
+				if (i === 0) b = lagSide;
+				else if (rule === 'winner_breaks') b = prev.winner_side;
+				else if (rule === 'loser_breaks') b = other(prev.winner_side);
+				else b = before ? other(before) : null;
+			}
+			out.push(b);
+		});
+		const last = frames[frames.length - 1];
+		for (let i = frames.length; i < (slots || 0); i++) {
+			let b = null;
+			if (ruled) {
+				if (i === 0) b = lagSide;
+				else if (rule === 'winner_breaks') b = i === frames.length ? last.winner_side : null;
+				else if (rule === 'loser_breaks') b = i === frames.length ? other(last.winner_side) : null;
+				else b = out[i - 1] ? other(out[i - 1]) : null;
+			}
+			out.push(b);
+		}
+		return out;
+	}
+	// A side's picture over its squares: the first player's, else their initials
+	// (parts/common.js, face, from the URL this page keeps)
+	function newStageFace(side) {
+		const p = MATCH[side].players.length ? player(MATCH[side].players[0]) : null;
+		const face = document.createElement('span');
+		face.className = 'mg-face';
+		if (p && p.avatar_url) {
+			const img = document.createElement('img');
+			img.src = p.avatar_url;
+			img.alt = '';
+			face.append(img);
+		} else face.textContent = (MATCH[side].name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+		const box = document.createElement('span');
+		box.className = 'mg-sq-face';
+		box.append(face);
+		return box;
+	}
+	// What the new stage's buttons may do now. The stage's own rules
+	// (resultsFor, resultDisabled, breakOn), but for the golden break, which
+	// needs no "In" first and records the break as In (UV, 9 Dec: "A golden
+	// break assumes 'in' by default"), and off once the break is down as
+	// anything but In (UV, 9 Dec: "Golden break should be off once a break event
+	// is set that is not 'in'"). Nothing until the breaker is known (UV:
+	// "If no break is set, no connector ever appears and so buttons should be
+	// shown but not clickable")
+	const newWinOn = (side, ev) => canEdit && !matchOver() && !!draft.break_side
+		&& resultsFor(side, draft.break_side).includes(ev)
+		&& (ev === 'golden_break' ? !draft.break_outcome || draft.break_outcome === 'in' : !resultDisabled(ev));
+	const newScoreOn = () => canEdit && !matchOver() && !resultDisabled('win');
+	const NEW_SPECIALS = ['break_and_finish', 'golden_break', 'reverse_break_and_finish'];
+	let newWires = [];   // [{ from, to, on }] for drawNewWires
+
+	function renderNewStage() {
+		if (!MATCH) return;
+		const r = MATCH.rules;
+		const rule = TDCFields.NUMBERLESS[r.win_condition_type] || Number(r.win_condition_target) > 0
+			? { win_type: r.win_condition_type, target: Number(r.win_condition_target) || 0 } : { win_type: 'free_play', target: 0 };
+		const frames = MATCH.frames.filter((fr) => fr.status === 'complete' || fr.status === 'abandoned');
+		const names = ['home', 'away'].map((side) => MATCH[side].name);
+		const lag = MATCH.first_break_side === 'home' || MATCH.first_break_side === 'away' ? MATCH.first_break_side : null;
+		const over = !!matchOver(), won = over ? matchWinner() : null;
+		const breaker = r.track_breaks ? draft.break_side || null : null;
+
+		// The history bars, in the baulk area: a row a player, the name beside
+		// it, a square a frame in order, won green, lost grey, then the frames
+		// still to come; a yellow line round a frame that player broke or will break
+		const slots = newStageSlots(rule, frames);
+		const who = r.track_breaks ? newStageBreakers(frames, lag, slots) : [];
+		const box = div('mg-mc-history');
+		const empty = Array(Math.max(0, slots - frames.length)).fill('free');
+		['home', 'away'].forEach((side, k) => {
+			const wonN = frames.filter((fr) => fr.winner_side === side).length;
+			const bar = TDCSquares.meter({ squares: frames.map((fr) => (fr.winner_side === side ? 'in' : 'off')).concat(empty), marks: who.map((x) => x === side),
+				said: names[k] + ': ' + wonN + ' of ' + frames.length + (frames.length === 1 ? ' frame' : ' frames') + (empty.length ? ', ' + slots + ' at most' : '') });
+			bar.classList.add('is-start', 'is-fit');
+			bar.style.setProperty('--n', String(Math.max(1, slots)));
+			const line = div('mg-mc-hrow');
+			const name = document.createElement('span');
+			name.className = 'mg-mc-hname';
+			name.textContent = names[k];
+			name.setAttribute('aria-hidden', 'true');
+			line.append(name, bar);
+			box.append(line);
+		});
+		els.newHistory.hidden = !slots;
+		els.newHistory.replaceChildren(box);
+
+		// At the top of the table: each player's picture and name, the cross for
+		// the 8-ball between them (UV, 9 Dec: "Move players names and pics to top of the table")
+		const top = div('mv-new-who');
+		// The display name in the display face, the full name under it in the
+		// body face, unless the two are the same (UV, 9 Dec); a doubles side
+		// its pair's names, as the old stage
+		const whoOf = (side, k) => {
+			const w = div('mv-new-player');
+			w.append(newStageFace(side), div('mv-new-name', names[k]));
+			const ids = MATCH[side].players;
+			const p = ids.length === 1 ? player(ids[0]) : null;
+			if (p && p.full_name && p.full_name !== p.display_name) {
+				const full = div('mv-new-full');
+				full.append(TDC.fullName(p.full_name, p.surname));
+				w.append(full);
+			}
+			return w;
+		};
+		const cross = div('mv-new-cross');
+		cross.setAttribute('aria-hidden', 'true');
+		top.append(whoOf('home', 0), cross, whoOf('away', 1));
+
+		// The score row: the competition card's squares, upright down each side,
+		// not pressable; in place of its number boxes, each score a button filled
+		// green, its number in the colour that reads on it; a tap gives that
+		// player the frame (UV, 9 Dec: "let the scores be cards/buttons rather
+		// than inputs"). The loser grey once the match is over
+		const marks = ['home', 'away'].map((side) => frames.map((fr, i) => [fr, i]).filter(([fr]) => fr.winner_side === side).map(([, i]) => who[i] === side));
+		const squares = TDCSquares.scores({
+			rule,
+			sides: ['home', 'away'].map((side, k) => ({ name: names[k], value: scoreOf(side) })),
+			published: over, award: null,
+			marks: () => marks, ids: ['mv-new-home', 'mv-new-away'], say: (words) => TDC.status(els.stageStatus, words || '', '')
+		});
+		squares.el.querySelectorAll('.mg-sq-side :is(input, button)').forEach((x) => { x.disabled = true; });
+		const scoreBtn = {};
+		// Both numbers one size, set by the longer (match.css, .mv-new-score-num)
+		const figures = String(Math.max(Math.max(scoreOf('home'), scoreOf('away')), 0)).length;
+		['home', 'away'].forEach((side, k) => {
+			const btn = document.createElement('button');
+			btn.type = 'button';
+			btn.id = 'mv-new-score-' + side;
+			btn.className = 'mv-new-score is-' + side + (won === side ? ' is-won' : over ? ' is-lost' : '');
+			const num = document.createElement('span');   // its own box, sized from the card's (match.css)
+			num.className = 'mv-new-score-num';
+			num.dataset.figures = String(Math.min(figures, 3));
+			num.textContent = String(scoreOf(side));
+			btn.append(num);
+			btn.disabled = !newScoreOn();
+			btn.setAttribute('aria-label', names[k] + ': ' + scoreOf(side) + '. Tap to give ' + names[k] + ' this frame');
+			btn.addEventListener('click', () => { if (newScoreOn()) saveFrame(side, 'win'); });
+			squares.el.append(btn);
+			scoreBtn[side] = btn;
+		});
+		// A card round each side's score and its squares, the lines meeting its
+		// top (UV, 9 Dec: "Add a card around the score and score bars and then let
+		// the connector connect to top of parent card"); lit while a frame can be
+		// scored. A tap anywhere in it, its squares included, is a tap on its score
+		// (UV, 9 Dec: "Let a click anywhere in the score button and bars be a click
+		// on the button"): the squares let a tap through to the card, behind them
+		const scoreCard = {};
+		['home', 'away'].forEach((side) => {
+			const c = div('mv-new-set mv-new-scoreset is-' + side + (newScoreOn() ? ' is-on' : ''));
+			c.setAttribute('aria-hidden', 'true');
+			c.addEventListener('click', () => { if (!scoreBtn[side].disabled) scoreBtn[side].click(); });
+			squares.el.prepend(c);
+			scoreCard[side] = c;
+		});
+
+		// Above the scores, breaks recorded: the lag card, the break's card, a
+		// card of special wins a side, one line from each card to the next as a
+		// settings card's tree (parts/rule-tree.js): each frame the path that fits
+		// who breaks and how lights up; the lines to the scores always lit (UV,
+		// 9 Dec: "a card around the break events and a card around each set of
+		// special wins. Then one connector between parent cards"). No line at all
+		// until the breaker is known
+		const bed = div('mv-new-bed');
+		newWires = [];
+		const parts = [top];
+		if (r.track_breaks) {
+			const tree = div('mv-new-tree');
+			// The lag card: "Lag" until somebody is down as breaking, then "Break"
+			// (UV, 9 Dec). Before, its switch answers the lag; after, a tap on the
+			// card opens the pop-up card to change it
+			const lagCard = div('mg-break mv-new-lagcard is-yellow' + (breaker ? ' is-on' : ''));
+			lagCard.innerHTML = '<p class="mv-new-lag-label"></p><div class="mg-mc-lag">' +
+				'<select id="mv-new-lag" data-control="tri" data-icon="cue" data-tone="warning" aria-label="Who won the lag"></select></div>';
+			lagCard.querySelector('.mv-new-lag-label').textContent = breaker ? 'Break' : 'Lag';
+			const sel = lagCard.querySelector('select');
+			sel.append(new Option(names[0] + (breaker ? ' breaks' : ' won the lag'), 'home'), new Option('Nobody', ''), new Option(names[1] + (breaker ? ' breaks' : ' won the lag'), 'away'));
+			sel.value = breaker || '';
+			sel.disabled = !canEdit || !!breaker || over;
+			lagCard.addEventListener('change', (e) => {
+				if (e.target !== sel) return;
+				if (!sel.value) { sel.value = draft.break_side || ''; return; }
+				setBreakSide(sel.value, lagCard);
+			});
+			if (breaker) {
+				lagCard.setAttribute('role', 'button');
+				lagCard.tabIndex = 0;
+				lagCard.setAttribute('aria-label', 'Break: ' + MATCH[breaker].name + '. Tap to change who won the lag');
+				const open = () => openLagCard();
+				lagCard.addEventListener('click', open);
+				lagCard.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+			}
+			tree.append(lagCard);
+
+			// The break: what happened on it, as the break ring had it, in a card
+			// (UV, 9 Dec: "break events in yellow. Special wins in green")
+			const outRow = div('mv-new-row mv-new-set mv-new-outcomes is-yellow' + (breaker ? ' is-on' : ''));
+			outRow.setAttribute('role', 'group');
+			outRow.setAttribute('aria-label', 'The break');
+			for (const [v, words] of Object.entries(BREAK_OUTCOME)) {
+				const btn = document.createElement('button');
+				btn.type = 'button';
+				btn.className = 'mg-break' + (draft.break_outcome === v ? ' is-on' : '');
+				btn.textContent = words;
+				btn.dataset.noDots = '';   // kept in the browser until the frame is
+				btn.setAttribute('aria-pressed', draft.break_outcome === v ? 'true' : 'false');
+				btn.disabled = !breakOn();
+				btn.addEventListener('click', () => { if (breakOn()) setOutcome(v); });
+				outRow.append(btn);
+			}
+			tree.append(outRow);
+			// Out of the lag card's edge on the breaker's side, then down into the
+			// break's card over that player's side (UV, 9 Dec: "let it come out of
+			// the left or right edge of the break card"); where it comes down is set
+			// once that side's next card is made, below
+			const lagWire = { from: lagCard, to: outRow, on: !!breaker, yellow: true, edge: breaker === 'away' ? 'right' : 'left' };
+			newWires.push(lagWire);
+
+			// The special wins the match's rules allow, a set each side, always
+			// shown, each pressable only where it fits who broke and how
+			const shown = NEW_SPECIALS.filter(shownByRules);
+			const groups = {};
+			if (shown.length) {
+				const row = div('mv-new-row mv-new-specials');
+				['home', 'away'].forEach((side, k) => {
+					const g = div('mv-new-group mv-new-set');
+					g.style.setProperty('--k', String(shown.length));
+					g.setAttribute('role', 'group');
+					g.setAttribute('aria-label', names[k] + ': special wins');
+					for (const ev of shown) {
+						const btn = document.createElement('button');
+						btn.type = 'button';
+						const on = newWinOn(side, ev);
+						btn.className = 'mg-break mv-new-special' + (on ? ' is-on' : '');
+						btn.textContent = RESULT_SHORT[ev] || RESULT_EVENT[ev];
+						btn.setAttribute('aria-label', names[k] + ': ' + RESULT_EVENT[ev]);
+						btn.disabled = !on;
+						btn.addEventListener('click', () => {
+							if (!newWinOn(side, ev)) return;
+							if (ev === 'golden_break' && draft.break_outcome !== 'in') draft.break_outcome = 'in';
+							saveFrame(side, ev);
+						});
+						g.append(btn);
+					}
+					// The set lit, and its line, where any of its wins is open this frame
+					const open = shown.some((ev) => newWinOn(side, ev));
+					g.classList.toggle('is-on', open);
+					newWires.push({ from: outRow, to: g, on: open, over: true });
+					row.append(g);
+					groups[side] = g;
+				});
+				tree.append(row);
+			}
+			['home', 'away'].forEach((side) => newWires.push({ from: groups[side] || outRow, to: scoreCard[side], on: true, over: true }));
+			if (breaker) lagWire.downAt = groups[breaker] || scoreCard[breaker];
+			parts.push(tree);
+			if (!breaker) newWires = [];
+		}
+		const wires = document.createElementNS(SVG_NS, 'svg');
+		wires.setAttribute('class', 'mg-break-lines mv-new-wires');
+		wires.setAttribute('aria-hidden', 'true');
+		bed.append(wires, ...parts, squares.el);
+		const baulk = div('mv-new-baulk');
+		baulk.setAttribute('aria-hidden', 'true');
+		els.newScores.replaceChildren(bed, baulk, els.newHistory, els.undoRow);
+		requestAnimationFrame(drawNewWires);
+	}
+
+	// The lines between the new stage's cards, drawn as a settings card's
+	// (parts/rule-tree.js, fanSvg), each on its player's side (UV, 9 Dec: "where
+	// you connect between parent cards, you should connect on the player's side
+	// as well but top and bottom is fine"), always out of the middle of an edge
+	// (UV, 9 Dec: "where connectors leave a card, it should always be from the
+	// center of the edge"): down from the middle of the card above's bottom, a
+	// rounded turn, across to the player's side, down into the middle of the
+	// card below's top; out of the break's card and the special wins straight
+	// down over the middle of the card below (UV, 9 Dec: "where the connector
+	// leave the break event card, you can keep above the center of the card
+	// below"; "straight down from the special wins is better"). The lag card's
+	// line leaves by the middle of its edge on the breaker's side, turns down
+	// over that side's next card and into the break's card. Lit green (the break's yellow) where the path is open.
+	// Measured from the cards as laid out, again when the table changes size.
+	function drawNewWires() {
+		const svg = els.newScores.querySelector('.mv-new-wires');
+		if (!svg) return;
+		const box = svg.getBoundingClientRect();
+		if (!box.width) return;
+		svg.setAttribute('viewBox', '0 0 ' + box.width.toFixed(1) + ' ' + box.height.toFixed(1));
+		const paths = newWires.map((w) => {
+			const a = w.from.getBoundingClientRect(), b = w.to.getBoundingClientRect();
+			const ey = b.top - box.top;
+			let d;
+			if (w.edge) {
+				const sy = a.top + a.height / 2 - box.top, left = w.edge === 'left';
+				const sx = (left ? a.left : a.right) - box.left;
+				const at = w.downAt ? w.downAt.getBoundingClientRect() : null;
+				let x = at ? at.left + at.width / 2 - box.left : sx + (left ? -12 : 12);
+				if (left ? x > sx - 12 : x < sx + 12) x = sx + (left ? -12 : 12);
+				const r = Math.min(6, Math.abs(x - sx), ey - sy), k = left ? -1 : 1;
+				if (!(ey > sy)) return '';
+				d = 'M' + sx + ' ' + sy + 'H' + (x - k * r) + 'Q' + x + ' ' + sy + ' ' + x + ' ' + (sy + r) + 'V' + ey;
+				return '<path' + (w.on ? ' class="is-on' + (w.yellow ? ' is-yellow' : '') + '"' : '') + ' d="' + d + '"/>';
+			}
+			const ex = b.left + b.width / 2 - box.left, sy = a.bottom - box.top;
+			const sx = w.over ? Math.min(Math.max(ex, a.left - box.left + 8), a.right - box.left - 8) : a.left + a.width / 2 - box.left;
+			if (!(ey > sy)) return '';
+			const m = sy + Math.min(12, (ey - sy) / 2), t = Math.sign(ex - sx) * Math.min(6, Math.abs(ex - sx) / 2), r = Math.min(6, m - sy);
+			d = Math.abs(ex - sx) < 1 ? 'M' + sx + ' ' + sy + 'V' + ey
+				: 'M' + sx + ' ' + sy + 'V' + (m - r) + 'Q' + sx + ' ' + m + ' ' + (sx + t) + ' ' + m + 'H' + (ex - t) + 'Q' + ex + ' ' + m + ' ' + ex + ' ' + (m + r) + 'V' + ey;
+			return '<path' + (w.on ? ' class="is-on' + (w.yellow ? ' is-yellow' : '') + '"' : '') + ' d="' + d + '"/>';
+		});
+		// The lit ones last, so a grey line never crosses over a green one
+		svg.innerHTML = paths.filter((p, i) => p && !newWires[i].on).join('') + paths.filter((p, i) => p && newWires[i].on).join('');
+	}
+	new ResizeObserver(() => requestAnimationFrame(drawNewWires)).observe(els.newScores);
+
+	// The lag card's pop-up (UV, 9 Dec: "clicking on the lag card after setting
+	// the lag winner should bring up a pop-up card to allow you to change the lag
+	// winner"): the More card's Lag winner (lagChoice), where the lag is the
+	// match's; where it is taken every frame or the break follows a schedule,
+	// who breaks this frame, as the stage asked it
+	function openLagCard() {
+		const r = MATCH.rules;
+		const perFrame = r.break_determination === 'lag_each_frame' || r.break_determination === 'by_schedule';
+		const body = () => {
+			if (!perFrame) return lagChoice(() => TDCCard.swap(body()));
+			const box = div('mv-more-lag');
+			box.append(div('mv-more-label', 'Breaks frame ' + (MATCH.frames.length + 1)));
+			const row = div('mg-sizes');
+			for (const side of ['home', 'away']) {
+				const btn = document.createElement('button');
+				btn.type = 'button';
+				btn.className = 'mg-size' + (draft.break_side === side ? ' is-on' : '');
+				btn.textContent = MATCH[side].name;
+				btn.setAttribute('aria-pressed', draft.break_side === side ? 'true' : 'false');
+				btn.disabled = !canEdit || !!matchOver();
+				btn.addEventListener('click', () => {
+					if (draft.break_side === side) return;
+					setBreakSide(side);
+					TDCCard.swap(body());
+				});
+				row.append(btn);
+			}
+			box.append(row);
+			return box;
+		};
+		TDCCard.open(perFrame ? 'Break' : 'Lag', body(), null);
+	}
+
 
 	// ─────────────────────────────────────────────────────────────────
 	// Timing panel
@@ -2709,7 +3092,8 @@
 	const howtoRow = document.getElementById('nav-howto');
 	let tour = null;   // { steps, i, frame } while it is up
 
-	const tourPossible = () => !!MATCH && canEdit && !matchOver() && !els.matchPage.hidden;
+	// Not while the stage is hidden (the new stage, 9 Dec): its steps point at the stage's controls
+	const tourPossible = () => !!MATCH && canEdit && !matchOver() && !els.matchPage.hidden && !els.stage.hidden;
 	function tourRow() {
 		if (howtoRow) howtoRow.hidden = !tourPossible();
 	}
@@ -2930,6 +3314,35 @@
 		]);
 	}
 
+	// Who won the lag, kept at once: More's Lag winner, and the new stage's lag
+	// card's pop-up. after: what the card does once it is kept
+	function lagChoice(after) {
+		const lag = div('mv-more-lag');
+		lag.append(div('mv-more-label', 'Lag winner'));
+		const row = div('mg-sizes');
+		for (const side of ['home', 'away']) {
+			const b = document.createElement('button');
+			b.type = 'button';
+			b.className = 'mg-size' + (MATCH.first_break_side === side ? ' is-on' : '');
+			b.textContent = MATCH[side].name;
+			b.setAttribute('aria-pressed', MATCH.first_break_side === side ? 'true' : 'false');
+			b.disabled = !canEdit || settled() || !!matchOver();
+			b.addEventListener('click', () => {
+				if (MATCH.first_break_side === side) return;
+				if (liveMatchId && isOffline()) { TDC.status(cardLine(), 'Match settings need a connection. Keep scoring: this will come back.', ''); return; }
+				MATCH.first_break_side = side;
+				recomputeBreaks();
+				draft = newDraft();
+				renderAll();
+				after();
+				if (liveMatchId) persistSettings();
+			});
+			row.append(b);
+		}
+		lag.append(row);
+		return lag;
+	}
+
 	function moreBody() {
 		const body = div('mv-more-card');
 		const tiles = div('mg-rules');
@@ -2946,32 +3359,7 @@
 		// 24 Oct), at once, through the save the rules go by with the rules as
 		// they are. Only where the lag is for the match, and breaks are recorded
 		const r = MATCH.rules;
-		if (r.track_breaks && r.break_determination !== 'lag_each_frame' && r.break_determination !== 'by_schedule') {
-			const lag = div('mv-more-lag');
-			lag.append(div('mv-more-label', 'Lag winner'));
-			const row = div('mg-sizes');
-			for (const side of ['home', 'away']) {
-				const b = document.createElement('button');
-				b.type = 'button';
-				b.className = 'mg-size' + (MATCH.first_break_side === side ? ' is-on' : '');
-				b.textContent = MATCH[side].name;
-				b.setAttribute('aria-pressed', MATCH.first_break_side === side ? 'true' : 'false');
-				b.disabled = !canEdit || settled() || !!matchOver();
-				b.addEventListener('click', () => {
-					if (MATCH.first_break_side === side) return;
-					if (liveMatchId && isOffline()) { TDC.status(cardLine(), 'Match settings need a connection. Keep scoring: this will come back.', ''); return; }
-					MATCH.first_break_side = side;
-					recomputeBreaks();
-					draft = newDraft();
-					renderAll();
-					TDCCard.swap(moreBody());
-					if (liveMatchId) persistSettings();
-				});
-				row.append(b);
-			}
-			lag.append(row);
-			body.append(lag);
-		}
+		if (r.track_breaks && r.break_determination !== 'lag_each_frame' && r.break_determination !== 'by_schedule') body.append(lagChoice(() => TDCCard.swap(moreBody())));
 
 		const acts = div('mv-more-body');
 		const box = (side) => {
@@ -3310,15 +3698,16 @@
 	// is said by the page.
 	function scoreDots(side, saved) {
 		if (typeof TDCDots === 'undefined' || !saved) return;
-		const el = (side === 'home' ? els.p0 : els.p1).querySelector('.mv-score');
+		// The new stage's score card while the stage is hidden (9 Dec)
+		const el = document.getElementById('mv-new-score-' + side) || (side === 'home' ? els.p0 : els.p1).querySelector('.mv-score');
 		if (!el) return;
 		TDCDots.serve(el, Promise.resolve(saved).then((r) => { if (r && r.error) throw r.error; }), { status: els.stageStatus });
 	}
 	// Both scores, for a wait that is the whole match's (a refresh, a submit)
 	function bothScoresDots(call) {
 		if (typeof TDCDots === 'undefined') return;
-		for (const p of [els.p0, els.p1]) {
-			const el = p.querySelector('.mv-score');
+		for (const [p, side] of [[els.p0, 'home'], [els.p1, 'away']]) {
+			const el = document.getElementById('mv-new-score-' + side) || p.querySelector('.mv-score');
 			if (el && el.offsetWidth) TDCDots.serve(el, call, { status: els.stageStatus });
 		}
 	}
@@ -3368,34 +3757,9 @@
 
 		switch (act) {
 			// ── Stage ────────────────────────────────────────────────
-			case 'breakside': {
-				const rule = MATCH.rules.break_determination;
-
-				// Lagging every frame, or following a schedule, answers for this
-				// frame only. Every other rule reckons from who won the lag at
-				// the start, so the answer belongs to the match — and storing it
-				// in the draft alone is why this kept asking the same question
-				// before every frame.
-				//
-				// The answer is recorded before the stage is drawn again: a
-				// stage with no breaking side asks again (renderStage, askLag),
-				// so drawing first left it asked with the question already
-				// answered (as the overlay once did).
-				if (rule === 'lag_each_frame' || rule === 'by_schedule') {
-					draft.break_side = b.dataset.value;
-					renderStage();
-					return;
-				}
-
-				MATCH.first_break_side = b.dataset.value;
-				recomputeBreaks();
-				draft = newDraft();
-				renderAll();
-				// The dots on the yellow pill, round the break ring: the name
-				// tapped has gone with the question
-				if (liveMatchId) TDCDots.serve(els.yellow, persistSettings(), { line: true, status: els.stageStatus });
+			case 'breakside':
+				setBreakSide(b.dataset.value);
 				return;
-			}
 			case 'result':
 				saveFrame(side, b.dataset.value);
 				return;
@@ -3556,6 +3920,36 @@
 			default:
 				TDC.error(AREA, 'unhandled action: ' + act);
 		}
+	}
+
+	// Who breaks, answered: the stage's question (onClick, breakside) and the
+	// new stage's lag card. at: where the save's dots go (the yellow pill if not said)
+	function setBreakSide(value, at) {
+		const rule = MATCH.rules.break_determination;
+
+		// Lagging every frame, or following a schedule, answers for this
+		// frame only. Every other rule reckons from who won the lag at
+		// the start, so the answer belongs to the match — and storing it
+		// in the draft alone is why this kept asking the same question
+		// before every frame.
+		//
+		// The answer is recorded before the stage is drawn again: a
+		// stage with no breaking side asks again (renderStage, askLag),
+		// so drawing first left it asked with the question already
+		// answered (as the overlay once did).
+		if (rule === 'lag_each_frame' || rule === 'by_schedule') {
+			draft.break_side = value;
+			renderStage();
+			return;
+		}
+
+		MATCH.first_break_side = value;
+		recomputeBreaks();
+		draft = newDraft();
+		renderAll();
+		// The dots on the yellow pill, round the break ring: the name
+		// tapped has gone with the question
+		if (liveMatchId) TDCDots.serve(at || els.yellow, persistSettings(), { line: true, status: els.stageStatus });
 	}
 
 	function undo() {

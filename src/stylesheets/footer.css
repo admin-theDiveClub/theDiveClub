@@ -225,12 +225,13 @@ a.pt-logo:focus-visible { outline: none; }
 	background: var(--color-primary);
 	color: var(--color-on-primary);
 	cursor: pointer;
+	box-shadow: var(--nm-sunken);   /* filled, so set in (UV, 9 Dec: "All filled buttons, site-wide, should have inner shadows"; design.css, Buttons) */
 	transition: box-shadow 0.15s;
 }
 .site-footer .ft-social a:hover,
 .site-footer .ft-social a:focus-visible {
 	color: var(--color-on-primary);
-	box-shadow: var(--glow-primary);
+	box-shadow: var(--nm-sunken), var(--glow-primary);
 }
 .ft-social svg {
 	width: 1.3rem;

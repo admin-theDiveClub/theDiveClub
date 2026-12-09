@@ -572,8 +572,8 @@ table .tdc-check { --rs: var(--card-title-caps); }
    small corners, no shadow, as tall as a field, in the one text size. A button
    in a colour (the main action green, danger red) is filled with it, its words
    in the colour that reads on it (UV, 9 Dec: "let the buttons be filled with
-   color and text in contrast color"), and a press darkens it; a plain one's
-   press tints it. A choice that is on (a chip, a size) keeps its coloured edge.
+   color and text in contrast color"), set in with the hard inner shadow (below),
+   and a press darkens it and sets it in further; a plain one's press tints it. A choice that is on (a chip, a size) keeps its coloured edge.
    Every button-shaped part across the site takes these three. */
 :root {
 	--btn-edge: 1px solid var(--text-muted);
@@ -631,6 +631,17 @@ table .tdc-check { --rs: var(--card-title-caps); }
 	text-decoration: none;
 }
 .btn-row { gap: var(--space-3); margin-bottom: var(--space-5); }
+/* Every filled button set in, a press deeper (UV, 9 Dec: "All filled buttons,
+   site-wide, should have inner shadows"): the hard inner shadow everything
+   pressable has (ui.md, the design). One list for the site; :root in front so
+   it outranks each part's own "no shadow". The footer's round ones are in
+   footer.css (their hover glow), the match page's in match.css. */
+:root :is(.btn-primary, .btn-danger, .btn-google, .ls-btn-go, .lj-btn-go,
+	.league-nav-item[aria-current="page"], button.mg-mc-open:is(.is-live, .is-done),
+	button.mg-mc-act:is(.is-go, .is-danger):not(:disabled)) { box-shadow: var(--nm-sunken); }
+:root :is(.btn-primary, .btn-danger, .btn-google, .ls-btn-go, .lj-btn-go,
+	.league-nav-item[aria-current="page"], button.mg-mc-open:is(.is-live, .is-done),
+	button.mg-mc-act:is(.is-go, .is-danger):not(:disabled)):active { box-shadow: var(--nm-pressed); }
 /* A quiet link, a search result and a picked player are not buttons, though they are
    <button>s: no shadow, no size of their own. */
 .tdc-card button.link,

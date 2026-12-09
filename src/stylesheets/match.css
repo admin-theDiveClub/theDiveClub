@@ -735,6 +735,169 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
 	.mv-msg { top: calc(var(--mv-centre-y) - var(--mv-centre) * var(--mv-knob-reach) / 100 - var(--space-3)); }
 }
 
+/* ── The new stage (UV, 9 Dec) ────────────────────────────────────
+   The competition page's match card, its history bars and its scores card
+   (parts.css, .mg-mc-card, .mg-mc-history, .mg-sq-scores), in place of the
+   stage, which is hidden while UV decides how people score on it (match.js,
+   renderNewStage). As wide as the pop-up card it came from, centred over the
+   panels below. The message pill alone at the foot of the screen (.tc-foot). */
+.mv-stage[hidden] { display: none; }
+.mv-new { box-sizing: border-box; width: 100%; max-width: calc(28rem + 2 * var(--space-4)); margin: 0 auto; padding: var(--space-5) var(--space-4) 0; }
+/* Not wired (UV, 9 Dec): the squares and number boxes take no tap, as the
+   competition card's before a match starts (.mg-mc-card.is-waiting), keeping
+   their colours: yellow while the match is on, the winner green once done */
+.mv-new .mg-sq-side { pointer-events: none; }
+.mv-new .is-disabled:is(.tdc-stepper, .tdc-tri) { opacity: 1; }
+.mv-new .tdc-stepper.is-disabled > .tdc-chevron { visibility: hidden; }
+/* The scores card on the pool table (UV, 9 Dec: "Let the score input section be
+   the pool animation"; pool-table.js puts a .banner-wrap round it): the table's
+   cushions and pockets are its edge, so no line of its own; over the cloth and
+   under the balls (pool-table.css), its content kept in from the cushions by
+   the card's own padding (--banner-in-x, -z: the script's) */
+.banner-wrap > .mv-new-table {
+	position: relative;
+	z-index: 1;
+	display: block;
+	border: 0;
+	padding: var(--banner-in-z, var(--space-4)) calc(var(--banner-in-x, var(--space-3)) + var(--space-3));
+}
+/* As big as its parts need (UV, 9 Dec: "The table does not need to be proper
+   proportions. Only as big as needed. The table markings can adjust"): the
+   table's own markings stay off (a banner's), and UV's are drawn here where the
+   parts fall, in the markings' grey and width (pool-table.js, drawMarks) */
+.mv-new-bed { position: relative; display: grid; gap: var(--space-5); padding: var(--space-3) 0 var(--space-5); }
+.mv-new-bed > :not(.mv-new-wires) { position: relative; z-index: 1; }
+
+/* At the top: each player's picture and name, the cross for the 8-ball between them */
+.mv-new-who { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-2); }
+.mv-new-player { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-width: 0; text-align: center; }
+.mv-new-player .mg-sq-face { width: 2.25rem; height: 2.25rem; }
+/* The display name in the display face, the full name under it in the body
+   face (UV, 9 Dec). The display face's line at 1.32 and trimmed to its
+   capitals (ui.md, the display font on iPhones), so the gaps round it are the
+   gaps set here in every browser; clipped sideways only, for the "…" */
+.mv-new-name, .mv-new-full { max-width: 100%; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
+.mv-new-name { font-family: var(--font-display); font-size: 1.15rem; line-height: 1.32; color: var(--text-primary); text-box: trim-both cap alphabetic; }
+.mv-new-full { margin-top: calc(var(--space-1) * -1); font-size: 0.8rem; line-height: 1.25; color: var(--text-muted); }
+.mv-new-cross {
+	width: 1rem; height: 1.75rem; pointer-events: none;
+	background:
+		linear-gradient(var(--text-muted), var(--text-muted)) center / 1.5px 100% no-repeat,
+		linear-gradient(var(--text-muted), var(--text-muted)) center / 100% 1.5px no-repeat;
+}
+
+/* The tree: the lag card, the break, the special wins, each a settings card's
+   connector card (parts.css .mg-break, here outside a pop-up card), joined by
+   lines (.mv-new-wires, match.js drawNewWires) */
+.mv-new .mg-break {
+	box-sizing: border-box; display: block; width: 100%; min-height: 2.25rem; margin: 0; padding: var(--space-2);
+	border: 1px solid var(--text-muted); border-radius: var(--radius-sm); background: none; box-shadow: none;
+	color: var(--text-muted); font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; line-height: 1.25;
+	letter-spacing: normal; text-transform: none; text-align: center; cursor: pointer;
+}
+.mv-new .mg-break.is-on { color: var(--color-primary); border-color: var(--color-primary); }
+.mv-new button.mg-break:disabled { opacity: 0.4; cursor: not-allowed; }
+.mv-new-tree { display: grid; gap: var(--space-5); }
+.mv-new-row { display: grid; gap: var(--space-2); }
+.mv-new-outcomes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mv-new-specials { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.mv-new-group { display: grid; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); gap: var(--space-1); }
+/* A card round the break's results and round each side's special wins (UV,
+   9 Dec), lit green where its path is open, a line from card to card */
+.mv-new-set { padding: var(--space-2); border: 1px solid var(--text-muted); border-radius: var(--radius-sm); }
+.mv-new-set.is-on { border-color: var(--color-primary); }
+/* The break in yellow, the special wins and the scores in green (UV, 9 Dec:
+   "break events in yellow. Special wins in green"): the lag card, the break's
+   card, its results and the line between them */
+.mv-new .is-yellow.is-on,
+.mv-new .is-yellow .mg-break.is-on { color: var(--color-warning); border-color: var(--color-warning); }
+.mv-new .mv-new-lagcard.is-yellow.is-on .mv-new-lag-label { color: var(--color-warning); }
+.mv-new-wires path.is-on.is-yellow { stroke: var(--color-warning); }
+/* A lit button filled, its words in the colour that reads on it (UV, 9 Dec:
+   "where the special win and break event buttons are active, they should be
+   filled with contrast text"; the site's rule, design.css Buttons): a special
+   win green, the break's result yellow */
+.mv-new button.mg-break.is-on { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); box-shadow: var(--nm-sunken-small); }
+.mv-new button.mg-break.is-on:active:not(:disabled) { box-shadow: var(--nm-pressed-small); }
+.mv-new .is-yellow button.mg-break.is-on { background: var(--color-warning); border-color: var(--color-warning); color: var(--color-on-warning); }
+.mv-new .mg-break.mv-new-special { padding: var(--space-2) 0; font-size: 0.8rem; }
+/* The lag card: "Lag", then "Break", over its switch; a tap opens its pop-up once set */
+.mv-new .mg-break.mv-new-lagcard { width: auto; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-4); cursor: default; }
+.mv-new .mg-break.mv-new-lagcard[role="button"] { cursor: pointer; }
+.mv-new-lag-label { margin: 0; }
+.mv-new .mv-new-lagcard .tdc-tri.is-disabled { opacity: 1; }
+.mv-new-wires { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* The scores: the competition card's grid, its squares down each side and not
+   pressable, the pictures and names gone to the top; a score card in each
+   number box's place */
+.mv-new .mg-sq-scores { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; gap: 0 var(--space-5); padding: var(--space-2) 0; }
+/* The card round each side's squares and score (UV, 9 Dec), behind them, out
+   past them by the break card's padding; the gap between the two cards */
+.mv-new .mg-sq-scores > .mv-new-scoreset { grid-row: 2 / 4; grid-column: 1 / 3; align-self: stretch; justify-self: stretch; margin: calc(var(--space-2) * -1); z-index: 0; }
+.mv-new .mg-sq-scores > .mv-new-scoreset.is-on { cursor: pointer; }
+.mv-new .mg-sq-scores > .mv-new-scoreset.is-away { grid-column: 3 / 5; }
+.mv-new .mg-sq-scores .mg-sq-who,
+.mv-new .mg-sq-scores .mg-sq-num { display: none; }
+/* Each as wide as the room between the bars and as tall as them (UV, 9 Dec:
+   "fill the width available and center them vertically next to the score bars";
+   "fill the height of the bars as well") */
+.mv-new .mg-sq-scores > .mv-new-score { grid-row: 2 / 4; grid-column: 2; align-self: stretch; justify-self: stretch; }
+.mv-new .mg-sq-scores > .mv-new-score.is-away { grid-column: 3; }
+/* A score card: filled green, its number in the colour that reads on it (UV, 9 Dec:
+   "Use filled color and contrast text"; "Green always"); the loser grey once it is over */
+.mv-new .mv-new-score {
+	box-sizing: border-box; min-width: 0; min-height: 4rem; margin: 0; padding: var(--space-1);
+	border: 1px solid var(--color-primary); border-radius: var(--btn-radius, var(--radius-sm));
+	background: var(--color-primary); color: var(--color-on-primary);
+	font-family: var(--font-display); font-weight: 400; font-variant-numeric: tabular-nums; cursor: pointer;
+	container-type: size;
+	box-shadow: var(--nm-sunken);   /* set in, hard (UV, 9 Dec: "a hard shadow inside the score buttons") */
+}
+/* its number casting a hard shadow on the card, away from the light (UV, 9 Dec:
+   "shadow should be outside text in the score buttons") */
+.mv-new .mv-new-score-num { text-shadow: calc(var(--nm-x) / 2) calc(var(--nm-y) / 2) 0 var(--nm-dark); }   /* half the offset, as a small control's */
+/* The number as big as the card holds (UV, 9 Dec: "as big as possible inside
+   the buttons"): its capitals (1.05 of the face's size) 84% of the card's
+   height, unless the figures would then be too wide for it; both cards one
+   size, by the longer score (match.js); the line trimmed to the capitals so it
+   sits in the middle in every browser */
+.mv-new .mv-new-score-num {
+	display: block; font-size: min(80cqh, 150cqw); line-height: 1.32; text-box: trim-both cap alphabetic; white-space: nowrap;
+}
+.mv-new .mv-new-score-num[data-figures="2"] { font-size: min(80cqh, 78cqw); }
+.mv-new .mv-new-score-num[data-figures="3"] { font-size: min(80cqh, 52cqw); }
+.mv-new .mv-new-score:active:not(:disabled) { box-shadow: var(--nm-pressed); filter: brightness(0.88); }
+.mv-new .mv-new-score:disabled { opacity: 0.4; cursor: not-allowed; }
+.mv-new .mv-new-score.is-lost { border-color: var(--text-muted); background: var(--text-muted); color: var(--bg-base); }
+.mv-new .mv-new-score:is(.is-won, .is-lost):disabled { opacity: 1; cursor: default; }
+
+/* The baulk line, from cushion to cushion, broken round its three dots */
+.mv-new-baulk {
+	--dot-gap: 7px;
+	height: 6px;
+	margin: 0 calc(-1 * var(--space-3));
+	background:
+		/* each dot in the middle of its gap: drawn on a layer the line's own width, at the gap's centre */
+		radial-gradient(circle at 22.22% 50%, var(--text-muted) 0 1.5px, transparent 2px),
+		radial-gradient(circle at 50% 50%, var(--text-muted) 0 1.5px, transparent 2px),
+		radial-gradient(circle at 77.78% 50%, var(--text-muted) 0 1.5px, transparent 2px),
+		linear-gradient(to right,
+			var(--text-muted) 0 calc(22.22% - var(--dot-gap)), transparent 0 calc(22.22% + var(--dot-gap)),
+			var(--text-muted) 0 calc(50% - var(--dot-gap)), transparent 0 calc(50% + var(--dot-gap)),
+			var(--text-muted) 0 calc(77.78% - var(--dot-gap)), transparent 0 calc(77.78% + var(--dot-gap)),
+			var(--text-muted) 0) center / 100% 1.5px no-repeat;
+}
+/* The history bars in the baulk area, centred in it both ways; no card. Each bar
+   as wide as its squares want, no wider than the room (its squares then smaller
+   to fit, parts.css .is-fit), the names and bars centred together */
+.mv-new-hist { padding: var(--space-3) 0; }
+.mv-new-hist > .mg-mc-history { grid-template-columns: fit-content(40%) minmax(0, max-content); justify-content: center; }
+.mv-new-hist .mg-sq-meter.is-fit { width: calc(var(--n) * var(--sq) + (var(--n) - 1) * var(--sq-gap)); max-width: 100%; }
+.mv-new-hist[hidden] { display: none; }
+/* The undo slide under the history bars, inside the table (UV, 9 Dec) */
+.mv-new-table > .undo-row { margin: 0 0 var(--space-3); }
+
 /* ── The info rings (UV, 3 Nov) ───────────────────────────────────
    The frame in play and the win condition in a grey ring (--text-muted,
    the idle dot's grey; it was the cream ring in the break ring's hole,

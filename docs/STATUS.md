@@ -174,6 +174,7 @@ Nothing here can be done by Claude.
 | 4ap | **Deploy, then set a lineup and look at a night with a reserve** (12 Nov) | † |
 | R1 | **Bringing Rivonia 8MTL onto the site: imported into production 11 Nov, for UV to look at** | † |
 | M3 | **Look at the battery measures on a phone** | † |
+| M4 | **Play a match on `/match/`'s new stage on the phone** (9 Dec; on `production`, not deployed) | The match card re-imagined on the pool table, wired: lag, break, special wins, scores (`docs/systems/matches.md`, "The new stage"). Untried here: the special wins (no live match in the local copy has them on) and a frame scored (the other session's seed). Still to decide: where More and the frame's settings go while the old stage is hidden. Check `match-new-stage` |
 | M2 | **Play a match on `/match/` with the new stage, both ways up** | † |
 | 000000000000000000 | **Look at the profile menu** | † |
 | 00000000000000000 | **Deploy, then try the break event saved on the match** | † |

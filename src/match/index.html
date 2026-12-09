@@ -174,7 +174,38 @@ extraScripts:
 
 <div class="match-page" id="match-page">
 
-	<div class="mv-stage" id="mv-stage">
+	{% comment %}
+		The new stage (UV, 9 Dec: "Just copy the match history and score input
+		sections from the match pop-up on the competition page. This is our new
+		stage"; "just copy over the UI for now and I will advise"; "Do not wire
+		it up"): the scores card (each player's picture and name over their
+		squares, the number boxes), then the history bars, as the competition
+		page's match card draws them
+		(competition.js, historyBars and scoresCard), filled from this match
+		(match.js, renderNewStage). Its input is shown and not pressable, as the
+		competition card's before a match starts, until UV says how people
+		score on it. The old stage below is hidden, not removed, while that is
+		decided. All on the pool table, its balls rolling (UV, 9 Dec: "Let the
+		score input section be the pool animation"; pool-table.js, a banner
+		table, as the tournament banner's), only as big as its parts need, with
+		UV's markings drawn where they fall (UV, 9 Dec: "The table does not need
+		to be proper proportions ... The table markings can adjust"): the lag
+		where a snooker table's black spot is, the cross for the 8-ball, the
+		scores, then the baulk line broken round its dots as the split, and the
+		history bars centred in the baulk area.
+	{% endcomment %}
+	<section class="mv-new" id="mv-new" aria-label="The match">
+		<div class="mg-mc-card mv-new-table" id="mv-new-scores" data-banner-table>
+			{% comment %}The history bars in the baulk area, centred in it, the baulk line the split (UV, 9 Dec: "remove the card around match history and let the bulk line be the split"; "Center contents inside the bulk line"); renderNewStage keeps it last{% endcomment %}
+			<div class="mv-new-hist" id="mv-new-history"></div>
+			{% comment %}Slide to undo the last frame, under the history bars (UV, 9 Dec: "Add the undo bar below the match history"; it was the first thing below the stage). A slide, not a tap, so a stray thumb cannot take a frame away; renderNewStage keeps it after the history bars{% endcomment %}
+			<div class="undo-row" id="undo-row" hidden>
+				<input type="range" id="undo-slide" min="0" max="100" data-control="slide" data-tone="error" data-label="Slide to undo the last frame">
+			</div>
+		</div>
+	</section>
+
+	<div class="mv-stage" id="mv-stage" hidden>
 		{% comment %}The yellow toggle's pill (UV, 2 Nov), while breaks are recorded: two rings long, the break ring sliding in it to the breaker's end (match.js, placeKnob). First, so its outer glow lies behind the scores.{% endcomment %}
 		<div class="mv-yellow" id="mv-yellow" aria-hidden="true">
 			<div class="mv-yellow-halo" data-for="home"></div>
@@ -214,9 +245,6 @@ extraScripts:
 		<button type="button" class="mv-choice" data-for="home" tabindex="-1"></button>
 		<button type="button" class="mv-choice" data-for="away" tabindex="-1"></button>
 
-		{% comment %}The raised pill just above the yellow pill (UV, 30 Nov): what the page has to tell the player, in yellow; faded out when there is nothing to say (match.js, stageMessage). The shared message pill since 7 Dec (parts/common.js, TDCParts.message, which fills it; its look .mg-msg in parts.css, its place .mv-msg in match.css).{% endcomment %}
-		<div class="mv-msg mg-msg" id="mv-msg" role="status" aria-live="polite"></div>
-
 		<!-- Covers the stage when something has to be answered first: the more
 		     pop-up, whose a special win is, which table, who is at the table
 		     (the lag and the finished card are asked on the yellow pill) -->
@@ -239,13 +267,6 @@ extraScripts:
 		<!-- Why no match is drawn (no id, a wrong id, signed out, not found).
 		     Hidden once one is. -->
 		<div class="match-notice" id="match-notice" hidden></div>
-
-		<!-- Slide to undo the last frame: the first thing below the stage, so
-		     it is what a scroll down finds. A slide, not a tap, so a stray
-		     thumb cannot take a frame away. -->
-		<div class="undo-row" id="undo-row" hidden>
-			<input type="range" id="undo-slide" min="0" max="100" data-control="slide" data-tone="error" data-label="Slide to undo the last frame">
-		</div>
 
 		<!-- Frame history. Everything in the table can be corrected during the
 		     match, and the scoreboard follows, because the score is counted from
@@ -303,6 +324,11 @@ extraScripts:
 			<div id="card-body"></div>
 		</section>
 
+	</div>
+
+	{% comment %}The message pill (match.js, stageMessage; the shared part, parts/common.js TDCParts.message): what the page has to tell the player, faded out when there is nothing to say. On the stage, over the yellow pill, until 9 Dec; with the stage hidden, alone at the foot of the screen, as New Match's and the team card's (.tc-foot, the yellow pill at the foot, with nothing to press).{% endcomment %}
+	<div class="tc-foot mv-foot" id="mv-foot">
+		<div class="mg-msg tc-msg" id="mv-msg" role="status" aria-live="polite"></div>
 	</div>
 
 </div>
