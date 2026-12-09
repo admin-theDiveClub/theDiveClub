@@ -1211,7 +1211,9 @@ a.fx-team:focus-visible { outline: 2px solid var(--nm-light-colour); outline-off
 .tdc-card .ls-btn:active,
 .ls-btn:active { box-shadow: none; background: var(--btn-press); }
 .tdc-card .ls-btn-go,
-.ls-btn-go { border-color: var(--color-primary); color: var(--color-primary); }
+.ls-btn-go { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }   /* filled (UV, 9 Dec; design.css, Buttons) */
+.tdc-card .ls-btn-go:active,
+.ls-btn-go:active { background: var(--color-primary); filter: brightness(0.88); }
 .tdc-card .ls-btn-sm,
 .ls-btn-sm {
 	min-height: 2.25rem;

@@ -569,9 +569,12 @@ table .tdc-check { --rs: var(--card-title-caps); }
 /* ── Buttons ───────────────────────────────────────────────────────── */
 /* A button is a connector card (UV, 9 Dec: "Convert all buttons to connector card
    style rather than rounded pills. Site-wide"; parts.css, .mg-break): a grey edge,
-   small corners, no shadow, as tall as a field, in the one text size. The main
-   action's edge and words are green, danger's red; a press tints it. Every
-   button-shaped part across the site takes these three. */
+   small corners, no shadow, as tall as a field, in the one text size. A button
+   in a colour (the main action green, danger red) is filled with it, its words
+   in the colour that reads on it (UV, 9 Dec: "let the buttons be filled with
+   color and text in contrast color"), and a press darkens it; a plain one's
+   press tints it. A choice that is on (a chip, a size) keeps its coloured edge.
+   Every button-shaped part across the site takes these three. */
 :root {
 	--btn-edge: 1px solid var(--text-muted);
 	--btn-radius: var(--radius-sm);
@@ -602,10 +605,14 @@ table .tdc-check { --rs: var(--card-title-caps); }
 .tdc-card button.tdc-drop-button { width: 100%; font-size: 1rem; font-weight: 400; letter-spacing: normal; text-transform: none; }
 .tdc-card .tdc-stepper.is-across > button.tdc-chevron { width: auto; padding: 0 var(--space-3); letter-spacing: normal; }
 .btn-primary,
-.tdc-card button.btn-primary { border-color: var(--color-primary); color: var(--color-primary); }
+.tdc-card button.btn-primary { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
+.btn-primary:active,
+.tdc-card button.btn-primary:active { background: var(--color-primary); filter: brightness(0.88); }
 .btn-secondary { color: var(--text-primary); }
 .btn-danger,
-.tdc-card button.btn-danger { border-color: var(--color-error); color: var(--color-error); }
+.tdc-card button.btn-danger { border-color: var(--color-error); background: var(--color-error); color: var(--color-on-error); }
+.btn-danger:active,
+.tdc-card button.btn-danger:active { background: var(--color-error); filter: brightness(0.88); }
 .btn-google,
 .tdc-card button.btn-google { border-color: var(--google-blue); background: var(--google-blue); color: var(--google-on-blue); }
 .btn-sm,

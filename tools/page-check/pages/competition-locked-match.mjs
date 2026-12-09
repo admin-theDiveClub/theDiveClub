@@ -55,7 +55,7 @@ export default {
 			if ($('#mg-mc-home').value !== '2') { const v = $('#mg-mc-home').value; await close(); return 'the home box holds ' + JSON.stringify(v); }
 			const go = card().querySelector('.mg-mc-open'); if (go.disabled) { await close(); return 'Open the match page is off'; }
 			const probe = document.createElement('i'); probe.style.color = 'var(--color-warning)'; document.body.append(probe); const want = getComputedStyle(probe).color; probe.remove();
-			const c = getComputedStyle(go).color; if (c !== want) { await close(); return 'Open the match page is ' + c + ', not the yellow ' + want; }
+			const c = getComputedStyle(go).backgroundColor; if (c !== want) { await close(); return 'Open the match page is filled ' + c + ', not the yellow ' + want; }   // filled in its state's colour (ui-list 241)
 			// A tap where a square is lands on the card's body, not on the row
 			const sq = card().querySelector('.mg-sq-box'); if (!sq) { await close(); return 'no squares on the card'; }
 			const at = sq.getBoundingClientRect(), hit = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2);

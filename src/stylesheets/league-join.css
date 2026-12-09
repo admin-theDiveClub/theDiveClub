@@ -318,7 +318,9 @@
 .tdc-card .lj-btn:active,
 .lj-btn:active { box-shadow: none; background: var(--btn-press); }
 .tdc-card .lj-btn-go,
-.lj-btn-go { border-color: var(--color-primary); color: var(--color-primary); }
+.lj-btn-go { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }   /* filled (UV, 9 Dec; design.css, Buttons) */
+.tdc-card .lj-btn-go:active,
+.lj-btn-go:active { background: var(--color-primary); filter: brightness(0.88); }
 .lj-btn:focus-visible { outline: 2px solid var(--nm-light-colour); outline-offset: 2px; }
 
 /* ── The numbers: each sunk into the card ── */
