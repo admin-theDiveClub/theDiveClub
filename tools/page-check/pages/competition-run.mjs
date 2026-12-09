@@ -360,14 +360,21 @@ export default {
 			await close();
 			return !shut ? 'with Record who breaks off, the choices under it stayed open' : on ? null : 'B&F needs the breaker was not read back on';`, { shot: true }),
 		step('format: double elimination, then single with third place', `
+			// The formats are the tree's cards (UV, 9 Dec): a tap chooses one, its own cards under it
+			const fmtCard = (k) => card().querySelector('button.mg-break[data-key="fmt:' + k + '"]');
 			let e = await tile('format'); if (e) return e;
-			set('#mg-format-select', 'double_elimination');
+			if (!fmtCard('double_elimination')) return 'no Double elimination card on the Format card';
+			fmtCard('double_elimination').click();
+			if (!(await until(() => card().querySelector('button.mg-break[data-key="fin:grand_final"]')))) return 'Double Life did not come under Double elimination';
 			e = await save(); if (e) return e;
 			let t = $('#mg-rules .mg-rule[data-rule=format]').textContent;
 			if (!/Double/.test(t)) return 'the tile says ' + t;
 			e = await tile('format'); if (e) return e;
-			set('#mg-format-select', 'single_elimination');
-			tick('#mg-third', true);
+			if (!fmtCard('double_elimination').classList.contains('is-on')) return 'Double elimination was not read back chosen';
+			fmtCard('single_elimination').click();
+			const third = await until(() => card().querySelector('button.mg-break[data-key=third_place]'));
+			if (!third) return 'Third-place playoff did not come under Single elimination';
+			if (!third.classList.contains('is-on')) third.click();
 			e = await save(); if (e) return e;
 			t = $('#mg-rules .mg-rule[data-rule=format]').textContent;
 			return /Single/.test(t) ? null : 'the tile says ' + t;`),
@@ -440,9 +447,13 @@ export default {
 			set('#mg-format-max', '32');
 			e = await save(); if (e) return e;
 			e = await tile('format'); if (e) return e;
-			const kept = $('#mg-format-max').value, fmt = $('#mg-format-select').value;
+			const kept = $('#mg-format-max').value, chip = card().querySelector('.mg-format-max button.mg-chip.is-on');
+			const fmt = (card().querySelector('button.mg-break.is-on[data-key^="fmt:"]') || { dataset: {} }).dataset.key;
+			const third = card().querySelector('button.mg-break[data-key=third_place]');
 			await close();
-			return kept === '32' && fmt === 'single_elimination' ? null : 'read back: maximum ' + kept + ', format ' + fmt;`),
+			if (!chip || chip.dataset.value !== '32') return 'the chip lit for the maximum is ' + (chip ? chip.dataset.value : 'none');
+			if (!third || !third.classList.contains('is-on')) return 'Third-place playoff was not read back on';
+			return kept === '32' && fmt === 'fmt:single_elimination' ? null : 'read back: maximum ' + kept + ', format ' + fmt;`),
 		step('entry settings', `
 			$('.mg-entity-list[data-list=confirmed]').click();
 			if (!(await until(card))) return 'the Confirmed card did not open';

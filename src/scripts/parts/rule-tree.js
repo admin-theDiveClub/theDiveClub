@@ -60,11 +60,14 @@ const TDCRuleTree = (() => {
 	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
 	const SHOT_KEYS = ['shot_clock_seconds', 'shot_clock_first_shot_seconds', 'extensions_per_player', 'extension_seconds'];
-	// The lines from a card to the cards under it, one each, to the middle of each one's column
-	function fanSvg(lows) {
+	// The lines from a card to the cards under it, one each, to the middle of each one's column.
+	// at: { i, n }, the lines start from the middle of column i of a row of n
+	// above (the Format card: a format's own cards under it, UV 9 Dec), not
+	// from the middle of the card
+	function fanSvg(lows, at) {
 		const n = lows.length;
 		const paths = lows.map((c, i) => {
-			const e = 300 * (2 * i + 1) / (2 * n), s = 150 + (i - (n - 1) / 2) * 40, t = e > s ? 6 : -6;
+			const e = 300 * (2 * i + 1) / (2 * n), s = at ? 300 * (2 * at.i + 1) / (2 * at.n) : 150 + (i - (n - 1) / 2) * 40, t = e > s ? 6 : -6;
 			const d = Math.abs(e - s) < 1 ? 'M' + s + ' 0V40' : 'M' + s + ' 0V14Q' + s + ' 20 ' + (s + t) + ' 20H' + (e - t) + 'Q' + e + ' 20 ' + e + ' 26V40';
 			return '<path data-key="' + c.dataset.key + '"' + (c.classList.contains('is-gold') ? ' class="is-gold"' : '') + ' d="' + d + '"/>';
 		}).join('');
@@ -177,7 +180,10 @@ const TDCRuleTree = (() => {
 	   its own, holding a choice (choice buttons, chips, a ladder); a row of
 	   cards, a line to each. A card under one card of a row stands in that
 	   card's column (under). The look of a wide card between the top and its
-	   row is Claude's: UV has the trees to look at on /sandbox/. */
+	   row is Claude's: UV has the trees to look at on /sandbox/. A row may
+	   stand first with no line over it (bare: the Format card's formats, a
+	   row of choices on top), or take its lines from one card of the row over
+	   it (from: { i, n }, column i of n). */
 	const stemSvg = (key) => '<svg class="mg-break-lines mg-break-stem" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><path data-key="' + key + '" d="M150 0V40"/></svg>';
 	function levels(head, parts) {
 		const box = div('<p class="mg-add-head mg-breaks-head"></p>');
@@ -187,7 +193,7 @@ const TDCRuleTree = (() => {
 			if (p.top) { p.top.classList.add('mg-break-top'); box.append(p.top); }
 			else if (p.wide) { box.insertAdjacentHTML('beforeend', stemSvg(p.wide.dataset.key)); box.append(p.wide); }
 			else if (p.row) {
-				box.insertAdjacentHTML('beforeend', fanSvg(p.row));
+				if (!p.bare) box.insertAdjacentHTML('beforeend', fanSvg(p.row, p.from));
 				const row = node('div', 'mg-break-row');
 				row.style.gridTemplateColumns = 'repeat(' + p.row.length + ', 1fr)';
 				row.append(...p.row);

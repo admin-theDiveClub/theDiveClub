@@ -1238,6 +1238,10 @@
    the lower cards faded until the top one lets them play. A number's card
    holds its box (the shot clock's) */
 .mg-breaks { margin-top: var(--space-5); }
+/* In a pop-up card each section its own card: a grey line round it, nothing
+   raised, as a full-width card on the page (UV, 9 Dec: "Put each section in
+   the pop-ups in their own card (just an outline)") */
+.cc .mg-breaks { box-sizing: border-box; padding: var(--space-4) var(--space-3); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
 .mg-breaks-head { margin: 0 0 var(--space-3); text-align: center; }
 :is(.tdc-card, .cc) .mg-break {
 	box-sizing: border-box;
@@ -1772,6 +1776,24 @@
 .mg-break-drawing { display: block; width: auto; max-width: 100%; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; }
 .mg-break-words { display: block; }
 .mg-break .mg-sq-ladder { --sq: 1.25rem; }
+/* The Format card (UV, 9 Dec; competition.js, formatCard): the formats as tree
+   cards, each its grey drawing over its name as the tiles have it, the chosen
+   one's drawing green with its edge; a lone card under them half the width,
+   as a tree's top card; Each pair meets as four squares inside its card; the
+   preset chips over the entrants' squares */
+.mg-format-tree > .mg-breaks { margin-top: 0; }
+:is(.tdc-card, .cc) .mg-break.mg-break-drawn.mg-format-choice { gap: var(--space-2); font-size: 0.8rem; line-height: 1.2; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+.mg-format-choice-pic { display: flex; width: 100%; height: 2.75rem; }
+.mg-format-choice .mg-format-preview { width: 100%; height: 100%; }
+.mg-break.is-on .mg-format-preview :is(rect, path) { stroke: currentColor; }
+.mg-break.is-on .mg-format-preview rect.is-fill { fill: color-mix(in srgb, currentColor 35%, transparent); }
+.mg-format-tree .mg-break-row > .mg-break:only-child { width: 50%; justify-self: center; }
+.mg-format-meet .mg-sq { --sq: 1.1rem; --sq-gap: 0.25rem; }
+.mg-format-meet .mg-sq-pick,
+.mg-format-meet .mg-sq-row { justify-content: center; }
+.mg-format .hint { margin: var(--space-3) 0 0; font-size: 0.85rem; line-height: 1.4; color: var(--text-muted); text-align: center; }   /* a field hint's size and grey (design.css, .field .hint) */
+.mg-format-max .mg-chips { margin-bottom: var(--space-3); }
+.mg-format-max .mg-sq-pick { justify-content: center; }
 /* Who meets whom, on a screen of its own: a row a session, a column a home
    position; a cell tapped is ringed green, a second in its session swaps them */
 .mg-rot-grid { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }

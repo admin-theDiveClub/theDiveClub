@@ -76,8 +76,8 @@ export default {
 		{ name: 'the draw shown', eval: '(() => { const n = document.querySelectorAll("#mg-matches .mg-match.has-sides").length; return n >= 2 ? null : n + " matches drawn"; })()', shot: 'full' },
 		{ name: 'a tap on a tile', click: '#mg-rules .mg-rule[data-rule=format]', wait: 450 },
 		visitor === 'director'
-			? { name: 'the format card for the director', eval: '(() => { const d = document.querySelector("dialog.mg-card[open]"); if (!d || !d.querySelector("#mg-format-select")) return "no Format card"; d.querySelector(".cc-icon[aria-label=Close]").click(); return null; })()', wait: 450 }
-			: { name: 'the format card for anyone else, locked', eval: '(() => { const d = document.querySelector("dialog.mg-card[open]"); if (!d || !d.querySelector("#mg-format-select")) return "no Format card"; const bad = !d.classList.contains("is-locked") ? "the Format card is not locked" : !d.querySelector(".mg-card-save").hidden ? "Save shows" : null; d.querySelector(".cc-icon[aria-label=Close]").click(); return bad; })()', wait: 450 },
+			? { name: 'the format card for the director', eval: '(() => { const d = document.querySelector("dialog.mg-card[open]"); if (!d || !d.querySelector(".mg-format-choice")) return "no Format card"; d.querySelector(".cc-icon[aria-label=Close]").click(); return null; })()', wait: 450 }
+			: { name: 'the format card for anyone else, locked', eval: '(() => { const d = document.querySelector("dialog.mg-card[open]"); if (!d || !d.querySelector(".mg-format-choice")) return "no Format card"; const bad = !d.classList.contains("is-locked") ? "the Format card is not locked" : !d.querySelector(".mg-card-save").hidden ? "Save shows" : null; d.querySelector(".cc-icon[aria-label=Close]").click(); return bad; })()', wait: 450 },
 		{ name: 'a tap on a match', click: '#mg-matches .mg-match.has-sides', wait: 600 },
 		visitor === 'director'
 			? { name: 'the match card with its buttons', eval: '(() => { const d = document.querySelector("dialog.mg-card[open]"); if (!d || !d.querySelector(".mg-mc")) return "no match card"; const b = d.querySelector(".mg-run-actions button"); d.querySelector(".cc-icon[aria-label=Close]").click(); return b ? null : "no buttons for the director"; })()', wait: 450 }
@@ -157,7 +157,7 @@ export default {
 				if (!(await until(() => !card() && !pill()))) return 'the switch did not turn it off';
 				await quiet();
 				$('#mg-rules .mg-rule[data-rule=format]').click();
-				if (!(await until(() => card() && card().querySelector('#mg-format-select')))) return 'the Format card did not come back';
+				if (!(await until(() => card() && card().querySelector('.mg-format-choice')))) return 'the Format card did not come back';
 				await close();
 				return null;`) }
 		] : [

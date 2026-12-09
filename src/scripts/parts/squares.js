@@ -18,7 +18,15 @@
 //       filled) · free (grey outline) · open (dotted: no limit) · out (faded:
 //       cannot be reached) · off (grey, filled: lost)
 //   TDCSquares.picker({ label, value, min, max, reach, open, state, why, box,
-//       onChange, say, id })                          → { el, value, set(v) }
+//       blank, most, onChange, say, id })             → { el, value, set(v) }
+//     most: the most squares drawn (a number, or a function for one that
+//       changes), 64 unless given; max still bounds the number, so the box may
+//       take more than the squares show (the Format card's entrants: the
+//       preset tapped sets the squares, up to 128, the box up to 1024; UV,
+//       9 Dec)
+//     blank: words for no number at all (the Format card's "No limit", UV
+//       9 Dec): value null, the box empty with the words in it, every square
+//       dotted as the meter draws no limit; an emptied box is null
 //   TDCSquares.scores({ rule: { win_type, target }, sides: [{ name, value }, …],
 //       published, award, onChange, onAward, say })   → { el, values, set({…}) }
 //   TDCSquares.ladder({ label, steps: [{ key, words }], value, onChange })
@@ -77,9 +85,10 @@ const TDCSquares = (() => {
 	const BUBBLE_STAYS = 700;   // ms the number stays after the finger lifts, then fades
 	const val = (x) => (typeof x === 'function' ? x() : x);
 	function picker(opts) {
-		const { label, min = 0, why, box = true, onChange, say, id } = opts;
-		let value = Number(opts.value) || 0;
-		const most = () => Math.max(1, Math.min(MOST, Number(val(opts.max)) || 1));   // squares drawn
+		const { label, min = 0, why, box = true, blank, most: drawn = MOST, onChange, say, id } = opts;
+		const numberOf = (v) => (blank && (v == null || v === '') ? null : Number(v) || 0);
+		let value = numberOf(opts.value);
+		const most = () => Math.max(1, Math.min(Number(val(drawn)) || MOST, Number(val(opts.max)) || 1));   // squares drawn
 		const limit = () => { const r = opts.reach == null ? Infinity : Number(val(opts.reach)); return opts.open ? r : Math.min(r, Number(val(opts.max))); };   // the most that can be set now
 		const fill = () => val(opts.state) || 'in';
 
@@ -99,6 +108,7 @@ const TDCSquares = (() => {
 			input.step = '1';
 			input.inputMode = 'numeric';
 			if (id) input.id = id;
+			if (blank) input.placeholder = blank;
 			input.setAttribute('aria-label', label);
 			wrap.append(input);
 			root.append(wrap);
@@ -138,16 +148,17 @@ const TDCSquares = (() => {
 			if (row.children.length !== n) row.replaceChildren(...Array.from({ length: n }, () => node('i', 'mg-sq-box')));
 			[...row.children].forEach((b, i) => {
 				const at = i + 1;
-				b.className = 'mg-sq-box is-' + (at <= value ? kind : at > cap ? 'out' : opts.open && at === n ? 'open' : 'free');
+				b.className = 'mg-sq-box is-' + (value === null ? 'open' : at <= value ? kind : at > cap ? 'out' : opts.open && at === n ? 'open' : 'free');
 			});
 			if (input) {
 				input.min = String(min);
 				if (Number.isFinite(cap)) input.max = String(Math.max(min, cap)); else input.removeAttribute('max');
-				if (!wrong && input.value !== String(value) && document.activeElement !== input) input.value = String(value);
+				const shown = value === null ? '' : String(value);
+				if (!wrong && input.value !== shown && document.activeElement !== input) input.value = shown;
 			} else {
 				row.setAttribute('aria-valuemin', String(min));
 				row.setAttribute('aria-valuemax', String(Number.isFinite(cap) ? cap : n));
-				row.setAttribute('aria-valuenow', String(value));
+				row.setAttribute('aria-valuenow', String(value === null ? 0 : value));
 			}
 		}
 		// A number from the squares: held inside the bounds, the box following
@@ -213,7 +224,7 @@ const TDCSquares = (() => {
 				if (ev.type === 'pointerup') {
 					const h = under(ev);
 					// A tap on the last filled square steps back one
-					if (!moved && start.n === was && was > min) { apply(was - 1); showBubble(h.box, touch); }
+					if (!moved && was !== null && start.n === was && was > min) { apply(was - 1); showBubble(h.box, touch); }
 					// A finger let go on a square that cannot be reached: said why (a tap
 					// on one changes nothing; a drag onto one stopped at the most there is)
 					else if (!within(h.n)) tell(refusal(h.n));
@@ -229,6 +240,7 @@ const TDCSquares = (() => {
 			// Typed (or stepped): taken if the bounds can, else the box red and why said
 			input.addEventListener('input', () => {
 				const raw = input.value.trim();
+				if (raw === '' && blank) { setWrong(false); tell(''); if (value !== null) { value = null; draw(); if (onChange) onChange(null); } return; }
 				if (raw === '') { setWrong(false); return; }
 				const v = Number(raw), no = refusal(v);
 				if (no) { setWrong(true); tell(no); return; }
@@ -240,9 +252,9 @@ const TDCSquares = (() => {
 			// the stepper's own pull into range, so it is put back, not pulled.
 			root.addEventListener('change', (e) => {
 				if (e.target !== input) return;
-				if (wrong || input.value.trim() === '') { input.value = String(value); setWrong(false); }
+				if (wrong || (input.value.trim() === '' && !blank)) { input.value = value === null ? '' : String(value); setWrong(false); }
 			}, true);
-			input.addEventListener('blur', () => { if (wrong || input.value.trim() === '') { input.value = String(value); setWrong(false); } });
+			input.addEventListener('blur', () => { if (wrong || (input.value.trim() === '' && !blank)) { input.value = value === null ? '' : String(value); setWrong(false); } });
 		} else {
 			row.addEventListener('keydown', (e) => {
 				const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
@@ -257,7 +269,7 @@ const TDCSquares = (() => {
 			el: root,
 			get value() { return value; },
 			// Set from outside (the other side changed, a re-read): no onChange
-			set(v) { value = Number(v) || 0; setWrong(false); if (input) input.value = String(value); draw(); },
+			set(v) { value = numberOf(v); setWrong(false); if (input) input.value = value === null ? '' : String(value); draw(); },
 			redraw: draw
 		};
 	}

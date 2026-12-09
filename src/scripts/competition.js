@@ -1474,117 +1474,222 @@
 			de_finish: FINISH[event.de_finish] ? event.de_finish : 'grand_final'
 		};
 	}
-	const OPTION_FIELDS =
-		'<div class="field" data-opt="third"><label for="mg-third">Third-place playoff</label><input type="checkbox" id="mg-third"></div>' +
-		'<div class="field" data-opt="meetings"><label for="mg-meetings">Each pair meets</label><select id="mg-meetings"></select></div>' +
-		'<div class="field" data-opt="groups"><label for="mg-groups">Groups</label><input type="number" id="mg-groups" inputmode="numeric" min="2" max="32" placeholder="One for every four players">' +
-			'<div class="hint">Players are shared out by seed: 1 into group A, 2 into B, and back again, so the groups are even.</div></div>' +
-		'<div class="field" data-opt="through"><label for="mg-through">Through from each group</label><input type="number" id="mg-through" inputmode="numeric" min="1" max="16"></div>' +
-		'<div class="field" data-opt="top"><label for="mg-top">Top players into a knockout</label><input type="number" id="mg-top" inputmode="numeric" min="0" max="64" placeholder="None: the table decides it">' +
-			'<div class="hint">Leave blank for no knockout. Otherwise the top players go into a knockout, made on the draw.</div></div>' +
-		'<div class="field" data-opt="swiss"><label for="mg-swiss-rounds">Rounds</label><input type="number" id="mg-swiss-rounds" inputmode="numeric" min="1" max="20" placeholder="Enough to find a winner">' +
-			'<div class="hint">Leave blank for enough rounds to find a winner (3 for 8 players, 4 for 16).</div></div>' +
-		'<div class="field" data-opt="ko"><label for="mg-ko-format">Knockout</label><select id="mg-ko-format"></select></div>' +
-		'<div class="field" data-opt="finish"><label for="mg-de-finish">Ends with</label><select id="mg-de-finish"></select>' +
-			'<div class="hint">Double Life: the winner of the losers’ side plays the winner of the winners’ side. Plate: the main event is a straight knockout, and the players beaten in its first round play a knockout of their own, the Plate.</div></div>' +
-		'<div class="field" data-opt="reset"><label for="mg-gf-reset">Double Life reset</label><input type="checkbox" id="mg-gf-reset">' +
-			'<div class="hint">On: if the player from the losers\u2019 side wins the Double Life, they play again, so nobody is out with only one loss. Off: one Double Life decides it.</div></div>';
-	// The pop-up card (UV, 4 Dec: "transfer the three sections ... to pop-up
-	// cards"): the format in the site's drop-down, then its preview, as the card
-	// on the page had them, then the format's own settings, then the
-	// progression. Kept on Save, as on every card.
+	// The pop-up card (UV, 9 Dec: "Instead of a drop down to select format, use
+	// the format previews as buttons like the connector cards in settings pop-ups
+	// and then convert the options that go with each format into connected
+	// cards"; "Keep the labels under each icon like how we show the settings
+	// cards on main page"): the formats as a row of the rule tree's cards, each
+	// its grey drawing over its name, the chosen one green; under it, joined to
+	// it by lines, the format's own cards (a knockout's after a table under its
+	// Top into a knockout, or under the groups; Double Life's reset under Double
+	// Life). Then Maximum entrants as preset chips over the squares (UV: "a bar
+	// (entrants bar) with preset options above so player can click any option
+	// and then can drag the bar to adjust"), the number box beside them past 64
+	// (Claude's, as the squares picker has it); then Moving between rounds as two
+	// cards, and Matches start on their own one card with no line (UV: "just be
+	// a connector card but on off on the card with no connections"), faded while
+	// winners are moved by hand (Claude's, UV's go of 9 Dec). UV, later on 9
+	// Dec: "The entrants bar max should be set when user clicks the presets.
+	// Then they can drag down as needed. So max preset should be 128 instead of
+	// 64": a preset sets how many squares the bar has (8 to 128) and the
+	// maximum with it, a drag lowers it; a number typed past the bar lengthens
+	// it to the preset that holds it. "Moving between rounds and its options
+	// should be connector style settings": Matches start on their own joined
+	// under Winners advance automatically. The card's draft is st; kept on
+	// Save, as on every card.
+	const FORMAT_HINT = {
+		groups_knockout: 'Groups left blank: one for every four players. Players are shared out by seed: 1 into group A, 2 into B, and back again, so the groups are even.',
+		round_robin: 'Top into a knockout left blank: no knockout, the table decides it.',
+		swiss: 'Rounds left blank: enough to find a winner (3 for 8 players, 4 for 16). Top into a knockout left blank: no knockout.'
+	};
+	const FINISH_HINT = 'Double Life: the winner of the losers’ side plays the winner of the winners’ side; with Reset, if the player from the losers’ side wins it, they play again, so nobody is out with only one loss. Plate: the main event is a straight knockout, and the players beaten in its first round play a knockout of their own.';
+	const MAX_CHIPS = [8, 16, 32, 64, 128];
 	function formatCard() {
-		let picked = event.format;
+		const T = TDCRuleTree;
 		const o = formatOptions();
-		const card = div('<div class="mg-format-pick"><select id="mg-format-select" aria-label="Format"></select></div>' +
-			'<div class="mg-format-body"></div>' + OPTION_FIELDS +
-			// The most who may enter (UV, 8 Dec: "The max players in a tournament should be
-			// set on the format pop-up"; on the Confirmed card's entry settings until then)
-			'<div class="field mg-format-max"><label for="mg-format-max">Maximum entrants</label>' +
-			'<input type="number" id="mg-format-max" inputmode="numeric" min="' + MAX_MIN + '" max="' + MAX_MAX + '" step="1" placeholder="No limit">' +
-			'<div class="hint">Leave blank for no limit. Withdrawn entrants do not take up a place.</div></div>' +
-			'<div class="field mg-format-progression"><label for="mg-format-progression">Moving between rounds</label><select id="mg-format-progression"></select>' +
-			'<div class="hint">You can always move anybody by hand, in either setting.</div></div>' +
-			'<div class="field mg-format-start"><label for="mg-format-start">Matches start on their own</label><input type="checkbox" id="mg-format-start">' +
-			'<div class="hint">On: once the first round is started from Run the draw, every match starts as soon as both its players are known, on both sides of a double knockout. Off: you start each match.</div></div>');
-		const prog = card.querySelector('#mg-format-progression');
-		const startOwn = card.querySelector('#mg-format-start');
-		startOwn.checked = event.auto_start !== false;
-		const showStart = () => { startOwn.closest('.field').hidden = prog.value === 'manual'; };
-		prog.addEventListener('change', showStart);
-		showStart();
-		prog.append(...Object.entries(PROGRESSION).map(([key, name]) => new Option(name, key, false, key === (PROGRESSION[event.progression] ? event.progression : 'automatic'))));
-		card.className = 'mg-format';
-		const select = card.querySelector('select'), body = card.querySelector('.mg-format-body');
-		select.append(...Object.entries(FORMAT).map(([key, name]) => new Option(name, key, false, key === picked)));
-		const q = (sel) => card.querySelector(sel);
-		const third = q('#mg-third'), meetings = q('#mg-meetings'), groups = q('#mg-groups'), through = q('#mg-through');
-		const top = q('#mg-top'), swiss = q('#mg-swiss-rounds'), ko = q('#mg-ko-format'), reset = q('#mg-gf-reset'), finish = q('#mg-de-finish');
-		finish.append(...Object.entries(FINISH).map(([v, name]) => new Option(name, v, false, v === o.de_finish)));
-		meetings.append(...Object.entries(MEETINGS).map(([v, name]) => new Option(name, v, false, Number(v) === o.meetings)));
-		ko.append(...Object.entries(KO_FORMAT).map(([v, name]) => new Option(name, v, false, v === o.knockout_format)));
-		const maxIn = q('#mg-format-max');
-		maxIn.value = event.max_entries ? String(event.max_entries) : '';
-		third.checked = o.third_place;
-		reset.checked = o.grand_final_reset;
-		groups.value = o.groups == null ? '' : String(o.groups);
-		through.value = String(o.through);
-		top.value = o.knockout_top == null ? '' : String(o.knockout_top);
-		swiss.value = o.swiss_rounds == null ? '' : String(o.swiss_rounds);
-		// Which show, as the live page's hints() decides it
-		const showOptions = () => {
-			const f = picked, table = f === 'round_robin' || f === 'groups_knockout' || f === 'swiss';
-			const knockout = f === 'groups_knockout' || ((f === 'round_robin' || f === 'swiss') && Number(top.value) > 0);
-			const koDouble = knockout && ko.value === 'double_elimination';
-			const shown = {
-				third: !(f === 'double_elimination' || (table && !knockout) || koDouble),
-				meetings: f === 'round_robin' || f === 'groups_knockout',
-				groups: f === 'groups_knockout', through: f === 'groups_knockout',
-				top: f === 'round_robin' || f === 'swiss', swiss: f === 'swiss',
-				ko: knockout, finish: f === 'double_elimination' || koDouble,
-				reset: (f === 'double_elimination' || koDouble) && finish.value === 'grand_final'
-			};
-			card.querySelectorAll('[data-opt]').forEach((fl) => { fl.hidden = !shown[fl.dataset.opt]; });
+		const st = {
+			format: event.format, third_place: o.third_place, grand_final_reset: o.grand_final_reset, meetings: o.meetings,
+			groups: o.groups == null ? '' : String(o.groups), through: String(o.through),
+			knockout_top: o.knockout_top == null ? '' : String(o.knockout_top), swiss_rounds: o.swiss_rounds == null ? '' : String(o.swiss_rounds),
+			knockout_format: o.knockout_format, de_finish: o.de_finish,
+			max_entries: event.max_entries || null,
+			progression: PROGRESSION[event.progression] ? event.progression : 'automatic',
+			auto_start: event.auto_start !== false
 		};
-		const show = () => { body.innerHTML = formatSvg(picked); };
-		select.addEventListener('change', () => {
-			if (!FORMAT[select.value]) return;
-			picked = select.value;
-			showOptions();
-			try { show(); }
-			catch (e) { TDC.error(AREA, 'the format\'s preview could not be drawn.', e, cardEls.status); }
+		// Each section its own card, a grey line round it (UV, 9 Dec: "Put each
+		// section in the pop-ups in their own card (just an outline)"; parts.css,
+		// .cc .mg-breaks), its hint inside it
+		const card = div('<div class="mg-format-tree"></div>' +
+			'<div class="mg-breaks mg-format-max"><p class="mg-add-head mg-breaks-head">Maximum entrants</p></div>' +
+			'<div class="mg-format-moving"></div>');
+		card.className = 'mg-format';
+		const treeBox = card.querySelector('.mg-format-tree'), hint = node('p', 'hint mg-format-hint');
+
+		// The format's tree: the formats, then its own cards
+		const keys = Object.keys(FORMAT);
+		const table = () => st.format === 'round_robin' || st.format === 'groups_knockout' || st.format === 'swiss';
+		const koOn = () => st.format === 'groups_knockout' || ((st.format === 'round_robin' || st.format === 'swiss') && Number(st.knockout_top) > 0);
+		const koDouble = () => st.format === 'double_elimination' || (koOn() && st.knockout_format === 'double_elimination');
+		const choice = (key, words, said) => T.button(key, words, said);
+		// A number on its own card: its name over its box, kept in st as typed
+		const numCard = (k, name, lo, hi, empty) => {
+			const c = div('<label class="mg-break mg-break-num"><span class="mg-break-num-name"></span><input type="number" inputmode="numeric" step="1"></label>').firstElementChild;
+			c.dataset.key = k;
+			c.querySelector('.mg-break-num-name').textContent = name;
+			const input = c.querySelector('input');
+			input.min = String(lo);
+			input.max = String(hi);
+			if (empty) input.placeholder = empty;
+			input.value = st[k];
+			input.addEventListener('input', () => { st[k] = input.value; paint(); });
+			return c;
+		};
+		// Each pair meets: the squares, 1 to 4, as on a league's Format card
+		const meetCard = () => {
+			const c = node('div', 'mg-break mg-break-num mg-format-meet');
+			c.dataset.key = 'meetings';
+			const p = TDCSquares.picker({ label: 'Each pair meets', min: 1, max: 4, value: st.meetings, box: false, onChange: (v) => { st.meetings = v; } });
+			c.append(node('span', 'mg-break-num-name', 'Each pair meets'), p.el);
+			return c;
+		};
+		// A knockout's own cards, from column at of the row over them
+		const koTail = (at) => {
+			if (!koDouble()) return [{ row: [choice('third_place', 'Third-place playoff')], from: at }];
+			return [{ row: [T.under(choice('fin:grand_final', 'Double Life'), choice('grand_final_reset', 'Reset', 'Double Life reset')), choice('fin:plate', 'Plate')], from: at }];
+		};
+		let box = null;
+		function drawTree() {
+			const formats = keys.map((key) => {
+				const b = T.button('fmt:' + key, '', FORMAT[key]);
+				b.classList.add('mg-break-drawn', 'mg-format-choice');
+				b.innerHTML = '<span class="mg-format-choice-pic" aria-hidden="true">' + formatSvg(key) + '</span>';
+				b.append(node('span', 'mg-break-words', FORMAT[key]));
+				return b;
+			});
+			const at = keys.includes(st.format) ? { i: keys.indexOf(st.format), n: keys.length } : null;
+			const kinds = () => [choice('ko:single_elimination', 'Single', 'Knockout: single elimination'), choice('ko:double_elimination', 'Double', 'Knockout: double elimination')];
+			const koFrom = { i: st.knockout_format === 'double_elimination' ? 1 : 0, n: 2 };
+			let parts = [{ row: formats, bare: true }];
+			if (st.format === 'single_elimination') parts.push({ row: [choice('third_place', 'Third-place playoff')], from: at });
+			else if (st.format === 'double_elimination') parts = parts.concat(koTail(at));
+			else if (st.format === 'round_robin') parts = parts.concat([{ row: [meetCard(), numCard('knockout_top', 'Top into a knockout', LIMIT.knockout_top[0], LIMIT.knockout_top[1], 'None')], from: at }, { row: kinds(), from: { i: 1, n: 2 } }], koTail(koFrom));
+			else if (st.format === 'swiss') parts = parts.concat([{ row: [numCard('swiss_rounds', 'Rounds', LIMIT.swiss_rounds[0], LIMIT.swiss_rounds[1], 'Auto'), numCard('knockout_top', 'Top into a knockout', LIMIT.knockout_top[0], LIMIT.knockout_top[1], 'None')], from: at }, { row: kinds(), from: { i: 1, n: 2 } }], koTail(koFrom));
+			else if (st.format === 'groups_knockout') parts = parts.concat([{ row: [numCard('groups', 'Groups', LIMIT.groups[0], LIMIT.groups[1], 'Auto'), numCard('through', 'Through from each', LIMIT.through[0], LIMIT.through[1]), meetCard()], from: at }, { row: kinds() }], koTail(koFrom));
+			box = T.levels('Format', parts);
+			box.append(hint);
+			treeBox.replaceChildren(box);
+			hint.textContent = koDouble() ? FINISH_HINT : FORMAT_HINT[st.format] || '';
+			hint.hidden = !hint.textContent;
+			paint();
+		}
+		const isOn = (k) => {
+			if (k.startsWith('fmt:')) return st.format === k.slice(4);
+			if (k.startsWith('ko:')) return koOn() && st.knockout_format === k.slice(3);
+			if (k.startsWith('fin:')) return st.de_finish === k.slice(4);
+			if (k === 'grand_final_reset') return st.de_finish === 'grand_final' && st.grand_final_reset;
+			if (k === 'third_place') return (!table() || koOn()) && st.third_place;
+			if (k === 'knockout_top') return koOn();
+			return true;   // a number's card: on while it is open
+		};
+		const open = (k) => {
+			if (k.startsWith('ko:') || k.startsWith('fin:') || k === 'third_place') return !table() || koOn();
+			if (k === 'grand_final_reset') return (!table() || koOn()) && st.de_finish === 'grand_final';
+			return true;
+		};
+		function paint() { if (box) T.paint(box, isOn, open); }
+		treeBox.addEventListener('click', (e) => {
+			const b = e.target.closest('button.mg-break');
+			if (!b || b.disabled) return;
+			const k = b.dataset.key;
+			if (k.startsWith('fmt:')) {
+				if (st.format === k.slice(4)) return;
+				st.format = k.slice(4);
+				TDC.cardResize(cardDlg, drawTree);
+			} else if (k.startsWith('ko:')) {
+				if (st.knockout_format === k.slice(3)) return;
+				st.knockout_format = k.slice(3);
+				TDC.cardResize(cardDlg, drawTree);
+			} else if (k.startsWith('fin:')) { st.de_finish = k.slice(4); paint(); }
+			else { st[k] = !st[k]; paint(); }
 		});
-		top.addEventListener('input', showOptions);
-		ko.addEventListener('change', showOptions);
-		finish.addEventListener('change', showOptions);
-		showOptions();
-		show();
-		// A number field: blank (null) where blank is allowed, else a whole number in its limits
-		const numberOf = (input, key, blankOk, name) => {
-			const v = input.value.trim();
+		try { drawTree(); }
+		catch (e) { TDC.error(AREA, 'the formats could not be drawn.', e, cardEls && cardEls.status); }
+
+		// Maximum entrants: a preset sets the bar's length and the maximum, the
+		// squares lower it. The bar at first the smallest preset that holds the
+		// kept maximum (32 with no limit: Claude's)
+		const maxBox = card.querySelector('.mg-format-max');
+		const chips = T.choices(MAX_CHIPS.map((n) => [n, String(n), n + ' entrants']).concat([['none', 'No limit']]), true);
+		const say = (why) => TDC.status(cardEls.status, why || '', '');
+		const scaleFor = (v) => MAX_CHIPS.find((n) => n >= v) || MAX_CHIPS[MAX_CHIPS.length - 1];
+		let scale = st.max_entries == null ? 32 : scaleFor(st.max_entries);
+		const markChips = () => chips.querySelectorAll('button[data-value]').forEach((b) => {
+			const on = b.dataset.value === (st.max_entries == null ? 'none' : String(scale));
+			b.classList.toggle('is-on', on);
+			b.setAttribute('aria-pressed', on ? 'true' : 'false');
+		});
+		const squares = TDCSquares.picker({ label: 'Maximum entrants', min: MAX_MIN, max: MAX_MAX, most: () => scale, value: st.max_entries, blank: 'No limit', id: 'mg-format-max', say,
+			onChange: (v) => {
+				st.max_entries = v;
+				if (v != null && v > scale) { scale = scaleFor(v); squares.redraw(); }
+				markChips();
+			} });
+		chips.addEventListener('click', (e) => {
+			const b = e.target.closest('button[data-value]');
+			if (!b || b.disabled) return;
+			if (b.dataset.value === 'none') st.max_entries = null;
+			else st.max_entries = scale = Number(b.dataset.value);
+			squares.set(st.max_entries);
+			say('');
+			markChips();
+		});
+		maxBox.append(chips, squares.el);
+		markChips();
+
+		// Moving between rounds, then Matches start on their own
+		const startOwn = T.button('auto_start', 'Matches start on their own', 'Matches start on their own: once the first round is started from Run the draw, every match starts as soon as both its players are known');
+		const moving = T.levels('Moving between rounds', [
+			{ row: Object.entries(PROGRESSION).map(([key, words]) => (key === 'automatic' ? T.under(T.button('pr:' + key, words), startOwn) : T.button('pr:' + key, words))), bare: true }
+		]);
+		const paintMoving = () => T.paint(moving, (k) => (k === 'auto_start' ? st.progression !== 'manual' && st.auto_start : st.progression === k.slice(3)), (k) => k !== 'auto_start' || st.progression !== 'manual');
+		moving.addEventListener('click', (e) => {
+			const b = e.target.closest('button.mg-break');
+			if (!b || b.disabled) return;
+			if (b.dataset.key === 'auto_start') st.auto_start = !st.auto_start;
+			else st.progression = b.dataset.key.slice(3);
+			paintMoving();
+		});
+		moving.append(node('p', 'hint', 'You can always move anybody by hand, in either setting.'));
+		card.querySelector('.mg-format-moving').append(moving);
+		paintMoving();
+
+		// A number from the card's draft: blank (null) where blank is allowed, else a whole number in its limits
+		const numberOf = (raw, key, blankOk, name) => {
+			const v = String(raw == null ? '' : raw).trim();
 			if (!v && blankOk) return null;
 			const n = Number(v), [lo, hi] = LIMIT[key];
 			if (!Number.isInteger(n) || n < lo || n > hi) throw new Error(name + ' must be a whole number from ' + lo + ' to ' + hi + '.');
 			return n;
 		};
 		openCard(LABEL.format, card, () => {
-			if (!PROGRESSION[prog.value]) { TDC.status(cardEls.status, 'Choose how winners move between rounds.', ''); return false; }
-			const max = maxIn.value.trim() === '' ? null : Number(maxIn.value);
+			if (!PROGRESSION[st.progression]) { TDC.status(cardEls.status, 'Choose how winners move between rounds.', ''); return false; }
+			if (!FORMAT[st.format]) { TDC.status(cardEls.status, 'Choose a format.', ''); return false; }
+			const max = st.max_entries == null ? null : Number(st.max_entries);
 			if (max !== null && !(Number.isInteger(max) && max >= MAX_MIN && max <= MAX_MAX)) {
-				TDC.status(cardEls.status, 'Maximum entrants is a whole number from ' + MAX_MIN + ' to ' + MAX_MAX + ', or blank for no limit.', ''); return false;
+				TDC.status(cardEls.status, 'Maximum entrants is a whole number from ' + MAX_MIN + ' to ' + MAX_MAX + ', or No limit.', ''); return false;
 			}
 			let changes;
 			try {
 				changes = {
-					format: picked, progression: prog.value, auto_start: startOwn.checked, max_entries: max,
-					third_place: third.checked, grand_final_reset: reset.checked,
-					meetings: MEETINGS[meetings.value] ? Number(meetings.value) : 1,
-					groups: numberOf(groups, 'groups', true, 'Groups'),
-					through: numberOf(through, 'through', false, 'Through from each group'),
-					knockout_top: numberOf(top, 'knockout_top', true, 'Top players into a knockout') || null,
-					swiss_rounds: numberOf(swiss, 'swiss_rounds', true, 'Rounds'),
-					knockout_format: KO_FORMAT[ko.value] ? ko.value : 'single_elimination',
-					de_finish: FINISH[finish.value] ? finish.value : 'grand_final'
+					format: st.format, progression: st.progression, auto_start: st.auto_start, max_entries: max,
+					third_place: st.third_place, grand_final_reset: st.grand_final_reset,
+					meetings: MEETINGS[st.meetings] ? Number(st.meetings) : 1,
+					groups: numberOf(st.groups, 'groups', true, 'Groups'),
+					through: numberOf(st.through, 'through', false, 'Through from each group'),
+					knockout_top: numberOf(st.knockout_top, 'knockout_top', true, 'Top players into a knockout') || null,
+					swiss_rounds: numberOf(st.swiss_rounds, 'swiss_rounds', true, 'Rounds'),
+					knockout_format: KO_FORMAT[st.knockout_format] ? st.knockout_format : 'single_elimination',
+					de_finish: FINISH[st.de_finish] ? st.de_finish : 'grand_final'
 				};
 			} catch (e) { TDC.status(cardEls.status, e.message, ''); return false; }
 			// Not on the live database yet: said, never dropped (CLAUDE.md §1)
@@ -4913,7 +5018,8 @@
 			TDC.cardClose(cardDlg);
 			if (statusNow() === 'in_progress') return;
 			if (confirm('The draw is filled. Set the tournament to ' + STATUS_WORDS.in_progress + '?\n\nThe players show as standings and the draw is played. The status can be changed back from its badge.')) {
-				commit({ status: 'in_progress' }, statusEl);
+				// The dots on the status badge, which this changes: the card has closed (UV, 9 Dec)
+				TDC.busy(document.querySelector('.mg-status'), commit({ status: 'in_progress' }, statusEl), statusEl);
 			}
 		};
 		if (!isKnockout() && !isTable()) line('The draw for ' + (TDCCompetitionDef.FORMAT[event.format] || event.format).toLowerCase() + ' is run on the old draw page for now.');
@@ -5138,20 +5244,28 @@
 			scores.className = 'mg-mc-scores';
 			// Each score kept as a draft a moment after it is typed (the live draw's
 			// tdc_set_match_override, mode draft: nobody moves until Publish)
-			let timer = null, typing = false;
-			const saveScore = (home, away) => {
+			// The dots beside the score touched from the moment it is touched,
+			// until its draft is back (UV, 9 Dec: "Where it is not possible to
+			// show the dots on an element (like director score input), we should
+			// show the dots small next to the element")
+			let timer = null, typing = false, waiting = null;
+			const saveScore = (home, away, side) => {
 				clearTimeout(timer);
 				// Past what a score may be (free play's box has no most): said, not kept
-				if (![home, away].every((v) => Number.isInteger(v) && v >= 0 && v <= FRAMES_MAX)) { TDC.status(cardEls.status, 'A score is a whole number from 0 to ' + FRAMES_MAX + '.', ''); return; }
+				if (![home, away].every((v) => Number.isInteger(v) && v >= 0 && v <= FRAMES_MAX)) { TDC.status(cardEls.status, 'A score is a whole number from 0 to ' + FRAMES_MAX + '.', ''); if (waiting) { waiting.done(); waiting = null; } return; }
+				if (!waiting) { let done; waiting = { p: new Promise((res) => { done = res; }), done: (v) => done(v) }; }
+				const w = waiting, touched = squares.el.querySelectorAll('.mg-sq-pick')[side];
+				if (touched) TDC.busy(touched, w.p, cardEls.status);
 				timer = setTimeout(() => {
+					waiting = null;
 					typing = true;
-					TDC.busy(scores, write(cardEls.status, () => call('tdc_set_match_override', { p_match_id: r.match_id, p_home_score: home, p_away_score: away,
+					w.done(write(cardEls.status, () => call('tdc_set_match_override', { p_match_id: r.match_id, p_home_score: home, p_away_score: away,
 						p_reason: 'Entered on the draw', p_mode: 'draft' })).then((ok) => {
 						typing = false;
 						if (!ok) return;
 						r = resultOf(mk, sidesOf(mk)) || r;
 						drawActions();
-					}), cardEls.status);
+					}));
 				}, 600);
 			};
 			// The two number boxes, each with its row of squares beside it (new-ui.md
@@ -5165,9 +5279,9 @@
 			const squares = TDCSquares.scores({
 				rule: scoreRule(matchRule(m.rk, m.i)), sides: [{ name: names[0], value: r.home }, { name: names[1], value: r.away }], published: shownPublished,
 				ids: ['mg-mc-home', 'mg-mc-away'], say: (words) => TDC.status(cardEls.status, words || '', ''),
-				onChange: (values) => {
+				onChange: (values, side) => {
 					if (shownPublished) { shownPublished = false; squares.set({ published: false }); }
-					saveScore(values[0], values[1]);
+					saveScore(values[0], values[1], side);
 				}
 			});
 			scores.append(squares.el);
@@ -5333,7 +5447,7 @@
 	async function dropOn(from, to) {
 		if (!RUNS || viewing) return;
 		if (LEAGUE) { await leagueDropOn(from, to); return; }
-		if (to.dataset.table) { setTable(from.dataset.mk, Number(to.dataset.table), statusEl); return; }   // a match put on a table (UV, 4 Dec)
+		if (to.dataset.table) { TDC.busy(to, setTable(from.dataset.mk, Number(to.dataset.table), statusEl), statusEl); return; }   // a match put on a table (UV, 4 Dec), the dots on the table
 		const A = from.dataset.mk, ja = Number(from.dataset.slot), B = to.dataset.mk, jb = Number(to.dataset.slot);
 		const fa = FIX.get(A), fb = FIX.get(B), ma = SRC.get(A), mb = SRC.get(B);
 		if (!fa || !fb || !ma || !mb) return;
@@ -7605,28 +7719,36 @@
 			const scores = div('');
 			scores.className = 'mg-mc-scores';
 			// Each score kept as a draft a moment after it is typed, as a tournament's
-			let timer = null, typing = false;
-			const saveScore = (home, away) => {
+			// The dots beside the score touched from the moment it is touched,
+			// until its draft is back (UV, 9 Dec: "Where it is not possible to
+			// show the dots on an element (like director score input), we should
+			// show the dots small next to the element")
+			let timer = null, typing = false, waiting = null;
+			const saveScore = (home, away, side) => {
 				clearTimeout(timer);
-				if (![home, away].every((v) => Number.isInteger(v) && v >= 0 && v <= FRAMES_MAX)) { TDC.status(cardEls.status, 'A score is a whole number from 0 to ' + FRAMES_MAX + '.', ''); return; }
+				if (![home, away].every((v) => Number.isInteger(v) && v >= 0 && v <= FRAMES_MAX)) { TDC.status(cardEls.status, 'A score is a whole number from 0 to ' + FRAMES_MAX + '.', ''); if (waiting) { waiting.done(); waiting = null; } return; }
+				if (!waiting) { let done; waiting = { p: new Promise((res) => { done = res; }), done: (v) => done(v) }; }
+				const w = waiting, touched = squares.el.querySelectorAll('.mg-sq-pick')[side];
+				if (touched) TDC.busy(touched, w.p, cardEls.status);
 				timer = setTimeout(() => {
+					waiting = null;
 					typing = true;
-					TDC.busy(scores, write(cardEls.status, () => call('tdc_set_match_override', { p_match_id: r.match_id, p_home_score: home, p_away_score: away,
+					w.done(write(cardEls.status, () => call('tdc_set_match_override', { p_match_id: r.match_id, p_home_score: home, p_away_score: away,
 						p_reason: 'Entered on the draw', p_mode: 'draft' })).then((ok) => {
 						typing = false;
 						if (!ok) return;
 						r = resultOf(mk, sidesOf(mk)) || r;
 						drawActions();
-					}), cardEls.status);
+					}));
 				}, 600);
 			};
 			let shownPublished = !!r.published;
 			const squares = TDCSquares.scores({
 				rule: scoreRule(matchRule(m.rk, m.i)), sides: [{ name: names[0], value: r.home }, { name: names[1], value: r.away }], published: shownPublished,
 				ids: ['mg-mc-home', 'mg-mc-away'], say: (words) => TDC.status(cardEls.status, words || '', ''),
-				onChange: (values) => {
+				onChange: (values, side) => {
 					if (shownPublished) { shownPublished = false; squares.set({ published: false }); }
-					saveScore(values[0], values[1]);
+					saveScore(values[0], values[1], side);
 				}
 			});
 			scores.append(squares.el);
@@ -7914,7 +8036,7 @@
 		const A = from.dataset.mk, fa = FIX.get(A);
 		if (!fa || !SRC.get(A)) return;
 		TDC.status(statusEl, '', '');
-		if (to.dataset.table) { leagueSetTable(A, Number(to.dataset.table), statusEl); return; }
+		if (to.dataset.table) { TDC.busy(to, leagueSetTable(A, Number(to.dataset.table), statusEl), statusEl); return; }   // the dots on the table
 		if (to.dataset.night) {
 			const n = nightByKey(to.dataset.night), said = pairSaid(A);
 			if (!n) return;
