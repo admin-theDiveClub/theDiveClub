@@ -5195,6 +5195,7 @@
 		const m = SRC.get(mk), f = FIX.get(mk), sd = sidesOf(mk), page = div('');
 		let r = resultOf(mk, sd);
 		page.className = 'mg-mc';
+		page.dataset.liveMk = mk;   // a match's card, drawn again by a live read (liveMatchCard)
 		const names = sd.map(sideSaid), both = !!(sd[0].key && sd[1].key);
 		const line = (t, cls) => page.append(node('p', 'mg-mc-line' + (cls ? ' ' + cls : ''), t));
 		// The card drawn again from what was read back, in place
@@ -5719,7 +5720,10 @@
 	   no match being played, and as the fallback for a message missed (a
 	   phone locked, the connection down), read again every half-minute and
 	   whenever the tab is shown again. Paused while a card is open, so
-	   nothing moves under a finger; read when it closes.
+	   nothing moves under a finger; read when it closes. Except a match's
+	   card (UV, 9 Dec: "I'm still not getting updates on the match pop-up
+	   cards"): read and drawn again in place, unless somebody is typing in it
+	   or a change made on it is still on its way, when it waits for them.
 
 	   A read in the background that fails (8 Dec; a phone or laptop waking
 	   before its network is back is the likely one) goes to the console at
@@ -5740,11 +5744,27 @@
 		if (signedOut) return;
 		clearTimeout(liveTimer);
 		liveTimer = setTimeout(async () => {
-			if (TDCCard.dlg && TDCCard.dlg.open) { liveWaiting = true; return; }
+			const open = !!(TDCCard.dlg && TDCCard.dlg.open), mk = open ? liveMatchCard() : null;
+			if (open && !mk) { liveWaiting = true; return; }
 			liveWaiting = false;
-			await refresh(null, 'live');
+			const read = await refresh(null, 'live');
 			listen();
+			// The match's card drawn again from what was read, if it is still up,
+			// still free, and its match still on the draw
+			if (read && mk && TDCCard.dlg.open && liveMatchCard() === mk && SRC.get(mk)) TDCCard.swap(matchPage(mk));
 		}, typeof after === 'number' ? after : LIVE_DELAY);
+	}
+	// The open card's match, when it is a match's card nobody is busy on: not
+	// typed in (a box or a list focused) and no change made on it still on its
+	// way (the dots on it). Else null, and the read waits
+	function liveMatchCard() {
+		const body = TDCCard.els && TDCCard.els.body, page = body && body.firstElementChild;
+		const mk = page && page.dataset.liveMk;
+		if (!mk) return null;
+		const at = document.activeElement;
+		if (at && body.contains(at) && at.matches('input, select, textarea')) return null;
+		if (body.querySelector('[data-dots]:not([data-dots=""])')) return null;
+		return mk;
 	}
 	// A background read that failed: the first of a run to the console and
 	// tried again; from the second, on the page's line
@@ -5803,6 +5823,8 @@
 	}
 	document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && CID) onLive(); });
 	document.addEventListener('close', (e) => { if (e.target === TDCCard.dlg && liveWaiting) onLive(); }, true);
+	// Typing in a match's card done: the read it held back
+	document.addEventListener('focusout', (e) => { if (liveWaiting && TDCCard.dlg && TDCCard.dlg.open && TDCCard.dlg.contains(e.target)) onLive(); }, true);
 
 	/* ---------- A league season (docs/design/new-ui.md §5.1, §5.3, §5.4; 7 Dec) ----------
 	   The same page: /competition/?c=<season id>, a season keeping its id. The
@@ -7667,6 +7689,7 @@
 		const m = SRC.get(mk), f = FIX.get(mk), sd = sidesOf(mk), page = div('');
 		let r = resultOf(mk, sd);
 		page.className = 'mg-mc';
+		page.dataset.liveMk = mk;   // a match's card, drawn again by a live read (liveMatchCard)
 		const names = sd.map(sideSaid), both = !!(sd[0].key && sd[1].key), singles = event.team_size === 1;
 		const line = (t, cls) => page.append(node('p', 'mg-mc-line' + (cls ? ' ' + cls : ''), t));
 		const again = () => { if (SRC.get(mk) && FIX.get(mk) && FIX.get(mk).fixture_id === f.fixture_id) TDCCard.swap(leagueMatchPage(mk)); else TDC.cardClose(cardDlg); };

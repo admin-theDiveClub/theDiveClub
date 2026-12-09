@@ -11,6 +11,9 @@
 //     competition's own topic;
 //   - a frame scored elsewhere: on the draw within 5 s, with no read of the
 //     page's own (the half-minute read is not what brought it);
+//   - the match's card open, a second frame scored elsewhere: on the open
+//     card within 5 s (UV, 9 Dec: "I'm still not getting updates on the match
+//     pop-up cards"), the card still open;
 //   - the tournament renamed elsewhere (not a match): on the banner within 5 s;
 //   - the match's score published by the director elsewhere: shown, and the
 //     page lets the topic go, no match being played.
@@ -86,6 +89,22 @@ export default {
 			const t = Date.now();
 			if (!(await until(() => score() === '1', 5000))) return 'the draw shows "' + score() + '" (was "' + was + '") 5 s after the frame';
 			return window.pcReads.views - before === 1 ? null : (window.pcReads.views - before) + ' reads of the page, not 1, in ' + (Date.now() - t) + ' ms';`, { shot: true }),
+		step('the match’s card open, a frame scored elsewhere: on the open card within 5 s', `
+			await quiet();
+			const SEL = '#mg-matches .mg-match.is-live', card = () => $('dialog.mg-card[open]');
+			if (!$(SEL)) return 'no match shows as being played';
+			$(SEL).click();
+			if (!(await until(() => card() && $('#mg-mc-home')))) return 'the match’s card did not open with its score';
+			await quiet();
+			if ($('#mg-mc-home').value !== '1') return 'the card opens on ' + JSON.stringify($('#mg-mc-home').value) + ', not 1';
+			const rpc = await director();
+			await rpc('tdc_record_frame', { p_match_id: sessionStorage.getItem('pc.live.match'), p_frame_no: 2, p_frame: { winner_side: 'home', result_event: 'win' } });
+			if (!(await until(() => $('#mg-mc-home') && $('#mg-mc-home').value === '2', 5000))) return 'the open card shows ' + JSON.stringify($('#mg-mc-home') && $('#mg-mc-home').value) + ' 5 s after the second frame';
+			return card() ? null : 'the card closed';`, { shot: true }),
+		step('the match’s card closed', `
+			const card = () => $('dialog.mg-card[open]');
+			if (card()) card().querySelector('.cc-icon[aria-label=Close]').click();
+			return (await until(() => !card(), 3000)) ? null : 'the card did not close';`),
 		step('the tournament renamed elsewhere: on the banner within 5 s', `
 			await quiet();
 			const rpc = await director();
