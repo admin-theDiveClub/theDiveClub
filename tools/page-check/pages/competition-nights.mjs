@@ -110,6 +110,9 @@ const stripSteps = [
 		if (!(await until(() => squares().length >= 5))) return squares().length + ' nights on the strip';
 		const step = $('#mg-nights-step');
 		if (!($('#mg-rules-step').compareDocumentPosition(step) & Node.DOCUMENT_POSITION_FOLLOWING) || !(step.compareDocumentPosition($('#mg-entities-step')) & Node.DOCUMENT_POSITION_FOLLOWING)) return 'the strip is not between the tiles and the players';
+		// A league's fixtures, then the Tables card, above the players (UV, 9 Dec)
+		const order = ['mg-nights-step', 'mg-matches-step', 'mg-tables-step', 'mg-entities-step'].map((id) => document.getElementById(id));
+		if (!order.every((el, i) => !i || (order[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING))) return 'the order is not strip, fixtures, tables, players: ' + [...document.querySelectorAll('.mg-page > .mg-step')].map((x) => x.id).join(', ');
 		if (!squares()[0].classList.contains('is-tonight')) return 'the first night is not tonight’s: ' + squares()[0].className;
 		if (squares()[0].getClientRects()[0].width < 20) return 'a night’s square is ' + squares()[0].getClientRects()[0].width + 'px wide';
 		if (document.documentElement.scrollWidth > innerWidth + 1) return 'the page is wider than the screen';
@@ -170,8 +173,9 @@ const director = [
 		if (!(await until(() => boxes().length === 3))) return boxes().length + ' matches on the chosen night, not 3';
 		if (at() !== 0) return 'the schedule did not open on tonight: night ' + at();
 		if (!/19:30/.test(line()) || !/3 matches/.test(line())) return 'the line under the strip says ' + line();
-		// Each match on a table of its own, said on its card (a box shows its table only while it is being played: UV, 5 Dec)
-		if ($('#mg-matches .mg-match-table')) return 'a match not started shows its table on its box';
+		// Each match on a table of its own, said under its box before it is played (UV, 9 Dec: "show tables under each fixture card") and on its card
+		const under = boxes().map((x) => (x.querySelector('.mg-match-table') || {}).textContent || '');
+		if (new Set(under).size !== 3 || !under.every((x) => /^Table [123]$/.test(x))) return 'the tables under the boxes are ' + JSON.stringify(under);
 		const tables = [];
 		for (let i = 0; i < 3; i++) { const e = await openMatch(boxes()[i]); if (e) return e; tables.push((card().querySelector('.mg-mc-table-line') || {}).textContent || ''); }
 		await close();

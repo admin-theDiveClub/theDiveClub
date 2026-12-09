@@ -791,3 +791,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV, 9 Dec:* "Just remove the controls but keep everything else. Clicking a frame in match history will bring up the full pop-up but locked. Timing and stats expanded by default. Include the tournament/league banner at top of page. And include the updates by the player stars."
 *Claude's recommendations, taken by UV ("Complete all"):* it replaces the separate finished view (hidden, not removed); the Final line and Details come across, the frame-by-frame tables are left to the history block; the score cards stay as the score, not pressed.
 *Rejected:* keeping the finished view and only taking its controls off.
+
+## 2026-12-09 — A league's fixtures show their tables, and come before the players
+
+*Decided by UV, 9 Dec:* "show tables under each fixture card and move fixtures card to above the players and teams"; "Show all table numbers assigned to a match". On a league season every fixture shows all its tables under its box, played or not, and the fixtures and the Tables card come before the players and teams.
+*Why:* a league sets its tables in advance (none handed out as matches finish), so the table is part of the fixture; a tournament's box keeps UV's 5 Dec rule (its table only while played).
+*Claude's:* the Tables card moves with the fixtures, so it stays under the draw.

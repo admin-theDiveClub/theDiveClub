@@ -1355,6 +1355,7 @@
 .mg-round:has(.mg-match-table) .mg-slot { padding: 0.75rem 0; }   /* a round with a table under a card: the same room above and below each, so the lines still meet each card's middle */
 .mg-round:has(.mg-match-table) .mg-slot.is-gone { min-height: calc(2.25rem + 1.5rem); }
 .mg-matches.has-table-labels .mg-rounds-round { row-gap: 1.25rem; }
+.mg-matches.has-table-labels .mg-rounds-round:has(> :last-child .mg-match-table) { padding-bottom: 1rem; }   /* the last box's table, as clear of the card's edge as the gap between two boxes (a league's every fixture shows its tables: UV, 9 Dec) */
 .mg-mc-table { margin-top: var(--space-4); }
 .mg-mc-table-line { margin: 0 0 var(--space-2); }
 /* Standings in place of the players once under way (sandbox-create.js,

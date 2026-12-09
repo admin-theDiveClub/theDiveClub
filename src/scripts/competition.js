@@ -4647,6 +4647,15 @@
 		const a = TABLE_AUTO[mk];
 		return Number.isInteger(a) ? a : null;
 	}
+	// Every table a match has: a league fixture's all (a team match may have
+	// more than one: UV, 9 Dec, "Show all table numbers assigned to a match"),
+	// a tournament match's one
+	function tablesOfMatch(mk) {
+		const f = LEAGUE ? FIX.get(mk) : null;
+		if (f && Array.isArray(f.table_numbers)) return f.table_numbers.filter(Number.isInteger);
+		const t = tableOf(mk);
+		return t != null ? [t] : [];
+	}
 	// Who has each table now: a match being played first, then one ready
 	// The matches the tables are shared between: a tournament's draw; a league's chosen night
 	const tableMatches = () => (LEAGUE ? nightMks(chosenNight) : [...SRC.keys()]);
@@ -4654,8 +4663,7 @@
 		const use = new Map(), keys = tableMatches().filter(holdsTable);
 		for (const pass of [true, false]) for (const mk of keys) {
 			if (playingMatch(mk) !== pass) continue;
-			const t = tableOf(mk);
-			if (t != null && !use.has(t)) use.set(t, mk);
+			for (const t of tablesOfMatch(mk)) if (!use.has(t)) use.set(t, mk);
 		}
 		return use;
 	}
@@ -4669,8 +4677,7 @@
 		const busy = new Map();
 		for (const mk of tableMatches()) {
 			if (!playingMatch(mk)) continue;
-			const t = tableOf(mk);
-			if (t != null && !busy.has(t)) busy.set(t, mk);
+			for (const t of tablesOfMatch(mk)) if (!busy.has(t)) busy.set(t, mk);
 		}
 		return busy;
 	}
@@ -4682,9 +4689,12 @@
 	// On a match's box, for everybody: its table while it is being played, and
 	// nothing else (UV, 5 Dec: "Do not show table numbers for non-active matches
 	// in the bracket view"); the rest is on its card (cardTable)
+	// A league's always, played or not: its tables are set in advance (UV, 9 Dec:
+	// "show tables under each fixture card"); a tournament's while it is played
 	function boxTable(mk) {
-		const t = tableOf(mk);
-		return playingMatch(mk) && t != null ? 'Table ' + t : null;
+		const all = tablesOfMatch(mk);
+		if (!all.length || !(LEAGUE || playingMatch(mk))) return null;
+		return (all.length > 1 ? 'Tables ' : 'Table ') + all.join(', ');
 	}
 	// In its card, as the live Tables page says it
 	function cardTable(mk) {
@@ -6224,7 +6234,8 @@
 			teamCols: teamCols ? must(teamCols, 'the teams’ columns') || [] : (standings.columns || []).filter((x) => x.scope === 'team'),
 			teamStats: new Map((Array.isArray(standings.teams) ? standings.teams : []).map((x) => ['t:' + x.team_id, x.stats || {}])),
 			teamList: [],
-			draws: draws ? must(draws, 'the nights’ draws') || null : null
+			draws: draws ? must(draws, 'the nights’ draws') || null : null,
+			rows: LG.rows || []   // the last fixtures until layLeague lays the new ones: a night tapped during the players' read below draws them
 		};
 		// The players. For whoever runs it every entrant, keyed by the entrant's
 		// id (the writes take it), with their pictures; for anyone else signed
@@ -8125,8 +8136,9 @@
 			for (const n of mine) if (!list.includes(n)) list.push(n);
 			const tbl = div('<div class="mg-mc-label">Table</div><p class="hint mg-mc-table-line"></p><div class="mg-sizes mg-mc-tables"></div>');
 			tbl.className = 'mg-mc-table';
-			tbl.querySelector('.mg-mc-table-line').textContent = finishedMatch(mk) ? (mine.length ? 'Played on table ' + mine.join(', ') + '.' : 'Finished.')
-				: mine.length ? 'Table ' + mine.join(', ') + '.' : 'No table yet.';
+			const tablesSaid = (mine.length > 1 ? 'tables ' : 'table ') + mine.join(', ');
+			tbl.querySelector('.mg-mc-table-line').textContent = finishedMatch(mk) ? (mine.length ? 'Played on ' + tablesSaid + '.' : 'Finished.')
+				: mine.length ? 'T' + tablesSaid.slice(1) + '.' : 'No table yet.';
 			const choices = tbl.querySelector('.mg-mc-tables');
 			const choice = (value, words, on) => {
 				const b = node('button', 'mg-size' + (on ? ' is-on' : ''), words);
@@ -8137,7 +8149,7 @@
 			};
 			choice('none', 'No table', !mine.length);
 			for (const n of list) {
-				const other = night ? night.mks.find((k) => k !== mk && tableOf(k) === n && !finishedMatch(k)) : null;
+				const other = night ? night.mks.find((k) => k !== mk && tablesOfMatch(k).includes(n) && !finishedMatch(k)) : null;
 				choice(n, String(n) + (other ? ' · ' + pairSaid(other) : ''), mine.includes(n));
 			}
 			page.append(tbl);
@@ -8452,6 +8464,11 @@
 		}
 		document.getElementById('mg-sport-step').hidden = false;
 		document.getElementById('mg-rules-step').hidden = false;
+		// A league's fixtures, and the Tables card under them, above the players
+		// and teams (UV, 9 Dec). On this page only: the TV lays its own out
+		const entities = document.getElementById('mg-entities-step');
+		if (LEAGUE && entities && entities.parentNode.classList.contains('mg-page'))
+			for (const id of ['mg-matches-step', 'mg-tables-step']) { const el = document.getElementById(id); if (el) entities.before(el); }
 		for (const id of ['mg-entities-step', 'mg-matches-step']) { const el = document.getElementById(id); if (el) el.hidden = !CID; }
 		drawAll();
 		try {
