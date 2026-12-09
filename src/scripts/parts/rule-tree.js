@@ -496,7 +496,7 @@ const TDCRuleTree = (() => {
 	}
 
 	return {
-		SHOT_KEYS, tree: ruleTree, button: treeButton, paint: treePaint, breaks: breakRules, draws: levelRules, shot: shotRules, shotWrong,
+		SHOT_KEYS, tree: ruleTree, button: treeButton, paint: treePaint, fan: fanSvg, breaks: breakRules, draws: levelRules, shot: shotRules, shotWrong,
 		levels, under, wide: wideCard, choices, breaksWhole, timing, timingWrong, approval, lineups, rotation
 	};
 })();

@@ -13,12 +13,19 @@
 // (tdc-controls.js makes one of any number field).
 //
 //   TDCSquares.meter({ groups: [{ state, count }] | squares: [state, …],
-//       words, said, onTap })                         → element
+//       words, said, onTap, marks })                  → element
+//     marks: beside squares, true for each square with a yellow line round
+//       it (a frame that player broke: the match card's history bars, UV
+//       9 Dec)
 //     state: in (green, filled) · waiting (green outline) · live (yellow,
 //       filled) · free (grey outline) · open (dotted: no limit) · out (faded:
 //       cannot be reached) · off (grey, filled: lost)
 //   TDCSquares.picker({ label, value, min, max, reach, open, state, why, box,
 //       blank, most, onChange, say, id })             → { el, value, set(v) }
+//     marks: () => [true, …], a yellow line round each square marked (the
+//       k-th frame a side won, where they broke it: the match card, UV 9 Dec)
+//     upright: the squares a column filling from the bottom, the box under
+//       it (the match card's scores, UV 9 Dec); a finger below the first is 0
 //     most: the most squares drawn (a number, or a function for one that
 //       changes), 64 unless given; max still bounds the number, so the box may
 //       take more than the squares show (the Format card's entrants: the
@@ -27,8 +34,14 @@
 //     blank: words for no number at all (the Format card's "No limit", UV
 //       9 Dec): value null, the box empty with the words in it, every square
 //       dotted as the meter draws no limit; an emptied box is null
-//   TDCSquares.scores({ rule: { win_type, target }, sides: [{ name, value }, …],
-//       published, award, onChange, onAward, say })   → { el, values, set({…}) }
+//   TDCSquares.scores({ rule: { win_type, target }, sides: [{ name, value, face }, …],
+//       published, award, marks, onChange, onAward, say })   → { el, values, set({…}) }
+//     A column a side, a half each: the squares upright, the number box under
+//     them, the picture under that and the name under it (UV, 9 Dec); the
+//     right side is .is-right. A caller's element put between the two
+//     sides (the match card's lag) takes the middle column, at the names.
+//     face: an element before the name (the match card's picture, UV 9 Dec);
+//     marks: () => [[true, …], […]], each side's squares with a yellow line
 //   TDCSquares.ladder({ label, steps: [{ key, words }], value, onChange })
 //                                                     → { el, value, set(key) }
 //   TDCSquares.bounds(rule, values)   the score rules alone, for a page's own check
@@ -46,7 +59,7 @@ const TDCSquares = (() => {
 	const square = (state) => node('i', 'mg-sq-box is-' + checkState(state));
 
 	/* ---------- The meter (§3.1) ---------- */
-	function meter({ groups, squares, words, said, onTap }) {
+	function meter({ groups, squares, words, said, onTap, marks }) {
 		const list = squares ? squares.slice() : [].concat(...(groups || []).map((g) => Array(Math.max(0, g.count | 0)).fill(g.state)));
 		list.forEach(checkState);
 		const root = node(onTap ? 'button' : 'div', 'mg-sq mg-sq-meter');
@@ -70,7 +83,7 @@ const TDCSquares = (() => {
 		} else {
 			root.classList.add(sizeOf(list.length));
 			const row = node('span', 'mg-sq-row');
-			row.append(...list.map(square));
+			row.append(...list.map((s, i) => { const b = square(s); if (marks && marks[i]) b.classList.add('is-broke'); return b; }));
 			root.append(row);
 		}
 		const line = words != null && words !== '' ? words : list.length > MOST ? String(list.length) : '';
@@ -92,7 +105,7 @@ const TDCSquares = (() => {
 		const limit = () => { const r = opts.reach == null ? Infinity : Number(val(opts.reach)); return opts.open ? r : Math.min(r, Number(val(opts.max))); };   // the most that can be set now
 		const fill = () => val(opts.state) || 'in';
 
-		const root = node('div', 'mg-sq mg-sq-pick');
+		const root = node('div', 'mg-sq mg-sq-pick' + (opts.upright ? ' is-upright' : ''));
 		const row = node('div', 'mg-sq-row mg-sq-set');
 		row.dataset.pull = 'off';
 		const bubble = node('span', 'mg-sq-bubble');
@@ -142,13 +155,14 @@ const TDCSquares = (() => {
 		}
 
 		function draw() {
-			const n = most(), cap = limit(), kind = fill();
+			const n = most(), cap = limit(), kind = fill(), marked = (opts.marks && opts.marks()) || [];
 			root.classList.remove('is-large', 'is-mid', 'is-small');
 			root.classList.add(sizeOf(n));
 			if (row.children.length !== n) row.replaceChildren(...Array.from({ length: n }, () => node('i', 'mg-sq-box')));
 			[...row.children].forEach((b, i) => {
 				const at = i + 1;
 				b.className = 'mg-sq-box is-' + (value === null ? 'open' : at <= value ? kind : at > cap ? 'out' : opts.open && at === n ? 'open' : 'free');
+				if (marked[i] && at <= value) b.classList.add('is-broke');
 			});
 			if (input) {
 				input.min = String(min);
@@ -175,7 +189,7 @@ const TDCSquares = (() => {
 		}
 
 		// The square under the finger (the nearest, on a row that has wrapped);
-		// 0 for a finger left of the first on its own line
+		// 0 for a finger left of the first on its own line (below it, upright)
 		function under(e) {
 			const boxes = [...row.children];
 			let best = 0, far = Infinity;
@@ -184,13 +198,15 @@ const TDCSquares = (() => {
 				if (d < far) { far = d; best = i; }
 			});
 			const first = boxes[0].getBoundingClientRect();
-			const before = best === 0 && e.clientX < first.left - 1 && e.clientY >= first.top - first.height && e.clientY <= first.bottom + first.height;
+			const before = best === 0 && (opts.upright
+				? e.clientY > first.bottom + 1 && e.clientX >= first.left - first.width && e.clientX <= first.right + first.width
+				: e.clientX < first.left - 1 && e.clientY >= first.top - first.height && e.clientY <= first.bottom + first.height);
 			return { n: before ? 0 : best + 1, box: boxes[best] };
 		}
 		let fade = null;
 		function showBubble(over, touch) {
 			clearTimeout(fade);
-			const a = root.getBoundingClientRect(), b = over.getBoundingClientRect();
+			const a = (bubble.offsetParent || root).getBoundingClientRect(), b = over.getBoundingClientRect();   // what it is placed against: the picker, or the scores' grid its parts are laid out in
 			bubble.textContent = String(value);
 			bubble.style.left = (b.left + b.width / 2 - a.left) + 'px';
 			bubble.style.top = (b.top - a.top) + 'px';
@@ -314,15 +330,12 @@ const TDCSquares = (() => {
 		let published = !!opts.published, award = opts.award == null ? null : opts.award;
 		const root = node('div', 'mg-sq-scores');
 		const B = () => bounds(rule, values);
-		// A filled square: a draft yellow; published, the winner green and the
-		// loser grey (ui-list 21, 23), a level match both green (Claude's)
-		const kind = (i) => {
-			if (!published) return 'live';
-			const w = B().winner();
-			return w === null || w === i ? 'in' : 'off';
-		};
+		// A filled square, a frame won: green, always, draft or published, winner
+		// or loser (UV, 9 Dec: "Frame wins should always be in green (see score
+		// input bars)"; it was a draft yellow and the loser grey, ui-list 21, 23)
+		const kind = () => 'in';
 		const rows = [0, 1].map((i) => {
-			const side = node('div', 'mg-sq-side');
+			const side = node('div', 'mg-sq-side' + (i ? ' is-right' : ''));
 			const name = node('span', 'mg-sq-name', names[i]);
 			const pick = picker({
 				label: names[i],
@@ -334,6 +347,8 @@ const TDCSquares = (() => {
 				state: () => kind(i),
 				why: (v) => B().why(i, v, names),
 				id: opts.ids ? opts.ids[i] : null,
+				marks: opts.marks ? () => (opts.marks() || [])[i] || [] : null,
+				upright: true,
 				say,
 				onChange: (v) => {
 					values[i] = v;
@@ -342,7 +357,10 @@ const TDCSquares = (() => {
 					if (onChange) onChange(values.slice(), i);
 				}
 			});
-			side.append(name);
+			const who = node('span', 'mg-sq-who');
+			if (opts.sides[i].face) who.append(opts.sides[i].face);
+			who.append(name);
+			side.append(who, pick.el);   // the picture and name over the squares (UV, 9 Dec: "move player name and pic to above the score bars")
 			let chip = null;
 			if (onAward) {
 				// W/O as a chip by each name: tapped, the walkover is theirs; again, undone
@@ -351,13 +369,20 @@ const TDCSquares = (() => {
 				chip.dataset.noDots = '';
 				chip.setAttribute('aria-label', 'Walkover to ' + names[i]);
 				chip.addEventListener('click', () => onAward(award === i ? null : i));
-				side.append(chip);
+				who.append(chip);
 			}
-			side.append(pick.el);
 			return { side, pick, chip };
 		});
+		// The numbers: yellow while the match is on, then the winner green and
+		// the loser grey once published or a walkover (UV, 9 Dec: "Yellow when
+		// match is active. Green for winner after match and grey for loser"), only
+		// once it is finished and the winner known ("Only green or grey when match
+		// is finished and winner is known"): a level score stays yellow
 		function paint() {
+			const w = award !== null ? award : published ? B().winner() : null;
 			rows.forEach((r, i) => {
+				r.side.classList.toggle('is-won', w !== null && w === i);
+				r.side.classList.toggle('is-lost', w !== null && w !== i);
 				r.side.classList.toggle('is-award', award !== null);
 				r.side.classList.toggle('is-awarded', award === i);
 				if (r.chip) { r.chip.classList.toggle('is-on', award === i); r.chip.setAttribute('aria-pressed', award === i ? 'true' : 'false'); }

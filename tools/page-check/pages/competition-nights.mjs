@@ -129,10 +129,10 @@ const director = [
 				const b = boxes().find((x) => x.querySelector('.mg-side-score.is-won'));
 				if (!b) break;
 				const e = await openMatch(b); if (e) return e;
-				const undo = button('Undo the walkover', card()) || button('Clear result', card());
+				const undo = card().querySelector('.mg-mc-hang button.is-on') || ((b) => b && !b.disabled ? b : null)(button('Clear result', card()));
 				if (!undo) return 'a published match has no Clear result';
 				undo.click(); await quiet();
-				if (!(await until(() => card() && !card().querySelector('.mg-mc-summary'), 8000))) return 'the result was not cleared: ' + said();
+				if (!(await until(() => card() && !card().querySelector('.mg-mc-hang button.is-on') && !card().querySelector('.mg-sq-side.is-won'), 8000))) return 'the result was not cleared: ' + said();   // settled, the winner's number green (ui-list 225)
 				await close();
 			}
 		}
@@ -248,30 +248,31 @@ const director = [
 		let e = await openMatch(b); if (e) return e;
 		if (!(await until(() => $('#mg-mc-home') && card().querySelectorAll('.mg-sq-side').length === 2))) return 'the match card has no score boxes';
 		if (sqRow(0).children.length !== 3 || sqRow(1).children.length !== 3) return 'not 3 squares a side under the night’s race to 3: ' + sqRow(0).children.length;
-		if (!button('W/O to ' + who[0], card()) || !button('W/O to ' + who[1], card())) return 'no two walkover buttons at 0-0';
+		if (!((b) => b && !b.disabled ? b : null)(button('W/O to ' + who[0], card())) || !((b) => b && !b.disabled ? b : null)(button('W/O to ' + who[1], card()))) return 'no two walkover buttons at 0-0';
 		await sqType(0, 9); await sleep(300);
 		if (sqScore(0) === 9) return '9 was taken in a race to 3';
 		await sqType(0, 3); await draftKept();
 		await sqType(1, 1); await draftKept();
 		if (sqScore(0) !== 3 || sqScore(1) !== 1 || sqFilled(0) !== 3 || sqFilled(1) !== 1) return 'the score shows ' + sqScore(0) + '-' + sqScore(1) + ', squares ' + sqFilled(0) + '-' + sqFilled(1);
-		if (button('W/O to', card())) return 'a walkover is still offered with a score typed';
-		// The lag: the site's three-stop switch between the two names (UV, 8 Dec; ui-list 176); changed, never cleared
+		if (((b) => b && !b.disabled ? b : null)(button('W/O to', card()))) return 'a walkover is still offered with a score typed';
+		// The lag: the site's three-stop switch between the two names (UV, 8 Dec; ui-list 176); changed, and back to nobody (ui-list 209)
 		const lagSel = () => card().querySelector('#mg-mc-lag');
 		const lagAt = () => (lagSel() ? lagSel().value : null);
 		const lagTap = (i) => { const w = lagSel().closest('.tdc-tri'), r = w.getBoundingClientRect(); w.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.height / 2 + i * (r.width - r.height) / 2, clientY: r.top + r.height / 2 })); };
 		if (!lagSel() || !lagSel().closest('.tdc-tri') || lagAt()) return 'the lag is not the site’s switch at its middle: ' + lagAt();
 		lagTap(2); await quiet();
 		if (!(await until(() => card() && lagSel() && lagAt() === 'away'))) return 'the lag was not kept: ' + said();
-		lagTap(2); await sleep(400);
-		if (!/changed to the other player, not cleared/.test(said()) || lagAt() !== 'away') return 'the lag put back to the middle was cleared, or nothing was said: ' + said();
+		lagTap(1); await quiet();
+		if (!(await until(() => card() && lagSel() && lagAt() === ''))) return 'the lag put back to the middle was not cleared: ' + said();
 		lagTap(0); await quiet();
 		if (!(await until(() => card() && lagSel() && lagAt() === 'home'))) return 'the lag did not change to the other player: ' + said();
 		return null;`, { shot: true }),
 	step('the match published from its card', `
 		let e = await press('Publish', card()); if (e) return e + ': ' + said();
-		if (!(await until(() => card() && card().querySelector('.mg-mc-summary')))) return 'no summary after Publish: ' + said();
-		if (!/is-in/.test(sqRow(0).children[0].className) || !/is-off/.test(sqRow(1).children[0].className)) return 'published, the winner is not green and the loser grey';
-		if (card().querySelector('.mg-mc-lag')) return 'the lag is still asked once published';
+		if (!(await until(() => card() && card().querySelectorAll('.mg-sq-side').length === 2 && button('Publish', card()) && button('Publish', card()).disabled))) return 'not published: ' + said();
+		if (!/is-in/.test(sqRow(0).children[0].className) || !/is-in/.test(sqRow(1).children[0].className)) return 'published, a frame won is not green (UV, 9 Dec)';
+		// The lag stays on every card (ui-list 204), locked once published
+		if (!card().querySelector('#mg-mc-lag') || !card().querySelector('#mg-mc-lag').disabled) return 'the lag can still be changed once published';
 		await close();
 		const now = boxes()[0];
 		sessionStorage.setItem('pc.won', now.querySelectorAll('.mg-side')[0].dataset.key);
@@ -285,13 +286,13 @@ const director = [
 		if (over !== '3') return 'the number over the finger was ' + over;
 		await dragTo(0, 1, 2); await draftKept();
 		if (sqScore(0) !== 2 || sqScore(1) !== 3) return 'the score shows ' + sqScore(0) + '-' + sqScore(1);
-		if (!/is-live/.test(sqRow(0).children[0].className)) return 'a draft is not yellow';
+		if (!/is-in/.test(sqRow(0).children[0].className)) return 'a frame won in a draft is not green';
 		await close();
 		if (scores(boxes()[1]).join('-') !== '2-3' || !boxes()[1].querySelector('.mg-side-score.is-draft')) return 'the draft does not show on the night: ' + scores(boxes()[1]).join('-');
 		e = await openMatch(boxes()[1]); if (e) return e;
-		if (!(await until(() => button('Publish', card())))) return 'no Publish';
+		if (!(await until(() => ((b) => b && !b.disabled ? b : null)(button('Publish', card()))))) return 'no Publish';
 		e = await press('Publish', card()); if (e) return e;
-		if (!(await until(() => card() && card().querySelector('.mg-mc-summary')))) return 'no summary after Publish: ' + said();
+		if (!(await until(() => card() && card().querySelector('.mg-sq-side.is-won')))) return 'not published: ' + said();
 		await close();
 		return scores(boxes()[1]).join('-') === '2-3' && boxes()[1].querySelectorAll('.mg-side')[0].classList.contains('is-lost') ? null : 'the box shows ' + scores(boxes()[1]).join('-');`),
 	step('the standings read again', `
@@ -312,14 +313,16 @@ const director = [
 		let e = await choose(1); if (e) return e;
 		const b = boxes()[0], who = names(b);
 		e = await openMatch(b); if (e) return e;
-		if (!button('Start match', card())) return 'no Start match on a match not started';
+		if (!((b) => b && !b.disabled ? b : null)(button('Start match', card()))) return 'no Start match on a match not started';
 		e = await press('W/O to ' + who[1], card()); if (e) return e;
-		if (!(await until(() => card() && button('Undo the walkover', card())))) return 'no Undo the walkover: ' + said();
+		const given = () => card().querySelector('.mg-mc-hang button.is-on');
+		if (!(await until(() => card() && given() && given().textContent.includes(who[1])))) return 'the walkover is not shown on its card: ' + said();
 		await close();
 		if (scores(boxes()[0]).join(' ') !== '0 W/O') return 'the box shows ' + scores(boxes()[0]).join(' ');
 		e = await openMatch(boxes()[0]); if (e) return e;
-		e = await press('Undo the walkover', card()); if (e) return e;
-		if (!(await until(() => card() && $('#mg-mc-home')))) return 'the match is not back to just started: ' + said();
+		if (!given()) return 'the walkover’s card is not green';
+		given().click(); await quiet();
+		if (!(await until(() => card() && $('#mg-mc-home') && !given()))) return 'the match is not back to just started: ' + said();
 		if (!asked().some((q) => /Undo the walkover in/.test(q))) return 'the undo was not asked first';
 		await close();
 		return scores(boxes()[0]).join('-') === '0-0' ? null : 'the box shows ' + scores(boxes()[0]).join('-');`),
@@ -415,7 +418,7 @@ const player = [
 		if ($$('#mg-table-list .mg-table-box').length !== 3) return $$('#mg-table-list .mg-table-box').length + ' tables shown to a player';
 		e = await locks($('#mg-table-list'), 'the tables', ['.mg-run-actions']); if (e) return e;
 		// A match: the one card, locked, its way to the match page live
-		e = await locks(boxes()[0], 'a played match', ['.mg-run-actions']); if (e) return e;
+		e = await locks(boxes()[0], 'a played match', ['.mg-run-actions', '.mg-mc-acts', '.mg-mc-hang']); if (e) return e;
 		const go = card().querySelector('.mg-mc-open');
 		if (!go || go.disabled) return 'a played match’s card has no way to its page';
 		return null;`, { shot: true }),

@@ -7,8 +7,8 @@
 //     steps back, a drag sets it and stops at what can be reached, the number
 //     shows in a bubble over the finger while it is down and fades after; the
 //     box beside the row follows; a typed number the bounds cannot take turns
-//     the box red, says why, and is put back when the box is left; Publish
-//     turns the winner green and the loser grey; W/O as a chip
+//     the box red, says why, and is put back when the box is left; a frame
+//     won green, draft or published (UV, 9 Dec); W/O as a chip
 //   Squares as a meter: each size, the bar past 64, a tap the caller's
 //   The night strip: its five states, the chosen night, a second tap, a match
 //     dragged onto a night
@@ -113,10 +113,10 @@ export default {
 			return /a tap opens what is counted/.test(said('meter')) ? null : 'a tap on the row was not told to the caller: ' + said('meter');`), shot: shot('meter') },
 
 		// ── Squares, as a picker: race to 5 ──
-		{ name: 'race to 5: five squares a side, a draft yellow', eval: js(`
+		{ name: 'race to 5: five squares a side, a frame won green', eval: js(`
 			if (row(0).children.length !== 5 || row(1).children.length !== 5) return 'not five squares a side';
 			if (score(0) !== 1 || lit(0) !== 1) return 'Bongani does not start on 1';
-			if (!sq(row(0), 1).classList.contains('is-live')) return 'a draft is not yellow';
+			if (!sq(row(0), 1).classList.contains('is-in')) return 'a frame won in a draft is not green';
 			return row(0).getAttribute('aria-hidden') === 'true' && box(0).getAttribute('aria-label') === 'Bongani' ? null : 'the box is not the accessible control';`) },
 		{ name: 'race to 5: a tap sets it, the box follows, the number over the finger', eval: js(`
 			const r = row(0), p = mid(sq(r, 3));
@@ -166,12 +166,12 @@ export default {
 			if (b.value !== '4') return 'not put back after 9';
 			await type(b, 2); await leave(b);
 			return score(1) === 2 && lit(1) === 2 && !wrong(b) && /Thandi 2/.test(said('picker')) ? null : 'a good typed number was not taken: ' + b.value + ', ' + said('picker');`) },
-		{ name: 'race to 5: Publish, the winner green and the loser grey', eval: js(`
+		{ name: 'race to 5: Publish, every frame won green', eval: js(`
 			$('#mg-part-picker .mg-part-publish').click(); await sleep(60);
 			if ($$('.mg-sq-box.is-in', row(0)).length !== 5) return 'the winner is not green';
-			if ($$('.mg-sq-box.is-off', row(1)).length !== 2) return 'the loser is not grey';
+			if ($$('.mg-sq-box.is-in', row(1)).length !== 2) return 'the frames the loser won are not green';
 			await tap(row(1), 3);
-			return $$('.mg-sq-box.is-live', row(1)).length === 3 ? null : 'a change did not make it a draft again';`) },
+			return $$('.mg-sq-box.is-in', row(1)).length === 3 ? null : 'a change did not take';`) },
 		{ name: 'race to 5: W/O as a chip by each name', eval: js(`
 			const chips = $$('#mg-part-picker .mg-sq-side .mg-chip');
 			if (chips.length !== 2 || chips[0].textContent !== 'W/O') return 'no W/O chip by each name';

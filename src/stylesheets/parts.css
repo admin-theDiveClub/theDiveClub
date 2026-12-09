@@ -976,9 +976,14 @@
 .mg-mc-scores .field label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mg-mc-label { margin: var(--space-2) 0; font-size: 0.85rem; color: var(--text-muted); }
 /* The lag: the two names with the site's three-stop switch between them (UV, 8 Dec) */
-.mg-mc-lag { display: flex; align-items: center; justify-content: center; gap: var(--space-3); margin-bottom: var(--space-4); }
-.mg-mc-lag-name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
-.mg-mc-lag-name.is-right { text-align: left; }
+.mg-mc-lag { display: flex; align-items: center; justify-content: center; }
+/* Once a player has it, the switch filled, its knob at their side (UV, 9 Dec:
+   "The lag toggle should be fully colored when either player has been
+   marked"), not coloured from the middle to the knob as the site's three-way
+   switch is */
+.mg-mc-lag .tdc-tri:is([data-at="left"], [data-at="right"]) .tdc-tri-track { background: var(--switch-fill); }
+/* Its label over the switch, centred as the switch is (UV, 9 Dec: "Let the lag label sit above the lag toggle") */
+.mg-mc-label.mg-mc-lag-label { text-align: center; }
 /* Run the draw's card: what the draw is, then its buttons */
 .mg-run-line { margin: 0 0 var(--space-4); }
 .mg-run-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
@@ -1459,6 +1464,8 @@
 .mg-sq-box.is-open { border-style: dotted; }
 .mg-sq-box.is-out { opacity: 0.3; }
 .mg-sq-box.is-off { background: var(--text-muted); }
+/* A square filled with a colour, set in: the switches' tiny inner shadow, moving with the light (UV, 9 Dec: "if the block is filled with any color, then add the inner shadow") */
+.mg-sq-box:is(.is-in, .is-live, .is-off) { box-shadow: var(--nm-sunken-tiny); }
 /* As a meter: the row centred, the caller's words under it; past 64 one thin
    bar, each state its share of it (Claude's). A meter that opens something is
    a button, not drawn as one */
@@ -1534,13 +1541,68 @@
 }
 .mg-sq-bubble[data-touch] { translate: -50% calc(-100% - 2rem); }
 .mg-sq-bubble[data-shown] { opacity: 1; visibility: visible; transition: opacity 0.1s ease, visibility 0s; }
-/* Scores: two rows, one a side: the name, W/O as a chip by it, then the row
-   and its box; a walkover given, the rows have no frames to set */
-.mg-sq-scores { display: grid; gap: var(--space-4); }
-.mg-sq-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3); }
-.mg-sq-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mg-sq-side > .mg-sq-pick { grid-column: 1 / -1; }
-.mg-sq-side.is-award .mg-sq-pick { opacity: 0.35; pointer-events: none; }
+/* Scores: a column a side, each centred on its half (UV, 9 Dec: "Rotate the
+   score bars. Show the score bar, upright. Then the score input (numeric)
+   below and then player's name below that. Centered on their half of the
+   pop-up card"): the squares filling from the bottom, ten to a column and
+   then a column more, the number box under them, the picture and name under
+   that, W/O as a chip by it; a walkover given, they have no frames to set */
+/* One grid of four columns (UV, 9 Dec: "center the numeric score inputs above the lag toggle, inbetween the score bars";
+   "Center player names above their half of the section"): the home squares, the home number, the away number, the away
+   squares. Each side's parts are laid out in it directly (the side and its picker display: contents, their order in
+   the page unchanged): the picture and name over their half, the squares down their own column, the two numbers side
+   by side between them, and over the numbers whatever stands between the sides (the match card's lag; UV, 9 Dec:
+   "Move lag toggle to above the numeric scores") */
+.mg-sq-scores { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); grid-template-rows: auto auto auto; gap: var(--space-3) var(--space-2); }
+.mg-sq-scores > .mg-sq-side,
+.mg-sq-scores > .mg-sq-side > .mg-sq-pick { display: contents; }
+.mg-sq-scores > .mg-sq-side > .mg-sq-who { grid-row: 1; grid-column: 1 / 3; align-self: end; }
+.mg-sq-scores > .mg-sq-side.is-right > .mg-sq-who { grid-column: 3 / 5; }
+.mg-sq-scores .mg-sq-pick > .mg-sq-set { grid-row: 2 / 4; grid-column: 1; align-self: end; justify-self: center; }
+.mg-sq-scores .mg-sq-side.is-right .mg-sq-pick > .mg-sq-set { grid-column: 4; }
+.mg-sq-scores .mg-sq-pick > .mg-sq-num { grid-row: 3; grid-column: 2; align-self: end; justify-self: center; }
+.mg-sq-scores .mg-sq-side.is-right .mg-sq-pick > .mg-sq-num { grid-column: 3; }
+.mg-sq-scores > :not(.mg-sq-side) { grid-row: 2; grid-column: 2 / 4; align-self: end; justify-self: center; }
+/* The numbers bigger (UV, 9 Dec: "let the number text be bigger") */
+.mg-sq-scores .mg-sq-num .tdc-stepper.is-across { --sn: 2rem; }
+.mg-sq-side { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-width: 0; }
+.mg-sq-pick.is-upright { flex-direction: column; gap: var(--space-2); }
+.mg-sq-pick.is-upright > .mg-sq-set { flex: none; writing-mode: vertical-lr; flex-direction: row-reverse; max-inline-size: calc(10 * var(--sq) + 9 * var(--sq-gap)); padding: 0 var(--space-2); touch-action: pan-x; }
+/* The picture over the name, the two side by side (UV, 9 Dec: "show player pic above their name since we are now in the
+   side-by-side view"; for a while the right player's picture was on the right of the name) */
+.mg-sq-who { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); max-width: 100%; min-width: 0; }
+/* The score boxes' numbers in the site's own font (UV, 9 Dec: "Let the text in the score inputs be in custom font"), the
+   stepper's measure too, so the box hugs the number */
+.mg-sq-scores .mg-sq-num .tdc-stepper-window > input[type="number"],
+.mg-sq-scores .mg-sq-num .tdc-stepper-ghost { font-family: var(--font-display); font-weight: 400; }
+/* Its digits stand taller than the line and wider than their advance: room
+   round them inside the rolling window, or its edges cut them (UV, 9 Dec:
+   "Numbers in numeric input seem to be getting cropped") */
+.mg-sq-scores .mg-sq-num .tdc-stepper-window > input[type="number"],
+.mg-sq-scores .mg-sq-num .tdc-stepper-ghost { line-height: 1.5; padding-inline: 0.12em; }
+/* Its colour: yellow while the match is on, the winner green and the loser
+   grey once it is settled (scores, paint); not started, plain */
+.mg-sq-scores .mg-sq-num .tdc-stepper-window > input[type="number"],
+.mg-sq-scores .mg-sq-num .tdc-stepper-ghost { color: var(--color-warning); }
+.mg-sq-scores .mg-sq-side.is-won .mg-sq-num .tdc-stepper-window > input[type="number"],
+.mg-sq-scores .mg-sq-side.is-won .mg-sq-num .tdc-stepper-ghost { color: var(--color-primary); }
+.mg-sq-scores .mg-sq-side.is-lost .mg-sq-num .tdc-stepper-window > input[type="number"],
+.mg-sq-scores .mg-sq-side.is-lost .mg-sq-num .tdc-stepper-ghost { color: var(--text-muted); }
+.mg-mc-card.is-waiting .mg-sq-scores .mg-sq-num .tdc-stepper-window > input[type="number"],
+.mg-mc-card.is-waiting .mg-sq-scores .mg-sq-num .tdc-stepper-ghost { color: var(--text-primary); }
+.mg-sq-scores .mg-sq-num.is-wrong .tdc-stepper .tdc-stepper-window > input[type="number"] { color: var(--color-error); }
+.mg-sq-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mg-sq-side > .mg-sq-pick { flex: none; max-width: 100%; }
+.mg-sq-face { flex: none; display: flex; width: 1.75rem; height: 1.75rem; }
+.mg-sq-face > * { width: 100%; height: 100%; }
+/* A frame a player broke: a yellow line round its square (UV, 9 Dec) */
+/* The outline fades in and out as the breaks change (UV, 9 Dec): the box keeps a clear one to fade from */
+.mg-sq-box { outline: 1.5px solid transparent; outline-offset: 1.5px; transition: outline-color 0.35s ease; }
+.mg-sq-box.is-broke { outline-color: var(--color-warning); }
+[data-motion="reduce"] .mg-sq-box { transition: none; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .mg-sq-box { transition: none; } }
+.mg-sq-side.is-award .mg-sq-pick { pointer-events: none; }
+.mg-sq-side.is-award .mg-sq-pick > :is(.mg-sq-set, .mg-sq-num) { opacity: 0.35; }   /* the picker itself lays out nothing in the scores (display: contents), so its parts fade */
 .mg-sq-side.is-awarded .mg-sq-name { color: var(--color-primary); }
 /* The ladder (new-ui.md §3.8): roles as squares, each its word under it */
 .mg-sq-ladder { display: flex; justify-content: center; gap: var(--space-3); }
@@ -1907,6 +1969,8 @@
 .mg-notes-text { margin: 0; line-height: 1.5; white-space: pre-line; overflow-wrap: break-word; }
 .mg-ready { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--text-muted); }
 .mg-ready .mg-ready-meter { margin-bottom: var(--space-2); }
+/* At the top of a match's card: its line under it, not over it (UV, 9 Dec) */
+.cc.mg-card button.mg-entry.mg-entry-settings.is-top { margin: 0 0 var(--space-4); padding: 0 0 var(--space-4); border-top: 0; border-bottom: 1px solid var(--text-muted); }
 .cc.mg-card button.mg-entry.mg-entry-settings.mg-ready-line { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 0; }
 .mg-season-time-row { margin-top: var(--space-4); }
 .mg-season-format .mg-season-pick { margin-top: var(--space-4); }
@@ -2275,3 +2339,42 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 .mg-tw-chips[data-side="left"] { padding-right: 50%; }
 .mg-tw-chips[data-side="right"] { padding-left: 50%; }
 .mg-tw-undo { max-width: 20rem; width: 100%; justify-self: center; }
+
+/* The match card (UV, 9 Dec; competition.js, scoresCard): the scores card a
+   grey line round it, the history bars, the lag and the score rows in it, a
+   match not started its input disabled, not faded; the walkovers hung under it by lines; the card's
+   buttons as connector cards, always there, greyed while they cannot act,
+   the one to press green and Clear result red; the table its own card */
+.mg-mc-card { box-sizing: border-box; display: grid; gap: var(--space-4); padding: var(--space-4) var(--space-3); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
+.mg-mc-card .mg-mc-label { margin: 0 0 var(--space-2); }
+.mg-mc-card .mg-mc-lag-box .mg-mc-label { margin: 0 0 var(--space-1); }
+.mg-mc-card.is-waiting .mg-sq-side { pointer-events: none; }   /* not started: not faded, its input disabled (scoresCard; UV, 9 Dec) */
+/* A number box or the lag disabled on a match's card (not started, or the card
+   locked): shown at full strength, its arrows hidden (their room kept), never dimmed as a disabled
+   control is elsewhere (controls.css, status.css; UV, 9 Dec: "do not grey-out,
+   just disable input") */
+.mg-mc-card .is-disabled:is(.tdc-stepper, .tdc-tri) { opacity: 1; }
+.mg-mc-card .tdc-stepper.is-disabled > .tdc-chevron { visibility: hidden; }
+.mg-mc-card.mg-mc-hcard { margin-bottom: var(--space-3); }   /* the history's own card, over the scores card */
+.cc.mg-card .mg-mc-card + .mg-mc-open { margin-top: var(--space-4); }   /* a player's: no walkovers between them */
+/* Each player's name beside their row (UV, 9 Dec: "Show player names next to their row for match history"), the
+   names' column as wide as the longer name and no wider (UV: "There shouldn't be added space between player names
+   and history bars"), so the two rows still start together */
+.mg-mc-history { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); align-items: center; gap: var(--space-3) var(--space-2); }
+.mg-mc-hrow { display: contents; }
+.mg-mc-hname { overflow: hidden; color: var(--text-muted); font-size: 0.85rem; text-overflow: ellipsis; white-space: nowrap; }
+/* Each row on one line (UV, 9 Dec: "Where possible, you should make squares smaller to fit in a single row"): a square
+   its size for the count, or the row's width shared by the --n squares where that is less */
+.mg-sq-meter.is-fit { container-type: inline-size; min-width: 0; }
+.mg-sq-meter.is-fit .mg-sq-row { flex-wrap: nowrap; }
+.mg-sq-meter.is-fit .mg-sq-box { --fit: calc((100cqi - (var(--n) - 1) * var(--sq-gap)) / var(--n)); width: min(var(--sq), var(--fit)); height: min(var(--sq), var(--fit)); border-radius: calc(min(var(--sq), var(--fit)) * 0.2); }
+.mg-mc-hang .mg-break-lines { height: 1.25rem; }
+.cc.mg-card .mg-mc-hang + .mg-mc-open,
+.cc.mg-card .mg-mc-hang + .mg-mc-acts { margin-top: var(--space-4); }   /* a match not made has no Open the match page between them */
+.mg-mc-acts { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: var(--space-2); margin-bottom: var(--space-4); }
+:is(.tdc-card, .cc) button.mg-break.mg-mc-act:not(:disabled) { color: var(--text-primary); }
+:is(.tdc-card, .cc) button.mg-break.mg-mc-act.is-go:not(:disabled),
+:is(.tdc-card, .cc) button.mg-break.mg-mc-act.is-on { color: var(--color-primary); border-color: var(--color-primary); }
+:is(.tdc-card, .cc) button.mg-break.mg-mc-act.is-danger:not(:disabled) { color: var(--color-error); border-color: var(--color-error); }
+.cc.mg-card .mg-mc-table { box-sizing: border-box; margin: 0 0 var(--space-4); padding: var(--space-3); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
+.cc.mg-card .mg-mc-table .mg-mc-label { margin-top: 0; }

@@ -451,9 +451,9 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):where(:not(table
 	outline: none;
 	box-shadow: none;
 }
-.tdc-stepper.is-across:hover > .tdc-chevron[hidden] { display: block !important; visibility: hidden; }
-.tdc-stepper.is-across:not(:hover) > .tdc-chevron[hidden] + .tdc-stepper-window { margin-left: var(--space-2); }
-.tdc-stepper.is-across:not(:hover) > .tdc-stepper-window:has(+ .tdc-chevron[hidden]) { margin-right: var(--space-2); }
+/* An arrow at the end of its range is hidden, its room kept, so the box never changes width (UV, 9 Dec: "do not
+   resize the input section, just hide the arrow") */
+.tdc-stepper.is-across > .tdc-chevron[hidden] { display: block !important; visibility: hidden; }
 /* The window hugs the number, or a 1 sits further from its arrows than a 12. A browser
    without this keeps the width of the longest number. */
 @supports (field-sizing: content) {

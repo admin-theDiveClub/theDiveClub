@@ -56,7 +56,7 @@ const opens = async (sel, what, has, hasNot) => {
 	if (bad) { await close(); return bad; }
 	return null;
 };
-const actButton = (words) => card() && [...card().querySelectorAll('.mg-run-actions button')].find((b) => b.textContent.trim().startsWith(words));
+const actButton = (words) => card() && [...card().querySelectorAll('.mg-run-actions button, .mg-mc-acts button')].find((b) => b.textContent.trim().startsWith(words));
 // See it as a player, through the Status card's switch (locked or not)
 const seeAs = async (on) => {
 	$('.mg-sport .mg-status').click(); await until(card); await quiet();
@@ -112,7 +112,7 @@ const looking = (visitor) => [
 		? { name: 'a round’s win condition stays closed, signed out', eval: js(`return await shut('#mg-matches .mg-round-head', 'a round’s name');`) }
 		: { name: 'a round’s win condition', eval: js(`const bad = await opens('#mg-matches .mg-round-head', 'a round', [], ['.mg-rule-reset', '.mg-run-actions']); await close(); return bad;`) },
 	// A match: one card for everybody
-	{ name: 'a match’s card, locked', eval: js(`const bad = await opens('#mg-matches .mg-match.has-sides', 'a match', [], ['.mg-run-actions']); if (bad) return bad;
+	{ name: 'a match’s card, locked', eval: js(`const bad = await opens('#mg-matches .mg-match.has-sides', 'a match', [], ['.mg-run-actions', '.mg-mc-acts', '.mg-mc-hang']); if (bad) return bad;
 		if (!card().querySelector('.mg-mc')) { await close(); return 'no match card'; }
 		return null;`), shot: true },
 	{ name: 'a match’s card: closed', eval: js('await close(); return null;') },

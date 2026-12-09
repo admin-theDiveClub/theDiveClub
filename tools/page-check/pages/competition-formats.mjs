@@ -50,9 +50,9 @@ const publishAll = async (pick) => {
 		const set = (sel, v) => { const el = $(sel); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
 		set('#mg-mc-home', '5'); set('#mg-mc-away', '1');
 		await sleep(1000); await quiet();
-		const pub = await until(() => button('Publish', card())); if (!pub) return 'no Publish: ' + said();
+		const pub = await until(() => { const b = button('Publish', card()); return b && !b.disabled ? b : null; }); if (!pub) return 'no Publish: ' + said();
 		pub.click(); await quiet();
-		if (!(await until(() => card() && card().querySelector('.mg-mc-summary')))) return 'not published: ' + said();
+		if (!(await until(() => card() && button('Publish', card()) && button('Publish', card()).disabled && card().querySelector('.mg-sq-box.is-in')))) return 'not published: ' + said();
 		await close();
 	}
 	return null;

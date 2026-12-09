@@ -25,7 +25,7 @@
 //     condition (race to, best of, fixed frames, timed, free play), each set
 //     as that match's own on its card: typed, dragged (the number over the
 //     finger), a number the win condition cannot take refused in words and
-//     put back, the draft kept, then Publish (the winner green, the loser grey)
+//     put back, the draft kept, then Publish (Publish greyed, every frame won green)
 // A finger is played by pointer events sent to the page, as sandbox-parts does.
 // Its pictures are plain ones (shot: true).
 
@@ -84,7 +84,7 @@ const NAME = 'Check run ' + new Date().toISOString().slice(5, 16).replace('T', '
 // A started match at 0-0 given its own win condition on its card, then its
 // scores set as body says (the two rows, the two boxes), the draft kept and
 // published at home-away: the squares then the winner's green and the
-// loser's grey, and the summary shown
+// loser's grey (no summary since 9 Dec, ui-list 204)
 const scored = (name, rule, frames, minutes, n, body, home, away, extra) => step(name, `
 	const m = [...$$('#mg-matches .mg-match.has-sides')].find((b) => b.querySelectorAll('.mg-side[data-key]').length === 2 && b.querySelectorAll('.mg-side-score.is-draft').length === 2 && [...b.querySelectorAll('.mg-side-score')].every((x) => x.textContent === '0'));
 	if (!m) return 'no started match at 0-0';
@@ -108,25 +108,25 @@ const scored = (name, rule, frames, minutes, n, body, home, away, extra) => step
 	await draftKept();
 	if (sqScore(0) !== ${home} || sqScore(1) !== ${away}) return 'the boxes say ' + sqScore(0) + '-' + sqScore(1) + ', not ${home}-${away}';
 	if (sqFilled(0) !== ${home} || sqFilled(1) !== ${away}) return 'the squares show ' + sqFilled(0) + '-' + sqFilled(1) + ', not ${home}-${away}';
-	if (!/is-live/.test(sqRow(0).children[0].className)) return 'a draft is not yellow';
-	// The lag: the site's three-stop switch between the two names (UV, 8 Dec; ui-list 176), kept; put back to the middle it is refused
+	if (!/is-in/.test(sqRow(0).children[0].className)) return 'a frame won in a draft is not green';
+	// The lag: the site's three-stop switch between the two names (UV, 8 Dec; ui-list 176), kept; put back to the middle, nobody (ui-list 209)
 	const lagSel = () => card().querySelector('#mg-mc-lag');
 	const lagAt = () => (lagSel() ? lagSel().value : null);
 	const lagTap = (i) => { const w = lagSel().closest('.tdc-tri'), r = w.getBoundingClientRect(); w.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.height / 2 + i * (r.width - r.height) / 2, clientY: r.top + r.height / 2 })); };
 	if (!lagSel() || !lagSel().closest('.tdc-tri') || card().querySelector('.mg-mc-lag .mg-tw, .mg-mc-lag .mg-size')) return 'the lag is not the site’s switch';
-	if (card().querySelectorAll('.mg-mc-lag .mg-mc-lag-name').length !== 2) return 'the lag’s switch has no name either side';
+	if (!card().querySelector('.mg-sq-scores > .mg-mc-lag-box #mg-mc-lag') || card().querySelector('.mg-mc-lag-name')) return 'the lag is not between the names, without names of its own';
 	if (!lagAt()) {
 		lagTap(2); await quiet();
 		if (!(await until(() => card() && lagSel() && lagAt() === 'away'))) return 'the lag was not kept: ' + said();
-		lagTap(2); await sleep(400);
-		if (!/changed to the other player, not cleared/.test(said()) || lagAt() !== 'away') return 'the lag put back to the middle was cleared, or nothing was said: ' + said();
-		await sleep(400);
+		lagTap(1); await quiet();
+		if (!(await until(() => card() && lagSel() && lagAt() === ''))) return 'the lag put back to the middle was not cleared: ' + said();
+		lagTap(2); await quiet();
+		if (!(await until(() => card() && lagSel() && lagAt() === 'away'))) return 'the lag was not kept again: ' + said();
 	}
 	const e = await press('Publish', card()); if (e) return e + ': ' + said();
-	if (!(await until(() => card() && card().querySelector('.mg-mc-summary') && card().querySelectorAll('.mg-sq-side').length === 2))) return 'no summary after Publish: ' + said();
-	if (!/is-in/.test(sqRow(0).children[0].className) || !/is-off/.test(sqRow(1).children[0].className)) return 'published, the winner is not green and the loser grey: ' + sqRow(0).children[0].className + ' / ' + sqRow(1).children[0].className;
-	const sum = card().querySelector('.mg-mc-summary').textContent;
-	if (!sum.includes('${home}') || !sum.includes('${away}')) return 'the summary says ' + sum;
+	if (!(await until(() => card() && card().querySelectorAll('.mg-sq-side').length === 2 && button('Publish', card()) && button('Publish', card()).disabled))) return 'not published: ' + said();
+	if (!/is-in/.test(sqRow(0).children[0].className) || !/is-in/.test(sqRow(1).children[0].className)) return 'published, a frame won is not green (UV, 9 Dec): ' + sqRow(0).children[0].className + ' / ' + sqRow(1).children[0].className;
+	if (!button('Publish', card()).disabled) return 'Publish is not greyed once published';
 	await close();
 	if (!$$('#mg-matches .mg-side-score.is-won').length) return 'no winner shown on the draw';
 	// The database moved the winner on (tdc_resolve_draw): one more place filled
@@ -611,7 +611,7 @@ export default {
 			if (sqScore(1) !== 2) return 'a drag past the frames left did not stop at 2: ' + sqScore(1);
 			// Level: nothing to publish in a knockout
 			await sqType(0, 2); await draftKept();
-			if (button('Publish', card())) return 'a level score can be published in a knockout';
+			if (!button('Publish', card()).disabled) return 'a level score can be published in a knockout';
 			await sqType(0, 4);`, 4, 2),
 		scored('scores, timed to 4: as a race, published 4-1', 'timed', 4, 20, 4, `
 			await dragTo(0, 1, 4);
@@ -641,16 +641,16 @@ export default {
 			await draftKept();
 			if (sqScore(0) !== 3 || sqScore(1) !== 2 || sqFilled(0) !== 3 || sqFilled(1) !== 2) return 'the draft is ' + sqScore(0) + '-' + sqScore(1);
 			const e = await press('Publish', card()); if (e) return e + ': ' + said();
-			if (!(await until(() => card() && card().querySelector('.mg-mc-summary') && card().querySelectorAll('.mg-sq-side').length === 2))) return 'no summary after Publish: ' + said();
-			if (!/is-in/.test(sqRow(0).children[0].className) || !/is-off/.test(sqRow(1).children[0].className)) return 'published, the winner is not green and the loser grey';
-			// A published score changed is a draft again, yellow
+			if (!(await until(() => card() && card().querySelectorAll('.mg-sq-side').length === 2 && button('Publish', card()) && button('Publish', card()).disabled))) return 'not published: ' + said();
+			if (!/is-in/.test(sqRow(0).children[0].className) || !/is-in/.test(sqRow(1).children[0].className)) return 'published, a frame won is not green (UV, 9 Dec)';
+			// A published score changed is a draft again, its frames still green
 			await dragTo(1, 2, 2);
-			if (!/is-live/.test(sqRow(0).children[0].className)) return 'a published score changed did not turn yellow';
+			if (!/is-in/.test(sqRow(0).children[0].className)) return 'a published score changed did not keep its frames green';
 			await draftKept();
 			await dragTo(1, 2, 2);
 			await draftKept();
 			const e2 = await press('Publish', card()); if (e2) return 'publishing it again: ' + e2 + ': ' + said();
-			if (!(await until(() => card() && card().querySelector('.mg-mc-summary')))) return 'no summary after publishing again: ' + said();
+			if (!(await until(() => card() && card().querySelectorAll('.mg-sq-side').length === 2 && button('Publish', card()) && button('Publish', card()).disabled))) return 'not published again: ' + said();
 			await close();
 			return null;`),
 		step('a walkover given, then undone', `
@@ -658,10 +658,13 @@ export default {
 			if (!box) return 'no other started match';
 			box.click();
 			if (!(await until(card))) return 'the match card did not open';
+			// The W/O cards hang from the scores card (ui-list 203): the one given green, the other greyed; tapped again, undone
 			let e = await press('W/O to ', card()); if (e) return e;
-			if (!(await until(() => card() && /Walkover/.test(card().textContent)))) return 'no walkover shown: ' + said();
-			e = await press('Undo the walkover', card()); if (e) return e;
-			if (!(await until(() => card() && !/Walkover/.test(card().textContent)))) return 'the walkover stayed: ' + said();
+			const wo = () => card().querySelector('button[data-key^="wo:"].is-on');
+			if (!(await until(() => card() && wo()))) return 'no walkover shown: ' + said();
+			if (!card().querySelector('button[data-key^="wo:"]:not(.is-on)').disabled) return 'the other W/O is not greyed';
+			wo().click(); await quiet();
+			if (!(await until(() => card() && !wo()))) return 'the walkover stayed: ' + said();
 			await close();
 			return null;`),
 		step('a match put on table 2', `

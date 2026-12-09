@@ -5133,28 +5133,224 @@
 	// in a group match where the rules allow draws
 	const LEVEL = { fixed_frames: true, timed: true, free_play: true };
 	const levelOk = (m) => isTable() && m.rk.startsWith(tablePrefix()) && /^[rg]\d/.test(m.rk) && !!LEVEL[matchRule(m.rk, m.i).win_type];
-	// A finished match's summary: each player with their picture and score,
-	// the winner green and marked, the loser grey; under them the lag, the
-	// table it was played on and whether it was a walkover
-	function matchSummary(mk, sd, r, names) {
-		const box = node('div', 'mg-mc-summary');
-		const level = !r.award && r.home === r.away;
-		sd.forEach((x, k) => {
-			const side = k ? 'away' : 'home', e = x.key ? entryByKey(x.key) : null;
-			if (!e) return;
-			const won = !level && (r.award ? r.award === side : r[side] > r[k ? 'home' : 'away']);
-			const row = personRow('mg-mc-sum-row' + (level ? '' : won ? ' is-won' : ' is-lost'), isTeam(e) ? teamFace(e) : face(e.avatar_path, e.display_name), entryName(e), won ? 'Winner' : '');
-			row.append(node('span', 'mg-mc-sum-score', r.award ? (r.award === side ? 'W/O' : '0') : String(r[side])));
-			box.append(row);
+	// The match card (UV, 9 Dec): one card for everybody, its parts in order.
+	// "Let the scores and lag sit in a "card" (just a simple outline)"; "every
+	// card (Directors and players) will be: Scores Card: Match History bars for
+	// both players, Lag Toggle, Player Score rows (Players cannot edit,
+	// Directors can)"; "Let Player name, score bar and score input sit in a
+	// single row for each player. Show player pic before name"; "remove the
+	// match summary from completed matches"; "Add the yellow outline on the
+	// scores input where a player broke in the frame", on both the history bars
+	// and the score squares (UV on the panel: "we know when a player broke and
+	// won based on order of frames and the lag"). Under the scores card, joined
+	// to it, the walkovers as connector cards (the one given on; tapped again,
+	// undone); then Open the match page; then the card's buttons as connector
+	// cards, always there, greyed while they cannot act ("let the other buttons
+	// like publish be always visible as connector card settings buttons and
+	// just change greyed out or not to show if it can be clicked"). Whoever
+	// does not run it sees the scores card locked (openCard) and none of the
+	// buttons that act.
+	// The frames of a made match in the order played, for its history bars.
+	// Frames are read by anybody signed in; signed out, no bars
+	async function framesOf(matchId) {
+		const { data, error } = await supabaseClient.from('tbl_frames').select('frame_no, winner_side, break_side').eq('match_id', matchId).order('frame_no');
+		if (error) throw error;
+		return (data || []).filter((x) => x.winner_side === 'home' || x.winner_side === 'away');
+	}
+	// How many frames the history bars hold: the most the match can have while
+	// it is still on (race to n: 2n − 1; best of n and fixed n: n), the frames
+	// played once it is won or where nothing bounds it (free play, timed with
+	// no number) (UV, 9 Dec: "when we know how many frames are max, we should
+	// show empty boxes")
+	function frameSlots(rule, frames) {
+		const b = TDCSquares.bounds(rule, [0, 0]), n = Number(rule.target) || 0;
+		if (b.open) return frames.length;
+		const most = rule.win_type === 'fixed_frames' || rule.win_type === 'best_of' ? n : 2 * n - 1;
+		const home = frames.filter((fr) => fr.winner_side === 'home').length, away = frames.length - home;
+		const done = rule.win_type === 'fixed_frames' ? frames.length >= n : home >= b.win || away >= b.win;
+		return done ? frames.length : Math.max(most, frames.length);
+	}
+	// Who broke each frame: as the frame keeps it, else as the break rule has it
+	// from the lag and the frames before (match.js, breakSideAt); null where
+	// nothing says (a lag on each frame, a schedule, no lag). Then, to slots,
+	// who will break the frames still to come, where the rule says (UV, 9 Dec:
+	// "where we know who will break, we should show the yellow outline"):
+	// alternate, every one; the winner or the loser breaking, the next only
+	function breakersOf(frames, lag, slots) {
+		const rule = event.break_determination, other = (s) => (s === 'home' ? 'away' : 'home'), out = [];
+		const ruled = rule !== 'lag_each_frame' && rule !== 'by_schedule', lagSide = lag === 'home' || lag === 'away' ? lag : null;
+		frames.forEach((fr, i) => {
+			let b = fr.break_side === 'home' || fr.break_side === 'away' ? fr.break_side : null;
+			if (!b && ruled) {
+				const prev = frames[i - 1], before = out[i - 1];
+				if (i === 0) b = lagSide;
+				else if (rule === 'winner_breaks') b = prev.winner_side;
+				else if (rule === 'loser_breaks') b = other(prev.winner_side);
+				else b = before ? other(before) : null;   // alternate
+			}
+			out.push(b);
 		});
-		const more = [];
-		if (level) more.push('A draw');
-		if (r.award) more.push('Walkover');
-		if (r.lag) more.push('Lag: ' + names[r.lag === 'home' ? 0 : 1]);
-		const t = tableOf(mk);
-		if (t != null) more.push('Played on table ' + t);
-		if (more.length) box.append(node('p', 'hint mg-mc-sum-more', more.join(' · ')));
+		const last = frames[frames.length - 1];
+		for (let i = frames.length; i < (slots || 0); i++) {
+			let b = null;
+			if (ruled) {
+				if (i === 0) b = lagSide;
+				else if (rule === 'winner_breaks') b = i === frames.length ? last.winner_side : null;
+				else if (rule === 'loser_breaks') b = i === frames.length ? other(last.winner_side) : null;
+				else b = out[i - 1] ? other(out[i - 1]) : null;   // alternate
+			}
+			out.push(b);
+		}
+		return out;
+	}
+	// The history bars: a row a player, a square a frame in the order played,
+	// won green, lost grey, then the frames still to come empty (slots); a
+	// yellow line round each frame they broke, or will break
+	// The history last drawn, a match: the card redrawn after a write shows it at
+	// once, as it was, while the frames are read again; the outlines then fade
+	// to the new breaks (UV, 9 Dec: "When I set the lag, the match history is
+	// disappearing before re-appearing ... The outlines are supposed to fade in and out")
+	const SHOWN_BARS = new Map();
+	function historyBars(frames, who, names, slots) {
+		const box = node('div', 'mg-mc-history');
+		const empty = Array(Math.max(0, slots - frames.length)).fill('free');
+		['home', 'away'].forEach((side, k) => {
+			const won = frames.filter((fr) => fr.winner_side === side).length;
+			const bar = TDCSquares.meter({ squares: frames.map((fr) => (fr.winner_side === side ? 'in' : 'off')).concat(empty), marks: who.map((b) => b === side),
+				said: names[k] + ': ' + won + ' of ' + frames.length + (frames.length === 1 ? ' frame' : ' frames') + (empty.length ? ', ' + slots + ' at most' : '') });
+			bar.classList.add('is-start', 'is-fit');
+			bar.style.setProperty('--n', String(Math.max(1, slots)));   // the squares to fit on its one line
+			// The name beside the row, not under it (UV, 9 Dec)
+			const line = node('div', 'mg-mc-hrow');
+			const name = node('span', 'mg-mc-hname', names[k]);
+			name.setAttribute('aria-hidden', 'true');   // the meter says it
+			line.append(name, bar);
+			box.append(line);
+		});
 		return box;
+	}
+	// The scores card: the history bars once the frames are read, the lag, then
+	// a row a player (picture, name, squares, number box). waiting: the match
+	// not started, its rows shown at 0, their input disabled
+	function scoresCard({ m, sd, r, names, lag, waiting, onChange }) {
+		const card = node('div', 'mg-mc-card' + (waiting ? ' is-waiting' : ''));
+		let marks = [[], []];
+		const faceOf = (x) => {
+			const e = x.key ? entryByKey(x.key) : null;
+			if (!e) return null;
+			const span = node('span', 'mg-sq-face');
+			span.append(isTeam(e) ? teamFace(e) : face(e.avatar_path, e.display_name));
+			return span;
+		};
+		const rule = scoreRule(matchRule(m.rk, m.i));
+		const squares = TDCSquares.scores({
+			rule,
+			sides: sd.map((x, k) => ({ name: names[k], value: r ? r[k ? 'away' : 'home'] : 0, face: faceOf(x) })),
+			published: !!(r && r.published), award: r && r.award ? (r.award === 'home' ? 0 : 1) : null,
+			marks: () => marks, ids: ['mg-mc-home', 'mg-mc-away'], say: (words) => TDC.status(cardEls.status, words || '', ''),
+			onChange
+		});
+		// Not started: the scores shown as they are, not faded, their boxes and
+		// arrows disabled; the card's line says why (UV, 9 Dec: "do not grey-out,
+		// just disable input"). The lag between them stays open
+		if (waiting) squares.el.querySelectorAll('.mg-sq-side :is(input, button)').forEach((x) => { x.disabled = true; });
+		// The lag between the two columns, level with the number boxes (UV, 9 Dec)
+		if (lag) squares.el.insertBefore(lag, squares.el.lastElementChild);
+		card.append(squares.el);
+		if (r && r.match_id && SIGNED_IN) {
+			// A score's k-th square is the k-th frame that side won: yellow where they broke it
+			const marksOf = (frames, who) => ['home', 'away'].map((side) => frames.map((fr, i) => [fr, i]).filter(([fr]) => fr.winner_side === side).map(([, i]) => who[i] === side));
+			// Its own card over the scores card (UV, 9 Dec: "Let match history sit in it's own card above the score input section")
+			const histCard = (h) => { const el = node('div', 'mg-mc-card mg-mc-hcard'); el.append(historyBars(h.frames, h.who, names, h.slots)); return el; };
+			let hist = null, last = SHOWN_BARS.get(r.match_id);
+			if (last) {
+				// Drawn as it was, handed over with the card itself (the fragment below), so the card's height is measured with it in
+				hist = histCard(last);
+				marks = marksOf(last.frames, last.who);
+				squares.set({});
+			}
+			framesOf(r.match_id).then((frames) => {
+				if (!card.isConnected) return;
+				// Shown wherever there is a square to show, a typed score too, never greyed (UV, 9 Dec)
+				const slots = frameSlots(rule, frames);
+				const now = !slots ? null : { frames, slots, who: breakersOf(frames, r.lag, slots) };
+				if (now) SHOWN_BARS.set(r.match_id, now); else SHOWN_BARS.delete(r.match_id);
+				const same = now && last && hist && hist.isConnected && slots === last.slots && frames.length === last.frames.length
+					&& frames.every((fr, i) => fr.winner_side === last.frames[i].winner_side);
+				if (same) {
+					// The same squares: only the outlines change, on the boxes already shown, so they fade
+					marks = marksOf(frames, now.who);
+					requestAnimationFrame(() => {
+						hist.querySelectorAll('.mg-sq-meter').forEach((bar, k) => {
+							const side = k ? 'away' : 'home';
+							[...bar.querySelectorAll('.mg-sq-box')].forEach((b, i) => b.classList.toggle('is-broke', now.who[i] === side));
+						});
+						squares.set({});
+					});
+					return;
+				}
+				marks = now ? marksOf(frames, now.who) : [[], []];
+				const old = hist && hist.isConnected ? hist : null;
+				hist = now ? histCard(now) : null;
+				TDC.cardResize(cardDlg, () => {
+					if (old && hist) old.replaceWith(hist); else if (old) old.remove(); else if (hist) card.before(hist);
+					squares.set({});
+				});
+			}).catch((e) => TDC.error(AREA, 'the match’s frames could not be read.', e, cardEls.status));
+			if (hist) { const both = document.createDocumentFragment(); both.append(hist, card); return { el: both, squares }; }
+		}
+		return { el: card, squares };
+	}
+	// The lag in the scores card: the site's three-stop switch (lagPart), open
+	// to whoever runs it while the match is made, unpublished and not a walkover
+	function lagIn(r, sd, names, act, open) {
+		const lag = lagPart(r || {}, sd, names, act, cardEls.status);
+		if (!open) lag.querySelector('select').disabled = true;
+		return lag;
+	}
+	// The walkovers under the scores card, a line from it to each
+	function hangRow(cards) {
+		const box = node('div', 'mg-mc-hang');
+		box.innerHTML = TDCRuleTree.fan(cards);
+		const row = node('div', 'mg-break-row');
+		row.style.gridTemplateColumns = 'repeat(' + cards.length + ', 1fr)';
+		row.append(...cards);
+		box.append(row);
+		return box;
+	}
+	// A card's button as a connector card: always there, greyed while it
+	// cannot act. tone: go (the one to press, green) or danger (red)
+	function actCard(key, words, act, tone) {
+		const b = node('button', 'mg-break mg-mc-act' + (tone ? ' is-' + tone : ''), words);
+		b.type = 'button';
+		b.dataset.key = key;
+		let busy = false;
+		b.addEventListener('click', () => {
+			if (busy || b.disabled) return;
+			busy = true;
+			TDC.busy(b, Promise.resolve().then(act)
+				.catch((e) => TDC.error(AREA, 'the draw could not be changed.', e, cardEls.status))
+				.finally(() => { busy = false; }), cardEls.status);
+		});
+		return b;
+	}
+	// Each card open or greyed (can: key → true while it can act); a walkover on with its line
+	function paintActs(box, can, on) {
+		box.querySelectorAll('button.mg-mc-act').forEach((b) => {
+			b.disabled = !can(b.dataset.key);
+			const lit = !!(on && on(b.dataset.key));
+			b.classList.toggle('is-on', lit);
+			if (b.dataset.key.startsWith('wo:')) b.setAttribute('aria-pressed', lit ? 'true' : 'false');
+		});
+		box.querySelectorAll('.mg-mc-hang path').forEach((p) => p.classList.toggle('is-on', !!(on && on(p.dataset.key))));
+	}
+	// Open the match page, in its match's state's colour (UV, 8 Dec)
+	function openMatchButton(id, settled, live, words, href) {
+		const go = node('button', 'btn btn-secondary mg-mc-open' + (settled ? ' is-done' : live ? ' is-live' : ''), words);
+		go.type = 'button';
+		go.dataset.noDots = '';
+		go.addEventListener('click', () => { location.href = href + encodeURIComponent(id); });
+		return go;
 	}
 	function matchCard(mk) {
 		const m = SRC.get(mk);
@@ -5170,10 +5366,11 @@
 	// cleared, as live. A tournament's match and a league's (matchPage,
 	// leagueMatchPage); act is the card's own write
 	function lagPart(r, sd, names, act, statusTo) {
-		const lag = div('<div class="mg-mc-label">Lag</div><div class="mg-mc-lag"><span class="mg-mc-lag-name"></span>' +
-			'<select id="mg-mc-lag" data-control="tri" data-icon="cue" data-tone="warning" aria-label="Who won the lag"></select><span class="mg-mc-lag-name is-right"></span></div>');
+		// No names of its own: it sits between the players' names (UV, 9 Dec: "Remove the names from either side of the lag toggle and move the lag toggle down to between the player names")
+		const lag = div('<div class="mg-mc-label mg-mc-lag-label">Lag</div><div class="mg-mc-lag">' +
+			'<select id="mg-mc-lag" data-control="tri" data-icon="cue" data-tone="warning" aria-label="Who won the lag"></select></div>');
+		lag.className = 'mg-mc-lag-box';
 		const sel = lag.querySelector('select'), has = () => (r.lag === 'home' || r.lag === 'away' ? r.lag : '');
-		lag.querySelectorAll('.mg-mc-lag-name').forEach((n, k) => { n.textContent = names[k]; });
 		sel.append(new Option(names[0] + ' won the lag', 'home'), new Option('Nobody', ''), new Option(names[1] + ' won the lag', 'away'));
 		sel.value = has();
 		// Heard on the part, not the select, so the switch's own listeners run first (tdc-controls.js)
@@ -5181,7 +5378,8 @@
 			if (e.target !== sel) return;
 			const side = sel.value;
 			if (side === has()) return;
-			if (!side) { sel.value = has(); TDC.status(statusTo, 'The lag can be changed to the other player, not cleared.', ''); return; }
+			// Back to the middle: nobody won the lag (UV, 9 Dec: "Lag should be able to be set back to none")
+			if (!side) { act(() => call('tdc_clear_match_lag', { p_match_id: r.match_id })).then((ok) => { if (!ok) sel.value = has(); }); return; }
 			act(async () => {
 				const { data, error } = await supabaseClient.from('tbl_matches').select('rules').eq('id', r.match_id).single();
 				if (error) throw error;
@@ -5241,60 +5439,27 @@
 		// The card drawn again from what was read back, in place
 		const again = () => { if (SRC.get(mk)) TDCCard.swap(matchPage(mk)); else TDC.cardClose(cardDlg); };
 		const act = (run) => write(cardEls.status, run).then((ok) => { if (ok) again(); return ok; });
-		const actions = node('div', 'mg-run-actions');
-		// A walkover (tdc_set_fixture, an award to that side: the live W/O)
-		const walkovers = () => sd.forEach((x, k) => actions.append(actButton('btn-secondary', 'W/O to ' + names[k], () =>
-			act(() => call('tdc_set_fixture', { p_fixture_id: f.fixture_id, p_advanced_entrant_id: x.key, p_advance_reason: 'walkover' })))));
-		// A finished match opens on its summary (UV, 4 Dec); every match the
-		// database has made has the match page's button; the director's controls
-		// follow, headed Director once there is a summary. One card for
-		// everybody (UV, 8 Dec: "Combine the directors controls and the match
-		// summary but keep the controls locked for non-directors and
-		// non-directors shouldn't see the arrows to change number either"):
-		// whoever does not run it sees the same score rows, lag, table and win
-		// condition, locked by the card (openCard), and none of the buttons
-		// that act (Start, W/O, Publish, Send back, Use the frames, Clear
-		// result), which are whoever runs it's
 		const mine = !locked();
 		const settled = settledResult(r);
-		if (settled) page.append(matchSummary(mk, sd, r, names));
-		if (r && r.match_id) {
-			// In its match's state's colour, as the draw's boxes (UV, 8 Dec: "open
-			// the match page button should be in yellow or green or grey
-			// (depending on status)"; paintStates)
-			const go = node('button', 'btn btn-secondary mg-mc-open' + (settled ? ' is-done' : r.started ? ' is-live' : ''), 'Open the match page');
-			go.type = 'button';
-			go.dataset.noDots = '';
-			go.addEventListener('click', () => { location.href = '/match/?id=' + encodeURIComponent(r.match_id); });
-			page.append(go);
-		}
+		const started = !!(r && r.started), award = r && r.award ? r.award : null;
+		const openGo = () => { if (r && r.match_id) page.append(openMatchButton(r.match_id, settled, started, 'Open the match page', '/match/?id=')); };
 		if (!f) {
-			if (!settled) line(both ? names[0] + ' v ' + names[1] + (r && r.started ? ': ' + r.home + '–' + r.away + (r.published ? '' : ', being played') : '') : 'Waiting for ' + names.filter((n, k) => !sd[k].key).join(' and ') + '.', 'is-muted');
+			if (!both) line('Waiting for ' + names.filter((n, k) => !sd[k].key).join(' and ') + '.', 'is-muted');
+			else page.append(scoresCard({ m, sd, r, names, lag: lagIn(r, sd, names, act, false), waiting: !started && !award }).el);
+			openGo();
 			return page;
 		}
-		if (settled) page.append(node('p', 'mg-add-head mg-mc-td', 'Director'));
 		if (!both) line(sd[0].key || sd[1].key ? names[sd[0].key ? 0 : 1] + ' waits for ' + names[sd[0].key ? 1 : 0] + '.' : 'Waiting for ' + names[0] + ' and ' + names[1] + '.', 'is-muted');
-		else if (r && r.award) {
-			// Undo: the award and whoever it put through (the live Undo, p_back false)
-			actions.append(actButton('btn-danger', 'Undo the walkover', () => {
-				if (!confirm('Undo the walkover in ' + m.title + '? Whoever it put through comes out of later rounds, and any match started there is deleted.')) return false;
-				return act(() => call('tdc_clear_fixture_result', { p_fixture_id: f.fixture_id, p_back: false }));
-			}));
-		} else if (!r || !r.started) {
-			line(names[0] + ' v ' + names[1]);
-			actions.append(actButton('btn-primary', 'Start match', () => act(() => call('tdc_create_fixture_match', { p_fixture_id: f.fixture_id }))));
-			walkovers();
-		} else {
-			if (mine && r.needs_approval) line('The players have sent in their scorecard: publish it, or send it back.', 'is-muted');
-			if (mine && r.objection) line('A player has objected to the score.', 'is-muted');
-			const scores = div('');
-			scores.className = 'mg-mc-scores';
+		let typing = false, sc = null;
+		if (both) {
+			if (mine && r && r.needs_approval) line('The players have sent in their scorecard: publish it, or send it back.', 'is-muted');
+			if (mine && r && r.objection) line('A player has objected to the score.', 'is-muted');
 			// Each score kept as a draft a moment after it is typed (the live draw's
 			// tdc_set_match_override, mode draft: nobody moves until Publish)
 			// The dots on the square tapped or dragged to, or the number box typed
 			// into, from the moment it is touched until its draft is back (UV, 9 Dec;
 			// scoreSpot)
-			let timer = null, typing = false, waiting = null;
+			let timer = null, waiting = null;
 			const scoreAt = scoreDots(cardEls.status);
 			const saveScore = (home, away, side) => {
 				clearTimeout(timer);
@@ -5302,7 +5467,7 @@
 				if (![home, away].every((v) => Number.isInteger(v) && v >= 0 && v <= FRAMES_MAX)) { TDC.status(cardEls.status, 'A score is a whole number from 0 to ' + FRAMES_MAX + '.', ''); if (waiting) { waiting.done(); waiting = null; } return; }
 				if (!waiting) { let done; waiting = { p: new Promise((res) => { done = res; }), done: (v) => done(v) }; }
 				const w = waiting;
-				scoreAt(scoreSpot(squares.el.querySelectorAll('.mg-sq-pick')[side]), w.p);
+				scoreAt(scoreSpot(sc.squares.el.querySelectorAll('.mg-sq-pick')[side]), w.p);
 				timer = setTimeout(() => {
 					waiting = null;
 					typing = true;
@@ -5315,60 +5480,69 @@
 					}));
 				}, 600);
 			};
-			// The two number boxes, each with its row of squares beside it (new-ui.md
-			// §4 and §3.2; UV, 6 Dec: "the number box stays"), the shared part
-			// (parts/squares.js): a drag or a tap sets the score, the number over the
-			// finger, the box and the row following each other; both bounded by this
-			// match's own win condition (matchRule), a number it cannot take said on
-			// the card's line and put back. A draft yellow; published, the winner
-			// green and the loser grey; a published score changed is a draft again
-			let shownPublished = !!r.published;
-			const squares = TDCSquares.scores({
-				rule: scoreRule(matchRule(m.rk, m.i)), sides: [{ name: names[0], value: r.home }, { name: names[1], value: r.away }], published: shownPublished,
-				ids: ['mg-mc-home', 'mg-mc-away'], say: (words) => TDC.status(cardEls.status, words || '', ''),
+			// The two rows bounded by this match's own win condition (matchRule), a
+			// number it cannot take said on the card's line and put back. A draft
+			// yellow; published, the winner green and the loser grey; a published
+			// score changed is a draft again
+			let shownPublished = !!(r && r.published);
+			sc = scoresCard({ m, sd, r, names, waiting: !started && !award,
+				lag: lagIn(r, sd, names, act, mine && !!(r && r.match_id) && !r.published && !award),
 				onChange: (values, side) => {
-					if (shownPublished) { shownPublished = false; squares.set({ published: false }); }
+					if (shownPublished) { shownPublished = false; sc.squares.set({ published: false }); }
 					saveScore(values[0], values[1], side);
+				} });
+			page.append(sc.el);
+			// The walkovers under it (tdc_set_fixture, an award to that side: the
+			// live W/O); the one given, tapped again, undone (the live Undo, p_back false)
+			if (mine) page.append(hangRow(sd.map((x, k) => actCard('wo:' + (k ? 'away' : 'home'), 'W/O to ' + names[k], () => {
+				if (award === (k ? 'away' : 'home')) {
+					if (!confirm('Undo the walkover in ' + m.title + '? Whoever it put through comes out of later rounds, and any match started there is deleted.')) return false;
+					return act(() => call('tdc_clear_fixture_result', { p_fixture_id: f.fixture_id, p_back: false }));
 				}
-			});
-			scores.append(squares.el);
-			page.append(scores);
-			// The lag (who broke first), on the match's own settings: tap the winner
-			// (lagPart, below)
-			if (!r.published) page.append(lagPart(r, sd, names, act, cardEls.status));
-			// The buttons of a started match follow its score as it is typed
-			var drawActions = () => {
-				if (typing) return;
-				actions.replaceChildren();
-				if (!r.published && (r.home !== r.away || (levelOk(m) && r.home))) actions.append(actButton('btn-primary', 'Publish', () => act(() => call('tdc_approve_card', { p_match_id: r.match_id }))));
-				if (r.needs_approval) actions.append(actButton('btn-secondary', 'Send back', () => {
-					const why = prompt('What is wrong with it? The players will see this.');
-					if (why === null) return false;
-					if (!why.trim()) { TDC.status(cardEls.status, 'Sending a card back needs a reason.', ''); return false; }
-					return act(() => call('tdc_reject_card', { p_match_id: r.match_id, p_note: why.trim() }));
-				}));
-				if (r.overridden) actions.append(actButton('btn-secondary', 'Use the frames', () => {
-					if (!confirm('Take your score off ' + m.title + '? The match then counts its frames as they were played.')) return false;
-					return act(() => call('tdc_clear_match_override', { p_match_id: r.match_id }));
-				}));
-				if (!r.published && !r.home && !r.away) walkovers();
-				clearButton();
-			};
+				return act(() => call('tdc_set_fixture', { p_fixture_id: f.fixture_id, p_advanced_entrant_id: x.key, p_advance_reason: 'walkover' }));
+			}))));
 		}
-		// Clear result, wherever it has something to do, with the live draw's question
-		function clearButton() {
-			if (!clearable(mk)) return;
-			const firstRound = f.round === 1 || f.bracket === 'group';
-			actions.append(actButton('btn-danger', 'Clear result', () => {
+		openGo();
+		// The card's buttons, always there, each greyed while it cannot act;
+		// Clear result with the live draw's question
+		const firstRound = f.round === 1 || f.bracket === 'group';
+		const acts = node('div', 'mg-mc-acts');
+		acts.append(
+			actCard('start', 'Start match', () => act(() => call('tdc_create_fixture_match', { p_fixture_id: f.fixture_id })), 'go'),
+			actCard('publish', 'Publish', () => act(() => call('tdc_approve_card', { p_match_id: r.match_id })), 'go'),
+			actCard('back', 'Send back', () => {
+				const why = prompt('What is wrong with it? The players will see this.');
+				if (why === null) return false;
+				if (!why.trim()) { TDC.status(cardEls.status, 'Sending a card back needs a reason.', ''); return false; }
+				return act(() => call('tdc_reject_card', { p_match_id: r.match_id, p_note: why.trim() }));
+			}),
+			actCard('frames', 'Use the frames', () => {
+				if (!confirm('Take your score off ' + m.title + '? The match then counts its frames as they were played.')) return false;
+				return act(() => call('tdc_clear_match_override', { p_match_id: r.match_id }));
+			}),
+			actCard('clear', 'Clear result', () => {
 				if (!confirm('Clear the result of ' + m.title + '? Its players stay in it' + (firstRound ? '' : ' and the matches before it keep their results') +
 					'. Whoever it put through comes out of later rounds, and any match started there is deleted.')) return false;
 				// This match alone (p_back false: the function's own result cleared in place, nothing before it reopened)
 				return act(() => call('tdc_clear_fixture_result', { p_fixture_id: f.fixture_id, p_back: false }));
-			}));
+			}, 'danger'));
+		if (mine) page.append(acts);
+		// What each can do now, again after every draft (a score typed closes the walkovers and opens Publish)
+		function drawActions() {
+			if (typing) return;
+			const now = r && r.started, pub = !!(r && r.published), zero = !(r && (r.home || r.away));
+			const can = (k) => {
+				if (k === 'start') return both && !now && !award;
+				if (k === 'publish') return !!now && !pub && !award && (r.home !== r.away || (levelOk(m) && !!r.home));
+				if (k === 'back') return !!(r && r.needs_approval);
+				if (k === 'frames') return !!(r && r.overridden);
+				if (k === 'clear') return clearable(mk) && !award;
+				if (k.startsWith('wo:')) return award ? award === k.slice(3) : both && (!now || (!pub && zero));
+				return false;
+			};
+			paintActs(page, can, (k) => k.startsWith('wo:') && award === k.slice(3));
 		}
-		if (typeof drawActions === 'function') drawActions();
-		if (!(r && r.started) && !(r && r.award)) clearButton();   // a result here with no match being played and no walkover
-		if (mine && (actions.childNodes.length || (r && r.started))) page.append(actions);
+		drawActions();
 		// Its table (UV, 4 Dec), kept at once: where it stands in words, then
 		// Auto, No table and each table in use (tdc_set_fixture_table)
 		if (tablesOf().length || tableSet()[mk] !== undefined) {
@@ -5394,13 +5568,13 @@
 			}
 			page.append(tbl);
 		}
-		// The match's win condition, a screen of its own
-		const rule = node('button', 'mg-entry mg-entry-settings');
+		// The match's win condition, a screen of its own, at the top of the card (UV, 9 Dec: "Move win condition to top of the match pop-up card")
+		const rule = node('button', 'mg-entry mg-entry-settings is-top');
 		rule.type = 'button';
 		rule.dataset.noDots = '';
 		rule.append(node('span', 'person-name', 'Win condition'), node('span', 'person-sub', ruleSaid(matchRule(m.rk, m.i))));
 		rule.addEventListener('click', () => turnCard('Win condition', rulePage(mk), 1));
-		if (mine || SIGNED_IN) page.append(rule);   // a match's own rule is read by somebody signed in
+		if (mine || SIGNED_IN) page.prepend(rule);   // a match's own rule is read by somebody signed in
 		return page;
 	}
 	// A match's win condition on its own screen: the controls, Reset to default
@@ -7734,69 +7908,38 @@
 		const line = (t, cls) => page.append(node('p', 'mg-mc-line' + (cls ? ' ' + cls : ''), t));
 		const again = () => { if (SRC.get(mk) && FIX.get(mk) && FIX.get(mk).fixture_id === f.fixture_id) TDCCard.swap(leagueMatchPage(mk)); else TDC.cardClose(cardDlg); };
 		const act = (run) => write(cardEls.status, run).then((ok) => { if (ok) again(); return ok; });
-		const actions = node('div', 'mg-run-actions');
 		const settled = settledResult(r);
 		const own = !locked();   // whoever runs it; anybody else sees the same card locked, without the buttons that act (matchPage)
-		if (settled) page.append(matchSummary(mk, sd, r, names));
-		if (f && f.match_id) {
-			const go = node('button', 'btn btn-secondary mg-mc-open' + (settled ? ' is-done' : r && r.started ? ' is-live' : ''), singles ? 'Open the match page' : 'Open the scorecard');
-			go.type = 'button';
-			go.dataset.noDots = '';
-			go.addEventListener('click', () => { location.href = (singles ? '/match/?id=' : '/match/?m=') + encodeURIComponent(f.match_id); });
-			page.append(go);
-		}
+		const started = !!(r && r.started), award = r && r.award ? r.award : null;
+		const openGo = () => { if (f && f.match_id) page.append(openMatchButton(f.match_id, settled, started, singles ? 'Open the match page' : 'Open the scorecard', singles ? '/match/?id=' : '/match/?m=')); };
 		if (!f) {
-			if (!settled) line(both ? names[0] + ' v ' + names[1] + (r && r.started ? ': ' + r.home + '–' + r.away + (r.published ? '' : ', being played') : '') : names[0] + ' has a bye.', 'is-muted');
+			if (!both) line(names[0] + ' has a bye.', 'is-muted');
+			else if (!singles) line(names[0] + ' v ' + names[1] + (started ? ': ' + r.home + '–' + r.away + (r.published ? '' : ', being played') : ''), 'is-muted');
+			else page.append(scoresCard({ m, sd, r, names, lag: lagIn(r, sd, names, act, false), waiting: !started && !award }).el);
+			openGo();
 			return page;
 		}
-		if (settled) page.append(node('p', 'mg-add-head mg-mc-td', 'Director'));
-		// A walkover: the match made if it is not, then a director's published
-		// score at its win condition to nothing, kept as a walkover
-		const walkovers = () => { if (singles) sd.forEach((x, k) => actions.append(actButton('btn-secondary', 'W/O to ' + names[k], () => act(async () => {
-			const id = f.match_id || await call('tdc_create_league_match', { p_fixture_id: f.fixture_id });
-			const n = walkoverFrames(matchRule(m.rk, m.i));
-			await call('tdc_set_match_override', { p_match_id: id, p_home_score: k ? 0 : n, p_away_score: k ? n : 0, p_reason: WALKOVER, p_mode: 'final' });
-		})))); };
 		// The score taken off and the match back to just started (tdc_reset_league_match keeps a record of what it cleared)
 		const clear = async () => {
 			if (f.overridden) await call('tdc_clear_match_override', { p_match_id: f.match_id });
 			await call('tdc_reset_league_match', { p_fixture_id: f.fixture_id });
 		};
-		// Off the schedule: a fixture with no match (tdc_remove_league_fixture)
-		const remove = () => actions.append(actButton('btn-danger', 'Remove from the schedule', () => {
-			if (!confirm('Remove ' + (both ? names[0] + ' v ' + names[1] : names[0] + '’s bye') + ' from the schedule?')) return false;
-			return write(cardEls.status, () => call('tdc_remove_league_fixture', { p_fixture_id: f.fixture_id })).then((ok) => { if (ok) TDC.cardClose(cardDlg); });
-		}));
-		if (!both) {
-			line(names[0] + ' has a bye.', 'is-muted');
-			remove();
-		} else if (r && r.award) {
-			actions.append(actButton('btn-danger', 'Undo the walkover', () => {
-				if (!confirm('Undo the walkover in ' + names[0] + ' v ' + names[1] + '? The match goes back to just started.')) return false;
-				return act(clear);
-			}));
-		} else if (!r || !r.started) {
-			line(names[0] + ' v ' + names[1]);
-			actions.append(actButton('btn-primary', 'Start match', () => act(() => call('tdc_create_league_match', { p_fixture_id: f.fixture_id }))));
-			walkovers();
-			remove();
-		} else if (!singles) {
-			line(names[0] + ' v ' + names[1] + ': ' + r.home + '–' + r.away + '. A team night is scored on its scorecard.', 'is-muted');
-		} else {
-			const scores = div('');
-			scores.className = 'mg-mc-scores';
+		let typing = false, sc = null;
+		if (!both) line(names[0] + ' has a bye.', 'is-muted');
+		else if (!singles) line(names[0] + ' v ' + names[1] + (started ? ': ' + r.home + '–' + r.away + '. A team night is scored on its scorecard.' : ''), started ? 'is-muted' : '');
+		else {
 			// Each score kept as a draft a moment after it is typed, as a tournament's
 			// The dots on the square tapped or dragged to, or the number box typed
 			// into, from the moment it is touched until its draft is back (UV, 9 Dec;
 			// scoreSpot)
-			let timer = null, typing = false, waiting = null;
+			let timer = null, waiting = null;
 			const scoreAt = scoreDots(cardEls.status);
 			const saveScore = (home, away, side) => {
 				clearTimeout(timer);
 				if (![home, away].every((v) => Number.isInteger(v) && v >= 0 && v <= FRAMES_MAX)) { TDC.status(cardEls.status, 'A score is a whole number from 0 to ' + FRAMES_MAX + '.', ''); if (waiting) { waiting.done(); waiting = null; } return; }
 				if (!waiting) { let done; waiting = { p: new Promise((res) => { done = res; }), done: (v) => done(v) }; }
 				const w = waiting;
-				scoreAt(scoreSpot(squares.el.querySelectorAll('.mg-sq-pick')[side]), w.p);
+				scoreAt(scoreSpot(sc.squares.el.querySelectorAll('.mg-sq-pick')[side]), w.p);
 				timer = setTimeout(() => {
 					waiting = null;
 					typing = true;
@@ -7809,40 +7952,70 @@
 					}));
 				}, 600);
 			};
-			let shownPublished = !!r.published;
-			const squares = TDCSquares.scores({
-				rule: scoreRule(matchRule(m.rk, m.i)), sides: [{ name: names[0], value: r.home }, { name: names[1], value: r.away }], published: shownPublished,
-				ids: ['mg-mc-home', 'mg-mc-away'], say: (words) => TDC.status(cardEls.status, words || '', ''),
-				onChange: (values, side) => {
-					if (shownPublished) { shownPublished = false; squares.set({ published: false }); }
-					saveScore(values[0], values[1], side);
-				}
-			});
-			scores.append(squares.el);
-			page.append(scores);
+			let shownPublished = !!(r && r.published);
 			// The lag, on the match's own settings, as a tournament's (lagPart)
-			if (!r.published) page.append(lagPart(r, sd, names, act, cardEls.status));
-			// A level score publishes where the league allows a draw, or the win condition is one that can end level
-			const levelOk = () => !!event.draws_allowed || !!LEVEL[matchRule(m.rk, m.i).win_type];
-			var drawActions = () => {
-				if (typing) return;
-				actions.replaceChildren();
-				// Publish: the score as it stands kept as final (the match finished with it)
-				if (!r.published && (r.home !== r.away || (levelOk() && r.home))) actions.append(actButton('btn-primary', 'Publish', () => act(() =>
-					call('tdc_set_match_override', { p_match_id: r.match_id, p_home_score: r.home, p_away_score: r.away, p_reason: 'Entered on the draw', p_mode: 'final' }))));
-				if (r.overridden) actions.append(actButton('btn-secondary', 'Use the frames', () => {
-					if (!confirm('Take your score off ' + names[0] + ' v ' + names[1] + '? The match then counts its frames as they were played.')) return false;
-					return act(() => call('tdc_clear_match_override', { p_match_id: r.match_id }));
-				}));
-				if (!r.published && !r.home && !r.away) walkovers();
-				actions.append(actButton('btn-danger', 'Clear result', () => {
-					if (!confirm('Clear ' + names[0] + ' v ' + names[1] + '? Your score comes off, every frame played in it is deleted, and the match goes back to just started.')) return false;
+			sc = scoresCard({ m, sd, r, names, waiting: !started && !award,
+				lag: lagIn(r, sd, names, act, own && !!(r && r.match_id) && !r.published && !award),
+				onChange: (values, side) => {
+					if (shownPublished) { shownPublished = false; sc.squares.set({ published: false }); }
+					saveScore(values[0], values[1], side);
+				} });
+			page.append(sc.el);
+			// A walkover: the match made if it is not, then a director's published
+			// score at its win condition to nothing, kept as a walkover; the one
+			// given, tapped again, undone (the match back to just started)
+			if (own) page.append(hangRow(sd.map((x, k) => actCard('wo:' + (k ? 'away' : 'home'), 'W/O to ' + names[k], () => {
+				if (award === (k ? 'away' : 'home')) {
+					if (!confirm('Undo the walkover in ' + names[0] + ' v ' + names[1] + '? The match goes back to just started.')) return false;
 					return act(clear);
-				}));
-			};
-			drawActions();
+				}
+				return act(async () => {
+					const id = f.match_id || await call('tdc_create_league_match', { p_fixture_id: f.fixture_id });
+					const n = walkoverFrames(matchRule(m.rk, m.i));
+					await call('tdc_set_match_override', { p_match_id: id, p_home_score: k ? 0 : n, p_away_score: k ? n : 0, p_reason: WALKOVER, p_mode: 'final' });
+				});
+			}))));
 		}
-		if (own && actions.childNodes.length) page.append(actions);
+		openGo();
+		// A level score publishes where the league allows a draw, or the win condition is one that can end level
+		const levelOk = () => !!event.draws_allowed || !!LEVEL[matchRule(m.rk, m.i).win_type];
+		// The card's buttons, always there, each greyed while it cannot act
+		const acts = node('div', 'mg-mc-acts');
+		acts.append(actCard('start', 'Start match', () => act(() => call('tdc_create_league_match', { p_fixture_id: f.fixture_id })), 'go'));
+		if (singles) acts.append(
+			// Publish: the score as it stands kept as final (the match finished with it)
+			actCard('publish', 'Publish', () => act(() =>
+				call('tdc_set_match_override', { p_match_id: r.match_id, p_home_score: r.home, p_away_score: r.away, p_reason: 'Entered on the draw', p_mode: 'final' })), 'go'),
+			actCard('frames', 'Use the frames', () => {
+				if (!confirm('Take your score off ' + names[0] + ' v ' + names[1] + '? The match then counts its frames as they were played.')) return false;
+				return act(() => call('tdc_clear_match_override', { p_match_id: r.match_id }));
+			}),
+			actCard('clear', 'Clear result', () => {
+				if (!confirm('Clear ' + names[0] + ' v ' + names[1] + '? Your score comes off, every frame played in it is deleted, and the match goes back to just started.')) return false;
+				return act(clear);
+			}, 'danger'));
+		// Off the schedule: a fixture with no match (tdc_remove_league_fixture)
+		acts.append(actCard('remove', 'Remove from the schedule', () => {
+			if (!confirm('Remove ' + (both ? names[0] + ' v ' + names[1] : names[0] + '’s bye') + ' from the schedule?')) return false;
+			return write(cardEls.status, () => call('tdc_remove_league_fixture', { p_fixture_id: f.fixture_id })).then((ok) => { if (ok) TDC.cardClose(cardDlg); });
+		}, 'danger'));
+		if (own) page.append(acts);
+		// What each can do now, again after every draft
+		function drawActions() {
+			if (typing) return;
+			const now = r && r.started, pub = !!(r && r.published), zero = !(r && (r.home || r.away));
+			const can = (k) => {
+				if (k === 'start') return both && !now && !award;
+				if (k === 'publish') return !!now && !pub && !award && (r.home !== r.away || (levelOk() && !!r.home));
+				if (k === 'frames') return !!now && !award && !!(r && r.overridden);
+				if (k === 'clear') return !!now && !award;
+				if (k === 'remove') return !both || (!now && !award);
+				if (k.startsWith('wo:')) return award ? award === k.slice(3) : both && (!now || (!pub && zero));
+				return false;
+			};
+			paintActs(page, can, (k) => k.startsWith('wo:') && award === k.slice(3));
+		}
+		drawActions();
 		// Its table, kept at once: No table, or one of the tables in use
 		const mine = Array.isArray(f.table_numbers) ? f.table_numbers : [];
 		if (both && (tablesOf().length || mine.length)) {
@@ -7869,12 +8042,12 @@
 		}
 		// A made singles match's own win condition (a match not made yet plays its night's: the night's card)
 		if (singles && f.match_id && !(r && r.award) && (own || SIGNED_IN)) {
-			const rule = node('button', 'mg-entry mg-entry-settings');
+			const rule = node('button', 'mg-entry mg-entry-settings is-top');
 			rule.type = 'button';
 			rule.dataset.noDots = '';
 			rule.append(node('span', 'person-name', 'Win condition'), node('span', 'person-sub', ruleSaid(matchRule(m.rk, m.i))));
 			rule.addEventListener('click', () => turnCard('Win condition', rulePage(mk), 1));
-			page.append(rule);
+			page.prepend(rule);   // at the top, as a tournament match's (UV, 9 Dec)
 		}
 		return page;
 	}
