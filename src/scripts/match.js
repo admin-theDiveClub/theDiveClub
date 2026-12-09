@@ -99,7 +99,7 @@
 		timeBody: el('time-body'),
 		undoRow: el('undo-row'), undoSlide: el('undo-slide'),
 		newPanels: el('mv-new-panels'), newScroll: el('mv-new-scroll'), newMore: el('mv-new-more'),
-		statsPanel: el('stats-panel'), playerStats: el('player-stats'), matchStats: el('match-stats'),
+		statsPanel: el('stats-panel'), timePanel: el('time-panel'), playerStats: el('player-stats'), matchStats: el('match-stats'),
 		banner: el('mv-banner'), bannerName: el('mv-banner-name'), bannerRound: el('mv-banner-round'),
 		notice: el('match-notice'),
 		cardPanel: el('card-panel'), cardBody: el('card-body'),
@@ -1796,7 +1796,7 @@
 		&& (ev === 'golden_break' ? !draft.break_outcome || draft.break_outcome === 'in' : !resultDisabled(ev));
 	// A score needs no lag (UV, 9 Dec: "player should be able to enter scores
 	// without lag"): the frame is kept with who broke not known
-	const newScoreOn = () => canEdit && !matchOver();
+	const newScoreOn = () => canEdit && !matchOver() && !settled();
 	const NEW_SPECIALS = ['break_and_finish', 'golden_break', 'reverse_break_and_finish'];
 	let newWires = [];   // [{ from, to, on }] for drawNewWires
 
@@ -1962,7 +1962,12 @@
 		const bed = div('mv-new-bed');
 		newWires = [];
 		const parts = [top];
-		if (r.track_breaks) {
+		// Once settled the page is the result (UV, 9 Dec: "Just remove the
+		// controls but keep everything else"): the Final line over the players,
+		// no tree
+		const final = settled();
+		if (final) parts.unshift(newFinalLine());
+		if (r.track_breaks && !final) {
 			const tree = div('mv-new-tree');
 			// The lag card: "Lag" until somebody is down as breaking, then "Break"
 			// (UV, 9 Dec). Before, its switch answers the lag; after, a tap on the
@@ -2438,7 +2443,7 @@
 	// during the walk-through's undo step though nothing is played yet
 	function undoRowHidden() {
 		const tourUndo = !!tour && !!tour.steps[tour.i] && !!tour.steps[tour.i].undo;
-		return (MATCH.frames.length === 0 || !canEdit) && !tourUndo;
+		return (MATCH.frames.length === 0 || !canEdit || settled()) && !tourUndo;
 	}
 
 	function renderHistory() {
@@ -2454,8 +2459,8 @@
 		// More, last in the table: a button as the table's others, opening the
 		// card the old stage's More opened, for everybody (it shows each their
 		// own: a watcher what is set, nothing pressable)
-		const more = mbtn('More', '', {});
-		more.addEventListener('click', () => showMore());
+		const more = mbtn(settled() ? 'Details' : 'More', '', {});
+		more.addEventListener('click', () => (settled() ? openDetails() : showMore()));
 		els.newMore.replaceChildren(more);
 	}
 
@@ -2623,7 +2628,7 @@
 		frameCardNo = f.no;
 		frameCardAsk = null;
 		TDCCard.area = AREA;
-		TDCCard.open('Frame ' + f.no, frameCardBody(f), null);
+		TDCCard.open('Frame ' + f.no, frameCard(f), null);
 		if (!frameCardWatched) {
 			frameCardWatched = true;
 			TDCCard.dlg.addEventListener('close', () => { frameCardNo = null; frameCardAsk = null; });
@@ -2644,7 +2649,18 @@
 		if (!frameCardUp()) { frameCardNo = null; frameCardAsk = null; return; }
 		const f = frameByNo(frameCardNo);
 		if (!f) { TDCCard.close(); return; }
-		TDCCard.swap(frameCardBody(f));
+		TDCCard.swap(frameCard(f));
+	}
+	// Once settled, the full card, locked (UV, 9 Dec: "Clicking a frame in
+	// match history will bring up the full pop-up but locked"): nothing on it
+	// takes a tap; what was chosen keeps its colour
+	function frameCard(f) {
+		const body = frameCardBody(f);
+		if (!settled()) return body;
+		body.classList.add('is-locked');
+		body.querySelectorAll('button, input, select').forEach((b) => { b.disabled = true; });
+		body.append(div('card-note mv-frame-locked', 'This result is settled, so its frames are shown, not changed.'));
+		return body;
 	}
 	// A side's picture for its ring: the player's, or a pair's two
 	function framePic(side) {
@@ -4804,7 +4820,10 @@
 			if (!s) { box.replaceChildren(); return; }
 			// Both filled green (UV, 9 Dec: "We should be using green for the player stars")
 			const { svg } = TDCStar.draw('Star for ' + player(box.dataset.id).display_name, [{ counts: s.counts, adjusted: true, cls: '' }], STAR_SET, STAR_SPOKES, { bare: true });
-			box.replaceChildren(svg, div('mv-new-star-rating', s.now.toFixed(2)));
+			// How this match moved the rating, under the star (UV, 9 Dec: "include
+			// the updates by the player stars"), once it counts
+			const change = ratingChange(box.dataset.id, true);
+			box.replaceChildren(svg, div('mv-new-star-rating', s.now.toFixed(2)), ...(change ? [change] : []));
 		});
 	}
 
@@ -4885,23 +4904,43 @@
 	}
 	els.heroStage.addEventListener('tdc-hero-bed', (e) => { rvBed = e.detail; placeResult(); });
 
+	let finalOpened = false;
+	// The Final line over the players once settled: "Final" (and counts for
+	// ranking), who beat whom, the day and where (the finished view's, 28 Nov)
+	function newFinalLine() {
+		const home = scoreOf('home'), away = scoreOf('away');
+		const winner = home === away ? null : (home > away ? 'home' : 'away');
+		const box = div('mv-new-final');
+		const line = winner ? MATCH[winner].name + ' beat ' + MATCH[otherSide(winner)].name : MATCH.home.name + ' and ' + MATCH.away.name + ' drew';
+		const where = div('mv-new-final-where');
+		const lastEnd = MATCH.frames.reduce((t, f) => (f.ended_at && f.ended_at > t ? f.ended_at : t), 0);
+		const when = lastEnd || (MATCH.scheduled_at ? new Date(MATCH.scheduled_at) : null);
+		if (when) where.append(new Date(when).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }));
+		if (MATCH.venues.length) { if (when) where.append(' · '); where.append(TDC.venueTags(MATCH.venues)); }
+		box.append(div('mv-new-final-label', MATCH.sanctioned ? 'Final · counts for ranking' : 'Final'),
+			div('mv-new-final-line', line + (MATCH.entered ? ' · score entered by the director' : '')), where);
+		return box;
+	}
 	function renderResult() {
 		const show = settled();
-		const was = !els.resultView.hidden;
-		els.resultView.hidden = !show;
-		els.matchPage.hidden = show;
+		// The post-match page is the new stage without its controls (UV, 9 Dec;
+		// Claude's recommendations taken: the Final line and Details kept, the
+		// frame-by-frame tables left to the history block, the scores shown but
+		// not pressed). The old finished view (#result-view) is hidden, not
+		// removed, as the old stage is; its scorecard card is moved into the table
+		els.resultView.hidden = true;
+		els.matchPage.hidden = false;
+		const stage = els.newScores.closest('.mv-new');
+		const turned = stage.classList.contains('is-final') !== show;
+		stage.classList.toggle('is-final', show);
 		if (show) endTour();
 		tourRow();
-		document.documentElement.classList.toggle('rv-on', show);
-		if (!show) {
-			// Back to the stage (a dispute): the stats go home
-			if (els.statsGrid.parentElement !== els.statsPanel) els.statsPanel.append(els.statsGrid);
-			return;
-		}
-		// The stats are the live page's, counted on every render: moved here
-		if (els.statsGrid.parentElement !== els.rvStats) els.rvStats.append(els.statsGrid);
-		rvBed = els.heroStage.heroBed || rvBed;
-		if (!was) requestAnimationFrame(placeResult);
+		// Settled or opened again (a dispute): the stage drawn again, with or
+		// without its controls
+		if (turned && MATCH && draft) { renderStage(); renderHistory(); }   // before the first draw, the first draw does it
+		if (!show) { finalOpened = false; return; }
+		// Timing and Stats open to start on the result ("expanded by default")
+		if (!finalOpened) { finalOpened = true; els.timePanel.open = true; els.statsPanel.open = true; }
 
 		const home = scoreOf('home');
 		const away = scoreOf('away');
@@ -5047,6 +5086,9 @@
 	function renderCard() {
 		if (!liveMatchId || !cardState) { els.cardPanel.hidden = true; return; }
 		els.cardPanel.hidden = false;
+		// Settled: the finished match's card (who agreed it, the answers, Share;
+		// renderResult fills it), in the table's Scorecard card
+		if (settled()) { if (els.rvCard.parentElement !== els.cardBody) els.cardBody.replaceChildren(els.rvCard); return; }
 
 		const state = cardState.state;
 		const mine = submittedByUs();   // doubles: or by my partner (20261119124608)

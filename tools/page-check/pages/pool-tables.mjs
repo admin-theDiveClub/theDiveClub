@@ -73,6 +73,8 @@ const wallpaper = stage.replace('\treturn old();\n', `
 	if (!took) return 'the balls did not take the colour set round the table';
 	return old();
 `);
+// One banner by its selector, where a page holds more than one (the match page: the team card's, hidden, and the stage's)
+const bannerAt = (sel) => banner.replace("$('[data-banner-table]')", '$(' + JSON.stringify(sel) + ')');
 const step = (name, body, extra) => Object.assign({ name, eval: '(async () => { ' + H + body + ' })()' }, extra || {});
 const at = (name, path, body, extra) => [{ name: 'open ' + name, goto: path, wait: 1800 }, step(name, body, Object.assign({ shot: true }, extra || {}))];
 
@@ -83,7 +85,7 @@ export default {
 	ready: '!!document.querySelector("#hero-stage .sport-icon")',
 	steps: (seed) => [
 		step('the home page', stage, { shot: true }),
-		...at('a finished match', '/match/?m=' + seed.match_done_id, stage),
+		...at('a finished match', '/match/?m=' + seed.match_done_id, bannerAt('#mv-new-scores')),   // the new stage's table since 9 Dec (the post-match page)
 		...at('a team night card', '/match/?m=' + seed.card_match_id, banner),
 		...at('a venue', '/venues/?v=' + seed.venue_plain_id, banner, { shot: 'full' }),
 		...at('a tournament poster', '/tournaments/poster/?t=' + seed.full_tournament_id, banner, { shot: 'full' }),

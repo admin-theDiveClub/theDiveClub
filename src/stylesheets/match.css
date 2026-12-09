@@ -1010,6 +1010,20 @@ body:has(#mv-banner:not([hidden])) .banner-wrap > .mv-new-table { height: calc(1
 .mv-new-panel > #live-graph { margin-bottom: var(--space-3); }
 .mv-new-panel .stats-grid { grid-template-columns: minmax(0, 1fr); }
 .mv-new-more { display: flex; }
+/* The result (settled): the scores shown at full strength though not pressed;
+   the Final line over the players; the frame card locked, what was chosen
+   keeping its colour; the finished view's scorecard card plain in the table's */
+.mv-new.is-final .mv-new-score:disabled { opacity: 1; cursor: default; }
+.mv-new-final { display: grid; justify-items: center; gap: var(--space-1); text-align: center; }
+.mv-new-final-label { font-size: 0.85rem; color: var(--text-muted); }
+.mv-new-final-line { font-weight: 600; }
+.mv-new-final-where { font-size: 0.85rem; color: var(--text-muted); }
+.mv-new-final-where:empty { display: none; }
+.mv-frame-card.is-locked button:disabled.is-on { opacity: 1; }
+.mv-frame-card.is-locked :is(button, input) { cursor: default; }
+.mv-frame-locked { margin-top: var(--space-4); text-align: center; }
+#card-body > .rv-card { margin: 0; padding-bottom: 0; border-bottom: 0; }
+.mv-new-star > .rv-change { margin-top: var(--space-1); text-align: center; }
 .mv-new-panel .player-stats .ps-side { overflow: hidden; line-height: 1.32; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── The info rings (UV, 3 Nov) ───────────────────────────────────
