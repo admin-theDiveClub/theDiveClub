@@ -174,7 +174,7 @@ Nothing here can be done by Claude.
 | 4ap | **Deploy, then set a lineup and look at a night with a reserve** (12 Nov) | † |
 | R1 | **Bringing Rivonia 8MTL onto the site: imported into production 11 Nov, for UV to look at** | † |
 | M3 | **Look at the battery measures on a phone** | † |
-| M4 | **Play a match on `/match/`'s new stage on the phone** (9 Dec; on `production`, not deployed) | The match card re-imagined on the pool table, wired: lag, break, special wins, scores (`docs/systems/matches.md`, "The new stage"). Untried here: the special wins (no live match in the local copy has them on) and a frame scored (the other session's seed). Still to decide: where More and the frame's settings go while the old stage is hidden. Check `match-new-stage` |
+| M4 | **Push `20261209112347`, then play a match on `/match/`'s new stage on the phone** (9 Dec; on `production`, not deployed) | The match card re-imagined on the pool table, wired: lag (None between the players), break (a tap on the chosen one clears it: refused with "nothing is not a break event" until the migration is pushed), special wins, scores (with no lag too); the history block (numbers, break words, times, scores; a tap opens the frame's card as connected cards), the stars over the pictures, Timing and Stats folded cards, the Scorecard last in the table, Delete match only on a social match, the table fitting the screen with its content scrolling inside, How to score's four new steps, the tournament banner as tall as the nav (`docs/systems/matches.md`, "The new stage"). Untried here: the special wins and a frame really scored (no live match in the local copy). Still to decide: where More and the frame's settings go while the old stage is hidden. Checks `match-new-stage`, `match-new-history`, `match-new-competition` |
 | M2 | **Play a match on `/match/` with the new stage, both ways up** | † |
 | 000000000000000000 | **Look at the profile menu** | † |
 | 00000000000000000 | **Deploy, then try the break event saved on the match** | † |
@@ -307,6 +307,7 @@ In the order it probably makes sense.
 | **`/match/`: the red undo slide and wider panels (28 Oct)** | † |
 | **`/match/` failed to start, fixed 26 Oct; the Match button's look is UV's call** | † |
 | **A player cannot start their own match** | † |
+| **The `match-singles` page check, for the new stage** (9 Dec) | It still presses the old frame card's chips and the frame history table's cells, both gone; it writes to the local copy, so it was not run while another session shared it. To rewrite against the history block and the frame card as connected cards |
 
 ---
 

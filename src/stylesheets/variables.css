@@ -205,7 +205,7 @@
   --livepill-height: 1.6rem;      /* the bar's live match pill: one line of 0.85rem words and a little room (UV, 18 Nov) */
   --tabbar-total: calc(var(--tabbar-height) + 2 * var(--space-2) + env(safe-area-inset-bottom, 0px));   /* with its padding and the home bar */
   --nav-logo-height: 46px;        /* the icon in the middle of the bar, and the loading screen's in the same spot */
-  --match-banner-height: 2.5rem;  /* the tournament banner under the nav on /match/ (UV, 5 Nov); the stage gives up this much */
+  --match-banner-height: var(--nav-height);  /* the tournament banner under the nav on /match/ (UV, 5 Nov), as tall as the nav bar (UV, 9 Dec: "the tournament banner at the top of the page should be the same height as the nav bar"); the stage gives up this much */
   /* The profile menu (nav.css; 31 Oct): slides in from the right, the
      whole screen under the bar on a phone */
   --account-width: 320px;         /* its width from a phone's width up */

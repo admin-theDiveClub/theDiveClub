@@ -196,11 +196,36 @@ extraScripts:
 	{% endcomment %}
 	<section class="mv-new" id="mv-new" aria-label="The match">
 		<div class="mg-mc-card mv-new-table" id="mv-new-scores" data-banner-table>
+			{% comment %}The table fits the screen and what is on it scrolls inside, under the cushions and balls (UV, 9 Dec: "let the table be set to fit in the screen and let content scroll inside"); renderNewStage fills it{% endcomment %}
+			<div class="mv-new-scroll" id="mv-new-scroll">
 			{% comment %}The history bars in the baulk area, centred in it, the baulk line the split (UV, 9 Dec: "remove the card around match history and let the bulk line be the split"; "Center contents inside the bulk line"); renderNewStage keeps it last{% endcomment %}
 			<div class="mv-new-hist" id="mv-new-history"></div>
 			{% comment %}Slide to undo the last frame, under the history bars (UV, 9 Dec: "Add the undo bar below the match history"; it was the first thing below the stage). A slide, not a tap, so a stray thumb cannot take a frame away; renderNewStage keeps it after the history bars{% endcomment %}
 			<div class="undo-row" id="undo-row" hidden>
 				<input type="range" id="undo-slide" min="0" max="100" data-control="slide" data-tone="error" data-label="Slide to undo the last frame">
+			</div>
+			{% comment %}Under the undo slide, in the table, each in a card of its own (UV, 9 Dec: "move the timing graph into the table along with the stats and timing ... Each section in it's own card"), folded to start, a small arrow in its top right corner ("add a small drop down arrow to the top right corner of the timing and stats cards and let them be collapsed by default"); the frame history table that was below the stage is gone ("remove the frame history table that is outside the main table"), the history block above taking its place. renderNewStage keeps these last.{% endcomment %}
+			<div class="mv-new-panels" id="mv-new-panels">
+				{% comment %}Timing and the score over time in one card, the graph above the timing (UV, 9 Dec: "combine timing and score over time ..."; then "let the timing graph sit above the timing stats"). Most of the timing only appears when a setting turns it on: an ordinary match just keeps frame and rack times, which the page records by itself. The graph (UV, 28 Nov): both players' frames won against the time since the first rack, redrawn with every frame.{% endcomment %}
+				<details class="mv-new-panel" id="time-panel">
+					<summary><h2>Timing</h2></summary>
+					<div class="score-graph" id="live-graph"></div>
+					<div id="time-body"></div>
+				</details>
+				{% comment %}Counted from the frames, never stored: each player's, then the match's. Moved into the finished match's Stats fold when it shows (match.js).{% endcomment %}
+				<details class="mv-new-panel" id="stats-panel" hidden>
+					<summary><h2>Stats</h2></summary>
+					<div class="stats-grid" id="stats-grid">
+						<table class="stats-table player-stats" id="player-stats"></table>
+						<table class="stats-table match-stats" id="match-stats"></table>
+					</div>
+				</details>
+				{% comment %}Where the scorecard stands: finished, waiting on the other player, agreed, published, or disputed, and its buttons (Submit, Delete match on a social match). Last in the table (UV, 9 Dec: "Move the buttons left at the end of the page into the table as well"; at the very end since 26 Oct), and never folded: it may need an answer (UV, 28 Nov).{% endcomment %}
+				<section class="mv-new-panel" id="card-panel" aria-label="Scorecard" hidden>
+					<h2>Scorecard</h2>
+					<div id="card-body"></div>
+				</section>
+			</div>
 			</div>
 		</div>
 	</section>
@@ -267,62 +292,6 @@ extraScripts:
 		<!-- Why no match is drawn (no id, a wrong id, signed out, not found).
 		     Hidden once one is. -->
 		<div class="match-notice" id="match-notice" hidden></div>
-
-		<!-- Frame history. Everything in the table can be corrected during the
-		     match, and the scoreboard follows, because the score is counted from
-		     these frames rather than stored. The one section open below the
-		     stage; the rest fold, closed on opening (UV, 28 Nov). -->
-		<section class="mv-section" id="history-panel" aria-label="Frame history">
-			<h2>
-				Frame history
-				{% comment %}Landscape only: the frames' widths even or by time, for this viewer (UV, 28 Nov: proportional, always filling the table).{% endcomment %}
-				<button type="button" class="link-toggle tl-widths" id="tl-widths"></button>
-			</h2>
-
-			{% comment %}Two tables from the same frames, swapped by CSS on orientation.{% endcomment %}
-			<div class="table-scroll history-box">
-				<table class="history-tall" id="history-tall"></table>
-				<div class="history-scroll">
-					<table class="history-wide" id="history-wide"></table>
-				</div>
-			</div>
-
-			<p class="muted history-legend" id="history-legend"></p>
-		</section>
-
-		<!-- The score over time (UV, 28 Nov): both players' frames won against
-		     the time since the first rack, redrawn with every frame. -->
-		<details class="set-group mv-fold" id="graph-fold">
-			<summary><h2>Score over time</h2></summary>
-			<div class="score-graph" id="live-graph"></div>
-		</details>
-
-		<!-- Counted from the frames, never stored: each player's, then the
-		     match's. Stacked in portrait, side by side in landscape. Moved into
-		     the finished match's Stats fold when it shows (match.js). -->
-		<details class="set-group mv-fold" id="stats-panel" hidden>
-			<summary><h2>Stats</h2></summary>
-			<div class="stats-grid" id="stats-grid">
-				<table class="stats-table player-stats" id="player-stats"></table>
-				<table class="stats-table match-stats" id="match-stats"></table>
-			</div>
-		</details>
-
-		<!-- Timing. Most of it only appears when a setting turns it on: an
-		     ordinary match just keeps frame and rack times, which the page
-		     records by itself. -->
-		<details class="set-group mv-fold" id="time-panel">
-			<summary><h2>Timing</h2></summary>
-			<div id="time-body"></div>
-		</details>
-
-		<!-- Where the scorecard stands: finished, waiting on the other player,
-		     agreed, published, or disputed. At the very end (UV, 26 Oct), and
-		     never folded: it may need an answer (UV, 28 Nov). -->
-		<section class="mv-section" id="card-panel" aria-label="Scorecard" hidden>
-			<h2>Scorecard</h2>
-			<div id="card-body"></div>
-		</section>
 
 	</div>
 

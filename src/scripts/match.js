@@ -98,8 +98,7 @@
 		stageStatus: el('stage-status'),
 		timeBody: el('time-body'),
 		undoRow: el('undo-row'), undoSlide: el('undo-slide'),
-		tallTable: el('history-tall'), wideTable: el('history-wide'), historyLegend: el('history-legend'),
-		wideScroll: document.querySelector('#history-panel .history-scroll'), tlWidths: el('tl-widths'),
+		newPanels: el('mv-new-panels'), newScroll: el('mv-new-scroll'),
 		statsPanel: el('stats-panel'), playerStats: el('player-stats'), matchStats: el('match-stats'),
 		banner: el('mv-banner'), bannerName: el('mv-banner-name'), bannerRound: el('mv-banner-round'),
 		notice: el('match-notice'),
@@ -1631,7 +1630,20 @@
 
 	function setOutcome(value) {
 		if (!canEdit) return;
-		if (!value || draft.break_outcome === value) return;
+		if (!value) return;
+		// The chosen one tapped again clears it (UV, 9 Dec: "clicking on a
+		// selected break event should clear the event"), saved as cleared
+		// (tdc_set_break_in_play takes null, 20261209112347)
+		if (draft.break_outcome === value) {
+			draft.break_outcome = null;
+			draft.remoteBreak = false;
+			TDC.status(els.stageStatus, '', '');
+			saveBreakInPlay();
+			renderStage();
+			renderTimePanel();
+			renderHistory();
+			return;
+		}
 		draft.break_outcome = value;
 		draft.remoteBreak = false;   // this phone's own now, if it was another's
 		// Entering a break event is what starts the frame and ends racking.
@@ -1782,9 +1794,62 @@
 	const newWinOn = (side, ev) => canEdit && !matchOver() && !!draft.break_side
 		&& resultsFor(side, draft.break_side).includes(ev)
 		&& (ev === 'golden_break' ? !draft.break_outcome || draft.break_outcome === 'in' : !resultDisabled(ev));
-	const newScoreOn = () => canEdit && !matchOver() && !resultDisabled('win');
+	// A score needs no lag (UV, 9 Dec: "player should be able to enter scores
+	// without lag"): the frame is kept with who broke not known
+	const newScoreOn = () => canEdit && !matchOver();
 	const NEW_SPECIALS = ['break_and_finish', 'golden_break', 'reverse_break_and_finish'];
 	let newWires = [];   // [{ from, to, on }] for drawNewWires
+
+	// The new stage's history block (renderNewStage): three columns of the same
+	// rows, the names, the frames (scrolling), the scores. The rows: the frame
+	// numbers, the top player's breaks, their squares, the times, the bottom
+	// player's squares, their breaks
+	function newHistoryBlock(rule, frames, lag, names, tracked) {
+		const slots = Math.max(newStageSlots(rule, frames), frames.length + (matchOver() ? 0 : 1));
+		const who = tracked ? newStageBreakers(frames, lag, slots) : [];
+		const block = div('mv-hb' + (tracked ? '' : ' is-plain'));
+		const cellOf = (cls, words) => { const c = div('mv-hb-c ' + cls); if (words != null && words !== '') c.textContent = String(words); return c; };
+		const names3 = div('mv-hb-side mv-hb-names');
+		names3.setAttribute('aria-hidden', 'true');
+		names3.append(cellOf('is-no'), cellOf('is-brk'), cellOf('is-name', names[0]), cellOf('is-time'), cellOf('is-name', names[1]), cellOf('is-brk'));
+		const scores3 = div('mv-hb-side mv-hb-scores');
+		scores3.setAttribute('aria-label', names[0] + ' ' + scoreOf('home') + ', ' + names[1] + ' ' + scoreOf('away'));
+		scores3.append(cellOf('is-no'), cellOf('is-brk'), cellOf('is-score', scoreOf('home')), cellOf('is-time'), cellOf('is-score', scoreOf('away')), cellOf('is-brk'));
+		const scroll = div('mv-hb-scroll');
+		const row = div('mv-hb-frames');
+		for (let i = 0; i < slots; i++) {
+			const f = frames[i] || null;
+			const col = document.createElement(f ? 'button' : 'div');
+			col.className = 'mv-hb-col' + (f ? '' : ' is-to-come');
+			const sq = (side) => {
+				const box = document.createElement('span');
+				box.className = 'mg-sq-box is-' + (f ? (f.status === 'complete' && f.winner_side === side ? 'in' : 'off') : 'free') + (who[i] === side ? ' is-broke' : '');
+				return cellOf('is-sq').appendChild(box).parentElement;
+			};
+			const brk = (side) => cellOf('is-brk', f && tracked && f.break_side === side && f.break_outcome ? BREAK_OUTCOME[f.break_outcome] : '');
+			const secs = f ? frameSecs(f) : null;
+			col.append(cellOf('is-no', i + 1), brk('home'), sq('home'), cellOf('is-time', secs !== null ? dur(secs) : ''), sq('away'), brk('away'));
+			if (f) {
+				col.type = 'button';
+				col.dataset.no = String(f.no);
+				col.dataset.noDots = '';
+				const won = f.status === 'abandoned' ? 'abandoned' : f.winner_side ? MATCH[f.winner_side].name + ' won' : '';
+				col.setAttribute('aria-label', 'Frame ' + f.no + (won ? ': ' + won : '') + '. Tap to change it');
+				col.addEventListener('click', () => openFrameCard(f.no));
+			} else col.setAttribute('aria-hidden', 'true');
+			row.append(col);
+		}
+		scroll.append(row);
+		block.append(names3, scroll, scores3);
+		// Kept at the latest frame: the one in play, or the last played
+		const latest = row.children[Math.min(frames.length, slots - 1)] || null;
+		requestAnimationFrame(() => {
+			if (!latest) return;
+			const over = latest.offsetLeft + latest.offsetWidth - scroll.clientWidth;
+			scroll.scrollLeft = Math.max(0, over + 4);
+		});
+		return block;
+	}
 
 	function renderNewStage() {
 		if (!MATCH) return;
@@ -1797,29 +1862,19 @@
 		const over = !!matchOver(), won = over ? matchWinner() : null;
 		const breaker = r.track_breaks ? draft.break_side || null : null;
 
-		// The history bars, in the baulk area: a row a player, the name beside
-		// it, a square a frame in order, won green, lost grey, then the frames
-		// still to come; a yellow line round a frame that player broke or will break
-		const slots = newStageSlots(rule, frames);
-		const who = r.track_breaks ? newStageBreakers(frames, lag, slots) : [];
-		const box = div('mg-mc-history');
-		const empty = Array(Math.max(0, slots - frames.length)).fill('free');
-		['home', 'away'].forEach((side, k) => {
-			const wonN = frames.filter((fr) => fr.winner_side === side).length;
-			const bar = TDCSquares.meter({ squares: frames.map((fr) => (fr.winner_side === side ? 'in' : 'off')).concat(empty), marks: who.map((x) => x === side),
-				said: names[k] + ': ' + wonN + ' of ' + frames.length + (frames.length === 1 ? ' frame' : ' frames') + (empty.length ? ', ' + slots + ' at most' : '') });
-			bar.classList.add('is-start', 'is-fit');
-			bar.style.setProperty('--n', String(Math.max(1, slots)));
-			const line = div('mg-mc-hrow');
-			const name = document.createElement('span');
-			name.className = 'mg-mc-hname';
-			name.textContent = names[k];
-			name.setAttribute('aria-hidden', 'true');
-			line.append(name, bar);
-			box.append(line);
-		});
-		els.newHistory.hidden = !slots;
-		els.newHistory.replaceChildren(box);
+		// The history bars, in the baulk area: a row a player, a square a frame
+		// in order, won green, lost grey, then the frames still to come; a
+		// yellow line round a frame that player broke or will break. Over each
+		// frame its number; above the top row and below the bottom one what that
+		// player's break did, where it was recorded; between the rows how long
+		// the frame took, small; each player's frames won at the end (UV, 9 Dec).
+		// The names and scores stay put and the frames scroll sideways when they
+		// do not fit, kept at the latest ("scroll sideways with frozen names and
+		// score"). A tap on a played frame opens its card (openFrameCard)
+		els.newHistory.hidden = false;
+		els.newHistory.replaceChildren(newHistoryBlock(rule, frames, lag, names, r.track_breaks));
+		// Who broke or will break each frame, for the score squares' yellow line
+		const who = r.track_breaks ? newStageBreakers(frames, lag, newStageSlots(rule, frames)) : [];
 
 		// At the top of the table: each player's picture and name, the cross for
 		// the 8-ball between them (UV, 9 Dec: "Move players names and pics to top of the table")
@@ -1832,16 +1887,23 @@
 			w.append(newStageFace(side), div('mv-new-name', names[k]));
 			const ids = MATCH[side].players;
 			const p = ids.length === 1 ? player(ids[0]) : null;
-			if (p && p.full_name && p.full_name !== p.display_name) {
-				const full = div('mv-new-full');
-				full.append(TDC.fullName(p.full_name, p.surname));
-				w.append(full);
-			}
+			// The full name's row always there, empty where it says nothing more,
+			// so both sides keep the same rows (match.css, .mv-new-who)
+			const full = div('mv-new-full');
+			if (p && p.full_name && p.full_name !== p.display_name) full.append(TDC.fullName(p.full_name, p.surname));
+			w.append(full);
+			// Over their picture the player's star, as wide as their column
+			// allows, its rating in the middle (UV, 9 Dec: "move the players'
+			// stars to above their pics"); filled once the counts are read
+			// (loadStars, paintNewStars), signed in only, one player a side
+			if (p) { const star = div('mv-new-star'); star.dataset.id = ids[0]; w.prepend(star); }
 			return w;
 		};
 		const cross = div('mv-new-cross');
 		cross.setAttribute('aria-hidden', 'true');
 		top.append(whoOf('home', 0), cross, whoOf('away', 1));
+		paintNewStars(top);
+		loadStars();
 
 		// The score row: the competition card's squares, upright down each side,
 		// not pressable; in place of its number boxes, each score a button filled
@@ -1998,7 +2060,7 @@
 		bed.append(wires, ...parts, squares.el);
 		const baulk = div('mv-new-baulk');
 		baulk.setAttribute('aria-hidden', 'true');
-		els.newScores.replaceChildren(bed, baulk, els.newHistory, els.undoRow);
+		els.newScroll.replaceChildren(bed, baulk, els.newHistory, els.undoRow, els.newPanels);
 		requestAnimationFrame(drawNewWires);
 	}
 
@@ -2018,11 +2080,15 @@
 	// Measured from the cards as laid out, again when the table changes size.
 	function drawNewWires() {
 		const svg = els.newScores.querySelector('.mv-new-wires');
-		if (!svg) return;
+		if (svg) drawWires(svg, newWires);
+	}
+	// The same for any tree of cards (the frame's card too): list holds
+	// { from, to, on, yellow, edge, downAt, over }, measured against svg
+	function drawWires(svg, list) {
 		const box = svg.getBoundingClientRect();
 		if (!box.width) return;
 		svg.setAttribute('viewBox', '0 0 ' + box.width.toFixed(1) + ' ' + box.height.toFixed(1));
-		const paths = newWires.map((w) => {
+		const paths = list.map((w) => {
 			const a = w.from.getBoundingClientRect(), b = w.to.getBoundingClientRect();
 			const ey = b.top - box.top;
 			let d;
@@ -2046,9 +2112,11 @@
 			return '<path' + (w.on ? ' class="is-on' + (w.yellow ? ' is-yellow' : '') + '"' : '') + ' d="' + d + '"/>';
 		});
 		// The lit ones last, so a grey line never crosses over a green one
-		svg.innerHTML = paths.filter((p, i) => p && !newWires[i].on).join('') + paths.filter((p, i) => p && newWires[i].on).join('');
+		svg.innerHTML = paths.filter((p, i) => p && !list[i].on).join('') + paths.filter((p, i) => p && list[i].on).join('');
 	}
-	new ResizeObserver(() => requestAnimationFrame(drawNewWires)).observe(els.newScores);
+	const wiresWatch = new ResizeObserver(() => requestAnimationFrame(drawNewWires));
+	wiresWatch.observe(els.newScores);
+	wiresWatch.observe(els.newPanels);   // the table keeps its size now; what is in it moves (a fold opening)
 
 	// The lag card's pop-up (UV, 9 Dec: "clicking on the lag card after setting
 	// the lag winner should bring up a pop-up card to allow you to change the lag
@@ -2062,16 +2130,19 @@
 			if (!perFrame) return lagChoice(() => TDCCard.swap(body()));
 			const box = div('mv-more-lag');
 			box.append(div('mv-more-label', 'Breaks frame ' + (MATCH.frames.length + 1)));
+			// None between the players (UV, 9 Dec: "the lag pop-up should offer:
+			// None in between the players buttons"): nobody down as breaking yet
 			const row = div('mg-sizes');
-			for (const side of ['home', 'away']) {
+			for (const side of ['home', null, 'away']) {
+				const on = (draft.break_side || null) === side;
 				const btn = document.createElement('button');
 				btn.type = 'button';
-				btn.className = 'mg-size' + (draft.break_side === side ? ' is-on' : '');
-				btn.textContent = MATCH[side].name;
-				btn.setAttribute('aria-pressed', draft.break_side === side ? 'true' : 'false');
+				btn.className = 'mg-size' + (on ? ' is-on' : '');
+				btn.textContent = side ? MATCH[side].name : 'None';
+				btn.setAttribute('aria-pressed', on ? 'true' : 'false');
 				btn.disabled = !canEdit || !!matchOver();
 				btn.addEventListener('click', () => {
-					if (draft.break_side === side) return;
+					if ((draft.break_side || null) === side) return;
 					setBreakSide(side);
 					TDCCard.swap(body());
 				});
@@ -2307,193 +2378,6 @@
 		return c;
 	};
 
-	// Portrait: a row per frame. Each player's name over their Break and
-	// Frame columns, the frame number down the middle, home on the left (UV,
-	// 26 Oct). Rack time in yellow under the break, frame time in green under
-	// the win. The break columns go when breaks are not recorded.
-	function renderTallTable() {
-		const t = els.tallTable;
-		t.replaceChildren();
-		const play = inPlay();
-		if (!MATCH.frames.length && !play) return;
-		const breaks = MATCH.rules.track_breaks;
-		const span = breaks ? 2 : 1;
-
-		const thead = document.createElement('thead');
-		const names = tr();
-		names.append(spanning('th', MATCH.home.name, 'hn', span), cell('th', '#', 'col-no'),
-			spanning('th', MATCH.away.name, 'hn', span));
-		const heads = tr('sub-head');
-		if (breaks) heads.append(cell('th', 'Break'));
-		heads.append(cell('th', 'Frame'), cell('th', '', 'col-no'), cell('th', 'Frame'));
-		if (breaks) heads.append(cell('th', 'Break'));
-		thead.append(names, heads);
-		t.append(thead);
-
-		const breakCell = (f, side, editable) => {
-			const c = cell('td', undefined, 'hb' + (editable ? ' edit' : ''), editable ? { act: 'editbreak', no: f.no } : undefined);
-			const m = breakMark(f, side);
-			const rack = editable ? rackSecs(f) : f.rack;
-			if (m) {
-				c.append(m);
-				if (rack !== null && rack !== undefined) c.append(timeLine('t-rack', rack));
-			}
-			return c;
-		};
-		const frameCell = (f, side) => {
-			const c = cell('td', undefined, 'hw edit', { act: 'editside', no: f.no, side });
-			const m = winMark(f, side);
-			if (m) {
-				c.append(m);
-				if (f.winner_side === side && frameSecs(f) !== null) c.append(timeLine('t-frame', frameSecs(f)));
-			}
-			return c;
-		};
-
-		const body = document.createElement('tbody');
-		for (const f of MATCH.frames) {
-			const row = tr();
-			if (breaks) row.append(breakCell(f, 'home', true));
-			row.append(frameCell(f, 'home'), cell('td', f.no, 'col-no'), frameCell(f, 'away'));
-			if (breaks) row.append(breakCell(f, 'away', true));
-			body.append(row);
-		}
-		// The frame in play, lightly shaded: who is breaking, and their rack
-		// time once racking is done.
-		if (play) {
-			const row = tr('in-play');
-			if (breaks) row.append(breakCell(play, 'home', false));
-			row.append(cell('td', '', 'hw'), cell('td', play.no, 'col-no'), cell('td', '', 'hw'));
-			if (breaks) row.append(breakCell(play, 'away', false));
-			body.append(row);
-		}
-		t.append(body);
-
-		// Totals: frames won, large and green, with the time of the frames
-		// won under them; breaks taken in yellow, with their rack time.
-		const tfoot = document.createElement('tfoot');
-		const row = tr('totals');
-		const totBreak = (side) => {
-			const c = cell('td', undefined, 'hb');
-			const mine = MATCH.frames.filter((f) => f.break_side === side);
-			c.append(div('tot-breaks', mine.length));
-			const racks = timesOf(mine, rackSecs);
-			if (racks.length) c.append(timeLine('t-rack', sum(racks)));
-			return c;
-		};
-		const totWon = (side) => {
-			const c = cell('td', undefined, 'hw');
-			c.append(div('tot-won', framesWon(side)));
-			const played = timesOf(completed().filter((f) => f.winner_side === side), frameSecs);
-			if (played.length) c.append(timeLine('t-frame', sum(played)));
-			return c;
-		};
-		if (breaks) row.append(totBreak('home'));
-		row.append(totWon('home'), cell('td', '', 'col-no'), totWon('away'));
-		if (breaks) row.append(totBreak('away'));
-		tfoot.append(row);
-		t.append(tfoot);
-	}
-
-	// Landscape: frames across (headed 1, 2, 3 …), Total last. Each player's
-	// Break and Frame rows either side of a time row, the name down the side
-	// over its two rows. The frames' columns always fill the table (UV, 28 Nov):
-	// even, or each its share of the time (sizeWideCols()).
-	function renderWideTable() {
-		const t = els.wideTable;
-		t.replaceChildren();
-		const play = inPlay();
-		const frames = MATCH.frames;
-		if (!frames.length && !play) return;
-		const breaks = MATCH.rules.track_breaks;
-
-		// Each frame's share of the width: even, or as long as its rack and play
-		// took (a frame with no times counts as the average one). sizeWideCols()
-		// turns the shares into widths that fill the table.
-		const lens = frames.map((f) => (rackSecs(f) || 0) + (frameSecs(f) || 0));
-		const known = lens.filter(Boolean);
-		const byTime = widthsByTime() && known.length > 0;
-		const mean = known.length ? avgOf(known) : 1;
-		const cols = document.createElement('colgroup');
-		const col = (cls, share) => {
-			const c = document.createElement('col');
-			c.className = cls;
-			if (share) c.dataset.share = share;
-			return c;
-		};
-		cols.append(col('c-name'), col('c-label'));
-		for (const len of lens) cols.append(col('c-frame', byTime ? (len || mean) : 1));
-		if (play) cols.append(col('c-play'));
-		cols.append(col('c-total'));
-		t.append(cols);
-		t.classList.toggle('by-time', byTime);
-
-		const head = tr('row-head');
-		head.append(spanning('th', '', 'row-name', 2));
-		for (const f of frames) head.append(cell('th', f.no));
-		if (play) head.append(cell('th', play.no, 'in-play'));
-		head.append(cell('th', 'Total', 'col-total'));
-
-		const sideRows = (side, order) => {
-			const rows = [];
-			for (const kind of order) {
-				if (kind === 'break' && !breaks) continue;
-				const row = tr('row-' + kind);
-				row.append(cell('th', kind === 'break' ? 'Break' : 'Frame', 'row-label'));
-				for (const f of frames) {
-					if (kind === 'break') {
-						const c = cell('td', undefined, 'hb edit', { act: 'editcell', field: 'break_outcome', no: f.no });
-						const m = breakMark(f, side);
-						if (m) c.append(m);
-						row.append(c);
-					} else {
-						const c = cell('td', undefined, 'hw edit', { act: 'editside', no: f.no, side });
-						const m = winMark(f, side);
-						if (m) { m.dataset.no = f.no; c.append(m); }
-						row.append(c);
-					}
-				}
-				if (play) {
-					const c = cell('td', undefined, (kind === 'break' ? 'hb' : 'hw') + ' in-play');
-					const m = kind === 'break' ? breakMark(play, side) : null;
-					if (m) c.append(m);
-					row.append(c);
-				}
-				const tot = cell('td', undefined, 'col-total');
-				tot.append(kind === 'break'
-					? div('tot-breaks', frames.filter((f) => f.break_side === side).length)
-					: div('tot-won', framesWon(side)));
-				row.append(tot);
-				rows.push(row);
-			}
-			rows[0].prepend(spanning('th', MATCH[side].name, 'row-name', 0, rows.length));
-			return rows;
-		};
-
-		// Rack in yellow over frame in green.
-		const timeRow = tr('row-time');
-		timeRow.append(spanning('th', 'Time', 'row-name', 2));
-		for (const f of frames) {
-			const c = cell('td', undefined, 'ht');
-			if (rackSecs(f) !== null) c.append(timeLine('t-rack', rackSecs(f)));
-			if (frameSecs(f) !== null) c.append(timeLine('t-frame', frameSecs(f)));
-			timeRow.append(c);
-		}
-		if (play) {
-			const c = cell('td', undefined, 'ht in-play');
-			if (play.rack !== null) c.append(timeLine('t-rack', play.rack));
-			timeRow.append(c);
-		}
-		const total = cell('td', undefined, 'ht col-total');
-		const racks = timesOf(frames, rackSecs);
-		const played = timesOf(frames, frameSecs);
-		if (racks.length) total.append(timeLine('t-rack', sum(racks)));
-		if (played.length) total.append(timeLine('t-frame', sum(played)));
-		timeRow.append(total);
-
-		t.append(head, ...sideRows('home', ['break', 'frame']), timeRow, ...sideRows('away', ['frame', 'break']));
-	}
-
 	// ─── The frames' widths (UV, 28 Nov) ───
 	// Even, or by time: this viewer's choice, remembered in this browser when it
 	// can be. The grey line through the wins and the timeline switch were taken
@@ -2549,9 +2433,6 @@
 		});
 		table.style.width = Math.max(room, Math.floor(total)) + 'px';
 	}
-	function sizeWideCols() {
-		sizeTable(els.wideTable, els.wideScroll);
-	}
 
 	// Slide to undo shows with a frame to undo, to whoever can score, and
 	// during the walk-through's undo step though nothing is played yet
@@ -2566,13 +2447,8 @@
 		const n = MATCH.frames.length;
 		els.undoRow.hidden = undoRowHidden();
 		els.undoSlide.dataset.label = n ? `Slide to undo frame ${n}` : 'Slide to undo the last frame';
-		renderTallTable();
-		renderWideTable();
-		els.tlWidths.textContent = widthsByTime() ? 'Widths by time' : 'Widths even';
-		els.historyLegend.textContent = n
-			? 'Tap any cell to correct it; the score follows.'
-			: 'No frames played yet.';
-		sizeWideCols();
+		// The frame history table below the stage is gone (UV, 9 Dec); the new
+		// stage's history block is drawn with the stage
 		drawScoreGraph(els.liveGraph);
 		renderStats();
 	}
@@ -2812,57 +2688,144 @@
 			return body;
 		}
 
+		// Laid out as the stage's tree (UV, 9 Dec: "clicking on a specific frame
+		// should allow user to change properties of the frame (and this should be
+		// laid out in the new UI style with connected cards showing them what is
+		// possible)"): who broke on the break card, a line from its edge on the
+		// breaker's side to the break's card (what the break did), lines down to
+		// a card of special wins a side, then to a card a side for who won;
+		// Abandoned under them, and the way back to the break rule. What cannot be
+		// given is greyed; each card lit, and its line, where it can. Every tap is
+		// the same correction as before (edit: setCell), kept at once, the card
+		// drawn again from what the page holds
 		const tracked = !!MATCH.rules.track_breaks;
 		const done = f.status === 'complete';
+		const breaker = tracked ? f.break_side || null : null;
+		const shown = tracked ? NEW_SPECIALS.filter(shownByRules) : [];
 		const chipWords = (ev) => RESULT_SHORT[ev] || RESULT_EVENT[ev];
-		const part = TDCWinner.frame({
-			label: 'Frame ' + no,
-			sides: ['home', 'away'].map((side) => ({ key: side, name: MATCH[side].name, pic: framePic(side) })),
-			value: done ? f.winner_side : null,
-			special: done && f.result_event && f.result_event !== 'win' ? f.result_event : null,
-			words: RESULT_SHORT,
-			// Only the results that fit who broke are offered
-			specials: (side) => resultsFor(side, f.break_side).filter((ev) => ev !== 'win').map((ev) => ({ key: ev, words: chipWords(ev), said: RESULT_EVENT[ev] })),
-			extras: [{ key: 'abandoned', words: 'Abandoned', on: f.status === 'abandoned' }],
-			onExtra: () => edit('result', 'abandoned'),
-			said: (name) => name + ' won frame ' + no,
-			// A frame in the history has a winner or is abandoned, never neither:
-			// a second tap on the winner changes nothing (Claude's; new-ui.md §9.6)
-			clear: false,
-			onRefuse: () => TDC.status(TDCCard.els.status, 'Tap the other player to change who won, or Abandoned if nobody did.', ''),
-			lag: tracked ? {
-				value: f.break_side || null, clear: false, said: (name) => name + ' broke frame ' + no, key: 'history|' + no,
-				onChange: (side) => edit('break_side', side),
-				onRefuse: () => TDC.status(TDCCard.els.status, 'Slide the switch to the other player to change who broke.', '')
-			} : null,
-			onChange: (side, ev) => edit('result', side + ':' + (ev || 'win'))
+		// The stage's rules for this frame's break (resultsFor, resultDisabled),
+		// and a golden break needing no In (UV, 9 Dec)
+		const possible = (side, ev) => !!breaker && resultsFor(side, breaker).includes(ev)
+			&& (ev === 'golden_break' ? !f.break_outcome || f.break_outcome === 'in'
+				: ev === 'break_and_finish' ? f.break_outcome === 'in'
+					: ev === 'reverse_break_and_finish' ? !!f.break_outcome && f.break_outcome !== 'in' : true);
+		const tree = div('mv-frame-tree');
+		const svg = document.createElementNS(SVG_NS, 'svg');
+		svg.setAttribute('class', 'mg-break-lines mv-new-wires');
+		svg.setAttribute('aria-hidden', 'true');
+		tree.append(svg);
+		const list = [];
+		let outRow = null, lagWire = null;
+		if (tracked) {
+			// Who broke: the switch, set by hand here (the rule's answer until then)
+			const lagCard = div('mg-break mv-new-lagcard is-yellow' + (breaker ? ' is-on' : ''));
+			lagCard.innerHTML = '<p class="mv-new-lag-label">Break</p><div class="mg-mc-lag">'
+				+ '<select data-control="tri" data-icon="cue" data-tone="warning"></select></div>';
+			const sel = lagCard.querySelector('select');
+			sel.id = 'mv-frame-lag-' + no;
+			sel.setAttribute('aria-label', 'Who broke frame ' + no);
+			sel.append(new Option(MATCH.home.name + ' broke', 'home'), new Option('Not known', ''), new Option(MATCH.away.name + ' broke', 'away'));
+			sel.value = breaker || '';
+			sel.disabled = !canEdit;
+			sel.addEventListener('change', () => {
+				if (!sel.value) {
+					sel.value = breaker || '';
+					TDC.status(TDCCard.els.status, 'Slide the switch to the other player to change who broke.', '');
+					return;
+				}
+				if (sel.value !== breaker) edit('break_side', sel.value);
+			});
+			tree.append(lagCard);
+			// What the break did
+			outRow = div('mv-new-row mv-new-set mv-new-outcomes mv-frame-outcomes is-yellow' + (breaker ? ' is-on' : ''));
+			outRow.setAttribute('role', 'group');
+			outRow.setAttribute('aria-label', 'On the break');
+			for (const [v, words] of [...Object.entries(BREAK_OUTCOME), ['none', 'None']]) {
+				const on = v === 'none' ? f.break_outcome === null : f.break_outcome === v;
+				// The chosen one tapped again clears it, as None (UV, 9 Dec)
+				const btn = button('mg-break' + (on ? ' is-on' : ''), words, () => { if (!on) edit('break_outcome', v); else if (v !== 'none') edit('break_outcome', 'none'); });
+				btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+				btn.disabled = !canEdit;
+				outRow.append(btn);
+			}
+			tree.append(outRow);
+			lagWire = { from: lagCard, to: outRow, on: !!breaker, yellow: true, edge: breaker === 'away' ? 'right' : 'left' };
+			list.push(lagWire);
+		}
+		// The special wins the rules allow, a card a side
+		const groups = {};
+		if (shown.length) {
+			const row = div('mv-new-row mv-new-specials');
+			['home', 'away'].forEach((side) => {
+				const g = div('mv-new-group mv-new-set');
+				g.style.setProperty('--k', String(shown.length));
+				g.setAttribute('role', 'group');
+				g.setAttribute('aria-label', MATCH[side].name + ': special wins');
+				let open = false;
+				for (const ev of shown) {
+					const on = done && f.winner_side === side && f.result_event === ev;
+					const can = possible(side, ev);
+					open = open || can;
+					const btn = button('mg-break mv-new-special' + (on ? ' is-on' : ''), chipWords(ev), () => {
+						if (on || !possible(side, ev)) return;
+						if (ev === 'golden_break' && f.break_outcome !== 'in') edit('break_outcome', 'in');
+						edit('result', side + ':' + ev);
+					});
+					btn.setAttribute('aria-label', MATCH[side].name + ': ' + RESULT_EVENT[ev]);
+					btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+					btn.disabled = !canEdit || (!can && !on);
+					g.append(btn);
+				}
+				g.classList.toggle('is-on', open);
+				if (outRow) list.push({ from: outRow, to: g, on: open, over: true });
+				row.append(g);
+				groups[side] = g;
+			});
+			tree.append(row);
+		}
+		// Who won: a card a side, the winner's filled
+		const winners = div('mv-new-row mv-frame-winners');
+		const winCard = {};
+		['home', 'away'].forEach((side) => {
+			const won = done && f.winner_side === side;
+			const btn = button('mg-break mv-frame-win' + (won ? ' is-on' : ''), '', () => {
+				if (won) { TDC.status(TDCCard.els.status, 'Tap the other player to change who won, or Abandoned if nobody did.', ''); return; }
+				edit('result', side + ':win');
+			});
+			btn.append(newStageFace(side), div('mv-frame-win-name', MATCH[side].name));
+			btn.setAttribute('aria-label', MATCH[side].name + ' won frame ' + no);
+			btn.setAttribute('aria-pressed', won ? 'true' : 'false');
+			btn.disabled = !canEdit;
+			winners.append(btn);
+			winCard[side] = btn;
+			if (breaker) list.push({ from: groups[side] || outRow, to: btn, on: true, over: true });
 		});
-		body.append(part.el);
-		if (!tracked) { body.append(hint('Tap who won the frame.')); return body; }
-		body.append(hint('Tap who won the frame; the switch between them is who broke. Only the results that fit who broke are offered.'));
-
-		const label = (words) => { const p = document.createElement('p'); p.className = 'mg-mc-label'; p.textContent = words; return p; };
-		const chips = (said) => { const box = div('mg-chips mv-frame-chips'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', said); return box; };
-		const chip = (words, on, fn, off) => {
-			const b = button('mg-chip' + (on ? ' is-on' : ''), words, fn);
-			b.setAttribute('aria-pressed', on ? 'true' : 'false');
-			b.disabled = !!off;
-			return b;
-		};
-		// What happened on the break
-		const outcome = chips('On the break');
-		outcome.append(
-			...Object.entries(BREAK_OUTCOME).map(([v, words]) => chip(words, f.break_outcome === v, () => edit('break_outcome', v))),
-			chip('None', f.break_outcome === null, () => edit('break_outcome', 'none')));
-		body.append(label('On the break'), outcome, hint('Scratch is the cue ball pocketed. Foul is anything else.'));
-		// Who broke, set by hand or by the rule
-		const rule = chips('Who broke');
-		rule.append(chip('Back to the rule', false, () => edit('break_side', 'auto'), !f.break_side_manual));
-		body.append(label('Who broke'), rule, hint(f.break_side_manual
-			? 'Set by hand, so the break rule leaves it alone.'
-			: `Currently derived from "${BREAK_DETERMINATION[MATCH.rules.break_determination]}". Changing it here fixes it in place.`));
+		tree.append(winners);
+		if (lagWire && breaker) lagWire.downAt = groups[breaker] || winCard[breaker];
+		if (!breaker) list.length = 0;   // no line until who broke is known, as on the stage
+		body.append(tree);
+		// Abandoned, a card of its own under them
+		const ab = f.status === 'abandoned';
+		const abandon = button('mg-break mv-frame-abandon' + (ab ? ' is-on' : ''), 'Abandoned', () => { if (!ab) edit('result', 'abandoned'); });
+		abandon.setAttribute('aria-pressed', ab ? 'true' : 'false');
+		abandon.disabled = !canEdit;
+		body.append(abandon);
+		if (tracked) {
+			// Who broke, set by hand or by the rule
+			const back = button('mg-break mv-frame-back', 'Back to the rule', () => edit('break_side', 'auto'));
+			back.disabled = !canEdit || !f.break_side_manual;
+			body.append(back, hint(f.break_side_manual
+				? 'Who broke was set by hand, so the break rule leaves it alone.'
+				: `Who broke follows "${BREAK_DETERMINATION[MATCH.rules.break_determination]}". Changing it here fixes it in place.`));
+		}
+		// The lines, once the card is on the screen, again when it changes size
+		requestAnimationFrame(() => drawWires(svg, list));
+		if (frameWiresSeen) frameWiresSeen.disconnect();
+		frameWiresSeen = new ResizeObserver(() => requestAnimationFrame(() => drawWires(svg, list)));
+		frameWiresSeen.observe(tree);
 		return body;
 	}
+	let frameWiresSeen = null;
 
 	// Would this correction stop the frame's result from being possible?
 	//
@@ -3078,9 +3041,11 @@
 	// ─── How to score: the walk-through (UV, 2 Dec) ──────────────────
 	// The first time a player who can score opens a live match on this
 	// device, the screen dims round one thing at a time, its words beside
-	// it: the lag rings (only while the lag is asked), the scores, slide to
-	// undo (the page scrolls down to it, shown though no frame is played
-	// yet), then the stage again. A tap anywhere moves on and the last one
+	// it, on the new stage (UV, 9 Dec: "Select Lag Winner, Tap score to
+	// update, Slide to undo, Submit at the end"): the lag card (where breaks
+	// are recorded), the two scores, slide to undo (shown though no frame is
+	// played yet), then the Submit button (the Scorecard card, before a frame
+	// is played). The page scrolls to each. A tap anywhere moves on and the last one
 	// closes it; nothing under it can be pressed meanwhile. Remembered on
 	// the device (TOUR_KEY) as soon as it shows; "How to score" in the nav
 	// menu (nav.js, 'tdc-howto') shows it again while it could show.
@@ -3092,25 +3057,24 @@
 	const howtoRow = document.getElementById('nav-howto');
 	let tour = null;   // { steps, i, frame } while it is up
 
-	// Not while the stage is hidden (the new stage, 9 Dec): its steps point at the stage's controls
-	const tourPossible = () => !!MATCH && canEdit && !matchOver() && !els.matchPage.hidden && !els.stage.hidden;
+	const tourPossible = () => !!MATCH && canEdit && !matchOver() && !els.matchPage.hidden && !els.newScores.closest('[hidden]');
 	function tourRow() {
 		if (howtoRow) howtoRow.hidden = !tourPossible();
 	}
 
 	function tourSteps() {
 		const steps = [];
-		if (stageAsk === 'lag') {
+		const lag = () => els.newScores.querySelector('.mv-new-lagcard');
+		if (lag()) {
 			const schedule = MATCH.rules.break_determination === 'by_schedule';
-			steps.push({
-				q: schedule ? 'Tap the player who breaks first' : 'Tap the player who won the lag',
-				parts: () => [els.yellow, els.choices.home, els.choices.away], shape: () => els.yellow, view: els.stage
-			});
+			steps.push({ q: schedule ? 'Select who breaks first' : 'Select the lag winner', parts: () => [lag()], shape: lag, view: lag });
 		}
-		steps.push({ q: 'Tap a player\'s score to give them the frame', parts: () => [els.pill], shape: () => els.pill, view: els.stage });
+		const scores = () => [...els.newScores.querySelectorAll('.mv-new-score')];
+		steps.push({ q: 'Tap a score to update it', parts: scores, shape: () => scores()[0], view: () => scores()[0] });
 		const slide = () => els.undoRow.querySelector('.tdc-slide') || els.undoRow;
-		steps.push({ q: 'Slide to take back the last frame', parts: () => [slide()], shape: slide, view: els.undoRow, undo: true });
-		steps.push({ q: 'You\'re ready. Start scoring', parts: () => [els.stage], pad: 0, view: els.stage, last: true });
+		steps.push({ q: 'Slide to undo', parts: () => [slide()], shape: slide, view: slide, undo: true });
+		const submit = () => els.cardPanel.querySelector('[data-act="submitcard"]') || els.cardPanel;
+		steps.push({ q: 'Submit at the end', parts: () => [submit()], shape: submit, view: submit, last: true });
 		return steps;
 	}
 
@@ -3136,7 +3100,7 @@
 		els.undoRow.hidden = undoRowHidden();
 		tourEls.q.textContent = step.q;
 		tourEls.hint.textContent = step.last ? 'Tap anywhere to start' : 'Tap anywhere to continue';
-		step.view.scrollIntoView({ block: step.undo ? 'center' : 'start', behavior: lessMotion() ? 'auto' : 'smooth' });
+		step.view().scrollIntoView({ block: 'center', behavior: lessMotion() ? 'auto' : 'smooth' });
 	}
 
 	function endTour() {
@@ -3319,16 +3283,19 @@
 	function lagChoice(after) {
 		const lag = div('mv-more-lag');
 		lag.append(div('mv-more-label', 'Lag winner'));
+		// None between the players (UV, 9 Dec: "the lag pop-up should offer:
+		// None in between the players buttons"): the lag not known
 		const row = div('mg-sizes');
-		for (const side of ['home', 'away']) {
+		for (const side of ['home', null, 'away']) {
+			const on = (MATCH.first_break_side || null) === side;
 			const b = document.createElement('button');
 			b.type = 'button';
-			b.className = 'mg-size' + (MATCH.first_break_side === side ? ' is-on' : '');
-			b.textContent = MATCH[side].name;
-			b.setAttribute('aria-pressed', MATCH.first_break_side === side ? 'true' : 'false');
+			b.className = 'mg-size' + (on ? ' is-on' : '');
+			b.textContent = side ? MATCH[side].name : 'None';
+			b.setAttribute('aria-pressed', on ? 'true' : 'false');
 			b.disabled = !canEdit || settled() || !!matchOver();
 			b.addEventListener('click', () => {
-				if (MATCH.first_break_side === side) return;
+				if ((MATCH.first_break_side || null) === side) return;
 				if (liveMatchId && isOffline()) { TDC.status(cardLine(), 'Match settings need a connection. Keep scoring: this will come back.', ''); return; }
 				MATCH.first_break_side = side;
 				recomputeBreaks();
@@ -4168,7 +4135,7 @@
 			.from('tbl_matches')
 			.select('id, scheduled_at, first_break_side, sanctioned, rules, status, card_version,'
 				+ ' home_side_kind, home_player_id, away_side_kind, away_player_id, referee_player_id,'
-				+ ' break_in_play, break_in_play_frame_no, break_in_play_card_version')
+				+ ' break_in_play, break_in_play_frame_no, break_in_play_card_version, competition_id')
 			.eq('id', id)
 			.maybeSingle();
 
@@ -4288,6 +4255,10 @@
 				// (19 Nov); otherwise social. A team league night is a team
 				// match, which this page does not open.
 				context: await matchContext(m.id),
+				// Part of a tournament or a league (competition_id: the new
+				// model's matches, a tournament match off the draw too; context:
+				// an old fixture's), so never deleted from here (offerDelete)
+				inCompetition: !!m.competition_id,
 				sanctioned: m.sanctioned,
 				venues,
 				// The tables table does not exist yet. Named plainly rather than
@@ -4815,7 +4786,24 @@
 		return c;
 	}
 
+	// The new stage's stars, one under each player (UV, 9 Dec: "add in a player
+	// rating star below each player with raw rating and adjusted rating. No need
+	// to add labels"; "in the center of each star, show the player rating as
+	// text"): the star bare, no labels, the filled shape their own rates and the
+	// dotted line the adjusted ones, as on the result view; home green, away
+	// cream; the rating (TDCStar.rating) in its middle. Nothing until read
+	function paintNewStars(root) {
+		(root || els.newScores).querySelectorAll('.mv-new-star').forEach((box) => {
+			const s = starsBy[box.dataset.id];
+			if (!s) { box.replaceChildren(); return; }
+			// Both filled green (UV, 9 Dec: "We should be using green for the player stars")
+			const { svg } = TDCStar.draw('Star for ' + player(box.dataset.id).display_name, [{ counts: s.counts, adjusted: true, cls: '' }], STAR_SET, STAR_SPOKES, { bare: true });
+			box.replaceChildren(svg, div('mv-new-star-rating', s.now.toFixed(2)));
+		});
+	}
+
 	function paintStars() {
+		paintNewStars();
 		paintResultPlayers();
 		const ids = [...MATCH.home.players, ...MATCH.away.players].filter((id) => starsBy[id]);
 		els.rvStarsFold.hidden = !ids.length;
@@ -5022,12 +5010,12 @@
 		} else if (canEdit && !MATCH.sanctioned && (!waiting || sentIt)) {
 			// While a card is waiting, only the person who sent it can take it
 			// back. The other player's way in is to say what is wrong.
-			if (confirmingDelete && canDelete) {
+			if (confirmingDelete && offerDelete()) {
 				actions.push(mbtn('Yes, delete this match', '', { act: 'deleteconfirm' }),
 					mbtn('Keep it', '', { act: 'deletecancel' }));
 			} else {
 				if (waiting) actions.push(mbtn('Withdraw', '', { act: 'reopencard' }));
-				if (canDelete) actions.push(mbtn('Delete match', '', { act: 'deletematch' }));
+				if (offerDelete()) actions.push(mbtn('Delete match', '', { act: 'deletematch' }));
 			}
 		}
 		actions.push(matchShareButton());
@@ -5139,7 +5127,7 @@
 
 		// Deleting is for a match started by mistake. It takes the frames with
 		// it, so it asks twice.
-		if (canDelete && !MATCH.sanctioned) {
+		if (offerDelete()) {
 			rows.push(confirmingDelete
 				? rowOf(
 					mbtn('Yes, delete this match', '', { act: 'deleteconfirm' }),
@@ -5254,6 +5242,12 @@
 	// Deleting is a narrower right than scoring: in a tournament or league
 	// match only the people running it may (audit A1, 24 Oct).
 	let canDelete = false;
+	// Delete match only on a social match (UV, 9 Dec: "Delete match should not
+	// be enabled for tournament or league matches"). The database still lets
+	// a director delete one, since clearing a result and editing the draw do
+	// it for them on the competition's page (tdc_delete_match's callers)
+	const offerDelete = () => canDelete && !MATCH.sanctioned && !MATCH.inCompetition
+		&& !(MATCH.context && MATCH.context.kind !== 'social');
 	// Changing the rules and the time is narrower too: in a tournament or
 	// league match only the people running it may (audit A2/A3, 24 Oct).
 	// The lag winner is not part of this; it stays with canEdit.
@@ -5833,7 +5827,16 @@
 	// saved frame still comes in by itself. Only for the frame in play on
 	// the card as this phone has it.
 	function onBreakInPlay(row) {
-		if (!MATCH || !draft || !row.break_in_play) return;
+		if (!MATCH || !draft) return;
+		// Cleared (20261209112347): this phone's own clear heard back, or
+		// another phone's, which clears one taken from another phone here too
+		if (!row.break_in_play) {
+			const own = ownBreaks.findIndex((k) => k.endsWith('|null'));
+			if (own >= 0) { ownBreaks.splice(0, own + 1); return; }
+			MATCH.break_in_play = null;
+			if (draft.remoteBreak && draft.break_outcome) { draft.break_outcome = null; draft.remoteBreak = false; renderStage(); }
+			return;
+		}
 		if (row.break_in_play_frame_no !== MATCH.frames.length + 1 || row.break_in_play_card_version !== cardVersion) return;
 		const key = row.break_in_play_frame_no + '|' + row.break_in_play;
 		// This phone's own, heard back: what it shows already, or older than it
@@ -5923,9 +5926,7 @@
 			renderHistory();
 			if (!els.resultView.hidden) renderFinal();
 		};
-		els.tlWidths.addEventListener('click', flipWidths);
 		els.rvWidths.addEventListener('click', flipWidths);
-		new ResizeObserver(() => sizeWideCols()).observe(els.wideScroll);
 		new ResizeObserver(() => sizeTable(els.finalWide, els.finalScroll)).observe(els.finalScroll);
 		// A graph is drawn to its box's width: again when that changes (a fold
 		// opening, the phone turning), never for its own height changing

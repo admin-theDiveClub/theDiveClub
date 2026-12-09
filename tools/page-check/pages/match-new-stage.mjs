@@ -27,18 +27,23 @@ const check = `(() => {
 	if (!$('.banner-wrap > #mv-new-scores .mg-sq-scores') || !$('.banner-wrap:has(> #mv-new-scores) > .sport-icon.pt-table')) return 'the scores card is not on the pool table';
 	const bl = $('.mv-new-baulk');
 	if (!bl || !/22\\.22/.test(getComputedStyle(bl).backgroundImage)) return 'the baulk line dots are not at the middle of their gaps';
-	if (!$('#history-panel') || $('#history-panel').closest('[hidden]')) return 'the frame history below has gone';
+	// The frame history table below is gone; Timing (the graph in it) and Stats in cards in the table, open (UV, 9 Dec)
+	if ($('#history-panel')) return 'the old frame history table is still on the page';
+	if (!$('#mv-new-scores #mv-new-panels > details#time-panel:not([open]) #live-graph + #time-body')) return 'Timing and its graph are not one card in the table, folded to start';
+	if (!$('#mv-new-panels > #stats-panel #stats-grid')) return 'Stats is not a card in the table';
 	return null;
 })()`;
-// Before the lag is set: the switch free, everything else greyed, no line
+// Before the lag is set: the switch free, the break and special wins greyed, the scores free, no line
 const before = `(() => {
 	const $ = (s) => document.querySelector(s);
 	const lag = $('#mv-new-lag');
 	if (!lag) return 'no lag switch';
 	if (lag.disabled) return 'the player cannot set the lag';
 	if ($('.mv-new-lag-label').textContent !== 'Lag') return 'the card says ' + $('.mv-new-lag-label').textContent;
-	const on = [...document.querySelectorAll('#mv-new-scores button.mg-break, #mv-new-scores .mv-new-score')].filter((b) => !b.disabled);
+	const on = [...document.querySelectorAll('#mv-new-scores button.mg-break')].filter((b) => !b.disabled);
 	if (on.length) return on.length + ' buttons pressable before the lag';
+	// The scores need no lag (UV, 9 Dec)
+	if ([...document.querySelectorAll('#mv-new-scores .mv-new-score')].some((b) => b.disabled)) return 'a score cannot be given before the lag';
 	const all = document.querySelectorAll('#mv-new-scores .mv-new-outcomes button, #mv-new-scores .mv-new-special, #mv-new-scores .mv-new-score');
 	if (all.length < 4 + 2) return 'only ' + all.length + ' buttons shown';
 	if (document.querySelectorAll('.mv-new-wires path').length) return 'lines drawn before the lag';
@@ -124,7 +129,7 @@ export default {
 		})()` },
 		{ name: 'the undo slide under the history bars (shown for the picture, no frame yet)', eval: `(() => {
 			const u = document.getElementById('undo-row');
-			if (u.parentElement.id !== 'mv-new-scores' || u.previousElementSibling.id !== 'mv-new-history') return 'the undo slide is not under the history bars';
+			if (u.parentElement.id !== 'mv-new-scroll' || u.previousElementSibling.id !== 'mv-new-history') return 'the undo slide is not under the history bars';
 			u.hidden = false; return null;
 		})()`, wait: 300 },
 		{ name: 'the lag match, after the lag', shot: true },

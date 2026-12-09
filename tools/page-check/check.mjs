@@ -238,6 +238,10 @@ async function run(cdp, visitor, width, turn = 1) {
 	// A state: the page's browser storage set before it loads
 	if (spec.state) await send('Page.addScriptToEvaluateOnNewDocument', { source: storageScript(site.url, readState(spec.state)) });
 	if (spec.dialogs) await send('Page.addScriptToEvaluateOnNewDocument', { source: DIALOGS });
+	// preload(seed, visitor, width): a script run before the page's own on every
+	// load, to show a state the local copy does not hold, in the browser only
+	// (match-new-history.mjs: frames handed to the match page, its writes refused)
+	if (spec.preload) await send('Page.addScriptToEvaluateOnNewDocument', { source: spec.preload(seed, visitor, width) });
 	// Signed in before the page loads: a session from the local auth put where
 	// supabase-js keeps it (sb-127-auth-token, from the database's host), and the
 	// local-database switch on, ahead of the page's first script. Signing in on

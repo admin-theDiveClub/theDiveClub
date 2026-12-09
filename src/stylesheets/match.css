@@ -742,12 +742,12 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
    renderNewStage). As wide as the pop-up card it came from, centred over the
    panels below. The message pill alone at the foot of the screen (.tc-foot). */
 .mv-stage[hidden] { display: none; }
-.mv-new { box-sizing: border-box; width: 100%; max-width: calc(28rem + 2 * var(--space-4)); margin: 0 auto; padding: var(--space-5) var(--space-4) 0; }
+.mv-new { box-sizing: border-box; width: 100%; max-width: calc(28rem + 2 * var(--space-4)); margin: 0 auto; padding: var(--space-5) var(--space-4) var(--space-3); }
 /* Not wired (UV, 9 Dec): the squares and number boxes take no tap, as the
    competition card's before a match starts (.mg-mc-card.is-waiting), keeping
    their colours: yellow while the match is on, the winner green once done */
 .mv-new .mg-sq-side { pointer-events: none; }
-.mv-new .is-disabled:is(.tdc-stepper, .tdc-tri) { opacity: 1; }
+:is(.mv-new, .mv-frame-card) .is-disabled:is(.tdc-stepper, .tdc-tri) { opacity: 1; }
 .mv-new .tdc-stepper.is-disabled > .tdc-chevron { visibility: hidden; }
 /* The scores card on the pool table (UV, 9 Dec: "Let the score input section be
    the pool animation"; pool-table.js puts a .banner-wrap round it): the table's
@@ -757,10 +757,32 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
 .banner-wrap > .mv-new-table {
 	position: relative;
 	z-index: 1;
-	display: block;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
 	border: 0;
 	padding: var(--banner-in-z, var(--space-4)) calc(var(--banner-in-x, var(--space-3)) + var(--space-3));
+	/* The screen under the nav (and the tournament banner), less the gap above
+	   and below (UV, 9 Dec: "let the table be set to fit in the screen and let
+	   content scroll inside"): the table stays, its content scrolls inside the
+	   cushions (.mv-new-scroll) */
+	height: calc(100dvh - var(--mv-top) - var(--space-5) - var(--space-3));
+	overflow: hidden;
 }
+body:has(#mv-banner:not([hidden])) .banner-wrap > .mv-new-table { height: calc(100dvh - var(--mv-top) - var(--match-banner-height) - var(--space-5) - var(--space-3)); }
+.mv-new-scroll {
+	flex: 1 1 auto;
+	min-height: 0;
+	/* Out to the cushions, so what reaches past the content (the baulk line,
+	   each side's score card) is not cut off */
+	margin-inline: calc(-1 * var(--space-3));
+	padding-inline: var(--space-3);
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: none;
+}
+.mv-new-scroll::-webkit-scrollbar { display: none; }
 /* As big as its parts need (UV, 9 Dec: "The table does not need to be proper
    proportions. Only as big as needed. The table markings can adjust"): the
    table's own markings stay off (a banner's), and UV's are drawn here where the
@@ -769,8 +791,12 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
 .mv-new-bed > :not(.mv-new-wires) { position: relative; z-index: 1; }
 
 /* At the top: each player's picture and name, the cross for the 8-ball between them */
-.mv-new-who { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-2); }
-.mv-new-player { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-width: 0; text-align: center; }
+/* Both players' columns on the same four rows (picture, name, full name,
+   star), so the stars stand level whatever is over them (UV, 9 Dec: "players'
+   stars should be level, vertically"); the cross in the middle of them all */
+.mv-new-who { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: repeat(4, auto); gap: var(--space-2); }
+.mv-new-player { display: grid; grid-row: 1 / span 4; grid-template-rows: subgrid; justify-items: center; align-items: center; min-width: 0; text-align: center; }
+.mv-new-who > .mv-new-cross { grid-row: 1 / span 4; align-self: center; }
 .mv-new-player .mg-sq-face { width: 2.25rem; height: 2.25rem; }
 /* The display name in the display face, the full name under it in the body
    face (UV, 9 Dec). The display face's line at 1.32 and trimmed to its
@@ -778,7 +804,18 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
    gaps set here in every browser; clipped sideways only, for the "…" */
 .mv-new-name, .mv-new-full { max-width: 100%; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
 .mv-new-name { font-family: var(--font-display); font-size: 1.15rem; line-height: 1.32; color: var(--text-primary); text-box: trim-both cap alphabetic; }
-.mv-new-full { margin-top: calc(var(--space-1) * -1); font-size: 0.8rem; line-height: 1.25; color: var(--text-muted); }
+.mv-new-full { font-size: 0.8rem; line-height: 1.25; color: var(--text-muted); }
+/* The player's star under the names, as wide as the column (UV, 9 Dec: "using
+   the width of the players' names sections as a guide"), no labels; the rating
+   in its middle, over the shapes, in the display face */
+.mv-new-star { position: relative; width: min(100%, 8rem); }
+.mv-new-star:empty { display: none; }
+.mv-new-star > svg { display: block; width: 100%; height: auto; }
+.mv-new-star-rating {
+	position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+	font-family: var(--font-display); font-size: 1.15rem; line-height: 1.32; color: var(--text-primary);
+	text-shadow: 0 0 3px var(--bg-base), 0 0 6px var(--bg-base);
+}
 .mv-new-cross {
 	width: 1rem; height: 1.75rem; pointer-events: none;
 	background:
@@ -789,14 +826,14 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
 /* The tree: the lag card, the break, the special wins, each a settings card's
    connector card (parts.css .mg-break, here outside a pop-up card), joined by
    lines (.mv-new-wires, match.js drawNewWires) */
-.mv-new .mg-break {
+:is(.mv-new, .mv-frame-card) .mg-break {
 	box-sizing: border-box; display: block; width: 100%; min-height: 2.25rem; margin: 0; padding: var(--space-2);
 	border: 1px solid var(--text-muted); border-radius: var(--radius-sm); background: none; box-shadow: none;
 	color: var(--text-muted); font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; line-height: 1.25;
 	letter-spacing: normal; text-transform: none; text-align: center; cursor: pointer;
 }
-.mv-new .mg-break.is-on { color: var(--color-primary); border-color: var(--color-primary); }
-.mv-new button.mg-break:disabled { opacity: 0.4; cursor: not-allowed; }
+:is(.mv-new, .mv-frame-card) .mg-break.is-on { color: var(--color-primary); border-color: var(--color-primary); }
+:is(.mv-new, .mv-frame-card) button.mg-break:disabled { opacity: 0.4; cursor: not-allowed; }
 .mv-new-tree { display: grid; gap: var(--space-5); }
 .mv-new-row { display: grid; gap: var(--space-2); }
 .mv-new-outcomes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -809,24 +846,38 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
 /* The break in yellow, the special wins and the scores in green (UV, 9 Dec:
    "break events in yellow. Special wins in green"): the lag card, the break's
    card, its results and the line between them */
-.mv-new .is-yellow.is-on,
-.mv-new .is-yellow .mg-break.is-on { color: var(--color-warning); border-color: var(--color-warning); }
-.mv-new .mv-new-lagcard.is-yellow.is-on .mv-new-lag-label { color: var(--color-warning); }
+:is(.mv-new, .mv-frame-card) .is-yellow.is-on,
+:is(.mv-new, .mv-frame-card) .is-yellow .mg-break.is-on { color: var(--color-warning); border-color: var(--color-warning); }
+:is(.mv-new, .mv-frame-card) .mv-new-lagcard.is-yellow.is-on .mv-new-lag-label { color: var(--color-warning); }
 .mv-new-wires path.is-on.is-yellow { stroke: var(--color-warning); }
 /* A lit button filled, its words in the colour that reads on it (UV, 9 Dec:
    "where the special win and break event buttons are active, they should be
    filled with contrast text"; the site's rule, design.css Buttons): a special
    win green, the break's result yellow */
-.mv-new button.mg-break.is-on { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); box-shadow: var(--nm-sunken-small); }
-.mv-new button.mg-break.is-on:active:not(:disabled) { box-shadow: var(--nm-pressed-small); }
-.mv-new .is-yellow button.mg-break.is-on { background: var(--color-warning); border-color: var(--color-warning); color: var(--color-on-warning); }
-.mv-new .mg-break.mv-new-special { padding: var(--space-2) 0; font-size: 0.8rem; }
+:is(.mv-new, .mv-frame-card) button.mg-break.is-on { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); box-shadow: var(--nm-sunken-small); }
+:is(.mv-new, .mv-frame-card) button.mg-break.is-on:active:not(:disabled) { box-shadow: var(--nm-pressed-small); }
+:is(.mv-new, .mv-frame-card) .is-yellow button.mg-break.is-on { background: var(--color-warning); border-color: var(--color-warning); color: var(--color-on-warning); }
+:is(.mv-new, .mv-frame-card) .mg-break.mv-new-special { padding: var(--space-2) 0; font-size: 0.8rem; }
 /* The lag card: "Lag", then "Break", over its switch; a tap opens its pop-up once set */
-.mv-new .mg-break.mv-new-lagcard { width: auto; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-4); cursor: default; }
-.mv-new .mg-break.mv-new-lagcard[role="button"] { cursor: pointer; }
+:is(.mv-new, .mv-frame-card) .mg-break.mv-new-lagcard { width: auto; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-4); cursor: default; }
+:is(.mv-new, .mv-frame-card) .mg-break.mv-new-lagcard[role="button"] { cursor: pointer; }
 .mv-new-lag-label { margin: 0; }
-.mv-new .mv-new-lagcard .tdc-tri.is-disabled { opacity: 1; }
+:is(.mv-new, .mv-frame-card) .mv-new-lagcard .tdc-tri.is-disabled { opacity: 1; }
 .mv-new-wires { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+/* A frame's card (match.js, frameCardBody), laid out as the stage's tree
+   (UV, 9 Dec): the break card, the break's card (five: None too), a card of
+   special wins a side, a card a side for who won (picture and name, the
+   winner's filled), Abandoned and Back to the rule under them; the lines
+   behind (.mv-new-wires) */
+.mv-frame-tree { position: relative; display: grid; gap: var(--space-5); margin-bottom: var(--space-4); }
+.mv-frame-tree > :not(.mv-new-wires) { position: relative; z-index: 1; }
+.mv-frame-card .mv-new-outcomes.mv-frame-outcomes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.mv-frame-winners { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.mv-frame-card .mg-break.mv-frame-win { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-2); }
+.mv-frame-win .mg-sq-face { width: 2.25rem; height: 2.25rem; }
+.mv-frame-win-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mv-frame-card .mg-break.mv-frame-abandon,
+.mv-frame-card .mg-break.mv-frame-back { margin-bottom: var(--space-3); }
 
 /* The scores: the competition card's grid, its squares down each side and not
    pressable, the pictures and names gone to the top; a score card in each
@@ -888,15 +939,74 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
 			var(--text-muted) 0 calc(77.78% - var(--dot-gap)), transparent 0 calc(77.78% + var(--dot-gap)),
 			var(--text-muted) 0) center / 100% 1.5px no-repeat;
 }
-/* The history bars in the baulk area, centred in it both ways; no card. Each bar
-   as wide as its squares want, no wider than the room (its squares then smaller
-   to fit, parts.css .is-fit), the names and bars centred together */
+/* The history block in the baulk area, no card (match.js, newHistoryBlock):
+   the names, the frames, the scores, three columns of the same six rows (the
+   frame numbers, the top player's breaks, their squares, the times, the bottom
+   player's squares, their breaks). The names and scores stay put; the frames
+   scroll sideways when they do not fit (UV, 9 Dec). A frame's column is as
+   wide as its words, never narrower than a square; the time no wider than a
+   square (UV: "small text for time (no bigger than the bar's block)") */
 .mv-new-hist { padding: var(--space-3) 0; }
-.mv-new-hist > .mg-mc-history { grid-template-columns: fit-content(40%) minmax(0, max-content); justify-content: center; }
-.mv-new-hist .mg-sq-meter.is-fit { width: calc(var(--n) * var(--sq) + (var(--n) - 1) * var(--sq-gap)); max-width: 100%; }
 .mv-new-hist[hidden] { display: none; }
+.mv-hb {
+	--sq: 1.5rem; --sq-line: 1.5px; --hb-l: 1rem; --hb-t: 0.75rem;
+	display: grid; grid-template-columns: auto minmax(0, max-content) auto; justify-content: center; column-gap: var(--space-2);
+}
+.mv-hb-side, .mv-hb-col {
+	display: grid; grid-template-rows: var(--hb-l) var(--hb-l) var(--sq) var(--hb-t) var(--sq) var(--hb-l); row-gap: 0.25rem; align-items: center;
+}
+.mv-hb.is-plain :is(.mv-hb-side, .mv-hb-col) { grid-template-rows: var(--hb-l) 0 var(--sq) var(--hb-t) var(--sq) 0; }
+.mv-hb-scroll { min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.mv-hb-scroll::-webkit-scrollbar { display: none; }
+/* Room round the squares for the yellow break line outside them, so the
+   scroller never cuts it at either end (UV, 9 Dec: "avoid clipping the match
+   history blocks on the left end before I scroll") */
+.mv-hb-frames { display: flex; gap: var(--space-1); width: max-content; padding: 0.25rem; }
+.mv-hb-side { padding-block: 0.25rem; }
+.mv-hb-c { min-width: 0; line-height: 1; white-space: nowrap; text-align: center; }
+.mv-hb-c.is-sq { display: grid; place-items: center; }
+.mv-hb-col { min-width: var(--sq); margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; cursor: pointer; }
+.mv-hb-col.is-to-come { cursor: default; }
+.mv-hb-c.is-no { color: var(--text-muted); font-size: 0.7rem; }
+.mv-hb-col.is-to-come .mv-hb-c.is-no { opacity: 0.5; }
+.mv-hb-c.is-brk { color: var(--color-warning); font-size: 0.7rem; font-weight: 600; }
+.mv-hb-c.is-time { overflow: hidden; color: var(--color-primary); font-size: 0.5rem; font-variant-numeric: tabular-nums; max-width: var(--sq); justify-self: center; }
+.mv-hb-c.is-name { overflow: hidden; max-width: 6rem; color: var(--text-muted); font-size: 0.85rem; text-overflow: ellipsis; text-align: left; }
+.mv-hb-c.is-score { color: var(--text-primary); font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mv-hb-col:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: var(--radius-sm); }
 /* The undo slide under the history bars, inside the table (UV, 9 Dec) */
-.mv-new-table > .undo-row { margin: 0 0 var(--space-3); }
+.mv-new-scroll > .undo-row { margin: 0 0 var(--space-3); }
+/* Under it, in the table, Timing (the score over time, then its numbers) and
+   Stats, each in a card of its own (UV, 9 Dec: "Each section in it's own card.
+   Nice and neat, check spacing on custom font"), folded to start, a small
+   arrow in its top right corner turning when open ("add a small drop down
+   arrow to the top right corner ... collapsed by default"): the card's grey
+   line as the tree's cards; its heading in the display face as a pop-up card's
+   title, trimmed to its capitals, the heading gap under it when open (ui.md,
+   the design); the stats one column at any width, the table being narrow, the
+   players' names on one line */
+.mv-new-panels { display: grid; gap: var(--space-4); padding-bottom: var(--space-3); }
+.mv-new-panel { min-width: 0; padding: var(--space-4) var(--space-3); border: 1px solid var(--text-muted); border-radius: var(--radius-sm); }
+.mv-new-panel[hidden] { display: none; }
+.mv-new-panel > summary { position: relative; display: block; padding: 0 1.5rem; list-style: none; cursor: pointer; }
+.mv-new-panel > summary::-webkit-details-marker { display: none; }
+.mv-new-panel > summary::after {
+	content: ''; position: absolute; top: 50%; right: 0.25rem; width: 0.45rem; height: 0.45rem;
+	border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted);
+	translate: 0 -75%; rotate: 45deg; transition: rotate 0.2s ease, translate 0.2s ease;
+}
+.mv-new-panel[open] > summary::after { translate: 0 -25%; rotate: -135deg; }
+[data-motion="reduce"] .mv-new-panel > summary::after { transition: none; }
+.mv-new-panel > summary h2,
+.mv-new-panel > h2 {
+	margin: 0; font-size: var(--card-title); line-height: 1.32; color: var(--text-primary); text-align: center;
+	text-box: trim-both cap alphabetic;
+}
+.mv-new-panel[open] > summary,
+.mv-new-panel > h2 { margin-bottom: var(--heading-gap); }
+.mv-new-panel > #live-graph { margin-bottom: var(--space-3); }
+.mv-new-panel .stats-grid { grid-template-columns: minmax(0, 1fr); }
+.mv-new-panel .player-stats .ps-side { overflow: hidden; line-height: 1.32; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── The info rings (UV, 3 Nov) ───────────────────────────────────
    The frame in play and the win condition in a grey ring (--text-muted,
@@ -1211,11 +1321,16 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
 @media (prefers-reduced-motion: reduce) {
 	:root:not([data-motion="full"]) .mbtn::after { transition: none; }
 }
-/* Result buttons end the frame or settle the card: the main action, filled. */
+/* Result buttons end the frame or settle the card: the main action, filled,
+   set in (UV, 9 Dec: "Make sure the submit button is filled"; design.css,
+   Buttons: a button in a colour is filled with it). */
 .mbtn.result:where(:not(.stage-overlay *)) {
 	border-color: var(--color-primary);
-	color: var(--color-primary);
+	background: var(--color-primary);
+	color: var(--color-on-primary);
+	box-shadow: var(--nm-sunken);
 }
+.mbtn.result:where(:not(.stage-overlay *)):not(:disabled):active { background: var(--color-primary); box-shadow: var(--nm-pressed); filter: brightness(0.88); }
 
 /* ── Panels below the stage ──────────────────────────────────────── */
 .below {
@@ -2302,3 +2417,5 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 .nm-side { display: grid; gap: var(--space-4); }
 .nm-side .mg-team-members:empty { display: none; }
 .cc.mg-card button.mg-size .mg-size-name { display: block; margin-top: var(--space-1); }
+/* A winner's initials in the colour that reads on its filled card */
+.mv-frame-card .mg-break.mv-frame-win.is-on .mg-face { color: inherit; }
