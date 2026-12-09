@@ -3155,9 +3155,11 @@
 		const pick = e.target.closest('[data-action="reserve"]');
 		if (pick) {
 			if (!pick.value) return;
-			write('Saving', () => supabaseClient.rpc('tdc_swap_frame_player', {
+			// The dots on the name chosen over (the picker lies over it), not
+			// left to whichever element has the focus (UV, 9 Dec)
+			cardWriter.write('Saving', () => supabaseClient.rpc('tdc_swap_frame_player', {
 				p_frame_id: pick.dataset.frame, p_player_id: pick.value
-			}));
+			}), null, { dots: pick });
 		}
 	};
 

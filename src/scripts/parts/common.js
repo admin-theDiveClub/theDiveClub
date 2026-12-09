@@ -237,7 +237,8 @@ const TDCParts = (() => {
 		input.addEventListener('input', () => {
 			clearTimeout(timer);
 			const term = input.value;
-			timer = setTimeout(() => TDC.busy(results, find(term).catch((e) => { if (opts.onError) opts.onError(e); else TDC.error('Search', 'the search failed.', e); })), 250);
+			// The dots beside the search typed into (UV, 9 Dec), not on the results
+			timer = setTimeout(() => TDC.busy(input, find(term).catch((e) => { if (opts.onError) opts.onError(e); else TDC.error('Search', 'the search failed.', e); })), 250);
 		});
 		results.replaceChildren(...firstRows());
 		return {

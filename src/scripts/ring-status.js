@@ -12,19 +12,15 @@
 //     el       an element holding the SVG from TDCRing.svg()
 //     icons    the icon names this control uses; only their paths are built
 //     labels   what the hidden live text says for each state
-//   .setState(state)  show a state (an icon name, or 'empty') at once; the
-//     stylesheet's own transition draws the strokes on and off
-//   .drawTo(state)  the same, the new icon drawn in stroke by stroke, in
-//     order, in --ring-draw: for an icon that changes with no call (the menu
-//     turning into a cross) or a tap shows (a folding group opened). Never
-//     for a page load: a ring made then takes its icon as `initial` and shows
-//     it at once (UV, 16 Nov; the Schedule tab drew a few hundred at a time)
-//   .drawIn()  draw the icon showing in again, stroke by stroke
+//   .setState(state)  show a state (an icon name, or 'empty') at once
+//   .drawTo(state)  the same. An icon never draws itself in stroke by stroke
+//     any more (UV, 9 Dec: "They simply appear, on every page"); the name is
+//     kept for its callers (a tap, the menu turning into a cross)
+//   .drawIn()  nothing, for the same reason (it drew the icon in again)
 //   .say(state)  the live text alone ('loading' while a call is out)
 //
 // Adding an icon: an entry in ICONS, a 100x100 box inside the ring (r = 40),
-// at most 4 strokes, each drawn start to finish, outlines not fills. The dots
-// trace the strokes in their own order. A line is as heavy as the ring (5 in
+// at most 4 strokes, outlines not fills. A line is as heavy as the ring (5 in
 // the 100 box, status.css; UV, 5 Nov). An icon may give widths, one per
 // stroke, only for marks that are dots or spots and must stay solid (the
 // cue ball's spots, the three dots). A stroke may hold several subpaths.
@@ -204,14 +200,6 @@ const TDCRing = (() => {
 			+ `<circle class="ring" cx="50" cy="50" r="40"/><g class="arms"></g></svg>`;
 	}
 
-	const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
-	// --ring-draw in ms, 0 when the device asks for less motion.
-	function drawMs(el) {
-		if (lessMotion.matches) return 0;
-		const v = getComputedStyle(el).getPropertyValue('--ring-draw').trim(), n = parseFloat(v);
-		return isNaN(n) ? 400 : (v.endsWith('ms') ? n : n * 1000);
-	}
-
 	class RingStatus {
 		constructor(btn, opts = {}) {
 			this.btn = btn;
@@ -249,27 +237,9 @@ const TDCRing = (() => {
 			for (const name in this.marks) for (const p of this.marks[name]) p.classList.toggle('on', name === s);
 		}
 		drawTo(s) {
-			if (s === this.state) return;
-			this.setState(s);
-			this.drawIn();
+			if (s !== this.state) this.setState(s);
 		}
-		// Each stroke takes its own slice of the draw time, in order (as the
-		// controls' chevrons do). The stylesheet's transition is held off
-		// meanwhile: a transition outranks an animation and would draw every
-		// stroke at once.
-		drawIn() {
-			const strokes = this.marks[this.state];
-			if (!strokes) return;
-			const ms = drawMs(this.btn), slice = ms / strokes.length;
-			strokes.forEach((p, i) => {
-				for (const a of p.getAnimations()) a.cancel();
-				if (!ms) return;
-				p.style.transition = 'none';
-				const a = p.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }],
-					{ duration: slice, delay: i * slice, easing: 'ease-out', fill: 'backwards' });
-				a.finished.then(() => { p.style.transition = ''; }, () => { p.style.transition = ''; });
-			});
-		}
+		drawIn() {}
 	}
 
 	return { RingStatus, ICONS, svg };

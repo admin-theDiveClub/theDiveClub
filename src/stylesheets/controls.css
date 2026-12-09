@@ -49,13 +49,10 @@
 }
 .tdc-chevron:hover { color: var(--color-primary); }
 
-/* Every drawn icon in a control (pathLength 100) can draw itself in and
-   out: the script moves the dash offset, 100 hidden to 0 drawn. An icon
-   undrawing cannot be pressed. */
-.tdc-chevron svg [pathLength],
-.tdc-date-tools svg [pathLength] { stroke-dasharray: 100 200; }
-.tdc-chevron.is-going,
-.tdc-date-tools > .is-going { pointer-events: none; }
+/* An icon in a control fades in and out (tdc-controls.js, drawIcon; UV,
+   9 Dec: it drew itself stroke by stroke before). One fading out cannot be
+   pressed. */
+.tdc-chevron.is-going { pointer-events: none; }
 
 .tdc-stepper-down svg { transform: rotate(180deg); }
 .tdc-select-prev svg { transform: rotate(-90deg); }

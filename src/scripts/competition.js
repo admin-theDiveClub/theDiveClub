@@ -944,7 +944,7 @@
 			canAdd();
 			clearTimeout(timer);
 			const term = search.value;
-			timer = setTimeout(() => TDC.busy(results, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);
+			timer = setTimeout(() => TDC.busy(search, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);   // beside the search typed into (UV, 9 Dec)
 		});
 		add.addEventListener('click', () => {
 			// A tournament not saved yet has no id to add anyone to (UV, 6 Dec), said
@@ -1216,10 +1216,16 @@
 			const del = node('button', 'btn btn-danger btn-sm mg-delete', 'Delete this tournament');
 			del.type = 'button';
 			del.hidden = true;
-			rpc('tdc_may_delete_tournament', { p_tournament_id: CID }).then(({ data, error }) => {
+			// The dots where Delete will be, while the database says whether you may (UV, 9 Dec)
+			const spot = node('span', 'tdc-wait-spot');
+			const may = Promise.resolve(rpc('tdc_may_delete_tournament', { p_tournament_id: CID }));
+			may.then(({ data, error }) => {
+				spot.remove();
 				if (error) { TDC.showSupabaseError(AREA, error, cardEls.status); return; }
 				TDC.cardResize(cardDlg, () => { del.hidden = !data; });
 			});
+			requestAnimationFrame(() => { if (spot.isConnected) TDC.busy(spot, may, cardEls.status); });
+			body.append(spot);
 			del.addEventListener('click', () => TDC.busy(del, (async () => {
 				const typed = prompt('Delete this tournament? Its settings, players, draw and scores go, and it cannot be brought back.\n\nType its name to confirm: ' + event.name);
 				if (typed == null) return;
@@ -2690,7 +2696,7 @@
 			clearTimeout(timer);
 			if (on && !on()) { run++; return; }   // not a search now: any search under way is dropped
 			const term = search.value;
-			timer = setTimeout(() => TDC.busy(results, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);
+			timer = setTimeout(() => TDC.busy(search, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);   // beside the search typed into (UV, 9 Dec)
 		};
 		search.addEventListener('input', go);
 		results.replaceChildren(...firstRows(''));
@@ -2787,7 +2793,7 @@
 			if (at) { TDC.status(cardEls.status, alreadyIn(at), ''); return; }
 			if (adding) return;   // tapped twice while the first is kept
 			adding = true;
-			TDC.busy(page.querySelector('.mg-add-row'), (async () => {
+			TDC.busy(TDC.tapped() || page.querySelector('.mg-add-row'), (async () => {   // on the result tapped (UV, 9 Dec)
 				if (!(await write(cardEls.status, () => call('tdc_add_entrant', { p_tournament_id: CID, p_player_id: c.player_id, p_status: status })))) return;
 				TDC.status(cardEls.status, '', '');
 				reset();
@@ -3055,7 +3061,7 @@
 			personSearch(search, results, (c) => {
 				const at = whereIs(c);
 				if (at) { TDC.status(cardEls.status, alreadyIn(at), ''); return; }
-				TDC.busy(search, (async () => {
+				TDC.busy(TDC.tapped() || search, (async () => {   // on the account tapped (UV, 9 Dec)
 					const walkIn = entryByKey(key);
 					if (!(await write(cardEls.status, () => call('tdc_ask_to_connect', { p_tournament_id: CID, p_walk_in_player_id: walkIn.person_id, p_account_player_id: c.player_id })))) return;
 					TDC.status(cardEls.status, 'Asked ' + c.display_name + ' to connect. They are told, and accept from their own account.', 'success');
@@ -5254,7 +5260,7 @@
 				// Past what a score may be (free play's box has no most): said, not kept
 				if (![home, away].every((v) => Number.isInteger(v) && v >= 0 && v <= FRAMES_MAX)) { TDC.status(cardEls.status, 'A score is a whole number from 0 to ' + FRAMES_MAX + '.', ''); if (waiting) { waiting.done(); waiting = null; } return; }
 				if (!waiting) { let done; waiting = { p: new Promise((res) => { done = res; }), done: (v) => done(v) }; }
-				const w = waiting, touched = squares.el.querySelectorAll('.mg-sq-pick')[side];
+				const pick = squares.el.querySelectorAll('.mg-sq-pick')[side], w = waiting, touched = pick && (pick.querySelector('.mg-sq-row') || pick);
 				if (touched) TDC.busy(touched, w.p, cardEls.status);
 				timer = setTimeout(() => {
 					waiting = null;
@@ -6580,7 +6586,7 @@
 					if (p.entrant_status) { TDC.status(cardEls.status, p.display_name + ' is already here: ' + (WHERE[p.entrant_status] || p.entrant_status).toLowerCase() + '.', ''); return; }
 					if (adding) return;   // tapped twice while the first is kept
 					adding = true;
-					TDC.busy(page.querySelector('.mg-add-row'), (async () => {
+					TDC.busy(TDC.tapped() || page.querySelector('.mg-add-row'), (async () => {   // on the result tapped (UV, 9 Dec)
 						if (!(await write(cardEls.status, () => call('tdc_add_league_entrant', { p_league_season_id: CID, p_player_id: p.id, p_status: status === 'confirmed' ? 'active' : 'interested' })))) return;
 						TDC.status(cardEls.status, '', '');
 						run++;
@@ -6596,7 +6602,7 @@
 		search.addEventListener('input', () => {
 			clearTimeout(timer);
 			const term = search.value;
-			timer = setTimeout(() => TDC.busy(results, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);
+			timer = setTimeout(() => TDC.busy(search, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);   // beside the search typed into (UV, 9 Dec)
 		});
 		drawRows();
 		if (!RUNS) { rows.remove(); page.querySelectorAll('.mg-add-box').forEach((b) => b.remove()); }   // no rows, nothing to add with (listCard)
@@ -6718,7 +6724,7 @@
 			if (run === 'suspend' && !confirm('Suspend ' + name + '?\n\nThey come off their team and lose their place until you put them back.')) return;
 			if (run === 'remove' && !confirm('Take ' + name + ' out of this league?\n\nTo keep them on the list but out of the league, withdraw them instead.')) { return; }
 			const wasList = e ? e.status : null;
-			TDC.busy(controls, (async () => {
+			TDC.busy(TDC.tapped() || controls, (async () => {   // on the button pressed (UV, 9 Dec)
 				const ok = await write(cardEls.status, () => ACT[run](value));
 				if (!ok) { draw(); return; }   // the switches put back as the database has them
 				if (run === 'remove') { back(); return; }
@@ -6845,7 +6851,7 @@
 		const make = () => {
 			const name = input.value.trim();
 			if (name.length < TEAM_NAME_MIN) { TDC.status(cardEls.status, 'A team’s name is ' + TEAM_NAME_MIN + ' to ' + TEAM_NAME_MAX + ' characters.', ''); return; }
-			TDC.busy(add, write(cardEls.status, () => call('tdc_create_team', { p_league_season_id: CID, p_name: name })).then((ok) => {
+			TDC.busy(go, write(cardEls.status, () => call('tdc_create_team', { p_league_season_id: CID, p_name: name })).then((ok) => {   // on Add (UV, 9 Dec)
 				if (!ok) return;
 				TDC.cardResize(cardDlg, redraw);
 				TDC.status(cardEls.status, name + ' is a team. Tap it to add its players.', 'success');
@@ -6904,7 +6910,7 @@
 			if (!t || to < 0 || to >= t.members.length || to === at) return;
 			const ids = t.members.map((m) => m.player_id);
 			ids.splice(to, 0, ids.splice(at, 1)[0]);
-			keep(members, () => call('tdc_set_team_order', { p_team_id: teamId, p_player_ids: ids })).then(() => {
+			keep(members.querySelectorAll('.mg-member')[to] || members, () => call('tdc_set_team_order', { p_team_id: teamId, p_player_ids: ids })).then(() => {   // on the row moved (UV, 9 Dec)
 				const handle = members.querySelectorAll('.mg-drag')[to];
 				if (handle) handle.focus();
 			});
@@ -6945,7 +6951,7 @@
 			cross.type = 'button';
 			cross.setAttribute('aria-label', 'Take ' + m.display_name + ' off ' + t.name);
 			cross.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-			cross.addEventListener('click', () => keep(row, () => call('tdc_team_release_player', { p_team_id: teamId, p_player_id: m.player_id }), m.display_name + ' is off ' + t.name + '.'));
+			cross.addEventListener('click', () => keep(cross, () => call('tdc_team_release_player', { p_team_id: teamId, p_player_id: m.player_id }), m.display_name + ' is off ' + t.name + '.'));
 			row.append(cross);
 			return row;
 		}
@@ -6993,7 +6999,7 @@
 								b.dataset.noDots = '';
 								b.dataset.player = p.player_id;
 								b.append(personBits(face(pictureOf(p), p.display_name), p.display_name, 'In the league, on no team'));
-								b.addEventListener('click', () => put(box, p));
+								b.addEventListener('click', () => put(b, p));   // on the person tapped (UV, 9 Dec)
 								return b;
 							}));
 						}
@@ -7062,7 +7068,7 @@
 		const e = entryByKey(key), page = div(''), rows = node('div', 'mg-entry-group');
 		const backNow = (to) => turnCard(STATUS_NAME[from] || SUSPENDED, leaguePersonPage(key, from, to), -1);
 		page.tdcBack = () => backNow(teamId);
-		const put = (args, said) => TDC.busy(rows, write(cardEls.status, () => call('tdc_set_league_entrant', Object.assign({ p_entrant_id: key }, args))).then((ok) => {
+		const put = (args, said) => TDC.busy(TDC.tapped() || rows, write(cardEls.status, () => call('tdc_set_league_entrant', Object.assign({ p_entrant_id: key }, args))).then((ok) => {   // on the row tapped (UV, 9 Dec)
 			if (!ok) return;
 			backNow(null);
 			TDC.status(cardEls.status, said, 'success');
@@ -7728,7 +7734,7 @@
 				clearTimeout(timer);
 				if (![home, away].every((v) => Number.isInteger(v) && v >= 0 && v <= FRAMES_MAX)) { TDC.status(cardEls.status, 'A score is a whole number from 0 to ' + FRAMES_MAX + '.', ''); if (waiting) { waiting.done(); waiting = null; } return; }
 				if (!waiting) { let done; waiting = { p: new Promise((res) => { done = res; }), done: (v) => done(v) }; }
-				const w = waiting, touched = squares.el.querySelectorAll('.mg-sq-pick')[side];
+				const pick = squares.el.querySelectorAll('.mg-sq-pick')[side], w = waiting, touched = pick && (pick.querySelector('.mg-sq-row') || pick);
 				if (touched) TDC.busy(touched, w.p, cardEls.status);
 				timer = setTimeout(() => {
 					waiting = null;

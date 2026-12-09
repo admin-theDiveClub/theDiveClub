@@ -315,6 +315,60 @@ const TDC = (() => {
 		return make();
 	}
 
+	// ─── What was tapped (UV, 8 Dec: the dots go on "the element they just
+	// interacted with") ───
+	// The last thing tapped, clicked or pressed with a key, kept so that a
+	// save can be shown on it however it was made: TDC.writer's own (below),
+	// a button or any other tapped part (tdc-controls.js), a page's call made
+	// a moment later (TDC.tapped()). The part is the nearest button, link,
+	// field or role round what the finger met, else the nearest thing round
+	// it that shows a pointer and is marked as a part (an id, a data-
+	// attribute, a tab stop: a match on the draw, a table, a night), else the
+	// outermost thing showing a pointer (the pointer is inherited, so the
+	// nearest would be a word inside it), else what it met.
+	const TAP_PART = 'button, a, [role="button"], [role="radio"], [role="slider"], [role="switch"], input, select, textarea, label, summary, [data-tap]';
+	const TAP_MS = 1500;   // how long a tap stands for "what was just used"
+	let tapEl = null, tapAt = 0, tapX = 0, tapY = 0, tapIn = null;
+	function tapPart(t) {
+		if (!(t instanceof Element)) return null;
+		const part = t.closest(TAP_PART);
+		if (part) return part;
+		let el = t, top = null;
+		while (el && el !== document.body && el !== document.documentElement) {
+			if (getComputedStyle(el).cursor === 'pointer') {
+				if (el.id || el.hasAttribute('tabindex') || Object.keys(el.dataset).length) return el;
+				top = el;
+			} else if (top) break;
+			el = el.parentElement;
+		}
+		return top || t;
+	}
+	function noteTap(e) {
+		const part = tapPart(e.target);
+		if (!part) return;
+		tapEl = part; tapAt = performance.now(); tapIn = part.closest('dialog');
+		if (e.clientX !== undefined) { tapX = e.clientX; tapY = e.clientY; }
+	}
+	document.addEventListener('pointerdown', noteTap, true);
+	document.addEventListener('click', noteTap, true);
+	document.addEventListener('keydown', (e) => {
+		if (e.key !== 'Enter' && e.key !== ' ') return;
+		const el = document.activeElement;
+		if (el && el !== document.body) { tapEl = el; tapAt = performance.now(); tapIn = el.closest('dialog'); const b = el.getBoundingClientRect(); tapX = b.left + b.width / 2; tapY = b.top + b.height / 2; }
+	}, true);
+	// What was tapped in the last within ms, or null. A page that has drawn
+	// it again since gives the part now drawn where the finger was, in the
+	// same card if it was in one (a card that has closed: nothing, rather
+	// than whatever is under the finger on the page).
+	function tapped(within = TAP_MS) {
+		if (!tapEl || performance.now() - tapAt > within) return null;
+		if (tapEl.isConnected) return tapEl;
+		const now = tapPart(document.elementFromPoint(tapX, tapY));
+		if (!now || now === document.body) return null;
+		if (tapIn && !(tapIn.open && tapIn.contains(now))) return null;
+		return now;
+	}
+
 	function busy(el, work, statusEl) {
 		const p = Promise.resolve(work);
 		if (el && el.isConnected && typeof TDCDots !== 'undefined') {
@@ -389,12 +443,12 @@ const TDC = (() => {
 			} else {
 				// Nobody gave this save to the dots by the time the page's
 				// handler is done (a control or a button takes it through
-				// writeSince): they go to whatever was used, the focused
-				// element, so no save goes unseen.
-				// After the buttons and controls have had their turn (they ask
-				// a tick after the page's handler): an iPhone does not focus
-				// a tapped button, so going first could pick an older field.
-				const used = document.activeElement;
+				// writeSince): they go to whatever was used, the thing just
+				// tapped (an iPhone focuses no tapped button or part), else the
+				// focused element, so no save goes unseen. After the buttons
+				// and controls have had their turn (they ask a tick after the
+				// page's handler).
+				const used = tapped() || document.activeElement;
 				setTimeout(() => {
 					if (mine.claimed || typeof TDCDots === 'undefined') return;
 					const el = used && used !== document.body && used.isConnected ? used : null;
@@ -866,6 +920,14 @@ const TDC = (() => {
 		const key = kind + '|' + id;
 		if (!shortLinks.has(key)) {
 			shortLinks.set(key, Promise.resolve(supabaseClient.rpc('tdc_short_link', { p_kind: kind, p_id: id })));
+			// The dots on Share while its link is read (UV, 9 Dec: on the part
+			// of a card that is loading), once the page has put it on the screen
+			const reading = shortLinks.get(key);
+			let back = false;
+			reading.then(() => { back = true; }, () => { back = true; });
+			requestAnimationFrame(() => {
+				if (!back && button.isConnected && typeof TDCDots !== 'undefined') TDCDots.serve(button, reading, { status: statusEl });
+			});
 		}
 		return shortLinks.get(key).then(({ data, error: err }) => {
 			if (err) {
@@ -1296,6 +1358,6 @@ const TDC = (() => {
 	}
 
 	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, showSupabaseError, getSession, requireSession, signedOutLine, safeNext, getMyPlayer, canCreateCompetitions, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
-		get writes() { return writes; }, writeSince, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, leaguePic, tournamentPic, shieldPic, teamPic, playerTeamPic, SHAPES, shaped, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
+		get writes() { return writes; }, writeSince, tapped, tapPart, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, leaguePic, tournamentPic, shieldPic, teamPic, playerTeamPic, SHAPES, shaped, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
 		cardOpen, cardClose, cardTurn, cardResize };
 })();

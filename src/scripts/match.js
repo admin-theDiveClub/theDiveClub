@@ -1407,8 +1407,8 @@
 		}
 	}
 
-	// The ring the dots use for every call (UV, 3 Nov: the info ring, wherever
-	// it is): the middle one while breaks are not recorded; while they are,
+	// The info ring the idle round plays in (UV, 3 Nov; until 9 Dec every
+	// call's dots played there too): the middle one while breaks are not recorded; while they are,
 	// the one at the end the break ring is not at; and while nobody is known
 	// to break (the break ring in the middle, the ends showing only their
 	// grey dots), the yellow pill, the dots on a circle along its line round
@@ -1418,7 +1418,11 @@
 		if (!knobSide) return els.yellow;
 		return els.infos.find((b) => b.dataset.for === (knobSide === 'home' ? 'away' : 'home'));
 	}
-	const ringsBusy = () => [els.yellow, ...els.infos].some((r) => r.dataset.dots === 'busy');
+	// Whether a call is out (TDCNet.onAsk, at the end): the yellow toggle waits
+	// for it before sliding, and the idle round does not play meanwhile. Until
+	// 9 Dec read from the ring's own dots, which every call played on
+	let callOut = false;
+	const ringsBusy = () => callOut;
 	// A CSS time (0.3s, 300ms) in ms
 	const timeMs = (s) => (parseFloat(s) || 0) * (/ms\s*$/.test(s) ? 1 : 1000);
 
@@ -1429,8 +1433,8 @@
 	// nobody is known. The special wins swap ends with it, and the breaker's
 	// yellow glow inside the green pill goes to that half (match.css,
 	// --mv-knob: -1 home, 0 nobody, 1 away). It moves only once the load is
-	// done: while the ring's dots run (a frame saving, another phone's frame
-	// being read) it waits, and slides as they come back, as a switch's knob
+	// done: while a call is out (a frame saving, another phone's frame being
+	// read) it waits, and slides as it comes back, as a switch's knob
 	// does; a break tap sends nothing and moves nothing. Drawn where it
 	// stands, without sliding, the first time (the page opening). Its side is
 	// also data-knob on the stage, unset while nobody is known to break (the
@@ -1442,9 +1446,8 @@
 		els.stage.toggleAttribute('data-breaks', shownByRules('in'));
 		paintInfo();
 		if (!knobDrawn) { placeKnob(); return; }
-		// A frame is drawn before its save is asked for, so the ring is not
-		// busy yet: asked again once this task is done (measured: it slid
-		// 20ms after the tap, while the save's dots ran)
+		// A frame is drawn before its save is asked for, so no call is out
+		// yet: asked again once this task is done
 		setTimeout(() => { if (!ringsBusy()) placeKnob(); }, 0);
 	}
 	function placeKnob() {
@@ -1472,9 +1475,6 @@
 		}
 		paintInfo();
 		if (knobSide !== winsBreaker && repaintWins) repaintWins();
-	}
-	for (const ring of [els.yellow, ...els.infos]) {
-		new MutationObserver(() => { if (!ringsBusy() && knobDrawn) placeKnob(); }).observe(ring, { attributes: true, attributeFilter: ['data-dots'] });
 	}
 
 	// ─── The stage's buttons ──────────────────────────────────────────
@@ -3305,8 +3305,8 @@
 
 	// The site's dots for a player's score (UV, 28 Oct): the new number is
 	// shown the moment the frame is given (UV, 5 Dec: input reacts first),
-	// and the dots play while its save is out (on the info ring, while the
-	// stage is up: below). Not saved (offline): no dots. A save that failed
+	// and the dots play on it while its save is out (UV, 9 Dec: on the thing
+	// tapped, no longer the info ring). Not saved (offline): no dots. A save that failed
 	// is said by the page.
 	function scoreDots(side, saved) {
 		if (typeof TDCDots === 'undefined' || !saved) return;
@@ -3314,18 +3314,28 @@
 		if (!el) return;
 		TDCDots.serve(el, Promise.resolve(saved).then((r) => { if (r && r.error) throw r.error; }), { status: els.stageStatus });
 	}
+	// Both scores, for a wait that is the whole match's (a refresh, a submit)
+	function bothScoresDots(call) {
+		if (typeof TDCDots === 'undefined') return;
+		for (const p of [els.p0, els.p1]) {
+			const el = p.querySelector('.mv-score');
+			if (el && el.offsetWidth) TDCDots.serve(el, call, { status: els.stageStatus });
+		}
+	}
 
 	function walkover(side) {
 		const no = pushFrame({ result_event: 'default', winner_side: side, break_outcome: null, break_side: null });
 		const done = `Frame ${no} awarded to ${MATCH[side].name} by default.`;
-		if (liveMatchId) persistFrame(no, done);
+		if (liveMatchId) scoreDots(side, persistFrame(no, done));
 		else TDC.status(els.stageStatus, done, 'success');
 	}
 
 	function abandonFrame() {
 		const no = pushFrame({ status: 'abandoned', result_event: null, winner_side: null });
 		const done = `Frame ${no} abandoned. A reason is required in the real thing.`;
-		if (liveMatchId) persistFrame(no, done);
+		// The dots on ⋯, where it was asked for: no score changes, and its card has closed
+		const more = els.stage.querySelector('.mv-more-q');
+		if (liveMatchId) { const saved = persistFrame(no, done); if (more) TDCDots.serve(more, saved, { status: els.stageStatus }); }
 		else TDC.status(els.stageStatus, done, '');
 	}
 
@@ -3381,7 +3391,9 @@
 				recomputeBreaks();
 				draft = newDraft();
 				renderAll();
-				if (liveMatchId) persistSettings();
+				// The dots on the yellow pill, round the break ring: the name
+				// tapped has gone with the question
+				if (liveMatchId) TDCDots.serve(els.yellow, persistSettings(), { line: true, status: els.stageStatus });
 				return;
 			}
 			case 'result':
@@ -3422,17 +3434,22 @@
 				return;
 
 			case 'refreshnow':
-				refreshFromRemote();
+				// The pill's Refresh has gone with the pill: the dots on the scores
+				bothScoresDots(refreshFromRemote());
 				return;
 			case 'noteok':
 				noteAnswered();
 				return;
 
 			// ── Scorecard ────────────────────────────────────────────
-			case 'finishmatch':
+			case 'finishmatch': {
 				closeOverlay();
-				submitFinishedCard();
+				// The overlay has closed: the dots on the card's own Submit, else the scores
+				const sent = submitFinishedCard(), submit = document.querySelector('[data-act="submitcard"]');
+				if (submit && submit.offsetWidth) TDCDots.serve(submit, sent, { status: els.stageStatus });
+				else bothScoresDots(sent);
 				return;
+			}
 			case 'finishnotyet':
 				// The card stays open and the Submit button is still there.
 				closeOverlay();
@@ -5686,35 +5703,31 @@
 		() => { /* a failed start is said by the loading screen */ }
 	);
 
-	// ─── The dots, always on the ring (UV, 30 Oct) ─────────────────────
-	// Every network call on this page is shown by the dots on the info ring
-	// (ringEl: grey, where the idle dot was, since 3 Nov; the cream ring in
-	// the break ring's hole before),
-	// never on whatever was tapped (which has already shown its change):
-	// they play inside the ring (line: the ring is its own border) while its
-	// words hide (match.css), and go as it comes back. (Until then they ran on a loop, a
-	// pretend 15 s call every 20 s, while there were no calls to show.)
-	//   Each call asked for (TDCNet.onAsk, every rpc and from) serves the
-	//   ring until the network is quiet; more calls meanwhile are waited for.
-	//   Anything else on the page that serves the dots (the nav, a control,
-	//   TDC.writer) is sent to the ring instead, its own result still shown
-	//   when its call is back. The loading screen keeps its own dots: while it
-	//   is up nothing is sent to the ring, and its own ring is let through.
-	//   Nor once the card is submitted and the result view has put the
-	//   stage away (the ring has no size then): each control there keeps its
-	//   own dots, as on every other page.
+	// ─── The dots on what was tapped (UV, 9 Dec) ───────────────────────
+	// Every call on this page is shown by the dots on whatever was tapped,
+	// as on every other page (the score, a frame card's ring, a button), not
+	// on the info ring, which keeps its idle round alone (UV, 9 Dec: "the dots
+	// move from its info ring to the thing tapped. The ring keeps its idle
+	// animation"; 30 Oct to 9 Dec every call played on the ring). A call with
+	// nothing tapped behind it (another phone's frame, the page shown again,
+	// the offline queue) has no dots. Each call asked for (TDCNet.onAsk,
+	// every rpc and from) still marks a call out until the network is quiet:
+	// the yellow toggle waits for it (ringsBusy) and the idle round stops for
+	// it, starting its rest again once it is back.
 	const serveAt = TDCDots.serve;
 	const ringShown = () => !els.matchPage.hidden && ringEl().offsetWidth > 0;
-	const onRing = (promise) => serveAt(ringEl(), promise, { line: true, status: els.stageStatus });
-	TDCDots.serve = (el, promise, opts = {}) => {
-		if (TDCLoader.up || !ringShown() || (el && el.closest && el.closest('.tdc-loader'))) return serveAt(el, promise, opts);
-		onRing(promise);
-		if (opts.reveal) Promise.resolve(promise).then(() => opts.reveal(), () => opts.reveal());
-		return promise;
-	};
+	let asked = 0;
 	TDCNet.onAsk(() => {
-		if (quietAsk) return;   // the break event's save has no dots (saveBreakInPlay)
-		if (!TDCLoader.up && ringShown()) { idleCancel(); onRing(TDCNet.quiet()); }
+		if (quietAsk) return;   // the break event's save (saveBreakInPlay) waits for nothing
+		const mine = ++asked;
+		callOut = true;
+		idleCancel();
+		TDCNet.quiet().then(() => {
+			if (mine !== asked) return;   // a later call: its own quiet ends it
+			callOut = false;
+			if (knobDrawn) placeKnob();
+			if (!idleEnd && !idleTimer && !idleInfo) idleRest();
+		});
 	});
 
 	// ─── The idle dots (UV, 2 Nov; in the info ring since 3 Nov) ──────
@@ -5726,11 +5739,9 @@
 	// (dots-scenes.js, one at random) for IDLE_PLAY, cut off if it has not
 	// finished, they gather back into the dot (end 'gather'), and the dot
 	// grows back into the ring and its words (UV, 3 Nov); then round again.
-	// Never two things at once (UV): a save takes the dots to the ring
-	// itself mid-cycle, the words growing back under them. When a save is
-	// back and the break ring is sliding over the ring it ran on, the dots
-	// go to the ring it uncovers, which already shows the new words, and
-	// leave from there. Not with less motion (dots.js's own reading of it), behind
+	// Never while a call is out (callOut): a call cuts the round short, the
+	// ring growing back, and the rest starts again once it is back. Not with
+	// less motion (dots.js's own reading of it), behind
 	// the loading screen, or once the stage is put away.
 	// Nor once nobody has touched the page for IDLE_SLEEP (UV, 3 Nov:
 	// battery): the round due then is not played, and nothing runs until the
@@ -5738,12 +5749,11 @@
 	// the rest afresh.
 	const IDLE_REST = 10000, IDLE_PLAY = 5000;   // the rest 10 s since UV's second look (2 Nov; it was 5)
 	const IDLE_SLEEP = 120000;
-	const rings = [els.yellow, ...els.infos];
 	const idleBoxes = els.infos.map((b) => b.querySelector('.mv-info-idle'));
 	let idleTimer = null, idleEnd = null, idleInfo = null;
 	let idleTouched = performance.now(), idleAsleep = false;
 	const idleOn = () => ringEl() !== els.yellow && !TDCLoader.up && ringShown() && !TDCDots.state.reduced;
-	const idleBusy = () => !!idleEnd || !!idleInfo || idleBoxes.some((b) => b.dataset.dots) || rings.some((r) => r.dataset.dots);
+	const idleBusy = () => !!idleEnd || !!idleInfo || idleBoxes.some((b) => b.dataset.dots) || callOut;
 	// The ring and its words grow back out of the dot
 	function growBack() {
 		if (!idleInfo) return;
@@ -5777,23 +5787,8 @@
 			serveAt(box, play, { move: 'pool', from: 'centre', end: 'gather', line: true, timeout: IDLE_PLAY * 4, status: els.stageStatus });
 		}, timeMs(getComputedStyle(info).getPropertyValue('--mv-info-shrink')));
 	}
-	// A call is back and its dots leave the ring it ran on; if the break ring
-	// is now sliding over that ring (placeKnob), they go to the one it
-	// uncovers instead
-	function idleBack(ring) {
-		const now = ringEl();
-		if (ring === now || ring.dataset.dots !== 'revealing' || !ringShown()) return;
-		serveAt(now, Promise.resolve(), { line: true, status: els.stageStatus });
-	}
-	// Once a call's dots are done, or the pool's have gathered into the dot
-	// and it is back (dots.js takes data-dots off), the ring grows back and
-	// the rest begins
-	for (const ring of rings) {
-		new MutationObserver(() => {
-			if (ring.dataset.dots === 'revealing') setTimeout(() => idleBack(ring), 0);   // after placeKnob has read the same change
-			else if (!ring.dataset.dots && !idleEnd && !idleTimer && !idleInfo) idleRest();
-		}).observe(ring, { attributes: true, attributeFilter: ['data-dots'] });
-	}
+	// Once the pool's dots have gathered into the dot and it is back (dots.js
+	// takes data-dots off), the ring grows back and the rest begins
 	for (const box of idleBoxes) {
 		new MutationObserver(() => {
 			if (box.dataset.dots || idleEnd) return;

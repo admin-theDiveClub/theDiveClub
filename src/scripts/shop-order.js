@@ -209,7 +209,8 @@ const TDCOrder = (() => {
 		TDC.status(els.status, '', '');
 		if (!dlg.open) dlg.showModal();
 		draw(o);
-		readEmailSetting();
+		// The dots on the line the setting may add to, while it is read (UV, 9 Dec)
+		TDC.busy(els.collect, readEmailSetting());
 	}
 
 	// A failure only leaves the line off; console only.

@@ -504,7 +504,8 @@ const TDCCredits = (() => {
 		els.lines.replaceChildren(...rows);
 		els.getCode.textContent = `Get my code · ${rand(q.pay)}`;
 		drawWho();
-		drawReceiptTo();
+		// The dots where the receipt's address may show, while it is read (UV, 9 Dec)
+		TDC.busy(els.whoMail.parentElement, drawReceiptTo());
 	}
 
 	// Asked each time Checkout opens, so a switch changed on the profile shows at once.

@@ -562,7 +562,9 @@ TDCLoader.hold((async () => {
 		if (to < 0 || to >= ids.length || to === from) return;
 		ids.splice(to, 0, ids.splice(from, 1)[0]);
 		TDC.status(els.status, '', '');
-		return TDC.busy(els.cats, ownWrite(els.status, () => TDCCard.call('tdc_set_shop_category_order', { p_venue_id: shop.venue_id, p_category_ids: ids })).then(() => {
+		// The dots on the category moved, not the whole grid (UV, 9 Dec)
+		const moved = els.cats.querySelectorAll('.shop-cat-box')[from] || els.cats;
+		return TDC.busy(moved, ownWrite(els.status, () => TDCCard.call('tdc_set_shop_category_order', { p_venue_id: shop.venue_id, p_category_ids: ids })).then(() => {
 			const handle = els.cats.querySelectorAll('.shop-cat-handle')[to];
 			if (handle) handle.focus({ preventScroll: true });
 		}), els.status);

@@ -95,7 +95,7 @@
 			{ name: '--account-foot',     label: 'Menu toggles bar', kind: 'colour', use: 'The flat colour behind the theme and motion toggles at the foot of the profile menu' },
 			{ name: '--tri-height',       label: 'Three-way height', kind: 'size', unit: 'rem', min: 1,  max: 3,   step: 0.05, use: 'How tall a three-way switch is (left, nobody, right: the team card\'s L and W)' },
 			{ name: '--tri-width',        label: 'Three-way width',  kind: 'size', unit: 'rem', min: 3,  max: 8,   step: 0.05, use: 'How wide a three-way switch is; longer than a switch so the three stops read as three' },
-			{ name: '--ring-draw',        label: 'Draw',           kind: 'size', unit: 's',   min: 0.2,  max: 2,   step: 0.1,  use: 'How long an icon takes to draw, stroke by stroke: the ring\'s tick and cross, and the chevrons, calendar and cross of the other controls' },
+			{ name: '--icon-fade',        label: 'Icon fade',      kind: 'size', unit: 's',   min: 0.1,  max: 1,   step: 0.05, use: 'How long a control\'s icon takes to fade in or out: a stepper\'s chevron at its limit. Ring and switch icons simply appear' },
 		]],
 		['Match score cards', [
 			{ name: '--score-band',       label: 'Card bands',     kind: 'colour', use: 'The solid header and footer of a player\'s card on the match page' },
@@ -105,7 +105,7 @@
 			{ name: '--timeline-line',    label: 'Timeline line',  kind: 'colour', use: 'The grey line through every win on the frame history\'s timeline (landscape)' }
 		]],
 		['Dots', [
-			{ name: '--dots-ring-margin', label: 'Ring margin',    kind: 'size', unit: 'px', min: 0,    max: 24,   step: 1,     use: 'The gap round a square target to the ring its dots play in; anything else takes its shorter side, with no gap. Watch it on /sandbox/dots/' },
+			{ name: '--dots-beside',      label: 'Beside a field', kind: 'size', unit: 'px', min: 12,   max: 40,   step: 1,     use: 'The most the dots take beside a field (a number box, a search, the score squares), where on top they would cover what is typed. Anything else keeps them inside its own edges' },
 			{ name: '--dots-size',        label: 'Dot size',       kind: 'size', unit: '',   min: 0.1,  max: 0.5,  step: 0.01,  use: 'How big a dot is: this share of its ring\'s radius across (each animation scales it further)' },
 			{ name: '--dots-size-min',    label: 'Smallest dot',   kind: 'size', unit: 'px', min: 1,    max: 8,    step: 0.5,   use: 'A dot is never smaller than this, however small its ring' },
 			{ name: '--dots-size-max',    label: 'Largest dot',    kind: 'size', unit: 'px', min: 6,    max: 30,   step: 1,     use: 'A dot is never bigger than this, however big its ring' },

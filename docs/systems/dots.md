@@ -4,7 +4,7 @@
 
 ## 1. What it is
 
-**Three or four dots on whatever was tapped, while its call is out.** They appear the moment it is tapped, play an animation, and are gone when the call is back. Nothing travels from one target to the next and nothing is traced: the tapped thing has already shown its change (UV, 5 Dec: "all input should react first and then complete the network call so that user can move on"), so the dots only say that the network is still being asked. Just dots: no trails, glow, blur or anything else drawn. Each casts the site's hard shadow, and the 3D look is the old one (a sphere round the target, a nearer dot bigger and brighter).
+**Three or four dots on whatever was tapped, while its call is out** (UV, 8 Dec: "show the dots animation on the element they just interacted with… There will be no more cruise. Dots show up and disappear on elements"). Inside a button's edges; small beside anything typed into and the score squares; on the part of a card that is loading (UV, 9 Dec). They appear the moment it is tapped, play an animation, and are gone when the call is back. Nothing travels from one target to the next and nothing is traced: the tapped thing has already shown its change (UV, 5 Dec: "all input should react first and then complete the network call so that user can move on"), so the dots only say that the network is still being asked. Just dots: no trails, glow, blur or anything else drawn. Each casts the site's hard shadow, and the 3D look is the old one (a sphere round the target, a nearer dot bigger and brighter).
 
 A target is neither dimmed nor blocked while it waits; it can be used again at once. **No call, no dots**: a change that saves nothing shows and that is all. Something loading with the page (`track`) is still hidden until it is back (UV, 28 Oct: nothing fades in before it is ready).
 
@@ -25,7 +25,7 @@ A target is neither dimmed nor blocked while it waits; it can be used again at o
 
 **The API.** `TDCDots.serve(el, promise, opts)` for a tap, `TDCDots.track(el, promise, opts)` for something loading with the page; the options are in the header of `dots.js`. Both return the promise. A target already served is not served twice: the dots wait for every call. `opts.reveal` runs when a call settles, either way, so a page can put back what the database holds (the change was already shown).
 
-**One set per target.** Since nothing travels, each target being served has its own set: four spans for the shadows, then four for the dots, in one fixed layer over the screen (`div.tdc-dots`, `z-index` 1000, `pointer-events: none`). Moved by `transform` and `opacity` only. One `requestAnimationFrame` drives every set and stops when there are none, so an idle page costs nothing (`TDCDots.playing`; page-light.js holds the light meanwhile, UV 30 Oct).
+**One set per target.** Since nothing travels, each target being served has its own set: four spans for the shadows, then four for the dots, in one fixed layer over the screen (`div.tdc-dots`, `z-index` 1000, `pointer-events: none`); **a target in a pop-up card gets a layer inside that card** (kept its last child), since a card is a modal `<dialog>` in the browser's top layer, over anything the page has; while the card is moved (rising, dragged) the dots are placed against its layer. Moved by `transform` and `opacity` only. One `requestAnimationFrame` drives every set and stops when there are none, so an idle page costs nothing (`TDCDots.playing`; page-light.js holds the light meanwhile, UV 30 Oct).
 
 **The target's life.** `data-dots="busy"` from the serve until the last call is back; then `"revealing"` while the dots leave (`--dots-out`), then the attribute goes. Served again while revealing, the old set goes at once and a new one starts. The match page's idle controller and its info ring read these (`docs/systems/matches.md`).
 
@@ -35,7 +35,8 @@ A target is neither dimmed nor blocked while it waits; it can be used again at o
 |---|---|
 | Holding a ring icon (`.tdc-ring circle.ring`) | That circle |
 | `line: true` (a ring drawn by its own border: the match page's info ring, the pull's ring, the picker's cards) | The middle of the border |
-| Anything else | Its shorter side, centred; plus `--dots-ring-margin` round a square (UV, 28 Oct). `fake: true` forces this on something holding ring icons |
+| Typed into, and the score squares: a text or number field, a search, a stepper, `.mg-sq-pick` / `.mg-sq-row` / `.mg-sq-num`, `data-dots-beside`, or `opts.beside` | **Beside it, small** (UV, 9 Dec: "Where it is not possible to show the dots on an element (like director score input), we should show the dots small next to the element"): a ring `--dots-beside` across (the field's height if smaller), 6px after its right edge, after its last part for a row of parts (the squares), so it sits between the squares and the number box; on the left if it would pass the screen's edge |
+| Anything else | **Inside its edges** (UV, 9 Dec: "For buttons, etc., the dots should sit inside the boundaries of the element"): its shorter side, centred, less a dot's reach, so no dot passes it. `fake: true` forces this on something holding ring icons |
 
 A target that has left the page keeps its last place; `opts.follow` finds the element drawn in its place and the set moves there. A target hidden by the page (0 by 0) keeps its last place too.
 
@@ -49,9 +50,9 @@ A target that has left the page keeps its last place; `opts.follow` finds the el
 
 **Appearing and leaving.** In over `--dots-in`, growing from 0.6 of their size; out over `--dots-out`, shrinking to half, or gathered over 450 ms.
 
-**Something loading with the page (`track`).** It holds the loading screen (`TDCLoader.hold`). Nothing for `GRACE` (150 ms), so an instant load shows nothing; then it is hidden (`data-dots-load`) and its own dots play on it; when it is back it fades in over `--dots-out`. Under the loading screen or a tab's cover there are no dots, and it is shown at once when back. When the screen goes (`tdc-loader`), anything still waiting gets its dots then.
+**Something loading with the page (`track`).** It holds the loading screen (`TDCLoader.hold`). Nothing for `GRACE` (150 ms), so an instant load shows nothing; then it is hidden (`data-dots-load`) and its own dots play on it; when it is back it fades in over `--dots-out`. Under the loading screen there are no dots, and it is shown at once when back. When the screen goes (`tdc-loader`), anything still waiting gets its dots then.
 
-**Reduced motion.** `prefers-reduced-motion`, unless the root says `data-motion="reduce"` or `"full"` (the profile menu, the sandbox); followed live. No dots: a tapped target breathes (`data-dots-calm`, opacity 1 to `--dots-pulse-dip` over `--dots-pulse`), and the nav's diver dives while anything is waiting (`TDCDots.waiting`, `tdc-dots-waiting`; §9a). Taking the breath off starts from where it had the target, not a snap.
+**Reduced motion.** `prefers-reduced-motion`, unless the root says `data-motion="reduce"` or `"full"` (the profile menu, the sandbox); followed live. No dots: a tapped target breathes (`data-dots-calm`, opacity 1 to `--dots-pulse-dip` over `--dots-pulse`). The nav's icon no longer dives meanwhile (UV, 9 Dec: the diver is the page's loading screen only; §9a). Taking the breath off starts from where it had the target, not a snap.
 
 **Failures.** Never silent: the console with `[Dots]`, and "TDC (Error): …" on the page's own status line (`opts.status`) or the dots' line at the foot of the screen for 6 s.
 
@@ -83,7 +84,7 @@ Every animation is checked by running it whole in Node (scratch scripts, not kep
 
 | Token | Default | What |
 |---|---|---|
-| `--dots-ring-margin` | 16px | The gap round a square target to its ring; anything else takes its shorter side (UV, 28 Oct) |
+| `--dots-beside` | 24px | Across the dots beside a field or the squares (§3); `--dots-ring-margin` went with the dots round a target (UV, 9 Dec) |
 | `--dots-size` | 0.25 | A dot of size 1: this share of the ring's radius across |
 | `--dots-size-min` / `--dots-size-max` | 4px / 14px | ...kept between these |
 | `--dots-in` | 0.15s | The dots appearing |
@@ -94,23 +95,27 @@ Every animation is checked by running it whole in Node (scratch scripts, not kep
 
 ## 6. Testing it
 
-Headless Chrome through the project's helpers (`tools/page-check/lib.mjs`: `serveSite`, `launchChrome`, the DevTools client) against a fresh build at 420px. Taps are real (`Input.dispatchMouseEvent`). What to read, from the page: `TDCDots.state` (`busy`, `sets`, `playing`: each set's target and animation), each `.tdc-dot`'s `getBoundingClientRect()` against its target, a target's `data-dots`, and that nothing is left marked afterwards (`[data-dots], [data-dots-load], [data-dots-calm]`). A promise resolved by hand holds the dots out as long as needed. `/sandbox/dots/` has a button for every failure in §3, each ending with a check that nothing is left marked.
+Headless Chrome through the project's helpers (`tools/page-check/lib.mjs`: `serveSite`, `launchChrome`, the DevTools client) against a fresh build at 420px. Taps are real (`Input.dispatchMouseEvent`). What to read, from the page: `TDCDots.state` (`busy`, `sets`, `playing`: each set's target, animation, where it plays (`at`: centre and radius) and whether `beside`), each `.tdc-dot`'s `getBoundingClientRect()` against its target, a target's `data-dots`, and that nothing is left marked afterwards (`[data-dots], [data-dots-load], [data-dots-calm]`). A promise resolved by hand holds the dots out as long as needed. `/sandbox/dots/` has a button for every failure in §3, each ending with a check that nothing is left marked.
 
 **Checked 5 Dec at 420px:** a button tapped with a 2 s call: one set, its four dots round its middle with their shadows, gone after the call and nothing marked; the sandbox's switch flipped within 40 ms of the tap; four pool shots forced on the counter; page load (under the loading screen, which comes back while anything loads: no dots seen, everything faded in, nothing marked); every failure but the 20 s hang reported and all clear; reduced motion: no dots, the target breathing, `waiting` true; the picker: 53 cards, the loop playing at once, seven sets on screen at a steady 16.7 ms a frame; twelve main pages opened with no script error and nothing marked. **Not checked:** a phone, the real database.
+
+**Checked 9 Dec, WebKit at 390, dark and light** (`tools/page-check/pages/dots-taps.mjs`, on the local copy, every call held 3 s in the page, 1.2 s on the match page): the Status card's loading part, the Co-ordinators search (beside), Add and a cross (inside), a director's score (beside the squares, before the number box), New Match's opponent search (beside), a frame given (on the score, not the info ring), Abandon frame (on More); a stepper's chevrons fading; nothing drawn stroke by stroke anywhere. **Not checked:** a phone.
 
 ## 7. On the site
 
 | Where | What gets the dots | How |
 |---|---|---|
-| Every switch, ring and three-way switch (`tdc-controls.js`, `serveChange`) | Its ring | The knob slides and the icon draws in at once; if the change saved (`TDC.writer`'s `writeSince`, else any call `TDCNet` saw start), `serve` until the save and the re-read are back, then it shows what the box holds. While the dots are on it the control is handed to the box the page draws again (`liveChecks`, `liveTris`), so its target stays on the page |
+| Every switch, ring and three-way switch (`tdc-controls.js`, `serveChange`) | Its ring | The knob slides and the icon simply appears at once (UV, 9 Dec: no icon draws itself stroke by stroke; a stepper's chevrons and the date's tools fade over `--icon-fade`); if the change saved (`TDC.writer`'s `writeSince`, else any call `TDCNet` saw start), `serve` until the save and the re-read are back, then it shows what the box holds. While the dots are on it the control is handed to the box the page draws again (`liveChecks`, `liveTris`), so its target stays on the page |
 | Steppers, dates, pills, the slide (`serveAfter`, `serveHeld`) | The control | The number or choice shows at once; once the finger lets go, the dots for whatever that saved; `follow` finds the control the page draws again (`followField`) |
-| Every button (a document listener in `tdc-controls.js`) | The button | Only when its press set a call going. Not a control's parts, the nav, one the page already served, `data-no-dots`, or one hidden by its own press |
+| Every tapped part (a document listener in `tdc-controls.js`) | The part tapped (`TDC.tapPart`: a button, link, tile, row or anything that takes a tap) | Only when its tap set a call going and nothing served the dots for it. Not a control's parts, the nav, one the page already served, `data-no-dots`, or one hidden by its own press |
+| A tap that opens a card which then loads | The part of the card that is loading (UV, 9 Dec): the Status card's spot under the statuses (`.tdc-wait-spot`, `dots.css`) while it asks whether the tournament can be deleted | Gone when the read is back |
+| A search | Beside the search field (`TDCParts.addBox`, the tournament page's, New Match's, the referee's) | From the moment the search is asked until its results are drawn |
 | A folding group (`fold()`) | `TDC.groupDots`: a spot on the heading's + / – (UV, 29 Oct) | It grows at once; its contents fade in when open and whatever the opening set loading is back; the dots only while that call is out |
-| `TDC.writer` (`{ dots: el, follow }`), `TDC.busy(el, work)` | The element | A save nobody claims within 30 ms goes to the focused element (§8) |
+| `TDC.writer` (`{ dots: el, follow }`), `TDC.busy(el, work)` | The element | A save nobody claims within 30 ms goes to the part last tapped (`TDC.tapped()`, within 1.5 s and in the same card; if the page drew it again, the part now at the tap's place), else the focused element (§8) |
 | The nav: the bell, account, reload (`nav.js`) | The button | Account and reload wait for the page to go (`LEAVE_MS`) |
-| The league and tournament tab bars | The tab's pill | Only while the tab's load runs; none under a loading cover |
+| The league and tournament tab bars | The tab's pill | Only while the tab's load runs; none while the page's loading screen is up |
 | The fixtures page | Its buttons; its heading and planner loading (`track`) | `follow` to the button drawn in place (Start becomes the card's arrow) |
-| The match page | Its info ring, for every call (`match.js` replaces `serve` there; `docs/systems/matches.md`) | The score shows at once; the idle round plays a random pool animation in the ring's dot (`move: 'pool'`, `from: 'centre'`, `end: 'gather'`) |
+| The match page | The thing tapped (UV, 9 Dec: "the dots move from its info ring to the thing tapped"): a frame given or a walkover, that side's score; who breaks, the yellow toggle (`line`); Abandon frame, More; refresh, both scores; Finish, Send the card (else both scores) | The score shows at once. The ring keeps its idle round only (a random pool animation in the ring's dot, `move: 'pool'`, `from: 'centre'`, `end: 'gather'`), stopped while any call is out (`docs/systems/matches.md`) |
 | The pull down to reload (`pull-refresh.js`) | Its ring (`line`) | Every animation in turn while the finger pulls (`TDCDots.names`) |
 
 **Quick input.** Each change shows at once and is its own save, queued (`TDC.writer`); each control gets its own dots, and they all go once the re-read is back.
@@ -124,14 +129,14 @@ UV, said many times: no "Loading…", "Saving…", "Checking…", "Reading…" a
 | | How the dots come instead |
 |---|---|
 | `TDC.busy(el, work, statusEl)` (`tdc.js`) | The dots on `el` for as long as the promise `work` takes: a handler that awaits anything before its call (a picture prepared before upload, the profile's multi-step saves), a native field, a form sent with Enter. Used on sign-in, reset, profile, push, league new and settings, new match, every staff page, the bracket's checks and swap picker, new tournament |
-| `TDC.writer` | Prints no "What…" line. A save is shown by the control or button that made it (`writeSince` marks it claimed); one nobody claims within 30 ms gets the dots on the focused element, else the console says it had nothing to show it on |
+| `TDC.writer` | Prints no "What…" line. A save is shown by the control or button that made it (`writeSince` marks it claimed); one nobody claims within 30 ms gets the dots on the part last tapped, else the focused element, else the console says it had nothing to show it on |
 | A section loading when opened | The Season tab's teams: the dots on the team (followed through the redraw by its id) until its players are drawn |
 | The nav's list, the credits balance | The bell's row; the balance line keeps its height, blank, with the dots on it |
 | Placeholders | The card's state line, the join page's heading, the board: empty until filled (the loading screen covers the first read) |
 
 ## 9a. The dive on the site (3 Nov, UV's item 12)
 
-**The loading screen is the dive, in both motion modes; the dots stay on every button and call; with reduced motion the nav's icon dives in place of the dots.** UV, 3 Nov: "Replace the overlay loader with the diver everywhere, all the time"; "she is the reduced motion mode". The engine is `scripts/dive.js` (file map, the dive entry).
+**The loading screen is the dive, in both motion modes; the dots stay on every button and call.** ~~With reduced motion the nav's icon dives in place of the dots~~: since 9 Dec (UV: the diver "will only be used for page loading overlay") the nav's icon stays still and the tapped thing breathes. UV, 3 Nov: "Replace the overlay loader with the diver everywhere, all the time"; "she is the reduced motion mode". The engine is `scripts/dive.js` (file map, the dive entry).
 
 | | What |
 |---|---|
@@ -140,15 +145,16 @@ UV, said many times: no "Loading…", "Saving…", "Checking…", "Reading…" a
 | When she dives | `loader.js`: after `GRACE` (150 ms), as the dots did, so an instant page shows her still; `stop()` when the page is ready, as the screen fades. **The fade does not wait for her** (Claude's, for UV to confirm): she goes through and falls in once more during the fade |
 | No pause | UV, 3 Nov: the next drop starts the moment she is through the hole (`pause: 0`, the dive's default, so the sandbox too) |
 | The ring | **Gone (UV, 3 Nov, the same day):** no breathing ring on the screen in either mode, so the element, its CSS and `--loader-size` / `--loader-stroke` (and their sandbox entries) went. The diver alone is the screen's loader |
-| The nav's icon | `nav.js` puts a clone (`frame: 'logo'`, measured identical to the `<img>`: 184, 7, 46 × 46 at 420 with a scrollbar) in place of the two `<img>`, which stay in the HTML hidden. **Reduced motion only:** while `TDCDots.waiting` (below) and the screen is not up, after `GRACE`, she dives drop after drop; when all is back she goes through, falls in once more and rests. With full motion she never dives |
-| `TDCDots.waiting` | New in `dots.js`: with reduced motion, true while any record (a tap, something loading) has its call out, the screen's ring not counted. Said on the document as `tdc-dots-waiting` when it changes (`sayWaiting()`: on a serve, a call settling, a target gone, motion switched). The calm pulse on the tapped control stays (UV) |
-| `tdc-loader` | New in `loader.js`: the screen going up or down, said on the document, so the nav's diver waits for it |
+| The nav's icon | `nav.js` puts a clone (`frame: 'logo'`, measured identical to the `<img>`: 184, 7, 46 × 46 at 420 with a scrollbar) in place of the two `<img>`, which stay in the HTML hidden. It never dives (UV, 9 Dec; until then it dived while anything waited with reduced motion, through `TDCDots.waiting`, which went) |
+| `tdc-loader` | New in `loader.js`: the screen going, said on the document; the dots give anything still waiting under it its dots then, and the match page's tour waits for it |
 
 **Checked 3 Nov** on a local build, headless Chrome at 420 × 860 and 1440 × 900, dark and light, signed out (no database): the screen's diver falls from above the top to the portal and the next drop starts at once (her top 794 → −339 between two 50 ms samples); the wordmark 388 × 828 at 420 (fitted), its rim arc clipped off; the nav: full motion, a call out, no dive; reduced motion, at rest for the first 60 ms, then diving, the tapped button breathing (`data-dots-calm`); the call back, through, in once more, rest; an instant call, no dive. `/sandbox/dive/` works with `dive.js` now from the layout. **Not checked:** a phone, a real slow page, the light theme's nav diver.
 
 ## 9. The loading screen (29 Oct, UV's items 10 and 11)
 
-> **Since 3 Nov the screen is the dive (§9a)**: no ring and no dots on it. What follows is the screen itself: holds, ready, the hang, `raise()`, the tab covers.
+> **Since 3 Nov the screen is the dive (§9a)**: no ring and no dots on it. What follows is the screen itself: holds, ready, the hang.
+>
+> **Since 9 Dec it is for a page loading only** (UV: "The page loading overlay needs to come back (the diver). But will only be used for page loading overlay"). A hold made after it has gone does not bring it back, and there is no screen over a tab: `raise()` and `cover()` went, with the tab cover's CSS. The tapped thing's dots, or the tab's pill, show those waits. The tournament page and its TV page have it again (`hideLoader` taken off them; the sandboxes keep theirs).
 
 UV: a loading screen on every page, gone only once the page has fully loaded, its data included; **Loader A**: the dots big in the middle of the screen, and the site icon exactly where the nav bar's sits, so the fade leaves the real one in the same spot. ~~The screen is opaque~~ **Since UV's second look (29 Oct) it is see-through with a strong blur** (`--loader-blur`, 24px): the page is there underneath, out of focus, and comes sharp as the screen fades.
 
@@ -156,7 +162,7 @@ UV: a loading screen on every page, gone only once the page has fully loaded, it
 
 | | What changed |
 |---|---|
-| A tab opened later | ~~`TDCLoader.hold` made after the screen has gone **brings it back** (`raise()`)~~ **Since 5 Nov (UV) a screen over that tab only**, below. A hold made after the screen has gone, with no tab cover up, still brings the page's screen back (`raise()`), at once with no fade in, running the same wait as at page load (`cycle()`) |
+| A tab opened later | ~~`TDCLoader.hold` made after the screen has gone **brings it back** (`raise()`)~~ ~~a screen over that tab only (5 Nov)~~ **Since 9 Dec (UV) no screen**: its pill's dots |
 | A tab shown again | No screen: it is drawn already, and reads again in place with its changed text fading (item 13). league-nav holds only on a tab's first start (before, every showing held the network, which would now have raised the screen over a re-read) |
 | Sections loading under the screen | Something tracked (`TDCDots.track`) that is back while the screen is up is shown at once (`underScreen()` in `dots.js`), not faded in over `--dots-reveal`: the fixtures planner was still fading in for a second after the screen had gone. Its fade is the screen's |
 | A team opened on the Season tab | Not covered: it already stays empty with the dots on it until its players are in (§8, "nothing fades in before it is ready") |
@@ -167,21 +173,11 @@ Checked at 420px on the stand-in: the Fixtures tab tapped, the screen up within 
 |---|---|---|
 | The screen | `layout.html`, first in `<body>` | There from the first paint, before any script. See-through, blurring the page by `--loader-blur` (opaque `--bg-base` until UV's second look), `z-index: 900`: over the nav (100), its menu and tray, under the dots (1000) and their error line (1001). It catches taps, so nothing under it can be pressed |
 | The icon | `.tdc-loader-icon` (`loader.css`) | Placed with the nav logo's own tokens (`--nav-top`, `--nav-height`, `--nav-logo-height`, now shared with `nav.css`). Measured: 187, 7, 46 × 46 at 420px and 697, 7, 46 × 46 at 1440, identical to the nav's |
-| How a page says it is ready | `TDCLoader.hold(promise, label)` | Every page's start block (the `async` block at the end of its script) is wrapped in it: 27 blocks in 26 scripts, the nav's own included. `TDCDots.track` holds what it tracks; `league-nav.js` holds the tab the page opens on and the tab bar. A tab opened later for the first time brings the screen back (below) |
+| How a page says it is ready | `TDCLoader.hold(promise, label)` | Every page's start block (the `async` block at the end of its script) is wrapped in it: 27 blocks in 26 scripts, the nav's own included. `TDCDots.track` holds what it tracks; `league-nav.js` holds the tab the page opens on and the tab bar. Held after the screen has gone, nothing shows but a failure, said as before |
 | Ready | `loader.js` `ready()` | The page's `load` (styles, scripts, the icon), its fonts, every hold settled, the network quiet (`TDCNet.quiet()`: the nav's bell and picture, and pages with no start block, sign-in for one), the pictures on the page loaded (not lazy ones); again until nothing new is held; then two frames, so what was drawn is painted behind the screen |
-| The end | `hide()` | The screen fades over `--loader-fade`, then is hidden, not removed, and says so (`tdc-loader`): anything served or tracked under it that is still waiting gets its dots then |
+| The end | `hide()` | The screen fades over `--loader-fade`, then is hidden for good, and says so (`tdc-loader`): anything served or tracked under it that is still waiting gets its dots then |
 
-**A screen over one tab (UV, 5 Nov).** Switching tabs covers only the tab that is loading; the page's own screen is still there when the page first loads.
-
-| Piece | Where | What |
-|---|---|---|
-| Putting it up | `TDCLoader.cover(host, label)` | `league-nav.js` calls it on a tab's first opening when the page's screen is not up, **before** the tab's script starts, so the holds that script makes (its start block, `TDCDots.track`) join the cover rather than raising the page's screen. Any hold made while a cover is up and the page's screen is not joins the newest cover |
-| The look | `.tdc-loader-cover` (`loader.css`) | Built into the host: the wordmark (both theme files, cloned from the page's screen) and a copy of the dive. **No blur (UV, 5 Nov, second look: nothing of a tab shows until it has loaded):** the host's own content is invisible while covered (`.tdc-covered > *`, opacity 0 at once), and once ready it fades in (`.tdc-revealed`, over `--loader-fade`) as the wordmark and diver fade out. Measured with slowed calls: content 0 for the whole load, then crossing over with the cover in 0.5 s. Absolute over the host, `z-index: 50` (under the nav, over the tab's sticky headings). The host gets `.tdc-covered`: `position: relative` and a least height (`min(60dvh, 30rem)`), so a tab that has drawn nothing yet has room for it |
-| The part you can see | `.tdc-loader-view`, placed by `loader.js` | The view holding the wordmark and diver is the part of the host on the screen under the nav (top and height set on scroll, resize and when the host changes size), so on a long tab the diver falls into a portal you can see. The dive lays itself out again when its box changes |
-| Ready | as the page's `ready()` | One frame first (the tab's start has made its holds), then every hold settled, the network quiet, the host's pictures in, again until nothing new is held, two frames. Fades over `--loader-fade`, then the cover and its diver are removed and the host loses `.tdc-covered`. Not ready after `HANG` (20 s): reported, and shown as it stands |
-| The dots | `dots.js` | `TDCLoader.covers(el)`: true under the page's screen or a cover. Something tracked under a cover gets no dots and is shown at once when it is back (as under the page's screen). league-nav gives the tab's pill no dots of its own while its tab is covered |
-
-Checked headless at 420 and 1440 on the local copy (a league made there, every call slowed by 1.5 s): Fixtures, Standings and Settings each opened under their own cover, the page's screen staying hidden, the nav and tab bar sharp; the cover gone once the tab had read, no console errors. On Settings (1,227px tall at 420) the portal sits at the screen's foot.
+**A screen over one tab (UV, 5 Nov)** went on 9 Dec (above): `TDCLoader.cover`, `.tdc-loader-cover`, `.tdc-covered` and `.tdc-loader-view` are gone; `TDCLoader.covers(el)` is true only while the page's screen is up.
 
 | | What happens |
 |---|---|

@@ -103,3 +103,17 @@ summary:has(> .group-dots[data-dots])::after { opacity: 0; }
 	color: var(--color-primary);
 	pointer-events: none;
 }
+
+/* A spot for the dots where something on a card is still being read and
+   has nothing to show yet (the Status card's Delete while the database says
+   whether you may): the folding group's spot's size, on a line of its own,
+   gone when the read is back (UV, 9 Dec: on the part of the card that is
+   loading). */
+.tdc-wait-spot {
+	display: block;
+	width: var(--group-dots-size);
+	height: var(--group-dots-size);
+	margin: var(--space-2) auto 0;
+	color: var(--color-primary);
+	pointer-events: none;
+}

@@ -31,12 +31,12 @@
 }
 /* An icon's lines are as heavy as its ring (UV, 5 Nov: no bold icons): the
    mark inherits the svg's 5 above. Icons drawn as dots or spots keep their
-   own widths (ring-status.js) so they stay solid. */
+   own widths (ring-status.js) so they stay solid. An icon simply appears,
+   never drawn stroke by stroke (UV, 9 Dec). */
 .tdc-ring .mark {
 	stroke: var(--ring-accent, var(--color-primary));
 	stroke-dasharray: 100 200;
 	stroke-dashoffset: 100;
-	transition: stroke-dashoffset 0.35s ease;
 }
 .tdc-ring .mark.on { stroke-dashoffset: 0; }
 /* Every cross is red, site-wide (UV, 26 Oct); its ring stays cream. */
@@ -277,6 +277,5 @@ table .tdc-check { --rs: var(--ring-size-table); }
 .is-disabled.tdc-tri { opacity: 0.4; pointer-events: none; box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
-	.tdc-ring .ring,
-	.tdc-ring .mark { transition: none; }
+	.tdc-ring .ring { transition: none; }
 }

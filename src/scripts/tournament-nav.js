@@ -176,10 +176,9 @@ const TDCTournamentNav = (() => {
 			}
 		} else {
 			started.add(shown);
-			// Opened after the page has loaded: the screen over this tab alone
-			// (UV, 5 Nov), up before its script starts so the holds the script
-			// makes join it. Opened with the page, the page's own screen is up.
-			if (typeof TDCLoader !== 'undefined' && !TDCLoader.up) TDCLoader.cover(target, `the ${target.dataset.title || key} tab`);
+			// Opened with the page, the page's loading screen is up; opened
+			// later, its pill's dots show the wait (UV, 9 Dec: the screen is
+			// for a page loading only; the tab's own screen of 5 Nov went).
 			const start = starts.get(shown);
 			if (!start) {
 				TDC.error(AREA, `the "${key}" tab has no script.`, null, target.querySelector('.status'));
@@ -193,7 +192,7 @@ const TDCTournamentNav = (() => {
 		if (typeof TDCNet !== 'undefined' && TDCNet.started > before) call = TDCNet.quiet();
 		if (call && first && typeof TDCLoader !== 'undefined') TDCLoader.hold(call, `the ${target.dataset.title || key} tab`);
 		// The dots play on the tab's pill while its load runs (none for a tab
-		// that reads nothing), unless a loading screen is over the tab: its
+		// that reads nothing), unless the page's loading screen is up: its
 		// diver shows that.
 		const covered = typeof TDCLoader !== 'undefined' && TDCLoader.covers(target);
 		if (tab && call && !covered && typeof TDCDots !== 'undefined') {

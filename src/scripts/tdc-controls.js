@@ -146,7 +146,7 @@ const TDCControls = (() => {
 
 	const labelFor = (el) => el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null;
 
-	// A time token (--control-motion, --ring-draw ...) in ms; 0 when the
+	// A time token (--control-motion, --icon-fade ...) in ms; 0 when the
 	// device asks for less motion.
 	const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
 	function timeMs(el, token) {
@@ -158,13 +158,11 @@ const TDCControls = (() => {
 	}
 	const motionMs = (el) => timeMs(el, '--control-motion');
 
-	// ─── Icons draw themselves ───
-	// Every icon in a control draws in stroke by stroke when it appears (a
-	// chevron comes back from its limit, the date's cross once there is a
-	// date) and undraws when it goes, in the ring's draw time, straight away
-	// (UV, 24 Oct). Each stroke (an SVG part with pathLength 100) takes its
-	// own slice of the time, in order; undrawing runs them backwards.
-	// gone(true / false) is the control's own way of hiding it.
+	// ─── Icons fade in and out ───
+	// An icon in a control fades in when it appears (a chevron comes back from
+	// its limit) and fades out when it goes, in --icon-fade, straight away
+	// (UV, 24 Oct; 9 Dec: "Fade changes", where it drew itself stroke by
+	// stroke before). gone(true / false) is the control's own way of hiding it.
 	//
 	// Only what the person's own input changes moves (UV, 24 Oct). A control's
 	// first look, a page opening or a form rebuilt, shows its icons at once
@@ -174,35 +172,24 @@ const TDCControls = (() => {
 		const first = el.tdcShown === undefined;
 		el.tdcShown = show;
 		clearTimeout(el.tdcGoing);
-		const strokes = [...el.querySelectorAll('svg [pathLength]')];
-		// Its own draws, kept on it: asking each stroke for getAnimations()
+		// Its own fade, kept on it: asking the element for getAnimations()
 		// makes the browser restyle the whole page, and a long Schedule tab
 		// did that for every control as it opened (UV's trace, 16 Nov: 1.6 s).
-		if (el.tdcDraws) el.tdcDraws.forEach((a) => a.cancel());
-		el.tdcDraws = [];
-		if (first) {
-			gone(!show);
-			for (const s of strokes) s.style.strokeDashoffset = show ? '0' : '100';
-			return;
-		}
+		const from = el.tdcFade ? Number(getComputedStyle(el).opacity) : (show ? 0 : 1);
+		if (el.tdcFade) el.tdcFade.cancel();
+		el.tdcFade = null;
+		if (first) { gone(!show); return; }
 
-		const ms = timeMs(el, '--ring-draw');
+		const ms = timeMs(el, '--icon-fade');
 		el.classList.toggle('is-going', !show);
 		if (show) gone(false);
-		const slice = ms / Math.max(1, strokes.length);
-		(show ? strokes : strokes.slice().reverse()).forEach((s, i) => {
-			s.style.strokeDashoffset = show ? '0' : '100';
-			if (!ms) return;
-			el.tdcDraws.push(s.animate([{ strokeDashoffset: show ? 100 : 0 }, { strokeDashoffset: show ? 0 : 100 }],
-				{ duration: slice, delay: i * slice, easing: 'ease-out', fill: 'backwards' }));
-		});
-		if (!show) {
-			el.tdcGoing = setTimeout(() => {
-				if (el.tdcShown) return;
-				gone(true);
-				el.classList.remove('is-going');
-			}, ms);
-		}
+		if (ms) el.tdcFade = el.animate([{ opacity: from }, { opacity: show ? 1 : 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' });
+		const done = () => {
+			if (el.tdcShown !== show) return;
+			if (el.tdcFade) { el.tdcFade.cancel(); el.tdcFade = null; }
+			if (!show) { gone(true); el.classList.remove('is-going'); }
+		};
+		if (ms) el.tdcGoing = setTimeout(done, ms); else done();
 	}
 
 	// A vertical control sits beside its label and hint rather than under
@@ -484,7 +471,7 @@ const TDCControls = (() => {
 	const served = (wrap) => !!wrap.dataset.dots;
 
 	// After a change, once the page's own handler has run: show() puts what
-	// the box holds on the page at once (drawn in), and if the change saved,
+	// the box holds on the page at once, and if the change saved,
 	// the dots serve the control until that is back, when show() puts what the
 	// box then holds (after the page's re-read).
 	// The control was registered as live the moment it changed (changing),
@@ -525,7 +512,7 @@ const TDCControls = (() => {
 	// data it has re-read (the other captain's change on the team card) makes
 	// a new control for every box, placed at once. So the control last drawn
 	// for each key is kept, and a new one whose value differs from it starts
-	// where that one stood and glides over, its icon drawn in. One whose value
+	// where that one stood and glides over, its new icon shown. One whose value
 	// did not change does not move; one this person changed is handed on
 	// (above) and shown by the dots.
 	const lastDrawn = new Map();   // key -> the control last drawn for it
@@ -543,7 +530,7 @@ const TDCControls = (() => {
 		const icon = c.ring.state;
 		c.ring.setState(prev.ring.state);
 		c.place(from);
-		c.ring.drawTo(icon);
+		c.ring.setState(icon);
 		glide(c, to);
 	}
 
@@ -599,9 +586,10 @@ const TDCControls = (() => {
 		if (isSwitch) c.place(first.checked ? 1 : 0);
 
 		// What the box holds, on the page: the knob to its side, the icon
-		// drawn in (drawn: the change itself) or set (the answer, after it).
+		// shown (drawn: the change itself, or the answer after it). Either way
+		// the icon simply appears (UV, 9 Dec).
 		const show = (drawn) => {
-			if (drawn) c.ring.drawTo(state()); else c.ring.setState(state());
+			c.ring.setState(state());
 			if (isSwitch) glide(c, c.box.checked ? 1 : 0);
 		};
 
@@ -617,11 +605,6 @@ const TDCControls = (() => {
 			const m = mark;
 			setTimeout(() => serveChange(c, liveChecks, m, show), 0);
 		});
-
-		// Newly shown on the page (a setting that brings it into view, a
-		// folding section opening): its icon draws in. No call, so no dots
-		// (UV, 26 Oct).
-		c.appear = () => { if (!served(wrap)) c.ring.drawIn(); };
 
 		// Clicking the drawing clicks the checkbox, which toggles it and tells
 		// the page.
@@ -805,7 +788,7 @@ const TDCControls = (() => {
 
 		const show = (drawn) => {
 			c.ring.labels[icon()] = chosen();
-			if (drawn) c.ring.drawTo(state()); else c.ring.setState(state());
+			c.ring.setState(state());
 			glide(c, at());
 		};
 
@@ -1247,7 +1230,7 @@ const TDCControls = (() => {
 	// A page that rebuilds its form after a change (the ruleset on the new
 	// league, league settings and new tournament pages, the match panel)
 	// shows some fields and hides others. Rather than jump, a field or
-	// section that is new fades in as its space opens, its icons drawing in,
+	// section that is new fades in as its space opens,
 	// and one that has gone fades out as its space closes (UV, 24 Oct). Done
 	// here rather than in each page: the form is looked at as a change
 	// starts, again once the page has rebuilt it in that same moment, and the
@@ -1311,9 +1294,6 @@ const TDCControls = (() => {
 			if (old.has(key)) continue;
 			if (it.parent && !old.has(it.parent)) continue;   // its section is new and comes in whole
 			if (ms) grow(it.el, ms, false);
-			// A switch or ring draws its icon in as the demo does; steppers and
-			// pills already draw theirs, being new to the page.
-			for (const w of it.el.querySelectorAll('.tdc-switch, .tdc-check')) if (w.tdcCheck) w.tdcCheck.appear();
 		}
 		// Gone ones go back where they were, each after the field above it
 		// (or after that field's own fading copy, when it went too), to fade.
@@ -1341,28 +1321,16 @@ const TDCControls = (() => {
 
 	// ─── Folding sections open and close smoothly ───
 	// Opening a folded group (details.set-group) by hand grows it while its
-	// settings fade in, their icons drawing in as a newly shown field's do;
+	// settings fade in;
 	// closing fades them out as it shrinks (UV, 24 Oct). The details stays
 	// the real one: open is set before it grows and cleared once it has shut,
 	// so the pages' toggle listeners hear what they always did. A second tap
 	// mid-way turns it round from where it is.
-	function redraw(icon) {
-		if (!icon.tdcShown) return;
-		const ms = timeMs(icon, '--ring-draw');
-		const strokes = [...icon.querySelectorAll('svg [pathLength]')];
-		const slice = ms / Math.max(1, strokes.length);
-		if (icon.tdcDraws) icon.tdcDraws.forEach((a) => a.cancel());   // its own, as drawIcon keeps them
-		icon.tdcDraws = [];
-		strokes.forEach((s, i) => {
-			if (ms) icon.tdcDraws.push(s.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }],
-				{ duration: slice, delay: i * slice, easing: 'ease-out', fill: 'backwards' }));
-		});
-	}
 
 	// Opening, the group grows at once; its contents are not shown until
 	// they are ready to use (UV, 28 Oct): once it has opened and anything the
 	// opening set loading (a page's toggle listener reading the database) is
-	// back, they fade in, their icons drawing in. While such a call is out
+	// back, they fade in. While such a call is out
 	// the dots play at the heading's right end (TDC.groupDots).
 	const READY_LOOK = 60;   // ms after opening to see whether it set a call going
 	function fold(box) {
@@ -1408,8 +1376,6 @@ const TDCControls = (() => {
 				const shown = inside.map((c) => c.animate([{ opacity: 0 }, { opacity: 1 }], Object.assign({ fill: 'backwards' }, ease)));
 				box.tdcFold = shown;
 				Promise.all(shown.map((a) => a.finished)).then(() => { if (box.tdcTurn === turn) box.tdcFold = null; }, () => {});
-				for (const i of box.querySelectorAll('[data-icon-key]')) redraw(i);
-				for (const w of box.querySelectorAll('.tdc-switch, .tdc-check')) if (w.tdcCheck) w.tdcCheck.appear();
 			};
 			// Shown as soon as it is ready. If the opening set a call going, the
 			// dots play at the heading's right end, in the site's green (UV,
@@ -1504,41 +1470,45 @@ const TDCControls = (() => {
 			fold(summary.parentElement);
 		});
 
-		// Buttons (UV, 28 Oct): every button on the site gets the dots when its
-		// press sets a call going, until that is back (none for a press that
-		// asks nothing of the network). Done here once for every page. Left
-		// out: a control's own parts (they serve the control), the nav (nav.js
-		// serves its own), anything the page has already given the dots
-		// (data-dots, e.g. the fixtures' buttons), and a button marked
-		// data-no-dots (UV, 6 Nov: the points page's data points, tapped in
-		// quick succession). A page that redraws after the press throws the
-		// button away: the dots stay where it was until the call is back.
-		let pressMark = null;
-		const BUTTON = 'button, a.btn, [role="button"]';
-		const NOT_BUTTON = '.tdc-stepper, .tdc-drop, .tdc-date, .tdc-slide, .tdc-switch, .tdc-check, .tdc-tri, .site-nav, summary, [data-no-dots]';
-		const pressed = (e) => {
-			const b = e.target.closest && e.target.closest(BUTTON);
-			return b && !b.closest(NOT_BUTTON) && !b.disabled && !b.matches('[aria-disabled="true"]') ? b : null;
+		// Anything tapped (UV, 28 Oct, every button; 8 Dec, every part:
+		// "wherever user clicks and waits for a network call, show the dots
+		// animation on the element they just interacted with"): when the tap
+		// sets a call going, the dots play on what was tapped until that is
+		// back (none for a tap that asks nothing of the network). What was
+		// tapped is TDC.tapPart's: the nearest button, link or role round
+		// the finger, else the outermost part showing a pointer (a banner's
+		// part, a table, a face). Done here once for every page. Left out: a
+		// control's own parts and fields (they serve themselves), the nav
+		// (nav.js serves its own), anything the page has already given the
+		// dots (data-dots), and a part marked data-no-dots (UV, 6 Nov: the
+		// points page's data points; the parts whose page serves them). A
+		// page that draws the part again at once: the part now where the
+		// finger was (TDC.tapped). Hidden by its own press (a card's Close):
+		// nowhere to go. Capture, so a handler that stops the click (the
+		// tray's ×) does not take the dots with it.
+		const NOT_TAP = '.tdc-stepper, .tdc-drop, .tdc-date, .tdc-slide, .tdc-switch, .tdc-check, .tdc-tri, .site-nav, summary, input, select, textarea, label, [data-no-dots]';
+		const tapOf = (e) => {
+			const t = TDC.tapPart ? TDC.tapPart(e.target) : (e.target.closest && e.target.closest('button, a.btn, [role="button"]'));
+			if (!t || t === document.body || t === document.documentElement) return null;
+			return !t.closest(NOT_TAP) && !t.disabled && !t.matches('[aria-disabled="true"]') ? t : null;
 		};
-		// The page may give the dots to something else itself (the match page's
-		// special wins serve the score): then the button leaves them there.
+		// The page may give the dots to something itself (the match page's
+		// special wins serve the score): then the tap leaves them there.
 		const servedCount = () => (dotsOn() ? TDCDots.state.busy : 0);
 		document.addEventListener('click', (e) => {
-			if (pressed(e)) pressMark = Object.assign(saveMark(), { busy: servedCount() });
-		}, true);
-		document.addEventListener('click', (e) => {
-			const b = pressed(e);
-			if (!b || !pressMark) return;
-			const mark = pressMark;
-			pressMark = null;
+			const t = tapOf(e);
+			if (!t) return;
+			const mark = Object.assign(saveMark(), { busy: servedCount() });
 			setTimeout(() => {
-				// Hidden by its own press (a panel's Close): nowhere to go.
-				const q = b.isConnected && b.getBoundingClientRect();
-				if (b.dataset.dots || !q || (!q.width && !q.height) || servedCount() > mark.busy) return;
+				if (servedCount() > mark.busy) return;
 				const s = saveSince(mark);
-				if (dotsOn() && s.call) TDCDots.serve(b, s.call, { status: s.status });
+				if (!dotsOn() || !s.call) return;
+				const el = t.isConnected ? t : TDC.tapped && TDC.tapped();
+				const q = el && el.isConnected && el.getBoundingClientRect();
+				if (!q || (!q.width && !q.height) || el.dataset.dots || el.closest(NOT_TAP)) return;
+				TDCDots.serve(el, s.call, { status: s.status });
 			}, 0);
-		});
+		}, true);
 
 		new MutationObserver((changes) => {
 			for (const c of changes) for (const n of c.addedNodes) {

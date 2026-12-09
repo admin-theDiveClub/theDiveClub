@@ -43,18 +43,13 @@
 
 	let loggedIn = false;
 
-	// ─── The diver (UV, 3 Nov) ────────────────────────────────────────
+	// ─── The icon (UV, 3 Nov) ─────────────────────────────────────────
 	// The logo is the dive's drawing (scripts/dive.js, cloned from the
 	// layout's #tdc-dive-art), which at rest is the logo exactly; the two
-	// <img> stay in the HTML and are hidden once it is in. With reduced
-	// motion she is the loader in place of the dots: while anything the dots
-	// would be out for is waiting (dots.js, 'tdc-dots-waiting'), she dives,
-	// drop after drop; when it is all back she falls in once more and rests.
-	// Not while the loading screen is up (its own diver is in front), and not
-	// for a wait shorter than GRACE, as for the dots. With full motion she
-	// never dives: the dots do that job.
+	// <img> stay in the HTML and are hidden once it is in. It no longer dives
+	// while something waits with reduced motion (UV, 9 Dec: the diver is the
+	// page's loading screen only); the thing tapped breathes (dots.js).
 	(() => {
-		const GRACE = 150;   // ms, as dots.js and loader.js
 		const logo = document.querySelector('.nav-logo');
 		const art = document.getElementById('tdc-dive-art');
 		if (!logo) return;
@@ -68,30 +63,18 @@
 		const dive = TDCDive.attach(svg, { frame: 'logo' });
 		if (!dive) { svg.remove(); return; }
 		for (const img of logo.querySelectorAll('img')) img.hidden = true;
-
-		let timer = 0;
-		function update() {
-			const want = typeof TDCDots !== 'undefined' && TDCDots.waiting
-				&& !(typeof TDCLoader !== 'undefined' && TDCLoader.up);
-			if (!want) { clearTimeout(timer); timer = 0; dive.stop(); return; }
-			if (dive.loading || timer) return;
-			timer = setTimeout(() => { timer = 0; if (TDCDots.waiting && !TDCLoader.up) dive.start(); }, GRACE);
-		}
-		document.addEventListener('tdc-dots-waiting', update);
-		document.addEventListener('tdc-loader', update);
-		update();
 	})();
 
 	// ─── Ring icons (UV, 24 Oct) ──────────────────────────────────────
 	// Every button on the bar is a ring icon (ring-status.js, UV's design):
 	// each shown already drawn (UV, 16 Nov: nothing draws in for a page load),
 	// and the menu turns into a cross
-	// and back, with no dots: nothing is waited for. A press that waits on
+	// and back, with no dots: nothing is waited for. No icon draws itself in
+	// (UV, 9 Dec: they simply appear). A press that waits on
 	// something (the list reading, sign-in, a reload) gets the site's dots
 	// (scripts/dots.js) in its ring until it is done. The bell and reload (rows in the menu since
 	// 29 Oct) are made when they are first shown, since nothing measures a
-	// hidden icon reliably, and draw in again each time the menu opens, or
-	// they would only ever draw unseen behind the shut menu.
+	// hidden icon reliably.
 	const rings = {};
 
 	function makeRing(name, faceId, icons, labels) {
@@ -116,7 +99,7 @@
 		}
 	}
 
-	// The icon drawn in, stroke by stroke (at once with less motion).
+	// The icon shown (it simply appears: UV, 9 Dec).
 	function drawTo(ring, icon) {
 		if (ring) ring.drawTo(icon);
 	}
@@ -159,13 +142,7 @@
 		drawTo(rings.menu, open ? 'cross' : 'menu');
 		if (open) {
 			setAccount(false);
-			if (rings.bell) rings.bell.drawIn();
-			if (rings.reload) rings.reload.drawIn();
-			if (rings.scan) rings.scan.drawIn();
-			if (howtoBtn && !howtoBtn.hidden) {
-				const howto = makeRing('howto', 'nav-howto-ring', ['help'], { help: 'How to score' });
-				if (howto) howto.drawIn();
-			}
+			if (howtoBtn && !howtoBtn.hidden) makeRing('howto', 'nav-howto-ring', ['help'], { help: 'How to score' });
 		} else {
 			closeNotifications();
 		}
@@ -240,7 +217,8 @@
 			return;
 		}
 		if (!venues || !venues.length) { accountCredits.hidden = true; return; }
-		const balances = await Promise.all(venues.map((v) => supabaseClient.rpc('tdc_my_credit_balance', { p_venue_id: v.id })));
+		// The balances too, on the same spot, until they are in (UV, 9 Dec)
+		const balances = await TDC.busy(accountDots, Promise.all(venues.map((v) => supabaseClient.rpc('tdc_my_credit_balance', { p_venue_id: v.id }))));
 		if (read !== creditsRead) return;
 		const rows = venues.map((v, i) => {
 			const btn = menuEl('button', 'nav-account-credit');
@@ -667,13 +645,7 @@
 			console.error('[' + AREA + '] could not count notifications.', error);
 			return;
 		}
-		// Something new since the last look: the menu button, which carries
-		// the pip on the bar, draws itself again.
-		const was = notifyPip.hidden;
 		setPip(data > 0);
-		if (was && !notifyPip.hidden && !menu.classList.contains('open')) {
-			if (rings.menu) rings.menu.drawIn();
-		}
 	}
 
 	// The pip is on the bell in the menu and on the menu button on the bar.

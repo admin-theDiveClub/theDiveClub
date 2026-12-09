@@ -1055,7 +1055,8 @@
 		history.replaceState(null, '', url);
 		shared = sharedSeasons();
 		renderCompare(null);
-		const sets = await leagueSets();
+		// The league stars read next: the dots stay on the card they come into (UV, 9 Dec)
+		const sets = await TDC.busy(leftCard(), leagueSets(), els.status);
 		if (run !== leftRun) return;
 		for (const v of views) if (v.side) renderTeams(v, sets);
 		renderShared(sets);
