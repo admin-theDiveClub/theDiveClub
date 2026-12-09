@@ -742,3 +742,8 @@ These predate the log. They are recorded here because every one of them is a dec
 *Decided by UV, 9 Dec:* "On competition page, user should be subscribed to all changes on the comp where matches are active"; asked, only while a match on it is being played, the half-minute read otherwise.
 *Claude's, how:* a trigger on every table a competition's changes land in sends one empty broadcast on a public topic `competition:<id>`, once a transaction; the page reads again through its usual functions, which decide what each visitor sees, so signed-out visitors and the TV are live too (`docs/systems/competition.md`, "Live").
 *Rejected (Claude's):* a read policy on the new tables, against their rule of every read through a `tdc_` function; publishing them to Supabase's table feed, which sends nothing to someone who cannot select the row.
+
+## 2026-12-09 — The loop cut to sixteen; the match's idle ring plays any of it
+
+*Decided by UV, 9 Dec,* by number on `/sandbox/loop/`: 37 of the 53 animations out of the random pick, every pool shot among them; the 16 left are listed in `docs/systems/dots.md` §4. Asked what the match page's idle ring (pool alone until now) should play: "Any of the 16 left in the loop".
+*Rejected:* keeping the pool shots in the idle ring by name; putting them back in the loop.
