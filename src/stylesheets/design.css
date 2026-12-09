@@ -909,14 +909,17 @@ button.league-nav-item:focus-visible { outline: 2px solid var(--nm-light-colour)
 /* ── Pictures set into the page (UV, 9 Nov; the whole site, the stage too) ──
    A picture somebody chose lies in a sunken hole with the shadow across it; as
    /sandbox/neumorph/'s logo well, but filling it. A box-shadow on the box would
-   be painted under its <img>, so it goes on a layer over it. Initials and
-   default icons stay as they were. A new picture box joins these lists. */
-:is(.nav-avatar-wrap, .nav-account-pic, .nav-account-person-pic, .person-pic, .lj-pic-inner, .pp-pic-inner, .pp-zoom-inner, .pp-person-pic, .pp-row-pic, .pp-vs-pic, .pp-c-pic, .mv-pic, .hc-face, .venue-mark, .shop-pic, .mg-face):has(> img:not([hidden])) {
+   be painted under its <img>, so it goes on a layer over it. Every picture
+   box, initials and default icons too (UV, 9 Dec: "make sure (site-wide) that
+   all pics show with the inner shadow"; until then a picture alone), never
+   raised; a shield or hexagon keeps its own shadow (below). A new picture box
+   joins these lists. */
+:is(.nav-avatar-wrap, .nav-account-pic, .nav-account-person-pic, .person-pic, .lj-pic-inner, .pp-pic-inner, .pp-zoom-inner, .pp-person-pic, .pp-row-pic, .pp-vs-pic, .pp-c-pic, .mv-pic, .hc-face, .venue-mark, .shop-pic, .mg-face):not(:has(.tdc-shaped)) {
 	--shadow-pic: 0 0 transparent;
 	--match-mark-shadow: 0 0 transparent;
 	position: relative;
 }
-:is(.nav-avatar-wrap, .nav-account-pic, .nav-account-person-pic, .person-pic, .lj-pic-inner, .pp-pic-inner, .pp-zoom-inner, .pp-person-pic, .pp-row-pic, .pp-vs-pic, .pp-c-pic, .mv-pic, .hc-face, .venue-mark, .shop-pic, .mg-face):has(> img:not([hidden]))::after {
+:is(.nav-avatar-wrap, .nav-account-pic, .nav-account-person-pic, .person-pic, .lj-pic-inner, .pp-pic-inner, .pp-zoom-inner, .pp-person-pic, .pp-row-pic, .pp-vs-pic, .pp-c-pic, .mv-pic, .hc-face, .venue-mark, .shop-pic, .mg-face):not(:has(.tdc-shaped))::after {
 	content: "";
 	position: absolute;
 	inset: 0;
@@ -924,6 +927,7 @@ button.league-nav-item:focus-visible { outline: 2px solid var(--nm-light-colour)
 	box-shadow: var(--pic-inset, var(--nm-pic-sunken-small));
 	opacity: var(--pic-shade-strength);
 	pointer-events: none;
+	z-index: 1;   /* over the picture, whatever the picture's own layering (UV, 9 Dec: "Make sure shadows are above the pictures everywhere") */
 }
 /* The bigger ones take more depth. Every picture's shadow is lighter and moves half
    as far as the shadows round it (UV, 24 Nov): --nm-pic-sunken(-small), at

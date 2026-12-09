@@ -43,12 +43,11 @@
 		a screen reader without a second, visible title above them.
 	{% endcomment %}
 	{% comment %}
-		Above the banner, the Standings and Fixtures tabs' heading (UV, 18 Nov),
-		their h1 and its look: the league's shield, the league (in the display
-		face) · the season · the venue on one line (TDC.leagueLine; styles
-		h1.sd-line, league.css). The two teams follow for a screen reader.
+		The page's heading for a screen reader: the league, then the two teams.
+		The line above the banner it was (the league · the season · the venue,
+		18 Nov) went into the banner itself (UV, 9 Dec).
 	{% endcomment %}
-	<h1 class="sd-line card-line" id="card-line"></h1>
+	<h1 class="card-sr" id="card-line"></h1>
 	<p class="card-sr" id="m-title">Team Card</p>
 
 	<section class="jumbo card-jumbo" id="jumbo" data-banner-table>
@@ -56,13 +55,27 @@
 		<div class="lj-corner">
 			<button type="button" class="lj-icon" id="share-btn" data-icon="share" title="Share" aria-label="Share"><span class="tdc-ring"></span></button>
 		</div>
+		{% comment %}
+			The banner's head (UV, 9 Dec: "Should be styled like the banners in
+			the other pages", the layout with the league as the event): the
+			competition page's banner (parts/banner.js) on the card's table: the
+			league's picture with the card's state under it, left of the baulk
+			line; beside it the league's name, the season and round, the date and
+			time and the venues. league-card.js, bannerHead. Under it the
+			table's baulk line, its three dots, between the league and the
+			teams (UV, 9 Dec: "Use the table markings to separate teams from
+			league details").
+		{% endcomment %}
+		<div class="tc-bh" id="tc-bh"></div>
+		<div class="tc-baulk" aria-hidden="true"></div>
 		<div class="cj-head">
 			<div class="cj-team">
 				<span class="team-pic cj-pic" id="home-pic"></span>
 				<span class="cj-name" id="home-name">Home</span>
+				{% comment %} Each team's captains under it, while the details are open (UV, 9 Dec: "Show team captains under the team pics (in the expanded section)"). {% endcomment %}
+				<span class="sf-cap cj-caps" id="home-caps"></span>
 			</div>
 			<div class="cj-mid">
-				<span class="badge jumbo-status" id="jumbo-status" hidden></span>
 				{% comment %} The score either side of the ":" once the match is complete (UV, 16 Nov). {% endcomment %}
 				<span class="cj-v" id="jumbo-v">:</span>
 				{% comment %} The details' arrow, here under the ":" in the teams' row (UV, 18 Nov); it works the fold below (league-card.js). {% endcomment %}
@@ -72,6 +85,7 @@
 			<div class="cj-team">
 				<span class="team-pic cj-pic" id="away-pic"></span>
 				<span class="cj-name" id="away-name">Away</span>
+				<span class="sf-cap cj-caps" id="away-caps"></span>
 			</div>
 		</div>
 		{% comment %}
@@ -191,18 +205,12 @@
 	{% endcomment %}
 	<section class="jumbo card-jumbo card-summary sign-form" id="sign-panel" hidden aria-label="The result and the signatures">
 		{% comment %}
-			The league's shield over its name, then each detail on its own line in
-			its own style (UV, 17 Nov): the season cream, the venue a green link as
-			in the banner, the date grey, the round green.
+			The banner's head again, without the table or the captains (UV, 9 Dec:
+			the signature section "styled like the banners in the other pages"):
+			the league's picture and the card's state, the league, the season and
+			round, the date and time, the venues (league-card.js, bannerHead).
 		{% endcomment %}
-		<div class="sf-top">
-			<span class="lj-pic sf-pic"><span class="lj-pic-inner" id="sf-pic"></span></span>
-			<p class="sf-league" id="sf-league"></p>
-			<p class="sf-season" id="sf-season" hidden></p>
-			<p class="sf-venue" id="sf-venue" hidden></p>
-			<p class="sf-date" id="sf-date"></p>
-			<p class="sf-round" id="sf-round" hidden></p>
-		</div>
+		<div class="sf-top tc-bh" id="sf-top"></div>
 		<div class="cj-head">
 			<div class="cj-team">
 				<span class="team-pic cj-pic" id="sum-home-pic"></span>
@@ -227,6 +235,14 @@
 		{% endcomment %}
 		<div class="sf-frames">
 		{% comment %} The site's switch with an icon at each end (new-ui.md §2: tab pills become an icon switch), its name under it; league-card.js, showView. It was two tab pills. {% endcomment %}
+		{% comment %}
+			Beside it, which team's table (UV, 9 Dec: "combine the separate
+			tables for head to head and by session and add a toggle next to the
+			view selector to switch between the teams (toggle is always on)"):
+			one table at a time in either view, the switch filled whichever side
+			it is at, the team's name under it (league-card.js, showView).
+		{% endcomment %}
+		<div class="tc-views">
 		<div class="tc-view" id="player-views">
 			<div class="field tc-view-switch">
 				<label for="player-view-pick" class="visually-hidden">Show every player's frames by session</label>
@@ -234,13 +250,22 @@
 			</div>
 			<p class="tc-view-name" id="player-view-name">Head to head</p>
 		</div>
+		<div class="tc-view" id="player-teams">
+			<div class="field tc-view-switch">
+				<label for="player-team-pick" class="visually-hidden">Show the away team's table</label>
+				<input type="checkbox" id="player-team-pick" data-icon-on="arrow" data-icon-off="home">
+			</div>
+			<p class="tc-view-name" id="player-team-name">Home</p>
+		</div>
+		</div>
 		<div id="h2h-view">
 			<div class="h2h-tables" id="h2h-tables"></div>
 		</div>
 		<div class="table-scroll" id="session-view" hidden>
 			<table class="tdc-table card-players" id="player-table"></table>
 		</div>
-		<p class="muted card-hint h2h-key"><span class="h2h-mark is-won" aria-hidden="true"></span> won the frame <span class="h2h-mark is-lost" aria-hidden="true"></span> lost the frame <span class="h2h-mark is-lag" aria-hidden="true"></span> won the lag <span class="h2h-mark is-open" aria-hidden="true"></span> not played yet</p>
+		{% comment %} The match history's blocks (UV, 9 Dec), each item kept whole on its line {% endcomment %}
+		<p class="muted card-hint h2h-key"><span class="h2h-key-item"><span class="mg-sq-box h2h-block is-in" aria-hidden="true"></span> won the frame</span> <span class="h2h-key-item"><span class="mg-sq-box h2h-block is-off" aria-hidden="true"></span> lost the frame</span> <span class="h2h-key-item"><span class="mg-sq-box h2h-block is-free is-broke" aria-hidden="true"></span> won the lag</span> <span class="h2h-key-item"><span class="mg-sq-box h2h-block is-free" aria-hidden="true"></span> not played yet</span> <span class="h2h-key-item"><span class="mg-sq-box h2h-block is-in has-letters" aria-hidden="true">BF</span> a special win</span></p>
 		</div>
 
 		{% comment %}
@@ -317,12 +342,14 @@
 		the lineup while one is being set, with the line over it saying what
 		it does (the message pill, parts/common.js). The signatures are on the
 		signatures card (9 Dec). Lock is the card's own (league-card.js,
-		#lock-btn), only moved here; hidden with nothing to press.
+		#lock-btn), only moved here; hidden with nothing to press. A plain
+		button in the main green, no pill round it (UV, 9 Dec: "Remove the
+		pill around the lock the lineup button"), as Sign is.
 	{% endcomment %}
 	<div class="tc-end" id="tc-end" hidden>
 		<div class="mg-msg tc-end-msg" id="tc-end-msg"></div>
-		<div class="tc-pill" id="lock-row">
-			<button type="button" class="tc-pill-btn" id="lock-btn">Lock the lineup</button>
+		<div class="tc-lock" id="lock-row">
+			<button type="button" class="btn btn-primary" id="lock-btn">Lock the lineup</button>
 		</div>
 	</div>
 

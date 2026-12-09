@@ -56,9 +56,9 @@
 	const el = (id) => document.getElementById(id);
 	const els = {
 		title: el('m-title'),
-		jumbo: el('jumbo'), jumboStatus: el('jumbo-status'), stateDetail: el('state-detail'), facts: el('jumbo-facts'),
+		jumbo: el('jumbo'), bannerHead: el('tc-bh'), stateDetail: el('state-detail'), facts: el('jumbo-facts'),
 		jumboMore: el('jumbo-more'), moreBtn: el('jumbo-more-btn'), cardLine: el('card-line'), jumboV: el('jumbo-v'),
-		homePic: el('home-pic'), homeName: el('home-name'), awayPic: el('away-pic'), awayName: el('away-name'),
+		homePic: el('home-pic'), homeName: el('home-name'), awayPic: el('away-pic'), awayName: el('away-name'), homeCaps: el('home-caps'), awayCaps: el('away-caps'),
 		sideSwitch: el('side-switch'), sidePick: el('side-pick'),
 		lineups: el('lineups'), compare: el('team-compare'), teamTables: el('team-tables'),
 		squadHint: el('squad-hint'), lockRow: el('lock-row'), lockBtn: el('lock-btn'),
@@ -73,15 +73,14 @@
 		sumHomePic: el('sum-home-pic'), sumHomeName: el('sum-home-name'), sumHomeScore: el('sum-home-score'),
 		sumAwayPic: el('sum-away-pic'), sumAwayName: el('sum-away-name'), sumAwayScore: el('sum-away-score'),
 		resHomePic: el('res-home-pic'), resHomeName: el('res-home-name'), resAwayPic: el('res-away-pic'), resAwayName: el('res-away-name'),
-		signPanel: el('sign-panel'), sfLeague: el('sf-league'), sfDate: el('sf-date'),
-		sfPic: el('sf-pic'), sfSeason: el('sf-season'), sfVenue: el('sf-venue'), sfRound: el('sf-round'),
+		signPanel: el('sign-panel'), sfTop: el('sf-top'),
 		sfHomeSig: el('sf-home-sig'), sfHomeCap: el('sf-home-cap'),
 		sfAwaySig: el('sf-away-sig'), sfAwayCap: el('sf-away-cap'),
 		sfDispute: el('sf-dispute'),
 		changedSince: el('changed-since'), changedCount: el('changed-count'), changedList: el('changed-list'),
 		signHome: el('sign-home'), signAway: el('sign-away'), disputeBtn: el('dispute-btn'),
 		share: el('share-btn'), sheet: el('sheet-btn'),
-		root: el('team-card'), foot: el('tc-foot'), footMsg: el('tc-msg'), end: el('tc-end'), endMsg: el('tc-end-msg'), sfAsk: el('sf-ask'), viewPick: el('player-view-pick'), viewName: el('player-view-name'),
+		root: el('team-card'), foot: el('tc-foot'), footMsg: el('tc-msg'), end: el('tc-end'), endMsg: el('tc-end-msg'), sfAsk: el('sf-ask'), viewPick: el('player-view-pick'), viewName: el('player-view-name'), teamPick: el('player-team-pick'), teamName: el('player-team-name'),
 		status: el('page-status')
 	};
 
@@ -130,6 +129,7 @@
 	// default each visit.
 	const VIEW_KEY = 'tdc.card.playerView';
 	let playerView = 'h2h';
+	let playerTeam = null;   // whose table the frames show: the reader's own team at first, else home (showView)
 	try { if (localStorage.getItem(VIEW_KEY) === 'session') playerView = 'session'; } catch { /* the default */ }
 
 	const node = (tag, cls, text) => {
@@ -531,8 +531,9 @@
 			name.classList.toggle('is-locked', !!locked[side]);
 			name.classList.toggle('is-mine', mine === side);
 		}
-		els.jumboStatus.hidden = false;
-		els.jumboStatus.textContent = label;
+		bannerHead(els.bannerHead, label);
+		captainsIn(els.homeCaps, 'home');
+		captainsIn(els.awayCaps, 'away');
 
 		// Once the match is complete (signed by both, or published), its score
 		// either side of the ":" (UV, 16 Nov), in the result's colours: the
@@ -546,22 +547,15 @@
 			: [':']));
 		els.stateDetail.textContent = stateDetail(locked, both);
 
+		// What the banner's head does not say (UV, 9 Dec: "remove any redundant
+		// information in the expanded section"): the league, season, date,
+		// time, round and venues are over it now
 		const facts = [];
-		if (info) facts.push(['League', info.league_name + (info.name ? ' · ' + info.name : '')]);
 		// The discipline, worded as the Season tab's (UV, 16 Nov).
 		if (match.rules && match.rules.discipline) facts.push(['Game', D.DISCIPLINE[match.rules.discipline] || match.rules.discipline]);
-		if (match.scheduled_at) {
-			const d = new Date(match.scheduled_at);
-			facts.push(['Date', d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })]);
-			facts.push(['Time', d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })]);
-		} else {
-			facts.push(['Date', 'Not set']);
-		}
-		if (fixture && fixture.round) facts.push(['Round', String(fixture.round)]);
 		if (fixture && fixture.table_numbers && fixture.table_numbers.length) {
 			facts.push([fixture.table_numbers.length === 1 ? 'Table' : 'Tables', fixture.table_numbers.join(', ')]);
 		}
-		const venuesAt = facts.length;
 		const size = teamSize();
 		if (size) facts.push(['Players', size + ' a side']);
 		if (seasonRow) facts.push(['Reserves', seasonRow.max_reserves ? 'Up to ' + seasonRow.max_reserves + ' a team' : 'None']);
@@ -578,28 +572,51 @@
 			row.append(node('dt', null, k), node('dd', null, v));
 			return row;
 		}));
-		const place = TDC.venueFact(venues);
-		if (place) els.facts.insertBefore(place, els.facts.children[venuesAt] || null);
 
-		// Above the banner, the Standings and Fixtures tabs' heading (UV, 18 Nov):
-		// the league's shield, the league · the season · the venue. The folded
-		// banner's venue and discipline badges went with it.
-		if (info) {
-			TDC.leagueLine(els.cardLine, {
-				picture: seasonRow && seasonRow.tbl_leagues && seasonRow.tbl_leagues.picture_path,
-				league: info.league_name, season: info.name, venues,
-			});
-			// The league's tabs over the card went with the old page (new-ui.md
-			// §6, P6): the league's name here is the way back to its page
-			const named = els.cardLine.querySelector('.sd-l-league');
-			if (named && match.league_season_id) {
-				const a = document.createElement('a');
-				a.className = 'tc-league-link';
-				a.href = '/competition/?c=' + encodeURIComponent(match.league_season_id) + '&k=league';
-				a.textContent = named.textContent;
-				named.replaceChildren(a);
-			}
+		// The page's heading, for a screen reader: the league, the two teams
+		els.cardLine.textContent = [info && info.league_name, teamName('home') + ' v ' + teamName('away')].filter(Boolean).join(': ');
+	}
+
+	// The banner's head (UV, 9 Dec: "Should be styled like the banners in the
+	// other pages", the layout with the league as the event): the competition
+	// page's banner (parts/banner.js, layTable) on the card's table. In the
+	// baulk area the league's picture, the card's state under it as the
+	// banner's status badge; beside it the league's name in the display face
+	// (the way back to its page: the league's tabs over the card went with the
+	// old page, new-ui.md §6, P6), the season and round, the date and time (a
+	// grey clock) and the venues (a green pin); the captains are under their
+	// teams (captainsIn). The result's card draws it again (renderSignatures).
+	// Drawn afresh at each render.
+	function bannerHead(box, label) {
+		const pic = node('span', 'tc-bh-pic');
+		pic.append(TDC.leaguePic(seasonRow && seasonRow.tbl_leagues && seasonRow.tbl_leagues.picture_path, ''));
+		const id = node('div', 'tc-bh-id');
+		id.append(pic, node('span', 'badge jumbo-status', label));
+		const lines = node('div', 'tc-bh-lines');
+		const name = node(match.league_season_id ? 'a' : 'span', 'mg-event tc-bh-name tc-league-link', info ? info.league_name : 'League');
+		if (match.league_season_id) name.href = '/competition/?c=' + encodeURIComponent(match.league_season_id) + '&k=league';
+		lines.append(name);
+		const series = [info && info.name, fixture && fixture.round ? 'Round ' + fixture.round : ''].filter(Boolean).join(' · ');
+		if (series) lines.append(node('span', 'mg-series', series));
+		const day = match.scheduled_at ? new Date(match.scheduled_at) : null;
+		const whenEl = node('span', 'mg-when');
+		whenEl.append(...TDCParts.whenLine(day, day ? day.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '', 'No date set'));
+		lines.append(whenEl);
+		if (venues.length) {
+			const where = node('span', 'mg-venue');
+			venues.forEach((v, i) => { if (i) where.append(', '); where.append(TDC.venueLink(v)); });
+			lines.append(where);
 		}
+		box.replaceChildren(id, lines);
+	}
+	// A team's captains, as under the signature lines: "Captain" over each
+	// (league.css .sf-cap); shown while the banner's details are open
+	function captainsIn(cap, side) {
+		const teamId = side === 'home' ? match.home_team_id : match.away_team_id;
+		const captains = (rosters.get(teamId) || []).filter((r) => r.is_captain);
+		cap.replaceChildren(node('span', 'sf-cap-label', captains.length > 1 ? 'Captains' : 'Captain'));
+		for (const c of captains) cap.append(person(c.player_id, c.display_name, 'card-person-sm'));
+		cap.hidden = !captains.length;
 	}
 
 	function stateDetail(locked, both) {
@@ -1979,19 +1996,29 @@
 		// The icon switch (7 Dec): off Head to head, on By session, its name under it
 		els.viewPick.checked = playerView === 'session';
 		els.viewName.textContent = playerView === 'session' ? 'By session' : 'Head to head';
+		// One team's table at a time, in either view (UV, 9 Dec): the team
+		// switch beside it, off home, on away, the team's name under it
+		if (!playerTeam) playerTeam = myTeamSide() || 'home';
+		els.teamPick.checked = playerTeam === 'away';
+		els.teamName.textContent = teamName(playerTeam);
+		for (const el of [...els.h2hTables.children, ...els.playerTable.querySelectorAll('tbody[data-side]')]) el.hidden = el.dataset.side !== playerTeam;
 	}
 
-	// The player in a position tonight, as a column heading: picture, name
-	// and position, one above the other.
+	// The player in a position tonight, as a column heading: the name running
+	// up the column, the picture and the position under it (UV, 9 Dec: "let
+	// the top row be sideways and in a single row (like the group stage tables
+	// in competition page)"; parts.css .mg-cross).
 	function positionHead(side, pos) {
 		const th = node('th', 'cp-player');
+		const who = node('span', 'cp-who');
 		const slot = lineup.find((l) => l.side === side && l.lineup_slot === pos) || {};
 		if (slot.player_id) {
-			th.append(avatar(slot.player_id, slot.display_name), node('span', 'cp-name', slot.display_name));
+			who.append(avatar(slot.player_id, slot.display_name), node('span', 'cp-name', slot.display_name));
 		} else {
-			th.append(node('span', 'cp-name', 'Empty'));
+			who.append(node('span', 'cp-name', 'Empty'));
 		}
-		th.append(node('span', 'cp-pos', (side === 'home' ? 'H' : 'A') + pos));
+		who.append(node('span', 'cp-pos', (side === 'home' ? 'H' : 'A') + pos));
+		th.append(who);
 		return th;
 	}
 
@@ -1999,7 +2026,13 @@
 	// a grey cross if they lost it (UV, 17 Nov; empty before), a yellow ring
 	// if they won the lag (round the dot or the cross), a dash while it is
 	// not played. Both tables use it.
-	function frameMark(f, side) {
+	// block: the match history's block instead (UV, 9 Dec: "in the head-to-head
+	// and by session tables, you should use the blocks from the match history
+	// bars. Same color rules and add bf/rbf/gb to the blocks where applicable
+	// in contrast text"): green won, grey lost, an outline not played, the
+	// yellow outline round it for the lag (the history's breaker), the special
+	// win's letters inside (parts.css .mg-sq-box).
+	function frameMark(f, side, block) {
 		const done = f.status === 'complete';
 		const win = done && f.winner_side === side;
 		const lost = done && !win;
@@ -2007,7 +2040,9 @@
 		// A break & finish, a golden break or a reverse break & finish: its
 		// letters in place of the dot (UV, 29 Oct).
 		const special = win && RESULT_MARK[f.result_event];
-		const mark = node('span', 'h2h-mark' + (win ? ' is-won' : '') + (lost ? ' is-lost' : '') + (special ? ' is-special' : '') + (lag ? ' is-lag' : '') + (done ? '' : ' is-open'), special || undefined);
+		const mark = block
+			? node('span', 'mg-sq-box h2h-block is-' + (win ? 'in' : lost ? 'off' : 'free') + (lag ? ' is-broke' : '') + (special ? ' has-letters' : ''), special || undefined)
+			: node('span', 'h2h-mark' + (win ? ' is-won' : '') + (lost ? ' is-lost' : '') + (special ? ' is-special' : '') + (lag ? ' is-lag' : '') + (done ? '' : ' is-open'), special || undefined);
 		const who = (side === 'home' ? f.home_player : f.away_player) || 'Empty seat';
 		const words = 'Frame ' + f.frame_no + ': ' + who + ' '
 			+ (win ? (f.result_event === 'default' ? 'won (walkover)' : special ? 'won (' + D.RESULT_EVENT[f.result_event].toLowerCase() + ')' : 'won') : done ? 'lost' : 'not played yet')
@@ -2045,6 +2080,7 @@
 		const tables = ['home', 'away'].map((side) => {
 			const other = side === 'home' ? 'away' : 'home';
 			const block = node('section', 'h2h-team');
+			block.dataset.side = side;   // one team's shown at a time (showView)
 			block.append(node('h3', 'h2h-title lj-heading', teamName(side)));
 
 			const table = node('table', 'tdc-table card-players h2h-table');
@@ -2079,7 +2115,7 @@
 					}
 					for (const f of frames) {
 						if (wonBy(f, side)) won++;
-						td.append(frameMark(f, side));
+						td.append(frameMark(f, side, true));
 					}
 					markEdited(td, frames);
 					tr.append(td);
@@ -2134,52 +2170,55 @@
 	// A reserve as a column heading, as positionHead draws a position.
 	function reserveHead(c) {
 		const th = node('th', 'cp-player');
-		th.append(avatar(c.id, c.name), node('span', 'cp-name', c.name), node('span', 'cp-pos', 'Reserve'));
+		const who = node('span', 'cp-who');
+		who.append(avatar(c.id, c.name), node('span', 'cp-name', c.name), node('span', 'cp-pos', 'Reserve'));
+		th.append(who);
 		return th;
 	}
 
 	// ─── By session ───
+	// The players down the side and the sessions across the top, numbered
+	// alone (UV, 9 Dec: "swap the rows and columns so players sit in the
+	// column and sessions in top row"; "just show 1"): a row a position (the
+	// player in it tonight, as in Head to head), the cell the frame it played
+	// that session, Won at the row's end; one team's rows at a time, a tbody
+	// each (showView, the team switch). Under them that team's score alone
+	// (UV, 9 Dec: "only show the active (team i'm looking at) scores. Not both
+	// in the bottom row"): its wins each session, and the night's under Won.
 	function renderBySession(positions, range) {
 		const sessions = [...new Set(card.map((f) => f.session || 1))];
 
 		const thead = node('thead');
-		const top = node('tr', 'cp-teams');
-		top.append(node('th'));
-		const homeTh = node('th', 'cp-team', match.home_name); homeTh.colSpan = positions;
-		const awayTh = node('th', 'cp-team', match.away_name); awayTh.colSpan = positions;
-		top.append(homeTh, node('th', 'cp-sep'), awayTh);
-		const names = node('tr');
-		names.append(node('th', 'cp-label', 'Sessions'));
-		for (const p of range) names.append(positionHead('home', p));
-		names.append(node('th', 'cp-sep', 'Score'));
-		for (const p of range) names.append(positionHead('away', p));
-		thead.append(top, names);
+		const top = node('tr');
+		top.append(node('th', 'cp-label h2h-when'));
+		for (const s of sessions) top.append(node('th', 'cp-session', String(s)));
+		top.append(node('th', 'cp-sep h2h-won', 'Won'));
+		thead.append(top);
 
-		// The column between the teams is the score: the session's, and the
-		// night's in the totals (UV, 24 Oct). Counted from the frames.
-		const scoreCell = (frames) => {
-			const td = node('td', 'cp-sep cp-score');
-			td.append(node('span', null, String(frames.filter((f) => f.winner_side === 'home').length)),
-				node('span', 'cp-colon', ':'),
-				node('span', null, String(frames.filter((f) => f.winner_side === 'away').length)));
-			return td;
-		};
-
-		const totals = { home: range.map(() => 0), away: range.map(() => 0) };
-		const tbody = node('tbody');
-		for (const s of sessions) {
-			const tr = node('tr');
-			tr.append(node('td', 'cp-label', 'Session ' + s));
-			for (const side of ['home', 'away']) {
-				if (side === 'away') tr.append(scoreCell(card.filter((x) => (x.session || 1) === s)));
-				for (const p of range) {
+		// Counted from the frames
+		const scoreCell = (frames, side, cls) => node('td', 'cp-score' + (cls ? ' ' + cls : ''), String(frames.filter((f) => wonBy(f, side)).length));
+		const bodies = [];
+		for (const side of ['home', 'away']) {
+			const tbody = node('tbody');
+			tbody.dataset.side = side;
+			bodies.push(tbody);
+			for (const p of range) {
+				const tr = node('tr');
+				const rowHead = node('th', 'h2h-row');
+				rowHead.scope = 'row';
+				const slot = lineup.find((l) => l.side === side && l.lineup_slot === p) || {};
+				rowHead.append(slot.player_id ? person(slot.player_id, slot.display_name, 'card-person-sm') : node('span', 'cs-empty', 'Empty'),
+					node('span', 'cp-pos', (side === 'home' ? 'H' : 'A') + p));
+				tr.append(rowHead);
+				let won = 0;
+				for (const s of sessions) {
 					const f = card.find((x) => (x.session || 1) === s && posOf(x, side) === p);
 					const td = node('td', 'cp-cell');
 					if (f) {
-						if (wonBy(f, side)) totals[side][p - 1]++;
+						if (wonBy(f, side)) won++;
 						// A reserve's frame carries their picture beside the
-						// mark (UV, 12 Nov): the column is the position, so
-						// its total counts the position's wins, theirs too.
+						// mark (UV, 12 Nov): the row is the position, so its
+						// total counts the position's wins, theirs too.
 						const seat = seatOf(f, side);
 						if (seat.reserve) {
 							const pic = avatar(seat.id, seat.name);
@@ -2187,27 +2226,26 @@
 							pic.title = seat.name + ' (reserve)';
 							td.append(pic);
 						}
-						td.append(frameMark(f, side));
+						td.append(frameMark(f, side, true));
 						markEdited(td, [f]);
 					} else {
 						td.classList.add('is-none');
 					}
 					tr.append(td);
 				}
+				tr.append(node('td', 'cp-sep cp-score h2h-won', String(won)));
+				tbody.append(tr);
 			}
-			tbody.append(tr);
+			const score = node('tr', 'cp-score-row');
+			const label = node('th', 'cp-label h2h-row', 'Score');
+			label.scope = 'row';
+			score.append(label);
+			for (const s of sessions) score.append(scoreCell(card.filter((x) => (x.session || 1) === s), side));
+			score.append(scoreCell(card, side, 'cp-sep h2h-won'));
+			tbody.append(score);
 		}
 
-		const tfoot = node('tfoot');
-		const foot = node('tr');
-		foot.append(node('td', 'cp-label', 'Totals'));
-		for (const side of ['home', 'away']) {
-			if (side === 'away') foot.append(scoreCell(card));
-			for (const n of totals[side]) foot.append(node('td', 'num cp-cell', String(n)));
-		}
-		tfoot.append(foot);
-
-		els.playerTable.replaceChildren(thead, tbody, tfoot);
+		els.playerTable.replaceChildren(thead, ...bodies);
 	}
 
 	// ─── The result ───
@@ -2301,21 +2339,9 @@
 		sheetReady = null;   // the card was read again: a picture made before is out of date
 		preloadSheet();
 
-		// The league's shield, its name, then a line each for the season, the
-		// venues (links, as in the banner), the date and the round (UV, 17 Nov;
-		// one line joined by dots before).
-		els.sfPic.replaceChildren(TDC.leaguePic(seasonRow && seasonRow.tbl_leagues && seasonRow.tbl_leagues.picture_path, ''));
-		els.sfLeague.textContent = info ? info.league_name : '';
-		els.sfSeason.textContent = (info && info.name) || '';
-		els.sfSeason.hidden = !els.sfSeason.textContent;
-		els.sfVenue.replaceChildren();
-		venues.forEach((v, i) => { if (i) els.sfVenue.append(', '); els.sfVenue.append(TDC.venueLink(v)); });
-		els.sfVenue.hidden = !venues.length;
-		els.sfDate.textContent = match.scheduled_at
-			? new Date(match.scheduled_at).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-			: 'No date set';
-		els.sfRound.textContent = fixture && fixture.round ? 'Round ' + fixture.round : '';
-		els.sfRound.hidden = !els.sfRound.textContent;
+		// The banner's head again (UV, 9 Dec: "styled like the banners in the
+		// other pages"); the captains are under the signature lines below
+		bannerHead(els.sfTop, stateOf(both)[1]);
 
 		const sides = (cardState && cardState.sides) || {};
 		const sigLine = (side, line, cap) => {
@@ -2478,9 +2504,11 @@
 
 	async function drawSheet() {
 		const C = {
-			bg: cssVar('--bg-base', '#202020'), text: cssVar('--text-primary', '#f4e8d2'), muted: cssVar('--text-muted', '#808080'),
+			bg: cssVar('--bg-base', '#202020'), text: cssVar('--text-primary', '#f4e8d2'), muted: cssVar('--sheet-muted', '#808080'),
 			primary: cssVar('--color-primary', '#61ffad'), warning: cssVar('--color-warning', '#ffae00'),
-			error: cssVar('--color-error', '#ff0000'), line: cssVar('--border-color', '#404040')
+			error: cssVar('--color-error', '#ff0000'), line: cssVar('--border-color', '#404040'),
+			panel: cssVar('--sheet-panel', 'rgba(0, 0, 0, 0.22)'), well: cssVar('--sheet-pill', 'rgba(0, 0, 0, 0.35)'),
+			glow: cssVar('--sheet-glow', '1') !== '0'
 		};
 		const DISPLAY = cssVar('--font-display', 'sans-serif'), BODY = cssVar('--font-body', 'sans-serif');
 		const urls = sheetUrls();
@@ -2609,7 +2637,7 @@
 			}
 			if (spacing && 'letterSpacing' in ctx) ctx.letterSpacing = spacing + 'px';
 			const t = max ? fit(String(text), max) : String(text);
-			if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 10 * SCALE; ctx.fillText(t, x, y); }
+			if (glow && C.glow) { ctx.shadowColor = glow; ctx.shadowBlur = 10 * SCALE; ctx.fillText(t, x, y); }
 			ctx.fillText(t, x, y);
 			const w = ctx.measureText(t).width;
 			ctx.restore();
@@ -2680,7 +2708,7 @@
 			ctx.font = font(16, false, 700);
 			const w = ctx.measureText(text).width + 36, h = 34;
 			rrect(x, y - h / 2, w, h, h / 2);
-			ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+			ctx.fillStyle = C.well;
 			ctx.fill();
 			ctx.lineWidth = 1;
 			ctx.strokeStyle = C.line;
@@ -2772,7 +2800,7 @@
 		// The sheet: a sunken panel, the columns' heads, a row per frame.
 		// Its foot is the total row's, which sits as the card's footer.
 		cardPath = roundPath(CARD_X, y - 8, CARD_W, tableIn + 8, 18);
-		ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+		ctx.fillStyle = C.panel;
 		ctx.fill(cardPath);
 
 		const col = {};   // 'home.name' -> [x, width]
@@ -2791,8 +2819,7 @@
 			ctx.beginPath();
 			ctx.arc(x, at, 8, 0, Math.PI * 2);
 			ctx.fillStyle = color;
-			ctx.shadowColor = color;
-			ctx.shadowBlur = 8 * SCALE;
+			if (C.glow) { ctx.shadowColor = color; ctx.shadowBlur = 8 * SCALE; }
 			ctx.fill();
 			ctx.restore();
 		}
@@ -3280,6 +3307,11 @@
 	els.viewPick.addEventListener('change', () => {
 		playerView = els.viewPick.checked ? 'session' : 'h2h';
 		try { localStorage.setItem(VIEW_KEY, playerView); } catch { /* kept for this visit only */ }
+		showView();
+	});
+	// The team switch: whose table, for this visit
+	els.teamPick.addEventListener('change', () => {
+		playerTeam = els.teamPick.checked ? 'away' : 'home';
 		showView();
 	});
 

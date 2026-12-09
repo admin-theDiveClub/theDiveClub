@@ -1941,15 +1941,49 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 .card-players th.h2h-when { vertical-align: bottom; font-size: 0.85rem; white-space: normal; min-width: 4.5rem; color: var(--text-muted); text-transform: none; letter-spacing: normal; text-align: left; }
 .card-players.h2h-table th.cp-player { min-width: 3rem; padding-left: var(--space-1); padding-right: var(--space-1); white-space: normal; }
 .h2h-table .cp-name { font-size: 0.85rem; }
+/* The other team's players across the top, each name running up its column
+   with the picture and the position under it, all on one row (UV, 9 Dec: "let
+   the top row be sideways and in a single row (like the group stage tables in
+   competition page)"; parts.css .mg-cross) */
+.cp-who { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+.cp-who > .cp-name { order: -1; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow-wrap: normal; }
+.cp-who > .person-pic { margin: 0; }
+.card-players.h2h-table th.cp-player { min-width: 2.25rem; }
+/* By session: the sessions' numbers over their columns, each team's name over
+   its rows, the score between the teams */
+.card-players th.cp-session { vertical-align: bottom; min-width: 2.25rem; text-align: center; }
+.card-players tr.cp-score-row > * { border-top: 1px solid var(--border-color); }
+.card-players tbody[hidden] { display: none; }
+/* A frame as the match history's block (UV, 9 Dec; parts.css .mg-sq-box):
+   green won, grey lost, an outline not played, a yellow outline round it for
+   the lag; a special win's letters inside, in the colour that reads on green */
+.card-players, .h2h-key { --sq: 1.5rem; --sq-line: 1.5px; }
+.mg-sq-box.h2h-block { display: inline-grid; place-items: center; vertical-align: middle; font-size: 0.6rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: var(--color-on-primary); }
+/* No line round a block (UV, 9 Dec: "not natural outline on the blocks"),
+   only the lag's yellow; a frame still to play an empty well, set in as the
+   others are */
+.mg-sq-box.h2h-block { border-color: transparent; }
+.mg-sq-box.h2h-block.is-free { background: var(--hover-wash); box-shadow: var(--nm-sunken-tiny); }
+.h2h-key { --sq: 1rem; }
+.h2h-key .h2h-block { font-size: 0.45rem; margin: 0 var(--space-2); }   /* clear of its words, the lag's outline included */
+.h2h-key-item { white-space: nowrap; }
 .card-players th.h2h-row { min-width: 6rem; text-align: left; white-space: normal; text-transform: none; letter-spacing: normal; font-weight: 600; }
 .h2h-row .card-person-name { font-size: 0.85rem; color: var(--text-primary); }   /* cream (UV, 17 Nov) */
 /* The players' column stays put while the frames scroll sideways under it
- * (UV, 17 Nov): the date over it too, on the page's own colour so nothing
- * shows through. */
-.h2h-table th.h2h-when,
-.h2h-table th.h2h-row {
+ * (UV, 17 Nov), and Won at the other end (UV, 9 Dec: "freeze the last column
+ * in head to head and by session so only the players columns are scrollable
+ * sideways"), in both tables; the corner over the names too, on the page's
+ * own colour so nothing shows through. */
+.card-players th.h2h-when,
+.card-players th.h2h-row {
 	position: sticky;
 	left: 0;
+	z-index: 1;
+	background: var(--bg-base);
+}
+.card-players .h2h-won {
+	position: sticky;
+	right: 0;
 	z-index: 1;
 	background: var(--bg-base);
 }
@@ -2100,24 +2134,6 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 .mine-tables:not(:has(> :not([hidden]))) { display: none; }
 #mine-frames[hidden] + .mine-tables { margin-top: 0; margin-bottom: var(--space-5); }
 .mine-table td.mine-opp { text-align: left; }
-/* The league over the result in the display face, cream, as a banner's name
- * on the Season tab (UV, 11 Nov; it was green). */
-.tdc-card .sf-league {
-	margin: 0;
-	font-family: var(--font-display);
-	font-size: 1.35rem;
-	font-weight: 400;
-	line-height: 1.32;
-	color: var(--text-primary);
-}
-/* Under the league's name a line each (UV, 17 Nov): the season cream, the
- * venue a green link as in the banner, the date grey, the round green; the
- * league's shield above them all, as the Season tab's banner has it. */
-.sf-pic { width: 4.5rem; height: 4.5rem; margin: 0 auto var(--space-3); }
-.tdc-card .sf-season { margin: var(--space-1) 0 0; color: var(--text-primary); }
-.tdc-card .sf-venue { margin: var(--space-1) 0 0; }
-.tdc-card .sf-date { margin: var(--space-1) 0 0; color: var(--text-muted); }
-.tdc-card .sf-round { margin: var(--space-1) 0 0; color: var(--color-primary); }
 /* Each side's line under its team in the banner's head. The two share two
  * rows (line, captain), so the lines stay level whatever wraps. */
 .sf-sides {

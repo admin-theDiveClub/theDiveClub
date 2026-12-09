@@ -45,9 +45,10 @@ const setting = (side) => `(async () => {
 	if (lock.hidden) return null;   // locked on an earlier run
 	// The yellow pill the last thing on the card, not fixed at the foot (UV, 9 Dec: "rather than as a constant pop-up")
 	const end = document.getElementById('tc-end');
-	if (end.hidden || !lock.closest('#tc-end .tc-pill')) return 'Lock is not on the yellow pill';
+	if (end.hidden || !lock.closest('#tc-end .tc-lock')) return 'Lock is not at the end of the card';
+	if (lock.closest('.tc-pill')) return 'Lock is still on a pill';
 	if (!(document.getElementById('sign-panel').compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING)) return 'the yellow pill is not at the end of the card';
-	if (getComputedStyle(end).position === 'fixed' || getComputedStyle(end.querySelector('.tc-pill')).position === 'fixed') return 'the yellow pill is fixed to the screen';
+	if (getComputedStyle(end).position === 'fixed' || getComputedStyle(end.querySelector('.tc-lock')).position === 'fixed') return 'the yellow pill is fixed to the screen';
 	if (!document.getElementById('tc-foot').hidden) return 'something is fixed at the foot with nothing said';
 	if (!document.getElementById('tc-end-msg').hasAttribute('data-shown')) return 'no line over the yellow pill';
 	let box = document.querySelector('.lu-team.is-managing');
@@ -274,6 +275,35 @@ const directorWords = { name: 'a director setting a side: the Lock pill’s word
 	return /Lock when this order is right/.test(t) && /You see both/.test(t) ? null : 'the pill says: ' + t;
 })()`, shot: true };
 // The director's later steps are for the card once both lineups are in
+// The scoresheet picture in a theme (UV, 9 Dec: "use site theme and colors
+// for the output image"): Share's download caught, the picture laid over
+// the page to be photographed, then the page's own theme put back.
+const sheetShot = (theme) => `(async () => {
+	document.getElementById('sheet-shot')?.remove();
+	// Before the card is in (the director's first visit): a stand-in to photograph
+	if (!document.getElementById('lineups').hidden) { const d = document.createElement('p'); d.id = 'sheet-shot'; d.textContent = 'No card yet'; document.body.append(d); return null; }
+	const was = document.documentElement.getAttribute('data-theme');
+	if (${JSON.stringify(theme)} === 'light') document.documentElement.setAttribute('data-theme', 'light'); else document.documentElement.removeAttribute('data-theme');
+	const click = HTMLAnchorElement.prototype.click, canShare = navigator.canShare;
+	let href = null;
+	HTMLAnchorElement.prototype.click = function () { if (this.download) href = this.href; else click.call(this); };
+	navigator.canShare = () => false;
+	try {
+		document.getElementById('sheet-btn').click();
+		for (let i = 0; i < 100 && !href; i++) await new Promise((r) => setTimeout(r, 100));
+	} finally {
+		HTMLAnchorElement.prototype.click = click;
+		navigator.canShare = canShare;
+		if (was) document.documentElement.setAttribute('data-theme', was); else document.documentElement.removeAttribute('data-theme');
+	}
+	if (!href) return 'Share made no picture';
+	const img = new Image();
+	img.id = 'sheet-shot';
+	img.style.cssText = 'position:absolute;left:0;top:0;width:100%;z-index:99999;display:block';
+	await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('the picture would not load')); img.src = href; });
+	document.body.append(img);
+	return null;
+})()`;
 const onceIn = (steps) => steps.map((s) => (s.eval ? Object.assign({}, s, { eval: '(document.getElementById("lineups").hidden ? (' + s.eval + ') : null)' }) : s));
 
 export default {
@@ -341,13 +371,53 @@ export default {
 				const pick = document.getElementById('player-view-pick');
 				if (!pick || document.querySelector('#player-views .cp-view')) return 'the views are not an icon switch';
 				if (pick.checked) pick.click();
-				return document.getElementById('h2h-view').hidden || document.getElementById('player-view-name').textContent !== 'Head to head' ? 'Head to head is not shown' : null;
-			})()`, shot: { of: '.sf-frames' } },
-			{ name: 'By session on the icon switch', eval: `(() => { document.getElementById('player-view-pick').click(); return !document.getElementById('session-view').hidden && document.getElementById('h2h-view').hidden && document.getElementById('player-view-name').textContent === 'By session' ? null : 'By session is not shown'; })()`, wait: 400, shot: { of: '.sf-frames' } },
+				if (document.getElementById('h2h-view').hidden || document.getElementById('player-view-name').textContent !== 'Head to head') return 'Head to head is not shown';
+				// One team's table at a time, the history's blocks in it
+				const shown = [...document.querySelectorAll('#h2h-tables > .h2h-team')].filter((t) => !t.hidden);
+				if (shown.length !== 1) return shown.length + ' head-to-head tables shown';
+				if (!shown[0].querySelector('.mg-sq-box.h2h-block.is-in') || shown[0].querySelector('.h2h-mark')) return 'the frames are not the history blocks';
+				const scroll = shown[0].querySelector('.table-scroll'), row = shown[0].querySelector('th.h2h-row');
+				// The names frozen at the left and Won at the right, the frames scrolling between them
+				const won = shown[0].querySelector('tbody td.h2h-won');
+				scroll.style.maxWidth = '9rem';
+				const box = () => scroll.getBoundingClientRect();
+				const at0 = [row.getBoundingClientRect().left - box().left, box().right - won.getBoundingClientRect().right];
+				scroll.scrollLeft = 40;
+				const slid = scroll.scrollLeft;
+				const at1 = [row.getBoundingClientRect().left - box().left, box().right - won.getBoundingClientRect().right];
+				scroll.scrollLeft = 0;
+				scroll.style.maxWidth = '';
+				if (!slid) return 'the table did not scroll at 9rem';
+				if (Math.abs(at1[0] - at0[0]) > 1) return 'the names scroll away with the frames';
+				return Math.abs(at1[1] - at0[1]) > 1 ? 'Won scrolls away with the frames' : null;
+			})()`, shot: { of: '#sign-panel' } },
+			{ name: 'the other team on the team switch', eval: `(() => {
+				const pick = document.getElementById('player-team-pick'), was = document.getElementById('player-team-name').textContent;
+				pick.click();
+				const now = document.getElementById('player-team-name').textContent;
+				const shown = [...document.querySelectorAll('#h2h-tables > .h2h-team')].filter((t) => !t.hidden);
+				if (now === was || shown.length !== 1 || shown[0].querySelector('.h2h-title').textContent !== now) return 'the team switch did not change the table: ' + was + ' -> ' + now;
+				pick.click();
+				return null;
+			})()` },
+			{ name: 'By session on the icon switch', eval: `(() => {
+				document.getElementById('player-view-pick').click();
+				if (document.getElementById('session-view').hidden || !document.getElementById('h2h-view').hidden || document.getElementById('player-view-name').textContent !== 'By session') return 'By session is not shown';
+				const heads = [...document.querySelectorAll('#player-table thead th.cp-session')].map((x) => x.textContent);
+				if (heads.join(',') !== '1,2,3') return 'the sessions across the top read ' + heads.join(',');
+				const bodies = [...document.querySelectorAll('#player-table tbody[data-side]')].filter((b) => !b.hidden);
+				if (bodies.length !== 1 || bodies[0].querySelectorAll('tr:not(.cp-score-row)').length !== 3) return 'not one team’s three rows';
+				const score = bodies[0].querySelector('tr.cp-score-row');
+				return score && !score.textContent.includes(':') ? null : 'the score row is not the one team’s';
+			})()`, wait: 400, shot: { of: '#sign-panel' } },
 			{ name: 'back to Head to head', eval: `(() => { document.getElementById('player-view-pick').click(); return document.getElementById('h2h-view').hidden ? 'Head to head did not come back' : null; })()` },
 			{ name: 'the changelog folded', eval: `document.getElementById('changed-since').open ? 'the changelog is open' : null` },
-			{ name: 'the league’s name leads back to the league', eval: `(() => { const a = document.querySelector('#card-line a.tc-league-link'); return a && /^\\/competition\\/\\?c=[0-9a-f-]{36}&k=league$/.test(a.getAttribute('href')) ? null : 'no link to the league over the banner'; })()` }
-		])];
+			{ name: 'the league’s name leads back to the league', eval: `(() => { const a = document.querySelector('#tc-bh a.tc-league-link'); return a && /^\\/competition\\/\\?c=[0-9a-f-]{36}&k=league$/.test(a.getAttribute('href')) ? null : 'no link to the league over the banner'; })()` }
+		]),
+			{ name: 'the scoresheet picture, light', eval: sheetShot('light'), shot: { of: '#sheet-shot' } },
+			{ name: 'the scoresheet picture, dark', eval: sheetShot('dark'), shot: { of: '#sheet-shot' } },
+			{ name: 'the picture taken away', eval: `(() => { document.getElementById('sheet-shot')?.remove(); return null; })()` },
+		];
 		return visitor === 'player2' ? [...reads, ...said] : reads;
 	}
 };

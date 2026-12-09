@@ -398,6 +398,27 @@
   --nm-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23594f4f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 
+/* ─── The team scoresheet picture (scripts/league-card.js, drawSheet) ─── */
+:root {
+  /* A canvas cannot read var() or color-mix, so these are plain colours. The
+     table's sunken panel and a badge's well: a shade of the page in each theme
+     (UV, 9 Dec: "use site theme and colors for the output image") */
+  --sheet-panel: rgba(0, 0, 0, 0.22);
+  --sheet-pill: rgba(0, 0, 0, 0.35);
+  --sheet-muted: #808080;   /* the theme's --text-muted */
+  --sheet-glow: 1;          /* the glow round a badge's words and the dots */
+}
+[data-theme="light"] {
+  /* The light theme's: the ink (--text-primary, #20333b) faintly over the cream,
+     where black read as a grey-brown slab. The muted grey is Claude's: #5c5c5c,
+     about 5.5:1 on the cream, as the QR's below; the theme's own (#a3a3a3) is
+     about 2:1, and the words on the picture could not be read */
+  --sheet-panel: rgba(32, 51, 59, 0.05);
+  --sheet-pill: rgba(32, 51, 59, 0.08);
+  --sheet-muted: #5c5c5c;
+  --sheet-glow: 0;   /* a glow on the cream only blurs the words, as the page's shadows are off in this theme */
+}
+
 /* ─── The Add credits card (scripts/credits-card.js, stylesheets/credits-card.css; 24 Nov) ─── */
 :root {
   --cc-width: 30rem;            /* the card's widest; a phone's full width below it */
