@@ -702,7 +702,7 @@ These predate the log. They are recorded here because every one of them is a dec
 
 *Decided by:* UV, 8 Dec ("Go with your recommendations for now"), asked whether Paid on the player's own screen should agree with the quick buttons; Claude's recommendation was that it should.
 *Replaces:* 4 Dec's "Paid should always be confirmed" on `/competition/`. The tick on a paid player's picture stays.
-*Claude's, to make the two agree:* a move no longer takes Paid off (leaving Confirmed did).
+*Claude's, to make the two agree, kept by UV on 9 Dec ("Keep it: a move never changes Paid"):* a move no longer takes Paid off (leaving Confirmed did).
 *How:* Paid is sent with the entry's own status, which `tdc_set_entrant` takes over the tournament's "paid confirms". Page only; a league's entries keep their season's "Paid also confirms".
 
 ## 2026-12-08 — UV's rulings on five questions
