@@ -35,7 +35,8 @@
 // Loaded in <head>, after the stylesheets, so the first paint already has the
 // light where it is. Its place is kept for the session (sessionStorage), so
 // moving between pages carries on the drift rather than jumping. Written
-// every STEP ms, by a timer rather than on every frame (3 Nov: battery), so
+// every STEP ms, by a timer rather than on every frame (3 Nov: battery; 40 ms
+// since 9 Dec, UV: "just a bit better than it is now"), so
 // nothing runs between writes: it moves a few pixels a second, and every
 // write restyles the page and repaints the shadows, so only a change is
 // written. With
@@ -50,7 +51,7 @@
 // the page is hidden.
 (function () {
 	'use strict';
-	var STEP = 66;
+	var STEP = 40;   // 25 a second (UV, 9 Dec: "a bit smoother"; 66, 15 a second, showed as a stutter)
 	var REST = 30000;
 	var ORBIT = !/^\/match\/?$/.test(location.pathname);
 	var KEY = ORBIT ? 'tdc.light.orbit' : 'tdc.light';

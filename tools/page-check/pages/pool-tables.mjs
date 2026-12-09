@@ -1,8 +1,11 @@
 // The site's pool table on every page that has one (UV, 8 Dec; docs/ui-list.md
 // item 194; scripts/pool-table.js), on the local copy: the home page, a
-// finished match, a team night's card, a venue, a tournament's poster and its
-// TV page. On each: the table is the sport icon's (a .pt-table), sized, with
-// its balls' canvas; nothing of the old tables is left (hero.js's canvas in the
+// finished match, a team night's card, a venue, a tournament's poster, its TV
+// page and the wallpaper's preview (/sandbox/wallpaper/edit/, the wallpaper's
+// own drawing; the wallpaper itself needs a wallpaper's link), whose own colours,
+// set round the table, reach the balls too (UV, 9 Dec: "All should be using one
+// source"). On each: the table is the sport icon's (a .pt-table), sized, with
+// its balls' canvas, and no shadows (UV, 9 Dec); nothing of the old tables is left (hero.js's canvas in the
 // stage, banner-table.js); a stage has told the page where its cloth is; a
 // banner's table keeps inside the banner, with no markings, and a banner at the
 // very top of its card has the card's side padding above it.
@@ -17,6 +20,8 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { let v; try { v = fn(); } catch (e) { v = null; } if (v) return v; await sleep(150); } return null; };
 const old = () => typeof TDCBannerTable !== 'undefined' ? 'banner-table.js is still loaded'
+	: typeof TDCHero !== 'undefined' || !!document.querySelector('script[src*="/hero.js"]') ? 'hero.js is still loaded'
+	: $$('.sport-icon .si-shade').some((g) => g.childElementCount) ? 'a table casts a shadow (UV, 9 Dec: none)'
 	: $$('canvas').some((c) => !c.classList.contains('si-balls') && c.closest('#hero-stage, .banner-wrap')) ? 'an old table\\'s canvas is still on the page' : null;
 const sized = (svg) => { const r = svg.getBoundingClientRect(); return r.width > 40 && r.height > 40; };
 `;
@@ -54,6 +59,20 @@ const banner = `
 	if (wrap.querySelector('.si-mark:not(.si-hole)') && getComputedStyle(wrap.querySelector('.si-mark:not(.si-hole)')).display !== 'none') return 'the markings show on the banner';
 	return old();
 `;
+// The wallpaper's preview: its colours set round the table reach the balls (a red
+// white ball's spots appear on the balls' canvas), then are put back
+const wallpaper = stage.replace('\treturn old();\n', `
+	const st = $('#hero-stage'), scope = st.parentElement, cv = $('.si-balls');
+	const red = () => { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 70 && d[i + 2] < 70 && d[i + 3] > 100) return true; return false; };
+	if (red()) return 'the balls are red before any colour was set';
+	scope.style.setProperty('--color-warning', 'rgb(255, 0, 0)');
+	st.dispatchEvent(new Event('tdc-hero-colours'));
+	const took = await until(red, 8000);
+	scope.style.removeProperty('--color-warning');
+	st.dispatchEvent(new Event('tdc-hero-colours'));
+	if (!took) return 'the balls did not take the colour set round the table';
+	return old();
+`);
 const step = (name, body, extra) => Object.assign({ name, eval: '(async () => { ' + H + body + ' })()' }, extra || {});
 const at = (name, path, body, extra) => [{ name: 'open ' + name, goto: path, wait: 1800 }, step(name, body, Object.assign({ shot: true }, extra || {}))];
 
@@ -68,6 +87,7 @@ export default {
 		...at('a team night card', '/match/?m=' + seed.card_match_id, banner),
 		...at('a venue', '/venues/?v=' + seed.venue_plain_id, banner, { shot: 'full' }),
 		...at('a tournament poster', '/tournaments/poster/?t=' + seed.full_tournament_id, banner, { shot: 'full' }),
-		...at('the TV page', '/competition/tv/?c=' + seed.full_tournament_id, stage)
+		...at('the TV page', '/competition/tv/?c=' + seed.full_tournament_id, stage),
+		...at('the wallpaper preview', '/sandbox/wallpaper/edit/', wallpaper)
 	]
 };

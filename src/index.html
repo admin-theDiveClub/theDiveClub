@@ -22,7 +22,7 @@ extraScripts:
   - /scripts/home-cards.js
 ---
 {% comment %}
-	The home page (UV, 16 Nov): the hero's pool table (scripts/hero.js) frozen in the
+	The home page (UV, 16 Nov): the pool table (scripts/pool-table.js) frozen in the
 	screen under the bar, playing whatever the motion setting; its shape follows the
 	screen, its pockets never over 32px (the banner's); no logo and no markings on the
 	cloth. The page itself does not scroll: its content (the footer, for now) scrolls in
@@ -108,7 +108,7 @@ extraScripts:
 	   (home.js sets both). It lies on the cloth like the footer: the table's
 	   outline and the balls go over it. */
 	/* The table's markings with it (UV, 16 Nov: "one unit", scrolling up together):
-	   hero.js draws them (data-markings-into) on this canvas, the cloth's size, laid at
+	   pool-table.js draws them (data-markings-into) on this canvas, the cloth's size, laid at
 	   the top left of the box, so they lie where the table would draw them until the
 	   content scrolls, then go up with the logo. Under the table's outline and the
 	   balls, as the logo is. */

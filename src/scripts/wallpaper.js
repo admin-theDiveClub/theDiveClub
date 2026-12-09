@@ -3,7 +3,7 @@
 // Reads the wallpaper once (tdc_wallpaper) and hands it to TDCWallpaper
 // (wallpaper-show.js); hides the bar after a few seconds of nothing.
 //
-// Needs: tdc.js, hero.js, wallpaper-show.js.
+// Needs: tdc.js, pool-table.js, wallpaper-show.js.
 
 (() => {
 	const AREA = 'Wallpaper';

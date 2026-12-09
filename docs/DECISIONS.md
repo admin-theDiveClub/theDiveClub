@@ -721,3 +721,10 @@ These predate the log. They are recorded here because every one of them is a dec
 *Claude's, how:* every page uses the new table's own engine (`sport-icons.js`) through one small script, `pool-table.js`, which keeps what each page read from the old ones. `banner-table.js` and its sandbox are deleted; `hero.js` is off every site page and kept only for `/sandbox/hero/` and the wallpaper pages, which nobody asked to change.
 *What comes with the new table (Claude's, for UV to correct):* it sleeps after two minutes untouched (the TV page is kept awake); under less motion every table is still, so a banner keeps its table and the home page's no longer plays; no markings on a banner.
 *Rejected:* restyling the drawing inside both old scripts: two engines to keep alike.
+
+## 2026-12-09 — One source for every pool table; no shadows on a table; the light a bit smoother
+
+*Decided by UV, 9 Dec:* "All should be using one source": the wallpaper and its preview move to the site's table, and `hero.js` and `/sandbox/hero/` are deleted. *Rejected:* keeping `hero.js` for those two (Claude's recommendation).
+*Decided by UV, 9 Dec:* a pool table casts no shadow: "The lines that define the table shouldn't be casting their own shadow", and the balls see-through, with no blur (their shadow showed through them). Ends 3 Dec's shadow test for the tables only; padel and racing keep it.
+*Decided by UV, 9 Dec:* the shadows follow the moving light "a bit smoother. Not super smooth": the light's step 66 → 40 ms.
+*Claude's, how:* the tables' shadows are turned off in `sport-icons.js` (`NO_SHADOWS`), so a page cannot ask for them back; the balls now take their colours from where the table sits, as `hero.js` did for the wallpaper.

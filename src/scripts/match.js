@@ -4459,7 +4459,7 @@
 	// ─────────────────────────────────────────────────────────────────
 	// The finished match on the table (UV, 28 Nov: "shown on a table like home
 	// page hero where table is fixed and content moves and we should have the
-	// same balls animation"). hero.js draws the table in #hero-stage, fixed in
+	// same balls animation"). pool-table.js draws the table in #hero-stage, fixed in
 	// the screen, and says where its cloth is ('tdc-hero-bed', stage.heroBed);
 	// the content's box is laid on the cushions' noses, its corners rounded
 	// clear of the corner pockets, as home.js lays the home page's. The table's

@@ -1421,7 +1421,7 @@ td.edit:hover { background: color-mix(in srgb, var(--color-primary) 15%, transpa
 #card-body > :last-child { margin-bottom: 0; }
 
 /* ── The finished match, on the table (UV, 28 Nov) ─────────────────── */
-/* The home page's arrangement (index.html): the table (hero.js) fixed in the screen
+/* The home page's arrangement (index.html): the table (pool-table.js) fixed in the screen
    under the bar's room, the content scrolling in a box laid on its cloth (match.js
    placeResult), the table's outline and pockets over the content and the balls
    over those; taps go through both. Nothing else on the page scrolls. */

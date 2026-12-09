@@ -5,14 +5,14 @@
 // (scripts/sport-icons.js, cue_sports, played by scripts/pool-sim.js), the one
 // the tournament page's banner is drawn with: a thin line for the cushions and
 // pockets, the holes and markings in grey, the balls at their real size, their
-// trails faded whole, hard shadows from the page's light. This script only puts
+// trails faded whole, no shadows (UV, 9 Dec). This script only puts
 // that table where a page asks for one and tells the page where its cloth is;
 // it draws nothing of the table itself.
 //
 // It took the place of two scripts that each drew the 13 Nov hero's table their
-// own way: hero.js on a stage (the home page, the finished match, the TV page)
-// and banner-table.js round a banner (deleted). hero.js is now loaded only by
-// its own sandbox and the wallpaper maker (/sandbox/hero/, /sandbox/wallpaper/).
+// own way, both deleted: hero.js on a stage (the home page, the finished match,
+// the TV page, the wallpaper) and banner-table.js round a banner (UV, 9 Dec:
+// "All should be using one source").
 //
 // A stage: <div id="hero-stage">, as hero.js had it, so the pages' own scripts
 // did not change. The table fills the stage, its long side along the stage's.
@@ -26,6 +26,9 @@
 //                       is drawn there, so the page's content sits between the
 //                       cloth and the balls
 //   data-awake          the table keeps playing on a screen nobody touches (a TV)
+// A page that sets its own colours round the table (the wallpaper: the site's
+// colour tokens on an element holding the stage) sends 'tdc-hero-colours' to the
+// stage afterwards, and the balls read them again.
 // Each time the table is laid out the stage says where the cloth is: the
 // 'tdc-hero-bed' event and stage.heroBed, CSS px from the stage's top left:
 // { left, top, right, bottom } the cushions' noses, pocket (a corner pocket's
@@ -83,7 +86,7 @@ const TDCPoolTable = (() => {
 		svg.classList.add('pt-table');
 		const top = TDCSportIcons.lift(svg, over);
 		top.classList.add('pt-table');
-		const playing = TDCSportIcons.play(svg, statusEl, { shadows: true, awake: !!awake });
+		const playing = TDCSportIcons.play(svg, statusEl, { awake: !!awake });
 		const layers = [svg, top];
 		let px = 0;
 		return {
@@ -185,6 +188,7 @@ const TDCPoolTable = (() => {
 			const again = () => { try { fit(); } catch (e) { TDC.error(AREA, 'the table could not be laid out.', e, statusEl); } };
 			new ResizeObserver(again).observe(el);
 			new MutationObserver(again).observe(root, { attributes: true, attributeFilter: ['data-theme'] });   // the markings' grey
+			el.addEventListener('tdc-hero-colours', () => { TDCSportIcons.recolour(); again(); });
 			again();
 		} catch (e) { TDC.error(AREA, 'the table could not be drawn.', e, statusEl); }
 	}

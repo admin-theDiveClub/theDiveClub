@@ -1,8 +1,8 @@
-// The home page (UV, 16 Nov): the hero's table (hero.js) frozen in the screen under the
+// The home page (UV, 16 Nov): the pool table (pool-table.js) frozen in the screen under the
 // bar, which always shows here, and the page's content scrolling in a box laid on its
 // cloth, the balls rolling over it (index.html stacks the three).
 //
-// hero.js says where the cloth is each time it lays the table out ('tdc-hero-bed' on the
+// pool-table.js says where the cloth is each time it lays the table out ('tdc-hero-bed' on the
 // stage, and stage.heroBed for the first time, which comes before this script runs);
 // the box is placed on the cushions' noses, its corners rounded clear of the corner
 // pockets' jaws. Any part of the box under the bar or the banners under it (nav.html:

@@ -1,5 +1,5 @@
 // The wallpaper, drawn (UV, 27 Nov; docs/systems/foundations.md, "Wallpapers"):
-// the hero's table (hero.js) with the person's colours and their pictures looping
+// the pool table (pool-table.js) with the person's colours and their pictures looping
 // in the middle, or the club's logo when there are none. Shared by the wallpaper
 // itself (/sandbox/wallpaper/, wallpaper.js) and the upload page's preview
 // (/sandbox/wallpaper/edit/, wallpaper-edit.js), so the preview is the real thing.
@@ -8,13 +8,13 @@
 //   .wp-pics     the pictures and the logo, under the table
 //   #hero-stage  the table (its see-through bed, outline, pockets and markings)
 //   .wp-balls    the balls, over it
-// all the same size and place, so the cloth hero.js reports (tdc-hero-bed) is in
+// all the same size and place, so the cloth pool-table.js reports (tdc-hero-bed) is in
 // the pictures' coordinates too.
 //
 // The colours are the site's tokens set on scope, so they reach the table and
 // nothing else on the page: the cloth (--bg-base, painted on clothEl), the
 // markings (--text-muted), the lines (--color-primary) and the white ball
-// (--color-warning, the cue ball's spots, and its glow). hero.js resolves its
+// (--color-warning, the cue ball's spots, and its glow). pool-table.js resolves its
 // colours inside the stage, and re-reads them on tdc-hero-colours.
 //
 // Where a picture goes: 'fit' and 'fill' in the middle, the space between the
@@ -22,7 +22,7 @@
 // same box as hero.js's LOGO_PAD), whole or cropped to fill; 'cloth' fills the
 // whole cloth, cropped.
 //
-// Needs: tdc.js, hero.js (loaded before this).
+// Needs: tdc.js, pool-table.js (loaded before this).
 
 window.TDCWallpaper = (() => {
 	const LOGO_PAD = 2.2;     // balls in from the markings, as hero.js's logo

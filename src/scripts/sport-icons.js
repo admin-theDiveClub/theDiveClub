@@ -34,6 +34,9 @@
 //                                 ends past it (the infield's bends), 0 if square
 //   TDCSportIcons.zones(svgEl)    where a table's baulk area and bed, or a padel
 //                                 court's service boxes, are now, in px (Zones)
+//   TDCSportIcons.recolour()      the balls read their colours again, after a
+//                                 page set its own on the table's parent (the
+//                                 wallpaper's, pool-table.js)
 //   TDCSportIcons.keys            the icons' keys, in order
 //   TDCSportIcons.label(key)      a sport's name
 //
@@ -558,14 +561,16 @@ const TDCSportIcons = (() => {
 			a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
 		];
 	}
-	// Any CSS colour as [r, g, b, a] (hero.js, rgba): the browser resolves it, a pixel reads it
-	let probe = null;
-	function rgba(cssValue) {
+	// Any CSS colour as [r, g, b, a] (hero.js, rgba): the browser resolves it, a pixel
+	// reads it. Resolved inside within, so a page's own colours set round the table
+	// (the wallpaper's) reach the balls as they reach the drawing
+	let probe = null, paints = 0;
+	function rgba(cssValue, within) {
 		if (!probe) { probe = document.createElement('canvas'); probe.width = probe.height = 1; }
 		const el = document.createElement('span');
 		el.style.color = cssValue;
 		el.style.display = 'none';
-		document.body.appendChild(el);
+		(within || document.body).appendChild(el);
 		const c = getComputedStyle(el).color;
 		el.remove();
 		const g = probe.getContext('2d', { willReadFrequently: true });
@@ -591,10 +596,12 @@ const TDCSportIcons = (() => {
 			const c = document.createElement('canvas');
 			return { kind: ['spots', 'stripe', 'solid'][i], q: randomQuat(), was: b.state, c, g: c.getContext('2d'), size: 0, trail: [] };
 		});
-		let colours = null, theme = null, ppu = 1, placed = '', shotsSeen = sim.shots;
+		let colours = null, theme = null, painted = 0, ppu = 1, placed = '', shotsSeen = sim.shots;
 		function readColours() {
 			theme = document.documentElement.dataset.theme || '';
-			colours = { yellow: rgba('var(--color-warning)'), green: rgba('var(--color-primary)'), grey: rgba('var(--text-muted)') };
+			painted = paints;
+			const at = cv.parentNode;
+			colours = { yellow: rgba('var(--color-warning)', at), green: rgba('var(--color-primary)', at), grey: rgba('var(--text-muted)', at) };
 		}
 		// hero.js, spin: the rotation from the slip (wx = -sz / R, wz = sx / R) and side
 		// spin about the vertical, composed in world space
@@ -695,7 +702,7 @@ const TDCSportIcons = (() => {
 				if (!cv.offsetParent && cv.style.left) return;   // hidden (less motion)
 				const box = svgEl.getBoundingClientRect(), vb = svgEl.viewBox.baseVal;
 				if (!box.width || !vb.width) return;
-				if (!colours || theme !== (document.documentElement.dataset.theme || '')) readColours();
+				if (!colours || painted !== paints || theme !== (document.documentElement.dataset.theme || '')) readColours();
 				const dpr = place(box), k0 = box.width / vb.width * dpr;   // the canvas's pixels to one of the table's balls
 				const t = (turnOf.get(svgEl) || 0) * Math.PI / 180, c = Math.cos(t), sn = Math.sin(t);
 				const at = (x, y) => [(x * c - y * sn - vb.x) * k0, (x * sn + y * c - vb.y) * k0];
@@ -1067,9 +1074,11 @@ const TDCSportIcons = (() => {
 	   only, each as long as it is high (UV: "only cast shadows based on actual
 	   height"): a share of the page's shadow for each (CAST). Lines on the ground
 	   cast nothing.
-	   - A table: the cushions, onto the cloth only, and each ball on the cloth.
-	     A cushion's nose stands a little higher than a ball's middle (36 and 28.5
-	     mm), so its shadow is a little longer
+	   - A table (pool, snooker) casts none (UV, 9 Dec: "The lines that define the
+	     table shouldn't be casting their own shadow", and a ball's shadow showed
+	     through it as a blur where it should be see-through): play leaves them
+	     off whatever it is asked, so every table on the site agrees. The cushions',
+	     pockets' and balls' casts below stay unused
 	   - Padel: the walls by their heights, inside the court and out: the glass
 	     has the cage above it (UV, 3 Dec), so the back wall and each side's first
 	     2 m panel stand 4 m (3 m of glass, 1 m of cage), the lower 2 m step 3 m
@@ -1084,6 +1093,7 @@ const TDCSportIcons = (() => {
 	   meet they do not darken. Drawn again when the light moves, and each dot's
 	   with the dot. */
 	const CAST = { cushion: 0.2, pocket: 0.2, ball: 0.16, metre: 0.13, car: 0.14 };   // pocket: its rim over the hole's floor
+	const NO_SHADOWS = ['cue_sports', 'snooker'];   // the tables cast none (UV, 9 Dec)
 	// How low the light is: every shadow this much longer (UV, 3 Dec: "cast a bit
 	// further, like the light source is a bit lower", then "a bit further than now")
 	const LOW = 2;
@@ -1262,7 +1272,7 @@ const TDCSportIcons = (() => {
 		Object.assign(s, { svg: svgEl, statusEl, seen: true, awake: !!(opts && opts.awake) });
 		const was = drawnAt.get(svgEl);   // drawn stretched already: the scene too
 		if (was && s.stretch) s.stretch(was[0], was[1]);
-		if (opts && opts.shadows) {
+		if (opts && opts.shadows && !NO_SHADOWS.includes(svgEl.dataset.sport)) {
 			shadeFor(s);
 			const draw = s.draw;
 			s.draw = () => { draw(); castDots(s); };
@@ -1419,6 +1429,7 @@ const TDCSportIcons = (() => {
 		play,
 		shape,
 		measure,
+		recolour: () => { paints++; },
 		keys: Object.keys(SPORTS),
 		label: (key) => (SPORTS[key] ? SPORTS[key].label : ''),
 	};

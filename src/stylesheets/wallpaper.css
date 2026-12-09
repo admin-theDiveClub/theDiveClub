@@ -1,7 +1,7 @@
 /* Wallpapers (UV, 27 Nov; docs/systems/foundations.md, "Wallpapers"): the wallpaper
    itself (/sandbox/wallpaper/) and the upload page with its preview
    (/sandbox/wallpaper/edit/). Drawn by scripts/wallpaper-show.js over the hero's
-   table (scripts/hero.js). */
+   table (scripts/pool-table.js). */
 
 /* ─── The wallpaper, wherever it is drawn ─── */
 

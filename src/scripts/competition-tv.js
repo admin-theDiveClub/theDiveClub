@@ -12,7 +12,7 @@
 //
 //   - The pool table under the draw (UV, 7 Dec: "I also like using the table
 //     animation on the bracket rather than on the league details. But only
-//     here, on the follow page"): hero.js's table as the main part's ground,
+//     here, on the follow page"): the pool table (pool-table.js) as the main part's ground,
 //     the players and the draw laid on its cloth, as the follow page of 28 Nov.
 //   - The event's details in the side with no table round them, from the
 //     banner's own pieces (TDCParts), the name across the side's whole width.
@@ -43,7 +43,7 @@
 //       'interested' or 'self_confirm'; league: true for a league season,
 //       with teamSize (1: singles) and night (the chosen night in words).
 //
-// Load after competition-tv-seed.js, competition.js and hero.js; needs
+// Load after competition-tv-seed.js, competition.js and pool-table.js; needs
 // parts/common.js, parts/squares.js and credits-card.js (the QR).
 const TDCTv = (() => {
 	'use strict';
@@ -181,7 +181,7 @@ const TDCTv = (() => {
 	}
 
 	/* ---------- On the cloth ----------
-	   The players and the draw sit inside the cushions as hero.js reports
+	   The players and the draw sit inside the cushions as pool-table.js reports
 	   them ('tdc-hero-bed', as home.js and the follow page read it). */
 	const main = el('tv-main'), stage = el('hero-stage');
 	function placeOnCloth(bed) {

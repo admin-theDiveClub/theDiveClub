@@ -403,7 +403,7 @@
   --cc-rise: 0.35s;             /* the card rising from the foot as it opens, sinking as it closes (TDC.cardOpen) */
   --cc-turn: 0.35s;             /* its screens sliding across, and it growing or shrinking to them (TDC.cardTurn) */
   /* The QR (UV, 28 Nov; /sandbox/qr/): in the dark theme dark dots on the table
-     markings' grey (--text-muted, the colour hero.js draws them in), so it follows
+     markings' grey (--text-muted, the colour pool-table.js draws them in), so it follows
      them; grey dots on the cream in the light (below). Never light ink on dark
      paper: some cameras cannot read an inverted code. */
   --qr-ink: #202020;

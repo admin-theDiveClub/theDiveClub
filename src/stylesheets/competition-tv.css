@@ -144,7 +144,7 @@ html.tv-on #tdc-signed-out { position: fixed; z-index: 6; }   /* outside the TV'
    play starts, then the draw (UV, 7 Dec: the table under the bracket, on this
    page only). As the follow page of 28 Nov (follow.css, .fw-hero): the table
    under, the balls over, neither taking a tap; what is on the cloth sits
-   inside the cushions as hero.js reports them (--bed-*; competition-tv.js,
+   inside the cushions as pool-table.js reports them (--bed-*; competition-tv.js,
    placeOnCloth), 3rem in until it has. ── */
 .tv-main { position: relative; min-width: 0; min-height: 0; }
 .tv .hero-stage.tv-table,

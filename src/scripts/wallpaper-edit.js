@@ -8,7 +8,7 @@
 // (tdc_save_wallpaper), deletes the pictures taken out, then reads the
 // wallpaper back from the server and draws that.
 //
-// Needs: tdc.js, hero.js, wallpaper-show.js.
+// Needs: tdc.js, pool-table.js, wallpaper-show.js.
 
 (() => {
 	const AREA = 'WallpaperEdit';

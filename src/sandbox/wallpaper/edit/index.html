@@ -3,9 +3,13 @@ layout: layout.html
 title: Your Wallpaper
 description: "Make a wallpaper of The Dive Club's table for a TV: your pictures and colours."
 extraStyles:
+  - /stylesheets/sport-icons.css
+  - /stylesheets/pool-table.css
   - /stylesheets/wallpaper.css
 extraScripts:
-  - /scripts/hero.js
+  - /scripts/pool-sim.js
+  - /scripts/sport-icons.js
+  - /scripts/pool-table.js
   - /scripts/wallpaper-show.js
   - /scripts/wallpaper-edit.js
 ---
@@ -33,7 +37,7 @@ extraScripts:
 				<img class="for-light" src="/resources/branding/logo-primary-light.svg" alt="">
 			</div>
 		</div>
-		<div class="hero-stage" id="hero-stage" data-logo="off" data-margin="0.5" data-light-ms="0" data-balls="wp-balls" aria-hidden="true"></div>
+		<div class="hero-stage" id="hero-stage" data-margin="0.5" data-balls="wp-balls" aria-hidden="true"></div>
 		<div class="wp-balls" id="wp-balls" aria-hidden="true"></div>
 	</div>
 	<div class="status" id="hero-status" role="status"></div>
