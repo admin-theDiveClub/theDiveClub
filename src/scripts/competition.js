@@ -23,6 +23,28 @@
 	'use strict';
 	const AREA = 'Competition';
 	const statusEl = document.getElementById('mg-status');
+	// The draw's own messages (a drop refused, a move made, the draw updated) on
+	// a message pill at the foot of the screen, in sight wherever the page is
+	// scrolled, with Done (UV, 9 Dec: the status line at the top was out of
+	// sight while working on the draw). Written as any status line is
+	// (TDC.status), into a hidden line the pill shows; the TV page has neither
+	const drawSaid = document.getElementById('mg-draw-line') || statusEl;
+	(() => {
+		const pill = document.getElementById('mg-draw-said');
+		if (!pill || drawSaid === statusEl) return;
+		const done = document.createElement('button');
+		done.type = 'button';
+		done.className = 'btn btn-secondary btn-sm';
+		done.textContent = 'Done';
+		done.dataset.noDots = '';
+		done.addEventListener('click', () => TDC.status(drawSaid, '', ''));
+		new MutationObserver(() => {
+			const text = drawSaid.textContent.trim(), cut = text.indexOf('\n');   // a first line, then the smaller one
+			if (text) pill.hidden = false;
+			TDCParts.message(pill, cut < 0 ? text : text.slice(0, cut), { hint: cut < 0 ? '' : text.slice(cut + 1), buttons: text ? [done] : [] });
+			pill.classList.toggle('is-error', drawSaid.classList.contains('error'));
+		}).observe(drawSaid, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+	})();
 	const list = document.getElementById('mg-sports');
 	// Hard shadows on the banner's pool table (sport-icons.js, "Shadows"), as the sandbox
 	const SHADOWS = true;
@@ -428,8 +450,10 @@
 	   call it; then the tournament is read whole again and every part drawn
 	   from it (CLAUDE.md §5.6). A refusal is said where the change was asked
 	   for (the card's own line), in the database's words, and the card stays
-	   up. write() resolves to whether the change was kept. */
-	async function write(statusTo, run) {
+	   up. write() resolves to whether the change was kept. A change to a
+	   result ({ result: true }: Publish, a walkover, Use the frames, Clear
+	   result) then moves the draw on (followResult). */
+	async function write(statusTo, run, { result = false } = {}) {
 		if (viewing) { TDC.status(statusTo, 'This is an earlier ' + (LEAGUE ? 'season' : 'tournament') + ', shown as it was. Go back to the current one to change anything.', ''); return false; }
 		if (!RUNS) { TDC.status(statusTo, 'Only the people running this ' + what() + ' can change it.', ''); return false; }
 		try {
@@ -438,6 +462,7 @@
 			// every write (tdc_resolve_draw: moves people up, starts what is
 			// ready, hands out tables; harmless with no draw, and idempotent)
 			if (CID && !LEAGUE) await call('tdc_resolve_draw', { p_tournament_id: CID });   // a season's nights and their draw come with the night strip (P4)
+			if (result && CID && !LEAGUE) await followResult(statusTo);
 		} catch (e) {
 			TDC.showSupabaseError(AREA, e, statusTo);
 			await refresh(null, 'refused');   // whatever did go through is shown
@@ -466,6 +491,7 @@
 		caughtUp();
 		drawAll();
 		listen();
+		checkDrift();
 		fillRatings().catch((e) => TDC.error(AREA, 'the ratings could not be read.', e, statusEl));
 		return true;
 	}
@@ -5438,7 +5464,8 @@
 		const line = (t, cls) => page.append(node('p', 'mg-mc-line' + (cls ? ' ' + cls : ''), t));
 		// The card drawn again from what was read back, in place
 		const again = () => { if (SRC.get(mk)) TDCCard.swap(matchPage(mk)); else TDC.cardClose(cardDlg); };
-		const act = (run) => write(cardEls.status, run).then((ok) => { if (ok) again(); return ok; });
+		const act = (run, opts) => write(cardEls.status, run, opts).then((ok) => { if (ok) again(); return ok; });
+		const RESULT = { result: true };   // a write that changes who won: the draw moved on after it (followResult)
 		const mine = !locked();
 		const settled = settledResult(r);
 		const started = !!(r && r.started), award = r && r.award ? r.award : null;
@@ -5497,9 +5524,9 @@
 			if (mine) page.append(hangRow(sd.map((x, k) => actCard('wo:' + (k ? 'away' : 'home'), 'W/O to ' + names[k], () => {
 				if (award === (k ? 'away' : 'home')) {
 					if (!confirm('Undo the walkover in ' + m.title + '? Whoever it put through comes out of later rounds, and any match started there is deleted.')) return false;
-					return act(() => call('tdc_clear_fixture_result', { p_fixture_id: f.fixture_id, p_back: false }));
+					return act(() => call('tdc_clear_fixture_result', { p_fixture_id: f.fixture_id, p_back: false }), RESULT);
 				}
-				return act(() => call('tdc_set_fixture', { p_fixture_id: f.fixture_id, p_advanced_entrant_id: x.key, p_advance_reason: 'walkover' }));
+				return act(() => call('tdc_set_fixture', { p_fixture_id: f.fixture_id, p_advanced_entrant_id: x.key, p_advance_reason: 'walkover' }), RESULT);
 			}))));
 		}
 		openGo();
@@ -5509,7 +5536,7 @@
 		const acts = node('div', 'mg-mc-acts');
 		acts.append(
 			actCard('start', 'Start match', () => act(() => call('tdc_create_fixture_match', { p_fixture_id: f.fixture_id })), 'go'),
-			actCard('publish', 'Publish', () => act(() => call('tdc_approve_card', { p_match_id: r.match_id })), 'go'),
+			actCard('publish', 'Publish', () => act(() => call('tdc_approve_card', { p_match_id: r.match_id }), RESULT), 'go'),
 			actCard('back', 'Send back', () => {
 				const why = prompt('What is wrong with it? The players will see this.');
 				if (why === null) return false;
@@ -5518,13 +5545,13 @@
 			}),
 			actCard('frames', 'Use the frames', () => {
 				if (!confirm('Take your score off ' + m.title + '? The match then counts its frames as they were played.')) return false;
-				return act(() => call('tdc_clear_match_override', { p_match_id: r.match_id }));
+				return act(() => call('tdc_clear_match_override', { p_match_id: r.match_id }), RESULT);
 			}),
 			actCard('clear', 'Clear result', () => {
 				if (!confirm('Clear the result of ' + m.title + '? Its players stay in it' + (firstRound ? '' : ' and the matches before it keep their results') +
 					'. Whoever it put through comes out of later rounds, and any match started there is deleted.')) return false;
 				// This match alone (p_back false: the function's own result cleared in place, nothing before it reopened)
-				return act(() => call('tdc_clear_fixture_result', { p_fixture_id: f.fixture_id, p_back: false }));
+				return act(() => call('tdc_clear_fixture_result', { p_fixture_id: f.fixture_id, p_back: false }), RESULT);
 			}, 'danger'));
 		if (mine) page.append(acts);
 		// What each can do now, again after every draft (a score typed closes the walkovers and opens Publish)
@@ -5650,15 +5677,81 @@
 		if (also.length) lines.push('', 'Careful: ' + r.now + ' is already in ' + also.map((x) => nameOf(x.bracket, x.round, x.position)).join(', ') + ', in this same round.');
 		return lines.join('\n');
 	}
+	// The draw moved on (UV, 9 Dec, Q29 answered: "Victor should now be
+	// through"). A place fed by a match that no longer holds that match's
+	// winner (or loser) is put right by tdc_cascade_draw: the right player in,
+	// and up the draw; a match already started on a place that changes keeps
+	// its frames and stops belonging to the draw, and a walkover given to
+	// whoever goes out is undone. Nothing under a tournament that moves people
+	// by hand (the function says so and changes nothing). What it will do, in words
+	function movedWords(rep) {
+		const changes = rep.changes || [], lines = [];
+		const at = (round, position) => { const c = changes.find((x) => x.round === round && x.position === position); return nameOf(c ? c.bracket : 'main', round, position); };
+		for (const c of changes) {
+			const who = c.now === 'nobody' ? c.was + ' out' : c.was === 'nobody' ? c.now + ' in' : c.now + ' in place of ' + c.was;
+			lines.push(nameOf(c.bracket, c.round, c.position) + ': ' + who + '.');
+		}
+		for (const d of rep.detached || []) lines.push(at(d.round, d.position) + ' has already started' + (d.frames ? ' (' + d.frames + ' frame' + (d.frames === 1 ? '' : 's') + ')' : '') +
+			(d.published ? ', its result published' : '') + ': it keeps its frames and stops belonging to the draw.');
+		for (const a of rep.awards_cleared || []) lines.push('The ' + (a.reason || 'walkover') + ' in ' + at(a.round, a.position) + ' is undone.');
+		return lines.join('\n');
+	}
+	// After a result changes (write's { result: true }), or asked for on the
+	// pill: rehearsed, then kept at once where no match has started on a place
+	// that changes; where one has, or always when ask, asked first, naming who
+	// goes out and who comes in (UV, 9 Dec). Left as it is, the pill says so.
+	async function followResult(statusTo, ask) {
+		const rep = await call('tdc_cascade_draw', { p_tournament_id: CID, p_apply: false });
+		if (!rep || !(rep.changes || []).length) return;
+		const started = (rep.detached || []).length || (rep.awards_cleared || []).length;
+		if ((ask || started) && !confirm('The draw has moved on:\n\n' + movedWords(rep) + '\n\nGo ahead?')) return;
+		const done = await call('tdc_cascade_draw', { p_tournament_id: CID, p_apply: true });
+		if (done && (done.changes || []).length) TDC.status(statusTo, 'The draw has moved on.\n' + movedWords(done), 'success');   // on the foot pill, the changes on its smaller line
+	}
+	// After every read, for whoever runs it: a draw that no longer follows its
+	// results says so on a message pill under the banner, the changes named,
+	// with Update the draw (UV, 9 Dec; the old Run the draw's "The draw has
+	// moved on" card). Kept for a drop onto a place it would put right (dropOn)
+	let DRIFT = null, driftAsk = 0;
+	async function checkDrift() {
+		const pill = document.getElementById('mg-drift');
+		if (!pill) return;
+		const off = () => { DRIFT = null; if (pill.classList.contains('mg-msg')) TDCParts.message(pill, ''); pill.hidden = true; };
+		if (!CID || LEAGUE || !RUNS || viewing || !FIX.size) { off(); return; }
+		const ask = ++driftAsk;
+		const { data, error } = await rpc('tdc_cascade_draw', { p_tournament_id: CID, p_apply: false });
+		if (ask !== driftAsk) return;   // a later read has asked again
+		if (error) { off(); TDC.showSupabaseError(AREA, error, statusEl); return; }
+		// A place that would only empty because the match feeding it is having
+		// its score entered again (a published score changed is a draft until
+		// Publish) is not said: Publish puts it right
+		const entering = (c) => {
+			if (c.now !== 'nobody') return false;
+			for (const f of FIX.values()) {
+				if (f.bracket !== c.bracket || f.round !== c.round || f.position !== c.position) continue;
+				const from = FIX.get(MK_OF_ID.get(c.side === 'home' ? f.home_feeder_id : f.away_feeder_id));
+				return !!(from && from.match_id && !from.published && !from.advanced_entrant_id);
+			}
+			return false;
+		};
+		const shown = ((data && data.changes) || []).filter((c) => !entering(c));
+		if (!shown.length) { off(); return; }
+		DRIFT = data;
+		const go = node('button', 'btn btn-primary btn-sm', 'Update the draw');
+		go.type = 'button';
+		go.addEventListener('click', () => TDC.busy(go, write(drawSaid, () => followResult(drawSaid, !!((data.detached || []).length || (data.awards_cleared || []).length))), drawSaid));
+		TDCParts.message(pill, 'The draw has moved on', { hint: movedWords(Object.assign({}, data, { changes: shown })), buttons: [go] });
+		pill.hidden = false;
+	}
 	// A swap rehearsed, asking why when the database wants a reason: its args, or null
 	async function swapChecked(args) {
 		for (let tries = 0; tries < 2; tries++) {
 			const { data, error } = await rpc('tdc_swap_fixture_player', Object.assign({}, args, { p_apply: false }));
 			if (!error) {
-				if (data && data.note) { TDC.status(statusEl, data.note, ''); return null; }
+				if (data && data.note) { TDC.status(drawSaid, data.note, ''); return null; }
 				return { args, data: data || {} };
 			}
-			if (!/Say why the player is changing/.test(error.message || '') || args.p_reason) { TDC.showSupabaseError(AREA, error, statusEl); return null; }
+			if (!/Say why the player is changing/.test(error.message || '') || args.p_reason) { TDC.showSupabaseError(AREA, error, drawSaid); return null; }
 			const why = prompt(error.message);
 			if (why === null) return null;
 			args = Object.assign({}, args, { p_reason: why.trim() || null });
@@ -5668,27 +5761,36 @@
 	async function dropOn(from, to) {
 		if (!RUNS || viewing) return;
 		if (LEAGUE) { await leagueDropOn(from, to); return; }
-		if (to.dataset.table) { TDC.busy(to, setTable(from.dataset.mk, Number(to.dataset.table), statusEl), statusEl); return; }   // a match put on a table (UV, 4 Dec), the dots on the table
+		if (to.dataset.table) { TDC.busy(to, setTable(from.dataset.mk, Number(to.dataset.table), drawSaid), drawSaid); return; }   // a match put on a table (UV, 4 Dec), the dots on the table
 		const A = from.dataset.mk, ja = Number(from.dataset.slot), B = to.dataset.mk, jb = Number(to.dataset.slot);
 		const fa = FIX.get(A), fb = FIX.get(B), ma = SRC.get(A), mb = SRC.get(B);
 		if (!fa || !fb || !ma || !mb) return;
 		const sideA = ja ? 'away' : 'home', sideB = jb ? 'away' : 'home';
 		const sa = sidesOf(A)[ja], sb = sidesOf(B)[jb];
-		TDC.status(statusEl, '', '');
+		TDC.status(drawSaid, '', '');
 		if (ma.rk === mb.rk) {
-			if (!sa.key) { TDC.status(statusEl, 'Drag a player, or drag a place onto one in a later round to send its winner there.', ''); return; }
-			const first = await TDC.busy(to, swapChecked({ p_fixture_id: fb.fixture_id, p_side: sideB, p_entrant_id: sa.key, p_reason: null }), statusEl);
+			if (!sa.key) { TDC.status(drawSaid, 'Drag a player, or drag a place onto one in a later round to send its winner there.', ''); return; }
+			const first = await TDC.busy(to, swapChecked({ p_fixture_id: fb.fixture_id, p_side: sideB, p_entrant_id: sa.key, p_reason: null }), drawSaid);
 			if (!first) return;
 			let q = swapWords(first.data);
 			if (sb.key) q = q.replace(/\n\nGo ahead\?$/, '') + '\n\nAnd ' + sideSaid(sb) + ' goes to ' + ma.title + ' in their place.';
 			if (!confirm(q + '\n\nGo ahead?')) return;
-			await TDC.busy(to, write(statusEl, async () => {
+			await TDC.busy(to, write(drawSaid, async () => {
 				await call('tdc_swap_fixture_player', Object.assign({}, first.args, { p_apply: true }));
 				if (sb.key) await call('tdc_swap_fixture_player', { p_fixture_id: fa.fixture_id, p_side: sideA, p_entrant_id: sb.key, p_reason: first.args.p_reason, p_apply: true });
-			}), statusEl);
+			}), drawSaid);
 			return;
 		}
-		if (downstream(B).has(A)) { TDC.status(statusEl, mb.title + ' leads on to ' + ma.title + ', so its place cannot take ' + ma.title + '’s winner.', ''); return; }
+		if (downstream(B).has(A)) { TDC.status(drawSaid, mb.title + ' leads on to ' + ma.title + ', so its place cannot take ' + ma.title + '’s winner.', ''); return; }
+		// A match's own winner dropped on the place that match feeds, which holds
+		// someone else (a result changed since; UV, 9 Dec: "When I try to drag
+		// victor to replace Gqilaza, nothing happens"): the draw moved on, asked
+		// in its words first (followResult)
+		const feeds = (sideB === 'home' ? fb.home_feeder_id : fb.away_feeder_id) === fa.fixture_id;
+		if (feeds && sa.key && fa.key_winner === sa.key && sb.key !== sa.key && DRIFT) {
+			await TDC.busy(to, write(drawSaid, () => followResult(drawSaid, true)), drawSaid);
+			return;
+		}
 		await TDC.busy(to, rehearsed('tdc_move_through', { p_fixture_id: fb.fixture_id, p_side: sideB, p_from_fixture_id: fa.fixture_id, p_from_side: sideA }, (d) => {
 			const lines = [];
 			if (d.rewired) {
@@ -5703,7 +5805,7 @@
 					s.winner + ' goes into ' + mb.title + '.');
 			} else if (d.not_scored) lines.push('Rewired only: ' + d.not_scored);
 			return lines.concat('', 'Go ahead?').join('\n');
-		}, statusEl), statusEl);
+		}, drawSaid), drawSaid);
 	}
 	// Dragging places on the draw (UV, 4 Dec), kept at once (dropOn). As the
 	// live draw's drag (tournament-bracket.js; tournaments.md, "Dragging
@@ -5784,7 +5886,7 @@
 			swallow = Date.now();
 			if (!drop || !d.target) return;
 			try { dropOn(d.row, d.target); }
-			catch (e) { TDC.error(AREA, 'the player could not be moved on the draw.', e, statusEl); }
+			catch (e) { TDC.error(AREA, 'the player could not be moved on the draw.', e, drawSaid); }
 		}
 		const cancelHold = () => { if (hold) { clearTimeout(hold.timer); hold = null; } };
 		area.addEventListener('pointerdown', (e) => {

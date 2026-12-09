@@ -62,6 +62,14 @@ extraScripts:
 	<!-- Notes from whoever runs a league season, the message pill
 	     (TDCParts.message; new-ui.md §5.3). Hidden, keeping no room, with no note -->
 	<div class="mg-notes" id="mg-notes" hidden></div>
+	<!-- For whoever runs it, when the draw no longer follows its results (a
+	     result changed since): the message pill, the changes named, with Update
+	     the draw (checkDrift). Hidden, keeping no room, otherwise -->
+	<div class="mg-drift" id="mg-drift" hidden></div>
+	<!-- The draw's own messages at the foot of the screen, with Done: written
+	     into the hidden line, shown on the pill (drawSaid) -->
+	<div class="mg-draw-said" id="mg-draw-said" hidden></div>
+	<div class="status" id="mg-draw-line" hidden aria-hidden="true"></div>
 
 	<!-- Under the banner the win condition, the discipline, the format and the
 	     team size, a tile each showing what is chosen -->

@@ -1974,6 +1974,16 @@
    two pickers. The league's document on the Rules screen */
 .mg-notes { margin: var(--space-4) auto; white-space: pre-line; }
 .mg-notes[hidden] { display: none; }
+/* The draw moved on, under the banner for whoever runs it (competition.js,
+   checkDrift; UV, 9 Dec): a line a change */
+.mg-drift { margin: var(--space-4) auto; }
+.mg-drift[hidden] { display: none; }
+.mg-drift .mg-msg-hint { white-space: pre-line; }
+/* The draw's messages at the foot of the screen, in sight wherever the page
+   is scrolled (drawSaid; UV, 9 Dec) */
+.mg-draw-said { position: fixed; left: 50%; bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); z-index: 90; max-width: calc(100% - 2 * var(--space-4)); transform: translateX(-50%); }
+.mg-draw-said[hidden] { display: none; }
+.mg-draw-said .mg-msg-hint { white-space: pre-line; }
 .mg-notes-text { margin: 0; line-height: 1.5; white-space: pre-line; overflow-wrap: break-word; }
 .mg-ready { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--text-muted); }
 .mg-ready .mg-ready-meter { margin-bottom: var(--space-2); }
