@@ -801,3 +801,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV, 9 Dec:* "show tables under each fixture card and move fixtures card to above the players and teams"; "Show all table numbers assigned to a match". On a league season every fixture shows all its tables under its box, played or not, and the fixtures and the Tables card come before the players and teams.
 *Why:* a league sets its tables in advance (none handed out as matches finish), so the table is part of the fixture; a tournament's box keeps UV's 5 Dec rule (its table only while played).
 *Claude's:* the Tables card moves with the fixtures, so it stays under the draw.
+
+## 2026-12-09 — The team scorecard: a win switch again, and its buttons at the end
+
+*Decided by UV, 9 Dec* ("I see the win toggle is missing"; "Move the submit buttons to the end of the page rather than as a constant pop-up"; Claude's recommendations taken, "Your suggestions were fine"): who won a frame is the site's three-stop switch under the lag's (home won, not set, away won), kept with the tap on the picture, each moving the other. Lock the lineup and the signatures are the last thing on the card with their line, no longer fixed to the foot; what the card says as it happens (a save, a refusal, an error) stays on the message pill at the foot while it is said.
+*Why:* a captain looks for the result where the lag is; a pill always over the card covered what was under it, and a message only at the card's end would go unseen while scoring at the top.
+*Partly replaces:* 8 Dec, "The lag is the site's switch, not tap the winner" (who won the frame stays tap the winner): on the scorecard it is both now. *Rejected:* every message at the end of the card too.

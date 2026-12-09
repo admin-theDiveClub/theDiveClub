@@ -2345,10 +2345,17 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 .mg-tw[data-tap="half"] .mg-tw-mid { align-self: center; }
 .mg-tw-v { width: 100%; color: var(--text-muted); font-size: 0.85rem; text-align: center; }
 /* A frame with a winner and no lag: the question, a dashed yellow line round the switch */
-.mg-tw-mid.is-asked .tdc-tri { outline: 1px dashed var(--color-warning); outline-offset: 3px; }
-.mg-tw-mid.is-edited .tdc-tri { --switch-fill: var(--color-edited); }
+.mg-tw-mid.is-asked > .tdc-tri { outline: 1px dashed var(--color-warning); outline-offset: 3px; }
+.mg-tw-mid.is-edited > .tdc-tri { --switch-fill: var(--color-edited); }
 /* Nobody down for it and nothing to change: no switch, its room kept */
-.mg-tw-mid.is-blank .tdc-tri { visibility: hidden; }
+.mg-tw-mid.is-blank > .tdc-tri { visibility: hidden; }
+/* Who won as a switch too (UV, 9 Dec: "I see the win toggle is missing"):
+   under the lag's, the tick in the brand green, blue while the other side's
+   change waits; the two stacked in the middle, the rings level with them */
+.mg-tw-mid.has-win { flex-direction: column; justify-content: center; height: auto; min-height: var(--tw-ring); gap: var(--space-2); }
+.mg-tw-win { display: flex; justify-content: center; }
+.mg-tw-win.is-edited .tdc-tri { --switch-fill: var(--color-edited); }
+.mg-tw-win.is-blank .tdc-tri { visibility: hidden; }
 
 /* Under the frame: the special wins under the winner's side, what is not a
    winner's in the middle, the slide to undo */

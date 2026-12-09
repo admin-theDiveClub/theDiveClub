@@ -2156,12 +2156,18 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
    league-join.css and pool-table.css, as on the page it came from. Here:
    what the new UI changed in its drawing. */
 .team-card[hidden] { display: none; }
-/* Room under the page for the yellow pill, so nothing is ever behind it */
+/* Room under the page for the message pill while it is said, so nothing is behind it */
 .team-card.has-foot { padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); }
 
-/* The yellow pill, fixed at the foot of the screen: the stage's yellow line
-   and glow round the one thing that moves the night on (Lock the lineup,
-   then each side's signature); the message pill (parts.css, .mg-msg) over it */
+/* The yellow pill, the last thing on the card (UV, 9 Dec: "Move the submit
+   buttons to the end of the page rather than as a constant pop-up"): the
+   stage's yellow line and glow round the one thing that moves the night on
+   (Lock the lineup, then each side's signature), the line saying what it
+   does over it (parts.css, .mg-msg) */
+.tc-end { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-2); margin-top: var(--space-5); }
+.tc-end[hidden] { display: none; }
+.tc-end > .tc-end-msg { max-width: min(100%, 30rem); overflow-wrap: anywhere; border-radius: 1.4rem; }
+/* What the card says as it happens, fixed at the foot of the screen while it is said */
 .tc-foot {
 	position: fixed;
 	left: 0;

@@ -81,7 +81,7 @@
 		changedSince: el('changed-since'), changedCount: el('changed-count'), changedList: el('changed-list'),
 		signHome: el('sign-home'), signAway: el('sign-away'), disputeBtn: el('dispute-btn'),
 		share: el('share-btn'), sheet: el('sheet-btn'),
-		root: el('team-card'), foot: el('tc-foot'), footMsg: el('tc-msg'), viewPick: el('player-view-pick'), viewName: el('player-view-name'),
+		root: el('team-card'), foot: el('tc-foot'), footMsg: el('tc-msg'), end: el('tc-end'), endMsg: el('tc-end-msg'), viewPick: el('player-view-pick'), viewName: el('player-view-name'),
 		status: el('page-status')
 	};
 
@@ -420,20 +420,22 @@
 		paintFoot(locked, both);
 	}
 
-	// The yellow pill at the foot of the screen (7 Dec): Lock the lineup while
-	// one is being set, each side's signature while it does not stand; over
-	// it the message pill says where the card stands (stateDetail's words).
-	// The buttons are shown and hidden where they always were (renderLineups,
+	// The yellow pill, the last thing on the card (7 Dec; at the end of the
+	// page since UV, 9 Dec: "rather than as a constant pop-up"): Lock the
+	// lineup while one is being set, each side's signature while it does not
+	// stand; over it a line says what it does (stateDetail's words). The
+	// buttons are shown and hidden where they always were (renderLineups,
 	// renderSignatures); this only puts the pill away with nothing to press.
 	//
-	// What the card has to say is on that message pill too (8 Dec). Every
+	// What the card has to say is on the message pill at the foot of the
+	// screen, there only while it is said (8 Dec; alone since 9 Dec). Every
 	// message is still written to the status line (#page-status: TDC.status,
 	// TDC.error, a refusal from the database); the line is kept out of sight
 	// (match.css) and read onto the pill, as the match page's is (match.js,
 	// readStatusLine). It was at the card's foot, under every frame, where a
 	// captain who had picked a reserve at the top never saw why nothing
 	// changed (STATUS §6, 24 Oct). A refusal or an error stays until OK;
-	// anything else a few seconds. With nothing to press the pill shows alone.
+	// anything else a few seconds.
 	const SAID_MS = 5000;
 	let said = null, saidTimer = 0;   // { text, error, links } from the status line
 	let footFor = [{}, false];        // paintFoot's last locked and both
@@ -456,11 +458,13 @@
 		if (els.signPanel.hidden) { els.signHome.hidden = true; els.signAway.hidden = true; }
 		const lock = !els.lockBtn.hidden;
 		const signs = [els.signHome, els.signAway].filter((b) => !b.hidden).length;
-		// The yellow pill only with something to press; the foot for it or a message
+		// The yellow pill only with something to press; the foot only with a message
 		els.lockRow.hidden = !lock && !signs;
-		els.foot.hidden = els.lockRow.hidden && !said;
+		els.end.hidden = els.lockRow.hidden;
+		els.foot.hidden = !said;
 		els.root.classList.toggle('has-foot', !els.foot.hidden);
 		els.footMsg.classList.toggle('is-error', !!(said && said.error));
+		paintEnd(lock, locked, both);
 		if (said) {
 			// An error of the site's own keeps its name as the line, the rest under it
 			const ours = said.error && /^TDC \(Error\):\s*/.test(said.text);
@@ -471,16 +475,19 @@
 				buttons: said.error ? [...said.links, ok] : said.links });
 			return;
 		}
-		if (els.foot.hidden) { TDCParts.message(els.footMsg, null); return; }
-		// Short, so the pill never covers more than it must: while a lineup is
-		// being set, that it stays hidden; at the signatures, who is waited on
+		TDCParts.message(els.footMsg, null);
+	}
+	// The line over the yellow pill: while a lineup is being set, that it
+	// stays hidden; at the signatures, who is waited on
+	function paintEnd(lock, locked, both) {
+		if (els.end.hidden) { TDCParts.message(els.endMsg, null); return; }
 		const state = cardState && cardState.state;
 		// Worded for who is looking (8 Dec): a league director setting a side
 		// that is not their own sees both orders all along, and it is not theirs
 		const forThem = !!lineupState && !!lineupState.i_run_it && working !== lineupState.my_side;
-		if (lock && forThem) TDCParts.message(els.footMsg, 'Lock when this order is right', { hint: 'Each captain sees the other team’s order only once both lineups are in. You see both.' });
-		else if (lock) TDCParts.message(els.footMsg, 'Lock when your order is right', { hint: 'Hidden from the other side until both lineups are in.' });
-		else TDCParts.message(els.footMsg, 'Sign when the card is right', { hint: state === 'awaiting' || state === 'disputed' ? stateDetail(locked, both) : '' });
+		if (lock && forThem) TDCParts.message(els.endMsg, 'Lock when this order is right', { hint: 'Each captain sees the other team’s order only once both lineups are in. You see both.' });
+		else if (lock) TDCParts.message(els.endMsg, 'Lock when your order is right', { hint: 'Hidden from the other side until both lineups are in.' });
+		else TDCParts.message(els.endMsg, 'Sign when the card is right', { hint: state === 'awaiting' || state === 'disputed' ? stateDetail(locked, both) : '' });
 	}
 
 	const score = (side) => card.filter((f) => f.winner_side === side).length;
@@ -1661,7 +1668,9 @@
 	// special wins the league has on, and that fit the lag where it is
 	// (fits()), are chips under the winner once the lag is in. A viewer who
 	// may not enter the frame sees it as it stands. Every rule is where it
-	// was: a tap calls frameTapped, the L and W switches' own handler.
+	// was: a tap calls frameTapped, the L and W switches' own handler. The
+	// win is a switch too, under the lag's (UV, 9 Dec: "I see the win toggle
+	// is missing"), the same answer as the tap on a picture.
 	//
 	// seats is the two sides, left first: home on the captain's card; on a
 	// player's own rows their side, so they are always at the left (UV,
@@ -1685,12 +1694,14 @@
 			if (!a || !part.el.contains(a)) { tapFocus = null; return; }
 			const chips = a.closest('.mg-tw-chips');
 			const at = chips ? chips.dataset.side : a.closest('.is-right') ? 'right' : 'left';
-			tapFocus = { frame: f.frame_no, where, sel: a.classList.contains('mg-tw-lag') ? 'select.mg-tw-lag' : '.mg-tw-side.is-' + at + ' [aria-pressed], .mg-tw-side.is-' + at + '[aria-pressed]' };
+			tapFocus = { frame: f.frame_no, where, sel: a.classList.contains('mg-tw-lag') ? 'select.mg-tw-lag' : a.classList.contains('mg-tw-win-switch') ? 'select.mg-tw-win-switch'
+				: '.mg-tw-side.is-' + at + ' [aria-pressed], .mg-tw-side.is-' + at + '[aria-pressed]' };
 		};
 		const part = TDCWinner.frame({
 			label: 'Frame ' + f.frame_no, sides: seats, disabled: !mayEnter, edited: !!open.win,
 			value: f.winner_side || null, special: special(), words: RESULT_CHIP,
 			said: (name) => name + ' won frame ' + f.frame_no,
+			win: { key: f.frame_no + '|' + (where || '') },   // handed on through the redraw after its save, as the lag's
 			// With the lag on nobody, a plain win only (the switch had no stops beyond W until the lag was in)
 			specials: (side) => (f.break_side ? league.filter((e) => fits(e, f, side)).map((e) => ({ key: e, words: RESULT_CHIP[e], said: 'won with ' + RESULT_WORDS[e] })) : []),
 			lag: {

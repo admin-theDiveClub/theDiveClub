@@ -299,19 +299,29 @@
 	<div class="status" id="page-status"></div>
 
 	{% comment %}
-		The yellow pill (new-ui.md §6, 7 Dec): what moves the night on, fixed at
-		the foot of the screen in the stage's yellow: Lock the lineup while one
-		is being set, then each side's signature while it does not stand. Over
-		it the message pill (the shared part, parts/common.js) says where the
-		card stands. The buttons are the card's own (league-card.js: #lock-btn,
-		#sign-home, #sign-away), only moved here; hidden with nothing to press.
+		The yellow pill (new-ui.md §6, 7 Dec): what moves the night on, in the
+		stage's yellow, the last thing on the card (UV, 9 Dec: "Move the submit
+		buttons to the end of the page rather than as a constant pop-up"): Lock
+		the lineup while one is being set, then each side's signature while it
+		does not stand, with the line over it saying what it does (the message
+		pill, parts/common.js). The buttons are the card's own (league-card.js:
+		#lock-btn, #sign-home, #sign-away), only moved here; hidden with
+		nothing to press.
 	{% endcomment %}
-	<div class="tc-foot" id="tc-foot" hidden>
-		<div class="mg-msg tc-msg" id="tc-msg" role="status" aria-live="polite"></div>
+	<div class="tc-end" id="tc-end" hidden>
+		<div class="mg-msg tc-end-msg" id="tc-end-msg"></div>
 		<div class="tc-pill" id="lock-row">
 			<button type="button" class="tc-pill-btn" id="lock-btn">Lock the lineup</button>
 			<button type="button" class="tc-pill-btn" id="sign-home" data-side="home" hidden>Sign for home</button>
 			<button type="button" class="tc-pill-btn" id="sign-away" data-side="away" hidden>Sign for away</button>
 		</div>
+	</div>
+
+	{% comment %}
+		What the card has to say as it happens (a save, a refusal, an error):
+		the message pill at the foot of the screen, there only while it is said.
+	{% endcomment %}
+	<div class="tc-foot" id="tc-foot" hidden>
+		<div class="mg-msg tc-msg" id="tc-msg" role="status" aria-live="polite"></div>
 	</div>
 </div>

@@ -43,8 +43,13 @@ const setting = (side) => `(async () => {
 	${sleepJs}
 	const lock = document.getElementById('lock-btn');
 	if (lock.hidden) return null;   // locked on an earlier run
-	if (document.getElementById('tc-foot').hidden) return 'Lock is not on the yellow pill';
-	if (!document.getElementById('tc-msg').hasAttribute('data-shown')) return 'no message over the yellow pill';
+	// The yellow pill the last thing on the card, not fixed at the foot (UV, 9 Dec: "rather than as a constant pop-up")
+	const end = document.getElementById('tc-end');
+	if (end.hidden || !lock.closest('#tc-end .tc-pill')) return 'Lock is not on the yellow pill';
+	if (!(document.getElementById('sign-panel').compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING)) return 'the yellow pill is not at the end of the card';
+	if (getComputedStyle(end).position === 'fixed' || getComputedStyle(end.querySelector('.tc-pill')).position === 'fixed') return 'the yellow pill is fixed to the screen';
+	if (!document.getElementById('tc-foot').hidden) return 'something is fixed at the foot with nothing said';
+	if (!document.getElementById('tc-end-msg').hasAttribute('data-shown')) return 'no line over the yellow pill';
 	let box = document.querySelector('.lu-team.is-managing');
 	if (!box || box.dataset.side !== '${side}') return 'not setting the ${side} side';
 	if (box.querySelectorAll('.tc-drag:not(:disabled)').length < 3) return 'the rows have no handles';
@@ -75,6 +80,9 @@ const tw = `
 	// The lag: the site's three-stop switch between the sides (ui-list 176), read and tapped by its ends
 	const cueOf = (root, i) => { const sel = root && root.querySelector('select.mg-tw-lag'); if (!sel) return null; const w = sel.closest('.tdc-tri'), mid = sel.closest('.mg-tw-mid'); return { sel, wrap: w, closest: (s) => w.closest(s), click: () => { const r = w.getBoundingClientRect(); w.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.height / 2 + (i ? 2 : 0) * (r.width - r.height) / 2, clientY: r.top + r.height / 2 })); }, classList: { contains: (c) => (c === 'is-on' ? sel.value === (i ? 'R' : 'L') : mid.classList.contains(c)) } }; };
 	const cue = (no, side) => cueOf(fr(no), at(side));
+	// Who won as a switch too (UV, 9 Dec: "I see the win toggle is missing"): under the lag's, an end tapped
+	const winSel = (no) => fr(no).querySelector('select.mg-tw-win-switch');
+	const winTap = (no, side) => () => { const w = winSel(no).closest('.tdc-tri'); return { closest: (s) => w.closest(s), click: () => { const r = w.getBoundingClientRect(); w.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.height / 2 + at(side) * (r.width - r.height), clientY: r.top + r.height / 2 })); } }; };
 	const won = (no) => fr(no).dataset.value;
 	const lag = (no) => (cue(no, 'home').classList.contains('is-on') ? 'home' : cue(no, 'away').classList.contains('is-on') ? 'away' : '');
 	const chips = (no) => [...fr(no).querySelectorAll('.mg-tw-chips .mg-chip')];
@@ -104,6 +112,9 @@ const firstFrame = `(async () => {
 	if (won(n) !== 'home') { await tap(() => ring(n, 'home')); }
 	if (won(n) !== 'home') return 'the frame did not go to the home side';
 	if (getComputedStyle(ring(n, 'home')).borderTopColor !== colour('--color-primary')) return 'the winner\\'s ring is not green';
+	if (!winSel(n) || winSel(n).value !== 'L') return 'the win\\'s switch does not follow the tap: ' + (winSel(n) ? '"' + winSel(n).value + '"' : 'none');
+	if (winSel(n).closest('.tdc-tri').dataset.tone) return 'the win\\'s switch is not in the brand green';
+	if (!(cue(n, 'home').wrap.compareDocumentPosition(winSel(n).closest('.tdc-tri')) & Node.DOCUMENT_POSITION_FOLLOWING)) return 'the win\\'s switch is not under the lag\\'s';
 	if (chips(n).map((b) => b.textContent).join(' ') !== 'B&F GB') return 'the breaker who won is offered: ' + chips(n).map((b) => b.textContent).join(' ');
 	if (chosen(n)) { await tap(() => chip(n, chosen(n))); }
 	await tap(() => chip(n, 'B&F'));
@@ -134,10 +145,16 @@ const specialCleared = `(async () => {
 const playHome = `(async () => {
 	${tw}
 	if (!open()) return null;
-	const all = frames(), left = all[2];
+	const all = frames(), left = all[2], bySwitch = all[all.length - 1];
 	for (const n of all) {
 		if (n === left || won(n)) continue;
 		if (ring(n, 'home').disabled) return 'frame ' + n + ' cannot be entered';
+		// The last by the win's switch, the rest by a tap on the picture
+		if (n === bySwitch) {
+			await tap(winTap(n, 'home'));
+			if (won(n) !== 'home' || getComputedStyle(ring(n, 'home')).borderTopColor !== colour('--color-primary')) return 'the win\\'s switch did not give frame ' + n + ' to the home side: ' + document.getElementById('page-status').textContent;
+			continue;
+		}
 		await tap(() => ring(n, 'home'));
 		if (won(n) !== 'home') return 'frame ' + n + ' did not go to the home side: ' + document.getElementById('page-status').textContent;
 	}
@@ -180,11 +197,11 @@ const counted = `(() => {
 	const h = document.getElementById('sum-home-score').textContent, a = document.getElementById('sum-away-score').textContent;
 	return h === '7' && a === '2' ? null : 'the score says ' + h + ' : ' + a;
 })()`;
-const sign = (side) => `(() => { const b = document.getElementById('sign-${side}'); if (b.hidden) return null; if (document.getElementById('tc-foot').hidden || !b.closest('.tc-pill')) return 'Sign is not on the yellow pill'; b.click(); return null; })()`;
+const sign = (side) => `(() => { const b = document.getElementById('sign-${side}'); if (b.hidden) return null; if (document.getElementById('tc-end').hidden || !b.closest('#tc-end .tc-pill')) return 'Sign is not on the yellow pill'; b.click(); return null; })()`;
 const reads = [
 	onCard,
 	{ name: 'the card read by somebody who cannot change it', eval: `(() => {
-		if (!document.getElementById('tc-foot').hidden && !document.getElementById('lock-row').hidden) return 'the yellow pill is offered';
+		if (!document.getElementById('tc-end').hidden && !document.getElementById('lock-row').hidden) return 'the yellow pill is offered';
 		if (document.getElementById('sign-panel').hidden) return 'the result is not shown';
 		if (document.querySelector('#session-list button.mg-tw-ring, #session-list .mg-tw-chips .mg-chip, .cs-accept')) return 'a frame can be tapped';
 		const h = document.getElementById('sum-home-score').textContent, a = document.getElementById('sum-away-score').textContent;
@@ -241,7 +258,7 @@ const said = [
 // pill's words are theirs. Later (the lineups in) this step has nothing to see.
 const directorWords = { name: 'a director setting a side: the Lock pill’s words', eval: `(() => {
 	if (document.getElementById('lineups').hidden || document.getElementById('lock-btn').hidden) return null;
-	const t = document.getElementById('tc-msg').textContent;
+	const t = document.getElementById('tc-end-msg').textContent;
 	if (/your order|Hidden from the other side/.test(t)) return 'the pill speaks to a captain: ' + t;
 	return /Lock when this order is right/.test(t) && /You see both/.test(t) ? null : 'the pill says: ' + t;
 })()`, shot: true };
@@ -297,7 +314,7 @@ export default {
 			{ name: 'the director signs for away', eval: sign('away'), wait: 2500 },
 			{ name: 'the card agreed', eval: `(() => {
 				if (!document.getElementById('sign-away').hidden || !document.getElementById('sign-home').hidden) return 'a signature is still offered';
-				return document.getElementById('tc-foot').hidden || document.getElementById('lock-row').hidden ? null : 'the yellow pill stays with nothing to press';
+				return document.getElementById('tc-end').hidden || document.getElementById('lock-row').hidden ? null : 'the yellow pill stays with nothing to press';
 			})()`, shot: 'full' },
 			{ name: 'Head to head on the icon switch', eval: `(() => {
 				const pick = document.getElementById('player-view-pick');

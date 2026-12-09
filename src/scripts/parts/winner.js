@@ -37,6 +37,10 @@
 //       lag: { value, clear, asked, edited, said, key, onChange(key | null), onRefuse(why) },
 //                                    key: what tells this switch from the page's others (a frame's
 //                                    number), so it is handed on through a redraw (tdc-controls.js)
+//       win: { key },                who won as a switch too (UV, 9 Dec: "I see the win toggle is
+//                                    missing"): the site's three-stop switch with the tick in the
+//                                    tone's green, under the lag's, kept with the tap on the ring;
+//                                    key as the lag's, what hands it on through a redraw
 //       clear: true,                 may the answer be taken back
 //       words: { key: words },       a special win's mark where specials() no longer lists it
 //       disabled, edited, label, slideLabel, noDots, look,   disabled when made: the ring is no
@@ -85,6 +89,7 @@ const TDCWinner = (() => {
 			disabled: !!opts.disabled,
 			edited: !!opts.edited,
 			lag: opts.lag ? Object.assign({ value: null, clear: true, asked: false, edited: false }, opts.lag) : null,
+			win: opts.win ? Object.assign({}, opts.win) : null,
 			held: null   // the side whose choices a hold has opened
 		};
 
@@ -161,9 +166,31 @@ const TDCWinner = (() => {
 			mid.classList.add('has-lag');
 			if (typeof TDCControls !== 'undefined' && TDCControls.scan) TDCControls.scan(mid);
 			else TDC.error(AREA, 'the lag\'s switch needs the site\'s controls (tdc-controls.js).');
-		} else {
+		} else if (!st.win) {
 			mid.append(node('span', 'mg-tw-v', 'v'));
 			mid.firstChild.setAttribute('aria-hidden', 'true');
+		}
+		// Who won, as a switch too (UV, 9 Dec): left for the left side, right
+		// for the right, the middle for nobody yet; the same answer as the tap
+		// on a ring, each moving the other. In a box of its own, so what the
+		// middle says of the lag (asked, changed) never marks it
+		let winSel = null, winBox = null;
+		if (st.win) {
+			winBox = node('span', 'mg-tw-win');
+			winSel = node('select', 'mg-tw-win-switch');
+			winSel.dataset.control = 'tri';
+			winSel.dataset.action = 'tw-win';
+			winSel.dataset.frame = st.win.key != null ? String(st.win.key) : 'tw' + (++made);
+			winSel.setAttribute('aria-label', (opts.label ? opts.label + ': ' : '') + 'who won');
+			winSel.append(new Option(said(sides[0].name), 'L'), new Option('Nobody yet', ''), new Option(said(sides[1].name), 'R'));
+			winSel.value = st.value === keys[0] ? 'L' : st.value === keys[1] ? 'R' : '';
+			const heard = winSel;
+			winBox.addEventListener('change', (e) => { if (e.target === heard) tapWin(heard.value === 'L' ? 0 : heard.value === 'R' ? 1 : -1); });
+			winBox.append(winSel);
+			mid.append(winBox);
+			mid.classList.add('has-win');
+			if (typeof TDCControls !== 'undefined' && TDCControls.scan) TDCControls.scan(winBox);
+			else TDC.error(AREA, 'the win’s switch needs the site’s controls (tdc-controls.js).');
 		}
 		const chipsBox = node('div', 'mg-chips mg-tw-chips');
 		const extrasBox = node('div', 'mg-chips mg-tw-extras');
@@ -215,6 +242,17 @@ const TDCWinner = (() => {
 			if (!mayClear) { refuse('fixed'); return; }
 			if (look.clear !== 'again') { refuse('slide'); return; }
 			change(null, null, el);
+		}
+		// The win's switch moved: as a tap on that side's ring; the middle
+		// clears, where the answer may be taken back (else it goes back, and
+		// the page says why). The switch serves its own dots, so no control
+		// is handed to the page
+		function tapWin(i) {
+			if (st.disabled) { draw(); return; }
+			const key = i < 0 ? null : keys[i];
+			if (key === st.value) { draw(); return; }
+			if (key == null && !mayClear) { draw(); refuse('fixed'); return; }
+			change(key, null, null);
 		}
 		// The switch moved: i its side, or -1 for the middle. One that may not
 		// be cleared goes back to where it was, and the page says why
@@ -293,6 +331,13 @@ const TDCWinner = (() => {
 				mid.classList.toggle('is-asked', !!st.lag.asked && st.lag.value == null && !st.disabled);
 				mid.classList.toggle('is-edited', !!st.lag.edited && st.lag.value != null);
 				mid.classList.toggle('is-blank', st.disabled && st.lag.value == null);   // nobody down and nothing to change: no switch
+			}
+			if (winSel) {
+				const want = st.value === keys[0] ? 'L' : st.value === keys[1] ? 'R' : '';
+				if (winSel.value !== want) winSel.value = want;
+				if (winSel.disabled !== st.disabled) winSel.disabled = st.disabled;
+				winBox.classList.toggle('is-edited', st.edited && st.value != null);
+				winBox.classList.toggle('is-blank', st.disabled && st.value == null);
 			}
 
 			// The special wins: chips under the frame for the winner's side, or,
