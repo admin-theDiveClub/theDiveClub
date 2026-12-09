@@ -1,0 +1,25 @@
+---
+layout: layout.html
+title: The Loop
+description: "Every animation the dots play on the site, each in its own card. A scratch page, not part of the product."
+hideLoader: true
+extraStyles:
+  - /stylesheets/sandbox.css
+extraScripts:
+  - /scripts/sandbox-loop.js
+---
+{% comment %}
+	The loop (UV, 9 Dec: "a new animation sandbox page where you use the new
+	site theme but you show all animations in the current loop ... No extra
+	controls. Just animations in their own cards (outlines only)"): every
+	animation the site picks among (each one in scripts/dots-scenes.js not
+	marked off), played by the real engine in its own outlined card while
+	the card is on the screen. Nothing to press. UV chooses here which of the
+	old picker's (/sandbox/animations/) come over. Not linked from the nav.
+{% endcomment %}
+
+<div class="tdc-card sandbox anim-loop">
+	<h1>The loop</h1>
+	<div class="status" id="al-status" role="status"></div>
+	<div class="al-grid" id="al-grid"></div>
+</div>

@@ -38,6 +38,7 @@
 - **`scripts/pool-table.js` + `stylesheets/pool-table.css`** (8 Dec): **the site's pool table**, `TDCPoolTable`: the one script every page with a table loads, after `pool-sim.js` and `sport-icons.js`. It draws nothing itself: it lays the sport icons' cue sports table into a page's stage (`#hero-stage`) or round each banner marked `data-banner-table`. †
 - **`sandbox/wallpaper/index.html` + `scripts/wallpaper.js`, `sandbox/wallpaper/edit/index.html` + `scripts/wallpaper-edit.js`, shared `scripts/wallpaper-show.js` + `stylesheets/wallpaper.css`**: **the wallpaper** (signed… †
 - **`sandbox/animations/index.html` + `scripts/sandbox-animations.js`**: **the animation picker**, styles at the end of `sandbox.css`. †
+- **`sandbox/loop/index.html` + `scripts/sandbox-loop.js`**: **the loop** (9 Dec), every animation the site plays, each in its own outlined card with its name and nothing to press; styles at the end of `sandbox.css`. `docs/systems/dots.md` §2.
 - **`scripts/player-star.js` + `stylesheets/player-star.css`** (19 Nov): **the player star**, `TDCStar`: UV's standards, the counting from a player's frames and the drawing, defined once. Loaded by the player profile and `/sandbox/star/`. See `docs/systems/players.md`, "The player star".
 - **`sandbox/star/index.html` + `scripts/sandbox-star.js`**: **the player star**, the star itself from `player-star.js`, the page's own styles at the end of `sandbox.css`. †
 - **`sandbox/qr/index.html` + `scripts/sandbox-qr.js`**: **the QR look**, styles at the end of `sandbox.css`; linked from `/sandbox/`. †
