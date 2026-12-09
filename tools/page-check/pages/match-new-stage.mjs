@@ -109,6 +109,19 @@ const after = `(() => {
 	if (Math.abs(y.right - lc.left) > 1.5) return 'the line into the break does not leave on the breaker’s side';
 	return null;
 })()`;
+// The lines follow the cards when something above them changes size after
+// they were drawn (UV, 9 Dec: "connector lines are broken"): the stars, the
+// names' faces or a picture arriving late move the cards inside a table that
+// keeps its size. The names' block is grown 40px, then put back
+const grow = `(() => { document.querySelector('#mv-new-scores .mv-new-bed > :not(.mv-new-wires)').style.paddingBottom = '40px'; return null; })()`;
+const follow = `(() => {
+	const lc = document.querySelector('.mv-new-lagcard').getBoundingClientRect(), out = document.querySelector('.mv-new-outcomes').getBoundingClientRect();
+	const y = document.querySelector('.mv-new-wires path.is-yellow').getBoundingClientRect();
+	document.querySelector('#mv-new-scores .mv-new-bed > :not(.mv-new-wires)').style.paddingBottom = '';
+	if (Math.abs(y.top - (lc.top + lc.height / 2)) > 1.5) return 'the line into the break starts ' + Math.round(y.top - lc.top - lc.height / 2) + 'px off the lag card’s middle';
+	if (Math.abs(y.bottom - out.top) > 1.5) return 'the line into the break ends ' + Math.round(y.bottom - out.top) + 'px off the break’s card';
+	return null;
+})()`;
 export default {
 	db: 'local',
 	state: 'match-toured',
@@ -122,6 +135,8 @@ export default {
 		{ name: 'the lag match, before the lag', shot: true },
 		{ name: 'the lag set', eval: setLag, wait: 600 },
 		{ name: 'after the lag: Break, the lines, the buttons', eval: after },
+		{ name: 'the names’ block grows', eval: grow, wait: 400 },
+		{ name: 'the lines follow the cards', eval: follow, wait: 400 },
 		{ name: 'a tap on the squares reaches the score card round them', eval: `(() => {
 			const sq = document.querySelector('#mv-new-scores .mg-sq-set').getBoundingClientRect();
 			const at = document.elementFromPoint(sq.left + sq.width / 2, sq.top + sq.height / 2);

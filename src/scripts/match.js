@@ -2059,6 +2059,7 @@
 		const baulk = div('mv-new-baulk');
 		baulk.setAttribute('aria-hidden', 'true');
 		els.newScroll.replaceChildren(bed, baulk, els.newHistory, els.undoRow, els.newPanels);
+		watchNewWires(bed);
 		requestAnimationFrame(drawNewWires);
 	}
 
@@ -2085,9 +2086,21 @@
 	function drawWires(svg, list) {
 		TDCFrameCard.drawWires(svg, list);
 	}
+	// Drawn again whenever the table, or anything the cards sit in, changes
+	// size: the table keeps its size now, so what moves the cards inside it
+	// (the stars painted, the names' faces loaded, a picture, the history
+	// filled in) is watched on the bed and each block in it, again each time
+	// the stage is drawn (UV, 9 Dec: "connector lines are broken")
 	const wiresWatch = new ResizeObserver(() => requestAnimationFrame(drawNewWires));
+	function watchNewWires(bed) {
+		wiresWatch.disconnect();
+		wiresWatch.observe(els.newScores);
+		wiresWatch.observe(els.newPanels);   // a fold opening
+		wiresWatch.observe(bed);
+		for (const el of bed.children) if (!el.matches('.mv-new-wires')) wiresWatch.observe(el);
+	}
 	wiresWatch.observe(els.newScores);
-	wiresWatch.observe(els.newPanels);   // the table keeps its size now; what is in it moves (a fold opening)
+	wiresWatch.observe(els.newPanels);
 
 	// The lag card's pop-up (UV, 9 Dec: "clicking on the lag card after setting
 	// the lag winner should bring up a pop-up card to allow you to change the lag
