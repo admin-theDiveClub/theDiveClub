@@ -8269,7 +8269,9 @@
 			if (ok) {
 				back();
 				const kept = keepNightRules.kept;
-				TDC.status(cardEls.status, kept ? matchesSaid(kept) + ' already being played ' + (kept === 1 ? 'keeps' : 'keep') + ' the rules ' + (kept === 1 ? 'it' : 'they') + ' started with.' : 'The night’s rules are saved.', kept ? '' : 'success');
+				// Matches under way follow since 9 Dec (20261209121219); kept: handed in,
+				// settled, or a team night's card under way
+				TDC.status(cardEls.status, kept ? matchesSaid(kept) + ' ' + (kept === 1 ? 'keeps' : 'keep') + ' the rules ' + (kept === 1 ? 'it' : 'they') + ' had: handed in, settled, or a team night under way.' : 'The night’s rules are saved.', kept ? '' : 'success');
 			}
 			return false;
 		});

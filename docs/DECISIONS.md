@@ -778,3 +778,10 @@ These predate the log. They are recorded here because every one of them is a dec
 *Claude's, how:* the page alone hides Delete; the database still lets a director delete one, because clearing a result, editing the draw and deleting a tournament call `tdc_delete_match` for them.
 The walk-through's steps are UV's four: Select the lag winner, Tap a score to update it, Slide to undo, Submit at the end. The table fits the screen and its content scrolls inside; the tournament banner is as tall as the nav bar.
 *Rejected:* frames shrinking to fit the width (UV chose scrolling); rack or running times in the block (frame time only).
+
+## 2026-12-09 — A director's rule change reaches matches under way
+
+*Decided by UV, 9 Dec:* "Updating match settings by director should update active matches as well" (Talyah Demo: breaks switched on after Anisha v TestFour had 4 frames). This answers the 22 Oct consequence ("any feature that changes a ruleset after the fact has to say what happens to matches already under way"): a match follows while its card is open (not started, in progress, disputed); submitted, settled and published cards keep their rules, so nothing finished is rescored.
+*Claude's recommendations, taken by UV ("Complete all"):* only the rules the director changed flow into a match under way, so a match given its own rule keeps it; a submitted card is not pulled back.
+*Claude's, how:* a team night's card keeps its rules (its frames are laid out by them); a combined set that is not valid leaves the match as it was, counted as kept; a round's own rules still reach no match already made.
+*Rejected:* the competition's rules replacing an active match's whole.

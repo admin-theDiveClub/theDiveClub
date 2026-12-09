@@ -1,8 +1,8 @@
 -- A tournament's Settings tab (migration 20261105130239).
 --
 -- UV, 5 Nov: a rule changed afterwards reaches every match not yet started,
--- as a league's does; a match with a frame keeps its rules. Maximum entrants
--- can go back to no limit.
+-- as a league's does; since 9 Dec a match under way too (UV; 20261209121219,
+-- tested whole in 163). Maximum entrants can go back to no limit.
 begin;
 \ir _helpers.psql
 select plan(9);
@@ -46,14 +46,14 @@ select throws_ok(format($$ select public.tdc_update_tournament(%L, p_rules => %L
 	'P0001', 'Only the people running this tournament can change it.', 'a player cannot change the tournament');
 select tests.sign_out();
 
--- The director changes them: the fresh match follows, the played one keeps.
+-- The director changes them: both follow, the played one too since 9 Dec.
 select tests.sign_in(:'dee');
 select public.tdc_update_tournament(:'t', p_rules => tests.rules('{"win_condition_target": 7}')) as r \gset
 select tests.sign_out();
-select is((:'r'::jsonb ->> 'matches_updated')::integer, 1, 'one match took the new rules');
-select is((:'r'::jsonb ->> 'matches_kept')::integer, 1, 'one kept its own');
+select is((:'r'::jsonb ->> 'matches_updated')::integer, 2, 'both matches took the new rules');
+select is((:'r'::jsonb ->> 'matches_kept')::integer, 0, 'none kept its own');
 select is((select (rules ->> 'win_condition_target')::integer from public.tbl_matches where id = :'fresh'), 7, 'the unstarted match is now a race to 7');
-select is((select (rules ->> 'win_condition_target')::integer from public.tbl_matches where id = :'played'), 5, 'the match with a frame is still a race to 5');
+select is((select (rules ->> 'win_condition_target')::integer from public.tbl_matches where id = :'played'), 7, 'the match with a frame is a race to 7 too');
 
 -- A change that is not a rule change says nothing was re-frozen.
 select tests.sign_in(:'dee');
