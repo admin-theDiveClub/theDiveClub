@@ -753,3 +753,8 @@ These predate the log. They are recorded here because every one of them is a dec
 *Decided by UV, 9 Dec:* "Where we show dots next to elements, show them on the elements themselves (network call elements)": a field, a search and a stepper keep the dots inside their edges, as a button does. Then for the score: "let the dots show in the bar block that I just clicked on or dragged to" and "When I change numeric input, the dots should show there, not on the bar above".
 *Claude's, how:* the page notes where the pointer last was and which box was last typed into, since the squares save from their own handler; one set for the card, moved as the score changes.
 *Rejected:* the dots small beside a field (earlier the same day).
+
+## 2026-12-09 — Buttons are connector cards
+
+*Decided by UV, 9 Dec:* "New decision: Convert all buttons to connector card style rather than rounded pills. Site-wide." Every button is drawn as a settings card's connector card: a grey edge, small corners, no shadow; the main action green, danger red. It replaces, for buttons, the inset shadow of 4 Dec ("let all clickable elements have inner shadow") and the round pill of 8 Dec ("only buttons should remain round pills"); tiles, tabs and switches keep theirs.
+*Claude's, how:* the main action is no longer filled: its edge and words are green, as a connector card that is on; three variables in `design.css` (`--btn-edge`, `--btn-radius`, `--btn-press`) taken by every button-shaped rule; the stage's own buttons, icon buttons and tiles left as they were (`docs/ui.md`, "Buttons are connector cards").

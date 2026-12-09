@@ -185,9 +185,9 @@ body:has(.shop-cartbar:not([hidden])) main { padding-bottom: calc(var(--shop-bar
 .shop-cartbar-go {
 	margin-left: auto;
 	padding: var(--space-3) var(--space-5);
-	border-radius: var(--radius-pill);
-	background: var(--nm-light-colour);
-	color: var(--color-on-primary);
+	border: 1px solid var(--color-primary);
+	border-radius: var(--btn-radius);
+	color: var(--color-primary);
 	font-weight: 700;
 }
 
@@ -209,16 +209,15 @@ body:has(.shop-cartbar:not([hidden])) main { padding-bottom: calc(var(--shop-bar
 	min-width: var(--shop-add);
 	height: var(--shop-add);
 	padding: 0 var(--space-2);
-	border: 0;
-	border-radius: var(--radius-pill);
+	border: var(--btn-edge);
+	border-radius: var(--btn-radius);
 	background: transparent;
 	color: var(--text-primary);
 	font: inherit;
 	font-size: 1.1rem;
-	box-shadow: var(--nm-sunken-small);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
 	cursor: pointer;
 }
-.shop-step:active { box-shadow: var(--nm-pressed-small); }
+.shop-step:active { background: color-mix(in srgb, currentColor 14%, transparent); }
 .shop-step.is-plus { color: var(--color-primary); }
 .shop-cart-line.is-off .shop-step { font-size: 0.85rem; }
 .shop-step-n { min-width: 1.5rem; text-align: center; font-weight: 700; }
@@ -238,18 +237,16 @@ body:has(.shop-cartbar:not([hidden])) main { padding-bottom: calc(var(--shop-bar
 /* The Add credits card's ways to pay (.cc-way), as buttons: the chosen one ringed in green. */
 .cc-way.shop-way {
 	width: 100%;
-	border: 0;
+	border: var(--btn-edge);
 	background: transparent;
 	color: var(--text-primary);
 	font: inherit;
 	text-align: left;
-	box-shadow: var(--nm-sunken-small);
 	cursor: pointer;
 }
 .cc-way.shop-way small { color: var(--text-muted); font-size: 0.85rem; }
-.cc-way.shop-way.is-on { box-shadow: var(--nm-sunken-small), inset 0 0 0 2px var(--color-primary); }
-.cc-way.shop-way:active { box-shadow: var(--nm-pressed-small); }
-.cc-way.shop-way.is-on:active { box-shadow: var(--nm-pressed-small), inset 0 0 0 2px var(--color-primary); }
+.cc-way.shop-way.is-on { border-color: var(--color-primary); }
+.cc-way.shop-way:active { background: var(--btn-press); }
 .shop-checkout .shop-pay-said { margin: var(--space-1) var(--space-1) var(--space-3); color: var(--text-muted); font-size: 0.85rem; }
 .shop-checkout .shop-pay-said:empty { display: none; }
 /* Under way, so yellow (docs/ui.md, "State colours"): not enough credits yet. */

@@ -532,7 +532,7 @@
 	width: 100%;
 	padding: 0.9rem 1.25rem;
 	margin-bottom: var(--space-3);
-	border-radius: var(--radius-pill);
+	border-radius: var(--radius-sm);
 	border: none;
 	cursor: pointer;
 	font-family: inherit;

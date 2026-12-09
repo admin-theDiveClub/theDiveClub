@@ -26,8 +26,8 @@ a.oq-topups {
 	align-items: center;
 	min-height: 2.5rem;
 	padding: 0 var(--space-4);
-	border-radius: var(--radius-pill);
-	box-shadow: var(--nm-sunken-small);
+	border: 1px solid var(--color-warning);
+	border-radius: var(--btn-radius);
 	color: var(--color-warning);
 	font-size: 0.85rem;
 	text-decoration: none;
@@ -108,6 +108,7 @@ a.oq-topups[hidden] { display: none; }
 	width: 100%;
 	margin: 0;
 	padding: 0;
+	border: 0;
 	border-radius: 0;
 	background: none;
 	box-shadow: none;
@@ -170,17 +171,15 @@ a.oq-topups[hidden] { display: none; }
 	flex: 1;
 	justify-content: center;
 	margin: 0;
-	border: 0;
+	border: var(--btn-edge);
 	background: transparent;
 	color: var(--text-primary);
 	font: inherit;
-	box-shadow: var(--nm-sunken-small);
 	cursor: pointer;
 }
 .cc-way.oq-way span { flex: none; }
-.cc-way.oq-way.is-on { color: var(--color-primary); box-shadow: var(--nm-sunken-small), inset 0 0 0 2px var(--color-primary); }
-.cc-way.oq-way:active { box-shadow: var(--nm-pressed-small); }
-.cc-way.oq-way.is-on:active { box-shadow: var(--nm-pressed-small), inset 0 0 0 2px var(--color-primary); }
+.cc-way.oq-way.is-on { border-color: var(--color-primary); color: var(--color-primary); }
+.cc-way.oq-way:active { background: var(--btn-press); }
 .oq-sheet .oq-main { margin-top: var(--space-5); }
 .oq-sheet .btn + .btn { margin-top: var(--space-3); }
 .oq-sheet .btn[hidden] { display: none; }

@@ -337,16 +337,16 @@
 	min-height: var(--nm-field);
 	margin-bottom: var(--space-2);
 	padding: 0 var(--nm-pad);
-	border-radius: var(--radius-pill);
+	border: var(--btn-edge);   /* a connector card (UV, 9 Dec; design.css, Buttons) */
+	border-radius: var(--btn-radius);
 }
 .cc-way svg { width: 1.25rem; height: 1.25rem; flex: none; }
 .cc-way span { flex: 1; }
-.cc-way.is-off { box-shadow: var(--nm-sunken-small); color: var(--text-muted); }
+.cc-way.is-off { color: var(--text-muted); }
 .cc-way.is-off small { font-size: 0.75rem; }
-.cc-way.is-on { box-shadow: var(--nm-sunken-small), inset 0 0 0 2px var(--color-primary); }
+.cc-way.is-on { border-color: var(--color-primary); }
 .cc-way.is-on svg { color: var(--color-primary); }
-.cc-way:not(.is-off):active { box-shadow: var(--nm-pressed-small); }
-.cc-way.is-on:active { box-shadow: var(--nm-pressed-small), inset 0 0 0 2px var(--color-primary); }
+.cc-way:not(.is-off):active { background: var(--btn-press); }
 .cc-pay-go { margin-top: var(--space-3); }
 
 /* ─── 3. The code ─── */

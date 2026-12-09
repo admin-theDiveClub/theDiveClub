@@ -300,8 +300,8 @@
 	min-height: var(--nm-field);
 	margin: 0;
 	padding: var(--space-2) var(--space-5);
-	border: 0;
-	border-radius: var(--radius-pill);
+	border: var(--btn-edge);
+	border-radius: var(--btn-radius);
 	background: transparent;
 	color: var(--text-primary);
 	font-size: 1rem;
@@ -311,14 +311,14 @@
 	text-decoration: none;
 	text-align: center;
 	line-height: 1.2;
-	box-shadow: var(--nm-sunken);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
+	box-shadow: none;   /* a connector card (UV, 9 Dec; design.css, Buttons) */
 	cursor: pointer;
 }
 .lj-btn[hidden] { display: none; }
 .tdc-card .lj-btn:active,
-.lj-btn:active { box-shadow: var(--nm-pressed); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
+.lj-btn:active { box-shadow: none; background: var(--btn-press); }
 .tdc-card .lj-btn-go,
-.lj-btn-go { background: var(--nm-light-colour); color: var(--color-on-primary); }
+.lj-btn-go { border-color: var(--color-primary); color: var(--color-primary); }
 .lj-btn:focus-visible { outline: 2px solid var(--nm-light-colour); outline-offset: 2px; }
 
 /* ── The numbers: each sunk into the card ── */

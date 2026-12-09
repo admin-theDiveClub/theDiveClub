@@ -1192,8 +1192,8 @@ a.fx-team:focus-visible { outline: 2px solid var(--nm-light-colour); outline-off
 	min-height: var(--nm-field);
 	margin: 0;
 	padding: var(--space-2) var(--space-5);
-	border: 0;
-	border-radius: var(--radius-pill);
+	border: var(--btn-edge);
+	border-radius: var(--btn-radius);
 	background: transparent;
 	color: var(--text-primary);
 	font-size: 1rem;
@@ -1204,23 +1204,21 @@ a.fx-team:focus-visible { outline: 2px solid var(--nm-light-colour); outline-off
 	text-align: center;
 	text-wrap: balance;
 	line-height: 1.2;
-	box-shadow: var(--nm-sunken);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
+	box-shadow: none;   /* a connector card (UV, 9 Dec; design.css, Buttons) */
 	cursor: pointer;
 }
 .ls-btn[hidden] { display: none; }
 .tdc-card .ls-btn:active,
-.ls-btn:active { box-shadow: var(--nm-pressed); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
+.ls-btn:active { box-shadow: none; background: var(--btn-press); }
 .tdc-card .ls-btn-go,
-.ls-btn-go { background: var(--nm-light-colour); color: var(--color-on-primary); }
+.ls-btn-go { border-color: var(--color-primary); color: var(--color-primary); }
 .tdc-card .ls-btn-sm,
 .ls-btn-sm {
 	min-height: 2.25rem;
 	padding: var(--space-1) var(--space-4);
 	font-size: 0.85rem;
-	box-shadow: var(--nm-sunken-small);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
+	box-shadow: none;
 }
-.tdc-card .ls-btn-sm:active,
-.ls-btn-sm:active { box-shadow: var(--nm-pressed-small); }
 .ls-btn:focus-visible { outline: 2px solid var(--nm-light-colour); outline-offset: 2px; }
 .ls-btn:disabled { opacity: 0.4; cursor: default; }
 /* Set my lineup / Go to last result say which match under the words (UV,
@@ -1563,6 +1561,7 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 	height: 1.75rem;
 	margin: calc(-1 * var(--space-1)) 0 0;
 	padding: 0;
+	border: 0;
 	border-radius: var(--radius-pill);
 	background: none;
 	box-shadow: none;

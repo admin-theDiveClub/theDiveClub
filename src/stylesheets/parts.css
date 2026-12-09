@@ -1793,7 +1793,7 @@
 /* On a page's own card the month's arrows are the pop-up card's round button
    still (credits-card.css, .cc-icon), which a page's button rule would size */
 .tdc-card .mg-cal-head button.cc-icon,
-.tdc-card .mg-cal-head button.cc-icon:active { flex: none; width: var(--nm-field); min-width: 0; height: var(--nm-field); min-height: 0; margin-top: 0; margin-bottom: 0; padding: 0; border-radius: var(--radius-round); background: transparent; box-shadow: none; font-size: 0.75rem; font-weight: 400; }
+.tdc-card .mg-cal-head button.cc-icon:active { flex: none; width: var(--nm-field); min-width: 0; height: var(--nm-field); min-height: 0; margin-top: 0; margin-bottom: 0; padding: 0; border: 0; border-radius: var(--radius-round); background: transparent; box-shadow: none; font-size: 0.75rem; font-weight: 400; }
 .mg-range .mg-cal td.is-between { background: color-mix(in srgb, var(--color-primary) 12%, transparent); }
 .mg-range .mg-cal td.is-first { background: linear-gradient(to right, transparent 50%, color-mix(in srgb, var(--color-primary) 12%, transparent) 50%); }
 .mg-range .mg-cal td.is-last { background: linear-gradient(to left, transparent 50%, color-mix(in srgb, var(--color-primary) 12%, transparent) 50%); }

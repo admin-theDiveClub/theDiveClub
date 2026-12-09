@@ -567,41 +567,47 @@ table .tdc-check { --rs: var(--card-title-caps); }
 .tdc-check .tdc-ring { padding: 18%; box-sizing: border-box; }
 
 /* ── Buttons ───────────────────────────────────────────────────────── */
-/* Raised, as tall as a field, in the one text size. Only the main action is filled;
-   the others are see-through, danger quiet in its words alone. */
+/* A button is a connector card (UV, 9 Dec: "Convert all buttons to connector card
+   style rather than rounded pills. Site-wide"; parts.css, .mg-break): a grey edge,
+   small corners, no shadow, as tall as a field, in the one text size. The main
+   action's edge and words are green, danger's red; a press tints it. Every
+   button-shaped part across the site takes these three. */
+:root {
+	--btn-edge: 1px solid var(--text-muted);
+	--btn-radius: var(--radius-sm);
+	--btn-press: color-mix(in srgb, currentColor 14%, transparent);
+}
 .btn,
 .btn-link,
 .tdc-card button:where(:not(.mv-stage *, .tdc-chevron, .tdc-drop-button, .tdc-switch *, .tdc-check *, .tdc-tri *, .tdc-slide *)) {
 	min-height: var(--nm-field);
 	margin-bottom: var(--space-5);
 	padding: var(--space-2) var(--space-5);
-	border: 0;
-	border-radius: var(--radius-pill);
+	border: var(--btn-edge);
+	border-radius: var(--btn-radius);
 	background: transparent;
 	color: var(--text-primary);
 	font-size: 1rem;
 	font-weight: 600;
 	letter-spacing: normal;
 	text-transform: none;
-	box-shadow: var(--nm-sunken);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
+	box-shadow: none;
 }
 .btn:active,
 .btn-link:active,
-.tdc-card button:where(:not(.mv-stage *, .tdc-chevron, .tdc-drop-button, .tdc-switch *, .tdc-check *, .tdc-tri *, .tdc-slide *)):active { box-shadow: var(--nm-pressed); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
+.tdc-card button:where(:not(.mv-stage *, .tdc-chevron, .tdc-drop-button, .tdc-switch *, .tdc-check *, .tdc-tri *, .tdc-slide *)):active { box-shadow: none; background: var(--btn-press); }
 /* A control's own parts are not buttons. forms.css's .tdc-card button would size them. */
 .tdc-card button.tdc-chevron,
 .tdc-card button.tdc-drop-button { margin: 0; background: none; box-shadow: none; }
 .tdc-card button.tdc-drop-button { width: 100%; font-size: 1rem; font-weight: 400; letter-spacing: normal; text-transform: none; }
 .tdc-card .tdc-stepper.is-across > button.tdc-chevron { width: auto; padding: 0 var(--space-3); letter-spacing: normal; }
 .btn-primary,
-.tdc-card button.btn-primary { background: var(--nm-light-colour); color: var(--color-on-primary); }
-.btn-secondary,
-.btn-danger { border: 0 !important; background: transparent; }
+.tdc-card button.btn-primary { border-color: var(--color-primary); color: var(--color-primary); }
 .btn-secondary { color: var(--text-primary); }
 .btn-danger,
-.tdc-card button.btn-danger { color: var(--color-error); }
+.tdc-card button.btn-danger { border-color: var(--color-error); color: var(--color-error); }
 .btn-google,
-.tdc-card button.btn-google { background: var(--google-blue); color: var(--google-on-blue); }
+.tdc-card button.btn-google { border-color: var(--google-blue); background: var(--google-blue); color: var(--google-on-blue); }
 .btn-sm,
 .tdc-card button.btn-sm {
 	min-height: 2.25rem;
@@ -609,10 +615,8 @@ table .tdc-check { --rs: var(--card-title-caps); }
 	padding: 0.25rem var(--space-4);
 	font-size: 0.85rem;
 	letter-spacing: normal;
-	box-shadow: var(--nm-sunken-small);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
+	box-shadow: none;
 }
-.btn-sm:active,
-.tdc-card button.btn-sm:active { box-shadow: var(--nm-pressed-small); }
 .btn-link {
 	display: flex;
 	align-items: center;
@@ -629,6 +633,7 @@ table .tdc-check { --rs: var(--card-title-caps); }
 .tdc-card button.league-nav-item,
 .venue-pick .venue-pill-remove {
 	min-height: 0;
+	border: 0;
 	box-shadow: none;
 }
 .tdc-card button.result,
