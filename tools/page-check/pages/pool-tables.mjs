@@ -5,7 +5,7 @@
 // own drawing; the wallpaper itself needs a wallpaper's link), whose own colours,
 // set round the table, reach the balls too (UV, 9 Dec: "All should be using one
 // source"). On each: the table is the sport icon's (a .pt-table), sized, with
-// its balls' canvas, the cushions' shadow on the cloth but none from the pockets' blue line into their holes (UV, 9 Dec); nothing of the old tables is left (hero.js's canvas in the
+// its balls' canvas, its shadows as the tournament page's table casts them (UV, 9 Dec); nothing of the old tables is left (hero.js's canvas in the
 // stage, banner-table.js); a stage has told the page where its cloth is; a
 // banner's table keeps inside the banner, with no markings, and a banner at the
 // very top of its card has the card's side padding above it.
@@ -21,8 +21,7 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { let v; try { v = fn(); } catch (e) { v = null; } if (v) return v; await sleep(150); } return null; };
 const old = () => typeof TDCBannerTable !== 'undefined' ? 'banner-table.js is still loaded'
 	: typeof TDCHero !== 'undefined' || !!document.querySelector('script[src*="/hero.js"]') ? 'hero.js is still loaded'
-	: $$('.sport-icon .si-shade').some((g) => g.querySelectorAll(':scope > .si-cast').length > 1) ? 'the pockets cast a shadow into their holes (UV, 9 Dec: the blue line casts none)'
-	: !$$('.sport-icon .si-shade > .si-cast:first-child').some((p) => p.getAttribute('d')) ? 'the cushions cast no shadow on the cloth (UV, 9 Dec: it stays)'
+	: !$$('.sport-icon .si-shade > .si-cast:first-child').some((p) => p.getAttribute('d')) ? 'the table casts no shadows (UV, 9 Dec: the table of the tournament page, shadows and all)'
 	: $$('canvas').some((c) => !c.classList.contains('si-balls') && c.closest('#hero-stage, .banner-wrap')) ? 'an old table\\'s canvas is still on the page' : null;
 const sized = (svg) => { const r = svg.getBoundingClientRect(); return r.width > 40 && r.height > 40; };
 `;

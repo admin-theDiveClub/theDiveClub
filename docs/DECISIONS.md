@@ -722,9 +722,9 @@ These predate the log. They are recorded here because every one of them is a dec
 *What comes with the new table (Claude's, for UV to correct):* it sleeps after two minutes untouched (the TV page is kept awake); under less motion every table is still, so a banner keeps its table and the home page's no longer plays; no markings on a banner.
 *Rejected:* restyling the drawing inside both old scripts: two engines to keep alike.
 
-## 2026-12-09 — One source for every pool table; no shadow from the blue line; the light a bit smoother
+## 2026-12-09 — One source for every pool table; the light a bit smoother
 
 *Decided by UV, 9 Dec:* "All should be using one source": the wallpaper and its preview move to the site's table, and `hero.js` and `/sandbox/hero/` are deleted. *Rejected:* keeping `hero.js` for those two (Claude's recommendation).
-*Decided by UV, 9 Dec:* the table's blue line casts no shadow of its own: the crescent each pocket's rim cast into its hole goes (it replaces UV's 3 Dec "let the pockets cast shadows into the holes only"); every other shadow stays as it was, the cushions' on the cloth and the balls' included ("I asked you to remove the shadow that was cast by the blue line only. Nothing else"; "the shadow the cushion should cast on to the table surface?"). *Corrected the same day:* Claude first read "The lines that define the table shouldn't be casting their own shadow" as no shadows on a table at all, then as the cushions' shadow, and built each.
+*Decided by UV, 9 Dec:* every table is the tournament page's exactly, its shadows included ("It was perfect on the tournament page when we built the new UI"). UV's "a blur on the balls" and "the lines … casting their own shadow" were the old hero's look (a soft shadow under each ball, the line's own shadow), still on the wallpaper that day, and went with `hero.js`. *Corrected the same day:* Claude first took them as the new table's shadows and removed those (`3a1bf09`, then `5f80684`); they are back as they were.
 *Decided by UV, 9 Dec:* the shadows follow the moving light "a bit smoother. Not super smooth": the light's step 66 → 40 ms.
-*Claude's, how:* the pockets' shadows are taken out in `sport-icons.js` (`fixedShadow`), so every table agrees; the balls now take their colours from where the table sits, as `hero.js` did for the wallpaper.
+*Claude's, how:* the balls now take their colours from where the table sits, as `hero.js` did for the wallpaper; nothing else of the table changed.
