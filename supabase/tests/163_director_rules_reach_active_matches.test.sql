@@ -5,7 +5,7 @@
 -- its rules.
 begin;
 \ir _helpers.psql
-select plan(12);
+select plan(14);
 
 -- The helpers
 select is(private.tdc_rules_changed('{"a": 1, "c": 3, "version": 3}', '{"a": 2, "b": 1, "c": 3, "version": 4}'),
@@ -76,6 +76,23 @@ select is((select (rules ->> 'break_finish_enabled')::boolean from public.tbl_ma
 select is((:'r2'::jsonb ->> 'matches_kept')::integer, 1, 'counted as kept');
 select is((select (rules ->> 'break_finish_enabled')::boolean from public.tbl_matches where id = :'fresh'), true,
 	'the match not started follows');
+
+-- Disputed: handed in once, so it keeps its rules too (20261209132123; UV, 9
+-- Dec: "in progress (card not yet submitted)"). The other match, a frame in,
+-- then the other player's objection recorded straight in the log (this
+-- tournament needs no approval, so a card handed in here is agreed at once)
+select m.home_player_id as fhome, m.away_player_id as faway from public.tbl_matches m where m.id = :'fresh' \gset
+select tests.sign_in((select user_id from public.tbl_players where id = :'fhome'));
+select public.tdc_record_frame(:'fresh', 1, '{"winner_side": "home", "result_event": "win"}');
+select tests.sign_out();
+insert into public.tbl_match_events (match_id, player_id, kind, card_version, note)
+	select id, :'faway', 'disputed', card_version, 'Frame 1 was mine' from public.tbl_matches where id = :'fresh';
+select is(private.tdc_card_state(:'fresh') ->> 'state', 'disputed', 'the card is disputed');
+select tests.sign_in(:'dee');
+select public.tdc_update_tournament(:'t', p_rules => tests.rules('{"track_breaks": true, "break_finish_enabled": true, "golden_break_enabled": true}'));
+select tests.sign_out();
+select is((select (rules ->> 'golden_break_enabled')::boolean from public.tbl_matches where id = :'fresh'), false,
+	'a disputed card keeps its rules');
 
 select * from finish();
 rollback;

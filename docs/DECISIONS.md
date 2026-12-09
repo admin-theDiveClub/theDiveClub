@@ -786,6 +786,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's, how:* a team night's card keeps its rules (its frames are laid out by them); a combined set that is not valid leaves the match as it was, counted as kept; a round's own rules still reach no match already made.
 *Rejected:* the competition's rules replacing an active match's whole.
 
+## 2026-12-09 — A disputed card keeps its rules
+
+*Decided by UV, 9 Dec (on the panel):* a director's rule change reaches matches "not started and in progress (card not yet submitted)". The entry above let a disputed card follow too; that was Claude's reading, not UV's, and is corrected by `20261209132123`: a disputed card has been handed in once, so it keeps the rules it was played under. The other answer stands as built: only the rules just changed flow in, so a match's own race to 7 stays.
+
 ## 2026-12-09 — The post-match page is the new stage without its controls
 
 *Decided by UV, 9 Dec:* "Just remove the controls but keep everything else. Clicking a frame in match history will bring up the full pop-up but locked. Timing and stats expanded by default. Include the tournament/league banner at top of page. And include the updates by the player stars."
