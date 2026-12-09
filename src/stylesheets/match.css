@@ -777,6 +777,9 @@ body:has(#mv-banner:not([hidden])) .banner-wrap > .mv-new-table { height: calc(1
 	   each side's score card) is not cut off */
 	margin-inline: calc(-1 * var(--space-3));
 	padding-inline: var(--space-3);
+	/* The last thing on the table scrolls up clear of the message pill at the
+	   foot of the screen (.tc-foot) */
+	padding-bottom: 3.5rem;
 	overflow-x: hidden;
 	overflow-y: auto;
 	overscroll-behavior: contain;
@@ -1006,6 +1009,7 @@ body:has(#mv-banner:not([hidden])) .banner-wrap > .mv-new-table { height: calc(1
 .mv-new-panel > h2 { margin-bottom: var(--heading-gap); }
 .mv-new-panel > #live-graph { margin-bottom: var(--space-3); }
 .mv-new-panel .stats-grid { grid-template-columns: minmax(0, 1fr); }
+.mv-new-more { display: flex; }
 .mv-new-panel .player-stats .ps-side { overflow: hidden; line-height: 1.32; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── The info rings (UV, 3 Nov) ───────────────────────────────────

@@ -131,9 +131,9 @@ export default {
 		{ name: 'the timing card, open', eval: '[...document.querySelectorAll("#mv-new-panels > details")].every((d) => d.open) ? null : "a card did not open"', shot: true },
 		{ name: 'scrolled to the stats card', eval: 'document.getElementById("stats-panel").scrollIntoView({ block: "start" }), null', wait: 300 },
 		{ name: 'the stats card, open', shot: true },
-		{ name: 'the scorecard: last card in the table, Submit filled, Delete match on a social match', eval: `(() => {
+		{ name: 'the scorecard: the last card in the table (More under it), Submit filled, Delete match on a social match', eval: `(() => {
 			const p = document.getElementById('card-panel');
-			if (!p || p.hidden || p.parentElement.id !== 'mv-new-panels' || p.nextElementSibling) return 'the scorecard is not the last card in the table';
+			if (!p || p.hidden || p.parentElement.id !== 'mv-new-panels' || p.nextElementSibling.id !== 'mv-new-more') return 'the scorecard is not the last card in the table (More under it)';
 			const b = [...p.querySelectorAll('button')], sub = b.find((x) => /^Submit/.test(x.textContent));
 			if (!sub) return 'no Submit button';
 			const cs = getComputedStyle(sub);
@@ -143,6 +143,11 @@ export default {
 			p.scrollIntoView({ block: 'center' });
 			return null;
 		})()`, wait: 300, shot: true },
+		// More, last in the table (UV, 9 Dec)
+		{ name: 'More last in the table', eval: `(() => { const m = document.getElementById('mv-new-more'); if (!m || m.parentElement.id !== 'mv-new-panels' || m.nextElementSibling) return 'More is not last in the table'; m.scrollIntoView({ block: 'center' }); return null; })()`, wait: 300 },
+		{ name: 'a tap on More', click: '#mv-new-more button', wait: 600 },
+		{ name: 'the More card', eval: `(() => { const d = document.querySelector('dialog.mg-card[open]'); return d && /More/.test(d.textContent) && d.querySelector('.mv-more-card') ? null : 'the More card did not open'; })()`, shot: true },
+		{ name: 'put away', eval: 'document.querySelector("dialog.mg-card[open]").close(), null', wait: 400 },
 		{ name: 'a tap on frame 3', click: '#mv-new-history .mv-hb-col[data-no="3"]', wait: 600 },
 		{ name: 'frame 3\'s card', expect: 'dialog.mg-card[open] .mv-frame-card', shot: true }
 	]

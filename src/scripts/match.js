@@ -98,7 +98,7 @@
 		stageStatus: el('stage-status'),
 		timeBody: el('time-body'),
 		undoRow: el('undo-row'), undoSlide: el('undo-slide'),
-		newPanels: el('mv-new-panels'), newScroll: el('mv-new-scroll'),
+		newPanels: el('mv-new-panels'), newScroll: el('mv-new-scroll'), newMore: el('mv-new-more'),
 		statsPanel: el('stats-panel'), playerStats: el('player-stats'), matchStats: el('match-stats'),
 		banner: el('mv-banner'), bannerName: el('mv-banner-name'), bannerRound: el('mv-banner-round'),
 		notice: el('match-notice'),
@@ -2451,6 +2451,12 @@
 		// stage's history block is drawn with the stage
 		drawScoreGraph(els.liveGraph);
 		renderStats();
+		// More, last in the table: a button as the table's others, opening the
+		// card the old stage's More opened, for everybody (it shows each their
+		// own: a watcher what is set, nothing pressable)
+		const more = mbtn('More', '', {});
+		more.addEventListener('click', () => showMore());
+		els.newMore.replaceChildren(more);
 	}
 
 	// ─────────────────────────────────────────────────────────────────
