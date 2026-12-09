@@ -2380,3 +2380,13 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 .nm-side { display: grid; gap: var(--space-4); }
 .nm-side .mg-team-members:empty { display: none; }
 .cc.mg-card button.mg-size .mg-size-name { display: block; margin-top: var(--space-1); }
+
+/* A player's card (match.js, openPlayerCard; UV, 9 Dec): a tap on the stage's
+   picture or names opens it; the person screen's head and star (parts.css
+   .mg-player, .mg-player-star), the profile's facts, then Full profile across
+   the card. A doubles side's two players one after the other */
+.mv-new-who-tap { cursor: pointer; }
+.mv-player + .mv-player { margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--text-muted); }
+.mv-player-facts:empty { display: none; }
+.mv-player-verified { color: var(--color-primary); }
+.mv-player-go { display: block; width: 100%; box-sizing: border-box; text-align: center; text-decoration: none; }

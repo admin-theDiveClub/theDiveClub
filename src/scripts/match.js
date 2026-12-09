@@ -1866,7 +1866,8 @@
 		// its pair's names, as the old stage
 		const whoOf = (side, k) => {
 			const w = div('mv-new-player');
-			w.append(newStageFace(side), div('mv-new-name', names[k]));
+			const face = newStageFace(side), name = div('mv-new-name', names[k]);
+			w.append(face, name);
 			const ids = MATCH[side].players;
 			const p = ids.length === 1 ? player(ids[0]) : null;
 			// The full name's row always there, empty where it says nothing more,
@@ -1879,6 +1880,16 @@
 			// stars to above their pics"); filled once the counts are read
 			// (loadStars, paintNewStars), signed in only, one player a side
 			if (p) { const star = div('mv-new-star'); star.dataset.id = ids[0]; w.prepend(star); }
+			// A tap on the picture or the names opens the player's card (openPlayerCard)
+			for (const el of [face, name, full]) {
+				if (!el.textContent && el === full) continue;
+				el.classList.add('mv-new-who-tap');
+				el.setAttribute('role', 'button');
+				el.tabIndex = el === face ? 0 : -1;   // one stop a side for the keyboard
+				el.setAttribute('aria-label', 'About ' + names[k]);
+				el.addEventListener('click', () => openPlayerCard(side));
+				el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPlayerCard(side); } });
+			}
 			return w;
 		};
 		const cross = div('mv-new-cross');
@@ -3811,6 +3822,7 @@
 				display_name: p.display_name,
 				full_name: fullName(p),
 				surname: (p.first_name || p.last_name) ? p.last_name : null,
+				avatar_path: p.avatar_path,
 				avatar_url: avatarUrl(p.avatar_path)
 			};
 		}
@@ -4535,10 +4547,12 @@
 	const STAR_SPOKES = typeof TDCStar !== 'undefined' ? TDCStar.LEAGUE_SPOKES : null;
 	let starsFor = null;      // the match id the ratings below are for
 	let starsBy = {};         // player id → { now, before, counts }
+	let profileBy = {};       // player id → their profile (tdc_player_profile), as loadStars read it
 	async function loadStars() {
 		if (!STAR_SET || starsFor === liveMatchId) return;
 		starsFor = liveMatchId;
 		starsBy = {};
+		profileBy = {};
 		const { data: sess } = await supabaseClient.auth.getSession();
 		if (!sess || !sess.session) { paintStars(); return; }
 		const ids = [...new Set([...MATCH.home.players, ...MATCH.away.players])];
@@ -4546,6 +4560,7 @@
 		reads.forEach((r, i) => {
 			if (r.error) { TDC.showSupabaseError(AREA, r.error, els.resultStatus); return; }
 			if (!r.data) return;
+			profileBy[ids[i]] = r.data;
 			const all = TDCStar.allFrames(r.data);
 			const counts = TDCStar.count(all, STAR_SET.walkovers);
 			const before = TDCStar.count(all.filter((f) => f.match_id !== liveMatchId), STAR_SET.walkovers);
@@ -4599,6 +4614,82 @@
 			const change = ratingChange(box.dataset.id, true);
 			box.replaceChildren(svg, div('mv-new-star-rating', s.now.toFixed(2)), ...(change ? [change] : []));
 		});
+	}
+
+	// A player's card (UV, 9 Dec: "clicking on a player's name or pic should
+	// open a pop-up with their rating, star and basic profile details. A button
+	// should be present to take you to their full profile"): the person
+	// screen's head (TDCPerson.head: the picture large, the rating on its rim,
+	// the names; in-place-editing §2 "Person screen"), their star as the
+	// tournament page's person screen draws it, the profile's Details facts
+	// (Plays, Teams, Status, Member since, as the profile's Details card words
+	// them), then Full profile. From the profile loadStars read; where it has
+	// not come yet, read here, the dots on the star's place. Signed out (the
+	// profile is for signed-in people): the head without a rating, and Full
+	// profile, which asks them to sign in. A doubles side: each of its players
+	function openPlayerCard(side) {
+		const ids = MATCH[side].players;
+		if (!ids.length) return;
+		const body = div('mv-player-card');
+		body.append(...ids.map(playerPart));
+		TDCCard.open(MATCH[side].name, body, null);
+	}
+	function playerPart(id) {
+		const p = player(id);
+		const box = div('mv-player');
+		const headOf = (rating) => TDCPerson.head({ display_name: p.display_name, full_name: p.full_name && p.full_name !== p.display_name ? p.full_name : '',
+			avatar_path: p.avatar_path, rating, badge: rating != null });
+		let head = headOf(starsBy[id] ? starsBy[id].now.toFixed(2) : null);
+		const starBox = div('mg-player-star mv-player-star');
+		const facts = div('mv-player-facts');
+		const go = document.createElement('a');
+		go.className = 'btn btn-secondary mv-player-go';
+		go.href = '/players/?p=' + encodeURIComponent(id);
+		go.textContent = 'Full profile';
+		box.append(head, starBox, facts, go);
+		const fill = (profile) => {
+			const counts = TDCStar.count(TDCStar.allFrames(profile), STAR_SET.walkovers);
+			const now = head;
+			head = headOf(TDCStar.rating(counts, STAR_SET, STAR_SPOKES).toFixed(2));
+			now.replaceWith(head);
+			// Green, as the stage's stars (UV, 9 Dec)
+			starBox.replaceChildren(TDCStar.draw('Star for ' + p.display_name, [{ counts, adjusted: true, cls: '' }], STAR_SET, STAR_SPOKES, { stats: true }).svg);
+			facts.replaceChildren(TDCParts.facts(profileFacts(profile)));
+		};
+		if (profileBy[id]) fill(profileBy[id]);
+		else {
+			TDC.busy(starBox, (async () => {
+				const { data: sess } = await supabaseClient.auth.getSession();
+				if (!sess || !sess.session) { starBox.remove(); return; }
+				const { data, error } = await supabaseClient.rpc('tdc_player_profile', { p_player_id: id });
+				if (error) throw error;
+				profileBy[id] = data;
+				if (box.isConnected) fill(data);
+			})().catch((e) => TDC.error(AREA, p.display_name + '\'s profile could not be read.', e, TDCCard.els.status)), TDCCard.els.status);
+		}
+		return box;
+	}
+	// The profile's Details facts but the full name, which the head shows
+	// (player.js, aboutRows): what they play most, their teams, whether their
+	// ID is verified, since when they have been a member
+	function profileFacts(profile) {
+		const n = {};
+		for (const m of profile.matches || []) if (m.discipline) n[m.discipline] = (n[m.discipline] || 0) + 1;
+		for (const tm of profile.teams || []) if (tm.discipline && !(profile.matches || []).length) n[tm.discipline] = (n[tm.discipline] || 0) + 1;
+		const top = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+		// Each team once, however many seasons it has played
+		const teams = [...new Set((profile.teams || []).filter((tm) => tm.team_id && !(tm.rules && tm.rules.team_size === 1))
+			.map((tm) => tm.team_name + (tm.is_captain ? ' (C)' : '')))];
+		const pl = profile.player;
+		const status = document.createElement('span');
+		status.className = pl.verified ? 'mv-player-verified' : 'muted';
+		status.textContent = pl.verified ? 'ID verified' : 'Not verified';
+		return [
+			top ? ['Plays', document.createTextNode(TDCMatchDef.DISCIPLINE[top] || top)] : null,
+			['Teams', document.createTextNode(teams.length ? teams.join(', ') : 'None')],
+			['Status', status],
+			['Member since', document.createTextNode(new Date(pl.since).toLocaleDateString('en-ZA', { month: 'short', year: 'numeric' }))]
+		];
 	}
 
 	function paintStars() {
