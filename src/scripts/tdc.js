@@ -1343,12 +1343,34 @@ const TDC = (() => {
 		if (dlg.tdcResize) { dlg.tdcResize.cancel(); dlg.tdcResize = null; }
 		change();
 		if (!ms) return;
+		cardGrow(dlg, from, ms);
+	}
+	// The card's height moved from `from` to what its content now takes. Content
+	// that changes while it moves (a part read in a moment later, a picture
+	// loaded) sends it on from where it is to the new height, rather than
+	// leaving it pinned to the old one and snapping when it ends (UV, 9 Dec:
+	// "Every time the pop-up cards recieve a change, they seem to resize and
+	// spring back. They should not do this.")
+	function cardGrow(dlg, from, ms) {
 		dlg.style.boxSizing = 'border-box';
 		const to = dlg.offsetHeight;
 		if (to === from) { dlg.style.boxSizing = ''; dlg.style.overflow = ''; return; }
 		dlg.style.overflow = 'hidden';
 		const a = dlg.tdcResize = dlg.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: ms, easing: CARD_EASE });
+		// The card's children take their height from their content, never from
+		// the card's (a block that scrolls), so they move only when it changes
+		const kids = [...dlg.children], tall = new Map(kids.map((k) => [k, k.offsetHeight]));
+		const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+			if (dlg.tdcResize !== a || kids.every((k) => k.offsetHeight === tall.get(k))) return;
+			const at = dlg.offsetHeight;   // where it has got to
+			watch.disconnect();
+			a.cancel();
+			dlg.tdcResize = null;
+			cardGrow(dlg, at, ms);
+		}) : null;
+		if (watch) kids.forEach((k) => watch.observe(k));
 		const end = () => {
+			if (watch) watch.disconnect();
 			if (dlg.tdcResize !== a) return;
 			dlg.tdcResize = null;
 			dlg.style.overflow = '';
