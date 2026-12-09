@@ -5735,8 +5735,9 @@
 	// dots use (ringEl; not the yellow pill, while nobody is known to break):
 	// still for IDLE_REST, then the ring and its words shrink into a grey dot
 	// (data-shape, match.css), the dot shrinks into the dots as they open
-	// out of it (its idle box, from 'centre'), they play a pool animation
-	// (dots-scenes.js, one at random) for IDLE_PLAY, cut off if it has not
+	// out of it (its idle box, from 'centre'), they play an animation from the
+	// loop (dots-scenes.js, one at random; UV, 9 Dec: any in the loop, since
+	// the pool shots left it) for IDLE_PLAY, cut off if it has not
 	// finished, they gather back into the dot (end 'gather'), and the dot
 	// grows back into the ring and its words (UV, 3 Nov); then round again.
 	// Never while a call is out (callOut): a call cuts the round short, the
@@ -5771,7 +5772,7 @@
 		idleTimer = setTimeout(() => { idleTimer = null; idlePlay(); }, IDLE_REST);
 	}
 	// The ring shrinks into its dot, and once it has (--mv-info-shrink) the
-	// pool plays there for IDLE_PLAY
+	// dots play there for IDLE_PLAY
 	function idlePlay() {
 		if (!idleOn()) return;
 		if (performance.now() - idleTouched >= IDLE_SLEEP) { idleAsleep = true; return; }
@@ -5784,10 +5785,10 @@
 			const play = new Promise((resolve) => { end = resolve; });
 			idleEnd = end;
 			idleTimer = setTimeout(() => { idleTimer = null; if (idleEnd === end) { idleEnd = null; end(); } }, IDLE_PLAY);
-			serveAt(box, play, { move: 'pool', from: 'centre', end: 'gather', line: true, timeout: IDLE_PLAY * 4, status: els.stageStatus });
+			serveAt(box, play, { from: 'centre', end: 'gather', line: true, timeout: IDLE_PLAY * 4, status: els.stageStatus });
 		}, timeMs(getComputedStyle(info).getPropertyValue('--mv-info-shrink')));
 	}
-	// Once the pool's dots have gathered into the dot and it is back (dots.js
+	// Once the dots have gathered into the dot and it is back (dots.js
 	// takes data-dots off), the ring grows back and the rest begins
 	for (const box of idleBoxes) {
 		new MutationObserver(() => {

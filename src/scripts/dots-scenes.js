@@ -582,5 +582,20 @@ const TDCDotScenes = (() => {
 		['picked', 'From the picker', 'The animation picker\'s scenes that were dots alone already.']
 	];
 
-	return { list: POOL.concat(RING, PICKED), cats: CATS, NONE };
+	// Out of the loop (UV, 9 Dec, by number on /sandbox/loop/: "Remove 1-14,
+	// 15-17, 21, 22, 23, 24, 25, 26, 27, 29, 30, 35, 36, 37, 38, 39, 41, 42,
+	// 44, 46, 49, 53"): never picked at random, still playable by name, and
+	// still on the picker. Sixteen stay in the loop.
+	const OFF = new Set([
+		'pot', 'screw', 'follow', 'cut', 'bank', 'combo', 'cannon', 'jump', 'masse', 'kick', 'lag', 'safety', 'break', 'rack',
+		'hop', 'splat', 'dive', 'weave', 'zigzag', 'reverse', 'wobble', 'jitter', 'shoot', 'settle', 'collide', 'wave',
+		'conga', 'steamroll', 'blackhole', 'merge',
+		'night-sky', 'shooting-star', 'follow-through', 'binary-counter', 'heat', 'breathing-ball', 'breathe'
+	]);
+	const list = POOL.concat(RING, PICKED);
+	for (const s of list) if (OFF.has(s.id)) s.off = true;
+	const unknown = [...OFF].filter((id) => !list.some((s) => s.id === id));
+	if (unknown.length) console.error('[Dots] dots-scenes.js marks off animations it does not have: ' + unknown.join(', '));
+
+	return { list, cats: CATS, NONE };
 })();
