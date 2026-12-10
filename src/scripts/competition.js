@@ -2614,7 +2614,7 @@
 	// (the Confirmed card; the maximum itself is on the Format card); none for anyone else
 	function placesMeter(onTap) {
 		const c = event.confirmed_count, i = event.interested_count, max = event.max_entries || 0, free = Math.max(0, max - c);
-		const words = c + ' confirmed · ' + i + ' interested · ' + (max ? free + ' free' : 'no limit');
+		const words = i + ' interested · ' + c + (max ? '/' + max : '') + ' confirmed';   // interested, then confirmed against the maximum (UV, 10 Dec)
 		const shown = max ? Math.min(i, free) : i;   // the blocks stay the maximum: an interested name sits in a free place
 		const m = TDCSquares.meter({ groups: [{ state: 'in', count: c }, { state: 'waiting', count: shown }, max ? { state: 'free', count: free - shown } : { state: 'open', count: 1 }],
 			words, said: 'Places: ' + words + (onTap ? '. Manage the confirmed' : ''), onTap });

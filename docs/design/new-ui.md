@@ -103,7 +103,7 @@ All in `src/scripts/parts/` and `src/stylesheets/parts.css`, shown on `/sandbox/
 - One square per place, in a row that wraps. A tap on the row is the caller's (it opens the thing counted).
 - States: green filled = in (confirmed, won, played); green outline = waiting (interested); yellow filled = live or draft; grey outline = free; dotted = open (no limit); faded = can't be reached.
 - Size follows the count: larger up to 16, smaller to 32, smallest to 64; past 64 the count in words with a thin bar (*Claude's*).
-- Words under it from the caller ("7 confirmed · 4 interested · 5 free").
+- Words under it from the caller ("4 interested · 7/16 confirmed", "7 confirmed" with no maximum; UV, 10 Dec).
 - Used: above a competition's players and on each list card's heading; a team's seats (players then reserves); Waiting for a team; Ready to begin; a player's form (last ten frames, won green, lost grey); a signed session's marks.
 
 ### 3.2 Squares, as a picker (P1)

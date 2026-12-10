@@ -356,7 +356,7 @@ const director = (seed) => [
 		e = await save(); if (e) return e;
 		if (!/Taking entries/.test(badge())) return 'the badge says ' + badge();
 		const p = places();
-		if (!p || p.words !== '16 confirmed · 3 interested · no limit' || p.n('in') !== 16 || p.n('waiting') !== 3 || p.n('open') !== 1 || p.tag !== 'BUTTON') return 'the places say ' + (p ? p.words + ' as a ' + p.tag : 'nothing');
+		if (!p || p.words !== '3 interested · 16 confirmed' || p.n('in') !== 16 || p.n('waiting') !== 3 || p.n('open') !== 1 || p.tag !== 'BUTTON') return 'the places say ' + (p ? p.words + ' as a ' + p.tag : 'nothing');
 		return count('confirmed') === 16 && count('interested') === 3 ? null : 'Confirmed ' + count('confirmed') + ', Interested ' + count('interested');`),
 	step('an account added to Confirmed at once; no walk-in', `
 		$('#mg-entities .mg-places').click();
@@ -422,7 +422,7 @@ const director = (seed) => [
 		e = await told(/Player 18 moved to Confirmed/); if (e) return e;
 		await close();
 		const p = places();
-		return count('confirmed') === 18 && count('interested') === 1 && p.words === '18 confirmed · 1 interested · no limit' ? null : 'Confirmed ' + count('confirmed') + ', Interested ' + count('interested') + ', ' + p.words;`, { shot: true }),
+		return count('confirmed') === 18 && count('interested') === 1 && p.words === '1 interested · 18 confirmed' ? null : 'Confirmed ' + count('confirmed') + ', Interested ' + count('interested') + ', ' + p.words;`, { shot: true }),
 	step('the entry settings', `
 		let e = await openList('confirmed'); if (e) return e;
 		const row = [...card().querySelectorAll('.mg-entry-settings')].find((b) => /Entry settings/.test(b.textContent)); if (!row) return 'no Entry settings on the Confirmed card';
@@ -551,7 +551,7 @@ const director = (seed) => [
 		}
 		await close();
 		const p = places();
-		return count('confirmed') === 16 && count('interested') === 3 && p.words === '16 confirmed · 3 interested · no limit' ? null : 'Confirmed ' + count('confirmed') + ', Interested ' + count('interested');`),
+		return count('confirmed') === 16 && count('interested') === 3 && p.words === '3 interested · 16 confirmed' ? null : 'Confirmed ' + count('confirmed') + ', Interested ' + count('interested');`),
 
 	// ── New season, History, an earlier season read only ──
 	step('New season: made, and the page moves to it', `
@@ -695,7 +695,7 @@ const reader = (visitor) => [
 		return await allSeen(${visitor === 'player'});`),
 	step('the places and the lists: the names down a count only', `
 		const p = places();
-		if (!p || p.words !== '16 confirmed · 3 interested · no limit' || p.tag !== 'BUTTON') return 'the places say ' + (p ? p.words + ' as a ' + p.tag : 'nothing');
+		if (!p || p.words !== '3 interested · 16 confirmed' || p.tag !== 'BUTTON') return 'the places say ' + (p ? p.words + ' as a ' + p.tag : 'nothing');
 		if ($$('.mg-entity-list[data-list=confirmed] .mg-entity-display').length !== 16) return $$('.mg-entity-list[data-list=confirmed] .mg-entity-display').length + ' confirmed shown';
 		const names = $$('.mg-entity-list[data-list=confirmed] .mg-entity-display').map((x) => x.textContent.trim());
 		if (names[0] !== 'Player 01' || names[15] !== 'Player 16') return 'the confirmed are not in order of name: ' + names.join(', ');

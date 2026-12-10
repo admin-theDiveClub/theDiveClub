@@ -392,19 +392,19 @@ export default {
 			}
 			// The places at the card's head follow each one added
 			const head = await until(() => { const h = places(card()); return h && /15 confirmed/.test(h.words) ? h : null; }) || places(card());
-			return head && /15 confirmed · 0 interested · no limit/.test(head.words) && head.n('in') === 15 && head.n('open') === 1 ? null : 'the card’s places say ' + (head ? head.words + ' (' + head.n('in') + ' in)' : 'nothing');`),
+			return head && /0 interested · 15 confirmed/.test(head.words) && head.n('in') === 15 && head.n('open') === 1 ? null : 'the card’s places say ' + (head ? head.words + ' (' + head.n('in') + ' in)' : 'nothing');`),
 		step('two walk-ins pasted to Interested', `
 			set('#mg-entry-paste', 'Walk One\\n2. Walk Two');
 			card().querySelector('.mg-paste .mg-add-go').click();
 			await quiet();
 			if (!(await until(() => /Added 2 walk-ins/.test(said())))) return 'the card says ' + said();
-			if (!(await until(() => { const h = places(card()); return h && /15 confirmed · 2 interested · no limit/.test(h.words); }))) return 'the card’s places say ' + ((places(card()) || {}).words || 'nothing');
+			if (!(await until(() => { const h = places(card()); return h && /2 interested · 15 confirmed/.test(h.words); }))) return 'the card’s places say ' + ((places(card()) || {}).words || 'nothing');
 			await close();
 			if (!(count('interested') === 2 && count('confirmed') === 15)) return 'Interested ' + count('interested') + ', Confirmed ' + count('confirmed');
 			// The places over the players: the confirmed green, the interested a green outline, a dotted square for no limit
 			const p = places();
 			if (!p) return 'no places over the players';
-			if (!/15 confirmed · 2 interested · no limit/.test(p.words) || p.n('in') !== 15 || p.n('waiting') !== 2 || p.n('open') !== 1 || p.all !== 18) return 'the places say ' + p.words + ': ' + p.n('in') + ' in, ' + p.n('waiting') + ' waiting, ' + p.n('open') + ' open of ' + p.all;
+			if (!/2 interested · 15 confirmed/.test(p.words) || p.n('in') !== 15 || p.n('waiting') !== 2 || p.n('open') !== 1 || p.all !== 18) return 'the places say ' + p.words + ': ' + p.n('in') + ' in, ' + p.n('waiting') + ' waiting, ' + p.n('open') + ' open of ' + p.all;
 			const m = $('#mg-entities .mg-places');
 			if (!(m.compareDocumentPosition($('#mg-entities .mg-entity-sides')) & Node.DOCUMENT_POSITION_FOLLOWING)) return 'the places are not above the players';
 			// A tap on them is the page's: the Confirmed card, for whoever runs it
@@ -466,13 +466,13 @@ export default {
 			await quiet();
 			if (!(await until(() => /Entry settings saved/.test(said())))) return 'the card says ' + said();
 			const t = card().querySelector('.mg-entry-settings').textContent;
-			const head = await until(() => { const h = places(card()); return h && /16 free/.test(h.words) ? h : null; }, 3000);
+			const head = await until(() => { const h = places(card()); return h && /16\/32 confirmed/.test(h.words) ? h : null; }, 3000);
 			await close();
 			if (/Up to/.test(t) || !/Public/.test(t)) return 'the settings say ' + t;
 			// With a maximum the places are its squares: 16 confirmed, 16 free, smaller past 16
 			const p = places();
-			if (!p || !/16 confirmed · 0 interested · 16 free/.test(p.words) || p.all !== 32 || p.n('in') !== 16 || p.n('free') !== 16) return 'the places say ' + (p ? p.words + ' in ' + p.all + ' squares' : 'nothing');
-			if (!head || !/16 free/.test(head.words)) return 'the card’s places did not follow the maximum: ' + (head ? head.words : 'none');
+			if (!p || !/0 interested · 16\/32 confirmed/.test(p.words) || p.all !== 32 || p.n('in') !== 16 || p.n('free') !== 16) return 'the places say ' + (p ? p.words + ' in ' + p.all + ' squares' : 'nothing');
+			if (!head || !/16\/32 confirmed/.test(head.words)) return 'the card’s places did not follow the maximum: ' + (head ? head.words : 'none');
 			if (!$('#mg-entities .mg-places').classList.contains('is-mid')) return 'thirty-two places are not drawn smaller';
 			const line = ($('#mg-entities .mg-enter-info') || {}).textContent || '';
 			return /16 places left/.test(line) ? null : 'the entry button lost its places left line: ' + line;`, { shot: true }),
@@ -535,7 +535,7 @@ export default {
 			if (!(await until(() => count('interested') === 1 && count('confirmed') === 16))) return 'this step needs the walk-in Interested: Interested ' + count('interested') + ', Confirmed ' + count('confirmed');
 			if (!(await until(() => /15 places left/.test(line())))) return 'with 16 confirmed and 1 interested of 32 the button says: ' + line();
 			const p = places();
-			if (!p || !/16 confirmed · 1 interested · 15 free/.test(p.words)) return 'the places say ' + (p ? p.words : 'nothing');
+			if (!p || !/1 interested · 16\/32 confirmed/.test(p.words)) return 'the places say ' + (p ? p.words : 'nothing');
 			$('.mg-entity-list[data-list=interested]').click();
 			if (!(await until(card))) return 'the Interested card did not open';
 			const row = [...card().querySelectorAll('.mg-entry')].find((b) => /Walk Three/.test(b.textContent)); if (!row) return 'Walk Three is not on the card';

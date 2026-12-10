@@ -91,14 +91,15 @@
 	// confirmed take a place (UV, 8 Dec): free is the maximum less them
 	function places(c) {
 		const groups = [{ state: 'in', count: c.confirmed }, { state: 'waiting', count: c.interested }];
-		const bits = [c.confirmed + ' in'];
+		// The words: interested, then confirmed against the maximum (UV, 10 Dec)
+		const bits = [];
 		if (c.interested) bits.push(c.interested + (c.kind === 'league' ? ' name' + (c.interested === 1 ? '' : 's') + ' down' : ' interested'));
+		bits.push(c.confirmed + (c.max_entries != null ? '/' + c.max_entries : '') + ' confirmed');
 		if (c.max_entries != null) {
 			const free = Math.max(0, c.max_entries - c.confirmed);
 			// The blocks stay the maximum: an interested name sits in a free place
 			groups[1].count = Math.min(c.interested, free);
 			groups.push({ state: 'free', count: free - groups[1].count });
-			bits.push(free ? free + ' free' : 'full');
 		} else groups.push({ state: 'open', count: 1 });
 		const words = bits.join(' · ');
 		const meter = TDCSquares.meter({ groups, words, said: 'Places: ' + words + (c.max_entries == null ? ', no limit' : '') });

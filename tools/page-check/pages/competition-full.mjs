@@ -86,7 +86,7 @@ export default {
 		{ name: 'the places shown to everyone', eval: js(`
 			const m = $('#mg-entities .mg-places'); if (!m) return 'no places over the players';
 			const words = m.querySelector('.mg-sq-words').textContent;
-			if (!/4 confirmed · 0 interested · no limit/.test(words)) return 'the places say ' + words;
+			if (!/0 interested · 4 confirmed/.test(words)) return 'the places say ' + words;
 			if (m.querySelectorAll('.mg-sq-box.is-in').length !== 4 || m.querySelectorAll('.mg-sq-box.is-open').length !== 1) return 'not four green squares and a dotted one';
 			return m.tagName === 'BUTTON' ? null : 'the places are not a button for the ${visitor}';`), shot: true },
 		...(visitor === 'director' ? [
