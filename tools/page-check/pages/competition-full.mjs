@@ -64,7 +64,7 @@ export default {
 		{ name: 'the date and time', eval: '(() => { const t = ' + text('.mg-details .mg-when') + '; return /\\d+ \\w+ · 19:00/.test(t) ? null : "the date line says " + JSON.stringify(t); })()' },
 		{ name: 'the venues, in order', eval: has('.mg-details .mg-venue', ['The Dive Club, Basil’s Billiards Pool Lounge'.replace('’', "'")], 'the venues line') },
 		{ name: 'the director and the referee', eval: has('.mg-details .mg-directors', ['Page Check Director', 'Director', 'Player 16', 'Referee'], 'the officials') },
-		{ name: 'the status', eval: has('.mg-details .mg-status', ['Open for entries'], 'the status badge') },
+		{ name: 'the status', eval: has('.mg-details .mg-status', ['Ready to start'], 'the status badge') },   // the seed fills its draw (10 Dec)
 		{ name: 'tap the QR', click: '.mg-sport .mg-qr', wait: 450 },
 		{ name: 'the QR card shown', expect: 'dialog.mg-card[open] .mg-card-qr svg' },
 		{ name: 'close the card', eval: 'document.querySelector("dialog.mg-card .cc-icon[aria-label=Close]").click()', wait: 450 },

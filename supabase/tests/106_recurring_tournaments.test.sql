@@ -80,7 +80,7 @@ select is((select string_agg(role || ':' || player_id, ',' order by role) from p
 	'everybody who runs it is carried, once each');
 select ok((select is_public from public.tbl_tournament_posters where tournament_id = :'t2'),
 	'its poster is built and shared, as the last one''s was');
-select is(private.tdc_tournament_status(:'t2'), 'draft', 'its status starts again');
+select is(private.tdc_tournament_status(:'t2'), 'open', 'its status starts again: open for entries (20261210131229)');
 
 -- Made from the second one, with a new name.
 select tests.sign_in(:'dee');

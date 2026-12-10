@@ -52,7 +52,9 @@ const publishAll = async (pick) => {
 		await sleep(1000); await quiet();
 		const pub = await until(() => { const b = button('Publish', card()); return b && !b.disabled ? b : null; }); if (!pub) return 'no Publish: ' + said();
 		pub.click(); await quiet();
-		if (!(await until(() => card() && button('Publish', card()) && button('Publish', card()).disabled && card().querySelector('.mg-sq-box.is-in')))) return 'not published: ' + said();
+		// The final's publish finishes the tournament, which locks every card (10 Dec): no Publish left on it
+		const finished = () => /Finished/.test(($('.mg-sport.is-banner .mg-status') || {}).textContent || '');
+		if (!(await until(() => card() && card().querySelector('.mg-sq-box.is-in') && (button('Publish', card()) ? button('Publish', card()).disabled : finished())))) return 'not published: ' + said();
 		await close();
 	}
 	return null;

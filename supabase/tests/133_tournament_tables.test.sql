@@ -10,9 +10,11 @@ select tests.create_user('Tt Stranger') as stranger \gset
 
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Table Night', tests.rules()) as t \gset
--- Eight confirmed: the draw makes itself, four first-round matches.
+-- Eight confirmed and the draw filled: four first-round matches.
 select count(*) from public.tdc_add_walk_in_entrants(:'t',
 	array['Ann', 'Ben', 'Cat', 'Dan', 'Eve', 'Fay', 'Gus', 'Hal']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'t', true);
 select tests.sign_out();
 -- Tables need a venue (UV, 3 Dec): the tournament is played at one.
 insert into public.tbl_venues (name, slug) values ('Tt Club', 'tt-club') returning id as venue \gset

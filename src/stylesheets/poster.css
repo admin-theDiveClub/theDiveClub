@@ -23,6 +23,7 @@
 
 .poster-status-draft       { --strip-color: var(--text-muted); }
 .poster-status-open        { --strip-color: var(--color-primary); }
+.poster-status-ready       { --strip-color: var(--color-primary); }
 .poster-status-in_progress { --strip-color: var(--color-warning); }
 .poster-status-complete    { --strip-color: var(--text-muted); }
 .poster-status-cancelled   { --strip-color: var(--color-error); }

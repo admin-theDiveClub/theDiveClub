@@ -40,6 +40,10 @@ select tests.put_on_draw(:'t', 2, :'m_dw');
 select tests.put_on_draw(:'t', 3, :'m_late');
 select tests.put_on_draw(:'t', 4, :'m_none');
 select tests.put_on_draw(:'t', 5, :'m_empty');
+-- Running by hand (20261210131229: players score only while it is Running).
+-- These matches stand alone in round 1, so the first one published would
+-- read as the final and the tournament as Finished.
+update public.tbl_competitions set status = 'in_progress', status_manual = true where id = :'t';
 
 select tests.sign_in(:'alice');
 select public.tdc_record_frame(x.id, n, '{"winner_side": "home", "result_event": "win"}')

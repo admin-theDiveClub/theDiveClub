@@ -21,7 +21,7 @@ select public.tdc_create_tournament('Fill Draw', tests.rules()) as t \gset
 select public.tdc_update_tournament(:'t', p_progression => 'automatic', p_create_matches => 'manual');
 select public.tdc_add_entrant(:'t', tests.player_of(u), 'confirmed')
 	from unnest(array[:'p1', :'p2', :'p3', :'p4', :'p5', :'p6']::uuid[]) u;
-select public.tdc_generate_draw(:'t', p_replace => true, p_empty => true, p_size => 8);  -- over the draw that made itself (20261128155859)
+select public.tdc_generate_draw(:'t', p_replace => true, p_empty => true, p_size => 8);  -- empty, for Fill (no draw makes itself since 20261210131229)
 select tests.sign_out();
 
 -- ─── Filling ───
@@ -62,11 +62,15 @@ select is((select count(*)::integer from public.tbl_tournament_fixtures
 	'the three full matches started (Start round)');
 
 select tests.sign_in(:'dee');
-select public.tdc_populate_draw(:'t', true, true) as r \gset
+select throws_ok(format($$ select public.tdc_populate_draw(%L, true, true) $$, :'t'),
+	'P0001', 'The first round has started, so the draw is locked. Clear to start, on Run the draw, puts it back as it was.',
+	'a round started: filling is refused, the draw locked (20261210131229)');
 select tests.sign_out();
-select is((:'r'::jsonb ->> 'placed')::integer, 0, 'filling again places nobody');
 
 -- ─── Shuffling ───
+-- Since 10 Dec (20261210131229) the draw is locked once a round is started:
+-- the shuffle is refused, and Clear to start (tdc_reset_draw) puts the draw
+-- back, its unplayed matches deleted and recorded; then it shuffles.
 
 select array_agg(e order by e) as before from public.tbl_tournament_fixtures f,
 	lateral (values (f.home_entrant_id), (f.away_entrant_id)) v(e)
@@ -79,15 +83,21 @@ select throws_ok(format($$ select public.tdc_shuffle_draw(%L) $$, :'t'),
 select tests.sign_out();
 
 select tests.sign_in(:'dee');
+select throws_ok(format($$ select public.tdc_shuffle_draw(%L) $$, :'t'),
+	'P0001', 'The first round has started, so the draw is locked. Clear to start, on Run the draw, puts it back as it was.',
+	'a round started: the draw is locked, the shuffle refused');
+select public.tdc_reset_draw(:'t') as r \gset
+select tests.sign_out();
+select is((:'r'::jsonb ->> 'matches_deleted')::integer, 3, 'Clear to start deletes the three unplayed matches');
+select is((select count(*)::integer from public.tbl_deleted_matches
+		where summary like '%the draw cleared to start%'), 3,
+	'and records them');
+
+select tests.sign_in(:'dee');
 select public.tdc_shuffle_draw(:'t') as r \gset
 select tests.sign_out();
 select is((:'r'::jsonb ->> 'shuffled')::integer, 6, 'the rehearsal shuffles six');
-select is((:'r'::jsonb ->> 'matches_removed')::integer, 3, 'and would remove the three unplayed matches');
-select is((select count(*)::integer from public.tbl_deleted_matches
-		where summary like '%the draw was shuffled%'), 0, 'a rehearsal deletes nothing');
-select is((select count(*)::integer from public.tbl_tournament_fixtures
-		where tournament_id = :'t' and round = 1 and match_id is not null), 3,
-	'the rehearsal kept the matches');
+select is((:'r'::jsonb ->> 'matches_removed')::integer, 0, 'and has no match to remove');
 
 select tests.sign_in(:'dee');
 select public.tdc_shuffle_draw(:'t', true) as r \gset
@@ -96,9 +106,6 @@ select is((select array_agg(e order by e) from public.tbl_tournament_fixtures f,
 		lateral (values (f.home_entrant_id), (f.away_entrant_id)) v(e)
 		where f.tournament_id = :'t' and f.round = 1 and e is not null), :'before'::uuid[],
 	'applied: the same six people are in the first round');
-select is((select count(*)::integer from public.tbl_deleted_matches
-		where summary like '%the draw was shuffled%'), 3,
-	'the three unplayed matches are deleted and recorded');
 select is((select count(*)::integer from public.tbl_tournament_fixtures
 		where tournament_id = :'t' and round = 1 and match_id is not null), 0,
 	'and the new pairs wait for Start round');
@@ -116,7 +123,7 @@ select match_id, 1, 'home', 'win', 'complete' from public.tbl_tournament_fixture
 
 select tests.sign_in(:'dee');
 select throws_like(format($$ select public.tdc_shuffle_draw(%L, true) $$, :'t'),
-	'The first round has started:%', 'a frame played refuses the shuffle');
+	'The first round has started%', 'a frame played refuses the shuffle');
 select tests.sign_out();
 
 -- ─── A bye filled ───
@@ -126,7 +133,7 @@ select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Fill Bye', tests.rules()) as b \gset
 select public.tdc_add_entrant(:'b', tests.player_of(u), 'confirmed')
 	from unnest(array[:'p1', :'p2', :'p3']::uuid[]) u;
-select public.tdc_generate_draw(:'b', p_replace => true);  -- made by seed over the draw that made itself (20261128155859)
+select public.tdc_generate_draw(:'b', p_replace => true);  -- made by seed (no draw makes itself since 20261210131229)
 -- Interested, filled with everyone not withdrawn: a confirmed late arrival is
 -- now placed by the draw itself (20261127175438), so Fill would find nobody.
 select public.tdc_add_entrant(:'b', tests.player_of(:'late'), 'interested');

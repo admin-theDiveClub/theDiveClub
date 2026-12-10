@@ -3,9 +3,9 @@
 --
 -- UV, 27 Nov: a newly confirmed player takes the first open place; a player no
 -- longer confirmed comes out, their opponent getting a bye again. Later the
--- same evening: started matches are never changed. UV, 28 Nov: the draw makes
--- itself at the second confirmation, and a full draw grows again, only ever
--- before a match is started.
+-- same evening: started matches are never changed. UV, 28 Nov: a full draw
+-- grows again, only ever before a match is started. UV, 10 Dec
+-- (20261210131229): no draw makes itself; the director fills it.
 begin;
 \ir _helpers.psql
 select plan(21);
@@ -28,17 +28,17 @@ select public.tdc_create_tournament('Fol Cup', tests.rules(), p_create_matches =
 select public.tdc_add_entrant(:'t', tests.player_of(:'a'), 'confirmed') as ea \gset
 select is((select count(*)::int from public.tbl_tournament_fixtures where tournament_id = :'t'), 0, 'one confirmed: no draw yet');
 select public.tdc_add_entrant(:'t', tests.player_of(:'b'), 'confirmed');
-select ok((select count(*)::int from public.tbl_tournament_fixtures where tournament_id = :'t') > 0, 'two confirmed: the draw makes itself');
+select is((select count(*)::int from public.tbl_tournament_fixtures where tournament_id = :'t'), 0, 'two confirmed: no draw makes itself');
 select public.tdc_add_entrant(:'t', tests.player_of(:'c'), 'confirmed');
 select public.tdc_add_entrant(:'t', tests.player_of(:'d'), 'confirmed');
 select public.tdc_add_entrant(:'t', tests.player_of(:'e'), 'confirmed');
 select public.tdc_add_entrant(:'t', tests.player_of(:'f'), 'confirmed');
 select public.tdc_add_entrant(:'t', tests.player_of(:'g'), 'interested') as eg \gset
 
--- Grown by itself from two to eight; the director redraws by seed for a
--- known layout. Six into eight: two byes, A (seed 1) and B (seed 2).
-select is((select count(*)::int from public.tbl_tournament_fixtures where tournament_id = :'t' and bracket = 'main' and round = 1), 4, 'six confirmed: grown to a draw of eight');
+-- The director fills it, by seed for a known layout. Six into eight: two
+-- byes, A (seed 1) and B (seed 2).
 select public.tdc_generate_draw(:'t', p_replace => true);
+select is((select count(*)::int from public.tbl_tournament_fixtures where tournament_id = :'t' and bracket = 'main' and round = 1), 4, 'six confirmed: a draw of eight');
 create temp view r1 as
 	select position, home_entrant_id h, away_entrant_id a, advance_reason why, match_id
 	from public.tbl_tournament_fixtures where tournament_id = :'t' and bracket = 'main' and round = 1;

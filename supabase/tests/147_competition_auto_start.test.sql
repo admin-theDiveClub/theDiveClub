@@ -17,6 +17,8 @@ select tests.create_user('Auto Stranger') as stranger \gset
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Auto Night', tests.rules()) as t \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t', array['Ann', 'Ben', 'Cat', 'Dan']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'t', true);
 select tests.sign_out();
 -- As test 138: the final cleared of anybody the draw placed there
 update public.tbl_fixtures set home_entry_id = null where stage_id = private.tdc_tournament_stage(:'t') and round > 1 and home_source_type = 'winner_of';

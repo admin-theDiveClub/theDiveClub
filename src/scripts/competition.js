@@ -117,7 +117,7 @@
 		referee_required: DR.referee_required, score_entry_mode: DR.score_entry_mode, approval_mode: DR.approval_mode, dispute_window_hours: DR.dispute_window_hours,
 		format: 'single_elimination', venues: [], officials: [], entries: [], tables: [],
 		max_entries: null, entry_fee: 0, entry_mode: 'td_only', listed: false, progression: 'automatic', auto_start: true, play: 'singles', max_reserves: 0,
-		status: 'auto', status_now: 'draft', short_code: null, draw: null, results: {}, round_rules: {}, match_rules: {}, confirmed_count: 0, interested_count: 0 };
+		status: 'auto', status_now: 'open', short_code: null, draw: null, results: {}, round_rules: {}, match_rules: {}, confirmed_count: 0, interested_count: 0 };
 	const event = JSON.parse(JSON.stringify(FRESH));
 	const copyOf = (o) => JSON.parse(JSON.stringify(o));
 	const pad2 = (n) => String(n).padStart(2, '0');
@@ -400,6 +400,30 @@
 	const ROLE_TABLE = '<table class="mg-roles"><thead><tr><td></td><th scope="col">Director</th><th scope="col">Referee</th><th scope="col">Scorer</th></tr></thead><tbody>' +
 		ROLE_POWERS.map(([what, ...can]) => '<tr><th scope="row">' + what + '</th>' + can.map((c) => '<td>' + DOT[c] + '</td>').join('') + '</tr>').join('') +
 		'</tbody></table><p class="hint mg-roles-key"><span class="mg-dot is-some" aria-hidden="true"></span> when Scores entered by lets them. Nobody changes a frame someone senior entered.</p>';
+	// What each status lets happen, for the Status card (UV, 10 Dec: "Create a
+	// table in the status pop-up to explain to user (like the roles/permissions
+	// table)"): a row a thing, a column a status, a dot where it may. True to
+	// the database: the format is fixed once the draw is filled, the draw once
+	// the first round is started (private.tdc_draw_must_be_open), players score
+	// only while Running (private.tdc_tournament_lets_score), players put
+	// themselves down only while Open (tdc_enter_tournament), and Start is
+	// offered from Ready on (runCard). The status in force is its column's
+	// heading in green (Claude's).
+	const STATUS_COLS = [['draft', 'Not open'], ['open', 'Open'], ['ready', 'Ready'], ['in_progress', 'Running'], ['complete', 'Finished']];
+	const STATUS_POWERS = [
+		['Players put themselves down', 0, 1, 0, 0, 0],
+		['The draw takes in confirmed players', 1, 1, 1, 0, 0],
+		['Format can change <sup>1</sup>', 1, 1, 0, 0, 0],
+		['Shuffle, and move players in the draw <sup>2</sup>', 1, 1, 1, 0, 0],
+		['You start matches', 0, 0, 1, 1, 0],
+		['You enter and correct scores', 0, 0, 1, 1, 0],
+		['Players, referees and scorers enter scores', 0, 0, 0, 1, 0]
+	];
+	const statusTable = (now) => '<table class="mg-roles mg-status-table"><thead><tr><td></td>' +
+		STATUS_COLS.map(([k, w]) => '<th scope="col"' + (k === now ? ' class="is-now"' : '') + '>' + w + '</th>').join('') + '</tr></thead><tbody>' +
+		STATUS_POWERS.map(([what, ...can]) => '<tr><th scope="row">' + what + '</th>' + can.map((c) => '<td>' + DOT[c ? 2 : 0] + '</td>').join('') + '</tr>').join('') +
+		'</tbody></table><p class="hint mg-roles-key"><sup>1</sup> Until the draw is filled. <sup>2</sup> Until the first round is started; after that only Clear to start, on Run the draw, puts the draw back as it was.</p>' +
+		'<p class="hint mg-roles-key">Automatic moves it on by itself: Ready to start once the draw is filled, Running once a round is started, Finished once the final is published. A status you choose stays until you choose Automatic again. Cancelled is as Finished.</p>';
 	const face = TDCParts.face;   // a person's picture, else their initials (parts/common.js)
 	// The banner's labels, shown while a part is empty, and the titles of the parts'
 	// cards (UV, 4 Dec: "The text we put on the labels on the sandbox page should
@@ -604,9 +628,13 @@
 	// tournament's. An earlier tournament is locked for everybody (History).
 	// write() still refuses, and the database after it. A card that is
 	// everybody's says so itself (tdcFree: the QR, the details, a league
-	// team's, which decides who may change it)
-	const locked = () => !RUNS || viewing;
-	const lockLine = () => (viewing ? 'This is an earlier ' + (LEAGUE ? 'season' : 'tournament') + ', shown as it was.' : !RUNS ? 'Only the people running this ' + what() + ' can change it.' : '');
+	// team's, which decides who may change it). A tournament Finished or
+	// Cancelled is locked as it is for whoever runs it too (UV, 10 Dec:
+	// "everything locked as is"), but for the status card, the way out
+	const finished = () => !LEAGUE && (statusNow() === 'complete' || statusNow() === 'cancelled');
+	const locked = () => !RUNS || viewing || finished();
+	const lockLine = () => (viewing ? 'This is an earlier ' + (LEAGUE ? 'season' : 'tournament') + ', shown as it was.' : !RUNS ? 'Only the people running this ' + what() + ' can change it.'
+		: finished() ? 'This tournament is ' + STATUS_WORDS[statusNow()] + ', so everything is locked as it is. Change its status, on its badge, to change anything.' : '');
 	TDCCard.lock = { line: lockLine, live: '.mg-entry-settings, .mg-mc-open, .mg-as-player, .mg-series-box .mg-entry, .mg-sc-out' };
 	// A card opens for whoever runs it, and for anybody once there is a
 	// tournament to look at (nothing on a blank page while signed out)
@@ -1274,11 +1302,18 @@
 			b.setAttribute('aria-pressed', on ? 'true' : 'false');
 		});
 		mark();
+		// What each status lets happen (UV, 10 Dec), the status in force marked
+		const table = div(statusTable(statusNow()));
+		body.append(...table.childNodes);
+		// Finished locks every card but this one, the way out, for whoever runs
+		// it (UV, 10 Dec: "everything locked as is. Director can change status
+		// at any time manually")
+		if (RUNS && !viewing) body.tdcFree = true;
 		// Delete (UV, 29 Nov, kept: plan §8.0 b): the site owner only
 		// (tdc_may_delete_tournament), the name typed to confirm, refused with
 		// ranked matches as today (tdc_delete_tournament); then the page is the
 		// blank tournament
-		if (!locked() && CID) {
+		if (RUNS && !viewing && CID) {
 			const del = node('button', 'btn btn-danger btn-sm mg-delete', 'Delete this tournament');
 			del.type = 'button';
 			del.hidden = true;
@@ -1381,7 +1416,7 @@
 	}
 	function showTaps() {
 		const root = document.querySelector('.mg-page');
-		if (!RUNS || viewing) { if (root) delete root.dataset.tapCue; return; }
+		if (locked()) { if (root) delete root.dataset.tapCue; return; }
 		cueFrom = performance.now();
 		cueTaps();
 		if (root) root.dataset.tapCue = String(document.querySelectorAll('.mg-tap-cue').length);
@@ -1774,20 +1809,17 @@
 			const was = Object.assign({ format: event.format, progression: event.progression, auto_start: event.auto_start !== false, max_entries: event.max_entries || null }, formatOptions());
 			for (const k of Object.keys(changes)) if ((changes[k] ?? null) === (was[k] ?? null)) delete changes[k];
 			if (!Object.keys(changes).length) return true;
-			// A change that makes a different draw clears the draw (UV, 4 Dec: "We
-			// should show a warning when changing formats so user understands entire
-			// tournament will be cleared and all scores deleted"). The live database
-			// never deletes a played match: clearing keeps them off the draw (Q26,
-			// tdc_clear_draw), and the draw waits for Run the draw
+			// The format is fixed once the draw is filled (UV, 10 Dec; the
+			// database refuses, tdc_update_tournament, tdc_set_format_options).
+			// Once a round is started it stays fixed: Clear to start first. Before
+			// that a change clears the draw, asked (UV, 4 Dec: "We should show a
+			// warning when changing formats"), and the draw waits for Run the draw
 			const SHAPE = ['format', 'meetings', 'groups', 'through', 'knockout_top', 'swiss_rounds', 'knockout_format', 'third_place', 'grand_final_reset'];
-			const played = playStarted();
-			if (SHAPE.some((k) => k in changes) && played) {
-				// Said plainly (UV, 6 Dec: the warning said played matches would be kept,
-				// and the bracket went): what goes, what stays, and that the page cannot undo it
-				const n = [...SRC.keys()].filter((mk) => FIX.get(mk) && FIX.get(mk).match_id).length;
-				if (!confirm('Change the format?\n\nThis deletes the draw: the whole bracket goes, and ' + (n === 1 ? 'the match already made comes' : 'the ' + n + ' matches already made come') + ' off it. Their scores are kept but they no longer show in the draw, and a new draw starts empty.\n\nThis cannot be undone from this page.')) return false;
+			if (SHAPE.some((k) => k in changes) && FIX.size) {
+				if (playStarted()) { TDC.status(cardEls.status, 'The first round has started, so the format is fixed. Clear to start, on Run the draw, then change it.', ''); return false; }
+				if (!confirm('Change the format?\n\nThe draw is filled, so it is cleared: the whole draw goes, shuffle and all, and Run the draw makes a new one.')) return false;
 				return write(cardEls.status, async () => {
-					await call('tdc_clear_draw', { p_tournament_id: CID, p_detach_matches: true });
+					await call('tdc_clear_draw', { p_tournament_id: CID, p_detach_matches: false });
 				}).then((ok) => ok && commit(changes, cardEls.status));
 			}
 			return commit(changes, cardEls.status);
@@ -2178,14 +2210,18 @@
 			return b;
 		};
 		const list = [];
+		// Players put themselves down only while it is Open for entries (UV, 10
+		// Dec; tdc_enter_tournament); withdrawing, until it is under way
+		const open = statusNow() === 'open';
 		if (!onTeam) {
-			if (mode === 'self_confirm' && st !== 'confirmed' && !full) list.push(button('Confirm my entry', 'confirmed', true, info));
+			if (open && mode === 'self_confirm' && st !== 'confirmed' && !full) list.push(button('Confirm my entry', 'confirmed', true, info));
 			// Full: the database would refuse the press, so the button says so and is off
-			if (!inIt) list.push(button('I’m interested', 'interested', mode !== 'self_confirm', mode === 'self_confirm' && !full ? '' : info, full));
+			if (open && !inIt) list.push(button('I’m interested', 'interested', mode !== 'self_confirm', mode === 'self_confirm' && !full ? '' : info, full));
 			if (inIt) list.push(button('Withdraw', 'withdrawn', false, ''));
 		}
 		box.append(...list);
-		const line = onTeam ? 'You are on ' + entryName(at.entry) + '.' : st ? ENTERED[st] + (at.entry.paid ? ' Marked paid.' : '') : '';
+		const shut = open || inIt ? '' : statusNow() === 'draft' ? 'Entries are not open yet.' : 'Entries are closed. Whoever is running this can still add you.';
+		const line = onTeam ? 'You are on ' + entryName(at.entry) + '.' : st ? ENTERED[st] + (at.entry.paid ? ' Marked paid.' : '') : shut;
 		if (line) box.append(node('p', 'hint mg-enter-line', line));
 		return box;
 	}
@@ -2916,12 +2952,9 @@
 			// interested"), as the database puts them on Confirmed
 			let made = 0;
 			if (adding.length && !(await write(cardEls.status, async () => {
-				const rows = await call('tdc_add_walk_in_entrants', { p_tournament_id: CID, p_names: adding }) || [];
+				const rows = await call('tdc_add_walk_in_entrants', { p_tournament_id: CID, p_names: adding, p_status: 'interested' }) || [];
 				for (const r of rows) if (r.skipped) already.push(r.name);
-				const ids = new Set(rows.filter((r) => !r.skipped && r.player_id).map((r) => r.player_id));
-				made = ids.size;
-				const now = await call('tdc_tournament_entrants', { p_tournament_id: CID }) || [];
-				for (const e of now) if (ids.has(e.player_id) && e.status !== 'interested') await call('tdc_set_entrant', { p_entrant_id: e.entrant_id, p_status: 'interested' });
+				made = new Set(rows.filter((r) => !r.skipped && r.player_id).map((r) => r.player_id)).size;
 			}))) return;
 			const said = [];
 			if (made) said.push('Added ' + made + (made === 1 ? ' walk-in' : ' walk-ins') + ' to Interested.');
@@ -4545,9 +4578,9 @@
 	   matches as needed". The draw is the database's: draw.places is its first
 	   round's places as load reads them (match i is places 2i and 2i + 1, home
 	   first), each an entry's key or null (a bye), or a table format's order.
-	   Until a match is started the database follows the confirmed itself
-	   (auto_draw; tournaments.md, "The draw follows the confirmed players");
-	   once cleared, it waits for Shuffle and fill (tdc_clear_draw). */
+	   No draw makes itself (UV, 10 Dec): Shuffle and fill makes it, and until
+	   a match is started the database follows the confirmed players in it
+	   (tournaments.md, "The draw follows the confirmed players"). */
 	const isKnockout = () => event.format === 'single_elimination' || event.format === 'double_elimination';
 	const isRoundRobin = () => event.format === 'round_robin';
 	const isGroups = () => event.format === 'groups_knockout';
@@ -4557,8 +4590,8 @@
 	const laidOut = (order, size) => drawSheet(size).map((seed) => order[seed - 1] || null);
 	// The draw as the database holds it (its first round's places, or a table
 	// format's order, from load); null with none. The database follows the
-	// confirmed players itself while the draw is a draft (auto_draw), so
-	// nothing is worked out here.
+	// confirmed players itself until a match is started, so nothing is worked
+	// out here.
 	function placesNow() {
 		const d = event.draw;
 		return d && Array.isArray(d.places) && d.places.some(Boolean) ? d.places : null;
@@ -4786,7 +4819,7 @@
 	// space to manage all tables"); for anyone else a table with a match opens
 	// the match (Claude's: they cannot set tables). Shown once there are tables,
 	// and before then to whoever may set them, saying so
-	const mayTables = () => !!CID && RUNS && !viewing;
+	const mayTables = () => !!CID && !locked();
 	function drawTables() {
 		const step = document.getElementById('mg-tables-step'), box = document.getElementById('mg-table-list');
 		if (!step || !box) return;
@@ -4986,13 +5019,6 @@
 		b.append(node('span', 'mg-match-main', 'Bye'));
 		return b;
 	}
-	// The first round's key, and whether a first-round match has a score (a shuffle then would move players out of it)
-	const firstRound = () => (DRAWN ? (isTable() ? tablePrefix() + '1' : 'k' + Math.log2(DRAWN.length)) : null);
-	// (in a table format, any match: any may be played first)
-	const firstPlayed = () => [...SRC.keys()].filter((mk) => isTable() || mk.startsWith(firstRound() + '-')).some((mk) => {
-		const r = resultOf(mk, sidesOf(mk));
-		return r && (r.award || r.published || r.home || r.away);
-	});
 	// The earliest round with matches ready to start (both in, not started): its name and their keys
 	function readyRound() {
 		const by = new Map();
@@ -5078,17 +5104,21 @@
 	// The card for running the draw, from the bracket's empty space (whoever
 	// runs it), its buttons acting at once. Before a draw: Shuffle and fill
 	// (tdc_generate_draw, then dealt at random), the card going so the draw
-	// shows, and the first fill asking whether the tournament is now under way
-	// (UV, 4 Dec; then kept by hand, Q24). Once drawn: Shuffle the draw until a
-	// first-round match has a result (the database refuses after); Start the
-	// round with matches ready (tdc_create_fixture_match each, the live Start
-	// round); Make the knockout from the tables (tdc_make_knockout); Clear the
-	// draw (tdc_clear_draw), asked first once matches are on it, which are then
-	// kept off the draw (the live Clear draw: nothing is deleted).
+	// shows; Automatic then reads Ready to start (UV, 10 Dec, in place of 4
+	// Dec's "set it under way?"). Once drawn, until the first round is
+	// started: Shuffle the draw; Start the first round where the status lets
+	// it (Ready to start or Running, UV, 10 Dec), else a line saying how;
+	// Clear the draw (tdc_clear_draw), asked. Once a round is started the draw
+	// is locked (UV, 10 Dec): Start the round with matches ready
+	// (tdc_create_fixture_match each, the live Start round); Make the knockout
+	// from the tables (tdc_make_knockout); Clear to start (tdc_reset_draw),
+	// asked: the draw back as it was when play started. Held by hand at
+	// anything but Running, a line says players score once it is Running.
+	// Finished or Cancelled: no card (locked)
 	function runCard() {
-		if (!RUNS || viewing) return;
+		if (locked()) return;
 		if (LEAGUE) { leagueRunCard(); return; }
-		const c = sidesConfirmed(), body = div(''), drawn = placesNow();
+		const c = sidesConfirmed(), body = div(''), drawn = placesNow(), started = playStarted();
 		const line = (t) => body.append(node('p', 'mg-run-line', t));
 		const fill = async () => {
 			const ok = await write(cardEls.status, async () => {
@@ -5096,14 +5126,9 @@
 				if (isKnockout()) await call('tdc_shuffle_draw', { p_tournament_id: CID, p_apply: true });
 				else await deal();
 			});
-			if (!ok) return;
-			TDC.cardClose(cardDlg);
-			if (statusNow() === 'in_progress') return;
-			if (confirm('The draw is filled. Set the tournament to ' + STATUS_WORDS.in_progress + '?\n\nThe players show as standings and the draw is played. The status can be changed back from its badge.')) {
-				// The dots on the status badge, which this changes: the card has closed (UV, 9 Dec)
-				TDC.busy(document.querySelector('.mg-status'), commit({ status: 'in_progress' }, statusEl), statusEl);
-			}
+			if (ok) TDC.cardClose(cardDlg);
 		};
+		const said = STATUS_WORDS[statusNow()] || statusNow();
 		if (!isKnockout() && !isTable()) line('The draw for ' + (TDCCompetitionDef.FORMAT[event.format] || event.format).toLowerCase() + ' is run on the old draw page for now.');
 		else if (c < 2) line('The draw needs two confirmed players, and this has ' + c + '.');
 		else if (isGroups() && c < 2 * groupsOf(c, formatOptions())) line(groupsOf(c, formatOptions()) + ' groups need at least ' + 2 * groupsOf(c, formatOptions()) + ' confirmed players, and this has ' + c + '.');
@@ -5113,15 +5138,18 @@
 			if (!drawn) row.append(actButton('btn-primary', 'Shuffle and fill the draw', fill));
 			else {
 				const ready = readyRound();
-				if (!firstPlayed()) row.append(actButton('btn-secondary', 'Shuffle the draw', () => flip(() => write(cardEls.status, deal))));
-				if (ready) {
+				// The first round starts where the status lets it (UV, 10 Dec)
+				const mayStart = started || statusNow() === 'ready' || statusNow() === 'in_progress';
+				if (!started) row.append(actButton('btn-secondary', 'Shuffle the draw', () => flip(() => write(cardEls.status, deal))));
+				if (ready && mayStart) {
 					row.append(actButton('btn-primary', 'Start ' + ready.name + ' (' + ready.keys.length + (ready.keys.length === 1 ? ' match)' : ' matches)'), async () => {
 						const ok = await write(cardEls.status, async () => {
 							for (const mk of ready.keys) await call('tdc_create_fixture_match', { p_fixture_id: FIX.get(mk).fixture_id });
 						});
 						if (ok) TDC.cardClose(cardDlg);
 					}));
-				}
+				} else if (ready) line('The status is ' + said + ', set by hand, so the first round waits. Set it to ' + STATUS_WORDS.ready + ' or Automatic, on its badge, to start it.');
+				if (started && statusNow() !== 'in_progress') line('The status is ' + said + ', set by hand: players, referees and scorers score, and are told their matches, once it is ' + STATUS_WORDS.in_progress + ' (Automatic, or set by hand, on its badge).');
 				// Make the knockout from the tables (the live Make the knockout): it
 				// asks with who goes through, in order, and how many table matches
 				// are still to settle; again while no knockout match is started
@@ -5139,15 +5167,21 @@
 						}));
 					}
 				}
-				row.append(actButton('btn-danger', 'Clear the draw', async () => {
-					const first = await rpc('tdc_clear_draw', { p_tournament_id: CID, p_detach_matches: false });
-					if (first.error) {
-						if (!/already started/.test(first.error.message || '')) { TDC.showSupabaseError(AREA, first.error, cardEls.status); return; }
-						if (!confirm(first.error.message)) return;
-						if (!(await write(cardEls.status, () => call('tdc_clear_draw', { p_tournament_id: CID, p_detach_matches: true })))) return;
-					} else if (!(await refresh(cardEls.status))) return;
-					TDC.cardClose(cardDlg);
-				}));
+				if (!started) {
+					row.append(actButton('btn-danger', 'Clear the draw', async () => {
+						if (!confirm('Clear the draw?\n\nThe whole draw goes, shuffle and all, until Shuffle and fill makes a new one.')) return;
+						if (await write(cardEls.status, () => call('tdc_clear_draw', { p_tournament_id: CID, p_detach_matches: false }))) TDC.cardClose(cardDlg);
+					}));
+				} else {
+					// Clear to start (UV, 10 Dec: "only reset to start with draw as it was")
+					row.append(actButton('btn-danger', 'Clear to start', async () => {
+						const n = [...FIX.values()].filter((f) => f && f.match_id).length;
+						if (!confirm('Clear the draw to its start?\n\nThe draw goes back as it was when the first round was started. ' +
+							(n ? (n === 1 ? 'The match on it comes' : 'The ' + n + ' matches on it come') + ' off it: one with frames played is kept, off the draw, and one nothing was played in is deleted. ' : '') +
+							'Every walkover goes, nobody has moved on, and nothing is started.\n\nThis cannot be undone from this page.')) return;
+						if (await write(cardEls.status, () => call('tdc_reset_draw', { p_tournament_id: CID }))) TDC.cardClose(cardDlg);
+					}));
+				}
 			}
 			body.append(row);
 		}
@@ -5883,7 +5917,7 @@
 		const pill = document.getElementById('mg-drift');
 		if (!pill) return;
 		const off = () => { DRIFT = null; if (pill.classList.contains('mg-msg')) TDCParts.message(pill, ''); pill.hidden = true; };
-		if (!CID || LEAGUE || !RUNS || viewing || !FIX.size) { off(); return; }
+		if (!CID || LEAGUE || locked() || !FIX.size) { off(); return; }
 		const ask = ++driftAsk;
 		const { data, error } = await rpc('tdc_cascade_draw', { p_tournament_id: CID, p_apply: false });
 		if (ask !== driftAsk) return;   // a later read has asked again
@@ -5924,8 +5958,12 @@
 		}
 		return null;
 	}
+	// The draw is locked once a round is started (UV, 10 Dec): a match still
+	// goes onto a table, and a winner onto the place their match feeds (scored
+	// through, or the draw brought up to date); moving players, never
+	const DRAW_LOCKED = 'The first round has started, so the draw is locked. Clear to start, on Run the draw, puts it back as it was.';
 	async function dropOn(from, to) {
-		if (!RUNS || viewing) return;
+		if (locked()) return;
 		if (LEAGUE) { await leagueDropOn(from, to); return; }
 		if (to.dataset.table) { TDC.busy(to, setTable(from.dataset.mk, Number(to.dataset.table), drawSaid), drawSaid); return; }   // a match put on a table (UV, 4 Dec), the dots on the table
 		const A = from.dataset.mk, ja = Number(from.dataset.slot), B = to.dataset.mk, jb = Number(to.dataset.slot);
@@ -5935,6 +5973,7 @@
 		const sa = sidesOf(A)[ja], sb = sidesOf(B)[jb];
 		TDC.status(drawSaid, '', '');
 		if (ma.rk === mb.rk) {
+			if (playStarted()) { TDC.status(drawSaid, DRAW_LOCKED, ''); return; }
 			if (!sa.key) { TDC.status(drawSaid, 'Drag a player, or drag a place onto one in a later round to send its winner there.', ''); return; }
 			const first = await TDC.busy(to, swapChecked({ p_fixture_id: fb.fixture_id, p_side: sideB, p_entrant_id: sa.key, p_reason: null }), drawSaid);
 			if (!first) return;
@@ -5957,6 +5996,8 @@
 			await TDC.busy(to, write(drawSaid, () => followResult(drawSaid, true)), drawSaid);
 			return;
 		}
+		// Once started, only a winner onto the place their match feeds (it scores them through, a result)
+		if (playStarted() && !feeds) { TDC.status(drawSaid, DRAW_LOCKED, ''); return; }
 		await TDC.busy(to, rehearsed('tdc_move_through', { p_fixture_id: fb.fixture_id, p_side: sideB, p_from_fixture_id: fa.fixture_id, p_from_side: sideA }, (d) => {
 			const lines = [];
 			if (d.rewired) {

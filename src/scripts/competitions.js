@@ -40,7 +40,7 @@
 	// The status, as the colour of the banner's edge (the squares' colours,
 	// parts.css .mg-small.is-*) and in words read out: a league season's are
 	// the league's own (competition.js, a season's status words)
-	const EDGE = { draft: 'off', open: 'waiting', in_progress: 'live', on_break: 'off', complete: 'in', cancelled: 'off' };
+	const EDGE = { draft: 'off', open: 'waiting', ready: 'waiting', in_progress: 'live', on_break: 'off', complete: 'in', cancelled: 'off' };
 	const LEAGUE_SAID = { open: 'Taking entries', in_progress: 'Running', on_break: 'On break', complete: 'Finished' };
 	const DONE = ['complete', 'cancelled'];
 	function statusSaid(c) {

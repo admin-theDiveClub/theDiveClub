@@ -64,6 +64,10 @@ select tests.sign_out();
 -- fixture with them and the match (tests.put_on_draw; the new table refuses a
 -- match on a fixture whose sides are not both known).
 select tests.put_on_draw(:'t', 1, :'tm');
+-- Running by hand (20261210131229: players score only while it is Running).
+-- These matches stand alone in round 1, so the first one published would
+-- read as the final and the tournament as Finished.
+update public.tbl_competitions set status = 'in_progress', status_manual = true where id = :'t';
 select rules as tm_rules from public.tbl_matches where id = :'tm' \gset
 
 select tests.sign_in(:'alice');

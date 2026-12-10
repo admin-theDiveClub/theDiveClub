@@ -19,6 +19,8 @@ select tests.create_user('Rule Stranger') as stranger \gset
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Rule Night', tests.rules()) as t \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t', array['Ann', 'Ben', 'Cat', 'Dan']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'t', true);
 select tests.sign_out();
 select f.id as s1 from public.tbl_tournament_fixtures f where f.tournament_id = :'t' and f.bracket = 'main' and f.round = 1 and f.position = 1 \gset
 select f.id as s2 from public.tbl_tournament_fixtures f where f.tournament_id = :'t' and f.bracket = 'main' and f.round = 1 and f.position = 2 \gset

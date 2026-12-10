@@ -878,9 +878,25 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Rejected:* moving PayFast's frame inside the card (Chrome loads PayFast's page twice); the card closed while PayFast is open (it would not be there when the pop-up reports back).
 *So:* `docs/systems/payments.md`, "Paying online".
 
+## 2026-12-10 — A tournament's status runs its life; the draw locks when the first round starts
+
+*Decided by UV (before the 34K comp's draw: everyone sees the draw and it cannot change unless the director forces it; "this sounds like a status change"):* a new tournament is Open for entries at once (Not open yet only by hand). Automatic moves it on: Ready to start once the draw is filled, Running once a round is started, Finished once the final is published. The director may set any status by hand; it holds until Automatic is chosen again. In Ready to start the draw can still be shuffled; once the first round is started it locks by itself, and only Clear to start changes it, putting it back as it was when the round started. Clear completely only before then. The format is fixed once the draw is filled. Finished locks everything as it is. Ready to start held by hand lets the director fill the draw and start round 1 while players cannot score, and nobody is told their match until it is Running. The Status card explains each status in a table, as the roles table does.
+*Rejected:* a lock switch on the draw (UV's first idea, folded into the status); the draw locked from Ready to start (shuffling must still work).
+*Replaces:* 28 Nov "The draw makes itself" (no draw is made by itself anywhere now); 29 Nov's draft draw remade by a format change; 4 Dec "filling asks to start" (the Set to Under way? question) and "Editing the draw"'s format warning in place of a lock; 2 Dec's rewiring of a started match, and any drag that changes the draw after the first round starts.
+*Claude's, put to UV in the hand-back:* a walkover or withdrawal counts as the round started; Clear to start takes back withdrawals too; players put themselves down only while Open; the format's own options are fixed with it; Ready to start green, as Open; under Finished the database refuses scores and overrides, the page the rest.
+*So:* `docs/systems/tournaments.md`, "Tournament status"; `docs/systems/competition.md`; test `166`.
+
 ## 2026-12-10 — PayFast's notice: what each outcome does
 
 *Claude's, in building step 2's notice (not asked of UV):* besides the four checks, the notice must name the account's merchant ID, the account must be PayFast's, and a sandbox account is refused outside the local copy; the database checks the amount again itself. PayFast's validate is asked only once every other check passes. A post that is not a notice at all (no signature or no reference) is refused and not kept. A notice whose reference is no request of ours tells the site owner only when it came from PayFast's addresses. A CANCELLED notice, a resend of a payment already landed, and a landed payment tell nobody. The address checked is the first the headers give, `cf-connecting-ip` first; every notice keeps them all.
 *Why:* anybody can post to the notice address, so what tells UV must be worth his attention; the strong checks are the signature and PayFast's own validate, and validate is not asked for a notice that has already failed.
 *Rejected:* saving every post to the address (a flood would fill the table); pushing UV for every failed or unknown notice from anywhere.
 *So:* `docs/systems/payments.md`, "PayFast's notice". Which header carries PayFast's address on production is confirmed at the R10 payment (step 4).
+
+## 2026-12-10 — Interested entries take no place: built
+
+*Decided by UV:* 8 Dec, ui-list 193 ("allows any number of interested (only confirmed affects free)"), built on 10 Dec ("We should allow any number of players to mark "interested". Only confirmed places full will prevent new entries"). STATUS TP3; migration `20261210141347_interested_take_no_place`.
+*Claude's, for UV to correct:* every way onto Confirmed is refused once every place is confirmed, the director's too (adding, a move, Paid confirming), as adding already was: the director raises the maximum to go past it. Pasted walk-ins go straight onto Interested (`tdc_add_walk_in_entrants` takes a status) instead of onto Confirmed and then moved, which a full Confirmed would refuse. I'm interested says Full and stays on, as the sandbox drew it. The venue page's tile says "12 of 16 confirmed" (it said entered); the competitions list, the TV look and the poster's Places left count the same way.
+*Replaces:* 8 Dec's fix-run choice (1), Places left counting Interested and Confirmed.
+*Rejected:* the director confirming past the maximum (it would mean nothing on the director's own cards).
+*Opens:* payments Q18: an interested player's place is no longer held while they pay.

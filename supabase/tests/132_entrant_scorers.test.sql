@@ -16,6 +16,8 @@ select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Scotch Doubles', tests.rules()) as t \gset
 create temp table added as
 select * from public.tdc_add_walk_in_entrants(:'t', array['Alice and Bob', 'Carol and Dan']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'t', true);
 select a.player_id as team_a from added a where a.name = 'Alice And Bob' \gset
 select a.player_id as team_b from added a where a.name = 'Carol And Dan' \gset
 select tests.sign_out();
@@ -29,7 +31,7 @@ insert into public.tbl_tournament_entrant_scorers (entrant_id, player_id) values
 	(:'ent_a', tests.player_of(:'bob')),
 	(:'ent_b', tests.player_of(:'carol'));
 
--- Two confirmed entrants: the draw made itself. Start its match.
+-- Two confirmed entrants, the draw filled. Start its match.
 select f.id as f from public.tbl_tournament_fixtures f
 	where f.tournament_id = :'t' and f.home_entrant_id is not null and f.away_entrant_id is not null \gset
 select tests.sign_in(:'dee');
@@ -60,6 +62,10 @@ select tests.sign_out();
 select is((select fp.player_id from public.tbl_frames fr join public.tbl_frame_participants fp on fp.frame_id = fr.id
 	where fr.match_id = :'m' and fp.side = 'home'), :'team_a'::uuid,
 	'the frame is credited to the team''s record, not the linked account');
+
+-- Running by hand (20261210131229): the one match is the final, so with it
+-- played the tournament would read as Finished, locked even to the director.
+update public.tbl_competitions set status = 'in_progress', status_manual = true where id = :'t';
 
 -- 3. Scores entered by the director only: a linked account is a player, rank 0.
 update public.tbl_matches set rules = jsonb_set(rules, '{score_entry_mode}', '"td_only"') where id = :'m';

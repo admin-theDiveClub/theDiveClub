@@ -55,6 +55,8 @@ select tests.create_user('Tree Stranger') as stranger \gset
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Tree Night', tests.rules()) as t \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t', array['Ann', 'Ben', 'Cat', 'Dan']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'t', true);
 
 -- 1 to 24: each value kept and read back
 select is(tests.keep_rule(:'t', o.k, o.v), o.v, o.k || ' ' || o.v::text || ' is kept and read back')

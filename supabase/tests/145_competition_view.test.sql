@@ -84,7 +84,8 @@ select is((public.tdc_competition_view(:'cup'))->'me'->>'entry_id' || '', null, 
 -- The draw's state follows play
 select tests.sign_in(:'dee');
 select public.tdc_set_entrant(entrant_id, p_status => 'confirmed') from public.tdc_tournament_entrants(:'cup') where player_id = :'pbob';
-select is((public.tdc_competition_view(:'cup'))->'stages'->0->>'state', 'draft', 'a draw that made itself: draft');
+select public.tdc_generate_draw(:'cup', true);  -- no draw makes itself (20261210131229)
+select is((public.tdc_competition_view(:'cup'))->'stages'->0->>'state', 'draft', 'a draw filled: draft');
 select public.tdc_create_fixture_match(fixture_id) from public.tdc_tournament_draw(:'cup') where round = 1 and home_entrant_id is not null and away_entrant_id is not null;
 select is((public.tdc_competition_view(:'cup'))->'stages'->0->>'state', 'live', 'a match started: live');
 

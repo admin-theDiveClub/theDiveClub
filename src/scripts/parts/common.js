@@ -116,7 +116,7 @@ const TDCParts = (() => {
 	const statusWords = () => TDCPosterWords.STATUS;
 	// words: a page's own words for the statuses (a league season's: Taking
 	// entries, Running, On break, Finished); the poster's when not given
-	const STATUS_BADGE = { draft: 'pending', open: 'needs-you', in_progress: 'live', on_break: 'pending', complete: 'verified', cancelled: 'pending' };
+	const STATUS_BADGE = { draft: 'pending', open: 'needs-you', ready: 'needs-you', in_progress: 'live', on_break: 'pending', complete: 'verified', cancelled: 'pending' };
 	function statusBadge(status, words) {
 		const b = document.createElement('span');
 		b.className = 'badge ' + STATUS_BADGE[status];

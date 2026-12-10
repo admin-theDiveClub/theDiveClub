@@ -54,8 +54,14 @@ const TDCRulesSheet = (() => {
 	});
 
 	// Clauses that come from the tournament itself
+	// The draw's own clauses; the first three are the tournament's status
+	// (UV, 10 Dec: the draw locks once the first round is started, players
+	// score once it is Running)
 	function drawClauses(t) {
 		const rows = [
+			['Entering', 'Players put themselves down while the tournament is open for entries. Once the draw is made, whoever runs the tournament adds anybody else.'],
+			['Making the draw', 'Whoever runs the tournament makes the draw, and can shuffle it or move players until the first round starts. From then on the draw is fixed: it can only be put back as it was when play started.'],
+			['When scores open', 'Scores are entered once the tournament is running. Once it is finished, every score is locked as it stands.'],
 			['Going through', t.progression === 'manual'
 				? 'Whoever runs the tournament moves each winner into their next match.'
 				: 'The winner of a match goes through to their next match automatically.'],

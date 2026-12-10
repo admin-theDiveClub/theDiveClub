@@ -281,8 +281,8 @@
 	const WIN_SAID = { race_to: 'Race to', best_of: 'Best of', fixed_frames: 'Fixed frames', timed: 'Timed' };
 	const LEAGUE_SAID = { taking_entries: 'Taking entries', running: 'Running', on_break: 'On break' };
 	const LEAGUE_STRIP = { taking_entries: 'is-go', running: 'is-on', on_break: 'is-rest' };
-	const TOURNAMENT_SAID = { draft: 'Draft', open: 'Open for entries', in_progress: 'Running' };
-	const TOURNAMENT_STRIP = { draft: '', open: 'is-go', in_progress: 'is-live' };
+	const TOURNAMENT_SAID = { draft: 'Draft', open: 'Open for entries', ready: 'Ready to start', in_progress: 'Running' };
+	const TOURNAMENT_STRIP = { draft: '', open: 'is-go', ready: 'is-go', in_progress: 'is-live' };
 
 	function menuEl(tag, cls, text) {
 		const e = document.createElement(tag);

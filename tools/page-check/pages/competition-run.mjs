@@ -557,7 +557,8 @@ export default {
 			await quiet();
 			const boxes = $$('#mg-matches .mg-match.has-sides').length;
 			const badge = ($('.mg-sport.is-banner .mg-status') || {}).textContent || '';
-			return boxes >= 8 && /Under way/i.test(badge) ? null : boxes + ' boxes, the badge says ' + badge;`, { shot: 'full' }),
+			// 10 Dec: a filled draw sets the status to Ready to start by itself
+			return boxes >= 8 && /Ready to start/i.test(badge) ? null : boxes + ' boxes, the badge says ' + badge;`, { shot: 'full' }),
 		step('the first round started', `
 			$('#mg-matches').click();
 			if (!(await until(card))) return 'Run the draw did not open';
@@ -566,7 +567,10 @@ export default {
 			await quiet();
 			await until(() => !card());
 			await quiet();
-			return $$('#mg-matches .mg-side-score.is-draft').length >= 2 ? null : 'no match shows a started score';`),
+			if ($$('#mg-matches .mg-side-score.is-draft').length < 2) return 'no match shows a started score';
+			// 10 Dec: starting a round sets the status to Running by itself
+			const badge = () => ($('.mg-sport.is-banner .mg-status') || {}).textContent || '';
+			return (await until(() => /Running/i.test(badge()))) ? null : 'after the start the badge says ' + badge();`),
 		// A match's scores (new-ui.md §4, §3.2): the two number boxes, each with
 		// its row of squares, bounded by the match's own win condition; under each
 		// of the five, typed and dragged, the draft kept, then Publish
@@ -795,6 +799,7 @@ export default {
 			return ok ? null : 'the first is not in History';`, { shot: true }),
 		step('every question asked was answered', `
 			const q = asked();
-			return q.some((x) => /Set the tournament to/.test(x)) ? null : 'the Under way question was not asked: ' + JSON.stringify(q);`)
+			// 10 Dec: the status follows the draw by itself, so the old Set to Under way? question is gone
+			return q.some((x) => /Set the tournament to/.test(x)) ? 'the old Under way question was asked: ' + JSON.stringify(q) : null;`)
 	]
 };

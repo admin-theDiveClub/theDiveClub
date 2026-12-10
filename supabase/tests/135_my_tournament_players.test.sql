@@ -17,6 +17,8 @@ select * from public.tdc_add_walk_in_entrants(:'t', array['Alice and Bob', 'Caro
 select a.player_id as team_a from added a where a.name = 'Alice And Bob' \gset
 create temp table added2 as
 select * from public.tdc_add_walk_in_entrants(:'t2', array['Alice and Eve']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'t', true);
 select a.player_id as team_c from added2 a \gset
 select tests.sign_out();
 

@@ -1,9 +1,12 @@
--- The draw makes itself; matches start only when the director starts them;
--- entries stay open until a match is started (migration 20261128155859).
+-- Matches start only when the director starts them (migration
+-- 20261128155859). Since 20261210131229 no draw makes itself either: the
+-- director fills it, and entries close with it (Ready to start).
 --
--- UV, 28 Nov: "the draw is made automatically as players are marked as
--- confirmed ... matches are not started automatically. TD will click on start
--- all to start a round." The draw itself (making, growing) is tested in 114.
+-- UV, 28 Nov: "matches are not started automatically. TD will click on start
+-- all to start a round." UV, 10 Dec: "when a tournament is created, it should
+-- be set to open for entries by default. In theory, from there, the draw will
+-- be done and then we change the status automatically to ready to start."
+-- The draw itself (filling, growing) is tested in 114.
 begin;
 \ir _helpers.psql
 select plan(15);
@@ -24,7 +27,7 @@ select throws_like(format($$ select public.tdc_update_tournament(%L, p_create_ma
 select tests.sign_out();
 select is((select count(*)::int from public.tbl_tournaments where create_matches <> 'manual'), 0, 'no tournament starts matches by itself');
 
--- ─── Entering while the draw makes itself ───
+-- ─── Entering, then the draw filled ───
 
 select tests.sign_in(:'ann');
 select public.tdc_enter_tournament(:'t', 'confirmed');
@@ -32,19 +35,20 @@ select tests.sign_out();
 select tests.sign_in(:'bob');
 select public.tdc_enter_tournament(:'t', 'confirmed');
 select tests.sign_out();
-select ok(exists (select 1 from public.tbl_tournament_fixtures where tournament_id = :'t'), 'two confirmed themselves: the draw is made');
+select is((select count(*)::int from public.tbl_tournament_fixtures where tournament_id = :'t'), 0, 'two confirmed themselves: no draw makes itself');
+select tests.sign_in(:'dee');
+select public.tdc_generate_draw(:'t', true);
+select tests.sign_out();
 select is((select count(*)::int from public.tbl_tournament_fixtures where tournament_id = :'t' and match_id is not null), 0,
-	'and no match is started');
-select is(private.tdc_tournament_status(:'t'), 'open', 'a draw alone: still Open');
+	'the director fills it: no match is started');
+select is(private.tdc_tournament_status(:'t'), 'ready', 'the draw filled: Ready to start');
 
 select tests.sign_in(:'cat');
-select is((select may_enter from public.tdc_my_entry(:'t')), true, 'a draw alone: a player may still enter');
-select lives_ok(format($$ select public.tdc_enter_tournament(%L, 'confirmed') $$, :'t'), 'and does');
+select is((select may_enter from public.tdc_my_entry(:'t')), false, 'Ready to start: a player may not enter');
+select throws_ok(format($$ select public.tdc_enter_tournament(%L, 'confirmed') $$, :'t'),
+	'This tournament is not taking entries.', 'and is refused');
+select is((select why_not from public.tdc_my_entry(:'t')), 'This tournament is not taking entries.', 'and it says why');
 select tests.sign_out();
-select ok(exists (select 1 from public.tbl_tournament_fixtures f where f.tournament_id = :'t'
-	and (f.home_entrant_id, f.away_entrant_id) is not null
-	and (select id from public.tbl_tournament_entrants where tournament_id = :'t' and player_id = tests.player_of(:'cat'))
-		in (f.home_entrant_id, f.away_entrant_id)), 'and is put in the draw');
 
 -- Resolving starts nothing either.
 select tests.sign_in(:'dee');

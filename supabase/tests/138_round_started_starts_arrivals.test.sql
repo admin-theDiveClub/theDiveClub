@@ -13,6 +13,8 @@ select tests.create_user('Ria Dee') as dee \gset
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Arrival Night', tests.rules()) as t \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t', array['Ann', 'Ben', 'Cat', 'Dan', 'Eve', 'Fay', 'Gus', 'Hal']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'t', true);
 select tests.sign_out();
 -- As test 135: round 2 cleared of anybody the draw placed there (STATUS 4fp).
 update public.tbl_fixtures set home_entry_id = null where stage_id = private.tdc_tournament_stage(:'t') and round > 1 and home_source_type = 'winner_of';
@@ -83,6 +85,8 @@ select tests.sign_out();
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Bye Night', tests.rules()) as b \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'b', array['Ann', 'Ben', 'Cat', 'Dan', 'Eve']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'b', true);
 select tests.sign_out();
 update public.tbl_fixtures set home_entry_id = null where stage_id = private.tdc_tournament_stage(:'b') and round > 1 and home_source_type = 'winner_of';
 update public.tbl_fixtures set away_entry_id = null where stage_id = private.tdc_tournament_stage(:'b') and round > 1 and away_source_type = 'winner_of';
@@ -111,6 +115,8 @@ select tests.sign_out();
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Hand Night', tests.rules()) as h \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'h', array['Ann', 'Ben', 'Cat', 'Dan']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'h', true);
 select tests.sign_out();
 update public.tbl_stages set progression = 'manual' where competition_id = :'h' and position = 1;
 update public.tbl_fixtures set home_entry_id = null where stage_id = private.tdc_tournament_stage(:'h') and round > 1 and home_source_type = 'winner_of';

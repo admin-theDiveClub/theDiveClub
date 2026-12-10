@@ -87,6 +87,7 @@
 	const STATUS = {
 		draft: 'Draft',
 		open: 'Open for entries',
+		ready: 'Ready to start',
 		in_progress: 'Running',
 		complete: 'Finished',
 		cancelled: 'Cancelled'
@@ -552,7 +553,7 @@
 	// line down its edge: grey not ready, green outline taking entries, yellow
 	// under way, green done (TDCParts.smallBanner).
 	const LEAGUE_STATE = { taking_entries: 'waiting', running: 'live', on_break: 'off', finished: 'in' };
-	const TOURNAMENT_STATE = { draft: 'off', open: 'waiting', in_progress: 'live', complete: 'in', cancelled: 'off' };
+	const TOURNAMENT_STATE = { draft: 'off', open: 'waiting', ready: 'waiting', in_progress: 'live', complete: 'in', cancelled: 'off' };
 
 	function leagueTile(l) {
 		const game = [D.DISCIPLINE[l.discipline] || l.discipline];

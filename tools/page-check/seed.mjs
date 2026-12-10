@@ -12,10 +12,12 @@
 // DEFAULT_RULES, players confirmed by tdc_add_entrant), so they are what the
 // live pages make:
 //   tournament_id       "Page check …": not visible to the public, no date,
-//                       no venue, the 16 players confirmed (every empty part)
+//                       no venue, the 16 players confirmed and the draw filled
+//                       (every empty part)
 //   full_tournament_id  "Page check full …": visible to the public, a date and
 //                       time a week on, two venues, a referee, recurring, four
-//                       players confirmed (every part filled)
+//                       players confirmed and the draw filled, so Ready to start
+//                       (every part filled)
 // Then a singles league like Summer Singles (docs/design/new-ui.md §5, P3;
 // pages/competition-league.mjs), through today's league functions as the
 // league pages call them: "Page check singles …", an earlier season finished
@@ -145,6 +147,8 @@ for (const p of players) {
 		body: { p_tournament_id: tournament, p_player_id: p.player_id, p_status: 'confirmed' }
 	});
 }
+// Its draw, as Shuffle and fill makes it: since 10 Dec no draw is made by itself
+await call('/rest/v1/rpc/tdc_generate_draw', { method: 'POST', token: director.token, body: { p_tournament_id: tournament, p_confirmed_only: true, p_replace: false } });
 
 // The second: every part of the banner filled, and visible to the public.
 // SQL as postgres in the local database's container, for the venue staff only
@@ -165,6 +169,8 @@ await call('/rest/v1/rpc/tdc_set_tournament_recurring', { method: 'POST', token:
 for (const p of players.slice(0, 4)) {
 	await call('/rest/v1/rpc/tdc_add_entrant', { method: 'POST', token: director.token, body: { p_tournament_id: full, p_player_id: p.player_id, p_status: 'confirmed' } });
 }
+// Its draw, as Shuffle and fill makes it: since 10 Dec no draw is made by itself
+await call('/rest/v1/rpc/tdc_generate_draw', { method: 'POST', token: director.token, body: { p_tournament_id: full, p_confirmed_only: true, p_replace: false } });
 
 // Two matches for the match page's message pill (pages/match-message.mjs):
 // Player 01 at home to Player 02, breaks recorded and nobody known to break,

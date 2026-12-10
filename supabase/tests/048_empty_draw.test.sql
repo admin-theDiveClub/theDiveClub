@@ -21,6 +21,8 @@ select public.tdc_update_tournament(:'t', p_third_place => true,
 	p_progression => 'automatic', p_create_matches => 'manual');
 select public.tdc_add_entrant(:'t', tests.player_of(:'ann'), 'confirmed') as e_ann \gset
 select public.tdc_add_entrant(:'t', tests.player_of(:'bob'), 'confirmed') as e_bob \gset
+-- Seeded by hand (no draw makes itself to seed them since 20261210131229).
+select public.tdc_set_seeds(:'t', array[:'e_ann', :'e_bob']::uuid[]);
 select tests.sign_out();
 
 -- ─── The size ───
@@ -75,7 +77,7 @@ select is((select count(*)::integer from public.tbl_tournament_fixtures
 select is((select count(*)::integer from public.tbl_tournament_fixtures
 		where tournament_id = :'t' and match_id is not null), 0,
 	'resolving starts nothing');
--- The seeds are the ones the draw that made itself set (20261128155859).
+-- The seeds are the ones set by hand above.
 select is((select count(*)::integer from public.tbl_tournament_entrants
 		where tournament_id = :'t' and seed is not null), 2,
 	'the seeds are left alone');

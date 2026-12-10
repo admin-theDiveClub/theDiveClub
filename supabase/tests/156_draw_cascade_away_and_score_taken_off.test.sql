@@ -31,6 +31,8 @@ select tests.create_user('Cas Dee') as dee \gset
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Cascade Night', tests.rules(), p_progression => 'automatic') as t \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t', array['Ann', 'Ben', 'Cat', 'Dan']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'t', true);
 select tests.sign_out();
 select is((select count(*)::integer from public.tbl_tournament_fixtures where tournament_id = :'t' and bracket = 'main'), 3, 'four players: two semi-finals and a final');
 

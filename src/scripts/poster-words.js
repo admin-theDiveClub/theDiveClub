@@ -21,7 +21,10 @@ const TDCPosterWords = (() => {
 	const STATUS = {
 		draft: 'Not open yet',
 		open: 'Open for entries',
-		in_progress: 'Under way',
+		// The draw is filled and no round is started (UV, 10 Dec); Running
+		// is UV's word for it once a round is started (Under way until 10 Dec)
+		ready: 'Ready to start',
+		in_progress: 'Running',
 		complete: 'Finished',
 		cancelled: 'Cancelled'
 	};

@@ -15,6 +15,8 @@ select tests.create_user('Retro Dee') as dee \gset
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Retro Night', tests.rules()) as t \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t', array['Ann', 'Ben', 'Cat', 'Dan']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'t', true);
 select tests.sign_out();
 insert into public.tbl_venues (name, slug) values ('Retro Club', 'retro-club') returning id as venue \gset
 insert into public.tbl_competition_venues (competition_id, venue_id, position) values (:'t', :'venue', 1);

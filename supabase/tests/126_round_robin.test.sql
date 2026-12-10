@@ -34,10 +34,12 @@ select public.tdc_create_tournament('Rr Night', tests.rules('{"draws_allowed": t
 select is((select count(*)::integer from public.tbl_league_standing_columns where tournament_id = :'t'), 8, 'a new tournament has its table''s eight columns');
 select is((select name from public.tbl_league_standing_columns where tournament_id = :'t' and rank_priority = 1), 'Points', 'ranked by Points first');
 
--- One confirmed: no draw. Five: everybody plays everybody once.
+-- One confirmed: no draw. Five, the draw filled (no draw makes itself since
+-- 20261210131229): everybody plays everybody once.
 select public.tdc_add_walk_in_entrants(:'t', array['Ann']);
 select is(tests.fx(:'t'), 0, 'one player: no draw');
 select public.tdc_add_walk_in_entrants(:'t', array['Bob','Cal','Dot','Eve']);
+select public.tdc_generate_draw(:'t', true);
 select is(tests.fx(:'t'), 10, 'five players: ten matches');
 select is(tests.pairs(:'t'), 10, 'each pair once');
 select is((select max(round) from public.tbl_tournament_fixtures where tournament_id = :'t'), 5, 'in five rounds, one resting each');
@@ -51,7 +53,9 @@ select public.tdc_add_walk_in_entrants(:'t', array['Fay']);
 select is(tests.fx(:'t'), 15, 'six players: fifteen matches');
 select is((select max(round) from public.tbl_tournament_fixtures where tournament_id = :'t'), 5, 'in five rounds, nobody resting');
 
--- Twice each: thirty, the second meeting the other way round.
+-- Twice each: thirty, the second meeting the other way round. The draw is
+-- cleared first: its format is fixed once it is filled (20261210131229).
+select public.tdc_clear_draw(:'t');
 select public.tdc_set_format_options(:'t', '{"meetings": 2}');
 select public.tdc_generate_draw(:'t', true, true);
 select is(tests.fx(:'t'), 30, 'meeting twice: thirty matches');
@@ -59,6 +63,7 @@ select is(tests.pairs(:'t'), 15, 'still fifteen pairs');
 select is((select count(*)::integer from public.tbl_tournament_fixtures a join public.tbl_tournament_fixtures b
 	on b.tournament_id = a.tournament_id and b.home_entrant_id = a.away_entrant_id and b.away_entrant_id = a.home_entrant_id
 	where a.tournament_id = :'t'), 30, 'every match has its return, home and away swapped');
+select public.tdc_clear_draw(:'t');
 select public.tdc_set_format_options(:'t', '{"meetings": 1}');
 select public.tdc_generate_draw(:'t', true, true);
 

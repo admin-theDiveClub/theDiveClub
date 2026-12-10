@@ -26,6 +26,8 @@ select public.tdc_add_entrant(:'t', tests.player_of(:'ann'), 'confirmed') as ea 
 select public.tdc_add_entrant(:'t', tests.player_of(:'bob'), 'confirmed') as eb \gset
 select public.tdc_add_entrant(:'t', tests.player_of(:'cat'), 'confirmed') as ec \gset
 select public.tdc_add_entrant(:'t', tests.player_of(:'dan'), 'confirmed') as ed \gset
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'t', true);
 
 select id as f1 from public.tbl_tournament_fixtures where tournament_id = :'t' and bracket = 'main' and round = 1 and position = 1 \gset
 select id as f2 from public.tbl_tournament_fixtures where tournament_id = :'t' and bracket = 'main' and round = 1 and position = 2 \gset
@@ -67,6 +69,9 @@ select is((select count(*)::int from public.tdc_tournament_loose_matches(:'t')),
 
 -- ─── A redraw ───
 select public.tdc_record_frame(:'m', 1, '{"status": "complete", "winner_side": "home", "result_event": "win"}'::jsonb);
+-- Since 20261210131229 a started draw is locked: Clear to start keeps the
+-- played match off it, then the draw is cleared.
+select public.tdc_reset_draw(:'t');
 select public.tdc_clear_draw(:'t', p_detach_matches => true);
 select is((select array[tournament_id::text, loose_round::text] from public.tbl_matches where id = :'m'),
 	array[:'t', '1'], 'a cleared draw leaves the match linked, its old round recorded');

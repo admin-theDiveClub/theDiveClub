@@ -53,6 +53,8 @@ select tests.create_user('Over Dee') as dee \gset
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Over Night', tests.rules()) as t \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t', array['Ann', 'Ben', 'Cat', 'Dan']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'t', true);
 -- Round 1 a race to 7, sent as the page sends it: the whole ruleset
 select public.tdc_set_round_rules(:'t', 1, tests.rules('{"win_condition_target": 7}'), p_apply => true) ->> 'applied';
 select (select rules from public.tdc_round_rules(:'t') where bracket = 'main' and round = 1) as read1 \gset

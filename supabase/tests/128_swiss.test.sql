@@ -5,7 +5,7 @@
 -- nobody twice; an odd player out has a bye, which counts as a win.
 begin;
 \ir _helpers.psql
-select plan(18);
+select plan(19);
 
 create function tests.entrant(p_t uuid, p_name text)
 returns uuid language sql security definer set search_path = '' as $$
@@ -88,10 +88,18 @@ select tests.sign_in(:'bob');
 select throws_like(format('select public.tdc_next_swiss_round(%L)', :'t5'), '%Only the people running%', 'a player cannot pair a round');
 select tests.sign_out();
 
--- The top N into a knockout.
+-- The top N into a knockout, chosen before the draw: its format is fixed
+-- once the draw is filled (20261210131229).
 select tests.sign_in(:'dee');
-select public.tdc_set_format_options(:'t', '{"knockout_top": 4}');
-select is(public.tdc_make_knockout(:'t', array[tests.entrant(:'t', 'Ann'), tests.entrant(:'t', 'Bob'), tests.entrant(:'t', 'Cal'), tests.entrant(:'t', 'Dot')]), 4,
+select throws_ok(format($$ select public.tdc_set_format_options(%L, '{"knockout_top": 4}') $$, :'t'),
+	'P0001', 'The draw is filled, so the format is fixed. Clear the draw first to change it.',
+	'the top N is fixed once the draw is filled');
+select public.tdc_create_tournament('Sw Top', tests.rules(), 'swiss') as tt \gset
+select public.tdc_set_format_options(:'tt', '{"knockout_top": 4}');
+select public.tdc_add_walk_in_entrants(:'tt', array['Ann','Bob','Cal','Dot','Eve','Fay']);
+select public.tdc_generate_draw(:'tt', true, true);
+select tests.settle(:'tt');
+select is(public.tdc_make_knockout(:'tt', array[tests.entrant(:'tt', 'Ann'), tests.entrant(:'tt', 'Bob'), tests.entrant(:'tt', 'Cal'), tests.entrant(:'tt', 'Dot')]), 4,
 	'the top four into a knockout');
 select tests.sign_out();
 

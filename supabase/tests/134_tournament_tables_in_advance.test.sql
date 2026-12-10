@@ -11,6 +11,8 @@ select tests.create_user('Ta Dee') as dee \gset
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Advance Night', tests.rules()) as t \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t', array['Ann', 'Ben', 'Cat', 'Dan', 'Eve', 'Fay', 'Gus', 'Hal']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'t', true);
 select tests.sign_out();
 -- Tables need a venue (UV, 3 Dec): the tournament is played at one.
 insert into public.tbl_venues (name, slug) values ('Ta Club', 'ta-club') returning id as venue \gset

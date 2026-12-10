@@ -9,7 +9,7 @@
 -- goes forward.
 begin;
 \ir _helpers.psql
-select plan(49);
+select plan(48);
 
 select tests.create_user('Cl Dee') as dee \gset
 select tests.create_user('Cl Stranger') as stranger \gset
@@ -18,6 +18,8 @@ select tests.create_user('Cl Stranger') as stranger \gset
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Clear Night', tests.rules()) as t \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t', array['Ann', 'Ben', 'Cat', 'Dan', 'Eve', 'Fay', 'Gus', 'Hal']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'t', true);
 select tests.sign_out();
 -- Tables need a venue (UV, 3 Dec): the tournament is played at one.
 insert into public.tbl_venues (name, slug) values ('Cl Club', 'cl-club') returning id as venue \gset
@@ -113,7 +115,11 @@ select isnt((select match_id from public.tbl_tournament_fixtures where id = :'s1
 	'and semi-final 1 starts again by itself');
 
 -- ─── 3. A slot placed by hand stays ───
-select public.tdc_set_fixture(:'fin', p_away_entrant_id => :'s1_home');
+-- Placed by hand as tdc_set_fixture places a player before play starts:
+-- since 20261210131229 a started draw is locked, so it is written here.
+select tests.sign_out();
+update public.tbl_fixtures set away_entry_id = :'s1_home', away_source_type = 'entry', away_source_ref = :'s1_home' where id = :'fin';
+select tests.sign_in(:'dee');
 select public.tdc_clear_fixture_result(:'s2');
 select is((select away_entrant_id from public.tbl_tournament_fixtures where id = :'fin'), :'s1_home'::uuid,
 	'a finalist placed by hand is not taken out');
@@ -161,17 +167,20 @@ select ok((select match_id is null from public.tbl_tournament_fixtures where id 
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Hand Final', tests.rules()) as t2 \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t2', array['Ada', 'Bo', 'Cy', 'Di']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'t2', true);
 select f.id as a1 from public.tbl_tournament_fixtures f where f.tournament_id = :'t2' and f.round = 1 and f.position = 1 \gset
 select f.id as a2 from public.tbl_tournament_fixtures f where f.tournament_id = :'t2' and f.round = 1 and f.position = 2 \gset
 select f.id as af from public.tbl_tournament_fixtures f where f.tournament_id = :'t2' and f.round = 2 \gset
 select home_entrant_id as a2_home from public.tbl_tournament_fixtures where id = :'a2' \gset
 select away_entrant_id as a2_away from public.tbl_tournament_fixtures where id = :'a2' \gset
 select home_entrant_id as a1_away_ent from public.tbl_tournament_fixtures where id = :'a1' \gset
+-- Both finalists placed by hand, as dragging two players onto the final does,
+-- before any match is started (a started draw is locked, 20261210131229).
+select public.tdc_set_fixture(:'af', p_home_entrant_id => :'a2_home', p_away_entrant_id => :'a2_away');
 select public.tdc_create_fixture_match(:'a1') as ma1 \gset
 select public.tdc_set_match_override(:'ma1', 5, 1, 'Entered on the draw', 'final');
 select public.tdc_resolve_draw(:'t2');
--- Both finalists placed by hand, as dragging two players onto the final does.
-select public.tdc_set_fixture(:'af', p_home_entrant_id => :'a2_home', p_away_entrant_id => :'a2_away');
 select public.tdc_create_fixture_match(:'af') as maf \gset
 select public.tdc_set_match_override(:'maf', 0, 3, 'Entered on the draw', 'final');
 select is(public.tdc_clear_fixture_result(:'af'),
@@ -189,7 +198,7 @@ select ok(not exists (select 1 from public.tbl_matches where id = :'maf'), 'the 
 select ok(not exists (select 1 from public.tbl_match_result_override where match_id = :'ma1'),
 	'the semi-final played is reopened');
 
--- ─── 8. Rewiring a slot with a match on it ───
+-- ─── 8. A started draw is not rewired (20261210131229) ───
 select tests.sign_in(:'dee');
 select public.tdc_set_match_override(:'ma1', 5, 1, 'Entered again', 'final');
 select public.tdc_create_fixture_match(:'a2') as ma2 \gset
@@ -198,19 +207,21 @@ select public.tdc_resolve_draw(:'t2');
 select match_id as maf2 from public.tbl_tournament_fixtures where id = :'af' \gset
 select public.tdc_set_match_override(:'maf2', 3, 1, 'Entered on the draw', 'final');
 select away_entrant_id as a1_loser from public.tbl_tournament_fixtures where id = :'a1' \gset
-select is((public.tdc_set_fixture_source(:'af', 'home', 'entrant', :'a1_loser', false)->>'match_removed')::boolean, true,
-	'rehearsing a rewire of a played final says its match will be deleted');
-select ok(exists (select 1 from public.tbl_matches where id = :'maf2'), 'and the rehearsal changes nothing');
-select lives_ok(format('select public.tdc_set_fixture_source(%L, %L, %L, %L, true)', :'af', 'home', 'entrant', :'a1_loser'),
-	'a slot with a played match on it can be rewired');
+select throws_ok(format('select public.tdc_set_fixture_source(%L, %L, %L, %L, false)', :'af', 'home', 'entrant', :'a1_loser'),
+	'P0001', 'The first round has started, so the draw is locked. Clear to start, on Run the draw, puts it back as it was.',
+	'a started draw is not rewired, not even in rehearsal');
+select throws_ok(format('select public.tdc_set_fixture_source(%L, %L, %L, %L, true)', :'af', 'home', 'entrant', :'a1_loser'),
+	'P0001', 'The first round has started, so the draw is locked. Clear to start, on Run the draw, puts it back as it was.',
+	'nor for real');
 select tests.sign_out();
-select ok(not exists (select 1 from public.tbl_matches where id = :'maf2'), 'the match on it is deleted');
-select is((select home_entrant_id from public.tbl_tournament_fixtures where id = :'af'), :'a1_loser'::uuid,
-	'and the slot holds who it was rewired to');
+select ok(exists (select 1 from public.tbl_matches where id = :'maf2'), 'the match on it stays');
+select ok((select home_source_type = 'winner_of' and home_source_ref = :'a1'::uuid from public.tbl_tournament_fixtures where id = :'af'),
+	'and the slot is still fed by semi-final 1');
 
 -- ─── 9. The walkover's Undo only goes forward ───
 select tests.sign_in(:'dee');
-select public.tdc_set_fixture(:'af', p_advanced_entrant_id => :'a1_loser', p_advance_reason => 'walkover');
+select public.tdc_clear_fixture_result(:'af', false);   -- the final's score off, so a walkover may be given
+select public.tdc_set_fixture(:'af', p_advanced_entrant_id => (select home_entrant_id from public.tbl_tournament_fixtures where id = :'af'), p_advance_reason => 'walkover');
 select public.tdc_clear_fixture_result(:'af', false);
 select tests.sign_out();
 select is((select advanced_entrant_id from public.tbl_tournament_fixtures where id = :'af'), null,
@@ -224,6 +235,8 @@ select isnt((select away_entrant_id from public.tbl_tournament_fixtures where id
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Bye Night', tests.rules()) as t3 \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'t3', array['Xa', 'Yo', 'Zed']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'t3', true);
 select tests.sign_out();
 update public.tbl_fixtures set home_entry_id = null where stage_id = private.tdc_tournament_stage(:'t3') and round > 1 and home_source_type = 'winner_of';
 update public.tbl_fixtures set away_entry_id = null where stage_id = private.tdc_tournament_stage(:'t3') and round > 1 and away_source_type = 'winner_of';

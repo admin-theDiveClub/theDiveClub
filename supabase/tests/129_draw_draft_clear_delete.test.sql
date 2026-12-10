@@ -3,12 +3,14 @@
 --
 -- UV, 29 Nov: Clear draw takes the draw away and it stays away until the
 -- director generates one; a draw is a draft until a match is started, and
--- while it is the format, third place and seeds may change and the draw is
--- made again; once live the format is fixed. Only the site owner may delete
--- a tournament, and its matches go with it.
+-- while it is the seeds may change and the draw is made again. Only the site
+-- owner may delete a tournament, and its matches go with it. UV, 10 Dec
+-- (20261210131229): no draw makes itself; the format and third place are
+-- fixed once the draw is filled (cleared first to change them); once a
+-- match is started the draw is locked, Clear to start its way back.
 begin;
 \ir _helpers.psql
-select plan(30);
+select plan(31);
 
 select tests.create_user('Ddc Dee') as dee \gset
 select tests.create_user('Ddc Site') as site \gset
@@ -31,26 +33,32 @@ select public.tdc_add_entrant(:'t', tests.player_of(:'dan'), 'confirmed') as ed 
 
 -- ─── Draft and live ───
 
-select is(public.tdc_draw_state(:'t'), 'draft', 'four confirmed: the draw made itself, a draft');
+select is(public.tdc_draw_state(:'t'), 'none', 'four confirmed: no draw makes itself');
+select public.tdc_generate_draw(:'t', true);
 
--- ─── Changing the format of a draft ───
+-- ─── The format of a filled draw ───
 
+select throws_ok(format($$ select public.tdc_update_tournament(%L, p_format => 'double_elimination') $$, :'t'),
+	'The draw is filled, so the format is fixed. Clear the draw first to change it.', 'a filled draw''s format is fixed');
+select is(private.tdc_tournament_status(:'t'), 'ready', 'the draw filled: Ready to start');
+select public.tdc_clear_draw(:'t');
 select lives_ok(format($$ select public.tdc_update_tournament(%L, p_format => 'double_elimination') $$, :'t'),
-	'a draft''s format may change');
-select ok(exists (select 1 from public.tbl_tournament_fixtures where tournament_id = :'t' and bracket = 'losers'),
-	'and the draw is made again as double elimination');
+	'cleared, the format may change');
+select public.tdc_generate_draw(:'t', true);
 select is((select count(*)::int from public.tbl_tournament_fixtures where tournament_id = :'t'), 6,
-	'with its 2N-2 fixtures for four places');
+	'and the new draw is double elimination, its 2N-2 fixtures for four places');
 select is((select count(distinct e)::int from public.tbl_tournament_fixtures f,
 		unnest(array[f.home_entrant_id, f.away_entrant_id]) e
 		where f.tournament_id = :'t' and f.bracket = 'main' and f.round = 1 and e is not null), 4,
 	'the same four players');
 
+select public.tdc_clear_draw(:'t');
 select public.tdc_update_tournament(:'t', p_format => 'single_elimination');
 select lives_ok(format($$ select public.tdc_update_tournament(%L, p_third_place => true) $$, :'t'),
-	'a draft''s third place may change');
+	'with no draw, third place may change');
+select public.tdc_generate_draw(:'t', true);
 select is((select count(*)::int from public.tbl_tournament_fixtures where tournament_id = :'t' and bracket = 'third_place'), 1,
-	'and the draw gains its third-place playoff');
+	'and the new draw has its third-place playoff');
 
 -- ─── New seeds remake a draft ───
 
@@ -81,7 +89,7 @@ select is(public.tdc_draw_state(:'t'), 'none', 'and still no draw is made');
 
 select public.tdc_update_tournament(:'t', p_format => 'single_elimination');
 select public.tdc_generate_draw(:'t');
-select is((select auto_draw from public.tbl_tournaments where id = :'t'), true, 'Generate turns the automatic draw back on');
+select is((select auto_draw from public.tbl_tournaments where id = :'t'), true, 'Generate still sets auto_draw (no longer read since 20261210131229)');
 select public.tdc_set_entrant(:'ee', 'interested');
 select public.tdc_set_entrant(:'ee', 'confirmed');
 select ok(exists (select 1 from public.tbl_tournament_fixtures f where f.tournament_id = :'t'
@@ -95,13 +103,13 @@ select public.tdc_create_fixture_match(f.id) as m from public.tbl_tournament_fix
 	order by f.round, f.position limit 1 \gset
 select is(public.tdc_draw_state(:'t'), 'live', 'a match started: live');
 select throws_like(format($$ select public.tdc_update_tournament(%L, p_format => 'double_elimination') $$, :'t'),
-	'A match has started, so the format is fixed.', 'a live draw''s format is fixed');
+	'The draw is filled, so the format is fixed.%', 'a live draw''s format is fixed');
 select throws_like(format($$ select public.tdc_update_tournament(%L, p_third_place => false) $$, :'t'),
-	'A match has started, so the format is fixed.', 'and its third place');
+	'The draw is filled, so the format is fixed.%', 'and its third place');
 
 select public.tdc_record_frame(:'m', 1, '{"winner_side": "home", "result_event": "win"}');
 select throws_like(format($$ select public.tdc_clear_draw(%L) $$, :'t'),
-	'This draw has already started: 1 match is attached to it, 1 with a score.%', 'clearing a live draw warns, counting the scored');
+	'The first round has started, so the draw is locked.%', 'a live draw is not cleared: Clear to start puts it back');
 
 -- ─── Draft or live, to a stranger ───
 

@@ -151,6 +151,8 @@ create temp table wr_walk as select * from public.tdc_add_walk_in_entrants(:'t',
 select public.tdc_create_tournament('Wr Cup', tests.rules()) as ko \gset
 select public.tdc_add_entrant(:'ko', tests.player_of(:'ann'), 'confirmed') as e_ann \gset
 select count(*) from public.tdc_add_walk_in_entrants(:'ko', array['Kb', 'Kc', 'Kd', 'Ke', 'Kf', 'Kg', 'Kh']);
+-- The director fills the draw (no draw makes itself since 10 Dec).
+select public.tdc_generate_draw(:'ko', true);
 select public.tdc_set_round_rules(:'ko', 2, tests.rules('{"win_condition_target": 7}'), p_apply => true);
 select public.tdc_set_round_rules(:'ko', 3, tests.rules('{"win_condition_target": 9}'), p_apply => true);
 select tests.sign_out();
@@ -449,7 +451,10 @@ select ok((select o.match_id = :'km' and o.match_number is not null and x.match_
 	'a match started: numbered, and the old row the same');
 select is((select tournament_id from public.tbl_matches where id = :'km'), :'ko'::uuid, 'and the match is linked to its tournament');
 
+-- A started draw is locked (20261210131229): Clear to start takes the
+-- match off, then the player is taken out.
 select tests.sign_in(:'dee');
+select public.tdc_reset_draw(:'ko');
 select public.tdc_swap_fixture_player(:'k2', 'home', null, p_apply => true, p_reason => 'Went home ill');
 select tests.sign_out();
 select is((select notes from public.tbl_fixtures where id = :'k2'), 'Player changed: Went home ill',
