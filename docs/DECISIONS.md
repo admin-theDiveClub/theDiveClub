@@ -839,3 +839,11 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* "doubles should only be selected when another shot is blocked. Not just by choice"; they are "for getting out of a problem (like where a ball cannot be cut in easily)".
 *Claude's, how:* a double is shortlisted only when no straight pot is easy: none is on (every pocket's way blocked, or no pocket takes the ball) or every one is cut thinner than **Hard cut from**, 50°, a slider in the Shot card (`P.hardCut`); then it competes with the hard cuts on its leave. Kicks unchanged (only when the cue ball's way to the ball is blocked).
 *Replaces:* 18 Nov's "doubles about twice as often" (doubles weighed against straight pots, then chosen for their leave alone).
+
+## 2026-12-10 — Payments: every payment buys credits; each club its own account
+
+*Decided by UV:* The Dive Club's PayFast account is approved. Every payment through the site buys credits at one venue, and a thing (an entry, a buy-in, an order, a sale at the bar) is paid only from that balance; when it is short, the player tops up and pays in one step, so it feels like paying for the thing itself. The shop is also the bar's till. Other clubs are paid into their own payment account, connected to the site: UV sets each one up for now (Basil's and Billiard Café have agreed), the club itself later. A club taking payments through the site pays UV a fee and carries every cost that comes with them, in a written agreement; how the fee is charged is decided during the build.
+*Why:* one record, the ledger, for every rand; refunds in credits cost nothing; UV never holds another business's money.
+*Rejected:* the buffer, every club's money into UV's PayFast account and paid out by UV (UV's first idea, dropped after Claude's advice): taking payments for another business is regulated (SARB Directive 1 of 2007, registration with PASA through a sponsoring bank), puts UV's merchant account at risk, and makes a club's unspent credits and chargebacks UV's.
+*Claude's, for UV to confirm at each stage:* everything marked so in the design, and its questions (§13).
+*So:* `docs/design/payments.md` (eight stages); `docs/design/shop.md` Stage 6 points there; `docs/STATUS.md` P4.

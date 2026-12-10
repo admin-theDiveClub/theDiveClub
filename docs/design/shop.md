@@ -35,7 +35,7 @@ Then update `docs/STATUS.md` P4 and P5 to point here.
 | 3 | **Checkout and orders** | One-page checkout, the order record, the order screen | 2 |
 | 4 | **Staff queue and hand-over** | `/staff/orders/`, scan or type a code, hand-over | 3 |
 | 5 | **Receipt emails** | Emails at each step, credits and orders | 1, 3, 4 |
-| 6 | **Gateway** (later) | Card and Instant EFT in the payment step | an approved provider account |
+| 6 | **Gateway** | **Moved to `docs/design/payments.md`** (10 Dec), its Stages 1 and 2 | PayFast approved (UV, 10 Dec) |
 
 Each stage: read this file, `CLAUDE.md`, `docs/STATUS.md`, `docs/systems/foundations.md` (credits) and `docs/ui.md`; ask the stage's open questions; plan; wait for UV's go-ahead; build; test; document (CLAUDE.md §3). Nothing from a later stage is built early.
 
@@ -112,6 +112,6 @@ One email layout (artboard 7), in the site's look, sent through Resend from an e
 - The sending address (UV wants function addresses later, e.g. orders@)
 - Which steps send an email, and whether staff get one for new orders
 
-### Stage 6 — Gateway (later)
+### Stage 6 — Gateway: moved
 
-Only once a provider account is approved (PayFast, or Yoco: hosted Checkout API with webhooks). It switches on Card / Instant EFT in the Add credits card and checkout; the payment confirmation (ITN or webhook) is checked server-side before anything is marked paid. Nothing else changes.
+**Designed in `docs/design/payments.md`** (10 Dec), with event entries, the till and other clubs' accounts: its Stage 1 (PayFast at The Dive Club) and Stage 2 (pay in one step, the shop's checkout included).

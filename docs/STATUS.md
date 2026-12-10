@@ -28,8 +28,8 @@ Last updated: **10 Dec 2026** (the table's sliders page, PC14). Before that, **9
 | T | **UV's testing walk-through** | Not started | UV walks the site as a new player from the first landing (sign-up, Google sign-in, profile, leagues, tournaments, matches) and notes what feels broken, unfinished or ugly. **Its findings decide what comes next** |
 | P1 | **First landing and polish** | — | † |
 | P2 | **Public pages** | Not built | † |
-| P3 | **Usage and policies for other clubs** | Not written | C6 (what the platform is for, what "free" covers), C7 (the director's guide), §5 (who may create leagues and tournaments), B1 (privacy, terms, Information Officer), a credits / refund policy |
-| P4 | **Payments** | **The shop first, the gateway later (UV, 24 Nov)** | † |
+| P3 | **Usage and policies for other clubs** | Not written | C6 (what the platform is for, what "free" covers), C7 (the director's guide), §5 (who may create leagues and tournaments), B1 (privacy, terms, Information Officer), a credits / refund policy, the clubs' payments agreement (`docs/design/payments.md` §9) |
+| P4 | **Payments** | **Designed 10 Dec: `docs/design/payments.md`, eight stages; Stage 1 next (PayFast at The Dive Club)** | † |
 | P5 | **Shop inventory and management** | **Needs design** | † |
 | D1 | **One profile, an environment per sport** | **Needs design (Opus, new chat).** The sport tree it hangs on (Sport > Discipline > Format) is settled: `docs/design/competitions.md` §1.1, 3 Dec | † |
 | D2 | **The social side** | **Needs design, no base design yet; the first pieces are built** (5 Nov: Follow, the feed; `docs/systems/players.md`) | UV wants specific ways for players to interact with other players. Depends on D1 |
@@ -369,7 +369,6 @@ Agreed in principle, nothing written. **After RD1** marks a competition feature 
 | **Venues on a competition's pages** (merged 3 Dec: the owning venue, a league's played-at, a fixture's own) | **After RD1**, on the one competition page. The rules are built (5 Nov); no page sets them † |
 | **Close a tournament to specific players** | **After RD1.** † |
 | **`player_facing` on `TDCMatchDef`** | † |
-| **Entry fee charging** | **Blocked** on the credit ledger's `ref_table` / `ref_id`, undecided for travelling leagues |
 | **The league on a TV, step 2** | The one TV page is built (8 Dec), so this can be designed. † |
 | **Swiss on the create page** (4rd) | Off the Format card's list for now (UV, 4 Dec: "Ignore swiss for now. I don't even know how it works"); its drawing code is kept. To explain to UV, then plan, when it comes back |
 | **A double knockout's Plate, and the grand final's join, on the live draw** (4pl) | **After RD1.** Drawn on `/sandbox/manage/create/` only (ui-list 102; `docs/design/tournament-formats.md` §3): the live draw has no Plate and draws no line from the losers' final into the grand final |
@@ -393,7 +392,7 @@ Work is blocked or will be built wrong without these.
 | Does a coordinator's rejection need a reason? | A dispute does. A rejection currently requires one in the function; confirm that is wanted |
 | What does the coordinator's approval queue screen look like? | No design yet |
 | Should an unpublished result be marked as pending in a player's own view? | Affects the match page and the match list |
-| Travelling leagues: does a league have an owning venue, or its own fee scope? | Blocks entry fee charging |
+| Travelling leagues: does a league have an owning venue, or its own fee scope? | Blocks league fees (`docs/design/payments.md` Stage 8, Q11); entry fees are designed (P4) |
 | Shot clock and extension rules the timer hardware reads | Hardware is not specified |
 | **A match started after its lineup cutoff** | † |
 | **In a league that confirms on payment, may a player confirm themselves?** | † |

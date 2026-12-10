@@ -39,7 +39,7 @@ Built from the project doc `claude/stats-todo.md` on 23 Oct 2026, with everythin
 |---|---|
 | 1 | `table_id` on `tbl_frames`. A venue's tables as rows and a fixture's tables are in the competitions design (`docs/design/competitions.md` §8); a frame's table is not |
 | 2 | Ruleset validation in the browser (Zod, versioned, `.strict()`) — belt-and-braces; the server already validates the keys |
-| 3 | Credit ledger: `ref_table` / `ref_id`, wider `entry_type`, travelling-league venue scoping |
+| 3 | ~~Credit ledger: `ref_table` / `ref_id`, wider `entry_type`, travelling-league venue scoping~~ **Designed in `docs/design/payments.md` §11 (10 Dec):** links of their own per kind, as top-ups and orders have; a travelling league's venue is its Q11 |
 | 4 | Public read policies on matches and frames, for a live follow page. *The poster solved public reading with a stored snapshot — read `docs/DECISIONS.md` before designing this* |
 | 5 | A `referee` column, or drop the setting — marked `stored: false` and deliberately not sent |
 | 6 | Team-match notifications — `notify-card` answers "team match" today, because there is no single other player to tell |
