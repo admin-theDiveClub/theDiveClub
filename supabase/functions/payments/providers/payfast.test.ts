@@ -1,13 +1,16 @@
-// PayFast's code, tested in Node: node --test supabase/functions/payments/
-// (Node 22.18 runs .ts files as they are.) The signature itself was also proved against
-// PayFast's test system: a form signed here answered a pop-up uuid (docs/systems/payments.md).
+// PayFast's code, tested in Node: npm run test:edge (tools/edge-tests loads the TypeScript).
+// The signatures here match an implementation written apart from this one (Python's quote_plus
+// and md5). PayFast's own test system has not yet accepted one: its shared test merchant refuses
+// its documented passphrase, so that proof waits for UV's own sandbox account (tools/pay-tunnel).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {
 	urlencode, md5, rand, formSignatureBase, paymentFields, formBody, onsiteUuid, urls, FIELD_ORDER,
+	noticePairs, noticeSignatureBase, noticeSignatureOk, validateBody, validateUrl, fromPayFast, cents,
 } from './payfast.ts';
+import { NOTICE, NOTICE_BASE } from './payfast.fixtures.ts';
 
 test('urlencode is PHP urlencode: + for a space, upper-case hex, ! * ( ) ~ \' encoded', () => {
 	assert.equal(urlencode('70 credits - The Dive Club'), '70+credits+-+The+Dive+Club');
@@ -85,4 +88,50 @@ test('the addresses: sandbox and live hosts', () => {
 	assert.equal(urls('sandbox').onsite, 'https://sandbox.payfast.co.za/onsite/process');
 	assert.equal(urls('live').onsite, 'https://www.payfast.co.za/onsite/process');
 	assert.equal(urls('live').process, 'https://www.payfast.co.za/eng/process');
+});
+
+
+test('a notice is signed over its fields in the order received, empty ones included, up to signature', () => {
+	const pairs = noticePairs(NOTICE);
+	assert.equal(pairs[3][1], '70 credits - The Dive Club');
+	assert.equal(noticeSignatureBase(pairs, 'stand-in pass'), NOTICE_BASE + '&passphrase=stand-in+pass');
+	assert.equal(noticeSignatureOk(pairs, 'stand-in pass'), true);
+	assert.equal(noticeSignatureOk(pairs, 'another pass'), false, 'another passphrase');
+	assert.equal(noticeSignatureOk(noticePairs(NOTICE.replace('70.00', '7.00')), 'stand-in pass'), false, 'a changed amount');
+	assert.equal(noticeSignatureOk(noticePairs(NOTICE.replace('&custom_str1=', '')), 'stand-in pass'), false, 'an empty field left out');
+	const moved = noticePairs(NOTICE);
+	[moved[0], moved[1]] = [moved[1], moved[0]];
+	assert.equal(noticeSignatureOk(moved, 'stand-in pass'), false, 'the fields in another order');
+	assert.equal(noticeSignatureOk(noticePairs(NOTICE_BASE), 'stand-in pass'), false, 'no signature');
+	// Fields after the signature are not signed (PayFast's own code stops there)
+	assert.equal(noticeSignatureOk(noticePairs(NOTICE + '&extra=1'), 'stand-in pass'), true);
+	assert.equal(noticeSignatureOk(noticePairs(NOTICE.replace(/[0-9a-f]{32}$/, (h) => h.toUpperCase())), 'stand-in pass'), true, 'hex in either case');
+});
+
+test("validate is sent the signed string without the passphrase, to the mode's host", () => {
+	assert.equal(validateBody(noticePairs(NOTICE)), NOTICE_BASE);
+	assert.equal(validateUrl('sandbox'), 'https://sandbox.payfast.co.za/eng/query/validate');
+	assert.equal(validateUrl('live'), 'https://www.payfast.co.za/eng/query/validate');
+});
+
+test("PayFast's addresses: each range's ends, and just outside them", () => {
+	for (const ip of ['197.97.145.144', '197.97.145.159', '41.74.179.192', '41.74.179.223', '102.216.36.0', '102.216.36.15',
+		'102.216.36.128', '102.216.36.143', '144.126.193.139', '::ffff:197.97.145.150', ' 41.74.179.200 ']) {
+		assert.equal(fromPayFast(ip), true, ip);
+	}
+	for (const ip of ['197.97.145.143', '197.97.145.160', '41.74.179.191', '41.74.179.224', '102.216.36.16', '102.216.36.127',
+		'102.216.36.144', '144.126.193.138', '144.126.193.140', '10.0.0.1', '127.0.0.1', '2001:db8::1', '197.97.145.300', '', null, undefined]) {
+		assert.equal(fromPayFast(ip as string), false, String(ip));
+	}
+});
+
+test("cents reads PayFast's amounts", () => {
+	assert.equal(cents('70.00'), 7000);
+	assert.equal(cents('-1.61'), -161);
+	assert.equal(cents('68.39'), 6839);
+	assert.equal(cents('70'), 7000);
+	assert.equal(cents('70.5'), 7050);
+	assert.equal(cents('0.07'), 7);
+	assert.equal(cents(' 5.00 '), 500);
+	for (const bad of ['', 'abc', '1.234', '1,00', '1e3', null, undefined]) assert.equal(cents(bad as string), null, String(bad));
 });

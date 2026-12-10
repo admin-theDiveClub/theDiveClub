@@ -3,7 +3,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { start, backTo, type StartDeps } from './core.ts';
+import { start, backTo, notice, sourceAddress, type StartDeps, type NoticeDeps } from './core.ts';
+import { NOTICE, NOTICE_BASE, NOTICE_PASSPHRASE } from './providers/payfast.fixtures.ts';
 
 const TOP_UP = '11111111-2222-4333-8444-555555555555';
 const VENUE = '66666666-7777-4888-8999-000000000000';
@@ -115,4 +116,156 @@ test('backTo: our own site only, ?topup= set once, the hash dropped', () => {
 	assert.equal(backTo('https://thediveclub.org', 'https://evil.example/', TOP_UP, false), `https://thediveclub.org/?topup=${TOP_UP}`);
 	assert.equal(backTo('https://thediveclub.org', '/\\evil.example', TOP_UP, false), `https://thediveclub.org/?topup=${TOP_UP}`);
 	assert.equal(backTo('https://thediveclub.org', `/a/?topup=old&paid=no`, TOP_UP, true), `https://thediveclub.org/a/?topup=${TOP_UP}&paid=no`);
+});
+
+// ─── PayFast's notice ───
+
+const FROM_PAYFAST = { 'cf-connecting-ip': '197.97.145.150', 'x-forwarded-for': '197.97.145.150, 10.0.0.1' };
+const EVENT = 'eeeeeeee-0000-4000-8000-000000000001';
+
+function noticeDeps(over: {
+	saved?: unknown; saveError?: boolean; account?: Record<string, unknown> | null; decided?: Record<string, unknown>;
+	validate?: [number, string] | Error; allowSandbox?: boolean; pushFails?: boolean; topUp?: Record<string, unknown> | null;
+} = {}) {
+	const calls: { fn: string; args: Record<string, unknown> }[] = [];
+	const posted: { url: string; body: string }[] = [];
+	const logged: string[] = [];
+	let pushed = 0;
+	const topUp = over.topUp === undefined ? { id: TOP_UP, credits: 70, pay_cents: 7000, status: 'waiting', online: true } : over.topUp;
+	const saved = over.saved ?? { event_id: EVENT, top_up: topUp, account_id: topUp ? ACCOUNT : null };
+	const account = over.account === undefined
+		? { id: ACCOUNT, provider: 'payfast', mode: 'live', state: 'live', merchant_id: '10000100', merchant_key: '46f0cd694581a', passphrase: NOTICE_PASSPHRASE }
+		: over.account;
+	const d: NoticeDeps = {
+		admin: { rpc: async (fn, args) => {
+			calls.push({ fn, args: args ?? {} });
+			if (fn === 'tdc_payment_notice_save') return over.saveError ? { data: null, error: { message: 'down' } } : { data: saved, error: null };
+			if (fn === 'tdc_payments_account_secret') return account ? { data: account, error: null } : { data: null, error: { message: 'gone' } };
+			if (fn === 'tdc_payment_notice_decide') return { data: over.decided ?? { outcome: 'landed', words: 'landed', push: false }, error: null };
+			throw new Error('unexpected ' + fn);
+		} },
+		fetch: (async (url: string, init: RequestInit) => {
+			posted.push({ url, body: String(init.body) });
+			if (over.validate instanceof Error) throw over.validate;
+			const [status, text] = over.validate ?? [200, 'VALID'];
+			return new Response(text, { status });
+		}) as unknown as typeof fetch,
+		allowSandbox: over.allowSandbox ?? false,
+		push: async () => { pushed += 1; if (over.pushFails) throw new Error('no VAPID keys'); },
+		log: (m) => { logged.push(m); },
+	};
+	const decidedWith = () => calls.find((c) => c.fn === 'tdc_payment_notice_decide')?.args;
+	return { d, calls, posted, logged, pushed: () => pushed, decidedWith };
+}
+const noticeFor = (body: string) => body.replace('11111111-2222-4333-8444-555555555555', TOP_UP);
+
+test('notice: saved first as it came, the four checks pass, PayFast confirms, decided, 200', async () => {
+	const { d, calls, posted, decidedWith } = noticeDeps();
+	const r = await notice(d, noticeFor(NOTICE), FROM_PAYFAST);
+	assert.equal(r.status, 200);
+	assert.deepEqual(calls.map((c) => c.fn), ['tdc_payment_notice_save', 'tdc_payments_account_secret', 'tdc_payment_notice_decide']);
+	const save = calls[0].args;
+	assert.equal(save.p_body, noticeFor(NOTICE), 'the body as it came');
+	assert.equal((save.p_fields as Record<string, string>).pf_payment_id, '1089250');
+	assert.deepEqual(save.p_source, FROM_PAYFAST);
+	assert.equal(posted[0].url, 'https://www.payfast.co.za/eng/query/validate');
+	assert.equal(posted[0].body, noticeFor(NOTICE_BASE), 'validate is sent the signed string, no passphrase');
+	assert.deepEqual(decidedWith(), { p_event_id: EVENT, p_error: null,
+		p_checks: { provider: true, sandbox: true, signature: true, merchant: true, source: true, amount: true, validate: true } });
+});
+
+test('notice: PayFast saying INVALID is a failed check, still 200', async () => {
+	const { d, decidedWith } = noticeDeps({ validate: [200, 'INVALID'] });
+	const r = await notice(d, noticeFor(NOTICE), FROM_PAYFAST);
+	assert.equal(r.status, 200);
+	assert.equal((decidedWith()!.p_checks as Record<string, unknown>).validate, false);
+});
+
+test('notice: a check failing first means PayFast is not asked', async () => {
+	for (const [what, body, source] of [
+		['a bad signature', noticeFor(NOTICE).replace(/[0-9a-f]{32}$/, '0'.repeat(32)), FROM_PAYFAST],
+		['another merchant', noticeFor(NOTICE), FROM_PAYFAST],
+		['from elsewhere', noticeFor(NOTICE), { 'x-forwarded-for': '203.0.113.9' }],
+	] as const) {
+		const over = what === 'another merchant' ? { account: { id: ACCOUNT, provider: 'payfast', mode: 'live', merchant_id: '99999', merchant_key: 'k', passphrase: NOTICE_PASSPHRASE } } : {};
+		const { d, posted, decidedWith } = noticeDeps(over);
+		const r = await notice(d, body, source as Record<string, string>);
+		assert.equal(r.status, 200, what);
+		assert.equal(posted.length, 0, what + ': PayFast not asked');
+		const checks = decidedWith()!.p_checks as Record<string, unknown>;
+		assert.equal(checks.validate, null, what);
+		assert.ok(Object.values(checks).includes(false), what);
+	}
+});
+
+test('notice: the amount must be the request\'s', async () => {
+	const { d, posted, decidedWith } = noticeDeps({ topUp: { id: TOP_UP, credits: 50, pay_cents: 5000, status: 'waiting', online: true } });
+	await notice(d, noticeFor(NOTICE), FROM_PAYFAST);
+	assert.equal((decidedWith()!.p_checks as Record<string, unknown>).amount, false);
+	assert.equal(posted.length, 0);
+});
+
+test('notice: a sandbox account\'s notice is refused unless the local settings allow it', async () => {
+	const sandbox = { id: ACCOUNT, provider: 'payfast', mode: 'sandbox', merchant_id: '10000100', merchant_key: 'k', passphrase: NOTICE_PASSPHRASE };
+	const off = noticeDeps({ account: sandbox });
+	await notice(off.d, noticeFor(NOTICE), FROM_PAYFAST);
+	assert.equal((off.decidedWith()!.p_checks as Record<string, unknown>).sandbox, false);
+	const on = noticeDeps({ account: sandbox, allowSandbox: true });
+	await notice(on.d, noticeFor(NOTICE), FROM_PAYFAST);
+	assert.equal(on.posted[0].url, 'https://sandbox.payfast.co.za/eng/query/validate');
+});
+
+test('notice: no request of ours: decided on where it came from alone', async () => {
+	const { d, calls, decidedWith } = noticeDeps({ topUp: null });
+	const r = await notice(d, NOTICE, FROM_PAYFAST);
+	assert.equal(r.status, 200);
+	assert.deepEqual(calls.map((c) => c.fn), ['tdc_payment_notice_save', 'tdc_payment_notice_decide']);
+	assert.deepEqual(decidedWith(), { p_event_id: EVENT, p_checks: { source: true }, p_error: null });
+});
+
+test('notice: our own faults answer 500, so PayFast sends it again', async () => {
+	const unsaved = noticeDeps({ saveError: true });
+	assert.equal((await notice(unsaved.d, noticeFor(NOTICE), FROM_PAYFAST)).status, 500);
+	assert.equal(unsaved.calls.length, 1, 'nothing after the failed save');
+
+	const noAccount = noticeDeps({ account: null });
+	assert.equal((await notice(noAccount.d, noticeFor(NOTICE), FROM_PAYFAST)).status, 500);
+	assert.match(String(noAccount.decidedWith()!.p_error), /payment account could not be read/);
+
+	const silent = noticeDeps({ validate: new Error('timed out') });
+	assert.equal((await notice(silent.d, noticeFor(NOTICE), FROM_PAYFAST)).status, 500);
+	assert.match(String(silent.decidedWith()!.p_error), /^PayFast's validate did not answer/);
+
+	const down = noticeDeps({ validate: [503, 'busy'] });
+	assert.equal((await notice(down.d, noticeFor(NOTICE), FROM_PAYFAST)).status, 500);
+	assert.equal(down.decidedWith()!.p_error, "PayFast's validate answered 503");
+});
+
+test('notice: the site owner\'s push is sent when the database says so; a failed push changes nothing', async () => {
+	const told = noticeDeps({ decided: { outcome: 'paid_twice', words: 'Ann paid R70 again', push: true } });
+	assert.equal((await notice(told.d, noticeFor(NOTICE), FROM_PAYFAST)).status, 200);
+	assert.equal(told.pushed(), 1);
+	assert.ok(told.logged.some((m) => m.startsWith('notice paid_twice: Ann paid R70 again')), 'and logged');
+
+	const quiet = noticeDeps();
+	await notice(quiet.d, noticeFor(NOTICE), FROM_PAYFAST);
+	assert.equal(quiet.pushed(), 0, 'a landed notice pushes nobody');
+
+	const broken = noticeDeps({ decided: { outcome: 'failed', words: 'x', push: true }, pushFails: true });
+	assert.equal((await notice(broken.d, noticeFor(NOTICE), FROM_PAYFAST)).status, 200);
+	assert.ok(broken.logged.some((m) => m.startsWith('could not send the push')));
+});
+
+test('notice: a post that is no notice is not kept', async () => {
+	const { d, calls } = noticeDeps();
+	const r = await notice(d, 'hello=world', FROM_PAYFAST);
+	assert.equal(r.status, 400);
+	assert.equal(calls.length, 0);
+});
+
+test('notice: the address it came from is the first header that gives one', () => {
+	assert.equal(sourceAddress({ 'cf-connecting-ip': '1.1.1.1', 'x-forwarded-for': '2.2.2.2' }), '1.1.1.1');
+	assert.equal(sourceAddress({ 'x-real-ip': '3.3.3.3', 'x-forwarded-for': '2.2.2.2' }), '3.3.3.3');
+	assert.equal(sourceAddress({ 'x-forwarded-for': ' 2.2.2.2 , 10.0.0.1' }), '2.2.2.2');
+	assert.equal(sourceAddress({}), null);
 });

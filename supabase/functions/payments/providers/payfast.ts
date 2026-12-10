@@ -142,3 +142,74 @@ export function pageWords(text: string): string {
 	const invalid = plain.match(/is invalid:\s*(.*?)\s*(Go Back|$)/i);
 	return (invalid ? invalid[1] : plain).slice(0, 300);
 }
+
+// ─── PayFast's notice (its ITN) ───
+// From PayFast's developer docs (read 10 Dec): PayFast POSTs a form to notify_url (m_payment_id,
+// pf_payment_id, payment_status COMPLETE or CANCELLED, amount_gross, amount_fee (negative),
+// amount_net, the payer's names and email, merchant_id, …, signature) and wants 200; without it, it
+// sends again at once, after 10 minutes, then at longer gaps (the test system sends once). Four
+// checks before anything lands:
+//   1. the signature: the fields IN THE ORDER RECEIVED, empty ones included, up to signature, each
+//      url-encoded as PHP does, then &passphrase=…, MD5 (unlike the form's, which leaves blanks out);
+//   2. it came from PayFast: its addresses (NOTICE_RANGES, as PayFast lists them);
+//   3. the amount is the request's;
+//   4. PayFast confirms it: the same string without the passphrase POSTed to /eng/query/validate
+//      answers VALID.
+
+// PayFast's addresses, as its docs list them
+export const NOTICE_RANGES = ['197.97.145.144/28', '41.74.179.192/27', '102.216.36.0/28', '102.216.36.128/28', '144.126.193.139/32'];
+
+// The notice's fields in the order they came. URLSearchParams decodes as PHP's $_POST does (+ as a
+// space), so re-encoding gives back what PayFast signed.
+export function noticePairs(body: string): [string, string][] {
+	return [...new URLSearchParams(body)];
+}
+
+// The string the notice's signature is the MD5 of (passphrase null: what validate is sent)
+export function noticeSignatureBase(pairs: [string, string][], passphrase: string | null): string {
+	const parts: string[] = [];
+	for (const [key, value] of pairs) {
+		if (key === 'signature') break;
+		parts.push(key + '=' + urlencode(value));
+	}
+	if (passphrase && passphrase.trim() !== '') parts.push('passphrase=' + urlencode(passphrase.trim()));
+	return parts.join('&');
+}
+
+export function noticeSignatureOk(pairs: [string, string][], passphrase: string): boolean {
+	const sent = pairs.find(([key]) => key === 'signature')?.[1] ?? '';
+	return /^[0-9a-f]{32}$/i.test(sent) && md5(noticeSignatureBase(pairs, passphrase)) === sent.toLowerCase();
+}
+
+// Where validate is asked, and what it is sent
+export const validateUrl = (mode: Mode) => `https://${HOST[mode]}/eng/query/validate`;
+export const validateBody = (pairs: [string, string][]) => noticeSignatureBase(pairs, null);
+
+function ipv4(address: string): number | null {
+	const m = address.trim().replace(/^::ffff:/i, '').match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+	if (!m) return null;
+	const parts = m.slice(1).map(Number);
+	if (parts.some((p) => p > 255)) return null;
+	return ((parts[0] << 24) >>> 0) + (parts[1] << 16) + (parts[2] << 8) + parts[3];
+}
+
+// Whether an address is one of PayFast's
+export function fromPayFast(address: string | null | undefined): boolean {
+	const ip = address ? ipv4(address) : null;
+	if (ip == null) return false;
+	return NOTICE_RANGES.some((range) => {
+		const [base, bits] = range.split('/');
+		const start = ipv4(base)!;
+		const size = 2 ** (32 - Number(bits));
+		return ip >= start && ip < start + size;
+	});
+}
+
+// PayFast's amount ("70.00", "-1.61") as cents; null for anything else
+export function cents(text: string | null | undefined): number | null {
+	const t = (text ?? '').trim();
+	if (!/^-?\d{1,9}(\.\d{1,2})?$/.test(t)) return null;
+	const [whole, part = ''] = t.replace('-', '').split('.');
+	const value = Number(whole) * 100 + Number((part + '00').slice(0, 2));
+	return t.startsWith('-') ? -value : value;
+}

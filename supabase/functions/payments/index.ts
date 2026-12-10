@@ -1,7 +1,9 @@
 // payments
 // Online payments (Payments Stage 1; docs/systems/payments.md). One function, its routes:
 //   POST /payments/start    a signed-in player starts paying, or tries again (core.ts, start)
-// PayFast's notice (/payments/notice) arrives in step 2's second part; Check in step 3.
+//   POST /payments/notice   PayFast's notice that a payment happened (core.ts, notice): saved,
+//                           checked, decided; no login (PayFast's server sends it)
+// Check comes in step 3.
 //
 // Deploy from the repo root:  npx supabase functions deploy payments --no-verify-jwt --use-api
 // Deployed without Supabase's login check (config.toml, verify_jwt = false) because PayFast's
@@ -16,7 +18,7 @@
 //                              test session). Unset on production: SUPABASE_URL
 
 import { createClient } from 'npm:@supabase/supabase-js@2.117.1';
-import { start } from './core.ts';
+import { start, notice, SOURCE_HEADERS } from './core.ts';
 
 const LOG = '[payments]';
 
@@ -96,12 +98,49 @@ async function startRoute(req: Request): Promise<Response> {
 	return reply(req, result.status, result.body);
 }
 
+// The site owner's push for a notice that went wrong: the database has written the notification
+// rows; notify-push sends whatever is waiting (it takes the service key as well as a login).
+async function pushWaiting(): Promise<void> {
+	const res = await fetch((env.SUPABASE_URL ?? '') + '/functions/v1/notify-push', {
+		method: 'POST',
+		headers: { Authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY, apikey: env.SUPABASE_SERVICE_ROLE_KEY ?? '' },
+		signal: AbortSignal.timeout(10000),
+	});
+	if (!res.ok) throw new Error('notify-push answered ' + res.status + ': ' + (await res.text()).slice(0, 200));
+}
+
+// A notice is a few hundred bytes; anything far bigger is not PayFast's
+const NOTICE_MAX = 16384;
+
+async function noticeRoute(req: Request): Promise<Response> {
+	const answer = (status: number, body: unknown) =>
+		new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+	if (Number(req.headers.get('Content-Length') || 0) > NOTICE_MAX) return answer(413, { error: 'TDC (Error): that is too big for a notice.' });
+	const body = await req.text();
+	if (body.length > NOTICE_MAX) return answer(413, { error: 'TDC (Error): that is too big for a notice.' });
+	// Where it came from, as the headers say, kept with it (the source check reads the first)
+	const source: Record<string, string> = {};
+	for (const name of SOURCE_HEADERS) {
+		const value = req.headers.get(name);
+		if (value) source[name] = value.slice(0, 200);
+	}
+	const result = await notice({
+		admin,
+		fetch,
+		allowSandbox: ALLOW_SANDBOX,
+		push: pushWaiting,
+		log: (message, detail) => console.error(LOG, message, detail ?? ''),
+	}, body, source);
+	return answer(result.status, result.body);
+}
+
 Deno.serve(async (req) => {
 	if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });
 	if (missingSettings.length) return reply(req, 500, { error: 'TDC (Error): the payments function is missing its settings.' });
 	const route = routeOf(req);
 	try {
 		if (route === '/start' && req.method === 'POST') return await startRoute(req);
+		if (route === '/notice' && req.method === 'POST') return await noticeRoute(req);
 		return reply(req, 404, { error: 'TDC (Error): no such payments route: ' + req.method + ' ' + route });
 	} catch (err) {
 		console.error(LOG, 'unexpected problem on ' + route, err);

@@ -877,3 +877,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Why:* an open modal dialog makes the rest of the page inert, PayFast's frame with it (proved in Chrome and WebKit with PayFast's real engine); UV's Q13 card still cannot be closed while PayFast is open.
 *Rejected:* moving PayFast's frame inside the card (Chrome loads PayFast's page twice); the card closed while PayFast is open (it would not be there when the pop-up reports back).
 *So:* `docs/systems/payments.md`, "Paying online".
+
+## 2026-12-10 — PayFast's notice: what each outcome does
+
+*Claude's, in building step 2's notice (not asked of UV):* besides the four checks, the notice must name the account's merchant ID, the account must be PayFast's, and a sandbox account is refused outside the local copy; the database checks the amount again itself. PayFast's validate is asked only once every other check passes. A post that is not a notice at all (no signature or no reference) is refused and not kept. A notice whose reference is no request of ours tells the site owner only when it came from PayFast's addresses. A CANCELLED notice, a resend of a payment already landed, and a landed payment tell nobody. The address checked is the first the headers give, `cf-connecting-ip` first; every notice keeps them all.
+*Why:* anybody can post to the notice address, so what tells UV must be worth his attention; the strong checks are the signature and PayFast's own validate, and validate is not asked for a notice that has already failed.
+*Rejected:* saving every post to the address (a flood would fill the table); pushing UV for every failed or unknown notice from anywhere.
+*So:* `docs/systems/payments.md`, "PayFast's notice". Which header carries PayFast's address on production is confirmed at the R10 payment (step 4).

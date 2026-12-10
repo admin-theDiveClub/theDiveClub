@@ -10,7 +10,9 @@
 // frame is a stand-in with Pay and Close, answering as PayFast's does. As PayFast's shared test
 // merchant gives no pop-up (its passphrase is not the one its docs give), the pop-up runs are
 // handed a stand-in uuid; the runs for PayFast's own page use what the function really answered.
-// The credits are landed straight in the local database, as PayFast's notice will land them.
+// The credits land as PayFast's notice lands them once the payments function's checks pass: the
+// notice saved and decided in the local database (the checks themselves are tested by
+// npm run test:edge; a real notice needs a test session through the tunnel).
 //
 // Needs: npx supabase start, node tools/page-check/seed.mjs, the functions served with the
 // local settings. Screenshots: private-data/page-check/pay/. Stops everything it starts.
@@ -46,6 +48,17 @@ const seed = readSeed();
 const env = localEnv();
 const psql = (sql) => execFileSync('docker', ['exec', '-i', 'supabase_db_theDiveClub', 'psql', '-U', 'postgres', '-d', 'postgres', '-At', '-v', 'ON_ERROR_STOP=1'],
 	{ input: sql, encoding: 'utf8' }).trim();
+
+// PayFast's notice for a request, as the payments function hands it to the database once its
+// checks pass (a stand-in body; a PayFast payment id of its own each time)
+let notices = 0;
+function landByNotice(topUpId) {
+	const pf = 'check-' + Date.now() + '-' + (++notices);
+	const fields = JSON.stringify({ m_payment_id: topUpId, pf_payment_id: pf, payment_status: 'COMPLETE', amount_gross: '70.00', signature: 'stand-in' });
+	const checks = '{"signature": true, "merchant": true, "source": true, "amount": true, "validate": true}';
+	return psql(`set role service_role;
+select public.tdc_payment_notice_decide(((public.tdc_payment_notice_save('payfast', 'check.mjs stand-in notice', '${fields}', '{}'))->>'event_id')::uuid, '${checks}')->>'outcome';`).split(/\r?\n/).pop();
+}
 
 async function session(who) {
 	const res = await fetch(env.url + '/auth/v1/token?grant_type=password', {
@@ -191,7 +204,7 @@ try {
 			await p.waitForTimeout(700);   // the dots drawn
 			expect(await p.evaluate(() => document.querySelector('dialog.pay-card .pay-wait').dataset.dots === 'busy'), 'its dots play while it waits');
 			await shot(p, 'b-owner-checking');
-			psql(`select private.tdc_land_top_up('${id}', 'payfast', null);`);
+			expect(landByNotice(id) === 'landed', "PayFast's notice, its checks passed, is decided: landed");
 			c = await waitFor(p, (x) => x.state === 'Paid · 70 credits added', 10000);
 			expect(c.state === 'Paid · 70 credits added' && c.title === 'Credits added', 'the notice lands it: "Paid · 70 credits added"');
 			await shot(p, 'b-owner-paid');
@@ -214,7 +227,7 @@ try {
 				await shot(p, 'c-page-cancelled');
 			} else {
 				expect(c.state && c.state.startsWith('Paid · waiting'), 'paid at PayFast: the card opens waiting for PayFast to confirm');
-				psql(`select private.tdc_land_top_up('${starts[0].body.top_up.id}', 'payfast', null);`);
+				expect(landByNotice(starts[0].body.top_up.id) === 'landed', "PayFast's notice is decided: landed");
 				const d = await waitFor(p, (x) => x.state === 'Paid · 70 credits added', 10000);
 				expect(d.state === 'Paid · 70 credits added', 'then lands');
 				await shot(p, 'c-page-paid');

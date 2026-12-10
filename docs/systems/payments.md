@@ -2,7 +2,7 @@
 
 How online payments work, as built. The design and the stages still to build are `docs/design/payments.md`; what is left is `docs/STATUS.md` P4; the why is DECISIONS (10 Dec, "Payments: every payment buys credits; each club its own account", and after). Updated in place at each stage.
 
-**Built so far: Stage 1, step 1 (10 Dec), a venue's payment accounts and their card; and step 2 up to PayFast's notice: paying online from the Add credits card, the payments edge function and the payment card.** The notice, which lands the credits, is next.
+**Built so far: Stage 1, step 1 (10 Dec), a venue's payment accounts and their card; and step 2 (10 Dec): paying online from the Add credits card, the payments edge function, the payment card and PayFast's notice, which lands the credits.** Step 2's test session with a real PayFast test payment is still to run (`tools/pay-tunnel/README.md`).
 
 ## A venue's payment accounts (migration `20261210122346_payment_connections`, test `164`)
 
@@ -42,7 +42,7 @@ A secret (CLAUDE.md §1). `tdc_set_payment_passphrase` puts it into Vault (`vaul
 
 ### Who may manage them
 
-**`private.tdc_can_manage_payments(venue)`, the one place** (CLAUDE.md §5, idea 4): the site owner (The Dive Club's owner, admin@thediveclub.org in production), for now, at every venue, since UV sets each club up himself (the design's §4). Stage 5 widens this function alone to a club's owner. It is also who sees Pay while an account is in Testing, and who will get the push when a notice fails (UV, 10 Dec: "me" is the site owner account).
+**`private.tdc_can_manage_payments(venue)`, the one place** (CLAUDE.md §5, idea 4): the site owner (The Dive Club's owner, admin@thediveclub.org in production), for now, at every venue, since UV sets each club up himself (the design's §4). Stage 5 widens it to a club's owner, and `private.tdc_payment_manager_players` with it (who is told when a notice goes wrong, as players: the same people). It is also who sees Pay while an account is in Testing, and who gets the push when a notice goes wrong ("PayFast's notice"; UV, 10 Dec: "me" is the site owner account).
 
 ### The functions
 
@@ -68,7 +68,7 @@ Checked: `tools/page-check/pages/venue.mjs`, the `venue-owner` visitor (The Dive
 
 ## Paying online (step 2; migration `20261210131153_online_top_ups`, test `165`)
 
-A player pays for credits with Card or Instant EFT through PayFast's **Onsite** pop-up, which opens over the site (UV, 10 Dec), with PayFast's own payment page as the fallback. **Built: everything up to PayFast's notice.** The notice, which lands the credits, is step 2's second part: until it is built, a payment shows "Paid · waiting for PayFast to confirm".
+A player pays for credits with Card or Instant EFT through PayFast's **Onsite** pop-up, which opens over the site (UV, 10 Dec), with PayFast's own payment page as the fallback. The card shows "Paid · waiting for PayFast to confirm" until PayFast's notice lands the credits (below, "PayFast's notice").
 
 ### The request
 
@@ -91,7 +91,8 @@ One function, its routes after its name. Deployed with `--no-verify-jwt` (`confi
 
 - **`POST /start`** (`core.ts`, `start`): a signed-in player, from the site's own pages only. As the player it calls `tdc_online_top_up_again` (with an `id`) or `tdc_start_online_top_up`, so the database's rules and words decide; then, with the service key, `tdc_payments_account_secret` for the account. It builds PayFast's form (`providers/payfast.ts`: the fields in PayFast's order, blanks left out, signed with md5 over PHP-style encoding and the passphrase last), asks PayFast's Onsite for a pop-up (10 s), and returns the request, the mode, the pop-up's `uuid` (or PayFast's refusal in its words), the engine's address and the form for PayFast's own page. **The passphrase never leaves the function.** PayFast needs an email address, so a player without one is refused in words.
 - **A sandbox account is refused unless the function's settings allow it** (`PAYMENTS_ALLOW_SANDBOX=1`, only in the local copy's gitignored `supabase/functions/.env`): the test system is for the local copy only (UV, 10 Dec). `PAYMENTS_PUBLIC_URL` is where PayFast can reach the function (the tunnel's address in a test session; production uses `SUPABASE_URL`).
-- Its pure parts are tested in Node: `npm run test:edge` (`providers/payfast.test.ts`, `core.test.ts`; `tools/edge-tests/` lets Node load the TypeScript).
+- **`POST /notice`**: PayFast's notice, saved, checked and decided (below, "PayFast's notice").
+- Its pure parts are tested in Node: `npm run test:edge` (`providers/payfast.test.ts`, `core.test.ts`, with notices in `providers/payfast.fixtures.ts`; `tools/edge-tests/` lets Node load the TypeScript).
 
 ### The payment card (`scripts/pay.js`, `TDCPay`; `stylesheets/pay.css`)
 
@@ -114,6 +115,42 @@ The Add credits card's Checkout offers **Card or Instant EFT** first when the ve
 
 **Without the pop-up** (no `uuid`, or not on https): the card posts PayFast's form to its own page, which comes back to the page it left with `?topup=<id>` (and `&paid=no` when cancelled); `pay.js` reads that on load, cleans the address and opens the card on the request.
 
+### PayFast's notice (migration `20261210135623_payment_notices`, test `168`)
+
+PayFast tells us a payment happened by posting a notice (its ITN) to **`POST /payments/notice`** (`core.ts`, `notice`), the `notify_url` every payment form carries. It comes from PayFast's server with no login. A post that is not a notice at all (no `signature` or no `m_payment_id`) is refused with 400 and not kept.
+
+1. **Saved first, as it came** (`tdc_payment_notice_save`): `tbl_payment_events` keeps the body, its fields, the addresses the request's headers gave (`cf-connecting-ip`, `x-real-ip`, `x-forwarded-for`), PayFast's payment id, status and amounts in cents, and the request and account its reference (`m_payment_id`, the top-up's id) names.
+2. **The checks**, each kept with it as true, false, or null where not asked:
+
+| Check | Passes when |
+|---|---|
+| `signature` | The MD5 of the fields **in the order received, empty ones included, up to `signature`**, PHP-encoded, then the account's passphrase, is the one sent |
+| `merchant` | The notice names the account's merchant ID |
+| `source` | It came from one of PayFast's addresses (`NOTICE_RANGES` in `providers/payfast.ts`: the first address the headers give, `cf-connecting-ip` first) |
+| `amount` | Its gross amount is the request's, to the cent (the database checks this again itself) |
+| `provider`, `sandbox` | The account is PayFast's; a sandbox account only where the local settings allow it |
+| `validate` | PayFast's `/eng/query/validate`, sent the signed string without the passphrase, answers `VALID`. Asked only once every other check passes |
+
+3. **Decided once** (`tdc_payment_notice_decide`), in one transaction with the landing:
+
+| Outcome | When | Lands | The site owner told |
+|---|---|---|---|
+| `landed` | Every check passed, COMPLETE, the request unpaid (an expired one too) | Yes, through `private.tdc_land_top_up` | No |
+| `repeat` | The same PayFast payment has landed already (PayFast sent it again) | No | No |
+| `paid_twice` | A second, different PayFast payment for a request already paid (UV, 10 Dec) | No | Yes: refund it in PayFast, or add the credits by hand |
+| `not_paid` | PayFast says CANCELLED (or anything but COMPLETE) | No | No |
+| `failed` | A check failed (the words name which), or no PayFast payment id | No | Yes |
+| `unknown` | The reference is no request of ours, or one paid at the club | No | Only when it came from PayFast's addresses |
+| `error` | Our own fault: the account could not be read, PayFast's validate did not answer | No | Yes |
+
+**Telling the site owner** (UV, 10 Dec: "me" is the site owner account): a notification each for whoever may manage the venue's payments (`private.tdc_payment_manager_players`, the same people as `private.tdc_can_manage_payments`), category `admin`, its words saying who paid what for which top-up, linking to the venue's page (its Payments card shows notices at step 3). The function then asks `notify-push` to send it, with the service key (`docs/systems/notifications.md`); a push that fails is logged and the notification stays in the tray.
+
+**What PayFast is answered:** 200 once the notice is saved and decided, whatever the outcome (a resend would be decided the same); **500 only for a fault at our end** (not saved, not decided, `error`), so PayFast sends it again, and that is saved and decided as a new notice. Every outcome but `landed`, `repeat` and `not_paid` is logged with `console.error('[payments] notice …')`.
+
+**Kept as it came:** a notice is never changed after its decision or deleted (a guard trigger; the decision is written under `tdc.payment_event_write`), for five years (the privacy policy's period for payment records). One PayFast payment lands once (a unique index among landed notices). No column names a player (the payer's name and email are in the body as PayFast sent them), so `private.tdc_merge_players` is untouched. Read and written only by the two functions, granted to the service key alone.
+
+**Tested:** test `168` (the outcomes, who is told, never changed); `npm run test:edge` (the signature against one made apart from this code, PayFast's address ranges at their ends, the order of the steps, which faults answer 500); and on 10 Dec through the local edge runtime, a notice signed with the account's passphrase posted to the function: from this laptop, `failed` on source, PayFast not asked; from PayFast's address, PayFast's real sandbox validate asked and saying no to the made-up payment, `failed` on validate; `notify-push` taking the service key. **Not yet: a real notice from PayFast** (the test session), and which header carries PayFast's address on production (each notice keeps them all).
+
 ### Testing with PayFast's test system
 
-Only on the local copy, through a temporary tunnel (UV, 10 Dec): **`tools/pay-tunnel/README.md`**. `start.mjs` puts the site and the local Supabase behind one `https://….trycloudflare.com` address (`proxy.mjs`), where `supabaseClient.js` (`TDC_TUNNEL`) talks to the local database and no service worker is registered. **`tools/pay-tunnel/check.mjs`** rehearses the payment card headless in Chrome and WebKit with PayFast's real `engine.js` and a stand-in for its payment page (PayFast's shared test merchant refuses its documented passphrase, so a real pop-up needs UV's own sandbox account).
+Only on the local copy, through a temporary tunnel (UV, 10 Dec): **`tools/pay-tunnel/README.md`**. `start.mjs` puts the site and the local Supabase behind one `https://….trycloudflare.com` address (`proxy.mjs`), where `supabaseClient.js` (`TDC_TUNNEL`) talks to the local database and no service worker is registered. **`tools/pay-tunnel/check.mjs`** rehearses the payment card headless in Chrome and WebKit with PayFast's real `engine.js` and a stand-in for its payment page (PayFast's shared test merchant refuses its documented passphrase, so a real pop-up needs UV's own sandbox account); its credits land through a notice saved and decided with its checks passed.

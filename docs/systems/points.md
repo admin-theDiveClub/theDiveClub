@@ -102,7 +102,7 @@ The full list is `DATA` in the module, which the page will show. A test checks t
 
 **Buying credits (24 Nov; migration `20261124112328_credit_top_ups`):** `me.profile.top_ups` (how many credit top-ups they have had confirmed as paid) and `me.profile.credits_bought` (the credits those brought) are in `DATA` and `fillPerson`. They will be read from `tbl_credit_top_ups`, the rows with status `paid`. Points never turn into credits (DECISIONS 6 Nov); these only count what was bought.
 
-**Payments (10 Dec; migrations `20261210122346_payment_connections`, `20261210131153_online_top_ups`):** nothing added. A venue's payment accounts are the venue's, not a player's; a top-up paid online is a top-up, counted by `top_ups` and `credits_bought` once paid, whichever way it was paid (Claude's call).
+**Payments (10 Dec; migrations `20261210122346_payment_connections`, `20261210131153_online_top_ups`, `20261210135623_payment_notices`):** nothing added. A venue's payment accounts are the venue's, not a player's, and PayFast's notices are PayFast's records of a payment; a top-up paid online is a top-up, counted by `top_ups` and `credits_bought` once paid, whichever way it was paid (Claude's call).
 
 **Discrepancies on a team card (17 Nov; migration `20261117054351_card_discrepancies`):** `me.overruled` (how many of their lag or result entries somebody else changed, a captain's signature counting as an entry) and `me.accepted` (how many changes to their entries, or their side's, they accepted with the blue tick) are in `DATA` and `fillPerson`. They will be read from `tdc_card_discrepancies`' rule over `tbl_frame_edit` and from `tbl_frame_change_accept`. No formula uses them yet, and the real read is not built.
 

@@ -108,15 +108,22 @@ Deno.serve(async (req) => {
 		const authHeader = req.headers.get('Authorization');
 		if (!authHeader) return reply(req, 401, { error: 'TDC (Error): no login token was sent.' });
 
-		const authClient = createClient(env.SUPABASE_URL!, env.SUPABASE_ANON_KEY!, {
-			global: { headers: { Authorization: authHeader } },
-		});
-		const { data: { user }, error: userError } = await authClient.auth.getUser();
-		if (userError || !user) {
-			console.error(LOG, 'Auth failed:', userError);
-			return reply(req, 401, {
-				error: 'TDC (Error): the login token was refused — ' + (userError?.message ?? 'no user on it') + '.',
+		// Our own server may ask too (Payments, 10 Dec: the payments function, when a notice goes
+		// wrong, so the site owner hears at once; docs/systems/payments.md). It has no login, so it
+		// sends the service key, which only our edge functions hold. Like a page, it can only ask
+		// for the queue to be drained.
+		const fromOurServer = authHeader === 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY;
+		if (!fromOurServer) {
+			const authClient = createClient(env.SUPABASE_URL!, env.SUPABASE_ANON_KEY!, {
+				global: { headers: { Authorization: authHeader } },
 			});
+			const { data: { user }, error: userError } = await authClient.auth.getUser();
+			if (userError || !user) {
+				console.error(LOG, 'Auth failed:', userError);
+				return reply(req, 401, {
+					error: 'TDC (Error): the login token was refused — ' + (userError?.message ?? 'no user on it') + '.',
+				});
+			}
 		}
 
 		// Signing in is the whole of the permission. The caller chooses

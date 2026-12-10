@@ -11,6 +11,9 @@
 //   3. PayFast's form is signed here and sent to Onsite for the pop-up's uuid.
 // The page gets the uuid, and the signed form for PayFast's own page should the pop-up not start.
 // The signature is no secret (every PayFast form carries one); the passphrase never leaves.
+//
+// Notice (PayFast's server, no login): saved first, checked here, decided once by the database;
+// see "PayFast's notice" below.
 
 import * as payfast from './providers/payfast.ts';
 
@@ -156,4 +159,112 @@ export async function start(deps: StartDeps, input: Record<string, unknown>, cal
 			fields,
 		},
 	};
+}
+
+// ─── PayFast's notice ───
+// Saved FIRST, as it came (tdc_payment_notice_save), then checked here, then decided once by the
+// database (tdc_payment_notice_decide), which lands the request through the one lander or says why
+// not, and tells the site owner when something is wrong (push: notify-push sends it).
+// PayFast gets 200 once the notice is saved and decided, whatever the outcome (a resend would be
+// decided the same); 500 only for a fault at our end, so that PayFast sends it again.
+
+export interface NoticeDeps {
+	admin: Db;               // the service key: the notice functions and the account's passphrase
+	fetch: typeof fetch;
+	allowSandbox: boolean;
+	push: () => Promise<void>;
+	log: (message: string, detail?: unknown) => void;
+}
+
+const VALIDATE_MS = 10000;
+
+// The address the notice came from: the first the request's headers give, in this order
+export const SOURCE_HEADERS = ['cf-connecting-ip', 'x-real-ip', 'x-forwarded-for'] as const;
+export function sourceAddress(source: Record<string, string>): string | null {
+	for (const name of SOURCE_HEADERS) {
+		const value = (source[name] ?? '').split(',')[0].trim();
+		if (value) return value;
+	}
+	return null;
+}
+
+interface Saved {
+	event_id: string;
+	top_up: { id: string; credits: number; pay_cents: number; status: string; online: boolean } | null;
+	account_id: string | null;
+}
+interface Decided { outcome: string; words: string; push: boolean }
+
+export async function notice(deps: NoticeDeps, body: string, source: Record<string, string>): Promise<Result> {
+	const pairs = payfast.noticePairs(body);
+	const fields: Record<string, string> = Object.fromEntries(pairs);
+	// Not a notice at all (anybody can post to the address): not kept
+	if (!fields.signature || !fields.m_payment_id) {
+		deps.log('refused a post to the notice address that is no PayFast notice', { length: body.length, source });
+		return { status: 400, body: { error: 'TDC (Error): that is not a PayFast notice.' } };
+	}
+
+	// 1. Saved first, as it came
+	const saved = await deps.admin.rpc('tdc_payment_notice_save', { p_provider: 'payfast', p_body: body, p_fields: fields, p_source: source });
+	if (saved.error || !saved.data) {
+		deps.log('could not save a PayFast notice; PayFast will send it again', saved.error);
+		return { status: 500, body: { error: 'TDC (Error): the notice could not be saved.' } };
+	}
+	const { event_id: eventId, top_up: topUp, account_id: accountId } = saved.data as Saved;
+	const fromPayFast = payfast.fromPayFast(sourceAddress(source));
+
+	const decide = async (checks: Record<string, boolean | null>, error: string | null): Promise<Result> => {
+		const decided = await deps.admin.rpc('tdc_payment_notice_decide', { p_event_id: eventId, p_checks: checks, p_error: error });
+		if (decided.error || !decided.data) {
+			deps.log('could not decide a saved PayFast notice; PayFast will send it again', { event: eventId, error: decided.error });
+			return { status: 500, body: { error: 'TDC (Error): the notice could not be decided.' } };
+		}
+		const d = decided.data as Decided;
+		if (!['landed', 'repeat', 'not_paid'].includes(d.outcome)) deps.log('notice ' + d.outcome + ': ' + d.words, { event: eventId });
+		if (d.push) {
+			try { await deps.push(); } catch (err) { deps.log('could not send the push for a notice (it is in the tray)', String(err)); }
+		}
+		// Our own fault: PayFast sends it again, and that is decided as a new notice
+		return error ? { status: 500, body: { error: 'TDC (Error): the notice could not be checked.' } } : { status: 200, body: { received: true } };
+	};
+
+	// No request of ours (or one paid at the club): nothing to check it against
+	if (!topUp || !accountId) return decide({ source: fromPayFast }, null);
+
+	// 2. The account, passphrase included
+	const read = await deps.admin.rpc('tdc_payments_account_secret', { p_account_id: accountId });
+	if (read.error || !read.data) {
+		deps.log('could not read the payment account for a notice', read.error);
+		return decide({}, 'the venue\'s payment account could not be read');
+	}
+	const account = read.data as Account;
+
+	// 3. The checks. PayFast's validate is asked only once the others pass.
+	const checks: Record<string, boolean | null> = {
+		provider: account.provider === 'payfast',
+		sandbox: account.mode !== 'sandbox' || deps.allowSandbox,
+		signature: !!account.passphrase && payfast.noticeSignatureOk(pairs, account.passphrase),
+		merchant: !!account.merchant_id && fields.merchant_id === account.merchant_id,
+		source: fromPayFast,
+		amount: payfast.cents(fields.amount_gross) === topUp.pay_cents,
+		validate: null,
+	};
+	if (Object.values(checks).every((v) => v !== false)) {
+		try {
+			const res = await deps.fetch(payfast.validateUrl(account.mode), {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+				body: payfast.validateBody(pairs),
+				signal: AbortSignal.timeout(VALIDATE_MS),
+			});
+			const said = (await res.text()).trim();
+			if (!res.ok) return decide(checks, `PayFast's validate answered ${res.status}`);
+			checks.validate = said === 'VALID';
+		} catch (err) {
+			return decide(checks, 'PayFast\'s validate did not answer (' + String(err).slice(0, 120) + ')');
+		}
+	}
+
+	// 4. Decided once
+	return decide(checks, null);
 }
