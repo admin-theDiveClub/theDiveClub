@@ -39,15 +39,15 @@
 const TDCPoolSim = (function () {
 	'use strict';
 
-	/* ---------- the tunables (hero.js: UV's, 2 Dec) ---------- */
+	/* ---------- the tunables (UV's: 2 Dec, then side, kgTB and tbFade on 10 Dec) ---------- */
 	// Shared by every table, so the sliders on /sandbox/table/ (UV, 10 Dec) change
 	// them while the tables play. speed: how fast the table is played, 1 as it is
 	// (sport-icons.js, poolScene, scales its time by it). tbFade: how fast the
 	// cloth takes topspin and backspin off a sliding ball, as a share of the
 	// grip's own rate (1: as the grip alone gives; UV, 10 Dec). kg: the share of
 	// side spin a cushion takes off; kgTB: of topspin and backspin (UV, 10 Dec;
-	// kg took both before, so kgTB starts at kg's value)
-	var P = { cs: 2, cg: 20, ks: 0.5, kg: 0.7, kgTB: 0.7, bb: 0.1, sw: 0.1, side: 0.85, wyKeep: 0.1, tbFade: 1, speed: 1 };
+	// kg took both before)
+	var P = { cs: 2, cg: 20, ks: 0.5, kg: 0.7, kgTB: 0.85, bb: 0.1, sw: 0.1, side: 0.3, wyKeep: 0.1, tbFade: 2.7, speed: 1 };
 
 	function create(hx0, hz0) {
 		/* ---------- table geometry (hero.js) ---------- */
