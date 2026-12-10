@@ -87,6 +87,7 @@ const TDCCard = (() => {
 		new MutationObserver(() => { if (lockedNow) lockIn(cardEls.body); }).observe(cardEls.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
 		q('.cc-icon[aria-label="Close"]').addEventListener('click', () => TDC.cardClose(cardDlg));
 		cardEls.back.addEventListener('click', () => { if (cardBack) cardBack(); });
+		cardDlg.addEventListener('click', (e) => { if (TDC.cardOff(cardDlg, e)) TDC.cardClose(cardDlg); });
 		cardEls.save.addEventListener('click', () => {
 			if (saving || !cardSave) return;   // a locked card has none (Enter in a box presses Save)
 			let kept;

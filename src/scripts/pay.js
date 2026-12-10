@@ -97,6 +97,8 @@ const TDCPay = (() => {
 			e.preventDefault();
 			e.stopImmediatePropagation();
 		});
+		// A tap off the card closes it, as on the other cards, unless it is locked (TDC.cardOff)
+		dlg.addEventListener('click', (e) => { if (TDC.cardOff(dlg, e) && !dlg.classList.contains('is-locked')) shut(); });
 		// Closed (not swapped between modal and not, under PayFast's pop-up): stop asking
 		dlg.addEventListener('close', () => { if (!dlg.open) stopWaiting(); });
 	}

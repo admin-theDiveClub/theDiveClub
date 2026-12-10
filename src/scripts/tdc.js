@@ -1103,6 +1103,14 @@ const TDC = (() => {
 	// Either way the bar presses the card's own Close (hidden, in its head), so a
 	// card that does more on closing still does; a card with none simply closes.
 	// A card that redraws itself whole (the bracket's) gets the bar back at once.
+	// A tap off the card closes it; a tap on the card's own empty space does not
+	// (UV, 10 Dec). Both reach the dialog itself, so where the tap fell decides.
+	function cardOff(dlg, e) {
+		if (e.target !== dlg) return false;
+		const r = dlg.getBoundingClientRect();
+		return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+	}
+
 	function cardGrab(dlg) {
 		const grab = document.createElement('button');
 		grab.type = 'button';
@@ -1409,5 +1417,5 @@ const TDC = (() => {
 
 	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, showSupabaseError, getSession, requireSession, signedOutLine, safeNext, getMyPlayer, canCreateCompetitions, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
 		get writes() { return writes; }, writeSince, tapped, tapPart, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, leaguePic, tournamentPic, shieldPic, teamPic, playerTeamPic, SHAPES, shaped, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
-		cardOpen, cardClose, cardTurn, cardResize };
+		cardOpen, cardOff, cardClose, cardTurn, cardResize };
 })();

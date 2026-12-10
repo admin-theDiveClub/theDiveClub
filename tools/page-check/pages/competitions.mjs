@@ -1,8 +1,8 @@
 // The one list of leagues and tournaments (docs/design/new-ui.md §6, P8), on
 // the local copy:
 //   director     runs the seed's leagues and tournaments: each a small banner
-//                under Yours, its status its outline (grey finished, else
-//                yellow; no edge bar), the venues green, its places as
+//                under Yours, its status its outline (grey finished, green
+//                running, else yellow; no edge bar), the venues green, its places as
 //                squares; a rack narrows the list to its discipline and
 //                releases on a second tap; Leagues and Tournaments; Singles
 //                and Teams; New, Active and Finished; the search. No Run buttons:
@@ -37,7 +37,7 @@ const list = (visitor) => [
 		for (const b of banners()) {
 			const name = b.querySelector('.mg-small-name').textContent.trim();
 			if (!name) return 'a banner without a name';
-			const want = b.dataset.status === 'complete' ? grey : yellow, got = getComputedStyle(b).borderTopColor;
+			const want = b.dataset.status === 'complete' ? grey : b.dataset.status === 'in_progress' ? green : yellow, got = getComputedStyle(b).borderTopColor;
 			if (got !== want) return name + ' (' + b.dataset.status + ') is outlined ' + got + ', not ' + want;
 			if (b.querySelector('.mg-small-edge').offsetWidth) return name + ' still has a bar down its edge';
 			if (!b.querySelector('.mg-small-edge .mg-sr')?.textContent.trim()) return name + ' has lost its status read out';
@@ -53,12 +53,15 @@ const list = (visitor) => [
 		if (stop('active')?.getAttribute('aria-checked') !== 'true') return 'the switch does not start on Active';
 		const statuses = () => banners().map((b) => b.dataset.status);
 		const active = banners().length;
-		if (statuses().includes('complete')) return 'Active shows a finished one';
+		const idle = statuses().filter((x) => !x === 'in_progress');
+		if (idle.length) return 'Active shows one that is not running: ' + idle.join(', ');
 		stop('finished').click(); await sleep(250);
 		if (statuses().some((x) => x !== 'complete')) return 'Finished shows one that is not: ' + statuses().join(', ');
 		stop('new').click(); await sleep(250);
 		const bad = statuses().filter((x) => !['draft', 'open', 'ready'].includes(x));
 		if (bad.length) return 'New shows one that has started: ' + bad.join(', ');
+		stop('all').click(); await sleep(250);
+		if (banners().length < active) return 'All shows fewer than Active';
 		stop('active').click(); await sleep(250);
 		return banners().length === active ? null : 'the list did not come back: ' + banners().length + ' against ' + active;`),
 	step('Leagues and Tournaments: each shows its own', `

@@ -120,6 +120,7 @@ const TDCSignIn = (() => {
 		else TDC.error(AREA, 'the QR for signing in with a phone is missing (device-login.js).');
 
 		els.close.addEventListener('click', close);
+		dlg.addEventListener('click', (e) => { if (TDC.cardOff(dlg, e)) close(); });
 		// However it closes (✕, the dim, Escape): no more codes (UV, 28 Nov), and the page hears of it.
 		dlg.addEventListener('close', () => {
 			if (deviceLogin) deviceLogin.close();

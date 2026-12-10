@@ -389,6 +389,7 @@ TDCLoader.hold((async () => {
 			else TDC.cardClose(sheetDlg);
 		});
 		close.addEventListener('click', () => TDC.cardClose(sheetDlg));
+		sheetDlg.addEventListener('click', (e) => { if (TDC.cardOff(sheetDlg, e)) TDC.cardClose(sheetDlg); });
 	}
 
 	function openSheet(cat) {
@@ -802,6 +803,7 @@ TDCLoader.hold((async () => {
 		document.body.appendChild(cartDlg);
 		cartEls = { lines, pay, wayCredits, wayClub, payNote, addCredits, collect, total, go, status };
 		close.addEventListener('click', () => TDC.cardClose(cartDlg));
+		cartDlg.addEventListener('click', (e) => { if (TDC.cardOff(cartDlg, e)) TDC.cardClose(cartDlg); });
 	}
 
 	// The cart grows or shrinks to what it now holds (UV, 25 Nov; TDC.cardResize).

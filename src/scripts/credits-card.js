@@ -274,6 +274,8 @@ const TDCCredits = (() => {
 		close.addEventListener('click', shut);
 		done.addEventListener('click', shut);
 		dlg.addEventListener('close', stopPoll);
+		// A tap off the card closes it, as Escape does (TDC.cardOff).
+		dlg.addEventListener('click', (e) => { if (TDC.cardOff(dlg, e)) shut(); });
 		back.addEventListener('click', () => showStep('amount'));
 		venueSel.addEventListener('change', () => chooseVenue(venueSel.value));
 

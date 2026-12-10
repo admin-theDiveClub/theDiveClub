@@ -38,18 +38,19 @@
 	const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 
 	// The status, as the colour of the banner's outline (UV, 10 Dec: finished
-	// grey, every other status yellow; parts.css .cl-banner.is-finished) and in
+	// grey, running green, every other status yellow; parts.css
+	// .cl-banner.is-finished, .is-running) and in
 	// words read out: a league season's are the league's own (competition.js,
 	// a season's status words)
 	const LEAGUE_SAID = { open: 'Taking entries', in_progress: 'Running', on_break: 'On break', complete: 'Finished' };
 	const DONE = ['complete'];
 	// The switch's three places (UV, 10 Dec): New, not started yet (Claude's
-	// reading: not open yet, taking entries, ready); Active, everything but the
-	// finished (UV: "active only should only hide the finished events");
-	// Finished
+	// reading: not open yet, taking entries, ready); Active, running only (UV,
+	// 10 Dec: "Active should only be running tournaments"); Finished
 	const NEW = ['draft', 'open', 'ready'];
-	const WHEN = [{ key: 'new', name: 'New', icon: 'plus' }, { key: 'active', name: 'Active', icon: 'play' }, { key: 'finished', name: 'Finished', icon: 'tick' }];
-	const inWhen = (c, key) => key === 'new' ? NEW.includes(c.status) : key === 'finished' ? DONE.includes(c.status) : !DONE.includes(c.status);
+	const RUNNING = ['in_progress'];
+	const WHEN = [{ key: 'all', name: 'All', icon: 'list' }, { key: 'new', name: 'New', icon: 'plus' }, { key: 'active', name: 'Active', icon: 'play' }, { key: 'finished', name: 'Finished', icon: 'tick' }];
+	const inWhen = (c, key) => key === 'all' ? true : key === 'new' ? NEW.includes(c.status) : key === 'finished' ? DONE.includes(c.status) : RUNNING.includes(c.status);
 	function statusSaid(c) {
 		const words = c.kind === 'league' ? LEAGUE_SAID : TDCPosterWords.STATUS;
 		if (words[c.status]) return words[c.status];
@@ -130,7 +131,7 @@
 		else if (!c.mine) me.push(ENTER[c.entry_mode] || '');
 		const mine = me.filter(Boolean).length ? node('span', 'cl-me' + (c.needs_me ? ' is-asked' : ''), me.filter(Boolean).join(' · ')) : null;
 		const b = TDCParts.smallBanner({
-			href: '/competition/?c=' + encodeURIComponent(c.id), pic, name: c.name, cls: 'cl-banner is-' + c.kind + (DONE.includes(c.status) ? ' is-finished' : ''),
+			href: '/competition/?c=' + encodeURIComponent(c.id), pic, name: c.name, cls: 'cl-banner is-' + c.kind + (DONE.includes(c.status) ? ' is-finished' : RUNNING.includes(c.status) ? ' is-running' : ''),
 			lines: [c.season && c.season !== c.name ? c.season : '', whenSaid(c), where, game, mine, places(c)],
 			said: statusSaid(c)
 		});
@@ -211,12 +212,12 @@
 		try {
 			const list = all.filter(shown);
 			// Some of yours are left out by the switch: say which place shows nothing
-			const switchSaid = { new: 'None of yours is new.', active: 'None of yours is active. Finished shows the finished ones.', finished: 'None of yours is finished yet.' };
+			const switchSaid = { all: 'None of yours to show.', new: 'None of yours is new.', active: 'None of yours is running.', finished: 'None of yours is finished yet.' };
 			fill(els.mine, els.mineCount, list.filter((c) => c.mine),
 				filtered() ? 'None of yours match that.' : all.some((c) => c.mine) ? switchSaid[when]
 					: 'You are not in a league or a tournament yet.');
 			fill(els.open, els.openCount, list.filter((c) => !c.mine),
-				filtered() || when !== 'active' ? 'Nothing open to enter matches that.' : 'Nothing is open to enter right now.');
+				filtered() ? 'Nothing open to enter matches that.' : { all: 'Nothing is open to enter right now.', new: 'Nothing is open to enter right now.', active: 'Nothing open to enter is running.', finished: 'Nothing open to enter is finished.' }[when]);
 			// What needs this person, on the message pill (new-ui.md §3.10)
 			const asked = all.filter((c) => c.needs_me);
 			if (asked.length) {
