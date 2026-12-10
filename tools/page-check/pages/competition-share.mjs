@@ -6,7 +6,8 @@
 //
 // The phone's share sheet and a computer's download are the browser's, so the
 // page is handed stand-ins before it loads (preload): at 420 a touch screen
-// whose share sheet takes files, at 1280 a mouse, the download and the copied
+// whose share sheet takes files (the message copied as well, for WhatsApp on an
+// iPhone, which drops it), at 1280 a mouse, the download and the copied
 // message caught. Either way the picture and the message are kept as JSON
 // beside the screenshots (the picture as a data: URL), to be looked at and
 // read by a QR reader afterwards. Nothing is written to the database.
@@ -21,9 +22,11 @@ const js = (body) => '(async () => { ' + H + body + ' })()';
 // The stand-ins: what the page shares or saves is kept on window.pcShared
 const preload = (seed, visitor, width) => `(() => {
 	const touch = ${width < 600};
+	let copied = null;
+	Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { copied = t; } } });
 	const keep = (file, text, how) => {
 		const r = new FileReader();
-		r.onload = () => { window.pcShared = { how, text, name: file.name, type: file.type, size: file.size, data: r.result }; };
+		r.onload = () => { window.pcShared = { how, text, copied, name: file.name, type: file.type, size: file.size, data: r.result }; };
 		r.readAsDataURL(file);
 	};
 	const mm = window.matchMedia.bind(window);
@@ -32,8 +35,6 @@ const preload = (seed, visitor, width) => `(() => {
 		navigator.canShare = (d) => !!(d && d.files);
 		navigator.share = async (d) => { keep(d.files[0], d.text, 'share'); };
 	} else {
-		let copied = null;
-		Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { copied = t; } } });
 		const click = HTMLAnchorElement.prototype.click;
 		HTMLAnchorElement.prototype.click = function () {
 			if (!this.download) return click.call(this);
@@ -61,7 +62,9 @@ const share = (name, first, link) => [
 		const img = new Image(); img.src = got.data; await img.decode();
 		if (img.naturalWidth !== 1080 || img.naturalHeight < 1920) return 'the picture is ' + img.naturalWidth + ' × ' + img.naturalHeight;
 		const said = card().querySelector('.status');
+		if (got.copied !== got.text) return 'the message was not copied: ' + JSON.stringify(got.copied);
 		if (got.how === 'download' && !/message copied/.test(said ? said.textContent : '')) return 'the card did not say the picture was saved: ' + (said ? said.textContent : '');
+		if (got.how === 'share' && !await until(() => /message is copied/.test(said ? said.textContent : ''), 3000)) return 'the card did not say the message is copied: ' + (said ? said.textContent : '');
 		return null;`), shot: true },
 	{ name: name, dump: '(() => { const s = window.pcShared; return s ? { how: s.how, name: s.name, size: s.size, text: s.text, data: s.data } : "nothing shared"; })()' }
 ];

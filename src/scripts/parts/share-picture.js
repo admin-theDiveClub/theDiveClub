@@ -32,7 +32,8 @@
 //     page's QR box; name: the file's name, before .png
 //   TDCSharePicture.give(file, text, { area, status })
 //     A touch screen shares the picture with the text (the caption in a chat
-//     app); a mouse downloads it and copies the text.
+//     app) and copies the text too, for an app that drops it; a mouse
+//     downloads the picture and copies the text.
 //
 // Load after tdc.js, dots.js, credits-card.js (the QR) and parts/common.js.
 const TDCSharePicture = (() => {
@@ -508,12 +509,25 @@ const TDCSharePicture = (() => {
 	// A touch screen shares the picture (Save to Photos, WhatsApp) with the
 	// message as its caption; a mouse downloads it and copies the message (a
 	// computer's share sheet has no plain "save"), as the scoresheet's picture.
+	// WhatsApp on Android puts the message under the picture; WhatsApp on an
+	// iPhone drops a message that comes with a picture, so the same tap copies
+	// it too, to paste as the caption. The copy starts before the share: both
+	// need the tap, and the share uses it up.
 	// A phone shares only soon after the tap: one made too late is refused, and
 	// waits for a second tap (the page keeps the file).
 	async function give(file, text, { area, status: statusEl }) {
 		const touch = matchMedia('(pointer: coarse)').matches;
 		try {
-			if (touch && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+			if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+				const copied = navigator.clipboard && navigator.clipboard.writeText
+					? navigator.clipboard.writeText(text).then(() => null, (err) => err || new Error('the copy was refused'))
+					: Promise.resolve(new Error('this browser cannot copy text'));
+				copied.then((err) => { if (!err) TDC.status(statusEl, 'The message is copied: if WhatsApp leaves it out, paste it under the picture.', 'success'); });
+				await navigator.share({ files: [file], text });
+				const err = await copied;
+				if (err) TDC.error(area, 'the picture was shared, but the message could not be copied to paste under it.', err, statusEl);
+				return;
+			}
 			if (touch && navigator.share) { await navigator.share({ text }); return; }   // a phone that shares no pictures: the message, its link in it
 			const url = URL.createObjectURL(file);
 			const a = document.createElement('a');
