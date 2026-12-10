@@ -827,3 +827,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Rejected:* the pocket sizes on a slider (they change the drawing too).
 *Also UV, 10 Dec:* a slider for top and bottom spin fade. *Claude's, how:* a share of the cloth grip's rate on topspin and backspin alone (`tbFade`, 1 as before), so the grip still slows a sliding ball as it did.
 *Also UV, 10 Dec:* the sliders in a card for what each acts on (balls, cushions, cloth, shot); a slider for topspin and backspin's fade off a cushion; a handle under the table (only) to stretch it. *Claude's:* Swerve under Balls and Speed alone under Shot; Cushion grip now takes off side spin only, the new slider topspin and backspin (both 0.7, as Cushion grip was for all three); the handle sets the table's height, the width staying the card's, and is not kept.
+
+## 2026-12-10 — The pool table plays for a line to a pocket, not a spot
+
+*Decided by UV:* the next shot is chosen for a line to a pocket for the shot after it, "rather than a specific spot for the white ball".
+*Claude's, how:* every pocket the other ball can go into counts; its line runs back from just behind the ball to the cushion, and a rehearsed shot is judged by how near the cue ball stops to the nearest line, anywhere along it, with its way to the ball clear (`lineErr`, `pool-sim.js`).
+*Replaces:* one spot 4 balls back on the line to one pocket picked beforehand (13 Nov). Doubles, chosen for position alone however hard, are still asked of UV.

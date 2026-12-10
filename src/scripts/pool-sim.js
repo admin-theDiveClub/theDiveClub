@@ -534,32 +534,44 @@ const TDCPoolSim = (function () {
 			return { obj: obj, pk: null, ax: rt.ax, az: rt.az, cut: 0.5, dOP: 8, dCG: rt.legs[rt.legs.length - 1], kick: rt };
 		}
 
-		// The next shot's line: the other ball into a pocket, and the spot on that line,
-		// SPOT_BACK behind the ball, where the cue ball is meant to stop for it
-		var SPOT_BACK = 4;
+		// The next shot's lines (UV, 10 Dec: "deciding the next shot based on a line to
+		// a pocket rather than a specific spot for the white ball"): for every pocket the
+		// other ball can go into, the line back from the ball, away from that pocket, from
+		// just behind it (LINE_ROOM, room for the cue ball) to the cushion. A shot is
+		// judged by how near the cue ball stops to the nearest of them, anywhere along it,
+		// with its way to the ball clear (lineErr). Until 10 Dec it was one spot, 4 balls
+		// back on the line to one pocket chosen beforehand
+		var LINE_ROOM = D2 + 0.5, NO_LINE = 20;
 		function lineTo(B, pk) {
 			var dx = pk.ax - B.x, dz = pk.az - B.z, d = Math.hypot(dx, dz) || 1;
 			return { pk: pk, ux: dx / d, uz: dz / d, d: d };
 		}
-		function spotOn(B, pk) {
-			var L = lineTo(B, pk);
-			for (var back = SPOT_BACK; back >= D2 + 1; back -= 0.5) {
-				var x = B.x - L.ux * back, z = B.z - L.uz * back;
-				if (Math.abs(x) < LX - 0.3 && Math.abs(z) < LZ - 0.3 && !nearMouth(x, z, 0.3)) return [x, z];
-			}
-			return null;
-		}
-		function nextLine(B) {
-			var lines = pockets.map(function (pk) {
+		function nextLines(B, skip) {
+			return pockets.map(function (pk) {
 				var L = lineTo(B, pk);
 				if (L.d < 0.5) return null;
 				if (-(L.ux * pk.ix + L.uz * pk.iz) < Math.cos(rad(pk.take))) return null;
-				if (!pathClear(B.x, B.z, pk.ax, pk.az, [cue, B, target])) return null;
-				if (!spotOn(B, pk)) return null;
-				L.score = 1 / (1 + 0.08 * L.d);
+				if (!pathClear(B.x, B.z, pk.ax, pk.az, skip)) return null;
+				// From just behind the ball, back along the line to the cushion
+				var sx = B.x - L.ux * LINE_ROOM, sz = B.z - L.uz * LINE_ROOM, wx = -L.ux, wz = -L.uz, t = Infinity;
+				if (wx > 0) t = Math.min(t, (LX - sx) / wx); else if (wx < 0) t = Math.min(t, (-LX - sx) / wx);
+				if (wz > 0) t = Math.min(t, (LZ - sz) / wz); else if (wz < 0) t = Math.min(t, (-LZ - sz) / wz);
+				if (!(t > 0)) return null;   // no room behind the ball on this line
+				L.sx = sx; L.sz = sz; L.ex = sx + wx * t; L.ez = sz + wz * t;
 				return L;
 			}).filter(Boolean);
-			return lines.length ? pick(lines, function (l) { return l.score; }) : null;
+		}
+		// How far the cue ball is from the nearest of the other ball's lines, in balls
+		function lineErr(B) {
+			var lines = nextLines(B, [cue, B]);
+			if (!lines.length || !pathClear(cue.x, cue.z, B.x, B.z, [cue, B])) return NO_LINE;
+			var best = Infinity;
+			lines.forEach(function (L) {
+				var ex = L.ex - L.sx, ez = L.ez - L.sz, l2 = ex * ex + ez * ez;
+				var t = l2 ? Math.max(0, Math.min(1, ((cue.x - L.sx) * ex + (cue.z - L.sz) * ez) / l2)) : 0;
+				best = Math.min(best, Math.hypot(cue.x - (L.sx + ex * t), cue.z - (L.sz + ez * t)));
+			});
+			return best;
 		}
 
 		function paceFor(plan, arrive) {
@@ -604,10 +616,8 @@ const TDCPoolSim = (function () {
 				res.scratch = cue.state === 'drop';
 				var oth = other ? copy[keep.balls.indexOf(other)] : null;
 				if (res.scratch) res.err = Infinity;
-				else if (next && oth && oth.state === 'play') {
-					var sp = spotOn(oth, next.pk);
-					res.err = sp ? Math.hypot(cue.x - sp[0], cue.z - sp[1]) : 20;
-				} else res.err = 5;   // nothing to play for
+				else if (next && oth && oth.state === 'play') res.err = lineErr(oth);
+				else res.err = 5;   // nothing to play for
 			} finally {
 				balls = keep.balls; cue = keep.cue; objs = keep.objs; SIM = false;
 			}
@@ -632,7 +642,7 @@ const TDCPoolSim = (function () {
 				target = on[0];
 			}
 			var other = objs.filter(function (o) { return o !== target; })[0] || null;
-			var next = other && other.state === 'play' ? nextLine(other) : null;
+			var next = !!other && other.state === 'play' && nextLines(other, [cue, other, target]).length > 0;   // a next shot to play for
 			var blocked = !pathClear(cue.x, cue.z, target.x, target.z, [cue, target]);
 			var all = potsOn(target, cue.x, cue.z).concat(doublesOn(target, cue.x, cue.z), doubles2On(target, cue.x, cue.z),
 				blocked ? kicksOn(target, cue.x, cue.z) : []);
