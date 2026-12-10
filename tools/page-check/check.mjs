@@ -7,6 +7,7 @@
 //
 //   node tools/page-check/check.mjs <page> [--as director,owner,venue-owner,staff,player,player<N>,signed-out]
 //        [--widths 420,1280] [--no-build] [--still] [--site <built site>] [--engine webkit]
+//        [--state <name>]   a state for every visitor (light: the light theme), pictures to <page>-<name>/
 //
 // <page> is a file in tools/page-check/pages/ (its header says what it covers).
 // Screenshots go to private-data/page-check/<page>/ (git ignores it), one per
@@ -58,7 +59,7 @@ import { pathToFileURL } from 'node:url';
 import { ROOT, OUT, serveSite, launchChrome, readSeed, readState, storageScript, localEnv, sleep } from './lib.mjs';
 
 const args = process.argv.slice(2);
-const name = args.find((a) => !a.startsWith('--') && !args[args.indexOf(a) - 1]?.match(/^--(as|widths|site|engine)$/));
+const name = args.find((a) => !a.startsWith('--') && !args[args.indexOf(a) - 1]?.match(/^--(as|widths|site|engine|state)$/));
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 if (!name) {
 	console.error('Usage: node tools/page-check/check.mjs <page> [--as director,player,signed-out] [--widths 420,1280] [--no-build]');
@@ -90,7 +91,7 @@ if (engine !== 'chrome' && engine !== 'webkit') {
 	console.error('--engine is chrome (the default) or webkit, not ' + engine + '.');
 	process.exit(2);
 }
-const shots = join(OUT, name + (engine === 'webkit' ? '-webkit' : ''));
+const shots = join(OUT, name + (engine === 'webkit' ? '-webkit' : '') + (opt('state', null) ? '-' + opt('state', null) : ''));
 rmSync(shots, { recursive: true, force: true });
 mkdirSync(shots, { recursive: true });
 
@@ -236,7 +237,9 @@ async function run(cdp, visitor, width, turn = 1) {
 	};
 
 	// A state: the page's browser storage set before it loads
-	if (spec.state) await send('Page.addScriptToEvaluateOnNewDocument', { source: storageScript(site.url, readState(spec.state)) });
+	// (--state on the command line: one for every visitor, the light theme for one, in place of the page file's)
+	const stateName = opt('state', null) || spec.state;
+	if (stateName) await send('Page.addScriptToEvaluateOnNewDocument', { source: storageScript(site.url, readState(stateName)) });
 	if (spec.dialogs) await send('Page.addScriptToEvaluateOnNewDocument', { source: DIALOGS });
 	// preload(seed, visitor, width): a script run before the page's own on every
 	// load, to show a state the local copy does not hold, in the browser only

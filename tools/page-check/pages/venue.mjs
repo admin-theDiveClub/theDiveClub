@@ -12,8 +12,17 @@
 //               the tables as outlines, nothing opening but Details; then the
 //               Affiliate Clubs list as small banners.
 //   signed out  the same as the player.
+//   venue-owner The Dive Club's owner, so the site owner (Payments Stage 1, 10 Dec):
+//               the Payments box after Tables with The Dive Club's account; its
+//               card with the name, merchant ID and key, the passphrase, Sandbox
+//               and Live (the local copy), and the states with Live off until
+//               Check; PayFast's public test details and a passphrase kept on
+//               Save, Testing, read back from the database; opened again, the
+//               passphrase only "Saved" with Change, nothing in its box.
+//               The director (an admin), the player and signed out: no Payments.
 // What it leaves on The Dive Club: where it is, About, Monday's hours, two or
 // more tables, a phone number. Re-run as often as wanted.
+// The venue owner's story leaves The Dive Club's account on Sandbox, in Testing.
 
 const H = `
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -36,6 +45,7 @@ const step = (name, body, extra) => Object.assign({ name, eval: '(async () => { 
 
 const manager = () => [
 	{ name: 'the venue', expect: '#venue:not([hidden]) #v-hero', shot: 'full' },
+	step('no Payments box', `return $('#v-payments-box').hidden ? null : 'the Payments box shows for somebody who does not manage payments';`),
 	step('no Settings tab', `return $('#venue-nav, #venue-nav-admin, #settings') ? 'the Settings tab is still on the page' : null;`),
 	step('seven icons, each a button', `const n = $$('#v-corner button.venue-icon').length; return n === 7 ? null : n + ' icon buttons';`),
 	step('the week strip, each day a button', `const n = $$('#v-hours button.mg-week-day').length; return n === 7 ? null : n + ' day buttons on the strip';`),
@@ -139,6 +149,7 @@ const manager = () => [
 
 const plain = (seed) => [
 	{ name: 'the venue', expect: '#venue:not([hidden]) #v-hero', shot: 'full' },
+	step('no Payments box', `return $('#v-payments-box').hidden ? null : 'the Payments box shows for somebody who does not manage payments';`),
 	step('the strip, no buttons', `
 		if ($$('#v-hours .mg-week-day[data-day]').length !== 7) return 'no week strip';
 		if ($('#v-hours button')) return 'a day is a button for somebody who does not manage the venue';
@@ -172,10 +183,60 @@ const plain = (seed) => [
 		return $$('#venue-list .mg-small.venue-card').length === 1 ? null : $$('#venue-list .mg-small.venue-card').length + ' clubs match randpark';`)
 ];
 
+// The site owner: the venue's payment accounts (parts/payments.js). PayFast's public
+// test merchant (10000100 / 46f0cd694581a, from its developer docs); the passphrase a stand-in.
+const owner = () => [
+	{ name: 'the venue', expect: '#venue:not([hidden]) #v-payments-box:not([hidden]) .mg-person-row', shot: 'full' },
+	step("Payments: The Dive Club's account", `
+		const rows = $$('#v-payments .mg-person-row');
+		if (rows.length !== 1) return rows.length + ' accounts on the page';
+		return /The Dive Club/.test(rows[0].textContent) && /Default/.test(rows[0].textContent) ? null : 'the row reads ' + rows[0].textContent;`, { shot: { of: '#v-payments-box' } }),
+	step('its card', `
+		const e0 = await opens($('#v-payments .mg-person-row'), 'The Dive Club'); if (e0) return e0;
+		await until(() => card().querySelector('.pay-account'));
+		const page = card().querySelector('.pay-account');
+		const modes = [...page.querySelectorAll('.mg-choice-row')][0];
+		if (!modes || !modes.querySelector('[data-choice=sandbox]') || !modes.querySelector('[data-choice=live]')) return 'no Sandbox and Live on the local copy';
+		const states = [...page.querySelectorAll('.mg-choice-row')][1];
+		if (!states || states.querySelectorAll('button').length !== 4) return 'no four states';
+		if (!states.querySelector('[data-choice=live]').disabled) return 'Live can be chosen before Check';
+		return page.querySelector('input[type=password]') || page.querySelector('.pay-secret') ? null : 'no passphrase on the card';`, { shot: true }),
+	step('the details kept: Sandbox, Testing', `
+		const page = card().querySelector('.pay-account');
+		const boxes = page.querySelectorAll('input[type=text]');
+		set(boxes[1], '10000100'); set(boxes[2], '46f0cd694581a');
+		const change = page.querySelector('.pay-secret button'); if (change) { change.click(); await sleep(300); }
+		set(page.querySelector('input[type=password]'), 'PageCheck-pass1');
+		const [modes, states] = page.querySelectorAll('.mg-choice-row');
+		modes.querySelector('[data-choice=sandbox]').click();
+		states.querySelector('[data-choice=testing]').click();
+		const e = await save(); if (e) return e;
+		const { data, error } = await supabaseClient.rpc('tdc_payment_accounts', { p_venue_id: new URLSearchParams(location.search).get('v') });
+		if (error) return error.message;
+		const a = data.accounts[0];
+		if (JSON.stringify(data).includes('PageCheck-pass1')) return 'the passphrase came back to the page';
+		return a.mode === 'sandbox' && a.state === 'testing' && a.passphrase_saved && a.merchant_id === '10000100' ? null : 'the database holds ' + JSON.stringify(a);`),
+	step('the page read again', `
+		const row = $('#v-payments .mg-person-row');
+		return /Testing/.test(row.textContent) && /Sandbox/.test(row.textContent) ? null : 'the row reads ' + row.textContent;`, { shot: { of: '#v-payments-box' } }),
+	step('opened again: the passphrase only Saved', `
+		const e0 = await opens($('#v-payments .mg-person-row'), 'The Dive Club'); if (e0) return e0;
+		await until(() => card().querySelector('.pay-account'));
+		const kept = card().querySelector('.pay-secret');
+		if (!kept || kept.hidden || !/Saved/.test(kept.textContent)) return 'no Saved line for the passphrase';
+		const box = card().querySelector('input[type=password]');
+		return box.value === '' && box.closest('.field').hidden ? null : 'the passphrase box shows';`, { shot: true }),
+	step('Back: the list, Add an account', `
+		card().querySelector('.mg-card-back').click(); await sleep(500);
+		if (title() !== 'Payments') return 'Back went to ' + title();
+		return card().querySelector('.pay-add') ? null : 'no Add an account';`, { shot: true }),
+	step('close', `await close(); return null;`)
+];
+
 export default {
 	db: 'local',
-	as: ['director', 'player', 'signed-out'],
-	path: (seed, visitor) => '/venues/?v=' + (visitor === 'director' ? seed.venue_id : seed.venue_plain_id),
+	as: ['director', 'venue-owner', 'player', 'signed-out'],
+	path: (seed, visitor) => '/venues/?v=' + (visitor === 'director' || visitor === 'venue-owner' ? seed.venue_id : seed.venue_plain_id),
 	ready: '!document.getElementById("venue").hidden',
-	steps: (seed, visitor) => (visitor === 'director' ? manager() : plain(seed))
+	steps: (seed, visitor) => (visitor === 'director' ? manager() : visitor === 'venue-owner' ? owner() : plain(seed))
 };

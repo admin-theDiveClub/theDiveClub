@@ -34,13 +34,17 @@
 // For everybody the banner's empty space opens Details: every fact in words.
 // Leagues, tournaments and the clubs in the list are small banners.
 // "Who runs it" is read only: nothing sets a venue's staff from the site.
+// Payments (10 Dec; Payments Stage 1, docs/systems/payments.md): the venue's
+// payment accounts as rows after Tables, only for whoever may manage them (the
+// site owner, for now; tdc_payment_accounts answers may_manage, read only signed
+// in); a tap opens the Payments card (parts/payments.js).
 //
 // A league opens its season page and a tournament its poster until it starts,
 // then its draw, as on the two lists. Both of those but the poster ask a
 // stranger to sign in.
 //
 // Needs: tdc.js, match-settings.js, ring-status.js, sport-icons.js, and the
-// shared parts: parts/common.js, card.js, time.js (parts.css).
+// shared parts: parts/common.js, card.js, time.js, payments.js (parts.css).
 
 (() => {
 	const AREA = 'Venue';
@@ -55,6 +59,7 @@
 		hoursBox: el('v-hours-box'), hours: el('v-hours'), hoursNote: el('v-hours-note'),
 		leagues: el('v-leagues'), leagueCount: el('v-league-count'),
 		tournaments: el('v-tournaments'), tournamentCount: el('v-tournament-count'),
+		paymentsBox: el('v-payments-box'), payments: el('v-payments'),
 		status: el('page-status')
 	};
 
@@ -509,6 +514,21 @@
 		renderNote(els.tablesNote, v.table_note, 'Add a line about the tables.', () => noteCard('table_note', 'Tables note', 'About the tables', 'What they are, in words, e.g. "6 x 9ft, 1 snooker".'));
 	}
 
+	// ─── Payments: the venue's payment accounts (Payments Stage 1, 10 Dec) ───
+	// Only for whoever may manage them (the site owner, for now; the database answers
+	// may_manage). A row an account, its state beside it; a tap opens the Payments card
+	// (parts/payments.js) at that account, kept on its Save and the page read again.
+	let pay = null;   // tdc_payment_accounts, as last read; null signed out
+	function renderPayments() {
+		const show = !!(pay && pay.may_manage);
+		els.paymentsBox.hidden = !show;
+		if (!show) { els.payments.replaceChildren(); return; }
+		const open = (accountId) => TDCPayments.open({ venueId: venue.id, accounts: pay.accounts, accountId, after: () => load() });
+		const rows = pay.accounts.map((a) => TDCParts.openRow(a.name, TDCPayments.said(a), () => open(a.id), 'account'));
+		if (!rows.length) rows.push(TDCParts.openRow('Add an account', 'None yet', () => open('new'), 'account'));
+		els.payments.replaceChildren(...rows);
+	}
+
 	// The taps on the banner: the picture and the names for whoever manages it;
 	// its empty space, Details, for everybody
 	const pressed = (e) => e.type === 'click' || ((e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), true));
@@ -627,13 +647,19 @@
 	async function load() {
 		if (!venueId) { await loadList(); return; }
 
-		const [venueRead, comps] = await Promise.all([
+		// The payment accounts are asked for only signed in (the database answers whether they are yours)
+		const session = await TDC.getSession(AREA);
+		const [venueRead, comps, payRead] = await Promise.all([
 			supabaseClient.rpc('tdc_venue', { p_venue_id: venueId }),
-			supabaseClient.rpc('tdc_venue_competitions', { p_venue_id: venueId })
+			supabaseClient.rpc('tdc_venue_competitions', { p_venue_id: venueId }),
+			session ? TDCPayments.read(venueId).then((data) => ({ data }), (error) => ({ error })) : Promise.resolve({ data: null })
 		]);
 		if (venueRead.error) { TDC.showSupabaseError(AREA, venueRead.error, els.status); return; }
 		if (comps.error) { TDC.showSupabaseError(AREA, comps.error, els.status); return; }
 		if (!venueRead.data) { els.nothing.hidden = false; return; }
+		// A failed read of the accounts leaves their box off and says so; the rest of the page stands
+		if (payRead.error) TDC.showSupabaseError('Payments', payRead.error, els.status);
+		pay = payRead.error ? null : payRead.data;
 
 		const v = venueRead.data;
 		const first = !shownOnce;
@@ -642,12 +668,13 @@
 		renderAbout(v);
 		renderHours(v);
 		renderTables(v);
+		renderPayments();
 		renderList(els.leagues, els.leagueCount, comps.data.leagues, leagueTile, 'No leagues listed here yet.');
 		renderList(els.tournaments, els.tournamentCount, comps.data.tournaments, tournamentTile, 'No tournaments listed here yet.');
 		els.venue.hidden = false;
 		shownOnce = true;
 		// What can be tapped, shown once to whoever manages it (in-place-editing.md §2)
-		if (first && manages) TDCParts.cueTaps([els.pic, els.names, els.aboutBox, els.hours, els.tables], 'venue');
+		if (first && manages) TDCParts.cueTaps([els.pic, els.names, els.aboutBox, els.hours, els.tables].concat(els.paymentsBox.hidden ? [] : [els.payments]), 'venue');
 	}
 	let shownOnce = false;
 	function venueNow(v) { venue = v; manages = v.i_manage === true; }

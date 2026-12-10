@@ -2423,3 +2423,11 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 :is(.tdc-card, .cc) button.mg-break.mg-mc-act:is(.is-go, .is-danger):not(:disabled):active { filter: brightness(0.88); }
 .cc.mg-card .mg-mc-table { box-sizing: border-box; margin: 0 0 var(--space-4); padding: var(--space-3); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
 .cc.mg-card .mg-mc-table .mg-mc-label { margin-top: 0; }
+
+/* ── The payment accounts card (parts/payments.js; Payments Stage 1, 10 Dec) ── */
+.pay-accounts .pay-add { margin-top: var(--space-3); }
+/* A line of its own under a part: a hint's size and grey (forms.css, .field .hint) */
+:is(.pay-accounts, .pay-account) > p.hint { margin: var(--space-2) 0 var(--space-3); font-size: 0.85rem; color: var(--text-muted); }
+.pay-secret-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 2.5rem; }
+.pay-secret-line > span { color: var(--color-primary); }
+.cc .pay-secret-line > .btn { flex: none; width: auto; }

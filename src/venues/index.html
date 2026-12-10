@@ -16,6 +16,7 @@ extraScripts:
   - /scripts/pool-table.js
   - /scripts/parts/card.js
   - /scripts/parts/time.js
+  - /scripts/parts/payments.js
   - /scripts/venue.js
 ---
 {% comment %}
@@ -97,6 +98,12 @@ extraScripts:
 			<h2 class="lj-heading">Tables</h2>
 			<div class="venue-tables" id="v-tables"></div>
 			<p class="venue-note" id="v-tables-note" hidden></p>
+		</div>
+
+		<!-- The venue's payment accounts (Payments Stage 1; parts/payments.js), only for whoever may manage them: the site owner, for now. A row an account; a tap opens the Payments card. -->
+		<div id="v-payments-box" hidden>
+			<h2 class="lj-heading">Payments</h2>
+			<div class="venue-payments" id="v-payments"></div>
 		</div>
 
 		<h2 class="lj-heading">Leagues <span class="badge" id="v-league-count" hidden></span></h2>

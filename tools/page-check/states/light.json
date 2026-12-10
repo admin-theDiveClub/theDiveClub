@@ -1,0 +1,4 @@
+{
+	"_about": "A page-check state (tools/page-check/states/): browser storage set before the page loads. The light theme (prefs.js, tdc.theme), so any page can be pictured in light: check.mjs <page> --state light. Keys starting _ are notes.",
+	"tdc.theme": "light"
+}

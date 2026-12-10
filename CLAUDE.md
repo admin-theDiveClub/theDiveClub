@@ -76,6 +76,7 @@ Business to-dos (the club itself, not the code) live on the owner board at `/sta
 | `docs/systems/dots.md` | The dots: the site's loading and feedback motion (in progress) |
 | `docs/systems/tests.md` | The local Supabase copy, how it is kept identical to production, and how to write and run tests; a page against the local copy (`tools/page-check/`) |
 | `docs/systems/competition.md` | The tournament page, `/competition/` (in progress: `docs/design/competition-page.md`) |
+| `docs/systems/payments.md` | Online payments: a venue's payment accounts (Stage 1 of `docs/design/payments.md`, in progress) |
 
 ---
 
