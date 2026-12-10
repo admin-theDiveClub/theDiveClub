@@ -353,7 +353,7 @@
    table in the status pop-up to explain to user (like the roles/permissions
    table)"): five statuses across, so narrower columns in smaller words; the
    status in force in green */
-.mg-status-table thead th { width: 2.9rem; font-size: 0.75rem; line-height: 1.2; vertical-align: bottom; }
+.mg-status-table thead th { width: 3.2rem; padding: 0 0.15rem; font-size: 0.7rem; line-height: 1.2; vertical-align: bottom; }
 .mg-status-table thead th.is-now { color: var(--color-primary); }
 .mg-status-table sup, .mg-roles-key sup { font-size: 0.7em; line-height: 0; }
 .mg-add-row { display: grid; grid-template-columns: minmax(0, auto) minmax(8rem, 1fr); gap: var(--space-4); align-items: end; }
