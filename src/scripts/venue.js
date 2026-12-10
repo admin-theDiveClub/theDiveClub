@@ -569,8 +569,7 @@
 	}
 
 	function tournamentTile(t) {
-		// Against a maximum, the confirmed: only they take a place (UV, 8 Dec)
-		const entrants = t.max_entrants != null ? t.confirmed + ' of ' + t.max_entrants + ' confirmed' : plural(t.entrants, 'entrant');
+		const entrants = t.max_entrants != null ? t.entrants + ' of ' + t.max_entrants + ' entered' : plural(t.entrants, 'entrant');
 		return TDCParts.smallBanner({
 			href: '/competition/?c=' + encodeURIComponent(t.id),   // the tournament page (UV, 5 Dec)
 			pic: trophy(), name: t.name,
