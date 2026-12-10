@@ -682,6 +682,7 @@ const TDCSportIcons = (() => {
 				looks.forEach((l) => l.trail.forEach((p) => { if (p) { p[0] *= bx; p[1] *= bz; } }));   // the trails go out with the balls
 			},
 			step(dt) {
+				dt *= TDCPoolSim.P.speed;   // the table played slower or faster (/sandbox/table/), the balls' turning with it
 				sim.tick(dt);
 				if (sim.shots !== shotsSeen) { shotsSeen = sim.shots; looks.forEach((l) => { l.trail = []; }); }   // a new shot: the old lines gone
 				sim.balls.forEach((b, i) => {

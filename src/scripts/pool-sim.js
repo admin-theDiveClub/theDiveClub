@@ -23,6 +23,9 @@
 //   sim.fade                                1 while the balls move, falling to 0
 //                                           over the wait before the next shot, as
 //                                           the hero's trails fade (trailFade)
+//   TDCPoolSim.P                            the tunables, one set read by every
+//                                           table on the page as it plays: a change
+//                                           takes at once (/sandbox/table/'s sliders)
 //
 // The units are the hero's: 1 is a ball's diameter. x is across the table, z
 // along it (the baulk end +z), y up from the cloth. A ball's state: play (on the
@@ -35,6 +38,12 @@
 // one source"), so the table's rules are changed here only.
 const TDCPoolSim = (function () {
 	'use strict';
+
+	/* ---------- the tunables (hero.js: UV's, 2 Dec) ---------- */
+	// Shared by every table, so the sliders on /sandbox/table/ (UV, 10 Dec) change
+	// them while the tables play. speed: how fast the table is played, 1 as it is
+	// (sport-icons.js, poolScene, scales its time by it)
+	var P = { cs: 2, cg: 20, ks: 0.5, kg: 0.7, bb: 0.1, sw: 0.1, side: 0.85, wyKeep: 0.1, speed: 1 };
 
 	function create(hx0, hz0) {
 		/* ---------- table geometry (hero.js) ---------- */
@@ -105,8 +114,6 @@ const TDCPoolSim = (function () {
 		}
 		setTable(hx0, hz0);
 
-		/* ---------- the tunables (hero.js: UV's, 2 Dec) ---------- */
-		var P = { cs: 2, cg: 20, ks: 0.5, kg: 0.7, bb: 0.1, sw: 0.1, side: 0.85, wyKeep: 0.1 };
 		var MISS = 0;   // the share of shots meant to miss: none (UV, 14 Nov)
 
 		/* ---------- the balls ---------- */
@@ -746,5 +753,5 @@ const TDCPoolSim = (function () {
 		};
 	}
 
-	return { create: create };
+	return { create: create, P: P };
 })();

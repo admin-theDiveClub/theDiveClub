@@ -1,0 +1,32 @@
+---
+layout: layout.html
+title: Table
+description: "The site's pool table with sliders for its physics. A scratch page, not part of the product."
+extraStyles:
+  - /stylesheets/sport-icons.css
+  - /stylesheets/pool-table.css
+  - /stylesheets/sandbox.css
+extraScripts:
+  - /scripts/pool-sim.js
+  - /scripts/sport-icons.js
+  - /scripts/pool-table.js
+  - /scripts/sandbox-table.js
+---
+{% comment %}
+	The table's sliders (UV, 10 Dec: "Bring back a sliders page. Only the table
+	above with table markings. Table should stretch to fill width available.
+	small sliders below with min and max values for customization. Neat,
+	compact and in the new UI style. Hover on a slider area to see hint of what
+	it will do. No shot explanations needed"): the site's table (pool-table.js,
+	the one every page plays), lying across the card, and under it a slider for
+	each of its tunables (TDCPoolSim.P), changed while it plays. Nothing is
+	kept: a reload brings back pool-sim.js's values, and values UV likes are
+	written into pool-sim.js for every table. Not linked from the nav.
+{% endcomment %}
+
+<div class="tdc-card wide sandbox table-tune">
+	<h1 class="visually-hidden">Table</h1>
+	<div class="status" id="hero-status" role="status"></div>
+	<div class="hero-stage ts-stage" id="hero-stage" aria-hidden="true"></div>
+	<div class="ts-grid" id="ts-grid"></div>
+</div>
