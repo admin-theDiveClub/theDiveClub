@@ -1008,7 +1008,8 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 
 /* ── The table's sliders (/sandbox/table/; UV, 10 Dec) ──
    The site's table lying across the card (pool-table.js fills the stage), and
-   under it a slider a setting (scripts/sandbox-table.js): its name and value,
+   under it a slider a setting (scripts/sandbox-table.js), in a card for what it
+   acts on (balls, cushions, cloth, shot; the new UI's outlined card): its name and value,
    a sunken groove filled green to a green handle (the Add credits card's
    groove), its min and max under the ends, and its hint in a raised bubble
    over it on hover, or while a finger holds it. */
@@ -1016,15 +1017,63 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	position: relative;
 	width: 100%;
 	aspect-ratio: 1.75;
-	margin-bottom: var(--space-4);
 }
+/* The handle under the table: a short grip bar, dragged up or down for the
+   table's height (UV, 10 Dec) */
+.ts-handle {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	height: 1.5rem;
+	margin: 0 auto var(--space-3);
+	width: 5rem;
+	border-radius: var(--radius-sm);
+	cursor: ns-resize;
+	touch-action: none;
+}
+.ts-handle::before {
+	content: '';
+	width: 2.5rem;
+	height: 5px;
+	border-radius: var(--radius-sm);
+	background: var(--text-muted);
+	transition: background 0.15s ease, width 0.15s ease;
+}
+.ts-handle:hover::before,
+.ts-handle.is-dragging::before { width: 3rem; background: var(--color-primary); }
+.ts-handle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+/* The cards: one a row on a phone, two from 40rem */
 .ts-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-3);
+	align-items: start;
+}
+@media (min-width: 40rem) {
+	.ts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.ts-card {
+	box-sizing: border-box;
+	min-width: 0;
+	padding: var(--space-3);
+	border: 1px solid var(--text-muted);
+	border-radius: var(--radius-md);
+}
+.table-tune .ts-card .ts-card-name {
+	margin: 0 0 var(--space-2);
+	padding: 0;
+	line-height: 1.3;
+	color: var(--text-muted);
+	font-size: 0.8rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+/* A card's sliders, two a row */
+.ts-sliders {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: var(--space-3) var(--space-4);
-}
-@media (min-width: 40rem) {
-	.ts-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .ts-cell { position: relative; min-width: 0; }
 .ts-head {
@@ -1095,7 +1144,8 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 .ts-range:active::-webkit-slider-thumb { cursor: grabbing; }
 .ts-range:active::-moz-range-thumb { cursor: grabbing; }
 .ts-range:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: var(--radius-sm); }
-/* The hint, over the slider: it covers the whole slider above it (as tall as a
+/* The hint, over the slider, outlined as the cards are so it reads as lying on
+   top wherever it reaches: it covers the whole slider above it (as tall as a
    slider and the gap between rows), so none of that one's words show round it */
 .ts-hint {
 	position: absolute;
@@ -1110,6 +1160,7 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	padding: var(--space-1) var(--space-2);
 	border-radius: var(--radius-sm);
 	background: var(--bg-base);
+	border: 1px solid var(--text-muted);
 	box-shadow: var(--nm-raised-small);
 	color: var(--text-primary);
 	font-size: 0.75rem;

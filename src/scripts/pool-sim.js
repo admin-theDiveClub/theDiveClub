@@ -42,8 +42,12 @@ const TDCPoolSim = (function () {
 	/* ---------- the tunables (hero.js: UV's, 2 Dec) ---------- */
 	// Shared by every table, so the sliders on /sandbox/table/ (UV, 10 Dec) change
 	// them while the tables play. speed: how fast the table is played, 1 as it is
-	// (sport-icons.js, poolScene, scales its time by it)
-	var P = { cs: 2, cg: 20, ks: 0.5, kg: 0.7, bb: 0.1, sw: 0.1, side: 0.85, wyKeep: 0.1, speed: 1 };
+	// (sport-icons.js, poolScene, scales its time by it). tbFade: how fast the
+	// cloth takes topspin and backspin off a sliding ball, as a share of the
+	// grip's own rate (1: as the grip alone gives; UV, 10 Dec). kg: the share of
+	// side spin a cushion takes off; kgTB: of topspin and backspin (UV, 10 Dec;
+	// kg took both before, so kgTB starts at kg's value)
+	var P = { cs: 2, cg: 20, ks: 0.5, kg: 0.7, kgTB: 0.7, bb: 0.1, sw: 0.1, side: 0.85, wyKeep: 0.1, tbFade: 1, speed: 1 };
 
 	function create(hx0, hz0) {
 		/* ---------- table geometry (hero.js) ---------- */
@@ -169,7 +173,7 @@ const TDCPoolSim = (function () {
 			vt -= P.side * keep * R * b.wy;
 			b.vx = vn * nx + vt * tx; b.vz = vn * nz + vt * tz;
 			b.wy *= keep;
-			b.sx *= keep; b.sz *= keep;
+			b.sx *= 1 - P.kgTB; b.sz *= 1 - P.kgTB;
 		}
 
 		function jaw(b, j) {
@@ -206,7 +210,7 @@ const TDCPoolSim = (function () {
 					if (un > 0.02) {
 						var nx = ux / un, nz = uz / un, a = P.cg;
 						b.vx -= a * nx * dt; b.vz -= a * nz * dt;
-						b.sx -= 2.5 * a * nx * dt; b.sz -= 2.5 * a * nz * dt;
+						b.sx -= 2.5 * a * P.tbFade * nx * dt; b.sz -= 2.5 * a * P.tbFade * nz * dt;
 						if ((b.vx + b.sx) * nx + (b.vz + b.sz) * nz < 0) { b.sx = -b.vx; b.sz = -b.vz; }
 					} else {
 						sp = Math.hypot(b.vx, b.vz);

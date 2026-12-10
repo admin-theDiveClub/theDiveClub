@@ -31,14 +31,25 @@ export default {
 			if (!dot || getComputedStyle(dot).display === 'none') return 'no markings on the cloth';
 			return null;
 		`), shot: true },
-		{ name: 'nine sliders, each with its min and max', eval: js(`
+		{ name: 'eleven sliders, each with its min and max', eval: js(`
 			const cells = $$('.ts-cell');
-			if (cells.length !== 9) return cells.length + ' sliders';
+			if (cells.length !== 11) return cells.length + ' sliders';
 			for (const c of cells) {
 				const r = c.querySelector('input[type=range]'), ends = c.querySelectorAll('.ts-ends span');
 				if (!r || ends.length !== 2) return 'a slider without its groove or ends';
 				if (Number(ends[0].textContent) !== Number(r.min) || Number(ends[1].textContent) !== Number(r.max)) return c.querySelector('.ts-label').textContent + ': its ends read ' + ends[0].textContent + ' and ' + ends[1].textContent;
 				if (r.getBoundingClientRect().height < 10) return 'a slider has no height';
+			}
+			return null;
+		`) },
+		{ name: 'four cards, each slider in the card for what it acts on', eval: js(`
+			const want = { Balls: ['bb', 'sw'], Cushions: ['ks', 'kg', 'kgTB', 'side'], Cloth: ['cs', 'cg', 'tbFade', 'wyKeep'], Shot: ['speed'] };
+			const cards = $$('.ts-card');
+			const names = cards.map((c) => c.querySelector('.ts-card-name').textContent);
+			if (names.join() !== 'Balls,Cushions,Cloth,Shot') return 'the cards are ' + names.join();
+			for (const c of cards) {
+				const name = c.querySelector('.ts-card-name').textContent, got = [...c.querySelectorAll('.ts-range')].map((r) => r.id.slice(3));
+				if (got.join() !== want[name].join()) return name + ' holds ' + got.join();
 			}
 			return null;
 		`) },
@@ -70,6 +81,24 @@ export default {
 			await sleep(300);
 			return getComputedStyle(hint).visibility === 'hidden' ? null : 'the hint stays';
 		`) },
+		{ name: 'the handle under the table makes it taller, then upright', eval: js(`
+			const st = $('#hero-stage'), h = $('#ts-handle');
+			const r = h.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, w = st.clientWidth;
+			const send = (type, dy) => h.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: y + dy, button: 0 }));
+			try { send('pointerdown', 0); } catch (e) {}
+			send('pointermove', w);
+			send('pointerup', w);
+			await sleep(600);
+			if (st.clientHeight <= st.clientWidth) return 'the stage is still ' + st.clientHeight + 'px tall';
+			if (st.heroBed.land) return 'the table did not stand up';
+			h.focus();
+			for (let i = 0; i < 200; i++) h.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+			await sleep(600);
+			if (st.clientHeight !== 120) return 'the arrow keys took it to ' + st.clientHeight + 'px, not the least, 120';
+			if (!st.heroBed.land) return 'the low table is not lying';
+			return null;
+		`), shot: true },
+		{ name: 'back to its size', eval: js(`const st = $('#hero-stage'); st.style.height = ''; st.style.aspectRatio = ''; await sleep(600); return null;`) },
 		{ name: 'the light theme', eval: js(`document.documentElement.dataset.theme = 'light'; await sleep(600); return null;`), shot: true },
 		{ name: 'a hint in the light theme', eval: js(`
 			const r = $('#ts-sw');

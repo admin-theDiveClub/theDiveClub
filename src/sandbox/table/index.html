@@ -19,7 +19,8 @@ extraScripts:
 	compact and in the new UI style. Hover on a slider area to see hint of what
 	it will do. No shot explanations needed"): the site's table (pool-table.js,
 	the one every page plays), lying across the card, and under it a slider for
-	each of its tunables (TDCPoolSim.P), changed while it plays. Nothing is
+	each of its tunables (TDCPoolSim.P), changed while it plays, in a card for
+	what it acts on; a handle under the table sets its height. Nothing is
 	kept: a reload brings back pool-sim.js's values, and values UV likes are
 	written into pool-sim.js for every table. Not linked from the nav.
 {% endcomment %}
@@ -28,5 +29,6 @@ extraScripts:
 	<h1 class="visually-hidden">Table</h1>
 	<div class="status" id="hero-status" role="status"></div>
 	<div class="hero-stage ts-stage" id="hero-stage" aria-hidden="true"></div>
+	<div class="ts-handle" id="ts-handle" role="separator" aria-orientation="horizontal" aria-label="Table height: drag, or the arrow keys" tabindex="0"></div>
 	<div class="ts-grid" id="ts-grid"></div>
 </div>
