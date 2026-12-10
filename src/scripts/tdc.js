@@ -1215,6 +1215,34 @@ const TDC = (() => {
 	// above the card's top edge, or, with no room there, just under the nav. A
 	// part already in sight above the card is left where it is (Claude's), and a
 	// card opened more than 4s after any tap (not opened by it) moves nothing.
+	// The keyboard on a phone (UV, 10 Dec: "On mobile, the pop-up card headers
+	// are being cut off at the top"). A card is placed in the window
+	// (position: fixed), and the keyboard does not shrink the window: it covers
+	// the window's foot, and iOS slides what is shown down the page to keep the
+	// field being typed in above it, taking the card's top, its title, off the
+	// screen. So while part of the window is out of sight (the visual viewport
+	// smaller than the window, or moved down it), the card's room is only the
+	// part in sight: --vv-top and --vv-bottom on <html>, read by .cc
+	// (credits-card.css), and .has-keyboard while something covers the foot.
+	// Not while zoomed in with two fingers: what is out of sight then is the
+	// zoom's. Without a keyboard both are 0 and nothing moves.
+	(function keepCardsInSight() {
+		const vv = window.visualViewport;
+		if (!vv) return;
+		const root = document.documentElement;
+		const set = () => {
+			const zoomed = vv.scale > 1.01;
+			const px = (n) => (zoomed || n < 2 ? 0 : Math.round(n));   // a pixel or so of rounding is nothing
+			const top = px(vv.offsetTop);
+			const bottom = px(window.innerHeight - vv.offsetTop - vv.height);
+			root.style.setProperty('--vv-top', top + 'px');
+			root.style.setProperty('--vv-bottom', bottom + 'px');
+			root.classList.toggle('has-keyboard', bottom > 100);   // a keyboard is over 200px; a toolbar settling is not one
+		};
+		vv.addEventListener('resize', set);
+		vv.addEventListener('scroll', set);
+		set();
+	})();
 	let cardFrom = null;   // { el, at }
 	document.addEventListener('click', (e) => {
 		const t = e.target instanceof Element ? e.target : null;

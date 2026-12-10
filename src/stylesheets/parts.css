@@ -355,6 +355,17 @@
    status in force in green */
 .mg-status-table thead th { width: 3.2rem; padding: 0 0.15rem; font-size: 0.7rem; line-height: 1.2; vertical-align: bottom; }
 .mg-status-table thead th.is-now { color: var(--color-primary); }
+/* The table picks the status (UV, 10 Dec: "Table replaces buttons"): a
+   column takes a tap anywhere in it; the chosen one a green line round it,
+   as a chosen choice button's (drawn on each cell, open where they meet) */
+.mg-status-table [data-col] { position: relative; cursor: pointer; }
+.mg-status-table [data-col].is-picked::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--color-primary); border-block-width: 0; pointer-events: none; }
+.mg-status-table thead [data-col].is-picked::after { border-top-width: 2px; border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.mg-status-table tbody tr:last-child [data-col].is-picked::after { border-bottom-width: 2px; border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+.mg-status-table thead [data-col]:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.mg-status-auto, .mg-status-cancel { margin-bottom: 0; }
+.mg-status-cancel { margin-top: var(--space-3); }
+.mg-status-now { margin: var(--space-1) 0 0; }
 .mg-status-table sup, .mg-roles-key sup { font-size: 0.7em; line-height: 0; }
 .mg-add-row { display: grid; grid-template-columns: minmax(0, auto) minmax(8rem, 1fr); gap: var(--space-4); align-items: end; }
 .cc.mg-card .mg-add-go { margin-top: var(--space-3); }

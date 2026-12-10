@@ -13,9 +13,13 @@
 	   stops, scrolled to its end, the home bar's room above the screen's foot
 	   (--safe-bottom, variables.css), in Safari as in the installed app; the
 	   card itself still reaches the foot, so content shows right down to it
-	   while it scrolls. */
-	top: var(--nav-total);
-	--cc-room: calc(min(100dvh, 100%) - var(--nav-total));   /* the screen as the card is placed in it, whichever way the browser measures it */
+	   while it scrolls. While a phone's keyboard is up the room is only the
+	   part of the window in sight (UV, 10 Dec: the cards' titles were cut off
+	   at the top): --vv-top and --vv-bottom, set by tdc.js (keepCardsInSight),
+	   0 without a keyboard. */
+	top: calc(var(--nav-total) + var(--vv-top, 0px));
+	bottom: var(--vv-bottom, 0px);
+	--cc-room: calc(min(100dvh, 100%) - var(--nav-total) - var(--vv-top, 0px) - var(--vv-bottom, 0px));   /* the screen as the card is placed in it, whichever way the browser measures it */
 	max-height: var(--cc-room);
 	margin: auto auto 0;
 	padding: var(--cc-pad-top) var(--space-5) var(--space-5);
@@ -43,6 +47,8 @@
 	overscroll-behavior: contain;
 }
 .cc::backdrop { background: var(--scrim); }
+/* The keyboard covers the home bar, so no room is kept for it */
+.has-keyboard .cc { padding-bottom: var(--space-5); }
 /* The bar is always in sight (UV, 8 Dec: it was the first thing in the card
    and scrolled away with the rest): it stays at the card's top (.cc-grab,
    sticky), on a strip of the card's own ground from the card's top edge down

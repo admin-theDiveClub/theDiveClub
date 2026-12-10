@@ -408,7 +408,10 @@
 	// only while Running (private.tdc_tournament_lets_score), players put
 	// themselves down only while Open (tdc_enter_tournament), and Start is
 	// offered from Ready on (runCard). The status in force is its column's
-	// heading in green (Claude's).
+	// heading in green (Claude's). It is also how a status is chosen (UV, 10
+	// Dec: "The table should be used to select a status rather than buttons
+	// and the table"): a tap on a column's heading or any of its cells
+	// (data-col), the chosen column a green line round it (statusCard).
 	const STATUS_COLS = [['draft', 'Not open'], ['open', 'Open'], ['ready', 'Ready'], ['in_progress', 'Running'], ['complete', 'Finished']];
 	const STATUS_POWERS = [
 		['Players put themselves down', 0, 1, 0, 0, 0],
@@ -420,10 +423,11 @@
 		['Players, referees and scorers enter scores', 0, 0, 0, 1, 0]
 	];
 	const statusTable = (now) => '<table class="mg-roles mg-status-table"><thead><tr><td></td>' +
-		STATUS_COLS.map(([k, w]) => '<th scope="col"' + (k === now ? ' class="is-now"' : '') + '>' + w + '</th>').join('') + '</tr></thead><tbody>' +
-		STATUS_POWERS.map(([what, ...can]) => '<tr><th scope="row">' + what + '</th>' + can.map((c) => '<td>' + DOT[c ? 2 : 0] + '</td>').join('') + '</tr>').join('') +
-		'</tbody></table><p class="hint mg-roles-key"><sup>1</sup> Until the draw is filled. <sup>2</sup> Until the first round is started; after that only Clear to start, on Run the draw, puts the draw back as it was.</p>' +
-		'<p class="hint mg-roles-key">Automatic moves it on by itself: Ready to start once the draw is filled, Running once a round is started, Finished once the final is published. A status you choose stays until you choose Automatic again. Cancelled is as Finished.</p>';
+		STATUS_COLS.map(([k, w]) => '<th scope="col" data-col="' + k + '" role="button" tabindex="0" aria-pressed="false"' + (k === now ? ' class="is-now"' : '') + '>' + w + '</th>').join('') + '</tr></thead><tbody>' +
+		STATUS_POWERS.map(([what, ...can]) => '<tr><th scope="row">' + what + '</th>' + can.map((c, i) => '<td data-col="' + STATUS_COLS[i][0] + '">' + DOT[c ? 2 : 0] + '</td>').join('') + '</tr>').join('') +
+		'</tbody></table>';
+	const STATUS_NOTES = '<p class="hint mg-roles-key"><sup>1</sup> Until the draw is filled. <sup>2</sup> Until the first round is started; after that only Clear to start, on Run the draw, puts the draw back as it was.</p>' +
+		'<p class="hint mg-roles-key">Automatic moves it on by itself: Ready to start once the draw is filled, Running once a round is started, Finished once the final is published. A status you tap stays until Automatic is on again.</p>';
 	const face = TDCParts.face;   // a person's picture, else their initials (parts/common.js)
 	// The banner's labels, shown while a part is empty, and the titles of the parts'
 	// cards (UV, 4 Dec: "The text we put on the labels on the sandbox page should
@@ -1282,29 +1286,33 @@
 	function statusCard() {
 		if (LEAGUE) { leagueStatusCard(); return; }
 		let picked = STATUS_WORDS[event.status] ? event.status : 'auto';
-		const body = div('<div class="mg-statuses"></div>');
-		const box = body.firstChild;
-		const choice = (key, words, sub) => {
-			const b = document.createElement('button');
-			b.type = 'button';
-			b.className = 'mg-size mg-status-pick';
-			b.dataset.status = key;
-			b.dataset.noDots = '';   // a choice waits on nothing
-			b.textContent = words;
-			if (sub) { const s = document.createElement('span'); s.className = 'mg-status-sub'; s.textContent = sub; b.append(s); }
-			b.addEventListener('click', () => { picked = key; mark(); });
-			return b;
+		let beforeCancel = picked === 'cancelled' ? 'auto' : picked;
+		// The table picks the status (UV, 10 Dec: "Table replaces buttons"): a
+		// tap on a column sets it by hand. Automatic and Cancelled have no
+		// column, so each is the site's switch, above and below it (Claude's);
+		// a tap on a column turns both off, either switch on leaves no column
+		// chosen. Kept on the card's Save, as before
+		const body = div('<div class="field field-beside mg-status-auto"><label for="mg-status-auto">Automatic</label><input type="checkbox" id="mg-status-auto"></div>' +
+			'<p class="hint mg-status-now"></p>' + statusTable(statusNow()) +
+			'<div class="field field-beside mg-status-cancel"><label for="mg-status-cancel">Cancelled</label><input type="checkbox" id="mg-status-cancel"></div>' +
+			'<p class="hint mg-status-now">Locked as it is, as Finished.</p>' + STATUS_NOTES);
+		body.querySelector('.mg-status-now').textContent = 'Now: ' + STATUS_WORDS[workedOut()] + '. Or tap a status in the table to set it yourself.';
+		const auto = body.querySelector('#mg-status-auto'), cancel = body.querySelector('#mg-status-cancel');
+		const table = body.querySelector('.mg-status-table');
+		const mark = () => {
+			auto.checked = picked === 'auto';
+			cancel.checked = picked === 'cancelled';
+			table.querySelectorAll('[data-col]').forEach((c) => c.classList.toggle('is-picked', c.dataset.col === picked));
+			table.querySelectorAll('thead [data-col]').forEach((h) => h.setAttribute('aria-pressed', h.dataset.col === picked ? 'true' : 'false'));
 		};
-		box.append(choice('auto', 'Automatic', 'Now: ' + STATUS_WORDS[workedOut()]), ...Object.entries(STATUS_WORDS).map(([k, w]) => choice(k, w)));
-		const mark = () => box.querySelectorAll('button').forEach((b) => {
-			const on = b.dataset.status === picked;
-			b.classList.toggle('is-on', on);
-			b.setAttribute('aria-pressed', on ? 'true' : 'false');
-		});
+		const pick = (key) => { picked = key; mark(); };
+		table.addEventListener('click', (e) => { const c = e.target.closest('[data-col]'); if (c) pick(c.dataset.col); });
+		table.addEventListener('keydown', (e) => { const c = e.target.closest('thead [data-col]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(c.dataset.col); } });
+		// Automatic off: the status in force now, held by hand
+		auto.addEventListener('change', () => pick(auto.checked ? 'auto' : statusNow()));
+		// Cancelled off: back to what was chosen before it
+		cancel.addEventListener('change', () => { if (cancel.checked) { beforeCancel = picked; pick('cancelled'); } else pick(beforeCancel === 'cancelled' ? 'auto' : beforeCancel); });
 		mark();
-		// What each status lets happen (UV, 10 Dec), the status in force marked
-		const table = div(statusTable(statusNow()));
-		body.append(...table.childNodes);
 		// Finished locks every card but this one, the way out, for whoever runs
 		// it (UV, 10 Dec: "everything locked as is. Director can change status
 		// at any time manually")
