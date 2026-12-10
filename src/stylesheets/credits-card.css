@@ -352,6 +352,15 @@
 .cc-way.is-on { border-color: var(--color-primary); }
 .cc-way.is-on svg { color: var(--color-primary); }
 .cc-way:not(.is-off):active { background: var(--btn-press); }
+/* The ways are buttons, chosen as radio buttons (Payments Stage 1, 10 Dec; credits-card.js,
+   drawWays): a button's own look taken off; the tick only on the chosen one */
+.cc button.cc-way { width: 100%; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cc button.cc-way.is-off { color: var(--text-muted); cursor: default; }
+.cc button.cc-way:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.cc-way .cc-way-tick { visibility: hidden; }
+.cc-way.is-on .cc-way-tick { visibility: visible; }
+.cc-way small { color: var(--text-muted); font-size: 0.75rem; }
+.cc-way small:empty { display: none; }
 .cc-pay-go { margin-top: var(--space-3); }
 
 /* ─── 3. The code ─── */

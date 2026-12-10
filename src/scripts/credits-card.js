@@ -2,8 +2,11 @@
 // One card over whatever page you are on, never leaving it, in three steps:
 //   1. Amount: a typed number and a slider kept in step, discount ticks lit as
 //      they are passed (none while the owner has set none), the price in rand.
-//   2. Checkout: the order, who it is for, the ways to pay. Card and Instant EFT
-//      say Coming soon; Pay at the club is the one that works (DECISIONS 24 Nov).
+//   2. Checkout: the order, who it is for, the ways to pay. Card or Instant EFT
+//      (PayFast) where the venue's payment account takes payments from you
+//      (tdc_payment_offer; Payments Stage 1, 10 Dec), chosen first when it does:
+//      Pay R… closes this card and opens the payment card (scripts/pay.js).
+//      Elsewhere it says Coming soon. Pay at the club always works.
 //   3. The code: a 4-character code and a QR, Waiting for payment, until staff
 //      confirm the money came in. The card asks every few seconds while it is
 //      open and says so the moment the credits land.
@@ -13,7 +16,8 @@
 // Loaded on every page by layout.html; opened by the profile menu's balance
 // (nav.js) and the profile's Credits section:
 //   TDCCredits.open()              at the amount
-//   TDCCredits.open({ topUp })     straight to that request's code
+//   TDCCredits.open({ topUp })     straight to that request's code (one paid
+//                                  online: the payment card, TDCPay.resume)
 // When a request is made and when its credits land it fires a window event,
 // tdc:credits-changed, so whatever shows a balance or a request reads again. The prices and the sums are the database's
 // (migration 20261124112328): the page only previews them, and the code step
@@ -43,6 +47,8 @@ const TDCCredits = (() => {
 	let opening = 0;       // only the latest open draws
 	let roles = null;      // the venues I work at and as what, read once a visit (who may set the prices)
 	let draft = null;      // the pricing being changed: { tiers: [{ at, pct }] }, the rest in its boxes
+	let offer = null;      // the venue's: is paying online offered to me (tdc_payment_offer), null until read
+	let way = 'club';      // Checkout's chosen way: 'online' or 'club'
 
 	// ─── Small builders ───
 	function el(tag, cls, text) {
@@ -165,7 +171,9 @@ const TDCCredits = (() => {
 			c.append(icon(paths), words);
 			return c;
 		};
-		ways.append(chip(ICON.card, 'Card'), chip(ICON.eft, 'Instant EFT'), chip(ICON.club, 'At the club', true));
+		const chipCard = chip(ICON.card, 'Card');
+		const chipEft = chip(ICON.eft, 'Instant EFT');
+		ways.append(chipCard, chipEft, chip(ICON.club, 'At the club', true));
 		// For the venue's owner or an admin: the prices themselves (openPricing)
 		const pricing = el('button', 'btn btn-secondary btn-sm cc-pricing-open', 'Pricing');
 		pricing.type = 'button';
@@ -185,13 +193,27 @@ const TDCCredits = (() => {
 		const whoText = el('span', 'cc-who-text');
 		whoText.append(whoName, whoMail);
 		who.append(whoPic, whoText);
-		const wayOff = el('div', 'cc-way is-off');
-		wayOff.append(icon(ICON.card), el('span', null, 'Card or Instant EFT'), el('small', null, 'Coming soon'));
-		const wayOn = el('div', 'cc-way is-on');
-		wayOn.append(icon(ICON.club), el('span', null, 'Pay at the club'), icon(ICON.tick));
+		// The ways, chosen like radio buttons (drawWays): Card or Instant EFT where offered
+		const wayButton = (paths, words) => {
+			const b = el('button', 'cc-way');
+			b.type = 'button';
+			b.setAttribute('role', 'radio');
+			b.dataset.noDots = '';
+			const tick = icon(ICON.tick);
+			tick.classList.add('cc-way-tick');
+			const small = el('small');
+			b.append(icon(paths), el('span', null, words), small, tick);
+			return [b, small];
+		};
+		const [wayOnline, wayOnlineSaid] = wayButton(ICON.card, 'Card or Instant EFT');
+		const [wayClub] = wayButton(ICON.club, 'Pay at the club');
+		const wayList = el('div', 'cc-way-list');
+		wayList.setAttribute('role', 'radiogroup');
+		wayList.setAttribute('aria-label', 'Pay with');
+		wayList.append(wayOnline, wayClub);
 		const getCode = el('button', 'btn btn-primary cc-pay-go');
 		getCode.type = 'button';
-		payStep.append(lines, who, el('h3', 'cc-label', 'Pay with'), wayOff, wayOn, getCode);
+		payStep.append(lines, who, el('h3', 'cc-label', 'Pay with'), wayList, getCode);
 
 		// 3. The code
 		const codeStep = el('section', 'cc-code-step');
@@ -245,8 +267,8 @@ const TDCCredits = (() => {
 		dlg.append(head, venueField, amountStep, payStep, codeStep, priceStep, status);
 		document.body.appendChild(dlg);
 
-		els = { back, title, close, venueField, venueSel, amountStep, amount, range, ticks, save, price, toPay, pricing,
-			payStep, lines, whoPic, whoName, whoMail, getCode, codeStep, codeSaid, qr, code, state, untilLine, again, done, status,
+		els = { back, title, close, venueField, venueSel, amountStep, amount, range, ticks, save, price, toPay, pricing, chipCard, chipEft,
+			payStep, lines, whoPic, whoName, whoMail, wayOnline, wayOnlineSaid, wayClub, getCode, codeStep, codeSaid, qr, code, state, untilLine, again, done, status,
 			priceStep, pRand, pTrack, pEnds, pTiers, pAdd, pMin, pMax, pStep, pSave };
 
 		close.addEventListener('click', shut);
@@ -271,7 +293,9 @@ const TDCCredits = (() => {
 			drawCheckout();
 			showStep('pay');
 		});
-		getCode.addEventListener('click', startTopUp);
+		getCode.addEventListener('click', () => (way === 'online' ? payOnline() : startTopUp()));
+		wayOnline.addEventListener('click', () => { if (!wayOnline.disabled) { way = 'online'; drawWays(); } });
+		wayClub.addEventListener('click', () => { way = 'club'; drawWays(); });
 		again.addEventListener('click', () => showStep('amount'));
 		pricing.addEventListener('click', openPricing);
 		pAdd.addEventListener('click', addTier);
@@ -502,10 +526,41 @@ const TDCCredits = (() => {
 		if (q.pct) rows.push(line('is-off', q.pct + '% off', '− ' + rand(q.gross - q.pay)));
 		rows.push(line('is-total', 'Total', rand(q.pay)));
 		els.lines.replaceChildren(...rows);
-		els.getCode.textContent = `Get my code · ${rand(q.pay)}`;
+		// Card or Instant EFT first, where it is offered and the amount reaches its minimum
+		way = onlineOk(q.pay) ? 'online' : 'club';
+		drawWays();
 		drawWho();
 		// The dots where the receipt's address may show, while it is read (UV, 9 Dec)
 		TDC.busy(els.whoMail.parentElement, drawReceiptTo());
+	}
+
+	// Card or Instant EFT: offered to me here, and the amount reaches the account's minimum (R5 live)
+	function onlineOk(pay) { return !!(offer && offer.online && pay >= offer.minimum_cents); }
+
+	// The ways as radio buttons: the chosen one lit with its tick; Card or Instant EFT off (and
+	// saying why) where it can't be used; the button says what it does.
+	function drawWays() {
+		const q = quote(parseInt(els.amount.value, 10));
+		const ok = onlineOk(q.pay);
+		if (!ok && way === 'online') way = 'club';
+		els.wayOnline.disabled = !ok;
+		els.wayOnline.classList.toggle('is-off', !ok);
+		els.wayOnlineSaid.textContent = ok ? (offer.testing ? 'Testing' : '')
+			: offer && offer.online ? `${rand(offer.minimum_cents)} or more` : 'Coming soon';
+		for (const [b, on] of [[els.wayOnline, way === 'online'], [els.wayClub, way === 'club']]) {
+			b.classList.toggle('is-on', on);
+			b.setAttribute('aria-checked', String(on));
+		}
+		els.getCode.textContent = way === 'online' ? `Pay ${rand(q.pay)}` : `Get my code · ${rand(q.pay)}`;
+	}
+
+	// Card or Instant EFT: this card closes and the payment card takes over (scripts/pay.js),
+	// which makes the request online and opens PayFast's pop-up
+	async function payOnline() {
+		const n = parseInt(els.amount.value, 10);
+		const venue = venues.find((v) => v.id === venueId);
+		await shut();
+		TDCPay.start({ venueId, credits: n, payCents: quote(n).pay, venueName: venue ? venue.name : '' });
 	}
 
 	// Asked each time Checkout opens, so a switch changed on the profile shows at once.
@@ -752,13 +807,22 @@ const TDCCredits = (() => {
 	async function chooseVenue(id) {
 		venueId = id;
 		prices = null;
-		const { data, error } = await TDC.busy(els.amountStep, supabaseClient.rpc('tdc_credit_prices', { p_venue_id: id }), els.status);
+		offer = null;
+		// The prices, and whether paying online is offered to me here (scripts/pay.js)
+		const [got, said] = await TDC.busy(els.amountStep, Promise.all([
+			supabaseClient.rpc('tdc_credit_prices', { p_venue_id: id }),
+			TDCPay.offer(id)
+		]), els.status);
 		if (venueId !== id) return false;
+		const { data, error } = got;
 		if (error) {
 			TDC.showSupabaseError(AREA, error, els.status);
 			els.toPay.disabled = true;
 			return false;
 		}
+		if (said.error) TDC.error(AREA, 'could not check whether you can pay online here. Pay at the club still works.', said.error, els.status);
+		else offer = said.data;
+		for (const c of [els.chipCard, els.chipEft]) c.classList.toggle('is-on', !!(offer && offer.online));
 		usePrices(data);
 		return true;
 	}
@@ -774,6 +838,11 @@ const TDCCredits = (() => {
 	}
 
 	async function open(opts = {}) {
+		// A request paid online has no code to show at the bar: the payment card (scripts/pay.js)
+		if (opts.topUp && opts.topUp.online) {
+			TDCPay.resume(opts.topUp);
+			return;
+		}
 		if (!dlg) build();
 		const mine = ++opening;
 		topUp = null;
@@ -831,7 +900,7 @@ const TDCCredits = (() => {
 
 	function shut() {
 		stopPoll();
-		if (dlg) TDC.cardClose(dlg);
+		return dlg ? TDC.cardClose(dlg) : Promise.resolve();
 	}
 
 	// loadQr and qrSvg are shared with the order card (scripts/shop-order.js), so the

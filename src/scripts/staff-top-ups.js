@@ -84,13 +84,17 @@ TDCLoader.hold((async () => {
 		const pay = node('span', 'staff-pay', rand(t.pay_cents)), code = node('span', 'staff-code', t.code);
 		body.append(TDCPerson.head({ display_name: t.display_name, full_name: full, avatar_path: t.avatar_path, badge: false }),
 			TDCParts.facts([['Credits', `${t.credits}` + (t.discount_pct ? ` (${t.discount_pct}% off)` : '')], ['To pay', pay], ['Code', code], ['Asked', ago(t.created_at)]]));
-		const said = {
-			paid: `Already paid${t.paid_method ? ' (' + (t.paid_method === 'cash' ? 'Cash' : 'Card') + ')' : ''}. Nothing to do.`,
-			expired: 'This request has expired. Ask them to start a new one on their phone.',
-			cancelled: 'This request was cancelled. Ask them to show their newest code.'
-		}[t.state];
+		// Paid online (Payments Stage 1, 10 Dec): never at the bar, so never confirmed here
+		const method = { cash: 'Cash', card: 'Card', payfast: 'online, through PayFast' }[t.paid_method];
+		const said = t.online && t.state !== 'paid'
+			? 'This one is paid online, not at the bar: nothing to take. Their credits land when PayFast confirms.'
+			: {
+				paid: `Already paid${method ? ' (' + method + ')' : ''}. Nothing to do.`,
+				expired: 'This request has expired. Ask them to start a new one on their phone.',
+				cancelled: 'This request was cancelled. Ask them to show their newest code.'
+			}[t.state];
 		if (said) body.append(node('p', 'staff-said', said));
-		if (t.state === 'waiting') {
+		if (t.state === 'waiting' && !t.online) {
 			const confirm = node('button', 'btn btn-primary staff-confirm', `Confirm payment · ${rand(t.pay_cents)}`);
 			confirm.type = 'button';
 			confirm.disabled = true;

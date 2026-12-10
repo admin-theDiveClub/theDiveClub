@@ -1,0 +1,24 @@
+/* Paying online: the payment card and PayFast's pop-up over it (scripts/pay.js; Payments Stage 1,
+   10 Dec; docs/systems/payments.md). The card is a .cc (credits-card.css); these are its own parts. */
+
+.pay-card .cc-lines { margin-bottom: var(--space-3); }
+.pay-total { font-weight: 700; }
+.pay-body { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.pay-wait { position: relative; width: 100%; min-height: 3rem; }
+.pay-body .cc-state { margin-top: 0; }
+.pay-said { margin: var(--space-3) 0 0; color: var(--text-muted); }
+.pay-card .btn { margin-top: var(--space-4); }
+.pay-card .btn + .btn { margin-top: var(--space-3); }
+.pay-note { margin: var(--space-4) 0 0; color: var(--text-muted); font-size: 0.75rem; text-align: center; }
+
+/* Locked until PayFast's pop-up reports back (UV, 10 Dec): no bar to close it by. Its room is
+   kept, so nothing moves when it comes back. */
+.pay-card.is-locked .cc-grab { visibility: hidden; pointer-events: none; }
+
+/* Under PayFast's pop-up the card is shown without the modal mode (pay.js says why): fixed where a
+   modal card sits (credits-card.css, .cc: its top, margins and height), under PayFast's frame. */
+.cc.pay-under { position: fixed; bottom: 0; z-index: 2147482000; }
+
+/* PayFast's pop-up (engine.js makes #payfast_div_container, z-index 1 in its own engine.css):
+   over everything of ours, with the dim the card's backdrop gave. An id beats engine.css's class. */
+#payfast_div_container { z-index: 2147483000; background: var(--scrim); }

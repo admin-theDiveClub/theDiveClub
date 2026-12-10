@@ -870,3 +870,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Rejected:* the card in the entries pop-up only, on the Add credits card or on the staff page; Pay in Testing for UV's personal account; the late check landing by itself.
 *Claude's, accepted with UV's go:* an online request is never cancelled and money arriving after its 24 hours still lands; PayFast gets 200 once a notice is saved and decided, 500 only for a fault at our end; a notice is saved first and its outcome written once; new details or a new passphrase clear Check and take Live back to Testing; test files have the payer's name and email replaced; Sandbox is refused on production by the card and by the edge function; the agreement fields wait for Stage 5.
 *So:* `docs/systems/payments.md`; `docs/STATUS.md` P4.
+
+## 2026-12-10 — Paying online: the payment card under PayFast's pop-up
+
+*Claude's, in building step 2 (not asked of UV):* while PayFast's pop-up is open the payment card is shown non-modal at the foot of the page and PayFast's layer is raised over it; when the pop-up reports back the card is modal again. Card or Instant EFT is the way chosen first on Checkout whenever the venue takes payments online. A player with no email address is refused before PayFast is asked, because PayFast's Onsite requires one.
+*Why:* an open modal dialog makes the rest of the page inert, PayFast's frame with it (proved in Chrome and WebKit with PayFast's real engine); UV's Q13 card still cannot be closed while PayFast is open.
+*Rejected:* moving PayFast's frame inside the card (Chrome loads PayFast's page twice); the card closed while PayFast is open (it would not be there when the pop-up reports back).
+*So:* `docs/systems/payments.md`, "Paying online".

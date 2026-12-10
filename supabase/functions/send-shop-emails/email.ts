@@ -35,7 +35,7 @@ export interface Payload {
 	total_credits?: number;
 	pay_cents?: number;
 	collect_by?: string | null;
-	paid_method?: 'cash' | 'card' | null;
+	paid_method?: 'cash' | 'card' | 'payfast' | null;   // payfast: a top-up paid online (Payments Stage 1, 10 Dec)
 	collected_at?: string | null;
 	cancelled_by?: 'you' | 'club' | 'uncollected' | null;
 	refunded?: boolean;
@@ -327,7 +327,7 @@ export function buildEmail(p: Payload, site = 'https://thediveclub.org'): Built 
 
 	case 'top_up_paid': {
 		const n = credits(p.credits ?? 0);
-		const how = p.paid_method === 'card' ? 'Card' : 'Cash';
+		const how = p.paid_method === 'payfast' ? 'Online (PayFast)' : p.paid_method === 'card' ? 'Card' : 'Cash';
 		const rows: Row[] = [{ left: n, right: rand(p.gross_cents ?? 0) }];
 		if ((p.discount_pct ?? 0) > 0) {
 			rows.push({ left: `${p.discount_pct}% off`, right: '&minus;' + rand((p.gross_cents ?? 0) - (p.pay_cents ?? 0)) });

@@ -7,7 +7,13 @@
 // a migration before it is pushed. Anywhere but localhost it cannot turn on.
 // The local key is the CLI's fixed publishable key, not a secret. A banner says
 // so on every page while it is on (below, once the page has loaded).
+// A payments test session (10 Dec; tools/pay-tunnel/) serves this laptop's site
+// and its local Supabase through one temporary https address, *.trycloudflare.com:
+// there it is always the local copy, reached through that same address, as PayFast's
+// pop-up needs https. Never thediveclub.org.
+const TDC_TUNNEL = location.hostname.endsWith('.trycloudflare.com');
 const TDC_LOCAL_DB = (() => {
+	if (TDC_TUNNEL) return true;
 	if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return false;
 	const asked = new URLSearchParams(location.search).get('db');
 	try {
@@ -18,7 +24,7 @@ const TDC_LOCAL_DB = (() => {
 		return asked === 'local';
 	}
 })();
-const SUPABASE_URL = TDC_LOCAL_DB ? 'http://127.0.0.1:54321' : 'https://db.thediveclub.org';
+const SUPABASE_URL = TDC_TUNNEL ? location.origin : TDC_LOCAL_DB ? 'http://127.0.0.1:54321' : 'https://db.thediveclub.org';
 const SUPABASE_PUBLISHABLE_KEY = TDC_LOCAL_DB ? 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH' : 'sb_publishable_-G3BZ_64HC-gGrn1SOMXFQ_CE4WjO-8';
 if (TDC_LOCAL_DB) {
 	document.addEventListener('DOMContentLoaded', () => {

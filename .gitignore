@@ -4,3 +4,5 @@ _site/
 .claude/worktrees/
 # Real people's data (names, emails) kept for imports. Never committed.
 private-data/
+# The edge functions' local settings (PAYMENTS_ALLOW_SANDBOX, the tunnel's address). Never committed.
+supabase/functions/.env

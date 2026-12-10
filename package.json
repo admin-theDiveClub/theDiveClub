@@ -5,7 +5,8 @@
   "main": "sw.js",
   "scripts": {
     "eol": "node tools/eol/fix-eol.mjs",
-    "check": "node tools/eol/fix-eol.mjs --check && npx @11ty/eleventy --dryrun --quiet"
+    "check": "node tools/eol/fix-eol.mjs --check && npx @11ty/eleventy --dryrun --quiet",
+    "test:edge": "node --import ./tools/edge-tests/ts-as-esm.mjs --test \"supabase/functions/**/*.test.ts\""
   },
   "repository": {
     "type": "git",
