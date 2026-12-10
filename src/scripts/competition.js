@@ -2170,7 +2170,7 @@
 	// Confirm my entry while interested where that is allowed. Each says on a
 	// second line the fee and the places left (UV: "The button will also hold
 	// additional information"; a Pay button beside it once payment exists);
-	// Confirm my entry not offered once every place is taken (fullFor). Under them, where
+	// Confirm my entry not offered once every place is confirmed (confirmedFull). Under them, where
 	// you stand. Signed out, a tap keeps what was pressed in this browser and
 	// opens the sign-in card; signed in again (the card reloads the page) it
 	// is done without a second tap (UV: "they should be marked as interested
@@ -2180,12 +2180,12 @@
 	const ENTERED = { interested: 'Your name is down. Whoever is running this will confirm entries.', confirmed: 'You are in.', withdrawn: 'You withdrew.' };
 	let me = null;   // the signed-in account's player: { player_id, display_name, full_name, avatar_path }, or null
 	// The places, as the database counts them (tdc_enter_tournament,
-	// tdc_add_entrant): every entry not withdrawn takes one, Interested as
-	// Confirmed, the same count the places meter draws; a player's own entry is
-	// not counted against them, so somebody whose name is down may still confirm
-	// in a full tournament (8 Dec: the button counted Confirmed alone)
-	const placesLeft = () => (event.max_entries ? Math.max(0, event.max_entries - event.confirmed_count - event.interested_count) : null);
-	const fullFor = (mine) => !!event.max_entries && event.confirmed_count + event.interested_count - (mine ? 1 : 0) >= event.max_entries;
+	// tdc_add_entrant): only the confirmed take one (UV, 8 Dec: "any number of
+	// interested (only confirmed affects free)"), the same count the places
+	// meter draws. I'm interested is never refused; Confirm my entry is, once
+	// every place is confirmed
+	const placesLeft = () => (event.max_entries ? Math.max(0, event.max_entries - event.confirmed_count) : null);
+	const confirmedFull = () => !!event.max_entries && event.confirmed_count >= event.max_entries;
 	function myEntry() {
 		const at = me ? whereIs({ player_id: me.player_id }) : null;
 		return at ? at : null;
@@ -2196,8 +2196,8 @@
 		const mode = ENTRY_MODE[event.entry_mode] ? event.entry_mode : 'td_only';
 		if (mode === 'td_only') { box.hidden = true; return box; }
 		const at = myEntry(), onTeam = at && isTeam(at.entry), st = at ? at.entry.status : null;
-		const inIt = st === 'interested' || st === 'confirmed', full = fullFor(inIt), left = placesLeft();
-		// Somebody already in is not told "Full": their place is one of those taken
+		const inIt = st === 'interested' || st === 'confirmed', full = confirmedFull(), left = placesLeft();
+		// Somebody already in is not told "Full"
 		const info = [event.entry_fee ? event.entry_fee + ' credits' : '',
 			left === null ? '' : left ? left + (left === 1 ? ' place left' : ' places left') : inIt ? '' : 'Full'].filter(Boolean).join(' · ');
 		const button = (words, to, primary, said, off) => {
@@ -2215,8 +2215,8 @@
 		const open = statusNow() === 'open';
 		if (!onTeam) {
 			if (open && mode === 'self_confirm' && st !== 'confirmed' && !full) list.push(button('Confirm my entry', 'confirmed', true, info));
-			// Full: the database would refuse the press, so the button says so and is off
-			if (open && !inIt) list.push(button('I’m interested', 'interested', mode !== 'self_confirm', mode === 'self_confirm' && !full ? '' : info, full));
+			// Any number may be interested (UV, 8 Dec): once every place is confirmed it says Full and stays on
+			if (open && !inIt) list.push(button('I’m interested', 'interested', mode !== 'self_confirm', mode === 'self_confirm' && !full ? '' : info));
 			if (inIt) list.push(button('Withdraw', 'withdrawn', false, ''));
 		}
 		box.append(...list);
@@ -2265,7 +2265,7 @@
 		if (LEAGUE) { if (wanted && me && CID && mode !== 'td_only' && !VIEW.me.status) leagueJoin('join', document.querySelector('.mg-enter') || document.getElementById('mg-entities')); return; }
 		if (!wanted || !me || !CID || mode === 'td_only' || !ENTRY_MODE[mode] || myEntry()) return;
 		// What they pressed, as far as the mode and the places still allow
-		const to = wanted === 'confirmed' && mode === 'self_confirm' && !fullFor(false) ? 'confirmed' : 'interested';
+		const to = wanted === 'confirmed' && mode === 'self_confirm' && !confirmedFull() ? 'confirmed' : 'interested';
 		enterAs(to, document.querySelector('.mg-enter') || document.getElementById('mg-entities'));
 	}
 	// Standings in place of the lists once the event is under way or finished
@@ -2597,13 +2597,15 @@
 	// The places (new-ui.md §4 and §3.1; 7 Dec): a count drawn as squares, one a
 	// place (parts/squares.js): the confirmed green, the interested a green
 	// outline, the free places grey; with no maximum a dotted square after them;
-	// past 64 one thin bar. Interested and Confirmed both take a place, as the
-	// database counts them (tdc_enter_tournament, tdc_add_entrant). Its words
+	// past 64 one thin bar. Only the confirmed take a place, as the database
+	// counts them (tdc_enter_tournament, tdc_add_entrant): free is the maximum
+	// less the confirmed, and any number of interested show beside them
+	// without using one up (UV, 8 Dec). Its words
 	// under it. Above the players until play starts, and at the head of the
 	// Interested and Confirmed cards. onTap: the page's own, for whoever runs it
 	// (the Confirmed card; the maximum itself is on the Format card); none for anyone else
 	function placesMeter(onTap) {
-		const c = event.confirmed_count, i = event.interested_count, max = event.max_entries || 0, free = Math.max(0, max - c - i);
+		const c = event.confirmed_count, i = event.interested_count, max = event.max_entries || 0, free = Math.max(0, max - c);
 		const words = c + ' confirmed · ' + i + ' interested · ' + (max ? free + ' free' : 'no limit');
 		const m = TDCSquares.meter({ groups: [{ state: 'in', count: c }, { state: 'waiting', count: i }, max ? { state: 'free', count: free } : { state: 'open', count: 1 }],
 			words, said: 'Places: ' + words + (onTap ? '. Manage the confirmed' : ''), onTap });
@@ -2946,10 +2948,10 @@
 				if (whereIs({ display_name: name })) { already.push(name); continue; }
 				adding.push(name);
 			}
-			// Made as walk-ins and entered (tdc_add_walk_in_entrants, which matches a
-			// walk-in already in by name and says it skipped them); then on
-			// Interested (UV, 4 Dec: "When adding walk-ins, always add as
-			// interested"), as the database puts them on Confirmed
+			// Made as walk-ins and entered on Interested (tdc_add_walk_in_entrants,
+			// which matches a walk-in already in by name and says it skipped them;
+			// UV, 4 Dec: "When adding walk-ins, always add as interested"), past
+			// the maximum too: only the confirmed take a place (UV, 8 Dec)
 			let made = 0;
 			if (adding.length && !(await write(cardEls.status, async () => {
 				const rows = await call('tdc_add_walk_in_entrants', { p_tournament_id: CID, p_names: adding, p_status: 'interested' }) || [];

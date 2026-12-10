@@ -134,7 +134,7 @@ This builds on what is already there: the top-up request (`tbl_credit_top_ups`),
 
 **The player:**
 
-- **Pay is offered once they are on the list** (Interested, or Confirmed and not paid), as in UV's flow: they put their name down, then pay. Their place is held while they pay, because the Interested list already takes a place.
+- **Pay is offered once they are on the list** (Interested, or Confirmed and not paid), as in UV's flow: they put their name down, then pay. Their place is held while they pay, because the Interested list already takes a place. *(No longer so since 10 Dec: only the confirmed take a place, ui-list 193. Q18.)*
 - The entry buttons (the Entry button part) show **Pay R70** in yellow, with "30 credits from your balance" under it. When the balance covers it all: **Pay 100 credits**, asked first.
 - Once paid, the line under the buttons says "Paid · 100 credits · Tue 19:04".
 
@@ -294,3 +294,4 @@ Each stage plans and confirms its own part.
 | Q15 | 2 | A club with several accounts: one credit balance per club, or one per account? Ann's R500 went into Basil's main account; Sipho's event runs on another | One per club; the club's page shows which account's credits paid which event, so the club settles with its directors |
 | Q16 | 5 | Who adds an account to a club, and who may use it? | The club's owner adds accounts and picks which directors may use each |
 | Q17 | 5 | Your fee as a prepaid balance: the club pays you ahead, each payment takes the fee off, the club tops up. What happens when it runs out? | A fourth shape for Q10; decide with Q10 |
+| Q18 | 2 | Since 10 Dec any number may be interested and only the confirmed take a place, so an interested player's place is no longer held while they pay. With Paid also confirms on and every place confirmed, what does paying do? Example: 16 of 16 confirmed, Ann interested presses Pay R100 | Pay is offered only while a place is free (the button says Full otherwise); if the last place goes while she is paying, she lands Paid on Interested and the director confirms her (raising the maximum) or refunds her credits |

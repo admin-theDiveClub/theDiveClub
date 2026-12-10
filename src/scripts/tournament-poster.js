@@ -495,7 +495,8 @@
 		const c = s.entrants || {};
 		const tiles = [['Confirmed', c.confirmed || 0]];
 		if (c.interested) tiles.push(['Interested', c.interested]);
-		if (s.max_entrants) tiles.push(['Places left', Math.max(0, s.max_entrants - (c.total || 0))]);
+		// Only the confirmed take a place (UV, 8 Dec)
+		if (s.max_entrants) tiles.push(['Places left', Math.max(0, s.max_entrants - (c.confirmed || 0))]);
 		if (s.rounds) tiles.push(['Rounds', s.rounds]);
 		const draw = (s.draw || []).filter((f) => f.home && f.away);
 		if (draw.length) {

@@ -435,7 +435,7 @@ const TDCTv = (() => {
 	function drawPlaces() {
 		if (LIVE) return;
 		const rows = (side) => players.querySelectorAll('.mg-entity-list[data-side="' + side + '"] tbody tr:not(.mg-entity-none)').length;
-		const interested = rows('left'), confirmed = rows('right'), max = 32, free = Math.max(0, max - confirmed - interested);
+		const interested = rows('left'), confirmed = rows('right'), max = 32, free = Math.max(0, max - confirmed);   // only the confirmed take a place (UV, 8 Dec)
 		const words = confirmed + ' confirmed · ' + interested + ' interested · ' + free + ' free';
 		const meter = TDCSquares.meter({ groups: [{ state: 'in', count: confirmed }, { state: 'waiting', count: interested }, { state: 'free', count: free }], words, said: 'Places: ' + words });
 		meter.classList.add('mg-places');

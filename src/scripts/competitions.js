@@ -87,13 +87,14 @@
 	}
 
 	// The places as squares (new-ui.md §3.1): in green, a name down a green
-	// outline, free grey; with no limit one dotted square after them
+	// outline, free grey; with no limit one dotted square after them. Only the
+	// confirmed take a place (UV, 8 Dec): free is the maximum less them
 	function places(c) {
 		const groups = [{ state: 'in', count: c.confirmed }, { state: 'waiting', count: c.interested }];
 		const bits = [c.confirmed + ' in'];
 		if (c.interested) bits.push(c.interested + (c.kind === 'league' ? ' name' + (c.interested === 1 ? '' : 's') + ' down' : ' interested'));
 		if (c.max_entries != null) {
-			const free = Math.max(0, c.max_entries - c.confirmed - c.interested);
+			const free = Math.max(0, c.max_entries - c.confirmed);
 			groups.push({ state: 'free', count: free });
 			bits.push(free ? free + ' free' : 'full');
 		} else groups.push({ state: 'open', count: 1 });

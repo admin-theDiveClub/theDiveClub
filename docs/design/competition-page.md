@@ -136,7 +136,7 @@ Abbreviations: TM `tournament-manage.js`, TP `tournament-poster.js`, TS `tournam
 | Q12 | 3 | A clock on a race, best of or fixed frames | Today any win condition may have one; the card offers it for timed only |
 | Q13 | 3, 9 | The Plate after groups or a top N | The sandbox offers it; DECISIONS covers a double-elimination tournament only |
 | Q14 | 4 | **The Paid tick shows to everyone** (ui-list 119) | Paid is private today and in the design (§11.4); a privacy change |
-| Q15 | 4 | The entry limit | The sandbox counts Confirmed only and never refuses (*Claude's*); today Interested and Confirmed both take a place and the server refuses past it |
+| Q15 | 4 | The entry limit | The sandbox counts Confirmed only and never refuses (*Claude's*); today Interested and Confirmed both take a place and the server refuses past it. **Answered by UV, 8 Dec (ui-list 193): Confirmed only; built 10 Dec, the server with it** |
 | Q16 | 4 | Withdrawing once under way | Hidden on the sandbox (*Claude's*); allowed any time today |
 | Q17 | 4 | Ratings on every row, signed out too | The profile, and so the rating, is for the signed-in today |
 | Q18 | 5 | A player entering a team tournament, and who makes or joins a team | The sandbox makes them a lone entry waiting; the design (§3.6) a member not yet placed; captains claiming and join requests have no home |
@@ -288,7 +288,7 @@ Abbreviations: TM `tournament-manage.js`, TP `tournament-poster.js`, TS `tournam
 | P10 | "I'm interested", its second line the fee and places left, or Full | 1696 | UV (second line *Claude's*) | the same button | Differs | `tdc_enter` | 4 |
 | P11 | Self-confirm: Confirm my entry first, I'm interested second | 1695 | UV | the same | Same | `tdc_enter`, `tdc_confirm_entry` | 4 |
 | P12 | Withdraw with no question; leaving Confirmed takes Paid off | `enterAs` 1718 | UV (Paid *Claude's*) | asks first; Paid kept | Differs | `tdc_withdraw` | 4 |
-| P13 | Places left counts Confirmed only; Interested never refused | `fullConfirmed` 1672 | *Claude's* | both take a place; refused past the limit | Differs (Q15) | `tdc_enter`, `tdc_add_entry` | 4 |
+| P13 | Places left counts Confirmed only; Interested never refused | `fullConfirmed` 1672 | *Claude's*, then UV, 8 Dec (ui-list 193) | both take a place; refused past the limit | Same since 10 Dec (`confirmedFull`; the server counts Confirmed alone) | `tdc_enter`, `tdc_add_entry` | 4 |
 | P14 | Where you stand, the live words | `ENTERED` 1670 | live | the same, with why-not lines | Same (why-not kept) | `me` | 4 |
 | P15 | On a team: "You are on <team>.", no buttons | 1681 | unmarked | none | Missing (Q18) | `me.entity_id` | 5 |
 | P16 | After a press, the words in the page's status | 1713 | unmarked | words on the button | Differs | client | 4 |
