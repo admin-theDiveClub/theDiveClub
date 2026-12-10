@@ -1144,21 +1144,31 @@
 		const body = div(''), code = node('div', 'mg-card-qr');
 		code.append(TDCCredits.qrSvg(qrLink()));
 		body.append(code);
-		// Share (8 Dec; new-ui.md §6: "Share on the QR card"): the phone's share
-		// sheet with the short link, or the link copied where there is none
+		// Share (8 Dec; new-ui.md §6: "Share on the QR card"). Since 10 Dec a
+		// picture of the event with a message carrying its short link (UV: "the
+		// share button on the QR code needs to output an image (styled with site
+		// theme) and should include a message with the short link to the event";
+		// parts/share-picture.js). Made as the card opens, the dots on Share
+		// meanwhile, so a tap shares it at once: a phone shares only straight
+		// after a tap. One that could not be made is tried again on the tap.
+		let makeShare = null;
 		if (CID) {
 			const share = node('button', 'btn btn-secondary mg-card-qr-share', 'Share');
 			share.type = 'button';
+			let made = null, making = null;
+			const start = () => {
+				making = Promise.resolve().then(() => TDCSharePicture.make(shareWhat())).then((file) => { made = { file, text: shareMessage() }; });
+				making.catch(() => { making = null; });
+				return making;
+			};
+			const fail = (e) => TDC.error(AREA, 'the picture to share could not be made.', e, cardEls.status);
+			makeShare = () => TDC.busy(share, start(), cardEls.status).catch(fail);
 			share.addEventListener('click', async () => {
-				const url = qrLink();
-				try {
-					if (navigator.share) { await navigator.share({ title: event.name || document.title, url }); return; }
-					await navigator.clipboard.writeText(url);
-					TDC.status(cardEls.status, 'Link copied: ' + url.replace(/^https?:\/\//, ''), 'success');
-				} catch (e) {
-					if (e && e.name === 'AbortError') return;   // the share sheet closed
-					TDC.error(AREA, 'the link could not be shared or copied.', e, cardEls.status);
+				if (!made) {
+					try { await TDC.busy(share, making || start(), cardEls.status); }
+					catch (e) { fail(e); return; }
 				}
+				await TDCSharePicture.give(made.file, made.text, { area: AREA, status: cardEls.status });
 			});
 			body.append(share);
 		}
@@ -1174,6 +1184,36 @@
 		}
 		body.tdcFree = true;   // everybody's
 		openCard('QR code', body, null);
+		if (makeShare) makeShare();   // on the screen now, so the dots can show on Share
+	}
+	// What the picture to share shows (parts/share-picture.js): the banner's
+	// view, the page's tiles, the QR's link, and the QR box's heading in the
+	// TV page's words and colours (competition-tv.js, howFor), except that its
+	// code always opens this page: "Scan to enter" (green) while players may put
+	// themselves down, "Scan for the draw" (yellow) under way, "Scan for the
+	// results" finished, else "Scan for the tournament" (Claude's: for a league
+	// season, "Scan for the league")
+	const SELF_ENTRY = { interested: true, self_confirm: true };
+	function shareWhat() {
+		const view = bannerView(), status = view.status;
+		const how = LEAGUE ? ['Scan for the league', 'done']
+			: status === 'in_progress' ? ['Scan for the draw', 'live']
+				: status === 'complete' ? ['Scan for the results', 'done']
+					: status === 'open' && SELF_ENTRY[event.entry_mode] ? ['Scan to enter', 'open']
+						: ['Scan for the tournament', 'done'];
+		return { view, tiles: document.getElementById('mg-rules'), link: qrLink(), head: how[0], tone: how[1], name: event.name || what(), area: AREA, status: cardEls.status };
+	}
+	// The message sent with it, a line each, a missing one left out, as the
+	// scoresheet's (UV, 19 Nov), its last line the short link:
+	//   34K Size-To-Size Comp
+	//   Saturday, 12 December 2026 · 11:00
+	//   Basil's Billiards Pool Lounge
+	//   https://thediveclub.org/T-BBPLS2S
+	function shareMessage() {
+		const when = LEAGUE ? seasonLine()
+			: event.date ? dateOf(event.date).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (event.time ? ' · ' + event.time : '') : '';
+		const series = LEAGUE ? event.season : event.season || '';
+		return [event.name || '', series, when, event.venues.map((v) => v.name).join(', '), qrLink()].filter(Boolean).join('\n');
 	}
 	// The TV page (/competition/tv/; competition-tv.js) is this page laid out
 	// for a TV, drawn by this script: after every drawing it is told what the

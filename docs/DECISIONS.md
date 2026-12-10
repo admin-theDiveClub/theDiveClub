@@ -847,3 +847,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Rejected:* the buffer, every club's money into UV's PayFast account and paid out by UV (UV's first idea, dropped after Claude's advice): taking payments for another business is regulated (SARB Directive 1 of 2007, registration with PASA through a sponsoring bank), puts UV's merchant account at risk, and makes a club's unspent credits and chargebacks UV's.
 *Claude's, for UV to confirm at each stage:* everything marked so in the design, and its questions (§13).
 *So:* `docs/design/payments.md` (eight stages); `docs/design/shop.md` Stage 6 points there; `docs/STATUS.md` P4.
+
+## 2026-12-10 — The QR card's Share: a picture of the event and a message
+
+*Decided by UV:* Share on the QR card sends a picture in the site's theme, holding the QR code, the site's logo, the event's name and details and the short code, with a message carrying the short link; the picture made for the 34K comp on 8 Dec as the model. UV took Claude's plan as it stood ("Go ahead as planned"), then changed its top: the event's picture in the logo's place, the name centred, the status a full-width card under the co-ordinators like the Interested button, the short link in the site's yellow.
+*Claude's, in that plan:* the TV page's side laid out upright, 1080 × 1920, a PNG so the code stays sharp; the QR box's heading the TV page's words by state, but the code always opening the tournament page, and "Scan for the league" for a season; the message a line each (name, date, venues), the link last; a computer downloads the picture and copies the message, as the scoresheet's picture downloads; no glow (3 Dec).
+*Claude's, how:* drawn by hand on a canvas from the page's data and its own tile drawings. *Rejected:* drawing the page's HTML into the canvas through an SVG, which WebKit taints, so an iPhone could not save the picture.
