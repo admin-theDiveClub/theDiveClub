@@ -7,7 +7,8 @@
 --     a place; a move onto Confirmed, or Paid confirming them, the same
 --   pasted walk-ins go onto Interested past the maximum; onto Confirmed they
 --     are skipped as full, as before
---   the venue page counts the confirmed against the maximum
+--   the venue page counts every entrant not withdrawn, as before (its
+--     confirmed count taken back out, 20261210151652)
 begin;
 \ir _helpers.psql
 select plan(23);
@@ -109,10 +110,10 @@ select throws_ok(format($$ select * from public.tdc_add_walk_in_entrants(%L, '{W
 
 -- 7. The venue page.
 select tests.sign_out();
-select is(public.tdc_venue_competitions(:'club') -> 'tournaments' -> 0 ->> 'confirmed', '2',
-	'the venue page has the confirmed');
 select is(public.tdc_venue_competitions(:'club') -> 'tournaments' -> 0 ->> 'entrants', '6',
-	'beside every entrant not withdrawn, past the maximum');
+	'the venue page counts every entrant not withdrawn, past the maximum');
+select is(public.tdc_venue_competitions(:'club') -> 'tournaments' -> 0 -> 'confirmed', null,
+	'and no confirmed count of its own (20261210151652)');
 
 -- 8. Nothing past the maximum on Confirmed.
 select is((select count(*)::integer from public.tbl_tournament_entrants where tournament_id = :'t' and status = 'confirmed'), 2,

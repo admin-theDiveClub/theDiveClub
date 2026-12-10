@@ -900,4 +900,4 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Replaces:* 8 Dec's fix-run choice (1), Places left counting Interested and Confirmed.
 *Rejected:* the director confirming past the maximum (it would mean nothing on the director's own cards).
 *Opens:* payments Q18: an interested player's place is no longer held while they pay.
-*Taken out the same day (UV: "I didn't ask you to implement a new system to show interested vs confirmed"; "We already had a design with the blocks and the bar"):* the venue tile's "12 of 16 confirmed". It says entered again. `tdc_venue_competitions` keeps the `confirmed` count `20261210141347` added (pushed), unread, until a migration next touches that function.
+*Taken out the same day (UV: "I didn't ask you to implement a new system to show interested vs confirmed"; "We already had a design with the blocks and the bar"):* the venue tile's "12 of 16 confirmed". It says entered again. The `confirmed` count `20261210141347` gave `tdc_venue_competitions` comes out in `20261210151652` (UV, asked: "Remove it now with a new migration (push after the site)").
