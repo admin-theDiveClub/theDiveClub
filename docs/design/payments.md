@@ -18,6 +18,7 @@ Built in stages, **one stage per chat** (§12). UV opens a fresh chat and says "
 | 4 | **Other clubs are paid into their own payment account**, connected to the site. The end goal: a club sets up an account with us and connects its own details for its payment provider. For now UV sets up each club himself; **Basil's and Billiard Café** have agreed |
 | 5 | **A club that takes payments through the site pays a fee and carries every cost that comes with them.** Put in writing (§9) |
 | 6 | **UV's fee exists**; how it is charged is decided during the build |
+| 7 | **Each event carries its own payment setup** (later on 10 Dec): on the event, which account takes its money, the entry fee, Pay online and the payments received. A club may hold several accounts, as it has many directors. The club's page manages every event's and every player's payments |
 
 **Rejected:** the buffer, where every club's money comes into UV's PayFast account and UV pays it out (UV's first idea; §3 says why).
 
@@ -82,6 +83,8 @@ The same pattern everywhere:
 - the state: Not connected · Testing · Live · Paused
 - the agreement accepted (§9): its version, who accepted it and when
 
+**A club may hold several accounts** (§1, decision 7). Each has a name ("Basil's", "Sipho's tournaments") and its own details and state. One is the club's **default**: it takes general top-ups on the Add credits card, the shop and the till. An event chooses its own (§6). Who may add an account, and which directors may use it, is Q16. **The Dive Club starts with one**, but the record is built for several from Stage 1.
+
 **The passphrase is a secret.** It never reaches a page and cannot be read back through the API. It is kept encrypted in Supabase Vault and read only by the payment edge functions (CLAUDE.md §1). Once saved, the card shows "Saved · Change".
 
 **Its prices** are the Add credits card's Pricing, which already works per venue: rand per credit, the range, any discounts.
@@ -121,8 +124,11 @@ This builds on what is already there: the top-up request (`tbl_credit_top_ups`),
 
 ## 6. Paying for an event
 
-**The director**, on the Confirmed card's entry settings (already there: maximum, fee, entry mode, Paid also confirms):
+**The event's Payments card** (§1, decision 7) holds the event's payment setup and its payments received, for whoever runs it; anyone else opens it locked, as every card on the event's page, and sees the fee, Pay and whether they have paid. Where it opens (a tile under the banner, or the Confirmed card's entry settings, where the fee is today) is Q14.
 
+**The director:**
+
+- **Which account** takes the event's new money, from the club's accounts; the club's default unless chosen.
 - The entry fee shows in credits and in rand at the venue's price: "100 credits · R100".
 - **Pay online**, a switch. Offered only while the venue's connection is Live. *Claude's:* off for a new event until the director turns it on (UV's flow: the director "enables online payments as an option").
 
@@ -148,7 +154,7 @@ This builds on what is already there: the top-up request (`tbl_credit_top_ups`),
 - **A player withdraws (Q7):** The Dive Club's policy is no refund once entered. *Claude's:* the director may still give the credits back from the player's screen (Refund to credits, asked first).
 - **Money back to a card,** only where the law requires: by PayFast's refund, done by the venue's owner (at first in PayFast's own dashboard).
 
-**The director's money card** (a pop-up card from the Confirmed card, for whoever runs the event). This is the end-of-night count in UV's flow. Example:
+**The payments received** (on the event's Payments card, for whoever runs the event). This is the end-of-night count in UV's flow. Example:
 
 > Summer Singles · 18 paid of 20 · Online R1,100 · Cash R500 · Card R200 · Free 1 · Unpaid: Bob, Cal
 
@@ -221,7 +227,7 @@ A season's fee is paid like an entry: from credits, with Pay R… on the season'
 | Who | Where | What |
 |---|---|---|
 | **A player** | Account card › Credits and orders | Their balance at each venue, and every credit in and out with what it paid for ("−100 · Summer Singles entry") |
-| **A director** | The money card (§6) | One event: who paid, how, the night's totals |
+| **A director** | The event's Payments card (§6) | One event: its account and fee, who paid, how, the night's totals |
 | **A club's owner** | The venue's Payments card | The connection's state; a statement by month (received online, PayFast's fees, refunds, UV's fee, cash and card taken, credits sold and spent, **credits still held**, which is what the club owes in future play); the till's cash-ups; an export for the accountant |
 | **UV** (site owner) | The same, for every club | Each club's statement and fee; connections with failed notices |
 
@@ -237,7 +243,8 @@ Each stage plans and confirms its own part.
 
 | Part | What it holds |
 |---|---|
-| `tbl_payment_connections` | Per venue: provider, sandbox or live, state, merchant ID and key, the Vault id of the passphrase, the agreement version accepted, who and when. The owner reads it through a function, never the secret |
+| `tbl_payment_connections` | A club's accounts, **several per venue**, one its default: name, provider, sandbox or live, state, merchant ID and key, the Vault id of the passphrase, the agreement version accepted, who and when. The owner reads it through a function, never the secret |
+| The event's account | Which of its club's accounts an event's online payments go to (none: the default) |
 | `tbl_credit_top_ups`, new columns | The online method; the provider's payment id (unique) and its fee; what the top-up pays for (kind and id) |
 | `tbl_payment_events` | Every provider notice as it came, its checks and what it paid. Never changed |
 | The ledger | New kinds for an entry and its refund, each linked to the entry, member or buy-in it pays (orders already have theirs) |
@@ -257,7 +264,7 @@ Each stage plans and confirms its own part.
 |---|---|---|---|
 | 1 | **PayFast at The Dive Club** | The Payments card (the site owner only, for now); the connection, with the passphrase in Vault; `payfast-start` and `payfast-itn`; the events record; Card and Instant EFT live on the Add credits card. Sandbox, then UV's R10 | UV enters The Dive Club's merchant ID, key and passphrase on the card (the passphrase is set in PayFast's dashboard first) |
 | 2 | **Pay in one step** | A top-up that pays for something; the shop's Pay R…; entry fees and buy-ins charged in credits; Pay on the competition page; Paid by method; refunds to credits | 1 |
-| 3 | **The money card and the credits history** | The director's money card (§6); the player's history (§10) | 2 |
+| 3 | **The payments received and the credits history** | The payments received on the event's Payments card (§6); the player's history (§10) | 2 |
 | 4 | **The till** | §8 | 2 |
 | 5 | **Connected clubs** | The Payments card for a club's owner; the fee plan recorded; the club's statement; Basil's and Billiard Café connected by UV | 1 to 3, and the agreement (6) signed |
 | 6 | **The agreement and the terms** | §9's clauses drafted for UV and a lawyer; the players' terms for a connected club | Nothing; can run beside 2 to 4 |
@@ -283,3 +290,7 @@ Each stage plans and confirms its own part.
 | Q11 | 8 | League fees: up front only, or in parts? A travelling league's fees go to which venue's account? | Up front |
 | Q12 | 2 | Online payment for an event with no venue: none? | None |
 | Q13 | 1 | PayFast's Onsite pop-up on our page, or PayFast's own page and back? | Onsite, if it takes Instant EFT |
+| Q14 | 2 | Where the event's Payments card opens: a tile under the banner, or the Confirmed card's entry settings? | A tile: the payments received need room, and players see the fee and Pay there |
+| Q15 | 2 | A club with several accounts: one credit balance per club, or one per account? Ann's R500 went into Basil's main account; Sipho's event runs on another | One per club; the club's page shows which account's credits paid which event, so the club settles with its directors |
+| Q16 | 5 | Who adds an account to a club, and who may use it? | The club's owner adds accounts and picks which directors may use each |
+| Q17 | 5 | Your fee as a prepaid balance: the club pays you ahead, each payment takes the fee off, the club tops up. What happens when it runs out? | A fourth shape for Q10; decide with Q10 |
