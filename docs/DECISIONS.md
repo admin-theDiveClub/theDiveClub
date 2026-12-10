@@ -833,3 +833,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* the next shot is chosen for a line to a pocket for the shot after it, "rather than a specific spot for the white ball".
 *Claude's, how:* every pocket the other ball can go into counts; its line runs back from just behind the ball to the cushion, and a rehearsed shot is judged by how near the cue ball stops to the nearest line, anywhere along it, with its way to the ball clear (`lineErr`, `pool-sim.js`).
 *Replaces:* one spot 4 balls back on the line to one pocket picked beforehand (13 Nov). Doubles, chosen for position alone however hard, are still asked of UV.
+
+## 2026-12-10 — Doubles only to get out of a problem
+
+*Decided by UV:* "doubles should only be selected when another shot is blocked. Not just by choice"; they are "for getting out of a problem (like where a ball cannot be cut in easily)".
+*Claude's, how:* a double is shortlisted only when no straight pot is easy: none is on (every pocket's way blocked, or no pocket takes the ball) or every one is cut thinner than **Hard cut from**, 50°, a slider in the Shot card (`P.hardCut`); then it competes with the hard cuts on its leave. Kicks unchanged (only when the cue ball's way to the ball is blocked).
+*Replaces:* 18 Nov's "doubles about twice as often" (doubles weighed against straight pots, then chosen for their leave alone).

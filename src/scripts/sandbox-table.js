@@ -18,6 +18,7 @@
 	];
 	// key: TDCPoolSim.P's; group: its card; the hints in plain words, as UV reads them
 	const SLIDERS = [
+		{ key: 'hardCut', group: 'shot', label: 'Hard cut from', min: 20, max: 72, step: 1, hint: 'Degrees. A straight pot cut thinner than this counts as hard: only then, or when no straight pot is on, may a double be played.' },
 		{ key: 'speed', group: 'shot', label: 'Speed', min: 0.25, max: 2, step: 0.05, hint: 'Plays the whole table slower or faster. The physics stay the same.' },
 		{ key: 'cs', group: 'cloth', label: 'Cloth speed', min: 0.5, max: 8, step: 0.1, hint: 'How quickly a rolling ball slows down. Higher stops the balls sooner.' },
 		{ key: 'cg', group: 'cloth', label: 'Cloth grip', min: 2, max: 60, step: 1, hint: 'How hard the cloth grips a sliding ball: it slows it and wears its spin off. Higher: a struck ball rolls naturally sooner.' },

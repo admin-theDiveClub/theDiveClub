@@ -31,9 +31,9 @@ export default {
 			if (!dot || getComputedStyle(dot).display === 'none') return 'no markings on the cloth';
 			return null;
 		`), shot: true },
-		{ name: 'eleven sliders, each with its min and max', eval: js(`
+		{ name: 'twelve sliders, each with its min and max', eval: js(`
 			const cells = $$('.ts-cell');
-			if (cells.length !== 11) return cells.length + ' sliders';
+			if (cells.length !== 12) return cells.length + ' sliders';
 			for (const c of cells) {
 				const r = c.querySelector('input[type=range]'), ends = c.querySelectorAll('.ts-ends span');
 				if (!r || ends.length !== 2) return 'a slider without its groove or ends';
@@ -43,7 +43,7 @@ export default {
 			return null;
 		`) },
 		{ name: 'four cards, each slider in the card for what it acts on', eval: js(`
-			const want = { Balls: ['bb', 'sw'], Cushions: ['ks', 'kg', 'kgTB', 'side'], Cloth: ['cs', 'cg', 'tbFade', 'wyKeep'], Shot: ['speed'] };
+			const want = { Balls: ['bb', 'sw'], Cushions: ['ks', 'kg', 'kgTB', 'side'], Cloth: ['cs', 'cg', 'tbFade', 'wyKeep'], Shot: ['hardCut', 'speed'] };
 			const cards = $$('.ts-card');
 			const names = cards.map((c) => c.querySelector('.ts-card-name').textContent);
 			if (names.join() !== 'Balls,Cushions,Cloth,Shot') return 'the cards are ' + names.join();

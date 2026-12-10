@@ -46,8 +46,9 @@ const TDCPoolSim = (function () {
 	// cloth takes topspin and backspin off a sliding ball, as a share of the
 	// grip's own rate (1: as the grip alone gives; UV, 10 Dec). kg: the share of
 	// side spin a cushion takes off; kgTB: of topspin and backspin (UV, 10 Dec;
-	// kg took both before)
-	var P = { cs: 2, cg: 20, ks: 0.5, kg: 0.7, kgTB: 0.85, bb: 0.1, sw: 0.1, side: 0.3, wyKeep: 0.1, tbFade: 2.7, speed: 1 };
+	// kg took both before). hardCut: degrees; a straight pot cut thinner than this is
+	// hard, and only then (or with no straight pot) may a double be played (UV, 10 Dec)
+	var P = { cs: 2, cg: 20, ks: 0.5, kg: 0.7, kgTB: 0.85, bb: 0.1, sw: 0.1, side: 0.3, wyKeep: 0.1, tbFade: 2.7, hardCut: 50, speed: 1 };
 
 	function create(hx0, hz0) {
 		/* ---------- table geometry (hero.js) ---------- */
@@ -644,7 +645,14 @@ const TDCPoolSim = (function () {
 			var other = objs.filter(function (o) { return o !== target; })[0] || null;
 			var next = !!other && other.state === 'play' && nextLines(other, [cue, other, target]).length > 0;   // a next shot to play for
 			var blocked = !pathClear(cue.x, cue.z, target.x, target.z, [cue, target]);
-			var all = potsOn(target, cue.x, cue.z).concat(doublesOn(target, cue.x, cue.z), doubles2On(target, cue.x, cue.z),
+			// A double only to get out of a problem: no easy straight pot, as every pocket's
+			// way is blocked, no pocket takes the ball, or every cut is thinner than
+			// P.hardCut (UV, 10 Dec: "doubles should only be selected when another shot is
+			// blocked. Not just by choice", "for getting out of a problem (like where a ball
+			// cannot be cut in easily)")
+			var pots = potsOn(target, cue.x, cue.z), easy = Math.cos(rad(P.hardCut));
+			var stuck = !pots.some(function (p) { return p.cut >= easy; });
+			var all = pots.concat(stuck ? doublesOn(target, cue.x, cue.z).concat(doubles2On(target, cue.x, cue.z)) : [],
 				blocked ? kicksOn(target, cue.x, cue.z) : []);
 			var options = all.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 3);
 			var queue = [];
