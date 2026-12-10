@@ -437,7 +437,8 @@ const TDCTv = (() => {
 		const rows = (side) => players.querySelectorAll('.mg-entity-list[data-side="' + side + '"] tbody tr:not(.mg-entity-none)').length;
 		const interested = rows('left'), confirmed = rows('right'), max = 32, free = Math.max(0, max - confirmed);   // only the confirmed take a place (UV, 8 Dec)
 		const words = confirmed + ' confirmed · ' + interested + ' interested · ' + free + ' free';
-		const meter = TDCSquares.meter({ groups: [{ state: 'in', count: confirmed }, { state: 'waiting', count: interested }, { state: 'free', count: free }], words, said: 'Places: ' + words });
+		const shown = Math.min(interested, free);   // the blocks stay the maximum: an interested name sits in a free place
+		const meter = TDCSquares.meter({ groups: [{ state: 'in', count: confirmed }, { state: 'waiting', count: shown }, { state: 'free', count: free - shown }], words, said: 'Places: ' + words });
 		meter.classList.add('mg-places');
 		const was = players.querySelector(':scope > .mg-places');
 		if (was) was.replaceWith(meter); else players.prepend(meter);

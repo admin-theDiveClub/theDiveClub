@@ -95,7 +95,9 @@
 		if (c.interested) bits.push(c.interested + (c.kind === 'league' ? ' name' + (c.interested === 1 ? '' : 's') + ' down' : ' interested'));
 		if (c.max_entries != null) {
 			const free = Math.max(0, c.max_entries - c.confirmed);
-			groups.push({ state: 'free', count: free });
+			// The blocks stay the maximum: an interested name sits in a free place
+			groups[1].count = Math.min(c.interested, free);
+			groups.push({ state: 'free', count: free - groups[1].count });
 			bits.push(free ? free + ' free' : 'full');
 		} else groups.push({ state: 'open', count: 1 });
 		const words = bits.join(' · ');

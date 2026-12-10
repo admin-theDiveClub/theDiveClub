@@ -2607,15 +2607,16 @@
 	// outline, the free places grey; with no maximum a dotted square after them;
 	// past 64 one thin bar. Only the confirmed take a place, as the database
 	// counts them (tdc_enter_tournament, tdc_add_entrant): free is the maximum
-	// less the confirmed, and any number of interested show beside them
-	// without using one up (UV, 8 Dec). Its words
+	// less the confirmed (UV, 8 Dec); the blocks stay the maximum, the
+	// interested outlined in the free places, never making it full. Its words
 	// under it. Above the players until play starts, and at the head of the
 	// Interested and Confirmed cards. onTap: the page's own, for whoever runs it
 	// (the Confirmed card; the maximum itself is on the Format card); none for anyone else
 	function placesMeter(onTap) {
 		const c = event.confirmed_count, i = event.interested_count, max = event.max_entries || 0, free = Math.max(0, max - c);
 		const words = c + ' confirmed · ' + i + ' interested · ' + (max ? free + ' free' : 'no limit');
-		const m = TDCSquares.meter({ groups: [{ state: 'in', count: c }, { state: 'waiting', count: i }, max ? { state: 'free', count: free } : { state: 'open', count: 1 }],
+		const shown = max ? Math.min(i, free) : i;   // the blocks stay the maximum: an interested name sits in a free place
+		const m = TDCSquares.meter({ groups: [{ state: 'in', count: c }, { state: 'waiting', count: shown }, max ? { state: 'free', count: free - shown } : { state: 'open', count: 1 }],
 			words, said: 'Places: ' + words + (onTap ? '. Manage the confirmed' : ''), onTap });
 		m.classList.add('mg-places');
 		return m;
