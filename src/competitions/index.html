@@ -19,7 +19,7 @@ extraScripts:
 	here. Each is a small banner (TDCParts.smallBanner): its picture, name,
 	season, date, venues, the game, its status as the colour down its edge, its
 	places as squares. Over them: a search, the racks as picture choices (the
-	discipline), a switch for singles or teams, and Active only.
+	discipline), switches for leagues or tournaments, singles or teams, and new, active or finished.
 
 	One read, tdc_competitions_list (migration 20261208064541): the ones this
 	account runs or is in, and the ones open to enter, by the old lists' own
@@ -38,11 +38,9 @@ extraScripts:
 		</div>
 		<div class="mg-disciplines cl-racks" id="cl-racks" role="group" aria-label="Discipline"></div>
 		<div class="cl-switches">
+			<div id="cl-type"></div>
 			<div id="cl-kind"></div>
-			<div class="field mg-matches-view mg-active-view cl-active">
-				<label for="cl-active">Active only</label>
-				<input type="checkbox" id="cl-active">
-			</div>
+			<div id="cl-when"></div>
 		</div>
 	</div>
 

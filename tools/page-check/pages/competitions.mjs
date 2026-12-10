@@ -1,10 +1,11 @@
 // The one list of leagues and tournaments (docs/design/new-ui.md §6, P8), on
 // the local copy:
 //   director     runs the seed's leagues and tournaments: each a small banner
-//                under Yours, the status colour down its edge, its places as
+//                under Yours, its status its outline (grey finished, else
+//                yellow; no edge bar), the venues green, its places as
 //                squares; a rack narrows the list to its discipline and
-//                releases on a second tap; Singles and Teams; Active only
-//                (off shows the finished ones); the search. No Run buttons:
+//                releases on a second tap; Leagues and Tournaments; Singles
+//                and Teams; New, Active and Finished; the search. No Run buttons:
 //                making one is for a venue's owner (TDC.canCreateCompetitions).
 //   venue-owner  the same list, and Run a league and Run a tournament, each
 //                opening the blank page.
@@ -29,20 +30,47 @@ const list = (visitor) => [
 	step('every banner opens the one page', `
 		const bad = banners().filter((b) => !/^\\/competition\\/\\?c=[0-9a-f-]{36}$/.test(b.getAttribute('href')));
 		return bad.length ? bad.length + ' banners with another address: ' + bad[0].getAttribute('href') : null;`),
-	step('each has a status colour and a name', `
-		const bad = banners().filter((b) => !/is-(in|live|waiting|off)/.test(b.className) || !b.querySelector('.mg-small-name').textContent.trim());
-		return bad.length ? bad.length + ' banners without a state or a name' : null;`),
+	step('each outlined in its status colour, no edge bar, venues green, with a name', `
+		// The colours as the stylesheet resolves them (a probe takes each variable)
+		const colour = (v) => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
+		const yellow = colour('--color-warning'), grey = colour('--text-muted'), green = colour('--color-primary');
+		for (const b of banners()) {
+			const name = b.querySelector('.mg-small-name').textContent.trim();
+			if (!name) return 'a banner without a name';
+			const want = b.dataset.status === 'complete' ? grey : yellow, got = getComputedStyle(b).borderTopColor;
+			if (got !== want) return name + ' (' + b.dataset.status + ') is outlined ' + got + ', not ' + want;
+			if (b.querySelector('.mg-small-edge').offsetWidth) return name + ' still has a bar down its edge';
+			if (!b.querySelector('.mg-small-edge .mg-sr')?.textContent.trim()) return name + ' has lost its status read out';
+			const v = b.querySelector('.cl-venues .venue-named');
+			if (v && getComputedStyle(v).color !== green) return name + ': its venue is ' + getComputedStyle(v).color + ', not green';
+		}
+		return null;`),
 	step('nothing scrolls sideways', `
 		const w = document.documentElement;
 		return w.scrollWidth > w.clientWidth + 1 ? 'the page is ' + w.scrollWidth + ' wide in ' + w.clientWidth : null;`),
-	step('Active only: off shows more, on again the same', `
-		const box = $('#cl-active'); if (!box.checked) return 'Active only starts off';
-		const on = banners().length;
-		box.click(); await sleep(250);
-		const off = banners().length;
-		box.click(); await sleep(250);
-		if (off < on) return 'fewer with Active only off: ' + off + ' against ' + on;
-		return banners().length === on ? null : 'the list did not come back: ' + banners().length + ' against ' + on;`),
+	step('New, Active, Finished: each shows its own', `
+		const stop = (k) => $('#cl-when [data-stop="' + k + '"]');
+		if (stop('active')?.getAttribute('aria-checked') !== 'true') return 'the switch does not start on Active';
+		const statuses = () => banners().map((b) => b.dataset.status);
+		const active = banners().length;
+		if (statuses().includes('complete')) return 'Active shows a finished one';
+		stop('finished').click(); await sleep(250);
+		if (statuses().some((x) => x !== 'complete')) return 'Finished shows one that is not: ' + statuses().join(', ');
+		stop('new').click(); await sleep(250);
+		const bad = statuses().filter((x) => !['draft', 'open', 'ready'].includes(x));
+		if (bad.length) return 'New shows one that has started: ' + bad.join(', ');
+		stop('active').click(); await sleep(250);
+		return banners().length === active ? null : 'the list did not come back: ' + banners().length + ' against ' + active;`),
+	step('Leagues and Tournaments: each shows its own', `
+		const stop = (k) => $('#cl-type [data-stop="' + k + '"]');
+		const all = banners().length;
+		for (const k of ['league', 'tournament']) {
+			stop(k).click(); await sleep(250);
+			const other = banners().filter((b) => b.dataset.kind !== k);
+			if (other.length) return (k === 'league' ? 'Leagues' : 'Tournaments') + ' shows a ' + other[0].dataset.kind;
+		}
+		stop('all').click(); await sleep(250);
+		return banners().length === all ? null : 'the list did not come back: ' + banners().length + ' against ' + all;`),
 	step('a rack narrows the list and releases', `
 		const all = banners().length;
 		const racks = $$('#cl-racks .mg-discipline');

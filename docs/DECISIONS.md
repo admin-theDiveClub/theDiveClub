@@ -901,3 +901,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Rejected:* the director confirming past the maximum (it would mean nothing on the director's own cards).
 *Opens:* payments Q18: an interested player's place is no longer held while they pay.
 *Taken out the same day (UV: "I didn't ask you to implement a new system to show interested vs confirmed"; "We already had a design with the blocks and the bar"):* the venue tile's "12 of 16 confirmed". It says entered again. The `confirmed` count `20261210141347` gave `tdc_venue_competitions` comes out in `20261210151652` (UV, asked: "Remove it now with a new migration (push after the site)").
+
+## 2026-12-10 — The competitions list: the status is the outline; cards stay open on a tap outside
+
+**Decided by UV:** on `/competitions/` a banner's status is its outline, grey once finished and yellow for every other status, with no bar down its edge; what shows is chosen by three switches, All · Leagues · Tournaments, All · Singles · Teams and New · Active · Finished (Active hiding the finished alone, cancelled included); the venues' names are green. A pop-up card no longer closes on a tap on the dim round it, since a finger pulls it down from anywhere on it.
+*Claude's, for UV to correct:* cancelled counts as "all other statuses" (yellow, and under Active), as the words say; New is not open yet, taking entries and ready; the leagues switch has an All place, as Singles and Teams does, while the status switch has none; the order screen and the staff orders sheet keep closing on a tap outside, as they cannot be pulled down.
+*Replaces:* 8 Dec's edge colours on the list (grey, a green outline, yellow, green).

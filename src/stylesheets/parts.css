@@ -2134,7 +2134,8 @@
    docs/design/new-ui.md §6; scripts/competitions.js) ----------
    Small banners (.mg-small, above), each with its places as squares on its
    last line; over them the search, the racks as picture choices, a switch
-   for singles or teams and Active only. The page has no card round it
+   for leagues or tournaments, one for singles or teams and one for new,
+   active or finished. The page has no card round it
    (.mg-page), so it keeps its own side room. */
 .tdc-card.mg-page.cl-page { padding-left: var(--space-3); padding-right: var(--space-3); }
 .cl-find { display: flex; flex-direction: column; gap: var(--space-4); margin: 0 0 var(--space-5); }
@@ -2143,14 +2144,18 @@
 .cl-racks .mg-rack { width: 3rem; }
 .cl-switches { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--space-4) var(--space-6); }
 .cl-switches .mg-stops { margin: 0; }
-.cl-switches > .field.cl-active { display: flex; flex-direction: column-reverse; align-items: center; gap: var(--space-2); margin: 0; }
-.cl-switches > .field.cl-active > label { margin: 0; font-weight: 600; }
 .cl-msg { margin: 0 auto var(--space-5); }
 .cl-msg[hidden] { display: none; }
 .cl-section + .cl-section { margin-top: var(--space-6); }
 .cl-count { font-family: var(--font-body); font-size: 0.85rem; font-weight: 400; }
 .cl-list > .cl-none { grid-column: 1 / -1; margin: 0; }
 .cl-banner { align-items: flex-start; }
+/* Its status is its outline (UV, 10 Dec): yellow, grey once finished; no bar
+   down its edge, whose words stay for a screen reader */
+:is(.tdc-card, .cc) a.mg-small.cl-banner { padding-left: var(--space-3); border-color: var(--color-warning); }
+:is(.tdc-card, .cc) a.mg-small.cl-banner.is-finished { border-color: var(--text-muted); }
+.cl-banner .mg-small-edge { width: 0; background: none; box-shadow: none; }
+.cl-banner .cl-venues .venue-named { color: var(--color-primary); }
 .cl-banner .cl-me { color: var(--text-primary); font-weight: 600; }
 .cl-banner .cl-me.is-asked { color: var(--color-warning); }
 .cl-banner .cl-places { --sq: 0.6rem; --sq-gap: 0.2rem; margin-top: var(--space-1); }

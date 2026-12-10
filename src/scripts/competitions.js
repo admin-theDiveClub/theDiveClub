@@ -7,14 +7,14 @@
 // enter, each in one shape. Each is drawn as a small banner
 // (TDCParts.smallBanner): its picture, its name, the season, the date, the
 // venues, the game, how this person stands in it, and its places as squares
-// (TDCSquares.meter); its status is the colour down its edge, never a badge:
-// grey not open yet, a green outline taking entries, yellow running, green
-// finished.
+// (TDCSquares.meter); its status is the colour of its outline, never a badge
+// or a bar (UV, 10 Dec): grey finished, yellow everything else.
 //
 // What shows is chosen in the browser from that one answer: the search (name,
 // season, venue), the racks as picture choices (a tap chooses a discipline, a
-// tap on the chosen one shows them all again), a switch for singles or teams,
-// and Active only (what is finished or cancelled goes). Each choice is kept
+// tap on the chosen one shows them all again), a switch for leagues or
+// tournaments, one for singles or teams, and one for New, Active or Finished
+// (UV, 10 Dec). Each choice is kept
 // in this browser.
 //
 // Needs: tdc.js, ring-status.js, match-settings.js (the disciplines),
@@ -27,7 +27,7 @@
 	const AREA = 'Competitions';
 	const el = (id) => document.getElementById(id);
 	const els = {
-		search: el('cl-search'), racks: el('cl-racks'), kind: el('cl-kind'), active: el('cl-active'), msg: el('cl-msg'),
+		search: el('cl-search'), racks: el('cl-racks'), type: el('cl-type'), kind: el('cl-kind'), when: el('cl-when'), msg: el('cl-msg'),
 		mine: el('cl-mine'), mineCount: el('cl-mine-count'), open: el('cl-open'), openCount: el('cl-open-count'),
 		run: el('cl-run'), status: el('cl-status')
 	};
@@ -37,12 +37,19 @@
 	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 	const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 
-	// The status, as the colour of the banner's edge (the squares' colours,
-	// parts.css .mg-small.is-*) and in words read out: a league season's are
-	// the league's own (competition.js, a season's status words)
-	const EDGE = { draft: 'off', open: 'waiting', ready: 'waiting', in_progress: 'live', on_break: 'off', complete: 'in', cancelled: 'off' };
+	// The status, as the colour of the banner's outline (UV, 10 Dec: finished
+	// grey, every other status yellow; parts.css .cl-banner.is-finished) and in
+	// words read out: a league season's are the league's own (competition.js,
+	// a season's status words)
 	const LEAGUE_SAID = { open: 'Taking entries', in_progress: 'Running', on_break: 'On break', complete: 'Finished' };
-	const DONE = ['complete', 'cancelled'];
+	const DONE = ['complete'];
+	// The switch's three places (UV, 10 Dec): New, not started yet (Claude's
+	// reading: not open yet, taking entries, ready); Active, everything but the
+	// finished (UV: "active only should only hide the finished events");
+	// Finished
+	const NEW = ['draft', 'open', 'ready'];
+	const WHEN = [{ key: 'new', name: 'New', icon: 'plus' }, { key: 'active', name: 'Active', icon: 'play' }, { key: 'finished', name: 'Finished', icon: 'tick' }];
+	const inWhen = (c, key) => key === 'new' ? NEW.includes(c.status) : key === 'finished' ? DONE.includes(c.status) : !DONE.includes(c.status);
 	function statusSaid(c) {
 		const words = c.kind === 'league' ? LEAGUE_SAID : TDCPosterWords.STATUS;
 		if (words[c.status]) return words[c.status];
@@ -123,9 +130,9 @@
 		else if (!c.mine) me.push(ENTER[c.entry_mode] || '');
 		const mine = me.filter(Boolean).length ? node('span', 'cl-me' + (c.needs_me ? ' is-asked' : ''), me.filter(Boolean).join(' · ')) : null;
 		const b = TDCParts.smallBanner({
-			href: '/competition/?c=' + encodeURIComponent(c.id), pic, name: c.name, cls: 'cl-banner is-' + c.kind,
+			href: '/competition/?c=' + encodeURIComponent(c.id), pic, name: c.name, cls: 'cl-banner is-' + c.kind + (DONE.includes(c.status) ? ' is-finished' : ''),
 			lines: [c.season && c.season !== c.name ? c.season : '', whenSaid(c), where, game, mine, places(c)],
-			state: EDGE[c.status] || 'off', said: statusSaid(c)
+			said: statusSaid(c)
 		});
 		b.dataset.competition = c.id;
 		b.dataset.kind = c.kind;
@@ -146,8 +153,10 @@
 	let all = [];
 	let discipline = kept('discipline', '');
 	if (discipline && !TDCMatchDef.DISCIPLINE[discipline]) discipline = '';
+	let type = kept('type', 'all');
 	let size = kept('size', 'all');
-	let activeOnly = kept('active', '1') === '1';
+	let when = kept('when', 'active');
+	if (!WHEN.some((w) => w.key === when)) when = 'active';
 
 	// The racks (the competition page's picture choices): a tap chooses, a tap on the chosen one lets go
 	const rackButtons = Object.entries(TDCMatchDef.DISCIPLINE).map(([key, name]) => {
@@ -170,25 +179,30 @@
 	els.racks.replaceChildren(...rackButtons);
 	markRacks();
 
+	// Leagues or tournaments (UV, 10 Dec), in the matches page's words and icons
+	const TYPES = [{ key: 'all', name: 'Leagues and tournaments', icon: 'list' }, { key: 'league', name: 'Leagues', icon: 'shield' }, { key: 'tournament', name: 'Tournaments', icon: 'bracket' }];
+	if (!TYPES.some((t) => t.key === type)) type = 'all';
+	els.type.replaceChildren(TDCParts.stops({ stops: TYPES, value: type, label: 'Leagues or tournaments', onChange: (key) => { type = key; keep('type', key); draw(); } }).el);
+
 	const SIZES = [{ key: 'all', name: 'Singles and teams', icon: 'list' }, { key: 'singles', name: 'Singles', icon: 'cue' }, { key: 'teams', name: 'Teams', icon: 'grid' }];
 	if (!SIZES.some((s) => s.key === size)) size = 'all';
 	els.kind.replaceChildren(TDCParts.stops({ stops: SIZES, value: size, label: 'Singles or teams', onChange: (key) => { size = key; keep('size', key); draw(); } }).el);
 
-	els.active.checked = activeOnly;
-	els.active.addEventListener('change', () => { activeOnly = els.active.checked; keep('active', activeOnly ? '1' : '0'); draw(); });
+	els.when.replaceChildren(TDCParts.stops({ stops: WHEN, value: when, label: 'New, active or finished', onChange: (key) => { when = key; keep('when', key); draw(); } }).el);
 	let typing = 0;
 	els.search.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(draw, 150); });
 
 	function shown(c) {
+		if (type !== 'all' && c.kind !== type) return false;
 		if (discipline && c.discipline !== discipline) return false;
 		if (size === 'singles' && c.team_size !== 1) return false;
 		if (size === 'teams' && !(c.team_size > 1)) return false;
-		if (activeOnly && DONE.includes(c.status)) return false;
+		if (!inWhen(c, when)) return false;
 		const term = els.search.value.trim().toLowerCase();
 		if (!term) return true;
 		return [c.name, c.season, ...(c.venues || []).map((v) => v.name)].some((s) => s && s.toLowerCase().includes(term));
 	}
-	const filtered = () => !!(discipline || size !== 'all' || els.search.value.trim());
+	const filtered = () => !!(discipline || type !== 'all' || size !== 'all' || els.search.value.trim());
 	function fill(box, count, rows, none) {
 		box.replaceChildren(...(rows.length ? rows.map(banner) : [node('p', 'muted cl-none', none)]));
 		count.textContent = rows.length ? String(rows.length) : '';
@@ -196,12 +210,13 @@
 	function draw() {
 		try {
 			const list = all.filter(shown);
-			const hidden = activeOnly && all.some((c) => DONE.includes(c.status));
+			// Some of yours are left out by the switch: say which place shows nothing
+			const switchSaid = { new: 'None of yours is new.', active: 'None of yours is active. Finished shows the finished ones.', finished: 'None of yours is finished yet.' };
 			fill(els.mine, els.mineCount, list.filter((c) => c.mine),
-				filtered() ? 'None of yours match that.' : hidden && all.some((c) => c.mine) ? 'None of yours is active. Turn Active only off to see the finished ones.'
+				filtered() ? 'None of yours match that.' : all.some((c) => c.mine) ? switchSaid[when]
 					: 'You are not in a league or a tournament yet.');
 			fill(els.open, els.openCount, list.filter((c) => !c.mine),
-				filtered() ? 'Nothing open to enter matches that.' : 'Nothing is open to enter right now.');
+				filtered() || when !== 'active' ? 'Nothing open to enter matches that.' : 'Nothing is open to enter right now.');
 			// What needs this person, on the message pill (new-ui.md §3.10)
 			const asked = all.filter((c) => c.needs_me);
 			if (asked.length) {

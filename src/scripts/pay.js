@@ -97,8 +97,6 @@ const TDCPay = (() => {
 			e.preventDefault();
 			e.stopImmediatePropagation();
 		});
-		// A tap on the dim closes it, as on the other cards, unless it is locked
-		dlg.addEventListener('click', (e) => { if (e.target === dlg && !dlg.classList.contains('is-locked')) shut(); });
 		// Closed (not swapped between modal and not, under PayFast's pop-up): stop asking
 		dlg.addEventListener('close', () => { if (!dlg.open) stopWaiting(); });
 	}
