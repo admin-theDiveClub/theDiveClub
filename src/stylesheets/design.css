@@ -937,6 +937,8 @@ button.league-nav-item:focus-visible { outline: 2px solid var(--nm-light-colour)
 :is(.pp-pic, .pp-zoom-pic, .lj-pic):has(img) { --shadow-pic: 0 0 transparent; }
 /* A venue's picture before its name (UV, 24 Nov; TDC.venueMark): a circle the
    height of the text, or the map pin in the text's colour when there is none. */
+/* A venue's name is green wherever it shows (UV, 10 Dec; TDC.venueLink, venueTags) */
+.venue-named { color: var(--color-primary); }
 .venue-mark {
 	display: inline-grid;
 	place-items: center;

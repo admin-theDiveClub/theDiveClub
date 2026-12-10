@@ -37,10 +37,9 @@
 	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 	const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 
-	// The status, as the colour of the banner's outline (UV, 10 Dec: finished
-	// grey, running green, every other status yellow; parts.css
-	// .cl-banner.is-finished, .is-running) and in
-	// words read out: a league season's are the league's own (competition.js,
+	// The status, as the colour of the banner's outline (TDCParts.eventState:
+	// running green, finished grey, every other status yellow) and in words
+	// read out: a league season's are the league's own (competition.js,
 	// a season's status words)
 	const LEAGUE_SAID = { open: 'Taking entries', in_progress: 'Running', on_break: 'On break', complete: 'Finished' };
 	const DONE = ['complete'];
@@ -131,9 +130,9 @@
 		else if (!c.mine) me.push(ENTER[c.entry_mode] || '');
 		const mine = me.filter(Boolean).length ? node('span', 'cl-me' + (c.needs_me ? ' is-asked' : ''), me.filter(Boolean).join(' · ')) : null;
 		const b = TDCParts.smallBanner({
-			href: '/competition/?c=' + encodeURIComponent(c.id), pic, name: c.name, cls: 'cl-banner is-' + c.kind + (DONE.includes(c.status) ? ' is-finished' : RUNNING.includes(c.status) ? ' is-running' : ''),
+			href: '/competition/?c=' + encodeURIComponent(c.id), pic, name: c.name, cls: 'cl-banner is-' + c.kind,
 			lines: [c.season && c.season !== c.name ? c.season : '', whenSaid(c), where, game, mine, places(c)],
-			said: statusSaid(c)
+			state: TDCParts.eventState(c.status), said: statusSaid(c)
 		});
 		b.dataset.competition = c.id;
 		b.dataset.kind = c.kind;

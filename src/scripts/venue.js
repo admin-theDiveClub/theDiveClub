@@ -549,11 +549,9 @@
 	});
 
 	// ─── Leagues and tournaments: small banners (8 Dec; the Leagues page's tiles until then) ───
-	// The picture, the name, grey lines under it, the state the colour of the
-	// line down its edge: grey not ready, green outline taking entries, yellow
-	// under way, green done (TDCParts.smallBanner).
-	const LEAGUE_STATE = { taking_entries: 'waiting', running: 'live', on_break: 'off', finished: 'in' };
-	const TOURNAMENT_STATE = { draft: 'off', open: 'waiting', ready: 'waiting', in_progress: 'live', complete: 'in', cancelled: 'off' };
+	// The picture, the name, grey lines under it, the state the colour of its
+	// outline as on every page (TDCParts.eventState: running green, finished
+	// grey, every other status yellow).
 
 	function leagueTile(l) {
 		const game = [D.DISCIPLINE[l.discipline] || l.discipline];
@@ -564,7 +562,7 @@
 			pic: TDC.leaguePic(l.picture_path), name: l.league_name,
 			lines: [l.season_name && l.season_name !== l.league_name ? l.season_name : '', game.filter(Boolean).join(' · '),
 				[l.starts_on ? 'From ' + day(l.starts_on) : '', plural(l.players, 'player')].filter(Boolean).join(' · ')],
-			state: LEAGUE_STATE[l.status] || 'off', said: D.LEAGUE_STATUS[l.status] || l.status
+			state: TDCParts.eventState(l.status), said: D.LEAGUE_STATUS[l.status] || l.status
 		});
 	}
 
@@ -574,7 +572,7 @@
 			href: '/competition/?c=' + encodeURIComponent(t.id),   // the tournament page (UV, 5 Dec)
 			pic: trophy(), name: t.name,
 			lines: [FORMAT[t.format] || t.format, [t.starts_at ? day(t.starts_at) : '', entrants].filter(Boolean).join(' · ')],
-			state: TOURNAMENT_STATE[t.status] || 'off', said: STATUS[t.status] || t.status
+			state: TDCParts.eventState(t.status), said: STATUS[t.status] || t.status
 		});
 	}
 
@@ -592,7 +590,7 @@
 
 	// ─── Every venue: the Affiliate Clubs list (UV, 17 Nov) ───
 	// /venues/ with no venue named. A small banner each since 8 Dec (the Leagues
-	// page's wide cards until then): the edge green open, grey closed; the
+	// page's wide cards until then): outlined green open, grey closed; the
 	// picture whole; name, area and city, address, Open now; then how many
 	// leagues and tournaments are listed there, the tables and the phone. The
 	// search filters in the browser.

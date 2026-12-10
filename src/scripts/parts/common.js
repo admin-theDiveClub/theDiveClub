@@ -296,11 +296,21 @@ const TDCParts = (() => {
 	// The small banner (new-ui.md §6, §10: a league on a profile, a venue's
 	// leagues and tournaments, a club in the list; the lists in P8): one thing
 	// in a row or a tile, its picture, its name in the display face, grey
-	// lines under it, its state as the colour of the line down its edge (no
-	// badge), and whatever the page adds at its end (a star, a count).
+	// lines under it, its state as the colour of its outline (UV, 10 Dec: no
+	// bar down its edge, no badge), and whatever the page adds at its end (a
+	// star, a count).
 	//   href (a link) or onTap (a button); pic: an element; name; lines: [text
-	//   or node, …]; state: in · live · waiting · off (the squares' colours);
-	//   said: the state in words (read out, and the edge's title); end: a node
+	//   or node, …]; state: in (green) · live (yellow) · off (grey);
+	//   said: the state in words (read out, and the outline's title); end: a node
+	// An event's state on a small banner, one rule for every page (UV, 10 Dec):
+	// running green, finished grey, every other status yellow. Takes a
+	// tournament's or a season's status, and the venue list's league words
+	function eventState(status) {
+		if (status === 'complete' || status === 'finished') return 'off';
+		if (status === 'in_progress' || status === 'running') return 'in';
+		return 'live';
+	}
+
 	function smallBanner(o) {
 		const box = node(o.href ? 'a' : o.onTap ? 'button' : 'div', 'mg-small' + (o.state ? ' is-' + o.state : '') + (o.cls ? ' ' + o.cls : ''));
 		if (o.href) box.href = o.href;
@@ -439,7 +449,7 @@ const TDCParts = (() => {
 
 	return {
 		ring, picBox, byRank, ROLE_NAME, roleName, face, bannerPerson, clockMark, whole, marked, whenLine, STATUS_BADGE, statusBadge, message,
-		person, addBox, stops, smallBanner, matchRow, facts, openRow, heading, choices, field, input, cross, cueTaps,
+		person, addBox, stops, smallBanner, eventState, matchRow, facts, openRow, heading, choices, field, input, cross, cueTaps,
 		get STATUS_WORDS() { return statusWords(); }
 	};
 })();
