@@ -954,3 +954,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* a pit lane beside the start straight, in the infield. The track's inner edge beside it is a painted line, open to the lane; the pit wall stands up. Now and then one dot makes a pit stop and rejoins, a little quicker for a moment ("a slight boost coming out"). The race strings out round the track rather than holding together in single file (3 Dec); dots close to each other race a bit harder.
 *Claude's:* the lane two thirds of the track's width, curving in and out over 4 track units; a stop every 8 to 16 s, about a second at a random box; within 5 track units, 8% quicker; out of the pits up to 10%, fading over 5 s. A banner's details keep clear of the lane by narrowing the infield's room on both sides, so they stay centred.
 *So:* `scripts/sport-icons.js` (`pitWall`, `racing`, `racingScene`, "Shadows"); ui-list 300, 301.
+
+## 2026-12-11 — A soccer icon
+
+*Decided by UV:* a fifth moving sport icon, soccer: real field markings, goals that cast shadows, three players in cream (the site's white) and a grey keeper with a green ball. The players pass and shoot; the attack turns round after each restart, the keeper in one goal only, saving about half the shots he reaches and knocking the ball back out. A goal, or the ball off the field, goes as a potted ball does and comes back on the centre spot.
+*Claude's:* soccer sits before racing, which stays last (3 Dec); the outline and goals in the primary colour like the other icons' edges, the outline casting nothing; play at twice real speed; a banner's details between the penalty areas.
+*So:* `scripts/sport-icons.js` (`soccer`, `soccerScene`, "Shadows"); ui-list 302.

@@ -59,6 +59,12 @@
 //               standing up (UV, 11 Dec), and the start line across the middle of
 //               the left straight; beside that straight, in the infield, the pit
 //               lane (UV, 11 Dec): the pit wall, and the inner edge painted there
+//   soccer      a 105 x 68 m field (UV, 11 Dec): its outline and the goals (7.32
+//               m wide, a net 2 m deep behind each goal line) in the primary
+//               colour, the goals standing up; the markings grey: the halfway
+//               line, the centre circle (9.15 m) and spot, each penalty area
+//               (16.5 x 40.32 m) and goal area (5.5 x 18.32 m), penalty spot (11 m)
+//               and arc, and the corner arcs (1 m)
 //   padel       a 20 x 10 m court. Its walls (UV, 3 Dec): the glass in the primary
 //               colour, the mesh cage grey. The glass is each back wall and the
 //               first 4 m of each side wall from it (a 2 m panel and the lower 2 m
@@ -103,6 +109,9 @@ const TDCSportIcons = (() => {
 	// The pit lane (UV, 11 Dec): its width, two thirds of the track's, and how far
 	// along the start straight its way in and its way out curve
 	const PIT_W = 2.2, PIT_IN = 4;
+	// The soccer field's half-width and half-length, half a goal's width, the
+	// net's depth behind the goal line and the crossbar's height, in metres
+	const SOC_W = 34, SOC_L = 52.5, SOC_GOAL = 3.66, SOC_DEPTH = 2, SOC_BAR = 2.44;
 	const COURT_W = 5, COURT_L = 10;
 
 	// inner: the half-sizes (across, along) of the space inside each, unstretched:
@@ -113,6 +122,8 @@ const TDCSportIcons = (() => {
 		cue_sports: { label: 'Cue sports', draw: cueSports, inner: [HX, HZ] },
 		snooker: { label: 'Snooker', draw: snooker, inner: [HX, HZ] },
 		padel: { label: 'Padel', draw: padel, inner: [COURT_W, COURT_L] },
+		// soccer's details between the penalty areas
+		soccer: { label: 'Soccer', draw: soccer, inner: [SOC_W, SOC_L - 16.5] },
 		// racing's infield less the pit lane's width, on both sides so the details stay centred
 		racing: { label: 'Racing', draw: racing, inner: [OVAL_R - OVAL_W - PIT_W, OVAL_L], round: OVAL_R - OVAL_W - PIT_W },   // last (UV, 3 Dec)
 	};
@@ -197,6 +208,34 @@ const TDCSportIcons = (() => {
 		return {
 			edge: [{ pts: ovalRing(R, L, a), closed: true }, { pts: inner }, { pts: pitWall(L, a) }],
 			marks: [{ pts: [[-R - a, 0], [-(R - W) - a, 0]] }, { pts: [inner[inner.length - 1], inner[0]] }],
+		};
+	}
+	// The field stretched: longer or wider, every marking its own size, the
+	// penalty areas and goals out with the goal lines, the centre circle in the
+	// middle
+	function soccer(e, f) {
+		const L = SOC_L + e / 2, W = SOC_W + f / 2, G = SOC_GOAL, D = SOC_DEPTH;
+		const arc = (cx, cy, r, from, to, k) => { const pts = []; for (let i = 0; i <= k; i++) { const a = from + (to - from) * i / k; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return pts; };
+		const marks = [{ pts: [[-W, 0], [W, 0]] }, { pts: arc(0, 0, 9.15, 0, 2 * Math.PI, 48), closed: true }];
+		const th = Math.asin(5.5 / 9.15);   // where the penalty arc leaves the area
+		[-1, 1].forEach((s) => {
+			const y = s * L, i = -s;   // i: into the field
+			marks.push({ pts: [[-20.16, y], [-20.16, y + i * 16.5], [20.16, y + i * 16.5], [20.16, y]] });
+			marks.push({ pts: [[-9.16, y], [-9.16, y + i * 5.5], [9.16, y + i * 5.5], [9.16, y]] });
+			marks.push({ pts: i > 0 ? arc(0, y + i * 11, 9.15, th, Math.PI - th, 16) : arc(0, y + i * 11, 9.15, Math.PI + th, 2 * Math.PI - th, 16) });
+			[-1, 1].forEach((sx) => {
+				const ax = sx > 0 ? Math.PI : 0, ay = i > 0 ? Math.PI / 2 : -Math.PI / 2;
+				let d = ay - ax;
+				if (d > Math.PI) d -= 2 * Math.PI;
+				if (d < -Math.PI) d += 2 * Math.PI;
+				marks.push({ pts: arc(sx * W, y, 1, ax, ax + d, 6) });
+			});
+		});
+		return {
+			edge: [{ pts: [[-W, -L], [W, -L], [W, L], [-W, L]], closed: true }]
+				.concat([-1, 1].map((s) => ({ pts: [[-G, s * L], [-G, s * (L + D)], [G, s * (L + D)], [G, s * L]] }))),
+			marks,
+			dots: [[0, 0], [0, -(L - 11)], [0, L - 11]],
 		};
 	}
 	// The court stretched: the glass keeps its 4 m at each end, the cage between
@@ -326,6 +365,12 @@ const TDCSportIcons = (() => {
 	     past the player, or both; beside the cage it keeps a metre off the wall.
 	     The ball grows as it rises and shrinks as it falls (UV: "use dot sizes
 	     for 3d effect")
+	   - Soccer: three cream players, a grey goalkeeper and a green ball (UV, 11
+	     Dec). The players pass between them and shoot, attacking one goal and,
+	     after each restart, the other; the keeper only ever in the top goal,
+	     saving about half the shots that reach him and knocking the ball back
+	     out. A goal or a ball off the field: it shrinks away, as a potted ball,
+	     and comes back on the centre spot, and play goes on
 	   - Racing: a green, a grey and a cream dot (three, as the others; UV; the grey
 	     kept when the others took snooker's dots, UV 11 Dec) lapping
 	     the oval anticlockwise, strung out round it, racing harder when close
@@ -1090,10 +1135,132 @@ const TDCSportIcons = (() => {
 		};
 	}
 
+	// Soccer (UV, 11 Dec), in metres, played at PACE times real speed so the icon
+	// is lively. The player on the ball dribbles toward the goal being attacked,
+	// then shoots once within SHOOT of it, at a point between the posts with an
+	// aim's error, so some go wide; else passes to a teammate, a forward one
+	// likelier, into the space in front of him. A loose ball is chased by whoever
+	// it was passed to, else the nearest (not the one who just kicked it), and
+	// taken when he reaches it; the other two run into space ahead of the ball, one
+	// each side. The keeper keeps to his line, following the ball across.
+	function soccerScene(svgEl) {
+		let L = SOC_L, W = SOC_W;
+		const PACE = 2;
+		const RUN = 7, DRIBBLE = 5, KEEP_RUN = 6;   // m/s
+		const DECEL = 3.5;                          // m/s², the ball slowing on the grass
+		const CONTROL = 1.2;                        // m: this close, a player takes a ball no quicker than TAKE
+		const TAKE = 14;
+		const SHOOT = 24;                           // m from the goal: near enough to shoot
+		const SAVE = 0.5, REACH = 1.6;              // the keeper's chance, and his reach (m)
+		const FALL = 0.3, GONE = 0.8;               // s: the ball shrinking away, and the wait before it is back
+		const clampIn = (v, m) => Math.max(-m, Math.min(m, v));
+		const players = [-1, 0, 1].map((k, i) => ({ x: k * 12, y: -6 - 6 * Math.abs(k === 0 ? 1 : 0), slot: i, el: dotEl(svgEl, 'si-cream') }));
+		const keeper = { x: 0, y: -SOC_L + 1.5, el: dotEl(svgEl, 'si-grey') };
+		const ball = { x: 0, y: 0, vx: 0, vy: 0, state: 'play', t: 0, goal: false, tried: false, el: dotEl(svgEl, 'si-ball') };
+		let dir = 1, owner = null, hold = 0, receiver = null, kicker = null, kickT = 0, t = 0;
+		function moveTo(p, x, y, speed, dt) {
+			const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), m = speed * dt;
+			if (d <= m) { p.x = x; p.y = y; } else { p.x += dx / d * m; p.y += dy / d * m; }
+		}
+		function kick(tx, ty, v) {
+			const dx = tx - ball.x, dy = ty - ball.y, d = Math.hypot(dx, dy) || 1;
+			ball.vx = dx / d * v; ball.vy = dy / d * v;
+			kicker = owner; kickT = 0.35; owner = null; ball.tried = false;
+		}
+		function out() { ball.state = 'fall'; ball.t = 0; ball.vx = ball.vy = 0; owner = null; receiver = null; }
+		// Back on the centre spot, the attack turned round (UV, 11 Dec)
+		function restart() { Object.assign(ball, { x: 0, y: 0, vx: 0, vy: 0, state: 'play', goal: false, tried: false }); owner = null; receiver = null; dir = -dir; }
+		return {
+			stretch(e, f) {
+				const nL = SOC_L + e / 2, nW = SOC_W + f / 2, by = nL / L, bx = nW / W;
+				players.concat([keeper, ball]).forEach((p) => { p.x *= bx; p.y *= by; });
+				L = nL; W = nW;
+			},
+			step(dt) {
+				dt *= PACE; t += dt;
+				if (ball.state === 'fall' && (ball.t += dt) >= FALL) { ball.state = 'gone'; ball.t = 0; }
+				else if (ball.state === 'gone' && (ball.t += dt) >= GONE) restart();
+				// The keeper: on his line in the top goal, across with the ball, a step
+				// out when it comes his way
+				const near = ball.state === 'play' && ball.y < -L + 30;
+				moveTo(keeper, ball.state === 'play' ? clampIn(ball.x * 0.12, SOC_GOAL - 0.8) : 0, -L + (near ? 2.5 : 1.2), KEEP_RUN, dt);
+				if (ball.state !== 'play') {
+					// Back to their own half of the next attack while the ball comes back
+					players.forEach((p) => moveTo(p, (p.slot - 1) * 12, dir * (p.slot === 1 ? 12 : 6), RUN, dt));
+					return;
+				}
+				kickT -= dt;
+				const gy = dir * L;
+				let chaser = null;
+				if (owner) {
+					const p = owner;
+					moveTo(p, clampIn(p.x * 0.7 + Math.sin(t * 0.9 + p.slot) * 6, W - 4), gy - dir * 8, DRIBBLE, dt);
+					ball.x = p.x; ball.y = p.y + dir * 0.9;
+					if ((hold -= dt) <= 0) {
+						if (Math.hypot(p.x, gy - p.y) < SHOOT) {
+							kick(rand(-SOC_GOAL + 0.6, SOC_GOAL - 0.6) + (rand(-1, 1) + rand(-1, 1)) * 2, gy, rand(22, 28));
+						} else {
+							const mates = players.filter((q) => q !== p), w = mates.map((q) => Math.max(1, dir * (q.y - p.y) + 15));
+							let k = Math.random() * (w[0] + w[1]);
+							const q = (k -= w[0]) <= 0 ? mates[0] : mates[1];
+							const tx = clampIn(q.x, W - 3), ty = clampIn(q.y + dir * 4, L - 3), d = Math.hypot(tx - ball.x, ty - ball.y);
+							kick(tx, ty, Math.max(8, Math.min(24, Math.sqrt(36 + 2 * DECEL * d))));
+							receiver = q;
+						}
+					}
+				} else {
+					const sp = Math.hypot(ball.vx, ball.vy);
+					if (sp > 0) { const k = Math.max(0, sp - DECEL * dt) / sp; ball.vx *= k; ball.vy *= k; }
+					ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+					// The keeper: a ball coming at his goal within his reach, saved about
+					// half the time and knocked back out; one try a kick
+					if (!ball.tried && ball.vy < 0 && Math.hypot(ball.x - keeper.x, ball.y - keeper.y) < REACH) {
+						ball.tried = true;
+						if (Math.random() < SAVE) { ball.vy = Math.abs(ball.vy) * 0.4 + 4; ball.vx = rand(-8, 8); }
+					}
+					// Over a goal line between the posts: a goal, on into the net; else
+					// over a line: out. Either way it shrinks away and comes back
+					if (!ball.goal && Math.abs(ball.y) > L && Math.abs(ball.x) < SOC_GOAL) ball.goal = true;
+					if (ball.goal) {
+						ball.x = clampIn(ball.x, SOC_GOAL - 0.4);
+						if (Math.abs(ball.y) > L + SOC_DEPTH - 0.4 || Math.hypot(ball.vx, ball.vy) < 0.5) { ball.y = clampIn(ball.y, L + SOC_DEPTH - 0.4); out(); }
+					} else if (Math.abs(ball.y) > L || Math.abs(ball.x) > W) out();
+					else {
+						const free = players.filter((p) => !(p === kicker && kickT > 0));
+						chaser = receiver && free.includes(receiver) ? receiver
+							: free.reduce((a, p) => (Math.hypot(p.x - ball.x, p.y - ball.y) < Math.hypot(a.x - ball.x, a.y - ball.y) ? p : a), free[0]);
+						const lead = Math.min(0.6, Math.hypot(ball.vx, ball.vy) / 20);
+						moveTo(chaser, ball.x + ball.vx * lead, ball.y + ball.vy * lead, RUN, dt);
+						if (Math.hypot(chaser.x - ball.x, chaser.y - ball.y) < CONTROL && Math.hypot(ball.vx, ball.vy) < TAKE) {
+							owner = chaser; receiver = null; hold = rand(0.6, 1.6); ball.vx = ball.vy = 0;
+						}
+					}
+				}
+				// The other two into space ahead of the ball, one each side
+				const rest = players.filter((p) => p !== owner && p !== chaser);
+				rest.forEach((p, k) => {
+					const side = rest.length < 2 ? (p.x < ball.x ? -1 : 1) : (k === 0 ? -1 : 1);
+					moveTo(p, clampIn(ball.x * 0.4 + side * 16 + Math.sin(t * 0.5 + p.slot * 2) * 4, W - 4),
+						clampIn(ball.y + dir * (10 + 8 * k), L - 6), RUN * 0.75, dt);
+				});
+			},
+			draw() {
+				players.concat([keeper]).forEach((p) => put(p.el, p.x, p.y));
+				ball.el.style.display = ball.state === 'gone' ? 'none' : '';
+				ball.el.style.strokeWidth = ball.state === 'fall' ? n(BALL_PX * (1 - Math.min(1, ball.t / FALL))) + 'px' : '';
+				put(ball.el, ball.x, ball.y);
+			},
+			// The players and keeper from their feet, as tall as a player; the ball on the grass
+			casts: () => players.concat([keeper]).map((p) => ({ x: p.x, y: p.y, from: 0, to: PLAYER_M * CAST.metre, w: BALL_PX }))
+				.concat([{ x: ball.x, y: ball.y, from: 0, to: CAST.ball, w: BALL_PX, on: ball.state === 'play' }]),
+		};
+	}
+
 	const SCENES = {
 		cue_sports: poolScene,
 		snooker: (el) => cueScene(el, true),
 		padel: padelScene,
+		soccer: soccerScene,
 		racing: racingScene,
 	};
 	const AREA = 'Sport icons';
@@ -1166,6 +1333,9 @@ const TDCSportIcons = (() => {
 	     fading with it in a banner (si-cast-net). The players, 1.8 m, from their
 	     feet; the ball apart from itself, further off the higher it is (UV: "move
 	     away from the ball as the ball rises")
+	   - Soccer: the goals, each a box as tall as its crossbar (UV, 11 Dec:
+	     "shadows for goals"); the players and keeper as padel's, the ball as a
+	     table's
 	   - Racing: both edges of the track, each a fence (UV, 11 Dec: "like the
 	     nascar fence"), but for the inner edge beside the pit lane, painted there;
 	     the pit wall, as tall as the inner wall along a straight; and the dots. Like padel's walls, taller at the ends
@@ -1272,6 +1442,19 @@ const TDCSportIcons = (() => {
 			};
 			// The net's stops its edging short of the side walls, so none shows outside
 			return { d: walls.map(band).join(''), rule: 'nonzero', net: band([[-W + edge, 0], [W - edge, 0], NET_M]) };
+		}
+		if (key === 'soccer') {
+			// Each goal a box as tall as its crossbar, net and all: each side's band and
+			// its top moved along the shadow; not stopped at the icon's edge, as the
+			// track's are not (UV, 11 Dec)
+			const L = SOC_L + e / 2, G = SOC_GOAL, D = SOC_DEPTH, h = SOC_BAR * CAST.metre, out = [];
+			const fill = (pts) => pathData({ pts: area(pts) < 0 ? pts.reverse() : pts, closed: true });
+			[-1, 1].forEach((s) => {
+				const box = [[-G, s * L], [-G, s * (L + D)], [G, s * (L + D)], [G, s * L]];
+				box.forEach((p, i) => { const q = box[(i + 1) % 4]; out.push(fill([p, q, off(q, h), off(p, h)])); });
+				out.push(fill(box.map((p) => off(p, h))));
+			});
+			return { d: out.join(''), rule: 'nonzero', clip: 'M-1000 -1000H1000V1000H-1000Z' };
 		}
 		if (key === 'racing') {
 			// Each fence as racing() draws it, piece by piece, each piece at its
