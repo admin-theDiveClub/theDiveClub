@@ -1117,7 +1117,9 @@ const TDCSportIcons = (() => {
 	     cage's along the straights; the inner wall half as tall, stepping the same
 	     way
 	   No shadow goes past the icon's edge: it may run into the margin round the
-	   drawing and stops there (UV, 3 Dec), a table's at the cloth's edge.
+	   drawing and stops there (UV, 3 Dec), a table's at the cloth's edge; the
+	   track's are not stopped at all (UV, 11 Dec), its outer fence's falling
+	   outside it.
 	   One flat colour for every shadow (sport-icons.css, .si-shade), so where two
 	   meet they do not darken. Drawn again when the light moves, and each dot's
 	   with the dot. */
@@ -1239,7 +1241,10 @@ const TDCSportIcons = (() => {
 				const pts = [p, q, off(q, h), off(p, h)];
 				return pathData({ pts: area(pts) < 0 ? pts.reverse() : pts, closed: true });
 			};
-			return { d: pieces.map(band).join(''), rule: 'nonzero' };
+			// Not stopped at the icon's edge: the outer fence's shadow falls past it
+			// (UV, 11 Dec: "shadows are being clipped for the track where it is cast
+			// off the outer edge of the track")
+			return { d: pieces.map(band).join(''), rule: 'nonzero', clip: 'M-1000 -1000H1000V1000H-1000Z' };
 		}
 		return null;
 	}
