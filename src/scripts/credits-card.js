@@ -85,8 +85,7 @@ const TDCCredits = (() => {
 		eft: ['M4 10l8-5 8 5', 'M5 10v8', 'M19 10v8', 'M9 10v8', 'M15 10v8', 'M3 20h18'],
 		club: ['M3 10l9-6 9 6v10H3z', 'M9 20v-6h6v6'],
 		phone: ['M7 3h10v18H7z', 'M11 18h2'],
-		scan: ['M4 9V4h5', 'M15 4h5v5', 'M20 15v5h-5', 'M9 20H4v-5', 'M9 9h2v2H9z', 'M13 13h2v2h-2z'],
-		tick: ['M5 12l5 5 9-10']
+		scan: ['M4 9V4h5', 'M15 4h5v5', 'M20 15v5h-5', 'M9 20H4v-5', 'M9 9h2v2H9z', 'M13 13h2v2h-2z']
 	};
 
 	// The payment providers' logos (UV, 11 Dec: each payment button holds the logos of what it
@@ -160,19 +159,17 @@ const TDCCredits = (() => {
 		return box;
 	}
 	// A way to pay, chosen as a radio button: its icon, its words (and its providers' logos under
-	// them: marks, a WAY_MARKS key), a small line, the tick. Shared with the payment card's Apple Pay
+	// them: marks, a WAY_MARKS key), a small line; the chosen one filled (UV, 11 Dec). Shared with the payment card's Apple Pay
 	// and more and Card or Instant EFT (pay.js; Payments Stage 2)
 	function wayButton(paths, words, marks) {
 		const b = el('button', 'cc-way');
 		b.type = 'button';
 		b.setAttribute('role', 'radio');
 		b.dataset.noDots = '';
-		const tick = icon(ICON.tick);
-		tick.classList.add('cc-way-tick');
 		const small = el('small');
 		const said = el('span', 'cc-way-words', words);
 		if (marks) said.append(marksOf(WAY_MARKS[marks]));
-		b.append(icon(paths), said, small, tick);
+		b.append(icon(paths), said, small);
 		return [b, small];
 	}
 
@@ -622,7 +619,7 @@ const TDCCredits = (() => {
 	// The online ways: offered to me here, and the amount reaches the account's minimum (R5 live)
 	function onlineOk(pay) { return !!(offer && offer.online && pay >= offer.minimum_cents); }
 
-	// The ways as radio buttons: the chosen one lit with its tick; the online ways off (and saying
+	// The ways as radio buttons: the chosen one filled; the online ways off (and saying
 	// why) where they can't be used; the button says what it does.
 	function drawWays() {
 		const q = quote(parseInt(els.amount.value, 10));

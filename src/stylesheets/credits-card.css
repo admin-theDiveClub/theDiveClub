@@ -355,8 +355,6 @@
 .cc-way span { flex: 1; }
 .cc-way.is-off { color: var(--text-muted); }
 .cc-way.is-off small { font-size: 0.75rem; }
-.cc-way.is-on { border-color: var(--color-primary); }
-.cc-way.is-on svg { color: var(--color-primary); }
 .cc-way:not(.is-off):active { background: var(--btn-press); }
 /* The providers' logos under a way's words (UV, 11 Dec: "small icons, neat"), in a row that wraps */
 .cc-way:has(.cc-way-marks) { padding-top: var(--space-2); padding-bottom: var(--space-2); }
@@ -375,13 +373,18 @@
 .cc-maestro-green { fill: currentColor; }
 .cc-way.is-off .cc-way-marks { opacity: 0.45; }
 /* The ways are buttons, chosen as radio buttons (Payments Stage 1, 10 Dec; credits-card.js,
-   drawWays): a button's own look taken off; the tick only on the chosen one */
+   drawWays): a button's own look taken off */
 .cc button.cc-way { width: 100%; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .cc button.cc-way.is-off { color: var(--text-muted); cursor: default; }
 .cc button.cc-way:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.cc-way .cc-way-tick { visibility: hidden; }
-.cc-way.is-on .cc-way-tick { visibility: visible; }
 .cc-way small { color: var(--text-muted); font-size: 0.75rem; }
+/* The chosen way filled, the others as they are; no tick (UV, 11 Dec). On the fill, its words,
+   icon and logos in the fill's own text colour */
+.cc button.cc-way.is-on { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
+.cc button.cc-way.is-on:active { filter: brightness(0.92); }
+.cc-way.is-on .cc-way-marks { color: var(--color-on-primary); }
+.cc-way.is-on .cc-maestro-grey { fill: currentColor; fill-opacity: 0.5; }
+.cc-way.is-on small { color: inherit; opacity: 0.75; }
 .cc-way small:empty { display: none; }
 .cc-pay-go { margin-top: var(--space-3); }
 
