@@ -1720,11 +1720,12 @@ const TDCSportIcons = (() => {
 	     has the cage above it (UV, 3 Dec), so the back wall and each side's first
 	     2 m panel stand 4 m (3 m of glass, 1 m of cage), the lower 2 m step 3 m
 	     (2 m and 1 m), and the cage between 3 m, with a 2 m doorway in each side
-	     at the net, the cage over it casting from 2 m up (UV, 11 Dec). The net,
+	     at the net, the cage over it casting from 2 m up where its shadow falls
+	     into the court, solid where it falls outside (UV, 11 Dec). The net,
 	     0.9 m (UV), its shadow edged so it shows end-on (si-cast-net); walls,
 	     cage and net all cast twice as far (COURT_TALL, UV, 11 Dec). The
-	     players, 1.8 m, from their feet; the ball apart from itself, further off the higher it is (UV: "move
-	     away from the ball as the ball rises")
+	     players, 1.8 m, from their feet; the ball apart from itself, further off
+	     the higher it is (UV: "move away from the ball as the ball rises")
 	   - Soccer: the goals, each shaped as a goal, the crossbar's height at the
 	     goal line sloping to the net's lower frame at the back (UV, 11 Dec:
 	     "shadows for goals", "the slanted goal shape", "4 sided"); the players and keepers as padel's, the ball as a
@@ -1851,11 +1852,15 @@ const TDCSportIcons = (() => {
 			// space that usually exists for entering and exiting the court", "one
 			// opening and its height is inbetween the net and the cage"): DOOR_W wide,
 			// whatever the stretch, DOOR_M high, the cage above it casting from that
-			// height up, so the light comes through under it
+			// height up, so the light comes through under it. Only where the shadow
+			// falls into the court: falling outside, it is solid there as along the
+			// rest of the side (UV, 11 Dec: "directly above the entrance opening,
+			// shadow should be solid"; the cage's band past the gap was cut off at the
+			// icon's edge, the gap reading as a hole)
 			const D = DOOR_W / 2;
 			[-1, 1].forEach((sx) => {
 				walls.push([[sx * W, -G], [sx * W, -D], CAGE_M], [[sx * W, D], [sx * W, G], CAGE_M]);
-				walls.push([[sx * W, -D], [sx * W, D], CAGE_M, DOOR_M]);
+				walls.push([[sx * W, -D], [sx * W, D], CAGE_M, sx * o[0] > 0 ? 0 : DOOR_M]);
 			});
 			// Each one's shadow, the line moved along the shadow by its foot's height
 			// (the ground's, but over a doorway) and by its top's; all drawn the same
