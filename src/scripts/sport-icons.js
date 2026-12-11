@@ -386,7 +386,8 @@ const TDCSportIcons = (() => {
 	   - Soccer: three cream players, a grey goalkeeper in each goal and a green
 	     ball (UV, 11 Dec). The players pass between them and shoot, attacking one
 	     goal and, after each restart, the other; each keeper saves about half the
-	     shots that reach him and knocks the ball back out. A goal or a ball off the field: it shrinks away, as a potted ball,
+	     shots that reach him, holding it and kicking it long, or the ball coming
+	     off him. A goal or a ball off the field: it shrinks away, as a potted ball,
 	     and comes back on the centre spot, and play goes on
 	   - Racing: a green, a grey and a cream dot (three, as the others; UV; the grey
 	     kept when the others took snooker's dots, UV 11 Dec) lapping
@@ -1182,8 +1183,9 @@ const TDCSportIcons = (() => {
 		const players = [-1, 0, 1].map((k, i) => ({ x: k * 12, y: -6 - 6 * Math.abs(k === 0 ? 1 : 0), slot: i, tx: k * 12, ty: 0, runT: 0, cut: 0, cutT: 0, el: dotEl(svgEl, 'si-cream') }));
 		// s: his goal's end, -1 the top, 1 the bottom
 		const keepers = [-1, 1].map((s) => ({ s, x: 0, y: s * (SOC_L - 1.5), el: dotEl(svgEl, 'si-grey') }));
-		// tried: the keepers who have had their one try at the ball since its last kick
-		const ball = { x: 0, y: 0, vx: 0, vy: 0, state: 'play', t: 0, goal: false, tried: [], el: dotEl(svgEl, 'si-ball') };
+		// tried: the keepers who have had their one try at the ball since its last
+		// kick; held: the keeper holding it, until heldT is up
+		const ball = { x: 0, y: 0, vx: 0, vy: 0, state: 'play', t: 0, goal: false, tried: [], held: null, heldT: 0, el: dotEl(svgEl, 'si-ball') };
 		let dir = 1, owner = null, hold = 0, receiver = null, kicker = null, kickT = 0, t = 0;
 		function moveTo(p, x, y, speed, dt) {
 			const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), m = speed * dt;
@@ -1205,9 +1207,9 @@ const TDCSportIcons = (() => {
 			}
 			p.runT = rand(1, 3);
 		}
-		function out() { ball.state = 'fall'; ball.t = 0; ball.vx = ball.vy = 0; owner = null; receiver = null; }
+		function out() { ball.state = 'fall'; ball.t = 0; ball.vx = ball.vy = 0; ball.held = null; owner = null; receiver = null; }
 		// Back on the centre spot, the attack turned round (UV, 11 Dec)
-		function restart() { Object.assign(ball, { x: 0, y: 0, vx: 0, vy: 0, state: 'play', goal: false, tried: [] }); owner = null; receiver = null; dir = -dir; }
+		function restart() { Object.assign(ball, { x: 0, y: 0, vx: 0, vy: 0, state: 'play', goal: false, tried: [], held: null }); owner = null; receiver = null; dir = -dir; }
 		return {
 			stretch(e, f) {
 				const nL = SOC_L + e / 2, nW = SOC_W + f / 2, by = nL / L, bx = nW / W;
@@ -1233,7 +1235,17 @@ const TDCSportIcons = (() => {
 				kickT -= dt;
 				const gy = dir * L;
 				let chaser = null;
-				if (owner) {
+				if (ball.held) {
+					// In the keeper's hands, then kicked long, upfield into the other half
+					const k = ball.held;
+					ball.x = k.x; ball.y = k.y - k.s * 0.9;
+					if ((ball.heldT -= dt) <= 0) {
+						ball.held = null;
+						const tx = rand(-W + 8, W - 8), ty = -k.s * rand(0, 25), d = Math.hypot(tx - ball.x, ty - ball.y) || 1, v = Math.sqrt(2 * DECEL * d) + 2;
+						ball.vx = (tx - ball.x) / d * v; ball.vy = (ty - ball.y) / d * v;
+						ball.tried = [k]; kicker = null; receiver = null;
+					}
+				} else if (owner) {
 					const p = owner;
 					if ((p.cutT -= dt) <= 0) { p.cut = rand(-W + 6, W - 6) * (dir * p.y > L - 30 ? 0.4 : 1); p.cutT = rand(0.6, 1.4); }
 					moveTo(p, clampIn(p.cut + Math.sin(t * 1.3 + p.slot) * 3, W - 4), gy - dir * 8, DRIBBLE, dt);
@@ -1256,11 +1268,22 @@ const TDCSportIcons = (() => {
 					if (sp > 0) { const k = Math.max(0, sp - DECEL * dt) / sp; ball.vx *= k; ball.vy *= k; }
 					ball.x += ball.vx * dt; ball.y += ball.vy * dt;
 					// A keeper: a ball coming at his goal within his reach, saved about half
-					// the time and knocked back out; one try each a kick
+					// the time (one try each a kick). Saved, half the time he holds it and
+					// kicks it out; else it comes off him (UV, 11 Dec: "they should kick it
+					// out or the shot shot be deflected off the keeper"): turned about the
+					// line from him to the ball, a little off true, losing a third of its
+					// pace or more, and never on toward his goal
 					keepers.forEach((k) => {
 						if (ball.tried.includes(k) || ball.vy * k.s <= 0 || Math.hypot(ball.x - k.x, ball.y - k.y) >= REACH) return;
 						ball.tried.push(k);
-						if (Math.random() < SAVE) { ball.vy = -k.s * (Math.abs(ball.vy) * 0.4 + 4); ball.vx = rand(-8, 8); }
+						if (Math.random() >= SAVE) return;
+						if (Math.random() < 0.5) { ball.held = k; ball.heldT = rand(0.5, 0.9); ball.vx = ball.vy = 0; receiver = null; return; }
+						const nl = Math.hypot(ball.x - k.x, ball.y - k.y) || 1, ux = (ball.x - k.x) / nl, uy = (ball.y - k.y) / nl;
+						const vn = ball.vx * ux + ball.vy * uy, a = rand(-0.4, 0.4), keep = rand(0.5, 0.7);
+						let rx = ball.vx - 2 * vn * ux, ry = ball.vy - 2 * vn * uy;
+						[rx, ry] = [(rx * Math.cos(a) - ry * Math.sin(a)) * keep, (rx * Math.sin(a) + ry * Math.cos(a)) * keep];
+						if (ry * k.s > 0) ry = -ry * 0.5;
+						ball.vx = rx; ball.vy = ry; receiver = null;
 					});
 					// Over a goal line between the posts: a goal, on into the net; else
 					// over a line: out. Either way it shrinks away and comes back
