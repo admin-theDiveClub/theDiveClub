@@ -1719,10 +1719,10 @@ const TDCSportIcons = (() => {
 	   - Padel: the walls by their heights, inside the court and out: the glass
 	     has the cage above it (UV, 3 Dec), so the back wall and each side's first
 	     2 m panel stand 4 m (3 m of glass, 1 m of cage), the lower 2 m step 3 m
-	     (2 m and 1 m), and the cage between 3 m, open at two doorways a side,
-	     one each side of the net (UV, 11 Dec). The net, 0.9 m (UV), its shadow
-	     edged so it shows end-on (si-cast-net). The players, 1.8 m, from their
-	     feet; the ball apart from itself, further off the higher it is (UV: "move
+	     (2 m and 1 m), and the cage between 3 m, with a 2 m doorway in each side
+	     at the net, the cage over it casting from 2 m up (UV, 11 Dec). The net,
+	     0.9 m (UV), its shadow edged so it shows end-on (si-cast-net). The
+	     players, 1.8 m, from their feet; the ball apart from itself, further off the higher it is (UV: "move
 	     away from the ball as the ball rises")
 	   - Soccer: the goals, each shaped as a goal, the crossbar's height at the
 	     goal line sloping to the net's lower frame at the back (UV, 11 Dec:
@@ -1749,8 +1749,8 @@ const TDCSportIcons = (() => {
 	// Padel, in metres: the glass, its lower step, the cage above the glass, the
 	// cage alone, the net, a player
 	const GLASS_M = 3, STEP_M = 2, OVER_M = 1, CAGE_M = 3, NET_M = 0.9, PLAYER_M = 1.8;
-	// A doorway in the cage, its width and how far its near side is from the net (m)
-	const DOOR_W = 1, DOOR_IN = 1;
+	// The doorway in each side's cage, at the net: its width and its height (m)
+	const DOOR_W = 2, DOOR_M = 2;
 	// A corner flag (soccer): its pole's height, and its flag's height and length (m)
 	const FLAG_M = 3.5, FLAG_H = 1.1, FLAG_W = 1.6;
 	// Racing's fences, as shares of the page's shadow (the outer as tall as padel's
@@ -1841,15 +1841,21 @@ const TDCSportIcons = (() => {
 					walls.push([[sx * W, sy * (L - 2)], [sx * W, sy * G], STEP_M + OVER_M]);
 				});
 			});
-			// The cage, open at each side's two doorways, one each side of the net
-			// (UV, 11 Dec: "the space that usually exists for entering and exiting the
-			// court"): DOOR_W wide, DOOR_IN out from the net, whatever the stretch
-			const D0 = DOOR_IN, D1 = DOOR_IN + DOOR_W;
-			[-1, 1].forEach((sx) => [[-G, -D1], [-D0, D0], [D1, G]].forEach(([a, b]) => walls.push([[sx * W, a], [sx * W, b], CAGE_M])));
-			// Each one's shadow, the line and the line moved along the shadow by its
-			// height; all drawn the same way round, so where two overlap they fill as one
-			const band = ([a, b, m]) => {
-				const pts = [a, b, off(b, m * CAST.metre), off(a, m * CAST.metre)];
+			// The cage, with one doorway in each side, at the net (UV, 11 Dec: "the
+			// space that usually exists for entering and exiting the court", "one
+			// opening and its height is inbetween the net and the cage"): DOOR_W wide,
+			// whatever the stretch, DOOR_M high, the cage above it casting from that
+			// height up, so the light comes through under it
+			const D = DOOR_W / 2;
+			[-1, 1].forEach((sx) => {
+				walls.push([[sx * W, -G], [sx * W, -D], CAGE_M], [[sx * W, D], [sx * W, G], CAGE_M]);
+				walls.push([[sx * W, -D], [sx * W, D], CAGE_M, DOOR_M]);
+			});
+			// Each one's shadow, the line moved along the shadow by its foot's height
+			// (the ground's, but over a doorway) and by its top's; all drawn the same
+			// way round, so where two overlap they fill as one
+			const band = ([a, b, m, lo = 0]) => {
+				const pts = [off(a, lo * CAST.metre), off(b, lo * CAST.metre), off(b, m * CAST.metre), off(a, m * CAST.metre)];
 				return pathData({ pts: area(pts) < 0 ? pts.reverse() : pts, closed: true });
 			};
 			// The net's stops its edging short of the side walls, so none shows outside
