@@ -1069,3 +1069,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's:* the opening at the net, 2 m wide and 2 m high (fixed in metres, so it keeps its size on a stretched banner); the shadows only, the drawn cage line unbroken.
 *Rejected:* Claude's first try, two openings a side, one each side of the net, open the cage's full height.
 *So:* `scripts/sport-icons.js` ("Shadows", `fixedShadow`, `DOOR_W`, `DOOR_M`); ui-list 326.
+
+## 2026-12-11 — Padel: the court's shadows twice as long
+
+*Decided by UV:* the padel court's shadows cast as if twice the height, so they reach further.
+*Claude's:* the walls, the cage (and over the doorway) and the net doubled, by one factor; the players' and ball's shadows left as they were, and racing's fences (set from padel's heights) unchanged.
+*So:* `scripts/sport-icons.js` (`COURT_TALL`, `fixedShadow`); ui-list 327.

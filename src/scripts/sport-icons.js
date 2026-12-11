@@ -1721,7 +1721,8 @@ const TDCSportIcons = (() => {
 	     2 m panel stand 4 m (3 m of glass, 1 m of cage), the lower 2 m step 3 m
 	     (2 m and 1 m), and the cage between 3 m, with a 2 m doorway in each side
 	     at the net, the cage over it casting from 2 m up (UV, 11 Dec). The net,
-	     0.9 m (UV), its shadow edged so it shows end-on (si-cast-net). The
+	     0.9 m (UV), its shadow edged so it shows end-on (si-cast-net); walls,
+	     cage and net all cast twice as far (COURT_TALL, UV, 11 Dec). The
 	     players, 1.8 m, from their feet; the ball apart from itself, further off the higher it is (UV: "move
 	     away from the ball as the ball rises")
 	   - Soccer: the goals, each shaped as a goal, the crossbar's height at the
@@ -1751,6 +1752,11 @@ const TDCSportIcons = (() => {
 	const GLASS_M = 3, STEP_M = 2, OVER_M = 1, CAGE_M = 3, NET_M = 0.9, PLAYER_M = 1.8;
 	// The doorway in each side's cage, at the net: its width and its height (m)
 	const DOOR_W = 2, DOOR_M = 2;
+	// The court's walls, cage and net cast as if twice their height (UV, 11 Dec:
+	// "double the height on the paddle court shadows so they cast further"); the
+	// players and ball as they are, and racing's fences, though set from these
+	// heights, unchanged
+	const COURT_TALL = 2;
 	// A corner flag (soccer): its pole's height, and its flag's height and length (m)
 	const FLAG_M = 3.5, FLAG_H = 1.1, FLAG_W = 1.6;
 	// Racing's fences, as shares of the page's shadow (the outer as tall as padel's
@@ -1853,9 +1859,10 @@ const TDCSportIcons = (() => {
 			});
 			// Each one's shadow, the line moved along the shadow by its foot's height
 			// (the ground's, but over a doorway) and by its top's; all drawn the same
-			// way round, so where two overlap they fill as one
+			// way round, so where two overlap they fill as one. COURT_TALL: cast further
 			const band = ([a, b, m, lo = 0]) => {
-				const pts = [off(a, lo * CAST.metre), off(b, lo * CAST.metre), off(b, m * CAST.metre), off(a, m * CAST.metre)];
+				const k = CAST.metre * COURT_TALL;
+				const pts = [off(a, lo * k), off(b, lo * k), off(b, m * k), off(a, m * k)];
 				return pathData({ pts: area(pts) < 0 ? pts.reverse() : pts, closed: true });
 			};
 			// The net's stops its edging short of the side walls, so none shows outside
