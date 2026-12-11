@@ -924,6 +924,13 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Rejected:* new words for "back before finishing" (wrong only if someone paid and pressed Back before PayFast sent them on; their credits still land).
 *So:* `docs/systems/payments.md`, "Without the pop-up".
 
+## 2026-12-11 — Payments: in Testing, the venue's staff are offered Pay too
+
+*Decided by UV:* while a payment account is in Testing, Card and Instant EFT are offered to whoever may manage payments and to everyone on the venue's staff list (owner, admin, staff); a player still sees no Pay. Live, Paused and Not connected are unchanged; managing accounts stays with the site owner.
+*Why:* PayFast refuses a merchant paying itself, and an owner's site login is usually the PayFast account's email: UV's R10 as admin@ failed so. UV's personal account, staff at The Dive Club, pays the R10 instead, without setting the account to Live.
+*Replaces:* 10 Dec's rejection of "Pay in Testing for UV's personal account" ("Payments Stage 1: four steps…").
+*So:* migration `20261211085720_testing_pay_for_venue_staff`; `docs/systems/payments.md`, the states and "Who may pay online"; test `165`.
+
 ## 2026-12-11 — The Manage sandbox's moving icons: snooker's dots on all four
 
 *Decided by UV:* the four moving sport icons on `/sandbox/manage/` share one style, snooker's dots. The pool table there plays as snooker's does, plain green and cream dots. Racing keeps its grey dot (Claude made it green; UV: "Put the grey back"). The home page's table and every other pool table keep their rolling, spotted and striped balls ("The hero animation should remain as is").

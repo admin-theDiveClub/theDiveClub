@@ -2,8 +2,8 @@
 -- docs/systems/payments.md).
 --
 --   Card and Instant EFT are offered only while the venue's default account takes payments:
---     Testing, to the payments manager (the site owner) alone; Live, to everybody; never while
---     not connected or paused. A live account takes R5 or more
+--     Testing, to the payments manager (the site owner) and the venue's staff, never a player;
+--     Live, to everybody; never while not connected or paused. A live account takes R5 or more
 --   an online request keeps its code, is never cancelled (asking at the club leaves it alone,
 --     cancelling it is refused) and staff never see it waiting: not on their list, not in their
 --     count, refused by their confirm, found by its code as paid online
@@ -14,7 +14,7 @@
 --     hours and its account takes payments; a player reads one request of their own
 begin;
 \ir _helpers.psql
-select plan(47);
+select plan(49);
 
 select tests.create_user('Online Site') as site \gset
 select tests.create_user('Online Staff') as staff \gset
@@ -36,7 +36,7 @@ select is(public.tdc_payment_offer(:'dc'), '{"online": false, "testing": false, 
 select throws_ok(format($$ select public.tdc_start_online_top_up(%L, 100) $$, :'dc'),
 	'Paying online isn''t open at this venue yet. You can still pay at the club.', 'and an online request is refused');
 
--- 2. Testing (on PayFast's test system): the site owner alone
+-- 2. Testing (on PayFast's test system): the site owner and the venue's staff, no player
 select public.tdc_save_payment_account(:'acct', null, 'The Dive Club', 'sandbox', '10000100', '46f0cd694581a', false) \gset ignored_
 select public.tdc_set_payment_passphrase(:'acct', 'stand-in-passphrase') \gset ignored_
 select public.tdc_set_payment_state(:'acct', 'testing') \gset ignored_
@@ -49,6 +49,12 @@ select ok((:'t0'::jsonb)->>'code' ~ '^[2-9A-HJ-NP-Z]{4}$', 'with its 4-character
 select is((:'t0'::jsonb)->'payment', jsonb_build_object('account_id', :'acct'::uuid, 'mode', 'sandbox', 'venue_name', 'The Dive Club',
 	'first_name', (select first_name from public.tbl_players where user_id = :'site'), 'last_name', (select last_name from public.tbl_players where user_id = :'site')),
 	'with what the edge function needs: the account, its mode, the venue''s name, the payer''s names');
+
+-- PayFast refuses a merchant paying itself, so the venue's staff try it (UV, 11 Dec)
+select tests.sign_in(:'staff');
+select is(public.tdc_payment_offer(:'dc'), '{"online": true, "testing": true, "minimum_cents": 0}'::jsonb,
+	'in Testing the venue''s staff are offered it too, marked testing');
+select ok((public.tdc_start_online_top_up(:'dc', 100))->>'state' = 'waiting', 'and staff can ask for credits online');
 
 select tests.sign_in(:'ann');
 select is((public.tdc_payment_offer(:'dc')->>'online')::boolean, false, 'Ann is not offered it while the account is in Testing');

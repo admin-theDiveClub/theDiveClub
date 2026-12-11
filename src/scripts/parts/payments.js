@@ -31,7 +31,7 @@ const TDCPayments = (() => {
 	const STATE = { not_connected: 'Not connected', testing: 'Testing', live: 'Live', paused: 'Paused' };
 	const STATE_HINT = {
 		not_connected: 'Nothing is offered.',
-		testing: 'Card and Instant EFT are offered only to whoever manages payments, to try it.',
+		testing: 'Card and Instant EFT are offered only to the venue\'s staff, to try it.',
 		live: 'Card and Instant EFT are offered to everybody.',
 		paused: 'Card and Instant EFT are hidden everywhere at this venue.'
 	};

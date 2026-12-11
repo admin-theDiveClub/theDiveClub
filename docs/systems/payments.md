@@ -26,13 +26,13 @@ An account is where a venue's online payments land: The Dive Club's PayFast acco
 | State | Pay (Card or Instant EFT) offered to | Needs |
 |---|---|---|
 | Not connected | Nobody | Nothing |
-| Testing | Whoever may manage payments only: on production, the site owner's real R10 before anyone else sees Pay | Merchant ID, key and passphrase |
+| Testing | Whoever may manage payments and the venue's staff (owner, admin, staff), never a player (UV, 11 Dec): on production, a real R10 from a staff login before anyone else sees Pay | Merchant ID, key and passphrase |
 | Live | Everybody | The three, and a passed Check |
 | Paused | Nobody: Pay hidden everywhere at the venue | The three |
 
 The database holds both rules (two check constraints) and `tdc_set_payment_state` says them in words. **A change to the merchant ID, the key, the passphrase or Sandbox/Live clears the Check and takes a live account back to Testing** (Claude's, agreed in the plan of 10 Dec): the details Check passed are no longer the ones in use.
 
-**Test payments run only on the local copy** (UV, 10 Dec). The database cannot tell which copy it is, so: the card offers Sandbox only on the local copy (`TDC_LOCAL_DB`), and the payments edge function refuses a sandbox account unless its local settings allow it ("Paying online"). On production, "Testing" means the live details with Pay shown only to the site owner.
+**Test payments run only on the local copy** (UV, 10 Dec). The database cannot tell which copy it is, so: the card offers Sandbox only on the local copy (`TDC_LOCAL_DB`), and the payments edge function refuses a sandbox account unless its local settings allow it ("Paying online"). On production, "Testing" means the live details with Pay shown only to those the table says.
 
 **The Dive Club starts with one account**, "The Dive Club", Live mode, Not connected, its default (seeded by the migration).
 
@@ -42,7 +42,7 @@ A secret (CLAUDE.md §1). `tdc_set_payment_passphrase` puts it into Vault (`vaul
 
 ### Who may manage them
 
-**`private.tdc_can_manage_payments(venue)`, the one place** (CLAUDE.md §5, idea 4): the site owner (The Dive Club's owner, admin@thediveclub.org in production), for now, at every venue, since UV sets each club up himself (the design's §4). Stage 5 widens it to a club's owner, and `private.tdc_payment_manager_players` with it (who is told when a notice goes wrong, as players: the same people). It is also who sees Pay while an account is in Testing, and who gets the push when a notice goes wrong ("PayFast's notice"; UV, 10 Dec: "me" is the site owner account).
+**`private.tdc_can_manage_payments(venue)`, the one place** (CLAUDE.md §5, idea 4): the site owner (The Dive Club's owner, admin@thediveclub.org in production), for now, at every venue, since UV sets each club up himself (the design's §4). Stage 5 widens it to a club's owner, and `private.tdc_payment_manager_players` with it (who is told when a notice goes wrong, as players: the same people). It is also who sees Pay while an account is in Testing, with the venue's staff ("Who may pay online"), and who gets the push when a notice goes wrong ("PayFast's notice"; UV, 10 Dec: "me" is the site owner account).
 
 ### The functions
 
@@ -83,7 +83,7 @@ A request paid online is a top-up like one paid at the club (`tbl_credit_top_ups
 
 **`private.tdc_land_top_up(id, method, by)`, the one lander**, is the only thing that marks a request paid and writes its ledger row: staff's Confirm payment and PayFast's notice both call it. It refuses a request already paid or cancelled, and the wrong method for the request (`payfast` for one paid online, cash or card for one at the club). It does not refuse an expired one: PayFast's notice can come after the 24 hours, and the money was taken.
 
-**Who may pay online:** the venue's **default account** must take payments, `private.tdc_account_takes_payments(account)`: Live, or Testing and whoever may manage payments (always true or false). **PayFast's live minimum is R5** (`minimum_cents` in the offer); a sandbox account has none.
+**Who may pay online:** the venue's **default account** must take payments, `private.tdc_account_takes_payments(account)`: Live, or Testing and whoever may manage payments or is on the venue's staff list (`private.tdc_has_venue_role`: owner, admin, staff; migration `20261211085720_testing_pay_for_venue_staff`) (always true or false). **PayFast's live minimum is R5** (`minimum_cents` in the offer); a sandbox account has none.
 
 | Function | Who | Does |
 |---|---|---|
