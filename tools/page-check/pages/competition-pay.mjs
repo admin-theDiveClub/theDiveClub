@@ -1,0 +1,168 @@
+// Paying a tournament's entry on its page (Payments Stage 2, pay in one step; docs/systems/
+// payments.md, "Paying for a tournament"), a story told in turns on a tournament it makes:
+//   director    (1) a tournament at The Dive Club, 30 credits to enter, Player 01 and 02 down as
+//               interested, 50 credits given to Player 01 (the director is an admin there);
+//               (2) the Confirmed card's Entry settings: Pay on the site off, its words; on, Save;
+//               the summary says Paid on the site
+//   player      Player 01, 50 credits or more (each run gives 50): Pay 30 credits (yellow), "N credits on your balance";
+//               asked first; paid from the credits: "Paid · 30 credits · <day> <time>"
+//   player2     Player 02, no credits, the club not taking payments online here: the reason in
+//               words, no Pay. Then the club taking payments (handed to the page, as the local copy
+//               has no payment account): Pay R30 in yellow; pressed, the payment card starts its
+//               top-up (tdc_start_online_payment and the payments function handed to the page;
+//               nothing posted to PayFast)
+//   director    (3) Player 01's quick Paid is on and locked, a tap saying why it stays; their own
+//               screen's Paid reads "Paid · on the site", ticked and locked
+// What it leaves: a tournament a run ("Page check pay …"), one entry paid from 30 of Player 01's
+// credits (+50 given, −30 paid).
+
+const TOP_UP = '00000000-0000-4000-8000-0000000000c1';
+const preload = (seed, visitor) => visitor !== 'player2' ? '' : `(() => {
+	const real = window.fetch.bind(window);
+	const json = (x) => new Response(JSON.stringify(x), { status: 200, headers: { 'Content-Type': 'application/json' } });
+	window.fetch = async (input, init) => {
+		const url = String(input && input.url || input);
+		if (url.includes('/rpc/tdc_my_entry_payment') && sessionStorage.getItem('pc.online') === 'yes') {
+			const got = await (await real(input, init)).json();
+			if (got && got.entry) {
+				got.online = true;
+				got.entry = Object.assign({}, got.entry, { may_pay: true, why_not: null, top_up_credits: got.entry.short, top_up_cents: got.entry.short * got.cents_per_credit });
+			}
+			return json(got);
+		}
+		if (url.includes('/rpc/tdc_start_online_payment')) return json({ id: '${TOP_UP}', credits: 30, pay_cents: 3000, state: 'waiting', online: true,
+			for: { kind: 'entry', competition_id: null, name: 'Page check pay', fee: 30, result: null, words: null } });
+		if (url.includes('/functions/v1/payments/start')) { window.__pcStart = JSON.parse(init.body); return json({
+			top_up: { id: '${TOP_UP}', credits: 30, pay_cents: 3000, state: 'waiting', online: true,
+				for: { kind: 'entry', competition_id: null, name: 'Page check pay', fee: 30, result: null, words: null } },
+			mode: 'live', uuid: 'page-check-uuid', onsite_error: null,
+			engine: 'https://page-check.invalid/onsite/engine.js', process: 'https://page-check.invalid/eng/process',
+			fields: { merchant_id: '1', amount: '30.00', signature: 'x' }
+		}); }
+		return real(input, init);
+	};
+	HTMLFormElement.prototype.submit = function () { window.__pcPosted = this.action; };
+})();`;
+
+const H = `
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const quiet = async () => { await sleep(200); if (typeof TDCNet !== 'undefined') await TDCNet.quiet(); await sleep(350); };
+const until = async (fn, ms = 10000) => { const t = Date.now(); while (Date.now() - t < ms) { let v; try { v = fn(); } catch (e) { v = null; } if (v) return v; await sleep(150); } return null; };
+const card = () => $('dialog.mg-card[open]');
+const said = () => (card() ? card().querySelector('.status').textContent : '');
+const close = async () => { if (card()) card().querySelector('.cc-icon[aria-label=Close]').click(); await sleep(500); };
+const pay = () => $$('#mg-entities .mg-enter.mg-pay');
+const lines = () => $$('#mg-entities .mg-enter-line').map((l) => l.textContent);
+const rpc = async (fn, args) => { const { data, error } = await supabaseClient.rpc(fn, args); if (error) throw new Error(fn + ': ' + error.message); return data; };
+`;
+const step = (name, body, extra) => Object.assign({ name, eval: '(async () => { ' + H + body + ' })()' }, extra || {});
+
+export default {
+	db: 'local',
+	preload,
+	dialogs: true,
+	as: ['director', 'director', 'player', 'player2', 'director'],
+	path: (seed, visitor, width, kept) => '/competition/?c=' + (kept.payComp || seed.full_tournament_id),
+	ready: '!!document.querySelector(".mg-sport.is-banner")',
+	steps: (seed, visitor, width, kept) => {
+		const p1 = seed.players[0].player_id, p2 = seed.players[1].player_id;
+		if (visitor === 'director' && !kept.payComp) return [
+			{ name: 'a tournament to pay for', keep: 'payComp', from: `(async () => {
+				const { data: id, error } = await supabaseClient.rpc('tdc_create_tournament', { p_name: 'Page check pay ' + new Date().toISOString().slice(0, 16),
+					p_rules: TDCMatchDef.DEFAULT_RULES, p_venue_id: '${seed.venue_id}', p_entry_fee_credits: 30, p_entry_mode: 'interested', p_max_entrants: 8 });
+				if (error) throw new Error(error.message);
+				const v = await supabaseClient.rpc('tdc_set_tournament_venues', { p_tournament_id: id, p_venue_ids: ['${seed.venue_id}'] });
+				if (v.error) throw new Error(v.error.message);
+				for (const p of ['${p1}', '${p2}']) {
+					const r = await supabaseClient.rpc('tdc_add_entrant', { p_tournament_id: id, p_player_id: p, p_status: 'interested' });
+					if (r.error) throw new Error(r.error.message);
+				}
+				const c = await supabaseClient.rpc('tdc_staff_adjust_credits', { p_venue_id: '${seed.venue_id}', p_player_id: '${p1}', p_amount: 50, p_reason: 'Page check pay', p_idempotency_key: 'pc-pay-' + id });
+				if (c.error) throw new Error(c.error.message);
+				return id;
+			})()` },
+		];
+		if (visitor === 'director' && !kept.paid) return [
+			step('Entry settings: Pay on the site, off', `
+				$('.mg-entity-list[data-list=confirmed]').click();
+				if (!(await until(() => card() && card().querySelector('.mg-entry-settings')))) return 'the Confirmed card has no Entry settings';
+				card().querySelector('.mg-entry-settings').click();
+				if (!(await until(() => card().querySelector('#mg-set-pay')))) return 'no Pay on the site';
+				await sleep(500);
+				if (card().querySelector('#mg-set-pay').checked) return 'Pay on the site is on for a new tournament';
+				if (!card().querySelector('.mg-set-pay-venue-field').hidden) return 'a venue choice with one venue';
+				const w = card().querySelector('.mg-set-pay-hint').textContent;
+				return /^Off: players pay whoever runs it/.test(w) ? null : 'its words: ' + w;`, { shot: { of: 'dialog.mg-card[open]' } }),
+			step('on, and saved', `
+				card().querySelector('#mg-set-pay').click();
+				await sleep(200);
+				const w = card().querySelector('.mg-set-pay-hint').textContent;
+				if (!/^Players on the list pay the entry fee from their credits at /.test(w)) return 'its words on: ' + w;
+				card().querySelector('.mg-card-save').click(); await quiet();
+				if (!(await until(() => card() && card().querySelector('.mg-entry-settings') && /Paid on the site/.test(card().querySelector('.mg-entry-settings').textContent)))) return 'the summary does not say Paid on the site: ' + said();
+				const got = await rpc('tdc_competition_payments', { p_competition_id: '${kept.payComp}' });
+				return got.pay_online ? null : 'the database has it off';`, { shot: { of: 'dialog.mg-card[open]' } }),
+		];
+		if (visitor === 'player') return [
+			step('Pay 30 credits, from the balance', `
+				if (!(await until(() => pay().length))) return 'no Pay: ' + lines().join(' / ');
+				const b = pay()[0], words = b.querySelector('.mg-enter-word').textContent, info = (b.querySelector('.mg-enter-info') || {}).textContent;
+				if (words !== 'Pay 30 credits') return 'the button reads ' + words;
+				const n = await rpc('tdc_my_credit_balance', { p_venue_id: '${seed.venue_id}' });
+				return info === n + ' credits on your balance' ? null : 'under it: ' + info + ' (the balance is ' + n + ')';`, { shot: { of: '#mg-entities .mg-enter-box' } }),
+			step('asked, then paid from the credits', `
+				pay()[0].click();
+				await quiet();
+				const asked = JSON.parse(sessionStorage.getItem('pc.dialogs') || '[]');
+				if (!asked.some((a) => /Pay 30 credits for your entry/.test(a.text || a))) return 'not asked first: ' + JSON.stringify(asked);
+				if (!(await until(() => lines().some((l) => /^Paid · 30 credits · /.test(l))))) return 'the line reads ' + lines().join(' / ');
+				if (pay().length) return 'Pay is still offered';
+				return lines().some((l) => /Marked paid/.test(l)) ? 'it also says Marked paid' : null;`, { shot: { of: '#mg-entities .mg-enter-box' } }),
+			{ name: 'kept', keep: 'paid', from: '"yes"' },
+		];
+		if (visitor === 'player2') return [
+			step('no credits, no online: the reason, no Pay', `
+				if (!(await until(() => lines().some((l) => /^You have 0 credits; this needs 30/.test(l))))) return 'the lines read ' + lines().join(' / ');
+				return pay().length ? 'Pay is offered' : null;`),
+			step('the club taking payments: Pay R30 in yellow', `
+				sessionStorage.setItem('pc.online', 'yes');
+				location.reload();`, { leaves: true }),
+			step('Pay R30', `
+				if (!(await until(() => pay().length))) return 'no Pay: ' + lines().join(' / ');
+				const b = pay()[0], words = b.querySelector('.mg-enter-word').textContent;
+				if (words !== 'Pay R30') return 'the button reads ' + words;
+				const bg = getComputedStyle(b).backgroundColor, want = getComputedStyle(document.documentElement).getPropertyValue('--color-warning').trim();
+				return bg && bg !== 'rgba(0, 0, 0, 0)' ? null : 'not filled (' + bg + ', want ' + want + ')';`, { shot: { of: '#mg-entities .mg-enter-box' } }),
+			step('pressed: the payment card starts its top-up', `
+				pay()[0].click();
+				if (!(await until(() => window.__pcStart, 6000))) return 'the payment did not start';
+				if (window.__pcStart.top_up_id !== '${TOP_UP}') return 'started ' + JSON.stringify(window.__pcStart);
+				sessionStorage.removeItem('pc.online');
+				const rows = [...$('dialog.pay-card[open]').querySelectorAll('.cc-line')].map((l) => l.textContent).join(' / ');
+				return /Page check pay · entry/.test(rows) ? null : 'the card reads ' + rows;`, { wait: 400, shot: { of: 'dialog.pay-card[open]' } }),
+		];
+		return [
+			step('Player 01: Paid · on the site, locked', `
+				$('.mg-entity-list[data-list=interested]').click();
+				if (!(await until(() => card() && card().querySelector('.mg-entry-line')))) return 'the Interested card did not open';
+				await sleep(500);
+				const line = [...card().querySelectorAll('.mg-entry-line')].find((l) => l.querySelector('.person-name').textContent === 'Player 01');
+				if (!line) return 'Player 01 is not on the Interested card';
+				const b = line.querySelector('.mg-quick-paid');
+				if (!b.classList.contains('is-on') || !/paid on the site/.test(b.getAttribute('aria-label'))) return 'the quick Paid reads ' + b.textContent + ' (' + b.getAttribute('aria-label') + ')';
+				b.click(); await sleep(400);
+				if (!/stays paid/.test(said())) return 'a tap says ' + said();
+				return null;`, { shot: { of: 'dialog.mg-card[open]' } }),
+			step('their own screen: Paid locked', `
+				const line = [...card().querySelectorAll('.mg-entry-line')].find((l) => l.querySelector('.person-name').textContent === 'Player 01');
+				line.querySelector('.person-name').click();
+				if (!(await until(() => card().querySelector('#mg-entry-paid')))) return 'their screen did not open';
+				await sleep(500);
+				const t = card().querySelector('#mg-entry-paid');
+				if (!t.checked || !t.disabled) return 'Paid is ' + (t.checked ? '' : 'not ') + 'ticked and ' + (t.disabled ? '' : 'not ') + 'locked';
+				return card().querySelector('.mg-player-paid label').textContent === 'Paid · on the site' ? null : 'it reads ' + card().querySelector('.mg-player-paid label').textContent;`, { shot: { of: 'dialog.mg-card[open]' } }),
+		];
+	},
+};

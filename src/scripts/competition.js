@@ -98,6 +98,8 @@
 	let ROLE_ID = new Map();  // player id + ':' + role -> the official's role id, for taking them off
 	let LOOSE = [];           // matches taken off the draw (tdc_tournament_loose_matches)
 	let HISTORY = [];         // the series' other tournaments (tdc_tournament_history)
+	let PAYMENTS = null;      // how it is paid, for whoever runs it (tdc_competition_payments; Payments Stage 2)
+	let MY_PAY = null;        // the signed-in player's entry and buy-ins to pay (tdc_my_entry_payment), or null
 	let COLUMNS = null;       // the standings' columns, tbl_league_standing_columns; null: the defaults
 	let ROUND_FULL = new Map();   // a round's own rules whole (tdc_round_rules), by bracket and round
 	const DR = TDCMatchDef.DEFAULT_RULES;   // a race (race to 5)
@@ -149,7 +151,7 @@
 		CAN_RUN = !!c.i_run_it;
 		RUNS = CAN_RUN && !asPlayer;
 		const id = { p_tournament_id: CID };
-		const [people, fixtures, rounds, roles, buyIns, asks, loose, history, cols, rules3, placeRules] = await Promise.all([
+		const [people, fixtures, rounds, roles, buyIns, asks, loose, history, cols, rules3, placeRules, pays, myPay] = await Promise.all([
 			RUNS ? rpc('tdc_tournament_entrants', id) : SIGNED_IN ? rpc('tdc_tournament_follow', id) : rpc('tdc_tournament_poster', id),
 			SIGNED_IN ? rpc('tdc_tournament_draw', id) : rpc('tdc_public_draw', id),
 			SIGNED_IN ? rpc('tdc_round_rules', id) : null,
@@ -161,8 +163,13 @@
 			SIGNED_IN ? supabaseClient.from('tbl_league_standing_columns').select('id, name, equation, decimals, rank_priority, higher_first, position')
 				.eq('tournament_id', CID).eq('scope', 'entrant').order('position') : null,
 			SIGNED_IN ? supabaseClient.from('tbl_tournaments').select('rules').eq('id', CID).maybeSingle() : null,   // anyone signed in, for the Rules screen (as the old Rules tab read them)
-			SIGNED_IN ? rpc('tdc_fixture_rules', id) : null
+			SIGNED_IN ? rpc('tdc_fixture_rules', id) : null,
+			RUNS ? rpc('tdc_competition_payments', { p_competition_id: CID }) : null,
+			SIGNED_IN ? rpc('tdc_my_entry_payment', { p_competition_id: CID }) : null
 		]);
+		PAYMENTS = pays ? must(pays, 'how it is paid') : null;
+		MY_PAY = myPay ? must(myPay, 'your payment') : null;
+		const siteE = new Set(PAYMENTS ? PAYMENTS.paid_on_site || [] : []), siteB = new Set(PAYMENTS ? PAYMENTS.buy_ins_paid_on_site || [] : []);
 		const when = st.starts_at ? zoned(st.starts_at) : null;
 		const opts = {
 			grand_final_reset: fo.grand_final_reset === true, meetings: Number(fo.meetings) || 1, groups: fo.groups ?? null,
@@ -213,12 +220,13 @@
 			const bought = new Map();
 			for (const b of (buyIns ? must(buyIns, 'the buy-ins') || [] : [])) {
 				if (!bought.has(b.entrant_id)) bought.set(b.entrant_id, []);
-				bought.get(b.entrant_id).push({ id: b.buy_in_id, number: b.number, paid: !!b.paid_at });
+				bought.get(b.entrant_id).push({ id: b.buy_in_id, number: b.number, paid: !!b.paid_at, site: siteB.has(b.buy_in_id) });
 			}
 			const asked = new Map((asks ? must(asks, 'the connect requests') || [] : []).map((a) => [a.walk_in_player_id, a]));
 			entries = (got || []).map((e) => ({ key: e.entrant_id, kind: 'player', player_id: e.has_account ? e.player_id : null, person_id: e.player_id,
 				walk_in: !e.has_account, display_name: e.display_name || 'Player', full_name: fullName(e), avatar_path: e.avatar_path || null,
 				rating: e.has_account && rating.has(e.player_id) ? rating.get(e.player_id) : null, status: e.status, paid: !!e.paid, seed: e.seed,
+				site: siteE.has(e.entrant_id),   // paid on the site: locked (only Refund to credits undoes it)
 				buy_ins: (bought.get(e.entrant_id) || []).sort((a, b) => a.number - b.number),
 				asked: asked.has(e.player_id) ? { id: asked.get(e.player_id).id, display_name: asked.get(e.player_id).account_name, avatar_path: null } : null }));
 		} else {
@@ -2185,6 +2193,8 @@
 	// once logged in rather than having to press the button again"). It acts
 	// on the signed-in account's own player.
 	const ENTER_STORE = 'tdc.competition.enter';
+	// A payment landing while the page is open (the payment card, back from PayFast's own page)
+	window.addEventListener('tdc:credits-changed', () => { if (CID && !LEAGUE && MY_PAY) refresh(null, 'live'); });
 	const ENTERED = { interested: 'Your name is down. Whoever is running this will confirm entries.', confirmed: 'You are in.', withdrawn: 'You withdrew.' };
 	let me = null;   // the signed-in account's player: { player_id, display_name, full_name, avatar_path }, or null
 	// The places, as the database counts them (tdc_enter_tournament,
@@ -2227,11 +2237,78 @@
 			if (open && !inIt) list.push(button('I’m interested', 'interested', mode !== 'self_confirm', mode === 'self_confirm' && !full ? '' : info));
 			if (inIt) list.push(button('Withdraw', 'withdrawn', false, ''));
 		}
-		box.append(...list);
+		const pay = !onTeam && inIt ? payParts() : { buttons: [], lines: [], site: false };
+		box.append(...pay.buttons, ...list);
 		const shut = open || inIt ? '' : statusNow() === 'draft' ? 'Entries are not open yet.' : 'Entries are closed. Whoever is running this can still add you.';
-		const line = onTeam ? 'You are on ' + entryName(at.entry) + '.' : st ? ENTERED[st] + (at.entry.paid ? ' Marked paid.' : '') : shut;
-		if (line) box.append(node('p', 'hint mg-enter-line', line));
+		const line = onTeam ? 'You are on ' + entryName(at.entry) + '.' : st ? ENTERED[st] + (at.entry.paid && !pay.site ? ' Marked paid.' : '') : shut;
+		for (const l of [line, ...pay.lines]) if (l) box.append(node('p', 'hint mg-enter-line', l));
 		return box;
+	}
+	// Pay (Payments Stage 2, pay in one step; docs/systems/payments.md, "Paying for a tournament"):
+	// once on the list (Q5), where whoever runs it turned Pay on the site on. Short of credits where
+	// the club takes payments online: Pay R… in yellow, what comes from the balance under it, the
+	// top-up paying the entry as it lands (TDCPay.pay); covered: Pay N credits, asked first.
+	// Interested with every place confirmed: Full (Q18). Paid on the site: "Paid · 100 credits ·
+	// Tue 19:04". An unpaid second buy-in: its own Pay, the same way.
+	function payParts() {
+		const p = MY_PAY, out = { buttons: [], lines: [], site: false };
+		if (!p || !p.pay_online || !p.venue_id || !p.fee) return out;
+		const rands = (cents) => 'R' + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100));
+		const at = (iso) => new Intl.DateTimeFormat('en-ZA', { timeZone: ZONE, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+		const one = (q, kind, what) => {
+			if (q.paid) {
+				if (q.paid_on_site) {
+					if (kind === 'entry') out.site = true;
+					out.lines.push((kind === 'entry' ? 'Paid' : what + ' paid') + ' · ' + q.fee + ' credits · ' + at(q.paid_at));
+				}
+				return;
+			}
+			if (!q.may_pay) {
+				if (kind === 'entry' && q.status === 'interested' && confirmedFull()) out.buttons.push(payButton('Full', '', null, true));
+				else if (q.short > 0 && !p.online && q.why_not) out.lines.push((kind === 'entry' ? '' : what + ': ') + q.why_not);
+				return;
+			}
+			const fromBalance = q.fee - q.short;
+			// What the balance gives; R5 at least online on a live account, the rest left as credits (Q6)
+			const info = (kind === 'entry' ? [] : [what]).concat(q.short > 0
+				? [fromBalance > 0 ? fromBalance + ' credits from your balance' : q.fee + ' credits']
+					.concat(q.top_up_credits > q.short ? [(q.top_up_credits - q.short) + ' left as credits'] : [])
+				: [p.balance + ' credits on your balance']).join(' · ');
+			out.buttons.push(q.short > 0
+				? payButton('Pay ' + rands(q.top_up_cents), info, (b) => payOnline(kind, q, b), false)
+				: payButton('Pay ' + q.fee + ' credits', info, (b) => payCredits(kind, q, what, b), false));
+		};
+		if (p.entry) one(p.entry, 'entry', 'Entry');
+		for (const b of p.buy_ins || []) one(b, 'buy_in', ORDINAL(b.number) + ' buy-in');
+		return out;
+	}
+	function payButton(words, info, press, off) {
+		const b = node('button', 'btn mg-enter mg-pay');
+		b.type = 'button';
+		b.disabled = !!off;
+		b.append(node('span', 'mg-enter-word', words));
+		if (info) b.append(node('span', 'mg-enter-info', info));
+		if (press) b.addEventListener('click', () => press(b));
+		return b;
+	}
+	// Pay R…: the top-up for what is short (tdc_start_online_payment, a waiting one given back), paid
+	// on the payment card; the page read again when it closes
+	function payOnline(kind, q, b) {
+		TDC.busy(b, (async () => {
+			const { data, error } = await rpc('tdc_start_online_payment', { p_kind: kind, p_id: q.id });
+			if (error) { TDC.showSupabaseError(AREA, error, statusEl); await refresh(null, 'refused'); return; }
+			TDCPay.pay(data, { venueName: MY_PAY.venue_name, done: () => refresh(statusEl) });
+		})(), statusEl);
+	}
+	// Pay N credits: the balance covers it; asked first
+	function payCredits(kind, q, what, b) {
+		const left = MY_PAY.balance - q.fee;
+		if (!confirm('Pay ' + q.fee + ' credits for ' + (kind === 'entry' ? 'your entry' : 'your ' + what) + '?\n\n' + left + ' credits left on your balance at ' + MY_PAY.venue_name + '.')) return;
+		TDC.busy(b, (async () => {
+			const { data, error } = await rpc('tdc_pay_with_credits', { p_kind: kind, p_id: q.id });
+			if (error) { TDC.showSupabaseError(AREA, error, statusEl); await refresh(null, 'refused'); return; }
+			if (await refresh(statusEl)) TDC.status(statusEl, data.words, 'success');
+		})(), statusEl);
 	}
 	// The signed-in player put down as interested or confirmed, or withdrawn;
 	// signed out, kept for after the sign-in
@@ -3006,6 +3083,7 @@
 	// Paid as it is. The entry's own screen keeps UV's 4 Dec rule (Paid is
 	// always confirmed; entryControls). after(): the card's rows drawn again
 	const QUICK = ['withdrawn', 'interested', 'confirmed'];
+	const SITE_PAID = 'Paid on the site, so it stays paid. The venue\'s owner or admin can refund it to credits.';
 	function quickButtons(e, after) {
 		const name = entryName(e), box = node('div', 'mg-quick');
 		const send = (b, fields, said) => TDC.busy(b, (async () => {
@@ -3023,7 +3101,12 @@
 		paid.dataset.noDots = '';
 		paid.setAttribute('aria-pressed', e.paid ? 'true' : 'false');
 		paid.setAttribute('aria-label', name + ': paid');
-		paid.addEventListener('click', () => send(paid, { p_paid: !e.paid, p_status: e.status }, name + (e.paid ? ' not paid.' : ' paid.')));
+		// Paid on the site: locked (UV, 11 Dec, Q4); only Refund to credits undoes it. The button
+		// keeps its one word (the name beside it needs the room); a tap says why
+		if (e.site) {
+			paid.setAttribute('aria-label', name + ': paid on the site');
+			paid.addEventListener('click', () => TDC.status(cardEls.status, SITE_PAID, ''));
+		} else paid.addEventListener('click', () => send(paid, { p_paid: !e.paid, p_status: e.status }, name + (e.paid ? ' not paid.' : ' paid.')));
 		box.append(pick.el, paid);
 		return box;
 	}
@@ -3047,15 +3130,42 @@
 	};
 	const MAX_MIN = 2, MAX_MAX = 1024;
 	const entrySummary = () => [event.entry_fee ? event.entry_fee + ' credits' : 'Free',
-		ENTRY_MODE[event.entry_mode] || ENTRY_MODE.td_only, event.listed ? 'Public' : 'Not public'].join(' · ');
+		ENTRY_MODE[event.entry_mode] || ENTRY_MODE.td_only, event.listed ? 'Public' : 'Not public'].concat(PAYMENTS && PAYMENTS.pay_online ? ['Paid on the site'] : []).join(' · ');
+	// Pay on the site (Payments Stage 2; UV, 11 Dec, Q14: on the entry settings): off for a new
+	// tournament until turned on. Paid at the venue it is played at; with several, the one chosen
+	// here (Q12). Its words say what players will be offered
+	function payHint(on, venueId) {
+		const vs = PAYMENTS.venues || [], v = vs.length === 1 ? vs[0] : vs.find((x) => x.id === venueId);
+		if (!vs.length) return 'Add the venue it is played at first: players pay into its credits.';
+		if (!v) return 'Choose the venue it is paid at.';
+		if (!v.sells_credits) return v.name + ' doesn\'t sell credits on the site, so its players pay whoever runs it.';
+		const how = 'Players on the list pay the entry fee from their credits at ' + v.name;
+		return on ? how + (v.online ? ', topping up online what is short.' : '. It doesn\'t take payments online yet, so a player short of credits adds them at the club.')
+			: 'Off: players pay whoever runs it, and you tick Paid. On: ' + how.charAt(0).toLowerCase() + how.slice(1) + '.';
+	}
 	function entrySettingsPage() {
 		const page = div('<div class="field"><label for="mg-set-fee">Entry fee (credits)</label><input type="number" id="mg-set-fee" inputmode="numeric" min="0" step="1">' +
 			'<div class="hint">0 is free to enter.</div></div>' +
 			'<div class="field"><label for="mg-set-mode">Entries</label><select id="mg-set-mode"></select><div class="hint mg-set-mode-hint"></div></div>' +
 			'<div class="field"><label for="mg-set-listed">Visible to public</label><input type="checkbox" id="mg-set-listed">' +
-			'<div class="hint">Signed-in players can find it under Open for entry on Tournaments, while they can enter themselves. Turning it on shares the poster.</div></div>');
+			'<div class="hint">Signed-in players can find it under Open for entry on Tournaments, while they can enter themselves. Turning it on shares the poster.</div></div>' +
+			'<div class="field mg-set-pay-field"><label for="mg-set-pay">Pay on the site</label><input type="checkbox" id="mg-set-pay"><div class="hint mg-set-pay-hint"></div></div>' +
+			'<div class="field mg-set-pay-venue-field"><label for="mg-set-pay-venue">Paid at</label><select id="mg-set-pay-venue"></select></div>');
 		page.className = 'mg-entry-set';
 		const q = (c) => page.querySelector(c);
+		// Pay on the site, once the tournament is made (PAYMENTS: whoever runs it)
+		const payOn = q('#mg-set-pay'), payVenue = q('#mg-set-pay-venue'), payWords = q('.mg-set-pay-hint');
+		q('.mg-set-pay-field').hidden = !PAYMENTS;
+		q('.mg-set-pay-venue-field').hidden = !PAYMENTS || (PAYMENTS.venues || []).length < 2;
+		if (PAYMENTS) {
+			payOn.checked = !!PAYMENTS.pay_online;
+			payVenue.append(new Option('Choose…', '', false, !PAYMENTS.chosen_venue_id),
+				...(PAYMENTS.venues || []).map((v) => new Option(v.name, v.id, false, v.id === PAYMENTS.chosen_venue_id)));
+			const sayPay = () => { payWords.textContent = payHint(payOn.checked, payVenue.value || null); };
+			payOn.addEventListener('change', sayPay);
+			payVenue.addEventListener('change', sayPay);
+			sayPay();
+		}
 		const feeIn = q('#mg-set-fee'), mode = q('#mg-set-mode'), hint = q('.mg-set-mode-hint'), listed = q('#mg-set-listed');
 		feeIn.value = String(Number.isInteger(event.entry_fee) && event.entry_fee >= 0 ? event.entry_fee : 0);
 		mode.append(...Object.entries(ENTRY_MODE).map(([key, name]) => new Option(name, key, false, key === (ENTRY_MODE[event.entry_mode] ? event.entry_mode : 'td_only'))));
@@ -3070,8 +3180,15 @@
 			const fee = Number(feeIn.value);
 			if (!(Number.isInteger(fee) && fee >= 0)) return say('The entry fee is a whole number of credits, 0 or more.');
 			if (!ENTRY_MODE[mode.value]) return say('Choose how people get in.');
-			return commit({ entry_fee: fee, entry_mode: mode.value, listed: listed.checked }, cardEls.status).then((ok) => {
+			return commit({ entry_fee: fee, entry_mode: mode.value, listed: listed.checked }, cardEls.status).then(async (ok) => {
 				if (!ok) return false;
+				// Pay on the site and its venue, when changed (tdc_set_competition_payments)
+				const venueNow = payVenue.value || null, several = PAYMENTS && (PAYMENTS.venues || []).length > 1;
+				if (PAYMENTS && (payOn.checked !== !!PAYMENTS.pay_online || (several && venueNow !== (PAYMENTS.chosen_venue_id || null)))) {
+					const args = { p_competition_id: CID, p_pay_online: payOn.checked };
+					if (several) Object.assign(args, venueNow ? { p_pay_venue_id: venueNow } : { p_clear_venue: true });
+					if (!(await write(cardEls.status, () => call('tdc_set_competition_payments', args)))) return false;
+				}
 				back();
 				TDC.status(cardEls.status, 'Entry settings saved.', 'success');
 				return false;   // the card stays, back on its list
@@ -3092,6 +3209,11 @@
 		box.className = 'mg-entry-controls';
 		const paid = box.querySelector('input'), acts = box.querySelector('.mg-player-actions');
 		paid.checked = !!entryByKey(key).paid;
+		if (entryByKey(key).site) {
+			paid.disabled = true;
+			box.querySelector('label').textContent = 'Paid · on the site';
+			box.querySelector('.mg-player-paid').append(node('div', 'hint', SITE_PAID));
+		}
 		// The entry's status and Paid together (tdc_set_entrant), kept at once
 		const set = (fields) => write(cardEls.status, () => call('tdc_set_entrant', Object.assign({ p_entrant_id: key },
 			'status' in fields ? { p_status: fields.status } : {}, 'paid' in fields ? { p_paid: fields.paid } : {})));
@@ -3205,6 +3327,7 @@
 				paidBox.className = 'mg-captain';
 				const tick = paidBox.querySelector('input');
 				tick.checked = !!b.paid;
+				if (b.site) { tick.disabled = true; paidBox.querySelector('label').textContent = 'Paid · on the site'; }
 				tick.addEventListener('change', () => TDC.busy(tick, write(cardEls.status, () => call('tdc_set_buy_in_paid', { p_buy_in_id: b.id, p_paid: tick.checked }))
 					.then((ok) => { if (!ok) tick.checked = !tick.checked; }), cardEls.status));
 				const cross = node('button', 'mg-remove');
@@ -3215,6 +3338,7 @@
 					if (!confirm('Remove the ' + ORDINAL(i + 2) + ' buy-in? The draw is not changed.')) return;
 					TDC.busy(cross, write(cardEls.status, () => call('tdc_remove_buy_in', { p_buy_in_id: b.id })).then((ok) => { if (ok) TDC.cardResize(cardDlg, draw); }), cardEls.status);
 				});
+				cross.hidden = !!b.site;   // money on the site keeps its record (tdc_remove_buy_in refuses)
 				row.append(paidBox, cross);
 				return row;
 			}));

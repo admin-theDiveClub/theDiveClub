@@ -1224,6 +1224,9 @@
 .mg-enter-box[hidden] { display: none; }
 .mg-entities .btn.mg-enter { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: auto; min-height: var(--nm-field); padding-top: var(--space-2); padding-bottom: var(--space-2); }
 .mg-enter-info { font-size: 0.8rem; font-weight: 400; opacity: 0.8; }
+/* Pay R… and Pay N credits (Payments Stage 2; docs/design/payments.md §6: "Pay R70 in yellow") */
+.mg-entities .btn.mg-enter.mg-pay { border-color: var(--color-warning); background: var(--color-warning); color: var(--color-on-warning); }
+.mg-entities .btn.mg-enter.mg-pay:disabled { background: transparent; color: var(--color-warning); }
 .mg-enter-line { margin: 0; text-align: center; }
 /* A walk-in's Connect an account and a player's buy-ins, on their card */
 .mg-connect, .mg-buy-ins:not(:empty) { margin-top: var(--space-5); }

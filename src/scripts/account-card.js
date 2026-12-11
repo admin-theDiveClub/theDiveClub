@@ -501,6 +501,11 @@ const TDCAccount = (() => {
 			case 'adjustment': return n + ' · ' + (r.amount > 0 ? 'Added by staff' : 'Taken off by staff') + (r.reason ? ': ' + r.reason : '');
 			case 'order': return n + ' · ' + label;
 			case 'order_refund': return n + ' · ' + label + ' refunded' + (r.reason ? ': ' + r.reason : '');
+			// A tournament paid on the site, and its refunds (Payments Stage 2; r.competition)
+			case 'entry': return n + ' · Entry, ' + (r.competition ? r.competition.name : 'a tournament');
+			case 'buy_in': return n + ' · Buy-in, ' + (r.competition ? r.competition.name : 'a tournament');
+			case 'entry_refund': return n + ' · Entry refunded, ' + (r.competition ? r.competition.name : 'a tournament');
+			case 'buy_in_refund': return n + ' · Buy-in refunded, ' + (r.competition ? r.competition.name : 'a tournament');
 			default:
 				TDC.error(AREA, 'a credits history entry of an unknown kind (' + r.kind + ').', null, status());
 				return n + ' · TDC (Error)';
