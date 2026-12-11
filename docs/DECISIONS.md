@@ -994,3 +994,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* the soccer icon is two sides, green and yellow, each a keeper and two players, keepers in their side's colour, each side attacking one end only, with equal chances both ways; the ball cream. This replaces the cream attackers and the lone defender who never got the ball (earlier today).
 *Claude's:* the side with the ball attacks; of the other, the one nearer the ball closes it down for one tackle a run (three in ten won; the loser stands a second), the other marks the runner 3 m goal-side; a won tackle, a quick ball intercepted (half the time) or a loose ball reached first is that side's; a goal is kicked off by the side that conceded, a ball out over a goal line is a corner for the side attacking that end, any other out the other side's kick-off; green attacks the bottom goal.
 *So:* `scripts/sport-icons.js` (`soccerScene`); ui-list 312.
+
+## 2026-12-11 — Pool, snooker and padel in green and yellow
+
+*Decided by UV:* on the Manage page's pool table one ball green and the other yellow; snooker's six spotted balls yellow, with three green balls added, played green, then any yellow, then green again, the yellows back on their spots and the greens anywhere; padel one player green, one yellow, the ball cream. This takes back "any colour but the one just potted" (earlier today).
+*Claude's:* a shot that pots nothing on (or the cue ball) starts again at a green, as a new visit in snooker; a green comes back anywhere in the top three quarters, as the pool balls do.
+*So:* `scripts/sport-icons.js` (`cueScene`, `padelScene`); ui-list 313.
