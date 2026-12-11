@@ -967,7 +967,8 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV, last:* shots that miss, a ball out over the goal line being attacked coming back on a corner; long-range shots at random, with a lot of height; softer shots too. *Claude's:* aim off by up to 6 m (8 from range); the corner the nearer one, crossed high, its taker the nearest player, the other two in the box, the attack not turning round; out anywhere else, the centre spot as before; from up to 40 m a quarter of the time when not passing, 6 to 12 m/s up; a third of shots in range placed at 12 to 18 m/s against 22 to 28.
 *Decided by UV:* the players faster at the top. *Claude's:* 9.5 m/s running (a sprinter's), 8 with the ball, from 7 and 6; the keepers kept at 6.
 *Decided by UV:* one of the three players a grey defender, who never gets the ball. *Claude's:* he defends whichever goal is attacked, turning round with the attack; goal-side of the ball, 5 m off it, closing down the one with it for one tackle a run (four in ten won, else beaten and standing a second); onto a loose ball he is nearer than the attackers; a ball passing him won half the time. Won, it is knocked loose away from his goal at 6 to 14 m/s; in the box at a corner.
-*So:* `scripts/sport-icons.js` (`soccer`, `soccerScene`, "Shadows"); ui-list 302, 307, 308, 309.
+*Decided by UV:* the keepers come out of the goal area when defending. *Claude's:* only the attacked goal's keeper; off his line a quarter of the way to the ball, up to 12 m; out at 8 m/s for a loose ball coming down in his area that he is nearer than the attackers, claiming it within reach; at the feet of one with the ball in his area, who then shoots at once. Goals fell from about 60 to about 38 in ten minutes of play.
+*So:* `scripts/sport-icons.js` (`soccer`, `soccerScene`, "Shadows"); ui-list 302, 307, 308, 309, 310.
 
 ## 2026-12-11 — A banner opening leaves its drawing's markings alone
 

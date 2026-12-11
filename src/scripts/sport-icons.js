@@ -1191,6 +1191,8 @@ const TDCSportIcons = (() => {
 		// BOUNCE of its upward pace and 80% of its way, and LOFT of passes lofted
 		const G = 9.8, AIR = 0.3, BOUNCE = 0.45, LOFT = 0.25;
 		const CHEST = 1.2;                          // m: a ball higher than this is not taken
+		const BOX_D = 16.5 * SOC_BOX, BOX_W = 20.16 * SOC_BOX;   // m: the penalty area's depth and half its width
+		const RUSH = 8;                             // m/s: a keeper coming out
 		const clampIn = (v, m) => Math.max(-m, Math.min(m, v));
 		// tx, ty: where he is running to, picked again when runT is up; cut: the line
 		// across the field a dribbler is cutting to, picked again when cutT is up
@@ -1267,11 +1269,29 @@ const TDCSportIcons = (() => {
 				dt *= PACE; t += dt;
 				if (ball.state === 'fall' && (ball.t += dt) >= FALL) { ball.state = 'gone'; ball.t = 0; }
 				else if (ball.state === 'gone' && (ball.t += dt) >= GONE) restart();
-				// Each keeper: on his line, across with the ball, a step out when it comes
-				// his way
+				// Each keeper on his line, across with the ball; the one whose goal is
+				// attacked comes out (UV, 11 Dec: "let the keepers come out of the 11 yard
+				// box when defending"): off his line toward the ball, a quarter of the way to
+				// it, up to 12 m out; out for a loose ball coming down in
+				// his area that he is nearer than the attackers, to claim it; at the feet of
+				// one running at him in the area, who has to shoot at once
 				keepers.forEach((k) => {
-					const near = ball.state === 'play' && k.s * ball.y > L - 30;
-					moveTo(k, ball.state === 'play' ? clampIn(ball.x * 0.12, SOC_GOAL - 0.8) : 0, k.s * (L - (near ? 2.5 : 1.2)), KEEP_RUN, dt);
+					if (ball.held === k) return;
+					if (ball.state !== 'play' || k.s !== dir) { moveTo(k, ball.state === 'play' ? clampIn(ball.x * 0.12, SOC_GOAL - 0.8) : 0, k.s * (L - 1.2), KEEP_RUN, dt); return; }
+					// on: a spot kept in front of his line
+					const gk = k.s * L, inBox = (x, y) => Math.abs(x) < BOX_W && k.s * y > L - BOX_D, on = (y) => k.s * Math.min(L - 0.5, k.s * y);
+					const lead = ball.h > CHEST || ball.vh > 0 ? (ball.vh + Math.sqrt(ball.vh * ball.vh + 2 * G * ball.h)) / G : 0.3;
+					const lx = clampIn(ball.x + ball.vx * lead, W), ly = clampIn(ball.y + ball.vy * lead, L);
+					const dk = Math.hypot(k.x - lx, k.y - ly);
+					if (!owner && !ball.held && inBox(lx, ly) && players.every((p) => Math.hypot(p.x - lx, p.y - ly) > dk)) moveTo(k, lx, on(ly), RUSH, dt);
+					else if (owner && inBox(ball.x, ball.y)) {
+						const bx = ball.x, by = ball.y - gk, bl = Math.hypot(bx, by) || 1;
+						moveTo(k, ball.x - bx / bl * 1.5, on(ball.y - by / bl * 1.5), RUSH, dt);
+						if (Math.hypot(k.x - ball.x, k.y - ball.y) < 3 && !ball.cross) hold = Math.min(hold, 0);
+					} else {
+						const bx = ball.x, by = ball.y - gk, bl = Math.hypot(bx, by) || 1, o = Math.max(1.2, Math.min(bl / 4, 12));
+						moveTo(k, bx / bl * o, on(gk + by / bl * o), KEEP_RUN, dt);
+					}
 				});
 				if (ball.state !== 'play') {
 					// A corner: one to take it, the other into the box. Else back to
@@ -1355,7 +1375,10 @@ const TDCSportIcons = (() => {
 					// line from him to the ball, a little off true, losing a third of its
 					// pace or more, and never on toward his goal
 					keepers.forEach((k) => {
-						if (ball.tried.includes(k) || ball.vy * k.s <= 0 || ball.h > SOC_BAR + 0.4 || Math.hypot(ball.x - k.x, ball.y - k.y) >= REACH) return;
+						if (!ball.held && k.s === dir && !ball.tried.includes(k) && Math.abs(ball.x) < BOX_W && k.s * ball.y > L - BOX_D && ball.h < SOC_BAR && Math.hypot(ball.x - k.x, ball.y - k.y) < REACH && Math.hypot(ball.vx, ball.vy) < TAKE) {
+							ball.tried.push(k); ball.held = k; ball.heldT = rand(0.5, 0.9); ball.vx = ball.vy = ball.vh = 0; receiver = null; return;
+						}
+						if (ball.held || ball.tried.includes(k) || ball.vy * k.s <= 0 || ball.h > SOC_BAR + 0.4 || Math.hypot(ball.x - k.x, ball.y - k.y) >= REACH) return;
 						ball.tried.push(k);
 						if (Math.random() >= SAVE) return;
 						if (Math.random() < 0.5) { ball.held = k; ball.heldT = rand(0.5, 0.9); ball.vx = ball.vy = 0; receiver = null; return; }
