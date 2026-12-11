@@ -98,7 +98,9 @@ const TDCCredits = (() => {
 	// Each logo is drawn in the site's green (the file as a mask; UV, 11 Dec: "green rather than
 	// grey"), so it reads in both themes; Mastercard's file is its one-colour form. Maestro, whose
 	// mark is Mastercard's shape, is drawn here: one grey circle and one green (UV, 11 Dec). Each:
-	// file, name, width over height, one colour (false: the file shown as it is).
+	// file, name, width over height, one colour (false: the file shown as it is). A one-colour logo's
+	// file is written again in credits-card.css (.cc-mark-<key>), never handed in through a variable:
+	// on an iPhone that drew nothing for a frame at every step of the light.
 	const MARKS = {
 		visa: ['/resources/payments/visa.svg', 'Visa', 24 / 7.75, true],
 		mastercard: ['/resources/payments/mastercard.svg', 'Mastercard', 32 / 20, true],
@@ -145,7 +147,6 @@ const TDCCredits = (() => {
 				const m = el('span', 'cc-mark cc-mark-mono cc-mark-' + k);
 				m.setAttribute('role', 'img');
 				m.setAttribute('aria-label', name);
-				m.style.setProperty('--mark', `url("${src}")`);
 				m.style.aspectRatio = String(ratio);
 				box.append(m);
 				continue;
