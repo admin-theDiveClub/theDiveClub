@@ -2,7 +2,9 @@
 // paying online uses: the Add credits card now; the shop's and the competition page's Pay R… at
 // Stage 2 (docs/design/payments.md).
 //   TDCPay.offer(venueId)                 { online, testing, minimum_cents } (tdc_payment_offer)
-//   TDCPay.start({ venueId, credits, payCents, venueName })   a new request, paid online now
+//   TDCPay.start({ venueId, credits, payCents, venueName, ownPage })   a new request, paid online
+//                                         now; ownPage: PayFast's own page, not the pop-up (Apple
+//                                         Pay, which the pop-up does not offer; UV, 11 Dec)
 //   TDCPay.resume(topUp)                  an online request already made: where it stands, and
 //                                         Try again (the same request) while it waits
 // The payment card (UV, 10 Dec, Q13): PayFast's Onsite pop-up opens over our page, inside a card
@@ -37,6 +39,8 @@ const TDCPay = (() => {
 	let landed = null;      // resolves the dots while the card waits for the credits
 	let engineSrc = null;   // the engine.js loaded, sandbox's or live's
 	let engineLoad = null;
+	let ownPage = false;    // this payment goes to PayFast's own page, never the pop-up (Apple Pay)
+	const OWN_PAGE_KEY = 'tdc-pay-own-page';   // the request sent there, so Try again after it goes there too
 
 	function el(tag, cls, text) {
 		const n = document.createElement(tag);
@@ -214,6 +218,11 @@ const TDCPay = (() => {
 		topUp = data.top_up;
 		mode = data.mode;
 		if (isNew) window.dispatchEvent(new CustomEvent('tdc:credits-changed'));   // a request made: whatever lists them reads again
+		if (ownPage) {
+			try { sessionStorage.setItem(OWN_PAGE_KEY, topUp.id); } catch (e) { /* only Try again's way is lost */ }
+			toPayFastPage(data);
+			return;
+		}
 		if (data.uuid && location.protocol === 'https:') {
 			try {
 				await loadEngine(data.engine);
@@ -341,10 +350,11 @@ const TDCPay = (() => {
 	let lastNew = null;
 
 	// ─── Opening ───
-	function start({ venueId, credits: n, payCents, venueName: name }) {
+	function start({ venueId, credits: n, payCents, venueName: name, ownPage: page = false }) {
 		topUp = payCents != null ? { id: null, credits: n, pay_cents: payCents } : null;
 		venueName = name || '';
 		mode = null;
+		ownPage = !!page;
 		lastNew = { venue_id: venueId, credits: n, back: here() };
 		openCard();
 		return begin(lastNew);
@@ -356,6 +366,9 @@ const TDCPay = (() => {
 		venueName = venue;
 		mode = null;
 		lastNew = null;
+		let sentThere = null;
+		try { sentThere = sessionStorage.getItem(OWN_PAGE_KEY); } catch (e) { /* the pop-up, then */ }
+		ownPage = !!t && sentThere === t.id;
 		openCard();
 		stopWaiting();
 		if (t.state === 'paid') show('paid');

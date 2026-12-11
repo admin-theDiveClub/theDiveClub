@@ -1081,3 +1081,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* the doorway shows on both sides of the wall; the fault was the clipping. Padel's shadows now run past the icon's edge, as the track's and the field's do (padel's were stopped there since 3 Dec), so the cage's band past the doorway shows when a side casts outward.
 *Rejected:* Claude's first fix, the shadow solid over the doorway where it falls outside the court.
 *So:* `scripts/sport-icons.js` (`fixedShadow`); ui-list 328.
+
+## 2026-12-11 — Payments: Apple Pay through PayFast's own page
+
+*Decided by UV:* Checkout on the Add credits card gets an **Apple Pay** row, shown only on a device that can pay with Apple Pay, which sends the payment to PayFast's own page instead of the pop-up (option A of three). Card or Instant EFT keeps the pop-up and stays chosen first.
+*Why:* Apple Pay is enabled on the account but PayFast's Onsite pop-up does not offer it (PayFast's own Onsite page; it showed SnapScan and Zapper but not Apple Pay, in Safari and the home-screen app); PayFast's own page lists every enabled method.
+*Rejected:* every iPhone payment to PayFast's page (B: the pop-up lost for card payers too); everyone to PayFast's page (C: undoes the pop-up chosen on 10 Dec); PayFast's dashboard Pay Now button (it carries no top-up, so its notice would be `unknown` and no credits would land); opening PayFast's page straight on Apple Pay (`payment_method=ap`) for now, as the value is unconfirmed and it needs the edge function changed (*Claude's proposal, agreed by UV*).
+*So:* `credits-card.js`, `pay.js`; `docs/systems/payments.md`, "Paying online".

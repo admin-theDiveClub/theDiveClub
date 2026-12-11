@@ -6,7 +6,10 @@
 //      (PayFast) where the venue's payment account takes payments from you
 //      (tdc_payment_offer; Payments Stage 1, 10 Dec), chosen first when it does:
 //      Pay R… closes this card and opens the payment card (scripts/pay.js).
-//      Elsewhere it says Coming soon. Pay at the club always works.
+//      Elsewhere it says Coming soon. Apple Pay under it, on the same terms,
+//      only where the device can pay with it (UV, 11 Dec): PayFast's pop-up
+//      has no Apple Pay, so it goes to PayFast's own page, where it has.
+//      Pay at the club always works.
 //   3. The code: a 4-character code and a QR, Waiting for payment, until staff
 //      confirm the money came in. The card asks every few seconds while it is
 //      open and says so the moment the credits land.
@@ -48,7 +51,7 @@ const TDCCredits = (() => {
 	let roles = null;      // the venues I work at and as what, read once a visit (who may set the prices)
 	let draft = null;      // the pricing being changed: { tiers: [{ at, pct }] }, the rest in its boxes
 	let offer = null;      // the venue's: is paying online offered to me (tdc_payment_offer), null until read
-	let way = 'club';      // Checkout's chosen way: 'online' or 'club'
+	let way = 'club';      // Checkout's chosen way: 'online', 'apple' or 'club'
 
 	// ─── Small builders ───
 	function el(tag, cls, text) {
@@ -81,6 +84,7 @@ const TDCCredits = (() => {
 		card: ['M3 6h18v12H3z', 'M3 10h18'],
 		eft: ['M4 10l8-5 8 5', 'M5 10v8', 'M19 10v8', 'M9 10v8', 'M15 10v8', 'M3 20h18'],
 		club: ['M3 10l9-6 9 6v10H3z', 'M9 20v-6h6v6'],
+		phone: ['M7 3h10v18H7z', 'M11 18h2'],
 		tick: ['M5 12l5 5 9-10']
 	};
 
@@ -206,11 +210,13 @@ const TDCCredits = (() => {
 			return [b, small];
 		};
 		const [wayOnline, wayOnlineSaid] = wayButton(ICON.card, 'Card or Instant EFT');
+		const [wayApple, wayAppleSaid] = wayButton(ICON.phone, 'Apple Pay');
+		wayApple.hidden = true;
 		const [wayClub] = wayButton(ICON.club, 'Pay at the club');
 		const wayList = el('div', 'cc-way-list');
 		wayList.setAttribute('role', 'radiogroup');
 		wayList.setAttribute('aria-label', 'Pay with');
-		wayList.append(wayOnline, wayClub);
+		wayList.append(wayOnline, wayApple, wayClub);
 		const getCode = el('button', 'btn btn-primary cc-pay-go');
 		getCode.type = 'button';
 		payStep.append(lines, who, el('h3', 'cc-label', 'Pay with'), wayList, getCode);
@@ -268,7 +274,7 @@ const TDCCredits = (() => {
 		document.body.appendChild(dlg);
 
 		els = { back, title, close, venueField, venueSel, amountStep, amount, range, ticks, save, price, toPay, pricing, chipCard, chipEft,
-			payStep, lines, whoPic, whoName, whoMail, wayOnline, wayOnlineSaid, wayClub, getCode, codeStep, codeSaid, qr, code, state, untilLine, again, done, status,
+			payStep, lines, whoPic, whoName, whoMail, wayOnline, wayOnlineSaid, wayApple, wayAppleSaid, wayClub, getCode, codeStep, codeSaid, qr, code, state, untilLine, again, done, status,
 			priceStep, pRand, pTrack, pEnds, pTiers, pAdd, pMin, pMax, pStep, pSave };
 
 		close.addEventListener('click', shut);
@@ -293,8 +299,9 @@ const TDCCredits = (() => {
 			drawCheckout();
 			showStep('pay');
 		});
-		getCode.addEventListener('click', () => (way === 'online' ? payOnline() : startTopUp()));
+		getCode.addEventListener('click', () => (way === 'club' ? startTopUp() : payOnline(way === 'apple')));
 		wayOnline.addEventListener('click', () => { if (!wayOnline.disabled) { way = 'online'; drawWays(); } });
+		wayApple.addEventListener('click', () => { if (!wayApple.disabled) { way = 'apple'; drawWays(); } });
 		wayClub.addEventListener('click', () => { way = 'club'; drawWays(); });
 		again.addEventListener('click', () => showStep('amount'));
 		pricing.addEventListener('click', openPricing);
@@ -537,30 +544,44 @@ const TDCCredits = (() => {
 	// Card or Instant EFT: offered to me here, and the amount reaches the account's minimum (R5 live)
 	function onlineOk(pay) { return !!(offer && offer.online && pay >= offer.minimum_cents); }
 
+	// Apple Pay: only where the device can pay with it (Safari or the home-screen app on an Apple
+	// device with Apple Pay set up). Apple's own test; it throws off https, which means no.
+	function applePayHere() {
+		try { return !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); }
+		catch (e) { return false; }
+	}
+
 	// The ways as radio buttons: the chosen one lit with its tick; Card or Instant EFT off (and
 	// saying why) where it can't be used; the button says what it does.
 	function drawWays() {
 		const q = quote(parseInt(els.amount.value, 10));
 		const ok = onlineOk(q.pay);
-		if (!ok && way === 'online') way = 'club';
-		els.wayOnline.disabled = !ok;
-		els.wayOnline.classList.toggle('is-off', !ok);
-		els.wayOnlineSaid.textContent = ok ? (offer.testing ? 'Testing' : '')
+		const apple = applePayHere() && !!(offer && offer.online);
+		if (!ok && way !== 'club') way = 'club';
+		if (!apple && way === 'apple') way = 'club';
+		els.wayApple.hidden = !apple;
+		const said = ok ? (offer.testing ? 'Testing' : '')
 			: offer && offer.online ? `${rand(offer.minimum_cents)} or more` : 'Coming soon';
-		for (const [b, on] of [[els.wayOnline, way === 'online'], [els.wayClub, way === 'club']]) {
+		for (const [b, small] of [[els.wayOnline, els.wayOnlineSaid], [els.wayApple, els.wayAppleSaid]]) {
+			b.disabled = !ok;
+			b.classList.toggle('is-off', !ok);
+			small.textContent = said;
+		}
+		for (const [b, on] of [[els.wayOnline, way === 'online'], [els.wayApple, way === 'apple'], [els.wayClub, way === 'club']]) {
 			b.classList.toggle('is-on', on);
 			b.setAttribute('aria-checked', String(on));
 		}
-		els.getCode.textContent = way === 'online' ? `Pay ${rand(q.pay)}` : `Get my code · ${rand(q.pay)}`;
+		els.getCode.textContent = way === 'club' ? `Get my code · ${rand(q.pay)}` : `Pay ${rand(q.pay)}`;
 	}
 
-	// Card or Instant EFT: this card closes and the payment card takes over (scripts/pay.js),
-	// which makes the request online and opens PayFast's pop-up
-	async function payOnline() {
+	// Card or Instant EFT, or Apple Pay: this card closes and the payment card takes over
+	// (scripts/pay.js), which makes the request online and opens PayFast's pop-up; for Apple Pay,
+	// PayFast's own page instead (its pop-up has no Apple Pay)
+	async function payOnline(ownPage = false) {
 		const n = parseInt(els.amount.value, 10);
 		const venue = venues.find((v) => v.id === venueId);
 		await shut();
-		TDCPay.start({ venueId, credits: n, payCents: quote(n).pay, venueName: venue ? venue.name : '' });
+		TDCPay.start({ venueId, credits: n, payCents: quote(n).pay, venueName: venue ? venue.name : '', ownPage });
 	}
 
 	// Asked each time Checkout opens, so a switch changed on the profile shows at once.
