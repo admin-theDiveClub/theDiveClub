@@ -383,9 +383,11 @@ const TDCSportIcons = (() => {
 	     past the player, or both; beside the cage it keeps a metre off the wall.
 	     The ball grows as it rises and shrinks as it falls (UV: "use dot sizes
 	     for 3d effect")
-	   - Soccer: three cream players, a grey goalkeeper in each goal and a green
-	     ball (UV, 11 Dec). The players pass between them and shoot, attacking one
-	     goal and, after each restart, the other; each keeper saves about half the
+	   - Soccer: two cream players, a grey defender, a grey goalkeeper in each goal
+	     and a green ball (UV, 11 Dec). The players pass between them and shoot,
+	     attacking one goal and, after each restart, the other; the defender, for
+	     the goal attacked, keeps goal-side, tackles and blocks, knocking the ball
+	     loose but never keeping it; each keeper saves about half the
 	     shots that reach him, holding it and kicking it long, or the ball coming
 	     off him. Shots hard or placed, some from range with a lot of height, and a
 	     fair few wide; out over the goal line being attacked, a corner, crossed
@@ -1164,10 +1166,10 @@ const TDCSportIcons = (() => {
 	// posts with an aim's error, so some go wide; else passes to a teammate, a
 	// forward one likelier, into the space he is running into (a through ball, a
 	// switch, a cross). A loose ball is chased by whoever it was passed to, else
-	// the nearest (not the one who just kicked it), and taken when he reaches it;
-	// near the goal he shoots first time. The other two make runs (UV, 11 Dec:
+	// the nearer (not the one who just kicked it), and taken when he reaches it;
+	// near the goal he shoots first time. The other makes runs (UV, 11 Dec:
 	// "move around a bit more (switching positions on the field, more extravagent
-	// attacking"): each picks a new spot every 1 to 3 s, anywhere across the field
+	// attacking"): a new spot every 1 to 3 s, anywhere across the field
 	// and up to well ahead of the ball, clear of the other, into the box when the
 	// ball is near the goal, and sprints there. A keeper in each goal (UV, 11 Dec: "There should be a goal keeper
 	// at each end") keeps to his line, following the ball across.
@@ -1192,13 +1194,28 @@ const TDCSportIcons = (() => {
 		const clampIn = (v, m) => Math.max(-m, Math.min(m, v));
 		// tx, ty: where he is running to, picked again when runT is up; cut: the line
 		// across the field a dribbler is cutting to, picked again when cutT is up
-		const players = [-1, 0, 1].map((k, i) => ({ x: k * 12, y: -6 - 6 * Math.abs(k === 0 ? 1 : 0), slot: i, tx: k * 12, ty: 0, runT: 0, cut: 0, cutT: 0, el: dotEl(svgEl, 'si-cream') }));
+		const players = [-1, 1].map((k, i) => ({ x: k * 10, y: -6, slot: i, tx: k * 10, ty: 0, runT: 0, cut: 0, cutT: 0, el: dotEl(svgEl, 'si-cream') }));
+		// A defender in grey (UV, 11 Dec: "replace one player with a grey dot and let
+		// them be a defender"), for whichever goal is attacked. tried: his one tackle
+		// on this run with the ball; beatT: left standing, beaten
+		const def = { x: 0, y: 20, tried: false, beatT: 0, el: dotEl(svgEl, 'si-grey') };
+		const DEF_RUN = 8.5, DEF_GAP = 5;           // m/s; m goal-side of a loose ball
+		const TACKLE = 0.4, BEATEN = 1;             // his chance, and the time beaten (s)
+		const INTERCEPT = 0.5;                      // a ball passing him, won
 		// s: his goal's end, -1 the top, 1 the bottom
 		const keepers = [-1, 1].map((s) => ({ s, x: 0, y: s * (SOC_L - 1.5), el: dotEl(svgEl, 'si-grey') }));
 		// tried: the keepers who have had their one try at the ball since its last
 		// kick; held: the keeper holding it, until heldT is up
 		// h, vh: its height (m) and upward pace
 		const ball = { x: 0, y: 0, h: 0, vx: 0, vy: 0, vh: 0, state: 'play', t: 0, goal: false, tried: [], held: null, heldT: 0, el: dotEl(svgEl, 'si-ball') };
+		// The defender never has the ball (UV, 11 Dec: "Defender never gets the
+		// ball"): winning it, he knocks it loose, away from his goal and a little off
+		// the ground, for whoever gets there first
+		function poke() {
+			const a = rand(-1.2, 1.2), v = rand(6, 14);
+			ball.vx = Math.sin(a) * v; ball.vy = -dir * Math.cos(a) * v; ball.vh = rand(0, 3); ball.h = 0;
+			owner = null; receiver = null; kicker = null; ball.tried = [def]; ball.cross = false;
+		}
 		let dir = 1, owner = null, hold = 0, receiver = null, kicker = null, kickT = 0, t = 0;
 		function moveTo(p, x, y, speed, dt) {
 			const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), m = speed * dt;
@@ -1243,7 +1260,7 @@ const TDCSportIcons = (() => {
 		return {
 			stretch(e, f) {
 				const nL = SOC_L + e / 2, nW = SOC_W + f / 2, by = nL / L, bx = nW / W;
-				players.concat(keepers, [ball]).forEach((p) => { p.x *= bx; p.y *= by; });
+				players.concat(keepers, [def, ball]).forEach((p) => { p.x *= bx; p.y *= by; });
 				L = nL; W = nW;
 			},
 			step(dt) {
@@ -1257,16 +1274,20 @@ const TDCSportIcons = (() => {
 					moveTo(k, ball.state === 'play' ? clampIn(ball.x * 0.12, SOC_GOAL - 0.8) : 0, k.s * (L - (near ? 2.5 : 1.2)), KEEP_RUN, dt);
 				});
 				if (ball.state !== 'play') {
-					// A corner: one to take it, the other two into the box. Else back to
+					// A corner: one to take it, the other into the box. Else back to
 					// their own half of the next attack while the ball comes back. A new
 					// run each once play goes on
 					const c = ball.corner, by = c ? taker(c) : null;
 					players.forEach((p) => {
 						if (p === by) moveTo(p, c[0], c[1], RUN, dt);
-						else if (c) moveTo(p, (p.slot - 1) * 7 || 7, dir * (L - 12), RUN, dt);
-						else moveTo(p, (p.slot - 1) * 12, dir * (p.slot === 1 ? 12 : 6), RUN, dt);
+						else if (c) moveTo(p, p.slot ? 7 : -7, dir * (L - 12), RUN, dt);
+						else moveTo(p, p.slot ? 10 : -10, dir * (p.slot ? 10 : 4), RUN, dt);
 						p.runT = 0;
 					});
+					// The defender into the box for a corner; else back toward the goal the
+					// next attack goes at
+					moveTo(def, 0, c ? dir * (L - 7) : -dir * 22, DEF_RUN, dt);
+					def.tried = false; def.beatT = 0;
 					return;
 				}
 				kickT -= dt;
@@ -1302,9 +1323,7 @@ const TDCSportIcons = (() => {
 							// long-range shots as well. At random", "With a lot of height")
 							kick(aim(4), gy, rand(18, 30), rand(6, 12));
 						} else {
-							const mates = players.filter((q) => q !== p), w = mates.map((q) => Math.max(1, dir * (q.y - p.y) + 15));
-							let k = Math.random() * (w[0] + w[1]);
-							const q = (k -= w[0]) <= 0 ? mates[0] : mates[1];
+							const q = players.find((o) => o !== p);
 							// Into the space he is running into, most of the way to it
 							const tx = clampIn(q.x + (q.tx - q.x) * 0.6, W - 3), ty = clampIn(q.y + (q.ty - q.y) * 0.6 + dir * 2, L - 3), d = Math.hypot(tx - ball.x, ty - ball.y);
 							// Now and then lofted, to land near him; else along the ground, a
@@ -1365,25 +1384,52 @@ const TDCSportIcons = (() => {
 						if (Math.hypot(chaser.x - ball.x, chaser.y - ball.y) < CONTROL && Math.hypot(ball.vx, ball.vy) < TAKE && ball.h < CHEST) {
 							// Near the goal, first time; else a look up first
 							const close = Math.hypot(chaser.x, gy - chaser.y) < SHOOT;
-							owner = chaser; receiver = null; hold = ball.cross ? rand(0.3, 0.6) : close ? rand(0.15, 0.4) : rand(0.4, 1.4); ball.vx = ball.vy = ball.vh = 0; ball.h = 0; chaser.cutT = 0;
+							owner = chaser; receiver = null; def.tried = false; hold = ball.cross ? rand(0.3, 0.6) : close ? rand(0.15, 0.4) : rand(0.4, 1.4); ball.vx = ball.vy = ball.vh = 0; ball.h = 0; chaser.cutT = 0;
 						}
 					}
 				}
-				// The other two on their runs, sprinting
+				// The defender: goal-side of the ball, onto a loose ball he is nearer than
+				// the attackers, closing down the one with it for a tackle; winning it, he
+				// knocks it loose
+				if (ball.state === 'play' && !ball.held) {
+					const gx = 0, dd = (p) => Math.hypot(p.x - ball.x, p.y - ball.y);
+					if ((def.beatT -= dt) > 0) { /* beaten, standing */ }
+					else if (owner && ball.cross) moveTo(def, 0, dir * (L - 7), DEF_RUN, dt);   // in the box for the corner
+					else if (owner) {
+						const bx = ball.x - gx, by = ball.y - gy, bl = Math.hypot(bx, by) || 1;
+						moveTo(def, ball.x - bx / bl * 0.8, ball.y - by / bl * 0.8, DEF_RUN, dt);
+						if (!def.tried && dd(def) < 1.3) {
+							def.tried = true;
+							if (Math.random() < TACKLE) poke(); else def.beatT = BEATEN;
+						}
+					} else {
+						const loose = !chaser || dd(def) < dd(chaser);
+						const lead = ball.h > CHEST || ball.vh > 0 ? (ball.vh + Math.sqrt(ball.vh * ball.vh + 2 * G * ball.h)) / G : 0.3;
+						const lx = clampIn(ball.x + ball.vx * lead, W), ly = clampIn(ball.y + ball.vy * lead, L);
+						const bx = lx - gx, by = ly - gy, bl = Math.hypot(bx, by) || 1, gap = Math.min(DEF_GAP, bl * 0.5);
+						if (loose) moveTo(def, lx, ly, DEF_RUN, dt);
+						else moveTo(def, lx - bx / bl * gap, ly - by / bl * gap, DEF_RUN, dt);
+						if (!ball.tried.includes(def) && dd(def) < CONTROL && ball.h < CHEST) {
+							ball.tried.push(def);
+							if (loose && Math.hypot(ball.vx, ball.vy) < TAKE || Math.random() < INTERCEPT) poke();
+						}
+					}
+				}
+				// The other on his run, sprinting
 				players.filter((p) => p !== owner && p !== chaser).forEach((p) => {
 					if ((p.runT -= dt) <= 0) newRun(p);
 					moveTo(p, p.tx, p.ty, RUN, dt);
 				});
 			},
 			draw() {
-				players.concat(keepers).forEach((p) => put(p.el, p.x, p.y));
+				players.concat(keepers, [def]).forEach((p) => put(p.el, p.x, p.y));
 				ball.el.style.display = ball.state === 'gone' ? 'none' : '';
 				// Shrinking away; else a little bigger the higher it is
 				ball.el.style.strokeWidth = ball.state === 'fall' ? n(BALL_PX * (1 - Math.min(1, ball.t / FALL))) + 'px' : ball.h > 0.05 ? n(BALL_PX + 0.35 * ball.h) + 'px' : '';
 				put(ball.el, ball.x, ball.y);
 			},
 			// The players and keepers from their feet, as tall as a player; the ball on the grass
-			casts: () => players.concat(keepers).map((p) => ({ x: p.x, y: p.y, from: 0, to: PLAYER_M * CAST.metre, w: BALL_PX }))
+			casts: () => players.concat(keepers, [def]).map((p) => ({ x: p.x, y: p.y, from: 0, to: PLAYER_M * CAST.metre, w: BALL_PX }))
 				// The ball's apart from it the higher it is, as padel's
 				.concat([{ x: ball.x, y: ball.y, from: ball.h * CAST.metre, to: ball.h * CAST.metre + CAST.ball, w: BALL_PX, on: ball.state === 'play' }]),
 		};

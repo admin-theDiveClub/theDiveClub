@@ -966,7 +966,8 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's:* soccer sits before racing, which stays last (3 Dec); the outline and goals in the primary colour like the other icons' edges, the outline casting nothing; play at twice real speed; a banner's details between the penalty areas.
 *Decided by UV, last:* shots that miss, a ball out over the goal line being attacked coming back on a corner; long-range shots at random, with a lot of height; softer shots too. *Claude's:* aim off by up to 6 m (8 from range); the corner the nearer one, crossed high, its taker the nearest player, the other two in the box, the attack not turning round; out anywhere else, the centre spot as before; from up to 40 m a quarter of the time when not passing, 6 to 12 m/s up; a third of shots in range placed at 12 to 18 m/s against 22 to 28.
 *Decided by UV:* the players faster at the top. *Claude's:* 9.5 m/s running (a sprinter's), 8 with the ball, from 7 and 6; the keepers kept at 6.
-*So:* `scripts/sport-icons.js` (`soccer`, `soccerScene`, "Shadows"); ui-list 302, 307, 308.
+*Decided by UV:* one of the three players a grey defender, who never gets the ball. *Claude's:* he defends whichever goal is attacked, turning round with the attack; goal-side of the ball, 5 m off it, closing down the one with it for one tackle a run (four in ten won, else beaten and standing a second); onto a loose ball he is nearer than the attackers; a ball passing him won half the time. Won, it is knocked loose away from his goal at 6 to 14 m/s; in the box at a corner.
+*So:* `scripts/sport-icons.js` (`soccer`, `soccerScene`, "Shadows"); ui-list 302, 307, 308, 309.
 
 ## 2026-12-11 — A banner opening leaves its drawing's markings alone
 
