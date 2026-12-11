@@ -1076,8 +1076,8 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's:* the walls, the cage (and over the doorway) and the net doubled, by one factor; the players' and ball's shadows left as they were, and racing's fences (set from padel's heights) unchanged.
 *So:* `scripts/sport-icons.js` (`COURT_TALL`, `fixedShadow`); ui-list 327.
 
-## 2026-12-11 — Padel: solid over the doorway outside the court
+## 2026-12-11 — Padel: the shadows not cut off at the icon's edge
 
-*Decided by UV:* directly above the doorway the shadow is solid where it falls outside the court; there the cage's band past the gap was cut off at the icon's edge (padel's shadows stop there, 3 Dec) and the gap read as a hole.
-*Claude's:* falling into the court, the gap with the cage's band beyond it stays; the edge clip itself unchanged.
+*Decided by UV:* the doorway shows on both sides of the wall; the fault was the clipping. Padel's shadows now run past the icon's edge, as the track's and the field's do (padel's were stopped there since 3 Dec), so the cage's band past the doorway shows when a side casts outward.
+*Rejected:* Claude's first fix, the shadow solid over the doorway where it falls outside the court.
 *So:* `scripts/sport-icons.js` (`fixedShadow`); ui-list 328.

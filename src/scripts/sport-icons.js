@@ -1739,8 +1739,8 @@ const TDCSportIcons = (() => {
 	     way
 	   No shadow goes past the icon's edge: it may run into the margin round the
 	   drawing and stops there (UV, 3 Dec), a table's at the cloth's edge; the
-	   track's are not stopped at all (UV, 11 Dec), its outer fence's falling
-	   outside it.
+	   track's, the field's and the court's are not stopped at all (UV, 11 Dec),
+	   the track's outer fence's and the court's walls' falling outside them.
 	   One flat colour for every shadow (sport-icons.css, .si-shade), so where two
 	   meet they do not darken. Drawn again when the light moves, and each dot's
 	   with the dot. */
@@ -1852,15 +1852,12 @@ const TDCSportIcons = (() => {
 			// space that usually exists for entering and exiting the court", "one
 			// opening and its height is inbetween the net and the cage"): DOOR_W wide,
 			// whatever the stretch, DOOR_M high, the cage above it casting from that
-			// height up, so the light comes through under it. Only where the shadow
-			// falls into the court: falling outside, it is solid there as along the
-			// rest of the side (UV, 11 Dec: "directly above the entrance opening,
-			// shadow should be solid"; the cage's band past the gap was cut off at the
-			// icon's edge, the gap reading as a hole)
+			// height up, so the light comes through under it, on both sides of the
+			// wall (UV, 11 Dec: "opening is on both sides")
 			const D = DOOR_W / 2;
 			[-1, 1].forEach((sx) => {
 				walls.push([[sx * W, -G], [sx * W, -D], CAGE_M], [[sx * W, D], [sx * W, G], CAGE_M]);
-				walls.push([[sx * W, -D], [sx * W, D], CAGE_M, sx * o[0] > 0 ? 0 : DOOR_M]);
+				walls.push([[sx * W, -D], [sx * W, D], CAGE_M, DOOR_M]);
 			});
 			// Each one's shadow, the line moved along the shadow by its foot's height
 			// (the ground's, but over a doorway) and by its top's; all drawn the same
@@ -1870,8 +1867,11 @@ const TDCSportIcons = (() => {
 				const pts = [off(a, lo * k), off(b, lo * k), off(b, m * k), off(a, m * k)];
 				return pathData({ pts: area(pts) < 0 ? pts.reverse() : pts, closed: true });
 			};
-			// The net's stops its edging short of the side walls, so none shows outside
-			return { d: walls.map(band).join(''), rule: 'nonzero', net: band([[-W + edge, 0], [W - edge, 0], NET_M]) };
+			// The net's stops its edging short of the side walls, so none shows outside.
+			// Not stopped at the icon's edge, as the track's and the field's are not
+			// (UV, 11 Dec: "fix the clipping": the cage's shadow past a doorway was cut
+			// off there, the gap reading as a hole)
+			return { d: walls.map(band).join(''), rule: 'nonzero', net: band([[-W + edge, 0], [W - edge, 0], NET_M]), clip: 'M-1000 -1000H1000V1000H-1000Z' };
 		}
 		if (key === 'soccer') {
 			// Each goal as a goal is shaped (UV, 11 Dec: "the slanted goal shape rather
@@ -1939,7 +1939,8 @@ const TDCSportIcons = (() => {
 	}
 	// The shadow layer, between the ground and what stands up, and clipped: on a
 	// table to the cloth, otherwise to the icon's edge, so a shadow can run into
-	// the margin round the drawing and no further (UV, 3 Dec)
+	// the margin round the drawing and no further (UV, 3 Dec); a sport that gives
+	// its own clip (fixedShadow) is clipped by that instead
 	function shadeFor(s) {
 		// Lifted, the still shadows (cushions, walls, net, pockets) go up too, under
 		// what stands up but over everything on the ground, a page's content
