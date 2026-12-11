@@ -982,3 +982,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Rejected:* the paid top-ups alone, on the page with no migration; waiting for Stage 3.
 *Claude's, in the plan UV said go to:* plain rows (orders open from the Orders list below), 20 at a time with Older, the next 20 from the last row's id; only what landed, so a request never paid is not in it; the rows' words.
 *So:* `docs/systems/foundations.md`, "Buying credits"; migration `20261211092951_credit_history`; test `170`; ui-list 303.
+
+## 2026-12-11 — Grey is for markings; the sport icons' grey dots yellow
+
+*Decided by UV:* in every sport icon, grey is for the markings only; what was a grey dot (racing's third car, soccer's keepers and defender) is yellow. This takes back "Put the grey back" for racing's dot (earlier today).
+*Claude's:* a new `--color-yellow`, the dark theme's warning yellow (#ffae00) in both themes but deeper on the cream (#d99400), since the light theme's warning colour is a dark red; padel's mesh cage, a line of the drawing, left grey.
+*So:* `stylesheets/variables.css`, `stylesheets/sport-icons.css` (`.si-yellow`), `scripts/sport-icons.js`; ui-list 311.

@@ -1079,7 +1079,7 @@ const TDCSportIcons = (() => {
 		const NEAR = 5, HARD = 1.08;     // this close (the track's units), this much quicker
 		const LIMIT = 0.45, STOP = 1.2;  // the pit lane's speed, as a share of its own; the stop, in s
 		const FRESH = 5, FRESH_UP = 0.1; // out of the pits: this many seconds, up to this much quicker
-		const cars = [['si-ball', 17, 5.3], ['si-grey', 21, 6.1], ['si-cream', 19, 4.7]].map(([cls, p1, p2], i) =>
+		const cars = [['si-ball', 17, 5.3], ['si-yellow', 21, 6.1], ['si-cream', 19, 4.7]].map(([cls, p1, p2], i) =>
 			({ p: -i * 0.035, r: LINE, to: LINE, v: 0, rest: 0, el: dotEl(svgEl, cls), p1, p2, f1: rand(0, 6.3), f2: rand(0, 6.3), pit: null, called: false, fresh: 0 }));
 		let t = 0, nextPit = rand(8, 16);
 		const wants = (c) => (1 + 0.15 * Math.sin(2 * Math.PI * t / c.p1 + c.f1) + 0.08 * Math.sin(2 * Math.PI * t / c.p2 + c.f2)) / 4.5;
@@ -1200,12 +1200,12 @@ const TDCSportIcons = (() => {
 		// A defender in grey (UV, 11 Dec: "replace one player with a grey dot and let
 		// them be a defender"), for whichever goal is attacked. tried: his one tackle
 		// on this run with the ball; beatT: left standing, beaten
-		const def = { x: 0, y: 20, tried: false, beatT: 0, el: dotEl(svgEl, 'si-grey') };
+		const def = { x: 0, y: 20, tried: false, beatT: 0, el: dotEl(svgEl, 'si-yellow') };
 		const DEF_RUN = 8.5, DEF_GAP = 5;           // m/s; m goal-side of a loose ball
 		const TACKLE = 0.4, BEATEN = 1;             // his chance, and the time beaten (s)
 		const INTERCEPT = 0.5;                      // a ball passing him, won
 		// s: his goal's end, -1 the top, 1 the bottom
-		const keepers = [-1, 1].map((s) => ({ s, x: 0, y: s * (SOC_L - 1.5), el: dotEl(svgEl, 'si-grey') }));
+		const keepers = [-1, 1].map((s) => ({ s, x: 0, y: s * (SOC_L - 1.5), el: dotEl(svgEl, 'si-yellow') }));
 		// tried: the keepers who have had their one try at the ball since its last
 		// kick; held: the keeper holding it, until heldT is up
 		// h, vh: its height (m) and upward pace
