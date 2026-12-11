@@ -2,7 +2,7 @@
 
 How online payments work, as built. The design and the stages still to build are `docs/design/payments.md`; what is left is `docs/STATUS.md` P4; the why is DECISIONS (10 Dec, "Payments: every payment buys credits; each club its own account", and after). Updated in place at each stage.
 
-**Built so far: Stage 1, step 1 (10 Dec), a venue's payment accounts and their card; step 2 (10 Dec): paying online from the Add credits card, the payments edge function, the payment card and PayFast's notice, which lands the credits (its test session with a real PayFast test payment passed on 11 Dec); and step 3 (11 Dec), the safety nets: Check, the notices on the card, and the late check with Land.** Step 3 was tested with PayFast's sandbox on 11 Dec, and on production the first live payment landed by its notice the same day. Live waits on UV (`docs/STATUS.md` P4).
+**Built so far: Stage 1, step 1 (10 Dec), a venue's payment accounts and their card; step 2 (10 Dec): paying online from the Add credits card, the payments edge function, the payment card and PayFast's notice, which lands the credits (its test session with a real PayFast test payment passed on 11 Dec); and step 3 (11 Dec), the safety nets: Check, the notices on the card, and the late check with Land.** Step 3 was tested with PayFast's sandbox on 11 Dec, and on production the first live payment landed by its notice the same day. The Dive Club's account is Live since 11 Dec, 12:59 (`docs/STATUS.md` P4).
 
 ## A venue's payment accounts (migration `20261210122346_payment_connections`, test `164`)
 
