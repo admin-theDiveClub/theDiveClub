@@ -58,7 +58,12 @@ html, body {
 	   (scripts/pull-refresh.js) is the one, the same on every phone. Also
 	   stops iOS's bounce past the top and foot of the page. */
 	overscroll-behavior-y: none;
+	/* No blue flash where a tap lands (UV, 11 Dec), on every element: it inherits */
+	-webkit-tap-highlight-color: transparent;
 }
+/* No focus ring left on what was tapped or clicked (UV, 11 Dec); the keyboard's ring
+   (:focus-visible) stays, as each part draws it */
+:focus:not(:focus-visible) { outline: none; }
 body {
 	background: var(--bg-base);
 	color: var(--text-primary);
