@@ -170,6 +170,9 @@
 		PAYMENTS = pays ? must(pays, 'how it is paid') : null;
 		MY_PAY = myPay ? must(myPay, 'your payment') : null;
 		const siteE = new Set(PAYMENTS ? PAYMENTS.paid_on_site || [] : []), siteB = new Set(PAYMENTS ? PAYMENTS.buy_ins_paid_on_site || [] : []);
+		// What each paid on the site, and whether the rest of a raised fee is marked paid by hand (PM9)
+		const sitePaid = (list) => new Map(((PAYMENTS && PAYMENTS.site_paid && PAYMENTS.site_paid[list]) || []).map((x) => [x.id, x]));
+		const paidE = sitePaid('entries'), paidB = sitePaid('buy_ins');
 		const when = st.starts_at ? zoned(st.starts_at) : null;
 		const opts = {
 			grand_final_reset: fo.grand_final_reset === true, meetings: Number(fo.meetings) || 1, groups: fo.groups ?? null,
@@ -220,13 +223,15 @@
 			const bought = new Map();
 			for (const b of (buyIns ? must(buyIns, 'the buy-ins') || [] : [])) {
 				if (!bought.has(b.entrant_id)) bought.set(b.entrant_id, []);
-				bought.get(b.entrant_id).push({ id: b.buy_in_id, number: b.number, paid: !!b.paid_at, site: siteB.has(b.buy_in_id) });
+				bought.get(b.entrant_id).push({ id: b.buy_in_id, number: b.number, paid: !!b.paid_at, site: siteB.has(b.buy_in_id),
+					sitePaid: paidB.has(b.buy_in_id) ? paidB.get(b.buy_in_id).paid : 0, restPaid: !!(paidB.get(b.buy_in_id) || {}).rest_paid });
 			}
 			const asked = new Map((asks ? must(asks, 'the connect requests') || [] : []).map((a) => [a.walk_in_player_id, a]));
 			entries = (got || []).map((e) => ({ key: e.entrant_id, kind: 'player', player_id: e.has_account ? e.player_id : null, person_id: e.player_id,
 				walk_in: !e.has_account, display_name: e.display_name || 'Player', full_name: fullName(e), avatar_path: e.avatar_path || null,
 				rating: e.has_account && rating.has(e.player_id) ? rating.get(e.player_id) : null, status: e.status, paid: !!e.paid, seed: e.seed,
 				site: siteE.has(e.entrant_id),   // paid on the site: locked (only Refund to credits undoes it)
+				sitePaid: paidE.has(e.entrant_id) ? paidE.get(e.entrant_id).paid : 0, restPaid: !!(paidE.get(e.entrant_id) || {}).rest_paid,   // PM9
 				buy_ins: (bought.get(e.entrant_id) || []).sort((a, b) => a.number - b.number),
 				asked: asked.has(e.player_id) ? { id: asked.get(e.player_id).id, display_name: asked.get(e.player_id).account_name, avatar_path: null } : null }));
 		} else {
@@ -2258,19 +2263,24 @@
 	// the club takes payments online: Pay R… in yellow, what comes from the balance under it, the
 	// top-up paying the entry as it lands (TDCPay.pay); covered: Pay N credits, asked first.
 	// Interested with every place confirmed: Full (Q18). Paid on the site: "Paid · 100 credits ·
-	// Tue 19:04". An unpaid second buy-in: its own Pay, the same way.
+	// Tue 19:04". An unpaid second buy-in: its own Pay, the same way. The fee raised since they paid
+	// (PM9; DECISIONS 11 Dec): "Paid 20 of 30 credits" and Pay for the rest, still paid meanwhile.
 	function payParts() {
 		const p = MY_PAY, out = { buttons: [], lines: [], site: false };
 		if (!p || !p.pay_online || !p.venue_id || !p.fee) return out;
 		const rands = (cents) => 'R' + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100));
 		const at = (iso) => new Intl.DateTimeFormat('en-ZA', { timeZone: ZONE, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
 		const one = (q, kind, what) => {
-			if (q.paid) {
+			if (q.paid && !q.owes) {
 				if (q.paid_on_site) {
 					if (kind === 'entry') out.site = true;
-					out.lines.push((kind === 'entry' ? 'Paid' : what + ' paid') + ' · ' + q.fee + ' credits · ' + at(q.paid_at));
+					out.lines.push((kind === 'entry' ? 'Paid' : what + ' paid') + ' · ' + q.paid_credits + ' credits · ' + at(q.paid_at));
 				}
 				return;
+			}
+			if (q.owes) {
+				if (kind === 'entry') out.site = true;
+				out.lines.push((kind === 'entry' ? 'Paid ' : what + ': paid ') + q.paid_credits + ' of ' + q.entry_fee + ' credits');
 			}
 			if (!q.may_pay) {
 				if (kind === 'entry' && q.status === 'interested' && confirmedFull()) out.buttons.push(payButton('Full', '', null, true));
@@ -2312,7 +2322,7 @@
 	// Pay N credits: the balance covers it; asked first
 	function payCredits(kind, q, what, b) {
 		const left = MY_PAY.balance - q.fee;
-		if (!confirm('Pay ' + q.fee + ' credits for ' + (kind === 'entry' ? 'your entry' : 'your ' + what) + '?\n\n' + left + ' credits left on your balance at ' + MY_PAY.venue_name + '.')) return;
+		if (!confirm('Pay ' + q.fee + ' credits for ' + (q.owes ? 'the rest of ' : '') + (kind === 'entry' ? 'your entry' : 'your ' + what) + '?\n\n' + left + ' credits left on your balance at ' + MY_PAY.venue_name + '.')) return;
 		TDC.busy(b, (async () => {
 			const { data, error } = await rpc('tdc_pay_with_credits', { p_kind: kind, p_id: q.id });
 			if (error) { TDC.showSupabaseError(AREA, error, statusEl); await refresh(null, 'refused'); return; }
@@ -3093,6 +3103,24 @@
 	// always confirmed; entryControls). after(): the card's rows drawn again
 	const QUICK = ['withdrawn', 'interested', 'confirmed'];
 	const SITE_PAID = 'Paid on the site, so it stays paid. The venue\'s owner or admin can refund it to credits.';
+	// A fee raised since it was paid on the site (PM9; DECISIONS 11 Dec): what was paid against the fee
+	// now, "Paid 20 of 30 · on the site", and under it the rest marked paid by hand (UV, 11 Dec: cash at
+	// the bar), kept at once (tdc_set_rest_paid); shown while it owes, or once marked
+	const siteWords = (x) => 'Paid' + (x.sitePaid < (event.entry_fee || 0) ? ' ' + x.sitePaid + ' of ' + event.entry_fee : '') + ' · on the site';
+	// (a buy-in's: a small column beside its Paid, as Paid is there)
+	function restBox(kind, id, x, fieldId) {
+		const owed = (event.entry_fee || 0) - x.sitePaid;
+		if (owed <= 0 && !x.restPaid) return null;
+		const small = kind === 'buy_in';
+		const words = small ? (owed > 0 ? 'Other ' + owed + ' by hand' : 'Rest by hand') : (owed > 0 ? 'The other ' + owed + ' paid by hand' : 'The rest paid by hand');
+		const box = div('<label for="' + fieldId + '">' + words + '</label><input type="checkbox" id="' + fieldId + '">');
+		box.className = small ? 'mg-captain mg-rest-paid' : 'field mg-player-paid mg-rest-paid';
+		const tick = box.querySelector('input');
+		tick.checked = !!x.restPaid;
+		tick.addEventListener('change', () => TDC.busy(tick, write(cardEls.status, () => call('tdc_set_rest_paid', { p_kind: kind, p_id: id, p_paid: tick.checked }))
+			.then((ok) => { if (!ok) tick.checked = !tick.checked; }), cardEls.status));
+		return box;
+	}
 	// Refund to credits (Payments Stage 2, step 4; tdc_refund_to_credits): what was paid on the site
 	// back onto the player's balance, the entry or buy-in unpaid again. Asked first: refunding a
 	// withdrawn player is the club's call (Q7)
@@ -3191,6 +3219,32 @@
 		card.dataset.key = key;
 		return card;
 	}
+	// What Save does to money paid on the site when the fee changes (PM9; DECISIONS 11 Dec; UV, 11 Dec:
+	// the director told before Save, under the fee, and after it, on the card's line). Lowered: what was
+	// paid past the new fee goes back at once. Raised: those who paid on the site owe the rest and are
+	// told (not a withdrawn player, nor one whose rest is marked paid by hand); paid by hand stays paid
+	function feeEffect(to) {
+		const from = event.entry_fee || 0, site = (PAYMENTS && PAYMENTS.site_paid) || null;
+		if (!site || !Number.isInteger(to) || to < 0 || to === from) return null;
+		const status = new Map();
+		for (const e of entriesOf()) { status.set(e.key, e.status); for (const b of e.buy_ins || []) status.set(b.id, e.status); }
+		const all = (site.entries || []).concat(site.buy_ins || []);
+		const payments = (n) => (n === 1 ? '1 payment' : n + ' payments') + ' made on the site';
+		if (to < from) {
+			const back = all.filter((x) => x.paid > to);
+			if (!back.length) return null;
+			const credits = back.reduce((t, x) => t + x.paid - to, 0);
+			return { before: 'Saving gives back ' + credits + ' credits at once, on ' + payments(back.length) + ', and tells each player.',
+				after: credits + ' credits went back on ' + payments(back.length) + '; each player was told.' };
+		}
+		const owe = all.filter((x) => x.paid < to && !x.rest_paid && status.get(x.id) !== 'withdrawn');
+		const hand = Number(PAYMENTS.paid_by_hand) || 0;
+		if (!owe.length && !hand) return null;
+		const same = owe.length && owe.every((x) => x.paid === owe[0].paid) ? ', ' + (to - owe[0].paid) + ' credits each' : '';
+		const byHand = hand ? ' ' + (hand === 1 ? '1 marked paid by hand stays' : hand + ' marked paid by hand stay') + ' paid: collect the difference yourself.' : '';
+		return { before: ((owe.length ? 'Saving asks for the rest on ' + payments(owe.length) + same + ', and tells each player.' : '') + byHand).trim(),
+			after: ((owe.length ? payments(owe.length) + (owe.length === 1 ? ' now owes' : ' now owe') + ' the rest; each player was told.' : '') + byHand).trim() };
+	}
 	function entrySettingsPage() {
 		const fee = div('<span class="mg-break-num-name">Entry fee (credits)</span><input type="number" id="mg-set-fee" inputmode="numeric" min="0" step="1" aria-label="Entry fee (credits)">' +
 			'<p class="hint mg-set-said">0 is free to enter.</p>');
@@ -3239,6 +3293,9 @@
 		table.addEventListener('click', (e) => { const c = e.target.closest('[data-col]'); if (c) pick(c.dataset.col); });
 		table.addEventListener('keydown', (e) => { const c = e.target.closest('thead [data-col]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(c.dataset.col); } });
 		[feeIn, paidConfirms, listed].forEach((c) => c.addEventListener(c === feeIn ? 'input' : 'change', paint));
+		// The fee changed: what Save does to what was paid on the site, under it (feeEffect)
+		const feeSaid = q('.mg-set-fee-card .mg-set-said');
+		feeIn.addEventListener('input', () => { const fx = feeEffect(Number(feeIn.value)); feeSaid.textContent = '0 is free to enter.' + (fx ? ' ' + fx.before : ''); });
 		mark();
 		paint();
 		const back = () => turnCard(STATUS_NAME.confirmed, listPage('confirmed'), -1);
@@ -3248,6 +3305,7 @@
 			const fee = Number(feeIn.value);
 			if (!(Number.isInteger(fee) && fee >= 0)) return say('The entry fee is a whole number of credits, 0 or more.');
 			if (!ENTRY_MODE[mode]) return say('Choose how people get in.');
+			const fx = feeEffect(fee);   // counted before the save, from what was paid until now
 			return commit({ entry_fee: fee, entry_mode: mode, listed: listed.checked, paid_confirms: paidConfirms.checked }, cardEls.status).then(async (ok) => {
 				if (!ok) return false;
 				// Pay on the site and its venue, when changed (tdc_set_competition_payments)
@@ -3258,7 +3316,7 @@
 					if (!(await write(cardEls.status, () => call('tdc_set_competition_payments', args)))) return false;
 				}
 				back();
-				TDC.status(cardEls.status, 'Entry settings saved.', 'success');
+				TDC.status(cardEls.status, 'Entry settings saved.' + (fx ? ' ' + fx.after : ''), 'success');
 				return false;   // the card stays, back on its list
 			});
 		};
@@ -3279,18 +3337,21 @@
 		paid.checked = !!entryByKey(key).paid;
 		if (entryByKey(key).site) {
 			paid.disabled = true;
-			box.querySelector('label').textContent = 'Paid · on the site';
+			box.querySelector('label').textContent = siteWords(entryByKey(key));
+			const rest = restBox('entry', key, entryByKey(key), 'mg-entry-rest');
+			if (rest) box.querySelector('.mg-player-paid').after(rest);
 			// Refund to credits: the venue's owner or an admin, or the site owner (UV, 11 Dec, Q4 with
 			// Q7), asked first; anyone else is told who can
 			if (PAYMENTS && PAYMENTS.may_refund) {
 				// Refunded: the Paid switch as for any entry, unpaid
 				const refund = refundButton('entry', key, entryName(entryByKey(key)) + '\'s entry', () => TDC.cardResize(cardDlg, () => {
 					refund.remove();
+					if (rest) rest.remove();
 					paid.disabled = false;
 					paid.checked = !!(entryByKey(key) || {}).paid;
 					box.querySelector('label').textContent = 'Paid';
 				}));
-				box.querySelector('.mg-player-paid').after(refund);
+				(rest || box.querySelector('.mg-player-paid')).after(refund);
 			}
 			else box.querySelector('.mg-player-paid').append(node('div', 'hint', SITE_PAID));
 		}
@@ -3407,7 +3468,8 @@
 				paidBox.className = 'mg-captain';
 				const tick = paidBox.querySelector('input');
 				tick.checked = !!b.paid;
-				if (b.site) { tick.disabled = true; paidBox.querySelector('label').textContent = 'Paid · on the site'; }
+				// Owing the rest of a raised fee, the short words, as the row is narrow (PM9)
+				if (b.site) { tick.disabled = true; paidBox.querySelector('label').textContent = b.sitePaid < (event.entry_fee || 0) ? 'Paid ' + b.sitePaid + ' of ' + event.entry_fee : 'Paid · on the site'; }
 				tick.addEventListener('change', () => TDC.busy(tick, write(cardEls.status, () => call('tdc_set_buy_in_paid', { p_buy_in_id: b.id, p_paid: tick.checked }))
 					.then((ok) => { if (!ok) tick.checked = !tick.checked; }), cardEls.status));
 				const cross = node('button', 'mg-remove');
@@ -3420,6 +3482,8 @@
 				});
 				cross.hidden = !!b.site;   // money on the site keeps its record (tdc_remove_buy_in refuses)
 				row.append(paidBox, cross);
+				const rest = b.site ? restBox('buy_in', b.id, b, 'mg-buy-rest-' + i) : null;
+				if (rest) row.append(rest);
 				if (b.site && PAYMENTS && PAYMENTS.may_refund) row.append(refundButton('buy_in', b.id, 'the ' + ORDINAL(i + 2) + ' buy-in', () => TDC.cardResize(cardDlg, draw)));
 				return row;
 			}));

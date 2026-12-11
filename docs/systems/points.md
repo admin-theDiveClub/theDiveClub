@@ -60,6 +60,8 @@ The full list is `DATA` in the module, which the page will show. A test checks t
 
 **Paying in one step (11 Dec; migration `20261211115734`):** nothing added: how an entry or buy-in was paid (on the site or by hand) and Pay on the site are money, not play.
 
+**A changed fee (PM9, 11 Dec; migration `20261211143648`):** nothing added: the rest of a raised fee marked paid by hand (`rest_paid_at`) is money, not play.
+
 **A league's nights (7 Dec; migration `20261207140411`):** nothing added (Claude's call): a night's own rules (`tbl_stages.rules`) and the season's tables (`schedule.tables`, `tables_per_match`) are settings. A director's published score for a league match is the record a tournament's already is (`tbl_match_result_override`); it names no frames to a player, so nobody's frame numbers change, and the league's standings alone count it.
 
 **Team leagues and the season formats (7 Dec; migration `20261207154642`):** nothing added (Claude's call): a team's order (`tbl_members.seat`), which night a tournament belongs to (`tbl_competitions.night_stage_id`) and the points a finishing place earns (`schedule.place_points`) are settings. A finishing place is counted from a tournament's fixtures when the league's table is read and kept nowhere; a league's place points are that league's standings value, not a number of the player's own. Who is here on a night is not kept at all.

@@ -19,7 +19,8 @@
 
 ### Refunds (`20261211125300`)
 
-- **`entry_refunded`**, **`buy_in_refunded`** (category `tournament`): an entry or buy-in paid on the site went back to the player's credits (`docs/systems/payments.md`, "Refunds"), by a refund or the tournament cancelled. Written by `private.tdc_refund_site_payment`, the one refunder, so both ways send it: "50 credits back for Summer Singles", the body saying why and at which venue, linked to the tournament's page.
+- **`entry_refunded`**, **`buy_in_refunded`** (category `tournament`): an entry or buy-in paid on the site went back to the player's credits (`docs/systems/payments.md`, "Refunds"), by a refund, the tournament cancelled, or its fee lowered (part of it, PM9).
+- **`entry_fee_raised`**, **`buy_in_fee_raised`** (category `tournament`; PM9): the fee was raised after they paid on the site, and they owe the rest (`payments.md`, "A changed fee"): "10 more credits for Summer Singles", "The entry fee was raised to 30 credits, and you paid 20. Pay the rest on its page.", linked to the tournament's page. Written by the fee trigger; not to one who withdrew or whose rest is marked paid by hand. Written by `private.tdc_refund_site_payment`, the one refunder, so both ways send it: "50 credits back for Summer Singles", the body saying why and at which venue, linked to the tournament's page.
 
 ### Asking to join a team (`20261105153021`)
 

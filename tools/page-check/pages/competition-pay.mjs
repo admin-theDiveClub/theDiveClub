@@ -16,9 +16,15 @@
 //   director    (3) Player 01's quick Paid is on and locked, a tap saying why it stays; their own
 //               screen's Paid reads "Paid · on the site", ticked and locked; the Status card says
 //               under Cancelled that 1 payment goes back as credits; Refund to credits (the
-//               director is an admin of The Dive Club), asked first: 30 credits back, Paid free
-// What it leaves: a tournament a run ("Page check pay …"), and Player 01's +50 given, −30 paid and
-// +30 refunded.
+//               director is an admin of The Dive Club), asked first: 30 credits back, Paid free.
+//               Before those (PM9, a fee changed after people paid): the fee raised to 40, the line
+//               under it before Save and the card's line after; Player 01's screen "Paid 30 of 40 · on
+//               the site", the other 10 marked paid by hand and taken off again
+//   player      the rest: "Paid 30 of 40 credits", Pay 10 credits, asked, "Paid · 40 credits · …"
+//   director    the fee lowered to 30: said before Save, 10 credits back; then the Status card and
+//               Refund to credits as above
+// What it leaves: a tournament a run ("Page check pay …"), and Player 01's +50 given, −30 and −10
+// paid, +10 and +30 refunded.
 
 const TOP_UP = '00000000-0000-4000-8000-0000000000c1';
 const preload = (seed, visitor) => visitor !== 'player2' ? '' : `(() => {
@@ -67,7 +73,7 @@ export default {
 	db: 'local',
 	preload,
 	dialogs: true,
-	as: ['director', 'director', 'player', 'player2', 'director'],
+	as: ['director', 'director', 'player', 'player2', 'director', 'player', 'director'],
 	path: (seed, visitor, width, kept) => '/competition/?c=' + (kept.payComp || seed.full_tournament_id),
 	ready: '!!document.querySelector(".mg-sport.is-banner")',
 	steps: (seed, visitor, width, kept) => {
@@ -114,6 +120,20 @@ export default {
 				if (!(await until(() => card() && card().querySelector('.mg-entry-settings') && /Paid on the site/.test(card().querySelector('.mg-entry-settings').textContent)))) return 'the summary does not say Paid on the site: ' + said();
 				const got = await rpc('tdc_competition_payments', { p_competition_id: '${kept.payComp}' });
 				return got.pay_online ? null : 'the database has it off';`, { shot: { of: 'dialog.mg-card[open]' } }),
+		];
+		if (visitor === 'player' && kept.raised) return [
+			step('the fee raised: Paid 30 of 40 credits, Pay 10 credits', `
+				if (!(await until(() => lines().includes('Paid 30 of 40 credits')))) return 'the lines read ' + lines().join(' / ');
+				if (!(await until(() => pay().length))) return 'no Pay for the rest';
+				const w = pay()[0].querySelector('.mg-enter-word').textContent;
+				return w === 'Pay 10 credits' ? null : 'the button reads ' + w;`, { shot: { of: '#mg-entities .mg-enter-box' } }),
+			step('the rest paid, asked first', `
+				pay()[0].click();
+				await quiet();
+				const asked = JSON.parse(sessionStorage.getItem('pc.dialogs') || '[]');
+				if (!asked.some((a) => /Pay 10 credits for the rest of your entry/.test(a.text || a))) return 'not asked first: ' + JSON.stringify(asked);
+				if (!(await until(() => lines().some((l) => /^Paid · 40 credits · /.test(l))))) return 'the line reads ' + lines().join(' / ');
+				return pay().length ? 'Pay is still offered' : null;`, { shot: { of: '#mg-entities .mg-enter-box' } }),
 		];
 		if (visitor === 'player') return [
 			step('Pay 30 credits, from the balance', `
@@ -167,7 +187,7 @@ export default {
 				if ([...document.scripts].some((x) => x.src.includes('page-check.invalid'))) return 'PayFast\\'s pop-up was loaded as well';
 				return sessionStorage.getItem('tdc-pay-own-page') === '${TOP_UP}' ? null : 'the request was not kept for Try again';`),
 		];
-		return [
+		if (!kept.raised) return [
 			step('Player 01: Paid · on the site, locked', `
 				$('.mg-entity-list[data-list=interested]').click();
 				if (!(await until(() => card() && card().querySelector('.mg-entry-line')))) return 'the Interested card did not open';
@@ -187,6 +207,54 @@ export default {
 				const t = card().querySelector('#mg-entry-paid');
 				if (!t.checked || !t.disabled) return 'Paid is ' + (t.checked ? '' : 'not ') + 'ticked and ' + (t.disabled ? '' : 'not ') + 'locked';
 				return card().querySelector('.mg-player-paid label').textContent === 'Paid · on the site' ? null : 'it reads ' + card().querySelector('.mg-player-paid label').textContent;`, { shot: { of: 'dialog.mg-card[open]' } }),
+			step('the fee raised to 40: said under it before Save', `
+				await close(); await close();
+				$('.mg-entity-list[data-list=confirmed]').click();
+				if (!(await until(() => card() && card().querySelector('.mg-entry-settings')))) return 'the Confirmed card has no Entry settings';
+				card().querySelector('.mg-entry-settings').click();
+				if (!(await until(() => card().querySelector('#mg-set-fee')))) return 'no entry fee';
+				await sleep(400);
+				const f = card().querySelector('#mg-set-fee');
+				f.value = '40'; f.dispatchEvent(new Event('input', { bubbles: true }));
+				const w = card().querySelector('.mg-set-fee-card .mg-set-said').textContent;
+				return w === '0 is free to enter. Saving asks for the rest on 1 payment made on the site, 10 credits each, and tells each player.' ? null : 'under the fee: ' + w;`, { shot: { of: 'dialog.mg-card[open]' } }),
+			step('saved: said after; Player 01 reads Paid 30 of 40', `
+				card().querySelector('.mg-card-save').click(); await quiet();
+				if (!(await until(() => said() === 'Entry settings saved. 1 payment made on the site now owes the rest; each player was told.'))) return 'the card says ' + said();
+				await close();
+				$('.mg-entity-list[data-list=interested]').click();
+				if (!(await until(() => card() && card().querySelector('.mg-entry-line')))) return 'the Interested card did not open';
+				await sleep(400);
+				[...card().querySelectorAll('.mg-entry-line')].find((l) => l.querySelector('.person-name').textContent === 'Player 01').querySelector('.person-name').click();
+				if (!(await until(() => card().querySelector('#mg-entry-paid')))) return 'their screen did not open';
+				await sleep(500);
+				const l = card().querySelector('.mg-player-paid label').textContent;
+				if (l !== 'Paid 30 of 40 · on the site') return 'Paid reads ' + l;
+				const r = card().querySelector('.mg-rest-paid label');
+				return r && r.textContent === 'The other 10 paid by hand' ? null : 'the rest reads ' + (r ? r.textContent : 'nothing');`, { shot: { of: 'dialog.mg-card[open]' } }),
+			step('the other 10 paid by hand: kept at once, and taken off', `
+				const one = async () => (await rpc('tdc_competition_payments', { p_competition_id: '${kept.payComp}' })).site_paid.entries[0];
+				card().querySelector('.mg-rest-paid input').click(); await quiet();
+				if (!(await one()).rest_paid) return 'marking it was not kept';
+				card().querySelector('.mg-rest-paid input').click(); await quiet();
+				return (await one()).rest_paid ? 'taking it off was not kept' : null;`),
+			{ name: 'kept', keep: 'raised', from: '"yes"' },
+		];
+		return [
+			step('the fee lowered to 30: said before Save, 10 credits back', `
+				$('.mg-entity-list[data-list=confirmed]').click();
+				if (!(await until(() => card() && card().querySelector('.mg-entry-settings')))) return 'the Confirmed card has no Entry settings';
+				card().querySelector('.mg-entry-settings').click();
+				if (!(await until(() => card().querySelector('#mg-set-fee')))) return 'no entry fee';
+				await sleep(400);
+				const f = card().querySelector('#mg-set-fee');
+				f.value = '30'; f.dispatchEvent(new Event('input', { bubbles: true }));
+				const w = card().querySelector('.mg-set-fee-card .mg-set-said').textContent;
+				if (w !== '0 is free to enter. Saving gives back 10 credits at once, on 1 payment made on the site, and tells each player.') return 'under the fee: ' + w;
+				card().querySelector('.mg-card-save').click(); await quiet();
+				if (!(await until(() => said() === 'Entry settings saved. 10 credits went back on 1 payment made on the site; each player was told.'))) return 'the card says ' + said();
+				const got = await rpc('tdc_competition_payments', { p_competition_id: '${kept.payComp}' });
+				return got.site_paid.entries[0].paid === 30 ? null : 'paid on the site now ' + got.site_paid.entries[0].paid;`, { shot: { of: 'dialog.mg-card[open]' } }),
 			step('the Status card: Cancelled says the payment goes back', `
 				await close(); await close();
 				$('.mg-sport.is-banner .mg-status').click();
