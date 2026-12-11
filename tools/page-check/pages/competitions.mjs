@@ -9,9 +9,11 @@
 //                making one is for a venue's owner (TDC.canCreateCompetitions).
 //   venue-owner  the same list, and Run a league and Run a tournament, each
 //                opening the blank page.
-//   player       no Run buttons; their own under Yours, the rest under Open
-//                to enter; a banner opens /competition/?c=.
-//   signed-out   sent to sign in, as every page that needs an account.
+//   player       no Run buttons; their own under Yours, the rest under
+//                Public; a banner opens /competition/?c=.
+//   signed-out   the list with no sign-in card (UV, 11 Dec): Public alone, no
+//                Yours, no Run buttons; the seed's public tournament on it,
+//                its private one not.
 // /leagues/ and /tournaments/ forward here.
 // It changes nothing in the database. Re-run as often as wanted.
 
@@ -119,6 +121,16 @@ export default {
 	path: () => '/competitions/',
 	ready: '!!document.querySelector(".cl-list .mg-small, dialog[open]")',
 	steps: (seed, visitor) => (visitor === 'signed-out'
-		? [step('sent to sign in', `return (await until(() => document.querySelector('dialog[open]'), 6000)) ? (banners().length ? 'the list is drawn for nobody' : null) : 'no sign-in card';`, { shot: true })]
+		? [step('the public ones, signed out', `
+			if (!(await until(() => banners().length, 8000))) return 'no list';
+			if (document.querySelector('dialog[open]')) return 'a sign-in card opened';
+			if (!$('#cl-mine').closest('.cl-section').hidden) return 'Yours shows for nobody';
+			if (!$('#cl-run').hidden) return 'Run buttons for nobody';
+			// The list opens on Active; the seed's public tournament has not started
+			$('#cl-when [data-stop="all"]').click(); await sleep(400);
+			const ids = banners().map((b) => new URL(b.href).searchParams.get('c'));
+			if (!ids.includes(${JSON.stringify(seed.full_tournament_id)})) return 'the public tournament is missing';
+			if (ids.includes(${JSON.stringify(seed.tournament_id)})) return 'a tournament not visible to the public is listed';
+			return null;`, { shot: 'full' })]
 		: list(visitor))
 };

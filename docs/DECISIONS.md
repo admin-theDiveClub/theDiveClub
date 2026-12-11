@@ -1136,3 +1136,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Rejected:* two switches in place of the three ways in (UV's other suggestion); turning Confirm their own entry off while Pay on the site is on.
 *Then (UV, building it: "look for redundancies there. You have a pay on the site in the table and as a toggle"):* the table keeps only what differs between the ways in (putting their own name down, confirming themselves without paying); paying is the Pay on the site card's alone, whose words say when "I add everybody myself" shows players no Pay.
 *Built:* 11 Dec, in the overseeing chat (page only); PM9's database steps in their own session.
+
+## 2026-12-11 — Visible to public means public
+
+*Decided by UV:* "in competitions, visible to public should mean visible to public, not just players involved." A league season or tournament set Visible to public is on everyone's competitions list, whatever its status and however players get in. Asked whether signed-out visitors see the list: "Yes, show public ones signed out." "There is no more poster to share": the switch's words no longer mention it.
+*Why:* the list had copied the old lists' rule, so others saw a public tournament only while they could enter it (Open, its poster shared, entry not "I add everybody"), and a public league only when players could put their name down. A running public tournament was gone from everyone's list but its players'.
+*Claude's, in the plan UV approved:* the list's second section is called Public (it was Open to enter); a card says Taking names or Join straight away only while it takes entries; the switch still shares the old poster in the database, which does no harm.
+*So:* migration `20261211154432_competitions_list_public`, tests `154`, `069`; `competitions.js`, `competition.js`; `docs/systems/competition.md`, "The list".

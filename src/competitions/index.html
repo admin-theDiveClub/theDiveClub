@@ -1,7 +1,7 @@
 ---
 layout: layout.html
 title: Leagues and Tournaments
-description: "Every league and tournament you run or play in, and the ones open to enter."
+description: "Every league and tournament you run or play in, and every public one."
 extraStyles:
   - /stylesheets/league.css
   - /stylesheets/parts.css
@@ -21,9 +21,10 @@ extraScripts:
 	places as squares. Over them: a search, the racks as picture choices (the
 	discipline), switches for leagues or tournaments, singles or teams, and new, active or finished.
 
-	One read, tdc_competitions_list (migration 20261208064541): the ones this
-	account runs or is in, and the ones open to enter, by the old lists' own
-	rules. Everything below is filtered in the browser from that one answer.
+	One read, tdc_competitions_list (migrations 20261208064541, 20261211154432):
+	the ones this account runs or is in (Yours), and every one Visible to
+	public (Public; UV, 11 Dec). Signed out, Public alone. Everything below is
+	filtered in the browser from that one answer.
 
 	Run a league and Run a tournament open the blank page (/competition/):
 	its name's first Save makes it. For whoever may (TDC.canCreateCompetitions).
@@ -52,7 +53,7 @@ extraScripts:
 	</section>
 
 	<section class="cl-section" aria-labelledby="cl-open-head">
-		<h2 id="cl-open-head">Open to enter <span class="muted cl-count" id="cl-open-count"></span></h2>
+		<h2 id="cl-open-head">Public <span class="muted cl-count" id="cl-open-count"></span></h2>
 		<div class="mg-small-grid cl-list" id="cl-open"></div>
 	</section>
 

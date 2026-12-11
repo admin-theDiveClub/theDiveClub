@@ -2,9 +2,11 @@
 // docs/design/new-ui.md §6; docs/design/competitions.md §11.1). The way into
 // a league or a tournament; /leagues/ and /tournaments/ forward here.
 //
-// One call, tdc_competitions_list (migration 20261208064541): the league
-// seasons and tournaments this account runs or is in, and the ones open to
-// enter, each in one shape. Each is drawn as a small banner
+// One call, tdc_competitions_list (migrations 20261208064541,
+// 20261211154432): the league seasons and tournaments this account runs or
+// is in, under Yours, and every one Visible to public, under Public (UV,
+// 11 Dec: "visible to public should mean visible to public"), each in one
+// shape. Signed out (UV, 11 Dec), the public ones only, and no Yours. Each is drawn as a small banner
 // (TDCParts.smallBanner): its picture, its name, the season, the date, the
 // venues, the game, how this person stands in it, and its places as squares
 // (TDCSquares.meter); its status is the colour of its outline, never a badge
@@ -77,6 +79,8 @@
 		tournament: { interested: 'You are interested', confirmed: 'You are in this one', withdrawn: 'You withdrew' }
 	};
 	const ENTER = { interested: 'Taking names', self_confirm: 'Join straight away' };
+	// Said only while it takes entries: a public one may be running or finished
+	const TAKING = ['draft', 'open'];
 
 	// A day, the year only when it is not this one
 	const thisYear = new Date().getFullYear();
@@ -127,7 +131,7 @@
 		if (c.i_run_it) me.push('You run this');
 		if (c.needs_me) me.push('Say you are playing');
 		else if (c.my_status) me.push(said(MINE[c.kind], c.my_status, 'place'));
-		else if (!c.mine) me.push(ENTER[c.entry_mode] || '');
+		else if (!c.mine && TAKING.includes(c.status)) me.push(ENTER[c.entry_mode] || '');
 		const mine = me.filter(Boolean).length ? node('span', 'cl-me' + (c.needs_me ? ' is-asked' : ''), me.filter(Boolean).join(' · ')) : null;
 		const b = TDCParts.smallBanner({
 			href: '/competition/?c=' + encodeURIComponent(c.id), pic, name: c.name, cls: 'cl-banner is-' + c.kind,
@@ -216,7 +220,7 @@
 				filtered() ? 'None of yours match that.' : all.some((c) => c.mine) ? switchSaid[when]
 					: 'You are not in a league or a tournament yet.');
 			fill(els.open, els.openCount, list.filter((c) => !c.mine),
-				filtered() ? 'Nothing open to enter matches that.' : { all: 'Nothing is open to enter right now.', new: 'Nothing is open to enter right now.', active: 'Nothing open to enter is running.', finished: 'Nothing open to enter is finished.' }[when]);
+				filtered() ? 'Nothing public matches that.' : { all: 'Nothing is public right now.', new: 'Nothing public is new.', active: 'Nothing public is running.', finished: 'Nothing public is finished.' }[when]);
 			// What needs this person, on the message pill (new-ui.md §3.10)
 			const asked = all.filter((c) => c.needs_me);
 			if (asked.length) {
@@ -229,12 +233,13 @@
 	}
 
 	TDCLoader.hold((async () => {
-		const session = await TDC.requireSession(AREA);
-		if (!session) return;   // requireSession has already sent them to sign in
+		// Signed out: the public ones, and nothing of their own to list
+		const session = await TDC.getSession(AREA);
+		els.mine.closest('.cl-section').hidden = !session;
 		const [list, canCreate] = await Promise.all([
 			supabaseClient.rpc('tdc_competitions_list', { p_limit: 200 }),
 			// Running one is for a venue's owner for now (UV, 27 Nov; TDC.canCreateCompetitions)
-			TDC.canCreateCompetitions(AREA, session.user.id, els.status)
+			session ? TDC.canCreateCompetitions(AREA, session.user.id, els.status) : false
 		]);
 		els.run.hidden = !canCreate;
 		if (list.error) { TDC.showSupabaseError(AREA, list.error, els.status); return; }

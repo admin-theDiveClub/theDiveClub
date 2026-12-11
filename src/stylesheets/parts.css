@@ -2160,6 +2160,7 @@
 .cl-msg { margin: 0 auto var(--space-5); }
 .cl-msg[hidden] { display: none; }
 .cl-section + .cl-section { margin-top: var(--space-6); }
+.cl-section[hidden] + .cl-section { margin-top: 0; }
 .cl-count { font-family: var(--font-body); font-size: 0.85rem; font-weight: 400; }
 .cl-list > .cl-none { grid-column: 1 / -1; margin: 0; }
 .cl-banner { align-items: flex-start; }

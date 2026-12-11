@@ -12,6 +12,8 @@
 --     (tdc_competition_view added 4 Dec, migration 20261204175408: the
 --     tournament page's read, signed out only for a tournament visible to the
 --     public, as tdc_tournament_public; test 145)
+--     (tdc_competitions_list added 11 Dec, migration 20261211154432: the
+--     competitions list, signed out only the public ones; test 154)
 begin;
 \ir _helpers.psql
 select plan(38);
@@ -166,6 +168,7 @@ select is((select string_agg(object_kind || ' ' || object_name, E'\n' order by o
 		from private.tdc_audit_anon_reach()),
 	E'function public.tdc_competition_kind(p_competition_id uuid)
 function public.tdc_competition_view(p_competition_id uuid)
+function public.tdc_competitions_list(p_limit integer)
 function public.tdc_draw_state(p_tournament_id uuid)
 function public.tdc_home_cards()
 function public.tdc_league_night_draws(p_league_season_id uuid)

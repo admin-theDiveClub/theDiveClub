@@ -3270,7 +3270,8 @@
 		paidConfirms.checked = event.paid_confirms !== false;
 		listed.checked = !!event.listed;
 		q('.mg-set-paid-confirms-hint').textContent = 'A player who pays is confirmed, while a place is free.';
-		q('.mg-set-listed-hint').textContent = 'Signed-in players can find it under Open for entry on Tournaments, while they can enter themselves. Turning it on shares the poster.';
+		// Visible to public means public (UV, 11 Dec): on everyone's list, signed out too; no poster to share
+		q('.mg-set-listed-hint').textContent = 'On, it is on everyone’s list of leagues and tournaments, and anyone with the link can open it without signing in. Off, it is listed only for the people running it and its players, and people sign in first.';
 		const paint = () => TDCRuleTree.paint(page, (k) => (k === 'fee' ? Number(feeIn.value) > 0 : k === 'ways' ? true
 			: k === 'pay' ? !!(payOn && payOn.checked) : k === 'paid_confirms' ? paidConfirms.checked : k === 'listed' ? listed.checked : false), () => open);
 		if (pay) {
@@ -7445,7 +7446,7 @@
 	function leagueEntrySettingsPage() {
 		const page = div('<div class="field"><label for="mg-set-mode">Entries</label><select id="mg-set-mode"></select><div class="hint mg-set-mode-hint"></div></div>' +
 			'<div class="field"><label for="mg-set-listed">Visible to public</label><input type="checkbox" id="mg-set-listed">' +
-			'<div class="hint">On, anyone with the link can open the league without signing in, and it shows in the league search. Off, it stays out of the search and people sign in first.</div></div>' +
+			'<div class="hint">On, it is on everyone’s list of leagues and tournaments, and anyone with the link can open it without signing in. Off, it is listed only for the people running it and its players, and people sign in first.</div></div>' +
 			'<div class="field"><label for="mg-set-faces">Show players’ names and faces</label><input type="checkbox" id="mg-set-faces">' +
 			'<div class="hint">For people not signed in, while Visible to public is on. Off, the standings show only display names and rank.</div></div>' +
 			'<div class="field"><label for="mg-set-paid">Paid also confirms</label><input type="checkbox" id="mg-set-paid">' +
@@ -7455,14 +7456,9 @@
 		const mode = q('#mg-set-mode'), hint = q('.mg-set-mode-hint'), listed = q('#mg-set-listed'), faces = q('#mg-set-faces'), paid = q('#mg-set-paid');
 		const now = LEAGUE_MODE_KEY[event.entry_mode] || 'ld_only';
 		mode.append(...Object.entries(LEAGUE_ENTRY).map(([key, name]) => new Option(name, key, false, key === now)));
-		// Listing a league nobody can put their name down for leaves it out of
-		// the search (tdc_search_leagues): said, as on Manage
-		const showHint = () => {
-			hint.textContent = (LEAGUE_ENTRY_HINT[mode.value] || '') + (listed.checked && mode.value === 'ld_only'
-				? ' It will not appear in the league search while this is set: there would be no way in from there. Share its link instead, or let players put their name down.' : '');
-		};
+		// A public league is on everyone's list however players get in (UV, 11 Dec)
+		const showHint = () => { hint.textContent = LEAGUE_ENTRY_HINT[mode.value] || ''; };
 		mode.addEventListener('change', showHint);
-		listed.addEventListener('change', showHint);
 		listed.checked = !!event.listed;
 		faces.checked = !!event.shows_players;
 		paid.checked = !!event.paid_confirms;

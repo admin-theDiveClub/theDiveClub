@@ -3,16 +3,17 @@
 -- chunk P8).
 --
 --   tdc_competitions_list: a league season and a tournament in one shape.
---     Who sees what is the four old lists' rule, not widened:
---       a tournament  one I run or am entered in, or one open for entry
---       a league      one I run or am in, or one listed that takes names
---     signed out: refused. A league night's own tournament is left out
---     (Claude's, P8). It says how I stand in each, and whether I run it.
+--     Who sees what (UV, 11 Dec; migration 20261211154432):
+--       one I run or am in, and every one Visible to public, whatever its
+--       status, however players get in, its poster shared or not
+--     signed out: the public ones only, none of them mine. A league night's
+--     own tournament is left out (Claude's, P8). It says how I stand in
+--     each, and whether I run it.
 --   tdc_my_match_list: tdc_my_matches' rows, each with what the match
 --     belongs to (league, tournament or social) and that competition's name.
 begin;
 \ir _helpers.psql
-select plan(31);
+select plan(35);
 
 select tests.create_user('List Dee') as dee \gset
 select tests.create_user('List Pat') as pat \gset
@@ -28,18 +29,29 @@ select public.tdc_create_tournament('List Hidden', tests.rules(),
 select 'List League ' || md5(random()::text) as league_name \gset
 select public.tdc_create_league(:'league_name', tests.rules('{"team_size": 1, "discipline": "9ball"}')) as l \gset
 select public.tdc_create_league_season(:'l', 'Spring') as s \gset
+select public.tdc_create_tournament('List Running', tests.rules(), p_is_listed => true) as running \gset
 select public.tdc_create_league('List Closed ' || md5(random()::text), tests.rules('{"team_size": 1}')) as lc \gset
 select public.tdc_create_league_season(:'lc', 'Spring') as sc \gset
 select tests.sign_out();
 
 update public.tbl_competitions set is_listed = true, entry_mode = 'interested' where id = :'s';
 update public.tbl_competitions set is_listed = true, entry_mode = 'director_only' where id = :'sc';
+-- Public, but running, entry "I add everybody" and its poster hidden: the old
+-- rule left it off everyone's list but its players'
+update public.tbl_competitions set entry_mode = 'director_only', status = 'in_progress', status_manual = true where id = :'running';
+update public.tbl_posters set is_public = false where competition_id = :'running';
 
 -- ─── Signed out ───
 
 select tests.sign_in_anon();
-select throws_ok($$ select * from public.tdc_competitions_list() $$,
-	'42501', null, 'a signed-out visitor cannot read the list');
+select ok(exists (select 1 from public.tdc_competitions_list() where id = :'listed'),
+	'a signed-out visitor finds a public tournament on the list');
+select is((select count(*)::int from public.tdc_competitions_list() where id in (:'s', :'sc', :'running')), 3,
+	'and every public league and tournament, whatever its status or way in, its poster hidden or not');
+select ok(not exists (select 1 from public.tdc_competitions_list() where id = :'hidden'),
+	'but not one that is not visible to the public');
+select ok(not exists (select 1 from public.tdc_competitions_list() where mine or i_run_it or my_status is not null),
+	'none of it theirs');
 select throws_ok($$ select * from public.tdc_my_match_list() $$,
 	'42501', null, 'nor the match list');
 select tests.sign_out();
@@ -70,8 +82,10 @@ select ok(not exists (select 1 from public.tdc_competitions_list() where id = :'
 	'a tournament that is not visible is not on their list');
 select is((select mine || ' ' || needs_me from public.tdc_competitions_list() where id = :'s'),
 	'false false', 'a listed league that takes names is found, not theirs');
-select ok(not exists (select 1 from public.tdc_competitions_list() where id = :'sc'),
-	'a league only its director enters players into is not');
+select ok(exists (select 1 from public.tdc_competitions_list() where id = :'sc'),
+	'so is a public league only its director enters players into');
+select ok(exists (select 1 from public.tdc_competitions_list() where id = :'running'),
+	'and a public tournament that is running, with no way to enter and its poster hidden');
 select is((select count(*)::int from public.tdc_competitions_list(1)), 1,
 	'the limit is kept');
 select tests.sign_out();
