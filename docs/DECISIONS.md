@@ -929,3 +929,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* the four moving sport icons on `/sandbox/manage/` share one style, snooker's dots. The pool table there plays as snooker's does, plain green and cream dots. Racing keeps its grey dot (Claude made it green; UV: "Put the grey back"). The home page's table and every other pool table keep their rolling, spotted and striped balls ("The hero animation should remain as is").
 *Rejected:* the pool table's balls on all four icons; plain dots on every pool table on the site.
 *So:* `TDCSportIcons.play`'s `dots` option (`scripts/sport-icons.js`, "The moving icons"); ui-list 296.
+
+## 2026-12-11 — The Manage sandbox: snooker with six colours; banner markings unblurred
+
+*Decided by UV:* the snooker icon has all six colours on their spots. A potted colour goes back on its own spot, and the next shot is at another colour, in no particular order. When a banner opens, its markings no longer blur (3 Dec's blur taken back); they still fade to 50%.
+*Claude's:* a potted colour whose spot is taken goes on a random free spot. The cue ball goes in the D just clear of the three colours on its line, or anywhere behind the line when the D has no room.
+*So:* `scripts/sport-icons.js` (`cueScene`), `scripts/sandbox-manage.js` (`marks`); ui-list 297, 298.

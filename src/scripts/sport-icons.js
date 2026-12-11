@@ -291,12 +291,14 @@ const TDCSportIcons = (() => {
 	     the page asks for dots (play's dots, the Manage sandbox: UV, 11 Dec, "all
 	     4 animations need to use the same ... styled like the snooker
 	     animation"), played as snooker is, without the colours' spots
-	   - Snooker: two green object balls and the cream cue ball,
-	     shot as on the hero: the cue ball aimed to pot a ball (the ghost-ball
-	     point, a pocket the ball can enter, nothing in the way), off the cushions,
-	     ball on ball, into a pocket. Once everything stops, a potted ball comes
-	     back: the cue ball in hand in the D, and a colour on one of the six
-	     spots (UV).
+	   - Snooker: six green colours, one on each spot (UV, 11 Dec), and the cream
+	     cue ball, shot as on the hero: the cue ball aimed to pot a ball (the
+	     ghost-ball point, a pocket the ball can enter, nothing in the way), off the
+	     cushions, ball on ball, into a pocket. Once everything stops, a potted ball
+	     comes back: the cue ball in hand in the D (just clear of the colours on its
+	     line; behind the line if the D has no room), and a colour on its own spot,
+	     else a free one (UV). Each shot is at any colour but the one just potted,
+	     in no order (UV, 11 Dec: "Does not have to be in order").
 	     No spin. The balls' size in the physics is the dots' 6px, so they touch
 	     where they look to touch
 	   - Padel: two cream players, each anywhere on their own half (UV, 3 Dec),
@@ -353,28 +355,38 @@ const TDCSportIcons = (() => {
 		// cushions meet it at no more than 0.6: a 6px dot on a phone-sized icon is
 		// nearly as wide as a pocket's mouth, and would clip the cushion on the way in
 		let r = 0.8, rc = 0.6;
-		const balls = [['cue', 'si-cream'], ['obj', 'si-ball'], ['obj', 'si-ball']].map(([kind, cls]) =>
-			({ kind, el: dotEl(svgEl, cls), x: 0, y: 0, vx: 0, vy: 0, on: false, fall: null }));
+		// Snooker: six colours, one on each spot (UV, 11 Dec: "let there be six balls
+		// (all spots occupied and let the animation play)"); the pool table two. home:
+		// a colour's own spot, in spots() below
+		const OBJS = isSnooker ? 6 : 2;
+		const balls = [['cue', 'si-cream']].concat(Array.from({ length: OBJS }, () => ['obj', 'si-ball'])).map(([kind, cls], i) =>
+			({ kind, home: i - 1, el: dotEl(svgEl, cls), x: 0, y: 0, vx: 0, vy: 0, on: false, fall: null }));
 		// A potted ball falls into its pocket before it is gone (UV, 3 Dec: "balls
 		// should fall into pockets before dissappearing"): over FALL seconds it slides
 		// to the hole's middle and shrinks away, out of play from the moment it drops
 		const FALL = 0.3;
+		const cue = balls[0];
+		let phase = 'aim', wait = 0.8;
+		// The colour potted last, which the next shot leaves alone (UV, 11 Dec: "every
+		// time a ball is potted, replace and choose another color to play")
+		let potted = null;
 		function drop(b, p) {
+			if (b.kind === 'obj') potted = b;
 			b.on = false;
 			b.fall = { t: 0, x0: b.x, y0: b.y, p };
 			b.vx = b.vy = 0;
 		}
-		const cue = balls[0];
-		let phase = 'aim', wait = 0.8;
 
-		const free = (x, y, self) => balls.every((b) => b === self || !b.on || Math.hypot(b.x - x, b.y - y) > 3 * r);
+		const free = (x, y, self, gap = 3 * r) => balls.every((b) => b === self || !b.on || Math.hypot(b.x - x, b.y - y) > gap);
 		// Snooker's six colour spots, where they are on the table as drawn (snooker())
 		const spots = () => [[SN_D, SN_BAULK * k], [0, SN_BAULK * k], [-SN_D, SN_BAULK * k], [0, 0], [0, -HZ / 2 * k], [0, SN_BLACK * k]];
 		function place(b) {
 			if (isSnooker && b.kind !== 'cue') {
-				// On snooker a colour comes back on one of the six spots, a free one at
-				// random (UV, 3 Dec); the cue ball still goes in the D
-				const open = spots().filter(([x, y]) => free(x, y, b));
+				// On snooker a colour comes back on its own spot, else a free one at
+				// random (UV, 3 Dec; not in snooker's order, UV 11 Dec); the cue ball
+				// still goes in the D
+				const all = spots(), own = all[b.home];
+				const open = own && free(own[0], own[1], b) ? [own] : all.filter(([x, y]) => free(x, y, b));
 				if (open.length) {
 					const [x, y] = open[Math.floor(Math.random() * open.length)];
 					Object.assign(b, { x, y, vx: 0, vy: 0, on: true });
@@ -382,20 +394,28 @@ const TDCSportIcons = (() => {
 				}
 			}
 			for (let i = 0; i < 200; i++) {
-				let x, y;
-				if (b.kind === 'cue' && isSnooker) {
+				let x, y, gap = 3 * r;
+				if (b.kind === 'cue' && isSnooker && i < 150) {
+					// In the D, with yellow, brown and green on its line: just clear of them
 					const a = Math.random() * Math.PI, d = Math.random() * (SN_D - r);
-					x = d * Math.cos(a); y = SN_BAULK * k + d * Math.sin(a);
+					x = d * Math.cos(a); y = SN_BAULK * k + d * Math.sin(a); gap = 2.2 * r;
+				} else if (b.kind === 'cue' && isSnooker) {
+					// No room in the D (a ball big against the table): anywhere behind the line
+					x = rand(-hx + 2, hx - 2); y = rand(SN_BAULK * k + 1, hz - 1.5);
 				} else if (b.kind === 'cue') {
 					x = rand(-hx + 2, hx - 2); y = rand(BAULK_Z * k + 1, hz - 1.5);
 				} else {
 					x = rand(-hx + 2, hx - 2); y = rand(-hz + 2, hz * 0.5);
 				}
-				if (free(x, y, b)) { Object.assign(b, { x, y, vx: 0, vy: 0, on: true }); return; }
+				if (free(x, y, b, gap)) { Object.assign(b, { x, y, vx: 0, vy: 0, on: true }); return; }
 			}
 		}
+		// The colours first, each on its own spot (UV, 11 Dec: "snooker should start
+		// with all six balls on their spots"), then the cue ball round them, so it
+		// never takes a colour's spot in the D
+		const setOut = () => balls.filter((b) => b !== cue).concat([cue]).forEach((b) => { if (!b.on && !b.fall) place(b); });
 		// Set out at once, so a table that is not yet on screen already shows its balls
-		balls.forEach(place);
+		setOut();
 		// Nothing but the named balls within a ball's width of the line a to b
 		function clear(ax, ay, bx, by, skip) {
 			const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
@@ -408,8 +428,10 @@ const TDCSportIcons = (() => {
 		function shoot() {
 			if (!cue.on) { phase = 'rest'; wait = 0.3; return; }
 			const shots = [];
-			balls.forEach((o) => {
-				if (o === cue || !o.on) return;
+			// Snooker: any colour but the one just potted (back on its spot), if another is on
+			const aims = balls.filter((b) => b !== cue && b.on && !(isSnooker && b === potted));
+			const targets = aims.length ? aims : balls.filter((b) => b !== cue && b.on);
+			targets.forEach((o) => {
 				POCKETS.forEach((p) => {
 					const tx = p.mx - o.x, ty = p.my - o.y, d2 = Math.hypot(tx, ty), ux = tx / d2, uy = ty / d2;
 					if (ux * p.ax + uy * p.ay < Math.cos(p.take * Math.PI / 180)) return;   // across the mouth
@@ -429,8 +451,8 @@ const TDCSportIcons = (() => {
 				let k = Math.random() * shots.reduce((sum, o) => sum + o.w, 0);
 				s = shots.find((o) => (k -= o.w) <= 0) || shots[0];
 			} else {
-				// Nothing on: straight at an object ball
-				const o = balls.find((b) => b !== cue && b.on);
+				// Nothing on: straight at one of the balls it may play
+				const o = targets[Math.floor(Math.random() * targets.length)];
 				if (!o) { phase = 'rest'; wait = 0.3; return; }
 				const cx = o.x - cue.x, cy = o.y - cue.y;
 				s = { cx, cy, d1: Math.hypot(cx, cy) || 1, v: rand(20, 30) };
@@ -502,7 +524,7 @@ const TDCSportIcons = (() => {
 					}
 				} else if (phase === 'rest') {
 					wait -= dt;
-					if (wait <= 0) { balls.forEach((b) => { if (!b.on && !b.fall) place(b); }); phase = 'aim'; wait = 0.5; }
+					if (wait <= 0) { setOut(); phase = 'aim'; wait = 0.5; }
 				} else if ((wait -= dt) <= 0) {
 					shoot();
 				}

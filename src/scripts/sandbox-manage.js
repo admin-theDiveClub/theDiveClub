@@ -8,8 +8,8 @@
 // will be like (UV, 3 Dec): the others fade away where they stand (UV, 3 Dec,
 // in place of going at once), and back in once it has returned; it
 // stretches into a banner the width of the page and moves to the top, all at
-// once (UV), its inner lines blurring as the banner's details fade in (UV,
-// 3 Dec; its spots with them, but its moving dots play on: UV, "the animation
+// once (UV), its inner lines fading as the banner's details fade in (UV,
+// 3 Dec; no blur, UV 11 Dec; its spots with them, but its moving dots play on: UV, "the animation
 // should not disappear"); tapped again it goes back
 // the same way. Under less motion it changes at once.
 //
@@ -30,10 +30,10 @@
 	const TIME = 800;   // the stretch and the move together, in ms
 	const GAP = 12;     // px between the details and the cushions, walls or track
 	const WIDE = 480;   // px: details this wide or wider sit in a row (landscape)
-	// How far the markings blur in the banner, in px (UV, 3 Dec: "add a blur to
-	// markings when banner is opened rather"; in place of fading them to 10%)
-	const BLUR = 2;
-	const FADED = 0.5;   // and how far they fade with it (UV, 3 Dec: "and 50% opacity on markings")
+	// How far the markings fade in the banner (UV, 3 Dec: "and 50% opacity on
+	// markings"); not blurred (UV, 11 Dec: "remove the blur on all markings when
+	// banners are expanded")
+	const FADED = 0.5;
 	// UV's test (3 Dec): hard shadows, cast by what stands up in each icon (a
 	// table's cushions and balls, a court's glass, cage, players and ball, the
 	// racing dots) away from the page's light (sport-icons.js, "Shadows").
@@ -330,30 +330,13 @@
 		const dh = det.offsetHeight;
 		return { turn: 90, width, height: Math.max(iconH, dh + 2 * (m.inset.across + GAP) + x.xh), marks: 1, detail: 1, dw, dh };
 	}
-	// The markings, spots and pocket holes blur as the banner opens (UV, 3 Dec), by
-	// t of BLUR (0 sharp, 1 the banner), and fade to FADED with it; the edges, what stands up and the moving
-	// dots stay sharp. Each icon has its own blur filter (addBlur), its size in the
-	// drawing's units, so BLUR px whatever the icon's scale; its region is the
-	// drawing's own space, as a straight line has no height of its own to blur into.
-	const blurOf = new WeakMap();
-	let blurs = 0;
-	function addBlur(svg) {
-		const NS = 'http://www.w3.org/2000/svg', id = 'mg-blur-' + (++blurs);
-		const defs = document.createElementNS(NS, 'defs'), filter = document.createElementNS(NS, 'filter'), fe = document.createElementNS(NS, 'feGaussianBlur');
-		Object.entries({ id, filterUnits: 'userSpaceOnUse', x: -1000, y: -1000, width: 2000, height: 2000 }).forEach(([k, v]) => filter.setAttribute(k, v));
-		fe.setAttribute('stdDeviation', '0');
-		filter.appendChild(fe);
-		defs.appendChild(filter);
-		svg.insertBefore(defs, svg.firstChild);
-		blurOf.set(svg, { id, fe });
-	}
+	// The markings, spots and pocket holes fade to FADED as the banner opens (UV,
+	// 3 Dec), by t (0 the icon, 1 the banner); the edges, what stands up and the
+	// moving dots stay as they are. None blurs (UV, 11 Dec).
 	function marks(svg, t) {
-		const b = blurOf.get(svg), f = svg.closest('.mg-frame');
-		if (!b || t <= 0) { f.style.removeProperty('--mg-blur'); f.style.removeProperty('--mg-marks'); return; }
+		const f = svg.closest('.mg-frame');
+		if (t <= 0) { f.style.removeProperty('--mg-marks'); return; }
 		f.style.setProperty('--mg-marks', String(1 - t * (1 - FADED)));   // on the frame, so the lifted layer has it too (the net's shadow)
-		const ppu = svg.getBoundingClientRect().width / (svg.viewBox.baseVal.width || 1);
-		b.fe.setAttribute('stdDeviation', String(t * BLUR / (ppu || 1)));
-		f.style.setProperty('--mg-blur', 'url(#' + b.id + ')');
 	}
 	// The details at opacity o, shrunk to fit inside the drawing's box as it is
 	// now (width x height), so they grow with it
@@ -465,7 +448,6 @@
 				// What stands up and the moving dots over the banner's details, the
 				// ground and shadows under them (UV, 3 Dec: the QR "under the dots")
 				TDCSportIcons.lift(svg, svg.closest('.mg-frame'));
-				addBlur(svg);
 				// dots: the pool table's balls as plain dots, as snooker's (UV, 11 Dec:
 				// "all 4 animations need to use the same"; the home page's table keeps its balls)
 				TDCSportIcons.play(svg, statusEl, { shadows: SHADOWS, dots: true });

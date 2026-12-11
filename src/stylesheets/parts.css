@@ -62,14 +62,13 @@
 .tdc-card button.mg-sport[hidden] { display: none; }   /* display: flex above would otherwise keep it */
 /* The markings inside a court, table or track, a table's spots, baulk dots and
    pocket holes with them (not its edge, padel's cage, or the moving dots: UV,
-   3 Dec, "the animation should not disappear"), blur as it stretches into a
-   banner and sharpen as it returns (UV, 3 Dec: "add a blur to markings when
-   banner is opened rather"), fading to 50% with it ("and 50% opacity on
-   markings"). The drawing is redrawn every frame of the stretch, so no
-   transition: sandbox-manage.js grows the icon's own blur filter, sets --mg-blur
-   to it and moves --mg-marks from 1 to 0.5 (marks, BLUR, FADED). */
+   3 Dec, "the animation should not disappear"), fade to 50% as it stretches
+   into a banner ("and 50% opacity on markings") and back as it returns; no blur
+   (UV, 11 Dec: "remove the blur on all markings when banners are expanded").
+   The drawing is redrawn every frame of the stretch, so no transition:
+   sandbox-manage.js moves --mg-marks from 1 to 0.5 (marks, FADED). */
 .mg-sport .si-draw .si-mark,
-.mg-sport .si-draw .si-dot { filter: var(--mg-blur, none); opacity: var(--mg-marks, 1); }
+.mg-sport .si-draw .si-dot { opacity: var(--mg-marks, 1); }
 .mg-sport .si-cast-net { opacity: var(--mg-marks, 1); }   /* the padel net's shadow goes with the net */
 
 /* The banner's details (UV, 3 Dec): the event's picture, name, series, venue and
