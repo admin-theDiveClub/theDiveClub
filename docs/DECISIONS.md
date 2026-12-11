@@ -916,3 +916,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's, in building Check:* with the local copy's settings the payments function also takes calls from `localhost` on any port (the page checks serve the site on their own).
 *Claude's, in building the late check (11 Dec):* a payment of ours for another amount, or a second payment for a top-up already paid, is flagged without Land (refund in PayFast, or credits by hand), as a notice deciding the same would be; a payment whose notice already told the site owner (paid twice, unknown from PayFast's addresses) is not told again; PayFast's history is read up to five pages of 1,000; it is read as CSV, or from inside `{ "response": … }`, as the docs show both.
 *So:* `docs/systems/payments.md`, "Check", "The notices on the card", "The late check and Land"; `docs/STATUS.md` P4.
+
+## 2026-12-11 — The payment card after PayFast's own page fails (PM4)
+
+*Decided by UV (on Claude's recommendation):* back from PayFast's own page with the payment unpaid, the card says what it already says for one closed at PayFast: Not paid, "Nothing was taken.", Try again. PayFast's page not arriving at all unlocks the card after 60 s, the same way. The other locked waits (starting, PayFast's pop-up) go on STATUS for later (PM6).
+*Why:* a phone keeps the page whole when the player leaves for PayFast, and Back hands it back with the card still locked in its leaving state; nothing unlocked it (UV's R10, 11 Dec, reproduced in WebKit). The card must end on words and Close whatever PayFast does.
+*Rejected:* new words for "back before finishing" (wrong only if someone paid and pressed Back before PayFast sent them on; their credits still land).
+*So:* `docs/systems/payments.md`, "Without the pop-up".

@@ -122,6 +122,9 @@ try {
 			await context.route('https://sandbox.payfast.co.za/eng/process/payment/**', (route) => route.fulfill({ contentType: 'text/html', body: STAND_IN }));
 			// PayFast's own page: straight back, paid (return_url) or cancelled (cancel_url), as PayFast sends the player
 			await context.route('https://sandbox.payfast.co.za/eng/process', (route) => {
+				// PayFast's page never arriving: a 204 keeps the browser on our page as it left it, which is
+				// also the page a phone hands back whole on Back (headless WebKit keeps no page on Back)
+				if (payfastPage === 'never') return route.fulfill({ status: 204 });
 				const form = new URLSearchParams(route.request().postData() || '');
 				// A page that goes on at once (a 302 here would be followed outside the stand-in address's routing)
 				const to = JSON.stringify(form.get(payfastPage === 'cancel' ? 'cancel_url' : 'return_url'));
@@ -132,7 +135,7 @@ try {
 			// Not ours: the live updates (no websockets through the stand-in address), the local push and
 			// email functions (no keys on this laptop), PayFast's engine's own unload listener. And the
 			// line pay.js logs, as it should, when PayFast gives no pop-up (the runs for PayFast's page)
-			const NOT_OURS = /realtime|websocket|\[Push\] could not send|\[Email\] could not send|unload is not allowed|Failed to load resource|\[Pay\] PayFast gave no pop-up/i;
+			const NOT_OURS = /realtime|websocket|\[Push\] could not send|\[Email\] could not send|unload is not allowed|Failed to load resource|\[Pay\] PayFast gave no pop-up|\[Pay\] PayFast's own page did not open in 60 s/i;
 			p.on('console', (m) => { if (m.type() === 'error' && !NOT_OURS.test(m.text())) errors.push(m.text()); });
 			p.on('response', (r) => { if (r.status() >= 500 && !/notify-push|send-shop-emails/.test(r.url())) errors.push(r.status() + ' ' + r.url()); });
 			p.on('pageerror', (e) => errors.push(String(e)));
@@ -153,7 +156,7 @@ try {
 			if (!d) return null;
 			const shown = (sel) => { const e = d.querySelector(sel); return e && !e.hidden ? e.textContent : null; };
 			return { open: d.open, modal: d.matches(':modal'), locked: d.classList.contains('is-locked'), title: shown('h2'), state: shown('.cc-state'),
-				said: shown('.pay-said'), again: [...d.querySelectorAll('.btn-primary')].filter((b) => !b.hidden).map((b) => b.textContent), status: d.querySelector('.status').textContent };
+				said: shown('.pay-said'), closeShown: !d.querySelector('.btn-secondary').hidden, again:[...d.querySelectorAll('.btn-primary')].filter((b) => !b.hidden).map((b) => b.textContent), status: d.querySelector('.status').textContent };
 		});
 		const waitFor = async (p, test, ms = 15000) => { const end = Date.now() + ms; let c; while (Date.now() < end) { c = await payCard(p); if (c && test(c)) return c; await p.waitForTimeout(250); } return c; };
 
@@ -232,6 +235,31 @@ try {
 				expect(d.state === 'Paid · 70 credits added', 'then lands');
 				await shot(p, 'c-page-paid');
 			}
+			expect(!errors.length, 'no errors: ' + errors.join(' | '));
+			await context.close();
+		}
+
+		// D. PayFast's own page fails (PM4, 11 Dec): Back hands the page back whole, or it never leaves;
+		// either way the card ends on Not paid, unlocked, with Close
+		{
+			const { context, p, errors, starts } = await page(owner, { payfastPage: 'never' });
+			await checkout(p);
+			await p.click('dialog.cc[open] .cc-pay-go');
+			let c = await waitFor(p, (x) => x.locked && x.state == null && starts.length === 1);
+			await p.waitForTimeout(1500);
+			c = await payCard(p);
+			expect(c.locked && !c.closeShown, 'leaving for PayFast\'s own page: the card locked, the dots, no Close');
+			await p.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+			c = await waitFor(p, (x) => x.state === 'Not paid', 10000);
+			expect(c.state === 'Not paid' && !c.locked && c.closeShown && c.said === 'Nothing was taken.' && /^Try again · R70$/.test(c.again[0] || '') && !c.status,
+				'Back to the page kept whole: "Not paid", Nothing was taken, Try again · R70, Close (' + JSON.stringify(c) + ')');
+			await shot(p, 'd-back-not-paid');
+			const id = starts[0].body.top_up.id;
+			await p.click('dialog.pay-card .btn-primary:has-text("Try again")');
+			await waitFor(p, (x) => x.locked && starts.length === 2);
+			expect(starts[1] && starts[1].asked.top_up_id === id && starts[1].body.top_up.id === id, 'Try again starts the same request');
+			c = await waitFor(p, (x) => x.state === 'Not paid', 70000);
+			expect(c.state === 'Not paid' && !c.locked && c.closeShown && !c.status, 'PayFast\'s page never arrives: after 60 s the card ends on "Not paid", with Close');
 			expect(!errors.length, 'no errors: ' + errors.join(' | '));
 			await context.close();
 		}

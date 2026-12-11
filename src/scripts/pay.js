@@ -270,9 +270,20 @@ const TDCPay = (() => {
 
 	// PayFast's own page: the same signed form, posted there. It sends the player back to this
 	// page with ?topup= (paid) or ?topup=&paid=no (cancelled).
+	// Back from it instead (PM4, 11 Dec: PayFast's page answered 500 and UV pressed Back), a phone
+	// hands back this page whole, the card still locked in leaving: cameBack() reads the request and
+	// ends on its words. So does a page that never arrives (LEAVE_MS, as nav.js waits for a page to go).
+	const LEAVE_MS = 60000;
+	let leaveTimer = null;
 	function toPayFastPage(data) {
 		show('leaving');
-		dotsUntil();
+		stopDots();
+		dotsUntil(LEAVE_MS + 5000);   // longer than LEAVE_MS: cameBack() ends the wait first, in words
+		clearTimeout(leaveTimer);
+		leaveTimer = setTimeout(() => {
+			console.error('[' + AREA + '] PayFast\'s own page did not open in ' + LEAVE_MS / 1000 + ' s; reading the payment again.');
+			cameBack();
+		}, LEAVE_MS);
 		const form = el('form');
 		form.method = 'POST';
 		form.action = data.process;
@@ -367,6 +378,24 @@ const TDCPay = (() => {
 		q.delete('paid');
 		history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
 		topUp = null;
+		readBack(id, cancelled ? 'cancelled' : 'paid');
+	}
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', returned);
+	else returned();
+
+	// Back on the page while still leaving for PayFast's own page (toPayFastPage): no word from
+	// PayFast, so the request as it stands: Paid, Expired, or Not paid with Try again (UV, 11 Dec)
+	function cameBack() {
+		clearTimeout(leaveTimer);
+		leaveTimer = null;
+		if (view !== 'leaving') return;
+		stopDots();
+		readBack(topUp && topUp.id, null, venueName);
+	}
+	window.addEventListener('pageshow', (e) => { if (e.persisted && view === 'leaving') cameBack(); });
+
+	// The request read again, the card unlocked, and resume() says where it stands
+	async function readBack(id, returnedAs, venue = '') {
 		openCard();
 		show('starting');
 		dlg.classList.remove('is-locked');
@@ -381,10 +410,8 @@ const TDCPay = (() => {
 		stopDots();
 		if (error) { show('failed'); TDC.showSupabaseError(AREA, error, els.status); return; }
 		if (!data) { show('failed', 'TDC (Error): that payment isn\'t one of yours.'); return; }
-		resume(data, { returned: cancelled ? 'cancelled' : 'paid' });
+		resume(data, { returned: returnedAs, venue });
 	}
-	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', returned);
-	else returned();
 
 	return { offer, start, resume };
 })();

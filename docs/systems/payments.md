@@ -112,7 +112,7 @@ The Add credits card's Checkout offers **Card or Instant EFT** first when the ve
 |---|---|---|
 | Starting | Dots | No |
 | Paying | "With PayFast", "Finish in PayFast's window.", under PayFast's pop-up | No (the pop-up reports back) |
-| Leaving | Dots, then PayFast's own page | No |
+| Leaving | Dots, then PayFast's own page. Back from it (the page kept whole), or still here after 60 s: the request read again, then Paid, Expired or Not paid | No, until it ends |
 | Checking | "Paid · waiting for PayFast to confirm" (yellow), dots, "Your credits land the moment PayFast confirms. You can close this: they still land." | Yes |
 | Paid | "Credits added", "Paid · N credits added" (green), Done | Yes |
 | Not paid | "Not paid", "Nothing was taken.", Try again · R… | Yes |
@@ -123,7 +123,7 @@ The Add credits card's Checkout offers **Card or Instant EFT** first when the ve
 
 **PayFast's pop-up and the card** (proved in Chrome and WebKit, 10 Dec): an open modal `<dialog>` makes the rest of the page inert, PayFast's frame with it. So while the pop-up is open the card is shown non-modal at the foot (`.pay-under`) and PayFast's layer is raised over it (`#payfast_div_container`); when the pop-up reports back the card is modal again. Moving PayFast's frame into the card was tried and rejected: Chrome loads PayFast's page twice.
 
-**Without the pop-up** (no `uuid`, or not on https): the card posts PayFast's form to its own page, which comes back to the page it left with `?topup=<id>` (and `&paid=no` when cancelled); `pay.js` reads that on load, cleans the address and opens the card on the request.
+**Without the pop-up** (no `uuid`, or not on https): the card posts PayFast's form to its own page, which comes back to the page it left with `?topup=<id>` (and `&paid=no` when cancelled); `pay.js` reads that on load, cleans the address and opens the card on the request. **Back from PayFast's own page instead** (PM4, 11 Dec: PayFast's page answered 500 and UV pressed Back), a phone hands back the page kept whole, the card still locked in Leaving; the card hears it (`pageshow`, persisted) and reads the request again, as on `?topup=` but with no word from PayFast: Paid, Expired, or Not paid with "Nothing was taken." and Try again. **A page that never arrives** (PayFast hangs, Stop pressed) ends the same way after 60 s (`LEAVE_MS`, as long as the menu waits for a page to go), so the card always ends on words and Close.
 
 ### PayFast's notice (migration `20261210135623_payment_notices`, test `168`)
 
@@ -209,4 +209,4 @@ The card then shows "Passed · …" and Live can be chosen, with the account as 
 
 ### Testing with PayFast's test system
 
-Only on the local copy, through a temporary tunnel (UV, 10 Dec): **`tools/pay-tunnel/README.md`**. `start.mjs` puts the site and the local Supabase behind one `https://….trycloudflare.com` address (`proxy.mjs`), where `supabaseClient.js` (`TDC_TUNNEL`) talks to the local database and no service worker is registered. **`tools/pay-tunnel/check.mjs`** rehearses the payment card headless in Chrome and WebKit with PayFast's real `engine.js` and a stand-in for its payment page (PayFast's shared test merchant refuses its documented passphrase, so a real pop-up needs UV's own sandbox account, proved with it on 11 Dec); its credits land through a notice saved and decided with its checks passed.
+Only on the local copy, through a temporary tunnel (UV, 10 Dec): **`tools/pay-tunnel/README.md`**. `start.mjs` puts the site and the local Supabase behind one `https://….trycloudflare.com` address (`proxy.mjs`), where `supabaseClient.js` (`TDC_TUNNEL`) talks to the local database and no service worker is registered. **`tools/pay-tunnel/check.mjs`** rehearses the payment card headless in Chrome and WebKit with PayFast's real `engine.js` and a stand-in for its payment page (PayFast's shared test merchant refuses its documented passphrase, so a real pop-up needs UV's own sandbox account, proved with it on 11 Dec); its credits land through a notice saved and decided with its checks passed. Run D fails PayFast's own page: Back to the page kept whole (headless WebKit keeps no page on Back, so the browser's signal is sent by the check; the real Back is proved on a phone) and a page that never arrives, each ending on Not paid with Close.
