@@ -12,9 +12,10 @@
 //               top-up (tdc_start_online_payment and the payments function handed to the page;
 //               nothing posted to PayFast)
 //   director    (3) Player 01's quick Paid is on and locked, a tap saying why it stays; their own
-//               screen's Paid reads "Paid · on the site", ticked and locked
-// What it leaves: a tournament a run ("Page check pay …"), one entry paid from 30 of Player 01's
-// credits (+50 given, −30 paid).
+//               screen's Paid reads "Paid · on the site", ticked and locked; Refund to credits (the
+//               director is an admin of The Dive Club), asked first: 30 credits back, Paid free
+// What it leaves: a tournament a run ("Page check pay …"), and Player 01's +50 given, −30 paid and
+// +30 refunded.
 
 const TOP_UP = '00000000-0000-4000-8000-0000000000c1';
 const preload = (seed, visitor) => visitor !== 'player2' ? '' : `(() => {
@@ -163,6 +164,19 @@ export default {
 				const t = card().querySelector('#mg-entry-paid');
 				if (!t.checked || !t.disabled) return 'Paid is ' + (t.checked ? '' : 'not ') + 'ticked and ' + (t.disabled ? '' : 'not ') + 'locked';
 				return card().querySelector('.mg-player-paid label').textContent === 'Paid · on the site' ? null : 'it reads ' + card().querySelector('.mg-player-paid label').textContent;`, { shot: { of: 'dialog.mg-card[open]' } }),
+			step('Refund to credits: asked, the credits back, Paid free again', `
+				const before = await rpc('tdc_staff_credit_balance', { p_venue_id: '${seed.venue_id}', p_player_id: '${p1}' });
+				const b = card().querySelector('.mg-refund');
+				if (!b) return 'no Refund to credits for an admin of the venue';
+				b.click(); await quiet();
+				const asked = JSON.parse(sessionStorage.getItem('pc.dialogs') || '[]');
+				if (!asked.some((a) => /Refund Player 01's entry to credits/.test(a))) return 'not asked first: ' + JSON.stringify(asked);
+				if (!(await until(() => /30 credits back to Player 01 at The Dive Club/.test(said())))) return 'the card says ' + said();
+				const after = await rpc('tdc_staff_credit_balance', { p_venue_id: '${seed.venue_id}', p_player_id: '${p1}' });
+				if (after !== before + 30) return 'the balance went from ' + before + ' to ' + after;
+				const t = card().querySelector('#mg-entry-paid');
+				if (t.disabled || t.checked) return 'Paid is ' + (t.checked ? 'still ticked' : 'still locked');
+				return card().querySelector('.mg-refund') ? 'Refund to credits is still offered' : null;`, { shot: { of: 'dialog.mg-card[open]' } }),
 		];
 	},
 };

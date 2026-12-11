@@ -3084,6 +3084,20 @@
 	// always confirmed; entryControls). after(): the card's rows drawn again
 	const QUICK = ['withdrawn', 'interested', 'confirmed'];
 	const SITE_PAID = 'Paid on the site, so it stays paid. The venue\'s owner or admin can refund it to credits.';
+	// Refund to credits (Payments Stage 2, step 4; tdc_refund_to_credits): what was paid on the site
+	// back onto the player's balance, the entry or buy-in unpaid again. Asked first: refunding a
+	// withdrawn player is the club's call (Q7)
+	function refundButton(kind, id, what, after) {
+		const b = node('button', 'btn btn-secondary btn-sm mg-refund', 'Refund to credits');
+		b.type = 'button';
+		b.addEventListener('click', () => {
+			if (!confirm('Refund ' + what + ' to credits?\n\nWhat was paid on the site goes back onto their balance, and it is unpaid again.')) return;
+			let words = '';
+			TDC.busy(b, write(cardEls.status, async () => { words = (await call('tdc_refund_to_credits', { p_kind: kind, p_id: id })).words; })
+				.then((ok) => { if (!ok) return; if (after) after(); TDC.status(cardEls.status, words, 'success'); }), cardEls.status);
+		});
+		return b;
+	}
 	function quickButtons(e, after) {
 		const name = entryName(e), box = node('div', 'mg-quick');
 		const send = (b, fields, said) => TDC.busy(b, (async () => {
@@ -3212,7 +3226,19 @@
 		if (entryByKey(key).site) {
 			paid.disabled = true;
 			box.querySelector('label').textContent = 'Paid · on the site';
-			box.querySelector('.mg-player-paid').append(node('div', 'hint', SITE_PAID));
+			// Refund to credits: the venue's owner or an admin, or the site owner (UV, 11 Dec, Q4 with
+			// Q7), asked first; anyone else is told who can
+			if (PAYMENTS && PAYMENTS.may_refund) {
+				// Refunded: the Paid switch as for any entry, unpaid
+				const refund = refundButton('entry', key, entryName(entryByKey(key)) + '\'s entry', () => TDC.cardResize(cardDlg, () => {
+					refund.remove();
+					paid.disabled = false;
+					paid.checked = !!(entryByKey(key) || {}).paid;
+					box.querySelector('label').textContent = 'Paid';
+				}));
+				box.querySelector('.mg-player-paid').after(refund);
+			}
+			else box.querySelector('.mg-player-paid').append(node('div', 'hint', SITE_PAID));
 		}
 		// The entry's status and Paid together (tdc_set_entrant), kept at once
 		const set = (fields) => write(cardEls.status, () => call('tdc_set_entrant', Object.assign({ p_entrant_id: key },
@@ -3340,6 +3366,7 @@
 				});
 				cross.hidden = !!b.site;   // money on the site keeps its record (tdc_remove_buy_in refuses)
 				row.append(paidBox, cross);
+				if (b.site && PAYMENTS && PAYMENTS.may_refund) row.append(refundButton('buy_in', b.id, 'the ' + ORDINAL(i + 2) + ' buy-in', () => TDC.cardResize(cardDlg, draw)));
 				return row;
 			}));
 			if (e.status === 'confirmed' && playStarted() && knocksOut()) {

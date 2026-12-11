@@ -275,6 +275,8 @@ Each stage plans and confirms its own part.
 
 ## 13. Questions for UV, asked at the stage that needs them
 
+Stage 2's (Q3 to Q7, Q12, Q14, Q15, Q18) were answered on 11 Dec: DECISIONS 11 Dec, "Payments Stage 2: pay in one step". The suggestions below are as asked.
+
 | # | Stage | Question | Claude's suggestion |
 |---|---|---|---|
 | Q1 | 5 | At a connected club the club sells the credits in law (the money lands in its account). Is that what you meant by "buying credits from me"? | Yes; the page just says Pay |

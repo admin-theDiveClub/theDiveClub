@@ -829,6 +829,9 @@
 .mg-player-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
 .mg-player-actions .btn { flex: 0 1 auto; width: auto; margin-bottom: 0; }   /* in a row, each its words' width (forms.css: a .btn is the width of its box) */
 .mg-player-actions .btn.is-on { box-shadow: var(--nm-pressed-small); color: var(--color-primary); }
+/* Refund to credits, under a Paid made on the site (Payments Stage 2, step 4): its own line, a gap before the moves */
+.mg-entry-controls .mg-refund { margin-bottom: var(--space-3); }
+.mg-buy-in .mg-refund { width: auto; margin: 0 0 0 var(--space-2); }
 .mg-player-nostar { margin: 0; text-align: center; }
 .mg-player-star:has(.mg-player-nostar) { min-height: 0; }   /* a walk-in's line holds no star's room */
 .mg-player-plan { min-height: 1.4em; margin: var(--space-3) 0 0; text-align: center; }
