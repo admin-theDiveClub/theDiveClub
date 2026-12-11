@@ -306,8 +306,8 @@ const TDCSportIcons = (() => {
 	     past the player, or both; beside the cage it keeps a metre off the wall.
 	     The ball grows as it rises and shrinks as it falls (UV: "use dot sizes
 	     for 3d effect")
-	   - Racing: two green dots and a cream one (three, as the others; UV; one grey
-	     until UV, 11 Dec, asked for snooker's colours on every icon) lapping
+	   - Racing: a green, a grey and a cream dot (three, as the others; UV; the grey
+	     kept when the others took snooker's dots, UV 11 Dec) lapping
 	     the oval anticlockwise in single file, one pulling out to pass the dot
 	     ahead and back in once clear (UV, 3 Dec), their speeds drifting so the
 	     order changes
@@ -946,7 +946,7 @@ const TDCSportIcons = (() => {
 			return [-a - r, -L + s];
 		}
 		const lap = () => 4 * L + 4 * q + 4 * a;   // a lap of the middle lane, in the track's units
-		// Single file (UV, 3 Dec), three dots as the other moving icons, green, green
+		// Single file (UV, 3 Dec), three dots as the other moving icons, green, grey
 		// and cream, nose to tail on the racing line (the middle of the track). One
 		// that is quicker and close behind another pulls out to the outside lane to
 		// pass, and comes back in once clear; stuck behind with the outside lane
@@ -960,7 +960,7 @@ const TDCSportIcons = (() => {
 		const SIDE = 2.6;                // how fast it moves across, a second
 		const TRAIN = 4;                 // further than this behind the dot ahead, it closes up
 		const REST = 5;                  // seconds after a pass before it tries another
-		const cars = [['si-ball', 17, 5.3], ['si-ball', 21, 6.1], ['si-cream', 19, 4.7]].map(([cls, p1, p2], i) =>
+		const cars = [['si-ball', 17, 5.3], ['si-grey', 21, 6.1], ['si-cream', 19, 4.7]].map(([cls, p1, p2], i) =>
 			({ p: -i * 0.035, r: LINE, to: LINE, v: 0, rest: 0, el: dotEl(svgEl, cls), p1, p2, f1: rand(0, 6.3), f2: rand(0, 6.3) }));
 		let t = 0;
 		const wants = (c) => (1 + 0.15 * Math.sin(2 * Math.PI * t / c.p1 + c.f1) + 0.08 * Math.sin(2 * Math.PI * t / c.p2 + c.f2)) / 4.5;

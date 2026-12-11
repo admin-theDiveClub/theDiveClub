@@ -926,7 +926,6 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 
 ## 2026-12-11 — The Manage sandbox's moving icons: snooker's dots on all four
 
-*Decided by UV:* the four moving sport icons on `/sandbox/manage/` share one style and snooker's two dot colours, green and cream. The pool table there plays as snooker's does, plain dots; racing's grey dot is green. The home page's table and every other pool table keep their rolling, spotted and striped balls ("The hero animation should remain as is").
+*Decided by UV:* the four moving sport icons on `/sandbox/manage/` share one style, snooker's dots. The pool table there plays as snooker's does, plain green and cream dots. Racing keeps its grey dot (Claude made it green; UV: "Put the grey back"). The home page's table and every other pool table keep their rolling, spotted and striped balls ("The hero animation should remain as is").
 *Rejected:* the pool table's balls on all four icons; plain dots on every pool table on the site.
-*Claude's:* racing's grey dot made green, read as part of "the same ... dot color".
 *So:* `TDCSportIcons.play`'s `dots` option (`scripts/sport-icons.js`, "The moving icons"); ui-list 296.
