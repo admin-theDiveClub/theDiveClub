@@ -118,7 +118,6 @@ Nothing here can be done by Claude.
 | 4dq | **Deploy, then look for venue pictures** (24 Nov) | † |
 | 4dp | **Deploy, then open a tournament poster** (24 Nov) | † |
 | 4do | **Deploy, then regenerate a poster and tap its players** (24 Nov) | † |
-| 4dn | **Receipt emails fail: set `RESEND_API_KEY` again in the dashboard, then buy something** (24 Nov; 3 Dec: the one queued email failed 5 times, "Failed to construct 'Request': 'headers'", which a key with a stray character such as a pasted line break gives) | † |
 | 4dm | **Deploy, then run the bar from `/staff/orders/`** (24 Nov) | † |
 | 4dl | **Deploy, then order from the shop** (24 Nov) | † |
 | 4dk | **Deploy, then give a tournament a picture** (24 Nov) | † |

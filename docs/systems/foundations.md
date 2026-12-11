@@ -443,7 +443,7 @@ Driven headless at 420 (28 Nov) with a stand-in camera filming the site's own QR
 
 ## The shop: receipt emails (24 Nov; the shop's Stage 5, `docs/design/shop.md`)
 
-**Built** (migration `20261124170346_shop_receipt_emails`, test `098_shop_receipt_emails`, edge function `send-shop-emails`; 24 Nov). **Nothing is sent until** UV sets the `RESEND_API_KEY` secret and deploys the function (STATUS §1 4dn).
+**Built** (migration `20261124170346_shop_receipt_emails`, test `098_shop_receipt_emails`, edge function `send-shop-emails`; 24 Nov). **Sending since 11 Dec**, when UV set the `RESEND_API_KEY` secret again: the first order placed and cancelled sent both emails at once. A key with a stray character (a pasted line break) fails every send with "Failed to construct 'Request': 'headers'"; set it again, with nothing after it.
 
 **What the player gets** (UV, 24 Nov: each its own switch on the profile, all on until turned off; the Shop notification switch governs the push only and never these):
 
