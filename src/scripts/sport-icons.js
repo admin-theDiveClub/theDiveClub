@@ -1148,18 +1148,23 @@ const TDCSportIcons = (() => {
 	}
 
 	// Soccer (UV, 11 Dec), in metres, played at PACE times real speed so the icon
-	// is lively. The player on the ball dribbles toward the goal being attacked,
-	// then shoots once within SHOOT of it, at a point between the posts with an
-	// aim's error, so some go wide; else passes to a teammate, a forward one
-	// likelier, into the space in front of him. A loose ball is chased by whoever
-	// it was passed to, else the nearest (not the one who just kicked it), and
-	// taken when he reaches it; the other two run into space ahead of the ball, one
-	// each side. A keeper in each goal (UV, 11 Dec: "There should be a goal keeper
+	// is lively (2.5, UV 11 Dec: "1.25x speed it is now"). The player on the ball
+	// dribbles toward the goal being attacked, cutting across to a new line every
+	// second or so, then shoots once within SHOOT of it, at a point between the
+	// posts with an aim's error, so some go wide; else passes to a teammate, a
+	// forward one likelier, into the space he is running into (a through ball, a
+	// switch, a cross). A loose ball is chased by whoever it was passed to, else
+	// the nearest (not the one who just kicked it), and taken when he reaches it;
+	// near the goal he shoots first time. The other two make runs (UV, 11 Dec:
+	// "move around a bit more (switching positions on the field, more extravagent
+	// attacking"): each picks a new spot every 1 to 3 s, anywhere across the field
+	// and up to well ahead of the ball, clear of the other, into the box when the
+	// ball is near the goal, and sprints there. A keeper in each goal (UV, 11 Dec: "There should be a goal keeper
 	// at each end") keeps to his line, following the ball across.
 	function soccerScene(svgEl) {
 		let L = SOC_L, W = SOC_W;
-		const PACE = 2;
-		const RUN = 7, DRIBBLE = 5, KEEP_RUN = 6;   // m/s
+		const PACE = 2.5;
+		const RUN = 7, DRIBBLE = 6, KEEP_RUN = 6;   // m/s
 		const DECEL = 3.5;                          // m/s², the ball slowing on the grass
 		const CONTROL = 1.2;                        // m: this close, a player takes a ball no quicker than TAKE
 		const TAKE = 14;
@@ -1167,7 +1172,9 @@ const TDCSportIcons = (() => {
 		const SAVE = 0.5, REACH = 1.6;              // the keeper's chance, and his reach (m)
 		const FALL = 0.3, GONE = 0.8;               // s: the ball shrinking away, and the wait before it is back
 		const clampIn = (v, m) => Math.max(-m, Math.min(m, v));
-		const players = [-1, 0, 1].map((k, i) => ({ x: k * 12, y: -6 - 6 * Math.abs(k === 0 ? 1 : 0), slot: i, el: dotEl(svgEl, 'si-cream') }));
+		// tx, ty: where he is running to, picked again when runT is up; cut: the line
+		// across the field a dribbler is cutting to, picked again when cutT is up
+		const players = [-1, 0, 1].map((k, i) => ({ x: k * 12, y: -6 - 6 * Math.abs(k === 0 ? 1 : 0), slot: i, tx: k * 12, ty: 0, runT: 0, cut: 0, cutT: 0, el: dotEl(svgEl, 'si-cream') }));
 		// s: his goal's end, -1 the top, 1 the bottom
 		const keepers = [-1, 1].map((s) => ({ s, x: 0, y: s * (SOC_L - 1.5), el: dotEl(svgEl, 'si-grey') }));
 		// tried: the keepers who have had their one try at the ball since its last kick
@@ -1181,6 +1188,17 @@ const TDCSportIcons = (() => {
 			const dx = tx - ball.x, dy = ty - ball.y, d = Math.hypot(dx, dy) || 1;
 			ball.vx = dx / d * v; ball.vy = dy / d * v;
 			kicker = owner; kickT = 0.35; owner = null; ball.tried = [];
+		}
+		// A new run: anywhere across and from just behind the ball to well ahead of
+		// it, into the box when the ball is near the goal, clear of the others
+		function newRun(p) {
+			const others = players.filter((o) => o !== p), box = dir * ball.y > L - 32 && Math.random() < 0.6;
+			for (let i = 0; i < 10; i++) {
+				const x = box ? rand(-18, 18) : rand(-W + 4, W - 4);
+				const y = box ? dir * (L - rand(6, 16)) : clampIn(ball.y + dir * rand(-4, 30), L - 5);
+				if (i === 9 || others.every((o) => Math.hypot(o.tx - x, o.ty - y) > 12 && Math.hypot(o.x - x, o.y - y) > 8)) { p.tx = x; p.ty = y; break; }
+			}
+			p.runT = rand(1, 3);
 		}
 		function out() { ball.state = 'fall'; ball.t = 0; ball.vx = ball.vy = 0; owner = null; receiver = null; }
 		// Back on the centre spot, the attack turned round (UV, 11 Dec)
@@ -1202,8 +1220,9 @@ const TDCSportIcons = (() => {
 					moveTo(k, ball.state === 'play' ? clampIn(ball.x * 0.12, SOC_GOAL - 0.8) : 0, k.s * (L - (near ? 2.5 : 1.2)), KEEP_RUN, dt);
 				});
 				if (ball.state !== 'play') {
-					// Back to their own half of the next attack while the ball comes back
-					players.forEach((p) => moveTo(p, (p.slot - 1) * 12, dir * (p.slot === 1 ? 12 : 6), RUN, dt));
+					// Back to their own half of the next attack while the ball comes back,
+					// a new run each once play goes on
+					players.forEach((p) => { moveTo(p, (p.slot - 1) * 12, dir * (p.slot === 1 ? 12 : 6), RUN, dt); p.runT = 0; });
 					return;
 				}
 				kickT -= dt;
@@ -1211,7 +1230,8 @@ const TDCSportIcons = (() => {
 				let chaser = null;
 				if (owner) {
 					const p = owner;
-					moveTo(p, clampIn(p.x * 0.7 + Math.sin(t * 0.9 + p.slot) * 6, W - 4), gy - dir * 8, DRIBBLE, dt);
+					if ((p.cutT -= dt) <= 0) { p.cut = rand(-W + 6, W - 6) * (dir * p.y > L - 30 ? 0.4 : 1); p.cutT = rand(0.6, 1.4); }
+					moveTo(p, clampIn(p.cut + Math.sin(t * 1.3 + p.slot) * 3, W - 4), gy - dir * 8, DRIBBLE, dt);
 					ball.x = p.x; ball.y = p.y + dir * 0.9;
 					if ((hold -= dt) <= 0) {
 						if (Math.hypot(p.x, gy - p.y) < SHOOT) {
@@ -1220,7 +1240,8 @@ const TDCSportIcons = (() => {
 							const mates = players.filter((q) => q !== p), w = mates.map((q) => Math.max(1, dir * (q.y - p.y) + 15));
 							let k = Math.random() * (w[0] + w[1]);
 							const q = (k -= w[0]) <= 0 ? mates[0] : mates[1];
-							const tx = clampIn(q.x, W - 3), ty = clampIn(q.y + dir * 4, L - 3), d = Math.hypot(tx - ball.x, ty - ball.y);
+							// Into the space he is running into, most of the way to it
+							const tx = clampIn(q.x + (q.tx - q.x) * 0.6, W - 3), ty = clampIn(q.y + (q.ty - q.y) * 0.6 + dir * 2, L - 3), d = Math.hypot(tx - ball.x, ty - ball.y);
 							kick(tx, ty, Math.max(8, Math.min(24, Math.sqrt(36 + 2 * DECEL * d))));
 							receiver = q;
 						}
@@ -1250,16 +1271,16 @@ const TDCSportIcons = (() => {
 						const lead = Math.min(0.6, Math.hypot(ball.vx, ball.vy) / 20);
 						moveTo(chaser, ball.x + ball.vx * lead, ball.y + ball.vy * lead, RUN, dt);
 						if (Math.hypot(chaser.x - ball.x, chaser.y - ball.y) < CONTROL && Math.hypot(ball.vx, ball.vy) < TAKE) {
-							owner = chaser; receiver = null; hold = rand(0.6, 1.6); ball.vx = ball.vy = 0;
+							// Near the goal, first time; else a look up first
+							const close = Math.hypot(chaser.x, gy - chaser.y) < SHOOT;
+							owner = chaser; receiver = null; hold = close ? rand(0.15, 0.4) : rand(0.4, 1.4); ball.vx = ball.vy = 0; chaser.cutT = 0;
 						}
 					}
 				}
-				// The other two into space ahead of the ball, one each side
-				const rest = players.filter((p) => p !== owner && p !== chaser);
-				rest.forEach((p, k) => {
-					const side = rest.length < 2 ? (p.x < ball.x ? -1 : 1) : (k === 0 ? -1 : 1);
-					moveTo(p, clampIn(ball.x * 0.4 + side * 16 + Math.sin(t * 0.5 + p.slot * 2) * 4, W - 4),
-						clampIn(ball.y + dir * (10 + 8 * k), L - 6), RUN * 0.75, dt);
+				// The other two on their runs, sprinting
+				players.filter((p) => p !== owner && p !== chaser).forEach((p) => {
+					if ((p.runT -= dt) <= 0) newRun(p);
+					moveTo(p, p.tx, p.ty, RUN, dt);
 				});
 			},
 			draw() {
