@@ -35,11 +35,14 @@
 // Loaded in <head>, after the stylesheets, so the first paint already has the
 // light where it is. Its place is kept for the session (sessionStorage), so
 // moving between pages carries on the drift rather than jumping. Written
-// every STEP ms, by a timer rather than on every frame (3 Nov: battery; 40 ms
-// since 9 Dec, UV: "just a bit better than it is now"), so
-// nothing runs between writes: it moves a few pixels a second, and every
-// write restyles the page and repaints the shadows, so only a change is
-// written. With
+// every STEP ms, not on every frame (3 Nov: battery), so little runs between
+// writes: a timer sleeps until just before the step, then the write waits
+// for the screen's own next frame (requestAnimationFrame), so every step is
+// the same number of frames apart (UV, 11 Dec: a 40 ms timer landed 2 or 3
+// frames apart at 60 Hz, 4 or 5 at 120 Hz, and read as a stutter). It moves
+// a few pixels a second, and every write restyles the page and repaints the
+// shadows, so only a change is written; with each offset rounded to the
+// screen's own pixels (px below), most steps change nothing. With
 // reduced motion the light rests at the centre: the device's setting, unless
 // the profile menu's toggle or the phone saving power has put its own on
 // <html> (data-motion, prefs.js).
@@ -51,7 +54,11 @@
 // the page is hidden.
 (function () {
 	'use strict';
-	var STEP = 40;   // 25 a second (UV, 9 Dec: "a bit smoother"; 66, 15 a second, showed as a stutter)
+	// 30 a second: every second frame at 60 Hz, every fourth at 120 (UV, 9 Dec: "a bit
+	// smoother"; 66 ms, 15 a second, showed as a stutter; 40 ms, on a timer, 11 Dec)
+	var STEP = 1000 / 30;
+	var EARLY = 12;      // the timer wakes this long before the step; the frame does the rest
+	var SLACK = 4;       // a frame this much short of STEP still takes the step
 	var REST = 30000;
 	var ORBIT = !/^\/match\/?$/.test(location.pathname);
 	var KEY = ORBIT ? 'tdc.light.orbit' : 'tdc.light';
@@ -67,7 +74,7 @@
 	var root = document.documentElement;
 	var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 	var cfg, from, to, done, dur, last = 0, running = false;
-	var timer = null, touched = performance.now(), resting = false;
+	var timer = null, frame = null, lastFrame = 0, touched = performance.now(), resting = false;
 
 	function read() {
 		var cs = getComputedStyle(root);
@@ -122,11 +129,16 @@
 		if (y !== shownY) root.style.setProperty('--page-shadow-y', shownY = y);
 	}
 
-	// A tenth of a pixel, as before 16 Nov (UV, 17 Nov: smooth enough not to
-	// be noticed, the cost afforded). Every raised card's shadow follows these:
-	// whole CSS pixels (16 Nov) jumped, two or three of a phone's pixels at
-	// once, and the screen's own pixels still showed as a stutter.
-	function px(v) { return v.toFixed(1) + 'px'; }
+	// One of the screen's own pixels (UV, 11 Dec): a third of a CSS pixel on an
+	// iPhone. Every raised card's shadow follows these. Whole CSS pixels (16 Nov)
+	// jumped, two or three of a phone's pixels at once; tenths (17 Nov) put a hard
+	// shadow's edge part-way across a pixel, shaded differently at every step, and
+	// shadows that were not moving shimmered. A screen pixel is the least move the
+	// screen can show, and the edge stays sharp.
+	function px(v) {
+		var d = window.devicePixelRatio || 1;
+		return (Math.round(v * d) / d).toFixed(4) + 'px';
+	}
 
 	function putOrbit(p) {
 		// At rest (less motion): straight down.
@@ -178,13 +190,33 @@
 		return !!box && !box.hidden;
 	}
 
+	// The next step: the timer sleeps until just before it, then each frame is
+	// asked until one is STEP after the last write's, so the writes sit on the
+	// screen's frames, evenly
+	function schedule() {
+		timer = setTimeout(function () {
+			timer = null;
+			frame = requestAnimationFrame(onFrame);
+		}, STEP - EARLY);
+	}
+	function onFrame(ts) {
+		frame = null;
+		if (ts - lastFrame < STEP - SLACK) { frame = requestAnimationFrame(onFrame); return; }
+		lastFrame = ts;
+		tick();
+	}
+	function stop() {
+		clearTimeout(timer);
+		cancelAnimationFrame(frame);
+		timer = frame = null;
+	}
+
 	function tick() {
-		timer = null;
 		if (!running || document.hidden) return;
 		var now = performance.now();
 		// Nobody has touched the page for REST: no timer until somebody does
 		if (now - touched >= REST) { resting = true; return; }
-		timer = setTimeout(tick, STEP);
+		schedule();
 		// Held, it carries on from where it was once let go
 		if (hold()) { last = now; return; }
 		// Time counts only while the page is shown, a step at most STEP*2, so
@@ -203,9 +235,9 @@
 
 	// The timer, if it should be running and is not
 	function go() {
-		if (!running || timer || resting || document.hidden) return;
-		last = performance.now();
-		timer = setTimeout(tick, STEP);
+		if (!running || timer || frame || resting || document.hidden) return;
+		last = lastFrame = performance.now();
+		schedule();
 	}
 
 	function start() {
@@ -218,8 +250,7 @@
 
 	function still() {
 		running = false;
-		clearTimeout(timer);
-		timer = null;
+		stop();
 		read();
 		put({ x: 0, y: 0 });
 	}
@@ -269,7 +300,7 @@
 	window.addEventListener('blur', function () { pressed.clear(); });
 	document.addEventListener('visibilitychange', function () { if (document.hidden) pressed.clear(); });
 	document.addEventListener('visibilitychange', function () {
-		if (document.hidden) { clearTimeout(timer); timer = null; return; }
+		if (document.hidden) { stop(); return; }
 		wake();
 		go();
 	});

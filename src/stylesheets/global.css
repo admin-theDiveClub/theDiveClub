@@ -110,14 +110,23 @@ body::before {
    set into a phone would: on the edges nearest the light, the top most and
    the side the light has drifted to (--page-shadow-x / -y, set by
    page-light.js with the light). On the background only. ::after, so it paints over the glow, which is an opaque
-   layer at the same level. --page-inset-alpha 0 turns it off. */
+   layer at the same level. --page-inset-alpha 0 turns it off.
+   Slid, never redrawn (UV, 11 Dec: the shadows flickered and stuttered as the
+   light moved). An inset shadow offset by the light is the same picture as its
+   lit middle moved by that offset: so the layer reaches 100px past every edge
+   of the screen, its inset shadow is 100px deeper to match, and the light only
+   moves it (never past 100px: at most --page-inset-offset times the lean),
+   which the graphics chip does without repainting. It was the whole screen's
+   soft shadow, redrawn 25 times a second. */
 body::after {
 	content: "";
 	position: fixed;
-	inset: 0;
+	inset: -100px;
 	z-index: -1;
 	pointer-events: none;
-	box-shadow: inset var(--page-shadow-x, 0px) var(--page-shadow-y, 0px) var(--page-inset-size) var(--page-inset-spread) rgba(0, 0, 0, var(--page-inset-alpha));
+	box-shadow: inset 0 0 var(--page-inset-size) calc(100px + var(--page-inset-spread)) rgba(0, 0, 0, var(--page-inset-alpha));
+	transform: translate(var(--page-shadow-x, 0px), var(--page-shadow-y, 0px));
+	will-change: transform;
 }
 @media print { body::before, body::after { display: none; } }
 

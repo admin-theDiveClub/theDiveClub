@@ -1112,3 +1112,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Why:* PayFast's own page cannot open in a card on our page (it answers `X-Frame-Options: DENY`), so the pop-up stays for cards and Instant EFT and the own page for the rest.
 *Claude's:* the words "Apple Pay and more"; Mastercard in one colour, the overlap lighter; Instant EFT and Scan to Pay drawn as an icon and the words (PayFast's site refuses automated fetches); the refund notice in the `tournament` category, kinds `entry_refunded` and `buy_in_refunded`.
 *So:* migration `20261211125300_refund_notice`, test `173`; `credits-card.js`, `pay.js`, `competition.js`; `docs/systems/payments.md`, "Paying online", "The ways' logos", "Refunds".
+
+## 2026-12-11 — No page card; the light on the screen's frames
+
+*Decided by UV:* "remove all page cards please (see affiliate clubs page)": a page has no raised card round it; its width and spacing stay. And the three fixes Claude proposed for the shadows' flicker and stutter, on every page alike ("make sure every page behaves the same way"): the light steps on the screen's own frames (a timer then the next frame), its offsets rounded to the screen's pixels, and the page edge a layer slid by the light rather than a shadow redrawn.
+*Claude's, how:* 30 steps a second (every 2nd frame at 60 Hz, every 4th at 120), the nearest even rate to UV's 25 (9 Dec). The match stage's own inset shadows still repaint with the light.
+*Rejected for now (Claude's proposals, not taken):* every card's shadow as a slid layer (about 30 styles), and a light that stays still on each page.

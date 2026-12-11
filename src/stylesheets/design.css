@@ -17,14 +17,13 @@
 body:not(:has(#mv-stage))::before { opacity: 0; }
 
 /* ── Cards ─────────────────────────────────────────────────────────── */
-/* Its shadow alone: the highlight is for the parts inside it. */
+/* The page's own card is gone (UV, 11 Dec: "remove all page cards"): no shadow, so
+   a page's content sits on the page (the Affiliate Clubs list was UV's example) and
+   the cards inside it are the only ones raised. Fewer shadows also follow the light. Its width and spacing stay, so nothing moves. */
 .tdc-card:not(:has(.mv-stage)) {
 	margin-top: var(--space-4);
 	margin-bottom: var(--space-5);
 	padding: var(--space-6) var(--space-5);
-	border-radius: var(--nm-radius);
-	corner-shape: squircle;
-	box-shadow: var(--nm-card);
 }
 @media (max-width: 991px) {
 	.tdc-card:not(:has(.mv-stage)) { width: calc(100% - 2 * var(--space-4)); }
@@ -47,9 +46,6 @@ body:not(:has(#mv-stage))::before { opacity: 0; }
 		padding-right: var(--space-3);
 		padding-left: var(--space-3);
 	}
-}
-@media print {
-	.tdc-card:not(:has(.mv-stage)) { box-shadow: none; }
 }
 
 /* A long word in a heading must not widen the page on a narrow screen. */
