@@ -1298,6 +1298,7 @@ const TDCSportIcons = (() => {
 		function kick(tx, ty, v, vh) {
 			const dx = tx - ball.x, dy = ty - ball.y, d = Math.hypot(dx, dy) || 1;
 			ball.vx = dx / d * v; ball.vy = dy / d * v; ball.vh = vh || 0;
+			if (owner) ball.last = owner.side;   // last: the side that touched it last
 			kicker = owner; kickT = 0.35; owner = null; ball.tried = [];
 		}
 		// A lofted ball's pace along the ground, so its first bounce is most of the
@@ -1306,7 +1307,7 @@ const TDCSportIcons = (() => {
 		// The ball taken: his side has it and attacks; near the goal he shoots first
 		// time, else a look up first
 		function take(p) {
-			owner = p; setPoss(p.side); receiver = null; ball.dead = false;
+			owner = p; setPoss(p.side); receiver = null; ball.dead = false; ball.last = p.side;
 			// The ball's way round him and how far from him, from where it reached him
 			// (one dropping on him from the air may be closer than the edge)
 			p.ba = Math.atan2(ball.y - p.y, ball.x - p.x); p.br = Math.hypot(ball.x - p.x, ball.y - p.y);
@@ -1335,21 +1336,29 @@ const TDCSportIcons = (() => {
 			const gy = dir * L, bx = 0 - x, by = gy - y, bl = Math.hypot(bx, by) || 1, g = Math.min(gap, bl * 0.5);
 			moveTo(p, clampIn(x + bx / bl * g, W), clampIn(y + by / bl * g, L - 0.5), speed, dt);
 		}
-		// Out over a goal line, not in: a corner to the side attacking that end (UV,
-		// 11 Dec: "spawn on a corner when ball goes out"). A goal: the side that let
-		// it in kicks off. Out anywhere else: the other side, from the centre spot
+		// Out over a goal line, not in: off the side attacking that end (a shot
+		// missed, a pass too long), a goal kick, the ball set down on the edge of the
+		// goal area for the keeper to kick out (UV, 11 Dec: "if shot is missed, then
+		// setup a goal kick out to the field"); off the side defending it (the keeper's
+		// deflection), a corner (UV, 11 Dec: "spawn on a corner when ball goes out").
+		// A goal: the side that let it in kicks off. Out anywhere else: the other
+		// side, from the centre spot
 		function out() {
-			const end = Math.sign(ball.y) || 1, overLine = Math.abs(ball.y) > L;
-			ball.corner = !ball.goal && overLine ? [Math.sign(ball.x || 1) * (W - 0.6), end * (L - 0.6)] : null;
-			ball.next = ball.goal ? 1 - sideOf(end) : ball.corner ? sideOf(end) : 1 - poss;
+			const end = Math.sign(ball.y) || 1, overLine = Math.abs(ball.y) > L && !ball.goal;
+			const missed = overLine && ball.last === sideOf(end);
+			ball.goalKick = missed ? [Math.sign(ball.x || 1) * rand(1.5, 5), end * (L - 5.5 * SOC_END)] : null;
+			ball.corner = overLine && !missed ? [Math.sign(ball.x || 1) * (W - 0.6), end * (L - 0.6)] : null;
+			ball.next = ball.goal ? 1 - sideOf(end) : ball.corner ? sideOf(end) : missed ? 1 - sideOf(end) : 1 - poss;
 			const at = ball.corner || [0, 0];
 			ball.taker = nearest(mates(ball.next), at[0], at[1]);   // chosen once, so the two never swap on the way
 			ball.state = 'fall'; ball.t = 0; ball.vx = ball.vy = ball.vh = 0; ball.held = null; owner = null; receiver = null;
 		}
 		function restart() {
-			const c = ball.corner;
-			Object.assign(ball, { x: c ? c[0] : 0, y: c ? c[1] : 0, h: 0, vx: 0, vy: 0, vh: 0, state: 'play', goal: false, tried: [], held: null, corner: null, cross: !!c, dead: true });
+			const c = ball.corner, g = ball.goalKick, at = c || g || [0, 0];
+			Object.assign(ball, { x: at[0], y: at[1], h: 0, vx: 0, vy: 0, vh: 0, state: 'play', goal: false, tried: [], held: null, corner: null, goalKick: null, cross: !!c, dead: !g, kickFrom: g });
 			owner = null; receiver = null; setPoss(ball.next);
+			// A goal kick: the keeper's, up to the ball and then out
+			if (g) { ball.held = keepers.find((k) => k.side === ball.next); ball.heldT = rand(0.3, 0.6); }
 		}
 		return {
 			resize(ppu) { touch = BALL_PX / ppu; },
@@ -1405,7 +1414,13 @@ const TDCSportIcons = (() => {
 					const by = ball.taker, mate = mates(s).find((p) => p !== by);
 					// After a goal they glide there; else they run
 					const go = (p, x, y) => (ball.goal ? glide(p, x, y, dt) : moveTo(p, x, y, RUN, dt));
-					if (c) {
+					if (ball.goalKick) {
+						// A goal kick: the keeper's side out wide in their own half, the other
+						// side back off the box
+						const e = Math.sign(ball.goalKick[1]);
+						mates(s).forEach((p) => go(p, p.slot ? 16 : -16, e * (L - 30)));
+						mates(1 - s).forEach((p) => go(p, p.slot ? 9 : -9, e * (L - 42)));
+					} else if (c) {
 						go(by, c[0], c[1]);
 						go(mate, -Math.sign(c[0]) * 6, ds * (L - 12));
 						mates(1 - s).forEach((p) => go(p, p.slot ? -Math.sign(c[0]) * 4 : 0, ds * (L - (p.slot ? 9 : 6))));
@@ -1423,9 +1438,14 @@ const TDCSportIcons = (() => {
 				if (ball.held) {
 					// In the keeper's hands, then kicked long, upfield into the other half,
 					// for his side
-					const k = ball.held;
-					atFeet(k, 0, 0); ball.h = 1; ball.vh = 0;   // toward the field
-					if ((ball.heldT -= dt) <= 0) {
+					const k = ball.held, from = ball.kickFrom;
+					// A goal kick: the ball where it was set down, he up to it from behind;
+					// else in his hands, at his feet toward the field
+					if (from) { ball.x = from[0]; ball.y = from[1]; ball.h = 0; moveTo(k, from[0], from[1] + k.s * touch, KEEP_RUN, dt); }
+					else { atFeet(k, 0, 0); ball.h = 1; }
+					ball.vh = 0;
+					if ((ball.heldT -= dt) <= 0 && (!from || Math.hypot(k.x - from[0], k.y - from[1] - k.s * touch) < 0.2)) {
+						ball.kickFrom = null; ball.h = 0; ball.last = k.side;
 						// Kicked long and high
 						ball.held = null; setPoss(k.side);
 						const tx = rand(-W + 8, W - 8), ty = -k.s * rand(0, 25), d = Math.hypot(tx - ball.x, ty - ball.y) || 1, vh = rand(8, 12), v = loftPace(d, vh, 12, 32);
@@ -1532,12 +1552,19 @@ const TDCSportIcons = (() => {
 						ball.tried.push(k);
 						if (Math.random() >= SAVE) return;
 						if (Math.random() < 0.5) { ball.held = k; ball.heldT = rand(0.5, 0.9); ball.vx = ball.vy = 0; receiver = null; return; }
-						const nl = Math.hypot(ball.x - k.x, ball.y - k.y) || 1, ux = (ball.x - k.x) / nl, uy = (ball.y - k.y) / nl;
-						const vn = ball.vx * ux + ball.vy * uy, a = rand(-0.4, 0.4), keep = rand(0.5, 0.7);
-						let rx = ball.vx - 2 * vn * ux, ry = ball.vy - 2 * vn * uy;
-						[rx, ry] = [(rx * Math.cos(a) - ry * Math.sin(a)) * keep, (rx * Math.sin(a) + ry * Math.cos(a)) * keep];
-						if (ry * k.s > 0) ry = -ry * 0.5;
-						ball.vx = rx; ball.vy = ry; ball.vh = rand(1, 4); receiver = null;   // popping up off him
+						// Off him any way at all (UV, 11 Dec: "let goalkeeper deflect in any
+						// direction"), sideways, back out or wide for a corner, only never on into
+						// his own net; a third to a half of its pace gone, popping up
+						const sp = Math.hypot(ball.vx, ball.vy) * rand(0.5, 0.7);
+						let rx = 0, ry = 0;
+						for (let i = 0; i < 12; i++) {
+							const a = rand(0, 2 * Math.PI);
+							rx = Math.cos(a) * sp; ry = Math.sin(a) * sp;
+							const into = ry * k.s > 0 && Math.abs(ball.x + rx / ry * (k.s * L - ball.y)) < SOC_GOAL + 0.5;
+							if (!into) break;
+							ry = -ry;
+						}
+						ball.vx = rx; ball.vy = ry; ball.vh = rand(1, 4); receiver = null; ball.last = k.side;
 					});
 					// Over a goal line between the posts and under the bar: a goal, on into
 					// the net; else over a line: out. Either way it shrinks away and comes back
