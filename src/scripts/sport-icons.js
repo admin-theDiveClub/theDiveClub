@@ -1741,6 +1741,8 @@ const TDCSportIcons = (() => {
 	// Padel, in metres: the glass, its lower step, the cage above the glass, the
 	// cage alone, the net, a player
 	const GLASS_M = 3, STEP_M = 2, OVER_M = 1, CAGE_M = 3, NET_M = 0.9, PLAYER_M = 1.8;
+	// A corner flag (soccer): its pole's height, and its flag's height and length (m)
+	const FLAG_M = 3.5, FLAG_H = 1.1, FLAG_W = 1.6;
 	// Racing's fences, as shares of the page's shadow (the outer as tall as padel's
 	// back glass at the ends and its cage along the straights; the inner half
 	// that), and run, how far the ends' height goes on into each straight (the
@@ -1851,7 +1853,23 @@ const TDCSportIcons = (() => {
 				const front = [[-G, s * L], [G, s * L]], back = [[-G, s * (L + D)], [G, s * (L + D)]];
 				return pathData({ pts: hull(front.concat(back, front.map((p) => off(p, h)), back.map((p) => off(p, hb)))), closed: true });
 			}).join('');
-			return { d, rule: 'nonzero', clip: 'M-1000 -1000H1000V1000H-1000Z' };
+			// The corner flags, as shadows only (UV, 11 Dec: "add the corner flags as
+			// shadows only"): each pole a strip a little over a pixel wide from its foot
+			// along the shadow, FLAG_M high (taller than real, so it reads, as the ends
+			// are bigger), and near its top a flag, FLAG_W out across the shadow, to the
+			// side away from the field (along the goal line it lay along the pole and
+			// was lost). Each turned the same way round, so where pole and flag meet
+			// they are one shadow
+			const W = SOC_W + f / 2, ol = Math.hypot(o[0], o[1]) || 1, nx = -o[1] / ol * edge * 0.3, ny = o[0] / ol * edge * 0.3;
+			const same = (pts) => (pts.reduce((a, p, i) => { const q = pts[(i + 1) % pts.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) < 0 ? pts.reverse() : pts);
+			const flags = [-1, 1].flatMap((sx) => [-1, 1].map((sy) => {
+				const c = [sx * W, sy * L], top = FLAG_M * CAST.metre, low = (FLAG_M - FLAG_H) * CAST.metre, mid = (FLAG_M - FLAG_H / 2) * CAST.metre;
+				const pole = [[c[0] - nx, c[1] - ny], [c[0] + nx, c[1] + ny], off([c[0] + nx, c[1] + ny], top), off([c[0] - nx, c[1] - ny], top)];
+				const ax = -o[1] / ol, ay = o[0] / ol, out = ax * c[0] + ay * c[1] > 0 ? 1 : -1;
+				const flag = [off(c, top), off(c, low), off([c[0] + out * ax * FLAG_W, c[1] + out * ay * FLAG_W], mid)];
+				return pathData({ pts: same(pole), closed: true }) + pathData({ pts: same(flag), closed: true });
+			})).join('');
+			return { d: d + flags, rule: 'nonzero', clip: 'M-1000 -1000H1000V1000H-1000Z' };
 		}
 		if (key === 'racing') {
 			// Each fence as racing() draws it, piece by piece, each piece at its

@@ -1040,3 +1040,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* a keeper's deflection may go in any direction; a missed shot is a goal kick out to the field. This takes back a miss coming back as a corner (earlier today): a corner now only when the defending side, the keeper, put it out.
 *Claude's:* the side that touched the ball last is kept; out over a goal line off the side attacking it (a shot or pass), a goal kick: the ball set down on the edge of the goal area on its side, the keeper walking up to it and kicking it long, his side out wide in their own half, the other side back off the box; a deflection never on into his own net (it would read as the keeper scoring), losing a third to a half of its pace.
 *So:* `scripts/sport-icons.js` (`soccerScene`); ui-list 322.
+
+## 2026-12-11 — Soccer: corner flags as shadows only
+
+*Decided by UV:* the corner flags shown only by their shadows.
+*Claude's:* a pole 3.5 m high (taller than real, so it reads, as the ends are bigger) with a flag 1.6 m by 1.1 m near its top, its shadow a strip a little over a pixel wide; the flag out across the shadow on the side away from the field (along the goal line it lay along the pole and was lost on the Manage page's turned icons).
+*So:* `scripts/sport-icons.js` ("Shadows", `fixedShadow`); ui-list 323.
