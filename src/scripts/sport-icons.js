@@ -1174,7 +1174,9 @@ const TDCSportIcons = (() => {
 	function soccerScene(svgEl) {
 		let L = SOC_L, W = SOC_W;
 		const PACE = 2.5;
-		const RUN = 7, DRIBBLE = 6, KEEP_RUN = 6;   // m/s
+		// m/s: the players at a sprinter's top speed (UV, 11 Dec: "Let players run
+		// with higher top speed"), the keepers slower
+		const RUN = 9.5, DRIBBLE = 8, KEEP_RUN = 6;
 		const DECEL = 3.5;                          // m/s², the ball slowing on the grass
 		const CONTROL = 1.2;                        // m: this close, a player takes a ball no quicker than TAKE
 		const TAKE = 14;

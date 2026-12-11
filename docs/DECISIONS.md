@@ -965,7 +965,8 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's, in the ends:* each end at 1.4 times real size, the penalty area then 1.2 ("the 11 yard box" read as the goal area with the 11 m spot and its arc, all kept at 1.4); the back frame 1 m at real size; the corner arcs 3 m (1 m is about 3px), then 4 m.
 *Claude's:* soccer sits before racing, which stays last (3 Dec); the outline and goals in the primary colour like the other icons' edges, the outline casting nothing; play at twice real speed; a banner's details between the penalty areas.
 *Decided by UV, last:* shots that miss, a ball out over the goal line being attacked coming back on a corner; long-range shots at random, with a lot of height; softer shots too. *Claude's:* aim off by up to 6 m (8 from range); the corner the nearer one, crossed high, its taker the nearest player, the other two in the box, the attack not turning round; out anywhere else, the centre spot as before; from up to 40 m a quarter of the time when not passing, 6 to 12 m/s up; a third of shots in range placed at 12 to 18 m/s against 22 to 28.
-*So:* `scripts/sport-icons.js` (`soccer`, `soccerScene`, "Shadows"); ui-list 302, 307.
+*Decided by UV:* the players faster at the top. *Claude's:* 9.5 m/s running (a sprinter's), 8 with the ball, from 7 and 6; the keepers kept at 6.
+*So:* `scripts/sport-icons.js` (`soccer`, `soccerScene`, "Shadows"); ui-list 302, 307, 308.
 
 ## 2026-12-11 — A banner opening leaves its drawing's markings alone
 
