@@ -22,3 +22,11 @@
 /* PayFast's pop-up (engine.js makes #payfast_div_container, z-index 1 in its own engine.css):
    over everything of ours, with the dim the card's backdrop gave. An id beats engine.css's class. */
 #payfast_div_container { z-index: 2147483000; background: var(--scrim); }
+/* engine.css lays the frame over the whole screen, top 0, height 100%. In the app on an iPhone that
+   is up under the clock, where iOS blurs it: PayFast's header (its total, currency, Cancel) went
+   unreadable (UV, 11 Dec). Kept inside the safe areas; the dim still fills the screen. */
+#payfast_div_container {
+	box-sizing: border-box;
+	padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+#payfast_div_container iframe { display: block; }

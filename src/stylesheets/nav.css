@@ -140,13 +140,12 @@
 }
 
 
-/* Signed in, the picture (or the initials) glows green (UV, 17 Nov). Still:
-   not a --nm-* value, so the moving light never restarts it. */
-.nav-profile { --nav-signed-glow: 0 0 10px color-mix(in srgb, var(--color-primary) 65%, transparent); }
+/* Signed in, the picture (or the initials) glowed green (17 Nov) until UV's 3 Dec "no green glow
+   anywhere" reached it (UV, 11 Dec: the soft halo on the bar). */
 
 /* The signed-in player's picture, shown in place of the ring, the same size.
-   In a box of its own, which holds the inset shadow (design.css) and the glow. */
-.nav-avatar-wrap { display: block; border-radius: var(--radius-round); line-height: 0; box-shadow: var(--nav-signed-glow); }
+   In a box of its own, which holds the inset shadow (design.css). */
+.nav-avatar-wrap { display: block; border-radius: var(--radius-round); line-height: 0; }
 .nav-avatar-wrap:has(> img[hidden]) { display: none; }
 .nav-avatar {
 	width: var(--nav-ring-size);
@@ -165,7 +164,7 @@
 	width: var(--nav-ring-size);
 	height: var(--nav-ring-size);
 	border-radius: var(--radius-round);
-	box-shadow: var(--shadow-pic), var(--nav-signed-glow);
+	box-shadow: var(--shadow-pic);
 	color: var(--text-muted);
 	font-size: calc(var(--nav-ring-size) * 0.36);
 	font-weight: 600;

@@ -191,7 +191,14 @@
      that strip is part of the bar and slides away with it (UV, 25 Oct).
      Panels, scrims and the page start below the total. */
   --nav-height: 60px;
-  --nav-top: env(safe-area-inset-top, 0px);
+  --nav-top: calc(env(safe-area-inset-top, 0px) + var(--ios-edge-blur));
+  /* iOS (26 on, stronger in 27) blurs a strip about 40pt deep under the clock over
+     an app on the home screen, whatever is drawn there: no setting turns it off,
+     and a solid bar under it is blurred too (UV, 11 Dec: the bar's buttons, logo
+     and picture went soft). So the bar's top, and all placed from it (the
+     loader's and wallpaper's icon, the tab, the sticky heads, where pages
+     start), sits that much lower there; 0 in a browser (below). */
+  --ios-edge-blur: 0px;
   --nav-total: calc(var(--nav-height) + var(--nav-top));
   --nav-slide: 0.5s;              /* the bar sliding away and back on scroll */
   /* The foot of a phone's screen kept clear (UV, 8 Dec: "a gap above the foot
@@ -461,4 +468,12 @@
 :root {
   --so-label-size: 4rem;     /* the order's number, B27, in the display face */
   --so-step-bar: 0.3rem;     /* each of Placed, Preparing, Ready, Collected */
+}
+
+/* The home-screen app on an iPhone or iPad held upright: clear of iOS's blur under
+   the clock (--ios-edge-blur above). -webkit-touch-callout is Safari's on iOS alone. */
+@supports (-webkit-touch-callout: none) {
+	@media (display-mode: standalone) and (orientation: portrait) {
+		:root { --ios-edge-blur: 2.5rem; }
+	}
 }
