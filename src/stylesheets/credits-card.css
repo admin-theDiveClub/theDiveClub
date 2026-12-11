@@ -359,7 +359,12 @@
 /* The providers' logos under a way's words (UV, 11 Dec: "small icons, neat"), in a row that wraps */
 .cc-way:has(.cc-way-marks) { padding-top: var(--space-2); padding-bottom: var(--space-2); }
 .cc-way .cc-way-words { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.cc-way .cc-way-marks { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--color-primary); }
+/* The row on a layer of its own (UV, 11 Dec: the logos still flickered as the shadows moved, all
+   but Instant EFT and Scan to Pay): an iPhone paints the card on the page's own tiles, so every
+   step of the light repaints patches of it from the shadows behind. Words and line icons come out
+   the same each time; a logo drawn through a mask at a part-pixel width is sampled afresh when a
+   patch cuts across it, and shivers. On its own layer the row is drawn once and laid over. */
+.cc-way .cc-way-marks { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--color-primary); will-change: transform; }
 .cc-way .cc-way-marks > * { flex: none; }
 /* The logos bare, no pill, in green (UV, 11 Dec): each drawn in the marks' colour through a mask,
    so it reads on the dark card and the light one; Maestro one grey circle and one green */
