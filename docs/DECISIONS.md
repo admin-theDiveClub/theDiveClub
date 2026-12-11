@@ -1028,3 +1028,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* after a goal the players go back to a kick-off position with a quick move, not at their running speed, so it reads as the reset.
 *Claude's:* players and keepers glide there, easing in, there before the ball is back (about half a second on screen); after a ball out or for a corner they still run; the kick-off taker chosen once when the ball goes out, so the two never swap on the way.
 *So:* `scripts/sport-icons.js` (`soccerScene`); ui-list 320.
+
+## 2026-12-11 — Soccer: the ball at the feet, angled runs, bursts
+
+*Decided by UV:* the ball edge to edge with the dot of the player who has it, not on top of it; on the side he is going; taken at the edge of his dot, not on it and then jumping out; runs with the ball at angles as well as straight; now and then a burst of speed for a faster run.
+*Claude's:* the gap a dot's width in the icon's metres at its size (`resize`); the ball taken within that gap and a little more, then swinging round to his way at no more than 4 radians a second of play and easing out to the edge, standing (a corner) toward the goal; his line with the ball picked every 0.6 to 1.4 s, up to about 55° off straight, turning in off a touchline, within 30 m at the goal give or take 30°, half the angle in open space; a burst about once every 8 s of play per player, a quarter quicker for 1 to 2 s.
+*So:* `scripts/sport-icons.js` (`soccerScene`); ui-list 321.

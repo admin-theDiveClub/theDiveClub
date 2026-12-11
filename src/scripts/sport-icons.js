@@ -1260,13 +1260,30 @@ const TDCSportIcons = (() => {
 		const ball = { x: 0, y: 0, h: 0, vx: 0, vy: 0, vh: 0, state: 'play', t: 0, goal: false, tried: [], held: null, heldT: 0, dead: true, next: 0, el: dotEl(svgEl, 'si-cream') };
 		// poss: the side with the ball, or the last to play it; dir: the end it attacks
 		let poss = 0, dir = 1, owner = null, hold = 0, receiver = null, kicker = null, kickT = 0, t = 0, steps = 0;
+		// m: the ball at a player's feet, edge to edge with his dot (UV, 11 Dec: "let
+		// the ball sit edge to edge with the player dot rather than the ball on top"),
+		// a dot's width in the icon's metres (resize)
+		let touch = 1.8;
+		// The ball at p's feet, r (touch, unless given) from him toward (x, y), inside
+		// the lines
+		function atFeet(p, x, y, r = touch) {
+			const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy) || 1;
+			ball.x = clampIn(p.x + dx / d * r, W - 0.1); ball.y = clampIn(p.y + dy / d * r, L - 0.1);
+		}
 		const setPoss = (side) => { poss = side; dir = SIDES[side].att; };
+		// Now and then a burst (UV, 11 Dec: "occasionally, give boosts to players so
+		// they can make faster runs"): about once every BURST_EVERY seconds of play, a
+		// player BOOST times as quick for 1 to 2 s
+		const BOOST = 1.25, BURST_EVERY = 8;
+		const SWING = 4;   // rad/s: how quickly the ball at a player's feet comes round to his way of going
 		// At his own pace (a keeper as given), and a player once a step: the ball
 		// changing sides mid-step could have him move again in his new part
 		function moveTo(p, x, y, speed, dt) {
 			if (p.moved !== undefined) { if (p.moved === steps) return; p.moved = steps; }
-			const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), m = speed * (p.pace || 1) * dt;
+			const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), m = speed * (p.pace || 1) * (p.boostT > 0 ? BOOST : 1) * dt;
 			if (d <= m) { p.x = x; p.y = y; } else { p.x += dx / d * m; p.y += dy / d * m; }
+			// hx, hy: which way he went, at the step he last moved (wentAt)
+			if (d > 1e-6 && m > 0) { p.hx = dx / d; p.hy = dy / d; p.wentAt = steps; }
 		}
 		// After a goal, back to the kick-off at once, a quick glide rather than a run,
 		// so it reads as the reset (UV, 11 Dec: "after a goal, let players return to a
@@ -1290,6 +1307,9 @@ const TDCSportIcons = (() => {
 		// time, else a look up first
 		function take(p) {
 			owner = p; setPoss(p.side); receiver = null; ball.dead = false;
+			// The ball's way round him and how far from him, from where it reached him
+			// (one dropping on him from the air may be closer than the edge)
+			p.ba = Math.atan2(ball.y - p.y, ball.x - p.x); p.br = Math.hypot(ball.x - p.x, ball.y - p.y);
 			const close = Math.hypot(p.x, dir * L - p.y) < SHOOT, open = mates(1 - p.side).every((d) => dist(d, p) > 10);
 			// Open, he runs with it (UV, 11 Dec: "pass to open player and let them run")
 			hold = ball.cross ? rand(0.3, 0.6) : close ? rand(0.15, 0.4) : open ? rand(1.2, 2.4) : rand(0.4, 1.4);
@@ -1332,6 +1352,7 @@ const TDCSportIcons = (() => {
 			owner = null; receiver = null; setPoss(ball.next);
 		}
 		return {
+			resize(ppu) { touch = BALL_PX / ppu; },
 			stretch(e, f) {
 				const nL = SOC_L + e / 2, nW = SOC_W + f / 2, by = nL / L, bx = nW / W;
 				players.concat(keepers, [ball]).forEach((p) => { p.x *= bx; p.y *= by; });
@@ -1346,7 +1367,10 @@ const TDCSportIcons = (() => {
 				dt *= PACE * Math.pow(Math.max(L / SOC_L, W / SOC_W), 0.25); t += dt; steps++;
 				if (ball.state === 'fall' && (ball.t += dt) >= FALL) { ball.state = 'gone'; ball.t = 0; }
 				else if (ball.state === 'gone' && (ball.t += dt) >= GONE) restart();
-				players.forEach((p) => { p.beatT -= dt; });
+				players.forEach((p) => {
+					p.beatT -= dt;
+					if ((p.boostT = (p.boostT || 0) - dt) <= 0 && Math.random() < dt / BURST_EVERY) p.boostT = rand(1, 2);
+				});
 				// Each keeper on his line, across with the ball; the one whose goal is
 				// attacked comes out (UV, 11 Dec: "let the keepers come out of the 11 yard
 				// box when defending"): off his line toward the ball, a quarter of the way to
@@ -1400,7 +1424,7 @@ const TDCSportIcons = (() => {
 					// In the keeper's hands, then kicked long, upfield into the other half,
 					// for his side
 					const k = ball.held;
-					ball.x = k.x; ball.y = k.y - k.s * 0.9; ball.h = 1; ball.vh = 0;
+					atFeet(k, 0, 0); ball.h = 1; ball.vh = 0;   // toward the field
 					if ((ball.heldT -= dt) <= 0) {
 						// Kicked long and high
 						ball.held = null; setPoss(k.side);
@@ -1410,15 +1434,36 @@ const TDCSportIcons = (() => {
 					}
 				} else if (owner) {
 					const p = owner;
-					if ((p.cutT -= dt) <= 0) { p.cut = rand(-W + 6, W - 6) * (dir * p.y > L - 30 ? 0.4 : 1); p.cutT = rand(0.6, 1.4); }
-					// Space in front (no defender within 10 m ahead of him): he attacks it,
-					// straighter at the goal, and keeps going until one closes or he is in
-					// range (UV, 11 Dec: "when player has ball and space is opened in front,
-					// they should attack")
 					const range = Math.hypot(p.x, gy - p.y);
+					// His line with the ball: straight at the goal or at an angle across it
+					// (UV, 11 Dec: "players should run at angles with ball to attack as well
+					// as stright ahead"), up to about 55° either way, picked again every 0.6
+					// to 1.4 s; turning in off a touchline; within 30 m, at the goal, give or
+					// take 30°. cut: the angle off straight ahead
+					if ((p.cutT -= dt) <= 0) {
+						const toGoal = Math.atan2(-p.x, dir * (gy - p.y));
+						p.cut = range < 30 ? toGoal + rand(-0.5, 0.5) : rand(-0.95, 0.95);
+						if (Math.abs(p.x) > W - 10 && Math.sign(p.cut) === Math.sign(p.x)) p.cut = -p.cut * 0.6;
+						p.cutT = rand(0.6, 1.4);
+					}
+					// Space in front (no defender within 10 m ahead of him): he attacks it,
+					// and keeps going until one closes or he is in range (UV, 11 Dec: "when
+					// player has ball and space is opened in front, they should attack")
 					const space = !ball.cross && !p.press && range > SHOOT && mates(1 - p.side).every((d) => dir * (d.y - p.y) < -2 || dist(d, p) > 10);
-					if (!ball.cross) moveTo(p, clampIn(p.cut * (space ? 0.5 : 1) + Math.sin(t * 1.3 + p.slot) * 3, W - 4), gy - dir * 8, DRIBBLE, dt);   // a corner taker stays on it
-					ball.x = p.x; ball.y = p.y + dir * 0.9; ball.h = 0; ball.vh = 0;
+					const a = space ? p.cut * 0.5 : p.cut;   // in space, more directly
+					if (!ball.cross) moveTo(p, clampIn(p.x + Math.sin(a) * 10, W - 4), clampIn(p.y + dir * Math.cos(a) * 10, L - 1), DRIBBLE, dt);   // a corner taker stays on it
+					// The ball at his feet the way he is going (UV, 11 Dec: "ball should be
+					// attached to direction of movement"); standing (a corner), toward the goal
+					// swinging round to it, and out to the edge of his dot, over a moment
+					// rather than in a jump
+					const want = p.wentAt === steps ? Math.atan2(p.hy, p.hx) : Math.atan2(gy - p.y, -p.x), ease = 1 - Math.exp(-10 * dt);
+					if (p.ba === undefined) { p.ba = want; p.br = touch; }
+					// no quicker than SWING radians a second of play
+					const turn = Math.atan2(Math.sin(want - p.ba), Math.cos(want - p.ba)) * ease;
+					p.ba += Math.max(-SWING * dt, Math.min(SWING * dt, turn));
+					p.br += (touch - p.br) * ease;
+					atFeet(p, p.x + Math.cos(p.ba), p.y + Math.sin(p.ba), p.br);
+					ball.h = 0; ball.vh = 0;
 					if (space) hold = Math.max(hold, 0.2);
 					// Both defenders closing in and his teammate free: the ball to him at once
 					// (UV, 11 Dec: "two defenders approaching, pass to open player")
@@ -1516,7 +1561,10 @@ const TDCSportIcons = (() => {
 							const c = side === poss && receiver && free.includes(receiver) ? receiver : nearest(free, ball.x, ball.y);
 							chasers.push(c);
 							moveTo(c, lx, ly, RUN, dt);
-							if (owner || dist(c, ball) >= CONTROL || ball.h >= CHEST) continue;
+							// Reached at the edge of his dot, not on top of it (UV, 11 Dec: "player
+							// should recieve ball at edge of dot rather than recieving on top of dot
+							// and then jumping to edge")
+							if (owner || dist(c, ball) >= Math.max(CONTROL, touch * 1.15) || ball.h >= CHEST) continue;
 							if (side === poss) { if (Math.hypot(ball.vx, ball.vy) < TAKE) take(c); }
 							else if (Math.hypot(ball.vx, ball.vy) < 4) take(c);   // a dead ball, his
 							else if (!ball.tried.includes(c)) { ball.tried.push(c); if (Math.random() < INTERCEPT) take(c); }
