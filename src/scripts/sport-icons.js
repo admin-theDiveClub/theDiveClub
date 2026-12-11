@@ -61,8 +61,8 @@
 //               lane (UV, 11 Dec): the pit wall, and the inner edge painted there
 //   soccer      a 105 x 68 m field (UV, 11 Dec): its outline and the goals (7.32
 //               m wide, a net 3 m deep behind each goal line; each end, the goal
-//               and its markings, 1.4 times its size: SOC_END; the corner arcs
-//               3 m, SOC_CORNER) in the primary
+//               and its markings, 1.4 times its size: SOC_END, the penalty area
+//               1.2: SOC_BOX; the corner arcs 4 m, SOC_CORNER) in the primary
 //               colour, the goals standing up; the markings grey: the halfway
 //               line, the centre circle (9.15 m) and spot, each penalty area
 //               (16.5 x 40.32 m) and goal area (5.5 x 18.32 m), penalty spot (11 m)
@@ -116,12 +116,15 @@ const TDCSportIcons = (() => {
 	// goal and markings on either end of the field be bigger"): half a goal's
 	// width, the net's depth behind the goal line (3 m, UV 11 Dec: "a bit
 	// deeper"; 2 m at first) and the crossbar's height, at that size
-	const SOC_W = 34, SOC_L = 52.5, SOC_END = 1.4;
+	// The penalty area alone smaller, SOC_BOX (UV, 11 Dec: "let the penalty areas
+	// be smaller but keep the 11 yard box the same"): the goal area, the penalty
+	// spot and its arc stay at SOC_END
+	const SOC_W = 34, SOC_L = 52.5, SOC_END = 1.4, SOC_BOX = 1.2;
 	// SOC_BACK: the net's frame at the back, lower than the crossbar, so the goal
 	// seen from the side has four sides (UV, 11 Dec: "a 4 sided shape, not a
 	// triangle")
 	const SOC_GOAL = 3.66 * SOC_END, SOC_DEPTH = 3 * SOC_END, SOC_BAR = 2.44 * SOC_END, SOC_BACK = 1 * SOC_END;
-	const SOC_CORNER = 3;   // the corner arcs' radius, drawn to be seen
+	const SOC_CORNER = 4;   // the corner arcs' radius, drawn to be seen (3 m, then "slightly bigger", UV 11 Dec)
 	const COURT_W = 5, COURT_L = 10;
 
 	// inner: the half-sizes (across, along) of the space inside each, unstretched:
@@ -133,7 +136,7 @@ const TDCSportIcons = (() => {
 		snooker: { label: 'Snooker', draw: snooker, inner: [HX, HZ] },
 		padel: { label: 'Padel', draw: padel, inner: [COURT_W, COURT_L] },
 		// soccer's details between the penalty areas
-		soccer: { label: 'Soccer', draw: soccer, inner: [SOC_W, SOC_L - 16.5 * SOC_END] },
+		soccer: { label: 'Soccer', draw: soccer, inner: [SOC_W, SOC_L - 16.5 * SOC_BOX] },
 		// racing's infield less the pit lane's width, on both sides so the details stay centred
 		racing: { label: 'Racing', draw: racing, inner: [OVAL_R - OVAL_W - PIT_W, OVAL_L], round: OVAL_R - OVAL_W - PIT_W },   // last (UV, 3 Dec)
 	};
@@ -227,11 +230,13 @@ const TDCSportIcons = (() => {
 		const L = SOC_L + e / 2, W = SOC_W + f / 2, G = SOC_GOAL, D = SOC_DEPTH, k = SOC_END;
 		const arc = (cx, cy, r, from, to, k) => { const pts = []; for (let i = 0; i <= k; i++) { const a = from + (to - from) * i / k; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return pts; };
 		const marks = [{ pts: [[-W, 0], [W, 0]] }, { pts: arc(0, 0, 9.15, 0, 2 * Math.PI, 48), closed: true }];
-		const th = Math.asin(5.5 / 9.15);   // where the penalty arc leaves the area
+		// Where the penalty arc leaves the area: the area's line past the spot, over the arc's radius
+		const th = Math.asin(Math.min(1, (16.5 * SOC_BOX - 11 * SOC_END) / (9.15 * SOC_END)));
 		[-1, 1].forEach((s) => {
 			const y = s * L, i = -s;   // i: into the field
-			// The penalty area, the goal area and the penalty arc, at SOC_END
-			marks.push({ pts: [[-20.16 * k, y], [-20.16 * k, y + i * 16.5 * k], [20.16 * k, y + i * 16.5 * k], [20.16 * k, y]] });
+			// The penalty area at SOC_BOX; the goal area and the penalty arc at SOC_END
+			const b = SOC_BOX;
+			marks.push({ pts: [[-20.16 * b, y], [-20.16 * b, y + i * 16.5 * b], [20.16 * b, y + i * 16.5 * b], [20.16 * b, y]] });
 			marks.push({ pts: [[-9.16 * k, y], [-9.16 * k, y + i * 5.5 * k], [9.16 * k, y + i * 5.5 * k], [9.16 * k, y]] });
 			marks.push({ pts: i > 0 ? arc(0, y + i * 11 * k, 9.15 * k, th, Math.PI - th, 16) : arc(0, y + i * 11 * k, 9.15 * k, Math.PI + th, 2 * Math.PI - th, 16) });
 			// The corner arcs, SOC_CORNER across rather than a real 1 m, which was too
