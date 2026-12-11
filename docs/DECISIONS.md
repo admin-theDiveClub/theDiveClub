@@ -1000,3 +1000,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* on the Manage page's pool table one ball green and the other yellow; snooker's six spotted balls yellow, with three green balls added, played green, then any yellow, then green again, the yellows back on their spots and the greens anywhere; padel one player green, one yellow, the ball cream. This takes back "any colour but the one just potted" (earlier today).
 *Claude's:* a shot that pots nothing on (or the cue ball) starts again at a green, as a new visit in snooker; a green comes back anywhere in the top three quarters, as the pool balls do.
 *So:* `scripts/sport-icons.js` (`cueScene`, `padelScene`); ui-list 313.
+
+## 2026-12-11 — Padel doubles
+
+*Decided by UV:* two players on each side of the padel icon, a green pair and a yellow pair.
+*Claude's:* each keeps to his side of his half (left or right); a shot goes to either of the other pair, landing on his side, and his partner covers the other side at the same depth; the hitter then gets ready on his own side. The shots themselves are as before.
+*So:* `scripts/sport-icons.js` (`padelScene`); ui-list 314.

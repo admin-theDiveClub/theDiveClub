@@ -381,8 +381,10 @@ const TDCSportIcons = (() => {
 	     that pots nothing it was on starts again at a green.
 	     No spin. The balls' size in the physics is the dots' 6px, so they touch
 	     where they look to touch
-	   - Padel: two players, one green and one yellow, each anywhere on their own
-	     half (UV, 3 Dec), and a cream ball (UV, 11 Dec) hit between them: volleyed at the net, or bouncing once
+	   - Padel: doubles, a green pair and a yellow pair, each player keeping to his
+	     side of his half (UV, 11 Dec; anywhere on it, UV 3 Dec, when one a side),
+	     and a cream ball (UV, 11 Dec) hit to either of the other pair, his partner
+	     covering the other side: volleyed at the net, or bouncing once
 	     on the far side first. After the bounce it may come off the glass, never
 	     the cage (UV, 3 Dec): a side glass beside the back wall, the back glass
 	     past the player, or both; beside the cage it keeps a metre off the wall.
@@ -910,11 +912,13 @@ const TDCSportIcons = (() => {
 		length(COURT_L);
 		const pace = () => Math.max(k, kx);
 		const V = 5.5;                    // how fast a player moves, m/s
-		// The players go anywhere on their own half (UV, 3 Dec); d is the half, -1 or 1
-		// One green and one yellow, the ball cream (UV, 11 Dec)
-		const players = [-1, 1].map((d) => ({ d, x: 0, y: d * 7.6, gx: 0, gy: d * 7.6, el: dotEl(svgEl, d < 0 ? 'si-ball' : 'si-yellow') }));
+		// Doubles (UV, 11 Dec: "two players on each side"): a green pair and a yellow
+		// pair, the ball cream (UV, 11 Dec). d is the half, -1 or 1; lane, his side of
+		// it, -1 or 1, where he keeps (UV, 3 Dec: anywhere on their own half, then)
+		const players = [-1, 1].flatMap((d) => [-1, 1].map((lane) => ({ d, lane, x: lane * 0.45 * A, y: d * 7.6, gx: lane * 0.45 * A, gy: d * 7.6, el: dotEl(svgEl, d < 0 ? 'si-ball' : 'si-yellow') })));
 		const ball = { x: 0, y: 7.6, h: 1, el: dotEl(svgEl, 'si-cream') };
-		let from = 1, shot = null;
+		// by: who hits the next shot
+		let by = players[2], shot = null;
 		// Off a wall at ±w: a straight line folded back into the court
 		const fold = (w, v) => { const p = 4 * w; let m = ((v + w) % p + p) % p; if (m > 2 * w) m = p - m; return m - w; };
 		// Beside the cage, the ball is never near a side wall
@@ -974,9 +978,14 @@ const TDCSportIcons = (() => {
 			return clear(c) ? c : null;
 		}
 		function hit() {
-			const a = players[from], b = players[1 - from];
-			let c = null;
-			for (let i = 0; i < 20 && !c; i++) c = pick(a, b);
+			const a = by, them = players.filter((p) => p.d !== a.d);
+			let c = null, b = them[0];
+			// To either of the other pair, on his side of the court
+			for (let i = 0; i < 20 && !c; i++) {
+				b = them[Math.floor(Math.random() * 2)];
+				c = pick(a, b);
+				if (c && c.px * b.lane < -0.25 * A) c = null;
+			}
 			// Else straight to where b stands: always clear of the cage, and b is there
 			if (!c) {
 				const px = Math.max(-CLEAR, Math.min(CLEAR, b.x)), py = b.y, lo = (b.d * 2.5 * k - a.y) / (py - a.y);
@@ -988,9 +997,14 @@ const TDCSportIcons = (() => {
 			// higher max height"; it was 2.4), a soft lob up to about 5.7 m
 			shot = Object.assign(c, { t: 0, H1: rand(1.4, 3.4) / pw, H2: rand(0.8, 1.3) / pw, Hv: rand(0.3, 0.9) / pw });
 			b.gx = c.px; b.gy = c.py;
-			// a gets ready again: usually near the back, now and then up at the net
-			a.gx = rand(-0.5, 0.5) * A;
+			// His partner covers the other side, as deep as he is
+			const mate = them.find((p) => p !== b);
+			mate.gx = mate.lane * rand(0.3, 0.65) * A;
+			mate.gy = b.d * (Math.abs(c.py) < 5 * k ? rand(2.5, 4) * k : L - rand(1.5, 3.5));
+			// a gets ready again on his side: usually near the back, now and then up at the net
+			a.gx = a.lane * rand(0.15, 0.6) * A;
 			a.gy = a.d * (Math.random() < 0.3 ? rand(2.5, 4) * k : L - rand(1.2, 3.5));
+			by = b;
 		}
 		return {
 			// A longer or wider court: everything on it moves out in step
@@ -1015,7 +1029,7 @@ const TDCSportIcons = (() => {
 					const dx = p.gx - p.x, dy = p.gy - p.y, dist = Math.hypot(dx, dy), m = V * pace() * dt;
 					if (dist <= m) { p.x = p.gx; p.y = p.gy; } else { p.x += dx / dist * m; p.y += dy / dist * m; }
 				});
-				if (s >= 1) { from = 1 - from; shot = null; }
+				if (s >= 1) shot = null;
 			},
 			draw() {
 				players.forEach((p) => put(p.el, p.x, p.y));
