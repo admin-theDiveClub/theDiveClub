@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import {
 	urlencode, md5, rand, formSignatureBase, paymentFields, formBody, onsiteUuid, urls, FIELD_ORDER,
 	noticePairs, noticeSignatureBase, noticeSignatureOk, validateBody, validateUrl, fromPayFast, cents,
+	apiTimestamp, apiSignatureBase, apiRequest, apiRefusal,
 } from './payfast.ts';
 import { NOTICE, NOTICE_BASE } from './payfast.fixtures.ts';
 
@@ -134,4 +135,42 @@ test("cents reads PayFast's amounts", () => {
 	assert.equal(cents('0.07'), 7);
 	assert.equal(cents(' 5.00 '), 500);
 	for (const bad of ['', 'abc', '1.234', '1,00', '1e3', null, undefined]) assert.equal(cents(bad as string), null, String(bad));
+});
+
+// ─── PayFast's API (Check) ───
+// The expected strings are written out by hand from the docs' rule (developers.payfast.co.za/api,
+// "Signature Generation"): every variable and the passphrase in alphabetical order, blanks out,
+// PHP-encoded, testing left out. Not the form's order, and the passphrase is NOT last.
+const AT = new Date('2026-12-11T12:05:00Z');
+
+test('the API wants South African time: 2026-12-11T14:05:00+02:00', () => {
+	assert.equal(apiTimestamp(AT), '2026-12-11T14:05:00+02:00');
+	assert.equal(apiTimestamp(new Date('2026-12-31T23:30:00Z')), '2027-01-01T01:30:00+02:00');
+});
+
+test("the API's signature sorts every variable and the passphrase by name; testing is left out", () => {
+	const headers = { 'merchant-id': '10000100', version: 'v1', timestamp: '2026-12-11T14:05:00+02:00' };
+	assert.equal(apiSignatureBase(headers, 'my pass+phrase'),
+		'merchant-id=10000100&passphrase=my+pass%2Bphrase&timestamp=2026-12-11T14%3A05%3A00%2B02%3A00&version=v1');
+	assert.equal(apiSignatureBase({ ...headers, to: '2026-12-11', from: '2026-12-01', testing: 'true', offset: '' }, 'p'),
+		'from=2026-12-01&merchant-id=10000100&passphrase=p&timestamp=2026-12-11T14%3A05%3A00%2B02%3A00&to=2026-12-11&version=v1');
+});
+
+test('a signed API call: four headers, ?testing=true on the sandbox only, signed over headers and query', () => {
+	const live = apiRequest('live', '10000100', 'my pass+phrase', '/ping', {}, AT);
+	assert.equal(live.url, 'https://api.payfast.co.za/ping');
+	assert.deepEqual(Object.keys(live.headers), ['merchant-id', 'version', 'timestamp', 'signature']);
+	assert.equal(live.headers.signature,
+		md5('merchant-id=10000100&passphrase=my+pass%2Bphrase&timestamp=2026-12-11T14%3A05%3A00%2B02%3A00&version=v1'));
+	const sandbox = apiRequest('sandbox', '10000100', 'my pass+phrase', '/transactions/history', { from: '2026-12-01', to: '2026-12-11' }, AT);
+	assert.equal(sandbox.url, 'https://api.payfast.co.za/transactions/history?from=2026-12-01&to=2026-12-11&testing=true');
+	assert.equal(sandbox.headers.signature,
+		md5('from=2026-12-01&merchant-id=10000100&passphrase=my+pass%2Bphrase&timestamp=2026-12-11T14%3A05%3A00%2B02%3A00&to=2026-12-11&version=v1'));
+});
+
+test("the API's refusals in words", () => {
+	assert.equal(apiRefusal(401, '{"code":401,"status":"failed","data":{"response":"Merchant authorization failed.","message":false}}'),
+		'PayFast refused the details: the merchant ID or the passphrase is wrong (Merchant authorization failed).');
+	assert.match(apiRefusal(429, '{"code":429,"status":"failed","data":{"response":"Signature rate limit reached","message":false}}'), /wait a few minutes/);
+	assert.equal(apiRefusal(500, 'not json'), 'PayFast answered 500: not json.');
 });

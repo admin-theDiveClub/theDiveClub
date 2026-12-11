@@ -226,6 +226,25 @@ const owner = () => [
 		if (!kept || kept.hidden || !/Saved/.test(kept.textContent)) return 'no Saved line for the passphrase';
 		const box = card().querySelector('input[type=password]');
 		return box.value === '' && box.closest('.field').hidden ? null : 'the passphrase box shows';`, { shot: true }),
+	// Check (step 3) through the payments function, served locally, to PayFast's real API: the
+	// public test merchant with a stand-in passphrase is refused by PayFast, in its words
+	step('Check: a change not saved is not checked', `
+		const page = card().querySelector('.pay-account');
+		const check = page.querySelector('.pay-check button');
+		if (!check || !/Not checked yet/.test(page.querySelector('.pay-check').textContent)) return 'no Check row saying not checked';
+		const key = page.querySelectorAll('input[type=text]')[2];
+		set(key, '46f0cd694581b'); check.click(); await sleep(200);
+		const ok = /Save first, then Check/.test(said());
+		set(key, '46f0cd694581a');
+		return ok ? null : 'Check ran on details not saved';`),
+	step('Check: PayFast refuses the stand-in passphrase, Live stays off', `
+		const page = card().querySelector('.pay-account');
+		page.querySelector('.pay-check button').click();
+		await until(() => /PayFast refused|PayFast did not answer|could not reach/.test(said()), 20000);
+		if (!/PayFast refused the details: the merchant ID or the passphrase is wrong/.test(said())) return 'not PayFast\\'s refusal: ' + said();
+		if (!page.querySelectorAll('.mg-choice-row')[1].querySelector('[data-choice=live]').disabled) return 'Live can be chosen after a refused Check';
+		page.querySelector('.pay-check').scrollIntoView({ block: 'center' }); await sleep(300);
+		return /Not checked yet/.test(page.querySelector('.pay-check').textContent) ? null : 'the Check row changed';`, { shot: true }),
 	step('Back: the list, Add an account', `
 		card().querySelector('.mg-card-back').click(); await sleep(500);
 		if (title() !== 'Payments') return 'Back went to ' + title();
@@ -235,6 +254,8 @@ const owner = () => [
 
 export default {
 	db: 'local',
+	// Check refused by PayFast (the owner's story): the function's 400 and the card's console line
+	allow: ['status of 400.*functions/v1/payments/check', '\\[Payments\\] Check did not pass'],
 	as: ['director', 'venue-owner', 'player', 'signed-out'],
 	path: (seed, visitor) => '/venues/?v=' + (visitor === 'director' || visitor === 'venue-owner' ? seed.venue_id : seed.venue_plain_id),
 	ready: '!document.getElementById("venue").hidden',

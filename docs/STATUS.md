@@ -6,9 +6,9 @@
 
 Updated at every milestone, in the same breath as giving UV a commit subject. Never batched to the end of a session.
 
-Last updated: **11 Dec 2026** (Payments: the test session PM2 passed, P4). Earlier updates: `git log docs/STATUS.md`.
+Last updated: **11 Dec 2026** (Payments step 3: Check built, P4). Earlier updates: `git log docs/STATUS.md`.
 
-**Production is current through `20261209132123`** (production's list, read 10 Dec). **Waiting to push, in this order: `20261210122346_payment_connections`** (a venue's payment accounts, P4) **and `20261210131153_online_top_ups`** (paying online for credits): **push both before the site goes out**, as the venue page asks for the accounts whenever somebody is signed in and the Add credits card asks whether the venue takes payments online; **then `20261210131229_tournament_status_lifecycle`** (4gn): push it before the site goes out too, as the page's Clear to start calls `tdc_reset_draw`; **then `20261210135623_payment_notices`** (PayFast's notice, P4). `db push` sends every file in `supabase/migrations/` that production lacks, so run `--dry-run` first. The edge function `payments` is not deployed yet, and `notify-push` is to be deployed again with it, as it now takes the service key (P4, step 4). The edge functions `device-login` (28 Nov) and `notify-card` (version 7, reading the match's entities, 3 Dec) are deployed.
+**Production is current through `20261209132123`** (production's list, read 10 Dec). **Waiting to push, in this order: `20261210122346_payment_connections`** (a venue's payment accounts, P4) **and `20261210131153_online_top_ups`** (paying online for credits): **push both before the site goes out**, as the venue page asks for the accounts whenever somebody is signed in and the Add credits card asks whether the venue takes payments online; **then `20261210131229_tournament_status_lifecycle`** (4gn): push it before the site goes out too, as the page's Clear to start calls `tdc_reset_draw`; **then `20261210135623_payment_notices`** (PayFast's notice, P4); **`20261211062530_payment_safety_nets`** (step 3, P4) is still being built: push it once step 3 is done. `db push` sends every file in `supabase/migrations/` that production lacks, so run `--dry-run` first. The edge function `payments` is not deployed yet, and `notify-push` is to be deployed again with it, as it now takes the service key (P4, step 4). The edge functions `device-login` (28 Nov) and `notify-card` (version 7, reading the match's entities, 3 Dec) are deployed.
 
 ---
 
@@ -29,7 +29,7 @@ Last updated: **11 Dec 2026** (Payments: the test session PM2 passed, P4). Earli
 | P1 | **First landing and polish** | — | † |
 | P2 | **Public pages** | Not built | † |
 | P3 | **Usage and policies for other clubs** | Not written | C6 (what the platform is for, what "free" covers), C7 (the director's guide), §5 (who may create leagues and tournaments), B1 (privacy, terms, Information Officer), a credits / refund policy, the clubs' payments agreement (`docs/design/payments.md` §9) |
-| P4 | **Payments** | **Stage 1 (PayFast at The Dive Club) in four steps; steps 1 and 2 built 10 Dec** (paying online for credits and PayFast's notice, `docs/systems/payments.md`; PM1 to try; the test session passed 11 Dec). **Next: step 3, the safety nets** | † |
+| P4 | **Payments** | **Stage 1 (PayFast at The Dive Club) in four steps; steps 1 and 2 built 10 Dec** (paying online for credits and PayFast's notice, `docs/systems/payments.md`; PM1 to try; the test session passed 11 Dec). **Step 3, the safety nets: Check built 11 Dec; next the notices on the card, then the late check and Land** | † |
 | P5 | **Shop inventory and management** | **Needs design** | † |
 | D1 | **One profile, an environment per sport** | **Needs design (Opus, new chat).** The sport tree it hangs on (Sport > Discipline > Format) is settled: `docs/design/competitions.md` §1.1, 3 Dec | † |
 | D2 | **The social side** | **Needs design, no base design yet; the first pieces are built** (5 Nov: Follow, the feed; `docs/systems/players.md`) | UV wants specific ways for players to interact with other players. Depends on D1 |

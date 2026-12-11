@@ -14,6 +14,8 @@
 //
 // Notice (PayFast's server, no login): saved first, checked here, decided once by the database;
 // see "PayFast's notice" below.
+//
+// Check (the site owner, from the accounts card): a signed ping to PayFast's API; see "Check".
 
 import * as payfast from './providers/payfast.ts';
 
@@ -159,6 +161,78 @@ export async function start(deps: StartDeps, input: Record<string, unknown>, cal
 			fields,
 		},
 	};
+}
+
+// ─── Check (step 3) ───
+// Whoever manages the venue's payments taps Check on the account: PayFast's API is sent a ping
+// signed with the account's merchant ID and passphrase; accepted, checked_at is set
+// (tdc_payment_mark_checked, the service key only), which Live needs. The merchant key is never
+// sent to PayFast's API: the first payment proves it (UV, 11 Dec: the R10 in Testing).
+//   1. may the caller manage this venue's payments? The database says, as the caller
+//      (tdc_payment_accounts), and gives the account as it is now (its updated_at);
+//   2. the passphrase, with the service key;
+//   3. the ping; 4. marked, unless the details were saved meanwhile.
+// A refusal by PayFast changes nothing: the card shows PayFast's words.
+
+export interface CheckDeps {
+	asUser: Db;
+	admin: Db;
+	fetch: typeof fetch;
+	allowSandbox: boolean;
+	now: () => Date;
+	log: (message: string, detail?: unknown) => void;
+}
+
+const PING_MS = 10000;
+
+interface ListedAccount { id: string; updated_at: string; [key: string]: unknown }
+
+export async function check(deps: CheckDeps, input: Record<string, unknown>): Promise<Result> {
+	if (typeof input.venue_id !== 'string' || !UUID.test(input.venue_id)) return { status: 400, body: { error: 'TDC (Error): that is not a venue.' } };
+	if (typeof input.account_id !== 'string' || !UUID.test(input.account_id)) return { status: 400, body: { error: 'TDC (Error): that is not a payment account.' } };
+
+	// 1. Whether the caller may, in the database's words, and the account as it is now
+	const listed = await deps.asUser.rpc('tdc_payment_accounts', { p_venue_id: input.venue_id });
+	if (listed.error) return { status: 400, body: { error: listed.error.message } };
+	const { may_manage: mayManage, accounts } = (listed.data ?? {}) as { may_manage?: boolean; accounts?: ListedAccount[] };
+	if (!mayManage) return { status: 403, body: { error: 'Only the site owner can manage payment accounts, for now.' } };
+	const listedAccount = (accounts ?? []).find((a) => a.id === input.account_id);
+	if (!listedAccount) return { status: 404, body: { error: 'TDC (Error): that payment account isn\'t this venue\'s.' } };
+
+	// 2. The passphrase (the service key)
+	const read = await deps.admin.rpc('tdc_payments_account_secret', { p_account_id: input.account_id });
+	if (read.error || !read.data) {
+		deps.log('could not read the payment account for Check', read.error);
+		return { status: 500, body: { error: 'TDC (Error): could not read the payment account.' } };
+	}
+	const account = read.data as Account;
+	if (account.provider !== 'payfast') return { status: 400, body: { error: 'TDC (Error): Check knows only PayFast so far, not ' + account.provider + '.' } };
+	if (account.mode === 'sandbox' && !deps.allowSandbox) {
+		return { status: 403, body: { error: 'TDC (Error): this account is on PayFast\'s test system, which only the local copy may use.' } };
+	}
+	if (!account.merchant_id || !account.passphrase) return { status: 400, body: { error: 'Fill in the merchant ID and passphrase, and Save, before Check.' } };
+
+	// 3. The ping
+	const ping = payfast.apiRequest(account.mode, account.merchant_id, account.passphrase, '/ping', {}, deps.now());
+	let status: number;
+	let text: string;
+	try {
+		const res = await deps.fetch(ping.url, { method: 'GET', headers: ping.headers, signal: AbortSignal.timeout(PING_MS) });
+		status = res.status;
+		text = await res.text();
+	} catch (err) {
+		deps.log('PayFast\'s API did not answer Check', String(err));
+		return { status: 502, body: { error: 'PayFast did not answer. Nothing changed; try Check again.' } };
+	}
+	if (status !== 200) {
+		if (status !== 401) deps.log('PayFast\'s API refused Check', { status, text: text.slice(0, 300) });
+		return { status: 400, body: { error: payfast.apiRefusal(status, text) + ' Nothing changed.' } };
+	}
+
+	// 4. Marked, unless the details were saved while PayFast was asked
+	const marked = await deps.admin.rpc('tdc_payment_mark_checked', { p_account_id: account.id, p_updated_at: listedAccount.updated_at });
+	if (marked.error) return { status: 409, body: { error: marked.error.message } };
+	return { status: 200, body: { checked: true, account: marked.data } };
 }
 
 // ─── PayFast's notice ───

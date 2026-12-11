@@ -213,3 +213,63 @@ export function cents(text: string | null | undefined): number | null {
 	const value = Number(whole) * 100 + Number((part + '00').slice(0, 2));
 	return t.startsWith('-') ? -value : value;
 }
+
+// ─── PayFast's API (Check; the history in step 3's late check) ───
+// From PayFast's API docs (developers.payfast.co.za/api, read 11 Dec):
+//   - One address, https://api.payfast.co.za; the sandbox is the same address with ?testing=true.
+//   - Every call carries four headers: merchant-id, version (v1), timestamp (ISO-8601,
+//     2026-12-11T14:05:00+02:00) and signature.
+//   - The signature is NOT the payment form's: every variable sent (the headers, the query and
+//     the body) and the passphrase, sorted by name ALPHABETICALLY, the passphrase sorted in among
+//     them as "passphrase"; blank ones left out; each value url-encoded as PHP does; joined with
+//     &; MD5, lower case. "testing" is left out of it. (PayFast's own PHP code sorts the same way.
+//     The docs' Node example adds the passphrase last instead, against their own words.)
+//   - GET /ping answers 200 ("Payfast API" live, "API V1" on the sandbox) when the merchant ID and
+//     signature are accepted, 401 "Merchant authorization failed." when not (tried 11 Dec).
+//   - Errors come as { code, status, data: { response, message } }; 429 is PayFast's limit on
+//     signed calls.
+
+export const API = 'https://api.payfast.co.za';
+
+// The time as PayFast's API wants it, in South African time: 2026-12-11T14:05:00+02:00
+export function apiTimestamp(now: Date): string {
+	return new Date(now.getTime() + 2 * 3600e3).toISOString().slice(0, 19) + '+02:00';
+}
+
+// The string the API's signature is the MD5 of (exported for the tests)
+export function apiSignatureBase(vars: Record<string, string>, passphrase: string | null): string {
+	const all: Record<string, string> = { ...vars };
+	delete all.signature;
+	delete all.testing;
+	if (passphrase && passphrase.trim() !== '') all.passphrase = passphrase.trim();
+	return Object.keys(all).sort()
+		.filter((key) => all[key] != null && String(all[key]).trim() !== '')
+		.map((key) => key + '=' + urlencode(String(all[key]).trim()))
+		.join('&');
+}
+
+// A signed GET to PayFast's API: its address (?testing=true on the sandbox) and its headers
+export function apiRequest(mode: Mode, merchantId: string, passphrase: string, path: string,
+	query: Record<string, string>, now: Date): { url: string; headers: Record<string, string> } {
+	const headers: Record<string, string> = { 'merchant-id': merchantId, version: 'v1', timestamp: apiTimestamp(now) };
+	headers.signature = md5(apiSignatureBase({ ...headers, ...query }, passphrase));
+	const search = new URLSearchParams(query);
+	if (mode === 'sandbox') search.set('testing', 'true');
+	const qs = search.toString();
+	return { url: API + path + (qs ? '?' + qs : ''), headers };
+}
+
+// Why PayFast's API refused, in its words where it gave any, and in ours for the usual ones
+export function apiRefusal(status: number, text: string): string {
+	let said = '';
+	try {
+		const body = JSON.parse(text);
+		const data = body && typeof body === 'object' ? body.data : null;
+		said = [data && data.response, data && data.message, body && body.status]
+			.find((x) => typeof x === 'string' && x !== '' && x !== 'failed') || '';
+	} catch { said = pageWords(text); }
+	said = said.trim().replace(/[.\s]+$/, '');
+	if (status === 401) return 'PayFast refused the details: the merchant ID or the passphrase is wrong' + (said ? ' (' + said + ')' : '') + '.';
+	if (status === 429) return 'PayFast asks us to wait a few minutes before asking again' + (said ? ' (' + said + ')' : '') + '.';
+	return `PayFast answered ${status}${said ? ': ' + said : ''}.`;
+}

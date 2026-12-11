@@ -2,7 +2,7 @@
 
 How online payments work, as built. The design and the stages still to build are `docs/design/payments.md`; what is left is `docs/STATUS.md` P4; the why is DECISIONS (10 Dec, "Payments: every payment buys credits; each club its own account", and after). Updated in place at each stage.
 
-**Built so far: Stage 1, step 1 (10 Dec), a venue's payment accounts and their card; and step 2 (10 Dec): paying online from the Add credits card, the payments edge function, the payment card and PayFast's notice, which lands the credits.** Step 2's test session with a real PayFast test payment is still to run (`tools/pay-tunnel/README.md`).
+**Built so far: Stage 1, step 1 (10 Dec), a venue's payment accounts and their card; step 2 (10 Dec): paying online from the Add credits card, the payments edge function, the payment card and PayFast's notice, which lands the credits (its test session with a real PayFast test payment passed on 11 Dec); and of step 3, the safety nets (11 Dec), Check.** The late check and the notices on the card are still to build (`docs/STATUS.md` P4).
 
 ## A venue's payment accounts (migration `20261210122346_payment_connections`, test `164`)
 
@@ -53,6 +53,7 @@ A secret (CLAUDE.md §1). `tdc_set_payment_passphrase` puts it into Vault (`vaul
 | `tdc_set_payment_passphrase(account, passphrase)` | manager | Into Vault (above). Refuses one with a space or line break at an end, or a control character |
 | `tdc_set_payment_state(account, state)` | manager | The states' rules, in words |
 | `tdc_payments_account_secret(account)` | service key only | The account with its passphrase, for the edge function |
+| `tdc_payment_mark_checked(account, updated_at)` | service key only | Sets `checked_at` once PayFast accepted the details ("Check", below); refuses if the account's `updated_at` is no longer the one read before PayFast was asked. Leaves `updated_at` alone |
 
 The table has RLS on and no policies, and nothing is granted to `anon` or `authenticated`: every read and write is one of the functions. No column names a player, so `private.tdc_merge_players` is untouched.
 
@@ -62,6 +63,7 @@ The table has RLS on and no policies, and nothing is granted to `anon` or `authe
 
 - **The list:** a row that opens (`TDCParts.openRow`) per account, Add an account, and "Only the site owner sees this, for now."
 - **An account:** Name, Merchant ID, Merchant key (each with where to find it in PayFast), the passphrase (a password box, or "Saved" with Change), PayFast: Sandbox / Live as choice buttons (Sandbox on the local copy only, or where an account already is), the default (a line saying so, or a Make this the default switch), and State as choice buttons, Live off until Check has passed, a grey line under it saying what the chosen state offers.
+- **Check with PayFast** (under State, on a saved account): "Not checked yet" or "Passed · 11 Dec, 14:05" with a Check button, and a grey line saying it tries the saved merchant ID and passphrase. Below, "Check".
 - **Save** sends the details first (making a new account), then the passphrase if one was typed, then the state if another was chosen (Testing needs the passphrase saved). The card closes and the page reads itself again. A refusal shows on the card in the database's words.
 
 Checked: `tools/page-check/pages/venue.mjs`, the `venue-owner` visitor (The Dive Club's owner, so the site owner) at 420 and 1280 in Chrome, and at 420 in WebKit, dark and light (`--state light`); the director (The Dive Club's admin), a player and signed out see no Payments.
@@ -92,6 +94,8 @@ One function, its routes after its name. Deployed with `--no-verify-jwt` (`confi
 - **`POST /start`** (`core.ts`, `start`): a signed-in player, from the site's own pages only. As the player it calls `tdc_online_top_up_again` (with an `id`) or `tdc_start_online_top_up`, so the database's rules and words decide; then, with the service key, `tdc_payments_account_secret` for the account. It builds PayFast's form (`providers/payfast.ts`: the fields in PayFast's order, blanks left out, signed with md5 over PHP-style encoding and the passphrase last), asks PayFast's Onsite for a pop-up (10 s), and returns the request, the mode, the pop-up's `uuid` (or PayFast's refusal in its words), the engine's address and the form for PayFast's own page. **The passphrase never leaves the function.** PayFast needs an email address, so a player without one is refused in words.
 - **A sandbox account is refused unless the function's settings allow it** (`PAYMENTS_ALLOW_SANDBOX=1`, only in the local copy's gitignored `supabase/functions/.env`): the test system is for the local copy only (UV, 10 Dec). `PAYMENTS_PUBLIC_URL` is where PayFast can reach the function (the tunnel's address in a test session; production uses `SUPABASE_URL`).
 - **`POST /notice`**: PayFast's notice, saved, checked and decided (below, "PayFast's notice").
+- **`POST /check`**: Check, from the accounts card (below, "Check").
+- **Where a call may come from** (`/start`, `/check`): the site's own pages, `https://thediveclub.org` and `http://localhost:8080`; with the local copy's settings (`PAYMENTS_ALLOW_SANDBOX=1`) also a tunnel's `trycloudflare.com` address and `localhost` on any port, where the page checks serve the site.
 - Its pure parts are tested in Node: `npm run test:edge` (`providers/payfast.test.ts`, `core.test.ts`, with notices in `providers/payfast.fixtures.ts`; `tools/edge-tests/` lets Node load the TypeScript).
 
 ### The payment card (`scripts/pay.js`, `TDCPay`; `stylesheets/pay.css`)
@@ -150,6 +154,23 @@ PayFast tells us a payment happened by posting a notice (its ITN) to **`POST /pa
 **Kept as it came:** a notice is never changed after its decision or deleted (a guard trigger; the decision is written under `tdc.payment_event_write`), for five years (the privacy policy's period for payment records). One PayFast payment lands once (a unique index among landed notices). No column names a player (the payer's name and email are in the body as PayFast sent them), so `private.tdc_merge_players` is untouched. Read and written only by the two functions, granted to the service key alone.
 
 **Tested:** test `168` (the outcomes, who is told, never changed); `npm run test:edge` (the signature against one made apart from this code, PayFast's address ranges at their ends, the order of the steps, which faults answer 500); and on 10 Dec through the local edge runtime, a notice signed with the account's passphrase posted to the function: from this laptop, `failed` on source, PayFast not asked; from PayFast's address, PayFast's real sandbox validate asked and saying no to the made-up payment, `failed` on validate; `notify-push` taking the service key. **A real notice from PayFast, 11 Dec** (the test session): UV's R70 test-wallet payment on PayFast's sandbox, every check passed, `landed`; through the tunnel PayFast's address came in `cf-connecting-ip`. **Not yet:** which header carries it on production, behind Supabase's gateway (each notice keeps them all; look at the R10's `source` at step 4).
+
+### Check (step 3; migration `20261211062530_payment_safety_nets`, test `169`)
+
+**Check proves an account's merchant ID and passphrase with PayFast, and Live needs it** (`checked_at`, step 1). Whoever manages the venue's payments taps **Check** on the account's screen; the card sends the venue and the account to **`POST /payments/check`** (`core.ts`, `check`):
+
+1. As the caller, `tdc_payment_accounts(venue)`: may they manage this venue's payments, and is the account the venue's? It gives the account as it is now, its `updated_at` with it. Refused here, the passphrase is never read.
+2. With the service key, the account's passphrase (`tdc_payments_account_secret`). A sandbox account is refused outside the local copy, as at Start.
+3. **A signed ping to PayFast's API**, `GET https://api.payfast.co.za/ping` (`?testing=true` on the sandbox), 10 s.
+4. Accepted (200), **`tdc_payment_mark_checked(account, updated_at)`** sets `checked_at`; details saved while PayFast was asked (anything saved moves `updated_at`) are not the ones that passed, so it refuses ("The details were changed while Check ran. Check again.").
+
+The card then shows "Passed · …" and Live can be chosen, with the account as the function answered it. **A refusal changes nothing**: the card says it in words ("PayFast refused the details: the merchant ID or the passphrase is wrong (Merchant authorization failed). Nothing changed."; PayFast's 429 is "wait a few minutes"). Check tries what is **saved**: with a box changed and not saved, the card says "Save first, then Check" and asks nothing.
+
+**The merchant key is not checked**: PayFast's API never sees it. The first payment proves it (UV, 11 Dec): the R10 in Testing, where Onsite refuses a wrong key in words before anything is taken.
+
+**PayFast's API** (`providers/payfast.ts`, from its docs at developers.payfast.co.za/api, read 11 Dec; their pages are in the site's script, which is how they were read): one address, the sandbox the same with `?testing=true`. Four headers: `merchant-id`, `version` (`v1`), `timestamp` (South African time, `2026-12-11T14:05:00+02:00`) and `signature`. **The signature is not the payment form's**: every variable sent (the headers, the query, the body) and the passphrase, **sorted alphabetically by name, the passphrase sorted in among them**, blanks left out, each value PHP-encoded, joined with `&`, MD5; `testing` left out (`apiSignatureBase`). PayFast's PHP code sorts the same way; the docs' own Node example adds the passphrase last, against their words. Tried on 11 Dec: a ping with a wrong signature is refused 401 "Merchant authorization failed."; PayFast's shared test merchant is refused every API call, so **a ping PayFast accepts waits for UV's own sandbox details** (the step's test session).
+
+**Tested:** `npm run test:edge` (the signature against strings written by hand from the docs' rule; Check's order, its refusals, the sandbox, details saved meanwhile); test `169` (only the service key marks; details saved meanwhile; Live then allowed); `tools/page-check/pages/venue.mjs` as the venue's owner, in WebKit at 420, dark and light, **with the payments function served locally** (`npx supabase functions serve --env-file supabase/functions/.env`): Check with a box changed says Save first; Check with the page check's stand-in details goes to PayFast's real API, which refuses it, and the card says so with Live still off.
 
 ### Testing with PayFast's test system
 

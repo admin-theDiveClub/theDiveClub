@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { start, backTo, notice, sourceAddress, type StartDeps, type NoticeDeps } from './core.ts';
+import { start, backTo, notice, check, sourceAddress, type StartDeps, type NoticeDeps, type CheckDeps } from './core.ts';
 import { NOTICE, NOTICE_BASE, NOTICE_PASSPHRASE } from './providers/payfast.fixtures.ts';
 
 const TOP_UP = '11111111-2222-4333-8444-555555555555';
@@ -268,4 +268,91 @@ test('notice: the address it came from is the first header that gives one', () =
 	assert.equal(sourceAddress({ 'x-real-ip': '3.3.3.3', 'x-forwarded-for': '2.2.2.2' }), '3.3.3.3');
 	assert.equal(sourceAddress({ 'x-forwarded-for': ' 2.2.2.2 , 10.0.0.1' }), '2.2.2.2');
 	assert.equal(sourceAddress({}), null);
+});
+
+// ─── Check ───
+const UPDATED = '2026-12-11T06:00:00.123456+00:00';
+function checkDeps(over: { listed?: unknown; account?: Record<string, unknown>; ping?: [number, string] | Error; marked?: unknown; allowSandbox?: boolean } = {}) {
+	const calls: { who: string; fn: string; args: unknown }[] = [];
+	const asked: { url: string; headers: Record<string, string> }[] = [];
+	const account = { id: ACCOUNT, venue_id: VENUE, provider: 'payfast', mode: 'live', state: 'testing', merchant_id: '10000100',
+		merchant_key: '46f0cd694581a', passphrase: 'stand-in', ...(over.account || {}) };
+	const d: CheckDeps = {
+		asUser: { rpc: async (fn, args) => { calls.push({ who: 'user', fn, args }); return (over.listed as never) ?? { data: { may_manage: true, accounts: [{ id: ACCOUNT, updated_at: UPDATED }] }, error: null }; } },
+		admin: { rpc: async (fn, args) => {
+			calls.push({ who: 'admin', fn, args });
+			if (fn === 'tdc_payment_mark_checked') return (over.marked as never) ?? { data: { id: ACCOUNT, checked_at: '2026-12-11T12:05:01Z' }, error: null };
+			return { data: account, error: null };
+		} },
+		fetch: (async (url: string, init: RequestInit) => {
+			asked.push({ url, headers: init.headers as Record<string, string> });
+			if (over.ping instanceof Error) throw over.ping;
+			const [status, text] = over.ping ?? [200, '"Payfast API"'];
+			return new Response(text, { status });
+		}) as unknown as typeof fetch,
+		allowSandbox: over.allowSandbox ?? false,
+		now: () => AT_CHECK,
+		log: () => {},
+	};
+	return { d, calls, asked };
+}
+const AT_CHECK = new Date('2026-12-11T12:05:00Z');
+const CHECK = { venue_id: VENUE, account_id: ACCOUNT };
+
+test('check: the database says who may, the service key reads the passphrase, a signed ping, then marked with the account as it was read', async () => {
+	const { d, calls, asked } = checkDeps();
+	const r = await check(d, CHECK);
+	assert.equal(r.status, 200);
+	assert.equal(r.body.checked, true);
+	assert.deepEqual(calls.map((c) => c.who + ':' + c.fn), ['user:tdc_payment_accounts', 'admin:tdc_payments_account_secret', 'admin:tdc_payment_mark_checked']);
+	assert.deepEqual(calls[2].args, { p_account_id: ACCOUNT, p_updated_at: UPDATED });
+	assert.equal(asked[0].url, 'https://api.payfast.co.za/ping');
+	assert.equal(asked[0].headers['merchant-id'], '10000100');
+	assert.equal(asked[0].headers.timestamp, '2026-12-11T14:05:00+02:00');
+	assert.match(asked[0].headers.signature, /^[0-9a-f]{32}$/);
+	assert.ok(!JSON.stringify(r.body).includes('stand-in'), 'the passphrase never goes back to the page');
+});
+
+test('check: somebody who may not manage payments is refused before the passphrase is read', async () => {
+	const { d, calls, asked } = checkDeps({ listed: { data: { may_manage: false, accounts: [] }, error: null } });
+	const r = await check(d, CHECK);
+	assert.equal(r.status, 403);
+	assert.deepEqual(calls.map((c) => c.fn), ['tdc_payment_accounts']);
+	assert.equal(asked.length, 0);
+	const other = checkDeps({ listed: { data: { may_manage: true, accounts: [{ id: TOP_UP, updated_at: UPDATED }] }, error: null } });
+	assert.equal((await check(other.d, CHECK)).status, 404, 'an account of another venue');
+	assert.equal(other.calls.length, 1);
+});
+
+test("check: PayFast's refusal goes back in words and nothing is marked", async () => {
+	const { d, calls } = checkDeps({ ping: [401, '{"code":401,"status":"failed","data":{"response":"Merchant authorization failed.","message":false}}'] });
+	const r = await check(d, CHECK);
+	assert.equal(r.status, 400);
+	assert.equal(r.body.error, 'PayFast refused the details: the merchant ID or the passphrase is wrong (Merchant authorization failed). Nothing changed.');
+	assert.ok(!calls.some((c) => c.fn === 'tdc_payment_mark_checked'));
+	const silent = checkDeps({ ping: new Error('timed out') });
+	const s = await check(silent.d, CHECK);
+	assert.equal(s.status, 502);
+	assert.ok(!silent.calls.some((c) => c.fn === 'tdc_payment_mark_checked'));
+});
+
+test('check: the sandbox only where the local settings allow it, with ?testing=true', async () => {
+	const refused = checkDeps({ account: { mode: 'sandbox' } });
+	assert.equal((await check(refused.d, CHECK)).status, 403);
+	assert.equal(refused.asked.length, 0);
+	const local = checkDeps({ account: { mode: 'sandbox' }, allowSandbox: true });
+	assert.equal((await check(local.d, CHECK)).status, 200);
+	assert.equal(local.asked[0].url, 'https://api.payfast.co.za/ping?testing=true');
+});
+
+test('check: details saved while PayFast was asked are not marked; missing details and bad input are refused', async () => {
+	const moved = checkDeps({ marked: { data: null, error: { message: 'The details were changed while Check ran. Check again.' } } });
+	const r = await check(moved.d, CHECK);
+	assert.equal(r.status, 409);
+	assert.equal(r.body.error, 'The details were changed while Check ran. Check again.');
+	const empty = checkDeps({ account: { passphrase: null } });
+	assert.equal((await check(empty.d, CHECK)).status, 400);
+	assert.equal(empty.asked.length, 0);
+	assert.equal((await check(checkDeps().d, { venue_id: 'x', account_id: ACCOUNT })).status, 400);
+	assert.equal((await check(checkDeps().d, { venue_id: VENUE })).status, 400);
 });

@@ -3,7 +3,8 @@
 // Club's PayFast account first. A pop-up card (TDCCard): the accounts as rows that open
 // (TDCParts.openRow), each saying its state, and Add an account; an account's own screen holds
 // its name, merchant ID and key, the passphrase, Sandbox or Live, whether it is the default, and
-// its state. Kept on the card's Save (definitions keep on Save; in-place-editing.md §1), then
+// its state, and Check with PayFast (step 3: the payments function tries the saved merchant ID and
+// passphrase on PayFast's API; passed, Live can be chosen). Kept on the card's Save (definitions keep on Save; in-place-editing.md §1), then
 // the page reads itself again.
 //
 // Opened from a venue's page (UV, 10 Dec: the venue page, linked later from an event's entries
@@ -122,6 +123,51 @@ const TDCPayments = (() => {
 			}
 			stateHint.textContent = STATE_HINT[a.state] + (a.checked_at ? '' : ' Live is offered once the details pass Check with PayFast.');
 			page.append(TDCParts.heading('State'), state.el, stateHint);
+
+			// Check (step 3): the saved details, tried on PayFast's API by the payments function.
+			// Passed, Live is offered at once (the function answers with the account as the
+			// database now has it).
+			const checkField = node('div', 'field pay-secret');
+			const checkLine = node('div', 'pay-secret-line pay-check');
+			const checkSaid = node('span');
+			const checkBtn = node('button', 'btn btn-secondary btn-sm', 'Check');
+			checkBtn.type = 'button';
+			const showChecked = (at) => {
+				checkSaid.textContent = at ? 'Passed · ' + new Date(at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Not checked yet';
+				checkSaid.classList.toggle('is-unchecked', !at);
+			};
+			showChecked(a.checked_at);
+			checkLine.append(checkSaid, checkBtn);
+			checkField.append(node('label', null, 'Check with PayFast'), checkLine);
+			page.append(checkField, node('p', 'hint', 'Tries the saved merchant ID and passphrase on PayFast. The merchant key is proved by the first payment.'));
+			const before = { name: name.value, id: merchantId.value, key: merchantKey.value, mode: mode.value };
+			checkBtn.addEventListener('click', () => {
+				const status = TDCCard.els.status;
+				TDC.status(status, '', '');
+				const changed = secret.value || name.value !== before.name || merchantId.value !== before.id || merchantKey.value !== before.key || mode.value !== before.mode;
+				if (changed) { TDC.status(status, 'Save first, then Check: it tries the details as they are saved.', 'error'); return; }
+				if (!a.passphrase_saved || !a.merchant_id) { TDC.status(status, 'Fill in the merchant ID and passphrase, and Save, before Check.', 'error'); return; }
+				TDC.busy(checkBtn, (async () => {
+					try {
+						const { data, error } = await supabaseClient.functions.invoke('payments/check', { body: { venue_id: o.venueId, account_id: a.id } });
+						if (error) {
+							let said = null;
+							try { const j = await error.context.json(); said = j && j.error; } catch (e) { /* no words came back: said below */ }
+							console.error('[' + AREA + '] Check did not pass.', error);
+							TDC.status(status, said || 'TDC (Error): could not reach the payments service. Nothing changed.', 'error');
+							return;
+						}
+						a.checked_at = data.account.checked_at;
+						showChecked(a.checked_at);
+						const live = state.el.querySelector('[data-choice="live"]');
+						if (live) { live.disabled = false; live.title = ''; }
+						stateHint.textContent = STATE_HINT[state.value];
+						TDC.status(status, 'PayFast accepted the details. Live can be chosen.', 'success');
+					} catch (err) {
+						TDC.error(AREA, 'Check could not run. Nothing changed.', err, status);
+					}
+				})(), status);
+			});
 		}
 
 		const write = TDCCard.writer(AREA, o.after);
