@@ -2,7 +2,8 @@
 // payments.md, "Paying for a tournament"), a story told in turns on a tournament it makes:
 //   director    (1) a tournament at The Dive Club, 30 credits to enter, Player 01 and 02 down as
 //               interested, 50 credits given to Player 01 (the director is an admin there);
-//               (2) the Confirmed card's Entry settings: Pay on the site off, its words; on, Save;
+//               (2) the Confirmed card's Entry settings: the ways in a table, one chosen; Paid
+//               confirms a switch; Pay on the site off, its words; on, Save;
 //               the summary says Paid on the site
 //   player      Player 01, 50 credits or more (each run gives 50): Pay 30 credits (yellow), "N credits on your balance";
 //               asked first; paid from the credits: "Paid · 30 credits · <day> <time>"
@@ -95,6 +96,12 @@ export default {
 				if (!(await until(() => card().querySelector('#mg-set-pay')))) return 'no Pay on the site';
 				await sleep(500);
 				if (card().querySelector('#mg-set-pay').checked) return 'Pay on the site is on for a new tournament';
+				// The ways in as a picker table, the chosen column a green card; Paid confirms a switch, on (ui-list 335, 336)
+				const t = card().querySelector('.mg-entry-table');
+				if (!t || t.querySelectorAll('thead [data-col]').length !== 3) return 'no table of the three ways in';
+				if (t.querySelectorAll('thead [data-col].is-picked').length !== 1) return 'not one way in chosen';
+				if (!/without paying/.test(t.textContent)) return 'the table does not say confirming is without paying';
+				if (!card().querySelector('#mg-set-paid-confirms[type=checkbox]')) return 'Paid confirms is not a switch';
 				if (!card().querySelector('.mg-set-pay-venue-field').hidden) return 'a venue choice with one venue';
 				const w = card().querySelector('.mg-set-pay-hint').textContent;
 				return /^Off: players pay whoever runs it/.test(w) ? null : 'its words: ' + w;`, { shot: { of: 'dialog.mg-card[open]' } }),
@@ -185,7 +192,10 @@ export default {
 				$('.mg-sport.is-banner .mg-status').click();
 				if (!(await until(() => card() && card().querySelector('.mg-status-cancel-said')))) return 'the Status card did not open';
 				const w = card().querySelector('.mg-status-cancel-said').textContent;
-				return /1 payment made on the site goes back as credits at once\./.test(w) ? null : 'under Cancelled: ' + w;`, { shot: { of: 'dialog.mg-card[open]' } }),
+				if (!/1 payment made on the site goes back as credits at once\./.test(w)) return 'under Cancelled: ' + w;
+				// A column tapped: the chosen one in a green card (ui-list 336); not saved, the card closed after
+				card().querySelector('.mg-status-table thead [data-col=ready]').click(); await sleep(200);
+				return card().querySelectorAll('.mg-status-table .is-picked[data-col=ready]').length > 1 ? null : 'the tapped column is not chosen';`, { shot: { of: 'dialog.mg-card[open]' } }),
 			step('back to Player 01\'s screen', `
 				await close();
 				$('.mg-entity-list[data-list=interested]').click();

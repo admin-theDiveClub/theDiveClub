@@ -118,7 +118,7 @@
 		break_determination: DR.break_determination, break_finish_requires_breaker: DR.break_finish_requires_breaker, on_time_expiry: DR.on_time_expiry,
 		referee_required: DR.referee_required, score_entry_mode: DR.score_entry_mode, approval_mode: DR.approval_mode, dispute_window_hours: DR.dispute_window_hours,
 		format: 'single_elimination', venues: [], officials: [], entries: [], tables: [],
-		max_entries: null, entry_fee: 0, entry_mode: 'td_only', listed: false, progression: 'automatic', auto_start: true, play: 'singles', max_reserves: 0,
+		max_entries: null, entry_fee: 0, entry_mode: 'td_only', listed: false, paid_confirms: true, progression: 'automatic', auto_start: true, play: 'singles', max_reserves: 0,
 		status: 'auto', status_now: 'open', short_code: null, draw: null, results: {}, round_rules: {}, match_rules: {}, confirmed_count: 0, interested_count: 0 };
 	const event = JSON.parse(JSON.stringify(FRESH));
 	const copyOf = (o) => JSON.parse(JSON.stringify(o));
@@ -430,7 +430,7 @@
 		['You enter and correct scores', 0, 0, 1, 1, 0],
 		['Players, referees and scorers enter scores', 0, 0, 0, 1, 0]
 	];
-	const statusTable = (now) => '<table class="mg-roles mg-status-table"><thead><tr><td></td>' +
+	const statusTable = (now) => '<table class="mg-roles mg-picker mg-status-table"><thead><tr><td></td>' +
 		STATUS_COLS.map(([k, w]) => '<th scope="col" data-col="' + k + '" role="button" tabindex="0" aria-pressed="false"' + (k === now ? ' class="is-now"' : '') + '>' + w + '</th>').join('') + '</tr></thead><tbody>' +
 		STATUS_POWERS.map(([what, ...can]) => '<tr><th scope="row">' + what + '</th>' + can.map((c, i) => '<td data-col="' + STATUS_COLS[i][0] + '">' + DOT[c ? 2 : 0] + '</td>').join('') + '</tr>').join('') +
 		'</tbody></table>';
@@ -584,6 +584,7 @@
 			if ('entry_fee' in changes) up.p_entry_fee_credits = take('entry_fee');
 			if ('entry_mode' in changes) up.p_entry_mode = take('entry_mode');
 			if ('listed' in changes) up.p_is_listed = take('listed');
+			if ('paid_confirms' in changes) up.p_paid_confirms = take('paid_confirms');   // the entry settings' switch (11 Dec)
 			let options = null;
 			for (const k of FORMAT_OPTION_KEYS) if (k in changes) { options = options || {}; options[k] = take(k); }
 			left.delete('de_finish');   // the format card's own, checked by it (formatCard)
@@ -619,7 +620,7 @@
 				max_match_minutes: want.win_type === 'timed' ? want.minutes : 0 });
 			const id = await call('tdc_create_tournament', { p_name: want.name.trim(), p_rules: rules, p_format: want.format, p_venue_id: null,
 				p_starts_at: want.date ? instant(want.date, want.time) : null, p_max_entrants: want.max_entries, p_entry_fee_credits: want.entry_fee || 0,
-				p_entry_mode: want.entry_mode, p_paid_confirms: true, p_progression: want.progression, p_create_matches: 'manual',
+				p_entry_mode: want.entry_mode, p_paid_confirms: want.paid_confirms !== false, p_progression: want.progression, p_create_matches: 'manual',
 				p_third_place: !!want.third_place, p_is_listed: !!want.listed });
 			location.replace(location.pathname + '?c=' + encodeURIComponent(id));
 			return true;
@@ -3139,17 +3140,34 @@
 	// "The max players in a tournament should be set on the format pop-up",
 	// formatCard), on a screen of their own slid to from the card's
 	// foot, with their own Save (UV, 4 Dec, on the panel; the screen, Claude's:
-	// the list's adding is kept at once, so no Save sits beside it). Each worded
-	// as the old New Tournament page worded it (tournament-new.js; the page
-	// forwards here since 5 Dec): Entry fee (credits, shown only: nothing charges it), Entries (the three
-	// modes and the sentence for the one chosen), Visible to public. Save keeps
+	// the list's adding is kept at once, so no Save sits beside it). Save keeps
 	// them and goes back to the list; Back leaves them as they were.
+	// Laid out as connected cards (UV, 11 Dec, ui-list 335: "update to the new UI
+	// style where possible with connected cards and toggles where necessary";
+	// TDCRuleTree.levels): the Entry fee on top; under it, joined by a line, How
+	// players get in, a table that is the picker, as the Status card's (UV: "The
+	// explanation should be with the button"; DECISIONS 11 Dec): a column a way
+	// in, a row what it lets happen, the chosen column in a green card (ui-list
+	// 336); then a card a switch, each with its own words: Pay on the site (Paid
+	// at with several venues), Paid confirms (on the screen since 11 Dec, on by
+	// default as for every new tournament) and Visible to public. A card on goes
+	// green with its line.
 	const ENTRY_MODE = { td_only: 'I add everybody myself', interested: 'Anyone can mark themselves interested', self_confirm: 'Anyone can confirm their own entry' };
-	const ENTRY_HINT = {
-		td_only: 'Nobody can put themselves down. You search for them and add them.',
-		interested: 'Players can mark themselves interested. You confirm them, on whatever basis you use.',
-		self_confirm: 'Players can confirm their own entry. Right for a free tournament, or one paid for at the desk.'
-	};
+	// Only what differs between the ways in (UV, 11 Dec: "look for redundancies"):
+	// players put themselves down only while Open, and in neither way but "I add
+	// everybody" (entryRow, tdc_enter_tournament); Anyone can confirm their own
+	// entry lets them confirm without paying (UV, 11 Dec: the table says so).
+	// Paying is the Pay on the site card's, which says when the way chosen hides
+	// it ("I add everybody" shows players no entry box, so no Pay: entryRow)
+	const ENTRY_COLS = [['td_only', 'You add everybody'], ['interested', 'They mark interest'], ['self_confirm', 'They confirm']];
+	const ENTRY_POWERS = [
+		['Players put their own name down <sup>1</sup>', 0, 1, 1],
+		['Players confirm themselves, without paying', 0, 0, 1]
+	];
+	const entryTable = () => '<table class="mg-roles mg-picker mg-entry-table"><thead><tr><td></td>' +
+		ENTRY_COLS.map(([k, w]) => '<th scope="col" data-col="' + k + '" role="button" tabindex="0" aria-pressed="false">' + w + '</th>').join('') + '</tr></thead><tbody>' +
+		ENTRY_POWERS.map(([what, ...can]) => '<tr><th scope="row">' + what + '</th>' + can.map((c, i) => '<td data-col="' + ENTRY_COLS[i][0] + '">' + DOT[c ? 2 : 0] + '</td>').join('') + '</tr>').join('') +
+		'</tbody></table><p class="hint mg-roles-key"><sup>1</sup> While it is Open for entries.</p>';
 	const MAX_MIN = 2, MAX_MAX = 1024;
 	const entrySummary = () => [event.entry_fee ? event.entry_fee + ' credits' : 'Free',
 		ENTRY_MODE[event.entry_mode] || ENTRY_MODE.td_only, event.listed ? 'Public' : 'Not public'].concat(PAYMENTS && PAYMENTS.pay_online ? ['Paid on the site'] : []).join(' · ');
@@ -3165,48 +3183,76 @@
 		return on ? how + (v.online ? ', topping up online what is short.' : '. It doesn\'t take payments online yet, so a player short of credits adds them at the club.')
 			: 'Off: players pay whoever runs it, and you tick Paid. On: ' + how.charAt(0).toLowerCase() + how.slice(1) + '.';
 	}
+	// A connected card holding the site's switch and its words (a card of the rule tree)
+	function switchCard(key, id, label, cls, extra) {
+		const card = div('<div class="field field-beside"><label for="' + id + '">' + label + '</label><input type="checkbox" id="' + id + '"></div>' + (extra || '') +
+			'<p class="hint mg-set-said' + (cls ? ' ' + cls + '-hint' : '') + '"></p>');
+		card.className = 'mg-break mg-break-wide mg-set-switch' + (cls ? ' ' + cls + '-field' : '');
+		card.dataset.key = key;
+		return card;
+	}
 	function entrySettingsPage() {
-		const page = div('<div class="field"><label for="mg-set-fee">Entry fee (credits)</label><input type="number" id="mg-set-fee" inputmode="numeric" min="0" step="1">' +
-			'<div class="hint">0 is free to enter.</div></div>' +
-			'<div class="field"><label for="mg-set-mode">Entries</label><select id="mg-set-mode"></select><div class="hint mg-set-mode-hint"></div></div>' +
-			'<div class="field"><label for="mg-set-listed">Visible to public</label><input type="checkbox" id="mg-set-listed">' +
-			'<div class="hint">Signed-in players can find it under Open for entry on Tournaments, while they can enter themselves. Turning it on shares the poster.</div></div>' +
-			'<div class="field mg-set-pay-field"><label for="mg-set-pay">Pay on the site</label><input type="checkbox" id="mg-set-pay"><div class="hint mg-set-pay-hint"></div></div>' +
-			'<div class="field mg-set-pay-venue-field"><label for="mg-set-pay-venue">Paid at</label><select id="mg-set-pay-venue"></select></div>');
-		page.className = 'mg-entry-set';
-		const q = (c) => page.querySelector(c);
+		const fee = div('<span class="mg-break-num-name">Entry fee (credits)</span><input type="number" id="mg-set-fee" inputmode="numeric" min="0" step="1" aria-label="Entry fee (credits)">' +
+			'<p class="hint mg-set-said">0 is free to enter.</p>');
+		fee.className = 'mg-break mg-break-wide mg-set-fee-card';
+		fee.dataset.key = 'fee';
+		const ways = div('<span class="mg-break-num-name">How players get in</span>' + entryTable());
+		ways.className = 'mg-break mg-break-wide mg-set-ways';
+		ways.dataset.key = 'ways';
 		// Pay on the site, once the tournament is made (PAYMENTS: whoever runs it)
+		const pay = PAYMENTS ? switchCard('pay', 'mg-set-pay', 'Pay on the site', 'mg-set-pay',
+			'<div class="field mg-set-pay-venue-field"><label for="mg-set-pay-venue">Paid at</label><select id="mg-set-pay-venue"></select></div>') : null;
+		const confirms = switchCard('paid_confirms', 'mg-set-paid-confirms', 'Paid confirms', 'mg-set-paid-confirms');
+		const pub = switchCard('listed', 'mg-set-listed', 'Visible to public', 'mg-set-listed');
+		const page = TDCRuleTree.levels('', [{ top: fee }, { wide: ways }].concat(pay ? [{ wide: pay }] : [], [{ wide: confirms }, { wide: pub }]));
+		page.classList.add('mg-entry-set');
+		const q = (c) => page.querySelector(c);
+		const feeIn = q('#mg-set-fee'), table = q('.mg-entry-table'), paidConfirms = q('#mg-set-paid-confirms'), listed = q('#mg-set-listed');
 		const payOn = q('#mg-set-pay'), payVenue = q('#mg-set-pay-venue'), payWords = q('.mg-set-pay-hint');
-		q('.mg-set-pay-field').hidden = !PAYMENTS;
-		q('.mg-set-pay-venue-field').hidden = !PAYMENTS || (PAYMENTS.venues || []).length < 2;
-		if (PAYMENTS) {
+		const open = !locked();
+		let mode = ENTRY_MODE[event.entry_mode] ? event.entry_mode : 'td_only';
+		let sayPay = () => {};
+		feeIn.value = String(Number.isInteger(event.entry_fee) && event.entry_fee >= 0 ? event.entry_fee : 0);
+		paidConfirms.checked = event.paid_confirms !== false;
+		listed.checked = !!event.listed;
+		q('.mg-set-paid-confirms-hint').textContent = 'A player who pays is confirmed, while a place is free.';
+		q('.mg-set-listed-hint').textContent = 'Signed-in players can find it under Open for entry on Tournaments, while they can enter themselves. Turning it on shares the poster.';
+		const paint = () => TDCRuleTree.paint(page, (k) => (k === 'fee' ? Number(feeIn.value) > 0 : k === 'ways' ? true
+			: k === 'pay' ? !!(payOn && payOn.checked) : k === 'paid_confirms' ? paidConfirms.checked : k === 'listed' ? listed.checked : false), () => open);
+		if (pay) {
+			q('.mg-set-pay-venue-field').hidden = (PAYMENTS.venues || []).length < 2;
 			payOn.checked = !!PAYMENTS.pay_online;
 			payVenue.append(new Option('Choose…', '', false, !PAYMENTS.chosen_venue_id),
 				...(PAYMENTS.venues || []).map((v) => new Option(v.name, v.id, false, v.id === PAYMENTS.chosen_venue_id)));
-			const sayPay = () => { payWords.textContent = payHint(payOn.checked, payVenue.value || null); };
-			payOn.addEventListener('change', sayPay);
+			sayPay = () => { payWords.textContent = payHint(payOn.checked, payVenue.value || null) +
+				(payOn.checked && mode === 'td_only' ? ' While you add everybody yourself, players see no Pay: choose a way in where they mark interest or confirm.' : ''); };
+			payOn.addEventListener('change', () => { sayPay(); paint(); });
 			payVenue.addEventListener('change', sayPay);
 			sayPay();
 		}
-		const feeIn = q('#mg-set-fee'), mode = q('#mg-set-mode'), hint = q('.mg-set-mode-hint'), listed = q('#mg-set-listed');
-		feeIn.value = String(Number.isInteger(event.entry_fee) && event.entry_fee >= 0 ? event.entry_fee : 0);
-		mode.append(...Object.entries(ENTRY_MODE).map(([key, name]) => new Option(name, key, false, key === (ENTRY_MODE[event.entry_mode] ? event.entry_mode : 'td_only'))));
-		const showHint = () => { hint.textContent = ENTRY_HINT[mode.value] || ''; };
-		mode.addEventListener('change', showHint);
-		showHint();
-		listed.checked = !!event.listed;
+		// The table picks the way in (as the Status table: a tap on a column, its heading or any of its cells)
+		const mark = () => {
+			table.querySelectorAll('[data-col]').forEach((c) => c.classList.toggle('is-picked', c.dataset.col === mode));
+			table.querySelectorAll('thead [data-col]').forEach((h) => h.setAttribute('aria-pressed', h.dataset.col === mode ? 'true' : 'false'));
+		};
+		const pick = (key) => { if (!open) return; mode = key; mark(); sayPay(); };
+		table.addEventListener('click', (e) => { const c = e.target.closest('[data-col]'); if (c) pick(c.dataset.col); });
+		table.addEventListener('keydown', (e) => { const c = e.target.closest('thead [data-col]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(c.dataset.col); } });
+		[feeIn, paidConfirms, listed].forEach((c) => c.addEventListener(c === feeIn ? 'input' : 'change', paint));
+		mark();
+		paint();
 		const back = () => turnCard(STATUS_NAME.confirmed, listPage('confirmed'), -1);
 		page.tdcBack = back;
 		page.tdcSave = () => {
 			const say = (why) => { TDC.status(cardEls.status, why, ''); return false; };
 			const fee = Number(feeIn.value);
 			if (!(Number.isInteger(fee) && fee >= 0)) return say('The entry fee is a whole number of credits, 0 or more.');
-			if (!ENTRY_MODE[mode.value]) return say('Choose how people get in.');
-			return commit({ entry_fee: fee, entry_mode: mode.value, listed: listed.checked }, cardEls.status).then(async (ok) => {
+			if (!ENTRY_MODE[mode]) return say('Choose how people get in.');
+			return commit({ entry_fee: fee, entry_mode: mode, listed: listed.checked, paid_confirms: paidConfirms.checked }, cardEls.status).then(async (ok) => {
 				if (!ok) return false;
 				// Pay on the site and its venue, when changed (tdc_set_competition_payments)
-				const venueNow = payVenue.value || null, several = PAYMENTS && (PAYMENTS.venues || []).length > 1;
-				if (PAYMENTS && (payOn.checked !== !!PAYMENTS.pay_online || (several && venueNow !== (PAYMENTS.chosen_venue_id || null)))) {
+				const venueNow = pay ? payVenue.value || null : null, several = PAYMENTS && (PAYMENTS.venues || []).length > 1;
+				if (pay && (payOn.checked !== !!PAYMENTS.pay_online || (several && venueNow !== (PAYMENTS.chosen_venue_id || null)))) {
 					const args = { p_competition_id: CID, p_pay_online: payOn.checked };
 					if (several) Object.assign(args, venueNow ? { p_pay_venue_id: venueNow } : { p_clear_venue: true });
 					if (!(await write(cardEls.status, () => call('tdc_set_competition_payments', args)))) return false;

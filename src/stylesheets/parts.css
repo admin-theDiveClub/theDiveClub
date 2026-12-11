@@ -344,14 +344,33 @@
    status in force in green */
 .mg-status-table thead th { width: 3.2rem; padding: 0 0.15rem; font-size: 0.7rem; line-height: 1.2; vertical-align: bottom; }
 .mg-status-table thead th.is-now { color: var(--color-primary); }
-/* The table picks the status (UV, 10 Dec: "Table replaces buttons"): a
-   column takes a tap anywhere in it; the chosen one a green line round it,
-   as a chosen choice button's (drawn on each cell, open where they meet) */
-.mg-status-table [data-col] { position: relative; cursor: pointer; }
-.mg-status-table [data-col].is-picked::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--color-primary); border-block-width: 0; pointer-events: none; }
-.mg-status-table thead [data-col].is-picked::after { border-top-width: 2px; border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
-.mg-status-table tbody tr:last-child [data-col].is-picked::after { border-bottom-width: 2px; border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
-.mg-status-table thead [data-col]:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+/* A table that is a picker (the Status table, UV 10 Dec: "Table replaces
+   buttons"; the entry settings' ways in, 11 Dec): a column takes a tap
+   anywhere in it; the chosen one sits in a green card (UV, 11 Dec, ui-list
+   336: "in the tables, add a card around selected options in green"): a green
+   line round the column, its heading included, and a green tint inside it,
+   drawn on each cell, open where they meet */
+.mg-picker [data-col] { position: relative; cursor: pointer; }
+.mg-picker [data-col].is-picked::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--color-primary); border-block-width: 0; background: color-mix(in srgb, var(--color-primary) 12%, transparent); pointer-events: none; }
+.mg-picker thead [data-col].is-picked::after { border-top-width: 2px; border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.mg-picker tbody tr:last-child [data-col].is-picked::after { border-bottom-width: 2px; border-radius: 0 0 var(--radius-md) var(--radius-md); }
+.mg-picker thead [data-col] { padding-top: var(--space-2); }
+.mg-picker tbody tr:last-child [data-col] { padding-bottom: var(--space-2); }
+.mg-picker thead [data-col]:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+/* The entry settings (ui-list 335): three ways in, so wider columns than the
+   Status table's; the cards' words and switches across the card, its name
+   over them centred */
+.mg-entry-table thead th { width: 3.9rem; padding-inline: 0.2rem; font-size: 0.75rem; line-height: 1.2; vertical-align: bottom; }
+.mg-entry-set .mg-breaks-head:empty { display: none; }
+:is(.tdc-card, .cc) .mg-entry-set .mg-break.mg-break-wide { justify-items: stretch; font-weight: 400; text-align: left; }
+.mg-entry-set .mg-break-wide > .mg-break-num-name { justify-self: center; font-weight: 600; }
+.mg-entry-set .mg-break-wide > .mg-roles { margin-top: 0; }
+.mg-entry-set .mg-set-said, .mg-entry-set .mg-roles-key { margin: 0; }
+.mg-entry-set .mg-set-switch .field { margin: 0; }
+.mg-entry-set .mg-set-switch .field-beside label { color: var(--text-primary); font-weight: 600; }
+.mg-entry-set .mg-set-fee-card { justify-items: center; }
+.mg-entry-set .mg-set-fee-card input { box-sizing: border-box; width: 6rem; justify-self: center; text-align: center; }
+.mg-entry-set .mg-set-fee-card .mg-set-said { text-align: center; }
 .mg-status-auto, .mg-status-cancel { margin-bottom: 0; }
 .mg-status-cancel { margin-top: var(--space-3); }
 .mg-status-now { margin: var(--space-1) 0 0; }
