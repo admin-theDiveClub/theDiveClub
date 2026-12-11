@@ -7,6 +7,11 @@
 //                                         Pay, which the pop-up does not offer; UV, 11 Dec)
 //   TDCPay.resume(topUp)                  an online request already made: where it stands, and
 //                                         Try again (the same request) while it waits
+//   TDCPay.pay(topUp, { venueName, done }) a request the database made to pay for something (Pay
+//                                         in one step, Stage 2: the shop's Pay R…, an entry, a
+//                                         buy-in), paid online now; done() once the card closes
+// A request for something carries topUp.for (tdc_top_up_json): what it pays, and once landed
+// whether it paid it ('paid') or its credits stayed on the balance ('kept', with the words why).
 // The payment card (UV, 10 Dec, Q13): PayFast's Onsite pop-up opens over our page, inside a card
 // that cannot be closed until the pop-up reports back, paid or closed. Where the pop-up cannot
 // start (no uuid from PayFast, its engine not loading, a page not on https), PayFast's own page
@@ -40,6 +45,7 @@ const TDCPay = (() => {
 	let engineSrc = null;   // the engine.js loaded, sandbox's or live's
 	let engineLoad = null;
 	let ownPage = false;    // this payment goes to PayFast's own page, never the pop-up (Apple Pay)
+	let onDone = null;      // pay(): told once the card closes, so the page reads again
 	const OWN_PAGE_KEY = 'tdc-pay-own-page';   // the request sent there, so Try again after it goes there too
 
 	function el(tag, cls, text) {
@@ -53,6 +59,11 @@ const TDCPay = (() => {
 		return 'R' + (cents % 100 ? r.toFixed(2) : String(r));
 	}
 	function credits(n) { return n + (n === 1 ? ' credit' : ' credits'); }
+	// What a request pays for, in a line (topUp.for)
+	function forName(f) {
+		if (f.kind === 'order') return 'Order ' + f.name;
+		return f.name + (f.kind === 'buy_in' ? ' · 2nd buy-in' : ' · entry');
+	}
 
 	// ─── The card, built once ───
 	function build() {
@@ -90,6 +101,7 @@ const TDCPay = (() => {
 		done.addEventListener('click', shut);
 		again.addEventListener('click', tryAgain);
 		fresh.addEventListener('click', () => {
+			if (topUp && topUp.for) { shut(); return; }   // for something: its own page starts a new one
 			const venueId = topUp && topUp.venue_id;
 			shut();
 			if (typeof TDCCredits !== 'undefined') TDCCredits.open({ venueId });
@@ -121,17 +133,27 @@ const TDCPay = (() => {
 		const t = topUp;
 		const locked = next === 'starting' || next === 'paying' || next === 'leaving';
 		dlg.classList.toggle('is-locked', locked);
+		const f = t && t.for;
+		const paidIt = next === 'paid' && f && f.result === 'paid';
 		if (t) {
-			els.title.textContent = next === 'paid' ? 'Credits added' : 'Pay ' + rand(t.pay_cents);
+			els.title.textContent = next !== 'paid' ? 'Pay ' + rand(t.pay_cents)
+				: paidIt ? (f.kind === 'order' ? 'Order placed' : 'Paid') : 'Credits added';
 			const row = el('div', 'cc-line pay-total');
 			row.append(el('span', null, credits(t.credits) + (venueName ? ' · ' + venueName : '')), el('span', null, rand(t.pay_cents)));
-			els.lines.replaceChildren(row);
+			const rows = [row];
+			if (f) {
+				// What the credits pay for, above what is paid online
+				const what = el('div', 'cc-line');
+				what.append(el('span', null, forName(f)), el('span', null, credits(f.fee)));
+				rows.unshift(what);
+			}
+			els.lines.replaceChildren(...rows);
 		}
 		els.lines.hidden = !t;
 		const pill = {
 			paying: ['With PayFast', 'is-waiting'],
 			checking: ['Paid · waiting for PayFast to confirm', 'is-waiting'],
-			paid: [t ? 'Paid · ' + credits(t.credits) + ' added' : 'Paid', 'is-paid'],
+			paid: [paidIt ? 'Paid' : t ? 'Paid · ' + credits(t.credits) + ' added' : 'Paid', 'is-paid'],
 			'not-paid': ['Not paid', 'is-over'],
 			expired: ['Expired · start a new one', 'is-over'],
 		}[next];
@@ -142,15 +164,17 @@ const TDCPay = (() => {
 		}
 		els.said.textContent = {
 			paying: 'Finish in PayFast\'s window.',
-			checking: 'Your credits land the moment PayFast confirms. You can close this: they still land.',
+			checking: f ? 'It is paid the moment PayFast confirms. You can close this: it still lands.'
+				: 'Your credits land the moment PayFast confirms. You can close this: they still land.',
+			paid: f && f.words ? f.words : '',
 			'not-paid': 'Nothing was taken.',
-			expired: 'Nothing was taken. Start a new one to pay.',
+			expired: f ? 'Nothing was taken.' : 'Nothing was taken. Start a new one to pay.',
 		}[next] || '';
 		els.said.hidden = !els.said.textContent;
 		els.wait.hidden = !(next === 'starting' || next === 'leaving' || next === 'checking');
 		els.again.hidden = !(next === 'not-paid' || next === 'failed') || !canRetry();
 		els.again.textContent = t ? 'Try again · ' + rand(t.pay_cents) : 'Try again';
-		els.fresh.hidden = next !== 'expired';
+		els.fresh.hidden = next !== 'expired' || !!f;
 		els.done.hidden = locked;
 		els.done.textContent = next === 'paid' ? 'Done' : 'Close';
 		els.note.textContent = 'Card or Instant EFT, through PayFast.' + (mode === 'sandbox' ? ' PayFast\'s test system: no money moves.' : '');
@@ -186,6 +210,9 @@ const TDCPay = (() => {
 		if (dlg && dlg.classList.contains('is-locked')) return;
 		stopWaiting();
 		if (dlg) TDC.cardClose(dlg);
+		const d = onDone;
+		onDone = null;
+		if (d) d(topUp);
 	}
 
 	// ─── Starting: the payments function makes (or gives back) the request and PayFast's pop-up ───
@@ -355,6 +382,7 @@ const TDCPay = (() => {
 		venueName = name || '';
 		mode = null;
 		ownPage = !!page;
+		onDone = null;
 		lastNew = { venue_id: venueId, credits: n, back: here() };
 		openCard();
 		return begin(lastNew);
@@ -375,6 +403,26 @@ const TDCPay = (() => {
 		else if (t.state === 'expired') show('expired');
 		else if (returned === 'paid') checking();
 		else show('not-paid');
+	}
+
+	// A request the database made to pay for something (tdc_place_order's top_up, tdc_start_online_payment):
+	// started as Try again starts one, through the payments function with its id
+	function pay(t, { venueName: name = '', done = null } = {}) {
+		if (!t || !t.id) {
+			TDC.error(AREA, 'no payment to start.', t);
+			return;
+		}
+		topUp = t;
+		venueName = name;
+		mode = null;
+		ownPage = false;
+		lastNew = null;
+		openCard();
+		stopWaiting();
+		onDone = done;
+		if (t.state === 'paid') { show('paid'); return; }
+		if (t.state === 'expired') { show('expired'); return; }
+		return begin({ top_up_id: t.id, back: here() });
 	}
 
 	function offer(venueId) {
@@ -426,5 +474,5 @@ const TDCPay = (() => {
 		resume(data, { returned: returnedAs, venue });
 	}
 
-	return { offer, start, resume };
+	return { offer, start, resume, pay };
 })();

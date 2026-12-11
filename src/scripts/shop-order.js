@@ -14,6 +14,11 @@
 // tdc_my_order return (migration 20261124152509). Fires tdc:orders-changed after a cancel, and
 // tdc:credits-changed when that gave credits back.
 // Styles: credits-card.css (.cc, the card) and shop-order.css.
+// Waiting for payment (Pay in one step, Stage 2; migration 20261211120700): an order made by the
+// shop's Pay R… waits until its online payment lands, then is placed. Meanwhile the card says
+// Waiting for payment, with Try again (TDCPay.pay on the order's top_up) and Cancel order; no QR,
+// since staff don't see it yet. Past 24 hours (state 'expired') it reads as cancelled.
+// TDCOrder.reopen(id): the order read again and shown (after the payment card closes).
 
 const TDCOrder = (() => {
 	const AREA = 'Orders';
@@ -66,41 +71,68 @@ const TDCOrder = (() => {
 		const state = el('div', 'cc-state so-state');
 		const lines = el('div', 'cc-lines so-lines');
 		const collect = el('p', 'so-collect');
+		const pay = el('button', 'btn btn-primary', 'Try again');
+		pay.type = 'button';
 		const cancel = el('button', 'btn btn-secondary', 'Cancel order');
 		cancel.type = 'button';
 		const done = el('button', 'btn btn-primary', 'Done');
 		done.type = 'button';
 		const status = el('div', 'status');
-		dlg.append(head, top, steps, state, lines, collect, cancel, done, status);
+		dlg.append(head, top, steps, state, lines, collect, pay, cancel, done, status);
 		document.body.appendChild(dlg);
-		els = { label, said, qr, steps, state, lines, collect, cancel, done, status };
+		els = { label, said, qr, steps, state, lines, collect, pay, cancel, done, status };
 
 		close.addEventListener('click', shut);
 		done.addEventListener('click', shut);
 		dlg.addEventListener('close', stopPoll);
 		dlg.addEventListener('click', (e) => { if (e.target === dlg) shut(); });
 		cancel.addEventListener('click', cancelOrder);
+		pay.addEventListener('click', payAgain);
+	}
+
+	// Waiting for payment: the same online request again, on the payment card; this card after it
+	function payAgain() {
+		if (!order || !order.top_up) return;
+		const o = order;
+		shut();
+		TDCPay.pay(o.top_up, { venueName: o.venue_name, done: () => reopen(o.id) });
+	}
+
+	async function reopen(id) {
+		try {
+			const { data, error } = await supabaseClient.rpc('tdc_my_order', { p_order_id: id });
+			if (error) { TDC.showSupabaseError(AREA, error); return; }
+			window.dispatchEvent(new CustomEvent('tdc:orders-changed'));
+			if (data && data.status !== 'waiting') TDC.flushEmails();   // placed: its Order placed email
+			open(data);
+		} catch (err) {
+			TDC.error(AREA, 'could not read your order again.', err);
+		}
 	}
 
 	function draw(o) {
-		const live = o.status !== 'cancelled' && o.status !== 'collected';
+		const waiting = o.status === 'waiting' && o.state !== 'expired';
+		const over = o.status === 'cancelled' || o.state === 'expired';
+		const live = !over && o.status !== 'collected' && !waiting;
 		els.label.textContent = o.label;
-		els.label.classList.toggle('is-over', !live);
+		els.label.classList.toggle('is-over', !live && !waiting);
 		els.qr.setAttribute('aria-label', `QR code for order ${o.label}`);
 		els.said.hidden = !live;
 		els.qr.hidden = !live;
 
 		// The steps, lit up to where it is; a cancelled order says so instead.
 		const at = STEPS.findIndex(([k]) => k === o.status);
-		els.steps.hidden = o.status === 'cancelled';
+		els.steps.hidden = over || waiting;
 		els.steps.replaceChildren(...STEPS.map(([, words], i) => {
 			const li = el('li', i <= at ? 'is-done' : null, words);
 			if (i === at) li.setAttribute('aria-current', 'step');
 			return li;
 		}));
-		els.state.hidden = o.status !== 'cancelled';
-		els.state.className = 'cc-state so-state is-over';
-		els.state.textContent = 'Cancelled' + (o.pay_with === 'credits' ? ` · ${credits(o.total_credits)} back` : '');
+		els.state.hidden = !over && !waiting;
+		els.state.className = 'cc-state so-state ' + (waiting ? 'is-waiting' : 'is-over');
+		els.state.textContent = waiting ? 'Waiting for payment'
+			: o.state === 'expired' ? 'Not paid · cancelled'
+			: 'Cancelled' + (o.pay_with === 'credits' && o.paid_at ? ` · ${credits(o.total_credits)} back` : '');
 
 		const row = (cls, a, b) => {
 			const r = el('div', 'cc-line' + (cls ? ' ' + cls : ''));
@@ -108,7 +140,9 @@ const TDCOrder = (() => {
 			return r;
 		};
 		const rows = o.lines.map((l) => row('', l.qty > 1 ? `${l.name} × ${l.qty}` : l.name, String(l.qty * l.price_credits)));
-		const paid = o.pay_with === 'credits'
+		const paid = o.status === 'waiting' || (o.status === 'cancelled' && o.pay_with === 'credits' && !o.paid_at)
+			? row('is-total so-club', 'Not paid yet', credits(o.total_credits))
+			: o.pay_with === 'credits'
 			? row('is-total so-paid', 'Paid · credits', credits(o.total_credits))
 			: row('is-total so-club', 'Pay at the club', `${rand(o.pay_cents)} · ${credits(o.total_credits)}`);
 		rows.push(paid);
@@ -116,15 +150,23 @@ const TDCOrder = (() => {
 
 		const bar = o.lines.some((l) => l.collect === 'bar');
 		const words = [];
+		if (waiting) words.push('Placed once it is paid.');
 		if (live && bar) words.push('Café: made when you arrive.');
 		if (live && o.collect_by) words.push(`Merch: collect by ${day(o.collect_by)}.`);
 		if (readyEmail && (o.status === 'placed' || o.status === 'preparing')) words.push('We\'ll email you when it\'s ready.');
 		// The venue with its picture (UV, 24 Nov; TDC.venueMark)
 		els.collect.replaceChildren(TDC.venueMark({ picture_path: o.venue_picture_path }),
-			(live ? `${o.venue_name} · ` : `${o.venue_name} · ${day(o.placed_at)}`) + words.join(' '));
-		els.cancel.hidden = !o.can_cancel;
+			(live || waiting ? `${o.venue_name} · ` : `${o.venue_name} · ${day(o.placed_at)}`) + words.join(' '));
+		els.cancel.hidden = !o.can_cancel || o.state === 'expired';
+		els.pay.hidden = !(waiting && o.top_up);
+		if (waiting && o.top_up) els.pay.textContent = 'Try again · ' + rand(o.top_up.pay_cents);
+		// One green button: Try again while it waits, Done otherwise
+		els.done.classList.toggle('btn-primary', !(waiting && o.top_up));
+		els.done.classList.toggle('btn-secondary', !!(waiting && o.top_up));
 
-		if (live) {
+		if (waiting) {
+			startPoll();
+		} else if (live) {
 			drawQr(o);
 			startPoll();
 		} else {
@@ -148,7 +190,8 @@ const TDCOrder = (() => {
 	}
 
 	async function cancelOrder() {
-		if (!order || !confirm(`Cancel order ${order.label}?` + (order.pay_with === 'credits' ? `\n\nYour ${credits(order.total_credits)} come back at once.` : ''))) return;
+		if (!order || !confirm(`Cancel order ${order.label}?` + (order.status === 'waiting' ? '\n\nNothing was taken.'
+			: order.pay_with === 'credits' ? `\n\nYour ${credits(order.total_credits)} come back at once.` : ''))) return;
 		els.cancel.disabled = true;
 		TDC.status(els.status, '', '');
 		try {
@@ -162,7 +205,7 @@ const TDCOrder = (() => {
 			draw(data);
 			TDC.flushEmails();
 			window.dispatchEvent(new CustomEvent('tdc:orders-changed'));
-			if (data.pay_with === 'credits') window.dispatchEvent(new CustomEvent('tdc:credits-changed'));
+			if (data.pay_with === 'credits' && data.paid_at) window.dispatchEvent(new CustomEvent('tdc:credits-changed'));
 		} catch (err) {
 			TDC.error(AREA, 'could not cancel that order.', err, els.status);
 		} finally {
@@ -233,5 +276,5 @@ const TDCOrder = (() => {
 		if (dlg && dlg.open) dlg.close();
 	}
 
-	return { open, close: shut };
+	return { open, reopen, close: shut };
 })();

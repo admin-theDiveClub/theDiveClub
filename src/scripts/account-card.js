@@ -481,7 +481,8 @@ const TDCAccount = (() => {
 	}
 
 	// ─── Credits and orders ───
-	const ORDER_STATUS = { placed: 'Placed', preparing: 'Preparing', ready: 'Ready', collected: 'Collected', cancelled: 'Cancelled' };
+	// waiting: the shop's Pay R…, until its payment lands; expired (its state): not paid in 24 hours
+	const ORDER_STATUS = { waiting: 'Waiting for payment', expired: 'Not paid', placed: 'Placed', preparing: 'Preparing', ready: 'Ready', collected: 'Collected', cancelled: 'Cancelled' };
 	// Every active venue that sells credits (tbl_venues.sells_credits; UV, 17 Nov)
 	async function sellers() {
 		const { data, error } = await supabaseClient.from('tbl_venues').select('id, name, picture_path').eq('active', true).eq('sells_credits', true).order('name');
@@ -577,7 +578,7 @@ const TDCAccount = (() => {
 					const words = node('span');
 					words.append(o.label + ' · ' + credits(o.total_credits) + ' · ' + when);
 					if (venues.length > 1) words.append(' · ', named(v));
-					mine.append(TDCParts.openRow(words, ORDER_STATUS[o.status] || 'TDC (Error)', async (b) => {
+					mine.append(TDCParts.openRow(words, ORDER_STATUS[o.state] || ORDER_STATUS[o.status] || 'TDC (Error)', async (b) => {
 						try { await TDC.busy(b, orderCard(), status()); }
 						catch (e) { TDC.error(AREA, 'the order card could not be loaded. Check the connection and try again.', e, status()); return; }
 						TDCOrder.open(o);

@@ -844,6 +844,8 @@ TDCLoader.hold((async () => {
 
 	// ─── Checkout: how to pay, where to collect, Place order ───
 	let balance = null;     // tdc_my_credit_balance, read when the cart opens
+	let online = null;      // TDCPay.offer: whether the club takes payments online, and its minimum
+	                        // (Pay in one step, Stage 2: short of credits, Pay R… tops up what is short)
 	let payWith = null;     // 'credits' or 'club'
 	let placeKey = null;    // one per attempt: a retry after a lost answer can't place twice
 	let placing = false;
@@ -853,7 +855,8 @@ TDCLoader.hold((async () => {
 		const t = cart ? cart.total_credits : 0;
 		const known = balance != null;
 		const enough = known && balance >= t;
-		if (!payWith && known) payWith = enough ? 'credits' : 'club';
+		// Short: Credits first where Pay R… can top up the difference, else At the club
+		if (!payWith && known) payWith = enough || (online && online.online) ? 'credits' : 'club';
 
 		cartEls.pay.hidden = !live.length;
 		cartEls.wayCredits.querySelector('small').textContent = known ? `${balance} credits` : '';
@@ -863,11 +866,20 @@ TDCLoader.hold((async () => {
 		cartEls.wayClub.setAttribute('aria-pressed', String(payWith === 'club'));
 
 		const short = payWith === 'credits' && known && !enough;
-		cartEls.payNote.classList.toggle('is-short', short);
+		// Short, and the club takes payments online: Pay R… tops up what is short and places the
+		// order paid, in one step (docs/design/payments.md §8). R5 at least on a live account; the
+		// rest stays as credits (UV, 11 Dec). The database works it out again (tdc_place_order).
+		const topUp = short && online && online.online && shop.cents_per_credit ? topUpFor(t - balance) : null;
+		cartEls.payNote.classList.toggle('is-short', short && !topUp);
 		cartEls.payNote.textContent = payWith === 'club'
 			? `Pay ${rand(t) || t + ' credits'} at the bar when you collect.`
-			: !known ? '' : enough ? `Leaves ${balance - t} credits.` : `You need ${t - balance} more credits.`;
-		cartEls.addCredits.hidden = !short;
+			: !known ? '' : enough ? `Leaves ${balance - t} credits.`
+			: topUp ? (balance > 0 ? `${balance} from your credits.` : '') + (topUp.credits > t - balance ? ` The other ${topUp.credits - (t - balance)} stay as credits.` : '')
+			: `You need ${t - balance} more credits.`;
+		cartEls.payNote.hidden = !cartEls.payNote.textContent;
+		cartEls.addCredits.hidden = !short || !!topUp;
+		cartEls.go.textContent = topUp ? 'Pay ' + topUp.rand : 'Place order';
+		cartEls.go.dataset.online = topUp ? 'yes' : '';
 
 		const bar = live.some((p) => p.collect === 'bar');
 		const merch = live.some((p) => p.collect === 'collect');
@@ -880,16 +892,29 @@ TDCLoader.hold((async () => {
 		cartEls.collect.replaceChildren(venue, make('div', 'shop-price', words.join(' ')));
 
 		cartEls.go.hidden = !live.length;
-		cartEls.go.disabled = placing || !payWith || short;
+		cartEls.go.disabled = placing || !payWith || (short && !topUp);
+	}
+
+	// What is short, as a top-up: R5 at least on a live account (private.tdc_top_up_for_short)
+	function topUpFor(shortBy) {
+		const cpc = shop.cents_per_credit;
+		const n = shortBy * cpc < online.minimum_cents ? Math.ceil(online.minimum_cents / cpc) : shortBy;
+		const cents = n * cpc;
+		return { credits: n, rand: 'R' + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100)) };
 	}
 
 	async function loadBalance() {
-		const { data, error } = await TDC.busy(cartEls.pay, supabaseClient.rpc('tdc_my_credit_balance', { p_venue_id: shop.venue_id }), cartEls.status);
-		if (error) {
-			TDC.showSupabaseError(AREA, error, cartEls.status);
+		const [got, offered] = await TDC.busy(cartEls.pay, Promise.all([
+			supabaseClient.rpc('tdc_my_credit_balance', { p_venue_id: shop.venue_id }),
+			TDCPay.offer(shop.venue_id),
+		]), cartEls.status);
+		if (offered.error) { online = null; TDC.showSupabaseError(AREA, offered.error, cartEls.status); }
+		else online = offered.data;
+		if (got.error) {
+			TDC.showSupabaseError(AREA, got.error, cartEls.status);
 			return;
 		}
-		balance = data;
+		balance = got.data;
 		if (cartOpen()) drawPay();
 	}
 
@@ -924,9 +949,10 @@ TDCLoader.hold((async () => {
 		cartEls.go.disabled = true;
 		TDC.status(cartEls.status, '', '');
 		if (!placeKey) placeKey = crypto.randomUUID();
+		const way = payWith === 'credits' && cartEls.go.dataset.online === 'yes' ? 'online' : payWith;
 		try {
 			const { data, error } = await TDC.busy(cartEls.go, supabaseClient.rpc('tdc_place_order', {
-				p_venue_id: shop.venue_id, p_pay_with: payWith, p_expected_total: cart.total_credits, p_idempotency_key: placeKey
+				p_venue_id: shop.venue_id, p_pay_with: way, p_expected_total: cart.total_credits, p_idempotency_key: placeKey
 			}), cartEls.status);
 			if (error) {
 				// The database answered: nothing was placed, so the next attempt is a new one.
@@ -938,6 +964,14 @@ TDCLoader.hold((async () => {
 			placeKey = null;
 			payWith = null;
 			TDC.cardClose(cartDlg);
+			if (data.status === 'waiting' && data.top_up) {
+				// Pay R…: the order waits for its payment; the payment card opens on its top-up, and
+				// the order card after it, placed or still waiting (Try again there)
+				window.dispatchEvent(new CustomEvent('tdc:orders-changed'));
+				await rereadCart();
+				TDCPay.pay(data.top_up, { venueName: data.venue_name, done: () => TDCOrder.reopen(data.id) });
+				return;
+			}
 			TDCOrder.open(data);
 			TDC.flushEmails();
 			if (data.pay_with === 'credits') window.dispatchEvent(new CustomEvent('tdc:credits-changed'));
@@ -956,6 +990,7 @@ TDCLoader.hold((async () => {
 		if (!cartDlg) buildCart();
 		TDC.status(cartEls.status, '', '');
 		balance = null;
+		online = null;
 		payWith = null;
 		drawCart();
 		TDC.cardOpen(cartDlg);
