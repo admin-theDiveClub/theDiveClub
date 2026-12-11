@@ -958,6 +958,7 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 ## 2026-12-11 — A soccer icon
 
 *Decided by UV:* a fifth moving sport icon, soccer: real field markings, goals that cast shadows, three players in cream (the site's white) and a grey keeper with a green ball. The players pass and shoot; the attack turns round after each restart. A keeper in each goal (first one only, then UV: "There should be a goal keeper at each end"), each saving about half the shots he reaches and knocking the ball back out. A goal, or the ball off the field, goes as a potted ball does and comes back on the centre spot.
-*Decided by UV, after:* the goals 3 m deep, their shadows the slanted goal shape (crossbar height at the goal line, the net sloping to the ground at the back), not a box.
+*Decided by UV, after:* the goals deeper, their shadows the slanted goal shape, four-sided from the side (crossbar height at the goal line, the net sloping back to a lower frame), not a box or a triangle; each end's goal and markings bigger; the corner arcs shown.
+*Claude's, in that:* each end at 1.4 times real size (the penalty area then 56 of the field's 68 m wide); the back frame 1 m at real size; the corner arcs 3 m (1 m is about 3px).
 *Claude's:* soccer sits before racing, which stays last (3 Dec); the outline and goals in the primary colour like the other icons' edges, the outline casting nothing; play at twice real speed; a banner's details between the penalty areas.
 *So:* `scripts/sport-icons.js` (`soccer`, `soccerScene`, "Shadows"); ui-list 302.

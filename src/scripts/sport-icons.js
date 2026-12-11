@@ -60,7 +60,9 @@
 //               the left straight; beside that straight, in the infield, the pit
 //               lane (UV, 11 Dec): the pit wall, and the inner edge painted there
 //   soccer      a 105 x 68 m field (UV, 11 Dec): its outline and the goals (7.32
-//               m wide, a net 3 m deep behind each goal line) in the primary
+//               m wide, a net 3 m deep behind each goal line; each end, the goal
+//               and its markings, 1.4 times its size: SOC_END; the corner arcs
+//               3 m, SOC_CORNER) in the primary
 //               colour, the goals standing up; the markings grey: the halfway
 //               line, the centre circle (9.15 m) and spot, each penalty area
 //               (16.5 x 40.32 m) and goal area (5.5 x 18.32 m), penalty spot (11 m)
@@ -109,10 +111,17 @@ const TDCSportIcons = (() => {
 	// The pit lane (UV, 11 Dec): its width, two thirds of the track's, and how far
 	// along the start straight its way in and its way out curve
 	const PIT_W = 2.2, PIT_IN = 4;
-	// The soccer field's half-width and half-length, half a goal's width, the
-	// net's depth behind the goal line (3 m, UV 11 Dec: "a bit deeper"; 2 m at
-	// first) and the crossbar's height, in metres
-	const SOC_W = 34, SOC_L = 52.5, SOC_GOAL = 3.66, SOC_DEPTH = 3, SOC_BAR = 2.44;
+	// The soccer field's half-width and half-length, in metres. Each end, the goal
+	// and its markings, drawn SOC_END times its real size (UV, 11 Dec: "let the
+	// goal and markings on either end of the field be bigger"): half a goal's
+	// width, the net's depth behind the goal line (3 m, UV 11 Dec: "a bit
+	// deeper"; 2 m at first) and the crossbar's height, at that size
+	const SOC_W = 34, SOC_L = 52.5, SOC_END = 1.4;
+	// SOC_BACK: the net's frame at the back, lower than the crossbar, so the goal
+	// seen from the side has four sides (UV, 11 Dec: "a 4 sided shape, not a
+	// triangle")
+	const SOC_GOAL = 3.66 * SOC_END, SOC_DEPTH = 3 * SOC_END, SOC_BAR = 2.44 * SOC_END, SOC_BACK = 1 * SOC_END;
+	const SOC_CORNER = 3;   // the corner arcs' radius, drawn to be seen
 	const COURT_W = 5, COURT_L = 10;
 
 	// inner: the half-sizes (across, along) of the space inside each, unstretched:
@@ -124,7 +133,7 @@ const TDCSportIcons = (() => {
 		snooker: { label: 'Snooker', draw: snooker, inner: [HX, HZ] },
 		padel: { label: 'Padel', draw: padel, inner: [COURT_W, COURT_L] },
 		// soccer's details between the penalty areas
-		soccer: { label: 'Soccer', draw: soccer, inner: [SOC_W, SOC_L - 16.5] },
+		soccer: { label: 'Soccer', draw: soccer, inner: [SOC_W, SOC_L - 16.5 * SOC_END] },
 		// racing's infield less the pit lane's width, on both sides so the details stay centred
 		racing: { label: 'Racing', draw: racing, inner: [OVAL_R - OVAL_W - PIT_W, OVAL_L], round: OVAL_R - OVAL_W - PIT_W },   // last (UV, 3 Dec)
 	};
@@ -215,28 +224,31 @@ const TDCSportIcons = (() => {
 	// penalty areas and goals out with the goal lines, the centre circle in the
 	// middle
 	function soccer(e, f) {
-		const L = SOC_L + e / 2, W = SOC_W + f / 2, G = SOC_GOAL, D = SOC_DEPTH;
+		const L = SOC_L + e / 2, W = SOC_W + f / 2, G = SOC_GOAL, D = SOC_DEPTH, k = SOC_END;
 		const arc = (cx, cy, r, from, to, k) => { const pts = []; for (let i = 0; i <= k; i++) { const a = from + (to - from) * i / k; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return pts; };
 		const marks = [{ pts: [[-W, 0], [W, 0]] }, { pts: arc(0, 0, 9.15, 0, 2 * Math.PI, 48), closed: true }];
 		const th = Math.asin(5.5 / 9.15);   // where the penalty arc leaves the area
 		[-1, 1].forEach((s) => {
 			const y = s * L, i = -s;   // i: into the field
-			marks.push({ pts: [[-20.16, y], [-20.16, y + i * 16.5], [20.16, y + i * 16.5], [20.16, y]] });
-			marks.push({ pts: [[-9.16, y], [-9.16, y + i * 5.5], [9.16, y + i * 5.5], [9.16, y]] });
-			marks.push({ pts: i > 0 ? arc(0, y + i * 11, 9.15, th, Math.PI - th, 16) : arc(0, y + i * 11, 9.15, Math.PI + th, 2 * Math.PI - th, 16) });
+			// The penalty area, the goal area and the penalty arc, at SOC_END
+			marks.push({ pts: [[-20.16 * k, y], [-20.16 * k, y + i * 16.5 * k], [20.16 * k, y + i * 16.5 * k], [20.16 * k, y]] });
+			marks.push({ pts: [[-9.16 * k, y], [-9.16 * k, y + i * 5.5 * k], [9.16 * k, y + i * 5.5 * k], [9.16 * k, y]] });
+			marks.push({ pts: i > 0 ? arc(0, y + i * 11 * k, 9.15 * k, th, Math.PI - th, 16) : arc(0, y + i * 11 * k, 9.15 * k, Math.PI + th, 2 * Math.PI - th, 16) });
+			// The corner arcs, SOC_CORNER across rather than a real 1 m, which was too
+			// small to see (UV, 11 Dec: "Add the corner markings to the field")
 			[-1, 1].forEach((sx) => {
 				const ax = sx > 0 ? Math.PI : 0, ay = i > 0 ? Math.PI / 2 : -Math.PI / 2;
 				let d = ay - ax;
 				if (d > Math.PI) d -= 2 * Math.PI;
 				if (d < -Math.PI) d += 2 * Math.PI;
-				marks.push({ pts: arc(sx * W, y, 1, ax, ax + d, 6) });
+				marks.push({ pts: arc(sx * W, y, SOC_CORNER, ax, ax + d, 8) });
 			});
 		});
 		return {
 			edge: [{ pts: [[-W, -L], [W, -L], [W, L], [-W, L]], closed: true }]
 				.concat([-1, 1].map((s) => ({ pts: [[-G, s * L], [-G, s * (L + D)], [G, s * (L + D)], [G, s * L]] }))),
 			marks,
-			dots: [[0, 0], [0, -(L - 11)], [0, L - 11]],
+			dots: [[0, 0], [0, -(L - 11 * k)], [0, L - 11 * k]],
 		};
 	}
 	// The court stretched: the glass keeps its 4 m at each end, the cage between
@@ -1340,8 +1352,8 @@ const TDCSportIcons = (() => {
 	     feet; the ball apart from itself, further off the higher it is (UV: "move
 	     away from the ball as the ball rises")
 	   - Soccer: the goals, each shaped as a goal, the crossbar's height at the
-	     goal line sloping to the ground at the back of the net (UV, 11 Dec:
-	     "shadows for goals", "the slanted goal shape"); the players and keepers as padel's, the ball as a
+	     goal line sloping to the net's lower frame at the back (UV, 11 Dec:
+	     "shadows for goals", "the slanted goal shape", "4 sided"); the players and keepers as padel's, the ball as a
 	     table's
 	   - Racing: both edges of the track, each a fence (UV, 11 Dec: "like the
 	     nascar fence"), but for the inner edge beside the pit lane, painted there;
@@ -1465,13 +1477,14 @@ const TDCSportIcons = (() => {
 		if (key === 'soccer') {
 			// Each goal as a goal is shaped (UV, 11 Dec: "the slanted goal shape rather
 			// than just a box"): the posts and crossbar standing at the goal line, the
-			// net sloping from the crossbar down to the ground at the back. A wedge, so
-			// its shadow is the outline round its feet and its top edge moved along the
-			// shadow. Not stopped at the icon's edge, as the track's are not (UV, 11 Dec)
-			const L = SOC_L + e / 2, G = SOC_GOAL, D = SOC_DEPTH, h = SOC_BAR * CAST.metre;
+			// net sloping from the crossbar down to its frame at the back, SOC_BACK high
+			// ("a 4 sided shape, not a triangle"). Its shadow is the outline round its
+			// feet and its two top edges moved along the shadow. Not stopped at the
+			// icon's edge, as the track's are not (UV, 11 Dec)
+			const L = SOC_L + e / 2, G = SOC_GOAL, D = SOC_DEPTH, h = SOC_BAR * CAST.metre, hb = SOC_BACK * CAST.metre;
 			const d = [-1, 1].map((s) => {
 				const front = [[-G, s * L], [G, s * L]], back = [[-G, s * (L + D)], [G, s * (L + D)]];
-				return pathData({ pts: hull(front.concat(back, front.map((p) => off(p, h)))), closed: true });
+				return pathData({ pts: hull(front.concat(back, front.map((p) => off(p, h)), back.map((p) => off(p, hb)))), closed: true });
 			}).join('');
 			return { d, rule: 'nonzero', clip: 'M-1000 -1000H1000V1000H-1000Z' };
 		}
