@@ -1233,8 +1233,13 @@ const TDCSportIcons = (() => {
 		const sideOf = (end) => (SIDES[0].att === end ? 0 : 1);   // the side attacking an end
 		// tx, ty: where he is running to, picked again when runT is up; cut: the line
 		// across the field a dribbler is cutting to, picked again when cutT is up;
-		// tried: his one tackle on this run with the ball; beatT: standing, beaten
-		const players = [0, 1].flatMap((side) => [-1, 1].map((k, slot) => ({ side, slot, x: k * 10, y: -SIDES[side].att * 8, tx: k * 10, ty: 0, runT: 0, cut: 0, cutT: 0, tried: false, beatT: 0, el: dotEl(svgEl, SIDES[side].cls) })));
+		// tried: his one tackle on this run with the ball; beatT: standing, beaten;
+		// pace: his own top speed, a share of RUN and DRIBBLE (UV, 11 Dec: "some
+		// individual variation in speed when they are running"); effort: how hard he
+		// makes his run off the ball, picked with it. Each side one quicker and one
+		// slower, so neither is the faster side (UV, 11 Dec: "equal chances both ways")
+		const paces = () => (Math.random() < 0.5 ? [rand(0.85, 0.97), rand(0.98, 1.1)] : [rand(0.98, 1.1), rand(0.85, 0.97)]);
+		const players = [0, 1].flatMap((side) => { const pc = paces(); return [-1, 1].map((k, slot) => ({ side, slot, x: k * 10, y: -SIDES[side].att * 8, tx: k * 10, ty: 0, runT: 0, cut: 0, cutT: 0, tried: false, beatT: 0, pace: pc[slot], effort: 1, moved: -1, el: dotEl(svgEl, SIDES[side].cls) })); });
 		const mates = (side) => players.filter((p) => p.side === side);
 		// s: his goal's end, -1 the top, 1 the bottom
 		const keepers = [0, 1].map((side) => ({ side, s: -SIDES[side].att, x: 0, y: -SIDES[side].att * (SOC_L - 1.5), el: dotEl(svgEl, SIDES[side].cls) }));
@@ -1245,10 +1250,13 @@ const TDCSportIcons = (() => {
 		// ball be cream")
 		const ball = { x: 0, y: 0, h: 0, vx: 0, vy: 0, vh: 0, state: 'play', t: 0, goal: false, tried: [], held: null, heldT: 0, dead: true, next: 0, el: dotEl(svgEl, 'si-cream') };
 		// poss: the side with the ball, or the last to play it; dir: the end it attacks
-		let poss = 0, dir = 1, owner = null, hold = 0, receiver = null, kicker = null, kickT = 0, t = 0;
+		let poss = 0, dir = 1, owner = null, hold = 0, receiver = null, kicker = null, kickT = 0, t = 0, steps = 0;
 		const setPoss = (side) => { poss = side; dir = SIDES[side].att; };
+		// At his own pace (a keeper has none: as given), and a player once a step: the
+		// ball changing sides mid-step could have him move again in his new part
 		function moveTo(p, x, y, speed, dt) {
-			const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), m = speed * dt;
+			if (p.moved !== undefined) { if (p.moved === steps) return; p.moved = steps; }
+			const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), m = speed * (p.pace || 1) * dt;
 			if (d <= m) { p.x = x; p.y = y; } else { p.x += dx / d * m; p.y += dy / d * m; }
 		}
 		function kick(tx, ty, v, vh) {
@@ -1277,7 +1285,7 @@ const TDCSportIcons = (() => {
 				const y = box ? dir * (L - rand(6, 16)) : clampIn(ball.y + dir * rand(-4, 30), L - 5);
 				if (i === 9 || (Math.hypot(other.tx - x, other.ty - y) > 12 && Math.hypot(other.x - x, other.y - y) > 8)) { p.tx = x; p.ty = y; break; }
 			}
-			p.runT = rand(1, 3);
+			p.runT = rand(1, 3); p.effort = rand(0.8, 1);   // a jog to a sprint
 		}
 		// A defender goal-side of a man (or a point), MARK off him toward the goal
 		// his side keeps (gy)
@@ -1306,7 +1314,7 @@ const TDCSportIcons = (() => {
 				L = nL; W = nW;
 			},
 			step(dt) {
-				dt *= PACE; t += dt;
+				dt *= PACE; t += dt; steps++;
 				if (ball.state === 'fall' && (ball.t += dt) >= FALL) { ball.state = 'gone'; ball.t = 0; }
 				else if (ball.state === 'gone' && (ball.t += dt) >= GONE) restart();
 				players.forEach((p) => { p.beatT -= dt; });
@@ -1485,7 +1493,7 @@ const TDCSportIcons = (() => {
 				// The side with the ball: the one off it on his run, sprinting
 				mates(poss).filter((p) => p !== owner && !chasers.includes(p) && p.beatT <= 0).forEach((p) => {
 					if ((p.runT -= dt) <= 0) newRun(p);
-					moveTo(p, p.tx, p.ty, RUN, dt);
+					moveTo(p, p.tx, p.ty, RUN * p.effort, dt);
 				});
 			},
 			draw() {

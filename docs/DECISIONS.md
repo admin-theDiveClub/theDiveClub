@@ -1006,3 +1006,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* two players on each side of the padel icon, a green pair and a yellow pair.
 *Claude's:* each keeps to his side of his half (left or right); a shot goes to either of the other pair, landing on his side, and his partner covers the other side at the same depth; the hitter then gets ready on his own side. The shots themselves are as before.
 *So:* `scripts/sport-icons.js` (`padelScene`); ui-list 314.
+
+## 2026-12-11 — Soccer: each player his own speed
+
+*Decided by UV:* the soccer players vary in speed when running.
+*Claude's:* each player's top speed a share of the sprint, 0.85 to 1.1 (about 8 to 10.5 m/s), his dribble with it; each side one quicker (0.98 to 1.1) and one slower (0.85 to 0.97), so neither side is the faster, as UV asked for equal chances both ways; a run off the ball at 80 to 100% of his top, picked with each run; chasing, pressing and marking at his top. Keepers unchanged. With it, a player moves once a step: a turnover mid-step had let one move twice, for one frame at double speed.
+*So:* `scripts/sport-icons.js` (`soccerScene`); ui-list 315.
