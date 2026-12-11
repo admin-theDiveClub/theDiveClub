@@ -156,9 +156,13 @@ export function pageWords(text: string): string {
 //   4. PayFast confirms it: the same string without the passphrase POSTed to /eng/query/validate
 //      answers VALID.
 
-// PayFast's addresses: as its docs list them, and 13.245.74.88, which its docs do not list but which
-// sent The Dive Club's first live notice (11 Dec, cf-connecting-ip; signature and amount right)
-export const NOTICE_RANGES = ['197.97.145.144/28', '41.74.179.192/27', '102.216.36.0/28', '102.216.36.128/28', '144.126.193.139/32', '13.245.74.88/32'];
+// PayFast's addresses: the ranges its developer docs list; the 21 it added on moving to AWS in 2025
+// (support.payfast.help, "Whitelisting IP addresses": 3.163.232.237 to 3.163.252.237, the third number
+// counting up); and 13.245.74.88, which no PayFast page lists but which sent The Dive Club's first live
+// notice (11 Dec, cf-connecting-ip; signature and amount right). The WooCommerce PayFast plugin accepts
+// the same set, which PayFast confirmed to it on a support ticket (its pull request 471, Oct 2026).
+export const NOTICE_RANGES = ['197.97.145.144/28', '41.74.179.192/27', '102.216.36.0/28', '102.216.36.128/28', '144.126.193.139/32',
+	...Array.from({ length: 21 }, (_, i) => '3.163.' + (232 + i) + '.237/32'), '13.245.74.88/32'];
 
 // The notice's fields in the order they came. URLSearchParams decodes as PHP's $_POST does (+ as a
 // space), so re-encoding gives back what PayFast signed.
