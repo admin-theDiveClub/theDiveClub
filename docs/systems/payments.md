@@ -186,7 +186,7 @@ The card then shows "Passed · …" and Live can be chosen, with the account as 
 
 ### The late check and Land (step 3; the same migration, test `169`)
 
-**PayFast's own record of what was paid catches money whose notice never landed it** (a notice that failed a check, or never came). What it finds is flagged and the site owner is pushed; **it lands only when the site owner presses Land** (UV, 10 Dec).
+**PayFast's own record of what was paid catches money whose notice never landed it** (a notice that failed a check, or never came). What it finds is flagged and the site owner is pushed; **it lands only when the site owner presses Land** (UV, 10 Dec). **On live, PayFast's history answers 403** (`docs/STATUS.md` PM5), so for now a missed payment is shown on the Payments card and pushed, but cannot be landed.
 
 **What sets it off** (UV, 11 Dec): a page load of anyone signed in, as the pushes and receipt emails are (`TDC.flushPushes` calls `flushPaymentHistory`, `tdc.js`). The database never calls out. The page asks `tdc_payment_history_due()`; only when it is above 0 does it ask `POST /payments/history`, telling it nothing. Console only, never the page.
 

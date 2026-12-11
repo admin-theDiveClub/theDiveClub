@@ -1053,3 +1053,12 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* the racing a bit slower when the banner is expanded.
 *Claude's:* a lap took the same 4.5 s however long the track was stretched, so the dots raced far quicker round a banner; now a longer lap takes longer, by the square root of how much longer it is (a lap 2.3 times as long: 7.1 s, the dots 1.5 times as quick along it rather than 2.3).
 *So:* `scripts/sport-icons.js` (`racingScene`); ui-list 324.
+
+## 2026-12-11 — Payments: Live without the late check; the shop's coming-soon line deleted
+
+*Decided by UV:* The Dive Club's account goes Live without the late check, while PayFast's live history answers 403 (STATUS PM5) and the email to PayFast is on hold. The shop's line "Online payment is coming soon. Pay at the club for now." is deleted from the page in the same step as Live.
+*Why:* the normal route is proved on production: UV's R10 from his personal account (staff, account in Testing) landed by PayFast's notice at 11:12, every check passed (PayFast 348171539).
+*Accepted with it:* a payment whose notice fails or never comes shows on the venue's Payments card and pushes the site owner, but cannot be landed until PM5 is fixed; its credits are never added by hand (Land would add them again).
+*Rejected:* waiting for PM5 before Live; hiding the shop's line by a rule whenever the club's account is Live.
+*Replaces:* UV's rule earlier on 11 Dec, fix PM5 before Live.
+*So:* `src/shop/index.html`, `shop.css`; `docs/systems/payments.md`, "The late check and Land"; `docs/STATUS.md` P4, PM5.

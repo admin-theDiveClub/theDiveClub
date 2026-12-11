@@ -5,16 +5,6 @@
    Add credits card's look (credits-card.css's .cc). The foot (policies, company block) keeps
    league.css's policy look (.lr-*). Tokens --shop-* in variables.css. */
 
-/* Under way, so yellow (docs/ui.md, "State colours"): online payment not open yet. */
-.tdc-card .shop-pay-note {
-	margin: 0 0 var(--space-5);
-	padding: var(--space-3) var(--space-4);
-	border-radius: var(--radius-lg);
-	box-shadow: var(--nm-sunken-small);
-	line-height: 1.5;
-}
-.shop-pay-note strong { color: var(--color-warning); }
-
 /* ─── The category cards (UV, 25 Nov): raised, the picture on top, the name under it.
    Two across on a phone, three from 40rem; an odd count makes the first one full width,
    the leading card. ─── */
