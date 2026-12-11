@@ -8,6 +8,7 @@ PayFast must reach the site over https: its pop-up loads only on an https page, 
 
 - `winget install Cloudflare.cloudflared`
 - Your own PayFast **sandbox** account's details (sandbox.payfast.co.za: Merchant ID, Merchant key, and the passphrase you set under Settings → Developer settings). The shared test merchant on PayFast's documentation does not accept a passphrase, so it cannot prove the signature.
+- **The sandbox is a separate login with its own details.** Your live account's merchant ID, key and passphrase (www.payfast.co.za) are not the sandbox's: on the local card the sandbox answers "Invalid merchant ID", or "Generated signature does not match" when only the passphrase is wrong. PayFast's sandbox calls the passphrase the **salt passphrase**. On the card, a saved passphrase changes only after a tap on **Change** (11 Dec: the live details were typed first and cost a session).
 
 ## Each session
 
