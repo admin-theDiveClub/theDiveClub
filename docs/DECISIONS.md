@@ -988,3 +988,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* in every sport icon, grey is for the markings only; what was a grey dot (racing's third car, soccer's keepers and defender) is yellow. This takes back "Put the grey back" for racing's dot (earlier today).
 *Claude's:* a new `--color-yellow`, the dark theme's warning yellow (#ffae00) in both themes but deeper on the cream (#d99400), since the light theme's warning colour is a dark red; padel's mesh cage, a line of the drawing, left grey.
 *So:* `stylesheets/variables.css`, `stylesheets/sport-icons.css` (`.si-yellow`), `scripts/sport-icons.js`; ui-list 311.
+
+## 2026-12-11 — Soccer: two sides
+
+*Decided by UV:* the soccer icon is two sides, green and yellow, each a keeper and two players, keepers in their side's colour, each side attacking one end only, with equal chances both ways; the ball cream. This replaces the cream attackers and the lone defender who never got the ball (earlier today).
+*Claude's:* the side with the ball attacks; of the other, the one nearer the ball closes it down for one tackle a run (three in ten won; the loser stands a second), the other marks the runner 3 m goal-side; a won tackle, a quick ball intercepted (half the time) or a loose ball reached first is that side's; a goal is kicked off by the side that conceded, a ball out over a goal line is a corner for the side attacking that end, any other out the other side's kick-off; green attacks the bottom goal.
+*So:* `scripts/sport-icons.js` (`soccerScene`); ui-list 312.
