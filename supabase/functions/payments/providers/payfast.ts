@@ -156,8 +156,9 @@ export function pageWords(text: string): string {
 //   4. PayFast confirms it: the same string without the passphrase POSTed to /eng/query/validate
 //      answers VALID.
 
-// PayFast's addresses, as its docs list them
-export const NOTICE_RANGES = ['197.97.145.144/28', '41.74.179.192/27', '102.216.36.0/28', '102.216.36.128/28', '144.126.193.139/32'];
+// PayFast's addresses: as its docs list them, and 13.245.74.88, which its docs do not list but which
+// sent The Dive Club's first live notice (11 Dec, cf-connecting-ip; signature and amount right)
+export const NOTICE_RANGES = ['197.97.145.144/28', '41.74.179.192/27', '102.216.36.0/28', '102.216.36.128/28', '144.126.193.139/32', '13.245.74.88/32'];
 
 // The notice's fields in the order they came. URLSearchParams decodes as PHP's $_POST does (+ as a
 // space), so re-encoding gives back what PayFast signed.
