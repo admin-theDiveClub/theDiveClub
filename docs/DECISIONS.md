@@ -1046,3 +1046,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* the corner flags shown only by their shadows.
 *Claude's:* a pole 3.5 m high (taller than real, so it reads, as the ends are bigger) with a flag 1.6 m by 1.1 m near its top, its shadow a strip a little over a pixel wide; the flag out across the shadow on the side away from the field (along the goal line it lay along the pole and was lost on the Manage page's turned icons).
 *So:* `scripts/sport-icons.js` ("Shadows", `fixedShadow`); ui-list 323.
+
+## 2026-12-11 — Racing slower on a banner
+
+*Decided by UV:* the racing a bit slower when the banner is expanded.
+*Claude's:* a lap took the same 4.5 s however long the track was stretched, so the dots raced far quicker round a banner; now a longer lap takes longer, by the square root of how much longer it is (a lap 2.3 times as long: 7.1 s, the dots 1.5 times as quick along it rather than 2.3).
+*So:* `scripts/sport-icons.js` (`racingScene`); ui-list 324.

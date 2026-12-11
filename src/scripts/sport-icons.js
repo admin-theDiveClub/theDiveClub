@@ -1052,7 +1052,7 @@ const TDCSportIcons = (() => {
 	function racingScene(svgEl) {
 		const R = OVAL_R, W = OVAL_W;
 		// Half a straight, longer when stretched, and half the straight across each
-		// end, there when it is wider (racing()); a lap still takes as long
+		// end, there when it is wider (racing()); a longer lap takes longer (LAP0)
 		let L = OVAL_L, a = 0;
 		// A point a fraction p of a lap round a lane of radius r, from the start line
 		// on the left straight, anticlockwise: down the left, round the bottom, up the
@@ -1081,6 +1081,10 @@ const TDCSportIcons = (() => {
 			return [-a - r, -L + s];
 		}
 		const lap = () => 4 * L + 4 * q + 4 * a;   // a lap of the middle lane, in the track's units
+		// The icon's lap. A longer one (a banner, stretched) takes longer, by the square
+		// root of how much longer it is (UV, 11 Dec: "racing needs to be a bit slower
+		// when expanded"; it took as long, so the dots raced round it far quicker)
+		const LAP0 = lap();
 		// Three dots as the other moving icons, green, grey and cream, on the racing
 		// line (the middle of the track), each at its own pace, so they string out
 		// round the track (UV, 11 Dec: "the races should be allowed to stretch out
@@ -1171,8 +1175,9 @@ const TDCSportIcons = (() => {
 					c.v *= 1 + (LIMIT - 1) * u;
 					if (c.pit.wait > 0 && y >= c.pit.box) { c.v = 0; c.pit.wait -= dt; }
 				});
+				const slower = Math.sqrt(LAP0 / len);
 				cars.forEach((c) => {
-					c.p += c.v * dt;
+					c.p += c.v * slower * dt;
 					if (c.pit) return;
 					const m = SIDE * dt;
 					c.r = Math.abs(c.to - c.r) <= m ? c.to : c.r + Math.sign(c.to - c.r) * m;
