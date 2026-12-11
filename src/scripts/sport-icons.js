@@ -1396,14 +1396,20 @@ const TDCSportIcons = (() => {
 				} else if (owner) {
 					const p = owner;
 					if ((p.cutT -= dt) <= 0) { p.cut = rand(-W + 6, W - 6) * (dir * p.y > L - 30 ? 0.4 : 1); p.cutT = rand(0.6, 1.4); }
-					if (!ball.cross) moveTo(p, clampIn(p.cut + Math.sin(t * 1.3 + p.slot) * 3, W - 4), gy - dir * 8, DRIBBLE, dt);   // a corner taker stays on it
+					// Space in front (no defender within 10 m ahead of him): he attacks it,
+					// straighter at the goal, and keeps going until one closes or he is in
+					// range (UV, 11 Dec: "when player has ball and space is opened in front,
+					// they should attack")
+					const range = Math.hypot(p.x, gy - p.y);
+					const space = !ball.cross && !p.press && range > SHOOT && mates(1 - p.side).every((d) => dir * (d.y - p.y) < -2 || dist(d, p) > 10);
+					if (!ball.cross) moveTo(p, clampIn(p.cut * (space ? 0.5 : 1) + Math.sin(t * 1.3 + p.slot) * 3, W - 4), gy - dir * 8, DRIBBLE, dt);   // a corner taker stays on it
 					ball.x = p.x; ball.y = p.y + dir * 0.9; ball.h = 0; ball.vh = 0;
+					if (space) hold = Math.max(hold, 0.2);
 					// Both defenders closing in and his teammate free: the ball to him at once
 					// (UV, 11 Dec: "two defenders approaching, pass to open player")
 					const mate = players.find((o) => o.side === p.side && o !== p);
 					if (!ball.cross && !p.press && mates(1 - p.side).every((d) => dist(d, p) < 9) && mates(1 - p.side).every((d) => dist(d, mate) > 6)) { p.press = true; hold = 0; }
 					if ((hold -= dt) <= 0) {
-						const range = Math.hypot(p.x, gy - p.y);
 						// Aimed between the posts, off by up to 6 m, so a fair few go wide
 						// (UV, 11 Dec: "Let them also miss")
 						const aim = (err) => rand(-SOC_GOAL + 0.6, SOC_GOAL - 0.6) + (rand(-1, 1) + rand(-1, 1)) * err;
