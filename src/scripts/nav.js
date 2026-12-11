@@ -241,13 +241,14 @@
 			add.prepend(plusIcon());
 			btn.append(value, add);
 			btn.setAttribute('aria-label', `${balErr ? 'Your' : n} credits${venues.length > 1 ? ' at ' + v.name : ''}: add credits`);
+			btn.dataset.venue = v.id;   // so redraw() sees a different venue as a change, and never keeps a stale tap
 			btn.addEventListener('click', () => {
 				setAccount(false);
 				TDCCredits.open({ venueId: v.id });
 			});
 			return btn;
 		});
-		accountCredits.replaceChildren(...rows);
+		redraw(accountCredits, rows);
 		accountCredits.hidden = false;
 	}
 	function plusIcon() {
@@ -453,14 +454,26 @@
 		].filter(Boolean);
 		// What you're in comes first, the people after it (UV, 16 Nov).
 		if (sections.length) {
-			accountList.replaceChildren(...sections, ...peopleSections);
+			redraw(accountList, [...sections, ...peopleSections]);
 			return;
 		}
 		const box = menuEl('section', 'nav-account-section');
 		box.append(
 			menuRow('/match/?new=1', '', 'Start a match', []),
 			menuRow('/competitions/', '', 'Find a league or tournament', []));
-		accountList.replaceChildren(menuEl('p', 'nav-account-empty', 'You are not in anything right now.'), box, ...peopleSections);
+		redraw(accountList, [menuEl('p', 'nav-account-empty', 'You are not in anything right now.'), box, ...peopleSections]);
+	}
+
+	// The menu's rows are drawn again only when something in them changed (UV, 11 Dec:
+	// "some links/buttons in the user profile menu don't respond"). Every opening reads
+	// them afresh and it shows last time's rows meanwhile, so a finger already on a row
+	// when the read came back had that row replaced by its copy under it, and a phone
+	// drops a tap whose element went between finger down and up.
+	function redraw(el, nodes) {
+		const next = document.createElement('div');
+		next.append(...nodes);
+		if (next.innerHTML === el.innerHTML) return;
+		el.replaceChildren(...next.childNodes);
 	}
 
 	async function loadActive() {
