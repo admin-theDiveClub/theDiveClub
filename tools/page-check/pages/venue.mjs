@@ -245,6 +245,15 @@ const owner = () => [
 		if (!page.querySelectorAll('.mg-choice-row')[1].querySelector('[data-choice=live]').disabled) return 'Live can be chosen after a refused Check';
 		page.querySelector('.pay-check').scrollIntoView({ block: 'center' }); await sleep(300);
 		return /Not checked yet/.test(page.querySelector('.pay-check').textContent) ? null : 'the Check row changed';`, { shot: true }),
+	// The notices (step 3): as many as the database gives, each its time and outcome, then its words
+	step('Notices: each one the database gives', `
+		const { data, error } = await supabaseClient.rpc('tdc_payment_accounts', { p_venue_id: new URLSearchParams(location.search).get('v') });
+		if (error) return error.message;
+		const want = data.accounts[0].notices.length, items = card().querySelectorAll('.pay-notice');
+		if (items.length !== want) return items.length + ' notices on the card, ' + want + ' in the database';
+		if (want && !items[0].querySelector('.pay-notice-head strong').textContent) return 'a notice without its outcome';
+		if (want) items[items.length - 1].scrollIntoView({ block: 'end' }); await sleep(300);
+		return null;`, { shot: true }),
 	step('Back: the list, Add an account', `
 		card().querySelector('.mg-card-back').click(); await sleep(500);
 		if (title() !== 'Payments') return 'Back went to ' + title();

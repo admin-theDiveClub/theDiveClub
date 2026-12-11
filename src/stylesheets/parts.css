@@ -2448,3 +2448,10 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 .pay-secret-line > span { color: var(--color-primary); }
 .pay-secret-line > span.is-unchecked { color: var(--text-muted); }
 .cc .pay-secret-line > .btn { flex: none; width: auto; }
+/* A notice that told the site owner something (step 3): its time and outcome, then its words */
+.pay-notice { padding: var(--space-2) 0; border-top: 1px solid var(--border-color); }
+.pay-notice:last-child { border-bottom: 1px solid var(--border-color); }
+.pay-notice > p { margin: 0; }
+.pay-notice > .pay-notice-head { color: var(--text-muted); font-size: 0.85rem; }
+.pay-notice > .pay-notice-head > strong { color: var(--color-warning); font-weight: 600; }
+.pay-notice > p.hint { margin-top: var(--space-1); font-size: 0.9rem; color: var(--text-primary); }

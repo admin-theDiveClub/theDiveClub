@@ -4,7 +4,8 @@
 // (TDCParts.openRow), each saying its state, and Add an account; an account's own screen holds
 // its name, merchant ID and key, the passphrase, Sandbox or Live, whether it is the default, and
 // its state, and Check with PayFast (step 3: the payments function tries the saved merchant ID and
-// passphrase on PayFast's API; passed, Live can be chosen). Kept on the card's Save (definitions keep on Save; in-place-editing.md §1), then
+// passphrase on PayFast's API; passed, Live can be chosen), and the notices that told the site
+// owner something (the last 30 days). Kept on the card's Save (definitions keep on Save; in-place-editing.md §1), then
 // the page reads itself again.
 //
 // Opened from a venue's page (UV, 10 Dec: the venue page, linked later from an event's entries
@@ -34,6 +35,8 @@ const TDCPayments = (() => {
 		live: 'Card and Instant EFT are offered to everybody.',
 		paused: 'Card and Instant EFT are hidden everywhere at this venue.'
 	};
+	// A notice's outcome in a word or two (docs/systems/payments.md, "PayFast's notice")
+	const NOTICE = { failed: 'Failed', error: 'Not checked', paid_twice: 'Paid twice', unknown: 'Unknown payment', missed: 'Missed' };
 	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 	// The local copy (supabaseClient.js): only there is PayFast's test system offered
 	const onLocalCopy = () => typeof TDC_LOCAL_DB !== 'undefined' && TDC_LOCAL_DB === true;
@@ -168,6 +171,20 @@ const TDCPayments = (() => {
 					}
 				})(), status);
 			});
+		}
+
+		// The notices that told the site owner something (step 3): the last 30 days, newest first,
+		// a missed payment still to land first. Each its time, what happened and the database's words.
+		if (a && a.notices && a.notices.length) {
+			page.append(TDCParts.heading('Notices'));
+			for (const n of a.notices) {
+				const item = node('div', 'pay-notice');
+				const when = new Date(n.received_at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+				const head = node('p', 'pay-notice-head');
+				head.append(node('span', null, when + ' · '), node('strong', null, NOTICE[n.outcome] || n.outcome));
+				item.append(head, node('p', 'hint', n.words));
+				page.append(item);
+			}
 		}
 
 		const write = TDCCard.writer(AREA, o.after);

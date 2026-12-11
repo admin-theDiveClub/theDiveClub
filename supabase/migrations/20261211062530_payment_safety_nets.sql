@@ -40,3 +40,62 @@ $$;
 
 revoke execute on function public.tdc_payment_mark_checked(uuid, timestamptz) from public, anon, authenticated;
 grant execute on function public.tdc_payment_mark_checked(uuid, timestamptz) to service_role;
+
+-- ─── 2. The notices on the card ───
+-- The account as the card sees it (patched from 20261210122346_payment_connections): now with its
+-- notices, every notice that told the site owner something, newest first (UV, 11 Dec: the last 30
+-- days; a missed payment that can be landed until it is). A notice with no account (its reference
+-- is no request of ours) shows on the account whose merchant ID it names. The JSON goes only to
+-- whoever may manage the venue's payments, as the account itself does.
+--   { id, received_at, outcome, words, provider_payment_id, amount_cents, landed }
+--   landed: a missed payment's PayFast payment has landed since (by Land, or by its notice)
+CREATE OR REPLACE FUNCTION private.tdc_payment_account_json(p_row public.tbl_payment_connections)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+	select jsonb_build_object(
+		'id',               p_row.id,
+		'venue_id',         p_row.venue_id,
+		'name',             p_row.name,
+		'provider',         p_row.provider,
+		'mode',             p_row.mode,
+		'state',            p_row.state,
+		'merchant_id',      p_row.merchant_id,
+		'merchant_key',     p_row.merchant_key,
+		'passphrase_saved', p_row.passphrase_secret_id is not null,
+		'is_default',       p_row.is_default,
+		'checked_at',       p_row.checked_at,
+		'updated_at',       p_row.updated_at,
+		-- Payments step 3 (20261211062530)
+		'notices',          coalesce((
+			select jsonb_agg(jsonb_build_object(
+				'id',                  n.id,
+				'received_at',         n.received_at,
+				'outcome',             n.outcome,
+				'words',               n.outcome_words,
+				'provider_payment_id', n.provider_payment_id,
+				'amount_cents',        n.amount_gross_cents,
+				'landed',              n.landed
+			) order by n.waiting desc, n.received_at desc)
+			from (
+				select e.*, l.landed,
+					e.outcome = 'missed' and e.top_up_id is not null and not l.landed as waiting
+				from public.tbl_payment_events e
+				cross join lateral (select exists (
+					select 1 from public.tbl_payment_events x
+					where x.provider = e.provider and x.provider_payment_id = e.provider_payment_id and x.outcome = 'landed'
+				) as landed) l
+				where (e.connection_id = p_row.id
+						or (e.connection_id is null and p_row.merchant_id is not null and e.fields->>'merchant_id' = p_row.merchant_id))
+					and (e.outcome in ('failed', 'error', 'paid_twice', 'missed')
+						or (e.outcome = 'unknown' and e.checks->>'source' = 'true'))
+					and (e.received_at > now() - interval '30 days'
+						or (e.outcome = 'missed' and e.top_up_id is not null and not l.landed))
+				order by waiting desc, e.received_at desc
+				limit 20
+			) n
+		), '[]'::jsonb)
+	);
+$function$;
