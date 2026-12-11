@@ -1027,7 +1027,8 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 
 *Decided by UV:* after a goal the players go back to a kick-off position with a quick move, not at their running speed, so it reads as the reset.
 *Claude's:* players and keepers glide there, easing in, there before the ball is back (about half a second on screen); after a ball out or for a corner they still run; the kick-off taker chosen once when the ball goes out, so the two never swap on the way.
-*So:* `scripts/sport-icons.js` (`soccerScene`); ui-list 320.
+*Decided by UV, then:* the glide half as fast. *Claude's:* after a goal the ball stays away a little longer (0.78 s on screen, other restarts 0.47 s), so everyone still arrives first.
+*So:* `scripts/sport-icons.js` (`soccerScene`); ui-list 320, 325.
 
 ## 2026-12-11 — Soccer: the ball at the feet, angled runs, bursts
 

@@ -1293,8 +1293,10 @@ const TDCSportIcons = (() => {
 		// After a goal, back to the kick-off at once, a quick glide rather than a run,
 		// so it reads as the reset (UV, 11 Dec: "after a goal, let players return to a
 		// kick-off position (quick move rather than player speed to indicate reset)"):
-		// RESET of the way left each second of play, there before the ball is back
-		const RESET = 8;
+		// RESET of the way left each second of play (8, then UV: "too fast 0.5x
+		// current please"), there before the ball is back: after a goal it is gone
+		// AFTER_GOAL longer
+		const RESET = 4, AFTER_GOAL = 0.8;
 		function glide(p, x, y, dt) {
 			if (p.moved !== undefined) { if (p.moved === steps) return; p.moved = steps; }
 			const k = 1 - Math.exp(-RESET * dt);
@@ -1380,7 +1382,7 @@ const TDCSportIcons = (() => {
 				// players' pace (UV: "ball speed should be proportional to player speed")
 				dt *= PACE * Math.pow(Math.max(L / SOC_L, W / SOC_W), 0.25); t += dt; steps++;
 				if (ball.state === 'fall' && (ball.t += dt) >= FALL) { ball.state = 'gone'; ball.t = 0; }
-				else if (ball.state === 'gone' && (ball.t += dt) >= GONE) restart();
+				else if (ball.state === 'gone' && (ball.t += dt) >= GONE + (ball.goal ? AFTER_GOAL : 0)) restart();
 				players.forEach((p) => {
 					p.beatT -= dt;
 					if ((p.boostT = (p.boostT || 0) - dt) <= 0 && Math.random() < dt / BURST_EVERY) p.boostT = rand(1, 2);
