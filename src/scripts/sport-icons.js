@@ -55,8 +55,9 @@
 //               middle, pink halfway to the top cushion, black 324 mm from it
 //   racing      an oval track (UV, 3 Dec, in place of Spa): two straights joined
 //               by half circles, twice as long overall as it is wide, like the
-//               table and the court; its outer and inner edges, and the start line
-//               across the middle of the left straight
+//               table and the court; its outer and inner edges, each a fence
+//               standing up (UV, 11 Dec), and the start line across the middle of
+//               the left straight
 //   padel       a 20 x 10 m court. Its walls (UV, 3 Dec): the glass in the primary
 //               colour, the mesh cage grey. The glass is each back wall and the
 //               first 4 m of each side wall from it (a 2 m panel and the lower 2 m
@@ -102,15 +103,13 @@ const TDCSportIcons = (() => {
 
 	// inner: the half-sizes (across, along) of the space inside each, unstretched:
 	// the bed inside the cushions, the court inside its walls, the infield between
-	// the straights. A banner's details go there (Stretched, below). flat: nothing
-	// in it stands up, the track's edges being painted on the ground (Shadows, below).
-	// round: the inner space goes on past its ends in half circles of this radius
+	// the straights. A banner's details go there (Stretched, below). round: the inner space goes on past its ends in half circles of this radius
 	// (the infield inside the bends), which a page may reach into (measure)
 	const SPORTS = {
 		cue_sports: { label: 'Cue sports', draw: cueSports, inner: [HX, HZ] },
 		snooker: { label: 'Snooker', draw: snooker, inner: [HX, HZ] },
 		padel: { label: 'Padel', draw: padel, inner: [COURT_W, COURT_L] },
-		racing: { label: 'Racing', draw: racing, inner: [OVAL_R - OVAL_W, OVAL_L], round: OVAL_R - OVAL_W, flat: true },   // last (UV, 3 Dec)
+		racing: { label: 'Racing', draw: racing, inner: [OVAL_R - OVAL_W, OVAL_L], round: OVAL_R - OVAL_W },   // last (UV, 3 Dec)
 	};
 
 	// Each draw(e, f) returns its parts (x right, y down), each a list of lines
@@ -216,10 +215,9 @@ const TDCSportIcons = (() => {
 		const pad = 0.04 * Math.max(w, h), [ix, iy] = SPORTS[key].inner;
 		return (sizes[key] = { w, h, pad, S: Math.max(w, h) + 2 * pad, inA: w / 2 - ix + pad, inL: h / 2 - iy + pad });
 	}
-	// The drawing in two: what lies on the ground (the markings, the spots, and a
-	// flat drawing's edges too) and what stands up (a table's cushions, a court's
-	// glass and cage), so shadows can fall between them: over the markings, under
-	// the walls
+	// The drawing in two: what lies on the ground (the markings, the spots) and
+	// what stands up (a table's cushions, a court's glass and cage, the track's
+	// fences), so shadows can fall between them: over the markings, under the walls
 	function paths(key, e, f) {
 		const part = SPORTS[key].draw(e || 0, f || 0);
 		let floor = '', raised = '';
@@ -227,7 +225,7 @@ const TDCSportIcons = (() => {
 		(part.dots || []).forEach((p) => { floor += '<path class="si-dot" d="M' + n(p[0]) + ' ' + n(p[1]) + 'h0"/>'; });
 		(part.cage || []).forEach((l) => { raised += '<path class="si-cage" d="' + pathData(l) + '"/>'; });
 		(part.edge || []).forEach((l) => { raised += '<path class="si-edge" d="' + pathData(l) + '"/>'; });
-		return SPORTS[key].flat ? { floor: floor + raised, raised: '' } : { floor, raised };
+		return { floor, raised };
 	}
 
 	// Every drawing is centred on 0, 0: the box is a square round it, turned and
@@ -1112,7 +1110,12 @@ const TDCSportIcons = (() => {
 	     fading with it in a banner (si-cast-net). The players, 1.8 m, from their
 	     feet; the ball apart from itself, further off the higher it is (UV: "move
 	     away from the ball as the ball rises")
-	   - Racing: the dots only
+	   - Racing: both edges of the track, each a fence (UV, 11 Dec: "like the
+	     nascar fence"), and the dots. Like padel's walls, taller at the ends
+	     ("some variation around the two side ends"): the outer fence the back
+	     glass's height round each bend and for FENCE.run into each straight, the
+	     cage's along the straights; the inner wall half as tall, stepping the same
+	     way
 	   No shadow goes past the icon's edge: it may run into the margin round the
 	   drawing and stops there (UV, 3 Dec), a table's at the cloth's edge.
 	   One flat colour for every shadow (sport-icons.css, .si-shade), so where two
@@ -1125,6 +1128,11 @@ const TDCSportIcons = (() => {
 	// Padel, in metres: the glass, its lower step, the cage above the glass, the
 	// cage alone, the net, a player
 	const GLASS_M = 3, STEP_M = 2, OVER_M = 1, CAGE_M = 3, NET_M = 0.9, PLAYER_M = 1.8;
+	// Racing's fences, as shares of the page's shadow (the outer as tall as padel's
+	// back glass at the ends and its cage along the straights; the inner half
+	// that), and run, how far the ends' height goes on into each straight (the
+	// track's units, a padel side's 2 m panel)
+	const FENCE = { outEnd: (GLASS_M + OVER_M) * CAST.metre, outSide: CAGE_M * CAST.metre, inEnd: (GLASS_M + OVER_M) * CAST.metre / 2, inSide: CAGE_M * CAST.metre / 2, run: 2 };
 	let light = [0, 10], lightBy = null, uid = 0;
 	function readLight() {
 		const cs = getComputedStyle(document.documentElement);
@@ -1205,6 +1213,33 @@ const TDCSportIcons = (() => {
 			};
 			// The net's stops its edging short of the side walls, so none shows outside
 			return { d: walls.map(band).join(''), rule: 'nonzero', net: band([[-W + edge, 0], [W - edge, 0], NET_M]) };
+		}
+		if (key === 'racing') {
+			// Each fence as racing() draws its edge, piece by piece, each piece at its
+			// height (a share of the page's shadow): a straight up the side (x the same
+			// at both ends) at the ends' height for FENCE.run from each end and the
+			// side's between; the bends, and the piece across an end when stretched
+			// wider, at the ends'
+			const L = OVAL_L + e / 2, a = f / 2, pieces = [];
+			const fence = (r, end, side) => {
+				const pts = [];
+				const bend = (cx, cy, from) => { for (let i = 0; i <= 12; i++) { const t = from + Math.PI / 2 * i / 12; pts.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } };
+				bend(-a, -L, Math.PI); bend(a, -L, -Math.PI / 2); bend(a, L, 0); bend(-a, L, Math.PI / 2);
+				pts.forEach((p, i) => {
+					const q = pts[(i + 1) % pts.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+					if (len < 1e-6) return;
+					if (Math.abs(q[0] - p[0]) > 1e-6 || len <= 2 * FENCE.run) { pieces.push([p, q, end]); return; }
+					const k = FENCE.run / len, at = (u) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
+					pieces.push([p, at(k), end], [at(k), at(1 - k), side], [at(1 - k), q, end]);
+				});
+			};
+			fence(OVAL_R, FENCE.outEnd, FENCE.outSide);
+			fence(OVAL_R - OVAL_W, FENCE.inEnd, FENCE.inSide);
+			const band = ([p, q, h]) => {
+				const pts = [p, q, off(q, h), off(p, h)];
+				return pathData({ pts: area(pts) < 0 ? pts.reverse() : pts, closed: true });
+			};
+			return { d: pieces.map(band).join(''), rule: 'nonzero' };
 		}
 		return null;
 	}

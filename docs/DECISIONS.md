@@ -935,3 +935,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* the snooker icon has all six colours on their spots. A potted colour goes back on its own spot, and the next shot is at another colour, in no particular order. When a banner opens, its markings no longer blur (3 Dec's blur taken back); they still fade to 50%.
 *Claude's:* a potted colour whose spot is taken goes on a random free spot. The cue ball goes in the D just clear of the three colours on its line, or anywhere behind the line when the D has no room.
 *So:* `scripts/sport-icons.js` (`cueScene`), `scripts/sandbox-manage.js` (`marks`); ui-list 297, 298.
+
+## 2026-12-11 — The racing icon's track edges are fences
+
+*Decided by UV:* both edges of the racing track stand up and cast shadows, "like the nascar fence", varied round the two ends as padel's walls are. Until now the track was painted on the ground and only the dots cast shadows (3 Dec).
+*Claude's:* the outer fence as tall as padel's back glass (4 m) round each end and 2 track units into each straight, and as its cage (3 m) along the straights; the inner wall half that (`FENCE` in `sport-icons.js`).
+*So:* `scripts/sport-icons.js`, "Shadows"; ui-list 299.
