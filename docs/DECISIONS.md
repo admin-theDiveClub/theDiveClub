@@ -964,9 +964,18 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV, later still:* the penalty areas smaller, the small box kept; the corner arcs a little bigger.
 *Claude's, in the ends:* each end at 1.4 times real size, the penalty area then 1.2 ("the 11 yard box" read as the goal area with the 11 m spot and its arc, all kept at 1.4); the back frame 1 m at real size; the corner arcs 3 m (1 m is about 3px), then 4 m.
 *Claude's:* soccer sits before racing, which stays last (3 Dec); the outline and goals in the primary colour like the other icons' edges, the outline casting nothing; play at twice real speed; a banner's details between the penalty areas.
-*So:* `scripts/sport-icons.js` (`soccer`, `soccerScene`, "Shadows"); ui-list 302.
+*Decided by UV, last:* shots that miss, a ball out over the goal line being attacked coming back on a corner; long-range shots at random, with a lot of height; softer shots too. *Claude's:* aim off by up to 6 m (8 from range); the corner the nearer one, crossed high, its taker the nearest player, the other two in the box, the attack not turning round; out anywhere else, the centre spot as before; from up to 40 m a quarter of the time when not passing, 6 to 12 m/s up; a third of shots in range placed at 12 to 18 m/s against 22 to 28.
+*So:* `scripts/sport-icons.js` (`soccer`, `soccerScene`, "Shadows"); ui-list 302, 307.
 
 ## 2026-12-11 — A banner opening leaves its drawing's markings alone
 
 *Decided by UV:* when a sport's banner opens on the Manage sandbox, only its size changes; the markings are neither blurred nor greyed out. This takes back 3 Dec's blur and 50% fade (the blur already went earlier today).
 *So:* `scripts/sandbox-manage.js`, `stylesheets/parts.css`; ui-list 304.
+
+## 2026-12-11 — The credits history, brought forward
+
+*Decided by UV:* after his live R10 ("I should be seeing the payments that were successful too"), the player's credits history (`docs/design/payments.md` §10) is built now, ahead of Stage 3: every credit in and out on Account card › Credits and orders. A staff change shows its reason to the player ("+20 · Added by staff: *reason*").
+*Why:* a paid top-up dropped off the screen, which lists only requests still waiting; online payers will look for their payment there once the account is Live.
+*Rejected:* the paid top-ups alone, on the page with no migration; waiting for Stage 3.
+*Claude's, in the plan UV said go to:* plain rows (orders open from the Orders list below), 20 at a time with Older, the next 20 from the last row's id; only what landed, so a request never paid is not in it; the rows' words.
+*So:* `docs/systems/foundations.md`, "Buying credits"; migration `20261211092951_credit_history`; test `170`; ui-list 303.
