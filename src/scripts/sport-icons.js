@@ -1252,11 +1252,13 @@ const TDCSportIcons = (() => {
 		// poss: the side with the ball, or the last to play it; dir: the end it attacks
 		let poss = 0, dir = 1, owner = null, hold = 0, receiver = null, kicker = null, kickT = 0, t = 0, steps = 0;
 		const setPoss = (side) => { poss = side; dir = SIDES[side].att; };
-		// At his own pace (a keeper has none: as given), and a player once a step: the
-		// ball changing sides mid-step could have him move again in his new part
+		// At his own pace, quicker by however much the field has grown (UV, 11 Dec:
+		// "players speed should be increased as field size increases"), as padel's; a
+		// keeper as given, his area the same size. And a player once a step: the ball
+		// changing sides mid-step could have him move again in his new part
 		function moveTo(p, x, y, speed, dt) {
 			if (p.moved !== undefined) { if (p.moved === steps) return; p.moved = steps; }
-			const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), m = speed * (p.pace || 1) * dt;
+			const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), m = speed * (p.pace ? p.pace * Math.max(L / SOC_L, W / SOC_W) : 1) * dt;
 			if (d <= m) { p.x = x; p.y = y; } else { p.x += dx / d * m; p.y += dy / d * m; }
 		}
 		function kick(tx, ty, v, vh) {
