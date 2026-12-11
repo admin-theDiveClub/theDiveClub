@@ -488,6 +488,40 @@ const TDCAccount = (() => {
 		if (error) { TDC.error(AREA, 'could not load venues.', error, status()); return null; }
 		return data || [];
 	}
+	// The credits history (tdc_my_credit_history): a row a ledger entry, in words, its date in grey
+	const history = (venueId, before) => supabaseClient.rpc('tdc_my_credit_history', { p_venue_id: venueId, p_before: before || null });
+	const PAID = { payfast: 'Paid online', cash: 'Paid at the club, cash', card: 'Paid at the club, card' };
+	function historyWords(r) {
+		const n = r.amount > 0 ? '+' + r.amount : '−' + Math.abs(r.amount);
+		const label = r.order ? 'Order ' + r.order.label : '';
+		switch (r.kind) {
+			case 'top_up': return n + ' · ' + (PAID[r.top_up && r.top_up.method] || 'Paid') + (r.top_up ? ' · ' + r.top_up.code : '');
+			case 'code': return n + ' · Code redeemed';
+			case 'adjustment': return n + ' · ' + (r.amount > 0 ? 'Added by staff' : 'Taken off by staff') + (r.reason ? ': ' + r.reason : '');
+			case 'order': return n + ' · ' + label;
+			case 'order_refund': return n + ' · ' + label + ' refunded' + (r.reason ? ': ' + r.reason : '');
+			default:
+				TDC.error(AREA, 'a credits history entry of an unknown kind (' + r.kind + ').', null, status());
+				return n + ' · TDC (Error)';
+		}
+	}
+	function historyRows(v, data, venueName) {
+		const rows = (data.rows || []).map((r) => {
+			const words = node('span');
+			words.append(historyWords(r));
+			if (venueName) words.append(' · ', venueName.cloneNode(true));
+			return TDCParts.openRow(words, new Date(r.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }), null);
+		});
+		if (data.more && data.rows.length) {
+			const last = data.rows[data.rows.length - 1].id;
+			rows.push(TDCParts.openRow('Older', null, async (b) => {
+				const { data: next, error } = await TDC.busy(b, history(v.id, last), status());
+				if (error) { TDC.error(AREA, 'could not load your older credits history. Check the connection and try again.', error, status()); return; }
+				TDC.cardResize(TDCCard.dlg, () => b.replaceWith(...historyRows(v, next, venueName)));
+			}));
+		}
+		return rows;
+	}
 	async function creditsScreen() {
 		const page = node('div', 'mg-account'), box = node('div');
 		page.append(box);
@@ -495,10 +529,11 @@ const TDCAccount = (() => {
 			const venues = await sellers();
 			if (!venues) return false;
 			if (!venues.length) { const none = node('p', 'muted', 'No venues yet.'); if (first) box.replaceChildren(none); else fill(box, none); return true; }
-			// Every venue's balance, requests and orders asked at once (UV, 16 Nov)
-			const [balances, topUps, orders] = await Promise.all([
+			// Every venue's balance, requests, history and orders asked at once (UV, 16 Nov)
+			const [balances, topUps, histories, orders] = await Promise.all([
 				Promise.all(venues.map((v) => supabaseClient.rpc('tdc_my_credit_balance', { p_venue_id: v.id }))),
 				Promise.all(venues.map((v) => supabaseClient.rpc('tdc_my_top_ups', { p_venue_id: v.id }))),
+				Promise.all(venues.map((v) => history(v.id))),
 				Promise.all(venues.map((v) => supabaseClient.rpc('tdc_my_orders', { p_venue_id: v.id })))
 			]);
 			const parts = [], named = (v) => { const s = node('span', 'mg-account-venue'); s.append(TDC.venueMark(v), v.name); return s; };
@@ -523,6 +558,15 @@ const TDCAccount = (() => {
 				}
 			});
 			if (waiting.children.length) parts.push(TDCParts.heading('Waiting for payment'), waiting);
+			// History: every credit in and out, newest first, 20 at a time, Older for the next 20
+			// (docs/design/payments.md §10; UV, 11 Dec)
+			const past = node('div', 'mg-account-rows');
+			venues.forEach((v, i) => {
+				const { data, error } = histories[i];
+				if (error) { TDC.error(AREA, 'could not load your credits history at ' + v.name + '.', error, status()); return; }
+				past.append(...historyRows(v, data, venues.length > 1 ? named(v) : null));
+			});
+			parts.push(TDCParts.heading('History'), past.children.length ? past : node('p', 'muted', 'No credits yet.'));
 			// Orders: every open one and the last 10, newest first (tdc_my_orders)
 			const mine = node('div', 'mg-account-rows');
 			venues.forEach((v, i) => {

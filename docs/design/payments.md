@@ -226,7 +226,7 @@ A season's fee is paid like an entry: from credits, with Pay R… on the season'
 
 | Who | Where | What |
 |---|---|---|
-| **A player** | Account card › Credits and orders | Their balance at each venue, and every credit in and out with what it paid for ("−100 · Summer Singles entry") |
+| **A player** | Account card › Credits and orders | Their balance at each venue, and every credit in and out with what it paid for ("−100 · Summer Singles entry"). **The history built 11 Dec, ahead of Stage 3** (UV; `docs/systems/foundations.md`, "Buying credits"): Stage 2's new kinds of entry need only their words there |
 | **A director** | The event's Payments card (§6) | One event: its account and fee, who paid, how, the night's totals |
 | **A club's owner** | The venue's Payments card | The connection's state; a statement by month (received online, PayFast's fees, refunds, UV's fee, cash and card taken, credits sold and spent, **credits still held**, which is what the club owes in future play); the till's cash-ups; an export for the accountant |
 | **UV** (site owner) | The same, for every club | Each club's statement and fee; connections with failed notices |
