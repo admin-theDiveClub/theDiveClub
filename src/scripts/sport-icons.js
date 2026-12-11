@@ -11,11 +11,12 @@
 //                                 its box the drawing's own size rather than the
 //                                 icon's square, turn 90 lying down (the
 //                                 tournament page's tables, UV 5 Dec)
-//   TDCSportIcons.play(svgEl, statusEl, { shadows, awake })  sets a drawn icon moving
+//   TDCSportIcons.play(svgEl, statusEl, { shadows, awake, dots })  sets a drawn icon moving
 //                                 (below, "The moving icons"), casting shadows if
 //                                 asked (below, "Shadows"); awake: it does not
 //                                 sleep when the page is left untouched (a TV's
-//                                 table, pool-table.js); returns { stop }
+//                                 table, pool-table.js); dots: the pool table's
+//                                 balls as plain dots, as snooker's; returns { stop }
 //   TDCSportIcons.shape(svgEl, { turn, width, height, stretch, across })  lays
 //                                 a drawn icon out in a box (px) at its icon's
 //                                 scale, turned (degrees clockwise: 0 upright, 90
@@ -286,7 +287,10 @@ const TDCSportIcons = (() => {
 	   primary colour; cream is the text colour (UV: "cream instead of white"), as
 	   the hero's cue ball, so in the light theme it is the dark text on the cream.
 	   - Cue sports: the hero's table, played by the hero's rules and drawn as
-	     its balls are, at their real size (below, "The pool table")
+	     its balls are, at their real size (below, "The pool table"); or, where
+	     the page asks for dots (play's dots, the Manage sandbox: UV, 11 Dec, "all
+	     4 animations need to use the same ... styled like the snooker
+	     animation"), played as snooker is, without the colours' spots
 	   - Snooker: two green object balls and the cream cue ball,
 	     shot as on the hero: the cue ball aimed to pot a ball (the ghost-ball
 	     point, a pocket the ball can enter, nothing in the way), off the cushions,
@@ -302,7 +306,8 @@ const TDCSportIcons = (() => {
 	     past the player, or both; beside the cage it keeps a metre off the wall.
 	     The ball grows as it rises and shrinks as it falls (UV: "use dot sizes
 	     for 3d effect")
-	   - Racing: a green, a grey and a cream dot (three, as the others; UV) lapping
+	   - Racing: two green dots and a cream one (three, as the others; UV; one grey
+	     until UV, 11 Dec, asked for snooker's colours on every icon) lapping
 	     the oval anticlockwise in single file, one pulling out to pass the dot
 	     ahead and back in once clear (UV, 3 Dec), their speeds drifting so the
 	     order changes
@@ -941,7 +946,7 @@ const TDCSportIcons = (() => {
 			return [-a - r, -L + s];
 		}
 		const lap = () => 4 * L + 4 * q + 4 * a;   // a lap of the middle lane, in the track's units
-		// Single file (UV, 3 Dec), three dots as the other moving icons, green, grey
+		// Single file (UV, 3 Dec), three dots as the other moving icons, green, green
 		// and cream, nose to tail on the racing line (the middle of the track). One
 		// that is quicker and close behind another pulls out to the outside lane to
 		// pass, and comes back in once clear; stuck behind with the outside lane
@@ -955,7 +960,7 @@ const TDCSportIcons = (() => {
 		const SIDE = 2.6;                // how fast it moves across, a second
 		const TRAIN = 4;                 // further than this behind the dot ahead, it closes up
 		const REST = 5;                  // seconds after a pass before it tries another
-		const cars = [['si-ball', 17, 5.3], ['si-grey', 21, 6.1], ['si-cream', 19, 4.7]].map(([cls, p1, p2], i) =>
+		const cars = [['si-ball', 17, 5.3], ['si-ball', 21, 6.1], ['si-cream', 19, 4.7]].map(([cls, p1, p2], i) =>
 			({ p: -i * 0.035, r: LINE, to: LINE, v: 0, rest: 0, el: dotEl(svgEl, cls), p1, p2, f1: rand(0, 6.3), f2: rand(0, 6.3) }));
 		let t = 0;
 		const wants = (c) => (1 + 0.15 * Math.sin(2 * Math.PI * t / c.p1 + c.f1) + 0.08 * Math.sin(2 * Math.PI * t / c.p2 + c.f2)) / 4.5;
@@ -1264,7 +1269,8 @@ const TDCSportIcons = (() => {
 	}
 
 	function play(svgEl, statusEl, opts) {
-		const make = SCENES[svgEl.dataset.sport];
+		// dots: the pool table as plain dots, played as snooker is (The moving icons)
+		const make = opts && opts.dots && svgEl.dataset.sport === 'cue_sports' ? (el) => cueScene(el, false) : SCENES[svgEl.dataset.sport];
 		if (!make) throw new Error('there is no moving icon for "' + svgEl.dataset.sport + '".');
 		const s = make(svgEl);
 		Object.assign(s, { svg: svgEl, statusEl, seen: true, awake: !!(opts && opts.awake) });

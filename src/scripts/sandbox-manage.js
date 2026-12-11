@@ -466,7 +466,9 @@
 				// ground and shadows under them (UV, 3 Dec: the QR "under the dots")
 				TDCSportIcons.lift(svg, svg.closest('.mg-frame'));
 				addBlur(svg);
-				TDCSportIcons.play(svg, statusEl, { shadows: SHADOWS });
+				// dots: the pool table's balls as plain dots, as snooker's (UV, 11 Dec:
+				// "all 4 animations need to use the same"; the home page's table keeps its balls)
+				TDCSportIcons.play(svg, statusEl, { shadows: SHADOWS, dots: true });
 			});
 			layIcons(svgs);
 			// The page's width or way round changed while a banner was open: the icons

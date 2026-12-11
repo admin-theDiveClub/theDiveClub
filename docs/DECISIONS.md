@@ -923,3 +923,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Why:* a phone keeps the page whole when the player leaves for PayFast, and Back hands it back with the card still locked in its leaving state; nothing unlocked it (UV's R10, 11 Dec, reproduced in WebKit). The card must end on words and Close whatever PayFast does.
 *Rejected:* new words for "back before finishing" (wrong only if someone paid and pressed Back before PayFast sent them on; their credits still land).
 *So:* `docs/systems/payments.md`, "Without the pop-up".
+
+## 2026-12-11 — The Manage sandbox's moving icons: snooker's dots on all four
+
+*Decided by UV:* the four moving sport icons on `/sandbox/manage/` share one style and snooker's two dot colours, green and cream. The pool table there plays as snooker's does, plain dots; racing's grey dot is green. The home page's table and every other pool table keep their rolling, spotted and striped balls ("The hero animation should remain as is").
+*Rejected:* the pool table's balls on all four icons; plain dots on every pool table on the site.
+*Claude's:* racing's grey dot made green, read as part of "the same ... dot color".
+*So:* `TDCSportIcons.play`'s `dots` option (`scripts/sport-icons.js`, "The moving icons"); ui-list 296.
