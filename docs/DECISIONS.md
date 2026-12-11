@@ -1062,3 +1062,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Rejected:* waiting for PM5 before Live; hiding the shop's line by a rule whenever the club's account is Live.
 *Replaces:* UV's rule earlier on 11 Dec, fix PM5 before Live.
 *So:* `src/shop/index.html`, `shop.css`; `docs/systems/payments.md`, "The late check and Land"; `docs/STATUS.md` P4, PM5.
+
+## 2026-12-11 — Padel: doorways in the cage's shadow
+
+*Decided by UV:* the padel court's shadows show the gaps players use to walk on and off the court.
+*Claude's:* two doorways a side, one each side of the net, each 1 m wide with its near side 1 m from the net (fixed in metres, so they keep their size on a stretched banner); the shadows only, the drawn cage line unbroken. Rejected: one doorway a side, at the net.
+*So:* `scripts/sport-icons.js` ("Shadows", `fixedShadow`, `DOOR_W`, `DOOR_IN`); ui-list 326.

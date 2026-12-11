@@ -1719,7 +1719,8 @@ const TDCSportIcons = (() => {
 	   - Padel: the walls by their heights, inside the court and out: the glass
 	     has the cage above it (UV, 3 Dec), so the back wall and each side's first
 	     2 m panel stand 4 m (3 m of glass, 1 m of cage), the lower 2 m step 3 m
-	     (2 m and 1 m), and the cage between 3 m. The net, 0.9 m (UV), its shadow
+	     (2 m and 1 m), and the cage between 3 m, open at two doorways a side,
+	     one each side of the net (UV, 11 Dec). The net, 0.9 m (UV), its shadow
 	     edged so it shows end-on (si-cast-net). The players, 1.8 m, from their
 	     feet; the ball apart from itself, further off the higher it is (UV: "move
 	     away from the ball as the ball rises")
@@ -1748,6 +1749,8 @@ const TDCSportIcons = (() => {
 	// Padel, in metres: the glass, its lower step, the cage above the glass, the
 	// cage alone, the net, a player
 	const GLASS_M = 3, STEP_M = 2, OVER_M = 1, CAGE_M = 3, NET_M = 0.9, PLAYER_M = 1.8;
+	// A doorway in the cage, its width and how far its near side is from the net (m)
+	const DOOR_W = 1, DOOR_IN = 1;
 	// A corner flag (soccer): its pole's height, and its flag's height and length (m)
 	const FLAG_M = 3.5, FLAG_H = 1.1, FLAG_W = 1.6;
 	// Racing's fences, as shares of the page's shadow (the outer as tall as padel's
@@ -1838,7 +1841,11 @@ const TDCSportIcons = (() => {
 					walls.push([[sx * W, sy * (L - 2)], [sx * W, sy * G], STEP_M + OVER_M]);
 				});
 			});
-			[-1, 1].forEach((sx) => walls.push([[sx * W, -G], [sx * W, G], CAGE_M]));
+			// The cage, open at each side's two doorways, one each side of the net
+			// (UV, 11 Dec: "the space that usually exists for entering and exiting the
+			// court"): DOOR_W wide, DOOR_IN out from the net, whatever the stretch
+			const D0 = DOOR_IN, D1 = DOOR_IN + DOOR_W;
+			[-1, 1].forEach((sx) => [[-G, -D1], [-D0, D0], [D1, G]].forEach(([a, b]) => walls.push([[sx * W, a], [sx * W, b], CAGE_M])));
 			// Each one's shadow, the line and the line moved along the shadow by its
 			// height; all drawn the same way round, so where two overlap they fill as one
 			const band = ([a, b, m]) => {
