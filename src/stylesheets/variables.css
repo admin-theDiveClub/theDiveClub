@@ -28,10 +28,7 @@
   /* Status */
   --color-warning: #ffae00;
   --color-error: #ff0000;
-  --color-on-warning: #202020;
-  /* Yellow itself, for what is drawn yellow whatever the theme: the sport icons'
-     yellow dots (sport-icons.css). The warning colour is yellow only here */
-  --color-yellow: #ffae00;   /* words on a button filled with the warning colour (design.css, Buttons) */
+  --color-on-warning: #202020;   /* words on a button filled with the warning colour (design.css, Buttons) */
   --color-on-error: #ffffff;   /* words on a button filled with the error colour */
 
   /* Owner-only tools (staff hub glow) */
@@ -254,7 +251,6 @@
   --color-warning: #911818;
   --color-error: #ff0000;
   --color-on-warning: #f4e8d2;
-  --color-yellow: #d99400;   /* deeper, to show on the cream */
   --color-on-error: #ffffff;
 
   --color-owner: #ff0088;

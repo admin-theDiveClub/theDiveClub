@@ -32,14 +32,16 @@
 /* The moving icons' dots (TDCSportIcons.play), 6px (4px until 3 Dec): green, the site's cream
    (the text colour, as the hero's cue ball, so the dark text in the light theme),
    and yellow (UV, 11 Dec: grey is for the markings only; "where you use grey for
-   any other elements (soccer players and grey racers), use yellow"). The padel
-   ball sets its own size as it rises and falls. */
+   any other elements (soccer players and grey racers), use yellow"): the warning
+   colour, as the hero's yellow spots, its own colour in the light theme (UV: "we
+   already have a corresponding color"). The padel ball sets its own size as it
+   rises and falls. */
 .sport-icon .si-ball,
 .sport-icon .si-cream,
 .sport-icon .si-yellow { stroke-width: 6px; }
 .sport-icon .si-ball { stroke: var(--color-primary); }
 .sport-icon .si-cream { stroke: var(--text-primary); }
-.sport-icon .si-yellow { stroke: var(--color-yellow); }
+.sport-icon .si-yellow { stroke: var(--color-warning); }
 /* The lifted layer (TDCSportIcons.lift): what stands up and the moving dots,
    laid exactly over the icon so a page's content can sit between the two. Its
    parent is positioned and the icon at its top-left; taps go through it. */
