@@ -957,6 +957,6 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 
 ## 2026-12-11 — A soccer icon
 
-*Decided by UV:* a fifth moving sport icon, soccer: real field markings, goals that cast shadows, three players in cream (the site's white) and a grey keeper with a green ball. The players pass and shoot; the attack turns round after each restart, the keeper in one goal only, saving about half the shots he reaches and knocking the ball back out. A goal, or the ball off the field, goes as a potted ball does and comes back on the centre spot.
+*Decided by UV:* a fifth moving sport icon, soccer: real field markings, goals that cast shadows, three players in cream (the site's white) and a grey keeper with a green ball. The players pass and shoot; the attack turns round after each restart. A keeper in each goal (first one only, then UV: "There should be a goal keeper at each end"), each saving about half the shots he reaches and knocking the ball back out. A goal, or the ball off the field, goes as a potted ball does and comes back on the centre spot.
 *Claude's:* soccer sits before racing, which stays last (3 Dec); the outline and goals in the primary colour like the other icons' edges, the outline casting nothing; play at twice real speed; a banner's details between the penalty areas.
 *So:* `scripts/sport-icons.js` (`soccer`, `soccerScene`, "Shadows"); ui-list 302.

@@ -365,11 +365,10 @@ const TDCSportIcons = (() => {
 	     past the player, or both; beside the cage it keeps a metre off the wall.
 	     The ball grows as it rises and shrinks as it falls (UV: "use dot sizes
 	     for 3d effect")
-	   - Soccer: three cream players, a grey goalkeeper and a green ball (UV, 11
-	     Dec). The players pass between them and shoot, attacking one goal and,
-	     after each restart, the other; the keeper only ever in the top goal,
-	     saving about half the shots that reach him and knocking the ball back
-	     out. A goal or a ball off the field: it shrinks away, as a potted ball,
+	   - Soccer: three cream players, a grey goalkeeper in each goal and a green
+	     ball (UV, 11 Dec). The players pass between them and shoot, attacking one
+	     goal and, after each restart, the other; each keeper saves about half the
+	     shots that reach him and knocks the ball back out. A goal or a ball off the field: it shrinks away, as a potted ball,
 	     and comes back on the centre spot, and play goes on
 	   - Racing: a green, a grey and a cream dot (three, as the others; UV; the grey
 	     kept when the others took snooker's dots, UV 11 Dec) lapping
@@ -1142,7 +1141,8 @@ const TDCSportIcons = (() => {
 	// likelier, into the space in front of him. A loose ball is chased by whoever
 	// it was passed to, else the nearest (not the one who just kicked it), and
 	// taken when he reaches it; the other two run into space ahead of the ball, one
-	// each side. The keeper keeps to his line, following the ball across.
+	// each side. A keeper in each goal (UV, 11 Dec: "There should be a goal keeper
+	// at each end") keeps to his line, following the ball across.
 	function soccerScene(svgEl) {
 		let L = SOC_L, W = SOC_W;
 		const PACE = 2;
@@ -1155,8 +1155,10 @@ const TDCSportIcons = (() => {
 		const FALL = 0.3, GONE = 0.8;               // s: the ball shrinking away, and the wait before it is back
 		const clampIn = (v, m) => Math.max(-m, Math.min(m, v));
 		const players = [-1, 0, 1].map((k, i) => ({ x: k * 12, y: -6 - 6 * Math.abs(k === 0 ? 1 : 0), slot: i, el: dotEl(svgEl, 'si-cream') }));
-		const keeper = { x: 0, y: -SOC_L + 1.5, el: dotEl(svgEl, 'si-grey') };
-		const ball = { x: 0, y: 0, vx: 0, vy: 0, state: 'play', t: 0, goal: false, tried: false, el: dotEl(svgEl, 'si-ball') };
+		// s: his goal's end, -1 the top, 1 the bottom
+		const keepers = [-1, 1].map((s) => ({ s, x: 0, y: s * (SOC_L - 1.5), el: dotEl(svgEl, 'si-grey') }));
+		// tried: the keepers who have had their one try at the ball since its last kick
+		const ball = { x: 0, y: 0, vx: 0, vy: 0, state: 'play', t: 0, goal: false, tried: [], el: dotEl(svgEl, 'si-ball') };
 		let dir = 1, owner = null, hold = 0, receiver = null, kicker = null, kickT = 0, t = 0;
 		function moveTo(p, x, y, speed, dt) {
 			const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), m = speed * dt;
@@ -1165,25 +1167,27 @@ const TDCSportIcons = (() => {
 		function kick(tx, ty, v) {
 			const dx = tx - ball.x, dy = ty - ball.y, d = Math.hypot(dx, dy) || 1;
 			ball.vx = dx / d * v; ball.vy = dy / d * v;
-			kicker = owner; kickT = 0.35; owner = null; ball.tried = false;
+			kicker = owner; kickT = 0.35; owner = null; ball.tried = [];
 		}
 		function out() { ball.state = 'fall'; ball.t = 0; ball.vx = ball.vy = 0; owner = null; receiver = null; }
 		// Back on the centre spot, the attack turned round (UV, 11 Dec)
-		function restart() { Object.assign(ball, { x: 0, y: 0, vx: 0, vy: 0, state: 'play', goal: false, tried: false }); owner = null; receiver = null; dir = -dir; }
+		function restart() { Object.assign(ball, { x: 0, y: 0, vx: 0, vy: 0, state: 'play', goal: false, tried: [] }); owner = null; receiver = null; dir = -dir; }
 		return {
 			stretch(e, f) {
 				const nL = SOC_L + e / 2, nW = SOC_W + f / 2, by = nL / L, bx = nW / W;
-				players.concat([keeper, ball]).forEach((p) => { p.x *= bx; p.y *= by; });
+				players.concat(keepers, [ball]).forEach((p) => { p.x *= bx; p.y *= by; });
 				L = nL; W = nW;
 			},
 			step(dt) {
 				dt *= PACE; t += dt;
 				if (ball.state === 'fall' && (ball.t += dt) >= FALL) { ball.state = 'gone'; ball.t = 0; }
 				else if (ball.state === 'gone' && (ball.t += dt) >= GONE) restart();
-				// The keeper: on his line in the top goal, across with the ball, a step
-				// out when it comes his way
-				const near = ball.state === 'play' && ball.y < -L + 30;
-				moveTo(keeper, ball.state === 'play' ? clampIn(ball.x * 0.12, SOC_GOAL - 0.8) : 0, -L + (near ? 2.5 : 1.2), KEEP_RUN, dt);
+				// Each keeper: on his line, across with the ball, a step out when it comes
+				// his way
+				keepers.forEach((k) => {
+					const near = ball.state === 'play' && k.s * ball.y > L - 30;
+					moveTo(k, ball.state === 'play' ? clampIn(ball.x * 0.12, SOC_GOAL - 0.8) : 0, k.s * (L - (near ? 2.5 : 1.2)), KEEP_RUN, dt);
+				});
 				if (ball.state !== 'play') {
 					// Back to their own half of the next attack while the ball comes back
 					players.forEach((p) => moveTo(p, (p.slot - 1) * 12, dir * (p.slot === 1 ? 12 : 6), RUN, dt));
@@ -1212,12 +1216,13 @@ const TDCSportIcons = (() => {
 					const sp = Math.hypot(ball.vx, ball.vy);
 					if (sp > 0) { const k = Math.max(0, sp - DECEL * dt) / sp; ball.vx *= k; ball.vy *= k; }
 					ball.x += ball.vx * dt; ball.y += ball.vy * dt;
-					// The keeper: a ball coming at his goal within his reach, saved about
-					// half the time and knocked back out; one try a kick
-					if (!ball.tried && ball.vy < 0 && Math.hypot(ball.x - keeper.x, ball.y - keeper.y) < REACH) {
-						ball.tried = true;
-						if (Math.random() < SAVE) { ball.vy = Math.abs(ball.vy) * 0.4 + 4; ball.vx = rand(-8, 8); }
-					}
+					// A keeper: a ball coming at his goal within his reach, saved about half
+					// the time and knocked back out; one try each a kick
+					keepers.forEach((k) => {
+						if (ball.tried.includes(k) || ball.vy * k.s <= 0 || Math.hypot(ball.x - k.x, ball.y - k.y) >= REACH) return;
+						ball.tried.push(k);
+						if (Math.random() < SAVE) { ball.vy = -k.s * (Math.abs(ball.vy) * 0.4 + 4); ball.vx = rand(-8, 8); }
+					});
 					// Over a goal line between the posts: a goal, on into the net; else
 					// over a line: out. Either way it shrinks away and comes back
 					if (!ball.goal && Math.abs(ball.y) > L && Math.abs(ball.x) < SOC_GOAL) ball.goal = true;
@@ -1245,13 +1250,13 @@ const TDCSportIcons = (() => {
 				});
 			},
 			draw() {
-				players.concat([keeper]).forEach((p) => put(p.el, p.x, p.y));
+				players.concat(keepers).forEach((p) => put(p.el, p.x, p.y));
 				ball.el.style.display = ball.state === 'gone' ? 'none' : '';
 				ball.el.style.strokeWidth = ball.state === 'fall' ? n(BALL_PX * (1 - Math.min(1, ball.t / FALL))) + 'px' : '';
 				put(ball.el, ball.x, ball.y);
 			},
-			// The players and keeper from their feet, as tall as a player; the ball on the grass
-			casts: () => players.concat([keeper]).map((p) => ({ x: p.x, y: p.y, from: 0, to: PLAYER_M * CAST.metre, w: BALL_PX }))
+			// The players and keepers from their feet, as tall as a player; the ball on the grass
+			casts: () => players.concat(keepers).map((p) => ({ x: p.x, y: p.y, from: 0, to: PLAYER_M * CAST.metre, w: BALL_PX }))
 				.concat([{ x: ball.x, y: ball.y, from: 0, to: CAST.ball, w: BALL_PX, on: ball.state === 'play' }]),
 		};
 	}
@@ -1334,7 +1339,7 @@ const TDCSportIcons = (() => {
 	     feet; the ball apart from itself, further off the higher it is (UV: "move
 	     away from the ball as the ball rises")
 	   - Soccer: the goals, each a box as tall as its crossbar (UV, 11 Dec:
-	     "shadows for goals"); the players and keeper as padel's, the ball as a
+	     "shadows for goals"); the players and keepers as padel's, the ball as a
 	     table's
 	   - Racing: both edges of the track, each a fence (UV, 11 Dec: "like the
 	     nascar fence"), but for the inner edge beside the pit lane, painted there;
