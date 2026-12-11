@@ -1143,3 +1143,11 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Why:* the list had copied the old lists' rule, so others saw a public tournament only while they could enter it (Open, its poster shared, entry not "I add everybody"), and a public league only when players could put their name down. A running public tournament was gone from everyone's list but its players'.
 *Claude's, in the plan UV approved:* the list's second section is called Public (it was Open to enter); a card says Taking names or Join straight away only while it takes entries; the switch still shares the old poster in the database, which does no harm.
 *So:* migration `20261211154432_competitions_list_public`, tests `154`, `069`; `competitions.js`, `competition.js`; `docs/systems/competition.md`, "The list".
+
+## 2026-12-11 — Cancelling a tournament: a button asking its name, Uncancel, everyone told
+
+*Decided by UV (after trying PM9; ui-list 340; the three questions, 11 Dec):* Cancel is a button on the Status card that asks for the tournament's name typed in, as Delete does, in place of the Cancelled switch; a cancelled tournament shows Uncancel there instead. When it is cancelled, every director and co-ordinator of it is told by tray and push, whoever pressed it included: "Test Payments cancelled · 1 payment, 50 credits, back to players". Uncancel sets it to Automatic, so it reads from where it stands (Open, Ready, Running); refunds stay refunded and players pay again. Everyone on the list is told "Test Payments is back on", and those refunded that they can pay again.
+*Why:* the switch, kept on Save, cancelled with no more weight than any other setting and told the director nothing (UV cancelled Test Payments as admin@ and heard nothing); players told of a cancel need telling it is back.
+*Replaces:* the Cancelled switch under the Status table (Claude's, 10 Dec). For the cancel notice alone, `private.tdc_notify`'s rule that nobody is told of their own action.
+*Claude's, stated to UV:* Cancel acts at once, the typed name its confirmation, not waiting for Save.
+*So:* STATUS PM10.
