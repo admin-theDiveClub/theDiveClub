@@ -948,3 +948,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* both edges of the racing track stand up and cast shadows, "like the nascar fence", varied round the two ends as padel's walls are. Until now the track was painted on the ground and only the dots cast shadows (3 Dec).
 *Claude's:* the outer fence as tall as padel's back glass (4 m) round each end and 2 track units into each straight, and as its cage (3 m) along the straights; the inner wall half that (`FENCE` in `sport-icons.js`).
 *So:* `scripts/sport-icons.js`, "Shadows"; ui-list 299.
+
+## 2026-12-11 — The racing icon: a pit lane, pit stops, a strung-out race
+
+*Decided by UV:* a pit lane beside the start straight, in the infield. The track's inner edge beside it is a painted line, open to the lane; the pit wall stands up. Now and then one dot makes a pit stop and rejoins, a little quicker for a moment ("a slight boost coming out"). The race strings out round the track rather than holding together in single file (3 Dec); dots close to each other race a bit harder.
+*Claude's:* the lane two thirds of the track's width, curving in and out over 4 track units; a stop every 8 to 16 s, about a second at a random box; within 5 track units, 8% quicker; out of the pits up to 10%, fading over 5 s. A banner's details keep clear of the lane by narrowing the infield's room on both sides, so they stay centred.
+*So:* `scripts/sport-icons.js` (`pitWall`, `racing`, `racingScene`, "Shadows"); ui-list 300, 301.

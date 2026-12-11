@@ -57,7 +57,8 @@
 //               by half circles, twice as long overall as it is wide, like the
 //               table and the court; its outer and inner edges, each a fence
 //               standing up (UV, 11 Dec), and the start line across the middle of
-//               the left straight
+//               the left straight; beside that straight, in the infield, the pit
+//               lane (UV, 11 Dec): the pit wall, and the inner edge painted there
 //   padel       a 20 x 10 m court. Its walls (UV, 3 Dec): the glass in the primary
 //               colour, the mesh cage grey. The glass is each back wall and the
 //               first 4 m of each side wall from it (a 2 m panel and the lower 2 m
@@ -99,6 +100,9 @@ const TDCSportIcons = (() => {
 	// length (as long as the radius, so it is twice as long as it is wide), and the
 	// track's width. The padel court's half-width and half-length, in metres
 	const OVAL_R = 10, OVAL_L = 10, OVAL_W = 3.2;
+	// The pit lane (UV, 11 Dec): its width, two thirds of the track's, and how far
+	// along the start straight its way in and its way out curve
+	const PIT_W = 2.2, PIT_IN = 4;
 	const COURT_W = 5, COURT_L = 10;
 
 	// inner: the half-sizes (across, along) of the space inside each, unstretched:
@@ -109,7 +113,8 @@ const TDCSportIcons = (() => {
 		cue_sports: { label: 'Cue sports', draw: cueSports, inner: [HX, HZ] },
 		snooker: { label: 'Snooker', draw: snooker, inner: [HX, HZ] },
 		padel: { label: 'Padel', draw: padel, inner: [COURT_W, COURT_L] },
-		racing: { label: 'Racing', draw: racing, inner: [OVAL_R - OVAL_W, OVAL_L], round: OVAL_R - OVAL_W },   // last (UV, 3 Dec)
+		// racing's infield less the pit lane's width, on both sides so the details stay centred
+		racing: { label: 'Racing', draw: racing, inner: [OVAL_R - OVAL_W - PIT_W, OVAL_L], round: OVAL_R - OVAL_W - PIT_W },   // last (UV, 3 Dec)
 	};
 
 	// Each draw(e, f) returns its parts (x right, y down), each a list of lines
@@ -161,22 +166,37 @@ const TDCSportIcons = (() => {
 			dots: [[SN_D, sb], [0, sb], [-SN_D, sb], [0, 0], [0, -HZ / 2 * k], [0, SN_BLACK * k]],
 		};
 	}
+	// One edge of the oval, half a straight L long and a straight a long across
+	// each end: from the top of the left straight round the top end left to right
+	// (a quarter bend, the straight across, a quarter bend), down the right
+	// straight, round the bottom end right to left, to the foot of the left
+	// straight; closed, up the left straight to where it began
+	function ovalRing(r, L, a) {
+		const pts = [];
+		const bend = (cx, cy, from) => { for (let i = 0; i <= 12; i++) { const t = from + Math.PI / 2 * i / 12; pts.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } };
+		bend(-a, -L, Math.PI); bend(a, -L, -Math.PI / 2); bend(a, L, 0); bend(-a, L, Math.PI / 2);
+		return pts;
+	}
+	// The pit wall (UV, 11 Dec): on the infield side of the start straight (the
+	// left), PIT_W in from the track's inner edge, leaving it at the top of the
+	// straight and meeting it again at the foot, each in a curve PIT_IN long
+	function pitWall(L, a) {
+		const rin = OVAL_R - OVAL_W, pts = [];
+		const x = (u) => -a - (rin - PIT_W * u * u * (3 - 2 * u));
+		for (let i = 0; i <= 10; i++) pts.push([x(i / 10), -L + PIT_IN * i / 10]);
+		for (let i = 10; i >= 0; i--) pts.push([x(i / 10), L - PIT_IN * i / 10]);
+		return pts;
+	}
 	// The oval stretched: longer straights, the same bends; wider, a straight
-	// across each end between its two quarter bends (a = half of it)
+	// across each end between its two quarter bends (a = half of it). The inner
+	// edge beside the pit lane is painted, not a wall (UV, 11 Dec: open to the pit
+	// lane), so it is a marking there
 	function racing(e, f) {
 		const R = OVAL_R, L = OVAL_L + e / 2, W = OVAL_W, a = f / 2;
-		// One edge: round the top end left to right (a quarter bend, the straight
-		// across, a quarter bend), down the right straight, round the bottom end
-		// right to left, and up the left straight to close
-		const ring = (r) => {
-			const pts = [];
-			const bend = (cx, cy, from) => { for (let i = 0; i <= 12; i++) { const t = from + Math.PI / 2 * i / 12; pts.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } };
-			bend(-a, -L, Math.PI); bend(a, -L, -Math.PI / 2); bend(a, L, 0); bend(-a, L, Math.PI / 2);
-			return pts;
-		};
+		const inner = ovalRing(R - W, L, a);   // the top of the left straight round to its foot
 		return {
-			edge: [{ pts: ring(R), closed: true }, { pts: ring(R - W), closed: true }],
-			marks: [{ pts: [[-R - a, 0], [-(R - W) - a, 0]] }],
+			edge: [{ pts: ovalRing(R, L, a), closed: true }, { pts: inner }, { pts: pitWall(L, a) }],
+			marks: [{ pts: [[-R - a, 0], [-(R - W) - a, 0]] }, { pts: [inner[inner.length - 1], inner[0]] }],
 		};
 	}
 	// The court stretched: the glass keeps its 4 m at each end, the cage between
@@ -308,9 +328,10 @@ const TDCSportIcons = (() => {
 	     for 3d effect")
 	   - Racing: a green, a grey and a cream dot (three, as the others; UV; the grey
 	     kept when the others took snooker's dots, UV 11 Dec) lapping
-	     the oval anticlockwise in single file, one pulling out to pass the dot
-	     ahead and back in once clear (UV, 3 Dec), their speeds drifting so the
-	     order changes
+	     the oval anticlockwise, strung out round it, racing harder when close
+	     (UV, 11 Dec), one pulling out to pass the dot ahead and back in once clear
+	     (UV, 3 Dec), their speeds drifting so the order changes; now and then one
+	     makes a pit stop (UV, 11 Dec)
 	   One loop for every moving icon. It plays only while an icon is on screen and
 	   the app is in front with focus (TDCPrefs.awake, as the hero), and sleeps
 	   after two minutes untouched until the next touch, key or scroll (ui.md, the
@@ -966,64 +987,99 @@ const TDCSportIcons = (() => {
 			return [-a - r, -L + s];
 		}
 		const lap = () => 4 * L + 4 * q + 4 * a;   // a lap of the middle lane, in the track's units
-		// Single file (UV, 3 Dec), three dots as the other moving icons, green, grey
-		// and cream, nose to tail on the racing line (the middle of the track). One
-		// that is quicker and close behind another pulls out to the outside lane to
-		// pass, and comes back in once clear; stuck behind with the outside lane
-		// taken, it follows at the speed of the dot ahead; dropped back, it closes up
-		// on the dot ahead, so the three stay together. Each wants its own speed,
-		// round a lap in about 4.5 s, drifting on two waves of its own, a slow one
-		// (±15%) and a quicker one (±8%), so the order changes now and then
+		// Three dots as the other moving icons, green, grey and cream, on the racing
+		// line (the middle of the track), each at its own pace, so they string out
+		// round the track (UV, 11 Dec: "the races should be allowed to stretch out
+		// over the track"; in single file, held together, from 3 Dec). Each wants its
+		// own speed, round a lap in about 4.5 s, drifting on two waves of its own, a
+		// slow one (±15%) and a quicker one (±8%). Two within NEAR of each other both
+		// race HARD (UV: "Only when dots are near each other, they race a bit
+		// harder"). One that is quicker and close behind another pulls out to the
+		// outside lane to pass, and comes back in once clear; stuck behind with the
+		// outside lane taken, it follows at the speed of the dot ahead.
+		// Now and then (every 8 to 16 s, never while one is in) a dot is called into
+		// the pits (UV, 11 Dec): at the top of the start straight it curves into the
+		// pit lane, slows to the lane's limit, stops at its box for STOP s, and rejoins
+		// at the foot, a little quicker for FRESH s after ("a slight boost coming out")
 		const LINE = r0, OUT = r0 + 1;   // the racing line and the overtaking lane
+		const PIT = OVAL_R - OVAL_W - PIT_W / 2;   // the pit lane's middle
 		const GAP = 1.5;                 // nose to tail in one lane, no closer
 		const LOOK = 3;                  // closer than this and quicker, it pulls out
 		const SIDE = 2.6;                // how fast it moves across, a second
-		const TRAIN = 4;                 // further than this behind the dot ahead, it closes up
 		const REST = 5;                  // seconds after a pass before it tries another
+		const NEAR = 5, HARD = 1.08;     // this close (the track's units), this much quicker
+		const LIMIT = 0.45, STOP = 1.2;  // the pit lane's speed, as a share of its own; the stop, in s
+		const FRESH = 5, FRESH_UP = 0.1; // out of the pits: this many seconds, up to this much quicker
 		const cars = [['si-ball', 17, 5.3], ['si-grey', 21, 6.1], ['si-cream', 19, 4.7]].map(([cls, p1, p2], i) =>
-			({ p: -i * 0.035, r: LINE, to: LINE, v: 0, rest: 0, el: dotEl(svgEl, cls), p1, p2, f1: rand(0, 6.3), f2: rand(0, 6.3) }));
-		let t = 0;
+			({ p: -i * 0.035, r: LINE, to: LINE, v: 0, rest: 0, el: dotEl(svgEl, cls), p1, p2, f1: rand(0, 6.3), f2: rand(0, 6.3), pit: null, called: false, fresh: 0 }));
+		let t = 0, nextPit = rand(8, 16);
 		const wants = (c) => (1 + 0.15 * Math.sin(2 * Math.PI * t / c.p1 + c.f1) + 0.08 * Math.sin(2 * Math.PI * t / c.p2 + c.f2)) / 4.5;
 		const inLane = (c, r) => Math.abs(c.r - r) < 0.9;   // within a dot of that lane
+		// How far o is ahead of c round the lap (behind if less than 0), as one may
+		// now be a lap or more ahead of another
+		const gapTo = (o, c, len) => { let g = (((o.p - c.p) % 1) + 1) % 1; if (g > 0.5) g -= 1; return g * len; };
+		// Where a dot is on the start straight, from -L at its top to L at its foot, or null elsewhere
+		const onStraight = (c, len) => { const s = (((c.p % 1) + 1) % 1) * len; return s >= len - L ? s - len : s < L ? s : null; };
+		const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 		return {
 			stretch(e, f) { L = OVAL_L + e / 2; a = f / 2; },
 			step(dt) {
 				t += dt;
 				const len = lap();
+				if ((nextPit -= dt) <= 0) {
+					nextPit = rand(8, 16);
+					const free = cars.filter((c) => !c.pit && c.to === LINE && inLane(c, LINE));
+					if (free.length && !cars.some((c) => c.pit || c.called)) free[Math.floor(Math.random() * free.length)].called = true;
+				}
 				cars.forEach((c) => {
-					// Dropped back, it is drawn along by the dot ahead (up to a quarter
-					// quicker), so the three keep together, a train rather than spread
-					// round the track; the leader has nobody ahead
-					const gaps = cars.filter((o) => o !== c).map((o) => (o.p - c.p) * len).filter((g) => g > 0);
-					const behind = gaps.length ? Math.min(...gaps) : 0;
-					c.v = wants(c) * (behind > TRAIN ? 1 + Math.min(0.25, (behind - TRAIN) * 0.08) : 1);
+					c.v = wants(c);
+					if (!c.pit && cars.some((o) => o !== c && !o.pit && Math.abs(gapTo(o, c, len)) < NEAR)) c.v *= HARD;
+					if (c.fresh > 0) { c.v *= 1 + FRESH_UP * c.fresh / FRESH; c.fresh = Math.max(0, c.fresh - dt); }
 				});
-				// From the front of the train back, so the dot ahead's speed is settled
-				// before the one behind is held to it
+				// From the front back, so the dot ahead's speed is settled before the one
+				// behind is held to it
 				[...cars].sort((x, y) => y.p - x.p).forEach((c) => {
+					if (c.pit) return;
 					// The nearest dot ahead in its lane, and how far (the track's units)
 					let ahead = null, d = Infinity;
 					cars.forEach((o) => {
-						const g = (o.p - c.p) * len;
+						const g = gapTo(o, c, len);
 						if (o !== c && inLane(o, c.r) && g > 0 && g < d) { d = g; ahead = o; }
 					});
 					// The outside lane taken: anyone in it or on the way to it, from just
 					// ahead to well behind, as one coming up it may be quicker
 					const taken = cars.some((o) => o !== c && (o.to === OUT || inLane(o, OUT)) &&
-						(o.p - c.p) * len < GAP && (o.p - c.p) * len > -(LOOK + GAP));
-					// Out to pass: clearly quicker, close, a while since its last pass, and
-					// the outside lane free
+						gapTo(o, c, len) < GAP && gapTo(o, c, len) > -(LOOK + GAP));
+					// Out to pass: clearly quicker, close, a while since its last pass, the
+					// outside lane free, and not called in
 					c.rest -= dt;
-					if (c.to === LINE && ahead && d < LOOK && c.v > ahead.v * 1.1 && c.rest <= 0 && !taken) c.to = OUT;
+					if (c.to === LINE && ahead && d < LOOK && c.v > ahead.v * 1.1 && c.rest <= 0 && !taken && !c.called) c.to = OUT;
 					// Back in once clear of the racing line: well ahead of whoever it passed,
 					// and nobody close in front
-					else if (c.to === OUT && !cars.some((o) => o !== c && inLane(o, LINE) && (o.p - c.p) * len > -GAP && (o.p - c.p) * len < 2 * GAP)) { c.to = LINE; c.rest = REST; }
+					else if (c.to === OUT && !cars.some((o) => o !== c && inLane(o, LINE) && gapTo(o, c, len) > -GAP && gapTo(o, c, len) < 2 * GAP)) { c.to = LINE; c.rest = REST; }
 					// Close behind in one lane: no quicker than the dot ahead, and dropping
 					// back if nearer than the gap
 					if (ahead && d < 1.6 * GAP) c.v = Math.min(c.v, ahead.v * (d < GAP ? 0.9 : 1));
 				});
+				// The pits: in at the top of the start straight when called (on the racing
+				// line; else the next lap), across into the lane and back out over PIT_IN
+				// at each end, the lane's limit in it, and the stop at its box
+				cars.forEach((c) => {
+					const y = onStraight(c, len);
+					if (c.called && !c.pit && y != null && y < -L + 1.5 && c.to === LINE && inLane(c, LINE)) {
+						c.called = false;
+						c.pit = { box: rand(-L + PIT_IN + 1, L - PIT_IN - 1), wait: STOP };
+					}
+					if (!c.pit) return;
+					if (y == null) { c.pit = null; c.r = c.to = LINE; c.fresh = FRESH; c.rest = REST; return; }
+					const u = Math.min(ease((y + L) / PIT_IN), ease((L - y) / PIT_IN));   // 0 at either end, 1 along the lane
+					c.r = c.to = LINE + (PIT - LINE) * u;
+					c.v *= 1 + (LIMIT - 1) * u;
+					if (c.pit.wait > 0 && y >= c.pit.box) { c.v = 0; c.pit.wait -= dt; }
+				});
 				cars.forEach((c) => {
 					c.p += c.v * dt;
+					if (c.pit) return;
 					const m = SIDE * dt;
 					c.r = Math.abs(c.to - c.r) <= m ? c.to : c.r + Math.sign(c.to - c.r) * m;
 				});
@@ -1111,7 +1167,8 @@ const TDCSportIcons = (() => {
 	     feet; the ball apart from itself, further off the higher it is (UV: "move
 	     away from the ball as the ball rises")
 	   - Racing: both edges of the track, each a fence (UV, 11 Dec: "like the
-	     nascar fence"), and the dots. Like padel's walls, taller at the ends
+	     nascar fence"), but for the inner edge beside the pit lane, painted there;
+	     the pit wall, as tall as the inner wall along a straight; and the dots. Like padel's walls, taller at the ends
 	     ("some variation around the two side ends"): the outer fence the back
 	     glass's height round each bend and for FENCE.run into each straight, the
 	     cage's along the straights; the inner wall half as tall, stepping the same
@@ -1217,17 +1274,15 @@ const TDCSportIcons = (() => {
 			return { d: walls.map(band).join(''), rule: 'nonzero', net: band([[-W + edge, 0], [W - edge, 0], NET_M]) };
 		}
 		if (key === 'racing') {
-			// Each fence as racing() draws its edge, piece by piece, each piece at its
+			// Each fence as racing() draws it, piece by piece, each piece at its
 			// height (a share of the page's shadow): a straight up the side (x the same
 			// at both ends) at the ends' height for FENCE.run from each end and the
 			// side's between; the bends, and the piece across an end when stretched
 			// wider, at the ends'
 			const L = OVAL_L + e / 2, a = f / 2, pieces = [];
-			const fence = (r, end, side) => {
-				const pts = [];
-				const bend = (cx, cy, from) => { for (let i = 0; i <= 12; i++) { const t = from + Math.PI / 2 * i / 12; pts.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } };
-				bend(-a, -L, Math.PI); bend(a, -L, -Math.PI / 2); bend(a, L, 0); bend(-a, L, Math.PI / 2);
+			const fence = (pts, closed, end, side) => {
 				pts.forEach((p, i) => {
+					if (!closed && i === pts.length - 1) return;
 					const q = pts[(i + 1) % pts.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
 					if (len < 1e-6) return;
 					if (Math.abs(q[0] - p[0]) > 1e-6 || len <= 2 * FENCE.run) { pieces.push([p, q, end]); return; }
@@ -1235,8 +1290,12 @@ const TDCSportIcons = (() => {
 					pieces.push([p, at(k), end], [at(k), at(1 - k), side], [at(1 - k), q, end]);
 				});
 			};
-			fence(OVAL_R, FENCE.outEnd, FENCE.outSide);
-			fence(OVAL_R - OVAL_W, FENCE.inEnd, FENCE.inSide);
+			fence(ovalRing(OVAL_R, L, a), true, FENCE.outEnd, FENCE.outSide);
+			// The inner wall, open beside the pit lane (painted there), and the pit wall
+			// at the inner wall's height along a straight
+			fence(ovalRing(OVAL_R - OVAL_W, L, a), false, FENCE.inEnd, FENCE.inSide);
+			const pit = pitWall(L, a);
+			pit.slice(1).forEach((q, i) => pieces.push([pit[i], q, FENCE.inSide]));
 			const band = ([p, q, h]) => {
 				const pts = [p, q, off(q, h), off(p, h)];
 				return pathData({ pts: area(pts) < 0 ? pts.reverse() : pts, closed: true });
