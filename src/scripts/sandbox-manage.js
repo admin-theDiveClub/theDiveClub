@@ -8,10 +8,10 @@
 // will be like (UV, 3 Dec): the others fade away where they stand (UV, 3 Dec,
 // in place of going at once), and back in once it has returned; it
 // stretches into a banner the width of the page and moves to the top, all at
-// once (UV), its inner lines fading as the banner's details fade in (UV,
-// 3 Dec; no blur, UV 11 Dec; its spots with them, but its moving dots play on: UV, "the animation
-// should not disappear"); tapped again it goes back
-// the same way. Under less motion it changes at once.
+// once (UV), as the banner's details fade in; its markings stay as they are,
+// neither blurred nor faded (UV, 11 Dec: "Only the banner should expand, no
+// other effect on table markings"), and its moving dots play on (UV, "the
+// animation should not disappear"); tapped again it goes back the same way. Under less motion it changes at once.
 //
 // The banner's details are the same for every sport (UV, 3 Dec): the event's
 // picture, its name, the series, the venue, the directors and the event's QR,
@@ -30,10 +30,6 @@
 	const TIME = 800;   // the stretch and the move together, in ms
 	const GAP = 12;     // px between the details and the cushions, walls or track
 	const WIDE = 480;   // px: details this wide or wider sit in a row (landscape)
-	// How far the markings fade in the banner (UV, 3 Dec: "and 50% opacity on
-	// markings"); not blurred (UV, 11 Dec: "remove the blur on all markings when
-	// banners are expanded")
-	const FADED = 0.5;
 	// UV's test (3 Dec): hard shadows, cast by what stands up in each icon (a
 	// table's cushions and balls, a court's glass, cage, players and ball, the
 	// racing dots) away from the page's light (sport-icons.js, "Shadows").
@@ -109,7 +105,7 @@
 		svgs.forEach(layIcon);
 	}
 	function layIcon(svg) {
-		const box = { turn: 90, width: TDCSportIcons.measure(svg).px, height: iconH, marks: 0, detail: 0 };
+		const box = { turn: 90, width: TDCSportIcons.measure(svg).px, height: iconH, detail: 0 };
 		iconOf.set(svg, Object.assign(box, TDCSportIcons.shape(svg, box)));
 	}
 	// Where the inner space has rounded ends (the racetrack's infield inside its
@@ -318,7 +314,7 @@
 			height = next;
 		}
 		det.style.height = height + 'px';
-		return { turn: 90, width, height, marks: 1, detail: 1, dw: width, dh: height, zoned: true };
+		return { turn: 90, width, height, detail: 1, dw: width, dh: height, zoned: true };
 	}
 	function bannerBox(svg, det) {
 		if (ZONED[svg.dataset.sport]) return zonedBox(svg, det, ZONED[svg.dataset.sport]);
@@ -328,15 +324,7 @@
 		det.style.width = dw + 'px';
 		fitDetails(det, dw, m, x);
 		const dh = det.offsetHeight;
-		return { turn: 90, width, height: Math.max(iconH, dh + 2 * (m.inset.across + GAP) + x.xh), marks: 1, detail: 1, dw, dh };
-	}
-	// The markings, spots and pocket holes fade to FADED as the banner opens (UV,
-	// 3 Dec), by t (0 the icon, 1 the banner); the edges, what stands up and the
-	// moving dots stay as they are. None blurs (UV, 11 Dec).
-	function marks(svg, t) {
-		const f = svg.closest('.mg-frame');
-		if (t <= 0) { f.style.removeProperty('--mg-marks'); return; }
-		f.style.setProperty('--mg-marks', String(1 - t * (1 - FADED)));   // on the frame, so the lifted layer has it too (the net's shadow)
+		return { turn: 90, width, height: Math.max(iconH, dh + 2 * (m.inset.across + GAP) + x.xh), detail: 1, dw, dh };
 	}
 	// The details at opacity o, shrunk to fit inside the drawing's box as it is
 	// now (width x height), so they grow with it
@@ -350,7 +338,7 @@
 	}
 	// One change, all at once: each frame the drawing grows (or shrinks) from a
 	// toward b, its box goes from a toward b but never smaller than the drawing
-	// needs just then, its lines and the details fade, and the button is moved so
+	// needs just then, the details fade, and the button is moved so
 	// its centre runs straight from cA to cB. The stretch is moved too rather than
 	// left to fill the box, which kept the drawing short until the last moment,
 	// then jumped (UV, 3 Dec). (It can turn as well; both lie down now.)
@@ -361,7 +349,6 @@
 			const need = TDCSportIcons.measure(svg, turn, stretch, across);
 			const width = Math.max(lerp(a.width, b.width, t), need.wide), height = Math.max(lerp(a.height, b.height, t), need.tall);
 			TDCSportIcons.shape(svg, { turn, stretch, across, width, height });
-			marks(svg, lerp(a.marks, b.marks, t));
 			showDetails(svg, det, lerp(a.detail, b.detail, t), width, height, banner);
 			btn.style.transform = '';
 			const c = centre(btn.getBoundingClientRect());
@@ -405,7 +392,6 @@
 			await morph(btn, icon, banner, cA, cB, banner);
 		}
 		TDCSportIcons.shape(svg, banner);
-		marks(svg, 1);
 		showDetails(svg, det, 1, banner.width, banner.height, banner);
 		btn.classList.add('is-banner');
 		btn.setAttribute('aria-pressed', 'true');
@@ -430,7 +416,6 @@
 			await morph(btn, banner, icon, cA, cB, banner);
 		}
 		TDCSportIcons.shape(svg, icon);
-		marks(svg, 0);
 		det.hidden = true;
 		fadeIn(rest);
 	}

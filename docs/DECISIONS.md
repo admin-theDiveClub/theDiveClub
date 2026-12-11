@@ -965,3 +965,8 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's, in the ends:* each end at 1.4 times real size, the penalty area then 1.2 ("the 11 yard box" read as the goal area with the 11 m spot and its arc, all kept at 1.4); the back frame 1 m at real size; the corner arcs 3 m (1 m is about 3px), then 4 m.
 *Claude's:* soccer sits before racing, which stays last (3 Dec); the outline and goals in the primary colour like the other icons' edges, the outline casting nothing; play at twice real speed; a banner's details between the penalty areas.
 *So:* `scripts/sport-icons.js` (`soccer`, `soccerScene`, "Shadows"); ui-list 302.
+
+## 2026-12-11 — A banner opening leaves its drawing's markings alone
+
+*Decided by UV:* when a sport's banner opens on the Manage sandbox, only its size changes; the markings are neither blurred nor greyed out. This takes back 3 Dec's blur and 50% fade (the blur already went earlier today).
+*So:* `scripts/sandbox-manage.js`, `stylesheets/parts.css`; ui-list 304.

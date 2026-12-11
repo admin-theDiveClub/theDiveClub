@@ -1374,7 +1374,7 @@ const TDCSportIcons = (() => {
 	     has the cage above it (UV, 3 Dec), so the back wall and each side's first
 	     2 m panel stand 4 m (3 m of glass, 1 m of cage), the lower 2 m step 3 m
 	     (2 m and 1 m), and the cage between 3 m. The net, 0.9 m (UV), its shadow
-	     fading with it in a banner (si-cast-net). The players, 1.8 m, from their
+	     edged so it shows end-on (si-cast-net). The players, 1.8 m, from their
 	     feet; the ball apart from itself, further off the higher it is (UV: "move
 	     away from the ball as the ball rises")
 	   - Soccer: the goals, each shaped as a goal, the crossbar's height at the
