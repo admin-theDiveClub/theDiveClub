@@ -1268,6 +1268,16 @@ const TDCSportIcons = (() => {
 			const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), m = speed * (p.pace || 1) * dt;
 			if (d <= m) { p.x = x; p.y = y; } else { p.x += dx / d * m; p.y += dy / d * m; }
 		}
+		// After a goal, back to the kick-off at once, a quick glide rather than a run,
+		// so it reads as the reset (UV, 11 Dec: "after a goal, let players return to a
+		// kick-off position (quick move rather than player speed to indicate reset)"):
+		// RESET of the way left each second of play, there before the ball is back
+		const RESET = 8;
+		function glide(p, x, y, dt) {
+			if (p.moved !== undefined) { if (p.moved === steps) return; p.moved = steps; }
+			const k = 1 - Math.exp(-RESET * dt);
+			p.x += (x - p.x) * k; p.y += (y - p.y) * k;
+		}
 		function kick(tx, ty, v, vh) {
 			const dx = tx - ball.x, dy = ty - ball.y, d = Math.hypot(dx, dy) || 1;
 			ball.vx = dx / d * v; ball.vy = dy / d * v; ball.vh = vh || 0;
@@ -1312,6 +1322,8 @@ const TDCSportIcons = (() => {
 			const end = Math.sign(ball.y) || 1, overLine = Math.abs(ball.y) > L;
 			ball.corner = !ball.goal && overLine ? [Math.sign(ball.x || 1) * (W - 0.6), end * (L - 0.6)] : null;
 			ball.next = ball.goal ? 1 - sideOf(end) : ball.corner ? sideOf(end) : 1 - poss;
+			const at = ball.corner || [0, 0];
+			ball.taker = nearest(mates(ball.next), at[0], at[1]);   // chosen once, so the two never swap on the way
 			ball.state = 'fall'; ball.t = 0; ball.vx = ball.vy = ball.vh = 0; ball.held = null; owner = null; receiver = null;
 		}
 		function restart() {
@@ -1343,6 +1355,7 @@ const TDCSportIcons = (() => {
 				// in his area, who has to shoot at once
 				keepers.forEach((k) => {
 					if (ball.held === k) return;
+					if (ball.state !== 'play' && ball.goal) { glide(k, 0, k.s * (L - 1.2), dt); return; }
 					if (ball.state !== 'play' || k.s !== dir) { moveTo(k, ball.state === 'play' ? clampIn(ball.x * 0.12, SOC_GOAL - 0.8) : 0, k.s * (L - 1.2), KEEP_RUN, dt); return; }
 					// on: a spot kept in front of his line
 					const gk = k.s * L, inBox = (x, y) => Math.abs(x) < BOX_W && k.s * y > L - BOX_D, on = (y) => k.s * Math.min(L - 0.5, k.s * y);
@@ -1364,16 +1377,18 @@ const TDCSportIcons = (() => {
 					// the flag and the other into the box, the defenders in the box; for a
 					// kick-off, the side taking it at the spot and the others in their own
 					// halves. A new run each once play goes on
-					const s = ball.next, ds = SIDES[s].att, c = ball.corner, at = c || [0, 0];
-					const by = nearest(mates(s), at[0], at[1]), mate = mates(s).find((p) => p !== by);
+					const s = ball.next, ds = SIDES[s].att, c = ball.corner;
+					const by = ball.taker, mate = mates(s).find((p) => p !== by);
+					// After a goal they glide there; else they run
+					const go = (p, x, y) => (ball.goal ? glide(p, x, y, dt) : moveTo(p, x, y, RUN, dt));
 					if (c) {
-						moveTo(by, c[0], c[1], RUN, dt);
-						moveTo(mate, -Math.sign(c[0]) * 6, ds * (L - 12), RUN, dt);
-						mates(1 - s).forEach((p) => moveTo(p, p.slot ? -Math.sign(c[0]) * 4 : 0, ds * (L - (p.slot ? 9 : 6)), RUN, dt));
+						go(by, c[0], c[1]);
+						go(mate, -Math.sign(c[0]) * 6, ds * (L - 12));
+						mates(1 - s).forEach((p) => go(p, p.slot ? -Math.sign(c[0]) * 4 : 0, ds * (L - (p.slot ? 9 : 6))));
 					} else {
-						moveTo(by, 0, -ds * 1.5, RUN, dt);
-						moveTo(mate, by.x > 0 ? -12 : 12, -ds * 6, RUN, dt);
-						mates(1 - s).forEach((p) => moveTo(p, p.slot ? 9 : -9, ds * 12, RUN, dt));
+						go(by, 0, -ds * 1.5);
+						go(mate, by.slot ? 12 : -12, -ds * 6);
+						mates(1 - s).forEach((p) => go(p, p.slot ? 9 : -9, ds * 12));
 					}
 					players.forEach((p) => { p.runT = 0; p.beatT = 0; });
 					return;

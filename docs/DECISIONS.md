@@ -1022,3 +1022,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's:* a tackle won 15 in 100 (was 3 in 10), the loser standing 1.5 s; a defender taking the other side's ball a quarter of the time (a dead ball always); the defender nearer the ball pressing tight only within 30 m of his goal, else 7 m off it; a marker a third of the way back from his man to the goal, at least 6 m off him, at 85% of his pace; the keeper saving 4 in 10 (was half) and claiming only balls under 12 m/s; the man on the ball passing at once when both defenders are within 9 m and his teammate has none within 6 m (shooting only within 12 m), running 1.2 to 2.4 s with it when none is within 10 m; runs picked at least 7 m from the defenders. About 30 goals in ten minutes of play, even both ways; an attacker with a defender within 3 m 13% of the time (was 26%).
 *Decided by UV, then:* a player with space opening in front attacks it. *Claude's:* while no defender is within 10 m ahead of him and he is out of shooting range, he keeps running at the goal, cutting across half as much, before shooting or passing; a carry 6.2 m forward on average (was 4.2), one in ten over 15 m (was none).
 *So:* `scripts/sport-icons.js` (`soccerScene`); ui-list 317, 318.
+
+## 2026-12-11 — Soccer: a glide back to the kick-off after a goal
+
+*Decided by UV:* after a goal the players go back to a kick-off position with a quick move, not at their running speed, so it reads as the reset.
+*Claude's:* players and keepers glide there, easing in, there before the ball is back (about half a second on screen); after a ball out or for a corner they still run; the kick-off taker chosen once when the ball goes out, so the two never swap on the way.
+*So:* `scripts/sport-icons.js` (`soccerScene`); ui-list 320.
