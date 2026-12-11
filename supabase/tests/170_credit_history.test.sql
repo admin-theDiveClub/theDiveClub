@@ -8,6 +8,7 @@
 --   20 at a time, more saying there are older ones; the next 20 by the last row's id, never
 --     repeating or skipping a row, even when rows share one time
 --   nobody else's rows; another venue's are not mixed in; signed out, refused
+--   (an entry's tournament, added by 20261211115734, is checked in 171)
 
 begin;
 \ir _helpers.psql
@@ -78,17 +79,17 @@ select is(jsonb_array_length((:'h'::jsonb)->'rows'), 6, 'Ann''s six credit chang
 select is((:'h'::jsonb)->'more', 'false'::jsonb, 'nothing older');
 select is((select jsonb_agg(r->'kind') from jsonb_array_elements((:'h'::jsonb)->'rows') r),
 	'["top_up", "order_refund", "order", "top_up", "code", "adjustment"]'::jsonb, 'newest first');
-select is(((:'h'::jsonb)->'rows'->0) - 'id' - 'at',
+select is(((:'h'::jsonb)->'rows'->0) - 'id' - 'at' - 'competition',
 	jsonb_build_object('amount', 100, 'kind', 'top_up', 'reason', null, 'top_up', jsonb_build_object('code', :'online_code', 'method', 'payfast'), 'order', null),
 	'the top-up paid online: +100, its code, paid online');
 select is((:'h'::jsonb)->'rows'->3->'top_up', jsonb_build_object('code', :'cash_code', 'method', 'cash'), 'the top-up at the club: its code, paid in cash');
-select is(((:'h'::jsonb)->'rows'->2) - 'id' - 'at',
+select is(((:'h'::jsonb)->'rows'->2) - 'id' - 'at' - 'competition',
 	jsonb_build_object('amount', -30, 'kind', 'order', 'reason', null, 'top_up', null, 'order', jsonb_build_object('id', :'order_id'::uuid, 'label', :'order_label')),
 	'the order: −30, its number');
 select is((:'h'::jsonb)->'rows'->1->'order'->>'label', :'order_label', 'its refund: the same order');
 select is(((:'h'::jsonb)->'rows'->1->>'amount')::int, 30, 'and +30');
-select is(((:'h'::jsonb)->'rows'->4) - 'id' - 'at', '{"amount": 40, "kind": "code", "reason": null, "top_up": null, "order": null}'::jsonb, 'a code redeemed');
-select is(((:'h'::jsonb)->'rows'->5) - 'id' - 'at', '{"amount": 120, "kind": "adjustment", "reason": "Test credits", "top_up": null, "order": null}'::jsonb,
+select is(((:'h'::jsonb)->'rows'->4) - 'id' - 'at' - 'competition', '{"amount": 40, "kind": "code", "reason": null, "top_up": null, "order": null}'::jsonb, 'a code redeemed');
+select is(((:'h'::jsonb)->'rows'->5) - 'id' - 'at' - 'competition', '{"amount": 120, "kind": "adjustment", "reason": "Test credits", "top_up": null, "order": null}'::jsonb,
 	'a staff change, with its reason');
 select is(public.tdc_my_credit_history(gen_random_uuid()), '{"rows": [], "more": false}'::jsonb, 'another venue''s history is its own: nothing here');
 
