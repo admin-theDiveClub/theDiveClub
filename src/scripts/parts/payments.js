@@ -173,19 +173,7 @@ const TDCPayments = (() => {
 			});
 		}
 
-		// The notices that told the site owner something (step 3): the last 30 days, newest first,
-		// a missed payment still to land first. Each its time, what happened and the database's words.
-		if (a && a.notices && a.notices.length) {
-			page.append(TDCParts.heading('Notices'));
-			for (const n of a.notices) {
-				const item = node('div', 'pay-notice');
-				const when = new Date(n.received_at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-				const head = node('p', 'pay-notice-head');
-				head.append(node('span', null, when + ' · '), node('strong', null, NOTICE[n.outcome] || n.outcome));
-				item.append(head, node('p', 'hint', n.words));
-				page.append(item);
-			}
-		}
+		if (a && a.notices && a.notices.length) page.append(noticesEl(o, a));
 
 		const write = TDCCard.writer(AREA, o.after);
 		page.tdcBack = () => TDCCard.turn('Payments', listPage(o), -1);
@@ -210,6 +198,48 @@ const TDCPayments = (() => {
 			});
 		};
 		return page;
+	}
+
+	// ─── The notices that told the site owner something (step 3) ───
+	// The last 30 days, newest first, a missed payment still to land first; each its time, what
+	// happened and the database's words. A missed payment that can land has Land (UV, 10 Dec: the late
+	// check never lands by itself): the one lander, then the notices drawn again from the account the
+	// database answers with.
+	function noticesEl(o, a) {
+		const box = node('div', 'pay-notices');
+		const draw = () => {
+			box.replaceChildren(TDCParts.heading('Notices'));
+			for (const n of a.notices) {
+				const item = node('div', 'pay-notice');
+				const when = new Date(n.received_at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+				const head = node('p', 'pay-notice-head');
+				head.append(node('span', null, when + ' · '), node('strong', null, NOTICE[n.outcome] || n.outcome));
+				if (n.outcome === 'missed' && n.landed) head.append(node('span', 'pay-notice-landed', ' · Landed'));
+				item.append(head, node('p', 'hint', n.words));
+				if (n.can_land) {
+					const land = node('button', 'btn btn-secondary btn-sm pay-land', 'Land');
+					land.type = 'button';
+					land.addEventListener('click', () => {
+						const status = TDCCard.els.status;
+						TDC.status(status, '', '');
+						TDC.busy(land, (async () => {
+							try {
+								const fresh = await TDCCard.call('tdc_land_missed_payment', { p_event_id: n.id });
+								a.notices = fresh.notices;
+								TDC.cardResize(TDCCard.dlg, draw);
+								TDC.status(status, 'Landed: the credits are in their balance.', 'success');
+							} catch (e) {
+								TDC.showSupabaseError(AREA, e, status);
+							}
+						})(), status);
+					});
+					item.append(land);
+				}
+				box.append(item);
+			}
+		};
+		draw();
+		return box;
 	}
 
 	// The card, at its list, or at one account ('new' for a new one)

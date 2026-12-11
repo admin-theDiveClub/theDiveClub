@@ -273,3 +273,76 @@ export function apiRefusal(status: number, text: string): string {
 	if (status === 429) return 'PayFast asks us to wait a few minutes before asking again' + (said ? ' (' + said + ')' : '') + '.';
 	return `PayFast answered ${status}${said ? ': ' + said : ''}.`;
 }
+
+// ─── PayFast's transaction history (the late check) ───
+// GET /transactions/history?from=YYYY-MM-DD&to=YYYY-MM-DD (limit, default and most 1000; offset),
+// signed as above. The docs say it answers CSV ("a comma-separated values (CSV) of required
+// transactions"), headed: Date, Type, Sign, Party, Name, Description, Currency, "Funding Type",
+// Gross, Fee, Net, Balance, "M Payment ID", "PF Payment ID", custom fields. A payment received is
+// Type FUNDS_RECEIVED. The docs show the CSV inside { "response": … }, so either is read.
+
+export const HISTORY_LIMIT = 1000;
+
+export interface HistoryRow {
+	body: string;            // the line as it came
+	date: string;            // "2026-12-11 20:10:00", South African time
+	type: string;
+	party: string;           // the payer
+	name: string;            // the item's name ("70 credits - The Dive Club")
+	amount_gross: string;
+	amount_fee: string;
+	amount_net: string;
+	m_payment_id: string;    // ours: the top-up's id
+	pf_payment_id: string;
+}
+
+// CSV as RFC 4180 has it: commas, quotes doubled inside quotes, line breaks inside quotes
+function csvRecords(text: string): { fields: string[]; line: string }[] {
+	const out: { fields: string[]; line: string }[] = [];
+	let fields: string[] = [], field = '', quoted = false, start = 0;
+	for (let i = 0; i <= text.length; i++) {
+		const c = text[i];
+		if (quoted) {
+			if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+			else if (c === '"') quoted = false;
+			else if (c === undefined) { fields.push(field); out.push({ fields, line: text.slice(start, i) }); }
+			else field += c;
+		} else if (c === '"' && field === '') quoted = true;
+		else if (c === ',') { fields.push(field); field = ''; }
+		else if (c === '\n' || c === '\r' || c === undefined) {
+			fields.push(field);
+			if (fields.length > 1 || fields[0] !== '') out.push({ fields, line: text.slice(start, i) });
+			if (c === '\r' && text[i + 1] === '\n') i++;
+			fields = []; field = ''; start = i + 1;
+		} else field += c;
+	}
+	return out;
+}
+
+// The history's CSV, from the body as PayFast answered it
+export function historyText(body: string): string {
+	try {
+		const j = JSON.parse(body);
+		if (typeof j === 'string') return j;
+		const inner = j && (typeof j.response === 'string' ? j.response : j.data && typeof j.data.response === 'string' ? j.data.response : null);
+		if (inner != null) return inner;
+	} catch { /* not JSON: the CSV itself */ }
+	return body;
+}
+
+// Every row, by the header's names; null when the header is not PayFast's (so nothing is guessed)
+export function historyRows(body: string): HistoryRow[] | null {
+	const records = csvRecords(historyText(body).trim());
+	if (!records.length) return [];
+	const head = records[0].fields.map((h) => h.trim().toLowerCase());
+	const at = (name: string) => head.indexOf(name);
+	const col = { date: at('date'), type: at('type'), party: at('party'), name: at('name'), gross: at('gross'), fee: at('fee'),
+		net: at('net'), m: at('m payment id'), pf: at('pf payment id') };
+	if (col.date < 0 || col.type < 0 || col.gross < 0 || col.m < 0 || col.pf < 0) return null;
+	const get = (f: string[], i: number) => (i < 0 ? '' : (f[i] ?? '').trim());
+	return records.slice(1).map(({ fields: f, line }) => ({
+		body: line, date: get(f, col.date), type: get(f, col.type), party: get(f, col.party), name: get(f, col.name),
+		amount_gross: get(f, col.gross), amount_fee: get(f, col.fee), amount_net: get(f, col.net),
+		m_payment_id: get(f, col.m), pf_payment_id: get(f, col.pf),
+	}));
+}

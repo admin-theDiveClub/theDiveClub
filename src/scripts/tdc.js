@@ -184,8 +184,10 @@ const TDC = (() => {
 	// their tray. Failures go to the console and no further.
 	async function flushPushes() {
 		// The shop's receipt emails ride on the same sweep (shop Stage 5): every page that
-		// sends pushes sends waiting emails too. Never awaited, as the pushes aren't.
+		// sends pushes sends waiting emails too. Never awaited, as the pushes aren't. So does the
+		// payments late check (Payments step 3).
 		flushEmails();
+		flushPaymentHistory();
 		try {
 			const { data: waiting, error } = await supabaseClient.rpc('tdc_pushes_waiting');
 			if (error || !(waiting > 0)) return;
@@ -218,6 +220,24 @@ const TDC = (() => {
 			}
 		} catch (e) {
 			console.error('[Email] could not send receipt emails.', e);
+		}
+	}
+
+	// The payments late check (Payments step 3; docs/systems/payments.md, "The late check"):
+	// PayFast's own record of what was paid, read for any payment that never landed. UV, 11 Dec:
+	// set off by page loads of anyone signed in, as the pushes and emails are. The database says
+	// whether a read is due (an online payment still waiting, not read in the last hour); nothing
+	// is asked in the common case, and the function is told nothing. Console only, never the page.
+	async function flushPaymentHistory() {
+		try {
+			const { data: { session } } = await supabaseClient.auth.getSession();
+			if (!session) return;
+			const { data: due, error } = await supabaseClient.rpc('tdc_payment_history_due');
+			if (error || !(due > 0)) return;
+			const { error: readError } = await supabaseClient.functions.invoke('payments/history', { body: {} });
+			if (readError) console.error('[Payments] the late check could not run.', readError);
+		} catch (e) {
+			console.error('[Payments] the late check could not run.', e);
 		}
 	}
 

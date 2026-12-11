@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import {
 	urlencode, md5, rand, formSignatureBase, paymentFields, formBody, onsiteUuid, urls, FIELD_ORDER,
 	noticePairs, noticeSignatureBase, noticeSignatureOk, validateBody, validateUrl, fromPayFast, cents,
-	apiTimestamp, apiSignatureBase, apiRequest, apiRefusal,
+	apiTimestamp, apiSignatureBase, apiRequest, apiRefusal, historyRows, historyText,
 } from './payfast.ts';
 import { NOTICE, NOTICE_BASE } from './payfast.fixtures.ts';
 
@@ -173,4 +173,36 @@ test("the API's refusals in words", () => {
 		'PayFast refused the details: the merchant ID or the passphrase is wrong (Merchant authorization failed).');
 	assert.match(apiRefusal(429, '{"code":429,"status":"failed","data":{"response":"Signature rate limit reached","message":false}}'), /wait a few minutes/);
 	assert.equal(apiRefusal(500, 'not json'), 'PayFast answered 500: not json.');
+});
+
+// ─── PayFast's transaction history ───
+// The docs' own sample (developers.payfast.co.za/api, "Transaction history"), its lines broken as a
+// CSV's are (the docs' page shows them run together)
+const HISTORY_CSV = [
+	'Date,Type,Sign,Party,Name,Description,Currency,"Funding Type",Gross,Fee,Net,Balance,"M Payment ID","PF Payment ID","custom str1","custom int1","custom str2","custom int2","custom str3","custom str4","custom str5","custom int3","custom int4","custom int5"',
+	'"2020-02-27 13:29:55",FUNDS_RECEIVED,CREDIT,"Test User 01",test,,ZAR,CC,500.00,-24.73,475.27,"22,574.02",,994209,,,,,,,,,,',
+	'"2020-03-02 14:31:30",FUNDS_RECEIVED,CREDIT,"Test User 01","item name",,ZAR,CC,121.00,-7.73,113.27,"22,780.50",pay_now_11611660,995893,,,,,,,,,,',
+	'"2020-03-03 09:00:00",FUNDS_WITHDRAWN,DEBIT,"The bank","Payout ""March""",,ZAR,,-1000.00,0.00,-1000.00,"21,780.50",,995900,,,,,,,,,,',
+].join('\r\n');
+
+test("the history's CSV is read by its header's names, quotes and the balance's comma kept apart", () => {
+	const rows = historyRows(HISTORY_CSV)!;
+	assert.equal(rows.length, 3);
+	assert.deepEqual(rows[1], {
+		body: '"2020-03-02 14:31:30",FUNDS_RECEIVED,CREDIT,"Test User 01","item name",,ZAR,CC,121.00,-7.73,113.27,"22,780.50",pay_now_11611660,995893,,,,,,,,,,',
+		date: '2020-03-02 14:31:30', type: 'FUNDS_RECEIVED', party: 'Test User 01', name: 'item name',
+		amount_gross: '121.00', amount_fee: '-7.73', amount_net: '113.27', m_payment_id: 'pay_now_11611660', pf_payment_id: '995893',
+	});
+	assert.equal(rows[0].m_payment_id, '');
+	assert.equal(rows[2].name, 'Payout "March"');
+	assert.equal(rows[2].type, 'FUNDS_WITHDRAWN');
+});
+
+test('the history inside { response } reads the same; no rows; a header that is not PayFast\'s gives null', () => {
+	assert.equal(historyText(JSON.stringify({ response: HISTORY_CSV })), HISTORY_CSV);
+	assert.deepEqual(historyRows(JSON.stringify({ response: HISTORY_CSV })), historyRows(HISTORY_CSV));
+	assert.deepEqual(historyRows(HISTORY_CSV.split('\r\n')[0]), []);
+	assert.deepEqual(historyRows(''), []);
+	assert.equal(historyRows('{"code":200,"status":"success","data":{"response":true}}'), null);
+	assert.equal(historyRows('<html>Down for maintenance</html>'), null);
 });

@@ -2455,3 +2455,5 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 .pay-notice > .pay-notice-head { color: var(--text-muted); font-size: 0.85rem; }
 .pay-notice > .pay-notice-head > strong { color: var(--color-warning); font-weight: 600; }
 .pay-notice > p.hint { margin-top: var(--space-1); font-size: 0.9rem; color: var(--text-primary); }
+.pay-notice > .pay-notice-head > .pay-notice-landed { color: var(--color-primary); }
+.cc .pay-notice > .pay-land { width: auto; margin-top: var(--space-2); }

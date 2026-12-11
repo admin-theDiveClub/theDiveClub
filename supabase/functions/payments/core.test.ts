@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { start, backTo, notice, check, sourceAddress, type StartDeps, type NoticeDeps, type CheckDeps } from './core.ts';
+import { start, backTo, notice, check, history, sourceAddress, type StartDeps, type NoticeDeps, type CheckDeps, type HistoryDeps } from './core.ts';
 import { NOTICE, NOTICE_BASE, NOTICE_PASSPHRASE } from './providers/payfast.fixtures.ts';
 
 const TOP_UP = '11111111-2222-4333-8444-555555555555';
@@ -355,4 +355,96 @@ test('check: details saved while PayFast was asked are not marked; missing detai
 	assert.equal(empty.asked.length, 0);
 	assert.equal((await check(checkDeps().d, { venue_id: 'x', account_id: ACCOUNT })).status, 400);
 	assert.equal((await check(checkDeps().d, { venue_id: VENUE })).status, 400);
+});
+
+// ─── The late check ───
+const HEAD = 'Date,Type,Sign,Party,Name,Description,Currency,"Funding Type",Gross,Fee,Net,Balance,"M Payment ID","PF Payment ID"';
+const line = (date: string, type: string, gross: string, ref: string, pf: string) =>
+	`"${date}",${type},CREDIT,"Ann Payer","70 credits - The Dive Club",,ZAR,CC,${gross},-1.61,68.39,"1,000.00",${ref},${pf}`;
+function historyDeps(over: { due?: unknown[]; claim?: unknown; account?: Record<string, unknown>; pages?: ([number, string] | Error)[]; saved?: unknown; allowSandbox?: boolean } = {}) {
+	const calls: { fn: string; args: unknown }[] = [];
+	const asked: { url: string; headers: Record<string, string> }[] = [];
+	const logged: string[] = [];
+	let pushes = 0;
+	const pages = [...(over.pages ?? [[200, [HEAD, line('2026-12-11 08:10:00', 'FUNDS_RECEIVED', '70.00', TOP_UP, '3622781')].join('\n')]])];
+	const d: HistoryDeps = {
+		admin: { rpc: async (fn, args) => {
+			calls.push({ fn, args });
+			if (fn === 'tdc_payment_history_claim') return (over.claim as never) ?? { data: over.due ?? [{ account_id: ACCOUNT, from: '2026-12-10', to: '2026-12-11' }], error: null };
+			if (fn === 'tdc_payment_history_save') return (over.saved as never) ?? { data: { flagged: 1, push: true }, error: null };
+			return { data: { id: ACCOUNT, provider: 'payfast', mode: 'live', state: 'live', merchant_id: '10000100', merchant_key: 'k', passphrase: 'stand-in', ...(over.account || {}) }, error: null };
+		} },
+		fetch: (async (url: string, init: RequestInit) => {
+			asked.push({ url, headers: init.headers as Record<string, string> });
+			const page = pages.shift() ?? [200, HEAD];
+			if (page instanceof Error) throw page;
+			return new Response(page[1], { status: page[0] });
+		}) as unknown as typeof fetch,
+		allowSandbox: over.allowSandbox ?? false,
+		now: () => AT_CHECK,
+		push: async () => { pushes++; },
+		log: (m) => { logged.push(m); },
+	};
+	return { d, calls, asked, logged, pushes: () => pushes };
+}
+
+test('history: the accounts due, their history read signed, the payments received handed to the database, then the push', async () => {
+	const { d, calls, asked, pushes } = historyDeps({ pages: [[200, [HEAD,
+		line('2026-12-11 08:10:00', 'FUNDS_RECEIVED', '70.00', TOP_UP, '3622781'),
+		line('2026-12-11 09:00:00', 'FUNDS_WITHDRAWN', '-500.00', '', '3622790'),
+		line('2026-12-11 09:30:00', 'FUNDS_RECEIVED', '20.00', 'pay_now_1', '3622799')].join('\n')]] });
+	const r = await history(d);
+	assert.equal(r.status, 200);
+	assert.deepEqual(r.body, { accounts: 1, flagged: 1, failed: 0 });
+	assert.deepEqual(calls.map((c) => c.fn), ['tdc_payment_history_claim', 'tdc_payments_account_secret', 'tdc_payment_history_save']);
+	assert.equal(asked[0].url, 'https://api.payfast.co.za/transactions/history?from=2026-12-10&to=2026-12-11&limit=1000&offset=0');
+	assert.match(asked[0].headers.signature, /^[0-9a-f]{32}$/);
+	const rows = (calls[2].args as { p_rows: Record<string, string>[] }).p_rows;
+	assert.deepEqual(rows.map((x) => x.pf_payment_id), ['3622781', '3622799'], 'payments received only, ours and not ours');
+	assert.equal(rows[0].m_payment_id, TOP_UP);
+	assert.equal(rows[0].date, '2026-12-11 08:10:00');
+	assert.equal('type' in rows[0], false);
+	assert.equal(pushes(), 1);
+});
+
+test('history: nothing due asks PayFast nothing; nothing flagged pushes nobody', async () => {
+	const none = historyDeps({ due: [] });
+	assert.deepEqual((await history(none.d)).body, { accounts: 0, flagged: 0, failed: 0 });
+	assert.equal(none.asked.length, 0);
+	const quiet = historyDeps({ saved: { data: { flagged: 0, push: false }, error: null } });
+	await history(quiet.d);
+	assert.equal(quiet.pushes(), 0);
+	const empty = historyDeps({ pages: [[200, HEAD]] });
+	await history(empty.d);
+	assert.ok(!empty.calls.some((c) => c.fn === 'tdc_payment_history_save'), 'no payments: nothing to save');
+});
+
+test("history: an account PayFast refuses, or that does not answer as its CSV, is logged and the others go on", async () => {
+	const two = [{ account_id: ACCOUNT, from: '2026-12-10', to: '2026-12-11' }, { account_id: VENUE, from: '2026-12-11', to: '2026-12-11' }];
+	const { d, calls, logged, pushes } = historyDeps({ due: two, pages: [[401, '{"code":401,"status":"failed","data":{"response":"Merchant authorization failed.","message":false}}'],
+		[200, [HEAD, line('2026-12-11 08:10:00', 'FUNDS_RECEIVED', '70.00', TOP_UP, '3622781')].join('\n')]] });
+	const r = await history(d);
+	assert.deepEqual(r.body, { accounts: 2, flagged: 1, failed: 1 });
+	assert.ok(logged.some((m) => /read again in an hour/.test(m)));
+	assert.equal(calls.filter((c) => c.fn === 'tdc_payment_history_save').length, 1);
+	assert.equal(pushes(), 1);
+	const odd = historyDeps({ pages: [[200, '{"code":200,"status":"success","data":{"response":true}}']] });
+	assert.deepEqual((await history(odd.d)).body, { accounts: 1, flagged: 0, failed: 1 });
+	const silent = historyDeps({ pages: [new Error('timed out')] });
+	assert.equal((await history(silent.d)).body.failed, 1);
+	const broken = historyDeps({ claim: { data: null, error: { message: 'no' } } });
+	assert.equal((await history(broken.d)).status, 500);
+});
+
+test('history: the sandbox only where the local settings allow it, with ?testing=true; page by page past 1,000 rows', async () => {
+	const refused = historyDeps({ account: { mode: 'sandbox' } });
+	assert.equal((await history(refused.d)).body.failed, 1);
+	assert.equal(refused.asked.length, 0);
+	const full = [HEAD, ...Array.from({ length: 1000 }, (_, i) => line('2026-12-11 08:10:00', 'FUNDS_RECEIVED', '70.00', TOP_UP, String(5000 + i)))].join('\n');
+	const local = historyDeps({ account: { mode: 'sandbox' }, allowSandbox: true, pages: [[200, full], [200, [HEAD, line('2026-12-11 08:10:00', 'FUNDS_RECEIVED', '70.00', TOP_UP, '9999')].join('\n')]] });
+	await history(local.d);
+	assert.equal(local.asked.length, 2);
+	assert.match(local.asked[0].url, /offset=0&testing=true$/);
+	assert.match(local.asked[1].url, /offset=1000&testing=true$/);
+	assert.equal((local.calls.find((c) => c.fn === 'tdc_payment_history_save')!.args as { p_rows: unknown[] }).p_rows.length, 1001);
 });

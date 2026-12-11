@@ -5,11 +5,14 @@
 //                           checked, decided; no login (PayFast's server sends it)
 //   POST /payments/check    the site owner checks an account's details with PayFast's API
 //                           (core.ts, check): a signed ping; accepted, checked_at is set
+//   POST /payments/history  the late check (core.ts, history): PayFast's transaction history read
+//                           for the accounts the database says are due; set off by any signed-in
+//                           page load (tdc.js, flushPaymentHistory), which can only ask for it
 //
 // Deploy from the repo root:  npx supabase functions deploy payments --no-verify-jwt --use-api
 // Deployed without Supabase's login check (config.toml, verify_jwt = false) because PayFast's
-// notice comes with no login: each route checks what it needs itself. Start and Check need a
-// signed-in caller from the site's own pages, checked here (signedIn) with auth.getUser.
+// notice comes with no login: each route checks what it needs itself. Start, Check and the late
+// check need a signed-in caller from the site's own pages, checked here (signedIn) with auth.getUser.
 //
 // Settings (Supabase's own, plus two that only the local copy sets, in the gitignored
 // supabase/functions/.env; tools/pay-tunnel/README.md):
@@ -19,7 +22,7 @@
 //                              test session). Unset on production: SUPABASE_URL
 
 import { createClient } from 'npm:@supabase/supabase-js@2.117.1';
-import { start, check, notice, SOURCE_HEADERS } from './core.ts';
+import { start, check, history, notice, SOURCE_HEADERS } from './core.ts';
 
 const LOG = '[payments]';
 
@@ -135,6 +138,22 @@ async function pushWaiting(): Promise<void> {
 	if (!res.ok) throw new Error('notify-push answered ' + res.status + ': ' + (await res.text()).slice(0, 200));
 }
 
+// The late check: anybody signed in may set it going, as a page sets the push sweep going; what it
+// reads, and when, the database decides
+async function historyRoute(req: Request): Promise<Response> {
+	const caller = await signedIn(req, 'the late check runs', 'Please sign in.');
+	if ('refused' in caller) return caller.refused!;
+	const result = await history({
+		admin,
+		fetch,
+		allowSandbox: ALLOW_SANDBOX,
+		now: () => new Date(),
+		push: pushWaiting,
+		log: (message, detail) => console.error(LOG, message, detail ?? ''),
+	});
+	return reply(req, result.status, result.body);
+}
+
 // A notice is a few hundred bytes; anything far bigger is not PayFast's
 const NOTICE_MAX = 16384;
 
@@ -168,6 +187,7 @@ Deno.serve(async (req) => {
 		if (route === '/start' && req.method === 'POST') return await startRoute(req);
 		if (route === '/notice' && req.method === 'POST') return await noticeRoute(req);
 		if (route === '/check' && req.method === 'POST') return await checkRoute(req);
+		if (route === '/history' && req.method === 'POST') return await historyRoute(req);
 		return reply(req, 404, { error: 'TDC (Error): no such payments route: ' + req.method + ' ' + route });
 	} catch (err) {
 		console.error(LOG, 'unexpected problem on ' + route, err);

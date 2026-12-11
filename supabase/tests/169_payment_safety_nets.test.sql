@@ -5,12 +5,18 @@
 --   accepted the details); details saved while Check ran are not marked; Live is then allowed
 --   the notices on the card: every notice that told the site owner something, the last 30 days;
 --   one with no account on the account whose merchant ID it names; only to managers
+--   the late check: due only while an online top-up made 30 minutes to 48 hours ago waits, at most
+--   once an hour; claimed once; PayFast's payments that never landed flagged once (ours, ours for the
+--   wrong amount, not ours), the site owner told; Land through the one lander, once, by whoever
+--   manages payments only; PayFast's notice coming afterwards is a repeat
 begin;
 \ir _helpers.psql
-select plan(16);
+select plan(47);
 
 select tests.create_user('Nets Site') as site \gset
 select tests.create_user('Nets Ann') as ann \gset
+select tests.player_of(:'site') as psite \gset
+select tests.player_of(:'ann') as pann \gset
 
 select id as dc from public.tbl_venues where slug = 'the-dive-club' \gset
 insert into public.tbl_venue_staff (venue_id, user_id, role) values (:'dc', :'site', 'owner');
@@ -98,6 +104,125 @@ select is((select count(*)::int from jsonb_array_elements(:'notices') x where x-
 select tests.sign_in(:'ann');
 select is((public.tdc_payment_accounts(:'dc'))::text, '{"accounts": [], "may_manage": false}', 'a player sees no account, and no notice');
 select tests.sign_out();
+
+-- ─── 3. The late check ───
+-- Ann's requests: t2 (R50, from section 2) and t3 (R70) two hours old, t4 ten minutes old, t5 two
+-- days old; t1 was landed in section 2 (PayFast 5002)
+select tests.sign_in(:'ann');
+select (public.tdc_start_online_top_up(:'dc', 70))->>'id' as t3 \gset
+select (public.tdc_start_online_top_up(:'dc', 30))->>'id' as t4 \gset
+select (public.tdc_start_online_top_up(:'dc', 40))->>'id' as t5 \gset
+select tests.sign_out();
+select set_config('tdc.top_up_write', 'on', true) \gset ignored_
+update public.tbl_credit_top_ups set created_at = now() - interval '2 hours' where id in (:'t2', :'t3');
+update public.tbl_credit_top_ups set created_at = now() - interval '10 minutes' where id = :'t4';
+update public.tbl_credit_top_ups set created_at = now() - interval '50 hours', expires_at = now() - interval '26 hours' where id = :'t5';
+select set_config('tdc.top_up_write', 'off', true) \gset ignored_
+select code as t3code from public.tbl_credit_top_ups where id = :'t3' \gset
+
+select tests.sign_in_anon();
+select throws_ok($$ select public.tdc_payment_history_due() $$, '42501', null, 'signed out, nothing is asked');
+select tests.sign_out();
+select tests.sign_in(:'ann');
+select is(public.tdc_payment_history_due(), 1, 'signed in, a read is due: online requests made two hours ago still wait');
+select throws_ok($$ select public.tdc_payment_history_claim() $$, '42501', null, 'only the service key claims it');
+select throws_ok(format($$ select public.tdc_payment_history_save(%L, '[]') $$, :'acct'), '42501', null, 'or saves what PayFast has');
+select tests.sign_out();
+
+set local role service_role;
+select public.tdc_payment_history_claim() as claimed \gset
+select is(:'claimed'::jsonb, jsonb_build_array(jsonb_build_object('account_id', :'acct',
+	'from', ((now() - interval '2 hours') at time zone 'Africa/Johannesburg')::date,
+	'to', (now() at time zone 'Africa/Johannesburg')::date)), 'claimed: the account, from the oldest waiting request''s day to today');
+select is(public.tdc_payment_history_claim(), '[]'::jsonb, 'once: claimed again, nothing');
+reset role;
+select ok((select history_read_at = now() from public.tbl_payment_connections where id = :'acct'), 'marked read now');
+select tests.sign_in(:'ann');
+select is(public.tdc_payment_history_due(), 0, 'and not due again within the hour');
+select tests.sign_out();
+
+-- PayFast's payments received, as the function reads them
+create function pg_temp.row(p_ago interval, p_ref text, p_pf text, p_gross text)
+returns jsonb language sql as $$
+	select jsonb_build_object('body', 'a line', 'date', to_char((now() - p_ago) at time zone 'Africa/Johannesburg', 'YYYY-MM-DD HH24:MI:SS'),
+		'party', 'Bob Walker', 'name', 'Cue chalk', 'amount_gross', p_gross, 'amount_fee', '-1.61', 'amount_net', '68.39',
+		'm_payment_id', p_ref, 'pf_payment_id', p_pf);
+$$;
+select jsonb_build_array(
+	pg_temp.row('1 hour', :'t3', '7001', '70.00'),
+	pg_temp.row('1 hour', :'t1', '5002', '70.00'),
+	pg_temp.row('1 hour', 'pay_now_1', '7002', '20.00'),
+	pg_temp.row('1 hour', :'t2', '7003', '10.00'),
+	pg_temp.row('5 minutes', :'t3', '7004', '70.00'),
+	pg_temp.row('1 hour', :'t3', '', '70.00')
+) as rows \gset
+
+set local role service_role;
+select is(public.tdc_payment_history_save(:'acct', :'rows'), '{"flagged": 3, "push": true}'::jsonb,
+	'three flagged: ours never landed, not ours, ours for the wrong amount; not the landed one, the last 30 minutes or one without PayFast''s id');
+select is(public.tdc_payment_history_save(:'acct', :'rows'), '{"flagged": 0, "push": false}'::jsonb, 'read again: nothing flagged twice');
+reset role;
+select is((select status from public.tbl_credit_top_ups where id = :'t3'), 'waiting', 'nothing lands by itself');
+select is((select array_agg(provider_payment_id order by provider_payment_id) from public.tbl_payment_events where outcome = 'missed'),
+	array['7001', '7002', '7003'], 'each a missed notice of its own');
+select results_eq(format($$ select kind, title from public.tbl_notifications where player_id = %L and kind = 'payment_missed' order by title $$, :'psite'),
+	$$ values ('payment_missed', 'Payment never landed'), ('payment_missed', 'Payment never landed'), ('payment_missed', 'Payment not from this site') $$,
+	'the site owner is told of each');
+select is((select count(*)::int from public.tbl_notifications where player_id = :'pann' and kind = 'payment_missed'), 0, 'the payer is not');
+select ok((select outcome_words from public.tbl_payment_events where provider_payment_id = '7001' and outcome = 'missed')
+	= format('PayFast has Nets Ann''s R70 for top-up %s (PayFast 7001), which never landed. Land it on the venue''s Payments card.', :'t3code'),
+	'in words');
+select ok((select outcome_words from public.tbl_payment_events where provider_payment_id = '7002')
+	= 'PayFast has a payment this site didn''t start: R20 from Bob Walker for "Cue chalk" (PayFast 7002). Nothing landed.', 'not ours, in words');
+
+select tests.sign_in(:'site');
+select (public.tdc_payment_accounts(:'dc'))->'accounts'->0->'notices' as notices \gset
+select tests.sign_out();
+select is(:'notices'::jsonb->0->>'provider_payment_id', '7001', 'on the card, the one to land first');
+select is((select array_agg(x->>'provider_payment_id' order by x->>'provider_payment_id') from jsonb_array_elements(:'notices') x where (x->>'can_land')::boolean),
+	array['7001'], 'Land offered for it alone (not ours, the wrong amount: refund in PayFast)');
+
+-- ─── 4. Land ───
+select id as ev7001 from public.tbl_payment_events where provider_payment_id = '7001' and outcome = 'missed' \gset
+select id as ev7002 from public.tbl_payment_events where provider_payment_id = '7002' \gset
+select id as ev7003 from public.tbl_payment_events where provider_payment_id = '7003' \gset
+select coalesce(sum(amount), 0)::int as before from public.tbl_credit_ledger where player_id = :'pann' \gset
+
+select tests.sign_in(:'ann');
+select throws_ok(format($$ select public.tdc_land_missed_payment(%L) $$, :'ev7001'), 'P0001',
+	'Only the site owner can manage payment accounts, for now.', 'a player cannot Land');
+select tests.sign_out();
+select tests.sign_in_anon();
+select throws_ok(format($$ select public.tdc_land_missed_payment(%L) $$, :'ev7001'), '42501', null, 'nor signed out');
+select tests.sign_out();
+
+select tests.sign_in(:'site');
+select throws_ok(format($$ select public.tdc_land_missed_payment(%L) $$, :'ev7002'), 'P0001',
+	'This payment was not made on this site, so there is nothing to land.', 'a payment not ours has nothing to land');
+select throws_ok(format($$ select public.tdc_land_missed_payment(%L) $$, :'ev7003'), 'P0001',
+	'PayFast''s amount (R10) is not the top-up''s (R50). Refund it in PayFast, or add the credits by hand.', 'the wrong amount is not landed');
+select throws_ok(format($$ select public.tdc_land_missed_payment(%L) $$, :'acct'), 'P0001',
+	'TDC (Error): that is not a missed payment.', 'only a missed payment');
+select public.tdc_land_missed_payment(:'ev7001') as landed \gset
+select tests.sign_out();
+select is((select status || ' ' || paid_method || ' ' || (paid_by = :'site')::text from public.tbl_credit_top_ups where id = :'t3'),
+	'paid payfast true', 'Land: the top-up paid through the one lander, the site owner as who paid it in');
+select is((select coalesce(sum(amount), 0)::int from public.tbl_credit_ledger where player_id = :'pann'), :'before'::int + 70, 'and Ann''s 70 credits in');
+select is((select checks from public.tbl_payment_events where provider_payment_id = '7001' and outcome = 'landed'),
+	'{"history": true, "by_hand": true}'::jsonb, 'a landed notice of its own, from the history, by hand');
+select is((select outcome from public.tbl_payment_events where id = :'ev7001'), 'missed', 'the missed notice is never changed');
+select ok((select (x->>'landed')::boolean and not (x->>'can_land')::boolean from jsonb_array_elements(:'landed'::jsonb->'notices') x
+	where x->>'provider_payment_id' = '7001' and x->>'outcome' = 'missed'), 'the card is answered with it landed, Land gone');
+
+select tests.sign_in(:'site');
+select throws_ok(format($$ select public.tdc_land_missed_payment(%L) $$, :'ev7001'), 'P0001', 'That payment has landed already.', 'Land twice: refused');
+select tests.sign_out();
+
+-- PayFast's own notice for 7001 arriving afterwards
+set local role service_role;
+select is(pg_temp.notice(pg_temp.fields(:'t3', '7001', 'COMPLETE', '70.00'), :'ok_checks'), 'repeat', 'PayFast''s notice afterwards is a repeat');
+reset role;
+select is((select coalesce(sum(amount), 0)::int from public.tbl_credit_ledger where player_id = :'pann'), :'before'::int + 70, 'nothing lands twice');
 
 select * from finish();
 rollback;

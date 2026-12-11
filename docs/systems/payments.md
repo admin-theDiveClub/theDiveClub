@@ -2,7 +2,7 @@
 
 How online payments work, as built. The design and the stages still to build are `docs/design/payments.md`; what is left is `docs/STATUS.md` P4; the why is DECISIONS (10 Dec, "Payments: every payment buys credits; each club its own account", and after). Updated in place at each stage.
 
-**Built so far: Stage 1, step 1 (10 Dec), a venue's payment accounts and their card; step 2 (10 Dec): paying online from the Add credits card, the payments edge function, the payment card and PayFast's notice, which lands the credits (its test session with a real PayFast test payment passed on 11 Dec); and of step 3, the safety nets (11 Dec), Check and the notices on the card.** The late check is still to build (`docs/STATUS.md` P4).
+**Built so far: Stage 1, step 1 (10 Dec), a venue's payment accounts and their card; step 2 (10 Dec): paying online from the Add credits card, the payments edge function, the payment card and PayFast's notice, which lands the credits (its test session with a real PayFast test payment passed on 11 Dec); and step 3 (11 Dec), the safety nets: Check, the notices on the card, and the late check with Land.** Step 3's session with PayFast's real sandbox is still to run (`docs/STATUS.md` P4).
 
 ## A venue's payment accounts (migration `20261210122346_payment_connections`, test `164`)
 
@@ -53,6 +53,10 @@ A secret (CLAUDE.md §1). `tdc_set_payment_passphrase` puts it into Vault (`vaul
 | `tdc_set_payment_passphrase(account, passphrase)` | manager | Into Vault (above). Refuses one with a space or line break at an end, or a control character |
 | `tdc_set_payment_state(account, state)` | manager | The states' rules, in words |
 | `tdc_payments_account_secret(account)` | service key only | The account with its passphrase, for the edge function |
+| `tdc_payment_history_due()` | signed in | How many accounts' history is due ("The late check"); 0 in the common case |
+| `tdc_payment_history_claim()` | service key only | The accounts due, each with the days to read, marked read now |
+| `tdc_payment_history_save(account, rows)` | service key only | PayFast's payments received: each that never landed flagged once, the site owner told |
+| `tdc_land_missed_payment(notice)` | manager | Land: a missed payment through the one lander; answers the account as the card reads it |
 | `tdc_payment_mark_checked(account, updated_at)` | service key only | Sets `checked_at` once PayFast accepted the details ("Check", below); refuses if the account's `updated_at` is no longer the one read before PayFast was asked. Leaves `updated_at` alone |
 
 The table has RLS on and no policies, and nothing is granted to `anon` or `authenticated`: every read and write is one of the functions. No column names a player, so `private.tdc_merge_players` is untouched.
@@ -64,7 +68,7 @@ The table has RLS on and no policies, and nothing is granted to `anon` or `authe
 - **The list:** a row that opens (`TDCParts.openRow`) per account, Add an account, and "Only the site owner sees this, for now."
 - **An account:** Name, Merchant ID, Merchant key (each with where to find it in PayFast), the passphrase (a password box, or "Saved" with Change), PayFast: Sandbox / Live as choice buttons (Sandbox on the local copy only, or where an account already is), the default (a line saying so, or a Make this the default switch), and State as choice buttons, Live off until Check has passed, a grey line under it saying what the chosen state offers.
 - **Check with PayFast** (under State, on a saved account): "Not checked yet" or "Passed · 11 Dec, 14:05" with a Check button, and a grey line saying it tries the saved merchant ID and passphrase. Below, "Check".
-- **Notices** (step 3), under Check when there are any: each notice that told the site owner something ("The notices on the card", below), its time and outcome ("11 Dec, 20:12 · Failed"), then the database's words.
+- **Notices** (step 3), under Check when there are any: each notice that told the site owner something ("The notices on the card", below), its time and outcome ("11 Dec, 20:12 · Failed"), then the database's words. A missed payment that can land has **Land** ("The late check"); once landed its line says "Missed · Landed".
 - **Save** sends the details first (making a new account), then the passphrase if one was typed, then the state if another was chosen (Testing needs the passphrase saved). The card closes and the page reads itself again. A refusal shows on the card in the database's words.
 
 Checked: `tools/page-check/pages/venue.mjs`, the `venue-owner` visitor (The Dive Club's owner, so the site owner) at 420 and 1280 in Chrome, and at 420 in WebKit, dark and light (`--state light`); the director (The Dive Club's admin), a player and signed out see no Payments.
@@ -96,6 +100,7 @@ One function, its routes after its name. Deployed with `--no-verify-jwt` (`confi
 - **A sandbox account is refused unless the function's settings allow it** (`PAYMENTS_ALLOW_SANDBOX=1`, only in the local copy's gitignored `supabase/functions/.env`): the test system is for the local copy only (UV, 10 Dec). `PAYMENTS_PUBLIC_URL` is where PayFast can reach the function (the tunnel's address in a test session; production uses `SUPABASE_URL`).
 - **`POST /notice`**: PayFast's notice, saved, checked and decided (below, "PayFast's notice").
 - **`POST /check`**: Check, from the accounts card (below, "Check").
+- **`POST /history`**: the late check, set off by a signed-in page (below, "The late check").
 - **Where a call may come from** (`/start`, `/check`): the site's own pages, `https://thediveclub.org` and `http://localhost:8080`; with the local copy's settings (`PAYMENTS_ALLOW_SANDBOX=1`) also a tunnel's `trycloudflare.com` address and `localhost` on any port, where the page checks serve the site.
 - Its pure parts are tested in Node: `npm run test:edge` (`providers/payfast.test.ts`, `core.test.ts`, with notices in `providers/payfast.fixtures.ts`; `tools/edge-tests/` lets Node load the TypeScript).
 
@@ -177,7 +182,30 @@ The card then shows "Passed · …" and Live can be chosen, with the account as 
 
 **Whatever told the site owner something shows on the account it concerns** (UV, 11 Dec: the last 30 days; a missed payment that can be landed stays until it is). `private.tdc_payment_account_json`, the account as the card reads it, carries `notices` (up to 20): each notice decided `failed`, `error`, `paid_twice` or `missed`, and `unknown` when it came from PayFast's addresses, newest first, a missed payment still to land first. Each gives its time, outcome, words, PayFast's payment id, amount and, for a missed one, whether its payment has landed since. A notice with no account (its reference is no request of ours) shows on the account whose merchant ID it names. Only whoever may manage the venue's payments gets the account at all (`tdc_payment_accounts`), so nobody else sees a notice. On the card each outcome is a word or two: Failed, Not checked (`error`), Paid twice, Unknown payment, Missed.
 
-**Tested:** test `169` (which are listed: a failed one, and an unknown one from PayFast through its merchant ID; not a landed, cancelled or 40-day-old one, nor one from elsewhere; a player gets no account); `venue.mjs`'s owner, in WebKit at 420, dark and light: the card draws every notice the database gives.
+**Tested (the late check's notices: "The late check"):** test `169` (which are listed: a failed one, and an unknown one from PayFast through its merchant ID; not a landed, cancelled or 40-day-old one, nor one from elsewhere; a player gets no account); `venue.mjs`'s owner, in WebKit at 420, dark and light: the card draws every notice the database gives.
+
+### The late check and Land (step 3; the same migration, test `169`)
+
+**PayFast's own record of what was paid catches money whose notice never landed it** (a notice that failed a check, or never came). What it finds is flagged and the site owner is pushed; **it lands only when the site owner presses Land** (UV, 10 Dec).
+
+**What sets it off** (UV, 11 Dec): a page load of anyone signed in, as the pushes and receipt emails are (`TDC.flushPushes` calls `flushPaymentHistory`, `tdc.js`). The database never calls out. The page asks `tdc_payment_history_due()`; only when it is above 0 does it ask `POST /payments/history`, telling it nothing. Console only, never the page.
+
+**When a read is due:** an account in Testing or Live has an online top-up still waiting that was made **between 30 minutes and 48 hours ago** (its 24 hours and a day more), and its history was **not read in the last hour** (`history_read_at` on the account). Most such top-ups were simply not paid (the pop-up closed), so one costs at most 48 reads, then none.
+
+**The function** (`core.ts`, `history`): `tdc_payment_history_claim()` hands it the accounts due, each with the days to read (the oldest such top-up's day to today, South African time), and marks each read now, so a read that fails is tried again an hour later and two pages at once never read twice. Per account it reads the passphrase, then **`GET /transactions/history?from=…&to=…&limit=1000&offset=…`**, signed as Check's ping is (up to five pages). PayFast answers CSV (`historyRows`, `providers/payfast.ts`: read by its header's names, Date, Type, Party, Name, Gross, Fee, Net, "M Payment ID", "PF Payment ID"; the docs show it inside `{ "response": … }` too, and either is read). The rows of Type `FUNDS_RECEIVED` go to **`tdc_payment_history_save(account, rows)`**. An account that fails (PayFast refuses, answers something else, or a sandbox account outside the local copy) is logged and the others go on. When anything was flagged, `notify-push` sends the pushes.
+
+**What the database flags** (each row of PayFast's that never landed, once: a unique index among missed notices). It leaves a row from the last 30 minutes (its notice may be on its way), one without PayFast's payment id, one already landed or flagged, and one whose notice already told the site owner (paid twice, or unknown from PayFast's addresses). Each it flags is a notice of its own in `tbl_payment_events`, **outcome `missed`**, the row as it came in `body`, checks `{"history": true}`, and the site owner is told (`private.tdc_payment_manager_players`, category `admin`, kind `payment_missed`, linking to the venue's page):
+
+| PayFast's row | Title, words | Land |
+|---|---|---|
+| Our top-up, waiting, the same amount | "Payment never landed": "PayFast has Ann Smith's R70 for top-up K7Q2 (PayFast 3622781), which never landed. Land it on the venue's Payments card." | Yes |
+| Our top-up, waiting, another amount | "Payment never landed": "…R10 from Ann Smith for top-up K7Q2, which asks R70 … refund it in PayFast, or add the credits by hand." | No |
+| Our top-up, already paid by another payment | "Paid twice": "…a second payment … Nothing landed: refund it in PayFast, or add the credits by hand." | No |
+| Not a top-up of ours (UV, 11 Dec: flagged too) | "Payment not from this site": "PayFast has a payment this site didn't start: R20 from Bob Walker for "Cue chalk" (PayFast 7002). Nothing landed." | No |
+
+**Land** (`tdc_land_missed_payment`, on the card): whoever may manage the venue's payments only. It refuses a payment not ours, one that has landed since (by Land or by its notice), a top-up already paid, and another amount, each in words. Otherwise **`private.tdc_land_top_up(top-up, 'payfast', the site owner)`**, the one lander (the top-up's `paid_by` says who pressed it), then a **`landed` notice of its own** (checks `{"history": true, "by_hand": true}`): PayFast's notice coming later is decided `repeat`, and nothing lands twice. The missed notice is never changed. The card is answered with the account and draws its notices again.
+
+**Tested:** `npm run test:edge` (the docs' CSV sample, quotes and the balance's comma; the JSON wrapper; a header that is not PayFast's; the route's order, payments received only, the sandbox, pages past 1,000, an account refused while the others go on); test `169` (due and not due, once an hour; claimed once; flagged once each way; the words; the site owner told, the payer not; Land refused for a player, a payment not ours, another amount; Land through the one lander with the owner as `paid_by`; twice refused; PayFast's notice afterwards a repeat). On the local copy, 11 Dec, with the function served: a missed payment made by hand (an online top-up of the venue owner's, two hours old, and a row of PayFast's history for it); the owner's page load set the late check off by itself, the function asked PayFast's real API, which refused the page check's stand-in passphrase, logged it and marked the account read; Land on the card in WebKit at 420, dark and light. **A real history read from PayFast's sandbox waits for UV's sandbox details** (step 3's session).
 
 ### Testing with PayFast's test system
 

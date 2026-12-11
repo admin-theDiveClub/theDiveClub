@@ -254,6 +254,19 @@ const owner = () => [
 		if (want && !items[0].querySelector('.pay-notice-head strong').textContent) return 'a notice without its outcome';
 		if (want) items[items.length - 1].scrollIntoView({ block: 'end' }); await sleep(300);
 		return null;`, { shot: true }),
+	// Land (step 3), when the local copy holds a missed payment that can land (put there by hand: a
+	// waiting online top-up of the owner's and a row of PayFast's history for it, docs/systems/payments.md,
+	// "The late check"); with none, there is nothing to press
+	step('Land: a missed payment lands, and says so', `
+		const land = card().querySelector('.pay-land');
+		if (!land) return null;
+		const item = land.closest('.pay-notice'), words = item.querySelector('p.hint').textContent;
+		land.click();
+		if (!(await until(() => /Landed: the credits are in their balance/.test(said()), 10000))) return 'no word that it landed: ' + said();
+		const again = [...card().querySelectorAll('.pay-notice')].find((n) => n.querySelector('p.hint').textContent === words);
+		if (!again || !/Landed/.test(again.querySelector('.pay-notice-head').textContent) || again.querySelector('.pay-land')) return 'the notice does not say Landed, or still offers Land';
+		again.scrollIntoView({ block: 'center' }); await sleep(300);
+		return null;`, { shot: true }),
 	step('Back: the list, Add an account', `
 		card().querySelector('.mg-card-back').click(); await sleep(500);
 		if (title() !== 'Payments') return 'Back went to ' + title();

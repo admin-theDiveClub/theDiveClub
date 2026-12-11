@@ -235,6 +235,83 @@ export async function check(deps: CheckDeps, input: Record<string, unknown>): Pr
 	return { status: 200, body: { checked: true, account: marked.data } };
 }
 
+// ─── The late check (step 3) ───
+// Started by a page load of anyone signed in, when the database says a read is due
+// (tdc_payment_history_due; UV, 11 Dec). Here:
+//   1. the accounts due, each marked read now (tdc_payment_history_claim), with the days to read;
+//   2. per account, its passphrase (the service key), then PayFast's history for those days,
+//      signed as Check's ping is, page by page;
+//   3. the payments received handed to the database (tdc_payment_history_save), which flags each
+//      that never landed, once, and tells the site owner; then notify-push sends it.
+// An account that fails is logged and the rest go on; it is read again an hour later.
+
+export interface HistoryDeps {
+	admin: Db;
+	fetch: typeof fetch;
+	allowSandbox: boolean;
+	now: () => Date;
+	push: () => Promise<void>;
+	log: (message: string, detail?: unknown) => void;
+}
+
+const HISTORY_MS = 15000;
+const HISTORY_PAGES = 5;
+
+interface Due { account_id: string; from: string; to: string }
+
+export async function history(deps: HistoryDeps): Promise<Result> {
+	const claimed = await deps.admin.rpc('tdc_payment_history_claim');
+	if (claimed.error) {
+		deps.log('could not claim the accounts whose history is due', claimed.error);
+		return { status: 500, body: { error: 'TDC (Error): the late check could not start.' } };
+	}
+	const due = (claimed.data ?? []) as Due[];
+	let flagged = 0;
+	let failed = 0;
+	for (const d of due) {
+		try {
+			flagged += await historyOf(deps, d);
+		} catch (err) {
+			failed++;
+			deps.log('the late check could not read an account\'s history; it is read again in an hour', { account: d.account_id, error: String(err) });
+		}
+	}
+	if (flagged) {
+		try { await deps.push(); } catch (err) { deps.log('could not send the push for a missed payment (it is in the tray)', String(err)); }
+	}
+	return { status: 200, body: { accounts: due.length, flagged, failed } };
+}
+
+async function historyOf(deps: HistoryDeps, d: Due): Promise<number> {
+	const read = await deps.admin.rpc('tdc_payments_account_secret', { p_account_id: d.account_id });
+	if (read.error || !read.data) throw new Error('the account could not be read: ' + (read.error?.message ?? 'not found'));
+	const account = read.data as Account;
+	if (account.provider !== 'payfast') throw new Error('not a PayFast account: ' + account.provider);
+	if (account.mode === 'sandbox' && !deps.allowSandbox) throw new Error('a sandbox account outside the local copy');
+	if (!account.merchant_id || !account.passphrase) throw new Error('the account is missing its merchant ID or passphrase');
+
+	const received: Omit<payfast.HistoryRow, 'type'>[] = [];
+	for (let page = 0; page < HISTORY_PAGES; page++) {
+		const call = payfast.apiRequest(account.mode, account.merchant_id, account.passphrase, '/transactions/history',
+			{ from: d.from, to: d.to, limit: String(payfast.HISTORY_LIMIT), offset: String(page * payfast.HISTORY_LIMIT) }, deps.now());
+		const res = await deps.fetch(call.url, { method: 'GET', headers: call.headers, signal: AbortSignal.timeout(HISTORY_MS) });
+		const text = await res.text();
+		if (res.status !== 200) throw new Error(payfast.apiRefusal(res.status, text));
+		const rows = payfast.historyRows(text);
+		if (rows === null) throw new Error('PayFast\'s history did not come as its CSV: ' + text.slice(0, 200));
+		for (const { type, ...row } of rows) if (type === 'FUNDS_RECEIVED') received.push(row);
+		if (rows.length < payfast.HISTORY_LIMIT) break;
+		if (page === HISTORY_PAGES - 1) deps.log('PayFast\'s history has more rows than the late check reads', { account: d.account_id });
+	}
+	if (!received.length) return 0;
+
+	const saved = await deps.admin.rpc('tdc_payment_history_save', { p_account_id: d.account_id, p_rows: received });
+	if (saved.error) throw new Error('the payments could not be saved: ' + saved.error.message);
+	const n = Number((saved.data as { flagged?: number })?.flagged ?? 0);
+	if (n) deps.log('the late check flagged ' + n + ' payment(s) PayFast has that never landed', { account: d.account_id });
+	return n;
+}
+
 // ─── PayFast's notice ───
 // Saved FIRST, as it came (tdc_payment_notice_save), then checked here, then decided once by the
 // database (tdc_payment_notice_decide), which lands the request through the one lander or says why
