@@ -321,6 +321,50 @@
   --nm-y: var(--page-shadow-y, var(--page-inset-offset));
   --nm-dark: rgba(0, 0, 0, var(--nm-shadow-alpha));
   --nm-lit: color-mix(in srgb, var(--nm-lit-colour) calc(var(--nm-lit-alpha) * 100%), transparent);
+  /* The cards' title (credits-card.css, .cc-head h2) and the height of its
+     capitals: the display font's capitals stand 1.09 of its size (measured in
+     WebKit, 4 Dec). The small controls are this tall: a card's back button's
+     frame, a switch, a three-way switch, a tick's well (UV, 4 Dec: the close
+     button's frame "same size as the card heading text"; "The toggle pill should
+     be the same height as the heading text on the cards"). */
+  --card-title: 1.15rem;
+  --card-title-caps: calc(var(--card-title) * 1.09);
+  /* The space under a heading in the display face, from its baseline to the
+     capitals of what follows: a card's title and a banner's event name alike (UV,
+     4 Dec: "Should be same as margin below event name in banner"; then "margin
+     below all heading text should be a little bigger than right now": 16px, from
+     12px) */
+  --heading-gap: var(--space-4);
+  /* A picture's shadow (UV, 24 Nov: "less severe, and let it move less than the
+     other shadows on the page"): half the move of the shadow it replaces, and
+     drawn at --pic-shade-strength. design.css, "Pictures set into the page". */
+  --pic-shade-strength: 0.6;
+  --nm-knob-glow: color-mix(in srgb, var(--nm-light-colour) 40%, transparent);
+  /* The colour a switch's pill fills with when on (design.css, Toggles; UV, 4 Dec):
+     the site green, full (UV, 4 Dec: "You should be using the site green inside
+     the toggles") */
+  --switch-fill: var(--color-primary);
+  /* A switch's knob, solid, in the background's colour (UV, 4 Dec: "the actual
+     knob should be solid color"; "put the knob back to the background color") */
+  --switch-knob: var(--bg-base);
+  --nm-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2361ffad' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  /* A drop-down's arrow, grey (UV, 4 Dec: "a grey drop-down arrow used for drop
+     downs"): --text-muted written in, as an image cannot read a variable */
+  --nm-arrow-muted: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* The shadows built from the light (UV, 11 Dec): worked out on the page and again on
+   each part that floats over it (the nav bar, the side menu, the account panel, every
+   pop-up card), where the light rests straight down, as under less motion. A floating
+   part is drawn by the phone as one picture, its shadow included: a shadow moving with
+   the light moved the picture's edge and redrew everything on it a fraction of a pixel
+   off, and words and logos that never move shivered (the payment card's logos, the
+   menu's words). Their shadows, and the shadows of everything on them, stand still. */
+:is(.site-nav, .nav-menu, .nav-account, dialog) {
+  --nm-x: 0px;
+  --nm-y: var(--page-inset-offset);
+}
+:root, :is(.site-nav, .nav-menu, .nav-account, dialog) {
   --nm-card: var(--nm-x) var(--nm-y) var(--nm-blur) var(--nm-dark);
   --nm-raised:
     var(--nm-x) var(--nm-y) var(--nm-blur) var(--nm-dark),
@@ -343,20 +387,6 @@
   --nm-pressed-small:
     inset calc(var(--nm-x) * 0.75) calc(var(--nm-y) * 0.75) calc(var(--nm-blur) * 0.375) var(--nm-dark),
     inset calc(var(--nm-x) * -0.75) calc(var(--nm-y) * -0.75) calc(var(--nm-blur) * 0.375) var(--nm-lit);
-  /* The cards' title (credits-card.css, .cc-head h2) and the height of its
-     capitals: the display font's capitals stand 1.09 of its size (measured in
-     WebKit, 4 Dec). The small controls are this tall: a card's back button's
-     frame, a switch, a three-way switch, a tick's well (UV, 4 Dec: the close
-     button's frame "same size as the card heading text"; "The toggle pill should
-     be the same height as the heading text on the cards"). */
-  --card-title: 1.15rem;
-  --card-title-caps: calc(var(--card-title) * 1.09);
-  /* The space under a heading in the display face, from its baseline to the
-     capitals of what follows: a card's title and a banner's event name alike (UV,
-     4 Dec: "Should be same as margin below event name in banner"; then "margin
-     below all heading text should be a little bigger than right now": 16px, from
-     12px) */
-  --heading-gap: var(--space-4);
   /* A control that small (a third of a field's height): its shadow cut to match,
      a sixth of the light's offset, or the hard band would cover it */
   --nm-sunken-tiny:
@@ -368,28 +398,12 @@
   --nm-raised-tiny:
     calc(var(--nm-x) / 6) calc(var(--nm-y) / 6) calc(var(--nm-blur) / 8) var(--nm-dark),
     calc(var(--nm-x) / -6) calc(var(--nm-y) / -6) calc(var(--nm-blur) / 8) var(--nm-lit);
-  /* A picture's shadow (UV, 24 Nov: "less severe, and let it move less than the
-     other shadows on the page"): half the move of the shadow it replaces, and
-     drawn at --pic-shade-strength. design.css, "Pictures set into the page". */
-  --pic-shade-strength: 0.6;
   --nm-pic-sunken:
     inset calc(var(--nm-x) / 2) calc(var(--nm-y) / 2) calc(var(--nm-blur) / 4) var(--nm-dark),
     inset calc(var(--nm-x) / -2) calc(var(--nm-y) / -2) calc(var(--nm-blur) / 4) var(--nm-lit);
   --nm-pic-sunken-small:
     inset calc(var(--nm-x) / 4) calc(var(--nm-y) / 4) calc(var(--nm-blur) / 8) var(--nm-dark),
     inset calc(var(--nm-x) / -4) calc(var(--nm-y) / -4) calc(var(--nm-blur) / 8) var(--nm-lit);
-  --nm-knob-glow: color-mix(in srgb, var(--nm-light-colour) 40%, transparent);
-  /* The colour a switch's pill fills with when on (design.css, Toggles; UV, 4 Dec):
-     the site green, full (UV, 4 Dec: "You should be using the site green inside
-     the toggles") */
-  --switch-fill: var(--color-primary);
-  /* A switch's knob, solid, in the background's colour (UV, 4 Dec: "the actual
-     knob should be solid color"; "put the knob back to the background color") */
-  --switch-knob: var(--bg-base);
-  --nm-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2361ffad' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  /* A drop-down's arrow, grey (UV, 4 Dec: "a grey drop-down arrow used for drop
-     downs"): --text-muted written in, as an image cannot read a variable */
-  --nm-arrow-muted: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 /* A squircle at a given radius looks far tighter than iOS's curve at that radius:
    about 1.5 times the radius gives the same corner. Other browsers draw plain 26px. */
