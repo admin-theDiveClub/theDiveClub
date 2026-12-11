@@ -516,6 +516,9 @@
 	// signed in (stillSignedIn, missed)
 	async function refresh(statusTo, why) {
 		const kept = why !== 'refused' && why !== 'live';
+		// A change kept: the notices it wrote are pushed now, not at the next page
+		// load anywhere (UV, 11 Dec: notifications instant). Never awaited, as in nav.js
+		if (kept) TDC.flushPushes();
 		try {
 			if (!kept && !(await stillSignedIn())) return false;
 			if (!(await load())) { TDC.status(statusTo || statusEl, 'TDC (Error): the ' + what() + ' is no longer there.', 'error'); return false; }
