@@ -353,18 +353,10 @@
   --nm-arrow-muted: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 
-/* The shadows built from the light (UV, 11 Dec): worked out on the page and again on
-   each part that floats over it (the nav bar, the side menu, the account panel, every
-   pop-up card), where the light rests straight down, as under less motion. A floating
-   part is drawn by the phone as one picture, its shadow included: a shadow moving with
-   the light moved the picture's edge and redrew everything on it a fraction of a pixel
-   off, and words and logos that never move shivered (the payment card's logos, the
-   menu's words). Their shadows, and the shadows of everything on them, stand still. */
-:is(.site-nav, .nav-menu, .nav-account, dialog) {
-  --nm-x: 0px;
-  --nm-y: var(--page-inset-offset);
-}
-:root, :is(.site-nav, .nav-menu, .nav-account, dialog) {
+/* The shadows built from the light, on every part of the page, what floats over it included
+   (UV, 11 Dec: a still shadow on the floating parts, tried for the payment logos' flicker,
+   taken back once that was found to be something else) */
+:root {
   --nm-card: var(--nm-x) var(--nm-y) var(--nm-blur) var(--nm-dark);
   --nm-raised:
     var(--nm-x) var(--nm-y) var(--nm-blur) var(--nm-dark),

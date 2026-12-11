@@ -30,7 +30,11 @@
 	--cc-grab-top: calc(var(--cc-pad-top) - var(--space-2));                            /* the bar's button below the card's top edge */
 	--cc-grab-stick: calc(-1 * var(--space-2));                                           /* the same, as a sticky box is placed: from inside the padding */
 	--cc-grab-under: calc(var(--space-3) - (var(--space-4) - var(--cc-grab-bar)) / 2);   /* under the button, to the title's capitals */
-	--cc-strip: calc(var(--cc-grab-top) + var(--space-4) + var(--cc-grab-under));        /* the card's top edge to its head */
+	/* The card's top edge to the bar's button's foot, short of the title (UV, 11 Dec: "the text is placed
+	   too high in the card on mobile and is getting clipped by the handle"): the display face's capitals
+	   stand a little above the line's trimmed top, more on an iPhone, and a strip down to the head
+	   covered them. --cc-grab-under is the room to spare. */
+	--cc-strip: calc(var(--cc-grab-top) + var(--space-4));
 	scroll-padding-top: var(--cc-strip);
 	border: 0;
 	border-radius: var(--radius-lg) var(--radius-lg) 0 0;
@@ -52,7 +56,7 @@
 /* The bar is always in sight (UV, 8 Dec: it was the first thing in the card
    and scrolled away with the rest): it stays at the card's top (.cc-grab,
    sticky), on a strip of the card's own ground from the card's top edge down
-   to its head, which the content goes under. The strip is the card's, not the
+   to the bar's button, short of the title, which the content goes under. The strip is the card's, not the
    bar's, so the bar's handle is no larger. It takes no room of its own: a
    float whose margins take its height back, since a block's margins would
    collapse into the bar's and move it. */
@@ -314,7 +318,9 @@
 .cc-chip.is-on svg { color: var(--color-primary); }
 
 /* ─── 2. Checkout ─── */
-.cc-lines { padding: var(--space-2) var(--space-4); border-radius: var(--radius-lg); box-shadow: var(--nm-sunken); }
+/* The lines bare on the card, no pill round them (UV, 11 Dec: "remove the pill around the checkout
+   list"), in line with the rest of the card: Checkout, the payment card, an order, the staff's sheet */
+.cc-lines { padding: 0; }
 .cc-line { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0; }
 .cc-line.is-off { color: var(--color-primary); }
 .cc-line.is-total { margin-top: var(--space-1); padding-top: var(--space-2); border-top: 1px solid var(--border-color); font-weight: 700; }
