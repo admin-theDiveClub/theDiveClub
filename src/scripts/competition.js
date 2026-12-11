@@ -1303,8 +1303,13 @@
 		const body = div('<div class="field field-beside mg-status-auto"><label for="mg-status-auto">Automatic</label><input type="checkbox" id="mg-status-auto"></div>' +
 			'<p class="hint mg-status-now"></p>' + statusTable(statusNow()) +
 			'<div class="field field-beside mg-status-cancel"><label for="mg-status-cancel">Cancelled</label><input type="checkbox" id="mg-status-cancel"></div>' +
-			'<p class="hint mg-status-now">Locked as it is, as Finished.</p>' + STATUS_NOTES);
+			'<p class="hint mg-status-now mg-status-cancel-said">Locked as it is, as Finished.</p>' + STATUS_NOTES);
 		body.querySelector('.mg-status-now').textContent = 'Now: ' + STATUS_WORDS[workedOut()] + '. Or tap a status in the table to set it yourself.';
+		// Payments made on the site go back as credits the moment it is cancelled (UV, 11 Dec;
+		// docs/systems/payments.md, "Refunds"): said under Cancelled while there are any
+		const onSite = PAYMENTS ? (PAYMENTS.paid_on_site || []).length + (PAYMENTS.buy_ins_paid_on_site || []).length : 0;
+		if (onSite && statusNow() !== 'cancelled') body.querySelector('.mg-status-cancel-said').textContent += ' ' + (onSite === 1
+			? '1 payment made on the site goes back as credits at once.' : onSite + ' payments made on the site go back as credits at once.');
 		const auto = body.querySelector('#mg-status-auto'), cancel = body.querySelector('#mg-status-cancel');
 		const table = body.querySelector('.mg-status-table');
 		const mark = () => {

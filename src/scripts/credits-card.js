@@ -85,8 +85,96 @@ const TDCCredits = (() => {
 		eft: ['M4 10l8-5 8 5', 'M5 10v8', 'M19 10v8', 'M9 10v8', 'M15 10v8', 'M3 20h18'],
 		club: ['M3 10l9-6 9 6v10H3z', 'M9 20v-6h6v6'],
 		phone: ['M7 3h10v18H7z', 'M11 18h2'],
+		scan: ['M4 9V4h5', 'M15 4h5v5', 'M20 15v5h-5', 'M9 20H4v-5', 'M9 9h2v2H9z', 'M13 13h2v2h-2z'],
 		tick: ['M5 12l5 5 9-10']
 	};
+
+	// The payment providers' logos (UV, 11 Dec: each payment button holds the logos of what it
+	// opens), small logos under the way's words, no pill around them, none on both (UV, 11 Dec).
+	// Card or Instant EFT, PayFast's pop-up: the cards and Instant EFT (UV: "just the Instant EFT
+	// and card logos"). Apple Pay and more, PayFast's own page, which lists every method enabled on
+	// the account: the rest of them (UV: "all the options enabled", from the account's list). Files
+	// in /resources/payments/ (docs/systems/payments.md, "The ways' logos"); Instant EFT and Scan to
+	// Pay drawn here (DRAWN).
+	// Each logo is drawn in the site's green (the file as a mask; UV, 11 Dec: "green rather than
+	// grey"), so it reads in both themes; Mastercard's file is its one-colour form. Maestro, whose
+	// mark is Mastercard's shape, is drawn here: one grey circle and one green (UV, 11 Dec). Each:
+	// file, name, width over height, one colour (false: the file shown as it is).
+	const MARKS = {
+		visa: ['/resources/payments/visa.svg', 'Visa', 24 / 7.75, true],
+		mastercard: ['/resources/payments/mastercard.svg', 'Mastercard', 32 / 20, true],
+		amex: ['/resources/payments/amex.svg', 'American Express', 1, true],
+		googlepay: ['/resources/payments/googlepay.svg', 'Google Pay', 24 / 9.53, true],
+		samsungpay: ['/resources/payments/samsungpay.svg', 'Samsung Pay', 24 / 10.77, true],
+		applepay: ['/resources/payments/applepay.svg', 'Apple Pay', 24 / 15.36, true],
+		snapscan: ['/resources/payments/snapscan.svg', 'SnapScan', 144.3 / 30, true],
+		zapper: ['/resources/payments/zapper.png', 'Zapper', 217 / 59, true]
+	};
+	const DRAWN = { eft: [ICON.eft, 'Instant EFT'], scan: [ICON.scan, 'Scan to Pay'] };
+	const WAY_MARKS = {
+		card: ['visa', 'mastercard', 'maestro', 'amex', 'eft'],
+		apple: ['applepay', 'googlepay', 'samsungpay', 'scan', 'snapscan', 'zapper']
+	};
+	function marksOf(keys) {
+		const box = el('span', 'cc-way-marks');
+		for (const k of keys) {
+			if (k === 'maestro') {
+				const m = document.createElementNS(SVG_NS, 'svg');
+				m.setAttribute('viewBox', '0 0 32 20');
+				m.setAttribute('class', 'cc-mark cc-mark-maestro');
+				m.setAttribute('role', 'img');
+				m.setAttribute('aria-label', 'Maestro');
+				for (const [cx, cls] of [[10, 'cc-maestro-grey'], [22, 'cc-maestro-green']]) {
+					const c = document.createElementNS(SVG_NS, 'circle');
+					c.setAttribute('cx', cx);
+					c.setAttribute('cy', 10);
+					c.setAttribute('r', 10);
+					c.setAttribute('class', cls);
+					m.append(c);
+				}
+				box.append(m);
+				continue;
+			}
+			if (DRAWN[k]) {
+				const drawn = el('span', 'cc-mark cc-mark-drawn');
+				drawn.append(icon(DRAWN[k][0]), document.createTextNode(DRAWN[k][1]));
+				box.append(drawn);
+				continue;
+			}
+			const [src, name, ratio, mono] = MARKS[k];
+			if (mono) {
+				const m = el('span', 'cc-mark cc-mark-mono cc-mark-' + k);
+				m.setAttribute('role', 'img');
+				m.setAttribute('aria-label', name);
+				m.style.setProperty('--mark', `url("${src}")`);
+				m.style.aspectRatio = String(ratio);
+				box.append(m);
+				continue;
+			}
+			const img = el('img', 'cc-mark');
+			img.src = src;
+			img.alt = name;
+			img.decoding = 'async';
+			box.append(img);
+		}
+		return box;
+	}
+	// A way to pay, chosen as a radio button: its icon, its words (and its providers' logos under
+	// them: marks, a WAY_MARKS key), a small line, the tick. Shared with the payment card's Apple Pay
+	// and more and Card or Instant EFT (pay.js; Payments Stage 2)
+	function wayButton(paths, words, marks) {
+		const b = el('button', 'cc-way');
+		b.type = 'button';
+		b.setAttribute('role', 'radio');
+		b.dataset.noDots = '';
+		const tick = icon(ICON.tick);
+		tick.classList.add('cc-way-tick');
+		const small = el('small');
+		const said = el('span', 'cc-way-words', words);
+		if (marks) said.append(marksOf(WAY_MARKS[marks]));
+		b.append(icon(paths), said, small, tick);
+		return [b, small];
+	}
 
 	function rand(cents) {
 		const r = cents / 100;
@@ -197,26 +285,16 @@ const TDCCredits = (() => {
 		const whoText = el('span', 'cc-who-text');
 		whoText.append(whoName, whoMail);
 		who.append(whoPic, whoText);
-		// The ways, chosen like radio buttons (drawWays): Card or Instant EFT where offered
-		const wayButton = (paths, words) => {
-			const b = el('button', 'cc-way');
-			b.type = 'button';
-			b.setAttribute('role', 'radio');
-			b.dataset.noDots = '';
-			const tick = icon(ICON.tick);
-			tick.classList.add('cc-way-tick');
-			const small = el('small');
-			b.append(icon(paths), el('span', null, words), small, tick);
-			return [b, small];
-		};
-		const [wayOnline, wayOnlineSaid] = wayButton(ICON.card, 'Card or Instant EFT');
-		const [wayApple, wayAppleSaid] = wayButton(ICON.phone, 'Apple Pay');
-		wayApple.hidden = true;
+		// The ways, chosen like radio buttons (drawWays). Apple Pay and more first, on every device:
+		// PayFast's own page, which holds every way it offers; Card or Instant EFT, its pop-up, under it
+		// (UV, 11 Dec)
+		const [wayApple, wayAppleSaid] = wayButton(ICON.phone, 'Apple Pay and more', 'apple');
+		const [wayOnline, wayOnlineSaid] = wayButton(ICON.card, 'Card or Instant EFT', 'card');
 		const [wayClub] = wayButton(ICON.club, 'Pay at the club');
 		const wayList = el('div', 'cc-way-list');
 		wayList.setAttribute('role', 'radiogroup');
 		wayList.setAttribute('aria-label', 'Pay with');
-		wayList.append(wayOnline, wayApple, wayClub);
+		wayList.append(wayApple, wayOnline, wayClub);
 		const getCode = el('button', 'btn btn-primary cc-pay-go');
 		getCode.type = 'button';
 		payStep.append(lines, who, el('h3', 'cc-label', 'Pay with'), wayList, getCode);
@@ -533,33 +611,23 @@ const TDCCredits = (() => {
 		if (q.pct) rows.push(line('is-off', q.pct + '% off', '− ' + rand(q.gross - q.pay)));
 		rows.push(line('is-total', 'Total', rand(q.pay)));
 		els.lines.replaceChildren(...rows);
-		// Card or Instant EFT first, where it is offered and the amount reaches its minimum
-		way = onlineOk(q.pay) ? 'online' : 'club';
+		// Apple Pay and more first, where paying online is offered and the amount reaches its minimum
+		way = onlineOk(q.pay) ? 'apple' : 'club';
 		drawWays();
 		drawWho();
 		// The dots where the receipt's address may show, while it is read (UV, 9 Dec)
 		TDC.busy(els.whoMail.parentElement, drawReceiptTo());
 	}
 
-	// Card or Instant EFT: offered to me here, and the amount reaches the account's minimum (R5 live)
+	// The online ways: offered to me here, and the amount reaches the account's minimum (R5 live)
 	function onlineOk(pay) { return !!(offer && offer.online && pay >= offer.minimum_cents); }
 
-	// Apple Pay: only where the device can pay with it (Safari or the home-screen app on an Apple
-	// device with Apple Pay set up). Apple's own test; it throws off https, which means no.
-	function applePayHere() {
-		try { return !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); }
-		catch (e) { return false; }
-	}
-
-	// The ways as radio buttons: the chosen one lit with its tick; Card or Instant EFT off (and
-	// saying why) where it can't be used; the button says what it does.
+	// The ways as radio buttons: the chosen one lit with its tick; the online ways off (and saying
+	// why) where they can't be used; the button says what it does.
 	function drawWays() {
 		const q = quote(parseInt(els.amount.value, 10));
 		const ok = onlineOk(q.pay);
-		const apple = applePayHere() && !!(offer && offer.online);
 		if (!ok && way !== 'club') way = 'club';
-		if (!apple && way === 'apple') way = 'club';
-		els.wayApple.hidden = !apple;
 		const said = ok ? (offer.testing ? 'Testing' : '')
 			: offer && offer.online ? `${rand(offer.minimum_cents)} or more` : 'Coming soon';
 		for (const [b, small] of [[els.wayOnline, els.wayOnlineSaid], [els.wayApple, els.wayAppleSaid]]) {
@@ -926,5 +994,5 @@ const TDCCredits = (() => {
 
 	// loadQr and qrSvg are shared with the order card (scripts/shop-order.js), so the
 	// QR maker loads once and both cards draw the one look.
-	return { open, close: shut, loadQr, qrSvg };
+	return { open, close: shut, loadQr, qrSvg, wayButton, ICON };
 })();

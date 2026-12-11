@@ -2,8 +2,8 @@
 // order"): short of credits, where the club takes payments online, the checkout's button reads
 // Pay R… for what is short, with what comes from the credits under it, and no Add credits.
 //   player   a cola (20 credits) in the cart with 5 credits: Pay R15, "5 from your credits.";
-//            Pay R15 places the order as 'online' and opens the payment card on its top-up, which
-//            goes on to PayFast (its own page here: localhost is not https). Then the payment card
+//            Pay R15 places the order as 'online' and opens the payment card on its top-up; with
+//            Card or Instant EFT chosen there (Apple Pay and more is lit first), it goes on to PayFast (its own page here: localhost is not https). Then the payment card
 //            paid for the order (Order placed, its words), and the order card waiting for its
 //            payment (Waiting for payment, Try again · R15, Cancel order, no QR). The cola is
 //            taken out of the cart again at the end.
@@ -92,6 +92,13 @@ export default {
 			[...cart().querySelectorAll('.btn-primary')].pop().click();
 			if (!(await until(() => window.__pcPlaced, 5000))) return 'tdc_place_order was not called';
 			if (window.__pcPlaced.p_pay_with !== 'online') return 'placed as ' + window.__pcPlaced.p_pay_with;
+			// The payment card asks the way first (Apple Pay and more lit): Card or Instant EFT, the pop-up
+			const pc = await until(() => payCard() && payCard().querySelector('.pay-ways:not([hidden])'), 5000);
+			if (!pc) return 'the payment card did not offer its ways';
+			if (window.__pcStart) return 'it started before a way was chosen';
+			[...payCard().querySelectorAll('.pay-ways .cc-way')].find((b) => b.querySelector('.cc-way-words').firstChild.textContent === 'Card or Instant EFT').click();
+			await sleep(200);
+			[...payCard().querySelectorAll('button.btn-primary')].find((b) => !b.hidden).click();
 			if (!(await until(() => window.__pcStart, 5000))) return 'the payment did not start';
 			if (window.__pcStart.top_up_id !== '${TOP_UP}') return 'started ' + JSON.stringify(window.__pcStart);
 			if (!(await until(() => window.__pcPosted, 5000))) return 'nothing went to PayFast';

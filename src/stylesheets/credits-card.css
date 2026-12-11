@@ -358,6 +358,22 @@
 .cc-way.is-on { border-color: var(--color-primary); }
 .cc-way.is-on svg { color: var(--color-primary); }
 .cc-way:not(.is-off):active { background: var(--btn-press); }
+/* The providers' logos under a way's words (UV, 11 Dec: "small icons, neat"), in a row that wraps */
+.cc-way:has(.cc-way-marks) { padding-top: var(--space-2); padding-bottom: var(--space-2); }
+.cc-way .cc-way-words { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.cc-way .cc-way-marks { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--color-primary); }
+.cc-way .cc-way-marks > * { flex: none; }
+/* The logos bare, no pill, in green (UV, 11 Dec): each drawn in the marks' colour through a mask,
+   so it reads on the dark card and the light one; Maestro one grey circle and one green */
+.cc-mark { display: block; height: 12px; width: auto; }
+.cc-mark-mono { background: currentColor; -webkit-mask: var(--mark) center / contain no-repeat; mask: var(--mark) center / contain no-repeat; }
+.cc-mark-drawn { display: flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 700; line-height: 12px; letter-spacing: 0.01em; white-space: nowrap; }
+.cc-way .cc-mark-drawn svg, .cc-way.is-on .cc-mark-drawn svg { width: 12px; height: 12px; color: inherit; }
+.cc-mark-applepay, .cc-mark-amex { height: 15px; }
+.cc-way svg.cc-mark-maestro { width: 19.2px; height: 12px; }
+.cc-maestro-grey { fill: var(--text-muted); }
+.cc-maestro-green { fill: currentColor; }
+.cc-way.is-off .cc-way-marks { opacity: 0.45; }
 /* The ways are buttons, chosen as radio buttons (Payments Stage 1, 10 Dec; credits-card.js,
    drawWays): a button's own look taken off; the tick only on the chosen one */
 .cc button.cc-way { width: 100%; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }

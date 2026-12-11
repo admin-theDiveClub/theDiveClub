@@ -4,12 +4,15 @@
 //   TDCPay.offer(venueId)                 { online, testing, minimum_cents } (tdc_payment_offer)
 //   TDCPay.start({ venueId, credits, payCents, venueName, ownPage })   a new request, paid online
 //                                         now; ownPage: PayFast's own page, not the pop-up (Apple
-//                                         Pay, which the pop-up does not offer; UV, 11 Dec)
+//                                         Pay and more, every way PayFast offers; UV, 11 Dec)
 //   TDCPay.resume(topUp)                  an online request already made: where it stands, and
 //                                         Try again (the same request) while it waits
 //   TDCPay.pay(topUp, { venueName, done }) a request the database made to pay for something (Pay
 //                                         in one step, Stage 2: the shop's Pay R…, an entry, a
-//                                         buy-in), paid online now; done() once the card closes
+//                                         buy-in), paid online now; done() once the card closes.
+//                                         The card first offers the Add credits card's own ways
+//                                         (UV, 11 Dec): Apple Pay and more, lit, which goes to
+//                                         PayFast's own page, as there; Card or Instant EFT under it
 // A request for something carries topUp.for (tdc_top_up_json): what it pays, and once landed
 // whether it paid it ('paid') or its credits stayed on the balance ('kept', with the words why).
 // The payment card (UV, 10 Dec, Q13): PayFast's Onsite pop-up opens over our page, inside a card
@@ -93,9 +96,21 @@ const TDCPay = (() => {
 		done.type = 'button';
 		const status = el('div', 'status');
 		const note = el('p', 'pay-note');
-		dlg.append(head, lines, body, again, fresh, done, status, note);
+		// Choosing how, before paying (pay()): Apple Pay and more first, Card or Instant EFT under it
+		const [wayApple] = TDCCredits.wayButton(TDCCredits.ICON.phone, 'Apple Pay and more', 'apple');
+		const [wayCard] = TDCCredits.wayButton(TDCCredits.ICON.card, 'Card or Instant EFT', 'card');
+		const ways = el('div', 'cc-way-list pay-ways');
+		ways.setAttribute('role', 'radiogroup');
+		ways.setAttribute('aria-label', 'Pay with');
+		ways.append(wayApple, wayCard);
+		const go = el('button', 'btn btn-primary', 'Pay');
+		go.type = 'button';
+		dlg.append(head, lines, body, ways, go, again, fresh, done, status, note);
 		document.body.appendChild(dlg);
-		els = { title, close, lines, wait, state, said, again, fresh, done, status, note };
+		els = { title, close, lines, wait, state, said, ways, wayCard, wayApple, go, again, fresh, done, status, note };
+		wayCard.addEventListener('click', () => { ownPage = false; show('choose'); });
+		wayApple.addEventListener('click', () => { ownPage = true; show('choose'); });
+		go.addEventListener('click', () => { if (topUp && topUp.id) begin({ top_up_id: topUp.id, back: here() }); });
 
 		close.addEventListener('click', shut);
 		done.addEventListener('click', shut);
@@ -120,6 +135,7 @@ const TDCPay = (() => {
 	}
 
 	// What the card shows. One place for every state, so each says the same everywhere.
+	//   choose     Apple Pay and more (lit), or Card or Instant EFT, then Pay R… (pay())
 	//   starting   locked, the dots: the request and PayFast's pop-up are being made
 	//   paying     locked: PayFast's pop-up is up over the card
 	//   leaving    locked, the dots: off to PayFast's own page
@@ -175,9 +191,19 @@ const TDCPay = (() => {
 		els.again.hidden = !(next === 'not-paid' || next === 'failed') || !canRetry();
 		els.again.textContent = t ? 'Try again · ' + rand(t.pay_cents) : 'Try again';
 		els.fresh.hidden = next !== 'expired' || !!f;
+		const choosing = next === 'choose';
+		els.ways.hidden = !choosing;
+		els.go.hidden = !choosing;
+		if (choosing) {
+			for (const [b, on] of [[els.wayCard, !ownPage], [els.wayApple, ownPage]]) {
+				b.classList.toggle('is-on', on);
+				b.setAttribute('aria-checked', String(on));
+			}
+			els.go.textContent = t ? 'Pay ' + rand(t.pay_cents) : 'Pay';
+		}
 		els.done.hidden = locked;
 		els.done.textContent = next === 'paid' ? 'Done' : 'Close';
-		els.note.textContent = 'Card or Instant EFT, through PayFast.' + (mode === 'sandbox' ? ' PayFast\'s test system: no money moves.' : '');
+		els.note.textContent = (ownPage ? 'Apple Pay and more' : 'Card or Instant EFT') + ', through PayFast.' + (mode === 'sandbox' ? ' PayFast\'s test system: no money moves.' : '');
 		if (next === 'failed') TDC.status(els.status, message || 'TDC (Error): the payment could not start.', 'error');
 		else TDC.status(els.status, '', '');
 	}
@@ -415,14 +441,15 @@ const TDCPay = (() => {
 		topUp = t;
 		venueName = name;
 		mode = null;
-		ownPage = false;
+		ownPage = true;
 		lastNew = null;
 		openCard();
 		stopWaiting();
 		onDone = done;
 		if (t.state === 'paid') { show('paid'); return; }
 		if (t.state === 'expired') { show('expired'); return; }
-		return begin({ top_up_id: t.id, back: here() });
+		// The way chosen first, Apple Pay and more lit (UV, 11 Dec)
+		show('choose');
 	}
 
 	function offer(venueId) {

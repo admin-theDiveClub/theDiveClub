@@ -17,6 +17,10 @@
 - **An official changed your frame** — hooked into the existing `private.tdc_frame_edit_log` trigger. **Scoped to an editor who is not a player in the match.** The trigger fires on every frame write, so without that test a player scoring their own match would message their opponent once per frame. Verified: ordinary play produces zero notifications.
   - It **collapses** through `private.tdc_notify_collapsing` — an unseen one of the same kind about the same match is refreshed rather than joined by a second, so a TD correcting five frames leaves one notice showing the latest. Once seen, the next change starts a fresh one.
 
+### Refunds (`20261211125300`)
+
+- **`entry_refunded`**, **`buy_in_refunded`** (category `tournament`): an entry or buy-in paid on the site went back to the player's credits (`docs/systems/payments.md`, "Refunds"), by a refund or the tournament cancelled. Written by `private.tdc_refund_site_payment`, the one refunder, so both ways send it: "50 credits back for Summer Singles", the body saying why and at which venue, linked to the tournament's page.
+
 ### Asking to join a team (`20261105153021`)
 
 - **`team_join_request`** (category `league`): a player asked to join a team; every active captain of that team is told, linked to the season page's Players tab. Written by `tdc_request_team`, once per request (asking again writes nothing).

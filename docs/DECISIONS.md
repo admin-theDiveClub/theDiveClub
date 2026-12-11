@@ -1104,3 +1104,11 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* "move the nav bar contents down (and also remember to move fixed icon in the loader as well)". In the home-screen app on an iOS device held upright, the bar's top (`--nav-top`) is 2.5rem more (`--ios-edge-blur`, `variables.css`), so its buttons and logo, the loader's and wallpaper's icon, the tab, the sticky heads and where pages start all sit below the blur. A browser is unchanged.
 *Why:* iOS 26 on (stronger in 27) blurs a strip about 40pt under the clock over an installed web app, whatever is drawn there; nothing of ours changed (UV, 11 Dec: "it used to be completely clear"). No setting stops it, and a solid bar under it is blurred too.
 *Rejected:* a plain strip kept at the top only while the bar is away; leaving it as iOS draws it. *Also:* the bar's picture loses its green glow (17 Nov), under UV's 3 Dec "no green glow anywhere".
+
+## 2026-12-11 — Payments Stage 2: the saved questions, and the ways first
+
+*Decided by UV ("Yes to all" to the three saved at Stage 2's end):* every Pay R… (the shop's, an entry's, a buy-in's) offers the ways first, as the Add credits card does; the player is told when a site payment goes back to their credits ("50 credits back for Summer Singles"); the Status card's Cancelled says first how many site payments go back.
+*Decided by UV (the ways):* the Apple Pay row is not Apple Pay alone (PayFast's own page holds every way), so it shows on every device, first and chosen first, Card or Instant EFT under it. Each way carries the logos of what it opens: every type enabled on the account, none on both, bare, in green; Maestro one grey circle and one green.
+*Why:* PayFast's own page cannot open in a card on our page (it answers `X-Frame-Options: DENY`), so the pop-up stays for cards and Instant EFT and the own page for the rest.
+*Claude's:* the words "Apple Pay and more"; Mastercard in one colour, the overlap lighter; Instant EFT and Scan to Pay drawn as an icon and the words (PayFast's site refuses automated fetches); the refund notice in the `tournament` category, kinds `entry_refunded` and `buy_in_refunded`.
+*So:* migration `20261211125300_refund_notice`, test `173`; `credits-card.js`, `pay.js`, `competition.js`; `docs/systems/payments.md`, "Paying online", "The ways' logos", "Refunds".

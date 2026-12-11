@@ -8,11 +8,13 @@
 //               asked first; paid from the credits: "Paid · 30 credits · <day> <time>"
 //   player2     Player 02, no credits, the club not taking payments online here: the reason in
 //               words, no Pay. Then the club taking payments (handed to the page, as the local copy
-//               has no payment account): Pay R30 in yellow; pressed, the payment card starts its
-//               top-up (tdc_start_online_payment and the payments function handed to the page;
-//               nothing posted to PayFast)
+//               has no payment account): Pay R30 in yellow; pressed, the payment card offers Apple
+//               Pay and more (on) and Card or Instant EFT, then Pay R30; Apple Pay and more
+//               goes to PayFast's own page (tdc_start_online_payment and the payments function
+//               handed to the page; nothing posted to PayFast)
 //   director    (3) Player 01's quick Paid is on and locked, a tap saying why it stays; their own
-//               screen's Paid reads "Paid · on the site", ticked and locked; Refund to credits (the
+//               screen's Paid reads "Paid · on the site", ticked and locked; the Status card says
+//               under Cancelled that 1 payment goes back as credits; Refund to credits (the
 //               director is an admin of The Dive Club), asked first: 30 credits back, Paid free
 // What it leaves: a tournament a run ("Page check pay …"), and Player 01's +50 given, −30 paid and
 // +30 refunded.
@@ -136,13 +138,27 @@ export default {
 				if (words !== 'Pay R30') return 'the button reads ' + words;
 				const bg = getComputedStyle(b).backgroundColor, want = getComputedStyle(document.documentElement).getPropertyValue('--color-warning').trim();
 				return bg && bg !== 'rgba(0, 0, 0, 0)' ? null : 'not filled (' + bg + ', want ' + want + ')';`, { shot: { of: '#mg-entities .mg-enter-box' } }),
-			step('pressed: the payment card starts its top-up', `
+			step('pressed: Apple Pay and more or Card or Instant EFT, first', `
 				pay()[0].click();
+				const pc = await until(() => $('dialog.pay-card[open]'), 6000);
+				if (!pc) return 'the payment card did not open';
+				await sleep(300);
+				if (window.__pcStart) return 'it started before a way was chosen';
+				const ways = [...pc.querySelectorAll('.pay-ways .cc-way')].map((b) => b.querySelector('.cc-way-words').firstChild.textContent + (b.classList.contains('is-on') ? ' (on)' : '')).join(' / ');
+				if (ways !== 'Apple Pay and more (on) / Card or Instant EFT') return 'the ways read ' + ways;
+				const rows = [...pc.querySelectorAll('.cc-line')].map((l) => l.textContent).join(' / ');
+				if (!/Page check pay · entry/.test(rows)) return 'the card reads ' + rows;
+				const go = [...pc.querySelectorAll('button.btn-primary')].find((b) => !b.hidden);
+				return go && go.textContent === 'Pay R30' ? null : 'the button reads ' + (go ? go.textContent : 'nothing');`, { wait: 300, shot: { of: 'dialog.pay-card[open]' } }),
+			step('Apple Pay and more: PayFast\'s own page', `
+				const pc = $('dialog.pay-card[open]');
+				[...pc.querySelectorAll('button.btn-primary')].find((b) => !b.hidden).click();
 				if (!(await until(() => window.__pcStart, 6000))) return 'the payment did not start';
 				if (window.__pcStart.top_up_id !== '${TOP_UP}') return 'started ' + JSON.stringify(window.__pcStart);
 				sessionStorage.removeItem('pc.online');
-				const rows = [...$('dialog.pay-card[open]').querySelectorAll('.cc-line')].map((l) => l.textContent).join(' / ');
-				return /Page check pay · entry/.test(rows) ? null : 'the card reads ' + rows;`, { wait: 400, shot: { of: 'dialog.pay-card[open]' } }),
+				if (!(await until(() => window.__pcPosted, 6000))) return 'nothing went to PayFast\\'s own page';
+				if ([...document.scripts].some((x) => x.src.includes('page-check.invalid'))) return 'PayFast\\'s pop-up was loaded as well';
+				return sessionStorage.getItem('tdc-pay-own-page') === '${TOP_UP}' ? null : 'the request was not kept for Try again';`),
 		];
 		return [
 			step('Player 01: Paid · on the site, locked', `
@@ -164,6 +180,19 @@ export default {
 				const t = card().querySelector('#mg-entry-paid');
 				if (!t.checked || !t.disabled) return 'Paid is ' + (t.checked ? '' : 'not ') + 'ticked and ' + (t.disabled ? '' : 'not ') + 'locked';
 				return card().querySelector('.mg-player-paid label').textContent === 'Paid · on the site' ? null : 'it reads ' + card().querySelector('.mg-player-paid label').textContent;`, { shot: { of: 'dialog.mg-card[open]' } }),
+			step('the Status card: Cancelled says the payment goes back', `
+				await close(); await close();
+				$('.mg-sport.is-banner .mg-status').click();
+				if (!(await until(() => card() && card().querySelector('.mg-status-cancel-said')))) return 'the Status card did not open';
+				const w = card().querySelector('.mg-status-cancel-said').textContent;
+				return /1 payment made on the site goes back as credits at once\./.test(w) ? null : 'under Cancelled: ' + w;`, { shot: { of: 'dialog.mg-card[open]' } }),
+			step('back to Player 01\'s screen', `
+				await close();
+				$('.mg-entity-list[data-list=interested]').click();
+				if (!(await until(() => card() && card().querySelector('.mg-entry-line')))) return 'the Interested card did not open';
+				await sleep(400);
+				[...card().querySelectorAll('.mg-entry-line')].find((l) => l.querySelector('.person-name').textContent === 'Player 01').querySelector('.person-name').click();
+				return (await until(() => card().querySelector('.mg-refund'))) ? null : 'no Refund to credits';`),
 			step('Refund to credits: asked, the credits back, Paid free again', `
 				const before = await rpc('tdc_staff_credit_balance', { p_venue_id: '${seed.venue_id}', p_player_id: '${p1}' });
 				const b = card().querySelector('.mg-refund');

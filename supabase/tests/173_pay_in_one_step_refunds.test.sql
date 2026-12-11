@@ -5,9 +5,10 @@
 --     the entry unpaid again, its Paid free to tick by hand
 --   paid by hand: nothing to refund
 --   a cancelled tournament: every entry and buy-in paid on the site goes back at once
+--   the player is told of each refund (migration 20261211125300_refund_notice)
 begin;
 \ir _helpers.psql
-select plan(16);
+select plan(18);
 
 select tests.create_user('Refund Owner') as owner \gset
 select tests.create_user('Refund Admin') as admin \gset
@@ -63,6 +64,8 @@ select is((public.tdc_refund_to_credits('entry', :'ann_entry'))->>'words', '50 c
 select tests.sign_out();
 select is(private.tdc_credit_balance(:'dc', :'pann'), 200, 'Ann has her 50 back');
 select ok((select paid_at is null and paid_ledger_id is null from public.tbl_entries where id = :'ann_entry'), 'her entry is unpaid again');
+select is((select title || ' / ' || body from public.tbl_notifications where player_id = :'pann' and kind = 'entry_refunded'),
+	'50 credits back for Refund Cup / Your entry was refunded to your balance at The Dive Club.', 'Ann is told');
 select ok((select r.refund_of = p.id and r.amount = 50 and r.entry_type = 'entry_refund'
 	from public.tbl_credit_ledger r join public.tbl_credit_ledger p on p.entry_id = r.entry_id and p.entry_type = 'entry'
 	where r.entry_id = :'ann_entry' and r.entry_type = 'entry_refund'), 'the refund names the payment it returns');
@@ -96,6 +99,8 @@ select is(private.tdc_credit_balance(:'dc', :'pbob'), 200, 'cancelled: Bob has b
 select is((select count(*)::int from public.tbl_credit_ledger where player_id = :'pbob' and entry_type in ('entry_refund', 'buy_in_refund')
 	and reason = 'Tournament cancelled'), 2, 'two refunds, each saying why');
 select ok((select paid_ledger_id is null from public.tbl_entry_buy_ins where id = :'bob_buy'), 'his buy-in is unpaid');
+select is((select count(*)::int from public.tbl_notifications where player_id = :'pbob' and kind in ('entry_refunded', 'buy_in_refunded')
+	and body = 'It was cancelled. They are on your balance at The Dive Club.'), 2, 'Bob is told of both');
 select ok((select paid_at is not null from public.tbl_entries where id = :'cat_entry'), 'Cat''s hand mark is left as it was');
 
 select * from finish();
