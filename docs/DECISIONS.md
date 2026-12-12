@@ -1179,3 +1179,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Replaces:* every home page entry of 16 to 28 Nov.
 *Following from it, told to UV before the go:* the player QR shows nowhere now; Get the app is the pill under the bar, on phones only.
 *So:* `docs/systems/file-map.md`, the home page; STATUS HP1.
+
+## 2026-12-12 — The pool and snooker icons play by the hero's physics
+
+*Decided by UV:* the home page's and the Manage sandbox's pool and snooker icons use the hero's physics and shot selection, with no change to their look. Snooker keeps its three greens, its six yellows and its order (11 Dec).
+*Replaces:* the icons' own simpler table (no spin, the first straight pot that would go).
+*Claude's, in that:* the look kept includes a potted ball shrinking into its hole and coming back once everything has stopped, not dropping in from above as the hero's. In the physics a ball is the size its dot looks, so they touch where they look to. Snooker's picker weighs every ball of the colour on, and leaves the cue ball for any of the colour after it. The pool icon's cue ball goes back anywhere clear, as the hero's, not behind the line.
+*So:* `scripts/pool-sim.js` (the hero's table plays as before: same seed, every ball at every step the same), `scripts/sport-icons.js` (`cueScene`); ui-list 341.

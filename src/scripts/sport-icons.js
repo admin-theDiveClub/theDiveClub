@@ -363,15 +363,15 @@ const TDCSportIcons = (() => {
 	   the hero's cue ball, so in the light theme it is the dark text on the cream.
 	   - Cue sports: the hero's table, played by the hero's rules and drawn as
 	     its balls are, at their real size (below, "The pool table"); or, where
-	     the page asks for dots (play's dots, the Manage sandbox: UV, 11 Dec, "all
-	     4 animations need to use the same ... styled like the snooker
-	     animation"), played as snooker is, without the colours' spots, one ball
-	     green and one yellow (UV, 11 Dec)
+	     the page asks for dots (play's dots, the home page and the Manage sandbox:
+	     UV, 11 Dec, "all 4 animations need to use the same ... styled like the
+	     snooker animation"), the same play drawn as dots, one ball green and one
+	     yellow (UV, 11 Dec), a potted ball back once everything has stopped
 	   - Snooker: six yellow colours, one on each spot, and three green balls
 	     anywhere (UV, 11 Dec: "let the balls on the spots be yellow and add in 3
-	     green balls"), and the cream cue ball, shot as on the hero: the cue ball
-	     aimed to pot a ball (the ghost-ball point, a pocket the ball can enter,
-	     nothing in the way), off the cushions, ball on ball, into a pocket. Once
+	     green balls"), and the cream cue ball, by the hero's physics, spin and
+	     shot picker (pool-sim.js; UV, 12 Dec), every ball of the colour on
+	     considered for the shot, and left for any of the colour after it. Once
 	     everything stops, a potted ball comes back: the cue ball in hand in the D
 	     (just clear of the colours on its line; behind the line if the D has no
 	     room), a yellow on its own spot, else a free one, a green anywhere (UV:
@@ -379,8 +379,8 @@ const TDCSportIcons = (() => {
 	     after a green potted at any yellow, then a green again (UV: "Sink one
 	     green then any yellow is the new rule and then a green again"); a shot
 	     that pots nothing it was on starts again at a green.
-	     No spin. The balls' size in the physics is the dots' 6px, so they touch
-	     where they look to touch
+	     Both tables' balls are, in the physics, the size the 6px dots look, so
+	     they touch where they look to touch
 	   - Padel: doubles, a green pair and a yellow pair, each player keeping to his
 	     side of his half (UV, 11 Dec; anywhere on it, UV 3 Dec, when one a side),
 	     and a cream ball (UV, 11 Dec) hit to either of the other pair, his partner
@@ -416,6 +416,9 @@ const TDCSportIcons = (() => {
 	   for reduced animations). Switching it either way takes effect at once, as
 	   the banner table does (the page's data-motion, the device's setting). */
 	const BALL_PX = 6;   // the moving dots' size, as sport-icons.css draws them
+	// The largest a pool or snooker dot may be to the table, its radius in balls: on an
+	// icon 200px long a 6px dot is about this; a small icon's would not go in a pocket
+	const DOT_R = 0.6;
 	const NS = 'http://www.w3.org/2000/svg';
 	function dotEl(svgEl, cls) {
 		const el = document.createElementNS(NS, 'path');
@@ -427,225 +430,100 @@ const TDCSportIcons = (() => {
 	const put = (el, x, y) => el.setAttribute('d', 'M' + n(x) + ' ' + n(y) + 'h0');
 	const rand = (a, b) => a + Math.random() * (b - a);
 
+	// Pool and snooker as dots (12 Dec, UV: "use the same physics as the pool hero
+	// animation but in the same aesthetic as it is now. shot selection, etc should be
+	// the same"): played by pool-sim.js, as the pool table below is; only the dots,
+	// where snooker's balls are set out and what each of its shots is at are here.
+	// Until then they had a simpler table of their own (one speed lost a second, no
+	// spin, the first straight pot that would go)
 	function cueScene(svgEl, isSnooker) {
-		const DECEL = 9;          // balls a second, lost each second on the cloth
-		const E_BALL = 0.95, E_CUSHION = 0.75, SUB = 1 / 600;
-		// The mouths, where the cushion is cut away (hero.js: mouthOnLong, mouthOnShort)
-		const CA = 1.8 / Math.SQRT2, MID = 1.9 / 2 + 0.5;
-		// The bed's half-length and half-width, bigger when the table is stretched
-		// (stretch), and k, how far the markings have moved out along it
-		let hz = HZ, hx = HX, k = 1;
-		const mouthLong = (y) => Math.abs(y) > hz - CA || Math.abs(y) < MID;
-		const mouthShort = (x) => Math.abs(x) > hx - CA;
-		// Each hole (hero.js: corner(), middle()); the middle of its mouth, between the
-		// cushions' noses, which a shot aims at; the way a ball goes in; and how far
-		// from that way a ball may come and still drop
-		const S = Math.SQRT1_2;
-		const corner = (sx, sy) => ({ x: sx * hx, y: sy * hz, r: 0.9, mx: sx * (hx - CA / 2), my: sy * (hz - CA / 2), ax: sx * S, ay: sy * S, take: 50 });
-		const middle = (sx) => ({ x: sx * (hx + 1.9 / 2 - 0.15), y: 0, r: 0.95, mx: sx * hx, my: 0, ax: sx, ay: 0, take: 40 });
-		const pockets = () => [corner(-1, -1), corner(1, -1), middle(1), corner(1, 1), corner(-1, 1), middle(-1)];
-		let POCKETS = pockets();
-		// A ball's radius in the table's units: the dot's, set by resize(). The
-		// cushions meet it at no more than 0.6: a 6px dot on a phone-sized icon is
-		// nearly as wide as a pocket's mouth, and would clip the cushion on the way in
-		let r = 0.8, rc = 0.6;
+		if (typeof TDCPoolSim === 'undefined') throw new Error('the pool and snooker tables need scripts/pool-sim.js, loaded before this.');
 		// Snooker: six yellow colours, one on each spot (UV, 11 Dec: "let there be six
 		// balls (all spots occupied ..."; "let the balls on the spots be yellow"),
 		// then three greens (UV: "add in 3 green balls"); the pool table one green and
-		// one yellow (UV, 11 Dec). home: a yellow's own spot, in spots() below
-		const objs = isSnooker ? Array(6).fill('yellow').concat(Array(3).fill('green')) : ['green', 'yellow'];
-		const balls = [['cue', 'si-cream', null]].concat(objs.map((col) => ['obj', col === 'green' ? 'si-ball' : 'si-yellow', col])).map(([kind, cls, col], i) =>
-			({ kind, col, home: i - 1, el: dotEl(svgEl, cls), x: 0, y: 0, vx: 0, vy: 0, on: false, fall: null }));
+		// one yellow (UV, 11 Dec)
+		const cols = isSnooker ? Array(6).fill('yellow').concat(Array(3).fill('green')) : ['green', 'yellow'];
+		const numbers = (col) => cols.flatMap((c, i) => (c === col ? [i + 1] : []));   // the sim's numbers: 0 is the cue ball
+		// The colour the next shot is at: a green, then after a green potted a yellow,
+		// then a green (UV, 11 Dec: "Sink one green then any yellow is the new rule and
+		// then a green again obviously")
+		let onCol = 'green', k = 1;
+		const other = (col) => (col === 'green' ? 'yellow' : 'green');
+		// Snooker's six colour spots, where they are on the table as drawn (snooker())
+		const spots = () => [[SN_D, SN_BAULK * k], [0, SN_BAULK * k], [-SN_D, SN_BAULK * k], [0, 0], [0, -HZ / 2 * k], [0, SN_BLACK * k]];
+		// A potted ball is back once everything has stopped: a yellow on its own spot,
+		// else a free one at random (UV, 3 Dec; not in snooker's order, UV 11 Dec); a
+		// green anywhere (UV, 11 Dec: "yellows spawn on spots, greens, randomly"); the
+		// cue ball in the D just clear of the colours on its line, else, with no room
+		// there, anywhere behind the line
+		function place(b, i, free) {
+			const r = sim ? sim.R : DOT_R, hx = sim ? sim.HX : HX, hz = sim ? sim.HZ : HZ;
+			if (i === 0) {
+				for (let n = 0; n < 150; n++) {
+					const a = Math.random() * Math.PI, d = Math.random() * (SN_D - r), x = d * Math.cos(a), z = SN_BAULK * k + d * Math.sin(a);
+					if (free(x, z, 2.2 * r)) return [x, z];
+				}
+				for (let n = 0; n < 50; n++) {
+					const x = rand(-hx + 2, hx - 2), z = rand(SN_BAULK * k + 1, hz - 1.5);
+					if (free(x, z, 3 * r)) return [x, z];
+				}
+				return null;
+			}
+			if (cols[i - 1] === 'green') return null;
+			const all = spots(), open = free(...all[i - 1], 3 * r) ? [all[i - 1]] : all.filter(([x, z]) => free(x, z, 3 * r));
+			return open.length ? open[Math.floor(Math.random() * open.length)] : null;
+		}
+		let sim = null;
+		sim = TDCPoolSim.create(HX, HZ, Object.assign({ objs: cols.length, rest: true }, isSnooker ? {
+			place,
+			on: () => numbers(onCol),
+			after: () => numbers(other(onCol)),
+			// Potted the colour on (and not the cue ball): the other colour next; else a green again
+			settled: (down) => { onCol = onCol === 'green' && !down.includes(0) && down.some((i) => cols[i - 1] === 'green') ? 'yellow' : 'green'; },
+		} : {}));
+		sim.size(DOT_R);
 		// A potted ball falls into its pocket before it is gone (UV, 3 Dec: "balls
 		// should fall into pockets before dissappearing"): over FALL seconds it slides
 		// to the hole's middle and shrinks away, out of play from the moment it drops
 		const FALL = 0.3;
-		const cue = balls[0];
-		let phase = 'aim', wait = 0.8;
-		// Snooker: the colour the next shot is at, a green, then after a green potted
-		// a yellow, then a green (UV, 11 Dec: "Sink one green then any yellow is the
-		// new rule and then a green again obviously"); sunk: what this shot potted
-		let onCol = 'green', sunk = [];
-		function drop(b, p) {
-			sunk.push(b);
-			b.on = false;
-			b.fall = { t: 0, x0: b.x, y0: b.y, p };
-			b.vx = b.vy = 0;
-		}
-
-		const free = (x, y, self, gap = 3 * r) => balls.every((b) => b === self || !b.on || Math.hypot(b.x - x, b.y - y) > gap);
-		// Snooker's six colour spots, where they are on the table as drawn (snooker())
-		const spots = () => [[SN_D, SN_BAULK * k], [0, SN_BAULK * k], [-SN_D, SN_BAULK * k], [0, 0], [0, -HZ / 2 * k], [0, SN_BLACK * k]];
-		function place(b) {
-			if (isSnooker && b.col === 'yellow') {
-				// On snooker a yellow comes back on its own spot, else a free one at
-				// random (UV, 3 Dec; not in snooker's order, UV 11 Dec); a green
-				// anywhere, as below (UV, 11 Dec: "yellows spawn on spots, greens,
-				// randomly"); the cue ball still goes in the D
-				const all = spots(), own = all[b.home];
-				const open = own && free(own[0], own[1], b) ? [own] : all.filter(([x, y]) => free(x, y, b));
-				if (open.length) {
-					const [x, y] = open[Math.floor(Math.random() * open.length)];
-					Object.assign(b, { x, y, vx: 0, vy: 0, on: true });
-					return;
-				}
-			}
-			for (let i = 0; i < 200; i++) {
-				let x, y, gap = 3 * r;
-				if (b.kind === 'cue' && isSnooker && i < 150) {
-					// In the D, with yellow, brown and green on its line: just clear of them
-					const a = Math.random() * Math.PI, d = Math.random() * (SN_D - r);
-					x = d * Math.cos(a); y = SN_BAULK * k + d * Math.sin(a); gap = 2.2 * r;
-				} else if (b.kind === 'cue' && isSnooker) {
-					// No room in the D (a ball big against the table): anywhere behind the line
-					x = rand(-hx + 2, hx - 2); y = rand(SN_BAULK * k + 1, hz - 1.5);
-				} else if (b.kind === 'cue') {
-					x = rand(-hx + 2, hx - 2); y = rand(BAULK_Z * k + 1, hz - 1.5);
-				} else {
-					x = rand(-hx + 2, hx - 2); y = rand(-hz + 2, hz * 0.5);
-				}
-				if (free(x, y, b, gap)) { Object.assign(b, { x, y, vx: 0, vy: 0, on: true }); return; }
-			}
-		}
-		// The yellows first, each on its own spot (UV, 11 Dec: "snooker should start
-		// with all six balls on their spots"), then the greens, then the cue ball
-		// round them, so it never takes a colour's spot in the D
-		const setOut = () => balls.filter((b) => b !== cue).concat([cue]).forEach((b) => { if (!b.on && !b.fall) place(b); });
-		// Set out at once, so a table that is not yet on screen already shows its balls
-		setOut();
-		// Nothing but the named balls within a ball's width of the line a to b
-		function clear(ax, ay, bx, by, skip) {
-			const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
-			return balls.every((b) => {
-				if (!b.on || skip.includes(b)) return true;
-				const t = Math.max(0, Math.min(1, ((b.x - ax) * dx + (b.y - ay) * dy) / l2));
-				return Math.hypot(ax + dx * t - b.x, ay + dy * t - b.y) > 2 * r;
-			});
-		}
-		function shoot() {
-			if (!cue.on) { phase = 'rest'; wait = 0.3; return; }
-			const shots = [];
-			// Snooker: a ball of the colour on, if one is on the table
-			const aims = balls.filter((b) => b !== cue && b.on && !(isSnooker && b.col !== onCol));
-			const targets = aims.length ? aims : balls.filter((b) => b !== cue && b.on);
-			targets.forEach((o) => {
-				POCKETS.forEach((p) => {
-					const tx = p.mx - o.x, ty = p.my - o.y, d2 = Math.hypot(tx, ty), ux = tx / d2, uy = ty / d2;
-					if (ux * p.ax + uy * p.ay < Math.cos(p.take * Math.PI / 180)) return;   // across the mouth
-					const gx = o.x - ux * 2 * r, gy = o.y - uy * 2 * r;                    // where the cue ball must be
-					const cx = gx - cue.x, cy = gy - cue.y, d1 = Math.hypot(cx, cy);
-					if (d1 < 0.5) return;
-					const cut = Math.acos(Math.max(-1, Math.min(1, (cx * ux + cy * uy) / d1)));
-					if (cut > 70 * Math.PI / 180) return;
-					if (!clear(cue.x, cue.y, gx, gy, [cue, o]) || !clear(o.x, o.y, p.mx, p.my, [cue, o])) return;
-					// Pace: enough for the object ball to reach the hole, after the cut and the cloth
-					const vHit = (Math.sqrt(2 * DECEL * d2) + 3) / ((1 + E_BALL) / 2 * Math.cos(cut));
-					shots.push({ cx, cy, d1, v: Math.sqrt(vHit * vHit + 2 * DECEL * d1), w: Math.cos(cut) / (1 + (d1 + d2) / 20) });
-				});
-			});
-			let s;
-			if (shots.length) {
-				let k = Math.random() * shots.reduce((sum, o) => sum + o.w, 0);
-				s = shots.find((o) => (k -= o.w) <= 0) || shots[0];
-			} else {
-				// Nothing on: straight at one of the balls it may play
-				const o = targets[Math.floor(Math.random() * targets.length)];
-				if (!o) { phase = 'rest'; wait = 0.3; return; }
-				const cx = o.x - cue.x, cy = o.y - cue.y;
-				s = { cx, cy, d1: Math.hypot(cx, cy) || 1, v: rand(20, 30) };
-			}
-			const v = Math.min(s.v, 55);
-			cue.vx = s.cx / s.d1 * v; cue.vy = s.cy / s.d1 * v;
-			phase = 'roll'; sunk = [];
-		}
-		function sub(dt) {
-			const lx = hx - rc, lz = hz - rc;
-			balls.forEach((b) => {
-				if (!b.on) return;
-				const sp = Math.hypot(b.vx, b.vy);
-				if (sp > 0) { const k = Math.max(0, sp - DECEL * dt) / sp; b.vx *= k; b.vy *= k; }
-				b.x += b.vx * dt; b.y += b.vy * dt;
-				if (b.x > lx && !mouthLong(b.y)) { b.x = 2 * lx - b.x; b.vx = -Math.abs(b.vx) * E_CUSHION; }
-				if (b.x < -lx && !mouthLong(b.y)) { b.x = -2 * lx - b.x; b.vx = Math.abs(b.vx) * E_CUSHION; }
-				if (b.y > lz && !mouthShort(b.x)) { b.y = 2 * lz - b.y; b.vy = -Math.abs(b.vy) * E_CUSHION; }
-				if (b.y < -lz && !mouthShort(b.x)) { b.y = -2 * lz - b.y; b.vy = Math.abs(b.vy) * E_CUSHION; }
-				// In a hole, or out past the cushions through a mouth: potted, into that
-				// hole, or the nearest
-				const hole = POCKETS.find((p) => Math.hypot(b.x - p.x, b.y - p.y) < p.r);
-				if (hole) drop(b, hole);
-				else if (Math.abs(b.x) > hx + 2 || Math.abs(b.y) > hz + 2) {
-					drop(b, POCKETS.reduce((a, p) => (Math.hypot(b.x - p.x, b.y - p.y) < Math.hypot(b.x - a.x, b.y - a.y) ? p : a)));
-				}
-			});
-			for (let i = 0; i < balls.length; i++) {
-				for (let j = i + 1; j < balls.length; j++) {
-					const a = balls[i], c = balls[j];
-					if (!a.on || !c.on) continue;
-					let dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy);
-					if (d >= 2 * r || d < 1e-6) continue;
-					const wx = c.vx - a.vx, wy = c.vy - a.vy, pv = dx * wx + dy * wy, w2 = wx * wx + wy * wy;
-					if (pv < 0 && w2 > 1e-9) {
-						// Closing: back both to the instant they touched, so the object
-						// ball leaves on the true line of centres, then on again
-						const back = Math.min(2 * SUB, (pv + Math.sqrt(pv * pv - w2 * (d * d - 4 * r * r))) / w2);
-						a.x -= a.vx * back; a.y -= a.vy * back; c.x -= c.vx * back; c.y -= c.vy * back;
-						dx = c.x - a.x; dy = c.y - a.y; d = Math.hypot(dx, dy) || 1e-6;
-						const nx = dx / d, ny = dy / d, vn = (c.vx - a.vx) * nx + (c.vy - a.vy) * ny;
-						const k = -(1 + E_BALL) / 2 * vn;
-						a.vx -= k * nx; a.vy -= k * ny; c.vx += k * nx; c.vy += k * ny;
-						a.x += a.vx * back; a.y += a.vy * back; c.x += c.vx * back; c.y += c.vy * back;
-					} else {
-						// Resting against each other: just apart
-						const nx = dx / d, ny = dy / d, push = (2 * r - d) / 2;
-						a.x -= nx * push; a.y -= ny * push; c.x += nx * push; c.y += ny * push;
-					}
-				}
-			}
-		}
+		const dots = sim.balls.map((b, i) => ({ el: dotEl(svgEl, i === 0 ? 'si-cream' : cols[i - 1] === 'green' ? 'si-ball' : 'si-yellow'), was: b.state, fall: null }));
 		return {
-			resize(ppu) { r = Math.max(0.35, Math.min(0.85, BALL_PX / 2 / ppu)); rc = Math.min(r, 0.6); },
+			// The balls the size they are drawn, so they touch where they look to
+			resize(ppu) { sim.size(Math.max(0.35, Math.min(DOT_R, BALL_PX / 2 / ppu))); },
 			// A longer or wider table: the ends, the sides and their pockets go out, and
 			// the balls with them
 			stretch(e, f) {
-				const nz = HZ + e / 2, nx = HX + f / 2, by = nz / hz, bx = nx / hx;
-				balls.forEach((b) => { b.y *= by; b.x *= bx; b.fall = null; });   // one falling when the table changes is simply gone
-				hz = nz; hx = nx; k = hz / HZ; POCKETS = pockets();
+				k = 1 + e / 2 / HZ;
+				sim.table(HX + f / 2, HZ + e / 2, true);
+				dots.forEach((d) => { d.fall = null; });   // one falling when the table changes is simply gone
 			},
 			step(dt) {
-				balls.forEach((b) => { if (b.fall && (b.fall.t += dt) >= FALL) b.fall = null; });
-				if (phase === 'roll') {
-					for (let t = dt; t > 0; t -= SUB) sub(Math.min(SUB, t));
-					if (balls.every((b) => !b.on || Math.hypot(b.vx, b.vy) < 0.05)) {
-						balls.forEach((b) => { b.vx = 0; b.vy = 0; });
-						phase = 'rest'; wait = 0.8;
-						// Potted the colour on (and not the cue ball): the other colour next;
-						// else a green again
-						onCol = sunk.some((b) => b.col === onCol) && !sunk.includes(cue) && onCol === 'green' ? 'yellow' : 'green';
-					}
-				} else if (phase === 'rest') {
-					wait -= dt;
-					if (wait <= 0) { setOut(); phase = 'aim'; wait = 0.5; }
-				} else if ((wait -= dt) <= 0) {
-					shoot();
-				}
+				dt *= TDCPoolSim.P.speed;   // as the pool table's
+				dots.forEach((d) => { if (d.fall && (d.fall.t += dt) >= FALL) d.fall = null; });
+				sim.tick(dt);
+				sim.balls.forEach((b, i) => {
+					const d = dots[i];
+					if (d.was === 'play' && b.state !== 'play' && b.pk) d.fall = { t: 0, x0: b.x, y0: b.z, p: b.pk };
+					d.was = b.state;
+				});
 			},
 			draw() {
-				balls.forEach((b) => {
-					const f = b.fall;
-					b.el.style.display = b.on || f ? '' : 'none';
-					if (f) {
+				sim.balls.forEach((b, i) => {
+					const { el, fall: f } = dots[i], on = b.state === 'play';
+					el.style.display = on || f ? '' : 'none';
+					if (on) {
+						el.style.strokeWidth = '';
+						put(el, b.x, b.z);
+					} else if (f) {
 						// Falling: to the hole's middle, quickly at first, shrinking as it goes
 						const u = Math.min(1, f.t / FALL), e = 1 - (1 - u) * (1 - u);
-						put(b.el, f.x0 + (f.p.x - f.x0) * e, f.y0 + (f.p.y - f.y0) * e);
-						b.el.style.strokeWidth = n(BALL_PX * (1 - u)) + 'px';
-					} else {
-						b.el.style.strokeWidth = '';
-						if (b.on) put(b.el, b.x, b.y);
+						put(el, f.x0 + (f.p.x - f.x0) * e, f.y0 + (f.p.z - f.y0) * e);
+						el.style.strokeWidth = n(BALL_PX * (1 - u)) + 'px';
 					}
 				});
 			},
 			// Each ball's shadow, on the cloth from its foot (Shadows, below)
-			casts: () => balls.map((b) => ({ x: b.x, y: b.y, from: 0, to: CAST.ball, w: BALL_PX, on: b.on })),
+			casts: () => sim.balls.map((b) => ({ x: b.x, y: b.z, from: 0, to: CAST.ball, w: BALL_PX, on: b.state === 'play' })),
 		};
 	}
 
@@ -2021,7 +1899,7 @@ const TDCSportIcons = (() => {
 	}
 
 	function play(svgEl, statusEl, opts) {
-		// dots: the pool table as plain dots, played as snooker is (The moving icons)
+		// dots: the pool table's balls as plain dots (The moving icons)
 		const make = opts && opts.dots && svgEl.dataset.sport === 'cue_sports' ? (el) => cueScene(el, false) : SCENES[svgEl.dataset.sport];
 		if (!make) throw new Error('there is no moving icon for "' + svgEl.dataset.sport + '".');
 		const s = make(svgEl);

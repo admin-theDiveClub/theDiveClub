@@ -13,6 +13,10 @@
 //                                           carry: each ball goes out with the
 //                                           bed (a table being stretched)
 //   sim.HX, sim.HZ                          the bed's half-width and half-length now
+//   sim.size(r)                             the balls' radius, for a page that draws
+//                                           them another size than the table's own (the
+//                                           sport icons' dots), so they touch where they
+//                                           look to
 //   sim.balls                               the cue ball, then the two object
 //                                           balls: { x, z, y, state, pk, bounced }
 //   sim.R, sim.VOID_Y, sim.DROP_H           a ball's radius, how deep a potted
@@ -26,6 +30,19 @@
 //   TDCPoolSim.P                            the tunables, one set read by every
 //                                           table on the page as it plays: a change
 //                                           takes at once (/sandbox/table/'s sliders)
+//
+// create's third argument, for a table played by the same physics and the same
+// shot picker but set out another way (12 Dec, the sport icons' dots, UV: "use the
+// same physics as the pool hero animation but in the same aesthetic as it is now"):
+//   objs       how many object balls (2)
+//   rest       true: a potted ball waits, gone, until everything has stopped, then
+//              REST seconds later comes back on the cloth at once, not dropped in
+//   place(b, i, free)  where ball i (0 the cue ball) goes, [x, z] or null for
+//              anywhere clear; free(x, z, gap) whether a spot is clear (with rest)
+//   on()       which object balls the shot may be at, by number; after() those the
+//              one after it will be at (snooker's). Left out, the hero's rule: the
+//              two balls by turns, each kept until it goes down
+//   settled(potted)  everything has stopped: which balls went down, by number
 //
 // The units are the hero's: 1 is a ball's diameter. x is across the table, z
 // along it (the baulk end +z), y up from the cloth. A ball's state: play (on the
@@ -50,7 +67,8 @@ const TDCPoolSim = (function () {
 	// hard, and only then (or with no straight pot) may a double be played (UV, 10 Dec)
 	var P = { cs: 2, cg: 20, ks: 0.5, kg: 0.7, kgTB: 0.85, bb: 0.1, sw: 0.1, side: 0.3, wyKeep: 0.1, tbFade: 2.7, hardCut: 50, speed: 1 };
 
-	function create(hx0, hz0) {
+	function create(hx0, hz0, opts) {
+		opts = opts || {};
 		/* ---------- table geometry (hero.js) ---------- */
 		var R = 0.5;                    // ball radius
 		var HX = 9, HZ = 18;            // half-width, half-length of the bed
@@ -69,6 +87,7 @@ const TDCPoolSim = (function () {
 		var GRAV = 26, STOPV = 0.22, PMIN = 5, PMAX = 80;
 		var SWERVE_FADE = 2;   // balls a second: slower than this, swerve fades with the speed
 		// A ball potted falls into the void; a new one drops from above (hero.js)
+		var EDGE = 1.1;        // wider than a ball's radius and than a corner's hole reaches into the bed
 		var DROP_H = 40, VOID_Y = -5, FALL_G = 120, BOUNCE = 0.35, SETTLE = 3;
 
 		function corner(sx, sz) {
@@ -126,9 +145,9 @@ const TDCPoolSim = (function () {
 			return { kind: kind, x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, sx: 0, sz: 0, wy: 0, hit: false, state: 'play', pk: null, t: 0, bounced: false };
 		}
 		var cue = mkBall('cue');
-		var stripe = mkBall('obj');
-		var solid = mkBall('obj');
-		var balls = [cue, stripe, solid], objs = [stripe, solid];
+		var objs = [];
+		for (var oi = 0; oi < (opts.objs || 2); oi++) objs.push(mkBall('obj'));
+		var balls = [cue].concat(objs);
 
 		function clearOf(x, z, skip) {
 			for (var i = 0; i < balls.length; i++) {
@@ -150,12 +169,33 @@ const TDCPoolSim = (function () {
 			}
 			return false;
 		}
-		balls.forEach(function (b) {
+		if (opts.rest) { balls.forEach(function (b) { b.state = 'gone'; }); setOut(); }
+		else balls.forEach(function (b) {
 			var x, z, n = 0;
 			do { x = (Math.random() * 2 - 1) * (LX - 1.5); z = (Math.random() * 2 - 1) * (LZ - 1.5); n++; }
 			while ((!clearOf(x, z, b) || nearMouth(x, z, 1)) && n < 80);
 			b.x = x; b.z = z;
 		});
+
+		// Potted balls back on the cloth, the object balls first, then the cue ball
+		// round them (rest)
+		function setOut() {
+			objs.concat([cue]).forEach(function (b) {
+				if (b.state !== 'gone') return;
+				var free = function (x, z, gap) {
+					return balls.every(function (o) { return o === b || o.state !== 'play' || Math.hypot(o.x - x, o.z - z) >= gap; });
+				};
+				var at = opts.place ? opts.place(b, balls.indexOf(b), free) : null;
+				for (var n = 0; !at && n < 80; n++) {
+					var x = (Math.random() * 2 - 1) * (LX - 1.5), z = (Math.random() * 2 - 1) * (LZ - 1.5);
+					if (free(x, z, D2 * 1.2) && !nearMouth(x, z, 1)) at = [x, z];
+				}
+				if (!at) return;   // nowhere clear: gone still, and tried again next time
+				b.x = at[0]; b.z = at[1]; b.y = 0;
+				b.vx = b.vz = b.vy = b.sx = b.sz = b.wy = 0;
+				b.state = 'play'; b.hit = false; b.pk = null;
+			});
+		}
 
 		function moving() {
 			for (var i = 0; i < balls.length; i++) {
@@ -232,6 +272,10 @@ const TDCPoolSim = (function () {
 
 				b.x += b.vx * dt; b.z += b.vz * dt;
 
+				// Nothing to meet but another ball, away from the edges: the holes and the
+				// jaws all lie within EDGE of the cushions' line
+				if (Math.abs(b.x) < HX - EDGE && Math.abs(b.z) < HZ - EDGE) continue;
+
 				// Pockets before cushions: a ball drops once its centre is over the hole
 				var pk = inPocket(b.x, b.z);
 				if (pk) { potted(b, pk); continue; }
@@ -254,7 +298,9 @@ const TDCPoolSim = (function () {
 					for (var k = a1 + 1; k < balls.length; k++) {
 						var A = balls[a1], B = balls[k];
 						if (A.state !== 'play' || B.state !== 'play') continue;
-						var dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz);
+						var dx = B.x - A.x, dz = B.z - A.z;
+						if (dx >= D2 || dx <= -D2 || dz >= D2 || dz <= -D2) continue;
+						var d = Math.hypot(dx, dz);
 						if (!(d > 0 && d < D2)) continue;
 						any = true;
 						var cx2 = dx / d, cz2 = dz / d, ov = (D2 - d) / 2;
@@ -291,11 +337,13 @@ const TDCPoolSim = (function () {
 				if (d > lim) { b.x = pk.x + dx / d * lim; b.z = pk.z + dz / d * lim; }
 				if (b.y <= VOID_Y) {
 					b.state = 'gone';
+					if (opts.rest) return;   // until everything stops (tick)
 					b.t = 0.3 + Math.random() * 0.5;   // a moment before the new one
 				}
 				return;
 			}
 			if (b.state === 'gone') {
+				if (opts.rest) return;
 				b.t -= dt;
 				if (b.t > 0) return;
 				// A clear place on the table, away from the pockets
@@ -538,11 +586,11 @@ const TDCPoolSim = (function () {
 		// The next shot's lines (UV, 10 Dec: "deciding the next shot based on a line to
 		// a pocket rather than a specific spot for the white ball"): for every pocket the
 		// other ball can go into, the line back from the ball, away from that pocket, from
-		// just behind it (LINE_ROOM, room for the cue ball) to the cushion. A shot is
+		// just behind it (D2 + LINE_ROOM, room for the cue ball) to the cushion. A shot is
 		// judged by how near the cue ball stops to the nearest of them, anywhere along it,
 		// with its way to the ball clear (lineErr). Until 10 Dec it was one spot, 4 balls
 		// back on the line to one pocket chosen beforehand
-		var LINE_ROOM = D2 + 0.5, NO_LINE = 20;
+		var LINE_ROOM = 0.5, NO_LINE = 20;
 		function lineTo(B, pk) {
 			var dx = pk.ax - B.x, dz = pk.az - B.z, d = Math.hypot(dx, dz) || 1;
 			return { pk: pk, ux: dx / d, uz: dz / d, d: d };
@@ -554,7 +602,7 @@ const TDCPoolSim = (function () {
 				if (-(L.ux * pk.ix + L.uz * pk.iz) < Math.cos(rad(pk.take))) return null;
 				if (!pathClear(B.x, B.z, pk.ax, pk.az, skip)) return null;
 				// From just behind the ball, back along the line to the cushion
-				var sx = B.x - L.ux * LINE_ROOM, sz = B.z - L.uz * LINE_ROOM, wx = -L.ux, wz = -L.uz, t = Infinity;
+				var sx = B.x - L.ux * (D2 + LINE_ROOM), sz = B.z - L.uz * (D2 + LINE_ROOM), wx = -L.ux, wz = -L.uz, t = Infinity;
 				if (wx > 0) t = Math.min(t, (LX - sx) / wx); else if (wx < 0) t = Math.min(t, (-LX - sx) / wx);
 				if (wz > 0) t = Math.min(t, (LZ - sz) / wz); else if (wz < 0) t = Math.min(t, (-LZ - sz) / wz);
 				if (!(t > 0)) return null;   // no room behind the ball on this line
@@ -598,7 +646,7 @@ const TDCPoolSim = (function () {
 
 		// The shot played out on a copy of the table, stepping exactly as the table does
 		var SIM = false;
-		function simulate(plan, power, tipX, tipY, other, next) {
+		function simulate(plan, power, tipX, tipY, others, next) {
 			var keep = { balls: balls, cue: cue, objs: objs };
 			var copy = balls.map(function (b) {
 				return { x: b.x, z: b.z, y: 0, vx: 0, vz: 0, vy: 0, sx: 0, sz: 0, wy: 0, hit: false,
@@ -615,9 +663,9 @@ const TDCPoolSim = (function () {
 				}
 				res.potted = copy[keep.balls.indexOf(plan.obj)].state === 'drop';
 				res.scratch = cue.state === 'drop';
-				var oth = other ? copy[keep.balls.indexOf(other)] : null;
+				var left = others.map(function (o) { return copy[keep.balls.indexOf(o)]; }).filter(function (o) { return o.state === 'play'; });
 				if (res.scratch) res.err = Infinity;
-				else if (next && oth && oth.state === 'play') res.err = lineErr(oth);
+				else if (next && left.length) res.err = left.reduce(function (m, o) { return Math.min(m, lineErr(o)); }, Infinity);
 				else res.err = 5;   // nothing to play for
 			} finally {
 				balls = keep.balls; cue = keep.cue; objs = keep.objs; SIM = false;
@@ -637,33 +685,47 @@ const TDCPoolSim = (function () {
 			return { plan: plan, tipY: Math.random() * 1.6 - 0.8, tipX: !plan.kick && Math.random() < 0.4 ? Math.random() - 0.5 : 0, arrive: 1 + Math.random() * 8 };
 		}
 		function startPlanning() {
-			if (!target || target.state !== 'play') {
-				var on = objs.filter(function (o) { return o.state === 'play'; });
+			var inPlay = function (o) { return o && o.state === 'play'; }, numbered = function (i) { return balls[i]; };
+			var on, others;   // the balls this shot may be at, and those the one after will be
+			if (opts.on) {
+				if (!inPlay(cue)) return null;
+				on = opts.on().map(numbered).filter(inPlay);
+				if (!on.length) on = objs.filter(inPlay);
 				if (!on.length) return null;
-				target = on[0];
+				others = opts.after().map(numbered).filter(inPlay);
+			} else {
+				if (!inPlay(target)) {
+					var up = objs.filter(inPlay);
+					if (!up.length) return null;
+					target = up[0];
+				}
+				on = [target];
+				others = objs.filter(function (o) { return o !== target; }).slice(0, 1);
 			}
-			var other = objs.filter(function (o) { return o !== target; })[0] || null;
-			var next = !!other && other.state === 'play' && nextLines(other, [cue, other, target]).length > 0;   // a next shot to play for
-			var blocked = !pathClear(cue.x, cue.z, target.x, target.z, [cue, target]);
+			var next = others.some(function (o) { return inPlay(o) && nextLines(o, on.length === 1 ? [cue, o, on[0]] : [cue, o]).length > 0; });   // a next shot to play for
+			var seen = on.filter(function (o) { return pathClear(cue.x, cue.z, o.x, o.z, [cue, o]); });
+			var blocked = !seen.length;
+			var each = function (find) { return on.reduce(function (out, o) { return out.concat(find(o, cue.x, cue.z)); }, []); };
 			// A double only to get out of a problem: no easy straight pot, as every pocket's
 			// way is blocked, no pocket takes the ball, or every cut is thinner than
 			// P.hardCut (UV, 10 Dec: "doubles should only be selected when another shot is
 			// blocked. Not just by choice", "for getting out of a problem (like where a ball
 			// cannot be cut in easily)")
-			var pots = potsOn(target, cue.x, cue.z), easy = Math.cos(rad(P.hardCut));
+			var pots = each(potsOn), easy = Math.cos(rad(P.hardCut));
 			var stuck = !pots.some(function (p) { return p.cut >= easy; });
-			var all = pots.concat(stuck ? doublesOn(target, cue.x, cue.z).concat(doubles2On(target, cue.x, cue.z)) : [],
-				blocked ? kicksOn(target, cue.x, cue.z) : []);
+			var all = pots.concat(stuck ? each(doublesOn).concat(each(doubles2On)) : [], blocked ? each(kicksOn) : []);
 			var options = all.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 3);
 			var queue = [];
 			for (var i = 0; options.length && i < PLAN_WIDE; i++) queue.push(randomTry(options[i % options.length]));
-			return { target: target, other: other, next: next, options: options, queue: queue, tried: [], round: 0, all: all, blocked: blocked };
+			// The ball to hit when nothing goes: one the cue ball can see, if it can see any
+			var hit = seen.length ? seen : on;
+			return { target: hit.length > 1 ? hit[Math.floor(Math.random() * hit.length)] : hit[0], others: others, next: next, options: options, queue: queue, tried: [], round: 0, all: all, blocked: blocked };
 		}
 		function planStep(pl) {
 			var t0 = performance.now();
 			while (pl.queue.length && performance.now() - t0 < PLAN_MS) {
 				var q = pl.queue.shift(), power = paceFor(q.plan, q.arrive);
-				var r = simulate(q.plan, power, q.tipX, q.tipY, pl.other, pl.next);
+				var r = simulate(q.plan, power, q.tipX, q.tipY, pl.others, pl.next);
 				if (r.potted && !r.scratch) pl.tried.push({ plan: q.plan, power: power, tipX: q.tipX, tipY: q.tipY, arrive: q.arrive, err: r.err });
 			}
 			if (!pl.queue.length && pl.round < 2) {
@@ -685,7 +747,7 @@ const TDCPoolSim = (function () {
 		}
 
 		function shoot(pl) {
-			var other = pl.other, options = pl.options, tried = pl.tried;
+			var options = pl.options, tried = pl.tried;
 			var plan, power, tipX, tipY;
 			if (tried.length) {
 				var c = pick(tried, function (o) { return Math.exp(-2 * o.err); });
@@ -713,19 +775,37 @@ const TDCPoolSim = (function () {
 			strike(cue, plan.ax * ce - plan.az * se, plan.ax * se + plan.az * ce, power, tipX, tipY);
 			objs.forEach(function (o) { o.hit = false; o.sx = 0; o.sz = 0; o.wy = 0; });
 			shots++;
-			target = other || pl.target;   // the next shot plays the other ball
+			target = pl.others[0] || pl.target;   // the next shot plays the other ball (the hero's rule)
 		}
 
 		/* ---------- the loop (hero.js) ---------- */
 		// Fixed steps of STEP, however fast the screen draws, so the copy used to plan a
 		// shot plays out the same
 		var STEP = 1 / 480, acc = 0;
+		// rest: balls are down and the others have stopped: said once (settled), then
+		// after REST seconds they come back
+		var REST = 0.8, restFor = 0, said = true;
+		function resting(dt) {
+			var down = [], still = balls.every(function (b, i) {
+				if (b.state === 'gone') { down.push(i); return true; }
+				return b.state === 'play' && Math.abs(b.vx) <= 0.004 && Math.abs(b.vz) <= 0.004;
+			});
+			if (!still) { restFor = 0; said = false; return false; }
+			if (!said) { said = true; if (opts.settled) opts.settled(down); }
+			if (!down.length) return false;
+			restFor += dt;
+			if (restFor >= REST) { restFor = 0; setOut(); }
+			return true;
+		}
 		function tick(dt) {
 			acc = Math.min(acc + dt, 0.1);
 			while (acc >= STEP) { step(STEP); acc -= STEP; }
 			// The next shot once everything has stopped, after a random pause. A shot that
 			// never settles (it should not) is stopped after 30 s
-			if (moving()) {
+			if (opts.rest && resting(dt)) {
+				stillFor = 0;
+				planning = null;
+			} else if (moving()) {
 				stillFor = 0;
 				planning = null;
 				busyFor += dt;
@@ -763,15 +843,24 @@ const TDCPoolSim = (function () {
 			planning = null;
 		}
 
+		// The balls another size: the cushions meet them where they look to
+		function size(r) {
+			if (r === R) return;
+			R = r; D2 = R * 2;
+			table(HX, HZ, false);
+		}
+
 		return {
 			tick: tick,
 			table: table,
+			size: size,
 			get balls() { return balls; },
 			get shots() { return shots; },
 			get fade() { return Math.max(0, Math.min(1, 1 - stillFor / (nextWait * 0.85))); },
 			get HX() { return HX; },
 			get HZ() { return HZ; },
-			R: R, VOID_Y: VOID_Y, DROP_H: DROP_H,
+			get R() { return R; },
+			VOID_Y: VOID_Y, DROP_H: DROP_H,
 		};
 	}
 
