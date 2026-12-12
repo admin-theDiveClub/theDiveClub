@@ -98,12 +98,25 @@ export default {
 				const z = (el) => Number(getComputedStyle(el).zIndex);
 				if (!$('#home-over .si-top') || z($('#home-over')) <= z(box)) return 'the balls are not over the cards';
 				const off = cardsOff(); if (off) return off;
+				for (let n = 0; n < 40 && !$('.home-clubs .mg-small'); n++) await sleep(100);
+				const { data } = await supabaseClient.rpc('tdc_venues'), list = $('.home-clubs'), clubs = [...list.querySelectorAll('a.mg-small')];
+				if (clubs.map((c) => c.querySelector('.mg-small-name').textContent).join() !== data.map((v) => v.name).join()) return 'the clubs are ' + clubs.map((c) => c.textContent).join();
+				if (clubs.some((c, n) => !c.href.endsWith('/venues/?v=' + data[n].id))) return 'a club does not open its page';
+				if (list.previousElementSibling.textContent !== 'Clubs') return 'the clubs have no heading';
+				const foot = $('.home-half-foot'), half = foot.parentElement.getBoundingClientRect(), strip = foot.getBoundingClientRect();
+				if (foot.textContent !== 'Add your club' || Math.abs(strip.bottom - half.bottom) > 1.5 || Math.abs(strip.width - half.width) > 2.5) return 'the clubs\\' footer is not across the foot of their card';
+				const wide = new Set(clubs.map((c) => [c.offsetLeft, c.offsetWidth].join())), spill = clubs.filter((c) => c.querySelector('.mg-small-words').offsetHeight > c.clientHeight);
+				if (wide.size !== 1 || list.scrollWidth > list.clientWidth || spill.length) return 'the clubs are not one column with their names in them: ' + [...wide].join(' ') + ', ' + spill.length;
 				const cut = [...box.querySelectorAll('.mg-rule')].filter((c) => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1);
 				return cut.length ? cut.length + ' cards are too narrow for their words' : null;`),
 			{ name: key + ' full', shot: true },
 			...(i ? [] : [
 				{ name: 'turned on its side', window: [900, 420], wait: 700 },
 				step('turned: it fills that too', 'return filled($("#home-sports .mg-sport")) || cardsOff();'),
+				step('turned: the clubs scroll in their card', `
+					const list = $('.home-clubs'); list.scrollTop = 999;
+					const last = list.lastElementChild.getBoundingClientRect(), at = list.getBoundingClientRect(), moved = list.scrollTop; list.scrollTop = 0;
+					return list.scrollHeight > list.clientHeight && !moved ? 'the list does not scroll' : last.bottom > at.bottom ? 'the last club cannot be reached' : null;`),
 				{ name: 'pool full, turned', shot: true },
 				{ name: 'turned back', window: 'back', wait: 700 },
 				step('turned back: filled again', 'return filled($("#home-sports .mg-sport")) || cardsOff();')

@@ -78,8 +78,50 @@
 .home-cards :is([data-card="tournaments"], [data-card="leagues"]) .mg-rule-name { color: var(--color-on-primary); }
 .home-cards :is([data-card="tournaments"], [data-card="leagues"]) .mg-ring path { stroke: var(--color-on-primary); }
 /* The card in each half of the table (UV, 12 Dec), outlined as the others; home.js places
-   them (fitHalves). Empty so far, so a tap on one reaches the animation */
-.home-half { position: absolute; box-sizing: border-box; border: 1px solid var(--color-primary); border-radius: var(--radius-md); }
+   them (fitHalves). The first is empty so far, so a tap on it reaches the animation */
+.home-half { position: absolute; display: flex; flex-direction: column; box-sizing: border-box; border: 1px solid var(--color-primary); border-radius: var(--radius-md); }
+/* The affiliate clubs in the second (UV, 12 Dec; home.js, drawClubs): the small banner
+   (parts.css, .mg-small), one column, each the card's width and only as tall as its name,
+   filled as the tournament's and the league's cards, scrolling inside the card under its
+   heading (UV) */
+.tdc-card .home-half > .home-cards-head { flex: none; margin-top: var(--space-3); }
+.home-clubs {
+	box-sizing: border-box;
+	flex: 1 1 0;
+	min-height: 0;
+	margin-bottom: var(--space-1);   /* a club half scrolled away stops short of the footer button, green on green */
+	padding: var(--space-2) var(--space-2) var(--space-1);
+	display: grid;
+	align-content: start;
+	grid-auto-rows: max-content;   /* never squeezed to fit: they scroll */
+	gap: var(--space-2);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	touch-action: pan-y;
+}
+.home-cards.is-shown .home-clubs:not(:empty) { pointer-events: auto; }
+.tdc-card .home-clubs a.mg-small { gap: var(--space-2); min-height: 0; margin: 0; padding: var(--space-2) var(--space-3);
+	border-color: var(--color-primary); background: var(--color-primary); box-shadow: var(--nm-sunken-small); color: var(--color-on-primary); }
+.home-clubs .mg-small-name { font-family: var(--font-body); font-size: 0.9rem; line-height: 1.25; }   /* normal text (UV), as the cards' under New */
+.home-clubs .mg-small-pic { width: 1.125rem; height: 1.125rem; }   /* as tall as the name's line (UV) */
+/* A large card's footer button (UV's name, 12 Dec): a strip across its foot, joined to it,
+   filled as the cards above it */
+.tdc-card button.home-half-foot,
+.tdc-card button.home-half-foot:active {
+	flex: none; width: 100%; min-height: 0; margin: 0; padding: var(--space-2) var(--space-3);
+	border: 0; border-radius: 0 0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px);
+	background: var(--color-primary); box-shadow: var(--nm-sunken-small); color: var(--color-on-primary);
+	font: inherit; font-size: 0.9rem; font-weight: 400; line-height: 1.25; letter-spacing: normal; text-transform: none; text-align: center;
+	touch-action: none;
+}
+.home-cards.is-shown .home-half-foot { pointer-events: auto; }
+.tdc-card button.home-half-foot:focus-visible { outline: 2px solid var(--color-on-primary); outline-offset: -3px; }
+@media (max-height: 30rem) { .tdc-card button.home-half-foot { padding-top: var(--space-1); padding-bottom: var(--space-1); } }   /* a phone on its side: more of the list */
+/* The picture whole and plain, as on Affiliate Clubs (venue.css) */
+.tdc-card .home-clubs .venue-mark { width: 100%; height: 100%; margin: 0; border-radius: 0; color: inherit; }
+.tdc-card .home-clubs .venue-mark::after { content: none; }
+.tdc-card .home-clubs .venue-mark > img { object-fit: contain; border-radius: 0; }
+.tdc-card .home-clubs .venue-mark > svg { width: 60%; height: 60%; color: inherit; }
 [data-motion="reduce"] .home-cards { transition: none; }
 @media (prefers-reduced-motion: reduce) {
 	:root:not([data-motion="full"]) .home-cards { transition: none; }

@@ -21,7 +21,9 @@
 // page's four tiles (parts.css, .mg-rule), in the table's baulk: a row, or on a table
 // lying down a column (UV, 12 Dec). What stands up and the balls (the icon's
 // lifted layer) are held over them meanwhile. They open nothing yet (UV: "You do not
-// need to wire them up yet"); the other sports' come later (CARDS).
+// need to wire them up yet"); the other sports' come later (CARDS). The lower of the two
+// large cards lists the affiliate clubs (UV, 12 Dec; drawClubs), each opening its page;
+// its footer button, Add your club (UV), opens nothing yet either.
 (() => {
 	'use strict';
 	const AREA = 'Home';
@@ -100,10 +102,24 @@
 		if (!CARDS[sport]) return;
 		cards.innerHTML = '<h2 class="home-cards-head">New</h2>' + CARDS[sport].map((c) => '<button type="button" class="mg-rule" data-card="' + c.key + '" aria-disabled="true" data-no-dots>' +
 			'<span class="mg-rule-picture" aria-hidden="true">' + c.picture + '</span><span class="mg-rule-name">' + c.words + '</span></button>').join('') +
-			'<div class="home-half"></div><div class="home-half"></div>';   // a card in each half, empty so far
+			'<div class="home-half"></div><div class="home-half"><h2 class="home-cards-head">Clubs</h2><div class="home-clubs" data-pull="off"></div>' +
+			'<button type="button" class="home-half-foot" aria-disabled="true" data-no-dots>Add your club</button></div>';   // a card in each half, the first empty so far
+		drawClubs();
 		over.append(TDCSportIcons.lift(full.svg));   // out of its button, or the cards could only lie over or under all of it
 		fitCards();
 		cards.classList.add('is-shown');
+	}
+	// Every affiliate club in the lower large card (UV, 12 Dec: "add cards for each affiliate
+	// club. The cards will be Venue pic | Name"; "a single column, full width cards"): the
+	// small banner of the Affiliate Clubs page, its picture and name alone, filled (UV). Asked for as the table starts to grow, so they are there with the rest
+	let clubs = null;
+	const askClubs = () => { clubs = supabaseClient.rpc('tdc_venues').then(({ data, error }) => { if (error) throw error; return data || []; }); clubs.catch(() => {}); };   // a failure is told by drawClubs
+	async function drawClubs() {
+		const box = cards.querySelector('.home-clubs');
+		try {
+			const all = await TDC.busy(box, clubs, statusEl);
+			box.replaceChildren(...all.map((v) => TDCParts.smallBanner({ href: '/venues/?v=' + encodeURIComponent(v.id), pic: TDC.venueMark(v), name: v.name })));
+		} catch (e) { TDC.showSupabaseError(AREA, e, statusEl); }
 	}
 	// In the baulk (UV, 12 Dec), up to its line, the first of the table's marks, and as far
 	// from it as from each other (UV: "normal padding"): upright under it, lying down
@@ -188,6 +204,7 @@
 		full.rest = full.rest.filter((el) => !el.inert);   // the menus shut off the screen are already
 		full.rest.forEach((el) => { el.inert = true; });
 		full.fades = full.rest.map((el) => el.animate({ opacity: 0 }, { duration: ms, easing: 'ease', fill: 'both' }));
+		if (CARDS[svg.dataset.sport]) askClubs();
 		hold();
 		still(true);
 		btn.classList.add('is-full');
