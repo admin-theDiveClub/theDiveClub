@@ -1149,8 +1149,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV (after trying PM9; ui-list 340; the three questions, 11 Dec):* Cancel is a button on the Status card that asks for the tournament's name typed in, as Delete does, in place of the Cancelled switch; a cancelled tournament shows Uncancel there instead. When it is cancelled, every director and co-ordinator of it is told by tray and push, whoever pressed it included: "Test Payments cancelled · 1 payment, 50 credits, back to players". Uncancel sets it to Automatic, so it reads from where it stands (Open, Ready, Running); refunds stay refunded and players pay again. Everyone on the list is told "Test Payments is back on", and those refunded that they can pay again.
 *Why:* the switch, kept on Save, cancelled with no more weight than any other setting and told the director nothing (UV cancelled Test Payments as admin@ and heard nothing); players told of a cancel need telling it is back.
 *Replaces:* the Cancelled switch under the Status table (Claude's, 10 Dec). For the cancel notice alone, `private.tdc_notify`'s rule that nobody is told of their own action.
-*Claude's, stated to UV:* Cancel acts at once, the typed name its confirmation, not waiting for Save.
-*So:* STATUS PM10.
+*Decided by UV, 12 Dec:* players on the list with nothing to refund are told of the cancel too ("Test Payments cancelled", "You were on its list."), or "is back on" would be the first they heard of it.
+*Claude's, stated to UV and in the plan he gave the go to, 12 Dec:* Cancel acts at once, the typed name its confirmation, not waiting for Save; Uncancel asks yes or no; co-ordinators are everyone on the Co-ordinators card, referees and scorers too; whoever presses Uncancel is not told; a status set by hand out of Cancelled counts as uncancelling; back to Finished tells nobody.
+*So:* built 12 Dec (migration `20261212074050`); STATUS PM10.
 
 ## 2026-12-12 — Payments: a service charge on every online payment, the same at every club
 

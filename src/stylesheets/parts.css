@@ -371,8 +371,10 @@
 .mg-entry-set .mg-set-fee-card { justify-items: center; }
 .mg-entry-set .mg-set-fee-card input { box-sizing: border-box; width: 6rem; justify-self: center; text-align: center; }
 .mg-entry-set .mg-set-fee-card .mg-set-said { text-align: center; }
-.mg-status-auto, .mg-status-cancel { margin-bottom: 0; }
-.mg-status-cancel { margin-top: var(--space-3); }
+.mg-status-auto { margin-bottom: 0; }
+/* Cancel, or Uncancel, under the table (ui-list 340) */
+.mg-status-cancel { margin: var(--space-4) 0; }
+.mg-status-cancel-said { margin: 0 0 var(--space-2); }
 .mg-status-now { margin: var(--space-1) 0 0; }
 .mg-status-table sup, .mg-roles-key sup { font-size: 0.7em; line-height: 0; }
 .mg-add-row { display: grid; grid-template-columns: minmax(0, auto) minmax(8rem, 1fr); gap: var(--space-4); align-items: end; }

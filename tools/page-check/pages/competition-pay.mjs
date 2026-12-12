@@ -15,8 +15,10 @@
 //               handed to the page; nothing posted to PayFast)
 //   director    (3) Player 01's quick Paid is on and locked, a tap saying why it stays; their own
 //               screen's Paid reads "Paid · on the site", ticked and locked; the Status card says
-//               under Cancelled that 1 payment goes back as credits; Refund to credits (the
+//               over Cancel that 1 payment goes back as credits; Refund to credits (the
 //               director is an admin of The Dive Club), asked first: 30 credits back, Paid free.
+//               Last, Cancel (PM10): another name typed cancels nothing, its name cancels at once
+//               and the director is told; Uncancel in its place, asked, back to Automatic
 //               Before those (PM9, a fee changed after people paid): the fee raised to 40, the line
 //               under it before Save and the card's line after; Player 01's screen "Paid 30 of 40 · on
 //               the site", the other 10 marked paid by hand and taken off again
@@ -255,12 +257,13 @@ export default {
 				if (!(await until(() => said() === 'Entry settings saved. 10 credits went back on 1 payment made on the site; each player was told.'))) return 'the card says ' + said();
 				const got = await rpc('tdc_competition_payments', { p_competition_id: '${kept.payComp}' });
 				return got.site_paid.entries[0].paid === 30 ? null : 'paid on the site now ' + got.site_paid.entries[0].paid;`, { shot: { of: 'dialog.mg-card[open]' } }),
-			step('the Status card: Cancelled says the payment goes back', `
+			step('the Status card: Cancel says the payment goes back', `
 				await close(); await close();
 				$('.mg-sport.is-banner .mg-status').click();
 				if (!(await until(() => card() && card().querySelector('.mg-status-cancel-said')))) return 'the Status card did not open';
 				const w = card().querySelector('.mg-status-cancel-said').textContent;
-				if (!/1 payment made on the site goes back as credits at once\./.test(w)) return 'under Cancelled: ' + w;
+				if (!/1 payment made on the site goes back as credits at once\./.test(w)) return 'over Cancel: ' + w;
+				if (!card().querySelector('.mg-cancel') || card().querySelector('#mg-status-cancel, .mg-uncancel')) return 'not a Cancel button alone';
 				// A column tapped: the chosen one in a green card (ui-list 336); not saved, the card closed after
 				card().querySelector('.mg-status-table thead [data-col=ready]').click(); await sleep(200);
 				return card().querySelectorAll('.mg-status-table .is-picked[data-col=ready]').length > 1 ? null : 'the tapped column is not chosen';`, { shot: { of: 'dialog.mg-card[open]' } }),
@@ -284,6 +287,38 @@ export default {
 				const t = card().querySelector('#mg-entry-paid');
 				if (t.disabled || t.checked) return 'Paid is ' + (t.checked ? 'still ticked' : 'still locked');
 				return card().querySelector('.mg-refund') ? 'Refund to credits is still offered' : null;`, { shot: { of: 'dialog.mg-card[open]' } }),
+			step('Cancel: another name typed cancels nothing', `
+				await close(); await close();
+				$('.mg-sport.is-banner .mg-status').click();
+				if (!(await until(() => card() && card().querySelector('.mg-cancel')))) return 'no Cancel on the Status card';
+				await sleep(400);
+				sessionStorage.setItem('pc.prompt', JSON.stringify(['Something else']));
+				card().querySelector('.mg-cancel').click(); await quiet();
+				if (said() !== 'The name did not match, so nothing was cancelled.') return 'the card says ' + said();
+				const [s] = await rpc('tdc_tournament_status', { p_tournament_id: '${kept.payComp}' });
+				return s.status === 'cancelled' ? 'it was cancelled' : null;`),
+			step('Cancel: its name typed, cancelled at once; the director told', `
+				// Its name, as the question before gave it
+				const name = JSON.parse(sessionStorage.getItem('pc.dialogs') || '[]').filter((a) => /^prompt: Cancel this tournament/.test(a)).pop().split('Type its name to confirm: ')[1];
+				sessionStorage.setItem('pc.prompt', JSON.stringify([' ' + name + ' ']));
+				card().querySelector('.mg-cancel').click(); await quiet();
+				if (!(await until(() => !card()))) return 'the card is still up, saying ' + said();
+				const [s] = await rpc('tdc_tournament_status', { p_tournament_id: '${kept.payComp}' });
+				if (s.status !== 'cancelled') return 'it is ' + s.status;
+				const n = (await rpc('tdc_my_notifications', { p_limit: 5 })).find((x) => x.kind === 'tournament_cancelled' && x.title === name + ' cancelled');
+				return n && n.body === 'Nothing was paid on the site, so nothing goes back.' ? null : 'the director was told ' + JSON.stringify(n);`),
+			step('the Status card once cancelled: Uncancel in its place', `
+				$('.mg-sport.is-banner .mg-status').click();
+				if (!(await until(() => card() && card().querySelector('.mg-uncancel')))) return 'no Uncancel on the Status card';
+				await sleep(400);
+				return card().querySelector('.mg-cancel') ? 'Cancel is still there' : null;`, { shot: { of: 'dialog.mg-card[open]' } }),
+			step('Uncancel: asked, then Automatic again', `
+				card().querySelector('.mg-uncancel').click(); await quiet();
+				if (!(await until(() => !card()))) return 'the card is still up, saying ' + said();
+				const asked = JSON.parse(sessionStorage.getItem('pc.dialogs') || '[]');
+				if (!asked.some((a) => /^confirm: Uncancel this tournament/.test(a))) return 'not asked first: ' + JSON.stringify(asked);
+				const [s] = await rpc('tdc_tournament_status', { p_tournament_id: '${kept.payComp}' });
+				return s.status === 'open' && !s.set_by_hand ? null : 'it is ' + JSON.stringify(s);`),
 		];
 	},
 };

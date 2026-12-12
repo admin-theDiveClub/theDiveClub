@@ -1303,27 +1303,19 @@
 	function statusCard() {
 		if (LEAGUE) { leagueStatusCard(); return; }
 		let picked = STATUS_WORDS[event.status] ? event.status : 'auto';
-		let beforeCancel = picked === 'cancelled' ? 'auto' : picked;
 		// The table picks the status (UV, 10 Dec: "Table replaces buttons"): a
-		// tap on a column sets it by hand. Automatic and Cancelled have no
-		// column, so each is the site's switch, above and below it (Claude's);
-		// a tap on a column turns both off, either switch on leaves no column
-		// chosen. Kept on the card's Save, as before
+		// tap on a column sets it by hand. Automatic has no column, so it is the
+		// site's switch above it (Claude's): a tap on a column turns it off, the
+		// switch on leaves no column chosen. Kept on the card's Save, as before.
+		// Cancelled is the button under it (cancelBox)
 		const body = div('<div class="field field-beside mg-status-auto"><label for="mg-status-auto">Automatic</label><input type="checkbox" id="mg-status-auto"></div>' +
-			'<p class="hint mg-status-now"></p>' + statusTable(statusNow()) +
-			'<div class="field field-beside mg-status-cancel"><label for="mg-status-cancel">Cancelled</label><input type="checkbox" id="mg-status-cancel"></div>' +
-			'<p class="hint mg-status-now mg-status-cancel-said">Locked as it is, as Finished.</p>' + STATUS_NOTES);
+			'<p class="hint mg-status-now"></p>' + statusTable(statusNow()) + STATUS_NOTES);
 		body.querySelector('.mg-status-now').textContent = 'Now: ' + STATUS_WORDS[workedOut()] + '. Or tap a status in the table to set it yourself.';
-		// Payments made on the site go back as credits the moment it is cancelled (UV, 11 Dec;
-		// docs/systems/payments.md, "Refunds"): said under Cancelled while there are any
-		const onSite = PAYMENTS ? (PAYMENTS.paid_on_site || []).length + (PAYMENTS.buy_ins_paid_on_site || []).length : 0;
-		if (onSite && statusNow() !== 'cancelled') body.querySelector('.mg-status-cancel-said').textContent += ' ' + (onSite === 1
-			? '1 payment made on the site goes back as credits at once.' : onSite + ' payments made on the site go back as credits at once.');
-		const auto = body.querySelector('#mg-status-auto'), cancel = body.querySelector('#mg-status-cancel');
+		const auto = body.querySelector('#mg-status-auto');
 		const table = body.querySelector('.mg-status-table');
+		if (RUNS && !viewing && CID) table.after(cancelBox());
 		const mark = () => {
 			auto.checked = picked === 'auto';
-			cancel.checked = picked === 'cancelled';
 			table.querySelectorAll('[data-col]').forEach((c) => c.classList.toggle('is-picked', c.dataset.col === picked));
 			table.querySelectorAll('thead [data-col]').forEach((h) => h.setAttribute('aria-pressed', h.dataset.col === picked ? 'true' : 'false'));
 		};
@@ -1332,8 +1324,6 @@
 		table.addEventListener('keydown', (e) => { const c = e.target.closest('thead [data-col]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(c.dataset.col); } });
 		// Automatic off: the status in force now, held by hand
 		auto.addEventListener('change', () => pick(auto.checked ? 'auto' : statusNow()));
-		// Cancelled off: back to what was chosen before it
-		cancel.addEventListener('change', () => { if (cancel.checked) { beforeCancel = picked; pick('cancelled'); } else pick(beforeCancel === 'cancelled' ? 'auto' : beforeCancel); });
 		mark();
 		// Finished locks every card but this one, the way out, for whoever runs
 		// it (UV, 10 Dec: "everything locked as is. Director can change status
@@ -1374,6 +1364,35 @@
 		}
 		if (CAN_RUN && !viewing && CID) body.append(asPlayerRow());   // the way back too, while it is seen as a player: the switch stays live on the locked card
 		openCard('Status', body, () => commit({ status: picked }, cardEls.status));
+	}
+	// Cancel, or Uncancel once cancelled (UV, 11 Dec, ui-list 340: "cancel should
+	// be a button, with name confirmation rather than a toggle. Uncancel should be
+	// shown when the event is cancelled"), under the Status table for whoever runs
+	// it. Cancel asks for the name typed, as Delete does, then acts at once, no
+	// Save (Claude's); Uncancel asks, then sets Automatic, so it reads from where
+	// it stands. The database gives the payments back and tells everyone
+	// (20261212074050; docs/systems/notifications.md). Payments made on the site
+	// go back the moment it is cancelled (UV, 11 Dec): said over the button and in
+	// the question while there are any
+	function cancelBox() {
+		const off = statusNow() === 'cancelled';
+		const onSite = PAYMENTS ? (PAYMENTS.paid_on_site || []).length + (PAYMENTS.buy_ins_paid_on_site || []).length : 0;
+		const back = !onSite ? '' : onSite === 1 ? ' 1 payment made on the site goes back as credits at once.' : ' ' + onSite + ' payments made on the site go back as credits at once.';
+		const box = node('div', 'mg-status-cancel');
+		const b = node('button', 'btn btn-sm ' + (off ? 'btn-secondary mg-uncancel' : 'btn-danger mg-cancel'), off ? 'Uncancel this tournament' : 'Cancel this tournament');
+		b.type = 'button';
+		b.addEventListener('click', () => TDC.busy(b, (async () => {
+			if (off) {
+				if (!confirm('Uncancel this tournament?\n\nIt goes back to Automatic, and everyone on its list is told it is back on.')) return;
+			} else {
+				const typed = prompt('Cancel this tournament? It locks as it is, as Finished.' + back + '\n\nType its name to confirm: ' + event.name);
+				if (typed == null) return;
+				if (typed.trim() !== event.name.trim()) { TDC.status(cardEls.status, 'The name did not match, so nothing was cancelled.', ''); return; }
+			}
+			if (await commit({ status: off ? 'auto' : 'cancelled' }, cardEls.status)) TDCCard.close();
+		})(), cardEls.status));
+		box.append(node('p', 'hint mg-status-cancel-said', off ? 'Cancelled, and locked as it is.' : 'Cancelling locks it as it is, as Finished.' + back), b);
+		return box;
 	}
 	// See it as a player: the site's switch, acting at once (how the page is
 	// looked at, kept in this browser as the views are, not a setting of the
