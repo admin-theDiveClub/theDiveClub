@@ -109,16 +109,26 @@ export default {
 				if (!$('#home-over .si-top') || z($('#home-over')) <= z(box)) return 'the balls are not over the cards';
 				const off = cardsOff(); if (off) return off;
 				for (let n = 0; n < 40 && !$('.home-clubs .mg-small'); n++) await sleep(100);
-				const { data } = await supabaseClient.rpc('tdc_venues'), list = $('.home-clubs'), clubs = [...list.querySelectorAll('a.mg-small')];
+				const { data } = await supabaseClient.rpc('tdc_venues'), list = $('.home-clubs'), clubs = [...list.querySelectorAll('button.mg-small')];
 				if (clubs.map((c) => c.querySelector('.mg-small-name').textContent).join() !== data.map((v) => v.name).join()) return 'the clubs are ' + clubs.map((c) => c.textContent).join();
-				if (clubs.some((c, n) => !c.href.endsWith('/venues/?v=' + data[n].id))) return 'a club does not open its page';
 				if (list.previousElementSibling.textContent !== 'Clubs') return 'the clubs have no heading';
 				if ([...box.querySelectorAll('.home-cards-head')].some((h) => !h.querySelector('svg'))) return 'a heading has no icon';
 				const wide = new Set(clubs.map((c) => [c.offsetLeft, c.offsetWidth].join())), spill = clubs.filter((c) => c.querySelector('.mg-small-words').offsetHeight > c.clientHeight);
 				if (wide.size !== 1 || list.scrollWidth > list.clientWidth || spill.length) return 'the clubs are not one column with their names in them: ' + [...wide].join(' ') + ', ' + spill.length;
 				const cut = [...box.querySelectorAll('.mg-rule')].filter((c) => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1);
 				return cut.length ? cut.length + ' cards are too narrow for their words' : null;`),
-			...(i ? [] : [step('whom you follow', `
+			...(i ? [] : [step('a club opens its pop-up, its banner\'s words centred, and a button to its page', `
+				const { data } = await supabaseClient.rpc('tdc_venues'), n = data.findIndex((v) => v.hours.length), v = data[n];
+				document.querySelectorAll('.home-clubs button.mg-small')[n].click();
+				const card = await until(() => $('dialog.mg-card[open] .venue-pop')); if (!card) return 'no pop-up'; await sleep(600);
+				const dlg = $('dialog.mg-card[open]'), mid = dlg.getBoundingClientRect().left + dlg.clientWidth / 2, said = dlg.textContent;
+				const gone = [v.name, v.area, v.address, v.phone].filter((x) => x && !said.includes(x)); if (gone.length) return 'it does not say ' + gone.join(', ');
+				if (!/Open now|Closed/.test(said)) return 'it does not say whether it is open';
+				const off = [...card.children].filter((c) => { const r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - mid) > 1.5 || getComputedStyle(c).textAlign !== 'center'; });
+				if (off.length) return off.length + ' parts are not centred';
+				return card.querySelector('a.btn').getAttribute('href') === '/venues/?v=' + v.id ? null : 'its button goes to ' + card.querySelector('a.btn').href;`, { shot: true }),
+			step('closed, the table still there', `$('dialog.mg-card[open] .cc-icon[aria-label=Close]').click(); await sleep(600); return $('.mg-sport.is-full') && !$('dialog.mg-card[open]') ? null : 'the table went with it';`),
+			step('whom you follow', `
 				const list = $('.home-feed'); if (list.previousElementSibling.textContent !== 'Your Feed') return 'the feed has no heading'; await until(() => list.children.length);
 				const news = [...list.querySelectorAll('.home-news')];
 				if (${visitor === 'signed-out'}) return list.textContent === 'Click on the + icon to follow events or players and get updates here.' ? null : 'it says ' + list.textContent;

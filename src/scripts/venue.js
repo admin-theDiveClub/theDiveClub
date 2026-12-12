@@ -94,7 +94,7 @@
 		complete: 'Finished',
 		cancelled: 'Cancelled'
 	};
-	const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+	const { DAYS, clockAt, openState } = TDCVenue;   // parts/venue.js
 	const ROLE = { owner: 'Owner', admin: 'Admin', staff: 'Staff' };
 
 	const day = (iso) => {
@@ -103,25 +103,6 @@
 		return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 	};
 	const plural = (n, one, many) => (n === 1 ? '1 ' + one : (n || 0) + ' ' + (many || one + 's'));
-
-	function pin() {
-		const NS = 'http://www.w3.org/2000/svg';
-		const svg = document.createElementNS(NS, 'svg');
-		svg.setAttribute('viewBox', '0 0 24 24');
-		svg.setAttribute('aria-hidden', 'true');
-		svg.setAttribute('fill', 'none');
-		svg.setAttribute('stroke', 'currentColor');
-		svg.setAttribute('stroke-linecap', 'round');
-		svg.setAttribute('stroke-linejoin', 'round');
-		svg.style.strokeWidth = 'var(--icon-line)';
-		for (const d of ['M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z', 'M12 7a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5z']) {
-			const path = document.createElementNS(NS, 'path');
-			path.setAttribute('d', d);
-			path.setAttribute('vector-effect', 'non-scaling-stroke');
-			svg.append(path);
-		}
-		return svg;
-	}
 
 	// A tournament's tile wears a trophy where a league's has its shield (UV, 17 Nov).
 	function trophy() {
@@ -159,52 +140,6 @@
 		names.append(node('span', 'person-name', p.display_name), node('span', 'person-sub', ROLE[p.role] || p.role));
 		a.append(avatar(p.avatar_path, p.display_name), names);
 		return a;
-	}
-
-	// ─── Open now ───
-	// From the hours, in the venue's own timezone, so somebody abroad reads the
-	// club's clock. A closing time earlier than the opening time is the next
-	// morning, so yesterday's late hours can still be open. Null with no hours.
-	const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-	function clockAt(tz) {
-		let parts;
-		try {
-			parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz || undefined, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-				.formatToParts(new Date());
-		} catch (err) {
-			TDC.error(AREA, 'the venue’s timezone is not one this browser knows: ' + tz, err, els.status);
-			return null;
-		}
-		const get = (type) => (parts.find((p) => p.type === type) || {}).value;
-		const dayNo = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(get('weekday')) + 1;
-		if (!dayNo) { TDC.error(AREA, 'could not read the day of the week at the venue.', parts, els.status); return null; }
-		return { day: dayNo, at: Number(get('hour')) * 60 + Number(get('minute')) };
-	}
-	function openState(hours, tz) {
-		if (!hours.length) return null;
-		const now = clockAt(tz);
-		if (!now) return null;
-		const on = (d) => hours.filter((h) => h.day === d);
-		const yesterday = now.day === 1 ? 7 : now.day - 1;
-		for (const h of on(now.day)) {
-			const o = minutes(h.opens);
-			const c = minutes(h.closes);
-			if ((c > o && now.at >= o && now.at < c) || (c < o && now.at >= o)) return { open: true, text: 'Open now · until ' + h.closes };
-		}
-		for (const h of on(yesterday)) {
-			if (minutes(h.closes) < minutes(h.opens) && now.at < minutes(h.closes)) return { open: true, text: 'Open now · until ' + h.closes };
-		}
-		const later = on(now.day).filter((h) => minutes(h.opens) > now.at);
-		if (later.length) return { open: false, text: 'Closed · opens at ' + later[0].opens };
-		for (let i = 1; i <= 7; i++) {
-			const d = ((now.day - 1 + i) % 7) + 1;
-			const next = on(d);
-			if (next.length) {
-				const when = i === 1 ? 'tomorrow' : DAYS[d - 1];
-				return { open: false, text: 'Closed · opens ' + when + ' at ' + next[0].opens };
-			}
-		}
-		return null;
 	}
 
 	// ─── The banner ───
@@ -280,7 +215,7 @@
 		const shown = (address) => {
 			const box = node('span', 'venue-card-shown');
 			if (address) { const img = document.createElement('img'); img.src = address; img.alt = ''; box.append(img); }
-			else box.append(pin());
+			else box.append(TDCVenue.pin());
 			return box;
 		};
 		const { body, save } = TDCCard.picture({
@@ -420,7 +355,7 @@
 			img.alt = '';
 			els.pic.replaceChildren(img);
 		} else {
-			els.pic.replaceChildren(pin());
+			els.pic.replaceChildren(TDCVenue.pin());
 		}
 		// For whoever manages it the picture and the names are buttons (their cards)
 		for (const [part, label] of [[els.pic, 'Change the picture'], [els.names, 'Change where it is']]) {
@@ -430,7 +365,7 @@
 		}
 
 		// The status strip says whether it is open: green open, grey closed.
-		const state = openState(v.hours || [], v.timezone);
+		const state = openState(v.hours || [], v.timezone, els.status);
 		els.open.hidden = !state;
 		els.open.textContent = state ? state.text : '';
 		els.open.classList.toggle('is-open', !!(state && state.open));
@@ -500,7 +435,7 @@
 			let strip;
 			try { strip = TDCTime.weekStrip({ days: DAYS.map((_, i) => dayValue(v, i)), onDay: manages ? hoursCard : null }); }
 			catch (err) { TDC.error(AREA, 'the hours could not be drawn.', err, els.status); return; }
-			const now = hours.length ? clockAt(v.timezone) : null;
+			const now = hours.length ? clockAt(v.timezone, els.status) : null;
 			if (now) strip.el.querySelector('[data-day="' + (now.day - 1) + '"]').classList.add('is-today');
 			els.hours.replaceChildren(strip.el);
 		}
@@ -628,35 +563,14 @@
 	// picture whole; name, area and city, address, Open now; then how many
 	// leagues and tournaments are listed there, the tables and the phone. The
 	// search filters in the browser.
-	function venuePic(path) {
-		const box = node('span', 'venue-card-pic');
-		const url = TDC.pictureUrl('venue-pictures', path);
-		if (url) {
-			const img = document.createElement('img');
-			img.src = url;
-			img.alt = '';
-			img.loading = 'lazy';
-			box.append(img);
-		} else {
-			box.append(pin());
-		}
-		return box;
-	}
-
 	function venueCard(v) {
-		const state = openState(v.hours || [], v.timezone);
-		const details = [];
-		if (v.league_count) details.push(plural(v.league_count, 'league'));
-		if (v.tournament_count) details.push(plural(v.tournament_count, 'tournament'));
-		if (v.table_count != null) details.push(plural(v.table_count, 'table'));
-		if (v.phone) details.push(v.phone);
-		const open = state ? node('span', 'venue-open' + (state.open ? ' is-open' : ''), state.text) : null;
+		const { state, lines } = TDCVenue.told(v, els.status);
 		return TDCParts.smallBanner({
-			href: '/venues/?v=' + encodeURIComponent(v.id), pic: venuePic(v.picture_path), name: v.name, cls: 'venue-card',
-			lines: [[v.area, v.city].filter(Boolean).join(', '), v.address, open, details.join(' · '), v.table_note],
+			href: '/venues/?v=' + encodeURIComponent(v.id), pic: TDCVenue.pic(v.picture_path), name: v.name, cls: 'venue-card', lines,
 			state: state ? (state.open ? 'in' : 'off') : null, said: state ? (state.open ? 'Open' : 'Closed') : null
 		});
 	}
+
 
 	let venues = [];
 	function renderVenues() {

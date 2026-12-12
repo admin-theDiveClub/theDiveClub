@@ -114,9 +114,9 @@
 }
 .home-half > .home-list { margin-top: var(--space-2); }
 .home-cards.is-shown .home-list:has(> .mg-small, > .home-news) { pointer-events: auto; }   /* with none, a tap reaches the animation */
-.tdc-card .home-clubs a.mg-small { gap: var(--space-2); min-height: 0; margin: 0; padding: var(--space-2) var(--space-3);
+.tdc-card .home-clubs button.mg-small { gap: var(--space-2); min-height: 0; margin: 0; padding: var(--space-2) var(--space-3);
 	border-color: var(--color-primary); background: var(--color-primary); box-shadow: var(--nm-sunken-small); color: var(--color-on-primary); }
-.tdc-card .home-clubs a.mg-small:focus-visible { outline-color: var(--color-on-primary); outline-offset: -3px; }   /* outside it the list would cut it off */
+.tdc-card .home-clubs button.mg-small:focus-visible { outline-color: var(--color-on-primary); outline-offset: -3px; }   /* outside it the list would cut it off */
 .home-clubs .mg-small-name { font-family: var(--font-body); font-size: 0.9rem; line-height: 1.25; }   /* normal text (UV), as the cards' under New */
 .home-clubs .mg-small-pic { width: 1.125rem; height: 1.125rem; }   /* as tall as the name's line (UV) */
 /* Whom you follow in the second (UV, 12 Dec; home.js, newsCard): a card each as the clubs',

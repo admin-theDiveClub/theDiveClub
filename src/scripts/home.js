@@ -22,7 +22,7 @@
 // lying down a column (UV, 12 Dec). What stands up and the balls (the icon's
 // lifted layer) are held over them meanwhile. Each opens its pop-up (UV, 12 Dec;
 // parts/new-event.js); the other sports' come later (CARDS). The upper of the two
-// halves lists the affiliate clubs (UV, 12 Dec; drawClubs), each opening its page.
+// halves lists the affiliate clubs (UV, 12 Dec; drawClubs), each opening its pop-up (parts/venue.js).
 // The lower lists whom you
 // follow, a card each with their latest news (UV, 12 Dec; readNews), opening their profile (UV). At the table's far end,
 // past the cross, four more: Players, Tournaments, Leagues, Coaching and Officials (UV, 12 Dec).
@@ -133,7 +133,7 @@
 		const box = cards.querySelector('.home-clubs');
 		try {
 			const all = await TDC.busy(box, clubs, statusEl);
-			box.replaceChildren(...all.map((v) => TDCParts.smallBanner({ href: '/venues/?v=' + encodeURIComponent(v.id), pic: TDC.venueMark(v), name: v.name })));
+			box.replaceChildren(...all.map((v) => TDCParts.smallBanner({ onTap: () => TDCVenue.pop(v), pic: TDC.venueMark(v), name: v.name })));
 		} catch (e) { TDC.showSupabaseError(AREA, e, statusEl); }
 	}
 	// Whom you follow in the lower half (UV, 12 Dec), a card each: their latest news, and
