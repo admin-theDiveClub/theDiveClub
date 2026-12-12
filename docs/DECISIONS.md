@@ -1151,3 +1151,12 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Replaces:* the Cancelled switch under the Status table (Claude's, 10 Dec). For the cancel notice alone, `private.tdc_notify`'s rule that nobody is told of their own action.
 *Claude's, stated to UV:* Cancel acts at once, the typed name its confirmation, not waiting for Save.
 *So:* STATUS PM10.
+
+## 2026-12-12 — Payments: a service charge on every online payment, the same at every club
+
+*Decided by UV:* every transaction carries a service charge, added on top by default, that covers what it costs until the money is received, so every party gets its full amount. It is the same at every club, so it feels fair to them all. UV's figure: something like R7 to R10, as Playtomic does.
+*Why:* PayFast takes its fee before the money arrives: each R10 of 11 Dec landed as R7.33. Without it, The Dive Club and every connected club is short on every payment.
+*Replaces:* for PayFast's fee, 10 Dec's "a club carries every cost that comes with them" (`docs/design/payments.md` §1, decision 5; §9). Chargebacks, refunds and a club's own card machine stay the club's.
+*Open, put to UV:* the amount (a flat R7 covers a card payment up to R120, a flat R10 up to R199; a R500 one costs R21.49); whether UV's own fee comes out of it or is separate.
+*Claude's, stated to UV:* charged once per online payment, never when credits already held are spent or when paying at the club; not given back when an entry is refunded to credits. Called a service charge, the same for every way of paying online, shown before Pay: PASA's rules stop a merchant charging extra for paying by card (its clarification, 10 Jun 2025), and say nothing on a service charge, so PayFast and the lawyer are asked before it goes live.
+*So:* STATUS PM11.

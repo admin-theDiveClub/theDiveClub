@@ -191,7 +191,7 @@ A season's fee is paid like an entry: from credits, with Pay R… on the season'
 
 **Costs the club carries** (UV: all of them):
 
-- PayFast's fees and payouts on its own account. PayFast takes them before the money reaches the club, so this happens by itself.
+- ~~PayFast's fees and payouts on its own account.~~ Since 12 Dec the player's service charge covers them (DECISIONS 12 Dec, "a service charge on every online payment"; STATUS PM11).
 - Chargebacks and refunds on its own sales.
 - Its own card machine.
 
