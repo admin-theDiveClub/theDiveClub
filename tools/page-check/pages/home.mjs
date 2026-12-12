@@ -41,19 +41,6 @@ export default {
 			const was = $('#home-sports').getBoundingClientRect().height;
 			$('#home-sports .mg-frame').click(); await sleep(400);
 			return $('#home-sports').getBoundingClientRect().height === was && location.pathname === '/' ? null : 'the tap changed the page';`),
-		step('the line between day and night, across the map and where the sun has it', `
-			const line = $('#home-map .home-map-day');
-			if (!line) return 'no line';
-			const box = line.getBBox();
-			if (box.x > 1 || box.width < 1998) return 'it runs from ' + box.x + ' for ' + box.width;
-			// The sun is over the meridian at noon UTC, give or take the 16 minutes it runs early or late in
-			// a year: there it is lowest (our summer) or highest
-			const hours = (Date.now() / 3600000) % 24, at = 1000 + ((((12 - hours) * 15 - 11 + 540) % 360) - 180) * 2000 / 360;
-			const summer = [8, 9, 10, 11, 0, 1].includes(new Date().getUTCMonth());
-			let best = null;
-			for (let i = 0, n = line.getTotalLength(); i <= 2000; i++) { const p = line.getPointAtLength(n * i / 2000); if (!best || (summer ? p.y < best.y : p.y > best.y)) best = p; }
-			const off = Math.abs(((best.x - at + 3000) % 2000) - 1000);
-			return off < 35 ? null : 'the sun is at ' + Math.round(at) + ' and the line turns at ' + Math.round(best.x);`),
 		step('the world map, under the icons, its countries green and its clubs yellow', `
 			const map = $('#home-map'), land = map && map.querySelector('use');
 			if (!map || !await until(() => land.getBBox().width > 1900)) return 'no map';

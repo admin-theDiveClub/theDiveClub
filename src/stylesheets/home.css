@@ -11,8 +11,6 @@
 	height: auto;
 }
 .home-map-here { fill: var(--color-primary); }
-/* The line between day and night (UV, 12 Dec), as thin as the icons' lines */
-.home-map-day { fill: none; stroke: var(--color-warning); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 .home-map-club {
 	position: absolute;
 	width: clamp(4px, 0.55vw, 6px);   /* smaller with the map: 6px hid a third of South Africa on a phone */

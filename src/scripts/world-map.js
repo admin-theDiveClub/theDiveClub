@@ -6,7 +6,6 @@
 // country is fetched from online when a player has given one (UV, 12 Dec: no drawing
 // held for every country): one file of every country's borders, the same Natural Earth
 // ones the land was drawn from, kept by the browser for a year.
-// Across it, in yellow, the line between day and night as it is now (UV, 12 Dec).
 (() => {
 	'use strict';
 	const AREA = 'World map';
@@ -78,42 +77,8 @@
 		return drawing(code, found.flatMap((g) => (g.type === 'Polygon' ? [g.arcs] : g.arcs)).flat().map(ring).join(''));
 	}
 
-	// Where the sun stands straight overhead at a moment, in degrees: the Astronomical
-	// Almanac's short formula, good to a hundredth of a degree
-	function overhead(when) {
-		const rad = Math.PI / 180, n = when / 86400000 - 10957.5;   // days since noon, 1 January 2000
-		const g = (357.529 + 0.98560028 * n) * rad, q = 280.459 + 0.98564736 * n;
-		const l = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad, tilt = 23.439 * rad;
-		const right = Math.atan2(Math.cos(tilt) * Math.sin(l), Math.cos(l)) / rad;
-		return { latitude: Math.asin(Math.sin(tilt) * Math.sin(l)) / rad, longitude: right - (280.46061837 + 360.98564736629 * n) };
-	}
-	// Day meets night a quarter of the way round the world from there: at each
-	// longitude, the one latitude where the sun is on the horizon
-	function dayLine(size, when) {
-		const rad = Math.PI / 180, sun = overhead(when);
-		const tan = Math.tan(sun.latitude * rad) || 1e-9;   // at the equinox the line runs pole to pole
-		const points = [];
-		for (let x = 0; x <= 360; x++) {
-			const longitude = -size.turn - 180 + Math.min(x, 359.999);
-			const at = place(size, Math.atan(-Math.cos((longitude - sun.longitude) * rad) / tan) / rad, longitude);
-			points.push((at.x * size.wide).toFixed(1) + ' ' + (at.y * size.high).toFixed(1));
-		}
-		return 'M' + points.join('L');
-	}
-	function showDayLine(size) {
-		const line = document.createElementNS(SVG, 'path');
-		line.setAttribute('class', 'home-map-day');
-		const draw = () => line.setAttribute('d', dayLine(size, Date.now()));
-		draw();
-		map.querySelector('svg').append(line);
-		// It moves a quarter of a degree a minute
-		setInterval(() => { if (!document.hidden) draw(); }, 60000);
-		document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(); });
-	}
-
 	async function load() {
 		const size = JSON.parse(map.dataset.map);
-		showDayLine(size);
 		const { data, error } = await supabaseClient.rpc('tdc_world_map');
 		if (error) { TDC.showSupabaseError(AREA, error, statusEl); return; }
 		for (const club of data.clubs) {
@@ -126,7 +91,7 @@
 		}
 		const here = document.createElementNS(SVG, 'g');
 		here.setAttribute('class', 'home-map-here');
-		map.querySelector('.home-map-day').before(here);
+		map.querySelector('svg').append(here);
 		// Each shown as it arrives; one that will not draw leaves the others
 		const drawn = await Promise.allSettled(data.countries.filter((code) => !TOO_SMALL.includes(code)).map((code) => (HELD.includes(code) ? held(code) : fetched(size, code)).then((path) => here.append(path))));
 		const failed = drawn.filter((d) => d.status === 'rejected');
