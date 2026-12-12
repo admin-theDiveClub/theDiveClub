@@ -16,7 +16,7 @@ Built in stages, **one stage per chat** (§12). UV opens a fresh chat and says "
 |---|---|---|
 | What a payment is | Credits, spent on the thing | Money for the thing itself, in rand |
 | A player's balance | Yes | None |
-| Gateway | PayFast | The club's own, whichever it uses |
+| Gateway | PayFast | The club's own; **iKhokha first** (UV, 12 Dec), others when a club needs one |
 | What can be paid for | Entries, buy-ins, orders, credits | Select things the club allows (which, asked of UV) |
 | Shop and till | Yes | Not offered for now |
 | Refunds | To credits at once | The club's, in its own gateway; the site says who is owed one (*Claude's*) |
@@ -26,6 +26,26 @@ Built in stages, **one stage per chat** (§12). UV opens a fresh chat and says "
 **What still stands for them:** each club is paid into its own account, never UV's (§3); the secret in Vault (§4); every notice kept and checked, and one payment landing once (§5); a director can always mark Paid by hand.
 
 **What is written for PayFast or credits today, and has to change:** the database's `provider` allows only `payfast`; the payments function (`core.ts`) knows only PayFast's start, check, notice and history; the payment card (`pay.js`) opens PayFast's pop-up; the accounts card asks for PayFast's merchant ID, key and passphrase; a payment is always a credits top-up (`tbl_credit_top_ups`), and "paid on the site" is a credits ledger row; an entry fee is in credits (`entry_fee_credits`). On 12 Dec no tournament or season at another club has a fee, so nothing there needs converting.
+
+### iKhokha, the first gateway for other clubs
+
+Read 12 Dec from iKhokha's help pages, its product page and its own code samples (`github.com/ikhokha/ik-pay-api-examples`). Rows marked * come only from another developer's copy of its API documentation; iKhokha's documentation site could not be read, so **check them against it before building**.
+
+| | PayFast (as built) | iKhokha |
+|---|---|---|
+| What the club copies from its dashboard | Merchant ID, key, passphrase | Application ID and secret ("iK Pay API") |
+| Where the player pays | A pop-up over the page | iKhokha's own page, then back to ours; no pop-up found |
+| Ways to pay | Cards, wallets, Instant EFT | Cards, Instant EFT, Google Pay; Apple Pay is said both ways |
+| Our reference on the payment | Yes | Yes |
+| The notice | Repeated until answered; carries the amount and fee | Sent once*; paid or failed, no amount or fee*. So each is checked by asking iKhokha, and the late check matters more |
+| Asking about a payment later | The day's history | One payment's status, or a range of dates* |
+| Test mode | Sandbox | **None**: its sample says "only live will work for now". Trying it takes a real account and a few rand |
+| Refunds | Not used (back to credits) | By hand in the club's iK Dashboard, whole or part; **not for Instant EFT or Apple Pay** (iKhokha's support). No way found for the site to do it |
+| Fees, without VAT | Card 3.2% + R2; a payout R8.70 | South African card 2.85%, foreign card 3.25%, Instant EFT 2%; payouts R2.50 a day; no monthly fee found |
+
+**What it means (Claude's):** the site starts the payment on our server and sends the player to iKhokha's page; "Paid" shows only after the server has checked it with iKhokha. The refund list says how each player paid, since an Instant EFT one cannot go back through the dashboard. A R100 entry by card costs the club R3.28 with VAT.
+
+**Not known:** the smallest and largest payment, whether a service charge is allowed, whether a refund returns the fee.
 
 ---
 
@@ -287,7 +307,7 @@ Each stage plans and confirms its own part.
 | 2 | **Pay in one step** | A top-up that pays for something; the shop's Pay R…; entry fees and buy-ins charged in credits; Pay on the competition page; Paid by method; refunds to credits | 1 |
 | 3 | **The payments received and the credits history** | The payments received on the event's Payments card (§6); the player's history (§10) | 2 |
 | 4 | **The till** | §8 | 2 |
-| 5 | **Connected clubs, paid directly** (changed 12 Dec, §0) | A payment in rand with no credits; gateways other than PayFast; the venue's settings menu with a policy on each payment allowed; who is owed a refund; the club's list of payments. To be designed with UV (STATUS PM12) | Which gateways the first clubs use |
+| 5 | **Connected clubs, paid directly** (changed 12 Dec, §0) | A payment in rand with no credits; iKhokha (§0); the venue's settings menu with a policy on each payment allowed; who is owed a refund; the club's list of payments. To be designed with UV (STATUS PM12) | A live iKhokha account to try it on |
 | 6 | **The agreement and the terms** (held, UV 12 Dec) | §9's clauses drafted for UV and a lawyer | The system ready to show (5); signed before a club goes live |
 | 7 | **Clubs connect themselves** | The venue's settings menu filled in by the club's owner: the gateway, Check, accept, Live | 5 and 6 |
 | 8 | **League fees** | §7 | 2, and Q11 |

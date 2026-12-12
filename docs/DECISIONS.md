@@ -1169,4 +1169,5 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Replaces, for every club but The Dive Club:* 10 Dec's "every payment buys credits at one venue" and its Pay in one step from a balance; the till and shop for other clubs "later"; PayFast first at Basil's and Billiard Café; the agreement running beside the other stages. The Dive Club keeps credits, the shop and PayFast as built.
 *Claude's error, named to UV:* PayFast was assumed for the other clubs, in the design and in the code: the database allows no other provider, and the payments function, the payment card and the accounts card are written for PayFast.
 *Claude's reading, stated to UV:* "cash payments" means money in place of credits, paid online through the club's gateway (a director still marks cash by hand, as today). With no balance to refund to, a refund is the club's, made in its own gateway; the site says who is owed one.
+*Decided by UV, later on 12 Dec:* iKhokha is the one gateway to build for now; others wait until a club needs one.
 *So:* `docs/design/payments.md`, "Changed 12 Dec"; STATUS PM12.
