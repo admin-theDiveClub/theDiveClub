@@ -137,7 +137,7 @@ const TDCPoolTable = (() => {
 
 			// The markings on the page's own canvas, the cloth's size: UV's baulk
 			// line broken round its three dots and the cross for the black, as
-			// the icon draws them (1.5px lines, 3px dots, the site's grey)
+			// the icon draws them (1px lines, 3px dots, the site's grey)
 			function drawMarks(bed, ball) {
 				const bw = bed.right - bed.left, bh = bed.bottom - bed.top, dpr = Math.min(window.devicePixelRatio || 1, 3);
 				marks.width = Math.round(bw * dpr); marks.height = Math.round(bh * dpr);
@@ -150,7 +150,7 @@ const TDCPoolTable = (() => {
 				c.setTransform(dpr, 0, 0, dpr, 0, 0);
 				c.clearRect(0, 0, bw, bh);
 				c.strokeStyle = c.fillStyle = getComputedStyle(marks).color;
-				c.lineWidth = 1.5; c.lineCap = 'round';
+				c.lineWidth = 1; c.lineCap = 'round';
 				const line = (a, b) => { c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); };
 				c.beginPath();
 				let from = -hx;

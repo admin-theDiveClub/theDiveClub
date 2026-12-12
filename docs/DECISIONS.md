@@ -1219,3 +1219,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* the animation stretches to fill the screen, turning as it goes on a screen held upright (first "rotate and then stretch", changed the same day). The ball does not change size, a pocket is always twice its width, and the track stays about as wide as in the row. This replaces "nothing on a tap yet" (12 Dec, "The home page starts again").
 *Claude's, in the plan UV gave the go to:* the whole screen, the bar gone and the page still; the shape gives way to the screen's, so a table on a phone is longer than a real one; lines and dots keep their thickness; nothing else on it yet; another tap or Escape closes it. Since: the home page's tables have the new pockets in the row as well, so they match; the Manage sandbox's are as they were. The D, the pool table's cross and the track's bends grow with the screen, and a big table is played quicker, by the square root of how much longer it is (so a shot takes about 6 seconds, as in the row).
 *So:* ui-list 346; `docs/systems/file-map.md`, the home page; STATUS HP1.
+
+## 2026-12-12 — A table's lines as thick as a card's
+
+*Decided by UV:* a table's outline and markings, and the lines of the five home page animations, are as thick as a card's lines: 1px. This ends the 1.5px of 3 Dec ("let dots and lines be 1.5x size") for the lines; the dots keep theirs.
+*Claude's, told to UV:* the trails went from 1px to 0.67px, to keep his "trail lines should be thinner than table markings" (4 Dec).
+*So:* ui-list 348.

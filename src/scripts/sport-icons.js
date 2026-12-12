@@ -3,7 +3,7 @@
 // anywhere else a sport is named. Drawn as inline SVG so they take the site's
 // colours from the theme (sport-icons.css): the edge (a table's cushions, a court's
 // glass, a track) in the primary colour and the markings in the muted grey, as the
-// hero's table draws them (UV, 13 Nov). Upright, 1.5px lines and 3px dots (UV, 3 Dec: 1.5x), and never
+// hero's table draws them (UV, 13 Nov). Upright, 1px lines (UV, 12 Dec: a card's) and 3px dots (UV, 3 Dec), and never
 // a logo (UV, 3 Dec); lines keep their width at any size, so the icons match
 // however large they are drawn.
 //
@@ -732,7 +732,7 @@ const TDCSportIcons = (() => {
 				const at = (x, y) => [(x * c - y * sn - vb.x) * k0, (x * sn + y * c - vb.y) * k0];
 				const mid = at(0, 0);
 				ctx.clearRect(0, 0, cv.width, cv.height);
-				// The trails (hero.js, drawTrails): 1px, thinner than the markings' 1.5px (UV,
+				// The trails (hero.js, drawTrails): 0.67px, thinner than the markings' 1px (UV,
 				// 4 Dec: "trail lines should be thinner than table markings"), the cue ball's
 				// grey (UV, 4 Dec: "use grey for the cue ball trail") and the others' green,
 				// nothing drawn where a ball is; whole, fading together (sim.fade)
@@ -749,7 +749,7 @@ const TDCSportIcons = (() => {
 					});
 					ctx.clip('evenodd');
 					ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-					ctx.lineWidth = 1 * dpr;
+					ctx.lineWidth = 0.67 * dpr;
 					looks.forEach((l) => {
 						if (l.trail.length < 2) return;
 						const col = l.kind === 'spots' ? colours.grey : colours.green, a = (l.kind === 'spots' ? 0.6 : 0.5) * col[3] * fade;

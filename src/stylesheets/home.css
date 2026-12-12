@@ -55,7 +55,7 @@
 	.home-cards .mg-rule-picture { height: 2.75rem; }
 }
 .home-cards .mg-rule-picture > .mg-ring { width: 4rem; height: 4rem; }
-.home-cards .mg-ring path { stroke-width: 1.5px; vector-effect: non-scaling-stroke; }   /* as the animation's lines */
+.home-cards .mg-ring path { stroke-width: 1px; vector-effect: non-scaling-stroke; }   /* as the animation's lines */
 [data-motion="reduce"] .home-cards { transition: none; }
 @media (prefers-reduced-motion: reduce) {
 	:root:not([data-motion="full"]) .home-cards { transition: none; }

@@ -821,8 +821,8 @@ body:has(#mv-banner:not([hidden])) .banner-wrap > .mv-new-table { height: calc(1
 .mv-new-cross {
 	width: 1rem; height: 1.75rem; pointer-events: none;
 	background:
-		linear-gradient(var(--text-muted), var(--text-muted)) center / 1.5px 100% no-repeat,
-		linear-gradient(var(--text-muted), var(--text-muted)) center / 100% 1.5px no-repeat;
+		linear-gradient(var(--text-muted), var(--text-muted)) center / 1px 100% no-repeat,
+		linear-gradient(var(--text-muted), var(--text-muted)) center / 100% 1px no-repeat;
 }
 
 .mv-new-tree { display: grid; gap: var(--space-5); }
@@ -885,7 +885,7 @@ body:has(#mv-banner:not([hidden])) .banner-wrap > .mv-new-table { height: calc(1
 			var(--text-muted) 0 calc(22.22% - var(--dot-gap)), transparent 0 calc(22.22% + var(--dot-gap)),
 			var(--text-muted) 0 calc(50% - var(--dot-gap)), transparent 0 calc(50% + var(--dot-gap)),
 			var(--text-muted) 0 calc(77.78% - var(--dot-gap)), transparent 0 calc(77.78% + var(--dot-gap)),
-			var(--text-muted) 0) center / 100% 1.5px no-repeat;
+			var(--text-muted) 0) center / 100% 1px no-repeat;
 }
 /* The history block in the baulk area, no card (match.js, newHistoryBlock):
    the names, the frames, the scores, three columns of the same six rows (the
@@ -2370,7 +2370,7 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 			var(--text-muted) 0 calc(22.22% - var(--dot-gap)), transparent 0 calc(22.22% + var(--dot-gap)),
 			var(--text-muted) 0 calc(50% - var(--dot-gap)), transparent 0 calc(50% + var(--dot-gap)),
 			var(--text-muted) 0 calc(77.78% - var(--dot-gap)), transparent 0 calc(77.78% + var(--dot-gap)),
-			var(--text-muted) 0) center / 100% 1.5px no-repeat;
+			var(--text-muted) 0) center / 100% 1px no-repeat;
 }
 /* Each team's captains under it while the details are open (UV, 9 Dec) */
 .card-jumbo .cj-caps { display: none; }

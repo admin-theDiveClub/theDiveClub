@@ -1,8 +1,8 @@
 /* The sport icons (scripts/sport-icons.js, UV 3 Dec). Line drawings in the
    theme's colours, as the hero's table: the edge (cushions, a court's glass, a
    track) in the primary colour, the markings and a court's mesh cage in the
-   muted grey. Every line 1.5px and every dot 3px (UV, 3 Dec: 1px and 2px, then
-   "let dots and lines be 1.5x size"), the same at any
+   muted grey. Every line 1px, as a card's (UV, 12 Dec: "the same thickness as the
+   lines of a card"; 1.5px from 3 Dec), and every dot 3px, the same at any
    size (non-scaling-stroke), so icons drawn at different sizes still match.
 
    --si-size  the box each icon fits in (it keeps its own shape inside) */
@@ -17,7 +17,7 @@
 	fill: none;
 	stroke-linecap: round;
 	stroke-linejoin: round;
-	stroke-width: 1.5px;
+	stroke-width: 1px;
 	vector-effect: non-scaling-stroke;
 }
 .sport-icon .si-edge { stroke: var(--color-primary); }

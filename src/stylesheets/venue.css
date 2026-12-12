@@ -96,7 +96,7 @@
 .tdc-card .venue-tables-row button.mg-table-box,
 .tdc-card .venue-tables-row button.mg-table-box:active { height: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; box-shadow: none; color: var(--text-primary); font: inherit; cursor: pointer; }
 .tdc-card .venue-tables-row button.mg-table-box:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.venue-table-plus { display: grid; place-items: center; aspect-ratio: 1 / 2; border: 1.5px dashed var(--text-muted); color: var(--color-primary); box-sizing: border-box; }
+.venue-table-plus { display: grid; place-items: center; aspect-ratio: 1 / 2; border: 1px dashed var(--text-muted); color: var(--color-primary); box-sizing: border-box; }
 .venue-table-plus svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
 /* The icons: for whoever manages the venue each is a button, one not set yet faint */
