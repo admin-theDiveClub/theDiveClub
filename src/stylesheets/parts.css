@@ -2477,3 +2477,12 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 .pay-notice > p.hint { margin-top: var(--space-1); font-size: 0.9rem; color: var(--text-primary); }
 .pay-notice > .pay-notice-head > .pay-notice-landed { color: var(--color-primary); }
 .cc .pay-notice > .pay-land { width: auto; margin-top: var(--space-2); }
+
+/* The pop-ups that start something new (UV, 12 Dec; parts/new-event.js): what is asked,
+   then Demo just over Create */
+.ne-page > * { margin: 0; }
+.ne-page > * + *:not(:empty) { margin-top: var(--space-4); }
+.ne-page > :empty { display: none; }
+.ne-page > :empty + * { margin-top: 0; }
+.ne-sides > div + div { margin-top: var(--space-3); }
+.tdc-card .ne-said, .cc .ne-said { font-size: 0.85rem; color: var(--text-muted); }

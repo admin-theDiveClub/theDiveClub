@@ -20,8 +20,8 @@
 // cards should be 'on the cloth', under the animation"), drawn as the competition
 // page's four tiles (parts.css, .mg-rule), in the table's baulk: a row, or on a table
 // lying down a column (UV, 12 Dec). What stands up and the balls (the icon's
-// lifted layer) are held over them meanwhile. They open nothing yet (UV: "You do not
-// need to wire them up yet"); the other sports' come later (CARDS). The upper of the two
+// lifted layer) are held over them meanwhile. Each opens its pop-up (UV, 12 Dec;
+// parts/new-event.js); the other sports' come later (CARDS). The upper of the two
 // halves lists the affiliate clubs (UV, 12 Dec; drawClubs), each opening its page.
 // The lower lists whom you
 // follow, a card each with their latest news (UV, 12 Dec; readNews), opening their profile (UV). At the table's far end,
@@ -84,7 +84,7 @@
 
 	// ─── One, filling the screen ───
 
-	// Each sport's cards, by its icon's key: { key, words, picture }, a
+	// Each sport's cards, by its icon's key: { key (TDCNewEvent's), words, picture }, a
 	// <br> where the words break in a narrow card (home.css). The bracket and the
 	// shield are what tournaments and leagues wear on the Matches page
 	const versus = (who) => '<span class="mg-rule-pair">' + who + '<span class="mg-rule-bar"></span>' + who + '</span>';
@@ -107,11 +107,11 @@
 		{ key: 'find-leagues', words: 'Leagues', picture: TDCParts.ring('shield') },
 		{ key: 'find-officials', words: 'Coaching and Officials', picture: WHISTLE }
 	];
-	const card = (c) => '<button type="button" class="mg-rule" data-card="' + c.key + '" aria-disabled="true" data-no-dots>' +
+	const card = (c) => '<button type="button" class="mg-rule" data-card="' + c.key + '"' + (FAR.includes(c) ? ' aria-disabled="true"' : ' aria-haspopup="dialog"') + ' data-no-dots>' +
 		'<span class="mg-rule-picture" aria-hidden="true">' + c.picture + '</span><span class="mg-rule-name">' + c.words + '</span></button>';
 	// A heading, its icon before it (UV, 12 Dec), drawn to its edges as it stands beside words
 	const head = (icon, words) => '<h2 class="home-cards-head">' + TDCParts.ring(icon).replace('0 0 100 100', '26 26 48 48') + '<span>' + words + '</span></h2>';
-	// They open nothing yet, so a screen reader hears them as not available
+	// Those at the far end open nothing yet, so a screen reader hears them as not available
 	function showCards(sport) {
 		if (!CARDS[sport]) return;
 		cards.innerHTML = head('plus', 'New') + CARDS[sport].map(card).join('') +
@@ -416,7 +416,11 @@
 			const btn = e.target.closest('.mg-sport');
 			if (btn) act(() => (full ? close() : open(btn)));
 		});
-		document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && full) act(close); });
+		cards.addEventListener('click', (e) => {
+			const b = e.target.closest('.mg-rule[aria-haspopup]');
+			if (b) TDCNewEvent.open(b.dataset.card).catch((err) => TDC.error(AREA, 'the pop-up could not be opened.', err, statusEl));
+		});
+		document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && full && !document.querySelector('dialog[open]')) act(close); });   // with a pop-up up, Escape is the pop-up's
 	} catch (e) {
 		TDC.error(AREA, 'the sport icons could not be drawn.', e, statusEl);
 	}

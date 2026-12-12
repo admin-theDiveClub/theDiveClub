@@ -25,8 +25,13 @@
 // The defaults are the quietest the ruleset allows, so someone who changes
 // nothing lands on the simple card: two names, two scores, a win a side.
 //
+// From the home page's New Team Match (12 Dec; parts/new-event.js) the address
+// says ?new=team: 2 vs 2, the players chosen there already in their seats. With
+// &demo=1 Start keeps nothing in the database: it opens the demo scorecard.
+//
 // Needs: tdc.js, match-settings.js, parts/common.js, parts/card.js,
-// parts/fields.js, parts/rule-tree.js, parts/rule-cards.js. Started by
+// parts/fields.js, parts/rule-tree.js, parts/rule-cards.js,
+// parts/new-event.js. Started by
 // match.js when the address says ?new (TDCNewMatch.start).
 
 const TDCNewMatch = (() => {
@@ -60,6 +65,7 @@ const TDCNewMatch = (() => {
 	let referee = null;
 	let when = { date: '', time: '' };     // in the viewer's own zone
 	let me = null;
+	const demo = new URLSearchParams(location.search).has('demo');
 
 	const full = (side) => seats[side].length >= size;
 	const ready = () => full('home') && full('away');
@@ -372,7 +378,7 @@ const TDCNewMatch = (() => {
 		els.start.disabled = !ready();
 		const missingSeats = size - seats.away.length + (size - seats.home.length);
 		TDCParts.message(els.msg, ready() ? 'Ready when you are' : (size === 1 ? 'Add who you are playing' : 'Add ' + missingSeats + ' more ' + (missingSeats === 1 ? 'player' : 'players')),
-			{ hint: ready() ? 'Nothing is kept until you press Start.' : 'Tap ' + (size === 1 ? 'the empty place' : 'a side') + ' to search for a player.' });
+			{ hint: ready() ? (demo ? 'A demo: nothing is saved.' : 'Nothing is kept until you press Start.') : 'Tap ' + (size === 1 ? 'the empty place' : 'a side') + ' to search for a player.' });
 	}
 
 	function drawAll() {
@@ -380,26 +386,6 @@ const TDCNewMatch = (() => {
 		drawTiles();
 		drawWhen();
 		drawFoot();
-	}
-
-	// The page sends only which match and what happened. Who to tell and what to
-	// say are decided by the function from the match itself, so this cannot be
-	// used to push arbitrary text at anybody.
-	async function tellTheOpponent(matchId) {
-		try {
-			const { data, error } = await supabaseClient.functions.invoke('notify-card', {
-				body: { match_id: matchId, kind: 'opponent_added' }
-			});
-			if (error) {
-				console.error('[' + AREA + '] could not tell the opponent about the match.', error);
-				return;
-			}
-			if (data && data.sent === 0) {
-				console.log('[' + AREA + '] opponent not notified: ' + (data.note || 'no devices'));
-			}
-		} catch (err) {
-			console.error('[' + AREA + '] could not tell the opponent about the match.', err);
-		}
 	}
 
 	// The dots stay on the button through every call (UV, 29 Oct: never a
@@ -411,6 +397,11 @@ const TDCNewMatch = (() => {
 		}
 		els.start.disabled = true;
 		TDC.status(els.status, '', '');
+		if (demo) {
+			const at = whenAt();
+			TDCNewEvent.openDemo({ home: seats.home, away: seats.away, rules, scheduled_at: at ? at.toISOString() : null, referee });
+			return;
+		}
 
 		// Doubles is its own function (20261119124608): a list of players a
 		// side, in seat order, you first at home.
@@ -463,7 +454,7 @@ const TDCNewMatch = (() => {
 		// Tell the opponent they are in a match. Awaited, because the page is
 		// about to leave and an unfinished request goes with it; a failure is
 		// logged and ignored, as the match exists either way.
-		await tellTheOpponent(data);
+		await TDCNewEvent.tellTheOpponent(data);
 
 		location.href = '/match/?m=' + encodeURIComponent(data);
 	})(), els.status));
@@ -482,6 +473,11 @@ const TDCNewMatch = (() => {
 			me = await TDC.getMyPlayer(AREA, session.user.id, els.status);
 			if (!me) return;
 			seats.home = [me];
+			if (new URLSearchParams(location.search).get('new') === 'team') {
+				size = 2;
+				const given = TDCNewEvent.handed('seats');   // none in a tab the link was opened in: the seats are empty
+				if (given) for (const side of ['home', 'away']) seats[side] = seats[side].concat(given[side]).slice(0, size);
+			}
 			drawAll();
 		})();
 	}

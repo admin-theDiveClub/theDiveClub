@@ -36,6 +36,7 @@
 	vector-effect: non-scaling-stroke;
 }
 .mv-banner-icon { color: var(--color-primary); }
+.mv-banner[data-demo] .mv-banner-icon { display: none; }   /* no tournament: a demo (UV, 12 Dec) */
 .mv-banner-words {
 	display: flex;
 	flex-direction: column;

@@ -4,6 +4,10 @@
 // a second — /match/ with no id rendered a hand-written mockup — which was
 // removed on 21 Oct once there were real matches to look at.
 //
+// And /match/?demo=1 (UV, 12 Dec; parts/new-event.js): two sides held in this tab,
+// scored on the same page with no match behind them (liveMatchId stays null), so
+// nothing is read or kept, nobody is told, and a reload starts it again.
+//
 // Frames read and save. Match settings do not save yet, and the notice below
 // the stage says so, because a scorer who loses work to a reload will not
 // come back.
@@ -3163,9 +3167,9 @@
 		mid.append(
 			mbtn('Abandon frame', '', { act: 'abandon' }, matchOver()),
 			mbtn('Change table', '', { act: 'changetable' }, MATCH.tables.length < 2),
-			pause,
-			matchShareButton()
+			pause
 		);
+		if (!demo) mid.append(matchShareButton());   // a demo has no link: it is in this tab alone
 		acts.append(box('home'), mid, box('away'));
 		body.append(acts);
 		return body;
@@ -3179,13 +3183,20 @@
 	// A rule this match's ruleset has no key for (an older version's) is left
 	// out while it is still what a match without it plays to.
 	async function keepRules(changes) {
-		if (!liveMatchId) return false;
-		if (isOffline()) { TDC.status(cardLine(), 'Match settings need a connection. Keep scoring: this will come back.', ''); return false; }
+		if (!liveMatchId && !demo) return false;
+		if (liveMatchId && isOffline()) { TDC.status(cardLine(), 'Match settings need a connection. Keep scoring: this will come back.', ''); return false; }
 		let rules;
 		try { rules = TDCRuleCards.rulesWith(MATCH.rules, changes); }
 		catch (e) { TDC.error(AREA, 'the rules could not be put together.', e, cardLine()); return false; }
 		const DR = TDCMatchDef.DEFAULT_RULES;
 		for (const k of Object.keys(rules)) if (!(k in MATCH.rules) && rules[k] === DR[k]) delete rules[k];
+		if (demo) {
+			MATCH.rules = rules;
+			const also = recomputeBreaks();
+			draft = newDraft();
+			renderAll();
+			return also.length ? 'Changed. Also adjusted: ' + also.join('; ') : 'Changed.';
+		}
 		const firstBreak = MATCH.first_break_side;
 		const { data, error } = await inTurn('', () => supabaseClient.rpc('tdc_update_match_settings', {
 			p_match_id: liveMatchId, p_rules: rules, p_first_break_side: firstBreak
@@ -3288,6 +3299,7 @@
 
 	// The time kept; true (or what to say) once it is, false when refused or not sent
 	async function persistWhen(iso) {
+		if (demo) { MATCH.scheduled_at = iso; return 'Changed.'; }
 		if (!liveMatchId) return false;
 		if (isOffline()) { TDC.status(cardLine(), 'Changing when the match is played needs a connection.', ''); return false; }
 		// Nothing to say and nobody to tell if it has not moved.
@@ -3313,6 +3325,7 @@
 	const yesNo = (v) => (v ? 'Yes' : 'No');
 	function detailsWords() {
 		const c = MATCH.context;
+		if (demo) return 'A demo, not saved';
 		return c.kind === 'social' ? 'Social match' : [c.name, c.season, c.round].filter(Boolean).join(' · ');
 	}
 	function detailsBody(back) {
@@ -3327,7 +3340,7 @@
 		};
 		const r = MATCH.rules, c = MATCH.context;
 		const st = TDCRuleCards.settingsOf(r);
-		row(c.kind === 'tournament' ? 'Tournament' : c.kind === 'league' ? 'League' : 'Match', c.kind === 'social' ? 'Social match, not part of a league or tournament' : detailsWords());
+		row(c.kind === 'tournament' ? 'Tournament' : c.kind === 'league' ? 'League' : 'Match', c.kind === 'social' && !demo ? 'Social match, not part of a league or tournament' : detailsWords());
 		row('When', whenWords());
 		if (MATCH.venues.length) row(MATCH.venues.length === 1 ? 'Venue' : 'Venues', TDC.venueTags(MATCH.venues));
 		row('Counts for ranking', yesNo(MATCH.sanctioned));
@@ -3438,6 +3451,11 @@
 	// re-derives nothing and leaves card_version alone. Read back after, so
 	// the name shown is the one stored.
 	async function persistReferee(player) {
+		if (demo) {
+			if (player) PLAYERS[player.id] = demoPlayer(player);
+			MATCH.referee = player ? player.id : null;
+			return;
+		}
 		if (!liveMatchId) return;
 		if (isOffline()) { blockedOffline('Changing the referee'); return; }
 
@@ -3934,6 +3952,15 @@
 	// opens the league's page.
 	function renderBanner() {
 		const c = MATCH && MATCH.context;
+		if (demo) {
+			els.banner.dataset.demo = '';
+			els.banner.href = '/';
+			els.bannerName.textContent = 'Demo';
+			els.bannerRound.textContent = 'Nothing is saved';
+			els.banner.setAttribute('aria-label', 'A demo: nothing is saved. Back to the home page');
+			els.banner.hidden = false;
+			return;
+		}
 		if (!c || (c.kind !== 'tournament' && c.kind !== 'league')) { els.banner.hidden = true; return; }
 		const league = c.kind === 'league';
 		els.banner.href = league
@@ -3949,6 +3976,29 @@
 		roundParts.forEach((p, i) => { if (i) els.bannerRound.append(' · '); els.bannerRound.append(p); });
 		els.banner.setAttribute('aria-label', [c.name, c.round, where, league ? 'open the league' : 'open the draw'].filter(Boolean).join(', '));
 		els.banner.hidden = false;
+	}
+
+	// A demo (?demo=1): the sides and the rules handed on in this tab
+	// (TDCNewEvent), as loadMatch answers one; null when there are none
+	let demo = false;
+	const demoPlayer = (p) => ({
+		id: p.id, display_name: p.display_name,
+		full_name: p.full_name || [p.first_name, p.last_name].filter(Boolean).join(' ') || p.display_name,
+		surname: p.surname || p.last_name || null,
+		avatar_path: p.avatar_path, avatar_url: avatarUrl(p.avatar_path)
+	});
+	function demoMatch() {
+		const d = TDCNewEvent.handed('demo');
+		if (!d) return null;
+		const side = (list) => ({ name: list.map((p) => p.display_name).join(' & '), crest_url: null, players: list.map((p) => p.id) });
+		return {
+			players: Object.fromEntries([...d.home, ...d.away, ...(d.referee ? [d.referee] : [])].map((p) => [p.id, demoPlayer(p)])),
+			match: {
+				id: null, context: SOCIAL, inCompetition: false, sanctioned: false, venues: [], tables: ['Table not set'],
+				scheduled_at: d.scheduled_at || null, referee: d.referee ? d.referee.id : null, first_break_side: null,
+				home: side(d.home), away: side(d.away), rules: d.rules, entered: null, complete: false, break_in_play: null, frames: []
+			}
+		};
 	}
 
 	async function loadMatch(id) {
@@ -5892,6 +5942,19 @@
 				return;
 			}
 			await TDCNewMatch.start();
+			return;
+		}
+
+		if (query.has('demo') && !id) {
+			const made = demoMatch();
+			if (!made) {
+				showNotice('<strong>No demo in this tab.</strong> Start one from <a href="/">the home page</a>: the pool table, then New 1 : 1 Match with Demo on.');
+				return;
+			}
+			demo = canEdit = canChange = true;
+			PLAYERS = made.players;
+			MATCH = made.match;
+			start();
 			return;
 		}
 

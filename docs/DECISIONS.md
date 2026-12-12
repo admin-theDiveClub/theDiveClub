@@ -1237,3 +1237,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* following, which was between players, extends to events and clubs, its news on the home page in Your Feed, a club's in the Clubs list and only for clubs you follow. Following an event carries on "a league's every season, a recurring tournament's every edition". Every frame sends its card to the top (Claude had suggested only a start or a result). Teams not yet.
 *Rejected:* following one season or edition alone; every club showing its news.
 *So:* an event is followed by its series (`docs/systems/players.md`, "Follow"). Private, as following a player is.
+
+## 2026-12-12 — Starting a match or an event from a pop-up, and Demo
+
+*Decided by UV:* each card under New on the home page opens a pop-up asking for one thing: a player, at least one player, or the event's name, "no other details needed to start a new event". Each has a Demo switch over Create, for a scorecard that saves nothing. A tournament's and a league's show the switch now and are wired later. New Team Match opens New Match at 2 vs 2 with the player in it, until a generic team match is built.
+*Rejected:* leaving the switch off the two events until it works; a saved team match with empty seats, which needs new database work.
+*Claude's, told to UV:* a demo match is in the browser alone, not a marked row in the database, so it cannot reach a statistic; Create with Demo on makes nothing for an event, and says so.
+*So:* `docs/systems/matches.md`, "From the home page, and the demo scorecard"; ui-list 353.

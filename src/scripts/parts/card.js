@@ -19,6 +19,8 @@
 //                                               null for a card with no Save
 //   TDCCard.turn(title, page, dir)              a further screen (page.tdcSave,
 //                                               page.tdcBack), dir 1 on, -1 back
+//                                               (and page.tdcSaveWords, Save's words
+//                                               where it is not a save: Create)
 //   TDCCard.swap(page)                          this screen redrawn in place
 //   TDCCard.drop(old)                           a screen gone, once its dots are
 //   TDCCard.dlg, TDCCard.els                    the dialog; its title, body,
@@ -116,6 +118,7 @@ const TDCCard = (() => {
 		TDC.status(cardEls.status, '', '');
 		cardSave = save;
 		cardEls.save.hidden = !save;
+		cardEls.save.textContent = body.tdcSaveWords || 'Save';
 		cardBack = null;
 		cardEls.back.hidden = true;
 		cardFree = !!body.tdcFree;
@@ -136,6 +139,7 @@ const TDCCard = (() => {
 		TDC.status(cardEls.status, '', '');
 		cardSave = page.tdcSave || null;
 		cardEls.save.hidden = !cardSave;
+		cardEls.save.textContent = page.tdcSaveWords || 'Save';
 		cardBack = page.tdcBack || null;
 		cardEls.back.hidden = !cardBack;
 		if (page.tdcFree !== undefined) cardFree = !!page.tdcFree;   // else as the card it is a screen of
