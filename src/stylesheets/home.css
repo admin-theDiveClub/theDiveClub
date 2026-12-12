@@ -3,8 +3,19 @@
 /* The world map (UV, 12 Dec: "show map in grey", "do not cast shadows"; then every
    player's country in green and every affiliate club a yellow dot): the land, flat, in
    the grey of the icons' markings (resources/world-map.svg); on it the countries and
-   the dots (world-map.js), in the icons' own green and yellow */
-.home-map { position: relative; color: var(--text-muted); }
+   the dots (world-map.js), in the icons' own green and yellow. As long as one of the
+   icons above (UV, 12 Dec: "the same size as one of the animations"): their box is
+   200px, or the page's width on a phone held upright (home.js), and the drawing in it
+   is the box less 4% of its own length at each end (sport-icons.js, size) */
+.home-map {
+	position: relative;
+	width: calc(200px / 1.08);
+	margin-inline: auto;
+	color: var(--text-muted);
+}
+@media (orientation: portrait) and (max-width: 36rem) {
+	.home-map { width: calc(100% / 1.08); }
+}
 .home-map svg {
 	display: block;
 	width: 100%;
@@ -13,7 +24,7 @@
 .home-map-here { fill: var(--color-primary); }
 .home-map-club {
 	position: absolute;
-	width: clamp(4px, 0.55vw, 6px);   /* smaller with the map: 6px hid a third of South Africa on a phone */
+	width: max(3px, 1.1%);   /* smaller with the map, so South Africa shows round it: 4px on a phone, 3px on a computer */
 	aspect-ratio: 1;
 	border-radius: 50%;
 	background: var(--color-warning);

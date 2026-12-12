@@ -1,7 +1,7 @@
 // The home page (started again 12 Dec), on the local copy, signed out and as a
 // player alike: the moving sport icons of /sandbox/manage/, all lying down at one
 // height and one length, moving, nothing happening on a tap; under them the world map,
-// grey and flat, its countries green and a yellow dot a club; then the footer, and
+// as long as one of them, grey and flat, its countries green and a yellow dot a club; then the footer, and
 // nothing of the old page (the pool table, the star, the affiliate banner, the
 // pills on the cloth). The page scrolls and the bar hides and comes back with it.
 // Nothing scrolls sideways. It changes nothing in the database.
@@ -47,6 +47,8 @@ export default {
 			map.scrollIntoView({ block: 'center' });   // the borders are asked for as the map nears the screen
 			const b = map.getBoundingClientRect(), icons = $('#home-sports').getBoundingClientRect();
 			if (b.top < icons.bottom) return 'the map is not under the icons';
+			const icon = $('#home-sports .si-edge').getBoundingClientRect();   // the pool table's cushions: the map is as long
+			if (Math.abs(b.width - icon.width) > 4) return 'the map is ' + Math.round(b.width) + ' long, the pool table ' + Math.round(icon.width);
 			if (Math.abs(b.width / b.height - 2) > 0.05) return 'the map is ' + Math.round(b.width) + 'x' + Math.round(b.height);
 			const grey = document.createElement('i'); grey.style.color = 'var(--text-muted)'; map.append(grey);
 			const want = getComputedStyle(grey).color; grey.remove();
