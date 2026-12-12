@@ -1183,7 +1183,9 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 /* ── The ball (/sandbox/ball/, UV, 12 Dec) ──────────────────────────
    Flat shapes, no script: the ball a circle of the page's colour, a hard
    crescent of shade in it on the side away from the light, and its hard shadow,
-   an oval lying from under it. The page's light (--nm-x / --nm-y) only moves
+   an oval lying from under it. Every colour is the theme's (UV: "use the site
+   theme"): --bg-base, the one shadow colour --nm-dark for both shadows, and the
+   grey line --text-muted, which parts them. The page's light (--nm-x / --nm-y) only moves
    them, by transform, each on a layer of its own, so a phone slides finished
    pictures and repaints nothing. The light moves in steps of a screen pixel,
    which these make several times bigger: the transition carries each step into
@@ -1232,13 +1234,12 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 /* A ring far wider than the ball, its hole a little wider: slid toward the light
    until the hole's edge meets the ball's exactly halfway round (a hole 1.12 of
    the ball, slid 0.252 of it: half the root of 1.12 squared less 1), it shows in
-   the ball as the side turned from the light. Darker than a shadow on the page,
-   or the two would run together. */
+   the ball as the side turned from the light. */
 .ball::after {
 	content: "";
 	position: absolute;
 	inset: calc(var(--ball) * -0.56);
-	border: calc(var(--ball) / 2) solid rgba(0, 0, 0, calc(var(--nm-shadow-alpha) * 1.7));
+	border: calc(var(--ball) / 2) solid var(--nm-dark);
 	border-radius: 50%;
 	transform: translate(calc(var(--ball) * -0.252 * var(--c)), calc(var(--ball) * -0.252 * var(--s)));
 	transition: transform var(--ball-glide) linear;
