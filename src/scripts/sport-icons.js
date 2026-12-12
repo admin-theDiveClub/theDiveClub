@@ -3,7 +3,7 @@
 // anywhere else a sport is named. Drawn as inline SVG so they take the site's
 // colours from the theme (sport-icons.css): the edge (a table's cushions, a court's
 // glass, a track) in the primary colour and the markings in the muted grey, as the
-// hero's table draws them (UV, 13 Nov). Upright, 1px lines (UV, 12 Dec: a card's) and 3px dots (UV, 3 Dec), and never
+// hero's table draws them (UV, 13 Nov). Upright, 1px lines (UV, 12 Dec: a card's, and as sharp: "Sharp lines" below) and 3px dots (UV, 3 Dec), and never
 // a logo (UV, 3 Dec); lines keep their width at any size, so the icons match
 // however large they are drawn.
 //
@@ -306,11 +306,61 @@ const TDCSportIcons = (() => {
 		const pad = 0.04 * Math.max(w, h), [ix, iy] = SPORTS[key].inner;
 		return (sizes[key] = { w, h, pad, S: Math.max(w, h) + 2 * pad, inA: w / 2 - ix + pad, inL: h / 2 - iy + pad });
 	}
+	/* ---------- Sharp lines (UV, 12 Dec: the lines "do not look like the outlines on
+	   the cards. they look kind of blurry") ----------
+	   A card's border is drawn on whole pixels of the screen; a line of a drawing falls
+	   where its lengths put it, and between two pixels it is smeared over both. So a line
+	   is as thick as a browser draws a 1px border on this screen (whole pixels, rounded
+	   down: --si-line, sport-icons.css), and as a drawing is laid out (lay) each straight
+	   line along or across the screen is moved, by half a pixel at most, onto whole ones. */
+	const density = () => window.devicePixelRatio || 1;
+	const linePx = () => Math.max(1, Math.floor(density() + 0.01));   // a line's thickness, in the screen's pixels
+	// Where a line at v goes, across (0) and along (1), in a box w by h (the drawing's
+	// units, ppu px each) turned upright or lying; null part-way round, where none is straight
+	function snapper(w, h, turn, ppu) {
+		if (!ppu || (turn !== 0 && turn !== 90)) return null;
+		const k = ppu * density(), odd = linePx() % 2;
+		const to = (side, sign) => (v) => {
+			const at = (side / 2 + sign * v) * k;
+			return sign * ((odd ? Math.floor(at) + 0.5 : Math.round(at)) / k - side / 2);
+		};
+		return turn ? [to(h, 1), to(w, -1)] : [to(w, 1), to(h, 1)];
+	}
+	// The straight lines go to their pixels, and everything between two of them keeps its
+	// place between them, so the curves still meet the lines and the dots still lie on them
+	function sharpen(part, snap) {
+		const lines = [].concat(part.edge || [], part.cage || [], part.marks || []), points = lines.flatMap((l) => l.pts).concat(part.dots || []);
+		[0, 1].forEach((i) => {
+			const found = [];
+			lines.forEach((l) => l.pts.forEach((p, j) => {
+				const q = l.pts[j + 1] || (l.closed ? l.pts[0] : null);
+				if (q && Math.abs(p[i] - q[i]) < 1e-6) found.push(p[i]);
+			}));
+			const at = found.sort((a, b) => a - b).filter((v, j) => !j || v - found[j - 1] > 1e-6), by = at.map((v) => snap[i](v) - v);
+			if (!at.length) return;
+			const moved = points.map((p) => {
+				const j = at.findIndex((v) => v >= p[i] - 1e-6);
+				if (j <= 0) return p[i] + by[j ? at.length - 1 : 0];
+				return p[i] + by[j - 1] + (by[j] - by[j - 1]) * Math.min(1, (p[i] - at[j - 1]) / (at[j] - at[j - 1]));
+			});
+			points.forEach((p, j) => { p[i] = moved[j]; });
+		});
+	}
+	// Another screen, or the page zoomed: the lines' thickness and places again
+	let dense = 0;
+	function screenChanged() {
+		if (dense === density()) return;
+		dense = density();
+		document.documentElement.style.setProperty('--si-line', linePx() / dense + 'px');
+		live.forEach((s) => { if (laidAs.has(s.svg)) lay(s.svg, ...laidAs.get(s.svg)); });
+	}
+
 	// The drawing in two: what lies on the ground (the markings, the spots) and
 	// what stands up (a table's cushions, a court's glass and cage, the track's
 	// fences), so shadows can fall between them: over the markings, under the walls
-	function paths(key, e, f, full) {
+	function paths(key, e, f, full, snap) {
 		const part = SPORTS[key].draw(e || 0, f || 0, full);
+		if (snap) sharpen(part, snap);
 		let floor = '', raised = '';
 		(part.marks || []).forEach((l) => { floor += '<path class="si-mark' + (l.hole ? ' si-hole' : '') + '" d="' + pathData(l) + '"/>'; });
 		(part.dots || []).forEach((p) => { floor += '<path class="si-dot" d="M' + n(p[0]) + ' ' + n(p[1]) + 'h0"/>'; });
@@ -732,7 +782,7 @@ const TDCSportIcons = (() => {
 				const at = (x, y) => [(x * c - y * sn - vb.x) * k0, (x * sn + y * c - vb.y) * k0];
 				const mid = at(0, 0);
 				ctx.clearRect(0, 0, cv.width, cv.height);
-				// The trails (hero.js, drawTrails): 0.67px, thinner than the markings' 1px (UV,
+				// The trails (hero.js, drawTrails): 0.67 of a marking's line, so thinner (UV,
 				// 4 Dec: "trail lines should be thinner than table markings"), the cue ball's
 				// grey (UV, 4 Dec: "use grey for the cue ball trail") and the others' green,
 				// nothing drawn where a ball is; whole, fading together (sim.fade)
@@ -749,7 +799,7 @@ const TDCSportIcons = (() => {
 					});
 					ctx.clip('evenodd');
 					ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-					ctx.lineWidth = 0.67 * dpr;
+					ctx.lineWidth = 0.67 * linePx();
 					looks.forEach((l) => {
 						if (l.trail.length < 2) return;
 						const col = l.kind === 'spots' ? colours.grey : colours.green, a = (l.kind === 'spots' ? 0.6 : 0.5) * col[3] * fade;
@@ -1966,7 +2016,7 @@ const TDCSportIcons = (() => {
 	   with it. Either stretch can be given, so a page can grow it frame by frame
 	   (UV, 3 Dec: the resize animated, not jumping at the end); measure() says
 	   the box that needs, and how far in the inner space starts. */
-	const iconPx = new WeakMap(), drawnAt = new WeakMap(), turnOf = new WeakMap();
+	const iconPx = new WeakMap(), drawnAt = new WeakMap(), turnOf = new WeakMap(), laidAs = new WeakMap(), drawnAs = new WeakMap();
 	// An icon with no size (hidden, or the window itself with none: a desktop
 	// window being restored is 1px wide for a moment) measures 0 and is not
 	// kept, so it is measured again once it has one (8 Dec, STATUS TP1: kept,
@@ -2027,25 +2077,32 @@ const TDCSportIcons = (() => {
 			const long = Math.min(sn > 1e-6 ? (w - (z.w + f) * c) / sn : Infinity, c > 1e-6 ? (h - (z.w + f) * sn) / c : Infinity);
 			e = Math.max(least, long - z.h);
 		}
-		layers(svgEl).forEach((el) => { el.style.width = box.width + 'px'; el.style.height = box.height + 'px'; });
-		lay(svgEl, key, box.width / ppu, box.height / ppu, turn, e, f, !!box.full);
+		// Whole pixels of the screen: a browser stretches a drawing whose box is not (Sharp lines)
+		const [wide, tall] = [box.width, box.height].map((v) => Math.round(v * density()) / density());
+		layers(svgEl).forEach((el) => { el.style.width = wide + 'px'; el.style.height = tall + 'px'; });
+		lay(svgEl, key, wide / ppu, tall / ppu, turn, e, f, !!box.full, ppu);
 		return { stretch: e, across: f };
 	}
-	function lay(svgEl, key, w, h, turn, e, f, full = false) {
+	// ppu: px to one of the drawing's units, for its lines (Sharp lines); none for the icon
+	function lay(svgEl, key, w, h, turn, e, f, full = false, ppu = 0) {
 		turnOf.set(svgEl, turn);
+		const args = [key, w, h, turn, e, f, full, ppu], as = args.concat(density()).join();
+		laidAs.set(svgEl, args);
 		layers(svgEl).forEach((el) => {
 			el.setAttribute('viewBox', [-w / 2, -h / 2, w, h].map(n).join(' '));
 			const body = el.querySelector('.si-body');
 			if (turn) body.setAttribute('transform', 'rotate(' + n(turn) + ')'); else body.removeAttribute('transform');
 		});
 		const was = drawnAt.get(svgEl) || [0, 0, false];
-		if (was[0] !== e || was[1] !== f || was[2] !== full) {
-			const p = paths(key, e, f, full);
+		const other = was[0] !== e || was[1] !== f || was[2] !== full;
+		if (other || drawnAs.get(svgEl) !== as) {
+			const p = paths(key, e, f, full, snapper(w, h, turn, ppu));
 			svgEl.querySelector('.si-floor').innerHTML = p.floor;
 			(topOf.get(svgEl) || svgEl).querySelector('.si-raised').innerHTML = p.raised;
 			drawnAt.set(svgEl, [e, f, full]);
+			drawnAs.set(svgEl, as);
 			const s = sceneOf.get(svgEl);
-			if (s && s.stretch) s.stretch(e, f, full);
+			if (other && s && s.stretch) s.stretch(e, f, full);
 		}
 		const s = sceneOf.get(svgEl);
 		if (s) { s.turn = turn; scale(s); s.draw(); }
@@ -2082,6 +2139,9 @@ const TDCSportIcons = (() => {
 		}
 		return null;
 	}
+
+	screenChanged();
+	window.addEventListener('resize', screenChanged);
 
 	return {
 		svg,

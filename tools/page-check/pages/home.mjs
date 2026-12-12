@@ -88,7 +88,7 @@ export default {
 				const off = filled(btn); if (off) return off;
 				const now = thin(btn);
 				if (${i} < 2 && Math.abs(now - 2 * TDCSportIcons.ball) > 0.5) return 'a pocket is ' + now + 'px, its balls ' + TDCSportIcons.ball;
-				return now === was ? null : 'its pockets or its track were ' + was + 'px and are ' + now;`),
+				return Math.abs(now - was) <= 1 ? null : 'its pockets or its track were ' + was + 'px and are ' + now;`),
 			step(key + ': its event cards', `
 				const box = $('#home-cards'); await sleep(500);
 				if (${i}) return getComputedStyle(box).visibility === 'hidden' ? null : 'it shows the pool table\\'s cards';

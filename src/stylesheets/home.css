@@ -47,7 +47,7 @@
 }
 .home-cards.is-shown { opacity: 1; visibility: visible; }
 .home-cards.is-shown .mg-rule { pointer-events: auto; touch-action: none; }   /* no scroll nor pull to reload starts on one, as on the animation */
-.home-over { position: fixed; z-index: 3; pointer-events: none; }
+.home-over { position: fixed; z-index: 3; pointer-events: none; will-change: transform; }   /* will-change: without it Chrome draws this layer between pixels, its lines blurred (UV, 12 Dec) */
 /* "New" over them (UV, 12 Dec), as a card's title (credits-card.css): the display face
    trimmed to its capitals, the heading's gap under it, the grid's own gap in that */
 .tdc-card .home-cards-head {

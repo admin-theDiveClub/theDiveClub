@@ -17,7 +17,7 @@
 	fill: none;
 	stroke-linecap: round;
 	stroke-linejoin: round;
-	stroke-width: 1px;
+	stroke-width: var(--si-line, 1px);   /* 1px as this screen draws a border's (sport-icons.js, Sharp lines) */
 	vector-effect: non-scaling-stroke;
 }
 .sport-icon .si-edge { stroke: var(--color-primary); }
