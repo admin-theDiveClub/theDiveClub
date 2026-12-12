@@ -117,7 +117,7 @@ body::before {
    of the screen, its inset shadow is 100px deeper to match, and the light only
    moves it (never past 100px: at most --page-inset-offset times the lean),
    which the graphics chip does without repainting. It was the whole screen's
-   soft shadow, redrawn 25 times a second. */
+   shadow, redrawn 25 times a second. Hard, no blur (UV, 12 Dec). */
 body::after {
 	content: "";
 	position: fixed;

@@ -1225,3 +1225,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* a table's outline and markings, and the lines of the five home page animations, are as thick as a card's lines: 1px. This ends the 1.5px of 3 Dec ("let dots and lines be 1.5x size") for the lines; the dots keep theirs.
 *Claude's, told to UV:* the trails went from 1px to 0.67px, to keep his "trail lines should be thinner than table markings" (4 Dec).
 *So:* ui-list 348.
+
+## 2026-12-12 — The page edge's and the nav bar's shadows are hard
+
+*Decided by UV:* the soft shadow round the edges of every page becomes a hard one (first "remove ... completely", then "Actually, make them hard shadows"). The nav bar's too: "the nav bar shadow should also be hard". This ends both of 3 Dec's exceptions: no shadow on the site is soft.
+*Claude's, told to UV:* as dark as every other hard shadow (0.35 in the dark theme, from 0.7, which without its blur was a black bar). The match page's halves share the setting, so theirs are hard too.
+*So:* `variables.css`, `--page-inset-*`; `docs/ui.md`, "The page set into the screen"; ui-list 45.

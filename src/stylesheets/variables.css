@@ -57,8 +57,8 @@
   --page-glow-drift-x: 0.25;      /* how far the light may wander either side of the centre, as a share of the screen's width */
   --page-glow-drift-y: 100px;     /* how far higher or lower than the rise it may wander (never below the top of the screen) */
   --page-glow-move: 30s;          /* how long one move takes, from rest to rest */
-  --page-inset-alpha: 0.7;        /* the page set into the screen: the shadow round its edges (an experiment; 0 is off) */
-  --page-inset-size: 14px;        /* how far that shadow blurs in from the edge: small, so it reads as a hard shadow, not a glow (UV, 29 Oct) */
+  --page-inset-alpha: 0.35;       /* the page set into the screen: the shadow round its edges, as dark as every hard shadow (--nm-shadow-alpha; 0.7 while it was soft); 0 is off */
+  --page-inset-size: 0px;         /* how far that shadow blurs in from the edge: not at all, hard as every other (UV, 12 Dec; was 14px) */
   --page-inset-spread: 0px;       /* how far it reaches in at full strength before the blur */
   --page-inset-offset: 10px;      /* how far the light pushes it onto the near side: the top, and the side the light is on */
   --page-inset-lean: 6;           /* how much more the light's sideways drift moves it than it truly would (1 is true to life: a pixel or so) */
@@ -300,8 +300,8 @@
    The light's offset (page-light.js) reaches every shadow through these. */
 :root {
   --nm-light-colour: var(--color-primary);
-  /* Hard shadows everywhere (UV, 3 Dec: "hard shadows instead of soft (except
-     for page edge)"): no blur, so every shadow built from these is a hard band.
+  /* Hard shadows everywhere (UV, 3 Dec: "hard shadows instead of soft"; the
+     page edge and the nav bar too since 12 Dec): no blur, so every shadow built from these is a hard band.
      Was 16px (UV, 7 Nov). --nm-depth keeps that size for the one shadow that
      uses it as a distance too (the footer's band, footer.css). */
   --nm-blur: 0px;
