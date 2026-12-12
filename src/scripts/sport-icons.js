@@ -141,7 +141,12 @@ const TDCSportIcons = (() => {
 		racing: { label: 'Racing', draw: racing, inner: [OVAL_R - OVAL_W - PIT_W, OVAL_L], round: OVAL_R - OVAL_W - PIT_W },   // last (UV, 3 Dec)
 	};
 
-	// Each draw(e, f) returns its parts (x right, y down), each a list of lines
+	// full (12 Dec, UV: an icon filling the screen "should keep the pocket size from when
+	// collapsed", the track "similar width"): stretched to its box at a scale that does
+	// not change, so the pockets and the track keep their size, and what would be lost at
+	// it grows: the D and the pool table's cross as the table widens, the track's bends
+	// with the whole oval.
+	// Each draw(e, f, full) returns its parts (x right, y down), each a list of lines
 	// ({ pts, closed }): edge in the primary colour; cage and marks grey; and dots
 	// as points. e stretches the long side (y) by that much, f the short side (x)
 	// (Stretched, below): 0 and 0 is the icon.
@@ -165,31 +170,34 @@ const TDCSportIcons = (() => {
 		for (let k = 0; k < 32; k++) pts.push([cx + h.r * Math.cos(k * Math.PI / 16), cy + h.r * Math.sin(k * Math.PI / 16)]);
 		return { pts, closed: true, hole: true };   // si-hole: a page that leaves the markings out keeps the holes (pool-table.js)
 	});
-	function cueSports(e, f) {
-		const k = 1 + e / 2 / HZ, kx = 1 + f / 2 / HX, hx = HX + f / 2, bz = BAULK_Z * k, marks = [];
+	const grown = (f, full) => (full ? 1 + f / 2 / HX : 1);   // the D and the cross: as much as the table is wider
+	function cueSports(e, f, full) {
+		const k = 1 + e / 2 / HZ, kx = 1 + f / 2 / HX, hx = HX + f / 2, bz = BAULK_Z * k, marks = [], g = grown(f, full);
 		const dots = BAULK_DOTS.map((x) => x * kx);
 		let from = -hx;
 		dots.forEach((x) => { marks.push({ pts: [[from, bz], [x - BAULK_GAP, bz]] }); from = x + BAULK_GAP; });
 		marks.push({ pts: [[from, bz], [hx, bz]] });
-		marks.push({ pts: [[0, -bz - CROSS_LONG], [0, -bz + CROSS_LONG]] });
-		marks.push({ pts: [[-CROSS_SHORT, -bz], [CROSS_SHORT, -bz]] });
+		marks.push({ pts: [[0, -bz - CROSS_LONG * g], [0, -bz + CROSS_LONG * g]] });
+		marks.push({ pts: [[-CROSS_SHORT * g, -bz], [CROSS_SHORT * g, -bz]] });
 		return { edge: [{ pts: stretchBed(e, f), closed: true }], marks: marks.concat(holes(e, f)), dots: dots.map((x) => [x, bz]) };
 	}
-	// The D keeps its size, and the spots on it with it
-	function snooker(e, f) {
-		const k = 1 + e / 2 / HZ, hx = HX + f / 2, sb = SN_BAULK * k;
+	// The D keeps its size, and the spots on it with it, but filling the screen (full)
+	function snooker(e, f, full) {
+		const k = 1 + e / 2 / HZ, hx = HX + f / 2, sb = SN_BAULK * k, D = SN_D * grown(f, full);
 		// The D: a half circle on the baulk line, bowed toward the baulk cushion
 		const d = [];
-		for (let i = 0; i <= 24; i++) {
-			const t = Math.PI * i / 24;
-			d.push([-SN_D * Math.cos(t), sb + SN_D * Math.sin(t)]);
+		for (let i = 0; i <= 72; i++) {
+			const t = Math.PI * i / 72;
+			d.push([-D * Math.cos(t), sb + D * Math.sin(t)]);
 		}
 		return {
 			edge: [{ pts: stretchBed(e, f), closed: true }],
 			marks: [{ pts: [[-hx, sb], [hx, sb]] }, { pts: d }].concat(holes(e, f)),
-			dots: [[SN_D, sb], [0, sb], [-SN_D, sb], [0, 0], [0, -HZ / 2 * k], [0, SN_BLACK * k]],
+			dots: [[D, sb], [0, sb], [-D, sb], [0, 0], [0, -HZ / 2 * k], [0, SN_BLACK * k]],
 		};
 	}
+	// (Every curve in these drawings is in short enough pieces to read as one when it
+	// fills a computer's screen, since 12 Dec: three times as many as an icon needs)
 	// One edge of the oval, half a straight L long and a straight a long across
 	// each end: from the top of the left straight round the top end left to right
 	// (a quarter bend, the straight across, a quarter bend), down the right
@@ -197,29 +205,35 @@ const TDCSportIcons = (() => {
 	// straight; closed, up the left straight to where it began
 	function ovalRing(r, L, a) {
 		const pts = [];
-		const bend = (cx, cy, from) => { for (let i = 0; i <= 12; i++) { const t = from + Math.PI / 2 * i / 12; pts.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } };
+		const bend = (cx, cy, from) => { for (let i = 0; i <= 36; i++) { const t = from + Math.PI / 2 * i / 36; pts.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } };
 		bend(-a, -L, Math.PI); bend(a, -L, -Math.PI / 2); bend(a, L, 0); bend(-a, L, Math.PI / 2);
 		return pts;
 	}
 	// The pit wall (UV, 11 Dec): on the infield side of the start straight (the
 	// left), PIT_W in from the track's inner edge, leaving it at the top of the
 	// straight and meeting it again at the foot, each in a curve PIT_IN long
-	function pitWall(L, a) {
-		const rin = OVAL_R - OVAL_W, pts = [];
+	function pitWall(R, L, a) {
+		const rin = R - OVAL_W, pts = [];
 		const x = (u) => -a - (rin - PIT_W * u * u * (3 - 2 * u));
-		for (let i = 0; i <= 10; i++) pts.push([x(i / 10), -L + PIT_IN * i / 10]);
-		for (let i = 10; i >= 0; i--) pts.push([x(i / 10), L - PIT_IN * i / 10]);
+		for (let i = 0; i <= 30; i++) pts.push([x(i / 30), -L + PIT_IN * i / 30]);
+		for (let i = 30; i >= 0; i--) pts.push([x(i / 30), L - PIT_IN * i / 30]);
 		return pts;
 	}
 	// The oval stretched: longer straights, the same bends; wider, a straight
 	// across each end between its two quarter bends (a = half of it). The inner
 	// edge beside the pit lane is painted, not a wall (UV, 11 Dec: open to the pit
 	// lane), so it is a marking there
-	function racing(e, f) {
-		const R = OVAL_R, L = OVAL_L + e / 2, W = OVAL_W, a = f / 2;
+	// The oval's bends (R), half its straights (L) and half the straight across each end (a)
+	function oval(e, f, full) {
+		if (!full) return { R: OVAL_R, L: OVAL_L + e / 2, a: f / 2 };
+		const w = OVAL_R + f / 2, l = OVAL_L + OVAL_R + e / 2, R = OVAL_R * Math.min(w / OVAL_R, l / (OVAL_L + OVAL_R));
+		return { R, L: l - R, a: w - R };
+	}
+	function racing(e, f, full) {
+		const { R, L, a } = oval(e, f, full), W = OVAL_W;
 		const inner = ovalRing(R - W, L, a);   // the top of the left straight round to its foot
 		return {
-			edge: [{ pts: ovalRing(R, L, a), closed: true }, { pts: inner }, { pts: pitWall(L, a) }],
+			edge: [{ pts: ovalRing(R, L, a), closed: true }, { pts: inner }, { pts: pitWall(R, L, a) }],
 			marks: [{ pts: [[-R - a, 0], [-(R - W) - a, 0]] }, { pts: [inner[inner.length - 1], inner[0]] }],
 		};
 	}
@@ -229,7 +243,7 @@ const TDCSportIcons = (() => {
 	function soccer(e, f) {
 		const L = SOC_L + e / 2, W = SOC_W + f / 2, G = SOC_GOAL, D = SOC_DEPTH, k = SOC_END;
 		const arc = (cx, cy, r, from, to, k) => { const pts = []; for (let i = 0; i <= k; i++) { const a = from + (to - from) * i / k; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return pts; };
-		const marks = [{ pts: [[-W, 0], [W, 0]] }, { pts: arc(0, 0, 9.15, 0, 2 * Math.PI, 48), closed: true }];
+		const marks = [{ pts: [[-W, 0], [W, 0]] }, { pts: arc(0, 0, 9.15, 0, 2 * Math.PI, 144), closed: true }];
 		// Where the penalty arc leaves the area: the area's line past the spot, over the arc's radius
 		const th = Math.asin(Math.min(1, (16.5 * SOC_BOX - 11 * SOC_END) / (9.15 * SOC_END)));
 		[-1, 1].forEach((s) => {
@@ -238,7 +252,7 @@ const TDCSportIcons = (() => {
 			const b = SOC_BOX;
 			marks.push({ pts: [[-20.16 * b, y], [-20.16 * b, y + i * 16.5 * b], [20.16 * b, y + i * 16.5 * b], [20.16 * b, y]] });
 			marks.push({ pts: [[-9.16 * k, y], [-9.16 * k, y + i * 5.5 * k], [9.16 * k, y + i * 5.5 * k], [9.16 * k, y]] });
-			marks.push({ pts: i > 0 ? arc(0, y + i * 11 * k, 9.15 * k, th, Math.PI - th, 16) : arc(0, y + i * 11 * k, 9.15 * k, Math.PI + th, 2 * Math.PI - th, 16) });
+			marks.push({ pts: i > 0 ? arc(0, y + i * 11 * k, 9.15 * k, th, Math.PI - th, 48) : arc(0, y + i * 11 * k, 9.15 * k, Math.PI + th, 2 * Math.PI - th, 48) });
 			// The corner arcs, SOC_CORNER across rather than a real 1 m, which was too
 			// small to see (UV, 11 Dec: "Add the corner markings to the field")
 			[-1, 1].forEach((sx) => {
@@ -246,7 +260,7 @@ const TDCSportIcons = (() => {
 				let d = ay - ax;
 				if (d > Math.PI) d -= 2 * Math.PI;
 				if (d < -Math.PI) d += 2 * Math.PI;
-				marks.push({ pts: arc(sx * W, y, SOC_CORNER, ax, ax + d, 8) });
+				marks.push({ pts: arc(sx * W, y, SOC_CORNER, ax, ax + d, 24) });
 			});
 		});
 		return {
@@ -295,8 +309,8 @@ const TDCSportIcons = (() => {
 	// The drawing in two: what lies on the ground (the markings, the spots) and
 	// what stands up (a table's cushions, a court's glass and cage, the track's
 	// fences), so shadows can fall between them: over the markings, under the walls
-	function paths(key, e, f) {
-		const part = SPORTS[key].draw(e || 0, f || 0);
+	function paths(key, e, f, full) {
+		const part = SPORTS[key].draw(e || 0, f || 0, full);
 		let floor = '', raised = '';
 		(part.marks || []).forEach((l) => { floor += '<path class="si-mark' + (l.hole ? ' si-hole' : '') + '" d="' + pathData(l) + '"/>'; });
 		(part.dots || []).forEach((p) => { floor += '<path class="si-dot" d="M' + n(p[0]) + ' ' + n(p[1]) + 'h0"/>'; });
@@ -447,10 +461,10 @@ const TDCSportIcons = (() => {
 		// The colour the next shot is at: a green, then after a green potted a yellow,
 		// then a green (UV, 11 Dec: "Sink one green then any yellow is the new rule and
 		// then a green again obviously")
-		let onCol = 'green', k = 1;
+		let onCol = 'green', k = 1, D = SN_D, pace = 1;
 		const other = (col) => (col === 'green' ? 'yellow' : 'green');
 		// Snooker's six colour spots, where they are on the table as drawn (snooker())
-		const spots = () => [[SN_D, SN_BAULK * k], [0, SN_BAULK * k], [-SN_D, SN_BAULK * k], [0, 0], [0, -HZ / 2 * k], [0, SN_BLACK * k]];
+		const spots = () => [[D, SN_BAULK * k], [0, SN_BAULK * k], [-D, SN_BAULK * k], [0, 0], [0, -HZ / 2 * k], [0, SN_BLACK * k]];
 		// A potted ball is back once everything has stopped: a yellow on its own spot,
 		// else a free one at random (UV, 3 Dec; not in snooker's order, UV 11 Dec); a
 		// green anywhere (UV, 11 Dec: "yellows spawn on spots, greens, randomly"); the
@@ -460,7 +474,7 @@ const TDCSportIcons = (() => {
 			const r = sim ? sim.R : DOT_R, hx = sim ? sim.HX : HX, hz = sim ? sim.HZ : HZ;
 			if (i === 0) {
 				for (let n = 0; n < 150; n++) {
-					const a = Math.random() * Math.PI, d = Math.random() * (SN_D - r), x = d * Math.cos(a), z = SN_BAULK * k + d * Math.sin(a);
+					const a = Math.random() * Math.PI, d = Math.random() * (D - r), x = d * Math.cos(a), z = SN_BAULK * k + d * Math.sin(a);
 					if (free(x, z, 2.2 * r)) return [x, z];
 				}
 				for (let n = 0; n < 50; n++) {
@@ -491,14 +505,18 @@ const TDCSportIcons = (() => {
 			// The balls the size they are drawn, so they touch where they look to
 			resize(ppu) { sim.size(Math.max(0.35, Math.min(DOT_R, BALL_PX / 2 / ppu))); },
 			// A longer or wider table: the ends, the sides and their pockets go out, and
-			// the balls with them
-			stretch(e, f) {
+			// the balls with them. Filling the screen it is played quicker, by the square
+			// root of how much longer it is, so a shot takes
+			// about as long as on the icon
+			stretch(e, f, full) {
 				k = 1 + e / 2 / HZ;
+				D = SN_D * grown(f, full);
+				pace = full ? Math.sqrt(Math.max(1, k)) : 1;
 				sim.table(HX + f / 2, HZ + e / 2, true);
 				dots.forEach((d) => { d.fall = null; });   // one falling when the table changes is simply gone
 			},
 			step(dt) {
-				dt *= TDCPoolSim.P.speed;   // as the pool table's
+				dt *= TDCPoolSim.P.speed * pace;   // as the pool table's
 				dots.forEach((d) => { if (d.fall && (d.fall.t += dt) >= FALL) d.fall = null; });
 				sim.tick(dt);
 				sim.balls.forEach((b, i) => {
@@ -928,17 +946,18 @@ const TDCSportIcons = (() => {
 	}
 
 	function racingScene(svgEl) {
-		const R = OVAL_R, W = OVAL_W;
-		// Half a straight, longer when stretched, and half the straight across each
+		const W = OVAL_W;
+		// The bends' radius, half a straight, longer when stretched, and half the straight across each
 		// end, there when it is wider (racing()); a longer lap takes longer (LAP0)
-		let L = OVAL_L, a = 0;
-		// A point a fraction p of a lap round a lane of radius r, from the start line
+		let R = OVAL_R, L = OVAL_L, a = 0;
+		// A point a fraction p of a lap round a lane, o in from the outer edge (less than 0), from the start line
 		// on the left straight, anticlockwise: down the left, round the bottom, up the
 		// right, round the top. The lap is measured on the middle lane and laid across
 		// the others (the same distance on a straight, the same angle on a bend), so
 		// dots with the same p sit level across the track
-		const r0 = R - W / 2, q = Math.PI * r0 / 2;   // a quarter bend
-		function at(r, p) {
+		let r0 = R - W / 2, q = Math.PI * r0 / 2;   // a quarter bend
+		function at(o, p) {
+			const r = R + o;
 			let s = (((p % 1) + 1) % 1) * (4 * L + 4 * q + 4 * a);
 			if (s < L) return [-a - r, s];
 			s -= L;
@@ -977,8 +996,8 @@ const TDCSportIcons = (() => {
 		// the pits (UV, 11 Dec): at the top of the start straight it curves into the
 		// pit lane, slows to the lane's limit, stops at its box for STOP s, and rejoins
 		// at the foot, a little quicker for FRESH s after ("a slight boost coming out")
-		const LINE = r0, OUT = r0 + 1;   // the racing line and the overtaking lane
-		const PIT = OVAL_R - OVAL_W - PIT_W / 2;   // the pit lane's middle
+		const LINE = -W / 2, OUT = LINE + 1;   // the racing line and the overtaking lane
+		const PIT = -W - PIT_W / 2;   // the pit lane's middle
 		const GAP = 1.5;                 // nose to tail in one lane, no closer
 		const LOOK = 3;                  // closer than this and quicker, it pulls out
 		const SIDE = 2.6;                // how fast it moves across, a second
@@ -998,7 +1017,7 @@ const TDCSportIcons = (() => {
 		const onStraight = (c, len) => { const s = (((c.p % 1) + 1) % 1) * len; return s >= len - L ? s - len : s < L ? s : null; };
 		const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 		return {
-			stretch(e, f) { L = OVAL_L + e / 2; a = f / 2; },
+			stretch(e, f, full) { ({ R, L, a } = oval(e, f, full)); r0 = R - W / 2; q = Math.PI * r0 / 2; },
 			step(dt) {
 				t += dt;
 				const len = lap();
@@ -1700,7 +1719,7 @@ const TDCSportIcons = (() => {
 			return pathData({ pts, closed: true });
 		}).join('');
 	}
-	function fixedShadow(key, e, f, o, edge) {
+	function fixedShadow(key, e, f, full, o, edge) {
 		const off = (p, h) => [p[0] + o[0] * h, p[1] + o[1] * h];
 		if (key === 'cue_sports' || key === 'snooker') {
 			// The cloth a cushion shades: the bed, less the bed moved along the shadow
@@ -1787,7 +1806,7 @@ const TDCSportIcons = (() => {
 			// at both ends) at the ends' height for FENCE.run from each end and the
 			// side's between; the bends, and the piece across an end when stretched
 			// wider, at the ends'
-			const L = OVAL_L + e / 2, a = f / 2, pieces = [];
+			const { R, L, a } = oval(e, f, full), pieces = [];
 			const fence = (pts, closed, end, side) => {
 				pts.forEach((p, i) => {
 					if (!closed && i === pts.length - 1) return;
@@ -1798,11 +1817,11 @@ const TDCSportIcons = (() => {
 					pieces.push([p, at(k), end], [at(k), at(1 - k), side], [at(1 - k), q, end]);
 				});
 			};
-			fence(ovalRing(OVAL_R, L, a), true, FENCE.outEnd, FENCE.outSide);
+			fence(ovalRing(R, L, a), true, FENCE.outEnd, FENCE.outSide);
 			// The inner wall, open beside the pit lane (painted there), and the pit wall
 			// at the inner wall's height along a straight
-			fence(ovalRing(OVAL_R - OVAL_W, L, a), false, FENCE.inEnd, FENCE.inSide);
-			const pit = pitWall(L, a);
+			fence(ovalRing(R - OVAL_W, L, a), false, FENCE.inEnd, FENCE.inSide);
+			const pit = pitWall(R, L, a);
 			pit.slice(1).forEach((q, i) => pieces.push([pit[i], q, FENCE.inSide]));
 			const band = ([p, q, h]) => {
 				const pts = [p, q, off(q, h), off(p, h)];
@@ -1869,7 +1888,7 @@ const TDCSportIcons = (() => {
 		const t = (s.turn || 0) * Math.PI / 180, c = Math.cos(t), sn = Math.sin(t), ppu = (s.ppu || 1) / LOW;
 		const local = (x, y) => [x * c + y * sn, -x * sn + y * c];
 		const o = s.shade.o = local(light[0] / ppu, light[1] / ppu);
-		const [e, f] = drawnAt.get(s.svg) || [0, 0], fx = fixedShadow(s.svg.dataset.sport, e, f, o, 2 / (s.ppu || 1));
+		const [e, f, full] = drawnAt.get(s.svg) || [0, 0, false], fx = fixedShadow(s.svg.dataset.sport, e, f, full, o, 2 / (s.ppu || 1));
 		const vb = s.svg.viewBox.baseVal, x1 = vb.x + vb.width, y1 = vb.y + vb.height;
 		const edge = [[vb.x, vb.y], [x1, vb.y], [x1, y1], [vb.x, y1]].map((p) => local(p[0], p[1]));
 		s.shade.clip.setAttribute('d', fx && fx.clip ? fx.clip : pathData({ pts: edge, closed: true }));
@@ -1905,7 +1924,7 @@ const TDCSportIcons = (() => {
 		const s = make(svgEl);
 		Object.assign(s, { svg: svgEl, statusEl, seen: true, awake: !!(opts && opts.awake) });
 		const was = drawnAt.get(svgEl);   // drawn stretched already: the scene too
-		if (was && s.stretch) s.stretch(was[0], was[1]);
+		if (was && s.stretch) s.stretch(...was);
 		if (opts && opts.shadows) {
 			shadeFor(s);
 			const draw = s.draw;
@@ -1964,6 +1983,8 @@ const TDCSportIcons = (() => {
 			thin: px * (z.w + 2 * z.pad) / z.S,
 			wide: px * (long * sn + thick * c + 2 * z.pad) / z.S,
 			tall: px * (long * c + thick * sn + 2 * z.pad) / z.S,
+			pad: px * z.pad / z.S,
+			unit: px / z.S,   // one of the drawing's units
 			inset: { along: px * z.inL / z.S, across: px * z.inA / z.S, round: px * (SPORTS[svgEl.dataset.sport].round || 0) / z.S },
 		};
 	}
@@ -1976,7 +1997,12 @@ const TDCSportIcons = (() => {
 			iconPx.delete(svgEl);
 			return { stretch: 0, across: 0 };
 		}
-		const ppu = measure(svgEl).px / z.S, turn = box.turn || 0, a = turn * Math.PI / 180;
+		// px: drawn larger than the icon, its markings with it (the home page's full screen,
+		// 12 Dec: the court and the field); without it, at the icon's own scale. full: the
+		// home page's tables and its track filling the screen (SPORTS, full); a table may
+		// then be shorter than its drawing, to fit. pad: the margin round it, in px, where
+		// it is not to go with the scale
+		const ppu = (box.px || measure(svgEl).px) / z.S, turn = box.turn || 0, a = turn * Math.PI / 180;
 		// Nothing to lay out into: an icon or a box with no size. The drawing is
 		// left as it is and says so (unsized), for its page to lay it out again
 		// once there is room; laid out here, its lengths were 0 / 0 and the
@@ -1987,38 +2013,39 @@ const TDCSportIcons = (() => {
 		}
 		const c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
 		// The box inside its padding, in the drawing's units
-		const w = box.width / ppu - 2 * z.pad, h = box.height / ppu - 2 * z.pad;
+		const pad = box.pad == null ? z.pad : box.pad / ppu, least = box.full ? -Infinity : 0;
+		const w = box.width / ppu - 2 * pad, h = box.height / ppu - 2 * pad;
 		let f = box.across;
 		if (f == null) {
 			// Lying or upright, as wide as the box's other side; part-way round, as it is
 			const side = c < 1e-6 ? h : sn < 1e-6 ? w : null;
-			f = side == null ? 0 : Math.max(0, side - z.w);
+			f = side == null ? 0 : Math.max(least, side - z.w);
 		}
 		let e = box.stretch;
 		if (e == null) {
 			// The longest the drawing can be, turned so, and still fit the box
 			const long = Math.min(sn > 1e-6 ? (w - (z.w + f) * c) / sn : Infinity, c > 1e-6 ? (h - (z.w + f) * sn) / c : Infinity);
-			e = Math.max(0, long - z.h);
+			e = Math.max(least, long - z.h);
 		}
 		layers(svgEl).forEach((el) => { el.style.width = box.width + 'px'; el.style.height = box.height + 'px'; });
-		lay(svgEl, key, box.width / ppu, box.height / ppu, turn, e, f);
+		lay(svgEl, key, box.width / ppu, box.height / ppu, turn, e, f, !!box.full);
 		return { stretch: e, across: f };
 	}
-	function lay(svgEl, key, w, h, turn, e, f) {
+	function lay(svgEl, key, w, h, turn, e, f, full = false) {
 		turnOf.set(svgEl, turn);
 		layers(svgEl).forEach((el) => {
 			el.setAttribute('viewBox', [-w / 2, -h / 2, w, h].map(n).join(' '));
 			const body = el.querySelector('.si-body');
 			if (turn) body.setAttribute('transform', 'rotate(' + n(turn) + ')'); else body.removeAttribute('transform');
 		});
-		const was = drawnAt.get(svgEl) || [0, 0];
-		if (was[0] !== e || was[1] !== f) {
-			const p = paths(key, e, f);
+		const was = drawnAt.get(svgEl) || [0, 0, false];
+		if (was[0] !== e || was[1] !== f || was[2] !== full) {
+			const p = paths(key, e, f, full);
 			svgEl.querySelector('.si-floor').innerHTML = p.floor;
 			(topOf.get(svgEl) || svgEl).querySelector('.si-raised').innerHTML = p.raised;
-			drawnAt.set(svgEl, [e, f]);
+			drawnAt.set(svgEl, [e, f, full]);
 			const s = sceneOf.get(svgEl);
-			if (s && s.stretch) s.stretch(e, f);
+			if (s && s.stretch) s.stretch(e, f, full);
 		}
 		const s = sceneOf.get(svgEl);
 		if (s) { s.turn = turn; scale(s); s.draw(); }
@@ -2064,6 +2091,7 @@ const TDCSportIcons = (() => {
 		shape,
 		measure,
 		recolour: () => { paints++; },
+		ball: BALL_PX, pocket: 2 * HOLES[0].r,   // a dot's width in px; a corner pocket's, in the drawing's units
 		keys: Object.keys(SPORTS),
 		label: (key) => (SPORTS[key] ? SPORTS[key].label : ''),
 	};

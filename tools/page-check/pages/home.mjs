@@ -1,6 +1,7 @@
 // The home page (started again 12 Dec), on the local copy, signed out and as a
 // player alike: the moving sport icons of /sandbox/manage/, all lying down at one
-// height and one length, moving, nothing happening on a tap; then the footer, and
+// height and one length, moving; a tap on one fills the screen with it (stood upright where the screen is
+// taller than wide) and another, or Escape, puts it back; then the footer, and
 // nothing of the old page (the pool table, the star, the affiliate banner, the
 // pills on the cloth). The page scrolls and the bar hides and comes back with it.
 // Nothing scrolls sideways. It changes nothing in the database.
@@ -12,6 +13,29 @@ const H = `
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const $ = (s) => document.querySelector(s);
 const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { let v; try { v = fn(); } catch (e) { v = null; } if (v) return v; await sleep(150); } return null; };
+// The lines drawn reach the screen's edges less the room's margin, upright on a tall one; the rest is gone
+const filled = (btn) => {
+	const r = document.querySelector('#home-room').getBoundingClientRect();
+	let l = 1e9, t = 1e9, rt = -1e9, b = -1e9;
+	btn.querySelectorAll('.si-edge, .si-cage').forEach((p) => { const q = p.getBoundingClientRect(); l = Math.min(l, q.left); t = Math.min(t, q.top); rt = Math.max(rt, q.right); b = Math.max(b, q.bottom); });
+	const off = [l - r.left, t - r.top, r.right - rt, r.bottom - b].map(Math.round);
+	if (off.some((x) => Math.abs(x) > 3)) return 'it is off the edges by ' + off.join(', ');
+	if (r.width < innerWidth - 30 || r.height < innerHeight - 30) return 'the room is ' + r.width + 'x' + r.height;
+	const turn = btn.querySelector('.si-body').getAttribute('transform');
+	if (!!turn !== r.width > r.height) return 'on ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' its turn is ' + turn;
+	const seen = [...document.querySelectorAll('.site-nav, .site-footer, #home-sports .mg-sport:not(.is-full)')].filter((el) => getComputedStyle(el).opacity !== '0' || !el.inert);
+	if (seen.length) return 'still on the screen: ' + seen.map((el) => el.className).join(', ');
+	return document.documentElement.scrollWidth > innerWidth ? 'it scrolls sideways' : null;
+};
+// A pocket's width, or the track's, in px: the same in the row and filling the screen, and a
+// pocket twice as wide as a ball (UV, 12 Dec)
+const thin = (btn) => {
+	const hole = btn.querySelector('.si-hole'), start = btn.querySelector('[data-sport=racing] .si-mark');
+	if (hole) return Math.round(hole.getBoundingClientRect().width * 2) / 2;
+	if (!start) return null;
+	const b = start.getBoundingClientRect();
+	return Math.round(Math.max(b.width, b.height));
+};
 const shown = (el) => !!el && !el.hidden && el.getBoundingClientRect().width > 0;
 `;
 const step = (name, body, extra) => Object.assign({ name, eval: '(async () => { ' + H + body + ' })()' }, extra || {});
@@ -36,10 +60,37 @@ export default {
 			const a = dots(); await sleep(1500); const b = dots();
 			const still = a.filter((x, i) => x === b[i]).length;
 			return still ? still + ' icons did not move' : null;`),
-		step('a tap on an icon does nothing', `
-			const was = $('#home-sports').getBoundingClientRect().height;
-			$('#home-sports .mg-frame').click(); await sleep(400);
-			return $('#home-sports').getBoundingClientRect().height === was && location.pathname === '/' ? null : 'the tap changed the page';`),
+		...['cue_sports', 'snooker', 'padel', 'soccer', 'racing'].flatMap((key, i) => [
+			step(key + ': a tap fills the screen', `
+				const btn = document.querySelectorAll('#home-sports .mg-sport')[${i}];
+				btn.scrollIntoView({ block: 'center' }); await sleep(100);
+				window.homeWas = { y: scrollY, at: [...document.querySelectorAll('#home-sports .mg-sport')].map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }).join(' '), wide: document.documentElement.clientWidth };
+				const was = thin(btn); btn.click(); await sleep(1100);
+				const off = filled(btn); if (off) return off;
+				const now = thin(btn);
+				if (${i} < 2 && Math.abs(now - 2 * TDCSportIcons.ball) > 0.5) return 'a pocket is ' + now + 'px, its balls ' + TDCSportIcons.ball;
+				return now === was ? null : 'its pockets or its track were ' + was + 'px and are ' + now;`),
+			{ name: key + ' full', shot: true },
+			...(i ? [] : [
+				{ name: 'turned on its side', window: [900, 420], wait: 700 },
+				step('turned: it fills that too', 'return filled($("#home-sports .mg-sport"));'),
+				{ name: 'pool full, turned', shot: true },
+				{ name: 'turned back', window: 'back', wait: 700 },
+				step('turned back: filled again', 'return filled($("#home-sports .mg-sport"));')
+			]),
+			step(key + ': ' + (i % 2 ? 'Escape' : 'another tap') + ' puts it back where it was', `
+				const btn = document.querySelectorAll('#home-sports .mg-sport')[${i}];
+				if (${i % 2}) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); else btn.click();
+				await sleep(1100);
+				if (btn.classList.contains('is-full') || btn.getAttribute('aria-expanded') !== 'false') return 'it is still open';
+				const at = [...document.querySelectorAll('#home-sports .mg-sport')].map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }).join(' ');
+				if (at !== homeWas.at || scrollY !== homeWas.y) return 'the row was ' + homeWas.at + ' and is ' + at + ', scrolled ' + homeWas.y + ', ' + scrollY;
+				const size = [...document.querySelectorAll('#home-sports .sport-icon')].map((s) => { const b = s.getBoundingClientRect(); return Math.round(b.width) + 'x' + Math.round(b.height); });
+				if (new Set(size).size !== 1) return 'the icons are not one size: ' + size.join(', ');
+				if (document.querySelector('[inert]') && [...document.querySelectorAll('.site-footer[inert], .site-nav[inert], .mg-sport[inert]')].length) return 'the page is still shut off';
+				if (getComputedStyle($('.site-nav')).opacity !== '1' || document.documentElement.style.overflow) return 'the page did not come back';
+				scrollTo(0, 0);`)
+		]),
 		step('the bar hides on a scroll down and comes back on a scroll up', `
 			const bar = $('.site-nav'), hidden = () => bar.classList.contains('is-hidden');
 			if (document.documentElement.scrollHeight - innerHeight < 420) return null;   // too short a page to hide it

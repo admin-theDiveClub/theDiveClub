@@ -1,0 +1,16 @@
+/* The home page (/). Its icons are the shared parts' (parts.css, sport-icons.css). */
+
+/* An icon filling the screen (UV, 12 Dec; scripts/home.js). The room it has: the
+   screen, clear of a notch and the line at a phone's foot; measured, never seen */
+.home-room {
+	position: fixed;
+	inset: max(var(--space-3), env(safe-area-inset-top, 0px)) max(var(--space-3), env(safe-area-inset-right, 0px))
+		max(var(--space-3), env(safe-area-inset-bottom, 0px)) max(var(--space-3), env(safe-area-inset-left, 0px));
+	visibility: hidden;
+	pointer-events: none;
+}
+/* Its drawing is over the page where home.js puts it; its button keeps its place
+   in the row, so the others do not move. touch-action: no scroll, nor the pull that reloads the
+   page (pull-refresh.js), starts on it */
+.mg-sport.is-full .mg-frame { position: fixed; z-index: 1; touch-action: none; }
+.tdc-card button.mg-sport.is-full:focus-visible { outline: none; }

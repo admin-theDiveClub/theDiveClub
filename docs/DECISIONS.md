@@ -1213,3 +1213,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* "remove the map completely", the day it was built. This ends the entry above, its rule included (green countries, yellow dots); the last version is commit 6998c14.
 *Claude's, told to UV:* what only the map used went too: `tdc_world_map`, a club's map position and its field on the Where card, the jsDelivr fetch and the privacy policy's lines on both. **Nationality stays**, with its country list: UV named it among the personal details (ui-list 345), and the profile shows it.
 *So:* migration `20261212102028`; `docs/systems/foundations.md`, "Nationality"; STATUS HP1.
+
+## 2026-12-12 — A tap on a home page animation fills the screen with it
+
+*Decided by UV:* the animation stretches to fill the screen, turning as it goes on a screen held upright (first "rotate and then stretch", changed the same day). The ball does not change size, a pocket is always twice its width, and the track stays about as wide as in the row. This replaces "nothing on a tap yet" (12 Dec, "The home page starts again").
+*Claude's, in the plan UV gave the go to:* the whole screen, the bar gone and the page still; the shape gives way to the screen's, so a table on a phone is longer than a real one; lines and dots keep their thickness; nothing else on it yet; another tap or Escape closes it. Since: the home page's tables have the new pockets in the row as well, so they match; the Manage sandbox's are as they were. The D, the pool table's cross and the track's bends grow with the screen, and a big table is played quicker, by the square root of how much longer it is (so a shot takes about 6 seconds, as in the row).
+*So:* ui-list 346; `docs/systems/file-map.md`, the home page; STATUS HP1.

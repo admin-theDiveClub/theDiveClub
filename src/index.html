@@ -5,6 +5,7 @@ description: The Dive Club — pool lounge in Lonehill, Fourways, Johannesburg. 
 extraStyles:
   - /stylesheets/parts.css
   - /stylesheets/sport-icons.css
+  - /stylesheets/home.css
 extraScripts:
   - /scripts/pool-sim.js
   - /scripts/sport-icons.js
@@ -13,7 +14,8 @@ extraScripts:
 {% comment %}
 	The home page, started again (UV, 12 Dec; DECISIONS 12 Dec): the moving sport
 	icons of /sandbox/manage/, as they are when that page opens, and the site's
-	footer. Nothing happens on a tap yet (UV), so they are pictures, not buttons.
+	footer. A tap on one fills the screen with it, and another puts it back (UV, 12
+	Dec; scripts/home.js, home.css).
 	The page scrolls as any other, so the nav bar hides on scroll. The icons are
 	drawn by scripts/home.js; their row is the shared parts' (parts.css, .mg-sports).
 {% endcomment %}
@@ -21,7 +23,8 @@ extraScripts:
 <div class="tdc-card mg-page">
 	<h1 class="visually-hidden">The Dive Club</h1>
 	<div class="status" id="home-status" role="status"></div>
-	<div class="mg-step" id="home-step" aria-hidden="true">
+	<div class="mg-step" id="home-step">
 		<div class="mg-sports" id="home-sports"></div>
 	</div>
+	<div class="home-room" id="home-room" aria-hidden="true"></div>
 </div>
