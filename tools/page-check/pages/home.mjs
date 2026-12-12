@@ -123,6 +123,7 @@ export default {
 				const news = [...list.querySelectorAll('.home-news')];
 				if (${visitor === 'signed-out'}) return list.textContent === 'Click on the + icon to follow events or players and get updates here.' ? null : 'it says ' + list.textContent;
 				if (news.map((n) => n.querySelector('.home-news-name').textContent).sort().join() !== homeFollows.map((p) => p.display_name).join()) return 'the cards are ' + news.map((n) => n.textContent).join();
+				if (news.some((n) => !homeFollows.some((p) => n.getAttribute('href') === '/players/?p=' + p.player_id && n.querySelector('.home-news-name').textContent === p.display_name))) return 'a card does not open its player';
 				for (const n of news) {
 					const a = n.getBoundingClientRect(), b = n.querySelector('.home-news-foot').getBoundingClientRect();
 					if (a.height > 45 || a.right - b.right > 2 || a.height - b.height > 3) return 'a card is not one line with its footer down its right side: ' + a.height + ', ' + b.height;

@@ -24,7 +24,7 @@
 // need to wire them up yet"); the other sports' come later (CARDS). The upper of the two
 // halves lists the affiliate clubs (UV, 12 Dec; drawClubs), each opening its page.
 // The lower lists whom you
-// follow, a card each with their latest news (UV, 12 Dec; readNews), opening nothing yet. At the table's far end,
+// follow, a card each with their latest news (UV, 12 Dec; readNews), opening their profile (UV). At the table's far end,
 // past the cross, four more: Players, Tournaments, Leagues, Coaching and Officials (UV, 12 Dec).
 (() => {
 	'use strict';
@@ -160,8 +160,9 @@
 	// One line (UV): the score, theirs first, and against whom; a team's night, or a side that
 	// cannot be told, as it is written. One being played has no date (UV: no need to say Playing)
 	function newsCard(p) {
-		const box = el('div', 'home-news'), m = p.match, line = el('div', 'home-news-line'), foot = el('div', 'home-news-foot');
+		const box = el('a', 'home-news'), m = p.match, line = el('div', 'home-news-line'), foot = el('div', 'home-news-foot');
 		box.dataset.player = p.id;
+		box.href = '/players/?p=' + encodeURIComponent(p.id);
 		if (m) {
 			const on = (side) => !m.team_match && (side === p.name || side.split(' & ').includes(p.name));
 			const away = on(m.away) && !on(m.home), known = away || on(m.home);
