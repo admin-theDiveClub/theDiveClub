@@ -31,8 +31,8 @@
 	left: 50%;
 	transform: translateX(-50%);
 	display: grid;
-	grid-template: minmax(0, 1fr) / repeat(4, minmax(0, 1fr));
-	gap: var(--space-3);
+	grid-template: auto minmax(0, 1fr) / repeat(4, minmax(0, 1fr));
+	gap: var(--space-2);
 	width: min(36rem, 100% - 4rem);
 	pointer-events: none;
 	opacity: 0;
@@ -44,30 +44,34 @@
 	bottom: calc(max(var(--space-3), env(safe-area-inset-bottom, 0px)) + 1.25rem);
 	left: calc(max(var(--space-3), env(safe-area-inset-left, 0px)) + 0.875rem);
 	transform: none;
-	grid-template: repeat(4, minmax(0, 1fr)) / minmax(0, 1fr);
-	gap: var(--space-2);
+	grid-template: auto repeat(4, minmax(0, 1fr)) / minmax(0, 1fr);
 }
 .home-cards.is-shown { opacity: 1; visibility: visible; }
 .home-cards.is-shown .mg-rule { pointer-events: auto; touch-action: none; }   /* no scroll nor pull to reload starts on one, as on the animation */
 .home-over { position: fixed; z-index: 3; pointer-events: none; }
-.tdc-card .home-cards button.mg-rule { container-type: inline-size; justify-content: center; padding: var(--space-2) 0.125rem; }
+/* "New" over them (UV, 12 Dec), as a card's title (credits-card.css): the display face
+   trimmed to its capitals, the heading's gap under it, the grid's own gap in that */
+.tdc-card .home-cards-head {
+	grid-column: 1 / -1;
+	margin: var(--space-1) 0 calc(var(--heading-gap) - var(--space-2));
+	font-size: var(--card-title);
+	line-height: 1.32;
+	text-align: center;
+	text-box: trim-both cap alphabetic;
+}
+/* A card is as tall as the table leaves it: its icon as tall as there is room, and none
+   where it would be too small (UV) */
+.tdc-card .home-cards button.mg-rule { container-type: size; justify-content: center; gap: min(var(--space-2), 6cqh); padding: 0.125rem; }
 .home-cards .mg-rule-name { font-size: min(0.9rem, 17cqi); white-space: nowrap; }   /* Tournament fits */
 .home-cards .mg-rule-name br { display: none; }
 @container (max-width: 8rem) { .home-cards:not(.is-column) .mg-rule-name br { display: inline; } }   /* all four on two lines, so they stay level */
+.home-cards.is-column .mg-rule-name { font-size: min(0.9rem, 11.5cqi); }   /* on one line: Run a Tournament fits */
+.home-cards .mg-rule-picture { height: min(4rem, 45cqh); }
+.home-cards .mg-rule-bar { height: min(2rem, 40cqh); }
 .home-cards .mg-rule-pair .mg-ring { width: min(2.5rem, 50cqi - 0.4rem); height: auto; }   /* two, and the line between */
-@media (max-width: 36rem) {
-	.home-cards { gap: var(--space-2); }
-	.home-cards .mg-rule-picture { height: 2.75rem; }   /* less air in each, for a short screen */
-}
-/* A column fills the table's height, so a card is as low as the screen is: its words on
-   one line, its icon as tall as there is room, and none where it would be too small (UV) */
-.tdc-card .home-cards.is-column button.mg-rule { container-type: size; gap: min(var(--space-2), 6cqh); padding: 0.125rem; }
-.home-cards.is-column .mg-rule-name { font-size: min(0.9rem, 11.5cqi); }   /* Run a Tournament fits */
-.home-cards.is-column .mg-rule-picture { height: min(4rem, 45cqh); container-type: normal; }
+.home-cards .mg-rule-picture > .mg-ring { flex: none; width: min(4rem, 90cqh); height: min(4rem, 90cqh); }
+@container (max-height: 5rem) { .home-cards:not(.is-column) .mg-rule-picture { display: none; } }   /* two lines of words */
 @container (max-height: 4.5rem) { .home-cards.is-column .mg-rule-picture { display: none; } }
-.home-cards.is-column .mg-rule-bar { height: min(2rem, 40cqh); }
-.home-cards .mg-rule-picture > .mg-ring { flex: none; width: 4rem; height: 4rem; }
-.home-cards.is-column .mg-rule-picture > .mg-ring { width: min(4rem, 90cqh); height: min(4rem, 90cqh); }
 .home-cards .mg-ring path { stroke-width: 1px; vector-effect: non-scaling-stroke; }   /* as the animation's lines */
 /* The tournament's and the league's are filled (UV, 12 Dec), as every filled button is
    (design.css, Buttons): the green, set in (the small shadow, clear of the words), words and icon in the colour that reads on it */

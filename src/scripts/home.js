@@ -98,24 +98,24 @@
 	// They open nothing yet, so a screen reader hears them as not available
 	function showCards(sport) {
 		if (!CARDS[sport]) return;
-		cards.innerHTML = CARDS[sport].map((c) => '<button type="button" class="mg-rule" data-card="' + c.key + '" aria-disabled="true" data-no-dots>' +
+		cards.innerHTML = '<h2 class="home-cards-head">New</h2>' + CARDS[sport].map((c) => '<button type="button" class="mg-rule" data-card="' + c.key + '" aria-disabled="true" data-no-dots>' +
 			'<span class="mg-rule-picture" aria-hidden="true">' + c.picture + '</span><span class="mg-rule-name">' + c.words + '</span></button>').join('');
 		over.append(TDCSportIcons.lift(full.svg));   // out of its button, or the cards could only lie over or under all of it
 		fitCards();
 		cards.classList.add('is-shown');
 	}
-	// Upright, they end on the cross's horizontal line (UV, 12 Dec): the last of the
+	// Upright, they end over the cross's horizontal line (UV, 12 Dec): the last of the
 	// table's marks is one of its two, and both have their middle there. Lying down, they
-	// are a column in the baulk (UV), as far from its line, the first of the marks, as
-	// from each other. The rest of their place is home.css's
+	// are a column in the baulk (UV), short of its line, the first of the marks. Both as far
+	// from the line as from each other (UV: "normal padding"). The rest is home.css's
 	function fitCards() {
 		const marks = [...full.svg.querySelectorAll('.si-mark:not(.si-hole)')].map((m) => centre(m.getBoundingClientRect()));
 		const r = room.getBoundingClientRect(), column = r.width >= r.height;   // as filled turns it
 		cards.classList.toggle('is-column', column);
 		cards.style.width = cards.style.height = '';
-		const at = cards.getBoundingClientRect();
-		if (column) cards.style.width = marks[0][0] - parseFloat(getComputedStyle(cards).rowGap) - at.left + 'px';
-		else cards.style.height = marks.pop()[1] + 0.5 - at.top + 'px';   // 0.5: the line's lower edge
+		const at = cards.getBoundingClientRect(), gap = parseFloat(getComputedStyle(cards).rowGap);
+		if (column) cards.style.width = marks[0][0] - gap - at.left + 'px';
+		else cards.style.height = marks.pop()[1] - gap - at.top + 'px';
 	}
 	const hideCards = () => cards.classList.remove('is-shown');
 

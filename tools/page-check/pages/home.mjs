@@ -41,10 +41,11 @@ const thin = (btn) => {
 const cardsOff = () => {
 	const at = [...document.querySelectorAll('#home-cards .mg-rule')].map((c) => c.getBoundingClientRect()), r = document.querySelector('#home-room').getBoundingClientRect();
 	const marks = [...document.querySelectorAll('.mg-sport.is-full .si-mark:not(.si-hole)')].map((m) => { const b = m.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
-	if (at[0].top - r.top > 40) return 'the cards are not at the top';
+	const head = document.querySelector('#home-cards h2'), h = head && head.getBoundingClientRect();
+	if (!h || head.textContent !== 'New' || h.top - r.top > 40 || h.bottom > at[0].top || at[0].top - h.bottom > 24) return 'New is not over the cards';
 	if (r.height > r.width) {
 		if (new Set(at.map((c) => Math.round(c.top))).size !== 1) return 'the cards are not in a row';
-		return Math.abs(at[0].bottom - marks.pop()[1]) > 1.5 ? 'the cards do not end on the cross' : null;
+		return Math.abs(marks.pop()[1] - at[0].bottom - 8) > 1.5 ? 'the cards do not end just over the cross' : null;
 	}
 	if (new Set(at.map((c) => Math.round(c.left))).size !== 1) return 'the cards are not in a column';
 	if (at[0].right > marks[0][0] || at[0].right < marks[0][0] - 12) return 'the cards do not fill the baulk';
