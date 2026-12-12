@@ -29,23 +29,36 @@ Built in stages, **one stage per chat** (§12). UV opens a fresh chat and says "
 
 ### iKhokha, the first gateway for other clubs
 
-Read 12 Dec from iKhokha's help pages, its product page and its own code samples (`github.com/ikhokha/ik-pay-api-examples`). Rows marked * come only from another developer's copy of its API documentation; iKhokha's documentation site could not be read, so **check them against it before building**.
+Read 12 Dec in a browser: its developer documentation (`developer.ikhokha.com/overview`, which refuses automated reading), its help centre, its terms (`ikhokha.com/terms-and-conditions`) and its code samples (`github.com/ikhokha/ik-pay-api-examples`).
 
 | | PayFast (as built) | iKhokha |
 |---|---|---|
-| What the club copies from its dashboard | Merchant ID, key, passphrase | Application ID and secret ("iK Pay API") |
-| Where the player pays | A pop-up over the page | iKhokha's own page, then back to ours; no pop-up found |
-| Ways to pay | Cards, wallets, Instant EFT | Cards, Instant EFT, Google Pay; Apple Pay is said both ways |
-| Our reference on the payment | Yes | Yes |
-| The notice | Repeated until answered; carries the amount and fee | Sent once*; paid or failed, no amount or fee*. So each is checked by asking iKhokha, and the late check matters more |
-| Asking about a payment later | The day's history | One payment's status, or a range of dates* |
-| Test mode | Sandbox | **None**: its sample says "only live will work for now". Trying it takes a real account and a few rand |
-| Refunds | Not used (back to credits) | By hand in the club's iK Dashboard, whole or part; **not for Instant EFT or Apple Pay** (iKhokha's support). No way found for the site to do it |
+| What the club copies from its dashboard | Merchant ID, key, passphrase | Application Key (the ID) and Application Secret: iK Dashboard, Integrations, Payment API, Generate |
+| Where the player pays | A pop-up over the page | iKhokha's own page, then back to ours (a page each for paid, failed and cancelled) |
+| Ways to pay | Cards, wallets, Instant EFT | Cards, Instant EFT, Google Pay, Apple Pay (the API page's own FAQ leaves Apple Pay out) |
+| Our reference on the payment | Yes | Yes (`externalTransactionID`) |
+| The notice | Repeated until answered; carries the amount and fee | Sent once, signed; SUCCESS or FAILURE, our reference, no amount or fee |
+| Asking about a payment later | The day's history | One payment by our reference or theirs, or every payment between two dates; each with its status and amount |
+| Test mode | Sandbox | **None**: `mode` is `live` throughout, and its sample says only live works for now. Trying it takes a real account and a few rand |
+| Refunds | Not used (back to credits) | No API. Card: by hand in the club's iK Dashboard, whole or part. **Instant EFT: the club pays it back itself, by bank transfer or cash** (its terms, 66.13). Apple Pay: not in the dashboard, ask its support |
+| Smallest and largest payment | R5 | None published; the merchant may not set its own (32.4.7) |
 | Fees, without VAT | Card 3.2% + R2; a payout R8.70 | South African card 2.85%, foreign card 3.25%, Instant EFT 2%; payouts R2.50 a day; no monthly fee found |
 
-**What it means (Claude's):** the site starts the payment on our server and sends the player to iKhokha's page; "Paid" shows only after the server has checked it with iKhokha. The refund list says how each player paid, since an Instant EFT one cannot go back through the dashboard. A R100 entry by card costs the club R3.28 with VAT.
+**What it means (Claude's):** the site starts the payment on our server and sends the player to iKhokha's page; "Paid" shows only after the server has asked iKhokha and the status and amount match. Because the notice comes once, the late check is part of the first build, not a safety net added later. The refund list says how each player paid, since an Instant EFT one is paid back by the club. A R100 entry by card costs the club R3.28 with VAT.
 
-**Not known:** the smallest and largest payment, whether a service charge is allowed, whether a refund returns the fee.
+**What its terms ask of the club, for the venue's settings menu:** the club shown as the seller wherever the player pays, with its contact name, phone, address and email, its terms of sale, and who answers a complaint (50.2 to 50.4). A club may not take payments on behalf of others (4.6.7), so each club has its own account.
+
+**For whoever builds it:**
+
+- Start: POST `https://api.ikhokha.com/public-api/v1/api/payment`, the amount in cents; the answer's `paylinkUrl` is where the player goes.
+- Headers `IK-APPID` and `IK-SIGN`. The signature is HMAC-SHA256, in hex, keyed with the secret, over the URL's path followed by the exact body sent, after a backslash is put before every backslash and quote in it. The formula printed in the documentation leaves that step out; every code sample does it.
+- The notice is signed the same way over our callback's path, so the reference goes in the path or is read from the body, never in a query string.
+- A link is made afresh for each try. A failed or pending payment's status word is not documented; find it on the real account.
+- `getStatus/external?externalReference=` and `payments/history?startDate=&endDate=` are the checks. Whether they are signed is not said; the documentation says requests must be.
+
+**Not known:** whether the notice is tried again when our server misses it (it says one time), whether a refund returns the fee.
+
+**A service charge added on top is against its terms, and PayFast's** (DECISIONS 12 Dec, "a service charge"; STATUS PM11).
 
 ---
 

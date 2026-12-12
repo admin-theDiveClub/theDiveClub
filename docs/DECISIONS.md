@@ -1160,6 +1160,7 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Replaces:* for PayFast's fee, 10 Dec's "a club carries every cost that comes with them" (`docs/design/payments.md` §1, decision 5; §9). Chargebacks, refunds and a club's own card machine stay the club's.
 *Open, put to UV:* the amount (a flat R7 covers a card payment up to R120, a flat R10 up to R199; a R500 one costs R21.49); whether UV's own fee comes out of it or is separate.
 *Claude's, stated to UV:* charged once per online payment, never when credits already held are spent or when paying at the club; not given back when an entry is refunded to credits. Called a service charge, the same for every way of paying online, shown before Pay: PASA's rules stop a merchant charging extra for paying by card (its clarification, 10 Jun 2025), and say nothing on a service charge, so PayFast and the lawyer are asked before it goes live.
+*Found 12 Dec, after the decision:* both gateways' terms go further than PASA. iKhokha's: no fee added to a purchase paid through it, and every customer is charged the displayed price (32.4.8, 36.1.2). PayFast's: the same price by card as by cash (5.3). So a charge on online payments alone, as Claude had read it, breaks both. **Put to UV:** the charge built into the one price shown, the same online or in cash (R100 for the club is shown as R110).
 *So:* STATUS PM11.
 
 ## 2026-12-12 — Other clubs take money directly: no credits, no shop, any gateway
