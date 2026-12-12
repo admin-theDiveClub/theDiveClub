@@ -632,6 +632,12 @@
 		showNavAvatar(url);
 		showBannerPic(url);
 	});
+	// The same for the names (the Account card's Personal details), the player as now kept
+	window.addEventListener('tdc:details-changed', (e) => {
+		navName = e.detail.display_name;
+		showBanner(e.detail);
+		showNavAvatar(avatarUrlFor(e.detail.avatar_path));
+	});
 
 
 

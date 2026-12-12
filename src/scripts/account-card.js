@@ -1,19 +1,22 @@
 // The Account card (docs/design/new-ui.md §6, "Account"; in-place-editing.md §2,
 // "Account card"; 8 Dec): the private half of the old Account page
-// (/accounts/profile/), on a pop-up card over any page. The public half (the
-// picture and the names) is edited on the player's own profile (player.js).
+// (/accounts/profile/), on a pop-up card over any page, and since 12 Dec the
+// names too (UV: no card to be found for them). The picture is edited on the
+// player's own profile (player.js).
 //
 //   TDCAccount.open()          the card at its list of screens
-//   TDCAccount.open('id')      straight to one: signin · password · devices ·
-//                              notifications · id · credits · redeem
+//   TDCAccount.open('id')      straight to one: details · signin · password ·
+//                              devices · notifications · id · credits · redeem
 //
-// Opened by the profile menu's banner (nav.js), by "More options" and the
-// verified mark on your own profile (player.js), and by the old address, which
+// Opened by the profile menu's banner (nav.js), by "More options", your names
+// and the verified mark on your own profile (player.js), and by the old address, which
 // forwards to your profile with the card open (accounts/profile/index.html).
 // Signed out, the sign-in card opens instead.
 //
-// Every screen is the old page's section, its reads and writes unchanged
+// Every screen but the first is the old page's section, its reads and writes unchanged
 // (profile.js, profile-devices.js and push.js, which this file replaces):
+//   Personal details       display name, first name, surname, nationality (Save);
+//                          the page is told (tdc:details-changed)
 //   Sign-in and email      the email and how you sign in; a new email (Save)
 //   Password               current, new, again; the emailed code when asked
 //   Where you're signed in tdc_my_sessions: a row a device, a cross signs it
@@ -84,6 +87,7 @@ const TDCAccount = (() => {
 
 	// ─── The card and its screens ───
 	const SCREENS = {
+		details: ['Personal details', detailsScreen],
 		signin: ['Sign-in and email', signInScreen],
 		password: ['Password', passwordScreen],
 		devices: ['Where you’re signed in', devicesScreen],
@@ -99,6 +103,7 @@ const TDCAccount = (() => {
 		const rows = node('div', 'mg-account-rows');
 		const row = (key, now) => TDCParts.openRow(SCREENS[key][0], now, (b) => go(key, b), key);
 		rows.append(...[
+			row('details', ''),
 			row('signin', user.email || ''),
 			providers().includes('email') ? row('password', '') : null,
 			row('devices', ''),
@@ -152,6 +157,55 @@ const TDCAccount = (() => {
 		TDCCard.open('Account', menu(), null);
 		if (!player) player = await TDC.getMyPlayer(AREA, user.id, status());
 		if (screen && SCREENS[screen] && player) await go(screen);
+	}
+
+	// ─── Personal details (UV, 12 Dec; the profile's Names card before) ───
+	// Nationality, an option: the country searched for, then its name with a cross
+	// to take it off. The home page's map reads it (world-map.js).
+	function nationalityField(now) {
+		let code = now || null;
+		const el = node('div'), chosen = node('div', 'mg-official mg-nationality');
+		const search = TDCParts.addBox({
+			label: 'Nationality', placeholder: 'Search for your country', none: 'No country by that name.',
+			hint: 'Optional. Players see it on your profile.',
+			find: async (term) => TDCCountries.find(term).slice(0, 8).map((c) => ({ name: c.name, value: c })),
+			onPick: (c) => { search.reset(); TDC.cardResize(TDCCard.dlg, () => set(c.code)); }
+		});
+		const label = node('div', 'mg-nationality-label', 'Nationality');
+		function set(to) {
+			code = to;
+			search.el.hidden = !!code;
+			label.hidden = chosen.hidden = !code;
+			chosen.replaceChildren(...(code ? [node('span', null, TDCCountries.name(code)), TDCParts.cross('Take your nationality off', () => TDC.cardResize(TDCCard.dlg, () => set(null)))] : []));
+		}
+		el.append(search.el, label, chosen);
+		set(code);
+		return { el, get value() { return code; } };
+	}
+	async function detailsScreen() {
+		await script('/scripts/countries.js', () => typeof TDCCountries !== 'undefined');
+		const { data: row, error } = await supabaseClient.from('tbl_players').select('id, avatar_path, display_name, first_name, last_name, nationality').eq('user_id', user.id).maybeSingle();
+		if (error) { TDC.showSupabaseError(AREA, error, status()); return null; }
+		if (!row) { TDC.error(AREA, 'no player profile found for this account.', { userId: user.id }, status()); return null; }
+		const page = node('div', 'mg-account mg-entry-set');
+		const display = TDCParts.input('text', row.display_name || '', { autocomplete: 'nickname', maxlength: '40' });
+		const first = TDCParts.input('text', row.first_name || '', { autocomplete: 'given-name' });
+		const last = TDCParts.input('text', row.last_name || '', { autocomplete: 'family-name' });
+		const nationality = nationalityField(row.nationality);
+		page.append(TDCParts.field('Display name', display, 'What everybody sees beside your matches.'), TDCParts.field('First name', first),
+			TDCParts.field('Surname', last, 'Your short link needs your full first name and surname.'), nationality.el);
+		page.tdcSave = async () => {
+			const name = display.value.trim();
+			if (!name) { say('Display name can\'t be empty.', 'error'); return false; }
+			const kept = { display_name: name, first_name: first.value.trim() || null, last_name: last.value.trim() || null, nationality: nationality.value };
+			const { data, error: refused } = await supabaseClient.from('tbl_players').update(kept)
+				.eq('id', row.id).select('id');
+			if (refused) { TDC.showSupabaseError(AREA, refused, status()); return false; }
+			if (!data || data.length !== 1) { TDC.error(AREA, 'your details were not saved (no row updated).', null, status()); return false; }
+			window.dispatchEvent(new CustomEvent('tdc:details-changed', { detail: { ...row, ...kept } }));
+			return true;
+		};
+		return page;
 	}
 
 	// ─── Sign-in and email (AC8) ───

@@ -22,7 +22,7 @@ export default {
 	as: ['signed-out', 'player'],
 	path: () => '/',
 	ready: '!!document.querySelector("#home-sports .sport-icon")',
-	steps: () => [
+	steps: (seed, visitor) => [
 		{ name: 'the first screen', wait: 1500, shot: true },
 		step('the icons, one size, and nothing of the old page', `
 			const svgs = [...document.querySelectorAll('#home-sports .sport-icon:not(.si-top)')];
@@ -89,6 +89,26 @@ export default {
 			if (TDC.safeNext('/matches/') !== '/matches/') wrong.push('no next did not give the fallback');
 			history.replaceState(null, '', was);
 			return wrong.length ? wrong.join('; ') : null;`),
-		{ name: 'the whole page', shot: 'full' }
+		{ name: 'the whole page', shot: 'full' },
+		// Personal details from the menu, on a page that has none of the card's parts (12 Dec)
+		...(visitor === 'signed-out' ? [] : [
+			step('the menu\'s banner opens the Account card, its first row Personal details', `
+				$('#nav-profile').click(); await sleep(700);
+				$('#nav-account-open').click();
+				const row = await until(() => $('dialog.mg-card[open] .mg-person-row[data-act=details]'));
+				if (!row) return 'no Personal details on the Account card';
+				row.click();
+				const input = await until(() => $('dialog.mg-card[open] .mg-add-box input[type=search]'));
+				if (!input) return 'no nationality on Personal details';
+				input.value = 'south'; input.dispatchEvent(new Event('input', { bubbles: true }));
+				return await until(() => $('dialog.mg-card[open] .pick-result')) ? null : 'the country search found nothing';`),
+			{ name: 'Personal details', wait: 600, shot: true },
+			step('kept, and the menu says so without a reload', `
+				const card = $('dialog.mg-card[open]'), box = card.querySelector('input[type=text]'), was = box.value;
+				const save = async (name) => { const c = $('dialog.mg-card[open]'); c.querySelector('input[type=text]').value = name; c.querySelector('.mg-card-save').click(); return until(() => !$('dialog.mg-card[open]') && $('#nav-account-display').textContent === name); };
+				if (!await save('Menu check')) return 'the menu says ' + $('#nav-account-display').textContent;
+				await TDCAccount.open('details'); await until(() => $('dialog.mg-card[open] input[type=text]'));
+				return await save(was) ? null : 'the name was not put back';`)
+		])
 	]
 };

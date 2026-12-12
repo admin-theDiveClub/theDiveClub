@@ -2144,6 +2144,9 @@
 .mg-account-venue { display: inline-flex; align-items: center; gap: var(--space-2); vertical-align: middle; }
 .mg-account-country { margin-top: var(--space-4); }
 .mg-account-country[hidden] { display: none; }
+/* The nationality given, on Personal details: its heading as a field's label */
+.mg-nationality-label { margin-bottom: var(--space-2); }
+.mg-nationality-label[hidden], .mg-nationality[hidden] { display: none; }
 .mg-account .hint { margin-top: var(--space-2); }
 /* ---------- The one list of leagues and tournaments (/competitions/; 8 Dec,
    docs/design/new-ui.md §6; scripts/competitions.js) ----------

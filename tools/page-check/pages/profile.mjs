@@ -1,6 +1,6 @@
 // A player's profile and the Account card (docs/design/new-ui.md §6, P7), on
 // the local copy:
-//   Player 01   their own profile: the hero's parts open their cards (Names
+//   Player 01   their own profile: the hero's parts open their cards (Personal details
 //               kept on Save and read again, Picture, Details from the empty
 //               space), form as squares (a tapped square says its frame), the
 //               match filter as one switch, rows in their state's colour, no
@@ -10,7 +10,7 @@
 //               Notifications; /players/ finds a player through the add box.
 //   Player 02   Player 01's profile: Compare first, two rows of squares, the
 //               switch, Compare someone else as the add box; the names open
-//               Details, never the Names card; nothing of the owner's opens.
+//               Details, never your Personal details; nothing of the owner's opens.
 //   signed out  is asked to sign in.
 
 const card = 'dialog.mg-card[open]';
@@ -70,12 +70,12 @@ export default {
 			{ name: 'switch to Leagues', click: '#pp-tab-profile .pp-mtabs .mg-stops-stop[data-stop=league]', wait: 500 },
 			{ name: 'Leagues chosen', eval: 'document.querySelector("#pp-tab-profile .pp-mtabs .mg-stops-name").textContent === "Leagues" ? null : "the switch says " + document.querySelector("#pp-tab-profile .pp-mtabs .mg-stops-name").textContent', shot: { of: '#pp-tab-profile .pp-mtabs' } },
 			{ name: 'back to All', click: '#pp-tab-profile .pp-mtabs .mg-stops-stop[data-stop=all]', wait: 400 },
-			{ name: 'tap the names', click: '.pp-names', wait: 900 },
-			{ name: 'the Names card', eval: title('Names') },
-			{ name: 'type a first name and a surname', eval: `(() => { const i = document.querySelectorAll('${card} input[type=text]'); if (i.length !== 3) return i.length + ' fields on the Names card'; i[1].value = 'Paige'; i[2].value = 'Checker'; return null; })()`, shot: true },
+			{ name: 'tap the names', click: '.pp-names', wait: 1800 },
+			{ name: 'Personal details', eval: title('Personal details') },
+			{ name: 'type a first name and a surname', eval: `(() => { const i = document.querySelectorAll('${card} input[type=text]'); if (i.length !== 3) return i.length + ' fields on Personal details'; i[1].value = 'Paige'; i[2].value = 'Checker'; return null; })()`, shot: true },
 			{ name: 'give a nationality, by search', eval: `(async () => {
 				const q = (c) => document.querySelector('${card} ' + c), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-				if (q('.pp-nationality:not([hidden]) .mg-remove')) { q('.pp-nationality .mg-remove').click(); await sleep(600); }
+				if (q('.mg-nationality:not([hidden]) .mg-remove')) { q('.mg-nationality .mg-remove').click(); await sleep(600); }
 				const i = q('.mg-add-box input[type=search]');
 				if (!i || !i.getBoundingClientRect().width) return 'no search for a country';
 				i.value = 'portug'; i.dispatchEvent(new Event('input', { bubbles: true }));
@@ -84,7 +84,7 @@ export default {
 				if (!found || found.textContent !== 'Portugal') return 'the search found ' + (found ? found.textContent : 'nothing');
 				found.click(); await sleep(600);
 				if (i.getBoundingClientRect().width) return 'the search is still there once a country is chosen';
-				return q('.pp-nationality').textContent === 'Portugal' ? null : 'the card says ' + q('.pp-nationality').textContent;
+				return q('.mg-nationality').textContent === 'Portugal' ? null : 'the card says ' + q('.mg-nationality').textContent;
 			})()`, shot: true },
 			{ name: 'Save', click: card + ' .mg-card-save', wait: 1800 },
 			{ name: 'the names kept and read again', eval: `document.querySelector('${card}') ? 'the card stayed up: ' + document.querySelector('${card} .status').textContent : /Paige/.test(document.getElementById('pp-full').textContent) ? null : 'the hero says ' + document.getElementById('pp-full').textContent`, shot: true },
@@ -98,7 +98,8 @@ export default {
 			closeCard,
 			{ name: 'More', click: '#pp-more', wait: 1200 },
 			{ name: 'the Account card', eval: title('Account') },
-			{ name: 'its rows', eval: `(() => { const keys = [...document.querySelectorAll('${card} .mg-person-row')].map((b) => b.dataset.act).join(' '); return keys === 'signin password devices notifications id credits redeem' ? null : 'the rows are: ' + keys; })()`, shot: true },
+			{ name: 'its rows', eval: `(() => { const keys = [...document.querySelectorAll('${card} .mg-person-row')].map((b) => b.dataset.act).join(' '); return keys === 'details signin password devices notifications id credits redeem' ? null : 'the rows are: ' + keys; })()`, shot: true },
+			...screen('details', 'Personal details', '.mg-nationality:not([hidden])'), back,
 			...screen('signin', 'Sign-in and email', '.mg-facts'), back,
 			...screen('password', 'Password', 'input[type=password]'), back,
 			...screen('devices', 'Where you’re signed in', '.mg-account-item .mg-account-mark'), back,

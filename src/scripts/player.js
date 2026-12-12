@@ -16,7 +16,7 @@
 //
 // Since 8 Dec (docs/design/new-ui.md §6; in-place-editing.md §2): its owner
 // changes it in place: a tap on the picture opens the Picture card, on the
-// names the Names card (each kept on Save, the page then read again), the
+// names the Account card's Personal details (each kept on Save, the page then read again), the
 // verified mark and More open the Account card (account-card.js). For anyone,
 // the hero's empty space (and for others its names) opens the Details card,
 // which About became. Form is a row of squares; the match filters one switch
@@ -148,7 +148,7 @@
 			els.pic.tabIndex = 0;
 			els.pic.setAttribute('aria-label', p.is_me ? 'Change your picture' : 'Show ' + p.display_name + '\'s picture large');
 		}
-		// The names: yours open the Names card; anybody else's the Details card
+		// The names: yours open your Personal details (the Account card); anybody else's the Details card
 		els.names.setAttribute('role', 'button');
 		els.names.tabIndex = 0;
 		els.names.setAttribute('aria-label', p.is_me ? 'Change your names' : 'About ' + p.display_name);
@@ -205,54 +205,12 @@
 		});
 		TDCCard.open('Picture', body, save);
 	}
-	// Your nationality on the Names card (UV, 12 Dec: an option): the country searched
-	// for, then its name with a cross to take it off. What the home page's map colours.
-	function nationalityField(now) {
-		let code = now || null;
-		const el = node('div'), chosen = node('div', 'mg-official pp-nationality');
-		const search = TDCParts.addBox({
-			label: 'Nationality', placeholder: 'Search for your country', none: 'No country by that name.',
-			hint: 'Optional. Players see it on your profile.',
-			find: async (term) => TDCCountries.find(term).slice(0, 8).map((c) => ({ name: c.name, value: c })),
-			onPick: (c) => { search.reset(); TDC.cardResize(TDCCard.dlg, () => set(c.code)); }
-		});
-		const label = node('div', 'pp-nationality-label', 'Nationality');
-		function set(to) {
-			code = to;
-			search.el.hidden = !!code;
-			label.hidden = chosen.hidden = !code;
-			chosen.replaceChildren(...(code ? [node('span', null, TDCCountries.name(code)), TDCParts.cross('Take your nationality off', () => TDC.cardResize(TDCCard.dlg, () => set(null)))] : []));
-		}
-		el.append(search.el, label, chosen);
-		set(code);
-		return { el, get value() { return code; } };
-	}
-	// The names: display name, first name, surname (your short link needs the last two),
-	// and your nationality
-	async function openNames(from) {
-		const session = await TDC.getSession(AREA);
-		const row = session ? await TDC.busy(from, TDC.getMyPlayer(AREA, session.user.id, els.status), els.status) : null;
-		if (!row) return;
-		const body = node('div', 'mg-entry-set');
-		const display = TDCParts.input('text', row.display_name || '', { autocomplete: 'nickname', maxlength: '40' });
-		const first = TDCParts.input('text', row.first_name || '', { autocomplete: 'given-name' });
-		const last = TDCParts.input('text', row.last_name || '', { autocomplete: 'family-name' });
-		body.append(TDCParts.field('Display name', display, 'What everybody sees beside your matches.'), TDCParts.field('First name', first),
-			TDCParts.field('Surname', last, 'Your short link needs your full first name and surname.'));
-		const nationality = nationalityField(them.player.nationality);
-		body.append(nationality.el);
-		TDCCard.open('Names', body, () => {
-			const name = display.value.trim();
-			if (!name) { TDC.status(TDCCard.els.status, 'Display name can\'t be empty.', 'error'); return false; }
-			return ownWrite(TDCCard.els.status, async () => {
-				const { data, error } = await supabaseClient.from('tbl_players')
-					.update({ display_name: name, first_name: first.value.trim() || null, last_name: last.value.trim() || null, nationality: nationality.value })
-					.eq('id', row.id).select('id');
-				if (error) throw error;
-				if (!data || data.length !== 1) throw new Error('details were not saved (no row updated).');
-			});
-		});
-	}
+	// The names, the surname and the nationality are kept on the Account card's Personal
+	// details (account-card.js; UV, 12 Dec), which says when they changed
+	window.addEventListener('tdc:details-changed', () => {
+		if (!them || !them.player.is_me) return;
+		readAgain().catch((e) => TDC.error(AREA, 'your details were saved, but the page could not be read again. Reload it.', e, els.status));
+	});
 	// Details (About, until 8 Dec): the same facts, on a card
 	function openDetails() {
 		const rows = aboutRows(them).filter(([label]) => label !== 'Plays' || discipline(them));   // Plays left out when nothing says what they play, as before
@@ -266,7 +224,7 @@
 	for (const type of ['click', 'keydown']) {
 		els.names.addEventListener(type, (e) => {
 			if (!them || !pressed(e)) return;
-			if (them.player.is_me) openNames(els.names); else openDetails();
+			if (them.player.is_me) openAccount('details', els.names); else openDetails();
 		});
 		els.verified.addEventListener(type, (e) => { if (them && them.player.is_me && pressed(e)) openAccount('id', els.verified); });
 	}
