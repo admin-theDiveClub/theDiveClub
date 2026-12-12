@@ -78,6 +78,9 @@
 .tdc-card .home-cards button:is([data-card="tournaments"], [data-card="leagues"]) { background: var(--color-primary); box-shadow: var(--nm-sunken-small); }
 .home-cards :is([data-card="tournaments"], [data-card="leagues"]) .mg-rule-name { color: var(--color-on-primary); }
 .home-cards :is([data-card="tournaments"], [data-card="leagues"]) .mg-ring path { stroke: var(--color-on-primary); }
+/* The card in each half of the table (UV, 12 Dec), outlined as the others; home.js places
+   them (fitHalves). Empty so far, so a tap on one reaches the animation */
+.home-half { position: absolute; box-sizing: border-box; border: 1px solid var(--color-primary); border-radius: var(--radius-md); }
 [data-motion="reduce"] .home-cards { transition: none; }
 @media (prefers-reduced-motion: reduce) {
 	:root:not([data-motion="full"]) .home-cards { transition: none; }

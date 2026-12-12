@@ -99,7 +99,8 @@
 	function showCards(sport) {
 		if (!CARDS[sport]) return;
 		cards.innerHTML = '<h2 class="home-cards-head">New</h2>' + CARDS[sport].map((c) => '<button type="button" class="mg-rule" data-card="' + c.key + '" aria-disabled="true" data-no-dots>' +
-			'<span class="mg-rule-picture" aria-hidden="true">' + c.picture + '</span><span class="mg-rule-name">' + c.words + '</span></button>').join('');
+			'<span class="mg-rule-picture" aria-hidden="true">' + c.picture + '</span><span class="mg-rule-name">' + c.words + '</span></button>').join('') +
+			'<div class="home-half"></div><div class="home-half"></div>';   // a card in each half, empty so far
 		over.append(TDCSportIcons.lift(full.svg));   // out of its button, or the cards could only lie over or under all of it
 		fitCards();
 		cards.classList.add('is-shown');
@@ -115,7 +116,19 @@
 		cards.style.width = cards.style.height = '';
 		const at = cards.getBoundingClientRect(), gap = parseFloat(getComputedStyle(cards).rowGap);
 		if (column) cards.style.width = marks[0][0] - gap - at.left + 'px';
-		else cards.style.height = marks.pop()[1] - gap - at.top + 'px';
+		else cards.style.height = marks[marks.length - 1][1] - gap - at.top + 'px';
+		fitHalves(marks[0], marks[marks.length - 1], gap, column);
+	}
+	// A card each side of the table's halfway line, between its line and its cross (UV, 12
+	// Dec): upright, one over the other, as wide as the row; lying down, one in the top
+	// half and one in the bottom, as tall together as the column. Placed within the cards
+	function fitHalves(line, cross, gap, column) {
+		const at = cards.getBoundingClientRect(), half = middle()[1];
+		const x = column ? [line[0] + gap, cross[0] - gap] : [at.left, at.right];
+		const y = column ? [at.top, at.bottom] : [cross[1] + gap, line[1] - gap];
+		[[y[0], half - gap / 2], [half + gap / 2, y[1]]].forEach(([top, bottom], i) => {
+			Object.assign(cards.querySelectorAll('.home-half')[i].style, { left: x[0] - at.left + 'px', top: top - at.top + 'px', width: x[1] - x[0] + 'px', height: bottom - top + 'px' });
+		});
 	}
 	const hideCards = () => cards.classList.remove('is-shown');
 
