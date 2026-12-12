@@ -6,8 +6,8 @@
 // off (design.css): it is seen only in what it casts. The shadow falls straight away
 // from it and is longer the nearer it is: twice --page-inset-offset at the screen's
 // edge, once at the band's outer edge. A value is written only when it has changed:
-// each write restyles the whole page and repaints every shadow. The match page keeps
-// the drift below, for the stage.
+// each write restyles every element on the page (the offset is inherited from <html>)
+// and repaints every shadow. The match page keeps the drift below, for the stage.
 //
 // The light on the match page (UV, 29 Oct): the green glow above every page drifts, slowly,
 // from one random point to the next, and the shadow round the screen's edges
@@ -39,10 +39,9 @@
 // writes: a timer sleeps until just before the step, then the write waits
 // for the screen's own next frame (requestAnimationFrame), so every step is
 // the same number of frames apart (UV, 11 Dec: a 40 ms timer landed 2 or 3
-// frames apart at 60 Hz, 4 or 5 at 120 Hz, and read as a stutter). It moves
-// a few pixels a second, and every write restyles the page and repaints the
-// shadows, so only a change is written; with each offset rounded to the
-// screen's own pixels (px below), most steps change nothing. With
+// frames apart at 60 Hz, 4 or 5 at 120 Hz, and read as a stutter). On a page
+// so full that a write takes long, the steps come further apart, evenly, so the
+// light never takes more than a SHARE of the time (pace, below). With
 // reduced motion the light rests at the centre: the device's setting, unless
 // the profile menu's toggle or the phone saving power has put its own on
 // <html> (data-motion, prefs.js).
@@ -50,8 +49,9 @@
 // It also rests where it is once nobody has touched the page for REST ms
 // (UV, 3 Nov: a phone left open on the table at the bar redrew the screen 15
 // times a second for nothing), and drifts on from there at the next touch,
-// key, scroll or wheel, or when the page is shown again. Nothing runs while
-// the page is hidden.
+// key, scroll or wheel, or when the page is shown again. It slows to that rest
+// and picks up speed from any stop over EASE ms, never halting dead or starting
+// at full speed (UV, 12 Dec). Nothing runs while the page is hidden.
 (function () {
 	'use strict';
 	// 30 a second: every second frame at 60 Hz, every fourth at 120 (UV, 9 Dec: "a bit
@@ -60,6 +60,9 @@
 	var EARLY = 12;      // the timer wakes this long before the step; the frame does the rest
 	var SLACK = 4;       // a frame this much short of STEP still takes the step
 	var REST = 30000;
+	var EASE = 900;      // from still to full speed, and to a rest, ms
+	var SHARE = 1 / 3;   // the most of the time its writes may take
+	var SLOWEST = 100;   // the furthest apart two steps get, ms
 	var ORBIT = !/^\/match\/?$/.test(location.pathname);
 	var KEY = ORBIT ? 'tdc.light.orbit' : 'tdc.light';
 	var BAND = 300;       // the orbit's band: its width, px
@@ -74,6 +77,8 @@
 	var root = document.documentElement;
 	var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 	var cfg, from, to, done, dur, last = 0, running = false;
+	var speed = 0;       // 0 still, 1 its full speed
+	var pace = STEP, cost = 0;   // ms between steps on this page, and what a write takes
 	var timer = null, frame = null, lastFrame = 0, touched = performance.now(), resting = false;
 
 	function read() {
@@ -129,14 +134,18 @@
 		if (y !== shownY) root.style.setProperty('--page-shadow-y', shownY = y);
 	}
 
-	// One of the screen's own pixels (UV, 11 Dec): a third of a CSS pixel on an
-	// iPhone. Every raised card's shadow follows these. Whole CSS pixels (16 Nov)
-	// jumped, two or three of a phone's pixels at once; tenths (17 Nov) put a hard
-	// shadow's edge part-way across a pixel, shaded differently at every step, and
-	// shadows that were not moving shimmered. A screen pixel is the least move the
-	// screen can show, and the edge stays sharp.
+	// A sixteenth of one of the screen's own pixels (UV, 12 Dec: "its very clear how
+	// not-smooth it is"): finer than the eye can tell on an edge, so a shadow glides,
+	// its edge shading from one pixel into the next. Whole screen pixels (11 Dec) made
+	// it stand still and jump: on a laptop it moved in 4 frames of 100, up to a quarter
+	// of a second apart, and sideways and down at different moments. Coarser shares of
+	// a pixel shimmer (tenths of a CSS pixel, 17 Nov, are a third of a phone's). The
+	// match page's drift is some thirty times slower and its stage dear to repaint:
+	// quarters there. (Safari draws a set-in shadow at whole screen pixels whatever
+	// it is given.)
+	var PARTS = ORBIT ? 16 : 4;
 	function px(v) {
-		var d = window.devicePixelRatio || 1;
+		var d = (window.devicePixelRatio || 1) * PARTS;
 		return (Math.round(v * d) / d).toFixed(4) + 'px';
 	}
 
@@ -197,13 +206,13 @@
 		timer = setTimeout(function () {
 			timer = null;
 			frame = requestAnimationFrame(onFrame);
-		}, STEP - EARLY);
+		}, pace - EARLY);
 	}
 	function onFrame(ts) {
 		frame = null;
-		if (ts - lastFrame < STEP - SLACK) { frame = requestAnimationFrame(onFrame); return; }
+		if (ts - lastFrame < pace - SLACK) { frame = requestAnimationFrame(onFrame); return; }
 		lastFrame = ts;
-		tick();
+		tick(ts);
 	}
 	function stop() {
 		clearTimeout(timer);
@@ -211,18 +220,35 @@
 		timer = frame = null;
 	}
 
-	function tick() {
+	// What a write takes here, the page's restyle with it (asking for a size makes it
+	// happen now instead of at the end of the same frame), and so how far apart the
+	// steps are. Eased, so one slow write does not change the beat.
+	function write() {
+		var x = shownX, y = shownY, t = performance.now();
+		put(at());
+		if (x === shownX && y === shownY) return;
+		void root.offsetWidth;
+		cost += (performance.now() - t - cost) * 0.1;
+		pace = Math.min(SLOWEST, Math.max(STEP, cost / SHARE));
+	}
+
+	// now: the frame's own time, so each move is as long as the time between frames
+	function tick(now) {
 		if (!running || document.hidden) return;
-		var now = performance.now();
-		// Nobody has touched the page for REST: no timer until somebody does
-		if (now - touched >= REST) { resting = true; return; }
+		var gone = Math.max(0, Math.min(now - last, pace * 2));
+		// Nobody has touched the page for REST: it slows to a stop, then no timer
+		// until somebody does
+		var tired = performance.now() - touched >= REST;
+		if (tired && speed === 0) { resting = true; return; }
 		schedule();
-		// Held, it carries on from where it was once let go
-		if (hold()) { last = now; return; }
-		// Time counts only while the page is shown, a step at most STEP*2, so
-		// a page brought back from the background carries on where it was
-		done += Math.min(now - last, STEP * 2);
 		last = now;
+		// Held, it stops at once, to leave the page free, and carries on from where it
+		// was once let go
+		if (hold()) { speed = 0; return; }
+		speed = Math.max(0, Math.min(1, speed + (tired ? -gone : gone) / EASE));
+		// Time counts only while the page is shown, a step at most two, so a page
+		// brought back from the background carries on where it was
+		done += gone * speed * speed * (3 - 2 * speed);
 		if (done >= dur) {
 			from = to;
 			read();
@@ -230,13 +256,14 @@
 			done = 0;
 			dur = moveTime();
 		}
-		put(at());
+		write();
 	}
 
 	// The timer, if it should be running and is not
 	function go() {
 		if (!running || timer || frame || resting || document.hidden) return;
 		last = lastFrame = performance.now();
+		speed = 0;
 		schedule();
 	}
 

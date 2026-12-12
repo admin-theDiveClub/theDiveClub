@@ -1187,3 +1187,12 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Replaces:* the icons' own simpler table (no spin, the first straight pot that would go).
 *Claude's, in that:* the look kept includes a potted ball shrinking into its hole and coming back once everything has stopped, not dropping in from above as the hero's. In the physics a ball is the size its dot looks, so they touch where they look to. Snooker's picker weighs every ball of the colour on, and leaves the cue ball for any of the colour after it. The pool icon's cue ball goes back anywhere clear, as the hero's, not behind the line.
 *So:* `scripts/pool-sim.js` (the hero's table plays as before: same seed, every ball at every step the same), `scripts/sport-icons.js` (`cueScene`); ui-list 341.
+
+## 2026-12-12 — The light's shadows glide: no more whole-pixel steps
+
+*Decided by UV:* the shadows' movement is clearly not smooth; fix it site-wide.
+*Why it was not:* the offset was rounded to whole screen pixels (11 Dec). On a laptop a shadow moved in 4 frames of 100, stood still up to 236 ms, then jumped 1 to 1.4 px, sideways and down at different moments. Both browsers draw a shadow's edge part-way across a pixel, so the rounding bought nothing (Safari alone draws a set-in shadow at whole screen pixels, whatever it is given).
+*So:* steps of a sixteenth of a screen pixel, the longest stand-still 33 ms and the biggest jump 0.28 px. The light eases from and to a stop. This revises 11 Dec's rounding and keeps its steps on the screen's frames.
+*Claude's:* on a page so full that a step takes long, the steps come further apart, so they take at most a third of the time; the match page's slow drift in quarters of a pixel.
+*Not taken, for UV if a full page still shows it:* each step restyles every element, not only those with a shadow. Reaching only those would make it nearly free, but changes how every shadow on the site is written.
+*So:* `page-light.js`; ui-list 342; STATUS PC16.
