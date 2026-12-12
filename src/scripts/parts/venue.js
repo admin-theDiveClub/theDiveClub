@@ -1,7 +1,7 @@
 // A club as it is told in a few lines, for any page: its picture, whether it is open
 // now, and what its banner on Affiliate Clubs says under its name. And its pop-up
-// (UV, 12 Dec; ui-list 354): that banner's contents, centred, its icons and a button to
-// its page. Moved from the venue page (venue.js), which draws its banners with them.
+// (UV, 12 Dec; ui-list 354): that banner's contents, centred, its icons, a button to
+// its page and its calendar. Moved from the venue page (venue.js), which draws its banners with them.
 //
 //   TDCVenue.clockAt(tz, statusEl)          { day (1 Monday), at (minutes) } there, or null
 //   TDCVenue.openState(hours, tz, statusEl) { open, text }, or null with no hours
@@ -12,8 +12,8 @@
 //   TDCVenue.links(v, statusEl)             the icons of those filled in, from a row of tdc_venue
 //   TDCVenue.pop(v)                         the pop-up, from a row of tdc_venues
 //
-// Needs: tdc.js, ring-status.js, and for pop parts/card.js, parts.css, league-join.css
-// (.lj-icon) and venue.css.
+// Needs: tdc.js, ring-status.js, and for pop parts/card.js, parts/time.js, parts.css,
+// league.css (.cal), league-join.css (.lj-icon) and venue.css.
 const TDCVenue = (() => {
 	'use strict';
 	const AREA = 'Venue';
@@ -153,6 +153,9 @@ const TDCVenue = (() => {
 		.map(([c, href]) => iconLink(c.icon, c.label, href, statusEl));
 
 	// ─── Its pop-up ───
+	// A league with no night dated yet (tdc_venue_calendar's plans): the nights its
+	// Season dates card gives, or the day it starts with no night of the week chosen
+	const planned = (p) => (p.last && p.weekday != null ? TDCTime.nightsOf(p).filter((n) => !n.skipped).map((n) => n.day) : [p.first]);
 	// The name under the picture (UV, 12 Dec), so the card's own title is for a
 	// screen reader only (venue.css)
 	function pop(v) {
@@ -160,9 +163,10 @@ const TDCVenue = (() => {
 		const picture = node('div', 'venue-pop-pic'), name = node('p', 'venue-pop-name', v.name), icons = node('div', 'venue-pop-icons'), spot = node('span', 'tdc-wait-spot');
 		picture.append(pic(v.picture_path));
 		name.setAttribute('aria-hidden', 'true');
+		const calendar = TDCTime.markCalendar();
 		icons.append(spot);
 		go.href = '/venues/?v=' + encodeURIComponent(v.id);
-		page.append(picture, name, ...told(v, TDCCard.els.status).lines.filter(Boolean).map((l) => { const line = node('p', 'venue-pop-line'); line.append(l); return line; }), icons, go);
+		page.append(picture, name, ...told(v, TDCCard.els.status).lines.filter(Boolean).map((l) => { const line = node('p', 'venue-pop-line'); line.append(l); return line; }), icons, go, calendar.el);
 		page.tdcFree = true;
 		TDCCard.area = AREA;
 		TDCCard.open(v.name, page, null);
@@ -176,6 +180,16 @@ const TDCVenue = (() => {
 			else found = links(data, TDCCard.els.status);
 			TDC.cardResize(TDCCard.dlg, () => { icons.replaceChildren(...found); icons.hidden = !found.length; });
 		})().catch((e) => TDC.error(AREA, 'the club’s links could not be read.', e, TDCCard.els.status)), TDCCard.els.status);
+		TDC.busy(calendar.el, (async () => {
+			const { data, error } = await supabaseClient.rpc('tdc_venue_calendar', { p_venue_id: v.id });
+			if (!page.isConnected) return;
+			if (error) TDC.showSupabaseError(AREA, error, TDCCard.els.status);
+			else if (!data) TDC.error(AREA, 'the club’s dates could not be read.', v.id, TDCCard.els.status);
+			else {
+				for (const p of data.plans) data[p.state].push(...planned(p));
+				calendar.mark(data);
+			}
+		})().catch((e) => TDC.error(AREA, 'the club’s dates could not be read.', e, TDCCard.els.status)), TDCCard.els.status);
 	}
 	return { DAYS, CONTACTS, clockAt, openState, pin, pic, told, links, pop };
 })();

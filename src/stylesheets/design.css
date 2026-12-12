@@ -626,6 +626,9 @@ table .tdc-check { --rs: var(--card-title-caps); }
 	justify-content: center;
 	text-decoration: none;
 }
+/* A link drawn as a button has its words in the middle, as a button has by itself
+   (UV, 13 Dec: "text in button seems to be sitting high"); no stronger than .btn */
+:where(a).btn { display: inline-flex; align-items: center; justify-content: center; }
 .btn-row { gap: var(--space-3); margin-bottom: var(--space-5); }
 /* Every filled button set in, a press deeper (UV, 9 Dec: "All filled buttons,
    site-wide, should have inner shadows"): the hard inner shadow everything

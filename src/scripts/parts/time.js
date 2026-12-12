@@ -24,6 +24,8 @@
 //       → { el, value }      value: { first, last, weekday, every, skipped,
 //                                     nights: [day, …] }  (skipped ones left out)
 //   TDCTime.nightsOf(value)  the nights a range gives, skipped ones marked
+//   TDCTime.markCalendar()   a month to look at, a block round the days marked
+//       → { el, mark({ upcoming: [day, …], running: […], finished: […], other: […] }) }
 const TDCTime = (() => {
 	'use strict';
 
@@ -444,5 +446,42 @@ const TDCTime = (() => {
 		return { el: root, get value() { return value(); }, show(day) { shown = firstOf(dateOf(day)); draw(); } };
 	}
 
-	return { nightStrip, nightStates, hourBar, weekStrip, rangeCalendar, nightsOf, stepOf, timeOf, keyOf, dateOf, dayWords, DAYS, DAY_NAMES };
+	/* ---------- The marked calendar (UV, 13 Dec; ui-list 355) ----------
+	   The month calendar to look at, nothing on it to tap but its arrows: the
+	   number of a day with an event on it in a block, the score rows' square
+	   (parts.css, .mg-sq-box), by the state of the event: running yellow, finished green, upcoming a yellow outline, any other grey, in that
+	   order where a day has more than one (UV, 13 Dec). Always six weeks tall, so the
+	   arrows stay under the finger from one month to the next. */
+	const MARKS = [['running', 'is-live', 'an event running'], ['finished', 'is-in', 'an event finished'], ['upcoming', 'is-coming', 'an event to come'], ['other', 'is-off', 'an event']];   // the first that is on the day
+	function markCalendar() {
+		const root = node('div', 'mg-cal mg-cal-marked');
+		root.innerHTML = '<div class="mg-cal-head">' + arrow(-1, 'The month before') + '<div class="cal-month-name" aria-live="polite"></div>' + arrow(1, 'The month after') + '</div>' +
+			'<table class="cal"><thead><tr>' + DAYS.map((d) => '<th scope="col">' + d + '</th>').join('') + '</tr></thead><tbody></tbody></table>';
+		const monthName = root.querySelector('.cal-month-name'), body = root.querySelector('tbody'), now = new Date();
+		let shown = new Date(now.getFullYear(), now.getMonth(), 1), on = {};
+		function draw() {
+			const y = shown.getFullYear(), m = shown.getMonth(), today = keyOf(new Date()), cells = [], rows = [];
+			monthName.textContent = shown.toLocaleDateString([], { month: 'long', year: 'numeric' });
+			for (let i = weekdayOf(shown); i > 0; i--) cells.push(node('td'));
+			for (let d = 1, end = new Date(y, m + 1, 0).getDate(); d <= end; d++) {
+				const key = keyOf(new Date(y, m, d)), td = node('td', key === today ? 'cal-today' : ''), mark = MARKS.find(([k]) => on[k] && on[k].has(key));
+				td.dataset.day = key;
+				td.append(node('span', 'cal-num' + (mark ? ' mg-sq-box ' + mark[1] : ''), String(d)));
+				if (mark) td.append(node('span', 'visually-hidden', ', ' + mark[2]));
+				cells.push(td);
+			}
+			while (cells.length % 7) cells.push(node('td'));
+			for (let i = 0; i < cells.length; i += 7) { const tr = node('tr'); tr.append(...cells.slice(i, i + 7)); rows.push(tr); }
+			while (rows.length < 6) { const tr = node('tr'), td = node('td'); td.colSpan = 7; tr.append(td); rows.push(tr); }
+			body.replaceChildren(...rows);
+		}
+		root.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => {
+			shown = new Date(shown.getFullYear(), shown.getMonth() + Number(b.dataset.step), 1);
+			draw();
+		}));
+		draw();
+		return { el: root, mark(days) { on = Object.fromEntries(MARKS.map(([k]) => [k, new Set(days[k] || [])])); draw(); } };
+	}
+
+	return { nightStrip, nightStates, hourBar, weekStrip, rangeCalendar, markCalendar, nightsOf, stepOf, timeOf, keyOf, dateOf, dayWords, DAYS, DAY_NAMES };
 })();

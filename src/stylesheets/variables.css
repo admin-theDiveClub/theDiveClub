@@ -21,6 +21,7 @@
   /* Text. Cream is the brand's ink on dark, not a cold white. */
   --text-primary: #f4e8d2;
   --text-muted: #808080;
+  --on-muted: #202020;   /* words on a part filled with --text-muted (the marked calendar; UV, 13 Dec) */
 
   /* Borders. The pool-interior grey from the artwork. */
   --border-color: #404040;
@@ -252,6 +253,7 @@
 
   --text-primary: #20333b;
   --text-muted: #a3a3a3;
+  --on-muted: #20333b;
 
   --border-color: #c6bba9;
 

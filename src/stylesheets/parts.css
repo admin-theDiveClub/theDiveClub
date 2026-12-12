@@ -1841,6 +1841,16 @@
 .mg-range .mg-cal td.is-first { background: linear-gradient(to right, transparent 50%, color-mix(in srgb, var(--color-primary) 12%, transparent) 50%); }
 .mg-range .mg-cal td.is-last { background: linear-gradient(to left, transparent 50%, color-mix(in srgb, var(--color-primary) 12%, transparent) 50%); }
 .mg-cal-dot { position: absolute; left: 50%; bottom: 0.05rem; box-sizing: border-box; width: 0.3rem; height: 0.3rem; translate: -50% 0; border-radius: var(--radius-round); background: var(--color-primary); pointer-events: none; }
+/* The marked calendar (parts/time.js, markCalendar; UV, 13 Dec): its days are not
+   buttons; a day with an event on it has its number in a block, the score rows'
+   square (.mg-sq-box, above), coloured by the event's state */
+.mg-cal-marked { --sq: 1.75rem; --sq-line: 1.5px; margin: 0; }
+.mg-cal-marked .cal td { position: relative; }
+.mg-cal-marked .cal .cal-num { color: var(--text-muted); font-weight: 700; }
+.mg-cal-marked .cal .mg-sq-box { display: grid; place-items: center; margin: 0 auto; }
+.mg-cal-marked .cal .mg-sq-box:is(.is-live, .is-in) { color: var(--color-on-primary); }
+.mg-cal-marked .cal .mg-sq-box.is-off { color: var(--on-muted); }
+.mg-sq-box.is-coming { border-color: var(--color-warning); }
 .mg-cal .cal button.cal-day.is-skipped .mg-cal-num { text-decoration: line-through; }
 .mg-cal .cal button.cal-day.is-skipped .mg-cal-dot { background: none; border: 1px solid var(--text-muted); }
 .mg-range .mg-when-row { margin-bottom: var(--space-4); }

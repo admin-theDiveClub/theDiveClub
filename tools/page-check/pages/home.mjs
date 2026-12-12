@@ -132,7 +132,29 @@ export default {
 				const { data: full } = await supabaseClient.rpc('tdc_venue', { p_venue_id: v.id }), due = [['maps_url', 'Open in Maps'], ['phone', 'Call'], ['whatsapp', 'WhatsApp'], ['email', 'Email'], ['website_url', 'Website'], ['instagram_url', 'Instagram'], ['facebook_url', 'Facebook']].filter(([k]) => full[k] && (k !== 'whatsapp' || full[k][0] === '+')).map((x) => x[1]).join();
 				const icons = () => [...card.querySelectorAll('.venue-pop-icons a.lj-icon')].map((a) => a.title).join(); await until(() => icons()); await sleep(500);
 				if (!due || icons() !== due) return 'its icons are ' + icons() + ', not ' + due;
+				const words = document.createRange(); words.selectNodeContents(card.querySelector('a.btn')); const w = words.getBoundingClientRect(), g = card.querySelector('a.btn').getBoundingClientRect();
+				if (Math.abs((w.top + w.bottom) / 2 - (g.top + g.bottom) / 2) > 1) return 'the words on its button are not in the middle';
 				return card.querySelector('a.btn').getAttribute('href') === '/venues/?v=' + v.id ? null : 'its button goes to ' + card.querySelector('a.btn').href;`, { shot: true }),
+			...(i ? [] : [step('its calendar marks every day its events are played there, by state, month by month', `
+				$('dialog.mg-card[open] .cc-icon[aria-label=Close]').click(); await sleep(600);
+				const { data } = await supabaseClient.rpc('tdc_venues'), all = await Promise.all(data.map((v) => supabaseClient.rpc('tdc_venue_calendar', { p_venue_id: v.id }))), failed = all.find((r) => r.error); if (failed) return failed.error.message;
+				const size = (c) => ['upcoming', 'running', 'finished', 'other', 'plans'].reduce((sum, k) => sum + c[k].length, 0), n = all.reduce((best, r, k) => (size(r.data) > size(all[best].data) ? k : best), 0), want = all[n].data;
+				if (!size(want)) return 'no club has an event with a date (seed.mjs)';
+				for (const p of want.plans) want[p.state].push(...(p.last && p.weekday != null ? TDCTime.nightsOf(p).filter((x) => !x.skipped).map((x) => x.day) : [p.first]));
+				document.querySelectorAll('.home-clubs button.mg-small')[n].click();
+				const cal = await until(() => $('dialog.mg-card[open] .venue-pop > a.btn + .mg-cal')); if (!cal) return 'no calendar under its button'; await until(() => $('.venue-pop-icons a.lj-icon')); await sleep(700);
+				const back = cal.querySelector('[data-step="-1"]'), on = cal.querySelector('[data-step="1"]'), tall = cal.offsetHeight, seen = { running: new Set(), finished: new Set(), upcoming: new Set(), other: new Set() };
+				for (let k = 0; k < 12; k++) back.click();
+				for (let k = 0; k < 25; k++) {
+					for (const [s, c] of [['running', 'live'], ['finished', 'in'], ['upcoming', 'coming'], ['other', 'off']]) cal.querySelectorAll('.mg-sq-box.is-' + c).forEach((d) => seen[s].add(d.closest('td').dataset.day));
+					if (Math.abs(cal.offsetHeight - tall) > 1) return 'it is ' + cal.offsetHeight + 'px tall in ' + cal.querySelector('.cal-month-name').textContent + ', not ' + tall;
+					on.click();
+				}
+				for (let k = 0; k < 13; k++) back.click();
+				const had = new Set(); for (const s of Object.keys(seen)) { want[s] = want[s].filter((d) => !had.has(d)); want[s].forEach((d) => had.add(d)); }   // one dot a day, the first of these it has
+				for (const s of Object.keys(seen)) if ([...seen[s]].sort().join() !== [...new Set(want[s])].sort().join()) return s + ' is ' + [...seen[s]].sort().join() + ', not ' + want[s].join();
+				const sheet = $('dialog.mg-card[open]'); sheet.scrollTop = sheet.scrollHeight;
+				return sheet.scrollWidth > sheet.clientWidth ? 'the card scrolls sideways' : null;`, { shot: true })]),
 			step('closed, the table still there', `$('dialog.mg-card[open] .cc-icon[aria-label=Close]').click(); await sleep(600); return $('.mg-sport.is-full') && !$('dialog.mg-card[open]') ? null : 'the table went with it';`),
 			step('whom you follow', `
 				const list = $('.home-feed'); if (list.previousElementSibling.textContent !== 'Your Feed') return 'the feed has no heading'; await until(() => list.children.length);

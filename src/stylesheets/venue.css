@@ -139,3 +139,4 @@
 .cc .venue-pop-line { margin: 0; color: var(--text-muted); overflow-wrap: anywhere; }
 .venue-pop .venue-open.is-open { color: var(--color-primary); }
 .venue-pop > .btn { align-self: stretch; margin-top: var(--space-4); }
+.venue-pop > .mg-cal { align-self: stretch; margin-top: var(--space-4); }
