@@ -5,7 +5,9 @@
 // table the four event cards once it is full, none on the others; then the footer, and
 // nothing of the old page (the pool table, the star, the affiliate banner, the
 // pills on the cloth). The page scrolls and the bar hides and comes back with it.
-// Nothing scrolls sideways. It changes nothing in the database.
+// Nothing scrolls sideways. The table's lower half: the message to somebody following nobody,
+// a card for each player followed (two, followed for this and let go after). Otherwise it
+// changes nothing in the database.
 // Both also read where a sign-in may send somebody afterwards (TDC.safeNext,
 // ?next=; audit B3, 8 Dec): a page of this site, never another site, however
 // the address is dressed (a backslash, a tab, two slashes).
@@ -82,6 +84,9 @@ export default {
 			const a = dots(); await sleep(1500); const b = dots();
 			const still = a.filter((x, i) => x === b[i]).length;
 			return still ? still + ' icons did not move' : null;`),
+		...(visitor === 'signed-out' ? [] : [step('follows two players', `
+			const { data: me } = await supabaseClient.auth.getUser(); window.homeFollows = ${JSON.stringify(seed.players.slice(0, 4))}.filter((p) => p.user_id !== me.user.id).slice(0, 2);
+			for (const p of homeFollows) { const { error } = await supabaseClient.rpc('tdc_set_follow', { p_player_id: p.player_id, p_follow: true }); if (error) return error.message; }`)]),
 		...['cue_sports', 'snooker', 'padel', 'soccer', 'racing'].flatMap((key, i) => [
 			step(key + ': a tap fills the screen', `
 				const btn = document.querySelectorAll('#home-sports .mg-sport')[${i}];
@@ -106,12 +111,23 @@ export default {
 				if (clubs.map((c) => c.querySelector('.mg-small-name').textContent).join() !== data.map((v) => v.name).join()) return 'the clubs are ' + clubs.map((c) => c.textContent).join();
 				if (clubs.some((c, n) => !c.href.endsWith('/venues/?v=' + data[n].id))) return 'a club does not open its page';
 				if (list.previousElementSibling.textContent !== 'Clubs') return 'the clubs have no heading';
-				const foot = $('.home-half-foot'), half = foot.parentElement.getBoundingClientRect(), strip = foot.getBoundingClientRect();
-				if (foot.textContent !== 'Add your club' || Math.abs(strip.bottom - half.bottom) > 1.5 || Math.abs(strip.width - half.width) > 2.5) return 'the clubs\\' footer is not across the foot of their card';
+				if ([...box.querySelectorAll('.home-cards-head')].some((h) => !h.querySelector('svg'))) return 'a heading has no icon';
 				const wide = new Set(clubs.map((c) => [c.offsetLeft, c.offsetWidth].join())), spill = clubs.filter((c) => c.querySelector('.mg-small-words').offsetHeight > c.clientHeight);
 				if (wide.size !== 1 || list.scrollWidth > list.clientWidth || spill.length) return 'the clubs are not one column with their names in them: ' + [...wide].join(' ') + ', ' + spill.length;
 				const cut = [...box.querySelectorAll('.mg-rule')].filter((c) => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1);
 				return cut.length ? cut.length + ' cards are too narrow for their words' : null;`),
+			...(i ? [] : [step('whom you follow', `
+				const list = $('.home-feed'); await until(() => list.children.length);
+				const news = [...list.querySelectorAll('.home-news')];
+				if (${visitor === 'signed-out'}) return list.textContent === 'Click on the + icon to follow events or players and get updates here.' ? null : 'it says ' + list.textContent;
+				if (news.map((n) => n.querySelector('.home-news-name').textContent).sort().join() !== homeFollows.map((p) => p.display_name).join()) return 'the cards are ' + news.map((n) => n.textContent).join();
+				for (const n of news) {
+					const a = n.getBoundingClientRect(), b = n.querySelector('.home-news-foot').getBoundingClientRect();
+					if (a.height > 45 || a.right - b.right > 2 || a.height - b.height > 3) return 'a card is not one line with its footer down its right side: ' + a.height + ', ' + b.height;
+				}
+				const { data } = await supabaseClient.rpc('tdc_my_feed', { p_limit: 200 }), with_ = homeFollows.filter((p) => data.rows.some((m) => m.players.includes(p.display_name))).length;
+				for (const p of homeFollows) await supabaseClient.rpc('tdc_set_follow', { p_player_id: p.player_id, p_follow: false });
+				return news.filter((n) => /\\d–\\d/.test(n.textContent)).length === with_ ? null : 'not a score on each card with news';`)]),
 			{ name: key + ' full', shot: true },
 			...(i ? [] : [
 				{ name: 'turned on its side', window: [900, 420], wait: 700 },
@@ -119,7 +135,7 @@ export default {
 				step('turned: the clubs scroll in their card', `
 					const list = $('.home-clubs'); list.scrollTop = 999;
 					const last = list.lastElementChild.getBoundingClientRect(), at = list.getBoundingClientRect(), moved = list.scrollTop; list.scrollTop = 0;
-					return list.scrollHeight > list.clientHeight && !moved ? 'the list does not scroll' : last.bottom > at.bottom ? 'the last club cannot be reached' : null;`),
+					return list.scrollHeight > list.clientHeight && !moved ? 'the list does not scroll' : last.bottom > at.bottom + 1 ? 'the last club cannot be reached' : null;`),
 				{ name: 'pool full, turned', shot: true },
 				{ name: 'turned back', window: 'back', wait: 700 },
 				step('turned back: filled again', 'return filled($("#home-sports .mg-sport")) || cardsOff();')

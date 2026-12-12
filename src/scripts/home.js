@@ -22,8 +22,9 @@
 // lying down a column (UV, 12 Dec). What stands up and the balls (the icon's
 // lifted layer) are held over them meanwhile. They open nothing yet (UV: "You do not
 // need to wire them up yet"); the other sports' come later (CARDS). The upper of the two
-// large cards lists the affiliate clubs (UV, 12 Dec; drawClubs), each opening its page;
-// its footer button, Add your club (UV), opens nothing yet either. At the table's far end,
+// halves lists the affiliate clubs (UV, 12 Dec; drawClubs), each opening its page.
+// The lower lists whom you
+// follow, a card each with their latest news (UV, 12 Dec; readNews), opening nothing yet. At the table's far end,
 // past the cross, four more: Players, Tournaments, Leagues, Coaching and Officials (UV, 12 Dec).
 (() => {
 	'use strict';
@@ -108,20 +109,22 @@
 	];
 	const card = (c) => '<button type="button" class="mg-rule" data-card="' + c.key + '" aria-disabled="true" data-no-dots>' +
 		'<span class="mg-rule-picture" aria-hidden="true">' + c.picture + '</span><span class="mg-rule-name">' + c.words + '</span></button>';
+	// A heading, its icon before it (UV, 12 Dec), drawn to its edges as it stands beside words
+	const head = (icon, words) => '<h2 class="home-cards-head">' + TDCParts.ring(icon).replace('0 0 100 100', '26 26 48 48') + '<span>' + words + '</span></h2>';
 	// They open nothing yet, so a screen reader hears them as not available
 	function showCards(sport) {
 		if (!CARDS[sport]) return;
-		cards.innerHTML = '<h2 class="home-cards-head">New</h2>' + CARDS[sport].map(card).join('') +
-			'<div class="home-half"><h2 class="home-cards-head">Clubs</h2><div class="home-clubs" data-pull="off"></div>' +
-			'<button type="button" class="home-half-foot" aria-disabled="true" data-no-dots>Add your club</button></div>' +
-			'<div class="home-half"></div>' +   // a card in each half, the second empty so far
+		cards.innerHTML = head('plus', 'New') + CARDS[sport].map(card).join('') +
+			'<div class="home-half">' + head('pin', 'Clubs') + '<div class="home-list home-clubs" data-pull="off"></div></div>' +
+			'<div class="home-half"><div class="home-list home-feed" data-pull="off"></div></div>' +   // a card in each half of the table
 			'<div class="home-far">' + FAR.map(card).join('') + '</div>';
 		drawClubs();
+		drawNews();
 		over.append(TDCSportIcons.lift(full.svg));   // out of its button, or the cards could only lie over or under all of it
 		fitCards();
 		cards.classList.add('is-shown');
 	}
-	// Every affiliate club in the upper large card (UV, 12 Dec: "add cards for each affiliate
+	// Every affiliate club in the upper half (UV, 12 Dec: "add cards for each affiliate
 	// club. The cards will be Venue pic | Name"; "a single column, full width cards"): the
 	// small banner of the Affiliate Clubs page, its picture and name alone, filled (UV). Asked for as the table starts to grow, so they are there with the rest
 	let clubs = null;
@@ -133,6 +136,107 @@
 			box.replaceChildren(...all.map((v) => TDCParts.smallBanner({ href: '/venues/?v=' + encodeURIComponent(v.id), pic: TDC.venueMark(v), name: v.name })));
 		} catch (e) { TDC.showSupabaseError(AREA, e, statusEl); }
 	}
+	// Whom you follow in the lower half (UV, 12 Dec), a card each: their latest news, and
+	// at its foot, at the right, their picture and name. Players alone so far: an event cannot
+	// be followed yet. The news is the Players page's feed (tdc_my_feed): a match being played, or
+	// the last result. It names the players it is about and gives no ids, so two you follow
+	// under one name would show the same; and of the last 200 matches alone.
+	// Being played first, then the latest; after that the card whose match starts, or ends, moves
+	// to the top (UV: "Most recent update animates to top of the list"), a score changing
+	// where it is. Live as that feed is: the matches being played are listened to, and the
+	// whole is read again when the page is come back to, which is when a new match is found
+	const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
+	let news = null, people = [], channel = null, heard = null;
+	async function readNews() {
+		if (!(await TDC.getSession(AREA))) return [];
+		const [who, feed] = await Promise.all([supabaseClient.rpc('tdc_my_follows'), supabaseClient.rpc('tdc_my_feed', { p_limit: 200 })]);
+		if (who.error || feed.error) throw who.error || feed.error;
+		const rows = feed.data.rows, at = (p) => (p.match ? rows.indexOf(p.match) : rows.length);
+		return who.data.map((p) => ({ id: p.player_id, name: p.display_name, picture: p.avatar_path, match: rows.find((m) => m.players.includes(p.display_name)) }))
+			.sort((a, b) => at(a) - at(b));
+	}
+	const askNews = () => { news = readNews(); news.catch(() => {}); };   // a failure is told by drawNews
+	const told = (p) => (p.match ? p.match.id + p.match.finished : '');   // what moves a card: another match, or its end
+	// One line (UV): the score, theirs first, and against whom; a team's night, or a side that
+	// cannot be told, as it is written. One being played has no date (UV: no need to say Playing)
+	function newsCard(p) {
+		const box = el('div', 'home-news'), m = p.match, line = el('div', 'home-news-line'), foot = el('div', 'home-news-foot');
+		box.dataset.player = p.id;
+		if (m) {
+			const on = (side) => !m.team_match && (side === p.name || side.split(' & ').includes(p.name));
+			const away = on(m.away) && !on(m.home), known = away || on(m.home);
+			const score = el('span', '', (away ? [m.away_frames, m.home_frames] : [m.home_frames, m.away_frames]).join('–'));
+			score.dataset.live = p.id + m.id;
+			const when = m.finished ? new Date(m.played_at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' }) : '';
+			line.append(known ? '' : m.home + ' ', score, known ? ' v ' + (away ? m.home : m.away) : ' ' + m.away, el('span', 'home-news-sub', [when, m.competition].filter(Boolean).map((x) => ' · ' + x).join('')));
+		} else line.append(el('span', 'home-news-sub', 'Nothing new yet'));
+		line.title = line.textContent;   // cut short where there is no room
+		foot.append(TDCParts.face(p.picture, p.name), el('span', 'home-news-name', p.name));
+		box.append(line, foot);
+		return box;
+	}
+	const tops = (box) => new Map([...box.children].map((c) => [c.dataset.player, c.getBoundingClientRect().top]));
+	function putNews(box) {
+		if (!people.length) { box.replaceChildren(el('p', 'home-feed-none', 'Click on the + icon to follow events or players and get updates here.')); return; }
+		const were = tops(box), texts = TDC.liveSnapshot(box);
+		box.replaceChildren(...people.map(newsCard));
+		TDC.liveFade(box, texts);
+		if (!were.size || lessMotion()) return;
+		const now = tops(box);
+		let first = true;
+		for (const c of box.children) {
+			const from = were.get(c.dataset.player) - now.get(c.dataset.player);
+			// The one rising goes over those it passes
+			if (from) c.animate([{ transform: 'translateY(' + from + 'px)', zIndex: first ? 1 : 0 }, { transform: 'none', zIndex: first ? 1 : 0 }], { duration: 500, easing: 'ease' });
+			first = false;
+		}
+	}
+	async function drawNews() {
+		const box = cards.querySelector('.home-feed');
+		try {
+			const all = await TDC.busy(box, news, statusEl);
+			if (!box.isConnected) return;
+			people = all;
+			putNews(box);
+			listen();
+		} catch (e) { TDC.showSupabaseError(AREA, e, statusEl); }
+	}
+	// Read again: the cards stay in the order they are in, those with other news first
+	async function rereadNews() {
+		const box = cards.querySelector('.home-feed');
+		try {
+			const all = await readNews();
+			if (!box.isConnected || !cards.classList.contains('is-shown')) return;
+			const was = new Map(people.map((p, i) => [p.id, { i, told: told(p) }]));
+			const place = (p) => { const w = was.get(p.id); return w && w.told === told(p) ? w.i : -1; };
+			people = all.sort((a, b) => place(a) - place(b));
+			putNews(box);
+			listen();
+		} catch (e) { TDC.showSupabaseError(AREA, e, statusEl); }
+	}
+	function deaf() {
+		clearTimeout(heard);
+		if (channel) supabaseClient.removeChannel(channel);
+		channel = null;
+	}
+	function listen() {
+		deaf();
+		const ids = new Set(people.filter((p) => p.match && !p.match.finished).map((p) => p.match.id));
+		if (!ids.size || !cards.classList.contains('is-shown') || document.hidden) return;
+		channel = supabaseClient.channel('home-news')
+			// A long filter may pass its length limit (player.js, watchFeed)
+			.on('postgres_changes', Object.assign({ event: 'UPDATE', schema: 'public', table: 'tbl_matches' }, ids.size <= 20 ? { filter: 'id=in.(' + [...ids].join(',') + ')' } : {}), (change) => {
+				if (!ids.has(change.new.id)) return;
+				clearTimeout(heard);
+				heard = setTimeout(rereadNews, 400);
+			})
+			.subscribe((status) => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.error('[' + AREA + '] live news is not running (' + status + ').'); });
+	}
+	// The socket let go while the page is hidden, and the gap read on coming back
+	document.addEventListener('visibilitychange', () => {
+		if (document.hidden) deaf();
+		else if (cards.classList.contains('is-shown')) rereadNews();
+	});
 	// In the baulk (UV, 12 Dec), up to its line, the first of the table's marks, and as far
 	// from it as from each other (UV: "normal padding"): upright under it, lying down
 	// beside it. The rest is home.css's. The last mark is one of the cross's two lines, and
@@ -174,7 +278,7 @@
 		const off = column ? at.left - r.left : parseFloat(getComputedStyle(cards).bottom) - parseFloat(getComputedStyle(room).bottom);
 		place(cards.querySelector('.home-far'), column ? [cross[0] + gap, r.right - off] : [at.left, at.right], column ? [at.top, at.bottom] : [r.top + off, cross[1] - gap]);
 	}
-	const hideCards = () => cards.classList.remove('is-shown');
+	const hideCards = () => { cards.classList.remove('is-shown'); deaf(); };
 
 	const centre = (r) => [r.left + r.width / 2, r.top + r.height / 2];
 	const middle = () => centre(room.getBoundingClientRect());
@@ -228,7 +332,7 @@
 		full.rest = full.rest.filter((el) => !el.inert);   // the menus shut off the screen are already
 		full.rest.forEach((el) => { el.inert = true; });
 		full.fades = full.rest.map((el) => el.animate({ opacity: 0 }, { duration: ms, easing: 'ease', fill: 'both' }));
-		if (CARDS[svg.dataset.sport]) askClubs();
+		if (CARDS[svg.dataset.sport]) { askClubs(); askNews(); }
 		hold();
 		still(true);
 		btn.classList.add('is-full');
