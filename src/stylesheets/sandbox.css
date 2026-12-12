@@ -1184,8 +1184,8 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
    Flat shapes, no script: the ball a circle of the page's colour, a hard
    crescent of shade in it on the side away from the light, and its hard shadow,
    an oval lying from under it. Every colour is the theme's (UV: "use the site
-   theme"): --bg-base, the one shadow colour --nm-dark for both shadows, and the
-   grey line --text-muted, which parts them. The page's light (--nm-x / --nm-y) only moves
+   theme"): --bg-base, and the one shadow colour --nm-dark for both shadows. No
+   line round it (UV). The page's light (--nm-x / --nm-y) only moves
    them, by transform, each on a layer of its own, so a phone slides finished
    pictures and repaints nothing. The light moves in steps of a screen pixel,
    which these make several times bigger: the transition carries each step into
@@ -1220,16 +1220,6 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	position: relative;
 	overflow: hidden;
 	background: var(--bg-base);
-}
-/* The grey line a switch's knob has (design.css), over the shade: the ball is the
-   page's colour too, and its lit side would have no edge without it */
-.ball::before {
-	content: "";
-	position: absolute;
-	inset: 0;
-	z-index: 1;
-	border: 1px solid var(--text-muted);
-	border-radius: 50%;
 }
 /* A ring far wider than the ball, its hole a little wider: slid toward the light
    until the hole's edge meets the ball's exactly halfway round (a hole 1.12 of
