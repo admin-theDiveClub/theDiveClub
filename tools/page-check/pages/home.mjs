@@ -52,7 +52,8 @@ const cardsOff = () => {
 	if (up ? !near(a.top, cross[1], 8) || !near(line[1], b.bottom, 8) : !near(a.left, line[0], 8) || !near(cross[0], a.right, 8)) return 'the cards in the two halves are not between the cross and the line';
 	const far = [...document.querySelectorAll('.home-far .mg-rule')].map((c) => c.getBoundingClientRect());
 	if (far.length !== 4 || new Set(far.map((c) => Math.round(up ? c.top : c.left))).size !== 1) return 'the far cards are not four in a line';
-	if (up ? !near(cross[1], far[0].bottom, 8) || far[0].top < r.top + 10 || far[0].top > r.top + 20 : !near(far[0].left, cross[0], 8) || far[0].right > r.right - 10 || far[0].right < r.right - 20) return 'the far cards do not fill the space past the cross';
+	const farHead = $('.home-far > h2'), fh = farHead && farHead.getBoundingClientRect(); if (!fh || farHead.textContent !== 'Cue Sports' || fh.bottom > far[0].top || far[0].top - fh.bottom > 24 || farHead.scrollWidth > farHead.clientWidth || fh.height > h.height + 1) return 'Cue Sports is not over the far cards, on one line';
+	if (up ? !near(cross[1], far[0].bottom, 8) || fh.top < r.top + 10 || fh.top > r.top + 24 : !near(far[0].left, cross[0], 8) || far[0].right > r.right - 10 || far[0].right < r.right - 20) return 'the far cards do not fill the space past the cross';
 	if (r.height > r.width) {
 		if (new Set(at.map((c) => Math.round(c.top))).size !== 1) return 'the cards are not in a row';
 		return h.top < line[1] + 8 || h.top > line[1] + 20 || at[0].bottom > r.bottom - 10 || at[0].bottom < r.bottom - 20 ? 'New and the cards do not fill the baulk' : null;
@@ -126,12 +127,12 @@ export default {
 				if (!/Open now|Closed/.test(said)) return 'it does not say whether it is open';
 				const off = [...card.children].filter((c) => { const r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - mid) > 1.5 || getComputedStyle(c).textAlign !== 'center'; });
 				if (off.length) return off.length + ' parts are not centred';
-				return card.querySelector('a.btn').getAttribute('href') === '/venues/?v=' + v.id ? null : 'its button goes to ' + card.querySelector('a.btn').href;`, { shot: true }),
 				const pic = card.querySelector('.venue-pop-pic').getBoundingClientRect(), name = card.querySelector('.venue-pop-name'); if (name.textContent !== v.name || name.getBoundingClientRect().top < pic.bottom) return 'its name is not under its picture';
 				if (dlg.querySelector('.cc-head').offsetHeight > 2) return 'the card still has its title at the top';
 				const { data: full } = await supabaseClient.rpc('tdc_venue', { p_venue_id: v.id }), due = [['maps_url', 'Open in Maps'], ['phone', 'Call'], ['whatsapp', 'WhatsApp'], ['email', 'Email'], ['website_url', 'Website'], ['instagram_url', 'Instagram'], ['facebook_url', 'Facebook']].filter(([k]) => full[k] && (k !== 'whatsapp' || full[k][0] === '+')).map((x) => x[1]).join();
 				const icons = () => [...card.querySelectorAll('.venue-pop-icons a.lj-icon')].map((a) => a.title).join(); await until(() => icons()); await sleep(500);
 				if (!due || icons() !== due) return 'its icons are ' + icons() + ', not ' + due;
+				return card.querySelector('a.btn').getAttribute('href') === '/venues/?v=' + v.id ? null : 'its button goes to ' + card.querySelector('a.btn').href;`, { shot: true }),
 			step('closed, the table still there', `$('dialog.mg-card[open] .cc-icon[aria-label=Close]').click(); await sleep(600); return $('.mg-sport.is-full') && !$('dialog.mg-card[open]') ? null : 'the table went with it';`),
 			step('whom you follow', `
 				const list = $('.home-feed'); if (list.previousElementSibling.textContent !== 'Your Feed') return 'the feed has no heading'; await until(() => list.children.length);

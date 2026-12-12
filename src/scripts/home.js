@@ -110,14 +110,14 @@
 	const card = (c) => '<button type="button" class="mg-rule" data-card="' + c.key + '"' + (FAR.includes(c) ? ' aria-disabled="true"' : ' aria-haspopup="dialog"') + ' data-no-dots>' +
 		'<span class="mg-rule-picture" aria-hidden="true">' + c.picture + '</span><span class="mg-rule-name">' + c.words + '</span></button>';
 	// A heading, its icon before it (UV, 12 Dec), drawn to its edges as it stands beside words
-	const head = (icon, words) => '<h2 class="home-cards-head">' + TDCParts.ring(icon).replace('0 0 100 100', '26 26 48 48') + '<span>' + words + '</span></h2>';
+	const head = (picture, words) => '<h2 class="home-cards-head">' + picture.replace('0 0 100 100', '26 26 48 48') + '<span>' + words + '</span></h2>';
 	// Those at the far end open nothing yet, so a screen reader hears them as not available
 	function showCards(sport) {
 		if (!CARDS[sport]) return;
-		cards.innerHTML = head('plus', 'New') + CARDS[sport].map(card).join('') +
-			'<div class="home-half">' + head('pin', 'Clubs') + '<div class="home-list home-clubs" data-pull="off"></div></div>' +
-			'<div class="home-half">' + head('follow', 'Your Feed') + '<div class="home-list home-feed" data-pull="off"></div></div>' +   // a card in each half of the table
-			'<div class="home-far">' + FAR.map(card).join('') + '</div>';
+		cards.innerHTML = head(TDCParts.ring('plus'), 'New') + CARDS[sport].map(card).join('') +
+			'<div class="home-half">' + head(TDCParts.ring('pin'), 'Clubs') + '<div class="home-list home-clubs" data-pull="off"></div></div>' +
+			'<div class="home-half">' + head(TDCParts.ring('follow'), 'Your Feed') + '<div class="home-list home-feed" data-pull="off"></div></div>' +   // a card in each half of the table
+			'<div class="home-far">' + head(TDCFields.rack('8ball'), 'Cue Sports') + FAR.map(card).join('') + '</div>';
 		drawClubs();
 		drawNews();
 		over.append(TDCSportIcons.lift(full.svg));   // out of its button, or the cards could only lie over or under all of it
@@ -271,7 +271,7 @@
 		const y = column ? [at.top, at.bottom] : [cross[1] + gap, line[1] - gap];
 		[[y[0], half - gap / 2], [half + gap / 2, y[1]]].forEach((part, i) => place(cards.querySelectorAll('.home-half')[i], x, part));
 	}
-	// The far end's four (UV, 12 Dec), from the cross to the cushion, as far from that as the
+	// The far end's four, headed Cue Sports (UV, 12 Dec), from the cross to the cushion, as far from that as the
 	// baulk's are: upright a row across the top, lying down a column down the right. The cross's
 	// own arm runs between the middle two
 	function fitFar(cross, gap, column) {

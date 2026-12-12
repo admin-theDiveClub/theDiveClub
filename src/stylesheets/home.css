@@ -62,6 +62,7 @@
 }
 .home-cards-head > span { text-box: trim-both cap alphabetic; }
 .home-cards-head > .mg-ring { flex: none; width: 1.1em; height: 1.1em; margin: -0.3em 0; }   /* an icon before each (UV), taking no height of its own */
+.home-cards-head > .mg-rack { flex: none; width: 1.6em; margin: -0.55em 0; }   /* Cue Sports': the discipline's rack (UV, 12 Dec), larger so its balls show */
 /* A card is as tall as the table leaves it: its icon as tall as there is room, and none
    where it would be too small (UV) */
 .tdc-card .home-cards button.mg-rule { container-type: size; justify-content: center; gap: min(var(--space-2), 6cqh); padding: 0.125rem; }
@@ -76,13 +77,13 @@
 @container (max-height: 5rem) { .home-cards:not(.is-column) .mg-rule-picture { display: none; } }   /* two lines of words */
 @container (max-height: 4.5rem) { .home-cards.is-column .mg-rule-picture { display: none; } }
 .home-cards .mg-ring path { stroke-width: 1px; vector-effect: non-scaling-stroke; }   /* as the animation's lines */
-/* The four at the table's far end (UV, 12 Dec), past the cross: the same cards, a row or a
+/* The four at the table's far end, under their own heading (UV, 12 Dec), past the cross: the same cards, a row or a
    column as those in the baulk; home.js places them (fitFar). Filled (UV), as every filled
    button is (design.css, Buttons): the green, set in (the small shadow, clear of the words),
    words and icon in the colour that reads on it. Their words may wrap, and in a row each
    has room for as many lines, so the icons stay level */
-.home-far { position: absolute; display: grid; grid: minmax(0, 1fr) / repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
-.is-column .home-far { grid: repeat(4, minmax(0, 1fr)) / minmax(0, 1fr); }
+.home-far { position: absolute; display: grid; grid: auto minmax(0, 1fr) / repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.is-column .home-far { grid: auto repeat(4, minmax(0, 1fr)) / minmax(0, 1fr); }
 .home-cards .home-far .mg-rule-name { white-space: normal; overflow-wrap: normal; hyphens: none; -webkit-hyphens: none; text-wrap: balance; }
 .home-cards:not(.is-column) .home-far .mg-rule-name { font-size: min(0.9rem, 16cqi); }   /* Tournaments and Coaching and fit */
 @container (max-width: 10rem) { .home-cards:not(.is-column) .home-far .mg-rule-name { min-height: 2.5em; } }
