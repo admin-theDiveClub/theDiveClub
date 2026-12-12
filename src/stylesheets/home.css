@@ -14,3 +14,39 @@
    page (pull-refresh.js), starts on it */
 .mg-sport.is-full .mg-frame { position: fixed; z-index: 1; touch-action: none; }
 .tdc-card button.mg-sport.is-full:focus-visible { outline: none; }
+
+/* The cards on its cloth once it fills the screen (UV, 12 Dec; home.js, CARDS): the
+   competition page's tiles (parts.css, .mg-rule), in the middle, between the two
+   layers of the drawing: over the ground, its markings and the shadows, under what
+   stands up and the balls (.home-over; UV: "on the cloth", under the animation). Four
+   in a row where the row is clear of the table's line and cross, else two by two.
+   They fade in and out; a tap between them reaches the animation. At once under less
+   motion. */
+.home-cards {
+	position: fixed;
+	z-index: 2;   /* over the animation, 1 */
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--space-3);
+	width: 36rem;
+	pointer-events: none;
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity 0.4s ease, visibility 0.4s;
+}
+.home-cards.is-shown { opacity: 1; visibility: visible; }
+.home-cards.is-shown .mg-rule { pointer-events: auto; touch-action: none; }   /* no scroll nor pull to reload starts on one, as on the animation */
+.home-over { position: fixed; z-index: 3; pointer-events: none; }
+@media (max-width: 45rem), (orientation: landscape) and (max-width: 72rem) {
+	.home-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(18rem, 100% - 7rem); }   /* clear of the cushions */
+}
+.home-cards .mg-rule-pair .mg-ring { width: 2.5rem; height: 2.5rem; }
+.home-cards .mg-rule-picture > .mg-ring { width: 4rem; height: 4rem; }
+.home-cards .mg-ring path { stroke-width: 1.5px; vector-effect: non-scaling-stroke; }   /* as the animation's lines */
+[data-motion="reduce"] .home-cards { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+	:root:not([data-motion="full"]) .home-cards { transition: none; }
+}

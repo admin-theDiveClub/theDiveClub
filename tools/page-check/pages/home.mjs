@@ -1,7 +1,8 @@
 // The home page (started again 12 Dec), on the local copy, signed out and as a
 // player alike: the moving sport icons of /sandbox/manage/, all lying down at one
 // height and one length, moving; a tap on one fills the screen with it (stood upright where the screen is
-// taller than wide) and another, or Escape, puts it back; then the footer, and
+// taller than wide) and another, or Escape, puts it back; on the pool
+// table the four event cards once it is full, none on the others; then the footer, and
 // nothing of the old page (the pool table, the star, the affiliate banner, the
 // pills on the cloth). The page scrolls and the bar hides and comes back with it.
 // Nothing scrolls sideways. It changes nothing in the database.
@@ -17,7 +18,7 @@ const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now()
 const filled = (btn) => {
 	const r = document.querySelector('#home-room').getBoundingClientRect();
 	let l = 1e9, t = 1e9, rt = -1e9, b = -1e9;
-	btn.querySelectorAll('.si-edge, .si-cage').forEach((p) => { const q = p.getBoundingClientRect(); l = Math.min(l, q.left); t = Math.min(t, q.top); rt = Math.max(rt, q.right); b = Math.max(b, q.bottom); });
+	[btn, $('#home-over')].flatMap((e) => [...e.querySelectorAll('.si-edge, .si-cage')]).forEach((p) => { const q = p.getBoundingClientRect(); l = Math.min(l, q.left); t = Math.min(t, q.top); rt = Math.max(rt, q.right); b = Math.max(b, q.bottom); });
 	const off = [l - r.left, t - r.top, r.right - rt, r.bottom - b].map(Math.round);
 	if (off.some((x) => Math.abs(x) > 3)) return 'it is off the edges by ' + off.join(', ');
 	if (r.width < innerWidth - 30 || r.height < innerHeight - 30) return 'the room is ' + r.width + 'x' + r.height;
@@ -70,6 +71,16 @@ export default {
 				const now = thin(btn);
 				if (${i} < 2 && Math.abs(now - 2 * TDCSportIcons.ball) > 0.5) return 'a pocket is ' + now + 'px, its balls ' + TDCSportIcons.ball;
 				return now === was ? null : 'its pockets or its track were ' + was + 'px and are ' + now;`),
+			step(key + ': its event cards', `
+				const box = $('#home-cards'); await sleep(500);
+				if (${i}) return getComputedStyle(box).visibility === 'hidden' ? null : 'it shows the pool table\\'s cards';
+				const words = [...box.querySelectorAll('.mg-rule-name')].map((n) => n.textContent).join();
+				if (words !== '1 vs 1,Team vs Team,Tournaments,Leagues') return 'the cards are ' + words;
+				if (getComputedStyle(box).opacity !== '1') return 'the cards did not fade in';
+				const z = (el) => Number(getComputedStyle(el).zIndex);
+				if (!$('#home-over .si-top') || z($('#home-over')) <= z(box)) return 'the balls are not over the cards';
+				const cut = [...box.querySelectorAll('.mg-rule')].filter((c) => c.scrollWidth > c.clientWidth + 1);
+				return cut.length ? cut.length + ' cards are too narrow for their words' : null;`),
 			{ name: key + ' full', shot: true },
 			...(i ? [] : [
 				{ name: 'turned on its side', window: [900, 420], wait: 700 },
@@ -83,6 +94,8 @@ export default {
 				if (${i % 2}) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); else btn.click();
 				await sleep(1100);
 				if (btn.classList.contains('is-full') || btn.getAttribute('aria-expanded') !== 'false') return 'it is still open';
+				if (getComputedStyle($('#home-cards')).visibility !== 'hidden') return 'the cards are still there';
+				if ($('#home-over').children.length || !btn.querySelector('.si-top')) return 'its balls are not back in its button';
 				const at = [...document.querySelectorAll('#home-sports .mg-sport')].map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }).join(' ');
 				if (at !== homeWas.at || scrollY !== homeWas.y) return 'the row was ' + homeWas.at + ' and is ' + at + ', scrolled ' + homeWas.y + ', ' + scrollY;
 				const size = [...document.querySelectorAll('#home-sports .sport-icon')].map((s) => { const b = s.getBoundingClientRect(); return Math.round(b.width) + 'x' + Math.round(b.height); });

@@ -14,6 +14,13 @@
 // ball size", "go with 2x ball size"): a ball is always the same size, so a pocket is too. Everything else on the page
 // fades away, and nothing scrolls. Another tap, or Escape, puts it back the same
 // way. Its lines and dots stay the thickness they are. At once under less motion.
+//
+// Once the pool table fills the screen, a card for each kind of event fades in on its
+// cloth (UV, 12 Dec: "cards for each type of scorecard and event that we have"; "the
+// cards should be 'on the cloth', under the animation"), drawn as the competition
+// page's four tiles (parts.css, .mg-rule). What stands up and the balls (the icon's
+// lifted layer) are held over them meanwhile. They open nothing yet (UV: "You do not
+// need to wire them up yet"); the other sports' come later (CARDS).
 (() => {
 	'use strict';
 	const AREA = 'Home';
@@ -24,6 +31,8 @@
 	const step = document.getElementById('home-step');
 	const list = document.getElementById('home-sports');
 	const room = document.getElementById('home-room');
+	const cards = document.getElementById('home-cards');
+	const over = document.getElementById('home-over');   // what lies over the cards
 	const portrait = matchMedia('(orientation: portrait) and (max-width: 36rem)');
 
 	const lessMotion = () => (typeof TDCPrefs !== 'undefined' ? TDCPrefs.lessMotion : matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -66,6 +75,30 @@
 
 	// ─── One, filling the screen ───
 
+	// Each sport's cards, by its icon's key: { key, words, picture }. The bracket and the
+	// shield are what tournaments and leagues wear on the Matches page
+	const versus = (who) => '<span class="mg-rule-pair">' + who + '<span class="mg-rule-bar"></span>' + who + '</span>';
+	const TEAM = '<svg class="mg-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +   // the site's person, one behind each shoulder
+		TDCRing.ICONS.user.strokes.concat('M24 37A7 7 0 1 1 24 51A7 7 0 1 1 24 37M76 37A7 7 0 1 1 76 51A7 7 0 1 1 76 37', 'M8 70C8 61 14 57 24 57M92 70C92 61 86 57 76 57')
+			.map((d) => '<path d="' + d + '"/>').join('') + '</svg>';
+	const CARDS = {
+		cue_sports: [
+			{ key: 'singles', words: '1 vs 1', picture: versus(TDCParts.ring('user')) },
+			{ key: 'teams', words: 'Team vs Team', picture: versus(TEAM) },
+			{ key: 'tournaments', words: 'Tournaments', picture: TDCParts.ring('bracket') },
+			{ key: 'leagues', words: 'Leagues', picture: TDCParts.ring('shield') }
+		]
+	};
+	// They open nothing yet, so a screen reader hears them as not available
+	function showCards(sport) {
+		if (!CARDS[sport]) return;
+		cards.innerHTML = CARDS[sport].map((c) => '<button type="button" class="mg-rule" data-card="' + c.key + '" aria-disabled="true" data-no-dots>' +
+			'<span class="mg-rule-picture" aria-hidden="true">' + c.picture + '</span><span class="mg-rule-name">' + c.words + '</span></button>').join('');
+		over.append(TDCSportIcons.lift(full.svg));   // out of its button, or the cards could only lie over or under all of it
+		cards.classList.add('is-shown');
+	}
+	const hideCards = () => cards.classList.remove('is-shown');
+
 	const centre = (r) => [r.left + r.width / 2, r.top + r.height / 2];
 	const middle = () => centre(room.getBoundingClientRect());
 	// The button keeps its icon's size while its drawing is away
@@ -76,7 +109,7 @@
 	// The drawing as given, its middle at the point given
 	function show(box, at) {
 		TDCSportIcons.shape(full.svg, box);
-		Object.assign(full.frame.style, { left: at[0] - box.width / 2 + 'px', top: at[1] - box.height / 2 + 'px' });
+		for (const el of [full.frame, over]) Object.assign(el.style, { left: at[0] - box.width / 2 + 'px', top: at[1] - box.height / 2 + 'px' });
 	}
 	// The box that fills the room: the drawing's lines at its edges (the margin
 	// round every drawing hangs over), as large as fits, then stretched the rest
@@ -100,7 +133,7 @@
 	function rest(btn) {
 		const all = [];
 		for (let el = btn; el !== document.body; el = el.parentElement) {
-			all.push(...[...el.parentElement.children].filter((o) => o !== el && o !== room && !o.matches('script, template, style, dialog, .tdc-loader, .status')));
+			all.push(...[...el.parentElement.children].filter((o) => o !== el && o !== room && o !== cards && o !== over && !o.matches('script, template, style, dialog, .tdc-loader, .status')));
 		}
 		return all;
 	}
@@ -128,8 +161,10 @@
 			await move(icon, end, from, to);
 		}
 		show(end, to);
+		showCards(svg.dataset.sport);
 	}
 	async function close() {
+		hideCards();
 		const { btn, svg, fades } = full, icon = iconOf.get(svg), home = centre(btn.getBoundingClientRect()), from = middle();
 		if (!lessMotion()) {
 			const now = filled(svg);
@@ -142,6 +177,8 @@
 	// The page as it was
 	function end() {
 		const { btn, frame, rest: others, fades } = full;
+		hideCards();
+		frame.append(...over.children);   // the lifted layer back in its button
 		fades.forEach((a) => a.cancel());
 		others.forEach((el) => { el.inert = false; });
 		still(false);
