@@ -18,7 +18,8 @@
 // Once the pool table fills the screen, a card for each kind of event fades in on its
 // cloth (UV, 12 Dec: "cards for each type of scorecard and event that we have"; "the
 // cards should be 'on the cloth', under the animation"), drawn as the competition
-// page's four tiles (parts.css, .mg-rule). What stands up and the balls (the icon's
+// page's four tiles (parts.css, .mg-rule), in a row from the table's top down to the
+// cross in its markings, or on a table lying down a column in its baulk (UV, 12 Dec). What stands up and the balls (the icon's
 // lifted layer) are held over them meanwhile. They open nothing yet (UV: "You do not
 // need to wire them up yet"); the other sports' come later (CARDS).
 (() => {
@@ -70,12 +71,17 @@
 			const box = { turn: 90, full: table, px: table ? tablePx(m) : m.px, pad: m.pad, width: m.px, height };
 			iconOf.set(svg, Object.assign(box, TDCSportIcons.shape(svg, box)));
 		});
-		if (full) { hold(); show(filled(full.svg), middle()); }
+		if (full) {
+			hold();
+			show(filled(full.svg), middle());
+			if (CARDS[full.svg.dataset.sport]) fitCards();
+		}
 	}
 
 	// ─── One, filling the screen ───
 
-	// Each sport's cards, by its icon's key: { key, words, picture }. The bracket and the
+	// Each sport's cards, by its icon's key: { key, words, picture }, a
+	// <br> where the words break in a narrow card (home.css). The bracket and the
 	// shield are what tournaments and leagues wear on the Matches page
 	const versus = (who) => '<span class="mg-rule-pair">' + who + '<span class="mg-rule-bar"></span>' + who + '</span>';
 	const TEAM = '<svg class="mg-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +   // the site's person, one behind each shoulder
@@ -83,10 +89,10 @@
 			.map((d) => '<path d="' + d + '"/>').join('') + '</svg>';
 	const CARDS = {
 		cue_sports: [
-			{ key: 'singles', words: '1 vs 1', picture: versus(TDCParts.ring('user')) },
-			{ key: 'teams', words: 'Team vs Team', picture: versus(TEAM) },
-			{ key: 'tournaments', words: 'Tournaments', picture: TDCParts.ring('bracket') },
-			{ key: 'leagues', words: 'Leagues', picture: TDCParts.ring('shield') }
+			{ key: 'singles', words: 'New 1 : 1 <br>Match', picture: versus(TDCParts.ring('user')) },
+			{ key: 'teams', words: 'New Team <br>Match', picture: versus(TEAM) },
+			{ key: 'tournaments', words: 'Run a <br>Tournament', picture: TDCParts.ring('bracket') },
+			{ key: 'leagues', words: 'Run a <br>League', picture: TDCParts.ring('shield') }
 		]
 	};
 	// They open nothing yet, so a screen reader hears them as not available
@@ -95,7 +101,21 @@
 		cards.innerHTML = CARDS[sport].map((c) => '<button type="button" class="mg-rule" data-card="' + c.key + '" aria-disabled="true" data-no-dots>' +
 			'<span class="mg-rule-picture" aria-hidden="true">' + c.picture + '</span><span class="mg-rule-name">' + c.words + '</span></button>').join('');
 		over.append(TDCSportIcons.lift(full.svg));   // out of its button, or the cards could only lie over or under all of it
+		fitCards();
 		cards.classList.add('is-shown');
+	}
+	// Upright, they end on the cross's horizontal line (UV, 12 Dec): the last of the
+	// table's marks is one of its two, and both have their middle there. Lying down, they
+	// are a column in the baulk (UV), as far from its line, the first of the marks, as
+	// from each other. The rest of their place is home.css's
+	function fitCards() {
+		const marks = [...full.svg.querySelectorAll('.si-mark:not(.si-hole)')].map((m) => centre(m.getBoundingClientRect()));
+		const r = room.getBoundingClientRect(), column = r.width >= r.height;   // as filled turns it
+		cards.classList.toggle('is-column', column);
+		cards.style.width = cards.style.height = '';
+		const at = cards.getBoundingClientRect();
+		if (column) cards.style.width = marks[0][0] - parseFloat(getComputedStyle(cards).rowGap) - at.left + 'px';
+		else cards.style.height = marks.pop()[1] + 0.5 - at.top + 'px';   // 0.5: the line's lower edge
 	}
 	const hideCards = () => cards.classList.remove('is-shown');
 

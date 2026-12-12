@@ -37,6 +37,19 @@ const thin = (btn) => {
 	const b = start.getBoundingClientRect();
 	return Math.round(Math.max(b.width, b.height));
 };
+// The event cards: upright, a row from the top to the cross's line; lying down, a column in the baulk
+const cardsOff = () => {
+	const at = [...document.querySelectorAll('#home-cards .mg-rule')].map((c) => c.getBoundingClientRect()), r = document.querySelector('#home-room').getBoundingClientRect();
+	const marks = [...document.querySelectorAll('.mg-sport.is-full .si-mark:not(.si-hole)')].map((m) => { const b = m.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+	if (at[0].top - r.top > 40) return 'the cards are not at the top';
+	if (r.height > r.width) {
+		if (new Set(at.map((c) => Math.round(c.top))).size !== 1) return 'the cards are not in a row';
+		return Math.abs(at[0].bottom - marks.pop()[1]) > 1.5 ? 'the cards do not end on the cross' : null;
+	}
+	if (new Set(at.map((c) => Math.round(c.left))).size !== 1) return 'the cards are not in a column';
+	if (at[0].right > marks[0][0] || at[0].right < marks[0][0] - 12) return 'the cards do not fill the baulk';
+	return at[3].bottom > r.bottom - 10 ? 'the cards run over the cushion' : null;
+};
 const shown = (el) => !!el && !el.hidden && el.getBoundingClientRect().width > 0;
 `;
 const step = (name, body, extra) => Object.assign({ name, eval: '(async () => { ' + H + body + ' })()' }, extra || {});
@@ -75,21 +88,20 @@ export default {
 				const box = $('#home-cards'); await sleep(500);
 				if (${i}) return getComputedStyle(box).visibility === 'hidden' ? null : 'it shows the pool table\\'s cards';
 				const words = [...box.querySelectorAll('.mg-rule-name')].map((n) => n.textContent).join();
-				if (words !== '1 vs 1,Team vs Team,Tournaments,Leagues') return 'the cards are ' + words;
+				if (words !== 'New 1 : 1 Match,New Team Match,Run a Tournament,Run a League') return 'the cards are ' + words;
 				if (getComputedStyle(box).opacity !== '1') return 'the cards did not fade in';
 				const z = (el) => Number(getComputedStyle(el).zIndex);
 				if (!$('#home-over .si-top') || z($('#home-over')) <= z(box)) return 'the balls are not over the cards';
-				const at = [...box.querySelectorAll('.mg-rule')].map((c) => c.getBoundingClientRect()), room = $('#home-room').getBoundingClientRect();
-				if (new Set(at.map((r) => Math.round(r.top))).size !== 1 || at[0].top - room.top > 40) return 'the cards are not in a row along the top';
-				const cut = [...box.querySelectorAll('.mg-rule')].filter((c) => c.scrollWidth > c.clientWidth + 1);
+				const off = cardsOff(); if (off) return off;
+				const cut = [...box.querySelectorAll('.mg-rule')].filter((c) => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1);
 				return cut.length ? cut.length + ' cards are too narrow for their words' : null;`),
 			{ name: key + ' full', shot: true },
 			...(i ? [] : [
 				{ name: 'turned on its side', window: [900, 420], wait: 700 },
-				step('turned: it fills that too', 'return filled($("#home-sports .mg-sport"));'),
+				step('turned: it fills that too', 'return filled($("#home-sports .mg-sport")) || cardsOff();'),
 				{ name: 'pool full, turned', shot: true },
 				{ name: 'turned back', window: 'back', wait: 700 },
-				step('turned back: filled again', 'return filled($("#home-sports .mg-sport"));')
+				step('turned back: filled again', 'return filled($("#home-sports .mg-sport")) || cardsOff();')
 			]),
 			step(key + ': ' + (i % 2 ? 'Escape' : 'another tap') + ' puts it back where it was', `
 				const btn = document.querySelectorAll('#home-sports .mg-sport')[${i}];

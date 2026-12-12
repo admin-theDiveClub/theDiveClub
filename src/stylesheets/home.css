@@ -16,45 +16,58 @@
 .tdc-card button.mg-sport.is-full:focus-visible { outline: none; }
 
 /* The cards on its cloth once it fills the screen (UV, 12 Dec; home.js, CARDS): the
-   competition page's tiles (parts.css, .mg-rule), in a row along the top of the table
-   (UV: "top align the four cards on the table and let them sit in a row"), between the two
-   layers of the drawing: over the ground, its markings and the shadows, under what
-   stands up and the balls (.home-over; UV: "on the cloth", under the animation). The
-   row stops short of the cushions on a tall screen and of the table's line on a wide
-   one; where that makes the cards narrow, their words and icons shrink to fit.
-   They fade in and out; a tap between them reaches the animation. At once under less
-   motion. */
+   competition page's tiles (parts.css, .mg-rule), between the two layers of the
+   drawing: over the ground, its markings and the shadows, under what stands up and the
+   balls (.home-over; UV: "on the cloth", under the animation). On a table standing up,
+   a row along its top, down to the cross in its markings; on one lying down
+   (.is-column), a column in its baulk (UV). home.js gives the row its height and the
+   column its width (fitCards). Where the cards are small, their words and icons shrink
+   to fit. They fade in and out; a tap between them reaches the animation. At once
+   under less motion. */
 .home-cards {
 	position: fixed;
 	z-index: 2;   /* over the animation, 1 */
-	top: calc(max(var(--space-3), env(safe-area-inset-top, 0px)) + 1.25rem);   /* the room's top (.home-room), then under the cushion and its pocket */
+	top: calc(max(var(--space-3), env(safe-area-inset-top, 0px)) + 0.875rem);   /* the room's edge (.home-room), then clear of the cushion */
 	left: 50%;
 	transform: translateX(-50%);
 	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-template: minmax(0, 1fr) / repeat(4, minmax(0, 1fr));
 	gap: var(--space-3);
-	width: min(36rem, 56%);
+	width: min(36rem, 100% - 4rem);
 	pointer-events: none;
 	opacity: 0;
 	visibility: hidden;
 	transition: opacity 0.4s ease, visibility 0.4s;
 }
+.home-cards.is-column {
+	top: calc(max(var(--space-3), env(safe-area-inset-top, 0px)) + 1.25rem);   /* further in: a middle pocket stands out past the cushion */
+	bottom: calc(max(var(--space-3), env(safe-area-inset-bottom, 0px)) + 1.25rem);
+	left: calc(max(var(--space-3), env(safe-area-inset-left, 0px)) + 0.875rem);
+	transform: none;
+	grid-template: repeat(4, minmax(0, 1fr)) / minmax(0, 1fr);
+	gap: var(--space-2);
+}
 .home-cards.is-shown { opacity: 1; visibility: visible; }
 .home-cards.is-shown .mg-rule { pointer-events: auto; touch-action: none; }   /* no scroll nor pull to reload starts on one, as on the animation */
 .home-over { position: fixed; z-index: 3; pointer-events: none; }
-@media (orientation: portrait) {
-	.home-cards { top: calc(max(var(--space-3), env(safe-area-inset-top, 0px)) + 0.875rem); width: min(36rem, 100% - 4rem); }
-}
-.tdc-card .home-cards button.mg-rule { container-type: inline-size; padding-left: 0.125rem; padding-right: 0.125rem; }
-.home-cards .mg-rule-name { font-size: min(0.9rem, 16cqi); }   /* Tournaments on one line */
+.tdc-card .home-cards button.mg-rule { container-type: inline-size; justify-content: center; padding: var(--space-2) 0.125rem; }
+.home-cards .mg-rule-name { font-size: min(0.9rem, 17cqi); white-space: nowrap; }   /* Tournament fits */
+.home-cards .mg-rule-name br { display: none; }
+@container (max-width: 8rem) { .home-cards:not(.is-column) .mg-rule-name br { display: inline; } }   /* all four on two lines, so they stay level */
 .home-cards .mg-rule-pair .mg-ring { width: min(2.5rem, 50cqi - 0.4rem); height: auto; }   /* two, and the line between */
-/* A phone held upright: less air in each, so the row ends above the table's cross */
-@media (orientation: portrait) and (max-width: 36rem) {
+@media (max-width: 36rem) {
 	.home-cards { gap: var(--space-2); }
-	.tdc-card .home-cards button.mg-rule { padding-top: var(--space-2); padding-bottom: var(--space-2); }
-	.home-cards .mg-rule-picture { height: 2.75rem; }
+	.home-cards .mg-rule-picture { height: 2.75rem; }   /* less air in each, for a short screen */
 }
-.home-cards .mg-rule-picture > .mg-ring { width: 4rem; height: 4rem; }
+/* A column fills the table's height, so a card is as low as the screen is: its words on
+   one line, its icon as tall as there is room, and none where it would be too small (UV) */
+.tdc-card .home-cards.is-column button.mg-rule { container-type: size; gap: min(var(--space-2), 6cqh); padding: 0.125rem; }
+.home-cards.is-column .mg-rule-name { font-size: min(0.9rem, 11.5cqi); }   /* Run a Tournament fits */
+.home-cards.is-column .mg-rule-picture { height: min(4rem, 45cqh); container-type: normal; }
+@container (max-height: 4.5rem) { .home-cards.is-column .mg-rule-picture { display: none; } }
+.home-cards.is-column .mg-rule-bar { height: min(2rem, 40cqh); }
+.home-cards .mg-rule-picture > .mg-ring { flex: none; width: 4rem; height: 4rem; }
+.home-cards.is-column .mg-rule-picture > .mg-ring { width: min(4rem, 90cqh); height: min(4rem, 90cqh); }
 .home-cards .mg-ring path { stroke-width: 1px; vector-effect: non-scaling-stroke; }   /* as the animation's lines */
 [data-motion="reduce"] .home-cards { transition: none; }
 @media (prefers-reduced-motion: reduce) {
