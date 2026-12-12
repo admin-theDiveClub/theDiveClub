@@ -1200,7 +1200,8 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 ## 2026-12-12 — The world map: our players' countries in green, our clubs in yellow
 
 *Decided by UV:* a world map in a section of its own under the home page's animations, flat and grey, no shadow, its outline not simplified. **The rule:** the country of every nationality a player has on the site is green; every affiliate club is a yellow dot at its approximate position. Nationality is an option on the profile. The standard country list, the United Kingdom one country, "for now".
-*Changed by UV the same day:* the site does not hold a drawing for every country; they should be fetched from online when needed; "maybe just keep South Africa for now". So only South Africa turns green, and nothing is fetched yet (Claude's reading of "for now", told to UV); the source to fetch from is in `foundations.md`.
+*Changed by UV the same day:* the site does not hold a drawing for every country. South Africa's is held; any other country is fetched from online when a player has given it.
+*Claude's, told to UV:* one file of every country's borders from jsDelivr (205 KB, kept a year), not a small file a country: the small ones are drawn from coarser or other borders and would not meet our coast, and the detailed ones are up to 404 KB for Canada alone. It is the site's one dependence on somebody else's server for a picture; the privacy policy names it.
 *Tried first, not kept (UV):* the land in green with shadows set in, then cast on the page; simpler outlines.
 *Following from the rule, told to UV before the go:* no country is green until a player gives it, South Africa included; walk-ins do not count until they have an account; the four Johannesburg clubs look like one dot.
 *Claude's, in the plan UV gave the go to:* one nationality a player; the public map never says who or how many; the privacy policy says both.

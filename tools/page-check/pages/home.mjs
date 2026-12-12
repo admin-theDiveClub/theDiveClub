@@ -44,6 +44,7 @@ export default {
 		step('the world map, under the icons, its countries green and its clubs yellow', `
 			const map = $('#home-map'), land = map && map.querySelector('use');
 			if (!map || !await until(() => land.getBBox().width > 1900)) return 'no map';
+			map.scrollIntoView({ block: 'center' });   // the borders are asked for as the map nears the screen
 			const b = map.getBoundingClientRect(), icons = $('#home-sports').getBoundingClientRect();
 			if (b.top < icons.bottom) return 'the map is not under the icons';
 			if (Math.abs(b.width / b.height - 2) > 0.05) return 'the map is ' + Math.round(b.width) + 'x' + Math.round(b.height);
@@ -53,10 +54,9 @@ export default {
 			if (is !== want) return 'the land is ' + is + ', not ' + want;
 			const { data, error } = await supabaseClient.rpc('tdc_world_map');
 			if (error) return error.message;
-			const drawn = await until(() => { const d = [...map.querySelectorAll('.home-map-here path')]; return d.length && d; });
-			if (!drawn) return 'no country is drawn, of ' + data.countries.join(' ');
-			// South Africa's is the only drawing held (world-map.js, HELD)
-			if (drawn.map((d) => d.dataset.country).join() !== 'ZA') return 'the countries drawn are ' + drawn.map((d) => d.dataset.country).join();
+			const drawn = await until(() => { const d = [...map.querySelectorAll('.home-map-here path')]; return d.length === data.countries.length && d; });
+			// South Africa's drawing is held, the rest fetched from online (world-map.js, ATLAS)
+			if (!drawn || drawn.map((d) => d.dataset.country).sort().join() !== data.countries.join()) return 'drawn: ' + [...map.querySelectorAll('.home-map-here path')].map((d) => d.dataset.country).join() + ', of ' + data.countries.join();
 			const colour = (v) => { const i = document.createElement('i'); i.style.color = 'var(' + v + ')'; map.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
 			if (drawn.some((d) => getComputedStyle(d).fill !== colour('--color-primary'))) return 'a country is not green';
 			const dots = [...map.querySelectorAll('.home-map-club')];
@@ -64,7 +64,10 @@ export default {
 			if (dots.some((d) => getComputedStyle(d).backgroundColor !== colour('--color-warning'))) return 'a dot is not yellow';
 			// The Johannesburg clubs' dots lie on South Africa
 			const za = drawn.find((d) => d.dataset.country === 'ZA').getBoundingClientRect(), at = dots[0].getBoundingClientRect();
+			const gb = drawn.find((d) => d.dataset.country === 'GB');
+			if (gb) { const g = gb.getBoundingClientRect(); if (g.bottom > za.top || g.right > za.left || g.width > b.width / 20) return 'the United Kingdom is out of place'; }
 			const x = at.x + at.width / 2, y = at.y + at.height / 2;
+			scrollTo(0, 0);
 			return x > za.left && x < za.right && y > za.top && y < za.bottom ? null : 'the dot is not on South Africa';`),
 		{ name: 'the map', shot: { of: '#home-map' } },
 		step('the bar hides on a scroll down and comes back on a scroll up', `
