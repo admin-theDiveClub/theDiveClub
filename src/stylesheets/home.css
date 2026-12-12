@@ -77,6 +77,9 @@
 @container (max-height: 5rem) { .home-cards:not(.is-column) .mg-rule-picture { display: none; } }   /* two lines of words */
 @container (max-height: 4.5rem) { .home-cards.is-column .mg-rule-picture { display: none; } }
 .home-cards .mg-ring path { stroke-width: 1px; vector-effect: non-scaling-stroke; }   /* as the animation's lines */
+/* Those under New in a yellow outline (UV, 13 Dec), their icons with it */
+.tdc-card .home-cards > button.mg-rule { border-color: var(--color-warning); }
+.home-cards > .mg-rule .mg-ring path { stroke: var(--color-warning); }
 /* The four at the table's far end, under their own heading (UV, 12 Dec), past the cross: the same cards, a row or a
    column as those in the baulk; home.js places them (fitFar). Filled (UV), as every filled
    button is (design.css, Buttons): the green, set in (the small shadow, clear of the words),
