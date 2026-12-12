@@ -161,7 +161,7 @@ const TDCAccount = (() => {
 
 	// ─── Personal details (UV, 12 Dec; the profile's Names card before) ───
 	// Nationality, an option: the country searched for, then its name with a cross
-	// to take it off. The home page's map reads it (world-map.js).
+	// to take it off.
 	function nationalityField(now) {
 		let code = now || null;
 		const el = node('div'), chosen = node('div', 'mg-official mg-nationality');

@@ -1,7 +1,6 @@
 // The home page (started again 12 Dec), on the local copy, signed out and as a
 // player alike: the moving sport icons of /sandbox/manage/, all lying down at one
-// height and one length, moving, nothing happening on a tap; under them the world map,
-// as long as one of them, grey and flat, its countries green and a yellow dot a club; then the footer, and
+// height and one length, moving, nothing happening on a tap; then the footer, and
 // nothing of the old page (the pool table, the star, the affiliate banner, the
 // pills on the cloth). The page scrolls and the bar hides and comes back with it.
 // Nothing scrolls sideways. It changes nothing in the database.
@@ -41,37 +40,6 @@ export default {
 			const was = $('#home-sports').getBoundingClientRect().height;
 			$('#home-sports .mg-frame').click(); await sleep(400);
 			return $('#home-sports').getBoundingClientRect().height === was && location.pathname === '/' ? null : 'the tap changed the page';`),
-		step('the world map, under the icons, its countries green and its clubs yellow', `
-			const map = $('#home-map'), land = map && map.querySelector('use');
-			if (!map || !await until(() => land.getBBox().width > 1900)) return 'no map';
-			map.scrollIntoView({ block: 'center' });   // the borders are asked for as the map nears the screen
-			const b = map.getBoundingClientRect(), icons = $('#home-sports').getBoundingClientRect();
-			if (b.top < icons.bottom) return 'the map is not under the icons';
-			const icon = $('#home-sports .si-edge').getBoundingClientRect();   // the pool table's cushions: the map is as long
-			if (Math.abs(b.width - icon.width) > 4) return 'the map is ' + Math.round(b.width) + ' long, the pool table ' + Math.round(icon.width);
-			if (Math.abs(b.width / b.height - 2) > 0.05) return 'the map is ' + Math.round(b.width) + 'x' + Math.round(b.height);
-			const grey = document.createElement('i'); grey.style.color = 'var(--text-muted)'; map.append(grey);
-			const want = getComputedStyle(grey).color; grey.remove();
-			const is = getComputedStyle(land).color;   // the land is drawn in currentColor
-			if (is !== want) return 'the land is ' + is + ', not ' + want;
-			const { data, error } = await supabaseClient.rpc('tdc_world_map');
-			if (error) return error.message;
-			const drawn = await until(() => { const d = [...map.querySelectorAll('.home-map-here path')]; return d.length === data.countries.length && d; });
-			// South Africa's drawing is held, the rest fetched from online (world-map.js, ATLAS)
-			if (!drawn || drawn.map((d) => d.dataset.country).sort().join() !== data.countries.join()) return 'drawn: ' + [...map.querySelectorAll('.home-map-here path')].map((d) => d.dataset.country).join() + ', of ' + data.countries.join();
-			const colour = (v) => { const i = document.createElement('i'); i.style.color = 'var(' + v + ')'; map.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-			if (drawn.some((d) => getComputedStyle(d).fill !== colour('--color-primary'))) return 'a country is not green';
-			const dots = [...map.querySelectorAll('.home-map-club')];
-			if (dots.length !== data.clubs.length) return dots.length + ' dots for ' + data.clubs.length + ' clubs';
-			if (dots.some((d) => getComputedStyle(d).backgroundColor !== colour('--color-warning'))) return 'a dot is not yellow';
-			// The Johannesburg clubs' dots lie on South Africa
-			const za = drawn.find((d) => d.dataset.country === 'ZA').getBoundingClientRect(), at = dots[0].getBoundingClientRect();
-			const gb = drawn.find((d) => d.dataset.country === 'GB');
-			if (gb) { const g = gb.getBoundingClientRect(); if (g.bottom > za.top || g.right > za.left || g.width > b.width / 20) return 'the United Kingdom is out of place'; }
-			const x = at.x + at.width / 2, y = at.y + at.height / 2;
-			scrollTo(0, 0);
-			return x > za.left && x < za.right && y > za.top && y < za.bottom ? null : 'the dot is not on South Africa';`),
-		{ name: 'the map', shot: { of: '#home-map' } },
 		step('the bar hides on a scroll down and comes back on a scroll up', `
 			const bar = $('.site-nav'), hidden = () => bar.classList.contains('is-hidden');
 			if (document.documentElement.scrollHeight - innerHeight < 420) return null;   // too short a page to hide it

@@ -1207,3 +1207,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's, in the plan UV gave the go to:* one nationality a player; the public map never says who or how many; the privacy policy says both.
 *If the United Kingdom is split later:* players who gave it choose again, and the map needs a second source for the four.
 *So:* `docs/systems/foundations.md`, "The home page's map"; migration `20261212094815`; ui-list 343, 344; STATUS HP1.
+
+## 2026-12-12 — The world map removed
+
+*Decided by UV:* "remove the map completely", the day it was built. This ends the entry above, its rule included (green countries, yellow dots); the last version is commit 6998c14.
+*Claude's, told to UV:* what only the map used went too: `tdc_world_map`, a club's map position and its field on the Where card, the jsDelivr fetch and the privacy policy's lines on both. **Nationality stays**, with its country list: UV named it among the personal details (ui-list 345), and the profile shows it.
+*So:* migration `20261212102028`; `docs/systems/foundations.md`, "Nationality"; STATUS HP1.

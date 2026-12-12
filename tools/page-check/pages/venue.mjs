@@ -53,12 +53,11 @@ const manager = () => [
 	step('Where: opens from the names', `return await opens($('#v-names'), 'Where');`, { shot: true }),
 	step('Where: kept and read again', `
 		const boxes = card().querySelectorAll('input');
-		if (boxes.length !== 5) return boxes.length + ' fields on Where';
-		set(boxes[0], 'C5, The Gantry'); set(boxes[1], 'Lonehill, Fourways'); set(boxes[2], 'Johannesburg'); set(boxes[4], '-26.0141, 28.0181');
+		if (boxes.length !== 4) return boxes.length + ' fields on Where';
+		set(boxes[0], 'C5, The Gantry'); set(boxes[1], 'Lonehill, Fourways'); set(boxes[2], 'Johannesburg');
 		const e = await save(); if (e) return e;
 		const v = await read();
 		if (v.address !== 'C5, The Gantry' || v.area !== 'Lonehill, Fourways' || v.city !== 'Johannesburg') return 'the database holds ' + JSON.stringify([v.address, v.area, v.city]);
-		if (v.latitude !== -26.0141 || v.longitude !== 28.0181) return 'its map position is ' + v.latitude + ', ' + v.longitude;
 		return $('#v-place').textContent === 'Lonehill, Fourways, Johannesburg' ? null : 'the banner says ' + $('#v-place').textContent;`),
 	step('Where: a link that is not https is refused', `
 		const e0 = await opens($('#v-names'), 'Where'); if (e0) return e0;
@@ -67,15 +66,6 @@ const manager = () => [
 		if (!card()) return 'the card closed on a bad link';
 		const words = said(); set(card().querySelectorAll('input')[3], ''); await close();
 		return /not written as it should be/.test(words) ? null : 'the card said: ' + words;`),
-
-	step('Where: a map position that is not two numbers is refused', `
-		const e0 = await opens($('#v-names'), 'Where'); if (e0) return e0;
-		const box = card().querySelectorAll('input')[4], was = box.value;
-		set(box, 'Lonehill');
-		card().querySelector('.mg-card-save').click(); await sleep(600);
-		if (!card()) return 'the card closed on a bad position';
-		const words = said(); await close();
-		return was === '-26.0141, 28.0181' && /two numbers/.test(words) ? null : 'it held ' + was + ' and said: ' + words;`),
 
 	step('About: kept and read again', `
 		const e0 = await opens($('#v-about-box'), 'About'); if (e0) return e0;
