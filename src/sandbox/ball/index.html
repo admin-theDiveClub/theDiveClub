@@ -6,19 +6,19 @@ hideLoader: true
 hideFooter: true
 extraStyles:
   - /stylesheets/sandbox.css
-extraScripts:
-  - /scripts/sandbox-ball.js
 ---
 {% comment %}
-	The ball (UV, 12 Dec: "a big dot on the page which has a soft shadow on the
-	sphere to make it look 3d (shadow should move with page light) and then let
-	the sphere cast a shadow onto the page. sphere should sit on the page
-	'surface' like a ball on a table"; "let the sphere be background color"):
-	the page is the table, seen from straight above, and the ball on it is the
-	page's own colour, so only its shading and its shadow draw it. Both move
-	with the page's light. Nothing to press. Not linked from the nav.
+	The ball (UV, 12 Dec: "a big dot on the page ... sphere should sit on the
+	page 'surface' like a ball on a table"; "let the sphere be background
+	color"; hard shadows, on the ball and on the page; "you shouldn't be using a
+	3d model or real lighting. This has to work on mobile smoothly"): flat
+	shapes and no script. A circle of the page's colour, a hard crescent of
+	shade in it and a hard oval shadow under it, both moved by the page's light
+	(sandbox.css, "The ball"). Nothing to press. Not linked from the nav.
 {% endcomment %}
 
 <h1 class="visually-hidden">Ball</h1>
-<div class="status" id="ball-status" role="status"></div>
-<div class="ball-stage" id="ball-stage" aria-hidden="true"><canvas></canvas></div>
+<div class="ball-stage" aria-hidden="true">
+	<div class="ball-shadow"></div>
+	<div class="ball"></div>
+</div>
