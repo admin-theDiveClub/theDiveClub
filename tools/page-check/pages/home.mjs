@@ -39,7 +39,7 @@ const thin = (btn) => {
 };
 // The event cards: in the baulk, upright a row and lying down a column
 const cardsOff = () => {
-	const at = [...document.querySelectorAll('#home-cards .mg-rule')].map((c) => c.getBoundingClientRect()), r = document.querySelector('#home-room').getBoundingClientRect();
+	const at = [...document.querySelectorAll('#home-cards > .mg-rule')].map((c) => c.getBoundingClientRect()), r = document.querySelector('#home-room').getBoundingClientRect();
 	const marks = [...document.querySelectorAll('.mg-sport.is-full .si-mark:not(.si-hole)')].map((m) => { const b = m.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
 	const head = document.querySelector('#home-cards h2'), h = head && head.getBoundingClientRect();
 	if (!h || head.textContent !== 'New' || h.bottom > at[0].top || at[0].top - h.bottom > 24) return 'New is not over the cards';
@@ -47,6 +47,9 @@ const cardsOff = () => {
 	const near = (x, y, by) => Math.abs(x - y - by) < 1.5;
 	if (!near(b.top, a.bottom, 8) || !near(mid, a.bottom, 4)) return 'the cards in the two halves do not meet at the halfway line';
 	if (up ? !near(a.top, cross[1], 8) || !near(line[1], b.bottom, 8) : !near(a.left, line[0], 8) || !near(cross[0], a.right, 8)) return 'the cards in the two halves are not between the cross and the line';
+	const far = [...document.querySelectorAll('.home-far .mg-rule')].map((c) => c.getBoundingClientRect());
+	if (far.length !== 4 || new Set(far.map((c) => Math.round(up ? c.top : c.left))).size !== 1) return 'the far cards are not four in a line';
+	if (up ? !near(cross[1], far[0].bottom, 8) || far[0].top < r.top + 10 || far[0].top > r.top + 20 : !near(far[0].left, cross[0], 8) || far[0].right > r.right - 10 || far[0].right < r.right - 20) return 'the far cards do not fill the space past the cross';
 	if (r.height > r.width) {
 		if (new Set(at.map((c) => Math.round(c.top))).size !== 1) return 'the cards are not in a row';
 		return h.top < line[1] + 8 || h.top > line[1] + 20 || at[0].bottom > r.bottom - 10 || at[0].bottom < r.bottom - 20 ? 'New and the cards do not fill the baulk' : null;
@@ -93,7 +96,7 @@ export default {
 				const box = $('#home-cards'); await sleep(500);
 				if (${i}) return getComputedStyle(box).visibility === 'hidden' ? null : 'it shows the pool table\\'s cards';
 				const words = [...box.querySelectorAll('.mg-rule-name')].map((n) => n.textContent).join();
-				if (words !== 'New 1 : 1 Match,New Team Match,Run a Tournament,Run a League') return 'the cards are ' + words;
+				if (words !== 'New 1 : 1 Match,New Team Match,Run a Tournament,Run a League,Players,Tournaments,Leagues,Coaching and Officials') return 'the cards are ' + words;
 				if (getComputedStyle(box).opacity !== '1') return 'the cards did not fade in';
 				const z = (el) => Number(getComputedStyle(el).zIndex);
 				if (!$('#home-over .si-top') || z($('#home-over')) <= z(box)) return 'the balls are not over the cards';
