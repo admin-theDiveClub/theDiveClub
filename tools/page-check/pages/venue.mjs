@@ -11,7 +11,8 @@
 //               week strip (11:00 to 02:00 at both ends of a day's bar) and
 //               the tables as outlines, nothing opening but Details; then the
 //               Affiliate Clubs list as small banners.
-//   signed out  the same as the player.
+//               Follow (12 Dec): one tap and another, read back from the database.
+//   signed out  the same as the player, without trying Follow.
 //   venue-owner The Dive Club's owner, so the site owner (Payments Stage 1, 10 Dec):
 //               the Payments box after Tables with The Dive Club's account; its
 //               card with the name, merchant ID and key, the passphrase, Sandbox
@@ -147,7 +148,7 @@ const manager = () => [
 	{ name: 'after a reload', expect: '#venue:not([hidden]) #v-hours [data-day="0"] .mg-hours-fill', shot: 'full' }
 ];
 
-const plain = (seed) => [
+const plain = (seed, visitor) => [
 	{ name: 'the venue', expect: '#venue:not([hidden]) #v-hero', shot: 'full' },
 	step('no Payments box', `return $('#v-payments-box').hidden ? null : 'the Payments box shows for somebody who does not manage payments';`),
 	step('the strip, no buttons', `
@@ -159,7 +160,20 @@ const plain = (seed) => [
 	step('the tables, no buttons', `
 		if (tables() !== 20) return tables() + ' table outlines for 20 tables';
 		return $('#v-tables button') ? 'a table is a button for somebody who does not manage the venue' : null;`, { shot: { of: '#v-tables-box' } }),
-	step('icons are links', `return $('#v-corner button') ? 'an icon is a button' : null;`),
+	step('icons are links, Follow first', `return $('#v-corner button:not(.venue-follow)') ? 'an icon is a button' : $('#v-corner').firstElementChild.matches('.venue-follow') ? null : 'Follow is not first';`),
+	...(visitor === 'signed-out' ? [] : [
+		step('Follow: a tap follows, kept in the database', `
+			const b = () => $('.venue-follow'), on = () => b().getAttribute('aria-pressed') === 'true', id = ${JSON.stringify(seed.venue_plain_id)};
+			if (on()) return 'followed to begin with';
+			b().click(); if (!(await until(on))) return 'it does not say it is followed: ' + b().title;
+			const { data } = await supabaseClient.rpc('tdc_i_follow_club', { p_venue_id: id });
+			return data === true ? null : 'the database does not hold it';`, { shot: { of: '#v-hero' } }),
+		step('Follow: another tap stops', `
+			await quiet(); $('.venue-follow').click();
+			if (!(await until(() => $('.venue-follow').getAttribute('aria-pressed') === 'false'))) return 'it still says it is followed';
+			const { data } = await supabaseClient.rpc('tdc_i_follow_club', { p_venue_id: ${JSON.stringify(seed.venue_plain_id)} });
+			return data === false ? null : 'the database still holds it';`)
+	]),
 	step('nothing of the manager\'s opens', `
 		for (const [sel, what] of [['#v-pic', 'the picture'], ['#v-about-box', 'About'], ['#v-hours [data-day="0"]', 'Monday'], ['#v-hours-note', 'the hours note'], ['#v-tables-note', 'the tables note'], ['#v-tables .mg-table-box', 'a table']]) {
 			const e = await nothing(sel, what); if (e) return e;
@@ -281,5 +295,5 @@ export default {
 	as: ['director', 'venue-owner', 'player', 'signed-out'],
 	path: (seed, visitor) => '/venues/?v=' + (visitor === 'director' || visitor === 'venue-owner' ? seed.venue_id : seed.venue_plain_id),
 	ready: '!document.getElementById("venue").hidden',
-	steps: (seed, visitor) => (visitor === 'director' ? manager() : visitor === 'venue-owner' ? owner() : plain(seed))
+	steps: (seed, visitor) => (visitor === 'director' ? manager() : visitor === 'venue-owner' ? owner() : plain(seed, visitor))
 };

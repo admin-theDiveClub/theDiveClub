@@ -9,6 +9,8 @@
 // in the venue's own timezone), Maps, Call, WhatsApp and Email as the corner's icons in a
 // row under the names, and every detail with grey lines between them, Who runs it last (the
 // owner for everybody; admins and staff only signed in, as tdc_venue decides).
+// Follow stands first in that row (UV, 12 Dec), as on a player's profile: private, a tick once
+// you follow, and signed out a tap asks for a sign-in.
 // Website and the socials are words in a Links cell. Leagues and tournaments
 // are the Leagues page's tiles, a tournament with a trophy where a league has
 // its shield.
@@ -334,15 +336,47 @@
 		fieldsCard(c.name, [[c.key, c.name, { type: c.type, max: c.max, placeholder: c.placeholder, hint: c.hint }]], open);
 	}
 	function renderCorner(v) {
-		const icons = [];
+		const icons = [followButton(v)];
 		for (const c of CONTACTS) {
 			const href = v[c.key] ? c.href(v[c.key]) : null;
 			if (manages) icons.push(iconButton(c, !!v[c.key]));
 			else if (href) icons.push(iconLink(c.icon, c.label, href));
 		}
 		els.corner.replaceChildren(...icons);
-		els.corner.hidden = !icons.length;
+		els.corner.hidden = false;
 	}
+	// ─── Follow (UV, 12 Dec), as a player's (player.js) ───
+	let iFollow = false, canFollow = true;   // tdc_i_follow_club: private to the person looking
+	function followButton(v) {
+		const icon = iFollow ? 'tick' : 'follow', label = iFollow ? 'Following ' + v.name + '. Tap to stop' : 'Follow ' + v.name;
+		const b = node('button', 'lj-icon venue-follow'), face = node('span', 'tdc-ring');
+		b.type = 'button';
+		b.title = label;
+		b.setAttribute('aria-label', label);
+		b.setAttribute('aria-pressed', String(iFollow));
+		b.disabled = !canFollow;
+		b.append(face);
+		try {
+			face.innerHTML = TDCRing.svg();
+			b.tdcRing = new TDCRing.RingStatus(face, { icons: [icon], labels: { [icon]: label, empty: label, loading: 'Working' }, initial: icon });
+		} catch (err) {
+			TDC.error(AREA, 'an icon could not be drawn: ' + icon, err, els.status);
+		}
+		b.addEventListener('click', async () => {
+			if (!(await TDC.requireSession(AREA))) return;
+			const follow = !iFollow;
+			followWriter.write(follow ? 'Following' : 'Stopping', () => supabaseClient.rpc('tdc_set_follow_club', { p_venue_id: venue.id, p_follow: follow }), () => '', { single: 'follow', dots: b });
+		});
+		return b;
+	}
+	async function readFollow() {
+		const { data, error } = await supabaseClient.rpc('tdc_i_follow_club', { p_venue_id: venue.id });
+		if (error) { TDC.showSupabaseError(AREA, error, els.status); return false; }
+		iFollow = data;
+		renderCorner(venue);
+		return true;
+	}
+	const followWriter = TDC.writer({ area: AREA, status: els.status, reload: readFollow });
 
 	function fact(label, ...content) {
 		const row = node('div', 'jumbo-fact');
@@ -648,10 +682,11 @@
 
 		// The payment accounts are asked for only signed in (the database answers whether they are yours)
 		const session = await TDC.getSession(AREA);
-		const [venueRead, comps, payRead] = await Promise.all([
+		const [venueRead, comps, payRead, followRead] = await Promise.all([
 			supabaseClient.rpc('tdc_venue', { p_venue_id: venueId }),
 			supabaseClient.rpc('tdc_venue_competitions', { p_venue_id: venueId }),
-			session ? TDCPayments.read(venueId).then((data) => ({ data }), (error) => ({ error })) : Promise.resolve({ data: null })
+			session ? TDCPayments.read(venueId).then((data) => ({ data }), (error) => ({ error })) : Promise.resolve({ data: null }),
+			session ? supabaseClient.rpc('tdc_i_follow_club', { p_venue_id: venueId }) : Promise.resolve({ data: false })
 		]);
 		if (venueRead.error) { TDC.showSupabaseError(AREA, venueRead.error, els.status); return; }
 		if (comps.error) { TDC.showSupabaseError(AREA, comps.error, els.status); return; }
@@ -659,6 +694,10 @@
 		// A failed read of the accounts leaves their box off and says so; the rest of the page stands
 		if (payRead.error) TDC.showSupabaseError('Payments', payRead.error, els.status);
 		pay = payRead.error ? null : payRead.data;
+		// Nor does Follow: shut off while it cannot say whether you do
+		if (followRead.error) TDC.showSupabaseError(AREA, followRead.error, els.status);
+		canFollow = !followRead.error;
+		iFollow = followRead.data === true;
 
 		const v = venueRead.data;
 		const first = !shownOnce;

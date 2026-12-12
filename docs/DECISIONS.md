@@ -1231,3 +1231,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* the soft shadow round the edges of every page becomes a hard one (first "remove ... completely", then "Actually, make them hard shadows"). The nav bar's too: "the nav bar shadow should also be hard". This ends both of 3 Dec's exceptions: no shadow on the site is soft.
 *Claude's, told to UV:* as dark as every other hard shadow (0.35 in the dark theme, from 0.7, which without its blur was a black bar). The match page's halves share the setting, so theirs are hard too.
 *So:* `variables.css`, `--page-inset-*`; `docs/ui.md`, "The page set into the screen"; ui-list 45.
+
+## 2026-12-12 — Events and clubs can be followed, and an event's follow carries on
+
+*Decided by UV:* following, which was between players, extends to events and clubs, its news on the home page in Your Feed, a club's in the Clubs list and only for clubs you follow. Following an event carries on "a league's every season, a recurring tournament's every edition". Every frame sends its card to the top (Claude had suggested only a start or a result). Teams not yet.
+*Rejected:* following one season or edition alone; every club showing its news.
+*So:* an event is followed by its series (`docs/systems/players.md`, "Follow"). Private, as following a player is.
