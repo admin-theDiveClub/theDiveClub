@@ -1,8 +1,9 @@
 // The globe on the ball (/sandbox/ball/; UV, 12 Dec: "apply the svg to the ball but
 // let the ball be rotatable. This must be done without a 3d model"). A flat drawing,
 // made again for each way the ball is turned: every point of the world's coasts
-// (globe-land.js) is moved to where it falls on the circle, and the land filled in as
-// one flat shape on a 2D canvas. Drawn only while the ball turns.
+// (globe-land.js) is moved to where it falls on the circle, and the coasts drawn as
+// lines on a 2D canvas, nothing filled in (UV: "let sea be background color and only
+// outline the svg in green"). Drawn only while the ball turns.
 //
 // A finger or the mouse takes hold of the ball and it turns with it, in any direction;
 // let go while moving, it rolls on and slows (not under less motion). The light and its
@@ -26,26 +27,22 @@
 	// ─── The coasts, as places on a ball of radius 1 (x toward 0 longitude, z to the north) ───
 	const RAD = Math.PI / 180;
 	const coasts = TDCGlobeLand.coasts.map((line) => {
-		const n = line.length / 2, at = new Float64Array(n * 3), flat = new Float64Array(n * 2);
-		let x = 0, y = 0;
+		const n = line.length / 2, at = new Float64Array(n * 3), cut = new Uint8Array(n);
+		const edge = 180 * TDCGlobeLand.grid, pole = -90 * TDCGlobeLand.grid;
+		let x = 0, y = 0, was = false;
 		for (let i = 0; i < n; i++) {
 			x += line[i * 2]; y += line[i * 2 + 1];
-			const lon = x / TDCGlobeLand.grid, lat = y / TDCGlobeLand.grid, c = Math.cos(lat * RAD);
-			flat[i * 2] = lon; flat[i * 2 + 1] = lat;
-			at[i * 3] = c * Math.cos(lon * RAD); at[i * 3 + 1] = c * Math.sin(lon * RAD); at[i * 3 + 2] = Math.sin(lat * RAD);
+			const lon = x / TDCGlobeLand.grid * RAD, lat = y / TDCGlobeLand.grid * RAD, c = Math.cos(lat);
+			at[i * 3] = c * Math.cos(lon); at[i * 3 + 1] = c * Math.sin(lon); at[i * 3 + 2] = Math.sin(lat);
+			// The map is cut where its left and right edges meet, and along its foot at
+			// the south pole: a line from one point on the cut to the next is no coast
+			const on = Math.abs(x) === edge || y === pole;
+			cut[i] = on && was ? 1 : 0;
+			was = on;
 		}
-		return { n, at, flat };
+		const first = Math.abs(line[0]) === edge || line[1] === pole;
+		return { n, at, cut, shut: !(first && was) };
 	});
-	function isLand(lon, lat) {
-		let inside = false;
-		for (const { n, flat } of coasts) {
-			for (let i = 0, j = n - 1; i < n; j = i++) {
-				const yi = flat[i * 2 + 1], yj = flat[j * 2 + 1];
-				if ((yi > lat) !== (yj > lat) && lon < (flat[j * 2] - flat[i * 2]) * (lat - yi) / (yj - yi) + flat[i * 2]) inside = !inside;
-			}
-		}
-		return inside;
-	}
 
 	// ─── How it is turned: three rows, what is to your right, up, and toward you ───
 	const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -79,11 +76,9 @@
 
 	// ─── Drawing ───
 	// A point on your side falls straight onto the circle. One on the far side is put
-	// outside it, further out the further round it is, and the ball's round edge cuts it
-	// off: so a coast running over the edge is simply a line leaving the circle, with
-	// nothing to cut and join. That turns the drawing inside out when the point right
-	// behind the middle is land (the shape then goes round everything else), so then the
-	// whole square is added, which turns it back.
+	// outside it, where the ball's round edge cuts it off: so a coast running over the
+	// edge is simply a line leaving the circle. A line between two far points is left out.
+	const LINE = 1;   // a coast's width, px
 	let queued = false, side = 0;
 	function draw() {
 		queued = false;
@@ -92,23 +87,23 @@
 		if (side !== px) { canvas.width = canvas.height = side = px; }
 		const r = px / 2;
 		const [a, b, c] = right, [d, e, f] = up, [h, k, l] = near;
-		const cs = getComputedStyle(ball);
-		g.fillStyle = cs.getPropertyValue('--globe-sea');
-		g.fillRect(0, 0, px, px);
+		g.clearRect(0, 0, px, px);
 		g.beginPath();
-		for (const { n, at } of coasts) {
-			for (let i = 0; i < n; i++) {
-				const X = at[i * 3], Y = at[i * 3 + 1], Z = at[i * 3 + 2];
+		for (const { n, at, cut, shut } of coasts) {
+			let far = true;
+			for (let j = 0; j <= (shut ? n : n - 1); j++) {
+				const i = j % n, X = at[i * 3], Y = at[i * 3 + 1], Z = at[i * 3 + 2];
 				let x = a * X + b * Y + c * Z, y = d * X + e * Y + f * Z;
-				const z = h * X + k * Y + l * Z;
-				if (z < 0) { const out = (1 - z) / Math.max(x * x + y * y, 1e-6); x *= out; y *= out; }
-				if (i) g.lineTo(r + x * r, r - y * r); else g.moveTo(r + x * r, r - y * r);
+				const z = h * X + k * Y + l * Z, behind = z < 0;
+				if (behind) { const out = (1 - z) / Math.max(x * x + y * y, 1e-6); x *= out; y *= out; }
+				if (!j || (j < n && cut[i]) || (behind && far)) g.moveTo(r + x * r, r - y * r); else g.lineTo(r + x * r, r - y * r);
+				far = behind;
 			}
-			g.closePath();
 		}
-		if (isLand(Math.atan2(-near[1], -near[0]) / RAD, Math.asin(Math.max(-1, Math.min(1, -near[2]))) / RAD)) g.rect(-px, -px, px * 3, px * 3);
-		g.fillStyle = cs.getPropertyValue('--globe-land');
-		g.fill('evenodd');
+		g.lineWidth = LINE * px / ball.clientWidth;
+		g.lineJoin = 'round';
+		g.strokeStyle = getComputedStyle(canvas).color;
+		g.stroke();
 	}
 	function redraw() {
 		if (queued) return;

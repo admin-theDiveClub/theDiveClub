@@ -1184,9 +1184,9 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
    Flat shapes: the ball a circle with a globe drawn on it (sandbox-ball.js), a
    hard crescent of shade over that on the side away from the light, and its hard
    shadow, an oval lying from under it. Every colour is the theme's (UV: "use the
-   site theme"): the sea --color-primary and the land --bg-base, which in the light
-   theme are the colours of UV's globe.svg, and the one shadow colour --nm-dark for
-   both shadows. No line round it (UV). The page's light (--nm-x / --nm-y) only moves
+   site theme"): the ball --bg-base, the coasts lines in --color-primary (UV: "let
+   sea be background color and only outline the svg in green"), and the one shadow
+   colour --nm-dark for both shadows. No line round the ball (UV). The page's light (--nm-x / --nm-y) only moves
    them, by transform, each on a layer of its own, so a phone slides finished
    pictures and repaints nothing. The light moves in steps of a screen pixel,
    which these make several times bigger: the transition carries each step into
@@ -1220,10 +1220,7 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 .ball {
 	position: relative;
 	overflow: hidden;
-	/* Read by the script, which draws both: the sea as this box's background would
-	   show past the land as a hairline round the edge */
-	--globe-sea: var(--color-primary);
-	--globe-land: var(--bg-base);
+	background: var(--bg-base);         /* the sea, and the land */
 	pointer-events: auto;
 	touch-action: none;                 /* a finger on it turns it, never the page */
 	cursor: grab;
@@ -1236,6 +1233,7 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	display: block;
 	width: 100%;
 	height: 100%;
+	color: var(--color-primary);        /* the coasts' lines, read by the script */
 }
 /* A ring far wider than the ball, its hole a little wider: slid toward the light
    until the hole's edge meets the ball's exactly halfway round (a hole 1.12 of
