@@ -79,6 +79,8 @@ export default {
 				if (getComputedStyle(box).opacity !== '1') return 'the cards did not fade in';
 				const z = (el) => Number(getComputedStyle(el).zIndex);
 				if (!$('#home-over .si-top') || z($('#home-over')) <= z(box)) return 'the balls are not over the cards';
+				const at = [...box.querySelectorAll('.mg-rule')].map((c) => c.getBoundingClientRect()), room = $('#home-room').getBoundingClientRect();
+				if (new Set(at.map((r) => Math.round(r.top))).size !== 1 || at[0].top - room.top > 40) return 'the cards are not in a row along the top';
 				const cut = [...box.querySelectorAll('.mg-rule')].filter((c) => c.scrollWidth > c.clientWidth + 1);
 				return cut.length ? cut.length + ' cards are too narrow for their words' : null;`),
 			{ name: key + ' full', shot: true },
