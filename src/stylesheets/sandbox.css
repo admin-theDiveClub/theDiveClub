@@ -1179,3 +1179,21 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 @media (hover: hover) {
 	.ts-cell:hover .ts-hint { opacity: 1; visibility: visible; transition: opacity 0.15s ease 0.25s; }
 }
+
+/* ── The ball (/sandbox/ball/, UV, 12 Dec) ──────────────────────────
+   The stage is the screen under the bar, the ball in its middle
+   (sandbox-ball.js); the canvas reaches up behind the bar as well, so a shadow
+   is cut off only by the screen's edge. On the page, under the bar. */
+.ball-stage {
+	position: fixed;
+	inset: var(--nav-total) 0 0;
+	z-index: 0;
+	pointer-events: none;
+}
+.ball-stage canvas {
+	position: absolute;
+	top: calc(-1 * var(--nav-total));
+	left: 0;
+	width: 100%;
+	height: calc(100% + var(--nav-total));
+}
