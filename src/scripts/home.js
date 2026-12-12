@@ -116,7 +116,7 @@
 		if (!CARDS[sport]) return;
 		cards.innerHTML = head('plus', 'New') + CARDS[sport].map(card).join('') +
 			'<div class="home-half">' + head('pin', 'Clubs') + '<div class="home-list home-clubs" data-pull="off"></div></div>' +
-			'<div class="home-half"><div class="home-list home-feed" data-pull="off"></div></div>' +   // a card in each half of the table
+			'<div class="home-half">' + head('follow', 'Your Feed') + '<div class="home-list home-feed" data-pull="off"></div></div>' +   // a card in each half of the table
 			'<div class="home-far">' + FAR.map(card).join('') + '</div>';
 		drawClubs();
 		drawNews();
@@ -141,9 +141,9 @@
 	// be followed yet. The news is the Players page's feed (tdc_my_feed): a match being played, or
 	// the last result. It names the players it is about and gives no ids, so two you follow
 	// under one name would show the same; and of the last 200 matches alone.
-	// Being played first, then the latest; after that the card whose match starts, or ends, moves
-	// to the top (UV: "Most recent update animates to top of the list"), a score changing
-	// where it is. Live as that feed is: the matches being played are listened to, and the
+	// Being played first, then the latest; after that the card whose match starts, ends or has a
+	// frame scored (UV: "Yes, every frame moves it up") moves to the top (UV: "Most recent update
+	// animates to top of the list"). Live as that feed is: the matches being played are listened to, and the
 	// whole is read again when the page is come back to, which is when a new match is found
 	const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
 	let news = null, people = [], channel = null, heard = null;
@@ -156,7 +156,7 @@
 			.sort((a, b) => at(a) - at(b));
 	}
 	const askNews = () => { news = readNews(); news.catch(() => {}); };   // a failure is told by drawNews
-	const told = (p) => (p.match ? p.match.id + p.match.finished : '');   // what moves a card: another match, or its end
+	const told = (p) => (p.match ? [p.match.id, p.match.finished, p.match.home_frames, p.match.away_frames].join() : '');   // what moves a card: another match, a frame (UV) or the end
 	// One line (UV): the score, theirs first, and against whom; a team's night, or a side that
 	// cannot be told, as it is written. One being played has no date (UV: no need to say Playing)
 	function newsCard(p) {
@@ -298,12 +298,13 @@
 		const r = room.getBoundingClientRect(), turn = r.height > r.width ? 0 : 90;
 		const m = TDCSportIcons.measure(svg, turn), table = TABLES.includes(svg.dataset.sport), track = svg.dataset.sport === TRACK;
 		const px = table ? tablePx(m) : track ? m.px : m.px * Math.min(r.width / (m.wide - 2 * m.pad), r.height / (m.tall - 2 * m.pad));
-		const box = { turn, full: table || track, px, pad: m.pad, width: r.width + 2 * m.pad, height: r.height + 2 * m.pad };
+		// The pool table's cross as it is in the row (UV, 12 Dec)
+		const box = { turn, full: svg.dataset.sport === 'cue_sports' ? iconOf.get(svg).cross : table || track, px, pad: m.pad, width: r.width + 2 * m.pad, height: r.height + 2 * m.pad };
 		return Object.assign(box, TDCSportIcons.shape(svg, box));
 	}
 	// From one box and place to another, its own box always just what it needs
 	const move = (a, b, from, to) => tween(TIME, (t) => {
-		const box = { full: a.full || b.full, pad: a.pad };
+		const box = { full: a.full && b.full === true ? a.full : b.full || a.full, pad: a.pad };
 		for (const k of ['turn', 'px', 'stretch', 'across']) box[k] = lerp(a[k], b[k], t);
 		const m = TDCSportIcons.measure(full.svg, box.turn, box.stretch, box.across);
 		box.width = (m.wide - 2 * m.pad) * box.px / m.px + 2 * m.pad;

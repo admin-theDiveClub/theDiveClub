@@ -32,6 +32,7 @@ const filled = (btn) => {
 };
 // A pocket's width, or the track's, in px: the same in the row and filling the screen, and a
 // pocket twice as wide as a ball (UV, 12 Dec)
+const crossOf = (btn) => [...btn.querySelectorAll('.si-mark:not(.si-hole)')].slice(-2).map((m) => { const b = m.getBoundingClientRect(); return Math.max(b.width, b.height); });
 const thin = (btn) => {
 	const hole = btn.querySelector('.si-hole'), start = btn.querySelector('[data-sport=racing] .si-mark');
 	if (hole) return Math.round(hole.getBoundingClientRect().width * 2) / 2;
@@ -92,7 +93,8 @@ export default {
 				const btn = document.querySelectorAll('#home-sports .mg-sport')[${i}];
 				btn.scrollIntoView({ block: 'center' }); await sleep(100);
 				window.homeWas = { y: scrollY, at: [...document.querySelectorAll('#home-sports .mg-sport')].map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }).join(' '), wide: document.documentElement.clientWidth };
-				const was = thin(btn); btn.click(); await sleep(1100);
+				const was = thin(btn), cross = crossOf(btn); btn.click(); await sleep(1100);
+				if (${i} === 0 && crossOf(btn).some((c, n) => Math.abs(c - cross[n]) > 1.5)) return 'the cross was ' + cross + ' and is ' + crossOf(btn);
 				const off = filled(btn); if (off) return off;
 				const now = thin(btn);
 				if (${i} < 2 && Math.abs(now - 2 * TDCSportIcons.ball) > 0.5) return 'a pocket is ' + now + 'px, its balls ' + TDCSportIcons.ball;
@@ -117,7 +119,7 @@ export default {
 				const cut = [...box.querySelectorAll('.mg-rule')].filter((c) => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1);
 				return cut.length ? cut.length + ' cards are too narrow for their words' : null;`),
 			...(i ? [] : [step('whom you follow', `
-				const list = $('.home-feed'); await until(() => list.children.length);
+				const list = $('.home-feed'); if (list.previousElementSibling.textContent !== 'Your Feed') return 'the feed has no heading'; await until(() => list.children.length);
 				const news = [...list.querySelectorAll('.home-news')];
 				if (${visitor === 'signed-out'}) return list.textContent === 'Click on the + icon to follow events or players and get updates here.' ? null : 'it says ' + list.textContent;
 				if (news.map((n) => n.querySelector('.home-news-name').textContent).sort().join() !== homeFollows.map((p) => p.display_name).join()) return 'the cards are ' + news.map((n) => n.textContent).join();

@@ -170,9 +170,12 @@ const TDCSportIcons = (() => {
 		for (let k = 0; k < 32; k++) pts.push([cx + h.r * Math.cos(k * Math.PI / 16), cy + h.r * Math.sin(k * Math.PI / 16)]);
 		return { pts, closed: true, hole: true };   // si-hole: a page that leaves the markings out keeps the holes (pool-table.js)
 	});
-	const grown = (f, full) => (full ? 1 + f / 2 / HX : 1);   // the D and the cross: as much as the table is wider
+	// The D and the cross: as much as the table is wider; a number for full keeps the cross at
+	// that size (UV, 12 Dec: "keep the cross the same size as before card is expanded")
+	const grown = (f, full) => (full ? 1 + f / 2 / HX : 1);
+	const crossAt = (f, full) => (typeof full === 'number' ? full : grown(f, full));
 	function cueSports(e, f, full) {
-		const k = 1 + e / 2 / HZ, kx = 1 + f / 2 / HX, hx = HX + f / 2, bz = BAULK_Z * k, marks = [], g = grown(f, full);
+		const k = 1 + e / 2 / HZ, kx = 1 + f / 2 / HX, hx = HX + f / 2, bz = BAULK_Z * k, marks = [], g = crossAt(f, full);
 		const dots = BAULK_DOTS.map((x) => x * kx);
 		let from = -hx;
 		dots.forEach((x) => { marks.push({ pts: [[from, bz], [x - BAULK_GAP, bz]] }); from = x + BAULK_GAP; });
@@ -2080,8 +2083,8 @@ const TDCSportIcons = (() => {
 		// Whole pixels of the screen: a browser stretches a drawing whose box is not (Sharp lines)
 		const [wide, tall] = [box.width, box.height].map((v) => Math.round(v * density()) / density());
 		layers(svgEl).forEach((el) => { el.style.width = wide + 'px'; el.style.height = tall + 'px'; });
-		lay(svgEl, key, wide / ppu, tall / ppu, turn, e, f, !!box.full, ppu);
-		return { stretch: e, across: f };
+		lay(svgEl, key, wide / ppu, tall / ppu, turn, e, f, box.full || false, ppu);
+		return { stretch: e, across: f, cross: crossAt(f, box.full) };
 	}
 	// ppu: px to one of the drawing's units, for its lines (Sharp lines); none for the icon
 	function lay(svgEl, key, w, h, turn, e, f, full = false, ppu = 0) {
