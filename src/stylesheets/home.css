@@ -69,6 +69,11 @@
 .home-cards .mg-rule-picture > .mg-ring { flex: none; width: 4rem; height: 4rem; }
 .home-cards.is-column .mg-rule-picture > .mg-ring { width: min(4rem, 90cqh); height: min(4rem, 90cqh); }
 .home-cards .mg-ring path { stroke-width: 1px; vector-effect: non-scaling-stroke; }   /* as the animation's lines */
+/* The tournament's and the league's are filled (UV, 12 Dec), as every filled button is
+   (design.css, Buttons): the green, set in (the small shadow, clear of the words), words and icon in the colour that reads on it */
+.tdc-card .home-cards button:is([data-card="tournaments"], [data-card="leagues"]) { background: var(--color-primary); box-shadow: var(--nm-sunken-small); }
+.home-cards :is([data-card="tournaments"], [data-card="leagues"]) .mg-rule-name { color: var(--color-on-primary); }
+.home-cards :is([data-card="tournaments"], [data-card="leagues"]) .mg-ring path { stroke: var(--color-on-primary); }
 [data-motion="reduce"] .home-cards { transition: none; }
 @media (prefers-reduced-motion: reduce) {
 	:root:not([data-motion="full"]) .home-cards { transition: none; }
