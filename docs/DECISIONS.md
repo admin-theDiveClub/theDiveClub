@@ -1161,3 +1161,12 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Open, put to UV:* the amount (a flat R7 covers a card payment up to R120, a flat R10 up to R199; a R500 one costs R21.49); whether UV's own fee comes out of it or is separate.
 *Claude's, stated to UV:* charged once per online payment, never when credits already held are spent or when paying at the club; not given back when an entry is refunded to credits. Called a service charge, the same for every way of paying online, shown before Pay: PASA's rules stop a merchant charging extra for paying by card (its clarification, 10 Jun 2025), and say nothing on a service charge, so PayFast and the lawyer are asked before it goes live.
 *So:* STATUS PM11.
+
+## 2026-12-12 — Other clubs take money directly: no credits, no shop, any gateway
+
+*Decided by UV:* other clubs do not use the credit system, and UV does not handle wallets for their players. For now a club connects its own payment gateway, not necessarily PayFast, and takes money payments for select things. No shop is run for them. The venue's page gains a settings menu where its owner sets a custom set of policies, attached to each payment the club allows. The site is not responsible for the payments themselves: it is, in effect, a simple POS for managing events. The agreement is still needed, but its draft waits until the system is refined enough to show as a ready-to-go thing.
+*Why:* no club can be assumed to want credits, and a balance per player per club is a liability nobody asked for.
+*Replaces, for every club but The Dive Club:* 10 Dec's "every payment buys credits at one venue" and its Pay in one step from a balance; the till and shop for other clubs "later"; PayFast first at Basil's and Billiard Café; the agreement running beside the other stages. The Dive Club keeps credits, the shop and PayFast as built.
+*Claude's error, named to UV:* PayFast was assumed for the other clubs, in the design and in the code: the database allows no other provider, and the payments function, the payment card and the accounts card are written for PayFast.
+*Claude's reading, stated to UV:* "cash payments" means money in place of credits, paid online through the club's gateway (a director still marks cash by hand, as today). With no balance to refund to, a refund is the club's, made in its own gateway; the site says who is owed one.
+*So:* `docs/design/payments.md`, "Changed 12 Dec"; STATUS PM12.

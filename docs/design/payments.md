@@ -8,6 +8,27 @@ Built in stages, **one stage per chat** (§12). UV opens a fresh chat and says "
 
 ---
 
+## 0. Changed 12 Dec: other clubs take money directly
+
+*(UV; DECISIONS 12 Dec, "Other clubs take money directly". Where a section below says otherwise of a club other than The Dive Club, this section wins. Those sections are rewritten when PM12 is designed with UV.)*
+
+| | The Dive Club | Every other club |
+|---|---|---|
+| What a payment is | Credits, spent on the thing | Money for the thing itself, in rand |
+| A player's balance | Yes | None |
+| Gateway | PayFast | The club's own, whichever it uses |
+| What can be paid for | Entries, buy-ins, orders, credits | Select things the club allows (which, asked of UV) |
+| Shop and till | Yes | Not offered for now |
+| Refunds | To credits at once | The club's, in its own gateway; the site says who is owed one (*Claude's*) |
+| Policies | The site's policy pages | Set by the owner in the venue's settings menu, one attached to each payment allowed |
+| Service charge (DECISIONS 12 Dec) | Yes | Yes, the same |
+
+**What still stands for them:** each club is paid into its own account, never UV's (§3); the secret in Vault (§4); every notice kept and checked, and one payment landing once (§5); a director can always mark Paid by hand.
+
+**What is written for PayFast or credits today, and has to change:** the database's `provider` allows only `payfast`; the payments function (`core.ts`) knows only PayFast's start, check, notice and history; the payment card (`pay.js`) opens PayFast's pop-up; the accounts card asks for PayFast's merchant ID, key and passphrase; a payment is always a credits top-up (`tbl_credit_top_ups`), and "paid on the site" is a credits ledger row; an entry fee is in credits (`entry_fee_credits`). On 12 Dec no tournament or season at another club has a fee, so nothing there needs converting.
+
+---
+
 ## 1. What UV decided (10 Dec)
 
 | # | Decision |
@@ -266,9 +287,9 @@ Each stage plans and confirms its own part.
 | 2 | **Pay in one step** | A top-up that pays for something; the shop's Pay R…; entry fees and buy-ins charged in credits; Pay on the competition page; Paid by method; refunds to credits | 1 |
 | 3 | **The payments received and the credits history** | The payments received on the event's Payments card (§6); the player's history (§10) | 2 |
 | 4 | **The till** | §8 | 2 |
-| 5 | **Connected clubs** | The Payments card for a club's owner; the fee plan recorded; the club's statement; Basil's and Billiard Café connected by UV | 1 to 3, and the agreement (6) signed |
-| 6 | **The agreement and the terms** | §9's clauses drafted for UV and a lawyer; the players' terms for a connected club | Nothing; can run beside 2 to 4 |
-| 7 | **Clubs connect themselves** | The same card, filled in by the club's owner: Check, accept, Live | 5 |
+| 5 | **Connected clubs, paid directly** (changed 12 Dec, §0) | A payment in rand with no credits; gateways other than PayFast; the venue's settings menu with a policy on each payment allowed; who is owed a refund; the club's list of payments. To be designed with UV (STATUS PM12) | Which gateways the first clubs use |
+| 6 | **The agreement and the terms** (held, UV 12 Dec) | §9's clauses drafted for UV and a lawyer | The system ready to show (5); signed before a club goes live |
+| 7 | **Clubs connect themselves** | The venue's settings menu filled in by the club's owner: the gateway, Check, accept, Live | 5 and 6 |
 | 8 | **League fees** | §7 | 2, and Q11 |
 
 ---
@@ -279,8 +300,8 @@ Stage 2's (Q3 to Q7, Q12, Q14, Q15, Q18) were answered on 11 Dec: DECISIONS 11 D
 
 | # | Stage | Question | Claude's suggestion |
 |---|---|---|---|
-| Q1 | 5 | At a connected club the club sells the credits in law (the money lands in its account). Is that what you meant by "buying credits from me"? | Yes; the page just says Pay |
-| Q2 | 5 | Billiard Café is two venues on the site (Randpark Ridge, Rivonia). One payment account for both? Do their credits work at both branches, or only where bought? | One account; ask the owner about credits |
+| Q1 | 5 | At a connected club the club sells the credits in law (the money lands in its account). Is that what you meant by "buying credits from me"? | Yes; the page just says Pay *(Gone, 12 Dec: No credits at other clubs)* |
+| Q2 | 5 | Billiard Café is two venues on the site (Randpark Ridge, Rivonia). One payment account for both? Do their credits work at both branches, or only where bought? | One account; ask the owner about credits *(Gone, 12 Dec: No credits there; one account or two is asked when Billiard Café connects)* |
 | Q3 | 2 | Cash at the desk: recorded as credits underneath (so every figure holds every rand), or a plain Paid mark? | Credits underneath where the venue sells credits |
 | Q4 | 2 | A tap on Paid means Cash, changed to Card or Free on the player's screen? | Yes |
 | Q5 | 2 | Pay offered only once a player is on the list (Interested)? | Yes, as your flow |
