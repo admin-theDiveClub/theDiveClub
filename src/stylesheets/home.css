@@ -78,9 +78,9 @@
 .home-cards :is([data-card="tournaments"], [data-card="leagues"]) .mg-rule-name { color: var(--color-on-primary); }
 .home-cards :is([data-card="tournaments"], [data-card="leagues"]) .mg-ring path { stroke: var(--color-on-primary); }
 /* The card in each half of the table (UV, 12 Dec), outlined as the others; home.js places
-   them (fitHalves). The first is empty so far, so a tap on it reaches the animation */
+   them (fitHalves). The second is empty so far, so a tap on it reaches the animation */
 .home-half { position: absolute; display: flex; flex-direction: column; box-sizing: border-box; border: 1px solid var(--color-primary); border-radius: var(--radius-md); }
-/* The affiliate clubs in the second (UV, 12 Dec; home.js, drawClubs): the small banner
+/* The affiliate clubs in the first (UV, 12 Dec; home.js, drawClubs): the small banner
    (parts.css, .mg-small), one column, each the card's width and only as tall as its name,
    filled as the tournament's and the league's cards, scrolling inside the card under its
    heading (UV) */

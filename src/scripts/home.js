@@ -21,7 +21,7 @@
 // page's four tiles (parts.css, .mg-rule), in the table's baulk: a row, or on a table
 // lying down a column (UV, 12 Dec). What stands up and the balls (the icon's
 // lifted layer) are held over them meanwhile. They open nothing yet (UV: "You do not
-// need to wire them up yet"); the other sports' come later (CARDS). The lower of the two
+// need to wire them up yet"); the other sports' come later (CARDS). The upper of the two
 // large cards lists the affiliate clubs (UV, 12 Dec; drawClubs), each opening its page;
 // its footer button, Add your club (UV), opens nothing yet either.
 (() => {
@@ -102,14 +102,15 @@
 		if (!CARDS[sport]) return;
 		cards.innerHTML = '<h2 class="home-cards-head">New</h2>' + CARDS[sport].map((c) => '<button type="button" class="mg-rule" data-card="' + c.key + '" aria-disabled="true" data-no-dots>' +
 			'<span class="mg-rule-picture" aria-hidden="true">' + c.picture + '</span><span class="mg-rule-name">' + c.words + '</span></button>').join('') +
-			'<div class="home-half"></div><div class="home-half"><h2 class="home-cards-head">Clubs</h2><div class="home-clubs" data-pull="off"></div>' +
-			'<button type="button" class="home-half-foot" aria-disabled="true" data-no-dots>Add your club</button></div>';   // a card in each half, the first empty so far
+			'<div class="home-half"><h2 class="home-cards-head">Clubs</h2><div class="home-clubs" data-pull="off"></div>' +
+			'<button type="button" class="home-half-foot" aria-disabled="true" data-no-dots>Add your club</button></div>' +
+			'<div class="home-half"></div>';   // a card in each half, the second empty so far
 		drawClubs();
 		over.append(TDCSportIcons.lift(full.svg));   // out of its button, or the cards could only lie over or under all of it
 		fitCards();
 		cards.classList.add('is-shown');
 	}
-	// Every affiliate club in the lower large card (UV, 12 Dec: "add cards for each affiliate
+	// Every affiliate club in the upper large card (UV, 12 Dec: "add cards for each affiliate
 	// club. The cards will be Venue pic | Name"; "a single column, full width cards"): the
 	// small banner of the Affiliate Clubs page, its picture and name alone, filled (UV). Asked for as the table starts to grow, so they are there with the rest
 	let clubs = null;
