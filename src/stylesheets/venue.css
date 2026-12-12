@@ -127,9 +127,15 @@
 .venue-card .venue-open.is-open { color: var(--color-primary); }
 .tdc-card .venue-none { text-align: center; }
 
-/* A club's pop-up (UV, 12 Dec; parts/venue.js): what its banner above says, all centred */
+/* A club's pop-up (UV, 12 Dec; parts/venue.js): what its banner above says, all centred,
+ * its name under its picture (UV, 12 Dec): the card's own title stays for a screen reader */
+.cc-head:has(~ .mg-card-body > .venue-pop) { margin: 0; }
+.cc-head:has(~ .mg-card-body > .venue-pop) h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .venue-pop { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
 .venue-pop-pic { width: 6rem; height: 6rem; margin-bottom: var(--space-2); }
+.cc .venue-pop-name { margin: 0 0 var(--space-2); font-family: var(--font-display); font-size: var(--card-title); line-height: 1.32; overflow-wrap: anywhere; }
+.venue-pop-icons { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-1); min-height: 2.5rem; margin-top: var(--space-2); }
+.venue-pop-icons[hidden] { display: none; }
 .cc .venue-pop-line { margin: 0; color: var(--text-muted); overflow-wrap: anywhere; }
 .venue-pop .venue-open.is-open { color: var(--color-primary); }
 .venue-pop > .btn { align-self: stretch; margin-top: var(--space-4); }

@@ -1,16 +1,19 @@
 // A club as it is told in a few lines, for any page: its picture, whether it is open
 // now, and what its banner on Affiliate Clubs says under its name. And its pop-up
-// (UV, 12 Dec; ui-list 354): that banner's contents, centred, with a button to its
-// page. Moved from the venue page (venue.js), which draws its banners with them.
+// (UV, 12 Dec; ui-list 354): that banner's contents, centred, its icons and a button to
+// its page. Moved from the venue page (venue.js), which draws its banners with them.
 //
 //   TDCVenue.clockAt(tz, statusEl)          { day (1 Monday), at (minutes) } there, or null
 //   TDCVenue.openState(hours, tz, statusEl) { open, text }, or null with no hours
 //   TDCVenue.pic(path)                      its picture whole, or the pin
 //   TDCVenue.pin()                          the pin alone
 //   TDCVenue.told(v, statusEl)              { state, lines } of a row of tdc_venues
-//   TDCVenue.pop(v)                         the pop-up, from the same row
+//   TDCVenue.CONTACTS                       its contact details and links: icon, words, href(value)
+//   TDCVenue.links(v, statusEl)             the icons of those filled in, from a row of tdc_venue
+//   TDCVenue.pop(v)                         the pop-up, from a row of tdc_venues
 //
-// Needs: tdc.js, and for pop parts/card.js, parts.css and venue.css.
+// Needs: tdc.js, ring-status.js, and for pop parts/card.js, parts.css, league-join.css
+// (.lj-icon) and venue.css.
 const TDCVenue = (() => {
 	'use strict';
 	const AREA = 'Venue';
@@ -111,15 +114,68 @@ const TDCVenue = (() => {
 		const open = state ? node('span', 'venue-open' + (state.open ? ' is-open' : ''), state.text) : null;
 		return { state, lines: [[v.area, v.city].filter(Boolean).join(', '), v.address, open, details.join(' · '), v.table_note] };
 	}
+	// ─── Contact and links: a row of icons ───
+	// The database accepts only https for the addresses, so each is safe to draw
+	// as a link. A number is a link only when it can be dialled as written; a
+	// WhatsApp link needs the country code, so one without is left as words (on
+	// the Details card).
+	const CONTACTS = [
+		{ key: 'maps_url', icon: 'pin', label: 'Open in Maps', name: 'Maps link', type: 'url', max: 500, placeholder: 'https://', hint: 'From Google Maps: Share, then Copy link.', href: (x) => x },
+		{ key: 'phone', icon: 'phone', label: 'Call', name: 'Phone', type: 'tel', max: 21, hint: 'Digits and spaces, with a leading + if you like.', href: (x) => 'tel:' + x.replace(/ /g, '') },
+		{ key: 'whatsapp', icon: 'chat', label: 'WhatsApp', name: 'WhatsApp', type: 'tel', max: 21, hint: 'With the country code, e.g. +27 82 123 4567, or a chat cannot be opened.', href: (x) => (x.startsWith('+') ? 'https://wa.me/' + x.replace(/[+ ]/g, '') : null) },
+		{ key: 'email', icon: 'mail', label: 'Email', name: 'Email', type: 'email', max: 200, href: (x) => 'mailto:' + x },
+		{ key: 'website_url', icon: 'globe', label: 'Website', name: 'Website', type: 'url', max: 500, placeholder: 'https://', href: (x) => x },
+		{ key: 'instagram_url', icon: 'instagram', label: 'Instagram', name: 'Instagram', type: 'url', max: 500, placeholder: 'https://', href: (x) => x },
+		{ key: 'facebook_url', icon: 'facebook', label: 'Facebook', name: 'Facebook', type: 'url', max: 500, placeholder: 'https://', href: (x) => x }
+	];
+	function iconLink(icon, label, href, statusEl) {
+		const a = node('a', 'lj-icon');
+		a.href = href;
+		a.title = label;
+		a.setAttribute('aria-label', label);
+		if (href.startsWith('https:')) { a.target = '_blank'; a.rel = 'noopener'; }
+		const face = node('span', 'tdc-ring');
+		a.append(face);
+		// Shown already drawn: a page load draws nothing in (UV, 16 Nov).
+		try {
+			face.innerHTML = TDCRing.svg();
+			a.tdcRing = new TDCRing.RingStatus(face, {
+				icons: [icon],
+				labels: { [icon]: label, empty: label, loading: 'Working' },
+				initial: icon
+			});
+		} catch (err) {
+			TDC.error(AREA, 'an icon could not be drawn: ' + icon, err, statusEl);
+		}
+		return a;
+	}	// What the owner has filled in, as links
+	const links = (v, statusEl) => CONTACTS.map((c) => [c, v[c.key] ? c.href(v[c.key]) : null]).filter(([, href]) => href)
+		.map(([c, href]) => iconLink(c.icon, c.label, href, statusEl));
+
+	// ─── Its pop-up ───
+	// The name under the picture (UV, 12 Dec), so the card's own title is for a
+	// screen reader only (venue.css)
 	function pop(v) {
 		const page = node('div', 'venue-pop'), go = node('a', 'btn btn-primary', 'Go to the club’s page');
-		const picture = node('div', 'venue-pop-pic');
+		const picture = node('div', 'venue-pop-pic'), name = node('p', 'venue-pop-name', v.name), icons = node('div', 'venue-pop-icons'), spot = node('span', 'tdc-wait-spot');
 		picture.append(pic(v.picture_path));
+		name.setAttribute('aria-hidden', 'true');
+		icons.append(spot);
 		go.href = '/venues/?v=' + encodeURIComponent(v.id);
-		page.append(picture, ...told(v, TDCCard.els.status).lines.filter(Boolean).map((l) => { const line = node('p', 'venue-pop-line'); line.append(l); return line; }), go);
+		page.append(picture, name, ...told(v, TDCCard.els.status).lines.filter(Boolean).map((l) => { const line = node('p', 'venue-pop-line'); line.append(l); return line; }), icons, go);
 		page.tdcFree = true;
 		TDCCard.area = AREA;
 		TDCCard.open(v.name, page, null);
+		// tdc_venues carries no links, so its icons come from the club's own read
+		TDC.busy(spot, (async () => {
+			let found = [];
+			const { data, error } = await supabaseClient.rpc('tdc_venue', { p_venue_id: v.id });
+			if (!page.isConnected) return;   // closed, or another club's opened, meanwhile
+			if (error) TDC.showSupabaseError(AREA, error, TDCCard.els.status);
+			else if (!data) TDC.error(AREA, 'the club’s links could not be read.', v.id, TDCCard.els.status);
+			else found = links(data, TDCCard.els.status);
+			TDC.cardResize(TDCCard.dlg, () => { icons.replaceChildren(...found); icons.hidden = !found.length; });
+		})().catch((e) => TDC.error(AREA, 'the club’s links could not be read.', e, TDCCard.els.status)), TDCCard.els.status);
 	}
-	return { DAYS, clockAt, openState, pin, pic, told, pop };
+	return { DAYS, CONTACTS, clockAt, openState, pin, pic, told, links, pop };
 })();

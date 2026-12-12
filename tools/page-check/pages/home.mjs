@@ -117,7 +117,7 @@ export default {
 				if (wide.size !== 1 || list.scrollWidth > list.clientWidth || spill.length) return 'the clubs are not one column with their names in them: ' + [...wide].join(' ') + ', ' + spill.length;
 				const cut = [...box.querySelectorAll('.mg-rule')].filter((c) => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1);
 				return cut.length ? cut.length + ' cards are too narrow for their words' : null;`),
-			...(i ? [] : [step('a club opens its pop-up, its banner\'s words centred, and a button to its page', `
+			...(i ? [] : [step('a club opens its pop-up, its name under its picture, all centred, the icons its owner filled in, and a button to its page', `
 				const { data } = await supabaseClient.rpc('tdc_venues'), n = data.findIndex((v) => v.hours.length), v = data[n];
 				document.querySelectorAll('.home-clubs button.mg-small')[n].click();
 				const card = await until(() => $('dialog.mg-card[open] .venue-pop')); if (!card) return 'no pop-up'; await sleep(600);
@@ -127,6 +127,11 @@ export default {
 				const off = [...card.children].filter((c) => { const r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - mid) > 1.5 || getComputedStyle(c).textAlign !== 'center'; });
 				if (off.length) return off.length + ' parts are not centred';
 				return card.querySelector('a.btn').getAttribute('href') === '/venues/?v=' + v.id ? null : 'its button goes to ' + card.querySelector('a.btn').href;`, { shot: true }),
+				const pic = card.querySelector('.venue-pop-pic').getBoundingClientRect(), name = card.querySelector('.venue-pop-name'); if (name.textContent !== v.name || name.getBoundingClientRect().top < pic.bottom) return 'its name is not under its picture';
+				if (dlg.querySelector('.cc-head').offsetHeight > 2) return 'the card still has its title at the top';
+				const { data: full } = await supabaseClient.rpc('tdc_venue', { p_venue_id: v.id }), due = [['maps_url', 'Open in Maps'], ['phone', 'Call'], ['whatsapp', 'WhatsApp'], ['email', 'Email'], ['website_url', 'Website'], ['instagram_url', 'Instagram'], ['facebook_url', 'Facebook']].filter(([k]) => full[k] && (k !== 'whatsapp' || full[k][0] === '+')).map((x) => x[1]).join();
+				const icons = () => [...card.querySelectorAll('.venue-pop-icons a.lj-icon')].map((a) => a.title).join(); await until(() => icons()); await sleep(500);
+				if (!due || icons() !== due) return 'its icons are ' + icons() + ', not ' + due;
 			step('closed, the table still there', `$('dialog.mg-card[open] .cc-icon[aria-label=Close]').click(); await sleep(600); return $('.mg-sport.is-full') && !$('dialog.mg-card[open]') ? null : 'the table went with it';`),
 			step('whom you follow', `
 				const list = $('.home-feed'); if (list.previousElementSibling.textContent !== 'Your Feed') return 'the feed has no heading'; await until(() => list.children.length);

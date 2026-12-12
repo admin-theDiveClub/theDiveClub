@@ -142,29 +142,6 @@
 		return a;
 	}
 
-	// ─── The banner ───
-	function iconLink(icon, label, href) {
-		const a = node('a', 'lj-icon');
-		a.href = href;
-		a.title = label;
-		a.setAttribute('aria-label', label);
-		if (href.startsWith('https:')) { a.target = '_blank'; a.rel = 'noopener'; }
-		const face = node('span', 'tdc-ring');
-		a.append(face);
-		// Shown already drawn: a page load draws nothing in (UV, 16 Nov).
-		try {
-			face.innerHTML = TDCRing.svg();
-			a.tdcRing = new TDCRing.RingStatus(face, {
-				icons: [icon],
-				labels: { [icon]: label, empty: label, loading: 'Working' },
-				initial: icon
-			});
-		} catch (err) {
-			TDC.error(AREA, 'an icon could not be drawn: ' + icon, err, els.status);
-		}
-		return a;
-	}
-
 	// ─── Changed in place (8 Dec) ───
 	let venue = null;      // tdc_venue, as last read
 	let manages = false;   // i_manage: the owner, an admin, or the site owner
@@ -225,20 +202,7 @@
 		TDCCard.open('Picture', body, save);
 	}
 
-	// ─── Contact and links: a row of icons ───
-	// The database accepts only https for the addresses, so each is safe to draw
-	// as a link. A number is a link only when it can be dialled as written; a
-	// WhatsApp link needs the country code, so one without is left as words (on
-	// the Details card).
-	const CONTACTS = [
-		{ key: 'maps_url', icon: 'pin', label: 'Open in Maps', name: 'Maps link', type: 'url', max: 500, placeholder: 'https://', hint: 'From Google Maps: Share, then Copy link.', href: (x) => x },
-		{ key: 'phone', icon: 'phone', label: 'Call', name: 'Phone', type: 'tel', max: 21, hint: 'Digits and spaces, with a leading + if you like.', href: (x) => 'tel:' + x.replace(/ /g, '') },
-		{ key: 'whatsapp', icon: 'chat', label: 'WhatsApp', name: 'WhatsApp', type: 'tel', max: 21, hint: 'With the country code, e.g. +27 82 123 4567, or a chat cannot be opened.', href: (x) => (x.startsWith('+') ? 'https://wa.me/' + x.replace(/[+ ]/g, '') : null) },
-		{ key: 'email', icon: 'mail', label: 'Email', name: 'Email', type: 'email', max: 200, href: (x) => 'mailto:' + x },
-		{ key: 'website_url', icon: 'globe', label: 'Website', name: 'Website', type: 'url', max: 500, placeholder: 'https://', href: (x) => x },
-		{ key: 'instagram_url', icon: 'instagram', label: 'Instagram', name: 'Instagram', type: 'url', max: 500, placeholder: 'https://', href: (x) => x },
-		{ key: 'facebook_url', icon: 'facebook', label: 'Facebook', name: 'Facebook', type: 'url', max: 500, placeholder: 'https://', href: (x) => x }
-	];
+	// ─── Contact and links: a row of icons (TDCVenue.CONTACTS, parts/venue.js) ───
 	// An icon as a button, for whoever manages the venue: its card
 	function iconButton(c, set) {
 		const b = node('button', 'lj-icon venue-icon' + (set ? '' : ' is-unset'));
@@ -272,11 +236,7 @@
 	}
 	function renderCorner(v) {
 		const icons = [followButton(v)];
-		for (const c of CONTACTS) {
-			const href = v[c.key] ? c.href(v[c.key]) : null;
-			if (manages) icons.push(iconButton(c, !!v[c.key]));
-			else if (href) icons.push(iconLink(c.icon, c.label, href));
-		}
+		icons.push(...(manages ? TDCVenue.CONTACTS.map((c) => iconButton(c, !!v[c.key])) : TDCVenue.links(v, els.status)));
 		els.corner.replaceChildren(...icons);
 		els.corner.hidden = false;
 	}
