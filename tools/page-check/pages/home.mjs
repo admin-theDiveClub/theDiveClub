@@ -1,10 +1,8 @@
-// The home page (docs/design/new-ui.md §6, P8: "Home and the shell"), on the
-// local copy:
-//   signed-out  Get the app as a message pill on the cloth (Install, Not
-//               now); Not now hides it; no glass card left.
-//   player      the same pill, or their live match in its place as My
-//               Matches' row; under the first screen, the person screen's
-//               head (picture, rating, name) over their star.
+// The home page (started again 12 Dec), on the local copy, signed out and as a
+// player alike: the moving sport icons of /sandbox/manage/, all lying down at one
+// height and one length, moving, nothing happening on a tap; then the footer, and
+// nothing of the old page (the pool table, the star, the affiliate banner, the
+// pills on the cloth). The page scrolls and the bar hides and comes back with it.
 // Nothing scrolls sideways. It changes nothing in the database.
 // Both also read where a sign-in may send somebody afterwards (TDC.safeNext,
 // ?next=; audit B3, 8 Dec): a page of this site, never another site, however
@@ -22,20 +20,33 @@ export default {
 	db: 'local',
 	as: ['signed-out', 'player'],
 	path: () => '/',
-	ready: '!!document.querySelector("#hero-stage .sport-icon") && !!document.getElementById("hero-stage").heroBed',   // the pool table drawn and its cloth told to the page (pool-table.js)
-	steps: (seed, visitor) => [
+	ready: '!!document.querySelector("#home-sports .sport-icon")',
+	steps: () => [
 		{ name: 'the first screen', wait: 1500, shot: true },
-		step('Get the app is a message pill, or your match is in its place', `
-			if ($('.home-install-link, .home-install-icon')) return 'the old glass card is still on the page';
-			const pill = $('#home-install'), live = $('#home-live');
-			if (shown(live)) return live.querySelector('.mg-match-row') ? null : 'your live match is not a row';
-			if (!shown(pill)) return 'neither Get the app nor a live match shows';
-			if (!pill.classList.contains('mg-msg') || !pill.hasAttribute('data-shown')) return 'Get the app is not a message pill';
-			const buttons = [...pill.querySelectorAll('.mg-msg-row .btn')].map((b) => b.textContent);
-			// (How on an iPhone, which has no one-tap install: nav.js words the pill for the device; seen in WebKit, 8 Dec)
-			if (!['Install|Not now', 'How|Not now'].includes(buttons.join('|'))) return 'its buttons are ' + buttons.join(', ');
-			const b = pill.getBoundingClientRect();
-			return b.left >= 0 && b.right <= innerWidth ? null : 'the pill runs off the screen';`),
+		step('the icons, one size, and nothing of the old page', `
+			const svgs = [...document.querySelectorAll('#home-sports .sport-icon:not(.si-top)')];
+			if (svgs.length !== TDCSportIcons.keys.length) return svgs.length + ' icons, not ' + TDCSportIcons.keys.length;
+			const size = svgs.map((s) => { const b = s.getBoundingClientRect(); return Math.round(b.width) + 'x' + Math.round(b.height); });
+			if (new Set(size).size !== 1) return 'the icons are not one size: ' + size.join(', ');
+			const old = ['#hero-stage', '.home-scroll', '#hc-star', '.site-partners', '#home-install', '#home-live', '#home-qr'].filter((s) => $(s));
+			if (old.length) return 'still on the page: ' + old.join(', ');
+			return document.querySelectorAll('footer.site-footer').length === 1 ? null : 'not one footer';`),
+		step('the icons move', `
+			const dots = () => [...document.querySelectorAll('#home-sports .mg-frame')].map((f) => f.querySelectorAll('.si-live').length + '|' + [...f.querySelectorAll('.si-live')].map((e) => e.outerHTML).join(''));
+			const a = dots(); await sleep(1500); const b = dots();
+			const still = a.filter((x, i) => x === b[i]).length;
+			return still ? still + ' icons did not move' : null;`),
+		step('a tap on an icon does nothing', `
+			const was = $('#home-sports').getBoundingClientRect().height;
+			$('#home-sports .mg-frame').click(); await sleep(400);
+			return $('#home-sports').getBoundingClientRect().height === was && location.pathname === '/' ? null : 'the tap changed the page';`),
+		step('the bar hides on a scroll down and comes back on a scroll up', `
+			const bar = $('.site-nav'), hidden = () => bar.classList.contains('is-hidden');
+			if (document.documentElement.scrollHeight - innerHeight < 420) return null;   // too short a page to hide it
+			const go = async (by) => { for (let i = 0; i < 10; i++) { scrollBy(0, by / 10); await sleep(40); } };
+			await go(400); if (!hidden()) return 'the bar is still there after a long scroll down';
+			await go(-300); if (hidden()) return 'the bar did not come back on a long scroll up';
+			scrollTo(0, 0);`),
 		step('nothing scrolls sideways', `
 			const w = document.documentElement;
 			return w.scrollWidth > w.clientWidth + 1 ? 'the page is ' + w.scrollWidth + ' wide in ' + w.clientWidth : null;`),
@@ -51,17 +62,6 @@ export default {
 			if (TDC.safeNext('/matches/') !== '/matches/') wrong.push('no next did not give the fallback');
 			history.replaceState(null, '', was);
 			return wrong.length ? wrong.join('; ') : null;`),
-		step('Not now hides it', `
-			const pill = $('#home-install');
-			if (!shown(pill)) return null;
-			[...pill.querySelectorAll('.btn')].find((b) => b.textContent === 'Not now').click(); await sleep(300);
-			return shown(pill) ? 'the pill is still there' : null;`),
-		...(visitor === 'player' ? [step('you over your star, under the first screen', `
-			if (!(await until(() => $('#hc-star svg.star-svg, #hc-star svg')))) return 'no star drawn';
-			const head = $('#hc-star .mg-player');
-			if (!head) return 'the head of the person screen is not over the star';
-			if (!head.querySelector('.mg-player-pic .mg-face')) return 'no picture or initials';
-			if (!/^\\d+\\.\\d\\d$/.test((head.querySelector('.mg-player-badge') || {}).textContent || '')) return 'no rating on the picture';
-			return head.querySelector('.mg-player-name').textContent.trim() ? null : 'no name';`, { shot: { of: '#hc-star-card' } })] : [])
+		{ name: 'the whole page', shot: 'full' }
 	]
 };

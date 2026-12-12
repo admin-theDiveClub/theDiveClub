@@ -1127,10 +1127,8 @@
 		}
 		const path = location.pathname;
 		const onHome = path === '/' || path === '/index.html';
-		// A message pill since 8 Dec. On the home page the home's own pill on the
-		// cloth says it (#home-install, index.html; home.js places it), so the
-		// offer is said once; everywhere else the pill under the bar
-		const strip = (onHome && document.getElementById('home-install')) || document.getElementById('nav-get-app');
+		// A message pill since 8 Dec, under the bar
+		const strip = document.getElementById('nav-get-app');
 		const row   = document.getElementById('nav-get-app-row');
 		let go = null;   // the pill's button as last drawn (the dots show on it while it works)
 

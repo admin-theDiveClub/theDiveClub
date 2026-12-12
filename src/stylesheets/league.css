@@ -3255,7 +3255,7 @@ body.has-league-tabmenu #tournament-nav-admin { display: none; }
 	padding: 0 var(--space-4) var(--tabbar-height);
 	box-sizing: border-box;
 	border-radius: var(--nm-field-radius);
-	/* Glass, as the yellow live card above the page (UV, 18 Nov; live-match.css .live-card). */
+	/* Glass, as the yellow live card above the page (UV, 18 Nov; gone 12 Dec). */
 	border: 1px solid var(--border-color);
 	background: color-mix(in srgb, var(--bg-base) 35%, transparent);
 	-webkit-backdrop-filter: blur(12px) saturate(140%);

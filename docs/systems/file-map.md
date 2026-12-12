@@ -31,9 +31,7 @@
 - **`scripts/prefs.js`**: **the person's display choices**, `TDCPrefs` (`light`, `lessMotion`, `setLight`, `setLessMotion`): the theme and less motion, set from the profile menu's toggles (`nav.js`), kept in localStorage… †
 - **`scripts/device.js`**: **the device, the browser and whether this is the installed app**, `TDCDevice`, and Android's one-tap install held for the site's own strip. †
 - **`_includes/dive.svg` + `scripts/dive.js`**: **the dive**, the email GIF's diver as an inline SVG, the loading screen's diver (both motion modes) and the nav icon's under reduced motion. †
-- **`index.html` + `scripts/home.js`**: **the home page**. †
-- **The home page's live match**: `#home-live` in `index.html`, filled by `home-cards.js` (`drawLive`) through `scripts/live-match.js` (`TDCLiveMatch.fill`: My Matches' row, `TDCParts.matchRow`, with a ✕) from `tdc_home_cards`' **`live`** list (at most three, signed in only). Under the first screen `home-cards.js` draws you over your star: the person screen's head (`TDCPerson.head`) and `TDCStar`. †
-  - **Shared, with a ✕, and on the league page.** Which matches are live is now **`public.tdc_my_live_matches(p_league_season_id)`** (signed in only; anon refused), the `live` block moved there word for word with one… †
+- **`index.html` + `scripts/home.js`** (12 Dec): **the home page**: the moving sport icons of `/sandbox/manage/` as they are when it opens (`sport-icons.js`, the same options and row, `parts.css` `.mg-sports`), pictures with nothing on a tap, then the site's footer. No pool table, no data read (`tdc_home_cards` and `tdc_my_live_matches` are still in the database, called by no page). It scrolls as any page, so the nav bar hides on scroll.
   - **Join this league:** the same file draws a second card, `#league-join`, on a league season's Standings tab for somebody not in the league while it is Taking entries (`joinCard`); a tap opens the Season tab, whose Join… †
 - **`scripts/pool-table.js` + `stylesheets/pool-table.css`** (8 Dec): **the site's pool table**, `TDCPoolTable`: the one script every page with a table loads, after `pool-sim.js` and `sport-icons.js`. It draws nothing itself: it lays the sport icons' cue sports table into a page's stage (`#hero-stage`) or round each banner marked `data-banner-table`. †
 - **`sandbox/wallpaper/index.html` + `scripts/wallpaper.js`, `sandbox/wallpaper/edit/index.html` + `scripts/wallpaper-edit.js`, shared `scripts/wallpaper-show.js` + `stylesheets/wallpaper.css`**: **the wallpaper** (signed… †
@@ -70,7 +68,6 @@
 - `stylesheets/forms.css` holds the shared card, field, button, status and badge styles (`.tdc-card`, `.field`, `.btn-primary`, `.btn-secondary`, `.status`, `.badge`), and below those a **shared component layer** written… †
   - Use a token or an existing component before adding a value or a class. †
 - Pages:
-  - `index.html`: placeholder home page (logo, "Opening soon", My Account button) until the Phase 4 site.
   - `install/index.html` + `scripts/install.js` + `stylesheets/install.css` + `_includes/install/safari.svg`: **the install tutorial**, `/install/`. †
   - **`scripts/credits-card.js` + `stylesheets/credits-card.css`**: **the Add credits card**, `TDCCredits.open()`, and **the site's QR look**, `TDCCredits.qrSvg(link)`, which the order card draws with too, on every page; since 8 Dec its Pricing screen for a venue's owner or admin… †
   - **`scripts/pay.js` + `stylesheets/pay.css`** (10 Dec): **the payment card**, `TDCPay.start()` / `resume()` / `offer()`, on every page (`layout.html`, after `credits-card.js`, whose sheet look it borrows): paying online with PayFast's pop-up, locked while PayFast is open, then waiting for PayFast's notice (`docs/systems/payments.md`, "Paying online").

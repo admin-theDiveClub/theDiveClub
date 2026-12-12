@@ -710,7 +710,6 @@ Each sentence or label on the site that uses one of the terms above, grouped by 
 
 | # | Now | Where | UV's wording |
 |---|---|---|---|
-| 353 | Your star | home-cards.js | |
 
 ### 3.16 Notifications settings
 

@@ -20,7 +20,7 @@
 //   data-markings="off" no baulk line, dots or cross (the holes stay)
 //   data-markings-into  the id of a <canvas> the markings are drawn on instead,
 //                       the cloth's size, for a page that scrolls them with its
-//                       content (the home page)
+//                       content (no page since 12 Dec; the home page did)
 //   data-balls          the id of an element the stage's size and place: what
 //                       stands up (the cushions' line, the balls, their trails)
 //                       is drawn there, so the page's content sits between the

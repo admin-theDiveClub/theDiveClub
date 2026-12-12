@@ -1171,3 +1171,11 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's reading, stated to UV:* "cash payments" means money in place of credits, paid online through the club's gateway (a director still marks cash by hand, as today). With no balance to refund to, a refund is the club's, made in its own gateway; the site says who is owed one.
 *Decided by UV, later on 12 Dec:* iKhokha is the one gateway to build for now; others wait until a club needs one.
 *So:* `docs/design/payments.md`, "Changed 12 Dec"; STATUS PM12.
+
+## 2026-12-12 — The home page starts again; player and club profiles become the way to events
+
+*Decided by UV, the home page (built):* everything goes but the footer: the pool table, the player star, the affiliate banner, and with them the QR, the live match and the Get the app pill on the cloth. In their place the animations of `/sandbox/manage/` as they are when it opens, with nothing on a tap yet. The nav bar hides on scroll again. The pool table goes from this page only.
+*Decided by UV, the direction (not designed, not built):* the tournaments and leagues page goes in time. Events are attached to clubs and people, and a player's or a club's profile is the way to them: search for one, see its events, open one. The profiles need upgrading for it. For now the page stays as it is.
+*Replaces:* every home page entry of 16 to 28 Nov.
+*Following from it, told to UV before the go:* the player QR shows nowhere now; Get the app is the pill under the bar, on phones only.
+*So:* `docs/systems/file-map.md`, the home page; STATUS HP1.

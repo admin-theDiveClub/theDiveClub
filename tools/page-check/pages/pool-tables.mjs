@@ -82,9 +82,8 @@ export default {
 	db: 'local',
 	as: ['player'],
 	path: () => '/',
-	ready: '!!document.querySelector("#hero-stage .sport-icon")',
+	ready: '!!document.querySelector(".sport-icon")',   // the home page, only to start from (no pool table on it since 12 Dec)
 	steps: (seed) => [
-		step('the home page', stage, { shot: true }),
 		...at('a finished match', '/match/?m=' + seed.match_done_id, bannerAt('#mv-new-scores')),   // the new stage's table since 9 Dec (the post-match page)
 		...at('a team night card', '/match/?m=' + seed.card_match_id, banner),
 		...at('a venue', '/venues/?v=' + seed.venue_plain_id, banner, { shot: 'full' }),
