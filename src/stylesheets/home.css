@@ -1,12 +1,21 @@
 /* The home page (/). Its icons are the shared parts' (parts.css, sport-icons.css). */
 
-/* The world map (UV, 12 Dec: "show map in grey", "do not cast shadows"): the land,
-   flat, in the grey of the icons' markings (resources/world-map.svg), and South
-   Africa on it in the site's green */
-.home-map { color: var(--text-muted); }
-.home-map-here { color: var(--color-primary); }
+/* The world map (UV, 12 Dec: "show map in grey", "do not cast shadows"; then every
+   player's country in green and every affiliate club a yellow dot): the land, flat, in
+   the grey of the icons' markings (resources/world-map.svg); on it the countries and
+   the dots (world-map.js), in the icons' own green and yellow */
+.home-map { position: relative; color: var(--text-muted); }
 .home-map svg {
 	display: block;
 	width: 100%;
 	height: auto;
+}
+.home-map-here { fill: var(--color-primary); }
+.home-map-club {
+	position: absolute;
+	width: clamp(4px, 0.55vw, 6px);   /* smaller with the map: 6px hid a third of South Africa on a phone */
+	aspect-ratio: 1;
+	border-radius: 50%;
+	background: var(--color-warning);
+	transform: translate(-50%, -50%);
 }

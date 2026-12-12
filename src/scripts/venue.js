@@ -239,10 +239,22 @@
 	const DETAILS = [['description', 'p_description'], ['address', 'p_address'], ['area', 'p_area'], ['city', 'p_city'], ['maps_url', 'p_maps_url'],
 		['table_note', 'p_table_note'], ['phone', 'p_phone'], ['whatsapp', 'p_whatsapp'], ['email', 'p_email'], ['website_url', 'p_website_url'],
 		['instagram_url', 'p_instagram_url'], ['facebook_url', 'p_facebook_url'], ['hours_note', 'p_hours_note']];
+	// Its place on the home page's map is a write of its own (tdc_set_venue_position),
+	// made only when it was changed
+	const position = () => (venue.latitude == null ? '' : venue.latitude + ', ' + venue.longitude);
 	function saveDetails(changed, statusTo) {
+		let place = null;
+		if ('position' in changed && changed.position !== position()) {
+			const two = changed.position.match(/^\(?\s*(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)\s*\)?$/);
+			if (changed.position && !two) { TDC.status(statusTo, 'The map position is two numbers with a comma between them, e.g. "-26.0140, 28.0180".', 'error'); return false; }
+			place = { p_venue_id: venue.id, p_latitude: two ? Number(two[1]) : null, p_longitude: two ? Number(two[2]) : null };
+		}
 		const args = { p_venue_id: venue.id, p_table_count: 'table_count' in changed ? changed.table_count : (venue.table_count == null ? null : venue.table_count) };
 		for (const [key, param] of DETAILS) args[param] = (key in changed ? changed[key] : venue[key]) || null;
-		return write(statusTo, () => TDCCard.call('tdc_update_venue', args));
+		return write(statusTo, async () => {
+			if (place) await TDCCard.call('tdc_set_venue_position', place);
+			return TDCCard.call('tdc_update_venue', args);
+		});
 	}
 	// A card of text fields: [[key, label, { type, max, hint, placeholder, rows }], …], kept on Save
 	function fieldsCard(title, fields, extra) {
@@ -250,7 +262,7 @@
 		const boxes = fields.map(([key, label, o = {}]) => {
 			let box;
 			if (o.rows) { box = document.createElement('textarea'); box.rows = o.rows; box.value = venue[key] || ''; }
-			else box = TDCParts.input(o.type || 'text', venue[key] || '', { autocomplete: 'off' });
+			else box = TDCParts.input(o.type || 'text', (o.value ? o.value() : venue[key]) || '', { autocomplete: 'off' });
 			if (o.max) box.maxLength = o.max;
 			if (o.placeholder) box.placeholder = o.placeholder;
 			body.append(TDCParts.field(label, box, o.hint));
@@ -270,7 +282,8 @@
 		['address', 'Address', { max: 200, hint: 'The street address without the area or city, e.g. "C5, The Gantry".' }],
 		['area', 'Area', { max: 100, hint: 'The part of town, e.g. "Lonehill, Fourways".' }],
 		['city', 'City', { max: 100 }],
-		['maps_url', 'Maps link', { type: 'url', max: 500, placeholder: 'https://', hint: 'From Google Maps: Share, then Copy link. The pin opens it.' }]
+		['maps_url', 'Maps link', { type: 'url', max: 500, placeholder: 'https://', hint: 'From Google Maps: Share, then Copy link. The pin opens it.' }],
+		['position', 'Map position', { max: 60, value: position, placeholder: '-26.0140, 28.0180', hint: 'For the club\'s yellow dot on the home page\'s map. In Google Maps, press and hold the place and copy the two numbers.' }]
 	]);
 	const aboutCard = () => fieldsCard('About', [['description', 'About the venue', { rows: 4, max: 500, hint: 'A few lines for the venue\'s page. 500 characters at most.' }]]);
 	// The picture, shown in full (the whole picture, not its middle square)

@@ -205,7 +205,30 @@
 		});
 		TDCCard.open('Picture', body, save);
 	}
-	// The names: display name, first name, surname (your short link needs the last two)
+	// Your nationality on the Names card (UV, 12 Dec: an option): the country searched
+	// for, then its name with a cross to take it off. What the home page's map colours.
+	function nationalityField(now) {
+		let code = now || null;
+		const el = node('div'), chosen = node('div', 'mg-official pp-nationality');
+		const search = TDCParts.addBox({
+			label: 'Nationality', placeholder: 'Search for your country', none: 'No country by that name.',
+			hint: 'Optional. Players see it on your profile.',
+			find: async (term) => TDCCountries.find(term).slice(0, 8).map((c) => ({ name: c.name, value: c })),
+			onPick: (c) => { search.reset(); TDC.cardResize(TDCCard.dlg, () => set(c.code)); }
+		});
+		const label = node('div', 'pp-nationality-label', 'Nationality');
+		function set(to) {
+			code = to;
+			search.el.hidden = !!code;
+			label.hidden = chosen.hidden = !code;
+			chosen.replaceChildren(...(code ? [node('span', null, TDCCountries.name(code)), TDCParts.cross('Take your nationality off', () => TDC.cardResize(TDCCard.dlg, () => set(null)))] : []));
+		}
+		el.append(search.el, label, chosen);
+		set(code);
+		return { el, get value() { return code; } };
+	}
+	// The names: display name, first name, surname (your short link needs the last two),
+	// and your nationality
 	async function openNames(from) {
 		const session = await TDC.getSession(AREA);
 		const row = session ? await TDC.busy(from, TDC.getMyPlayer(AREA, session.user.id, els.status), els.status) : null;
@@ -216,12 +239,14 @@
 		const last = TDCParts.input('text', row.last_name || '', { autocomplete: 'family-name' });
 		body.append(TDCParts.field('Display name', display, 'What everybody sees beside your matches.'), TDCParts.field('First name', first),
 			TDCParts.field('Surname', last, 'Your short link needs your full first name and surname.'));
+		const nationality = nationalityField(them.player.nationality);
+		body.append(nationality.el);
 		TDCCard.open('Names', body, () => {
 			const name = display.value.trim();
 			if (!name) { TDC.status(TDCCard.els.status, 'Display name can\'t be empty.', 'error'); return false; }
 			return ownWrite(TDCCard.els.status, async () => {
 				const { data, error } = await supabaseClient.from('tbl_players')
-					.update({ display_name: name, first_name: first.value.trim() || null, last_name: last.value.trim() || null })
+					.update({ display_name: name, first_name: first.value.trim() || null, last_name: last.value.trim() || null, nationality: nationality.value })
 					.eq('id', row.id).select('id');
 				if (error) throw error;
 				if (!data || data.length !== 1) throw new Error('details were not saved (no row updated).');
@@ -648,6 +673,7 @@
 		const rows = [];
 		const add = (label, value) => rows.push([label, value]);
 		add('Full name', p.player.full_name ? TDC.fullName(p.player.full_name, p.player.surname) : document.createTextNode('Not given'));
+		add('Nationality', document.createTextNode(p.player.nationality ? TDCCountries.name(p.player.nationality) : '–'));
 		const d = discipline(p);
 		add('Plays', document.createTextNode(d || '–'));
 		const teams = p.teams.filter((t) => t.team_id);

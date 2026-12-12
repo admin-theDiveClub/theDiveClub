@@ -67,7 +67,7 @@ The display font's line height on this page (the name, the stat numbers, the tea
 | Part | What | Writes |
 |---|---|---|
 | The picture | The shared picture screen (`TDCCard.picture`): prepared in the browser, kept on Save; the nav's picture follows | the storage bucket and `tbl_players.avatar_path`, as the old page wrote them |
-| The names | The Names card: display name, first name, surname, on Save | the same update of `tbl_players` the old page made |
+| The names | The Names card: display name, first name, surname, and nationality (12 Dec: optional; a country searched for, then its name with a cross), on Save. It shows on Details and Compare, "–" with none, and South Africa, once given, is green on the home page's map | the same update of `tbl_players` the old page made |
 | Details | The About facts on a card, for anybody; on Compare the two Abouts stay one table | — |
 | Is this you?, an earlier record | The message pill under your own hero, one question at a time, a director's first: Yes / Not me; Link it. Yes and Link it run the walk-in merge on the server, so the page loads again (the account's player id is the walk-in's from then) | `tdc_my_connect_requests`, `tdc_answer_connect`; `tdc_find_my_walk_in`, `tdc_claim_my_walk_in` |
 

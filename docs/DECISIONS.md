@@ -1196,3 +1196,13 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's:* on a page so full that a step takes long, the steps come further apart, so they take at most a third of the time; the match page's slow drift in quarters of a pixel.
 *Not taken, for UV if a full page still shows it:* each step restyles every element, not only those with a shadow. Reaching only those would make it nearly free, but changes how every shadow on the site is written.
 *So:* `page-light.js`; ui-list 342; STATUS PC16.
+
+## 2026-12-12 — The world map: our players' countries in green, our clubs in yellow
+
+*Decided by UV:* a world map in a section of its own under the home page's animations, flat and grey, no shadow, its outline not simplified. **The rule:** the country of every nationality a player has on the site is green; every affiliate club is a yellow dot at its approximate position. Nationality is an option on the profile. The standard country list, the United Kingdom one country, "for now".
+*Changed by UV the same day:* the site does not hold a drawing for every country; they should be fetched from online when needed; "maybe just keep South Africa for now". So only South Africa turns green, and nothing is fetched yet (Claude's reading of "for now", told to UV); the source to fetch from is in `foundations.md`.
+*Tried first, not kept (UV):* the land in green with shadows set in, then cast on the page; simpler outlines.
+*Following from the rule, told to UV before the go:* no country is green until a player gives it, South Africa included; walk-ins do not count until they have an account; the four Johannesburg clubs look like one dot.
+*Claude's, in the plan UV gave the go to:* one nationality a player; the public map never says who or how many; the privacy policy says both.
+*If the United Kingdom is split later:* players who gave it choose again, and the map needs a second source for the four.
+*So:* `docs/systems/foundations.md`, "The home page's map"; migration `20261212094815`; ui-list 343, 344; STATUS HP1.

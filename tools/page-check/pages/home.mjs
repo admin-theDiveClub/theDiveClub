@@ -1,7 +1,7 @@
 // The home page (started again 12 Dec), on the local copy, signed out and as a
 // player alike: the moving sport icons of /sandbox/manage/, all lying down at one
 // height and one length, moving, nothing happening on a tap; under them the world map,
-// grey and flat, South Africa green; then the footer, and
+// grey and flat, its countries green and a yellow dot a club; then the footer, and
 // nothing of the old page (the pool table, the star, the affiliate banner, the
 // pills on the cloth). The page scrolls and the bar hides and comes back with it.
 // Nothing scrolls sideways. It changes nothing in the database.
@@ -41,7 +41,7 @@ export default {
 			const was = $('#home-sports').getBoundingClientRect().height;
 			$('#home-sports .mg-frame').click(); await sleep(400);
 			return $('#home-sports').getBoundingClientRect().height === was && location.pathname === '/' ? null : 'the tap changed the page';`),
-		step('the world map, under the icons, flat and grey, South Africa green', `
+		step('the world map, under the icons, its countries green and its clubs yellow', `
 			const map = $('#home-map'), land = map && map.querySelector('use');
 			if (!map || !await until(() => land.getBBox().width > 1900)) return 'no map';
 			const b = map.getBoundingClientRect(), icons = $('#home-sports').getBoundingClientRect();
@@ -51,11 +51,21 @@ export default {
 			const want = getComputedStyle(grey).color; grey.remove();
 			const is = getComputedStyle(land).color;   // the land is drawn in currentColor
 			if (is !== want) return 'the land is ' + is + ', not ' + want;
-			const here = map.querySelector('.home-map-here'), at = here.getBBox();
-			if (!(at.width > 50 && at.width < 400)) return 'South Africa is not drawn: ' + at.width + ' wide';
-			const green = document.createElement('i'); green.style.color = 'var(--color-primary)'; map.append(green);
-			const its = getComputedStyle(green).color; green.remove();
-			return getComputedStyle(here).color === its ? null : 'South Africa is not green';`),
+			const { data, error } = await supabaseClient.rpc('tdc_world_map');
+			if (error) return error.message;
+			const drawn = await until(() => { const d = [...map.querySelectorAll('.home-map-here path')]; return d.length && d; });
+			if (!drawn) return 'no country is drawn, of ' + data.countries.join(' ');
+			// South Africa's is the only drawing held (world-map.js, HELD)
+			if (drawn.map((d) => d.dataset.country).join() !== 'ZA') return 'the countries drawn are ' + drawn.map((d) => d.dataset.country).join();
+			const colour = (v) => { const i = document.createElement('i'); i.style.color = 'var(' + v + ')'; map.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+			if (drawn.some((d) => getComputedStyle(d).fill !== colour('--color-primary'))) return 'a country is not green';
+			const dots = [...map.querySelectorAll('.home-map-club')];
+			if (dots.length !== data.clubs.length) return dots.length + ' dots for ' + data.clubs.length + ' clubs';
+			if (dots.some((d) => getComputedStyle(d).backgroundColor !== colour('--color-warning'))) return 'a dot is not yellow';
+			// The Johannesburg clubs' dots lie on South Africa
+			const za = drawn.find((d) => d.dataset.country === 'ZA').getBoundingClientRect(), at = dots[0].getBoundingClientRect();
+			const x = at.x + at.width / 2, y = at.y + at.height / 2;
+			return x > za.left && x < za.right && y > za.top && y < za.bottom ? null : 'the dot is not on South Africa';`),
 		{ name: 'the map', shot: { of: '#home-map' } },
 		step('the bar hides on a scroll down and comes back on a scroll up', `
 			const bar = $('.site-nav'), hidden = () => bar.classList.contains('is-hidden');

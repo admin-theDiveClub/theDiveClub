@@ -73,6 +73,19 @@ export default {
 			{ name: 'tap the names', click: '.pp-names', wait: 900 },
 			{ name: 'the Names card', eval: title('Names') },
 			{ name: 'type a first name and a surname', eval: `(() => { const i = document.querySelectorAll('${card} input[type=text]'); if (i.length !== 3) return i.length + ' fields on the Names card'; i[1].value = 'Paige'; i[2].value = 'Checker'; return null; })()`, shot: true },
+			{ name: 'give a nationality, by search', eval: `(async () => {
+				const q = (c) => document.querySelector('${card} ' + c), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+				if (q('.pp-nationality:not([hidden]) .mg-remove')) { q('.pp-nationality .mg-remove').click(); await sleep(600); }
+				const i = q('.mg-add-box input[type=search]');
+				if (!i || !i.getBoundingClientRect().width) return 'no search for a country';
+				i.value = 'portug'; i.dispatchEvent(new Event('input', { bubbles: true }));
+				for (let n = 0; n < 20 && !q('.mg-add-box .pick-result'); n++) await sleep(150);
+				const found = q('.mg-add-box .pick-result');
+				if (!found || found.textContent !== 'Portugal') return 'the search found ' + (found ? found.textContent : 'nothing');
+				found.click(); await sleep(600);
+				if (i.getBoundingClientRect().width) return 'the search is still there once a country is chosen';
+				return q('.pp-nationality').textContent === 'Portugal' ? null : 'the card says ' + q('.pp-nationality').textContent;
+			})()`, shot: true },
 			{ name: 'Save', click: card + ' .mg-card-save', wait: 1800 },
 			{ name: 'the names kept and read again', eval: `document.querySelector('${card}') ? 'the card stayed up: ' + document.querySelector('${card} .status').textContent : /Paige/.test(document.getElementById('pp-full').textContent) ? null : 'the hero says ' + document.getElementById('pp-full').textContent`, shot: true },
 			{ name: 'tap the picture', click: '#pp-pic', wait: 600 },
@@ -81,6 +94,7 @@ export default {
 			closeCard,
 			{ name: 'tap the hero\'s empty space', eval: 'document.querySelector(".pp-hero").click(), null', wait: 600 },
 			{ name: 'the Details card', expect: card + ' .mg-facts', shot: true },
+			{ name: 'the nationality on it', eval: `/Nationality\s*Portugal/.test(document.querySelector('${card} .mg-facts').textContent) ? null : 'Details reads ' + document.querySelector('${card} .mg-facts').textContent` },
 			closeCard,
 			{ name: 'More', click: '#pp-more', wait: 1200 },
 			{ name: 'the Account card', eval: title('Account') },
