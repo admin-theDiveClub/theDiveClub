@@ -1,0 +1,12 @@
+/* The home page (/). Its icons are the shared parts' (parts.css, sport-icons.css). */
+
+/* The world map (UV, 12 Dec: "show map in grey", "do not cast shadows"): the land,
+   flat, in the grey of the icons' markings (resources/world-map.svg), and South
+   Africa on it in the site's green */
+.home-map { color: var(--text-muted); }
+.home-map-here { color: var(--color-primary); }
+.home-map svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}

@@ -5,6 +5,7 @@ description: The Dive Club — pool lounge in Lonehill, Fourways, Johannesburg. 
 extraStyles:
   - /stylesheets/parts.css
   - /stylesheets/sport-icons.css
+  - /stylesheets/home.css
 extraScripts:
   - /scripts/pool-sim.js
   - /scripts/sport-icons.js
@@ -16,6 +17,9 @@ extraScripts:
 	footer. Nothing happens on a tap yet (UV), so they are pictures, not buttons.
 	The page scrolls as any other, so the nav bar hides on scroll. The icons are
 	drawn by scripts/home.js; their row is the shared parts' (parts.css, .mg-sports).
+	Under them, in a section of its own, a map of the world, flat and grey with
+	no shadow, South Africa in green (UV, 12 Dec): one drawing, in a
+	file of its own so the page does not wait for it; no script (home.css).
 {% endcomment %}
 
 <div class="tdc-card mg-page">
@@ -24,4 +28,5 @@ extraScripts:
 	<div class="mg-step" id="home-step" aria-hidden="true">
 		<div class="mg-sports" id="home-sports"></div>
 	</div>
+	<section class="home-map" id="home-map" role="img" aria-label="A map of the world"><svg viewBox="0 0 2000 1001" aria-hidden="true" focusable="false"><use href="/resources/world-map.svg#land"/><use class="home-map-here" href="/resources/world-map.svg#south-africa"/></svg></section>
 </div>
