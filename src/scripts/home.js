@@ -18,8 +18,8 @@
 // Once the pool table fills the screen, a card for each kind of event fades in on its
 // cloth (UV, 12 Dec: "cards for each type of scorecard and event that we have"; "the
 // cards should be 'on the cloth', under the animation"), drawn as the competition
-// page's four tiles (parts.css, .mg-rule), in a row from the table's top down to the
-// cross in its markings, or on a table lying down a column in its baulk (UV, 12 Dec). What stands up and the balls (the icon's
+// page's four tiles (parts.css, .mg-rule), in the table's baulk: a row, or on a table
+// lying down a column (UV, 12 Dec). What stands up and the balls (the icon's
 // lifted layer) are held over them meanwhile. They open nothing yet (UV: "You do not
 // need to wire them up yet"); the other sports' come later (CARDS).
 (() => {
@@ -105,18 +105,22 @@
 		fitCards();
 		cards.classList.add('is-shown');
 	}
-	// Upright, they end over the cross's horizontal line (UV, 12 Dec): the last of the
-	// table's marks is one of its two, and both have their middle there. Lying down, they
-	// are a column in the baulk (UV), short of its line, the first of the marks. Both as far
-	// from the line as from each other (UV: "normal padding"). The rest is home.css's
+	// In the baulk (UV, 12 Dec), up to its line, the first of the table's marks, and as far
+	// from it as from each other (UV: "normal padding"): upright under it, lying down
+	// beside it. The rest is home.css's. The last mark is one of the cross's two lines, and
+	// both have their middle there
 	function fitCards() {
 		const marks = [...full.svg.querySelectorAll('.si-mark:not(.si-hole)')].map((m) => centre(m.getBoundingClientRect()));
 		const r = room.getBoundingClientRect(), column = r.width >= r.height;   // as filled turns it
 		cards.classList.toggle('is-column', column);
-		cards.style.width = cards.style.height = '';
+		cards.style.width = cards.style.height = cards.style.top = '';
 		const at = cards.getBoundingClientRect(), gap = parseFloat(getComputedStyle(cards).rowGap);
 		if (column) cards.style.width = marks[0][0] - gap - at.left + 'px';
-		else cards.style.height = marks[marks.length - 1][1] - gap - at.top + 'px';
+		else {
+			// Its foot from the room as it is measured, as the table's is: a phone's WebKit can lay the two out a few px apart
+			const foot = r.bottom - (parseFloat(getComputedStyle(cards).bottom) - parseFloat(getComputedStyle(room).bottom)), top = marks[0][1] + gap;
+			Object.assign(cards.style, { top: top + 'px', height: foot - top + 'px' });
+		}
 		fitHalves(marks[0], marks[marks.length - 1], gap, column);
 	}
 	// A card each side of the table's halfway line, between its line and its cross (UV, 12

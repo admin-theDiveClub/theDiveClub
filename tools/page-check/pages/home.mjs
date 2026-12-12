@@ -37,19 +37,19 @@ const thin = (btn) => {
 	const b = start.getBoundingClientRect();
 	return Math.round(Math.max(b.width, b.height));
 };
-// The event cards: upright, a row from the top to the cross's line; lying down, a column in the baulk
+// The event cards: in the baulk, upright a row and lying down a column
 const cardsOff = () => {
 	const at = [...document.querySelectorAll('#home-cards .mg-rule')].map((c) => c.getBoundingClientRect()), r = document.querySelector('#home-room').getBoundingClientRect();
 	const marks = [...document.querySelectorAll('.mg-sport.is-full .si-mark:not(.si-hole)')].map((m) => { const b = m.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
 	const head = document.querySelector('#home-cards h2'), h = head && head.getBoundingClientRect();
-	if (!h || head.textContent !== 'New' || h.top - r.top > 40 || h.bottom > at[0].top || at[0].top - h.bottom > 24) return 'New is not over the cards';
+	if (!h || head.textContent !== 'New' || h.bottom > at[0].top || at[0].top - h.bottom > 24) return 'New is not over the cards';
 	const [a, b] = [...document.querySelectorAll('#home-cards .home-half')].map((c) => c.getBoundingClientRect()), up = r.height > r.width, line = marks[0], cross = marks[marks.length - 1], mid = r.top + r.height / 2;
 	const near = (x, y, by) => Math.abs(x - y - by) < 1.5;
 	if (!near(b.top, a.bottom, 8) || !near(mid, a.bottom, 4)) return 'the cards in the two halves do not meet at the halfway line';
 	if (up ? !near(a.top, cross[1], 8) || !near(line[1], b.bottom, 8) : !near(a.left, line[0], 8) || !near(cross[0], a.right, 8)) return 'the cards in the two halves are not between the cross and the line';
 	if (r.height > r.width) {
 		if (new Set(at.map((c) => Math.round(c.top))).size !== 1) return 'the cards are not in a row';
-		return Math.abs(marks.pop()[1] - at[0].bottom - 8) > 1.5 ? 'the cards do not end just over the cross' : null;
+		return h.top < line[1] + 8 || h.top > line[1] + 20 || at[0].bottom > r.bottom - 10 || at[0].bottom < r.bottom - 20 ? 'New and the cards do not fill the baulk' : null;
 	}
 	if (new Set(at.map((c) => Math.round(c.left))).size !== 1) return 'the cards are not in a column';
 	if (at[0].right > marks[0][0] || at[0].right < marks[0][0] - 12) return 'the cards do not fill the baulk';

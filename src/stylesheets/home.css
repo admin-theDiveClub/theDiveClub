@@ -18,16 +18,15 @@
 /* The cards on its cloth once it fills the screen (UV, 12 Dec; home.js, CARDS): the
    competition page's tiles (parts.css, .mg-rule), between the two layers of the
    drawing: over the ground, its markings and the shadows, under what stands up and the
-   balls (.home-over; UV: "on the cloth", under the animation). On a table standing up,
-   a row along its top, down to the cross in its markings; on one lying down
-   (.is-column), a column in its baulk (UV). home.js gives the row its height and the
-   column its width (fitCards). Where the cards are small, their words and icons shrink
+   balls (.home-over; UV: "on the cloth", under the animation). In the
+   table's baulk (UV): on one standing up a row, on one lying down (.is-column) a
+   column. home.js gives the row its top and height and the column its width (fitCards). Where the cards are small, their words and icons shrink
    to fit. They fade in and out; a tap between them reaches the animation. At once
    under less motion. */
 .home-cards {
 	position: fixed;
 	z-index: 2;   /* over the animation, 1 */
-	top: calc(max(var(--space-3), env(safe-area-inset-top, 0px)) + 0.875rem);   /* the room's edge (.home-room), then clear of the cushion */
+	bottom: calc(max(var(--space-3), env(safe-area-inset-bottom, 0px)) + 0.875rem);   /* the room's edge (.home-room), then clear of the cushion */
 	left: 50%;
 	transform: translateX(-50%);
 	display: grid;
