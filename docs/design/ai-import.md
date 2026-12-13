@@ -9,6 +9,7 @@
 3. **The AI gives back a link.** It can ask for what is missing in the chat and give an updated link, or the user edits on the site.
 4. **Everything merges at once, then the differences are handled.** There are no saved versions (UV, 13 Dec, changing his first outline: "versions are not really useful for scorecards. We should just mark AI filled information and allow them to merge all at once before handling discrepancies").
 5. **Every value the AI filled in is marked with a badge.** A pop-up manages the discrepancies on a result or value, with rules such as the user's own input coming first. "A whole lot of settings to come here."
+6. **An event's picture shows its draw as it came out of the site**, as the AI's starting point. Where the draw or the players do not match, the AI may ask the user which is right, or the user chooses to **go with the AI's version completely**.
 
 Opening a link saves nothing. A card can be exported without ever being kept.
 
@@ -50,7 +51,10 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 
 | Piece | Proposal |
 |---|---|
-| **The picture knows its event** | It prints the event's short code and its entries **numbered**. The AI matches Challonge's names to our numbers and answers `T-CODE#12-45:7-5,…`: shorter, and no name is copied twice. A name it cannot match comes back as typed, for the director to place |
+| **The picture knows its event** | It prints the event's short code, its players **numbered**, and its draw with each match box numbered. The AI answers per box, always with who played: `T-CODE#M7=12-45:7-5,…`. No name is copied twice, and the site can see for itself when box 7 was meant to be 12 v 46. A name the AI cannot match comes back as typed, for the director to place |
+| **An event with no draw yet** (the 34K comp) | The picture has the players alone, and the draw comes wholly from the AI's version |
+| **When the draws differ** | Asked once for the whole event, in the chat or on the site: **Keep the site's draw** (what fits is merged, the rest are differences) or **Use the AI's version completely** (its players and its draw). Our draw can hold any wiring: each place names the match that feeds it |
+| **The AI's version over matches already played here** | A draw is locked once its first round has started. Taking the AI's version then says first which of the site's results would go, and asks |
 | **An instructions page, `/ai`** | A page of its own in plain words, updated whenever we like, its address printed on every picture. Not a short code: those go through `404.html` and a script, so an AI would get "not found". The picture still works for an AI that does not browse |
 | **The short link keeps what follows the `#`** | `short-link.js` drops it today |
 | **Scores without frames** | Challonge gives a match's score, not who won each frame. Frames are the only record, so such a score is kept as the **director's entered score** (`tbl_match_result_override`), which already counts on profiles once published. No frame is ever made up to fit a score |
@@ -61,8 +65,7 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 
 ## 5. Known hard parts
 
-- **The two brackets may not be wired alike.** Who drops where on the losers' side can differ between Challonge and our draw, so a result can name two players our draw does not put together.
-- **How much an AI can read at once.** A 64-player double elimination is about 126 matches. Reading that from a screenshot is far beyond what was tested; it may need several pictures and links that add to each other.
+- **How much an AI can read at once.** A 64-player double elimination is about 126 matches, on our picture and on Challonge's. That is far beyond what was tested, and chat apps shrink large pictures. It may need a picture per part of the draw and links that add to each other.
 - **What Challonge gives out** is not known: its help pages could not be read on 13 Dec, and only its users' posts and tools were found. If it offers the data in a file or to a program, reading that directly would be surer than an AI reading a picture.
 - **Names go to somebody else's AI.** The picture should hold only what the event already shows the public: display names, never an email, phone number or document. Privacy wording goes with it (STATUS §5, B1).
 - **Anybody can write a link.** An unsaved card says "Not confirmed" and never looks like a result.
