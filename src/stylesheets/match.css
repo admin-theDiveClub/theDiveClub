@@ -2195,6 +2195,12 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
    stage's yellow line and glow round the one thing that moves the night on
    (Lock the lineup, then each side's signature), the line saying what it
    does over it (parts.css, .mg-msg) */
+/* A team match made for itself (13 Dec): its players to add, and its More */
+.tc-seats { display: grid; justify-items: center; gap: var(--space-3); margin: var(--space-5) 0; text-align: center; }
+.tc-seats[hidden], .tc-more[hidden] { display: none; }
+.tc-seats p { margin: 0; }
+.mv-more-card.is-team .mg-rules { justify-content: center; }
+.tdc-card .tc-more { display: block; width: 100%; max-width: 30rem; margin: var(--space-5) auto 0; }
 .tc-end { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-2); margin-top: var(--space-5); }
 .tc-end[hidden] { display: none; }
 .tc-end > .tc-end-msg { max-width: min(100%, 30rem); overflow-wrap: anywhere; border-radius: 1.4rem; }

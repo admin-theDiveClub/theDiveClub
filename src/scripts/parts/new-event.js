@@ -5,16 +5,17 @@
 //                the players by search. Create starts the match (tdc_start_match,
 //                the quietest rules, as New Match with nothing changed), tells
 //                them and opens the scorecard.
-//   teams        New Team Match: at least one player, on your side or the
-//                other. A team match with empty seats cannot be kept yet, so
-//                Create opens New Match at 2 vs 2 with them in it (UV, 12 Dec).
+//   teams        New Team Match (UV, 13 Dec): two teams, a name each and up to
+//                seven players, who play as individuals, everybody against
+//                everybody once. Create starts it with at least one player; the
+//                rest are added on its scorecard (parts/team-match.js).
 //   Both show the two sides beside each other, a card each, their players in them
 //   as the home page's Players card, you in the first place (UV, 13 Dec). A cross
 //   takes anybody out, you too: you referee the match and keep everything (UV).
 //   Over them the scorecard drawn small (TDCFields.matchDrawing; UV, 13 Dec),
 //   following the type and who is in.
 //   whoPlays(o) is the type, the preview, the two sides and the search on their own,
-//   for a match that exists (match.js, its More card): until the first frame.
+//   for a match that exists (match.js, parts/team-match.js): until the first frame.
 //   tournaments  New Tournament, and leagues, New League: the name alone.
 //                Create makes it as its own page's first Save would
 //                (competition.js, createWith and createLeague: keep these in
@@ -28,19 +29,18 @@
 //
 // What one page hands the next is kept for this tab (hand, handed):
 //   demo  { home, away: [player…], rules, scheduled_at, referee }   /match/?demo=1
-//   seats { home, away: [player…] }   /match/?new=team (and &demo=1): New Match
 //
 // Needs: tdc.js, match-settings.js, parts/common.js, parts/card.js; parts.css,
 // and league.css for a person's row in the search.
 const TDCNewEvent = (() => {
 	'use strict';
 	const AREA = 'New event';
-	const TEAM = 2;   // a side, on New Match
+	const TEAM = 7;   // the most a team match has a side
 	const line = () => TDCCard.els.status;
 	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 
 	// ─── From one page to the next, in this tab ───
-	const KEY = { demo: 'tdc.match.demo', seats: 'tdc.match.seats' };
+	const KEY = { demo: 'tdc.match.demo' };
 	const hand = (what, value) => sessionStorage.setItem(KEY[what], JSON.stringify(value));
 	const handed = (what) => JSON.parse(sessionStorage.getItem(KEY[what]) || 'null');
 	function openDemo(match) {
@@ -48,22 +48,22 @@ const TDCNewEvent = (() => {
 		location.href = '/match/?demo=1';
 	}
 
-	// The page sends only which match and what happened. Who to tell and what to
+	// kind: what happened (opponent_added, time_set, deleted…). The page sends only which match and what happened. Who to tell and what to
 	// say are decided by the function from the match itself, so this cannot be
 	// used to push arbitrary text at anybody. A failure is logged and ignored, as
 	// the match exists either way.
-	async function tellTheOpponent(matchId) {
+	async function tell(matchId, kind) {
 		try {
 			const { data, error } = await supabaseClient.functions.invoke('notify-card', {
-				body: { match_id: matchId, kind: 'opponent_added' }
+				body: { match_id: matchId, kind }
 			});
 			if (error) {
-				console.error('[' + AREA + '] could not tell the opponent about the match.', error);
+				console.error('[' + AREA + '] could not tell the others about the match.', error);
 				return;
 			}
-			if (data && data.sent === 0) console.log('[' + AREA + '] opponent not notified: ' + (data.note || 'no devices'));
+			if (data && data.sent === 0) console.log('[' + AREA + '] nobody notified: ' + (data.note || 'no devices'));
 		} catch (err) {
-			console.error('[' + AREA + '] could not tell the opponent about the match.', err);
+			console.error('[' + AREA + '] could not tell the others about the match.', err);
 		}
 	}
 
@@ -97,23 +97,27 @@ const TDCNewEvent = (() => {
 	// whose tap makes it the side the search adds to. You are in the first place of the
 	// first from the start, read as the pop-up opens.
 	const SIDES = ['home', 'away'];
-	const other = (side) => (side === 'home' ? 'away' : 'home');
+	const other = (side) => (side === 'home' ? 'away' : 'home'), ELSE = { home: 'Home', away: 'Away' };
 	// size: places a side; words(size): what your side and the other are called; given:
-	// { home, away } and mine, for a match that exists (you are then not put in)
-	function sides(size, words, given) {
+	// { home, away } and mine, for a match that exists (you are then not put in).
+	// team: the two names, for a team match: a name to type over each side, and the
+	// places one more than its players, up to size
+	function sides(size, words, given, team) {
 		const el = node('div', 'ne-sides'), note = node('p', 'ne-said');
 		const seats = given ? { home: given.home.slice(), away: given.away.slice() } : { home: [], away: [] }, parts = {};
 		let mine = given ? given.mine : null, to = 'away', reading = given ? Promise.resolve(true) : null;
 		for (const side of SIDES) {
 			const box = node('section', 'ne-side');
-			parts[side] = { head: node('p', 'ne-side-head'), places: node('div', 'ne-places') };
+			parts[side] = { head: team ? TDCParts.input('text', team[side] || '', { maxlength: '80', autocomplete: 'off', placeholder: ELSE[side], 'aria-label': ELSE[side] + ' team’s name' }) : node('p', 'ne-side-head'), places: node('div', 'ne-places') };
+			if (team) parts[side].head.classList.add('ne-side-name');
 			box.append(parts[side].head, parts[side].places);
 			el.append(box);
 		}
 		const all = () => [...seats.home, ...seats.away], held = (side) => (side === 'home' && !mine && !given ? 1 : 0);   // your place, until you are read
 		const full = (side) => seats[side].length + held(side) >= size;
 		const yours = () => (mine ? SIDES.find((s) => seats[s].some((p) => p.id === mine.id)) : given ? undefined : 'home');   // undefined once you are out
-		const name = (side) => (!yours() ? { home: 'Home', away: 'Away' }[side] : words(size)[side === yours() ? 0 : 1]);
+		const typed = (side) => parts[side].head.value.trim();
+		const name = (side) => (team ? typed(side) || ELSE[side] : !yours() ? ELSE[side] : words(size)[side === yours() ? 0 : 1]);
 		function seat(side, p) {
 			const box = node('div', 'ne-seat');
 			box.append(TDCParts.face(p.avatar_path, p.display_name), node('span', 'ne-seat-name', p.display_name),
@@ -139,7 +143,7 @@ const TDCNewEvent = (() => {
 			draw();
 			if (!find.el.hidden) find.input.focus();
 		});
-		const self = { el, note, find, seats, onPaint: null, all, full, name, yours, resize: (n) => { size = n; for (const side of SIDES) seats[side] = seats[side].slice(0, n); to = full('away') ? 'home' : 'away'; draw(); }, get size() { return size; }, get mine() { return mine; }, get to() { return to; }, set to(side) { to = side; },
+		const self = { el, note, find, seats, onPaint: null, all, full, name, typed, yours, resize: (n) => { size = n; for (const side of SIDES) seats[side] = seats[side].slice(0, n); to = full('away') ? 'home' : 'away'; draw(); }, get size() { return size; }, get mine() { return mine; }, get to() { return to; }, set to(side) { to = side; },
 			// You, put in the first place; the places wait on the dots until then
 			// True once you are there; asked again by Create if it failed
 			fill: () => {
@@ -152,9 +156,9 @@ const TDCNewEvent = (() => {
 		function paint() {
 			if (full(to) && !full(other(to))) to = other(to);
 			for (const side of SIDES) {
-				parts[side].head.textContent = name(side);
+				if (!team) parts[side].head.textContent = name(side);
 				parts[side].places.replaceChildren(...(held(side) ? [node('div', 'ne-seat is-empty')] : []), ...seats[side].map((p) => seat(side, p)),
-					...Array.from({ length: size - seats[side].length - held(side) }, () => empty(side)));
+					...Array.from({ length: team ? (full(side) ? 0 : 1) : size - seats[side].length - held(side) }, () => empty(side)));
 			}
 			note.textContent = yours() || (given && !given.maker) ? '' : 'You are not playing, so you will referee this match.';
 			find.el.hidden = full('home') && full('away');
@@ -166,16 +170,16 @@ const TDCNewEvent = (() => {
 	}
 
 	// ─── The type, the preview, the sides and the search ───
-	const A_SIDE = { singles: 1, doubles: 2, scotch_doubles: 2 };   // players a side
-	const SHARED = Object.keys(A_SIDE);
+	const SHARED = ['singles', 'doubles', 'scotch_doubles'], A_SIDE = { singles: 1, doubles: 2, scotch_doubles: 2, team: TEAM };   // players a side
 	const SAID = (size) => (size === 1 ? ['You', 'Your opponent'] : ['Your side', 'Opponents']);
 	const ids = (list) => list.map((p) => p.id);
-	// o: { type, home, away, mine, maker (you made it), target } for a match that
-	// exists, or nothing for a new one. → { parts (to append), both, type, read() }:
+	// o: { type, home, away, mine, maker (you made it), target, names } for a match that
+	// exists, or nothing (or type 'team' alone) for a new one. → { parts (to append), both, type, read() }:
 	// read() is the sides as the database takes them, or null once it has said what
 	// is missing
 	function whoPlays(o = {}) {
 		let type = o.type || 'singles';
+		if (type === 'team') return teamPlays(o);
 		const both = sides(A_SIDE[type], SAID, o.home ? o : null), drawing = node('div', 'ne-preview');
 		const choice = TDCFields.typeChoice(SHARED, type, (t) => { type = t; both.resize(A_SIDE[t]); });
 		both.onPaint = () => { drawing.innerHTML = TDCFields.matchDrawing({ type, target: o.target || TDCMatchDef.DEFAULT_RULES.win_condition_target, seats: { home: both.seats.home.length || (both.mine || o.home ? 0 : 1), away: both.seats.away.length } }); };
@@ -188,9 +192,39 @@ const TDCNewEvent = (() => {
 			} };
 	}
 
+	// A team match's: no type to choose, a name a team, any number from one to TEAM a
+	// side; it can be scored once the two are level, two or more
+	function teamPlays(o) {
+		const both = sides(TEAM, SAID, o.home ? o : null, o.names || {}), drawing = node('div', 'ne-preview'), count = node('p', 'ne-said');
+		// Which side the search adds to, before it (the add box's drop-down)
+		const to = node('select'), row = node('div', 'mg-add-row');
+		to.setAttribute('aria-label', 'Which team');
+		to.append(...SIDES.map((side) => { const x = node('option'); x.value = side; return x; }));
+		to.addEventListener('change', () => { both.to = to.value; });
+		both.find.input.replaceWith(row);
+		row.append(to, both.find.input);
+		const named = () => [...to.options].forEach((x) => { x.textContent = both.name(x.value); x.disabled = both.full(x.value); });
+		both.el.addEventListener('input', named);
+		both.onPaint = () => {
+			named();
+			to.value = both.to;
+			const n = { home: both.seats.home.length || (both.mine || o.home ? 0 : 1), away: both.seats.away.length }, level = n.home === n.away && n.home > 1;
+			drawing.innerHTML = TDCFields.matchDrawing({ type: 'team', size: Math.max(n.home, n.away, 2), seats: n });
+			count.textContent = level ? 'Everybody plays everybody on the other team once: ' + n.home * n.home + ' frames.'
+				: 'Both teams need the same number of players, two or more, to start scoring. Add the rest now or later.';
+		};
+		both.paint();
+		return { parts: [drawing, both.el, count, both.note, both.find.el], both, type: 'team', read() {
+			for (const side of SIDES) if (both.typed(side).length === 1) { TDC.status(line(), 'A team’s name is at least two letters.', ''); return null; }
+			if (!both.all().some((p) => o.home || !both.mine || p.id !== both.mine.id)) { TDC.status(line(), 'Add at least one player first.', ''); return null; }
+			return { p_home: ids(both.seats.home), p_away: ids(both.seats.away), p_type: 'team', p_home_name: both.typed('home') || null, p_away_name: both.typed('away') || null };
+		} };
+	}
+
 	// ─── The four ───
-	function singles() {
-		const page = node('div', 'ne-page'), who = whoPlays(), { both } = who, demo = demoSwitch();
+	// A match, of either kind: made as it stands, the others told, its scorecard opened
+	function match(o) {
+		const page = node('div', 'ne-page'), who = whoPlays(o), { both } = who, demo = demoSwitch();
 		page.append(...who.parts, demo.el);
 		page.tdcShown = both.fill;
 		page.tdcSave = async () => {
@@ -198,39 +232,15 @@ const TDCNewEvent = (() => {
 			const given = who.read();
 			if (!given) return false;
 			const rules = Object.assign({}, TDCMatchDef.DEFAULT_RULES);
-			if (demo.on) { openDemo({ home: both.seats.home, away: both.seats.away, type: who.type, rules, referee: both.yours() ? null : both.mine }); return true; }
+			if (demo.on) {
+				if (who.type === 'team') { TDC.status(line(), 'A demo team match can’t be made yet. Switch Demo off to create a real one.', ''); return false; }
+				openDemo({ home: both.seats.home, away: both.seats.away, type: who.type, rules, referee: both.yours() ? null : both.mine });
+				return true;
+			}
 			const id = await TDCCard.call('tdc_start_match', Object.assign(given, { p_rules: rules }));
 			if (!id) throw new Error('the match was not created and no reason was given.');
-			await tellTheOpponent(id);   // awaited: the page is about to leave
+			await tell(id, 'opponent_added');   // awaited: the page is about to leave
 			location.href = '/match/?m=' + encodeURIComponent(id);
-			return true;
-		};
-		return page;
-	}
-
-	function teams() {
-		const page = node('div', 'ne-page'), both = sides(TEAM, SAID), demo = demoSwitch();
-		// Which side they are on, before the search (the add box's drop-down)
-		const to = node('select'), row = node('div', 'mg-add-row');
-		to.setAttribute('aria-label', 'Which side');
-		to.append(...SIDES.map((side) => { const o = node('option'); o.value = side; return o; }));
-		to.addEventListener('change', () => { both.to = to.value; });
-		both.find.input.replaceWith(row);
-		row.append(to, both.find.input);
-		both.onPaint = () => {
-			[...to.options].forEach((o) => { o.textContent = both.name(o.value); o.disabled = both.full(o.value); });
-			to.value = both.to;
-		};
-		both.paint();
-		page.append(both.el, node('p', 'ne-said', 'You can adjust team size and players once you create the match.'), both.note, both.find.el, demo.el);
-		page.tdcShown = both.fill;
-		page.tdcSave = async () => {
-			if (!(await both.fill())) return false;
-			const { seats, mine } = both, side = both.yours();
-			if (!both.all().some((p) => p.id !== mine.id)) { TDC.status(line(), 'Add at least one player first.', ''); return false; }
-			if (!side) { TDC.status(line(), 'Search for your own name to put yourself back first.', ''); return false; }
-			hand('seats', { home: seats[side].filter((p) => p.id !== mine.id), away: seats[other(side)] });   // New Match puts you in itself, at home
-			location.href = '/match/?new=team' + (demo.on ? '&demo=1' : '');
 			return true;
 		};
 		return page;
@@ -259,8 +269,8 @@ const TDCNewEvent = (() => {
 	}
 	const eventRules = () => Object.assign({}, TDCMatchDef.DEFAULT_RULES, { max_match_minutes: 0 });
 	const KINDS = {
-		singles: ['New 1 : 1 Match', singles],
-		teams: ['New Team Match', teams],
+		singles: ['New 1 : 1 Match', () => match()],
+		teams: ['New Team Match', () => match({ type: 'team' })],
 		tournaments: ['New Tournament', () => named('tournament', (name) => TDCCard.call('tdc_create_tournament', { p_name: name, p_rules: eventRules(), p_format: 'single_elimination',
 			p_entry_mode: 'td_only', p_paid_confirms: true, p_progression: 'automatic', p_create_matches: 'manual', p_third_place: false, p_is_listed: false }))],
 		leagues: ['New League', () => named('league', (name) => TDCCard.call('tdc_create_league_with_season', { p_name: name, p_rules: Object.assign(eventRules(), { team_size: 1 }), p_season_name: null }))]
@@ -275,5 +285,5 @@ const TDCNewEvent = (() => {
 		TDCCard.open(title, page, () => Promise.resolve(create()).catch((e) => { TDC.showSupabaseError(AREA, e, line()); return false; }));
 		if (page.tdcShown) page.tdcShown();
 	}
-	return { open, openDemo, handed, tellTheOpponent, whoPlays };
+	return { open, openDemo, handed, tell, whoPlays };
 })();

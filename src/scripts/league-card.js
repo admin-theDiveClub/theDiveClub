@@ -42,6 +42,10 @@
 // player's frames, head to head (a table per team, UV 28 Oct) or by session,
 // and the signatures. On a PC the sessions sit two to a row.
 //
+// Also a team match made for itself, in no league (UV, 13 Dec; match.social):
+// no lineups to lock, its frames there once both teams are level, one signature
+// settles it, and More and Who plays change it (parts/team-match.js).
+//
 // Writes: tdc_submit_lineup (who is here, the order and the lock, in one call
 // when Lock is pressed; UV, 12 Nov), tdc_swap_frame_player, tdc_record_frame,
 // tdc_submit_card, tdc_answer_card.
@@ -81,6 +85,7 @@
 		signHome: el('sign-home'), signAway: el('sign-away'), disputeBtn: el('dispute-btn'),
 		share: el('share-btn'), sheet: el('sheet-btn'),
 		root: el('team-card'), foot: el('tc-foot'), footMsg: el('tc-msg'), end: el('tc-end'), endMsg: el('tc-end-msg'), sfAsk: el('sf-ask'), viewPick: el('player-view-pick'), viewName: el('player-view-name'), teamPick: el('player-team-pick'), teamName: el('player-team-name'),
+		seats: el('tc-seats'), seatsLine: el('tc-seats-line'), seatsBtn: el('tc-seats-btn'), more: el('tc-more'),
 		status: el('page-status')
 	};
 
@@ -139,6 +144,8 @@
 		return n;
 	};
 
+	// What whoever runs this card is called
+	const runner = () => (match && match.social ? 'organiser' : match && match.tournament_id ? 'tournament director' : 'league director');
 	const teamName = (side) => side === 'home' ? match.home_name : match.away_name;
 	const plural = (n, one, many) => (n === 1 ? '1 ' + one : (n || 0) + ' ' + (many || one + 's'));
 
@@ -181,7 +188,7 @@
 	async function loadMatch() {
 		const { data, error } = await supabaseClient
 			.from('tbl_matches')
-			.select('id, home_team_id, away_team_id, home_side_kind, away_side_kind, scheduled_at, status, rules, card_version')
+			.select('id, home_team_id, away_team_id, home_side_kind, away_side_kind, scheduled_at, status, rules, card_version, created_by')
 			.eq('id', matchId)
 			.maybeSingle();
 
@@ -197,18 +204,16 @@
 			return false;
 		}
 
-		const { data: teams, error: teamError } = await supabaseClient
-			.from('tbl_teams')
-			.select('id, name, league_season_id, picture_path')
-			.in('id', [data.home_team_id, data.away_team_id]);
+		// A league's teams, a tournament's, or two made for the match (tdc_match_teams)
+		const { data: teams, error: teamError } = await supabaseClient.rpc('tdc_match_teams', { p_match_id: matchId });
 
 		if (teamError) { TDC.showSupabaseError(AREA, teamError, els.status); return false; }
 
-		const byId = new Map((teams || []).map((t) => [t.id, t]));
+		const byId = new Map((teams || []).map((t) => [t.team_id, t])), one = (teams || [])[0] || {};
 		match = Object.assign({}, data, {
 			home_name: (byId.get(data.home_team_id) || {}).name || 'Home',
 			away_name: (byId.get(data.away_team_id) || {}).name || 'Away',
-			league_season_id: (byId.get(data.home_team_id) || {}).league_season_id,
+			league_season_id: one.league_season_id || null, tournament_id: one.tournament_id || null, social: !!one.social,
 			home_picture: (byId.get(data.home_team_id) || {}).picture_path || null,
 			away_picture: (byId.get(data.away_team_id) || {}).picture_path || null
 		});
@@ -234,6 +239,7 @@
 	// For the banner and the signature form only: a failure here is reported
 	// and the card still loads, because none of it is needed to score.
 	async function loadContext() {
+		if (match.social) { info = { league_name: 'Team match', name: '' }; return; }   // nothing around it
 		const [season, row, fx, places, st, cols] = await Promise.all([
 			supabaseClient.rpc('tdc_league_season_info', { p_league_season_id: match.league_season_id }),
 			supabaseClient.from('tbl_league_seasons').select('max_reserves, tbl_leagues(picture_path)').eq('id', match.league_season_id).maybeSingle(),
@@ -405,8 +411,11 @@
 		const canSet = working && (lineupState.i_run_it || lineupState.my_side === working);
 
 		renderBanner(locked, both);
-		renderSwitch(both);
-		renderLineups(locked, both, canSet);
+		if (match.social) renderSocial(both);
+		else {
+			renderSwitch(both);
+			renderLineups(locked, both, canSet);
+		}
 		renderQuick(both);
 		// A player sees their own frames in place of every session; once the
 		// card is completed, their table above the sessions, which everybody
@@ -483,7 +492,7 @@
 		// The signatures card's line, while a signature is to give here
 		const signs = [els.signHome, els.signAway].some((b) => !b.hidden);
 		els.sfAsk.hidden = !signs;
-		els.sfAsk.textContent = signs ? 'Sign when the card is right.' + (state === 'awaiting' || state === 'disputed' ? ' ' + stateDetail(locked, both) : '') : '';
+		els.sfAsk.textContent = signs ? (match.social ? 'Submit when the card is right. That settles it.' : 'Sign when the card is right.') + (state === 'awaiting' || state === 'disputed' ? ' ' + stateDetail(locked, both) : '') : '';
 		if (els.end.hidden) { TDCParts.message(els.endMsg, null); return; }
 		// Worded for who is looking (8 Dec): a league director setting a side
 		// that is not their own sees both orders all along, and it is not theirs
@@ -491,6 +500,27 @@
 		if (forThem) TDCParts.message(els.endMsg, 'Lock when this order is right', { hint: 'Each captain sees the other team’s order only once both lineups are in. You see both.' });
 		else TDCParts.message(els.endMsg, 'Lock when your order is right', { hint: 'Hidden from the other side until both lineups are in.' });
 	}
+
+	// A team match made for itself: no lineups; its players to add while the teams
+	// are not level, and More for whoever may change it: its maker, and a captain
+	let madeIt = false;   // the reader made this match (tbl_matches.created_by)
+	const mayRun = () => lineupState.i_run_it || !!lineupState.my_side;
+	function asSocial() {
+		const players = (id) => (rosters.get(id) || []).map((r) => ({ id: r.player_id, display_name: r.display_name, avatar_path: r.avatar_path }));
+		const teams = { home: { name: match.home_name, players: players(match.home_team_id) }, away: { name: match.away_name, players: players(match.away_team_id) } };
+		const mine = [...teams.home.players, ...teams.away.players].find((p) => p.id === myPlayerId) || { id: myPlayerId };
+		return { match, teams, me: mine, maker: madeIt, started: card.some((f) => f.status !== 'pending'), settled: cardDone(), mayDelete: lineupState.i_run_it,
+			// Who plays and the names too, which a night never changes
+			reread: async () => { rosters.clear(); if (await loadMatch() && await loadRosters()) await loadAll(); } };
+	}
+	function renderSocial(both) {
+		els.sideSwitch.hidden = els.lineups.hidden = els.lockBtn.hidden = true;
+		els.seats.hidden = both;
+		els.seatsLine.textContent = 'Both teams need the same number of players, two or more. Then everybody plays everybody on the other team once.';
+		els.seatsBtn.hidden = els.more.hidden = !mayRun();
+	}
+	els.seatsBtn.addEventListener('click', () => TDCTeamMatch.whoPlays(asSocial()));
+	els.more.addEventListener('click', () => TDCTeamMatch.more(asSocial()));
 
 	const score = (side) => card.filter((f) => f.winner_side === side).length;
 	// A completed card (UV, 17 Nov): signed by both, or published. Every
@@ -503,9 +533,9 @@
 	// league.css (.card-state-<key>).
 	function stateOf(both) {
 		const state = cardState && cardState.state;
-		if (!both) return ['lineups', 'Lineups not in'];
+		if (!both) return ['lineups', match.social ? 'Players needed' : 'Lineups not in'];
 		if (state === 'approved') return ['approved', 'Published'];
-		if (state === 'agreed') return ['agreed', 'Signed by both'];
+		if (state === 'agreed') return ['agreed', match.social ? 'Finished' : 'Signed by both'];
 		if (state === 'disputed') return ['disputed', 'Disputed'];
 		// Signed by both, then changed (UV, 29 Oct: "Re-opened", not "Playing").
 		if (state === 'awaiting' && cardState.reopened) return ['reopened', 'Re-opened'];
@@ -623,7 +653,9 @@
 		const state = cardState && cardState.state;
 		let text;
 
-		if (!both) {
+		if (match.social) {
+			text = !both ? 'Waiting for players.' : state === 'agreed' ? 'The card is settled.' : 'Record each frame as it finishes, then submit the card.';
+		} else if (!both) {
 			const waiting = [];
 			if (!locked.home) waiting.push(match.home_name);
 			if (!locked.away) waiting.push(match.away_name);
@@ -633,9 +665,9 @@
 					? ' A side with nothing in by ' + when(lineupState.cutoff_at) + ' concedes.'
 					: '');
 		} else if (state === 'agreed') {
-			text = 'The card is agreed. Only the league director can change it now.';
+			text = 'The card is agreed. Only the ' + runner() + ' can change it now.';
 		} else if (state === 'approved') {
-			text = 'The league director has approved this result.';
+			text = 'The ' + runner() + ' has approved this result.';
 		} else if (state === 'disputed') {
 			text = (cardState.note || '') + ' The card is open again.';
 		} else if (state === 'awaiting') {
@@ -1808,6 +1840,7 @@
 	// on its own reads as a missing feature (UV, 24 Oct). Said once, per side
 	// this person controls, with where to get one.
 	function noReserveNote() {
+		if (match.social) return '';   // everybody on a team plays
 		const mine = lineupState.i_run_it ? ['home', 'away'] : (lineupState.my_side ? [lineupState.my_side] : []);
 		const without = mine.filter((side) => !reservesFor(side).length).map(teamName);
 		if (!without.length) return '';
@@ -2327,7 +2360,7 @@
 
 	// What a signature was given as, after the name. Signatures from before
 	// 29 Oct were filled in by the migration, so none should be missing.
-	const signedAs = (g) => (g.signed_as === 'director' ? ' · league director'
+	const signedAs = (g) => (g.signed_as === 'director' ? ' · ' + runner()
 		: g.signed_as === 'captain' ? ' · captain' : '');
 
 	// ─── Signatures ───
@@ -2420,7 +2453,7 @@
 					body.append(tr);
 				}
 				const who = node('tr', 'cl-who');
-				const td = node('td', null, (c.by_name || 'somebody') + (c.editor_role === 'director' ? ' · league director' : '') + ' · ' + when(c.at));
+				const td = node('td', null, (c.by_name || 'somebody') + (c.editor_role === 'director' ? ' · ' + runner() : '') + ' · ' + when(c.at));
 				td.colSpan = 4;
 				who.append(td);
 				body.append(who);
@@ -2441,7 +2474,13 @@
 			btn.hidden = !(open && (lineupState.i_run_it || lineupState.my_side === side) && !(s && s.current));
 			btn.textContent = (s && !s.current ? 'Sign again for ' : 'Sign and submit for ') + teamName(side);
 		}
-		els.disputeBtn.hidden = !working || state === 'approved';
+		// One signature settles a team match made for itself, so one button
+		if (match.social) {
+			const side = lineupState.my_side || 'home', btns = { home: els.signHome, away: els.signAway };
+			btns[side].textContent = 'Submit the card';
+			btns[side === 'home' ? 'away' : 'home'].hidden = true;
+		}
+		els.disputeBtn.hidden = match.social || !working || state === 'approved';
 	}
 
 	// ─── The scoresheet as a picture (UV, 19 Nov) ───
@@ -3326,12 +3365,12 @@
 		let warning = '';
 		if (empty) warning += `\n\n${empty} ${empty === 1 ? 'frame still has an empty seat and becomes a walkover' : 'frames still have an empty seat and become walkovers'} to the side that turned up.`;
 		if (unplayed) warning += `\n\n${unplayed} ${unplayed === 1 ? 'frame has' : 'frames have'} no result. Signing says this is the final card, not that every frame was played.`;
-		const as = lineupState.i_run_it ? ' as the league director' : '';
-		if (!confirm('Sign this card for ' + teamName(side) + as + '?' + warning)) return;
+		const as = lineupState.i_run_it ? ' as the ' + runner() : '';
+		if (!confirm((match.social ? 'Submit this card? It can’t be changed afterwards.' : 'Sign this card for ' + teamName(side) + as + '?') + warning)) return;
 
 		write('Signing', () => supabaseClient.rpc('tdc_submit_card', {
 			p_match_id: matchId, p_side: side
-		}), 'Signed.');
+		}), match.social ? 'Submitted.' : 'Signed.');
 	};
 	els.signHome.addEventListener('click', sign);
 	els.signAway.addEventListener('click', sign);
@@ -3444,6 +3483,7 @@
 		// (Promise.resolve sends it now: a supabase query waits to be awaited.)
 		const meRead = Promise.resolve(supabaseClient.from('tbl_players').select('id').eq('user_id', session.user.id).maybeSingle());
 		if (!await loadMatch()) return;
+		madeIt = match.created_by === session.user.id;
 		// The rosters, the league around the match and the reader together;
 		// none needs another. The cutoff still follows the rosters and comes
 		// before the card is read, as it always has.

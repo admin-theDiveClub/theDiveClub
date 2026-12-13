@@ -3312,26 +3312,12 @@
 	// frames back. The month calendar over the date and the time
 	// (TDCRuleCards.when), in the viewer's own zone, as the field it replaced
 	// was; kept on Save. No day and no time clears it.
-	const pad2 = (n) => String(n).padStart(2, '0');
 	function whenScreen() {
-		const d = MATCH.scheduled_at ? new Date(MATCH.scheduled_at) : null;
-		const ok = d && !isNaN(d.getTime());
-		const c = TDCRuleCards.when({
-			date: ok ? `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` : '',
-			time: ok ? `${pad2(d.getHours())}:${pad2(d.getMinutes())}` : ''
-		});
+		const c = TDCRuleCards.whenAt(MATCH.scheduled_at, AREA, cardLine);
 		c.body.tdcBack = backToMore;
 		c.body.tdcSave = () => {
-			const kept = c.read();
-			if (!kept) return false;
-			if (kept.date && !kept.time) { TDC.status(cardLine(), 'Choose the time too.', ''); return false; }
-			let iso = null;
-			if (kept.date) {
-				const at = new Date(kept.date + 'T' + kept.time);
-				if (isNaN(at.getTime())) { TDC.error(AREA, 'the date entered could not be read: ' + kept.date + ' ' + kept.time, null, cardLine()); return false; }
-				iso = at.toISOString();
-			}
-			return keptThenBack(persistWhen(iso));
+			const iso = c.iso();
+			return iso === false ? false : keptThenBack(persistWhen(iso));
 		};
 		return c.body;
 	}

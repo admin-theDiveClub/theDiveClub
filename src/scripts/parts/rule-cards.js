@@ -18,6 +18,9 @@
 //                                       → { body, read() }
 //   TDCRuleCards.when({ date, time })   the month calendar over the date and
 //                                       the time → { body, read() }
+//   TDCRuleCards.whenAt(iso, area, line)   the same from an instant and back to
+//                                       one → { body, iso() }: null no time,
+//                                       false once line() says what is missing
 //   TDCRuleCards.approval(settings)     the approval tree → { body, read() }
 //   TDCRuleCards.settingsOf(rules)      a ruleset (TDCMatchDef's keys) in the
 //                                       cards' names
@@ -335,8 +338,24 @@ const TDCRuleCards = (() => {
 		return out;
 	}
 
+	// A match's time: an instant in, shown in the viewer's own clock, an instant out
+	const two = (n) => String(n).padStart(2, '0');
+	function whenAt(iso, area, line) {
+		const d = iso ? new Date(iso) : null, ok = d && !isNaN(d.getTime());
+		const c = when({ date: ok ? d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) : '', time: ok ? two(d.getHours()) + ':' + two(d.getMinutes()) : '' });
+		return { body: c.body, iso() {
+			const kept = c.read();
+			if (!kept) return false;
+			if (!kept.date) return null;
+			if (!kept.time) { TDC.status(line(), 'Choose the time too.', ''); return false; }
+			const at = new Date(kept.date + 'T' + kept.time);
+			if (isNaN(at.getTime())) { TDC.error(area, 'the date entered could not be read: ' + kept.date + ' ' + kept.time, null, line()); return false; }
+			return at.toISOString();
+		} };
+	}
+
 	return {
 		FRAMES_MIN, FRAMES_MAX, CLOCK_SETTING, CLOCK_MIN, CLOCK_MAX, CLOCK_START, WIN_TARGET,
-		winCells, winTable, winControls, win, discipline, when, approval, settingsOf, rulesWith, keyOf, dateOf
+		winCells, winTable, winControls, win, discipline, when, whenAt, approval, settingsOf, rulesWith, keyOf, dateOf
 	};
 })();

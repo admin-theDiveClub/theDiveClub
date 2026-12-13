@@ -25,9 +25,7 @@
 // The defaults are the quietest the ruleset allows, so someone who changes
 // nothing lands on the simple card: two names, two scores, a win a side.
 //
-// From the home page's New Team Match (12 Dec; parts/new-event.js) the address
-// says ?new=team: 2 vs 2, the players chosen there already in their seats. With
-// &demo=1 Start keeps nothing in the database: it opens the demo scorecard.
+// With &demo=1 Start keeps nothing in the database: it opens the demo scorecard.
 //
 // Needs: tdc.js, match-settings.js, parts/common.js, parts/card.js,
 // parts/fields.js, parts/rule-tree.js, parts/rule-cards.js,
@@ -425,7 +423,7 @@ const TDCNewMatch = (() => {
 		// Tell the opponent they are in a match. Awaited, because the page is
 		// about to leave and an unfinished request goes with it; a failure is
 		// logged and ignored, as the match exists either way.
-		await TDCNewEvent.tellTheOpponent(data);
+		await TDCNewEvent.tell(data, 'opponent_added');
 
 		location.href = '/match/?m=' + encodeURIComponent(data);
 	})(), els.status));
@@ -444,12 +442,6 @@ const TDCNewMatch = (() => {
 			me = await TDC.getMyPlayer(AREA, session.user.id, els.status);
 			if (!me) return;
 			seats.home = [me];
-			if (new URLSearchParams(location.search).get('new') === 'team') {
-				type = 'doubles';
-				size = 2;
-				const given = TDCNewEvent.handed('seats');   // none in a tab the link was opened in: the seats are empty
-				if (given) for (const side of ['home', 'away']) seats[side] = seats[side].concat(given[side]).slice(0, size);
-			}
 			drawAll();
 		})();
 	}

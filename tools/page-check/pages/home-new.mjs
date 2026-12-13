@@ -4,8 +4,7 @@
 //                searched for, taken out, put back; made scotch doubles and back, the
 //                preview following; you taken out, and put back by your own name; with
 //                Demo on, the scorecard with nothing behind it: two frames, the rules changed, nothing in the
-//                database. New Team Match: one player each side, New Match at 2 vs 2
-//                with them in it. New Tournament: said at once that only an owner may.
+//                database. New Tournament: said at once that only an owner may.
 //                Then a match between two others, made for real: you referee it, change
 //                it to doubles with yourself in, and delete it.
 //   venue-owner  A tournament and a league: Demo on makes nothing, then each is made
@@ -13,7 +12,7 @@
 //   signed out   is asked to sign in, not given a pop-up.
 import { give } from './match-singles.mjs';
 
-const H = `
+export const H = `
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { let v; try { v = fn(); } catch (e) { v = null; } if (v) return v; await sleep(100); } return null; };
@@ -31,7 +30,7 @@ const pop = async (key, title) => { await table(); $('[data-card=' + key + ']').
 	const d = $('.ne-demo').getBoundingClientRect(), s = save().getBoundingClientRect();
 	return d.bottom <= s.top && $('.ne-page').lastElementChild.classList.contains('ne-demo') ? null : 'Demo is not just before Create'; };
 `;
-const step = (name, body, extra) => Object.assign({ name, eval: '(async () => { ' + H + body + ' })()' }, extra || {});
+export const step = (name, body, extra) => Object.assign({ name, eval: '(async () => { ' + H + body + ' })()' }, extra || {});
 const home = { name: 'back to the home page', eval: 'void (location.href = "/")', leaves: true, wait: 900 };
 
 export default {
@@ -100,18 +99,6 @@ export default {
 				const s = $('#mv-score-home').textContent + ':' + $('#mv-score-away').textContent; if (s !== '5:1') return 'the score is ' + s;
 				return $('#overlay').hidden ? null : 'it asks for the card';`, { shot: true }),
 			home,
-			step('New Team Match', `return await pop('teams', 'New Team Match');`, { shot: true }),
-			step('one on each side', `
-				save().click(); await sleep(300); if (said() !== 'Add at least one player first.') return 'it says ' + said();
-				let off = await add('Player 02'); if (off) return off;
-				const sel = $(C + 'select'); sel.value = 'home'; sel.dispatchEvent(new Event('change', { bubbles: true }));
-				off = await add('Player 03'); if (off) return off;
-				const t = sides(); if (t !== 'Your side: Player 01, Player 03 | Opponents: Player 02, Add a player') return 'the sides say ' + t;
-				const [a, b] = $$('.ne-side').map((x) => x.getBoundingClientRect()); return a.top === b.top && a.height === b.height && a.right < b.left ? null : 'the two are not in a row';`, { shot: true }),
-			step('Create opens New Match', 'save().click(); await sleep(8000);', { leaves: true, wait: 1800 }),
-			step('at 2 vs 2 with them in it', `
-				const of = (s) => $$('#nm-places .nm-place[data-side=' + s + '] .nm-seat-name').map((n) => n.textContent).join(', ');
-				return of('home') === 'Player 01, Player 03' && of('away') === 'Player 02, Add a player' && $('#nm-start').disabled ? null : of('home') + ' v ' + of('away');`, { shot: true }),
 			home,
 			step('New Tournament, for somebody who owns no venue', `
 				const off = await pop('tournaments', 'New Tournament'); if (off) return off;

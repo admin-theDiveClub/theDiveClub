@@ -2521,6 +2521,8 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
    A place nobody is in yet is the same size, its line dashed */
 .ne-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .ne-side { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; padding: var(--space-3); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
+/* A team's name, typed over its players (13 Dec) */
+.cc .ne-side-name { width: 100%; min-width: 0; text-align: center; }
 .cc .ne-side-head { margin: 0; font-size: 0.85rem; color: var(--text-muted); text-align: center; }
 .ne-places { display: grid; gap: var(--space-2); }
 .ne-seat,

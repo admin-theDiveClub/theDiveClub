@@ -103,6 +103,16 @@
 	</section>
 
 	{% comment %}
+		A team match made for itself (13 Dec) whose teams are not level yet: what
+		is missing, and the way to add them (parts/team-match.js). Gone once its
+		frames are there.
+	{% endcomment %}
+	<section class="tc-seats" id="tc-seats" hidden>
+		<p class="muted" id="tc-seats-line"></p>
+		<button type="button" class="btn btn-primary" id="tc-seats-btn">Add players</button>
+	</section>
+
+	{% comment %}
 		The league director's side switch: which team's table the director is
 		setting up. Outside the tables on purpose: a locked side's table has no
 		controls, and with the switch inside it the director had no way across
@@ -332,6 +342,9 @@
 		</div>
 		</div>
 	</section>
+
+	{% comment %} What is changed on a team match made for itself, as a 1 : 1 match's More (13 Dec; parts/team-match.js). {% endcomment %}
+	<button type="button" class="btn btn-secondary tc-more" id="tc-more" hidden>More</button>
 
 	<div class="status" id="page-status"></div>
 

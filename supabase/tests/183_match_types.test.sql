@@ -82,8 +82,8 @@ select public.tdc_delete_match(:'m1');
 select tests.sign_out();
 select is((select count(*) from public.tbl_matches where id = :'m1'), 0::bigint, 'a match is deleted as before');
 
-select ok(not has_function_privilege('anon', 'public.tdc_start_match(uuid[], uuid[], text, jsonb, text, uuid)', 'execute')
-	and not has_function_privilege('anon', 'public.tdc_set_match_sides(uuid, uuid[], uuid[], text)', 'execute'), 'nothing for anon');
+select ok(not has_function_privilege('anon', 'public.tdc_start_match(uuid[], uuid[], text, jsonb, text, uuid, text, text)', 'execute')
+	and not has_function_privilege('anon', 'public.tdc_set_match_sides(uuid, uuid[], uuid[], text, text, text)', 'execute'), 'nothing for anon');
 select throws_ok($$ update public.tbl_matches set scotch = true where play = 'singles' $$, null, null, 'a singles match is never scotch doubles');
 
 select * from finish();
