@@ -911,14 +911,15 @@ button.league-nav-item:focus-visible { outline: 2px solid var(--nm-light-colour)
    be painted under its <img>, so it goes on a layer over it. Every picture
    box, initials and default icons too (UV, 9 Dec: "make sure (site-wide) that
    all pics show with the inner shadow"; until then a picture alone), never
-   raised; a shield or hexagon keeps its own shadow (below). A new picture box
+   raised; a shield or hexagon keeps its own shadow (below), and a club's picture
+   is clipped to rounded corners and has none (UV, 13 Dec; "A club's picture", below). A new picture box
    joins these lists. */
-:is(.nav-avatar-wrap, .nav-account-pic, .nav-account-person-pic, .person-pic, .lj-pic-inner, .pp-pic-inner, .pp-zoom-inner, .pp-person-pic, .pp-row-pic, .pp-vs-pic, .pp-c-pic, .mv-pic, .hc-face, .venue-mark, .shop-pic, .mg-face):not(:has(.tdc-shaped)) {
+:is(.nav-avatar-wrap, .nav-account-pic, .nav-account-person-pic, .person-pic, .lj-pic-inner, .pp-pic-inner, .pp-zoom-inner, .pp-person-pic, .pp-row-pic, .pp-vs-pic, .pp-c-pic, .mv-pic, .hc-face, .shop-pic, .mg-face):not(:has(.tdc-shaped)) {
 	--shadow-pic: 0 0 transparent;
 	--match-mark-shadow: 0 0 transparent;
 	position: relative;
 }
-:is(.nav-avatar-wrap, .nav-account-pic, .nav-account-person-pic, .person-pic, .lj-pic-inner, .pp-pic-inner, .pp-zoom-inner, .pp-person-pic, .pp-row-pic, .pp-vs-pic, .pp-c-pic, .mv-pic, .hc-face, .venue-mark, .shop-pic, .mg-face):not(:has(.tdc-shaped))::after {
+:is(.nav-avatar-wrap, .nav-account-pic, .nav-account-person-pic, .person-pic, .lj-pic-inner, .pp-pic-inner, .pp-zoom-inner, .pp-person-pic, .pp-row-pic, .pp-vs-pic, .pp-c-pic, .mv-pic, .hc-face, .shop-pic, .mg-face):not(:has(.tdc-shaped))::after {
 	content: "";
 	position: absolute;
 	inset: 0;
@@ -934,10 +935,16 @@ button.league-nav-item:focus-visible { outline: 2px solid var(--nm-light-colour)
 :is(.nav-account-pic, .lj-pic-inner, .pp-pic-inner, .pp-zoom-inner, .pp-vs-pic, .mv-pic, .shop-hero, .shop-cat-pic) { --pic-inset: var(--nm-pic-sunken); }
 /* The box round a picture casts nothing once the picture is sunk in it. */
 :is(.pp-pic, .pp-zoom-pic, .lj-pic):has(img) { --shadow-pic: 0 0 transparent; }
-/* A venue's picture before its name (UV, 24 Nov; TDC.venueMark): a circle the
-   height of the text, or the map pin in the text's colour when there is none. */
 /* A venue's name is green wherever it shows (UV, 10 Dec; TDC.venueLink, venueTags) */
 .venue-named { color: var(--color-primary); }
+/* A club's picture (UV, 13 Dec: "just needed a clipping frame to make them look like they
+   had rounded corners instead of square"; "no inner shadows"): clipped to rounded corners,
+   nothing drawn round it or over it. Shown whole, the picture itself is clipped, not its
+   box, or a wide logo would keep square corners; --venue-corner is set by its place */
+:is(.home-clubs .venue-mark, .venue-card-pic, .venue-card-shown, .venue-hero .lj-pic-inner) { display: grid; place-items: center; grid-template: 100% / 100%; }
+:is(.home-clubs .venue-mark, .venue-card-pic, .venue-card-shown, .venue-hero .lj-pic-inner) > img { width: auto; height: auto; max-width: 100%; max-height: 100%; border-radius: var(--venue-corner, var(--radius-md)); }
+/* Before its name (UV, 24 Nov; TDC.venueMark): a block the height of the text, or the
+   map pin in the text's colour when there is none. */
 .venue-mark {
 	display: inline-grid;
 	place-items: center;
@@ -945,7 +952,7 @@ button.league-nav-item:focus-visible { outline: 2px solid var(--nm-light-colour)
 	height: 1.2em;
 	margin-right: 0.3em;
 	vertical-align: -0.25em;
-	border-radius: var(--radius-round);
+	border-radius: 20%;
 	overflow: hidden;
 }
 .venue-mark > img { width: 100%; height: 100%; object-fit: cover; }

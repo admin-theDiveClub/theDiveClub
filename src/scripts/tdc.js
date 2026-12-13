@@ -642,8 +642,8 @@ const TDC = (() => {
 	}
 
 	// A venue's picture before its name, wherever a venue is shown (UV, 24 Nov;
-	// docs/ui-list.md item 11): a small circle the height of the text, as a
-	// player's picture; the map pin when it has none, as the venue card shows.
+	// docs/ui-list.md item 11): a small block the height of the text (UV, 13 Dec;
+	// design.css, "A club's picture"); the map pin when it has none, as the venue card shows.
 	// From picture_path in every venue list (migration 20261124190347). A
 	// picture that will not load falls back to the pin and says so.
 	function venuePin() {

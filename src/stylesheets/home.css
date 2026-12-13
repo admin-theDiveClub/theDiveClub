@@ -135,7 +135,7 @@
 .tdc-card .home-clubs .is-plays .venue-mark { color: var(--color-warning); }
 .home-clubs .mg-small-name { font-family: var(--font-body); font-size: 0.9rem; line-height: 1.25; }   /* normal text (UV), as the cards' under New */
 .home-clubs .mg-small-words { flex: none; width: 100%; }
-.home-clubs .mg-small-pic { width: 100%; height: clamp(1.125rem, 50cqh - 5.25rem, 3rem); }   /* as tall as lets two rows fit the half without scrolling (UV, 13 Dec); a wide logo may use the card's width */
+.home-clubs .mg-small-pic { grid-template: 100% / 100%; width: 100%; height: clamp(1.125rem, 50cqh - 5.25rem, 3rem); }   /* as tall as lets two rows fit the half without scrolling (UV, 13 Dec); a wide logo may use the card's width */
 /* Closer words where there are three to a row, and in a short half (a phone on its side), so the
    two rows fit; the pictures keep their size (UV, 13 Dec) */
 @container (max-width: 30rem) {
@@ -163,10 +163,8 @@
 .home-news-foot .mg-face { width: 1.125rem; height: 1.125rem; font-size: 0.6rem; color: inherit; }   /* as tall as the name's line, as a club's */
 .home-feed:has(> .home-feed-none) { grid-template-columns: none; align-content: center; }
 .tdc-card .home-feed-none { margin: auto; max-width: 20rem; font-size: 0.9rem; line-height: 1.35; color: var(--text-muted); text-align: center; text-wrap: balance; }
-/* The picture whole and plain, as on Affiliate Clubs (venue.css) */
+/* The picture whole, its corners rounded, as on Affiliate Clubs (design.css, "A club's picture") */
 .tdc-card .home-clubs .venue-mark { width: 100%; height: 100%; margin: 0; border-radius: 0; color: inherit; }
-.tdc-card .home-clubs .venue-mark::after { content: none; }
-.tdc-card .home-clubs .venue-mark > img { position: absolute; inset: 0; object-fit: contain; border-radius: 0; }   /* out of the flow, so a large picture cannot stretch its box */
 .tdc-card .home-clubs .venue-mark > svg { width: 100%; height: 80%; color: inherit; }
 [data-motion="reduce"] .home-cards { transition: none; }
 @media (prefers-reduced-motion: reduce) {
