@@ -106,13 +106,12 @@
 		{ key: 'find-players', words: 'Players', picture: TDCParts.ring('user') },
 		{ key: 'find-tournaments', words: 'Tournaments', picture: TDCParts.ring('bracket') },
 		{ key: 'find-leagues', words: 'Leagues', picture: TDCParts.ring('shield') },
-		{ key: 'find-officials', words: 'Coaching and Officials', picture: WHISTLE, off: true }
+		{ key: 'find-officials', words: 'Coaching and Officials', picture: WHISTLE }
 	];
-	const card = (c) => '<button type="button" class="mg-rule" data-card="' + c.key + '"' + (c.off ? ' aria-disabled="true"' : ' aria-haspopup="dialog"') + ' data-no-dots>' +
+	const card = (c) => '<button type="button" class="mg-rule" data-card="' + c.key + '" aria-haspopup="dialog" data-no-dots>' +
 		'<span class="mg-rule-picture" aria-hidden="true">' + c.picture + '</span><span class="mg-rule-name">' + c.words + '</span></button>';
 	// A heading, its icon before it (UV, 12 Dec), drawn to its edges as it stands beside words
 	const head = (picture, words) => '<h2 class="home-cards-head">' + picture.replace('0 0 100 100', '26 26 48 48') + '<span>' + words + '</span></h2>';
-	// One that opens nothing yet (off) is heard by a screen reader as not available
 	function showCards(sport) {
 		if (!CARDS[sport]) return;
 		cards.innerHTML = head(TDCParts.ring('plus'), 'New') + CARDS[sport].map(card).join('') +

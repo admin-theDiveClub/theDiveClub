@@ -215,6 +215,14 @@ Players in the left menu. Type two letters: each result is a link to that player
 
 On `/players/`, above Following, once you follow somebody: matches being played and results from the players you follow. Playing first, then results, newest first; ten rows, then Show more. A row opens its match to watch, or a league night's team card.
 
+### Coaches and officials (UV, 13 Dec; migration `20261213110000`, test `182_coaches_and_officials`)
+
+**Asking.** Coaching and Officials on the home page's pool table opens a pop-up with a button a role (`TDCFind`, `tdc_ask_for_role`). It tells The Dive Club's owner (`role_asked`, category `admin`, linked to `/staff/officials/`). Asking twice while it waits tells nobody twice; after a no it can be asked again.
+
+**Answering.** `/staff/officials/` (the staff hub's tile, The Dive Club's owner alone, by `private.tdc_can_edit_titles` as Titles): waiting, approved, declined, a row opening its card (`tdc_role_requests`, `tdc_decide_role`). An answer can be changed later; the player is told each time it changes (`role_approved`, `role_declined`).
+
+**What it is not.** Who is approved shows on the owner's page alone for now (UV), and it gives no powers: an event's referees and directors are `tbl_competition_roles`. One table for both roles, `tbl_role_requests` (a row a player and role), read and written only through the functions above, carried by `private.tdc_merge_players`.
+
 | Part | How |
 |---|---|
 | A singles match | "Shadow v Thabo", the score, Playing with its race or Finished with its date, the competition if any |

@@ -9,6 +9,9 @@
 //   TDCFind.open('tournaments')   those open for entries, then those running, as
 //   TDCFind.open('leagues')       the Competitions page draws them; a button to
 //                                 that page showing that kind alone
+//   TDCFind.open('officials')     asking to be a coach or an official: a button each
+//                                 sends your profile to The Dive Club's owner
+//                                 (tdc_ask_for_role; their page /staff/officials/)
 //   TDCFind.person(p)             somebody: their picture, names, rating and the
 //                                 line given, and a button to their profile.
 //                                 p: { id, name, picture, line (a node, or null) }
@@ -100,10 +103,35 @@ const TDCFind = (() => {
 		});
 	}
 
-	const KINDS = { players, tournaments: () => events('tournament', 'Tournaments'), leagues: () => events('league', 'Leagues') };
-	// Players are for the signed in: the sign-in card first
+	// ─── Coaches and officials ───
+	// A button each (UV, 13 Dec: "a button that sends me their profile to approve");
+	// once asked, what came of it on the button, not pressed again unless the answer was no
+	const ROLES = [['coach', 'a coach', 'coach'], ['official', 'an official', 'official']];
+	function officials() {
+		const page = node('div', 'fd-page'), asks = node('div', 'fd-list');
+		page.append(node('p', 'fd-none', 'Asking sends your profile to The Dive Club, who approve coaches and officials. You are told the answer.'), asks);
+		const draw = (mine) => asks.replaceChildren(...ROLES.map(([role, a, word]) => {
+			const status = (mine.find((r) => r.role === role) || {}).status, done = status === 'waiting' || status === 'approved';
+			const b = node('button', 'btn ' + (done ? 'btn-secondary' : 'btn-primary'), status === 'waiting' ? 'Asked to be ' + a + ' · waiting'
+				: status === 'approved' ? 'You are an approved ' + word : status === 'declined' ? 'Declined: ask again to be ' + a : 'Ask to be ' + a);
+			b.type = 'button';
+			b.dataset.role = role;
+			b.disabled = done;
+			b.addEventListener('click', () => {
+				b.disabled = true;
+				TDC.busy(b, (async () => {
+					try { await TDCCard.call('tdc_ask_for_role', { p_role: role }); draw(await TDCCard.call('tdc_my_role_requests')); } catch (e) { b.disabled = false; TDC.showSupabaseError(AREA, e, line()); }
+				})(), line());
+			});
+			return b;
+		}));
+		show('Coaching and Officials', page, asks, async () => { const mine = await TDCCard.call('tdc_my_role_requests'); put(page, () => draw(mine)); });
+	}
+
+	const KINDS = { players, officials, tournaments: () => events('tournament', 'Tournaments'), leagues: () => events('league', 'Leagues') };
+	// Players and asking are for the signed in: the sign-in card first
 	async function open(what) {
-		if (what === 'players' && !(await TDC.requireSession(AREA))) return;
+		if ((what === 'players' || what === 'officials') && !(await TDC.requireSession(AREA))) return;
 		KINDS[what]();
 	}
 	return { open, person };

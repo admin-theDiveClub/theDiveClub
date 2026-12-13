@@ -38,6 +38,8 @@ Both are category `tournament`, link to the tournament's page, and are written b
 
 ### Shop orders (`20261124155021`)
 
+- See below; **coaches and officials** (`20261213110000`, category `admin`) are `role_asked`, `role_approved` and `role_declined` (`docs/systems/players.md`, "Coaches and officials").
+
 - **A fifth category, `shop`** (UV, 24 Nov: a new Shop switch). The two check constraints were replaced and `tdc_set_notification_pref` / `tdc_notification_prefs` patched (one word each); `push.js` labels it "Shop".
 - **`order_ready`**: staff marked the order Ready. **`order_cancelled`**: staff cancelled it (out of stock), saying whether credits came back. Both from `private.tdc_notify_order`, the staff member as actor, linked to the profile. A step back and forward again sends a second Ready (rare; not collapsed). **`order_uncollected`** (since `20261124170346`, UV 24 Nov): the nightly job cancelled it ("B27 wasn't collected in time"), with no actor, so always told.
 - **Receipt emails** (`20261124170346`) use the same queue-and-sweep shape in their own table, `tbl_shop_emails`, and their own switches (`tbl_email_prefs`); the Shop switch here never stops one. `TDC.flushPushes()` sweeps both. See `docs/systems/foundations.md`, "The shop: receipt emails". See `docs/systems/foundations.md`, "The shop: the staff queue and hand-over".
