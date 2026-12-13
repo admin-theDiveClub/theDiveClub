@@ -6,7 +6,7 @@
 
 | | Step | State |
 |---|---|---|
-| 1 | **Pop-ups**: Tournaments, Leagues, Players, a feed card's person | |
+| 1 | **Pop-ups**: Tournaments, Leagues, Players, a feed card's person | Built 13 Dec |
 | 2 | **Coaching and Officials**: ask, and the owner's page | |
 | 3 | **New 1 : 1 Match**: the preview, doubles, taking yourself out | |
 | 4 | **New Team Match**: two teams playing as individuals | |

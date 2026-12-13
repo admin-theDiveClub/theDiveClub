@@ -61,7 +61,11 @@
 	gap: var(--space-2);
 }
 .home-cards-head > span { text-box: trim-both cap alphabetic; }
-.home-cards-head > .mg-ring { flex: none; width: 1.1em; height: 1.1em; margin: -0.3em 0; }   /* an icon before each (UV), taking no height of its own */
+.home-cards-head .mg-ring { flex: none; width: 1.1em; height: 1.1em; margin: -0.3em 0; }   /* an icon before each (UV), taking no height of its own */
+/* Your Feed's, a button to find whom to follow (UV, 13 Dec: the + icon its message names) */
+.tdc-card button.home-feed-add, .tdc-card button.home-feed-add:active { position: relative; display: flex; width: auto; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; }
+.home-feed-add::before { content: ''; position: absolute; inset: -0.5rem -1rem; }   /* a finger's room */
+.home-cards.is-shown .home-feed-add { pointer-events: auto; }
 .home-cards-head > .mg-rack { flex: none; width: 1.6em; margin: -0.55em 0; }   /* Cue Sports': the discipline's rack (UV, 12 Dec), larger so its balls show */
 /* A card is as tall as the table leaves it: its icon as tall as there is room, and none
    where it would be too small (UV) */
@@ -153,10 +157,10 @@
    it is in a footer down its right side, joined to it and filled as a
    club is. The footers are one width, the longest name's, so the pictures line up */
 .home-feed { grid-template-columns: minmax(0, 1fr) fit-content(45%); }
-.home-news { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: 0; overflow: hidden; border: 1px solid var(--color-primary); border-radius: var(--radius-md);
+.tdc-card .home-news { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: 0; overflow: hidden; border: 1px solid var(--color-primary); border-radius: var(--radius-md);
 	background: var(--bg-base); font-size: 0.9rem; line-height: 1.25; }   /* the page's ground, so one rising hides those it passes */
-.tdc-card a.home-news { color: var(--text-primary); text-decoration: none; }
-.tdc-card a.home-news:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -4px; }   /* outside it the list would cut it off */
+.tdc-card button.home-news, .tdc-card button.home-news:active { width: 100%; height: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; color: var(--text-primary); font-weight: 400; letter-spacing: normal; text-align: left; text-transform: none; }
+.tdc-card button.home-news:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -4px; }   /* outside it the list would cut it off */
 .home-news-line, .home-news-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-news-line { padding: var(--space-2) var(--space-3); font-variant-numeric: tabular-nums; }
 .home-news-sub { color: var(--text-muted); }

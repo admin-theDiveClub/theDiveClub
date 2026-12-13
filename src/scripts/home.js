@@ -24,8 +24,9 @@
 // parts/new-event.js); the other sports' come later (CARDS). The upper of the two
 // halves lists the affiliate clubs (UV, 12 Dec; drawClubs), each opening its pop-up (parts/venue.js).
 // The lower lists whom you
-// follow, a card each with their latest news (UV, 12 Dec; readNews), opening their profile (UV). At the table's far end,
-// past the cross, four more: Players, Tournaments, Leagues, Coaching and Officials (UV, 12 Dec).
+// follow, a card each with their latest news (UV, 12 Dec; readNews), opening their pop-up. At the table's far end,
+// past the cross, four more: Players, Tournaments, Leagues, Coaching and Officials (UV, 12 Dec),
+// each opening a pop-up (parts/find.js). No card links straight to a page (UV, 13 Dec).
 (() => {
 	'use strict';
 	const AREA = 'Home';
@@ -105,18 +106,18 @@
 		{ key: 'find-players', words: 'Players', picture: TDCParts.ring('user') },
 		{ key: 'find-tournaments', words: 'Tournaments', picture: TDCParts.ring('bracket') },
 		{ key: 'find-leagues', words: 'Leagues', picture: TDCParts.ring('shield') },
-		{ key: 'find-officials', words: 'Coaching and Officials', picture: WHISTLE }
+		{ key: 'find-officials', words: 'Coaching and Officials', picture: WHISTLE, off: true }
 	];
-	const card = (c) => '<button type="button" class="mg-rule" data-card="' + c.key + '"' + (FAR.includes(c) ? ' aria-disabled="true"' : ' aria-haspopup="dialog"') + ' data-no-dots>' +
+	const card = (c) => '<button type="button" class="mg-rule" data-card="' + c.key + '"' + (c.off ? ' aria-disabled="true"' : ' aria-haspopup="dialog"') + ' data-no-dots>' +
 		'<span class="mg-rule-picture" aria-hidden="true">' + c.picture + '</span><span class="mg-rule-name">' + c.words + '</span></button>';
 	// A heading, its icon before it (UV, 12 Dec), drawn to its edges as it stands beside words
 	const head = (picture, words) => '<h2 class="home-cards-head">' + picture.replace('0 0 100 100', '26 26 48 48') + '<span>' + words + '</span></h2>';
-	// Those at the far end open nothing yet, so a screen reader hears them as not available
+	// One that opens nothing yet (off) is heard by a screen reader as not available
 	function showCards(sport) {
 		if (!CARDS[sport]) return;
 		cards.innerHTML = head(TDCParts.ring('plus'), 'New') + CARDS[sport].map(card).join('') +
 			'<div class="home-half">' + head(TDCParts.ring('pin'), 'Clubs') + '<div class="home-list home-clubs" data-pull="off"></div></div>' +
-			'<div class="home-half">' + head(TDCParts.ring('follow'), 'Your Feed') + '<div class="home-list home-feed" data-pull="off"></div></div>' +   // a card in each half of the table
+			'<div class="home-half">' + head(TDCParts.ring('follow'), 'Your Feed').replace('<svg', '<button type="button" class="home-feed-add" aria-label="Find players to follow" data-card="find-players" data-no-dots><svg').replace('</svg>', '</svg></button>') + '<div class="home-list home-feed" data-pull="off"></div></div>' +   // a card in each half of the table
 			'<div class="home-far">' + head(TDCFields.rack('8ball'), 'Cue Sports') + FAR.map(card).join('') + '</div>';
 		drawClubs();
 		drawNews();
@@ -179,9 +180,10 @@
 	// One line (UV): the score, theirs first, and against whom; a team's night, or a side that
 	// cannot be told, as it is written. One being played has no date (UV: no need to say Playing)
 	function newsCard(p) {
-		const box = el('a', 'home-news'), m = p.match, line = el('div', 'home-news-line'), foot = el('div', 'home-news-foot');
+		const box = el('button', 'home-news'), m = p.match, line = el('div', 'home-news-line'), foot = el('div', 'home-news-foot');
 		box.dataset.player = p.id;
-		box.href = '/players/?p=' + encodeURIComponent(p.id);
+		box.type = 'button';
+		box.dataset.noDots = '';
 		if (m) {
 			const on = (side) => !m.team_match && (side === p.name || side.split(' & ').includes(p.name));
 			const away = on(m.away) && !on(m.home), known = away || on(m.home);
@@ -193,6 +195,7 @@
 		line.title = line.textContent;   // cut short where there is no room
 		foot.append(TDCParts.face(p.picture, p.name), el('span', 'home-news-name', p.name));
 		box.append(line, foot);
+		box.addEventListener('click', () => TDCFind.person({ id: p.id, name: p.name, picture: p.picture, line: m ? line.textContent : null }));
 		return box;
 	}
 	const tops = (box) => new Map([...box.children].map((c) => [c.dataset.player, c.getBoundingClientRect().top]));
@@ -436,8 +439,8 @@
 			if (btn) act(() => (full ? close() : open(btn)));
 		});
 		cards.addEventListener('click', (e) => {
-			const b = e.target.closest('.mg-rule[aria-haspopup]');
-			if (b) TDCNewEvent.open(b.dataset.card).catch((err) => TDC.error(AREA, 'the pop-up could not be opened.', err, statusEl));
+			const b = e.target.closest('.mg-rule[aria-haspopup], .home-feed-add'), key = b && b.dataset.card;
+			if (b) (key.startsWith('find-') ? TDCFind.open(key.slice(5)) : TDCNewEvent.open(key)).catch((err) => TDC.error(AREA, 'the pop-up could not be opened.', err, statusEl));
 		});
 		document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && full && !document.querySelector('dialog[open]')) act(close); });   // with a pop-up up, Escape is the pop-up's
 	} catch (e) {

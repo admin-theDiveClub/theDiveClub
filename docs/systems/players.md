@@ -205,6 +205,8 @@ The button is the person with a plus, turning to a green tick once you follow. I
 
 **The list of whom you follow (UV, 5 Nov; migration `20261105212922`, test `063_my_follows`).** On `/players/`, under the search: each player by name, a link to their profile, with a green tick beside it that stops following them. `tdc_my_follows` returns only the list of the person asking, so follows stay private. Stopping is `tdc_set_follow`, then the list is read again and a line says "You no longer follow Shadow." There is no confirm (UV, 5 Nov): one tap, since following them again takes only a search and a tap.
 
+**Their ratings (13 Dec; migration `20261213100000`, test `181_my_follows_frames`).** `tdc_my_follows_frames` gives the frames of everybody you follow in one answer, each as `tdc_player_profile` gives one player's; the page works the rating out of them with `TDCStar`, as the profile does. The home page's Players pop-up puts them in rating order.
+
 ### The player search (`/players/` with nobody in the address, UV 5 Nov)
 
 Players in the left menu. Type two letters: each result is a link to that player's profile and does nothing else. Since 8 Dec the search is the shared add box (`TDCParts.addBox`), as Compare someone else is. It reuses `tdc_search_opponents`: everyone with an account but you, by display, first or last name, 20 at most. Walk-ins are not found, and "Nobody by that name" says so. Signed in only, as the profile is. The dots run on a small spot of their own at the field's right, because on the field they would dim it under the person's typing.

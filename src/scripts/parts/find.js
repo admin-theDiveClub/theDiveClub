@@ -1,0 +1,110 @@
+// Finding players and events from a pop-up card (UV, 13 Dec; docs/design/home-cue-sports.md §2),
+// for the home page's cards past the table's cross, and a card in Your Feed:
+// UV: "We are not linking directly to any page from here, all links will be
+// through buttons on pop-ups".
+//
+//   TDCFind.open('players')       whom you follow, best rating first, the rating
+//                                 shown; a search, a result opening the profile;
+//                                 a button to the Players page
+//   TDCFind.open('tournaments')   those open for entries, then those running, as
+//   TDCFind.open('leagues')       the Competitions page draws them; a button to
+//                                 that page showing that kind alone
+//   TDCFind.person(p)             somebody: their picture, names, rating and the
+//                                 line given, and a button to their profile.
+//                                 p: { id, name, picture, line (a node, or null) }
+//
+// The rating is the profile's own, worked out here from their frames
+// (TDCStar.rating; tdc_my_follows_frames, tdc_player_profile).
+//
+// Needs: tdc.js, match-settings.js, competition-settings.js, poster-words.js,
+// player-star.js, parts/common.js, card.js, squares.js, event-banner.js; parts.css,
+// league.css (a search's rows).
+const TDCFind = (() => {
+	'use strict';
+	const AREA = 'Find';
+	const line = () => TDCCard.els.status;
+	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+	const profile = (id) => '/players/?p=' + encodeURIComponent(id);
+	const STAR = TDCStar.defaults();
+	const rating = (frames) => TDCStar.rating(TDCStar.count(frames, STAR.walkovers), STAR, TDCStar.LEAGUE_SPOKES);
+	const ratingEnd = (r) => {
+		const b = node('span', 'fd-rating', r.toFixed(2));
+		b.title = 'Rating, out of 10';
+		return b;
+	};
+	const go = (words, href) => { const a = node('a', 'btn btn-primary', words); a.href = href; return a; };
+	// The card up with what is read still to come: the dots on its place until then
+	function show(title, page, wait, fill) {
+		page.tdcFree = true;
+		TDCCard.area = AREA;
+		TDCCard.open(title, page, null);
+		TDC.busy(wait, fill().catch((e) => TDC.showSupabaseError(AREA, e, line())), line());
+	}
+	// What was read put in, unless the card has been closed or turned to another meanwhile
+	const put = (page, fn) => { if (page.isConnected) TDC.cardResize(TDCCard.dlg, fn); };
+
+	// ─── Players ───
+	const nameSub = (p) => (p.full_name && p.full_name !== p.display_name ? TDC.fullName(p.full_name, p.surname) : null);
+	function players() {
+		const page = node('div', 'fd-page'), list = node('div', 'fd-list'), all = go('Go to all players', '/players/');
+		const search = TDCParts.addBox({
+			id: 'fd-search', label: 'Find a player', placeholder: 'Search by name',
+			none: 'Nobody by that name. Only players with an account can be found.',
+			find: async (term) => (await TDCCard.call('tdc_search_referees', { p_query: term, p_limit: 20 }))
+				.map((p) => ({ pic: TDCParts.face(p.avatar_path, p.display_name), name: p.display_name, sub: nameSub(p), value: p.id })),
+			onPick: (id, b) => { TDC.busy(b, new Promise(() => {})); location.href = profile(id); },
+			onError: (e) => TDC.showSupabaseError(AREA, e, line())
+		});
+		page.append(node('h3', 'fd-head', 'Following'), list, search.el, all);
+		show('Players', page, list, async () => {
+			const [who, frames] = await Promise.all([TDCCard.call('tdc_my_follows'), TDCCard.call('tdc_my_follows_frames')]);
+			const of = new Map(frames.map((x) => [x.player_id, rating(x.frames)]));
+			const rows = who.map((p) => Object.assign({ rating: of.get(p.player_id) }, p)).sort((a, b) => b.rating - a.rating || a.display_name.localeCompare(b.display_name));
+			put(page, () => list.replaceChildren(...(rows.length
+				? rows.map((p) => TDCParts.smallBanner({ href: profile(p.player_id), pic: TDCParts.face(p.avatar_path, p.display_name), name: p.display_name, lines: [nameSub(p)], end: ratingEnd(p.rating), cls: 'fd-player' }))
+				: [node('p', 'fd-none', 'You are not following anybody yet. Find a player, then tap Follow on their profile.')])));
+		});
+	}
+
+	// ─── Tournaments, and leagues ───
+	// Open for entries and running, in tdc_competitions_list's order: yours and every
+	// public one, and signed out the public ones alone. A league on a break is running
+	function events(kind, title) {
+		const page = node('div', 'fd-page'), list = node('div', 'fd-events');
+		page.append(list, go('Go to all ' + kind + 's', '/competitions/?show=' + kind));
+		show(title, page, list, async () => {
+			const rows = (await TDCCard.call('tdc_competitions_list', { p_limit: 500 })).filter((c) => c.kind === kind);
+			const part = (head, statuses, none) => {
+				const of = rows.filter((c) => statuses.includes(c.status)), box = node('div', 'fd-list');
+				box.append(...(of.length ? of.map((c) => TDCEventBanner.make(c, line())) : [node('p', 'fd-none', none)]));
+				return [node('h3', 'fd-head', head), box];
+			};
+			put(page, () => list.replaceChildren(
+				...part('Open for entries', ['open'], 'No ' + kind + ' is taking entries right now.'),
+				...part('Running', ['in_progress', 'on_break'], 'No ' + kind + ' is running right now.')));
+		});
+	}
+
+	// ─── Somebody ───
+	// As a club's pop-up (parts/venue.js): the picture, the name under it, so the
+	// card's own title is for a screen reader only (venue.css)
+	function person(p) {
+		const page = node('div', 'venue-pop fd-person'), pic = node('div', 'fd-person-pic'), name = node('p', 'venue-pop-name', p.name), more = node('div', 'fd-person-more');
+		pic.append(TDCParts.face(p.picture, p.name));
+		name.setAttribute('aria-hidden', 'true');
+		page.append(pic, name, more, go('Go to their profile', profile(p.id)));
+		show(p.name, page, more, async () => {
+			const d = await TDCCard.call('tdc_player_profile', { p_player_id: p.id });
+			const said = [nameSub(d.player), 'Rating ' + rating(d.frames).toFixed(2), p.line].filter(Boolean);
+			put(page, () => more.replaceChildren(...said.map((x) => { const l = node('p', 'venue-pop-line'); l.append(x); return l; })));
+		});
+	}
+
+	const KINDS = { players, tournaments: () => events('tournament', 'Tournaments'), leagues: () => events('league', 'Leagues') };
+	// Players are for the signed in: the sign-in card first
+	async function open(what) {
+		if (what === 'players' && !(await TDC.requireSession(AREA))) return;
+		KINDS[what]();
+	}
+	return { open, person };
+})();
