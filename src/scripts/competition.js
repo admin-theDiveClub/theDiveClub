@@ -8995,5 +8995,6 @@
 		enterAsWanted();
 		listen();
 		fillRatings();
+		if (TDCDemo.on) TDCGuide.demo(LEAGUE ? 'league' : 'tournament', CID);   // a demo made to show a part of it: its guide
 	})(), AREA);
 })();

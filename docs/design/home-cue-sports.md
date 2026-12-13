@@ -9,11 +9,11 @@
 | 1 | **Pop-ups**: Tournaments, Leagues, Players, a feed card's person | Built 13 Dec |
 | 2 | **Coaching and Officials**: ask, and the owner's page | Built 13 Dec |
 | 3 | **New 1 : 1 Match**: the preview, doubles, taking yourself out | Built 13 Dec |
-| 4 | **New Team Match**: two teams playing as individuals | Built 13 Dec; its demo with step 8 |
+| 4 | **New Team Match**: two teams playing as individuals | Built 13 Dec |
 | 5 | **Doubles in tournaments** | Built 13 Dec |
 | 6 | **Teams in tournaments** | Built 13 Dec |
 | 7 | **Demo mode**: the switch on every event | Built 13 Dec |
-| 8 | **Demo states and guides** | |
+| 8 | **Demo states and guides** | Built 13 Dec |
 
 The AI import (`ai-import.md`) follows, and opens the same way a demo does (§5).
 
@@ -53,3 +53,5 @@ UV: "all the functionality but without the network functionality"; "click on any
 - Pictures, payments and messages to other people are off in a demo: none of them can be undone.
 - *Claude's:* the switch is for whoever runs the event. The demo holds on the event and the scorecards opened from it; on any other page things are real, Back goes on with it, and a link from such a page ends it.
 - **The states:** Blank, Player Management, Running the Event, Completed Event, chosen on a settings tree under Demo. Each opens filled to that point with a guide to that part, then leaves the person to it.
+- *Claude's:* anybody signed in may make one, a venue or not. Whoever is not chosen is made up (`tdc_demo_people`), with an account, as a league's players must have. A tournament is eight in a knockout, a league six playing singles, each with some results in, one match part played and some to start. The guide shows once, and again from the pill's Guide.
+- **For the AI import:** a filled scorecard is made by the same functions in the same way (`tdc_demo_make`), so what an AI's link holds can be shown on the real page before any of it is kept. It opens a match or an event at a state; what the import adds is where the values come from.

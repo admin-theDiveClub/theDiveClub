@@ -1262,3 +1262,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Why:* the draw, the standings and every refusal live in the database. A demo that worked them out in the browser would be a second copy of all of it, wrong the first time a rule changed. So the browser keeps the list of acts and the database runs them afresh for each question, then undoes them. Every id comes from one helper, so the same acts give the same ids.
 *Rejected:* a copy of the event made for the demo and cleaned up later (it would show in lists, tell people and need a sweep); the browser's own version of the rules; a demo that works offline.
 *Touches:* `scripts/demo.js`, `tdc_demo`, the default of every table's id; `docs/systems/foundations.md`, "Demo mode".
+
+**`2026-12-13` — A demo's scorecard is a real one, in demo mode; the browser-only demo of 12 Dec goes**
+*Decided by:* UV (four states on a settings tree, filled to that point, a guide, then left to it), Claude how
+*Why:* a match with nothing behind it could never show a team match, a draw or a signature, and every way of saving on the match page had to remember it. Demo mode gives the real page for nothing, and one function fills it for every kind.
+*Replaces:* 12 Dec, "a demo match is in the browser alone".
+*Touches:* `tdc_demo_make`, `parts/new-event.js`, `parts/guide.js`; `docs/systems/matches.md`, "From the home page, and a demo".

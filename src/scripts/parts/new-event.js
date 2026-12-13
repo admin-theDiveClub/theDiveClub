@@ -21,16 +21,15 @@
 //                (competition.js, createWith and createLeague: keep these in
 //                step) and opens it.
 //
-// Each has Demo just before Create (UV, 12 Dec). A match's demo is a scorecard
-// that keeps nothing: its sides are held in this tab and /match/?demo=1 plays
-// them with no match in the database behind it (match.js). A tournament's and a
-// league's are not wired yet (UV: "Add the toggles now. We will wire them
-// later"): Create says so and makes nothing.
+// Each has Demo just before Create (UV, 12 Dec), a settings tree (UV, 13 Dec): Demo
+// over the four states it can open at, Blank, Player Management, Running the Event
+// and Completed Event. Create then makes it in demo mode (demo.js), so nothing is
+// kept: the database fills it to that point (tdc_demo_make), whoever was not chosen
+// made up, and its own page opens on it with a guide to that part (parts/guide.js).
+// Anybody signed in may, a venue or not.
 //
-// What one page hands the next is kept for this tab (hand, handed):
-//   demo  { home, away: [player…], rules, scheduled_at, referee }   /match/?demo=1
-//
-// Needs: tdc.js, match-settings.js, parts/common.js, parts/card.js; parts.css,
+// Needs: tdc.js, demo.js, match-settings.js, parts/common.js, parts/card.js,
+// parts/rule-tree.js for the new match and event pop-ups; parts.css,
 // and league.css for a person's row in the search.
 const TDCNewEvent = (() => {
 	'use strict';
@@ -39,13 +38,19 @@ const TDCNewEvent = (() => {
 	const line = () => TDCCard.els.status;
 	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 
-	// ─── From one page to the next, in this tab ───
-	const KEY = { demo: 'tdc.match.demo' };
-	const hand = (what, value) => sessionStorage.setItem(KEY[what], JSON.stringify(value));
-	const handed = (what) => JSON.parse(sessionStorage.getItem(KEY[what]) || 'null');
-	function openDemo(match) {
-		hand('demo', match);
-		location.href = '/match/?demo=1';
+	// A demo of it, made and opened. what: singles, doubles, scotch_doubles, team,
+	// tournament or league; args: the rest tdc_demo_make takes
+	async function openDemo(what, state, args) {
+		const event = what === 'tournament' || what === 'league';
+		TDCDemo.ready();
+		let id;
+		try {
+			id = await TDCCard.call('tdc_demo_make', Object.assign({ p_what: what, p_state: state }, args));
+			if (!id) throw new Error('the demo was not made and no reason was given.');
+		} catch (e) { TDCDemo.drop(); throw e; }
+		TDCDemo.note = { what: event || what === 'team' ? what : 'match', state, id };
+		TDCDemo.leave((event ? '/competition/?c=' : '/match/?m=') + encodeURIComponent(id));
+		return true;
 	}
 
 	// kind: what happened (opponent_added, time_set, deleted…). The page sends only which match and what happened. Who to tell and what to
@@ -68,14 +73,33 @@ const TDCNewEvent = (() => {
 	}
 
 	// ─── The parts ───
-	// Demo, and what reads it
-	function demoSwitch() {
-		const field = node('div', 'field field-beside ne-demo'), label = node('label', null, 'Demo'), box = node('input');
-		box.type = 'checkbox';
-		box.id = 'ne-demo';
-		label.htmlFor = box.id;
-		field.append(label, box, node('div', 'hint', 'Try it out: nothing is saved.'));
-		return { el: field, get on() { return box.checked; } };
+	// Demo over the states it can open at, one chosen once it is on, with what that
+	// one is in a line under them. state: null while it is off; onChange() after a tap
+	const STATES = {
+		blank: ['Blank', 'Nothing filled in: set it up from the start.'],
+		players: ['Player Management', 'Its players are in, some still to sort out.'],
+		running: ['Running the Event', 'Part of the way through, with results to enter.'],
+		completed: ['Completed Event', 'Everything played, ready to finish off.']
+	};
+	function demoTree(onChange) {
+		const el = node('div', 'ne-demo'), said = node('p', 'ne-said');
+		const tree = TDCRuleTree.tree('', TDCRuleTree.button('demo', 'Demo'), Object.entries(STATES).map(([key, [words]]) => TDCRuleTree.button(key, words)));
+		tree.querySelector('.mg-breaks-head').remove();
+		let state = null;
+		const paint = () => {
+			TDCRuleTree.paint(tree, (k) => (k === 'demo' ? !!state : k === state), (k) => k === 'demo' || !!state);
+			said.textContent = 'Try it out: nothing is saved.' + (state ? ' ' + STATES[state][1] : '');
+		};
+		tree.addEventListener('click', (e) => {
+			const b = e.target.closest('button.mg-break');
+			if (!b || b.disabled) return;
+			const k = b.dataset.key;
+			state = k === 'demo' ? (state ? null : 'blank') : k;
+			TDC.cardResize(TDCCard.dlg, () => { paint(); onChange(); });
+		});
+		el.append(tree, said);
+		paint();
+		return { el, get state() { return state; } };
 	}
 	// A search for somebody with an account, as New Match's; you too, once you are out
 	const search = (label, taken, onPick) => TDCParts.addBox({
@@ -178,13 +202,13 @@ const TDCNewEvent = (() => {
 	// read() is the sides as the database takes them, or null once it has said what
 	// is missing
 	function whoPlays(o = {}) {
-		let type = o.type || 'singles';
+		let type = o.type || 'singles', state = null;   // state: a demo's, the preview filled to it
 		if (type === 'team') return teamPlays(o);
 		const both = sides(A_SIDE[type], SAID, o.home ? o : null), drawing = node('div', 'ne-preview');
 		const choice = TDCFields.typeChoice(SHARED, type, (t) => { type = t; both.resize(A_SIDE[t]); });
-		both.onPaint = () => { drawing.innerHTML = TDCFields.matchDrawing({ type, target: o.target || TDCMatchDef.DEFAULT_RULES.win_condition_target, seats: { home: both.seats.home.length || (both.mine || o.home ? 0 : 1), away: both.seats.away.length } }); };
+		both.onPaint = () => { drawing.innerHTML = TDCFields.matchDrawing({ type, target: o.target || TDCMatchDef.DEFAULT_RULES.win_condition_target, state, seats: state && state !== 'blank' ? null : { home: both.seats.home.length || (both.mine || o.home ? 0 : 1), away: both.seats.away.length } }); };
 		both.paint();
-		return { parts: [choice, drawing, both.el, both.note, both.find.el], both, get type() { return type; },
+		return { parts: [choice, drawing, both.el, both.note, both.find.el], both, get type() { return type; }, set state(s) { state = s; both.onPaint(); },
 			read() {
 				if (both.full('home') && both.full('away')) return { p_home: ids(both.seats.home), p_away: ids(both.seats.away), p_type: type };
 				TDC.status(line(), type !== 'singles' ? 'Fill every place first.' : both.yours() ? 'Add who you are playing first.' : 'Add both players first.', '');
@@ -195,6 +219,7 @@ const TDCNewEvent = (() => {
 	// A team match's: no type to choose, a name a team, any number from one to TEAM a
 	// side; it can be scored once the two are level, two or more
 	function teamPlays(o) {
+		let state = null;   // as whoPlays'
 		const both = sides(TEAM, SAID, o.home ? o : null, o.names || {}), drawing = node('div', 'ne-preview'), count = node('p', 'ne-said');
 		// Which side the search adds to, before it (the add box's drop-down)
 		const to = node('select'), row = node('div', 'mg-add-row');
@@ -209,12 +234,18 @@ const TDCNewEvent = (() => {
 			named();
 			to.value = both.to;
 			const n = { home: both.seats.home.length || (both.mine || o.home ? 0 : 1), away: both.seats.away.length }, level = n.home === n.away && n.home > 1;
+			if (state && state !== 'blank') {   // filled to as many as the bigger, three at least (tdc_demo_make)
+				const size = Math.max(n.home, n.away, 3);
+				drawing.innerHTML = TDCFields.matchDrawing({ type: 'team', size, state });
+				count.textContent = 'Everybody plays everybody on the other team once: ' + size * size + ' frames. Players you don’t add are made up.';
+				return;
+			}
 			drawing.innerHTML = TDCFields.matchDrawing({ type: 'team', size: Math.max(n.home, n.away, 2), seats: n });
 			count.textContent = level ? 'Everybody plays everybody on the other team once: ' + n.home * n.home + ' frames.'
 				: 'Both teams need the same number of players, two or more, to start scoring. Add the rest now or later.';
 		};
 		both.paint();
-		return { parts: [drawing, both.el, count, both.note, both.find.el], both, type: 'team', read() {
+		return { parts: [drawing, both.el, count, both.note, both.find.el], both, type: 'team', set state(s) { state = s; both.onPaint(); }, read() {
 			for (const side of SIDES) if (both.typed(side).length === 1) { TDC.status(line(), 'A team’s name is at least two letters.', ''); return null; }
 			if (!both.all().some((p) => o.home || !both.mine || p.id !== both.mine.id)) { TDC.status(line(), 'Add at least one player first.', ''); return null; }
 			return { p_home: ids(both.seats.home), p_away: ids(both.seats.away), p_type: 'team', p_home_name: both.typed('home') || null, p_away_name: both.typed('away') || null };
@@ -224,19 +255,16 @@ const TDCNewEvent = (() => {
 	// ─── The four ───
 	// A match, of either kind: made as it stands, the others told, its scorecard opened
 	function match(o) {
-		const page = node('div', 'ne-page'), who = whoPlays(o), { both } = who, demo = demoSwitch();
+		const page = node('div', 'ne-page'), who = whoPlays(o), { both } = who, demo = demoTree(() => { TDC.status(line(), '', ''); who.state = demo.state; });
 		page.append(...who.parts, demo.el);
 		page.tdcShown = both.fill;
 		page.tdcSave = async () => {
 			if (!(await both.fill())) return false;
+			const rules = Object.assign({}, TDCMatchDef.DEFAULT_RULES);
+			if (demo.state) return openDemo(who.type, demo.state, { p_rules: rules, p_home: ids(both.seats.home), p_away: ids(both.seats.away),
+				p_home_name: (who.type === 'team' && both.typed('home')) || null, p_away_name: (who.type === 'team' && both.typed('away')) || null });
 			const given = who.read();
 			if (!given) return false;
-			const rules = Object.assign({}, TDCMatchDef.DEFAULT_RULES);
-			if (demo.on) {
-				if (who.type === 'team') { TDC.status(line(), 'A demo team match can’t be made yet. Switch Demo off to create a real one.', ''); return false; }
-				openDemo({ home: both.seats.home, away: both.seats.away, type: who.type, rules, referee: both.yours() ? null : both.mine });
-				return true;
-			}
 			const id = await TDCCard.call('tdc_start_match', Object.assign(given, { p_rules: rules }));
 			if (!id) throw new Error('the match was not created and no reason was given.');
 			await tell(id, 'opponent_added');   // awaited: the page is about to leave
@@ -247,22 +275,21 @@ const TDCNewEvent = (() => {
 	}
 
 	// An event's name, and nothing else (UV: "No other details needed to start a new event")
-	function named(what, make) {
-		const page = node('div', 'ne-page'), demo = demoSwitch();
+	function named(what, rules, make) {
+		const page = node('div', 'ne-page'), demo = demoTree(() => TDC.status(line(), '', ''));
 		const name = TDCParts.input('text', '', { maxlength: '120', autocomplete: 'off' });
 		name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); TDCCard.els.save.click(); } });
 		page.append(TDCParts.field('Event name', name, 'You can change the name later.'), demo.el);
 		// For a venue's owner only, for now (UV, 27 Nov): said as it opens, not after a name is typed
-		const said = () => TDC.status(line(), 'Only a venue’s owner can create a ' + what + ' for now.', '');
-		demo.el.addEventListener('change', () => TDC.status(line(), '', ''));
+		const said = () => TDC.status(line(), 'Only a venue’s owner can create a ' + what + ' for now. Anybody can try a demo.', '');
 		const may = TDC.getSession(AREA).then((s) => !!s && TDC.canCreateCompetitions(AREA, s.user.id, line()));
 		page.tdcShown = () => may.then((ok) => { if (!ok && page.isConnected && !line().textContent) said(); });
 		page.tdcSave = async () => {
-			if (demo.on) { TDC.status(line(), 'A demo ' + what + ' can’t be made yet. Switch Demo off to create a real one.', ''); return false; }
 			const typed = name.value.trim();
+			if (demo.state) return openDemo(what, demo.state, { p_rules: rules, p_name: typed || null });
 			if (typed.length < 2) { TDC.status(line(), 'Give the ' + what + ' a name first.', ''); name.focus(); return false; }
 			if (!(await may)) { said(); return false; }
-			location.href = '/competition/?c=' + encodeURIComponent(await make(typed));
+			location.href = '/competition/?c=' + encodeURIComponent(await make(typed, rules));
 			return true;
 		};
 		return page;
@@ -271,9 +298,9 @@ const TDCNewEvent = (() => {
 	const KINDS = {
 		singles: ['New 1 : 1 Match', () => match()],
 		teams: ['New Team Match', () => match({ type: 'team' })],
-		tournaments: ['New Tournament', () => named('tournament', (name) => TDCCard.call('tdc_create_tournament', { p_name: name, p_rules: eventRules(), p_format: 'single_elimination',
+		tournaments: ['New Tournament', () => named('tournament', eventRules(), (name, rules) => TDCCard.call('tdc_create_tournament', { p_name: name, p_rules: rules, p_format: 'single_elimination',
 			p_entry_mode: 'td_only', p_paid_confirms: true, p_progression: 'automatic', p_create_matches: 'manual', p_third_place: false, p_is_listed: false }))],
-		leagues: ['New League', () => named('league', (name) => TDCCard.call('tdc_create_league_with_season', { p_name: name, p_rules: Object.assign(eventRules(), { team_size: 1 }), p_season_name: null }))]
+		leagues: ['New League', () => named('league', Object.assign(eventRules(), { team_size: 1 }), (name, rules) => TDCCard.call('tdc_create_league_with_season', { p_name: name, p_rules: rules, p_season_name: null }))]
 	};
 	// Signed out, the sign-in card first
 	async function open(kind) {
@@ -285,5 +312,5 @@ const TDCNewEvent = (() => {
 		TDCCard.open(title, page, () => Promise.resolve(create()).catch((e) => { TDC.showSupabaseError(AREA, e, line()); return false; }));
 		if (page.tdcShown) page.tdcShown();
 	}
-	return { open, openDemo, handed, tell, whoPlays };
+	return { open, tell, whoPlays };
 })();

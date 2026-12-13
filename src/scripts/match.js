@@ -4,10 +4,6 @@
 // a second — /match/ with no id rendered a hand-written mockup — which was
 // removed on 21 Oct once there were real matches to look at.
 //
-// And /match/?demo=1 (UV, 12 Dec; parts/new-event.js): two sides held in this tab,
-// scored on the same page with no match behind them (liveMatchId stays null), so
-// nothing is read or kept, nobody is told, and a reload starts it again.
-//
 // Frames read and save. Match settings do not save yet, and the notice below
 // the stage says so, because a scorer who loses work to a reload will not
 // come back.
@@ -2427,7 +2423,7 @@
 	// Slide to undo shows with a frame to undo, to whoever can score, and
 	// during the walk-through's undo step though nothing is played yet
 	function undoRowHidden() {
-		const tourUndo = !!tour && !!tour.steps[tour.i] && !!tour.steps[tour.i].undo;
+		const tourUndo = !!TDCGuide.step && !!TDCGuide.step.undo;
 		return (MATCH.frames.length === 0 || !canEdit || settled()) && !tourUndo;
 	}
 
@@ -2872,16 +2868,12 @@
 	// are recorded), the two scores, slide to undo (shown though no frame is
 	// played yet), then the Submit button (the Scorecard card, before a frame
 	// is played). The page scrolls to each. A tap anywhere moves on and the last one
-	// closes it; nothing under it can be pressed meanwhile. Remembered on
+	// closes it; nothing under it can be pressed meanwhile (the shared part,
+	// parts/guide.js, since 13 Dec, for a demo's guides too). Remembered on
 	// the device (TOUR_KEY) as soon as it shows; "How to score" in the nav
 	// menu (nav.js, 'tdc-howto') shows it again while it could show.
 	const TOUR_KEY = 'tdc.match.tour';
-	const tourEls = {
-		box: el('mv-tour'), hole: el('mv-tour-hole'), say: el('mv-tour-say'),
-		q: el('mv-tour-q'), hint: el('mv-tour-hint')
-	};
 	const howtoRow = document.getElementById('nav-howto');
-	let tour = null;   // { steps, i, frame } while it is up
 
 	const tourPossible = () => !!MATCH && canEdit && !matchOver() && !els.matchPage.hidden && !els.newScores.closest('[hidden]');
 	function tourRow() {
@@ -2900,83 +2892,14 @@
 		const slide = () => els.undoRow.querySelector('.tdc-slide') || els.undoRow;
 		steps.push({ q: 'Slide to undo', parts: () => [slide()], shape: slide, view: slide, undo: true });
 		const submit = () => els.cardPanel.querySelector('[data-act="submitcard"]') || els.cardPanel;
-		steps.push({ q: 'Submit at the end', parts: () => [submit()], shape: submit, view: submit, last: true });
+		steps.push({ q: 'Submit at the end', parts: () => [submit()], shape: submit, view: submit });
 		return steps;
 	}
 
+	const paintUndo = () => { els.undoRow.hidden = undoRowHidden(); };   // shown for its own step
 	function startTour() {
-		if (!tourEls.box) { TDC.error(AREA, 'the walk-through is missing from the page.', null, els.stageStatus); return; }
-		if (tour) return;
 		if (overlayMode === 'more') closeOverlay();
-		tour = { steps: tourSteps(), i: -1, frame: 0 };
-		// Lands on its first place at once, rather than flying in from the corner
-		tourEls.box.setAttribute('data-still', '');
-		tourEls.box.setAttribute('data-shown', '');
-		nextTourStep();
-		tourEls.box.focus({ preventScroll: true });
-		tour.frame = requestAnimationFrame(placeTour);
-		requestAnimationFrame(() => requestAnimationFrame(() => tourEls.box.removeAttribute('data-still')));
-	}
-
-	function nextTourStep() {
-		if (!tour) return;
-		tour.i++;
-		const step = tour.steps[tour.i];
-		if (!step) { endTour(); return; }
-		els.undoRow.hidden = undoRowHidden();
-		tourEls.q.textContent = step.q;
-		tourEls.hint.textContent = step.last ? 'Tap anywhere to start' : 'Tap anywhere to continue';
-		step.view().scrollIntoView({ block: 'center', behavior: lessMotion() ? 'auto' : 'smooth' });
-	}
-
-	function endTour() {
-		if (!tour) return;
-		cancelAnimationFrame(tour.frame);
-		tour = null;
-		tourEls.box.removeAttribute('data-shown');
-		els.undoRow.hidden = undoRowHidden();
-	}
-
-	// Every frame while it is up: the hole round the step's parts, wherever a
-	// scroll, a turn of the phone or a redraw has put them; the words above
-	// it, else below it, else at the foot of the screen.
-	function placeTour() {
-		if (!tour) return;
-		const step = tour.steps[tour.i];
-		const rects = step.parts().map((p) => p.getBoundingClientRect()).filter((r) => r.width && r.height);
-		if (rects.length) {
-			const pad = step.pad ?? 8;
-			const l = Math.min(...rects.map((r) => r.left)) - pad;
-			const t = Math.min(...rects.map((r) => r.top)) - pad;
-			const r = Math.max(...rects.map((r) => r.right)) + pad;
-			const b = Math.max(...rects.map((r) => r.bottom)) + pad;
-			const hole = tourEls.hole.style;
-			hole.left = l + 'px';
-			hole.top = t + 'px';
-			hole.width = (r - l) + 'px';
-			hole.height = (b - t) + 'px';
-			// the corners of the thing it is round, the pad further out
-			const corner = step.shape ? parseFloat(getComputedStyle(step.shape()).borderTopLeftRadius) || 0 : 0;
-			hole.borderRadius = corner ? Math.min(corner + pad, (r - l) / 2, (b - t) / 2) + 'px' : '0';
-			const gap = 12;
-			const edge = 8;
-			const sh = tourEls.say.offsetHeight;
-			const vh = window.innerHeight;
-			let top;
-			if (t - gap - sh >= edge) top = t - gap - sh;
-			else if (b + gap + sh <= vh - edge) top = b + gap;
-			else top = vh - sh - edge;   // at the screen's foot, clear of the scores
-			tourEls.say.style.top = Math.max(edge, top) + 'px';
-		}
-		tour.frame = requestAnimationFrame(placeTour);
-	}
-
-	if (tourEls.box) {
-		tourEls.box.addEventListener('click', (e) => { e.stopPropagation(); nextTourStep(); });
-		tourEls.box.addEventListener('keydown', (e) => {
-			if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endTour(); }
-			else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nextTourStep(); }
-		});
+		TDCGuide.run(tourSteps(), { label: 'How to score', onStep: paintUndo, onEnd: paintUndo });
 	}
 	document.addEventListener('tdc-howto', () => { if (tourPossible()) startTour(); });
 
@@ -2985,6 +2908,8 @@
 	function tourOnce() {
 		let seen = false;
 		try { seen = localStorage.getItem(TOUR_KEY) === 'seen'; } catch { /* no storage: shown each visit */ }
+		// A demo made for a part of a match has its own, and a blank one this, then More
+		if (TDCGuide.demo('match', liveMatchId, { blank: tourPossible() ? tourSteps() : [], onStep: paintUndo, onEnd: paintUndo })) return;
 		if (seen || !tourPossible() || overlayMode !== null) return;
 		try { localStorage.setItem(TOUR_KEY, 'seen'); } catch { /* shown again next visit */ }
 		startTour();
@@ -3171,7 +3096,7 @@
 			mbtn('Change table', '', { act: 'changetable' }, MATCH.tables.length < 2),
 			pause
 		);
-		if (!demo) mid.append(matchShareButton());   // a demo has no link: it is in this tab alone
+		mid.append(matchShareButton());
 		acts.append(box('home'), mid, box('away'));
 		body.append(acts);
 		return body;
@@ -3185,20 +3110,13 @@
 	// A rule this match's ruleset has no key for (an older version's) is left
 	// out while it is still what a match without it plays to.
 	async function keepRules(changes) {
-		if (!liveMatchId && !demo) return false;
+		if (!liveMatchId) return false;
 		if (liveMatchId && isOffline()) { TDC.status(cardLine(), 'Match settings need a connection. Keep scoring: this will come back.', ''); return false; }
 		let rules;
 		try { rules = TDCRuleCards.rulesWith(MATCH.rules, changes); }
 		catch (e) { TDC.error(AREA, 'the rules could not be put together.', e, cardLine()); return false; }
 		const DR = TDCMatchDef.DEFAULT_RULES;
 		for (const k of Object.keys(rules)) if (!(k in MATCH.rules) && rules[k] === DR[k]) delete rules[k];
-		if (demo) {
-			MATCH.rules = rules;
-			const also = recomputeBreaks();
-			draft = newDraft();
-			renderAll();
-			return also.length ? 'Changed. Also adjusted: ' + also.join('; ') : 'Changed.';
-		}
 		const firstBreak = MATCH.first_break_side;
 		const { data, error } = await inTurn('', () => supabaseClient.rpc('tdc_update_match_settings', {
 			p_match_id: liveMatchId, p_rules: rules, p_first_break_side: firstBreak
@@ -3239,7 +3157,7 @@
 		const person = (id) => { const p = player(id); return { id, display_name: p.display_name, full_name: p.full_name, surname: p.surname, avatar_path: p.avatar_path }; };
 		const mine = myPlayerId && PLAYERS[myPlayerId] ? person(myPlayerId) : myPlayerId ? { id: myPlayerId } : null;
 		const who = TDCNewEvent.whoPlays({ type: MATCH.type, home: MATCH.home.players.map(person), away: MATCH.away.players.map(person), mine,
-			maker: demo || MATCH.createdBy === myUserId, target: Math.min(MATCH.rules.win_condition_target || 5, 9) });
+			maker: MATCH.createdBy === myUserId, target: Math.min(MATCH.rules.win_condition_target || 5, 9) });
 		const page = div('ne-page');
 		page.append(...who.parts);
 		page.tdcBack = backToMore;
@@ -3250,15 +3168,6 @@
 		TDCCard.turn('Who plays', page, 1);
 	}
 	async function keepSides(given, both) {
-		if (demo) {
-			for (const p of both.all()) PLAYERS[p.id] = demoPlayer(p);
-			MATCH.type = given.p_type;
-			for (const side of ['home', 'away']) MATCH[side] = { name: names(both.seats[side].map((p) => p.id)), crest_url: null, players: both.seats[side].map((p) => p.id) };
-			if (both.all().some((p) => p.id === MATCH.referee)) MATCH.referee = null;
-			draft = newDraft();
-			renderAll();
-			return 'Changed.';
-		}
 		if (isOffline()) { TDC.status(cardLine(), 'Changing who plays needs a connection.', ''); return false; }
 		const { error } = await inTurn('', () => supabaseClient.rpc('tdc_set_match_sides', Object.assign({ p_match_id: liveMatchId }, given)));
 		if (error === NOT_SENT) TDC.status(cardLine(), 'Not saved: someone else has scored this match.', '');
@@ -3324,7 +3233,6 @@
 
 	// The time kept; true (or what to say) once it is, false when refused or not sent
 	async function persistWhen(iso) {
-		if (demo) { MATCH.scheduled_at = iso; return 'Changed.'; }
 		if (!liveMatchId) return false;
 		if (isOffline()) { TDC.status(cardLine(), 'Changing when the match is played needs a connection.', ''); return false; }
 		// Nothing to say and nobody to tell if it has not moved.
@@ -3350,7 +3258,6 @@
 	const yesNo = (v) => (v ? 'Yes' : 'No');
 	function detailsWords() {
 		const c = MATCH.context;
-		if (demo) return 'A demo, not saved';
 		return c.kind === 'social' ? 'Social match' : [c.name, c.season, c.round].filter(Boolean).join(' · ');
 	}
 	function detailsBody(back) {
@@ -3365,7 +3272,7 @@
 		};
 		const r = MATCH.rules, c = MATCH.context;
 		const st = TDCRuleCards.settingsOf(r);
-		row(c.kind === 'tournament' ? 'Tournament' : c.kind === 'league' ? 'League' : 'Match', c.kind === 'social' && !demo ? 'Social match, not part of a league or tournament' : detailsWords());
+		row(c.kind === 'tournament' ? 'Tournament' : c.kind === 'league' ? 'League' : 'Match', c.kind === 'social' ? 'Social match, not part of a league or tournament' : detailsWords());
 		row('When', whenWords());
 		if (MATCH.venues.length) row(MATCH.venues.length === 1 ? 'Venue' : 'Venues', TDC.venueTags(MATCH.venues));
 		row('Counts for ranking', yesNo(MATCH.sanctioned));
@@ -3476,11 +3383,6 @@
 	// re-derives nothing and leaves card_version alone. Read back after, so
 	// the name shown is the one stored.
 	async function persistReferee(player) {
-		if (demo) {
-			if (player) PLAYERS[player.id] = demoPlayer(player);
-			MATCH.referee = player ? player.id : null;
-			return;
-		}
 		if (!liveMatchId) return;
 		if (isOffline()) { blockedOffline('Changing the referee'); return; }
 
@@ -3944,15 +3846,6 @@
 	// opens the league's page.
 	function renderBanner() {
 		const c = MATCH && MATCH.context;
-		if (demo) {
-			els.banner.dataset.demo = '';
-			els.banner.href = '/';
-			els.bannerName.textContent = 'Demo';
-			els.bannerRound.textContent = 'Nothing is saved';
-			els.banner.setAttribute('aria-label', 'A demo: nothing is saved. Back to the home page');
-			els.banner.hidden = false;
-			return;
-		}
 		if (!c || (c.kind !== 'tournament' && c.kind !== 'league')) { els.banner.hidden = true; return; }
 		const league = c.kind === 'league';
 		els.banner.href = league
@@ -3968,29 +3861,6 @@
 		roundParts.forEach((p, i) => { if (i) els.bannerRound.append(' · '); els.bannerRound.append(p); });
 		els.banner.setAttribute('aria-label', [c.name, c.round, where, league ? 'open the league' : 'open the draw'].filter(Boolean).join(', '));
 		els.banner.hidden = false;
-	}
-
-	// A demo (?demo=1): the sides and the rules handed on in this tab
-	// (TDCNewEvent), as loadMatch answers one; null when there are none
-	let demo = false;
-	const demoPlayer = (p) => ({
-		id: p.id, display_name: p.display_name,
-		full_name: p.full_name || [p.first_name, p.last_name].filter(Boolean).join(' ') || p.display_name,
-		surname: p.surname || p.last_name || null,
-		avatar_path: p.avatar_path, avatar_url: avatarUrl(p.avatar_path)
-	});
-	function demoMatch() {
-		const d = TDCNewEvent.handed('demo');
-		if (!d) return null;
-		const side = (list) => ({ name: list.map((p) => p.display_name).join(' & '), crest_url: null, players: list.map((p) => p.id) });
-		return {
-			players: Object.fromEntries([...d.home, ...d.away, ...(d.referee ? [d.referee] : [])].map((p) => [p.id, demoPlayer(p)])),
-			match: {
-				id: null, context: SOCIAL, inCompetition: false, sanctioned: false, venues: [], tables: ['Table not set'],
-				scheduled_at: d.scheduled_at || null, referee: d.referee ? d.referee.id : null, first_break_side: null, type: d.type || 'singles', maker: true,
-				home: side(d.home), away: side(d.away), rules: d.rules, entered: null, complete: false, break_in_play: null, frames: []
-			}
-		};
 	}
 
 	async function loadMatch(id) {
@@ -4857,7 +4727,7 @@
 		const stage = els.newScores.closest('.mv-new');
 		const turned = stage.classList.contains('is-final') !== show;
 		stage.classList.toggle('is-final', show);
-		if (show) endTour();
+		if (show) TDCGuide.end();
 		tourRow();
 		// Settled or opened again (a dispute): the stage drawn again, with or
 		// without its controls
@@ -5938,19 +5808,6 @@
 				return;
 			}
 			await TDCNewMatch.start();
-			return;
-		}
-
-		if (query.has('demo') && !id) {
-			const made = demoMatch();
-			if (!made) {
-				showNotice('<strong>No demo in this tab.</strong> Start one from <a href="/">the home page</a>: the pool table, then New 1 : 1 Match with Demo on.');
-				return;
-			}
-			demo = canEdit = canChange = true;
-			PLAYERS = made.players;
-			MATCH = made.match;
-			start();
 			return;
 		}
 

@@ -3530,6 +3530,7 @@
 
 		await loadAll();
 		startLive();
+		if (TDCDemo.on) TDCGuide.demo('team', matchId);   // a demo's own guide
 	})(), 'Team card'); };
 	window.TDCTeamCard = { start };
 })();

@@ -12,8 +12,9 @@
 // so each act is seen by what is asked after it.
 //
 //   TDCDemo.on                 whether this page is in a demo
-//   TDCDemo.start(words)       on from here (words: what it is a demo of)
+//   TDCDemo.start()            on from here
 //   TDCDemo.end()              off: the page is read again as it really is
+//   TDCDemo.guide = fn         a guide to what the demo is of: the pill's Guide runs it
 //   TDCDemo.note               { … } anything a page keeps with the demo (set:
 //                              TDCDemo.note = {…}), gone with it
 //
@@ -51,7 +52,7 @@ const TDCDemo = (() => {
 	let kept = false;
 	try { kept = sessionStorage.getItem(KEEP) === '1'; sessionStorage.removeItem(KEEP); } catch (e) { /* no storage, no demo */ }
 	if (here && nav && !kept && (nav.type === 'reload' || (nav.type === 'navigate' && !from))) clear();
-	let held = here ? read() : null;   // { n: the last number given, calls: [{ n, fn, args }], words, note }
+	let held = here ? read() : null;   // { n: the last number given, calls: [{ n, fn, args }], note }
 
 	// Back to a page the browser had kept whole: the demo has moved on since
 	window.addEventListener('pageshow', (e) => {
@@ -153,6 +154,7 @@ const TDCDemo = (() => {
 	}) });
 
 	// ─── The pill ───
+	let guide = null;
 	// The message pill (parts/common.js) at the top of the page, with the way out
 	function pill() {
 		const main = document.querySelector('main');
@@ -164,15 +166,18 @@ const TDCDemo = (() => {
 			el.className = 'mg-seen-as tdc-demo';
 			main.prepend(el);
 		}
-		const b = document.createElement('button');
-		b.type = 'button';
-		b.className = 'btn btn-secondary btn-sm';
-		b.textContent = 'End the demo';
-		b.addEventListener('click', end);
-		TDCParts.message(el, 'Demo: nothing is saved', { hint: 'Try anything. Reloading the page ends it.', buttons: [b] });
+		const button = (words, on) => {
+			const b = document.createElement('button');
+			b.type = 'button';
+			b.className = 'btn btn-secondary btn-sm';
+			b.textContent = words;
+			b.addEventListener('click', on);
+			return b;
+		};
+		TDCParts.message(el, 'Demo: nothing is saved', { hint: 'Try anything. Reloading the page ends it.', buttons: [...(guide ? [button('Guide', guide)] : []), button('End the demo', end)] });
 	}
-	function start(words, note) {
-		held = { n: 0, calls: [], words: words || '', note: note || null };
+	function start() {
+		held = { n: 0, calls: [], note: null };
 		write();
 		pill();
 	}
@@ -184,10 +189,10 @@ const TDCDemo = (() => {
 		if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pill); else pill();
 	}
 
-	return { start, end, pill, get on() { return !!held; }, get words() { return held ? held.words : ''; }, get note() { return held ? held.note : null; }, set note(v) { if (held) { held.note = v; write(); } },
+	return { start, end, pill, set guide(fn) { guide = fn; pill(); }, get on() { return !!held; }, get note() { return held ? held.note : null; }, set note(v) { if (held) { held.note = v; write(); } },
 		// A demo made on another page (parts/new-event.js): ready, its first acts, then
 		// its page opened; or drop, and that page is back to real
-		ready(words, note) { held = { n: 0, calls: [], words, note: note || null }; },
+		ready() { held = { n: 0, calls: [], note: null }; },
 		leave(url) { write(); try { sessionStorage.setItem(KEEP, '1'); } catch (e) { /* write has said so */ } location.href = url; },
 		drop() { held = null; clear(); } };
 })();

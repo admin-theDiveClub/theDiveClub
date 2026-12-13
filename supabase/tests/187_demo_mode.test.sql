@@ -38,7 +38,7 @@ select tests.ask('tdc_create_tournament', jsonb_build_object('p_name', 'Demo Nig
 select ok(:'t' ~ '^de3[0-9a-f]{5}-[0-9a-f]{4}-[0-9a-f]{4}-8000-', 'a thing made in a demo has the demo''s own id');
 select is((tests.ask('tdc_competition_view', jsonb_build_object('p_competition_id', :'t')) #>> '{data,competition,name}'), 'Demo Night', 'it is read back');
 select tests.sign_out();
-select is((select count(*) from public.tbl_competitions where name = 'Demo Night'), 0::bigint, 'and is not kept');
+select is((select count(*) from public.tbl_competitions where id = :'t'), 0::bigint, 'and is not kept');
 select tests.sign_in(:'dee');
 select is(jsonb_array_length(tests.ask('tdc_add_walk_in_entrants', jsonb_build_object('p_tournament_id', :'t', 'p_names', jsonb_build_array('Ann D', 'Ben D', 'Cat D', 'Dan D'), 'p_status', 'confirmed')) -> 'data'), 4, 'a table of answers, a list of words for arguments');
 select is(tests.ask('tdc_generate_draw', jsonb_build_object('p_tournament_id', :'t', 'p_confirmed_only', true)) -> 'error', null, 'its draw filled');

@@ -25,8 +25,6 @@
 // The defaults are the quietest the ruleset allows, so someone who changes
 // nothing lands on the simple card: two names, two scores, a win a side.
 //
-// With &demo=1 Start keeps nothing in the database: it opens the demo scorecard.
-//
 // Needs: tdc.js, match-settings.js, parts/common.js, parts/card.js,
 // parts/fields.js, parts/rule-tree.js, parts/rule-cards.js,
 // parts/new-event.js. Started by
@@ -64,7 +62,6 @@ const TDCNewMatch = (() => {
 	let referee = null;
 	let when = { date: '', time: '' };     // in the viewer's own zone
 	let me = null;
-	const demo = new URLSearchParams(location.search).has('demo');
 
 	const full = (side) => seats[side].length >= size;
 	const ready = () => full('home') && full('away');
@@ -361,7 +358,7 @@ const TDCNewMatch = (() => {
 		els.start.disabled = !ready();
 		const missingSeats = size - seats.away.length + (size - seats.home.length);
 		TDCParts.message(els.msg, ready() ? 'Ready when you are' : (size === 1 && yours() ? 'Add who you are playing' : 'Add ' + missingSeats + ' more ' + (missingSeats === 1 ? 'player' : 'players')),
-			{ hint: ready() ? (demo ? 'A demo: nothing is saved.' : yours() ? 'Nothing is kept until you press Start.' : 'You are not playing, so you will referee this match.') : 'Tap ' + (size === 1 ? 'the empty place' : 'a side') + ' to search for a player.' });
+			{ hint: ready() ? (yours() ? 'Nothing is kept until you press Start.' : 'You are not playing, so you will referee this match.') : 'Tap ' + (size === 1 ? 'the empty place' : 'a side') + ' to search for a player.' });
 	}
 
 	function drawAll() {
@@ -380,12 +377,6 @@ const TDCNewMatch = (() => {
 		}
 		els.start.disabled = true;
 		TDC.status(els.status, '', '');
-		if (demo) {
-			const at = whenAt();
-			TDCNewEvent.openDemo({ home: seats.home, away: seats.away, type, rules, scheduled_at: at ? at.toISOString() : null, referee: referee || (yours() ? null : me) });
-			return;
-		}
-
 		const { data, error } = await supabaseClient.rpc('tdc_start_match', {
 			p_home: seats.home.map((p) => p.id), p_away: seats.away.map((p) => p.id), p_type: type, p_rules: rules
 		});
