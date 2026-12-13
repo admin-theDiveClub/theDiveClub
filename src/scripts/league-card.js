@@ -42,6 +42,10 @@
 // player's frames, head to head (a table per team, UV 28 Oct) or by session,
 // and the signatures. On a PC the sessions sit two to a row.
 //
+// Also a tournament's, where its teams play as individuals (UV, 13 Dec;
+// match.tournament_id): the same card, with its tournament around it and no
+// season's numbers. One signature settles it where the tournament asks for no
+// approval (match.one_sign), as it does a team match made for itself.
 // Also a team match made for itself, in no league (UV, 13 Dec; match.social):
 // no lineups to lock, its frames there once both teams are level, one signature
 // settles it, and More and Who plays change it (parts/team-match.js).
@@ -217,6 +221,7 @@
 			home_picture: (byId.get(data.home_team_id) || {}).picture_path || null,
 			away_picture: (byId.get(data.away_team_id) || {}).picture_path || null
 		});
+		match.one_sign = match.social || (!!match.tournament_id && ((data.rules && data.rules.approval_mode) || 'none') === 'none');
 
 		els.title.replaceChildren(node('span', 'team-name', match.home_name), ' : ', node('span', 'team-name', match.away_name));
 		document.title = match.home_name + ' : ' + match.away_name + ' · The Dive Club';
@@ -240,6 +245,16 @@
 	// and the card still loads, because none of it is needed to score.
 	async function loadContext() {
 		if (match.social) { info = { league_name: 'Team match', name: '' }; return; }   // nothing around it
+		if (match.tournament_id) {
+			const [t, places] = await Promise.all([
+				TDC.tournamentOfMatch(matchId).catch((error) => { TDC.showSupabaseError(AREA, error, els.status); return null; }),
+				supabaseClient.rpc('tdc_match_venue_list', { p_match_id: matchId })
+			]);
+			info = t ? { league_name: t.name, name: t.round, picture: t.picture } : { league_name: 'Tournament', name: '' };
+			if (places.error) TDC.showSupabaseError(AREA, places.error, els.status);
+			else venues = places.data || [];
+			return;
+		}
 		const [season, row, fx, places, st, cols] = await Promise.all([
 			supabaseClient.rpc('tdc_league_season_info', { p_league_season_id: match.league_season_id }),
 			supabaseClient.from('tbl_league_seasons').select('max_reserves, tbl_leagues(picture_path)').eq('id', match.league_season_id).maybeSingle(),
@@ -492,7 +507,7 @@
 		// The signatures card's line, while a signature is to give here
 		const signs = [els.signHome, els.signAway].some((b) => !b.hidden);
 		els.sfAsk.hidden = !signs;
-		els.sfAsk.textContent = signs ? (match.social ? 'Submit when the card is right. That settles it.' : 'Sign when the card is right.') + (state === 'awaiting' || state === 'disputed' ? ' ' + stateDetail(locked, both) : '') : '';
+		els.sfAsk.textContent = signs ? (match.one_sign ? 'Submit when the card is right. That settles it.' : 'Sign when the card is right.') + (state === 'awaiting' || state === 'disputed' ? ' ' + stateDetail(locked, both) : '') : '';
 		if (els.end.hidden) { TDCParts.message(els.endMsg, null); return; }
 		// Worded for who is looking (8 Dec): a league director setting a side
 		// that is not their own sees both orders all along, and it is not theirs
@@ -535,7 +550,7 @@
 		const state = cardState && cardState.state;
 		if (!both) return ['lineups', match.social ? 'Players needed' : 'Lineups not in'];
 		if (state === 'approved') return ['approved', 'Published'];
-		if (state === 'agreed') return ['agreed', match.social ? 'Finished' : 'Signed by both'];
+		if (state === 'agreed') return ['agreed', match.one_sign ? 'Finished' : 'Signed by both'];
 		if (state === 'disputed') return ['disputed', 'Disputed'];
 		// Signed by both, then changed (UV, 29 Oct: "Re-opened", not "Playing").
 		if (state === 'awaiting' && cardState.reopened) return ['reopened', 'Re-opened'];
@@ -619,11 +634,12 @@
 	// Drawn afresh at each render.
 	function bannerHead(box, label) {
 		const pic = node('span', 'tc-bh-pic');
-		pic.append(TDC.leaguePic(seasonRow && seasonRow.tbl_leagues && seasonRow.tbl_leagues.picture_path, ''));
+		pic.append(match.tournament_id ? TDC.tournamentPic(info && info.picture, '') : TDC.leaguePic(seasonRow && seasonRow.tbl_leagues && seasonRow.tbl_leagues.picture_path, ''));
 		const id = node('div', 'tc-bh-id');
 		id.append(pic, node('span', 'badge jumbo-status', label));
 		const lines = node('div', 'tc-bh-lines');
-		const name = node(match.league_season_id ? 'a' : 'span', 'mg-event tc-bh-name tc-league-link', info ? info.league_name : 'League');
+		const name = node(match.league_season_id || match.tournament_id ? 'a' : 'span', 'mg-event tc-bh-name tc-league-link', info ? info.league_name : 'League');
+		if (match.tournament_id) name.href = '/competition/?c=' + encodeURIComponent(match.tournament_id);
 		if (match.league_season_id) name.href = '/competition/?c=' + encodeURIComponent(match.league_season_id) + '&k=league';
 		lines.append(name);
 		const series = [info && info.name, fixture && fixture.round ? 'Round ' + fixture.round : ''].filter(Boolean).join(' · ');
@@ -655,6 +671,10 @@
 
 		if (match.social) {
 			text = !both ? 'Waiting for players.' : state === 'agreed' ? 'The card is settled.' : 'Record each frame as it finishes, then submit the card.';
+		} else if (both && cardState && cardState.sent_back) {
+			text = 'Sent back by the ' + runner() + ': ' + (cardState.note || '');
+		} else if (both && match.one_sign && state !== 'approved') {
+			text = state === 'agreed' ? 'The card is settled. Only the ' + runner() + ' can change it now.' : 'Record each frame as it finishes, then submit the card.';
 		} else if (!both) {
 			const waiting = [];
 			if (!locked.home) waiting.push(match.home_name);
@@ -931,6 +951,7 @@
 	// own direction); every other column is cream on both sides.
 	function renderCompare() {
 		els.compare.hidden = !standings;
+		els.compare.parentElement.hidden = !match.league_season_id;   // a tournament's match has no season: its fold goes too
 		if (!standings) return;   // the read failed and has said so
 		const team = (side) => standings.teams.get(side === 'home' ? match.home_team_id : match.away_team_id) || null;
 		const home = team('home'), away = team('away');
@@ -1845,7 +1866,8 @@
 		const without = mine.filter((side) => !reservesFor(side).length).map(teamName);
 		if (!without.length) return '';
 		return ' ' + without.join(' and ') + (without.length === 1 ? ' has' : ' have')
-			+ ' nobody beyond tonight\'s lineup, so there is no reserve to put in. A captain claims one on the season page; the limit is the team size plus the season\'s reserves.';
+			+ ' nobody beyond tonight\'s lineup, so there is no reserve to put in. ' + (match.tournament_id ? 'The ' + runner() + ' adds one on the team\'s screen.'
+				: 'A captain claims one on the season page; the limit is the team size plus the season\'s reserves.');
 	}
 
 	// The reserve picker for one seat of one frame: a captain's own side, or
@@ -2474,13 +2496,14 @@
 			btn.hidden = !(open && (lineupState.i_run_it || lineupState.my_side === side) && !(s && s.current));
 			btn.textContent = (s && !s.current ? 'Sign again for ' : 'Sign and submit for ') + teamName(side);
 		}
-		// One signature settles a team match made for itself, so one button
-		if (match.social) {
+		// One signature settles a team match made for itself, and a tournament's where
+		// it asks for no approval, so one button
+		if (match.one_sign) {
 			const side = lineupState.my_side || 'home', btns = { home: els.signHome, away: els.signAway };
 			btns[side].textContent = 'Submit the card';
 			btns[side === 'home' ? 'away' : 'home'].hidden = true;
 		}
-		els.disputeBtn.hidden = match.social || !working || state === 'approved';
+		els.disputeBtn.hidden = match.one_sign || !working || state === 'approved';
 	}
 
 	// ─── The scoresheet as a picture (UV, 19 Nov) ───
@@ -2531,7 +2554,7 @@
 	}
 	const sheetUrls = () => ({
 		icon: '/resources/icons/icon-512.png',   // the site's icon at the top (UV, 19 Nov)
-		league: TDC.pictureUrl('league-pictures', seasonRow && seasonRow.tbl_leagues && seasonRow.tbl_leagues.picture_path),
+		league: match.tournament_id ? TDC.pictureUrl('tournament-pictures', info && info.picture) : TDC.pictureUrl('league-pictures', seasonRow && seasonRow.tbl_leagues && seasonRow.tbl_leagues.picture_path),
 		home: TDC.pictureUrl('team-pictures', match.home_picture),
 		away: TDC.pictureUrl('team-pictures', match.away_picture)
 	});
@@ -3366,11 +3389,11 @@
 		if (empty) warning += `\n\n${empty} ${empty === 1 ? 'frame still has an empty seat and becomes a walkover' : 'frames still have an empty seat and become walkovers'} to the side that turned up.`;
 		if (unplayed) warning += `\n\n${unplayed} ${unplayed === 1 ? 'frame has' : 'frames have'} no result. Signing says this is the final card, not that every frame was played.`;
 		const as = lineupState.i_run_it ? ' as the ' + runner() : '';
-		if (!confirm((match.social ? 'Submit this card? It can’t be changed afterwards.' : 'Sign this card for ' + teamName(side) + as + '?') + warning)) return;
+		if (!confirm((match.one_sign ? 'Submit this card? ' + (match.social ? 'It can’t be changed afterwards.' : 'Only the ' + runner() + ' can change it afterwards.') : 'Sign this card for ' + teamName(side) + as + '?') + warning)) return;
 
 		write('Signing', () => supabaseClient.rpc('tdc_submit_card', {
 			p_match_id: matchId, p_side: side
-		}), match.social ? 'Submitted.' : 'Signed.');
+		}), match.one_sign ? 'Submitted.' : 'Signed.');
 	};
 	els.signHome.addEventListener('click', sign);
 	els.signAway.addEventListener('click', sign);

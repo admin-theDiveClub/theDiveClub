@@ -1524,13 +1524,22 @@
 	// What the page's card shows: the frames (the infinity sign for free play), and
 	// under it the name, a timed match's minutes after it
 	// (parts/fields.js)
-	const winRule = () => ({ win_type: event.win_type, target: event.target, minutes: event.minutes });
+	// A tournament whose teams play as individuals has one win condition, its team
+	// size's: everybody on one team plays everybody on the other once, and the
+	// most frames wins (*Claude's*, 13 Dec; private.tdc_rules_for_round says the
+	// same). The race kept on the tournament is back once it plays otherwise
+	const everyFrame = () => !LEAGUE && event.team_size > 1 && event.play === 'singles';
+	const everyFrameSaid = () => { const n = event.team_size; return 'Every player plays everybody on the other team once: ' + vs(n) + ' is ' + n * n + ' frames, and the team with the most wins. It follows the team size.'; };
+	const everyFramePage = () => { const page = div(''); page.append(node('p', 'hint mg-every-frame', everyFrameSaid())); return page; };
+	const winRule = () => (everyFrame() ? { win_type: 'fixed_frames', target: event.team_size * event.team_size, minutes: event.minutes }
+		: { win_type: event.win_type, target: event.target, minutes: event.minutes });
 	const winPicture = () => TDCFields.winPicture(winRule());
 	const winWords = () => TDCFields.winWords(winRule());
 	// The pop-up card: the table to choose from, its numbers, then Draws and
 	// Timing (TDCRuleCards.win, parts/rule-cards.js, where each is described).
 	// Nothing is kept until Save, as on every card.
 	function winCard() {
+		if (everyFrame()) { openCard(LABEL.win, everyFramePage(), null); return; }
 		const c = TDCRuleCards.win(event);
 		openCard(LABEL.win, c.body, () => {
 			const changes = c.read();
@@ -1916,7 +1925,7 @@
 		// The tiles (parts/fields.js): picture, the words under it, what a screen reader hears, the card a tap opens
 		TDCFields.tiles(document.getElementById('mg-rules'), [
 			{ key: 'win', picture: '<span class="mg-rule-number">' + winPicture() + '</span>', words: winWords(),
-				said: LABEL.win + ': ' + winWords() + (NUMBERLESS[event.win_type] || !event.target ? '' : ', ' + event.target + ' frames'), open: can(winCard) },
+				said: LABEL.win + ': ' + winWords() + (NUMBERLESS[winRule().win_type] || !winRule().target ? '' : ', ' + winRule().target + ' frames'), open: can(winCard) },
 			{ key: 'discipline', picture: rackSvg(rackOf(event.discipline)), words: disc, said: LABEL.discipline + ': ' + disc, open: can(disciplineCard) },
 			{ key: 'format', picture: formatSvg(LEAGUE ? SEASON_FORMAT[event.season_format].drawing : event.format), words: fmt, said: LABEL.format + ': ' + fmt, open: can(LEAGUE ? seasonFormatCard : formatCard) },
 			// A league's team size, reserves and lineups: its own Team size card
@@ -3863,7 +3872,7 @@
 		round_robin: (c) => Math.max(1, c % 2 ? c : c - 1),
 		swiss: (c) => Math.max(1, Math.ceil(Math.log2(Math.max(2, c))))
 	};
-	const ruleOfEvent = () => ({ win_type: event.win_type, target: event.target, minutes: event.minutes });
+	const ruleOfEvent = winRule;
 	const ruleOnly = (r) => ({ win_type: r.win_type, target: r.target, minutes: r.minutes });
 	const sameRule = (a, b) => a.win_type === b.win_type && (!!NUMBERLESS[a.win_type] || a.target === b.target) && (a.win_type !== 'timed' || a.minutes === b.minutes);
 	const okRule = (r) => !!r && !!TDCMatchDef.WIN_CONDITION[r.win_type] && Number.isInteger(r.target) && r.target >= FRAMES_MIN && r.target <= FRAMES_MAX &&
@@ -3871,8 +3880,8 @@
 	// A round's own rule, as the database keeps it (by bracket and round,
 	// tdc_round_rules), else the tournament's; a match's own (its rules, where
 	// they differ from its round's), else its round's
-	const roundRule = (rk) => { const db = dbRound(rk), r = db && (event.round_rules || {})[db.bracket + ':' + db.round]; return okRule(r) ? ruleOnly(r) : ruleOfEvent(); };
-	const matchRule = (rk, i) => { const r = (event.match_rules || {})[rk + '-' + i]; return okRule(r) ? ruleOnly(r) : roundRule(rk); };
+	const roundRule = (rk) => { if (everyFrame()) return ruleOfEvent(); const db = dbRound(rk), r = db && (event.round_rules || {})[db.bracket + ':' + db.round]; return okRule(r) ? ruleOnly(r) : ruleOfEvent(); };
+	const matchRule = (rk, i) => { if (everyFrame()) return ruleOfEvent(); const r = (event.match_rules || {})[rk + '-' + i]; return okRule(r) ? ruleOnly(r) : roundRule(rk); };
 	// A rule in a few words: its name and frames ("Race to 5"), a timed match's
 	// minutes, and its race under them (more: a second line, or null)
 	function ruleWords(r) {
@@ -5930,10 +5939,12 @@
 		const mine = !locked();
 		const settled = settledResult(r);
 		const started = !!(r && r.started), award = r && r.award ? r.award : null;
-		const openGo = () => { if (r && r.match_id) page.append(openMatchButton(r.match_id, settled, started, 'Open the match page', '/match/?id=')); };
+		const openGo = () => { if (r && r.match_id) page.append(openMatchButton(r.match_id, settled, started, everyFrame() ? 'Open the scorecard' : 'Open the match page', everyFrame() ? '/match/?m=' : '/match/?id=')); };
+		// A team match's lag is each session's, on its scorecard
+		const lagOf = (open) => (everyFrame() ? null : lagIn(r, sd, names, act, open));
 		if (!f) {
 			if (!both) line('Waiting for ' + names.filter((n, k) => !sd[k].key).join(' and ') + '.', 'is-muted');
-			else page.append(scoresCard({ m, sd, r, names, lag: lagIn(r, sd, names, act, false), waiting: !started && !award }).el);
+			else page.append(scoresCard({ m, sd, r, names, lag: lagOf(false), waiting: !started && !award }).el);
 			openGo();
 			return page;
 		}
@@ -5974,8 +5985,8 @@
 			// score changed is a draft again
 			let shownPublished = !!(r && r.published);
 			sc = scoresCard({ m, sd, r, names, waiting: !started && !award,
-				lag: lagIn(r, sd, names, act, mine && !!(r && r.match_id) && !r.published && !award),
-				frameBack: mine ? () => turnCard(m.title, matchPage(mk), -1) : null,
+				lag: lagOf(mine && !!(r && r.match_id) && !r.published && !award),
+				frameBack: mine && !everyFrame() ? () => turnCard(m.title, matchPage(mk), -1) : null,
 				onChange: (values, side) => {
 					if (shownPublished) { shownPublished = false; sc.squares.set({ published: false }); }
 					saveScore(values[0], values[1], side);
@@ -6072,6 +6083,7 @@
 	// (tdc_set_fixture_rules), laid over its round's when it is made (the
 	// design's level below the round, 20261205003207)
 	function rulePage(mk) {
+		if (everyFrame()) { const page = everyFramePage(); page.tdcBack = () => turnCard(SRC.get(mk).title, matchPage(mk), -1); return page; }
 		const m = SRC.get(mk), c = winControls(matchRule(m.rk, m.i)), fallback = roundRule(m.rk);
 		const row = node('div', 'mg-card-row mg-rule-reset');
 		const reset = node('button', 'btn btn-secondary btn-sm', 'Reset to default');
@@ -6432,6 +6444,12 @@
 	// under the rule (a round's matches). Whoever runs it only (Q1)
 	function ruleCard(title, start, fallback, keepIt, more) {
 		if (!mayOpen() || (locked() && !SIGNED_IN)) return;   // a round's own rule is read by somebody signed in
+		if (everyFrame()) {
+			const page = everyFramePage();
+			if (more && !locked()) page.append(more);
+			openCard(title, page, null);
+			return;
+		}
 		const c = winControls(start);
 		const row = node('div', 'mg-card-row mg-rule-reset');
 		const reset = node('button', 'btn btn-secondary btn-sm', 'Reset to default');

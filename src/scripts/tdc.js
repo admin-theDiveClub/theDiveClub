@@ -775,6 +775,44 @@ const TDC = (() => {
 		return box;
 	}
 
+	// The tournament a match is on the draw of, for its scorecard: { tournamentId,
+	// name, picture, round } or null where it is on none; an error is thrown for
+	// the caller to show. The round as the draw says it (tournament-bracket.js,
+	// roundNames and fixtureName: keep the two in step): walking down from the
+	// last main round, one match is the Final, two the Semi-finals, four the
+	// Quarter-finals, then Last 16, Last 32 and on; once the halving breaks,
+	// "Round n" (UV, 5 Nov; the match page's, and the team scorecard's since 13 Dec)
+	async function tournamentOfMatch(matchId) {
+		const { data: f, error } = await supabaseClient
+			.from('tbl_tournament_fixtures')
+			.select('tournament_id, bracket, round, position, tbl_tournaments(name, picture_path)')
+			.eq('match_id', matchId)
+			.maybeSingle();
+		if (error) throw error;
+		if (!f) return null;
+		let round = null;
+		if (f.bracket === 'third_place') round = 'Third place';
+		else if (f.bracket !== 'main') round = f.bracket.replace(/_/g, ' ') + ' · Match ' + f.position;
+		else {
+			const { data: main, error: mainError } = await supabaseClient
+				.from('tbl_tournament_fixtures')
+				.select('round')
+				.eq('tournament_id', f.tournament_id)
+				.eq('bracket', 'main');
+			if (mainError) throw mainError;
+			const LADDER = { 1: 'Final', 2: 'Semi-finals', 4: 'Quarter-finals' };
+			const last = Math.max(...main.map((x) => x.round));
+			let name = null;
+			for (let r = last, expect = 1; r >= f.round; r--, expect *= 2) {
+				if (main.filter((x) => x.round === r).length !== expect) break;
+				if (r === f.round) name = { long: LADDER[expect] || 'Last ' + expect * 2, one: expect === 1 };
+			}
+			round = name && name.one ? name.long : (name ? name.long : 'Round ' + f.round) + ' · Match ' + f.position;
+		}
+		const t = f.tbl_tournaments;
+		return { tournamentId: f.tournament_id, name: t ? t.name : 'TDC (Error)', picture: (t && t.picture_path) || null, round };
+	}
+
 	// What goes inside a league's picture box: its own picture (league-pictures,
 	// tbl_leagues.picture_path), or the empty shield with a trophy in it.
 	// A tournament's the same (UV, 24 Nov: "same as leagues"), from
@@ -1436,6 +1474,6 @@ const TDC = (() => {
 	}
 
 	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, showSupabaseError, getSession, requireSession, signedOutLine, safeNext, getMyPlayer, canCreateCompetitions, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
-		get writes() { return writes; }, writeSince, tapped, tapPart, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, leaguePic, tournamentPic, shieldPic, teamPic, playerTeamPic, SHAPES, shaped, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
+		get writes() { return writes; }, writeSince, tapped, tapPart, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, tournamentOfMatch, leaguePic, tournamentPic, shieldPic, teamPic, playerTeamPic, SHAPES, shaped, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
 		cardOpen, cardOff, cardClose, cardTurn, cardResize };
 })();

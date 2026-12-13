@@ -3895,11 +3895,8 @@
 	const msOrNull = (t) => (t ? Date.parse(t) : null);
 
 	// ─── The tournament a match is part of (UV, 5 Nov) ───
-	// Its fixture on a draw names the tournament and the round, said as the
-	// draw says it (tournament-bracket.js, roundNames and fixtureName: keep
-	// the two in step): walking down from the last main round, one match is
-	// the Final, two the Semi-finals, four the Quarter-finals, then Last 16,
-	// Last 32 and on; once the halving breaks, "Round n". Read once per match
+	// Its fixture on a draw names the tournament and the round
+	// (TDC.tournamentOfMatch). Read once per match
 	// (a match does not change tournament) rather than on every re-read after
 	// a write. A failed read says so and the match opens as social, and is
 	// tried again on the next re-read.
@@ -3908,40 +3905,10 @@
 	let venuesOf = null;    // { id, venues }
 	async function matchContext(id) {
 		if (contextOf && contextOf.id === id) return contextOf.context;
-		const { data: f, error } = await supabaseClient
-			.from('tbl_tournament_fixtures')
-			.select('tournament_id, bracket, round, position, tbl_tournaments(name)')
-			.eq('match_id', id)
-			.maybeSingle();
-		if (error) { TDC.showSupabaseError(AREA, error, els.stageStatus); return SOCIAL; }
-		if (!f) return leagueContext(id);
-
-		let round = null;
-		if (f.bracket === 'third_place') round = 'Third place';
-		else if (f.bracket !== 'main') round = f.bracket.replace(/_/g, ' ') + ' · Match ' + f.position;
-		else {
-			const { data: main, error: mainError } = await supabaseClient
-				.from('tbl_tournament_fixtures')
-				.select('round')
-				.eq('tournament_id', f.tournament_id)
-				.eq('bracket', 'main');
-			if (mainError) { TDC.showSupabaseError(AREA, mainError, els.stageStatus); return SOCIAL; }
-			const LADDER = { 1: 'Final', 2: 'Semi-finals', 4: 'Quarter-finals' };
-			const last = Math.max(...main.map((x) => x.round));
-			let name = null;
-			for (let r = last, expect = 1; r >= f.round; r--, expect *= 2) {
-				if (main.filter((x) => x.round === r).length !== expect) break;
-				if (r === f.round) name = { long: LADDER[expect] || 'Last ' + expect * 2, one: expect === 1 };
-			}
-			round = name && name.one ? name.long : (name ? name.long : 'Round ' + f.round) + ' · Match ' + f.position;
-		}
-		const context = {
-			kind: 'tournament',
-			name: f.tbl_tournaments ? f.tbl_tournaments.name : 'TDC (Error)',
-			season: null,
-			round,
-			tournamentId: f.tournament_id
-		};
+		let t;
+		try { t = await TDC.tournamentOfMatch(id); } catch (error) { TDC.showSupabaseError(AREA, error, els.stageStatus); return SOCIAL; }
+		if (!t) return leagueContext(id);
+		const context = { kind: 'tournament', name: t.name, season: null, round: t.round, tournamentId: t.tournamentId };
 		contextOf = { id, context };
 		return context;
 	}

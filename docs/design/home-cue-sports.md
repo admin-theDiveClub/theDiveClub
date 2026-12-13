@@ -11,7 +11,7 @@
 | 3 | **New 1 : 1 Match**: the preview, doubles, taking yourself out | Built 13 Dec |
 | 4 | **New Team Match**: two teams playing as individuals | Built 13 Dec; its demo with step 8 |
 | 5 | **Doubles in tournaments** | Built 13 Dec |
-| 6 | **Teams in tournaments** | |
+| 6 | **Teams in tournaments** | Built 13 Dec |
 | 7 | **Demo mode**: the switch on every event | |
 | 8 | **Demo states and guides** | |
 
@@ -42,7 +42,7 @@ The AI import (`ai-import.md`) follows, and opens the same way a demo does (§5)
 - **You taken out of a match you make keep everything**: score, the rules, the time, delete it (UV).
 - **The preview** sits above the players in both pop-ups, in the format preview's style (`TDCFields.formatDrawing`): grey lines, no words. It follows the type and the demo's state.
 - *Claude's:* a team match is everybody on one team against everybody on the other, once; its teams are made for the match (`competitions.md` §2, Q3), and every player has an account. No new settings in the pop-ups: a race to 5 until changed.
-- **In tournaments** (UV: part of this job): the Team size card as designed on 4 Dec (ui-list 84, 87, 94, 95). *Claude's:* the fee is once a pair or team; walk-ins may play in one; tournaments already set up are not changed.
+- **In tournaments** (UV: part of this job): the Team size card as designed on 4 Dec (ui-list 84, 87, 94, 95). *Claude's:* a team match in a tournament is the same, everybody against everybody once, so its win condition is the team size's (2 vs 2 is 4 frames) and the most frames wins; a tie is the director's to decide; the fee is once a pair or team; walk-ins may play in one; tournaments already set up are not changed.
 
 ## 5. The demo (UV)
 
