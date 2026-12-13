@@ -1,7 +1,8 @@
 // The home page's four cards under New (UV, 12 Dec; parts/new-event.js), on the local
 // copy: each opens its pop-up, Demo just before Create.
 //   Player 01    New 1 : 1 Match: Create with nobody is refused in words; a player
-//                searched for, taken out, put back; with Demo on, the scorecard with
+//                searched for, taken out, put back; you taken out, which Create does
+//                not do yet, and put back by your own name; with Demo on, the scorecard with
 //                nothing behind it: two frames, the rules changed, nothing in the
 //                database. New Team Match: one player each side, New Match at 2 vs 2
 //                with them in it. New Tournament: said at once that only an owner may.
@@ -18,6 +19,8 @@ const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now()
 const C = 'dialog.mg-card[open] ';
 const said = () => $(C + '.status').textContent.trim();
 const save = () => $(C + '.mg-card-save');
+const sides = () => $$('.ne-side').map((x) => x.querySelector('.ne-side-head').textContent + ': ' + [...x.querySelectorAll('.ne-seat-name')].map((n) => n.textContent).join(', ')).join(' | ');
+const out = (who) => $(C + '.mg-remove[aria-label="Take ' + who + ' out"]').click();
 const demo = (on) => { const b = $('#ne-demo'); if (b.checked !== on) b.click(); };
 const type = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
 const add = async (name) => { type($('#ne-search'), name); const hit = await until(() => $$(C + '.pick-result').find((r) => r.querySelector('.person-name').textContent === name)); if (!hit) return name + ' is not among the results'; hit.click(); await sleep(500); return null; };
@@ -61,9 +64,16 @@ export default {
 				return $('.mg-sport.is-full') ? null : 'Escape put the table away under the pop-up';`),
 			step('a player added, taken out, added again', `
 				let off = await add('Player 02'); if (off) return off;
-				if (!$('.ne-page .mg-official') || $(C + '.mg-add-box').offsetHeight) return 'Player 02 is not in, or the search is still there';
-				$(C + '.mg-remove').click(); await sleep(500); if ($('.ne-page .mg-official') || !$(C + '.mg-add-box').offsetHeight) return 'Player 02 was not taken out';
-				off = await add('Player 02'); if (off) return off; demo(true); await sleep(400);`, { shot: true }),
+				if (sides() !== 'You: Player 01 | Your opponent: Player 02' || $(C + '.mg-add-box').offsetHeight) return 'Player 02 is not in, or the search is still there: ' + sides();
+				out('Player 02'); await sleep(500); if (sides() !== 'You: Player 01 | Your opponent: Add a player' || !$(C + '.mg-add-box').offsetHeight) return 'Player 02 was not taken out: ' + sides();
+				off = await add('Player 02'); if (off) return off;`, { shot: true }),
+			step('you taken out, and somebody else in your place', `
+				out('yourself'); await sleep(500); if (sides() !== 'Home: Add a player | Away: Player 02' || !/you will referee/.test($('.ne-page').textContent)) return 'you were not taken out: ' + sides();
+				const off = await add('Player 03'); if (off) return off; if (sides() !== 'Home: Player 03 | Away: Player 02') return sides();
+				save().click(); await sleep(500); return /isn’t ready yet/.test(said()) && location.pathname === '/' ? null : 'it says ' + said();`, { shot: true }),
+			step('and back in, by your own name', `
+				out('Player 03'); await sleep(500); const off = await add('Player 01'); if (off) return off;
+				demo(true); await sleep(400); return sides() === 'You: Player 01 | Your opponent: Player 02' ? null : sides();`),
 			step('Create with Demo on', `const { count } = await supabaseClient.from('tbl_matches').select('id', { count: 'exact', head: true }); sessionStorage.setItem('check.count', count); save().click(); await sleep(8000);`, { leaves: true, wait: 2000 }),
 			step('the demo scorecard says it is one', `return location.search === '?demo=1' && $('#mv-banner').offsetHeight && /Demo.*Nothing is saved/s.test($('#mv-banner').textContent) ? null : location.href + ' ' + $('#mv-banner').textContent;`, { shot: true }),
 			{ name: 'a frame to you', eval: give('home'), wait: 900 },
@@ -88,7 +98,8 @@ export default {
 				let off = await add('Player 02'); if (off) return off;
 				const sel = $(C + 'select'); sel.value = 'home'; sel.dispatchEvent(new Event('change', { bubbles: true }));
 				off = await add('Player 03'); if (off) return off;
-				const t = $('.ne-sides').innerText.replace(/\\s+/g, ' '); return /Opponents.*Player 02.*Your side.*Player 03/.test(t) ? null : 'the sides say ' + t;`, { shot: true }),
+				const t = sides(); if (t !== 'Your side: Player 01, Player 03 | Opponents: Player 02, Add a player') return 'the sides say ' + t;
+				const [a, b] = $$('.ne-side').map((x) => x.getBoundingClientRect()); return a.top === b.top && a.height === b.height && a.right < b.left ? null : 'the two are not in a row';`, { shot: true }),
 			step('Create opens New Match', 'save().click(); await sleep(8000);', { leaves: true, wait: 1800 }),
 			step('at 2 vs 2 with them in it', `
 				const of = (s) => $$('#nm-places .nm-place[data-side=' + s + '] .nm-seat-name').map((n) => n.textContent).join(', ');

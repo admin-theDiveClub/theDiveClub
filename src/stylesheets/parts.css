@@ -2493,6 +2493,48 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 .ne-page > * { margin: 0; }
 .ne-page > * + *:not(:empty) { margin-top: var(--space-4); }
 .ne-page > :empty { display: none; }
-.ne-page > :empty + * { margin-top: 0; }
-.ne-sides > div + div { margin-top: var(--space-3); }
+.ne-page > :empty:first-child + * { margin-top: 0; }
+/* A match's two sides beside each other, a card each (UV, 13 Dec), and in them each player
+   as the home page's Players card (home.css, .home-far): filled, set in, the picture over
+   the name; the cross in its corner, in the words' colour as red does not read on the green.
+   A place nobody is in yet is the same size, its line dashed */
+.ne-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.ne-side { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; padding: var(--space-3); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
+.cc .ne-side-head { margin: 0; font-size: 0.85rem; color: var(--text-muted); text-align: center; }
+.ne-places { display: grid; gap: var(--space-2); }
+.ne-seat,
+.cc.mg-card button.ne-seat,
+.cc.mg-card button.ne-seat:active {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-2);
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	min-height: 7rem;
+	margin: 0;
+	padding: var(--space-3) var(--space-2);
+	border: 1px solid var(--color-primary);
+	border-radius: var(--radius-md);
+	background: var(--color-primary);
+	box-shadow: var(--nm-sunken-small);
+	color: var(--color-on-primary);
+	font: inherit;
+	letter-spacing: normal;
+	text-align: center;
+	text-transform: none;
+}
+.ne-seat.is-empty,
+.cc.mg-card button.ne-seat.is-empty { border: 1px dashed var(--text-muted); background: none; box-shadow: none; color: var(--text-muted); cursor: pointer; }
+.cc.mg-card button.ne-seat.is-empty:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.ne-seat .mg-face, .ne-seat > .mg-ring { flex: none; width: 3rem; height: 3rem; }
+.ne-seat .mg-face { font-size: 1.1rem; color: inherit; }
+.ne-seat .mg-face::after { content: none; }   /* plain: the card is set in already */
+.ne-seat > .mg-ring path { stroke: currentColor; }
+.ne-seat-name { max-width: 100%; padding-bottom: 0.15em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 0.9rem; line-height: 1.25; overflow-wrap: anywhere; }
+.cc.mg-card .ne-seat .mg-remove { position: absolute; top: -0.5rem; right: -0.5rem; margin: 0; color: inherit; }
+.cc.mg-card .ne-seat .mg-remove:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; border-radius: var(--radius-md); }
 .tdc-card .ne-said, .cc .ne-said { font-size: 0.85rem; color: var(--text-muted); }
