@@ -196,7 +196,7 @@ const TDCNewEvent = (() => {
 			to.value = both.to;
 		};
 		both.paint();
-		page.append(both.el, both.note, both.find.el, node('p', 'ne-said', 'Add at least one player. You can add the others once you create the match.'), demo.el);
+		page.append(both.el, both.note, both.find.el, node('p', 'ne-said', 'You can adjust team size and players once you create the match.'), demo.el);
 		page.tdcShown = both.fill;
 		page.tdcSave = async () => {
 			if (!(await both.fill())) return false;
