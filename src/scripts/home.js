@@ -126,14 +126,26 @@
 	}
 	// Every affiliate club in the upper half (UV, 12 Dec: "add cards for each affiliate
 	// club. The cards will be Venue pic | Name"), the picture over the name since 13 Dec (UV): the
-	// small banner of the Affiliate Clubs page, its picture and name alone, filled (UV). Asked for as the table starts to grow, so they are there with the rest
+	// small banner of the Affiliate Clubs page, its picture and name alone, filled (UV): green, or yellow
+	// where you have a tie (UV, 13 Dec; tdc_my_clubs): filled for its owner and while a match of yours is played
+	// there, outlined where you play. Asked for as the table starts to grow, so they are there with the rest
+	const TIE = { owner: 'You own this club', playing: 'You are playing here now', plays: 'You play here' };
 	let clubs = null;
-	const askClubs = () => { clubs = supabaseClient.rpc('tdc_venues').then(({ data, error }) => { if (error) throw error; return data || []; }); clubs.catch(() => {}); };   // a failure is told by drawClubs
+	const read = (fn) => supabaseClient.rpc(fn).then(({ data, error }) => { if (error) throw error; return data || []; });
+	// Your ties not read: said, and the clubs still shown, all green
+	const readTies = async () => {
+		if (!(await TDC.getSession(AREA))) return [];
+		try { return await read('tdc_my_clubs'); } catch (e) { TDC.showSupabaseError(AREA, e, statusEl); return []; }
+	};
+	const askClubs = () => {
+		clubs = Promise.all([read('tdc_venues'), readTies()]).then(([all, ties]) => all.map((v) => Object.assign({ tie: (ties.find((t) => t.venue_id === v.id) || {}).tie }, v)));
+		clubs.catch(() => {});   // a failure is told by drawClubs
+	};
 	async function drawClubs() {
 		const box = cards.querySelector('.home-clubs');
 		try {
 			const all = await TDC.busy(box, clubs, statusEl);
-			box.replaceChildren(...all.map((v) => TDCParts.smallBanner({ onTap: () => TDCVenue.pop(v), pic: TDC.venueMark(v), name: v.name })));
+			box.replaceChildren(...all.map((v) => TDCParts.smallBanner({ onTap: () => TDCVenue.pop(v), pic: TDC.venueMark(v), name: v.name, cls: v.tie && 'is-' + v.tie, said: TIE[v.tie] })));
 		} catch (e) { TDC.showSupabaseError(AREA, e, statusEl); }
 	}
 	// Whom you follow in the lower half (UV, 12 Dec), a card each: their latest news, and

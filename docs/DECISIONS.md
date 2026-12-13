@@ -1244,3 +1244,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Rejected:* leaving the switch off the two events until it works; a saved team match with empty seats, which needs new database work.
 *Claude's, told to UV:* a demo match is in the browser alone, not a marked row in the database, so it cannot reach a statistic; Create with Demo on makes nothing for an event, and says so.
 *So:* `docs/systems/matches.md`, "From the home page, and the demo scorecard"; ui-list 353.
+
+## 2026-12-13 — A club you are tied to is yellow
+
+*Decided by UV:* on the home page a club you are playing at is filled yellow, one you play at has a yellow outline, every other is filled green; a club's owner always sees it filled. A player's home club is not used for anything yet.
+*Claude's reading, told to UV:* "playing at" is a match of yours being played there now; "play at" is being confirmed in a league or tournament there that is not cancelled, or having played a match there. Staff who are not the owner, and following a club, are no tie.
+*So:* `tdc_my_clubs` (migration `20261213090000`), one answer for any page that needs it; ui-list 359.

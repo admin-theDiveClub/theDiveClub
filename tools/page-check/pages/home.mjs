@@ -116,6 +116,10 @@ export default {
 				if ([...box.querySelectorAll('.home-cards-head')].some((h) => !h.querySelector('svg'))) return 'a heading has no icon';
 				const part = (c, s) => c.querySelector(s).getBoundingClientRect(), wide = new Set(clubs.map((c) => c.offsetWidth)), spill = clubs.filter((c) => c.scrollHeight > c.clientHeight || part(c, '.mg-small-pic').bottom > part(c, '.mg-small-name').top || part(c, '.venue-mark > *').height > part(c, '.mg-small-pic').height + 1);
 				if (wide.size !== 1 || list.scrollWidth > list.clientWidth || spill.length) return 'the clubs are not one width, each its picture over its name: ' + [...wide].join(' ') + ', ' + spill.length;
+				const ties = ('${visitor}' === 'signed-out' ? [] : (await supabaseClient.rpc('tdc_my_clubs')).data), hue = (v) => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
+				const wrong = clubs.filter((c, n) => { const t = (ties.find((x) => x.venue_id === data[n].id) || {}).tie, s = getComputedStyle(c), y = hue('--color-warning');
+					return t === 'plays' ? s.borderColor !== y || s.backgroundColor !== 'rgba(0, 0, 0, 0)' : s.backgroundColor !== (t ? y : hue('--color-primary')); });
+				if (wrong.length) return 'not in their colour: ' + wrong.map((c) => c.textContent).join();
 				const cut = [...box.querySelectorAll('.mg-rule')].filter((c) => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1);
 				return cut.length ? cut.length + ' cards are too narrow for their words' : null;`),
 			...(i ? [] : [step('a club opens its pop-up, its name under its picture, all centred, the icons its owner filled in, and a button to its page', `

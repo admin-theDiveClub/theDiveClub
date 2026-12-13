@@ -123,6 +123,13 @@
 .tdc-card .home-clubs button.mg-small { flex-direction: column; justify-content: flex-start; gap: var(--space-1); min-height: 0; margin: 0; padding: var(--space-2); text-align: center;
 	border-color: var(--color-primary); background: var(--color-primary); box-shadow: var(--nm-sunken-small); color: var(--color-on-primary); }
 .tdc-card .home-clubs button.mg-small:focus-visible { outline-color: var(--color-on-primary); outline-offset: -3px; }   /* outside it the list would cut it off */
+/* Yours in yellow (UV, 13 Dec; home.js, TIE): filled for its owner and while you are playing
+   there, an outline where you play, as the cards under New */
+.tdc-card .home-clubs button.mg-small:is(.is-owner, .is-playing) { border-color: var(--color-warning); background: var(--color-warning); color: var(--color-on-warning); }
+.tdc-card .home-clubs button.mg-small:is(.is-owner, .is-playing):focus-visible { outline-color: var(--color-on-warning); }
+.tdc-card .home-clubs button.mg-small.is-plays { border-color: var(--color-warning); background: none; box-shadow: none; color: var(--text-primary); }
+.tdc-card .home-clubs button.mg-small.is-plays:focus-visible { outline-color: var(--color-warning); }
+.tdc-card .home-clubs .is-plays .venue-mark { color: var(--color-warning); }
 .home-clubs .mg-small-name { font-family: var(--font-body); font-size: 0.9rem; line-height: 1.25; }   /* normal text (UV), as the cards' under New */
 .home-clubs .mg-small-words { flex: none; width: 100%; }
 .home-clubs .mg-small-pic { width: 100%; height: clamp(1.125rem, 50cqh - 5.25rem, 3rem); }   /* as tall as lets two rows fit the half without scrolling (UV, 13 Dec); a wide logo may use the card's width */
