@@ -64,7 +64,14 @@ const cardsOff = () => {
 };
 const shown = (el) => !!el && !el.hidden && el.getBoundingClientRect().width > 0;
 `;
-const step = (name, body, extra) => Object.assign({ name, eval: '(async () => { ' + H + body + ' })()' }, extra || {});
+const H2 = H + `
+const inOrder = async () => {
+	const { data } = await supabaseClient.rpc('tdc_venues'), { data: { session } } = await supabaseClient.auth.getSession(), ties = session ? (await supabaseClient.rpc('tdc_my_clubs')).data : [];
+	const at = ['playing', 'owner', 'plays', undefined];
+	return data.map((v) => Object.assign({ tie: (ties.find((t) => t.venue_id === v.id) || {}).tie }, v)).sort((a, b) => at.indexOf(a.tie) - at.indexOf(b.tie));
+};
+`;
+const step = (name, body, extra) => Object.assign({ name, eval: '(async () => { ' + H2 + body + ' })()' }, extra || {});
 
 export default {
 	db: 'local',
@@ -110,20 +117,24 @@ export default {
 				if (!$('#home-over .si-top') || z($('#home-over')) <= z(box)) return 'the balls are not over the cards';
 				const off = cardsOff(); if (off) return off;
 				for (let n = 0; n < 40 && !$('.home-clubs .mg-small'); n++) await sleep(100);
-				const { data } = await supabaseClient.rpc('tdc_venues'), list = $('.home-clubs'), clubs = [...list.querySelectorAll('button.mg-small')];
+				const data = await inOrder(), list = $('.home-clubs'), clubs = [...list.querySelectorAll('button.mg-small')];
 				if (clubs.map((c) => c.querySelector('.mg-small-name').textContent).join() !== data.map((v) => v.name).join()) return 'the clubs are ' + clubs.map((c) => c.textContent).join();
 				if (list.previousElementSibling.textContent !== 'Clubs') return 'the clubs have no heading';
 				if ([...box.querySelectorAll('.home-cards-head')].some((h) => !h.querySelector('svg'))) return 'a heading has no icon';
 				const part = (c, s) => c.querySelector(s).getBoundingClientRect(), wide = new Set(clubs.map((c) => c.offsetWidth)), spill = clubs.filter((c) => c.scrollHeight > c.clientHeight || part(c, '.mg-small-pic').bottom > part(c, '.mg-small-name').top || part(c, '.venue-mark > *').height > part(c, '.mg-small-pic').height + 1);
 				if (wide.size !== 1 || list.scrollWidth > list.clientWidth || spill.length) return 'the clubs are not one width, each its picture over its name: ' + [...wide].join(' ') + ', ' + spill.length;
-				const ties = ('${visitor}' === 'signed-out' ? [] : (await supabaseClient.rpc('tdc_my_clubs')).data), hue = (v) => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
-				const wrong = clubs.filter((c, n) => { const t = (ties.find((x) => x.venue_id === data[n].id) || {}).tie, s = getComputedStyle(c), y = hue('--color-warning');
+				const hue = (v) => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
+				const wrong = clubs.filter((c, n) => { const t = data[n].tie, s = getComputedStyle(c), y = hue('--color-warning');
 					return t === 'plays' ? s.borderColor !== y || s.backgroundColor !== 'rgba(0, 0, 0, 0)' : s.backgroundColor !== (t ? y : hue('--color-primary')); });
 				if (wrong.length) return 'not in their colour: ' + wrong.map((c) => c.textContent).join();
+				const tops = (own) => clubs.filter((c, n) => !!data[n].tie === own).map((c) => c.getBoundingClientRect().top);
+				if (tops(true).length && Math.max(...tops(true)) >= Math.min(...tops(false), 1e9)) return 'yours are not in a row above the others';
+				const askew = [...list.querySelectorAll('.home-club-row')].filter((r) => { const b = r.getBoundingClientRect(), a = r.firstElementChild.getBoundingClientRect(), last = [...r.children].filter((c) => c.getBoundingClientRect().top === a.top).pop().getBoundingClientRect(); return Math.abs(a.left - b.left - (b.right - last.right)) > 1.5; });
+				if (askew.length) return 'a row of clubs is not centred';
 				const cut = [...box.querySelectorAll('.mg-rule')].filter((c) => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1);
 				return cut.length ? cut.length + ' cards are too narrow for their words' : null;`),
 			...(i ? [] : [step('a club opens its pop-up, its name under its picture, all centred, the icons its owner filled in, and a button to its page', `
-				const { data } = await supabaseClient.rpc('tdc_venues'), n = data.findIndex((v) => v.hours.length), v = data[n];
+				const data = await inOrder(), n = data.findIndex((v) => v.hours.length), v = data[n];
 				document.querySelectorAll('.home-clubs button.mg-small')[n].click();
 				const card = await until(() => $('dialog.mg-card[open] .venue-pop')); if (!card) return 'no pop-up'; await sleep(600);
 				const dlg = $('dialog.mg-card[open]'), mid = dlg.getBoundingClientRect().left + dlg.clientWidth / 2, said = dlg.textContent;
@@ -141,7 +152,7 @@ export default {
 				return card.querySelector('a.btn').getAttribute('href') === '/venues/?v=' + v.id ? null : 'its button goes to ' + card.querySelector('a.btn').href;`, { shot: true }),
 			...(i ? [] : [step('its calendar marks every day its events are played there, by state, month by month', `
 				$('dialog.mg-card[open] .cc-icon[aria-label=Close]').click(); await sleep(600);
-				const { data } = await supabaseClient.rpc('tdc_venues'), all = await Promise.all(data.map((v) => supabaseClient.rpc('tdc_venue_calendar', { p_venue_id: v.id }))), failed = all.find((r) => r.error); if (failed) return failed.error.message;
+				const data = await inOrder(), all = await Promise.all(data.map((v) => supabaseClient.rpc('tdc_venue_calendar', { p_venue_id: v.id }))), failed = all.find((r) => r.error); if (failed) return failed.error.message;
 				const size = (c) => ['upcoming', 'running', 'finished', 'other', 'plans'].reduce((sum, k) => sum + c[k].length, 0), n = all.reduce((best, r, k) => (size(r.data) > size(all[best].data) ? k : best), 0), want = all[n].data;
 				if (!size(want)) return 'no club has an event with a date (seed.mjs)';
 				for (const p of want.plans) want[p.state].push(...(p.last && p.weekday != null ? TDCTime.nightsOf(p).filter((x) => !x.skipped).map((x) => x.day) : [p.first]));

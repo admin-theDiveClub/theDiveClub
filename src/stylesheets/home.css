@@ -98,8 +98,7 @@
    wide as the rows above and below; home.js places them (fitHalves) */
 .home-half { container-type: size; position: absolute; display: flex; flex-direction: column; }
 /* The affiliate clubs in the first (UV, 12 Dec; home.js, drawClubs): the small banner
-   (parts.css, .mg-small) stood up, the picture over the name (UV, 13 Dec), as many side by
-   side as fit, sharing the list's width, filled as the four at the far end, scrolling under their
+   (parts.css, .mg-small) stood up, the picture over the name (UV, 13 Dec), filled as the four at the far end, scrolling under their
    heading (UV) */
 .tdc-card .home-half > .home-cards-head { flex: none; margin-top: var(--space-3); }
 .tdc-card .is-column .home-half > .home-cards-head { margin-top: var(--space-1); }   /* level with New */
@@ -117,9 +116,13 @@
 	touch-action: pan-y;
 }
 .home-half > .home-list { margin-top: var(--space-2); }
-.home-cards.is-shown .home-list:has(> .mg-small, > .home-news) { pointer-events: auto; }   /* with none, a tap reaches the animation */
-.home-clubs { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }   /* two on a phone held upright */
-.is-column .home-clubs { grid-template-columns: repeat(auto-fit, minmax(6.75rem, 1fr)); }   /* four on one lying down */
+.home-cards.is-shown .home-list:has(> .home-club-row, > .home-news) { pointer-events: auto; }   /* with none, a tap reaches the animation */
+/* Yours in a row above the others, each centred (UV, 13 Dec): every card one width, two or
+   three to a row upright (home.js, is-three), four where the table lies down, more on a further row */
+.home-club-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-width: 0; }
+.home-clubs .home-club-row > .mg-small { flex: none; width: calc((100% - var(--space-2)) / 2); }
+.home-clubs.is-three .home-club-row > .mg-small { width: calc((100% - 2 * var(--space-2)) / 3); }
+.is-column .home-clubs.home-list .home-club-row > .mg-small { width: calc((100% - 3 * var(--space-2)) / 4); }
 .tdc-card .home-clubs button.mg-small { flex-direction: column; justify-content: flex-start; gap: var(--space-1); min-height: 0; margin: 0; padding: var(--space-2); text-align: center;
 	border-color: var(--color-primary); background: var(--color-primary); box-shadow: var(--nm-sunken-small); color: var(--color-on-primary); }
 .tdc-card .home-clubs button.mg-small:focus-visible { outline-color: var(--color-on-primary); outline-offset: -3px; }   /* outside it the list would cut it off */
@@ -133,6 +136,16 @@
 .home-clubs .mg-small-name { font-family: var(--font-body); font-size: 0.9rem; line-height: 1.25; }   /* normal text (UV), as the cards' under New */
 .home-clubs .mg-small-words { flex: none; width: 100%; }
 .home-clubs .mg-small-pic { width: 100%; height: clamp(1.125rem, 50cqh - 5.25rem, 3rem); }   /* as tall as lets two rows fit the half without scrolling (UV, 13 Dec); a wide logo may use the card's width */
+/* Closer words where there are three to a row, and in a short half (a phone on its side), so the
+   two rows fit; the pictures keep their size (UV, 13 Dec) */
+@container (max-width: 30rem) {
+	.tdc-card .home-clubs.is-three button.mg-small { gap: 0; padding: var(--space-1) 0.125rem; }
+	.home-clubs.is-three .mg-small .mg-small-name { font-size: 0.8rem; line-height: 1.15; }
+}
+@container (max-height: 13rem) {
+	.tdc-card .home-clubs button.mg-small { gap: 0; padding: var(--space-1) 0.125rem; }
+	.home-clubs button.mg-small .mg-small-name { font-size: 0.8rem; line-height: 1.15; }
+}
 /* Whom you follow in the second (UV, 12 Dec; home.js, newsCard): a card each as the clubs',
    outlined, not filled, and one line (UV): the news, cut short where there is no room, and whose
    it is in a footer down its right side, joined to it and filled as a

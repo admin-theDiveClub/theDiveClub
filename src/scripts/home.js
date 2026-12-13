@@ -128,8 +128,10 @@
 	// club. The cards will be Venue pic | Name"), the picture over the name since 13 Dec (UV): the
 	// small banner of the Affiliate Clubs page, its picture and name alone, filled (UV): green, or yellow
 	// where you have a tie (UV, 13 Dec; tdc_my_clubs): filled for its owner and while a match of yours is played
-	// there, outlined where you play. Asked for as the table starts to grow, so they are there with the rest
-	const TIE = { owner: 'You own this club', playing: 'You are playing here now', plays: 'You play here' };
+	// there, outlined where you play. Yours come first, in TIE's order, the rest on a row of their own under them
+	// (UV, 13 Dec: "my clubs should be shown in a row above the other clubs", "playing should be before associates"), both centred. Asked for as the table starts to grow, so they are there with the rest
+	const TIE = { playing: 'You are playing here now', owner: 'You own this club', plays: 'You play here' };
+	const nth = (v) => (v.tie ? Object.keys(TIE).indexOf(v.tie) : 3);   // by name within each, as they are read
 	let clubs = null;
 	const read = (fn) => supabaseClient.rpc(fn).then(({ data, error }) => { if (error) throw error; return data || []; });
 	// Your ties not read: said, and the clubs still shown, all green
@@ -138,14 +140,23 @@
 		try { return await read('tdc_my_clubs'); } catch (e) { TDC.showSupabaseError(AREA, e, statusEl); return []; }
 	};
 	const askClubs = () => {
-		clubs = Promise.all([read('tdc_venues'), readTies()]).then(([all, ties]) => all.map((v) => Object.assign({ tie: (ties.find((t) => t.venue_id === v.id) || {}).tie }, v)));
+		clubs = Promise.all([read('tdc_venues'), readTies()]).then(([all, ties]) => all.map((v) => Object.assign({ tie: (ties.find((t) => t.venue_id === v.id) || {}).tie }, v)).sort((a, b) => nth(a) - nth(b)));
 		clubs.catch(() => {});   // a failure is told by drawClubs
 	};
 	async function drawClubs() {
 		const box = cards.querySelector('.home-clubs');
 		try {
 			const all = await TDC.busy(box, clubs, statusEl);
-			box.replaceChildren(...all.map((v) => TDCParts.smallBanner({ onTap: () => TDCVenue.pop(v), pic: TDC.venueMark(v), name: v.name, cls: v.tie && 'is-' + v.tie, said: TIE[v.tie] })));
+			const banner = (v) => TDCParts.smallBanner({ onTap: () => TDCVenue.pop(v), pic: TDC.venueMark(v), name: v.name, cls: v.tie && 'is-' + v.tie, said: TIE[v.tie] });
+			const groups = [all.filter((v) => v.tie), all.filter((v) => !v.tie)].filter((group) => group.length);
+			// Upright, two to a row, or three where that saves a row (one lying down has four)
+			const most = Math.max(0, ...groups.map((group) => group.length));
+			box.classList.toggle('is-three', most === 3 || most > 4);
+			box.replaceChildren(...groups.map((group) => {
+				const row = el('div', 'home-club-row');
+				row.append(...group.map(banner));
+				return row;
+			}));
 		} catch (e) { TDC.showSupabaseError(AREA, e, statusEl); }
 	}
 	// Whom you follow in the lower half (UV, 12 Dec), a card each: their latest news, and
