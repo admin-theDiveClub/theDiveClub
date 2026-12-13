@@ -10,6 +10,7 @@
 4. **Everything merges at once, then the differences are handled.** There are no saved versions (UV, 13 Dec, changing his first outline: "versions are not really useful for scorecards. We should just mark AI filled information and allow them to merge all at once before handling discrepancies").
 5. **Every value the AI filled in is marked with a badge.** A pop-up manages the discrepancies on a result or value, with rules such as the user's own input coming first. "A whole lot of settings to come here."
 6. **An event's picture shows its draw as it came out of the site**, as the AI's starting point. Where the draw or the players do not match, the AI may ask the user which is right, or the user chooses to **go with the AI's version completely**.
+7. **Nice to have: the way out.** Before an event starts, its picture or prompt can also help somebody set it up in other software, Challonge for example. It follows the open-source philosophy: nobody is locked in.
 
 Opening a link saves nothing. A card can be exported without ever being kept.
 
@@ -64,6 +65,8 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 | **Who may merge** | Whoever may enter that result today: the people running an event for all of it, a player for their own matches. Anybody else can open and export the card |
 | **Telling players** | One import is not 120 pushes: matches long over tell nobody "Your match is ready" |
 
+**The way out (§1.7).** Two parts, the first needing no AI: **Copy the players**, one name a line in draw order, to paste into the other software (clubs already paste a WhatsApp list into Challonge, DECISIONS 27 Nov); and the same picture with another headline ("Please help me set this event up in Challonge"), from which an AI gives the steps and settings. The AI explains; the person does it. An event set up elsewhere from our list comes back with our own spellings, so its results match at once.
+
 ## 5. Known hard parts
 
 - **How much an AI can read at once.** A 64-player double elimination is about 126 matches, on our picture and on Challonge's. That is far beyond what was tested, and chat apps shrink large pictures. It may need a picture per part of the draw and links that add to each other.
@@ -81,6 +84,7 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 | 4 | An event's picture and import, for whoever runs it: merge all at once, the badge, the differences after. The 34K comp | Yes |
 | 5 | The discrepancy pop-up's settings | Yes |
 | 6 | Team sheets, leagues, clubs and players | Likely |
+| Any time after 3 | The way out: Copy the players, then the picture's other headline (nice to have) | No |
 
 ## 7. Questions for UV
 
