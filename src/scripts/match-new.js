@@ -4,20 +4,20 @@
 //
 // Nothing is kept in the database until Start: the two sides, the rules and
 // the time are held in the browser, drawn as the match page's parts are.
-//   The two places   you at home, an empty place away. A tap on a side opens
+//   The two places   you at home (a cross takes you out: you referee it), an
+//                    empty place away. A tap on a side opens
 //                    its card: its players as ordered rows (the six dots, the
 //                    number, the player, a cross) and, while a seat is empty,
-//                    the add box (a search over tdc_search_opponents). People
+//                    the add box (a search over tdc_search_referees, you too). People
 //                    are kept at once, as on every card.
-//   The four tiles   Win condition, Discipline, Team size (1 vs 1 or 2 vs 2)
-//                    and Officials (the referee, Scores and approval), each
+//   The four tiles   Win condition, Discipline, the type (singles, doubles or
+//                    scotch doubles; UV, 13 Dec) and Officials (the referee, Scores and approval), each
 //                    opening the competition's own card (parts/rule-cards.js)
 //                    on the rules held here; kept on Save.
 //   When             the date card; blank means playing now.
 //   Start            on the yellow pill at the foot of the screen.
 //
-// Start is what the form's Start Match was, call for call: tdc_create_match
-// (or tdc_create_team_match for 2 vs 2), then the time and the referee as
+// Start is what the form's Start Match was: the match (tdc_start_match), then the time and the referee as
 // second calls (a failure leaves a match that exists and can be put right on
 // its page, so it is said and not treated as a failure to create), then the
 // opponents are told (notify-card), then the match opens.
@@ -60,7 +60,8 @@ const TDCNewMatch = (() => {
 	// ─── What is held until Start ───
 	let rules = Object.assign({}, D.DEFAULT_RULES);
 	let size = 1;                          // players a side: 1 or 2 (the database takes up to four)
-	const SIZES = [1, 2];
+	let type = 'singles';                  // with it: singles, doubles or scotch_doubles
+	const A_SIDE = { singles: 1, doubles: 2, scotch_doubles: 2 };
 	const seats = { home: [], away: [] };  // each side's players in seat order; you first at home
 	let referee = null;
 	let when = { date: '', time: '' };     // in the viewer's own zone
@@ -69,7 +70,8 @@ const TDCNewMatch = (() => {
 
 	const full = (side) => seats[side].length >= size;
 	const ready = () => full('home') && full('away');
-	const sideTitle = (side) => (size === 1 ? (side === 'home' ? 'You' : 'Your opponent') : (side === 'home' ? 'Your side' : 'Opponents'));
+	const yours = () => (me ? ['home', 'away'].find((s) => seats[s].some((p) => p.id === me.id)) : 'home');   // undefined once you are out
+	const sideTitle = (side) => (!yours() ? (side === 'home' ? 'Home' : 'Away') : size === 1 ? (side === yours() ? 'You' : 'Your opponent') : (side === yours() ? 'Your side' : 'Opponents'));
 	const seated = () => new Set([...seats.home, ...seats.away].map((p) => p.id));
 	const cardLine = () => TDCCard.els.status;
 
@@ -98,26 +100,22 @@ const TDCNewMatch = (() => {
 	// ─── The two places ───
 	// A side: its players, each a picture and name, or an empty place (a ring
 	// with a plus) for each seat still to fill. A tap opens the side's card.
-	// Your own side with one seat has nothing to change, so it is not pressed.
 	function drawPlaces() {
 		els.places.replaceChildren(...['home', 'away'].map((side) => {
-			const fixed = side === 'home' && size === 1;
-			const b = node(fixed ? 'div' : 'button', 'nm-place' + (full(side) ? ' is-full' : ''));
+			const b = node('button', 'nm-place' + (full(side) ? ' is-full' : ''));
 			b.dataset.side = side;
-			if (!fixed) {
-				b.type = 'button';
-				b.dataset.noDots = '';
-				b.addEventListener('click', () => sideCard(side));
-			}
+			b.type = 'button';
+			b.dataset.noDots = '';
+			b.addEventListener('click', () => sideCard(side));
 			b.append(node('span', 'nm-place-head', sideTitle(side)));
 			for (let i = 0; i < size; i++) {
 				const p = seats[side][i];
 				const seat = node('span', 'nm-seat' + (p ? '' : ' is-empty'));
 				if (p) seat.append(TDCParts.face(p.avatar_path, p.display_name), node('span', 'nm-seat-name', p.display_name));
-				else seat.append(node('span', 'nm-seat-plus', '+'), node('span', 'nm-seat-name', size === 1 ? 'Add who you are playing' : 'Add a player'));
+				else seat.append(node('span', 'nm-seat-plus', '+'), node('span', 'nm-seat-name', size === 1 && yours() ? 'Add who you are playing' : 'Add a player'));
 				b.append(seat);
 			}
-			if (!fixed) b.setAttribute('aria-label', sideTitle(side) + ': ' + (seats[side].map((p) => p.display_name).join(' and ') || 'nobody yet') + (full(side) ? '' : '. Add a player'));
+			b.setAttribute('aria-label', sideTitle(side) + ': ' + (seats[side].map((p) => p.display_name).join(' and ') || 'nobody yet') + (full(side) ? '' : '. Add a player'));
 			return b;
 		}));
 	}
@@ -133,7 +131,7 @@ const TDCNewMatch = (() => {
 		const members = node('div', 'mg-team-members');
 		const box = node('div', 'mg-add-box');
 		const field = node('div', 'field mg-add');
-		const label = node('label', null, size === 1 ? 'Add who you are playing' : 'Add a player');
+		const label = node('label', null, size === 1 && yours() ? 'Add who you are playing' : 'Add a player');
 		label.htmlFor = 'nm-search';
 		const search = node('input');
 		search.type = 'search';
@@ -171,12 +169,11 @@ const TDCNewMatch = (() => {
 					row.append(handle, node('span', 'mg-member-number', String(i + 1)));
 				}
 				row.append(person(p));
-				// You are in the match you start: no cross on your own row
-				if (!(me && p.id === me.id)) {
+				{
 					const cross = node('button', 'mg-remove');
 					cross.type = 'button';
 					cross.dataset.noDots = '';
-					cross.setAttribute('aria-label', 'Take ' + p.display_name + ' out');
+					cross.setAttribute('aria-label', 'Take ' + (me && p.id === me.id ? 'yourself' : p.display_name) + ' out');
 					cross.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 					cross.addEventListener('click', () => {
 						seats[side] = seats[side].filter((x) => x.id !== p.id);
@@ -199,7 +196,7 @@ const TDCNewMatch = (() => {
 			const mine = ++run;
 			const typed = term.trim();
 			if (typed.length < 2) { results.replaceChildren(); return; }
-			const { data, error } = await supabaseClient.rpc('tdc_search_opponents', { p_query: typed, p_limit: 20 });
+			const { data, error } = await supabaseClient.rpc('tdc_search_referees', { p_query: typed, p_limit: 20 })   // you too, once you are out;
 			if (mine !== run) return;   // a later keystroke has overtaken this one
 			if (error) { TDC.showSupabaseError(AREA, error, cardLine()); return; }
 			const taken = seated();
@@ -249,9 +246,9 @@ const TDCNewMatch = (() => {
 			{ key: 'win', picture: TDCFields.winPicture(st), words: win,
 				said: 'Win condition: ' + win + (TDCFields.NUMBERLESS[st.win_type] || !st.target ? '' : ', ' + st.target + ' frames'), open: () => ruleCard('win') },
 			{ key: 'discipline', picture: TDCFields.rack(st.discipline), words: disc, said: 'Discipline: ' + disc, open: () => ruleCard('discipline') },
-			{ key: 'team', picture: TDCFields.sizePicture(size), words: size + ' vs ' + size, said: 'Team size: ' + size + ' vs ' + size, open: sizeCard },
+			{ key: 'team', picture: TDCFields.typePicture(type), words: TDCFields.TYPE[type], said: 'Type of match: ' + TDCFields.TYPE[type], open: typeCard },
 			{ key: 'officials', picture: '<span class="mg-rule-pair">' + TDCParts.ring('user') + '</span>', words: 'Officials',
-				said: 'Officials: ' + (referee ? referee.display_name + ' referees' : 'no referee'), open: officialsCard }
+				said: 'Officials: ' + (referee || (!yours() && me) ? (referee || me).display_name + ' referees' : 'no referee'), open: officialsCard }
 		]);
 	}
 
@@ -271,28 +268,16 @@ const TDCNewMatch = (() => {
 		TDCCard.open(title, c.body, () => keep(c.read()));
 	}
 
-	// Team size: 1 vs 1 or 2 vs 2, two choices with their drawings. Kept on
-	// Save: a smaller size lets go of the seats past it (never you).
-	function sizeCard() {
+	// The type: singles, doubles or scotch doubles, each its drawing. Kept on
+	// Save: singles lets go of the seats past the first.
+	function typeCard() {
 		const page = node('div', 'nm-size');
-		const row = node('div', 'mg-sizes');
-		let chosen = size;
-		const buttons = SIZES.map((n) => {
-			const b = node('button', 'mg-size');
-			b.type = 'button';
-			b.dataset.noDots = '';
-			b.innerHTML = TDCFields.sizePicture(n);
-			b.append(node('span', 'mg-size-name', n + ' vs ' + n));
-			b.addEventListener('click', () => { chosen = n; paint(); });
-			return b;
-		});
-		const paint = () => buttons.forEach((b, i) => { const on = SIZES[i] === chosen; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); });
-		paint();
-		row.append(...buttons);
-		page.append(row);
+		let chosen = type;
+		page.append(TDCFields.typeChoice(Object.keys(A_SIDE), type, (t) => { chosen = t; }));
 		TDCCard.area = AREA;
-		TDCCard.open('Team size', page, () => {
-			size = chosen;
+		TDCCard.open('Type of match', page, () => {
+			type = chosen;
+			size = A_SIDE[type];
 			seats.home = seats.home.slice(0, size);
 			seats.away = seats.away.slice(0, size);
 			drawAll();
@@ -377,8 +362,8 @@ const TDCNewMatch = (() => {
 	function drawFoot() {
 		els.start.disabled = !ready();
 		const missingSeats = size - seats.away.length + (size - seats.home.length);
-		TDCParts.message(els.msg, ready() ? 'Ready when you are' : (size === 1 ? 'Add who you are playing' : 'Add ' + missingSeats + ' more ' + (missingSeats === 1 ? 'player' : 'players')),
-			{ hint: ready() ? (demo ? 'A demo: nothing is saved.' : 'Nothing is kept until you press Start.') : 'Tap ' + (size === 1 ? 'the empty place' : 'a side') + ' to search for a player.' });
+		TDCParts.message(els.msg, ready() ? 'Ready when you are' : (size === 1 && yours() ? 'Add who you are playing' : 'Add ' + missingSeats + ' more ' + (missingSeats === 1 ? 'player' : 'players')),
+			{ hint: ready() ? (demo ? 'A demo: nothing is saved.' : yours() ? 'Nothing is kept until you press Start.' : 'You are not playing, so you will referee this match.') : 'Tap ' + (size === 1 ? 'the empty place' : 'a side') + ' to search for a player.' });
 	}
 
 	function drawAll() {
@@ -392,34 +377,20 @@ const TDCNewMatch = (() => {
 	// loading message).
 	els.start.addEventListener('click', () => TDC.busy(els.start, (async () => {
 		if (!ready()) {
-			TDC.status(els.status, size === 1 ? 'Choose who you are playing first.' : 'Fill every seat first.', '');
+			TDC.status(els.status, size === 1 && yours() ? 'Choose who you are playing first.' : 'Fill every seat first.', '');
 			return;
 		}
 		els.start.disabled = true;
 		TDC.status(els.status, '', '');
 		if (demo) {
 			const at = whenAt();
-			TDCNewEvent.openDemo({ home: seats.home, away: seats.away, rules, scheduled_at: at ? at.toISOString() : null, referee });
+			TDCNewEvent.openDemo({ home: seats.home, away: seats.away, type, rules, scheduled_at: at ? at.toISOString() : null, referee: referee || (yours() ? null : me) });
 			return;
 		}
 
-		// Doubles is its own function (20261119124608): a list of players a
-		// side, in seat order, you first at home.
-		const { data, error } = size > 1
-			? await supabaseClient.rpc('tdc_create_team_match', {
-				p_home_players: seats.home.map((p) => p.id),
-				p_away_players: seats.away.map((p) => p.id),
-				p_rules: rules,
-				p_first_break_side: null,
-				p_venue_id: null
-			})
-			: await supabaseClient.rpc('tdc_create_match', {
-				p_opponent_player_id: seats.away[0].id,
-				p_rules: rules,
-				p_first_break_side: null,
-				p_venue_id: null,
-				p_i_am: 'home'
-			});
+		const { data, error } = await supabaseClient.rpc('tdc_start_match', {
+			p_home: seats.home.map((p) => p.id), p_away: seats.away.map((p) => p.id), p_type: type, p_rules: rules
+		});
 		if (error) {
 			els.start.disabled = false;
 			TDC.showSupabaseError(AREA, error, els.status);
@@ -474,6 +445,7 @@ const TDCNewMatch = (() => {
 			if (!me) return;
 			seats.home = [me];
 			if (new URLSearchParams(location.search).get('new') === 'team') {
+				type = 'doubles';
 				size = 2;
 				const given = TDCNewEvent.handed('seats');   // none in a tab the link was opened in: the seats are empty
 				if (given) for (const side of ['home', 'away']) seats[side] = seats[side].concat(given[side]).slice(0, size);

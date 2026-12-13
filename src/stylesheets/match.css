@@ -808,6 +808,9 @@ body:has(#mv-banner:not([hidden])) .banner-wrap > .mv-new-table { height: calc(1
 .mv-new-name, .mv-new-full { max-width: 100%; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
 .mv-new-name { font-family: var(--font-display); font-size: 1.15rem; line-height: 1.32; color: var(--text-primary); text-box: trim-both cap alphabetic; }
 .mv-new-full { font-size: 0.8rem; line-height: 1.25; color: var(--text-muted); }
+/* A doubles side: its players' pictures beside each other, a name a line (13 Dec) */
+.mv-new-faces { display: flex; justify-content: center; gap: var(--space-2); }
+.mv-new-name-line { overflow-x: clip; text-overflow: ellipsis; }
 /* The player's star under the names, as wide as the column (UV, 9 Dec: "using
    the width of the players' names sections as a guide"), no labels; the rating
    in its middle, over the shapes, in the display face */

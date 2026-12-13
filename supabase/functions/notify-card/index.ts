@@ -13,7 +13,9 @@
 //
 // What the caller can do is cause a message they are entitled to cause: they
 // must be in the match, and the only people told are the other side (in
-// doubles, 20261119124608: also their partner, for a new or deleted match).
+// doubles, 20261119124608: also their partner, for a new or deleted match). Or
+// they made the match without playing in it, or referee it (13 Dec,
+// 20261213120000), and then every player in it is told.
 
 import { createClient } from 'npm:@supabase/supabase-js@2.117.1';
 import webpush from 'npm:web-push@3.6.7';
@@ -188,24 +190,28 @@ Deno.serve(async (req) => {
 		let shape = '';
 		let when = '';
 		let noApproval = false;
+		let teams = '';       // a team match made for two teams (20261213130000): their names
+		let runsIt = false;   // made it, or referees it, without playing in it
 
 		if (kind === 'deleted') {
 			const { data: gone } = await admin
 				.from('tbl_deleted_matches')
-				.select('home_player_id, away_player_id, home_players, away_players, summary')
+				.select('home_player_id, away_player_id, home_players, away_players, summary, deleted_by')
 				.eq('match_id', matchId).maybeSingle();
 			if (!gone) return reply(req, 404, { error: 'TDC (Error): no record of that match being deleted.' });
 			homeIds = gone.home_players ?? one(gone.home_player_id);
 			awayIds = gone.away_players ?? one(gone.away_player_id);
 			summary = gone.summary ?? '';
+			runsIt = gone.deleted_by === me.id;
 		} else {
 			const { data: match } = await admin
 				.from('tbl_matches')
-				.select('home_entity_id, away_entity_id, rules, scheduled_at')
+				.select('home_entity_id, away_entity_id, rules, scheduled_at, created_by, referee_player_id')
 				.eq('id', matchId).maybeSingle();
 			if (!match) return reply(req, 404, { error: 'TDC (Error): match not found.' });
+			runsIt = match.created_by === user.id || match.referee_player_id === me.id;
 			const { data: sides, error: sidesError } = await admin
-				.from('tbl_entities').select('id, kind, saved, solo_player_id')
+				.from('tbl_entities').select('id, kind, saved, solo_player_id, name')
 				.in('id', [match.home_entity_id, match.away_entity_id].filter(Boolean));
 			if (sidesError) {
 				console.error(LOG, 'Could not read the sides:', sidesError);
@@ -217,12 +223,14 @@ Deno.serve(async (req) => {
 				console.error(LOG, 'A side of match', matchId, 'is not recorded:', match);
 				return reply(req, 500, { error: 'TDC (Error): this match has a side missing.' });
 			}
-			if (home.kind === 'team' || away.kind === 'team') {
-				// Team matches have no single "other player" to tell. They get
-				// their own notifications when teams are built.
+			if ((home.kind === 'team' && home.saved) || (away.kind === 'team' && away.saved)) {
+				// A league's or a tournament's team match has its own
+				// notifications. One made for the match is told here, its
+				// players as a doubles side's are (13 Dec, 20261213130000).
 				return reply(req, 200, { sent: 0, note: 'team match' });
 			}
-			const made = [home, away].filter((e) => e.kind === 'pair' && !e.saved).map((e) => e.id as string);
+			if (home.kind === 'team') teams = `${home.name} v ${away.name}`;
+			const made = [home, away].filter((e) => e.kind !== 'solo' && !e.saved).map((e) => e.id as string);
 			let seats: { entity_id: string; player_id: string }[] = [];
 			if (made.length) {
 				const { data, error: seatsError } = await admin
@@ -259,12 +267,12 @@ Deno.serve(async (req) => {
 		}
 
 		const mySide = homeIds.includes(me.id) ? 'home' : awayIds.includes(me.id) ? 'away' : null;
-		if (!mySide) {
+		if (!mySide && !runsIt) {
 			return reply(req, 403, { error: 'TDC (Error): you are not in that match.' });
 		}
 		const doubles = homeIds.length > 1 || awayIds.length > 1;
 
-		const otherIds = mySide === 'home' ? awayIds : homeIds;
+		const otherIds = !mySide ? [...homeIds, ...awayIds] : mySide === 'home' ? awayIds : homeIds;
 		if (!otherIds.length) return reply(req, 200, { sent: 0, note: 'no other player' });
 
 		// Everything is addressed to the other side, except an arrangement like
@@ -319,7 +327,11 @@ Deno.serve(async (req) => {
 			case 'opponent_added':
 				title = 'You are in a match';
 				// Doubles: both sides named, since a partner is told too.
-				message = (doubles
+				message = (teams
+					? `${who} put you in a team match: ${teams}.`
+					: !mySide
+					? `${who} put you in a match: ${sideNames(homeIds)} v ${sideNames(awayIds)}.`
+					: doubles
 					? `${who} started a doubles match: ${sideNames(homeIds)} v ${sideNames(awayIds)}.`
 					: `${who} started a match against you.`)
 					+ (shape ? ` ${shape}.` : '')

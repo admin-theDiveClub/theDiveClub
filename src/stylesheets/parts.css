@@ -461,6 +461,11 @@
 .mg-format-preview { display: block; width: 100%; height: 11rem; }
 .mg-format-preview :is(rect, path) { fill: none; stroke: var(--text-muted); stroke-width: 1px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .mg-format-preview rect.is-fill { fill: color-mix(in srgb, var(--text-muted) 35%, transparent); stroke: none; }
+.mg-match-preview { height: auto; max-height: 11rem; }   /* a scorecard is long and low: its own height */
+.mg-types .mg-rule-pair { margin-bottom: var(--space-1); }
+.mg-types .mg-ring { width: 1.75rem; height: 1.75rem; }
+.mg-types .mg-rule-bar { height: 1.5rem; }
+.mg-types .mg-size-name { display: block; }
 /* The win condition (UV, 4 Dec; sandbox-create.js, winCard, winTable): in its
    pop-up card the table (each win condition for the frames as set: Frames,
    Min, Max, Win, Time), a tap on a row choosing it, then the match time for

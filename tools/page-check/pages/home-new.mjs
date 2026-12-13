@@ -1,12 +1,13 @@
 // The home page's four cards under New (UV, 12 Dec; parts/new-event.js), on the local
 // copy: each opens its pop-up, Demo just before Create.
 //   Player 01    New 1 : 1 Match: Create with nobody is refused in words; a player
-//                searched for, taken out, put back; you taken out, which Create does
-//                not do yet, and put back by your own name; with Demo on, the scorecard with
-//                nothing behind it: two frames, the rules changed, nothing in the
+//                searched for, taken out, put back; made scotch doubles and back, the
+//                preview following; you taken out, and put back by your own name; with
+//                Demo on, the scorecard with nothing behind it: two frames, the rules changed, nothing in the
 //                database. New Team Match: one player each side, New Match at 2 vs 2
 //                with them in it. New Tournament: said at once that only an owner may.
-//                Then a 1 : 1 match made for real.
+//                Then a match between two others, made for real: you referee it, change
+//                it to doubles with yourself in, and delete it.
 //   venue-owner  A tournament and a league: Demo on makes nothing, then each is made
 //                by its name alone and opens its page.
 //   signed out   is asked to sign in, not given a pop-up.
@@ -67,10 +68,17 @@ export default {
 				if (sides() !== 'You: Player 01 | Your opponent: Player 02' || $(C + '.mg-add-box').offsetHeight) return 'Player 02 is not in, or the search is still there: ' + sides();
 				out('Player 02'); await sleep(500); if (sides() !== 'You: Player 01 | Your opponent: Add a player' || !$(C + '.mg-add-box').offsetHeight) return 'Player 02 was not taken out: ' + sides();
 				off = await add('Player 02'); if (off) return off;`, { shot: true }),
+			step('made scotch doubles, and back', `
+				const p = () => $(C + '.mg-match-preview').getAttribute('aria-label') + ' ' + $$(C + '.mg-match-preview rect:not(.is-fill)').length + ' ' + $$(C + '.mg-match-preview rect.is-fill').length;
+				if (p() !== 'A preview of the scorecard, singles 12 2') return 'the preview is ' + p();
+				$(C + '[data-type=scotch_doubles]').click(); await sleep(600);
+				if (sides() !== 'Your side: Player 01, Add a player | Opponents: Player 02, Add a player' || p() !== 'A preview of the scorecard, scotch doubles 14 2') return sides() + ' ' + p();
+				save().click(); await sleep(300); if (said() !== 'Fill every place first.') return 'it says ' + said();
+				window.scotch = true;`, { shot: true }),
+			step('singles again', `$(C + '[data-type=singles]').click(); await sleep(600); return sides() === 'You: Player 01 | Your opponent: Player 02' ? null : sides();`),
 			step('you taken out, and somebody else in your place', `
 				out('yourself'); await sleep(500); if (sides() !== 'Home: Add a player | Away: Player 02' || !/you will referee/.test($('.ne-page').textContent)) return 'you were not taken out: ' + sides();
-				const off = await add('Player 03'); if (off) return off; if (sides() !== 'Home: Player 03 | Away: Player 02') return sides();
-				save().click(); await sleep(500); return /isn’t ready yet/.test(said()) && location.pathname === '/' ? null : 'it says ' + said();`, { shot: true }),
+				const off = await add('Player 03'); if (off) return off; return sides() === 'Home: Player 03 | Away: Player 02' ? null : sides();`, { shot: true }),
 			step('and back in, by your own name', `
 				out('Player 03'); await sleep(500); const off = await add('Player 01'); if (off) return off;
 				demo(true); await sleep(400); return sides() === 'You: Player 01 | Your opponent: Player 02' ? null : sides();`),
@@ -108,8 +116,21 @@ export default {
 			step('New Tournament, for somebody who owns no venue', `
 				const off = await pop('tournaments', 'New Tournament'); if (off) return off;
 				return await until(() => said() === 'Only a venue’s owner can create a tournament for now.') ? null : 'it says ' + said();`, { shot: true }),
-			step('a real match', `$(C + '.cc-icon[aria-label=Close]').click(); await sleep(600); const off = await pop('singles', 'New 1 : 1 Match') || await add('Player 02'); if (off) return off; save().click(); await sleep(8000);`, { leaves: true, wait: 2000 }),
-			step('its scorecard opens, saved', `return /^\\?m=/.test(location.search) && !$('#mv-banner').offsetHeight ? null : location.href;`, { shot: true })
+			step('a real match, without you', `$(C + '.cc-icon[aria-label=Close]').click(); await sleep(600); let off = await pop('singles', 'New 1 : 1 Match') || await add('Player 02'); if (off) return off; out('yourself'); await sleep(500); off = await add('Player 03'); if (off) return off; save().click(); await sleep(8000);`, { leaves: true, wait: 2000 }),
+			step('its scorecard opens, saved, and you may do everything', `if (!/^\\?m=/.test(location.search) || $('#mv-banner').offsetHeight) return location.href;
+				const id = new URLSearchParams(location.search).get('m'); for (const f of ['edit', 'change', 'delete']) { const { data } = await supabaseClient.rpc('tdc_may_' + f + '_match', { p_match_id: id }); if (data !== true) return 'you may not ' + f + ' it'; }
+				const { data: m } = await supabaseClient.from('tbl_matches').select('referee_player_id').eq('id', id).single(); return m.referee_player_id ? null : 'you do not referee it';`, { shot: true }),
+			step('made doubles on the scorecard, with you in', `
+				$('#mv-new-more button').click(); await sleep(700); $(C + '.mg-rule[data-rule=team]').click(); await sleep(700);
+				$(C + '[data-type=doubles]').click(); await sleep(600); let off = await add('Player 01'); if (off) return off; off = await add('Player 04'); if (off) return off;
+				if (!/^(Home|Your side|Opponents)/.test(sides())) return sides(); window.shown = sides(); return null;`, { shot: true }),
+			step('and kept', `save().click(); if (!(await until(() => said() === 'Saved.'))) return 'it says ' + said(); await sleep(400);
+				const t = $(C + '.mg-rule[data-rule=team]').textContent; if (t !== 'Doubles') return 'the tile says ' + t;
+				const id = new URLSearchParams(location.search).get('m'); const { data } = await supabaseClient.from('tbl_matches').select('side_size, play, referee_player_id').eq('id', id).single();
+				return data.side_size === 2 && data.play === 'together' && !data.referee_player_id ? null : JSON.stringify(data);`, { shot: true }),
+			step('a frame, and who plays stays', `$(C + '.cc-icon[aria-label=Close]').click(); await sleep(600); const r = await (${give('home')}); if (r) return r; await sleep(1500); $('#mv-new-more button').click(); await sleep(700);
+				const off = $(C + '.mg-rule[data-rule=team]').getAttribute('aria-disabled') === 'true' ? null : 'who plays can still be changed';
+				await supabaseClient.rpc('tdc_delete_match', { p_match_id: new URLSearchParams(location.search).get('m') }); return off;`)
 		];
 	}
 };

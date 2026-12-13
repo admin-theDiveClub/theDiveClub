@@ -1754,8 +1754,8 @@
 	}
 	// A side's picture over its squares: the first player's, else their initials
 	// (parts/common.js, face, from the URL this page keeps)
-	function newStageFace(side) {
-		const p = MATCH[side].players.length ? player(MATCH[side].players[0]) : null;
+	function newStageFace(side, seat = 0) {
+		const p = MATCH[side].players.length ? player(MATCH[side].players[seat]) : null;
 		const face = document.createElement('span');
 		face.className = 'mg-face';
 		if (p && p.avatar_url) {
@@ -1763,7 +1763,7 @@
 			img.src = p.avatar_url;
 			img.alt = '';
 			face.append(img);
-		} else face.textContent = (MATCH[side].name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+		} else face.textContent = ((p && p.display_name) || MATCH[side].name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 		const box = document.createElement('span');
 		box.className = 'mg-sq-face';
 		box.append(face);
@@ -1870,9 +1870,11 @@
 		// its pair's names, as the old stage
 		const whoOf = (side, k) => {
 			const w = div('mv-new-player');
-			const face = newStageFace(side), name = div('mv-new-name', names[k]);
+			// A doubles side: a picture each, side by side, and a name a line
+			const ids = MATCH[side].players, shared = ids.length > 1;
+			const face = shared ? div('mv-new-faces') : newStageFace(side), name = div('mv-new-name', shared ? undefined : names[k]);
+			if (shared) for (const [i, id] of ids.entries()) { face.append(newStageFace(side, i)); name.append(div('mv-new-name-line', (player(id) || {}).display_name || 'TDC (No name)')); }
 			w.append(face, name);
-			const ids = MATCH[side].players;
 			const p = ids.length === 1 ? player(ids[0]) : null;
 			// The full name's row always there, empty where it says nothing more,
 			// so both sides keep the same rows (match.css, .mv-new-who)
@@ -3030,7 +3032,9 @@
 	// once, and Scores and approval on a screen of its own with its Save.
 	const cardLine = () => TDCCard.els.status;
 	const mayChangeNow = () => canChange && !settled();
-	const sideSize = () => MATCH.home.players.length;
+	// Who plays, and the type, change until the first frame, on a social match
+	// (tdc_set_match_sides)
+	const maySetSides = () => mayChangeNow() && !MATCH.frames.length && !MATCH.inCompetition && MATCH.context.kind === 'social';
 	let moreWatched = false;
 	function showMore() {
 		overlayMode = 'more';
@@ -3089,14 +3093,12 @@
 		const st = TDCRuleCards.settingsOf(MATCH.rules);
 		const open = (go) => (mayChangeNow() ? go : null);
 		const disc = DISCIPLINE[st.discipline] || 'TDC (Error)';
-		const n = sideSize();
 		const win = TDCFields.winWords(st);
 		TDCFields.tiles(box, [
 			{ key: 'win', picture: TDCFields.winPicture(st), words: win,
 				said: 'Win condition: ' + win + (TDCFields.NUMBERLESS[st.win_type] || !st.target ? '' : ', ' + st.target + ' frames'), open: open(() => ruleScreen('win')) },
 			{ key: 'discipline', picture: TDCFields.rack(st.discipline), words: disc, said: 'Discipline: ' + disc, open: open(() => ruleScreen('discipline')) },
-			// The sides are fixed once a match is made (matches.md, "Doubles")
-			{ key: 'team', picture: TDCFields.sizePicture(n), words: n + ' vs ' + n, said: 'Team size: ' + n + ' vs ' + n, open: null },
+			{ key: 'team', picture: TDCFields.typePicture(MATCH.type), words: TDCFields.TYPE[MATCH.type], said: 'Type of match: ' + TDCFields.TYPE[MATCH.type], open: maySetSides() ? sidesScreen : null },
 			{ key: 'officials', picture: '<span class="mg-rule-pair">' + TDCParts.ring('user') + '</span>', words: 'Officials',
 				said: 'Officials: ' + refereeWords() + '. ' + approvalWords(), open: open(officialsScreen) }
 		]);
@@ -3230,6 +3232,43 @@
 		TDCCard.turn(title, c.body, 1);
 	}
 
+	// The type and who plays (UV, 13 Dec: "1:1 matches can be made into a doubles
+	// match"): the New 1 : 1 Match pop-up's own parts (TDCNewEvent.whoPlays), kept on
+	// Save while no frame is in
+	function sidesScreen() {
+		const person = (id) => { const p = player(id); return { id, display_name: p.display_name, full_name: p.full_name, surname: p.surname, avatar_path: p.avatar_path }; };
+		const mine = myPlayerId && PLAYERS[myPlayerId] ? person(myPlayerId) : myPlayerId ? { id: myPlayerId } : null;
+		const who = TDCNewEvent.whoPlays({ type: MATCH.type, home: MATCH.home.players.map(person), away: MATCH.away.players.map(person), mine,
+			maker: demo || MATCH.createdBy === myUserId, target: Math.min(MATCH.rules.win_condition_target || 5, 9) });
+		const page = div('ne-page');
+		page.append(...who.parts);
+		page.tdcBack = backToMore;
+		page.tdcSave = () => {
+			const given = who.read();
+			return given ? keptThenBack(keepSides(given, who.both)) : false;
+		};
+		TDCCard.turn('Who plays', page, 1);
+	}
+	async function keepSides(given, both) {
+		if (demo) {
+			for (const p of both.all()) PLAYERS[p.id] = demoPlayer(p);
+			MATCH.type = given.p_type;
+			for (const side of ['home', 'away']) MATCH[side] = { name: names(both.seats[side].map((p) => p.id)), crest_url: null, players: both.seats[side].map((p) => p.id) };
+			if (both.all().some((p) => p.id === MATCH.referee)) MATCH.referee = null;
+			draft = newDraft();
+			renderAll();
+			return 'Changed.';
+		}
+		if (isOffline()) { TDC.status(cardLine(), 'Changing who plays needs a connection.', ''); return false; }
+		const { error } = await inTurn('', () => supabaseClient.rpc('tdc_set_match_sides', Object.assign({ p_match_id: liveMatchId }, given)));
+		if (error === NOT_SENT) TDC.status(cardLine(), 'Not saved: someone else has scored this match.', '');
+		else if (error) TDC.showSupabaseError(AREA, error, cardLine());
+		await savingFinished(error === NOT_SENT ? error : null, '');
+		if (error) return false;
+		TDC.flushPushes();
+		return 'Saved.';
+	}
+
 	// Officials: the match's own referee (tdc_set_match_referee; a person, so
 	// kept at once), then Scores and approval, the approval tree on a screen of
 	// its own with its Save (in-place-editing.md §1.5)
@@ -3347,7 +3386,7 @@
 		row('Score', `${scoreOf('home')} – ${scoreOf('away')}` + (matchOver() || (MATCH.entered && MATCH.complete) ? ' · complete' : ' · in progress'));
 		row('Discipline', DISCIPLINE[r.discipline] || 'TDC (Error)');
 		row('Win condition', TDCFields.NUMBERLESS[st.win_type] ? WIN_CONDITION[st.win_type] || 'TDC (Error)' : (WIN_CONDITION[st.win_type] || 'TDC (Error)') + ' ' + st.target);
-		row('Team size', sideSize() + ' vs ' + sideSize());
+		row('Type', TDCFields.TYPE[MATCH.type]);
 		row('Frames played', String(MATCH.frames.length));
 		if (r.track_breaks) {
 			row('Who breaks', BREAK_DETERMINATION[r.break_determination] || 'TDC (Error)');
@@ -3995,7 +4034,7 @@
 			players: Object.fromEntries([...d.home, ...d.away, ...(d.referee ? [d.referee] : [])].map((p) => [p.id, demoPlayer(p)])),
 			match: {
 				id: null, context: SOCIAL, inCompetition: false, sanctioned: false, venues: [], tables: ['Table not set'],
-				scheduled_at: d.scheduled_at || null, referee: d.referee ? d.referee.id : null, first_break_side: null,
+				scheduled_at: d.scheduled_at || null, referee: d.referee ? d.referee.id : null, first_break_side: null, type: d.type || 'singles', maker: true,
 				home: side(d.home), away: side(d.away), rules: d.rules, entered: null, complete: false, break_in_play: null, frames: []
 			}
 		};
@@ -4006,7 +4045,7 @@
 			.from('tbl_matches')
 			.select('id, scheduled_at, first_break_side, sanctioned, rules, status, card_version,'
 				+ ' home_side_kind, home_player_id, away_side_kind, away_player_id, referee_player_id,'
-				+ ' break_in_play, break_in_play_frame_no, break_in_play_card_version, competition_id')
+				+ ' break_in_play, break_in_play_frame_no, break_in_play_card_version, competition_id, play, scotch, created_by')
 			.eq('id', id)
 			.maybeSingle();
 
@@ -4139,6 +4178,9 @@
 				// The match's own referee (20261024162559), a player id; the
 				// name is in players like everybody else's.
 				referee: m.referee_player_id,
+				// Its type (UV, 13 Dec), and who made it: they referee it if taken out
+				type: homeIds.length < 2 ? 'singles' : m.scotch ? 'scotch_doubles' : 'doubles',
+				createdBy: m.created_by,
 				first_break_side: m.first_break_side,
 				// Doubles (20261119124608): "Alice & Bob", both seats in order.
 				home: { name: homeIds.map(nameOf).join(' & '), crest_url: null, players: homeIds },
@@ -4167,6 +4209,7 @@
 
 	let cardState = null;
 	let myPlayerId = null;
+	let myUserId = null;
 	let disputing = false;      // the reason box is open
 	let confirmingDelete = false;
 
@@ -6048,6 +6091,7 @@
 
 		const myPlayer = await TDC.getMyPlayer(AREA, session.user.id, null);
 		myPlayerId = myPlayer ? myPlayer.id : null;
+		myUserId = session.user.id;
 		await loadCardState();
 
 		window.addEventListener('tdc:offline', renderOfflineNotice);

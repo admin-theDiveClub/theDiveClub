@@ -1,6 +1,6 @@
 // A doubles match played through on the match page (docs/design/new-ui.md §6,
 // P6), on the local copy, each run a match of its own:
-//   Player 01   New Match (/match/?new=1): Team size to 2 vs 2, Player 03 as
+//   Player 01   New Match (/match/?new=1): the type to Doubles, Player 03 as
 //               partner, Players 02 and 04 opposite, the opponents' seats
 //               swapped on their ordered rows, Start; five frames; the card.
 //   Player 02   (an opponent) opens it and agrees the card.
@@ -9,7 +9,7 @@
 // The match Player 01 makes is handed on to the runs after (check.mjs, keep);
 // run for one visitor alone, they open the seed's doubles match instead, which
 // has not been played.
-import { give, finished } from './match-singles.mjs';
+import { give } from './match-singles.mjs';
 
 const closeCard = { name: 'close the card', eval: 'document.querySelector("dialog.mg-card .cc-icon[aria-label=Close]").click()', wait: 500 };
 const search = (name) => [
@@ -28,19 +28,19 @@ export default {
 		if (visitor !== 'player') {
 			if (!kept.doubles) return [{ name: 'the doubles stage', wait: 900, shot: true }];
 			return visitor === 'player2' ? [
-				{ name: 'the card to answer', expect: '#result-view:not([hidden]) #final-squares .mg-sq-meter', wait: 1000, shot: 'full' },
+				{ name: 'the finished match, settled', eval: '/Final/.test(document.querySelector(".mv-new-final-label")?.textContent || "") && document.querySelectorAll(".mv-new-who .mv-new-name-line").length === 4 ? null : "not the finished doubles match"', wait: 1000, shot: true },
 				{ name: 'agree the card', eval: `(() => { const b = document.querySelector('#result-view [data-act=agreecard]'); if (b) b.click(); return null; })()`, wait: 1800 },
 				{ name: 'the card agreed', eval: `document.querySelector('#result-view [data-act=agreecard]') ? 'Looks right is still offered' : null`, shot: 'full' }
 			] : [
-				{ name: 'the finished doubles match', expect: '#result-view:not([hidden]) #final-squares .mg-sq-meter', wait: 1000, shot: 'full' },
-				{ name: 'open Details', click: '#rv-details button', wait: 600 },
-				{ name: 'Details says two a side', eval: `(() => { const t = document.querySelector('dialog.mg-card[open] .mg-facts').textContent; return /Team size\\s*2 vs 2/.test(t) ? null : 'Details says ' + t; })()`, shot: true },
+				{ name: 'the finished doubles match', eval: '/Final/.test(document.querySelector(".mv-new-final-label")?.textContent || "") && document.querySelectorAll(".mv-new-who .mv-new-name-line").length === 4 ? null : "not the finished doubles match"', wait: 1000, shot: true },
+				{ name: 'open Details', click: '#mv-new-more button', wait: 600 },
+				{ name: 'Details says doubles', eval: `(() => { const t = document.querySelector('dialog.mg-card[open] .mg-facts').textContent; return /Type\\s*Doubles/.test(t) ? null : 'Details says ' + t; })()`, shot: true },
 				closeCard
 			];
 		}
 		return [
-			{ name: 'open Team size', click: '#nm-rules .mg-rule[data-rule=team]', wait: 600 },
-			{ name: 'choose 2 vs 2', eval: `(() => { const b = document.querySelectorAll('dialog.mg-card[open] .mg-sizes .mg-size')[1]; if (!b) return 'no second size'; b.click(); return null; })()`, wait: 300, shot: true },
+			{ name: 'open the type', click: '#nm-rules .mg-rule[data-rule=team]', wait: 600 },
+			{ name: 'choose Doubles', eval: `(() => { const b = document.querySelector('dialog.mg-card[open] .mg-size[data-type=doubles]'); if (!b) return 'no Doubles'; b.click(); return null; })()`, wait: 300, shot: true },
 			{ name: 'Save', eval: 'document.querySelector("dialog.mg-card[open] .mg-card-save").click()', wait: 700 },
 			{ name: 'two seats a side', eval: `(() => { const n = document.querySelectorAll('#nm-places .nm-seat').length; return n === 4 && document.getElementById('nm-start').disabled ? null : n + ' seats, or Start can be pressed'; })()`, shot: true },
 			{ name: 'tap your side', click: '#nm-places .nm-place[data-side=home]', wait: 600 },
@@ -58,11 +58,10 @@ export default {
 			closeCard,
 			{ name: 'Start', eval: 'document.getElementById("nm-start").click()', leaves: true },
 			{ name: 'the match opens', keep: 'doubles', from: 'new URLSearchParams(location.search).get("m")', wait: 1500 },
-			{ name: 'the doubles stage', eval: '!document.getElementById("match-page").hidden && !document.getElementById("mv-score-home").closest("[hidden]") ? null : "not on the stage"', shot: true },
+			{ name: 'the doubles stage', eval: '(() => { const n = [...document.querySelectorAll(".mv-new-who .mv-new-name-line")]; return n.length === 4 && n.every((x) => x.scrollWidth <= x.clientWidth + 1) ? null : n.length + " names on the stage, or one is cut"; })()', shot: true },
 			...[1, 2, 3, 4, 5].map((n) => ({ name: 'frame ' + n + ' to the home pair', eval: give('home'), wait: 1300 })),
-			{ name: 'the card asked for', expect: '#overlay:not([hidden]) [data-act=finishmatch]', shot: true },
-			{ name: 'send the card', click: '#overlay [data-act=finishmatch]', wait: 2200 },
-			...finished.slice(0, 2)
+			{ name: 'send the card', eval: '(() => { const b = [...document.querySelectorAll("#mv-new button")].find((x) => /^Submit/.test(x.textContent) && x.getClientRects().length); if (!b) return "no Submit on the table"; b.click(); return null; })()', wait: 2200, shot: true },
+			{ name: 'the finished match', eval: '/Final/.test(document.querySelector(".mv-new-final-label")?.textContent || "") && document.querySelectorAll(".mv-new-who .mv-new-name-line").length === 4 ? null : "not the finished doubles match"', wait: 1000, shot: true }
 		];
 	}
 };

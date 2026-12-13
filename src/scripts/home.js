@@ -88,15 +88,11 @@
 	// Each sport's cards, by its icon's key: { key (TDCNewEvent's), words, picture }, a
 	// <br> where the words break in a narrow card (home.css). The bracket and the
 	// shield are what tournaments and leagues wear on the Matches page
-	const versus = (who) => '<span class="mg-rule-pair">' + who + '<span class="mg-rule-bar"></span>' + who + '</span>';
-	const TEAM = '<svg class="mg-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +   // the site's person, one behind each shoulder
-		TDCRing.ICONS.user.strokes.concat('M24 37A7 7 0 1 1 24 51A7 7 0 1 1 24 37M76 37A7 7 0 1 1 76 51A7 7 0 1 1 76 37', 'M8 70C8 61 14 57 24 57M92 70C92 61 86 57 76 57')
-			.map((d) => '<path d="' + d + '"/>').join('') + '</svg>';
 	const WHISTLE = '<svg class="mg-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M40 40L74 40L74 51L55 51A16 16 0 1 1 40 40"/><path d="M40 51A5 5 0 1 1 40 61A5 5 0 1 1 40 51"/><path d="M50 33L50 27M60 33L63 28M40 33L37 28"/></svg>';
 	const CARDS = {
 		cue_sports: [
-			{ key: 'singles', words: 'New 1 : 1 <br>Match', picture: versus(TDCParts.ring('user')) },
-			{ key: 'teams', words: 'New Team <br>Match', picture: versus(TEAM) },
+			{ key: 'singles', words: 'New 1 : 1 <br>Match', picture: TDCFields.typePicture('singles') },
+			{ key: 'teams', words: 'New Team <br>Match', picture: TDCFields.typePicture('team') },
 			{ key: 'tournaments', words: 'Run a <br>Tournament', picture: TDCParts.ring('bracket') },
 			{ key: 'leagues', words: 'Run a <br>League', picture: TDCParts.ring('shield') }
 		]

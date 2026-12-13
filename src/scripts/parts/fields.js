@@ -11,6 +11,10 @@
 //       someone who cannot change it (the tile shown, not pressed)
 //   TDCFields.rack(discipline), formatDrawing(format), sizePicture(n),
 //   winPicture(rule), winWords(rule)   rule = { win_type, target, minutes }
+//   TDCFields.TYPE, typePicture(type), typeChoice(types, value, onChange)
+//       a match's type: singles, doubles, scotch_doubles, team
+//   TDCFields.matchDrawing({ type, size, target, state, seats })   a scorecard
+//       drawn small, as formatDrawing draws a format
 const TDCFields = (() => {
 	'use strict';
 
@@ -165,6 +169,100 @@ const TDCFields = (() => {
 			TDCCompetitionDef.FORMAT[key].toLowerCase() + '">' + d + '</svg>';
 	}
 
+	/* ---------- A match's type (UV, 13 Dec) ----------
+	   "1:1 matches can be made into a doubles match and a team match should be
+	   players on a team but playing as individuals ... We need to update the
+	   cards and icons to allow this". Two people for singles, two pairs for
+	   doubles, the pairs with an arrow both ways under them for scotch doubles
+	   (the partners take turns), two threes for a team match. */
+	const TYPE = { singles: 'Singles', doubles: 'Doubles', scotch_doubles: 'Scotch Doubles', team: 'Team' };
+	const head = (x, y, r) => 'M' + x + ' ' + (y - r) + 'A' + r + ' ' + r + ' 0 1 1 ' + x + ' ' + (y + r) + 'A' + r + ' ' + r + ' 0 1 1 ' + x + ' ' + (y - r);
+	const pair = (y) => [32, 68].flatMap((x) => [head(x, y, 8), 'M' + (x - 16) + ' ' + (y + 27) + 'C' + (x - 16) + ' ' + (y + 16) + ' ' + (x - 8) + ' ' + (y + 12) + ' ' + x + ' ' + (y + 12) +
+		'C' + (x + 8) + ' ' + (y + 12) + ' ' + (x + 16) + ' ' + (y + 16) + ' ' + (x + 16) + ' ' + (y + 27)]);
+	const TYPE_WHO = {
+		singles: () => TDCRing.ICONS.user.strokes,
+		doubles: () => pair(42),
+		scotch_doubles: () => pair(32).concat('M34 76L66 76', 'M41 69L34 76L41 83', 'M59 69L66 76L59 83'),
+		team: () => TDCRing.ICONS.user.strokes.concat(head(24, 44, 7), head(76, 44, 7), 'M8 70C8 61 14 57 24 57M92 70C92 61 86 57 76 57')   // one behind each shoulder
+	};
+	const typePicture = (type) => {
+		const who = '<svg class="mg-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' + TYPE_WHO[type]().map((d) => '<path d="' + d + '"/>').join('') + '</svg>';
+		return '<span class="mg-rule-pair">' + who + '<span class="mg-rule-bar"></span>' + who + '</span>';
+	};
+	// The types offered, each its picture over its name, the chosen one ringed green
+	function typeChoice(types, value, onChange) {
+		const row = document.createElement('div');
+		row.className = 'mg-sizes mg-plays mg-types';
+		row.setAttribute('role', 'group');
+		row.setAttribute('aria-label', 'Type of match');
+		const paint = () => row.querySelectorAll('button').forEach((b) => { const on = b.dataset.type === value; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); });
+		row.append(...types.map((type) => {
+			const b = document.createElement('button');
+			b.type = 'button';
+			b.className = 'mg-size';
+			b.dataset.type = type;
+			b.dataset.noDots = '';
+			b.innerHTML = typePicture(type) + '<span class="mg-size-name"></span>';
+			b.lastElementChild.textContent = TYPE[type];
+			b.addEventListener('click', () => { if (value === type) return; value = type; paint(); onChange(type); });
+			return b;
+		}));
+		paint();
+		return row;
+	}
+
+	/* ---------- A scorecard drawn small in grey (UV, 13 Dec) ----------
+	   "we should show a scorecard preview based on the settings you have chosen";
+	   "the preview should follow the style of the format preview we already have".
+	   A box a player, one side each side. Between them, sharing the frames, a
+	   square for each frame a side needs; a team match, where each player plays
+	   everybody opposite, a row for each frame with a square a side. Filled: a
+	   place somebody is in, a frame won.
+	   type, size (players a side), target (frames to win), state: how far on it
+	   is ('blank', 'players', 'running', 'completed'), or seats { home, away },
+	   how many are in on each side. */
+	const SQ = 9, SQ_GAP = 3;
+	function matchDrawing({ type, size = 1, target = 5, state = null, seats = null }) {
+		const team = type === 'team', n = team ? size : type === 'singles' ? 1 : 2;
+		const won = { blank: [0, 0], players: [0, 0], running: team ? [0.4, 0.2] : [0.6, 0.4], completed: team ? [0.6, 0.4] : [1, 0.6] }[state] || [0, 0];
+		const inSeat = (side, i) => (seats ? i < seats[side] : !!state && state !== 'blank');
+		const box = (x, y, w, h, on) => {
+			const at = 'x="' + fmtN(x) + '" y="' + fmtN(y) + '" width="' + fmtN(w) + '" height="' + fmtN(h) + '" rx="' + (h > 6 ? 3 : 1) + '"/>';
+			return (on ? '<rect class="is-fill" ' + at : '') + '<rect ' + at;
+		};
+		let d = '', mid, h;
+		if (team) {
+			// As many rows as frames, but never so many they cannot be told apart
+			const rows = Math.min(n * n, 12), done = [Math.round(rows * won[0]), Math.round(rows * won[1])];
+			h = Math.max(n * SLOT_H + (n - 1) * SLOT_GAP, rows * 8 - 2);
+			const step = rows > 1 ? (h - 6) / (rows - 1) : 0, sq = 3 * SQ;
+			mid = 2 * sq + SQ_GAP;
+			for (let r = 0; r < rows; r++) {
+				// Who won each, the two sides taking turns until one has had its share
+				const played = r < done[0] + done[1], home = played && (r % 2 === 0 ? r / 2 < done[0] : (r - 1) / 2 >= done[1]);
+				d += box(SLOT_W + ROUND_GAP, r * step, sq, 6, played && home) + box(SLOT_W + ROUND_GAP + sq + SQ_GAP, r * step, sq, 6, played && !home);
+			}
+		} else {
+			const t = Math.min(target, 9), run = t * SQ + (t - 1) * SQ_GAP;
+			h = n * SLOT_H + (n - 1) * SLOT_GAP;
+			mid = 2 * run + ROUND_GAP;
+			for (let i = 0; i < t; i++) {
+				const y = (h - SQ) / 2, x = SLOT_W + ROUND_GAP;
+				d += box(x + i * (SQ + SQ_GAP), y, SQ, SQ, i >= t - Math.round(t * won[0]));   // home's from the middle outwards
+				d += box(x + run + ROUND_GAP + i * (SQ + SQ_GAP), y, SQ, SQ, i < Math.round(t * won[1]));
+			}
+			d += '<path d="M' + fmtN(SLOT_W + ROUND_GAP + run + ROUND_GAP / 2) + ' 0V' + fmtN(h) + '"/>';
+		}
+		const w = 2 * (SLOT_W + ROUND_GAP) + mid, all = n * SLOT_H + (n - 1) * SLOT_GAP, top = (h - all) / 2;
+		for (let i = 0; i < n; i++) {
+			const y = top + i * (SLOT_H + SLOT_GAP);
+			d += box(0, y, SLOT_W, SLOT_H, inSeat('home', i)) + box(w - SLOT_W, y, SLOT_W, SLOT_H, inSeat('away', i));
+		}
+		const pad = 2;
+		return '<svg class="mg-format-preview mg-match-preview" viewBox="' + [-pad, -pad, w + 2 * pad, h + 2 * pad].map(fmtN).join(' ') + '" role="img" aria-label="A preview of the scorecard, ' +
+			TYPE[type].toLowerCase() + '">' + d + '</svg>';
+	}
+
 	/* ---------- The win condition's figure (UV, 4 Dec) ----------
 	   What the page's tile shows: the frames (the infinity sign for free play,
 	   and for timed at 0, the clock alone), "–" for none, and under it the
@@ -253,5 +351,5 @@ const TDCFields = (() => {
 		});
 	}
 
-	return { rack: (key) => rackSvg(rackOf(key)), rackSvg, rackOf, formatDrawing: formatSvg, INFINITY, NUMBERLESS, winPicture, winWords, sizePicture, tiles, DRAG_DOTS, dragRows };
+	return { rack: (key) => rackSvg(rackOf(key)), rackSvg, rackOf, formatDrawing: formatSvg, INFINITY, NUMBERLESS, winPicture, winWords, sizePicture, TYPE, typePicture, typeChoice, matchDrawing, tiles, DRAG_DOTS, dragRows };
 })();
