@@ -1,0 +1,87 @@
+# AI import: a picture for the player's own AI, and a link back
+
+**UV's idea, 13 Dec 2026. Not settled, nothing built.** §1 and §2 are UV's. §3 is what was tested. §4 to §6 are Claude's, for UV to rule on.
+
+## 1. The idea (UV, 13 Dec)
+
+1. **An AI import button wherever the site offers a QR or a short link to share**: an event, a club, a player and so on. It exports a picture made for that thing.
+2. **The picture is friendly to people.** The user gives it to the AI of their choice with their scoresheet. It also carries what the site already knows, so the AI has more to go on.
+3. **The AI gives back a link.** It can ask for what is missing in the chat and give an updated link, or the user edits on the site.
+4. **The user saves their own version of the event, and can merge it** with what the site already has.
+5. **Every value the AI filled in wears a badge.** A pop-up manages the discrepancies on a result or value, with rules such as the user's own input coming first. "A whole lot of settings to come here."
+
+Opening a link saves nothing. A card can be exported without ever being kept.
+
+## 2. The scenario to design against: the 34K comp (12 Dec)
+
+UV expected the **34k Double Life Comp** to be run on the site. The night was not managed as planned and the club went back to Challonge.
+
+**UV wants that club to export from Challonge, give it to an AI with the picture our event page makes, and have almost everything connect at once.**
+
+What the site held on 13 Dec (read from production): 64 confirmed and 1 interested, 64 of those 65 walk-ins with no account; double elimination; **no draw, no match, no result**; its status set to Open for entries by hand.
+
+So the import has to bring in the draw and every result, match Challonge's names to entries already there, and leave the walk-ins ready to be connected to accounts (ui-list 362).
+
+## 3. What was tested (13 Dec)
+
+Two computer-drawn scoresheets that looked handwritten (12 frames with one crossed out; a 16-frame team night), each given with a picture and no explanation to Claude models (Haiku, some on Sonnet). **ChatGPT, Gemini, real handwriting and a Challonge export are untested.**
+
+| Finding | So |
+|---|---|
+| A poster of steps and examples was understood, but the AI asked what was wanted, or described it, and made no link | The headline is the user's own request: "Please turn my scorecard into a link like these" |
+| With that headline both sheets came back with every frame right | Worked examples teach the format; no technical prompt is needed |
+| `bf=2` in the only example was read as "how many", not "which frame" | Every example must have one possible reading. `bf=2,5` fixed it |
+| A crossed-out frame was given as `?`, or worked out from the written total and pointed out | `?` is part of the format, and the site asks about it |
+| An AI could not read a QR by looking at it | Addresses are printed in words; the QR beside them is for people |
+| Asked in so many words, the AI gave a titled link ("Open my scorecard: Reds 3–1 Blues"); the poster lost it | To win back in the final poster |
+
+**The format that worked:**
+
+```
+https://thediveclub.org/card#home=Ann+B&away=Cy&race=3&date=2026-01-31&frames=HAAHH&bf=2,5
+https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-01-31&frames=1-1H,2-2A,1-2H,2-1H
+```
+
+`H` home won the frame, `A` away, `?` unreadable; `2-1H` is home's player 2 beating away's player 1. The part after `#` is never sent to the server.
+
+**Why a link and not the AI filling in a page:** most chat AIs can read a page but not use one, and giving a saved card back would mean letting them write to the database.
+
+## 4. Proposed shape
+
+| Piece | Proposal |
+|---|---|
+| **The picture knows its event** | It prints the event's short code and its entries **numbered**. The AI matches Challonge's names to our numbers and answers `T-CODE#12-45:7-5,…`: shorter, and no name is copied twice. A name it cannot match comes back as typed, for the director to place |
+| **An instructions page, `/ai`** | A page of its own in plain words, updated whenever we like, its address printed on every picture. Not a short code: those go through `404.html` and a script, so an AI would get "not found". The picture still works for an AI that does not browse |
+| **The short link keeps what follows the `#`** | `short-link.js` drops it today |
+| **Scores without frames** | Challonge gives a match's score, not who won each frame. Frames are the only record, so such a score is kept as the **director's entered score** (`tbl_match_result_override`), which already counts on profiles once published. No frame is ever made up to fit a score |
+| **Where a value came from** | New data: each imported value's source, kept so the badge can be drawn and the pop-up can show both sides |
+| **Merging** | What somebody entered on the site stands; the import fills what is empty; a difference is asked about. Nothing is overwritten silently |
+| **Who may merge into the real event** | The same people who may enter its results today. Anybody else's version is their own |
+| **Telling players** | One import is not 120 pushes: matches long over tell nobody "Your match is ready" |
+
+## 5. Known hard parts
+
+- **The two brackets may not be wired alike.** Who drops where on the losers' side can differ between Challonge and our draw, so a result can name two players our draw does not put together.
+- **How much an AI can read at once.** A 64-player double elimination is about 126 matches. Reading that from a screenshot is far beyond what was tested; it may need several pictures and links that add to each other.
+- **What Challonge gives out** is not known: its help pages could not be read on 13 Dec, and only its users' posts and tools were found. If it offers the data in a file or to a program, reading that directly would be surer than an AI reading a picture.
+- **Names go to somebody else's AI.** The picture should hold only what the event already shows the public: display names, never an email, phone number or document. Privacy wording goes with it (STATUS §5, B1).
+- **Anybody can write a link.** An unsaved card says "Not confirmed" and never looks like a result.
+
+## 6. Proposed order
+
+| | Step | Needs a migration |
+|---|---|---|
+| 1 | Connecting walk-ins as UV described (ui-list 362); useful on its own | No |
+| 2 | A trial with the 34K comp's real Challonge bracket, before anything is designed further | No |
+| 3 | The two-player card from a link: open, fix, export; `/ai`; the picture | No |
+| 4 | An event's picture and import, for whoever runs it: the 34K comp | Yes |
+| 5 | Saved versions, the badge, the discrepancy pop-up and its settings | Yes |
+| 6 | Team sheets, leagues, clubs and players | Likely |
+
+## 7. Questions for UV
+
+1. What the club can get out of Challonge, or the bracket's address.
+2. Connecting a walk-in: does Save still **ask** the account's owner, who accepts (DECISIONS 27 Nov)?
+3. A player's saved version of an event: seen by them alone until whoever runs the event takes it in?
+4. A saved match whose opponent never answers: does silence count, as it does after 48 hours for a match scored on the site?
+5. When does a value lose its badge: once confirmed, or never?
