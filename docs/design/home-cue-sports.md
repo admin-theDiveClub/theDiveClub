@@ -10,7 +10,7 @@
 | 2 | **Coaching and Officials**: ask, and the owner's page | Built 13 Dec |
 | 3 | **New 1 : 1 Match**: the preview, doubles, taking yourself out | Built 13 Dec |
 | 4 | **New Team Match**: two teams playing as individuals | Built 13 Dec; its demo with step 8 |
-| 5 | **Doubles in tournaments** | |
+| 5 | **Doubles in tournaments** | Built 13 Dec |
 | 6 | **Teams in tournaments** | |
 | 7 | **Demo mode**: the switch on every event | |
 | 8 | **Demo states and guides** | |

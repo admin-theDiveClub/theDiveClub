@@ -30,13 +30,13 @@ select throws_ok(format($$ select public.tdc_set_team_picture(%L, %L) $$, :'ta',
 
 select tests.sign_in(:'player');
 select throws_ok(format($$ select public.tdc_set_team_picture(%L, %L) $$, :'ta', :'ta' || '/d.webp'),
-	'P0001', 'Only the team''s captain or whoever runs the league can change its picture.', 'a player on the team may not set it');
+	'P0001', 'Only the team''s captain or whoever runs it can change its picture.', 'a player on the team may not set it');
 select throws_ok(format($$ insert into storage.objects (bucket_id, name) values ('team-pictures', %L) $$, :'ta' || '/e.webp'),
 	'42501', null, 'nor upload into its folder');
 
 select tests.sign_in(:'other');
 select throws_ok(format($$ select public.tdc_set_team_picture(%L, %L) $$, :'ta', :'ta' || '/f.webp'),
-	'P0001', 'Only the team''s captain or whoever runs the league can change its picture.', 'another team''s captain may not set it');
+	'P0001', 'Only the team''s captain or whoever runs it can change its picture.', 'another team''s captain may not set it');
 
 select tests.sign_in(:'stranger');
 select throws_ok(format($$ insert into storage.objects (bucket_id, name) values ('team-pictures', %L) $$, :'ta' || '/g.webp'),

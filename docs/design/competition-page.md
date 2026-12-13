@@ -139,9 +139,9 @@ Abbreviations: TM `tournament-manage.js`, TP `tournament-poster.js`, TS `tournam
 | Q15 | 4 | The entry limit | The sandbox counts Confirmed only and never refuses (*Claude's*); today Interested and Confirmed both take a place and the server refuses past it. **Answered by UV, 8 Dec (ui-list 193): Confirmed only; built 10 Dec, the server with it** |
 | Q16 | 4 | Withdrawing once under way | Hidden on the sandbox (*Claude's*); allowed any time today |
 | Q17 | 4 | Ratings on every row, signed out too | The profile, and so the rating, is for the signed-in today |
-| Q18 | 5 | A player entering a team tournament, and who makes or joins a team | The sandbox makes them a lone entry waiting; the design (§3.6) a member not yet placed; captains claiming and join requests have no home |
-| Q19 | 5 | Team size or reserves changed once teams are entered; a team short of its size confirmed | No rule on the sandbox |
-| Q20 | 5 | How Doubles and Scotch Doubles are told apart in the data | One `together` in the database, no rules key (*proposal at the step*) |
+| Q18 | 5 | A player entering a team tournament, and who makes or joins a team (**13 Dec:** the sandbox's way built; captains claiming and join requests still open) | The sandbox makes them a lone entry waiting; the design (§3.6) a member not yet placed; captains claiming and join requests have no home |
+| Q19 | 5 | Team size or reserves changed once teams are entered; a team short of its size confirmed (**13 Dec,** *Claude's:* fixed once the draw is filled; a short team may be confirmed, and its match waits until it is full) | No rule on the sandbox |
+| Q20 | 5 | How Doubles and Scotch Doubles are told apart in the data | **Built 13 Dec:** one `together`, and `tbl_competitions.scotch`, as a match has |
 | Q21 | 6 | **Seeds** | None on the sandbox; today's draw lays byes and the bracket by seed (steppers, Randomise, Clear seeds) |
 | Q22 | 6 | **Live draw controls with no place on the sandbox**: insert a round, + Round, + First match, removing any match (not only an added one), adding to the losers' side or third place, "Another table…", **the Winners / Losers / Group tabs (UV, 28 Nov)**, Fit, full screen, the bracket picture, Off the draw | Dropped if the page is built as the sandbox is |
 | Q23 | 6 | Shuffling a drawn draw re-deals everyone and loses added matches, moved places and tables set by hand | Today's shuffle keeps them and re-deals only the first round's players |
