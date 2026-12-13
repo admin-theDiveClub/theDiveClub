@@ -7,8 +7,8 @@
 1. **An AI import button wherever the site offers a QR or a short link to share**: an event, a club, a player and so on. It exports a picture made for that thing.
 2. **The picture is friendly to people.** The user gives it to the AI of their choice with their scoresheet. It also carries what the site already knows, so the AI has more to go on.
 3. **The AI gives back a link.** It can ask for what is missing in the chat and give an updated link, or the user edits on the site.
-4. **The user saves their own version of the event, and can merge it** with what the site already has.
-5. **Every value the AI filled in wears a badge.** A pop-up manages the discrepancies on a result or value, with rules such as the user's own input coming first. "A whole lot of settings to come here."
+4. **Everything merges at once, then the differences are handled.** There are no saved versions (UV, 13 Dec, changing his first outline: "versions are not really useful for scorecards. We should just mark AI filled information and allow them to merge all at once before handling discrepancies").
+5. **Every value the AI filled in is marked with a badge.** A pop-up manages the discrepancies on a result or value, with rules such as the user's own input coming first. "A whole lot of settings to come here."
 
 Opening a link saves nothing. A card can be exported without ever being kept.
 
@@ -55,8 +55,8 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 | **The short link keeps what follows the `#`** | `short-link.js` drops it today |
 | **Scores without frames** | Challonge gives a match's score, not who won each frame. Frames are the only record, so such a score is kept as the **director's entered score** (`tbl_match_result_override`), which already counts on profiles once published. No frame is ever made up to fit a score |
 | **Where a value came from** | New data: each imported value's source, kept so the badge can be drawn and the pop-up can show both sides |
-| **Merging** | What somebody entered on the site stands; the import fills what is empty; a difference is asked about. Nothing is overwritten silently |
-| **Who may merge into the real event** | The same people who may enter its results today. Anybody else's version is their own |
+| **Merging** | One press brings in everything. What was empty is filled and marked. Where the site already has a different value, the site's stands, the AI's is kept beside it, and both wait in the list of differences. Nothing is overwritten silently |
+| **Who may merge** | Whoever may enter that result today: the people running an event for all of it, a player for their own matches. Anybody else can open and export the card |
 | **Telling players** | One import is not 120 pushes: matches long over tell nobody "Your match is ready" |
 
 ## 5. Known hard parts
@@ -74,14 +74,13 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 | 1 | Connecting walk-ins as UV described (ui-list 362); useful on its own | No |
 | 2 | A trial with the 34K comp's real Challonge bracket, before anything is designed further | No |
 | 3 | The two-player card from a link: open, fix, export; `/ai`; the picture | No |
-| 4 | An event's picture and import, for whoever runs it: the 34K comp | Yes |
-| 5 | Saved versions, the badge, the discrepancy pop-up and its settings | Yes |
+| 4 | An event's picture and import, for whoever runs it: merge all at once, the badge, the differences after. The 34K comp | Yes |
+| 5 | The discrepancy pop-up's settings | Yes |
 | 6 | Team sheets, leagues, clubs and players | Likely |
 
 ## 7. Questions for UV
 
 1. What the club can get out of Challonge, or the bracket's address.
 2. Connecting a walk-in: does Save still **ask** the account's owner, who accepts (DECISIONS 27 Nov)?
-3. A player's saved version of an event: seen by them alone until whoever runs the event takes it in?
-4. A saved match whose opponent never answers: does silence count, as it does after 48 hours for a match scored on the site?
-5. When does a value lose its badge: once confirmed, or never?
+3. A saved match whose opponent never answers: does silence count, as it does after 48 hours for a match scored on the site?
+4. When does a value lose its badge: once confirmed, or never?
