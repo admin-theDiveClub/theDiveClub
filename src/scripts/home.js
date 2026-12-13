@@ -125,7 +125,7 @@
 		cards.classList.add('is-shown');
 	}
 	// Every affiliate club in the upper half (UV, 12 Dec: "add cards for each affiliate
-	// club. The cards will be Venue pic | Name"; "a single column, full width cards"): the
+	// club. The cards will be Venue pic | Name"), the picture over the name since 13 Dec (UV): the
 	// small banner of the Affiliate Clubs page, its picture and name alone, filled (UV). Asked for as the table starts to grow, so they are there with the rest
 	let clubs = null;
 	const askClubs = () => { clubs = supabaseClient.rpc('tdc_venues').then(({ data, error }) => { if (error) throw error; return data || []; }); clubs.catch(() => {}); };   // a failure is told by drawClubs

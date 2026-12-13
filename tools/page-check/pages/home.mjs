@@ -114,8 +114,8 @@ export default {
 				if (clubs.map((c) => c.querySelector('.mg-small-name').textContent).join() !== data.map((v) => v.name).join()) return 'the clubs are ' + clubs.map((c) => c.textContent).join();
 				if (list.previousElementSibling.textContent !== 'Clubs') return 'the clubs have no heading';
 				if ([...box.querySelectorAll('.home-cards-head')].some((h) => !h.querySelector('svg'))) return 'a heading has no icon';
-				const wide = new Set(clubs.map((c) => [c.offsetLeft, c.offsetWidth].join())), spill = clubs.filter((c) => c.querySelector('.mg-small-words').offsetHeight > c.clientHeight);
-				if (wide.size !== 1 || list.scrollWidth > list.clientWidth || spill.length) return 'the clubs are not one column with their names in them: ' + [...wide].join(' ') + ', ' + spill.length;
+				const part = (c, s) => c.querySelector(s).getBoundingClientRect(), wide = new Set(clubs.map((c) => c.offsetWidth)), spill = clubs.filter((c) => c.scrollHeight > c.clientHeight || part(c, '.mg-small-pic').bottom > part(c, '.mg-small-name').top || part(c, '.venue-mark > *').height > part(c, '.mg-small-pic').height + 1);
+				if (wide.size !== 1 || list.scrollWidth > list.clientWidth || spill.length) return 'the clubs are not one width, each its picture over its name: ' + [...wide].join(' ') + ', ' + spill.length;
 				const cut = [...box.querySelectorAll('.mg-rule')].filter((c) => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1);
 				return cut.length ? cut.length + ' cards are too narrow for their words' : null;`),
 			...(i ? [] : [step('a club opens its pop-up, its name under its picture, all centred, the icons its owner filled in, and a button to its page', `
