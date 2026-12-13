@@ -2016,6 +2016,9 @@
 .mg-as-player { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--text-muted); }
 .mg-seen-as { margin: 0 auto var(--space-4); }
 .mg-seen-as[hidden] { display: none; }
+.mg-demo { margin-top: var(--space-4); }
+/* Demo mode's pill (scripts/demo.js), first on the page */
+.tdc-demo { margin: var(--space-4) auto 0; }
 
 /* A league season on the competition page (docs/design/new-ui.md §5.3; 7 Dec).
    The notes from whoever runs it, the message pill under the banner: no room

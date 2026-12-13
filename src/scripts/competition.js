@@ -1421,6 +1421,23 @@
 		const input = row.querySelector('input');
 		input.checked = asPlayer;
 		input.addEventListener('change', () => TDC.busy(input, setAsPlayer(input.checked), cardEls.status));
+		row.append(demoRow());
+		return row;
+	}
+	// Demo mode, under it (UV, 13 Dec: "a toggle below the 'see it as a player'
+	// toggle, where user can switch into demo mode and no further change is saved.
+	// Reload to disable demo mode"; scripts/demo.js): for whoever runs the event.
+	// Off reads the page again, as it really is
+	function demoRow() {
+		const row = div('<div class="field field-beside"><label for="mg-demo">Demo mode</label><input type="checkbox" id="mg-demo"></div><p class="hint">Nothing you do from here is saved, on its scorecards too, and nobody is told. Reload the page to go back.</p>');
+		row.className = 'mg-demo';
+		const input = row.querySelector('input');
+		input.checked = TDCDemo.on;
+		input.addEventListener('change', () => {
+			if (!input.checked) { TDCDemo.end(); return; }
+			TDCDemo.start();
+			TDCCard.close();
+		});
 		return row;
 	}
 	async function setAsPlayer(on) {

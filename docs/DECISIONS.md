@@ -1256,3 +1256,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* no card on the home page's table links straight to a page; Tournaments, Leagues, Players, Coaching and Officials each open a pop-up. Coaches and officials ask there and UV approves on an owner's page, shown nowhere else yet. A 1 : 1 match can be doubles; a team match is two teams whose players play as individuals. Whoever takes themselves out of a match they make keeps every right on it. Doubles and teams in tournaments are part of the same job. A demo has all the functions and saves nothing, with a switch on every event that a reload turns off.
 *Rejected:* demo events kept in the database and deleted at night (Claude's suggestion); a list of every player on the Players page.
 *So:* `docs/design/home-cue-sports.md`, the plan and what is *Claude's* in it.
+
+**`2026-12-13` — A demo runs the site's own functions and undoes them; nothing is copied for it**
+*Decided by:* UV what it does ("all the functionality but without the network functionality"; reload to leave it), Claude how
+*Why:* the draw, the standings and every refusal live in the database. A demo that worked them out in the browser would be a second copy of all of it, wrong the first time a rule changed. So the browser keeps the list of acts and the database runs them afresh for each question, then undoes them. Every id comes from one helper, so the same acts give the same ids.
+*Rejected:* a copy of the event made for the demo and cleaned up later (it would show in lists, tell people and need a sweep); the browser's own version of the rules; a demo that works offline.
+*Touches:* `scripts/demo.js`, `tdc_demo`, the default of every table's id; `docs/systems/foundations.md`, "Demo mode".

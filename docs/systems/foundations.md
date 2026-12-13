@@ -49,6 +49,16 @@
   - **Cross-cutting:** Platform (audit log, roles).
 - Commerce and Ranking never share tables. `player_id` on a transaction is nullable (cash sales with no linked member are valid).
 
+## Demo mode (13 Dec; migration `20261213160000_demo_mode`, test `187_demo_mode`)
+
+On an event's page and the scorecards opened from it, everything works and nothing is kept (`docs/design/home-cue-sports.md` §5).
+
+- **The browser** (`scripts/demo.js`, `TDCDemo`) keeps the acts of the demo in the tab, in order, and takes every call the page's client makes: `rpc`, `from` (reading only), `channel` (silent), `functions` and `storage` (off). Pages are written as ever and know nothing of it. What is asked together goes as one request, one at a time.
+- **The database** (`tdc_demo(p_calls, p_asks)`, signed in only, as the caller) runs the acts again through the site's own functions, answers what was asked, and undoes all of it before it returns. So nobody can do in a demo what they could not do, and there is no second copy of any rule.
+- **Ids.** A draw made again has to be the same draw, so ids come from `private.tdc_new_id()`: in a demo counted from the act's number, else `gen_random_uuid()`. **A new table's id defaults to `private.tdc_new_id()`, and a function that makes an id itself calls it**; test 187 fails on a table that does not.
+- **Off** (`private.tdc_demo_off`): whatever is not about an event or a match: credits, payments, the shop, sign-in, devices, messages, the staff's work. A new writing function of that kind is added there.
+- A page that reads a table inside another (`select('…, tbl_x(…)')`) needs the link named in `BY` or `OF` in `demo.js`; the page says so if it is missing.
+
 ## Private columns (27 Nov; migration `20261127144020_hide_private_columns`, STATUS 1a B2)
 
 - **What:** eight tables are readable by any signed-in user (their rule is `using (true)`), but their private columns are not: `tbl_tournament_entrants` paid_at and notes; notes on `tbl_tournaments`, `tbl_tournament_fixtures`, `tbl_leagues`, `tbl_league_seasons`, `tbl_league_fixtures`; `tbl_match_events.note` (a dispute's); `tbl_match_result_override.reason`. The table-wide SELECT was revoked from `authenticated` and granted again column by column, every column but those. They are read only through security-definer functions (`tdc_tournament_entrants`, `tdc_card_state`), which are unaffected; edge functions read with the service key, also unaffected. Realtime leaves the hidden columns out of what it sends.

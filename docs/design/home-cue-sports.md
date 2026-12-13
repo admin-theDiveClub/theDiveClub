@@ -12,7 +12,7 @@
 | 4 | **New Team Match**: two teams playing as individuals | Built 13 Dec; its demo with step 8 |
 | 5 | **Doubles in tournaments** | Built 13 Dec |
 | 6 | **Teams in tournaments** | Built 13 Dec |
-| 7 | **Demo mode**: the switch on every event | |
+| 7 | **Demo mode**: the switch on every event | Built 13 Dec |
 | 8 | **Demo states and guides** | |
 
 The AI import (`ai-import.md`) follows, and opens the same way a demo does (§5).
@@ -51,4 +51,5 @@ UV: "all the functionality but without the network functionality"; "click on any
 - **How it saves nothing** (*Claude's*, tried 13 Dec): the browser keeps the list of changes made in the demo. Each read sends that list with it; the database runs them through its own functions, answers, and undoes all of it in one go. The draw, the standings and every refusal are the real ones, with no second copy of the logic. It needs a connection.
 - Ids have to come out the same at every run, so every id the database makes is asked from one helper.
 - Pictures, payments and messages to other people are off in a demo: none of them can be undone.
+- *Claude's:* the switch is for whoever runs the event. The demo holds on the event and the scorecards opened from it; on any other page things are real, Back goes on with it, and a link from such a page ends it.
 - **The states:** Blank, Player Management, Running the Event, Completed Event, chosen on a settings tree under Demo. Each opens filled to that point with a guide to that part, then leaves the person to it.

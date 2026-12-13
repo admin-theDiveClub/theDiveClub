@@ -5254,7 +5254,7 @@
 	// ─────────────────────────────────────────────────────────────────
 
 	const isOffline = () => !navigator.onLine;
-	const queueKey = () => 'tdc.match.' + liveMatchId + '.queue';
+	const queueKey = () => 'tdc.match.' + liveMatchId + (TDCDemo.on ? '.demo' : '') + '.queue';   // a demo's never reach the real card (demo.js)
 
 	function readQueue() {
 		if (!liveMatchId) return null;
