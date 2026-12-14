@@ -250,7 +250,7 @@ const TDCOrder = (() => {
 		}
 		order = o;
 		TDC.status(els.status, '', '');
-		if (!dlg.open) dlg.showModal();
+		if (!dlg.open) { TDC.cardLit(dlg); dlg.showModal(); }
 		draw(o);
 		// The dots on the line the setting may add to, while it is read (UV, 9 Dec)
 		TDC.busy(els.collect, readEmailSetting());

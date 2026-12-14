@@ -432,6 +432,7 @@ Real, small, and none of them blocking.
 
 | | Area |
 |---|---|
+| **`card-sits` finds a short card 6px off the foot in WebKit at 420** (seen 14 Dec; the same with that day's highlight switched off) | The test window's own 6px (the check's `foot()`), or the card on a phone: to look at on the phone with PC2 |
 | **Removing a league player who has a match made fails with the database's own words** (found 14 Dec, in a demo; the same function on a real league) | `tdc_remove_league_entrant`: "new row for relation tbl_fixtures violates check constraint tbl_fixtures_match_has_both_sides". It empties the player's side of a fixture that still has its match |
 | **Quick taps on one phone refused as somebody else's** (production's log, 13 Dec 17:53) | Three `tdc_record_frame` calls on one real match answered TDC01, "somebody else has scored on this match", within five seconds; only one phone is in the log. Not looked into |
 | **A live update can throw a match's card back from its Win condition screen** (found 10 Dec) | Seen once in `competition-run` (best of 7, not on the run before). While a card turns to its next screen the old screen stays in the card until the slide ends (`TDCCard.turn`, `dropPage`); `liveMatchCard` in `competition.js` reads the card's first screen, takes it for the match's card and redraws the match over the new screen. Reading the card's current screen instead is a small change, not made unasked |

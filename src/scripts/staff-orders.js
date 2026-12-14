@@ -332,7 +332,7 @@ TDCLoader.hold((async () => {
 		sheet.method = null;
 		TDC.status(sheet.status, '', '');
 		drawSheet(o);
-		if (!sheet.dlg.open) sheet.dlg.showModal();
+		if (!sheet.dlg.open) { TDC.cardLit(sheet.dlg); sheet.dlg.showModal(); }
 	}
 	function shutSheet() {
 		if (sheet.dlg.open) sheet.dlg.close();

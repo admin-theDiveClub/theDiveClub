@@ -13,6 +13,8 @@
 //     centred under the nav bar with no such gap
 //   - a screen sliding across (Co-ordinators > Scores and approval > Back)
 //     and a card resizing leave the bar where it was and nothing inline
+//   - what opened a card is highlighted in its own colour until it closes
+//     (UV, 14 Dec; tdc.js, cardLit), drawn again meanwhile or not
 //   - a finger pulling down on a card at its top takes the card with it: far
 //     enough closes it, short of that it springs back; a card scrolled down
 //     scrolls first. A finger is played by touch events sent to the page.
@@ -132,6 +134,17 @@ export default {
 			await sleep(200);
 			const moved = await pullDown(220);
 			if (moved < 150) return 'the card moved ' + moved + 'px under a 220px pull';
-			return (await until(() => !card(), 3000)) ? null : 'a long pull did not close the card';`)
+			return (await until(() => !card(), 3000)) ? null : 'a long pull did not close the card';`),
+		step('what opened a card is filled with its own colour until it closes', `
+			const tile = $('#mg-rules .mg-rule'), edge = getComputedStyle(tile).borderTopColor;
+			let e = await open('#mg-rules .mg-rule'); if (e) return e;
+			const lit = [...document.querySelectorAll('[data-lit]')], s = getComputedStyle(tile);
+			if (lit.length !== 1 || lit[0] !== tile || tile.dataset.lit !== 'fill') return 'lit: ' + lit.map((l) => l.className + ' ' + l.dataset.lit).join(', ');
+			if (s.backgroundColor !== edge || s.color === edge) return 'it is ' + s.backgroundColor + ' with words in ' + s.color + ', its edge was ' + edge;
+			const copy = tile.cloneNode(true); copy.removeAttribute('data-lit'); copy.removeAttribute('style'); tile.replaceWith(copy); await sleep(100);
+			if (!copy.dataset.lit) return 'drawn again, it is not lit';
+			copy.replaceWith(tile); await sleep(100);
+			return null;`, { shot: true }),
+		step('closed, nothing is lit', `await shut(); return !(await until(() => !$('[data-lit]'), 2000)) || $('#mg-rules .mg-rule').getAttribute('style') ? 'something is still lit' : null;`)
 	]
 };

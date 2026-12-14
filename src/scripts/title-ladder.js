@@ -141,6 +141,7 @@ TDCLoader.hold((async () => {
 		els.titleStep.value = title ? title.step : (preset && preset.step) || '';
 		const groupId = title ? title.group_id : preset && preset.groupId;
 		if (groupId) els.titleGroup.value = groupId;
+		TDC.cardLit(els.titleDialog);
 		els.titleDialog.showModal();
 		els.titleName.focus();
 	}
@@ -176,6 +177,7 @@ TDCLoader.hold((async () => {
 		els.groupHeading.textContent = group ? 'Change a group' : 'Add a group';
 		els.groupDelete.hidden = !group;
 		els.groupName.value = group ? group.name : '';
+		TDC.cardLit(els.groupDialog);
 		els.groupDialog.showModal();
 		els.groupName.focus();
 	}

@@ -562,6 +562,32 @@ table .tdc-check { --rs: var(--card-title-caps); }
 .tdc-check:hover { box-shadow: var(--nm-sunken-tiny); }
 .tdc-check .tdc-ring { padding: 18%; box-sizing: border-box; }
 
+/* ── What opened the pop-up that is up (UV, 14 Dec; tdc.js, cardLit) ─
+   Filled with its own colour (--lit), all in it in the one that reads on that (--lit-on):
+   the colours are named again inside it, so whatever it holds follows. !important: it
+   stands over every look a part has, on every page. One filled already, or large, has
+   a ring instead. */
+.mg-sport.is-banner { --pop-colour: var(--color-primary); }   /* a banner's own colour, its lines'; not its parts' */
+.mg-sport.is-banner > * { --pop-colour: initial; }
+:is([data-lit="fill"], [data-lit="words"]) {
+	--color-primary: var(--lit-on); --color-warning: var(--lit-on); --color-error: var(--lit-on); --color-owner: var(--lit-on); --color-edited: var(--lit-on); --color-team: var(--lit-on);
+	--text-primary: var(--lit-on); --text-muted: var(--lit-on); --border-color: var(--lit-on);
+	--bg-base: var(--lit); --color-on-primary: var(--lit); --color-on-warning: var(--lit); --color-on-error: var(--lit); --on-muted: var(--lit);
+	border-color: var(--lit) !important;
+	background: var(--lit) !important;
+	color: var(--lit-on) !important;
+}
+[data-lit="words"] { border-radius: var(--radius-sm) !important; box-shadow: 0 0 0 4px var(--lit) !important; }   /* no edge of its own: a little room round the words */
+[data-lit^="ring"] { outline: 2px solid var(--lit) !important; outline-offset: 2px !important; }
+/* The colours fade in, and out again once it has closed (UV, 14 Dec) */
+[data-lit] { --lit-fade: 0.35s; }
+[data-lit], [data-lit] * { transition: background-color var(--lit-fade) ease, color var(--lit-fade) ease, border-color var(--lit-fade) ease, box-shadow var(--lit-fade) ease, outline-color var(--lit-fade) ease, fill var(--lit-fade) ease, stroke var(--lit-fade) ease !important; }
+[data-lit="ring"] { animation: lit-ring var(--lit-fade) ease; }
+[data-lit="ring-off"] { outline-color: transparent !important; }
+@keyframes lit-ring { from { outline-color: transparent; } }
+[data-motion="reduce"] [data-lit] { --lit-fade: 0s; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) [data-lit] { --lit-fade: 0s; } }
+
 /* ── Buttons ───────────────────────────────────────────────────────── */
 /* A button is a connector card (UV, 9 Dec: "Convert all buttons to connector card
    style rather than rounded pills. Site-wide"; parts.css, .mg-break): a grey edge,

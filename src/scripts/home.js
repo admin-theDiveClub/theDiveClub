@@ -149,14 +149,7 @@
 		const box = cards.querySelector('.home-clubs');
 		try {
 			const all = await TDC.busy(box, clubs, statusEl);
-			// Filled yellow while its pop-up is open (UV, 14 Dec)
-			const open = (v, b) => {
-				for (const was of box.querySelectorAll('.is-chosen')) was.classList.remove('is-chosen');
-				TDCVenue.pop(v);
-				b.classList.add('is-chosen');
-				TDCCard.dlg.addEventListener('close', () => b.classList.remove('is-chosen'), { once: true });
-			};
-			const banner = (v) => { const b = TDCParts.smallBanner({ onTap: () => open(v, b), pic: TDC.venueMark(v), name: v.name, cls: v.tie && 'is-' + v.tie, said: TIE[v.tie] }); return b; };
+			const banner = (v) => TDCParts.smallBanner({ onTap: () => TDCVenue.pop(v), pic: TDC.venueMark(v), name: v.name, cls: v.tie && 'is-' + v.tie, said: TIE[v.tie] });
 			const groups = [all.filter((v) => v.tie), all.filter((v) => !v.tie)].filter((g) => g.length);
 			// Two to a row upright, or three where that saves a row (one lying down has four), the same in both groups
 			const rows = (by) => groups.reduce((n, g) => n + Math.ceil(g.length / by), 0);
@@ -457,6 +450,7 @@
 		cards.addEventListener('click', (e) => {
 			const b = e.target.closest('.mg-rule[aria-haspopup]'), key = b && b.dataset.card;
 			if (b) (key.startsWith('find-') ? TDCFind.open(key.slice(5)) : TDCNewEvent.open(key)).catch((err) => TDC.error(AREA, 'the pop-up could not be opened.', err, statusEl));
+			else if (full && !e.target.closest('button')) act(close);   // a list's empty room is the table's (UV, 14 Dec: "clicking anywhere on the table that isn't an element should close that table")
 		});
 		document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && full && !document.querySelector('dialog[open]')) act(close); });   // with a pop-up up, Escape is the pop-up's
 	} catch (e) {

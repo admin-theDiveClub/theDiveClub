@@ -111,10 +111,9 @@
 .tdc-card .home-clubs button.mg-small:is(.is-owner, .is-playing):focus-visible { outline-color: var(--color-on-primary); }
 .tdc-card .home-clubs button.mg-small.is-plays { border-color: var(--color-primary); }
 .tdc-card .home-clubs .is-plays .venue-mark { color: var(--color-primary); }
-/* Any of them while its pop-up is open (UV, 14 Dec) */
-.tdc-card .home-clubs button.mg-small.is-chosen { border-color: var(--color-warning); background: var(--color-warning); box-shadow: var(--nm-sunken-small); color: var(--color-on-warning); }
-.tdc-card .home-clubs button.mg-small.is-chosen:focus-visible { outline-color: var(--color-on-warning); }
-.tdc-card .home-clubs .is-chosen .venue-mark { color: inherit; }
+/* Any of them is filled yellow while its pop-up is open (UV, 14 Dec), not its own colour as every other part (design.css, [data-lit]) */
+.home-clubs .mg-small { --pop-colour: var(--color-warning); }
+.home-clubs .mg-small[data-lit] .venue-mark { color: inherit !important; }
 .home-clubs .mg-small-name { font-family: var(--font-body); font-size: 0.9rem; line-height: 1.25; }   /* normal text (UV), as the cards' in the baulk */
 .home-club-row .mg-small-words { flex: none; width: 100%; }
 .home-clubs .mg-small-pic { --venue-corner: var(--radius-md); grid-template: 100% / 100%; width: 100%; height: clamp(1.125rem, 50cqh - 4.25rem, 3rem); }   /* as tall as lets two rows fit the half without scrolling (UV, 13 Dec); a wide logo may use the card's width */

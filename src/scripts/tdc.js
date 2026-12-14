@@ -342,7 +342,7 @@ const TDC = (() => {
 	// nearest would be a word inside it), else what it met.
 	const TAP_PART = 'button, a, [role="button"], [role="radio"], [role="slider"], [role="switch"], input, select, textarea, label, summary, [data-tap]';
 	const TAP_MS = 1500;   // how long a tap stands for "what was just used"
-	let tapEl = null, tapAt = 0, tapX = 0, tapY = 0, tapIn = null;
+	let tapEl = null, tapOn = null, tapAt = 0, tapX = 0, tapY = 0, tapIn = null;   // tapOn: what the finger met itself
 	function tapPart(t) {
 		if (!(t instanceof Element)) return null;
 		const part = t.closest(TAP_PART);
@@ -360,7 +360,7 @@ const TDC = (() => {
 	function noteTap(e) {
 		const part = tapPart(e.target);
 		if (!part) return;
-		tapEl = part; tapAt = performance.now(); tapIn = part.closest('dialog');
+		tapEl = part; tapOn = e.target; tapAt = performance.now(); tapIn = part.closest('dialog');
 		if (e.clientX !== undefined) { tapX = e.clientX; tapY = e.clientY; }
 	}
 	document.addEventListener('pointerdown', noteTap, true);
@@ -368,7 +368,7 @@ const TDC = (() => {
 	document.addEventListener('keydown', (e) => {
 		if (e.key !== 'Enter' && e.key !== ' ') return;
 		const el = document.activeElement;
-		if (el && el !== document.body) { tapEl = el; tapAt = performance.now(); tapIn = el.closest('dialog'); const b = el.getBoundingClientRect(); tapX = b.left + b.width / 2; tapY = b.top + b.height / 2; }
+		if (el && el !== document.body) { tapEl = tapOn = el; tapAt = performance.now(); tapIn = el.closest('dialog'); const b = el.getBoundingClientRect(); tapX = b.left + b.width / 2; tapY = b.top + b.height / 2; }
 	}, true);
 	// What was tapped in the last within ms, or null. A page that has drawn
 	// it again since gives the part now drawn where the finger was, in the
@@ -1125,6 +1125,7 @@ const TDC = (() => {
 	// it changes in place (a line taken out of the cart), it grows or shrinks to that.
 	// The product sheet, the cart and the Add credits card use these:
 	//   cardOpen(dlg)                    shows it, rising (or rising again if it was sinking)
+	//   cardLit(dlg)                     what was just tapped highlighted until dlg closes (cardOpen calls it)
 	//   cardClose(dlg)                   sinks and closes it; answers once closed
 	//   const turn = cardTurn(dlg, old)  before changing screens: where the card and the old
 	//   turn(now, dir, gone)             screen stand; after: slide old out and now in, dir 1
@@ -1330,7 +1331,105 @@ const TDC = (() => {
 		window.scrollBy({ top: dy, behavior: still ? 'auto' : 'smooth' });
 	}
 
+	// What opened a pop-up is highlighted while it is up (UV, 14 Dec: "If I click on an
+	// element and it opens a pop-up, it must be highlighted while the pop-up is opened";
+	// "Each element should use it's color"): filled with its own colour, that of its edge,
+	// or of its words with no edge (design.css, [data-lit]). One filled already, or a large
+	// part with others of its own in it, has a ring in that colour instead. A part may name
+	// its colour in --pop-colour (a club on the home page). cardOpen calls this; a pop-up
+	// opened by showModal() itself calls it first. Nothing for a pop-up no tap opened, nor
+	// for a tap inside it. A page drawn again meanwhile has the part found again: by its id
+	// or data- attributes, else, having none, by its place; not found, nothing is lit
+	// rather than another's.
+	// An event's banner hears every tap on it itself, so its parts that each open a card are named
+	const LIT_BANNER = '.mg-sport.is-banner :is(.mg-status, .mg-pic, .mg-event, .mg-series, .mg-when, .mg-venue, .mg-directors, .mg-qr, .mg-code)';
+	const LIT_OUT = 400;   // ms: as long as it takes to fade out (design.css, --lit-fade), and a little
+	const LIT_MS = 4000;   // as the page's scroll to it (cardKeepInView)
+	// A colour as [r, g, b, alpha], 0 to 1: rgb(), or color(srgb …) where it was mixed
+	function litRgb(colour) {
+		const n = (colour.match(/-?[\d.]+(?:e-?\d+)?/g) || []).map(Number), by = colour.startsWith('color(') ? 1 : 255;
+		return n.length < 3 ? [0, 0, 0, 0] : [n[0] / by, n[1] / by, n[2] / by, n[3] === undefined ? 1 : n[3]];
+	}
+	const litLight = (c) => { const [r, g, b] = litRgb(c).map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+	const litApart = (a, b) => { const x = litLight(a), y = litLight(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+	// The colour of the first words or drawing in a part with no edge, as it is seen
+	function litInk(el) {
+		const walk = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+		for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+			if (n.nodeType === Node.TEXT_NODE) {
+				if (n.data.trim() && n.parentElement.offsetWidth > 1) return getComputedStyle(n.parentElement).color;   // 1px wide: a screen reader's alone
+			} else if (n instanceof SVGGeometryElement) {
+				const s = getComputedStyle(n), drawn = [s.stroke, s.fill].find((c) => c.includes('(') && litRgb(c)[3] > 0.5);
+				if (drawn) return drawn;
+			}
+		}
+		return getComputedStyle(el).color;
+	}
+	function litLook(el) {
+		const s = getComputedStyle(el), probe = document.createElement('i');
+		const own = s.getPropertyValue('--pop-colour').trim();
+		el.append(probe);
+		const said = (v) => { probe.style.color = v; return getComputedStyle(probe).color; };
+		const base = said('var(--bg-base)'), words = said('var(--text-primary)'), named = own && said(own);
+		probe.remove();
+		const there = (c) => litRgb(c)[3] > 0.5, filled = there(s.backgroundColor) && litApart(s.backgroundColor, base) > 1.2;
+		const edge = ['Top', 'Right', 'Bottom', 'Left'].every((side) => parseFloat(s['border' + side + 'Width']) > 0) && there(s.borderTopColor);
+		const colour = named || (filled ? s.backgroundColor : edge ? s.borderTopColor : litInk(el));
+		const large = el.querySelector(TAP_PART + ', [tabindex]') || el.getBoundingClientRect().height > innerHeight * 0.4;
+		return { how: large || (filled && !named) ? 'ring' : edge || named ? 'fill' : 'words', colour, on: litApart(colour, base) > litApart(colour, words) ? base : words };
+	}
+	// What a part is told from others by, its passing marks (the dots', this one's) left out
+	const litName = (el) => JSON.stringify([el.tagName, el.id, ...Object.entries(el.dataset).filter(([k]) => !/^(dots|lit)$/.test(k))]);
+	function cardLit(dlg) {
+		let el = tapped(LIT_MS);
+		if (el && tapOn.isConnected) el = tapOn.closest(LIT_BANNER) || el;
+		if (el instanceof SVGElement) el = el.ownerSVGElement || el;
+		if (!el || dlg.contains(el) || el.contains(dlg) || !(el.matches(TAP_PART) || getComputedStyle(el).cursor === 'pointer')) return;
+		cardUnlit(dlg);
+		litClear(el);   // tapped again while it fades: its own look is what is read
+		const look = litLook(el), name = litName(el), marked = !!el.id || Object.keys(el.dataset).some((k) => k !== 'dots'), cls = el.classList[0];
+		const root = el.parentElement.closest('[id]'), path = [];
+		for (let e = el; e !== (root || document.body); e = e.parentElement) path.unshift([...e.parentElement.children].indexOf(e));
+		const again = () => {
+			const from = root ? document.getElementById(root.id) : document.body;
+			if (!from) return null;
+			const like = (e) => !!e && e.classList[0] === cls && litName(e) === name;
+			const placed = path.reduce((e, i) => e && e.children[i], from);
+			if (like(placed)) return placed;
+			const all = marked ? [...from.querySelectorAll(el.tagName)].filter(like) : [];
+			return all.length === 1 ? all[0] : null;
+		};
+		const put = (e) => { e.dataset.lit = look.how; e.style.setProperty('--lit', look.colour); e.style.setProperty('--lit-on', look.on); };
+		const lit = dlg.tdcLit = { el };
+		put(el);
+		lit.watch = new MutationObserver(() => {
+			if (lit.el.isConnected) return;
+			const now = again();
+			if (now) put(lit.el = now);
+		});
+		lit.watch.observe(document.body, { childList: true, subtree: true });
+		if (dlg.tdcLitEnds) return;
+		dlg.tdcLitEnds = true;
+		dlg.addEventListener('close', () => { if (!dlg.open) cardUnlit(dlg); });   // open: it only changed mode (pay.js)
+	}
+	function cardUnlit(dlg) {
+		const lit = dlg.tdcLit;
+		if (!lit) return;
+		dlg.tdcLit = null;
+		lit.watch.disconnect();
+		const el = lit.el;
+		el.dataset.lit += '-off';   // it fades (UV, 14 Dec)
+		setTimeout(() => { if (/-off$/.test(el.dataset.lit)) litClear(el); }, LIT_OUT);
+	}
+	function litClear(el) {
+		delete el.dataset.lit;
+		el.style.removeProperty('--lit');
+		el.style.removeProperty('--lit-on');
+		if (!el.getAttribute('style')) el.removeAttribute('style');
+	}
+
 	function cardOpen(dlg) {
+		cardLit(dlg);
 		if (!dlg.tdcCard) {
 			dlg.tdcCard = true;
 			dlg.dataset.pull = 'off';   // a pull down inside a card is the card's (cardGrab), never the page's reload (pull-refresh.js)
@@ -1469,5 +1568,5 @@ const TDC = (() => {
 
 	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, showSupabaseError, getSession, requireSession, signedOutLine, safeNext, getMyPlayer, eventLimit, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
 		get writes() { return writes; }, writeSince, tapped, tapPart, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, tournamentOfMatch, leaguePic, tournamentPic, shieldPic, teamPic, playerTeamPic, SHAPES, shaped, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
-		cardOpen, cardOff, cardClose, cardTurn, cardResize };
+		cardOpen, cardLit, cardOff, cardClose, cardTurn, cardResize };
 })();

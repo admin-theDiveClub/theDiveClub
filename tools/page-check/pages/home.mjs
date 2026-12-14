@@ -139,7 +139,7 @@ export default {
 				const data = await inOrder(), n = data.findIndex((v) => v.hours.length), v = data[n];
 				document.querySelectorAll('.home-clubs button.mg-small')[n].click();
 				const card = await until(() => $('dialog.mg-card[open] .venue-pop')); if (!card) return 'no pop-up'; await sleep(600);
-				if ([...document.querySelectorAll('.home-clubs button.mg-small')].some((c, k) => c.classList.contains('is-chosen') !== (k === n))) return 'its card is not the one filled yellow';
+				if ([...document.querySelectorAll('.home-clubs button.mg-small')].some((c, k) => (c.dataset.lit === 'fill') !== (k === n))) return 'its card is not the one filled yellow';
 				const dlg = $('dialog.mg-card[open]'), mid = dlg.getBoundingClientRect().left + dlg.clientWidth / 2, said = dlg.textContent;
 				const gone = [v.name, v.area, v.address, v.phone].filter((x) => x && !said.includes(x)); if (gone.length) return 'it does not say ' + gone.join(', ');
 				if (!/Open now|Closed/.test(said)) return 'it does not say whether it is open';
@@ -173,7 +173,7 @@ export default {
 				for (const s of Object.keys(seen)) if ([...seen[s]].sort().join() !== [...new Set(want[s])].sort().join()) return s + ' is ' + [...seen[s]].sort().join() + ', not ' + want[s].join();
 				const sheet = $('dialog.mg-card[open]'); sheet.scrollTop = sheet.scrollHeight;
 				return sheet.scrollWidth > sheet.clientWidth ? 'the card scrolls sideways' : null;`, { shot: true })]),
-			step('closed, the table still there', `$('dialog.mg-card[open] .cc-icon[aria-label=Close]').click(); await sleep(600); return $('.mg-sport.is-full') && !$('dialog.mg-card[open]') && !$('.home-clubs .is-chosen') ? null : 'the table went with it';`),
+			step('closed, the table still there', `$('dialog.mg-card[open] .cc-icon[aria-label=Close]').click(); await sleep(600); return $('.mg-sport.is-full') && !$('dialog.mg-card[open]') && await until(() => !$('[data-lit]'), 2000) !== null ? null : 'the table went with it';`),
 			step('whom you follow', `
 				const list = $('.home-feed'); await until(() => list.children.length);
 				const news = [...list.querySelectorAll('.home-news')];
@@ -202,7 +202,7 @@ export default {
 			]),
 			step(key + ': ' + (i % 2 ? 'Escape' : 'another tap') + ' puts it back where it was', `
 				const btn = document.querySelectorAll('#home-sports .mg-sport')[${i}];
-				if (${i % 2}) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); else btn.click();
+				if (${i % 2}) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); else if (${i === 0}) $('.home-feed').click(); else btn.click();   // the pool table: the empty room in a list of its own
 				await sleep(1100);
 				if (btn.classList.contains('is-full') || btn.getAttribute('aria-expanded') !== 'false') return 'it is still open';
 				if (getComputedStyle($('#home-cards')).visibility !== 'hidden') return 'the cards are still there';
