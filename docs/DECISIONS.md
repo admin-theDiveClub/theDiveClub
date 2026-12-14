@@ -1306,3 +1306,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's, told to UV with the plan:* first even when finished; not on lists of matches, the TV page, posters or shared pictures; "Will not count" for other events is Claude's reading of UV's words.
 *Open:* ranking points are not worked out anywhere, and nothing settles them: to be designed with points and tiers (`docs/design/points-and-tiers.md`).
 *So:* `docs/systems/foundations.md`, "The owner's events".
+
+## 2026-12-14 — AI import: the instructions are on thediveclub.org/ai, and nowhere else
+
+*Decided by UV:* the picture carries the address `thediveclub.org/ai`, and "all other instructions are given to the AI when it visits the link". Nothing that tells an AI what to do is on the picture, and the user types nothing.
+*Why:* the picture is for people ("human friendly"), and whoever uses it should only have to hand over two things.
+*Rejected by UV:* a page of typed instructions to paste ("This is not what we discussed"), and a how-to poster ("That poster should not exist"); both Claude's, 14 Dec.
+*So:* `docs/design/ai-import.md`.
