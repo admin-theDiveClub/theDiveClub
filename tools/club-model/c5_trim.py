@@ -69,6 +69,23 @@ if __name__ == '__main__':
 	def plain(rgb, H, W, amp=.03, s=1.2, broad=.02):
 		return np.array(rgb[::-1], np.float32) * (1 + noise(H, W, s, amp) + noise(H, W, 40, broad))
 
+	def boards(H, W, rows, size, mean, spread, grey, knots, seam):
+		"""Timber boards, drawn: rows of boards of random length (size: shortest, longest, px), each with its own tone and grain. The tones come from the video."""
+		g = np.fft.fft2(rng.normal(0, 1, (H, W))); fy, fx = np.fft.fftfreq(H)[:, None], np.fft.fftfreq(W)[None]
+		fine, broad = [(lambda n: n / n.std())(np.fft.ifft2(g * np.exp(-2 * np.pi ** 2 * ((sy * fy) ** 2 + (sx * fx) ** 2))).real) for sy, sx in ((.9, 26), (5, 70))]
+		grain = 1 + .055 * fine + .05 * broad; out = np.zeros((H, W, 3), np.float32); ys = np.round(np.linspace(0, H, rows + 1)).astype(int); base = np.array(mean[::-1], np.float32)
+		for y0, y1 in zip(ys, ys[1:]):
+			x = x0 = int(rng.integers(0, W)); end = x0 + W
+			while x < end:
+				n = int(rng.integers(*size)); n = end - x if end - x - n < size[0] else n; X = np.arange(x, x + n) % W; h = y1 - y0
+				dy, dx = rng.integers(0, H - h + 1), rng.integers(0, W); b = grain[dy:dy + h][:, (np.arange(n) + dx) % W][..., None]
+				t = 1 + rng.normal(0, spread); c = base * t; k = rng.random() * grey; c = c * (1 - k) + c.mean() * np.array((.88, .98, 1.14)) * .80 * k; b = np.repeat(b, 3, 2) * c
+				for _ in range(rng.poisson(knots * n / 512)):		# knots: dark, with the grain bending round them
+					cx, cy, rr = rng.integers(0, n), rng.integers(0, h), rng.uniform(5, 13); Yk, Xk = np.mgrid[0:h, 0:n]; d = np.hypot((Xk - cx) / 1.5, Yk - cy) / rr
+					b = b * (1 - (.50 * np.exp(-d ** 4) + .13 * np.exp(-((d - 1.7) / .5) ** 2) + .07 * np.exp(-((d - 2.8) / .5) ** 2))[..., None])
+				b[0] *= 1 - seam; b[-1] *= 1 - seam * .6; b[:, :1] *= 1 - seam; out[y0:y1][:, X] = b; x += n
+		return out
+
 	save = lambda n, a: cv2.imwrite(f'{OUT}/{n}', np.clip(a, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 92])
 	T = {}; N = SIZE
 	# brick: measure the courses and the brick length in the patch, then scale so 16 bricks and 48 courses fill the sheet
@@ -77,7 +94,7 @@ if __name__ == '__main__':
 	T['brick'] = quilt(b, N, N, 512, 110, (2 * N / 48, 128))
 	# plaster: the bare wall below the windows
 	p = load('plaE', (.34, .66, .84, .93), 2.56); p = flat(p, 45, (226, 218, 200), .8); T['plaster'] = quilt(p, N, N, 300, 90)
-	T['charcoal'] = T['plaster'] / np.array((200, 218, 226), np.float32) * np.array((56, 51, 49), np.float32)
+	T['charcoal'] = T['plaster'] / np.array((200, 218, 226), np.float32) * np.array((51, 50, 50), np.float32)
 	# floors
 	f = load('floor12', (.26, .55, .44, .70), 4.2); f = flat(f, 60, (186, 178, 164), .5); T['floor'], _ = grid(quilt(f, N, N, 220, 80) + noise(N, N, 30, 1.6), (4, 4), 1.6, (120, 113, 102), .012)
 	t = load('terra11', (.06, .86, .27, .97), 3.2); t = flat(t, 60, (184, 130, 102), .5); T['terracotta'], _ = grid(quilt(t, N, N, 120, 40) + noise(N, N, 18, 3), (6, 6), 3.0, (124, 104, 90), .025)
@@ -96,9 +113,8 @@ if __name__ == '__main__':
 		edge = sum((np.roll(px, s, a) != px) for a in (0, 1) for s in (-3, -2, -1, 1, 2, 3)).astype(np.float32); edge = cv2.GaussianBlur(np.minimum(edge, 3) / 3, (0, 0), 1.6)[..., None]
 		return img / 255 * tone[px] * (1 - .62 * edge)
 	T['paving'] = pavers((150, 88, 66), True, .8); T['road'] = pavers((140, 104, 82), False, .6)
-	# timber, from the video: the counter front and the entrance wall
-	c = load('clad2', (.05, .10, .97, .84), 1.35); c = flat(c, 200, (150, 96, 56), .95); T['cladding'] = quilt(c, N, N, 420, 130)
-	q = load('pine', (.02, .02, .98, .98), 1.35); q = flat(q, 180, (190, 134, 78), 1.0); pine = quilt(q, 308, N, 300, 120)
+	# timber: the counter front and the entrance wall, drawn board by board with the video's sizes and tones
+	T['cladding'] = boards(N, N, 22, (260, 1150), (172, 118, 70), .11, .55, .8, .45); pine = boards(308, N, 4, (380, 1500), (204, 150, 92), .06, .18, 1.3, .16)
 	# wall tiles
 	T['tile_black'], e = grid(plain((20, 20, 23), N, N, .04, 2), (12, 6), 2.0, (8, 8, 9), .06, .5); bev = np.clip(1 - np.abs(e - 14) / 5, 0, 1)[..., None]; T['tile_black'] += bev * 26
 	g = load('wct', (.30, .02, .72, .42), 3.2); g = flat(g, 90, (156, 148, 134), .9); T['tile_grey'], _ = grid(quilt(g, N, N, 380, 120), (4, 2), 1.5, (120, 112, 100), .03, .5)
@@ -114,14 +130,14 @@ if __name__ == '__main__':
 		if n == 'cornice': a = plain((224, 221, 212), H, N); r = np.linspace(0, 1, H)[:, None, None]; return a * (.80 + .2 * np.sin(r * 9) ** 2)
 		if n == 'pine': return pine[:H]
 		if n in ('cladding', 'tread_plate'): a = half(n, 0); return np.tile(a, (-(-H // a.shape[0]), -(-N // a.shape[1]), 1))[:H, :N]
-		if n == 'steel_black': return plain((58, 64, 70), H, N, .07, 1.5, .05)
+		if n == 'steel_black': return plain((54, 58, 62), H, N, .04, 1.2, .02)
 		if n == 'graphite': return plain((40, 40, 43), H, N, .05, .8, .03)
 		if n == 'granite': a = plain((18, 18, 20), H, N, .25, .7); return a + (rng.random((H, N, 1)) > .996) * 70
 		if n == 'laminate': return plain((26, 26, 28), H, N, .04, 1)
 		if n == 'dark_panel': return quilt(flat(d, 120, (58, 57, 64), .9), H, N, min(H, 200), 60)
 		if n == 'concrete': return quilt(flat(L, 40, (150, 138, 120), .9), H, N, min(H, L.shape[0] - 2, 70), 25)
 		if n == 'white': return plain((236, 235, 230), H, N, .008, 2, .01)
-		if n == 'cream_steel': return plain((206, 196, 170), H, N, .03, 2, .04)
+		if n == 'cream_steel': return plain((224, 219, 203), H, N, .015, 2, .02)
 		if n == 'roof_sheet': return plain((132, 124, 112), H, N, .05, 2, .08)
 		if n == 'metal': return plain((178, 176, 172), H, N, .04, 1) * (1 + np.sin(np.linspace(0, 60, H))[:, None, None] * .03)
 		if n == 'cloth': return plain((22, 118, 52), H, N, .08, .7, .02)

@@ -27,14 +27,15 @@ SITE = dict(
 	bars=(2.06, 2.46, 2.85, 3.23),	# the black frames' cross bars
 	platform=0.23,			# raised room beside the stairs (Maya 0.10)
 	ceiling=((2.2, 4.40), (7.10, 2.54), (7.70, 2.54), (12.40, 1.97)),	# x, height
-	patio_roof=0.50,		# how far the slats move up
+	pergola=(2.09, 2.28, 2.45, -2.42),	# the patio's slatted roof: under the front beam, under the rafters, under the slats; its front edge, x
+	post=(-2.10, 4.97),		# the patio's corner posts: x, y (the south one mirrors it)
 	stair=dict(y=(-2.15, -1.05), top=8.20, going=0.28, upper=12, lower=5),
 	entrance=-6.20,			# entrance floor = the pavement, from the street photos
 	door_x=-2.10,			# entrance glazing
 	well=(-4.96, -1.72),	# the entrance stairwell, y
 	# the outside, from the agent's street photos (brick courses 85 mm there too)
 	out=dict(north=5.21, east=12.63, west=-2.26),	# outer faces of the brick
-	band=(-1.55, -.05),		# the dark panel band between the storeys
+	band=(-1.55, .012),		# the dark panel band between the storeys, up to the patio's tiles
 	shop=(-6.03, -3.60, -3.17, -2.81, -2.18, -1.55),	# shopfront glazing: sill, bars, head
 	low_n=(-6.03, -3.09),	# the lower windows on the lane: sill and head
 	pier_n=.65,				# west edge of the brick pier on the lane
@@ -108,10 +109,7 @@ def room(x, y, z):
 
 warp('polySurface46', room)
 bpy.data.objects.remove(ob['polySurface24'], do_unlink=True)	# the column: a plain box, further down
-for n, (lo, hi) in {'polySurface43': S['win_es'], 'polySurface44': S['win_es'], 'polySurface45': S['win_es'],
-		'polySurface47': S['win_n'], 'polySurface48': S['win_n']}.items():
-	zz = lerp_map([(-.81 if n < 'polySurface46' else -1.30, lo), (1.62, hi)])
-	warp(n, lambda x, y, z: (X(x), Y(y), zz(z)))
+for n in (43, 44, 45, 47, 48): bpy.data.objects.remove(ob[f'polySurface{n}'], do_unlink=True)	# the steel windows: rebuilt further down
 warp('pPlane2', lambda x, y, z: (X(x), y, ceil(X(x)) if z > 2.37 else G if z < -2 else S['platform'] if z > .05 else z))
 warp('polySurface2', lambda x, y, z: (x, y, S['slab'] if z < -.1 else z))
 
@@ -133,7 +131,8 @@ bars = lerp_map([(0, 0), (.02, .02)] + [p for m, t in zip((1.68, 2.0, 2.28, 2.58
 for n in ('polySurface8', 'polySurface52', 'polySurface21', 'polySurface54'): warp(n, lambda x, y, z: (x, y, bars(z)))
 leaf = lerp_map([(0, 0), (.05, .05), (1.95, b[1] - .05), (2, b[1])])
 for n in (49, 53, 58, 9, 51, 56, 57, 60): warp(f'polySurface{n}', lambda x, y, z: (x, y, leaf(z)))
-for n in ('pCube1_1M_Ref5', 'pCube1_1M_Ref6'): warp(n, lambda x, y, z: (x, y, z + S['patio_roof']))
+for n in ('pCube1_1M_Ref5', 'pCube1_1M_Ref6'): bpy.data.objects.remove(ob[n], do_unlink=True)	# the patio roof: rebuilt with the outside
+warp('pPlane1', lambda x, y, z: (max(x, -2.20), y, z))
 
 # ---------------------------------------------------------------- helpers for new parts
 def mat(name, rgb, alpha=1.0):
@@ -153,7 +152,7 @@ CHAR = mat('Charcoal paint', (.035, .037, .042)); GRAN = mat('Granite black', (.
 GTILE = mat('Grey wall tile', (.36, .33, .29)); PINE = mat('Pine', (.62, .38, .17)); CLAD = mat('Timber cladding', (.36, .19, .08)); MIRROR = mat('Mirror', (.75, .78, .80))
 CONC = mat('Concrete', (.42, .37, .30)); DARK = mat('Dark panel', (.045, .045, .055)); PAVE = mat('Paving', (.34, .15, .10)); ROAD = mat('Parking paving', (.30, .20, .15))
 TERRA = mat('Terracotta tile', (.55, .26, .16)); SHEET = mat('Roof sheet', (.30, .28, .25)); SLAT = mat('Patio slats', (.72, .66, .52)); LINE = mat('Road paint', (.8, .8, .78)); CHROME = mat('Chrome', (.7, .7, .7))
-TILE = mat('Floor tile', (.62, .58, .52)); BRICK = mat('Brick', (.50, .20, .11)); RED = mat('Safety red', (.55, .02, .02))
+TILE = mat('Floor tile', (.62, .58, .52)); BRICK = mat('Brick', (.50, .20, .11)); RED = mat('Safety red', (.55, .02, .02)); WSTEEL = mat('Window steel', (.28, .28, .26))
 
 
 def coll(name, parent, hidden=False):
@@ -172,10 +171,11 @@ class Part:
 		lo, hi = [min(p) for p in zip(a, b)], [max(p) for p in zip(a, b)]
 		r = bmesh.ops.create_cube(s.bm, size=1, matrix=Matrix.Translation([(i + j) / 2 for i, j in zip(lo, hi)]) @ Matrix.Diagonal([max(j - i, .001) for i, j in zip(lo, hi)] + [1]))
 		s._m({f for v in r['verts'] for f in v.link_faces}, m); return s
-	def beam(s, p, q, w, h, m):
+	def beam(s, p, q, w, h, m, roll=0):
 		p, q = Vector(p), Vector(q); d = q - p
 		ref = Vector((0, 0, 1)) if abs(d.normalized().z) < .99 else Vector((1, 0, 0))
 		side = d.cross(ref).normalized(); up = side.cross(d).normalized()
+		if roll: side, up = side * math.cos(roll) + up * math.sin(roll), up * math.cos(roll) - side * math.sin(roll)
 		R = Matrix((d.normalized(), side, up)).transposed().to_4x4(); R.translation = (p + q) / 2
 		r = bmesh.ops.create_cube(s.bm, size=1, matrix=R @ Matrix.Diagonal((d.length, w, h, 1)))
 		s._m({f for v in r['verts'] for f in v.link_faces}, m); return s
@@ -203,7 +203,7 @@ def railing(part, pts, height=1.0, wires=4, posts=True, base=0.0):
 	"""Handrail, posts and wires along a line of floor points."""
 	pts = [Vector(p) for p in pts]; up = Vector((0, 0, 1))
 	for p, q in zip(pts, pts[1:]):
-		part.beam(p + up * height, q + up * height, .05, .05, STEEL)
+		e = (q - p).normalized() * .025; part.beam(p + up * height - e, q + up * height + e, .05, .05, STEEL)
 		for k in range(1, wires + 1): part.beam(p + up * height * k / (wires + 1), q + up * height * k / (wires + 1), .012, .012, STEEL)
 	if posts:
 		for p in pts: part.beam(p + up * base, p + up * height, .05, .05, STEEL)
@@ -220,10 +220,8 @@ for n in ('polySurface8', 'polySurface52', 'polySurface49', 'polySurface53', 'po
 for n in ('polySurface12', 'polySurface2'):
 	me = ob[n].data; me.materials.clear(); me.materials.append(TILE)
 	if n == 'polySurface2': me.materials.append(WHITE); [setattr(p, 'material_index', 0 if p.normal.z > .9 else 1) for p in me.polygons]
-for n, m in (('pPlane1', TERRA), ('pCube1_1M_Ref5', SLAT), ('pCube1_1M_Ref6', SLAT)):
+for n, m in (('pPlane1', TERRA),):
 	me = ob[n].data; me.materials.clear(); me.materials.append(m)
-for n in range(43, 49):
-	if f'polySurface{n}' in ob and n != 46: ob[f'polySurface{n}'].data.materials[0] = FRAME
 me = ob['pPlane2'].data; me.materials.append(TILE)
 for p in me.polygons:
 	if abs(p.normal.z) > .9 and (ob['pPlane2'].matrix_world @ p.center).z < 1: p.material_index = 1
@@ -277,9 +275,10 @@ for y in (y0 + .02, y1 - .02): pt.beam((st['top'] - .1, y, -.04), (xl + .05, y, 
 for x in (xl + .02, S['east'] - .02): pt.beam((x, y1 - .05, zl - .04), (x, y1 + (nL - 1) * g, G + .10), .04, .20, STEEL)
 pt.put('stairs_steel', stairs)
 pt = Part()
-railing(pt, [(7.60, S['col'][0] - .03, 0), (7.60, y1, 0), (st['top'], y1, 0), (xl, y1, zl)])
-railing(pt, [(xl, y1, zl), (xl, y1 + (nL - 1) * g, G + rise * .3)])
-pt.beam((11.28 - 1.5, y1, zl + (xl - 9.78) / g * rise), (9.78, y1, zl + (xl - 9.78) / g * rise + 1), .05, .05, STEEL)
+yr = y1 - .02; dn = lambda t: (st['top'] + (xl - st['top']) * t, yr, zl * t); ye = y1 + (nL - 1) * g
+railing(pt, [(7.50, S['col'][0] - .10, 0), (7.50, yr, 0), dn(0), dn(1 / 3), dn(2 / 3), dn(1)])
+pt.beam((7.50, S['col'][0] - .10, 1), (7.50, S['col'][0], 1), .05, .05, STEEL)	# the handrail runs on to the column
+railing(pt, [(xl, yr, zl), (xl, (yr + ye) / 2, (zl + G + rise * .3) / 2), (xl, ye, G + rise * .3)])
 pt.put('railing_stairs', railc)
 
 # ---------------------------------------------------------------- 5. fixtures seen in the photos
@@ -306,9 +305,9 @@ for x0, x1 in ((xw + .05, 5.66), (6.42, 7.33)):
 pt.put('shelving_under_gallery', bpy.data.collections['Furniture'])
 
 # patio railings: west front either side of the brick wall, and the north side
-pt = Part()
-railing(pt, [(-2.20, 1.55, 0), (-2.20, 3.2, 0), (-2.20, 4.90, 0)], .95); railing(pt, [(-2.20, -4.90, 0), (-2.20, -3.3, 0), (-2.20, -1.75, 0)], .95)
-railing(pt, [(-2.20, 4.90, 0), (-.75, 4.90, 0), (S['pier_n'], 4.90, 0)], .95); pt.put('railing_patio', railc)
+pt = Part(); qx, qy = S['post']; w0, w1 = S['pier_w']
+railing(pt, [(qx, w1 - .02, 0), (qx, 3.2, 0), (qx, qy, 0)], .95, 5); railing(pt, [(qx, -qy, 0), (qx, -3.3, 0), (qx, w0 + .02, 0)], .95, 5)
+railing(pt, [(qx, qy, 0), (-.75, qy, 0), (S['pier_n'] + .02, qy, 0)], .95, 5); pt.put('railing_patio', railc)
 
 # ---------------------------------------------------------------- 6. the entrance level (video only)
 E = S['entrance']; ws, wn = S['well']; dx = S['door_x']; note = 'from the 10 Nov video and the street photos: approximate'
@@ -329,8 +328,15 @@ pt.beam((px, yl, zl - .05), (xe, yl, E + .1), .04, .2, STEEL); pt.beam((px, ws +
 pt.beam((px, py, G - .05), (px, yl, zl - .05), .04, .2, STEEL); pt.put('entrance_stairs', entrance, note)
 pt = Part(); railing(pt, [(px, wn - .05, G), (px, py, G), (px, yl, zl)]); railing(pt, [(px, yl, zl), (xe, yl, E + r * .3)])
 railing(pt, [(xw, py, G), (xw, yl, zl)]); pt.put('railing_entrance', railc, note)
-pt = Part(); pt.box((px - .03, py, E), (px, wn, G - T), CLAD); pt.put('entrance_cladding', entrance, note)
-Part().box((px + .25, -3.40, E), (px + .35, -3.30, G - T), UNIT).put('entrance_pole', entrance, note)
+pt = Part(); side = [(wn, E), (wn, G + .01), (py, G + .01), (yl + .02, zl + .03), (yl + .02, E)]		# the timber wall: its top follows the steps down
+for x in (px - .05, px - .022): pt.poly([(x, q, z) for q, z in side], CLAD)
+for (a, za), (b, zb) in zip(side, side[1:]): pt.poly([(px - .05, a, za), (px - .022, a, za), (px - .022, b, zb), (px - .05, b, zb)], CLAD)
+pt.poly([(px + .022, q, z - (.06 if z > E else 0)) for q, z in side], WHITE); pt.put('entrance_cladding', entrance, note)
+pt = Part(); u0 = G - r - T - .01; u1 = zl - T - .01		# the white ceiling under the landings and the short flight
+for a, za, b, zb in ((wn, u0, py, u0), (py, u0, yl, u1), (yl, u1, ws, u1)): pt.poly([(px + .022, a, za), (xw, a, za), (xw, b, zb), (px + .022, b, zb)], WHITE)
+pt.put('entrance_soffit', entrance, note)
+qx0, qy0 = px + .55, yl - .16
+Part().box((qx0 - .05, qy0 - .05, E), (qx0 + .05, qy0 + .05, u1), UNIT).box((qx0 - .09, qy0 - .09, E), (qx0 + .09, qy0 + .09, E + .012), UNIT).put('entrance_pole', entrance, note)
 Part().box((dx + .10, wn - .015, E + .05), (.30, wn - .005, E + 2.25), MIRROR).put('entrance_mirror', entrance, note)
 
 
@@ -341,6 +347,33 @@ def glazing(frame, glass, ax, pos, us, zs, w=.055):
 	for z in zs: frame.beam(P(us[0], z), P(us[-1], z), w, w, FRAME)
 	glass.poly([P(us[0], zs[0]), P(us[-1], zs[0]), P(us[-1], zs[-1]), P(us[0], zs[-1])], GLASS)
 
+
+def steel_window(frame, glass, ax, pos, out, u0, u1, z0, z1, rows, vents):
+	"""An old steel window, four panes wide: bars black outside and grey inside, and opening panes (two wide, two high)
+	with small bars across them, starting at the rows 'vents' from the top. out: +1 when outside is the larger x or y."""
+	def bar(a, za, b, zb, t, d=.016):
+		for k, m in ((0, FRAME), (-1, WSTEEL)):
+			p, q = sorted((pos + out * d * k, pos + out * d * (k + 1))); lo, hi = (a - t / 2 if a == b else a, za - t / 2 if za == zb else za), (b + t / 2 if a == b else b, zb + t / 2 if za == zb else zb)
+			frame.box((lo[0], p, lo[1]) if ax == 0 else (p, lo[0], lo[1]), (hi[0], q, hi[1]) if ax == 0 else (q, hi[0], hi[1]), m)
+	q, h = (u1 - u0) / 4, (z1 - z0) / rows
+	for i in range(5): bar(u0 + i * q, z0, u0 + i * q, z1, .045 if i in (0, 4) else .018)
+	for i in range(rows + 1): bar(u0, z0 + i * h, u1, z0 + i * h, .045 if i in (0, rows) else .018)
+	for v in vents:
+		a, b, t, e = u0 + q, u1 - q, z1 - v * h, z1 - (v + 2) * h
+		for x in (a, b): bar(x, e, x, t, .042, .024)
+		for z in (e, t): bar(a, z, b, z, .042, .024)
+		for f in (.21, .41, .59, .79): bar(a, e + (t - e) * f, b, e + (t - e) * f, .014)
+	P = (lambda u, z: (u, pos, z)) if ax == 0 else (lambda u, z: (pos, u, z))
+	glass.poly([P(u0, z0), P(u1, z0), P(u1, z1), P(u0, z1)], GLASS)
+
+
+fr, gl = Part(), Part(); rv = Part()		# upstairs and down, the five windows of the double-height room
+for ax, wall, out_, wins, (lo, hi), rows, vents in ((0, S['north'], 1, (S['win_n1'], S['win_n2']), S['win_n'], 7, (1, 4)), (1, S['east'], 1, S['win_e'], S['win_es'], 5, (1,))):
+	for a, b in wins:
+		d0, d1, t = wall - .003, wall + .105, .012; P = (lambda u, d, z: (u, d, z)) if ax == 0 else (lambda u, d, z: (d, u, z))
+		steel_window(fr, gl, ax, wall + .10, out_, a + t, b - t, lo + .03, hi - t, rows, vents)
+		for p, q in ((P(a - .002, d0, lo), P(a + t, d1, hi)), (P(b - t, d0, lo), P(b + .002, d1, hi)), (P(a, d0, hi - t), P(b, d1, hi + .002)), (P(a - .01, d0 - .022, lo - .012), P(b + .01, d1, lo + .03))): rv.box(p, q, UNIT)	# white reveals and sill
+fr.put('window_frames', bpy.data.collections['Windows and glass']); gl.put('window_glass', bpy.data.collections['Windows and glass']); rv.put('window_reveals', bpy.data.collections['Windows and glass'])
 
 sh = S['shop']; ym = -3.35; fr, gl = Part(), Part()
 glazing(fr, gl, 1, dx, (ws + .03, ym, wn - .03), (E + .03, *sh[1:]))
@@ -359,10 +392,12 @@ pt.put('open_shelves', entrance, note)
 # ---------------------------------------------------------------- 6b. kitchen and toilets, under the raised room
 kt = coll('Kitchen and toilets (from video, approximate)', building); note = 'from the 10 Nov video: the arrangement is right, the sizes are approximate'
 so, no, K, LB, C, ea = S['south'], -2.256, S['kit'], S['lobby'], S['ceil_low'], S['east']
+so2, xj = so + .08, 7.50	# behind the sink the wall stands a little further out, from x
 I = .004	# how far a tiled or painted face stands off its wall
 pt = Part()		# walls
 pt.poly([(xw, so, G), (K, so, G), (K, so, 0), (xw, so, 0)], CHAR).poly([(K, so, G), (ea, so, G), (ea, so, 0), (K, so, 0)], WHITE).poly([(ea, so, G), (ea, no + .02, G), (ea, no + .02, .23), (ea, so, .23)], WHITE)
 e = G + .002; pt.poly([(7.50, so, e), (ea, so, e), (ea, no + .02, e), (7.50, no + .02, e)], TILE)
+pt.box((xj, so, G), (K, so2, C), CHAR)
 d1, d2, d3 = (-3.20, -2.40), (-3.28, -2.48), (-4.78, -3.98)		# openings: to the lobby, first toilet, ladies; y
 H = G + 2.05
 pt.box((K, so, G), (K + .1, d1[0], C), WHITE).box((K, d1[0], H), (K + .1, no, C), WHITE).box((K, d1[1], G), (K + .1, no, H), WHITE)
@@ -371,8 +406,9 @@ mid = -3.66; pt.box((LB + .1, mid - .05, G), (ea, mid + .05, C), WHITE)
 pt.poly([(K - I, d1[0], G), (K - I, so, G), (K - I, so, C), (K - I, d1[0], C)], CHAR).poly([(K - I, no, H), (K - I, d1[0], H), (K - I, d1[0], C), (K - I, no, C)], WHITE)
 pt.poly([(K - 2 * I, -3.60, G + .90), (K - 2 * I, so, G + .90), (K - 2 * I, so, C), (K - 2 * I, -3.60, C)], BTILE)
 pt.box((K + .12, so, G + 1.12), (LB - .02, so + .02, G + 1.20), UNIT)
+for a, b in (((xw, so), (xj, so + .05)), ((xj, so2), (K, so2 + .05)), ((K - .05, so2), (K, no))): pt.box((*a, C - .07), (*b, C - .001), UNIT)	# cornice
 pt.put('kitchen_toilet_walls', kt, note)
-Part().poly([(xw, so, C - .004), (6.60, so, C - .004), (6.60, S['north'], C - .004), (xw, S['north'], C - .004)], CEIL).put('ceiling_under_gallery', ceilings)
+Part().poly([(xw, so, C - .004), (7.50, so, C - .004), (7.50, S['north'], C - .004), (xw, S['north'], C - .004)], CEIL).put('ceiling_under_gallery', ceilings)
 e = C - .003; Part().poly([(7.50, so, e), (ea, so, e), (ea, no + .02, e), (7.50, no + .02, e)], CEIL).put('ceiling_kitchen_toilets', ceilings, note)
 pt = Part()		# door frames and doors
 for x, (a0, a1) in ((K, d1), (LB, d2), (LB, d3)):
@@ -407,17 +443,19 @@ def cupboards(pt, a, b, n, face, dark=()):
 
 
 pt = Part(); tz0, tz1 = G + .86, G + .90
-cupboards(pt, (7.65, so + .01), (8.65, so + .58), 2, '+y', dark=(0,)); cupboards(pt, (8.67, so + .01), (K - .01, -3.62), 2, '-x')
-pt.box((7.62, so + .01, tz0), (K - .01, so + .62, tz1), GRAN).box((8.62, so + .62, tz0), (K - .01, -3.60, tz1), GRAN).box((7.62, so, tz1), (K - .01, so + .02, tz1 + .09), GRAN)
+cupboards(pt, (7.65, so2 + .01), (8.65, so2 + .58), 2, '+y', dark=(0,)); cupboards(pt, (8.67, so2 + .01), (K - .01, -3.62), 2, '-x')
+pt.box((7.62, so2 + .01, tz0), (K - .01, so2 + .62, tz1), GRAN).box((8.62, so2 + .62, tz0), (K - .01, -3.60, tz1), GRAN).box((7.62, so2, tz1), (K - .01, so2 + .02, tz1 + .09), GRAN)
 pt.box((8.74, -4.25, tz1 - .001), (9.08, -3.85, tz1 + .002), CHROME).box((8.765, -4.225, tz1), (9.055, -3.875, tz1 + .004), CHAR)
 tap = [(9.15, -4.05, tz1), (9.15, -4.05, tz1 + .38), (9.11, -4.05, tz1 + .47), (9.03, -4.05, tz1 + .50), (8.95, -4.05, tz1 + .46), (8.92, -4.05, tz1 + .38), (8.92, -4.05, tz1 + .22)]
 for p, q in zip(tap, tap[1:]): pt.beam(p, q, .022, .022, CHROME)
 pt.beam((9.15, -4.05, tz1 + .24), (8.92, -4.05, tz1 + .24), .012, .012, CHROME)
 pt.box((K - .02, -3.48, G + 1.10), (K - .005, -3.40, G + 1.23), UNIT).box((7.36, so + .005, G + 1.12), (7.46, so + .02, G + 1.22), UNIT)
-# the counter against the wall and the island in front of it
-cupboards(pt, (4.95, so + .01), (6.72, so + .54), 3, '+y')
-pt.box((4.90, so + .01, G), (4.95, so + .58, tz0), BLACK).box((6.72, so + .01, G), (6.77, so + .58, tz0), BLACK).box((4.90, so + .01, tz0), (6.77, so + .60, tz1), GRAN).box((4.90, so, tz1), (6.77, so + .02, tz1 + .09), GRAN)
-pt.box((4.98, -3.72, G + .05), (6.62, -3.14, G + .88), PINE).box((5.02, -3.68, G), (6.58, -3.18, G + .05), BLACK).box((4.88, -3.76, G + .88), (6.65, -3.10, G + .92), GRAN)
+# the counter against the wall and the island, joined along the shelves by the same worktop
+xs = 4.90; xl2 = 5.42; yi = -3.76
+pt.box((xs + .05, so + .01, G + .02), (xl2, so + .54, tz0), UNIT); cupboards(pt, (xl2, so + .01), (6.72, so + .54), 3, '+y'); cupboards(pt, (xs + .05, so + .54), (xl2 - .02, yi + .04), 2, '+x')
+pt.box((xs, so + .01, G), (xs + .05, yi + .04, tz0), BLACK).box((6.72, so + .01, G), (6.77, so + .58, tz0), BLACK).box((xs, so, tz1), (6.77, so + .02, tz1 + .09), GRAN)
+pt.box((xs, so + .01, tz0), (6.77, so + .60, tz1), GRAN).box((xs, so + .60, tz0), (xl2 + .04, yi, tz1), GRAN).box((xs, yi, tz0), (6.65, -3.10, tz1), GRAN)
+pt.box((4.98, -3.72, G + .05), (6.62, -3.14, tz0), PINE).box((5.02, -3.68, G), (6.58, -3.18, G + .05), BLACK)
 pt.put('kitchen_units', kt, note)
 pt = Part()		# lamps
 for x in (5.35, 6.20):
@@ -477,7 +515,7 @@ pt.box((pn, S['north'] - .02, gnd), (1.96, ON, 1.14), BRICK)
 pt.box((OW + .28, NI - .1, gnd), (pn, ON, sh[0]), BRICK)
 facade(pt, 1, OE, S['east'] + .08, S['south'], ON, gnd, lambda u: rf(OE), [(*w, *S['win_es']) for w in S['win_e']], BRICK)
 pt.box((OW, S['pier_w'][0], gnd), (OW + .23, S['pier_w'][1], 1.14), BRICK)
-pt.box((-1.20, S['south'] - .11, 0), (2.18, S['south'] + .11, 2.49), BRICK)	# between this patio and the next
+pt.box((S['post'][0] + .07, S['south'] - .11, 0), (2.18, S['south'] + .11, 2.45), BRICK)	# between this patio and the next
 pt.put('brick_outside', front, note)
 o = ob['polySurface20']; me = o.data; me.materials.append(BRICK)		# the pier's own outer sides
 for p in me.polygons:
@@ -488,16 +526,14 @@ pt.box((OW, ON - .28, gnd), (OW + .28, ON, bd[0]), CONC).box((w1[0], ON - .05, S
 pt.box((w1[0] - .05, ON - .05, hi - .006), (w2[1] + .05, ON + .004, hi + .08), CONC)
 for w in (w1, w2): pt.box((w[0], NI, lo - .08), (w[1], ON + .03, lo + .006), CONC).box((w[0], NI, sh[0] - .09), (w[1], ON + .03, sh[0] + .006), CONC)
 pt.put('concrete_outside', front, note)
+Part().box((-2.20, S['north'] - .005, -.06), (pn, ON - .09, -.0005), TERRA).put('patio_floor_edge', front, note)	# the tiles run out to the dark band
 fr, gl = Part(), Part(); dy = ON - .15		# the shopfronts round the corner, the dark bands above them
 glazing(fr, gl, 0, dy, (gx0 + .03, (gx0 + gx1) / 2, gx1 - .03), sh); glazing(fr, gl, 0, dy, (OW + .31, (OW + .28 + pn) / 2, pn - .03), sh)
 glazing(fr, gl, 1, dx, (S['pier_w'][1] + .03, 3.08, ON - .31), (E + .03, *sh[1:])); fr.beam((dx, 3.85, E), (dx, 3.85, sh[1]), .09, .055, FRAME)
 fr.box((gx0, dy - .04, bd[0]), (gx1, ON - .06, 0), DARK).box((OW, ON - .12, bd[0]), (pn, ON - .02, bd[1]), DARK)
-for a, b in ((S['south'], S['pier_w'][0]), (S['pier_w'][1], ON - .02)): fr.box((OW + .02, a, bd[0]), (OW + .12, b, bd[1]), DARK)
-for w in (w1, w2):		# lower windows: steel bars, two opening panes, as the ones above
-	a, b = w; z0, z1 = S['low_n']; q = (b - a) / 4; v = (z1 - z0) / 7
-	for i in range(5): fr.beam((a + i * q, dy, z0), (a + i * q, dy, z1), .03, .03, FRAME)
-	for i in range(8): fr.beam((a, dy, z0 + i * v), (b, dy, z0 + i * v), .03, .03, FRAME)
-	gl.poly([(a, dy, z0), (b, dy, z0), (b, dy, z1), (a, dy, z1)], GLASS); fr.poly([(a, dy - .12, z0), (b, dy - .12, z0), (b, dy - .12, z1), (a, dy - .12, z1)], CEIL)
+for a, b in ((S['south'], S['pier_w'][0]), (S['pier_w'][1], ON - .121)): fr.box((OW + .02, a, bd[0]), (OW + .12, b, bd[1]), DARK)
+for w in (w1, w2):		# the shop's windows on the lane, made like the ones above
+	a, b = w; z0, z1 = S['low_n']; steel_window(fr, gl, 0, dy, 1, a, b, z0, z1, 6, (0, 3)); fr.poly([(a, dy - .12, z0), (b, dy - .12, z0), (b, dy - .12, z1), (a, dy - .12, z1)], CEIL)
 fr.put('shopfront_frames', front, note); gl.put('shopfront_glass', front, note)
 pt = Part()		# the shop on the corner (a nail salon now): an empty shell, so the glass has something behind it
 pt.poly([(dx, wn, E), (xw, wn, E), (xw, ON - .2, E), (dx, ON - .2, E)], TILE).poly([(dx, wn, -1.30), (xw, wn, -1.30), (xw, ON - .2, -1.30), (dx, ON - .2, -1.30)], WHITE).poly([(xw, wn, E), (xw, ON - .2, E), (xw, ON - .2, -1.30), (xw, wn, -1.30)], WHITE)
@@ -522,11 +558,23 @@ pt.put('roof', roofc, note)
 pt = Part(); cz0, cz1 = -1.98, -2.38; y0, y1 = -6.4, ON + .55; pf = -4.12		# the canopy over the walkway, its posts and sign frames
 corrugated(pt, OW, cz0, -4.65, cz1, y0, y1, SHEET)
 for x in (OW - .05, -3.2, pf): pt.beam((x, y0, cz0 + (x - OW) / (-4.65 - OW) * (cz1 - cz0) - .10), (x, y1, cz0 + (x - OW) / (-4.65 - OW) * (cz1 - cz0) - .10), .07, .15, FRAME)
-for y, tall in ((ON - .16, True), (.04, False), (-5.04, True)):
-	pt.box((pf - .075, y - .075, -6.05), (pf + .075, y + .075, 2.15 if tall else cz1 + .05), FRAME).box((pf - .16, y - .16, st), (pf + .16, y + .16, -6.05), CONC)
-	if tall: pt.box((pf, y - .05, 2.05), (OW + .1, y + .05, 2.15), FRAME).box((pf + .12, y - .06, -1.62), (pf + 1.22, y + .06, 2.02), DARK)
+qx, qy = S['post']; b0, b1, b2, xf = S['pergola']; HP = 2.24
+for y, tall in ((qy, True), (.04, False), (-qy, True)):
+	pt.box((pf - .075, y - .075, -6.05), (pf + .075, y + .075, HP if tall else cz1 + .05), FRAME).box((pf - .16, y - .16, st), (pf + .16, y + .16, -6.05), CONC)
+	if tall: pt.box((pf + .07, y - .05, HP - .12), (qx, y + .05, HP - .003), FRAME).box((qx - .07, y - .07, 0), (qx + .07, y + .07, b1 - .013), FRAME).box(	# the arm, and the patio's corner post it runs to
+		(pf + .12, y - .06, -1.62), (pf + 1.22, y + .06, 2.02), DARK)
 for y in (.97, -1.13): pt.disc((OW - .04, y, -3.72), .13, .08, FRAME, 'X')
 pt.put('canopy_posts_signs', front, note + '; the sign boards are left blank')
+pt = Part(); ya, yb, xe2 = S['south'] + .11, ON, 2.14		# the patio's slatted roof: posts, front beam, rafters, slats, black edge
+for y in (-.97, .74): pt.box((qx - .09, y - .05, 1.14), (qx + .01, y + .05, b0), FRAME).box((qx - .13, y - .09, 1.14), (qx + .05, y + .09, 1.15), FRAME)
+pt.box((-.45, qy + .05, 0), (-.39, qy + .11, b1), SLAT)
+pt.box((qx - .035, ya, b0), (qx + .035, yb, b1 - .01), SLAT).box((xe2 - .05, ya, b1), (xe2, S['north'] - .1, b2 - .01), SLAT).box((-.02, ya, b1 + .02), (.02, yb, b2 - .01), SLAT)
+for y in (-3.75, -2.5, -1.25, 1.25, 2.5, 3.75): pt.box((xf + .03, y - .025, b1), (xe2, y + .025, b2 - .012), SLAT)
+pt.box((xf + .03, -.06, b1 - .05), (xe2, .06, b2 - .012), SLAT).box((xf + .03, yb - .05, b1), (1.95, yb, b2), SLAT).box((xf + .03, ya, b1), (xf + .08, yb, b2), SLAT)
+n = 36
+for i in range(n): x = xf + .09 + (xe2 - .05 - xf - .09) * i / (n - 1); pt.beam((x, ya, b2 + .045), (x, yb if x < 1.9 else S['north'] - .1, b2 + .045), .105, .012, SLAT, roll=math.radians(-50))
+pt.box((xf, S['south'], b1 + .07), (xf + .03, yb + .04, b2 + .14), FRAME).box((xf, yb, b1 + .07), (1.95, yb + .04, b2 + .14), FRAME)
+pt.put('patio_roof', roofc, 'from the 10 Nov video and the street photos')
 pt = Part()		# the ground
 pt.poly([(wk, y0, E), (xw, y0, E), (xw, wn - .0, E - .004), (wk, wn, E - .004)], PAVE).poly([(wk, wn, E - .004), (dx, wn, E - .004), (dx, ON + .0, E - .004), (wk, ON, E - .004)], PAVE)
 pt.poly([(wk, ON, E - .004), (OE + .6, ON, E - .04), (OE + .6, ON + 1.15, E - .10), (wk, ON + 1.15, E - .10)], PAVE)
@@ -536,7 +584,9 @@ for k in range(-2, 4): pt.box((wk - 5.2, k * 2.55 - .05, st), (wk - .2, k * 2.55
 pt.put('ground_outside', front, note)
 # the buildings across the lane and behind: blocks only, placed from the satellite view, because they shade the windows
 nb = coll('Neighbours (blocks only)', building)
-Part().box((-2.4, 13.2, st), (35, 36, 1.0), BRICK).put('neighbour_across_lane', nb, 'height approximate')
+pt = Part().box((-2.4, 15, st), (45, 36, 4.4), BRICK).box((-2.4, 13.9, st), (45, 15, -5.9), BRICK).box((21, 14.97, -5.9), (33.3, 15, 2.4), UNIT)
+for z in (-2.9, -4.2): pt.box((-2.4, 14.96, z), (21, 15, z + .12), CONC)
+pt.put('neighbour_across_lane', nb, 'placed from the photos taken through the windows; its white stretch is what the corner window looks at')
 Part().box((19.4, -45, st), (34, 5.0, 2.2), BRICK).put('neighbour_behind', nb, 'height approximate')
 
 # ---------------------------------------------------------------- 7. the pool tables

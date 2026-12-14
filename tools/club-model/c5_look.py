@@ -14,6 +14,7 @@ MONTH, DAY, HOUR = [float(v) for v in when] if when else (12, 14, 16.5)
 LAT, LON = -26.0236, 28.0183
 NORTH_WALL = 115.6		# compass bearing the model's +y (the lane side) faces, from the satellite view
 SKY = .25				# brightness of the sky
+DAYLIGHT = (.40, .385, .36)	# the quick view's daylight
 
 # material -> (texture or trim strip, roughness, bump, metallic)
 LOOK = {
@@ -23,7 +24,7 @@ LOOK = {
 	'Steel dark': ('|steel_black', .45, 0, .2), 'Frame black': ('|graphite', .4, 0, .2), 'Table graphite': ('|graphite', .4, 0, 0), 'Table foot': ('|metal', .4, 0, .8), 'Panel black': ('|laminate', .45, 0, 0),
 	'Granite black': ('|granite', .12, 0, 0), 'Dark panel': ('|dark_panel', .7, .2, 0), 'Concrete': ('|concrete', .9, .3, 0), 'White plastic': ('|white', .35, 0, 0), 'Patio slats': ('|cream_steel', .5, 0, 0),
 	'Roof sheet': ('|roof_sheet', .6, 0, 0), 'Chrome': ('|metal', .18, 0, 1), 'Brass': ('=#9A6C2E', .3, 0, 1), 'Cloth green': ('|cloth', .95, 0, 0), 'Timber': ('|pine', .55, .1, 0), 'Pine': ('|pine', .55, .1, 0),
-	'Road paint': ('|white', .8, 0, 0), 'Safety red': ('=#8E1414', .4, 0, 0), 'Mirror': ('=#E6E8E8', .02, 0, 1)}
+	'Road paint': ('|white', .8, 0, 0), 'Safety red': ('=#8E1414', .4, 0, 0), 'Mirror': ('=#E6E8E8', .02, 0, 1), 'Window steel': ('=#8C8D86', .5, 0, 0)}
 CLEAR = {'Glass': ((.93, .97, .96), .06), 'Amber glass': ((.95, .62, .25), .12)}		# colour, how much it reflects face on
 
 bpy.ops.wm.open_mainfile(filepath=SRC)
@@ -92,6 +93,13 @@ w = bpy.data.worlds.new('Lonehill sky'); scene.world = w; w.use_nodes = True; nt
 sky, bg, out = nt.nodes.new('ShaderNodeTexSky'), nt.nodes.new('ShaderNodeBackground'), nt.nodes.new('ShaderNodeOutputWorld')
 sky.sky_type = 'MULTIPLE_SCATTERING'; sky.sun_elevation = el; sky.sun_rotation = turn; sky.altitude = 1500; sky.sun_disc = True; sky.sun_size = math.radians(1.2)
 bg.inputs['Strength'].default_value = SKY; nt.links.new(sky.outputs[0], bg.inputs[0]); nt.links.new(bg.outputs[0], out.inputs[0]); sky.location = (-300, 0); out.location = (250, 0)
+# Blender's quick view (EEVEE) lets the sky's colour in through the walls, and all blue it turned charcoal into navy (UV, 14 Dec):
+# there the sky is still drawn as it is, but lights everything in plain daylight. Full renders (Cycles) keep the real sky.
+out.target = 'CYCLES'; N, K = nt.nodes.new, nt.links.new; path, hs, warm, mix, bg2, out2 = N('ShaderNodeLightPath'), N('ShaderNodeHueSaturation'), N('ShaderNodeMix'), N('ShaderNodeMix'), N('ShaderNodeBackground'), N('ShaderNodeOutputWorld')
+hs.inputs['Saturation'].default_value = 0; warm.data_type = mix.data_type = 'RGBA'; warm.blend_type = 'MULTIPLY'; warm.inputs[0].default_value = 1; warm.inputs[7].default_value = (*DAYLIGHT, 1)
+K(sky.outputs[0], hs.inputs['Color']); K(hs.outputs[0], warm.inputs[6]); K(path.outputs['Is Camera Ray'], mix.inputs[0]); K(warm.outputs[2], mix.inputs[6]); K(sky.outputs[0], mix.inputs[7]); K(mix.outputs[2], bg2.inputs[0]); K(bg2.outputs[0], out2.inputs[0])
+bg2.inputs['Strength'].default_value = SKY; out2.target = 'EEVEE'
+for k, n in enumerate((path, hs, warm, mix, bg2, out2)): n.location = (-300 + k * 180, -350)
 w['note'] = f'sun for {int(DAY)}/{int(MONTH)} at {HOUR}; north is bearing 0, the lane side faces {NORTH_WALL}'
 e = bpy.data.objects.new('NORTH', None); e.empty_display_type = 'SINGLE_ARROW'; e.empty_display_size = 3; e.location = (-8, 8, -6.5)
 nd = math.radians(-NORTH_WALL); e.rotation_euler = Vector((math.sin(nd), math.cos(nd), 0)).to_track_quat('Z', 'Y').to_euler(); bpy.data.collections['Building'].objects.link(e)
@@ -99,18 +107,7 @@ nd = math.radians(-NORTH_WALL); e.rotation_euler = Vector((math.sin(nd), math.co
 # ---------------------------------------------------------------- how it opens and renders
 scene.render.engine = 'CYCLES'; c = scene.cycles; c.device = 'GPU'; c.samples = 256; c.preview_samples = 64; c.use_denoising = True; c.use_preview_denoising = True; c.max_bounces = 10; c.diffuse_bounces = 6; c.transparent_max_bounces = 16; c.sample_clamp_indirect = 6
 scene.view_settings.view_transform = 'AgX'; scene.view_settings.exposure = 1.3
-# the quick preview (EEVEE) works out indoor light from this grid of points; without it the sky shines through the walls
-scene.eevee.use_raytracing = True; scene.eevee.gi_irradiance_pool_size = '128'
-w.sun_threshold = 2; w.use_sun_shadow = True
-pr = bpy.data.lightprobes.new('Indoor light', 'VOLUME'); po = bpy.data.objects.new('Indoor light (preview only)', pr); bpy.data.collections['Building'].objects.link(po)
-po.location = (5.1, 0, -.75); po.scale = (9.6, 7, 7.2); pr.resolution_x, pr.resolution_y, pr.resolution_z = 32, 24, 24; pr.bake_samples = 1024
-pr.capture_world = True; pr.capture_distance = 30; pr.surfel_density = 16; pr.normal_bias = .8; pr.dilation_radius = 2; pr.clamp_indirect = 0
-for o in bpy.data.objects:		# glass would count as a wall
-	if o.type == 'MESH' and any(m and m.name in CLEAR for m in o.data.materials): o.hide_probe_volume = True
-bpy.context.view_layer.update(); bpy.context.view_layer.objects.active = po; po.select_set(True)
-scene.render.engine = 'BLENDER_EEVEE'
-print('[Club model] indoor light', bpy.ops.object.lightprobe_cache_bake(subset='ALL'))
-scene.render.engine = 'CYCLES'
+scene.eevee.use_raytracing = True; w.sun_threshold = 2; w.use_sun_shadow = True
 for s in bpy.data.screens:
 	for a in s.areas:
 		for v in a.spaces:
