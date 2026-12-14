@@ -5,8 +5,9 @@
 // before: about 5 MB the first time, which the browser keeps.
 //
 //   open()                  → an engine with the site in it, ready for one demo:
-//     .begin(me, people, venues)   whose demo it is, the real people in it and
-//                             the site's venues
+//     .begin(me, people, venues, copy)   whose demo it is, the real people in it
+//                             and the site's venues; or copy, a real event with all
+//                             of those in it (public.tdc_demo_copy), and people since
 //     .add(person)            one more of them
 //     .ask({ n, fn, args })   an answer, { data, wrote } or { error } (tdc_demo_ask)
 //     .close()
@@ -31,9 +32,10 @@ export async function open() {
 	const add = (person) => db.query('select public.tdc_demo_add($1)', [JSON.stringify(person)]);
 	return {
 		add,
-		async begin(me, people, venues) {
+		async begin(me, people, venues, copy) {
+			if (copy) await db.query('select public.tdc_demo_load($1)', [JSON.stringify(copy)]);
 			for (const p of [me, ...people]) await add(p);
-			await db.query('select public.tdc_demo_venues($1, $2)', [JSON.stringify(venues), me.user_id]);
+			if (!copy) await db.query('select public.tdc_demo_venues($1, $2)', [JSON.stringify(venues), me.user_id]);
 			await db.query("select set_config('request.jwt.claims', $1, false), set_config('role', 'authenticated', false)", [JSON.stringify({ sub: me.user_id, role: 'authenticated' })]);
 		},
 		async ask(what) {

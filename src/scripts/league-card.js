@@ -2784,7 +2784,7 @@
 		// error said above, if it would not load.
 		let y = PAD;
 		if (iconImg) ctx.drawImage(iconImg, W / 2 - ICON / 2, y, ICON, ICON);
-		if (TDCDemo.local) say('Demo', W - PAD, y + ICON / 2, { size: 44, display: true, color: C.warning, align: 'right' });   // a demo's, marked (UV, 14 Dec)
+		if (TDCDemo.on) say('Demo', W - PAD, y + ICON / 2, { size: 44, display: true, color: C.warning, align: 'right' });   // a demo's, marked (UV, 14 Dec)
 		y += ICON + 4;
 		// The league: its shield beside its name, then a line each.
 		for (const [k, t] of lines) {
@@ -3045,7 +3045,7 @@
 	function sheetMessage() {
 		const discipline = match.rules && match.rules.discipline;
 		return [
-			(TDCDemo.local ? 'Demo: ' : '') + teamName('home') + ' : ' + teamName('away'),
+			(TDCDemo.on ? 'Demo: ' : '') + teamName('home') + ' : ' + teamName('away'),
 			[info && info.league_name, info && info.name].filter(Boolean).join(' | '),
 			discipline ? (D.DISCIPLINE[discipline] || discipline) : '',
 			match.scheduled_at ? new Date(match.scheduled_at).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : ''

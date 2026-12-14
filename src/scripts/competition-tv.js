@@ -231,7 +231,7 @@ const TDCTv = (() => {
 	let shownLink = null;   // the QR's link as drawn, so it is drawn again only when it changes
 	function drawHow(h) {
 		// A demo in this browser: nobody else can open what its code would lead to
-		if (typeof TDCDemo !== 'undefined' && TDCDemo.local) h = { tone: 'done', head: 'Scan for The Dive Club', link: TDCDemo.link(h.link), steps: [], note: 'This is a demo: nothing here is real.', code: '' };
+		if (typeof TDCDemo !== 'undefined' && TDCDemo.on) h = { tone: 'done', head: 'Scan for The Dive Club', link: TDCDemo.link(h.link), steps: [], note: 'This is a demo: nothing here is real.', code: '' };
 		const box = el('tv-how');
 		box.dataset.tone = h.tone;
 		box.classList.toggle('is-long', h.steps.length > 4);

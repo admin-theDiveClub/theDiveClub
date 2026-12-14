@@ -4,46 +4,44 @@
 // the event it was turned on for, nor on a scorecard opened from it. A reload
 // ends it.
 //
-// Two ways, until the second has taken over from the first (UV, 14 Dec;
-// docs/design/demo-in-the-phone.md). In both the acts of the demo are kept in
-// this tab, in order, and run through the site's own functions, so a page works
-// as it always does, and its answers and refusals are the real ones:
-//   on a real event (the switch on its Status card): every call a page makes goes
-//     to one database function instead (tdc_demo), with those acts: it runs them,
-//     answers, and undoes all of it. What the pages ask at one moment goes
-//     together, one request after the other, so each act is seen by what is asked
-//     after it.
-//   made from a New pop-up: in this browser, on a database of its own
-//     (demo-db.js). The acts run again when the next page opens. Nothing of it
-//     leaves the phone, and nobody need be signed in (GUEST). The site is asked
-//     two things: its venues, as the demo is made, and who is found by a search
-//     (SEARCHES), of whom only somebody chosen comes into the demo. What cannot
-//     be real is pretended (UV, 14 Dec): a picture or a document stays in this
-//     browser (files), and Pay marks an entry paid (tools/demo-db/demo.sql).
+// It runs in this browser, on a database of its own (demo-db.js; UV, 14 Dec;
+// docs/design/demo-in-the-phone.md), with the site's own tables and functions in it,
+// so a page works as it always does and its answers and refusals are the real ones.
+// What is done is kept in this tab, in order, and done again when the next page
+// opens. Nothing of it leaves the phone. It is of one of two things:
+//   something made up, from a New pop-up (ready); nobody need be signed in (GUEST)
+//   a real event, by the switch on its Status card (start): its rows, read once from
+//     the site (tdc_demo_copy) and kept in this browser beside the pictures
+// The site is still asked, in either: its venues, as a demo is made; who is found by a
+// search (SEARCHES), of whom only somebody chosen comes into the demo; and, on a real
+// event, what is about more than the event (BEYOND): a real player's profile, a
+// club, the nights before. What cannot be real is pretended: a picture or a document
+// stays in this browser (files), and Pay marks an entry paid (tools/demo-db/demo.sql).
 //
 //   TDCDemo.on                 whether this page is in a demo
-//   TDCDemo.local              whether it is one in this browser
-//   TDCDemo.start()            on from here
-//   TDCDemo.end()              off: the page is read again as it really is, or
-//                              the home page, if what it shows was made up
+//   TDCDemo.start(id)          on from here, of this real event; throws what went wrong
+//   TDCDemo.end()              off: the real event as it really is, or the home page,
+//                              if it was made up
+//   TDCDemo.deleted()          what the page shows was deleted in it: the real event,
+//                              still in the demo, or the end of it
 //   TDCDemo.guide = fn         a guide to what the demo is of: the pill's Guide runs it
 //   TDCDemo.link(url)          the address a code or Share gives: the home page, in a
-//                              demo in this browser, as nobody else can open what it
-//                              shows (UV, 14 Dec); else url
+//                              demo, as nobody else can open what it shows (UV, 14
+//                              Dec); else url
 //   TDCDemo.note               { … } anything a page keeps with the demo (set:
 //                              TDCDemo.note = {…}), gone with it
 //
 // The pages of a demo are the event's, its TV page, the scorecard (PAGES) and the
-// profile of somebody made up for it (demoPage). On any other the demo waits, and what is done there is real. The browser's Back goes on with it;
-// a link from such a page ends it, so nobody scores a real match in a demo they
-// had forgotten.
+// profile of somebody made up for it (demoPage). On any other the demo waits, and what
+// is done there is real. The browser's Back goes on with it; a link from such a page
+// ends it, and so does opening another real event or match from the demo (outside,
+// said on the pill), so nobody scores a real match in a demo they had forgotten.
 //
 // Off in every demo: messages to anybody else's phone, and live updates from other
-// devices. Off too on a real event, as they could not be undone: pictures and
-// payments. What the database refuses in one is private.tdc_demo_off.
+// devices. What the database refuses in one is private.tdc_demo_off.
 //
 // Needs: supabaseClient.js, straight before it; parts/common.js for its pill;
-// demo-db.js, which it fetches itself for a demo in this browser.
+// demo-db.js, which it fetches itself.
 const TDCDemo = (() => {
 	'use strict';
 	const AREA = 'Demo', STORE = 'tdc.demo', KEEP = 'tdc.demo.keep';
@@ -70,19 +68,25 @@ const TDCDemo = (() => {
 	// coming in from a page that is not a demo's
 	const from = (() => { try { const u = new URL(document.referrer); return u.origin === location.origin && demoPage(u); } catch (e) { return false; } })();   // none: opened from nowhere
 	const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-	let kept = false;
+	let kept = false, last = here ? read() : null;   // last: the demo that was on, whatever becomes of it
 	try { kept = sessionStorage.getItem(KEEP) === '1'; sessionStorage.removeItem(KEEP); } catch (e) { /* no storage, no demo */ }
 	if (here && nav && !kept && (nav.type === 'reload' || (nav.type === 'navigate' && !from))) clear();
-	let held = here ? read() : null;   // { n: the last number given, calls: [{ n, fn, args }], note }; in this browser also { local, me, people, guest }
+	// { n: the last number given, calls: [{ n, fn, args }], note, me, people, guest, tag,
+	// venues }; of a real event also { event: its id, has: the ids of it and its matches }
+	let held = here ? read() : null;
+	const shown = ['c', 'm', 'p'].map((k) => new URLSearchParams(location.search).get(k)).filter(Boolean);
+	// Another real event or match, opened from the demo: not in it, so it is over
+	const outside = !!held && shown.some((id) => !MADE.test(id) && !(held.has || []).includes(id));
+	if (outside) { last = held; held = null; clear(); }
 
-	// A match, an event or a player made in a demo is nowhere once the demo has
-	// gone: home, where demos are made (UV, 14 Dec)
+	// A match, an event or a player made in a demo is nowhere once the demo has gone:
+	// the real event it was of, or home, where demos are made (UV, 14 Dec)
 	let gone = false;
-	function home() {
+	function away() {
 		gone = true;   // nothing more is asked: the page is on its way out
-		location.replace('/');
+		location.replace(last && last.event ? '/competition/?c=' + last.event : '/');
 	}
-	if (here && !held && ['c', 'm', 'p'].some((k) => MADE.test(new URLSearchParams(location.search).get(k) || ''))) home();
+	if (here && !held && shown.some((id) => MADE.test(id))) away();
 
 	// Back to a page the browser had kept whole: the demo has moved on since
 	window.addEventListener('pageshow', (e) => {
@@ -104,7 +108,7 @@ const TDCDemo = (() => {
 			waiting = [];
 			const asks = batch.map(({ what }) => Object.assign({ n: ++held.n }, what));
 			write();   // a number given is never given again, whatever comes of it
-			const { data, error } = held.local ? await TDCNet.during(inside(asks)) : await real.rpc('tdc_demo', { p_calls: held.calls, p_asks: asks });
+			const { data, error } = await TDCNet.during(inside(asks));
 			if (error) { batch.forEach((b) => b.done({ data: null, error })); continue; }
 			if (data.lost.length) console.error('[' + AREA + '] something real has changed since: part of the demo no longer goes through.', data.lost);
 			data.answers.forEach((a, i) => { if (a.wrote && !a.error) held.calls.push(asks[i]); });
@@ -114,8 +118,8 @@ const TDCDemo = (() => {
 		out = false;
 	}
 
-	// ─── In this browser ───
-	let bare = null, copy = null;   // a database with nobody in it yet; this demo's, its acts run
+	// ─── Its database ───
+	let bare = null, copy = null;   // one with nobody in it yet; this demo's, its acts run
 	const empty = () => (bare = bare || import('/scripts/demo-db.js' + VERSION).then((m) => m.open()).catch((e) => { bare = null; throw e; }));
 	// The site's venues, read as the demo is made and kept with it
 	let places = null;
@@ -128,16 +132,16 @@ const TDCDemo = (() => {
 	function begun() {
 		if (copy) return copy;
 		copy = (async () => {
-			const [db, at] = await Promise.all([empty(), held.venues || venues(), files.load(held.tag)]);
+			const [db, at, event] = await Promise.all([empty(), held.event ? null : held.venues || venues(), held.event ? files.event(held.tag) : null, files.load(held.tag)]);
 			held.venues = at;
-			await db.begin(held.me, held.people, at);
+			await db.begin(held.me, held.people, at, event);
 			const lost = [];
 			for (const act of held.calls) { const a = await db.ask(act); if (a.error) lost.push({ n: act.n, fn: act.fn, message: a.error.message }); }
 			return { db, lost };
 		})().catch((e) => { copy = bare = null; throw e; });
 		return copy;
 	}
-	// The asks answered one after another, as tdc_demo answers them
+	// The asks answered one after another
 	async function inside(asks) {
 		try {
 			const { db, lost } = await begun(), answers = [];
@@ -173,6 +177,16 @@ const TDCDemo = (() => {
 		more.forEach((p) => found.set(p.id, p));
 		return { data: mine.data.concat(more), error: null };
 	}
+	// What is about more than the event, of which the copy knows the event alone: the
+	// site's own answer. The nights before it are the copy's, then the site's
+	const BEYOND = new Set(['tdc_player_profile', 'tdc_venue', 'tdc_venue_calendar']);
+	const beyond = (what) => held.event && navigator.onLine && BEYOND.has(what.fn) && !Object.values(what.args).some((id) => MADE.test(id));
+	async function nights(what) {
+		const [mine, site] = await Promise.all([ask(what), real.rpc(what.fn, { p_tournament_id: held.event })]);
+		if (mine.error || site.error) return mine.error ? mine : site;
+		const known = new Set(mine.data.map((x) => x.tournament_id).concat(what.args.p_tournament_id));
+		return { data: mine.data.concat(site.data.filter((x) => !known.has(x.tournament_id))), error: null };
+	}
 	// Nobody signed in: the pages are told it is the guest
 	if (held && held.guest) {
 		const session = { access_token: 'demo', user: { id: GUEST.user_id, email: null, user_metadata: {} } };
@@ -183,7 +197,7 @@ const TDCDemo = (() => {
 			signOut: () => Promise.resolve({ error: null })
 		});
 	}
-	// "id, name, tbl_venues(name)" → { cols, with }: what tdc_demo reads
+	// "id, name, tbl_venues(name)" → { cols, with }: what private.tdc_demo_read takes
 	const BY = { tbl_tournaments: 'tournament_id', tbl_league_seasons: 'league_season_id', tbl_leagues: 'league_id', tbl_venues: 'venue_id', tbl_players: 'player_id' };
 	const OF = { tbl_frame_participants: 'frame_id' };   // a list of the rows that point here
 	function columns(words) {
@@ -221,7 +235,7 @@ const TDCDemo = (() => {
 		const off = () => { sent = Promise.resolve({ data: null, error: { message: 'That is off in a demo: nothing here is real.' } }); return self; };
 		if (read) for (const k of ['insert', 'update', 'upsert', 'delete']) self[k] = off;
 		async function go() {
-			const got = await (held.local && SEARCHES.has(start.fn) ? search(start) : ask(start));
+			const got = await (SEARCHES.has(start.fn) ? search(start) : beyond(start) ? real.rpc(start.fn, start.args) : held.event && start.fn === 'tdc_tournament_history' && navigator.onLine ? nights(start) : ask(start));
 			if (got.error || !one) return got;
 			const rows = [].concat(got.data == null ? [] : got.data);
 			if (rows.length > 1 || (one === 'single' && !rows.length)) return { data: null, error: { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' } };
@@ -234,7 +248,9 @@ const TDCDemo = (() => {
 	// Kept in its own store (IndexedDB), as a page goes before they are done with,
 	// and held here by 'bucket/path', each with an address only this browser can
 	// open. The demo's database notes each too (tdc_demo_file): what checks a file
-	// there checks that. Gone with the demo; one left by a closed tab, after a day
+	// there checks that. A real event's rows are kept here too, by 'event:tag', as a
+	// league's are more than sessionStorage takes. Gone with the demo; what a closed
+	// tab left, after a day
 	const files = (() => {
 		const kept = new Map();   // 'bucket/path' → its address
 		let store = null;
@@ -259,11 +275,17 @@ const TDCDemo = (() => {
 			},
 			// Its bytes, as WebKit keeps no Blob in a private window
 			async keep(name, blob) { const bytes = await blob.arrayBuffer(); await done((await table('readwrite')).put({ bytes, type: blob.type, at: Date.now() }, held.tag + '/' + name)); have(name, blob); },
+			async keepEvent(tag, event) { await done((await table('readwrite')).put({ event, at: Date.now() }, 'event:' + tag)); },
+			async event(tag) {
+				const row = await done((await table('readonly')).get('event:' + tag));
+				if (!row) throw new Error('its copy of the event is no longer in this browser.');
+				return row.event;
+			},
 			async drop(name) { kept.delete(name); await done((await table('readwrite')).delete(held.tag + '/' + name)); },
 			// tag: a demo that has ended; none: every one older than a day
 			async sweep(tag) {
 				const t = await table('readwrite');
-				if (tag) { t.delete(all(tag)); return; }
+				if (tag) { t.delete(all(tag)); t.delete('event:' + tag); return; }
 				const [keys, rows] = await Promise.all([done(t.getAllKeys()), done(t.getAll())]);
 				keys.forEach((k, i) => { if (rows[i].at < Date.now() - 864e5) t.delete(k); });
 			}
@@ -284,17 +306,18 @@ const TDCDemo = (() => {
 			async remove(paths) { try { for (const p of paths) await files.drop(at(p)); } catch (e) { return fails(e); } return { data: [], error: null }; },
 			list: (folder) => Promise.resolve({ data: files.names().filter((n) => n.startsWith(at(folder) + '/')).map((n) => ({ name: n.slice(at(folder).length + 1) })), error: null }),
 			async copy(one, other) { try { const r = await fetch(self.getPublicUrl(one).data.publicUrl); if (!r.ok) throw new Error('it answered ' + r.status + '.'); return self.upload(other, await r.blob()); } catch (e) { return fails(e); } },
-			createSignedUrl: (path) => { const url = files.url(at(path)); return url ? Promise.resolve({ data: { signedUrl: url }, error: null }) : refused('That document is not in this demo.'); }
+			createSignedUrl: (path, ...o) => { const url = files.url(at(path)); return url ? Promise.resolve({ data: { signedUrl: url }, error: null }) : held.event ? box.createSignedUrl(path, ...o) : refused('That document is not in this demo.'); }
 		};
 		return self;
 	}
 	// Those pages name a new file by crypto.randomUUID, which a browser keeps from an
 	// address without https: the laptop's own, where UV tries a demo on his phone
-	if (held && held.local && !crypto.randomUUID) {
+	if (here && !crypto.randomUUID) {
 		crypto.randomUUID = () => { const h = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''); return [h.slice(0, 8), h.slice(8, 12), '4' + h.slice(13, 16), '8' + h.slice(17, 20), h.slice(20)].join('-'); };
 	}
 
-	if (held && held.local) begun().catch(() => {});   // started before the page asks, which then says what is wrong
+	if (held) begun().catch(() => {});   // started before the page asks, which then says what is wrong
+	else if (last) swept(last.tag);
 
 	const silent = { on: () => silent, subscribe: () => silent, unsubscribe: () => Promise.resolve('ok'), send: () => Promise.resolve('ok'), presenceState: () => ({}) };
 	const refused = (words) => Promise.resolve({ data: null, error: { message: words } });
@@ -318,7 +341,7 @@ const TDCDemo = (() => {
 		invoke: (name) => (/^(notify|send)-/.test(name) ? Promise.resolve({ data: { sent: 0, note: 'a demo' }, error: null }) : refused('Payments are off in a demo.'))
 	}) });
 	Object.defineProperty(supabaseClient, 'storage', { configurable: true, get: () => (!held ? real.storage : {
-		from: (name) => (held.local ? bucket(name) : { getPublicUrl: (...a) => real.storage.from(name).getPublicUrl(...a), upload: () => refused('Pictures are off in a demo.'), remove: () => refused('Pictures are off in a demo.') })
+		from: bucket
 	}) });
 
 	// ─── The pill ───
@@ -328,7 +351,7 @@ const TDCDemo = (() => {
 		const main = document.querySelector('main');
 		let el = document.getElementById('tdc-demo');
 		// None on the TV page: nothing is tapped there, and the box of its code says it is a demo
-		if (!held || !main || typeof TDCParts === 'undefined' || document.documentElement.classList.contains('tv-on')) { if (el) el.remove(); return; }
+		if (!(held || outside) || !main || typeof TDCParts === 'undefined' || document.documentElement.classList.contains('tv-on')) { if (el) el.remove(); return; }
 		if (!el) {
 			el = document.createElement('div');
 			el.id = 'tdc-demo';
@@ -343,29 +366,39 @@ const TDCDemo = (() => {
 			b.addEventListener('click', on);
 			return b;
 		};
+		if (!held) { TDCParts.message(el, 'The demo has ended: this is real', { hint: 'What you do here is saved.', buttons: [button('OK', () => el.remove())] }); return; }
 		TDCParts.message(el, 'Demo: nothing is saved', { hint: 'Try anything. Reloading the page ends it.', buttons: [...(guide ? [button('Guide', guide)] : []), button('End the demo', end)] });
 	}
-	function start() {
-		held = { n: 0, calls: [], note: null };
+	const fresh = (me, people) => ({ n: 0, calls: [], note: null, me: person(me), people: people.map(person), tag: Date.now().toString(36) + Math.random().toString(36).slice(2) });
+	async function start(id) {
+		const { data, error } = await real.rpc('tdc_demo_copy', { p_competition_id: id });
+		if (error) throw error;
+		const one = Object.assign(fresh(data.me, []), { event: id, has: [id].concat((data.tables.tbl_matches || []).map((m) => m.id)) });
+		await files.keepEvent(one.tag, data);
+		held = one;
+		try { await begun(); } catch (e) { held = null; swept(one.tag); throw e; }
 		write();
 		pill();
+		swept();
 	}
 	function end() {
-		const local = held && held.local, tag = held && held.tag;
+		last = held;
 		clear();
-		if (local) swept(tag).then(home); else location.reload();
+		const isReal = last.event && !shown.some((id) => MADE.test(id));
+		swept(last.tag).then(isReal ? () => location.reload() : away);
 	}
+	function deleted() { if (held.event) leave('/competition/?c=' + held.event); else end(); }
+	function leave(url) { write(); try { sessionStorage.setItem(KEEP, '1'); } catch (e) { /* write has said so */ } location.href = url; }
 	if (here) {
 		if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pill); else pill();
 	}
 
-	return { start, end, pill, set guide(fn) { guide = fn; pill(); }, get on() { return !!held; }, get local() { return !!(held && held.local); }, link: (url) => (held && held.local ? location.origin + '/' : url), GUEST, get note() { return held ? held.note : null; }, set note(v) { if (held) { held.note = v; write(); } },
+	return { start, end, deleted, pill, leave, set guide(fn) { guide = fn; pill(); }, get on() { return !!held; }, link: (url) => (held ? location.origin + '/' : url), GUEST, get note() { return held ? held.note : null; }, set note(v) { if (held) { held.note = v; write(); } },
 		// A demo made on another page (parts/new-event.js): warm once one is likely, as
 		// its database takes a moment; ready, its first acts, then its page opened; or
 		// drop, and that page is back to real. me: their player row with its user_id,
 		// or GUEST; people: whoever else real is in it
 		warm() { venues(); empty().catch((e) => console.error('[' + AREA + '] the demo\'s database could not be made ready; it is tried again at Create.', e)); },
-		ready(me, people) { held = { n: 0, calls: [], note: null, local: true, me: person(me), people: people.map(person), guest: me === GUEST, tag: Date.now().toString(36) + Math.random().toString(36).slice(2) }; swept(); },
-		leave(url) { write(); try { sessionStorage.setItem(KEEP, '1'); } catch (e) { /* write has said so */ } location.href = url; },
+		ready(me, people) { held = Object.assign(fresh(me, people), { guest: me === GUEST }); swept(); },
 		drop() { held = null; copy = bare = null; clear(); } };
 })();

@@ -3605,7 +3605,7 @@
 					// the match itself no longer exists to be read. Waited for,
 					// because leaving the page would cut the call off.
 					await tellTheOther('deleted');
-					if (TDCDemo.local) TDCDemo.end(); else location.href = '/matches/';
+					if (TDCDemo.on) TDCDemo.deleted(); else location.href = '/matches/';
 				})();
 				return;
 
@@ -5123,7 +5123,7 @@
 	// card_version is checked for before anything is replayed.
 	// ─────────────────────────────────────────────────────────────────
 
-	const isOffline = () => !navigator.onLine && !TDCDemo.local;   // a demo in this browser needs no connection
+	const isOffline = () => !navigator.onLine && !TDCDemo.on;   // a demo, in this browser, needs no connection
 	const queueKey = () => 'tdc.match.' + liveMatchId + (TDCDemo.on ? '.demo' : '') + '.queue';   // a demo's never reach the real card (demo.js)
 
 	function readQueue() {

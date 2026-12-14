@@ -991,7 +991,7 @@ const TDC = (() => {
 			button.disabled = false;
 			button.addEventListener('click', async () => {
 				try {
-					if (navigator.share) { await navigator.share({ title: (TDCDemo.local ? 'Demo: ' : '') + title(), url }); return; }
+					if (navigator.share) { await navigator.share({ title: (TDCDemo.on ? 'Demo: ' : '') + title(), url }); return; }
 					await navigator.clipboard.writeText(url);
 					status(statusEl, 'Link copied: ' + url.replace(/^https?:\/\//, ''), 'success');
 				} catch (e) {

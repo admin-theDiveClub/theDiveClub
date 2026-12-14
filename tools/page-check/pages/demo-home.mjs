@@ -26,10 +26,10 @@ export default {
 		step('a match of it opened', `${DONE} ${OUT} const id = new URLSearchParams(location.search).get('c'), { data, error } = await supabaseClient.rpc('tdc_tournament_draw', { p_tournament_id: id }); if (error) return error.message;
 			const m = data.find((f) => f.match_id && f.home_frames + f.away_frames > 0 && !f.winner_player_id) || data.find((f) => f.match_id);
 			sessionStorage.setItem('pc.match', m.match_id); location.href = '/match/?m=' + m.match_id;`, { leaves: true, wait: 4000 }),
-		step('a frame on it', `${DONE} if (!TDCDemo.local) return 'the demo did not come along'; const id = sessionStorage.getItem('pc.match');
+		step('a frame on it', `${DONE} if (!TDCDemo.on) return 'the demo did not come along'; const id = sessionStorage.getItem('pc.match');
 			const r = await supabaseClient.rpc('tdc_record_frame', { p_match_id: id, p_frame_no: 1, p_frame: { status: 'complete', winner_side: 'away', result_event: 'win' } }); if (r.error) return r.error.message; ${OUT}`, { shot: true }),
 		{ name: 'back on the event', eval: 'history.back()', leaves: true, wait: 4000 },
-		step('the frame is there', `if (!TDCDemo.local) return 'the demo ended'; const { data, error } = await supabaseClient.from('tbl_frames').select('winner_side').eq('match_id', sessionStorage.getItem('pc.match')).eq('frame_no', 1).maybeSingle();
+		step('the frame is there', `if (!TDCDemo.on) return 'the demo ended'; const { data, error } = await supabaseClient.from('tbl_frames').select('winner_side').eq('match_id', sessionStorage.getItem('pc.match')).eq('frame_no', 1).maybeSingle();
 			return error ? error.message : data && data.winner_side === 'away' ? null : 'it is not: ' + JSON.stringify(data);`),
 		step('somebody searched for', `const { data, error } = await supabaseClient.rpc('tdc_search_referees', { p_query: 'Player 0', p_limit: 20 }); if (error) return error.message;
 			const real = data.filter((p) => /^Player 0[2-9]$/.test(p.display_name)); if (${visitor === 'signed-out'}) return real.length ? 'signed out, the site was searched' : null; if (!real.length) return 'nobody real is found';

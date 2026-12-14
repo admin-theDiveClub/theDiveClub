@@ -88,7 +88,7 @@ const TDCTeamMatch = (() => {
 				if (!confirm('Delete this match? Its frames go with it.')) return;
 				try { await TDC.busy(del, TDCCard.call('tdc_delete_match', { p_match_id: m.match.id }), line()); } catch (e) { refused(e); return; }
 				await TDCNewEvent.tell(m.match.id, 'deleted');   // awaited: the page is about to leave
-				if (TDCDemo.local) TDCDemo.end(); else location.href = '/matches/';
+				if (TDCDemo.on) TDCDemo.deleted(); else location.href = '/matches/';
 			});
 			page.append(del);
 		}

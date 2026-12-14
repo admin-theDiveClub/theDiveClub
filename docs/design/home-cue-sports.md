@@ -48,10 +48,9 @@ The AI import (`ai-import.md`) follows, and opens the same way a demo does (§5)
 
 UV: "all the functionality but without the network functionality"; "click on anything safely to see what it will do"; "In any event, we also add a toggle below the 'see it as a player' toggle, where user can switch into demo mode and no further change is saved. Reload to disable demo mode."
 
-- **Demos run in the phone** (UV, 14 Dec; `demo-in-the-phone.md`): those from a New pop-up do now. The switch on a real event is still as below.
-- **How it saves nothing** (*Claude's*, tried 13 Dec): the browser keeps the list of changes made in the demo. Each read sends that list with it; the database runs them through its own functions, answers, and undoes all of it in one go. The draw, the standings and every refusal are the real ones, with no second copy of the logic. It needs a connection.
+- **Demos run in the phone** (UV, 14 Dec; `demo-in-the-phone.md`), those from a New pop-up and the switch on a real event alike. How: `docs/systems/foundations.md`, "Demo mode".
 - Ids have to come out the same at every run, so every id the database makes is asked from one helper.
-- Pictures, payments and messages to other people are off in a demo: none of them can be undone.
+- A picture stays in the phone, Pay is pretended and messages to other people are off.
 - *Claude's:* the switch is for whoever runs the event. The demo holds on the event and the scorecards opened from it; on any other page things are real, Back goes on with it, and a link from such a page ends it.
 - **The states:** Blank, Player Management, Running the Event, Completed Event, chosen on a settings tree under Demo. Each opens filled to that point with a guide to that part, then leaves the person to it.
 - Anybody may make one, signed in or not (UV, 14 Dec). Whoever is not chosen is made up (`tdc_demo_people`), with an account, as a league's players must have. A tournament is eight in a knockout, a league six playing singles, each with some results in, one match part played and some to start. The guide shows once, and again from the pill's Guide.

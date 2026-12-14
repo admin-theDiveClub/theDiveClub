@@ -1269,7 +1269,7 @@
 				: status === 'complete' ? ['Scan for the results', 'done']
 					: status === 'open' && SELF_ENTRY[event.entry_mode] ? ['Scan to enter', 'open']
 						: ['Scan for the tournament', 'done'];
-		if (TDCDemo.local) return { view, tiles: document.getElementById('mg-rules'), link: qrLink(), demo: true, head: 'Scan for The Dive Club', tone: 'done', name: event.name || what(), area: AREA, status: cardEls.status };
+		if (TDCDemo.on) return { view, tiles: document.getElementById('mg-rules'), link: qrLink(), demo: true, head: 'Scan for The Dive Club', tone: 'done', name: event.name || what(), area: AREA, status: cardEls.status };
 		return { view, tiles: document.getElementById('mg-rules'), link: qrLink(), head: how[0], tone: how[1], name: event.name || what(), area: AREA, status: cardEls.status };
 	}
 	// The message sent with it, a line each, a missing one left out, as the
@@ -1282,7 +1282,7 @@
 		const when = LEAGUE ? seasonLine()
 			: event.date ? dateOf(event.date).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (event.time ? ' · ' + event.time : '') : '';
 		const series = LEAGUE ? event.season : event.season || '';
-		return [(TDCDemo.local ? 'Demo: ' : '') + (event.name || ''), series, when, event.venues.map((v) => v.name).join(', '), qrLink()].filter(Boolean).join('\n');
+		return [(TDCDemo.on ? 'Demo: ' : '') + (event.name || ''), series, when, event.venues.map((v) => v.name).join(', '), qrLink()].filter(Boolean).join('\n');
 	}
 	// The TV page (/competition/tv/; competition-tv.js) is this page laid out
 	// for a TV, drawn by this script: after every drawing it is told what the
@@ -1438,8 +1438,7 @@
 		input.checked = TDCDemo.on;
 		input.addEventListener('change', () => {
 			if (!input.checked) { TDCDemo.end(); return; }
-			TDCDemo.start();
-			TDCCard.close();
+			TDC.busy(input, TDCDemo.start(CID).then(() => TDCCard.close(), (e) => { input.checked = false; TDC.showSupabaseError(AREA, e, cardEls.status); }), cardEls.status);
 		});
 		return row;
 	}

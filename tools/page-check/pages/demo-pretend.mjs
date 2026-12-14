@@ -24,7 +24,7 @@ export default {
 	ready: '!!document.querySelector("#home-sports .sport-icon")',
 	steps: () => [
 		made('tournaments', 'New Tournament', 'players'),
-		step('the first venue chosen, on its card', `${DONE} if (!TDCDemo.local) return 'not in a demo'; $('.mg-sport .mg-venue').click();
+		step('the first venue chosen, on its card', `${DONE} if (!TDCDemo.on) return 'not in a demo'; $('.mg-sport .mg-venue').click();
 			const input = await until(() => $('#mg-venues-search')); if (!input) return 'no search for a venue'; await sleep(800); type(input, 'a');
 			const hit = await until(() => $('#mg-venues .pick-result')); if (!hit) return 'no venue is found: ' + $('#mg-venues').textContent; const name = hit.querySelector('.result-name').textContent; hit.click(); await sleep(200);
 			$('${CARD}.mg-card-save').click(); await sleep(1500); ${close} return $('.mg-sport .mg-venue').textContent.includes(name) ? null : 'the banner says ' + $('.mg-sport .mg-venue').textContent;`, { shot: true }),
@@ -42,13 +42,13 @@ export default {
 			$('.mg-sport .mg-qr').click(); await until(() => made.length === 2, 15000); if (!made[1]) return 'no picture was made: ' + ($('${CARD}.status') || {}).textContent; if (made[0].link !== location.origin + '/' || !made[0].demo) return 'its code: ' + made[0].link;
 			const url = URL.createObjectURL(made[1]); const img = new Image(); img.src = url; await img.decode(); img.id = 'pc-share'; img.style.cssText = 'position:fixed;inset:0;margin:auto;z-index:99999;height:100vh;max-width:100vw;object-fit:contain;background:#000'; $('dialog[open]').append(img); await sleep(400);`, { shot: true }),
 		step('to the TV page', `$('#pc-share').remove(); $('${CARD}.mg-card-qr-tv').click(); await sleep(1500);`, { leaves: true, wait: 5000 }),
-		step('the TV page is in the demo, with the picture', `if (!TDCDemo.local) return 'not in the demo'; if (location.pathname !== '/competition/tv/') return 'at ' + location.href; const how = await until(() => $('.tv-how-head')); if (!how || !/The Dive Club/.test(how.textContent)) return 'it says ' + (how && how.textContent);
+		step('the TV page is in the demo, with the picture', `if (!TDCDemo.on) return 'not in the demo'; if (location.pathname !== '/competition/tv/') return 'at ' + location.href; const how = await until(() => $('.tv-how-head')); if (!how || !/The Dive Club/.test(how.textContent)) return 'it says ' + (how && how.textContent);
 			const img = await until(() => $('#tv-event img')); return img && /^blob:/.test(img.src) ? null : 'no picture on it';`, { shot: true }),
 		{ name: 'back to the event', eval: 'history.back()', leaves: true, wait: 4000 },
 		step('to a made-up player’s profile', `${DONE} ${ID} const { data, error } = await supabaseClient.rpc('tdc_tournament_entrants', { p_tournament_id: id }); if (error) return error.message; const p = data.find((e) => e.player_id && e.display_name !== 'You' && e.display_name !== 'Player 01'); sessionStorage.setItem('pc.name', p.display_name); location.href = '/players/?p=' + p.player_id;`, { leaves: true, wait: 4000 }),
-		step('it opens, in the demo', `if (!TDCDemo.local) return 'not in the demo'; const name = sessionStorage.getItem('pc.name'); const seen = await until(() => $('main').innerText.toUpperCase().includes(name.toUpperCase())); if (!seen) return 'it shows ' + $('main').innerText.slice(0, 200); ${OUT}`, { shot: true }),
+		step('it opens, in the demo', `if (!TDCDemo.on) return 'not in the demo'; const name = sessionStorage.getItem('pc.name'); const seen = await until(() => $('main').innerText.toUpperCase().includes(name.toUpperCase())); if (!seen) return 'it shows ' + $('main').innerText.slice(0, 200); ${OUT}`, { shot: true }),
 		{ name: 'back to the event again', eval: 'history.back()', leaves: true, wait: 4000 },
-		step('End the demo', `if (!TDCDemo.local) return 'the demo did not come back'; if (!$('.mg-sport .mg-pic img')) return 'the picture went'; $$('#tdc-demo button').pop().click();`, { leaves: true, wait: 2500 }),
+		step('End the demo', `if (!TDCDemo.on) return 'the demo did not come back'; if (!$('.mg-sport .mg-pic img')) return 'the picture went'; $$('#tdc-demo button').pop().click();`, { leaves: true, wait: 2500 }),
 		atHome,
 		made('leagues', 'New League', 'players'),
 		step('a league’s PDF', `${DONE} ${ID} const v = await supabaseClient.rpc('tdc_competition_view', { p_competition_id: id }); if (v.error) return v.error.message; const league = v.data.series.series_id, box = supabaseClient.storage.from('league-documents'), path = league + '/' + (crypto.randomUUID()) + '.pdf';

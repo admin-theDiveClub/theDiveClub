@@ -49,25 +49,24 @@
   - **Cross-cutting:** Platform (audit log, roles).
 - Commerce and Ranking never share tables. `player_id` on a transaction is nullable (cash sales with no linked member are valid).
 
-## Demo mode (13 Dec; migration `20261213160000_demo_mode`, test `187_demo_mode`)
+## Demo mode (13 and 14 Dec; migration `20261214190000_demo_copy`, test `192_demo_copy`)
 
-On an event's page and the scorecards opened from it, everything works and nothing is kept (`docs/design/home-cue-sports.md` §5). Two ways, until the first has taken over from the second (`docs/design/demo-in-the-phone.md`).
-
-**A demo made from a New pop-up runs in the browser** (UV, 14 Dec), signed in or not:
+On an event's page and the scorecards opened from it, everything works and nothing is kept (`docs/design/home-cue-sports.md` §5). **It runs in the browser** (UV, 14 Dec; `docs/design/demo-in-the-phone.md`), of something made up from a New pop-up, signed in or not, or of a real event by the switch on its Status card:
 - **Its database** is PGlite, the database's own engine (`scripts/vendor/pglite/`), with the site's tables and functions and nobody's rows: `resources/demo/site.txt`, made from the migrations by `npm run demo` (`tools/demo-db/`). **After a new migration: `npx supabase db reset`, then `npm run demo`**; `npm run check` fails until it is done. What Supabase gives a database is in `tools/demo-db/supabase.sql`, the demo's own functions in `demo.sql`: a migration that uses something new of Supabase's needs it added there.
 - **`scripts/demo-db.js`** starts it (about 5 MB the first time, under a second after); **`scripts/demo.js`** sends it every call the page makes, and keeps the acts in the tab: the next page starts its own and runs them again, with the same ids.
-- **Who is in it:** you, by your own ids, or signed out a player called You (`TDCDemo.GUEST`; the pages are told it is signed in); the made-up people; and anybody real who is chosen. A search asks the site too, with a connection and a sign-in. That, and the list of venues read as the demo is made, are all that leaves the phone.
+- **Who is in a made-up one:** you, by your own ids, or signed out a player called You (`TDCDemo.GUEST`; the pages are told it is signed in); the made-up people; and anybody real who is chosen. A search asks the site too, with a connection and a sign-in. That, and the list of venues read as the demo is made, are all that leaves the phone.
+- **A real event** (`TDCDemo.start`): `tdc_demo_copy` reads its rows once, for whoever runs it, and the phone keeps them (IndexedDB) and loads them by their own ids on each page (`tdc_demo_load`). Every read of the event then gives the site's own answer. A team league of 60 nights and 1,500 frames is 5 MB before compression, read in half a second and loaded in a quarter.
+  - **What leaves the database** is what its pages show already. Nobody's account but the asker's (a player id stands in its place), no payment keys, nobody else's credits, no note on a credit.
+  - **A new table or column that is part of an event** goes in `private.tdc_demo_copy_tables`; a private one in `tdc_demo_copy_hides`. Test 192 fails on a table pointing at an event that is in neither list.
+  - **The site still answers what is about more than the event** (`BEYOND` in `demo.js`): a real player's profile and rating, a club, the nights before. So a result in the demo does not move a rating. A standings column on `leagues_played` counts this league alone.
 - **Its pages:** the event, its TV page, the scorecard, and the profile of somebody made up. A real person's profile is the real one, outside the demo; Back goes on with it.
-- **Pretended** (UV, 14 Dec): a picture or a document is kept in this browser (IndexedDB, `files` in `demo.js`) and named by the site's own functions. Pay marks an entry paid at once: `demo.sql` puts its own `tdc_start_online_payment` in place of the site's, which adds what is short as credits and pays from them, so there is no payment card. *Claude's:* any venue may be chosen, and each takes payments on the site, at R1 a credit.
+- **Pretended** (UV, 14 Dec): a picture or a document is kept in this browser (IndexedDB, `files` in `demo.js`) and named by the site's own functions. Pay marks an entry paid at once: `demo.sql` puts its own `tdc_start_online_payment` in place of the site's, which adds what is short as credits and pays from them, so there is no payment card. *Claude's:* in a made-up event any venue may be chosen, and each takes payments on the site, at R1 a credit; a real one is paid as its own venue takes it.
 - **Codes and Share** lead to the home page (`TDCDemo.link`), and the shared pictures are marked Demo.
-- **End the demo, a reload and deleting the demo's match go home**, as does the address of anything made in a demo (its id starts `de3`).
-
-**The switch on a real event's Status card runs on the database:**
-
-- **The browser** (`scripts/demo.js`, `TDCDemo`) keeps the acts of the demo in the tab, in order, and takes every call the page's client makes: `rpc`, `from` (reading only), `channel` (silent), `functions` and `storage` (off). Pages are written as ever and know nothing of it. What is asked together goes as one request, one at a time.
-- **The database** (`tdc_demo(p_calls, p_asks)`, signed in only, as the caller) runs the acts again through the site's own functions, answers what was asked, and undoes all of it before it returns. So nobody can do in a demo what they could not do, and there is no second copy of any rule.
+- **End the demo and a reload** go home, or to the real event; so does the address of anything made in a demo (its id starts `de3`). Deleting a made-up match ends its demo; one of a real event goes back to the event, still in the demo.
+- **Another real event or match opened from a demo ends it**, and the pill says so (*Claude's*, 14 Dec).
 - **Ids.** A draw made again has to be the same draw, so ids come from `private.tdc_new_id()`: in a demo counted from the act's number, else `gen_random_uuid()`. **A new table's id defaults to `private.tdc_new_id()`, and a function that makes an id itself calls it**; test 187 fails on a table that does not.
 - **Off** (`private.tdc_demo_off`): whatever is not about an event or a match: credits, payments, the shop, sign-in, devices, messages, the staff's work. A new writing function of that kind is added there.
+- `tdc_demo` in the database is the old way (13 Dec): no page calls it, and step 6 drops it.
 - A page that reads a table inside another (`select('…, tbl_x(…)')`) needs the link named in `BY` or `OF` in `demo.js`; the page says so if it is missing.
 
 ## Private columns (27 Nov; migration `20261127144020_hide_private_columns`, STATUS 1a B2)

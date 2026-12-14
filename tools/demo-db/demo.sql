@@ -63,6 +63,28 @@ begin
 end;
 $$;
 
+-- A real event, for a demo of it (the switch on its Status card): what
+-- public.tdc_demo_copy read on the site, put in as it is, ids and all. The site's own
+-- triggers and checks between tables wait meanwhile: each row went through them there.
+-- A table here without its column, or the other way round, is the site a build ahead
+create function public.tdc_demo_load(p_copy jsonb)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare
+	x record;
+begin
+	perform set_config('session_replication_role', 'replica', true);
+	insert into auth.users (id, aud, role, email, email_confirmed_at)
+	select (p ->> 'user_id')::uuid, 'authenticated', 'authenticated', (p ->> 'user_id') || '@demo.invalid', now()
+	from jsonb_array_elements(p_copy -> 'players') p where p ? 'user_id' and p ->> 'user_id' is not null;
+	for x in select 'tbl_players' as name, p_copy -> 'players' as list union all select t.key, t.value from jsonb_each(p_copy -> 'tables') t loop
+		execute format('insert into public.%I overriding system value select * from jsonb_populate_recordset(null::public.%I, $1)', x.name, x.name) using x.list;
+	end loop;
+	perform set_config('session_replication_role', 'origin', true);
+	-- The next match's number follows the event's
+	perform setval(pg_get_serial_sequence('public.tbl_matches', 'short_number'), (select coalesce(max(short_number), 0) + 1 from public.tbl_matches), false);
+end;
+$$;
+
 -- What the database refuses in a demo, less paying: it is pretended here (UV, 14 Dec)
 alter function private.tdc_demo_off(text) rename to tdc_demo_off_there;
 create function private.tdc_demo_off(p_fn text)
