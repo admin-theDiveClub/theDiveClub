@@ -48,6 +48,7 @@ The AI import (`ai-import.md`) follows, and opens the same way a demo does (§5)
 
 UV: "all the functionality but without the network functionality"; "click on anything safely to see what it will do"; "In any event, we also add a toggle below the 'see it as a player' toggle, where user can switch into demo mode and no further change is saved. Reload to disable demo mode."
 
+- **To be replaced** (UV, 14 Dec): demos run in the phone, `demo-in-the-phone.md`. Until then, as below.
 - **How it saves nothing** (*Claude's*, tried 13 Dec): the browser keeps the list of changes made in the demo. Each read sends that list with it; the database runs them through its own functions, answers, and undoes all of it in one go. The draw, the standings and every refusal are the real ones, with no second copy of the logic. It needs a connection.
 - Ids have to come out the same at every run, so every id the database makes is asked from one helper.
 - Pictures, payments and messages to other people are off in a demo: none of them can be undone.

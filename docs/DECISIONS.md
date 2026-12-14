@@ -1276,3 +1276,11 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Rejected:* counting cancelled ones (a player cannot delete an event, so each would hold a place for good); asking in the pages alone, as since 27 Nov (the database took any number from anybody).
 *Replaces:* 27 Nov, "Only owners create tournaments and leagues, for now".
 *So:* `docs/systems/foundations.md`, "Who may run an event".
+
+## 2026-12-14 — Demos run in the phone
+
+*Decided by UV:* demo cards run locally, with all the functionality of a real one, faked. Ending one made from the home page goes back to the home page. Paying is pretended: the entry is marked paid, no money moves.
+*Why:* UV met errors where a demo should have pretended, and each tap waited on the database (0.7 to 4.4 s).
+*Claude's, proposed with the plan:* the database's own engine in the browser (PGlite) with the site's own functions, so no rule is written twice; the reason an in-browser demo was rejected on 13 Dec no longer holds.
+*Replaces:* 13 Dec, demo mode on the database (Claude's choice of how); it stays until the new one is live.
+*So:* `docs/design/demo-in-the-phone.md`.
