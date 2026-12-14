@@ -3,7 +3,8 @@
 //   Player 01    New 1 : 1 Match: Create with nobody is refused in words; a player
 //                searched for, taken out, put back; made scotch doubles and back, the
 //                preview following; you taken out, and put back by your own name.
-//                New Tournament: said at once that only an owner may.
+//                New Tournament and New League: with three events not finished it
+//                is said at once (UV, 14 Dec); with one finished, a league is made.
 //                Then a match between two others, made for real: you referee it, change
 //                it to doubles with yourself in, and delete it.
 //   venue-owner  A tournament and a league, each made by its name alone, its page opened.
@@ -78,10 +79,28 @@ export default {
 				out('Player 03'); await sleep(500); const off = await add('Player 01'); if (off) return off;
 				return sides() === 'You: Player 01 | Your opponent: Player 02' ? null : sides();`),
 			step('put away', `$(C + '.cc-icon[aria-label=Close]').click(); await sleep(600);`),
-			step('New Tournament, for somebody who owns no venue', `
+			step('three events not finished: New Tournament says so at once', `
+				const rules = Object.assign({}, TDCMatchDef.DEFAULT_RULES, { max_match_minutes: 0 });
+				for (;;) {
+					const { data: full, error } = await supabaseClient.rpc('tdc_event_limit'); if (error) return error.message; if (full) break;
+					const { error: no } = await supabaseClient.rpc('tdc_create_tournament', { p_name: 'Check limit', p_rules: rules }); if (no) return no.message;
+				}
 				const off = await pop('tournaments', 'New Tournament'); if (off) return off;
-				return await until(() => said() === 'Only a venue’s owner can create a tournament for now. Anybody can try a demo.') ? null : 'it says ' + said();`, { shot: true }),
-			step('a real match, without you', `$(C + '.cc-icon[aria-label=Close]').click(); await sleep(600); let off = await pop('singles', 'New 1 : 1 Match') || await add('Player 02'); if (off) return off; out('yourself'); await sleep(500); off = await add('Player 03'); if (off) return off; save().click(); await sleep(8000);`, { leaves: true, wait: 2000 }),
+				return await until(() => said() === 'You have 3 events that are not finished, the most at once. Finish one to start another. Anybody can try a demo.') ? null : 'it says ' + said();`, { shot: true }),
+			step('and Create says it again, nothing made', `type($(C + 'input[type=text]'), 'Check limit four'); save().click(); await sleep(800); return location.pathname === '/' && /^You have 3 events/.test(said()) ? null : 'it says ' + said();`),
+			step('New League with all of them finished: nothing in the way', `
+				$(C + '.cc-icon[aria-label=Close]').click(); await sleep(600);
+				const { data: list, error } = await supabaseClient.rpc('tdc_competitions_list', { p_limit: 200 }); if (error) return error.message;
+				for (const c of list.filter((x) => x.name === 'Check limit' && x.status !== 'complete')) { const { error: no } = await supabaseClient.rpc('tdc_update_tournament', { p_tournament_id: c.id, p_status: 'complete' }); if (no) return no.message; }
+				const off = await pop('leagues', 'New League'); if (off) return off; await sleep(1200);
+				if (said()) return 'it says ' + said();
+				type($(C + 'input[type=text]'), 'Pop-up player league ${width}');`, { shot: true }),
+			step('a player’s league: Create', 'save().click(); await sleep(8000);', { leaves: true, wait: 2500 }),
+			step('its page opens, and it is finished again for the next run', `
+				if (location.pathname !== '/competition/' || !document.body.innerText.includes('Pop-up player league ${width}')) return 'at ' + location.href;
+				const { error } = await supabaseClient.rpc('tdc_set_league_season_status', { p_league_season_id: new URLSearchParams(location.search).get('c'), p_status: 'finished' }); return error ? error.message : null;`, { shot: true }),
+			home,
+			step('a real match, without you', `let off = await pop('singles', 'New 1 : 1 Match') || await add('Player 02'); if (off) return off; out('yourself'); await sleep(500); off = await add('Player 03'); if (off) return off; save().click(); await sleep(8000);`, { leaves: true, wait: 2000 }),
 			step('its scorecard opens, saved, and you may do everything', `if (!/^\\?m=/.test(location.search) || $('#mv-banner').offsetHeight) return location.href;
 				const id = new URLSearchParams(location.search).get('m'); for (const f of ['edit', 'change', 'delete']) { const { data } = await supabaseClient.rpc('tdc_may_' + f + '_match', { p_match_id: id }); if (data !== true) return 'you may not ' + f + ' it'; }
 				const { data: m } = await supabaseClient.from('tbl_matches').select('referee_player_id').eq('id', id).single(); return m.referee_player_id ? null : 'you do not referee it';`, { shot: true }),

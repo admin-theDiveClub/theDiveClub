@@ -20,6 +20,7 @@ select tests.create_user('Entry Ben') as ben \gset
 select tests.create_user('Entry Cat') as cat \gset
 select tests.create_user('Entry Dan') as dan \gset
 
+select tests.runs_many(:'dee');
 select tests.sign_in(:'dee');
 select public.tdc_create_league('Entry League', tests.rules('{"team_size": 5}')) as league \gset
 select public.tdc_create_league_season(:'league', 'Interested, unpaid') as s_int \gset

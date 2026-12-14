@@ -17,6 +17,7 @@ select tests.player_of(:'sam') as psam \gset
 select tests.player_of(:'ref') as pref \gset
 
 -- Two leagues by Dee, one listed; two tournaments, one listed.
+select tests.runs_many(:'dee');
 select tests.sign_in(:'dee');
 select public.tdc_create_league('Home Listed League', tests.rules('{"team_size": 2}')) as l1 \gset
 select public.tdc_create_league_season(:'l1', 'Spring') as s1 \gset

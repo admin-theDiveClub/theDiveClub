@@ -149,24 +149,18 @@ const TDC = (() => {
 		return data;
 	}
 
-	// May this person create a tournament or a league? For now only the owner
-	// of a venue: the site owner (admin@, The Dive Club's owner) and club
-	// owners (UV, 27 Nov). Temporary, and the pages only: tdc_create_tournament
-	// and tdc_create_league still allow anyone signed in. A person reads their
-	// own tbl_venue_staff rows. Returns true or false; a failure to check is
-	// shown and counts as false.
-	async function canCreateCompetitions(area, userId, targetEl) {
-		const { data, error: err } = await supabaseClient
-			.from('tbl_venue_staff')
-			.select('venue_id')
-			.eq('user_id', userId)
-			.eq('role', 'owner')
-			.limit(1);
+	// Anybody signed in may run tournaments and leagues, three unfinished at once
+	// (UV, 14 Dec); a venue's owner as many as they like. The database counts
+	// them and refuses (private.tdc_check_event_limit, 20261214071500): this is
+	// the same sentence beforehand, or '' when they may make another. A failure
+	// to ask is shown and stops nobody, as the database still decides.
+	async function eventLimit(area, targetEl) {
+		const { data, error: err } = await supabaseClient.rpc('tdc_event_limit');
 		if (err) {
-			error(area, 'could not check whether you may create tournaments and leagues.', err, targetEl);
-			return false;
+			error(area, 'could not check how many events you are running.', err, targetEl);
+			return '';
 		}
-		return !!(data && data.length);
+		return data || '';
 	}
 
 	// Send any notification pushes that are waiting.
@@ -1473,7 +1467,7 @@ const TDC = (() => {
 		a.finished.then(end, end);
 	}
 
-	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, showSupabaseError, getSession, requireSession, signedOutLine, safeNext, getMyPlayer, canCreateCompetitions, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
+	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, showSupabaseError, getSession, requireSession, signedOutLine, safeNext, getMyPlayer, eventLimit, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
 		get writes() { return writes; }, writeSince, tapped, tapPart, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, tournamentOfMatch, leaguePic, tournamentPic, shieldPic, teamPic, playerTeamPic, SHAPES, shaped, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
 		cardOpen, cardOff, cardClose, cardTurn, cardResize };
 })();

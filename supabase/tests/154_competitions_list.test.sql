@@ -21,6 +21,7 @@ select tests.create_user('List Sam') as sam \gset
 select tests.player_of(:'pat') as pat_p \gset
 select tests.player_of(:'sam') as sam_p \gset
 
+select tests.runs_many(:'dee');
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('List Listed', tests.rules(),
 	p_entry_mode => 'interested', p_is_listed => true) as listed \gset

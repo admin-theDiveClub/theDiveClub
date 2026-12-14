@@ -193,4 +193,17 @@ begin
 end;
 $$;
 
+-- Somebody with a club of their own, so no limit on how many events they run
+-- (three unfinished for anybody else: 20261214071500). The club is closed and
+-- named for no test, so no list of clubs shows it.
+create or replace function tests.runs_many(p_user uuid)
+returns void
+language sql
+as $$
+	with v as (
+		insert into public.tbl_venues (name, slug, active) values ('Runs Many', 'runs-many-' || p_user, false) returning id
+	)
+	insert into public.tbl_venue_staff (venue_id, user_id, role) select id, p_user, 'owner' from v;
+$$;
+
 grant execute on all functions in schema tests to anon, authenticated;

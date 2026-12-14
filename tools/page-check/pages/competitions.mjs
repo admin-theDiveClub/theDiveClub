@@ -5,11 +5,11 @@
 //                running, else yellow; no edge bar), the venues green, its places as
 //                squares; a rack narrows the list to its discipline and
 //                releases on a second tap; Leagues and Tournaments; Singles
-//                and Teams; New, Active and Finished; the search. No Run buttons:
-//                making one is for a venue's owner (TDC.canCreateCompetitions).
-//   venue-owner  the same list, and Run a league and Run a tournament, each
-//                opening the blank page.
-//   player       no Run buttons; their own under Yours, the rest under
+//                and Teams; New, Active and Finished; the search. Run a league
+//                and Run a tournament, for anybody signed in (UV, 14 Dec),
+//                each opening the blank page.
+//   venue-owner  the same.
+//   player       the same; their own under Yours, the rest under
 //                Public; a banner opens /competition/?c=.
 //   signed-out   the list with no sign-in card (UV, 11 Dec): Public alone, no
 //                Yours, no Run buttons; the seed's public tournament on it,
@@ -103,12 +103,10 @@ const list = (visitor) => [
 		box.value = ''; box.dispatchEvent(new Event('input', { bubbles: true })); await sleep(300);
 		if (!found.length || found.some((n) => n.toLowerCase().indexOf(first.toLowerCase()) < 0)) return 'searching ' + first + ' gave ' + JSON.stringify(found);
 		return banners().length === all ? null : 'the list did not come back after the search';`),
-	visitor !== 'venue-owner'
-		? step('no Run buttons', `await sleep(600); return $('#cl-run').hidden ? null : 'offered Run a league without owning a venue';`)
-		: step('Run a league, Run a tournament', `
-			if (!(await until(() => !$('#cl-run').hidden, 4000))) return 'no Run buttons';
-			const a = $('#cl-run-league').getAttribute('href'), b = $('#cl-run-tournament').getAttribute('href');
-			return a === '/competition/?new=league' && b === '/competition/' ? null : 'they open ' + a + ' and ' + b;`, { shot: { of: '#cl-run' } }),
+	step('Run a league, Run a tournament', `
+		if (!(await until(() => !$('#cl-run').hidden, 4000))) return 'no Run buttons';
+		const a = $('#cl-run-league').getAttribute('href'), b = $('#cl-run-tournament').getAttribute('href');
+		return a === '/competition/?new=league' && b === '/competition/' ? null : 'they open ' + a + ' and ' + b;`, { shot: { of: '#cl-run' } }),
 	{ name: 'the old league list forwards', goto: '/leagues/' },
 	step('…to /competitions/', `return (await until(() => location.pathname === '/competitions/' && banners().length, 8000)) ? null : 'at ' + location.pathname;`),
 	{ name: 'the old tournament list forwards', goto: '/tournaments/' },

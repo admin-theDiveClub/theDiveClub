@@ -280,15 +280,16 @@ const TDCNewEvent = (() => {
 		const name = TDCParts.input('text', '', { maxlength: '120', autocomplete: 'off' });
 		name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); TDCCard.els.save.click(); } });
 		page.append(TDCParts.field('Event name', name, 'You can change the name later.'), demo.el);
-		// For a venue's owner only, for now (UV, 27 Nov): said as it opens, not after a name is typed
-		const said = () => TDC.status(line(), 'Only a venue’s owner can create a ' + what + ' for now. Anybody can try a demo.', '');
-		const may = TDC.getSession(AREA).then((s) => !!s && TDC.canCreateCompetitions(AREA, s.user.id, line()));
-		page.tdcShown = () => may.then((ok) => { if (!ok && page.isConnected && !line().textContent) said(); });
+		// Three unfinished at once (UV, 14 Dec): said as it opens, not after a name is typed
+		const full = TDC.eventLimit(AREA, line());
+		const said = (words) => TDC.status(line(), words + ' Anybody can try a demo.', '');
+		page.tdcShown = () => full.then((words) => { if (words && page.isConnected && !line().textContent) said(words); });
 		page.tdcSave = async () => {
 			const typed = name.value.trim();
 			if (demo.state) return openDemo(what, demo.state, { p_rules: rules, p_name: typed || null });
 			if (typed.length < 2) { TDC.status(line(), 'Give the ' + what + ' a name first.', ''); name.focus(); return false; }
-			if (!(await may)) { said(); return false; }
+			const words = await full;
+			if (words) { said(words); return false; }
 			location.href = '/competition/?c=' + encodeURIComponent(await make(typed, rules));
 			return true;
 		};

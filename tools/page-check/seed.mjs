@@ -135,6 +135,13 @@ for (const a of [director, ...players, ...extras]) {
 	if (!a.player_id) throw new Error('no player row for ' + a.email + ': the sign-up trigger did not run.');
 }
 
+// SQL as postgres in the local database's container, for the venue staff only
+const sql = (q) => execFileSync('docker', ['exec', '-i', 'supabase_db_theDiveClub', 'psql', '-U', 'postgres', '-tA', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
+// The director runs more events here than anybody may at once (three unfinished;
+// 20261214071500), so owns a club: a closed one, which no page lists
+sql("insert into public.tbl_venues (name, slug, active) values ('Page check closed club', 'page-check-closed-club', false) on conflict (slug) do nothing");
+sql("insert into public.tbl_venue_staff (venue_id, user_id, role) select id, '" + director.user_id + "'::uuid, 'owner' from public.tbl_venues where slug = 'page-check-closed-club' on conflict (venue_id, user_id) do nothing");
+
 // PAGE_CHECK_STAMP names everything the same on two seedings, for a before and after of a page that shows those names (tests.md, "Before and after")
 const stamp = process.env.PAGE_CHECK_STAMP || new Date().toISOString().slice(0, 16).replace('T', ' ');
 const tournament = await call('/rest/v1/rpc/tdc_create_tournament', {
@@ -151,8 +158,6 @@ for (const p of players) {
 await call('/rest/v1/rpc/tdc_generate_draw', { method: 'POST', token: director.token, body: { p_tournament_id: tournament, p_confirmed_only: true, p_replace: false } });
 
 // The second: every part of the banner filled, and visible to the public.
-// SQL as postgres in the local database's container, for the venue staff only
-const sql = (q) => execFileSync('docker', ['exec', '-i', 'supabase_db_theDiveClub', 'psql', '-U', 'postgres', '-tA', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
 const venues = sql("select id from public.tbl_venues where active and name in ('The Dive Club', 'Basil''s Billiards Pool Lounge') order by name desc").split('\n').filter(Boolean);
 if (venues.length !== 2) throw new Error('the local database does not have The Dive Club and Basil\'s as active venues (a migration adds them).');
 sql("insert into public.tbl_venue_staff (venue_id, user_id, role) select v, '" + director.user_id + "'::uuid, 'admin' from unnest(array['" + venues.join("','") + "']::uuid[]) v on conflict (venue_id, user_id) do nothing");
@@ -269,10 +274,9 @@ await rpc('tdc_update_league_season', { p_league_season_id: socialSeason, p_is_l
 for (const p of players.slice(0, 8)) await rpc('tdc_add_league_entrant', { p_league_season_id: socialSeason, p_player_id: p.player_id, p_status: 'active' });
 await rpc('tdc_set_league_season_status', { p_league_season_id: socialSeason, p_status: 'running' });
 
-// A venue's owner who runs nothing yet (pages/leagues-forward.mjs, P4): only a
-// venue's owner may make a league (TDC.canCreateCompetitions; UV, 27 Nov), and
-// the director above is an admin. Owner of a venue no check uses, so nothing
-// else on any page changes
+// A venue's owner who runs nothing yet (pages/leagues-forward.mjs, P4), so may
+// make a league on every run (no limit on an owner's events). Owner of a venue
+// no check uses, so nothing else on any page changes
 const owner = await account('owner@page-check.local', 'Page Check Owner', 'Page', 'Owner');
 sql("insert into public.tbl_venue_staff (venue_id, user_id, role) select id, '" + owner.user_id + "'::uuid, 'owner' from public.tbl_venues where name = 'Billiard Café (Rivonia)' on conflict (venue_id, user_id) do nothing");
 if (sql("select count(*) from public.tbl_venue_staff where user_id = '" + owner.user_id + "'::uuid and role = 'owner'") !== '1') throw new Error('the owner account was not made an owner: the local database has no Billiard Café (Rivonia).');

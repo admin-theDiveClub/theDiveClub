@@ -85,6 +85,7 @@ as $$
 $$;
 
 select tests.create_user('Wr Dee') as dee \gset
+select tests.runs_many(:'dee');
 select tests.sign_in(:'dee');
 select public.tdc_create_league('Wr League', tests.rules('{"team_size": 2}')) as league \gset
 select public.tdc_create_league_season(:'league', 'Spring') as season \gset

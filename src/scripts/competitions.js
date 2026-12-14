@@ -143,12 +143,8 @@
 		// Signed out: the public ones, and nothing of their own to list
 		const session = await TDC.getSession(AREA);
 		els.mine.closest('.cl-section').hidden = !session;
-		const [list, canCreate] = await Promise.all([
-			supabaseClient.rpc('tdc_competitions_list', { p_limit: 200 }),
-			// Running one is for a venue's owner for now (UV, 27 Nov; TDC.canCreateCompetitions)
-			session ? TDC.canCreateCompetitions(AREA, session.user.id, els.status) : false
-		]);
-		els.run.hidden = !canCreate;
+		els.run.hidden = !session;   // anybody signed in may run one (UV, 14 Dec)
+		const list = await supabaseClient.rpc('tdc_competitions_list', { p_limit: 200 });
 		if (list.error) { TDC.showSupabaseError(AREA, list.error, els.status); return; }
 		if (!Array.isArray(list.data)) { TDC.error(AREA, 'the list came back in a shape this page does not know.', list.data, els.status); return; }
 		all = list.data;

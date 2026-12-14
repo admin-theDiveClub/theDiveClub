@@ -18,6 +18,7 @@ select tests.create_user('Link Sam') as sam \gset
 
 -- ─── A code at creation ───
 
+select tests.runs_many(:'dee');
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Link Open', tests.rules(),
 	p_entry_mode => 'interested', p_is_listed => true) as t1 \gset

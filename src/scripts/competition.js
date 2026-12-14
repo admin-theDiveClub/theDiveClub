@@ -8220,15 +8220,11 @@
 	// A new league (no ?c=, ?new=league): the name's first Save makes the
 	// league and its first season together, with the League preset
 	// (tdc_create_league_with_season; competitions.md §4), and the page moves
-	// to the season. Owners only for now, as the old New League page (UV,
-	// 27 Nov; TDC.canCreateCompetitions). The rules are the page's so far.
+	// to the season. Anybody signed in, three unfinished events at once (UV,
+	// 14 Dec): the database refuses a fourth in words, as it does a tournament.
+	// The rules are the page's so far.
 	async function createLeague(want, statusTo) {
 		try {
-			const session = await TDC.getSession(AREA);
-			if (!session || !(await TDC.canCreateCompetitions(AREA, session.user.id, statusTo))) {
-				TDC.status(statusTo, 'Only a venue’s owner can create a league for now.', '');
-				return false;
-			}
 			const rules = Object.assign({}, DR, { discipline: want.discipline, win_condition_type: want.win_type, win_condition_target: want.target,
 				max_match_minutes: want.win_type === 'timed' ? want.minutes : 0, team_size: want.team_size || 1 });
 			const id = await call('tdc_create_league_with_season', { p_name: want.name.trim(), p_rules: rules, p_season_name: (want.season || '').trim() || null });

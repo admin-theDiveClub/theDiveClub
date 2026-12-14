@@ -1268,3 +1268,11 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Why:* a match with nothing behind it could never show a team match, a draw or a signature, and every way of saving on the match page had to remember it. Demo mode gives the real page for nothing, and one function fills it for every kind.
 *Replaces:* 12 Dec, "a demo match is in the browser alone".
 *Touches:* `tdc_demo_make`, `parts/new-event.js`, `parts/guide.js`; `docs/systems/matches.md`, "From the home page, and a demo".
+
+## 2026-12-14 — Anybody may run an event, three at a time
+
+*Decided by UV:* tournaments and leagues are open to all players again, with no more than 3 events at once, so nobody can abuse it. Demos do not count; finished and cancelled events do not; every other one does. It does not apply to the owner account or to any venue's owner. A player who has 3 may not open a finished or cancelled one again until one of them is finished.
+*Claude's, told to UV with the plan:* it counts for whoever made the event, not whoever is added to run it; a recurring tournament's next one and a league's new season count, as each is a new event; a venue's admins and staff have the limit. *Claude's, after the plan:* an owner may open anybody's event again.
+*Rejected:* counting cancelled ones (a player cannot delete an event, so each would hold a place for good); asking in the pages alone, as since 27 Nov (the database took any number from anybody).
+*Replaces:* 27 Nov, "Only owners create tournaments and leagues, for now".
+*So:* `docs/systems/foundations.md`, "Who may run an event".

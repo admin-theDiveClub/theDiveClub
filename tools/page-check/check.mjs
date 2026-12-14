@@ -253,7 +253,7 @@ async function run(cdp, visitor, width, turn = 1) {
 		let stored = '';
 		if (visitor !== 'signed-out') {
 			step = 'sign in as ' + visitor;
-			// director, owner (a venue's owner who runs nothing yet: the only one who may make a league), the first player, or
+			// director, owner (a venue's owner who runs nothing yet, so makes leagues without end), the first player, or
 			// player<N> for the seed's Nth (player6 is Player 06), for a page several players each see their own way (P6)
 			const nth = /^player(\d+)$/.exec(visitor);
 			// venue-owner and staff: The Dive Club's owner and a plain staff member there (P7)

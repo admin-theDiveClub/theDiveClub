@@ -138,12 +138,14 @@ UV: admin@thediveclub.org is to behave as director on every league and tournamen
 - **The countries offered** are `scripts/countries.js`: the standard list, the United Kingdom one country (UV), with Kosovo, less the places with no nationality of their own.
 - **Tests:** `177_nationality` (8); page checks `home`, `profile`.
 
-### Only owners see Create, for now (27 Nov; pages only, no migration)
+### Who may run an event: anybody, three unfinished at once (14 Dec; migration `20261214071500_event_limit`, test `189_event_limit`)
 
-- **UV, 27 Nov:** for now only club owners and the owner account create tournaments and leagues; temporary, and in the pages only. DECISIONS 27 Nov, "Only owners create tournaments and leagues, for now".
-- **The test:** `TDC.canCreateCompetitions(area, userId, statusEl)` (`tdc.js`): does the person hold `role = 'owner'` at any venue in `tbl_venue_staff` (their own rows are readable to them). The owner account is The Dive Club's owner, so one test covers both. True or false; a failed read is shown as `TDC (Error)` and counts as false.
-- **Where:** Tournaments (`tournaments.js`; the button sits in `#new-tournament`, a plain wrapper, because `.btn-link` sets `display` and would beat `hidden`) and Leagues (`leagues.js`, the whole Run a league section, `#run-league`) show Create only when it is true, and the empty-list lines drop "Create one". `/tournaments/new/` and `/leagues/new/` say "Creating … is limited to club owners for now." and grey Create. A league's New season (`/leagues/new/?l=…`) is not touched: it stays with whoever runs the league.
-- **Not enforced:** `tdc_create_tournament` and `tdc_create_league` still accept anyone signed in. Taking it back out is the four checks above.
+- **The rule, in one place:** `private.tdc_event_limit_words(user, except, reopen)` gives the sentence that stands in the way, or null; `private.tdc_check_event_limit` raises it, holding a lock a person so two made at once cannot both be the third. The number, 3, is a constant in the first.
+- **What counts:** every tournament and every league season the person **made** (`created_by`) that is not finished or cancelled, a tournament by the status in force (`private.tdc_tournament_status`); and a league with no season yet. Being added to run one does not count.
+- **Who has no limit:** an `owner` of any venue, the site owner among them. A venue's admins and staff have it.
+- **Where it is asked:** `tdc_create_tournament`, `tdc_next_tournament`, `tdc_create_league`, `tdc_create_league_season` (the league itself left out, so its first season takes the place the league had); and opening a finished or cancelled one again by hand, `tdc_update_tournament` (Uncancel and Automatic too) and `tdc_set_league_season_status`, against its **maker's** three, unless an owner does it. A tournament that stops being finished on its own (Automatic, its final's result cleared) is not refused.
+- **A demo** is never counted or refused (`private.tdc_in_demo`).
+- **The pages:** `TDC.eventLimit(area, statusEl)` (`tdc.js`) reads the same sentence from `tdc_event_limit()`. New Tournament and New League (`parts/new-event.js`) say it as they open; everywhere else the refusal is shown as it comes back. Run a league and Run a tournament (`/competitions/`) show for anybody signed in.
 
 ## Buying credits (24 Nov; the shop's Stage 1, `docs/design/shop.md`)
 

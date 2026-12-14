@@ -19,6 +19,7 @@ select tests.create_user('Status Dee') as dee \gset
 select tests.create_user('Status Cap') as cap \gset
 select tests.create_user('Status Stranger') as stranger \gset
 
+select tests.runs_many(:'dee');
 select tests.sign_in(:'dee');
 select public.tdc_create_league('Status Eight ' || md5(random()::text), tests.rules('{"team_size": 5, "discipline": "8ball"}')) as l8 \gset
 select public.tdc_create_league_season(:'l8', 'Spring') as s8 \gset
