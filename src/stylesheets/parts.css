@@ -2519,7 +2519,7 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 .ne-page > :empty { display: none; }
 .ne-page > :empty:first-child + * { margin-top: 0; }
 /* A match's two sides beside each other, a card each (UV, 13 Dec), and in them each player
-   as the home page's Players card (home.css, .home-far): filled, set in, the picture over
+   as the home page's Players card was until 14 Dec (home.css, .home-far): filled, set in, the picture over
    the name; the cross in its corner, in the words' colour as red does not read on the green.
    A place nobody is in yet is the same size, its line dashed */
 .ne-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }

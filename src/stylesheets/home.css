@@ -66,18 +66,15 @@
 .tdc-card .home-cards > button.mg-rule { border-color: var(--color-warning); }
 .home-cards > .mg-rule .mg-ring path { stroke: var(--color-warning); }
 /* The four at the table's far end (UV, 12 Dec), past the cross: the same cards, a row or a
-   column as those in the baulk; home.js places them (fitFar). Filled (UV), as every filled
-   button is (design.css, Buttons): the green, set in (the small shadow, clear of the words),
-   words and icon in the colour that reads on it. Their words may wrap, and in a row each
+   column as those in the baulk; home.js places them (fitFar). In a green outline (UV,
+   14 Dec; filled until then), their icons with it. Their words may wrap, and in a row each
    has room for as many lines, so the icons stay level */
 .home-far { position: absolute; display: grid; grid: minmax(0, 1fr) / repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
 .is-column .home-far { grid: repeat(4, minmax(0, 1fr)) / minmax(0, 1fr); }
 .home-cards .home-far .mg-rule-name { white-space: normal; overflow-wrap: normal; hyphens: none; -webkit-hyphens: none; text-wrap: balance; }
 .home-cards:not(.is-column) .home-far .mg-rule-name { font-size: min(0.9rem, 16cqi); }   /* Tournaments and Coaching and fit */
 @container (max-width: 10rem) { .home-cards:not(.is-column) .home-far .mg-rule-name { min-height: 2.5em; } }
-.tdc-card .home-far button.mg-rule { background: var(--color-primary); box-shadow: var(--nm-sunken-small); }
-.home-cards .home-far .mg-rule-name { color: var(--color-on-primary); }
-.home-cards .home-far .mg-ring path { stroke: var(--color-on-primary); }
+.home-cards .home-far .mg-ring path { stroke: var(--color-primary); }
 @container (max-height: 5.5rem) { .home-cards:not(.is-column) .home-far .mg-rule-picture { display: none; } }   /* two lines of words, and an icon over them */
 /* A list in each half of the table (UV, 12 Dec), no card round it (UV), so its cards are as
    wide as the rows above and below; home.js places them (fitHalves) */
