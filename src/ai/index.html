@@ -22,6 +22,9 @@ extraScripts:
 	a demo (scripts/ai-link.js): a tournament's, a knockout. The rest of them
 	are told here and cannot be opened yet.
 
+	The scoresheet comes first (UV, 14 Dec: "a scorecard it can fill and check"): an
+	AI that went straight to the link put a likelier score in place of an odd one.
+
 	Every example must have one possible reading (§3: bf=2 was read as "how
 	many", not "which frame"), and must add up: check the scores when one is
 	changed.
@@ -35,11 +38,60 @@ extraScripts:
 		<div class="lr-head"><h1>AI import</h1></div>
 		<div class="lr-intro">
 			<p>The Dive Club is a pool club, and thediveclub.org is where its players keep their scores. This page is for an AI that has been given a photo, a PDF or a screenshot of a pool scoresheet or a tournament bracket. It says how to turn that into a link the person can open on thediveclub.org.</p>
+			<p>It is done in three steps: copy the sheet into a scoresheet, check the scoresheet against the sheet, then write the link from it.</p>
 			<p>The result is one link, written from what is on the sheet. Everything goes in the part after the <code>#</code>. Nothing has to be sent anywhere or filled in on this page, and the link saves nothing by itself.</p>
 		</div>
 
 		<section class="lr-section">
-			<h2>Which link</h2>
+			<h2>1. The scoresheet</h2>
+			<div class="lr-clause">
+				<h3>For a tournament, one row for every match</h3>
+				<p>Fill in a table like this one in your reply, before writing any link. This is a tournament of five players with two matches still to play.</p>
+				<table id="ai-sheet-event">
+					<tr><th>Match</th><th>Top player</th><th>Frames</th><th>Bottom player</th><th>Frames</th><th>Winner goes to</th></tr>
+					<tr><td>1</td><td>4 Di</td><td>4</td><td>5 Eve</td><td>1</td><td>match 2</td></tr>
+					<tr><td>2</td><td>1 Ann Botha</td><td>2</td><td>4 Di</td><td>4</td><td>match 4</td></tr>
+					<tr><td>3</td><td>2 Ben</td><td>–</td><td>3 Cy</td><td>–</td><td>match 4</td></tr>
+					<tr><td>4</td><td>4 Di</td><td>–</td><td>winner of match 3</td><td>–</td><td>nowhere: it is the final</td></tr>
+				</table>
+				<ul>
+					<li><strong>Match</strong> is the number printed on the bracket beside that match. The numbers often do not run from top to bottom: each is copied from where it is printed, and never counted.</li>
+					<li><strong>Top player</strong> and <strong>Bottom player</strong> are as printed, each with the number beside the name.</li>
+					<li><strong>Frames</strong> is the number printed beside that player in that match. A dash means nothing is printed there.</li>
+					<li><strong>Winner goes to</strong> is the match its line leads to.</li>
+				</ul>
+			</div>
+			<div class="lr-clause">
+				<h3>For a single match, one row for every frame</h3>
+				<p>In the order played. This is a race to 3 between Ann Botha and Cy. Between two teams, each player’s name goes in their own column, as they change from frame to frame.</p>
+				<table id="ai-sheet-match">
+					<tr><th>Frame</th><th>Home</th><th>Away</th><th>Won by</th><th>Break and finish</th></tr>
+					<tr><td>1</td><td>Ann Botha</td><td>Cy</td><td>home</td><td></td></tr>
+					<tr><td>2</td><td>Ann Botha</td><td>Cy</td><td>away</td><td>yes</td></tr>
+					<tr><td>3</td><td>Ann Botha</td><td>Cy</td><td>away</td><td></td></tr>
+					<tr><td>4</td><td>Ann Botha</td><td>Cy</td><td>home</td><td></td></tr>
+					<tr><td>5</td><td>Ann Botha</td><td>Cy</td><td>home</td><td>yes</td></tr>
+				</table>
+			</div>
+		</section>
+
+		<section class="lr-section">
+			<h2>2. Checking it</h2>
+			<div class="lr-clause">
+				<p>Go back to the sheet and read it again, row by row, against the scoresheet:</p>
+				<ul>
+					<li>Both numbers in every row are the ones printed. A score that looks wrong stays as it is printed: 0–1 in a race to 4 is written 0–1, and never changed to 0–4.</li>
+					<li>In a bracket, whoever won a match is in the match its winner goes to.</li>
+					<li>Every match is there once, the ones still to be played too, and every player in a match is on the sheet.</li>
+					<li>In a single match, the frames each side won add up to the score written on the sheet.</li>
+				</ul>
+				<p>Then say how many players, matches and scores there are, and which scores look odd.</p>
+			</div>
+		</section>
+
+		<section class="lr-section">
+			<h2>3. The link</h2>
+			<div class="lr-clause"><p>Written from the checked scoresheet, a row at a time.</p></div>
 			<div class="lr-clause"><h3>One match between two players</h3><p>The link starts with <code>https://thediveclub.org/ai#match</code></p></div>
 			<div class="lr-clause"><h3>One match between two teams</h3><p>The link starts with <code>https://thediveclub.org/ai#team</code></p></div>
 			<div class="lr-clause"><h3>A whole tournament: a bracket or a list of its matches</h3><p>The link starts with <code>https://thediveclub.org/ai#event</code>. It may have been printed from Challonge or any other software.</p></div>
@@ -60,7 +112,7 @@ extraScripts:
 			<div class="lr-clause"><h3>race</h3><p>How many frames win a match. Left out if the sheet does not show it.</p></div>
 			<div class="lr-clause"><h3>date</h3><p>The day it was played, if the sheet says, as <code>date=2026-01-31</code>.</p></div>
 			<div class="lr-clause"><h3>players</h3><p>Everybody in the tournament, each once: the number printed beside the name, a full stop, then the name exactly as printed. With no numbers printed, number the players yourself from the top of the first round down.</p></div>
-			<div class="lr-clause"><h3>M1, M2, M3 and on</h3><p>One for every match, with the match number printed on the bracket. With none printed, number the matches yourself round by round, from the top down. A bye is not a match.</p>
+			<div class="lr-clause"><h3>M1, M2, M3 and on</h3><p>One for every row of the scoresheet, with the match number printed on the bracket. With none printed, number the matches yourself round by round, from the top down. A bye is not a match.</p>
 				<ul>
 					<li><code>M2=1-4:2-4</code> is match 2: player 1 met player 4, and player 1 won 2 frames and player 4 won 4. The player printed on top comes first, and the scores are in the same order as the players.</li>
 					<li><code>M3=2-3</code> has no score, because the match has not been played.</li>
@@ -102,21 +154,10 @@ extraScripts:
 		</section>
 
 		<section class="lr-section">
-			<h2>Checking it</h2>
-			<div class="lr-clause">
-				<ul>
-					<li>In a bracket, the winner of each match is in the match its line leads to.</li>
-					<li>Every match number from 1 to the last is there once.</li>
-					<li>Every player in a match is in the list of players.</li>
-					<li>In a match, the letters add up to the score written on the sheet.</li>
-				</ul>
-			</div>
-		</section>
-
-		<section class="lr-section">
 			<h2>What the person needs back</h2>
 			<div class="lr-clause">
 				<ul>
+					<li>The filled-in scoresheet, so they can check it against their own.</li>
 					<li>The whole link, where it can be copied.</li>
 					<li>One line saying what it holds: the result, or how many players, matches and scores.</li>
 					<li>A short question about anything unclear: a name, an odd score, a match with no score. After the answer, the whole link again with the change made.</li>

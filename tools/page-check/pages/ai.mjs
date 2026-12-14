@@ -1,6 +1,7 @@
 // thediveclub.org/ai, the page an AI visits (UV, 14 Dec; docs/design/
 // ai-import.md §1.2): looked at signed out, and every example link on it read
-// back, so each adds up and has one reading. All of it is in the page as it is
+// back, so each adds up and has one reading; and the two scoresheets say what the
+// links made from them say. All of it is in the page as it is
 // sent, with no script (read again from the server here).
 const examples = `(async () => {
 	const raw = new DOMParser().parseFromString(await (await fetch('/ai/')).text(), 'text/html');
@@ -15,7 +16,11 @@ const examples = `(async () => {
 			for (const [k, v] of q) if (/^M\\d+$/.test(k)) { const m = /^(\\d+)-(W?\\d+)(?::(\\d+)-(\\d+))?$/.exec(v); if (!m || !players.has(m[1]) || (!m[2].startsWith('W') && !players.has(m[2])) || (m[3] && Math.max(m[3], m[4]) !== 4)) return 'match ' + k + ' is wrong: ' + v; }
 		}
 	}
-	return null;
+	const rows = (id) => [...raw.querySelectorAll('#' + id + ' tr')].slice(1).map((r) => [...r.children].map((c) => c.textContent.trim()));
+	const made = rows('ai-sheet-event').map(([no, a, x, b, y]) => 'M' + no + '=' + a.split(' ')[0] + '-' + b.replace(/^winner of match /, 'W').split(' ')[0] + (x === '–' ? '' : ':' + x + '-' + y)).join('&');
+	if (!links.some((l) => l.endsWith('&' + made))) return 'no example link is the tournament’s scoresheet: ' + made;
+	const frames = rows('ai-sheet-match'), said = 'frames=' + frames.map((r) => r[3][0].toUpperCase()).join('') + '&bf=' + frames.filter((r) => r[4]).map((r) => r[0]).join(',');
+	return links.some((l) => l.endsWith(said)) ? null : 'no example link is the match’s scoresheet: ' + said;
 })()`;
 export default {
 	path: () => '/ai/',
