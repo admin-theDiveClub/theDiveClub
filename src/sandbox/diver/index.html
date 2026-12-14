@@ -1,0 +1,21 @@
+---
+layout: layout.html
+title: Diver Sandbox
+description: "A scratch page for the diver, floating in front of the page. Not part of the product."
+extraStyles:
+  - /stylesheets/sandbox.css
+---
+{% comment %}
+	The diver on a page (14 Dec, UV): the cel-shaded figure with her shadow on the
+	wall behind her, to see her in the site's theme. The page is the wall: the
+	drawing (resources/branding/diver-wall.svg) is her and a black shadow at 33%,
+	nothing else, so the theme shows through it. It is made outside the repo,
+	with the 3D figure. Styles at the end of sandbox.css. The sculpt's licence
+	(CC BY) asks for the credit wherever she is shown.
+{% endcomment %}
+
+<div class="tdc-card wide sandbox diver-page">
+	<h1 class="visually-hidden">The diver</h1>
+	<img class="diver-wall" src="/resources/branding/diver-wall.svg" width="2296" height="1904" alt="A diver in a red swimsuit and white cap, floating on her back with her arms spread, her shadow on the wall behind her">
+	<p class="diver-credit">Based on "Female sculpt" by Depressive_k1d, CC BY</p>
+</div>

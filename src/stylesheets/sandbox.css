@@ -1179,3 +1179,22 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 @media (hover: hover) {
 	.ts-cell:hover .ts-hint { opacity: 1; visibility: visible; transition: opacity 0.15s ease 0.25s; }
 }
+
+/* ── The diver (/sandbox/diver/; UV, 14 Dec) ─────────────────────────
+   As big as the screen under the bar allows, with nothing round her: the page
+   is the wall her shadow falls on. */
+.tdc-card.diver-page { max-width: none; }
+.diver-wall {
+	display: block;
+	width: auto;
+	height: auto;
+	max-width: 100%;
+	max-height: calc(100svh - var(--nav-total) - 2 * var(--space-7));
+	margin: 0 auto;
+}
+.diver-credit {
+	margin: var(--space-4) 0 0;
+	text-align: center;
+	font-size: 0.85rem;
+	color: var(--text-muted);
+}
