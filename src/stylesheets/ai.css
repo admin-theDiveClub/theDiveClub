@@ -1,0 +1,6 @@
+/* thediveclub.org/ai (src/ai/index.html): the written pages' look (.lr-*,
+   league.css), and the links shown as examples */
+.tdc-card .ai-doc pre { margin: var(--space-2) 0 0; padding: var(--space-3); border: 1px solid var(--text-muted); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tdc-card .ai-doc code { font-family: var(--font-mono); font-size: 0.9em; color: var(--color-primary); overflow-wrap: anywhere; }
+.tdc-card .ai-doc ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); }
+.tdc-card .ai-doc li { margin: var(--space-2) 0 0; line-height: 1.55; }

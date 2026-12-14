@@ -31,29 +31,23 @@ Two computer-drawn scoresheets that looked handwritten (12 frames with one cross
 
 | Finding | So |
 |---|---|
-| An AI given a picture that says what is wanted only as steps and examples described it, or asked what to do, and made no link | What to do is said on `/ai` (§1.2), so **whether an AI goes to the address by itself is the first thing to try** (§6, step 3) |
+| An AI given a picture that says what is wanted only as steps and examples described it, or asked what to do, and made no link | What to do is said on `/ai` (§1.2), so **whether an AI goes to the address by itself is the first thing to try** (§6, step 2) |
 | Told what was wanted, both sheets came back with every frame right | An AI can read a sheet and write our link |
 | `bf=2` in the only example was read as "how many", not "which frame" | Every example on `/ai` must have one possible reading. `bf=2,5` fixed it |
 | A crossed-out frame was given as `?`, or worked out from the written total and pointed out | `?` is part of the format, and the site asks about it |
 | An AI could not read a QR by looking at it | The address is printed in words |
 
-**The format that worked:**
-
-```
-https://thediveclub.org/card#home=Ann+B&away=Cy&race=3&date=2026-01-31&frames=HAAHH&bf=2,5
-https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-01-31&frames=1-1H,2-2A,1-2H,2-1H
-```
-
-`H` home won the frame, `A` away, `?` unreadable; `2-1H` is home's player 2 beating away's player 1. A browser never sends the part after `#` to the server by itself; our page does once it opens the link in a demo (§4).
+**The format that worked** is the one `/ai` now gives (`src/ai/index.html`, the only place it is written): `https://thediveclub.org/ai#match…`, `#team…` and `#event…`. A browser never sends the part after `#` to the server by itself; our page does once it opens the link in a demo (§4).
 
 **A Challonge bracket (14 Dec).** UV gave the PDF of a club's event: single elimination, 41 players, 40 matches, 35 of them played. Used for the trial alone, nothing imported.
 
 | Finding | So |
 |---|---|
-| Given a page of typed rules, which UV rejected (14 Dec: "This is not what we discussed"; `git show c5d2383:docs/design/ai-import-prompt.md`), Claude's Haiku and Sonnet both gave a link with every player, score and match still to play right, and asked about the two odd scores (1-0 in a race to 4) | A bracket this size can be read once the AI knows the link's form. **The idea itself, picture and PDF with nothing typed, is untested.** ChatGPT, Gemini, a photograph, a double elimination and 64 players are untested |
+| Given a page of typed rules, which UV rejected (14 Dec: "This is not what we discussed"; `git show c5d2383:docs/design/ai-import-prompt.md`), Claude's Haiku and Sonnet both gave a link with every player, score and match still to play right, and asked about the two odd scores (1-0 in a race to 4) | A bracket this size can be read once the AI knows the link's form. ChatGPT, Gemini, a photograph, a double elimination and 64 players are untested |
+| Given only the PDF, the message "thediveclub.org/ai" and that page's text (14 Dec), Haiku and Sonnet again had all 41 players, 40 matches and 35 scores right. Sonnet wrote `W1` (the winner of match 1) where the player was known, Haiku the player's number; Haiku asked for the race, which is not printed | The page is enough. Whatever opens a link must take both spellings. **Whether an outside AI goes to the address by itself is untested**: the two were handed the page |
 | The PDF is printed from the browser and holds its words as text. From their positions alone a short script read all of it, with no AI | The site could read a Challonge PDF by itself, which cannot misread a score. *Claude's suggestion, not settled* |
 | The site's own draw for 41 seeds (`private.tdc_bracket_order`) is the same bracket: all 35 results fit it | For a Challonge single elimination the seeds and the results are enough; the wiring need not travel |
-| The whole link is 1,058 characters | It fits in a chat |
+| The whole link is about 1,100 characters | It fits in a chat |
 
 **Why a link and not the AI filling in a page** (UV, 13 Dec: "If a link is the only way, that's fine"): most chat AIs can read a page but not use one, and giving a saved card back would mean letting them write to the database.
 
@@ -65,7 +59,7 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 | **Keep it** | **The one thing demo mode does not have: a way to make a demo real.** A button on the demo's pill runs the same acts once more and lets them stand, all or none. The ids a demo counts out cannot be kept (the same person's next demo counts the same ones), so each is swapped for a new one throughout. Refused for a demo made from New's four states, and for one holding a made-up player |
 | **Signing in** | A demo opens signed in or not since 14 Dec, so a link could too. But signed out the site finds nobody real (`demo-in-the-phone.md` §3), so whether it asks for the sign-in first is still a question (§7). Until Keep it nothing in it leaves the phone |
 | **Somebody on the sheet who is not on the site** | Shown in the demo as a made-up player with the sheet's name (`tdc_demo_people` uses its own list of names today). Before Keep they must be somebody real: a match made outside an event needs accounts, unless club staff make it; a tournament may have walk-ins |
-| **The picture knows its event** | It prints the event's short link, its players as the page lists them (the display name, the full name under it where it differs and the page gives it), and its draw. How the link names a player and a match is settled with `/ai` (§6, step 2) |
+| **The picture knows its event** | It prints the event's short link, its players as the page lists them (the display name, the full name under it where it differs and the page gives it), and its draw. How the link names a player and a match is on `/ai` |
 | **It reads as the site's own pages do** (UV, 13 Dec: "keep it human readable by outputting the set of names and pics or something that we already have") | The players and the draw as the tournament page draws them, in the site's theme |
 | **An event with no draw yet** (the 34K comp) | The picture has the players alone, and the draw comes wholly from the AI's version |
 | **When the draws differ** | Asked once for the whole event, in the chat or on the site: **Keep the site's draw** (what fits is merged, the rest are differences) or **Use the AI's version completely** (its players and its draw). Our draw can hold any wiring: each place names the match that feeds it |
@@ -92,17 +86,16 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 
 | | Step | State |
 |---|---|---|
-| 1 | **The picture**: AI import beside Share on a tournament's QR card | Under way |
-| 2 | **`/ai`**, with the link's form for a tournament | |
-| 3 | **The trial**: the picture and the PDF given to Claude, ChatGPT and Gemini, nothing typed. `/ai` is deployed first: an outside AI cannot open the laptop | |
-| 4 | **The link opens the event filled in**, as a demo: players, draw and results, what is unplayed left unplayed, nothing saved | |
-| Then, the order not settled | Saving to a profile and connecting to an event (Keep it); the badge on what the AI filled in, and the differences pop-up; a match, leagues, clubs and players; the 34K comp (§2); the way out (§1.7) | |
+| 1 | **`/ai`**, the page an AI visits, with the link's form for a tournament, a match and a team match | Built 14 Dec |
+| 2 | **The trial** (UV, 14 Dec: "I want to upload that pdf and type in: thediveclub.org/ai that's all"): the PDF given to ChatGPT, Gemini and Claude. `/ai` is deployed first: an outside AI cannot open the laptop | UV, once it is live |
+| 3 | **The link opens the event filled in**, as a demo: players, draw and results, what is unplayed left unplayed, nothing saved | |
+| Then, the order not settled | **The button and the picture** (UV, 14 Dec: "Don't add the button yet. We are just testing the ai functionality first"): a first version of both is kept in `private-data/ai-import/`, out of the repo. Saving to a profile and connecting to an event (Keep it); the badge on what the AI filled in, and the differences pop-up; a match, leagues, clubs and players; the 34K comp (§2); the way out (§1.7) | |
 
-The example for steps 1 to 4 is the Challonge PDF UV gave on 14 Dec (§3), "Use this as a starting point. Do not import it": it is put in the local test copy only, never on the live site.
+The example for these steps is the Challonge PDF UV gave on 14 Dec (§3), "Use this as a starting point. Do not import it": it is put in the local test copy only, never on the live site.
 
 ## 7. Questions for UV
 
-For Keep it and what comes after; none holds up steps 1 to 4.
+For Keep it and what comes after; none holds up steps 1 to 3.
 
 1. Connecting a walk-in: does Save still **ask** the account's owner, who accepts (DECISIONS 27 Nov)?
 2. A saved match whose opponent never answers: does silence count, as it does after 48 hours for a match scored on the site?

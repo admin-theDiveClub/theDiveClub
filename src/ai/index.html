@@ -1,0 +1,118 @@
+---
+layout: layout.html
+title: AI import
+description: "How an AI turns a pool scoresheet or a tournament bracket into a link for The Dive Club."
+hideLoader: true
+extraStyles:
+  - /stylesheets/league.css
+  - /stylesheets/ai.css
+---
+{% comment %}
+	thediveclub.org/ai (UV, 13 and 14 Dec; docs/design/ai-import.md §1.2): the
+	page an AI visits. Somebody gives their own AI a scoresheet or a bracket and
+	this address; the page tells it how to read the sheet, write the link and
+	what to ask ("All other instructions are given to the AI when it visits the
+	link"). Everything is in the page itself, with no script: an AI reads the
+	page as it is sent. Linked from nowhere on the site, and nothing opens the
+	links yet (§6, step 3).
+
+	Every example must have one possible reading (§3: bf=2 was read as "how
+	many", not "which frame"), and must add up: check the scores when one is
+	changed.
+{% endcomment %}
+
+<div class="tdc-card">
+	<article class="lr-doc ai-doc">
+		<div class="lr-head"><h1>AI import</h1></div>
+		<div class="lr-intro">
+			<p>The Dive Club is a pool club, and thediveclub.org is where its players keep their scores. This page is for an AI that has been given a photo, a PDF or a screenshot of a pool scoresheet or a tournament bracket. It says how to turn that into a link the person can open on thediveclub.org.</p>
+			<p>The result is one link, written from what is on the sheet. Everything goes in the part after the <code>#</code>. Nothing has to be sent anywhere or filled in on this page, and the link saves nothing by itself.</p>
+		</div>
+
+		<section class="lr-section">
+			<h2>Which link</h2>
+			<div class="lr-clause"><h3>One match between two players</h3><p>The link starts with <code>https://thediveclub.org/ai#match</code></p></div>
+			<div class="lr-clause"><h3>One match between two teams</h3><p>The link starts with <code>https://thediveclub.org/ai#team</code></p></div>
+			<div class="lr-clause"><h3>A whole tournament: a bracket or a list of its matches</h3><p>The link starts with <code>https://thediveclub.org/ai#event</code>. It may have been printed from Challonge or any other software.</p></div>
+		</section>
+
+		<section class="lr-section">
+			<h2>A tournament</h2>
+			<div class="lr-clause">
+				<h3>Example: five players, every match played</h3>
+				<pre>https://thediveclub.org/ai#event&amp;name=Friday+Knockout&amp;format=single&amp;race=4&amp;players=1.Ann+Botha,2.Ben,3.Cy,4.Di,5.Eve&amp;M1=4-5:4-1&amp;M2=1-4:2-4&amp;M3=2-3:3-4&amp;M4=4-3:4-0</pre>
+			</div>
+			<div class="lr-clause">
+				<h3>Example: the same tournament before its last two matches were played</h3>
+				<pre>https://thediveclub.org/ai#event&amp;name=Friday+Knockout&amp;format=single&amp;race=4&amp;players=1.Ann+Botha,2.Ben,3.Cy,4.Di,5.Eve&amp;M1=4-5:4-1&amp;M2=1-4:2-4&amp;M3=2-3&amp;M4=4-W3</pre>
+			</div>
+			<div class="lr-clause"><h3>name</h3><p>The tournament’s name as printed.</p></div>
+			<div class="lr-clause"><h3>format</h3><p><code>single</code> for single elimination, <code>double</code> for double elimination, <code>roundrobin</code> for a round robin.</p></div>
+			<div class="lr-clause"><h3>race</h3><p>How many frames win a match. Left out if the sheet does not show it.</p></div>
+			<div class="lr-clause"><h3>date</h3><p>The day it was played, if the sheet says, as <code>date=2026-01-31</code>.</p></div>
+			<div class="lr-clause"><h3>players</h3><p>Everybody in the tournament, each once: the number printed beside the name, a full stop, then the name exactly as printed. With no numbers printed, number the players yourself from the top of the first round down.</p></div>
+			<div class="lr-clause"><h3>M1, M2, M3 and on</h3><p>One for every match, with the match number printed on the bracket. With none printed, number the matches yourself round by round, from the top down. A bye is not a match.</p>
+				<ul>
+					<li><code>M2=1-4:2-4</code> is match 2: player 1 met player 4, and player 1 won 2 frames and player 4 won 4. The player printed on top comes first, and the scores are in the same order as the players.</li>
+					<li><code>M3=2-3</code> has no score, because the match has not been played.</li>
+					<li><code>M4=4-W3</code> is player 4 against the winner of match 3, who is not known yet. <code>L3</code> is the loser of match 3, for a losers’ bracket.</li>
+					<li><code>M5=2-3:W-L</code> is a match player 2 won with no score printed, a walkover for example. <code>M5=2-3:L-W</code> is the same won by player 3.</li>
+				</ul>
+			</div>
+		</section>
+
+		<section class="lr-section">
+			<h2>A match between two players</h2>
+			<div class="lr-clause">
+				<h3>Example: a race to 3 that Ann Botha won 3–2</h3>
+				<pre>https://thediveclub.org/ai#match&amp;home=Ann+Botha&amp;away=Cy&amp;race=3&amp;date=2026-01-31&amp;frames=HAAHH&amp;bf=2,5</pre>
+			</div>
+			<div class="lr-clause"><h3>home and away</h3><p>The two players. The one written first on the sheet is home.</p></div>
+			<div class="lr-clause"><h3>frames</h3><p>One letter for each frame, in the order played: <code>H</code> if home won it, <code>A</code> if away won it, <code>?</code> if it cannot be read.</p></div>
+			<div class="lr-clause"><h3>score</h3><p>Used in place of <code>frames</code> when the sheet gives only the final score: <code>score=3-2</code> is home 3, away 2.</p></div>
+			<div class="lr-clause"><h3>bf</h3><p>The numbers of the frames won by a break and finish, if the sheet marks them. <code>bf=2,5</code> is frame 2 and frame 5. Left out when there are none.</p></div>
+		</section>
+
+		<section class="lr-section">
+			<h2>A match between two teams</h2>
+			<div class="lr-clause">
+				<h3>Example: two players a side, four frames, which Reds won 3–1</h3>
+				<pre>https://thediveclub.org/ai#team&amp;home=Reds&amp;away=Blues&amp;hp=Ann,Bo&amp;ap=Cy,Di&amp;date=2026-01-31&amp;frames=1-1H,2-2A,1-2H,2-1H</pre>
+			</div>
+			<div class="lr-clause"><h3>home and away</h3><p>The two teams’ names.</p></div>
+			<div class="lr-clause"><h3>hp and ap</h3><p>The home team’s players and the away team’s players, in the order on the sheet.</p></div>
+			<div class="lr-clause"><h3>frames</h3><p>One for each frame, in the order played. <code>2-1H</code> is home’s second player against away’s first player, won by home. <code>A</code> is won by away, <code>?</code> cannot be read.</p></div>
+		</section>
+
+		<section class="lr-section">
+			<h2>Writing it</h2>
+			<div class="lr-clause"><h3>Names</h3><p>As printed. A space is written <code>+</code>, a comma inside a name <code>%2C</code> and an &amp; inside a name <code>%26</code>.</p></div>
+			<div class="lr-clause"><h3>Only what is on the sheet</h3><p>Every match and every frame is in the link, the ones still to be played too, and nothing is made up. A score that looks odd, 1–0 in a race to 4 for example, is written exactly as printed.</p></div>
+			<div class="lr-clause"><h3>What cannot be read</h3><p>A <code>?</code> goes in its place.</p></div>
+			<div class="lr-clause"><h3>A picture from thediveclub.org as well</h3><p>If the person also gave a picture of the event from this site, with a code such as T-BC26, add <code>&amp;code=T-BC26</code> and spell each player’s name as that picture does. Where the picture and the sheet differ about who is playing or who plays whom, ask the person which is right.</p></div>
+		</section>
+
+		<section class="lr-section">
+			<h2>Checking it</h2>
+			<div class="lr-clause">
+				<ul>
+					<li>In a bracket, the winner of each match is in the match its line leads to.</li>
+					<li>Every match number from 1 to the last is there once.</li>
+					<li>Every player in a match is in the list of players.</li>
+					<li>In a match, the letters add up to the score written on the sheet.</li>
+				</ul>
+			</div>
+		</section>
+
+		<section class="lr-section">
+			<h2>What the person needs back</h2>
+			<div class="lr-clause">
+				<ul>
+					<li>The whole link, where it can be copied.</li>
+					<li>One line saying what it holds: the result, or how many players, matches and scores.</li>
+					<li>A short question about anything unclear: a name, an odd score, a match with no score. After the answer, the whole link again with the change made.</li>
+				</ul>
+			</div>
+		</section>
+	</article>
+</div>
