@@ -3275,7 +3275,7 @@
 		row(c.kind === 'tournament' ? 'Tournament' : c.kind === 'league' ? 'League' : 'Match', c.kind === 'social' ? 'Social match, not part of a league or tournament' : detailsWords());
 		row('When', whenWords());
 		if (MATCH.venues.length) row(MATCH.venues.length === 1 ? 'Venue' : 'Venues', TDC.venueTags(MATCH.venues));
-		row('Counts for ranking', yesNo(MATCH.sanctioned));
+		row('Sanctioned', yesNo(MATCH.sanctioned));
 		row('Score', `${scoreOf('home')} – ${scoreOf('away')}` + (matchOver() || (MATCH.entered && MATCH.complete) ? ' · complete' : ' · in progress'));
 		row('Discipline', DISCIPLINE[r.discipline] || 'TDC (Error)');
 		row('Win condition', TDCFields.NUMBERLESS[st.win_type] ? WIN_CONDITION[st.win_type] || 'TDC (Error)' : (WIN_CONDITION[st.win_type] || 'TDC (Error)') + ' ' + st.target);
@@ -4711,7 +4711,7 @@
 		const when = lastEnd || (MATCH.scheduled_at ? new Date(MATCH.scheduled_at) : null);
 		if (when) where.append(new Date(when).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }));
 		if (MATCH.venues.length) { if (when) where.append(' · '); where.append(TDC.venueTags(MATCH.venues)); }
-		box.append(div('mv-new-final-label', MATCH.sanctioned ? 'Final · counts for ranking' : 'Final'),
+		box.append(div('mv-new-final-label', MATCH.sanctioned ? 'Final · sanctioned' : 'Final'),
 			div('mv-new-final-line', line + (MATCH.entered ? ' · score entered by the director' : '')), where);
 		return box;
 	}
@@ -4748,7 +4748,7 @@
 		els.rvHome.classList.toggle('is-loser', winner === 'away');
 		els.rvAway.classList.toggle('is-loser', winner === 'home');
 
-		els.resultLabel.textContent = MATCH.sanctioned ? 'Final · counts for ranking' : 'Final';
+		els.resultLabel.textContent = MATCH.sanctioned ? 'Final · sanctioned' : 'Final';
 		els.resultLine.textContent = winner
 			? MATCH[winner].name + ' beat ' + MATCH[otherSide(winner)].name
 			: MATCH.home.name + ' and ' + MATCH.away.name + ' drew';

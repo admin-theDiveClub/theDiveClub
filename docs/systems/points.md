@@ -60,6 +60,8 @@ The full list is `DATA` in the module, which the page will show. A test checks t
 
 **Paying in one step (11 Dec; migration `20261211115734`):** nothing added: how an entry or buy-in was paid (on the site or by hand) and Pay on the site are money, not play.
 
+**Sanctioned (14 Dec; migration `20261214110000_owner_events`):** nothing added: `match.sanctioned` and `tournament.sanctioned` were in `DATA` already and can now be true; who set it and when is bookkeeping.
+
 **A changed fee (PM9, 11 Dec; migration `20261211143648`):** nothing added: the rest of a raised fee marked paid by hand (`rest_paid_at`) is money, not play.
 
 **Nationality (12 Dec; migration `20261212094815`):** nothing added: where a player is from is not play.

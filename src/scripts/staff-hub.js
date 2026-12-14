@@ -35,7 +35,7 @@ TDCLoader.hold((async () => {
 	const els = {
 		lineEl: el('venue-line'), fieldEl: el('venue-field'), selectEl: el('venue-select'), statusEl: el('status-msg'),
 		area: el('staff-area'), scan: el('staff-scan'), search: el('staff-search'), print: el('staff-print'),
-		codes: el('codes-tile'), prices: el('prices-tile'), board: el('board-tile'), points: el('points-tile'), titles: el('titles-tile'), officials: el('officials-tile')
+		codes: el('codes-tile'), prices: el('prices-tile'), board: el('board-tile'), points: el('points-tile'), titles: el('titles-tile'), events: el('events-tile'), officials: el('officials-tile')
 	};
 	const missing = Object.entries(els).filter(([, v]) => !v).map(([k]) => k);
 	if (missing.length) {
@@ -68,12 +68,12 @@ TDCLoader.hold((async () => {
 	};
 	els.selectEl.addEventListener('change', showTiles);
 	showTiles();
-	// The title ladder, and approving coaches and officials, are the whole platform's,
+	// The title ladder, approving coaches and officials, and every event are the whole platform's,
 	// so they follow The Dive Club's owner rather than the venue chosen above (the database decides).
 	if (roles.some((r) => r.role === 'owner')) {
 		const { data: canEdit, error } = await supabaseClient.rpc('tdc_can_edit_titles');
-		if (error) TDC.error(AREA, 'could not check who may open Titles, and Coaches and officials.', error, els.statusEl);
-		else els.titles.hidden = els.officials.hidden = !canEdit;
+		if (error) TDC.error(AREA, 'could not check who may open Titles, Coaches and officials, and Events.', error, els.statusEl);
+		else els.titles.hidden = els.officials.hidden = els.events.hidden = !canEdit;
 	}
 	// What a credit costs is set on the Add credits card itself (credits-card.js, Pricing)
 	els.prices.addEventListener('click', (e) => { e.preventDefault(); TDCCredits.open({ venueId: venue() }); });

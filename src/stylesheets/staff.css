@@ -39,3 +39,42 @@
 	.staff-printing .staff-print { display: block; padding: 1rem; color: #000; }
 	.staff-print-head { margin: 0 0 1rem; font-weight: 700; }
 }
+
+/* Every league and tournament (/staff/events/; UV, 14 Dec; staff-events.js): a row an
+   event, the whole row opening its card */
+.staff-events td { vertical-align: middle; }
+.staff-events thead tr:last-child td { padding: 0; border-bottom: 1px solid var(--border-color); }
+.staff-events th:last-child, .staff-events td:last-child { text-align: left; }
+.staff-events tbody tr { cursor: pointer; }
+.staff-events .is-date { white-space: nowrap; }
+.staff-event-pic { display: block; width: 2.5rem; height: 2.5rem; }
+.tdc-card .staff-events button.staff-event-name { display: inline; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; font-weight: 700; text-align: left; }
+@media (hover: hover) { .staff-events tbody tr:hover .staff-event-name { color: var(--color-primary); } }
+/* The two tables' columns line up */
+@media (min-width: 48rem) {
+	.staff-events { table-layout: fixed; }
+	.staff-events thead td { width: 3.25rem; }
+	.staff-events th:nth-child(3) { width: 25%; }
+	.staff-events th:nth-child(4) { width: 7rem; }
+	.staff-events th:nth-child(5) { width: 28%; }
+}
+/* A phone: the venue and the owner under the name, the date at the end */
+@media (max-width: 47.99rem) {
+	.staff-events, .staff-events tbody { display: block; }
+	.staff-events thead { display: none; }
+	.staff-events tbody tr { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; column-gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--border-color); }
+	.staff-events tbody tr:last-child { border-bottom: 0; }
+	.staff-events tbody td { padding: 0; border: 0; overflow-wrap: anywhere; }
+	.staff-events .is-pic { grid-row: 1 / span 3; }
+	.staff-events .is-name { grid-column: 2; }
+	.staff-events .is-date { grid-column: 3; grid-row: 1; }
+	.staff-events .is-venue, .staff-events .is-owner { grid-column: 2 / -1; font-size: 0.85rem; }
+	.staff-events .is-venue { color: var(--text-muted); }
+}
+/* Its card */
+.staff-event-head { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.staff-event-head p { margin: 0; }
+.staff-event-head .staff-event-pic { width: 5rem; height: 5rem; margin-bottom: var(--space-2); }
+.staff-event-title { font-weight: 700; font-size: 1.15rem; }
+.staff-event-card p.hint { color: var(--text-muted); text-align: center; }
+.staff-event-delete { margin-top: var(--space-4); text-align: center; }

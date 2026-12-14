@@ -319,7 +319,7 @@ Each sentence or label on the site that uses one of the terms above, grouped by 
 | 29 | Correcting an earlier frame | match.js | |
 | 30 | Every frame goes with it, for both players. This cannot be undone. | match.js | |
 | 31 | Final | match/index.html, match.js, poster-words.js, tournament-bracket.js, tournament-rules.js | |
-| 32 | Final · counts for ranking | match.js | |
+| 32 | Final · sanctioned | match.js | |
 | 33 | Finishing a scorecard | match.js | |
 | 34 | Frame ${f.no} — ${MATCH[side].name} | match.js | |
 | 35 | Frame ${f.no} — on the break | match.js | |

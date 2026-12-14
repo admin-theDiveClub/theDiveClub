@@ -159,7 +159,7 @@ const TDCPosterWords = (() => {
 		lines.push(`A ${(FORMAT[s.format] || s.format).toLowerCase()} ${ruleText('discipline', s.rules.discipline)} tournament${where}.`);
 
 		if (s.starts_at) lines.push('Starts ' + startsAt(s.starts_at) + '.');
-		if (s.sanctioned) lines.push('Ranked: results count towards the rankings.');
+		if (s.sanctioned) lines.push('A sanctioned tournament.');
 		if (s.third_place) lines.push('The losing semi-finalists play for third place.');
 
 		lines.push('Status: ' + (STATUS[s.status] || s.status) + '.');

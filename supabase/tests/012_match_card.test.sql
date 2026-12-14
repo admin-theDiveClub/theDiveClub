@@ -150,7 +150,7 @@ update public.tbl_matches set sanctioned = true, sanctioned_by = :'alice', sanct
 select tests.sign_in(:'alice');
 select public.tdc_submit_card(:'m_withdraw');
 select throws_ok(format($$ select public.tdc_reopen_card(%L) $$, :'m_withdraw'),
-	'P0001', 'This match counts towards rankings. Ask the organiser to reopen it.', 'a sanctioned card cannot be withdrawn by a player');
+	'P0001', 'This match is sanctioned. Ask whoever runs the event to reopen it.', 'a sanctioned card cannot be withdrawn by a player');
 
 -- ─── Disputing ───
 

@@ -1291,3 +1291,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's, told to UV:* the frames come once each team has a player and one of them two; a missing player's frames stay open until the card is submitted, then are walkovers, the league's own rule.
 *Replaces:* 13 Dec, frames only once both teams have the same number (Claude's choice).
 *So:* `docs/systems/matches.md`, "A team match made for itself".
+
+## 2026-12-14 — The owner's events page, and what sanctioned is
+
+*Decided by UV:* a page for him alone with every league and tournament, a simple table each, a row opening a pop-up to open, sanction, show, set the status of or delete the event. Owner shows the creator and the directors. A played league may be deleted once its name is typed, refused while it is sanctioned. "Counts for ranking" becomes "Sanctioned". 8-Ball Mainstream is sanctioned, and the only event that is.
+*Claude's, told to UV with the plan:* sanctioned is set on the event and carried to every match in it, played ones too. *Claude's, after the plan:* it stops the owner's own deletes as well, until it is turned off; cancelling stays on the event's own page, as it gives payments back; a new season starts not sanctioned.
+*Replaces:* sanctioned as a flag only a tournament could pass on and nothing could set.
+*So:* `docs/systems/foundations.md`, "The owner's events".

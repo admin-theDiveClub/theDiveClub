@@ -447,7 +447,7 @@
 		if (s.entry_mode) facts.push(['Entries', ENTRY[s.entry_mode] || s.entry_mode]);
 		if (s.max_entrants) facts.push(['Places', String(s.max_entrants)]);
 		if (s.entry_fee_credits > 0) facts.push(['Entry fee', plural(s.entry_fee_credits, 'credit')]);
-		if (s.sanctioned) facts.push(['Ranked', 'Counts towards the rankings']);
+		if (s.sanctioned) facts.push(['Sanctioned', 'Yes']);
 		if (s.third_place) facts.push(['Third place', 'Played off']);
 
 		els.facts.replaceChildren(...facts.map(([k, v]) => {
