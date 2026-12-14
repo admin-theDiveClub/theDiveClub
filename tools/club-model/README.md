@@ -6,7 +6,8 @@ The 3D model of The Dive Club (C5, The Gantry), used to plan the fit-out. **The 
 
 | Path (under `private-data/club-model/`) | What |
 |---|---|
-| `C5_Planning.blend` | The model. Blender 5.3 or newer |
+| `C5_Planning.blend` | The model, the master copy. Saved from Blender 5.2 |
+| `backups/` | A dated copy of the model from before each change (it is not in git) |
 | `maya/` | The Maya 2023 scene it was converted from (Sep 2026) and its screenshots |
 | `renders/` | Check renders |
 
@@ -23,11 +24,11 @@ The model is updated from site photos in the claude.ai project (doc `design/club
 | Collection | Holds |
 |---|---|
 | Building | Structure (red), Shell, Windows and glass, Stairs, the two level markers |
-| Removed Dec 2026 | Hidden. The upstairs drywall (cyan and purple in the Maya model) and the glass doors in it, removed on site |
-| Parked: mezzanine | Hidden. The yellow floor and its frame. Three of these were built from Maya history and are approximations |
 | Fit-out | Empty for now: Pool tables, Racing rigs, Gaming, Shop, Screens and projectors, Furniture, Railings |
 
 Red marks what was believed structural when the Maya model was made.
+
+The model keeps only what there is photo reference for (UV, 14 Dec 2026). The upstairs drywall, its glass doors and the mezzanine with its frame, hidden until then, were deleted; they are in `backups/` (14 Dec) and the Maya scene.
 
 ## Scripts
 
