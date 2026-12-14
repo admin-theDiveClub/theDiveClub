@@ -4,18 +4,24 @@ title: Diver Sandbox
 description: "A scratch page for the diver, floating in front of the page. Not part of the product."
 extraStyles:
   - /stylesheets/sandbox.css
+extraScripts:
+  - /scripts/diver-shadow.js
 ---
 {% comment %}
-	The diver on a page (14 Dec, UV): the cel-shaded figure with her shadow on the
-	wall behind her, to see her in the site's theme. The page is the wall: the
-	drawing (resources/branding/diver-wall.svg) is her and a black shadow at 33%,
-	nothing else, so the theme shows through it. It is made outside the repo,
-	with the 3D figure. Styles at the end of sandbox.css. The sculpt's licence
-	(CC BY) asks for the credit wherever she is shown.
+	The diver on a page (14 Dec, UV): the cel-shaded figure in the site's colours, the
+	page the wall behind her. Two layers: the drawing (_includes/diver.svg), which never
+	changes but for the theme's colours, and behind it her shadow, cast by the site's
+	light as it moves (scripts/diver-shadow.js). Both are made from the 3D figure,
+	outside the repo. Styles at the end of sandbox.css. The sculpt's licence (CC BY)
+	asks for the credit wherever she is shown.
 {% endcomment %}
 
 <div class="tdc-card wide sandbox diver-page">
 	<h1 class="visually-hidden">The diver</h1>
-	<img class="diver-wall" src="/resources/branding/diver-wall.svg" width="2296" height="1904" alt="A diver in a red swimsuit and white cap, floating on her back with her arms spread, her shadow on the wall behind her">
+	<div class="diver-stage">
+		<canvas class="diver-shadow" aria-hidden="true"></canvas>
+		{% include "diver.svg" %}
+	</div>
+	<p class="diver-status" role="status"></p>
 	<p class="diver-credit">Based on "Female sculpt" by Depressive_k1d, CC BY</p>
 </div>

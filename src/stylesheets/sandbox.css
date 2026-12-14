@@ -1181,17 +1181,35 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 }
 
 /* ── The diver (/sandbox/diver/; UV, 14 Dec) ─────────────────────────
-   As big as the screen under the bar allows, with nothing round her: the page
-   is the wall her shadow falls on. */
+   As big as the screen under the bar allows, in its middle so her shadow has room
+   on every side; the page is the wall it falls on (scripts/diver-shadow.js).
+   Her colours are the theme's (UV): the skin's middle tone is the page itself, with
+   one shade darker and one lighter, and the swimsuit is the site's green. */
 .tdc-card.diver-page { max-width: none; }
-.diver-wall {
+.diver-stage { position: relative; }
+.diver {
 	display: block;
-	width: auto;
-	height: auto;
-	max-width: 100%;
-	max-height: calc(100svh - var(--nav-total) - 2 * var(--space-7));
-	margin: 0 auto;
+	width: 100%;
+	height: calc(100svh - var(--nav-total) - 2 * var(--space-7));
 }
+.diver-shadow {
+	position: absolute;
+	z-index: -1;   /* behind everything on the page, the footer's words too */
+	opacity: var(--nm-shadow-alpha);
+	pointer-events: none;
+}
+.dv-skin { fill: var(--bg-base); }
+.dv-skin-dark { fill: color-mix(in srgb, var(--bg-base) 25%, black); }
+.dv-skin-light { fill: color-mix(in srgb, var(--bg-base) 78%, var(--text-primary)); }
+.dv-suit { fill: var(--color-primary); }
+.dv-suit-dark { fill: color-mix(in srgb, var(--color-primary) 58%, black); }
+.dv-suit-light { fill: color-mix(in srgb, var(--color-primary) 40%, white); }
+.dv-cap { fill: var(--text-primary); }
+.dv-cap-dark { fill: color-mix(in srgb, var(--text-primary) 72%, black); }
+.dv-cap-light { fill: color-mix(in srgb, var(--text-primary) 30%, white); }
+[data-theme="light"] .dv-skin-dark { fill: color-mix(in srgb, var(--bg-base) 64%, black); }
+[data-theme="light"] .dv-skin-light { fill: color-mix(in srgb, var(--bg-base) 25%, white); }
+[data-theme="light"] .dv-cap-light { fill: color-mix(in srgb, var(--text-primary) 78%, white); }
 .diver-credit {
 	margin: var(--space-4) 0 0;
 	text-align: center;
