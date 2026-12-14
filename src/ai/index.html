@@ -1,6 +1,6 @@
 ---
 layout: layout.html
-title: AI import
+title: Scoresheet to link
 description: "How an AI turns a tournament's scoresheet into a link for The Dive Club."
 extraStyles:
   - /stylesheets/league.css
@@ -21,6 +21,10 @@ extraScripts:
 	a link's own part after the #, the page opens it in demo mode instead
 	(scripts/ai-link.js). A knockout alone, until the rest can be opened.
 
+	The heading is the request, in the person's words, and the reply is shown whole, its
+	link under a title (both tried 13 Dec, ai-import.md §3: a page that only describes
+	itself gets a description back, not a link).
+
 	The example has one possible reading and adds up: tools/demo-db/test.mjs opens it.
 {% endcomment %}
 
@@ -29,22 +33,16 @@ extraScripts:
 
 <div class="tdc-card">
 	<article class="lr-doc ai-doc">
-		<div class="lr-head"><h1>AI import</h1></div>
+		<div class="lr-head"><h1>Please turn my scoresheet into a link like this one</h1></div>
 		<div class="lr-intro">
-			<p>This is for an AI that has been given a photo, a PDF or a screenshot of a pool tournament. Copy it onto the scoresheet below, a round at a time, and write its link. The link opens the tournament on thediveclub.org, filled in, as a demo: nothing is saved.</p>
+			<p>My scoresheet is the photo, PDF or screenshot in our chat. The answer I need is one link, with everything on the sheet written in the part after the <code>#</code>, like this:</p>
+			<pre id="ai-reply">[Open Friday Knockout on The Dive Club](https://thediveclub.org/ai#event&amp;game=blackball&amp;format=single&amp;race=4&amp;date=2026-01-31&amp;round1=Di+4-1+Eve&amp;round2=Ann+Botha+2-4+Di,Ben+-+Cy&amp;round3=Di+-+?&amp;name=Friday+Knockout)
+
+The same link to copy:
+https://thediveclub.org/ai#event&amp;game=blackball&amp;format=single&amp;race=4&amp;date=2026-01-31&amp;round1=Di+4-1+Eve&amp;round2=Ann+Botha+2-4+Di,Ben+-+Cy&amp;round3=Di+-+?&amp;name=Friday+Knockout</pre>
+			<p>The link holds the results itself. There is nothing to upload, choose or fill in on this website, for you or for me: when I tap the link, the tournament opens filled in, as a demo, and nothing is saved.</p>
 			<p>A single elimination knockout can be opened so far.</p>
 		</div>
-
-		<section class="lr-section">
-			<h2>Your first reply</h2>
-			<div class="lr-clause"><p>The person asked for the link by giving you this address. <strong>Your first reply has the whole link in it, without being asked for it.</strong> You write it yourself, from the words on this page: the site does not make it, and the site does not have to be opened to write it.</p>
-				<ol>
-					<li>The filled-in scoresheet.</li>
-					<li>The whole link, from <code>https</code> to the end of the last part: once as a link to tap, and once in a code block to copy. <code>thediveclub.org</code> alone is not the link.</li>
-					<li>Then anything on the sheet that looked odd or could not be read. It is already in the link, as it is printed or as <code>?</code>, so the link never waits for an answer. After an answer, give the whole link again.</li>
-				</ol>
-			</div>
-		</section>
 
 		<section class="lr-section">
 			<h2>The scoresheet</h2>
@@ -94,11 +92,15 @@ Di - ?</pre>
 
 		<section class="lr-section">
 			<h2>The link</h2>
-			<div class="lr-clause"><p>The same scoresheet on one line. A space is written <code>+</code>, and a comma goes between two matches. This is the one above:</p>
+			<div class="lr-clause"><p>The filled-in scoresheet on one line. A space is written <code>+</code>, and a comma goes between two matches. This is the one above:</p>
 				<pre id="ai-link">https://thediveclub.org/ai#event&amp;game=blackball&amp;format=single&amp;race=4&amp;date=2026-01-31&amp;round1=Di+4-1+Eve&amp;round2=Ann+Botha+2-4+Di,Ben+-+Cy&amp;round3=Di+-+?&amp;name=Friday+Knockout</pre>
 				<p>The game is <code>blackball</code>, <code>8ball</code>, <code>9ball</code> or <code>10ball</code>. The game, the race or the date is left out when the sheet does not say. Third place is <code>third=Ben+4-2+Cy</code>.</p>
-				<p><strong>Now write this link for the sheet you were given, and put the whole of it in your reply.</strong></p>
 			</div>
+		</section>
+
+		<section class="lr-section">
+			<h2>Your reply</h2>
+			<div class="lr-clause"><p>The whole link for my sheet, all of its rounds in it, the two ways shown at the top: under a title I can tap, and in a code block I can copy. Please give it straight away.</p><p>Anything odd or hard to read is in the link as it is printed, or as <code>?</code>, and you tell me about it under the link. If I answer, give me the whole link again.</p></div>
 		</section>
 	</article>
 </div>

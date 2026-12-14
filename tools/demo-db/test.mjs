@@ -150,6 +150,7 @@ test('a tournament from a link an AI wrote', async () => {
 	const page = readFileSync(join(ROOT, 'src', 'ai', 'index.html'), 'utf8'), pre = (id) => new RegExp('<pre id="' + id + '">([^<]*)</pre>').exec(page)[1].replace(/&amp;/g, '&');
 	const sheet = pre('ai-sheet').split('\n\n').slice(1).map((r) => r.split('\n').slice(1).join(','));
 	assert.deepEqual([...new URLSearchParams(pre('ai-link').split('#')[1])].filter(([k]) => /^round/.test(k)).map(([, v]) => v), sheet, 'the link is the scoresheet on one line');
+	assert.equal(pre('ai-reply').split(pre('ai-link')).length, 3, 'the reply shown holds that link twice, whole');
 	let t = await make(pre('ai-link').split('/ai')[1]);
 	assert.deepEqual(await drawn(d, t), { 1: ['Ann Botha bye', 'Di 4-1 Eve', 'Ben bye', 'Cy bye'], 2: ['Ann Botha 2-4 Di', 'Ben v Cy'], 3: ['Di v …'] }, 'the final waits for the match not played');
 	assert.equal((await d.data('tdc_tournament_status', { p_tournament_id: t }))[0].status, 'in_progress', 'and it is running');
