@@ -4,13 +4,14 @@
 //
 //   TDCAiLink.read(hash)  → the event, ready for the demo's database (tdc_demo_import,
 //                           tools/demo-db/demo.sql); throws an Error in the person's words
-//                           for what does not add up, with the match it is about.
+//                           for what does not add up, naming who is in the match.
 //                           Nothing is guessed. tools/demo-db/test.mjs calls it too
 //   TDCAiLink.open(hash)  makes it and goes to its page, in place of this one
 //
 // The draw is made from the link's own matches, not from the seeds: who won match 5 and
-// is in match 9 is what joins the two. So a bracket is drawn as on the sheet, whatever
-// order its players were put in.
+// is in match 9 is what joins the two. The numbers of matches and players are labels
+// and nothing more (UV, 14 Dec: "You can never rely on a numbering system"): the
+// matches are taken in the order they are written, round by round.
 //
 // Needs, to open: tdc.js, demo.js, match-settings.js, parts/common.js, loader.js.
 const TDCAiLink = (() => {
@@ -55,24 +56,40 @@ const TDCAiLink = (() => {
 			players.set(no, m[2] || '?');
 		}
 		if (players.size < 2) throw wrong('The link has no list of players.');
-		const called = (no) => players.get(no) + ' (' + no + ')';
 
 		// ─── Its matches ───
 		const matches = new Map();
-		for (const key of q.keys.filter((k) => /^M\d+$/.test(k)).sort((a, b) => a.slice(1) - b.slice(1))) {
+		// A match by who is in it, as its number is only the link's own label
+		const called = (m) => m.said.map((s) => {
+			const of = /^([WL])(\d+)$/.exec(s);
+			if (!of) return players.get(Number(s)) || 'player ' + s;
+			const from = matches.get(Number(of[2]));
+			return 'the ' + (of[1] === 'W' ? 'winner' : 'loser') + ' of ' + (from && !from.said.some((x) => /^[WL]/.test(x)) ? called(from) : 'match ' + of[2]);
+		}).join(' v ');
+		for (const key of q.keys.filter((k) => /^M\d+$/.test(k))) {
 			const no = Number(key.slice(1)), said = q.get(key).replace(/[–—−]/g, '-').replace(/\s/g, '').toUpperCase();
 			const m = /^([WL]?\d+)-([WL]?\d+)(?::(.+))?$/.exec(said);
 			if (!m) throw wrong('Match ' + no + ' can’t be read: “' + q.get(key) + '”.');
 			const score = m[3] || '', frames = /^(\d{1,3})-(\d{1,3})$/.exec(score);
 			if (score && !frames && !/^(W-L|L-W)$/.test(score) && !score.includes('?')) throw wrong('Match ' + no + '’s score can’t be read: “' + score + '”.');
-			if (frames && Number(frames[1]) === Number(frames[2])) throw wrong('Match ' + no + ' is ' + frames[1] + '–' + frames[2] + ', so nobody won it.');
+			if (frames && Number(frames[1]) === Number(frames[2])) throw wrong(called({ said: [m[1], m[2]] }) + ' is ' + frames[1] + '–' + frames[2] + ', so nobody won it.');
 			matches.set(no, { no, said: [m[1], m[2]], score: frames ? [Number(frames[1]), Number(frames[2])] : null,
 				won: frames ? (Number(frames[1]) > Number(frames[2]) ? 0 : 1) : score === 'W-L' ? 0 : score === 'L-W' ? 1 : null, why: frames ? null : 'walkover', sides: [], next: null });
 		}
 
 		// Where each side comes from: the list of players, or the match before
 		const last = new Map();   // a player → the last match they were in, so far
-		for (const m of matches.values()) {
+		// As written, but for one that waits for a match written after it: that one first
+		const order = [], seen = new Set();
+		const take = (m, after) => {
+			if (seen.has(m)) return;
+			if (after.includes(m)) throw wrong('Matches ' + list(after.slice(after.indexOf(m)).map((x) => x.no)) + ' wait for each other.');
+			for (const s of m.said) { const of = /^[WL](\d+)$/.exec(s); if (of && matches.has(Number(of[1]))) take(matches.get(Number(of[1])), after.concat(m)); }
+			seen.add(m);
+			order.push(m);
+		};
+		matches.forEach((m) => take(m, []));
+		for (const m of order) {
 			m.said.forEach((said, i) => {
 				const waits = /^([WL])(\d+)$/.exec(said);
 				let from = null, type = null, player = null;
@@ -80,7 +97,6 @@ const TDCAiLink = (() => {
 					from = matches.get(Number(waits[2]));
 					type = waits[1] === 'W' ? 'winner_of' : 'loser_of';
 					if (!from) throw wrong('Match ' + m.no + ' waits for match ' + Number(waits[2]) + ', which is not in the link.');
-					if (from.no >= m.no) throw wrong('Match ' + m.no + ' waits for match ' + from.no + ', which comes after it.');
 					if (from.won !== null) player = from.sides[type === 'winner_of' ? from.won : 1 - from.won].player;
 				} else {
 					player = Number(said);
@@ -94,14 +110,14 @@ const TDCAiLink = (() => {
 					}
 				}
 				if (type === 'winner_of') {
-					if (from.next) throw wrong('The winner of match ' + from.no + ' is in match ' + from.next.no + ' and in match ' + m.no + '.');
+					if (from.next) throw wrong('Whoever won ' + called(from) + ' is in two matches after it: ' + called(from.next) + ', and ' + called(m) + '.');
 					from.next = m;
 				}
 				if (player !== null) last.set(player, m);
 				m.sides.push({ type, from, player });
 			});
 			const [a, b] = m.sides;
-			if (a.player !== null && a.player === b.player) throw wrong('Match ' + m.no + ' has ' + called(a.player) + ' against themselves.');
+			if (a.player !== null && a.player === b.player) throw wrong(players.get(a.player) + ' is on both sides of one match: ' + called(m) + '.');
 		}
 
 		// ─── The shape ───
@@ -110,25 +126,25 @@ const TDCAiLink = (() => {
 		const third = [...matches.values()].filter(isThird);
 		for (const m of matches.values()) {
 			const s = !isThird(m) && m.sides.find((x) => x.type === 'loser_of');
-			if (s) throw wrong(s.player === null ? 'Match ' + m.no + ' has the loser of match ' + s.from.no + ' in it, which a knockout does not.' : called(s.player) + ' is in match ' + m.no + ' but lost match ' + s.from.no + '.');
+			if (s) throw wrong(s.player === null ? 'The loser of ' + called(s.from) + ' is in another match, which a knockout does not have.' : players.get(s.player) + ' is in ' + called(m) + ' after losing ' + called(s.from) + '.');
 		}
 		const ends = [...matches.values()].filter((m) => !m.next && !third.includes(m));
-		if (ends.length > 1) throw wrong('Only the final has no match after it, but matches ' + list(ends.map((m) => m.no)) + ' have none. Every match has to be in the link, the ones still to be played too.');
+		if (ends.length > 1) throw wrong('Only the final has no match after it, but these have none: ' + list(ends.map(called)) + '. Every match has to be in the link, the ones still to be played too.');
 		const out = [...players.keys()].filter((no) => matches.size && !last.has(no));
-		if (out.length) throw wrong(list(out.map(called)) + (out.length === 1 ? ' is' : ' are') + ' in the list of players but in no match.');
+		if (out.length) throw wrong(list(out.map((no) => players.get(no))) + (out.length === 1 ? ' is' : ' are') + ' in the list of players but in no match.');
 		const final = ends[0];
-		if (third.length && (third.length > 1 || !final || third[0].sides.some((s) => !final.sides.some((f) => f.from === s.from)) || third[0].sides[0].from === third[0].sides[1].from)) throw wrong('Match ' + third[third.length - 1].no + ' is between two players who had lost, and not the two semi-finals’ losers.');
+		if (third.length && (third.length > 1 || !final || third[0].sides.some((s) => !final.sides.some((f) => f.from === s.from)) || third[0].sides[0].from === third[0].sides[1].from)) throw wrong(called(third[third.length - 1]) + ' is between two players who had lost, and not the semi-finals’ losers.');
 
 		// Its places, from the final back: the player printed on top above the other, and
 		// a bye for each round somebody came in after the first
 		const places = [];
 		const height = (m) => 1 + Math.max(0, ...m.sides.map((s) => (s.from ? height(s.from) : 0)));
 		const side = (s) => (s.from ? { type: s.type, of: 'M' + s.from.no } : { type: 'entry', player: s.player });
-		const place = (m, bracket, round, position, home, away) => places.push({ key: 'M' + m.no, no: m.no, bracket, round, position, home, away,
+		const place = (m, bracket, round, position, home, away) => places.push({ key: 'M' + m.no, bracket, round, position, home, away,
 			score: m.score, winner: m.won === null ? null : m.sides[m.won].player, why: m.won === null || m.score ? null : m.why });
 		const bye = (player, round, position) => {
 			const key = 'B' + round + '.' + position;
-			places.push({ key, no: null, bracket: 'main', round, position, home: round > 1 ? bye(player, round - 1, position * 2 - 1) : { type: 'entry', player }, away: null, score: null, winner: player, why: 'bye' });
+			places.push({ key, bracket: 'main', round, position, home: round > 1 ? bye(player, round - 1, position * 2 - 1) : { type: 'entry', player }, away: null, score: null, winner: player, why: 'bye' });
 			return { type: 'winner_of', of: key };
 		};
 		(function lay(m, round, position) {
@@ -146,7 +162,7 @@ const TDCAiLink = (() => {
 		return {
 			name: (q.get('name') || 'Tournament').slice(0, 120), date: date || null, third_place: third.length > 0,
 			race: Number(race) || highest || null,   // not on the sheet: the most anybody won
-			players: [...players].sort((a, b) => a[0] - b[0]).map(([no, name]) => ({ no, name: name.slice(0, 100) })),
+			players: [...players].map(([no, name]) => ({ no, name: name.slice(0, 100) })),
 			places: places.sort((a, b) => a.round - b.round || a.position - b.position)
 		};
 	}

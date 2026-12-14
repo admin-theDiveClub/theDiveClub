@@ -170,8 +170,13 @@ test('a tournament from a link an AI wrote', async () => {
 		['9-24:4-1', 19, 13], ['4-29:0-1', 20, 14], ['13-20:3-4', 11, 15], ['5-28:3-4', 21, 16], ['12-21:4-1', 12, 17], ['2-31:3-4', 22, 18], ['15-18:4-1', 13, 19], ['7-39:3-4', 23, 20], ['10-23:4-3', 14, 21], ['3-30:4-1', 24, 22], ['14-19:0-1', 15, 23], ['6-38:4-3', 25, 24], ['11-22:4-3', 16, 25],
 		...['32-16:2-4', '8-9:0-4', '29-20:4-2', '28-12:4-3', '31-15:0-4', '39-10:1-4', '3-19:4-3', '6-11:4-1', '16-9:4-2', '29-28', '15-10:0-4', '3-6', '16-W35', '10-W37', 'W38-W39'].map((m, i) => [m, 26 + i, 26 + i])];
 	const draws = [];
-	for (const by of [1, 2]) draws.push(await drawn(d, await make('#event&name=Big&format=single&race=4&players=' + names + same.map((m) => '&M' + m[by] + '=' + m[0]).join(''))));
-	assert.deepEqual(draws[0], draws[1], 'the same draw, however its matches are numbered');
+	const label = (by, m) => String(by(m)), numbered = (m, by) => m[0].replace(/W(\d+)/g, (x, n) => 'W' + label(by, same.find((s) => s[1] === Number(n))));
+	const big = (list, by) => '#event&name=Big&format=single&race=4&players=' + names + list.map((m) => '&M' + label(by, m) + '=' + numbered(m, by)).join('');
+	const late = [...same.slice(0, 34), same[35], same[37], same[38], same[34], same[36], same[39]];
+	for (const [list, by] of [[same, (m) => m[1]], [same, (m) => m[2]], [same, (m) => 900 - 7 * m[1]], [late, (m) => m[1]]]) draws.push(await drawn(d, await make(big(list, by))));
+	assert.deepEqual(draws[1], draws[0], 'the same draw, however its matches are numbered');
+	assert.deepEqual(draws[2], draws[0], 'nor if the numbers run backwards');
+	assert.deepEqual(draws[3], draws[0], 'nor if a match waits for one written after it');
 	assert.deepEqual([Object.values(draws[0]).map((r) => r.length), draws[0][4], draws[0][5], draws[0][6]],
 		[[32, 16, 8, 4, 2, 1], ['P16 4-2 P9', 'P29 v P28', 'P15 0-4 P10', 'P3 v P6'], ['P16 v …', 'P10 v …'], ['… v …']], 'its rounds');
 	assert.equal(draws[0][2][4], 'P4 0-1 P29', 'an odd score as it was printed');
@@ -181,13 +186,14 @@ test('a tournament from a link an AI wrote', async () => {
 test('a link that does not add up says what is wrong', () => {
 	const of = (rest) => '#event&format=single&players=1.Ann,2.Ben,3.Cy,4.Di' + rest;
 	for (const [hash, words] of [
-		[of('&M1=1-2:3-1&M2=3-4:3-0&M3=2-3'), 'Ben (2) is in match 3 but lost match 1.'],
-		[of('&M1=1-2:3-1&M2=3-4:3-0'), /^Only the final has no match after it, but matches 1 and 2 have none\./],
-		[of('&M1=1-2:3-1&M2=1-3'), 'Di (4) is in the list of players but in no match.'],
-		[of('&M1=1-2:3-3'), 'Match 1 is 3–3, so nobody won it.'],
+		[of('&M1=1-2:3-1&M2=3-4:3-0&M3=2-3'), 'Ben is in Ben v Cy after losing Ann v Ben.'],
+		[of('&M1=1-2:3-1&M2=3-4:3-0'), /^Only the final has no match after it, but these have none: Ann v Ben and Cy v Di\./],
+		[of('&M1=1-2:3-1&M2=1-3'), 'Di is in the list of players but in no match.'],
+		[of('&M1=1-2:3-3'), 'Ann v Ben is 3–3, so nobody won it.'],
 		[of('&M1=1-9:3-1'), 'Match 1 has player 9, who is not in the list of players.'],
-		[of('&M1=1-2&M2=3-W1&M3=4-W1'), 'The winner of match 1 is in match 2 and in match 3.'],
+		[of('&M1=1-2&M2=3-W1&M3=4-W1'), 'Whoever won Ann v Ben is in two matches after it: Cy v the winner of Ann v Ben, and Di v the winner of Ann v Ben.'],
 		[of('&M1=1-2:3-1&M1=3-4'), 'Match 1 is in the link twice.'],
+		[of('&M1=1-W2&M2=2-W1'), 'Matches 1 and 2 wait for each other.'],
 		[of('&M1=1-2:3'), 'Match 1’s score can’t be read: “3”.'],
 		[of('&M1=1-?'), 'Match 1 can’t be read: “1-?”.'],
 		['#event&format=double&players=1.Ann,2.Ben', 'A double elimination can’t be opened from a link yet.'],

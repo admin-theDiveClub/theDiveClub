@@ -412,7 +412,7 @@ $$;
 -- scripts/ai-link.js reads the link, which has checked that it adds up. Its players are
 -- walk-ins named as they are there, its draw is the sheet's, and each score is the
 -- director's, as a sheet does not say who won each frame. What is unplayed stays so.
---   { name, date, third_place, players: [{ no, name }], places: [{ key, no, bracket,
+--   { name, date, third_place, players: [{ no, name }], places: [{ key, bracket,
 --     round, position, home, away: { type, player | of }, score, winner, why }] }, by round
 create function public.tdc_demo_import(p_event jsonb, p_rules jsonb)
 returns uuid language plpgsql volatile security definer set search_path = '' as $$
@@ -426,6 +426,7 @@ declare
 	v_who    jsonb := '{}';   -- a player's number → their entry
 	v_where  jsonb := '{}';   -- a place's key → its fixture
 	v_round  integer := 0;
+	v_seed   integer := 0;
 	x        jsonb;
 begin
 	if not private.tdc_in_demo() then
@@ -441,23 +442,23 @@ begin
 
 	-- As tdc_add_walk_in_entrants, but each name as printed, and two people of one name
 	for x in select * from jsonb_array_elements(p_event -> 'players') loop
+		v_seed := v_seed + 1;   -- their place in the list
 		insert into public.tbl_players (display_name, player_type, created_by) values (x ->> 'name', 'walk_in', auth.uid()) returning id into v_player;
 		insert into public.tbl_entries (added_by, competition_id, entity_id, status, seed)
-		values (auth.uid(), v_id, private.tdc_side_entity_of(v_player), 'confirmed', (x ->> 'no')::integer) returning id into v_entry;
+		values (auth.uid(), v_id, private.tdc_side_entity_of(v_player), 'confirmed', v_seed) returning id into v_entry;
 		v_who := v_who || jsonb_build_object(x ->> 'no', v_entry);
 	end loop;
 
 	for x in select * from jsonb_array_elements(p_event -> 'places') loop
-		insert into public.tbl_fixtures (stage_id, bracket, round, position, match_number,
+		insert into public.tbl_fixtures (stage_id, bracket, round, position,
 			home_source_type, home_source_ref, home_entry_id, away_source_type, away_source_ref, away_entry_id, advanced_entry_id, advance_reason)
-		values (v_stage, x ->> 'bracket', (x ->> 'round')::integer, (x ->> 'position')::integer, (x ->> 'no')::integer,
+		values (v_stage, x ->> 'bracket', (x ->> 'round')::integer, (x ->> 'position')::integer,
 			x #>> '{home,type}', coalesce(v_who ->> (x #>> '{home,player}'), v_where ->> (x #>> '{home,of}'))::uuid, (v_who ->> (x #>> '{home,player}'))::uuid,
 			x #>> '{away,type}', coalesce(v_who ->> (x #>> '{away,player}'), v_where ->> (x #>> '{away,of}'))::uuid, (v_who ->> (x #>> '{away,player}'))::uuid,
 			case when x ->> 'why' = 'bye' then (v_who ->> (x ->> 'winner'))::uuid end, case when x ->> 'why' = 'bye' then 'bye' end)
 		returning id into v_place;
 		v_where := v_where || jsonb_build_object(x ->> 'key', v_place);
 	end loop;
-	update public.tbl_competitions set next_match_number = 1 + coalesce((select max(match_number) from public.tbl_fixtures where stage_id = v_stage), 0) where id = v_id;
 
 	-- The results, a round at a time, whoever won moved on before the next
 	for x in select * from jsonb_array_elements(p_event -> 'places') loop

@@ -29,6 +29,6 @@ export default {
 		step('is the home page', `return location.pathname === '/' && !TDCDemo.on ? null : 'at ' + location.href;`),
 		step('a link that does not add up', `location.href = '/ai/${BAD}';`, { leaves: true, wait: 3000 }),
 		step('says so', `if (location.pathname !== '/ai/' || TDCDemo.on) return 'at ' + location.href; const words = document.getElementById('ai-said').innerText; if ($('.ai-doc').offsetHeight) return 'the page for an AI is under it';
-			return words.includes('Eve (5) is in match 2 but lost match 1.') ? null : 'it says ' + words;`, { shot: true })
+			return words.includes('Eve is in Ann Botha v Eve after losing Di v Eve.') ? null : 'it says ' + words;`, { shot: true })
 	]
 };

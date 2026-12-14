@@ -1320,3 +1320,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's, told to UV with the plan:* double elimination, a round robin and single matches are refused in words for now; no short link, as that would store what it holds.
 *Claude's, after the plan:* the draw is made from the link's own matches. *Rejected:* the site's own seeded draw, as planned, which cannot hold a bracket printed without seeds.
 *So:* `docs/systems/foundations.md`, "Demo mode".
+
+## 2026-12-14 — AI import: our format, and no number relied on
+
+*Decided by UV:* "You can never rely on a numbering system… Its the AI's job to translate into our format. Regardless of numbering." The AI fills in a full scorecard in our format and compares it with the sheet. A discrepancy the site finds is to be shown on the scorecard, not said in a message (not built yet).
+*Claude's, so as to do it:* the numbers in a link are labels only; its matches are written round by round, and a draw never depends on what a match or a player is numbered.
+*Rejected by UV:* rules on `/ai` written for one sheet's numbers or one AI's slip.
+*So:* `docs/design/ai-import.md` §6.
