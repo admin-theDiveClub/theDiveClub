@@ -53,10 +53,10 @@ export default {
 			await shut(); const card = await until(() => $('.home-feed .home-news')); if (!card || card.tagName !== 'BUTTON') return 'there is no card to press';
 			card.click(); if (!(await until(() => /Rating [0-9]+[.][0-9][0-9]/.test($(C + '.fd-person').textContent)))) return 'no rating'; await sleep(500);
 			return btn() === '/players/?p=' + card.dataset.player ? null : 'its button goes to ' + btn();`, { shot: true }),
-		step('the plus on the feed opens Players, and both are let go', `
-			await shut(); $('.home-feed-add').click(); const ok = await until(() => $(C) && $(C + 'h2').textContent === 'Players'); await shut();
+		step('both are let go', `
+			await shut();
 			for (const p of (await supabaseClient.rpc('tdc_my_follows')).data) await supabaseClient.rpc('tdc_set_follow', { p_player_id: p.player_id, p_follow: false });
-			return ok ? null : 'it opens nothing';`),
+			return null;`),
 		{ name: 'the table', shot: true }
 	]
 };

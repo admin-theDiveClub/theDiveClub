@@ -44,19 +44,18 @@ const thin = (btn) => {
 const cardsOff = () => {
 	const at = [...document.querySelectorAll('#home-cards > .mg-rule')].map((c) => c.getBoundingClientRect()), r = document.querySelector('#home-room').getBoundingClientRect();
 	const marks = [...document.querySelectorAll('.mg-sport.is-full .si-mark:not(.si-hole)')].map((m) => { const b = m.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
-	const head = document.querySelector('#home-cards h2'), h = head && head.getBoundingClientRect();
-	if (!h || head.textContent !== 'New' || h.bottom > at[0].top || at[0].top - h.bottom > 24) return 'New is not over the cards';
+	if (document.querySelector('#home-cards :is(h1, h2, h3)')) return 'there is a heading';
+	const arm = Math.max(...crossOf(document.querySelector('.mg-sport.is-full'))) / 2;
 	const [a, b] = [...document.querySelectorAll('#home-cards .home-half')].map((c) => c.getBoundingClientRect()), up = r.height > r.width, line = marks[0], cross = marks[marks.length - 1], mid = r.top + r.height / 2;
 	const near = (x, y, by) => Math.abs(x - y - by) < 1.5;
 	if (!near(b.top, a.bottom, 8) || !near(mid, a.bottom, 4)) return 'the cards in the two halves do not meet at the halfway line';
-	if (up ? !near(a.top, cross[1], 8) || !near(line[1], b.bottom, 8) : !near(a.left, line[0], 8) || !near(cross[0], a.right, 8)) return 'the cards in the two halves are not between the cross and the line';
+	if (up ? !near(a.top, cross[1] + arm, 8) || !near(line[1], b.bottom, 8) : !near(a.left, line[0], 8) || !near(cross[0], a.right, 8)) return 'the cards in the two halves are not between the cross and the line';
 	const far = [...document.querySelectorAll('.home-far .mg-rule')].map((c) => c.getBoundingClientRect());
 	if (far.length !== 4 || new Set(far.map((c) => Math.round(up ? c.top : c.left))).size !== 1) return 'the far cards are not four in a line';
-	const farHead = $('.home-far > h2'), fh = farHead && farHead.getBoundingClientRect(); if (!fh || farHead.textContent !== 'Cue Sports' || fh.bottom > far[0].top || far[0].top - fh.bottom > 24 || farHead.scrollWidth > farHead.clientWidth || fh.height > h.height + 1) return 'Cue Sports is not over the far cards, on one line';
-	if (up ? !near(cross[1], far[0].bottom, 8) || fh.top < r.top + 10 || fh.top > r.top + 24 : !near(far[0].left, cross[0], 8) || far[0].right > r.right - 10 || far[0].right < r.right - 20) return 'the far cards do not fill the space past the cross';
+	if (up ? !near(cross[1], far[0].bottom, 8) || far[0].top < r.top + 10 || far[0].top > r.top + 24 : !near(far[0].left, cross[0], 8) || far[0].right > r.right - 10 || far[0].right < r.right - 20) return 'the far cards do not fill the space past the cross';
 	if (r.height > r.width) {
 		if (new Set(at.map((c) => Math.round(c.top))).size !== 1) return 'the cards are not in a row';
-		return h.top < line[1] + 8 || h.top > line[1] + 20 || at[0].bottom > r.bottom - 10 || at[0].bottom < r.bottom - 20 ? 'New and the cards do not fill the baulk' : null;
+		return !near(at[0].top, line[1], 8) || at[0].bottom > r.bottom - 10 || at[0].bottom < r.bottom - 20 ? 'the cards do not fill the baulk' : null;
 	}
 	if (new Set(at.map((c) => Math.round(c.left))).size !== 1) return 'the cards are not in a column';
 	if (at[0].right > marks[0][0] || at[0].right < marks[0][0] - 12) return 'the cards do not fill the baulk';
@@ -119,8 +118,6 @@ export default {
 				for (let n = 0; n < 40 && !$('.home-clubs .mg-small'); n++) await sleep(100);
 				const data = await inOrder(), list = $('.home-clubs'), clubs = [...list.querySelectorAll('button.mg-small')];
 				if (clubs.map((c) => c.querySelector('.mg-small-name').textContent).join() !== data.map((v) => v.name).join()) return 'the clubs are ' + clubs.map((c) => c.textContent).join();
-				if (list.previousElementSibling.textContent !== 'Clubs') return 'the clubs have no heading';
-				if ([...box.querySelectorAll('.home-cards-head')].some((h) => !h.querySelector('svg'))) return 'a heading has no icon';
 				const part = (c, s) => c.querySelector(s).getBoundingClientRect(), own = (c) => !!c.closest('.home-club-mine'), short = clubs.filter((c) => Math.abs(c.offsetWidth - list.clientWidth) > 1);
 				const spill = clubs.filter((c) => c.scrollHeight > c.clientHeight || part(c, '.mg-small-pic').right > part(c, '.mg-small-name').left || part(c, '.venue-mark > *').height > part(c, '.mg-small-pic').height + 1);
 				if (clubs.some((c, n) => own(c) !== !!data[n].tie)) return 'yours are not the ones above the table';
@@ -173,7 +170,7 @@ export default {
 				return sheet.scrollWidth > sheet.clientWidth ? 'the card scrolls sideways' : null;`, { shot: true })]),
 			step('closed, the table still there', `$('dialog.mg-card[open] .cc-icon[aria-label=Close]').click(); await sleep(600); return $('.mg-sport.is-full') && !$('dialog.mg-card[open]') ? null : 'the table went with it';`),
 			step('whom you follow', `
-				const list = $('.home-feed'); if (list.previousElementSibling.textContent !== 'Your Feed') return 'the feed has no heading'; await until(() => list.children.length);
+				const list = $('.home-feed'); await until(() => list.children.length);
 				const news = [...list.querySelectorAll('.home-news')];
 				if (${visitor === 'signed-out'}) return list.textContent === 'Click on the + icon to follow events or players and get updates here.' ? null : 'it says ' + list.textContent;
 				if (news.map((n) => n.querySelector('.home-news-name').textContent).sort().join() !== homeFollows.map((p) => p.display_name).join()) return 'the cards are ' + news.map((n) => n.textContent).join();

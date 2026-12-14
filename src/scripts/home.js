@@ -106,14 +106,14 @@
 	];
 	const card = (c) => '<button type="button" class="mg-rule" data-card="' + c.key + '" aria-haspopup="dialog" data-no-dots>' +
 		'<span class="mg-rule-picture" aria-hidden="true">' + c.picture + '</span><span class="mg-rule-name">' + c.words + '</span></button>';
-	// A heading, its icon before it (UV, 12 Dec), drawn to its edges as it stands beside words
-	const head = (picture, words) => '<h2 class="home-cards-head">' + picture.replace('0 0 100 100', '26 26 48 48') + '<span>' + words + '</span></h2>';
+	// No headings over them (UV, 14 Dec); each part is named for a screen reader
 	function showCards(sport) {
 		if (!CARDS[sport]) return;
-		cards.innerHTML = head(TDCParts.ring('plus'), 'New') + CARDS[sport].map(card).join('') +
-			'<div class="home-half">' + head(TDCParts.ring('pin'), 'Clubs') + '<div class="home-list home-clubs" data-pull="off"></div></div>' +
-			'<div class="home-half">' + head(TDCParts.ring('follow'), 'Your Feed').replace('<svg', '<button type="button" class="home-feed-add" aria-label="Find players to follow" data-card="find-players" data-no-dots><svg').replace('</svg>', '</svg></button>') + '<div class="home-list home-feed" data-pull="off"></div></div>' +   // a card in each half of the table
-			'<div class="home-far">' + head(TDCFields.rack('8ball'), 'Cue Sports') + FAR.map(card).join('') + '</div>';
+		const part = (cls, name, inside) => '<div class="' + cls + '" role="group" aria-label="' + name + '">' + inside + '</div>';
+		cards.innerHTML = CARDS[sport].map(card).join('') +
+			part('home-half', 'Clubs', '<div class="home-list home-clubs" data-pull="off"></div>') +   // a list in each half of the table
+			part('home-half', 'Your Feed', '<div class="home-list home-feed" data-pull="off"></div>') +
+			part('home-far', 'Cue Sports', FAR.map(card).join(''));
 		drawClubs();
 		drawNews();
 		over.append(TDCSportIcons.lift(full.svg));   // out of its button, or the cards could only lie over or under all of it
@@ -270,7 +270,9 @@
 			const foot = r.bottom - (parseFloat(getComputedStyle(cards).bottom) - parseFloat(getComputedStyle(room).bottom)), top = marks[0][1] + gap;
 			Object.assign(cards.style, { top: top + 'px', height: foot - top + 'px' });
 		}
-		fitHalves(marks[0], marks[marks.length - 1], gap, column);
+		// How far the cross's lines reach from its middle: upright, the clubs start clear of them
+		const arm = Math.max(...[...full.svg.querySelectorAll('.si-mark:not(.si-hole)')].slice(-2).map((m) => m.getBoundingClientRect().height)) / 2;
+		fitHalves(marks[0], marks[marks.length - 1], gap, column, arm);
 		fitFar(marks[marks.length - 1], gap, column);
 	}
 	// Placed within the cards, from and to
@@ -281,13 +283,13 @@
 	// A card each side of the table's halfway line, between its line and its cross (UV, 12
 	// Dec): upright, one over the other, as wide as the row; lying down, one in the top
 	// half and one in the bottom, as tall together as the column
-	function fitHalves(line, cross, gap, column) {
+	function fitHalves(line, cross, gap, column, arm) {
 		const at = cards.getBoundingClientRect(), half = middle()[1];
 		const x = column ? [line[0] + gap, cross[0] - gap] : [at.left, at.right];
-		const y = column ? [at.top, at.bottom] : [cross[1] + gap, line[1] - gap];
+		const y = column ? [at.top, at.bottom] : [cross[1] + arm + gap, line[1] - gap];
 		[[y[0], half - gap / 2], [half + gap / 2, y[1]]].forEach((part, i) => place(cards.querySelectorAll('.home-half')[i], x, part));
 	}
-	// The far end's four, headed Cue Sports (UV, 12 Dec), from the cross to the cushion, as far from that as the
+	// The far end's four (UV, 12 Dec), from the cross to the cushion, as far from that as the
 	// baulk's are: upright a row across the top, lying down a column down the right. The cross's
 	// own arm runs between the middle two
 	function fitFar(cross, gap, column) {
