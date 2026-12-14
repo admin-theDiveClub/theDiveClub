@@ -121,19 +121,17 @@ export default {
 				if (clubs.map((c) => c.querySelector('.mg-small-name').textContent).join() !== data.map((v) => v.name).join()) return 'the clubs are ' + clubs.map((c) => c.textContent).join();
 				if (list.previousElementSibling.textContent !== 'Clubs') return 'the clubs have no heading';
 				if ([...box.querySelectorAll('.home-cards-head')].some((h) => !h.querySelector('svg'))) return 'a heading has no icon';
-				const part = (c, s) => c.querySelector(s).getBoundingClientRect(), own = (c) => !!c.closest('.home-club-row'), wide = new Set(clubs.filter(own).map((c) => c.offsetWidth)), short = clubs.filter((c) => !own(c) && Math.abs(c.offsetWidth - list.clientWidth) > 1);
-				const spill = clubs.filter((c) => c.scrollHeight > c.clientHeight || (own(c) ? part(c, '.mg-small-pic').bottom > part(c, '.mg-small-name').top : part(c, '.mg-small-pic').right > part(c, '.mg-small-name').left) || part(c, '.venue-mark > *').height > part(c, '.mg-small-pic').height + 1);
-				if (clubs.some((c, n) => own(c) !== !!data[n].tie)) return 'yours are not the ones stood up';
-				if (wide.size > 1 || short.length || list.scrollWidth > list.clientWidth || spill.length) return 'yours are not one width, picture over name, or the others not full-width rows, picture then name: ' + [...wide].join(' ') + ', ' + short.length + ', ' + spill.length;
+				const part = (c, s) => c.querySelector(s).getBoundingClientRect(), own = (c) => !!c.closest('.home-club-mine'), short = clubs.filter((c) => Math.abs(c.offsetWidth - list.clientWidth) > 1);
+				const spill = clubs.filter((c) => c.scrollHeight > c.clientHeight || part(c, '.mg-small-pic').right > part(c, '.mg-small-name').left || part(c, '.venue-mark > *').height > part(c, '.mg-small-pic').height + 1);
+				if (clubs.some((c, n) => own(c) !== !!data[n].tie)) return 'yours are not the ones above the table';
+				if (short.length || new Set(clubs.map((c) => Math.round(part(c, '.mg-small-pic').left))).size > 1 || list.scrollWidth > list.clientWidth || spill.length) return 'the clubs are not full-width rows, picture then name, the pictures in line: ' + short.length + ', ' + spill.length;
 				const hue = (v) => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
-				const wrong = clubs.filter((c, n) => { const t = data[n].tie, s = getComputedStyle(c), y = hue('--color-warning');
+				const wrong = clubs.filter((c, n) => { const t = data[n].tie, s = getComputedStyle(c), y = hue('--color-primary');
 					return t === 'plays' ? s.borderColor !== y || s.backgroundColor !== 'rgba(0, 0, 0, 0)' : s.backgroundColor !== (t ? y : 'rgba(0, 0, 0, 0)'); });
 				if (clubs.some((c) => !own(c) && !c.closest('.home-club-table'))) return 'the others are not in the table';
 				if (wrong.length) return 'not in their colour: ' + wrong.map((c) => c.textContent).join();
 				const tops = (own) => clubs.filter((c, n) => !!data[n].tie === own).map((c) => c.getBoundingClientRect().top);
-				if (tops(true).length && Math.max(...tops(true)) >= Math.min(...tops(false), 1e9)) return 'yours are not in a row above the others';
-				const askew = [...list.querySelectorAll('.home-club-row')].filter((r) => { const b = r.getBoundingClientRect(), a = r.firstElementChild.getBoundingClientRect(), last = [...r.children].filter((c) => c.getBoundingClientRect().top === a.top).pop().getBoundingClientRect(); return Math.abs(a.left - b.left - (b.right - last.right)) > 1.5; });
-				if (askew.length) return 'a row of clubs is not centred';
+				if (tops(true).length && Math.max(...tops(true)) >= Math.min(...tops(false), 1e9)) return 'yours are not above the others';
 				const cut = [...box.querySelectorAll('.mg-rule')].filter((c) => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1);
 				return cut.length ? cut.length + ' cards are too narrow for their words' : null;`),
 			...(i ? [] : [step('a club opens its pop-up, its name under its picture, all centred, the icons its owner filled in, and a button to its page', `
