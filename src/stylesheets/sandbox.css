@@ -1210,9 +1210,3 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 [data-theme="light"] .dv-skin-dark { fill: color-mix(in srgb, var(--bg-base) 64%, black); }
 [data-theme="light"] .dv-skin-light { fill: color-mix(in srgb, var(--bg-base) 25%, white); }
 [data-theme="light"] .dv-cap-light { fill: color-mix(in srgb, var(--text-primary) 78%, white); }
-.diver-credit {
-	margin: var(--space-4) 0 0;
-	text-align: center;
-	font-size: 0.85rem;
-	color: var(--text-muted);
-}
