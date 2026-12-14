@@ -74,7 +74,7 @@ TDCLoader.hold((async () => {
 		name.dataset.noDots = '';
 		tr.append(
 			cell('is-pic', pic),
-			cell('is-name', name, e.season && e.season !== e.name ? node('span', 'sub', e.season) : null),
+			cell('is-name', name, e.sanctioned && TDCSanctioned.mark(e.kind), e.season && e.season !== e.name ? node('span', 'sub', e.season) : null),
 			cell('is-venue', TDC.venueNames(e.venues) || '–'),
 			cell('is-date', day(e) || '–'),
 			cell('is-owner', e.made_by || 'Nobody', (e.directors || []).length ? node('span', 'sub', (e.directors.length === 1 ? 'Director: ' : 'Directors: ') + e.directors.join(', ')) : null)

@@ -1298,3 +1298,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's, told to UV with the plan:* sanctioned is set on the event and carried to every match in it, played ones too. *Claude's, after the plan:* it stops the owner's own deletes as well, until it is turned off; cancelling stays on the event's own page, as it gives payments back; a new season starts not sanctioned.
 *Replaces:* sanctioned as a flag only a tournament could pass on and nothing could set.
 *So:* `docs/systems/foundations.md`, "The owner's events".
+
+## 2026-12-14 — Sanctioned events first, with a trophy
+
+*Decided by UV:* a sanctioned event is at the top of every list of events and has a trophy badge on its card, with a space of its own on the event's page; the trophy opens a table comparing it with an event that is not, on management and data, noted as subject to update. It says the event will count toward ranking points and is managed. Gold, over the picture (UV, the plan's recommendations).
+*Claude's, told to UV with the plan:* first even when finished; not on lists of matches, the TV page, posters or shared pictures; "Will not count" for other events is Claude's reading of UV's words.
+*Open:* ranking points are not worked out anywhere, and nothing settles them: to be designed with points and tiers (`docs/design/points-and-tiers.md`).
+*So:* `docs/systems/foundations.md`, "The owner's events".

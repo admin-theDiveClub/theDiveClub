@@ -101,7 +101,7 @@ const TDCEventBanner = (() => {
 		const b = TDCParts.smallBanner({
 			href: '/competition/?c=' + encodeURIComponent(c.id), pic, name: c.name, cls: 'cl-banner is-' + c.kind,
 			lines: [c.season && c.season !== c.name ? c.season : '', whenSaid(c), where, game, mine, places(c)],
-			state: TDCParts.eventState(c.status), said: statusSaid(c)
+			state: TDCParts.eventState(c.status), said: statusSaid(c), mark: c.sanctioned && TDCSanctioned.mark(c.kind)
 		});
 		b.dataset.competition = c.id;
 		b.dataset.kind = c.kind;

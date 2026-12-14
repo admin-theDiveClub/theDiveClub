@@ -214,7 +214,7 @@
 /* On the create page each part of the banner that has a card takes the tap
    (the details pass taps through to the banner on the Manage page) */
 /* Each part of the open banner opens its card (sandbox-create.js) */
-.mg-create .mg-details :is(.mg-pic, .mg-event, .mg-series, .mg-when, .mg-venue, .mg-directors, .mg-qr, .mg-code) { pointer-events: auto; cursor: pointer; }
+.mg-create .mg-details :is(.mg-pic, .mg-event, .mg-series, .mg-when, .mg-venue, .mg-directors, .mg-qr, .mg-code, .mg-sanction) { pointer-events: auto; cursor: pointer; }
 /* The Details card (sandbox-create.js, detailsCard; UV, 6 Dec): the event's
    facts in two columns, then Rules sliding on to the written document */
 .mg-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); }
@@ -1237,6 +1237,20 @@
 .mg-details.is-zoned:not(.is-padel) .mg-status { display: block; position: absolute; text-align: center; line-height: 1; }
 .mg-details .mg-status .badge { max-width: 100%; box-sizing: border-box; font-size: 0.55rem; padding: 0.15rem 0.3rem; white-space: normal; }   /* small in the picture's column, which the banner scales up */
 .mg-create .mg-details .mg-status { pointer-events: auto; cursor: pointer; }
+/* A sanctioned event's trophy over the picture (UV, 14 Dec; layTable), in a space
+   of its own that is there only for it */
+.mg-details .mg-sanction { display: none; }
+.mg-details.is-zoned:not(.is-padel) .mg-sanction:not([hidden]) { display: grid; place-items: center; position: absolute; }
+/* What sanctioned means (parts/sanctioned.js): the role table's look, in words */
+.mg-sanctioned-said { margin: 0; text-align: center; }
+.cc .mg-sanctioned table.mg-roles { table-layout: fixed; }
+.mg-sanctioned .mg-roles :is(th, td) { padding: var(--space-2) var(--space-1); line-height: 1.3; vertical-align: top; }
+.mg-sanctioned .mg-roles thead th { width: auto; }
+.mg-sanctioned .mg-roles tbody th { padding-left: 0; }
+.mg-sanctioned .mg-roles tbody tr { border-top: 1px solid var(--border-color); }
+.mg-sanctioned .mg-roles .is-group th { padding-top: var(--space-3); color: var(--color-primary); font-weight: 600; }
+.cc .mg-sanctioned .mg-roles-key { font-size: 0.85rem; color: var(--text-muted); }
+.mg-sanctioned .mg-roles .is-yes { color: var(--text-primary); }
 .mg-statuses { display: grid; gap: var(--space-2); }
 .cc.mg-card button.mg-status-pick { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; white-space: normal; }
 .mg-status-sub { font-size: 0.85rem; color: var(--text-muted); }
@@ -2168,6 +2182,11 @@
 :is(a, button).mg-small { cursor: pointer; }
 :is(a, button).mg-small:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .mg-small + .mg-small { margin-top: var(--space-3); }
+/* With a mark on its corner (a sanctioned event's trophy): the link laid over it all, under the mark */
+.mg-small-go { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.mg-small-go:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.mg-small.has-mark > .tdc-trophy-tap { position: absolute; z-index: 2; top: 0; right: 0; }
+.mg-small.has-mark > .mg-small-words { padding-right: 1.5rem; }
 .mg-small-edge { position: absolute; width: 0; height: 0; }   /* holds the state's words for a screen reader */
 :is(.tdc-card, .cc) :is(a, button, div).mg-small.is-in { border-color: var(--color-primary); }
 :is(.tdc-card, .cc) :is(a, button, div).mg-small.is-live { border-color: var(--color-warning); }

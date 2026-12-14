@@ -494,7 +494,7 @@
 				// No team line in a singles league (UV, 21 Nov): a team of one has no name of its own
 				lines: [solo ? null : t.team_id ? named('team', t.team_picture, node('span', 'pp-team-name', t.team_name || 'No team yet')) : node('span', 'pp-team-name', 'No team yet'),
 					solo ? null : (t.is_captain ? 'Captain' : 'Player'), seasonSub(t)],
-				state: t.status === 'inactive' ? 'off' : 'in', said: t.status === 'inactive' ? 'Away' : 'Playing', end: star
+				state: t.status === 'inactive' ? 'off' : 'in', said: t.status === 'inactive' ? 'Away' : 'Playing', end: star, mark: t.sanctioned && TDCSanctioned.mark('league')
 			});
 		}));
 	}
@@ -532,7 +532,7 @@
 			pic.append(TDC.leaguePic(t.league_picture));
 			return TDCParts.smallBanner({
 				href: leagueHref(sid), pic, name: t.league_name, cls: 'pp-team pp-team-shared',
-				lines: [...sides, seasonSub(t)], state: 'in', said: 'Both playing', end: star
+				lines: [...sides, seasonSub(t)], state: 'in', said: 'Both playing', end: star, mark: t.sanctioned && TDCSanctioned.mark('league')
 			});
 		}));
 	}

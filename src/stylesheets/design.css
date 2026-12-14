@@ -1176,3 +1176,14 @@ html :is(.team-name, .fx-name, .team-box-name, .team-sep-name, .pp-team-name, .s
 /* Its buttons are small and as wide as their words; an error's words are red */
 .mg-msg .mg-msg-row .btn { flex: 0 1 auto; width: auto; margin: 0; }
 .mg-msg.is-error { color: var(--color-error); }
+
+/* A sanctioned event's trophy (parts/sanctioned.js; UV, 14 Dec): a small round badge in
+   the site's yellow, as gold, in both themes (the light theme's own yellow is a red);
+   its button larger than it, for a finger */
+.tdc-trophy { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: var(--radius-round); background: #ffae00; color: #202020; }
+.tdc-trophy > svg { width: 68%; height: 68%; }
+html :is(body, .tdc-card, .cc) button.tdc-trophy-tap,
+html :is(body, .tdc-card, .cc) button.tdc-trophy-tap:is(:hover, :active) { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: var(--radius-round); background: none; box-shadow: none; cursor: pointer; }
+/* In a line of words (a menu row, the owner's table): the line no taller for it */
+html :is(body, .tdc-card) :is(.nav-account-row-name, .staff-events .is-name) button.tdc-trophy-tap { width: 2rem; margin: -0.75rem 0; vertical-align: middle; }
+html button.tdc-trophy-tap:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -4px; }

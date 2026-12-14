@@ -311,9 +311,17 @@ const TDCParts = (() => {
 		return 'live';
 	}
 
+	// mark: a button on its top right corner (a sanctioned event's trophy). The
+	// link is then laid over the banner, under the mark, as a link holds no button.
 	function smallBanner(o) {
-		const box = node(o.href ? 'a' : o.onTap ? 'button' : 'div', 'mg-small' + (o.state ? ' is-' + o.state : '') + (o.cls ? ' ' + o.cls : ''));
-		if (o.href) box.href = o.href;
+		const over = !!(o.mark && o.href);
+		const box = node(over ? 'div' : o.href ? 'a' : o.onTap ? 'button' : 'div', 'mg-small' + (o.state ? ' is-' + o.state : '') + (o.mark ? ' has-mark' : '') + (o.cls ? ' ' + o.cls : ''));
+		if (over) {
+			const go = node('a', 'mg-small-go');
+			go.href = o.href;
+			go.setAttribute('aria-label', o.name);
+			box.append(go);
+		} else if (o.href) box.href = o.href;
 		else if (o.onTap) { box.type = 'button'; box.dataset.noDots = ''; box.addEventListener('click', o.onTap); }
 		const edge = node('span', 'mg-small-edge');
 		if (o.said) { edge.title = o.said; edge.append(node('span', 'mg-sr', o.said)); }
@@ -324,6 +332,7 @@ const TDCParts = (() => {
 		for (const l of (o.lines || []).filter((x) => x != null && x !== '')) { const line = node('span', 'mg-small-line'); line.append(l); words.append(line); }
 		box.append(edge, pic, words);
 		if (o.end) { const end = node('span', 'mg-small-end'); end.append(o.end); box.append(end); }
+		if (o.mark) box.append(o.mark);
 		return box;
 	}
 

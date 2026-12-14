@@ -491,7 +491,7 @@
 			pic: TDC.leaguePic(l.picture_path), name: l.league_name,
 			lines: [l.season_name && l.season_name !== l.league_name ? l.season_name : '', game.filter(Boolean).join(' · '),
 				[l.starts_on ? 'From ' + day(l.starts_on) : '', plural(l.players, 'player')].filter(Boolean).join(' · ')],
-			state: TDCParts.eventState(l.status), said: D.LEAGUE_STATUS[l.status] || l.status
+			state: TDCParts.eventState(l.status), said: D.LEAGUE_STATUS[l.status] || l.status, mark: l.sanctioned && TDCSanctioned.mark('league')
 		});
 	}
 
@@ -501,7 +501,7 @@
 			href: '/competition/?c=' + encodeURIComponent(t.id),   // the tournament page (UV, 5 Dec)
 			pic: trophy(), name: t.name,
 			lines: [FORMAT[t.format] || t.format, [t.starts_at ? day(t.starts_at) : '', entrants].filter(Boolean).join(' · ')],
-			state: TDCParts.eventState(t.status), said: STATUS[t.status] || t.status
+			state: TDCParts.eventState(t.status), said: STATUS[t.status] || t.status, mark: t.sanctioned && TDCSanctioned.mark('tournament')
 		});
 	}
 

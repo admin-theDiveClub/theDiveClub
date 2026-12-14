@@ -1342,7 +1342,7 @@ const TDC = (() => {
 	// or data- attributes, else, having none, by its place; not found, nothing is lit
 	// rather than another's.
 	// An event's banner hears every tap on it itself, so its parts that each open a card are named
-	const LIT_BANNER = '.mg-sport.is-banner :is(.mg-status, .mg-pic, .mg-event, .mg-series, .mg-when, .mg-venue, .mg-directors, .mg-qr, .mg-code)';
+	const LIT_BANNER = '.mg-sport.is-banner :is(.mg-status, .mg-sanction, .mg-pic, .mg-event, .mg-series, .mg-when, .mg-venue, .mg-directors, .mg-qr, .mg-code)';
 	const LIT_OUT = 400;   // ms: as long as it takes to fade out (design.css, --lit-fade), and a little
 	const LIT_MS = 4000;   // as the page's scroll to it (cardKeepInView)
 	// A colour as [r, g, b, alpha], 0 to 1: rgb(), or color(srgb …) where it was mixed

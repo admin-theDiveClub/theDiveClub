@@ -255,6 +255,7 @@ Both security definer, signed in only, read only; the page never reads `tbl_play
 - **Head to head on a team night** counts only the frames the two played against each other: UV and Shadow in the same night but never paired have not met.
 - **"Lags"** is frames broken, as the standings count `lags_won`; Compare's "Lags won" is those out of frames with the break recorded.
 - **Best streak**: matches won in a row; a loss or a draw ends one.
+- **A sanctioned league is first** and has its trophy (14 Dec; `foundations.md`, "The owner's events").
 - **A team's place** (no longer shown on the profile's league cards, 20 Nov) was ranked in the browser with `TDCStandings.rank` and that season's own team columns (`tbl_league_standing_columns`), exactly as the Standings tab ranks it, from `tdc_league_standings` (signed nights only). "–" where the league has no ranking column.
 - **Honours** are off the page until built (UV, 5 Nov; `docs/BACKLOG.md` §2 item 9).
 

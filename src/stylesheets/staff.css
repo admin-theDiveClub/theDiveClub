@@ -64,6 +64,8 @@
 	.staff-events thead { display: none; }
 	.staff-events tbody tr { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; column-gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--border-color); }
 	.staff-events tbody tr:last-child { border-bottom: 0; }
+	.staff-events tbody tr { position: relative; }
+	html .tdc-card .staff-events .is-name button.tdc-trophy-tap { position: absolute; top: 2rem; right: -0.25rem; height: 2.5rem; margin: 0; }   /* under the date */
 	.staff-events tbody td { padding: 0; border: 0; overflow-wrap: anywhere; }
 	.staff-events .is-pic { grid-row: 1 / span 3; }
 	.staff-events .is-name { grid-column: 2; }

@@ -305,10 +305,19 @@
 		return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
 	}
 
-	function menuRow(href, strip, name, line, right) {
-		const a = menuEl('a', 'nav-account-row' + (strip ? ' ' + strip : ''));
-		a.href = href;
-		a.append(menuEl('span', 'nav-account-row-name', name));
+	// mark: a sanctioned event's trophy after the name (parts/sanctioned.js), the row's
+	// link then laid over it, under the mark, as a link holds no button
+	function menuRow(href, strip, name, line, right, mark) {
+		const a = menuEl(mark ? 'div' : 'a', 'nav-account-row' + (strip ? ' ' + strip : ''));
+		const named = menuEl('span', 'nav-account-row-name', name);
+		if (mark) {
+			const go = menuEl('a', 'nav-account-row-go');
+			go.href = href;
+			go.setAttribute('aria-label', name);
+			a.append(go);
+			named.append(mark);
+		} else a.href = href;
+		a.append(named);
 		if (right) a.append(right);
 		const said = menuEl('span', 'nav-account-row-line');
 		line.filter(Boolean).forEach((bit, i) => {
@@ -359,7 +368,7 @@
 			l.i_captain && inIt && l.team_size !== 1 ? 'Captain' : '',
 			l.my_status === 'inactive' ? 'Inactive' : '',
 			l.i_run_it ? 'You run this' : ''
-		], inIt && !l.confirmed_at ? menuBadge('Confirm your place') : null);
+		], inIt && !l.confirmed_at ? menuBadge('Confirm your place') : null, l.sanctioned && TDCSanctioned.mark('league'));
 	}
 
 	function activeTournament(t) {
@@ -369,7 +378,7 @@
 			TOURNAMENT_SAID[t.status] || t.status,
 			menuWhen(t.starts_at),
 			t.i_run_it ? 'You run this' : ''
-		]);
+		], null, t.sanctioned && TDCSanctioned.mark('tournament'));
 	}
 
 	// A section with nothing in it is not shown.

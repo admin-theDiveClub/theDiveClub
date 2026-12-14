@@ -691,5 +691,7 @@ const TDCAccount = (() => {
 		return page;
 	}
 
-	return { open, countries };   // countries: the staff page's Verify ID searches the same list
+	// ready: the pop-up card and its styles, on a page without them (parts/sanctioned.js);
+	// countries: the staff page's Verify ID searches the same list
+	return { open, ready, countries };
 })();

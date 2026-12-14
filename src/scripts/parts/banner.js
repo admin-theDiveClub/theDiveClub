@@ -24,7 +24,8 @@
 //       list: the empty box the banner is drawn in (#mg-sports); step: the
 //       section round it (#mg-sport-step); onPart(name): a tap on 'status',
 //       'picture', 'name', 'series', 'when', 'venues', 'officials', 'qr' or
-//       'code' (the short code under the QR), or 'space' for anywhere else on
+//       'code' (the short code under the QR), 'sanctioned' (a sanctioned
+//       event's trophy over its picture), or 'space' for anywhere else on
 //       the open banner (UV, 6 Dec: the event's details).
 //       Resolves once the banner is open.
 //   TDCBanner.draw(view)   the banner's words and pictures, then laid out again
@@ -37,7 +38,8 @@
 //                optional, for a league season (7 Dec): labels { event, series,
 //                when, … } over LABEL's, whenText the dates line in the
 //                page's own words ('' while there is none), statusWords the
-//                badge's words by status }
+//                badge's words by status; sanctioned: true for its trophy over
+//                the picture (UV, 14 Dec) }
 //   TDCBanner.LABEL        an empty part's label, the title of its card
 //
 // Load after tdc.js, credits-card.js (the QR), ring-status.js, poster-words.js,
@@ -66,6 +68,7 @@ const TDCBanner = (() => {
 			'<span class="mg-head">' +
 				'<span class="mg-id"><span class="mg-pic"></span><span class="mg-event">Event name</span></span>' +
 				'<span class="mg-status"></span>' +   // under the picture (layTable)
+				'<span class="mg-sanction" hidden></span>' +   // over it, on a sanctioned event alone
 				'<span class="mg-series">Season name</span>' +   // as LABEL: draw writes them
 				'<span class="mg-when">Date and time</span>' +
 				'<span class="mg-venue">Venues</span>' +
@@ -111,6 +114,9 @@ const TDCBanner = (() => {
 			const venue = q('.mg-venue');
 			line(venue, view.venues.length > 0, () => venue.replaceChildren(...TDCParts.marked(TDC.venueMark(null), view.venues.length ? view.venues.join(', ') : L.venue)));
 			q('.mg-status').replaceChildren(TDCParts.statusBadge(view.status, view.statusWords));
+			const sanction = q('.mg-sanction');
+			sanction.hidden = !view.sanctioned;
+			sanction.replaceChildren(...(view.sanctioned ? [TDCSanctioned.icon()] : []));
 			const code = q('.mg-code');
 			line(code, !!view.code, () => { code.textContent = view.code || L.code; });
 			const dirs = q('.mg-directors');
@@ -286,7 +292,7 @@ const TDCBanner = (() => {
 		if (width != null) el.style.width = Math.max(0, width) + 'px';
 		if (height != null) el.style.height = Math.max(0, height) + 'px';
 	}
-	const PLACED = ['.mg-head', '.mg-id', '.mg-pic', '.mg-status', '.mg-event', '.mg-series', '.mg-when', '.mg-venue', '.mg-directors', '.mg-qr', '.mg-code'];
+	const PLACED = ['.mg-head', '.mg-id', '.mg-pic', '.mg-status', '.mg-sanction', '.mg-event', '.mg-series', '.mg-when', '.mg-venue', '.mg-directors', '.mg-qr', '.mg-code'];
 	function unplace(det) {
 		PLACED.forEach((c) => { const el = det.querySelector(c); ['left', 'top', 'width', 'height', 'minHeight'].forEach((k) => { el.style[k] = ''; }); });
 		['--mg-pic', '--mg-pic-lift', '--mg-qr-room', '--mg-qr-top', '--mg-qr-out'].forEach((k) => det.style.removeProperty(k));
@@ -345,8 +351,13 @@ const TDCBanner = (() => {
 		const st = q$('.mg-status');
 		put(st, b.left - left, 0, b.width);   // the area's whole width, cushion to baulk line: a phone's is narrow
 		const sh = st.offsetHeight, sg = sh ? GAP / 2 : 0;
-		const ph = Math.max(0, Math.min(b.height - 2 * GAP - sh - sg, (b.width - 2 * GAP) / SHIELD));
-		const picTop = b.top + (b.height - ph - sg - sh) / 2 - (bed.top + GAP);
+		// A sanctioned event's trophy over the picture, the three in the area's middle
+		const tr = q$('.mg-sanction');
+		put(tr, b.left - left, 0, b.width);
+		const th = tr.offsetHeight, tg = th ? GAP / 2 : 0;
+		const ph = Math.max(0, Math.min(b.height - 2 * GAP - sh - sg - th - tg, (b.width - 2 * GAP) / SHIELD));
+		const picTop = b.top + (b.height - ph - sg - sh - th - tg) / 2 - (bed.top + GAP) + th + tg;
+		tr.style.top = picTop - tg - th + 'px';
 		put(pic, b.left + (b.width - ph * SHIELD) / 2 - left, picTop, ph * SHIELD, ph);
 		st.style.top = picTop + ph + sg + 'px';
 		return need - room;
@@ -547,7 +558,8 @@ const TDCBanner = (() => {
 			// The open banner's parts open their cards, and it no longer folds back
 			if (open) {
 				const at = (c) => ev.target.closest(c);
-				if (at('.mg-status')) onPart('status');
+				if (at('.mg-sanction')) onPart('sanctioned');
+				else if (at('.mg-status')) onPart('status');
 				else if (at('.mg-pic')) onPart('picture');
 				else if (at('.mg-event')) onPart('name');
 				else if (at('.mg-series')) onPart('series');

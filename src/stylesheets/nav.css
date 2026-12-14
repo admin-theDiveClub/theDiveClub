@@ -506,6 +506,11 @@ button.nav-account-banner-main { margin: 0; border: 0; border-radius: 0; backgro
 .nav-account-row.is-live { --strip-color: var(--color-warning); }
 .nav-account-row.is-live::before { box-shadow: 0 0 8px var(--color-warning); }
 .nav-account-row-name { min-width: 0; overflow-wrap: anywhere; }
+/* A sanctioned event's: the link over the whole row, the trophy over the link */
+.nav-account-row-go { position: absolute; inset: 0; z-index: 1; }
+.nav-account-row:hover:has(> .nav-account-row-go),
+.nav-account-row:has(> .nav-account-row-go:focus-visible) { background: var(--hover-wash); }
+.nav-account-row-name .tdc-trophy-tap { position: relative; z-index: 2; }
 .nav-account-row-line {
 	grid-column: 1;
 	margin-top: 0.1rem;

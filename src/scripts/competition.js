@@ -69,6 +69,7 @@
 	const CID = new URLSearchParams(location.search).get('c');
 	let VIEW = null;          // tdc_competition_view's answer
 	let RUNS = false;         // whoever is looking runs it (or it is a new one being made), with their controls on
+	let SANCTIONED = false;   // marked so by The Dive Club's owner (/staff/events/): its trophy on the banner
 	let CAN_RUN = false;      // the database's own answer (competition.i_run_it), whatever "See it as a player" says
 	// A league season (docs/design/new-ui.md §5; 7 Dec) is the same page: the
 	// view's own word for it (series.called). Its reads and writes are the
@@ -149,6 +150,7 @@
 		if (LEAGUE) return loadLeague(v);
 		const c = v.competition, s = c.settings || {}, st = (v.stages || [])[0] || {}, r = c.rules || {}, fo = st.format_options || {};
 		CAN_RUN = !!c.i_run_it;
+		SANCTIONED = s.sanctioned === true;
 		RUNS = CAN_RUN && !asPlayer;
 		const id = { p_tournament_id: CID };
 		const [people, fixtures, rounds, roles, buyIns, asks, loose, history, cols, rules3, placeRules, pays, myPay, sidesIn] = await Promise.all([
@@ -482,7 +484,7 @@
 		return {
 			picture: event.picture, name: event.name, series: event.season || (event.recurring ? 'Recurring' : ''),
 			day: event.date ? dateOf(event.date) : null, time: event.time, venues: event.venues.map((v) => v.name),
-			officials: event.officials, status, qr: qrLink(), code: event.short_code ? 'T-' + event.short_code : '', placeholders: RUNS
+			officials: event.officials, status, sanctioned: SANCTIONED, qr: qrLink(), code: event.short_code ? 'T-' + event.short_code : '', placeholders: RUNS
 		};
 	}
 	function drawDetails() {
@@ -6689,6 +6691,7 @@
 	async function loadLeague(v) {
 		const c = v.competition, s = c.settings || {}, r = c.rules || {}, sch = c.schedule || {};
 		CAN_RUN = !!c.i_run_it;
+		SANCTIONED = s.sanctioned === true;
 		RUNS = CAN_RUN && !asPlayer;
 		const id = { p_league_season_id: CID };
 		const teamSeason = (s.side_size || 1) > 1;
@@ -6850,7 +6853,7 @@
 		if (!SEASON_WORDS[status]) throw new Error('the season’s status "' + status + '" has no words to show it by.');
 		return {
 			picture: event.picture, name: event.name, series: event.season, day: null, time: '', whenText: seasonLine(),
-			venues: event.venues.map((v) => v.name), officials: event.officials, status, statusWords: SEASON_WORDS,
+			venues: event.venues.map((v) => v.name), officials: event.officials, status, statusWords: SEASON_WORDS, sanctioned: SANCTIONED,
 			qr: qrLink(), code: event.short_code ? codePrefix() + event.short_code : '', placeholders: RUNS, labels: LEAGUE_LABEL
 		};
 	}
@@ -8975,14 +8978,14 @@
 		try {
 			// The banner (parts/banner.js): the pool table opened at once, each part's
 			// tap opening its card (onPart, below)
-			const CARDS = { status: statusCard, picture: pictureCard, name: nameCard, series: seriesCard, when: whenCard, venues: venueCard, officials: whoCard, qr: qrCard, code: codeCard, space: detailsCard };
+			const CARDS = { status: statusCard, picture: pictureCard, name: nameCard, series: seriesCard, when: whenCard, venues: venueCard, officials: whoCard, qr: qrCard, code: codeCard, sanctioned: () => TDCSanctioned.open(LEAGUE ? 'league' : 'tournament'), space: detailsCard };
 			await TDCBanner.mount({ list, step: document.getElementById('mg-sport-step'), area: AREA, statusEl, shadows: SHADOWS,
 				onPart: (part) => {
-					// Everybody's: the QR and the details. The rest for whoever runs it,
+					// Everybody's: the QR, the trophy and the details. The rest for whoever runs it,
 					// and locked for anybody else once there is a tournament (UV, 8
 					// Dec), but for the picture and the short code, which hold nothing
 					// more to see than the banner shows
-					if (part === 'qr' || part === 'space' || !locked()) CARDS[part]();
+					if (part === 'qr' || part === 'sanctioned' || part === 'space' || !locked()) CARDS[part]();
 					else if (CID && part !== 'picture' && part !== 'code') CARDS[part]();
 				} }, bannerView());
 		} catch (e) {
