@@ -1,0 +1,27 @@
+---
+layout: layout.html
+title: Demo engine test
+description: "A test page: whether a demo can run inside this phone. Not part of the product."
+extraStyles:
+  - /stylesheets/sandbox.css
+extraScripts:
+  - /scripts/match-settings.js
+  - /scripts/sandbox-demo-engine.js
+---
+{% comment %}
+	Step 1 of docs/design/demo-in-the-phone.md (UV, 14 Dec): the database's own
+	engine started in this phone with the site's tables and functions in it, and
+	the twenty demos made there, with the times on the screen for UV to send
+	back. Linked from nowhere. Nothing is read from the site's database and
+	nothing is saved.
+{% endcomment %}
+
+<div class="tdc-card sandbox">
+	<h1>Demo engine test</h1>
+	<p class="muted">Can a demo run inside this phone? Start fetches about 5 MB the first time, makes all twenty demos here, then scores a whole match. Nothing is saved.</p>
+	<p><button type="button" class="btn btn-primary" id="de-start">Start</button></p>
+	<p id="de-result" role="status"></p>
+	<p class="status" id="de-status"></p>
+	<table class="tdc-table" id="de-times" hidden><tbody></tbody></table>
+	<p id="de-after" hidden><button type="button" class="btn btn-secondary" id="de-copy">Copy the times</button></p>
+</div>

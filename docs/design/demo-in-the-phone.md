@@ -2,7 +2,7 @@
 
 **Decided by UV, 14 Dec 2026:** a demo runs in the phone, not on the database. Ending one goes back to the home page. Paying in one is pretended: Pay marks the entry paid and no money moves.
 
-**The rest of this file is Claude's plan, waiting on UV's go-ahead.** What a demo is for, its four states and its guide are unchanged (`home-cue-sports.md` §5). What fails today is `docs/STATUS-detail.md` DM1.
+**The rest of this file is Claude's plan; UV said to go ahead with step 1 (14 Dec).** What a demo is for, its four states and its guide are unchanged (`home-cue-sports.md` §5). What fails today is `docs/STATUS-detail.md` DM1.
 
 ## 1. How
 
@@ -28,8 +28,8 @@ Version 0.3 of PGlite, not the newest: it is PostgreSQL 17, as production is.
 
 | | Step | UV's test |
 |---|---|---|
-| 1 | **The engine on the iPhone.** A test page, not linked from anywhere, that starts it and makes the 20 demos, with the times on the screen | Open it on the iPhone and read out the times. If it fails there, stop and choose again |
-| 2 | **The copy made from the migrations.** A tool writes it from the local database; `npm run check` fails if a migration is newer than it | None |
+| 1 | **The engine on the iPhone** (built 14 Dec, waiting on UV's times): `/sandbox/demo-engine/`, linked from nowhere, starts it, makes the 20 demos and scores a match, with the times on the screen | Open it on the iPhone and read out the times. If it fails there, stop and choose again |
+| 2 | **The copy made from the migrations.** The tool is there (`tools/demo-db/make.mjs`, writing `src/resources/demo/site.txt`); left: `npm run check` fails if a migration is newer than it | None |
 | 3 | **Demos from the home page.** `scripts/demo.js` asks the copy. Its acts are still kept in the tab and run again when the scorecard opens, so the demo goes from page to page. End the demo and a reload go to the home page | Each kind at each state; End the demo |
 | 4 | **What is pretended:** pictures and the rules PDF stay in the phone; Pay marks paid; messages say sent; a made-up player's profile and the TV page open inside the demo | Add a picture, pay, tap a face, open the TV page |
 | 5 | **The switch on a real event.** Turning it on copies that event into the phone once: its players, draw and results, only what the person may already see. Then as a demo | On a real tournament: the switch, do your worst, reload |
@@ -37,11 +37,11 @@ Version 0.3 of PGlite, not the newest: it is PostgreSQL 17, as production is.
 
 Each step's page check taps through every part, not only opens it: that is how the failures of 13 Dec were missed.
 
-## 3. Questions for UV
+## 3. UV's answers, 14 Dec
 
-1. **May somebody not signed in try a demo?** Today they may not, as the database needs to know who asks. In the phone it costs nothing. *Claude recommends yes:* a visitor can try the site before making an account.
-2. **What does Share show in a demo?** The code would lead nowhere. *Claude recommends* the same picture, marked Demo, its code leading to the home page.
-3. **Who does the search find in a demo?** With no network it cannot search the site. *Claude recommends* the made-up people, you, and whoever is on the event; somebody new can still be added by name.
+1. **Somebody not signed in may try a demo.**
+2. **Share in a demo** shows the same picture, marked Demo, its code leading to the home page.
+3. **The player search finds everybody on the site when there is a connection**, and without one the made-up people, you, and whoever is on the event. A real person chosen is copied into the phone: name and picture, and nothing is sent to them. *To settle in step 3:* the site's search answers signed-in people only, so somebody not signed in finds the made-up ones.
 
 ## 4. The AI import
 

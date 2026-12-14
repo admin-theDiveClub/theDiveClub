@@ -27,6 +27,17 @@ module.exports = function (eleventyConfig) {
     "node_modules/three/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js": "scripts/vendor/draco/draco_wasm_wrapper.js",
     "node_modules/three/examples/jsm/libs/draco/gltf/draco_decoder.js": "scripts/vendor/draco/draco_decoder.js"
   });
+  // The database's own engine for a browser (PGlite, Apache-2.0: PostgreSQL 17, as production's),
+  // pinned in package.json: a demo runs in the phone on it (docs/design/demo-in-the-phone.md).
+  // Loaded only by a page that asks. Its .data is served as .txt, as GitHub Pages compresses text.
+  for (const f of ["index", "chunk-F2DQ4FIK", "chunk-VBDAOXYI", "chunk-3WWIVTCY", "chunk-F4GETNPB", "chunk-QY3QWFKW"]) {
+    eleventyConfig.addPassthroughCopy({ ["node_modules/@electric-sql/pglite/dist/" + f + ".js"]: "scripts/vendor/pglite/" + f + ".js" });
+  }
+  eleventyConfig.addPassthroughCopy({
+    "node_modules/@electric-sql/pglite/dist/pglite.wasm": "scripts/vendor/pglite/pglite.wasm",
+    "node_modules/@electric-sql/pglite/dist/pglite.data": "scripts/vendor/pglite/pglite.data.txt"
+  });
+
   eleventyConfig.addPassthroughCopy("src/components");
 
   // Project board: its code lives outside src/ in tools/project-board/app/ and is published
