@@ -111,7 +111,7 @@ Breaking any of these is how the project goes wrong.
 
 - Work on **`production`** (staging). Merge `production` into **`main`**, then push `main`, which triggers the build and deploy.
 - If a hotfix goes straight to `main`, merge `main` back into `production` afterwards.
-- `11ty-setup` is merged and can be deleted. `propertyModel` is a separate branch.
+- `11ty-setup` is merged and can be deleted. `propertyModel` held the Maya model of the club; its files are now in `private-data/club-model/` (14 Dec) and UV deletes the branch. The model is never committed: only its scripts are, in `tools/club-model/` (see its `README.md`).
 
 ## 8. Database conventions
 
