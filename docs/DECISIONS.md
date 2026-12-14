@@ -1284,3 +1284,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's, proposed with the plan:* the database's own engine in the browser (PGlite) with the site's own functions, so no rule is written twice; the reason an in-browser demo was rejected on 13 Dec no longer holds.
 *Replaces:* 13 Dec, demo mode on the database (Claude's choice of how); it stays until the new one is live.
 *So:* `docs/design/demo-in-the-phone.md`.
+
+## 2026-12-14 — A team match's two teams need not be level
+
+*Decided by UV:* "we do not need an even number of players in teams since we allow walk-overs". His case: a player makes a team scoresheet in no league, scores it, and sends it to a director who connects it to the league (not built: `docs/BACKLOG.md` §6).
+*Claude's, told to UV:* the frames come once each team has a player and one of them two; a missing player's frames stay open until the card is submitted, then are walkovers, the league's own rule.
+*Replaces:* 13 Dec, frames only once both teams have the same number (Claude's choice).
+*So:* `docs/systems/matches.md`, "A team match made for itself".

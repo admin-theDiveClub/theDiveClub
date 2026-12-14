@@ -47,7 +47,7 @@
 // season's numbers. One signature settles it where the tournament asks for no
 // approval (match.one_sign), as it does a team match made for itself.
 // Also a team match made for itself, in no league (UV, 13 Dec; match.social):
-// no lineups to lock, its frames there once both teams are level, one signature
+// no lineups to lock, its frames there once each team has a player and one has two, one signature
 // settles it, and More and Who plays change it (parts/team-match.js).
 //
 // Writes: tdc_submit_lineup (who is here, the order and the lock, in one call
@@ -516,8 +516,8 @@
 		else TDCParts.message(els.endMsg, 'Lock when your order is right', { hint: 'Hidden from the other side until both lineups are in.' });
 	}
 
-	// A team match made for itself: no lineups; its players to add while the teams
-	// are not level, and More for whoever may change it: its maker, and a captain
+	// A team match made for itself: no lineups; its players to add while a team has
+	// nobody or neither has two, and More for whoever may change it: its maker, and a captain
 	let madeIt = false;   // the reader made this match (tbl_matches.created_by)
 	const mayRun = () => lineupState.i_run_it || !!lineupState.my_side;
 	function asSocial() {
@@ -531,7 +531,7 @@
 	function renderSocial(both) {
 		els.sideSwitch.hidden = els.lineups.hidden = els.lockBtn.hidden = true;
 		els.seats.hidden = both;
-		els.seatsLine.textContent = 'Both teams need the same number of players, two or more. Then everybody plays everybody on the other team once.';
+		els.seatsLine.textContent = 'Each team needs a player, and one of them two or more. Then everybody plays everybody on the other team once, and a missing player’s frames are walkovers.';
 		els.seatsBtn.hidden = els.more.hidden = !mayRun();
 	}
 	els.seatsBtn.addEventListener('click', () => TDCTeamMatch.whoPlays(asSocial()));

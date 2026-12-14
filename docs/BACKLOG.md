@@ -74,6 +74,7 @@ Built from the project doc `claude/stats-todo.md` on 23 Oct 2026, with everythin
 | 5 | Changing the race target mid-match can make a match over, but does not auto-submit |
 | 6 | "Table not set" and every match showing as social — deliberate placeholders until those layers exist |
 | 7 | **3D views of the stats** (UV, 20 Nov): only after the 2D profile pictures are finished. Ideas and cautions in `docs/design/profile-stories.md`, "3D" |
+| 8 | **A team scoresheet made outside a league, connected to one afterwards** (UV, 14 Dec: a player "could score and export the sheet to a director who could then connect it for them"). Today such a match can be made, scored and its link shared; nothing ties it to a league's fixture. Sharing the sheet as a picture (the league card's Share) is to be checked on it |
 
 ## 7. Code tidy-ups from the 23 Oct audit (low priority)
 

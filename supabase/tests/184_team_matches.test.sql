@@ -1,7 +1,8 @@
 -- A team match anybody can make (UV, 13 Dec; docs/design/home-cue-sports.md,
 -- step 4): two teams made for it, everybody against everybody once.
 --
---   it starts with one player; the frames come when both teams are level
+--   it starts with one player; the frames come when each team has one and either two
+--   the teams need not be level: a missing player's frames end as walkovers
 --   its players change until a frame is played, never after
 --   its maker runs it, playing or not; a player enters their own frame only
 --   one signature settles it
@@ -9,7 +10,7 @@
 --   a league's match cannot name a team that is not there, nor lose its team
 begin;
 \ir _helpers.psql
-select plan(29);
+select plan(34);
 
 select tests.create_user('Team Ann') as ann \gset
 select tests.create_user('Team Bob') as bob \gset
@@ -36,8 +37,10 @@ select throws_ok(format($$ select public.tdc_start_match(array[]::uuid[], array[
 select throws_ok(format($$ select public.tdc_start_match(array[%L::uuid], array[%L::uuid], 'team', tests.rules()) $$, :'pbob', :'pbob'), 'A player can only be on one of the teams, once.', 'nobody is on both');
 
 -- ─── Filled ───
+select public.tdc_set_match_sides(:'m', array[:'pbob'::uuid], array[:'pdee'::uuid], 'team');
+select is((select count(*) from public.tbl_frames where match_id = :'m'), 0::bigint, 'one against one is not a team match yet');
 select public.tdc_set_match_sides(:'m', array[:'pbob'::uuid, :'pcas'], array[:'pdee'::uuid], 'team');
-select is((select count(*) from public.tbl_frames where match_id = :'m'), 0::bigint, 'two against one is not ready');
+select is((select count(*) from public.tbl_frames where match_id = :'m'), 4::bigint, 'two against one is ready, a place a side for each of the two');
 select public.tdc_set_match_sides(:'m', array[:'pbob'::uuid, :'pcas'], array[:'pdee'::uuid, :'peve'], 'team', null, 'The Runouts');
 select is((select name from public.tdc_match_teams(:'m') where side = 'away'), 'The Runouts', 'a team renamed');
 select is((select name from public.tdc_match_teams(:'m') where side = 'home'), 'The Breakers', 'the other keeps its name');
@@ -73,6 +76,19 @@ select is((select count(*) from public.tbl_frames where match_id = :'m2'), 9::bi
 select public.tdc_delete_match(:'m2');
 select tests.sign_out();
 select is((select summary from public.tbl_deleted_matches where match_id = :'m2'), 'Home 0 – Away 0, 9 frames', 'deleted under its teams'' names');
+
+-- ─── Uneven to the end (UV, 14 Dec) ───
+select tests.sign_in(:'ann');
+select public.tdc_start_match(array[:'pann'::uuid, :'pbob', :'pcas'], array[:'pdee'::uuid, :'peve'], 'team', tests.rules()) as m3 \gset
+select is((select count(*) || ' frames, ' || count(*) filter (where n = 1) || ' with one player' from (select (select count(*) from public.tbl_frame_participants p where p.frame_id = f.id) as n
+	from public.tbl_frames f where f.match_id = :'m3') x), '9 frames, 3 with one player', 'three against two is nine, three of them waiting for a player');
+select public.tdc_record_frame(:'m3', f.frame_no, '{"status":"complete","winner_side":"away","result_event":"win"}')
+	from public.tbl_frames f where f.match_id = :'m3' and (select count(*) from public.tbl_frame_participants p where p.frame_id = f.id) = 2;
+select is((select status from public.tbl_matches where id = :'m3'), 'in_progress', 'the six with two players are played');
+select is(public.tdc_submit_card(:'m3', 'home')->>'state', 'agreed', 'and the card is submitted');
+select is((select string_agg(winner_side || ' ' || result_event || ' ' || n, ', ' order by winner_side) from (select winner_side, result_event, count(*) as n from public.tbl_frames where match_id = :'m3' group by 1, 2) x),
+	'away win 6, home default 3', 'the missing player''s three are walkovers to the other team');
+select tests.sign_out();
 
 -- ─── A league's teams, as before ───
 select throws_ok($$ insert into public.tbl_matches (home_side_kind, home_team_id, away_side_kind, away_team_id, rules)

@@ -148,7 +148,7 @@ const TDCGuide = (() => {
 	const SESSION = '#session-list > *, #mine-sessions > *';
 	const TEAM = {
 		blank: [
-			['#tc-seats-btn', 'Add the players here', 'Up to seven a side. The frames are made once both teams have the same number, two or more.'],
+			['#tc-seats-btn', 'Add the players here', 'Up to seven a side. The frames are made once each team has a player and one has two. A missing player’s frames are walkovers.'],
 			TEAM_MORE
 		],
 		players: [

@@ -217,7 +217,8 @@ const TDCNewEvent = (() => {
 	}
 
 	// A team match's: no type to choose, a name a team, any number from one to TEAM a
-	// side; it can be scored once the two are level, two or more
+	// side; it can be scored once each has a player and one of them two. The teams need
+	// not be level (UV, 14 Dec): a place nobody is in is a walkover
 	function teamPlays(o) {
 		let state = null;   // as whoPlays'
 		const both = sides(TEAM, SAID, o.home ? o : null, o.names || {}), drawing = node('div', 'ne-preview'), count = node('p', 'ne-said');
@@ -234,16 +235,16 @@ const TDCNewEvent = (() => {
 		both.onPaint = () => {
 			named();
 			to.value = both.to;
-			const n = { home: both.seats.home.length || (both.mine || o.home ? 0 : 1), away: both.seats.away.length }, level = n.home === n.away && n.home > 1;
+			const n = { home: both.seats.home.length || (both.mine || o.home ? 0 : 1), away: both.seats.away.length }, most = Math.max(n.home, n.away), least = Math.min(n.home, n.away);
 			if (state && state !== 'blank') {   // filled to as many as the bigger, three at least (tdc_demo_make)
 				const size = Math.max(n.home, n.away, 3);
 				draw(size);
 				count.textContent = 'Everybody plays everybody on the other team once: ' + size * size + ' frames. Players you don’t add are made up.';
 				return;
 			}
-			draw(Math.max(n.home, n.away, 2));
-			count.textContent = level ? 'Everybody plays everybody on the other team once: ' + n.home * n.home + ' frames.'
-				: 'Both teams need the same number of players, two or more, to start scoring. Add the rest now or later.';
+			draw(Math.max(most, 2));
+			count.textContent = least && most > 1 ? 'Everybody plays everybody on the other team once: ' + most * most + ' frames' + (most > least ? ', ' + most * (most - least) + ' of them walkovers.' : '.')
+				: 'To start scoring, each team needs a player and one of them two or more. Add the rest now or later.';
 		};
 		both.paint();
 		return { parts: [drawing, both.el, count, both.note, both.find.el], both, type: 'team', set state(s) { state = s; both.onPaint(); }, read() {
