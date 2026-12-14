@@ -1,6 +1,6 @@
 # AI import: a picture for the player's own AI, and a link back
 
-**UV's idea, 13 Dec 2026. Not settled, nothing built.** §1 and §2 are UV's. §3 is what was tested. §4 to §6 are Claude's, for UV to rule on.
+**UV's idea, 13 Dec 2026. Not settled, nothing built.** §1 and §2 are UV's. §3 is what was tested. §4 to §6 are Claude's, for UV to rule on. **Reworked 14 Dec onto demo mode** (`docs/systems/foundations.md`, "Demo mode"), which was built on 13 Dec after this was first written.
 
 ## 1. The idea (UV, 13 Dec)
 
@@ -44,7 +44,7 @@ https://thediveclub.org/card#home=Ann+B&away=Cy&race=3&date=2026-01-31&frames=HA
 https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-01-31&frames=1-1H,2-2A,1-2H,2-1H
 ```
 
-`H` home won the frame, `A` away, `?` unreadable; `2-1H` is home's player 2 beating away's player 1. The part after `#` is never sent to the server.
+`H` home won the frame, `A` away, `?` unreadable; `2-1H` is home's player 2 beating away's player 1. A browser never sends the part after `#` to the server by itself; our page does once it opens the link in a demo (§4).
 
 **Why a link and not the AI filling in a page:** most chat AIs can read a page but not use one, and giving a saved card back would mean letting them write to the database.
 
@@ -52,6 +52,10 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 
 | Piece | Proposal |
 |---|---|
+| **A link opens in demo mode** | The page starts a demo and makes what the link holds with the site's own functions, as `tdc_demo_make` does: a match from New, or an event's results on that event's real page. Everything works on it, nothing is kept, and a reload is back to the link. This replaces the separate card page first planned |
+| **Keep it** | **The one thing demo mode does not have: a way to make a demo real.** A button on the demo's pill runs the same acts once more and lets them stand, all or none. The ids a demo counts out cannot be kept (the same person's next demo counts the same ones), so each is swapped for a new one throughout. Refused for a demo made from New's four states, and for one holding a made-up player |
+| **Signing in** | `tdc_demo` is for signed-in people only, so a link asks for a sign-in and then opens (§7). Until then nothing in it leaves the phone |
+| **Somebody on the sheet who is not on the site** | Shown in the demo as a made-up player with the sheet's name (`tdc_demo_people` uses its own list of names today). Before Keep they must be somebody real: a match made outside an event needs accounts, unless club staff make it; a tournament may have walk-ins |
 | **The picture knows its event** | It prints the event's short code, its players **numbered**, and its draw with each match box numbered. The AI answers per box, always with who played: `T-CODE#M7=12-45:7-5,…`. No name is copied twice, and the site can see for itself when box 7 was meant to be 12 v 46. A name the AI cannot match comes back as typed, for the director to place |
 | **It reads as the site's own pages do** (UV, 13 Dec: "keep it human readable by outputting the set of names and pics or something that we already have") | The players' list and the draw in the look they already have, on the share picture's canvas (`parts/share-picture.js`). The numbers are a draw sheet's: "12 Thabo Mokoena", "Match 7". The AI works from names and numbers; a player's picture is for people only, and goes to an outside AI with the rest, so whether big events carry them is UV's call |
 | **An event with no draw yet** (the 34K comp) | The picture has the players alone, and the draw comes wholly from the AI's version |
@@ -61,7 +65,7 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 | **The short link keeps what follows the `#`** | `short-link.js` drops it today |
 | **Scores without frames** | Challonge gives a match's score, not who won each frame. Frames are the only record, so such a score is kept as the **director's entered score** (`tbl_match_result_override`), which already counts on profiles once published. No frame is ever made up to fit a score |
 | **Where a value came from** | New data: each imported value's source, kept so the badge can be drawn and the pop-up can show both sides |
-| **Merging** | One press brings in everything. What was empty is filled and marked. Where the site already has a different value, the site's stands, the AI's is kept beside it, and both wait in the list of differences. Nothing is overwritten silently |
+| **Merging** | It is seen merged in the demo first, then one press of Keep brings in everything. What was empty is filled and marked. Where the site already has a different value, the site's stands, the AI's is kept beside it, and both wait in the list of differences. Nothing is overwritten silently |
 | **Who may merge** | Whoever may enter that result today: the people running an event for all of it, a player for their own matches. Anybody else can open and export the card |
 | **Telling players** | One import is not 120 pushes: matches long over tell nobody "Your match is ready" |
 
@@ -70,6 +74,7 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 ## 5. Known hard parts
 
 - **How much an AI can read at once.** A 64-player double elimination is about 126 matches, on our picture and on Challonge's. That is far beyond what was tested, and chat apps shrink large pictures. It may need a picture per part of the draw and links that add to each other.
+- **Speed, in a demo.** A demo does all its acts again at every question, and a signed-in request is stopped after 8 s. Timed on the local copy, 14 Dec, with 64 walk-ins, a double elimination and all 126 results: **6.3 s** moving the draw on after every result, **2.0 s** moving it on once a round. So an event's import is one function that works a round at a time, never a call a result; the page still waits about 2 s at each question, and production was not timed.
 - **What Challonge gives out** is not known: its help pages could not be read on 13 Dec, and only its users' posts and tools were found. If it offers the data in a file or to a program, reading that directly would be surer than an AI reading a picture.
 - **Names go to somebody else's AI.** The picture should hold only what the event already shows the public: display names, never an email, phone number or document. Privacy wording goes with it (STATUS §5, B1).
 - **Anybody can write a link.** An unsaved card says "Not confirmed" and never looks like a result.
@@ -80,10 +85,11 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 |---|---|---|
 | 1 | Connecting walk-ins as UV described (ui-list 362); useful on its own | No |
 | 2 | A trial with the 34K comp's real Challonge bracket, before anything is designed further | No |
-| 3 | The two-player card from a link: open, fix, export; `/ai`; the picture | No |
-| 4 | An event's picture and import, for whoever runs it: merge all at once, the badge, the differences after. The 34K comp | Yes |
-| 5 | The discrepancy pop-up's settings | Yes |
-| 6 | Team sheets, leagues, clubs and players | Likely |
+| 3 | A match from a link, opened in a demo: singles, doubles, and a team match where everybody meets once. Open, fix, export; `/ai`; the picture | Yes, small |
+| 4 | **Keep it**: a demo made real, with the badge on what the AI filled in | Yes |
+| 5 | An event's picture and import, for whoever runs it: the 34K comp | Yes |
+| 6 | The differences pop-up and its settings | Yes |
+| 7 | Leagues, clubs and players | Likely |
 | Any time after 3 | The way out: Copy the players, then the picture's other headline (nice to have) | No |
 
 ## 7. Questions for UV
@@ -92,3 +98,4 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 2. Connecting a walk-in: does Save still **ask** the account's owner, who accepts (DECISIONS 27 Nov)?
 3. A saved match whose opponent never answers: does silence count, as it does after 48 hours for a match scored on the site?
 4. When does a value lose its badge: once confirmed, or never?
+5. May a link ask for a sign-in before it opens?
