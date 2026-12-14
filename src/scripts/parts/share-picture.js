@@ -24,12 +24,14 @@
 // follows the page's theme. The tiles' drawings are the page's own: each is
 // copied off screen at the TV's size and painted from what the browser laid out.
 //
-//   TDCSharePicture.make({ view, tiles, link, head, tone, name, area, status })
+//   TDCSharePicture.make({ view, tiles, link, head, tone, name, area, status, demo })
 //     -> Promise of a File
 //     view: the banner's view (competition.js, bannerView); tiles: the page's
 //     #mg-rules; link: what the code opens; head: the QR box's heading; tone:
 //     'open' (green), 'live' (yellow) or 'done' (the text's colour), as the TV
-//     page's QR box; name: the file's name, before .png
+//     page's QR box; name: the file's name, before .png; demo: marked Demo in the
+//     corner, and the site's address under the code, as its short link leads
+//     nowhere (UV, 14 Dec)
 //   TDCSharePicture.give(file, text, { area, status })
 //     A touch screen shares the picture with the text (the caption in a chat
 //     app) and copies the text too, for an app that drops it; a mouse
@@ -88,7 +90,7 @@ const TDCSharePicture = (() => {
 			'" fill="none" stroke="' + color + '" stroke-width="' + (line * 24 / size) + '" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'));
 	}
 
-	async function make({ view, tiles, link, head, tone, name, area, status: statusEl }) {
+	async function make({ view, tiles, link, head, tone, name, area, status: statusEl, demo }) {
 		await TDCCredits.loadQr();
 		const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 		const C = {
@@ -234,8 +236,8 @@ const TDCSharePicture = (() => {
 		let headSize = Math.min(HEAD_MAX, HEAD_MAX * boxIn / Math.max(1, width(head, font(HEAD_MAX, true))));
 		headSize = Math.floor(Math.max(HEAD_MIN, headSize) * 10) / 10;
 		const headText = cut(head, font(headSize, true), boxIn), headCap = capOf(font(headSize, true));
-		const code = view.code || '';
-		const or = code ? 'or ' : '', typed = code ? new URL(link).host + '/' : '';
+		const code = demo ? new URL(link).host : view.code || '';
+		const or = code && !demo ? 'or ' : '', typed = code && !demo ? new URL(link).host + '/' : '';
 		const linkF = font(0.9 * REM), codeF = font(0.9 * REM, false, 600), LINK_H = 0.9 * REM * 1.2;
 		const fixedH = 2 * BOX_LINE + 2 * BOX_PAD_Y + headCap + ROW_GAP + (code ? ROW_GAP + LINK_H : 0);
 		const boxY = y;
@@ -277,6 +279,16 @@ const TDCSharePicture = (() => {
 		}
 
 		nameLines.forEach((l, i) => text(l, W / 2, nameY + nameCap + i * nameSize * 1.32, font(nameSize, true), C.text, 'center'));
+
+		// A demo's mark, in the message pill's yellow, in the top corner
+		if (demo) {
+			const f = font(1.5 * REM, true), w = width('Demo', f) + 1.6 * REM, h = 2.6 * REM;
+			rounded(W - PAD - w, PAD, w, h, 8);
+			ctx.lineWidth = 2;
+			ctx.strokeStyle = C.warning;
+			ctx.stroke();
+			text('Demo', W - PAD - w / 2, PAD + (h + capOf(f)) / 2, f, C.warning, 'center');
+		}
 
 		// The event's picture in the site's shield (TDC.SHAPES), else the trophy
 		// in it, centred at the top

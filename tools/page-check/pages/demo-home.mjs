@@ -3,13 +3,13 @@
 // out: a tournament under way made, a match of it opened and scored, back on the
 // event and the score there; somebody real searched for and added, or, signed out,
 // the site not searched; End the demo goes home, and so does a reload. Nothing
-// leaves the phone but the search (OUT).
+// leaves the phone but the search and the venues (OUT).
 // (Each kind at each state, with its guide: home-demo. The switch on a real
 // event: competition-demo.)
 import { step } from './home-new.mjs';
 
 // What this page has asked of the site's database, but for the site's own and the search
-const OUT = `const asked = performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /[/](rest|functions)[/]v1[/]/.test(n)).map((n) => n.replace(/^.*[/]v1[/]/, '').replace(/[?].*/, '')).filter((n) => !/tdc_record_device|tdc_link_my_league_records|tdc_search_referees/.test(n)); if (asked.length) return 'asked of the site: ' + asked.join(', ');`;
+const OUT = `const asked = performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /[/](rest|functions)[/]v1[/]/.test(n)).map((n) => n.replace(/^.*[/]v1[/]/, '').replace(/[?].*/, '')).filter((n) => !/tdc_record_device|tdc_link_my_league_records|tdc_search_referees|tdc_venues/.test(n)); if (asked.length) return 'asked of the site: ' + asked.join(', ');`;
 const DONE = `while (await until(() => $('#mv-tour[data-shown]'), 1500)) { $('#mv-tour').click(); await sleep(250); }`;
 const make = step('a tournament under way, made', `const off = await pop('tournaments', 'New Tournament'); if (off) return off;
 	const b = (k) => $(C + '.ne-demo button[data-key=' + k + ']'); if (b('blank').disabled) b('demo').click(); b('running').click(); await sleep(300); save().click(); await sleep(6000); if (location.pathname === '/') return said();`, { leaves: true, wait: 4000 });

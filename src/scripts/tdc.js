@@ -956,7 +956,7 @@ const TDC = (() => {
 	async function shortUrl(area, kind, id, statusEl) {
 		const { data, error: err } = await read(shortKey(kind, id), shortRead(kind, id));
 		if (err) { showSupabaseError(area, err, statusEl); return null; }
-		return location.origin + '/' + data.code;
+		return TDCDemo.link(location.origin + '/' + data.code);
 	}
 
 	// ─── A Share button (short links, UV 9 Nov) ───
@@ -987,11 +987,11 @@ const TDC = (() => {
 				showSupabaseError(area, err, statusEl);
 				return null;
 			}
-			const url = data.code ? location.origin + '/' + data.code : longUrl;
+			const url = TDCDemo.link(data.code ? location.origin + '/' + data.code : longUrl);
 			button.disabled = false;
 			button.addEventListener('click', async () => {
 				try {
-					if (navigator.share) { await navigator.share({ title: title(), url }); return; }
+					if (navigator.share) { await navigator.share({ title: (TDCDemo.local ? 'Demo: ' : '') + title(), url }); return; }
 					await navigator.clipboard.writeText(url);
 					status(statusEl, 'Link copied: ' + url.replace(/^https?:\/\//, ''), 'success');
 				} catch (e) {

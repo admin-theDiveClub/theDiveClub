@@ -40,7 +40,7 @@ writeFileSync(OUT, [
 	tidy(tables),
 	tidy(rows),
 	readFileSync(join(HERE, 'demo.sql'), 'utf8'),
-	'grant execute on function public.tdc_demo_ask(jsonb), public.tdc_demo_add(jsonb) to authenticated;',
+	'grant execute on function public.tdc_demo_ask(jsonb), public.tdc_demo_add(jsonb), public.tdc_demo_file(text, text, text, bigint) to authenticated;',
 	'set check_function_bodies = on; set search_path = public, extensions;',
 	''
 ].join('\n').replace(/\n{3,}/g, '\n\n'));

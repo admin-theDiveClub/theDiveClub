@@ -54,10 +54,13 @@
 On an event's page and the scorecards opened from it, everything works and nothing is kept (`docs/design/home-cue-sports.md` §5). Two ways, until the first has taken over from the second (`docs/design/demo-in-the-phone.md`).
 
 **A demo made from a New pop-up runs in the browser** (UV, 14 Dec), signed in or not:
-- **Its database** is PGlite, the database's own engine (`scripts/vendor/pglite/`), with the site's tables and functions and nobody's rows: `resources/demo/site.txt`, made from the migrations by `npm run demo` (`tools/demo-db/`). **After a new migration: `npx supabase db reset`, then `npm run demo`**; `npm run check` fails until it is done. What Supabase gives a database is in `tools/demo-db/supabase.sql`, the demo's own two functions in `demo.sql`: a migration that uses something new of Supabase's needs it added there.
+- **Its database** is PGlite, the database's own engine (`scripts/vendor/pglite/`), with the site's tables and functions and nobody's rows: `resources/demo/site.txt`, made from the migrations by `npm run demo` (`tools/demo-db/`). **After a new migration: `npx supabase db reset`, then `npm run demo`**; `npm run check` fails until it is done. What Supabase gives a database is in `tools/demo-db/supabase.sql`, the demo's own functions in `demo.sql`: a migration that uses something new of Supabase's needs it added there.
 - **`scripts/demo-db.js`** starts it (about 5 MB the first time, under a second after); **`scripts/demo.js`** sends it every call the page makes, and keeps the acts in the tab: the next page starts its own and runs them again, with the same ids.
-- **Who is in it:** you, by your own ids, or signed out a player called You (`TDCDemo.GUEST`; the pages are told it is signed in); the made-up people; and anybody real who is chosen. A search asks the site too, with a connection and a sign-in, and is the only thing that leaves the phone.
-- **End the demo and a reload go home**, as does the address of anything made in a demo (its id starts `de3`).
+- **Who is in it:** you, by your own ids, or signed out a player called You (`TDCDemo.GUEST`; the pages are told it is signed in); the made-up people; and anybody real who is chosen. A search asks the site too, with a connection and a sign-in. That, and the list of venues read as the demo is made, are all that leaves the phone.
+- **Its pages:** the event, its TV page, the scorecard, and the profile of somebody made up. A real person's profile is the real one, outside the demo; Back goes on with it.
+- **Pretended** (UV, 14 Dec): a picture or a document is kept in this browser (IndexedDB, `files` in `demo.js`) and named by the site's own functions. Pay marks an entry paid at once: `demo.sql` puts its own `tdc_start_online_payment` in place of the site's, which adds what is short as credits and pays from them, so there is no payment card. *Claude's:* any venue may be chosen, and each takes payments on the site, at R1 a credit.
+- **Codes and Share** lead to the home page (`TDCDemo.link`), and the shared pictures are marked Demo.
+- **End the demo, a reload and deleting the demo's match go home**, as does the address of anything made in a demo (its id starts `de3`).
 
 **The switch on a real event's Status card runs on the database:**
 

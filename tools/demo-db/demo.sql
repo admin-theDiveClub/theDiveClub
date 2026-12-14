@@ -1,5 +1,5 @@
 -- The demo's own, in a phone's copy alone: after the site's tables and functions
--- (make.mjs; scripts/demo-db.js calls these two).
+-- (make.mjs; scripts/demo-db.js and demo.js call these).
 
 -- A new account's player, as the site makes it; not for tdc_demo_add's, who has one
 create trigger on_auth_user_created_create_player after insert on auth.users
@@ -40,9 +40,60 @@ declare
 begin
 	if exists (select 1 from public.tbl_players where id = (p_person->>'id')::uuid) then return; end if;
 	perform set_config('tdc.demo_adds', 'on', true);
-	insert into auth.users (id, aud, role, email) values (v_user, 'authenticated', 'authenticated', v_user || '@demo.invalid');
+	insert into auth.users (id, aud, role, email, email_confirmed_at) values (v_user, 'authenticated', 'authenticated', v_user || '@demo.invalid', now());
 	insert into public.tbl_players (id, user_id, display_name, first_name, last_name, avatar_path, player_type)
 	values ((p_person->>'id')::uuid, v_user, p_person->>'display_name', p_person->>'first_name', p_person->>'last_name', p_person->>'avatar_path', 'member');
 	perform set_config('tdc.demo_adds', '', true);
 end;
+$$;
+
+-- The site's venues (tdc_venues), so an event can be played at one. In a demo any of
+-- them may be chosen, and an entry paid on the site there: whoever it is for is on
+-- each one's staff, and each sells credits (R1 each) with online payments on
+create function public.tdc_demo_venues(p_venues jsonb, p_user_id uuid)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+begin
+	insert into public.tbl_venues (id, name, slug, area, city, address, picture_path, table_count, phone, timezone, sells_credits)
+	select v.id, v.name, v.slug, v.area, v.city, v.address, v.picture_path, v.table_count, v.phone, coalesce(v.timezone, 'Africa/Johannesburg'), true
+	from jsonb_to_recordset(p_venues) as v(id uuid, name text, slug text, area text, city text, address text, picture_path text, table_count integer, phone text, timezone text);
+	insert into public.tbl_venue_staff (venue_id, user_id, role) select id, p_user_id, 'admin' from public.tbl_venues;
+	insert into public.tbl_credit_prices (venue_id, cents_per_credit, min_credits, max_credits, step_credits) select id, 100, 1, 100000, 1 from public.tbl_venues;
+	insert into public.tbl_payment_connections (venue_id, name, mode, state, merchant_id, merchant_key, passphrase_secret_id, is_default, checked_at)
+	select id, 'Demo', 'live', 'live', '1', 'demo', gen_random_uuid(), true, now() from public.tbl_venues;
+end;
+$$;
+
+-- What the database refuses in a demo, less paying: it is pretended here (UV, 14 Dec)
+alter function private.tdc_demo_off(text) rename to tdc_demo_off_there;
+create function private.tdc_demo_off(p_fn text)
+returns boolean language sql immutable set search_path = '' as $$
+	select p_fn not in ('tdc_start_online_payment', 'tdc_pay_with_credits', 'tdc_refund_to_credits') and private.tdc_demo_off_there(p_fn);
+$$;
+
+-- Pay: paid at once, and no money moves. What is short is added as credits, then the
+-- site's own payment from credits does the rest. → its { words, payment }
+create or replace function public.tdc_start_online_payment(p_kind text, p_id uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+	v_me    uuid := private.tdc_my_player_id();
+	v_t     jsonb := private.tdc_thing_to_pay(p_kind, p_id);
+	v_venue uuid := (v_t->>'venue_id')::uuid;
+	v_short integer;
+begin
+	if v_t->>'why_not' is null then
+		v_short := (v_t->>'fee')::integer - private.tdc_credit_balance(v_venue, v_me);
+		if v_short > 0 then
+			insert into public.tbl_credit_ledger (venue_id, player_id, amount, entry_type, reason, idempotency_key)
+			values (v_venue, v_me, v_short, 'adjustment', 'A demo: no money moved', 'demo:' || gen_random_uuid());
+		end if;
+	end if;
+	return public.tdc_pay_with_credits(p_kind, p_id);
+end;
+$$;
+
+-- A picture or a document kept in the phone (demo.js, files), as the storage server
+-- would have noted it: a league's document is checked against this
+create function public.tdc_demo_file(p_bucket text, p_path text, p_type text, p_size bigint)
+returns void language sql volatile security definer set search_path = '' as $$
+	insert into storage.objects (bucket_id, name, metadata) values (p_bucket, p_path, jsonb_build_object('mimetype', p_type, 'size', p_size));
 $$;

@@ -5,7 +5,8 @@
 // before: about 5 MB the first time, which the browser keeps.
 //
 //   open()                  → an engine with the site in it, ready for one demo:
-//     .begin(me, people)      whose demo it is, and the real people in it
+//     .begin(me, people, venues)   whose demo it is, the real people in it and
+//                             the site's venues
 //     .add(person)            one more of them
 //     .ask({ n, fn, args })   an answer, { data, wrote } or { error } (tdc_demo_ask)
 //     .close()
@@ -30,8 +31,9 @@ export async function open() {
 	const add = (person) => db.query('select public.tdc_demo_add($1)', [JSON.stringify(person)]);
 	return {
 		add,
-		async begin(me, people) {
+		async begin(me, people, venues) {
 			for (const p of [me, ...people]) await add(p);
+			await db.query('select public.tdc_demo_venues($1, $2)', [JSON.stringify(venues), me.user_id]);
 			await db.query("select set_config('request.jwt.claims', $1, false), set_config('role', 'authenticated', false)", [JSON.stringify({ sub: me.user_id, role: 'authenticated' })]);
 		},
 		async ask(what) {

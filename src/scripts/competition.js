@@ -471,7 +471,7 @@
 	// The tournament's QR: its short link (/T-<code>), as the follow page's;
 	// the page's own address until it has one
 	const codePrefix = () => (LEAGUE ? 'L-' : 'T-');   // a league's short link is its league's (L-), a tournament's its own
-	const qrLink = () => (event.short_code ? location.origin + '/' + codePrefix() + event.short_code : location.href);
+	const qrLink = () => TDCDemo.link(event.short_code ? location.origin + '/' + codePrefix() + event.short_code : location.href);
 	// The banner's view (TDCBanner.draw): an empty part's label shown to
 	// whoever runs it, so it can be tapped and filled, and left out for anyone
 	// else (Q2, DECISIONS 4 Dec)
@@ -1267,6 +1267,7 @@
 				: status === 'complete' ? ['Scan for the results', 'done']
 					: status === 'open' && SELF_ENTRY[event.entry_mode] ? ['Scan to enter', 'open']
 						: ['Scan for the tournament', 'done'];
+		if (TDCDemo.local) return { view, tiles: document.getElementById('mg-rules'), link: qrLink(), demo: true, head: 'Scan for The Dive Club', tone: 'done', name: event.name || what(), area: AREA, status: cardEls.status };
 		return { view, tiles: document.getElementById('mg-rules'), link: qrLink(), head: how[0], tone: how[1], name: event.name || what(), area: AREA, status: cardEls.status };
 	}
 	// The message sent with it, a line each, a missing one left out, as the
@@ -1279,7 +1280,7 @@
 		const when = LEAGUE ? seasonLine()
 			: event.date ? dateOf(event.date).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (event.time ? ' · ' + event.time : '') : '';
 		const series = LEAGUE ? event.season : event.season || '';
-		return [event.name || '', series, when, event.venues.map((v) => v.name).join(', '), qrLink()].filter(Boolean).join('\n');
+		return [(TDCDemo.local ? 'Demo: ' : '') + (event.name || ''), series, when, event.venues.map((v) => v.name).join(', '), qrLink()].filter(Boolean).join('\n');
 	}
 	// The TV page (/competition/tv/; competition-tv.js) is this page laid out
 	// for a TV, drawn by this script: after every drawing it is told what the
@@ -2378,6 +2379,7 @@
 		TDC.busy(b, (async () => {
 			const { data, error } = await rpc('tdc_start_online_payment', { p_kind: kind, p_id: q.id });
 			if (error) { TDC.showSupabaseError(AREA, error, statusEl); await refresh(null, 'refused'); return; }
+			if (data.words) { if (await refresh(statusEl)) TDC.status(statusEl, data.words, 'success'); return; }   // a demo: paid at once, no money moves
 			TDCPay.pay(data, { venueName: MY_PAY.venue_name, done: () => refresh(statusEl) });
 		})(), statusEl);
 	}
@@ -8991,6 +8993,6 @@
 		enterAsWanted();
 		listen();
 		fillRatings();
-		if (TDCDemo.on) TDCGuide.demo(LEAGUE ? 'league' : 'tournament', CID);   // a demo made to show a part of it: its guide
+		if (TDCDemo.on && typeof TDCGuide !== 'undefined') TDCGuide.demo(LEAGUE ? 'league' : 'tournament', CID);   // a demo made to show a part of it: its guide (the TV page has none)
 	})(), AREA);
 })();

@@ -3605,7 +3605,7 @@
 					// the match itself no longer exists to be read. Waited for,
 					// because leaving the page would cut the call off.
 					await tellTheOther('deleted');
-					location.href = '/matches/';
+					if (TDCDemo.local) TDCDemo.end(); else location.href = '/matches/';
 				})();
 				return;
 

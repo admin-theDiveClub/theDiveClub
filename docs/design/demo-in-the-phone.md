@@ -2,7 +2,7 @@
 
 **Decided by UV, 14 Dec 2026:** a demo runs in the phone, not on the database. Ending one goes back to the home page. Paying in one is pretended: Pay marks the entry paid and no money moves.
 
-**The rest of this file is Claude's plan; UV said to go ahead (14 Dec).** Steps 1 to 3 are built: how it works is `docs/systems/foundations.md`, "Demo mode". What a demo is for, its four states and its guide are unchanged (`home-cue-sports.md` §5). What fails today is `docs/STATUS-detail.md` DM1.
+**The rest of this file is Claude's plan; UV said to go ahead (14 Dec).** Steps 1 to 4 are built: how it works is `docs/systems/foundations.md`, "Demo mode". What a demo is for, its four states and its guide are unchanged (`home-cue-sports.md` §5). What fails today is `docs/STATUS-detail.md` DM1.
 
 ## 1. How
 
@@ -31,7 +31,7 @@ Version 0.3 of PGlite, not the newest: it is PostgreSQL 17, as production is.
 | 1 | **The engine on the iPhone.** Done 14 Dec: `/sandbox/demo-engine/`, linked from nowhere | Done |
 | 2 | **The copy made from the migrations.** Done 14 Dec: `npm run demo`, and `npm run check` fails if a migration is newer than it | None |
 | 3 | **Demos from the home page.** Built 14 Dec. `scripts/demo.js` asks the copy. Its acts are still kept in the tab and run again when the scorecard opens, so the demo goes from page to page. End the demo and a reload go to the home page | Each kind at each state; End the demo |
-| 4 | **What is pretended:** pictures and the rules PDF stay in the phone; Pay marks paid; messages say sent; a made-up player's profile and the TV page open inside the demo | Add a picture, pay, tap a face, open the TV page |
+| 4 | **What is pretended.** Built 14 Dec: pictures and the rules PDF stay in the phone; Pay marks paid; nothing is sent to anybody; a made-up player's profile and the TV page open inside the demo | Add a picture, pay, tap a face, open the TV page |
 | 5 | **The switch on a real event.** Turning it on copies that event into the phone once: its players, draw and results, only what the person may already see. Then as a demo | On a real tournament: the switch, do your worst, reload |
 | 6 | **The old way goes:** `tdc_demo` and its helpers leave the database, once 3 to 5 are live | None |
 
