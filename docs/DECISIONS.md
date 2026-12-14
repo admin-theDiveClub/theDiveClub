@@ -1334,3 +1334,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Why:* the list had no rounds joined to each other, so a match copied twice looked like any other row.
 *Claude's, so as to do it:* the link is the scoresheet itself, round by round, as printed; a winner's name in the next round joins the two. The game is on it, as a sheet often says it. `/ai` has a sheet only for what can be opened, a knockout. Links in the old form no longer open.
 *So:* `docs/design/ai-import.md` §1.2 and §6; `docs/systems/foundations.md`, "A link an AI wrote".
+
+## 2026-12-14 — AI import: the link always comes, and always opens
+
+*Decided by UV:* the AI is told that "incomplete is ok and that it shouldn't fill in scores that aren't there", and to "translate regardless. It should deliver the link and then ask the user if they want to fix anything". The site opens such a link and shows what is odd in the draw, never a message in its place ("we should be showing it to the user on the scorecard rather than showing a random message").
+*Claude's, so as to do it:* a match the link left out is drawn against "?", and a match not played yet that is printed twice is taken as one.
+*So:* `docs/design/ai-import.md` §3 and §6; `docs/systems/foundations.md`, "A link an AI wrote".

@@ -162,8 +162,7 @@ test('a tournament from a link an AI wrote', async () => {
 	t = await make('#event&format=single&race=3&date=2026-01-31&round1=Ann 3-1 Ben,Laura-Lee W-L D. "Dee" O\'Dea Jr,Eve ?-3 Flo,Gus 0–3 Hal&round2=Ann 2-3 Laura-Lee,Flo 3-0 Hal&round3=Laura-Lee v Flo&third=Ann 1-0 Hal&name=Cup');
 	assert.deepEqual(await drawn(d, t), { 1: ['Ann 3-1 Ben', 'Laura-Lee v D. "Dee" O\'Dea Jr (walkover)', 'Eve v Flo (decision)', 'Gus 0-3 Hal'], 2: ['Ann 2-3 Laura-Lee', 'Flo 3-0 Hal'], 3: ['Laura-Lee v Flo'], third_place: ['Ann 1-0 Hal'] }, 'as the sheet has it');
 	t = await make('#event&format=single&round1=Ann 3-1 Ben&round2=Ann 3-1 Cy&round3=Ann 3-1 Di&round4=Eve - Ann');
-	assert.deepEqual(await drawn(d, t).then((r) => [r[1].filter((x) => x === 'Eve bye').length, r[4]]), [1, ['Eve v Ann']], 'a player straight into the final');
-	assert.equal((await d.data('tdc_tournament_draw', { p_tournament_id: t })).length, 10, 'a bye for each round before it');
+	assert.deepEqual(await drawn(d, t).then((r) => [r[4], r[3], r[2].includes('Di v ? (decision)')]), [['Eve v Ann'], ['Eve v ? (decision)', 'Ann 3-1 Di'], true], 'somebody into a later round from no match: the one left out is there, against "?"');
 	t = await make('#event&format=single&round1=Ann 3-1 Ben,Cy 3-0 Di,Eve - Flo,Gus - Hal');
 	assert.deepEqual(await drawn(d, t).then((r) => [r[2], r[3]]), [['Ann v Cy', '… v …'], ['… v …']], 'the rounds not printed yet');
 
@@ -187,6 +186,12 @@ test('a tournament from a link an AI wrote', async () => {
 	t = await make(link(twice));
 	assert.equal((await drawn(d, t))[3][7], 'P6 4-1 P11', 'the next round as it is printed');
 	assert.equal((await moved(t))[0], '3.8 P11 → P6');
+	// A match left out, the ones not played yet printed again in the next round, and the
+	// final filled in before its semi-finals (a link UV was given, 14 Dec)
+	const slips = big.map((r) => [...r]); slips[1].splice(5, 1); slips[4] = ['P16 - ?', 'P29 - P28', 'P10 - ?', 'P3 - P6']; slips[5] = ['P16 - P10'];
+	t = await make(link(slips));
+	const slipped = await drawn(d, t);
+	assert.deepEqual([slipped[2][5], slipped[2][6], slipped[4], slipped[5], slipped[6]], ['P20 v ? (decision)', 'P5 3-4 P28', draw[4], draw[5], ['P16 v P10']], 'it opens, and the match left out is seen');
 	const turned = big.map((r) => [...r]); turned[2][0] = 'P32 4-2 P16';
 	t = await make(link(turned));
 	assert.equal((await drawn(d, t))[4][0], 'P16 4-2 P9');
@@ -197,17 +202,21 @@ test('a tournament from a link an AI wrote', async () => {
 test('a link that can’t be read says what is wrong', () => {
 	const of = (rest) => '#event&format=single' + rest;
 	for (const [hash, words] of [
-		[of(''), 'The link has no rounds in it.'],
-		[of('&round1=Ann 3-1 Ben&round1=Cy - Di'), '“round1” is in the link twice.'],
-		[of('&round1=Ann and Ben'), 'A match in round 1 can’t be read: “Ann and Ben”.'],
-		[of('&round1=Ann - ann'), 'Ann is on both sides of one match.'],
-		[of('&round1=Ann 3-1 Ben,Cy - Di,Eve - Flo&round2=Ann - ?'), 'Round 1 has more matches than round 2 has places for their winners.'],
-		[of('&game=snooker&round1=Ann - Ben'), 'The game is “snooker”, which is not one of them.'],
-		[of('&race=four&round1=Ann - Ben'), 'The race is “four”, which is not a number.'],
+		[of(''), 'The link has no matches in it.'],
 		['#event&format=double&round1=Ann - Ben', 'A double elimination can’t be opened from a link yet.'],
+		['#event&format=Double elimination&round1=Ann - Ben', 'A double elimination can’t be opened from a link yet.'],
 		['#match&home=Ann&away=Cy', /^A link to a single match can’t be opened yet/],
 		['#hello', /^The link does not start with/]
 	]) assert.throws(() => AI.read(hash), (e) => e.link && (words.test ? words.test(e.message) : words === e.message) || assert.fail(hash + ' says: ' + e.message));
+	// What is odd or left out opens all the same, each match as far as it can be read
+	const first = (rest) => { const e = AI.read(of(rest)), who = Object.fromEntries(e.players.map((p) => [p.no, p.name])); return e.places.filter((p) => p.round === 1).map((p) => [p.home, p.away].map((s) => (s ? who[s.player] || '…' : 'bye')).join(' ')); };
+	assert.deepEqual(first('&round1=Ann 3-1 Ben&round1=Cy - Di'), ['Ann Ben', 'Cy Di'], 'a round in two parts');
+	assert.deepEqual(first('&round1=Ann and Ben,Cy - Di'), ['Ann and Ben ?', 'Cy Di'], 'a match that can’t be read keeps its words');
+	assert.deepEqual(first('&round1=Ann - ann'), ['Ann ?'], 'one name on both sides');
+	assert.deepEqual(first('&round1=Ann 3-1 Ben,Cy - Di,Eve - Flo&round2=Ann - ?').slice(0, 3), ['Ann Ben', 'Cy Di', 'Eve Flo'], 'too few places in the next round: they are added');
+	assert.deepEqual(first('&round1=Ann - Ben,Cy - Di&round2=&round3=').length, 2, 'a round with nothing in it');
+	const odd = AI.read('#event&game=snooker&race=four&date=2026-02-31&round1=Ann - Ben');
+	assert.deepEqual([odd.game, odd.race, odd.date], [null, null, null], 'a game, a race and a date that are not: left for the event’s page');
 	// As an app may pass it on: escaped whole, its spaces as %20, with what followed it in
 	// the message, or a "?" at its end taken for the sentence's
 	const good = of('&round1=Ann+3-1+Ben,Cy+3-0+Di&round2=Ann+-+?');

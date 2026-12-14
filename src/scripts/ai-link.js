@@ -3,8 +3,10 @@
 // nothing is saved. What follows the # never leaves the browser.
 //
 //   TDCAiLink.read(hash)  → the event, ready for the demo's database (tdc_demo_import,
-//                           tools/demo-db/demo.sql); throws an Error in the person's words
-//                           for what can't be read. tools/demo-db/test.mjs calls it too
+//                           tools/demo-db/demo.sql). What is odd or left out is never
+//                           refused: it opens, and is seen in the draw (UV, 14 Dec). Throws,
+//                           in the person's words, only where there is no knockout to open.
+//                           tools/demo-db/test.mjs calls it too
 //   TDCAiLink.open(hash)  makes it and goes to its page, in place of this one
 //
 // The link is the scoresheet (UV, 14 Dec: "it's made for humans"): a round at a time, each
@@ -27,20 +29,20 @@ const TDCAiLink = (() => {
 		for (const p of rest.filter(Boolean)) {
 			const at = p.indexOf('='), key = at < 0 ? p : p.slice(0, at), value = whole(at < 0 ? '' : p.slice(at + 1).replace(/\+/g, ' ')).trim();
 			const name = key.toLowerCase();
-			if (held.has(name)) throw wrong('“' + key + '” is in the link twice.');
-			held.set(name, value);
+			held.set(name, held.get(name) && value ? held.get(name) + ',' + value : held.get(name) || value);   // a round in two parts
 		}
 		return { kind: kind.toLowerCase(), get: (k) => held.get(k) || '', keys: [...held.keys()] };
 	}
-	function whole(s) { try { return decodeURIComponent(s); } catch (e) { throw wrong('Part of the link is broken: ' + s.slice(0, 40)); } }
+	function whole(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }   // a stray %: as it is written
 
 	// A match as the sheet prints it: "Di 4-1 Eve", "Ben - Cy" not played yet, "Di - ?"
-	// with a place nobody is in yet, "Ann W-L Ben" won with no score
+	// with a place nobody is in yet, "Ann W-L Ben" won with no score. One that can't be read
+	// keeps its words, in the first place
 	const WHO = /^(\?*|tbd|tba|(the )?(winner|loser)( of .*)?)$/i;
-	function match(text, round) {
+	function match(text) {
 		const said = text.replace(/[–—−]/g, '-').replace(/\s+/g, ' ').trim();
 		const m = /^(?:(.*?) )?(\d{1,3}|[WL?]) ?- ?(\d{1,3}|[WL?])(?: (.*))?$/i.exec(said) || /^(?:(.*?) )?(?:-|vs?\.?)()()(?: (.*))?$/i.exec(said);
-		if (!m) throw wrong('A match in round ' + round + ' can’t be read: “' + text.trim().slice(0, 60) + '”.');
+		if (!m) return { sides: [{ name: WHO.test(said) ? null : said.slice(0, 100) }, { name: null }], score: null, won: null, why: null };
 		const [a, b] = [m[2], m[3]].map((x) => x.toUpperCase()), played = /^\d+$/.test(a) && /^\d+$/.test(b);
 		return { sides: [m[1] || '', m[4] || ''].map((name) => ({ name: WHO.test(name.trim()) ? null : name.trim().slice(0, 100) })),
 			score: played ? [Number(a), Number(b)] : null,
@@ -50,30 +52,43 @@ const TDCAiLink = (() => {
 
 	const GAMES = ['blackball', '8ball', '9ball', '10ball'];   // TDCMatchDef's disciplines, as the rules keep them
 	function event(q) {
-		const format = q.get('format').toLowerCase();
-		if (format === 'double' || format === 'roundrobin') throw wrong('A ' + (format === 'double' ? 'double elimination' : 'round robin') + ' can’t be opened from a link yet.');
-		if (format !== 'single') throw wrong(format ? 'The link’s format is “' + format + '”, which is not one of them.' : 'The link does not say its format.');
-		const game = q.get('game').toLowerCase().replace(/[^a-z0-9]/g, '');
-		if (game && !GAMES.includes(game)) throw wrong('The game is “' + q.get('game') + '”, which is not one of them.');
-		const race = q.get('race').replace('?', ''), date = q.get('date').replace(/^\?$/, '');
-		if (race && !/^[1-9]\d{0,2}$/.test(race)) throw wrong('The race is “' + race + '”, which is not a number.');
-		if (date && !(/^\d{4}-\d\d-\d\d$/.test(date) && new Date(date + 'T00:00:00Z').toISOString().slice(0, 10) === date)) throw wrong('The date is “' + date + '”, which is not a date.');
+		const double = /double/i.test(q.get('format'));
+		if (double || /robin/i.test(q.get('format'))) throw wrong('A ' + (double ? 'double elimination' : 'round robin') + ' can’t be opened from a link yet.');
+		// What the event can't hold is left as if the sheet did not say, to be set on its page
+		const said = (key, fits) => { const v = q.get(key); return fits(v) ? v : ''; };
+		const game = said('game', (v) => GAMES.includes(v.toLowerCase().replace(/[^a-z0-9]/g, ''))).toLowerCase().replace(/[^a-z0-9]/g, '');
+		const race = said('race', (v) => /^[1-9]\d{0,2}$/.test(v));
+		const date = said('date', (v) => /^\d{4}-\d\d-\d\d$/.test(v) && !isNaN(new Date(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v);
 
 		// ─── Its rounds, as printed ───
 		const isBye = (m) => m.sides.some((s) => /^bye$/i.test(s.name || ''));
-		const read = (key, round) => q.get(key).split(',').filter((x) => x.trim()).map((x) => match(x, round)).filter((m) => !isBye(m));
+		const read = (key) => q.get(key).split(',').filter((x) => x.trim()).map(match).filter((m) => !isBye(m));
 		const rounds = [];
-		for (let r = 1; q.keys.includes('round' + r); r++) rounds.push(read('round' + r, r));
+		for (let r = 1; q.keys.includes('round' + r); r++) rounds.push(read('round' + r));
 		while (rounds.length && !rounds[0].length) rounds.shift();   // all byes
-		if (!rounds.length || rounds.some((r) => !r.length)) throw wrong(rounds.length ? 'One of the link’s rounds has no match in it.' : 'The link has no rounds in it.');
-		// The rounds after the last one printed, still to be known
+		if (!rounds.length) throw wrong('The link has no matches in it.');
+		const isFor = (a, b) => a !== null && b !== null && a.toLowerCase() === b.toLowerCase();
+		for (const m of rounds.flat()) if (isFor(m.sides[0].name, m.sides[1].name)) m.sides[1].name = null;
+		// Two players meet once in a knockout: a match still to be played that is printed
+		// again in a later round is the same match, still waiting
+		const pair = (m) => m.sides.map((s) => (s.name || '').toLowerCase()).sort().join('|');
+		const met = new Set();
+		rounds.forEach((r, i) => {
+			rounds[i] = r.filter((m) => m.sides.some((s) => s.name === null) || m.won !== null || m.score || !met.has(pair(m)));
+			r.forEach((m) => met.add(pair(m)));
+		});
+		while (!rounds[rounds.length - 1].length) rounds.pop();
+		// The rounds after the last one printed, still to be known, and in any round the places
+		// its matches' winners need and the link does not have
 		const blank = () => ({ sides: [{ name: null }, { name: null }], score: null, won: null, why: null });
-		while (rounds[rounds.length - 1].length > 1) rounds.push(Array.from({ length: Math.ceil(rounds[rounds.length - 1].length / 2) }, blank));
-		const third = read('third', 'third place')[0] || null;
+		for (let i = 0; rounds[i].length > 1 || i < rounds.length - 1; i++) {
+			const next = rounds[i + 1] = rounds[i + 1] || [];
+			while (next.length < Math.ceil(rounds[i].length / 2)) next.push(blank());
+		}
+		const third = read('third')[0] || null;
 
 		// Everybody once, as they come in. The same name is the same person
 		const players = [], numbers = new Map();
-		const isFor = (a, b) => a !== null && b !== null && a.toLowerCase() === b.toLowerCase();
 		const numberOf = (name) => {
 			const key = name === null ? null : name.toLowerCase();
 			if (key !== null && numbers.has(key)) return numbers.get(key);
@@ -81,7 +96,6 @@ const TDCAiLink = (() => {
 			if (key !== null) numbers.set(key, players.length);
 			return players.length;
 		};
-		for (const m of rounds.flat()) if (isFor(m.sides[0].name, m.sides[1].name)) throw wrong(m.sides[0].name + ' is on both sides of one match.');
 
 		// Who comes from which match: whoever is printed again in the next round won the one
 		// before it. A match whose winner is printed nowhere goes to the place left for it, in
@@ -104,28 +118,31 @@ const TDCAiLink = (() => {
 				const high = Math.min(slots.length, ...before.slice(at + 1).filter((x) => x.to).map(place));
 				const free = slots.filter((s) => !s.from), between = free.filter((s) => slots.indexOf(s) > low && slots.indexOf(s) < high);
 				const slot = between.find((s) => s.name === null) || free.find((s) => s.name === null) || between[0] || free[0];
-				if (!slot) throw wrong('Round ' + i + ' has more matches than round ' + (i + 1) + ' has places for their winners.');
 				join(slot, m);
 			});
 		});
 		const final = rounds[rounds.length - 1][0];
-		if (third) {
-			const semis = final.sides.map((s) => s.from).filter(Boolean);
-			if (semis.length < 2) throw wrong('There is a match for third place, but there are not two semi-finals.');
+		// A match the link left out, seen in the draw as the one who came from it against "?"
+		const leftOut = (s) => (s.from = { sides: [{ name: s.name }, { name: null }], score: null, won: 0, why: 'decision', to: s });
+		if (third && rounds.length > 1) {
+			const semis = final.sides.map((s) => s.from || leftOut(s));
 			const of = semis.find((m) => m.sides.some((s) => isFor(s.name, third.sides[0].name))) || semis.find((m) => !m.sides.some((s) => isFor(s.name, third.sides[1].name)));
 			third.sides[0].from = of;
 			third.sides[1].from = semis.find((m) => m !== of);
 		}
 
-		// Who won a match with no score, from who is printed after it
+		// Who won a match with no score, from who is printed after it. Not against somebody
+		// still to come: that one has not been played
 		for (const m of rounds.flat()) {
 			const on = m.to ? m.sides.findIndex((s) => isFor(s.name, m.to.name)) : -1;
-			if (m.won === null && !m.score && on >= 0) { m.won = on; m.why = 'decision'; }
+			if (m.won === null && !m.score && on >= 0 && m.sides[1 - on].name !== null) { m.won = on; m.why = 'decision'; }
 		}
 
 		// ─── Its places ───
-		// From the final back: the player printed on top above the other, and a bye for each
-		// round somebody came in after the first. A place holds who the sheet prints there;
+		// From the final back: the player printed on top above the other, and a bye for
+		// somebody who came in at round 2. Nobody has a bye later than that, so whoever comes
+		// into a later round from no match had one the link left out: it is drawn, against
+		// "?", for the person to see. A place holds who the sheet prints there;
 		// where the match before it says somebody else won, the event's page shows it
 		// ("The draw has moved on")
 		const places = [], keys = new Map();
@@ -153,12 +170,13 @@ const TDCAiLink = (() => {
 		(function lay(m, round, position) {
 			const [home, away] = m.sides.map((s, i) => {
 				const below = position * 2 - 1 + i;
+				if (!s.from && round > 2 && s.name !== null) leftOut(s);
 				if (s.from) { lay(s.from, round - 1, below); return side(s); }
 				return round > 1 ? bye(holder(s), round - 1, below) : side(s);
 			});
 			add(m, 'main', round, position, home, away, m.sides.map((s) => holder(s)));
 		})(final, rounds.length, 1);
-		if (third) add(third, 'third_place', rounds.length, 1, ...third.sides.map((s) => side(s, true)), third.sides.map((s) => holder(s, true)));
+		if (third && rounds.length > 1) add(third, 'third_place', rounds.length, 1, ...third.sides.map((s) => side(s, true)), third.sides.map((s) => holder(s, true)));
 
 		const highest = Math.max(0, ...rounds.flat().flatMap((m) => m.score || []));
 		return {
