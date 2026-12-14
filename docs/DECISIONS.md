@@ -1313,3 +1313,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Why:* the picture is for people ("human friendly"), and whoever uses it should only have to hand over two things.
 *Rejected by UV:* a page of typed instructions to paste ("This is not what we discussed"), and a how-to poster ("That poster should not exist"); both Claude's, 14 Dec.
 *So:* `docs/design/ai-import.md`.
+
+## 2026-12-14 — An AI's link opens the event as a demo, its draw as on the sheet
+
+*Decided by UV:* the AI comes back with a link, and it opens the scorecard or the event filled in, nothing saved. Knockouts first.
+*Claude's, told to UV with the plan:* double elimination, a round robin and single matches are refused in words for now; no short link, as that would store what it holds.
+*Claude's, after the plan:* the draw is made from the link's own matches. *Rejected:* the site's own seeded draw, as planned, which cannot hold a bracket printed without seeds.
+*So:* `docs/systems/foundations.md`, "Demo mode".

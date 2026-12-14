@@ -9,7 +9,8 @@
 // so a page works as it always does and its answers and refusals are the real ones.
 // What is done is kept in this tab, in order, and done again when the next page
 // opens. Nothing of it leaves the phone. It is of one of two things:
-//   something made up, from a New pop-up (ready); nobody need be signed in (GUEST)
+//   something made up, from a New pop-up, or an AI's link (ai-link.js) (ready); nobody need
+//     be signed in (GUEST)
 //   a real event, by the switch on its Status card (start): its rows, read once from
 //     the site (tdc_demo_copy) and kept in this browser beside the pictures
 // The site is still asked, in either: its venues, as a demo is made; who is found by a
@@ -388,13 +389,14 @@ const TDCDemo = (() => {
 		swept(last.tag).then(isReal ? () => location.reload() : away);
 	}
 	function deleted() { if (held.event) leave('/competition/?c=' + held.event); else end(); }
-	function leave(url) { write(); try { sessionStorage.setItem(KEEP, '1'); } catch (e) { /* write has said so */ } location.href = url; }
+	// instead: in place of this page, which the browser's Back would otherwise open again
+	function leave(url, instead) { write(); try { sessionStorage.setItem(KEEP, '1'); } catch (e) { /* write has said so */ } if (instead) location.replace(url); else location.href = url; }
 	if (here) {
 		if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pill); else pill();
 	}
 
 	return { start, end, deleted, pill, leave, set guide(fn) { guide = fn; pill(); }, get on() { return !!held; }, link: (url) => (held ? location.origin + '/' : url), GUEST, get note() { return held ? held.note : null; }, set note(v) { if (held) { held.note = v; write(); } },
-		// A demo made on another page (parts/new-event.js): warm once one is likely, as
+		// A demo made on another page (parts/new-event.js, ai-link.js): warm once one is likely, as
 		// its database takes a moment; ready, its first acts, then its page opened; or
 		// drop, and that page is back to real. me: their player row with its user_id,
 		// or GUEST; people: whoever else real is in it

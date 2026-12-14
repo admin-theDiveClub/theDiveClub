@@ -2,24 +2,33 @@
 layout: layout.html
 title: AI import
 description: "How an AI turns a pool scoresheet or a tournament bracket into a link for The Dive Club."
-hideLoader: true
 extraStyles:
   - /stylesheets/league.css
+  - /stylesheets/parts.css
   - /stylesheets/ai.css
+extraScripts:
+  - /scripts/match-settings.js
+  - /scripts/ai-link.js
 ---
 {% comment %}
 	thediveclub.org/ai (UV, 13 and 14 Dec; docs/design/ai-import.md §1.2): the
 	page an AI visits. Somebody gives their own AI a scoresheet or a bracket and
 	this address; the page tells it how to read the sheet, write the link and
 	what to ask ("All other instructions are given to the AI when it visits the
-	link"). Everything is in the page itself, with no script: an AI reads the
-	page as it is sent. Linked from nowhere on the site, and nothing opens the
-	links yet (§6, step 3).
+	link"). Everything is in the page itself, as it is sent: an AI needs no
+	script to read it. Linked from nowhere on the site.
+
+	With a link's own part after the #, it opens what the link holds instead, as
+	a demo (scripts/ai-link.js): a tournament's, a knockout. The rest of them
+	are told here and cannot be opened yet.
 
 	Every example must have one possible reading (§3: bf=2 was read as "how
 	many", not "which frame"), and must add up: check the scores when one is
 	changed.
 {% endcomment %}
+
+<div class="mg-seen-as" id="ai-said" hidden></div>
+<p class="status" id="ai-status" role="status" aria-live="polite"></p>
 
 <div class="tdc-card">
 	<article class="lr-doc ai-doc">

@@ -44,7 +44,9 @@ Two computer-drawn scoresheets that looked handwritten (12 frames with one cross
 | Finding | So |
 |---|---|
 | Given a page of typed rules, which UV rejected (14 Dec: "This is not what we discussed"; `git show c5d2383:docs/design/ai-import-prompt.md`), Claude's Haiku and Sonnet both gave a link with every player, score and match still to play right, and asked about the two odd scores (1-0 in a race to 4) | A bracket this size can be read once the AI knows the link's form. ChatGPT, Gemini, a photograph, a double elimination and 64 players are untested |
-| Given only the PDF, the message "thediveclub.org/ai" and that page's text (14 Dec), Haiku and Sonnet again had all 41 players, 40 matches and 35 scores right. Sonnet wrote `W1` (the winner of match 1) where the player was known, Haiku the player's number; Haiku asked for the race, which is not printed | The page is enough. Whatever opens a link must take both spellings. **Whether an outside AI goes to the address by itself is untested**: the two were handed the page |
+| Given only the PDF, the message "thediveclub.org/ai" and that page's text (14 Dec), Haiku and Sonnet again had all 41 players, 40 matches and 35 scores right. Sonnet wrote `W1` (the winner of match 1) where the player was known, Haiku the player's number; Haiku asked for the race, which is not printed | The page is enough. Whatever opens a link must take both spellings. These two were handed the page |
+| **ChatGPT, on the live page, given the PDF and the address alone** (UV, 14 Dec): it went to the page by itself, and every player, match and score was right. It puts `?utm_source=chatgpt.com` before the `#` | The idea works. An outside AI opens the address |
+| A second link UV was given (14 Dec; which AI is not known) had one score wrong, a printed 0–1 written 0–4, and numbered round 2 from the top instead of by the numbers printed, both against the page | A match's number cannot be relied on, so the draw follows who plays whom (§4). Nothing on the site can see a misread score: the AI has to check its own work, or the person does |
 | The PDF is printed from the browser and holds its words as text. From their positions alone a short script read all of it, with no AI | The site could read a Challonge PDF by itself, which cannot misread a score. *Claude's suggestion, not settled* |
 | The site's own draw for 41 seeds (`private.tdc_bracket_order`) is the same bracket: all 35 results fit it | For a Challonge single elimination the seeds and the results are enough; the wiring need not travel |
 | The whole link is about 1,100 characters | It fits in a chat |
@@ -55,7 +57,7 @@ Two computer-drawn scoresheets that looked handwritten (12 frames with one cross
 
 | Piece | Proposal |
 |---|---|
-| **A link opens in demo mode** | The page starts a demo and makes what the link holds with the site's own functions, as `tdc_demo_make` does: a match from New, or an event's results on that event's real page. Everything works on it, nothing is kept, and a reload is back to the link. This replaces the separate card page first planned |
+| **A link opens in demo mode** (built 14 Dec for a knockout: `docs/systems/foundations.md`, "A link an AI wrote") | The page starts a demo and makes what the link holds with the site's own functions, as `tdc_demo_make` does: a match from New, or an event's results on that event's real page. Everything works on it, nothing is kept, and a reload is back to the link. This replaces the separate card page first planned |
 | **Keep it** | **The one thing demo mode does not have: a way to make a demo real.** A button on the demo's pill runs the same acts once more and lets them stand, all or none. The ids a demo counts out cannot be kept (the same person's next demo counts the same ones), so each is swapped for a new one throughout. Refused for a demo made from New's four states, and for one holding a made-up player |
 | **Signing in** | A demo opens signed in or not since 14 Dec, so a link could too. But signed out the site finds nobody real (`demo-in-the-phone.md` §3), so whether it asks for the sign-in first is still a question (§7). Until Keep it nothing in it leaves the phone |
 | **Somebody on the sheet who is not on the site** | Shown in the demo as a made-up player with the sheet's name (`tdc_demo_people` uses its own list of names today). Before Keep they must be somebody real: a match made outside an event needs accounts, unless club staff make it; a tournament may have walk-ins |
@@ -86,16 +88,17 @@ Two computer-drawn scoresheets that looked handwritten (12 frames with one cross
 
 | | Step | State |
 |---|---|---|
-| 1 | **`/ai`**, the page an AI visits, with the link's form for a tournament, a match and a team match | Built 14 Dec |
-| 2 | **The trial** (UV, 14 Dec: "I want to upload that pdf and type in: thediveclub.org/ai that's all"): the PDF given to ChatGPT, Gemini and Claude. `/ai` is deployed first: an outside AI cannot open the laptop | UV, once it is live |
-| 3 | **The link opens the event filled in**, as a demo: players, draw and results, what is unplayed left unplayed, nothing saved | |
+| 1 | **`/ai`**, the page an AI visits, with the link's form for a tournament, a match and a team match | Live 14 Dec |
+| 2 | **The trial** (UV, 14 Dec: "I want to upload that pdf and type in: thediveclub.org/ai that's all"): the PDF given to ChatGPT, Gemini and Claude. `/ai` is deployed first: an outside AI cannot open the laptop | ChatGPT done 14 Dec, all right; a second link, one score wrong (§3) |
+| 3 | **The link opens the event filled in**, as a demo: players, draw and results, what is unplayed left unplayed, nothing saved | Built 14 Dec for single elimination. Double elimination (the 34K comp, §2), a round robin, a match and a team match say they can't be opened yet |
+| 4 | **The AI fills in a scoresheet and the site gives it the link** (UV, 14 Dec: "You should be giving the ai the link to give back to the user after they have filled in the scoresheet. Or it should see the site building it") | To be planned with UV |
 | Then, the order not settled | **The button and the picture** (UV, 14 Dec: "Don't add the button yet. We are just testing the ai functionality first"): a first version of both is kept in `private-data/ai-import/`, out of the repo. Saving to a profile and connecting to an event (Keep it); the badge on what the AI filled in, and the differences pop-up; a match, leagues, clubs and players; the 34K comp (§2); the way out (§1.7) | |
 
 The example for these steps is the Challonge PDF UV gave on 14 Dec (§3), "Use this as a starting point. Do not import it": it is put in the local test copy only, never on the live site.
 
 ## 7. Questions for UV
 
-For Keep it and what comes after; none holds up steps 1 to 3.
+For Keep it and what comes after; none holds up the steps in §6.
 
 1. Connecting a walk-in: does Save still **ask** the account's owner, who accepts (DECISIONS 27 Nov)?
 2. A saved match whose opponent never answers: does silence count, as it does after 48 hours for a match scored on the site?

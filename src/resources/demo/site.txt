@@ -34059,6 +34059,77 @@ begin
 	raise exception 'TDC (Error): there is no demo of "%".', p_what;
 end;
 $$;
+-- A tournament an AI read off somebody's sheet (thediveclub.org/ai): p_event as
+-- scripts/ai-link.js reads the link, which has checked that it adds up. Its players are
+-- walk-ins named as they are there, its draw is the sheet's, and each score is the
+-- director's, as a sheet does not say who won each frame. What is unplayed stays so.
+--   { name, date, third_place, players: [{ no, name }], places: [{ key, no, bracket,
+--     round, position, home, away: { type, player | of }, score, winner, why }] }, by round
+create function public.tdc_demo_import(p_event jsonb, p_rules jsonb)
+returns uuid language plpgsql volatile security definer set search_path = '' as $$
+declare
+	v_id     uuid;
+	v_stage  uuid;
+	v_player uuid;
+	v_entry  uuid;
+	v_place  uuid;
+	v_match  uuid;
+	v_who    jsonb := '{}';   -- a player's number → their entry
+	v_where  jsonb := '{}';   -- a place's key → its fixture
+	v_round  integer := 0;
+	x        jsonb;
+begin
+	if not private.tdc_in_demo() then
+		raise exception 'TDC (Error): this makes a demo, and nothing else.';
+	end if;
+
+	v_id := public.tdc_create_tournament(p_name => p_event ->> 'name', p_rules => p_rules, p_format => 'single_elimination',
+		-- A date with no time is midnight, as the event's own page keeps it
+		p_starts_at => (p_event ->> 'date')::timestamp at time zone 'Africa/Johannesburg',
+		p_entry_mode => 'td_only', p_progression => 'automatic', p_create_matches => 'manual',
+		p_third_place => (p_event ->> 'third_place')::boolean, p_is_listed => false);
+	v_stage := private.tdc_tournament_stage(v_id);
+
+	-- As tdc_add_walk_in_entrants, but each name as printed, and two people of one name
+	for x in select * from jsonb_array_elements(p_event -> 'players') loop
+		insert into public.tbl_players (display_name, player_type, created_by) values (x ->> 'name', 'walk_in', auth.uid()) returning id into v_player;
+		insert into public.tbl_entries (added_by, competition_id, entity_id, status, seed)
+		values (auth.uid(), v_id, private.tdc_side_entity_of(v_player), 'confirmed', (x ->> 'no')::integer) returning id into v_entry;
+		v_who := v_who || jsonb_build_object(x ->> 'no', v_entry);
+	end loop;
+
+	for x in select * from jsonb_array_elements(p_event -> 'places') loop
+		insert into public.tbl_fixtures (stage_id, bracket, round, position, match_number,
+			home_source_type, home_source_ref, home_entry_id, away_source_type, away_source_ref, away_entry_id, advanced_entry_id, advance_reason)
+		values (v_stage, x ->> 'bracket', (x ->> 'round')::integer, (x ->> 'position')::integer, (x ->> 'no')::integer,
+			x #>> '{home,type}', coalesce(v_who ->> (x #>> '{home,player}'), v_where ->> (x #>> '{home,of}'))::uuid, (v_who ->> (x #>> '{home,player}'))::uuid,
+			x #>> '{away,type}', coalesce(v_who ->> (x #>> '{away,player}'), v_where ->> (x #>> '{away,of}'))::uuid, (v_who ->> (x #>> '{away,player}'))::uuid,
+			case when x ->> 'why' = 'bye' then (v_who ->> (x ->> 'winner'))::uuid end, case when x ->> 'why' = 'bye' then 'bye' end)
+		returning id into v_place;
+		v_where := v_where || jsonb_build_object(x ->> 'key', v_place);
+	end loop;
+	update public.tbl_competitions set next_match_number = 1 + coalesce((select max(match_number) from public.tbl_fixtures where stage_id = v_stage), 0) where id = v_id;
+
+	-- The results, a round at a time, whoever won moved on before the next
+	for x in select * from jsonb_array_elements(p_event -> 'places') loop
+		if (x ->> 'round')::integer > v_round then
+			v_round := (x ->> 'round')::integer;
+			perform public.tdc_resolve_draw(v_id);
+		end if;
+		continue when x ->> 'winner' is null or x ->> 'why' = 'bye';
+		v_place := (v_where ->> (x ->> 'key'))::uuid;
+		if jsonb_typeof(x -> 'score') = 'array' then
+			v_match := public.tdc_create_fixture_match(v_place);
+			perform public.tdc_set_match_override(v_match, (x #>> '{score,0}')::integer, (x #>> '{score,1}')::integer, 'From the sheet', 'final');
+		else
+			perform public.tdc_set_fixture(v_place, p_advanced_entrant_id => (v_who ->> (x ->> 'winner'))::uuid, p_advance_reason => x ->> 'why');
+		end if;
+	end loop;
+	perform public.tdc_resolve_draw(v_id);
+	return v_id;
+end;
+$$;
+grant execute on function public.tdc_demo_import(jsonb, jsonb) to authenticated;
 grant execute on function public.tdc_demo_make(text, text, jsonb, text, uuid[], uuid[], text, text) to authenticated;
 
 grant execute on function public.tdc_demo_ask(jsonb), public.tdc_demo_add(jsonb), public.tdc_demo_file(text, text, text, bigint) to authenticated;
