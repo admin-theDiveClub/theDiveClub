@@ -409,11 +409,12 @@ begin
 end;
 $$;
 -- A tournament an AI read off somebody's sheet (thediveclub.org/ai): p_event as
--- scripts/ai-link.js reads the link, which has checked that it adds up. Its players are
--- walk-ins named as they are there, its draw is the sheet's, and each score is the
--- director's, as a sheet does not say who won each frame. What is unplayed stays so.
+-- scripts/ai-link.js reads the link. Its players are walk-ins named as they are there, its
+-- draw is the sheet's, and each score is the director's, as a sheet does not say who won
+-- each frame. What is unplayed stays so. A place that names a player as well as the match
+-- before it holds who the sheet prints, whoever that match sends.
 --   { name, date, third_place, players: [{ no, name }], places: [{ key, bracket,
---     round, position, home, away: { type, player | of }, score, winner, why }] }, by round
+--     round, position, home, away: { type, player, of }, score, winner, why }] }, by round
 create function public.tdc_demo_import(p_event jsonb, p_rules jsonb)
 returns uuid language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -453,8 +454,8 @@ begin
 		insert into public.tbl_fixtures (stage_id, bracket, round, position,
 			home_source_type, home_source_ref, home_entry_id, away_source_type, away_source_ref, away_entry_id, advanced_entry_id, advance_reason)
 		values (v_stage, x ->> 'bracket', (x ->> 'round')::integer, (x ->> 'position')::integer,
-			x #>> '{home,type}', coalesce(v_who ->> (x #>> '{home,player}'), v_where ->> (x #>> '{home,of}'))::uuid, (v_who ->> (x #>> '{home,player}'))::uuid,
-			x #>> '{away,type}', coalesce(v_who ->> (x #>> '{away,player}'), v_where ->> (x #>> '{away,of}'))::uuid, (v_who ->> (x #>> '{away,player}'))::uuid,
+			x #>> '{home,type}', coalesce(v_where ->> (x #>> '{home,of}'), v_who ->> (x #>> '{home,player}'))::uuid, (v_who ->> (x #>> '{home,player}'))::uuid,
+			x #>> '{away,type}', coalesce(v_where ->> (x #>> '{away,of}'), v_who ->> (x #>> '{away,player}'))::uuid, (v_who ->> (x #>> '{away,player}'))::uuid,
 			case when x ->> 'why' = 'bye' then (v_who ->> (x ->> 'winner'))::uuid end, case when x ->> 'why' = 'bye' then 'bye' end)
 		returning id into v_place;
 		v_where := v_where || jsonb_build_object(x ->> 'key', v_place);

@@ -95,7 +95,7 @@
   - `tournaments/index.html`, `leagues/index.html`: small pages that forward to `/competitions/` (8 Dec).
   - `tournaments/new/index.html`: forwards to `/competition/`, the blank page (5 Dec).
   - `tournaments/manage/index.html`, `tournaments/bracket/index.html`: forward to `/competition/?c=` (5 Dec; `&mode=rounds` kept). The old draw page, its tabs and its frame for the TV are gone (8 Dec).
-  - `ai/index.html` + `stylesheets/ai.css` (14 Dec): **thediveclub.org/ai**, the page somebody's own AI visits to learn how to turn a scoresheet or bracket into a link. Linked from nowhere. `scripts/ai-link.js` opens such a link as a demo (`foundations.md`, "Demo mode").
+  - `ai/index.html` + `stylesheets/ai.css` (14 Dec): **thediveclub.org/ai**, the page somebody's own AI visits: a scoresheet to copy a tournament onto, and the link it makes. Linked from nowhere. `scripts/ai-link.js` opens such a link as a demo (`foundations.md`, "Demo mode").
   - `tournaments/poster/index.html` + `scripts/tournament-poster.js` + `stylesheets/poster.css`: the poster, at `?t=<id>`. †
   - `tournaments/follow/index.html`, `leagues/follow/index.html`: forward to the TV page, `/competition/tv/?c=` (8 Dec).
   - `tournaments/my-match/index.html`, `leagues/my-matches/index.html`: forward to `/competition/my-match/?c=` (8 Dec).

@@ -1,7 +1,7 @@
 ---
 layout: layout.html
 title: AI import
-description: "How an AI turns a pool scoresheet or a tournament bracket into a link for The Dive Club."
+description: "How an AI turns a tournament's scoresheet into a link for The Dive Club."
 extraStyles:
   - /stylesheets/league.css
   - /stylesheets/parts.css
@@ -12,24 +12,16 @@ extraScripts:
 ---
 {% comment %}
 	thediveclub.org/ai (UV, 13 and 14 Dec; docs/design/ai-import.md §1.2): the
-	page an AI visits. Somebody gives their own AI a scoresheet or a bracket and
-	this address; the page tells it how to read the sheet, write the link and
-	what to ask ("All other instructions are given to the AI when it visits the
-	link"). Everything is in the page itself, as it is sent: an AI needs no
-	script to read it. Linked from nowhere on the site.
+	page an AI visits. Somebody gives their own AI a scoresheet and this address;
+	everything the AI is told is here, in the page itself as it is sent, as an AI may
+	run no script. Linked from nowhere on the site.
 
-	With a link's own part after the #, it opens what the link holds instead, as
-	a demo (scripts/ai-link.js): a tournament's, a knockout. The rest of them
-	are told here and cannot be opened yet.
+	It is a scoresheet to fill in, one made for people (UV, 14 Dec), and the link is the
+	same scoresheet on one line. Nothing is numbered, coded or listed a second time. With
+	a link's own part after the #, the page opens it in demo mode instead
+	(scripts/ai-link.js). A knockout alone, until the rest can be opened.
 
-	The scorecard comes first (UV, 14 Dec: "a full scorecard to work with so it can
-	compare the output with what it was given"). It is our format and the AI
-	translates into it, so nothing here leans on how a sheet numbers things, and no
-	rule is added for one sheet or one AI's slip (UV, 14 Dec).
-
-	Every example must have one possible reading (§3: bf=2 was read as "how
-	many", not "which frame"), and must add up: check the scores when one is
-	changed.
+	The example has one possible reading and adds up: tools/demo-db/test.mjs opens it.
 {% endcomment %}
 
 <div class="mg-seen-as" id="ai-said" hidden></div>
@@ -39,142 +31,67 @@ extraScripts:
 	<article class="lr-doc ai-doc">
 		<div class="lr-head"><h1>AI import</h1></div>
 		<div class="lr-intro">
-			<p>The Dive Club is a pool club, and thediveclub.org is where its players keep their scores. This page is for an AI that has been given a photo, a PDF or a screenshot of a pool scoresheet or a tournament bracket. It says how to turn that into a link the person can open on thediveclub.org.</p>
-			<p>It is done in three steps: fill in a scorecard from the sheet, compare the scorecard with the sheet, then write the link from the scorecard.</p>
-			<p>The result is one link, written from what is on the sheet. Everything goes in the part after the <code>#</code>. Nothing has to be sent anywhere or filled in on this page, and the link saves nothing by itself.</p>
+			<p>This is for an AI that has been given a photo, a PDF or a screenshot of a pool tournament. Copy it onto the scoresheet below, a round at a time, then give the person the scoresheet and its link. The link opens the tournament on thediveclub.org, filled in, as a demo: nothing is saved.</p>
+			<p>A single elimination knockout can be opened so far.</p>
 		</div>
 
 		<section class="lr-section">
-			<h2>1. The scorecard</h2>
-			<div class="lr-clause">
-				<h3>For a tournament: the event, its players and its matches</h3>
-				<p>This is the club’s own format. Whatever the sheet looks like, and however it numbers or orders things, it is put into these three tables in your reply, before writing any link. They are filled in here for a tournament of five players with two matches still to play.</p>
-				<p><strong>The event</strong></p>
-				<table id="ai-card-event">
-					<tr><th>Name</th><td>Friday Knockout</td></tr>
-					<tr><th>Format</th><td>single elimination</td></tr>
-					<tr><th>Race to</th><td>4</td></tr>
-					<tr><th>Date</th><td>not on the sheet</td></tr>
-					<tr><th>Players</th><td>5</td></tr>
-					<tr><th>Matches</th><td>4</td></tr>
-					<tr><th>With a score</th><td>2</td></tr>
-					<tr><th>Still to play</th><td>2</td></tr>
-				</table>
-				<p><strong>The players</strong>, everybody once</p>
-				<table id="ai-card-players">
-					<tr><th>Player</th></tr>
-					<tr><td>Ann Botha</td></tr>
-					<tr><td>Ben</td></tr>
-					<tr><td>Cy</td></tr>
-					<tr><td>Di</td></tr>
-					<tr><td>Eve</td></tr>
-				</table>
-				<p><strong>The matches</strong>, every one of them, round by round from the first, with a dash where there is no score yet</p>
-				<table id="ai-sheet-event">
-					<tr><th>Round</th><th>Player</th><th>Frames</th><th>Player</th><th>Frames</th></tr>
-					<tr><td>1</td><td>Di</td><td>4</td><td>Eve</td><td>1</td></tr>
-					<tr><td>2</td><td>Ann Botha</td><td>2</td><td>Di</td><td>4</td></tr>
-					<tr><td>2</td><td>Ben</td><td>–</td><td>Cy</td><td>–</td></tr>
-					<tr><td>3</td><td>Di</td><td>–</td><td>winner of Ben and Cy</td><td>–</td></tr>
-				</table>
-			</div>
-			<div class="lr-clause">
-				<h3>For a single match: one row for every frame</h3>
-				<p>In the order played, with the final score under it as the sheet gives it. This is a race to 3 between Ann Botha and Cy. Between two teams, each player’s name goes in their own column, as they change from frame to frame.</p>
-				<table id="ai-sheet-match">
-					<tr><th>Frame</th><th>Home</th><th>Away</th><th>Won by</th><th>Break and finish</th></tr>
-					<tr><td>1</td><td>Ann Botha</td><td>Cy</td><td>home</td><td></td></tr>
-					<tr><td>2</td><td>Ann Botha</td><td>Cy</td><td>away</td><td>yes</td></tr>
-					<tr><td>3</td><td>Ann Botha</td><td>Cy</td><td>away</td><td></td></tr>
-					<tr><td>4</td><td>Ann Botha</td><td>Cy</td><td>home</td><td></td></tr>
-					<tr><td>5</td><td>Ann Botha</td><td>Cy</td><td>home</td><td>yes</td></tr>
-				</table>
-				<p>Final score on the sheet: Ann Botha 3, Cy 2.</p>
-			</div>
-		</section>
+			<h2>The scoresheet</h2>
+			<div class="lr-clause"><h3>Blank</h3>
+<pre>Tournament: 
+Game: 
+Format: single elimination
+Race to: 
+Date: 
 
-		<section class="lr-section">
-			<h2>2. Comparing it</h2>
-			<div class="lr-clause">
-				<p>Go back to the sheet you were given and compare the whole scorecard with it: every player, every match, who played whom in which round, and both scores.</p>
-				<p>Where they differ, the sheet is right and the scorecard is corrected. Scores stay as they are on the sheet, the ones that look odd too. Then say what was compared, what was corrected, and what looks odd.</p>
-			</div>
-		</section>
+Round 1
+(player) (frames)-(frames) (player)
 
-		<section class="lr-section">
-			<h2>3. The link</h2>
-			<div class="lr-clause"><p>Written from the compared scorecard, a row at a time. The finished link is then compared with the sheet in the same way.</p></div>
-			<div class="lr-clause"><h3>One match between two players</h3><p>The link starts with <code>https://thediveclub.org/ai#match</code></p></div>
-			<div class="lr-clause"><h3>One match between two teams</h3><p>The link starts with <code>https://thediveclub.org/ai#team</code></p></div>
-			<div class="lr-clause"><h3>A whole tournament: a bracket or a list of its matches</h3><p>The link starts with <code>https://thediveclub.org/ai#event</code>. It may have been printed from Challonge or any other software.</p></div>
-		</section>
+Round 2
+(player) (frames)-(frames) (player)
 
-		<section class="lr-section">
-			<h2>A tournament</h2>
-			<div class="lr-clause">
-				<h3>Example: five players, every match played</h3>
-				<pre>https://thediveclub.org/ai#event&amp;name=Friday+Knockout&amp;format=single&amp;race=4&amp;players=1.Ann+Botha,2.Ben,3.Cy,4.Di,5.Eve&amp;M1=4-5:4-1&amp;M2=1-4:2-4&amp;M3=2-3:3-4&amp;M4=4-3:4-0</pre>
+and so on, to the final</pre>
 			</div>
-			<div class="lr-clause">
-				<h3>Example: the same tournament before its last two matches were played</h3>
-				<pre>https://thediveclub.org/ai#event&amp;name=Friday+Knockout&amp;format=single&amp;race=4&amp;players=1.Ann+Botha,2.Ben,3.Cy,4.Di,5.Eve&amp;M1=4-5:4-1&amp;M2=1-4:2-4&amp;M3=2-3&amp;M4=4-W3</pre>
+			<div class="lr-clause"><h3>Filled in</h3>
+				<p>Five players. Ann Botha, Ben and Cy had a bye, so they come in at round 2. Ben and Cy have still to play, so one side of the final is not known yet.</p>
+<pre id="ai-sheet">Tournament: Friday Knockout
+Game: blackball
+Format: single elimination
+Race to: 4
+Date: 2026-01-31
+
+Round 1
+Di 4-1 Eve
+
+Round 2
+Ann Botha 2-4 Di
+Ben - Cy
+
+Round 3
+Di - ?</pre>
 			</div>
-			<div class="lr-clause"><h3>name</h3><p>The tournament’s name as printed.</p></div>
-			<div class="lr-clause"><h3>format</h3><p><code>single</code> for single elimination, <code>double</code> for double elimination, <code>roundrobin</code> for a round robin.</p></div>
-			<div class="lr-clause"><h3>race</h3><p>How many frames win a match. Left out if the sheet does not show it.</p></div>
-			<div class="lr-clause"><h3>date</h3><p>The day it was played, if the sheet says, as <code>date=2026-01-31</code>.</p></div>
-			<div class="lr-clause"><h3>players</h3><p>Everybody in the tournament, each once: a number, a full stop, then the name exactly as printed. The number only stands for that player in the rest of the link, so any will do, as long as no two players share one.</p></div>
-			<div class="lr-clause"><h3>M1, M2, M3 and on</h3><p>One for every row in the table of matches, in the same order: round by round from the first. The number only stands for that match in the rest of the link, so any will do, as long as no two matches share one. A bye is not a match.</p>
+			<div class="lr-clause"><h3>Filling it in</h3>
 				<ul>
-					<li><code>M2=1-4:2-4</code> is match 2: player 1 met player 4, and player 1 won 2 frames and player 4 won 4. The scores are in the same order as the players.</li>
-					<li><code>M3=2-3</code> has no score, because the match has not been played.</li>
-					<li><code>M4=4-W3</code> is player 4 against the winner of match 3, who is not known yet. <code>L3</code> is the loser of match 3, for a losers’ bracket.</li>
-					<li><code>M5=2-3:W-L</code> is a match player 2 won with no score printed, a walkover for example. <code>M5=2-3:L-W</code> is the same won by player 3.</li>
+					<li>Each round has every match the sheet shows in that round, from the top down, with the names and the score as they are printed.</li>
+					<li>A match not played yet has a dash and no score. <code>?</code> stands for a player who is not known yet, or anything that cannot be read.</li>
+					<li>A match won with no score, a walkover for example, is <code>Ann Botha W-L Ben</code>.</li>
+					<li>A match for third place goes under its own heading, Third place.</li>
 				</ul>
 			</div>
+			<div class="lr-clause"><h3>Checking it</h3><p>Read it against the sheet, a round at a time. Whoever wins a match is printed again in the next round.</p></div>
 		</section>
 
 		<section class="lr-section">
-			<h2>A match between two players</h2>
-			<div class="lr-clause">
-				<h3>Example: a race to 3 that Ann Botha won 3–2</h3>
-				<pre>https://thediveclub.org/ai#match&amp;home=Ann+Botha&amp;away=Cy&amp;race=3&amp;date=2026-01-31&amp;frames=HAAHH&amp;bf=2,5</pre>
+			<h2>The link</h2>
+			<div class="lr-clause"><p>The same scoresheet on one line. A space is written <code>+</code>, and a comma goes between two matches. This is the one above:</p>
+				<pre id="ai-link">https://thediveclub.org/ai#event&amp;game=blackball&amp;format=single&amp;race=4&amp;date=2026-01-31&amp;round1=Di+4-1+Eve&amp;round2=Ann+Botha+2-4+Di,Ben+-+Cy&amp;round3=Di+-+?&amp;name=Friday+Knockout</pre>
+				<p>The game is <code>blackball</code>, <code>8ball</code>, <code>9ball</code> or <code>10ball</code>. The game, the race or the date is left out when the sheet does not say. Third place is <code>third=Ben+4-2+Cy</code>.</p>
 			</div>
-			<div class="lr-clause"><h3>home and away</h3><p>The two players. The one written first on the sheet is home.</p></div>
-			<div class="lr-clause"><h3>frames</h3><p>One letter for each frame, in the order played: <code>H</code> if home won it, <code>A</code> if away won it, <code>?</code> if it cannot be read.</p></div>
-			<div class="lr-clause"><h3>score</h3><p>Used in place of <code>frames</code> when the sheet gives only the final score: <code>score=3-2</code> is home 3, away 2.</p></div>
-			<div class="lr-clause"><h3>bf</h3><p>The numbers of the frames won by a break and finish, if the sheet marks them. <code>bf=2,5</code> is frame 2 and frame 5. Left out when there are none.</p></div>
 		</section>
 
 		<section class="lr-section">
-			<h2>A match between two teams</h2>
-			<div class="lr-clause">
-				<h3>Example: two players a side, four frames, which Reds won 3–1</h3>
-				<pre>https://thediveclub.org/ai#team&amp;home=Reds&amp;away=Blues&amp;hp=Ann,Bo&amp;ap=Cy,Di&amp;date=2026-01-31&amp;frames=1-1H,2-2A,1-2H,2-1H</pre>
-			</div>
-			<div class="lr-clause"><h3>home and away</h3><p>The two teams’ names.</p></div>
-			<div class="lr-clause"><h3>hp and ap</h3><p>The home team’s players and the away team’s players, in the order on the sheet.</p></div>
-			<div class="lr-clause"><h3>frames</h3><p>One for each frame, in the order played. <code>2-1H</code> is home’s second player against away’s first player, won by home. <code>A</code> is won by away, <code>?</code> cannot be read.</p></div>
-		</section>
-
-		<section class="lr-section">
-			<h2>Writing it</h2>
-			<div class="lr-clause"><h3>Names</h3><p>As printed. A space is written <code>+</code>, a comma inside a name <code>%2C</code> and an &amp; inside a name <code>%26</code>.</p></div>
-			<div class="lr-clause"><h3>Only what is on the sheet</h3><p>Every match and every frame is in the link, the ones still to be played too, and nothing is made up. A score that looks odd, 1–0 in a race to 4 for example, is written exactly as printed.</p></div>
-			<div class="lr-clause"><h3>What cannot be read</h3><p>A <code>?</code> goes in its place.</p></div>
-			<div class="lr-clause"><h3>A picture from thediveclub.org as well</h3><p>If the person also gave a picture of the event from this site, with a code such as T-BC26, add <code>&amp;code=T-BC26</code> and spell each player’s name as that picture does. Where the picture and the sheet differ about who is playing or who plays whom, ask the person which is right.</p></div>
-		</section>
-
-		<section class="lr-section">
-			<h2>What the person needs back</h2>
-			<div class="lr-clause">
-				<ul>
-					<li>The whole scorecard, so they can compare it with their sheet.</li>
-					<li>The whole link, where it can be copied.</li>
-					<li>One line saying what it holds: the result, or how many players, matches and scores.</li>
-					<li>A short question about anything unclear: a name, an odd score, a match with no score. After the answer, the whole link again with the change made.</li>
-				</ul>
-			</div>
+			<h2>For the person</h2>
+			<div class="lr-clause"><p>Give them the filled-in scoresheet, the whole link, and a short question about anything that could not be read. After an answer, give the whole link again.</p></div>
 		</section>
 	</article>
 </div>

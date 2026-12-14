@@ -143,66 +143,77 @@ const drawn = async (d, t) => {
 };
 test('a tournament from a link an AI wrote', async () => {
 	const d = await open();
-	const make = async (hash, over = {}) => { const e = AI.read(hash); return d.data('tdc_demo_import', { p_event: e, p_rules: rules(Object.assign(e.race ? { win_condition_target: e.race } : {}, over)) }); };
+	const make = async (hash) => { const e = AI.read(hash); return d.data('tdc_demo_import', { p_event: e, p_rules: rules(e.race ? { win_condition_target: e.race } : {}) }); };
+	const moved = async (t) => (((await d.data('tdc_cascade_draw', { p_tournament_id: t, p_apply: false })) || {}).changes || []).map((c) => c.round + '.' + c.position + ' ' + c.was + ' → ' + c.now);
 
-	// The two on /ai itself, as an AI is shown them
-	const page = readFileSync(join(ROOT, 'src', 'ai', 'index.html'), 'utf8');
-	const [played, part] = [...page.matchAll(/<pre>https:\/\/thediveclub\.org\/ai(#event.*?)<\/pre>/g)].map((m) => m[1]);
-	let t = await make(played);
-	assert.deepEqual(await drawn(d, t), { 1: ['Ann Botha bye', 'Di 4-1 Eve', 'Ben bye', 'Cy bye'], 2: ['Ann Botha 2-4 Di', 'Ben 3-4 Cy'], 3: ['Di 4-0 Cy'] }, 'every match played');
-	assert.equal((await d.data('tdc_tournament_status', { p_tournament_id: t }))[0].status, 'complete', 'and it says so');
-	t = await make(part);
-	assert.deepEqual((await drawn(d, t))[3], ['Di v …'], 'the final waits for the match not played');
+	// The one on /ai, as an AI is shown it, and the scoresheet over it says the same
+	const page = readFileSync(join(ROOT, 'src', 'ai', 'index.html'), 'utf8'), pre = (id) => new RegExp('<pre id="' + id + '">([^<]*)</pre>').exec(page)[1].replace(/&amp;/g, '&');
+	const sheet = pre('ai-sheet').split('\n\n').slice(1).map((r) => r.split('\n').slice(1).join(','));
+	assert.deepEqual([...new URLSearchParams(pre('ai-link').split('#')[1])].filter(([k]) => /^round/.test(k)).map(([, v]) => v), sheet, 'the link is the scoresheet on one line');
+	let t = await make(pre('ai-link').split('/ai')[1]);
+	assert.deepEqual(await drawn(d, t), { 1: ['Ann Botha bye', 'Di 4-1 Eve', 'Ben bye', 'Cy bye'], 2: ['Ann Botha 2-4 Di', 'Ben v Cy'], 3: ['Di v …'] }, 'the final waits for the match not played');
 	assert.equal((await d.data('tdc_tournament_status', { p_tournament_id: t }))[0].status, 'in_progress', 'and it is running');
 	assert.equal((await d.data('tdc_competition_view', { p_competition_id: t })).competition.name, 'Friday Knockout');
+	t = await make('#event&format=single&round1=Di 4-1 Eve&round2=Ann 2-4 Di,Ben 3-4 Cy&round3=Di 4-0 Cy');
+	assert.equal((await d.data('tdc_tournament_status', { p_tournament_id: t }))[0].status, 'complete', 'every match played, it is finished');
 
-	// Not seeded, so drawn as the sheet has it: a play-off for third, two people of one
-	// name, a walkover, a score nobody could read, and somebody who came in at the final
-	t = await make('#event&name=Cup&format=single&race=3&date=2026-01-31&players=1.Ann,2.Ben,3.Ann,4.D.+%22Dee%22+O%27Dea%2C+Jr,5.Eve,6.Flo,7.Gus,8.Hal&M1=1-2:3-1&M2=3-4:W-L&M3=5-6:?-3&M4=7-8:0-3&M5=1-3:2-3&M6=6-8:3-0&M7=1-8:1-0&M8=3-6');
-	assert.deepEqual(await drawn(d, t), { 1: ['Ann 3-1 Ben', 'Ann v D. "Dee" O\'Dea, Jr (walkover)', 'Eve v Flo (decision)', 'Gus 0-3 Hal'], 2: ['Ann 2-3 Ann', 'Flo 3-0 Hal'], 3: ['Ann v Flo'], third_place: ['Ann 1-0 Hal'] }, 'as the sheet has it');
-	t = await make('#event&format=single&players=1.Ann,2.Ben,3.Cy,4.Di,5.Eve&M1=1-2:3-1&M2=1-3:3-1&M3=1-4:3-1&M4=5-1');
+	// A play-off for third, a walkover, a score nobody could read, an apostrophe, a hyphen
+	t = await make('#event&format=single&race=3&date=2026-01-31&round1=Ann 3-1 Ben,Laura-Lee W-L D. "Dee" O\'Dea Jr,Eve ?-3 Flo,Gus 0–3 Hal&round2=Ann 2-3 Laura-Lee,Flo 3-0 Hal&round3=Laura-Lee v Flo&third=Ann 1-0 Hal&name=Cup');
+	assert.deepEqual(await drawn(d, t), { 1: ['Ann 3-1 Ben', 'Laura-Lee v D. "Dee" O\'Dea Jr (walkover)', 'Eve v Flo (decision)', 'Gus 0-3 Hal'], 2: ['Ann 2-3 Laura-Lee', 'Flo 3-0 Hal'], 3: ['Laura-Lee v Flo'], third_place: ['Ann 1-0 Hal'] }, 'as the sheet has it');
+	t = await make('#event&format=single&round1=Ann 3-1 Ben&round2=Ann 3-1 Cy&round3=Ann 3-1 Di&round4=Eve - Ann');
 	assert.deepEqual(await drawn(d, t).then((r) => [r[1].filter((x) => x === 'Eve bye').length, r[4]]), [1, ['Eve v Ann']], 'a player straight into the final');
 	assert.equal((await d.data('tdc_tournament_draw', { p_tournament_id: t })).length, 10, 'a bye for each round before it');
+	t = await make('#event&format=single&round1=Ann 3-1 Ben,Cy 3-0 Di,Eve - Flo,Gus - Hal');
+	assert.deepEqual(await drawn(d, t).then((r) => [r[2], r[3]]), [['Ann v Cy', '… v …'], ['… v …']], 'the rounds not printed yet');
 
-	// 41 players, as a Challonge bracket numbers its matches and as an AI may: one draw
-	const names = Array.from({ length: 41 }, (_, i) => (i + 1) + '.P' + (i + 1)).join(',');
-	const same = [['32-33:4-0', 1, 1], ['25-40:4-1', 2, 2], ['24-41:4-1', 3, 3], ['29-36:4-0', 4, 4], ['28-37:4-2', 5, 5], ['31-34:4-2', 6, 6], ['26-39:1-4', 7, 7], ['30-35:4-2', 8, 8], ['27-38:3-4', 9, 9], ['1-32:2-4', 17, 10], ['16-17:4-0', 10, 11], ['8-25:4-2', 18, 12],
-		['9-24:4-1', 19, 13], ['4-29:0-1', 20, 14], ['13-20:3-4', 11, 15], ['5-28:3-4', 21, 16], ['12-21:4-1', 12, 17], ['2-31:3-4', 22, 18], ['15-18:4-1', 13, 19], ['7-39:3-4', 23, 20], ['10-23:4-3', 14, 21], ['3-30:4-1', 24, 22], ['14-19:0-1', 15, 23], ['6-38:4-3', 25, 24], ['11-22:4-3', 16, 25],
-		...['32-16:2-4', '8-9:0-4', '29-20:4-2', '28-12:4-3', '31-15:0-4', '39-10:1-4', '3-19:4-3', '6-11:4-1', '16-9:4-2', '29-28', '15-10:0-4', '3-6', '16-W35', '10-W37', 'W38-W39'].map((m, i) => [m, 26 + i, 26 + i])];
-	const draws = [];
-	const label = (by, m) => String(by(m)), numbered = (m, by) => m[0].replace(/W(\d+)/g, (x, n) => 'W' + label(by, same.find((s) => s[1] === Number(n))));
-	const big = (list, by) => '#event&name=Big&format=single&race=4&players=' + names + list.map((m) => '&M' + label(by, m) + '=' + numbered(m, by)).join('');
-	const late = [...same.slice(0, 34), same[35], same[37], same[38], same[34], same[36], same[39]];
-	for (const [list, by] of [[same, (m) => m[1]], [same, (m) => m[2]], [same, (m) => 900 - 7 * m[1]], [late, (m) => m[1]]]) draws.push(await drawn(d, await make(big(list, by))));
-	assert.deepEqual(draws[1], draws[0], 'the same draw, however its matches are numbered');
-	assert.deepEqual(draws[2], draws[0], 'nor if the numbers run backwards');
-	assert.deepEqual(draws[3], draws[0], 'nor if a match waits for one written after it');
-	assert.deepEqual([Object.values(draws[0]).map((r) => r.length), draws[0][4], draws[0][5], draws[0][6]],
+	// 41 players, as a Challonge bracket prints them: nine matches, then 23 who had a bye
+	const n = (m) => m.split(' ').map((w) => (/^\d+$/.test(w) ? 'P' + w : w)).join(' ');
+	const big = [['32 4-0 33', '25 4-1 40', '24 4-1 41', '29 4-0 36', '28 4-2 37', '31 4-2 34', '26 1-4 39', '30 4-2 35', '27 3-4 38'],
+		['1 2-4 32', '16 4-0 17', '8 4-2 25', '9 4-1 24', '4 0-1 29', '13 3-4 20', '5 3-4 28', '12 4-1 21', '2 3-4 31', '15 4-1 18', '7 3-4 39', '10 4-3 23', '3 4-1 30', '14 0-1 19', '6 4-3 38', '11 4-3 22'],
+		['32 2-4 16', '8 0-4 9', '29 4-2 20', '28 4-3 12', '31 0-4 15', '39 1-4 10', '3 4-3 19', '6 4-1 11'],
+		['16 4-2 9', '29 - 28', '15 0-4 10', '3 - 6'], ['16 - ?', '10 - ?'], ['? - ?']].map((r) => r.map(n));
+	const link = (rounds) => '#event&format=single&race=4&' + rounds.map((r, i) => 'round' + (i + 1) + '=' + r.join(',').replace(/ /g, '+')).join('&') + '&name=Big';
+	t = await make(link(big));
+	const draw = await drawn(d, t);
+	assert.deepEqual([Object.values(draw).map((r) => r.length), draw[4], draw[5], draw[6]],
 		[[32, 16, 8, 4, 2, 1], ['P16 4-2 P9', 'P29 v P28', 'P15 0-4 P10', 'P3 v P6'], ['P16 v …', 'P10 v …'], ['… v …']], 'its rounds');
-	assert.equal(draws[0][2][4], 'P4 0-1 P29', 'an odd score as it was printed');
+	assert.deepEqual(draw[2], big[1], 'the second round as it is printed, an odd score too');
+	assert.deepEqual(await moved(t), [], 'nothing differs from its results');
+
+	// What does not agree with itself opens all the same, and the draw says where: the last
+	// match of round 2 copied twice, then a score the wrong way round
+	const twice = big.map((r) => [...r]); twice[1][15] = twice[1][14];
+	t = await make(link(twice));
+	assert.equal((await drawn(d, t))[3][7], 'P6 4-1 P11', 'the next round as it is printed');
+	assert.equal((await moved(t))[0], '3.8 P11 → P6');
+	const turned = big.map((r) => [...r]); turned[2][0] = 'P32 4-2 P16';
+	t = await make(link(turned));
+	assert.equal((await drawn(d, t))[4][0], 'P16 4-2 P9');
+	assert.ok((await moved(t)).includes('4.1 P16 → P32'));
 	await d.close();
 });
 
-test('a link that does not add up says what is wrong', () => {
-	const of = (rest) => '#event&format=single&players=1.Ann,2.Ben,3.Cy,4.Di' + rest;
+test('a link that can’t be read says what is wrong', () => {
+	const of = (rest) => '#event&format=single' + rest;
 	for (const [hash, words] of [
-		[of('&M1=1-2:3-1&M2=3-4:3-0&M3=2-3'), 'Ben is in Ben v Cy after losing Ann v Ben.'],
-		[of('&M1=1-2:3-1&M2=3-4:3-0'), /^Only the final has no match after it, but these have none: Ann v Ben and Cy v Di\./],
-		[of('&M1=1-2:3-1&M2=1-3'), 'Di is in the list of players but in no match.'],
-		[of('&M1=1-2:3-3'), 'Ann v Ben is 3–3, so nobody won it.'],
-		[of('&M1=1-9:3-1'), 'Match 1 has player 9, who is not in the list of players.'],
-		[of('&M1=1-2&M2=3-W1&M3=4-W1'), 'Whoever won Ann v Ben is in two matches after it: Cy v the winner of Ann v Ben, and Di v the winner of Ann v Ben.'],
-		[of('&M1=1-2:3-1&M1=3-4'), 'Match 1 is in the link twice.'],
-		[of('&M1=1-W2&M2=2-W1'), 'Matches 1 and 2 wait for each other.'],
-		[of('&M1=1-2:3'), 'Match 1’s score can’t be read: “3”.'],
-		[of('&M1=1-?'), 'Match 1 can’t be read: “1-?”.'],
-		['#event&format=double&players=1.Ann,2.Ben', 'A double elimination can’t be opened from a link yet.'],
+		[of(''), 'The link has no rounds in it.'],
+		[of('&round1=Ann 3-1 Ben&round1=Cy - Di'), '“round1” is in the link twice.'],
+		[of('&round1=Ann and Ben'), 'A match in round 1 can’t be read: “Ann and Ben”.'],
+		[of('&round1=Ann - ann'), 'Ann is on both sides of one match.'],
+		[of('&round1=Ann 3-1 Ben,Cy - Di,Eve - Flo&round2=Ann - ?'), 'Round 1 has more matches than round 2 has places for their winners.'],
+		[of('&game=snooker&round1=Ann - Ben'), 'The game is “snooker”, which is not one of them.'],
+		[of('&race=four&round1=Ann - Ben'), 'The race is “four”, which is not a number.'],
+		['#event&format=double&round1=Ann - Ben', 'A double elimination can’t be opened from a link yet.'],
 		['#match&home=Ann&away=Cy', /^A link to a single match can’t be opened yet/],
 		['#hello', /^The link does not start with/]
 	]) assert.throws(() => AI.read(hash), (e) => e.link && (words.test ? words.test(e.message) : words === e.message) || assert.fail(hash + ' says: ' + e.message));
-	// As an app may pass it on: escaped whole, or with what followed it in the message
-	const good = of('&M1=1-2:3-1&M2=3-4:3-0&M3=1-3');
+	// As an app may pass it on: escaped whole, its spaces as %20, with what followed it in
+	// the message, or a "?" at its end taken for the sentence's
+	const good = of('&round1=Ann+3-1+Ben,Cy+3-0+Di&round2=Ann+-+?');
 	assert.deepEqual(AI.read('#' + encodeURIComponent(good.slice(1))), AI.read(good));
+	assert.deepEqual(AI.read(good.replace(/\+/g, '%20').replace(/,/g, '%2C')), AI.read(good));
 	assert.deepEqual(AI.read(good + ')**'), AI.read(good));
+	assert.deepEqual(AI.read(good.slice(0, -1)), AI.read(good));
 	assert.equal(AI.read(good).race, 3, 'no race given: the most anybody won');
+	assert.deepEqual([AI.read(good).game, AI.read(good + '&game=8-Ball').game, AI.read(good + '&game=Blackball').game], [null, '8ball', 'blackball']);
 });

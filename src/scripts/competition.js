@@ -6188,7 +6188,7 @@
 		for (const d of rep.detached || []) lines.push(at(d.round, d.position) + ' has already started' + (d.frames ? ' (' + d.frames + ' frame' + (d.frames === 1 ? '' : 's') + ')' : '') +
 			(d.published ? ', its result published' : '') + ': it keeps its frames and stops belonging to the draw.');
 		for (const a of rep.awards_cleared || []) lines.push('The ' + (a.reason || 'walkover') + ' in ' + at(a.round, a.position) + ' is undone.');
-		return lines.join('\n');
+		return [...new Set(lines)].join('\n');   // one the database tried more than once, said once
 	}
 	// After a result changes (write's { result: true }), or asked for on the
 	// pill: rehearsed, then kept at once where no match has started on a place
@@ -8994,6 +8994,7 @@
 		showTaps();
 		enterAsWanted();
 		listen();
+		checkDrift();
 		fillRatings();
 		if (TDCDemo.on && typeof TDCGuide !== 'undefined') TDCGuide.demo(LEAGUE ? 'league' : 'tournament', CID);   // a demo made to show a part of it: its guide (the TV page has none)
 	})(), AREA);

@@ -1324,6 +1324,13 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 ## 2026-12-14 — AI import: our format, and no number relied on
 
 *Decided by UV:* "You can never rely on a numbering system… Its the AI's job to translate into our format. Regardless of numbering." The AI fills in a full scorecard in our format and compares it with the sheet. A discrepancy the site finds is to be shown on the scorecard, not said in a message (not built yet).
-*Claude's, so as to do it:* the numbers in a link are labels only; its matches are written round by round, and a draw never depends on what a match or a player is numbered.
+*Claude's, so as to do it, replaced by the entry below:* three tables to fill in, and numbers in the link as labels only.
 *Rejected by UV:* rules on `/ai` written for one sheet's numbers or one AI's slip.
 *So:* `docs/design/ai-import.md` §6.
+
+## 2026-12-14 — AI import: a scoresheet made for people, opened in the demo
+
+*Decided by UV:* "undo what you did before and follow the project", said of Claude's list of numbered matches. "No AI can get filling in a scoresheet wrong because its made for humans. They have a demo space for a reason." (13 Dec: "For AI's, we will provide partial or empty scorecards as a base".)
+*Why:* the list had no rounds joined to each other, so a match copied twice looked like any other row.
+*Claude's, so as to do it:* the link is the scoresheet itself, round by round, as printed; a winner's name in the next round joins the two. The game is on it, as a sheet often says it. `/ai` has a sheet only for what can be opened, a knockout. Links in the old form no longer open.
+*So:* `docs/design/ai-import.md` §1.2 and §6; `docs/systems/foundations.md`, "A link an AI wrote".
