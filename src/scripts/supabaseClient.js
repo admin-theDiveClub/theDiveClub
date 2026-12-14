@@ -75,6 +75,14 @@ const TDCNet = (() => {
 
 	return {
 		fetch: counted,
+		// Work that is not the network's but is waited for as if it were: a demo's
+		// own database in this browser (demo.js)
+		async during(work) {
+			inflight++;
+			clearTimeout(calm);
+			try { return await work; }
+			finally { inflight--; settle(); }
+		},
 		// A page asking (rpc, from) counts at once: the fetch itself starts a
 		// moment later, once the client has its sign-in token, and quiet must
 		// not be declared in that gap.

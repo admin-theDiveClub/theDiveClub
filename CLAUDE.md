@@ -119,6 +119,7 @@ Breaking any of these is how the project goes wrong.
 - Helper functions for access rules live in the `private` schema, so they can't be called through the API.
 - **Every schema change is a Supabase CLI migration** in `supabase/migrations/`. Never make schema changes in the dashboard.
   - `npx supabase migration new <name>` → write the SQL → `npx supabase db push --dry-run` → `npx supabase db push` → commit the file.
+  - **Then `npm run demo`**, after the reset, and commit `src/resources/demo/site.txt` with the migration: the demos run on it, in the phone. `npm run check` fails until it is done.
   - **Never edit a migration that's already been applied.** Corrections go in a new migration.
   - **Never run `npx supabase config push`.** `supabase/config.toml` holds local test values and would overwrite the live auth settings.
 - Every table has RLS on and explicit grants. New tables are not auto-exposed to the API, and default privileges no longer give `anon` or `authenticated` TRUNCATE, REFERENCES, TRIGGER or MAINTAIN.

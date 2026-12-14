@@ -48,11 +48,11 @@ The AI import (`ai-import.md`) follows, and opens the same way a demo does (§5)
 
 UV: "all the functionality but without the network functionality"; "click on anything safely to see what it will do"; "In any event, we also add a toggle below the 'see it as a player' toggle, where user can switch into demo mode and no further change is saved. Reload to disable demo mode."
 
-- **To be replaced** (UV, 14 Dec): demos run in the phone, `demo-in-the-phone.md`. Until then, as below.
+- **Demos run in the phone** (UV, 14 Dec; `demo-in-the-phone.md`): those from a New pop-up do now. The switch on a real event is still as below.
 - **How it saves nothing** (*Claude's*, tried 13 Dec): the browser keeps the list of changes made in the demo. Each read sends that list with it; the database runs them through its own functions, answers, and undoes all of it in one go. The draw, the standings and every refusal are the real ones, with no second copy of the logic. It needs a connection.
 - Ids have to come out the same at every run, so every id the database makes is asked from one helper.
 - Pictures, payments and messages to other people are off in a demo: none of them can be undone.
 - *Claude's:* the switch is for whoever runs the event. The demo holds on the event and the scorecards opened from it; on any other page things are real, Back goes on with it, and a link from such a page ends it.
 - **The states:** Blank, Player Management, Running the Event, Completed Event, chosen on a settings tree under Demo. Each opens filled to that point with a guide to that part, then leaves the person to it.
-- *Claude's:* anybody signed in may make one, a venue or not. Whoever is not chosen is made up (`tdc_demo_people`), with an account, as a league's players must have. A tournament is eight in a knockout, a league six playing singles, each with some results in, one match part played and some to start. The guide shows once, and again from the pill's Guide.
+- Anybody may make one, signed in or not (UV, 14 Dec). Whoever is not chosen is made up (`tdc_demo_people`), with an account, as a league's players must have. A tournament is eight in a knockout, a league six playing singles, each with some results in, one match part played and some to start. The guide shows once, and again from the pill's Guide.
 - **For the AI import:** a filled scorecard is made by the same functions in the same way (`tdc_demo_make`), so what an AI's link holds can be shown on the real page before any of it is kept. It opens a match or an event at a state; what the import adds is where the values come from.

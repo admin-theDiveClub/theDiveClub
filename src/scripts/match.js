@@ -5123,7 +5123,7 @@
 	// card_version is checked for before anything is replayed.
 	// ─────────────────────────────────────────────────────────────────
 
-	const isOffline = () => !navigator.onLine;
+	const isOffline = () => !navigator.onLine && !TDCDemo.local;   // a demo in this browser needs no connection
 	const queueKey = () => 'tdc.match.' + liveMatchId + (TDCDemo.on ? '.demo' : '') + '.queue';   // a demo's never reach the real card (demo.js)
 
 	function readQueue() {

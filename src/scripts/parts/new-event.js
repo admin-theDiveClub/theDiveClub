@@ -23,10 +23,11 @@
 //
 // Each has Demo just before Create (UV, 12 Dec), a settings tree (UV, 13 Dec): Demo
 // over the four states it can open at, Blank, Player Management, Running the Event
-// and Completed Event. Create then makes it in demo mode (demo.js), so nothing is
-// kept: the database fills it to that point (tdc_demo_make), whoever was not chosen
+// and Completed Event. Create then makes it in demo mode, in this browser alone
+// (demo.js; UV, 14 Dec): filled to that point (tdc_demo_make), whoever was not chosen
 // made up, and its own page opens on it with a guide to that part (parts/guide.js).
-// Anybody signed in may, a venue or not.
+// Anybody may, signed in or not (UV, 14 Dec): signed out, the pop-up opens with Demo
+// on, and Create with it off asks for the sign-in.
 //
 // Needs: tdc.js, demo.js, match-settings.js, parts/common.js, parts/card.js,
 // parts/rule-tree.js for the new match and event pop-ups; parts.css,
@@ -39,10 +40,13 @@ const TDCNewEvent = (() => {
 	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 
 	// A demo of it, made and opened. what: singles, doubles, scotch_doubles, team,
-	// tournament or league; args: the rest tdc_demo_make takes
-	async function openDemo(what, state, args) {
+	// tournament or league; args: the rest tdc_demo_make takes; people: who was chosen
+	let guest = false;   // nobody is signed in, as the pop-up opened
+	async function openDemo(what, state, args, people = []) {
 		const event = what === 'tournament' || what === 'league';
-		TDCDemo.ready();
+		const session = guest ? null : await TDC.getSession(AREA), mine = guest ? TDCDemo.GUEST : session && await TDC.getMyPlayer(AREA, session.user.id, line());
+		if (!mine) { if (!session) guest = true; return session ? false : openDemo(what, state, args, people); }   // signed out meanwhile: as a guest; getMyPlayer has said why
+		TDCDemo.ready(guest ? mine : Object.assign({ user_id: session.user.id }, mine), people.filter((p) => p.id !== mine.id));
 		let id;
 		try {
 			id = await TDCCard.call('tdc_demo_make', Object.assign({ p_what: what, p_state: state }, args));
@@ -85,7 +89,8 @@ const TDCNewEvent = (() => {
 		const el = node('div', 'ne-demo'), said = node('p', 'ne-said');
 		const tree = TDCRuleTree.tree('', TDCRuleTree.button('demo', 'Demo'), Object.entries(STATES).map(([key, [words]]) => TDCRuleTree.button(key, words)));
 		tree.querySelector('.mg-breaks-head').remove();
-		let state = null;
+		let state = guest ? 'blank' : null;
+		if (state) TDCDemo.warm();
 		const paint = () => {
 			TDCRuleTree.paint(tree, (k) => (k === 'demo' ? !!state : k === state), (k) => k === 'demo' || !!state);
 			said.textContent = 'Try it out: nothing is saved.' + (state ? ' ' + STATES[state][1] : '');
@@ -95,6 +100,7 @@ const TDCNewEvent = (() => {
 			if (!b || b.disabled) return;
 			const k = b.dataset.key;
 			state = k === 'demo' ? (state ? null : 'blank') : k;
+			if (state) TDCDemo.warm();
 			TDC.cardResize(TDCCard.dlg, () => { paint(); onChange(); });
 		});
 		el.append(tree, said);
@@ -104,13 +110,14 @@ const TDCNewEvent = (() => {
 	// A search for somebody with an account, as New Match's; you too, once you are out
 	const search = (label, taken, onPick) => TDCParts.addBox({
 		id: 'ne-search', label, placeholder: 'Search by name',
-		none: 'Nobody by that name. They need an account to be played against here.',
-		find: async (term) => (await TDCCard.call('tdc_search_referees', { p_query: term, p_limit: 20 })).filter((p) => !taken().has(p.id))
+		none: guest ? 'Sign in to find people on the site. Whoever you don’t add is made up.' : 'Nobody by that name. They need an account to be played against here.',
+		find: async (term) => (guest ? [] : await TDCCard.call('tdc_search_referees', { p_query: term, p_limit: 20 })).filter((p) => !taken().has(p.id))
 			.map((p) => ({ pic: TDCParts.face(p.avatar_path, p.display_name), name: p.display_name, sub: under(p), value: p })),
 		onPick, onError: (e) => TDC.showSupabaseError(AREA, e, line())
 	});
 	const under = (p) => (p.full_name && p.full_name !== p.display_name ? TDC.fullName(p.full_name, p.surname) : null);
 	const me = async () => {
+		if (guest) return TDCDemo.GUEST;
 		const session = await TDC.requireSession(AREA);
 		return session ? TDC.getMyPlayer(AREA, session.user.id, line()) : null;
 	};
@@ -264,7 +271,8 @@ const TDCNewEvent = (() => {
 			if (!(await both.fill())) return false;
 			const rules = Object.assign({}, TDCMatchDef.DEFAULT_RULES);
 			if (demo.state) return openDemo(who.type, demo.state, { p_rules: rules, p_home: ids(both.seats.home), p_away: ids(both.seats.away),
-				p_home_name: (who.type === 'team' && both.typed('home')) || null, p_away_name: (who.type === 'team' && both.typed('away')) || null });
+				p_home_name: (who.type === 'team' && both.typed('home')) || null, p_away_name: (who.type === 'team' && both.typed('away')) || null }, both.all());
+			if (guest) { TDC.requireSession(AREA); return false; }
 			const given = who.read();
 			if (!given) return false;
 			const id = await TDCCard.call('tdc_start_match', Object.assign(given, { p_rules: rules }));
@@ -283,12 +291,13 @@ const TDCNewEvent = (() => {
 		name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); TDCCard.els.save.click(); } });
 		page.append(TDCParts.field('Event name', name, 'You can change the name later.'), demo.el);
 		// Three unfinished at once (UV, 14 Dec): said as it opens, not after a name is typed
-		const full = TDC.eventLimit(AREA, line());
+		const full = guest ? Promise.resolve('') : TDC.eventLimit(AREA, line());
 		const said = (words) => TDC.status(line(), words + ' Anybody can try a demo.', '');
 		page.tdcShown = () => full.then((words) => { if (words && page.isConnected && !line().textContent) said(words); });
 		page.tdcSave = async () => {
 			const typed = name.value.trim();
 			if (demo.state) return openDemo(what, demo.state, { p_rules: rules, p_name: typed || null });
+			if (guest) { TDC.requireSession(AREA); return false; }
 			if (typed.length < 2) { TDC.status(line(), 'Give the ' + what + ' a name first.', ''); name.focus(); return false; }
 			const words = await full;
 			if (words) { said(words); return false; }
@@ -305,9 +314,8 @@ const TDCNewEvent = (() => {
 			p_entry_mode: 'td_only', p_paid_confirms: true, p_progression: 'automatic', p_create_matches: 'manual', p_third_place: false, p_is_listed: false }))],
 		leagues: ['New League', () => named('league', Object.assign(eventRules(), { team_size: 1 }), (name, rules) => TDCCard.call('tdc_create_league_with_season', { p_name: name, p_rules: rules, p_season_name: null }))]
 	};
-	// Signed out, the sign-in card first
 	async function open(kind) {
-		if (!(await TDC.requireSession(AREA))) return;
+		guest = !(await TDC.getSession(AREA));
 		const [title, make] = KINDS[kind];
 		const page = make(), create = page.tdcSave;
 		page.tdcSaveWords = 'Create';

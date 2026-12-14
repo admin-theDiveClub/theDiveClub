@@ -9,7 +9,8 @@
 //                it to doubles with yourself in, and delete it.
 //   venue-owner  A tournament and a league, each made by its name alone, its page opened.
 // Demo, from each pop-up: home-demo.
-//   signed out   is asked to sign in, not given a pop-up.
+//   signed out   is given the pop-up with Demo on (UV, 14 Dec), and asked to sign in
+//                by Create once Demo is off.
 import { give } from './match-singles.mjs';
 
 export const H = `
@@ -40,7 +41,8 @@ export default {
 	ready: '!!document.querySelector("#home-sports .sport-icon")',
 	steps: (seed, visitor, width) => {
 		if (visitor === 'signed-out') return [
-			step('asked to sign in', `await table(); $('[data-card=singles]').click(); await until(() => $('dialog.si[open]')); return $('dialog.si[open]') && !$('dialog.mg-card[open]') ? null : 'no sign-in card';`, { shot: true })
+			step('New 1 : 1 Match, Demo on', `const off = await pop('singles', 'New 1 : 1 Match'); if (off) return off; return $(C + '.ne-demo button[data-key=blank]').disabled ? 'Demo is off' : sides().includes('You') ? null : 'you are not in it: ' + sides();`, { shot: true }),
+			step('with Demo off, Create asks to sign in', `$(C + '.ne-demo button[data-key=demo]').click(); await sleep(400); save().click(); return (await until(() => $('dialog.si[open]'))) ? null : 'no sign-in card: ' + said();`, { shot: true })
 		];
 		if (visitor === 'venue-owner') return [
 			...[['tournaments', 'New Tournament', 'tournament'], ['leagues', 'New League', 'league']].flatMap(([key, title, what]) => [

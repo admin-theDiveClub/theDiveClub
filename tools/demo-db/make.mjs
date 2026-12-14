@@ -39,8 +39,8 @@ writeFileSync(OUT, [
 	"set check_function_bodies = off; set search_path = '';",
 	tidy(tables),
 	tidy(rows),
-	// Outside the two schemas above, and the migrations': a new account's player
-	'create trigger on_auth_user_created_create_player after insert on auth.users for each row execute function public.tdc_create_player_for_new_user();',
+	readFileSync(join(HERE, 'demo.sql'), 'utf8'),
+	'grant execute on function public.tdc_demo_ask(jsonb), public.tdc_demo_add(jsonb) to authenticated;',
 	'set check_function_bodies = on; set search_path = public, extensions;',
 	''
 ].join('\n').replace(/\n{3,}/g, '\n\n'));
