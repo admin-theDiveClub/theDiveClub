@@ -29,6 +29,12 @@
 // each opening a pop-up (parts/find.js). No card links straight to a page (UV, 13 Dec).
 (() => {
 	'use strict';
+	// Every load starts at the top (UV, 14 Dec): the browser would put back where it was
+	// scrolled to on a reload or a Back, and a page kept whole (pageshow) is as it was left
+	history.scrollRestoration = 'manual';
+	const toTop = () => scrollTo({ top: 0, left: 0, behavior: 'instant' });
+	toTop();
+	addEventListener('pageshow', (e) => { if (e.persisted) toTop(); });
 	const AREA = 'Home';
 	const TIME = 800;   // ms, as the sandbox's banner
 	const TABLES = ['cue_sports', 'snooker'], TRACK = 'racing';   // stretched, never grown
@@ -377,6 +383,10 @@
 	}
 	async function close() {
 		hideCards();
+		// The page goes with it (UV, 14 Dec): its place in the row brought to the middle of the
+		// screen while nothing else is seen, so it shrinks to what is looked at; and the keyboard's focus
+		full.btn.scrollIntoView({ block: 'center', behavior: 'instant' });
+		full.btn.focus({ preventScroll: true });
 		const { btn, svg, fades } = full, icon = iconOf.get(svg), home = centre(btn.getBoundingClientRect()), from = middle();
 		if (!lessMotion()) {
 			const now = filled(svg);
@@ -445,7 +455,7 @@
 			if (btn) act(() => (full ? close() : open(btn)));
 		});
 		cards.addEventListener('click', (e) => {
-			const b = e.target.closest('.mg-rule[aria-haspopup], .home-feed-add'), key = b && b.dataset.card;
+			const b = e.target.closest('.mg-rule[aria-haspopup]'), key = b && b.dataset.card;
 			if (b) (key.startsWith('find-') ? TDCFind.open(key.slice(5)) : TDCNewEvent.open(key)).catch((err) => TDC.error(AREA, 'the pop-up could not be opened.', err, statusEl));
 		});
 		document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && full && !document.querySelector('dialog[open]')) act(close); });   // with a pop-up up, Escape is the pop-up's

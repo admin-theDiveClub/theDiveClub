@@ -99,7 +99,7 @@ export default {
 			step(key + ': a tap fills the screen', `
 				const btn = document.querySelectorAll('#home-sports .mg-sport')[${i}];
 				btn.scrollIntoView({ block: 'center' }); await sleep(100);
-				window.homeWas = { y: scrollY, at: [...document.querySelectorAll('#home-sports .mg-sport')].map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }).join(' '), wide: document.documentElement.clientWidth };
+				window.homeWas = { y: scrollY, at: [...document.querySelectorAll('#home-sports .mg-sport')].map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height].map(Math.round).join(); }).join(' '), wide: document.documentElement.clientWidth };
 				const was = thin(btn), cross = crossOf(btn); btn.click(); await sleep(1100);
 				if (${i} === 0 && crossOf(btn).some((c, n) => Math.abs(c - cross[n]) > 1.5)) return 'the cross was ' + cross + ' and is ' + crossOf(btn);
 				const off = filled(btn); if (off) return off;
@@ -207,8 +207,11 @@ export default {
 				if (btn.classList.contains('is-full') || btn.getAttribute('aria-expanded') !== 'false') return 'it is still open';
 				if (getComputedStyle($('#home-cards')).visibility !== 'hidden') return 'the cards are still there';
 				if ($('#home-over').children.length || !btn.querySelector('.si-top')) return 'its balls are not back in its button';
-				const at = [...document.querySelectorAll('#home-sports .mg-sport')].map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }).join(' ');
-				if (at !== homeWas.at || scrollY !== homeWas.y) return 'the row was ' + homeWas.at + ' and is ' + at + ', scrolled ' + homeWas.y + ', ' + scrollY;
+				const at = [...document.querySelectorAll('#home-sports .mg-sport')].map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height].map(Math.round).join(); }).join(' ');
+				if (at !== homeWas.at) return 'the row was ' + homeWas.at + ' and is ' + at;
+				const r = btn.getBoundingClientRect(), low = r.top + r.height / 2 - innerHeight / 2, most = document.documentElement.scrollHeight - innerHeight;
+				if (Math.abs(low) > 2 && !(low < 0 && scrollY < 1) && !(low > 0 && scrollY > most - 2)) return 'the page did not go with it: ' + Math.round(low) + 'px off the middle, scrolled ' + scrollY;
+				if (document.activeElement !== btn) return 'the focus is not on it';
 				const size = [...document.querySelectorAll('#home-sports .sport-icon')].map((s) => { const b = s.getBoundingClientRect(); return Math.round(b.width) + 'x' + Math.round(b.height); });
 				if (new Set(size).size !== 1) return 'the icons are not one size: ' + size.join(', ');
 				if (document.querySelector('[inert]') && [...document.querySelectorAll('.site-footer[inert], .site-nav[inert], .mg-sport[inert]')].length) return 'the page is still shut off';
