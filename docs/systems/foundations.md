@@ -49,10 +49,10 @@
   - **Cross-cutting:** Platform (audit log, roles).
 - Commerce and Ranking never share tables. `player_id` on a transaction is nullable (cash sales with no linked member are valid).
 
-## Demo mode (13 and 14 Dec; migration `20261214190000_demo_copy`, test `192_demo_copy`)
+## Demo mode (13 and 14 Dec; migration `20261214190000_demo_copy`; tests `187_demo_mode`, `192_demo_copy`, `tools/demo-db/test.mjs`)
 
 On an event's page and the scorecards opened from it, everything works and nothing is kept (`docs/design/home-cue-sports.md` §5). **It runs in the browser** (UV, 14 Dec; `docs/design/demo-in-the-phone.md`), of something made up from a New pop-up, signed in or not, or of a real event by the switch on its Status card:
-- **Its database** is PGlite, the database's own engine (`scripts/vendor/pglite/`), with the site's tables and functions and nobody's rows: `resources/demo/site.txt`, made from the migrations by `npm run demo` (`tools/demo-db/`). **After a new migration: `npx supabase db reset`, then `npm run demo`**; `npm run check` fails until it is done. What Supabase gives a database is in `tools/demo-db/supabase.sql`, the demo's own functions in `demo.sql`: a migration that uses something new of Supabase's needs it added there.
+- **Its database** is PGlite, the database's own engine (`scripts/vendor/pglite/`), with the site's tables and functions and nobody's rows: `resources/demo/site.txt`, made from the migrations by `npm run demo` (`tools/demo-db/`). **After a new migration: `npx supabase db reset`, then `npm run demo`**; `npm run check` fails until it is done. What Supabase gives a database is in `tools/demo-db/supabase.sql`: a migration that uses something new of Supabase's needs it added there. **The demo's own functions are in `demo.sql` and nowhere else** (`tdc_demo_ask`, `tdc_demo_make` and the rest): the site's database has only `tdc_demo_copy`, `tdc_new_id` and `tdc_in_demo`. `npm run demo` then runs `test.mjs` on the copy it made.
 - **`scripts/demo-db.js`** starts it (about 5 MB the first time, under a second after); **`scripts/demo.js`** sends it every call the page makes, and keeps the acts in the tab: the next page starts its own and runs them again, with the same ids.
 - **Who is in a made-up one:** you, by your own ids, or signed out a player called You (`TDCDemo.GUEST`; the pages are told it is signed in); the made-up people; and anybody real who is chosen. A search asks the site too, with a connection and a sign-in. That, and the list of venues read as the demo is made, are all that leaves the phone.
 - **A real event** (`TDCDemo.start`): `tdc_demo_copy` reads its rows once, for whoever runs it, and the phone keeps them (IndexedDB) and loads them by their own ids on each page (`tdc_demo_load`). Every read of the event then gives the site's own answer. A team league of 60 nights and 1,500 frames is 5 MB before compression, read in half a second and loaded in a quarter.
@@ -65,8 +65,7 @@ On an event's page and the scorecards opened from it, everything works and nothi
 - **End the demo and a reload** go home, or to the real event; so does the address of anything made in a demo (its id starts `de3`). Deleting a made-up match ends its demo; one of a real event goes back to the event, still in the demo.
 - **Another real event or match opened from a demo ends it**, and the pill says so (*Claude's*, 14 Dec).
 - **Ids.** A draw made again has to be the same draw, so ids come from `private.tdc_new_id()`: in a demo counted from the act's number, else `gen_random_uuid()`. **A new table's id defaults to `private.tdc_new_id()`, and a function that makes an id itself calls it**; test 187 fails on a table that does not.
-- **Off** (`private.tdc_demo_off`): whatever is not about an event or a match: credits, payments, the shop, sign-in, devices, messages, the staff's work. A new writing function of that kind is added there.
-- `tdc_demo` in the database is the old way (13 Dec): no page calls it, and step 6 drops it.
+- **Off** (`private.tdc_demo_off`, in `demo.sql`): whatever is not about an event or a match: credits, payments, the shop, sign-in, devices, messages, the staff's work. A new writing function of that kind is added there.
 - A page that reads a table inside another (`select('…, tbl_x(…)')`) needs the link named in `BY` or `OF` in `demo.js`; the page says so if it is missing.
 
 ## Private columns (27 Nov; migration `20261127144020_hide_private_columns`, STATUS 1a B2)

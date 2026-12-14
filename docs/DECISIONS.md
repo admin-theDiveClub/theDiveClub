@@ -1283,7 +1283,7 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Why:* UV met errors where a demo should have pretended, and each tap waited on the database (0.7 to 4.4 s).
 *Claude's, proposed with the plan:* the database's own engine in the browser (PGlite) with the site's own functions, so no rule is written twice; the reason an in-browser demo was rejected on 13 Dec no longer holds.
 *Claude's, in step 5:* a demo of a real event copies its rows as they are, once, and leaves out accounts, payment keys and others' credits; opening another real event from a demo ends it and says so, as what is done there is saved.
-*Replaces:* 13 Dec, demo mode on the database (Claude's choice of how); its function stays until the new one is live.
+*Replaces:* 13 Dec, demo mode on the database (Claude's choice of how); its function left the database the same day (`20261214213000`).
 *So:* `docs/design/demo-in-the-phone.md`.
 
 ## 2026-12-14 — A team match's two teams need not be level

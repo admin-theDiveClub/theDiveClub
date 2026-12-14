@@ -66,8 +66,9 @@ select lives_ok(format($$ select public.tdc_create_league_season(%L, 'First') $$
 select throws_ok(format($$ select public.tdc_set_league_season_status(%L, 'running') $$, :'s'), 'P0001', :reopen, 'a finished season is not opened again');
 
 -- ─── A demo ───
-select is(public.tdc_demo('[]', jsonb_build_array(jsonb_build_object('n', 1, 'fn', 'tdc_create_tournament', 'args', jsonb_build_object('p_name', 'El Demo', 'p_rules', tests.rules())))) #> '{answers,0,error}',
-	null, 'a demo is never refused');
+select set_config('tdc.demo', '1:0', true) as demo \gset
+select lives_ok($$ select public.tdc_create_tournament('El Demo', tests.rules()) $$, 'a demo is never refused');
+select set_config('tdc.demo', '', true) as demo \gset
 
 -- ─── Who has no limit ───
 select tests.sign_in(:'site');
