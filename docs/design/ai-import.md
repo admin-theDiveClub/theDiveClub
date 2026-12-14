@@ -46,6 +46,15 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 
 `H` home won the frame, `A` away, `?` unreadable; `2-1H` is home's player 2 beating away's player 1. A browser never sends the part after `#` to the server by itself; our page does once it opens the link in a demo (§4).
 
+**A Challonge bracket (14 Dec).** UV gave the PDF of a club's event: single elimination, 41 players, 40 matches, 35 of them played. Used for the trial alone, nothing imported.
+
+| Finding | So |
+|---|---|
+| With the prompt in `ai-import-prompt.md`, Claude's Haiku and Sonnet both gave a link with every player, score and match still to play right, and asked about the two odd scores (1-0 in a race to 4) | A bracket this size can be read. ChatGPT, Gemini, a photograph, a double elimination and 64 players are untested |
+| The PDF is printed from the browser and holds its words as text. From their positions alone a short script read all of it, with no AI | The site could read a Challonge PDF by itself, which cannot misread a score. *Claude's suggestion, not settled* |
+| The site's own draw for 41 seeds (`private.tdc_bracket_order`) is the same bracket: all 35 results fit it | For a Challonge single elimination the seeds and the results are enough; the wiring need not travel |
+| The whole link is 1,058 characters | It fits in a chat |
+
 **Why a link and not the AI filling in a page:** most chat AIs can read a page but not use one, and giving a saved card back would mean letting them write to the database.
 
 ## 4. Proposed shape
@@ -73,9 +82,9 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 
 ## 5. Known hard parts
 
-- **How much an AI can read at once.** A 64-player double elimination is about 126 matches, on our picture and on Challonge's. That is far beyond what was tested, and chat apps shrink large pictures. It may need a picture per part of the draw and links that add to each other.
-- **Speed, in a demo.** A demo does all its acts again at every question, and a signed-in request is stopped after 8 s. Timed on the local copy, 14 Dec, with 64 walk-ins, a double elimination and all 126 results: **6.3 s** moving the draw on after every result, **2.0 s** moving it on once a round. So an event's import is one function that works a round at a time, never a call a result; the page still waits about 2 s at each question, and production was not timed.
-- **What Challonge gives out** is not known: its help pages could not be read on 13 Dec, and only its users' posts and tools were found. If it offers the data in a file or to a program, reading that directly would be surer than an AI reading a picture.
+- **How much an AI can read at once.** A 64-player double elimination is about 126 matches, on our picture and on Challonge's. The most tested is 40 (§3), and chat apps shrink large pictures. It may need a picture per part of the draw and links that add to each other.
+- **Speed, at Keep it.** A demo runs in the phone since 14 Dec, so a question in one is quick; Keep it is the one long request, and a signed-in request is stopped after 8 s. Timed on the local copy, 14 Dec, with 64 walk-ins, a double elimination and all 126 results: **6.3 s** moving the draw on after every result, **2.0 s** moving it on once a round. So an event's import is one function that works a round at a time, never a call a result; production was not timed.
+- **What Challonge gives out:** a PDF whose text can be read directly (§3). Whether it offers the data to a program is not known.
 - **Names go to somebody else's AI.** The picture should hold only what the event already shows the public: display names, never an email, phone number or document. Privacy wording goes with it (STATUS §5, B1).
 - **Anybody can write a link.** An unsaved card says "Not confirmed" and never looks like a result.
 
@@ -84,7 +93,7 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 | | Step | Needs a migration |
 |---|---|---|
 | 1 | Connecting walk-ins as UV described (ui-list 362); useful on its own | No |
-| 2 | A trial with the 34K comp's real Challonge bracket, before anything is designed further | No |
+| 2 | A trial with a real Challonge bracket: done 14 Dec on another club's event with Claude (§3). Left: ChatGPT or Gemini, and the 34K comp's own | No |
 | 3 | A match from a link, opened in a demo: singles, doubles, and a team match where everybody meets once. Open, fix, export; `/ai`; the picture | Yes, small |
 | 4 | **Keep it**: a demo made real, with the badge on what the AI filled in | Yes |
 | 5 | An event's picture and import, for whoever runs it: the 34K comp | Yes |
@@ -94,7 +103,7 @@ https://thediveclub.org/card#home=Reds&away=Blues&hp=Ann,Bo&ap=Cy,Di&date=2026-0
 
 ## 7. Questions for UV
 
-1. What the club can get out of Challonge, or the bracket's address.
+1. The 34K comp's bracket, as the same PDF.
 2. Connecting a walk-in: does Save still **ask** the account's owner, who accepts (DECISIONS 27 Nov)?
 3. A saved match whose opponent never answers: does silence count, as it does after 48 hours for a match scored on the site?
 4. When does a value lose its badge: once confirmed, or never?
