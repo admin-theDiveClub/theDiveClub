@@ -122,15 +122,15 @@
 	}
 	// Every affiliate club in the upper half (UV, 12 Dec: "add cards for each affiliate
 	// club. The cards will be Venue pic | Name"; "a single column, full width cards"): the
-	// small banner of the Affiliate Clubs page, its picture and name alone, filled (UV): green, or yellow
+	// small banner of the Affiliate Clubs page, its picture and name alone, yellow
 	// where you have a tie (UV, 13 Dec; tdc_my_clubs): filled for its owner and while a match of yours is played
-	// there, outlined where you play. Yours come first, in TIE's order, stood up, in a centred row; the rest under them, a full-width row each
+	// there, outlined where you play. Yours come first, in TIE's order, stood up, in a centred row; the rest under them, a table, a row each, not filled (UV, 14 Dec)
 	// (UV, 13 Dec: "my clubs should be shown in a row above the other clubs", "playing should be before associates"; "let all other clubs be in full-width row style"). Asked for as the table starts to grow, so they are there with the rest
 	const TIE = { playing: 'You are playing here now', owner: 'You own this club', plays: 'You play here' };
 	const nth = (v) => (v.tie ? Object.keys(TIE).indexOf(v.tie) : 3);   // by name within each, as they are read
 	let clubs = null;
 	const read = (fn) => supabaseClient.rpc(fn).then(({ data, error }) => { if (error) throw error; return data || []; });
-	// Your ties not read: said, and the clubs still shown, all green
+	// Your ties not read: said, and the clubs still shown, all in the table
 	const readTies = async () => {
 		if (!(await TDC.getSession(AREA))) return [];
 		try { return await read('tdc_my_clubs'); } catch (e) { TDC.showSupabaseError(AREA, e, statusEl); return []; }
@@ -144,11 +144,12 @@
 		try {
 			const all = await TDC.busy(box, clubs, statusEl);
 			const banner = (v) => TDCParts.smallBanner({ onTap: () => TDCVenue.pop(v), pic: TDC.venueMark(v), name: v.name, cls: v.tie && 'is-' + v.tie, said: TIE[v.tie] });
-			const yours = all.filter((v) => v.tie), row = el('div', 'home-club-row');
+			const yours = all.filter((v) => v.tie), others = all.filter((v) => !v.tie), row = el('div', 'home-club-row'), table = el('div', 'home-club-table');
 			// Yours upright, two to a row, or three where that saves a row (one lying down has four)
 			box.classList.toggle('is-three', yours.length === 3 || yours.length > 4);
 			row.append(...yours.map(banner));
-			box.replaceChildren(...(yours.length ? [row] : []), ...all.filter((v) => !v.tie).map(banner));
+			table.append(...others.map(banner));
+			box.replaceChildren(...(yours.length ? [row] : []), ...(others.length ? [table] : []));
 		} catch (e) { TDC.showSupabaseError(AREA, e, statusEl); }
 	}
 	// Whom you follow in the lower half (UV, 12 Dec), a card each: their latest news, and

@@ -102,8 +102,8 @@
    wide as the rows above and below; home.js places them (fitHalves) */
 .home-half { container-type: size; position: absolute; display: flex; flex-direction: column; }
 /* The affiliate clubs in the first (UV, 12 Dec; home.js, drawClubs): the small banner
-   (parts.css, .mg-small), a row the list's width and only as tall as its name, filled as the four
-   at the far end, scrolling under their heading (UV); yours stood up (UV, 13 Dec; below) */
+   (parts.css, .mg-small), scrolling under their heading (UV): a table, a row the list's width
+   and only as tall as its name, a hairline between (UV, 14 Dec); yours stood up (UV, 13 Dec; below) */
 .tdc-card .home-half > .home-cards-head { flex: none; margin-top: var(--space-3); }
 .tdc-card .is-column .home-half > .home-cards-head { margin-top: var(--space-1); }   /* level with New */
 .home-list {
@@ -120,9 +120,10 @@
 	touch-action: pan-y;
 }
 .home-half > .home-list { margin-top: var(--space-2); }
-.home-cards.is-shown .home-list:has(> .home-club-row, > .mg-small, > .home-news) { pointer-events: auto; }   /* with none, a tap reaches the animation */
-.tdc-card .home-clubs button.mg-small { gap: var(--space-2); min-height: 0; margin: 0; padding: var(--space-2) var(--space-3);
-	border-color: var(--color-primary); background: var(--color-primary); box-shadow: var(--nm-sunken-small); color: var(--color-on-primary); }
+.home-cards.is-shown .home-list:has(> .home-club-row, > .home-club-table, > .home-news) { pointer-events: auto; }   /* with none, a tap reaches the animation */
+.tdc-card .home-clubs button.mg-small { gap: var(--space-2); min-height: 0; margin: 0; padding: var(--space-2) var(--space-3); box-shadow: var(--nm-sunken-small); }
+.tdc-card .home-clubs .home-club-table > button.mg-small { border-width: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text-primary); }
+.tdc-card .home-clubs .home-club-table > button.mg-small + .mg-small { border-top: 1px solid color-mix(in srgb, var(--text-muted) 40%, transparent); }
 /* Yours in a centred row above the others (UV, 13 Dec), stood up, the picture over the name: one width, two or
    three to a row upright (home.js, is-three), four where the table lies down, more on a further row */
 .home-club-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-width: 0; }
@@ -130,7 +131,7 @@
 .home-clubs.is-three .home-club-row > .mg-small { width: calc((100% - 2 * var(--space-2)) / 3); }
 .is-column .home-clubs.home-list .home-club-row > .mg-small { width: calc((100% - 3 * var(--space-2)) / 4); }
 .tdc-card .home-club-row button.mg-small { flex-direction: column; justify-content: flex-start; gap: var(--space-1); padding: var(--space-2); text-align: center; }
-.tdc-card .home-clubs button.mg-small:focus-visible { outline-color: var(--color-on-primary); outline-offset: -3px; }   /* outside it the list would cut it off */
+.tdc-card .home-clubs button.mg-small:focus-visible { outline-color: var(--color-primary); outline-offset: -3px; }   /* outside it the list would cut it off */
 /* Yours in yellow (UV, 13 Dec; home.js, TIE): filled for its owner and while you are playing
    there, an outline where you play, as the cards under New */
 .tdc-card .home-clubs button.mg-small:is(.is-owner, .is-playing) { border-color: var(--color-warning); background: var(--color-warning); color: var(--color-on-warning); }

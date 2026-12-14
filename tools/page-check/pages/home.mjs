@@ -127,7 +127,8 @@ export default {
 				if (wide.size > 1 || short.length || list.scrollWidth > list.clientWidth || spill.length) return 'yours are not one width, picture over name, or the others not full-width rows, picture then name: ' + [...wide].join(' ') + ', ' + short.length + ', ' + spill.length;
 				const hue = (v) => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
 				const wrong = clubs.filter((c, n) => { const t = data[n].tie, s = getComputedStyle(c), y = hue('--color-warning');
-					return t === 'plays' ? s.borderColor !== y || s.backgroundColor !== 'rgba(0, 0, 0, 0)' : s.backgroundColor !== (t ? y : hue('--color-primary')); });
+					return t === 'plays' ? s.borderColor !== y || s.backgroundColor !== 'rgba(0, 0, 0, 0)' : s.backgroundColor !== (t ? y : 'rgba(0, 0, 0, 0)'); });
+				if (clubs.some((c) => !own(c) && !c.closest('.home-club-table'))) return 'the others are not in the table';
 				if (wrong.length) return 'not in their colour: ' + wrong.map((c) => c.textContent).join();
 				const tops = (own) => clubs.filter((c, n) => !!data[n].tie === own).map((c) => c.getBoundingClientRect().top);
 				if (tops(true).length && Math.max(...tops(true)) >= Math.min(...tops(false), 1e9)) return 'yours are not in a row above the others';
