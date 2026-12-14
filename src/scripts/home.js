@@ -124,13 +124,13 @@
 	// club. The cards will be Venue pic | Name"; "a single column, full width cards"): the
 	// small banner of the Affiliate Clubs page, its picture and name alone, green
 	// where you have a tie (UV, 14 Dec; tdc_my_clubs): filled for its owner and while a match of yours is played
-	// there, outlined where you play. Yours come first, in TIE's order, a full-width row each; the rest under them, a table, a row each, not filled (UV, 14 Dec)
+	// there, outlined where you play. Yours come first, in TIE's order; the rest under them, a group of their own, in a grey outline; every one stood up, in centred rows (UV, 14 Dec)
 	// (UV, 13 Dec: "my clubs should be shown in a row above the other clubs", "playing should be before associates"). Asked for as the table starts to grow, so they are there with the rest
 	const TIE = { playing: 'You are playing here now', owner: 'You own this club', plays: 'You play here' };
 	const nth = (v) => (v.tie ? Object.keys(TIE).indexOf(v.tie) : 3);   // by name within each, as they are read
 	let clubs = null;
 	const read = (fn) => supabaseClient.rpc(fn).then(({ data, error }) => { if (error) throw error; return data || []; });
-	// Your ties not read: said, and the clubs still shown, all in the table
+	// Your ties not read: said, and the clubs still shown, all in the second group
 	const readTies = async () => {
 		if (!(await TDC.getSession(AREA))) return [];
 		try { return await read('tdc_my_clubs'); } catch (e) { TDC.showSupabaseError(AREA, e, statusEl); return []; }
@@ -143,11 +143,19 @@
 		const box = cards.querySelector('.home-clubs');
 		try {
 			const all = await TDC.busy(box, clubs, statusEl);
-			const banner = (v) => TDCParts.smallBanner({ onTap: () => TDCVenue.pop(v), pic: TDC.venueMark(v), name: v.name, cls: v.tie && 'is-' + v.tie, said: TIE[v.tie] });
-			const yours = all.filter((v) => v.tie), others = all.filter((v) => !v.tie), mine = el('div', 'home-club-mine'), table = el('div', 'home-club-table');
-			mine.append(...yours.map(banner));
-			table.append(...others.map(banner));
-			box.replaceChildren(...(yours.length ? [mine] : []), ...(others.length ? [table] : []));
+			// Filled yellow while its pop-up is open (UV, 14 Dec)
+			const open = (v, b) => {
+				for (const was of box.querySelectorAll('.is-chosen')) was.classList.remove('is-chosen');
+				TDCVenue.pop(v);
+				b.classList.add('is-chosen');
+				TDCCard.dlg.addEventListener('close', () => b.classList.remove('is-chosen'), { once: true });
+			};
+			const banner = (v) => { const b = TDCParts.smallBanner({ onTap: () => open(v, b), pic: TDC.venueMark(v), name: v.name, cls: v.tie && 'is-' + v.tie, said: TIE[v.tie] }); return b; };
+			const groups = [all.filter((v) => v.tie), all.filter((v) => !v.tie)].filter((g) => g.length);
+			// Two to a row upright, or three where that saves a row (one lying down has four), the same in both groups
+			const rows = (by) => groups.reduce((n, g) => n + Math.ceil(g.length / by), 0);
+			box.classList.toggle('is-three', rows(3) < rows(2));
+			box.replaceChildren(...groups.map((g) => { const row = el('div', 'home-club-row'); row.append(...g.map(banner)); return row; }));
 		} catch (e) { TDC.showSupabaseError(AREA, e, statusEl); }
 	}
 	// Whom you follow in the lower half (UV, 12 Dec), a card each: their latest news, and
@@ -155,9 +163,10 @@
 	// be followed yet. The news is the Players page's feed (tdc_my_feed): a match being played, or
 	// the last result. It names the players it is about and gives no ids, so two you follow
 	// under one name would show the same; and of the last 200 matches alone.
+	// Read from the foot up (UV, 14 Dec: "from bottom to top (most recent at the bottom)"); people holds the most recent first.
 	// Being played first, then the latest; after that the card whose match starts, ends or has a
-	// frame scored (UV: "Yes, every frame moves it up") moves to the top (UV: "Most recent update
-	// animates to top of the list"). Live as that feed is: the matches being played are listened to, and the
+	// frame scored (UV: "Yes, every frame moves it up") moves to that end (UV: "Most recent update
+	// animates to top of the list", the foot since). Live as that feed is: the matches being played are listened to, and the
 	// whole is read again when the page is come back to, which is when a new match is found
 	const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
 	let news = null, people = [], channel = null, heard = null;
@@ -195,17 +204,18 @@
 	const tops = (box) => new Map([...box.children].map((c) => [c.dataset.player, c.getBoundingClientRect().top]));
 	function putNews(box) {
 		if (!people.length) { box.replaceChildren(el('p', 'home-feed-none', 'Click on the + icon to follow events or players and get updates here.')); return; }
-		const were = tops(box), texts = TDC.liveSnapshot(box);
-		box.replaceChildren(...people.map(newsCard));
+		const were = tops(box), texts = TDC.liveSnapshot(box), at = box.scrollTop;
+		const low = !were.size || box.scrollHeight - at - box.clientHeight < 2;   // at its foot: kept there, or left where it was scrolled to
+		box.replaceChildren(...[...people].reverse().map(newsCard));
+		box.scrollTop = low ? box.scrollHeight : at;
 		TDC.liveFade(box, texts);
 		if (!were.size || lessMotion()) return;
 		const now = tops(box);
-		let first = true;
 		for (const c of box.children) {
 			const from = were.get(c.dataset.player) - now.get(c.dataset.player);
-			// The one rising goes over those it passes
-			if (from) c.animate([{ transform: 'translateY(' + from + 'px)', zIndex: first ? 1 : 0 }, { transform: 'none', zIndex: first ? 1 : 0 }], { duration: 500, easing: 'ease' });
-			first = false;
+			// The most recent goes over those it passes
+			const z = c === box.lastElementChild ? 1 : 0;
+			if (from) c.animate([{ transform: 'translateY(' + from + 'px)', zIndex: z }, { transform: 'none', zIndex: z }], { duration: 500, easing: 'ease' });
 		}
 	}
 	async function drawNews() {

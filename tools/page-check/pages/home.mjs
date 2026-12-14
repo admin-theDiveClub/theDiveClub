@@ -118,23 +118,28 @@ export default {
 				for (let n = 0; n < 40 && !$('.home-clubs .mg-small'); n++) await sleep(100);
 				const data = await inOrder(), list = $('.home-clubs'), clubs = [...list.querySelectorAll('button.mg-small')];
 				if (clubs.map((c) => c.querySelector('.mg-small-name').textContent).join() !== data.map((v) => v.name).join()) return 'the clubs are ' + clubs.map((c) => c.textContent).join();
-				const part = (c, s) => c.querySelector(s).getBoundingClientRect(), own = (c) => !!c.closest('.home-club-mine'), short = clubs.filter((c) => Math.abs(c.offsetWidth - list.clientWidth) > 1);
-				const spill = clubs.filter((c) => c.scrollHeight > c.clientHeight || part(c, '.mg-small-pic').right > part(c, '.mg-small-name').left || part(c, '.venue-mark > *').height > part(c, '.mg-small-pic').height + 1);
-				if (clubs.some((c, n) => own(c) !== !!data[n].tie)) return 'yours are not the ones above the table';
-				if (short.length || new Set(clubs.map((c) => Math.round(part(c, '.mg-small-pic').left))).size > 1 || list.scrollWidth > list.clientWidth || spill.length) return 'the clubs are not full-width rows, picture then name, the pictures in line: ' + short.length + ', ' + spill.length;
+				const part = (c, s) => c.querySelector(s).getBoundingClientRect(), rows = [...list.querySelectorAll('.home-club-row')], wide = new Set(clubs.map((c) => c.offsetWidth));
+				const spill = clubs.filter((c) => c.scrollHeight > c.clientHeight || part(c, '.mg-small-pic').bottom > part(c, '.mg-small-name').top || part(c, '.venue-mark > *').height > part(c, '.mg-small-pic').height + 1);
+				if (rows.length !== new Set(data.map((v) => !!v.tie)).size || rows.some((r) => new Set([...r.children].map((c) => !!data[clubs.indexOf(c)].tie)).size !== 1)) return 'yours and the others are not a group each';
+				if (rows[1] && rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().bottom < 12) return 'the two groups are not apart';
+				const loose = clubs.filter((c) => { const b = c.getBoundingClientRect(), p = part(c, '.mg-small-pic'), w = part(c, '.mg-small-words'); return Math.abs(p.top - b.top - (b.bottom - w.bottom)) > 1.5 || Math.abs(p.left - b.left - (b.right - p.right)) > 1.5; });
+				if (loose.length) return 'not in the middle of its card: ' + loose.map((c) => c.textContent).join();
+				if (wide.size > 1 || list.scrollWidth > list.clientWidth || spill.length) return 'the clubs are not one width, picture over name: ' + [...wide].join(' ') + ', ' + spill.length;
 				const hue = (v) => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
 				const wrong = clubs.filter((c, n) => { const t = data[n].tie, s = getComputedStyle(c), y = hue('--color-primary');
-					return t === 'plays' ? s.borderColor !== y || s.backgroundColor !== 'rgba(0, 0, 0, 0)' : s.backgroundColor !== (t ? y : 'rgba(0, 0, 0, 0)'); });
-				if (clubs.some((c) => !own(c) && !c.closest('.home-club-table'))) return 'the others are not in the table';
+					return t === 'plays' ? s.borderColor !== y || s.backgroundColor !== 'rgba(0, 0, 0, 0)' : s.backgroundColor !== (t ? y : 'rgba(0, 0, 0, 0)') || (!t && s.borderColor !== hue('--text-muted')); });
 				if (wrong.length) return 'not in their colour: ' + wrong.map((c) => c.textContent).join();
 				const tops = (own) => clubs.filter((c, n) => !!data[n].tie === own).map((c) => c.getBoundingClientRect().top);
 				if (tops(true).length && Math.max(...tops(true)) >= Math.min(...tops(false), 1e9)) return 'yours are not above the others';
+				const askew = rows.filter((r) => { const b = r.getBoundingClientRect(), a = r.firstElementChild.getBoundingClientRect(), last = [...r.children].filter((c) => c.getBoundingClientRect().top === a.top).pop().getBoundingClientRect(); return Math.abs(a.left - b.left - (b.right - last.right)) > 1.5; });
+				if (askew.length) return 'a row of clubs is not centred';
 				const cut = [...box.querySelectorAll('.mg-rule')].filter((c) => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1);
 				return cut.length ? cut.length + ' cards are too narrow for their words' : null;`),
 			...(i ? [] : [step('a club opens its pop-up, its name under its picture, all centred, the icons its owner filled in, and a button to its page', `
 				const data = await inOrder(), n = data.findIndex((v) => v.hours.length), v = data[n];
 				document.querySelectorAll('.home-clubs button.mg-small')[n].click();
 				const card = await until(() => $('dialog.mg-card[open] .venue-pop')); if (!card) return 'no pop-up'; await sleep(600);
+				if ([...document.querySelectorAll('.home-clubs button.mg-small')].some((c, k) => c.classList.contains('is-chosen') !== (k === n))) return 'its card is not the one filled yellow';
 				const dlg = $('dialog.mg-card[open]'), mid = dlg.getBoundingClientRect().left + dlg.clientWidth / 2, said = dlg.textContent;
 				const gone = [v.name, v.area, v.address, v.phone].filter((x) => x && !said.includes(x)); if (gone.length) return 'it does not say ' + gone.join(', ');
 				if (!/Open now|Closed/.test(said)) return 'it does not say whether it is open';
@@ -168,13 +173,14 @@ export default {
 				for (const s of Object.keys(seen)) if ([...seen[s]].sort().join() !== [...new Set(want[s])].sort().join()) return s + ' is ' + [...seen[s]].sort().join() + ', not ' + want[s].join();
 				const sheet = $('dialog.mg-card[open]'); sheet.scrollTop = sheet.scrollHeight;
 				return sheet.scrollWidth > sheet.clientWidth ? 'the card scrolls sideways' : null;`, { shot: true })]),
-			step('closed, the table still there', `$('dialog.mg-card[open] .cc-icon[aria-label=Close]').click(); await sleep(600); return $('.mg-sport.is-full') && !$('dialog.mg-card[open]') ? null : 'the table went with it';`),
+			step('closed, the table still there', `$('dialog.mg-card[open] .cc-icon[aria-label=Close]').click(); await sleep(600); return $('.mg-sport.is-full') && !$('dialog.mg-card[open]') && !$('.home-clubs .is-chosen') ? null : 'the table went with it';`),
 			step('whom you follow', `
 				const list = $('.home-feed'); await until(() => list.children.length);
 				const news = [...list.querySelectorAll('.home-news')];
 				if (${visitor === 'signed-out'}) return list.textContent === 'Click on the + icon to follow events or players and get updates here.' ? null : 'it says ' + list.textContent;
 				if (news.map((n) => n.querySelector('.home-news-name').textContent).sort().join() !== homeFollows.map((p) => p.display_name).join()) return 'the cards are ' + news.map((n) => n.textContent).join();
 				if (news.some((n) => !homeFollows.some((p) => n.dataset.player === p.player_id && n.querySelector('.home-news-name').textContent === p.display_name))) return 'a card does not open its player';
+				if (Math.abs(list.getBoundingClientRect().bottom - news[news.length - 1].getBoundingClientRect().bottom) > 1.5) return 'the feed does not stand on its foot';
 				for (const n of news) {
 					const a = n.getBoundingClientRect(), b = n.querySelector('.home-news-foot').getBoundingClientRect();
 					if (a.height > 45 || a.right - b.right > 2 || a.height - b.height > 3) return 'a card is not one line with its footer down its right side: ' + a.height + ', ' + b.height;
