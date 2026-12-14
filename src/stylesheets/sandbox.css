@@ -1182,15 +1182,33 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 
 /* ── The diver (/sandbox/diver/; UV, 14 Dec) ─────────────────────────
    As big as the screen under the bar allows, in its middle so her shadow has room
-   on every side; the page is the wall it falls on (scripts/diver-shadow.js).
+   on every side; the page is the wall it falls on (scripts/diver.js).
    Her colours are the theme's (UV): the skin's middle tone is the page itself, with
-   one shade darker and one lighter, and the swimsuit is the site's green. */
+   one shade darker and one lighter, and the swimsuit is the site's green. Those two
+   colours and no other (UV): the cap is the swimsuit's, the face the skin's. */
 .tdc-card.diver-page { max-width: none; }
 .diver-stage { position: relative; }
 .diver {
 	display: block;
 	width: 100%;
 	height: calc(100svh - var(--nav-total) - 2 * var(--space-7));
+	pointer-events: none;   /* a tap counts on her, not beside her (.dv-near) */
+	-webkit-tap-highlight-color: transparent;
+}
+.diver[hidden] { display: none; }
+/* Her outline, 14px wider all round: what a tap can land on */
+.dv-near {
+	pointer-events: all;
+	cursor: pointer;
+	stroke: transparent;
+	stroke-width: 28px;
+}
+/* A tap on her: she and her shadow fade out, the other drawing and its shadow in */
+.diver, .diver-shadow { transition: opacity var(--live-fade) ease; }
+.diver-stage.is-away :is(.diver, .diver-shadow) { opacity: 0; }
+[data-motion="reduce"] :is(.diver, .diver-shadow) { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+	:root:not([data-motion="full"]) :is(.diver, .diver-shadow) { transition: none; }
 }
 .diver-shadow {
 	position: absolute;
@@ -1198,15 +1216,11 @@ body:has(.nm-layout) .sandbox h1 { overflow-wrap: anywhere; }   /* one long word
 	opacity: var(--nm-shadow-alpha);
 	pointer-events: none;
 }
-.dv-skin { fill: var(--bg-base); }
+.dv-skin { fill: var(--bg-base); vector-effect: non-scaling-stroke; }
 .dv-skin-dark { fill: color-mix(in srgb, var(--bg-base) 25%, black); }
 .dv-skin-light { fill: color-mix(in srgb, var(--bg-base) 78%, var(--text-primary)); }
 .dv-suit { fill: var(--color-primary); }
 .dv-suit-dark { fill: color-mix(in srgb, var(--color-primary) 58%, black); }
 .dv-suit-light { fill: color-mix(in srgb, var(--color-primary) 40%, white); }
-.dv-cap { fill: var(--text-primary); }
-.dv-cap-dark { fill: color-mix(in srgb, var(--text-primary) 72%, black); }
-.dv-cap-light { fill: color-mix(in srgb, var(--text-primary) 30%, white); }
 [data-theme="light"] .dv-skin-dark { fill: color-mix(in srgb, var(--bg-base) 64%, black); }
 [data-theme="light"] .dv-skin-light { fill: color-mix(in srgb, var(--bg-base) 25%, white); }
-[data-theme="light"] .dv-cap-light { fill: color-mix(in srgb, var(--text-primary) 78%, white); }

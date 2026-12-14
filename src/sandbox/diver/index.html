@@ -5,13 +5,14 @@ description: "A scratch page for the diver, floating in front of the page. Not p
 extraStyles:
   - /stylesheets/sandbox.css
 extraScripts:
-  - /scripts/diver-shadow.js
+  - /scripts/diver.js
 ---
 {% comment %}
 	The diver on a page (14 Dec, UV): the cel-shaded figure in the site's colours, the
 	page the wall behind her. Two layers: the drawing (_includes/diver.svg), which never
 	changes but for the theme's colours, and behind it her shadow, cast by the site's
-	light as it moves (scripts/diver-shadow.js). Both are made from the 3D figure,
+	light as it moves (scripts/diver.js). A tap on her fades her out and the standing
+	drawing in (_includes/diver-standing.svg); another brings her back. All are made from the 3D figure,
 	outside the repo. Styles at the end of sandbox.css.
 {% endcomment %}
 
@@ -20,6 +21,7 @@ extraScripts:
 	<div class="diver-stage">
 		<canvas class="diver-shadow" aria-hidden="true"></canvas>
 		{% include "diver.svg" %}
+		{% include "diver-standing.svg" %}
 	</div>
 	<p class="diver-status" role="status"></p>
 </div>
