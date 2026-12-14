@@ -65,10 +65,10 @@ export default {
 				out('Player 02'); await sleep(500); if (sides() !== 'You: Player 01 | Your opponent: Add a player' || !$(C + '.mg-add-box').offsetHeight) return 'Player 02 was not taken out: ' + sides();
 				off = await add('Player 02'); if (off) return off;`, { shot: true }),
 			step('made scotch doubles, and back', `
-				const p = () => $(C + '.mg-match-preview').getAttribute('aria-label') + ' ' + $$(C + '.mg-match-preview rect:not(.is-fill)').length + ' ' + $$(C + '.mg-match-preview rect.is-fill').length;
-				if (p() !== 'A preview of the scorecard, singles 12 2') return 'the preview is ' + p();
+				const p = () => $(C + '.mg-match-preview').getAttribute('aria-label') + ': ' + $$(C + '.mg-match-preview .mg-sc-who > .mg-sc-name').map((n) => n.textContent).join(', ');
+				if (p() !== 'A preview of the scorecard, singles: Player 01, Player 02') return 'the preview is ' + p();
 				$(C + '[data-type=scotch_doubles]').click(); await sleep(600);
-				if (sides() !== 'Your side: Player 01, Add a player | Opponents: Player 02, Add a player' || p() !== 'A preview of the scorecard, scotch doubles 14 2') return sides() + ' ' + p();
+				if (sides() !== 'Your side: Player 01, Add a player | Opponents: Player 02, Add a player' || p() !== 'A preview of the scorecard, scotch doubles: Player 01, Player, Player 02, Player') return sides() + ' ' + p();
 				save().click(); await sleep(300); if (said() !== 'Fill every place first.') return 'it says ' + said();
 				window.scotch = true;`, { shot: true }),
 			step('singles again', `$(C + '[data-type=singles]').click(); await sleep(600); return sides() === 'You: Player 01 | Your opponent: Player 02' ? null : sides();`),

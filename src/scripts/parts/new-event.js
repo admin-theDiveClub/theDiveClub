@@ -206,7 +206,7 @@ const TDCNewEvent = (() => {
 		if (type === 'team') return teamPlays(o);
 		const both = sides(A_SIDE[type], SAID, o.home ? o : null), drawing = node('div', 'ne-preview');
 		const choice = TDCFields.typeChoice(SHARED, type, (t) => { type = t; both.resize(A_SIDE[t]); });
-		both.onPaint = () => { drawing.innerHTML = TDCFields.matchDrawing({ type, target: o.target || TDCMatchDef.DEFAULT_RULES.win_condition_target, state, seats: state && state !== 'blank' ? null : { home: both.seats.home.length || (both.mine || o.home ? 0 : 1), away: both.seats.away.length } }); };
+		both.onPaint = () => { drawing.replaceChildren(TDCFields.matchDrawing({ type, target: o.target || TDCMatchDef.DEFAULT_RULES.win_condition_target, state, seats: both.seats })); };
 		both.paint();
 		return { parts: [choice, drawing, both.el, both.note, both.find.el], both, get type() { return type; }, set state(s) { state = s; both.onPaint(); },
 			read() {
@@ -229,18 +229,19 @@ const TDCNewEvent = (() => {
 		both.find.input.replaceWith(row);
 		row.append(to, both.find.input);
 		const named = () => [...to.options].forEach((x) => { x.textContent = both.name(x.value); x.disabled = both.full(x.value); });
-		both.el.addEventListener('input', named);
+		const draw = (size) => drawing.replaceChildren(TDCFields.matchDrawing({ type: 'team', size, state, seats: both.seats, names: { home: both.name('home'), away: both.name('away') } }));
+		both.el.addEventListener('input', () => both.onPaint());   // a team's name typed
 		both.onPaint = () => {
 			named();
 			to.value = both.to;
 			const n = { home: both.seats.home.length || (both.mine || o.home ? 0 : 1), away: both.seats.away.length }, level = n.home === n.away && n.home > 1;
 			if (state && state !== 'blank') {   // filled to as many as the bigger, three at least (tdc_demo_make)
 				const size = Math.max(n.home, n.away, 3);
-				drawing.innerHTML = TDCFields.matchDrawing({ type: 'team', size, state });
+				draw(size);
 				count.textContent = 'Everybody plays everybody on the other team once: ' + size * size + ' frames. Players you don’t add are made up.';
 				return;
 			}
-			drawing.innerHTML = TDCFields.matchDrawing({ type: 'team', size: Math.max(n.home, n.away, 2), seats: n });
+			draw(Math.max(n.home, n.away, 2));
 			count.textContent = level ? 'Everybody plays everybody on the other team once: ' + n.home * n.home + ' frames.'
 				: 'Both teams need the same number of players, two or more, to start scoring. Add the rest now or later.';
 		};

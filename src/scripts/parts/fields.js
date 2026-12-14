@@ -13,8 +13,8 @@
 //   winPicture(rule), winWords(rule)   rule = { win_type, target, minutes }
 //   TDCFields.TYPE, typePicture(type), typeChoice(types, value, onChange)
 //       a match's type: singles, doubles, scotch_doubles, team
-//   TDCFields.matchDrawing({ type, size, target, state, seats })   a scorecard
-//       drawn small, as formatDrawing draws a format
+//   TDCFields.matchDrawing({ type, size, target, state, seats, names })   a
+//       scorecard drawn small, in formatDrawing's grey lines (an element)
 const TDCFields = (() => {
 	'use strict';
 
@@ -211,56 +211,71 @@ const TDCFields = (() => {
 		return row;
 	}
 
-	/* ---------- A scorecard drawn small in grey (UV, 13 Dec) ----------
-	   "we should show a scorecard preview based on the settings you have chosen";
-	   "the preview should follow the style of the format preview we already have".
-	   A box a player, one side each side. Between them, sharing the frames, a
-	   square for each frame a side needs; a team match, where each player plays
-	   everybody opposite, a row for each frame with a square a side. Filled: a
-	   place somebody is in, a frame won.
-	   type, size (players a side), target (frames to win), state: how far on it
-	   is ('blank', 'players', 'running', 'completed'), or seats { home, away },
-	   how many are in on each side. */
-	const SQ = 9, SQ_GAP = 3;
-	function matchDrawing({ type, size = 1, target = 5, state = null, seats = null }) {
-		const team = type === 'team', n = team ? size : type === 'singles' ? 1 : 2;
-		const won = { blank: [0, 0], players: [0, 0], running: team ? [0.4, 0.2] : [0.6, 0.4], completed: team ? [0.6, 0.4] : [1, 0.6] }[state] || [0, 0];
-		const inSeat = (side, i) => (seats ? i < seats[side] : !!state && state !== 'blank');
-		const box = (x, y, w, h, on) => {
-			const at = 'x="' + fmtN(x) + '" y="' + fmtN(y) + '" width="' + fmtN(w) + '" height="' + fmtN(h) + '" rx="' + (h > 6 ? 3 : 1) + '"/>';
-			return (on ? '<rect class="is-fill" ' + at : '') + '<rect ' + at;
+	/* ---------- A scorecard drawn small in grey (UV, 13 Dec; as the real one, 14 Dec) ----------
+	   "the scorecard preview should be in the style of the actual scorecards. We
+	   should show the essential elements that make up each scorecard ... including
+	   text that we already know"; "In the teams one, we show the team session
+	   format"; "All previews should remain in the current grey outline style and
+	   should have a card around the preview". One or two a side: the match page's
+	   stage (match.js, renderNewStage) without what waits on the rules, the names,
+	   a square a frame needed beside each score, then a row a side of every frame.
+	   A team match: its Session 1 (league-card.js, sessionBlock), everybody
+	   against the player opposite, the lag's switch over the win's, the totals.
+	   type; size, a team's players a side; target, frames to win; seats { home,
+	   away }, the players in, each place over them empty; names { home, away },
+	   a team match's teams; state, a demo's: its frames as tdc_demo_make plays
+	   them, the empty places made up. → the element */
+	const MOST_COLUMNS = 9;   // the frames a phone's width holds, the latest of them as on the stage
+	function matchDrawing({ type, size = 1, target = 5, state = null, seats = {}, names = {} }) {
+		const team = type === 'team', n = team ? size : type === 'singles' ? 1 : 2, SIDES = ['home', 'away'];
+		const part = (cls, ...inside) => { const s = document.createElement('span'); s.className = cls; s.append(...inside.map((x) => (typeof x === 'number' ? String(x) : x))); return s; };
+		const inSeat = (side, i) => (seats[side] || [])[i] || null;
+		const nameOf = (side, i) => (inSeat(side, i) || { display_name: 'Player' }).display_name;
+		const faceOf = (side, i) => {
+			const p = inSeat(side, i), made = !!state && state !== 'blank';
+			return part('mg-sc-face' + (p || made ? '' : ' is-empty'), p ? TDCParts.face(null, p.display_name).textContent : '');
 		};
-		let d = '', mid, h;
+		const square = (on) => part('mg-sc-sq' + (on ? ' is-fill' : ''));
+		// Who won each frame played, in order
+		const all = team ? n * n : 2 * target - 2, over = state === 'completed';
+		const played = over ? Math.max(1, all) : state === 'running' ? Math.max(1, team ? Math.floor(all * 2 / 5) : 2 * target - 5) : 0;
+		const won = Array.from({ length: played }, (_, i) => (team ? [1, 2, 4].includes((i + 1) % 5) : i + 1 === played || i % 2 === 0) ? 'home' : 'away');
+		const score = (side, frames = won) => frames.filter((w) => w === side).length;
+
+		const card = part('mg-match-preview' + (team ? ' is-team' : ''));
+		card.setAttribute('role', 'img');
+		card.setAttribute('aria-label', 'A preview of the scorecard, ' + TYPE[type].toLowerCase());
 		if (team) {
-			// As many rows as frames, but never so many they cannot be told apart
-			const rows = Math.min(n * n, 12), done = [Math.round(rows * won[0]), Math.round(rows * won[1])];
-			h = Math.max(n * SLOT_H + (n - 1) * SLOT_GAP, rows * 8 - 2);
-			const step = rows > 1 ? (h - 6) / (rows - 1) : 0, sq = 3 * SQ;
-			mid = 2 * sq + SQ_GAP;
-			for (let r = 0; r < rows; r++) {
-				// Who won each, the two sides taking turns until one has had its share
-				const played = r < done[0] + done[1], home = played && (r % 2 === 0 ? r / 2 < done[0] : (r - 1) / 2 >= done[1]);
-				d += box(SLOT_W + ROUND_GAP, r * step, sq, 6, played && home) + box(SLOT_W + ROUND_GAP + sq + SQ_GAP, r * step, sq, 6, played && !home);
+			const session = won.slice(0, n), flick = (letter, side) => part('mg-sc-switch', ...['home', null, 'away'].map((at) =>
+				part('mg-sc-stop' + (at === side ? ' is-on' + (side ? ' is-fill' : '') : ''), at ? letter : part('mg-sc-dot'))));
+			card.append(part('mg-sc-title', 'Session 1'), part('mg-sc-teams', ...SIDES.map((side) => part('mg-sc-team', names[side] || TYPE.team))));
+			for (let i = 0; i < n; i++) {
+				const who = (side) => part('mg-sc-who is-' + side, part('mg-sc-head', part('mg-sc-seat', (side === 'home' ? 'H' : 'A') + (i + 1)), faceOf(side, i)), part('mg-sc-name', nameOf(side, i)));
+				card.append(part('mg-sc-row', who('home'), part('mg-sc-switches', flick('L', null), flick('W', session[i] || null)), who('away')));
 			}
-		} else {
-			const t = Math.min(target, 9), run = t * SQ + (t - 1) * SQ_GAP;
-			h = n * SLOT_H + (n - 1) * SLOT_GAP;
-			mid = 2 * run + ROUND_GAP;
-			for (let i = 0; i < t; i++) {
-				const y = (h - SQ) / 2, x = SLOT_W + ROUND_GAP;
-				d += box(x + i * (SQ + SQ_GAP), y, SQ, SQ, i >= t - Math.round(t * won[0]));   // home's from the middle outwards
-				d += box(x + run + ROUND_GAP + i * (SQ + SQ_GAP), y, SQ, SQ, i < Math.round(t * won[1]));
-			}
-			d += '<path d="M' + fmtN(SLOT_W + ROUND_GAP + run + ROUND_GAP / 2) + ' 0V' + fmtN(h) + '"/>';
+			card.append(part('mg-sc-totals', ...SIDES.map((side) => part('mg-sc-total', 'Total', part('mg-sc-figure', score(side, session))))));
+			return card;
 		}
-		const w = 2 * (SLOT_W + ROUND_GAP) + mid, all = n * SLOT_H + (n - 1) * SLOT_GAP, top = (h - all) / 2;
-		for (let i = 0; i < n; i++) {
-			const y = top + i * (SLOT_H + SLOT_GAP);
-			d += box(0, y, SLOT_W, SLOT_H, inSeat('home', i)) + box(w - SLOT_W, y, SLOT_W, SLOT_H, inSeat('away', i));
-		}
-		const pad = 2;
-		return '<svg class="mg-format-preview mg-match-preview" viewBox="' + [-pad, -pad, w + 2 * pad, h + 2 * pad].map(fmtN).join(' ') + '" role="img" aria-label="A preview of the scorecard, ' +
-			TYPE[type].toLowerCase() + '">' + d + '</svg>';
+		const seated = Array.from({ length: n }, (_, i) => i);
+		const people = (side) => {
+			const who = part('mg-sc-who', part('mg-sc-faces', ...seated.map((i) => faceOf(side, i))), ...seated.map((i) => part('mg-sc-name is-display', nameOf(side, i))));
+			const p = n === 1 ? inSeat(side, 0) : null;
+			if (p && p.full_name && p.full_name !== p.display_name) who.append(part('mg-sc-full', TDC.fullName(p.full_name, p.surname)));
+			return who;
+		};
+		const t = Math.min(target, MOST_COLUMNS);   // past that the squares could not be told apart
+		const scores = part('mg-sc-scores', ...SIDES.map((side) => part('mg-sc-score is-' + side,
+			part('mg-sc-squares', ...Array.from({ length: t }, (_, i) => square(i < Math.round(score(side) * t / target)))),
+			part('mg-sc-number' + (over && score(side) === target ? ' is-fill' : ''), score(side)))));
+		scores.style.setProperty('--t', String(t));
+		const slots = over ? played : 2 * target - 1, from = Math.max(0, Math.min(played + 1, slots) - MOST_COLUMNS);
+		const history = part('mg-sc-history'), side3 = (cls, read) => part('mg-sc-col ' + cls, part('mg-sc-no'), part('mg-sc-cell', read('home')), part('mg-sc-time'), part('mg-sc-cell', read('away')));
+		history.append(side3('is-names', (side) => seated.map((i) => nameOf(side, i)).join(' & ')));
+		for (let i = from; i < Math.min(slots, from + MOST_COLUMNS); i++)
+			history.append(part('mg-sc-col', part('mg-sc-no', i + 1), square(won[i] === 'home'), part('mg-sc-time', '0:00'), square(won[i] === 'away')));
+		history.append(side3('is-scores', (side) => score(side)));
+		card.append(part('mg-sc-people', people('home'), part('mg-sc-cross'), people('away')), scores, history);
+		return card;
 	}
 
 	/* ---------- The win condition's figure (UV, 4 Dec) ----------

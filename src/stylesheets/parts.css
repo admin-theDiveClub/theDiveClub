@@ -461,7 +461,54 @@
 .mg-format-preview { display: block; width: 100%; height: 11rem; }
 .mg-format-preview :is(rect, path) { fill: none; stroke: var(--text-muted); stroke-width: 1px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .mg-format-preview rect.is-fill { fill: color-mix(in srgb, var(--text-muted) 35%, transparent); stroke: none; }
-.mg-match-preview { height: auto; max-height: 11rem; }   /* a scorecard is long and low: its own height */
+/* A match's scorecard drawn small (TDCFields.matchDrawing; UV, 14 Dec: "in the style of the
+   actual scorecards ... the current grey outline style and ... a card around the preview"):
+   the match page's stage, or a team card's Session 1, every line and word of it grey */
+.mg-match-preview { display: grid; gap: var(--space-3); box-sizing: border-box; width: 100%; padding: var(--space-3); border: 1px solid var(--text-muted); border-radius: var(--radius-md); color: var(--text-muted); font-size: 0.8rem; line-height: 1.25; text-align: center; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.mg-match-preview span { box-sizing: border-box; min-width: 0; }
+.mg-match-preview .is-fill { background: color-mix(in srgb, var(--text-muted) 35%, transparent); }
+.mg-sc-face { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--text-muted); border-radius: var(--radius-round); font-size: 0.7rem; font-weight: 600; }
+.mg-sc-face.is-empty { border-style: dashed; }
+.mg-sc-who { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
+.mg-sc-name, .mg-sc-full, .mg-sc-team { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mg-sc-name.is-display { font-family: var(--font-display); font-size: 1rem; line-height: 1.32; }
+.mg-sc-full { font-size: 0.7rem; }
+.mg-sc-sq { display: block; width: var(--sq); height: var(--sq); border: 1px solid var(--text-muted); border-radius: calc(var(--sq) * 0.2); }
+.mg-sc-people { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: var(--space-2); }
+.mg-sc-faces { display: flex; gap: var(--space-2); }
+.mg-sc-cross { align-self: center; width: 0.75rem; height: 1.25rem; background: linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat, linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat; }
+/* Each side's card: its squares filled from the foot, then its score as tall as they are */
+.mg-sc-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); --gap: 0.25rem; --sq: min(0.8rem, calc((5.25rem - (var(--t) - 1) * var(--gap)) / var(--t))); }
+.mg-sc-score { display: flex; gap: var(--space-3); padding: var(--space-2); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
+.mg-sc-score.is-away { flex-direction: row-reverse; }
+.mg-sc-squares { display: flex; flex: none; flex-direction: column-reverse; justify-content: center; gap: var(--gap); }
+.mg-sc-number { display: grid; flex: 1; place-items: center; min-height: 5rem; border: 1px solid var(--text-muted); border-radius: var(--radius-sm); font-family: var(--font-display); font-size: 3.25rem; line-height: 1.32; text-box: trim-both cap alphabetic; }
+/* Every frame, a column each, between the names and the scores */
+.mg-sc-history { display: flex; justify-content: center; gap: 0.2rem; --sq: 1.05rem; }
+.mg-sc-col { display: grid; flex: none; grid-template-rows: 0.8rem var(--sq) 0.7rem var(--sq); align-items: center; justify-items: center; row-gap: 0.15rem; }
+.mg-sc-col.is-names { flex: 0 1 auto; justify-items: start; margin-right: var(--space-1); }
+.mg-sc-col.is-names .mg-sc-cell { max-width: 5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; }
+.mg-sc-col.is-scores { margin-left: var(--space-1); }
+.mg-sc-col.is-scores .mg-sc-cell { font-size: 0.85rem; font-weight: 600; }
+.mg-sc-no { font-size: 0.65rem; line-height: 1; }
+.mg-sc-time { font-size: 0.45rem; line-height: 1; }
+/* A team match's Session 1 */
+.mg-match-preview.is-team { gap: 0; }
+.mg-sc-title { font-family: var(--font-display); font-size: 1.1rem; line-height: 1.32; }
+.mg-sc-teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4.5rem; padding: var(--space-2) 0; font-size: 0.85rem; font-weight: 600; }
+.mg-sc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-2); padding: var(--space-2) 0; border-top: 1px solid color-mix(in srgb, var(--text-muted) 40%, transparent); }
+.mg-sc-head { display: flex; align-items: center; gap: var(--space-2); font-size: 0.75rem; }
+.mg-sc-who.is-away .mg-sc-head { flex-direction: row-reverse; }
+.mg-sc-who.is-home .mg-sc-head { margin-right: 1.5rem; }   /* its label outside, the picture over the middle of the name */
+.mg-sc-who.is-away .mg-sc-head { margin-left: 1.5rem; }
+.mg-sc-switches { display: grid; gap: var(--space-1); }
+.mg-sc-switch { display: grid; grid-template-columns: repeat(3, 1.3rem); height: 1.3rem; border: 1px solid var(--text-muted); border-radius: var(--radius-sm); font-size: 0.65rem; font-weight: 600; }
+.mg-sc-stop { display: grid; place-items: center; border-radius: calc(var(--radius-sm) - 1px); }
+.mg-sc-stop.is-on { box-shadow: 0 0 0 1px var(--text-muted); }
+.mg-sc-dot { width: 3px; height: 3px; border-radius: var(--radius-round); background: currentColor; }
+.mg-sc-totals { display: flex; justify-content: center; gap: var(--space-4); padding-top: var(--space-2); border-top: 1px solid color-mix(in srgb, var(--text-muted) 40%, transparent); }
+.mg-sc-total { display: grid; font-size: 0.75rem; }
+.mg-sc-figure { font-size: 1.2rem; font-weight: 700; }
 .mg-types .mg-rule-pair { margin-bottom: var(--space-1); }
 .mg-types .mg-ring { width: 1.75rem; height: 1.75rem; }
 .mg-types .mg-rule-bar { height: 1.5rem; }
