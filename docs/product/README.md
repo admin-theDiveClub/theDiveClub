@@ -11,6 +11,7 @@ The technical record lives elsewhere and is not for this audience: `CLAUDE.md` f
 | Document | For | State |
 |---|---|---|
 | `features.md` | A venue deciding whether to use it; anyone asking what it does | **Written.** Reviewed 21 Oct 2026 |
+| `where-the-facts-are.md` | Whoever writes the guides below: each topic, and the page and heading that hold it | **Written** 15 Dec 2026 |
 
 ## What is still to write
 

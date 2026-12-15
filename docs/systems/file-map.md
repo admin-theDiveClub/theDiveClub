@@ -1,154 +1,284 @@
-# File map (src/)
+# File map
 
-> Moved verbatim from `CLAUDE.md` on 23 Oct 2026. Where each page, script and stylesheet lives. Originally headed *- `_includes/layout.html` is the shared shell (head, PWA meta, nav, Supabase library + client, `tdc.js`, `forms.css`, per-page scripts, SW registration).*.
+Where everything is, one line a file. How a thing works is in the system file named beside its area, and at the head of the script itself.
 
-**One line per file. † means the full entry (how it behaves, its history) is in `docs/systems/file-map-detail.md`, word for word** (split 2 Dec 2026, Claude's proposal agreed by UV; the map had grown to 95 KB). Add a new file here as one line; anything longer goes in its system file.
+## What's true now
 
-  - Pages opt in with front matter: `layout: layout.html`, `title`, `description`, optional `extraScripts: [...]` (loaded after `supabaseClient.js`), optional `extraStyles: [...]` (extra stylesheets, with the build stamp), optional `hideNav: true`, optional `hideFooter: true` (the match page).
-- `_includes/footer.html` + `stylesheets/footer.css` are the site's footer, on every page but those with `hideFooter`. †
-- `_includes/nav.html` + `scripts/nav.js` + `stylesheets/nav.css` make up the shared nav. Nav items live in `_data/navLinks.json`.
-  - **Reload button, shown only when running installed** (`display-mode: standalone`, or `navigator.standalone` on older iOS). †
-  - **The account button opens the profile menu** (31 Oct, `#nav-account`, outside the bar like `#nav-menu`): the player banner (since 8 Dec a tap on it opens the Account card, `scripts/account-card.js`), the sunken middle (empty for now) and the theme and motion toggles. See `docs/ui.md`, "The profile menu".
-  - The account button shows the signed-in player's profile picture when they have one; **signed in without one, the display name's initials**; signed out, the generic icon. †
-  - **League records found, above Get the app** (`#nav-linked`): on every signed-in page load `nav.js` calls `tdc_link_my_league_records` before reading the player; a league placeholder it links is announced here, a message pill since 8 Dec (`TDCParts.message`), with a button to each league… †
-  - Note: `src/navLinks.json` is a stray duplicate and can be removed. **Still there as of 21 Oct** — Claude writes files through the device bridge and cannot delete one, so this needs `git rm` by hand.
-- `.eleventy.js` handles passthrough copy (stylesheets, resources, scripts, components, sw.js, manifest, CNAME, robots, sitemap, favicon, Google verification file).
-  - Any new top-level static file must be added there.
-- `404.html`, `privacypolicy.html`, `termsofservice.html` and `google07470aafc2664052.html` must keep their **exact flat URLs**. Use permalinks for these, not pretty URLs.
-- **3D models** live in `src/resources/models/`: `TAOM_3D_Chalk_V10.glb`, Taom Chalk's on its shop card. †
-- **Supabase library:** `@supabase/supabase-js` is pinned to an exact version in `package.json` and served from our own site at `/scripts/vendor/supabase.js` (copied from `node_modules` by `.eleventy.js`). †
-- `scripts/supabaseClient.js` creates the global `supabaseClient` (publishable key, custom domain); on localhost only, `?db=local` points it at the local copy until `?db=live`, a red flag on the page meanwhile (`docs/systems/tests.md`, "A page against the local copy").
-- `scripts/demo.js`: `TDCDemo`, demo mode (13 Dec; `foundations.md`, "Demo mode"): on an event's page and a scorecard, the client's calls answered by the demo's own database in this browser, and nothing kept. Loaded on every page straight after the client.
-- `scripts/demo-db.js` (14 Dec): that database, a module `demo.js` fetches when one is wanted: PGlite (`scripts/vendor/pglite/`) with `resources/demo/site.txt`, which `npm run demo` makes (`tools/demo-db/`).
-- `scripts/short-link.js` (on `404.html`) (9 Nov): short links (a competition's code is changed on its banner's card). See `docs/systems/foundations.md`, "Short links". `TDC.shareButton` and `TDC.shortUrl` are in `tdc.js`.
-- `scripts/venue-picker.js` (`TDCVenuePicker`): the venues a competition is played at, a search box adding pills, on the league and tournament create pages and Settings tabs; `chosen()` and `choose(ids)` for a page that keeps the list itself (the create sandbox).
-- `scripts/tdc.js` holds the shared helpers (`TDC.error`, `TDC.status`, `TDC.fadeErrors` (a TV's errors clear themselves), `TDC.showSupabaseError`, `TDC.getSession`, `TDC.requireSession`, `TDC.safeNext`, `TDC.getMyPlayer`, `TDC.flushPushes`). †
-- A league's written rules are `scripts/parts/league-rules-sheet.js`, a tournament's `scripts/parts/rules-sheet.js`, each on its competition's Details › Rules screen; `scripts/rules-doc.js` (`TDCRulesDoc`) draws both. The old Rules tabs and their scripts are gone (7 and 8 Dec).
-- **Since 24 Nov a league's Manage menu is Overview, then Schedule, People and Settings in headed groups**, several pages showing their `data-part` of one panel (`docs/systems/leagues.md`, "The admin pages, one job each").
-- **`_includes/league/{season,fixtures,manage,settings}.html`**: each tab's panel, written as the page it used to be. †
-- **`scripts/ring-status.js` + `stylesheets/status.css`**: **UV's ring status design**, ported from his demo without redesign. †
-- **`scripts/dots.js` + `stylesheets/dots.css`**: **the dots**, `TDCDots.serve(el, promise, opts)` for a tap and `TDCDots.track(el, promise, opts)` for something loading with the page: three or four dots on each target while its call is out (rebuilt 5 Dec). †
-- **`scripts/dots-scenes.js`** (5 Dec): **the dots' animations**, `TDCDotScenes`, loaded just before `dots.js`; one entry each (`docs/systems/dots.md` §4).
-- **`scripts/pull-refresh.js` + `stylesheets/pull-refresh.css`**: **the pull down at the top to reload**, on every page (`layout.html`: the stylesheet after `dots.css`, the script after `loader.js`). †
-- **`scripts/prefs.js`**: **the person's display choices**, `TDCPrefs` (`light`, `lessMotion`, `setLight`, `setLessMotion`): the theme and less motion, set from the profile menu's toggles (`nav.js`), kept in localStorage… †
-- **`scripts/device.js`**: **the device, the browser and whether this is the installed app**, `TDCDevice`, and Android's one-tap install held for the site's own strip. †
-- **`_includes/dive.svg` + `scripts/dive.js`**: **the dive**, the email GIF's diver as an inline SVG, the loading screen's diver (both motion modes) and the nav icon's under reduced motion. †
-- **`index.html` + `scripts/home.js`** (12 Dec): **the home page**: the moving sport icons of `/sandbox/manage/` as they are when it opens (`sport-icons.js`, the same options, `parts.css` `.mg-sports`), one under the other at every width, each with its sport's name painted on its ground (15 Dec; `.home-name`, over the line at its foot, `TDCSportIcons.foot`), then the site's footer. **A tap on one fills the screen with it** (12 Dec; `stylesheets/home.css`, `.home-room` the room it has, clear of a notch): it stretches to the edges, turning upright at the same time where the screen is taller than wide. The court and the field grow with the screen; the tables and the track do not (`TDCSportIcons.shape` with `px`, `pad` and `full`): a ball is always 6px and a pocket twice that (`POCKET`), in the row too, and the track as wide as in the row, while the D and the bends grow (pool's cross stays as in the row: `full` as a number); **once the pool table is full its four cards fade in on its cloth** (`CARDS`, `showCards`; `.home-cards`), the drawing's lifted layer (cushions, balls) held over them in `.home-over` until it is back in the row: New 1 : 1 Match, New Team Match, Run a Tournament, Run a League, in the table's baulk, a row or, lying down, a column (`fitCards`), each opening its pop-up (`scripts/parts/new-event.js`), and a list in each half of the table (`fitHalves`), the first the affiliate clubs (`tdc_venues`, asked as the table starts to grow; `drawClubs`), yours in green (`tdc_my_clubs`: owner, playing there now, plays there), the second whom you follow (`tdc_my_follows` and `tdc_my_feed`, asked at the same time; `readNews`, `newsCard`), live while it is open (`listen`), and past the cross Players, Tournaments, Leagues, Coaching and Officials (`FAR`, `fitFar`), each opening its pop-up (`scripts/parts/find.js`), as a line of the feed opens its person, the other sports' a list each in `CARDS`; the rest of the page fades and is `inert`, nothing scrolls; another tap or Escape puts it back; a phone turned meanwhile, it fills the new shape. No other data read (`tdc_home_cards` and `tdc_my_live_matches` are still in the database, called by no page). It scrolls as any page, so the nav bar hides on scroll.
-  - **Join this league:** the same file draws a second card, `#league-join`, on a league season's Standings tab for somebody not in the league while it is Taking entries (`joinCard`); a tap opens the Season tab, whose Join… †
-- **`scripts/pool-table.js` + `stylesheets/pool-table.css`** (8 Dec): **the site's pool table**, `TDCPoolTable`: the one script every page with a table loads, after `pool-sim.js` and `sport-icons.js`. It draws nothing itself: it lays the sport icons' cue sports table into a page's stage (`#hero-stage`) or round each banner marked `data-banner-table`. †
-- **`sandbox/wallpaper/index.html` + `scripts/wallpaper.js`, `sandbox/wallpaper/edit/index.html` + `scripts/wallpaper-edit.js`, shared `scripts/wallpaper-show.js` + `stylesheets/wallpaper.css`**: **the wallpaper** (signed… †
-- **`sandbox/demo-engine/index.html` + `scripts/sandbox-demo-engine.js`**: the demo engine test (14 Dec): the database's engine (PGlite, `scripts/vendor/pglite/`) started in the browser with `resources/demo/site.txt`, which `tools/demo-db/make.mjs` makes from the local database. `docs/design/demo-in-the-phone.md`.
-- **`sandbox/animations/index.html` + `scripts/sandbox-animations.js`**: **the animation picker**, styles at the end of `sandbox.css`. †
-- **`sandbox/loop/index.html` + `scripts/sandbox-loop.js`**: **the loop** (9 Dec), every animation the site plays, each in its own outlined card with its name and nothing to press; styles at the end of `sandbox.css`. `docs/systems/dots.md` §2.
-- **`sandbox/table/index.html` + `scripts/sandbox-table.js`**: **the table's sliders** (10 Dec), the site's table (`pool-table.js`) and a slider for each of `TDCPoolSim.P`, changed while it plays, a hint over each, in cards by what they act on; a handle under the table for its height; styles `.ts-*` at the end of `sandbox.css`. `docs/ui.md`, the sandbox pages.
-- **`scripts/player-star.js` + `stylesheets/player-star.css`** (19 Nov): **the player star**, `TDCStar`: UV's standards, the counting from a player's frames and the drawing, defined once. Loaded by the player profile and `/sandbox/star/`. See `docs/systems/players.md`, "The player star".
-- **`sandbox/star/index.html` + `scripts/sandbox-star.js`**: **the player star**, the star itself from `player-star.js`, the page's own styles at the end of `sandbox.css`. †
-- **`sandbox/qr/index.html` + `scripts/sandbox-qr.js`**: **the QR look**, styles at the end of `sandbox.css`; linked from `/sandbox/`. †
-- **`sandbox/diver/index.html`** (14 Dec): **the diver on a page**. `_includes/diver.svg` (floating) and `_includes/diver-standing.svg` are her, three tones a part, coloured by classes (`.dv-*`, end of `sandbox.css`). `scripts/diver.js` changes one for the other on a tap and casts her shadow (WebGL) from a light copy of each 3D figure (`resources/branding/diver-caster.bin`, `diver-standing-caster.bin`), away from the light `page-light.js` publishes; it draws only when the light moves. The drawings and copies are made by scripts kept with the 3D figure, outside the repo.
-- **`sandbox/neumorph/index.html` + `scripts/sandbox-neumorph.js`**: **neumorphism**, where the design was worked out, its sign-in card's own styles at the end of `sandbox.css`; the design itself is… †
-- **`sandbox/manage/index.html` + `scripts/sandbox-manage.js`** (3 Dec): **the Manage page's sandbox**, where the one page every user creates and runs their own tournaments and leagues on is being designed (`/competitions/new/` in `docs/design/competitions.md` §11.1). A look only, wired to nothing; no card drawn round the page, nor its padding at the top and sides (`.mg-page`), and no heading shown (only for screen readers). So far the Sport step: each sport's icon (no name under it; the button carries it for screen readers), lying on its side, moving (still under less motion), 200px long (on a phone held upright, up to 36rem, as long as the card is wide, the same shape, larger) and all the same size, centred and with no card round it. Each sport's banner places its details its own way: pool and snooker the picture filling the baulk area, the words left-aligned against the baulk line, the name running on to the far end and the QR under it at the right; padel one part in each service box (1 picture and name, 2 series and venue, 3 directors, 4 the QR, at least 96px), the boxes found by `TDCSportIcons.zones`; racing the one block below. Tapping one shows what choosing it will be like: the others fade away where they stand (and back in once it has returned) and it stretches into a banner the width of the page while it moves to the top, its markings, spots and pocket holes left as they are (no blur or fade since 11 Dec) as the banner's details fade in (the event's picture (the site's empty shield with its trophy, `TDC.tournamentPic`), name, series, venue, directors and the site's QR, placeholders; left-aligned, the QR at the right, as large as the space allows, as far from the cushions or walls as the words, and as far from the words (`QR_EDGE`), never so wide that a word beside it breaks; on a narrow banner the picture and name centred in a row of their own over the rest; the directors at the foot of the details, level with the QR; from 480px the picture filling its own column, as tall as the name, series, venue and directors beside it), the moving dots playing on, over the details with the cushions, walls and all the shadows (`lift`; the markings under them), all at once (at once under less motion); tapped again it goes back. The banner is as tall as the details need and follows the page's width. `SHADOWS` turns on UV's shadow test (`TDCSportIcons.play`'s `shadows`). The icons are buttons with no pill and no dots (`data-no-dots`). Its own styles at the end of `sandbox.css`. Linked from `/sandbox/`.
-- **`sandbox/manage/create/index.html` + `scripts/sandbox-create.js`** (3 Dec): **Create Event's sandbox**, a look only, wired to nothing (becomes `/competitions/new/`). A copy of the Manage page with the pool table only, opening on the banner, expanded, its markings sharp and at full strength (no blur or fade); no loading screen (front matter `hideLoader`, `layout.html`). Creating and editing a tournament in place (4 Dec): a tap on a part of the banner opens its pop-up card (the shop's `.cc`, one `dialog.mg-card`, Save on every card, `openCard`), every part has one (`pictureCard`, `nameCard`, `seriesCard`, `venueCard`, `whoCard`, and `qrCard`, which shows the code large with no Save), each with the site's own controls and titled with the banner's label for its part (`LABEL`: Event name, Season name, Venues; the officials' card Co-ordinators; Picture and QR code have none); the Season name card a name typed as the event's, then Recurring (the banner shows the name, or Recurring with none); the date and time line (a grey clock before it) and its card, `whenCard`: a month of the site's calendar (`league.css`'s `.cal`, its day buttons now styled on a `.cc` card too), the date and time fields; a green venue pin (`TDC.venueMark`) before the venues; on a desktop the table drawn at a phone's scale (`DESK_ICON`); under the banner four cards, the win condition, discipline, format and team size chosen (`drawRules`; the large text in the body face), each opening its pop-up card: a table of every win condition for the frames as set, a tap on a row choosing it (`winCells`, `winTable`), then the match clock (timed only) and the frames, one number every win condition reads its own way (`winCard`); the discipline cards, each its rack drawn (`RACKS`, `rackSvg`) over its name from `TDCMatchDef.DISCIPLINE`, 8-ball by default (`disciplineCard`); a drop-down of a tournament's formats (`FORMAT`, as `tournament-new.js` names them) over a small grey drawing of the one chosen (`formatSvg`, `formatCard`); the team size two people for one a side or X:X, its card 1 vs 1 or X vs X with a stepper for X (`TDCMatchDef` `team_size`; `sizePicture`, `teamCard`); under those the players card as a player sees it, Confirmed and Interested side by side as a scorecard, each headed with its count, withdrawn players left out (`listColumn`, `drawEntities`), a tap on a list opening its card (`listCard`, `listPage`): its entries, the Interested card ending with the withdrawn, and adding (an account by the search, or a walk-in by name, `personSearch`, `makePerson`; with team size above 1 a Player / Team drop-down first, a team made by its name), kept at once; a tap on a player slides to their card (`playerPage`, Back returning; `turnCard`, the shop's `TDC.cardTurn`): the rating badge, the star (both from `tdc_player_profile` by `TDCStar`, as the profile works them out); on a team to its screen (`teamPage`): its picture (a tap slides to its own screen, Choose and Remove as the event's, `teamPicturePage`), its name, its players with a cross each, adding a player (those waiting for a team first); both end with Paid, Move, Withdraw and Remove (`entryControls`), everything kept at once, no Save; under the players the match settings card (`drawMatches`): single elimination as the default draw's bracket for the confirmed sides (`bracketOf`, `drawSheet`: byes on the top seeds, the first round "(Prelim)" when it has byes, the Final alone below three), round robin and Swiss a row a round (`roundRows`), each match or round heading opening its card (`ruleCard`: the win condition's controls shared with `winCard` as `winControls`, Reset to default, Save), kept as `round_rules` and `match_rules`, what differs from the tournament's in green; the Confirmed card's Entry settings screen (`entrySettingsPage`: maximum entrants, fee, entry mode, visible to public, its own Save); progression on the format card (`PROGRESSION`); how a side plays at 2 vs 2 (`PLAY`) and the reserves on the team size card; a team's players numbered, dragged into order (the first team-size play, the rest reserves) with a Captain switch each (`teamPage`); the status badge under the banner's picture (`statusBadge`, placed by `layTable`) and its card (`statusCard`, Automatic as `tdc_tournament_status` works it out; loads `poster-words.js` for the words); the Co-ordinators card the people in groups by role, each with a cross, then inside a grey line role, search and Add with a table of what each role may do (`ROLE_POWERS`), each change kept at once with no Save; what it edits is a dummy tournament kept in the browser (`localStorage` `tdc.sandbox.create`), nothing in the database, its venues and people found by the site's own searches (signed in). Loads `league.css` (Who runs it's rows, the calendar), `venue-picker.js` and `match-settings.js` (the disciplines, the win conditions, the frames' and the match clock's limits, the team size) and `player-star.js` with `player-star.css` (a player's rating and star). Uses the Manage page's styles (`.mg-*`, `sandbox.css`). Not linked from `/sandbox/`.
-- **`scripts/pool-sim.js`** (3 Dec): **the pool table's play without the drawing**, `TDCPoolSim.create(hx, hz)`: `hero.js`'s table, physics, pockets and shot picker copied from it (`tick`, `table`, `balls`, `shots`, `fade`), for the sport icons' pool table. Every table on the site is played by it since 8 Dec (`pool-table.js`); `hero.js`, the table's first copy, was deleted on 9 Dec, so the table's rules live here only. Its tunables are one set shared by every table, `TDCPoolSim.P` (10 Dec), so `/sandbox/table/` changes them as the tables play; `speed` in it scales the table's time (`sport-icons.js`, `poolScene`). A third argument sets out another table played the same way (12 Dec; the file's head says each): how many balls, where they go back, which the shot and the one after it may be at; `size(r)` the balls' radius, so dots touch where they look to. Loaded before `sport-icons.js`.
-- **`scripts/sport-icons.js` + `stylesheets/sport-icons.css`** (3 Dec): **the sport icons**, `TDCSportIcons.svg(key)`, in this order: cue sports (the hero's table and UV's markings, from `hero.js`'s geometry), snooker (the same table, a snooker table's markings), padel (the court: glass in the primary colour, the cage grey), soccer (a 105 x 68 m field: the outline and goals in the primary colour, the markings grey; each end's goal and markings 1.4 times their size but the penalty area 1.2, the corner arcs 4 m, so they read; the corner flags shadows only), racing (an oval track, its two edges fences, a pit lane beside the start straight). Each drawing is two layers, what lies on the ground (markings, spots, the track) and what stands up (cushions, glass, cage). `TDCSportIcons.play(svg, statusEl, {shadows, awake, dots})` sets one moving (`TDCSportIcons.recolour()`: the balls read their colours again, which they resolve where the table sits, so a page's own colours round it reach them: the wallpaper's), with 6px dots in green, cream and yellow (`--color-warning`, as the hero's spots; grey is the markings' only): cue sports is played by `pool-sim.js` (the hero's rules) and its balls are drawn as the hero's, at their real size against the pockets, on a canvas laid over the icon (`.si-balls`; the cue ball see-through with yellow spots, a striped and a cut-stripe green ball, see-through, turning as they roll; the hero's trails, fading whole before the next shot; no glow or soft shadow; with `dots`, as the home page and the Manage sandbox ask, the same play drawn as plain dots, one ball green and one yellow, a potted ball back once everything has stopped), snooker is played by `pool-sim.js` too (12 Dec, UV: the hero's physics, spin and shot picker; `cueScene`), drawn as dots, six yellows on the six spots and three greens anywhere, a green on, then after a green potted any yellow, then a green again (a shot potting nothing on starts again at a green; a yellow coming back on its own spot, else a free one, a green anywhere), padel a doubles rally between a green pair and a yellow pair with a cream ball, each player keeping to his side of his half, the ball to either of the other pair and his partner covering the other side and the ball off the glass only, each shot soft, medium, hard or now and then fast (its pace up and its arc down with its power), the ball slowing as it goes (`DRAG`), soccer two sides, green and yellow, each a keeper and two players (each player at his own top speed, each side one quicker and one slower, now and then a burst a quarter quicker; his runs off the ball a jog to a sprint; with the ball, straight at the goal or at an angle across it, the ball edge to edge with his dot on the side he is going, taken at that edge and swinging round to his way; the whole game quicker as a banner's field grows, by the fourth root of how much, so the ball keeps to the players' pace), each attacking one end only, with a cream ball: the side with it passing and shooting, the one off the ball making runs into space anywhere across and ahead (into the box near the goal) and the passes played into his path, the man on the ball passing at once when both defenders close on him and his teammate is free, and running with it when he has it in space, on at the goal for as long as no defender is within 10 m ahead of him; the other side pressing the ball near its goal and holding off it further out, and marking the runner loosely, goal-side; a won tackle, an interception or a loose ball reached first giving the ball to that side; the attacked goal's keeper off his line toward the ball, out to claim a loose ball in his area, at the feet of one running at him; the ball flying (some passes lofted, the keepers' kicks high, its shadow apart from it), shots hard or placed, some from range with a lot of height, a fair few wide, at 2.5 times real speed, a goal or a ball off the field shrinking away and coming back on the centre spot (the kick-off to the side that conceded, everyone gliding quickly back to his kick-off spot after a goal, or the other side from the one that put it out), or, out over a goal line off the side attacking it (a shot missed), a goal kick, set down on the edge of the goal area and kicked long by the keeper, off the side defending it (the keeper's deflection, any way but into his own net), on the nearer corner for the side attacking that end, crossed high into the box, racing three dots (green, yellow and cream) strung out round the track at their own paces (a banner's longer lap taking longer, by the square root of how much longer), racing harder when close, passing in an outside lane, and now and then one making a pit stop (slowing in the pit lane, stopping at its box, a little quicker for a few seconds after). One loop for all, paused off screen or with the app away and asleep after two minutes untouched (not while a scene played with `awake` is on screen: a TV's). Under less motion (`TDCPrefs.lessMotion`) each is the still drawing, switching at once either way. With `shadows`, hard shadows away from the page's light (`--nm-x`/`--nm-y`, redrawn when `page-light.js` moves it), cast only by what stands up, each as long as it is high, see-through and over the markings: the cushions onto the cloth, each pocket into its hole only (`CAST.pocket`), the balls, the court's walls (the glass with its cage above; a doorway in each side at the net, the cage over it casting from the door's height up, `DOOR_W`, `DOOR_M`), net (walls, cage and net cast as if twice their height, `COURT_TALL`), players and ball (apart from it, by its height), soccer's goals (each shaped as a goal: the crossbar's height at the goal line, the net sloping back to a lower frame behind) and its players, keepers and ball, the track's two fences (taller round the ends and a little way into each straight, the inner half the outer: `FENCE`; the inner edge beside the pit lane painted, casting nothing) and the pit wall and the racing dots, none past the icon's edge (into the margin round the drawing, no further) but the track's, the field's and the court's; the heights are `CAST` and the light's lowness `LOW` in the script. `TDCSportIcons.zones(svg)` gives where a table's baulk area and bed, or a padel court's four service boxes, are as it is laid out now, in px; `TDCSportIcons.shape(svg, {turn, width, height, stretch, across})` turns a drawing and stretches it along and across to fill that box, or by the amounts given (the pockets, the D and the glass keep their size, the markings spread out, the moving dots carry on), `shape(svg, null)` puts it back; `TDCSportIcons.lift(svg, parent)` moves what stands up, the shadows and the moving dots into a second, see-through drawing laid exactly over the icon, so a page's own content can sit between the ground and them (`shape` and less motion keep both in step); `foot(svg)` gives how far it is from a drawing's middle to the line at its foot, lying down, for a name painted on it (the home page); `measure(svg, turn, stretch, across)` gives the box that needs and how far in the bed, court or infield starts (and `round`, the radius of the infield's bends, which the Manage page's banner reaches 80% into). The Manage page lays its icons down with it and grows the stretch frame by frame, so a drawing grows smoothly into a banner. Inline SVG in the theme's colours, the edge in the primary colour and the markings grey as on the hero (a table's edge, cushions and pockets, one green line; each pocket's hole a grey circle with the markings (`si-hole`, so a page can hide the markings and keep the holes), showing across its mouth); upright, 1px lines as a card's, 3px dots (6px moving; the padel ball 3px, growing 0.5px a metre as it rises, a soft lob up to about 5.7 m), no logo, the same at any size. Where each shape comes from is in the script's header. Used by `/sandbox/manage/`, the tournament page and, through `pool-table.js`, every pool table on the site, the wallpaper's included.
-- **`scripts/page-light.js`**: **the light**, the drifting green glow above every page and the edge shadow it casts (both drawn by `global.css`, `body::before` and `body::after`). †
-- **`scripts/loader.js` + `stylesheets/loader.css`**: **the loading screen**, on every page. †
-- **`scripts/tdc-controls.js` + `stylesheets/controls.css`**: **custom controls**, loaded on every page by `layout.html` (the script straight after `tdc.js`, the stylesheet after `forms.css`). †
-- **Fonts** live in `src/resources/fonts/` (published automatically by the existing `resources` passthrough). Two families, declared in `global.css` and used via the `--font-display` / `--font-body` tokens in `variables.css`:
-  - **Rushford Clean** (headings only, `h1`-`h4`): UV's own licensed font, shipped as woff2 -> woff -> otf. †
-  - **Selawik** (body text): Microsoft's open-source (SIL OFL) metric-compatible replacement for Segoe UI, which is proprietary and can't legally be served as a web font. †
-- **The mockup match is gone.** `/match/` with no id used to render a hand-written league night — seven invented players, four frames — and `match.js` carried it as the initial value of `MATCH` and `PLAYERS`. †
-- **The match settings panel is a form and is laid out like every other form on the site**: label above, full-width underlined field, hint below, using deliberately the same numbers as `.field` in `forms.css` rather than… †
-- `stylesheets/variables.css` is the **token layer**, and nothing else should hold a raw colour, radius or spacing value.
-  - Brand: `--color-primary` (teal) and `--color-on-primary`, which is what sits on top of a teal fill and differs per theme: the dark theme's teal needs dark text, the light theme's deepened teal needs cream. (`--color-cream` and `--color-ink` were removed on 22 Oct: nothing used them.)
-  - **`--scrollbar-thumb`, `--scrollbar-size`** (24 Oct): the site-wide scrollbar (`global.css`), a grey thumb and nothing else.
-  - **`--control-line`**: cream (`--text-primary`), the outline and chevrons of a custom control and the calendar icon on every date field (`global.css`). †
-  - **`--glow-line`** (24 Oct): the same glow for a field, which is a line: every text box, text area and select on hover.
-  - **`--glow-primary`** (24 Oct): the hover glow on anything you open (`.row-table-row`, `.match-card`, the league search tiles), built from `--color-primary`.
-  - Depth: **two chosen values per theme**, `--shadow-alpha` (floating panels and menus) and `--scrim-alpha` (the dim behind a slide-over panel), both black at that opacity, as the artwork builds its shadows. †
-  - **What is specified per theme** (and so what `/sandbox/` edits): `--color-primary`, `--color-on-primary`, `--bg-base`, `--bg-surface` (colour and opacity) with `--surface-blur` (px, the blur behind any translucent… †
-  - Logo (set from `/sandbox/`, added to `variables.css` the first time one is saved): `--logo-shadow-alpha`, `--logo-primary`, `--logo-light`, `--logo-blur-alpha`, `--logo-blur` (Inkscape %, 10 to 15), `--logo-grad-start`,… †
-  - Space and shape: `--space-1`-`--space-7`, `--radius-sm/md/lg/pill/round`, `--nav-height`.
-  - The light theme is a cream page (`--bg-base: #f4e8d2`), not a grey one, and its teal, success, warning, error and owner colours are all deepened so they still pass contrast on cream.
-- `stylesheets/forms.css` holds the shared card, field, button, status and badge styles (`.tdc-card`, `.field`, `.btn-primary`, `.btn-secondary`, `.status`, `.badge`), and below those a **shared component layer** written… †
-  - Use a token or an existing component before adding a value or a class. †
-- Pages:
-  - `install/index.html` + `scripts/install.js` + `stylesheets/install.css` + `_includes/install/safari.svg`: **the install tutorial**, `/install/`. †
-  - **`scripts/credits-card.js` + `stylesheets/credits-card.css`**: **the Add credits card**, `TDCCredits.open()`, and **the site's QR look**, `TDCCredits.qrSvg(link)`, which the order card draws with too, on every page; since 8 Dec its Pricing screen for a venue's owner or admin… †
-  - **`scripts/pay.js` + `stylesheets/pay.css`** (10 Dec): **the payment card**, `TDCPay.start()` / `resume()` / `offer()`, on every page (`layout.html`, after `credits-card.js`, whose sheet look it borrows): paying online with PayFast's pop-up, locked while PayFast is open, then waiting for PayFast's notice (`docs/systems/payments.md`, "Paying online").
-  - `shop/index.html` + `scripts/shop.js` + `stylesheets/shop.css`: **the Shop page**, `/shop/`: products from `tdc_shop` (readable signed out), the owner's categories as cards opening a product sheet and a product's card; since 8 Dec edited in place by an owner or admin,… †
-  - **`scripts/qr-scan.js` + `stylesheets/qr-scan.css`**: **the QR scanner**, `TDCScan.open()`, on every page (`layout.html`, after `credits-card.js`, whose sheet look it borrows). †
-  - **`scripts/shop-order.js` + `stylesheets/shop-order.css`**: **the order card**, `TDCOrder.open(order)`, over the page; loaded by `/shop/` and the profile (`extraScripts`, after `credits-card.js`, whose QR maker it… †
-  - **`supabase/functions/send-shop-emails/`**: the shop's receipt emails. †
-  - **`supabase/functions/payments/`** (10 Dec): **online payments**, one function with routes: `/start` and `/notice` (PayFast's notice: saved, its four checks, decided) in `core.ts`; PayFast's form, signatures, Onsite, addresses and validate in `providers/payfast.ts`; both pure and tested in Node by `npm run test:edge`, with notices in `providers/payfast.fixtures.ts` (`docs/systems/payments.md`).
-  - `accounts/index.html` + `scripts/accounts.js` (28 Nov): the login page, which only opens the sign-in card (below) with `?next=`, and goes straight there when already signed in. Until 28 Nov `scripts/auth.js` was the login form; it is removed, its behaviour now the card's.
-  - **`scripts/sign-in.js` + `stylesheets/sign-in.css`**: **the sign-in card**, `TDCSignIn.open({ next, mode, onClose })`, on every page (`layout.html`, after `qr-scan.js`): the Add credits card's sheet (`.cc`,… †
-  - **`scripts/device-login.js` + `stylesheets/device-login.css`**: **the QR for signing a TV in with a phone**, `TDCDeviceLogin.mount(box, { onSignedIn })` returning `{ open, close }`; talks to the edge function… †
-  - **`tv/index.html` + `scripts/tv.js`** (28 Nov): **thediveclub.org/tv**, the phone's side: the code from the QR or typed, "Allow this device?", Allow or Cancel. Signed in only. Same section.
-  - `accounts/reset/index.html` + `scripts/reset.js`: request a reset email, then set a new password.
-  - **`scripts/account-card.js`** (8 Dec): **the Account card**, `TDCAccount.open(screen)`, on every page (`layout.html`): the private half of the old Account page as a pop-up card of seven screens; `accounts/profile/index.html` is a page that forwards to your own profile with the card open. `scripts/push-core.js` (`TDCPush.subscribe()`) is the subscribe flow, on every page… †
-  - Staff pages all load `scripts/staff-common.js` (`TDCStaff`: venue check, player search) before their own script; the cards' look is `stylesheets/staff.css` (8 Dec):
-    - `staff/index.html` + `scripts/staff-hub.js`: **the staff page** (8 Dec): Scan or search, both opening the person's card and its Staff section (Verify ID, credits, Redeem a code, Link, Their orders); a new walk-in from the search's offer; redeem codes generated, printed and voided on a card; the tiles for the pages below. `?p=<player id>`, `?walk-in`, `?codes`. See `docs/systems/foundations.md`, "The staff page".
-    - `staff/orders/index.html` + `scripts/staff-orders.js` + `stylesheets/staff-orders.css`: **the shop's order queue and hand-over**, any staff; `?order=` from the player's order QR opens its card; asks every 5 s, chimes… †
-    - `staff/top-ups/index.html` + `scripts/staff-top-ups.js` + `stylesheets/staff-top-ups.css`: **confirm a pay-at-the-club top-up**, any staff: the waiting requests as rows, each opening its card; `?code=` from the player's QR opens the request. †
-    - `staff/products/`, `staff/verify/`, `staff/walk-in/`, `staff/link/`, `staff/credits/`, `staff/codes/` (each an `index.html` alone since 8 Dec): **forwards**, to `/shop/` and to `/staff/` (`verify/?player=<id>` to `/staff/?p=<id>`, `walk-in/` to `?walk-in`, `codes/` to `?codes`). `stylesheets/staff-products.css` and `staff-credits.css` are loaded by the outstanding page alone, until P8 empties it.
-    - `staff/verifications/index.html` + `scripts/staff-verifications.js`: owners/admins review the venue's ID verifications as rows with an Active only switch; a row opens its card, where an active one is revoked (reason required). Its tile shows only for owners/admins.
-  - `tournaments/index.html`, `leagues/index.html`: small pages that forward to `/competitions/` (8 Dec).
-  - `tournaments/new/index.html`: forwards to `/competition/`, the blank page (5 Dec).
-  - `tournaments/manage/index.html`, `tournaments/bracket/index.html`: forward to `/competition/?c=` (5 Dec; `&mode=rounds` kept). The old draw page, its tabs and its frame for the TV are gone (8 Dec).
-  - `ai/index.html` + `stylesheets/ai.css` (14 Dec): **thediveclub.org/ai**, the page somebody's own AI visits: a scoresheet to copy a tournament onto, and the link it makes. Linked from nowhere. `scripts/ai-link.js` opens such a link as a demo (`foundations.md`, "Demo mode").
-  - `tournaments/poster/index.html` + `scripts/tournament-poster.js` + `stylesheets/poster.css`: the poster, at `?t=<id>`. †
-  - `tournaments/follow/index.html`, `leagues/follow/index.html`: forward to the TV page, `/competition/tv/?c=` (8 Dec).
-  - `tournaments/my-match/index.html`, `leagues/my-matches/index.html`: forward to `/competition/my-match/?c=` (8 Dec).
-  - **`scripts/tournament-nav.js`** (`TDCTournamentNav`): the poster's bottom bar (Poster · Draw · Rules), the one page of the old tournament pages still drawn; its links go through the forwards. †
-  - **Leagues.** A league season's page is `/competition/?c=<season id>` (7 Dec); what is left under `leagues/` forwards:
-    - `leagues/new/index.html`: forwards to `/competition/?new=league` (the blank league page; `docs/systems/competition.md`, "The old addresses, and a new league").
-    - `scripts/league-standings-def.js` (`TDCStandings`): the standings' columns and their words, read by the competition page's standings and its columns card.
-    - `stylesheets/league-join.css`: the look the old Season tab had, named after the join page it came from (removed 10 Nov); the tournament poster, the venue page, the match page and the outstanding page still use it.
-    - `scripts/league-sessions.js` (30 Nov): `TDCLeagueSessions`, the one count of sessions within a night (`of`) and the session line (`line`), used by the competition page's nights and the TV page.
-    - `scripts/league-card.js` + `_includes/match/team-card.html`: **the captain's scorecard**, drawn on the match page for a team match since 8 Dec (`/match/?m=<match id>`; `TDCTeamCard.start`); `leagues/card/index.html` is a small page that forwards there. †
-    - `leagues/season/index.html`, and `leagues/fixtures/`, `leagues/manage/`, `leagues/settings/`: since 7 Dec small pages that forward to `/competition/?c=<season id>&k=league`. The old pages' scripts and includes were deleted on 8 Dec.
-  - `match-v2/index.html` + `scripts/match-v2.js` + `stylesheets/match-v2.css`: **the new match page**, `/match-v2/?id=<match id>`, built beside `/match/` while UV designs it. †
-    - `scripts/countries.js` (12 Dec): **the countries**, `TDCCountries`: which may be given as a nationality, their names, and the search. The profile loads it, Personal details when opened.
-    - `venues/index.html` + `scripts/venue.js` + `stylesheets/venue.css`: **a venue's page**, `/venues/?v=<venue id>`: its details, hours, and every listed league and tournament tied to it; since 8 Dec changed in place by whoever may manage it. †
-    - `players/index.html` + `scripts/player.js` + `stylesheets/player.css`: **the player search, the feed and whom you follow** at `/players/` (Players in the left menu), and **a player's profile**, `/players/?p=<player id>` (`?me`: your own), changed in place by its owner since 8 Dec… †
-  - `staff/board/index.html`: the **Project Board** (owners only, gold hub tile). A thin page; its code lives outside `src/` in `tools/project-board/app/` (see "Project board" below).
-  - `scripts/points-formula.js`: `TDCPoints`, the points formula, pure and page-free; tested by `tools/points-tests/`. †
-  - `tools/page-check/`: the page check (headless Chrome, no packages; in WebKit with `--engine webkit`, through `webkit.mjs` and the dev dependency `playwright-core`, 8 Dec), its seed, `compare.mjs` (screenshots pixel by pixel) and `styles.mjs` (computed styles against the last commit), on the local copy; a page's steps in `pages/<page>.mjs` (`docs/systems/tests.md`, "A page against the local copy").
-  - `tools/pay-tunnel/` (10 Dec): a payments test session on PayFast's test system through a temporary cloudflared tunnel (`start.mjs`, `proxy.mjs`, `README.md`), and `check.mjs`, the payment card rehearsed headless in Chrome and WebKit. `tools/edge-tests/`: lets Node run the edge functions' TypeScript tests (`npm run test:edge`).
-  - `tools/club-model/` (14 Dec): the club's 3D model for planning the fit-out: Blender scripts (convert the Maya scene, correct it to the site photos with every size in one table, `c5_site.py`, make textures from the photos, `c5_trim.py`, apply them with a real sky, `c5_look.py`, render views) and `README.md`. The model files are private, in `private-data/club-model/` (gitignored, never committed; UV, 14 Dec).
-  - `scripts/parts/rules-sheet.js`: `TDCRulesSheet`, a tournament's rules as a written document (the old Rules tab's words) for the tournament page's Rules screen.
-  - `scripts/parts/league-rules-sheet.js` (7 Dec): `TDCLeagueRulesSheet`, a league's rules as a written document (the old league Rules tab's words; that tab went on 7 Dec) for a league season's Rules screen on the tournament page.
-  - `competition/index.html` and `scripts/competition.js`: the tournament page, `/competition/?c=` (`docs/systems/competition.md`), every tournament link opening it since 5 Dec; the create sandbox's script wired to the live functions (`docs/design/competition-page.md`).
-  - `competition/tv/index.html` + `scripts/competition-tv-seed.js`, `scripts/competition-tv.js` + `stylesheets/competition-tv.css` (7 Dec; a league too since 8 Dec): **the TV page**, `/competition/tv/?c=`, opened from the competition page's QR card: the competition page's own scripts, seen as a player and laid out for a screen (`docs/systems/competition.md`, "The TV page"). Checked by `tools/page-check/pages/competition-tv.mjs` and `competition-tv-league.mjs`.
-  - `competitions/index.html` + `scripts/competitions.js` (8 Dec): **the one list of leagues and tournaments**, `/competitions/`: one read (`tdc_competitions_list`), each a small banner; the racks, the search, Singles / Teams and Active only choose what shows (`docs/systems/competition.md`, "The list"). Styles `.cl-*` in `parts.css`.
-  - `competition/my-match/index.html` + `scripts/competition-my-match.js` (8 Dec): **the my-match page**, `/competition/my-match/?c=`, where the TV's QR sends players: a tournament's open match opens at once, a league's matches tonight are rows (`docs/systems/competition.md`, "My match").
-  - `matches/index.html` + `scripts/matches.js` (rebuilt 8 Dec): **My Matches**, `/matches/`: one read (`tdc_my_match_list`), each match a row in its state's colour (`TDCParts.matchRow`), an icon switch for the filter (`docs/systems/matches.md`, "My Matches"). Styles `.mm-*` and `.mg-match-row*` in `parts.css`.
-  - `scripts/parts/` (`common.js` TDCParts, on every page since 8 Dec (`layout.html`; it draws every person on the site, `players.md`), `card.js` TDCCard, `fields.js` TDCFields, `banner.js` TDCBanner) and `stylesheets/parts.css`: the new UI's shared parts (`docs/design/in-place-editing.md` §2), drawn by the tournament page and the create sandbox.
-  - `match/index.html` + `scripts/match.js` + `stylesheets/match.css`: **the match page**, `/match/?m=<id>` (`?id=` too): a singles or doubles match's stage, its More card and the finished match; a team match's scorecard (above); and, at `/match/?new=1`, **New Match** (`scripts/match-new.js`, `TDCNewMatch`; `matches/new/index.html` forwards there). `docs/systems/matches.md`.
-  - `scripts/parts/rule-cards.js` (TDCRuleCards, 8 Dec): the Win condition, Discipline, When and approval cards, moved word for word out of `competition.js` so the tournament page, a match's More card and New Match open the same cards. The ordered rows' drag (`TDCFields.dragRows`, `DRAG_DOTS`) moved to `parts/fields.js` the same day.
-  - `scripts/parts/rule-tree.js` (TDCRuleTree, 7 Dec): the rule tree and its trees, moved out of `sandbox-create.js` and `competition.js`, with four more trees and the rotation grid. `scripts/parts/squares.js` (TDCSquares): a count as squares, a meter or a picker, the score rows, the ladder. `scripts/parts/time.js` (TDCTime): the night strip, the hour bar and week strip, the range calendar, the marked calendar (13 Dec). `scripts/parts/podium.js` (TDCPodium). `scripts/parts/frame-card.js` (TDCFrameCard, 9 Dec) and `stylesheets/frame-card.css`: a frame's card, moved out of `match.js` and `match.css`, on the match page and the tournament page's match card. `scripts/parts/person.js` (TDCPerson): the person screen's sections by role. The new UI's parts for every page (`docs/design/new-ui.md` §3); on `/sandbox/`, the tournament and league page and, since 8 Dec, the match page (the squares, the message pill, the tiles and their cards).
-  - `scripts/parts/new-event.js` (TDCNewEvent, 12 Dec): the pop-ups that start a match, a tournament or a league, each with Demo over its four states; and who plays, for a match that exists (the home page, New Match, the match page).
-  - `scripts/parts/guide.js` (TDCGuide, 13 Dec): the walk-through, the screen dimmed round one thing at a time with its words; the match page's How to score, and the words of every demo's guide.
-  - `scripts/parts/team-match.js` (TDCTeamMatch, 13 Dec): a team match made for itself: its More card and Who plays, opened by the team scorecard.
-  - `scripts/parts/venue.js` (TDCVenue, 12 Dec): a club in a few lines, open now or closed, its picture, its contact and social icons, and its pop-up with its calendar; out of `scripts/venue.js`, which uses it (the venue page, the home page).
-  - `scripts/parts/find.js` (TDCFind, 13 Dec): the pop-ups behind the home page's Cue Sports cards: Players (whom you follow by rating, the search, the Players page), Tournaments and Leagues (open for entries, running, the list of that kind alone: `/competitions/?show=`), Coaching and Officials (asking to be one), and one person.
-  - `scripts/parts/event-banner.js` (TDCEventBanner, 13 Dec): one competition's small banner in a list, out of `scripts/competitions.js` (Tournaments and Leagues, the home page's pop-ups, a club's page).
-  - `scripts/parts/share-picture.js` (TDCSharePicture, 10 Dec): the QR card's Share, a picture of the event drawn on a canvas as the TV page's side, and sharing or saving it with its message (`docs/systems/competition.md`, "Share: the picture and the message"). Loaded by `/competition/`.
-  - `scripts/parts/payments.js` (TDCPayments, 10 Dec): the payment accounts card, a venue's accounts and each one's details, passphrase, Sandbox or Live, default and state (`docs/systems/payments.md`). Opened from a venue's page (`venue.js`) for whoever may manage payments; at Stage 2 from an event's entries pop-up too.
-  - `scripts/parts/winner.js` (TDCWinner, 8 Dec): **tap the winner** (`docs/design/new-ui.md` §3.4), a frame decided by a tap on who won it, with the lag, the special wins and the clearing; `TDCWinner.LOOK` at its top is the one constant for its look on the live pages. Loaded by `/match/` (a team night's frames, a frame's card), `/competition/` (the lag on a match card), `/sandbox/` and `/sandbox/outstanding/`.
-  - `scripts/sandbox-parts.js` (7 Dec): those parts on `/sandbox/`, a card each with made-up data, under the create page's boxes; at its foot, the way to `/sandbox/kept/` and `/sandbox/outstanding/`.
-  - `scripts/competition-settings.js`: `TDCCompetitionDef`, every competition and stage setting defined once (`docs/design/competitions.md` §4).
-  - `staff/titles/index.html` + `scripts/title-ladder.js` + `stylesheets/title-ladder.css` (6 Nov): the **title ladder** (hub tile for The Dive Club's owner only), steps down the side, groups across the top. See `docs/systems/points.md`, "The title ladder".
-  - `staff/officials/index.html` + `scripts/staff-officials.js` (13 Dec): **coaches and officials** (hub tile for The Dive Club's owner only): who asks to be one, a card each to see their profile, approve or decline. `docs/systems/players.md`, "Coaches and officials".
-  - `staff/events/index.html` + `scripts/staff-events.js` (14 Dec): **every league and tournament** (hub tile for The Dive Club's owner only): a table each, a row's card to open, sanction, show, set the status of or delete one. `docs/systems/foundations.md`, "The owner's events".
-- `scripts/parts/sanctioned.js` (14 Dec, every page): **a sanctioned event's trophy and its pop-up**, `TDCSanctioned.mark(kind)`, `.icon()`, `.open(kind)`. `docs/systems/foundations.md`, "The owner's events".
-  - `sandbox/index.html` (4 Dec): **the sandbox's main page, the new design as it stands** (UV): Create Event's page as is, the same markup drawn by `scripts/sandbox-create.js` (styles `.mg-*`, `stylesheets/sandbox.css`): the banner, the settings cards, the players and the bracket, sharing the create page's dummy tournament. The palette and logo editor that was here, `scripts/sandbox.js`, is on no page now (still in the repo). †
-  - `sandbox/tv/index.html` + `scripts/sandbox-tv-seed.js`, `scripts/sandbox-tv.js` (7 Dec): **the TV page's look**, on a made-up tournament the seed script keeps apart from the create sandbox's (`tdc.sandbox.tv`; `?state=entries|play|late|done&players=&format=&tables=&active=`, or the strip that shows when the mouse moves). It draws the real page's own script and stylesheet (`competition-tv.js`, `competition-tv.css`); `sandbox-tv.js` only feeds them. Not linked from the nav.
-  - `sandbox/outstanding/index.html` + `scripts/sandbox-outstanding.js` + `_includes/outstanding/*.html` (4 Dec; emptied 8 Dec): **the outstanding page**, the 13 element sets still to be designed or built (the page's own comment lists them), a card each (`.os-*`, end of `sandbox.css`), drawn as a player sees it today: static markup copied from the code that draws it (a comment over each names its source), made-up content, what the shared helpers draw filled in by the script from `data-os-fill`.
-  - `sandbox/kept/index.html` + `_includes/sandbox-kept/*.html` (8 Dec): **the kept parts**, the 32 sets the new design keeps as they are (`docs/design/new-ui.md` §10, "new look only"), moved off the outstanding page and drawn the same way; the screens that take a whole viewport (the match stage, the lag, how to score, a finished match) are pages of their own under `sandbox/kept/`, shown in scaled frames (`.os-frame`). Linked from the foot of `/sandbox/`.
-- `stylesheets/global.css` has `[hidden] { display: none !important; }`, so the `hidden` attribute always wins over classes that set `display`.
-- Front matter: put `description:` (and any value containing a colon) in quotes, or the build fails.
-- `sw.js` + `site.webmanifest` make the PWA installable (iOS confirmed). The service worker caches only its `CORE_ASSETS` list (cache-first); pages are network-first and always revalidated with the server (`cache: 'no-cache'`), so a deploy shows on the next page load.
-  - **`CACHE_NAME` carries the build stamp and no longer needs bumping by hand.** `layout.html` registers `/sw.js?v={{ build.version }}` and the worker reads that stamp into its cache name, so every deploy is a new cache… †
-- **Cache-busting:** GitHub Pages lets browsers reuse CSS/JS for 10 minutes. †
-- Eleventy's watcher sometimes misses new folders: if a new page gives a 404 locally, restart `npx eleventy --serve`.
+- **The site is built by Eleventy from `src/`** into `_site/`, which is never edited or committed. `.eleventy.js` lists what is copied as it is: stylesheets, scripts, resources and the single files at the top. **A new file at the top of `src/` must be added there.**
+- **Every page is `_includes/layout.html` round its own HTML.** The layout loads the shared styles and scripts; a page adds its own with `extraStyles` and `extraScripts` in its front matter.
+- **Five pages do most of the work:** the home page (`/`), one competition (`/competition/?c=`), every competition (`/competitions/`), one match (`/match/?m=`) and a player (`/players/?p=`). Beside them: My Matches, the clubs (`/venues/`), the shop, and the staff pages.
+- **Most other old addresses only forward.** They are in their own table below. Never add anything to one.
+- **A part used on more than one page lives in `scripts/parts/`**, its look in `stylesheets/parts.css`. Look there before drawing anything.
+- **Settings are defined once, in script:** `match-settings.js` (a match's rules) and `competition-settings.js` (a competition's). The pages are drawn from them.
+- **Colours, sizes and spacing are tokens** in `variables.css`. No other stylesheet holds a raw one.
+- **The database** is `supabase/migrations/`; what runs on the server outside it is `supabase/functions/`.
+- **The tools** (page checks, the demo's database, the payments tunnel, the club's 3D model) are in `tools/`, and nothing in it is published but the owner's board.
+- **On no page but a sandbox:** the sponsor banner (`partners.js`). **On no page at all:** the old palette and logo editor (`sandbox.js`).
+- Every address in `src/sandbox/` is public but linked from nowhere, and wired to nothing unless its line says so.
+- When a file is added, moved or removed, its line here changes in the same commit. One line; anything longer goes in the system file.
+
+## The shell
+
+| File | For |
+|---|---|
+| `_includes/layout.html` | Every page: head, scripts, loading screen, nav, footer |
+| `_includes/nav.html`, `scripts/nav.js`, `stylesheets/nav.css` | The bar, the menu, the account button and the profile menu. `docs/ui.md` |
+| `_data/navLinks.json` | The menu's items |
+| `_includes/footer.html`, `stylesheets/footer.css` | The footer |
+| `_data/build.js` | The build stamp put on every script and style |
+| `sw.js`, `site.webmanifest` | The installed app: what is kept offline, its name and icons |
+| `404.html`, `scripts/short-link.js` | Not found, and every short link (`/T-…`, `/L-…`, a player's number, a wallpaper's) |
+| `L-BC8MTL.html` | The Mainstream league's short link as a page of its own, so a chat shows its picture. The same script as `404.html`. Delete it if that league's code changes |
+| `CNAME`, `robots.txt`, `sitemap.xml`, `favicon.ico`, `google07470aafc2664052.html` | The address, search engines, Google's proof |
+
+**Front matter a page may set:** `title`, `description`, `extraScripts`, `extraStyles`, `hideNav`, `hideFooter` (the match page), `hideLoader`, `ogUrl`, `ogImage` with its width, height and alt.
+
+- **Put `description`, and any value with a colon in it, in quotes**, or the build fails.
+- `404.html`, `privacypolicy.html`, `termsofservice.html` and the Google file keep their **exact flat addresses**, by permalink.
+- A new folder can be missed by Eleventy's watcher: if a new page gives a 404 locally, restart `npx eleventy --serve`.
+- **A style or script linked any other way gets no stamp.** Browsers keep files for ten minutes on GitHub Pages; the stamp makes each deploy load its own.
+- **The service worker keeps only its `CORE_ASSETS`** (the logo, the icons, the home page). Pages are always asked of the server first. Its cache is named after the build stamp, so a changed logo reaches every device at the next deploy. A short link opened offline gets a small page saying so. It is not registered on localhost or through the payments tunnel.
+- **It leaves the database's calls, anything from another site and every write to the browser.** It can keep none of them, and handling them turned a dropped connection into a "FetchEvent.respondWith" error on the page.
+- **The menu's Reload button shows only in the installed app**, which has no address bar. It looks for a new version first, for at most 1.5 seconds, so a slow worker never leaves a dead button.
+- The account button shows the player's picture, their initials (two at most) if they have none or it is missing, and a plain icon signed out.
+- **League records found** (`#nav-linked`): on each signed-in page load `nav.js` calls `tdc_link_my_league_records`; a league place it joins to the account is said on a message pill with a button to each league, kept on this device until Done or a tap.
+
+## Scripts on every page
+
+Near enough in the order the layout loads them.
+
+| File | For |
+|---|---|
+| `scripts/prefs.js` | `TDCPrefs`: light theme and less motion, kept in this browser. First, so the page opens in its theme |
+| `scripts/device.js` | `TDCDevice`: which device and browser, whether this is the installed app, Android's one-tap install |
+| `scripts/page-light.js` | The light drifting over every page, and the shadows it casts. `docs/ui.md` |
+| `scripts/supabaseClient.js` | `supabaseClient`; `?db=local` on localhost; `TDCNet`, which counts the calls in flight |
+| `scripts/demo.js` | `TDCDemo`: demo mode. `docs/systems/foundations.md`, `docs/design/demo-in-the-phone.md` |
+| `scripts/tdc.js` | `TDC`: the shared helpers: errors and status, the session, pictures for upload, saving (`TDC.writer`), pop-up cards, short links |
+| `scripts/push-core.js` | `TDCPush.subscribe()`: turning notifications on |
+| `scripts/dots-scenes.js`, `scripts/dots.js`, `stylesheets/dots.css` | The dots. `docs/systems/dots.md` |
+| `scripts/dive.js`, `_includes/dive.svg` | `TDCDive`: the diver of the loading screen and the bar's icon. Built by `tools/dive-svg/` |
+| `scripts/loader.js`, `stylesheets/loader.css` | `TDCLoader`: the loading screen |
+| `scripts/pull-refresh.js`, `stylesheets/pull-refresh.css` | Pull down at the top to reload |
+| `scripts/ring-status.js`, `stylesheets/status.css` | `TDCRing`: the icons in a ring, for switches and ticks |
+| `scripts/tdc-controls.js`, `stylesheets/controls.css` | `TDCControls`: the site's number, dropdown, switch and tick controls, made out of plain form fields |
+| `scripts/parts/common.js` | `TDCParts`: people, message pills, match rows |
+| `scripts/parts/sanctioned.js` | `TDCSanctioned`: a sanctioned event's trophy and its pop-up |
+| `scripts/credits-card.js`, `stylesheets/credits-card.css` | `TDCCredits`: the Add credits card, its Pricing screen, and the site's QR look |
+| `scripts/pay.js`, `stylesheets/pay.css` | `TDCPay`: the payment card. `docs/systems/payments.md` |
+| `scripts/qr-scan.js`, `stylesheets/qr-scan.css` | `TDCScan`: the QR scanner |
+| `scripts/device-login.js`, `stylesheets/device-login.css` | `TDCDeviceLogin`: the QR that signs a TV in |
+| `scripts/sign-in.js`, `stylesheets/sign-in.css` | `TDCSignIn`: the sign-in card. Turns every link to `/accounts/` into the card |
+| `scripts/account-card.js` | `TDCAccount`: the Account card and its screens |
+
+`docs/systems/foundations.md` covers these unless the line says otherwise.
+
+- **`deviceOf` is written twice**, in `account-card.js` and in the edge function `device-login`: change both.
+- A field is kept as the browser's own with `data-control="none"`. A new kind of control is one `TDCControls.define` in `tdc-controls.js`.
+- Don't add a "busy" flag that ignores a tap: `TDC.writer` queues it.
+
+## Styles
+
+| File | For |
+|---|---|
+| `stylesheets/variables.css` | The tokens, dark and light |
+| `stylesheets/global.css` | The page itself, the fonts, the light, the scrollbar. `[hidden]` always wins |
+| `stylesheets/forms.css` | Cards, fields, buttons, badges, tables and lists |
+| `stylesheets/design.css` | The raised and sunken look, over the layers above |
+| `stylesheets/parts.css` | The shared parts |
+| `stylesheets/league.css` | The calendar and the event banner's look, still used by several pages |
+| `stylesheets/league-join.css` | The look of the poster, the venue page and a few blocks on the match page |
+| `stylesheets/staff.css` | The staff pages' cards |
+
+A page's own styles have the page's name. `docs/ui.md` has the order the layers load in.
+
+## Shared parts
+
+In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-place-editing.md` §2.
+
+| File | For |
+|---|---|
+| `card.js` | `TDCCard`: the pop-up card and its screens |
+| `fields.js` | `TDCFields`: fields, choices, rows dragged into order |
+| `banner.js` | `TDCBanner`: a competition's banner |
+| `event-banner.js` | `TDCEventBanner`: the small banner in a list |
+| `rule-cards.js` | `TDCRuleCards`: Win condition, Discipline, When, approval |
+| `rule-tree.js` | `TDCRuleTree`: the drawn rules, and the rotation table |
+| `squares.js` | `TDCSquares`: a score or a count as squares |
+| `winner.js` | `TDCWinner`: tap the winner. `TDCWinner.LOOK` is its one look |
+| `frame-card.js`, `stylesheets/frame-card.css` | `TDCFrameCard`: a frame, changed from a match's history |
+| `time.js` | `TDCTime`: the night strip, opening hours, the calendars |
+| `podium.js` | `TDCPodium`: points for a night's places |
+| `person.js` | `TDCPerson`: a person's screen on a card |
+| `guide.js` | `TDCGuide`: the walk-through, How to score, a demo's guide |
+| `new-event.js` | `TDCNewEvent`: New match, team match, tournament, league, and who plays |
+| `team-match.js` | `TDCTeamMatch`: a team match of its own: More, and Who plays |
+| `find.js` | `TDCFind`: finding players, tournaments, leagues, coaches and officials |
+| `venue.js` | `TDCVenue`: a club in a few lines, and its pop-up |
+| `payments.js` | `TDCPayments`: a venue's payment accounts |
+| `rules-sheet.js`, `league-rules-sheet.js` | A tournament's, and a league's, rules written out |
+| `share-picture.js` | `TDCSharePicture`: the picture and message Share sends |
+
+## Shared scripts
+
+| File | For |
+|---|---|
+| `scripts/match-settings.js` | `TDCMatchDef`: every match rule and its limits, and the default rules |
+| `scripts/competition-settings.js` | `TDCCompetitionDef`: every competition and stage setting |
+| `scripts/poster-words.js` | `TDCPosterWords`: the words for statuses, formats and the poster |
+| `scripts/rules-doc.js` | `TDCRulesDoc`: draws a written rules page |
+| `scripts/league-standings-def.js` | `TDCStandings`: the standings' columns and their words |
+| `scripts/league-sessions.js` | `TDCLeagueSessions`: the sessions within a night |
+| `scripts/player-star.js`, `stylesheets/player-star.css` | `TDCStar`: the player star, its standards and how it is counted |
+| `scripts/venue-picker.js` | `TDCVenuePicker`: choosing where a competition is played |
+| `scripts/countries.js` | `TDCCountries`: the nationalities |
+| `scripts/pool-sim.js` | `TDCPoolSim`: the pool table's play: balls, physics, shots. Its sliders are `TDCPoolSim.P` |
+| `scripts/sport-icons.js`, `stylesheets/sport-icons.css` | `TDCSportIcons`: the moving sports, drawn and played |
+| `scripts/pool-table.js`, `stylesheets/pool-table.css` | `TDCPoolTable`: puts that one table on a page's stage (`#hero-stage`) or round a banner (`data-banner-table`) |
+| `scripts/demo-db.js`, `resources/demo/site.txt` | The demo's database in the browser. The file is made by `npm run demo` |
+| `scripts/ai-link.js` | Opens an AI's link as a demo |
+
+## Pages
+
+| Address | Files | For |
+|---|---|---|
+| `/` | `index.html`, `scripts/home.js`, `stylesheets/home.css` | Home: the sports, and what opens on the pool table |
+| `/install/` | `scripts/install.js`, `stylesheets/install.css`, `_includes/install/safari.svg` | Getting the app, by kind of device |
+| `/accounts/` | `scripts/accounts.js` | Opens the sign-in card |
+| `/accounts/reset/` | `scripts/reset.js` | A reset email, then a new password |
+| `/tv/` | `scripts/tv.js` | Allowing a TV, on the phone |
+| `/players/`, `?p=`, `?me` | `scripts/player.js`, `stylesheets/player.css` | Players, whom you follow, and a profile. `docs/systems/players.md` |
+| `/venues/`, `?v=` | `scripts/venue.js`, `stylesheets/venue.css` | Affiliate Clubs, and a club's page |
+| `/shop/` | `scripts/shop.js`, `stylesheets/shop.css`; the order card `scripts/shop-order.js`, `stylesheets/shop-order.css` | The shop and an order |
+| `/ai/` | `stylesheets/ai.css` | What somebody's own AI reads to make a link. Linked from nowhere. `docs/design/ai-import.md` |
+| `/privacypolicy.html`, `/termsofservice.html`, `/refunds/`, `/delivery/` | `_includes/policy/doc.html`, `details.html` | The policies, and the company's details at their foot. Never add the tax number, bank details or the director's ID |
+
+### Competitions
+
+`docs/systems/competition.md`; a league's workings in `leagues.md`, a tournament's in `tournaments.md`.
+
+| Address | Files | For |
+|---|---|---|
+| `/competitions/` | `scripts/competitions.js` | Every league and tournament |
+| `/competition/?c=` | `scripts/competition.js` | One tournament or league season, changed in place. `?new=league` and no id are the blank pages |
+| `/competition/tv/?c=` | `scripts/competition-tv-seed.js`, `competition-tv.js`, `stylesheets/competition-tv.css` | The same on a TV |
+| `/competition/my-match/?c=` | `scripts/competition-my-match.js` | Where the TV's code sends a player |
+| `/tournaments/poster/?t=` | `scripts/tournament-poster.js`, `scripts/tournament-nav.js`, `stylesheets/poster.css` | The poster and its bottom bar |
+
+### Matches
+
+`docs/systems/matches.md`; a team night's card in `leagues.md`.
+
+| Address | Files | For |
+|---|---|---|
+| `/match/?m=` | `scripts/match.js`, `stylesheets/match.css` | A singles or doubles match |
+| the same, for teams | `scripts/league-card.js`, `_includes/match/team-card.html` | The captain's scorecard |
+| `/match/?new=1` | `scripts/match-new.js` | New Match |
+| `/matches/` | `scripts/matches.js` | My Matches |
+
+### Staff
+
+`docs/systems/foundations.md`, "The staff page". `scripts/staff-common.js` (`TDCStaff`: the venue check, the player search) is loaded by the staff page, orders, top-ups, verifications and points.
+
+| Address | Files | Who |
+|---|---|---|
+| `/staff/` | `scripts/staff-hub.js` | Any staff: scan or search a person, credits, codes, walk-ins |
+| `/staff/orders/` | `scripts/staff-orders.js`, `stylesheets/staff-orders.css` | Any staff: the shop's orders |
+| `/staff/top-ups/` | `scripts/staff-top-ups.js`, `stylesheets/staff-top-ups.css` | Any staff: top-ups paid at the club |
+| `/staff/verifications/` | `scripts/staff-verifications.js` | Owners and admins: ID checks |
+| `/staff/board/` | `tools/project-board/app/` | Owners: the to-do board. `docs/systems/project-board.md` |
+| `/staff/points/` | `scripts/points-tuning.js`, `stylesheets/points-tuning.css`, `scripts/points-formula.js` (`TDCPoints`) | The Dive Club's owner: the points formula. `docs/systems/points.md` |
+| `/staff/titles/` | `scripts/title-ladder.js`, `stylesheets/title-ladder.css` | The Dive Club's owner: the title ladder |
+| `/staff/officials/` | `scripts/staff-officials.js` | The Dive Club's owner: coaches and officials |
+| `/staff/events/` | `scripts/staff-events.js` | The Dive Club's owner: every league and tournament |
+
+### Addresses that only forward
+
+| Old address | Goes to |
+|---|---|
+| `/leagues/`, `/tournaments/` | `/competitions/` |
+| `/leagues/season/`, `/leagues/fixtures/`, `/leagues/manage/`, `/leagues/settings/` | `/competition/?c=<season>&k=league` |
+| `/leagues/new/` | `/competition/?new=league` |
+| `/leagues/card/?m=` | `/match/?m=` |
+| `/tournaments/new/` | `/competition/` |
+| `/tournaments/manage/`, `/tournaments/bracket/` | `/competition/?c=` (`&mode=rounds` kept) |
+| `/tournaments/follow/`, `/leagues/follow/` | `/competition/tv/?c=` |
+| `/tournaments/my-match/`, `/leagues/my-matches/` | `/competition/my-match/?c=` |
+| `/matches/new/` | `/match/?new=1` |
+| `/accounts/profile/` | `/players/?me`, with the Account card open |
+| `/staff/products/` | `/shop/` |
+| `/staff/verify/`, `/staff/walk-in/`, `/staff/link/`, `/staff/credits/`, `/staff/codes/` | `/staff/` |
+
+## Sandboxes
+
+Where a look is worked out with UV. Styles at the end of `stylesheets/sandbox.css`.
+
+| Address under `/sandbox/` | Files in `scripts/` | For |
+|---|---|---|
+| `/` | `sandbox-create.js`, `sandbox-parts.js` | The design as it stands: the create page and every shared part |
+| `manage/` | `sandbox-manage.js` | Choosing a sport, and a sport's icon becoming a banner |
+| `manage/create/` | `sandbox-create.js` | The create page, on a made-up tournament kept in this browser |
+| `tv/` | `sandbox-tv-seed.js`, `sandbox-tv.js` | The TV page on a made-up tournament (`?state=entries\|play\|late\|done`) |
+| `outstanding/` | `sandbox-outstanding.js`, `_includes/outstanding/` | Parts not yet in the new design |
+| `kept/` and its pages | `_includes/sandbox-kept/`, `partners.js` | Parts kept as they are, the sponsor banner among them |
+| `table/` | `sandbox-table.js` | A slider for each number in `pool-sim.js` |
+| `dots/`, `animations/`, `loop/` | `sandbox-dots.js`, `sandbox-animations.js`, `sandbox-loop.js` | The dots, choosing their animations, and everything that moves. `docs/systems/dots.md` |
+| `dive/`, `diver/` | `sandbox-dive.js`, `diver.js`, `_includes/diver.svg`, `diver-standing.svg` | The loading screen's diver; the 3D diver drawn flat, with a shadow from the page's light |
+| `star/` | `sandbox-star.js` | The player star, and comparing two. Reads real players |
+| `qr/` | `sandbox-qr.js` | **the QR look**: dots, corners, logo, colours. It warns when a phone may not read it (Claude's rules of thumb). A settled look is copied by hand into `QR_LOOK` in `credits-card.js` |
+| `neumorph/` | `sandbox-neumorph.js` | The raised and sunken look |
+| `wallpaper/`, `wallpaper/edit/` | `wallpaper.js`, `wallpaper-edit.js`, `wallpaper-show.js`, `stylesheets/wallpaper.css` | **Real:** a TV's wallpaper, by its short link, and the page that uploads one. `docs/systems/foundations.md` |
+| `demo-engine/` | `sandbox-demo-engine.js` | Whether a demo can run in this phone |
+| nowhere | `sandbox.js` | The old palette and logo editor, which wrote `variables.css` |
+
+## Pictures, fonts and libraries
+
+| Where | What |
+|---|---|
+| `resources/branding/` | The logos, the loading screen's wordmarks, the emails' pictures, the share picture, the 3D diver's shadow shapes |
+| `resources/icons/` | The app's icons |
+| `resources/fonts/` | Rushford Clean (headings) and Selawik (text) |
+| `resources/models/` | A product's 3D model |
+| `resources/payments/` | The payment cards' logos |
+| `resources/share/` | A short link's own share picture |
+| `resources/partners/`, `_data/partners.json` | The sponsors and their icons (its README says how to add one) |
+| `/scripts/vendor/` | Copied from `node_modules` by `.eleventy.js`: Supabase, the QR maker and reader, the 3D viewer, the demo's database engine |
+
+- **Rushford Clean is UV's licensed font**, all capitals, with no em dash or middle dot: keep both out of headings. `size-adjust` in `global.css` is the one knob for how large headings read.
+- **Selawik stands in for Segoe UI**, which may not be served on the web; Windows uses its own copy and the two measure the same. **Its licence file stays beside it.**
+- Libraries are pinned to an exact version in `package.json`. Upgrade on purpose: `npm install <name>@<version> --save-exact`, test, commit.
+- **Run `node tools/dive-svg/build.js` whenever a logo file changes.**
+- **That does not make the app's icons.** Those in `resources/icons/` are pictures of `icon-primary.svg`, made by hand at each size: when it changes, make them again. An installed app keeps its old icon until it is added to the home screen again.
+- **The share picture** (`branding/social-share.jpg`, 1200 × 630) says "Opening soon", until the club opens: make it again then.
+
+## The server
+
+| Where | What |
+|---|---|
+| `supabase/migrations/` | Every change to the database, in order. Never edit one that has been pushed |
+| `supabase/functions/device-login/` | Signing a TV in with a phone |
+| `supabase/functions/notify-card/`, `notify-push/`, `send-test-notification/` | Pushes to phones. `docs/systems/notifications.md` |
+| `supabase/functions/payments/` | Online payments: `core.ts` the routes, `providers/payfast.ts` PayFast. `docs/systems/payments.md` |
+| `supabase/functions/send-shop-emails/` | The shop's receipts; `email.ts` builds each |
+| `supabase/templates/` | The sign-up and password emails. A record only: the dashboard is where they live |
+| `supabase/tests/` | The database tests. `docs/systems/tests.md` |
+| `supabase/roles.sql`, `supabase/scripts/schema-fingerprint.sql` | The local copy kept equal to production. `docs/systems/tests.md` |
+| `supabase/scripts/loose-tournament-matches.sql` | Lists matches cut loose from a draw. Reads only |
+| `supabase/seed/` | Test data made, and cleared, by hand in the dashboard by UV. Not migrations |
+| `.github/workflows/deploy.yml` | Builds and publishes `main` |
+
+## Tools
+
+| Folder in `tools/` | For |
+|---|---|
+| `page-check/` | A real page checked on the local copy. `docs/systems/tests.md` |
+| `demo-db/` | Makes and tests the demo's database (`npm run demo`) |
+| `competitions-move/` | Checks and rehearsals for the competitions tables. `docs/design/competitions-functions.md` |
+| `pay-tunnel/` | A payments test on a phone, on PayFast's test system |
+| `edge-tests/`, `points-tests/` | Lets Node test the edge functions; the points formula's tests |
+| `eol/`, `docs/` | Line endings; the length of the short docs |
+| `dive-svg/` | Builds **the dive** (`_includes/dive.svg`) and the loading screen's wordmarks from the logo |
+| `project-board/` | The owner's board: the only tool that is published |
+| `club-model/` | Scripts for the club's 3D model. The model itself is private, in `private-data/club-model/`, never committed |
+
+`private-data/` is ignored by git: backups, page-check pictures, the club's model.

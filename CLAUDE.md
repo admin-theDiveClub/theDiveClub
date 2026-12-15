@@ -45,14 +45,15 @@ UV does the dashboard settings (Supabase, Google, Resend, Squarespace) and doesn
 | `docs/wording.md` | The site's words |
 | `docs/DECISIONS.md` | The decisions so far, with the older months in `docs/decisions/` |
 | `docs/test-plan.md` | What UV plays through on real devices |
-| `docs/product/` | For venues, directors and players |
+| `docs/product/` | For venues, directors and players. Before writing a guide: `where-the-facts-are.md`, which page holds each topic |
 
 The club's own to-dos (not the code) are on the owner board, `/staff/board/`.
 
 | `docs/systems/` | Covers |
 |---|---|
-| `file-map.md` | Where every page, script and stylesheet is († in `file-map-detail.md`) |
-| `foundations.md` | Sign-in, emails, push, people and the walk-in merge, credits, venues, the shop, pictures |
+| `file-map.md` | Where every page, script and stylesheet is |
+| `foundations.md` | Sign-in, emails, push, people and the walk-in merge, venues, pictures |
+| `shop.md` | Credits and top-ups, the shop, its orders and collecting, the receipts |
 | `matches.md` | Frames, the card, conflicts, live updates, match settings, the match pages |
 | `competition.md` | The tournament page, `/competition/` |
 | `tournaments.md` | Draws, progression, overrides, officials, entry, the poster |

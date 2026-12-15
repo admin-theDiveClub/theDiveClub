@@ -1,67 +1,134 @@
-# Notifications (migrations `20261022100000`, `110000`, `120000`)
+# Notifications
 
-> Moved verbatim from `CLAUDE.md` on 23 Oct 2026.
+What the site tells people: the list under the bell, the push on the phone, and who gets which message. Emails are `foundations.md` (accounts) and `shop.md` (orders).
 
-- **A record first, a push second.** Until 22 Oct the only notification was a push, fired from the page by `notify-card`. A push is handed to Apple or Google and forgotten: phone off, or notifications never switched on — which is most people — and it never happened, with nothing to find later. UV's case: a TD enters sixteen players on Tuesday for Saturday, and most of them learn nothing. So **every notification is a row the recipient can come back to**, and a push goes on top where they have allowed it. A failed push is then not data loss.
-- **`tbl_notifications`** — one row per thing a player was told. `title` and `body` are **written when it happens, never derived at read time**: if a tournament is renamed afterwards, the message they received did not change. Same reasoning as the poster storing a snapshot. `created_at` defaults to `clock_timestamp()`, because several are written in one transaction — both players when a match becomes ready — and `now()` would give them one timestamp and an arbitrary order.
-- **`link` is constrained to a same-site path by a check constraint.** That value ends up in an `href`, and anything able to write a notification could otherwise send somebody to another site.
-- **`tbl_notification_prefs`** — per-category switches (`match`, `tournament`, `league`, `admin`), and **no row means on**, so nothing needed backfilling and a category added later starts enabled for everybody. **The switch governs the push, never the record**: muting tournaments stops the interruption and keeps the history, which is what muting means to a person.
-- **`private.tdc_notify` is the only way to write one**, and it is private for the reason `notify-card` composes its own messages: a function that takes arbitrary text addressed to an arbitrary person is a spam machine. It declines to tell somebody what they did themselves (`p_actor_id`), and writes nothing for a player with no account — **an account is required for notifications** (UV, 22 Oct).
-- **Pruning rides on `tdc_mark_notifications_seen`**, which the tray calls on open. That call is already a write, already scoped to that person's rows, and happens often — so there is no cron to forget. Seen and older than thirty days goes; unseen stays however old, because they have not seen it.
+## What's true now
 
-### The four events (`20261022110000`)
+- **A record first, a push second.** A push is handed to Apple or Google and forgotten, and most people never turn them on. So each notification is a row the player can come back to, and a push goes on top where they allowed it.
+- **The bell** is at the top of the menu, signed in only. A dot on it and on the menu button says something is waiting. Opening it marks everything seen. Seen ones go after 30 days; unseen ones stay.
+- **An account is needed.** A walk-in or guest is told nothing.
+- **You are never told what you did yourself.** One exception: whoever cancels a tournament is told what went back to players.
+- **Five switches** on the Account card, all on to start: Matches, Tournaments, Leagues, Account and admin, Shop. A switch stops the push, never the record.
+- **Pushes are per device**, turned on there. On an iPhone only the installed app gets them.
+- **Scorecard messages are pushes only** (`notify-card`): sent, agreed, disputed, sent back, the match's time, the match deleted. They leave nothing under the bell, and the Matches switch doesn't stop them.
+- **Everything else is written by the database** through `private.tdc_notify`, in fixed words, so nobody can send their own message.
+- **Pushes go out when any page asks** (`TDC.flushPushes()`): on every page load and after most writes. One over an hour old is never sent.
 
-- **Entered or confirmed** — patched into `tdc_add_entrant` and `tdc_set_entrant`. Confirming is announced only on the transition, so ticking "paid" twice says nothing. Self-entry through `tdc_enter_tournament` needed no patch: the actor is the recipient.
-- **Your match is ready** — patched into `tdc_create_fixture_match`. UV asked for automatic progression to notify as well as manual, which sounded like it needed a scheduled job since nothing advances a bracket until somebody opens it. **It did not:** automatic and manual both end at that one function, which is the single place a tournament match comes into existence.
-- **You were put in a match** (`match_added`, 13 Dec, `20261213120000`): who plays was changed before the first frame and you are newly in it. Told once, by `tdc_set_match_sides`. A match made with you in it from the start is `notify-card`'s, as before.
-- **Your result was published** — patched into `tdc_approve_card`, with the score written from each recipient's own side. Approving is the only publishing moment worth a message; in the modes where submitting publishes, the other player already hears through `notify-card`.
-- **An official changed your frame** — hooked into the existing `private.tdc_frame_edit_log` trigger. **Scoped to an editor who is not a player in the match.** The trigger fires on every frame write, so without that test a player scoring their own match would message their opponent once per frame. Verified: ordinary play produces zero notifications.
-  - It **collapses** through `private.tdc_notify_collapsing` — an unseen one of the same kind about the same match is refreshed rather than joined by a second, so a TD correcting five frames leaves one notice showing the latest. Once seen, the next change starts a fresh one.
+## What is sent
 
-### Refunds (`20261211125300`)
+`private.tdc_notify` is the only writer, because a function taking any text to any person is a spam machine. A pair or team means each of its players. `private.tdc_notify_collapsing` refreshes an unseen one of the same kind about the same match or tournament, so five corrected frames make one notice; once seen, the next change makes a new one.
 
-- **`entry_refunded`**, **`buy_in_refunded`** (category `tournament`): an entry or buy-in paid on the site went back to the player's credits (`docs/systems/payments.md`, "Refunds"), by a refund, the tournament cancelled, or its fee lowered (part of it, PM9).
-- **`entry_fee_raised`**, **`buy_in_fee_raised`** (category `tournament`; PM9): the fee was raised after they paid on the site, and they owe the rest (`payments.md`, "A changed fee"): "10 more credits for Summer Singles", "The entry fee was raised to 30 credits, and you paid 20. Pay the rest on its page.", linked to the tournament's page. Written by the fee trigger; not to one who withdrew or whose rest is marked paid by hand. Written by `private.tdc_refund_site_payment`, the one refunder, so both ways send it: "50 credits back for Summer Singles", the body saying why and at which venue, linked to the tournament's page.
+**Matches** (switch `match`)
 
-### A tournament cancelled, and back on (`20261212074050`)
+| Kind | When | Who |
+|---|---|---|
+| `match_added` "You are in a match" | Who plays was changed before the first frame | Anyone newly in it, once (`tdc_set_match_sides`) |
+| `result_published` "Result published" | A director approves a card | Both sides, the score from their own side (`tdc_approve_card`). Where sending publishes, `notify-card` says it |
+| `frame_changed` "Your scorecard was changed" | A frame is changed by somebody **not playing in the match**. Not in a team match | The players; collapses |
 
-Both are category `tournament`, link to the tournament's page, and are written by triggers on `tbl_competitions`, so they go out whoever changes the status (UV, 11 and 12 Dec; test `176`).
+**Tournaments** (`tournament`)
 
-- **`tournament_cancelled`** (`private.tdc_competition_cancelled_refunds`, after its refunds), "Test Payments cancelled", once each:
-  - everyone on its Co-ordinators card (`tbl_competition_roles`, any role): "1 payment, 50 credits, back to players", or "Nothing was paid on the site, so nothing goes back." **The one notice that tells whoever pressed it too**: `tdc_notify` is given no actor.
-  - the rest of the list (`private.tdc_tournament_list_players`: interested or confirmed, a pair's or team's players each) who were not refunded: "You were on its list." A refunded player has the refund's notice instead.
-- **`tournament_back_on`** (`private.tdc_competition_uncancelled`, whenever it leaves Cancelled, by Uncancel or a status set by hand; not to Finished), "Test Payments is back on": everyone on the list but whoever pressed it, "It is no longer cancelled, and you are still on the list."; one whose payment a cancel gave back, unpaid since and payable now, also "Your payment went back to your credits, so you can pay again on its page."
+| Kind | When | Who |
+|---|---|---|
+| `entered` "You have been entered in X", or "You are playing as …" | A director adds them, or adds them to a side | Them. Entering yourself says nothing |
+| `confirmed` "You are confirmed for X" | Their place becomes confirmed, by a director (added straight to Confirmed, this instead of `entered`) or by their online payment landing. Not when they confirm themselves or pay from their balance | Them; for a payment, whoever paid |
+| `match_ready` "Your match is ready" | The match is made, by hand or by itself: both go through `tdc_create_fixture_match` | Its players. Sent only while the tournament is Running; held ones go as it starts (`private.tdc_tell_held_matches`) |
+| `lineup_locked` "X have put their lineup in" | The other side locked its lineup. A league's team match sends it as `league` | The captains of the side still to lock: "Lock yours to see it and start the match." In a league, "start the night" |
+| `connect_ask` "Were you "X" in Y?" | A director asks whether a walk-in is them (`tournaments.md`) | The player |
+| `connect_accepted`, `connect_declined` | They answer | The director who asked |
+| Refunds and fees | "Refunds", below | |
+| Cancelled, back on | "A tournament cancelled, and back on", below | |
 
-### Asking to join a team (`20261105153021`)
+**Leagues** (`league`; `leagues.md`)
 
-- **`team_join_request`** (category `league`): a player asked to join a team; every active captain of that team is told, linked to the season page's Players tab. Written by `tdc_request_team`, once per request (asking again writes nothing).
-- **`team_join_taken`**: a team the player asked took them; written by the trigger on the entrant's team, so a claim by the captain or a placing by the director both send it. Not sent to a player put on a team they never asked. See `docs/systems/leagues.md`, "Asking to join a team".
+| Kind | When | Who |
+|---|---|---|
+| `league_entry_added` "You have been added to X" | A director or captain adds them to a season, or a director lets them in from Name Down ("You are in X") | Them, asked to confirm they are playing. Letting in says nothing where Paid confirms |
+| `team_join_request` | A player asks to join a team. Once a request | Every active captain; opens the season's Players tab |
+| `team_join_taken` "You are on X" | A team they asked took them, by the captain or the director | Them. Not somebody put on a team they never asked |
 
-### Shop orders (`20261124155021`)
+**Shop** (`shop`; `shop.md`), all from `private.tdc_notify_order`
 
-- See below; **coaches and officials** (`20261213110000`, category `admin`) are `role_asked`, `role_approved` and `role_declined` (`docs/systems/players.md`, "Coaches and officials").
+| Kind | When |
+|---|---|
+| `order_ready` "B27 is ready to collect" | Each time staff mark it Ready |
+| `order_cancelled` "B27 was cancelled by the club" | Staff cancelled it; says whether credits came back |
+| `order_uncollected` "B27 wasn't collected in time" | The nightly job cancelled it |
 
-- **A fifth category, `shop`** (UV, 24 Nov: a new Shop switch). The two check constraints were replaced and `tdc_set_notification_pref` / `tdc_notification_prefs` patched (one word each); `push.js` labels it "Shop".
-- **`order_ready`**: staff marked the order Ready. **`order_cancelled`**: staff cancelled it (out of stock), saying whether credits came back. Both from `private.tdc_notify_order`, the staff member as actor, linked to the profile. A step back and forward again sends a second Ready (rare; not collapsed). **`order_uncollected`** (since `20261124170346`, UV 24 Nov): the nightly job cancelled it ("B27 wasn't collected in time"), with no actor, so always told.
-- **Receipt emails** (`20261124170346`) use the same queue-and-sweep shape in their own table, `tbl_shop_emails`, and their own switches (`tbl_email_prefs`); the Shop switch here never stops one. `TDC.flushPushes()` sweeps both. See `docs/systems/foundations.md`, "The shop: receipt emails". See `docs/systems/foundations.md`, "The shop: the staff queue and hand-over".
-- `/staff/orders/` starts a sweep (`TDC.flushPushes()`) after each write, as the tournament pages do.
+The Shop switch never stops a receipt email; those have their own.
 
-### Sending the push (`20261022120000`, `supabase/functions/notify-push`)
+**Account and admin** (`admin`)
 
-- **A sweep, not a trigger.** The rows are written inside database functions and triggers, so the page that caused them does not know how many were written or to whom and cannot compose them. A trigger calling out over HTTP would need `pg_net`, and **the project has neither `pg_net` nor `pg_cron`** (checked 22 Oct). Turning them on is a decision of its own, and this design needs neither.
-- `tbl_notifications.pushed_at` is the queue. `public.tdc_claim_pushes` hands out work and marks it in **one statement** with `for update skip locked`, so two sweeps at once cannot send the same row twice.
-- **It is in `public`, which breaks this project's rule that internals live in `private`** — it has to, because PostgREST exposes `public` only and the Edge Function calls it over the API. The lock-down is the grant instead: revoked from `anon` and `authenticated`, granted to `service_role` alone, which the browser never holds.
-- **Three kinds of row are retired without being sent**, marked pushed so the sweep stops reconsidering them: a muted category, a recipient with no account or no device, and anything over an hour old — a push about something that happened hours ago is worse than silence, and the tray is where old news belongs.
-- **`notify-push` is told nothing at all.** Unlike `notify-card`, which is told which match and what happened, this has no input to abuse: the caller cannot name a recipient, write a message, or choose which notification to send. Signing in is the whole permission. **Our own server may ask too** (10 Dec): the payments function, when a PayFast notice goes wrong, sends the service key in place of a login, so the site owner hears at once (`docs/systems/payments.md`, "PayFast's notice"); it can only ask for the queue to be drained, as a page does. The payments late check rides on the same page loads (`flushPaymentHistory`, 11 Dec; `docs/systems/payments.md`, "The late check").
-- `TDC.flushPushes()` sets a sweep going: it asks `tdc_pushes_waiting` first and does nothing in the common case. Called from `nav.js` on load and on refocus — the backstop, since the nav is on every page — and straight after every change kept on the tournament page (`competition.js`, `refresh`; 11 Dec, UV: notifications instant, as the old tournament pages did until `/competition/` replaced them on 5 Dec), the league card, the match page and `/staff/orders/`, for latency. **Never awaited and never surfaced**: a missed sweep costs the push and nothing else, because the row is already in the tray.
-- **If `pg_cron` is ever turned on** — the dispute-window reminder wants it too — it can call the same Edge Function on a schedule and none of this changes. The function does not know what set it off. **It was turned on 24 Nov** (`20261124160613_shop_uncollected_orders`) for the shop's nightly job only; the push is still swept as above.
-- **Not yet swept from `match.js`**, so an official editing a frame there relies on the nav backstop. `match.js` is 117 KB and the most dangerous file in the project; the one-line addition is worth doing deliberately.
-- Deploy: `npx supabase functions deploy notify-push --use-api`. **The migrations must be pushed first**, because the function calls `tdc_claim_pushes`.
+| Kind | When | Who |
+|---|---|---|
+| `role_asked` | A player asks to be listed as a coach or official (`players.md`) | The site owner |
+| `role_approved`, `role_declined` | The answer; declined too when an approval is taken away ("You are no longer approved as …") | The player |
+| `payment_…` | Something is wrong with an online payment (`payments.md`) | The site owner |
 
-### The tray (`_includes/nav.html`, `nav.css`, `scripts/nav.js`)
+### Refunds
 
-- **In the menu, not on the bar (UV, 29 Oct).** The bell is a row at the top of the slide-out menu ("Notifications", its ring at the left); tapping it unfolds the list under the row, Clear all at its foot, and the menu scrolls when the list is long. **The pip is on the bell and on the menu button**, or nothing on the bar would say something is waiting; when a new one arrives with the menu shut, the menu's icon draws itself in again. Shutting the menu folds the list. The bell's icon draws in each time the menu opens. *Until 29 Oct* the tray hung under the bell on the bar, fixed to the screen (below), because anchored to the mid-bar bell a 22rem tray ran off a phone's left edge.
-- A bell, a pip and a tray, shown only to a signed-in player. **The pip is a dot, not a count**: a number would mean reading the whole list on every page load, when "something is waiting" is the entire message.
-- Opening the tray **loads the list and then marks it seen**, in that order, so what arrived while they were away is still drawn as unread and greys out next time. Clear one, or clear all.
-- *(Until 29 Oct, on the bar.)* **The tray is `position: fixed` at `top: 60px; right: 1rem`, not anchored to the bell.** Anchored with `right: 0` it overflowed the *left* edge of a phone, because the bell sits mid-bar and the tray is 22rem. The nav is itself fixed with a 1rem gutter, so matching it cannot overflow at any width. Found by rendering it in a headless Chromium, not by reading the CSS.
-- *(Until 12 Nov, on Windows.)* **The nav files were CRLF**, and a patch written with `\n` search strings matched nothing while reporting success. Since the move to a Mac every file is LF (`.gitattributes`), so this trap is gone.
+All `tournament`, linked to the tournament's page. **Of a pair or team one person is told**: of a refund, whoever made the latest payment, who gets it all; of a raised fee, the first who paid (`payments.md`, "Refunds").
+
+| Kind | When | Says |
+|---|---|---|
+| `entry_refunded`, `buy_in_refunded` | An entry or buy-in paid on the site went back to credits: refunded, the tournament cancelled, or the fee lowered (the part over) | "50 credits back for X", why, and at which venue. From `private.tdc_refund_site_payment`, the one refunder |
+| `entry_fee_raised`, `buy_in_fee_raised` | The fee went up after they paid on the site | "10 more credits for X. The entry fee was raised to 30 credits, and you paid 20. Pay the rest on its page." Not to one who withdrew, or whose rest is marked paid by hand |
+
+### A tournament cancelled, and back on
+
+Written by triggers on `tbl_competitions`, so they go out whoever changes the status.
+
+- **`tournament_cancelled`** "X cancelled", once each, after the refunds (`private.tdc_competition_cancelled_refunds`):
+  - Everyone on its Co-ordinators card, **whoever pressed it too**: "1 payment, 50 credits, back to players", or "Nothing was paid on the site, so nothing goes back."
+  - Everyone else on its list, interested or confirmed: "You were on its list." A refunded player has the refund's notice instead.
+- **`tournament_back_on`** "X is back on", whenever it leaves Cancelled, except to Finished (`private.tdc_competition_uncancelled`): everyone on the list but whoever pressed it. One whose payment went back, and who can pay now, is told they can pay again on its page.
+
+## Scorecard pushes: `notify-card`
+
+Sent by the match page as it happens (`matches.md`, "Telling the other player"). It goes to the other side; a new or deleted match to your partner too; and to everybody playing when whoever does it isn't. A director or referee is never told. **Nothing is kept under the bell.**
+
+| Kind | Title |
+|---|---|
+| `opponent_added` | You are in a match. For one made with them in it |
+| `time_set` | Match time set, or cleared. Told to everybody, whoever set it included |
+| `submitted` | Scorecard to check; or Match finished, where nobody has to agree |
+| `agreed`, `disputed` | Scorecard agreed; Scorecard disputed, with the reason |
+| `reopened` | Scorecard reopened |
+| `deleted` | Match deleted |
+
+- The caller must be in the match, have made it, referee it or have deleted it. A co-director who is none of these is refused, and nobody is told. They name only the match and the kind; the function writes the words.
+- A saved team's match in a league or tournament sends none.
+- Deploy: `npx supabase functions deploy notify-card --use-api`.
+
+## The record
+
+- **`tbl_notifications`:** `title` and `body` are written as it happens and never worked out later, so renaming a tournament doesn't change what somebody was told. `created_at` is `clock_timestamp()`, as several are written in one transaction and need an order.
+- **`link` must be a path on this site** (a check constraint), because it becomes a link somebody taps.
+- **`tbl_notification_prefs`:** a switch a category. **No row means on**, so a new category starts on for everybody. Adding one: the check constraints on both tables, `tdc_set_notification_pref`, `tdc_notification_prefs`, and its label in `account-card.js`.
+
+## Sending the push
+
+**A sweep, not a trigger.** The rows are written inside database functions, so the page that caused them can't know who was told. `pushed_at` is the queue.
+
+- **`TDC.flushPushes()`** asks `tdc_pushes_waiting` and, if any, sets off the edge function `notify-push`. `nav.js` calls it on every load and return to a page; the tournament page, league card, match page, team match, profile and staff Orders call it after a write, to be quick. **Never waited for and never shown**: a missed sweep costs the push only. It also sweeps the receipt emails and late payments (`payments.md`, "The late check").
+- **`tdc_claim_pushes`** hands out rows and marks them in one statement (`for update skip locked`), so two sweeps never send one twice. It retires unsent a muted category, somebody with no device, and anything over an hour old. It is in `public`, not `private`, because the edge function can reach only `public`; only the service role may call it.
+- **`notify-push` is told nothing**: the caller can't name a person or a message. Being signed in is the whole permission. The payments function may call it with the service key, so the site owner hears at once.
+- A nightly clock runs in the database (`pg_cron`) for uncollected orders and unused sign-ins only, not for pushes.
+- Deploy: push the migrations first, then `npx supabase functions deploy notify-push --use-api`.
+
+## Turning it on
+
+- **"What buzzes your phone"**, on the Account card's Notifications screen: turn on for this device, Send a test, and the switches. The installed app also asks once, in its welcome (`foundations.md`, "Getting the app").
+- `TDCPush.subscribe()` (`scripts/push-core.js`) keeps the device in `tbl_push_subscriptions`. A dead one is removed when a push to it fails.
+- **The test** is the edge function `send-test-notification`: to your own devices, signed in, only from thediveclub.org and localhost:8080, short texts and same-site links. Deploy: `npx supabase functions deploy send-test-notification --use-api`.
+- The secrets `VAPID_SUBJECT`, `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are in Supabase, never in the repo.
+
+## The tray
+
+In the menu, not on the bar (`_includes/nav.html`, `nav.css`, `scripts/nav.js`). The bell's row unfolds the list under it, the newest 50, Clear all at its foot; shutting the menu folds it.
+
+- **The pip is a dot, not a count**: a count would mean reading the list on every page.
+- **Opening loads the list, then marks it seen**, so what is new still looks new this time.
+- Clear one with its cross, or Clear all, which asks first.
+- Old ones are pruned as the tray opens (`tdc_mark_notifications_seen`), so there is no job to forget.
+- The rest: `tdc_my_notifications`, `tdc_unseen_notification_count`, `tdc_clear_notification`, `tdc_clear_all_notifications`.

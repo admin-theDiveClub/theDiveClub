@@ -89,9 +89,9 @@ The parts already made, and their code, are in `design/in-place-editing.md` §2.
 |---|---|---|---|
 | A match | Not ready | Being played | Finished |
 | An event | Not open yet, or cancelled | Open for entries, ready, running | Finished |
-| A club | | Yours | Any other |
+| A club | Any other | | Yours: filled if you own it or are playing there, outlined if you have played there |
 
-**Yellow is alive, green is complete.** Yellow stands out beside the grey, the green and the dark background, so what needs attention is seen first: an event taking entries needs its owner, and a running one can mostly just be followed. While something is being played it also quietly says the page is live and updating by itself. Two other yellows mean "yours" or "settled": your own clubs, and Paid.
+**Yellow is alive, green is complete.** Yellow stands out beside the grey, the green and the dark background, so what needs attention is seen first: an event taking entries needs its owner, and a running one can mostly just be followed. While something is being played it also quietly says the page is live and updating by itself. One other yellow means settled: Paid.
 
 Blue is a score somebody else changed, waiting for you to accept it. Red is danger or an error. There is no orange.
 

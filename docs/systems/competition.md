@@ -1,257 +1,584 @@
-# The tournament page (`/competition/`)
+# The tournament and league page (`/competition/`)
 
-How the new tournament page works now; since 7 Dec a league season opens on it too ("A league season", below). Built as designed on `/sandbox/manage/create/` (`docs/design/competition-page.md`, the plan and ledger; the process `docs/design/in-place-editing.md` §4). This file is changed in place; the why is `docs/DECISIONS.md`, the history git.
+One page for a tournament and for a league season, its TV page, its "My match" link, and the list of them all. The rules the database keeps are in `tournaments.md`, `leagues.md`, `payments.md` and `matches.md`.
 
-**The tournament page since 5 Dec** (UV: every old address forwards, no way back to the old controls). Every link to a tournament opens it: the tournament list and its Create button (the blank page), the menu, a venue's page, a match's banner, my-match, and its short link `/T-<code>` (the banner's QR), for everybody, its poster hidden or not (6 Dec, `20261206100348`). The old addresses forward with the id: `/tournaments/bracket/?t=` (any tab), `/tournaments/manage/?t=`, and `/tournaments/new/` to the blank page; with no id, to the list (`/competitions/`). `&mode=rounds` is carried over and opens the draw on Rounds without saving the choice (UV, 2 Dec: the follow page's QR for anyone not in the tournament). One address does not forward: the old follow page (`/tournaments/follow/`) still draws the old draw page in its frame (`&tv=1`). The tournament's TV page in the new UI is `/competition/tv/`, opened from the QR card ("The TV page" below; 7 Dec). The poster, the old follow page and my-match are still the old pages; this page links to none of them (UV, 5 Dec), and the TV page's QR opens my-match once play has started. The old draw page's poster settings, seeds and inserting a round have no home here yet.
+## What's true now
 
-**The banner** (UV, 6 Dec): a tap on its empty space opens Details for everybody, and Rules from there (the whole written document, `TDCRulesSheet`, from the tournament's rules, read by anyone signed in); the short code under the QR opens the Settings tab's field for whoever runs it. **The players' view** is a switch of three (`viewSwitch`): Entries, Players, Standings. **Active only**, a switch over the draw and one over the players, each its own setting (`showActive` and `packBracket` after every redraw), hides finished matches and byes from the bracket and Rounds, a single bracket then placed by hand with its lines drawn over it; over the players it shows Confirmed alone in Entries and leaves the knocked out out of Players and Standings.
+- **One address:** `/competition/?c=<id>` is a tournament or a league season. Every old tournament and league address forwards to it. With no id it is a new tournament, or a new league with `?new=league`.
+- **One state.** Everybody sees the same page. Whoever runs the event changes it there, by tapping a part: each part opens its pop-up card. Anybody else opens the same cards, locked.
+- **The page, top to bottom:** the banner (the pool table), four tiles (Win condition, Discipline, Format, Team size), the players, the draw, the tables. A league puts the night strip under the tiles, and its matches and tables above the players.
+- **The players** have three views: Entries (Interested and Confirmed), Players (a grid of faces), Standings. A team league reads Entries, Individual, Team.
+- **The status** runs the event's life: who may enter, start a round, score. Automatic moves it on by itself; one chosen by hand stays.
+- **The draw** is the server's. The page lays it out; who is in each match, the score, the winner and the table come from the fixtures. After every write the page reads everything again.
+- **Scores:** a director's typed score is a draft until Publish. Frames played on the match page count by themselves.
+- **A changed result** moves the draw on, asking first where a match has already started.
+- **Live:** while a match is being played every change shows within a second or two, signed in or out. Otherwise the page reads again every half minute.
+- **A league season** keeps its nights as a strip. Its matches are set in advance, made on the night, or each night is a tournament of its own.
+- **Teams** work in tournaments and leagues. Every player in a league has an account; a tournament takes walk-ins.
+- **The TV page** is `/competition/tv/?c=<id>`, opened from the QR card. It is this page laid out for a screen, always seen as a player.
+- **The list** is `/competitions/`: every league and tournament this person runs or is in, and every public one.
+- **Colours:** an event not open yet or cancelled is grey, one alive is yellow, a finished one is green. A match is grey, then yellow while played, then green.
 
-**The match rules** (UV, 5 Dec) are drawn as the bracket (`TDCRuleTree`, the shared part `parts/rule-tree.js` since 7 Dec), each tree on the card of the thing it changes, kept on that card's Save in the tournament's rules through `tdc_update_tournament` (the page's `RULES3` sent back whole with the card's keys changed, every other key left as it was; `SAME_RULES` names the keys kept under their own names). Since 7 Dec every match setting has a home (`docs/design/new-ui.md` §3.8, §4):
+**Where the code is:** `src/competition/index.html`, `scripts/competition.js` (a league's own part is at its end), the shared parts in `scripts/parts/` and `stylesheets/parts.css`, the settings in `scripts/competition-settings.js` (`TDCCompetitionDef`). One read draws the page: `tdc_competition_view`. Every change is a `tdc_` function (`write()`, then `refresh()`).
 
-| Card | Tree | Keys |
-|---|---|---|
-| Discipline | Breaks: Record who breaks; under it Who breaks next, one of five; then B&F (Needs the breaker under it), rB&F, GB | `track_breaks`, `break_determination`, `break_finish_enabled`, `break_finish_requires_breaker`, `reverse_break_finish_enabled`, `golden_break_enabled` |
-| Win condition | Draws: Draws allowed over the ways a level match is settled. Timing: the match clock over When time runs out, then the Shot clock over its four numbers | `draws_allowed`, `tiebreak_method`; `on_time_expiry`; `shot_clock_enabled` and its numbers |
-| Format | The formats as a row of cards, each its grey drawing over its name; under the chosen one its own cards: Single, Third-place playoff; Double, Double Life (Reset under it) or Plate; Round robin, Each pair meets (four squares) and Top into a knockout, then Single or Double under it and that knockout's own cards; Groups then knockout, Groups, Through from each and Each pair meets, then the knockout's. Then Maximum entrants: preset chips (8 to 128, No limit) over the squares, a chip setting how many squares there are and the maximum, a drag lowering it, the number box beside them up to 1024. Then Moving between rounds as two cards, Matches start on their own under Winners advance automatically, faded under the other | `format`, `third_place`, `grand_final_reset`, `meetings`, `groups`, `through`, `knockout_top`, `knockout_format`, `de_finish` (the Plate refused on Save: not on the live database), `max_entries`, `progression`, `auto_start` |
-| Co-ordinators › Scores and approval | Approval: Referee at every match; Scores entered by as a ladder of four squares; four drawn approvals; the dispute window as chips | `referee_required`, `score_entry_mode`, `approval_mode`, `dispute_window_hours` |
+**Not built:** the Plate, Swiss from this page, seeds, inserting a round into a draw, setting the venue a tournament belongs to, a league's maximum, fee and pay-by. "Not built" at the end has the list.
 
-The match clock is the Win condition card's own control (a timed match's minutes, over its frames), so the Timing tree's top card shows it and follows it, and When time runs out opens only while there is a clock; what was chosen under it is kept while there is none. Scores and approval is a screen of the Co-ordinators card with its own Save, reached by a row at the card's foot that says what is set, since the people above it are kept at once. A dispute window kept as a number no chip has (the setting takes any whole number of hours up to 336) shows as a chip of its own. A rule kept as a value its tree has no choice for is said on the card as it opens (`saidUnknown`). `private.tdc_check_match_rules` accepts every key and value the cards offer; a match made afterwards plays them, and one already made and not yet played takes them (test `150`).
+## The addresses
 
-**The draw's colours** (UV, 5 Dec; `paintStates`, after every redraw): a match card, its line in and its round's name grey, yellow while played, green when finished. **Its spacing:** in each lane the column with the most cards (`.is-longest`) sets the height, packed tight; the others share it out (`contain: size`), a taller pair spilling into the empty places beside it, `fitBracket` making room at the top and foot. **The standings' still in** counts a player in any match still to play, never a bye (a bye kept its player green after they lost, 5 Dec).
+| Address | Opens |
+|---|---|
+| `/competition/?c=<id>` | The tournament or season |
+| `/competition/`, `/competition/?new=tournament` | A new tournament |
+| `/competition/?new=league` | A new league |
+| `/T-<code>`, `/L-<code>` | The same page by its short code: what the banner's QR holds |
+| `&mode=rounds` | The draw on its Rounds view, without changing the visitor's kept choice |
+| `&back=<id>` | An earlier one opened from History, read only, with Back to the current one |
+| `&league=<season id>` | A league night's own tournament, with Back to the league |
+| `?deleted=1` | The blank page after a delete, saying so |
 
-**Tables** (UV, 5 Dec) have a card of their own under the draw: each table and the match being played on it; a table is in use only while a match on it is being played, though every match keeps the table it was given, played or not, for later statistics (a finished match takes one without moving anyone, `20261205160104`). The Tables card (a tap beside the tables; a tap on one table opens it alone) changes each table's match at once with `tdc_set_fixture_table`, and sets the tables in use (`tdc_set_tournament_tables`) on a screen of its own; the handout is the database's, as before (`private.tdc_assign_tables`).
+A link with a wrong or missing id says so on the page. An event that is not public, opened signed out, asks for a sign-in and tells a stranger nothing else.
 
-## The page
+## Who sees what
 
-`/competition/?c=<competition id>` (`src/competition/index.html`, `scripts/competition.js`). One page in the state everyone sees it; whoever runs the tournament edits it in place through pop-up cards. With no `?c=`, a new tournament: its banner's labels, nothing under them; the Event name card's Save creates it (`tdc_create_tournament`, Paid always confirming) and the page moves to it. Until then the Picture card and the Co-ordinators card's Add say it must be named first (`tdc_add_competition_role` refuses a null tournament too: the site owner's rank is 100 even with none). Signed out, it asks for a sign-in.
+Whoever runs it (`competition.i_run_it`) sees each empty part of the banner by its label and opens everything. Anyone else sees the same page with no empty parts and the same cards **locked**: what is set is shown, every control is off, there is no Save, and a line says why:
 
-**It is the create sandbox's script, wired to the live database** (UV, 5 Dec: "My new UI but all functionality working with the live DB"). `competition.js` began as a copy of `sandbox-create.js`: every part draws `event`, the shape the sandbox's parts were designed on, but `load()` builds it from the live database's reads, and every change goes to the live `tdc_` function today's tournament pages call. After every write the tournament is read whole again and every part drawn from it (CLAUDE.md §5.6). Nothing is kept in the browser but how a visitor likes to look at it (the compact view, of the lists and the standings alike, the Rounds view, how the knocked out show in the standings).
-
-| Part | Read from | Changed with |
-|---|---|---|
-| Banner, tiles, settings | `tdc_competition_view` (and `tbl_tournaments.rules` for whoever runs it: the rules as `tdc_update_tournament` takes them) | `tdc_update_tournament` (name, date and time, status, rules, format, progression, third place, entry settings), `tdc_set_format_options`, `tdc_set_stage_auto_start` (matches starting on their own), `tdc_set_tournament_recurring`, `tdc_set_series_name` (the season's own name), `tdc_set_tournament_venues` and `_tables`, `tdc_set_tournament_picture` (the picture uploaded on Save, the old file deleted), `tdc_add_competition_role` / `tdc_remove_competition_role`, `tdc_delete_tournament` |
-| The series | the view's series; `tdc_tournament_history` | `tdc_next_tournament` (its picture copied as a new file), offered any time while Recurring, its name and start typed |
-| Players | whoever runs it: `tdc_tournament_entrants`, `_buy_ins`, `_connect_requests`; anyone else signed in: `tdc_tournament_follow`; signed out: the poster's snapshot | `tdc_add_entrant`, `tdc_add_walk_in_entrants` (onto Interested, `p_status`), `tdc_set_entrant` (status and Paid together), `tdc_remove_entrant`, buy-ins and connect requests; a player's own: `tdc_enter_tournament`, `tdc_withdraw_from_tournament` |
-| Ratings | `tdc_player_profile`, six at a time after the page is drawn, signed in only | — |
-| The draw | signed in `tdc_tournament_draw`, signed out `tdc_public_draw`; `tdc_round_rules`; a match's own rules from `tbl_matches` | Run the draw: `tdc_generate_draw` and `tdc_shuffle_draw` (a table format: `tdc_set_seeds` with a random order, then the draw made again), `tdc_create_fixture_match` (Start the round), `tdc_make_knockout`, `tdc_clear_draw` (before the first round starts), `tdc_reset_draw` (Clear to start, after); a match: `tdc_create_fixture_match`, `tdc_set_match_override` (a draft, a moment after it is typed), `tdc_approve_card` (Publish), `tdc_reject_card`, `tdc_clear_match_override` (Use the frames), `tdc_set_fixture` (a walkover), `tdc_clear_fixture_result`, `tdc_update_match_settings` (the lag; a started match's own win condition), `tdc_set_fixture_rules` (a match's own before it is made), `tdc_set_fixture_table`; a round: `tdc_set_round_rules`, `tdc_clear_round_rules`, `tdc_add_fixture`, `tdc_remove_fixture`; a drag: `tdc_swap_fixture_player`, `tdc_move_through` |
-| Standings | worked out from the draw's results (counted, never stored); the columns from `tbl_league_standing_columns` (scope entrant) | the column functions (`tdc_add_standing_column` and the rest, the tournament's id as the owner) |
-
-**Who sees what.** Whoever runs it (`competition.i_run_it`) sees each empty part of the banner by its label and taps any part, tile, list, round or match to open its card. Anyone else sees the same page with no empty parts (Q2, Q3, DECISIONS 4 Dec) and **opens the same cards, locked** (UV, DECISIONS 8 Dec): what is set is shown, every control is off, there is no Save, and a line under the title says "Only the people running this tournament can change it." A tournament visible to the public shows to someone signed out as to a player; any other asks for a sign-in.
-
-**The lock** is the shared card's (`TDCCard.lock`, `parts/card.js`), set once by the page: `locked()` is true for whoever does not run it, for an earlier tournament or season opened from History, whoever looks, and for a tournament Finished or Cancelled (10 Dec; its line says so and points to the badge). After a card's body is built every button, box and drop-down is turned off (the site's controls follow their element), nothing in the body takes a tap or the keyboard, a number shows no arrows, and the card is watched while it is up so what it draws later is locked too. What stays live is named by the page (`lock.live`): the rows that only move to another screen (`.mg-entry-settings`: Entry settings, Scores and approval, a night's rows, a match's Win condition), which is then locked the same way; Open the match page; History's rows; See it as a player; the standings' Knocked out, which is how this browser shows them. A card that is everybody's says so (`tdcFree` on its body): the QR, Details, and a league team's card, which keeps its own rule. `write()` still refuses whoever does not run it, and the database after it.
+| Line | When |
+|---|---|
+| "Only the people running this tournament can change it." | They do not run it |
+| "This is an earlier tournament, shown as it was." | Opened from History |
+| "This tournament is Finished, so everything is locked as it is. Change its status, on its badge, to change anything." | Finished or Cancelled, even for whoever runs it. Only the Status card works |
 
 | For whoever only looks | |
 |---|---|
-| Open, locked | Event name, Season name (with History), Date and time, Venues (a list, no search), Co-ordinators (no Add, no crosses) and Scores and approval, Status (no Delete), Win condition, Discipline, Format, Players (the Team size tile's card), Confirmed (the places and Entry settings; no rows, nothing to add with), Tables (from the card's empty space, once there are tables), a round's win condition, the standings' columns, a league season's Format and a night's card |
-| What acts is left off | Start, W/O, Publish, Send back, Use the frames, Clear result, Reset to default, Add a match, Remove night, a new season, a new column (*Claude's*, DECISIONS 8 Dec) |
-| Stay closed | the picture, the short code, Interested, Run the draw, Run the night; on a blank page while signed out, everything |
-| Signed out, also closed | a round's and a match's own win condition, the standings' columns (their data is read by somebody signed in). A league's Players card opens with its entry settings alone |
-| Everybody's, as before | the QR's card, Details and its Rules |
-
-**The status runs the tournament's life** (UV, 10 Dec; how the database counts it and what each allows: `docs/systems/tournaments.md`, "Tournament status"). **The Status card** (a tap on the badge; `statusCard`, `tdcFree`, so whoever only looks reads it too) is a table in the roles table's shape that is also the picker (`statusTable`: a row a thing, a column a status, a dot where it may; the status in force its column's heading in green, Claude's; UV, 10 Dec: the table replaces the buttons). A tap on a column, its heading or any cell, chooses that status, filled green; Automatic is a switch over the table (Claude's), all kept on Save. **Under the table, for whoever runs it, Cancel this tournament** (`cancelBox`; UV, 11 Dec, ui-list 340): red, the line over it saying what it does and how many payments made on the site go back; it asks for the tournament's name typed, as Delete does, and cancels at once, no Save (Claude's). **Once cancelled, Uncancel this tournament in its place**: asked first, then Automatic, so it reads from where it stands. A status chosen in the table and saved takes it out of Cancelled too. Who is told: `docs/systems/notifications.md`, "A tournament cancelled, and back on". Then two notes: what the table's marks mean, and that Automatic moves it on by itself and a status chosen stays until Automatic is chosen again. **Run the draw** (`runCard`) follows it: before the first round starts, Shuffle and fill and **Clear the draw** (asked); Start is offered once the draw is filled (Ready to start or Running, or a round already started), with a line saying when a status held by hand keeps players from scoring and being told; once a round has started, **Clear to start** (asked) in place of both. **A drop on the draw** after the first round has started is refused with the lock's line (`DRAW_LOCKED`), except a winner dropped on the place their own match feeds. **The Format card** changes the shape of a filled draw only before the first round starts, after asking to clear it. **Entering:** I'm interested and Confirm my entry show only while Open for entries; otherwise the card says entries are not open yet, or closed (whoever runs it can still add them).
-
-**A match's card is one card for everybody** (UV, 8 and 9 Dec; `matchPage`, `leagueMatchPage`, `scoresCard`): first the history, in a grey-lined card of its own (`historyBars`: a row a player, the name beside it, a square a frame in the order played, won green, lost grey, then empty squares to the most frames the match can have while it is on (`frameSlots`: race to n 2n − 1, best of n and fixed n n; none once won, none for free play); a yellow line round each frame that player broke, and round the frames to come whose breaker the rule already says (alternate: all; winner or loser breaks: the next); the frames read from `tbl_frames` once the card is open, so signed in only; the bars a match last showed kept (`SHOWN_BARS`) and drawn at once when the card is drawn again after a write, so they never blink out, the outlines then fading to the new breaks; shown under a typed score too, never greyed (UV, 9 Dec); for whoever runs it each played frame's square a button (`openFrames`, UV, 9 Dec: "for directors, clicking on a frame in match history … should allow you to set the properties of the frame (just like the pop-up in the match page)"): a tap reads the frame and the match's rules (`frameRead`) and turns the card to "Frame n", the match page's frame card (`framePage`, `TDCFrameCard.body`, in-place-editing §2 "Frame card"), every tap kept through `tdc_record_frame` as the match page keeps a corrected frame (the rest of the frame sent back as it was; who broke only where set by hand), then the draw moved on (`write`, result) and the frame read again; never locked, the frames' lock letting whoever runs the competition correct a settled or published card; Back to the match card); then the scores card, a grey line round it: the lag (`lagIn`: shown always, open to whoever runs it while the match is made, unpublished and not a walkover; the whole switch yellow once a player has it; between the two number boxes, “Lag” over it, no names of its own), and a column a player, each centred on its half: the picture and the name over the squares (UV, 9 Dec: "move player name and pic to above the score bars"), the squares upright, filling from the bottom, the number box under them. Who broke a frame is the frame's `break_side`, else the break rule worked from the lag and the frames before (`breakersOf`, as `match.js` `breakSideAt`); a score's k-th square is the k-th frame that side won, outlined where they broke it. Not started, the rows show 0, not faded, their boxes and arrows disabled (the lag between them open); the card's line says why (UV, 9 Dec: "do not grey-out, just disable input"). Then, for whoever runs it, the walkovers hung under the scores card by lines (`hangRow`), the one given green, a tap on it undoing it (asked first); Open the match page in its match's state's colour (grey until played, yellow while it is, green once done); the card's buttons as connector cards, always there, greyed while they cannot act (`actCard`, `paintActs`, again after every draft): Start match and Publish green, Send back, Use the frames, Clear result red (a league's: Start match, Publish, Use the frames, Clear result, Remove from the schedule). Then the table, its own card. The win condition at the top of the card, over the history, its line under it (UV, 9 Dec). Anyone else has the scores card locked and none of the buttons. The summary of 4 Dec is gone (UV, 9 Dec: "remove the match summary from completed matches").
-
-**What can be tapped, shown once** (7 Dec; `showTaps`, `cueTaps`; `parts.css` `.mg-tap-cue`). The page shows nothing for whoever runs it alone, so as it opens each part that opens a card for them is outlined in green, once, for 1.6 seconds: the banner's parts, the tiles, the places, the lists, the round names, the matches, the draw's own card and the tables'. A part drawn again while the outline shows joins it in step. With less motion the outline stands and goes. Nobody else gets it. The page's box keeps how many parts were shown (`data-tap-cue`), for the page check.
-
-**See it as a player** (7 Dec; `asPlayer`, `setAsPlayer`): a switch at the foot of the Status card, acting at once. While it is on, `RUNS` is false though the database says they run it (`CAN_RUN`), so the tournament is read as a player reads it (the follow read: no Paid, nobody withdrawn, no empty part's label) and every card is locked as a player's is. A pill over the page says "Seeing it as a player" with "Run it again" (the message pill, `TDCParts.message`, in `#mg-seen-as`, which takes no room otherwise), and the switch stays live at the foot of the locked Status card, for whoever may run it (`CAN_RUN`). Kept in the browser (`tdc.competition.as-player`), for every tournament; it does nothing on a tournament being made, nor for someone who does not run the one they are looking at.
-
-**The places** (7 Dec; `placesMeter`, the shared squares as a meter): over the players until play starts, and at the head of the Entries card, where they stay in sight as the list scrolls under them (UV, 15 Dec; `.mg-places-head`, sticky under the card's handle): a square a place, the confirmed green, the interested a green outline, the free grey; with no maximum a dotted square after them; past 64 one thin bar; its words under it ("4 interested · 7/16 confirmed", "7 confirmed" with no maximum; UV, 10 Dec). The counts are the read's own (`entries_count`, `confirmed_count`), so every visitor has them. Only the confirmed take a place, as the database counts them (UV, 8 Dec, ui-list 193; built 10 Dec): free is the maximum less the confirmed; the blocks stay the maximum, the interested outlined in the free places, so they never make it full. The entry button counts the same way (`placesLeft`, `confirmedFull`): its second line says the places left, and with every place confirmed "Full", Confirm my entry is not offered and I'm interested stays on. For whoever runs it **each square is an entry, in the order they entered** (UV, 15 Dec; `everyEntry`), so the bar goes uneven as each is confirmed; a paid one has a yellow line round it (on the thin bar, along its top and foot), and a tap on a square, or the nearest to the finger, brings that player to the middle of the Entries card with one green pulse round the row (`showEntry`; from the page the card opens there). A free square, or a tap on the words, opens the card at its top. The withdrawn and suspended hold no place, so have no square; with more interested than free places, the first to enter are drawn; a league player on a team goes to their team's row. Everyone else has the count as it was, confirmed first and no yellow: the order and who has paid are for whoever runs it. **The maximum is set on the Format card** (`formatCard`, `#mg-format-max`: Maximum entrants, blank for no limit, 2 to 1,024, kept on the card's Save with the format; UV, 8 Dec: "The max players in a tournament should be set on the format pop-up"; on the Entry settings until then). Changing it alone never clears a draw. 
-
-**The Entries card** (UV, 15 Dec; `listCard`, `listPage`, a league's `leagueListPage`): the page's two lists, Interested and Confirmed, each open this one card. It lists everybody (`everyEntry`), whatever their status, in the order they entered: the entry's own time (`entered_at`, which `tdc_tournament_entrants` and `tdc_league_season_entrants` return), so a change of status moves nobody. Walk-ins pasted together share a time and go by name; somebody removed and added again is a new entry, at the end. The withdrawn (and a league's suspended) are grey in their own place (`.mg-entry-line.is-out`). Whoever is added starts Interested: an account from the search, a walk-in, a new pair or team. Then adding, and the Entry settings at its foot. A name tapped on the page opens the card on that person, Back going to Entries. Somebody who does not run it opens it from Confirmed alone: the places and the Entry settings, no names. The lists on the page keep their own order. Page check: `competition-entries`.
-
-**The quick buttons** (UV, 8 Dec; `quickButtons`, `entryLine`, `.mg-entry-line`, `.mg-quick`): on the Entries card each entry's row has, beside the person (a tap on whom still opens the entry's own screen), the choice buttons Withdrawn · Interested · Confirmed (`TDCParts.choices`, the entry's own on) and Paid, yellow when on; each tap is kept at once (`tdc_set_entrant`) and the rows drawn again. A move sends `p_status` alone, so Paid stays as it is; Paid sends `p_paid` with the entry's own `p_status`, which the database takes over the tournament's "paid confirms", so it moves nobody. The entry's own screen (`entryControls`) does the same since 8 Dec: its Paid switch moves nobody (sent with the entry's own status) and a move leaves Paid as it is (UV, 8 Dec: "Go with your recommendations for now", asked whether the two should agree; 4 Dec's "Paid should always be confirmed" until then). Under the name where the card is narrow. **A league's** (UV, 15 Dec) are the same buttons through the league's own functions (`keepStatus`, `keepPaid`), as its player's screen uses: Paid confirms where the season says Paid also confirms, and the card says so; somebody suspended has Paid alone, the suspension being lifted on their own screen (Claude's).
-
-**A match's scores** (7 Dec; `matchPage`, `TDCSquares.scores`): on its card the two number boxes stay, side by side between the two columns of squares, the lag over them, a player a column on the outside of their half, the picture and name centred over the half (UV, 9 Dec; the squares upright, ten to a column, the picker's `upright`; one grid of four columns, each side's picker laid out in it directly, `parts.css` `.mg-sq-scores`), the two following each other: a drag or a tap sets the score, the number showing over the finger. Both are bounded by that match's own win condition (`matchRule`: its own, else its round's, else the tournament's; `scoreRule`): a race to n and a timed match n squares a side, and once one side has n the other cannot; best of n, ⌊n/2⌋+1 a side; fixed n, the two together never past n; free play, and a rule with no frames set, one empty square past the higher score. A number the win condition cannot take turns the box red, is said why on the card's line and is put back when the box is left. Each change is kept as a draft a moment later (`tdc_set_match_override`, mode draft); Publish as before (`tdc_approve_card`); a published score changed is a draft again. A frame won is a green square always, draft or published, winner or loser (UV, 9 Dec). The numbers yellow while the match is on, the winner's green and the loser's grey only once it is finished (published or a walkover) and the winner known (level, still yellow), as the faded rows until it starts (`TDCSquares.scores` `paint`: `.is-won`, `.is-lost`). The number in its box is in the display font, with room round it in the rolling window so its tall digits are not cut.
-
-**The draw is the server's.** The parts lay the draw out (each format's shape, its labels, its lines), but who is in each match, its score, who won and which table it is on come from the fixtures: each fixture is keyed as the parts key a match (a knockout's rounds `k` and their rounds to the final, the losers' side `l`, third place `tp`, the grand final `gf` and its reset `gr`, a table format's rounds `r` or `g`; then its place from the top). A table format's places are its groups' order, laid so the parts' groups hold who the database put in each; its knockout, once made, has its own places. A fixture the page cannot place (a round put in on the old draw page) is said on the page, never drawn wrongly. After every write by whoever runs it, and when they open the page, `tdc_resolve_draw` brings the draw up to date (moves winners on, starts what is ready, hands out tables), as the old draw page does.
-
-**Every draw edit is rehearsed first** where the live function rehearses (`p_apply` false): the database says what would change, the page asks in its words, then makes it. A drag between two places in a round puts each player in the other's place; a place dragged onto a later round sends its match's winner there, scored through where it can be (`tdc_move_through`). A match's own winner dropped on the place that match feeds, which holds someone else since its result changed, puts the draw right (below), asked first. The draw's messages (a drop refused, a move made, the draw updated) are on a message pill at the foot of the screen with Done (`drawSaid`, `#mg-draw-said`; UV, 9 Dec), not the status line at the top, out of sight while working on the draw.
-
-**A changed result moves the draw on** (UV, 9 Dec, Q29 answered; `followResult`, `checkDrift`). `tdc_resolve_draw` only fills empty places, so a result changed after its winner went through left them there. After a write that changes who won (`write(…, { result: true })`: Publish, a walkover given or undone, Use the frames, Clear result) the page rehearses `tdc_cascade_draw`: a place fed by a match that no longer holds that match's winner (or loser) gets the right player, and up the draw. Where no match has started on a place that changes, it is kept at once and said on the card's line ("The draw has moved on." and the changes); where one has (it keeps its frames and stops belonging to the draw) or a walkover there would be undone, it is asked first, naming who goes out and who comes in. Answered no, the draw is left. After every read, whoever runs it sees a draw that no longer follows its results on a message pill under the banner, "The draw has moved on", a line a change, with Update the draw (`#mg-drift`; the old Run the draw's card); a place that only empties because its match is having its score entered again is not said (Publish puts it right). Nothing under a tournament that moves people by hand: the function says so and changes nothing. Draft scores move nobody. Checked by `competition-moved-on.mjs`.
-
-**Live** (UV, 9 Dec: "subscribed to all changes on the comp where matches are active"). While a match on it is being played, the page listens to every change to the competition, signed in or out, and reads it again a moment after (1.5 s), so a score entered on a player's phone, the draw changed by another director, an entry, a table or a round's rule shows at once. The database says it itself (migration `20261209075739`, test `161`): a trigger, `private.tdc_competition_changed`, on every table a competition's changes land in (the competition, its stages, fixtures and their tables, entries, entities, members, officials, venues, standings columns, posters, round rules, stage tables, buy-ins, and its matches with their events, frames, director's scores, accepted changes and sides) sends one broadcast, `changed`, on the topic `competition:<id>`, once a transaction, so a draw of 64 fixtures is one message. The message carries nothing; the page's read decides what each visitor sees, so the topic is public. Not on a league match's blind order (`tbl_league_match_order`): the order shows when the sides are written. `listen()` joins the topic once a match is being played (`playingMatch`) and lets it go once none is. Otherwise, and as the fallback for a message missed (a phone locked, the connection down), every half-minute and whenever the tab is shown again. Paused while a card is open, read when it closes; except a match's card (UV, 9 Dec: "I'm still not getting updates on the match pop-up cards"), which is read and drawn again in place (`liveMatchCard`: each match page carries its match's key, `data-live-mk`), unless a box or list on it is focused or a change made on it still has its dots, when the read waits for the focus to leave the card or for the next change. The TV page and a league season are the same code. Checked by `competition-live-all` (as a player and signed out, the director's changes made from a second client: listening only once a match is played, a frame and a rename shown within 5 s by one read each, the match's card, left open, showing a second frame within 5 s, and the topic let go once the score is published).
-
-**When a read fails** (8 Dec; `refresh(statusTo, why)`). The read says what it is for, and only one of the three may say "the change was made, but the tournament could not be read again… Reload it": the read after a change that was kept, on the line where the change was asked for. The read after a change the database refused, and every read in the background (`onLive`), are said as a background miss (`missed`): the first of a run goes to the console and is tried once more 5 s later (`RETRY_AFTER`), and only if that fails too does the page's line say "TDC (Error): the page could not be brought up to date (the reason). It shows what it last read; trying again." The next read that works takes that line away if it is still what the line says (`caughtUp`); an error written there since is left alone.
-
-**When the sign-in goes while the page is open** (`stillSignedIn`). `SIGNED_IN` is read once, as the page opens, and decides which reads are asked for; a browser that loses its session afterwards (two tabs renewing one token at once was the case found) would be refused every one of them. So before each background read, a page that opened signed in asks the library whether the session is still there (`supabaseClient.auth.getSession`, not `TDC.getSession`, which answers "nobody" both when the session is gone and when it could not be checked: a token that could not be renewed with no network is a miss, tried again). Gone: the half-minute read and the live channel stop, the console is told once, and the site's signed-out line is drawn by itself (`TDC.signedOutLine`: "You're not signed in", under it "This page has stopped updating. Log in to carry on.", and Log In). The sign-in card opens only on that button, never by itself, and signing in opens the page again. Checked by `competition-live` (`tools/page-check/`).
-
-**The date and time** are Johannesburg's, as the live database works the day out; a day with no time is kept at midnight and shown with no time (Claude's, Q6).
-
-**Never silently:** a status, win condition, discipline, format or team size the page has no words for shows `TDC (Error): …`; a field a card would change that has no write is an error, never dropped; a database refusal is shown in its words where it was asked for, and the card stays up.
-
-**Not on the live database yet**, each said on its card rather than kept: teams (a team size above 1), the Plate.
-
-**New on the database for the page** (5 Dec): the season's own name (`tbl_series.name_own`, `tdc_set_series_name`, migration `20261205002739`, test `146`: a series follows its first tournament's name until it has its own; the banner shows the series' name wherever it differs from the tournament's, Recurring on or off, 8 Dec); matches starting on their own as a switch (`tbl_stages.auto_start`, on by default, honoured by `tdc_resolve_draw`, carried by `tdc_next_tournament`, set with `tdc_set_stage_auto_start`, migration `20261205002934`, test `147`); a match's own win condition before the match is made (`tbl_fixtures.rules`, the win condition alone, laid over the round's by `tdc_create_fixture_match`, set with `tdc_set_fixture_rules`, read with `tdc_fixture_rules`, migration `20261205003207`, test `148`). `docs/design/competition-page.md` §8.0 (c) lists them with what each needs.
-
-## A league season
-
-`/competition/?c=<season id>` (7 Dec, `docs/design/new-ui.md` §5.1, §5.3, §5.4; a season keeps its id). The same page: `competition.js` sets `LEAGUE` from the view's `series.called`, reads the season with `loadLeague` into the same `event`, and branches in one line at each hook (the banner's view, the cards, `commit`, the entry button, the lists' cards, the standings); everything of its own is the section "A league season" at the script's end. The old league addresses forward to it ("The old addresses, and a new league", below); a season's nights, their matches and the tables are "A league's nights"; teams are "Team leagues" and the other two season formats "The season formats".
-
-| Part | Read from | Changed with |
-|---|---|---|
-| Banner, tiles, settings | `tdc_competition_view`; signed in, `tbl_leagues.rules` (the league's rules as `tdc_update_league` takes them) | the league's name and its rules (the three tiles' cards and Scores and approval): `tdc_update_league`; the season's name, dates and entry settings: `tdc_update_league_season` (the two dates sent only when changed), `tdc_set_league_public_players`; status: `tdc_set_league_season_status`; venues: `tdc_set_league_season_venues`; officials: `tdc_add_league_role`, `tdc_remove_league_role`; the picture: `tdc_set_league_picture` (bucket `league-pictures`); the short code: `tdc_set_short_code` (kind `season`, prefix L-) |
-| Notes; the schedule settings | the view's `notes` and `schedule` | `tdc_set_league_season_notes`; `tdc_set_league_season_schedule` (the night of the week, every week or two, skipped nights, the time, the season format, Each pair meets, Matches a night, the points for finishing places; `private.tdc_schedule_problem` checks each) |
-| Teams (a team league) | signed in, `tdc_league_team_rosters` (each team with its picture, room, whether the caller may change it, and its members in seat order); the teams' columns from `tbl_league_standing_columns` (scope team) | "Team leagues", below |
-| A tournament night's draw | `tdc_league_night_draws` (signed in, or anyone where the season is public, who is given names and no player ids; in test 069's list): each night's tournament, its format, players, whether it has started, who finished where, and the points a place earns | "The season formats", below |
-| The season line | the view's `series.competitions` | New season: `tdc_create_league_season` (the league's rules and the last season's venues carried; the page moves to it); History: a tap shows that season in place, read only (`&back=`) |
-| Players | whoever runs it: `tdc_league_season_entrants` (pictures from `tbl_players`); anyone else signed in: `tdc_league_season_rosters`; then whoever the standings read names | `tdc_add_league_entrant` (accounts only, found with `tdc_search_league_players`), `tdc_set_league_entrant` (Paid, Away, Withdraw), `tdc_set_league_entrants_status` (the moves, Suspend and Lift), `tdc_remove_league_entrant`; a player's own: `tdc_league_show_interest`, `tdc_withdraw_league_entry`, `tdc_confirm_league_entry`, `tdc_unconfirm_league_entry`, `tdc_set_team_player_active` |
-| Ready to begin | `tdc_league_season_readiness` (whoever runs it) | — |
-| Standings | signed in `tdc_league_standings` (matches still being played counted), signed out `tdc_public_league_standings`; the columns from `tbl_league_standing_columns` (scope player), their values from `tdc_standing_variables` | the column functions, scope `player` |
-| Nights and their matches | the view's `stages` (a night each: its place in the season, date, own rules, how many fixtures); signed in, `tdc_league_draw` (every fixture with its night, sides, match, score, tables, and whether a director's score stands) | "A league's nights", below |
-| Tables | the season's `schedule.tables` and `tables_per_match`; each fixture's `table_numbers` | `tdc_set_league_season_schedule`; `tdc_set_league_fixture` |
-| Rules | `TDCLeagueRulesSheet` from the view's rules; the league's PDF by a signed link made on the tap | `tdc_set_league_document` (the file in `league-documents/<league id>/`, one PDF of 5 MB at most, checked by its first bytes), `tdc_set_league_show_rules`; for whoever may manage the league, each kept at once |
-
-**Its words.** The banner shows the league's name, the season under it, the season's nights in a line ("Mondays · 4 Jan – 29 Mar · 19:30", `seasonLine`), the status in the league's words (`SEASON_WORDS`: Taking entries, Running, On break, Finished). The two lists keep their names: Interested holds the league's name down, Confirmed its in the league; a player away stays under Confirmed, marked Away; the withdrawn and the suspended are on the Entries card alone, grey in their place. Somebody who does not run it sees how many names are down, not who. The league's own statuses map to the lists in one place (`LIST_OF_LEAGUE`); one the page has no list for is an error.
-
-**The Status card** holds the four statuses, on Save, then Ready to begin (`readyBox`): those in the league who have said they are playing as squares, then a line for each thing in the way (nobody in the league, players still to say, players on no team, a team with no captain, no dates, no venue), each opening the card that fixes it; then See it as a player.
-
-**A player's screen** (`leaguePersonPage`, `TDCPerson`): Paid, the moves between the lists, Withdraw and Remove (asked first), each kept at once. With the season's Paid also confirms on (Entry settings; off for a new season), marking a name down as paid puts them in the league: the database's rule, undone by turning the switch off. Away (a switch: the database keeps away with no date) and Suspend (asked first) show in a team league only: the database keeps neither for a singles league's player. A team league adds Move to a team and the Captain section ("Team leagues"). A league keeps no maximum, fee or pay-by, so the places are open-ended and the entry settings are how players get in, Visible to public, Show players' names and faces, and Paid also confirms.
-
-**Notes** from whoever runs it (Details › Notes, on Save) show under the banner as the message pill (`#mg-notes`, `showNotes`), which takes no room with none.
-
-### A league's nights
-
-A night is a stage of the season (`tbl_stages`: its `position` is the round, `starts_at` its date and time, `rules` its own rules; migration `20261207140411`, test `152`). Everything here is the section "A league's nights and running them" at the end of `competition.js`.
-
-**The night strip** (`#mg-nights`, `TDCTime.nightStrip`, `drawNights`) sits under the tiles: every night that holds fixtures, and every night the season's dates give that holds none yet (a skipped one dotted; a round with no date says so). It opens on tonight's night, else the next. A tap chooses the night whose matches show under it: on a league the night's fixtures and the Tables card come before the players and teams (UV, 9 Dec; moved by the page as it opens, never on the TV, which lays its own out); a second tap opens the night's card (locked, and without Start all, Add a match and Remove night, for whoever does not run it). The line under it says the night's date, time and how many matches.
-
-**The matches** are the tournament's draw fed a league's fixtures (`layLeague`): each fixture a match keyed `n<round>-<place in the night>` in `FIX`, `SRC` and `event.results`, so the box, its colours, the match card's squares, Active only, the tables' card and the drag are the tournament's own code. The switch over them (`#mg-league-view`, kept in the browser apart from a tournament's) shows the chosen night as the Rounds view lays a round, with a session line where a side plays more than once that night (`TDCLeagueSessions`), or the whole season's cross table, who has played whom (`robinTable`, a table for each time a pair meets, no points column: a league's points are its standings'). Signed out there are no pairings (test 069), so the strip and "Sign in to see who plays whom".
-
-**A match's card** (`leagueMatchPage`), as a tournament's; the buttons below are whoever runs it's, and anyone else has the card locked:
-
-| On the card | Does | With |
-|---|---|---|
-| Start match | makes the match from the fixture | `tdc_create_league_match` |
-| The two number boxes and their squares | a director's score, kept as a draft a moment after it is typed or dragged | `tdc_set_match_override`, mode `draft` (the tournament's record, `tbl_match_result_override`; `private.tdc_can_override_match` lets whoever runs the league) |
-| Lag | who won the lag, on the match's own settings: the site's three-stop switch between the two names, the cue ball in the lag's yellow (`lagPart`; UV, 8 Dec: "The lag should be a toggle like we had before but in the site style"); changed to the other player, or put back to the middle for nobody (UV, 9 Dec: "Lag should be able to be set back to none"); in the scores card, locked once the match is published | `tdc_update_match_settings` (the rules read first and sent back unchanged); back to nobody `tdc_clear_match_lag` (migration `match_lag_cleared`: the settings function's own guards, then each frame's breaker worked out again, none where it followed from the lag) |
-| Publish | the score as it stands made final: the match is finished with it and the standings count it | `tdc_set_match_override`, mode `final` |
-| W/O to either player (two connector cards under the scores card, open at 0–0; the one given green, a tap on it undoing it, asked first) | the match made if it is not, then a published score at the win condition to nothing with the reason Walkover; the standings count its frames as walkovers | `tdc_create_league_match`, `tdc_set_match_override` |
-| Use the frames | the director's score taken off, the frames played counted again. A published score taken off a match with no frames reopens it (not started again, the card moved on: `20261208141616`, 8 Dec; it stayed complete and approved at 0-0) | `tdc_clear_match_override` |
-| Clear result, or a tap on the walkover given (asked first) | the score off and every frame deleted: the match back to just started | `tdc_clear_match_override`, `tdc_reset_league_match` |
-| Reset the match (a team night's, once started, signed too; asked first, naming the score, more firmly when signed) | every frame, both lineups and every signature deleted: the match back at its lineups, the same match row (DECISIONS 18 Nov) | `tdc_reset_league_match` |
-| Remove from the schedule (asked first; a match not started, or a bye, whose box opens its card for whoever runs it) | the one fixture off the schedule | `tdc_remove_league_fixture` |
-| Table | No table or one of the tables in use, at once; a table another match of the night has asks to swap the two | `tdc_set_league_fixture` |
-| Win condition | a made match's own | the tournament's match rule screen |
-
-A team night's score is its scorecard's: the card starts the match, opens `/leagues/card/` and resets it. Anyone else sees the summary and the way to the match page. A box shows its tables always, played or not (a league sets them in advance; UV, 9 Dec): every table the fixture has, "Table 2" or "Tables 1, 3" (`tablesOfMatch`), and the Tables card shows the match on each of them while it is played. A tournament's box shows its one table only while it is played. `tdc_league_standings` counts a published director's score as that many frames to each side (a singles match's to its two players); `tdc_public_league_standings` passes each player's `in_league`, and the page leaves out of a stranger's Confirmed list anyone who played and has since left.
-
-**The night's card** (`nightPage`): Date and time (a date and a time; moves every match of the night not yet signed: `tdc_set_league_night`), the venue where the season has more than one (the same function), Tables (the Tables card's screen), the night's own Win condition and Discipline (`tdc_set_league_night_rules`: only the keys that differ from the season's are kept on the stage, so a later change to the season's still reaches the rest; a match being played keeps the rules it started with, and the card says how many), Start all (`tdc_start_league_night`), Add a match (Home and Away from those in the league, Away empty for a bye: `tdc_add_league_fixture`, at once) and Remove night (the matches not started: `tdc_remove_league_night`, asked first). A match is made with its night's rules laid over the season's (`private.tdc_rules_for_league_fixture`).
-
-**Run the night** (`leagueRunCard`, a tap on the space round the matches): Make the schedule, from what the season keeps (`tdc_make_league_schedule`: Each pair meets and Matches a night from the Format card, the first night, night of the week, every week or two, skipped nights and time from the Season dates card, the tables and Tables a match from the Tables card), through today's generator (`tdc_generate_league_fixtures`); Make the schedule again replaces it (asked first); Start all on the chosen night; Clear the schedule (`tdc_clear_league_fixtures`, asked first). The database keeps a schedule that holds a signed match, a published director's score included: its result is cleared on its card first. A season whose matches are not set in advance opens another card there (`leagueNightRunCard`, "The season formats").
-
-**Dragging** (`leagueDropOn`, the draw's own drag): a place onto another place swaps the two (`tdc_swap_league_fixture_sides`, asked first only where a match is already started); a match onto another night's square moves it to the end of that night at its time (`tdc_set_league_fixture`; a night with nothing yet becomes a new round; a signed match stays); a match onto a table puts it there.
-
-**Tables** are the season's own (Tables in use and Tables a match, on the Tables card's screen, kept with the schedule settings): Make the schedule gives each match its tables, and one match's is changed on its card or on the Tables card, which shares the tables between the chosen night's matches. A league hands none out as matches finish.
-
-### Team leagues
-
-A league whose team size is above 1 (7 Dec; migration `20261207154642`, test `153`; `teamLeague()`; the section "Team leagues and the night formats" in `competition.js`). The teams and their members are today's (`tbl_teams`, `tbl_members`), through today's functions; two are new, for the rows' order.
-
-**The lists.** Confirmed lists the teams (picture, name, its players grey under; `layTeams`, `listColumn`), a tap opening the team's screen for anybody signed in. The Entries card has the teams first, then On no team (everybody else, whatever their status, in the order they entered; the confirmed among them read Waiting for a team), then Add a team (a name typed: `tdc_create_team`). The view switch reads Entries · Individual · Team (`viewName`): Individual is the players' table, Team the league's team columns (scope `team`), each with its own columns card.
-
-**A team's screen** (`leagueTeamPage`), for whoever runs the league and the team's captain (`private.tdc_can_control_team`, told by the roster's `may_control`; a captain's write goes through `teamWrite`, since `write` is for whoever runs it):
-
-| On the screen | Does | With |
-|---|---|---|
-| The picture | the picture screen, as the league's own | `tdc_set_team_picture` (bucket `team-pictures`) |
-| The name | kept as it is left | `tdc_update_team` |
-| The seats | the squares as a meter: playing, reserves, free (the season's team size and Reserves) | — |
-| The rows, dragged by the handle or its arrow keys | the team's order: the first seats play, the rest say Reserve | `tdc_set_team_order` (the whole team in its new order, kept as `tbl_members.seat`; refused if the team has changed meanwhile) |
-| Captain, a switch on a row | a captain made or unmade | `tdc_team_set_captain` |
-| The cross | the player off the team, still in the league | `tdc_team_release_player` |
-| The add box: Asked to join, then Waiting for a team | Add, or Decline a request | `tdc_team_join_requests`, `tdc_league_unplaced`; `tdc_team_claim_player`, `tdc_decline_team_request` |
-| Delete the team (whoever runs the league) | asked first | `tdc_delete_team` |
-
-Anyone else signed in reads the screen; a player in the league on no team has Ask to join, or Take back my request. The order is the team's own: a night's lineup is still the captain's choice on the scorecard (`/leagues/card/`).
-
-**A player's screen** adds, for whoever runs it: Move to a team (`leagueMoveTeamPage`: the teams with their room, and On no team; `tdc_set_league_entrant` with `p_team_id` or `p_clear_team`) and the Captain section (their seat on their team as squares, a tap opening the team; the Captain switch).
-
-**The Players card** (the Team size tile; UV, 15 Dec; DECISIONS 15 Dec), a tournament's (`teamCard`) and a league's (`leagueTeamSizeCard`): the team size, then the Entry settings, on one Save. The Entry settings are one part (`entryPart`, `leagueEntryPart`), shown here and on the Entries card's own screen, so a change to them is made once. A tournament's team size is written first: refused (its draw filled), nothing else on the card is kept. Save closes the card, but for a new fee that gives credits back or asks for more, when it stays up to say so.
-
-**A league's team size** (a league not made yet is asked for its name first): 1 vs 1 or X vs X, Players a side, Reserves as squares (the season's `max_reserves`, `tdc_update_league_season`), the Lineups tree (`TDCRuleTree.lineups`: Lineup cutoff as chips of none, 1 h, 2 h and 1 day, whole hours; Frames in strict order) and Who meets whom on its own screen (`TDCRuleTree.rotation`: two cells of a session tapped to swap, kept as `TDCMatchDef` stores a rotation). One Save: the team size, cutoff, strict order and rotation are the league's rules (`tdc_update_league`, checked by `private.tdc_check_match_rules`).
-
-### The season formats
-
-What a season's nights are (`schedule.format`, on the Format card; `TDCCompetitionDef.SEASON_FORMAT`; migration `20261207154642`, test `153`). **Fixtures set in advance** is "A league's nights" above. The other two open Run the night on another card (`leagueNightRunCard`): the night (the chosen one, or a new night, dated now), then **Who's here**: a face for each player in the league, everybody here until tapped off, kept in the browser for the night (`sessionStorage`, `tdc.league.away.<season>.<round>`) and nowhere in the database.
-
-**Made on the night.** Pair them (`tdc_pair_league_night`, with those here) makes ordinary league fixtures on that night, so everything above runs them. It takes the best of 120 shuffled tries: the fewest repeat meetings counted over the season's fixtures, so nobody meets somebody twice until they have met everybody here; with an odd number, whoever has played most tonight, then this season, sits out. It answers how many were made, how many pairs had met before and who sat out, which the page says. Pair them again adds another round; Start all starts them.
-
-**Nights are tournaments** (a singles league only: the Format card and `tdc_set_league_season_schedule` refuse it for a team league, a tournament's draw having no teams). Make the night's draw (`tdc_open_league_night_draw`) makes the night's stage and **a tournament of its own tied to it** (`tbl_competitions.night_stage_id`, one a stage): named "<League> · Night N", not public, the league's rules with the night's own laid over, the league's venues, the format of the night before (single elimination the first time), whoever opened it its director, and those here its confirmed players (set again from Run the night until play starts, `private.tdc_tournament_play_started`). The page moves to it, `/competition/?c=<its id>&league=<season id>`: the tournament page as it is, with a line over the banner leading back (`drawLeagueBack`). So the draw, its formats, scores, tables and TV page are the tournament's, and no draw function has a second copy. `private.tdc_settle_league_nights` keeps a night's stage a tournament is tied to, though it holds no fixtures of the league's.
-
-**Finishing places are counted on read** (`private.tdc_tournament_places`; nothing stored). Nobody has a place until the winner is known. A knockout: the winner and loser of the match nothing follows are 1st and 2nd; a third-place match gives 3rd and 4th; without one, those who went out one step from the final are 3rd, and in a double elimination the loser of the round before that is 4th. A round robin or Swiss: the table's order (`tdc_tournament_table`) once every match is finished. Everybody else in the draw is "the rest". `private.tdc_season_place_points` adds a season's nights (those whose stage counts to the table) by the points a place earns: `schedule.place_points`, `{ 1, 2, 3, 4, rest }`, each 0 to 100, set on the Standings card's podium (`podiumBlock`, Save the points) and 10, 7, 5, 3, 1 until then (`private.tdc_place_points`). `tdc_league_standings` gives each player `place_points`, `nights_played` and `nights_won`, three values a column can use; the first time the format is chosen a column "Place pts" is added, ranked first.
-
-**On the league page** the strip's line says the chosen night's format, players and winner (`nightWords`, `nightDrawSaid`), and a line under the strip who finished where, opening the night's draw (`showNightDraw`), for everybody. An empty draw says what the format makes of it.
-
-### The old addresses, and a new league
-
-`/leagues/season/` (any tab, `&team=`), `/leagues/fixtures/`, `/leagues/manage/` and `/leagues/settings/` are small pages that forward to `/competition/?c=<season id>&k=league`, or to `/competitions/` with no id; `/leagues/new/` forwards to `/competition/?new=league` (with `?l=`, a further season, to `/competitions/`: New season is on the Season name card). `&k=league` makes the page say "league" where the season is gone or the id is not one; without it the page asks `tdc_competition_kind` (anyone may call it; it answers `league`, `tournament` or nothing and tells nothing else), so a season a stranger may not see says "Sign in to see this league".
-
-`/competition/?new=league` is a blank league page (`NEW_LEAGUE`, `freshLeague`): the name's first Save makes the league and its first season together (`createLeague`, `tdc_create_league_with_season`: singles, players confirm themselves, the season named for the year) and the page moves to the season. Anybody signed in may, three unfinished events at once (`docs/systems/foundations.md`, "Who may run an event"); anything else saved first asks for the name.
-
-## The list
-
-`/competitions/` (`src/competitions/index.html`, `scripts/competitions.js`; 8 Dec, `docs/design/new-ui.md` §6), the way into a league or a tournament: Leagues and Tournaments in the menu and the footer; `/leagues/` and `/tournaments/` forward to it. Signed out it shows Public alone, with no Yours and no Run buttons.
-
-**One read**, `tdc_competitions_list(p_limit)` (migrations `20261208064541`, `20261211154432`; test `154`): every league season and tournament this account may have on its list, in one shape (kind, name, season, picture, status, dates, discipline, team size, format, venues, the places counted, `i_run_it`, `my_status`, `mine`, `needs_me`). **Who sees what:** the ones this account runs or is in, and **every one Visible to public** (`is_listed`), whatever its status and however players get in (UV, 11 Dec); the poster plays no part. Signed out (granted to `anon`, in test `069`'s list), the public ones alone, none marked theirs; a row carries no player. A league night's own tournament (`night_stage_id`) is left out: it is reached from its league.
-
-**Each is a small banner** (`TDCParts.smallBanner`), opening `/competition/?c=`: its picture, name, season, date, venues, the game, how this person stands in it, and its places as squares (`TDCSquares.meter`). Its status is the colour of its outline and is read out, never a badge or a bar down its edge (UV, 10 Dec): grey finished, green running, yellow every other status, cancelled included (`TDCParts.eventState`, as on every page). The venues' names are green, as everywhere. Yours first (`mine`), then Public (the rest), each under its count. A card not yours says how players get in (Taking names, Join straight away) only while it takes entries (Draft or Open).
-
-**What shows is chosen in the browser** from that one answer, each choice kept in the browser: the search (name, season, venue); the racks as picture choices (`TDCFields`; a tap chooses a discipline, a tap on the chosen one shows all again); three icon switches (`TDCParts.stops`; UV, 10 Dec, but the second): All, Leagues or Tournaments (`TYPES`); All, Singles or Teams; and All, New, Active or Finished (`WHEN`), Active to begin with. New is what has not started (not open yet, taking entries, ready; Claude's reading), Active what is running (`in_progress`; UV, 10 Dec), Finished the finished. **Run a league** and **Run a tournament** open the blank pages (`/competition/?new=league`, `/competition/?new=tournament`), for anybody signed in. Styles `.cl-*` in `parts.css`.
-
-## The TV page
-
-`/competition/tv/?c=<a tournament's or a league season's id>` (`src/competition/tv/index.html`; UV, 7 Dec; a league since 8 Dec), for a screen at the venue; `/tournaments/follow/` and `/leagues/follow/` forward to it. Opened from the QR card: under the code, **Share** and **Open the TV page** (`qrCard`, for everybody who can open the card).
-
-**Share: the picture and the message** (10 Dec; `scripts/parts/share-picture.js`, `TDCSharePicture`). In a demo it is marked Demo and its code, as the TV page's, opens the home page (14 Dec). The picture is this page's side laid out upright, as the one made by hand for the 34K comp on 8 Dec, with UV's changes of the same day: the event's picture in its shield at the top (the trophy without one), the name centred and as large as one line allows, the season, date, venues and co-ordinators across the width, the status as a card the width of the picture under them (filled in the badge's colour and set in, as the Interested button; a grey line round a status the badge greys), the four tiles, then the QR box (its heading, the code in the site's look with the diver in its middle, "or" in grey and the short link in the site's yellow, `--color-warning`). 1080 × 1920, taller only when the details would leave the code under `QR_MIN`; a PNG of about 250 KB. It is drawn on a canvas by hand at the TV side's measures (a 20px rem on a 540 × 960 screen, drawn twice the size), the colours and fonts read from the stylesheet so it follows the page's theme, no glow. The tiles' drawings are the page's own: each is copied off screen at the TV's size, every box read in one go, and painted from what the browser laid out (SVGs as pictures with their painted style written on, text in its own font, the team size's bar as a rectangle). The QR box's heading (`shareWhat`) is the TV page's by state, except that this code always opens the tournament page: "Scan to enter" in green while players may put themselves down, "Scan for the draw" in yellow under way, "Scan for the results" finished, else "Scan for the tournament"; a league season's "Scan for the league". The message (`shareMessage`) is a line each: the name, the season if any, the date and time in full (a season's dates), the venues, the link (the short link, else the page's address). The picture is made as the card opens, the dots on Share meanwhile, so the tap shares at once; one that could not be made is made again on the tap. **A touch screen** shares the picture with the message as its caption, and the same tap copies the message, said on the card's line ("if WhatsApp leaves it out, paste it under the picture"): WhatsApp on Android takes it as the caption, WhatsApp on an iPhone drops a message that comes with a picture. The copy starts before the share, since both need the tap and the share uses it up. One that shares no files shares the message alone; **a mouse** downloads it and copies the message, said on the card's line. A phone that refuses because the tap was too long ago says "The picture is ready: tap Share again". A picture that will not load (the event's, a face, the diver in the code) is said on the card's line and drawn without (the trophy, initials). Check: `competition-share`. Its look was agreed on `/sandbox/tv/`, which draws the same script and stylesheet on a made-up tournament (`sandbox-tv.js` feeds it).
-
-**It is the tournament page, laid out for a TV.** The page loads `/competition/`'s scripts in the same order, and `competition.js` draws its own boxes from the live database and keeps them up to date exactly as there (the live channel, the 30 s read). Three things make it a TV:
-
-| File | What it does |
+| Open, locked | Event name, Season name with History, Date and time, Venues, Co-ordinators with Scores and approval, Status, Win condition, Discipline, Format, Players, Entries (the places and the Entry settings, no names), Tables, a round's and a match's win condition, the standings' columns, a match's card, a league's Season dates and a night's card |
+| Left off *(Claude's)* | Start, W/O, Publish, Send back, Use the frames, Clear result, Reset to default, Add a match, Remove night, a new season, a new column |
+| Stay closed | The picture, the short code, Interested, Run the draw, Run the night. On a blank page while signed out, everything |
+| Signed out, also closed | A round's and a match's own win condition, the standings' columns. A league's Players card shows its entry settings alone |
+| Everybody's | The QR, Details and its Rules, the sanctioned trophy, Open the match page |
+
+- A public event shows to somebody signed out as to a player. Ratings, full names and a player's star need a sign-in. Paid shows only to whoever runs it.
+- In a league, somebody signed out sees no pairings ("Sign in to see who plays whom") and, unless the league shows names and faces, display names and ranks alone.
+- **The lock** is the shared card's (`TDCCard.lock`, `locked()`): a card's controls are switched off after it is built and as it draws more. What stays live is named by `lock.live`; a card with its own rule says so with `tdcFree`. `write()` refuses too, and the database after it.
+- **See it as a player** is a switch at the foot of the Status card. The page is then read and locked as a player's, for every tournament in this browser, until Run it again on the line at the top. It changes nothing for anybody else.
+- **Demo mode** is the switch under it: the page works in full, nothing is saved and nobody is told; reload to go back (`foundations.md`, "Demo mode").
+- **What can be tapped** is outlined once in green as the page opens, for whoever runs it alone.
+
+## Making, copying and deleting
+
+- **A new tournament:** type its name and press Save. That makes it, with whatever else was set on the page so far, and makes you its director. A name is 2 to 120 characters. Anything else saved first asks for the name. Signed out, it asks for a sign-in. Who may, and how many at once: `foundations.md`, "Who may run an event".
+- **Recurring** (the Season name card) offers **Make the next one** at any time: type its name and start. It carries the settings, each round's rules, the venues, the picture and everybody who runs it. Nobody is entered. Set again on the new one: the team size, how a side plays and the reserves, Pay on the site, the standings' columns (`tournaments.md`, "Recurring tournaments"). A picture that cannot be copied is said, and the tournament is made without it.
+- **Cancel** (red, at the foot of the Status card): it says how many payments made on the site go back as credits, asks for the tournament's name typed, and acts at once. It locks the tournament as it is and everybody in it is told. **Uncancel** takes its place: asked first, then back to Automatic.
+- **Delete** is the site owner's alone: the name typed to confirm, refused once it holds ranked matches.
+
+## The banner and its cards
+
+Each part opens its card. Whoever runs it saves there; the definitions keep on Save, people and lists at once.
+
+| Part | Its card |
 |---|---|
-| `scripts/competition-tv-seed.js`, before `competition.js` | The page is always seen as a player (the Status card's switch), whoever is signed in: no controls, no Paid, nobody withdrawn, and nothing written (the draw is not brought up to date from here; that is whoever runs it's, from their own page). Always the bracket, never Rounds; before play the two lists. It keeps its own choices in the browser (`tdc.competition-tv.*` in place of `tdc.competition.*`), so a director's own tournament page on the same laptop stays as it was. Active only is the one choice the TV keeps |
-| `competition.js`, `tellDrawn` | After every draw, `tdc-competition-drawn` on the document: the banner's view, the id, the entry mode, or that it is a league |
-| `scripts/competition-tv.js` (TDCTv), `stylesheets/competition-tv.css` | The layout, drawn again on each of those: the side, the cloth, the fit |
+| Picture | Choose or Change, Remove; kept on Save. With none, the trophy shows |
+| Event name | One box |
+| Season name | The season's own name, which may be empty (it then follows the first tournament's name), and Recurring. Under them Make the next one, then **History**: the other tournaments of the season with winner and runner-up. A tap shows one in place, read only |
+| Date and time | A month calendar, any day, past ones too. A time with no day says "Choose the day first."; a day with no time shows none. Always Johannesburg time |
+| Venues | The venues you own or work at, in the order added. A venue's staff get no say over the tournament. The last venue cannot go while tables are set |
+| Co-ordinators | See below |
+| The QR | The code as large as the card, **Share** and **Open the TV page**, for everybody |
+| Short code, under the QR | 2 to 8 letters and numbers after T- (a league's L-). It says at once when one is too short, too long, not allowed or taken. Changing it stops the old link and the links to its matches, which are code-1, code-2 and on (`tdc_set_short_code`) |
+| The trophy | Only on a sanctioned event: what that means. The Dive Club's owner sets it on `/staff/events/` |
+| Status badge | "The Status card", below |
+| The empty space | **Details:** when, where, format, win condition, discipline, team size, entries, fee, places; then **Rules**, the whole written document made from the settings, with who to ask |
 
-**The layout.** Every size comes from the screen (the page's text size is the smaller of a 54th of its height and a 96th of its width), and nothing scrolls. **The side column:** the event's name across it, shrunk until it fits one line; its picture with the status under it beside the season, date, venue and who runs it, at the banner's spacing; the four tiles; then what to do, its QR as large as the room left. **The main part:** the pool table, playing (`pool-table.js`, the site's table, kept awake with `data-awake`), and on its cloth the players until play starts (Interested, Confirmed), then the draw, fitted: the text size and the cards' width worked out from the cloth and the draw's rounds (`fitDraw`), so a card shows as much of a name as fits and never more than a name needs. Active only sits at the draw's top right and is the only thing on the page that takes a tap; with it on, every gap between two cards is the same (`packBracket` reads `--mg-pack-gap` and `--mg-pack-table` from the bracket; a match's table is drawn on its card's foot line here, so takes no room). `&tables=1` adds the tables' card under the draw. The screen is kept awake, and the site's bar hides four seconds after the mouse last moved.
+### The Co-ordinators card
 
-**The QR, by state** (`howFor`):
+- People are grouped by role, the highest first. Add an official by searching accounts (a walk-in cannot be one); the role starts on Director while there is none, then on Referee. Adding and the cross both act at once.
+- A cross may remove anybody, yourself included. The database refuses only the last director of a tournament that belongs to no venue, which is every one made on this page, wherever it is played.
+- A table shows what each role may do: always, never, or only while the Scores entered by setting lets them. A director may do everything; referees and scorers work on matches. In a league that is singles matches only: a team card takes frames from its captains, whoever runs the league and the players in the frame.
+- **Scores and approval** is a screen of its own here, with its own Save: a referee at every match; the lowest role that may enter scores (players, scorer, referee, director); how a score is approved (no approval, open to dispute then locked, a co-ordinator approves, or the window and then a co-ordinator); the dispute window in hours (up to 336).
 
-| State | Heading | The QR opens | Steps |
-|---|---|---|---|
-| Entries open, players enter themselves | Scan to enter | The tournament (`/T-<code>`) | Scan · Sign in, or make an account · Tap I'm interested (or Confirm my entry) |
-| Before play otherwise | Scan for the tournament | The tournament | none |
-| Under way | Scan for your match | `/competition/my-match/?c=` | Scan · Your match opens by itself; under them, "Not signed in, or not playing right now? It opens the draw." |
-| Finished | Scan for the results | The tournament | none |
+### The Status card
 
-**A league season** (8 Dec; UV's follow page of 30 Nov to 2 Dec kept). `tellDrawn` says it is a league, with the banner's view, the entry mode, the team size and the chosen night, and `competition-tv.js` lays it out (`show`, state `league`): the side column as a tournament's, with **the night strip between the tiles and what to do** (`#mg-nights-step`, in the side by the page's markup; `TDCTime.nightStrip`, tonight chosen), and on the cloth the chosen night's matches, never the season's cross table (the seed script holds `league-cross` off). `fitNight` sizes them: one to three columns (`--tv-night-cols`) and the text (`--tv-fs`, between `MIN_NIGHT` and `MAX_NIGHT`), the largest that fits; a night too long for three columns at the smallest text scrolls by itself (`.is-scrolling`). The strip takes a tap (another night), the one other thing on the page that does. What to do is `howForLeague`: "Scan for your matches", the QR to `/competition/my-match/?c=`, and six steps (`LEAGUE_STEPS`, a set for singles and one for teams; the box is `.is-long` past four). It is kept up to date as the league's own page is: the live feed for whoever is signed in, and the half-minute read.
+A table: a row for each thing somebody may do, a column for each status, a dot where it is allowed. It is the picker too: tap a column, then Save. Above it, **Automatic**. What each status allows: `tournaments.md`, "Tournament status".
 
-**What the TV has to say** (UV, 8 Dec: "a pop-up-style card that goes away after 3 seconds"). The page's one line (`#mg-status`) is a card over the foot of the table, the pop-up card's ground and hard shadow, out of the page's grid, so nothing moves when it shows; an error on it goes by itself after 3 s (`TDC.fadeErrors`, `ERROR_MS` in `competition-tv.js`), the console keeping it. It is styled by its id: every message rewrites the line's classes, and while its look hung on a class the first error put the line into the grid and the side and the table changed places. A TV whose sign-in is gone shows the signed-out line in the same place, and that one stays until somebody logs in (UV, 8 Dec: Log In is the only way back, and the page has stopped reading). Checked by `competition-tv-live`.
+- Automatic moves the status on by itself. A status you choose stays until you choose Automatic again.
+- Everybody may read the card. Below the table, for whoever runs it: Cancel or Uncancel, Delete (the site owner), See it as a player, Demo mode.
+- A league's card is different: "Its words and its status", below.
 
-**Tonight runs to 06:00** (`NIGHT_ENDS` in `competition.js`): a night still being played after midnight is still the chosen night, on the league's page, the TV and the my-match page; the TV reloads itself at 06:01 (`tomorrow`), so a screen left on shows the new night.
+## Share: the picture and the message
 
-## My match
+On the QR card, for everybody (`parts/share-picture.js`, `TDCSharePicture`).
 
-`/competition/my-match/?c=<id>` (`src/competition/my-match/index.html`, `scripts/competition-my-match.js`; 8 Dec), where the TV's QR sends players; `/tournaments/my-match/` and `/leagues/my-matches/` forward to it. `tdc_competition_kind` says which it is.
+- **The picture** is upright, for a phone: the event's picture, name, season, date, venues and who runs it, its status, the four tiles, then the QR with a heading that follows the status, and the short link. It follows the theme of the page. A picture that will not load is said on the card and drawn without.
+- **The heading:** Scan to enter (open, and players put themselves down), Scan for the draw (running), Scan for the results (finished), else Scan for the tournament; a league's is Scan for the league. The code always opens the event's page.
+- **The message:** name, season, date and time in full, venues, link, a line each.
+- **On a phone** the picture goes to the share sheet with the message as its caption, and the message is copied too, since WhatsApp on an iPhone drops a caption that comes with a picture. If the phone says the tap was too long ago: "The picture is ready: tap Share again". A phone that cannot share files shares the message alone.
+- **On a computer** it downloads the picture and copies the message.
+- It is drawn by hand on a canvas. Never draw the page's HTML into it through an SVG: Safari then refuses to let the picture be saved.
+- A demo's is marked Demo and opens the home page.
 
-| It is | What happens |
+## The four tiles
+
+Each tile shows what is chosen and opens its card, kept on one Save. Every rule a card holds is drawn as a tree under it (`TDCRuleTree`, `TDCRuleCards`), and the keys it keeps are in `TDCMatchDef` and `TDCCompetitionDef`. A change reaches the matches not played yet and those being played; one handed in or settled keeps its rules. What each rule does in a match: `matches.md`.
+
+### Win condition
+
+A table to choose from, with the numbers each gives:
+
+| Condition | Frames | Fewest | Most | To win |
+|---|---|---|---|---|
+| Race to n | n | n | 2n − 1 | n |
+| Best of n | n | half, plus one | n | half, plus one |
+| Fixed frames n | n | n | n | half, plus one |
+| Timed n | a race to n against a clock of 1 to 600 minutes; 0 is the clock alone | n | 2n − 1 | n |
+| Free play | no number | | | |
+
+Frames go from 0 to 50; 0 is none set. Under it:
+
+- **Draws allowed**, and if not, how a level match is settled.
+- **When time runs out**, open only when there is a match clock.
+- **The shot clock** and its four numbers.
+
+In a tournament of teams playing Singles the win condition is the team size's and the card says so: everybody on one team plays everybody on the other once, so 2 vs 2 is 4 frames, and the most frames wins *(Claude's)*.
+
+### Discipline
+
+The racks as pictures, then **Breaks**: record who breaks; who breaks next (five ways); break and finish, and whether it needs the breaker; reverse break and finish; golden break.
+
+### Format
+
+| Format | Its own settings |
 |---|---|
-| A tournament | The player's open match on the draw opens at once (`/match/?id=`); with none, the tournament's page; signed out or not on the draw, the draw on Rounds (`/competition/?c=…&mode=rounds`). Nothing of its own to show |
-| A league season | Signed in only. Tonight's matches (the 06:00 rule) as My Matches' rows (`TDCParts.matchRow`), read again every 15 seconds: a singles match opens `/match/?id=`, a team night its scorecard (`/match/?m=`). Not in the league: the league's page |
-| No id, or an id that is neither | `TDC (Error): no tournament or league in the address…` on the page |
+| Single elimination | Third-place playoff |
+| Double elimination | How it ends: the Double Life (the final between the two sides), with or without a reset; or the Plate *(not built: Save refuses it)* |
+| Round robin | Each pair meets 1 to 4 times; the top 0 to 64 into a knockout, single or double, with that knockout's own settings |
+| Groups then knockout | Groups 2 to 32 (blank is one for every four players), how many go through from each 1 to 16, each pair meets, then the knockout's settings |
+| Swiss | Shown on a tournament that has it; not offered |
+
+- **Maximum entrants:** 8, 16, 32, 64, 128 or No limit, or any number from 2 to 1,024. Changing it never clears a draw.
+- **Moving between rounds:** Winners advance automatically, and then whether Matches start on their own; or whoever runs it moves people by hand. You can always move anybody by hand.
+- **Changing the shape** of a filled draw asks first, then clears the draw. Once the first round has started it is refused until you Clear to start.
+
+### The Players card
+
+The Team size tile opens it: the team size, then the Entry settings, on one Save.
+
+- 1 vs 1, or X vs X from 2 to 10 a side. At 2 vs 2, How a side plays: **Singles** (each plays their own frames), **Doubles** or **Scotch Doubles** (the two share the frames). Bigger teams play singles frames.
+- Reserves, 0 to 10.
+- The team size is written first and is refused once the draw is filled; then nothing else on the card is kept. The card stays up after Save only to say what a new fee gives back or asks for.
+- A league's card adds its lineups: "A team league", below.
+
+### Entry settings
+
+One part (`entryPart`, `leagueEntryPart`), on the Players card and on the Entries card, so it is changed once.
+
+| Setting | |
+|---|---|
+| Entry fee | In credits; 0 is free. Changed after people have paid on the site, it says what Save will do: lowered, the difference goes back at once and they are told; raised, the rest is asked for. Money paid by hand is not touched |
+| How players get in | "I add everybody myself"; "Anyone can mark themselves interested", and you confirm them; or "Anyone can confirm their own entry" |
+| Pay on the site | Needs a venue that sells credits, and which one when there are several. The rest: `payments.md`, "Paying for a tournament" |
+| Paid confirms | On to begin with: a player who pays on the site is confirmed, while a place is free |
+| Visible to public | On, it is on everybody's list and anybody with the link opens it without signing in. Off, only the people running it and its players have it on their list, and people sign in first |
+
+A league's: how players get in (you add everybody; they put their name down and you confirm them; or they join straight away), Visible to public, Show players' names and faces (to people not signed in), Paid also confirms (ticking Paid puts somebody in the league; off to begin with).
+
+## The players
+
+### Entering, as a player
+
+The button is on the page over the players (`entryRow`). It shows only while the tournament is **Open for entries**, and never where whoever runs it adds everybody.
+
+| You are | You see |
+|---|---|
+| Not entered | **I'm interested**; with "Anyone can confirm their own entry", **Confirm my entry** first (not for teams, and gone once every place is taken) |
+| Interested | "Your name is down. Whoever is running this will confirm entries." and **Withdraw** |
+| Confirmed | "You are in." and **Withdraw**, until play is under way |
+| Withdrawn | "You withdrew." and the buttons again |
+| In a team tournament | Your name is down until whoever runs it puts you on a pair or team; then "You are on <team>." To leave it, ask them to take you off |
+| Too early, too late | "Entries are not open yet." / "Entries are closed. Whoever is running this can still add you." |
+
+- The button's second line is the fee and the places left, or Full. Only the confirmed take a place, so I'm interested never closes.
+- Pressed while signed out, it asks for a sign-in and is done once you are in. An account must have confirmed its email.
+- Paying here: `payments.md`, "Paying for a tournament".
+
+### The places
+
+A square a place over the players until play starts, and at the head of the Entries card: confirmed green, interested a green outline in the free places, free grey, no maximum a dotted square, past 64 a thin bar. Under it "4 interested · 7/16 confirmed".
+
+For whoever runs it each square is one entry in the order they entered, a yellow line round the ones who have paid, and a tap on one goes to that person on the Entries card. The withdrawn and suspended have none.
+
+### The Entries card
+
+Interested and Confirmed on the page both open this one card (`listPage`; a league's `leagueListPage`). It lists everybody whatever their status, **in the order they entered**, so a change of status moves nobody; somebody removed and added again goes to the end. The withdrawn are grey in their place.
+
+- **On each row:** Withdrawn · Interested · Confirmed, and Paid, each kept at once. Paid moves nobody, and a move leaves Paid as it was.
+- **Paid on the site** is locked: only the venue's owner or an admin can give it back, as credits (Refund to credits). "The other N paid by hand" marks everybody else paid at once.
+- **Adding** starts everybody on Interested: search an account by name; paste walk-ins one a line (letters only, each word given a capital: `tournaments.md`, "Names from the list"; repeats dropped; 256 names at most; those already in are named, and a name over 100 characters stays in the box to shorten); or type a new pair's or team's name, and its screen opens.
+- A tap on a name opens that person. The Entry settings are at the foot.
+- Adding somebody tells them, and so does confirming them. Who is told what: `notifications.md`.
+
+### A player's screen
+
+Their picture with their rating, their names, their star (none for a walk-in), then for whoever runs it, each kept at once:
+
+- **Paid**, Move to Confirmed or Interested, Withdraw.
+- **Remove:** nothing is asked. Somebody who has played is marked Withdrawn and kept, with their matches.
+- **A walk-in: Connect an account.** It offers accounts of that name, or search. The account is asked, one at a time: asking another replaces it. Until they answer the request shows with a cross to take it back; the card looks every few seconds and says who accepted, or that it was declined or taken back. Once they accept, the walk-in's matches are theirs (`foundations.md`, the merge). You cannot connect your own account this way, nor one already in the tournament.
+- **Buy in again,** once a match has started in a format that knocks people out: each buy-in has its own Paid and its cross, with no limit. It only records. **Trap:** the card says to drag them back onto the draw, and a started draw takes nobody by hand, so that works only after Clear to start (`tournaments.md`, "The second buy-in").
+
+### A team's screen
+
+In a tournament of teams a side of two is a **Pair**. A pair playing Doubles or Scotch Doubles may have no name, and reads as its two players; any other side needs a name of 2 to 80 characters that nobody else has.
+
+- The picture, the name, the count, and its players in order, dragged by the handle: the first ones play, the rest are Reserve.
+- Captain is a switch on each row: several, or none.
+- The cross takes a player off the team and out of the tournament *(Claude's)*.
+- Add from those waiting for a team first, then from accounts. Walk-ins may be on a team.
+- The team's own Paid, moves, buy-ins and Remove.
+- A team short of its size may be confirmed; its match waits until it is full *(Claude's)*.
+
+The functions are `tdc_set_sides`, `tdc_add_side`, `tdc_name_side`, `tdc_order_side`, `tdc_set_side_captain`, `tdc_add_to_side`, `tdc_take_off_side`, `tdc_set_team_picture`. What a pair or team is in the data: `tournaments.md`, "Pairs and teams".
+
+### The three views, and Standings
+
+**Entries · Players · Standings** is an icon switch, kept in the browser. It opens on Entries before play and on Standings once under way. **Active only** beside it shows Confirmed alone in Entries, and leaves the knocked out (in a league, those away) out of the other two.
+
+- Standings show the same for everybody, in every format: still in green, playing yellow, knocked out grey at the foot or hidden. A player in any match still to play is still in; a bye does not keep anybody in.
+- A tap on a player in the standings brings their matches forward and fades the rest; a tap again ends it.
+- A walkover counts as a win with no frames, a level score as a draw. Level rows share a place.
+- **The columns** are changed on the card beside the table, each change kept at once: Played, Won, Drawn, Lost, FW, FL, +/- and Points (3 a win, 1 a draw) to begin with, ranked by Points, then +/-, then FW. Add up to 20, each from an equation built of buttons, with decimals, whether higher is better, and its place in the ranking; giving a column a place another has swaps the two. Removing one, and putting the defaults back, are asked first.
+- Ratings show to somebody signed in (`tdc_player_profile`, six at a time).
+
+## The draw
+
+The bracket, or the tables, in a card of its own. Before it is filled it shows the shape for the number confirmed.
+
+- **Two looks,** by the icon switch, kept in the browser: the bracket (or the cross table), and **Rounds**, a round under another, a row a match.
+- **Active only** hides finished matches and byes.
+- Rounds count from the final: Final, SF, QF, then R and a number. A first round with byes is a Prelim. Byes go to the places the top seeds would have.
+- A round robin or group is a **cross table**: the row player's score in each square, points at the end of the row.
+- **Who goes through** to a knockout: by points, then +/-, then frames won, then the draw's order *(Claude's: not the standings' own columns)*. Firsts by group, then seconds, so groups cross. A knockout place reads "A1" until that group is settled, then names its player.
+- Before a match starts its box shows its win condition. A round all on one win condition says it once under its name; what differs from the tournament's is green.
+- A fixture the page has no place for is said on the page, never drawn wrongly.
+
+### Run the draw
+
+A tap on the draw's empty space, for whoever runs it (`runCard`).
+
+| Button | When |
+|---|---|
+| **Shuffle and fill the draw** | Two or more are confirmed (groups need two for each group). Everybody is dealt at random; a draw never makes itself. With too few it says how many it needs and how many there are |
+| **Shuffle the draw** | Until the first round starts: dealt again |
+| **Clear the draw** (asked) | Until the first round starts |
+| **Start <round> (n matches)** | At Ready to start or Running: every match of that round with both players starts, gets a table, and its players are told |
+| **Make the knockout** (asked, naming who goes through and how many matches are still to settle) | After groups or a round robin, at most 64 through; again until a knockout match has started |
+| **Clear to start** (asked) | Once started: the draw goes back as it was when the first round started. Matches with frames keep them, off the draw; empty ones are deleted |
+| **Off the draw** | Matches taken off, each put back on a fitting place, its own round offered first, or deleted where nothing was played. With nowhere to go it says why: no place fits it, or a player is no longer entered |
+
+Until the first round starts a filled draw follows the confirmed: somebody newly confirmed takes a free place, somebody who leaves frees one.
+
+A status set by hand that holds play up is said here: the first round waits, or players cannot score and are not told, until it is Ready to start or Running.
+
+### Moving people by hand
+
+Drag a place (hold it on a phone); the place it would land on is outlined. The database says what would change and the page asks in those words before it does it.
+
+| Drop | Does |
+|---|---|
+| On another place in the round | The two swap. Only before the first round starts. The only player in a match cannot be moved onto another: it would leave a match with nobody *(Claude's)* |
+| On a later round | That place takes the winner of the match dragged from; a player dragged goes through, their match scored to the win condition and nothing. Never back into a match that leads to it |
+| A winner on the place their match feeds | Puts them through, even after play has started |
+| A match on a table | It is put on that table |
+
+Once the first round has started anything else says the draw is locked and how to unlock it (Clear to start).
+
+### A round's card
+
+A tap on a round's name: its win condition (Reset to default gives it the tournament's), and Add a match, with a cross on an added one. A round keeps only what it changes. Before saving it says how many matches already made will change, and which are left alone and why; a match being played keeps its frames and its break order is worked out again. A match already published stops the whole change until it is sent back.
+
+**Add a match** works until the first round starts, on the main bracket only (not the losers' side). It comes empty: drag players onto it, then drag it onto a later round's place to send its winner there. Its cross is refused while another match is fed by it.
+
+### A match's card
+
+One card for everybody (`matchPage`; a league's `leagueMatchPage`). Whoever runs it has the controls; everybody else has the same card locked. It updates while it is open, unless something on it is being typed.
+
+1. **The win condition** of this match, on its own screen. A match not made yet may have its own too.
+2. **The frames** in the order played: a row a player, won green, lost grey, a yellow line round the ones they broke. For whoever runs it a tap on a frame opens **the frame's card**: who won and how, who broke, what the break did, abandoned. Every tap is kept at once, even on a published match.
+3. **The scores:** the lag between the two players (either, or nobody; fixed once the result is published, and on a walkover), then each player's frames as squares with a number box, 0 to 50. Drag, tap or type. A score the win condition cannot give is refused in words.
+4. **W/O** to either player, while nothing is scored; a match started and still empty is then deleted. Tapped again it is undone (asked). A walkover puts the winner through, and in a double elimination the loser drops to the losers' side.
+5. **Open the match page** (or the scorecard, for teams playing Singles), once the match exists.
+6. **The buttons,** always there, greyed when they cannot act:
+
+| Button | Does |
+|---|---|
+| Start match | Makes the match; both players are told |
+| Publish | Makes the score final and moves the winner on. It needs a winner; in a table, a level score counts where the win condition can end level (fixed frames, timed, free play), never 0–0 *(Claude's; it does not ask Draws allowed)*. It also approves a score the players sent in |
+| Send back | Only where a co-ordinator approves the results, before or after Publish. Returns the players' score to them, with a reason they will see. A score you typed and published stands through it: take that off with Use the frames |
+| Use the frames | Takes the typed score off; the frames as played count again |
+| Clear result (asked) | Takes this match's result off. Its players stay in it, the matches before it keep theirs, and whoever it put through comes out of later rounds, with any match started there deleted |
+
+7. **Its table:** Auto, No table, or one of the tables; a table in use asks to swap.
+
+- The card says when a player has objected to the score. **Trap:** where a co-ordinator approves the results, "The players have sent in their scorecard: publish it, or send it back." shows on every started match, sent in or not, because it reads the setting and not the card.
+- A score typed is a **draft**: it shows yellow, moves nobody, and stays until Publish. A published score typed over is a draft again.
+- Over the match page: a director's score is its own record (`tbl_match_result_override`); the frames are never touched (`matches.md`).
+
+### A changed result moves the draw on
+
+When a result changes after its winner went through, the later rounds are put right. Where no match has started there it happens at once and says what changed. Where one has started, or a walkover there would be undone, it asks first, naming who goes out and who comes in; a started match keeps its frames and leaves the draw. Answer no, and a line under the banner says "The draw has moved on" with **Update the draw**. Nothing moves by itself where whoever runs it moves people by hand. (`tdc_cascade_draw`, `followResult`, `checkDrift`.)
+
+### The tables
+
+A card under the draw, a small table each, with the match being played on it. A tap beside them, or on one, opens the Tables card: change each table's match at once, and on its own screen the **tables in use** ("1-8", or 1, 3, 5; numbers 1 to 999, 99 at most; a venue is needed first).
+
+- The site gives the first free table to each match that is ready; a match can be set to a table by hand, ahead or after, or to none. A table set ahead waits for the match on it. The rule is the database's: `tournaments.md`, "Tables".
+- A table is in use only while a match on it is being played, and a match's box shows its table only then. A finished match keeps its number, for later statistics.
+- "Free now: … · Waiting for a table: n" is under them.
+
+## Live
+
+While a match on it is being played, the page hears every change to the event and reads it again a moment later, signed in or out: a score from a phone, another director's change, an entry, a table. Otherwise it reads every half minute, and whenever the tab is shown again. It waits while a card is open, except a match's card.
+
+- The database says it: a trigger (`private.tdc_competition_changed`) on every table an event's changes land in sends one `changed` on the topic `competition:<id>` for each transaction. The message carries nothing, so the topic is public; the read decides what each visitor sees. A table added to an event's data needs the trigger too. A team night's blind lineups are left out on purpose.
+- A change by whoever runs it also sends its notifications at once.
+
+## When a read fails
+
+- After a change that was kept: "the change was made, but the tournament could not be read again, so the page may be out of date. Reload it."
+- In the background: tried once more after a few seconds, and only then said; the next read that works takes the line away.
+- **The sign-in gone while the page is open:** the page stops updating and shows "You're not signed in", with "This page has stopped updating. Log in to carry on." and Log In. Trap: ask the library for the session, not `TDC.getSession`, which says "nobody" for a failed check too.
+- A value the page has no words for, or a field it has no write for, is an error on the page, never put right quietly.
+
+# A league season
+
+The same page for a league (`LEAGUE` in `competition.js`; `loadLeague`). A season is a set of nights, each its own matches; the table adds them up. Only what differs from a tournament is here.
+
+## Its words and its status
+
+- The banner shows the league's name, the season under it, and the nights in a line ("Mondays · 4 Jan – 29 Mar · 19:30").
+- The statuses are **Taking entries, Running, On break, Finished**, set by hand; there is no Automatic. A finished season locks nothing.
+- **Ready to begin**, on the Status card: how many in the league have said they are playing, then a line for each thing in the way (nobody in the league, players still to say, players on no team, a team with no captain, no dates, no venue), each opening the card that fixes it.
+- Interested holds the names down, Confirmed those in the league. Somebody who does not run it sees how many names are down, not whose. Somebody away stays in Confirmed, marked Away.
+
+## Its cards
+
+| Card | What differs |
+|---|---|
+| League name, Picture, the three rule tiles | The league's own, for every season of it |
+| Season name | Its name. **New season**, for whoever may manage the league: the league's rules and the last season's venues are carried and you are its director; the other officials, the dates, the entry settings and the players are not. **History**: the other seasons, each shown in place, read only |
+| Season dates | One calendar: the first and last night, the night of the week, every week or every two, the time; tap a night to skip it |
+| Format | The season format (below), Each pair meets 1 to 4 times, Matches a night 1 to 3 |
+| Details | As a tournament's, with **Notes** from whoever runs it, up to 2,000 characters, shown under the banner; and **Rules**: the written rules, and the league's own PDF |
+| The PDF | One, 5 MB at most, for somebody signed in. Whoever may manage the league uploads, replaces or removes it, and may hide the written rules while there is one |
+| Short code | L-, for the season |
+
+No maximum, fee or pay-by is kept for a league. *Not built.*
+
+## The table
+
+- Matches still being played are counted for somebody signed in; signed out, only display names and ranks unless the league shows names and faces, and somebody who has left the league is not listed.
+- Somebody away is grey at the foot. A player who left after playing stays in the table, on no list.
+- A published director's score counts as that many frames to each side.
+- The columns are the league's own values (frames won at home, lags won and so on), changed as a tournament's. A league's points are its table's, so its cross table has none.
+
+## Entering a league
+
+| You are | You see |
+|---|---|
+| Not in it | **Join this league**, where players may. You are in, or your name is down, as the entry settings say |
+| Name down | "Your name is down. Whoever runs the league will let you in." and Withdraw |
+| In it | **Confirm you are playing**, then "I am not playing" to take it back. On a team also "I am away for a while" and "I am back" |
+| Withdrawn | Join this league again |
+| Suspended | "Your place in this league has been suspended. Speak to whoever runs it." |
+
+Names may be put down all season. Accounts only: a league takes no walk-ins.
+
+**A player's screen,** for whoever runs it: Paid, the moves, Withdraw, Remove (asked). In a team league also Move to a team, Captain, **Away** (a switch, with no date) and **Suspend** (asked: they lose their team and their place until the suspension is lifted). A singles league has neither; the database refuses them.
+
+## A league's nights
+
+### The night strip
+
+A square a night under the tiles, in date order, a skipped one dotted. It opens on tonight, else the next night; tonight runs to 06:00. A tap shows that night's matches; a second tap opens the night's card.
+
+Over the matches a switch shows the night's matches, with a line for each session where a side plays more than once, or the whole season's cross table, who has played whom.
+
+### Run the night
+
+A tap on the space round the matches, where the matches are set in advance (`leagueRunCard`):
+
+- **Make the schedule**, from the Format, Season dates and Tables cards. With no first night the rounds have no dates. Again replaces the whole schedule (asked).
+- **Start all** on the chosen night.
+- **Clear the schedule** (asked). A match already started keeps its record and leaves the schedule. While a match on it is finished the database refuses both, until that result is cleared.
+
+### The night's card
+
+The date and time (moves every match of the night not yet signed), the venue where the season has more than one, the tables, the night's own win condition and discipline, Start all, Add a match (home, and away or nobody for a bye), Remove night (asked; the matches already started stay, and it is refused when every one has started). An added match goes last, at the night's time, with no tables. A night left with no matches disappears. A night's own rules keep only what differs from the season's. Matches handed in or settled, or a team night under way, keep the rules they had, and the card says how many.
+
+### A league match's card
+
+As a tournament's, with these differences:
+
+| | |
+|---|---|
+| Publish (singles matches only, as W/O) | The score is final: the match is finished with it and the table counts it. No captain signs. It is the same record as a tournament's (`private.tdc_can_override_match`) |
+| W/O | A published score at the win condition to nothing, with the reason Walkover; the table counts its frames as walkovers. Undone, the match is back to just started |
+| Clear result (asked) | The score off and every frame in the match deleted |
+| A team night | Scored on its scorecard. The card starts it, opens it, and **Reset the match** (asked, more firmly when signed) deletes every frame, both lineups and the signatures, back to its lineups. The captains' links keep working |
+| Remove from the schedule (asked) | A match not started, or a bye. To take off one made and not played, change who plays |
+| Tables | Set by hand, and always shown on the match's box; several a match where the league says so. A table another match of the night has asks to swap. A league hands none out by itself: *Not built* |
+
+### Dragging in a league
+
+A place on another place swaps the two, asked only where a match is already started; one with frames played stops the swap. A match on another night's square moves it there, to the end; on a night with nothing it makes a new round. A signed match stays.
+
+# The season formats
+
+What a season's nights are (`TDCCompetitionDef.SEASON_FORMAT`, kept with the schedule settings):
+
+| Format | What happens |
+|---|---|
+| **Fixtures set in advance** | "A league's nights", above |
+| **Made on the night** | Run the night: tap off who is not here, then **Pair them**. Nobody meets somebody twice until they have met everybody here. With an odd number, whoever has played most tonight, then this season, sits out, and the page says who. Pair them again adds another round; Start all starts them |
+| **Nights are tournaments** | Singles leagues only. **Make the night's draw** with those here makes a tournament of its own for the night |
+
+Who is here is kept in this browser for the night, not in the database; a second phone starts with everybody here *(Claude's)*.
+
+**A night's tournament** *(Claude's)* is named "<League> · Night n", is not public, and takes the league's rules with the night's own, its venues, and the format of the night before (single elimination the first time). Whoever makes it directs it, and those here are its confirmed players, changed from Run the night until play starts. It is run on its own tournament page, which leads back to the league. The league's page says each night's format, players and winner, and who finished where, with a link to the draw. It ties to the night by `tbl_competitions.night_stage_id`.
+
+**Points for finishing places** are set on the Standings card, 0 to 100 each: 10, 7, 5, 3 and 1 for the rest to begin with. They are counted when the table is read, from the nights' draws, never stored (`private.tdc_tournament_places`):
+
+- A night counts once its winner is known.
+- A knockout: the final gives 1st and 2nd; a third-place match gives 3rd and 4th; without one both losing semi-finalists are 3rd. In a double elimination the loser of the losers' final is 3rd and of the round before 4th.
+- A round robin or Swiss: the table's order, once every match is finished.
+- Everybody else in the draw is "the rest".
+
+The first time the format is chosen a column Place pts is added and ranked first. Place points, Nights played and Nights won can be used in any column.
+
+# Team leagues
+
+## A team league
+
+A league of X vs X. Its teams are made on the Entries card by name (2 to 80 characters).
+
+- Confirmed lists the teams with their players under them. The Entries card has the teams, then everybody on no team, then Add a team. The view switch is Entries · Individual · Team, and each table has its own columns.
+- The Players card adds **Lineups**: how long before a match the lineups lock (none, 1 h, 2 h, 1 day, or a whole number of hours already kept), Frames in strict order, and **Who meets whom**, on its own screen: tap two cells to swap.
+
+**A team's screen.** Its captains and whoever runs the league change it (`private.tdc_can_control_team`); anybody else signed in reads it.
+
+| On it | |
+|---|---|
+| Picture, name | Kept at once |
+| The players in order | Dragged: the first play, the rest are reserves, up to the season's Reserves. It is the team's own order; a night's lineup is still chosen on the scorecard (`leagues.md`) |
+| Captain | A switch on each row |
+| The cross | Off the team, still in the league |
+| Adding | Those who asked to join first (Add, Decline), then those waiting for a team |
+| Delete the team | Whoever runs the league (asked). Refused while it has any player, away or withdrawn included, or any match: move them first |
+
+A player in the league on no team has **Ask to join** there, or Take back my request. Whoever runs the league can also move a player to a team from their own screen, past the team's limit.
+
+# The old addresses, and a new league
+
+- Every old tournament and league address is a small page that forwards with the id; with none it goes to the list. The poster (`/tournaments/poster/`) is still its own page. Notifications written by the database still carry old addresses and go through the forward.
+- **A new league** (`/competition/?new=league`): its name's first Save makes the league and its first season together, for singles, players confirming themselves, the season named for the year, not public. You are its director.
+- An address with `&k=league` says "league" when the season is gone; any other asks `tdc_competition_kind`, which a stranger may call and which answers league, tournament or nothing.
+
+# The list
+
+`/competitions/` (`scripts/competitions.js`), Leagues and Tournaments in the menu.
+
+- It shows what you run or are in (**Yours**), then every event Visible to public (**Public**), each a small banner: picture, name, season, date, venues, the game, how you stand in it, its places. Signed out, the public ones alone.
+- The banner's outline is its status: grey not open yet or cancelled, yellow alive, green finished (`TDCParts.eventState`). Nothing says it in words.
+- One not yours says how players get in, while it takes entries.
+- **Choosing what shows,** kept in the browser: a search (name, season, venue); the racks; All, Leagues or Tournaments; All, Singles or Teams; All, **New** (not started), **Active** (running; where it begins) or **Finished**.
+- **Run a league** and **Run a tournament**, for anybody signed in.
+- A league night's own tournament is left out *(Claude's)*.
+- One read, `tdc_competitions_list`.
+
+# The TV page
+
+`/competition/tv/?c=<id>`, from the QR card's Open the TV page. It is the tournament page laid out for a screen and nothing scrolls: the event, the tiles, what to do and a QR down the side; the pool table with the players before play, then the draw fitted to it.
+
+- It is always seen as a player, whoever is signed in, and writes nothing. It keeps its own choices, so a director's own page on the same laptop stays as it was.
+- The only thing to tap is Active only (and in a league, another night). The site's bar hides itself, and a move, a tap or a key brings it back. The screen is kept awake; where the browser cannot, the page says so: tap it once, or set the TV not to sleep. `&tables=1` adds the tables.
+- It updates as the page does. Signed out, as a TV usually is, that is live while a match is played.
+
+| State | The QR says | It opens |
+|---|---|---|
+| Open, players enter themselves | Scan to enter | The tournament, with the three steps |
+| Before play otherwise | Scan for the tournament | The tournament |
+| Under way | Scan for your match | The scanner's own match; not signed in or not playing, the draw |
+| Finished | Scan for the results | The tournament |
+| A league | Scan for your matches | The scanner's matches tonight, with six steps for singles or teams |
+
+**A league's** shows the night strip between the tiles and what to do, and the chosen night's matches in one to three columns, as large as fits; past that it scrolls by itself. It moves to the next night at 06:01.
+
+**How it is made:** it loads the page's own scripts. `competition-tv-seed.js` sets the choices before `competition.js` runs, `competition.js` says after each draw what it drew (`tdc-competition-drawn`), and `competition-tv.js` with `competition-tv.css` lays it out.
+
+## What the TV has to say
+
+A message shows as a card over the foot of the table for three seconds, so nothing on the screen moves. A sign-in that has gone stays until somebody logs in. Trap: it is styled by its id, since every message rewrites its classes.
+
+# My match
+
+`/competition/my-match/?c=<id>`, where the TV's QR sends a player.
+
+- **A tournament:** your open match opens at once, yours or your pair's. With none, the tournament's page; signed out or not in it, the draw on Rounds.
+- **A league:** signed in only. Tonight's matches as rows, read again every 15 seconds; one not started yet is not a link. A singles match opens the match page, a team night its scorecard. Not in the league, the league's page.
+
+# For the code
+
+## Where things are in `competition.js`
+
+| To change | Look at |
+|---|---|
+| A read, a write, live | `load`, `loadLeague`, `write`, `commit`, `leagueCommit`, `refresh`, `onLive`, `listen` |
+| The banner's cards | `nameCard`, `seriesCard`, `whenCard`, `venueCard`, `whoCard`, `statusCard` (`statusTable`, `cancelBox`), `qrCard`, `codeCard`, `detailsCard`; a league's `seasonCard`, `datesCard`, `leagueStatusCard` (`readyBox`) |
+| The tiles | `winCard`, `disciplineCard`, `formatCard`, `teamCard`; a league's `seasonFormatCard`, `leagueTeamSizeCard` |
+| The players | `listPage`, `entryLine`, `quickButtons`, `placesMeter`, `entryRow`, `playerPage`, `teamPage`; a league's `leagueListPage`, `leaguePersonPage`, `leagueTeamPage` |
+| The draw | `drawMatches`, `paintStates`, `packBracket`, `fitBracket`, `robinTable`, `runCard`, `ruleCard`, `dropOn`; a league's `layLeague`, `nightPage`, `leagueRunCard`, `leagueNightRunCard`, `leagueDropOn` |
+| A match's card | `matchPage`, `leagueMatchPage`, `scoresCard`, `historyBars`, `framePage`, `lagPart` |
+| Who may | `CAN_RUN` (the database says so), `RUNS` (and not seen as a player), `locked()` |
+
+Settings keys a card keeps: Format `third_place`, `grand_final_reset`, `meetings`, `groups`, `through`, `knockout_top`, `knockout_format`, `de_finish`, `max_entries`, `progression`, `auto_start`; a season's schedule `format`, `meets`, `per_night`, `weekday`, `every`, `skipped`, `time`, `tables`, `tables_per_match`, `place_points` (checked by `private.tdc_schedule_problem`). The match rules are in `TDCMatchDef`, checked by `private.tdc_check_match_rules`. A rule kept as a value its card has no choice for is said as the card opens.
 
 ## The read
 
-`tdc_competition_view(p_competition_id)` (migration `20261204175408`; test `145`): one `jsonb` in `competitions.md` §11.4's shape, less `tabs` (the page has none) and `readiness` (a league's): `competition` (name, status as `tdc_tournament_status` gives it, what Automatic would say, dates, picture, short code, owning venue, venues in order, `settings` with every TDCCompetitionDef competition key, `rules` (the series' ruleset with the competition's overrides), entry counts, `i_run_it`), `series` (name, recurring, its competitions), `stages` (format and its settings, tables as `{ number, name, table_id }`, `state`: none, draft, live, complete), `officials` (with pictures, highest rank first), `me` (the caller's player, and their entry or their place waiting for a team).
+`tdc_competition_view(p_competition_id)` is one `jsonb`: `competition` (name, status, what Automatic would say, dates, picture, short code, venues, `settings`, `rules`, counts, `i_run_it`), `series`, `stages`, `officials`, `me`. Anyone signed in may read any event; signed out, a public one. Otherwise it answers null, for both "not there" and "not yours to see". A season is answered by `private.tdc_league_season_view` in the same shape, with `notes`, `schedule` and its nights as `stages`; a stranger gets no player ids and no address of the document, only `has_document`. Test 069 holds the exact list of what a stranger may read.
 
-Who may read it is today's rule: anyone signed in, any tournament; signed out, only one visible to the public. Not there, or not for this visitor: `null`.
+| Part | Read with | Changed with |
+|---|---|---|
+| Banner, tiles, settings | `tdc_competition_view`; `tbl_tournaments.rules` | `tdc_update_tournament` (the rules sent back whole, only the card's keys changed), `tdc_set_format_options`, `tdc_set_stage_auto_start`, `tdc_set_tournament_recurring`, `_venues`, `_tables`, `_picture`, `tdc_set_series_name`, `tdc_add_competition_role`, `tdc_remove_competition_role`, `tdc_set_competition_payments` |
+| The series | `tdc_tournament_history` | `tdc_next_tournament`, `tdc_create_tournament`, `tdc_delete_tournament` |
+| Players | `tdc_tournament_entrants` with buy-ins and connect requests; a player `tdc_tournament_follow`; signed out the poster's snapshot | `tdc_add_entrant`, `tdc_add_walk_in_entrants`, `tdc_set_entrant`, `tdc_set_rest_paid`, `tdc_remove_entrant`, `tdc_add_buy_in`, `tdc_ask_to_connect`, `tdc_cancel_connect`; a player's own `tdc_enter_tournament`, `tdc_withdraw_from_tournament` |
+| The draw | `tdc_tournament_draw`, signed out `tdc_public_draw`; `tdc_round_rules`, `tdc_fixture_rules` | `tdc_generate_draw`, `tdc_shuffle_draw`, `tdc_make_knockout`, `tdc_clear_draw`, `tdc_reset_draw`, `tdc_add_fixture`, `tdc_remove_fixture`, `tdc_swap_fixture_player`, `tdc_move_through`, `tdc_set_round_rules`, `tdc_clear_round_rules`, `tdc_resolve_draw` (after every write by whoever runs it) |
+| A match | | `tdc_create_fixture_match`, `tdc_set_match_override`, `tdc_approve_card`, `tdc_reject_card`, `tdc_clear_match_override`, `tdc_set_fixture`, `tdc_clear_fixture_result`, `tdc_update_match_settings`, `tdc_clear_match_lag`, `tdc_set_fixture_rules`, `tdc_set_fixture_table`, `tdc_record_frame` |
+| Standings | Counted from the draw; `tbl_league_standing_columns`; a league's `tdc_league_standings`, signed out `tdc_public_league_standings` | The standing-column functions |
+| A season | `tdc_league_season_entrants`, `_rosters`, `_readiness`, `tdc_league_draw`, `tdc_league_team_rosters`, `tdc_league_night_draws`, `tdc_standing_variables` | `tdc_update_league`, `tdc_update_league_season`, `tdc_set_league_season_status`, `_venues`, `_notes`, `_schedule`, `tdc_set_league_public_players`, `tdc_set_league_picture`, `_document`, `_show_rules`, `tdc_create_league_season`, `tdc_create_league_with_season` |
+| Its players | `tdc_search_league_players` | `tdc_add_league_entrant`, `tdc_set_league_entrant`, `tdc_set_league_entrants_status`, `tdc_remove_league_entrant`; a player's own `tdc_league_show_interest`, `tdc_withdraw_league_entry`, `tdc_confirm_league_entry`, `tdc_unconfirm_league_entry`, `tdc_set_team_player_active` |
+| Its teams | `tdc_team_join_requests`, `tdc_league_unplaced` | `tdc_create_team`, `tdc_update_team`, `tdc_set_team_order`, `tdc_team_set_captain`, `tdc_team_claim_player`, `tdc_team_release_player`, `tdc_decline_team_request`, `tdc_request_team`, `tdc_cancel_team_request`, `tdc_delete_team` |
+| Its nights | the view's `stages`, `tdc_league_draw` | `tdc_make_league_schedule`, `tdc_clear_league_fixtures`, `tdc_start_league_night`, `tdc_set_league_night`, `tdc_set_league_night_rules`, `tdc_remove_league_night`, `tdc_add_league_fixture`, `tdc_set_league_fixture`, `tdc_remove_league_fixture`, `tdc_swap_league_fixture_sides`, `tdc_create_league_match`, `tdc_reset_league_match`, `tdc_pair_league_night`, `tdc_open_league_night_draw` |
 
-**A league season** (migration `20261207110424`; test `151`) answers in the same shape, built by its own function (`private.tdc_league_season_view`, branched at the top of `tdc_competition_view`, so a tournament's answer is untouched: 12 answers compared byte for byte, 7 Dec). `competition`: the season's name, its status as the competition keeps it (`open`, `in_progress`, `on_break`, `complete`; no Automatic), its dates, venues, the same `settings` keys, `rules` (the league's with the season's overrides, version 3), the counts (`entries_count` in the league or with a name down, `confirmed_count` in the league), `i_run_it` (`private.tdc_can_run_league`), and two of its own: `notes` and `schedule`. `series`: the league (`called` league, its name, picture, short code, document, whether its generated rules show, its seasons, `i_may_manage`). `stages`: the nights, in order, each `{ stage_id, position, name, starts_at, rules, fixtures }` (migration `20261207140411`). `officials`, and `me` (the caller's place in the league, in the league's words). Who may read it is test 069's rule: anyone signed in; signed out only a season visible to the public, and then with no player ids, the officials by name, picture and role, and `has_document` in place of the document's path.
-
-## The shared parts
-
-The page draws the new UI's shared parts, which the create sandbox draws too (`in-place-editing.md` §2 names each): `scripts/parts/common.js` (TDCParts), `card.js` (TDCCard: a save may return a promise, its dots on Save meanwhile; a card opened over another drops the old one once the dots have finished with it), `fields.js` (TDCFields), `banner.js` (TDCBanner), `rule-tree.js` (TDCRuleTree: the match rules' trees), `rule-cards.js` (TDCRuleCards, 8 Dec: what the Win condition, Discipline, When and approval cards hold, moved here word for word so a match's More card and New Match open the same cards; the page's `winCard`, `disciplineCard` and `whenCard` open them and keep what they give; the ordered rows' drag is `TDCFields.dragRows`), styles `stylesheets/parts.css`. Of the parts made on 7 Dec for the rest of the site (`docs/design/new-ui.md` §3), the page takes the squares (`parts/squares.js`, TDCSquares: a match's scores, the places, the approval ladder), the Breaks, Timing and Approval trees and the message pill; and for a league season the range calendar (`parts/time.js`, TDCTime), the squares as a picker, the person screen's sections (`parts/person.js`, TDCPerson) and the league's written rules (`parts/league-rules-sheet.js`, TDCLeagueRulesSheet); and for its nights the night strip (TDCTime) and the session lines (`league-sessions.js`, TDCLeagueSessions); for a team league the Lineups tree and the rotation grid, and for tournament nights the podium (`parts/podium.js`, TDCPodium); the hour bar comes with the venue pages. The settings definition is `scripts/competition-settings.js` (TDCCompetitionDef).
+Nothing is kept in the browser but how a visitor likes to look at it. A read taken after every write draws the whole page, so never patch what is shown. The page keeps each match by a key (`k`, `l`, `tp`, `gf`, `gr`, `r`, `g`, a league's `n<round>-<place>`) tied to its fixture.
 
 ## Checking it
 
-Against the local copy, after `node tools/page-check/seed.mjs` (`docs/systems/tests.md`, "A page against the local copy"): `check.mjs competition` (every part empty, not public), `competition-full` (every part filled, public; who may change what, the outline shown once to the director alone, and See it as a player on, through a reload, and back both ways), `competition-missing` (no tournament, and the error paths), as the director, a player and signed out; `competition-run` (an official refused on the blank page, then a tournament made from it and every write made, as its director: each match setting saved and read back, the places, and a match's squares under every win condition, typed and dragged, then Publish); `competition-season-name` (a season named on a tournament with Recurring off: on the banner after Save and after a reload, gone when emptied); `competition-locked` (as a player, signed out and the director seeing it as a player: every card opened locked, the line said, no Save, nothing live but the rows that move on, what stays closed staying closed, the switch live on the locked Status card and back; nothing written); `competition-locked-match` (on the seed's other tournament, as its director: a match started and scored, then seen as a player: its card with the score rows locked and no arrows, Open the match page yellow and live, none of the buttons that act; then the match put back to not started by Clear result, a walkover and Undo the walkover, so the tournament is left as the seed made it); `competition-formats` (double elimination, round robin, groups then knockout, each played through); `competition-league` (a league season on the seed's singles league, as whoever runs it, a player and signed out: every card opened, every write made and read back after a reload, each Ready to begin line opening its card, New season and History, See it as a player; and Away and Suspend on the seed's team league); `competition-nights` (a whole night on the seed's second singles league, as whoever runs it, a player and signed out: the schedule made, a night's own rule, a swap and a move by drag, Start all, scores typed and dragged, Publish, the standings, a walkover and its undo, a table, a match added and removed, a night moved and one removed, read back after a reload); `competition-teams` (a team league of fours with reserves, as whoever runs it, a captain and signed out: the teams listed, a team's screen with its order, captains, add box and picture, Move to a team, the Team size card with the cutoff's chips and a Who meets whom swap saved and put back); `competition-night-tournaments` (a season played over two tournament nights: the format chosen, the podium saved and read back, each night's draw made from Who's here, played and come back from, the table's Place pts matching the nights' places; as a player and signed out the line and the table); `competition-on-the-night` (an evening with two no-shows: who's here, Pair them, nobody meeting twice on pairing again, Start all); `leagues-forward` (every old league address forwarding, and as a venue's owner a league made from the blank page); `competitions` (the list: the banners, the racks, the search, the switch and Active only, the Run buttons for a venue's owner alone); `competition-my-match` (a tournament and a league, each kind of visitor, and the old addresses forwarding); `competition-share` (the QR card's Share as the director, a player and signed out: at 420 a phone's share sheet, at 1280 a computer's download and copy, each stood in for before the page loads; the tournament in the dark and light themes and a league season, the picture and message kept as JSON beside the screenshots; run it with `--engine webkit` too). `competition-tv-league --widths 1778` (a league on the TV: the strip on the side, the night's matches fitted, the six steps, the old follow address forwarding; run `competition-nights` first, which leaves it a night to show). `competition-tv --widths 1778` (the TV page at a TV's shape, as the director, a player and signed out: nothing scrolls, nothing takes a tap, the players before play; then a started tournament made for it: the draw fitted, the words and QR for each state, Active only whole, at the top right and packing evenly, and the QR card's Open the TV page). And the sandbox pages before and after any change to the shared parts (the same file, "Before and after").
+The page checks are in `tools/page-check/pages/`, against the local copy (`tests.md`, "A page against the local copy"). Run only those the change drives:
+
+| Check | Covers |
+|---|---|
+| `competition`, `competition-full`, `competition-missing` | Empty, filled, and not there |
+| `competition-run`, `competition-formats` | Every write from a blank page; each format played through |
+| `competition-locked`, `competition-locked-match` | What somebody who does not run it may open |
+| `competition-entries`, `competition-season-name`, `competition-moved-on` | The Entries card; the season's name; a changed result |
+| `competition-live`, `competition-live-all` | The sign-in gone; every change shown live |
+| `competition-league`, `competition-nights`, `competition-teams`, `competition-on-the-night`, `competition-night-tournaments` | A season, its nights, its teams and the other two formats |
+| `competition-share`, `competition-tv`, `competition-tv-league`, `competition-tv-live` (the TV ones at `--widths 1778`) | Share and the TV page |
+| `competitions`, `competition-my-match`, `leagues-forward` | The list, My match, the old addresses |
+
+# Not on the live database yet
+
+- **The Plate:** offered on the Format card and refused on Save; the double elimination ends with the Double Life. Its rules are in `docs/design/competition-page.md` §8.0.
+
+# Not built
+
+- **A tournament:** Swiss from this page (it is shown, and nothing here runs it); a timed match with frames set stopping at them on the match page (the players end it); seeds; inserting a round; the poster's own settings; captains claiming players and asking to join a team; a clock on a race, best of or fixed frames; setting the venue it belongs to; a picture of the bracket to save or share; the draw full screen, with zoom and text size.
+- **A league:** a maximum, a fee and pay-by; Away until a date; Away and Suspend in a singles league; tables handed out as matches finish; removing a tournament night from the league's page; a switch for whether a night counts in the table (`counts_to_table` is kept, on for every night); tournament nights for teams; the night's bracket drawn inside the league's page.

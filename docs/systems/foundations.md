@@ -1,54 +1,96 @@
-# Foundations: accounts, identity, push, credits, data architecture
+# Foundations: accounts, people, venues
 
-> Moved verbatim from `CLAUDE.md` on 23 Oct 2026. The first section was written as a status on 25 Sep; it still describes how auth, emails, push, identity, walk-ins and the merge work. Outstanding items from it are tracked in `docs/STATUS.md` and `docs/BACKLOG.md`. Originally headed *Status (as of 25 Sep 2026)*.
+Sign-in, emails, people and the walk-in merge, venues, the owner's and staff pages, pictures, demo mode, short links, wallpapers, getting the app.
 
-- Phase 0 (HTTPS, DNS cleanup) is **done**.
-- Phase 1 (installable PWA shell) is **done**.
-- Phase 2 (login + push notifications) is **live, with leftovers**:
-  - Email/password and Google login work on the live site, including signup with display name, email confirmation, password reset and change password. The Google consent screen shows `db.thediveclub.org`.
-  - Auth emails go through **Resend** SMTP from `no-reply@thediveclub.org` (domain verified; SPF, DKIM and DMARC pass). `no-reply@` is not a real mailbox, so replies bounce.
-  - Branded email templates (diver GIF + wordmark, dark theme) are installed in Supabase for: confirm signup, reset password, change email, reauthentication, and the security notifications (password changed, email changed, sign-in method linked/removed), which are switched on. The HTML and subjects are recorded in `supabase/templates/` (see its README); the dashboard is where they actually live, so **edit the repo copy and re-paste** when changing one. Images: `src/resources/branding/email-dive.gif`, `email-wordmark.png`.
-  - Auth settings: confirm email on, leaked-password protection on, minimum 8 characters with letters and digits, secure email change and secure password change on, current password required to change it (reset links are exempt, tested). Anonymous sign-ins off. Redirect URLs: `https://thediveclub.org/**` and `http://localhost:8080/**`.
-  - Push: subscribe and test push work from the Account card's Notifications screen (the profile page until 8 Dec) on the installed iPhone app. The Edge Function `send-test-notification` is deployed **from the repo** (`supabase/functions/`): `npx supabase functions deploy send-test-notification --use-api` (no Docker needed). It requires a login (`verify_jwt = true` in `supabase/config.toml`), only accepts browser calls from `https://thediveclub.org` and `http://localhost:8080`, limits title/body length, and only allows same-site paths for the link and icon. Secrets (VAPID_*) live in Supabase, not the repo.
-  - Database (all via migrations): `tbl_push_subscriptions`, `tbl_players` (plus signup trigger), `tbl_venues`, `tbl_venue_staff`, permissions hardening, `tbl_player_identifiers`, `tbl_identifier_verifications`, and the functions `tdc_add_my_identifier`, `tdc_verify_identifier`, `tdc_revoke_verification`, `tdc_list_venue_verifications`, `tdc_create_walk_in`, `tdc_staff_link_account`, `tdc_find_my_walk_in`, `tdc_claim_my_walk_in`.
-  - ID verification works end to end: a player adds their SA ID or passport on the Account card's ID screen; staff verify it on the person's card on `/staff/` (Verify ID) by typing the number from the document. UV's personal account is verified at The Dive Club.
-  - Walk-ins and claim work (migration `walk_ins_and_claim`): staff add walk-ins/guests (`tdc_create_walk_in`); a signup whose **confirmed** email matches a walk-in's email sees "We found your earlier record" on the message pill of their own profile and claims it (`tdc_find_my_walk_in`, `tdc_claim_my_walk_in`); otherwise an owner or admin links in store (`tdc_staff_link_account`: never plain staff, and only a record tied to their venue, since `20261208150342`, 8 Dec, audit B4; `private.tdc_walk_in_at_venue` says what tied means: made by that venue's staff, entered in a competition held there, played there, or holding credits there. Tests: `158`). Claiming keeps the walk-in's player id (history stays attached), keeps the signup display name, prefers staff-entered first/last names, and deletes the empty signup record. Two different SA IDs block the join. **A league placeholder needs no button since 16 Nov** (`tdc_link_my_league_records`, called by the nav on every signed-in page load): `docs/systems/leagues.md`, "League placeholders".
-  - ⚠ `private.tdc_merge_players` must be updated whenever a new table references `tbl_players`, so nothing is left on the deleted record. Migration `20261014170000` brought it up to date (redeem codes, matches, frames, frame participants) and carries a query that lists every foreign key to `tbl_players` — run it rather than trusting a list. ~~Its body is untested~~ — **tested since 24 Oct** (`supabase/tests/028_merge_players.test.sql`), on the local copy, through `tdc_staff_link_account` as `/staff/link/` calls it; the local copy is what makes deleting an account-linked record safe to try.
-  - **The account's picture comes with it (migration `20261215070000`, 15 Dec, UV).** The merge keeps the walk-in's record, so its id is no longer the folder the picture is in. The file stays where it is and `tbl_players.avatar_folder` remembers that folder: `avatar_path` may start with it or with the player's own id, and its owner may delete files there. Only the merge writes it (and, once, `20261215073000`, which gave back the pictures earlier merges had lost). Tests: `108_tournament_walk_ins`, page check `competition-connect`.
-  - **Adding an identifier to your own account gives one answer (migration `20261208150518`, 8 Dec, audit B5).** `tdc_add_my_identifier` returns the new row's id, or null when the number was not added, whoever holds it: already yours, somebody else's, or a second SA ID. It said which, so anybody signed in could ask whether a number belongs to a player. The account card words null as "That could not be added…" (`account-card.js`). A number written wrongly is still refused for its form. **Five refusals in an hour** and the next call is refused ("Too many tries") until the hour has passed: `tbl_identifier_attempts`, by account (so a merge has nothing to move), read and written by that function only. Null and not an exception, because a raise would undo the row that counts the try. Tests: `159`.
-  - **Where a sign-in may send somebody (8 Dec, audit B3).** `TDC.safeNext` reads `?next=` as the browser will (`new URL(next, location.origin)`) and keeps it only when it stays on this site: `/\evil.example` begins with one slash and is another site to a browser. A notification's link has the same rule in its check constraint (`tbl_notifications_link_check`, migration `20261208150211`: one slash first, then neither a slash nor a backslash, and no backslash, space or control character anywhere). Tests: `157`; the `home` page check reads `safeNext`.
-  - **Squads, lineups and notification settings (migration `20261024090641`, audit A5).** `tbl_league_match_squad` (cascade), `tbl_league_match_order` (set null) and `tbl_notification_prefs` (cascade) were not moved, so a claim took a league player out of tonight's squad, emptied their lineup position and turned their notifications back on. The settings had been left out on purpose, on the grounds that the walk-in has none; but the settings that matter are the account's, on the record being deleted. All three move now. **On a clash the account's row stands and the walk-in's goes** (UV, 24 Oct): the account's setting for a category wins; in any match where the account is in the squad or lineup, the walk-in's squad row is deleted and its positions emptied, matched on the match rather than the side so one person never ends up in one team's lineup and the other's squad. A walk-in cannot reach those tables through any function, so a clash means a direct write. On 24 Oct the foreign-key query gave the same 22 references on local and production; every one is handled, and no uuid column names a player without a foreign key.
-  - **The 23rd, `tbl_matches.referee_player_id` (migration `20261024162559`, 24 Oct):** a match's own referee, set null on delete, moved with the other match columns inside the unlock. No new guard: a player may referee their own match, so a merge that makes the referee one of the players is allowed. Covered by `031_match_referee`.
-  - Seed data: venue The Dive Club (`the-dive-club`); `admin@thediveclub.org` is owner, `yuvannaidoo@gmail.com` is staff. Two more venues since 5 Nov, with no owner or staff ("Venues" below); Rick Schoenlank owns both since 17 Nov. Basil's Billiards Pool Lounge (`basils-billiards`, Paulshof, Sandton) since 24 Nov (migration `20261124130755_venue_basils_billiards`), tables and hours unknown; Basil Munsamy owns it, and Summer Singles belongs to it and is played there (migration `20261124133103_basils_owner_summer_singles`, the one league tied to a venue after creation: DECISIONS 24 Nov). The Wanderers Club (`the-wanderers-club`, Illovo; 11 snooker tables) since 14 Dec (migration `20261214080000_venue_wanderers`), no owner yet.
-  - **Still to do:**
-    - Audit log: record who linked, verified or revoked what (staff can link any walk-in to any account; there is no log yet).
-    - Push leftovers: iPhone login persistence check, Android testing, and the real "score changed" trigger + deep link once match tables exist.
-    - Test the emails not yet seen live: change email (both addresses), reauthentication code (password change >24 h after login), sign-in method linked/removed.
-    - Optional: slim down the email images (GIF ~360 KB, wordmark ~143 KB).
-    - Account deletion: deleting an auth user leaves the `tbl_players` row (by design, for match history). A proper "delete my account" flow needs deciding (POPIA).
-    - Phone login: probably dropped in favour of SA ID verification, not decided.
-- Eleventy migration is **done and live** (shared layout and nav, Actions deploy).
-- Phase 4 is the real website pages, with SEO/JSON-LD per page. It is gated on photography once the property opens (~1 Oct).
-- NAP/JSON-LD for the Google Business Profile is drafted. The phone number and image URL are still missing.
-- DNS note: the TXT record named `thediveclub.org` (google-site-verification) has the doubled-domain problem and isn't visible to Google. Sort it out during the SEO work.
+## What's true now
 
-<!-- UV: update the status lines above as things progress -->
+- **One database for every venue.** `tbl_players` is the hub: one row a person, with a login or without. Credits, the shop and staff belong to a venue (`venue_id`).
+- **Signing in** is a card over whatever page you are on: email and password, Google, or a QR that signs a TV in with a phone. "Where you're signed in" lists every device and signs any of them out.
+- **The private half of an account is the Account card**: names, email, password, devices, notifications, ID, credits and orders, redeem a code. The public half is the player's profile (`players.md`).
+- **People without an account** are walk-ins or guests, made by staff or by whoever runs an event. A walk-in is joined to an account by a matching confirmed email, by the player's own yes, or by a venue's owner or admin. The walk-in's record is the one kept; `private.tdc_merge_players` moves everything, so **a new table pointing at `tbl_players` must be added to it**.
+- **ID** (SA ID or passport) is typed by the player and verified in store by staff from the document. The numbers are never in `tbl_players`.
+- **An event has two kinds of venue.** The one it *belongs to* gives that venue's staff the right to run it. The ones it is *played at* are words on a page and give nothing. Only a venue's owner or admin, or the site owner, may list it as played at.
+- **The site owner** is The Dive Club's owner (admin@thediveclub.org). That account can run, edit and delete everything, edit any venue, and mark events sanctioned. Nobody deletes a sanctioned event or its matches.
+- **Anybody may run an event, three unfinished at once.** A venue's owner has no limit.
+- **A venue's page is changed in place** by its owner or admin. New venues and their staff come by migration; no page adds either.
+- **Credits, the shop and its orders** are in `shop.md`; online payments in `payments.md`; pushes and the bell in `notifications.md`.
+- **Demo mode** runs a real copy of the database in the phone. Nothing done in it is kept. After a new migration: `npx supabase db reset`, then `npm run demo`.
+- **Every trip to the database costs about 0.2 s**, so a page sends all its reads together.
+- **Short links** (`T-BC26`, `L-BCDAM`, `4821`, `Yuvan-Naidoo`) are looked up by the 404 page. The path is always built in the database from an id.
+- **The app** is the site added to a phone's home screen. Only Safari can install it on an iPhone.
 
 ## Data architecture
-- One Supabase project for everything, never one project per venue.
-- **`tbl_players` is the hub.** One row per person, with or without a login:
-  - `user_id` links to `auth.users`. It can be empty and is unique. It's empty for guests and for walk-ins who haven't signed up.
-  - `player_type` is `member`, `walk_in` or `guest`. `guest_of_player_id` records whose guest someone is.
-  - Signups create a `member` row automatically (trigger). A walk-in claims their existing row later, through the identifiers step.
-  - Only non-private info goes here (display name, first and last name), and all signed-in users can read it.
-- **Private identifiers** (SA ID, passport, phone, email) go in a separate protected table, never in `tbl_players`.
-  - Verification belongs to the ID, and is done in store by staff (verified_by, verified_at).
-  - Blocking rules per business track are enforced in the database, not only in the UI. Cannabis: everything is blocked until verified. Pool: league entry requires verification.
-- Domains:
-  - **Global:** Identity, Ranking & Competition (WST-style points), Gamification (XP, raffles, fantasy league, hall of fame, top trumps).
-  - **Venue-scoped via `venue_id`:** Commerce (closed-loop credits, working name "Cuedits"), Venue Ops (bookings, stock, table scheduling).
-  - **Cross-cutting:** Platform (audit log, roles).
-- Commerce and Ranking never share tables. `player_id` on a transaction is nullable (cash sales with no linked member are valid).
+
+- **One Supabase project for everything**, never one per venue, so players are one community.
+- **`tbl_players` is the hub**, one row a person:
+  - `user_id` links to `auth.users`; empty for walk-ins and guests, and unique.
+  - `player_type` is `member`, `walk_in` or `guest`; `guest_of_player_id` says whose guest.
+  - A sign-up makes its `member` row by a trigger (`tdc_create_player_for_new_user`).
+  - Only what any signed-in player may read goes here: display name, first name, surname, picture, nationality.
+- **Private identifiers** (SA ID, passport, phone, email) are in `tbl_player_identifiers`, verifications in `tbl_identifier_verifications`. Never in `tbl_players`.
+- **Global:** identity, competition, ranking, and the games round them (XP, raffles, fantasy league, hall of fame, top trumps; not built). **By venue:** commerce (credits, working name "Cuedits") and Venue Ops (bookings, stock, table scheduling; not built). **Across both:** roles and the audit log (not built: `BACKLOG.md`).
+- Commerce and ranking never share tables. A sale may have no player (a cash sale).
+- **Blocking rules per business are enforced in the database**, not only on the page. Cannabis: everything blocked until the ID is verified. Pool: league entry was to need verification. Neither is built; nothing on the site needs a verified ID today.
+
+## Signing up, emails and ID
+
+**Signing up** asks for a display name, email and password, with first name and surname optional ("without both you will have no short link to your profile"). Google gives one full name that can't be split safely, so those two stay empty. A missing name is added later on the Account card; nothing asks for it.
+
+**Supabase's settings (UV sets them in the dashboard):**
+
+| Setting | Value |
+|---|---|
+| Email must be confirmed | Yes |
+| Password | 8 characters, letters and numbers, not a known leaked one |
+| Changing the email | Both addresses confirm |
+| Changing the password | The current one is asked; after 24 hours signed in, an emailed code too. A reset link asks neither |
+| Anonymous sign-ins | Off |
+| Redirect URLs | `https://thediveclub.org/**`, `http://localhost:8080/**`: every page, as signing in comes back to the page it started on |
+
+**The same answer whether or not an email has an account**, on Sign up and Forgot password, so the form can't be used to look people up.
+
+**Where a sign-in may send somebody.** `TDC.safeNext` reads `?next=` as the browser will and keeps it only when it stays on this site: `/\evil.example` starts with one slash and is another site to a browser. A notification's link has the same rule in its check constraint.
+
+**Account emails** go through Resend from `no-reply@thediveclub.org`, which is not a mailbox: replies bounce. Confirm sign-up, reset password, change email, the verification code, and the security notices (password or email changed, sign-in method added or removed). Their HTML and subjects are in `supabase/templates/` (its README); the dashboard holds the live ones, so **edit the repo's copy and paste it again**. The shop's emails are separate (`shop.md`, "The shop: receipt emails").
+
+**ID.** A player adds their SA ID or passport on the Account card.
+
+- `tdc_add_my_identifier` gives one answer when a number was not added, whoever holds it ("That could not be added…"), so nobody can ask whether a number belongs to a player. It answers null rather than raising, because a raise would undo the row that counts the try (`tbl_identifier_attempts`). After five refusals in an hour it refuses until the hour has passed ("Too many tries").
+- A number written wrongly is refused for its form; a passport needs its issuing country. **Once added it can't be changed or removed on the site**, by the player or by staff.
+- **Staff verify it** on the person's card by typing the number from the document (`tdc_verify_identifier`). It must match what the player entered. Staff never see the number on file; an owner or admin sees its last three digits on Verifications. Not their own. It is verified *at that venue*, once.
+- An owner or admin revokes one with a reason (`tdc_revoke_verification`, on Verifications).
+- No picture of the document is kept (wanted: `BACKLOG.md`).
+
+## Walk-ins, guests and the merge
+
+**A walk-in** is somebody with no account; **a guest** is one with a host (`guest_of_player_id`) and can't hold credits or order. Staff make them (`tdc_create_walk_in`): a display name, and if known the names, one document, phone and email. An identifier somebody already has is refused: "Search for them instead of adding a new one." Directors make walk-ins too, on their event (`tournaments.md`).
+
+**Joining one to an account:**
+
+| Way | Who | When |
+|---|---|---|
+| Their own email | The player | Their **confirmed** email is on the walk-in's record. "We found your earlier record" shows on the message pill of their own profile; Link it claims it (`tdc_find_my_walk_in`, `tdc_claim_my_walk_in`) |
+| A league placeholder | Nobody presses anything | Same, on any signed-in page load (`tdc_link_my_league_records`; `leagues.md`, "League placeholders") |
+| A director asks | The player says yes | "Is this you?" (`tournaments.md`; `tdc_ask_to_connect`, `tdc_answer_connect`) |
+| In store | The venue's **owner or admin**, never plain staff: it hands over a whole history and its credits and can't be undone | `tdc_staff_link_account`. The record must be tied to their venue (`private.tdc_walk_in_at_venue`): made by its staff, entered in an event that belongs to it or is played there, played there, or holding credits there. Not to your own account |
+
+**What the merge does** (`private.tdc_merge_players`):
+
+- **The walk-in's (or guest's) record and id are kept**, now a member's, so history stays attached; the sign-up's record is deleted. The account's display name and nationality are kept, and the first name and surname staff entered are preferred. The walk-in's picture stands only where the account has none.
+- **On a clash the account's row stands**: a notification or email switch, a cart line, a place in a squad or lineup. In a match where both are in the squad or lineup, the walk-in's squad row is deleted and its positions emptied, whichever side, so one person is never on both.
+- **Refused** when both records have an SA ID, played each other or in one frame, are in the same match, the same event, or the same team or pair.
+- **The picture stays in its old folder.** `tbl_players.avatar_folder` remembers it: `avatar_path` may start with it or with the player's own id, and its owner may delete files there. Only the merge writes it.
+- A match's referee moves too, even where that makes them referee of their own match, as a player may be.
+
+**⚠ Every table that points at `tbl_players` is named in it**, or a merge silently loses that history. The migration `20261014170000` holds a query that lists every such foreign key: run it rather than trust a list. An array of player ids has no foreign key, so the query misses it (`tbl_deleted_matches.home_players`). A table that names the auth user instead (devices, wallpapers) needs nothing, as an account is never merged away. Patch its text; never retype it.
+
+**Not built:** deleting your account (POPIA, undecided: `STATUS.md` B9). Deleting the auth user leaves the `tbl_players` row, so match history stands.
+
+### Nationality
+
+- Optional, on Personal details; everybody sees it on the profile (`tbl_players.nationality`, two capital letters or nothing). A walk-in has none until it is joined to an account.
+- The countries offered are `scripts/countries.js`: the standard list, the United Kingdom as one, Kosovo added, less the places with no nationality of their own.
+- **The home page's map** it was first collected for no longer exists.
 
 ## Pictures (storage)
 
@@ -69,574 +111,407 @@ Every bucket and its access rules are created in a migration. They are all built
 
 Venue and product pictures are the same; their own sections say who may.
 
-## Demo mode (13 and 14 Dec; migration `20261214190000_demo_copy`; tests `187_demo_mode`, `192_demo_copy`, `tools/demo-db/test.mjs`)
+## Full names: the surname lighter
 
-On an event's page and the scorecards opened from it, everything works and nothing is kept (`docs/design/home-cue-sports.md` §5). **It runs in the browser** (UV, 14 Dec; `docs/design/demo-in-the-phone.md`), of something made up from a New pop-up, signed in or not, or of a real event by the switch on its Status card:
-- **Its database** is PGlite, the database's own engine (`scripts/vendor/pglite/`), with the site's tables and functions and nobody's rows: `resources/demo/site.txt`, made from the migrations by `npm run demo` (`tools/demo-db/`). **After a new migration: `npx supabase db reset`, then `npm run demo`**; `npm run check` fails until it is done. What Supabase gives a database is in `tools/demo-db/supabase.sql`: a migration that uses something new of Supabase's needs it added there. **The demo's own functions are in `demo.sql` and nowhere else** (`tdc_demo_ask`, `tdc_demo_make` and the rest): the site's database has only `tdc_demo_copy`, `tdc_new_id` and `tdc_in_demo`. `npm run demo` then runs `test.mjs` on the copy it made.
-- **`scripts/demo-db.js`** starts it (about 5 MB the first time, under a second after); **`scripts/demo.js`** sends it every call the page makes, and keeps the acts in the tab: the next page starts its own and runs them again, with the same ids.
-- **Who is in a made-up one:** you, by your own ids, or signed out a player called You (`TDCDemo.GUEST`; the pages are told it is signed in); the made-up people; and anybody real who is chosen. A search asks the site too, with a connection and a sign-in. That, and the list of venues read as the demo is made, are all that leaves the phone.
-- **A real event** (`TDCDemo.start`): `tdc_demo_copy` reads its rows once, for whoever runs it, and the phone keeps them (IndexedDB) and loads them by their own ids on each page (`tdc_demo_load`). Every read of the event then gives the site's own answer. A team league of 60 nights and 1,500 frames is 5 MB before compression, read in half a second and loaded in a quarter.
-  - **What leaves the database** is what its pages show already. Nobody's account but the asker's (a player id stands in its place), no payment keys, nobody else's credits, no note on a credit.
-  - **A new table or column that is part of an event** goes in `private.tdc_demo_copy_tables`; a private one in `tdc_demo_copy_hides`. Test 192 fails on a table pointing at an event that is in neither list.
-  - **The site still answers what is about more than the event** (`BEYOND` in `demo.js`): a real player's profile and rating, a club, the nights before. So a result in the demo does not move a rating. A standings column on `leagues_played` counts this league alone.
-- **Its pages:** the event, its TV page, the scorecard, and the profile of somebody made up. A real person's profile is the real one, outside the demo; Back goes on with it.
-- **Pretended** (UV, 14 Dec): a picture or a document is kept in this browser (IndexedDB, `files` in `demo.js`) and named by the site's own functions. Pay marks an entry paid at once: `demo.sql` puts its own `tdc_start_online_payment` in place of the site's, which adds what is short as credits and pays from them, so there is no payment card. *Claude's:* in a made-up event any venue may be chosen, and each takes payments on the site, at R1 a credit; a real one is paid as its own venue takes it.
-- **Codes and Share** lead to the home page (`TDCDemo.link`), and the shared pictures are marked Demo.
-- **End the demo and a reload** go home, or to the real event; so does the address of anything made in a demo (its id starts `de3`). Deleting a made-up match ends its demo; one of a real event goes back to the event, still in the demo.
-- **Another real event or match opened from a demo ends it**, and the pill says so (*Claude's*, 14 Dec).
-- **A link an AI wrote** (14 Dec; `docs/design/ai-import.md`): `/ai#event…` is the scoresheet on one line, its form on `/ai`: `round1=`, `round2=` and on, each match as printed (`Di 4-1 Eve`; `Ben - Cy` not played; `?` not known; `W-L` with no score), and `third=`. `scripts/ai-link.js` reads it in the browser, `tdc_demo_import` (`demo.sql`) makes it, and it opens in place of `/ai`, signed in or not. **Names join the rounds:** whoever is printed again in the next round won the match before it; a match whose winner is printed nowhere takes the place left for it, in the sheet's order; somebody who comes in at round 2 had a bye; rounds not printed yet are added, and places a round is short of. **What is odd or left out is never refused, it is seen in the draw** (UV, 14 Dec): somebody in a later round from no match is drawn in the round before against "?", gone through with no score; a match that can't be read keeps its words in its first place; a match still to be played that is printed again in the next round is the same match; a game, race or date that isn't one is left out. Nobody wins a match whose other player is not known yet. A place holds who the sheet prints there even where the match before it says somebody else won, and the event's page says so ("The draw has moved on"). Players are walk-ins by the names printed (one name, one person), each score is the director's; with no score, a player printed in the next round has won by decision. The race, if the sheet has none, is the most anybody won (*Claude's*). Only a link with no knockout in it (no matches, a double elimination, a round robin, a single match) is refused, in words on `/ai`. Single elimination only.
-- **Ids.** A draw made again has to be the same draw, so ids come from `private.tdc_new_id()`: in a demo counted from the act's number, else `gen_random_uuid()`. **A new table's id defaults to `private.tdc_new_id()`, and a function that makes an id itself calls it**; test 187 fails on a table that does not.
-- **Off** (`private.tdc_demo_off`, in `demo.sql`): whatever is not about an event or a match: credits, payments, the shop, sign-in, devices, messages, the staff's work. A new writing function of that kind is added there.
-- A page that reads a table inside another (`select('…, tbl_x(…)')`) needs the link named in `BY` or `OF` in `demo.js`; the page says so if it is missing.
+**Wherever a first name and surname are shown, the surname is drawn at 400** and the first name keeps its element's weight. **A display name is never split**: it is the player's own choice, often a nickname.
 
-## Private columns (27 Nov; migration `20261127144020_hide_private_columns`, STATUS 1a B2)
+- `TDC.fullName(full, surname)` (`tdc.js`) returns a fragment, the surname in `<span class="tdc-surname">`; `TDC.fullNameOf(first, last)` does it from a row's two names. Put in with `append` or `replaceChildren`, never `textContent`.
+- **The surname comes from the database beside `full_name`**, because splitting at a space is wrong for "Mary Anne". It is called `surname`, not `last_name`, so an output column is never confused with the table's inside a function. A surname that doesn't end the full name is drawn whole, and `[Names]` goes to the console.
+- The line under a name in every list and card is `TDCParts.under` (`players.md`, "A person's picture and name").
+- `TDC.liveFade` skips an element that holds others, so a full name in the draw doesn't fade when its slot changes.
 
-- **What:** eight tables are readable by any signed-in user (their rule is `using (true)`), but their private columns are not: `tbl_tournament_entrants` paid_at and notes; notes on `tbl_tournaments`, `tbl_tournament_fixtures`, `tbl_leagues`, `tbl_league_seasons`, `tbl_league_fixtures`; `tbl_match_events.note` (a dispute's); `tbl_match_result_override.reason`. The table-wide SELECT was revoked from `authenticated` and granted again column by column, every column but those. They are read only through security-definer functions (`tdc_tournament_entrants`, `tdc_card_state`), which are unaffected; edge functions read with the service key, also unaffected. Realtime leaves the hidden columns out of what it sends.
-- **⚠ A new column on one of these eight tables is not readable until a migration grants it** (`grant select (new_column) on public.<table> to authenticated`). Test `110_hide_private_columns` fails the moment a column is hidden that should not be, naming it. Never `select('*')` from these tables in a page: it is refused.
-- **Players' full names stay readable** (UV, 27 Nov, B2's other half): they are shown to signed-in players by design (search, profile, draw, standings; "Full names: the surname lighter", below).
+## Private columns
 
-## Reading fast (16 Nov)
-Each trip to the database is about a quarter of a second from Johannesburg (eu-west-1), so **a page sends every read it can at once, and never waits for one it does not need the answer of** (UV, 16 Nov: "as fast loading as possible").
-- **`TDC.readEarly(key, make)` and `TDC.read(key, make)`** (`tdc.js`). A page starts the reads it will need together (`readEarly`); each loader takes its own (`read`) when it gets there, in the order it always ran, so what is drawn and when is unchanged: only the waiting overlaps. A read nobody started, or one older than 10 s, is made fresh, so a write's re-read never gets a stale answer. Keys are the page's own (`season:fixtures`). The usual shape, in each tab script: a `Q` object defining each read once, `take(key)`, and `startReads()` called at the start and at the top of `loadAll` (with `loadAll(true)` from the start, so they are not sent twice).
-- **A supabase query is sent only when something waits on it.** To start one early, wrap it: `Promise.resolve(supabaseClient.rpc(...))` (`readEarly` does this).
-- **Short links:** `TDC.shortKey(kind, id)` / `TDC.shortRead(kind, id)` let a page start the short link early; `TDC.shortUrl` and the short-code field take it.
-- **A read that waits on another is the costly kind.** Where a page needs one call per thing in a list it has to read first, one call for the whole list that needs only what the page already knows takes the second trip away: `tdc_league_season_rosters(season)` (`20261117041517`, 17 Nov) answers every team's roster at once, sent with the Season tab's first batch, in place of `tdc_team_roster` once per team after the team list. The card still reads its two rosters with `tdc_team_roster`.
-- **Measured on production (17 Nov, read-only):** every call costs about 0.2 s however little it does (even `tdc_record_device`, 15 ms of work: 0.2 s typical), the trip to eu-west-1. `tdc_league_fixtures` does 40 ms of work for 132 fixtures and is 0.23 s typical; the 1.8 s in UV's 16 Nov trace was a one-off. So the gain is in fewer trips, not faster functions. Production's request log (`edge_logs`, `response.origin_time`) gives each call's time.
-- Shared helpers ask their reads together: the venue picker (the list and the chosen venues), the standings editor (variables and columns), the card's rosters and its six card reads, the profile's balances.
-- **Done 16 Nov:** the league Season, Fixtures / Schedule, Run it and Settings tabs, the card, the profile. Measured headless at 420px, the CPU 4× slower and 220 ms added to each trip, signed in as a league director on a local copy of 8-Ball Mainstream: Season 3.9 → 1.9 s to the diver lifting, the card 4.1 → 2.1 s, Run it 3.1 → 1.5 s, Settings 2.7 → 1.7 s, the profile 2.2 → 1.0 s, Fixtures 1.8 → 1.1 s; every page's text identical before and after. The measuring script is not in the repo (it needs stand-in accounts on the local copy); `docs/STATUS.md` says what is left.
+**Players' full names stay readable to anybody signed in**, by design: search, profile, draw, standings.
 
-## Venues (migration `20261105200430`, 5 Nov; step 1 of 3: the database. Step 2, the picker, below. Step 3 is to come)
+Eight tables are readable by any signed-in user, but not their private columns, which are read only through security-definer functions (`tdc_tournament_entrants`, `tdc_card_state`):
 
-**A competition has two kinds of venue, kept apart on purpose.**
+| Hidden | On |
+|---|---|
+| `paid_at`, `notes` | `tbl_tournament_entrants` |
+| `notes` | `tbl_tournaments`, `tbl_tournament_fixtures`, `tbl_leagues`, `tbl_league_seasons`, `tbl_league_fixtures` |
+| `note` (a dispute's) | `tbl_match_events` |
+| `reason` | `tbl_match_result_override` |
+
+- **⚠ A new column on one of these can't be read until a migration grants it** (`grant select (new_column) on public.<table> to authenticated`); test `110_hide_private_columns` names it.
+- **Never `select('*')` from them in a page**: it is refused.
+- Realtime leaves the hidden columns out of what it sends.
+
+## Reading fast
+
+Each trip to the database is about 0.2 s from Johannesburg (eu-west-1), however little it does. So **a page sends every read it can at once, and never waits for one it doesn't need the answer of**. The gain is in fewer trips, not faster functions.
+
+- **`TDC.readEarly(key, make)` and `TDC.read(key, make)`** (`tdc.js`). A page starts its reads together; each loader takes its own when it gets there, so what is drawn and when is unchanged. A read nobody started, or older than 10 s, is made fresh, so the re-read after a write is never stale. The usual shape: a `Q` object defining each read once, `take(key)`, and `startReads()` at the start and at the top of `loadAll` (with `loadAll(true)` from the start, so nothing is sent twice).
+- **A supabase query is sent only when something waits on it.** To start one early, wrap it in `Promise.resolve(…)`; `readEarly` does.
+- **A read that waits on another is the costly kind.** Where a page needs one call per thing in a list, make one call for the whole list that needs only what the page already knows: `tdc_league_season_rosters(season)` answers every team's roster at once.
+- Short links can be started early: `TDC.shortKey(kind, id)`, `TDC.shortRead(kind, id)`.
+- Production's request log (`edge_logs`, `response.origin_time`) gives each call's time.
+
+## The sign-in card
+
+`TDCSignIn.open({ next, mode, onClose })` (`scripts/sign-in.js`, `stylesheets/sign-in.css`, on every page): the Add credits card's sheet over whatever page you are on. Log In, Sign up and Forgot password are three screens of it (`setMode`).
+
+- **Log In, top to bottom:** email and password, Log In, the Sign up and Forgot password links, Google, the TV's QR. The button a phone user should press is nearest the thumb. On Sign up Google is above the boxes.
+- **Opened by** any link to `/accounts/` (one click listener; Ctrl, ⌘ or the middle button still open the page), the bar's profile icon signed out, the shop's Add to cart signed out, and any page or tap that needs a sign-in (`TDC.requireSession`).
+- **Closed without signing in**, a message pill at the top of the page says "You're not signed in" with Log In. Nothing on the page is hidden, because a public page asks only on a tap. A page somebody is only watching shows the pill without the card (`TDC.signedOutLine`).
+- **Signed in, the page reloads**, or goes to `next`. Google and the sign-up email come back to the page the card was opened on.
+- `/accounts/` opens the card by itself; signed in already, it goes straight to `next`. `/accounts/reset/` sets the new password, and keeps its own request form for an expired link.
+
+## Signing in a TV with a phone
+
+As Netflix does, for any browser: a TV, a laptop at a friend's. `scripts/device-login.js`, `/tv/` (`scripts/tv.js`), the edge function `device-login`.
+
+1. The sign-in card on the TV shows a QR and an 8-letter code (no 0, O, 1 or I).
+2. The phone scans it, or types the code at **thediveclub.org/tv**, signing in if it has to.
+3. It is asked **"Allow this device?"**, naming the device ("Samsung Internet on Samsung TV") and the account, with "Only allow a screen you are in front of."
+4. On Allow the TV signs in by itself within 3 s, as that account, able to do **everything the account can**. Signing out on either leaves the other signed in.
+
+**Why it is safe.** The code can only be *answered*, by a signed-in phone. Only the secret, which never leaves the TV's page and is kept as a hash, collects the sign-in. So a photo of the screen steals nothing. The risk is the other way: somebody shows *their* code and whoever taps Allow signs them in. Against that:
+
+- A new code every 30 s; each can be allowed for 60 s (*Claude's:* one scanned in its last second still has 30). An approval is collected within 2 minutes or never, once.
+- **Codes are made only while the card is open on Log In**, and not while the tab is hidden. After 30 minutes with nobody scanning it stops and offers "Show a new code" (*Claude's:* each ask is a call to the edge function).
+- The device's name is worked out by the function from the browser, so a page can't name itself.
+
+**How.** The TV sends its secret to the function (`action: 'start'`, then `'collect'` every 3 s). `tdc_device_login_start` and `_collect` are for the service role alone; `tdc_device_login_view` and `_answer` are the phone's. Allowed, the function makes a one-time token with `auth.admin.generateLink({ type: 'magiclink' })` (nothing is emailed) and the page signs in with `verifyOtp`.
+
+- **`verify_jwt = false`** for this function: its caller is signed out. Deploy: `npx supabase functions deploy device-login --use-api`, adding `--no-verify-jwt` if it refuses signed-out calls.
+- `tbl_device_logins`: no grants; rows over a day old go whenever a code is made. It names the auth user, so the merge doesn't touch it.
+
+## The device manager
+
+**"Where you're signed in"**, a screen of the Account card: every phone, computer and TV, each with a cross to sign it out, and **Sign out everywhere else**. **Log out, on the card's first screen, signs out this device only** (`signOut({ scope: 'local' })`; supabase-js's default signs out every one).
+
+- **A row:** the device (Safari on iPhone); This device, or the cross; for a TV, "Signed in by QR from Safari on iPhone"; "Signed in 25 Nov · last used 5 hours ago · 196.21.4.7". Only the IP, not a place: that needs an outside lookup.
+- **"Last used" is good to the hour**, as Supabase stamps a session about hourly.
+- **A device signed out from another keeps working until it next loads a page, and an hour at most**: its access token isn't checked against the session. So every page load, signed in, asks Supabase's `/user` once (`nav.js`, "Signed out from another device") and clears a session that has gone. The messages say so.
+- **Unused for 30 days, a device is signed out** by a nightly job (`tdc-clear-unused-sessions`, 04:30 at the club).
+
+| Function | Does |
+|---|---|
+| `tdc_my_sessions()` | Yours, this device first, then the last used |
+| `tdc_sign_out_session(id)` | One other of yours; refuses this device and anyone else's |
+| `tdc_sign_out_other_sessions()` | All but this one; returns how many |
+| `tdc_device_login_link(secret)` | The TV labels its own new session, within 10 minutes, so no other sign-in can pass as a TV. If it fails the sign-in goes on (*Claude's:* only the label is lost) |
+
+- `tbl_device_sessions` has **no foreign key to `auth.sessions`**, so Supabase's own sign-out never depends on our table.
+- `deviceOf`, which names a device from its browser, is in both `account-card.js` and the edge function: change both.
+- `auth` is Supabase's schema: read, and the caller's own rows deleted, only inside these functions.
+
+## The Account card
+
+The private half of an account, over any page: `TDCAccount.open(screen)` (`scripts/account-card.js`, on every page). The picture is changed on your own profile (`players.md`).
+
+Opened by the profile menu's banner, by ⋯, your names and the verified mark on your own profile, and by the old address `/accounts/profile/`, which forwards to `/players/?me&account=<screen>` (`#notifications` and `#emails` to Notifications). Signed out, the sign-in card opens instead.
+
+| Screen | What |
+|---|---|
+| Personal details | Display name (never empty, 40 characters), first name, surname, nationality |
+| Sign-in and email | The email and how you sign in. A new email, only for an account with a password: a link goes to both addresses and it changes once both are confirmed |
+| Password | Only with one: current, new, again, and the emailed code when asked |
+| Where you're signed in | "The device manager" |
+| Notifications | Turn on for this device, Send a test; a switch a category; the shop's emails, a switch each (`notifications.md`; `shop.md`, "The shop: receipt emails") |
+| ID | Your document, masked, and where it is verified; with none, add one: SA ID or passport, its country by search |
+| Credits and orders | `shop.md`, "Buying credits" |
+| Redeem a code | The venue when there are several, then the code |
+
+- Definitions keep on Save; switches, sign-outs and a redeemed code at once. Saving your details fires `tdc:details-changed`, so the page and the menu follow.
+- A page that doesn't load the shared card gets it the first time the card opens, so no other page pays for it.
+- "Is this you?" and an earlier record are asked on your own profile, not here.
+
+## Who may run an event: anybody, three unfinished at once
+
+- **What counts:** every tournament and league season you **made** that isn't finished or cancelled, and a league with no season yet. Being added to run one doesn't count.
+- **No limit** for the `owner` of any venue. A venue's admins and staff have it.
+- **Asked** when one is made, and when a finished or cancelled one is opened again by hand, then against its **maker's** three, unless an owner does it. A tournament that stops being finished by itself is not refused. A demo is never counted.
+- The sentence is said as the New pop-up opens: "You have 3 events that are not finished, the most at once. Finish one to start another."
+- **One place:** `private.tdc_event_limit_words(user, except, reopen)` gives the sentence or null, the number 3 a constant in it. `private.tdc_check_event_limit` raises it, under a lock a person, so two made at once can't both be the third. Pages read `TDC.eventLimit` (`tdc_event_limit()`).
+
+## Venues
+
+**An event has two kinds of venue, kept apart on purpose.**
 
 | | Belongs to | Played at |
 |---|---|---|
-| Held in | `venue_id` on `tbl_leagues`, `tbl_tournaments` (since 3 Dec: a league's `tbl_series.venue_id`, which each season's `tbl_competitions.venue_id` takes; a tournament's `tbl_competitions.venue_id`) | `tbl_competition_venues` (since 3 Dec, RD1 `20261203165149`; copied back to `tbl_league_season_venues` and `tbl_tournament_venues`), a fixture's `tbl_fixtures.venue_id` |
-| Gives | Its staff run it; its credits settle there | Nothing: words on a page |
-| Who chooses | The venue's owner or admin (tournaments allowed staff until 17 Nov) | Whoever runs the competition, from the active venues they own or admin (17 Nov; any active venue before). One already on the list may stay |
-| Changes | Fixed at creation | Any time |
+| Held in | `tbl_series.venue_id` for a league, taken by each season's `tbl_competitions.venue_id`; a tournament's own `tbl_competitions.venue_id` | `tbl_competition_venues`, and a fixture's `tbl_fixtures.venue_id` |
+| Gives | That venue's staff run it | Nothing. It is also where players pay on the site (`payments.md`) |
+| Who chooses | The venue's owner or admin. **No picker yet**: every event made on the site belongs to none | Whoever runs the event, from the venues they own or admin |
+| Changes | Fixed when it is made | Any time |
 
-- **`tbl_matches.venue_id` is a rights column.** A match copies what its competition belongs to, and `private.tdc_can_edit_match` lets that venue's staff edit the card. A played-at venue must never be written there, or a barman at a club hosting one night could change a league's scores.
-- **Only a venue's owner or admin may choose it (UV, 17 Nov; migration `20261117073856_venue_owners_choose`).** Everywhere a venue is selected: a player, another venue's owner, or the venue's own staff may not. For played at, `private.tdc_check_venue_list` (which the season list, the tournament list and both fixture writers call) refuses a venue the caller does not own or admin, unless it is already on that list. Already listed means kept, as a closed venue is, so an old season still saves, and a new season's copy of the list (done by `tdc_create_league_season` itself) keeps it. Once taken off, only the venue's owner or admin can put it back. **The site owner may choose any venue (UV, 24 Nov; migration `20261124145529_site_owner_chooses_venues`)**: the test is now `private.tdc_can_choose_venue`, the one place (owner or admin, or the site owner), and `tdc_check_venue_list` asks it. Rick Schoenlank owns both Billiard Cafés (same migration), so 8-Ball Mainstream's Rivonia listing has an owner. **The staff pages** (walk-in, credits, codes, verify, link) still offer the venues where you are owner, admin or staff: they choose where you work, not what a venue is tied to.
-- **Credits (17 Nov):** `tbl_venues.sells_credits`, on for The Dive Club only. The profile's Credits section lists only those venues (UV: a business operation; no other club is shown there yet). Set by migration.
-- **The picker (`scripts/venue-picker.js`, `TDCVenuePicker`, step 2):** a search box that adds each venue as a pill, for the played-at list only, on `/tournaments/new/`, `/leagues/new/` and both Settings tabs. It filters `tdc_venues()` in the browser with no call, by name, area and city, keeping only the venues `tdc_choosable_venues()` sends, read alongside (their own as owner or admin; every open venue for the site owner; 24 Nov, before which the page read its own `tbl_venue_staff` rows and decided itself). For the site owner the field still says "Search your venues"; with none, the field says "You don't own or run a venue" and is disabled. A pill already on the list can still be removed by anyone running the competition. The order is the order added. The list is saved by its own call after the rest, and only when it changed, so an old competition is never rewritten by an unrelated save. A closed venue is not in `tdc_venues()` and cannot be named by someone who is not its staff, so it keeps a pill reading "A closed venue": a save that left it out would take it off without anyone choosing that. A new season starts from the last season's list, closed venues left out, which is what `tdc_create_league_season` copies; the list is sent only if the person changed it. On a create page the competition exists by the time the venues are saved, so a refusal leaves the button off and links to Settings rather than letting a second press make another. **The venue a competition belongs to has no picker yet: `p_venue_id` is still always null.** Nothing shows the played-at list yet; the season banner and the poster still read the belongs-to venue.
-- **Played-at is per season**, so a league moving club does not rewrite its old seasons. `tdc_create_league_season` copies the last season's list, less any venue since closed. `tdc_set_league_season_venues` and `tdc_set_tournament_venues` take the whole list in order; empty clears it. A venue that closed while on a list may stay on it.
-- **A fixture** may name its own venue (`p_venue_id`, `p_clear_venue` on `tdc_set_league_fixture`; `p_venue_id` on `tdc_add_league_fixture`). `tdc_league_fixtures` returns `venue_id`, `venue_name` and `venue_inherited`: its own, else the season's when the season has exactly one. A blank fixture in a season at several returns none, so the page lists the season's rather than sending a player to the wrong club.
-- **Details on `tbl_venues`:** description, address, area, city, maps_url, picture_path, table_count, table_note, phone, whatsapp, email, website_url, instagram_url, facebook_url, hours_note. Links must be https, which keeps a `javascript:` address off public pages.
-- **Hours are `tbl_venue_hours`:** one row each time the venue opens (`day_of_week` 1 is Monday, 7 Sunday; `opens_at`, `closes_at`). No row is closed. A closing time earlier than the opening time is the next morning. **Since 17 Nov `tdc_set_venue_hours(venue, jsonb)` writes them**, the whole week at once from the Settings tab (below); before that UV typed them in the dashboard.
-- **Reading:** `tdc_venues()` (the active list) and `tdc_venue(id)` (one venue with its hours) are the only way in for someone signed out; `tbl_venues` is not granted to `anon`. Display details only.
-- **Editing:** `tdc_update_venue` (the whole form at once, so a blank clears), `tdc_set_venue_picture` and `tdc_set_venue_hours`. **Who may: `private.tdc_can_edit_venue`, the one place** (17 Nov): the venue's owner or admin, or **the site owner**, The Dive Club's owner (admin@thediveclub.org in production, not UV's personal account, which is staff there), the same test as the title ladder. The picture bucket's write rules ask it too. The site owner's exception was **details only** (17 Nov): tying a competition to a venue still takes that venue's own owner or admin, but since 24 Nov the site owner may list any venue as played at (UV; `20261124145529_site_owner_chooses_venues`). Name, slug, timezone, currency and active are not editable (UV, 17 Nov: the name stays in migrations). **New venues come through a migration.** Nobody but the site owner can edit a venue with no owner, and nobody can tie a competition to it or list it as played at (17 Nov).
-- **Picture:** the public `venue-pictures` bucket, `<venue id>/<random>.webp`, built as `team-pictures` is.
-- **Shown wherever a venue is (UV, 24 Nov; migration `20261124190347_venue_pictures_in_lists`):** the three venue-list helpers (`private.tdc_season_venue_list`, `tdc_tournament_venue_list`, `tdc_match_venue_list`) give each venue `picture_path` beside `id` and `name`, so every list and banner carrying `venues` has it, a signed-out visitor's reads included (a path into a public bucket). `tdc_shop` and `private.tdc_shop_order_json` add `venue_picture_path` beside `venue_name`. Every poster rebuilt once in the same migration, its venues coming from its snapshot. Pages: `TDC.venueMark`, `venueLink`, `venueTags` (`docs/ui.md`, "A venue's picture"). Test `103_venue_pictures_in_lists` (7).
-- **Where a venue is shown (migration `20261105203829`, 5 Nov; step 3).** Everything shows where a competition is **played**, as `[{ id, name }]` in the director's order: a `venues` column on `tdc_my_leagues`, `tdc_search_leagues`, `tdc_league_season_info`, `tdc_my_tournaments` and `tdc_open_tournaments` (their old `venue_id` and `venue_name` still mean what it belongs to, and no page reads them now); `venues` in the poster's snapshot and on a profile's teams and matches; `tdc_tournament_venue_list(id)` for pages reading the tournament's own row; `tdc_match_venue_list(id)` for one match: a fixture's own venue, else the season's list, a tournament's list, or a social match's venue. Changing a tournament's list rebuilds its poster, if it has one, with the choices it already has, since Settings saves the list after everything else.
-- **Drawn by four helpers in `tdc.js`, so every page reads the same:** `venueNames` (words, on a card that is itself a link), `venueLink`, `venueHeading` (a heading's line) and `venueFact` (a banner's row, a line each, null with none). With no venue the row is left out everywhere. The banner on a match counts several ("3 venues").
-- **A club's calendar** (13 Dec; migration `20261213080000_venue_calendar`, test 179): `tdc_venue_calendar(venue)`, signed out too, gives the days its listed leagues and tournaments are played there, by state: `upcoming` (open or ready), `running`, `finished`, `other` (not open yet, on a break, cancelled). A day is the club's own (its timezone); a match's date and place are its own, else its stage's, else the event's played-at list, else the venue it belongs to. `plans` are leagues with no night dated yet (dates and night of the week), whose nights the page works out (`TDCTime.nightsOf`). Drawn in the club's pop-up (`parts/venue.js`).
-- **A venue's page** (`/venues/?v=<id>`, `scripts/venue.js`): renders signed out, because the poster links to it. Reads `tdc_venue` and `tdc_venue_competitions`, the second listing what belongs to the venue, is played at it, or (leagues) has a fixture there, and only what is listed. That call says which and in what order; what each card says comes from `tdc_competitions_list`, drawn by the site's one event card (`TDCEventBanner`, 15 Dec), a link to the event's page.
-- **Not settled by this:** travelling-league fees (`STATUS.md` §5). A league with no owning venue still has nowhere for fees to go.
+- **`tbl_matches.venue_id` is a rights column.** A match copies what its event *belongs* to, and `private.tdc_can_edit_match` lets that venue's staff edit the card. Never write a played-at venue there, or a barman at a club hosting one night could change a league's scores.
+- **Only a venue's owner or admin may list it as played at**, not a player, another venue's owner or its own staff. The site owner may list any. One place: `private.tdc_can_choose_venue`, asked by `private.tdc_check_venue_list`.
+- **One already on the list may stay**, as may a venue since closed, so an old season still saves. Anybody running the event may take it off; then only its owner or admin can put it back.
+- **The picker** (`scripts/venue-picker.js`, `TDCVenuePicker`): a search by name, area and city over the venues you may choose (`tdc_choosable_venues`), each added as a pill in order. With none it is off and says "You don't own or run a venue". A closed one keeps a pill, "A closed venue". Saved only when it changed (`tdc_set_league_season_venues`, `tdc_set_tournament_venues`: the whole list; empty clears it).
+- **Played at is per season**, so a league moving club doesn't rewrite its old seasons. A tournament's change redraws its poster. A new season starts from the last one's list, less any venue since closed.
+- **A fixture may name its own** (`tdc_set_league_fixture`). `tdc_league_fixtures` returns its own, else the season's when the season has exactly one. At several, a blank fixture returns none rather than send a player to the wrong club.
+- **A league that belongs to no venue** has nowhere for its fees to go (a travelling league: `STATUS.md` §5).
 
-### A venue's page, changed in place (17 Nov; migration `20261117074926_venue_page_edit`; in place since 8 Dec)
-UV asked for the page in the league pages' language (DECISIONS 17 Nov). Since 8 Dec whoever may manage the venue changes it on the page itself and the Settings tab is gone (`docs/design/new-ui.md` §6; DECISIONS 8 Dec, Claude's choices in P7); the parts are in `docs/design/in-place-editing.md` §2.
-- **`tdc_venue` also sends** `people` (`player_id`, `display_name`, `avatar_path`, `role`; owner first, then admins, then staff), `i_manage` (`private.tdc_can_edit_venue`, never null) and `timezone`. **The owner is sent to everybody; admins and staff only to somebody signed in** (UV). `tdc_venue_competitions` sends each league's `picture_path`, for its shield.
-- **The banner** (`venue.js`, `venue.css`): the Season tab's `.jumbo lj-hero` with the venue's picture (or a pin), standing plain with its corners rounded and no shadow (`docs/ui.md`, "A venue's picture"), shown in full: no circle, and uploaded whole rather than as the middle square (`TDC.preparePicture(…, { whole: true })`; UV), the name, area and city, and the Open now line; under them Maps, Call, WhatsApp (only a number with a leading +), Email, the website, Instagram and Facebook as ring icons in one row. Then Address and Who runs it, with a grey line between. A tap on the banner's empty space opens **Details** for everybody (the facts on a card). The people cell is `.venue-people`, not `.lj-people`: the Season tab's line rules key on that class and expect a badges row first.
-- **Open now** is worked out in the browser from the hours in the venue's own timezone (`Intl`), so somebody abroad reads the club's clock: open through a span, or yesterday's span past midnight; otherwise "Closed · opens at 12:00", "opens tomorrow at", "opens Friday at". The status strip is green open, grey closed. No hours: no line, strip green.
-- **Under it:** About (the notes box), **Hours** (the week strip, `TDCTime.weekStrip`: a thin bar a day, Monday first, today green, a closed day saying so; the note under it), **Tables** (a row of small table outlines, each with its number; the note under it), then Leagues and Tournaments as small banners (`TDCParts.smallBanner`), a tournament with a trophy and its edge by state. Their lines run with `TDC.runName`.
-- **Changed in place, when `i_manage`** (8 Dec; no tab bar and no `&tab=`): a tap on a part opens its pop-up card. The names open **Where** (name, area, city, address), the About box **About**, the picture the shared picture screen (`TDCCard.picture`; `venue-pictures`, `<venue id>/<random>.webp`, the old file deleted after), each contact icon its own card (the number or link, with Call or Open where one is set; one with nothing set shows faint, to whoever manages the venue alone), each day of the strip that day's **hour bar** (`TDCTime.hourBar`: Closed, one stretch or two), the two notes a card each. Each card keeps on Save (`tdc_update_venue`, the hours `tdc_set_venue_hours`), then the page is read again. **Tables** is a list, kept at once: a + after the outlines adds one, a tap on the last takes it off. As the page opens each part that can be tapped is outlined once (`TDCParts.cueTaps`).
-- **Hours before noon** (*Claude's*, on the P7 prompt's default; `new-ui.md` §9): a stretch belongs to the day it opens. The hour bar is a ring from noon round to noon in half-hour steps, so 10:00 to 02:00 is one stretch drawn from 10:00 to the bar's far end and from its near end to 02:00, and a handle dragged past either end carries on from the other. A day's card sends the whole week to `tdc_set_venue_hours` with that day's rows replaced; a time kept off the half-hour is rounded down only on the day whose card is saved.
-- **Not on the page:** who works at a venue. `people` is read only; no function adds or removes a venue's staff (`new-ui.md` §9).
-- **Checked:** `tools/page-check/pages/venue.mjs`, as an admin of The Dive Club, a player and signed out (`docs/systems/tests.md`).
-- **Tests:** `081_venue_edit` (38): the people by who is asking, `i_manage` for each role and the site owner, The Dive Club's staff not counted as the site owner, the details, the hours' checks, the picture's storage rule, the site owner refused as played-at.
+**Where a venue is shown.** Everything shows where an event is *played*, in the director's order, as `venues`: on the events lists, the poster's snapshot, a profile's teams and matches. `tdc_tournament_venue_list(id)` and `tdc_match_venue_list(id)` answer for one (a match: its fixture's own, else the season's or tournament's list, else a social match's venue). Each carries `picture_path`, drawn beside the name by `TDC.venueMark`, `venueLink` and `venueTags` (`ui.md`, "A venue's picture"). With none, the row is left out.
 
-### The site owner runs every league, tournament and match (24 Nov; migration `20261124142305_site_owner_runs_everything`)
-UV: admin@thediveclub.org is to behave as director on every league and tournament, and edit any match, without being part of it. DECISIONS 24 Nov.
-- **Who:** `private.tdc_is_site_owner()`, The Dive Club venue's owner (admin@ in production; UV's personal account is staff there and gets nothing). The same test the title ladder and `tdc_can_edit_venue` hold their own copies of (left untouched).
-- **How:** no role row is written. Five helpers each gained one clause: `tdc_competition_rank` and `tdc_league_season_rank` give the site owner 100 (director), so `tdc_can_run_tournament`, `tdc_can_run_league`, every `>= 100` and `> 0` test and every page's `i_run_it` / `tdc_may_run_*` follow; `tdc_can_manage_league` lets it open a season on a league with none; `tdc_can_edit_match` lets it edit every card, social ones too; `tdc_score_rank` makes it 100 on every match, so it outranks a social match's referee (50) and can correct their frames. A match's settings follow (`tdc_can_change_match` falls back to the card rule). **Deleting** (migration `20261124142858_site_owner_deletes_matches`; UV: "Yes, like editing"): `tdc_can_delete_match` lets it delete any match, social ones too, after the sanctioned guard, which still stops everybody.
-- **Not changed:** it is not listed under who runs a competition (officials, poster, league document read the role rows). **Choosing a venue** was left with each venue's owner or admin here; UV changed that the same day: the site owner may list any venue as played at (see "Only a venue's owner or admin may choose it" above; migration `20261124145529_site_owner_chooses_venues`). The venue a competition belongs to has no picker and is unchanged.
-- **Side effect:** "my leagues" and "my tournaments" (`tdc_my_leagues`, `tdc_my_tournaments`, so the home page's `tdc_my_active` and the profile) list what you run, so admin@'s lists now hold every competition on the site. UV, asked: keep it.
-- **Seeing** needed nothing: signed-in users already read every league and tournament.
-- **Tests:** `093_site_owner_runs_everything` (33): who counts, running and changing a tournament and a league season it has no part in, not listed as an official, managing and opening the first season of a league with no director, editing a social match and correcting its referee's frame, deleting it, listing a venue it does not own on a season and a tournament, the picker offered every open venue and others still only their own, and The Dive Club's staff and a stranger refused each time.
+**The venues:**
 
-### The owner's events (14 Dec; migration `20261214110000_owner_events`, test `190_owner_events`)
-`/staff/events/` (`scripts/staff-events.js`; the Staff page's Events tile): every league and tournament, public or not, for the site owner alone (`private.tdc_is_site_owner()`). Two tables, a row an event: picture, name (a season, a series grey under it), venue, date, owner (who made it, its directors grey under). A phone puts the venue and the owner under the name. The sanctioned first, then the newest date, none last. A league night's own tournament is not a row.
-- **A row opens its card:** Open event (its own page, where everything else is edited), Sanctioned, Visible to public, the status (a tournament's Automatic too), kept on Save; Delete, the name typed. Cancelling is not offered: it gives payments back, so it stays on the event's Status card. Status and visibility are saved by the event page's own functions.
-- **The read:** `tdc_owner_events()`.
-- **Sanctioned** (`tbl_competitions.sanctioned`, `sanctioned_at`, `sanctioned_by`): set only by `tdc_set_competition_sanctioned(event, on)`, for the event, every match it has and a league's night tournaments. A match made later takes it from its event by a trigger (`tbl_matches_sanction`), however it is made, and a night's tournament from its league (`tbl_competitions_night_sanction`). A new season or a recurring one's next starts not sanctioned.
-- **What it does:** nobody, the owner included, deletes the match or the event, and a player cannot take back a sent scorecard. A director still corrects and sends back. The match page and the poster say Sanctioned. No ranking, no points formula and no player number reads it yet.
-- **First, with a trophy** (UV, 14 Dec; migration `20261214120000_sanctioned_first`, test `191_sanctioned_first`): a sanctioned event stands first wherever events are listed, finished or not, and has a gold trophy there: the Leagues and tournaments page, the home page's pop-ups, a club's page, a player's leagues, the profile menu, the owner's page. The order is each read's own (`tdc_competitions_list`, `tdc_venue_competitions`, `tdc_my_active`, `tdc_player_profile`, `tdc_owner_events`), so a new list of events orders by `sanctioned desc` first and gives it back. On the event's own page the trophy has a space over the picture.
-- **What the trophy opens** (`parts/sanctioned.js`): a sanctioned event beside one that is not, its management and its data. **A change to what sanctioned does changes its rows too.**
-- **Deleting:** `tdc_delete_tournament` (29 Nov) and `tdc_delete_league_season`: refused while sanctioned, and once players paid on the site. Each match goes through `tdc_delete_match`, so each keeps its line in `tbl_deleted_matches`. A league goes with its last season; its picture, document and team pictures are then taken out of storage by the page.
-
-### Affiliate Clubs (17 Nov; migration `20261117082425_venues_list`)
-`/venues/` with no venue named lists every active venue, "Affiliate Clubs" in the menu after Leagues (UV). DECISIONS 17 Nov, "Affiliate Clubs: every venue, listed".
-- **One call, `tdc_venues()`**, signed out too. Since this migration it also sends `address`, `table_note`, `phone`, `timezone`, `hours` (as `tdc_venue` does) and `league_count` / `tournament_count`, counted by `tdc_venue_competitions` itself so the card and the venue's page agree. It was dropped and made again (its return type changed) with the same name, arguments and grants; the new columns come after the old, so the venue picker is untouched.
-- **The card** is the Leagues page's `.lc` (`venue.js`, `venueCard`): a small banner outlined green open, grey closed or with no hours; the picture whole and plain (`.venue-card-pic`), or the pin; name, area and city, address, Open now (the same `openState` as the venue's banner); count badges (none for 0); a pill of the tables, their note and the phone, running sideways with `TDC.runName`. One across on a phone, two on a computer, as the Leagues page.
-- **The search** filters name, area and city in the browser as you type; nothing found reads "No club matches that."
-- **Tests:** `082_venues_list` (10).
-- **Seeded:** The Dive Club (address from the footer, the rest to come), Billiard Café (Rivonia) and Billiard Café (Randpark Ridge) from the Google Maps listings UV sent. Postcodes are not held.
-
-### Nationality (12 Dec; migration `20261212094815`)
-- `tbl_players.nationality`, two capital letters or nothing, written by the player on the Account card's Personal details and told by `tdc_player_profile`. A walk-in has none until it is joined to an account; the merge keeps the account's.
-- **The countries offered** are `scripts/countries.js`: the standard list, the United Kingdom one country (UV), with Kosovo, less the places with no nationality of their own.
-- **Tests:** `177_nationality` (8); page checks `home`, `profile`.
-
-### Who may run an event: anybody, three unfinished at once (14 Dec; migration `20261214071500_event_limit`, test `189_event_limit`)
-
-- **The rule, in one place:** `private.tdc_event_limit_words(user, except, reopen)` gives the sentence that stands in the way, or null; `private.tdc_check_event_limit` raises it, holding a lock a person so two made at once cannot both be the third. The number, 3, is a constant in the first.
-- **What counts:** every tournament and every league season the person **made** (`created_by`) that is not finished or cancelled, a tournament by the status in force (`private.tdc_tournament_status`); and a league with no season yet. Being added to run one does not count.
-- **Who has no limit:** an `owner` of any venue, the site owner among them. A venue's admins and staff have it.
-- **Where it is asked:** `tdc_create_tournament`, `tdc_next_tournament`, `tdc_create_league`, `tdc_create_league_season` (the league itself left out, so its first season takes the place the league had); and opening a finished or cancelled one again by hand, `tdc_update_tournament` (Uncancel and Automatic too) and `tdc_set_league_season_status`, against its **maker's** three, unless an owner does it. A tournament that stops being finished on its own (Automatic, its final's result cleared) is not refused.
-- **A demo** is never counted or refused (`private.tdc_in_demo`).
-- **The pages:** `TDC.eventLimit(area, statusEl)` (`tdc.js`) reads the same sentence from `tdc_event_limit()`. New Tournament and New League (`parts/new-event.js`) say it as they open; everywhere else the refusal is shown as it comes back. Run a league and Run a tournament (`/competitions/`) show for anybody signed in.
-
-## Buying credits (24 Nov; the shop's Stage 1, `docs/design/shop.md`)
-
-**Built, both steps** (migration `20261124112328_credit_top_ups`, test `091_credit_top_ups`; the pages 24 Nov):
-
-| Where | What |
+| Venue | Owner |
 |---|---|
-| **The Add credits card** (`scripts/credits-card.js`, `stylesheets/credits-card.css`, tokens `--cc-*` and `--qr-*`; on every page through `layout.html`) | A native `<dialog>`: a sheet from the foot on a phone, centred above 40rem, solid. **Amount:** the big number (display face, `data-control="none"` so it isn't a stepper) and a slider kept in step; off the slider, Checkout is disabled and the line says the range; discount ticks under the groove, lit once passed (none while none is set); "You save R… · N more for X%". Starts at 100 (Claude's). **Checkout:** the lines (credits, % off, Total), your name and picture, then the two ways as rows with a tick: **Card or Instant EFT** (through PayFast, chosen first when the venue takes payments online; otherwise greyed with why: "Coming soon", or "R 5 or more" under PayFast's live minimum; "Testing" beside it for the manager while the account is in Testing), **Apple Pay** under it on the same terms, only where the device can pay with it (to PayFast's own page: `docs/systems/payments.md`, "Paying online"), and **Pay at the club**; the button follows the way, "Pay R…" or "Get my code · R…". Paying online is the payment card (`pay.js`; `docs/systems/payments.md`, "Paying online"). Under your name, **"Receipt to ann@…"** while your Credits added email is on (Stage 5; asked each time Checkout opens). **The code:** what to pay, the QR, the code, Waiting for payment (yellow), until when; it asks `tdc_my_top_ups` every 4 s while open and the page is shown, and turns to "Credits added · Paid" (green) when staff confirm. Expired or cancelled offers New amount. `TDCCredits.open()` / `open({ venueId })` / `open({ topUp })`; fires `tdc:credits-changed` when a request is made and when it lands. The QR maker is `qrcode-generator` (MIT, pinned in `package.json`, copied to `scripts/vendor/qrcode.js` by `.eleventy.js`), loaded only when a code is first shown; the QR is drawn in the site's look by `TDCCredits.qrSvg` (shared with the order card; UV, 28 Nov: round dots, rounded corner frames, round centres, a 2-dot quiet zone, the site icon without the wordmark (each theme's own version, `logo-mark-*.svg`) at 35% with the dots behind it cleared (an `<img>` laid over the code, `.tdc-qr`: as an SVG `<image>` iPhones drew a pale box round the diver's blurred shadow), level H, dark dots on the table markings' grey (`--text-muted`) in the dark theme and grey on the cream in the light, never inverted as some cameras cannot read that) and holds `<origin>/staff/top-ups/?code=XXXX` (DECISIONS 24 Nov) |
-| **The profile menu** (`nav.html`, `nav.js` `loadCredits`, `nav.css` `.nav-account-credit*`) | Under the banner, one raised pill per venue that sells credits ("120 credits ⊕ Add"; the venue named only when there are several), read each time the menu opens; a tap closes the menu and opens the card |
-| **The Account card's Credits and orders** (`account-card.js`; the profile's Credits until 8 Dec) | The balance a venue, then any request still waiting ("Waiting: 7K4Q · 250 credits · R250 · until Wed 19:00", a tap reopens the card on it), then Add credits. Then **History** (UV, 11 Dec; `docs/design/payments.md` §10): every credit in and out, newest first, as plain rows with the date in grey: "+10 · Paid online · 7QS6", "+250 · Paid at the club, cash · 7K4Q", "+50 · Code redeemed", "+20 · Added by staff: *reason*" (the reason shown, UV), "−35 · Order B2", "+35 · Order B2 refunded: Not collected in time"; 20 at a time, **Older** for the next 20; "No credits yet." when there are none. Only what landed: a request never paid is not in it. A kind of entry with no words yet shows "TDC (Error)" and logs `[Account]`. Read by **`tdc_my_credit_history(venue, before)`** (migration `20261211092951_credit_history`, test `170`): the caller's own ledger rows with the top-up's code and method, the order's number and the entry's reason, `{ rows, more }`; the next 20 from the last row's id, so a row landing meanwhile never repeats or skips one. Re-read on `tdc:credits-changed` |
-| **`/staff/top-ups/`** (`scripts/staff-top-ups.js`, `stylesheets/staff-top-ups.css`, `staff.css`; a tile on the staff page for any staff) | A code box (Find) and Scan, then the Waiting list as rows (oldest first: the person's picture and names, code, credits, how long ago, the rand at its end). **A row opens the request's pop-up card** (8 Dec): the person's picture and names, Credits, To pay, Code, Asked; **Cash** / **Card** as choice buttons, then Confirm payment · R… (the card's own button, off until one is chosen), which lands the credits, closes the card and reads the list again with "✓ 250 credits added for Ann. Their balance: 250." Paid, expired and cancelled ones say why, with no buttons, and so does one paid online found by its code ("paid online, not at the bar: nothing to take"). `?code=` (the QR) opens straight on the request, and is cleared once dealt with |
-| **Pricing on the Add credits card** (`credits-card.js` `openPricing`, `drawPricing`, `savePricing`; `credits-card.css`; on `/staff/credits/` until 8 Dec, which forwards to `/staff/`) | For an owner or admin of the chosen venue (read once from `tbl_venue_staff`; the database's own check decides), a **Pricing** button under the amount opens a fourth screen: Rand per credit; the discount steps as ticks on the card's slider, each dragged along it or moved by its arrow keys a step at a time, a row a step under it (From N credits, its percent, a cross) and Add a discount step; then Fewest, Most and In steps of. One Save sends `tdc_set_credit_prices` (sorted first; the database refuses what doesn't fit, in its words on the card), the card reads `tdc_credit_prices` again and goes back to the amount, and `tdc:prices-changed` tells the shop to redraw. The staff page's Credit prices tile opens the card |
-| **The Terms** | "Paying at the club": show staff your code; credits added once they take payment; a request lasts 24 hours |
+| The Dive Club (`the-dive-club`) | admin@thediveclub.org. UV's personal account is staff. The only one that sells credits |
+| Billiard Café Rivonia; Billiard Café Randpark Ridge | Rick Schoenlank |
+| Basil's Billiards Pool Lounge (`basils-billiards`, Paulshof, Sandton) | Basil Munsamy. Summer Singles belongs to it and is played there, the one league tied to a venue after it was made. Tables and hours not known |
+| The Wanderers Club (`the-wanderers-club`, Illovo; 11 snooker tables) | None yet (`STATUS.md` VW1) |
 
-Driven headless at 420 against the local copy (24 Nov): Ann asked for 250, Sipho opened the QR's link, tapped Cash and confirmed, Ann's card turned to paid by itself and her profile showed 250; with discounts at 250 (10%) and 500 (15%), 300 credits showed R270 on the card and the saved request agreed. **Not on a phone; the QR not scanned with a real camera.**
+**What a venue holds** (`tbl_venues`): name, description, address, area, city, `maps_url`, picture, `table_count` and a note, phone, WhatsApp, email, website, Instagram, Facebook, a note on the hours; `sells_credits` (by migration); slug, timezone, currency, active. Every link must start `https://`, which keeps a `javascript:` address off public pages. A phone number is digits and spaces, with a leading + or not. The limits: address 200 characters, area and city 100, About 500, a note 200. A venue not active shows only to its own staff.
 
-How the credits came in before this: an owner or admin adjusting by hand with a reason (`tdc_staff_adjust_credits`), or a printed cash code a player redeems (`tdc_generate_redeem_codes`, any staff; listing and voiding them, owners and admins). Both stay (UV, 24 Nov).
+**Hours** (`tbl_venue_hours`): a row each time the venue opens (day 1 is Monday). No row is closed. A closing time earlier than the opening one is the next morning. Two that start together, or one that opens and closes at the same time, are refused.
 
-**The flow:** a player asks for credits and gets a 4-character code (and a QR). They pay at the club; staff find the request, take the money and confirm it, with Cash or Card. **Only then** do the credits land, as one ledger row. Until then the request adds nothing to any balance.
+**Reading:** `tdc_venues()` and `tdc_venue(id)` are the only way in for somebody signed out.
 
-| Part | What it holds and why |
+**Editing:** `private.tdc_can_edit_venue` alone decides: the venue's owner or admin, or the site owner. Its name, slug, timezone, currency and active are not editable on the site; **new venues, and who works at one, come by migration**.
+
+### A venue's page, changed in place
+
+`/venues/?v=<id>` (`scripts/venue.js`, `parts/venue.js`, `venue.css`), open to anybody, because the poster links to it.
+
+- **The banner:** the picture whole (no circle, no shadow, rounded corners), the name, area and city, and whether it is open: "Open now · until 02:00", "Closed · opens at 12:00", "opens tomorrow at", "opens Friday at". Worked out in the venue's own timezone. Green open, grey closed; with no hours, nothing said.
+- **Follow** (private; `players.md`, "Follow"), then Maps, Call, WhatsApp (only a number with a leading +), Email, Website, Instagram, Facebook.
+- **Who runs it:** the owner for everybody; admins and staff only to somebody signed in. "Nobody is listed yet." with none.
+- **Under it:** About, the week's hours, the tables numbered, then its leagues and tournaments on the site's one event card: whatever belongs to it, is played at it or has a fixture there, and is visible to the public. Sanctioned first, then the newest.
+- **A tap on the banner's empty space** opens Details, every fact in words.
+
+**Whoever may edit it taps a part to change it** (`i_manage`), each card kept on Save:
+
+| Tap | Changes |
 |---|---|
-| `tbl_credit_prices` | A venue's price: cents per credit, the slider's min, max and step, and discount steps (`[{"at": 250, "pct": 10}]`, lowest first). **Settings, never code** (shop design); written only by `tdc_set_credit_prices` (owner or admin), which refuses a step that doesn't fit the range and discount steps that don't rise. The Dive Club starts at **R1 a credit, 10 to 1,000 in tens, no discounts** (UV, 24 Nov). |
-| `tbl_credit_top_ups` | The request. **Its price is frozen onto it** (cents per credit, gross, % off, what to pay), as a match's ruleset is, so a later price change never alters a request already waiting. A discount is **money off** (250 credits at 10% cost R225; UV, 24 Nov). Status `waiting`, `paid` or `cancelled`; **expired** is a waiting request past `expires_at` (24 hours; UV, 24 Nov), worked out when read, never stored. Changed only through the functions (guard trigger, `tdc.top_up_write`); never deleted. No direct reads: everything goes through the functions. |
-| The ledger | Entry kind `top_up`, with **`top_up_id`, its own unique link to the request** (Claude's, approved by UV 24 Nov, in place of the backlog's general `ref_table` / `ref_id`): the database itself refuses a second landing, and a `top_up` row must name its request. Stage 3's orders will get a link of their own the same way. |
+| The names | Address, area, city, the Maps link |
+| About | The lines about it, 500 characters |
+| The picture | The shared picture screen, uploaded whole (`venue-pictures`, `<venue id>/<random>.webp`) |
+| An icon | That number or link. Unset ones show faint, to them alone |
+| A day | That day's hours on the hour bar: Closed, one stretch or two |
+| A note | The line about the hours, or the tables |
+| + after the tables, or the last table | One more or one less, at once; 200 at most |
+| Payments | The venue's payment accounts, the site owner only (`payments.md`) |
 
-**The functions:**
+- `tdc_update_venue` takes the whole form, so a blank clears: each card sends every detail with its own changed. `tdc_set_venue_hours` takes the whole week.
+- **Hours before noon** (*Claude's*): a stretch belongs to the day it opens. The bar is a ring from noon to noon in half hours, so 10:00 to 02:00 is one stretch drawn at both ends.
 
-| Function | Who | Does |
+### Affiliate Clubs
+
+`/venues/` with no venue named, in the menu: every active venue, signed out too (`tdc_venues()`, one call). A banner each, outlined green open and grey closed: picture, name, area and city, address, open now, how many leagues and tournaments, tables and phone. The search filters by name, area and city as you type; "No club matches that."
+
+**A club's pop-up** (`TDCVenue.pop`, from the home page): its picture, the same lines, its icons, a button to its page, and **its calendar**: the days its public events are played there, by state (`tdc_venue_calendar`: upcoming, running, finished, or other: not open yet, on a break, cancelled). A day is the club's own by its timezone. A match's date and place are its own, else its stage's, else the event's. A league with no night dated yet gives its planned nights.
+
+**Your clubs** on the home page (`tdc_my_clubs`): first, in the site's green: filled if you own it or are playing a match there now, outlined if you have played there or are in an event held there. The rest are under them, outlined grey. A home club, who you follow and working there don't count.
+
+### The site owner runs every league, tournament and match
+
+**`private.tdc_is_site_owner()`** is The Dive Club venue's owner: admin@thediveclub.org. UV's personal account, staff there, gets nothing.
+
+- **May** run and change every event as its director, open a league's season, edit every scorecard, social ones too (though nobody scores in a tournament once it is Finished), correct a match whatever its referee entered, edit any venue and list any as played at, and **delete** any match that isn't sanctioned.
+- **No role is written**: each permission helper has one clause for it (`tdc_competition_rank`, `tdc_league_season_rank`, `tdc_can_manage_league`, `tdc_can_edit_match`, `tdc_score_rank`, `tdc_can_delete_match`). So it is not listed under who runs an event.
+- Its own "my leagues", "my tournaments" and profile menu hold every event on the site, as those list what you run. UV kept it.
+
+### The owner's events
+
+`/staff/events/` (`scripts/staff-events.js`, `tdc_owner_events()`), the site owner alone: every league and tournament, public or not. A row each: picture, name, venue, date, who made it with its directors in grey. Sanctioned first, then the newest; no date last. A league night's own tournament is not a row.
+
+A row opens its card: Open event (everything else is edited on its own page), **Sanctioned**, Visible to public, the status, kept on Save; Delete, its name typed. Cancelling is not offered, because it gives payments back: that is on the event's own Status card.
+
+**Sanctioned** (`tbl_competitions.sanctioned`, `sanctioned_at`, `sanctioned_by`) is set only here, by `tdc_set_competition_sanctioned`, for the event, every match it has and its night tournaments. A match or night made later takes it by a trigger. A new season, or a recurring event's next, starts not sanctioned.
+
+| | Sanctioned | Not |
 |---|---|---|
-| `tdc_credit_prices(venue)` | signed in | The price, for the card. Refuses a venue that doesn't sell credits |
-| `tdc_start_top_up(venue, credits)` | signed in (not a guest) | Checks the amount is on the slider, freezes the price, makes a unique code among the venue's waiting requests, and **cancels the player's older waiting one** at the club (one code at a time; UV, 24 Nov; one paid online is never cancelled). Returns the request |
-| `tdc_my_top_ups(venue)` | signed in | Your last 10, newest first, each with its `state` |
-| `tdc_cancel_my_top_up(id)` | signed in | Cancels your own waiting request at the club; refuses one paid online |
-| `tdc_staff_top_ups(venue)` | any staff | Waiting at the club and not expired, oldest first, with the person's name and picture (requests paid online are not staff's to take) |
-| `tdc_staff_find_top_up(venue, code)` | any staff | One request by its code, whatever its state, so the page can say why it can't be confirmed; case and spaces ignored |
-| `tdc_staff_confirm_top_up(venue, id, 'cash'\|'card')` | **any staff** (UV, 24 Nov) | Refuses your own request, a paid, cancelled or expired one, and one paid online. Lands it through **`private.tdc_land_top_up`**, the one lander (it marks it paid, who, when, how, and writes the ledger row; PayFast's notice lands through it too). Returns the new balance |
+| A sent scorecard | Only a director can send it back, or correct it | The player can take it back until it is answered |
+| Delete a match | Nobody; the site owner turns Sanctioned off first | Its directors |
+| Delete the event | Nobody | The site owner |
+| Ranking points | Will count (nothing counts them yet) | Will not |
+| Player statistics | Counted | Counted |
 
-- **The code is stored as it is**, unlike a printed redeem code (hashed, because whoever holds one gets the credits). A top-up code only identifies a request: it adds credits to the person who made it, and only once staff have taken the money. The risk is staff typing the wrong code, so the staff page shows the person's name and picture before Confirm.
-- **A wrong confirmation is put right with an owner's adjustment**, never undone: the history only grows.
-- **The merge** moves `tbl_credit_top_ups.player_id` (patched from `20261119124608`'s definition).
-- **A gateway later** (shop Stage 6) marks the same request paid, with its own method; nothing here is rebuilt.
+- **First, with a gold trophy**, wherever events are listed, finished or not. Every list orders by `sanctioned desc` itself, so a new one must too. The match page and the poster say Sanctioned.
+- A tap on the trophy opens that table (`parts/sanctioned.js`, `ROWS`), with two rows more: who approved it (The Dive Club; nobody) and its match records (always kept; lost if the match is deleted): **a change to what sanctioned does changes its rows too.**
+- **Deleting an event** (`tdc_delete_tournament`, `tdc_delete_league_season`) is refused while sanctioned, and once anybody has paid, or started to pay, on the site ("Cancel it instead"). Each match keeps its line in `tbl_deleted_matches`. A league goes with its last season, and its pictures and document with it.
 
-## The shop: products and the cart (24 Nov; the shop's Stage 2, `docs/design/shop.md`)
+## The staff page
 
-**Built** (migration `20261124125407_shop_products_and_cart`, test `092_shop_products_and_cart`; the pages 24 Nov). Checkout and orders are Stage 3: nothing here takes credits from anybody.
+`/staff/` (`scripts/staff-hub.js`, `parts/person.js`): **scan or search, both landing on the person's card**. With several venues, a picker says where you are working. Roles are in `tbl_venue_staff`: `owner`, `admin`, `staff`.
 
-| Part | What it holds and why |
-|---|---|
-| `tbl_shop_categories` | A venue's tabs, in `sort_order`; a name unique per venue (case and spaces ignored). Deleted only once empty. The Dive Club starts with **Café, Apparel, Pool accessories** (UV, 24 Nov) |
-| `tbl_shop_products` | Name, **price in whole credits** (UV, 24 Nov), `collect` (`bar`: made at the bar; `collect`: within 30 days, the Delivery policy), `active` (**off when it runs out: no stock counts until P5**, UV), picture, order. A trigger keeps a product in its own venue's category. **Never deleted**, so a Stage 3 order can always name what it sold |
-| `product-pictures` | A public bucket, as the league and team pictures: `<product id>/<random>.webp`, 512px, EXIF stripped. Its storage rules ask `private.tdc_can_manage_product_folder(folder)`, **security definer**: a rule that read `tbl_shop_products` directly made every upload to every bucket fail, since all the rules on `storage.objects` are checked and the user can't read that table |
-| `tbl_shop_cart_items` | **The cart on the account** (the same on every device; UV, 24 Nov): player, product, quantity 1 to 99. In `tdc_merge_players` (the account's line stands if both have one) |
+- **Search** by name; under the results, **Add "typed" as a walk-in**.
+- **Scan** a player's link or short link to open their card; any other link goes where it always goes.
 
-| Function | Who | Does |
+| On the card | Does | Who |
 |---|---|---|
-| `tdc_shop(venue)` | **anyone, signed out too** (UV, 24 Nov) | Categories in order, each with its products that are on; a category with none left out; the venue's `cents_per_credit` for the rand shown beside each price. **`null` = the venue with a shop** (the first by name), since a stranger can't read `tbl_venues`. In test `069`'s list of everything a stranger can reach |
-| `tdc_staff_shop(venue)` | owner, admin | Everything: products that are off, empty categories |
-| `tdc_save_shop_category`, `tdc_set_shop_category_order` (the whole list), `tdc_delete_shop_category` (only empty) | owner, admin (UV, 24 Nov, as pricing) | Categories |
-| `tdc_save_shop_product`, `tdc_set_shop_product_active`, `tdc_set_shop_product_picture` (returns the old path to delete) | owner, admin | Products |
-| `tdc_my_cart(venue)` | signed in | Every line; one switched off since stays, marked `active: false`, and is left out of `count` and `total_credits` |
-| `tdc_set_cart_qty(product, qty)` | signed in | 0 takes it out; a product that is off can be taken out but not added. Returns the cart |
+| Verify ID | The number typed from the document. Not your own | Any staff |
+| Add or remove credits | How many, and a reason of 3 characters or more. Never below zero, never your own | Owner, admin. Staff see the balance |
+| Redeem a code | A printed code, onto this player's balance | Any staff |
+| Link to an account | Above, "Walk-ins, guests and the merge" | Owner, admin |
+| Their orders | Their open orders here. Collected and cancelled ones aren't listed: no staff read of them exists | Any staff |
+| New walk-in | Walk-in or guest (and whose), names, a document, phone, email | Any staff |
 
-**The pages:**
-
-| Page | What |
+| Tile | Who |
 |---|---|
-| `/shop/` (`shop/index.html`, `scripts/shop.js`, `stylesheets/shop.css`, tokens `--shop-*`) | **Since 25 Nov the categories as cards, each opening the product sheet and a product's card (below)**; prices as **"30 credits · R30"** (the rand at today's price per credit; UV, 24 Nov). **No balance** (UV, 24 Nov). Signed out, Add to cart goes to sign in and back. The **cart bar** follows at the foot ("3 items · 140 credits · View cart") and opens **the cart** over the page in the Add credits card's look: lines with − and +, a product switched off shown struck through "No longer available" with Remove, the total in credits and rand, and (since Stage 3, below) the checkout. Then one line on what else credits pay for, the policies and the company block. Studio services and Art are off the shop for now (UV, 24 Nov) |
-| **Edited on the shop** (8 Dec; `shop.js` from "The owner", `shop.css`; `/staff/products/` forwards to `/shop/`) | For an owner or admin of the venue (`tbl_venue_staff`, then `tdc_staff_shop`, which also lists what is out of the shop): **every category** shows as a card, an empty one too, with how many of its products are not in the shop; a dashed card adds a category (`tdc_save_shop_category`); a category's handle drags it into order, or its arrow keys move it (`tdc_set_shop_category_order`). A category's list gains an **Owner** section: Name, Add a product, Delete this category (only empty, asked first; `tdc_delete_shop_category`). A product's card gains one: Details (name, price, category, collected or made at the bar; Save, `tdc_save_shop_product`), Picture (the shared picture screen, `tdc_set_shop_product_picture`), **In the shop** (a switch, at once; `tdc_set_shop_product_active`). A product out of the shop stays on the owner's list, marked "Not in the shop", with no quantity or Add to cart. After each write `tdc_shop` and `tdc_staff_shop` are read again. Nothing deletes a product |
+| Orders, Top-ups, Redeem Codes | Any staff |
+| Verifications (rows, Active only; revoke with a reason), Shop, Credit prices | Owner, admin |
+| Project Board (`project-board.md`), Points (`points.md`) | Owner |
+| Events, Titles, Coaches and officials (`players.md`) | The site owner |
 
-**Restyled 25 Nov (UV; DECISIONS 25 Nov, "The shop: categories as cards, a product's own card"): no tabs any more.** The page shows **a raised card per category** (two across on a phone, three from 40rem; an odd count makes the first one full width on a phone): the first product picture in it (or the category's first letter), the name, "6 items · from 30 credits", and a green count of what is in the cart. A card opens **the product sheet** over the page (a `.cc` dialog, as the cart): the category's products as rows (picture, name, price, a green count, ›), and a row opens **that product's card** in the same sheet with a back arrow: the picture large (4:3), the name, "30 credits · R30", how collected, **− n +** with the line's total, and **Add to cart** (**Update cart** once in it; down to 0, **Remove from cart**). It writes the chosen quantity with `tdc_set_cart_qty` and returns to the list; a category of one product opens straight to its card and closes after. **Grouping, e.g. chalk:** the owner makes a category "Chalk" on the shop and puts each chalk in it; no database change. The cart's lines now carry the product's picture and "60 credits · R60". **One product card for every category for now**; a card of its own per category (UV's idea) waits for review. Driven headless at 420 and 1280 against production's shop, signed out (25 Nov): five category cards, a sheet, a product card, the stepper. **The cart and Add to cart signed in not driven; not on a phone.**
+**Redeem codes** (`/staff/?codes`): credits each, how many (200 at a time), a note, days to expiry (left empty, never); shown once, to print. A code works once, at the venue that made it, for 1 to 100,000 credits. Stored hashed, because whoever holds one gets the credits, so **nobody can list them or read one again**: an owner or admin voids an unused one by typing it (`tdc_generate_redeem_codes`, `tdc_void_redeem_code`).
 
-**A product's 3D model (25 Nov, UV; DECISIONS 25 Nov, "Taom Chalk's card shows its 3D model").** A product with a model shows it on its card **in place of the large picture**; the list row and the category card keep the picture. Only **Taom Chalk** has one: `src/resources/models/TAOM_3D_Chalk_V10.glb`, listed in `MODELS` in `shop.js` **by product id** (no database field; an owner-uploaded model per product is `docs/BACKLOG.md`). How it is shaped:
+Addresses: `/staff/?p=<player id>`, `/staff/?walk-in`, `/staff/?codes`. The old pages for each tool forward here. After every write the person is read again.
 
-| Part | What and why |
+## The QR scanner
+
+`TDCScan.open()` (`scripts/qr-scan.js`, on every page), from the menu's **Scan a code**, signed in or not, and beside Find on Orders and Top-ups.
+
+**Why inside the app:** an iPhone's own camera opens a link in Safari, which has its own sign-in apart from the installed app.
+
+| Reads | Then |
 |---|---|
-| The file | A `.glb` with Draco geometry and WebP textures. UV's export was 6.6 MB, almost all textures (3072px); re-packed 25 Nov with the textures at **512px** (UV) and the geometry untouched: **716 KB**. Re-packed with `@gltf-transform/cli` and `sharp`, not kept in the repo; the original is UV's |
-| The viewer | Google's `<model-viewer>` (`@google/model-viewer`, pinned), **the ES-module build**, copied to `/scripts/vendor/model-viewer.js`, loaded only when a card with a model opens. **The Draco unpacker** comes from `three` (installed with it) at `/scripts/vendor/draco/`, set through `self.ModelViewerElement` *before* the script loads. The UMD build overwrote that global with its exports, so the unpacker was fetched from Google's servers; checked headless: no requests to Google now |
-| Moving it | Drag turns it, any direction; pinch zooms; **no panning** (UV): `camera-controls`, `disable-pan`, `touch-action: none`. Its own loading bar is left out: the dots wait on the box. A failure shows `TDC (Error)` and the picture instead |
-| **The site's light on it** (UV) | The viewer has no lamps, only a picture of a room round the model. `shop.js` draws the room (`LIGHT`: a grey room, one bright soft lamp) and **turns it** (`scene.environmentRotation`, reached by the viewer's `scene` symbol) so the lamp sits where `page-light.js` puts the site's light: opposite `--page-shadow-x/y`, and well in front of the screen (`front` 1.6: mostly on the face you see, still leaning with the light; UV). Turned again when the light moves (a `MutationObserver` on `<html>`'s style, which `page-light.js` writes only on a change) and when the model is turned. Room, lamp and exposure (1.5) brightened at UV's word that it looked dark: they are one picture, so a brighter room costs nothing. Measured headless: with the light top left, the logo's left half and the lid are the bright parts; bottom right, the right half and the lower band |
-| **Its size and its turning** (UV, 25 Nov) | **10% smaller** than the viewer's own fit: the camera stands at `CAMERA_FAR` (118%) of the fitted distance, found by measuring the lid's width on a screenshot (441 → 397 px), since the near face is close to the camera (111% gave only 5.5%). **It turns very slowly (12° a second) about a direction picked at random each time the card opens, until touched, then stays still** (`spin`). The model turns, not the camera (its group under the viewer's `Target`), so the light stays put on the screen. Not with less motion (`TDCPrefs.lessMotion`). Checked headless: turning, still after a touch, still with reduced motion |
-| **Its shadow** (UV: "floating and casting a shadow on to the page below") | A CSS `drop-shadow` on the viewer, offset by `--page-shadow-x/y` times `--shop-model-float` (2.5), so it falls away from the light, further and softer than a card's. Tokens `--shop-model-*` |
+| A link to this site | A short buzz, and it opens here: `?code=` a top-up, `?order=` an order, a short link its page |
+| Anything else | "That QR isn't a Dive Club link.", once per code; it keeps scanning |
+| No camera, or refused | Why, and what to do, in the sheet, which stays open |
 
-**The cards move (25 Nov, UV; DECISIONS 25 Nov, "Cards over the page move").** The product sheet, the cart and the Add credits card **rise from the foot as they open and sink as they close** (the bar at the top, a tap off the card, Escape, a phone's back gesture; a tap on the card's own empty space leaves it open, UV, 10 Dec, `TDC.cardOff`). **Every card closes by a bar across its top** (UV, 4 Dec; DECISIONS 4 Dec, "A card closes by a bar at its top"): `cardOpen` puts a `.cc-grab` button first in the card the first time it opens, and puts it back if the card redraws itself whole (the bracket's pop-up). A tap closes; so does pulling the card down by it past a quarter of the card's height (at most 120px), the card following the finger and sinking on from there; short of that it springs back. The bar presses the card's own ✕ (a `.cc-icon` labelled Close in its head, kept but hidden), so a card that does more on closing still does; a card with none closes through `cardClose`. Between screens the content **slides across** (going on from the right, back from the left) while the card **grows or shrinks** to the new screen. The cart also grows or shrinks when its lines or notes change, and the Add credits card does when a code is paid. **Back is on every screen of the product sheet**: on a product's card it goes to the list, and on the list (or a category's only product) it closes the sheet. The motion is shared code in `tdc.js` so every card moves alike:
+- The phone's own reader (`BarcodeDetector`) where there is one, else ZXing (`/scripts/vendor/zxing.js`), loaded on the first scan.
+- **The camera is never left on**: closing, a link opening or the app going to the background stops it.
+- An iPhone may ask for the camera again each time the installed app is reopened. That is Apple's.
 
-| Helper | Does |
-|---|---|
-| `TDC.cardOpen(dlg)` / `cardClose(dlg)` | Rise / sink over `--cc-rise`, the dim fading with it; a sink starts from wherever a pull on the bar left the card. Close answers once closed. Escape is caught (`cancel`) so it sinks too; Chrome lets a page do that only after a real tap, so a scripted Escape closes at once. Opening, the page scrolls under the card so the part last tapped (noted by a capture click listener, within 4s) stands just above the card's top, or just under the nav where there is no room; a part already in sight there stays put (`cardKeepInView`; ui-list 104) |
-| `TDC.cardTurn(dlg, old)` → `turn(now, dir, gone)` | Taken before the screen changes and called after. The old screen is held where it stood (absolute) and slides out as the new one slides in, clipped at the card's edge, while the card's height goes from old to new over `--cc-turn`. A second turn before the first ends finishes the first at once. The shop's sheet draws each screen as its own `.shop-sheet-page` and removes the old one in `gone`; the Add credits card turns between its three step sections, in step order, measured a microtask on so the code step is filled first |
-| `TDC.cardResize(dlg, change)` | Height before, `change()`, height after, eased. Content that changes while it moves (a part read in a moment later) sends it on from where it is to the new height (`cardGrow`, a `ResizeObserver` on the card's children), never pinned to the old one and snapping back when it ends (UV, 9 Dec). The cart's `drawCart` and `drawPay` go through it, and every `TDCCard.swap` |
+## Buying credits
 
-**Where a card sits** (8 Dec): under the nav bar's bottom edge however tall it is, its bar pinned at its top, its content's end kept the home bar's room above a phone's foot, and a finger pulling down anywhere on a card at its top closing it (`cardGrab` listens for touches on the card as well as on the bar, and marks every card `data-pull="off"` so the page's own pull-to-reload leaves it alone). The rule and the styles are in `docs/ui.md`, "Cards over the page".
+In `shop.md`, "Buying credits": the Add credits card, paying at the club, pricing, the ledger and its history.
 
-With less motion (`TDCPrefs.lessMotion`) none of it moves. The order card, the staff queue's sheet and the Titles page's two cards are opened the same way since 15 Dec. Driven headless at 420 against production's shop, signed out (25 Nov): rising 58px below its place 0.12 s in; on a product the list at −355px going out and the card at +65px coming in, the sheet 261 → 587px; Back the reverse; Back on the list sinking, then closed; no errors. **The cart and the Add credits card's steps (signed in) not driven; not on a phone.**
+## The shop: products and the cart
 
-**The pictures (25 Nov).** A category card shows **the first of its products that has a picture** (the category's letter when none has), so Pool accessories shows Taom Chalk's photo though Master Chalk comes first. Every shop picture lies under its frame's shadow, as every picture on the site does: `.shop-pic` is in design.css's "Pictures set into the page" lists (`docs/ui-list.md` items 12 and 15). Checked headless with Taom's photo stubbed in (no product has a picture in production yet).
+In `shop.md`, under the same heading, with **A product's 3D model** and **The cards move** (the helpers every pop-up card opens, closes and turns with).
 
-Driven headless at 420 against production's shop, signed out (25 Nov): the model loads in about 1 s locally, turns on a drag, Master Chalk still shows its picture, no requests to Google. **Not on a phone; not on iOS Safari.**
+## The shop: checkout and orders
 
-Driven headless at 420 against the local copy (24 Nov): Sipho added three products and a picture; signed out the shop showed them and + went to sign in; Ann's cart read "3 items · 140 credits"; Sipho switched the socks off and Ann's cart showed them struck through with 60 credits. **Not on a phone.**
+In `shop.md`, under the same heading.
 
-## The shop: checkout and orders (24 Nov; the shop's Stage 3, `docs/design/shop.md`)
+## The shop: the staff queue and hand-over
 
-**Built** (migration `20261124152509_shop_orders`, test `095_shop_orders`; the pages 24 Nov). Staff moving an order on (Preparing, Ready, Collected), the hand-over and out-of-stock refunds are Stage 4 (the next section).
+In `shop.md`, under the same heading.
 
-**The flow:** the cart is the checkout. The player picks **Credits** (taken the moment the order is placed) or **At the club** (placed unpaid; staff take cash or card at hand-over, Stage 4), and taps Place order. The whole cart becomes **one order** (UV: Ready only when all of it is), numbered for the day. While it is still **Placed** the player may cancel it (UV: until staff start it), and credits paid come straight back.
+## The shop: receipt emails
 
-| Part | What it holds and why |
-|---|---|
-| `tbl_shop_orders` | Venue, player, pay with (`credits` / `club`), total credits, **the price per credit frozen onto it** (so the rand to pay at the club never moves), status (`placed`, `preparing`, `ready`, `collected`, `cancelled`), `collect_by` (placed + 30 days when it holds merch, the Delivery policy; null for café only), paid, cancelled (when, by whom). **The number:** `order_day` (club time, from `tbl_venues.timezone`; it starts again at midnight) and `order_number`, unique per venue per day; shown behind the weekday's letter, **A = Monday … G = Sunday** (`B27` is a Tuesday's 27th), so an old merch order and today's don't share a label. Changed only through the functions (guard trigger, `tdc.order_write`); never deleted; no direct reads |
-| `tbl_shop_order_lines` | Each product's **name, price and how it is collected frozen onto the line**, as the ruleset is onto a match; never changed |
-| `tbl_shop_order_counters` | The last number per venue per day; an upsert hands out the next, so two orders at once can't share one |
-| The ledger | Entry kinds **`order`** (minus, at placing) and **`order_refund`** (plus), with `order_id`; one of each per order at most (unique index), an `order` row must name its order and be negative, a refund positive. Placing takes the same per-player lock as an adjustment, so two orders can't both pass the balance check |
+In `shop.md`, under the same heading.
 
-| Function | Who | Does |
-|---|---|---|
-| `tdc_place_order(venue, pay_with, expected_total, key)` | signed in (not a guest) | Orders the cart's lines that are on (a line switched off stays in the cart); refuses an empty cart, a total that differs from what the page showed ("Your cart or a price has changed…"), credits that don't cover it ("You have 10 credits; this order needs 30."). Numbers it, writes the lines, empties those cart lines, charges the credits. **The same key returns the order already placed**, so a double tap or a retry after a lost answer never places or charges twice |
-| `tdc_my_orders(venue)` | signed in | Every open order and the last 10, newest first |
-| `tdc_my_order(id)` | signed in | One of your own (the order card asks it while open) |
-| `tdc_cancel_my_order(id)` | signed in | Only your own, only while `placed`; refunds the credits if paid with them |
+## Getting the app
 
-The order as the pages get it carries `label` (B27), `pay_cents`, `can_cancel` and its lines.
-
-**The pages:**
-
-| Where | What |
-|---|---|
-| **The checkout**, in the cart over `/shop/` (`shop.js`, `shop.css`; artboard 3) | Under the lines: **Pay with**, the Add credits card's rows (`.cc-way`) as buttons, the chosen one filled green: Credits with **your balance** (shown here only; UV, 24 Nov) and At the club. Under them "Leaves 10 credits.", or in yellow "You need 20 more credits." with **Add credits** (the Add credits card over the checkout), or "Pay R30 at the bar when you collect." Credits is chosen when the balance covers the total, else At the club. **Collect:** the venue, "Café: made when you arrive." and/or "Merch: collect within 30 days." **No ID line** (UV, 24 Nov: no ID verification for any purchase yet). Then Total and **Place order**, disabled while short. The two rows carry `data-no-dots` (a choice, no wait), or the site's pressed-button dots faded the chosen row |
-| **The order card** (`scripts/shop-order.js`, `stylesheets/shop-order.css`, tokens `--so-*`; artboard 4) | Opens over the page after Place order, and from the profile. The number large in green, "Show this when you collect", **the QR** (a link to `/staff/orders/?order=<id>`, the Stage 4 page, as the top-up QR is; it opens nothing until then), Placed · Preparing · Ready · Collected as four bars lit up to where it is, the lines, "Paid · credits · 110 credits" (green) or "Pay at the club · R30 · 30 credits" (yellow), where and when to collect, **Cancel order** while placed (asked first), Done. Cancelled: the number grey, "Cancelled · 110 credits back", no QR. Asks `tdc_my_order` every 4 s while open, shown and on its way. **"We'll email you when it's ready."** under where to collect, while Placed or Preparing and the player's Ready to collect email is on (Stage 5; `tdc_email_prefs` asked each time it opens). `TDCOrder.open(order)`; fires `tdc:orders-changed`, and `tdc:credits-changed` after a credits refund. Borrows the QR maker through `TDCCredits.loadQr` |
-| **The Account card's Credits and orders** (`account-card.js`; Profile › Orders until 8 Dec) | Under the balances: "B2 · Placed · 30 credits · Tue, 24 Nov", a tap opening the order card (`shop-order.js`, fetched then if the page has not got it); "No orders yet." Read with the balances, and again on either event (folded into one read) |
-| **Refunds** | A "Shop orders" clause: cancel on the site until staff start preparing it; credits back at once |
-
-- **The merge** moves `tbl_shop_orders.player_id` (patched from `20261124125407`'s definition; its ledger rows move with the rest of the ledger).
-- **Since built (Stage 4, below):** everything staff do, and the nightly job that cancels uncollected orders. *Until later on 24 Nov* staff were to check ID when merch was handed over; UV then dropped the ID check.
-
-Driven headless at 420 against the local copy (24 Nov): Ann (120 credits) ordered a flat white and socks with credits: B1, 110 credits, 10 left, the QR, collect by Thu 24 Dec; a coffee with 10 credits showed "You need 20 more credits", Add credits and Place order disabled; At the club gave B2, R30; Profile › Orders listed both; Show on B1, Cancel order, asked first, "Cancelled · 110 credits back" and the profile's balance 120. No console errors. **Not on a phone; the QR not scanned.**
-
-## The shop: the staff queue and hand-over (24 Nov; the shop's Stage 4, `docs/design/shop.md`)
-
-**Built** (migrations `20261124155021_shop_staff_orders` and `20261124160613_shop_uncollected_orders`, tests `096_shop_staff_orders` and `097_shop_uncollected_orders`; the page 24 Nov). Receipt emails are Stage 5 (the next section).
-
-**The flow:** an order lands in **New**. Staff tap **Start** (Preparing), then **Ready** (the player is told), then **Hand over**: for an order paid at the club they pick **Cash** or **Card**, then **Mark collected**; one paid with credits is simply marked collected. **One step back** is allowed until it is collected (UV). Staff may **cancel** any open order, out of stock for example, with credits back at once and the player told (UV). **No ID check** at hand-over (UV, 24 Nov: the order's code and account are enough), which reversed the same day's "staff look at an ID document". **Nobody hands over or cancels their own order** (UV, as top-ups). Every night the orders not collected are cancelled (below).
-
-| Part | What it holds and why |
-|---|---|
-| `tbl_shop_orders`, new columns | `paid_method` (`cash` / `card`, only on an order paid at the club, set at hand-over), `paid_by`, `collected_at`, `collected_by`. Checks: collected exactly when `collected_at` is set, and never unpaid |
-| Notifications, category **`shop`** | A new Shop switch on the profile (UV). `order_ready` ("B27 is ready to collect") and `order_cancelled` ("B27 was cancelled by the club", with "N credits are back in your account." or "Nothing was charged."), linked to the profile. Written by `private.tdc_notify_order`, the staff member as actor, so staff are never told about their own order. `tdc_set_notification_pref` and `tdc_notification_prefs` were patched from `20261022100000` (one word in each list) |
-| The nightly job | **pg_cron, turned on here** (the project's first schedule). `private.tdc_cancel_uncollected_orders()` at **02:00 UTC, 04:00 at the club**: any open order with merch past `collect_by` (30 days), or café only from an earlier day at the club (the venue's timezone). Credits paid come back as an `order_refund` row with the reason "Not collected in time"; an order paid at the club had nothing taken. **Since Stage 5 the player is told** (UV, 24 Nov): "B27 wasn't collected in time", in the tray and by push, and by email under the Order cancelled switch |
-
-| Function | Who | Does |
-|---|---|---|
-| `tdc_staff_orders(venue)` | any staff | `{orders, top_ups_waiting}`: every open order, oldest first, each with the person (name, full name, picture), `paid_method`, `collected_at` and `is_mine`; and how many top-ups are waiting |
-| `tdc_staff_find_order(venue, label)` | any staff | By the number (B27, case and spaces ignored): every open order with it, newest first (a weekday's number repeats while merch waits 30 days); with none open, the newest of any state, so the page can say why. Not an order number: nothing |
-| `tdc_staff_order(venue, id)` | any staff | One order, any state (the QR) |
-| `tdc_staff_move_order(venue, id, from, to)` | any staff | placed → preparing → ready, or one back. `from` is what the page showed: a second screen is told "Someone has moved that order already." Ready tells the player |
-| `tdc_staff_collect_order(venue, id, method)` | any staff, not their own | Only from Ready; at the club needs `cash` or `card` and marks it paid |
-| `tdc_staff_cancel_order(venue, id)` | any staff, not their own | Any open order; credits back once (the ledger's unique index); the player told |
-
-**The page:**
-
-| Where | What |
-|---|---|
-| `/staff/orders/` (`scripts/staff-orders.js`, `stylesheets/staff-orders.css`; artboards 5 and 6; an **Orders** tile first on the staff hub, any staff) | The code box ("B27 or 7K4Q": an order number opens its card; any other four characters go to `/staff/top-ups/?code=`), a yellow "2 top-ups waiting" link, a **Sound for new orders** switch (remembered per device). **New · Preparing · Ready to collect**: three sunken columns from 48rem, the site's tab pill below it ("New · 2"). Each card: the number in green, how long ago (merch: "merch · day 3 of 30"), the person's picture and names, the lines, a tag ("Paid · credits" green, "Pay at club · R40" yellow), one button (Start, Ready in yellow, Hand over). Ready cards have a yellow line inside the edge. **Asks every 5 s while shown** (UV), and again on coming back to the tab; a new order **chimes** (two notes made in the browser, no sound file; only after a first tap on the page, the browser's rule) and **flashes green** four times |
-| **The order's card** (a `.cc` dialog over the page) | Opened by tapping a card, Hand over, a typed number or the QR (`?order=<id>`, cleared on close). The picture and names, "Ready · placed 4 min ago", the lines with "Paid · credits", "To pay R40 · 40 credits" (yellow) or "Paid at the club · Card"; Cash and Card (at the club, Ready); the next step (Start, Ready, "Mark collected · R40", disabled until Cash or Card); "Back to Preparing"; **Cancel order** (asked first). Your own order: "another staff member hands it over", no Mark collected or Cancel. Refusals show inside the card |
-| **Notifications** (the Account card, `account-card.js`) | Shop: "Your order is ready to collect, or the club cancelled it." |
-| **Delivery and Refunds** | "Who may collect": show the code or QR at the bar (no ID). Both gain "Café · Not collected": cancelled overnight, credits returned |
-
-- **No new player-referencing table**, so the merge is unchanged (the new columns reference `auth.users`).
-- **The player's order card is unchanged**; it already shows Preparing, Ready, Collected and Cancelled as they happen. An at-club order once paid still reads "Pay at the club" there (STATUS).
-
-Driven headless at 420 and 1280 against the local copy (24 Nov): Sipho started Ann's B1 (coffee and socks, credits) from its card; Ann ordered B3 while the page was open and it flashed in New within 5 s; Sipho opened B1, Ready (Ann's "B1 is ready to collect" written under Shop), Mark collected; Bob's B2 at the club: Mark collected · R40 stayed disabled until Card, then "✓ B2 handed over to Bob. R40 by card."; typing b2 showed "Handed over. Nothing to do."; B3 cancelled: 30 credits back, Ann told; the QR link opened B1's card; 7K4Q went to Top-ups. No page errors. **Not on a phone; the chime not heard; the job not seen running on a real night** (tested by calling it).
-
-## The Account card (8 Dec; `docs/design/new-ui.md` §6; no migration)
-
-The old Account page (`/accounts/profile/`) is split. Its public half, the picture and the names, is changed on the player's own profile (`docs/systems/players.md`). Its private half is **the Account card** (`scripts/account-card.js`, `TDCAccount.open(screen)`), a pop-up card over whatever page the player is on, loaded on every page by `layout.html`.
-
-- **Opened by** the profile menu's banner (`nav.js`), by ⋯ and the verified mark on your own profile, and by the old address, which forwards to `/players/?me&account=<screen>` (`#notifications` and `#emails` to Notifications; a confirmation link's query carried along). Signed out, the sign-in card opens instead.
-- **Screens**, a row each on the card's first screen: **Personal details** (12 Dec, UV: display name, first name, surname and nationality, on Save; the profile's Names card before; a tap on your names on your profile opens it; `tdc:details-changed` tells the page and the menu), Sign-in and email, Password (the emailed code when Supabase asks), Where you're signed in (the device manager, below), Notifications (this device, a test, a switch a category, the shop's emails), ID (the document masked and who verified it; with none, one is added: the document as choice buttons, a passport's country by search), Credits and orders, Redeem a code. **Every screen is the old page's section with its reads and writes unchanged**; definitions keep on Save, switches, sign-outs and a redeemed code at once.
-- **What it draws with** (the shared card, `parts/common.js`, `parts.css`, the order card) is fetched the first time the card opens on a page that does not load it, so no other page pays for it.
-- **"Is this you?" and an earlier record** are no longer sections: they are asked on the message pill of the player's own profile (`player.js`; `tdc_my_connect_requests`, `tdc_answer_connect`, `tdc_find_my_walk_in`, `tdc_claim_my_walk_in`), one at a time.
-- **Checked:** `tools/page-check/pages/profile.mjs`.
-
-## The staff page (8 Dec; `docs/design/new-ui.md` §6; no migration)
-
-`/staff/` (`scripts/staff-hub.js`, `stylesheets/staff.css`, `TDCPerson` for the card) is **Scan or search, both landing on the person's card**. The tools that were pages of their own are screens of that card, calling the same functions with the same permissions: nothing about who may do what changed.
-
-| Part | What |
-|---|---|
-| Search | The add box (`TDCParts.addBox`, `TDCStaff.searchPlayers`): players by name; under the results its own offer, **Add “typed” as a walk-in** |
-| Scan | `TDCScan.open({ onPath })`: a player's profile link, or a short code (`tdc_resolve_short_code`) that leads to one, opens their card; any other link goes where it always went |
-| The person's card | The picture and names (member, walk-in or guest; account or none), then the **Staff** section (`TDCPerson.sections`), a row a tool, each sliding to its screen and back to the person with what happened said on the card. The person is read again after every write (`tbl_players`, `tdc_player_profile` for verified, `tdc_staff_credit_balance`, `tdc_staff_orders`). `/staff/?p=<player id>` opens it |
-| Verify ID | The document as choice buttons, the number typed from the document, a passport's country by search: `tdc_verify_identifier` |
-| Add or remove credits | Add or Remove, the number, a reason: `tdc_staff_adjust_credits`, one idempotency key a screen. **An owner or admin only**; a plain staff member sees the balance and the row opens nothing. A guest has no credits or redeem row |
-| Redeem a code | `tdc_redeem_code`, onto this player's balance here |
-| Link | From a walk-in, the account it joins; from an account, the walk-in record that joins it: `tdc_staff_link_account`. The walk-in's row is the one kept (it takes the login), so the card turns to the id the function answers with. An owner's or admin's row: plain staff are not shown it, and the database refuses them and a record from another venue (8 Dec, audit B4) |
-| Their orders | Their open orders at this venue (from `tdc_staff_orders`), each opening its card on `/staff/orders/?order=`. Collected and cancelled ones are not listed: no staff read of them exists |
-| New walk-in | The search's offer, or `/staff/?walk-in`: Walk-in or Guest (and whose), the names, a document or None, phone, email: `tdc_create_walk_in`, then their card |
-| Redeem codes | The Redeem Codes tile, or `/staff/?codes`: credits each, how many, a note, days to expiry (`tdc_generate_redeem_codes`); the codes listed once, printed through the page's print-only block (`#staff-print`, `html.staff-printing`); an owner or admin voids one on a second screen (`tdc_void_redeem_code`) |
-| Tiles | Orders, Top-ups, Redeem Codes for any staff; Verifications, Shop and Credit prices (the Add credits card) for owners and admins; Board, Points, Titles as before |
-
-**The old pages forward:** `/staff/verify/` (`?player=<id>` to that card), `/staff/walk-in/`, `/staff/link/`, `/staff/credits/`, `/staff/codes/` here; `/staff/products/` to the shop. **Orders, Top-ups and Verifications stay pages** (queues): Top-ups' rows open the request's card ("Buying credits", above); Verifications (`staff-verifications.js`, owners and admins) is rows with an **Active only** switch, a row opening its card, where an active one takes a reason and Revoke (`tdc_revoke_verification`).
-
-**Checked** (`tools/page-check/pages/staff.mjs`, `shop.mjs`; `docs/systems/tests.md`, "The money checks"): as the venue's owner, a plain staff member, a player and signed out, with every money write read back from `tbl_credit_ledger`.
-
-## The QR scanner (28 Nov; DECISIONS 28 Nov, "A Scan button inside the app")
-
-**Built** (no migration; `scripts/qr-scan.js`, `stylesheets/qr-scan.css`, both on every page through `layout.html`). `TDCScan.open()` opens a scanner over any page.
-
-| Where | What |
-|---|---|
-| **The menu's Scan a code** (`nav.html` `#nav-scan`, `nav.js`, `nav.css` `.nav-scan`, the ring icon `scan` in `ring-status.js`) | Everyone, signed in or not, on every page. Under the page links, above Get the app or Reload; it carries the line those two had (one line over the icon rows, not two). A tap closes the menu and opens the scanner |
-| **The staff pages' Scan** (`/staff/top-ups/`, `/staff/orders/`) | Beside Find. Kept because staff are already working on those pages; the menu has it too |
-| **The scanner** (`.cc .qs`: the Add credits card's sheet and its rise and sink, `TDC.cardOpen` / `cardClose`) | "Scan a code", Close, the camera's picture in a sunken square with four green corner marks (the middle square is what is read), "Point the camera at a Dive Club QR." Dots on the picture while the camera and the reader start |
-
-**What it does with what it reads:**
-
-| Read | Then |
-|---|---|
-| A link on `thediveclub.org` (or `www.`, or the page's own host, so it works on localhost) | A short buzz, the camera stops and the link's path opens **in the app** (`location.assign`). The page it opens does what it does from the phone's camera: `?code=` opens a top-up, `?order=` an order, a short link a player page |
-| Anything else | `TDC (Error): That QR isn't a Dive Club link.` in the sheet, said once per different code (and once in the console, `[Scan]`); scanning goes on |
-| The camera refused, missing, in use or not available (not HTTPS) | `TDC (Error): The camera wasn't allowed. Allow it in the browser's settings and try again.` (or the matching sentence) **in the sheet**, which stays open until Close. In the sheet, not on the page, because the menu opens it on pages with no status line |
-| The reader fails to load | `TDC (Error): the QR reader could not be loaded. Check the connection and try again.` in the sheet |
-
-**Reading:** the phone's built-in reader (`BarcodeDetector`, Chrome on Android) when it has a QR one; otherwise **ZXing** (`@zxing/library`, pinned in `package.json`, copied at build to `/scripts/vendor/zxing.js` by `.eleventy.js`, 336 KB, about 90 KB over the wire), loaded the first time Scan is tapped and never before: iPhones, and desktops. A frame's middle square, at most 720 px, is read every 150 ms with `TRY_HARDER`. The back camera (`facingMode: environment`, ideally 1280 × 720).
-
-**The camera is never left on:** Close, Esc or Back, the dialog closing for any reason, a link being opened, or the app going to the background (the sheet closes) all stop every track. If the camera starts but the reader fails, the camera is stopped too.
-
-**Why it exists:** on an iPhone the camera app opens a scanned link in **Safari**, which keeps its own sign-in apart from the installed app; scanning from inside keeps you where you are signed in. On Android Chrome usually opens the link in the installed app anyway. The phone's own camera and typing the code still work.
-
-**iPhone note:** in the installed app iOS may ask for the camera again after the app is reopened. That is Apple's, not ours.
-
-Driven headless at 420 (28 Nov) with a stand-in camera filming the site's own QR (`TDCCredits.qrSvg`, the dark theme's look, icon included) and the built-in reader removed, so ZXing read it as on an iPhone: from the menu, a top-up link opened `/staff/top-ups/?code=TXZ5`; a `https://thediveclub.org/staff/orders/?order=…` link opened that path here; a foreign link showed the error once with the sheet open; Close stopped the camera; a refused camera showed its error in the sheet; both staff rows fit at 420. The database was blocked in the test (signed out, so the staff pages' own Scan wiring was not reached). **Not tried on a real phone.**
-
-## The sign-in card (28 Nov; no migration)
-
-**What (UV, 28 Nov; DECISIONS 28 Nov, "The sign-in card"):** "the log-in page to be a card that slides up with a form rather than the wide format we have on desktop right now. Logging in can reload the page." **Site-wide.** `TDCSignIn.open({ next, mode, onClose })` (`scripts/sign-in.js`, `stylesheets/sign-in.css`, on every page from `layout.html`) is the Add credits card's sheet (`.cc`, `TDC.cardOpen`): rising from the foot on a phone, centred and no wider than `--cc-width` (30rem) above that. Inside (UV): Google, email and password, **Log In**, the TV QR and code under it (below), **on the Log In screen: Log In, then the Sign up and Forgot password links, then Google, then the QR; on Sign Up Google stays above the boxes** (UV, 28 Nov: the button a phone user should press nearest the thumb; `setMode` moves the block), and Sign up and Forgot password switching inside the card (`setMode`, the card's height following, each screen starting at its title). Closed by ✕, a tap off the card, or Escape. **The ✕ is the cross alone** (UV, 28 Nov): no raised circle on this card (`sign-in.css`); the Add credits card keeps its own.
-
-**What opens it (UV):**
-
-| From | How |
-|---|---|
-| Any link to `/accounts/` on any page (the leagues' and poster's Sign in, the match page's, the home page's "Sign in to start a new match", the installed app's welcome) | One click listener in `sign-in.js`: the card over this page. A `?next=` naming another page is kept (signed in, it goes there); naming this page, it reloads. Ctrl, ⌘ or the middle button still open the page in a new tab |
-| The bar's profile icon, signed out; the shop's + signed out | `TDCSignIn.open()` (`nav.js`, `shop.js`) |
-| A page or a tap that needs a sign-in | `TDC.requireSession` (41 pages) opens the card over the page instead of sending the visitor to `/accounts/`. Closed without signing in: a message pill at the top of `main` (8 Dec, `TDCParts.message`), "You're not signed in" with **Log In** (`#tdc-signed-out`). **Nothing on the page is hidden**, because the league Season and Standings tabs and the draw call it only on a tap, for a visitor reading a public page |
-| `/accounts/` itself (the sign-up email's link, old bookmarks) | `scripts/accounts.js` opens the card with `next` from `?next=`; signed in already, it goes straight there. Closing it leaves the page's Log In button |
-
-**Signed in:** the page reloads (UV), or goes to `next`. Google and the sign-up email return to the page the card was opened on (`returnTo`: `next`, else this page), **so Supabase's Redirect URLs must allow every page** (`https://thediveclub.org/**`, `http://localhost:8080/**`; Authentication › URL Configuration, UV's dashboard). The password reset email still lands on `/accounts/reset/`, which sets the new password; its own request form stays for an expired link.
-
-**Behaviour moved, not changed:** the checks, messages, password rules, sign-up names and Google button are `auth.js`'s, which is removed; Forgot password's request is `reset.js`'s first step. The QR (`TDCDeviceLogin`) is opened only in Log In mode while the card is open, and closed with it (UV: codes only while the card is open).
-
-**Checked (28 Nov):** WebKit as an iPhone and at 1280 wide, both themes: the card, Sign up, Forgot password, a real code from the live function. Then the flows: `/accounts/?next=/shop/` opens it; `/matches/` signed out shows it over the page and stays there; ✕ leaves one note whose button opens it again; Escape closes it; the profile icon and a link to `/accounts/` open it without leaving the shop; no errors. **Not checked:** signing in through it (no test account on production), Google and the emails through it, a real iPhone.
-
-## Signing in a TV with a phone (28 Nov; migration `20261128123827_device_login`, test `118_device_login`, edge function `device-login`)
-
-**What (UV, 28 Nov; DECISIONS 28 Nov, "Signing in a TV with a phone"):** like Netflix or Prime. The login page shows a QR and a code under Log In; a phone scans it (or types the code at **thediveclub.org/tv**), signs in if it needs to, and is asked **"Allow this device?"**. On Allow the TV signs in as that account with a session of its own: **everything the account can do** (UV). It works for any browser, not only a TV: a laptop at a friend's, a tablet. Signing out on the TV leaves the phone signed in.
-
-**How:**
-
-| Step | TV (login page, signed out) | Phone (`/tv/`, signed in) |
-|---|---|---|
-| 1 | Makes a random secret (32 bytes, base64url) and sends it to the edge function `device-login` (`action: 'start'`). `tdc_device_login_start` stores its SHA-256 and returns an 8-letter code (no 0, O, 1 or I) | — |
-| 2 | Draws the QR (`/tv/?code=<code>`, `TDCCredits.qrSvg`) and the code (`K7QM-4XPD`) | Scans it; signed out, `requireSession` sends them to sign in and back |
-| 3 | Asks every 3 s (`action: 'collect'`) | `tdc_device_login_view` names the device ("Samsung Internet on Samsung TV", worked out by the function from the TV's own browser, so a page cannot name itself); **Allow** or **Cancel** (`tdc_device_login_answer`) |
-| 4 | Allowed: `tdc_device_login_collect` marks the request used and gives the function the account's email; the function makes a one-time token with `auth.admin.generateLink({ type: 'magiclink' })` (nothing is emailed) and returns its `hashed_token`; the page signs in with `supabase.auth.verifyOtp({ token_hash, type: 'magiclink' })` and goes on as after any sign-in | "Done. … is signing in now." |
-
-**Why it is safe:** the code on the screen can only be *answered*, by a signed-in phone; only the secret, which never leaves the TV's page, collects the sign-in, and the database keeps only its hash. So a photo of the screen steals nothing. The risk is the other way round: somebody shows *their* code (a screenshot, a printed "scan for free credits" poster) and whoever taps Allow signs that person in as themselves. Against that: **a new code every 30 s** (UV, 28 Nov: "a real security risk"), **each allowed for 60 s** (Claude's: a code scanned in its last second still has 30 s), an approval collected within 2 minutes or never, a token used once, and the Allow screen naming the device and saying "Only allow a screen you are in front of."
-
-**When codes are made (UV, 28 Nov):** only while the QR shows: "only generate when the log-in card is opened and stop when the card is closed". `TDCDeviceLogin.mount(box, { onSignedIn })` returns `{ open, close }`; nothing is asked for before `open()`. The sign-in card (above) opens it in Log In mode and closes it with the card or for Sign up and Forgot password. Also stopped while the tab is hidden, and after 30 minutes with nobody scanning (a "Show a new code" button then; Claude's, so a forgotten page does not ask all night: each ask is an edge-function call). The previous code is still asked about until it runs out.
-
-**The edge function** has `verify_jwt = false` (`supabase/config.toml`): its caller is signed out and the site's publishable key is not a JWT. It trusts only the secret, accepts calls only from the site's origins (CORS, not a security check), and uses the service role, which alone may run `tdc_device_login_start` and `_collect`. No secrets to set. Deploy: `npx supabase functions deploy device-login --use-api` (it reads `verify_jwt` from `config.toml`; add `--no-verify-jwt` if a deploy ever refuses signed-out calls).
-
-**The table** `tbl_device_logins`: code, secret hash, device, created, expires (created + 60 s), approved by (the auth user) and when, refused when, used when. RLS on, no grants. Rows over a day old are deleted whenever a code is made. It names the auth user, not a player, so it is not in `private.tdc_merge_players` (an account is never merged away).
-
-**Checked (28 Nov):** test `118` (23 checks: only the service role starts and collects; a signed-in or signed-out caller cannot, nor read the table; the secret is never kept; a loosely typed code; once only; cancel; a code past its 60 s). End to end on the local copy, the function served locally: a start, the view naming the TV, Allow, the collect with its token, `verify` signing in as the same account with a refresh token, the same token refused a second time, Cancel reaching the TV. **Not checked:** the login page and `/tv/` in a browser (the site reads production, where the function and migration are not yet), a real TV.
-
-**Signing out on the TV leaves the phone signed in** only since the device manager (below): until then the profile's Log out was supabase-js's default `signOut()`, which signs out **every** device.
-
-**The device manager** (below) names a TV's session: after `verifyOtp` the page calls `tdc_device_login_link` with its secret.
-
-## The device manager (28 Nov; migration `20261128132115_device_manager`, test `120_device_manager`)
-
-**What (UV, 28 Nov; DECISIONS 28 Nov, "The device manager"):** "Where you're signed in", a screen of the Account card since 8 Dec (the profile page's Account section until then), with Log out at its foot: every sign-in of the account (phones, computers, TVs signed in by QR), each with **Sign out**, and **Sign out everywhere else**. **Log Out signs out this device only** (`signOut({ scope: 'local' })`, which also ends its session on the server).
-
-**Each row (UV's answers, 28 Nov):**
-
-| Line | Example | From |
-|---|---|---|
-| The device | Safari on iPhone | `auth.sessions.user_agent`, named in the page by `deviceOf` (a copy of the edge function's; change both). A TV signed in by QR shows the name the phone was shown |
-| This device, or Sign out | | The JWT's `session_id`. This device has no Sign out: Log Out does that |
-| Signed in by QR from … | Signed in by QR from Safari on iPhone | `tbl_device_sessions`, TVs only |
-| When, and the IP | Signed in 25 Nov 2026 · last used 5 hours ago · 196.21.4.7 | `created_at`; last used is the latest of `created_at`, `updated_at`, `refreshed_at`; `ip`. **Only the IP**, not a place: a place needs an outside lookup service |
-
-**"Last used" is only good to the hour:** Supabase stamps a session when the device gets a new access token, about hourly while it is in use, so anything under an hour reads "in the last hour"; this device reads "in use now".
-
-**What signing out does, plainly:** the session is deleted from `auth.sessions` (as Supabase's own logout does; its refresh tokens go with it), so that device can never get a new access token. **The access token it already holds still works for up to an hour** (the JWT expiry): the database does not check sessions. So **every page load, signed in, asks Supabase's `/user` once** (`nav.js`, "Signed out from another device"; `supabaseClient.auth.getUser()`), which does check: a session that has gone is cleared from the browser and the page reloads signed out. A device left on one page (a TV on the follow page) keeps reading until its token runs out, at most an hour, and is then signed out when it tries to renew. The sign-out messages say so: "It may keep working until it next loads a page, and within the hour at most." A failed check (offline) only goes to the console as `[Nav]`.
-
-**Unused for 30 days (UV):** a pg_cron job, `tdc-clear-unused-sessions`, at 02:30 UTC each night (`private.tdc_clear_unused_sessions`), deletes every session not used for 30 days, and any TV label whose session has gone. The list leaves such sessions out meanwhile, and any past Supabase's own `not_after`.
-
-**The database:**
-
-| | |
-|---|---|
-| `tdc_my_sessions()` | The caller's sessions as jsonb, this device first, then the most recently used |
-| `tdc_sign_out_session(id)` | One of the caller's other sessions. Refuses this device ("Use Log out") and anyone else's ("not found") |
-| `tdc_sign_out_other_sessions()` | All but this one; returns how many |
-| `tdc_device_login_link(secret)` | The TV, just signed in, labels its own session. Only with the secret, for the account that allowed it, within 10 minutes of collecting, and only a session made since then, so no other sign-in can be labelled a TV. A failure shows `TDC (Error)` on the TV for 4 s and the sign-in goes on (Claude's: only the label is lost) |
-| `tbl_device_logins.approved_session_id` | The phone's session at Allow (`tdc_device_login_answer`, patched) |
-| `tbl_device_sessions` | session id, user, device, the phone's user agent (copied at link, so it survives the phone signing out), allowed at. RLS on, no grants. **No foreign key to `auth.sessions`**, so Supabase's own sign-out never depends on our table; orphans are cleared by the sign-out functions and the nightly job. Names the auth user, so not in `private.tdc_merge_players` |
-
-`auth` is Supabase's schema: it is read, and the caller's own rows deleted, only inside these security-definer functions; nothing is granted on it. Checked on production (28 Nov, reading only) that the functions' owner may delete there.
-
-**Checked (28 Nov):** test `120` (29 checks: signed out nothing; the TV label only with the secret, the right account and a new session; the list's order, TV line, IP, last used, and 30-day cut; this device and another account's refused; one and all signed out, the others untouched; the nightly job). WebKit at 420 (iPhone), both themes, against the local copy: four rows (this device, a Mac, a Samsung TV "Signed in by QR from Safari on iPhone", Chrome on Windows 5 hours ago); Sign out on the TV; Sign out everywhere else; the laptop, still signed in in its browser, signed out on its next page load; Log Out on the phone left a re-signed laptop signed in. **Not checked:** a real TV signing in through QR and showing its line (needs the deployed site; the label was put in by hand for the check), a real iPhone.
-
-## The shop: receipt emails (24 Nov; the shop's Stage 5, `docs/design/shop.md`)
-
-**Built** (migration `20261124170346_shop_receipt_emails`, test `098_shop_receipt_emails`, edge function `send-shop-emails`; 24 Nov). **Sending since 11 Dec**, when UV set the `RESEND_API_KEY` secret again: the first order placed and cancelled sent both emails at once. A key with a stray character (a pasted line break) fails every send with "Failed to construct 'Request': 'headers'"; set it again, with nothing after it.
-
-**What the player gets** (UV, 24 Nov: each its own switch on the profile, all on until turned off; the Shop notification switch governs the push only and never these):
-
-| Email | Sent when | Subject |
-|---|---|---|
-| Credits added | staff confirm a top-up | "250 credits added" |
-| Order placed | Place order | "Order B27 placed" |
-| Ready to collect | staff mark it Ready (a step back and Ready again sends another, as the push does) | "B27 is ready to collect" |
-| Collected | Mark collected: the receipt | "Your receipt for B27" |
-| Order cancelled | the player, staff, or the nightly job | "B27 cancelled" / "B27 wasn't collected in time" |
-
-Preparing sends nothing; asking for credits sends nothing (the card shows the code). **From** "The Dive Club &lt;orders@thediveclub.org&gt;", **replies to admin@thediveclub.org** (UV, 24 Nov). **No staff email** for new orders (UV: the Orders page chimes). Only to an account whose email is **confirmed** (a walk-in has none; an unconfirmed one may be mistyped).
-
-**The layout** (artboard 7, `email.ts`): the wordmark; a card with a small line ("ORDER B27 · READY TO COLLECT"), the heading with the first name ("Your order is ready, Ann"), the four status bars on order emails, the lines in credits, the total row (green "Total · paid with credits", yellow "Total · pay at the club · R110 · 110 credits", green "paid at the club · Card" once collected; a top-up's credits, % off and "Paid · Cash · R225"), an inset box (where to collect, café or merch with its date, "Show your code or QR at the bar"; the balance after a top-up; when collected; credits back or "Nothing was charged"), one green button (the profile, or the shop). The foot is the policies' company block: name, reg. no., "Not registered for VAT", the trading address (not the registered office, which the policies keep to themselves), admin@ and the phone, Refunds · Delivery · Terms, and "Choose which emails you get" to `/accounts/profile/#emails`. No ID line (the 24 Nov rule). Tables and inline styles only, the site's dark colours written out, system fonts: email clients ignore CSS variables and web fonts. A plain-text copy goes with each. Rendered headless at 420 (inside a frame: Chrome on Windows won't make a window narrower than 500) and 640.
-
-**How it is sent: a queue and a sweep, as the push** (`notifications.md`). UV chose no pg_net, so the database never calls out.
-
-| Part | What it holds and why |
-|---|---|
-| `tbl_email_prefs` | player, kind, enabled; no row means on. Only through `tdc_set_email_pref` |
-| `tbl_shop_emails` | One row per email: venue, player, kind, the order or the top-up, `status` (`waiting`, `sent`, `skipped`, `failed`), `attempts`, `claimed_at`, `sent_at`, Resend's id, the last error. **Only references**: the email is built when sent, from the order as it is then. No browser access |
-| Triggers | `tbl_shop_orders_email` (after insert, or a change of status to ready, collected or cancelled) and `tbl_credit_top_ups_email` (to paid) call `private.tdc_queue_shop_email`, which checks the address and the switch. **Triggers, so none of the seven shop functions was retyped** |
-
-| Function | Who | Does |
-|---|---|---|
-| `tdc_email_prefs()` | signed in | `{email, prefs: [{kind, enabled}]}` in a fixed order |
-| `tdc_set_email_pref(kind, enabled)` | signed in | One switch |
-| `tdc_shop_emails_waiting()` | signed in | A count, so a page skips the function when nothing waits |
-| `tdc_claim_shop_emails(limit)` | **service_role only** | Retires what should not go (over a day old, so a backlog never lands at once; no confirmed address), then claims up to `limit` in one statement with skip locked, returning the address and the payload (`private.tdc_shop_email_payload`: the order's JSON with the venue's address, the name, `paid_method`, `collected_at`, `cancelled_by` you / club / uncollected, `refunded`; a top-up's credits, discount, amounts, method, code and the new balance) |
-| `tdc_mark_shop_email(id, provider_id, error)` | **service_role only** | Sent; or the error kept and tried again after 10 minutes; the fifth failure is `failed` |
-
-**`send-shop-emails`** (`supabase/functions/send-shop-emails/`): signed in is the whole permission, as `notify-push`: it is told nothing, so it can't be made to send anything else. It claims 10 at a time, builds each (`email.ts`, pure, so the previews run it in Node), sends it to Resend's API with **the queue row's id as the `Idempotency-Key`**, so a retry after a send whose answer was lost is not sent twice, and marks it. A claimed row never marked (the function died) is claimed again after 10 minutes. Without the key it claims nothing, so the rows wait (and are skipped after a day).
-
-**Set going by `TDC.flushEmails()`**, which `TDC.flushPushes()` calls, so every page that sweeps pushes (the nav on every page load and refocus, Orders, the league and tournament pages) sends emails too; also straight after Place order, a player's cancel and confirming a top-up. **The nightly job's emails go out at the first page load after it** (UV, 24 Nov), within the day.
-
-**The Account card's Emails** (on its Notifications screen; `account-card.js`; `/accounts/profile/#emails` forwards there): "From the shop, to ann@…", then five switches (Credits added, Order placed, Ready to collect, Collected (your receipt), Order cancelled), saved one at a time with `TDC.writer`.
-
-**The nightly job tells the player** (UV, 24 Nov): `private.tdc_notify_order` gained `uncollected` ("B27 wasn't collected in time", "80 credits are back in your account." or "Nothing was charged.", no actor) and `private.tdc_cancel_uncollected_orders` calls it, both patched from their migrations.
-
-- **The merge** moves `tbl_email_prefs` (the account's switch stands on a clash) and `tbl_shop_emails` (patched from the definition a fresh reset gave).
-- **Tests** `098_shop_receipt_emails` (46): each step's email and the ones that send nothing, the switches, an unconfirmed address, what the payload says (lines, who cancelled, credits back, balance, method), only the server claims and marks, nothing claimed twice, sent / retried / failed, over a day skipped, the nightly notice, the merge.
-- **Not run:** a real send through Resend (needs the key), the function deployed, and the profile's switches, the order card's line and Checkout's line in a browser (the site reads production, where the migration isn't yet); scripts syntax-checked.
-
-## The install tutorial (`/install/`, 3 Nov)
-
-How to put the app on a home screen, shown rather than told. UV's decisions are in `docs/DECISIONS.md` (3 Nov); the draft UV reviewed is the claude.ai artifact "Install on iPhone".
-
-- **One section per kind of device (13 Nov).** `install.js` shows the one `TDCDevice.kind` names (below), or `?for=<kind>`; "Not your phone?" lists the others. Safari on an iPhone is the drawn one; iPhone Chrome, Edge and Firefox, Android (with the one-tap **Install the app** button while the browser offers it, and every browser's menu steps), the "open this in your browser" page for links opened inside Instagram or Facebook (Open in Chrome on Android, the app's menu steps and Copy the link), the installed app and a computer are written steps until UV's screenshots are drawn. Both iPhone sections end with "sign in once more". The Safari animation runs only while its section shows, and Compact's folded heading applies only there (the drawing sits one level deeper now, so `applyMode` finds the page with `closest('.install')`).
-- **The drawing** (`_includes/install/safari.svg`, included into the page): every screen redrawn in SVG from UV's iOS 26 screenshots, in the iPhone's own 390 × 844 points. Contacts, apps, the widget and the wallpaper are plain shapes; the clock always reads 16:20 and the battery 80. It points at the site's own `apple-touch-icon.png` (the icon iOS really uses: see-through, so the share sheet shows it on white and the home screen on black, as on a real phone), `icon-primary.svg` and `logo-primary-dark.svg`, so **a new icon or logo arrives by itself**. The site's home page is one block, `#ins-tdc-home`: **when the home page changes, redraw that block**. Every id starts `ins-` and every class `i-`, so the site's styles never reach it.
-- **The drawing follows the theme** (UV, 3 Nov): iOS in dark mode in the dark theme, in light mode in the light theme. Every colour in it is a token in `install.css` (`--ios-*` for the iPhone, `--ins-*` for the site's screen, whose band, rings, words and button use the site's own `--bg-base`, `--color-primary`, `--text-primary`), written into the SVG as inline styles, never as `fill="var(…)"` attributes (a presentation attribute is not sure to read a variable in every browser). Seven colours are fixed on purpose, the same in both: the white tiles behind app icons, the toggle's knob, the white words on the blue Add and the site's button (as the real page has), the black dim and the black under the home-screen icon. The site's screen is a `<use>` copy, which the site's `.for-dark` / `.for-light` rule cannot reach, so its two logo pairs show by `display: var(--ins-show-dark / -light)`. The app icon stays the dark one in both: a phone's home-screen icon does not follow a site's theme. Checked 3 Nov: the dark theme's phone pixel-identical to before at 24 moments of the loop; the light theme looked at through every step.
-- **The animation** (`scripts/install.js`): the timeline is a set of numbers keyed in time (the finger's position and press, how far the keyboard, menu, sheet and dialog are in, the toggle, the icon's pop), eased between keys; `render(t)` draws any moment from them. That is what lets a tap on a step jump straight to it and the loop restart cleanly. A flat dot in the site's green is the finger: it moves, taps (a ripple), drags the sheet up by its header (never on a button) and types the address one key at a time. **The finger's points are coordinates in the drawing**: move a button in the SVG and move its point in the timeline with it.
-- **The steps**: the typing is an unnumbered lead-in ("Already here in Safari? Start at 1"), because anyone reading the page is already on the site; numbered steps 1–5 start at ⋯. The list is built from the same array the timeline uses.
-- **Full and Compact**, switched by the pill beside Play and animated between (the View Transitions API; instant where the browser has none or with less motion). **Compact** is for following along on the phone itself: an 84px-wide screen and the live step beside it, held under the nav (`position: sticky`), the heading folded away so the block sits right under the nav (the page is too short to scroll it there). About 198px tall, because Safari's half-open Share sheet leaves about 211px of page under the nav, measured from UV's screenshots (the sheet's top at 329 of 844 points). The list scrolls so the live step sits at the top of its window. The page opens in Full until switched (UV); the choice is kept on the device (`tdc.install-mode`).
-- **Less motion** (the profile menu's toggle or the phone's setting, `TDCPrefs.lessMotion`): the animation waits for Play.
-- `?t=<seconds>` and `?mode=compact` hold a moment, for headless layout checks.
-
-## Getting the app (13 Nov)
-
-UV asked for prompts that guide new players to install the app. **UV's rules:** phones only; never in the installed app; the prompt shows **on the home page only**, at every visit, hidden for that visit by its own button (UV, 18 Nov; until then it followed the person to every page from a visit to the home page); a "Get the app" row always in the menu; no pop-up. The look and the words are Claude's, for UV to refine.
-
-**It is a message pill since 8 Dec** (`TDCParts.message`, `design.css` `.mg-msg`; `docs/design/new-ui.md` §10 HM2), under the bar: the words, and two buttons, the way to install and **Not now**. The home page's own pill on the cloth, which showed on computers too, went with the pool table on 12 Dec.
-
-**What can be automated, and what cannot:**
+**UV's rules:** phones only; never inside the installed app; a message pill on the **home page only**, at every visit, until its Not now hides it for that visit; "Get the app" always in the menu; no pop-up.
 
 | Where | What the site does | Left to the person |
 |---|---|---|
-| Android in Chrome, Samsung Internet or Edge | The browser's install offer (`beforeinstallprompt`) is held, so the browser's own banner never shows, and the strip's **Install** opens the phone's dialog | One tap: Install |
-| iPhone, Safari | No way exists for a site to install itself; `/install/` shows the drawn steps | Share → Add to Home Screen → Add |
-| iPhone, Chrome, Edge or Firefox | **Only Safari installs the app on an iPhone** (UV, 16 Nov): added from another browser, the icon opens the website in that browser, not the app. `/install/` says so, names the browser, offers **Copy the link**, and sends the person to Safari, where the page opens on the drawn steps; anyone who already added it from that browser is told to delete the icon and add it again from Safari | Copying the link, opening Safari, then the Safari steps |
-| Inside Instagram, Facebook, TikTok… | Nothing can be installed there. On Android, Open in Chrome (an `intent://` address); on an iPhone, the app's menu steps and Copy the link | Opening the browser, then the steps |
-| The installed app | Never prompted. A one-off welcome instead | Signing in again (iPhone), turning notifications on |
+| Android: Chrome, Samsung Internet, Edge | Holds the browser's own offer, so its banner never shows; **Install** opens the phone's dialog | One tap |
+| iPhone, Safari | No site can install itself: `/install/` shows the steps | Share, Add to Home Screen, Add |
+| iPhone, Chrome, Edge or Firefox | **Only Safari installs the app on an iPhone.** From another browser the icon opens the website there. `/install/` says so, with Copy the link, and tells anyone who already did to delete that icon and add it again from Safari | Open Safari, then the steps |
+| Inside Instagram, Facebook, TikTok… | Nothing can be installed. Android: Open in Chrome. iPhone: the app's menu steps and Copy the link | Open the browser, then the steps |
+| The installed app | A welcome, once | Sign in again (an iPhone's app keeps its own sign-in); turn notifications on |
 
-**`scripts/device.js` (`TDCDevice`)**, in the `<head>` with no dependencies, so it hears Android's offer however early it comes. Reads the user agent: `os`, `browser`, `inApp`, `mobile`, `installed` (`display-mode: standalone`, or Safari's `navigator.standalone`), `kind` (`installed`, `in-app`, `ios-safari`, `ios-other`, `android`, `desktop`), `canInstall`, `install()`, `openInBrowserUrl()`; events `tdc:installable` and `tdc:installed`. An iPad on iPadOS says it is a Mac, so a Mac with a touch screen counts as `ios`. An iPhone app's web view does not say `Safari/`, which every real iPhone browser does; the installed app does not either, hence the installed check first. The offer is ignored on an iPhone or in an app's browser (headless desktop Chrome posing as an iPhone received one). Only for choosing steps: never to refuse anybody anything. Nav's older `runningInstalled()` (the Reload button) was left as it was.
+- **The welcome**, signed in: "Turn on notifications to hear about your matches. You can change them any time in your account." **Turn on asks the phone in that tap.** Refused, it says only the phone's settings can undo that. It ends with Not now, notifications on, or a refusal.
+- **An iPhone sends a website's notifications only to the installed app**, so in a browser the Account card's button reads "Get the app first".
+- **`scripts/device.js`** (`TDCDevice`, in the `<head>` so it hears Android's offer however early) names the device, the browser and whether this is the app: `kind` is `installed`, `in-app`, `ios-safari`, `ios-other`, `android` or `desktop`. An iPad says it is a Mac, so a Mac with a touch screen counts as `ios`. **Only for choosing steps, never to refuse anybody anything.**
+- **The record:** once a day a person, device, browser and app-or-not, `tdc_record_device` writes `tbl_player_devices`, for the points to count one day. Signed-out visitors are not recorded. A new browser name in `device.js` must be added to the function and the table's check too.
+- The pill and the menu row are in `nav.js`, "Getting the app".
 
-**The pill under the bar** (`#nav-get-app` in `_includes/nav.html`, `nav.css` `.nav-msg`, the "Getting the app" part of `nav.js`: `fill`, `pillButton`): in the page's flow under the bar, so it pushes the page down and scrolls away with it. `tdc.get-app-off` in `localStorage` is Not now; the home page clears it. Words by case: Android with the offer, "one tap" and **Install** (switching from How when the offer arrives late); in an app's browser, "Open this in your browser"; otherwise "Get the app on your home screen" and **How** to `/install/`. Not on `/install/` itself. **The menu row** (`#nav-get-app-row`, the new `install` ring icon in `ring-status.js`) shows on a phone in a browser.
+## The install tutorial
 
-**The installed app's welcome**, the same pill: signed out, "sign in once more" (an iPhone's installed app keeps its own sign-in, apart from Safari's) and Sign in; signed in, while the phone has not been asked (`Notification.permission` is `default`), **"Turn on notifications to hear about your matches. You can change them any time on your profile page."** (UV, 16 Nov: ask after signing in, not on the profile page; say the profile page is where they are controlled). **Turn on asks the phone in the tap itself**: the same subscribe flow as the profile's button, `TDCPush.subscribe()` in `scripts/push-core.js` (loaded on every page; `push.js` calls it too, its messages unchanged). After it: on, "Notifications are on…" and a Profile link; refused by the phone, it says only the phone's settings can undo that, then the profile page; any other failure, the flow's own `TDC (Error)` message on the pill and `[Nav]` in the console. `tdc.app-welcomed` ends it: Not now, notifications on, or the phone having refused.
+`/install/` (`scripts/install.js`, `install.css`): how to put the app on a home screen, shown rather than told. One section per kind of device, chosen by `TDCDevice.kind` or `?for=<kind>`; "Not your phone?" lists the others. Safari on an iPhone is drawn and moves; the rest are written steps until UV's screenshots are drawn.
 
-**The home page's Not now** hides the pill until the next visit (UV, 16 Nov, as its ✕ did); nothing is kept.
+- **Full and Compact**, a pill beside Play. Compact is for following along on the phone itself: a small screen and the live step, held under the bar above Safari's half-open Share sheet. The choice is kept on the device.
+- A tap on a step jumps to it. With less motion it waits for Play.
+- **The drawing** (`_includes/install/safari.svg`) is redrawn from iOS 26 screenshots in the iPhone's own 390 × 844 points. It uses the site's own icon and logo files, so a new one arrives by itself. **When the home page changes, redraw its block, `#ins-tdc-home`.**
+- **It follows the theme.** Its colours are tokens in `install.css` (`--ios-*`, `--ins-*`), written as inline styles, never `fill="var(…)"` attributes, which not every browser reads. The home-screen icon stays dark in both, as on a phone.
+- **The animation** is numbers keyed in time; `render(t)` draws any moment. The finger's points are coordinates in the drawing: move a button and move its point too.
+- `?t=<seconds>` and `?mode=compact` hold a moment, for checking.
 
-**The Account card's notifications on an iPhone in a browser** (`account-card.js`): an iPhone sends a website's notifications only to the installed app, so the button reads "Get the app first" and opens `/install/`, the hint says why, and the test button is hidden.
+## Short links
 
-**The record** (migration `20261113164109_player_devices`, test `075_player_devices`): signed in, the nav calls `tdc_record_device(os, browser, installed)` once a day per person, device, browser and app-or-not (`tdc.device-seen` holds the last). `tbl_player_devices` has one row per player and `(os, browser, installed)`: `first_seen`, `last_seen`, `days_seen` (Johannesburg days). An unknown value is refused, so a new browser name in `device.js` must be added to the function and the table's check too; a failure is a console error only. No grants and no policies: read in the SQL editor until the points read it (`docs/systems/points.md`). `private.tdc_merge_players` moves the account's rows onto the record that stays. Nothing is recorded for a visitor who is not signed in.
+`https://thediveclub.org/<code>` is a shortcut to an existing page, for a league, a tournament, a match, a player or a wallpaper. The address bar ends on the long address.
 
-## Short links (9 Nov, being built in steps)
+| Code | What it opens | Who sets it |
+|---|---|---|
+| `T-BC26` | The tournament's page; the page decides who may see what | Automatic; whoever runs it may change the part after `T-` |
+| `T-BC26-7`, `L-BCDAM-14` | Match 7 of it; match 14 of the league | Automatic |
+| `L-BCDAM` | The league's newest season | Automatic; whoever runs it may change the part after `L-` |
+| `4821` | A social match | Automatic, in order from 1000 (*Claude's*) |
+| `Yuvan-Naidoo`, then `Yuvan-Naidoo-2` | A player's profile. A signed-out visitor is asked to sign in first, found or not, so nobody can test names to learn who belongs to the club | Built from their first name and surname |
+| `W-…` | A wallpaper | Automatic, never changes |
 
-The design is `docs/design/short-links.md`. Step 1, the database, is migration `20261109114638`; no page uses it yet.
+- **A code never grants access.** A match and a player ask for a sign-in; a tournament or league does unless it is visible to the public.
+- **A chosen code is 2 to 8 letters and numbers**, capitals as you type, and can't be one of a short list of the worst words (*Claude's*). The site adds the dashes. Capitals don't matter in an address.
+- **An automatic one** is 5 characters, no vowels and no look-alikes (0, O, 1, I, L), so it can't spell a word (*Claude's*).
+- **A change is live at once and the old code is free for anybody**, its match links dead too. The field says Too short, Taken, or that it isn't allowed.
+- A match's number belongs to its fixture, so a rematch keeps it, and is never reused, even after a redraw.
 
-**Players (10 Nov; migration `20261110084238`, test `067_player_short_links`):** `tbl_players.short_code` holds the whole link as shown (`Yuvan-Naidoo-2`), unlike a competition's code, because a player's letters and number are not added at display. The browser has no grant on the column, so it cannot be written from a page. A `before insert or update of first_name, last_name, user_id` trigger (`private.tdc_player_short_code_on_save`) builds it, so the profile page, the sign-up and the walk-in merge needed no change. The same name saved again keeps its number; a new name takes the lowest free one, under an advisory lock on the name, because a clash on the unique index would fail somebody's sign-up. The index is on `upper(short_code)`, as the lookup holds a code in capitals. `tdc_resolve_short_code` tries digits, then `T-` and `L-`, and only then a name; signed out it answers `{reason: 'sign_in'}` for any name-shaped address before looking, and `short-link.js` sends them through `TDC.requireSession`, which brings them back to the link. `tdc_short_link('player', id)` refuses a signed-out caller, so an id cannot be turned into a name; its `code` is null when there is no link, which is why `TDC.shareButton` takes `longUrl`.
+**A player's:** the first to register has the plain name; the next gets `-2`. Accents come off and apostrophes close up (`Jose-OBrien`). Change your name and the link changes; the old one is free. **No first name or surname, no link**: Share gives the long address, and your own page says why. Only somebody with an account has one. A first name reading `T-` or `L-`, or either name under two letters, gets none.
 
-**Names at sign-up (10 Nov; migration `20261110093122`, test `068_signup_names`):** the email form sends `first_name` and `last_name` in the sign-up's metadata, optional, and `tdc_create_player_for_new_user` saves them, so the link exists from the first moment. Google sends only `full_name`, in one string, which cannot be split safely, so the trigger leaves it alone. **No names screen after signing in (UV, 17 Nov):** the `/accounts/names/` screen that asked at every sign-in while a name was missing is removed, page and script; `auth.js` `goOn` went straight to `next` (since 28 Nov the sign-in card's `goOn`). A player with a name missing (a Google sign-up, or the form's boxes left blank) adds it on their profile; until then they have no short link.
+**Changed** on the event's page: a tap on the code under the QR on its banner. **Shared** by the Share button on the poster, the match page, a night's scorecard and a profile, by anybody who can open the page.
 
-- **Stored:** `short_code` and `short_code_by` on a tournament's `tbl_competitions` row and a league's `tbl_series` row (3 Dec, the competitions redesign; `tbl_tournaments` and `tbl_leagues` keep copies until the pages move), only the chosen part: the `T-`, `L-` and dashes are added when shown, so a code cannot clash with an address. A new one is made by `private.tdc_new_short_code`, five of the competitions' letters, free in the table that holds it (`20261203180547`); `match_number` on the fixtures; `short_number` on `tbl_matches`, shown only for a social match.
-- **Why the number is on the fixture:** a league or tournament match is only tied to its competition when the fixture's `match_id` is written, just after the match is made. A trigger on that write takes the next number from the competition's `next_match_number`, so no function that creates a match had to change, and locking the competition's row stops two matches getting one number.
-- **Functions:** `tdc_resolve_short_code` (anon too: gives back `{path}` or `{reason}`), `tdc_short_link` (anon too: the code to show), `tdc_short_code_status` (the field's live feedback), `tdc_set_short_code`.
-- **Where a code goes:** a tournament's `T-<code>` opens the tournament page, `/competition/?c=<id>`, for everybody, its poster hidden or not; the page decides who may see it (migration `20261206100348`, test `066_short_links`). `T-<code>-7` opens match 7; a league's `L-<code>` its newest season; a number a social match; a name a player's profile, signed in.
-- **Security:** a path is only ever built in the database from an id, so a code cannot lead off the site. Reasons never name the competition. `short_code_by` references `auth.users`, not `tbl_players`, so the walk-in merge is unaffected.
-- **Who may change a code (16 Nov; migration `20261116083932`, test `066_short_links`):** anybody who runs it: `private.tdc_can_manage_league` for a league, `private.tdc_can_run_tournament` for a tournament, the same check that opens the Settings tab. `tdc_set_short_code` refuses anyone else ("Only whoever runs it may change its short link.") and `tdc_short_link`'s `can_change` says the same to the page. `short_code_by` now only records who changed it last (written on each save; the creator until then), shown to whoever runs it as `set_by`. Until 16 Nov it was the only account allowed to change the code (UV, 9 Nov), which left a league's second LD unable to.
+**When a code goes nowhere**, the 404 page says why and never falls back to the home page: Page not found, Link not found, Match not found, Player not found, No season yet, You are offline.
 
-**A link with its own share preview (16 Nov, UV; `src/L-BC8MTL.html`):** WhatsApp runs no script, so every short link previews as `404.html` does (the site's picture, "A shared link"). For one link a real page at its address carries its own tags: `/L-BC8MTL` (8-Ball Mainstream) is served by GitHub Pages from `L-BC8MTL.html`, with a square picture (`resources/share/L-BC8MTL.png`, 1200 × 1200: both logos over the green band, drawn headless from the scratch page of that day). It loads `short-link.js` and the same markup as `404.html`, so it forwards exactly as before. `layout.html` takes `ogImage`, `ogImageWidth`, `ogImageHeight` and `ogImageAlt` from a page's front matter, defaulting to the site's picture. **If that league's code changes, delete the page**, or the old address keeps a page that resolves nothing.
+**How:**
 
-**Step 2, following a link (written 9 Nov):** `404.html` loads `scripts/short-link.js`, which calls `tdc_resolve_short_code` and does `location.replace` to the answer, or shows the reason. It works because GitHub Pages, and the local dev server, send `404.html` for any address that does not exist. Every address on that page must start at the root, since it is served at any depth. `layout.html` takes an optional `ogUrl`, so this page's preview names the site and not `/404.html`. `sw.js` no longer caches a navigation that was not a success, and answers a code-shaped address opened offline with a small inline page, because `404.html`'s scripts and styles are not cached.
+- GitHub Pages sends `404.html` for any unknown address; its `short-link.js` calls `tdc_resolve_short_code` and replaces the page. Every address on it must start at the root, as it is served at any depth.
+- **The path is built only in the database, from an id**, so a code can't lead off the site. Reasons never name the event.
+- Held without the prefix: `short_code` and `short_code_by` (who changed it last, shown to whoever runs it) on `tbl_competitions` and `tbl_series`; `match_number` on the fixtures, given by a trigger as the match is tied to it; `short_number` on `tbl_matches`; a player's whole link on `tbl_players`, made by a trigger (`private.tdc_player_short_code_on_save`) as a name is saved.
+- `tdc_short_link(kind, id)` gives the code to show; `tdc_short_code_status` says whether one is free; `tdc_set_short_code` sets it (`private.tdc_can_run_tournament`, `private.tdc_can_manage_league`). Kinds: `tournament`, `season`, `match`, `player`.
+- **`TDC.shareButton` reads the link before the tap**, because a phone opens its share sheet only from inside the tap itself.
+- **A WhatsApp preview can't know the event**, as WhatsApp runs no script: every code previews as "A shared link". For one link, a real page at its address carries its own, its picture named in its front matter (`ogImage`): `src/L-BC8MTL.html`, for 8-Ball Mainstream. **If that league's code changes, delete the page.**
 
-**Step 3, setting the code (written 9 Nov):** `scripts/short-code-field.js` (`TDCShortCode.create(box, area, kind, id)`, then `load()`) draws the section on both Settings tabs, so it behaves the same on each. It has its own Save, because a change is live at once, unlike the tab's Save. A league's tab passes kind `season`, as that is the id the page holds. Styles are `.short-code-*` in `forms.css`.
+## Demo mode
 
-**Step 4, sharing (written 9 Nov):** `TDC.shareButton(button, kind, id, { area, status, title })` in `tdc.js`. The link is read when the button is made and the button waits for it, because a phone only opens its share sheet from inside the tap itself: reading the code after the tap would be refused. A page's button is made once; the match page's are made afresh each time its ⋯ menu or result is drawn, so the code is kept for the page's life. Kinds: `tournament`, `season`, `match`, `player`.
+**On an event's page and the scorecards opened from it, everything works and nothing is kept** (what it is for and its guide: `docs/design/home-cue-sports.md` §5). Of something made up, from a New pop-up, signed in or not; or of a real event, by the switch on its Status card, for whoever runs it.
 
-**Step 5, the links shown (written 9 Nov):** the league's and tournament's "The link to share" boxes read `TDC.shortUrl`, each time the tab loads, as a code changed on Settings must show at once. The Poster button's own `href` stays long: nobody sees it. A player's profile keeps its long link: only leagues, tournaments and matches have codes.
+**It runs in the phone**, so a tap takes hundredths of a second and the rules are still written once, in the migrations.
 
-## Wallpapers (27 Nov)
+- **The database** is PGlite, PostgreSQL built for the browser (0.3, not newer: it is PostgreSQL 17, as production is), with the site's tables and functions and nobody's rows (`resources/demo/site.txt`). About 5 MB the first time, then kept.
+- **After a new migration: `npx supabase db reset`, then `npm run demo`.** `npm run check` fails until it is done. A migration that uses something new of Supabase's needs it added to `tools/demo-db/supabase.sql`.
+- `scripts/demo-db.js` starts it; `scripts/demo.js` sends it every call the page makes. The acts are kept in the tab, and the next page runs them again with the same ids.
+- **The demo's own functions are in `tools/demo-db/demo.sql` alone.** The site's database has only `tdc_demo_copy`, `private.tdc_new_id` and `private.tdc_in_demo`.
 
-**What (UV, 27 Nov):** the home page's table as a wallpaper for a TV, with your pictures looping in the middle and your colours. Built first as sandbox pages, `/sandbox/wallpaper/` (the wallpaper, no sign-in) and `/sandbox/wallpaper/edit/` (the upload page, signed in), to go on the main site afterwards (UV). The TV opens it by its short link, `thediveclub.org/W-<code>`, signed out, because signing in on a TV is close to impossible.
+**What the person meets:**
 
-**Step 1, the database (migration `20261127154632_wallpapers`, test `112_wallpapers`):**
-- **`tbl_wallpapers`**, one row per account (`user_id` unique, references `auth.users`, so `tdc_merge_players` has nothing to carry: a walk-in has no account). `images` is a jsonb list in order of `{path, fit}`, at most 8 (UV); `fit` is `fit` (the whole picture in the middle), `fill` (fills the middle, cropped) or `cloth` (fills the whole cloth, cropped). The four colours `cloth_colour`, `markings_colour`, `lines_colour`, `cue_colour` are `#rrggbb` or null for the site's own. `transition` is `fade`, `slide`, `zoom` or `cut`; `seconds` 3 to 300 (10 by default). `short_code` is made at the first save and never changes.
-- **No grant on the table.** `tdc_save_wallpaper(settings)` saves the whole set (signed in only; checks every path is in your own folder, the fits, colours, change and seconds) and gives back the wallpaper plus `removed`, the paths taken out, for the page to delete. `tdc_my_wallpaper()` (signed in) and `tdc_wallpaper(id)` (anybody, so the TV) give the same shape: `id`, `code` (`W-…`), `images`, the colours, `transition`, `seconds`.
-- **The pictures:** the public bucket `wallpaper-pictures` (4 MB, webp/jpeg/png), path `<user id>/<random>.webp`, only your own folder by the storage rules and again by the save. Public because the TV is signed out.
-- **The short link:** `private.tdc_new_short_code('wallpaper')` makes the code (five of the competitions' letters); `tdc_resolve_short_code` answers `W-<code>` for anybody, before the player names, with `/sandbox/wallpaper/?w=<id>`. **When the wallpaper moves to the main site, that path changes in a new migration.** `short-link.js` needed no change. `tdc_wallpaper` is on test `069`'s list of everything a stranger can reach.
+- **Made up:** you (signed out, a player called You), made-up people, and anybody real you choose: name and picture are copied in and nothing is sent to them. The player search asks the site too, with a connection and a sign-in; signed out it finds the made-up ones and says so.
+- **A real event:** its rows are read once and kept in the phone (`TDCDemo.start`). Only what its pages show already leaves the database: nobody else's account, credits or payment keys.
+- **Pretended:** a picture or a document stays in this browser. Pay marks an entry paid at once; no money moves. *Claude's:* in a made-up event any venue may be chosen, at R1 a credit.
+- **Its pages:** the event, its TV page, the scorecard, a made-up person's profile. A real person's profile is the real one; Back goes on with the demo. Codes and Share lead to the home page, the shared pictures marked Demo.
+- **End the demo and a reload** go home, or to the real event; so does the address of anything made in a demo. Opening another real event or match ends it, and the pill says so (*Claude's*). Deleting a made-up match ends it; deleting one of a real event goes back to the event.
+- **Off:** whatever is not about an event or a match: credits, payments, the shop, sign-in, devices, messages, the staff's work (`private.tdc_demo_off`). No message reaches anybody's phone.
+- **Still the site's own answer:** a real player's profile and rating, a club, the nights before (`BEYOND`). So a result in a demo doesn't move a rating, and a standings column counting leagues played counts this league alone.
 
-**Shared drawing, `scripts/wallpaper-show.js` (`TDCWallpaper.create`), with `stylesheets/wallpaper.css`:** used by both pages, so the upload page's preview is the real wallpaper. Inside one element (`.wp`) lie the pictures and the logo (`.wp-pics`, z 1), the site's pool table (`pool-table.js` since 9 Dec, `hero.js` before; `#hero-stage`, z 2, `data-margin="0.5"`, its markings on, `data-awake` on the wallpaper so it never sleeps on a TV) and the balls (`.wp-balls`, z 3, `data-balls`), all the same box, so the cloth the table reports (`tdc-hero-bed`) places the pictures. **The middle** is the box `hero.js` gave its logo mark: between the black's cross and the baulk line, `LOGO_PAD` (2.2 balls) in; **cloth** is the cushions' noses. **Colours** are the site's tokens set on `.wp`, so they reach the table and nothing else: cloth `--bg-base` (also painted on the page's body on the wallpaper, on the box in the preview), markings `--text-muted`, lines `--color-primary`, white ball `--color-warning` (`--match-glow-colour` is still set from it, though the new table draws no glow). **The table resolves the balls' colours where it sits** rather than on the body (the same values on every other page, as nothing sets them round a table), and reads them again on a `tdc-hero-colours` event, which the preview sends on each change (`sport-icons.js`, `recolour`; the drawing's lines and markings follow the tokens by CSS). **The changes:** each picture is a `.wp-slide` (`fit-fit`, `fit-fill`, `fit-cloth`), `is-on` showing and `is-off` leaving for 1.2 s; `data-transition` on `.wp-pics` picks fade, slide (in from the right, the last pushed out left), zoom (settles from 1.15× as it fades in) or cut; none under reduced motion. A picture still loading is skipped that time round; the first to arrive shows at once. **No pictures:** the full logo, as the home page's (square, the cloth's shorter side over the golden ratio, centred). **With pictures:** the nav's icon (`.wp-icon`), the same size and centred across as in the bar, under the bar (z 50), so it shows once the bar hides (UV). **A little down, on the cloth** (UV, 27 Nov: it sat on the cushion line): its top one ball below the top cushion's line, set by `wallpaper-show.js` from the cloth. On a TV the room between that line and the top of the middle is about 37px, less than the 46px icon, so a picture filling the middle to its top edge lies under the icon's lower part. **The shadows follow the light at every step** (UV, 27 Nov: they flickered on a TV): both pages' stages carry `data-light-ms="0"`, a new `hero.js` option (default 200 ms, every other page unchanged), so the table's shadows redraw at each change `page-light.js` writes, about 15 a second, instead of at most 5, which stepped against the balls' shadows.
+**When you add something:**
 
-**Step 2, the upload page, `/sandbox/wallpaper/edit/` (`scripts/wallpaper-edit.js`):** signed in (`TDC.requireSession`). The preview (16:9, a TV's shape, the table playing in it as a banner's does); **Pictures**, up to 8, each a row with a table outline (`.wp-outline`: the bed, the cross, the baulk line, the picture in the middle or over the cloth; shares of a TV's table, approximate) and how it is shown (Whole, in the middle · Fill the middle · Fill the cloth), ↑ ↓ ✕; **Changing pictures** (Fade, Slide, Zoom, Cut; seconds on each, 3 to 300); **Colours**, the four (a colour input starts at the site's colour while none is set; Use the club's colours sets all four back to none); **Your link** (`thediveclub.org/W-…`, Copy, Open); **Save**. Everything is shown in the preview at once and stored only on Save: each new picture is shrunk to 1920px on its longer side at quality 0.9 when chosen (`TDC.preparePicture`, which now takes `quality`; UV asked for high quality for TVs) and uploaded on Save to `<user id>/<random>.webp`; then `tdc_save_wallpaper`; if either fails the new uploads are deleted again; then the pictures taken out (`removed`) are deleted; then the page reads `tdc_my_wallpaper` and draws that. A change not yet saved says so under Save.
+| New | Do |
+|---|---|
+| A table's id, or a function that makes one | `private.tdc_new_id()`, so a draw run again is the same draw (test 187) |
+| A table or column that is part of an event | `private.tdc_demo_copy_tables`; a private one, `tdc_demo_copy_hides` (test 192) |
+| A writing function not about an event or match | `private.tdc_demo_off` |
+| A page reading a table inside another (`select('…, tbl_x(…)')`) | The link named in `BY` or `OF` in `demo.js`; the page says so if it is missing |
 
-**Step 3, the wallpaper, `/sandbox/wallpaper/?w=<id>` (`scripts/wallpaper.js`):** anybody; reads `tdc_wallpaper` once. The table fills the screen (`.wp-full`, fixed, inset 0) under the bar, which lies over it; nothing scrolls, and the banners under the bar (Get the app, linked to your league record) are not shown here, as they would sit over the table for good (set in the page's own `<style>`). **The bar hides itself** after 4 s with nothing done (`IDLE_MS`, Claude's), by nav.js's own `.is-hidden`; any mouse move, tap, wheel or key (a remote's arrows) brings it back; never while its menu or profile panel is open or it holds focus. A missing or unknown id shows `TDC (Error)` at the foot, over the table with the logo and the site's colours. **The TV reads the wallpaper when it opens:** a change saved later shows once the page is opened again.
+**A link an AI wrote** (`ai-import.md` holds the plan). `/ai#event…` is a scoresheet on one line, its form given on `/ai`: `round1=`, `round2=` and on, each match as printed (`Di 4-1 Eve`; `Ben - Cy` not played; `?` not known; `W-L` with no score), and `third=`. `scripts/ai-link.js` reads it, `tdc_demo_import` makes it, and it opens as a demo, signed in or not. Single elimination only.
 
-**Checked headless (27 Nov),** on a stand-in that fakes the server: 1920×1080 with the bar up and hidden, each fit, the slide part-way, no pictures, a phone at 420; the upload page at 420 and 1280, a colour changed in the preview; the home page unchanged after the `hero.js` change. Not yet against the real database, nor on a TV.
+- **Names join the rounds.** Whoever is printed again in the next round won the match before it. Somebody who comes in at round 2 had a bye. Rounds not printed yet are added. A match whose winner is printed nowhere takes the place left for it, in the sheet's order.
+- **What is odd or left out is never refused; it is seen in the draw.** Somebody in a later round from no match is drawn against "?" in the round before. A match that can't be read keeps its words. A match still to be played that is printed again in the next round is the same match. A game, race or date that isn't one is left out. Nobody wins a match whose other player isn't known. A place holds who the sheet prints there, even where the match before says otherwise, and the event's page says so.
+- Players are walk-ins by the names printed (one name, one person); each score is the director's; with no score, a player printed in the next round won by decision. With no race on the sheet, it is the most anybody won (*Claude's*).
+- Refused, in words: a link with no knockout in it.
 
-## Full names: the surname lighter (12 Nov)
+## Wallpapers
 
-**The rule (UV, 12 Nov):** wherever a player's first name and surname are shown, the surname is drawn at **400** and the first name keeps the weight of whatever holds it (600 in a Standings row, 700 on a won draw card). **Display names are never split**: a display name is the player's own choice and often a nickname. Where a full name already sits at 400 (a muted sub-line under a display name), nothing looks different; the markup is there so the rule still holds if that line's weight changes.
+**The home page's table as a wallpaper for a TV, with your pictures looping in the middle and your colours.** Made on `/sandbox/wallpaper/edit/`, signed in; opened on the TV by its short link, `thediveclub.org/W-<code>`, signed out, because signing in on a TV is hard. Moving it to the main site is not done; then the path `tdc_resolve_short_code` gives changes, in a new migration.
 
-**How:** `TDC.fullName(full, surname)` in `tdc.js` returns a fragment, the first name as text and the surname in `<span class="tdc-surname">` (`global.css`). `TDC.fullNameOf(first, last)` does the same from a row's two names. Both go in with `append` / `replaceChildren`, never `textContent`. If the surname does not end the full name (both come from the same row, so it should never happen) the name is drawn whole and `[Names]` goes to the console.
+**Yours** (one an account):
 
-**Why the surname comes separately:** the server joined first name and surname into one `full_name` string, and splitting it again at a space is wrong for a first name such as "Mary Anne". Migration `20261112152540_surnames_apart` adds `surname` beside `full_name` to every read that sends one: `tdc_search_opponents`, `tdc_search_entrants`, `tdc_search_league_players`, `tdc_search_referees`, `tdc_my_follows`, `tdc_league_standings` (each player), `tdc_player_profile` (the player), and `home_surname` / `away_surname` at the end of `tdc_tournament_draw`. The table-returning ones were dropped and created again (patched from a freshly reset database's text, their grants and comments restored); the two jsonb ones were replaced in place. It is called `surname`, not `last_name`, so an output column can never be confused with `tbl_players.last_name` inside the function. Reads that already sent `first_name` and `last_name` (the entrant lists, the nav's own player, `/match/`'s players, the staff search) use `fullNameOf`. Test: `074_surnames_apart`.
+| Setting | Choices |
+|---|---|
+| Pictures | Up to 8, in order. Each: whole in the middle, filling the middle, or filling the cloth. With none, the full logo |
+| Changing | Fade, slide, zoom or cut; each shown 3 to 300 s (10 to start) |
+| Colours | Cloth, markings, lines, white ball; or the club's |
+| Your link | The code, made at the first save, never changes |
 
-**Where it is drawn:** the Standings and draw Full names switch (and the draw's entrant pills), league and tournament management's player searches and the league's entrant lists, the opponent and referee pickers, `/match/`'s players, the player profile (header, About, Compare, Find, Following), the profile menu's banner, the staff pages' player line, the walk-ins on a profile, and since 15 Dec the line under a name in every list and card (`TDCParts.under`; `players.md`, "A person's picture and name").
+- Everything shows in the preview at once and is kept on **Save**. The preview is the real wallpaper, both drawn by `scripts/wallpaper-show.js` (`TDCWallpaper.create`).
+- **On the TV** the bar hides after 4 s (*Claude's*) and comes back on any move, tap or key. The site icon stays, a little down on the cloth. **It reads the wallpaper when it opens**, so a later change shows once it is opened again.
+- Pictures are shrunk to 1920px at high quality, for TVs. Less motion: no changes between them.
 
-**A limit:** `TDC.liveFade` skips an element that holds other elements, so a full name in the draw does not fade when its slot changes; the display name still does.
+| Part | What |
+|---|---|
+| `tbl_wallpapers` | One row an account (`user_id`, so nothing for the merge). No grants |
+| `tdc_save_wallpaper(settings)` | The whole set; refuses a picture not in your own folder; gives back `removed`, the files for the page to delete |
+| `tdc_my_wallpaper()`, `tdc_wallpaper(id)` | Yours; anybody's, for the TV |
+| `wallpaper-pictures` | Public, `<user id>/<random>.webp`, your own folder only |
+
+- **The layers**, all the same box so the cloth's measurements place the pictures: `.wp-pics`, then the table (`pool-table.js`), then the balls. Colours are the site's tokens set on `.wp`, so they reach the table and nothing else; the table reads them again on `tdc-hero-colours`.
+- **The shadows follow the light at every step here** (`data-light-ms="0"`), or they flicker on a TV.

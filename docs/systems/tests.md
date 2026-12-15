@@ -1,196 +1,59 @@
 # Tests
 
-How the database is tested. Set up 23 Oct 2026, replacing the scratch databases that were rebuilt — and lost — in every chat's container.
+How the local copy of the database is run and kept the same as production, how to write and run tests, and how a page is checked against that copy.
+
+## What's true now
+
+- **Everything is tested on a local copy of Supabase**, rebuilt from every migration. Nothing is stubbed: real Postgres, `auth`, storage, realtime and roles. **Never add `--linked`** to `db reset` or `test db`: that runs against production, which has no rollback.
+- **Three kinds of check:**
+  - **Database tests** (`supabase/tests/NNN_area.test.sql`, pgTAP): needed when something in `supabase/` changed. `npx supabase db reset`, then `npx supabase test db`.
+  - **Page checks** (`tools/page-check/`): a real page in headless Chrome, or WebKit for an iPhone's engine, signed in as a director, a player, staff or nobody, on the local copy. Run only the one that drives what changed.
+  - **Plain Node tests**: the edge functions' pure parts (`npm run test:edge`), the demo's copy (`npm run demo`), the points formula.
+- `npm run check` runs no tests: it checks line endings, the length of the short docs, that the demo's copy is as new as the migrations, and that the site builds.
+- **After a migration: `npm run demo`**, after the reset, and commit `src/resources/demo/site.txt` with it. The demos run on that file in the phone, and `npm run check` fails until it is made again.
+- **Any page can be opened on the local copy**: `npx eleventy --serve`, then `?db=local`. `?db=live` turns it back. It works on localhost only.
+- **The seed** (`node tools/page-check/seed.mjs`) makes the accounts, tournaments, leagues and matches the page checks use. Run it again after every `db reset`.
+- **The local copy equals production.** Two things production got from dashboard settings are in `supabase/roles.sql`; `schema-fingerprint.sql` proves the two match. Run it after any dashboard change, or when a test and the live site disagree.
+- **Claude never runs a command that touches production.** The backup's dump commands are UV's; Claude proves the backup on the local copy.
+- **Tests act as the person** who would press the button (`tests.sign_in`), never as `postgres`: permissions are most of what is being tested.
+- Docker must be running, and on this laptop a check that writes changes the copy for the next one: take before-and-after pictures first, and reset and seed when in doubt.
 
 ## Running them
 
-| Job | Command | Touches |
-|---|---|---|
-| Start the local copy (once per laptop restart) | `npx supabase start` | Local only |
-| Rebuild it from every migration | `npx supabase db reset` | Local only |
-| Run every test | `npx supabase test db` | Local only |
-| Run one file | `npx supabase test db supabase/tests/<file>` | Local only |
-| The edge functions' pure parts (10 Dec: `payments`), in Node with no Supabase: each `supabase/functions/**/*.test.ts` (`node:test`; `tools/edge-tests/` lets Node load them as TypeScript modules) | `npm run test:edge` | Nothing |
-| Paying online rehearsed headless, Chrome and WebKit: the payment card against the local copy, PayFast's real engine and a stand-in payment page (`tools/pay-tunnel/README.md`); needs the functions served (`npx supabase functions serve --env-file supabase/functions/.env`) | `node tools/pay-tunnel/check.mjs [--engine chrome|webkit|both]` | Local only |
-| Check local still matches production | `supabase/scripts/schema-fingerprint.sql`, run on both | Production read-only |
-| Every test again with the competitions mirror's check at its end (until the functions have moved, RD1 step 4; a moved table's check now proves the copy back) | `python -I tools/competitions-move/mirror-tests.py` | Local only |
-| A step 4 area's functions give the same answers on production's data: every account, every row, before its migration and after | Load a backup (`tools/competitions-move/load-backup.py` says how; then the move with `psql -1`), then `tools/competitions-move/compare-reads.sql` with `-v label=before`, the area's migration with `psql -1`, and again with `-v label=after` (the file's header has the commands). Delete the load after | Local only |
-| Rehearse a push of the competitions migrations on a fresh production backup, before UV pushes them: the local copy rebuilt to production's last migration, the backup loaded, each newer migration applied as `db push` would (one transaction each) with the mirror's check after it, then the move's fingerprints (part A, unchanged) and checks (part B, all ok) and every read compared. Resets the local copy and deletes the load at the end (`--keep` leaves both, to look into a failure). A read difference is listed with both answers in `private-data/rehearsal/reads-after.txt`: one that is the same list in another order (rows that tie, or a list with no set order) is not a fault | `python3 -I tools/competitions-move/rehearse.py <backup>/data.sql <production's last version>` (from `npx supabase migration list`) | Local only |
-
-Docker must be running. On the Mac (from 12 Nov) that is **OrbStack** (`brew install --cask orbstack`, chosen by UV over Docker Desktop as lighter and quieter); open the app and the `docker` command works. On the Windows laptop it is Docker Desktop (23 Oct; in use again 7 Dec). The page checks run on both (7 Dec: `tools/page-check/lib.mjs` starts `npx` through a shell and finds Chrome under Program Files on Windows, and `check.mjs` sets the browser's language to South African English, so a date reads "14 Dec" whatever the laptop's own language). **Never add `--linked` to `db reset` or `test db`**: that runs against production, which has no rollback.
-
-Before a migration is handed to UV: write it, `db reset` (which applies it after all the others to a clean database), then `test db`. Both must pass.
-
-## A page against the local copy
-
-Built 4 Dec 2026 for the new UI's pages (`docs/design/in-place-editing.md` §4, step 6), so a page can be tried on a migration before UV pushes it, and checked with no one watching.
-
-| Job | Command | Touches |
-|---|---|---|
-| The site on the local database, by hand | `npx eleventy --serve`, then open any page with `?db=local`; `?db=live` turns it back. A red "Local database" flag sits at the bottom left while it is on | Local only |
-| Accounts and a test tournament | `node tools/page-check/seed.mjs` (again after every `db reset`; its header lists what it makes: two tournaments, two matches, a finished singles match with its card agreed, a doubles match not yet played, a singles match set for 19:00 the day after tomorrow, a team night's fixture with its match (teams of three and a reserve), a singles league, a team league, a second singles league for the nights, a venue's owner, for teams and the other two season formats a league of fours and two more singles leagues, and for the venue, shop and staff checks The Dive Club's owner and a plain staff member there, two products, 200 credits and an order waiting for Player 05, and a top-up waiting for each of Players 06 to 11) | Local only |
-| Check a page | `node tools/page-check/check.mjs <page>` | Local only |
-| Check a page in the light theme | `node tools/page-check/check.mjs <page> --state light` (any state in `tools/page-check/states/` for every visitor; pictures to `private-data/page-check/<page>-light/`) | Local only |
-| Prove a page looks as it did (a part moved into shared code) | The last commit's site built in a separate checkout, `check.mjs <page> --still --site <it>` (before) and `check.mjs <page> --still` (after), then `node tools/page-check/compare.mjs <before> <after> --tolerance 24` (below, "Before and after") | Local only |
-
-**The switch** (`supabaseClient.js`, `TDC_LOCAL_DB`) answers only on `localhost` and `127.0.0.1`, so it can never turn on on the live site. It is kept in the browser until `?db=live`. The local key in it is the CLI's fixed publishable key, not a secret.
-
-**The seed** makes a director and 16 players (`director@page-check.local`, `player01@page-check.local` …; the password is in the script, local accounts only) through the local auth's admin API, so the sign-up trigger gives each a player row as a real sign-up does. Then, signed in as the director, it makes two tournaments through the site's own functions: one with every part empty (not public, the 16 confirmed), one with every part filled (public, a date a week on, The Dive Club and Basil's, a referee, recurring, four confirmed). The director is made an admin of those two venues straight in the local database (`docker exec … psql`), as a venue's staff is set by migrations. Then, as Player 01, two matches against Player 02 with breaks recorded and nobody known to break, so the match page asks on its message pill: one lagging every frame, one on a schedule (under both the answer is for the frame alone and kept in the browser, so a check may answer it and write nothing). Then a singles league like Summer Singles through today's league functions ("Page check singles …": an earlier season finished, and a season visible to the public where players put their name down and Paid also confirms, the 16 in the league, Player 02 to 13 having said they are playing, Player 17 to 19 with a name down, Player 20 in nothing), and a team league's season with Player 01 and 02 in it on no team (the person screen's Away and Suspend, which the database keeps in a team league only). And three leagues for teams and the season formats (7 Dec): "Page check mainstream …" (fours with two reserves, twelve in it: Breakers with five and Player 01 its captain, Chalkers with four and Player 06 its captain, Player 10 to 12 on no team, Player 10 having asked to join Breakers), "Page check knockouts …" and "Page check socials …" (singles, eight players each, running, visible to the public; their checks choose the season format). The accounts are kept between runs and each run makes new tournaments, leagues and matches. The ids go to `private-data/page-check/seed.json`. The service key is read from `npx supabase status` each time and never kept.
-
-**The check** builds the site afresh, serves `_site` on a free port, and opens the page in headless Chrome (no packages: Node's own WebSocket on the DevTools protocol) at 420px and 1280px, as the page file says: the director, a player (`player`, the seed's Player 01; `player<N>` any other of its players, e.g. `player6`), signed out, and since 8 Dec `venue-owner` and `staff` (The Dive Club's owner and a plain staff member there; `owner` is the account that owns a venue no check uses). A signed-in visitor's session is put in the browser before the page loads, as if they had signed in earlier. Each step in `tools/page-check/pages/<page>.mjs` is pressed in turn (one that ends by moving to another page says `leaves: true`, and the new page is waited for; one that says `keep: '<name>', from: '<js>'` hands what the page gives to the runs after it, so a match one visitor makes is the match the next opens: a page's `path` and `steps` may be functions of `(seed, visitor, width, kept)`; a visitor may be listed twice for a story told in turns, and the second turn's pictures are named `<visitor>-2-…` since 8 Dec, so the first's are kept), and the check fails on any console error, uncaught exception, failed request, or "TDC (Error)" shown on the page. A step that expects a refusal says so. A page file's `preload(seed, visitor, width)` (9 Dec) returns a script the browser runs before the page's own: it can hand the page rows the local copy does not hold, or refuse its writes so nothing is kept (`match-new-history`). `--still` turns the phone's "less motion" on and waits for every fade, so the moving pool table stands still and two runs' screenshots compare; the server keeps one port (48080) so a page that draws its own address (a QR) does too. `compare.mjs` says, for each screenshot, the same or how many pixels differ, where, and by how much: Chrome's fading scrollbar moves the right edge by about 20, so `--tolerance 24` passes it and nothing that changes the look. Edge functions are not served on the local copy, so a call to one is listed as a note rather than a failure (today, the signed-out page's sign-in QR); they are tested on the live site. A page file may start the page from a **state** (`state: '<name>'`, a file in `tools/page-check/states/`: browser storage set before the page loads, such as the create sandbox's tournament under way), so the parts that show only in that state are checked: on 4 Dec a part showing only once under way (the standings) went wrong unseen because every check opened the sandbox empty. A page file may name the errors it shows on purpose (`allow`, an error path being checked), each listed as expected; its steps then check the message showed. A step may open another address (`goto`), take the whole page (`shot: 'full'`) or one element alone wherever it is, without scrolling to it (`shot: { of: '<selector>' }`, the site's bar out of the picture), and keep what the page says of itself as JSON beside the screenshots (`dump`: an element's computed styles and box), which `compare.mjs` then holds exactly, value by value, between two runs (7 Dec, for a page that needs a sign-in, where `styles.mjs` cannot go). A page file's `dialogs: true` answers the page's own questions (`confirm` yes, `prompt` from a list in `sessionStorage` `pc.prompt`) and keeps each one asked in `pc.dialogs`, so a page that asks before it writes can be driven through. Screenshots go to `private-data/page-check/<page>/`. Chrome and the server are stopped at the end whatever happens, a run stopped from outside (Ctrl-C, a timeout) included. `--no-build` reuses `_site`; `--as` and `--widths` narrow a run.
-
-**In WebKit (8 Dec; an iPhone's engine).** `node tools/page-check/check.mjs <page> --engine webkit` runs the same steps in Playwright's build of WebKit, the engine Safari and every other browser on an iPhone use, in place of Chrome. It needs one package, `playwright-core`, a dev dependency (nothing of it is shipped), and the browser itself, fetched once per machine with `npx playwright-core install webkit` (176 MB, kept outside the repo: `%LOCALAPPDATA%\ms-playwright` on Windows). `tools/page-check/webkit.mjs` answers the checker's DevTools calls with Playwright's, so no page file is written twice. Under 600px wide it is a phone: an iPhone's user agent, touch, a sharp screen. Pictures go to `private-data/page-check/<page>-webkit/`, beside Chrome's. **It is the engine, not the phone:** WebKit on this laptop draws a scrollbar 12px wide where a phone's floats over the page, gives a bare button a serif face where an iPhone gives its system face, has no notch or home bar (the safe areas are 0) and refuses the screen wake lock headless, so the TV page logs "the screen is not being kept awake" there. A layout or a script that WebKit reads differently shows; the feel of a touch and the installed app do not. On 8 Dec, at 420: 19 of the 23 checks that only read pass and their pictures were looked at, with nothing found broken only in WebKit; the four that fail are not the site's (`sandbox-kept` on the tool's picture limit, since fixed; `matches`, which fails in Chrome too on fixtures other checks added; the two TV checks, which are not phone pages). The sweep, every page as all seven visitors, found no error of the site's and nothing scrolling sideways. Two things it first listed are the test browser's and are no longer counted as failures: the wake lock refused on the TV page (listed as expected in WebKit, `check.mjs`), and a ResizeObserver's "loop completed" notice on the poster, which Chrome's DevTools does not raise as an exception either (`webkit.mjs`). The stories that write were still to run (STATUS §6).
-
-**Before and after** (the proof that moving a part into shared code left a page as it was, `docs/design/in-place-editing.md` §4 step 6). The "before" is the last commit's site, so it is the page as it really was:
-
-```bash
-S=<a scratch folder>
-git worktree add --detach $S/lastcommit HEAD
-ln -s "$PWD/node_modules" $S/lastcommit/node_modules
-(cd $S/lastcommit && npx @11ty/eleventy --quiet)
-node tools/page-check/check.mjs <page> --still --site $S/lastcommit/_site   # before
-cp -r private-data/page-check/<page> $S/before-<page>
-node tools/page-check/check.mjs <page> --still                              # after
-node tools/page-check/compare.mjs $S/before-<page> private-data/page-check/<page> --tolerance 24
-node tools/page-check/styles.mjs <path> --site $S/lastcommit/_site          # when styles moved
-git worktree remove --force $S/lastcommit                                  # when done
-```
-
-On Windows, where `ln -s` copies, leave the link out: build with the repo's own Eleventy from inside the checkout (`cd $S/lastcommit && node <repo>/node_modules/@11ty/eleventy/cmd.cjs --quiet`), then copy `_site/scripts/vendor/` across from the repo's build (the build copies those files from `node_modules`).
-
-**A page that shows seeded names** (a team night: the teams and the league are named with the seed's time) needs the same names in both runs: reset and seed before each with `PAGE_CHECK_STAMP=<any fixed words>` set, which `seed.mjs` uses in place of the time (8 Dec).
-
-Run both for each state a part shows in (`--state <name>`, as the page files do). `styles.mjs` compares the computed style of every element a stylesheet's rules reach (`parts.css` unless `--css` says otherwise), the last commit's build against the current one, with less motion on so the site's drifting light stands still: exact, where pixels are not for a page whose own content moves between runs (the outstanding page differs from itself by some 78,000 pixels a run). On 4 Dec: the create sandbox 125 elements, the Manage sandbox 110, `/sandbox/` 125, the outstanding page none, every one the same.
-
-A difference left after `--tolerance 24` is looked at, not explained away: on 4 Dec the one left was a single row of anti-aliasing on one line of the Format card's drawing at 420px (a sub-pixel shift). **To tell noise from a change, run the "after" again** (7 Dec): six pixels on one row of the Breaks tree's lines at 420px differed in two runs of three of the same build and matched the old page exactly in the third, so the build differs from itself there and nothing moved. **A real change is not small** (7 Dec): a new rule named `.mg-person-role`, a class the banner already used, moved the banner's officials 14px and showed as thousands of pixels on every page with a banner; the comparison caught it before hand-back. Before adding a class to `parts.css`, search the last commit for its name (`git grep`). **Take both sets of pictures before any check that writes** (7 Dec): `competition-run` and `competition-formats` play matches with the seed's players, and afterwards `competition` shows them differently (456 pixels at 420px), on the old code as on the new; a fresh "before" from the last commit's site settles which it is. **The whole round takes about half an hour** (ten pages, each twice, every fade waited for): run it in the background printing as it goes, never piped through `tail`.
-
-| Page file | Covers |
+| Job | Command |
 |---|---|
-| `sandbox-create` | The create sandbox, signed out: every banner part and tile opens its card; the banner's empty space opens Details and its Rules screen; the short code under the QR, changed on its card. The look the real page is compared with |
-| `tournament-bracket` | The old tournament page's address since 5 Dec: it forwards to `/competition/?c=` with the seeded tournament's id, `&mode=rounds` kept (the draw on Rounds), as all three; proves the local switch, the seed and signing in survive a forward |
-| `sandbox-index` | `/sandbox/`, drawn by the create sandbox's script: the banner open; the window shut to 1 by 1 and opened again with no error and the pool table as it was (the banner laid out with no room was STATUS TP1, fixed 8 Dec) |
-| `sandbox-create-entries` | The create sandbox from the state `sandbox-entries`: the two lists, a list's card, Entries named on the switch, Players (the players in columns) and back, active only showing Confirmed alone |
-| `sandbox-create-underway` | From `sandbox-underway`: the standings across the card's width, the knocked out grey, the bracket's colours (finished green, played yellow, a round's name by its matches), rows no taller than a picture needs, the names' colours (in, playing, out), the compact switch above their heading (the players in columns, the knocked out grey), a player in focus and out of it (a second tap, a tap beside), active only on and off (finished matches gone, the rest kept, the bracket packed with its three lines and each match level with what feeds it, the players switch left alone), the players switch on its own (the knocked out gone from Standings, the draw left alone), the tables in their own card under the draw (upright, in one row, a free one grey, a tap on a table or beside them opening the Tables card; the state has tables 1 to 4), a card's table under the card, a match's summary, the standings' card |
-| `sandbox-create-rules` | The match rules: Breaks on the Discipline card, Draws and Timing on the Win condition card; grey at first, Record who breaks letting the lower three play, B&F bringing rB&F, GB yellow, B&F off taking GB, the ways grey while draws are off and open once on, even in a knockout, one chosen, the shot clock's numbers opening with it, a wrong one refused on Save and the rest kept |
-| `sandbox-create-import` | The create sandbox loading a real tournament (`?from=`, the seed's filled one on the local copy), as its director; signed out, the sign-in card |
-| `sandbox-manage` | The Manage sandbox: its icons, then the pool table's banner |
-| `sandbox-outstanding` | The outstanding page: the 13 sets that stay since 8 Dec (P9 took three), by name, nothing sideways, SC4's and SC5's eight frame rows drawn as tap the winner with no switch or menu left, the whole page in one screenshot |
-| `sandbox-kept` | `/sandbox/kept/`: the 32 kept sets, their frames under `/sandbox/kept/`, nothing sideways. `sandbox-kept-stage` (was `sandbox-outstanding-stage`): the static copies of the match stage, the lag and how to score, each holding the message pill |
-| `competition` | The tournament page (`docs/systems/competition.md`) with the seed's first tournament (every part empty), as all three; grows with each step of `docs/design/competition-page.md` |
-| `competition-full` | The same with the seed's second (every part filled, visible to the public), as all three: who may change what (the director's taps open cards; anyone else's open only the QR and a match's summary). Since 7 Dec: the places meter shown to all three and a button only for the director; for anyone else a tap on it, a list, the status badge, a round's name or the draw opens nothing and a match's card holds no squares; the outline shown once to the director alone; See it as a player switched on (every control off, the pill), held through a reload, and back by the pill and by the status badge |
-| `competition-missing` | No `?c=` (a new tournament: its labels, its name's card; signed out, a sign-in), and the error paths: an id no tournament has, an id that is not one; each message checked, nothing else allowed. In a league's words (7 Dec): a season not visible to the public asks a stranger to sign in to see this league, and an old league address (`&k=league`) says league for a season that is gone and an id that is not one |
-| `competition-run` | A tournament made from the blank page and every write made through the page, as its director (both widths since 7 Dec): the banner's cards, the tiles, players and walk-ins, Paid, entry settings, the match rules (kept on the Discipline card and read back), the draw run, a match scored, its lag by a tap on a picture, and published (the winner moving on), a walkover and its undo, a table, the tables set on their card and shown under the draw, table 2 freed and its match put back on the Tables card, a finished match given a table afterwards, a round's rule, the compact standings, a player in focus, a standings column, the status, Make the next one and History. Makes new tournaments each run. Since 7 Dec: what can be tapped shown as the blank page opened; each match setting that had no home saved and read back (When time runs out, Who breaks next, B&F needs the breaker, Scores and approval's four); the places following every change; a match's squares under each of the five win conditions, set as that match's own: typed, dragged with the number over the finger, a number the win condition cannot take refused in words and put back, the draft kept, then Publish (a finger is pointer events sent to the page, as `sandbox-parts`) |
-| `competition-formats` | Double elimination, round robin and groups then knockout, each made in the database and played through on the page: every fixture laid out, the Rounds view, the losers' side filling, the tables' points, the knockout made from the groups |
-| `competition-league` | A league season on the tournament page (`docs/systems/competition.md`, "A league season"), on the seed's singles league, as all three: the banner in a league's words; as whoever runs it every card opened and every write made through the page, read back after a reload and then put back as the seed left it (the names, the dates on the range calendar, a venue, a referee, Scores and approval, the short code, the status and Ready to begin's lines, the notes and their pill, the PDF upload and its refusals, the tiles and the season format's squares, the players and the person screen, Paid also confirms, the entry settings, the standings' columns), New season and History, an earlier season read only, See it as a player; Away and Suspend on the seed's team league. A player: Confirm you are playing and back. Run it after the seed; it can be run again on the same seed |
-| `competition-nights` | A league's nights (`docs/systems/competition.md`, "A league's nights") on the seed's second singles league (six players, running, first night today), as all three. As whoever runs it, a whole night through the page: an earlier run's results and schedule cleared, the tables in use, Make the schedule (five nights of three), the cross table, the night's card and its own win condition, a swap and a move to the next night by drag (a mouse played by pointer events), Start all, a score typed and one dragged, the lag by a tap on a picture (a second tap refused, then changed to the other player), Publish, the standings, a walkover and its undo, a match's table, a match added and removed, a night's time, a night removed, all read back after a reload. As a player: the nights and matches, nothing of whoever runs it. Signed out: the strip and no pairings |
-| `competition-teams` | A team league (`docs/systems/competition.md`, "Team leagues") on the seed's league of fours, as whoever runs it, a captain (Player 01) and signed out. As whoever runs it: the teams on the Confirmed list and the switch's three stops; a team added and deleted; a team's screen (the seats, a reserve, a row moved by the arrow keys and read back from the database, the Captain switch, the add box's two groups, a player added and taken off, the name, the picture's screen); a player's Captain section and Move to a team and back; the Team size card (the cutoff's four chips, a Who meets whom swap saved, read back and put back). The captain changes their own team and reads the other |
-| `competition-night-tournaments` | A season whose nights are tournaments (`docs/systems/competition.md`, "The season formats") on the seed's knockouts league, as all three. As whoever runs it, two nights: the format chosen; the podium's points saved, read back and a number past 100 pulled back; each night made from Run the night (everybody here, then two tapped off), landing on the night's own tournament page with its way back, its draw made and played by the database's functions (the tournament page's own draw is `competition-run`'s), then the league's strip, the line of who finished where and the table's Place pts against the nights' places. Each run adds two nights, so it counts from what the database says |
-| `competition-on-the-night` | A season made on the night, on the seed's socials league, as all three: an earlier run cleared, the format chosen, Who's here with two tapped off, Pair them (three matches, neither no-show in one), the two still off on opening again, Pair them again with no pair meeting twice, Start all; a player sees the matches and opens nothing, a stranger no pairings |
-| `leagues-forward` | Every old league address forwarding to `/competition/` with the season's id (`/leagues/season/` with any tab or `&team=`, `/leagues/fixtures/`, `/leagues/manage/`, `/leagues/settings/`), to the list with no id, a season that is gone said as a league, and `/leagues/new/` opening the blank league page; as the director, a player, signed out, and the seed's **owner** (`--as owner`: an account that owns a venue no check uses); everybody signed in makes a league by its name's first Save, left finished (a new league each run) |
-| `competitions` | The one list (`docs/systems/competition.md`, "The list"), as a venue's owner, the director, a player and signed out: the banners with their edges and places, yours before what is open, a rack narrowing the list and releasing on a second tap, the search, Singles / Teams and Active only each changing what shows, the Run buttons for anybody signed in opening the blank pages, `/leagues/` and `/tournaments/` forwarding; signed out, sent to sign in |
-| `matches` | My Matches (`docs/systems/matches.md`): as a player and the director, the rows in their states' colours with no badge, the filter's four stops narrowing the list and All bringing it back, New Match opening the match page; as the player, the seed's match still to come saying Upcoming with its day and time; signed out, the sign-in card and no list |
-| `home` | The home page, signed out and as a player: the sport icons, one size, moving; each filling the screen on a tap, the pockets (twice a ball's width) and the track's width unchanged, upright on a tall one, the rest gone, refilled when the screen is turned, and back exactly where it was on another tap or Escape; on the pool table its cards and the affiliate clubs, every one, in one column and scrolling, and whom you follow: the message with nobody followed, else a card each, one line, its footer down its right side; one footer and nothing of the old page; the bar hiding on a scroll down and back on a scroll up; nothing sideways; where a sign-in may send somebody (`TDC.safeNext`): a page of this site only, however another site's address is dressed (8 Dec, audit B3) |
-| `home-find` | The home page's Cue Sports pop-ups, as a player and signed out: Players (by rating, a search that opens the profile), Tournaments, Leagues, a feed line's person |
-| `staff-officials` | Coaches and officials: The Dive Club's owner asks to be both from the home page, finds them waiting on `/staff/officials/`, approves one, declines the other, takes the approval back; a player is refused the page |
-| `staff-events` | The owner's events page: The Dive Club's owner's tile and two tables; a league sanctioned, public and on break from its card, then put back; no Delete while sanctioned; a tournament and a league made for it deleted, the wrong name refused first; a player is refused the page |
-| `sanctioned` | Sanctioned events first, with their trophy, as The Dive Club's owner: the list, the home page's pop-up (and Back from the trophy's screen), the profile menu, a club, a player, the owner's page; the trophy opens the comparison, the card still opens the event; over the picture on the event's own page; put back, no trophy and no space |
-| `pool-tables` | The site's pool table on every page that has one (8 Dec; `pool-table.js`), as a player: a finished match, a team night's card, a venue, a tournament's poster, the TV page and the wallpaper's preview, where a colour set round the table must reach the balls. Each has the new table, sized, with its balls' canvas and nothing of the old tables; a stage has told the page where its cloth is; no pocket of a banner's table reaches past the banner and no markings show on it. A picture of each. Changes nothing in the database |
-| `competition-my-match` | The my-match page for a tournament and a league, as each kind of visitor, and the two old addresses forwarding; the bare address says its error |
-| `competition-live` | The tournament page when a read fails or its sign-in goes (8 Dec; about a minute a run): the read of the tournament failed from inside the page. One background miss says nothing on the page and tells the console; a second, 5 s later, the line of its own; the next good read takes it away and leaves another error alone; a change kept then a failed read says "the change was made, but…"; a change refused then a failed read never does; the session taken out of the browser's storage gives the signed-out line once, no card by itself and no read for 33 s; Log In, the card, and the page is back. **A step's failure is said in capitals**, so one that quotes the page's line cannot match `allow` and be listed as expected |
-| `competition-tv-live` | The same on the TV page (`--widths 1778`): an error is a card over the foot of the table, the side and the table measured where they were, gone after 3 s; the signed-out line in the same place, staying, Log In pressable, no card by itself |
-| `competition-tv-league` | A league on the TV page (`--widths 1778`; run `competition-nights` first): the night strip on the side, the night's matches fitted in columns, the six steps and the QR, `/leagues/follow/` forwarding |
-| `sweep` | Every address the site has and every old one (66 since 8 Dec), opened as a venue's owner who runs nothing, The Dive Club's owner, the director, a staff member, a captain (Player 01), a player (Player 02) and signed out: no console error, no `TDC (Error)` but what a page says on purpose (the my-match page with no id; the titles page to anybody but The Dive Club's owner), nothing scrolling sideways (the owner's board measured again since 8 Dec). Presses nothing and writes nothing; slow, about 45 minutes (14 runs of 66 pages) |
-| `competition-look` | The page whole, the Run the draw card and a match's card, as the director, for looking at; no writes |
-| `sandbox-parts` | The new UI's parts on `/sandbox/` (`docs/design/new-ui.md` §3), signed out, a finger played by pointer events: the squares picker under every win condition (a tap, a tap on the last filled square, a drag stopping at what can be reached, the number in its bubble over the finger and fading after), the box following, a typed number refused (red, said why, put back when left), Publish and W/O; the meter's sizes and its bar past 64; the night strip's five states, a second tap, a match dragged onto a night; the range calendar (a night skipped and brought back with the strip following, another night of the week, every 2 weeks, the date fields); the hour bar dragged across midnight, an opening dragged past the closing landing in the morning (the ring, 8 Dec), held at its far end, the arrow keys, Closed, a second stretch; the week strip and a day's bar on a card kept on Save; the podium; the four trees and Who meets whom; the person screen's three sections; the message pill; tap the winner (the live look: a winner, a chip, the chip again, the winner again, the lag, a lag that cannot be cleared, a frame nobody may change; then each variant: the name, the half of the row, a hold opening the choices, slide to undo); then every card in the light theme. Allows one error, the banner's NaN at 1280 (STATUS TP1) |
-| `match-message` | The match page's message pill, on the local copy with the seed's two matches, from the state `match-toured` (How to score already seen), as a player and a watcher: the lag asked and who breaks asked on the pill, above the yellow pill and in the stage's middle; a player's answer fading it; the pill's computed styles and box kept (`dump`). Run before and after a change to the pill with `--still` and compared: on 7 Dec, the pill moved into the shared part, 14 pictures the same and 2,818 values each the same |
-| `match-look` | The match page as it stands, nothing pressed that writes: the stage, the More pop-up, the whole page, as a player and a watcher. Run with `--still` against the last commit's site and compared when the page is redrawn (8 Dec: every picture of the stage the same; the More pop-up and the whole page differ, as designed) |
-| `match-new-stage` | The match page's new stage on the pool table (`matches.md`, "The new stage"), on the seed's lag match, as a player: before the lag the scores can be pressed and the break and special wins cannot; the lag, the break, the lines; the cards in the table. Writes to the local copy |
-| `match-new-history` | The new stage with six frames handed to the page in the browser (`preload`), every write refused: the history block (numbers, break words, times, scores, frozen names), the level stars, the table fitting the screen with its content scrolling inside, How to score's four steps, Timing and Stats folded then opened (the graph drawn in), the Scorecard last in the table with Submit filled and Delete match, and frame 3's card. No writes |
-| `match-new-competition` | The same match answered as part of a competition in the browser: no Delete match. No writes |
-| `match-new-final` | The post-match page on the seed's finished match, as Player 01: the Final line, no tree, the scores not pressable, no undo, Timing and Stats open, the scorecard's answer and Share in the table, Details, a frame's card locked. No writes |
-| `competition-frame-card` | A frame's card on the tournament page, as the director, on the seed's first tournament: its first match started, breaks turned on for it, three frames played (`tdc_record_frame`); the history's squares buttons; a tap on frame 2 turns the card to "Frame 2", live; its winner and its break changed there, each read back from `tbl_frames`; Back, the history following; seen as a player, the squares not buttons. Then the match put back to not started (`competition-locked-match`'s steps). Writes, and puts back |
-| `match-new-player` | A player's card on the match page, on the seed's finished match, as Player 01, once the stars are read: a tap on Player 02's name opens their card (the head with the stage's rating on its rim, the star, Teams, Status and Member since, Full profile to `/players/?p=<id>`), a tap on Player 01's picture opens theirs, Enter on the picture too. No writes |
-| `competition-cards` | The tournament page's Win condition, Discipline and date cards opened and looked at, nothing kept: the before and after for their move into `parts/rule-cards.js` (8 Dec). The date card marks today, so both sides are taken on the same day |
-| `match-singles` | **Outdated since 9 Dec: it presses the old frame card and history cells, now gone (STATUS §3a).** A singles match played through on the local copy (`docs/design/new-ui.md` §6), each run a match of its own. Player 01: the old New Match address forwarding, the empty place and its add box, each tile's card, the date card, Start, the More card (four tiles, Team size not pressed, Win condition saved, Details), five frames, a frame corrected on its card from the history (breaks and break & finish turned on first: a B&F refused until a ball is potted on the break, then kept; the question when the break is made dry, left and then recorded as a win; Back to the rule; the other player; a second tap refused; Abandoned and put right), the card sent, the finished match (Final score as squares, Frame by frame closed, Details). Player 02 opens that match and agrees the card; the director, in no way part of it, watches; signed out is asked to sign in |
-| `match-doubles` | A doubles match the same way: Player 01 sets the type to Doubles, fills both sides from the add box, swaps the opponents' seats by a handle's arrow key, starts it, gives five frames and sends the card; Player 02 agrees; Player 03 (the partner) and the director read the finished match and its Details |
-| `home-new` | The home page's new-match pop-ups: the type, the preview, the sides and their search, and a match made for real between two others: its maker referees it, makes it doubles with themselves in, and may not once a frame is in. New Tournament with three events not finished, refused in words as it opens and on Create; with them finished, a player's league made. A venue's owner makes one of each |
-| `home-team` | New Team Match from the home page to the settled card: two named teams, one short, its players added on the scorecard, the discipline changed, every frame scored, submitted; a player on it finds it in their list and may not change it |
-| `competition-team-draw` | Teams in a tournament: 2 vs 2 Singles gives 4 frames, two teams, the match started, its card opening the team scorecard; a director locks the walk-ins' lineup, then Player 01 (a captain) locks theirs and the frames are there |
-| `competition-demo` | Demo mode on a real event: switched on from a tournament's Status card, the draw filled and started, a match made, opened and a frame scored, a picture put on it; the site asked nothing of the event, the database has none of it; a reload of a match made in it is the real event, another real event opened ends it and says so, a reload ends it; then a league, somebody found on the site put in it. In WebKit |
-| `home-demo` | A demo from each of the home page's four New pop-ups at each of its four states, as a player with no venue and signed out: the tree, the page it opens, every step of its guide round something on the page, the pill, End the demo. Long (about 12 minutes): run it in the background |
-| `demo-home` | What a demo made there keeps to itself, the same two: a frame scored on its scorecard is on the event after, the site is asked nothing but its venues and a search, somebody real found is added, End the demo and a reload go home |
-| `demo-pretend` | What is pretended in one, the same two: a venue chosen, a picture put on the event and still there on its TV page, Pay marking the entry paid, Share's picture marked Demo with its code leading home, a made-up player's profile, a league's PDF, a match deleted. Try it in WebKit: a private window there keeps files differently |
-| `competition-pairs` | Pairs in a tournament: the Team size card, a player waiting for a pair, walk-ins pasted, four pairs made and filled, the order and a captain, the bracket by the pairs; a player on one is told and reaches their doubles match through the my-match page; signed out reads the pairs' names |
-| `competition-connect` | A walk-in's card, as the director, on a tournament it makes: Connect an account filled in with their name and the accounts listed, the field not focused; one asked stays under the search until the cross takes it back, then filled in again; a name nobody has; another typed; an account made here, with a picture, asked and accepting from a second client while the card is open: the search goes, their star and picture drawn, the old file theirs alone to delete |
-| `competition-entries` | The Entries card, as the director, on a tournament and two leagues it makes: both lists and the places open it; everybody added starts Interested, in the order they entered; each status and Paid tapped with nobody moving, the withdrawn grey; the places in sight as the list scrolls; their squares the entries in order, the paid outlined, a tap on one bringing its player into sight, from the page too; a name's screen, Remove and Entry settings, each back to Entries; the same order after a reload; a league's buttons read back from the database, Paid also confirms; a team league's teams, then whoever is on none, the suspended with Paid alone |
-| `competition-names` | A name tapped in the Confirmed list opens the card on that player, Back to the list, the heading the list: a tournament, a singles league and a pair, as the director; as a player the locked list |
-| `competition-players` | The Players card (the Team size tile): the team size over the entry settings, a tournament's and a league's; a refused team size keeping nothing else; Visible to public and a fee saved, the same on the Entries card and put back from there; a league's switch kept through Who meets whom and back; locked as a player and signed out, a league signed out showing the entry settings alone. A fee that gives credits back is `competition-pay`'s |
-| `search` | The one search, a name misspelt in each place that has one: a tournament's and a league's lists, Co-ordinators, Venues, New Match's side and referee, the profile, the clubs, the events, the staff page; the closest first, with pictures |
-| `match-team-night` | A team night played through on `/match/?m=` with the seed's card league (Cue Tips v Pocket Aces, threes), one story across the visitors, each doing only what is still to do: the away captain by the old address (it forwards), the lineup as ordered rows with squares, the other side face down, a move by the handle's arrow key, Lock at the end of the card (nothing fixed at the foot with nothing said); the home captain the same, then the frames by tap the winner (the first frame's lag on its cue ball, its winner by a tap on the picture and the win's switch following it under the lag's, a break & finish on its chip and cleared, the winner taken back and given again, then every frame but the third, the last of them by the win's switch); the away captain again (the third frame, and the second changed to the away side: the frame blue); the home captain again (the change accepted on its blue chip; Now and next with each side's position on its heading line, over the picture; Sign in the signatures at the end of the result card, the yellow pill gone); the director signs for the away side and tries the icon switch (one team's table of the history's blocks, the names and Won staying put while the frames scroll), the team switch, By session (1, 2, 3 across, one team's rows and its score), the scoresheet picture in the light and dark themes (Share's download caught and photographed), the changelog's fold and the league's name leading back; a player of the home team and a member of neither read the agreed card, 7 : 2; signed out is asked to sign in. The director also looks first, before a lineup is locked: the Lock pill is worded for them. As the home team's player, what the card says: the status line out of sight, a refusal on the message pill on the screen until OK, an error of the site's own under its name, a plain message gone after five seconds. The page's own questions are answered yes (`dialogs: true`) |
-| `profile` | A player's profile and the Account card (`docs/systems/players.md`; `foundations.md`, "The Account card"), as its owner (Player 01), another player and signed out. Its owner: the parts outlined once, the Details card, the Personal details (the first row of the Account card; kept and read again, then put back), the picture's card, Form's squares and a tap on one, the filter switch's four stops, a league as a small banner; the Account card from the menu and each of its seven screens; a passport added with its country by search and shown masked; the old Account address forwarding with Notifications open; the find page's add box and a result opening that profile. Another player: nothing of the owner's opens. Signed out: asked to sign in |
-| `venue` | **The venue's owner needs the payments function served** (`npx supabase functions serve --env-file supabase/functions/.env`; 11 Dec): its Check goes to PayFast's real API; Land is pressed when the local copy holds a missed payment, put there by hand (`docs/systems/payments.md`, "The late check"), and skipped otherwise. A venue changed in place (`foundations.md`, "A venue's page, changed in place"), as the director (an admin of The Dive Club) and, at a venue nobody in the seed manages, a player and signed out. The admin: Where, About and the picture's cards; Monday closed, then opened and its opening dragged to the morning (10:00 to 02:00, drawn at both ends of the bar), kept and read again with the other days untouched; the notes' cards; a table added twice and the last taken off; a contact icon's card with its Call link and an unset icon shown faint; Details; all of it still there after a reload. The others: the strip and the tables with no buttons, the icons as links, nothing opening but Details; the Affiliate Clubs list as small banners and its search |
-| `shop` | The shop edited on the shop, and pricing on the Add credits card (`foundations.md`, "The shop", "Buying credits"), as the venue's owner, a plain staff member, a player and signed out; `dialogs: true` answers the two "are you sure" questions. The owner: every category with its handle, one moved a place and back, a category added, renamed and deleted, a product added, its Details and Picture cards, out of the shop at once and marked so on its list; Pricing: a discount step added and moved along the slider, its percent, the price of a credit, Save, a step the range does not divide by refused in the database's words, then everything put back. The others: nothing of the owner's, the cart in and out, no Pricing button |
-| `competition-pay` | Paying a tournament's entry on its page (`payments.md`, "Paying for a tournament"), a story in turns on a tournament it makes at The Dive Club (30 credits, Player 01 and 02 interested, 50 credits given to Player 01): the director turns Pay on the site on in Entry settings (the ways in a picker table, one chosen, "without paying" said; Paid confirms a switch; its words, Save, the summary); Player 01 pays 30 credits, asked first, and reads "Paid · 30 credits · <day> <time>"; Player 02, no credits and no online payments, reads the reason, then (online handed to the page) Pay R30 in yellow opening the payment card on its ways (Apple Pay and more lit), then PayFast's own page; the director sees Player 01's Paid locked on the list card and their screen, then (PM9) raises the fee to 40, told under it before Save and on the card after, Player 01's screen reading "Paid 30 of 40 · on the site" with "The other 10 paid by hand" kept and taken off; Player 01 reads "Paid 30 of 40 credits" and pays the 10 (asked first); the director lowers it to 30 (told first; 10 back), then refunds it to credits (asked first; +30, Paid free again). Leaves a tournament a run and Player 01's +50/−30/−10/+10/+30 |
-| `pay-apple` | The Add credits card's ways (`payments.md`, "Paying online"), the offer and the payments function's answer handed to the page (nothing posted to PayFast): Checkout reads Apple Pay and more (chosen), Card or Instant EFT, Pay at the club, for Player 01 and for Player 02 with Apple Pay stood in; Player 01's Pay goes to PayFast's own page, not the pop-up, kept for Try again; Player 02 can choose Card or Instant EFT |
-| `shop-pay` | The shop's Pay R… (`payments.md`, "Paying for an order"), as a player, the balance, paying online, the order and the payments function's answer handed to the page (nothing written, nothing posted to PayFast): a cola in the cart with 5 credits reads Pay R15 and "5 from your credits." with no Add credits; Pay R15 places it as `online` and the payment card, Card or Instant EFT chosen, starts its top-up; the card paid for the order (Order placed, its words); the order card waiting (Waiting for payment, Try again · R15, Cancel order, no QR); the cola out of the cart again |
-| `staff` | The staff page, Top-ups and Verifications (`foundations.md`, "The staff page"), as the venue's owner, a plain staff member, a player and signed out. The owner: the tiles for the role; search opening Player 05's card and its Staff rows; credits refused without a reason, added, removed; Their orders; two codes generated, one voided, the other redeemed on the card and the voided one refused; a walk-in made from the search's offer with a passport, a wrong number refused, the right one verified, the walk-in linked to an account and gone; `/staff/?p=` and every old staff address forwarding; a top-up's row, its card, Cash, Confirm payment; Verifications' Active only, a row's card, Revoke needing a reason. The staff member: the same without what is an owner's or admin's (the credits row shows the balance and opens nothing, no Void, three tiles, Verifications refused). A player is told the page is for staff; signed out, the sign-in card. **It changes ids:** each run joins a walk-in to one of Players 13 to 16, whose player id is then the walk-in's, so run `seed.mjs` again (after a `db reset`) before a check that needs those four by id. Plain staff have no link row and the database refuses the link asked for straight (8 Dec, audit B4). **It wants a copy seeded once:** it uses up the one top-up waiting, and a second `seed.mjs` without a reset gives Player 05 a second order, which it counts |
+| Start the local copy (once per laptop restart) | `npx supabase start` |
+| Rebuild it from every migration | `npx supabase db reset` |
+| Run every database test | `npx supabase test db` |
+| Run one file | `npx supabase test db supabase/tests/<file>` |
+| The demo's copy made again and tested (after a reset with a new migration) | `npm run demo` |
+| The edge functions' pure parts (each `supabase/functions/**/*.test.ts`), in Node with no Supabase | `npm run test:edge` |
+| The points formula | `node --test tools/points-tests/points-formula.test.js` |
+| Paying online, rehearsed in a headless browser with PayFast's real engine and a stand-in payment page | `node tools/pay-tunnel/check.mjs [--engine chrome\|webkit\|both]`; needs the functions served. `tools/pay-tunnel/README.md`, which also covers a session on a real phone |
+| The edge functions, served locally | `npx supabase functions serve --env-file supabase/functions/.env` |
+| Is local the same as production | `supabase/scripts/schema-fingerprint.sql`, run on both (read only) |
 
-**The money checks** (8 Dec; `docs/design/new-ui.md` §6, P7). `shop` and `staff` make real writes to the local copy's money records through the pages, and each is read back twice: on the page (the balance on the person's card must equal `tdc_staff_credit_balance` before and after, a refused code must leave it unchanged), and afterwards by hand in the ledger:
+All of these touch only the local copy, but the fingerprint, which reads production.
 
-```bash
-docker exec -i supabase_db_theDiveClub psql -U postgres -tA -c "select to_char(l.created_at,'HH24:MI:SS'), p.display_name, l.amount, l.entry_type, coalesce(l.reason,''), l.top_up_id is not null from tbl_credit_ledger l join tbl_players p on p.id = l.player_id order by l.created_at"
-```
+**Docker:** OrbStack on the Mac (UV's choice: lighter and quieter than Docker Desktop), Docker Desktop on the Windows laptop. The page checks run on both.
 
-A run of `staff` as the owner leaves four rows (an `adjustment` of +25 and one of −25, each with its reason; a `code` of +30; a `top_up` of +50 tied to its request), as the plain staff member two (the code and the top-up, no adjustment); `shop` leaves none and puts `tbl_credit_prices` back as it found it. Any other row is a fault.
+**Before a migration is handed to UV:** write it, `db reset` (which applies it last, to a clean database), then `test db`. Both must pass.
 
-## The local copy is production
+### The competitions move's own checks
 
-`npx supabase start` and `db reset` build a real Supabase — Postgres 17.6, the real `auth` schema and `auth.uid()`, storage, realtime, the `anon` / `authenticated` / `service_role` roles — and apply every file in `supabase/migrations/`. Nothing is stubbed.
+In `tools/competitions-move/`, for as long as the old tables are copied back to (`docs/design/competitions-functions.md`).
 
-Two things in production were made by dashboard settings rather than migrations, so a fresh database lacked them. **`supabase/roles.sql`** recreates both. The CLI runs it before the migrations on a local build; `db push` never sends it (only with `--include-roles`, which we never use).
+| Job | Command |
+|---|---|
+| Every database test, with the check that old and new tables agree at the end of each | `python -I tools/competitions-move/mirror-tests.py` (skips 141 and 143, which write a new table alone on purpose) |
+| A migration that moves functions gives the same answers on production's data: every account, every row, before and after | Load a backup (`load-backup.py` says how), `compare-reads.sql` with `-v label=before`, the migration with `psql -1`, then again with `-v label=after`. Delete the load after |
+| Rehearse a push on a fresh production backup | `python3 -I tools/competitions-move/rehearse.py <backup>/data.sql <production's last version>` (the version from `npx supabase migration list`) |
 
-| Production has | Made by | Without it locally |
-|---|---|---|
-| `public.rls_auto_enable()` and the event trigger `ensure_rls` | The Auto-RLS setting | Migration `20260925065614` fails: it revokes execute on that function |
-| Default grants in `public` that give new tables, functions and sequences to nobody but the owner (and `service_role` truncate/references/trigger/maintain on tables) | The "don't expose new tables" setting | Every table and function is open to `anon` and `authenticated`, so a permission test passes that production would fail |
-
-Both were copied from production's own catalogue on 23 Oct. If either dashboard setting changes, this file must change with it.
-
-**The fingerprint** (`supabase/scripts/schema-fingerprint.sql`) hashes functions (text, permissions, owner), tables and sequences (columns, defaults, RLS, permissions), constraints, indexes, policies (including storage), triggers, default grants, the event trigger, realtime tables, buckets and schema permissions. On 23 Oct all 11 lines matched. Function text is compared with carriage returns stripped: some earlier chats applied migrations from LF copies, so production's stored text differs only in line endings.
-
-Run it after anything is changed in a dashboard, or whenever a test result and the live site disagree.
-
-## Backing up production and proving the backup
-
-First done 3 Dec 2026 (RD1 step 1), and done again on the day of the competitions switch. The dump commands are UV's to run: `.claude/settings.local.json` refuses Claude any `npx supabase … --linked` command, on purpose. They only read production; the files hold personal data and go in `private-data/` (git ignores it). In **Git Bash** at the repo root (PowerShell's `mkdir -Force` and `foreach` fail there; on 3 Dec the folder was never made and every dump failed):
-
-```bash
-d=private-data/backup-$(date +%F); mkdir -p $d/storage
-npx supabase db dump --linked --role-only -f $d/roles.sql
-npx supabase db dump --linked -f $d/schema.sql
-npx supabase db dump --linked --data-only --use-copy -f $d/data.sql
-for b in player-avatars league-pictures team-pictures venue-pictures league-documents product-pictures tournament-pictures wallpaper-pictures; do mkdir -p "$d/storage/$b"; npx supabase storage cp -r "ss:///$b" "$d/storage/$b" --experimental --linked; done
-```
-
-No password is asked: the CLI makes a temporary login role. Check the bucket list against `storage.buckets` first; a new bucket must be added to the loop.
-
-**Proving it (Claude):**
-
-| Check | How | 3 Dec |
-|---|---|---|
-| Every table is in `data.sql` | Count the rows of each `COPY` block; compare with production's row counts (MCP, read-only) | 100 tables, 11,739 rows, every one equal. Not in the file, rightly: Supabase's own `auth.schema_migrations` and `storage.migrations`, our migration history (the repo's files), `cron.job` (made by our migrations), `cron.job_run_details` (a log), `vault.secrets` (empty) |
-| Every stored file | Count each bucket's folder against `storage.objects` | 31 files in 8 buckets, equal |
-| The schema | `npx supabase db reset`, then the fingerprint on both sides | Equal except 4 triggers on `storage.buckets` that production's newer Storage service adds; our own 38 triggers hash equal |
-| The data restores | Empty the local tables (`session_replication_role = replica`, `truncate … cascade`), load `data.sql` table by table as `supabase_admin` through `docker exec -i supabase_db_theDiveClub psql`, then compare each table's count and an md5 of all its rows (`set timezone to 'UTC'` on both sides) | **All 65 of our tables identical, row for row**; auth and storage equal in count |
-| Clean up | `npx supabase db reset` (no real data left locally), `npx supabase test db`; delete any scratch copy of the data | Done |
-
-**Version gaps in the local copy, not faults in the backup.** The local stack runs older Supabase services than production, so on 3 Dec it lacked `storage.bucket_lifecycle_states` and `storage.lifecycle_abandoned_artifacts` (both empty) and three auth tables had a newer column in production (`custom_oauth_providers`, `saml_providers`, both empty; `one_time_tokens`, 3 live links). Leave those blocks out of a scratch copy for the local test. A refused `COPY` makes `psql` read its rows as commands and swallow the next table's `COPY` (on 3 Dec, `auth.refresh_tokens`): load the next table alone to prove it. A restore into a real, current Supabase project has none of these gaps.
-
-**Not in any dump, and not touched by migrations:** the edge function secrets and the auth settings (providers, SMTP, redirect URLs). Supabase's own nightly backup (Database › Backups, 7 days on Pro) is the first way back; this dump is the second.
+The rehearsal rebuilds the local copy to production's last migration, loads the backup, applies each newer migration as `db push` would (one transaction each) with the agreement check after it, then compares fingerprints and every read. It resets the copy and deletes the load at the end; `--keep` leaves both. Differences go to `private-data/rehearsal/reads-after.txt`: the same list in another order (ties, or no set order) is not a fault.
 
 ## Writing a test
 
-One file per area, named `NNN_area.test.sql` so they run in a fixed order. Each is one transaction that ends in `rollback`, so tests never see each other's data:
+One file per area, `NNN_area.test.sql`, so they run in a fixed order. Each is one transaction that ends in `rollback`, so tests never see each other's data:
 
 ```sql
 begin;
@@ -206,74 +69,263 @@ select * from finish();
 rollback;
 ```
 
-The helpers (`supabase/tests/_helpers.psql`, loaded inside each file's transaction):
+The helpers (`supabase/tests/_helpers.psql`):
 
 | Helper | Does |
 |---|---|
-| `tests.create_user(name, confirmed default true)` | A new account; the signup trigger makes its player row. Returns the account id |
+| `tests.create_user(name, confirmed default true)` | A new account; the sign-up trigger makes its player row. Returns the account id |
 | `tests.player_of(user_id)` | That account's player id |
-| `tests.sign_in(user_id)` | Act as that account: role `authenticated`, JWT claims set, so `auth.uid()` and `private.tdc_me()` see it |
-| `tests.sign_in_anon()` | Act as someone not signed in |
+| `tests.sign_in(user_id)` | Act as that account: role `authenticated` and its claims, so `auth.uid()` and `private.tdc_me()` see it |
+| `tests.sign_in_anon()` | Act as somebody not signed in |
 | `tests.sign_out()` | Back to `postgres`, to set up data or read tables directly |
+| `tests.rules(overrides)` | `DEFAULT_RULES` from `scripts/match-settings.js` with overrides laid on top. Keep it in step with that file |
+| `tests.make_tournament(name, rules)` | A tournament |
+| `tests.put_on_draw(tournament, position, match, round default 1)` | A match on a draw's place |
+| `tests.put_league_entrant(season, player, status, team)` | Somebody in a league season |
+| `tests.runs_many(user)` | Gives them a closed club, so the limit of three unfinished events does not stop the test |
 
-Call the `tdc_` functions as the user who would call them from the website, never as `postgres` — the permission checks are most of what is being tested.
+- Call the `tdc_` functions as the user who calls them from the site.
+- `tests.rules()` is version 3 with `team_size` 0, for matches. **A league needs a team size**: `tests.rules('{"team_size": 5}')`. Versions 1 and 2 are refused. A version 4 ruleset is `tests.rules()` without `team_size`, with `version` 4 and `sport` `cue_sports` (see `142`).
+- **Set up through a `tdc_` function or a helper, never by writing one of the new competitions tables alone**: its old table is copied from it, and the two then disagree. 141 and 143 do it on purpose, with the copy turned off.
 
 ## What exists
 
-| File | Covers |
+Each file's header says what it proves. The numbers, by area:
+
+| Area | Files |
 |---|---|
-| `000_harness.test.sql` | The helpers themselves: signing in reaches `auth.uid()`, roles change, `anon` cannot read players |
-| `010_match_create.test.sql` | `tdc_create_match`: who may start a match and against whom (walk-ins need venue staff), the ruleset checked whole and stored as given, versions 1 and 2 refused (since 3 Dec) |
-| `011_match_frames.test.sql` | Recording, correcting and removing frames; the score counted from frames; break sides derived, corrected by hand and carried through; the `card_version` guard (`TDC01`); abandoned matches |
-| `012_match_card.test.sql` | A singles card: submit, answer, dispute, withdraw, reopen; a changed card retiring a submission; silence settling it; approval `none` settling on submission and staying settled; the lock on an agreed card, including a direct table write |
-| `013_match_access.test.sql` | Who may edit: either player, outsiders, venue staff, a tournament's director / referee / scorer under each `score_entry_mode`, the rank guard; no direct writes to the match tables; only players answer |
-| `014_match_approval.test.sql` | A card in a tournament: when each approval mode publishes, a published card reading as settled with `can_object` / `object_until`, objections (recorded, never unlocking, once each, only inside the window), approve and send back (TD only, reason required, send back really unlocks, approve → send back → approve again), the TD correcting a locked card |
-| `020_league_settings.test.sql` | Ruleset version 3: team size bounds, the rotation table's checks (size, one away player per session, session 1 the captains' order, repeats allowed), who meets whom under the cyclic shift and an LD's table, the card length from team size; `tdc_update_league` re-freezing only untouched matches (a locked side, a frame and a card event each keep theirs), its counts, and who may call it |
+| The helpers themselves | 000 |
+| Matches: making, frames, the card | 010 making one; 011 frames; 012 the card; 013 who may edit; 014 approval; 025 delete; 026 a match's settings; 027 who is in a team frame; 031 the referee; 035 a signed match stays on its fixture; 037 signatures follow what was signed; 038 who signs as what; 039 My Matches knows a team match; 044, 162 a break in play, and cleared; 080 card discrepancies; 083 the home page's live match; 086 doubles; 111, 160 the lag, and cleared; 113 draft scores; 142 ruleset version 4; 163 a director's rules reach matches under way; 183 the match types |
+| Team matches outside a league | 184 |
+| Leagues: seasons and who is in | 020 settings; 021 what confirms; 022 a season's details; 029 the list; 030 status and search; 033 roster pictures; 034 pictures; 069 what a stranger can read; 070 the PDF; 072 placeholders; 076 joining from a sign-in link; 079 rosters; 085 singles leagues |
+| Leagues: teams | 023 the limit; 040 pictures; 054 asking to join; 153 teams and the night formats |
+| Leagues: nights, lineups, fixtures, standings | 024 lineup and sessions; 032 tables; 036 tables available; 041 to 043 standings, live, full names; 071 locked fixtures; 073 a lineup in one go; 078 the order of a rotation's frames; 084 a night reset; 130 edit and swap; 152 the nights |
+| Tournaments: entry and people | 047 open ones; 050 pictures; 053 settings; 068 sign-up names; 074 two with one surname; 101 status; 105 a singles night imported; 106 recurring; 108, 119 walk-ins and their names; 109 removing somebody who played; 110 private columns; 124 the second buy-in; 132 scorers; 135 my tournament's players; 166 the status; 167 interested takes no place; 185 pairs; 186 teams; 194 when each entered |
+| Tournaments: the draw | 048 no one; 049, 052 pictures, names and ids; 051 populate and shuffle; 057 moving through; 114 it follows the entrants; 115 public; 116 a walkover on a started match; 121 a director's score everywhere; 123 it builds itself, and a match starts only by the director; 125 double elimination; 126 round robin; 127 groups then knockout; 128 Swiss; 129 draft, clear, delete; 131 a match's link to its tournament; 133, 134 tables; 135, 137 who breaks, and from a score; 138 a started round starts arrivals; 139 a submission moves the draw; 140 a result cleared; 155 a round's rules; 156 a result taken back |
+| Posters, links and the follow page | 055, 056 the poster's extras and link; 066, 067 short links; 099 to 104 the poster's ids, pictures and live data; 117, 136 the follow page; 122 posters shared by default |
+| The competitions tables and page | 141 the tables; 143 the walk-in merge; 144 every writer; 145 and 151 what the page reads; 146 the series' name; 147 matches starting on their own; 148 a match's own win condition; 149 a table given late; 150 the rules' newer settings; 154 the list and My Matches; 161 live; 176 cancelled, who is told; 189 three unfinished events; 190 the owner's events; 191 sanctioned first |
+| Players | 028 the walk-in merge; 045, 046, 087, 088, 090 the profile; 060, 089 what I am in; 061 to 064, 178, 181 following and the feed; 065 the title ladder; 077 home cards; 107 stars; 177 nationality; 182 coaches and officials; 193 search with a misspelt name |
+| Accounts, devices, staff, links | 075, 120 devices; 093 the site owner runs everything; 118 signing in a TV; 157 a notification links only to this site; 158 who may link a walk-in; 159 adding an identifier |
+| Venues | 058, 059, 081, 082, 103 a venue, where things are played, changing one, the list, pictures; 112 wallpapers; 179 the calendar; 180 my clubs |
+| Shop, credits, payments | 091 top-ups; 092, 095 to 098 products, orders, uncollected, receipts; 164, 165 payment accounts and online top-ups; 168, 169 PayFast's notice and the safety nets; 170 the credit history; 171 to 175 paying in one step, the shop, refunds, a changed fee |
+| The demo | 187 its ids; 192 one event's rows. What a demo does is tested by `tools/demo-db/test.mjs` (`npm run demo`) |
 
-| `021_league_entry_confirmation.test.sql` | What confirms a league player under each entry mode and paid-confirms setting |
-| `022_league_season_update.test.sql` | Renaming a season renames its period unless shared; dates set exactly; refusals |
-| `023_league_team_limit.test.sql` | A team's limit (team size + reserves): a captain refused at it, the LD past it, away freeing a place and back refused while full, who may mark a player away, the only captain, withdrawn not counting, lowering reserves, every league needing a team size |
-| `024_league_lineup_sessions.test.sql` | A three-man night: three positions, nine frames built by the rotation, an empty seat waiting rather than a walkover, the three reserve rules and putting a regular back, a captain kept out of the other side's seats, signing turning empty seats into walkovers with the signature still current |
-| `025_match_delete.test.sql` | Who may delete a match: either player of a social one (and a stranger refused), only the director of a tournament match, only the league director of a league match (a captain with a frame refused); a match with frames really deleted |
-| `026_match_settings.test.sql` | Who may change a match's rules and time: either player of a social one, only the director of a tournament match (a player and a referee refused, but a player may still record the lag winner with the rules unchanged), only the league director of a league match (a captain refused); nobody once the card is settled or approved, directors included |
-| `027_team_frame_players.test.sql` | On a team card `tdc_record_frame` neither changes who is in a frame nor makes one: an outsider, the other side's seat, a player's own opponent, the director, a frame off the card — all refused, and the outsider gains no edit rights. An identical list, a lag with no list, a frame whose player has since left the team, the director's clear–swap–record correction, and a singles frame all still work |
-| `028_merge_players.test.sql` | The walk-in merge through `tdc_staff_link_account`: a league player's squad place, lineup position, notification settings, team and singles frames all carried onto the walk-in record, the signup record gone and signing in reaching the walk-in. Clashes written directly: the account's squad row, position and setting stand, the walk-in's position is emptied, and the merge does not fail. Fails 7 of 16 against the old function |
-| `029_my_leagues_list.test.sql` | The leagues list (`tdc_my_leagues`): end date, discipline and team size from the merged rules (a season's override winning), team and active-player counts across the league, a new season taking entries; a stranger sees nothing, anon refused |
-| `030_league_status_search.test.sql` | A season's status: only the league director sets it (captain, stranger, anon refused), unknown and empty statuses refused. The search: only listed seasons a player can get into, each filter alone and combined, singles finding nothing yet, unknown filter values refused |
-| `031_match_referee.test.sql` | A match's own referee: who may set it (either player of a social match, a tournament's director, a league director; not a stranger, a captain, the referee themselves, or anyone once settled), never a walk-in, a player as their own referee; the referee scoring at rank 50, outranking a player and outranked by the director, under `score_entry_mode: referee` too; removing them giving the players the frames back; the match list's `refereeing` row and `needs_me`; the referee submitting but not answering; the merge carrying the column |
-| `032_league_fixture_tables.test.sql` | Matches per team per round (two passes of the round robin to a night: four fixtures in round 1, every team twice, positions running on, round 2 a week later) and table numbers (running on through the night, the second pass included, so no team plays two of the night's matches on the same table; a bye on none); adding and changing a fixture's tables, a change of something else leaving them; table 0 and seven matches a round refused |
-| `033_league_roster_pictures.test.sql` | A team's roster and the league's officials carry each player's `avatar_path`; the officials still read as before |
-| `034_league_pictures.test.sql` | A league's picture: its director uploads into the league's folder of `league-pictures` and sets it (getting back the one replaced), a path outside the folder is refused, clearing it; a stranger can neither set it nor upload |
-| `044_match_break_in_play.test.sql` | The break event in play (`tdc_set_break_in_play`): either player saves and changes it, stored with its frame and card version, `card_version` unmoved and a submission standing; a stranger, anon, a frame not in play (`TDC01`), a non-event, a direct table write and a settled card refused; saving or removing a frame leaving it behind the card's version |
-| `054_team_join_requests.test.sql` | Asking to join a team: who may ask (not a stranger, not somebody on a team, not a full team), asking twice one request and one notice to the captain linking to Players, who sees which (the player their own, a captain their team's, the director all, a stranger none), declining (only that team's captain), taking back, taken onto a team clearing every request and telling the player only if they asked, the walk-in merge carrying a request |
-| `047_open_tournaments.test.sql` | Visible to public (off by default; on shares the poster, at creation and afterwards, keeping the poster's own choices; stop sharing turns it off; off leaves the poster) and `tdc_open_tournaments`: a player finds a listed Draft or Open one, not once entered; never td_only, Draft set by hand, or a drawn one; not the director's own; anon refused |
-| `059_venues_shown.test.sql` | Every read naming where a competition is played, in order, never what it belongs to; a closed venue still named; a league night's own venue or the season's list; the poster holding the list and following it without sharing; a venue's page listing what is tied to it, only what is listed, signed out |
-| `065_title_ladder.test.sql` | The title ladder: only an owner of The Dive Club reads or changes it (another venue's owner, its staff, a player and anon refused, no direct table access); the draft's ends and UV's Space steps; adding, changing and deleting titles and groups, several titles on a step, and the refusals |
-| `058_venues.test.sql` | Who may tie a competition to a venue; played-at giving no rights; a season's list copied on; a fixture's own venue and inheriting, never reaching the match; signed-out reading; editing; the picture |
-| `069_league_public_reads.test.sql` | A league's Season and Standings for somebody not signed in: nothing while not Visible to public, the same as no such season; the names and faces switch (off by default, only whoever runs it); off, no players on a team and Standings display names with only the ranking counts; on, rosters with no ids or status and the withdrawn left off; no surname, player id, match id or pairing anywhere; the exact list of what a stranger can reach |
-| `072_league_placeholders.test.sql` | League placeholders (UV, 11 Nov): a walk-in entered without the placeholder mark still refused, with it allowed; `tdc_add_league_entrant` still refuses a walk-in; an account holder needs no mark; a captain puts a placeholder in the squad and a position; signing up with the placeholder's email finds and claims the record, keeping its id and team place; a fixture's `external_ref` once per season |
-| `078_league_rotation_frame_order.test.sql` | A rotation table setting the order of a session's frames (UV, 16 Nov): the Billiard Café scoresheet's table as pairs accepted; a home or away player twice in a session, a row mixing pairs and numbers, a pair of three, and session 1 out of the captains' order each refused; a short row of numbers keeps its old message; a table mixing a row of numbers and rows of pairs (what the settings page sends) accepted and read row by row; F6–F10 and F21–F25 as on the sheet, every pairing once, sessions unchanged; the cyclic shift and a table of numbers unchanged; saving the table updates the untouched match and keeps the one under way, whose frames stay where they were, while the untouched one is built in the new order |
-| `073_league_submit_lineup.test.sql` | A lineup in one call (UV, 12 Nov): the other captain refused; a player from the other team, one player in two positions, a position for somebody not here and a fourth position each refused with nothing saved (squad, order and locks as before); the captain's call sets the squad to exactly who was sent and the order as sent, emptying an earlier save; a second call for a locked side refused; the director's call for the other side builds the frames as sent |
-| `087_player_profile_break_outcome.test.sql` | The profile's frames carry the break result (migration `20261119142114`, the player star): in and dry as recorded, null where none was recorded, who broke and who won unchanged |
-| `141_competitions_tables.test.sql` | The competitions redesign's tables (step 2, 3 Dec; nothing writes them yet, so rows are written directly): row security on, no policy and no grant on all sixteen; every new player and walk-in getting one solo entity with its member row; play fitting the side size, team features needing teams, no level below the series naming the sport, format options checked; a member's place, captaincy, status and competition; one entry per player per competition, from the entry's side and the member's, a withdrawn entry still counting; match numbers and outside references unique across a competition's stages; a bye with no match; a match's stage in its competition, its sides differing, deleting a stage keeping the match; an entry standings column taking a team's or an entrant's value; one table 1 per venue |
-| `142_ruleset_v4.test.sql` | Ruleset version 4: a complete cue sports ruleset accepted; the sport required and known, the version a number, no `team_size`; every switch true or false and every number whole and in range, each named when wrong; a rotation table checked for its own shape with no team size; version 3 unchanged, still not type-checking its version 1 keys |
-| `143_merge_players_competitions.test.sql` | The walk-in merge and the competition tables: the walk-in's solo entity taking the account's entry, match side and deleted-match side, the account's going; a team place moving with its captaincy; one join request standing where both asked; the merge refused for two records in one competition, one pair or one match; where only the account has a solo entity, it becoming the walk-in's |
-| `154_competitions_list.test.sql` | The one list and the match list (migration `20261208064541`): `tdc_competitions_list` gives a league season and a tournament in one shape, to whoever runs it or is in it, and every public one to everybody (running, "I add everybody" and a hidden poster included; `20261211154432`), signed out the public ones alone and none theirs, a night's own tournament left out, the places counted; `tdc_my_match_list` (and the opponent's picture, `20261215090000`) is `tdc_my_matches`' rows with what each belongs to. Tests `145` to `153` are named in `docs/systems/competition.md` beside what they cover |
-| `155_round_rules_overrides.test.sql` | A round's rules as overrides (migration `20261208135705`): a round set to race to 3 keeps `{"win_condition_target": 3}` and nothing else; a later change to the tournament's breaks reaches the round and its matches not yet played; a round set back to the tournament's rules keeps no row; the read, the poster and the old table give a round whole; rows kept whole before are converted to what differed |
-| `156_draw_cascade_away_and_score_taken_off.test.sql` | (migration `20261208141616`) The draw's cascade empties an away place whose feeder's result was taken back, the home place empty too; a published score taken off a match with no frames leaves it not started, its approval retired by the card's version, and with frames leaves it as it was |
-| `157_notification_link_same_site.test.sql` | A notification's link (migration `20261208150211`, audit B3): a page of the site kept with its query and place; another site, two slashes, a backslash anywhere, a tab, a line break and a space refused |
-| `158_staff_link_owner_admin_own_venue.test.sql` | Linking a walk-in to an account (migration `20261208150342`, audit B4): plain staff and another venue's owner refused, a record another venue made refused, an admin and an owner linking their own venue's, never to their own account; a record a director made is tied to no venue until its tournament has one, then to that venue alone; the tie is not callable through the API |
-| `159_add_identifier_one_answer_rate_limit.test.sql` | Adding an identifier (migration `20261208150518`, audit B5): somebody else's and one's own again both answer null and add nothing; a wrongly written one refused for its form and not counted; five refusals in an hour, then "Too many tries" even for one that would be added; another account not limited; allowed again an hour on; tries older than a day removed; the count unreadable to an account or a visitor |
-| `164_payment_connections.test.sql` | A venue's payment accounts (migration `20261210122346`, Payments Stage 1): The Dive Club's one account, its default, not connected; only the site owner reads and changes them (The Dive Club's admin and staff, and a player, told `may_manage` false and refused every write; signed out refused); the details trimmed and checked; the passphrase into Vault, never in the card's read, encrypted there, read back by the service key's function only; Testing and Paused need all three details, Live a passed Check; new details or a new passphrase clear the Check and take Live back to Testing; one default a venue |
-| `165_online_top_ups.test.sql` | Paying online for credits (migration `20261210131153`, Payments Stage 1 step 2): the offer (nothing while the account is not connected; Testing for the site owner only; Live for everybody, with the R5 minimum); starting one, refused in words while the account takes no payments and under R5 on a live account; one paid online never cancelled by a new request or by the player, and absent from staff's list and count; Try again on your own unpaid request only; `private.tdc_land_top_up` lands once, refuses the wrong method either way, a paid or cancelled request, and lands an expired one; staff's Confirm payment refuses one paid online and still lands one at the club through the lander |
-| `168_payment_notices.test.sql` | PayFast's notice (migration `20261210135623`, Payments Stage 1 step 2): only the service key saves and decides one, nobody else reads one; saved as it came (body, fields, addresses, amounts in cents, the request and account its reference names); every check passed lands the request once; the same PayFast payment again is a repeat; a second payment for a paid request is paid twice, lands nothing and tells the site owner (category admin, linking to the venue); a failed check, or an amount the database finds wrong itself, lands nothing and tells the site owner; CANCELLED tells nobody; an unknown reference, or one paid at the club, tells the site owner only from PayFast's addresses; the edge function's own fault is error; a decided notice is never changed or deleted, one PayFast payment lands once whatever writes it; a late payment still lands |
-| `187_demo_mode.test.sql` | What a demo asks of the database: every table's id comes from `private.tdc_new_id`, any id outside a demo and the same ones again in one. What a demo does is not in the database: `tools/demo-db/test.mjs`, run by `npm run demo` on the phone's own engine (the same draw on the next page, a refusal, a page's own read, what is off, each kind at each of its four states) |
-| `189_event_limit.test.sql` | Three unfinished events at once (migration `20261214071500`): a fourth refused however it is made, finished and cancelled ones freeing a place, opening one again refused over three, no limit for a venue's owner or the site owner, a demo never refused. A test whose one person runs more calls `tests.runs_many(user)` first; the page checks' director owns a closed club for the same reason (`seed.mjs`) |
-| `190_owner_events.test.sql` | The owner's events (migration `20261214110000`): the list for the site owner alone; sanctioned reaches the matches there and those made later, survives a season's other settings, stops every delete, comes off whole; a league season deleted with its matches, teams and nights' tournaments, the league with its last |
-| `191_sanctioned_first.test.sql` | A sanctioned event first in every list of events, each saying which are (migration `20261214120000`): signed in and out, a club's, the profile menu's, a player's, the owner's; a list cut short keeps them |
-| `192_demo_copy.test.sql` | One event's rows for a demo in the phone (migration `20261214190000`): for whoever runs it alone, its rows and no other event's, everybody named in them; nobody's account, payment keys, notes or others' credits; every table that points at an event copied, or left out by name |
-| `144_competitions_writes.test.sql` | Stage 3 of the competitions redesign, one section per old table as its writers move: nothing of ours writes a moved old table but its mirror back; the standings columns (a season's and a tournament's defaults, add, move, rank, remove, reset) written to the new table and the old one the same, field for field; the leaves (round rules set, moved by inserting and deleting a round, cleared; a poster made, published, unpublished; a buy-in added, paid, removed; a join request asked, cancelled, declined; a connect request naming its competition) |
+## A page against the local copy
 
-**A league needs a team size since `20261023213048`**, and `tests.rules()` carries `team_size: 0` (it is `DEFAULT_RULES`, for matches). A test that makes a league passes `tests.rules('{"team_size": 5}')` or similar.
+So a page can be tried on a migration before UV pushes it, and checked with nobody watching.
 
-`tests.rules(overrides)` in the helpers is `DEFAULT_RULES` from `match-settings.js` with overrides laid on top — **version 3 since 23 Oct**. Keep it in step with that file. Versions 1 and 2 are refused since 3 Dec (`010`). A version 4 ruleset is `tests.rules()` without `team_size`, with `version` 4 and `sport` `cue_sports` (see `142`); `tests.rules()` moves to version 4 when the create functions do (competitions redesign, step 4).
+| Job | Command |
+|---|---|
+| The site on the local copy, by hand | `npx eleventy --serve`, open any page with `?db=local`; `?db=live` turns it back. A red "Local database" flag shows at the bottom left |
+| The accounts and events | `node tools/page-check/seed.mjs` |
+| Check a page | `node tools/page-check/check.mjs <page>` |
+| The same in the light theme | `… --state light` |
+| As an iPhone's engine | `… --engine webkit` |
+| Prove a page looks as it did | below, "Before and after" |
+
+**The switch** is `TDC_LOCAL_DB` in `supabaseClient.js`. It answers only on `localhost` and `127.0.0.1`, so it can't turn on on the live site, and the browser keeps it until `?db=live`. The local key in it is the CLI's fixed publishable key, not a secret. `TDC_TUNNEL` does the same for a payments test on a phone.
+
+**The seed** makes a director and Players 01 to 20 through the local auth's admin API, so each gets a player row as a real sign-up does, then makes the rest through the site's own functions, signed in as them. Its header lists everything. In short:
+
+| What | For |
+|---|---|
+| Accounts `director@`, `player01@` …, `venueowner@`, `staff@`, all `page-check.local`, one password (in the script); the director is an admin of The Dive Club and Basil's, and has a closed club so the three-event limit does not bite | Signing in |
+| Two tournaments: every part empty, and every part filled and public | The tournament page |
+| Matches of Player 01 and 02: one lagging every frame, one on a schedule, one finished and agreed, one still to come; a doubles; a team night | The match page |
+| Leagues: singles with an earlier season, a team league, nights, a league of fours with captains, one whose nights are tournaments, one made on the night | The league pages |
+| Two products, 200 credits and a waiting order for Player 05, top-ups waiting for Players 06 to 11 | Shop and staff |
+
+- Accounts are kept between runs; each run makes new events. `--players N` makes fewer. The ids go to `private-data/page-check/seed.json`.
+- `PAGE_CHECK_STAMP=<any fixed words>` replaces the time in the seeded names, so two runs show the same names.
+- The service key is read from `npx supabase status` each time and never kept. The script refuses any database but the local one.
+
+**The check** builds the site, serves `_site` on port 48080 and opens the page in headless Chrome with no packages. It fails on a console error, an uncaught exception, a failed request or a "TDC (Error)" on the page. Pictures go to `private-data/page-check/<page>/` (`-webkit` and `-<state>` added to the name). The browser speaks South African English, so a date reads "14 Dec" on any laptop. Chrome and the server are stopped at the end, also when the run is stopped from outside.
+
+| Option | Does |
+|---|---|
+| `--as director,player` | Only these visitors: `director`, `player` (Player 01), `player<N>`, `venue-owner` and `staff` (The Dive Club's), `owner` (owns a venue no check uses), `signed-out` |
+| `--widths 420,1280` | The widths (these are the default) |
+| `--no-build` | Uses `_site` as it is |
+| `--still` | The phone's "less motion" on and every fade waited for, so two runs' pictures compare |
+| `--site <folder>` | Another built site |
+| `--state <name>` | Starts from `tools/page-check/states/<name>.json`: browser storage set before the page loads (`light`, `match-toured`, `sandbox-entries`, `sandbox-underway`) |
+| `--engine webkit` | WebKit in place of Chrome |
+
+**Writing one** (`tools/page-check/pages/<page>.mjs`):
+
+| In the file | Means |
+|---|---|
+| `path`, `as`, `steps` | The address, the visitors, what to press. `path` and `steps` may be functions of `(seed, visitor, width, kept)` |
+| A visitor listed twice | A story told in turns; the second turn's pictures are `<visitor>-2-…` |
+| `db: 'local'` | The page talks to the local copy |
+| `state` | A starting state, as above. Check a part in the state it shows in: one that shows only once a draw is under way goes wrong unseen otherwise |
+| `preload(seed, visitor, width)` | A script run before the page's own: hands the page rows the copy does not hold, or refuses its writes so nothing is kept |
+| `allow` | Errors shown on purpose; its steps then check the message showed |
+| `dialogs: true` | Answers the page's questions (`confirm` yes, `prompt` from `pc.prompt` in `sessionStorage`) and keeps each in `pc.dialogs` |
+| Steps | `click`, `expect`, `eval` (returns what is wrong, or null), `goto`, `wait`, `window`, `expectError`; `leaves: true` when it moves to another page; `keep` and `from` hand something to the later visitors |
+| `shot` | `true`, `'full'`, or `{ of: '<selector>' }` for one element without the site's bar |
+| `dump` | An element's computed styles and box as JSON, compared exactly between runs: for a page that needs a sign-in, where `styles.mjs` can't go |
+
+Say a step's failure in capitals, or it can match `allow` and be listed as expected.
+
+**What the local copy does not do:** edge functions are not served unless you serve them; a call to one is a note, not a failure (the signed-out page's sign-in QR). They are tested on the live site.
+
+### In WebKit
+
+**`--engine webkit`** runs the same steps in Playwright's WebKit, the engine every browser on an iPhone uses (`tools/page-check/webkit.mjs` turns the checker's calls into Playwright's, so no page file is written twice). It needs `playwright-core` (a dev dependency; nothing is shipped) and the browser, once per machine: `npx playwright-core install webkit`. Under 600px wide it is a phone: an iPhone's user agent, touch, a sharp screen.
+
+**It is the engine, not the phone.** A layout or a script WebKit reads differently shows; the feel of a touch and the installed app do not. On the laptop it draws a 12px scrollbar where a phone's floats, gives a bare button a serif face, and has no notch or home bar. Two things are the test browser's and not failures: the screen wake lock refused on the TV page, and a ResizeObserver's "loop completed" notice.
+
+### Before and after
+
+The proof that moving a part into shared code left a page as it was. The "before" is the last commit's site, built in its own checkout:
+
+```bash
+S=<a scratch folder>
+git worktree add --detach $S/lastcommit HEAD
+ln -s "$PWD/node_modules" $S/lastcommit/node_modules
+(cd $S/lastcommit && npx @11ty/eleventy --quiet)
+node tools/page-check/check.mjs <page> --still --site $S/lastcommit/_site   # before
+cp -r private-data/page-check/<page> $S/before-<page>
+node tools/page-check/check.mjs <page> --still                              # after
+node tools/page-check/compare.mjs $S/before-<page> private-data/page-check/<page> --tolerance 24
+node tools/page-check/styles.mjs <path> --site $S/lastcommit/_site          # when styles moved
+git worktree remove --force $S/lastcommit                                  # when done
+```
+
+- **On Windows** `ln -s` copies: leave it out. Build from inside the checkout with the repo's own Eleventy (`node <repo>/node_modules/@11ty/eleventy/cmd.cjs --quiet`), then copy `_site/scripts/vendor/` across from the repo's build.
+- **`compare.mjs`** says, for each picture, the same or how many pixels differ, where and by how much. Chrome's fading scrollbar moves the right edge by about 20: `--tolerance 24` passes that and nothing that changes the look.
+- **`styles.mjs`** compares the computed style of every element a stylesheet's rules reach (`parts.css` unless `--css` says otherwise). Exact where pixels are not: a page whose own content moves differs from itself.
+- Run both for each state a part shows in.
+- **A difference is looked at, not explained away.** To tell noise from a change, run the "after" again: a few pixels on one row that come and go are the build differing from itself. A real change is thousands.
+- **Before adding a class to `parts.css`, search the last commit for its name** (`git grep`). A name the banner already used once moved the officials on every page.
+- **Take both sets before any check that writes.** Matches played by one check change what another page shows, on old code and new.
+- **A page that shows seeded names** needs a reset and a seed with the same `PAGE_CHECK_STAMP` before each run. A card that marks today needs both runs on one day.
+- It takes about half an hour for ten pages. Run it in the background, printing as it goes, never piped through `tail`.
+
+### The page files
+
+Each file's header says what it presses. "Writes" means it changes the local copy.
+
+| Page file | Covers |
+|---|---|
+| **Everything** | |
+| `sweep` | Every address, old ones included, as seven visitors: no error, nothing scrolling sideways. Writes nothing. About 45 minutes |
+| `dots-taps` | The dots on what was tapped |
+| `card-sits` | Where a pop-up card sits. `--widths 390,420,1440` |
+| `search` | The one search with a name misspelt, in each place that has one |
+| `pool-tables` | The site's pool table on every page that has one |
+| **Home** | |
+| `home` | The sport icons, the cards, whom you follow, the bar; where a sign-in may send somebody (this site only) |
+| `home-find` | Finding players, tournaments and leagues |
+| `home-new` | A new match, tournament and league from the home page, and the three-event limit. Writes |
+| `home-team` | A team match from the home page to its settled card. Writes |
+| `home-demo` | A demo from each of the four New pop-ups, at each of its four states. About 12 minutes: run it in the background |
+| `demo-home` | A demo keeps to itself, and how it ends |
+| `demo-pretend` | What a demo pretends: pictures, paying, sharing, a PDF. Try it in WebKit, where a private window keeps files differently |
+| `ai`, `ai-open` | The page that tells an AI how to make a link; such a link opened as a demo, and the ones refused |
+| **The competition page** | |
+| `competition` | The seed's empty tournament, as three visitors |
+| `competition-full` | The filled one: who may change what, See it as a player |
+| `competition-missing` | A new tournament's blank page, and an address with nothing behind it, for a tournament and a league |
+| `competition-run` | A tournament made and run through the page. Writes |
+| `competition-formats` | Double elimination, round robin, groups then knockout. Writes |
+| `competition-entries`, `competition-names`, `competition-players` | The Entries card; a name tapped opens that player; the Players card. Write |
+| `competition-connect` | A walk-in connected to an account. Writes |
+| `competition-pairs`, `competition-team-draw` | Pairs, and teams, in a tournament. Write |
+| `competition-pay` | Paying an entry on the page, the fee changed, a refund. Writes |
+| `competition-cards`, `competition-look` | Cards and the whole page, for looking at |
+| `competition-frame-card` | A frame changed from a match's card. Writes, and puts back |
+| `competition-locked`, `competition-locked-match` | Cards open locked for whoever does not run it. The second puts its match back |
+| `competition-moved-on` | A changed result moves the draw on. Puts back |
+| `competition-my-match` | The page that finds my match |
+| `competition-share` | Share on the QR card |
+| `competition-demo` | Demo mode on a real event. In WebKit |
+| `competition-live`, `competition-live-all` | A read that fails or a sign-in lost, about a minute; every change reaching a page that is open |
+| `competition-tv`, `competition-tv-live`, `competition-tv-league` | The TV page, its errors, a league on it. `--widths 1778`; run `competition-nights` before the last |
+| `competition-league`, `competition-season-name` | A league season changed through its page, and its name; puts back |
+| `competition-nights` | A league's nights. Writes, clearing its own earlier run |
+| `competition-night-tournaments` | Nights that are tournaments. Adds two nights a run |
+| `competition-on-the-night` | Pairings made on the night. Writes, clearing its own earlier run |
+| `competition-teams` | A team league, as its director and a captain. Writes |
+| `competitions`, `leagues-forward`, `tournament-bracket` | The one list; every old address forwarding |
+| `sanctioned`, `staff-events` | Sanctioned events first, with their trophy; the owner's events page. Put back |
+| **Matches** | |
+| `matches` | My Matches |
+| `match-singles` | A singles match from New Match to its agreed card. Writes. It needs its steps checked against the page (STATUS) |
+| `match-doubles` | The same for a doubles. Writes |
+| `match-team-night` | A league's team night, lineup to signatures, across its captains, players and director. Writes |
+| `match-new-stage` | The lag, the break and scoring on the stage. Writes |
+| `match-new-history`, `match-new-competition`, `match-new-final`, `match-new-player` | The history and panels; no Delete in a competition; the finished match; a player's card. Write nothing |
+| `match-look`, `match-message` | The page, and its message pill, for before and after |
+| **Players, venues, staff, shop** | |
+| `profile` | A profile and the Account card. Puts back |
+| `venue` | A venue changed in place, and its payments check, which needs the payments function served. Writes |
+| `shop`, `shop-pay`, `pay-apple` | The shop changed and bought from; the ways to pay (nothing sent to PayFast) |
+| `staff`, `staff-officials` | The staff page, top-ups, verifications; coaches and officials. Write |
+| **Sandboxes** | |
+| `sandbox-index`, `sandbox-parts` | `/sandbox/` and each shared part on it |
+| `sandbox-create`, `-entries`, `-underway`, `-rules`, `-import` | The create sandbox and its states |
+| `sandbox-manage`, `sandbox-outstanding`, `sandbox-kept`, `sandbox-kept-stage` | The older sandboxes |
+| `table-tune` | The sliders on `/sandbox/table/` |
+
+**`staff` uses things up.** Each run joins a walk-in to one of Players 13 to 16, whose player id changes, and takes the one waiting top-up. Run it on a copy reset and seeded **once**, and reset again before a check that needs those four.
+
+### The money checks
+
+`shop` and `staff` write to the local copy's money records. Each is read back on the page (the balance on the person's card equals `tdc_staff_credit_balance` before and after) and then by hand in the ledger:
+
+```bash
+docker exec -i supabase_db_theDiveClub psql -U postgres -tA -c "select to_char(l.created_at,'HH24:MI:SS'), p.display_name, l.amount, l.entry_type, coalesce(l.reason,''), l.top_up_id is not null from tbl_credit_ledger l join tbl_players p on p.id = l.player_id order by l.created_at"
+```
+
+| Run | Leaves |
+|---|---|
+| `staff` as the owner | Four rows: an `adjustment` of +25 and one of −25, each with its reason; a `code` of +30; a `top_up` of +50 tied to its request |
+| `staff` as plain staff | Two: the code and the top-up |
+| `shop` | None, and `tbl_credit_prices` as it found it |
+| `competition-pay` | A tournament, and Player 01's +50, −30, −10, +10, +30 |
+
+Any other row is a fault.
+
+## The local copy is production
+
+Two things in production come from dashboard settings, so no migration makes them. **`supabase/roles.sql`** recreates both; the CLI runs it before the migrations on a local build. `db push` never sends it (only with `--include-roles`, which we never use).
+
+| Production has | Made by | Without it locally |
+|---|---|---|
+| `public.rls_auto_enable()` and the event trigger `ensure_rls` | The Auto-RLS setting | An early migration fails: it revokes execute on that function |
+| Default grants in `public` that give new tables, functions and sequences to nobody but the owner | The "don't expose new tables" setting | Everything is open to `anon` and `authenticated`, so a permission test passes that production would fail |
+
+If either setting changes, that file must change with it.
+
+**The fingerprint** (`supabase/scripts/schema-fingerprint.sql`) hashes functions, tables and sequences, constraints, indexes, policies (storage too), triggers, default grants, the event trigger, realtime tables, buckets and schema permissions, one line each. Function text is compared without carriage returns, as some production functions were stored with other line endings. Production's newer Storage service adds four triggers on `storage.buckets`: the only difference expected.
+
+## Backing up production and proving the backup
+
+**The dump is UV's to run**: `.claude/settings.local.json` refuses Claude any `--linked` command, on purpose. It only reads production. The files hold personal data and go in `private-data/`, which git ignores. In **Git Bash** at the repo root (it fails in PowerShell):
+
+```bash
+d=private-data/backup-$(date +%F); mkdir -p $d/storage
+npx supabase db dump --linked --role-only -f $d/roles.sql
+npx supabase db dump --linked -f $d/schema.sql
+npx supabase db dump --linked --data-only --use-copy -f $d/data.sql
+for b in player-avatars league-pictures team-pictures venue-pictures league-documents product-pictures tournament-pictures wallpaper-pictures; do mkdir -p "$d/storage/$b"; npx supabase storage cp -r "ss:///$b" "$d/storage/$b" --experimental --linked; done
+```
+
+No password is asked: the CLI makes a temporary login role. Check the bucket list against `storage.buckets` first; a new bucket must be added to the loop.
+
+**Proving it (Claude):**
+
+| Check | How |
+|---|---|
+| Every table is in `data.sql` | Count the rows of each `COPY` block against production's counts (read only). Rightly missing: `auth.schema_migrations`, `storage.migrations`, our migration history, `cron.job` (our migrations make it), `cron.job_run_details`, `vault.secrets` |
+| Every stored file | Count each bucket's folder against `storage.objects` |
+| The schema | `npx supabase db reset`, then the fingerprint on both sides |
+| The data restores | Empty the local tables (`session_replication_role = replica`, `truncate … cascade`), load `data.sql` table by table as `supabase_admin` through `docker exec -i supabase_db_theDiveClub psql`, then compare each table's count and an md5 of its rows (`set timezone to 'UTC'` on both sides) |
+| Clean up | `npx supabase db reset`, so no real data stays, then `npx supabase test db`; delete any scratch copy |
+
+- **The local stack is older than production's services.** It lacks `storage.bucket_lifecycle_states` and `storage.lifecycle_abandoned_artifacts`, and three auth tables have a newer column in production (`custom_oauth_providers`, `saml_providers`, `one_time_tokens`). Leave those blocks out of the local test. A restore into a real project has none of these gaps.
+- **A refused `COPY` swallows the next table's**: `psql` reads its rows as commands. Load the next table alone to prove it.
+- **Not in any dump, and no migration touches them:** the edge function secrets and the auth settings (providers, SMTP, redirect addresses).
+- Supabase's own nightly backup (Database › Backups, 7 days on Pro) is the first way back; this dump is the second.
