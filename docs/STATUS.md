@@ -75,7 +75,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | EN1 | **A tournament's and a league's Entries, on your phone** | Interested or Confirmed opens Entries: everybody in the order they entered, and they keep their place as you tap Withdrawn, Interested, Confirmed, Paid. The places bar stays at the top in the same order, the paid outlined yellow; a tap on a block goes to that player |
 | PN2 | **People on your phone, both themes** | The same picture, green initials where there is none, the name, the full name in grey: a tournament's and a league's lists as a player, a team's card, Co-ordinators, a club's Who runs it, Players on the home page, your profile menu. A tap does what it did before |
 | PN3 | **The shared elements, both themes** | One look on each page listed † |
-| PL1 | **A tournament's and a league's Team size card** | Opens Players: the team size, then Entry settings with Visible to public, one Save. The same settings are under Entries. Signed out, a league's shows Entry settings alone |
+| PL1 | **A tournament's and a league's Team size card** | Opens Players: the team size, then Entry settings, one Save. The same settings are under Entries; Visible to public is on the Status card. Signed out, a league's shows Entry settings alone |
 | WC2 | **Connect a walk-in to an account that has a picture** | Once they accept, their picture is still theirs, on the tournament and on their profile, and they can change it |
 | SR1 | **Search a name spelt wrong, and connect a walk-in** | † |
 | OE1 | **8-Ball Mainstream, sanctioned** | First on Leagues and Tournaments, on the club's page and in your profile menu, with a gold trophy; tap it and read the table; on the league's page it is over the picture |

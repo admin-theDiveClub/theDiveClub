@@ -92,11 +92,11 @@ const looking = (visitor) => [
 		if (!card().querySelector('.mg-approval button')) { await close(); return 'no approval tree on the screen'; }
 		return null;`), shot: true },
 	{ name: 'Back still works', eval: js(`card().querySelector('.mg-card-back').click(); await sleep(900); const t = card().querySelector('h2').textContent; const bad = lockedCard('Co-ordinators again'); await close(); return bad || (/ordinator/i.test(t) ? null : 'Back went to ' + JSON.stringify(t));`) },
-	...locked('Status', '.mg-sport .mg-status', ['.mg-status-pick'], visitor === 'director' ? ['.mg-delete'] : ['.mg-delete', '.mg-as-player']),
+	...locked('Status', '.mg-sport .mg-status', ['.mg-status-table', '#mg-set-listed'], visitor === 'director' ? ['.mg-delete'] : ['.mg-delete', '.mg-as-player']),
 	...locked('Win condition', '#mg-rules .mg-rule[data-rule=win]', []),
 	...locked('Discipline', '#mg-rules .mg-rule[data-rule=discipline]', []),
 	...locked('Format', '#mg-rules .mg-rule[data-rule=format]', ['.mg-format-choice', '#mg-format-max']),   // the maximum is on the Format and the Players cards (UV, 8 and 15 Dec; ui-list 190)
-	...locked('Players', '#mg-rules .mg-rule[data-rule=team]', ['.mg-sizes', '#mg-set-fee', '#mg-format-max', '#mg-set-listed']),   // the team size and the entry settings (UV, 15 Dec)
+	...locked('Players', '#mg-rules .mg-rule[data-rule=team]', ['.mg-sizes', '#mg-set-fee', '#mg-format-max']),   // the team size and the entry settings (UV, 15 Dec)
 	...locked('Entries', '#mg-entities .mg-places', ['.mg-places-head', '.mg-entry-settings'], ['.mg-entry-rows', '.mg-add-box', 'textarea']),
 	{ name: 'Entry settings, locked in turn', eval: js(`$('#mg-entities .mg-places').click(); await until(card); await quiet(); card().querySelector('.mg-entry-settings').click(); await sleep(900);
 		const bad = lockedCard('Entry settings'); if (bad) { await close(); return bad; }

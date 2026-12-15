@@ -460,6 +460,13 @@ export default {
 			if (!chip || chip.dataset.value !== '32') return 'the chip lit for the maximum is ' + (chip ? chip.dataset.value : 'none');
 			if (!third || !third.classList.contains('is-on')) return 'Third-place playoff was not read back on';
 			return kept === '32' && fmt === 'fmt:single_elimination' ? null : 'read back: maximum ' + kept + ', format ' + fmt;`),
+		step('Visible to public, on the Status card', `
+			let e = await part('.mg-status'); if (e) return e;
+			tick('#mg-set-listed', true);
+			e = await save(); if (e) return e;
+			e = await part('.mg-status'); if (e) return e;
+			const kept = $('#mg-set-listed').checked; await close();
+			return kept ? null : 'it was not kept';`),
 		step('entry settings', `
 			$('.mg-entity-list[data-list=confirmed]').click();
 			if (!(await until(card))) return 'the Entries card did not open';
@@ -467,14 +474,14 @@ export default {
 			if (!(await until(() => $('#mg-set-fee')))) return 'the entry settings did not open';
 			await sleep(500);
 			if ($('#mg-set-max')) return 'the maximum is still on Entry settings';
-			set('#mg-set-mode', 'interested'); tick('#mg-set-listed', true);
+			set('#mg-set-mode', 'interested');
 			pressSave();
 			await quiet();
 			if (!(await until(() => /Entry settings saved/.test(said())))) return 'the card says ' + said();
 			const t = card().querySelector('.mg-entry-settings').textContent;
 			const head = await until(() => { const h = places(card()); return h && /16\/32 confirmed/.test(h.words) ? h : null; }, 3000);
 			await close();
-			if (/Up to/.test(t) || !/Public/.test(t)) return 'the settings say ' + t;
+			if (/Up to/.test(t)) return 'the settings say ' + t;
 			// With a maximum the places are its squares: 16 confirmed, 16 free, smaller past 16
 			const p = places();
 			if (!p || !/0 interested · 16\/32 confirmed/.test(p.words) || p.all !== 32 || p.n('in') !== 16 || p.n('free') !== 16) return 'the places say ' + (p ? p.words + ' in ' + p.all + ' squares' : 'nothing');

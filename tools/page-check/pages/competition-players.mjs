@@ -27,32 +27,44 @@ const director = (seed) => [
 	step('a tournament: the team size, then the entry settings', `
 		const e = await tile(); if (e) return e;
 		if (heads() !== 'Team size, Entry settings') return 'its parts are ' + heads();
-		for (const s of ['[data-size=one].is-on', '#mg-set-fee', '.mg-entry-table', '#mg-set-pay', '#mg-set-paid-confirms', '#mg-set-listed']) if (!card().querySelector(s)) return 'not shown: ' + s;
-		return on('#mg-set-listed') ? null : 'Visible to public is off';`, { shot: true }),
+		for (const s of ['[data-size=one].is-on', '#mg-set-fee', '.mg-entry-table', '#mg-set-pay', '#mg-set-paid-confirms']) if (!card().querySelector(s)) return 'not shown: ' + s;
+		sessionStorage.setItem('pc.confirms', String(on('#mg-set-paid-confirms')));
+		return card().querySelector('#mg-set-listed') ? 'Visible to public is still an entry setting' : null;`, { shot: true }),
 	step('a team size refused keeps nothing else', `
-		card().querySelector('[data-size=team]').click(); press('#mg-set-listed'); save();
+		card().querySelector('[data-size=team]').click(); press('#mg-set-paid-confirms'); save();
 		if (!(await until(() => /draw is filled/.test(said())))) return 'the card says ' + said();
 		await sleep(600);
 		await shut(); const e = await tile(); if (e) return e;
-		return on('#mg-set-listed') && card().querySelector('[data-size=one].is-on') ? null : 'a setting was kept beside the refused team size';`),
-	step('Visible to public off and a fee, saved: the card closes', `
+		return String(on('#mg-set-paid-confirms')) === sessionStorage.getItem('pc.confirms') && card().querySelector('[data-size=one].is-on') ? null : 'a setting was kept beside the refused team size';`),
+	step('Paid confirms the other way and a fee, saved: the card closes', `
 		sessionStorage.setItem('pc.fee', card().querySelector('#mg-set-fee').value);
-		press('#mg-set-listed'); type('#mg-set-fee', '35'); save();
+		press('#mg-set-paid-confirms'); type('#mg-set-fee', '35'); save();
 		return (await until(() => !card())) ? null : 'the card stayed: ' + said();`),
 	step('the Entries card has the same', `
 		await sleep(600); const v = [...document.querySelectorAll('#mg-entities [data-view]')].find((b) => b.dataset.view === 'entries'); if (v) v.click();
 		$('#mg-entities .mg-entity-list[data-list=confirmed] .mg-entity-open').click();
 		const row = await until(() => card().querySelector('.mg-entry-settings')); if (!row) return 'no Entry settings on the Entries card';
-		if (!/R35 /.test(row.textContent) || !/Not public/.test(row.textContent)) return 'its row says ' + row.textContent;
+		if (!/R35 /.test(row.textContent) || /[Pp]ublic/.test(row.textContent)) return 'its row says ' + row.textContent;
 		row.click(); if (!(await until(() => title() === 'Entry settings' && card().querySelector('#mg-set-fee')))) return 'the row did not open them';
 		await sleep(700);
-		return card().querySelector('#mg-set-fee').value === '35' && !on('#mg-set-listed') ? null : 'they differ there';`, { shot: true }),
+		return card().querySelector('#mg-set-fee').value === '35' && String(on('#mg-set-paid-confirms')) !== sessionStorage.getItem('pc.confirms') ? null : 'they differ there';`, { shot: true }),
 	step('saved from the Entries card, as before: put back', `
-		type('#mg-set-fee', sessionStorage.getItem('pc.fee')); press('#mg-set-listed'); save();
+		type('#mg-set-fee', sessionStorage.getItem('pc.fee')); press('#mg-set-paid-confirms'); save();
 		if (!(await until(() => /Entry settings saved/.test(said())))) return 'the card says ' + said();
 		const back = title() === 'Entries'; const e = await tile(); if (e) return e;
-		const ok = on('#mg-set-listed') && card().querySelector('#mg-set-fee').value === sessionStorage.getItem('pc.fee'); await shut();
+		const ok = String(on('#mg-set-paid-confirms')) === sessionStorage.getItem('pc.confirms') && card().querySelector('#mg-set-fee').value === sessionStorage.getItem('pc.fee'); await shut();
 		return !back ? 'it did not go back to the list' : ok ? null : 'not put back';`),
+	step('a tournament: Visible to public, over the status: kept, and put back', `
+		const status = async () => { await shut(); $('.mg-sport.is-banner .mg-status').click(); if (!(await until(() => card() && card().querySelector('#mg-set-listed'), 4000))) return 'no Visible to public on the Status card'; await sleep(600); return null; };
+		let e = await status(); if (e) return e;
+		const was = on('#mg-set-listed'), top = (c) => card().querySelector(c).getBoundingClientRect().top;
+		if (top('#mg-set-listed') > top('.mg-status-table')) return 'it is not over the status';
+		for (const to of [!was, was]) {
+			press('#mg-set-listed'); save(); if (!(await until(() => !card()))) return 'the card stayed: ' + said();
+			await sleep(600); e = await status(); if (e) return e;
+			if (on('#mg-set-listed') !== to) return 'it was not kept';
+		}
+		return null;`, { shot: true }),
 	{ name: 'a league', goto: '/competition/?c=' + seed.mainstream_season_id, wait: 2500 },
 	step('a league: the team size and lineups, then the entry settings', `
 		const e = await tile(); if (e) return e;
@@ -70,13 +82,24 @@ const director = (seed) => [
 		await sleep(600); const e = await tile(); if (e) return e;
 		if (on('#mg-set-faces') === was) return 'it was not kept';
 		press('#mg-set-faces'); save();
-		return (await until(() => !card())) ? null : 'not put back: ' + said();`)
+		return (await until(() => !card())) ? null : 'not put back: ' + said();`),
+	step('a league: Visible to public, over the status: kept, and put back', `
+		const status = async () => { await shut(); $('.mg-sport.is-banner .mg-status').click(); if (!(await until(() => card() && card().querySelector('#mg-set-listed'), 4000))) return 'no Visible to public on the Status card'; await sleep(600); return null; };
+		let e = await status(); if (e) return e;
+		const was = on('#mg-set-listed'), top = (c) => card().querySelector(c).getBoundingClientRect().top;
+		if (top('#mg-set-listed') > top('.mg-statuses')) return 'it is not over the status';
+		for (const to of [!was, was]) {
+			press('#mg-set-listed'); save(); if (!(await until(() => !card()))) return 'the card stayed: ' + said();
+			await sleep(600); e = await status(); if (e) return e;
+			if (on('#mg-set-listed') !== to) return 'it was not kept';
+		}
+		return null;`, { shot: true })
 ];
 const looking = (seed, visitor) => [
 	step('a tournament, locked', `
 		const e = await tile(); if (e) return e;
 		if (!card().classList.contains('is-locked') || !card().querySelector('.mg-card-save').hidden) return 'the card is not locked';
-		return heads() === 'Team size, Entry settings' && card().querySelector('#mg-set-listed').disabled ? null : 'its parts are ' + heads();`, { shot: true }),
+		return heads() === 'Team size, Entry settings' && card().querySelector('#mg-set-paid-confirms').disabled ? null : 'its parts are ' + heads();`, { shot: true }),
 	{ name: 'a league', goto: '/competition/?c=' + (visitor === 'signed-out' ? seed.league_season_id : seed.mainstream_season_id), wait: 2500 },
 	step('a league, locked', `
 		const e = await tile(); if (e) return e;

@@ -97,7 +97,7 @@ Each part opens its card. Whoever runs it saves there; the definitions keep on S
 
 ### The Status card
 
-A table: a row for each thing somebody may do, a column for each status, a dot where it is allowed. It is the picker too: tap a column, then Save. Above it, **Automatic**. What each status allows: `tournaments.md`, "Tournament status".
+A table: a row for each thing somebody may do, a column for each status, a dot where it is allowed. It is the picker too: tap a column, then Save. Above it, **Automatic**, and over that **Visible to public** (a league's too): on, it is on everybody's list and anybody with the link opens it without signing in; off, only the people running it and its players have it on their list, and people sign in first. What each status allows: `tournaments.md`, "Tournament status".
 
 - Automatic moves the status on by itself. A status you choose stays until you choose Automatic again.
 - Everybody may read the card. Below the table, for whoever runs it: Cancel or Uncancel, Delete (the site owner), See it as a player, Demo mode.
@@ -177,9 +177,8 @@ One part (`entryPart`, `leagueEntryPart`), on the Players card and on the Entrie
 | How players get in | "I add everybody myself"; "Anyone can mark themselves interested", and you confirm them; or "Anyone can confirm their own entry" |
 | Pay on the site | Needs a venue that sells credits, and which one when there are several. The rest: `payments.md`, "Paying for a tournament" |
 | Paid confirms | On to begin with: a player who pays on the site is confirmed, while a place is free |
-| Visible to public | On, it is on everybody's list and anybody with the link opens it without signing in. Off, only the people running it and its players have it on their list, and people sign in first |
 
-A league's: how players get in (you add everybody; they put their name down and you confirm them; or they join straight away), Visible to public, Show players' names and faces (to people not signed in), Paid also confirms (ticking Paid puts somebody in the league; off to begin with).
+A league's: how players get in (you add everybody; they put their name down and you confirm them; or they join straight away), Show players' names and faces (to people not signed in), Paid also confirms (ticking Paid puts somebody in the league; off to begin with).
 
 ## The players
 
@@ -355,7 +354,7 @@ The same page for a league (`LEAGUE` in `competition.js`; `loadLeague`). A seaso
 ## Its words and its status
 
 - The banner shows the league's name, the season under it, and the nights in a line ("Mondays · 4 Jan – 29 Mar · 19:30").
-- The statuses are **Taking entries, Running, On break, Finished**, set by hand; there is no Automatic. A finished season locks nothing.
+- Over them, Visible to public, as a tournament's. The statuses are **Taking entries, Running, On break, Finished**, set by hand; there is no Automatic. A finished season locks nothing.
 - **Ready to begin**, on the Status card: how many in the league have said they are playing, then a line for each thing in the way (nobody in the league, players still to say, players on no team, a team with no captain, no dates, no venue), each opening the card that fixes it.
 - Interested holds the names down, Confirmed those in the league. Somebody who does not run it sees how many names are down, not whose. Somebody away stays in Confirmed, marked Away.
 

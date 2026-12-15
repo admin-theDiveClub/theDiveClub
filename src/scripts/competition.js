@@ -1320,6 +1320,19 @@
 	const statusNow = () => event.status_now || 'draft';
 	// The status the badge shows (TDCBanner.draw)
 	const statusShown = () => statusNow();
+	// Visible to public, over the status on the Status card (UV, 15 Dec; it was an entry setting), a
+	// tournament's and a league's alike: { box, changes() } kept with the status on its Save. It means
+	// public (UV, 11 Dec): on everyone's list, signed out too
+	function publicCard() {
+		const pub = switchCard('listed', 'mg-set-listed', 'Visible to public', 'mg-set-listed'), box = TDCRuleTree.levels('', [{ top: pub }]);
+		const on = pub.querySelector('#mg-set-listed'), paint = () => TDCRuleTree.paint(box, () => on.checked, () => RUNS && !viewing);
+		box.classList.add('mg-entry-set', 'mg-status-public');
+		pub.querySelector('.mg-set-listed-hint').textContent = 'On, it is on everyone’s list of leagues and tournaments, and anyone with the link can open it without signing in. Off, it is listed only for the people running it and its players, and people sign in first.';
+		on.checked = !!event.listed;
+		on.addEventListener('change', paint);
+		paint();
+		return { box, changes: () => (on.checked === !!event.listed ? {} : { listed: on.checked }) };
+	}
 	function statusCard() {
 		if (LEAGUE) { leagueStatusCard(); return; }
 		let picked = STATUS_WORDS[event.status] ? event.status : 'auto';
@@ -1331,6 +1344,8 @@
 		const body = div('<div class="field field-beside mg-status-auto"><label for="mg-status-auto">Automatic</label><input type="checkbox" id="mg-status-auto"></div>' +
 			'<p class="hint mg-status-now"></p>' + statusTable(statusNow()) + STATUS_NOTES);
 		body.querySelector('.mg-status-now').textContent = 'Now: ' + STATUS_WORDS[workedOut()] + '. Or tap a status in the table to set it yourself.';
+		const pub = publicCard();
+		body.prepend(pub.box);
 		const auto = body.querySelector('#mg-status-auto');
 		const table = body.querySelector('.mg-status-table');
 		if (RUNS && !viewing && CID) table.after(cancelBox());
@@ -1383,7 +1398,7 @@
 			body.append(del);
 		}
 		if (CAN_RUN && !viewing && CID) body.append(asPlayerRow());   // the way back too, while it is seen as a player: the switch stays live on the locked card
-		openCard('Status', body, () => commit({ status: picked }, cardEls.status));
+		openCard('Status', body, () => commit(Object.assign({ status: picked }, pub.changes()), cardEls.status));
 	}
 	// Cancel, or Uncancel once cancelled (UV, 11 Dec, ui-list 340: "cancel should
 	// be a button, with name confirmation rather than a toggle. Uncancel should be
@@ -3309,9 +3324,9 @@
 	// explanation should be with the button"; DECISIONS 11 Dec): a column a way
 	// in, a row what it lets happen, the chosen column in a green card (ui-list
 	// 336); then a card a switch, each with its own words: Pay on the site (Paid
-	// at with several venues), Paid confirms (on the screen since 11 Dec, on by
-	// default as for every new tournament) and Visible to public. A card on goes
-	// green with its line.
+	// at with several venues), the prize money's Summary and Paid confirms under it
+	// (on by default as for every new tournament). A card on goes green with its
+	// line. Visible to public is on the Status card (publicCard; UV, 15 Dec).
 	const ENTRY_MODE = { td_only: 'I add everybody myself', interested: 'Anyone can mark themselves interested', self_confirm: 'Anyone can confirm their own entry' };
 	// Only what differs between the ways in (UV, 11 Dec: "look for redundancies"):
 	// players put themselves down only while Open, and in neither way but "I add
@@ -3336,7 +3351,7 @@
 		return ok;
 	};
 	const entrySummary = () => [TDCPrize.feeWords(feeNow()) || 'Free',
-		ENTRY_MODE[event.entry_mode] || ENTRY_MODE.td_only, event.listed ? 'Public' : 'Not public'].concat(PAYMENTS && PAYMENTS.pay_online && event.entry_fee_in === 'credits' ? ['Paid on the site'] : []).join(' · ');
+		ENTRY_MODE[event.entry_mode] || ENTRY_MODE.td_only].concat(PAYMENTS && PAYMENTS.pay_online && event.entry_fee_in === 'credits' ? ['Paid on the site'] : []).join(' · ');
 	// Pay on the site (Payments Stage 2; UV, 11 Dec, Q14: on the entry settings): off for a new
 	// tournament until turned on. Paid at the venue it is played at; with several, the one chosen
 	// here (Q12). Its words say what players will be offered
@@ -3437,23 +3452,19 @@
 		const pay = PAYMENTS ? switchCard('pay', 'mg-set-pay', 'Pay on the site', 'mg-set-pay',
 			'<div class="field mg-set-pay-venue-field"><label for="mg-set-pay-venue">Paid at</label><select id="mg-set-pay-venue"></select></div>') : null;
 		const confirms = switchCard('paid_confirms', 'mg-set-paid-confirms', 'Paid confirms', 'mg-set-paid-confirms');
-		const pub = switchCard('listed', 'mg-set-listed', 'Visible to public', 'mg-set-listed');
 		const [prizeCard, subsidyCard, placesCard, summaryCard] = prize.cards;
-		page = TDCRuleTree.levels('', [{ top: fee }, { wide: maxCard }, { wide: prizeCard }, { wide: subsidyCard }, { wide: placesCard }, { wide: ways }].concat(pay ? [{ wide: pay }] : [], [{ wide: confirms }, { wide: pub }, { wide: summaryCard }]));
+		page = TDCRuleTree.levels('', [{ top: fee }, { wide: maxCard }, { wide: prizeCard }, { wide: subsidyCard }, { wide: placesCard }, { wide: ways }].concat(pay ? [{ wide: pay }] : [], [{ wide: summaryCard }, { wide: confirms }]));
 		page.classList.add('mg-entry-set');
 		const q = (c) => page.querySelector(c);
-		const feeIn = q('#mg-set-fee'), table = q('.mg-entry-table'), paidConfirms = q('#mg-set-paid-confirms'), listed = q('#mg-set-listed');
+		const feeIn = q('#mg-set-fee'), table = q('.mg-entry-table'), paidConfirms = q('#mg-set-paid-confirms');
 		const payOn = q('#mg-set-pay'), payVenue = q('#mg-set-pay-venue'), payWords = q('.mg-set-pay-hint');
 		let mode = ENTRY_MODE[event.entry_mode] ? event.entry_mode : 'td_only';
 		let sayPay = () => {};
 		paidConfirms.checked = event.paid_confirms !== false;
-		listed.checked = !!event.listed;
 		q('.mg-set-paid-confirms-hint').textContent = 'A player who pays is confirmed, while a place is free.';
-		// Visible to public means public (UV, 11 Dec): on everyone's list, signed out too; no poster to share
-		q('.mg-set-listed-hint').textContent = 'On, it is on everyone’s list of leagues and tournaments, and anyone with the link can open it without signing in. Off, it is listed only for the people running it and its players, and people sign in first.';
 		function paint() {
 			if (!page) return;
-			const on = { fee: Number(feeBox.value) > 0, max: most.value() != null, ways: true, pay: !!(pay && inCredits.checked && pay.querySelector('#mg-set-pay').checked), paid_confirms: page.querySelector('#mg-set-paid-confirms').checked, listed: page.querySelector('#mg-set-listed').checked };
+			const on = { fee: Number(feeBox.value) > 0, max: most.value() != null, ways: true, pay: !!(pay && inCredits.checked && pay.querySelector('#mg-set-pay').checked), paid_confirms: page.querySelector('#mg-set-paid-confirms').checked };
 			TDCRuleTree.paint(page, (k) => (k in on ? on[k] : prize.isOn(k)), () => open);
 			if (pay) [pay, pay.previousElementSibling].forEach((x) => x.toggleAttribute('hidden', !inCredits.checked));   // a cash fee is never paid on the site
 		}
@@ -3476,7 +3487,7 @@
 		const pick = (key) => { if (!open) return; mode = key; mark(); sayPay(); };
 		table.addEventListener('click', (e) => { const c = e.target.closest('[data-col]'); if (c) pick(c.dataset.col); });
 		table.addEventListener('keydown', (e) => { const c = e.target.closest('thead [data-col]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(c.dataset.col); } });
-		[paidConfirms, listed].forEach((c) => c.addEventListener('change', paint));
+		paidConfirms.addEventListener('change', paint);
 		// The fee changed: what Save does to what was paid on the site, under it (feeEffect), and the sums below follow
 		const feeSaid = q('.mg-set-fee-card .mg-set-said');
 		const sayFee = () => { const fx = feeEffect(typed()); feeSaid.textContent = '0 is free to enter.' + (fx ? ' ' + fx.before : ''); };
@@ -3510,8 +3521,8 @@
 			return most.wrong() || prize.wrong() || (ENTRY_MODE[mode] ? '' : 'Choose how people get in.');
 		};
 		const changes = () => {
-			const now = { entry_mode: event.entry_mode, listed: !!event.listed, paid_confirms: event.paid_confirms !== false }, to = typed(), kept = feeNow();
-			return Object.assign(Object.fromEntries(Object.entries({ entry_mode: mode, listed: listed.checked, paid_confirms: paidConfirms.checked }).filter(([k, v]) => v !== now[k])),
+			const now = { entry_mode: event.entry_mode, paid_confirms: event.paid_confirms !== false }, to = typed(), kept = feeNow();
+			return Object.assign(Object.fromEntries(Object.entries({ entry_mode: mode, paid_confirms: paidConfirms.checked }).filter(([k, v]) => v !== now[k])),
 				to.in !== kept.in || to.amount !== kept.amount || (to.in === 'cash' && to.currency !== kept.currency) ? { fee: to } : {},
 				most.value() !== (event.max_entries || null) ? { max_entries: most.value() } : {},
 				prize.changed() ? { prize: prize.value() } : {});
@@ -7264,7 +7275,8 @@
 	function leagueStatusCard() {
 		let picked = SEASON_WORDS[event.status] ? event.status : null;
 		const body = div('<div class="mg-statuses"></div>');
-		const box = body.firstChild;
+		const box = body.firstChild, pub = publicCard();
+		body.prepend(pub.box);
 		const mark = () => box.querySelectorAll('button').forEach((b) => {
 			const on = b.dataset.status === picked;
 			b.classList.toggle('is-on', on);
@@ -7284,8 +7296,8 @@
 		if (CAN_RUN && !viewing && CID) body.append(asPlayerRow());   // live on the locked card too: the way back
 		openCard('Status', body, () => {
 			if (!picked) { TDC.status(cardEls.status, 'Choose a status first.', ''); return false; }
-			if (picked === event.status) return true;
-			return commit({ status: picked }, cardEls.status);
+			const changes = Object.assign(picked === event.status ? {} : { status: picked }, pub.changes());
+			return Object.keys(changes).length ? commit(changes, cardEls.status) : true;
 		});
 	}
 	function readyBox() {
@@ -7684,31 +7696,28 @@
 
 	// A league's entry settings (new-ui.md §5.3; the Manage tab's "How players
 	// get in"), on their own screen with their Save: how players get in,
-	// Visible to public, Show players' names and faces, and Paid also confirms
+	// Show players' names and faces, and Paid also confirms
 	// (new-ui.md §7 item 1: the season's own switch, so it is undone by
 	// turning it off). The maximum, the fee and who pays are not a league's
 	// yet: today's league functions keep none (new-ui.md §9)
-	const leagueEntrySummary = () => [LEAGUE_ENTRY[LEAGUE_MODE_KEY[event.entry_mode]] || event.entry_mode, event.listed ? 'Public' : 'Not public',
+	const leagueEntrySummary = () => [LEAGUE_ENTRY[LEAGUE_MODE_KEY[event.entry_mode]] || event.entry_mode,
 		event.paid_confirms ? 'Paid confirms' : ''].filter(Boolean).join(' · ');
 	// A part, as a tournament's (entryPart): on its screen from the Entries card
 	// and on the Players card (leagueTeamSizeCard)
 	function leagueEntryPart() {
 		const page = div('<div class="field"><label for="mg-set-mode">Entries</label><select id="mg-set-mode"></select><div class="hint mg-set-mode-hint"></div></div>' +
-			'<div class="field"><label for="mg-set-listed">Visible to public</label><input type="checkbox" id="mg-set-listed">' +
-			'<div class="hint">On, it is on everyone’s list of leagues and tournaments, and anyone with the link can open it without signing in. Off, it is listed only for the people running it and its players, and people sign in first.</div></div>' +
 			'<div class="field"><label for="mg-set-faces">Show players’ names and faces</label><input type="checkbox" id="mg-set-faces">' +
-			'<div class="hint">For people not signed in, while Visible to public is on. Off, the standings show only display names and rank.</div></div>' +
+			'<div class="hint">For people not signed in, while Visible to public is on (the Status card). Off, the standings show only display names and rank.</div></div>' +
 			'<div class="field"><label for="mg-set-paid">Paid also confirms</label><input type="checkbox" id="mg-set-paid">' +
 			'<div class="hint">Ticking somebody as paid puts them in the league. Leave this off if you confirm on something other than payment.</div></div>');
 		page.className = 'mg-entry-set';
 		const q = (c) => page.querySelector(c);
-		const mode = q('#mg-set-mode'), hint = q('.mg-set-mode-hint'), listed = q('#mg-set-listed'), faces = q('#mg-set-faces'), paid = q('#mg-set-paid');
+		const mode = q('#mg-set-mode'), hint = q('.mg-set-mode-hint'), faces = q('#mg-set-faces'), paid = q('#mg-set-paid');
 		const now = LEAGUE_MODE_KEY[event.entry_mode] || 'ld_only';
 		mode.append(...Object.entries(LEAGUE_ENTRY).map(([key, name]) => new Option(name, key, false, key === now)));
 		// A public league is on everyone's list however players get in (UV, 11 Dec)
 		const showHint = () => { hint.textContent = LEAGUE_ENTRY_HINT[mode.value] || ''; };
 		mode.addEventListener('change', showHint);
-		listed.checked = !!event.listed;
 		faces.checked = !!event.shows_players;
 		paid.checked = !!event.paid_confirms;
 		showHint();
@@ -7716,7 +7725,6 @@
 		const changesOf = () => {
 			const changes = {}, pageMode = Object.keys(LEAGUE_MODE_KEY).find((k) => LEAGUE_MODE_KEY[k] === mode.value);
 			if (pageMode !== event.entry_mode) changes.entry_mode = pageMode;
-			if (listed.checked !== !!event.listed) changes.listed = listed.checked;
 			if (faces.checked !== !!event.shows_players) changes.shows_players = faces.checked;
 			if (paid.checked !== !!event.paid_confirms) changes.paid_confirms = paid.checked;
 			return changes;

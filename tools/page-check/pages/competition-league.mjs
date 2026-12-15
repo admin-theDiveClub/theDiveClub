@@ -431,12 +431,12 @@ const director = (seed) => [
 	step('the entry settings', `
 		let e = await openList('confirmed'); if (e) return e;
 		const row = [...card().querySelectorAll('.mg-entry-settings')].find((b) => /Entry settings/.test(b.textContent)); if (!row) return 'no Entry settings on the Entries card';
-		if (!/put their name down/.test(row.textContent) || !/Public/.test(row.textContent) || !/Paid confirms/.test(row.textContent)) return 'the row says ' + row.textContent;
+		if (!/put their name down/.test(row.textContent) || !/Paid confirms/.test(row.textContent)) return 'the row says ' + row.textContent;
 		row.click();
 		if (!(await until(() => $('#mg-set-mode')))) return 'the entry settings did not open';
 		await sleep(500);
 		if ($('#mg-set-max') || $('#mg-set-fee')) return 'a maximum or a fee shows, which a league does not keep';
-		if ($('#mg-set-mode').value !== 'interested' || !$('#mg-set-listed').checked || !$('#mg-set-paid').checked || $('#mg-set-faces').checked) return 'not the seed’s settings to start';
+		if ($('#mg-set-mode').value !== 'interested' || !$('#mg-set-paid').checked || $('#mg-set-faces').checked) return 'not the seed’s settings to start';
 		set('#mg-set-mode', 'self_confirm'); tick('#mg-set-faces', true); tick('#mg-set-paid', false);
 		pressSave(); await quiet();
 		if (!(await until(() => /Entry settings saved/.test(said())))) return 'the card says ' + said();
@@ -512,9 +512,9 @@ const director = (seed) => [
 		if (!rowOf('Player 17') || !quick('Player 17', 'paid').classList.contains('is-on') || !rowOf('Player 18')) return 'Player 17 and 18 are not on the Entries card as left';
 		[...card().querySelectorAll('.mg-entry-settings')].find((x) => /Entry settings/.test(x.textContent)).click();
 		if (!(await until(() => $('#mg-set-mode')))) return 'the entry settings did not open';
-		const s = $('#mg-set-mode').value + ' ' + $('#mg-set-listed').checked + ' ' + $('#mg-set-faces').checked + ' ' + $('#mg-set-paid').checked;
+		const s = $('#mg-set-mode').value + ' ' + $('#mg-set-faces').checked + ' ' + $('#mg-set-paid').checked;
 		await close();
-		return s === 'self_confirm true true false' ? null : 'the entry settings: ' + s;`, { shot: 'full' }),
+		return s === 'self_confirm true false' ? null : 'the entry settings: ' + s;`, { shot: 'full' }),
 
 	// ── Each card as it looks, open (pictures to look at; nothing changed) ──
 	step('look: the Season name card', `const e = await part('.mg-series'); await sleep(500); return e;`, { shot: true }),
