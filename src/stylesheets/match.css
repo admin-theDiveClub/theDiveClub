@@ -1720,9 +1720,9 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 	bottom: -0.25rem;
 	padding: 0.05rem 0.35rem;
 	border-radius: var(--radius-badge);
-	background: var(--bg-base);
+	background: var(--color-primary);
 	box-shadow: var(--nm-raised-small);
-	color: var(--color-primary);
+	color: var(--color-on-primary);
 	font-size: 0.75rem;
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
@@ -2125,7 +2125,7 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 .team-card .qv-live-group .qv-line,
 .team-card .h2h-mark:is(.is-won, .is-lag),
 .team-card .h2h-mark.is-won::before { box-shadow: none; }
-.team-card :is(.qv-live, .cj-num, .cs-title-score, .cs-tot-value, .jumbo-status) { text-shadow: none; }
+.team-card :is(.qv-live, .cj-num, .cs-title-score, .cs-tot-value) { text-shadow: none; }
 /* Room under the page for the message pill while it is said, so nothing is behind it */
 .team-card.has-foot { padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); }
 

@@ -75,7 +75,7 @@ The parts already made, and their code, are in `design/in-place-editing.md` §2.
 | Pressable | Set into the page, not raised. A press goes deeper |
 | Buttons | A card with small corners: a grey edge, or filled with its colour and set in |
 | Chosen | Filled green. The other choices stay plain |
-| Switches, badges, pills | Rectangles with rounded corners. The colour fills the switch; the handle stays plain |
+| Switches, badges, pills | Rectangles with rounded corners. The colour fills them; a switch's handle stays plain |
 | Fields | The words over one grey line. No box |
 | Cards on the page | A grey outline, nothing raised. No card round the whole page |
 | Pop-up cards | Rise from the foot, close by the bar at the top. What you tapped stays in sight and lit |

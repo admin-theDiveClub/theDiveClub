@@ -992,7 +992,7 @@ a.fx-team:focus-visible { outline: 2px solid var(--nm-light-colour); outline-off
 	white-space: nowrap;
 }
 .tdc-card .jumbo-season { margin: var(--space-1) 0 0; color: var(--text-muted); text-align: left; }
-.jumbo-status { color: var(--strip-color, var(--color-primary)); }
+.jumbo-status.badge { --badge: var(--strip-color, var(--color-primary)); --on-badge: var(--strip-on, var(--color-on-primary)); }
 
 .jumbo-facts {
 	grid-column: 1 / -1;
@@ -1337,9 +1337,9 @@ a.fx-team:focus-visible { outline: 2px solid var(--nm-light-colour); outline-off
 .card-state-playing  { --strip-color: var(--color-warning); }
 .card-state-awaiting { --strip-color: var(--color-warning); }
 .card-state-reopened { --strip-color: var(--color-warning); }
-.card-state-disputed { --strip-color: var(--color-error); }
+.card-state-disputed { --strip-color: var(--color-error); --strip-on: var(--color-on-error); }
 .card-state-agreed   { --strip-color: var(--color-primary); }
-.card-state-approved { --strip-color: var(--text-muted); }
+.card-state-approved { --strip-color: var(--text-muted); --strip-on: var(--on-muted); }
 .card-state-lineups,
 .card-state-playing,
 .card-state-awaiting,
@@ -1347,7 +1347,6 @@ a.fx-team:focus-visible { outline: 2px solid var(--nm-light-colour); outline-off
 .card-state-agreed   { --strip-glow: 0 0 10px color-mix(in srgb, var(--strip-color) 60%, transparent); }
 .card-jumbo .jumbo-facts::before,
 .card-jumbo .sf-frames::before { box-shadow: var(--strip-glow, none); }
-.card-jumbo .jumbo-status { text-shadow: var(--strip-glow, none); }
 
 /* The page in a fixture's language (UV, 11 Nov: "a consistent language
  * between pages"; the players' fixtures in league.css, the Season tab in
@@ -1678,7 +1677,8 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 .h2h-row .card-person .person-name { text-align: center; }
 .tdc-card .cs-badge {
 	padding: 0.05rem 0.4rem;
-	color: var(--color-warning);
+	--badge: var(--color-warning);
+	--on-badge: var(--color-on-warning);
 }
 /* The totals, either side of the middle, under each team's end. */
 .cs-total { border-bottom: none; }
@@ -2220,7 +2220,7 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 }
 .lu-head { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
 .lu-head .team-pic { width: 3rem; height: 3rem; }
-.lu-head .lu-side { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.7rem; color: var(--color-warning); }   /* yellow words, as the venue badge (UV, 16 Nov) */
+.lu-head .lu-side { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.7rem; --badge: var(--color-warning); --on-badge: var(--color-on-warning); }   /* yellow (UV, 16 Nov) */
 .tdc-card .lu-name { margin: 0; font-family: var(--font-display); line-height: 1.32; font-size: 1.25rem; color: var(--text-primary); overflow-wrap: anywhere; }
 .tdc-card .lu-name.is-locked { color: var(--color-warning); }
 .lu-name.is-mine { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }

@@ -763,9 +763,9 @@
 	bottom: 14.6%;
 	padding: 0.1em 0.4em;
 	border-radius: var(--radius-badge);
-	background: var(--bg-base);
+	background: var(--color-primary);
 	box-shadow: var(--shadow-pic);
-	color: var(--color-primary);
+	color: var(--color-on-primary);
 	font-size: 0.625rem;
 	font-weight: 700;
 	line-height: 1.3;
@@ -787,9 +787,9 @@
 	width: 0.95rem;
 	height: 0.95rem;
 	border-radius: var(--radius-round);
-	background: var(--bg-base);
+	background: var(--color-warning);
 	box-shadow: var(--shadow-pic);
-	color: var(--color-warning);
+	color: var(--color-on-warning);
 	pointer-events: none;
 }
 .mg-entity-paid svg { width: 0.65rem; height: 0.65rem; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
@@ -990,9 +990,9 @@
 	transform: translate(-50%, 50%);
 	padding: 0.15em 0.5em;
 	border-radius: var(--radius-badge);
-	background: var(--bg-base);
+	background: var(--color-primary);
 	box-shadow: var(--shadow-pic);
-	color: var(--color-primary);
+	color: var(--color-on-primary);
 	font-size: 0.8rem;
 	font-weight: 700;
 	line-height: 1.3;
@@ -2537,7 +2537,7 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 .mg-tw-side.is-won .mg-tw-name { color: var(--tw-tone); font-weight: 700; }
 .mg-tw-side.is-lost .mg-tw-name { color: var(--text-muted); }
 .mg-tw-sub { font-size: 0.8rem; line-height: 1.25; color: var(--text-muted); }
-.tdc-card .mg-tw-badge, .cc .mg-tw-badge { padding: 0.05rem 0.4rem; color: var(--color-warning); }
+.tdc-card .mg-tw-badge, .cc .mg-tw-badge { padding: 0.05rem 0.4rem; --badge: var(--color-warning); --on-badge: var(--color-on-warning); }
 /* The page's own control laid over the name, or the line under it: the name dotted under, to say it opens */
 .mg-tw .has-extra { position: relative; border-radius: var(--radius-sm); }
 .mg-tw .has-extra:hover { background: var(--hover-wash); }

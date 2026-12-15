@@ -2581,7 +2581,8 @@
 			bg: cssVar('--bg-base', '#202020'), text: cssVar('--text-primary', '#f4e8d2'), muted: cssVar('--sheet-muted', '#808080'),
 			primary: cssVar('--color-primary', '#61ffad'), warning: cssVar('--color-warning', '#ffae00'),
 			error: cssVar('--color-error', '#ff0000'), line: cssVar('--border-color', '#404040'),
-			panel: cssVar('--sheet-panel', 'rgba(0, 0, 0, 0.22)'), well: cssVar('--sheet-pill', 'rgba(0, 0, 0, 0.35)'),
+			panel: cssVar('--sheet-panel', 'rgba(0, 0, 0, 0.22)'),
+			onFill: cssVar('--color-on-primary', '#202020'), onError: cssVar('--color-on-error', '#ffffff'),
 			glow: cssVar('--sheet-glow', '1') !== '0'
 		};
 		const DISPLAY = cssVar('--font-display', 'sans-serif'), BODY = cssVar('--font-body', 'sans-serif');
@@ -2777,17 +2778,14 @@
 			let px = x - widths.reduce((a, b) => a + b, 0) / 2;
 			parts.forEach(([t, c], i) => { say(t, px, y, { ...opts, color: c, align: 'left' }); px += widths[i]; });
 		}
-		// A badge: the site's small sunken pill, its words in its colour.
-		function pill(text, x, y, color, glow) {
+		// A badge, filled with its colour as the site's are (UV, 15 Dec).
+		function pill(text, x, y, color) {
 			ctx.font = font(16, false, 700);
 			const w = ctx.measureText(text).width + 36, h = 34;
 			rrect(x, y - h / 2, w, h, h / 2);
-			ctx.fillStyle = C.well;
+			ctx.fillStyle = color;
 			ctx.fill();
-			ctx.lineWidth = 1;
-			ctx.strokeStyle = C.line;
-			ctx.stroke();
-			say(text, x + w / 2, y, { size: 16, weight: 700, color, glow: glow ? color : undefined });
+			say(text, x + w / 2, y, { size: 16, weight: 700, color: color === C.error ? C.onError : C.onFill });
 			return w;
 		}
 		const pillWidth = (text) => { ctx.font = font(16, false, 700); return ctx.measureText(text).width + 36; };
@@ -2864,12 +2862,12 @@
 		const STATE_COLOR = { approved: C.muted, agreed: C.primary, disputed: C.error };
 		const played = card.filter((f) => f.status === 'complete').length;
 		const badges = [
-			[stateLabel, STATE_COLOR[stateKey] || C.warning, stateKey !== 'approved' && stateKey !== 'disputed'],
-			[played + '/' + plural(card.length, 'frame'), played === card.length ? C.primary : C.warning, false]
+			[stateLabel, STATE_COLOR[stateKey] || C.warning],
+			[played + '/' + plural(card.length, 'frame'), played === card.length ? C.primary : C.warning]
 		];
 		const badgeY = y + PIC + 14 + 40 + 15 + 6;
 		let bx = W / 2 - (badges.reduce((n, [t]) => n + pillWidth(t), 0) + 12 * (badges.length - 1)) / 2;
-		for (const [t, c, g] of badges) bx += pill(t, bx, badgeY, c, g) + 12;
+		for (const [t, c] of badges) bx += pill(t, bx, badgeY, c) + 12;
 		y += PIC + 14 + 40 + 30 + 34;
 
 		// The sheet: a sunken panel, the columns' heads, a row per frame.

@@ -744,18 +744,10 @@ table .tdc-check { --rs: var(--card-title-caps); }
 .status:empty { display: none; }
 
 /* ── Badges ────────────────────────────────────────────────────────── */
-/* A small sunken pill, saying its state in its words' colour. */
-.badge,
-.badge.verified,
-.badge.needs-you,
-.badge.disputed,
-.badge.warn,
-.badge.pending,
-.badge.live,
-.badge.paid {
-	border: 0;
+/* Small, filled with its state's colour (forms.css) and set in. */
+.badge {
 	font-size: 0.85rem;
-	box-shadow: var(--nm-sunken-small);
+	box-shadow: var(--nm-sunken-tiny);
 }
 
 /* ── Tabs ──────────────────────────────────────────────────────────── */

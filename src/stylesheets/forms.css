@@ -199,14 +199,15 @@
 	font-weight: 600;
 	padding: 0.15rem 0.5rem;
 	border-radius: var(--radius-sm);
-	border: 1px solid var(--border-color);
-	color: var(--text-muted);
+	/* Filled with its colour (UV, 15 Dec: "let all badges be filled rather than
+	   outline"): --badge, and --on-badge the words on it */
+	--badge: var(--text-muted);
+	--on-badge: var(--on-muted);
+	background: var(--badge);
+	color: var(--on-badge);
 	vertical-align: middle;
 }
-.badge.verified {
-	border-color: var(--color-primary);
-	color: var(--color-primary);
-}
+.badge.verified { --badge: var(--color-primary); --on-badge: var(--color-on-primary); }
 /* Staff pages: player search results and selected player */
 .results { margin: 0.5rem 0 1rem; }
 .tdc-card button.result {
@@ -485,14 +486,8 @@
 /* A match waiting on you is the one thing in the list that is not just history. */
 .match-card.needs-you { border-color: var(--color-primary); }
 /* Something asked of you: yellow on every page (UV, 15 Dec) */
-.badge.needs-you {
-	border-color: var(--color-warning);
-	color: var(--color-warning);
-}
-.badge.disputed {
-	border-color: var(--color-error);
-	color: var(--color-error);
-}
+.badge.needs-you { --badge: var(--color-warning); --on-badge: var(--color-on-warning); }
+.badge.disputed { --badge: var(--color-error); --on-badge: var(--color-on-error); }
 
 /* The native dropdown list is drawn by the operating system and does not
    inherit the page's dark background — on Windows it came out as near-white
@@ -852,10 +847,9 @@
 /* ── Badge variants ──────────────────────────────────────────────────
    .badge itself is defined above. These are the states a tournament
    adds: something waiting, something running, something settled. */
-.badge.warn    { border-color: var(--color-warning); color: var(--color-warning); }
-.badge.pending { border-color: var(--text-muted);    color: var(--text-muted); }
-.badge.live    { border-color: var(--color-primary); color: var(--color-primary); }
-.badge.paid    { border-color: var(--color-primary); color: var(--color-primary); }
+.badge.warn    { --badge: var(--color-warning); --on-badge: var(--color-on-warning); }
+.badge.pending { --badge: var(--text-muted);    --on-badge: var(--on-muted); }
+.badge:is(.live, .paid) { --badge: var(--color-primary); --on-badge: var(--color-on-primary); }
 
 /* ── Surfaces ────────────────────────────────────────────────────────
    Anything on --bg-surface that can sit over something else blurs what is
