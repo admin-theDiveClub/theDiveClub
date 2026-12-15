@@ -133,7 +133,10 @@ From its developer pages (`developer.ikhokha.com/overview`, which must be read i
   - **Places that win:** the director says how many finishers take winnings, then a slider for each, "2nd: 20% = R336". The part the places above took is greyed out on every slider below.
   - *Claude's; UV on the pictures, 15 Dec: "looks good":* a square for each entry (a bar past 64), green to the prize, grey kept by the club, yellow added by it. Moving a slider keeps the places below in proportion; the last place takes what is left; the odd rand goes to the winner. Players the draw ranks equal (both losing semi-finalists with no third-place match, the four losing quarter-finalists) share one slider and are paid the same.
   - *Open:* whether players see what the club keeps and adds.
-- **The count** (UV said yes, 15 Dec, to refine later). A line on the Entries card under the places, "R1,000 in · 2 still to pay", for whoever runs the tournament. A tap slides to what came in on the site and by hand, second buy-ins, and who still has to pay, each with Paid beside them. Cash and the card machine are one figure, as paid by hand is a plain tick. Left out for now: leagues and the gateway's fees.
+- **The count, on the Entries card** (UV, 15 Dec: the relevant details go "where we manage payments and players"; to refine later). For whoever runs the tournament. *The layout is Claude's, with UV:* two rows that open, under the places.
+  - **Money in**, "R1,000 · 2 still to pay": paid by hand, paid on the site, second buy-ins, then who still has to pay, each with Paid beside them. Cash and the card machine are one figure, as paid by hand is a plain tick.
+  - **Prize money**, "R1,400 now": the three steps worked from the money in so far, what a full house would make it, what the club puts in or keeps over all, and each place's winnings.
+  - Left out for now: leagues and the gateway's fees.
 
 ## 7. League fees
 
