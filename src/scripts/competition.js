@@ -3464,7 +3464,8 @@
 	// Connecting a walk-in to an account (UV, 4 Dec: "connect account to walk-in
 	// should be done on the player pop-up"), as the live Entrants does it
 	// (tournaments.md, "Walk-ins from Entrants, and connecting them"): the
-	// director asks and the account's owner accepts. A search for accounts, a
+	// director asks and the account's owner accepts. A search for accounts,
+	// opening on the walk-in's own name with whom it finds (UV, 15 Dec), a
 	// tap asking that person; then who was asked, "Waiting for them to accept"
 	// and Cancel the request (tdc_ask_to_connect, tdc_cancel_connect; the
 	// request as tdc_tournament_connect_requests gives it, the entry's asked).
@@ -3501,6 +3502,9 @@
 					TDC.cardResize(cardDlg, draw);
 				})(), cardEls.status);
 			});
+			// As if typed; the field is not focused, so no keyboard comes up
+			search.value = e.display_name;
+			search.dispatchEvent(new Event('input'));
 		}
 		draw();
 		return box;
