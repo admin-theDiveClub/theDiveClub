@@ -36,7 +36,7 @@ const TDCTime = (() => {
 	const weekdayOf = (d) => (d.getDay() + 6) % 7;   // Monday 0
 	const DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 	const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-	const dayWords = (key) => dateOf(key).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+	const dayWords = (key) => TDC.when.day(key);
 
 	/* ---------- The night strip (§3.3) ----------
 	   A season's nights as squares in date order: played green, tonight

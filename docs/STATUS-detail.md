@@ -198,13 +198,9 @@
 
 | # | Element | Where it differs | Recommended |
 |---|---|---|---|
-| 8 | Dates and times | "15 Dec", "Tue, 15 Dec", "Tue, 15 Dec 2026", "Tuesday, 22 December 2026", "2026/12/15, 09:23:40" (Verifications); "Thu 19:00" in the menu, "Thu, 17 Dec 19:00" on My Matches for the same match | three lengths from one place, below |
-| 9 | How long ago | "An hour ago" (notifications), "1 h 5 min" (orders), "Tue 14:05" (top-ups) | the notifications' |
 | 10 | Money | "R 100" when adding credits, "R50" everywhere else | "R50" |
 | 11 | The cross that takes something away | Red in rows; small and grey in notifications and on a picked venue; dark on a New Match seat | red (`TDCParts.cross`), but on a filled card |
 | 12 | Headings inside a pop-up card | Cream in the display face (home: Following), grey in the display face (Pay with, Who runs it), small and grey in the body face (Account: History) | grey in the display face |
-
-**8, the three lengths:** near (a row, a card): Today 19:00, Tomorrow 19:00, Yesterday 19:00, within a week Thu 19:00, else 17 Dec, the year only when it is not this one. A day with its weekday (a match, a night): Thu 17 Dec. In full (Details, the poster): Thursday, 17 December 2026.
 
 **Also asked:** the Follow and Share icons are cream on a profile, green on a club and a team night (recommended: leave); the trophy of an event with no picture is green on its banner, grey on its card (leave); small tiles (New Match's places, the home strips) and the event banner's co-ordinators show no full name (leave).
 
@@ -219,6 +215,8 @@
 5. **A match in a list** (push migration `20261215090000_my_match_list_pictures` before the page): My Matches now has the opponent's picture, a tap on it opening their profile, as a profile's matches, the Players page's feed and tonight's matches on a league; "vs" and 3 : 1 there, in the menu and on the home page's cards.
 6. **Find a player,** on Players and on the staff page: the results are flat rows, as in every pop-up.
 7. **People in the staff lists,** each with their picture and full name: Top-ups, Orders, Verifications, Coaches and officials.
+8. **Dates:** the same match reads the same in the menu and on My Matches ("Thu 19:00"); "Today 19:00" in credits and orders; Verifications in words; Details and the poster in full.
+9. **How long ago:** Orders and Top-ups in the notifications' words ("An hour ago").
 
 ## 3a. UI work
 

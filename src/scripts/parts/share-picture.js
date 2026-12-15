@@ -185,7 +185,7 @@ const TDCSharePicture = (() => {
 		};
 		const lines = [];
 		if (view.series) lines.push(textLine(view.series, C.muted, false, null));
-		const day = view.day && !isNaN(view.day) ? view.day.toLocaleDateString([], { day: 'numeric', month: 'short' }) + (view.time ? ' · ' + view.time : '') : view.whenText || '';
+		const day = view.day && !isNaN(view.day) ? TDC.when.date(view.day, { year: false }) + (view.time ? ' · ' + view.time : '') : view.whenText || '';
 		if (day) lines.push(textLine(day, C.muted, true, clock));
 		if (view.venues && view.venues.length) lines.push(textLine(view.venues.join(', '), C.primary, true, pin));
 		// The co-ordinators, a face, a name and a role each, wrapping as the banner's

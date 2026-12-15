@@ -70,24 +70,8 @@ TDCLoader.hold((async () => {
 		return 'R' + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100));
 	}
 	function credits(n) { return n + (n === 1 ? ' credit' : ' credits'); }
-	function ago(iso) {
-		const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-		if (mins < 1) return 'just now';
-		if (mins < 60) return `${mins} min`;
-		const hrs = Math.floor(mins / 60);
-		if (hrs < 24) return `${hrs} h ${mins % 60} min`;
-		return new Date(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-	}
-	// "placed just now", "placed 4 min ago", "placed Tue, 24 Nov".
-	function placedAgo(iso) {
-		const a = ago(iso);
-		return /min$/.test(a) ? a + ' ago' : a;
-	}
-	// Messages go into the order's card while it is open, else onto the page.
-	const msg = () => (sheet.dlg.open ? sheet.status : els.statusEl);
-	// Merch waits up to 30 days: "Merch · day 3 of 30" in place of the minutes.
 	function when(o) {
-		if (!o.collect_by) return ago(o.placed_at);
+		if (!o.collect_by) return TDC.when.ago(o.placed_at);
 		const day = Math.max(1, Math.ceil((Date.now() - new Date(o.placed_at).getTime()) / 86400000));
 		return `merch · day ${day} of 30`;
 	}
@@ -337,7 +321,7 @@ TDCLoader.hold((async () => {
 		s.person.replaceChildren(TDCParts.person(TDCParts.face(o.avatar_path, o.display_name), o.display_name, TDCParts.under(o)));
 
 		const open = COLS.includes(o.status);
-		s.step.textContent = open ? `${STEP_WORD[o.status]} · placed ${placedAgo(o.placed_at)}` : STEP_WORD[o.status];
+		s.step.textContent = open ? `${STEP_WORD[o.status]} · placed ${TDC.when.ago(o.placed_at, { mid: true })}` : STEP_WORD[o.status];
 		s.step.className = 'oq-step is-' + o.status;
 
 		const row = (cls, a, b) => {

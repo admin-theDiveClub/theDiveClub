@@ -48,14 +48,10 @@ const TDCEventBanner = (() => {
 	// Said only while it takes entries: a public one may be running or finished
 	const TAKING = ['draft', 'open'];
 
-	// A day, the year only when it is not this one
-	const thisYear = new Date().getFullYear();
+	// A day, and its time where one is set (00:00 is none)
 	function day(d, withTime) {
-		if (isNaN(d)) return '';
-		const words = d.toLocaleDateString('en-ZA', d.getFullYear() === thisYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
-		if (!withTime) return words;
-		const time = d.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit', hour12: false });
-		return time === '00:00' ? words : words + ' · ' + time;
+		const time = withTime ? TDC.when.time(d) : '00:00';
+		return time === '00:00' ? TDC.when.date(d) : TDC.when.date(d) + ' · ' + time;
 	}
 	function whenSaid(c) {
 		if (c.kind === 'tournament') return c.starts_at ? day(new Date(c.starts_at), true) : '';

@@ -81,8 +81,6 @@
 	const initials = TDCParts.initials;
 	// A player's picture (player-avatars) or their initials, at the size of its place (cls).
 	const avatar = (path, name, cls) => TDCParts.face(path, name, { cls, lazy: true });
-	const day = (iso) => new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
-	const monthYear = (iso) => new Date(iso).toLocaleDateString('en-ZA', { month: 'short', year: 'numeric' });
 	const kindLabel = (m) => (m.kind === 'social' ? 'Social' : m.competition || (m.kind === 'league' ? 'League' : 'Tournament'));
 	// A team night's scorecard is the match page too (/match/?m=, 7 Dec; the old /leagues/card/ forwards there)
 	const matchHref = (m) => (m.team_match ? '/match/?m=' : '/match/?id=') + encodeURIComponent(m.match_id);
@@ -244,7 +242,7 @@
 		} else if (w) {
 			const full = [w.first_name, w.last_name].filter(Boolean).join(' ');
 			TDCParts.message(els.msg, 'We found your earlier record: ' + w.display_name, {
-				hint: (full ? full + ' · ' : '') + 'added ' + new Date(w.created_at).toLocaleDateString() + '. Linking it brings its matches to your account.',
+				hint: (full ? full + ' · ' : '') + 'added ' + TDC.when.date(w.created_at) + '. Linking it brings its matches to your account.',
 				buttons: [button('Link it', 'btn-primary', async () => {
 					const { error } = await supabaseClient.rpc('tdc_claim_my_walk_in', { p_walk_in_player_id: w.player_id });
 					if (error) { TDC.showSupabaseError(AREA, error, els.status); return; }
@@ -340,7 +338,7 @@
 		// On Compare each player's row is under the other's (PL15).
 		const words = (f) => {
 			const m = byMatch.get(f.match_id);
-			return (f.won ? 'Won' : 'Lost') + (f.broke ? ', broke' : '') + (f.opponent ? ' · v ' + f.opponent : '') + (m ? ' · ' + day(m.played_at) : '');
+			return (f.won ? 'Won' : 'Lost') + (f.broke ? ', broke' : '') + (f.opponent ? ' · vs ' + f.opponent : '') + (m ? ' · ' + TDC.when.near(m.played_at, { time: false }) : '');
 		};
 		const won = last.filter((f) => f.won).length;
 		const row = TDCSquares.meter({ squares: last.map((f) => (f.won ? 'in' : 'off')), said: (v.side ? v.p.player.display_name + ': ' : '') + won + ' of the last ' + last.length + ' frames won' });
@@ -529,9 +527,6 @@
 	// The site's one match row (TDCParts.matchRow): its name in its state's
 	// colour (ui-list 19), the state in words read out.
 	function matchRow(m) {
-		// The year only when it is not this one.
-		const when = new Date(m.played_at);
-		const date = when.toLocaleDateString('en-ZA', when.getFullYear() === new Date().getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
 		return TDCParts.matchRow({
 			href: matchHref(m), state: m.status, said: STATE[m.status] || m.status,
 			pic: TDCParts.matchPic({ picture: m.team_match ? m.opponent_team_picture : m.opponent_avatar, name: m.opponent, player_id: m.opponent_player_id, team: m.team_match }),
@@ -539,7 +534,7 @@
 			name: (m.doubles && m.partner ? 'with ' + m.partner + ' ' : '') + 'vs ' + m.opponent,
 			// The league or tournament, the date (put back 20 Nov, UV), the venues each
 			// with their picture (UV, 24 Nov; TDC.venueTags: the row is a link)
-			lines: [kindLabel(m), date, (m.venues || []).length ? TDC.venueTags(m.venues) : null],
+			lines: [kindLabel(m), TDC.when.near(m.played_at), (m.venues || []).length ? TDC.venueTags(m.venues) : null],
 			// The score once a frame is in.
 			score: m.status !== 'complete' && !m.mine && !m.theirs ? null : { mine: m.mine, theirs: m.theirs }
 		});
@@ -594,7 +589,7 @@
 		});
 		add('Teams', tl);
 		add('Status', node('span', p.player.verified ? 'pp-primary' : 'muted', p.player.verified ? 'ID verified' : 'Not verified'));
-		add('Member since', document.createTextNode(monthYear(p.player.since)));
+		add('Member since', document.createTextNode(TDC.when.month(p.player.since)));
 		return rows;
 	}
 
@@ -1032,7 +1027,7 @@
 			href: matchHref({ team_match: m.team_match, match_id: m.id }), state, said: STATE[state],
 			pic: TDCParts.matchPic({ picture: m.team_match ? m.team_picture : m.avatar_path, name: (m.players || [])[0], team: m.team_match }),
 			name: m.home + ' vs ' + m.away,
-			lines: [[STATE[state], m.finished ? day(m.played_at) : null, race, m.competition].filter(Boolean).join(' · '),
+			lines: [[STATE[state], m.finished ? TDC.when.near(m.played_at) : null, race, m.competition].filter(Boolean).join(' · '),
 				m.team_match ? (m.players || []).join(', ') + (m.finished ? ' played' : ' playing') : null],
 			// Nobody's side picked out: neither is the reader's
 			score: { mine: m.home_frames, theirs: m.away_frames, mark: false, live: 'feed-' + m.id }

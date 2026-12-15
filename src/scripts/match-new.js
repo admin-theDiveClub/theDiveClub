@@ -284,7 +284,7 @@ const TDCNewMatch = (() => {
 		b.type = 'button';
 		b.dataset.noDots = '';
 		b.append(node('span', 'person-name', 'When'),
-			node('span', 'person-sub', at ? at.toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Playing now'));
+			node('span', 'person-sub', at ? TDC.when.day(at) + ' · ' + TDC.when.time(at) : 'Playing now'));
 		b.addEventListener('click', whenCard);
 		els.when.replaceChildren(b);
 	}

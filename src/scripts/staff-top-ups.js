@@ -42,13 +42,6 @@ TDCLoader.hold((async () => {
 	function rand(cents) {
 		return 'R' + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100));
 	}
-	function ago(iso) {
-		const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-		if (mins < 1) return 'just now';
-		if (mins < 60) return `${mins} min ago`;
-		const d = new Date(iso);
-		return d.toLocaleDateString(undefined, { weekday: 'short' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-	}
 	// ─── The Waiting list ───
 	async function loadList() {
 		const { data, error } = await TDC.busy(els.list, supabaseClient.rpc('tdc_staff_top_ups', { p_venue_id: venue() }), els.statusEl);
@@ -67,7 +60,7 @@ TDCLoader.hold((async () => {
 		// A row a request: the person, then its code, credits and when; what to charge at its end
 		els.list.replaceChildren(...rows.map((t) => {
 			const who = TDCParts.person(TDCParts.face(t.avatar_path, t.display_name, { lazy: true }), t.display_name,
-				TDCParts.under(t, `${t.code} · ${t.credits} credits · ${ago(t.created_at)}`));
+				TDCParts.under(t, `${t.code} · ${t.credits} credits · ${TDC.when.ago(t.created_at, { mid: true })}`));
 			const row = TDCParts.openRow(who, rand(t.pay_cents), () => show(t), 'top-up');
 			row.dataset.code = t.code;
 			return row;
@@ -82,7 +75,7 @@ TDCLoader.hold((async () => {
 		const body = node('div', 'staff-request');
 		const pay = node('span', 'staff-pay', rand(t.pay_cents)), code = node('span', 'staff-code', t.code);
 		body.append(TDCPerson.head({ display_name: t.display_name, full_name: TDCParts.under(t), avatar_path: t.avatar_path, badge: false }),
-			TDCParts.facts([['Credits', `${t.credits}` + (t.discount_pct ? ` (${t.discount_pct}% off)` : '')], ['To pay', pay], ['Code', code], ['Asked', ago(t.created_at)]]));
+			TDCParts.facts([['Credits', `${t.credits}` + (t.discount_pct ? ` (${t.discount_pct}% off)` : '')], ['To pay', pay], ['Code', code], ['Asked', TDC.when.ago(t.created_at)]]));
 		// Paid online (Payments Stage 1, 10 Dec): never at the bar, so never confirmed here
 		const method = { cash: 'Cash', card: 'Card', payfast: 'online, through PayFast' }[t.paid_method];
 		const said = t.online && t.state !== 'paid'

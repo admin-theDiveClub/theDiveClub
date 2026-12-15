@@ -304,17 +304,8 @@ const TDCAccount = (() => {
 			: '';
 		return browser ? browser + ' on ' + os : (os === 'a device' ? 'A browser' : os);
 	}
-	const day = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 	// Supabase stamps a session about once an hour while it is in use, so nothing finer than that
-	function ago(iso) {
-		const mins = (Date.now() - new Date(iso).getTime()) / 60000;
-		if (mins < 60) return 'in the last hour';
-		const hours = Math.floor(mins / 60);
-		if (hours < 24) return hours === 1 ? 'an hour ago' : hours + ' hours ago';
-		const days = Math.floor(hours / 24);
-		if (days < 7) return days === 1 ? 'yesterday' : days + ' days ago';
-		return day(iso);
-	}
+	const ago = (iso) => (Date.now() - new Date(iso).getTime() < 3600000 ? 'in the last hour' : TDC.when.ago(iso, { mid: true }));
 	async function devicesScreen() {
 		const page = node('div', 'mg-account'), list = node('div', 'mg-account-list');
 		const others = node('button', 'btn btn-secondary btn-sm', 'Sign out everywhere else');
@@ -328,7 +319,7 @@ const TDCAccount = (() => {
 			const name = s.qr && s.qr.device ? s.qr.device : deviceOf(s.user_agent);
 			words.append(node('span', 'mg-account-name', name));
 			if (s.qr) words.append(node('span', 'mg-account-sub', 'Signed in by QR' + (s.qr.allowed_by_user_agent ? ' from ' + deviceOf(s.qr.allowed_by_user_agent) : '')));
-			words.append(node('span', 'mg-account-sub', ['Signed in ' + day(s.created_at), s.current ? 'in use now' : 'last used ' + ago(s.last_used_at), s.ip].filter(Boolean).join(' · ')));
+			words.append(node('span', 'mg-account-sub', ['Signed in ' + TDC.when.date(s.created_at), s.current ? 'in use now' : 'last used ' + ago(s.last_used_at), s.ip].filter(Boolean).join(' · ')));
 			r.append(words);
 			if (s.current) r.append(node('span', 'mg-account-mark', 'This device'));
 			else {
@@ -570,7 +561,7 @@ const TDCAccount = (() => {
 			const words = node('span');
 			words.append(historyWords(r));
 			if (venueName) words.append(' · ', venueName.cloneNode(true));
-			return TDCParts.openRow(words, new Date(r.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }), null);
+			return TDCParts.openRow(words, TDC.when.near(r.at), null);
 		});
 		if (data.more && data.rows.length) {
 			const last = data.rows[data.rows.length - 1].id;
@@ -611,9 +602,8 @@ const TDCAccount = (() => {
 				const { data, error } = topUps[i];
 				if (error) { TDC.error(AREA, 'could not load your credit requests at ' + v.name + '.', error, status()); return; }
 				for (const t of (data || []).filter((r) => r.state === 'waiting')) {
-					const ends = new Date(t.expires_at);
 					waiting.append(TDCParts.openRow(t.code + ' · ' + credits(t.credits) + ' · ' + rand(t.pay_cents),
-						'until ' + ends.toLocaleDateString(undefined, { weekday: 'short' }) + ' ' + ends.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
+						'until ' + TDC.when.near(t.expires_at, { mid: true }),
 						() => TDCCredits.open({ topUp: t })));
 				}
 			});
@@ -633,9 +623,8 @@ const TDCAccount = (() => {
 				const { data, error } = orders[i];
 				if (error) { TDC.error(AREA, 'could not load your orders at ' + v.name + '.', error, status()); return; }
 				for (const o of data || []) {
-					const when = new Date(o.placed_at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 					const words = node('span');
-					words.append(o.label + ' · ' + credits(o.total_credits) + ' · ' + when);
+					words.append(o.label + ' · ' + credits(o.total_credits) + ' · ' + TDC.when.near(o.placed_at));
 					if (venues.length > 1) words.append(' · ', named(v));
 					mine.append(TDCParts.openRow(words, ORDER_STATUS[o.state] || ORDER_STATUS[o.status] || 'TDC (Error)', async (b) => {
 						try { await TDC.busy(b, orderCard(), status()); }

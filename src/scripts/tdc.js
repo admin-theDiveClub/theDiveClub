@@ -1097,6 +1097,53 @@ const TDC = (() => {
 		location.reload();
 	}
 
+	// ─── Dates and times, in three lengths (UV, 15 Dec: "go with all your recommendations") ───
+	// Every date on the site is written here, so one day reads the same everywhere and the
+	// phone's own language changes nothing. Given a Date, a time, or a day as "2026-12-17".
+	//   near(d)   a row or a card: Today 19:00, Tomorrow 19:00, Yesterday 19:00, within a
+	//             week Thu 19:00, else 17 Dec. { time: false } the day alone, { mid: true }
+	//             inside a sentence (today 19:00)
+	//   day(d)    a match's or a night's day, with its weekday: Thu 17 Dec
+	//   full(d)   said in full, in Details and on the poster: Thursday, 17 December 2026
+	//   date(d)   the day and month alone, beside a time or in a range: 17 Dec. { year:
+	//             false } never its year (the banner: UV, 4 Dec)
+	//   time(d)   19:00;  month(d)   Dec 2026
+	//   ago(d)    how long since: Just now, 7 min ago, An hour ago, 3 hours ago, Yesterday,
+	//             3 days ago, then 17 Dec. { mid: true } inside a sentence
+	// The year only where it is not this one, but in full and month. A calendar's own
+	// headings are its own (parts/time.js)
+	const when = (() => {
+		const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+		const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+		const made = (write) => (value, options = {}) => {
+			if (value == null || value === '') return '';
+			const d = value instanceof Date ? value : new Date(/^\d{4}-\d\d-\d\d$/.test(value) ? value + 'T00:00:00' : value);
+			if (isNaN(d)) { error('Dates', 'unreadable date: ' + value); return ''; }
+			return write(d, options);
+		};
+		const month = (d) => MONTHS[d.getMonth()].slice(0, 3), weekday = (d) => DAYS[d.getDay()].slice(0, 3);
+		const time = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+		const date = (d, { year = true } = {}) => d.getDate() + ' ' + month(d) + (year && d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '');
+		const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+		return {
+			near: made((d, o) => {
+				const away = Math.round((midnight(d) - midnight(new Date())) / 86400000);
+				if (Math.abs(away) > 6) return date(d);
+				const word = { 0: 'Today', 1: 'Tomorrow', '-1': 'Yesterday' }[away];
+				return (!word ? weekday(d) : o.mid ? word.toLowerCase() : word) + (o.time === false ? '' : ' ' + time(d));
+			}),
+			day: made((d) => weekday(d) + ' ' + date(d)),
+			full: made((d) => DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear()),
+			ago: made((d, o) => {
+				const mins = Math.round((Date.now() - d.getTime()) / 60000), hrs = Math.round(mins / 60), days = Math.round(hrs / 24);
+				const said = mins < 1 ? 'Just now' : mins < 60 ? mins + ' min ago' : hrs < 24 ? (hrs === 1 ? 'An hour ago' : hrs + ' hours ago')
+					: days === 1 ? 'Yesterday' : days < 7 ? days + ' days ago' : date(d);
+				return o.mid && /^[JAY]/.test(said) ? said[0].toLowerCase() + said.slice(1) : said;
+			}),
+			date: made(date), time: made(time), month: made((d) => month(d) + ' ' + d.getFullYear())
+		};
+	})();
+
 	// ─── A card over the page (.cc, credits-card.css; UV, 25 Nov) ───
 	// It rises from the foot as it opens and sinks as it closes (Escape and a phone's back
 	// gesture too); between its screens the new one slides across, in from the right going on
@@ -1544,7 +1591,7 @@ const TDC = (() => {
 		a.finished.then(end, end);
 	}
 
-	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, showSupabaseError, getSession, requireSession, signedOutLine, safeNext, getMyPlayer, eventLimit, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
+	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, when, showSupabaseError, getSession, requireSession, signedOutLine, safeNext, getMyPlayer, eventLimit, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
 		get writes() { return writes; }, writeSince, tapped, tapPart, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, tournamentOfMatch, leaguePic, tournamentPic, shieldPic, teamPic, playerTeamPic, SHAPES, shaped, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
 		cardOpen, cardOff, cardClose, cardTurn, cardResize };
 })();

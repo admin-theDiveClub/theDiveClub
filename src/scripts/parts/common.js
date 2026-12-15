@@ -142,7 +142,7 @@ const TDCParts = (() => {
 	// day: a Date, or null for none (placeholder shown); time: "HH:MM" or ''.
 	function whenLine(day, time, placeholder) {
 		if (!day || isNaN(day)) return marked(clockMark(), placeholder);
-		const words = day.toLocaleDateString([], { day: 'numeric', month: 'short' });
+		const words = TDC.when.date(day, { year: false });
 		return time ? marked(clockMark(), words + ' ·', [' ', whole(time)]) : marked(clockMark(), words, []);
 	}
 

@@ -292,19 +292,6 @@
 		return e;
 	}
 
-	function menuWhen(iso) {
-		if (!iso) return '';
-		const d = new Date(iso);
-		const midnight = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-		const days = Math.round((midnight(d) - midnight(new Date())) / 86400000);
-		const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-		if (days === 0) return 'Today ' + time;
-		if (days === 1) return 'Tomorrow ' + time;
-		if (days === -1) return 'Yesterday ' + time;
-		if (days > 1 && days < 7) return d.toLocaleDateString([], { weekday: 'short' }) + ' ' + time;
-		return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
-	}
-
 	// mark: a sanctioned event's trophy after the name (parts/sanctioned.js), the row's
 	// link then laid over it, under the mark, as a link holds no button
 	function menuRow(href, strip, name, line, right, mark) {
@@ -348,7 +335,7 @@
 		} else if (m.win_condition === 'free_play' && playing) {
 			line.push('Free play');
 		} else {
-			line.push(menuWhen(m.played_at));
+			line.push(TDC.when.near(m.played_at));
 		}
 		const scored = m.my_frames + m.their_frames > 0;
 		const right = m.needs_me ? menuBadge('Needs you')
@@ -376,7 +363,7 @@
 		const href = '/competition/?c=' + encodeURIComponent(t.id);
 		return menuRow(href, EVENT_STRIP[TDCParts.eventState(t.status)], t.name, [
 			TOURNAMENT_SAID[t.status] || t.status,
-			menuWhen(t.starts_at),
+			TDC.when.near(t.starts_at),
 			t.i_run_it ? 'You run this' : ''
 		], null, t.sanctioned && TDCSanctioned.mark('tournament'));
 	}
@@ -395,17 +382,6 @@
 	// The people lists (UV, 5 Nov): opponents, worked out from the frames by
 	// tdc_my_people. Each row opens their profile; a green tick says you follow
 	// them, which only you can see.
-	function menuDay(iso) {
-		if (!iso) return '';
-		const d = new Date(iso);
-		const midnight = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-		const days = Math.round((midnight(new Date()) - midnight(d)) / 86400000);
-		if (days === 0) return 'Today';
-		if (days === 1) return 'Yesterday';
-		if (days > 1 && days < 7) return d.toLocaleDateString([], { weekday: 'short' });
-		return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
-	}
-
 	function personRow(p, right) {
 		const a = menuEl('a', 'nav-account-person');
 		a.href = '/players/?p=' + encodeURIComponent(p.player_id);
@@ -431,7 +407,7 @@
 
 	function drawActive(data, people) {
 		const peopleSections = [
-			peopleSection('Played recently', people.recent || [], (p) => personRow(p, menuDay(p.last_at))),
+			peopleSection('Played recently', people.recent || [], (p) => personRow(p, TDC.when.near(p.last_at, { time: false }))),
 			peopleSection('Play most often', people.often || [], (p) => personRow(p, p.frames === 1 ? '1 frame' : p.frames + ' frames'))
 		].filter(Boolean);
 		const sections = [
@@ -646,20 +622,6 @@
 		if (menuPip) menuPip.hidden = !on;
 	}
 
-	function notifyWhen(iso) {
-		const d = new Date(iso);
-		if (isNaN(d)) return '';
-		const mins = Math.round((Date.now() - d.getTime()) / 60000);
-		if (mins < 1) return 'Just now';
-		if (mins < 60) return mins + ' min ago';
-		const hrs = Math.round(mins / 60);
-		if (hrs < 24) return hrs === 1 ? 'An hour ago' : hrs + ' hours ago';
-		const days = Math.round(hrs / 24);
-		if (days === 1) return 'Yesterday';
-		if (days < 7) return days + ' days ago';
-		return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
-	}
-
 	function notifyRow(n) {
 		const row = document.createElement('div');
 		row.className = 'nav-notify-item' + (n.seen ? ' seen' : '');
@@ -684,7 +646,7 @@
 
 		const stamp = document.createElement('span');
 		stamp.className = 'nav-notify-when';
-		stamp.textContent = notifyWhen(n.created_at);
+		stamp.textContent = TDC.when.ago(n.created_at);
 		main.append(stamp);
 
 		const clear = document.createElement('button');

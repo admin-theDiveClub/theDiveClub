@@ -194,7 +194,7 @@
 			const away = on(m.away) && !on(m.home), known = away || on(m.home);
 			const score = el('span', '', away ? TDCParts.scoreSaid(m.away_frames, m.home_frames) : TDCParts.scoreSaid(m.home_frames, m.away_frames));
 			score.dataset.live = p.id + m.id;
-			const when = m.finished ? new Date(m.played_at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' }) : '';
+			const when = m.finished ? TDC.when.near(m.played_at, { time: false }) : '';
 			line.append(known ? '' : m.home + ' ', score, known ? ' vs ' + (away ? m.home : m.away) : ' ' + m.away, el('span', 'home-news-sub', [when, m.competition].filter(Boolean).map((x) => ' · ' + x).join('')));
 		} else line.append(el('span', 'home-news-sub', 'Nothing new yet'));
 		line.title = line.textContent;   // cut short where there is no room

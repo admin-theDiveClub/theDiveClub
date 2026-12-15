@@ -136,7 +136,7 @@ const TDCPayments = (() => {
 			const checkBtn = node('button', 'btn btn-secondary btn-sm', 'Check');
 			checkBtn.type = 'button';
 			const showChecked = (at) => {
-				checkSaid.textContent = at ? 'Passed · ' + new Date(at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Not checked yet';
+				checkSaid.textContent = at ? 'Passed · ' + TDC.when.near(at) : 'Not checked yet';
 				checkSaid.classList.toggle('is-unchecked', !at);
 			};
 			showChecked(a.checked_at);
@@ -211,7 +211,7 @@ const TDCPayments = (() => {
 			box.replaceChildren(TDCParts.heading('Notices'));
 			for (const n of a.notices) {
 				const item = node('div', 'pay-notice');
-				const when = new Date(n.received_at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+				const when = TDC.when.near(n.received_at);
 				const head = node('p', 'pay-notice-head');
 				head.append(node('span', null, when + ' · '), node('strong', null, NOTICE[n.outcome] || n.outcome));
 				if (n.outcome === 'missed' && n.landed) head.append(node('span', 'pay-notice-landed', ' · Landed'));

@@ -31,12 +31,7 @@ const TDCPosterWords = (() => {
 
 	function startsAt(iso) {
 		if (!iso) return 'Date to be announced';
-		const d = new Date(iso);
-		if (isNaN(d)) { TDC.error(AREA, 'unreadable start date in the snapshot: ' + iso); return ''; }
-		return d.toLocaleString([], {
-			weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-			hour: '2-digit', minute: '2-digit'
-		});
+		return TDC.when.full(iso) + ' · ' + TDC.when.time(iso);
 	}
 
 

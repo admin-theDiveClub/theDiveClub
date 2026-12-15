@@ -197,9 +197,7 @@ const TDCCredits = (() => {
 	}
 
 	function until(iso) {
-		const d = new Date(iso);
-		return 'Until ' + d.toLocaleDateString(undefined, { weekday: 'short' }) + ' '
-			+ d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+		return 'Until ' + TDC.when.near(iso, { mid: true });
 	}
 
 	// ─── The card, built once ───

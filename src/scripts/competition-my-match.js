@@ -141,7 +141,7 @@
 				said: st.said,
 				pic: f.is_bye ? '' : TDCParts.matchPic(Object.assign({ name: home ? nameOf(f.away_team_id, f.away_name) : nameOf(f.home_team_id, f.home_name), team: !singles }, pics.get(home ? f.away_team_id : f.home_team_id))),
 				name: f.is_bye ? 'Bye' : 'vs ' + (home ? nameOf(f.away_team_id, f.away_name) : nameOf(f.home_team_id, f.home_name)),
-				lines: [st.said, f.scheduled_at ? new Date(f.scheduled_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null],
+				lines: [st.said, TDC.when.time(f.scheduled_at)],
 				score: scored ? { mine: home ? f.home_frames || 0 : f.away_frames || 0, theirs: home ? f.away_frames || 0 : f.home_frames || 0 } : null
 			});
 		}));
@@ -181,7 +181,7 @@
 		// The league's details under its name, small (UV, 30 Nov): the
 		// season, the venues and the night's date, as the TV page's side.
 		detailsLine.textContent = [info.season_name, TDC.venueNames(info.venues) || info.venue_name,
-			nightDate().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })].filter(Boolean).join(' · ');
+			TDC.when.day(nightDate())].filter(Boolean).join(' · ');
 		document.addEventListener('visibilitychange', () => {
 			if (document.visibilityState !== 'visible') { clearTimeout(timer); return; }
 			read();

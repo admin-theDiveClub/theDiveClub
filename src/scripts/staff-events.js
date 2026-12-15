@@ -33,11 +33,8 @@ TDCLoader.hold((async () => {
 	const statusWords = (e) => (isLeague(e) ? LEAGUE_WORDS : TDCPosterWords.STATUS)[e.status] || 'TDC (Error): ' + e.status;
 
 	const picture = (e) => (isLeague(e) ? TDC.leaguePic(e.picture_path, '') : TDC.tournamentPic(e.picture_path, ''));
-	// The year only when it is not this one
 	function day(e) {
-		const d = e.starts_at ? new Date(e.starts_at) : e.starts_on ? new Date(e.starts_on + 'T00:00:00') : null;
-		if (!d) return '';
-		return d.toLocaleDateString('en-ZA', d.getFullYear() === new Date().getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+		return TDC.when.date(e.starts_at || e.starts_on);
 	}
 
 	async function load() {

@@ -2981,9 +2981,7 @@
 
 	function whenWords() {
 		if (!MATCH.scheduled_at) return 'No time set';
-		const d = new Date(MATCH.scheduled_at);
-		return isNaN(d) ? 'TDC (Error)' : d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
-			+ ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+		return TDC.when.day(MATCH.scheduled_at) + ' · ' + TDC.when.time(MATCH.scheduled_at);
 	}
 	const refereeWords = () => (MATCH.referee ? player(MATCH.referee).display_name : 'No referee');
 	// The approval tree's settings in a line, in the site's own words (TDCMatchDef)
@@ -4588,7 +4586,7 @@
 			top ? ['Plays', document.createTextNode(TDCMatchDef.DISCIPLINE[top] || top)] : null,
 			['Teams', document.createTextNode(teams.length ? teams.join(', ') : 'None')],
 			['Status', status],
-			['Member since', document.createTextNode(new Date(pl.since).toLocaleDateString('en-ZA', { month: 'short', year: 'numeric' }))]
+			['Member since', document.createTextNode(TDC.when.month(pl.since))]
 		];
 	}
 
@@ -4680,7 +4678,7 @@
 		const where = div('mv-new-final-where');
 		const lastEnd = MATCH.frames.reduce((t, f) => (f.ended_at && f.ended_at > t ? f.ended_at : t), 0);
 		const when = lastEnd || (MATCH.scheduled_at ? new Date(MATCH.scheduled_at) : null);
-		if (when) where.append(new Date(when).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }));
+		if (when) where.append(TDC.when.day(new Date(when)));
 		if (MATCH.venues.length) { if (when) where.append(' · '); where.append(TDC.venueTags(MATCH.venues)); }
 		box.append(div('mv-new-final-label', MATCH.sanctioned ? 'Final · sanctioned' : 'Final'),
 			div('mv-new-final-line', line + (MATCH.entered ? ' · score entered by the director' : '')), where);
@@ -4729,7 +4727,7 @@
 		const where = [];
 		const lastEnd = MATCH.frames.reduce((t, f) => (f.ended_at && f.ended_at > t ? f.ended_at : t), 0);
 		const when = lastEnd || (MATCH.scheduled_at ? new Date(MATCH.scheduled_at) : null);
-		if (when) where.push(new Date(when).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }));
+		if (when) where.push(TDC.when.day(new Date(when)));
 		els.rvWhere.replaceChildren(document.createTextNode(where.join(' · ')));
 		if (MATCH.venues.length) {
 			if (where.length) els.rvWhere.append(document.createTextNode(' · '));
@@ -4763,7 +4761,7 @@
 		if (waiting) {
 			lines.push(div('card-line', mine
 				? 'Submitted. Waiting for ' + opponentName()
-					+ (cardState.deadline ? ', until ' + whenText(cardState.deadline) : '') + '.'
+					+ (cardState.deadline ? ', until ' + TDC.when.near(cardState.deadline, { mid: true }) : '') + '.'
 				: myPlayerId
 					? 'Submitted. Does this look right to you?'
 					: 'This card has been submitted.'));
@@ -4774,7 +4772,7 @@
 			lines.push(div('card-line', cardState.state === 'approved'
 				? 'Published by whoever is running this competition.'
 				: 'Published — this result counts.'));
-			if (cardState.at) lines.push(div('card-note', whenText(cardState.at)));
+			if (cardState.at) lines.push(div('card-note', TDC.when.near(cardState.at)));
 			if (cardState.objection) {
 				lines.push(div('card-line', 'Disputed, and with whoever is running this competition.'));
 				if (cardState.objection.note) {
@@ -4782,7 +4780,7 @@
 				}
 			} else if (canObject) {
 				lines.push(div('card-note',
-					'If this is wrong, say so by ' + whenText(cardState.object_until)
+					'If this is wrong, say so by ' + TDC.when.near(cardState.object_until, { mid: true })
 					+ ' and it goes to whoever is running the competition.'));
 			}
 		} else {
@@ -4790,7 +4788,7 @@
 				cardState.no_approval ? 'Settled — this match was set to need no approval.'
 					: cardState.by_silence ? 'Agreed — nobody disputed it in time.'
 						: 'Agreed by both players.'));
-			if (cardState.at) lines.push(div('card-note', whenText(cardState.at)));
+			if (cardState.at) lines.push(div('card-note', TDC.when.near(cardState.at)));
 			lines.push(div('card-note', 'This result is final.'));
 		}
 
@@ -4841,13 +4839,6 @@
 		renderResult();
 	}
 
-	function whenText(iso) {
-		if (!iso) return '';
-		const d = new Date(iso);
-		if (isNaN(d)) return '';
-		return d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-	}
-
 	function renderCard() {
 		if (!liveMatchId || !cardState) { els.cardPanel.hidden = true; return; }
 		els.cardPanel.hidden = false;
@@ -4885,7 +4876,7 @@
 			// than saying less.
 			rows.push(div('card-line', mine
 				? 'Submitted. Waiting for ' + (other ? other.name : 'the other player')
-					+ (cardState.deadline ? ', until ' + whenText(cardState.deadline) : '') + '.'
+					+ (cardState.deadline ? ', until ' + TDC.when.near(cardState.deadline, { mid: true }) : '') + '.'
 				: 'This card has been submitted.'));
 			if (mine && cardState.deadline) {
 				rows.push(div('card-note', 'If nobody answers by then it counts as agreed.'));
@@ -4910,13 +4901,13 @@
 			}
 		} else if (state === 'agreed' && cardState.published) {
 			rows.push(div('card-line', 'Published — this result counts.'));
-			if (cardState.at) rows.push(div('card-note', whenText(cardState.at)));
+			if (cardState.at) rows.push(div('card-note', TDC.when.near(cardState.at)));
 		} else if (state === 'agreed') {
 			rows.push(div('card-line',
 				cardState.no_approval ? 'Settled — this match was set to need no approval.'
 					: cardState.by_silence ? 'Agreed — nobody disputed it in time.'
 						: 'Agreed by both players.'));
-			if (cardState.at) rows.push(div('card-note', whenText(cardState.at)));
+			if (cardState.at) rows.push(div('card-note', TDC.when.near(cardState.at)));
 		} else if (state === 'disputed') {
 			rows.push(div('card-line', 'Disputed, so the card is open again.'));
 			if (cardState.note) rows.push(div('card-note', '“' + cardState.note + '”'));
@@ -4925,7 +4916,7 @@
 			// A competition result the coordinator has published. Terminal:
 			// nobody below them edits it, and the bracket has already moved.
 			rows.push(div('card-line', 'Published by whoever is running this competition.'));
-			if (cardState.at) rows.push(div('card-note', whenText(cardState.at)));
+			if (cardState.at) rows.push(div('card-note', TDC.when.near(cardState.at)));
 		}
 
 		// Somebody has objected to a published result. It does not reopen the

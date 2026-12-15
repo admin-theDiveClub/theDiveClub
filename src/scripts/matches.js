@@ -31,27 +31,6 @@
 	const WIN_CONDITION = { race_to: 'Race to', best_of: 'Best of', fixed_frames: 'Frames', timed: 'Timed', free_play: 'Free play' };
 	const KIND = { league: 'League', tournament: 'Tournament', social: 'Social' };
 
-	// "Today", "Yesterday", then the date. A league player looking for last
-	// night's match should not have to read a timestamp to find it. A match
-	// still to come reads the other way: "Tomorrow", then its day, date and
-	// time (8 Dec: a future fixture showed a bare date, as if long past).
-	function when(iso) {
-		if (!iso) return '';
-		const d = new Date(iso);
-		if (isNaN(d)) { TDC.error(AREA, 'unreadable date on a match: ' + iso); return ''; }
-
-		const midnight = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-		const days = Math.round((midnight(new Date()) - midnight(d)) / 86400000);
-
-		const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-		if (days === 0) return 'Today ' + time;
-		if (days === -1) return 'Tomorrow ' + time;
-		if (days < -1) return d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + time;
-		if (days === 1) return 'Yesterday ' + time;
-		if (days > 1 && days < 7) return d.toLocaleDateString([], { weekday: 'long' }) + ' ' + time;
-		return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
-	}
-
 	// What the row's colour says, in words: where the scorecard stands comes
 	// first, as it is the only thing on this list that might be waiting on
 	// the person reading it; then the match's own state.
@@ -90,7 +69,7 @@
 			pic: m.refereeing ? '' : TDCParts.matchPic({ picture: m.team_match ? m.opponent_team_picture : m.opponent_avatar, name: m.opponent, player_id: m.opponent_player_id, team: m.team_match }),
 			// For a refereed match the function sends both names ("Alice : Bob").
 			name: m.refereeing ? m.opponent : 'vs ' + m.opponent,
-			lines: [m.competition || KIND[m.kind] || m.kind, game.join(' · '), when(m.played_at), said],
+			lines: [m.competition || KIND[m.kind] || m.kind, game.join(' · '), TDC.when.near(m.played_at), said],
 			// Your frames first, always; a match you referee reads home first,
 			// with nobody's side picked out. No score until a frame is in.
 			score: m.frames_played || m.status === 'complete' ? { mine: m.my_frames, theirs: m.their_frames, mark: !m.refereeing } : null

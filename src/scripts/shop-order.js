@@ -41,9 +41,6 @@ const TDCOrder = (() => {
 		return 'R' + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100));
 	}
 	function credits(n) { return n + (n === 1 ? ' credit' : ' credits'); }
-	function day(iso) {
-		return new Date(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-	}
 
 	function build() {
 		dlg = el('dialog', 'cc shop-order');
@@ -152,11 +149,11 @@ const TDCOrder = (() => {
 		const words = [];
 		if (waiting) words.push('Placed once it is paid.');
 		if (live && bar) words.push('Café: made when you arrive.');
-		if (live && o.collect_by) words.push(`Merch: collect by ${day(o.collect_by)}.`);
+		if (live && o.collect_by) words.push(`Merch: collect by ${TDC.when.day(o.collect_by)}.`);
 		if (readyEmail && (o.status === 'placed' || o.status === 'preparing')) words.push('We\'ll email you when it\'s ready.');
 		// The venue with its picture (UV, 24 Nov; TDC.venueMark)
 		els.collect.replaceChildren(TDC.venueMark({ picture_path: o.venue_picture_path }),
-			(live || waiting ? `${o.venue_name} · ` : `${o.venue_name} · ${day(o.placed_at)}`) + words.join(' '));
+			(live || waiting ? `${o.venue_name} · ` : `${o.venue_name} · ${TDC.when.near(o.placed_at)}`) + words.join(' '));
 		els.cancel.hidden = !o.can_cancel || o.state === 'expired';
 		els.pay.hidden = !(waiting && o.top_up);
 		if (waiting && o.top_up) els.pay.textContent = 'Try again · ' + rand(o.top_up.pay_cents);

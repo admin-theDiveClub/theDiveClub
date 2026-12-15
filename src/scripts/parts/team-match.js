@@ -67,7 +67,7 @@ const TDCTeamMatch = (() => {
 		when.dataset.noDots = '';
 		const at = m.match.scheduled_at ? new Date(m.match.scheduled_at) : null;
 		when.append(node('span', 'person-name', 'When'), node('span', 'person-sub', !at ? 'No time set'
-			: at.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
+			: TDC.when.day(at) + ' · ' + TDC.when.time(at)));
 		if (m.settled) { when.setAttribute('aria-disabled', 'true'); when.tabIndex = -1; }
 		else when.addEventListener('click', () => {
 			const c = TDCRuleCards.whenAt(m.match.scheduled_at, AREA, line);

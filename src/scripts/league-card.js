@@ -153,15 +153,8 @@
 	const teamName = (side) => side === 'home' ? match.home_name : match.away_name;
 	const plural = (n, one, many) => (n === 1 ? '1 ' + one : (n || 0) + ' ' + (many || one + 's'));
 
-	function when(iso) {
-		if (!iso) return '';
-		const d = new Date(iso);
-		if (isNaN(d)) { TDC.error(AREA, 'unreadable time: ' + iso); return ''; }
-		return d.toLocaleString([], {
-			weekday: 'short', day: 'numeric', month: 'short',
-			hour: '2-digit', minute: '2-digit'
-		});
-	}
+	// The day and time in words that stay true: they are on the scoresheet's picture too
+	const when = (iso) => (iso ? TDC.when.day(iso) + ' ' + TDC.when.time(iso) : '');
 
 	// A player's picture, or their initials in a circle when they have none.
 	// plain: not a way to their profile, where the picture is itself what is
@@ -632,7 +625,7 @@
 		if (series) lines.append(node('span', 'mg-series', series));
 		const day = match.scheduled_at ? new Date(match.scheduled_at) : null;
 		const whenEl = node('span', 'mg-when');
-		whenEl.append(...TDCParts.whenLine(day, day ? day.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '', 'No date set'));
+		whenEl.append(...TDCParts.whenLine(day, TDC.when.time(day), 'No date set'));
 		lines.append(whenEl);
 		if (venues.length) {
 			const where = node('span', 'mg-venue');
@@ -2604,7 +2597,7 @@
 		const SCALE = SHEET_PX / W;
 		const framesOf = (s) => card.filter((f) => (f.session || 1) === s).sort((a, b) => a.frame_no - b.frame_no);
 		const dateText = match.scheduled_at
-			? new Date(match.scheduled_at).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+			? TDC.when.full(match.scheduled_at)
 			: 'No date set';
 		// The league's shield beside its name, and the round and date on one
 		// line (UV, 19 Nov).
@@ -3034,7 +3027,7 @@
 			(TDCDemo.on ? 'Demo: ' : '') + teamName('home') + ' : ' + teamName('away'),
 			[info && info.league_name, info && info.name].filter(Boolean).join(' | '),
 			discipline ? (D.DISCIPLINE[discipline] || discipline) : '',
-			match.scheduled_at ? new Date(match.scheduled_at).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : ''
+			TDC.when.full(match.scheduled_at)
 		].filter(Boolean).join('\n');
 	}
 	// A touch screen shares it; a mouse downloads it (a computer's share
