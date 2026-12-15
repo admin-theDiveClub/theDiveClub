@@ -1704,7 +1704,48 @@
 		swiss: 'Rounds left blank: enough to find a winner (3 for 8 players, 4 for 16). Top into a knockout left blank: no knockout.'
 	};
 	const FINISH_HINT = 'Double Life: the winner of the losers’ side plays the winner of the winners’ side; with Reset, if the player from the losers’ side wins it, they play again, so nobody is out with only one loss. Plate: the main event is a straight knockout, and the players beaten in its first round play a knockout of their own.';
+	// Maximum entrants, the same part on the Format card and on the Players card (UV, 15 Dec: "copied
+	// over from the format section as is and should show in both places"): a preset sets the bar's
+	// length and the maximum, the squares lower it. The bar at first the smallest preset that holds
+	// the kept maximum (32 with no limit: Claude's).
+	// { parts: its chips and its squares, value(), wrong() what is wrong or '' }; onChange(v)
 	const MAX_CHIPS = [8, 16, 32, 64, 128];
+	function maxPart(onChange) {
+		let max = event.max_entries || null;
+		const chips = TDCRuleTree.choices(MAX_CHIPS.map((n) => [n, String(n), n + ' entrants']).concat([['none', 'No limit']]), true);
+		const say = (why) => TDC.status(cardEls.status, why || '', '');
+		const scaleFor = (v) => MAX_CHIPS.find((n) => n >= v) || MAX_CHIPS[MAX_CHIPS.length - 1];
+		let scale = max == null ? 32 : scaleFor(max);
+		const changed = () => {
+			chips.querySelectorAll('button[data-value]').forEach((b) => {
+				const on = b.dataset.value === (max == null ? 'none' : String(scale));
+				b.classList.toggle('is-on', on);
+				b.setAttribute('aria-pressed', on ? 'true' : 'false');
+			});
+			if (onChange) onChange(max);
+		};
+		const squares = TDCSquares.picker({ label: 'Maximum entrants', min: MAX_MIN, max: MAX_MAX, most: () => scale, value: max, blank: 'No limit', id: 'mg-format-max', say,
+			onChange: (v) => {
+				max = v;
+				if (v != null && v > scale) { scale = scaleFor(v); squares.redraw(); }
+				changed();
+			} });
+		chips.addEventListener('click', (e) => {
+			const b = e.target.closest('button[data-value]');
+			if (!b || b.disabled) return;
+			if (b.dataset.value === 'none') max = null;
+			else max = scale = Number(b.dataset.value);
+			squares.set(max);
+			say('');
+			changed();
+		});
+		changed();
+		return {
+			parts: [chips, squares.el],
+			value: () => (max == null ? null : Number(max)),
+			wrong: () => (max == null || (Number.isInteger(Number(max)) && max >= MAX_MIN && max <= MAX_MAX) ? '' : 'Maximum entrants is a whole number from ' + MAX_MIN + ' to ' + MAX_MAX + ', or No limit.')
+		};
+	}
 	function formatCard() {
 		const T = TDCRuleTree;
 		const o = formatOptions();
@@ -1713,7 +1754,6 @@
 			groups: o.groups == null ? '' : String(o.groups), through: String(o.through),
 			knockout_top: o.knockout_top == null ? '' : String(o.knockout_top), swiss_rounds: o.swiss_rounds == null ? '' : String(o.swiss_rounds),
 			knockout_format: o.knockout_format, de_finish: o.de_finish,
-			max_entries: event.max_entries || null,
 			progression: PROGRESSION[event.progression] ? event.progression : 'automatic',
 			auto_start: event.auto_start !== false
 		};
@@ -1816,36 +1856,8 @@
 		try { drawTree(); }
 		catch (e) { TDC.error(AREA, 'the formats could not be drawn.', e, cardEls && cardEls.status); }
 
-		// Maximum entrants: a preset sets the bar's length and the maximum, the
-		// squares lower it. The bar at first the smallest preset that holds the
-		// kept maximum (32 with no limit: Claude's)
-		const maxBox = card.querySelector('.mg-format-max');
-		const chips = T.choices(MAX_CHIPS.map((n) => [n, String(n), n + ' entrants']).concat([['none', 'No limit']]), true);
-		const say = (why) => TDC.status(cardEls.status, why || '', '');
-		const scaleFor = (v) => MAX_CHIPS.find((n) => n >= v) || MAX_CHIPS[MAX_CHIPS.length - 1];
-		let scale = st.max_entries == null ? 32 : scaleFor(st.max_entries);
-		const markChips = () => chips.querySelectorAll('button[data-value]').forEach((b) => {
-			const on = b.dataset.value === (st.max_entries == null ? 'none' : String(scale));
-			b.classList.toggle('is-on', on);
-			b.setAttribute('aria-pressed', on ? 'true' : 'false');
-		});
-		const squares = TDCSquares.picker({ label: 'Maximum entrants', min: MAX_MIN, max: MAX_MAX, most: () => scale, value: st.max_entries, blank: 'No limit', id: 'mg-format-max', say,
-			onChange: (v) => {
-				st.max_entries = v;
-				if (v != null && v > scale) { scale = scaleFor(v); squares.redraw(); }
-				markChips();
-			} });
-		chips.addEventListener('click', (e) => {
-			const b = e.target.closest('button[data-value]');
-			if (!b || b.disabled) return;
-			if (b.dataset.value === 'none') st.max_entries = null;
-			else st.max_entries = scale = Number(b.dataset.value);
-			squares.set(st.max_entries);
-			say('');
-			markChips();
-		});
-		maxBox.append(chips, squares.el);
-		markChips();
+		const most = maxPart();
+		card.querySelector('.mg-format-max').append(...most.parts);
 
 		// Moving between rounds, then Matches start on their own
 		const startOwn = T.button('auto_start', 'Matches start on their own', 'Matches start on their own: once the first round is started from Run the draw, every match starts as soon as both its players are known');
@@ -1875,14 +1887,11 @@
 		openCard(LABEL.format, card, () => {
 			if (!PROGRESSION[st.progression]) { TDC.status(cardEls.status, 'Choose how winners move between rounds.', ''); return false; }
 			if (!FORMAT[st.format]) { TDC.status(cardEls.status, 'Choose a format.', ''); return false; }
-			const max = st.max_entries == null ? null : Number(st.max_entries);
-			if (max !== null && !(Number.isInteger(max) && max >= MAX_MIN && max <= MAX_MAX)) {
-				TDC.status(cardEls.status, 'Maximum entrants is a whole number from ' + MAX_MIN + ' to ' + MAX_MAX + ', or No limit.', ''); return false;
-			}
+			if (most.wrong()) { TDC.status(cardEls.status, most.wrong(), ''); return false; }
 			let changes;
 			try {
 				changes = {
-					format: st.format, progression: st.progression, auto_start: st.auto_start, max_entries: max,
+					format: st.format, progression: st.progression, auto_start: st.auto_start, max_entries: most.value(),
 					third_place: st.third_place, grand_final_reset: st.grand_final_reset,
 					meetings: MEETINGS[st.meetings] ? Number(st.meetings) : 1,
 					groups: numberOf(st.groups, 'groups', true, 'Groups'),
@@ -2793,7 +2802,7 @@
 	// under it. Above the players until play starts, and at the head of the
 	// Entries card, where they stay in sight as the list goes under them (UV, 15
 	// Dec; parts.css, .mg-places-head). onTap: the page's own, for whoever runs it
-	// (the Entries card; the maximum itself is on the Format card); none for anyone else.
+	// (the Entries card; the maximum itself is on the Format and the Players cards); none for anyone else.
 	// For whoever runs it a square is an entry, in the order they entered, so
 	// the bar is uneven as each is confirmed, with a yellow line round the paid
 	// and a tap on it going to that player on the list (UV, 15 Dec: "The bar
@@ -3288,8 +3297,8 @@
 	// The Entries card's entry settings (UV, 4 Dec: "Max entries should be a
 	// setting on the confirmed pop-up card. Same for entree fee and entry mode
 	// and listed publicly"; the maximum moved to the Format card on 8 Dec, UV:
-	// "The max players in a tournament should be set on the format pop-up",
-	// formatCard), on a screen of their own slid to from the card's
+	// "The max players in a tournament should be set on the format pop-up", and
+	// is on both since 15 Dec, maxPart), on a screen of their own slid to from the card's
 	// foot, with their own Save (UV, 4 Dec, on the panel; the screen, Claude's:
 	// the list's adding is kept at once, so no Save sits beside it). Save keeps
 	// them and goes back to the list; Back leaves them as they were.
@@ -3412,9 +3421,15 @@
 		// What has come in is counted at the fee as kept, so at one being typed it is everybody paid at that
 		const draft = () => {
 			const to = typed(), n = event.fee_count;
-			return Object.assign(prizeNow(), { fee: to }, n && (to.in !== was.in || to.amount !== was.amount) ? { count: { paid: n.paid, in: n.paid * (to.amount || 0) } } : {});
+			return Object.assign(prizeNow(), { fee: to, max: most.value() }, n && (to.in !== was.in || to.amount !== was.amount) ? { count: { paid: n.paid, in: n.paid * (to.amount || 0) } } : {});
 		};
-		const prize = TDCPrize.part(draft, { prize: event.prize, resize: (change) => TDC.cardResize(cardDlg, change), onChange: () => paint() });
+		// The Format card's maximum (maxPart), between the fee and the fund the two come to
+		let prize = null;
+		const most = maxPart(() => { if (prize) TDC.cardResize(cardDlg, prize.refresh); });
+		const maxCard = node('div', 'mg-break mg-break-wide mg-format-max');
+		maxCard.dataset.key = 'max';
+		maxCard.append(node('span', 'mg-break-num-name', 'Maximum entrants'), ...most.parts);
+		prize = TDCPrize.part(draft, { prize: event.prize, resize: (change) => TDC.cardResize(cardDlg, change), onChange: () => paint() });
 		const ways = div('<span class="mg-break-num-name">How players get in</span>' + entryTable());
 		ways.className = 'mg-break mg-break-wide mg-set-ways';
 		ways.dataset.key = 'ways';
@@ -3424,7 +3439,7 @@
 		const confirms = switchCard('paid_confirms', 'mg-set-paid-confirms', 'Paid confirms', 'mg-set-paid-confirms');
 		const pub = switchCard('listed', 'mg-set-listed', 'Visible to public', 'mg-set-listed');
 		const [prizeCard, subsidyCard, placesCard, summaryCard] = prize.cards;
-		page = TDCRuleTree.levels('', [{ top: fee }, { wide: prizeCard }, { wide: subsidyCard }, { wide: placesCard }, { wide: ways }].concat(pay ? [{ wide: pay }] : [], [{ wide: confirms }, { wide: pub }, { wide: summaryCard }]));
+		page = TDCRuleTree.levels('', [{ top: fee }, { wide: maxCard }, { wide: prizeCard }, { wide: subsidyCard }, { wide: placesCard }, { wide: ways }].concat(pay ? [{ wide: pay }] : [], [{ wide: confirms }, { wide: pub }, { wide: summaryCard }]));
 		page.classList.add('mg-entry-set');
 		const q = (c) => page.querySelector(c);
 		const feeIn = q('#mg-set-fee'), table = q('.mg-entry-table'), paidConfirms = q('#mg-set-paid-confirms'), listed = q('#mg-set-listed');
@@ -3438,7 +3453,7 @@
 		q('.mg-set-listed-hint').textContent = 'On, it is on everyone’s list of leagues and tournaments, and anyone with the link can open it without signing in. Off, it is listed only for the people running it and its players, and people sign in first.';
 		function paint() {
 			if (!page) return;
-			const on = { fee: Number(feeBox.value) > 0, ways: true, pay: !!(pay && inCredits.checked && pay.querySelector('#mg-set-pay').checked), paid_confirms: page.querySelector('#mg-set-paid-confirms').checked, listed: page.querySelector('#mg-set-listed').checked };
+			const on = { fee: Number(feeBox.value) > 0, max: most.value() != null, ways: true, pay: !!(pay && inCredits.checked && pay.querySelector('#mg-set-pay').checked), paid_confirms: page.querySelector('#mg-set-paid-confirms').checked, listed: page.querySelector('#mg-set-listed').checked };
 			TDCRuleTree.paint(page, (k) => (k in on ? on[k] : prize.isOn(k)), () => open);
 			if (pay) [pay, pay.previousElementSibling].forEach((x) => x.toggleAttribute('hidden', !inCredits.checked));   // a cash fee is never paid on the site
 		}
@@ -3492,12 +3507,13 @@
 			const f = typed();
 			if (!(Number.isInteger(f.amount) && f.amount >= 0)) return 'The entry fee is a whole ' + (f.in === 'cash' ? 'amount' : 'number of credits') + ', 0 or more.';
 			if (f.in === 'credits' && !takesCredits()) return VENUE_FIRST;
-			return prize.wrong() || (ENTRY_MODE[mode] ? '' : 'Choose how people get in.');
+			return most.wrong() || prize.wrong() || (ENTRY_MODE[mode] ? '' : 'Choose how people get in.');
 		};
 		const changes = () => {
 			const now = { entry_mode: event.entry_mode, listed: !!event.listed, paid_confirms: event.paid_confirms !== false }, to = typed(), kept = feeNow();
 			return Object.assign(Object.fromEntries(Object.entries({ entry_mode: mode, listed: listed.checked, paid_confirms: paidConfirms.checked }).filter(([k, v]) => v !== now[k])),
 				to.in !== kept.in || to.amount !== kept.amount || (to.in === 'cash' && to.currency !== kept.currency) ? { fee: to } : {},
+				most.value() !== (event.max_entries || null) ? { max_entries: most.value() } : {},
 				prize.changed() ? { prize: prize.value() } : {});
 		};
 		// Pay on the site and its venue, when changed (tdc_set_competition_payments)

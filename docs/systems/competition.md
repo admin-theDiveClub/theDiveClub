@@ -153,7 +153,7 @@ The racks as pictures, then **Breaks**: record who breaks; who breaks next (five
 | Groups then knockout | Groups 2 to 32 (blank is one for every four players), how many go through from each 1 to 16, each pair meets, then the knockout's settings |
 | Swiss | Shown on a tournament that has it; not offered |
 
-- **Maximum entrants:** 8, 16, 32, 64, 128 or No limit, or any number from 2 to 1,024. Changing it never clears a draw.
+- **Maximum entrants:** 8, 16, 32, 64, 128 or No limit, or any number from 2 to 1,024. Set on the Format card or the Players card, the same part on both (`maxPart`). Changing it never clears a draw.
 - **Moving between rounds:** Winners advance automatically, and then whether Matches start on their own; or whoever runs it moves people by hand. You can always move anybody by hand.
 - **Changing the shape** of a filled draw asks first, then clears the draw. Once the first round has started it is refused until you Clear to start.
 

@@ -374,7 +374,7 @@
 .cc :is(.pz-fee, .pz-n) .tdc-stepper-up { grid-column: 3; grid-row: 1; }
 .cc :is(.pz-fee, .pz-n) .tdc-stepper-down { grid-column: 1; grid-row: 1; }
 /* The prize money's cards (parts/prize.js; UV's pictures, 15 Dec). The full
-   house, greyed as it is set elsewhere (the Format card's maximum) */
+   house, greyed as it is worked out from the cards over it */
 .pz [hidden] { display: none !important; }
 .pz .hint { margin: var(--space-1) 0 0; }
 .pz-fund { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-2); margin: var(--space-2) 0; color: var(--text-muted); font-size: 0.8rem; cursor: default; }

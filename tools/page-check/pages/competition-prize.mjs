@@ -6,7 +6,9 @@
 //               (2) the Players card: the fee in cash; moved to Credits, the pop-up, Contact us and
 //               its ways (The Dive Club's contacts handed to the page, the local copy has none),
 //               Back, closed, and the toggle in Cash again; R100, 80%, R1,000 guaranteed, R400
-//               added, 4 places; the winner pulled to 68% and back; the Summary; Save
+//               added, 4 places; the maximum entrants there: 8, No limit and 2 followed by the fund, the
+//               places and the Summary; the winner pulled to 68% and back; the Summary; Save; the maximum
+//               set to 32 there, read on the Format card, put back to 16 there, read on the Players card
 //               the Entries card: 2, 16:12:10, R1,000/R1,200; the settings there, team size over them
 //               the Details card; the picture Share makes; the third-place match taken off, so the places are asked for again
 //   player      the settings locked, all of it read; no Paid on the Entries card; Details
@@ -128,6 +130,26 @@ export default {
 				if (!texts('.mg-set-said').includes('13 entries cover the guarantee. With fewer, the club adds the rest.')) return 'the hint: ' + texts('.mg-set-said');
 				if (!same(texts('.pz-eq'), ['R1,600 × 80%R1,280', 'R1,280 + R400R1,680', 'Shared outR1,680'])) return 'the sums: ' + texts('.pz-eq');
 				return same(places(), ['Winner60% = R1,008', '2nd20% = R336', '3rd10% = R168', '4th10% = R168']) ? null : 'the places: ' + places();`, CARD),
+			step('the maximum entrants there: the fund, the places and the Summary follow', `
+				const chip = async (v) => { q('.mg-format-max .mg-chip[data-value="' + v + '"]').click(); await sleep(400); };
+				const row = (n) => texts('.pz-row').find((r) => r.startsWith(n));
+				if (q('#mg-format-max').value !== '16' || !q('.mg-format-max .mg-chip[data-value="16"]').classList.contains('is-on')) return 'it opens at ' + q('#mg-format-max').value;
+				await chip(8);
+				if (!same(texts('.pz-fund'), ['Maximum entrants8×Entry feeR100=Entry fundR800'])) return 'at 8 the fund: ' + texts('.pz-fund');
+				if (row('Entries') !== 'Entries108') return 'at 8 the Summary: ' + row('Entries');
+				if (q('.mg-format-max').querySelectorAll('.mg-sq-box').length !== 8) return 'the bar is not 8 long';
+				await chip('none');
+				if (!/No limit/.test(texts('.pz-fund')[0]) || q('.pz-sum').offsetHeight) return 'with no limit the fund: ' + texts('.pz-fund');
+				if (q('.mg-break[data-key=max]').classList.contains('is-on')) return 'the card is green with no limit';
+				type('#mg-format-max', '2'); await sleep(400);
+				const m = 'More places win than the maximum entrants. Set how many places win again.';
+				if (!texts('.mg-set-said').includes(m)) return 'at 2 the places are not asked for: ' + texts('.mg-set-said');
+				q('.mg-card-save').click(); await sleep(300);
+				if (!/more than the maximum entrants/.test(said())) return 'Save said ' + said();
+				await chip(16);
+				if (texts('.mg-set-said').includes(m)) return 'back at 16, still asked';
+				return same(places(), ['Winner60% = R1,008', '2nd20% = R336', '3rd10% = R168', '4th10% = R168']) ? null : 'back at 16 the places: ' + places();`),
+			step('the maximum entrants card', `q('.mg-break[data-key=max]').scrollIntoView({ block: 'start' }); await sleep(300); return null;`, CARD),
 			step('the places', `card().scrollTo(0, 560); await sleep(300); return null;`, CARD),
 			step('the rest of them, and the Summary', `card().scrollTo(0, 99999); await sleep(300); return null;`, CARD),
 			step('the winner pulled up to 68% and back', `
@@ -146,6 +168,18 @@ export default {
 				if (!same(s, want)) return JSON.stringify(s);
 				q('.mg-card-save').click(); await quiet();
 				return (await until(() => !card())) ? null : 'the card stayed: ' + said();`),
+			step('32 kept there shows on the Format card, and 16 kept there on the Players card', `
+				const format = async () => { $('#mg-rules .mg-rule[data-rule=format]').click(); await until(() => card() && q('#mg-format-max') && q('.mg-format')); await sleep(400); };
+				const keep = async () => { q('.mg-card-save').click(); await quiet(); return until(() => !card()); };
+				await players(); q('.mg-format-max .mg-chip[data-value="32"]').click(); await sleep(300);
+				if (!(await keep())) return 'the Players card stayed: ' + said();
+				await format();
+				if (q('#mg-format-max').value !== '32') return 'the Format card has ' + q('#mg-format-max').value;
+				q('.mg-format-max .mg-chip[data-value="16"]').click(); await sleep(300);
+				if (!(await keep())) return 'the Format card stayed: ' + said();
+				await players();
+				const v = q('#mg-format-max').value; await close();
+				return v === '16' ? null : 'the Players card has ' + v;`),
 			step('the Entries card: 2, 16:12:10, R1,000/R1,200', `
 				$('.mg-entity-list[data-list=confirmed]').click();
 				if (!(await until(() => card() && q('.mg-entries-said')))) return 'no summary over the bar';
@@ -195,7 +229,7 @@ export default {
 		if (visitor === 'player') return [
 			step('the settings read and locked, the club\'s cut too', `
 				await players();
-				if (!q('#mg-set-prize').disabled || !q('#mg-set-fee').disabled || !q('#mg-set-fee-in').disabled || !q('#mg-set-guaranteed').disabled) return 'not locked';
+				if (!q('#mg-set-prize').disabled || !q('#mg-set-fee').disabled || !q('#mg-set-fee-in').disabled || !q('#mg-set-guaranteed').disabled || !q('#mg-format-max').disabled || !q('.mg-format-max .mg-chip').disabled) return 'not locked';
 				if (!/The clubputs in R400puts in R80/.test(summary())) return 'the summary reads ' + summary();
 				return null;`, CARD),
 			step('the Entries card: no Paid', `

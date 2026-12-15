@@ -197,7 +197,8 @@ const TDCPrize = (() => {
 		const was = JSON.stringify(asKept(opts.prize));
 		const resize = opts.resize || ((change) => change());
 		const now = () => Object.assign({}, read(), { prize: st });
-		let misfit = false;   // the number of places no longer suits the format: to be set again
+		let misfit = false;   // the number of places no longer suits the format or the maximum: to be set again
+		let tooMany = false;   // and it is the maximum they are past
 
 		// Prize money
 		const prize = card('prize', 'Prize money'), fund = node('div', 'pz-fund'), bar = node('div', 'pz-squares'), key = node('div', 'pz-key');
@@ -294,7 +295,9 @@ const TDCPrize = (() => {
 			st.guaranteed = isNaN(g) ? 0 : g;
 			st.subsidy = isNaN(a) ? 0 : a;
 			const on = set(st), s = sums(ev), full = s.full;
-			// The full house, greyed: the Format card's maximum, not changed here
+			misfit = !fits(st, ev.format, ev.max);   // read again each time: the maximum is set on the same card
+			tooMany = !!ev.max && placesOf(st.split) > ev.max;
+			// The full house, greyed: worked out from the cards over it
 			const b = fund.querySelectorAll('b');
 			b[0].textContent = ev.max ? String(ev.max) : 'No limit';
 			fund.classList.toggle('is-alone', !ev.max);
@@ -329,7 +332,7 @@ const TDCPrize = (() => {
 				many.hidden = false;
 				rows.hidden = placesSum.row.hidden = misfit;
 				said.hidden = !misfit;
-				said.textContent = misfit ? 'The format has changed, and ' + (placesOf(st.split) === 1 ? '1 place no longer fits' : placesOf(st.split) + ' places no longer fit') + ' it. Set how many places win again.' : '';
+				said.textContent = misfit && tooMany ? 'More places win than the maximum entrants. Set how many places win again.' : misfit ? 'The format has changed, and ' + (placesOf(st.split) === 1 ? '1 place no longer fits' : placesOf(st.split) + ' places no longer fit') + ' it. Set how many places win again.' : '';
 				const shown = full || s.floor;
 				st.split.forEach((g2, i) => {
 					const l = lines[i], above = st.split.slice(0, i).reduce((t, x) => t + x.share, 0), end = above + g2.share;
@@ -380,7 +383,6 @@ const TDCPrize = (() => {
 			const ev = now();
 			if (n === at && !misfit) { if (Number(count.value) !== n) count.value = String(n); return; }
 			at = n;
-			misfit = false;
 			st.split = startSplit(n, ev.format);
 			if (Number(count.value) !== n) count.value = String(n);
 			drawPlaces();
@@ -397,7 +399,6 @@ const TDCPrize = (() => {
 		});
 		range.addEventListener('input', () => resize(refresh));
 
-		misfit = !!kept && !fits(kept, read().format, read().max);
 		drawPlaces();
 		refresh();
 		return {
@@ -407,7 +408,7 @@ const TDCPrize = (() => {
 			wrong: () => {
 				if (isNaN(least.value())) return 'The guaranteed amount is a whole number, 0 or more.';
 				if (isNaN(adds.value())) return 'The subsidy is a whole number, 0 or more.';
-				return set(st) && misfit ? 'Set how many places win again: the format has changed.' : '';
+				return set(st) && misfit ? 'Set how many places win again: ' + (tooMany ? 'there are more than the maximum entrants.' : 'the format has changed.') : '';
 			},
 			value: () => asKept(st),
 			changed: () => JSON.stringify(asKept(st)) !== was

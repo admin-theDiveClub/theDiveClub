@@ -261,7 +261,7 @@ UV, 15 Dec; the decisions and their reasons are in `docs/design/payments.md` §6
 | A place | Its share, rounded down to the rand; the odd rand goes to the winner |
 | The club | The fund less what is won: keeps, or puts in |
 
-- **At least** is the same with no entries; **up to** is a full house, which needs a maximum (the Format card's). With no maximum the guarantee and the shares are told, no amounts.
+- **At least** is the same with no entries; **up to** is a full house, which needs a maximum (set on the Format card or over the prize money on the Players card: one part, `maxPart`). With no maximum the guarantee and the shares are told, no amounts.
 - **The places that win stop where equal players stay together**, up to 16 and to the maximum: a knockout 1, 2, 4, 8, 16, and 3 with a third-place match; a double elimination 1, 2, 3, 4, 6, 8, 12, 16 (*Claude's*); a table every number. A format change that no longer fits asks for them again: Save waits for it, and the event shows the prize with no split until then.
 - **The count** (`private.tdc_fee_count`, in `tdc_competition_view` for everybody): entries paid, confirmed ones paid, what is in, and what it should come to. Never who. A second buy-in is in the money and the Summary, not in 16:12:10; money from somebody interested or withdrawn is in both amounts. Paid on the site counts what was paid; paid by hand counts the fee.
 - **Where it shows:** the Entry settings (every card, locked for players, the club's part included), the summary over the bar on the Entries card (amounts for whoever runs it), the Details card, signed out too (the winnings and their split only), and the picture shared from the QR card. The next tournament of a series copies the fee and the prize.

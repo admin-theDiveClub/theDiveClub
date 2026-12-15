@@ -15,7 +15,8 @@ What `docs/how-we-design.md` §1 does not say:
 3. **Nothing on the page is there for the director alone.** No empty places, Add rows or edit buttons; an empty list reads "Nobody yet".
 4. **A setting lives on the card of the thing it changes.** Before adding one, find the thing on the page it changes: its card is the setting's home. A setting with no such thing is an open question (§3), never a reason for a settings page.
 	- Fee, way in and visibility: the Entries card, and the Players card too.
-	- Maximum entrants, moving between rounds, matches starting on their own: the Format card.
+	- Maximum entrants: the Format card and the Players card, one part on both (`maxPart`; UV, 15 Dec).
+	- Moving between rounds, matches starting on their own: the Format card.
 	- Team size, how a side plays, reserves: the Players card. The status: its own badge.
 5. **Two ways of keeping, by what is edited.** A definition (a detail, a rule, a setting) is kept by the card's **Save**; closing the card keeps nothing. People and lists (adding, moving, withdrawing, Paid, a team's name, players, order, captains, picture) are kept **at once**, with no Save. A card with both puts the Save-kept part on a screen of its own (*Claude's*).
 6. **A card is titled with the page's own word for its part**: Event name, Season name, Venues, Co-ordinators, Win condition. The Team size tile's is Players. Screens past the first slide in, each with Back.

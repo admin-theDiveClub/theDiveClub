@@ -70,7 +70,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 
 | | What | Look for |
 |---|---|---|
-| PM14 | **Push migrations `20261215120000_entry_fee_in_cash` and `20261215130000_prize_money`, deploy the site, then set a prize on your iPhone** (15 Dec) | Deploy first. A tournament's Players card: the fee in cash, the toggle to Credits at a club that can't take payments (the pop-up, Contact us, WhatsApp's message), the prize, the sliders under a finger. Then its Entries card, Details, and Share on the QR card. Pictures: `private-data/entry-fee-pictures/` |
+| PM14 | **Push migrations `20261215120000_entry_fee_in_cash` and `20261215130000_prize_money`, deploy the site, then set a prize on your iPhone** (15 Dec) | Deploy first. A tournament's Players card: the fee in cash, the toggle to Credits at a club that can't take payments (the pop-up, Contact us, WhatsApp's message), the maximum entrants dragged there and the prize following it, the sliders under a finger. Then its Entries card, Details, and Share on the QR card. Pictures: `private-data/entry-fee-pictures/` |
 | CU1 | **Contact us, on your phone** (`/contact/`) | Deploy first. WhatsApp, Call, Email and Find us each open the right thing; Instagram and Facebook; the button to the club's page |
 | EN1 | **A tournament's and a league's Entries, on your phone** | Interested or Confirmed opens Entries: everybody in the order they entered, and they keep their place as you tap Withdrawn, Interested, Confirmed, Paid. The places bar stays at the top in the same order, the paid outlined yellow; a tap on a block goes to that player |
 | PN2 | **People on your phone, both themes** | The same picture, green initials where there is none, the name, the full name in grey: a tournament's and a league's lists as a player, a team's card, Co-ordinators, a club's Who runs it, Players on the home page, your profile menu. A tap does what it did before |
@@ -124,7 +124,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | 4fb | **A round robin**, 5 players | Ten matches in five rounds, one resting each; level scores with draws allowed; each pair meeting twice; the tie-breaks |
 | 4fc | **Groups then a knockout**, 8 players | Two groups of four, then Make the knockout; a double knockout; a round robin's top players into a knockout |
 | PC3 | **A tournament's cards as a player** | † |
-| PC6 | **A maximum, set on the Format card** | 32 squares over the players; blank is no limit; none on Entry settings |
+| PC6 | **A maximum, set on the Format card or the Players card** | 32 squares over the players; blank is no limit; set on one, it shows on the other |
 | PC7 | **Many entries, on a laptop** | Entries in two or more even columns; one column on a phone |
 | PC1 | **Name a tournament's season with Recurring off** | It shows on the banner, and still does after a reload |
 | 4gk | **Leave a tournament's page and its TV page open through an evening** | No red "Reload it" when nobody changed anything. On the TV an error is a card for 3 seconds and nothing moves |

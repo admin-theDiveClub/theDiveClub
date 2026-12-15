@@ -15,7 +15,7 @@ The parts already made, and their code, are in `design/in-place-editing.md` §2.
 **2. A setting lives on the thing it changes.**
 *Why:* you look for it where you see its effect.
 *Advantage:* nobody needs to be told where a setting is, and a new one already has a home.
-*Example:* how many can enter is on the Format card, because it shapes the draw.
+*Example:* how many can enter is on the Format card, because it shapes the draw, and on the Players card, because it makes the entry fund.
 
 **3. Show it, don't explain it.**
 *Why:* "Instead of pushing massive amounts of text … in front of the user, we are going to start leaning on visual communication."
