@@ -109,7 +109,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | 4go | **A card with the keyboard up**: Status picked by a column, Event name, the add box | The title and the bar at the top stay in sight, in Safari and in the app |
 | TP3 | **Fill a tournament's places** (maximum 4) | Interested take no place: four confirmed and more names down all go in. I'm interested stays on and says Full, Confirm my entry goes, and confirming a fifth is refused until the maximum is raised |
 | 4fw | **Win a tournament match on a phone with the tournament's page closed** | The deciding frame submits with no question, the card locks, "Match over. The result is in.", and the winner is in the next round on the TV. Then correct it from the match's card |
-| 4fx | **Play one through with Matches start on their own** | A semi-final starts once both its players are known, with nothing else in its round started. Two players meeting off byes wait for Start |
+| 4fx | **Play one through with Matches start on their own** | A semi-final starts once both its players are known, with nothing else in its round started. Two players meeting off byes start once the first round has. After groups, each knockout place fills as its group settles |
 | 4fy | **Clear result on a played final**, then on a semi-final | The places read "Winner of…" again and the match is gone; earlier rounds reopen. Drag a place onto a scored match: it says the match is deleted first |
 | PC10 | **Clear one result in the middle of a draw** | Both players stay, the rounds before keep their scores, the winner leaves the next round |
 | 4es | **Score a match on the draw, then look for it elsewhere** | The same score on the match page, both players' lists and profiles, and followers' feeds † |
@@ -383,8 +383,6 @@ Real, small, and none of them blocking.
 | Id | Today | What UV decided |
 |---|---|---|
 | UD2 | **No page shows a team's star** | UV, 25 Nov: a star on every team's card. It went with the old league pages; the counts are still there (`tdc_team_star_counts`) |
-| UD6 | **The knockout after the groups waits for Make the knockout** | UV, 4 Dec: it fills as each group settles and its matches start by themselves. The page shows the names only |
-| UD7 | **Two players who both come from byes wait for Start round** | UV, 4 Dec: matches start on their own, these included; the switch's own words say so too (4fx) |
 
 **Found while checking the docs against the code** (15 Dec; read, not tried on a phone)
 

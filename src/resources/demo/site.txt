@@ -1,4 +1,4 @@
--- Made by tools/demo-db/make.mjs from the migrations up to 20261215100000. Never edited by hand.
+-- Made by tools/demo-db/make.mjs from the migrations up to 20261215110000. Never edited by hand.
 -- What Supabase gives a database before the site's own migrations, as little of
 -- it as they need, for the copy that runs in a phone (docs/design/demo-in-the-phone.md).
 -- Nobody signs in to it, nothing is sent from it and no file is kept in it.
@@ -2239,6 +2239,12 @@ CREATE FUNCTION private.tdc_draw_drift(p_tournament_id uuid) RETURNS TABLE(fixtu
 		from sides s
 		left join lateral private.tdc_fixture_outcome(s.ref) o on true
 		where s.src in ('winner_of', 'loser_of') and s.ref is not null
+		union all
+		-- A knockout place from the tables: whoever its group puts there,
+		-- nobody until every match of the group is settled.
+		select s.*, p.entry_id
+		from sides s
+		join private.tdc_table_places(p_tournament_id) p on p.fixture_id = s.id and p.side = s.side
 	)
 	select id, bracket, round, position, side, held, want
 	from expected
@@ -2413,6 +2419,57 @@ CREATE FUNCTION private.tdc_every_frame_rules(p_rules jsonb, p_size integer) RET
 	select p_rules || jsonb_build_object('team_size', p_size, 'rotation', null,
 		'win_condition_type', 'fixed_frames', 'win_condition_target', p_size * p_size, 'max_match_minutes', 0,
 		'lineup_cutoff_hours', 0, 'strict_frame_order', false, 'version', 3);
+$$;
+
+CREATE FUNCTION private.tdc_fill_from_tables(p_tournament_id uuid) RETURNS uuid[]
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+declare
+	v_stage  uuid := private.tdc_tournament_stage(p_tournament_id);
+	v_st     public.tbl_stages%rowtype;
+	v_ids    uuid[];
+	v_p      record;
+	v_filled uuid[] := '{}';
+begin
+	select * into v_st from public.tbl_stages where id = v_stage;
+	if v_st.format not in ('groups_knockout', 'round_robin') then
+		return v_filled;
+	end if;
+
+	if not exists (select 1 from public.tbl_fixtures where stage_id = v_stage and bracket <> 'group') then
+		select array_agg(s.entry_id order by s.seed) into v_ids
+		from private.tdc_knockout_seeds(p_tournament_id) s
+		having bool_or(s.settled);
+		if coalesce(array_length(v_ids, 1), 0) < 2 then
+			return v_filled;
+		end if;
+		-- Made from the tables as they stand, then each place emptied: who is
+		-- in it is the tables' to say.
+		perform private.tdc_build_bracket(p_tournament_id, v_ids,
+			coalesce(v_st.format_options ->> 'knockout_format', 'single_elimination') = 'double_elimination',
+			coalesce(v_st.third_place, false), coalesce((v_st.format_options ->> 'grand_final_reset')::boolean, false));
+		update public.tbl_fixtures
+		set home_source_type = case when home_entry_id is not null then 'group_position' end, home_source_ref = null, home_entry_id = null,
+			away_source_type = case when away_entry_id is not null then 'group_position' end, away_source_ref = null, away_entry_id = null,
+			advanced_entry_id = null, advance_reason = null
+		where stage_id = v_stage and bracket = 'main' and round = 1;
+	end if;
+
+	for v_p in select * from private.tdc_table_places(p_tournament_id) where entry_id is not null loop
+		update public.tbl_fixtures f
+		set home_entry_id = case when v_p.side = 'home' then v_p.entry_id else f.home_entry_id end,
+			away_entry_id = case when v_p.side = 'away' then v_p.entry_id else f.away_entry_id end
+		where f.id = v_p.fixture_id and f.match_id is null and f.advanced_entry_id is null
+			and case when v_p.side = 'home' then f.home_entry_id else f.away_entry_id end is null
+			and case when v_p.side = 'home' then f.away_entry_id else f.home_entry_id end is distinct from v_p.entry_id;
+		if found then v_filled := v_filled || v_p.fixture_id; end if;
+	end loop;
+	if cardinality(v_filled) > 0 then
+		perform private.tdc_refresh_late_byes(p_tournament_id);
+	end if;
+	return v_filled;
+end;
 $$;
 
 CREATE FUNCTION private.tdc_fill_lineup(p_match_id uuid, p_side text) RETURNS void
@@ -3478,6 +3535,44 @@ CREATE FUNCTION private.tdc_is_verified_account() RETURNS boolean
 		select 1 from auth.users u
 		where u.id = (select auth.uid()) and u.email_confirmed_at is not null
 	);
+$$;
+
+CREATE FUNCTION private.tdc_knockout_seeds(p_tournament_id uuid) RETURNS TABLE(seed integer, pool smallint, place integer, entry_id uuid, settled boolean)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+	with t as (
+		select case st.format when 'groups_knockout' then coalesce((st.format_options ->> 'through')::integer, 2)
+			when 'round_robin' then coalesce((st.format_options ->> 'knockout_top')::integer, 0) else 0 end as through, st.id
+		from public.tbl_stages st
+		where st.competition_id = p_tournament_id and st.position = 1 and private.tdc_is_tournament(p_tournament_id)
+	),
+	g as (
+		select f.pool, f.round, f.position, f.home_entry_id as h, f.away_entry_id as a, f.advanced_entry_id as won,
+			f.advanced_entry_id is not null or coalesce(private.tdc_is_published(f.match_id), false) as done,
+			s.home_score as hs, s.away_score as "as"
+		from t join public.tbl_fixtures f on f.stage_id = t.id
+		left join lateral private.tdc_match_score(f.match_id) s on f.match_id is not null
+		where t.through > 0 and f.bracket = 'group' and f.home_entry_id is not null and f.away_entry_id is not null
+	),
+	sides as (
+		select pool, done, round, position, 1 as ord, h as who, won = h as awarded, won is not null as award, hs as mine, "as" as theirs from g
+		union all
+		select pool, done, round, position, 2, a, won = a, won is not null, "as", hs from g
+	),
+	ranked as (
+		select pool, who, bool_and(done) over (partition by pool) as settled, place from (
+			select pool, who, bool_and(done) as done, row_number() over (partition by pool order by
+				coalesce(sum(case when not done then 0 when award then case when awarded then 3 else 0 end
+					when mine > theirs then 3 when mine = theirs then 1 else 0 end), 0) desc,
+				coalesce(sum(mine - theirs) filter (where done and not award), 0) desc,
+				coalesce(sum(mine) filter (where done and not award), 0) desc,
+				min(array[round, position, ord]))::integer as place
+			from sides group by pool, who) x
+	)
+	select (row_number() over (order by r.place, r.pool))::integer, r.pool, r.place, r.who, r.settled
+	from ranked r, t
+	where r.place <= t.through;
 $$;
 
 CREATE FUNCTION private.tdc_land_top_up(p_top_up_id uuid, p_method text, p_by uuid) RETURNS integer
@@ -7562,6 +7657,21 @@ declare
 	v_want uuid;
 	v_n    integer := 0;
 begin
+	-- A knockout place from the tables with nobody against it: a bye for
+	-- whoever the place holds, none while it is empty.
+	with b as (
+		select f.id, coalesce(f.home_entrant_id, f.away_entrant_id) as want, f.advanced_entrant_id as has
+		from private.v_tournament_fixtures f
+		where f.tournament_id = p_tournament_id and f.match_id is null
+			and ((f.home_source_type = 'group_position' and f.away_source_type is null and f.away_entrant_id is null)
+				or (f.away_source_type = 'group_position' and f.home_source_type is null and f.home_entrant_id is null))
+			and (f.advance_reason is null or f.advance_reason = 'bye')
+	)
+	update public.tbl_fixtures f
+	set advanced_entry_id = b.want, advance_reason = case when b.want is not null then 'bye' end
+	from b where b.id = f.id and b.has is distinct from b.want;
+	get diagnostics v_n = row_count;
+
 	for v_f in
 		select f.*
 		from private.v_tournament_fixtures f
@@ -9168,6 +9278,31 @@ begin
 	end loop;
 	return null;
 end;
+$$;
+
+CREATE FUNCTION private.tdc_table_places(p_tournament_id uuid) RETURNS TABLE(fixture_id uuid, side text, entry_id uuid)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+	with f as (
+		select f.id, f.position, f.home_source_type, f.away_source_type
+		from public.tbl_fixtures f join public.tbl_stages st on st.id = f.stage_id
+		where st.competition_id = p_tournament_id and f.bracket = 'main' and f.round = 1
+			and 'group_position' in (f.home_source_type, f.away_source_type)
+	),
+	s as (select * from private.tdc_knockout_seeds(p_tournament_id) where exists (select 1 from f)),
+	o as (
+		select private.tdc_bracket_order(greatest(
+			(2 ^ ceil(ln(greatest((select count(*) from s), 2)) / ln(2) - 1e-9))::integer,
+			case when (select st.format_options ->> 'knockout_format' from public.tbl_stages st
+				where st.competition_id = p_tournament_id and st.position = 1) = 'double_elimination' then 4 else 2 end)) as seeds
+	)
+	select f.id, x.side, case when s.settled then s.entry_id end
+	from f cross join o
+	cross join lateral (values ('home', f.home_source_type, o.seeds[f.position * 2 - 1]),
+		('away', f.away_source_type, o.seeds[f.position * 2])) x(side, src, seed)
+	left join s on s.seed = x.seed
+	where x.src = 'group_position';
 $$;
 
 CREATE FUNCTION private.tdc_tables_venue(p_competition_id uuid) RETURNS uuid
@@ -11500,9 +11635,14 @@ begin
 				if v_f.advanced_entrant_id is not null
 					and v_f.advanced_entrant_id is distinct from v_d.should_be
 					and v_f.advanced_entrant_id = v_d.now_entrant then
-					v_cleared := v_cleared || jsonb_build_object(
-						'round', v_d.round, 'position', v_d."position",
-						'reason', v_f.advance_reason);
+					-- Not a bye of the tables' own, which goes with its player:
+					-- nothing anybody awarded is lost.
+					if not (v_f.advance_reason = 'bye' and 'group_position' = case when v_d.side = 'home'
+						then v_f.home_source_type else v_f.away_source_type end) then
+						v_cleared := v_cleared || jsonb_build_object(
+							'round', v_d.round, 'position', v_d."position",
+							'reason', v_f.advance_reason);
+					end if;
 					update public.tbl_fixtures
 					set advanced_entry_id = null, advance_reason = null
 					where id = v_f.id;
@@ -20768,6 +20908,7 @@ declare
 	v_before   integer;
 	v_byes     integer;
 	v_filled   uuid[] := '{}';
+	v_started  boolean;
 begin
 	select * into v_t from public.tbl_tournaments where id = p_tournament_id;
 	if v_t.id is null then
@@ -20788,6 +20929,11 @@ begin
 	-- In round order, so a win in round 1 can reach round 3 in a single pass
 	-- rather than needing the page to call this three times.
 	if v_t.progression = 'automatic' then
+	v_started := private.tdc_tournament_play_started(p_tournament_id);
+	-- The knockout's places the tables fill, a group at a time (UV, 4 Dec):
+	-- arrivals, as a result's are.
+	v_filled := private.tdc_fill_from_tables(p_tournament_id);
+	v_advanced := cardinality(v_filled);
 	-- Passes until nothing moves (28 Nov): a bye later in the draw (a losers'
 	-- slot fed by a bye's loser, private.tdc_refresh_late_byes) decides a
 	-- fixture, which can fill the next slot, which can make another bye.
@@ -20817,8 +20963,8 @@ begin
 					update public.tbl_fixtures
 					set home_entry_id = v_who where id = v_f.id;
 					v_advanced := v_advanced + 1;
-					-- A bye's player is not arriving (2 Dec, below).
-					if v_out.why is distinct from 'bye' then v_filled := v_filled || v_f.id; end if;
+					-- A bye's player is not arriving before play starts (below).
+					if v_started or v_out.why is distinct from 'bye' then v_filled := v_filled || v_f.id; end if;
 				end if;
 			end if;
 
@@ -20841,7 +20987,7 @@ begin
 						and home_entry_id is distinct from v_who;
 					if found then
 						v_advanced := v_advanced + 1;
-						if v_out.why is distinct from 'bye' then v_filled := v_filled || v_f.id; end if;
+						if v_started or v_out.why is distinct from 'bye' then v_filled := v_filled || v_f.id; end if;
 					end if;
 				end if;
 			end if;
@@ -20849,6 +20995,21 @@ begin
 		v_byes := private.tdc_refresh_late_byes(p_tournament_id);
 		exit when (v_advanced = v_before and v_byes = 0) or v_pass >= 64;
 	end loop;
+
+	-- Two players who both came from byes (UV, 4 Dec): known since the draw was
+	-- made, so nothing fills their match again. It starts once play has.
+	if v_started then
+		v_filled := v_filled || array(
+			select f.id
+			from private.v_tournament_fixtures f
+			cross join lateral private.tdc_fixture_outcome(f.home_source_ref) h
+			cross join lateral private.tdc_fixture_outcome(f.away_source_ref) a
+			where f.tournament_id = p_tournament_id
+				and f.match_id is null and f.advanced_entrant_id is null
+				and f.home_entrant_id is not null and f.away_entrant_id is not null
+				and f.home_source_type in ('winner_of', 'loser_of') and f.away_source_type in ('winner_of', 'loser_of')
+				and h.why = 'bye' and a.why = 'bye');
+	end if;
 	end if;
 
 	-- ─── Start what is ready ───
@@ -20873,8 +21034,8 @@ begin
 	-- Start match would (UV, 2 Dec: "when auto-progress is on, the next round
 	-- should start automatically when both players are known in a match").
 	-- Matches held back by the director (ready from the draw, not by a result
-	-- now) are left alone, and a slot filled by a bye is not an arrival, so two
-	-- players who both had byes wait for the director.
+	-- now) are left alone. Two players who both had byes wait for the first
+	-- round, then start by themselves (above).
 	-- Unless the director has turned it off (tbl_stages.auto_start; the
 	-- tournament page's Matches start on their own, 5 Dec): then every match
 	-- waits for Start match or Start the round.
@@ -31285,6 +31446,8 @@ REVOKE ALL ON FUNCTION private.tdc_event_limit_words(p_user uuid, p_except uuid,
 
 REVOKE ALL ON FUNCTION private.tdc_every_frame_rules(p_rules jsonb, p_size integer) FROM PUBLIC;
 
+REVOKE ALL ON FUNCTION private.tdc_fill_from_tables(p_tournament_id uuid) FROM PUBLIC;
+
 REVOKE ALL ON FUNCTION private.tdc_fill_lineup(p_match_id uuid, p_side text) FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION private.tdc_find_players(p_query text, p_linked boolean, p_types text[], p_not uuid) FROM PUBLIC;
@@ -31359,6 +31522,8 @@ GRANT ALL ON FUNCTION private.tdc_is_valid_sa_id(p_id text) TO service_role;
 
 REVOKE ALL ON FUNCTION private.tdc_is_verified_account() FROM PUBLIC;
 GRANT ALL ON FUNCTION private.tdc_is_verified_account() TO authenticated;
+
+REVOKE ALL ON FUNCTION private.tdc_knockout_seeds(p_tournament_id uuid) FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION private.tdc_land_top_up(p_top_up_id uuid, p_method text, p_by uuid) FROM PUBLIC;
 
@@ -31904,6 +32069,8 @@ REVOKE ALL ON FUNCTION private.tdc_swiss_round(p_tournament_id uuid, p_ranked uu
 REVOKE ALL ON FUNCTION private.tdc_swiss_rounds(p_tournament_id uuid) FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION private.tdc_swiss_search(p_tournament_id uuid, p_list uuid[], p_depth integer) FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION private.tdc_table_places(p_tournament_id uuid) FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION private.tdc_tables_venue(p_competition_id uuid) FROM PUBLIC;
 

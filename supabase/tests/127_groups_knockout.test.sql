@@ -36,6 +36,9 @@ select tests.create_user('Gk Dee') as dee \gset
 select tests.create_user('Gk Bob') as bob \gset
 select tests.sign_in(:'dee');
 select public.tdc_create_tournament('Gk Night', tests.rules(), 'groups_knockout') as t \gset
+-- Its matches held for the director, so the knockout the tables fill (test 196)
+-- can still be made by hand.
+select public.tdc_set_stage_auto_start(:'t', false);
 
 -- Three confirmed: two groups need four.
 select public.tdc_add_walk_in_entrants(:'t', array['Ann','Bob','Cal']);
@@ -91,6 +94,7 @@ select is((select status from public.tdc_tournament_status(:'t')), 'complete', '
 -- Double elimination for the knockout, chosen before the draw.
 select public.tdc_create_tournament('Gk Double', tests.rules(), 'groups_knockout') as td \gset
 select public.tdc_set_format_options(:'td', '{"knockout_format": "double_elimination"}');
+select public.tdc_set_stage_auto_start(:'td', false);
 select public.tdc_add_walk_in_entrants(:'td', array['Ann','Bob','Cal','Dot','Eve','Fay','Gus','Hal']);
 select public.tdc_generate_draw(:'td', true, true);
 select tests.settle(:'td', 'group');

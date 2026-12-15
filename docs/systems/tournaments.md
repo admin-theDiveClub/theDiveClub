@@ -296,9 +296,11 @@ A level match cannot end a knockout: the draw waits for a winner. In a table a l
 ### Groups then knockout, and a table's top N
 
 - Players go into the groups by seed in a snake (1, 2, 3, 4, 4, 3, 2, 1), at least two a group. Each group is a round robin with its own table.
-- **The director makes the knockout** (`tdc_make_knockout`), not the site (*Claude's*): the top of each group, the firsts then the seconds, so the groups cross (A1 v B2, B1 v A2). 2 to 64 players, each from the groups.
-- The page sends the order: by points, then +/-, then frames won, then the draw's order (*Claude's*), not by the director's own columns. The database takes any order.
-- It can be made while group matches are still to settle, and made again until one of its matches is started: "The knockout has started, so it cannot be made again. Change it on the draw."
+- **The knockout fills itself** (UV, 4 Dec). A place fills when every match of its group is settled, a group at a time, and its matches start by themselves when Matches start on their own is on. A round robin's top N are one group, so they all fill at once. Winners moved by hand: nothing fills.
+- The firsts go in, then the seconds, so the groups cross (A1 v B2, B1 v A2). The order is by points, then +/-, then frames won, then the draw's order (*Claude's*), not by the director's own columns.
+- The bracket is made by `tdc_resolve_draw` when the first group settles (`private.tdc_fill_from_tables`), its first places fed by `group_position`; who belongs in each is always counted from the tables (`private.tdc_knockout_seeds`, `tdc_table_places`).
+- **A group result changed afterwards** is the draw moved on, as for any result (Cascade, below): its places empty until the group is settled again, and the director is asked first when a knockout match has started.
+- **Make the knockout** (`tdc_make_knockout`) stays: it lays who goes through as the tables stand, 2 to 64 players from the groups, and those places then stand in place of the filling. It can be made while group matches are still to settle, and made again until one of its matches is started: "The knockout has started, so it cannot be made again. Change it on the draw."
 - Single or double elimination, with third place and the reset as set. Groups and knockout each take their own rules.
 
 ### Swiss
@@ -332,7 +334,9 @@ A level match cannot end a knockout: the draw waits for a winner. In a table a l
 
 With winners moving on automatically and Matches start on their own on, a match starts the moment a **played** result gives it its second player, in any round, and both players are told.
 
-Not started by itself: a match ready from the draw that the director has held back; two players who both had byes, or round 2 would start before round 1; a player placed by hand; a side short of players.
+Two players who both had byes wait for the first round: once any match has started, theirs starts by itself too.
+
+Not started by itself: a match ready from the draw that the director has held back; a player placed by hand; a side short of players.
 
 ### Cascade
 

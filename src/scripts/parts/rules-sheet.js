@@ -64,8 +64,11 @@ const TDCRulesSheet = (() => {
 			['When scores open', 'Scores are entered once the tournament is running. Once it is finished, every score is locked as it stands.'],
 			['Going through', t.progression === 'manual'
 				? 'Whoever runs the tournament moves each winner into their next match.'
-				: 'The winner of a match goes through to their next match automatically.'],
-			['Starting a match', 'Whoever runs the tournament starts each match, or a whole round at once, when tables are free.']
+				: 'The winner of a match goes through to their next match automatically.'
+					+ (t.into_knockout ? (t.format === 'groups_knockout' ? ' A group’s top players go into the knockout' : ' The table’s top players go into the knockout') + ' once every match in it is settled.' : '')],
+			['Starting a match', t.auto_start && t.progression !== 'manual'
+				? 'Whoever runs the tournament starts the first round. After that a match starts by itself once both its players are known.'
+				: 'Whoever runs the tournament starts each match, or a whole round at once, when tables are free.']
 		];
 		if (t.third_place) rows.push(['Third place', 'The two players who lose their semi-finals play off for third place.']);
 		rows.push(['Byes and walkovers', 'A player with a bye goes through without playing. Whoever runs the tournament can also award a match without it being played, for a walkover or a withdrawal.']);

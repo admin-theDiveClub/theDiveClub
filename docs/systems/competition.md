@@ -255,7 +255,7 @@ The bracket, or the tables, in a card of its own. Before it is filled it shows t
 - **Active only** hides finished matches and byes.
 - Rounds count from the final: Final, SF, QF, then R and a number. A first round with byes is a Prelim. Byes go to the places the top seeds would have.
 - A round robin or group is a **cross table**: the row player's score in each square, points at the end of the row.
-- **Who goes through** to a knockout: by points, then +/-, then frames won, then the draw's order *(Claude's: not the standings' own columns)*. Firsts by group, then seconds, so groups cross. A knockout place reads "A1" until that group is settled, then names its player.
+- **Who goes through** to a knockout: by points, then +/-, then frames won, then the draw's order *(Claude's: not the standings' own columns)*. Firsts by group, then seconds, so groups cross. A knockout place reads "A1" until every match of that group is settled, then holds its player, and the match starts by itself (`tournaments.md`).
 - Before a match starts its box shows its win condition. A round all on one win condition says it once under its name; what differs from the tournament's is green.
 - A fixture the page has no place for is said on the page, never drawn wrongly.
 

@@ -108,19 +108,24 @@ export default {
 		// Groups then knockout, 8 players in two groups, two through from each
 		step('groups then a knockout made', `sessionStorage.setItem('pc.gk', await make('groups_knockout', 8, { groups: 2, through: 2, meetings: 1, knockout_format: 'single_elimination' })); return null;`),
 		open('pc.gk'), ready('pc.gk'),
-		step('the groups played, the knockout made', `
+		// One group settled: its places filled, the other's said as B1, B2; the second starts the knockout by itself (UV, 4 Dec)
+		step('group A played: its places filled, the other group’s waited for', `
+			const first = () => $('#mg-matches .mg-cross');
+			for (let i = 0; i < 4; i++) {
+				const s = await startRound(); if (s && !/no Start/.test(s)) return s;
+				const e = await publishAll((b) => b.closest('.mg-cross') === first()); if (e) return e;
+			}
+			const ko = $$('#mg-matches .mg-bracket .mg-match.has-sides').slice(0, 2).map((b) => b.textContent);
+			const placed = $$('#mg-matches .mg-bracket .mg-side[data-key]').length;
+			return placed === 2 && /B2/.test(ko.join()) && /B1/.test(ko.join()) ? null : placed + ' placed; the semi-finals read ' + ko.join(' / ');`, { shot: 'full' }),
+		step('the groups played, the knockout filled and started', `
 			const rows = $$('#mg-matches .mg-cross tbody tr').length;
 			if (rows !== 8) return 'the groups show ' + rows + ' players, not 8';
-			let e = await startRound(); if (e) return e;
-			for (let i = 0; i < 4; i++) { e = await publishAll(); if (e) return e; const s = await startRound(); if (s && !/no Start/.test(s)) return s; if (s) break; }
+			const e = await publishAll(); if (e) return e;   // no Start pressed: group B, then the knockout to its final
 			const pts = $$('#mg-matches td.mg-cross-pts').map((td) => Number(td.textContent));
 			if (!(pts.length === 8 && pts.reduce((a, b) => a + b, 0) === 3 * 6 * 2)) return 'the groups’ points are ' + pts.join(',') + ' (12 matches played, 3 a win)';
-			$('#mg-matches').click();
-			if (!(await until(card))) return 'Run the draw did not open';
-			const b = button('Make the knockout', card());
-			if (b) { b.click(); await quiet(); await until(() => !card()); await quiet(); } else await close();
 			const ko = [...$$('#mg-matches .mg-round-head')].some((h) => /Semi|Final/.test(h.textContent));
-			const placed = [...$$('#mg-matches .mg-bracket .mg-side[data-key]')].length;
-			return ko && placed >= 4 ? null : 'knockout ' + ko + ', ' + placed + ' placed: ' + $('#mg-status').textContent;`, { shot: 'full' })
+			const placed = [...$$('#mg-matches .mg-bracket .mg-side[data-key]')].length;   // the semi-finals played too, started by themselves
+			return ko && placed >= 6 ? null : 'knockout ' + ko + ', ' + placed + ' placed: ' + $('#mg-status').textContent;`, { shot: 'full' })
 	]
 };

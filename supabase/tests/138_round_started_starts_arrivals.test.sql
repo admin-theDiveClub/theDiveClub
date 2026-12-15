@@ -2,10 +2,11 @@
 -- itself, in any round (migration 20261202120620, UV 2 Dec; it replaces
 -- 20261202101645's "only in a round already under way"). A match ready from
 -- the draw and held back by the director is left alone; two players who both
--- had byes are not arrivals and wait; manual progression starts nothing.
+-- had byes wait for play to start, then start too (20261215110000, UV 4 Dec);
+-- manual progression starts nothing.
 begin;
 \ir _helpers.psql
-select plan(12);
+select plan(13);
 
 select tests.create_user('Ria Dee') as dee \gset
 
@@ -100,11 +101,14 @@ select public.tdc_resolve_draw(:'b');
 select ok((select home_entrant_id is not null and away_entrant_id is not null from public.tbl_tournament_fixtures where id = :'bs2'),
 	'both bye players are in semi-final 2');
 select is((select match_id from public.tbl_tournament_fixtures where id = :'bs2'), null,
-	'two players who both had byes are not started by themselves');
+	'two players who both had byes wait while nothing has started');
 
 -- 11. Ann (a bye) waits in semi-final 1; the quarter-final's winner
 -- arrives and the match starts.
 select public.tdc_create_fixture_match(:'bq2') as bm2 \gset
+select public.tdc_resolve_draw(:'b');
+select isnt((select match_id from public.tbl_tournament_fixtures where id = :'bs2'), null,
+	'the first round started, the two who both had byes start by themselves');
 select public.tdc_set_match_override(:'bm2', 5, 0, 'Entered on the draw', 'final');
 select public.tdc_resolve_draw(:'b');
 select isnt((select match_id from public.tbl_tournament_fixtures where id = :'bs1'), null,

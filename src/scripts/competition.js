@@ -383,7 +383,10 @@
 		// the tables); a knockout's, its first round's
 		const firstPlaces = firsts.flatMap((f) => [ent(f.home_entrant_id), ent(f.away_entrant_id)]);
 		const table = event.format === 'round_robin' || event.format === 'groups_knockout';
-		if (table && groupRows.length) event.draw = { places: groupOrder(groupRows, ent), knockout: firsts.length ? firstPlaces : null };
+		// One the tables fill (tdc_fill_from_tables) is laid from its sources, each
+		// place saying where its player comes from; one made by hand, from its places
+		const fromTables = firsts.some((f) => f.home_source === 'group_position' || f.away_source === 'group_position');
+		if (table && groupRows.length) event.draw = { places: groupOrder(groupRows, ent), knockout: firsts.length && !fromTables ? firstPlaces : null };
 		else if (!table && firsts.length) event.draw = { places: firstPlaces };
 		else event.draw = null;
 		// The matches put in by hand beyond a round's own (tdc_add_fixture)
@@ -1149,7 +1152,8 @@
 	function rulesPage() {
 		const page = div('<div class="mg-rules-doc"><div class="mg-rules-intro"></div><div class="mg-rules-body"></div><h3 class="mg-add-head">Who runs it</h3><div class="mg-rules-people"></div></div>');
 		page.tdcBack = () => turnCard('Details', detailsPage(), -1);
-		const doc = TDCRulesSheet.build({ name: event.name || 'this tournament', format: event.format, third_place: !!event.third_place, progression: event.progression,
+		const doc = TDCRulesSheet.build({ name: event.name || 'this tournament', format: event.format, third_place: !!event.third_place, progression: event.progression, auto_start: event.auto_start !== false,
+			into_knockout: event.format === 'groups_knockout' || (event.format === 'round_robin' && !!event.knockout_top),
 			rules: RULES3 || Object.assign({}, DR, (VIEW && VIEW.competition && VIEW.competition.rules) || {}), rounds: [...ROUND_FULL].map(([k, rules]) => ({ bracket: k.split(':')[0], round: Number(k.split(':')[1]), rules })), lastRound: Math.max(0, ...[...FIX.values()].filter((f) => f.bracket === 'main').map((f) => f.round)) });
 		page.querySelector('.mg-rules-intro').replaceChildren(...doc.intro);
 		page.querySelector('.mg-rules-body').replaceChildren(...doc.body);
@@ -4556,7 +4560,8 @@
 		const stats = tableStats(), list = pl.map((p) => stats.get(DRAWN[p])).filter(Boolean), diff = (x) => x.fw - x.fl;
 		return list.sort((x, y) => pointsOf(y) - pointsOf(x) || diff(y) - diff(x) || y.fw - x.fw || x.at - y.at).map((x) => x.k);
 	}
-	// The knockout after the tables (UV, 4 Dec), as the live tdc_make_knockout:
+	// The knockout after the tables (UV, 4 Dec), as tdc_fill_from_tables makes it
+	// (its order private.tdc_knockout_seeds) and tdc_make_knockout lays it:
 	// each group's top players as its table ranks them, the firsts by group,
 	// then the seconds, laid on the draw as seeds, so the bracket crosses the
 	// groups by itself (A1 v B2, B1 v A2); a round robin's top N in their
@@ -5039,6 +5044,11 @@
 	function fixtureSide(f, side) {
 		const key = f['key_' + side];
 		if (key) return { key };
+		// A knockout place its group has still to fill: "A1" (koFromTables)
+		if (f[side + '_source'] === 'group_position') {
+			const own = SRC.get(MK_OF_ID.get(f.fixture_id)), src = own && own.srcs && own.srcs[side === 'home' ? 0 : 1];
+			return { wait: (src && src.said) || 'From the tables' };
+		}
 		const feeder = f[side + '_feeder_id'];
 		if (!feeder || f.advance_reason === 'bye') return NONE;
 		const from = MK_OF_ID.get(feeder), m = from && SRC.get(from);
@@ -6340,6 +6350,7 @@
 			if (c.now !== 'nobody') return false;
 			for (const f of FIX.values()) {
 				if (f.bracket !== c.bracket || f.round !== c.round || f.position !== c.position) continue;
+				if (f[c.side + '_source'] === 'group_position') return true;   // its group's
 				const from = FIX.get(MK_OF_ID.get(c.side === 'home' ? f.home_feeder_id : f.away_feeder_id));
 				return !!(from && from.match_id && !from.published && !from.advanced_entrant_id);
 			}
