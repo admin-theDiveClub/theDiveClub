@@ -100,6 +100,7 @@ const TDCAccount = (() => {
 
 	function menu() {
 		const page = node('div', 'mg-account');
+		page.tdcFree = true;   // the person's own, on a page that locks its cards too (a tournament they do not run)
 		const rows = node('div', 'mg-account-rows');
 		const row = (key, now) => TDCParts.openRow(SCREENS[key][0], now, (b) => go(key, b), key);
 		rows.append(...[

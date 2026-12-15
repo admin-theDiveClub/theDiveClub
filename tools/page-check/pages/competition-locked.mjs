@@ -116,6 +116,17 @@ const looking = (visitor) => [
 		if (!card().querySelector('.mg-mc')) { await close(); return 'no match card'; }
 		return null;`), shot: true },
 	{ name: 'a match’s card: closed', eval: js('await close(); return null;') },
+	// The Account card is the person's own, so the page's lock is never on it, nor on
+	// its screens; the event's cards stay locked after it (UV, 15 Dec)
+	...(visitor === 'signed-out' ? [] : [
+		{ name: 'the Account card is never locked', eval: js(`$('#nav-profile').click(); await until(() => $('#nav-account.open')); $('#nav-account-open').click(); await until(card); await quiet();
+			const free = (what) => { const d = card(); return !d ? what + ': no card' : d.classList.contains('is-locked') ? what + ': locked' : [...d.querySelectorAll('.mg-card-body button')].some((b) => b.disabled) ? what + ': a button is off' : null; };
+			let bad = free('Account');
+			if (!bad) { card().querySelector('.mg-account-rows button').click(); await until(() => card().querySelector('h2').textContent === 'Personal details'); await quiet(); bad = card().querySelector('h2').textContent !== 'Personal details' ? 'Personal details did not open' : free('Personal details') || (card().querySelector('.mg-card-save').hidden ? 'Personal details: no Save' : null); }
+			if (!bad) { card().querySelector('.mg-card-back').click(); await until(() => card().querySelector('h2').textContent === 'Account'); await quiet(); bad = free('Account, after Back'); }
+			return bad;`), shot: true },
+		{ name: 'the event’s cards are still locked after it', eval: js(`await close(); if ($('#nav-account.open')) $('#nav-profile').click(); await sleep(400); const bad = await opens('.mg-sport .mg-event', 'Event name after Account', [], []); await close(); return bad;`) }
+	]),
 	// The QR and the details are everybody's, as before
 	{ name: 'the QR is everybody’s', eval: js(`$('.mg-sport .mg-qr').click(); await until(card); const d = card(); if (!d) return 'no QR card'; const bad = d.classList.contains('is-locked') ? 'the QR card is locked' : !d.querySelector('.mg-card-qr-share') || d.querySelector('.mg-card-qr-share').disabled ? 'Share is off' : null; await close(); return bad;`) }
 ];

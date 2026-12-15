@@ -215,6 +215,7 @@ Opened by the profile menu's banner, by ⋯, your names and the verified mark on
 | Redeem a code | The venue when there are several, then the code |
 
 - Definitions keep on Save; switches, sign-outs and a redeemed code at once. Saving your details fires `tdc:details-changed`, so the page and the menu follow.
+- It is the person's own, so a page that locks its cards (a tournament they don't run) never locks this one (`tdcFree`, `parts/card.js`).
 - A page that doesn't load the shared card gets it the first time the card opens, so no other page pays for it.
 - "Is this you?" and an earlier record are asked on your own profile, not here.
 
