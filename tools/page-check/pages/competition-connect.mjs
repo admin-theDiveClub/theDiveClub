@@ -107,6 +107,14 @@ export default {
 			await quiet();
 			if (card().querySelector('.mg-connect')) return 'Connect an account is still there';
 			if (!/accepted/.test(said())) return 'the card says "' + said() + '"';
-			return card().querySelector('.mg-player-star svg') ? null : 'their star is not drawn';`, { shot: true }),
+			if (!card().querySelector('.mg-player-star svg')) return 'their star is not drawn';
+			const img = await until(() => { const p = card().querySelector('.mg-player-pic img'); return p && p.naturalWidth ? p : null; });
+			if (!img) return 'their picture did not come with them';
+			// The old file, from before: nobody else's to delete, theirs to
+			const path = img.src.split('/player-avatars/')[1].split('?')[0];
+			const other = await supabaseClient.storage.from('player-avatars').remove([path]);
+			if (other.data && other.data.length) return 'the director deleted their picture';
+			const own = await window.pcConnie.storage.from('player-avatars').remove([path]);
+			return own.data && own.data.length === 1 ? null : 'they cannot delete their old picture: ' + JSON.stringify(own);`, { shot: true }),
 	],
 };

@@ -4,7 +4,7 @@
 -- carrying an ask addressed to an account.
 begin;
 \ir _helpers.psql
-select plan(39);
+select plan(44);
 
 select tests.create_user('Wi Dee') as dee \gset
 select tests.create_user('Wi Jane') as jane \gset
@@ -124,6 +124,16 @@ select tests.sign_out();
 select ok((select user_id = :'jane' and player_type = 'member' and display_name = 'Wi Jane'
 	from public.tbl_players where id = :'jo'), 'it is now Jane''s account, with the name she chose');
 select ok(not exists (select 1 from public.tbl_players where id = :'jane_old'), 'her empty signup record is gone');
+select is((select avatar_path from public.tbl_players where id = :'jo'), :'jane_old' || '/jane.webp', 'her picture came with her');
+select tests.sign_in(:'jane');
+select lives_ok(format('update public.tbl_players set avatar_path = %L where id = %L', :'jo' || '/new.webp', :'jo'),
+	'she can change it, in her own folder');
+select throws_ok(format('update public.tbl_players set avatar_path = %L where id = %L', tests.player_of(:'kim') || '/x.webp', :'jo'), '23514', null,
+	'never to a file of somebody else''s');
+select throws_ok(format('update public.tbl_players set avatar_folder = %L where id = %L', tests.player_of(:'kim'), :'jo'), '42501', null,
+	'nor choose the folder');
+select tests.sign_out();
+select is((select avatar_folder from public.tbl_players where id = tests.player_of(:'kim')), null, 'nobody else has one');
 select ok(exists (select 1 from public.tbl_tournament_entrants where tournament_id = :'t' and player_id = :'jo' and status = 'confirmed'),
 	'her place in the tournament is hers');
 select ok(not exists (select 1 from public.tbl_player_connect_requests where walk_in_player_id = :'jo'), 'the ask is gone');
