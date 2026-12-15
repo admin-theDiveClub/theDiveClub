@@ -2266,6 +2266,7 @@
 a.mg-match-row:hover,
 a.mg-match-row:focus-visible { background: var(--hover-wash); outline: none; }
 .mg-match-row-pic { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; }
+.mg-match-row-pic > * { width: 100%; height: 100%; font-size: 0.85rem; }
 .mg-match-row-words { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; text-align: left; }
 .mg-match-row-name { font-weight: 700; overflow-wrap: anywhere; color: var(--text-muted); }
 .mg-match-row.is-in_progress .mg-match-row-name,

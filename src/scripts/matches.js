@@ -86,6 +86,8 @@
 			href: (m.team_match ? '/match/?m=' : '/match/?id=') + encodeURIComponent(m.id),
 			state: st.state,
 			said: st.said,
+			// The other side's; a match I referee has none, its place kept
+			pic: m.refereeing ? '' : TDCParts.matchPic({ picture: m.team_match ? m.opponent_team_picture : m.opponent_avatar, name: m.opponent, player_id: m.opponent_player_id, team: m.team_match }),
 			// For a refereed match the function sends both names ("Alice : Bob").
 			name: m.refereeing ? m.opponent : 'vs ' + m.opponent,
 			lines: [m.competition || KIND[m.kind] || m.kind, game.join(' · '), when(m.played_at), said],

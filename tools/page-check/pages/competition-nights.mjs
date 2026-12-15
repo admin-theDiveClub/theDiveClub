@@ -431,7 +431,7 @@ const player = [
 		let e = await choose(1); if (e) return e;
 		if (boxes().length !== 4) return boxes().length + ' matches on the next night';
 		e = await openMatch(boxes()[2]); if (e) return e;
-		if (!/ v /.test(card().textContent) || button('Start match', card()) || button('W/O', card()) || button('Remove', card())) return 'a match to come says ' + card().textContent.slice(0, 120);
+		if (!/ vs /.test(card().textContent) || button('Start match', card()) || button('W/O', card()) || button('Remove', card())) return 'a match to come says ' + card().textContent.slice(0, 120);
 		await close();
 		$('#mg-league-view').click(); await sleep(500);
 		const ok = !!$('#mg-matches .mg-robin.is-league');

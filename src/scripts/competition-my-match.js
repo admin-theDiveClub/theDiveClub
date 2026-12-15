@@ -85,6 +85,7 @@
 
 	let info = null, singles = false, myTeam = null;
 	const names = new Map();   // singles: team id -> the player's name
+	const pics = new Map();    // team id -> { picture, player_id }, for TDCParts.matchPic
 	let timer = 0;
 
 	async function readSeason() {
@@ -103,8 +104,14 @@
 			const ro = await supabaseClient.rpc('tdc_league_season_rosters', { p_league_season_id: cid });
 			if (ro.error) throw ro.error;
 			for (const p of (ro.data || []).filter((x) => x.status !== 'withdrawn').sort((a, b) => (a.status === 'active' ? 0 : 1) - (b.status === 'active' ? 0 : 1))) {
-				if (!names.has(p.team_id)) names.set(p.team_id, p.display_name);
+				if (names.has(p.team_id)) continue;
+				names.set(p.team_id, p.display_name);
+				pics.set(p.team_id, { picture: p.avatar_path, player_id: p.player_id });
 			}
+		} else {
+			const te = await supabaseClient.from('tbl_teams').select('id, picture_path').eq('league_season_id', cid);
+			if (te.error) throw te.error;
+			for (const t of te.data || []) pics.set(t.id, { picture: t.picture_path });
 		}
 	}
 
@@ -132,6 +139,7 @@
 				href: f.match_id && !f.is_bye ? (singles ? '/match/?id=' : '/match/?m=') + encodeURIComponent(f.match_id) : null,
 				state: st.state,
 				said: st.said,
+				pic: f.is_bye ? '' : TDCParts.matchPic(Object.assign({ name: home ? nameOf(f.away_team_id, f.away_name) : nameOf(f.home_team_id, f.home_name), team: !singles }, pics.get(home ? f.away_team_id : f.home_team_id))),
 				name: f.is_bye ? 'Bye' : 'vs ' + (home ? nameOf(f.away_team_id, f.away_name) : nameOf(f.home_team_id, f.home_name)),
 				lines: [st.said, f.scheduled_at ? new Date(f.scheduled_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null],
 				score: scored ? { mine: home ? f.home_frames || 0 : f.away_frames || 0, theirs: home ? f.away_frames || 0 : f.home_frames || 0 } : null

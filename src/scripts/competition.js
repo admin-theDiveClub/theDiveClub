@@ -4033,7 +4033,7 @@
 			const ids = drawAdded()[rk] || [];
 			const rows = ids.map((id) => {
 				const mk = rk + '-' + id, m = SRC.get(mk), sd = m ? sidesOf(mk) : [{ wait: 'Empty' }, { wait: 'Empty' }];
-				const row = personRow('mg-official', node('span', 'mg-face', String(id + 1)), m ? m.title.split(' · ').pop() : 'Match ' + (id + 1), sd.map(sideSaid).join(' v '));
+				const row = personRow('mg-official', node('span', 'mg-face', String(id + 1)), m ? m.title.split(' · ').pop() : 'Match ' + (id + 1), sd.map(sideSaid).join(' vs '));
 				const cross = node('button', 'mg-remove');
 				cross.type = 'button';
 				cross.setAttribute('aria-label', 'Remove match ' + (id + 1));
@@ -4088,7 +4088,7 @@
 			b.append(sideView(sd[0], at, res, out, 'home', mk), sideView(sd[1], at == null ? null : at + 1, res, out, 'away', mk));
 			const table = boxTable(mk);
 			if (table) b.append(node('span', 'mg-match-table', table));
-			b.setAttribute('aria-label', title + '. ' + sd.map((x) => sideSaid(x)).join(' v ') + (res && res.started ? ', ' + res.home + ' to ' + res.away : '') + '. Open the match');
+			b.setAttribute('aria-label', title + '. ' + sd.map((x) => sideSaid(x)).join(' vs ') + (res && res.started ? ', ' + res.home + ' to ' + res.away : '') + '. Open the match');
 			b.addEventListener('click', () => matchCard(mk));
 			return b;
 		}
@@ -4615,7 +4615,7 @@
 			b.textContent = String(r[side]);
 			b.classList.add(!r.published ? 'is-draft' : r[side] > r[other] ? 'is-won' : r[side] < r[other] ? 'is-lost' : 'is-level');
 		}
-		b.setAttribute('aria-label', m.title + '. ' + shortName(entryByKey(me) || {}) + ' v ' + shortName(entryByKey(them) || {}) + (r && r.started ? ', ' + r[side] + ' to ' + r[other] : '') + '. Open the match');
+		b.setAttribute('aria-label', m.title + '. ' + shortName(entryByKey(me) || {}) + ' vs ' + shortName(entryByKey(them) || {}) + (r && r.started ? ', ' + r[side] + ' to ' + r[other] : '') + '. Open the match');
 		b.addEventListener('click', () => matchCard(mk));
 		return b;
 	}
@@ -5124,7 +5124,7 @@
 	// will come, played or not (UV, 5 Dec: "we can assign a table
 	// retroactively"); not a bye
 	const tableable = (mk) => sidesOf(mk).every((x) => x.key || x.wait);
-	const pairSaid = (mk) => sidesOf(mk).map(sideSaid).join(' v ');
+	const pairSaid = (mk) => sidesOf(mk).map(sideSaid).join(' vs ');
 	// On a match's box, for everybody: its table while it is being played, and
 	// nothing else (UV, 5 Dec: "Do not show table numbers for non-active matches
 	// in the bracket view"); the rest is on its card (cardTable)
@@ -5570,7 +5570,7 @@
 			const homes = !m.home_entrant_id || !m.away_entrant_id ? [] : [...FIX.entries()]
 				.filter(([, x]) => !x.match_id && !x.advanced_entrant_id && (!x.home_entrant_id || x.home_entrant_id === m.home_entrant_id) && (!x.away_entrant_id || x.away_entrant_id === m.away_entrant_id))
 				.sort(([, a], [, b]) => { const own = (x) => (x.bracket === m.loose_bracket && x.round === m.loose_round ? 0 : 1); return own(a) - own(b) || a.round - b.round || a.position - b.position; });
-			const row = personRow('mg-official', face(m.home_avatar, m.home_name), (m.home_name || '—') + ' v ' + (m.away_name || '—'), (m.home_score ?? 0) + '–' + (m.away_score ?? 0) + (m.frames ? '' : ' · nothing played'));
+			const row = personRow('mg-official', face(m.home_avatar, m.home_name), (m.home_name || '—') + ' vs ' + (m.away_name || '—'), TDCParts.scoreSaid(m.home_score ?? 0, m.away_score ?? 0) + (m.frames ? '' : ' · nothing played'));
 			const tools = node('div', 'mg-card-row');
 			if (homes.length) {
 				const pick = node('select');
@@ -5580,7 +5580,7 @@
 					write(cardEls.status, () => call('tdc_put_back_tournament_match', { p_match_id: m.match_id, p_fixture_id: pick.value })).then((ok) => { if (ok) TDC.cardClose(cardDlg); })));
 			} else tools.append(node('span', 'muted', !m.home_entrant_id || !m.away_entrant_id ? 'A player is no longer entered.' : 'No place on the draw fits it.'));
 			if (!m.frames && !m.overridden) tools.append(actButton('btn-danger btn-sm', 'Delete', () => {
-				if (!confirm('Delete ' + (m.home_name || '—') + ' v ' + (m.away_name || '—') + '? Nothing was played in it.')) return false;
+				if (!confirm('Delete ' + (m.home_name || '—') + ' vs ' + (m.away_name || '—') + '? Nothing was played in it.')) return false;
 				return write(cardEls.status, () => call('tdc_delete_loose_tournament_match', { p_match_id: m.match_id })).then((ok) => { if (ok) TDC.cardClose(cardDlg); });
 			}));
 			box.append(row, tools);
@@ -8585,7 +8585,7 @@
 		const openGo = () => { if (f && f.match_id) page.append(openMatchButton(f.match_id, settled, started, singles ? 'Open the match page' : 'Open the scorecard', singles ? '/match/?id=' : '/match/?m=')); };
 		if (!f) {
 			if (!both) line(names[0] + ' has a bye.', 'is-muted');
-			else if (!singles) line(names[0] + ' v ' + names[1] + (started ? ': ' + r.home + '–' + r.away + (r.published ? '' : ', being played') : ''), 'is-muted');
+			else if (!singles) line(names[0] + ' vs ' + names[1] + (started ? ': ' + r.home + '–' + r.away + (r.published ? '' : ', being played') : ''), 'is-muted');
 			else page.append(scoresCard({ m, sd, r, names, lag: lagIn(r, sd, names, act, false), waiting: !started && !award }).el);
 			openGo();
 			return page;
@@ -8597,7 +8597,7 @@
 		};
 		let typing = false, sc = null;
 		if (!both) line(names[0] + ' has a bye.', 'is-muted');
-		else if (!singles) line(names[0] + ' v ' + names[1] + (started ? ': ' + r.home + '–' + r.away + '. A team night is scored on its scorecard.' : ''), started ? 'is-muted' : '');
+		else if (!singles) line(names[0] + ' vs ' + names[1] + (started ? ': ' + r.home + '–' + r.away + '. A team night is scored on its scorecard.' : ''), started ? 'is-muted' : '');
 		else {
 			// Each score kept as a draft a moment after it is typed, as a tournament's
 			// The dots on the square tapped or dragged to, or the number box typed
@@ -8638,7 +8638,7 @@
 			// given, tapped again, undone (the match back to just started)
 			if (own) page.append(hangRow(sd.map((x, k) => actCard('wo:' + (k ? 'away' : 'home'), 'W/O to ' + names[k], () => {
 				if (award === (k ? 'away' : 'home')) {
-					if (!confirm('Undo the walkover in ' + names[0] + ' v ' + names[1] + '? The match goes back to just started.')) return false;
+					if (!confirm('Undo the walkover in ' + names[0] + ' vs ' + names[1] + '? The match goes back to just started.')) return false;
 					return act(clear);
 				}
 				return act(async () => {
@@ -8659,11 +8659,11 @@
 			actCard('publish', 'Publish', () => act(() =>
 				call('tdc_set_match_override', { p_match_id: r.match_id, p_home_score: r.home, p_away_score: r.away, p_reason: 'Entered on the draw', p_mode: 'final' })), 'go'),
 			actCard('frames', 'Use the frames', () => {
-				if (!confirm('Take your score off ' + names[0] + ' v ' + names[1] + '? The match then counts its frames as they were played.')) return false;
+				if (!confirm('Take your score off ' + names[0] + ' vs ' + names[1] + '? The match then counts its frames as they were played.')) return false;
 				return act(() => call('tdc_clear_match_override', { p_match_id: r.match_id }));
 			}),
 			actCard('clear', 'Clear result', () => {
-				if (!confirm('Clear ' + names[0] + ' v ' + names[1] + '? Your score comes off, every frame played in it is deleted, and the match goes back to just started.')) return false;
+				if (!confirm('Clear ' + names[0] + ' vs ' + names[1] + '? Your score comes off, every frame played in it is deleted, and the match goes back to just started.')) return false;
 				return act(clear);
 			}, 'danger'));
 		// A team night reset: every frame, both lineups and every signature
@@ -8671,7 +8671,7 @@
 		// captains' scorecard links keep working); a signed one too, asked more
 		// firmly (DECISIONS 18 Nov, "Resetting a league night back to the schedule")
 		else acts.append(actCard('reset', 'Reset the match', () => {
-			const pair = names[0] + ' v ' + names[1], score = r ? r.home + '–' + r.away : '0–0';
+			const pair = names[0] + ' vs ' + names[1], score = r ? r.home + '–' + r.away : '0–0';
 			const q = r && r.published
 				? pair + ' was signed ' + score + '. Reset it anyway? Every frame, both lineups and the signatures are deleted, and the match goes back to its lineups.'
 				: 'Reset ' + pair + ' (' + score + ')? Every frame and both lineups are deleted, and the match goes back to its lineups.';
@@ -8680,7 +8680,7 @@
 		}, 'danger'));
 		// Off the schedule: a fixture with no match (tdc_remove_league_fixture)
 		acts.append(actCard('remove', 'Remove from the schedule', () => {
-			if (!confirm('Remove ' + (both ? names[0] + ' v ' + names[1] : names[0] + '’s bye') + ' from the schedule?')) return false;
+			if (!confirm('Remove ' + (both ? names[0] + ' vs ' + names[1] : names[0] + '’s bye') + ' from the schedule?')) return false;
 			return write(cardEls.status, () => call('tdc_remove_league_fixture', { p_fixture_id: f.fixture_id })).then((ok) => { if (ok) TDC.cardClose(cardDlg); });
 		}, 'danger'));
 		if (own) page.append(acts);

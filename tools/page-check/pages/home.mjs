@@ -203,7 +203,7 @@ export default {
 				}
 				const { data } = await supabaseClient.rpc('tdc_my_feed', { p_limit: 200 }), with_ = homeFollows.filter((p) => data.rows.some((m) => m.players.includes(p.display_name))).length;
 				for (const p of homeFollows) await supabaseClient.rpc('tdc_set_follow', { p_player_id: p.player_id, p_follow: false });
-				return news.filter((n) => /\\d–\\d/.test(n.textContent)).length === with_ ? null : 'not a score on each card with news';`)]),
+				return news.filter((n) => /\\d : \\d/.test(n.textContent)).length === with_ ? null : 'not a score on each card with news';`)]),
 			{ name: key + ' full', shot: true },
 			...(i ? [] : [
 				{ name: 'turned on its side', window: [900, 420], wait: 700 },

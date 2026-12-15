@@ -13,7 +13,7 @@
 --     belongs to (league, tournament or social) and that competition's name.
 begin;
 \ir _helpers.psql
-select plan(35);
+select plan(39);
 
 select tests.create_user('List Dee') as dee \gset
 select tests.create_user('List Pat') as pat \gset
@@ -157,6 +157,24 @@ select is(
 	'and each row says of the match what tdc_my_matches says');
 select is((select count(*)::int from public.tdc_my_match_list(1)), 1,
 	'the limit is kept');
+select tests.sign_out();
+
+-- The other side's picture (20261215090000), as a profile's matches have it
+update public.tbl_players set avatar_path = :'sam_p' || '/face.webp' where id = :'sam_p';
+select tests.sign_in(:'pat');
+select is((select opponent_avatar from public.tdc_my_match_list() where id = :'social'), :'sam_p' || '/face.webp',
+	'the opponent''s picture comes with the match');
+select is((select opponent_player_id from public.tdc_my_match_list() where id = :'social'), :'sam_p'::uuid,
+	'and who they are, for their profile');
+select is_empty($$ select l.id from public.tdc_my_match_list() l
+	join jsonb_array_elements(public.tdc_player_profile((select id from public.tbl_players where user_id = auth.uid())) -> 'matches') p on (p ->> 'match_id')::uuid = l.id
+	where (l.opponent_player_id::text, l.opponent_avatar, l.opponent_team_picture) is distinct from (p ->> 'opponent_player_id', p ->> 'opponent_avatar', p ->> 'opponent_team_picture') $$,
+	'both as tdc_player_profile says them');
+select tests.sign_out();
+update public.tbl_matches set referee_player_id = (select id from public.tbl_players where user_id = :'dee') where id = :'drawn';
+select tests.sign_in(:'dee');
+select is((select refereeing::text || coalesce(opponent_player_id::text, ' nobody') from public.tdc_my_match_list() where id = :'drawn'), 'true nobody',
+	'a match I referee has no opponent of mine');
 select tests.sign_out();
 
 select tests.sign_in(:'sam');

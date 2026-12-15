@@ -605,7 +605,7 @@
 		}));
 
 		// The page's heading, for a screen reader: the league, the two teams
-		els.cardLine.textContent = [info && info.league_name, teamName('home') + ' v ' + teamName('away')].filter(Boolean).join(': ');
+		els.cardLine.textContent = [info && info.league_name, teamName('home') + ' vs ' + teamName('away')].filter(Boolean).join(': ');
 	}
 
 	// The banner's head (UV, 9 Dec: "Should be styled like the banners in the

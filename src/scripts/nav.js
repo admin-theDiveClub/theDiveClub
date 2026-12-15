@@ -352,7 +352,7 @@
 		}
 		const scored = m.my_frames + m.their_frames > 0;
 		const right = m.needs_me ? menuBadge('Needs you')
-			: scored ? menuEl('span', 'nav-account-row-right', m.my_frames + '–' + m.their_frames)
+			: scored ? menuEl('span', 'nav-account-row-right', TDCParts.scoreSaid(m.my_frames, m.their_frames))
 			: null;
 		return menuRow(href, playing ? 'is-live' : 'is-go', m.refereeing ? m.opponent : 'vs ' + m.opponent, line, right);
 	}

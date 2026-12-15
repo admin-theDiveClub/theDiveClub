@@ -50,7 +50,7 @@ const TDCParts = (() => {
 	//   readNames(ids)       the full names of people whose read did not bring them, kept
 	//                        for under() to find by the person's id. Signed in only: a
 	//                        stranger is never shown a full name
-	const initials = (name) => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+	const initials = (name) => (name || '?').split(/\s+/).filter((w) => /[\p{L}\p{N}?]/u.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 	function face(path, name, { cls, lazy } = {}) {
 		const box = document.createElement('span');
 		box.className = 'person-pic mg-face' + (cls ? ' ' + cls : '');
@@ -437,19 +437,33 @@ const TDCParts = (() => {
 	// its end. state: scheduled (grey), in_progress (yellow), complete (green),
 	// abandoned or disputed (red), asked (yellow: it waits on the reader).
 	// score: { mine, theirs, mark } (mark false: nobody's side picked out, as
-	// for a referee); null or left out: a dash. said: the state in words, read
-	// out and the row's tooltip. As the profile's rows (player.js, matchRow).
+	// for a referee; live: its key for TDC.liveFade); null or left out: a dash.
+	// said: the state in words, read out and the row's tooltip. pic: the other
+	// side's picture (matchPic). Every list of matches (UV, 15 Dec): My Matches, a
+	// profile's, the Players page's feed and a league night's own
+	// The other side's picture: a person's, a tap on it opening their profile
+	// and the row their match (UV, 5 Nov); a team's, with team set
+	function matchPic({ picture, name, player_id, team }) {
+		if (!team) return TDC.profilePic(face(picture, name, { lazy: true }), player_id);
+		const box = node('span', 'team-pic');
+		box.append(TDC.teamPic(picture));
+		return box;
+	}
+	// A score in a row or a card is written 3 : 1 (UV, 17 Nov; every page, 15 Dec);
+	// in a sentence it stays 3–1
+	const scoreSaid = (a, b) => a + ' : ' + b;
 	function matchRow(o) {
 		const row = node(o.href ? 'a' : 'div', 'mg-match-row is-' + (o.state || 'scheduled') + (o.cls ? ' ' + o.cls : ''));
 		if (o.href) row.href = o.href;
 		if (o.said) { row.title = o.said; row.append(node('span', 'mg-sr', o.said + ':')); }
-		if (o.pic) { const pic = node('span', 'mg-match-row-pic'); pic.append(o.pic); row.append(pic); }
+		if (o.pic != null) { const pic = node('span', 'mg-match-row-pic'); pic.append(o.pic); row.append(pic); }
 		const words = node('span', 'mg-match-row-words');
 		words.append(node('span', 'mg-match-row-name', o.name));
 		for (const l of (o.lines || []).filter((x) => x != null && x !== '')) { const line = node('span', 'mg-match-row-line'); line.append(l); words.append(line); }
 		row.append(words);
 		const s = o.score, score = node('span', 'mg-match-row-score');
 		if (!s) score.append(node('span', 'is-quiet', '–'));
+		else if (s.live) { score.textContent = scoreSaid(s.mine, s.theirs); score.dataset.live = s.live; }   // words alone, which is what fades
 		else {
 			const won = s.mark !== false && s.mine > s.theirs, lost = s.mark !== false && s.mine < s.theirs;
 			score.append(node('span', won ? 'is-won' : lost ? 'is-quiet' : null, String(s.mine)), node('span', 'is-quiet mg-match-row-colon', ':'), node('span', won || lost ? 'is-quiet' : null, String(s.theirs)));
@@ -552,7 +566,7 @@ const TDCParts = (() => {
 
 	return {
 		ring, picBox, byRank, ROLE_NAME, roleName, initials, face, names, person, under, readNames, bannerPerson, clockMark, whole, marked, whenLine, statusBadge, message,
-		search, findPeople, matching, addBox, stops, smallBanner, eventState, matchRow, facts, openRow, heading, choices, field, input, cross, cueTaps,
+		search, findPeople, matching, addBox, stops, smallBanner, eventState, matchRow, matchPic, scoreSaid, facts, openRow, heading, choices, field, input, cross, cueTaps,
 		get STATUS_WORDS() { return statusWords(); }
 	};
 })();

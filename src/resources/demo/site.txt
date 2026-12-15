@@ -1,4 +1,4 @@
--- Made by tools/demo-db/make.mjs from the migrations up to 20261215080000. Never edited by hand.
+-- Made by tools/demo-db/make.mjs from the migrations up to 20261215090000. Never edited by hand.
 -- What Supabase gives a database before the site's own migrations, as little of
 -- it as they need, for the copy that runs in a phone (docs/design/demo-in-the-phone.md).
 -- Nobody signs in to it, nothing is sent from it and no file is kept in it.
@@ -17356,7 +17356,7 @@ CREATE FUNCTION public.tdc_my_live_matches(p_league_season_id uuid DEFAULT NULL:
 	), '[]'::jsonb);
 $$;
 
-CREATE FUNCTION public.tdc_my_match_list(p_limit integer DEFAULT 50) RETURNS TABLE(id uuid, played_at timestamp with time zone, status text, sanctioned boolean, my_side text, opponent text, my_frames integer, their_frames integer, frames_played integer, win_condition text, target integer, discipline text, card_state jsonb, needs_me boolean, refereeing boolean, team_match boolean, card_role text, kind text, competition_id uuid, competition text, doubles boolean)
+CREATE FUNCTION public.tdc_my_match_list(p_limit integer DEFAULT 50) RETURNS TABLE(id uuid, played_at timestamp with time zone, status text, sanctioned boolean, my_side text, opponent text, my_frames integer, their_frames integer, frames_played integer, win_condition text, target integer, discipline text, card_state jsonb, needs_me boolean, refereeing boolean, team_match boolean, card_role text, kind text, competition_id uuid, competition text, doubles boolean, opponent_player_id uuid, opponent_avatar text, opponent_team_picture text)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -17370,13 +17370,20 @@ CREATE FUNCTION public.tdc_my_match_list(p_limit integer DEFAULT 50) RETURNS TAB
 		exists (select 1 from public.tbl_matches x
 			join public.tbl_entities d on d.id in (x.home_entity_id, x.away_entity_id) and d.kind = 'pair' and not d.saved
 			join public.tbl_members ds on ds.entity_id = d.id
-			where x.id = m.id)
+			where x.id = m.id),
+		op.id, op.avatar_path, ot.picture_path
 	from public.tdc_my_matches(p_limit) m
 	left join lateral (select private.tdc_league_season_of_match(m.id) as id) lf on true
 	left join public.tbl_competitions ls on ls.id = lf.id
 	left join public.tbl_series lg on lg.id = ls.series_id
 	left join lateral (select private.tdc_match_competition(m.id) as id) tf on true
 	left join public.tbl_competitions tn on tn.id = tf.id
+	-- The other side, as tdc_player_profile finds it
+	left join public.tbl_matches om on om.id = m.id and not m.refereeing
+	left join lateral (select case when m.my_side = 'home' then om.away_side_kind else om.home_side_kind end as kind) k on true
+	left join public.tbl_players op on k.kind <> 'team'
+		and op.id = case when m.my_side = 'home' then om.away_player_id else om.home_player_id end
+	left join lateral private.tdc_team_of(case when m.my_side = 'home' then om.away_team_id else om.home_team_id end) ot on k.kind = 'team'
 	order by m.played_at desc;
 $$;
 

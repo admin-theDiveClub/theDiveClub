@@ -198,7 +198,6 @@
 
 | # | Element | Where it differs | Recommended |
 |---|---|---|---|
-| 5 | A match in a list | My Matches 3 : 1, no pictures (`TDCParts.matchRow`); a profile 3 : 1 with the opponent's picture (its own `matchRow`); the menu 3–1 (`menuRow`); the home page "1–3 v Player 01" | one row for the first two, the picture in it; "vs" and 3 : 1 everywhere |
 | 6 | A search's results | `/players/` and `/staff/`: each in a sunken pill, indented. Every pop-up: flat rows | flat (`in-place-editing.md` §2, Add box: "no pill") |
 | 7 | People in the staff lists | Top-ups, order cards, Verifications: the display name alone, no picture | the person (ui-list 13: every person shows their picture) |
 | 8 | Dates and times | "15 Dec", "Tue, 15 Dec", "Tue, 15 Dec 2026", "Tuesday, 22 December 2026", "2026/12/15, 09:23:40" (Verifications); "Thu 19:00" in the menu, "Thu, 17 Dec 19:00" on My Matches for the same match | three lengths from one place, below |
@@ -219,6 +218,7 @@
 2. **A club's page,** Leagues and Tournaments: the same cards as Leagues and tournaments, without the venue.
 3. **An order:** your own (Account, Credits and orders) and staff's (Orders, tap one): the heading whole, a bar at the top; pull it down, tap it, or tap off the card to close. Titles (owner): the same for a title and a group.
 4. **"Confirm you are playing"**, yellow: the menu's leagues, the event cards, the line at the top of Leagues and tournaments, the button on the league's page.
+5. **A match in a list** (push migration `20261215090000_my_match_list_pictures` before the page): My Matches now has the opponent's picture, a tap on it opening their profile, as a profile's matches, the Players page's feed and tonight's matches on a league; "vs" and 3 : 1 there, in the menu and on the home page's cards.
 
 ## 3a. UI work
 

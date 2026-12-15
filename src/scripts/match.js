@@ -2835,7 +2835,7 @@
 		const b = mbtn('Share', '', {});
 		TDC.shareButton(b, 'match', liveMatchId, {
 			area: AREA, status: settled() ? els.resultStatus : els.stageStatus,
-			title: () => MATCH.home.name + ' v ' + MATCH.away.name
+			title: () => MATCH.home.name + ' vs ' + MATCH.away.name
 		});
 		return b;
 	}

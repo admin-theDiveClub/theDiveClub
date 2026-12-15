@@ -523,54 +523,26 @@
 		return sub;
 	}
 
-	// A match's state, as the league fixtures' strip names it (UV, 5 Nov):
-	// colours from league.css (.fx-state-*).
+	// A match's state, as the league fixtures' strip names it (UV, 5 Nov)
 	const STATE = { scheduled: 'Not started', in_progress: 'Playing', complete: 'Finished', abandoned: 'Abandoned' };
 
-	// A row in its state's colour (8 Dec, new-ui.md §10 PL9; ui-list 19: a
-	// match's state is the colour of its label, no badge and no strip): the
-	// row's name grey not started, yellow playing, green finished, red
-	// abandoned (player.css, .pp-row.is-*), the state in words read out.
+	// The site's one match row (TDCParts.matchRow): its name in its state's
+	// colour (ui-list 19), the state in words read out.
 	function matchRow(m) {
-		const row = node('a', 'pp-row is-' + m.status);
-		row.href = matchHref(m);
-		row.title = STATE[m.status] || m.status;
-		// The opponent's picture opens their profile, the row their match (UV, 5 Nov).
-		const pic = m.team_match ? node('span', 'team-pic pp-row-pic') : TDC.profilePic(avatar(m.opponent_avatar, m.opponent, 'pp-row-pic'), m.opponent_player_id);
-		if (m.team_match) pic.append(TDC.teamPic(m.opponent_team_picture));
-		// Doubles (20261119124608): "with Bob vs Carol & Dan".
-		row.append(node('span', 'pp-sr', row.title + ':'), pic, rowNames((m.doubles && m.partner ? 'with ' + m.partner + ' ' : '') + 'vs ' + m.opponent, m),
-			// The score once a frame is in.
-			m.status !== 'complete' && !m.mine && !m.theirs ? node('span', 'pp-score muted', '–') : scoreNode('pp-score', m.mine, m.theirs));
-		return row;
-	}
-
-	// A match row's words, a line each (UV, 17 Nov): who, the league or
-	// tournament, the date (put back 20 Nov, UV), the venue.
-	function rowNames(who, m) {
-		const names = node('span', 'pp-row-names');
 		// The year only when it is not this one.
 		const when = new Date(m.played_at);
 		const date = when.toLocaleDateString('en-ZA', when.getFullYear() === new Date().getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
-		names.append(node('span', 'pp-row-name', who), node('span', 'muted pp-row-sub', kindLabel(m)), node('span', 'muted pp-row-sub', date));
-		// The venues each with their picture (UV, 24 Nov; TDC.venueTags: the row is a link)
-		if ((m.venues || []).length) {
-			const venue = node('span', 'muted pp-row-sub');
-			venue.append(TDC.venueTags(m.venues));
-			names.append(venue);
-		}
-		return names;
-	}
-
-	// A score as "9 : 16" (UV, 17 Nov), no win or loss dot: won, yours green
-	// and theirs grey; lost, both grey; drawn, both cream.
-	function scoreNode(cls, mine, theirs) {
-		const s = node('span', cls);
-		const won = mine > theirs, lost = mine < theirs;
-		s.append(node('span', won ? 'pp-primary' : lost ? 'muted' : null, String(mine)),
-			node('span', 'muted pp-colon', ':'),
-			node('span', won || lost ? 'muted' : null, String(theirs)));
-		return s;
+		return TDCParts.matchRow({
+			href: matchHref(m), state: m.status, said: STATE[m.status] || m.status,
+			pic: TDCParts.matchPic({ picture: m.team_match ? m.opponent_team_picture : m.opponent_avatar, name: m.opponent, player_id: m.opponent_player_id, team: m.team_match }),
+			// Doubles (20261119124608): "with Bob vs Carol & Dan".
+			name: (m.doubles && m.partner ? 'with ' + m.partner + ' ' : '') + 'vs ' + m.opponent,
+			// The league or tournament, the date (put back 20 Nov, UV), the venues each
+			// with their picture (UV, 24 Nov; TDC.venueTags: the row is a link)
+			lines: [kindLabel(m), date, (m.venues || []).length ? TDC.venueTags(m.venues) : null],
+			// The score once a frame is in.
+			score: m.status !== 'complete' && !m.mine && !m.theirs ? null : { mine: m.mine, theirs: m.theirs }
+		});
 	}
 
 	// Matches, one list a page at a time (UV, 20 Nov), 3 a page, its page number
@@ -1053,30 +1025,18 @@
 		// In its state's colour, as a match row (8 Dec, new-ui.md §10 PL2; ui-list
 		// 19: no strip and no badge): yellow playing, green finished
 		const state = m.finished ? 'complete' : 'in_progress';
-		const row = node('a', 'pp-row is-' + state);
-		row.href = matchHref({ team_match: m.team_match, match_id: m.id });
-		row.title = STATE[state];
-		const strip = node('span', 'pp-sr', STATE[state] + ':');
-		let pic;
-		if (m.team_match) {
-			pic = node('span', 'team-pic pp-row-pic');
-			pic.append(TDC.teamPic(m.team_picture));
-		} else {
-			pic = avatar(m.avatar_path, (m.players || [])[0], 'pp-row-pic');
-		}
-		const names = node('span', 'pp-row-names');
 		const race = !m.finished && !m.team_match && m.win_condition === 'free_play' ? TDCMatchDef.WIN_CONDITION.free_play
 			: !m.finished && !m.team_match && m.target ? (TDCMatchDef.WIN_CONDITION[m.win_condition] || m.win_condition) + ' ' + m.target
 			: null;
-		const line = [STATE[state], m.finished ? day(m.played_at) : null, race, m.competition].filter(Boolean).join(' · ');
-		names.append(node('span', 'pp-row-name', m.home + ' v ' + m.away), node('span', 'muted pp-row-sub', line));
-		if (m.team_match) {
-			names.append(node('span', 'muted pp-row-sub', (m.players || []).join(', ') + (m.finished ? ' played' : ' playing')));
-		}
-		const score = node('span', 'pp-score', m.home_frames + '–' + m.away_frames);
-		score.dataset.live = 'feed-' + m.id;
-		row.append(strip, pic, names, score);
-		return row;
+		return TDCParts.matchRow({
+			href: matchHref({ team_match: m.team_match, match_id: m.id }), state, said: STATE[state],
+			pic: TDCParts.matchPic({ picture: m.team_match ? m.team_picture : m.avatar_path, name: (m.players || [])[0], team: m.team_match }),
+			name: m.home + ' vs ' + m.away,
+			lines: [[STATE[state], m.finished ? day(m.played_at) : null, race, m.competition].filter(Boolean).join(' · '),
+				m.team_match ? (m.players || []).join(', ') + (m.finished ? ' played' : ' playing') : null],
+			// Nobody's side picked out: neither is the reader's
+			score: { mine: m.home_frames, theirs: m.away_frames, mark: false, live: 'feed-' + m.id }
+		});
 	}
 
 	async function loadFeed() {
