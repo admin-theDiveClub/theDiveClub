@@ -4,7 +4,7 @@
 -- carrying an ask addressed to an account.
 begin;
 \ir _helpers.psql
-select plan(38);
+select plan(39);
 
 select tests.create_user('Wi Dee') as dee \gset
 select tests.create_user('Wi Jane') as jane \gset
@@ -85,11 +85,14 @@ select is((select title from public.tbl_notifications where player_id = tests.pl
 	'Were you "Jo Smith" in Friday Comp?', 'the account is asked in its tray');
 select is((select link from public.tbl_notifications where player_id = tests.player_of(:'jane') and kind = 'connect_ask'),
 	'/accounts/profile/#connect', 'the notification opens the profile');
+update public.tbl_players set avatar_path = id || '/jane.webp' where id = tests.player_of(:'jane');
 
 -- 3. What is waiting.
 select tests.sign_in(:'dee');
 select is((select account_name from public.tdc_tournament_connect_requests(:'t') where walk_in_player_id = :'jo'), 'Wi Jane',
 	'Entrants sees whom each walk-in''s ask is to');
+select is((select account_avatar from public.tdc_tournament_connect_requests(:'t') where walk_in_player_id = :'jo'),
+	tests.player_of(:'jane') || '/jane.webp', 'and their picture');
 select tests.sign_in(:'stranger');
 select throws_ok(format('select * from public.tdc_tournament_connect_requests(%L)', :'t'),
 	'Only the people running this tournament can see its requests.', 'a stranger cannot see them');

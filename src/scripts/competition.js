@@ -247,7 +247,7 @@
 				site: siteE.has(e.entrant_id),   // paid on the site: locked (only Refund to credits undoes it)
 				sitePaid: paidE.has(e.entrant_id) ? paidE.get(e.entrant_id).paid : 0, restPaid: !!(paidE.get(e.entrant_id) || {}).rest_paid,   // PM9
 				buy_ins: (bought.get(e.entrant_id) || []).sort((a, b) => a.number - b.number),
-				asked: asked.has(e.player_id) ? { id: asked.get(e.player_id).id, display_name: asked.get(e.player_id).account_name, avatar_path: null } : null }, e.entrant_id));
+				asked: asked.has(e.player_id) ? { id: asked.get(e.player_id).id, display_name: asked.get(e.player_id).account_name, avatar_path: asked.get(e.player_id).account_avatar || null } : null }, e.entrant_id));
 		} else {
 			// Signed in: the follow read's entrants; signed out: the poster's
 			// snapshot, its players as four lists side by side (ids, names,
@@ -3444,45 +3444,82 @@
 	// (tournaments.md, "Walk-ins from Entrants, and connecting them"): the
 	// director asks and the account's owner accepts. A search for accounts,
 	// opening on the walk-in's own name with whom it finds (UV, 15 Dec), a
-	// tap asking that person; then who was asked, "Waiting for them to accept"
-	// and Cancel the request (tdc_ask_to_connect, tdc_cancel_connect; the
-	// request as tdc_tournament_connect_requests gives it, the entry's asked).
-	function connectBox(key) {
-		const box = node('div', 'mg-add-box mg-connect');
+	// tap asking that person at once; then they stay under the search, picture
+	// and name, until they accept, a cross taking the request back, and once
+	// they have accepted the search goes, the player having an account (UV, 15
+	// Dec, on the panel). Somebody else chosen meanwhile is asked in their place
+	// (tdc_ask_to_connect, tdc_cancel_connect; the request as
+	// tdc_tournament_connect_requests gives it, the entry's asked).
+	// from: the list Back goes to, for the player's screen drawn again
+	const ASK_EVERY = 5000;   // ms between looks at whether they have answered, while the card is up
+	function connectBox(key, from) {
+		const box = div('<div class="field mg-add"><label for="mg-connect-search">Connect an account</label>' +
+			'<input type="search" id="mg-connect-search" autocomplete="off" maxlength="100" placeholder="Search by name"></div>' +
+			'<div class="player-pick"><div class="pick-results"></div></div><div class="mg-connect-waiting"></div>');
+		box.className = 'mg-add-box mg-connect';
+		const search = box.querySelector('input'), waiting = box.querySelector('.mg-connect-waiting');
+		let timer = null, misses = 0;
+		const { reset } = personSearch(search, box.querySelector('.pick-results'), (c) => {
+			const at = whereIs(c);
+			if (at) { TDC.status(cardEls.status, alreadyIn(at), ''); return; }
+			TDC.busy(TDC.tapped() || search, (async () => {   // on the account tapped (UV, 9 Dec)
+				if (!(await write(cardEls.status, () => call('tdc_ask_to_connect', { p_tournament_id: CID, p_walk_in_player_id: entryByKey(key).person_id, p_account_player_id: c.player_id })))) return;
+				TDC.status(cardEls.status, 'Asked ' + c.display_name + ' to connect. They are told, and accept from their own account.', 'success');
+				TDC.cardResize(cardDlg, draw);
+			})(), cardEls.status);
+		});
+		// Their own name in the search, as if typed; the field is not focused, so
+		// no keyboard comes up
+		const suggest = () => { search.value = entryByKey(key).display_name; search.dispatchEvent(new Event('input')); };
 		function draw() {
 			const e = entryByKey(key);
+			clearInterval(timer);
 			if (!e) return;
-			if (e.asked) {
-				const row = personRow('mg-official mg-connect-asked', face(e.asked.avatar_path, e.asked.display_name), e.asked.display_name, 'Asked to connect · waiting for them to accept');
-				const cancel = node('button', 'btn btn-secondary btn-sm', 'Cancel the request');
-				cancel.type = 'button';
-				cancel.dataset.noDots = '';
-				cancel.addEventListener('click', () => TDC.busy(cancel, (async () => {
-					if (!(await write(cardEls.status, () => call('tdc_cancel_connect', { p_request_id: e.asked.id })))) return;
-					TDC.status(cardEls.status, 'Request cancelled.', 'success');
+			if (!e.asked) { waiting.replaceChildren(); suggest(); return; }
+			reset();
+			const who = e.asked.display_name, row = personRow('mg-official', face(e.asked.avatar_path, who), who, 'Asked to connect · waiting for them to accept');
+			row.append(TDCParts.cross('Take back the request to ' + who, (b) => TDC.busy(b, (async () => {
+				if (!(await write(cardEls.status, () => call('tdc_cancel_connect', { p_request_id: e.asked.id })))) return;
+				TDC.status(cardEls.status, 'Request cancelled.', 'success');
+				TDC.cardResize(cardDlg, draw);
+			})(), cardEls.status)));
+			waiting.replaceChildren(row);
+			timer = setInterval(answered, ASK_EVERY);
+		}
+		// The page does not read itself again under an open card (onLive), so this
+		// one looks whether its own request is still waiting. Gone: the tournament
+		// is read again; accepted, the player's screen is drawn as an account's,
+		// declined, the search is as it was
+		let looking = false;
+		async function answered() {
+			if (!box.isConnected || !cardDlg.open) { clearInterval(timer); return; }
+			const e = entryByKey(key);
+			if (looking || document.visibilityState !== 'visible' || !e || !e.asked) return;
+			looking = true;
+			try {
+				const still = await call('tdc_tournament_connect_requests', { p_tournament_id: CID });
+				misses = 0;
+				const here = entryByKey(key);
+				// Still waiting, or cancelled or asked anew on this card meanwhile
+				if (still.some((r) => r.id === e.asked.id) || !here || !here.asked || here.asked.id !== e.asked.id) return;
+				const who = e.asked.display_name;
+				if (!(await refresh(null, 'live')) || !box.isConnected) return;
+				const now = entryByKey(key);
+				if (now && now.walk_in) {
 					TDC.cardResize(cardDlg, draw);
-				})(), cardEls.status));
-				box.replaceChildren(node('p', 'mg-add-head', 'Connect an account'), row, cancel);
-				return;
-			}
-			const form = div('<div class="field mg-add"><label for="mg-connect-search">Connect an account</label>' +
-				'<input type="search" id="mg-connect-search" autocomplete="off" maxlength="100" placeholder="Search by name"></div>' +
-				'<div class="player-pick"><div class="pick-results"></div></div>');
-			box.replaceChildren(...form.childNodes);
-			const search = box.querySelector('input'), results = box.querySelector('.pick-results');
-			personSearch(search, results, (c) => {
-				const at = whereIs(c);
-				if (at) { TDC.status(cardEls.status, alreadyIn(at), ''); return; }
-				TDC.busy(TDC.tapped() || search, (async () => {   // on the account tapped (UV, 9 Dec)
-					const walkIn = entryByKey(key);
-					if (!(await write(cardEls.status, () => call('tdc_ask_to_connect', { p_tournament_id: CID, p_walk_in_player_id: walkIn.person_id, p_account_player_id: c.player_id })))) return;
-					TDC.status(cardEls.status, 'Asked ' + c.display_name + ' to connect. They are told, and accept from their own account.', 'success');
-					TDC.cardResize(cardDlg, draw);
-				})(), cardEls.status);
-			});
-			// As if typed; the field is not focused, so no keyboard comes up
-			search.value = e.display_name;
-			search.dispatchEvent(new Event('input'));
+					if (!now.asked) TDC.status(cardEls.status, 'Not connected: ' + who + ' declined, or the request was taken back.', '');
+					return;
+				}
+				clearInterval(timer);
+				if (!now) return;
+				TDCCard.swap(playerPage(key, from));
+				TDC.status(cardEls.status, who + ' accepted.', 'success');
+			} catch (err) {
+				// One miss is a phone waking; the second in a row is said on the card
+				misses += 1;
+				if (misses === 2) TDC.error(AREA, 'whether they have accepted could not be read; trying again.', err, cardEls.status);
+				else console.error('[' + AREA + '] whether a request was answered could not be read; trying again.', err);
+			} finally { looking = false; }
 		}
 		draw();
 		return box;
@@ -3566,7 +3603,7 @@
 		q('.mg-player-name').textContent = p.display_name;
 		q('.mg-player-full').textContent = personSub(p);
 		page.append(entryControls(key, from));
-		if (p.walk_in) page.append(connectBox(key));
+		if (p.walk_in) page.append(connectBox(key, from));
 		const buyIns = buyInBox(key);
 		if (buyIns) page.append(buyIns);
 		// The star and a fresh rating from the profile, the dots on the star's place

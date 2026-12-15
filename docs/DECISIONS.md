@@ -1348,3 +1348,9 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's, so as to do it:* close ones show only when there is nobody as typed, closest first, with no line saying they are close. What counts as close: a word the other begins with, a letter or two out, or the same sound. Clubs, events and countries follow the same rule in the browser. Spelling distance is Postgres's own add-on (`fuzzystrmatch`).
 *Rejected (Claude):* loosening every search always: a common name typed in full would bring everybody near it.
 *So:* `docs/systems/players.md`, "One search on the whole site".
+
+## 2026-12-15 — Connecting a walk-in: a tap asks at once, and whoever is asked stays under the search
+
+*Decided by UV:* "user clicks on account, request is sent immediately and until it is accepted, the player chosen and pic stay visible on the card below the search. Then, user can cancel the link via the cross there or user can accept and search will disappear". This replaces 13 Dec's choose, then Save (ui-list 362).
+*Claude's, so as to do it:* an open card looks every 5 seconds for the answer; the search stays usable while waiting, and choosing somebody else asks them in the first one's place, as the database already did.
+*So:* `docs/systems/tournaments.md`, "Walk-ins from Entrants, and connecting them".

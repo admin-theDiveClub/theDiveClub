@@ -1322,6 +1322,7 @@
 .mg-connect, .mg-buy-ins:not(:empty) { margin-top: var(--space-5); }
 .mg-add-head { margin: 0 0 var(--space-2); color: var(--text-muted); }
 .mg-connect-asked { margin-bottom: var(--space-3); }
+.mg-connect-waiting:not(:empty) { margin-top: var(--space-3); }   /* whom they wait on, under the search */
 .mg-buy-in { display: flex; align-items: center; gap: var(--space-3); }
 .mg-buy-in + .mg-buy-in { margin-top: var(--space-2); }
 .mg-buy-in-badge { margin-right: auto; }
