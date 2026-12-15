@@ -578,7 +578,11 @@
 .mg-sc-face.is-empty { border-style: dashed; }
 .mg-sc-who { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
 .mg-sc-name, .mg-sc-full, .mg-sc-team { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mg-sc-name.is-display { font-family: var(--font-display); font-size: 1rem; line-height: 1.32; }
+/* Trimmed to its capitals and clipped sideways only, as the stage's (match.css, .mv-new-name): Safari
+   draws the display face above its line, and a box clipped all round cut the tops off the letters. The
+   margins are the room the trim takes, so nothing under the name moves. The line 1.65, not 1.32: in Safari
+   the capitals stand out over a 1.32 line, and it trims only down to them, never up */
+.mg-sc-name.is-display { overflow: clip visible; margin: 0.03em 0 0.24em; font-family: var(--font-display); font-size: 1rem; line-height: 1.65; text-box: trim-both cap alphabetic; }
 .mg-sc-full { font-size: 0.7rem; }
 .mg-sc-sq { display: block; width: var(--sq); height: var(--sq); border: 1px solid var(--text-muted); border-radius: calc(var(--sq) * 0.2); }
 .mg-sc-people { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: var(--space-2); }
@@ -589,7 +593,8 @@
 .mg-sc-score { display: flex; gap: var(--space-3); padding: var(--space-2); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
 .mg-sc-score.is-away { flex-direction: row-reverse; }
 .mg-sc-squares { display: flex; flex: none; flex-direction: column-reverse; justify-content: center; gap: var(--gap); }
-.mg-sc-number { display: grid; flex: 1; place-items: center; min-height: 5rem; border: 1px solid var(--text-muted); border-radius: var(--radius-sm); font-family: var(--font-display); font-size: 3.25rem; line-height: 1.32; text-box: trim-both cap alphabetic; }
+/* A block, not a grid: the trim to the capitals, which puts the figure in the middle, does nothing on a grid; its line as the names' */
+.mg-sc-number { display: block; flex: 1; align-content: center; min-height: 5rem; border: 1px solid var(--text-muted); border-radius: var(--radius-sm); font-family: var(--font-display); font-size: 3.25rem; line-height: 1.65; text-box: trim-both cap alphabetic; }
 /* Every frame, a column each, between the names and the scores */
 .mg-sc-history { display: flex; justify-content: center; gap: 0.2rem; --sq: 1.05rem; }
 .mg-sc-col { display: grid; flex: none; grid-template-rows: 0.8rem var(--sq) 0.7rem var(--sq); align-items: center; justify-items: center; row-gap: 0.15rem; }
