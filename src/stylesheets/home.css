@@ -1,5 +1,32 @@
 /* The home page (/). Its icons are the shared parts' (parts.css, sport-icons.css). */
 
+/* One under the other at every width (UV, 15 Dec) */
+#home-sports { flex-direction: column; align-items: center; }
+/* Each sport's name on its ground (UV, 15 Dec), in the markings' grey, under the drawing
+   so the shadows and the dots go over it. Each starts at the drawing's middle line (the
+   net, the halfway line), so they line up down the page (UV), and stands over the line at
+   its foot (home.js); its letters are trimmed to their capitals and baseline, so the gap to
+   both is the margin alone: the heading gap (--heading-gap) on a phone, the letters and the
+   gap smaller with a smaller drawing. It fades as the drawing starts to fill the screen and is back once
+   that is in its place again. At once under less motion */
+.mg-sport .mg-frame { isolation: isolate; }
+.home-name {
+	--home-name: min(var(--heading-gap), var(--si-size) * 0.045);
+	position: absolute;
+	left: 50%;
+	z-index: -1;
+	margin: var(--home-name);
+	font-family: var(--font-display);
+	font-size: var(--home-name);
+	line-height: 1.32;
+	letter-spacing: 0.01em;
+	text-box: trim-both cap alphabetic;
+	white-space: nowrap;
+	color: var(--text-muted);
+	transition: opacity 0.2s ease;
+}
+.mg-sport.is-full .home-name { opacity: 0; }
+
 /* An icon filling the screen (UV, 12 Dec; scripts/home.js). The room it has: the
    screen, clear of a notch and the line at a phone's foot; measured, never seen */
 .home-room {
@@ -149,7 +176,7 @@
 /* The picture whole, its corners rounded, as on Affiliate Clubs (design.css, "A club's picture") */
 .tdc-card .home-clubs .venue-mark { width: 100%; height: 100%; margin: 0; border-radius: 0; color: inherit; }
 .tdc-card .home-clubs .venue-mark > svg { width: 100%; height: 80%; color: inherit; }
-[data-motion="reduce"] .home-cards { transition: none; }
+[data-motion="reduce"] :is(.home-cards, .home-name) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-	:root:not([data-motion="full"]) .home-cards { transition: none; }
+	:root:not([data-motion="full"]) :is(.home-cards, .home-name) { transition: none; }
 }

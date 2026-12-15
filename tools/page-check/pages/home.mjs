@@ -1,7 +1,8 @@
 // The home page (started again 12 Dec), on the local copy, signed out and as a
 // player alike: the moving sport icons of /sandbox/manage/, all lying down at one
 // height and one length, moving; a tap on one fills the screen with it (stood upright where the screen is
-// taller than wide) and another, or Escape, puts it back; on the pool
+// taller than wide) and another, or Escape, puts it back; one under the other, each sport's
+// name on it, gone while it is open; on the pool
 // table the four event cards once it is full, none on the others; then the footer, and
 // nothing of the old page (the pool table, the star, the affiliate banner, the
 // pills on the cloth). The page scrolls and the bar hides and comes back with it.
@@ -87,6 +88,20 @@ export default {
 			const old = ['#hero-stage', '.home-scroll', '#hc-star', '.site-partners', '#home-install', '#home-live', '#home-qr'].filter((s) => $(s));
 			if (old.length) return 'still on the page: ' + old.join(', ');
 			return document.querySelectorAll('footer.site-footer').length === 1 ? null : 'not one footer';`),
+		step('one under the other, each with its name in grey, all starting at the middle line, the same gap from it as from the line under it', `
+			const btns = [...document.querySelectorAll('#home-sports .mg-sport')], at = btns.map((b) => b.getBoundingClientRect());
+			if (at.some((r, i) => i && (r.top < at[i - 1].bottom || Math.abs(r.left - at[0].left) > 1))) return 'they are not in a column';
+			await document.fonts.ready;
+			const bottom = (b, s, i) => [...b.querySelectorAll(s)][i].getBoundingClientRect().bottom, under = [
+				// A table's marks reach its cushion, where a pocket stands out past it
+				(b) => bottom(b, '.si-mark:not(.si-hole)', 3), (b) => bottom(b, '.si-mark:not(.si-hole)', 0), (b) => bottom(b, '.si-top .si-edge', 0), (b) => bottom(b, '.si-top .si-edge', 0), (b) => bottom(b, '.si-top .si-edge', 1)];
+			const off = btns.map((b, i) => {
+				const n = b.querySelector('.home-name'), r = n.getBoundingClientRect(), s = getComputedStyle(n), size = parseFloat(s.fontSize);
+				const gaps = [r.left - at[i].left - at[i].width / 2, under[i](b) - r.bottom];
+				if (gaps.some((g) => Math.abs(g - size) > 1.5)) return n.textContent + ' is ' + gaps.map((g) => g.toFixed(1)).join(' and ') + ' off its lines, not ' + size;
+				return s.color === getComputedStyle(b.querySelector('.si-mark')).stroke && s.opacity === '1' ? '' : n.textContent + ' is not in the grey of the markings';
+			}).filter(Boolean);
+			return off.join(', ') || null;`),
 		step('the icons move', `
 			const dots = () => [...document.querySelectorAll('#home-sports .mg-frame')].map((f) => f.querySelectorAll('.si-live').length + '|' + [...f.querySelectorAll('.si-live')].map((e) => e.outerHTML).join(''));
 			const a = dots(); await sleep(1500); const b = dots();
@@ -103,6 +118,7 @@ export default {
 				const was = thin(btn), cross = crossOf(btn); btn.click(); await sleep(1100);
 				if (${i} === 0 && crossOf(btn).some((c, n) => Math.abs(c - cross[n]) > 1.5)) return 'the cross was ' + cross + ' and is ' + crossOf(btn);
 				const off = filled(btn); if (off) return off;
+				if (getComputedStyle(btn.querySelector('.home-name')).opacity !== '0') return 'its name is still there';
 				const now = thin(btn);
 				if (${i} < 2 && Math.abs(now - 2 * TDCSportIcons.ball) > 0.5) return 'a pocket is ' + now + 'px, its balls ' + TDCSportIcons.ball;
 				return Math.abs(now - was) <= 1 ? null : 'its pockets or its track were ' + was + 'px and are ' + now;`),
@@ -212,6 +228,7 @@ export default {
 				const r = btn.getBoundingClientRect(), low = r.top + r.height / 2 - innerHeight / 2, most = document.documentElement.scrollHeight - innerHeight;
 				if (Math.abs(low) > 2 && !(low < 0 && scrollY < 1) && !(low > 0 && scrollY > most - 2)) return 'the page did not go with it: ' + Math.round(low) + 'px off the middle, scrolled ' + scrollY;
 				if (document.activeElement !== btn) return 'the focus is not on it';
+				if (!(await until(() => getComputedStyle(btn.querySelector('.home-name')).opacity === '1', 1000))) return 'its name did not come back';
 				const size = [...document.querySelectorAll('#home-sports .sport-icon')].map((s) => { const b = s.getBoundingClientRect(); return Math.round(b.width) + 'x' + Math.round(b.height); });
 				if (new Set(size).size !== 1) return 'the icons are not one size: ' + size.join(', ');
 				if (document.querySelector('[inert]') && [...document.querySelectorAll('.site-footer[inert], .site-nav[inert], .mg-sport[inert]')].length) return 'the page is still shut off';

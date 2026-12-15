@@ -35,6 +35,8 @@
 //                                 ends past it (the infield's bends), 0 if square
 //   TDCSportIcons.zones(svgEl)    where a table's baulk area and bed, or a padel
 //                                 court's service boxes, are now, in px (Zones)
+//   TDCSportIcons.foot(svgEl)     how far (px) from its middle to the line at its foot,
+//                                 lying down: what a name painted on it stands over
 //   TDCSportIcons.recolour()      the balls read their colours again, after a
 //                                 page set its own on the table's parent (the
 //                                 wallpaper's, pool-table.js)
@@ -2142,6 +2144,10 @@ const TDCSportIcons = (() => {
 		}
 		return null;
 	}
+	// The line at the foot of a drawing lying down (UV, 15 Dec: a sport's name on its
+	// ground): a table's cushion, the court's wall, the touch line, the track's inner edge
+	const FOOT = { cue_sports: HX, snooker: HX, padel: COURT_W, soccer: SOC_W, racing: OVAL_R - OVAL_W };
+	const foot = (svgEl) => (FOOT[svgEl.dataset.sport] + (drawnAt.get(svgEl) || [0, 0])[1] / 2) * parseFloat(svgEl.style.width) / svgEl.viewBox.baseVal.width;
 
 	screenChanged();
 	window.addEventListener('resize', screenChanged);
@@ -2150,6 +2156,7 @@ const TDCSportIcons = (() => {
 		svg,
 		lift,
 		zones,
+		foot,
 		play,
 		shape,
 		measure,

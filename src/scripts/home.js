@@ -3,6 +3,8 @@
 // sport-icons.js's, played with the sandbox's own options; what is here is the row:
 // every icon lying on its side, all as tall as the tallest, 200px long (parts.css,
 // .mg-step), or as long as the page is wide on a phone held upright.
+// Each has its sport's name painted on its ground (UV, 15 Dec: "in grey, like table
+// markings"), under the shadows and the dots, gone while it fills the screen (home.css).
 //
 // A tap on one fills the screen with it (UV, 12 Dec: "the animation stretches to
 // fill the screen", turning upright as it goes where the screen is taller than it is
@@ -81,6 +83,7 @@
 			const m = TDCSportIcons.measure(svg), table = TABLES.includes(svg.dataset.sport);
 			const box = { turn: 90, full: table, px: table ? tablePx(m) : m.px, pad: m.pad, width: m.px, height };
 			iconOf.set(svg, Object.assign(box, TDCSportIcons.shape(svg, box)));
+			svg.parentElement.querySelector('.home-name').style.bottom = parseFloat(svg.style.height) / 2 - TDCSportIcons.foot(svg) + 'px';
 		});
 		if (full) {
 			hold();
@@ -428,7 +431,7 @@
 	try {
 		// data-no-dots: a tap here waits on nothing
 		list.innerHTML = TDCSportIcons.keys.map((key) => '<button type="button" class="mg-sport" aria-expanded="false" aria-label="' + TDCSportIcons.label(key) +
-			', fill the screen" data-no-dots><span class="mg-frame">' + TDCSportIcons.svg(key) + '</span></button>').join('');
+			', fill the screen" data-no-dots><span class="mg-frame"><span class="home-name">' + TDCSportIcons.label(key) + '</span>' + TDCSportIcons.svg(key) + '</span></button>').join('');
 		svgs = [...list.querySelectorAll('.sport-icon')];
 		svgs.forEach((svg) => {
 			TDCSportIcons.lift(svg, svg.closest('.mg-frame'));
