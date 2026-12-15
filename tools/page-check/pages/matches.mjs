@@ -52,7 +52,7 @@ const soonStep = (id) => step('a match still to come reads as upcoming', `
 	const t = r.textContent;
 	if (!/Upcoming/.test(t) || /Not started/.test(t)) return 'it does not say Upcoming: ' + t;
 	if (!/is-scheduled/.test(r.className)) return 'it is not in the not-started colour: ' + r.className;
-	return /(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\\w*,? \\d{1,2} \\w+ 19:00/.test(t) ? null : 'it does not give its day and time: ' + t;`, { shot: true });
+	return /(Today|Tomorrow|Mon|Tue|Wed|Thu|Fri|Sat|Sun) 19:00/.test(t) ? null : 'it does not give its day and time: ' + t;`, { shot: true });
 
 export default {
 	db: 'local',

@@ -391,7 +391,7 @@ TDCLoader.hold((async () => {
 			return item;
 		}));
 		const bits = [rows.length + (rows.length === 1 ? ' code' : ' codes'), credits(n) + ' each'];
-		if (expires) bits.push('expires ' + new Date(expires).toLocaleDateString());
+		if (expires) bits.push('expires ' + TDC.when.date(expires));
 		if (note) bits.push(note);
 		page.tdcBack = () => TDCCard.turn('Redeem codes', codesPage(), -1);
 		const print = node('button', 'btn btn-primary', 'Print this list');

@@ -21,7 +21,7 @@ TDCLoader.hold((async () => {
 	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 	const ROLE = { coach: 'Coach', official: 'Official' };
 	const STATE = { waiting: 'Waiting', approved: 'Approved', declined: 'Declined' };
-	const day = (ts) => new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+	const day = (ts) => TDC.when.near(ts);
 
 	async function load() {
 		const { data, error } = await TDC.busy(box, supabaseClient.rpc('tdc_role_requests'), statusEl);

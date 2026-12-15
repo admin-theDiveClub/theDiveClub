@@ -28,7 +28,7 @@ TDCLoader.hold((async () => {
 	els.staffArea.hidden = false;
 
 	const kindLabel = { sa_id: 'SA ID', passport: 'Passport' };
-	const when = (ts) => new Date(ts).toLocaleString();
+	const when = (ts) => TDC.when.near(ts);
 
 	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 	TDCCard.area = AREA;

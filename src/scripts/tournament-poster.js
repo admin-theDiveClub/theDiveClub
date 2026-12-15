@@ -89,17 +89,7 @@
 	// ─────────────────────────────────────────────────────────────────
 
 	// The banner's Date and Time, said apart.
-	function dayOf(iso) {
-		const d = new Date(iso);
-		if (isNaN(d)) { TDC.error(AREA, 'unreadable start date in the snapshot: ' + iso); return ''; }
-		return d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-	}
-	function timeOf(iso) {
-		const d = new Date(iso);
-		if (isNaN(d)) return '';
-		return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-	}
-
+	const dayOf = (iso) => TDC.when.full(iso), timeOf = (iso) => TDC.when.time(iso);
 
 	// ─────────────────────────────────────────────────────────────────
 	// The ruleset, in words
