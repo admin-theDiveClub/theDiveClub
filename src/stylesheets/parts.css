@@ -843,6 +843,8 @@
 .mg-sizes { display: grid; grid-template-columns: repeat(2, minmax(0, 8rem)); justify-content: center; gap: var(--space-3); }
 .mg-size-x { margin: var(--space-4) 0 0; }
 .mg-size-x[hidden] { display: none; }   /* over a .field's own display */
+/* The Players card: the team size, then the entry settings (teamCard, leagueTeamSizeCard) */
+.mg-players-card > * + .mg-add-head { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--text-muted); }
 :is(.tdc-card, .cc.mg-card) button.mg-size,
 :is(.tdc-card, .cc.mg-card) button.mg-size:active {
 	width: auto;

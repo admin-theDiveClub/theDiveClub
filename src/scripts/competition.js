@@ -464,7 +464,7 @@
 	// Venues, "Directors"(pop-up) -> "Co-ordinators"). The picture and the QR have
 	// no label, so their cards keep their own titles; the officials' card is
 	// Co-ordinators, the banner's placeholder person still Name over Director.
-	const LABEL = Object.assign({}, TDCBanner.LABEL, { officials: 'Co-ordinators', win: 'Win condition', discipline: 'Discipline', format: 'Format', team: TDCMatchDef.SETTINGS.find((x) => x.key === 'team_size').label });   // the banner's own from TDCBanner.LABEL; win, discipline, format: their cards, titled as their sections (Claude's); team: the setting's own label, Team size
+	const LABEL = Object.assign({}, TDCBanner.LABEL, { officials: 'Co-ordinators', win: 'Win condition', discipline: 'Discipline', format: 'Format', team: TDCMatchDef.SETTINGS.find((x) => x.key === 'team_size').label, players: 'Players' });   // the banner's own from TDCBanner.LABEL; win, discipline, format: their cards, titled as their sections (Claude's); team: the setting's own label, Team size
 	// The marks before a line of the banner, held in one piece with what follows (parts/common.js)
 	const clockMark = TDCParts.clockMark, whole = TDCParts.whole, marked = TDCParts.marked;
 	// A day as the date field holds it (YYYY-MM-DD), and back
@@ -613,8 +613,9 @@
 			const recurring = 'recurring' in changes ? take('recurring') : null;
 			const season = 'season' in changes ? take('season') : undefined;   // the series' own name (tdc_set_series_name; empty: its first tournament's)
 			const venues = 'venues' in changes ? take('venues') : null, tables = 'tables' in changes ? take('tables') : null;
-			const sides = ['team_size', 'play', 'max_reserves'].some((k) => k in changes) ? [take('team_size'), take('play'), take('max_reserves')] : null;   // the Team size card's, kept together (tdc_set_sides)
+			const sides = ['team_size', 'play', 'max_reserves'].some((k) => k in changes) ? [take('team_size'), take('play'), take('max_reserves')] : null;   // the Players card's, kept together (tdc_set_sides)
 			if (left.size) throw new Error('TDC (Error): the page has no write for ' + [...left].join(', ') + ', so nothing was changed.');
+			if (sides) await call('tdc_set_sides', { p_competition_id: CID, p_side_size: sides[0], p_play: sides[1], p_reserves: sides[2] });   // first: refused once the draw is filled, and then nothing else on the Players card is kept
 			if (Object.keys(up).length) await call('tdc_update_tournament', Object.assign({ p_tournament_id: CID }, up));
 			if (options) {
 				const o = Object.assign({}, formatOptions(), options);
@@ -622,7 +623,6 @@
 					meetings: o.meetings, groups: o.groups, through: o.through, knockout_top: o.knockout_top, swiss_rounds: o.swiss_rounds,
 					knockout_format: o.knockout_format, grand_final_reset: o.grand_final_reset } });
 			}
-			if (sides) await call('tdc_set_sides', { p_competition_id: CID, p_side_size: sides[0], p_play: sides[1], p_reserves: sides[2] });
 			if (recurring != null && recurring !== event.recurring) await call('tdc_set_tournament_recurring', { p_tournament_id: CID, p_on: recurring });
 			if (season !== undefined) await call('tdc_set_series_name', { p_competition_id: CID, p_name: season });
 			if (autoOn != null) await call('tdc_set_stage_auto_start', { p_competition_id: CID, p_on: autoOn });
@@ -1935,10 +1935,10 @@
 				said: LABEL.win + ': ' + winWords() + (NUMBERLESS[winRule().win_type] || !winRule().target ? '' : ', ' + winRule().target + ' frames'), open: can(winCard) },
 			{ key: 'discipline', picture: rackSvg(rackOf(event.discipline)), words: disc, said: LABEL.discipline + ': ' + disc, open: can(disciplineCard) },
 			{ key: 'format', picture: formatSvg(LEAGUE ? SEASON_FORMAT[event.season_format].drawing : event.format), words: fmt, said: LABEL.format + ': ' + fmt, open: can(LEAGUE ? seasonFormatCard : formatCard) },
-			// A league's team size, reserves and lineups: its own Team size card
-			// (leagueTeamSizeCard), closed signed out: the league's rules it shows
-			// are read only by someone signed in
-			{ key: 'team', picture: sizePicture(event.team_size), words: vs(event.team_size), said: LABEL.team + ': ' + vs(event.team_size), open: LEAGUE && locked() && !SIGNED_IN ? null : can(LEAGUE ? leagueTeamSizeCard : teamCard) }]);   // its words what is chosen, as the others' (UV, 4 Dec: "Team size card should show value selected rather than \"team size\"")
+			// Its card is Players, the team size and the entry settings (teamCard); a
+			// league's its own (leagueTeamSizeCard), the entry settings alone signed
+			// out (UV, 15 Dec): the league's rules are read only by someone signed in
+			{ key: 'team', picture: sizePicture(event.team_size), words: vs(event.team_size), said: LABEL.team + ': ' + vs(event.team_size), open: can(LEAGUE ? leagueTeamSizeCard : teamCard) }]);   // its words what is chosen, as the others' (UV, 4 Dec: "Team size card should show value selected rather than \"team size\"")
 		redrawMatches();
 	}
 
@@ -3282,7 +3282,13 @@
 		return { before: ((owe.length ? 'Saving asks for the rest on ' + payments(owe.length) + same + ', and tells each player.' : '') + byHand).trim(),
 			after: ((owe.length ? payments(owe.length) + (owe.length === 1 ? ' now owes' : ' now owe') + ' the rest; each player was told.' : '') + byHand).trim() };
 	}
-	function entrySettingsPage() {
+	// A part (UV, 15 Dec: "Just copy it over"), shown on its own screen from the
+	// Confirmed card (entrySettingsPage) and on the Players card under the team
+	// size (teamCard), the same in both: { page, wrong() what is wrong or '',
+	// values(), changes() those that differ from what is kept, payChanged(),
+	// keepPay() Pay on the site written, effect() what the fee does to money paid
+	// (feeEffect), kept() its words drawn again after a save }
+	function entryPart() {
 		const fee = div('<span class="mg-break-num-name">Entry fee (credits)</span><input type="number" id="mg-set-fee" inputmode="numeric" min="0" step="1" aria-label="Entry fee (credits)">' +
 			'<p class="hint mg-set-said">0 is free to enter.</p>');
 		fee.className = 'mg-break mg-break-wide mg-set-fee-card';
@@ -3333,26 +3339,42 @@
 		[feeIn, paidConfirms, listed].forEach((c) => c.addEventListener(c === feeIn ? 'input' : 'change', paint));
 		// The fee changed: what Save does to what was paid on the site, under it (feeEffect)
 		const feeSaid = q('.mg-set-fee-card .mg-set-said');
-		feeIn.addEventListener('input', () => { const fx = feeEffect(Number(feeIn.value)); feeSaid.textContent = '0 is free to enter.' + (fx ? ' ' + fx.before : ''); });
+		const sayFee = () => { const fx = feeEffect(Number(feeIn.value)); feeSaid.textContent = '0 is free to enter.' + (fx ? ' ' + fx.before : ''); };
+		feeIn.addEventListener('input', sayFee);
 		mark();
 		paint();
+		const wrong = () => {
+			const f = Number(feeIn.value);
+			if (!(Number.isInteger(f) && f >= 0)) return 'The entry fee is a whole number of credits, 0 or more.';
+			return ENTRY_MODE[mode] ? '' : 'Choose how people get in.';
+		};
+		const values = () => ({ entry_fee: Number(feeIn.value), entry_mode: mode, listed: listed.checked, paid_confirms: paidConfirms.checked });
+		const changes = () => {
+			const now = { entry_fee: event.entry_fee || 0, entry_mode: event.entry_mode, listed: !!event.listed, paid_confirms: event.paid_confirms !== false };
+			return Object.fromEntries(Object.entries(values()).filter(([k, v]) => v !== now[k]));
+		};
+		// Pay on the site and its venue, when changed (tdc_set_competition_payments)
+		const venueNow = () => payVenue.value || null, several = () => (PAYMENTS.venues || []).length > 1;
+		const payChanged = () => !!(pay && PAYMENTS && (payOn.checked !== !!PAYMENTS.pay_online || (several() && venueNow() !== (PAYMENTS.chosen_venue_id || null))));
+		const keepPay = async () => {
+			if (!payChanged()) return true;
+			const args = { p_competition_id: CID, p_pay_online: payOn.checked };
+			if (several()) Object.assign(args, venueNow() ? { p_pay_venue_id: venueNow() } : { p_clear_venue: true });
+			return write(cardEls.status, () => call('tdc_set_competition_payments', args));
+		};
+		return { page, wrong, values, changes, payChanged, keepPay, effect: () => feeEffect(Number(feeIn.value)), kept: sayFee };
+	}
+	// Its screen, slid to from the Confirmed card's foot
+	function entrySettingsPage() {
+		const part = entryPart(), page = part.page;
 		const back = () => turnCard(STATUS_NAME.confirmed, listPage('confirmed'), -1);
 		page.tdcBack = back;
 		page.tdcSave = () => {
-			const say = (why) => { TDC.status(cardEls.status, why, ''); return false; };
-			const fee = Number(feeIn.value);
-			if (!(Number.isInteger(fee) && fee >= 0)) return say('The entry fee is a whole number of credits, 0 or more.');
-			if (!ENTRY_MODE[mode]) return say('Choose how people get in.');
-			const fx = feeEffect(fee);   // counted before the save, from what was paid until now
-			return commit({ entry_fee: fee, entry_mode: mode, listed: listed.checked, paid_confirms: paidConfirms.checked }, cardEls.status).then(async (ok) => {
-				if (!ok) return false;
-				// Pay on the site and its venue, when changed (tdc_set_competition_payments)
-				const venueNow = pay ? payVenue.value || null : null, several = PAYMENTS && (PAYMENTS.venues || []).length > 1;
-				if (pay && (payOn.checked !== !!PAYMENTS.pay_online || (several && venueNow !== (PAYMENTS.chosen_venue_id || null)))) {
-					const args = { p_competition_id: CID, p_pay_online: payOn.checked };
-					if (several) Object.assign(args, venueNow ? { p_pay_venue_id: venueNow } : { p_clear_venue: true });
-					if (!(await write(cardEls.status, () => call('tdc_set_competition_payments', args)))) return false;
-				}
+			const why = part.wrong();
+			if (why) { TDC.status(cardEls.status, why, ''); return false; }
+			const fx = part.effect();   // counted before the save, from what was paid until now
+			return commit(part.values(), cardEls.status).then(async (ok) => {
+				if (!ok || !(await part.keepPay())) return false;
 				back();
 				TDC.status(cardEls.status, 'Entry settings saved.' + (fx ? ' ' + fx.after : ''), 'success');
 				return false;   // the card stays, back on its list
@@ -3805,6 +3827,17 @@
 	// and one a side is singles. Doubles and scotch doubles are the design's
 	// together (§1, both players in every frame), told apart here. Then the
 	// reserves, 0 to RESERVES_MAX (the design's max_reserves), for a team only.
+	// The card is Players (UV, 15 Dec: "Let the team size pop-up be: Players
+	// instead but leave the card on the main page as is"), the team size with the
+	// Entry settings under it as the Confirmed card has them (entryPart), one Save
+	// for both. Where the new fee moves money already paid, the card stays up to
+	// say so; else Save closes it.
+	const playersPage = (...parts) => {
+		const page = div('');
+		page.className = 'mg-players-card';
+		for (const [name, part] of parts) page.append(TDCParts.heading(name), part);
+		return page;
+	};
 	const TEAM_MIN = 2;
 	const PLAY = { singles: 'Singles', doubles: 'Doubles', scotch_doubles: 'Scotch Doubles' };
 	const RESERVES_MAX = 10;
@@ -3852,11 +3885,22 @@
 			mark();
 		});
 		mark();
-		openCard(LABEL.team, body, () => {
+		const entry = entryPart();
+		openCard(LABEL.players, playersPage([LABEL.team, body], ['Entry settings', entry.page]), () => {
 			const r = picked > 1 ? Number(rIn.value) : 0;
 			if (!Number.isInteger(r) || r < 0 || r > RESERVES_MAX) { TDC.status(cardEls.status, 'Reserves is a whole number from 0 to ' + RESERVES_MAX + '.', ''); return false; }
-			if (picked === event.team_size && (picked === 1 || (play === event.play && r === event.max_reserves))) return true;
-			return commit({ team_size: picked, play: picked === 2 ? play : 'singles', max_reserves: r }, cardEls.status);
+			const why = entry.wrong();
+			if (why) { TDC.status(cardEls.status, why, ''); return false; }
+			const changes = entry.changes(), fx = 'entry_fee' in changes ? entry.effect() : null;   // counted before the save, from what was paid until now
+			if (picked !== event.team_size || (picked > 1 && (play !== event.play || r !== event.max_reserves))) Object.assign(changes, { team_size: picked, play: picked === 2 ? play : 'singles', max_reserves: r });
+			return (async () => {
+				if (Object.keys(changes).length && !(await commit(changes, cardEls.status))) return false;
+				if (!(await entry.keepPay())) return false;
+				if (!fx) return true;
+				entry.kept();
+				TDC.status(cardEls.status, 'Saved. ' + fx.after, 'success');
+				return false;   // the card stays, saying what went back or is owed
+			})();
 		});
 	}
 
@@ -7467,7 +7511,9 @@
 	// yet: today's league functions keep none (new-ui.md §9)
 	const leagueEntrySummary = () => [LEAGUE_ENTRY[LEAGUE_MODE_KEY[event.entry_mode]] || event.entry_mode, event.listed ? 'Public' : 'Not public',
 		event.paid_confirms ? 'Paid confirms' : ''].filter(Boolean).join(' · ');
-	function leagueEntrySettingsPage() {
+	// A part, as a tournament's (entryPart): on its screen from the Confirmed card
+	// and on the Players card (leagueTeamSizeCard)
+	function leagueEntryPart() {
 		const page = div('<div class="field"><label for="mg-set-mode">Entries</label><select id="mg-set-mode"></select><div class="hint mg-set-mode-hint"></div></div>' +
 			'<div class="field"><label for="mg-set-listed">Visible to public</label><input type="checkbox" id="mg-set-listed">' +
 			'<div class="hint">On, it is on everyone’s list of leagues and tournaments, and anyone with the link can open it without signing in. Off, it is listed only for the people running it and its players, and people sign in first.</div></div>' +
@@ -7487,15 +7533,24 @@
 		faces.checked = !!event.shows_players;
 		paid.checked = !!event.paid_confirms;
 		showHint();
-		const back = () => turnCard(STATUS_NAME.confirmed, leagueListPage('confirmed'), -1);
-		page.tdcBack = back;
-		page.tdcSave = () => {
-			if (!LEAGUE_ENTRY[mode.value]) { TDC.status(cardEls.status, 'Choose how players get in.', ''); return false; }
+		const wrong = () => (LEAGUE_ENTRY[mode.value] ? '' : 'Choose how players get in.');
+		const changesOf = () => {
 			const changes = {}, pageMode = Object.keys(LEAGUE_MODE_KEY).find((k) => LEAGUE_MODE_KEY[k] === mode.value);
 			if (pageMode !== event.entry_mode) changes.entry_mode = pageMode;
 			if (listed.checked !== !!event.listed) changes.listed = listed.checked;
 			if (faces.checked !== !!event.shows_players) changes.shows_players = faces.checked;
 			if (paid.checked !== !!event.paid_confirms) changes.paid_confirms = paid.checked;
+			return changes;
+		};
+		return { page, wrong, changes: changesOf };
+	}
+	function leagueEntrySettingsPage() {
+		const part = leagueEntryPart(), page = part.page;
+		const back = () => turnCard(STATUS_NAME.confirmed, leagueListPage('confirmed'), -1);
+		page.tdcBack = back;
+		page.tdcSave = () => {
+			const why = part.wrong(), changes = part.changes();
+			if (why) { TDC.status(cardEls.status, why, ''); return false; }
 			if (!Object.keys(changes).length) { back(); return false; }
 			return commit(changes, cardEls.status).then((ok) => {
 				if (!ok) return false;
@@ -7943,18 +7998,24 @@
 	// screen: tap two cells to swap). A definition, so kept on Save: the
 	// league's rules through tdc_update_league (which checks them and says
 	// which matches took them), the reserves through tdc_update_league_season.
+	// Titled Players, the season's entry settings under it (leagueEntryPart), on
+	// the one Save (UV, 15 Dec); signed out, the entry settings alone (UV, 15 Dec).
 	function leagueTeamSizeCard() {
 		if (!CID) { TDC.status(statusEl, 'Give the league a name first: saving its name creates it, then set its team size.', ''); nameCard(); return; }
+		if (!SIGNED_IN) { openCard(LABEL.players, playersPage(['Entry settings', leagueEntryPart().page]), null); return; }
 		if (!RULES3) { TDC.error(AREA, 'the league’s rules were not read, so its team size cannot be changed.', null, statusEl); return; }
 		ensureCard();
 		const kept = { hours: Number(RULES3.lineup_cutoff_hours) || 0, strict: !!RULES3.strict_frame_order, rotation: Array.isArray(RULES3.rotation) ? RULES3.rotation : null };
 		const st = { team_size: event.team_size, lineup_cutoff_hours: kept.hours, strict_frame_order: kept.strict, rotation: kept.rotation ? copyOf(kept.rotation) : null };
+		const entry = leagueEntryPart();   // one for the card's life: Who meets whom and back keeps what is set on it
 		const state = { x: st.team_size > 1 ? st.team_size : TEAM_MIN, reserves: event.max_reserves || 0, picker: null };
 		const say = (why) => TDC.status(cardEls.status, why || '', '');
 		const save = () => {
 			const r = st.team_size > 1 ? state.picker.value : 0;
 			if (!Number.isInteger(r) || r < 0 || r > RESERVES_MAX) { say('Reserves is a whole number from 0 to ' + RESERVES_MAX + '.'); return false; }
-			const changes = {};
+			const why = entry.wrong();
+			if (why) { say(why); return false; }
+			const changes = entry.changes();
 			if (st.team_size !== event.team_size) changes.team_size = st.team_size;
 			if (r !== (event.max_reserves || 0)) changes.max_reserves = r;
 			if (st.team_size > 1) {
@@ -7969,8 +8030,8 @@
 		};
 		function rotationPage() {
 			const page = TDCRuleTree.rotation(st, {});
-			page.append(node('p', 'hint', 'Kept when you save Team size.'));
-			page.tdcBack = () => turnCard(LABEL.team, sizePage(), -1);
+			page.append(node('p', 'hint', 'Kept when you save Players.'));
+			page.tdcBack = () => turnCard(LABEL.players, sizePage(), -1);
 			return page;
 		}
 		function sizePage() {
@@ -8004,10 +8065,11 @@
 				mark();
 			});
 			mark();
-			body.tdcSave = save;
-			return body;
+			const page = playersPage([LABEL.team, body], ['Entry settings', entry.page]);
+			page.tdcSave = save;
+			return page;
 		}
-		openCard(LABEL.team, sizePage(), save);
+		openCard(LABEL.players, sizePage(), save);
 	}
 
 	// A tournament night's draw, as tdc_league_night_draws gives it: { round,

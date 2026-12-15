@@ -96,7 +96,7 @@ const looking = (visitor) => [
 	...locked('Win condition', '#mg-rules .mg-rule[data-rule=win]', []),
 	...locked('Discipline', '#mg-rules .mg-rule[data-rule=discipline]', []),
 	...locked('Format', '#mg-rules .mg-rule[data-rule=format]', ['.mg-format-choice', '#mg-format-max']),   // the maximum is the Format card's (UV, 8 Dec; ui-list 190)
-	...locked('Team size', '#mg-rules .mg-rule[data-rule=team]', []),
+	...locked('Players', '#mg-rules .mg-rule[data-rule=team]', ['.mg-sizes', '#mg-set-fee', '#mg-set-listed']),   // the team size and the entry settings (UV, 15 Dec)
 	...locked('Confirmed', '#mg-entities .mg-places', ['.mg-places-head', '.mg-entry-settings'], ['.mg-entry-rows', '.mg-add-box', 'textarea']),
 	{ name: 'Entry settings, locked in turn', eval: js(`$('#mg-entities .mg-places').click(); await until(card); await quiet(); card().querySelector('.mg-entry-settings').click(); await sleep(900);
 		const bad = lockedCard('Entry settings'); if (bad) { await close(); return bad; }

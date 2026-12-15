@@ -34,7 +34,7 @@
 // reload), Details and the Rules screen with no controls, the standings.
 // Signed out (the season is visible to the public): the same banner, Join this
 // league, the standings by display name, the same cards locked, the
-// standings' own and Team size (their data needs a sign-in) closed.
+// standings' own (its data needs a sign-in) closed.
 //
 // Its pictures are plain ones (shot: true), as competition-run's.
 
@@ -67,15 +67,15 @@ const nothing = async (sel, what) => { const el = $(sel); if (!el) return 'no ' 
 // A tap that must open a locked card, saying why on its line: what is wrong, if anything
 const locks = async (sel, what, line) => { const el = $(sel); if (!el) return 'no ' + what + ' on the page'; el.click(); const d = await until(card, 3000); if (!d) return 'a tap on ' + what + ' opened nothing'; await sleep(300); const said = d.querySelector('.mg-card-locked'); const bad = !d.classList.contains('is-locked') ? 'is not locked' : !d.querySelector('.mg-card-save').hidden ? 'shows Save' : line && (!said || said.hidden || said.textContent !== line) ? 'says ' + JSON.stringify(said && !said.hidden ? said.textContent : null) : null; await close(); return bad ? 'the card a tap on ' + what + ' opened ' + bad : null; };
 // Every tap of whoever does not run it, in turn: what is set opens locked,
-// the picture and the names down stay closed, and signed out the Team size
-// tile too (the league's rules it shows are read only by someone signed in)
+// the picture and the names down stay closed. The Team size tile's card, signed
+// out, holds the entry settings alone (UV, 15 Dec)
 const allSeen = async (signedIn) => {
 	for (const [sel, what] of [['.mg-sport .mg-event', 'the name'], ['.mg-sport .mg-series', 'the season'], ['.mg-sport .mg-when', 'the dates'], ['.mg-sport .mg-venue', 'the venues'], ['.mg-sport .mg-directors', 'the co-ordinators'],
 		['.mg-sport .mg-status', 'the status badge'], ['#mg-rules .mg-rule[data-rule=win]', 'the Win condition tile'], ['#mg-rules .mg-rule[data-rule=discipline]', 'the Discipline tile'], ['#mg-rules .mg-rule[data-rule=format]', 'the Format tile'],
-		['#mg-entities .mg-places', 'the places'], ['#mg-entities .mg-entity-list[data-list=confirmed]', 'the Confirmed list']].concat(signedIn ? [['#mg-rules .mg-rule[data-rule=team]', 'the Team size tile']] : [])) {
+		['#mg-entities .mg-places', 'the places'], ['#mg-entities .mg-entity-list[data-list=confirmed]', 'the Confirmed list']].concat([['#mg-rules .mg-rule[data-rule=team]', 'the Team size tile']])) {
 		const e = await locks(sel, what, 'Only the people running this league can change it.'); if (e) return e;
 	}
-	for (const [sel, what] of [['.mg-sport .mg-pic', 'the picture'], ['#mg-entities .mg-entity-list[data-list=interested]', 'the Interested list']].concat(signedIn ? [] : [['#mg-rules .mg-rule[data-rule=team]', 'the Team size tile']])) {
+	for (const [sel, what] of [['.mg-sport .mg-pic', 'the picture'], ['#mg-entities .mg-entity-list[data-list=interested]', 'the Interested list']]) {
 		const e = await nothing(sel, what); if (e) return e;
 	}
 	return null;

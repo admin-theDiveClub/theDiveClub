@@ -23,7 +23,8 @@
 //               under it before Save and the card's line after; Player 01's screen "Paid 30 of 40 · on
 //               the site", the other 10 marked paid by hand and taken off again
 //   player      the rest: "Paid 30 of 40 credits", Pay 10 credits, asked, "Paid · 40 credits · …"
-//   director    the fee lowered to 30: said before Save, 10 credits back; then the Status card and
+//   director    the fee lowered to 30, on the Players card (UV, 15 Dec), which stays up: said before
+//               Save, 10 credits back; then the Status card and
 //               Refund to credits as above
 // What it leaves: a tournament a run ("Page check pay …"), and Player 01's +50 given, −30 and −10
 // paid, +10 and +30 refunded.
@@ -243,18 +244,17 @@ export default {
 			{ name: 'kept', keep: 'raised', from: '"yes"' },
 		];
 		return [
-			step('the fee lowered to 30: said before Save, 10 credits back', `
-				$('.mg-entity-list[data-list=confirmed]').click();
-				if (!(await until(() => card() && card().querySelector('.mg-entry-settings')))) return 'the Confirmed card has no Entry settings';
-				card().querySelector('.mg-entry-settings').click();
-				if (!(await until(() => card().querySelector('#mg-set-fee')))) return 'no entry fee';
+			step('the fee lowered to 30 on the Players card: said before Save, 10 credits back', `
+				$('#mg-rules .mg-rule[data-rule=team]').click();
+				if (!(await until(() => card() && card().querySelector('.mg-players-card #mg-set-fee')))) return 'the Players card has no entry fee';
 				await sleep(400);
 				const f = card().querySelector('#mg-set-fee');
 				f.value = '30'; f.dispatchEvent(new Event('input', { bubbles: true }));
 				const w = card().querySelector('.mg-set-fee-card .mg-set-said').textContent;
 				if (w !== '0 is free to enter. Saving gives back 10 credits at once, on 1 payment made on the site, and tells each player.') return 'under the fee: ' + w;
 				card().querySelector('.mg-card-save').click(); await quiet();
-				if (!(await until(() => said() === 'Entry settings saved. 10 credits went back on 1 payment made on the site; each player was told.'))) return 'the card says ' + said();
+				if (!(await until(() => said() === 'Saved. 10 credits went back on 1 payment made on the site; each player was told.'))) return 'the card says ' + said();
+				if (card().querySelector('.mg-set-fee-card .mg-set-said').textContent !== '0 is free to enter.') return 'the fee still says what Save will do';
 				const got = await rpc('tdc_competition_payments', { p_competition_id: '${kept.payComp}' });
 				return got.site_paid.entries[0].paid === 30 ? null : 'paid on the site now ' + got.site_paid.entries[0].paid;`, { shot: { of: 'dialog.mg-card[open]' } }),
 			step('the Status card: Cancel says the payment goes back', `

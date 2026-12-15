@@ -229,7 +229,7 @@ const director = listSteps.concat([
 		if (cell(1).textContent !== b || cell(2).textContent !== a) return 'the two cells did not swap';
 		if (!/Your own table/.test(card().querySelector('.mg-rot-note').textContent)) return 'the note says ' + card().querySelector('.mg-rot-note').textContent;
 		await pressBack();
-		if (title() !== 'Team size') return 'Back went to "' + title() + '"';
+		if (title() !== 'Players') return 'Back went to "' + title() + '"';
 		pressSave();
 		if (!(await until(() => !card(), 10000))) return 'Team size was not saved: ' + said();
 		await quiet();
@@ -275,7 +275,7 @@ const player = listSteps.concat([
 		await close();
 		return null;`),
 	step('the Team size tile and the Confirmed heading open locked', `
-		let e = await locks($('#mg-rules .mg-rule[data-rule=team]'), 'the Team size tile', 'Team size', ['.tdc-stepper > .tdc-chevron']); if (e) return e;
+		let e = await locks($('#mg-rules .mg-rule[data-rule=team]'), 'the Team size tile', 'Players', ['.tdc-stepper > .tdc-chevron']); if (e) return e;
 		return await locks(list().querySelector('.mg-entity-open'), 'the Confirmed heading', 'Confirmed', ['.mg-entry-rows', '.mg-add-box', '.mg-team-add']);`, { shot: true })
 ]);
 

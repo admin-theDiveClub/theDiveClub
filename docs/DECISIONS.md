@@ -1354,3 +1354,11 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* "user clicks on account, request is sent immediately and until it is accepted, the player chosen and pic stay visible on the card below the search. Then, user can cancel the link via the cross there or user can accept and search will disappear". This replaces 13 Dec's choose, then Save (ui-list 362).
 *Claude's, so as to do it:* an open card looks every 5 seconds for the answer; the search stays usable while waiting, and choosing somebody else asks them in the first one's place, as the database already did.
 *So:* `docs/systems/tournaments.md`, "Walk-ins from Entrants, and connecting them".
+
+## 2026-12-15 — The Team size pop-up is Players, and holds the entry settings too
+
+*Decided by UV:* the Team size tile stays as it is and its pop-up becomes Players, with the Entry settings in it as they are; they stay on the Confirmed card as well ("I didn't ask you to remove it from anywhere. Just copy it over"). A league's opens to somebody signed out, with the Entry settings alone.
+*Why:* UV could not find Visible to public: it was behind the last row of the Confirmed card, which the standings hide once play starts.
+*Claude's, so as to do it:* one part drawn in both places; one Save for the card; a refused team size keeps nothing else on it.
+*Rejected (UV):* taking the Entry settings off the Confirmed card.
+*So:* `docs/systems/competition.md`, "The Players card".
