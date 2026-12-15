@@ -98,7 +98,7 @@ For UV:
 
 **HP1 · The home page**
 1. Five moving sports, one under the other, each with its name in grey, then the footer. Lines as sharp as a card's edge. The bar hides as you scroll down.
-2. Tap one: it fills the screen, clear of the Dynamic Island, the game playing on, its name gone. Turn the phone: it fills the new shape. Tap again: back in its row.
+2. Tap one: it fills the screen, clear of the Dynamic Island, the game playing on, its name gone. Turn the phone: it fills the new shape. Pull it down: the table and its cards follow your finger; let go early and it springs back, further and it goes back to its row. A tap does too.
 3. The pool table's cards: in baulk New 1 : 1 Match, New Team Match, Run a Tournament, Run a League, each opening its pop-up with Demo over Create. In the upper half the clubs, scrolling (a tap opens the club's pop-up). In the lower half whom you follow, one line each, the newest coming to the top. At the far end Players, Tournaments, Leagues, Coaching and Officials.
 4. The menu › your banner › Personal details: picture, names and nationality keep on one Save.
 - **Not built:** where the far end's four go; following an event (the database and a club's Follow button exist; the event's button needs a place from UV), then what counts as news, its cards and the live signals; the other sports' cards.

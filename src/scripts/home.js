@@ -18,6 +18,8 @@
 // ball size", "go with 2x ball size"): a ball is always the same size, so a pocket is too. Everything else on the page
 // fades away, and nothing scrolls. Another tap, or Escape, puts it back the same
 // way. Its lines and dots stay the thickness they are. At once under less motion.
+// A finger pulls it down to close too, as it does a pop-up card (UV, 15 Dec: "swipe down
+// to close, like pop-ups"), everything on the table coming with it (pulled).
 //
 // Once the pool table fills the screen, a card for each kind of event fades in on its
 // cloth (UV, 12 Dec: "cards for each type of scorecard and event that we have"; "the
@@ -93,6 +95,7 @@
 			svg.parentElement.querySelector('.home-name').style.bottom = parseFloat(svg.style.height) / 2 - TDCSportIcons.foot(svg) + 'px';
 		});
 		if (full) {
+			pulled(0);
 			hold();
 			show(filled(full.svg), middle());
 			if (CARDS[full.svg.dataset.sport]) fitCards();
@@ -375,6 +378,20 @@
 		const root = document.documentElement, bar = innerWidth - root.clientWidth;
 		root.style.overflow = on ? 'hidden' : '';
 		document.body.style.paddingRight = on && bar ? bar + 'px' : '';
+		if (on) document.body.dataset.pull = 'off'; else delete document.body.dataset.pull;   // a pull down is the animation's, not the page's reload (pull-refresh.js)
+	}
+	// The drawing, what is lifted off it and the cards, all dy px down under the finger
+	let down = 0;
+	const parts = () => [full.frame, over, cards];
+	function pulled(dy) {
+		down = Math.round(dy);   // whole pixels, or its lines blur
+		parts().forEach((el) => { el.style.translate = down ? '0 ' + down + 'px' : ''; });
+	}
+	// Let go too soon: back in its place, as a pop-up springs back (tdc.js, cardGrab)
+	async function back() {
+		const from = '0 ' + down + 'px', ms = lessMotion() ? 0 : parseFloat(getComputedStyle(cards).getPropertyValue('--cc-rise')) * 1000 / 2;
+		pulled(0);
+		await Promise.all(parts().map((el) => el.animate([{ translate: from }, { translate: '0 0' }], { duration: ms, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }).finished));
 	}
 
 	async function open(btn) {
@@ -404,8 +421,11 @@
 		full.btn.scrollIntoView({ block: 'center', behavior: 'instant' });
 		full.btn.focus({ preventScroll: true });
 		const { btn, svg, fades } = full, icon = iconOf.get(svg), home = centre(btn.getBoundingClientRect()), from = middle();
+		from[1] += down;   // from where a pull left it; the cards fade there
+		for (const el of [full.frame, over]) el.style.translate = '';
+		const now = filled(svg);
+		show(now, from);
 		if (!lessMotion()) {
-			const now = filled(svg);
 			fades.forEach((a) => a.reverse());
 			await move(now, icon, from, home);
 		}
@@ -416,6 +436,7 @@
 	function end() {
 		const { btn, frame, rest: others, fades } = full;
 		hideCards();
+		pulled(0);
 		frame.append(...over.children);   // the lifted layer back in its button
 		fades.forEach((a) => a.cancel());
 		others.forEach((el) => { el.inert = false; });
@@ -474,6 +495,37 @@
 			if (b) (key.startsWith('find-') ? TDCFind.open(key.slice(5)) : TDCNewEvent.open(key)).catch((err) => TDC.error(AREA, 'the pop-up could not be opened.', err, statusEl));
 			else if (full && !e.target.closest('button')) act(close);   // a list's empty room is the table's (UV, 14 Dec: "clicking anywhere on the table that isn't an element should close that table")
 		});
+		// The pull down to close, by the pop-up cards' rules (tdc.js, cardGrab): from anywhere
+		// on the screen, a list first scrolling to its top; past the same distance it closes
+		let pull = null;   // { x, y, box, on } while a finger is down; on once it is pulling
+		const letGo = (e) => {
+			const on = pull && pull.on;
+			pull = null;
+			if (!on || !full || busy) return;
+			act(e.type === 'touchend' && down > Math.min(120, room.offsetHeight / 4) ? close : back);
+		};
+		document.addEventListener('touchstart', (e) => {
+			letGo(e);   // a second finger: the pull is over
+			if (!full || busy || e.touches.length !== 1 || document.querySelector('dialog[open]')) return;
+			pull = { x: e.touches[0].clientX, y: e.touches[0].clientY, box: e.target.closest('.home-list'), on: false };
+			// Heard on what is touched, so also when the feed has drawn its cards again meanwhile
+			for (const end of ['touchend', 'touchcancel']) e.target.addEventListener(end, letGo);
+		}, { passive: true });
+		document.addEventListener('touchmove', (e) => {
+			if (!pull) return;
+			if (!full || busy) { pull = null; return; }
+			const t = e.touches[0];
+			if (!pull.on) {
+				if (pull.box && pull.box.scrollTop > 0) { pull.x = t.clientX; pull.y = t.clientY; return; }
+				const dx = t.clientX - pull.x, dy = t.clientY - pull.y;
+				if (dy < -4 || (Math.abs(dx) > 8 && Math.abs(dx) > dy)) { pull = null; return; }   // up, or more sideways than down
+				if (dy < 6) return;
+				pull.on = true;
+				pull.y = t.clientY;
+			}
+			if (e.cancelable) e.preventDefault();   // no list scrolls or bounces under the finger
+			pulled(Math.max(0, t.clientY - pull.y));
+		}, { passive: false });
 		document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && full && !document.querySelector('dialog[open]')) act(close); });   // with a pop-up up, Escape is the pop-up's
 	} catch (e) {
 		TDC.error(AREA, 'the sport icons could not be drawn.', e, statusEl);

@@ -24,7 +24,8 @@
 //     home page's content scrolls in its own box, not the page)
 //   - nothing under the finger takes the gesture itself (touch-action that
 //     does not let the page pan up and down: the draw, the board's drags,
-//     a slider), and no typing field, dropdown or data-pull="off"
+//     a slider), and no typing field, dropdown or data-pull="off" (on the
+//     body, the whole page: an animation filling the home page)
 //   - one finger, the page not zoomed in, and the pull mostly downwards
 // Touch only: a mouse or trackpad has the browser's own reload.
 //
@@ -62,7 +63,7 @@
 	function blocked(target) {
 		if (window.visualViewport && window.visualViewport.scale > 1.01) return true;
 		const root = document.scrollingElement || document.documentElement;
-		if (root.scrollTop > 0 || window.scrollY > 0) return true;
+		if (root.scrollTop > 0 || window.scrollY > 0 || document.body.dataset.pull === 'off') return true;
 		for (let n = target instanceof Element ? target : target && target.parentElement; n && n !== root && n !== document.body; n = n.parentElement) {
 			if (n.matches('input, textarea, select, [contenteditable=""], [contenteditable="true"], [data-pull="off"]')) return true;
 			const cs = getComputedStyle(n);

@@ -62,6 +62,8 @@ const cardsOff = () => {
 	if (at[0].right > marks[0][0] || at[0].right < marks[0][0] - 12) return 'the cards do not fill the baulk';
 	return at[3].bottom > r.bottom - 10 ? 'the cards run over the cushion' : null;
 };
+// A finger at a place, as a phone sends it: an Event with touches (WebKit on a laptop has no Touch to make)
+const finger = (el, type, y) => { const e = new Event(type, { bubbles: true, cancelable: true }); e.touches = type === 'touchend' ? [] : [{ clientX: 100, clientY: y }]; el.dispatchEvent(e); return e; };
 const shown = (el) => !!el && !el.hidden && el.getBoundingClientRect().width > 0;
 `;
 const H2 = H + `
@@ -217,7 +219,29 @@ export default {
 					return list.scrollHeight > list.clientHeight && !moved ? 'the list does not scroll' : last.bottom > at.bottom + 1 ? 'the last club cannot be reached' : null;`),
 				{ name: 'pool full, turned', shot: true },
 				{ name: 'turned back', window: 'back', wait: 700 },
-				step('turned back: filled again', 'return filled($("#home-sports .mg-sport")) || cardsOff();')
+				step('turned back: filled again', 'return filled($("#home-sports .mg-sport")) || cardsOff();'),
+				step('a finger pulling down: the table, the balls and the cards come with it', `
+					const el = $('#home-cards > .mg-rule'), all = () => [$('.mg-sport.is-full .si-edge, #home-over .si-edge'), $('#home-over .si-top'), el, $('.home-clubs'), $('.home-far')].map((p) => p.getBoundingClientRect().top), was = all();
+					finger(el, 'touchstart', 200); finger(el, 'touchmove', 210);
+					if (!finger(el, 'touchmove', 310).defaultPrevented) return 'the page may scroll under the finger';
+					const by = all().map((t, i) => Math.round(t - was[i]));
+					return by.some((d) => d !== 100) ? 'pulled 100px they moved ' + by.join(', ') : null;`),
+				{ name: 'pool pulled down', shot: true },
+				step('let go early it springs back; a list scrolled down scrolls first', `
+					finger($('#home-cards > .mg-rule'), 'touchend'); await sleep(400);
+					const off = filled($('#home-sports .mg-sport')) || cardsOff(); if (off) return off;
+					const list = $('.home-clubs'); list.style.maxHeight = '40px'; list.scrollTop = 20; if (!list.scrollTop) return 'the list could not be scrolled for this';
+					finger(list, 'touchstart', 100); finger(list, 'touchmove', 160); const moved = $('#home-cards').style.translate; list.scrollTop = 0;
+					finger(list, 'touchmove', 170); finger(list, 'touchmove', 190); const then = $('#home-cards').style.translate; finger(list, 'touchend'); list.style.maxHeight = ''; await sleep(400);
+					return moved ? 'the table moved while the list could scroll' : then ? null : 'the table did not follow once the list was at its top';`),
+				step('pulled further it closes, and a tap opens it again', `
+					const btn = $('#home-sports .mg-sport');
+					finger(btn, 'touchstart', 100); finger(btn, 'touchmove', 110); finger(btn, 'touchmove', 260); finger(btn, 'touchend'); await sleep(1100);
+					if (btn.classList.contains('is-full')) return 'it is still open';
+					if ([btn.querySelector('.mg-frame'), $('#home-over'), $('#home-cards')].some((p) => p.style.translate) || document.body.dataset.pull) return 'something of the pull is left';
+					const at = [...document.querySelectorAll('#home-sports .mg-sport')].map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height].map(Math.round).join(); }).join(' ');
+					if (at !== homeWas.at) return 'the row was ' + homeWas.at + ' and is ' + at;
+					btn.click(); await sleep(1600); return filled(btn) || cardsOff();`)
 			]),
 			step(key + ': ' + (i % 2 ? 'Escape' : 'another tap') + ' puts it back where it was', `
 				const btn = document.querySelectorAll('#home-sports .mg-sport')[${i}];
