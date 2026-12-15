@@ -2,7 +2,7 @@
 // payments.md, "Paying for a tournament"), a story told in turns on a tournament it makes:
 //   director    (1) a tournament at The Dive Club, 30 credits to enter, Player 01 and 02 down as
 //               interested, 50 credits given to Player 01 (the director is an admin there);
-//               (2) the Confirmed card's Entry settings: the ways in a table, one chosen; Paid
+//               (2) the Entries card's Entry settings: the ways in a table, one chosen; Paid
 //               confirms a switch; Pay on the site off, its words; on, Save;
 //               the summary says Paid on the site
 //   player      Player 01, 50 credits or more (each run gives 50): Pay 30 credits (yellow), "N credits on your balance";
@@ -100,7 +100,7 @@ export default {
 		if (visitor === 'director' && !kept.paid) return [
 			step('Entry settings: Pay on the site, off', `
 				$('.mg-entity-list[data-list=confirmed]').click();
-				if (!(await until(() => card() && card().querySelector('.mg-entry-settings')))) return 'the Confirmed card has no Entry settings';
+				if (!(await until(() => card() && card().querySelector('.mg-entry-settings')))) return 'the Entries card has no Entry settings';
 				card().querySelector('.mg-entry-settings').click();
 				if (!(await until(() => card().querySelector('#mg-set-pay')))) return 'no Pay on the site';
 				await sleep(500);
@@ -193,10 +193,10 @@ export default {
 		if (!kept.raised) return [
 			step('Player 01: Paid · on the site, locked', `
 				$('.mg-entity-list[data-list=interested]').click();
-				if (!(await until(() => card() && card().querySelector('.mg-entry-line')))) return 'the Interested card did not open';
+				if (!(await until(() => card() && card().querySelector('.mg-entry-line')))) return 'the Entries card did not open';
 				await sleep(500);
 				const line = [...card().querySelectorAll('.mg-entry-line')].find((l) => l.querySelector('.person-name').textContent === 'Player 01');
-				if (!line) return 'Player 01 is not on the Interested card';
+				if (!line) return 'Player 01 is not on the Entries card';
 				const b = line.querySelector('.mg-quick-paid');
 				if (!b.classList.contains('is-on') || !/paid on the site/.test(b.getAttribute('aria-label'))) return 'the quick Paid reads ' + b.textContent + ' (' + b.getAttribute('aria-label') + ')';
 				b.click(); await sleep(400);
@@ -213,7 +213,7 @@ export default {
 			step('the fee raised to 40: said under it before Save', `
 				await close(); await close();
 				$('.mg-entity-list[data-list=confirmed]').click();
-				if (!(await until(() => card() && card().querySelector('.mg-entry-settings')))) return 'the Confirmed card has no Entry settings';
+				if (!(await until(() => card() && card().querySelector('.mg-entry-settings')))) return 'the Entries card has no Entry settings';
 				card().querySelector('.mg-entry-settings').click();
 				if (!(await until(() => card().querySelector('#mg-set-fee')))) return 'no entry fee';
 				await sleep(400);
@@ -226,7 +226,7 @@ export default {
 				if (!(await until(() => said() === 'Entry settings saved. 1 payment made on the site now owes the rest; each player was told.'))) return 'the card says ' + said();
 				await close();
 				$('.mg-entity-list[data-list=interested]').click();
-				if (!(await until(() => card() && card().querySelector('.mg-entry-line')))) return 'the Interested card did not open';
+				if (!(await until(() => card() && card().querySelector('.mg-entry-line')))) return 'the Entries card did not open';
 				await sleep(400);
 				[...card().querySelectorAll('.mg-entry-line')].find((l) => l.querySelector('.person-name').textContent === 'Player 01').querySelector('.person-name').click();
 				if (!(await until(() => card().querySelector('#mg-entry-paid')))) return 'their screen did not open';
@@ -270,7 +270,7 @@ export default {
 			step('back to Player 01\'s screen', `
 				await close();
 				$('.mg-entity-list[data-list=interested]').click();
-				if (!(await until(() => card() && card().querySelector('.mg-entry-line')))) return 'the Interested card did not open';
+				if (!(await until(() => card() && card().querySelector('.mg-entry-line')))) return 'the Entries card did not open';
 				await sleep(400);
 				[...card().querySelectorAll('.mg-entry-line')].find((l) => l.querySelector('.person-name').textContent === 'Player 01').querySelector('.person-name').click();
 				return (await until(() => card().querySelector('.mg-refund'))) ? null : 'no Refund to credits';`),

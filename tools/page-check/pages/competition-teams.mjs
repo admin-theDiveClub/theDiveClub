@@ -10,7 +10,7 @@
 // width:
 //   the Confirmed list showing the teams with their players under them, then
 //   those on no team; the view switch's stops Entries, Individual and Team,
-//   and the two tables; the Confirmed card (the teams, Waiting for a team,
+//   and the two tables; the Entries card (the teams, Waiting for a team,
 //   Add a team, and a team deleted from its own screen); the team screen (the
 //   seats as squares, a reserve, a row moved with the arrow keys and back, the
 //   Captain switch, those who asked to join first with Add and Decline, then
@@ -24,7 +24,7 @@
 // As Player 01, Breakers' captain: their own team's screen with every
 // control but Delete, a row moved and back; another team's screen read only;
 // the Team size tile and the Confirmed heading opening their cards locked
-// (DECISIONS 8 Dec; competition-locked.mjs), the Confirmed card with no rows
+// (DECISIONS 8 Dec; competition-locked.mjs), the Entries card with no rows
 // and nothing to add with. Signed out: the teams on the Confirmed list, and a
 // tap on one opening that same locked card.
 
@@ -66,7 +66,7 @@ const openTeam = async (name) => {
 	await quiet();
 	return null;
 };
-const openList = async () => { await close(); list().querySelector('.mg-entity-open').click(); return (await until(() => card() && card().querySelector('#mg-entry-search'), 5000)) ? null : 'the Confirmed card did not open'; };
+const openList = async () => { await close(); list().querySelector('.mg-entity-open').click(); return (await until(() => card() && card().querySelector('#mg-entry-search'), 5000)) ? null : 'the Entries card did not open'; };
 const act = (a) => card().querySelector('.mg-person-section [data-act=' + a + ']');
 `;
 const step = (name, body, extra) => Object.assign({ name, eval: '(async () => { ' + H + body + ' })()' }, extra || {});
@@ -104,7 +104,7 @@ const director = listSteps.concat([
 		if (loose !== 3) return loose + ' players on no team under the teams';
 		const count = list().querySelector('.mg-entity-count').textContent;
 		return count === '12' ? null : 'the Confirmed count is ' + count;`),
-	step('the Confirmed card: the teams, those waiting, a team added', `
+	step('the Entries card: the teams, those waiting, a team added', `
 		let e = await openList(); if (e) return e;
 		const teams = () => [...card().querySelectorAll('.mg-entry-group[data-group=teams] [data-team]')];
 		if (teams().length !== 2) return teams().length + ' teams on the card';
@@ -276,16 +276,16 @@ const player = listSteps.concat([
 		return null;`),
 	step('the Team size tile and the Confirmed heading open locked', `
 		let e = await locks($('#mg-rules .mg-rule[data-rule=team]'), 'the Team size tile', 'Players', ['.tdc-stepper > .tdc-chevron']); if (e) return e;
-		return await locks(list().querySelector('.mg-entity-open'), 'the Confirmed heading', 'Confirmed', ['.mg-entry-rows', '.mg-add-box', '.mg-team-add']);`, { shot: true })
+		return await locks(list().querySelector('.mg-entity-open'), 'the Confirmed heading', 'Entries', ['.mg-entry-rows', '.mg-add-box', '.mg-team-add']);`, { shot: true })
 ]);
 
 const signedOut = [
 	{ name: 'banner open', expect: '.mg-sport.is-banner .mg-details .mg-event', wait: 900 },
-	step('signed out: the teams on the Confirmed list, and a tap opening the Confirmed card locked', `
+	step('signed out: the teams on the Confirmed list, and a tap opening the Entries card locked', `
 		if (!(await until(() => teamRows().length >= 2))) return teamRows().length + ' teams on the Confirmed list';
 		const stops = $$('#mg-entities .mg-view3-stop').map((b) => b.getAttribute('aria-label')).join(', ');
 		if (stops !== 'Entries, Individual, Team') return 'the stops are ' + stops;
-		return await locks(teamRow('Breakers').querySelector('.mg-entity-display'), 'a team', 'Confirmed', ['.mg-entry-rows', '.mg-add-box', '.mg-team-add']);`, { shot: true })
+		return await locks(teamRow('Breakers').querySelector('.mg-entity-display'), 'a team', 'Entries', ['.mg-entry-rows', '.mg-add-box', '.mg-team-add']);`, { shot: true })
 ];
 
 export default {

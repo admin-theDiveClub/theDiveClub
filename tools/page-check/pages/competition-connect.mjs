@@ -20,7 +20,7 @@ const open = async (name) => {
 	if (card()) { card().close(); await until(() => !card()); }
 	$('.mg-entity-list[data-list=interested]').click();
 	const row = await until(() => [...card().querySelectorAll('.mg-entry')].find((b) => b.textContent.includes(name)));
-	if (!row) return name + ' is not on the Interested card';
+	if (!row) return name + ' is not on the Entries card';
 	row.click();
 	return (await until(() => $('#mg-connect-search'))) ? null : 'no Connect an account on the card of ' + name;
 };

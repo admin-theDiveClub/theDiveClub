@@ -1,5 +1,5 @@
 // The Players pop-up (UV, 15 Dec; docs/ui-list.md item 382): the Team size tile's
-// card, the team size with the Entry settings under it, as the Confirmed card
+// card, the team size with the Entry settings under it, as the Entries card
 // still has them, on one Save. As the director, on the seed's second tournament
 // (its draw filled, so a new team size is refused and nothing else is kept) and
 // its league of fours (Who meets whom and back keeps what is set); every change
@@ -39,18 +39,18 @@ const director = (seed) => [
 		sessionStorage.setItem('pc.fee', card().querySelector('#mg-set-fee').value);
 		press('#mg-set-listed'); type('#mg-set-fee', '35'); save();
 		return (await until(() => !card())) ? null : 'the card stayed: ' + said();`),
-	step('the Confirmed card has the same', `
+	step('the Entries card has the same', `
 		await sleep(600); const v = [...document.querySelectorAll('#mg-entities [data-view]')].find((b) => b.dataset.view === 'entries'); if (v) v.click();
 		$('#mg-entities .mg-entity-list[data-list=confirmed] .mg-entity-open').click();
-		const row = await until(() => card().querySelector('.mg-entry-settings')); if (!row) return 'no Entry settings on the Confirmed card';
+		const row = await until(() => card().querySelector('.mg-entry-settings')); if (!row) return 'no Entry settings on the Entries card';
 		if (!/35 credits/.test(row.textContent) || !/Not public/.test(row.textContent)) return 'its row says ' + row.textContent;
 		row.click(); if (!(await until(() => title() === 'Entry settings' && card().querySelector('#mg-set-fee')))) return 'the row did not open them';
 		await sleep(700);
 		return card().querySelector('#mg-set-fee').value === '35' && !on('#mg-set-listed') ? null : 'they differ there';`, { shot: true }),
-	step('saved from the Confirmed card, as before: put back', `
+	step('saved from the Entries card, as before: put back', `
 		type('#mg-set-fee', sessionStorage.getItem('pc.fee')); press('#mg-set-listed'); save();
 		if (!(await until(() => /Entry settings saved/.test(said())))) return 'the card says ' + said();
-		const back = title() === 'Confirmed'; const e = await tile(); if (e) return e;
+		const back = title() === 'Entries'; const e = await tile(); if (e) return e;
 		const ok = on('#mg-set-listed') && card().querySelector('#mg-set-fee').value === sessionStorage.getItem('pc.fee'); await shut();
 		return !back ? 'it did not go back to the list' : ok ? null : 'not put back';`),
 	{ name: 'a league', goto: '/competition/?c=' + seed.mainstream_season_id, wait: 2500 },

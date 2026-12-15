@@ -20,7 +20,7 @@
 //     (Discipline), and Scores and approval on the Co-ordinators card
 //     (Referee at every match, Scores entered by, Approval, Dispute window)
 //   the places meter over the players and at the head of the list cards,
-//     following every change, a tap on it opening the Confirmed card
+//     following every change, a tap on it opening the Entries card
 //   a match's scores as squares beside the two number boxes, under every win
 //     condition (race to, best of, fixed frames, timed, free play), each set
 //     as that match's own on its card: typed, dragged (the number over the
@@ -379,9 +379,9 @@ export default {
 			t = $('#mg-rules .mg-rule[data-rule=format]').textContent;
 			return /Single/.test(t) ? null : 'the tile says ' + t;`),
 		// The players
-		step('fifteen accounts added to Confirmed', `
+		step('fifteen accounts added, Interested, and confirmed beside their names', `
 			$('.mg-entity-list[data-list=confirmed]').click();
-			if (!(await until(card))) return 'the Confirmed card did not open';
+			if (!(await until(card))) return 'the Entries card did not open';
 			for (const n of ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15']) {
 				set('#mg-entry-search', 'Player ' + n);
 				const hit = await until(() => [...card().querySelectorAll('.pick-result')].find((b) => b.textContent.includes('Player ' + n)));
@@ -389,11 +389,17 @@ export default {
 				hit.click();
 				await quiet();
 				if (!(await until(() => card().querySelector('.mg-entry-rows').textContent.includes('Player ' + n)))) return 'Player ' + n + ' did not join the list: ' + said();
+				// Added Interested (UV, 15 Dec); confirmed by the button beside them, where they stay
+				const mine = () => [...card().querySelectorAll('.mg-entry-line')].find((l) => l.querySelector('.person-name').textContent === 'Player ' + n);
+				if (!mine().querySelector('[data-choice=interested]').classList.contains('is-on')) return 'Player ' + n + ' was not added Interested';
+				mine().querySelector('[data-choice=confirmed]').click();
+				await quiet();
+				if (!(await until(() => mine().querySelector('[data-choice=confirmed]').classList.contains('is-on')))) return 'Player ' + n + ' was not confirmed: ' + said();
 			}
 			// The places at the card's head follow each one added
 			const head = await until(() => { const h = places(card()); return h && /15 confirmed/.test(h.words) ? h : null; }) || places(card());
 			return head && /0 interested · 15 confirmed/.test(head.words) && head.n('in') === 15 && head.n('open') === 1 ? null : 'the card’s places say ' + (head ? head.words + ' (' + head.n('in') + ' in)' : 'nothing');`),
-		step('two walk-ins pasted to Interested', `
+		step('two walk-ins pasted, Interested', `
 			set('#mg-entry-paste', 'Walk One\\n2. Walk Two');
 			card().querySelector('.mg-paste .mg-add-go').click();
 			await quiet();
@@ -407,15 +413,15 @@ export default {
 			if (!/2 interested · 15 confirmed/.test(p.words) || p.n('in') !== 15 || p.n('waiting') !== 2 || p.n('open') !== 1 || p.all !== 18) return 'the places say ' + p.words + ': ' + p.n('in') + ' in, ' + p.n('waiting') + ' waiting, ' + p.n('open') + ' open of ' + p.all;
 			const m = $('#mg-entities .mg-places');
 			if (!(m.compareDocumentPosition($('#mg-entities .mg-entity-sides')) & Node.DOCUMENT_POSITION_FOLLOWING)) return 'the places are not above the players';
-			// A tap on them is the page's: the Confirmed card, for whoever runs it
+			// A tap on them is the page's: the Entries card, for whoever runs it
 			if (p.tag !== 'BUTTON') return 'the places are not a button for whoever runs it';
 			m.click();
-			if (!(await until(() => card() && card().querySelector('#mg-entry-search') && /Confirmed/.test(card().querySelector('h2').textContent)))) return 'a tap on the places did not open the Confirmed card';
+			if (!(await until(() => card() && card().querySelector('#mg-entry-search') && card().querySelector('h2').textContent === 'Entries'))) return 'a tap on the places did not open the Entries card';
 			await close();
 			return null;`, { shot: true }),
 		step('a walk-in paid stays where they are, then is moved to Confirmed still paid; the other removed', `
 			$('.mg-entity-list[data-list=interested]').click();
-			if (!(await until(card))) return 'the Interested card did not open';
+			if (!(await until(card))) return 'the Entries card did not open';
 			let row = [...card().querySelectorAll('.mg-entry')].find((b) => /Walk One/.test(b.textContent)); if (!row) return 'Walk One is not on the card';
 			row.click();
 			if (!(await until(() => $('#mg-entry-paid')))) return 'Walk One’s card did not open';
@@ -431,7 +437,7 @@ export default {
 			if (/Paid taken off/.test(said()) || !$('#mg-entry-paid').checked) return 'the move took Paid off';
 			await close();
 			$('.mg-entity-list[data-list=interested]').click();
-			if (!(await until(card))) return 'the Interested card did not open again';
+			if (!(await until(card))) return 'the Entries card did not open again';
 			row = [...card().querySelectorAll('.mg-entry')].find((b) => /Walk Two/.test(b.textContent)); if (!row) return 'Walk Two is not on the card';
 			row.click();
 			await sleep(600);
@@ -456,7 +462,7 @@ export default {
 			return kept === '32' && fmt === 'fmt:single_elimination' ? null : 'read back: maximum ' + kept + ', format ' + fmt;`),
 		step('entry settings', `
 			$('.mg-entity-list[data-list=confirmed]').click();
-			if (!(await until(card))) return 'the Confirmed card did not open';
+			if (!(await until(card))) return 'the Entries card did not open';
 			card().querySelector('.mg-entry-settings').click();
 			if (!(await until(() => $('#mg-set-fee')))) return 'the entry settings did not open';
 			await sleep(500);
@@ -479,7 +485,7 @@ export default {
 		// The quick buttons beside each entry (UV, 8 Dec; ui-list 192): one of
 		// Withdrawn, Interested, Confirmed on; Paid yellow and moving nobody; the
 		// name still opens the entry's own screen. Left as it was found
-		step('quick buttons on the Confirmed and Interested cards', `
+		step('quick buttons on the Entries card: the row stays where it is', `
 			const WHO = 'Player 15';
 			const openList = async (list) => { await close(); $('.mg-entity-list[data-list=' + list + ']').click(); return (await until(() => card() && card().querySelector('#mg-entry-search'))) ? null : 'the ' + list + ' card did not open'; };
 			const line = () => [...card().querySelectorAll('.mg-entry-line')].find((l) => l.querySelector('.person-name').textContent === WHO);
@@ -490,7 +496,7 @@ export default {
 			let e = await openList('confirmed'); if (e) return e;
 			if (!line()) return WHO + ' has no row with quick buttons';
 			if (card().querySelectorAll('.mg-entry-line').length !== card().querySelectorAll('.mg-entry-rows .mg-entry').length) return 'not every row has its quick buttons';
-			if (shown() !== 'confirmed' || on('paid')) return 'on the Confirmed card ' + WHO + ' shows ' + shown() + (on('paid') ? ', paid' : '');
+			if (shown() !== 'confirmed' || on('paid')) return 'on the Entries card ' + WHO + ' shows ' + shown() + (on('paid') ? ', paid' : '');
 			// Paid: yellow, and nobody moves
 			await tap('paid');
 			if (!(await until(() => on('paid')))) return 'Paid did not take: ' + said();
@@ -501,11 +507,11 @@ export default {
 			// The one chosen again does nothing; another moves them, Paid kept
 			await tap('confirmed');
 			if (shown() !== 'confirmed') return 'Confirmed tapped again turned it off';
+			const at = () => [...card().querySelectorAll('.mg-entry-line')].indexOf(line()), was = at();
 			await tap('interested');
-			if (!(await until(() => !line()))) return WHO + ' stayed on the Confirmed card: ' + said();
+			if (!(await until(() => shown() === 'interested'))) return WHO + ' shows ' + (line() ? shown() : 'no row') + ': ' + said();
 			if (!/moved to Interested/.test(said())) return 'the card says ' + said();
-			e = await openList('interested'); if (e) return e;
-			if (!line() || shown() !== 'interested') return 'on the Interested card ' + WHO + ' shows ' + (line() ? shown() : 'no row');
+			if (at() !== was) return WHO + ' went from row ' + was + ' to ' + at();
 			if (!on('paid')) return 'a move took Paid off';
 			if (count('interested') !== 1 || count('confirmed') !== 15) return 'Interested ' + count('interested') + ', Confirmed ' + count('confirmed');
 			// The name still opens their own screen
@@ -517,16 +523,15 @@ export default {
 			if (!(await until(() => line() && !on('paid')))) return 'Paid did not come off: ' + said();
 			if (shown() !== 'interested') return 'taking Paid off moved ' + WHO + ' to ' + shown();
 			await tap('confirmed');
-			if (!(await until(() => !line()))) return WHO + ' stayed on the Interested card: ' + said();
-			e = await openList('confirmed'); if (e) return e;   // open for the picture
+			if (!(await until(() => shown() === 'confirmed'))) return WHO + ' shows ' + shown() + ': ' + said();   // open for the picture
 			return count('interested') === 0 && count('confirmed') === 16 ? null : 'Interested ' + count('interested') + ', Confirmed ' + count('confirmed');`, { shot: true }),
-		step('the Confirmed card closed again', `await close(); return null;`),
+		step('the Entries card closed again', `await close(); return null;`),
 		// The button counts as the database does (8 Dec: it counted Confirmed alone,
 		// so 16 confirmed and 1 interested of 32 read "16 places left")
 		step('an Interested entry takes a place on the entry button too', `
 			const line = () => ($('#mg-entities .mg-enter-info') || {}).textContent || '';
 			$('.mg-entity-list[data-list=confirmed]').click();
-			if (!(await until(() => card() && card().querySelector('#mg-entry-paste')))) return 'the Confirmed card did not open';
+			if (!(await until(() => card() && card().querySelector('#mg-entry-paste')))) return 'the Entries card did not open';
 			set('#mg-entry-paste', 'Walk Three');
 			card().querySelector('.mg-paste .mg-add-go').click();
 			await quiet();
@@ -537,7 +542,7 @@ export default {
 			const p = places();
 			if (!p || !/1 interested · 16\/32 confirmed/.test(p.words)) return 'the places say ' + (p ? p.words : 'nothing');
 			$('.mg-entity-list[data-list=interested]').click();
-			if (!(await until(card))) return 'the Interested card did not open';
+			if (!(await until(card))) return 'the Entries card did not open';
 			const row = [...card().querySelectorAll('.mg-entry')].find((b) => /Walk Three/.test(b.textContent)); if (!row) return 'Walk Three is not on the card';
 			row.click();
 			await sleep(600);

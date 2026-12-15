@@ -15,7 +15,7 @@ const LIST = '#mg-entities .mg-entity-list[data-list=confirmed]';
 const entries = async () => { if (!$(LIST)) { const v = [...document.querySelectorAll('#mg-entities [data-view]')].find((b) => b.dataset.view === 'entries'); if (v) v.click(); } return until(() => $(LIST + ' tr[data-entry]')); };
 const tap = async () => { await shut(); const r = await entries(); if (!r) return null; const n = r.querySelector('.mg-entity-display'); const name = n.textContent; n.click(); await until(card); await sleep(700); return name; };
 const isList = () => card() && card().querySelector('.mg-places-head') && !card().querySelector('.mg-entry-controls') && back().hidden;
-const toList = async (name) => { back().click(); if (!(await until(isList))) return 'Back did not go to the list'; await sleep(700); return title() === 'Confirmed' && card().textContent.includes(name) ? null : 'Back went to ' + title(); };
+const toList = async (name) => { back().click(); if (!(await until(isList))) return 'Back did not go to the list'; await sleep(700); return title() === 'Entries' && card().textContent.includes(name) ? null : 'Back went to ' + title(); };
 `;
 const step = (name, body, extra) => Object.assign({ name, eval: '(async () => { ' + H + body + ' })()' }, extra || {});
 const straight = (what, picked) => [

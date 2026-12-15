@@ -77,7 +77,7 @@ const TDCCompetitionDef = (() => {
 	};
 	const LEAGUE_ENTRY_HINT = {
 		ld_only: 'Nobody can put themselves down. You search for them and add them.',
-		interested: 'Players find the league and put their name down. You confirm them from the Interested list.',
+		interested: 'Players find the league and put their name down. You confirm them on the Entries card.',
 		self_confirm: 'Players are in as soon as they ask. Right for an open league, or one paid for at the desk.'
 	};
 	// The season format (§5.2), each drawn as the kind of draw it makes.

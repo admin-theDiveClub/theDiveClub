@@ -1362,3 +1362,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's, so as to do it:* one part drawn in both places; one Save for the card; a refused team size keeps nothing else on it.
 *Rejected (UV):* taking the Entry settings off the Confirmed card.
 *So:* `docs/systems/competition.md`, "The Players card".
+
+## 2026-12-15 — One Entries pop-up, in the order people entered
+
+*Decided by UV:* the Interested and Confirmed pop-ups are one, named Entries: "Clicking on interested or confirmed or withdrawn should keep the player in the same list and the entire list should be ordered by time of input". Leagues too, with the same buttons beside each player. Whoever is added starts Interested, as walk-ins do. The places bar and its line stay in sight as the list scrolls.
+*Claude's, so as to do it:* the page itself keeps its two lists. The withdrawn and the suspended are grey in their place, with no group of their own. Somebody suspended has Paid alone beside them, so a suspension is not lifted by a stray tap. A team league keeps its teams at the top, whoever is on none under them.
+*Rejected (UV):* tournaments only; people added from the search starting Confirmed.
+*So:* `docs/systems/competition.md`, "The Entries card".

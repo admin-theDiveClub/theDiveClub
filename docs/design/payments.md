@@ -192,7 +192,7 @@ This builds on what is already there: the top-up request (`tbl_credit_top_ups`),
 - The entry buttons (the Entry button part) show **Pay R70** in yellow, with "30 credits from your balance" under it. When the balance covers it all: **Pay 100 credits**, asked first.
 - Once paid, the line under the buttons says "Paid · 100 credits · Tue 19:04".
 
-**The director's view of each player** (the person screen, and the quick buttons of STATUS PC8):
+**The director's view of each player** (the person screen, and the quick buttons, `quickButtons`):
 
 - Paid shows how: **Online**, **Cash**, **Card** or **Free**.
 - **Marking Paid by hand (Q3).** *Claude's:* where the venue sells credits, a tap on Paid means Cash, and the person screen's choice buttons change it to Card or Free. The database records a cash top-up and pays the entry from it, so the night's figures hold every rand. Free moves no money. Where the venue sells no credits, Paid stays a plain mark, as today.

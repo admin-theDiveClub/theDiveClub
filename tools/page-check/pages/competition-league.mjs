@@ -85,7 +85,8 @@ const notes = () => { const p = $('#mg-notes'); return p && !p.hidden && p.hasAt
 // A list's card, a player's row on it, and their screen with its Director section
 const openList = async (list) => { await close(); $('.mg-entity-list[data-list=' + list + ']').click(); return (await until(() => card() && card().querySelector('#mg-entry-search'))) ? null : 'the ' + list + ' card did not open'; };
 const rowOf = (name) => [...card().querySelectorAll('.mg-entry-rows .mg-entry')].find((b) => b.querySelector('.person-name').textContent === name);
-const groupOf = (name) => { const r = rowOf(name); const g = r && r.closest('.mg-entry-group'); return g ? g.dataset.group || 'own' : null; };
+const lineOf = (name) => { const r = rowOf(name); return r && r.closest('.mg-entry-line'); };
+const quick = (name, k) => lineOf(name).querySelector(k === 'paid' ? '.mg-quick-paid' : '[data-choice=' + k + ']');
 const openPerson = async (list, name) => { let e = await openList(list); if (e) return e; const r = await until(() => rowOf(name), 4000); if (!r) return name + ' is not on the ' + list + ' card'; r.click(); if (!(await until(() => card().querySelector('.mg-person-section[data-role=director]')))) return name + ' has no Director section'; await sleep(500); return null; };
 const act = (a) => card().querySelector('.mg-person-section [data-act=' + a + ']');
 const flip = (words) => { const f = [...card().querySelectorAll('.mg-person-section .field')].find((x) => x.querySelector('label').textContent === words); return f ? f.querySelector('input') : null; };
@@ -235,7 +236,7 @@ const director = (seed) => [
 		return (await until(() => $('.mg-sport.is-banner .mg-code').textContent === 'L-' + code)) ? null : 'the banner says ' + $('.mg-sport.is-banner .mg-code').textContent;`),
 
 	// ── The status, and Ready to begin ──
-	step('Ready to begin: the said-playing squares and the line that opens the Confirmed card', `
+	step('Ready to begin: the said-playing squares and the line that opens the Entries card', `
 		let e = await part('.mg-status'); if (e) return e;
 		const picks = [...card().querySelectorAll('[data-status]')].map((b) => b.dataset.status + ':' + b.textContent).join(' | ');
 		if (picks !== 'open:Taking entries | in_progress:Running | on_break:On break | complete:Finished') return 'the statuses are ' + picks;
@@ -248,7 +249,7 @@ const director = (seed) => [
 		if (lines.length !== 1 || !/Waiting for 4 players/.test(lines[0].textContent) || !/Player 01/.test(lines[0].textContent)) return 'the lines are ' + lines.map((l) => l.textContent).join(' | ');
 		if (!$('#mg-as-player')) return 'no See it as a player on the Status card';
 		lines[0].click();
-		if (!(await until(() => card() && card().querySelector('#mg-entry-search') && title() === 'Confirmed'))) return 'the line did not open the Confirmed card';
+		if (!(await until(() => card() && card().querySelector('#mg-entry-search') && title() === 'Entries'))) return 'the line did not open the Entries card';
 		await close();
 		return null;`, { shot: true }),
 	step('status Running: the players become standings', `
@@ -358,9 +359,9 @@ const director = (seed) => [
 		const p = places();
 		if (!p || p.words !== '3 interested · 16 confirmed' || p.n('in') !== 16 || p.n('waiting') !== 3 || p.n('open') !== 1 || p.tag !== 'BUTTON') return 'the places say ' + (p ? p.words + ' as a ' + p.tag : 'nothing');
 		return count('confirmed') === 16 && count('interested') === 3 ? null : 'Confirmed ' + count('confirmed') + ', Interested ' + count('interested');`),
-	step('an account added to Confirmed at once; no walk-in', `
+	step('an account added at once, Interested, and confirmed beside their name; no walk-in', `
 		$('#mg-entities .mg-places').click();
-		if (!(await until(() => card() && card().querySelector('#mg-entry-search') && title() === 'Confirmed'))) return 'the places did not open the Confirmed card';
+		if (!(await until(() => card() && card().querySelector('#mg-entry-search') && title() === 'Entries'))) return 'the places did not open the Entries card';
 		if (card().querySelector('#mg-entry-paste') || /walk-in/i.test(card().querySelector('.mg-add-box').textContent.replace('a league takes no walk-ins', ''))) return 'a walk-in is offered on a league’s card';
 		set('#mg-entry-search', 'Player 01');
 		let hit = await until(() => [...card().querySelectorAll('.pick-result')].find((b) => b.textContent.includes('Player 01'))); if (!hit) return 'Player 01 was not found';
@@ -371,6 +372,10 @@ const director = (seed) => [
 		hit = await until(() => [...card().querySelectorAll('.pick-result')].find((b) => b.textContent.includes('Player 20'))); if (!hit) return 'Player 20 was not found';
 		hit.click(); await quiet();
 		if (!(await until(() => rowOf('Player 20')))) return 'Player 20 did not join the list: ' + said();
+		// Added Interested (UV, 15 Dec); confirmed by the button beside them, where they stay
+		if (!quick('Player 20', 'interested').classList.contains('is-on')) return 'Player 20 was not added Interested';
+		quick('Player 20', 'confirmed').click(); await quiet();
+		if (!(await until(() => quick('Player 20', 'confirmed').classList.contains('is-on')))) return 'Player 20 was not confirmed: ' + said();
 		const head = await until(() => { const h = places(card()); return h && /17 confirmed/.test(h.words) ? h : null; }, 4000);
 		await close();
 		return head && count('confirmed') === 17 ? null : 'the places did not follow: ' + (places() || {}).words;`),
@@ -384,7 +389,7 @@ const director = (seed) => [
 		if (!flip('Paid').checked) return 'the switch did not hold';
 		card().querySelector('.mg-card-back').click();
 		if (!(await until(() => card().querySelector('#mg-entry-search') && rowOf('Player 20')))) return 'Back did not return to the list';
-		if (!/Paid/.test(rowOf('Player 20').textContent)) return 'the row says ' + rowOf('Player 20').textContent;
+		if (!quick('Player 20', 'paid').classList.contains('is-on')) return 'Paid is not on beside them';
 		rowOf('Player 20').click();
 		if (!(await until(() => flip('Paid')))) return 'the screen did not open again';
 		await sleep(500);
@@ -392,7 +397,7 @@ const director = (seed) => [
 		flip('Paid').click(); e = await told(/Paid taken off Player 20/); if (e) return e;
 		await close();
 		return null;`, { shot: true }),
-	step('Withdraw: a grey group at the Interested card’s foot; then Remove, asked first', `
+	step('Withdraw: grey in their place; then Remove, asked first', `
 		let e = await openPerson('confirmed', 'Player 20'); if (e) return e;
 		act('withdraw').click();
 		e = await told(/Player 20 withdrew/); if (e) return e;
@@ -402,7 +407,7 @@ const director = (seed) => [
 		e = await openPerson('interested', 'Player 20'); if (e) return e;
 		card().querySelector('.mg-card-back').click();
 		if (!(await until(() => card().querySelector('#mg-entry-search') && rowOf('Player 20')))) return 'Back did not return to the list';
-		if (groupOf('Player 20') !== 'withdrawn') return 'Player 20 is in the group ' + groupOf('Player 20');
+		if (!lineOf('Player 20').classList.contains('is-out') || !quick('Player 20', 'withdrawn').classList.contains('is-on')) return 'Player 20 is not grey and Withdrawn';
 		rowOf('Player 20').click();
 		if (!(await until(() => act('remove')))) return 'no Remove';
 		await sleep(500);
@@ -425,7 +430,7 @@ const director = (seed) => [
 		return count('confirmed') === 18 && count('interested') === 1 && p.words === '1 interested · 18 confirmed' ? null : 'Confirmed ' + count('confirmed') + ', Interested ' + count('interested') + ', ' + p.words;`, { shot: true }),
 	step('the entry settings', `
 		let e = await openList('confirmed'); if (e) return e;
-		const row = [...card().querySelectorAll('.mg-entry-settings')].find((b) => /Entry settings/.test(b.textContent)); if (!row) return 'no Entry settings on the Confirmed card';
+		const row = [...card().querySelectorAll('.mg-entry-settings')].find((b) => /Entry settings/.test(b.textContent)); if (!row) return 'no Entry settings on the Entries card';
 		if (!/put their name down/.test(row.textContent) || !/Public/.test(row.textContent) || !/Paid confirms/.test(row.textContent)) return 'the row says ' + row.textContent;
 		row.click();
 		if (!(await until(() => $('#mg-set-mode')))) return 'the entry settings did not open';
@@ -492,7 +497,7 @@ const director = (seed) => [
 		e = await tile('format'); if (e) return e;
 		if ($('#mg-season-meets').value + ',' + $('#mg-season-per-night').value !== sessionStorage.getItem('pc.meets')) return 'the season format: ' + $('#mg-season-meets').value + ',' + $('#mg-season-per-night').value;
 		e = await openList('confirmed'); if (e) return e;
-		if (!rowOf('Player 17') || !/Paid/.test(rowOf('Player 17').textContent) || !rowOf('Player 18')) return 'Player 17 and 18 are not on the Confirmed card as left';
+		if (!rowOf('Player 17') || !quick('Player 17', 'paid').classList.contains('is-on') || !rowOf('Player 18')) return 'Player 17 and 18 are not on the Entries card as left';
 		[...card().querySelectorAll('.mg-entry-settings')].find((x) => /Entry settings/.test(x.textContent)).click();
 		if (!(await until(() => $('#mg-set-mode')))) return 'the entry settings did not open';
 		const s = $('#mg-set-mode').value + ' ' + $('#mg-set-listed').checked + ' ' + $('#mg-set-faces').checked + ' ' + $('#mg-set-paid').checked;
@@ -507,10 +512,9 @@ const director = (seed) => [
 	step('look: the Notes screen', `card().querySelector('.mg-notes-open').click(); return (await until(() => card().querySelector('#mg-notes-in'))) ? (await sleep(600), null) : 'the Notes screen did not open';`, { shot: true }),
 	step('look: the Rules screen', `let e = await space(); if (e) return e; card().querySelector('.mg-rules-open').click(); return (await until(() => card().querySelector('.mg-rules-body') && card().querySelector('.mg-rules-body').children.length)) ? (await sleep(600), null) : 'the Rules screen did not open';`, { shot: true }),
 	step('look: the season format card', `const e = await tile('format'); await sleep(500); return e;`, { shot: true }),
-	step('look: the Confirmed card', `const e = await openList('confirmed'); await sleep(500); return e;`, { shot: true }),
+	step('look: the Entries card', `const e = await openList('confirmed'); await sleep(500); return e;`, { shot: true }),
 	step('look: a player’s screen', `const e = await openPerson('confirmed', 'Player 17'); await sleep(900); return e;`, { shot: true }),
 	step('look: the entry settings', `let e = await openList('confirmed'); if (e) return e; [...card().querySelectorAll('.mg-entry-settings')].find((x) => /Entry settings/.test(x.textContent)).click(); return (await until(() => $('#mg-set-mode'))) ? (await sleep(600), null) : 'the entry settings did not open';`, { shot: true }),
-	step('look: the Interested card', `const e = await openList('interested'); await sleep(500); return e;`, { shot: true }),
 	step('look: the standings and their columns card', `await close(); await view('standings'); $('#mg-entities .mg-view3-name').click(); const ok = await until(() => card() && card().querySelector('.mg-sc-cols .sc-names')); await sleep(500); return ok ? null : 'the standings card did not open';`, { shot: true }),
 	step('look: the standings', `await close(); await sleep(300); return null;`, { shot: true }),
 	step('back on Entries', `await view('entries'); return null;`),
@@ -579,7 +583,7 @@ const director = (seed) => [
 		const said2 = l.map((x) => x.querySelector('.person-name').textContent).join(' | ');
 		if (said2 !== 'Nobody is in the league yet | No season dates yet') return 'the lines are ' + said2;
 		l[0].click();
-		if (!(await until(() => card() && card().querySelector('#mg-entry-search') && title() === 'Confirmed'))) return 'the first line did not open the Confirmed card';
+		if (!(await until(() => card() && card().querySelector('#mg-entry-search') && title() === 'Entries'))) return 'the first line did not open the Entries card';
 		l = await lines();
 		l[1].click();
 		if (!(await until(() => card() && card().querySelector('.mg-range') && title() === 'Season dates'))) return 'the second line did not open the Season dates card';
@@ -637,7 +641,7 @@ const director = (seed) => [
 		const lines = [...card().querySelectorAll('.mg-ready-line')].map((x) => x.querySelector('.person-name').textContent);
 		if (!lines.includes('2 players are on no team')) return 'the lines are ' + lines.join(' | ');
 		[...card().querySelectorAll('.mg-ready-line')].find((x) => /on no team/.test(x.textContent)).click();
-		if (!(await until(() => card() && card().querySelector('#mg-entry-search') && title() === 'Confirmed'))) return 'the line did not open the Confirmed card';
+		if (!(await until(() => card() && card().querySelector('#mg-entry-search') && title() === 'Entries'))) return 'the line did not open the Entries card';
 		await close();
 		return count('confirmed') === 2 ? null : 'Confirmed ' + count('confirmed');`),
 	step('Away, a switch: the player keeps their place, marked Away', `
@@ -660,7 +664,7 @@ const director = (seed) => [
 		flip('Away').click(); e = await told(/Player 02 is back/); if (e) return e;
 		await close();
 		return null;`, { shot: true }),
-	step('Suspend asks first, the suspended a grey group at the Confirmed card’s foot, then lifted', `
+	step('Suspend asks first, the suspended grey in their place with Paid alone beside them, then lifted', `
 		let e = await openPerson('confirmed', 'Player 02'); if (e) return e;
 		sessionStorage.setItem('pc.confirm', 'no');
 		act('suspend').click(); await quiet();
@@ -671,8 +675,8 @@ const director = (seed) => [
 		if (title() !== 'Suspended' || act('suspend').textContent !== 'Lift the suspension' || flip('Away')) return 'suspended, the screen shows ' + title() + ' / ' + act('suspend').textContent;
 		card().querySelector('.mg-card-back').click();
 		if (!(await until(() => card().querySelector('#mg-entry-search') && rowOf('Player 02')))) return 'Back did not return to the list';
-		if (groupOf('Player 02') !== 'suspended') return 'Player 02 is in the group ' + groupOf('Player 02');
-		if (!/Suspended/.test(card().querySelector('.mg-entry-group[data-group=suspended] .mg-entry-group-name').textContent)) return 'the group is not named Suspended';
+		if (!lineOf('Player 02').classList.contains('is-out') || lineOf('Player 02').querySelector('[data-choice]')) return 'Player 02 is not grey with Paid alone';
+		if (!/Suspended/.test(rowOf('Player 02').textContent)) return 'the row does not say Suspended';
 		await close();
 		if (count('confirmed') !== 1) return 'the suspended still count as confirmed: ' + count('confirmed');
 		e = await openPerson('confirmed', 'Player 02'); if (e) return e;

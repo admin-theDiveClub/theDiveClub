@@ -9,7 +9,7 @@
 // players and the draw. Each locked card in full: competition-locked.mjs.
 //
 // The new UI's parts (docs/design/new-ui.md §4, 7 Dec): the places meter shows
-// to all three and opens the Confirmed card for all three; the picture, the
+// to all three and opens the Entries card for all three; the picture, the
 // Interested list and the draw's own space stay closed for anyone who does
 // not run it, and signed out a round's name too. For the director alone each
 // part that opens a card was outlined once as the page opened. Then See it as
@@ -82,7 +82,7 @@ export default {
 		visitor === 'director'
 			? { name: 'the match card with its buttons', eval: '(() => { const d = document.querySelector("dialog.mg-card[open]"); if (!d || !d.querySelector(".mg-mc")) return "no match card"; const b = d.querySelector(".mg-run-actions button, .mg-mc-acts button"); d.querySelector(".cc-icon[aria-label=Close]").click(); return b ? null : "no buttons for the director"; })()', wait: 450 }
 			: { name: 'the match card, locked, no buttons that act', eval: '(() => { const d = document.querySelector("dialog.mg-card[open]"); if (!d || !d.querySelector(".mg-mc")) return "no match card"; if (!d.classList.contains("is-locked")) { d.querySelector(".cc-icon[aria-label=Close]").click(); return "the match card is not locked"; } const b = d.querySelector(".mg-run-actions button, .mg-mc-acts button, .mg-card-body :is(input, select, textarea, button):not(:disabled):not(.mg-entry-settings):not(.mg-mc-open)"); d.querySelector(".cc-icon[aria-label=Close]").click(); return b ? "a director’s control showed: " + (b.textContent || b.className) : null; })()', wait: 450 },
-		// The places: the same count for all three (the view's own), and a button for all three (the Confirmed card, locked for whoever does not run it)
+		// The places: the same count for all three (the view's own), and a button for all three (the Entries card, locked for whoever does not run it)
 		{ name: 'the places shown to everyone', eval: js(`
 			const m = $('#mg-entities .mg-places'); if (!m) return 'no places over the players';
 			const words = m.querySelector('.mg-sq-words').textContent;
@@ -95,12 +95,12 @@ export default {
 				const n = Number($('.mg-page').dataset.tapCue || 0);
 				if (n < 20) return 'only ' + n + ' parts were shown as ones to tap';
 				return (await until(() => !$('.mg-tap-cue'), 4000)) ? null : 'the outline did not go';`) },
-			{ name: 'a tap on the places opens the Confirmed card', eval: js(`
+			{ name: 'a tap on the places opens the Entries card', eval: js(`
 				$('#mg-entities .mg-places').click();
 				if (!(await until(() => card() && card().querySelector('#mg-entry-search')))) return 'no Confirmed card';
 				const head = card().querySelector('.mg-places-head .mg-places');
 				await close();
-				return head && /4 confirmed/.test(head.textContent) ? null : 'no places at the head of the Confirmed card';`) },
+				return head && /4 confirmed/.test(head.textContent) ? null : 'no places at the head of the Entries card';`) },
 			// See it as a player: the switch on the Status card, at once
 			{ name: 'See it as a player locks the cards', eval: js(`
 				if (pill()) return 'the pill shows before the switch is on';

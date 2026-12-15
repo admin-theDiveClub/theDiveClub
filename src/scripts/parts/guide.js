@@ -177,7 +177,7 @@ const TDCGuide = (() => {
 		],
 		players: [
 			[PLACES, 'Who is in', 'A filled square is a confirmed place.'],
-			[LIST, 'Interested and confirmed', 'Tap a list to open it. Each player there has a screen of their own: confirm them, mark them paid, or take them out.'],
+			[LIST, 'Interested and confirmed', 'Tap either list to open Entries: everybody, in the order they entered. Confirm them or mark them paid there; tap a name for their own screen.'],
 			[LIST, 'Add more', league ? 'In the same place, by name.' : 'In the same place, one by one or a whole list pasted.'],
 			['.mg-sport.is-banner .mg-directors', 'Who helps you run it', league ? 'Add another director, or captains of the teams.' : 'Add another director, or a scorer.'],
 			league ? ['#mg-matches', 'Then the fixtures', 'Made from everybody who is in, a night at a time.'] : ['#mg-matches', 'Then the draw', 'Tap its empty space to fill it from everybody confirmed.']

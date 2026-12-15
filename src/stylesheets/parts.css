@@ -769,9 +769,9 @@
 	.is-compact .mg-entity-list[data-side] .mg-entity-grid { direction: ltr; }
 }
 /* A list's card (sandbox-create.js, listPage): its players as rows, each a
-   button not drawn as one, sliding to the player's card; the withdrawn after a
-   grey line at the foot of the Interested card, grey with their heading (UV, 4
-   Dec); then adding, as the Co-ordinators card's (.mg-add-box). Back, on the
+   button not drawn as one, sliding to the player's card; a grey line and a
+   heading between two groups (a team league's teams and whoever is on none);
+   then adding, as the Co-ordinators card's (.mg-add-box). Back, on the
    player's card, as the shop's sheet has it. */
 .cc.mg-card .mg-card-back[hidden] { display: none; }   /* over .cc-icon's own display */
 .mg-entry-rows { margin-bottom: var(--space-5); }
@@ -796,7 +796,7 @@
 .cc.mg-card button.mg-entry + button.mg-entry { margin-top: var(--space-2); }
 .cc.mg-card button.mg-entry:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .mg-entry .person { padding-left: 0; }   /* in line with the card's words, as the Co-ordinators' rows */
-/* An entry's row on the Interested and Confirmed cards: the person, a tap
+/* An entry's row on the Entries card: the person, a tap
    opening their own screen, and the quick buttons (UV, 8 Dec; quickButtons),
    in one row, a phone's too (UV, 9 Dec: "make sure each player and their
    buttons are in one row rather than the buttons being on their own row"):
@@ -816,7 +816,8 @@
 :is(.tdc-card, .cc.mg-card) .mg-quick button.mg-size.is-on { color: var(--color-primary); }
 :is(.tdc-card, .cc.mg-card) .mg-quick button.mg-size.mg-quick-paid.is-on { border-color: var(--color-warning); color: var(--color-warning); }
 .mg-entry .person:hover { background: none; }
-.mg-entry-group.is-withdrawn .mg-entry { opacity: 0.55; }
+.mg-entry-group.is-withdrawn .mg-entry,
+.mg-entry-line.is-out .mg-entry { opacity: 0.55; }   /* withdrawn or suspended, in their place on the Entries card; the buttons beside them stay bright */
 .mg-add-row.is-alone { grid-template-columns: minmax(0, 1fr); }   /* the search alone, no Player / Team drop-down (team size 1) */
 /* A team (sandbox-create.js, teamFace): the site's team circle (league.css,
    .team-pic) filling the place a player's picture takes, on the page and in
@@ -1268,7 +1269,7 @@
 .mg-sizes.mg-plays { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
 .cc.mg-card .mg-plays button.mg-size { white-space: normal; padding: var(--space-2) var(--space-1); }
 
-/* The Confirmed card's Entry settings row, at its foot under a grey line, and
+/* The Entries card's Entry settings row, at its foot under a grey line, and
    its screen's fields */
 .cc.mg-card button.mg-entry.mg-entry-settings { flex-direction: column; margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--text-muted); border-radius: 0; }
 .mg-entry-set .field + .field { margin-top: var(--space-4); }
@@ -2056,9 +2057,21 @@
 /* ── The new parts on the tournament page (new-ui.md §4; 7 Dec) ── */
 
 /* The places over the players (competition.js, placesMeter), and at the head
-   of the Interested and Confirmed cards */
+   of the Entries card */
 .mg-entities > .mg-sq-meter.mg-places { margin-bottom: var(--space-4); }   /* over the meter's own margin as a button */
-.mg-places-head { margin-bottom: var(--space-4); }
+/* On the Entries card they stay where they are while the list goes under them
+   (UV, 15 Dec: "the bar at the top with it's subtitle should be frozen as user
+   scrolls down the list"): stuck under the card's handle strip
+   (credits-card.css, --cc-strip), on the card's own ground across its whole
+   width. Its top padding is taken back by the margin, so it stands as it did. */
+.mg-places-head {
+	position: sticky;
+	top: calc(var(--cc-strip) - var(--cc-pad-top));
+	z-index: 2;
+	margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-5)) var(--space-2);
+	padding: var(--space-2) var(--space-5);
+	background: var(--bg-base);
+}
 
 /* What can be tapped, shown once (new-ui.md §7 item 5; competition.js,
    showTaps): for whoever runs a page, each part that opens a card shows a

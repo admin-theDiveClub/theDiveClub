@@ -234,6 +234,7 @@
 					display_name: m.display_name || 'Player', full_name: m.full_name || null, avatar_path: m.avatar_path || null, rating: null, captain: !!m.captain })) });
 		};
 		if (RUNS) {
+			enteredRead(got || []);
 			const bought = new Map();
 			for (const b of (buyIns ? must(buyIns, 'the buy-ins') || [] : [])) {
 				if (!bought.has(b.entrant_id)) bought.set(b.entrant_id, []);
@@ -244,6 +245,7 @@
 			entries = (got || []).map((e) => asSide({ key: e.entrant_id, kind: 'player', player_id: e.has_account ? e.player_id : null, person_id: e.player_id,
 				walk_in: !e.has_account, display_name: e.display_name || 'Player', full_name: fullName(e), avatar_path: e.avatar_path || null,
 				rating: e.has_account && rating.has(e.player_id) ? rating.get(e.player_id) : null, status: e.status, paid: !!e.paid, seed: e.seed,
+				entered_at: e.entered_at,
 				site: siteE.has(e.entrant_id),   // paid on the site: locked (only Refund to credits undoes it)
 				sitePaid: paidE.has(e.entrant_id) ? paidE.get(e.entrant_id).paid : 0, restPaid: !!(paidE.get(e.entrant_id) || {}).rest_paid,   // PM9
 				buy_ins: (bought.get(e.entrant_id) || []).sort((a, b) => a.number - b.number),
@@ -1061,7 +1063,7 @@
 		if (looking) body.querySelector('.mg-add-box').remove();
 		// Scores and approval (new-ui.md §3.8, §4; 7 Dec): who enters scores and
 		// how a result is approved, on a screen of its own with its Save, as the
-		// people above are kept at once (rule 5; the Confirmed card's Entry
+		// people above are kept at once (rule 5; the Entries card's Entry
 		// settings the same). Here because the role table above already says who
 		// may enter and correct scores (Claude's, new-ui.md §3.8)
 		const open = node('button', 'mg-entry mg-entry-settings mg-approval-open');
@@ -1963,8 +1965,8 @@
 	   Nobody yet. A tap on a list opens its card (listCard): its players, a tap on
 	   one sliding across to that player's own card (playerPage, Back returning),
 	   and adding at its foot, an account searched for or walk-ins pasted, kept at once as on
-	   the Co-ordinators card (item D, 4 Dec); the Interested card ends with the
-	   withdrawn players, grey (item C). A player's card: Paid (item 80), and
+	   the Co-ordinators card (item D, 4 Dec). Either list opens the one card,
+	   Entries (UV, 15 Dec: everyEntry). A player's card: Paid (item 80), and
 	   moving them to the other list, withdrawing or removing them (Replace
 	   dropped, item E), each kept at once with no Save (UV, 4 Dec).
 
@@ -1983,6 +1985,7 @@
 	const TEAM_SIZE = TDCMatchDef.SETTINGS.find((s) => s.key === 'team_size');
 	const LISTS = ['interested', 'confirmed'];   // as the page draws them, left to right (UV, 4 Dec: "swap interested and confirmed positions")
 	const STATUS_NAME = { confirmed: 'Confirmed', interested: 'Interested', withdrawn: 'Withdrawn' };
+	const ENTRIES = 'Entries';   // the one card both lists open (UV, 15 Dec: "Rename the card to entries since we are combining")
 	const vs = TDCCompetitionDef.vs;   // a team size (UV, 4 Dec: "show: 1 vs 1, X vs X, etc.")
 	const TEAM_NAME_MIN = 2, TEAM_NAME_MAX = 80;   // a team's name, as tbl_entities holds it (design §3.5)
 	// The entries, in the order added. A player: { key, kind 'player',
@@ -2008,6 +2011,20 @@
 	// pair's may be empty and reads "Alice & Bob")
 	const entryName = (e) => (!isTeam(e) ? e.display_name : e.name || (e.members.length ? e.members.map((m) => m.display_name).join(' & ') : teamWord()));
 	const listOf = (status) => entriesOf().filter((e) => e.status === status);
+	// Everybody on the Entries card, in the order they entered, whatever their
+	// status is or becomes (UV, 15 Dec: "Clicking on interested or confirmed or
+	// withdrawn should keep the player in the same list and the entire list
+	// should be ordered by time of input"); those entered in one go, walk-ins
+	// pasted together, share a time and go by name. A league's suspended are on
+	// it; whoever has only played is not
+	const ON_CARD = ['interested', 'confirmed', 'withdrawn', 'suspended'];
+	const everyEntry = () => entriesOf().filter((e) => ON_CARD.includes(e.status)).sort((a, b) => {
+		const x = a.entered_at || '', y = b.entered_at || '';   // both as the database writes them, so they compare as they stand
+		return x < y ? -1 : x > y ? 1 : entryName(a).localeCompare(entryName(b), undefined, { numeric: true, sensitivity: 'base' });
+	});
+	function enteredRead(rows) {
+		if (rows.some((e) => !e.entered_at)) TDC.error(AREA, 'when each person entered was not read, so Entries cannot be put in that order.', null, statusEl);
+	}
 	const entryByKey = (key) => entriesOf().find((e) => e.key === key) || (LEAGUE && LG.sides && LG.sides.get(key)) || null;   // a league fixture's side on no list: a team by its name (layLeague)
 	// Players waiting for a team: those entered alone while there are teams
 	const waitingPlayers = () => entriesOf().filter((e) => !isTeam(e) && e.status !== 'withdrawn');
@@ -2024,7 +2041,7 @@
 		return null;
 	}
 	const alreadyIn = (at) => at.person.display_name + (isTeam(at.entry) ? ' is already on ' + entryName(at.entry) + '.' :
-		at.entry.status === 'withdrawn' ? ' withdrew: open them under Withdrawn on the Interested card to bring them back.' : ' is already ' + at.entry.status + '.');
+		at.entry.status === 'withdrawn' ? ' withdrew: tap Interested or Confirmed beside them on the Entries card to bring them back.' : ' is already ' + at.entry.status + '.');
 	// The profile's star and rating, as the profile page works them out
 	// (player.js: every finished singles match, TDCStar's defaults, the five
 	// league spokes)
@@ -2762,14 +2779,15 @@
 	// less the confirmed (UV, 8 Dec); the blocks stay the maximum, the
 	// interested outlined in the free places, never making it full. Its words
 	// under it. Above the players until play starts, and at the head of the
-	// Interested and Confirmed cards. onTap: the page's own, for whoever runs it
-	// (the Confirmed card; the maximum itself is on the Format card); none for anyone else
+	// Entries card, where they stay in sight as the list goes under them (UV, 15
+	// Dec; parts.css, .mg-places-head). onTap: the page's own, for whoever runs it
+	// (the Entries card; the maximum itself is on the Format card); none for anyone else
 	function placesMeter(onTap) {
 		const c = event.confirmed_count, i = event.interested_count, max = event.max_entries || 0, free = Math.max(0, max - c);
 		const words = i + ' interested · ' + c + (max ? '/' + max : '') + ' confirmed';   // interested, then confirmed against the maximum (UV, 10 Dec)
 		const shown = max ? Math.min(i, free) : i;   // the blocks stay the maximum: an interested name sits in a free place
 		const m = TDCSquares.meter({ groups: [{ state: 'in', count: c }, { state: 'waiting', count: shown }, max ? { state: 'free', count: free - shown } : { state: 'open', count: 1 }],
-			words, said: 'Places: ' + words + (onTap ? '. Manage the confirmed' : ''), onTap });
+			words, said: 'Places: ' + words + (onTap ? '. Manage the entries' : ''), onTap });
 		m.classList.add('mg-places');
 		return m;
 	}
@@ -2948,12 +2966,15 @@
 			onError: (e) => TDC.showSupabaseError(AREA, e, cardEls.status)
 		});
 	}
-	// A list's card: its entries, a tap on a player sliding to their card and on
-	// a team to its screen; the Interested card ends with the withdrawn, grey;
+	// The Entries card (UV, 15 Dec: "the initial pop-up should be a combined list
+	// of interested and confirmed"; one card a list until then): everybody, in
+	// the order they entered (everyEntry), a tap on a player sliding to their card and on
+	// a team to its screen; the withdrawn grey in their own place;
 	// then adding, inside a grey line as the Co-ordinators card's: with teams
 	// (a team size above 1) a drop-down first, Player or Team, in one row with
 	// the search, as the Co-ordinators card's role and search; a player by
-	// personSearch, a tap on a result putting them on this list at once, with
+	// personSearch, a tap on a result putting them on it at once, Interested as a
+	// walk-in is (UV, 15 Dec, on the panel), with
 	// no Add (UV, 4 Dec: "Add button can be removed there"); a team by its name
 	// (a pair's may be left empty), offered as the one result under it, a tap
 	// making it (Claude's: as a player is added, now there is no Add). Under
@@ -2961,29 +2982,37 @@
 	// new \"card\" to paste walk-ins text and the add button"): a name a line,
 	// a list's number or bullet in front taken off (Claude's: a list copied
 	// from a chat reads "1. Sipho"), blank lines and a name given twice
-	// dropped; Add puts each on Interested as a walk-in, from either card (UV,
+	// dropped; Add enters each as a walk-in, Interested (UV,
 	// 4 Dec: "When adding walk-ins, always add as interested"), all kept at once. Someone already in is left out and named; a
 	// name over 100 characters is left in the box to shorten.
 	// key: an entry tapped on the page, for whoever may change it: the card opens
 	// on that player's (or team's) own screen, Back going to the list (UV, 15 Dec:
 	// "take me straight into the player profile tab ... so user can click back
 	// button to go back still"). Locked, the list alone, as its rows are
+	// status: the list on the page it was opened from
 	function listCard(status, key) {
-		// Whoever does not run it: Confirmed alone, its places and its Entry
+		// Whoever does not run it: from Confirmed alone, the places and the Entry
 		// settings (UV, 8 Dec); the players are on the page, and who is
 		// interested, paid or withdrawn is whoever runs it's to see
 		if (!RUNS && (status !== 'confirmed' || !CID)) return;
 		const e = key && !locked() ? entryByKey(key) : null;
 		if (e) {
 			ensureCard();   // the screen is built before it opens, and says things on the card
-			if (LEAGUE) openCard(STATUS_NAME[status], leaguePersonPage(key, status), null);
-			else if (isTeam(e)) openCard(entryName(e), teamPage(key, status), null);
-			else openCard(STATUS_NAME[status], playerPage(key, status), null);
+			if (LEAGUE) openCard(STATUS_NAME[status], leaguePersonPage(key), null);
+			else if (isTeam(e)) openCard(entryName(e), teamPage(key), null);
+			else openCard(STATUS_NAME[status], playerPage(key), null);
 			return;
 		}
-		openCard(STATUS_NAME[status], LEAGUE ? leagueListPage(status) : listPage(status), null);
+		openCard(ENTRIES, LEAGUE ? leagueListPage() : listPage(), null);
 	}
-	function listPage(status) {
+	// An entry's row on the card: the person (b, a tap opening their own screen)
+	// and the quick buttons beside them; withdrawn or suspended, the person grey
+	function entryLine(e, b, after) {
+		const line = node('div', 'mg-entry-line' + (e.status === 'withdrawn' || e.status === 'suspended' ? ' is-out' : ''));
+		line.append(b, quickButtons(e, after));
+		return line;
+	}
+	function listPage() {
 		const teams = event.team_size > 1;
 		const page = div('<div class="mg-places-head"></div><div class="mg-entry-rows"></div><div class="mg-add-box">' +
 			'<div class="field mg-add"><label for="mg-entry-search"></label>' +
@@ -3006,28 +3035,17 @@
 				? personRow('button', teamFace(e), entryName(e), Math.min(e.members.length, event.team_size) + ' of ' + event.team_size + ' players' +
 					(e.members.length > event.team_size ? ' · ' + (e.members.length - event.team_size) + (e.members.length - event.team_size === 1 ? ' reserve' : ' reserves') : ''))
 				: personRow('button', face(e.avatar_path, e.display_name), e.display_name, personSub(e));
-			b.addEventListener('click', () => (isTeam(e) ? turnCard(entryName(e), teamPage(e.key, status), 1) : turnCard(STATUS_NAME[e.status], playerPage(e.key, status), 1)));
-			// Beside it, the quick buttons; the name still opens the entry's own screen
-			const line = node('div', 'mg-entry-line');
-			line.append(b, quickButtons(e, () => TDC.cardResize(cardDlg, drawRows)));
-			return line;
+			b.addEventListener('click', () => (isTeam(e) ? turnCard(entryName(e), teamPage(e.key), 1) : turnCard(STATUS_NAME[e.status], playerPage(e.key), 1)));
+			return entryLine(e, b, () => TDC.cardResize(cardDlg, drawRows));
 		};
 		function drawRows() {
-			const groups = [];
-			const people = listOf(status);
-			const mine = node('div', 'mg-entry-group');
-			if (people.length) mine.append(...people.map(row));
-			else mine.append(node('p', 'muted mg-entry-none', 'Nobody yet.'));
-			groups.push(mine);
-			if (status === 'interested' && listOf('withdrawn').length) {
-				const gone = node('div', 'mg-entry-group is-withdrawn');
-				gone.append(node('p', 'mg-entry-group-name', STATUS_NAME.withdrawn), ...listOf('withdrawn').map(row));
-				groups.push(gone);
-			}
-			rows.replaceChildren(...groups);
+			const people = everyEntry(), group = node('div', 'mg-entry-group');
+			if (people.length) group.append(...people.map(row));
+			else group.append(node('p', 'muted mg-entry-none', 'Nobody yet.'));
+			rows.replaceChildren(group);
 			page.querySelector('.mg-places-head').replaceChildren(placesMeter(null));   // the places at the card's head, following every change
 		}
-		// An account put on this list at once (tdc_add_entrant), its rating read afterwards
+		// An account entered at once, Interested (tdc_add_entrant), its rating read afterwards
 		let adding = false;
 		const { reset } = personSearch(search, results, (c, tapped) => {
 			const at = whereIs(c);
@@ -3035,9 +3053,8 @@
 			if (adding) return;   // tapped twice while the first is kept
 			adding = true;
 			TDC.busy(TDC.tapped() || page.querySelector('.mg-add-row'), (async () => {   // on the result tapped (UV, 9 Dec)
-				// With pairs or teams a player waits for one on Interested: only their side is confirmed
-				if (!(await write(cardEls.status, () => call('tdc_add_entrant', { p_tournament_id: CID, p_player_id: c.player_id, p_status: teams ? 'interested' : status })))) return;
-				TDC.status(cardEls.status, teams && status === 'confirmed' ? c.display_name + ' is on Interested, waiting for a ' + teamWord().toLowerCase() + '.' : '', teams && status === 'confirmed' ? 'success' : '');
+				if (!(await write(cardEls.status, () => call('tdc_add_entrant', { p_tournament_id: CID, p_player_id: c.player_id, p_status: 'interested' })))) return;
+				TDC.status(cardEls.status, '', '');
 				reset();
 				TDC.cardResize(cardDlg, drawRows);
 				search.focus();
@@ -3050,8 +3067,8 @@
 			if (adding) return;
 			adding = true;
 			let id = null;
-			TDC.busy(TDC.tapped() || page.querySelector('.mg-add-row'), write(cardEls.status, async () => { id = await call('tdc_add_side', { p_competition_id: CID, p_name: name || null, p_status: status }); }).then((ok) => {
-				if (ok && entryByKey(id)) turnCard(entryName(entryByKey(id)), teamPage(id, status), 1);   // on to the new team, to fill it (Claude's)
+			TDC.busy(TDC.tapped() || page.querySelector('.mg-add-row'), write(cardEls.status, async () => { id = await call('tdc_add_side', { p_competition_id: CID, p_name: name || null, p_status: 'interested' }); }).then((ok) => {
+				if (ok && entryByKey(id)) turnCard(entryName(entryByKey(id)), teamPage(id), 1);   // on to the new team, to fill it (Claude's)
 			}).finally(() => { adding = false; }), cardEls.status);
 		}
 		// The team's name as typed, offered as the one result (a pair's with
@@ -3090,7 +3107,7 @@
 				if (whereIs({ display_name: name })) { already.push(name); continue; }
 				adding.push(name);
 			}
-			// Made as walk-ins and entered on Interested (tdc_add_walk_in_entrants,
+			// Made as walk-ins and entered Interested (tdc_add_walk_in_entrants,
 			// which matches a walk-in already in by name and says it skipped them;
 			// UV, 4 Dec: "When adding walk-ins, always add as interested"), past
 			// the maximum too: only the confirmed take a place (UV, 8 Dec)
@@ -3101,7 +3118,7 @@
 				made = new Set(rows.filter((r) => !r.skipped && r.player_id).map((r) => r.player_id)).size;
 			}))) return;
 			const said = [];
-			if (made) said.push('Added ' + made + (made === 1 ? ' walk-in' : ' walk-ins') + ' to Interested.');
+			if (made) said.push('Added ' + made + (made === 1 ? ' walk-in' : ' walk-ins') + ', Interested.');
 			if (already.length) said.push('Already in: ' + already.join(', ') + '.');
 			if (long.length) said.push((long.length === 1 ? 'One name is' : long.length + ' names are') + ' over 100 characters: shorten ' + (long.length === 1 ? 'it' : 'them') + ' in the box.');
 			TDC.status(cardEls.status, said.join(' '), already.length || long.length ? '' : 'success');
@@ -3114,19 +3131,17 @@
 		showKind();
 		drawRows();
 		if (!RUNS) { rows.remove(); page.querySelectorAll('.mg-add-box').forEach((b) => b.remove()); }   // no rows, nothing to add with (listCard)
-		// The Confirmed card ends with its entry settings, a row sliding on to them
-		if (status === 'confirmed') {
-			const open = node('button', 'mg-entry mg-entry-settings');
-			open.type = 'button';
-			open.dataset.noDots = '';
-			open.append(node('span', 'person-name', 'Entry settings'), node('span', 'person-sub', entrySummary()));
-			open.addEventListener('click', () => turnCard('Entry settings', entrySettingsPage(), 1));
-			page.append(open);
-		}
+		// The card ends with the entry settings, a row sliding on to them
+		const open = node('button', 'mg-entry mg-entry-settings');
+		open.type = 'button';
+		open.dataset.noDots = '';
+		open.append(node('span', 'person-name', 'Entry settings'), node('span', 'person-sub', entrySummary()));
+		open.addEventListener('click', () => turnCard('Entry settings', entrySettingsPage(), 1));
+		page.append(open);
 		return page;
 	}
 
-	// The quick buttons beside an entry on the Interested and Confirmed cards
+	// The quick buttons beside an entry on the Entries card
 	// (UV, 8 Dec: "next to each player, add selector buttons (like we use for
 	// the connector cards settings) so that we can set interested, confirmed
 	// and paid. Withrawn, interested and confirmed: only one can be on at any
@@ -3136,9 +3151,16 @@
 	// the entry's own one on; then Paid, yellow when on. Each kept at once
 	// (tdc_set_entrant). Paid here moves nobody: it is sent with the entry's
 	// own status, which the database takes over "paid confirms"; a move leaves
-	// Paid as it is. The entry's own screen keeps UV's 4 Dec rule (Paid is
-	// always confirmed; entryControls). after(): the card's rows drawn again
+	// Paid as it is. A league's too (UV, 15 Dec, on the panel), through the
+	// functions its player's screen uses, so there Paid confirms where the season
+	// says it does, and somebody suspended has Paid alone: lifting a suspension
+	// is asked for on their own screen (Claude's). after(): the card's rows drawn again
 	const QUICK = ['withdrawn', 'interested', 'confirmed'];
+	const keepStatus = (e, s) => (!LEAGUE ? call('tdc_set_entrant', { p_entrant_id: e.key, p_status: s })
+		: s === 'withdrawn' ? call('tdc_set_league_entrant', { p_entrant_id: e.key, p_status: s })
+		: call('tdc_set_league_entrants_status', { p_entrant_ids: [e.key], p_status: s === 'confirmed' ? 'active' : s }));
+	const keepPaid = (e, on) => (LEAGUE ? call('tdc_set_league_entrant', { p_entrant_id: e.key, p_paid: on })
+		: call('tdc_set_entrant', { p_entrant_id: e.key, p_paid: on, p_status: e.status }));
 	const SITE_PAID = 'Paid on the site, so it stays paid. The venue\'s owner or admin can refund it to credits.';
 	// A fee raised since it was paid on the site (PM9; DECISIONS 11 Dec): what was paid against the fee
 	// now, "Paid 20 of 30 · on the site", and under it the rest marked paid by hand (UV, 11 Dec: cash at
@@ -3174,16 +3196,17 @@
 	}
 	function quickButtons(e, after) {
 		const name = entryName(e), box = node('div', 'mg-quick');
-		const send = (b, fields, said) => TDC.busy(b, (async () => {
-			if (!(await write(cardEls.status, () => call('tdc_set_entrant', Object.assign({ p_entrant_id: e.key }, fields))))) { pick.set(e.status); return; }
-			TDC.status(cardEls.status, said, 'success');
+		const send = (b, run, said) => TDC.busy(b, (async () => {
+			if (!(await write(cardEls.status, run))) { pick.set(e.status); return; }
+			const now = entryByKey(e.key);
+			TDC.status(cardEls.status, said(now && now.status !== e.status ? now.status : null), 'success');
 			after();
 		})(), cardEls.status);
 		// One of the three: the site's choice buttons (TDCParts.choices), the entry's own on
 		const pick = TDCParts.choices(QUICK.map((s) => [s, STATUS_NAME[s]]), e.status, (s) => {
 			if (s === e.status) return;
-			send(pick.el.querySelector('[data-choice="' + s + '"]'), { p_status: s }, name + (s === 'withdrawn' ? ' withdrew.' : ' moved to ' + STATUS_NAME[s] + '.'));
-		}, name + ': which list');
+			send(pick.el.querySelector('[data-choice="' + s + '"]'), () => keepStatus(e, s), () => name + (s === 'withdrawn' ? ' withdrew.' : ' moved to ' + STATUS_NAME[s] + '.'));
+		}, name + ': which status');
 		const paid = node('button', 'mg-size mg-quick-paid' + (e.paid ? ' is-on' : ''), 'Paid');
 		paid.type = 'button';
 		paid.dataset.noDots = '';
@@ -3194,12 +3217,13 @@
 		if (e.site) {
 			paid.setAttribute('aria-label', name + ': paid on the site');
 			paid.addEventListener('click', () => TDC.status(cardEls.status, SITE_PAID, ''));
-		} else paid.addEventListener('click', () => send(paid, { p_paid: !e.paid, p_status: e.status }, name + (e.paid ? ' not paid.' : ' paid.')));
-		box.append(pick.el, paid);
+		} else paid.addEventListener('click', () => send(paid, () => keepPaid(e, !e.paid), (moved) => name + (e.paid ? ' not paid.' : ' paid' + (moved ? ', so moved to ' + STATUS_NAME[moved] : '') + '.')));
+		if (e.status !== 'suspended') box.append(pick.el);
+		box.append(paid);
 		return box;
 	}
 
-	// The Confirmed card's entry settings (UV, 4 Dec: "Max entries should be a
+	// The Entries card's entry settings (UV, 4 Dec: "Max entries should be a
 	// setting on the confirmed pop-up card. Same for entree fee and entry mode
 	// and listed publicly"; the maximum moved to the Format card on 8 Dec, UV:
 	// "The max players in a tournament should be set on the format pop-up",
@@ -3283,7 +3307,7 @@
 			after: ((owe.length ? payments(owe.length) + (owe.length === 1 ? ' now owes' : ' now owe') + ' the rest; each player was told.' : '') + byHand).trim() };
 	}
 	// A part (UV, 15 Dec: "Just copy it over"), shown on its own screen from the
-	// Confirmed card (entrySettingsPage) and on the Players card under the team
+	// Entries card (entrySettingsPage) and on the Players card under the team
 	// size (teamCard), the same in both: { page, wrong() what is wrong or '',
 	// values(), changes() those that differ from what is kept, payChanged(),
 	// keepPay() Pay on the site written, effect() what the fee does to money paid
@@ -3364,10 +3388,10 @@
 		};
 		return { page, wrong, values, changes, payChanged, keepPay, effect: () => feeEffect(Number(feeIn.value)), kept: sayFee };
 	}
-	// Its screen, slid to from the Confirmed card's foot
+	// Its screen, slid to from the Entries card's foot
 	function entrySettingsPage() {
 		const part = entryPart(), page = part.page;
-		const back = () => turnCard(STATUS_NAME.confirmed, listPage('confirmed'), -1);
+		const back = () => turnCard(ENTRIES, listPage(), -1);
 		page.tdcBack = back;
 		page.tdcSave = () => {
 			const why = part.wrong();
@@ -3388,8 +3412,8 @@
 	// site's switch, which moves nobody; then Move to the other list (either, for a withdrawn
 	// entry), Withdraw and Remove in a row. A move redraws the buttons, and a
 	// player's screen takes the new list's name as its title; Remove goes back to
-	// the list (from). The same for a player and a team.
-	function entryControls(key, from) {
+	// the list. The same for a player and a team.
+	function entryControls(key) {
 		const box = div('<div class="field mg-player-paid"><label for="mg-entry-paid">Paid</label><input type="checkbox" id="mg-entry-paid"></div>' +
 			'<div class="mg-player-actions"></div>');
 		box.className = 'mg-entry-controls';
@@ -3451,7 +3475,7 @@
 				const name = entryName(entryByKey(key));
 				let res = null;
 				if (!(await write(cardEls.status, async () => { res = await call('tdc_remove_entrant', { p_entrant_id: key }); }))) return;
-				turnCard(STATUS_NAME[from], listPage(from), -1);
+				turnCard(ENTRIES, listPage(), -1);
 				if (res === 'withdrawn') TDC.status(cardEls.status, name + ' has played, so they are marked Withdrawn and kept in the draw’s history.', '');
 			})(), cardEls.status));
 			acts.replaceChildren(...moves, remove);
@@ -3472,9 +3496,8 @@
 	// Dec, on the panel). Somebody else chosen meanwhile is asked in their place
 	// (tdc_ask_to_connect, tdc_cancel_connect; the request as
 	// tdc_tournament_connect_requests gives it, the entry's asked).
-	// from: the list Back goes to, for the player's screen drawn again
 	const ASK_EVERY = 5000;   // ms between looks at whether they have answered, while the card is up
-	function connectBox(key, from) {
+	function connectBox(key) {
 		const box = div('<div class="field mg-add"><label for="mg-connect-search">Connect an account</label>' +
 			'<input type="search" id="mg-connect-search" autocomplete="off" maxlength="100" placeholder="Search by name"></div>' +
 			'<div class="player-pick"><div class="pick-results"></div></div><div class="mg-connect-waiting"></div>');
@@ -3534,7 +3557,7 @@
 				}
 				clearInterval(timer);
 				if (!now) return;
-				TDCCard.swap(playerPage(key, from));
+				TDCCard.swap(playerPage(key));
 				TDC.status(cardEls.status, who + ' accepted.', 'success');
 			} catch (err) {
 				// One miss is a phone waking; the second in a row is said on the card
@@ -3603,12 +3626,12 @@
 		draw();
 		return box;
 	}
-	// A player's card, slid to from a list's card (from: that list, where Back
-	// returns): the picture large with the rating badge (none for a walk-in), the
+	// A player's card, slid to from the Entries card, where Back
+	// returns: the picture large with the rating badge (none for a walk-in), the
 	// display name and the player's name, the star as the profile draws it
 	// (cream, green if it is you; a walk-in has none), then Paid and the moves,
 	// each kept at once (entryControls). Titled with the list they are on.
-	function playerPage(key, from) {
+	function playerPage(key) {
 		const p = entryByKey(key);
 		const page = div('<div class="mg-player"><span class="mg-player-pic"></span>' +
 			'<span class="mg-player-name"></span><span class="mg-player-full"></span></div>' +
@@ -3624,8 +3647,8 @@
 		if (!p.walk_in) q('.mg-player-pic').append(badge);   // a walk-in has no rating, so no badge, as on its row
 		q('.mg-player-name').textContent = p.display_name;
 		q('.mg-player-full').textContent = personSub(p);
-		page.append(entryControls(key, from));
-		if (p.walk_in) page.append(connectBox(key, from));
+		page.append(entryControls(key));
+		if (p.walk_in) page.append(connectBox(key));
 		const buyIns = buyInBox(key);
 		if (buyIns) page.append(buyIns);
 		// The star and a fresh rating from the profile, the dots on the star's place
@@ -3640,7 +3663,7 @@
 				starBox.replaceChildren(svg);
 			})().catch((e) => TDC.error(AREA, 'the player\'s star could not be read.', e, cardEls.status)), cardEls.status);
 		}
-		page.tdcBack = () => turnCard(STATUS_NAME[from], listPage(from), -1);
+		page.tdcBack = () => turnCard(ENTRIES, listPage(), -1);
 		return page;
 	}
 
@@ -3669,7 +3692,7 @@
 	// move(from, to) is told when it is let go; the arrow keys move it one place
 	const DRAG_DOTS = TDCFields.DRAG_DOTS;   // the handle's six dots: the shared part's (parts/fields.js), for the match page's lineup too
 	const dragRows = TDCFields.dragRows;   // the drag itself: the shared part's too (7 Dec)
-	function teamPage(key, from) {
+	function teamPage(key) {
 		const page = div('<div class="mg-team-top"><button type="button" class="mg-team-face" data-no-dots></button></div>' +
 			'<div class="field mg-team-name"><label for="mg-team-name">Name</label><input type="text" id="mg-team-name" maxlength="' + TEAM_NAME_MAX + '" autocomplete="off"></div>' +
 			'<p class="mg-entry-group-name mg-team-count"></p><div class="mg-team-members"></div>' +
@@ -3686,13 +3709,13 @@
 		const picBtn = q('.mg-team-face');
 		picBtn.append(teamFace(team()));
 		picBtn.setAttribute('aria-label', 'Change the picture of ' + entryName(team()));
-		picBtn.addEventListener('click', () => turnCard('Picture', teamPicturePage(key, from), 1));
+		picBtn.addEventListener('click', () => turnCard('Picture', teamPicturePage(key), 1));
 		nameIn.value = team().name || '';
 		nameIn.placeholder = needsName() ? '' : 'The pair’s players';
 		// A change kept at once by the database's own function, the dots on what was
 		// touched, then the screen drawn from the tournament read again
 		const keep = (on, fn, args, said) => TDC.busy(on, write(cardEls.status, () => call(fn, Object.assign({ p_entry_id: key }, args))).then((ok) => {
-			if (!team()) { turnCard(STATUS_NAME[from], listPage(from), -1); return false; }
+			if (!team()) { turnCard(ENTRIES, listPage(), -1); return false; }
 			cardEls.title.textContent = entryName(team());
 			picBtn.setAttribute('aria-label', 'Change the picture of ' + entryName(team()));
 			if (document.activeElement !== nameIn) nameIn.value = team().name || '';
@@ -3782,10 +3805,10 @@
 			join(c.player_id, tapped);
 		}, waitingPlayers);
 		drawMembers();
-		page.append(entryControls(key, from));
+		page.append(entryControls(key));
 		const buyIns = buyInBox(key);
 		if (buyIns) page.append(buyIns);
-		page.tdcBack = () => turnCard(STATUS_NAME[from], listPage(from), -1);
+		page.tdcBack = () => turnCard(ENTRIES, listPage(), -1);
 		return page;
 	}
 
@@ -3795,11 +3818,11 @@
 	// Remove, prepared the same way (square, 512px, re-encoded, its location data
 	// gone), kept on its Save by tdc_set_team_picture, as a league team's
 	// (leagueTeamPicturePage). Back returns to the team.
-	function teamPicturePage(key, from) {
+	function teamPicturePage(key) {
 		const t = entryByKey(key);
 		const p = pictureBody({ now: t.picture, bucket: 'team-pictures', owner: t.team_id, box: (url) => teamFace({ picture: url }),
 			set: (path) => call('tdc_set_team_picture', { p_team_id: t.team_id, p_path: path }) });
-		const back = () => turnCard(entryName(entryByKey(key)), teamPage(key, from), -1);
+		const back = () => turnCard(entryName(entryByKey(key)), teamPage(key), -1);
 		p.body.tdcBack = back;
 		p.body.tdcSave = () => Promise.resolve(p.save()).then((ok) => { if (ok) back(); return false; });   // the card stays, back on the team
 		return p.body;
@@ -3829,7 +3852,7 @@
 	// reserves, 0 to RESERVES_MAX (the design's max_reserves), for a team only.
 	// The card is Players (UV, 15 Dec: "Let the team size pop-up be: Players
 	// instead but leave the card on the main page as is"), the team size with the
-	// Entry settings under it as the Confirmed card has them (entryPart), one Save
+	// Entry settings under it as the Entries card has them (entryPart), one Save
 	// for both. Where the new fee moves money already paid, the card stays up to
 	// say so; else Save closes it.
 	const playersPage = (...parts) => {
@@ -5198,7 +5221,7 @@
 	// foot, Tables in use on a screen of its own with its own Save (the live
 	// Tables page's words, at the first venue listed, "1-8" or "1-6, 9"; moved
 	// from the Venues card, UV, 5 Dec), so the card's at-once rows never sit
-	// beside a Save, as the Confirmed card's Entry settings (Claude's).
+	// beside a Save, as the Entries card's Entry settings (Claude's).
 	// A tap on one table (only) opens it alone, its row and nothing else (UV,
 	// 5 Dec: "clicking on an individual table should show me options for that
 	// table only. clicking in empty space can open as you have it now")
@@ -5589,7 +5612,7 @@
 	// back to not started; the live one also steps back the matches before
 	// it). Send back and Use the frames are the live card's for a card players
 	// keep and for frames; the sandbox has neither. At the foot, the match's win
-	// condition, a screen of its own with its Save, as the Confirmed card's entry
+	// condition, a screen of its own with its Save, as the Entries card's entry
 	// settings. Its own rule outlines its box green.
 	// A level score may be published in a round robin where its rule can end
 	// level (Claude's, the create page having no Draws allowed: fixed frames,
@@ -6731,7 +6754,7 @@
 	   the season's the line under it; the two lists keep their names, Interested
 	   holding the league's "name down" and Confirmed its "in the league" (a
 	   player away stays there, marked Away; the suspended are a grey group at
-	   the Confirmed card's foot); accounts only. The nights, their draw and the
+	   the Entries card's foot); accounts only. The nights, their draw and the
 	   tables come with the night strip (P4), teams with P5. */
 	const LEAGUE_LABEL = { event: 'League name', series: 'Season name', when: 'Season dates' };
 	const SEASON_STATUS = TDCCompetitionDef.SEASON_STATUS;   // the competition's status -> the league functions' own
@@ -6812,6 +6835,7 @@
 		let entries = [];
 		const got = people ? must(people, 'its players') || [] : [];
 		if (RUNS) {
+			enteredRead(got);
 			const faces = new Map();
 			const ids = got.map((e) => e.player_id);
 			if (ids.length) {
@@ -6820,7 +6844,7 @@
 			entries = got.map((e) => ({ key: e.entrant_id, kind: 'player', player_id: e.player_id, person_id: e.player_id, walk_in: false,
 				display_name: e.display_name || 'Player', full_name: fullName(e), avatar_path: faces.get(e.player_id) || null, rating: rated(e.player_id),
 				status: listOfStatus(e.status), league_status: e.status, away: e.status === 'inactive', paid: !!e.paid_at, said_playing: !!e.confirmed_at,
-				team_id: e.team_id || null, team_name: e.team_name || null }));
+				team_id: e.team_id || null, team_name: e.team_name || null, entered_at: e.entered_at }));
 		} else if (SIGNED_IN) {
 			entries = got.filter((e) => e.status === 'active' || e.status === 'inactive').map((e) => ({ key: 'p:' + e.player_id, kind: 'player', player_id: e.player_id, person_id: e.player_id,
 				walk_in: false, display_name: e.display_name || 'Player', full_name: null, avatar_path: e.avatar_path || null, rating: rated(e.player_id),
@@ -7104,15 +7128,15 @@
 		box.append(node('p', 'mg-add-head', 'Ready to begin'));
 		const said = Number(r.confirmed) || 0, waiting = Number(r.waiting) || 0, total = Number(r.active_players) || 0;
 		const words = !total ? 'Nobody is in the league yet' : r.ready ? 'Ready: all ' + total + ' in the league have said they are playing' : said + ' of ' + total + ' in the league have said they are playing';
-		const toList = () => openCard(STATUS_NAME.confirmed, leagueListPage('confirmed'), null);
+		const toList = () => openCard(ENTRIES, leagueListPage(), null);
 		const meter = TDCSquares.meter({ groups: total ? [{ state: 'in', count: said }, { state: 'waiting', count: waiting }] : [{ state: 'open', count: 1 }], words, said: 'Ready to begin: ' + words });
 		meter.classList.add('mg-ready-meter');
 		box.append(meter);
 		// What is in the way, each a line opening the card that fixes it
 		const lines = [];
-		if (!total) lines.push(openRow('Nobody is in the league yet', 'Add players on the Confirmed card', toList, 'mg-ready-line'));
+		if (!total) lines.push(openRow('Nobody is in the league yet', 'Add players on the Entries card', toList, 'mg-ready-line'));
 		if (waiting) lines.push(openRow('Waiting for ' + waiting + (waiting === 1 ? ' player' : ' players') + ' to say they are playing', (r.waiting_names || []).join(', '), toList, 'mg-ready-line'));
-		if (event.team_size > 1 && Number(r.unplaced) > 0) lines.push(openRow(r.unplaced === 1 ? '1 player is on no team' : r.unplaced + ' players are on no team', 'Place them from the Confirmed card', toList, 'mg-ready-line'));
+		if (event.team_size > 1 && Number(r.unplaced) > 0) lines.push(openRow(r.unplaced === 1 ? '1 player is on no team' : r.unplaced + ' players are on no team', 'Place them from the Entries card', toList, 'mg-ready-line'));
 		if ((r.teams_no_captain || []).length) lines.push(openRow('No captain for ' + r.teams_no_captain.join(', '), 'You can still run that team’s night yourself', toList, 'mg-ready-line'));
 		if (!event.date) lines.push(openRow('No season dates yet', 'Set the first and last night', () => datesCard(), 'mg-ready-line'));
 		if (!event.venues.length) lines.push(openRow('No venue yet', 'Choose where it is played', () => venueCard(), 'mg-ready-line'));
@@ -7436,14 +7460,15 @@
 		return standingsDrawn(rows, cols, (r) => (r.out ? ['is-out', ', away'] : ['is-in', '']), asList);
 	}
 
-	// A list's card for a league (new-ui.md §5.3, "Players card"): the places
-	// at its head, its players, a tap on one sliding to their screen; the
-	// Interested card ends with the withdrawn and the Confirmed card with the
-	// suspended, each a grey group; then adding, accounts only (a league takes
-	// no walk-in): tdc_search_league_players, a tap on a result putting them on
-	// this list at once (tdc_add_league_entrant). The Confirmed card ends with
-	// its Entry settings
-	function leagueListPage(status) {
+	// The Entries card for a league (new-ui.md §5.3, "Players card"; one card for
+	// both lists since 15 Dec, as a tournament's): the places at its head, then
+	// everybody in the order they entered, a tap on one sliding to their screen,
+	// the quick buttons beside them, the withdrawn and the suspended grey; a team
+	// league's teams first, under them whoever is on none (leagueTeamGroups).
+	// Then adding, accounts only (a league takes no walk-in):
+	// tdc_search_league_players, a tap on a result putting them on it at once,
+	// Interested (tdc_add_league_entrant). It ends with its Entry settings
+	function leagueListPage() {
 		const page = div('<div class="mg-places-head"></div><div class="mg-entry-rows"></div><div class="mg-add-box">' +
 			'<div class="field mg-add"><label for="mg-entry-search">Add a player</label>' +
 			'<div class="mg-add-row is-alone"><input type="search" id="mg-entry-search" autocomplete="off" maxlength="100" placeholder="Search by name"></div>' +
@@ -7451,29 +7476,16 @@
 			'<div class="hint">Players with an account only: a league takes no walk-ins.</div></div></div>');
 		const rows = page.querySelector('.mg-entry-rows'), search = page.querySelector('#mg-entry-search'), results = page.querySelector('.pick-results');
 		const row = (e) => {
-			const sub = [e.away ? 'Away' : '', e.paid ? 'Paid' : '', personSub(e)].filter(Boolean).join(' · ');
+			const sub = [e.status === 'suspended' ? SUSPENDED : '', e.away ? 'Away' : '', teamLeague() && e.status === 'confirmed' ? 'Waiting for a team' : '', personSub(e)].filter(Boolean).join(' · ');
 			const b = personRow('button', face(e.avatar_path, e.display_name), e.display_name, sub);
-			b.addEventListener('click', () => turnCard(STATUS_NAME[e.status] || SUSPENDED, leaguePersonPage(e.key, status), 1));
-			return b;
+			b.addEventListener('click', () => turnCard(STATUS_NAME[e.status] || SUSPENDED, leaguePersonPage(e.key), 1));
+			return entryLine(e, b, () => TDC.cardResize(cardDlg, drawRows));
 		};
 		function drawRows() {
-			const groups = [], people = listOf(status);
-			const mine = node('div', 'mg-entry-group');
-			// A team league's Confirmed card: its teams, those waiting for one, a new team
-			if (teamLeague() && status === 'confirmed') groups.push(...leagueTeamGroups(status, row, drawRows));
-			else {
-				if (people.length) mine.append(...people.map(row));
-				else mine.append(node('p', 'muted mg-entry-none', 'Nobody yet.'));
-				groups.push(mine);
-			}
-			const foot = status === 'interested' ? ['withdrawn', STATUS_NAME.withdrawn] : ['suspended', SUSPENDED];
-			if (listOf(foot[0]).length) {
-				const gone = node('div', 'mg-entry-group is-withdrawn');
-				gone.dataset.group = foot[0];
-				gone.append(node('p', 'mg-entry-group-name', foot[1]), ...listOf(foot[0]).map(row));
-				groups.push(gone);
-			}
-			rows.replaceChildren(...groups);
+			const people = everyEntry(), mine = node('div', 'mg-entry-group');
+			if (people.length) mine.append(...people.map(row));
+			else mine.append(node('p', 'muted mg-entry-none', 'Nobody yet.'));
+			rows.replaceChildren(...(teamLeague() ? leagueTeamGroups(row, drawRows) : [mine]));
 			page.querySelector('.mg-places-head').replaceChildren(placesMeter(null));
 		}
 		const WHERE = { active: 'In the league', inactive: 'In the league, away', interested: 'Name down', withdrawn: 'Withdrawn', suspended: 'Suspended' };
@@ -7488,7 +7500,7 @@
 				if (adding) return;   // tapped twice while the first is kept
 				adding = true;
 				TDC.busy(TDC.tapped() || page.querySelector('.mg-add-row'), (async () => {   // on the result tapped (UV, 9 Dec)
-					if (!(await write(cardEls.status, () => call('tdc_add_league_entrant', { p_league_season_id: CID, p_player_id: p.id, p_status: status === 'confirmed' ? 'active' : 'interested' })))) return;
+					if (!(await write(cardEls.status, () => call('tdc_add_league_entrant', { p_league_season_id: CID, p_player_id: p.id, p_status: 'interested' })))) return;
 					TDC.status(cardEls.status, '', '');
 					reset();
 					TDC.cardResize(cardDlg, drawRows);
@@ -7499,7 +7511,7 @@
 		});
 		drawRows();
 		if (!RUNS) { rows.remove(); page.querySelectorAll('.mg-add-box').forEach((b) => b.remove()); }   // no rows, nothing to add with (listCard)
-		if (status === 'confirmed') page.append(openRow('Entry settings', leagueEntrySummary(), () => turnCard('Entry settings', leagueEntrySettingsPage(), 1)));
+		page.append(openRow('Entry settings', leagueEntrySummary(), () => turnCard('Entry settings', leagueEntrySettingsPage(), 1)));
 		return page;
 	}
 
@@ -7511,7 +7523,7 @@
 	// yet: today's league functions keep none (new-ui.md §9)
 	const leagueEntrySummary = () => [LEAGUE_ENTRY[LEAGUE_MODE_KEY[event.entry_mode]] || event.entry_mode, event.listed ? 'Public' : 'Not public',
 		event.paid_confirms ? 'Paid confirms' : ''].filter(Boolean).join(' · ');
-	// A part, as a tournament's (entryPart): on its screen from the Confirmed card
+	// A part, as a tournament's (entryPart): on its screen from the Entries card
 	// and on the Players card (leagueTeamSizeCard)
 	function leagueEntryPart() {
 		const page = div('<div class="field"><label for="mg-set-mode">Entries</label><select id="mg-set-mode"></select><div class="hint mg-set-mode-hint"></div></div>' +
@@ -7546,7 +7558,7 @@
 	}
 	function leagueEntrySettingsPage() {
 		const part = leagueEntryPart(), page = part.page;
-		const back = () => turnCard(STATUS_NAME.confirmed, leagueListPage('confirmed'), -1);
+		const back = () => turnCard(ENTRIES, leagueListPage(), -1);
 		page.tdcBack = back;
 		page.tdcSave = () => {
 			const why = part.wrong(), changes = part.changes();
@@ -7571,14 +7583,14 @@
 	// switch (today's functions keep away with no date: new-ui.md §9), and
 	// Suspend or Lift the suspension (tdc_set_league_entrants_status;
 	// suspending asks first, as Manage does). Titled with the list they are on
-	function leaguePersonPage(key, from, teamId) {
+	function leaguePersonPage(key, teamId) {
 		const p = entryByKey(key);
 		const page = div('');
 		const starBox = node('div', 'mg-player-star'), controls = node('div', 'mg-entry-controls');
 		const head = TDCPerson.head({ display_name: p.display_name, full_name: personSub(p), avatar_path: p.avatar_path, rating: ratingText(p.rating), walk_in: false });
 		page.append(head, starBox, controls);   // as the tournament's player screen: the star, then the controls
 		// Back to the list they were opened from, or to the team's screen (teamId)
-		const back = () => (teamId && teamById(teamId) ? turnCard(teamById(teamId).name, leagueTeamPage(teamId, from), -1) : turnCard(STATUS_NAME[from], leagueListPage(from), -1));
+		const back = () => (teamId && teamById(teamId) ? turnCard(teamById(teamId).name, leagueTeamPage(teamId, true), -1) : turnCard(ENTRIES, leagueListPage(), -1));
 		page.tdcBack = back;
 		const one = { p_entrant_ids: [key] };
 		const ACT = {
@@ -7616,8 +7628,8 @@
 		}
 		function act(action, value) {
 			const e = entryByKey(key), name = e ? e.display_name : 'This player';
-			if (action === 'team') { turnCard('Move to a team', leagueMoveTeamPage(key, from, teamId), 1); return; }
-			if (action === 'seat') { if (e && e.team_id && teamById(e.team_id)) turnCard(teamById(e.team_id).name, leagueTeamPage(e.team_id, from), 1); return; }
+			if (action === 'team') { turnCard('Move to a team', leagueMoveTeamPage(key, teamId), 1); return; }
+			if (action === 'seat') { if (e && e.team_id && teamById(e.team_id)) turnCard(teamById(e.team_id).name, leagueTeamPage(e.team_id, true), 1); return; }
 			let run = action === 'suspend' && e && e.league_status === 'suspended' ? 'lift' : action;
 			if (!ACT[run]) { TDC.error(AREA, 'the person screen has no control for "' + action + '" in a league.', null, cardEls.status); return; }
 			if (run === 'suspend' && !confirm('Suspend ' + name + '?\n\nThey come off their team and lose their place until you put them back.')) return;
@@ -7722,24 +7734,25 @@
 		}
 		return refresh(statusTo);
 	}
-	// The Confirmed card's rows in a team league: the teams, then those waiting
-	// for a team, then a new team by its name (tdc_create_team: whoever runs it)
-	function leagueTeamGroups(status, rowOf, redraw) {
+	// The Entries card's rows in a team league: the teams, then everybody on
+	// none, whatever their status, in the order they entered, then a new team by
+	// its name (tdc_create_team: whoever runs it)
+	function leagueTeamGroups(rowOf, redraw) {
 		const groups = [], teams = node('div', 'mg-entry-group');
 		teams.dataset.group = 'teams';
 		for (const t of LG.teamList || []) {
 			const b = personRow('button', teamFace(t), t.name, seatsSaid(t));
 			b.dataset.team = t.team_id;
-			b.addEventListener('click', () => turnCard(t.name, leagueTeamPage(t.team_id, status), 1));
+			b.addEventListener('click', () => turnCard(t.name, leagueTeamPage(t.team_id, true), 1));
 			teams.append(b);
 		}
 		if (!(LG.teamList || []).length) teams.append(node('p', 'muted mg-entry-none', 'No teams yet.'));
 		groups.push(teams);
-		const loose = listOf(status).filter((e) => !e.team_id);
+		const loose = everyEntry().filter((e) => e.status !== 'confirmed' || !e.team_id);
 		if (loose.length) {
 			const g = node('div', 'mg-entry-group');
 			g.dataset.group = 'waiting';
-			g.append(node('p', 'mg-entry-group-name', 'Waiting for a team'), ...loose.map(rowOf));
+			g.append(node('p', 'mg-entry-group-name', 'On no team'), ...loose.map(rowOf));
 			groups.push(g);
 		}
 		const add = div('<div class="field mg-add"><label for="mg-team-new">Add a team</label><div class="mg-add-row">' +
@@ -7767,13 +7780,13 @@
 		const t = teamById(teamId);
 		if (!t || !SIGNED_IN) return;
 		ensureCard();
-		const page = leagueTeamPage(teamId, null);
+		const page = leagueTeamPage(teamId, false);
 		page.tdcFree = true;   // its own rule decides who may change it (may(): its captain, whoever runs the league)
 		openCard(t.name, page, null);
 	}
-	// The team screen (new-ui.md §5.8). from: the list whose card it was
-	// opened from (Back goes there), or null when it is a card of its own
-	function leagueTeamPage(teamId, from) {
+	// The team screen (new-ui.md §5.8). listed: opened from the
+	// Entries card (Back goes there); not when it is a card of its own
+	function leagueTeamPage(teamId, listed) {
 		const page = div('<div class="mg-team-top"><button type="button" class="mg-team-face" data-no-dots></button></div>' +
 			'<div class="field mg-team-name"><label for="mg-team-name">Name</label><input type="text" id="mg-team-name" maxlength="' + TEAM_NAME_MAX + '" autocomplete="off"></div>' +
 			'<div class="mg-team-seats"></div><div class="mg-team-members"></div><div class="mg-team-foot"></div>');
@@ -7783,7 +7796,7 @@
 		if (!team()) { page.replaceChildren(node('p', 'mg-run-line', 'This team is no longer in the league.')); return page; }
 		const mine = !!(VIEW.me && VIEW.me.entity_id === teamId);
 		const may = () => { const t = team(); return !!t && t.may_control && !viewing && (RUNS || mine); };
-		const backTo = from ? () => turnCard(STATUS_NAME[from], leagueListPage(from), -1) : null;
+		const backTo = listed ? () => turnCard(ENTRIES, leagueListPage(), -1) : null;
 		if (backTo) page.tdcBack = backTo;
 		const nameIn = q('#mg-team-name'), seats = q('.mg-team-seats'), members = q('.mg-team-members'), foot = q('.mg-team-foot'), picBtn = q('.mg-team-face');
 		const again = () => {
@@ -7795,7 +7808,7 @@
 			if (ok && said) TDC.status(cardEls.status, said, 'success');
 			return ok;
 		}), cardEls.status);
-		picBtn.addEventListener('click', () => { if (may()) turnCard('Picture', leagueTeamPicturePage(teamId, from), 1); });
+		picBtn.addEventListener('click', () => { if (may()) turnCard('Picture', leagueTeamPicturePage(teamId, listed), 1); });
 		nameIn.addEventListener('change', () => {
 			const t = team(), v = nameIn.value.trim();
 			if (!t || v === t.name) return;
@@ -7834,7 +7847,7 @@
 				who.setAttribute('role', 'button');
 				who.tabIndex = 0;
 				who.classList.add('is-open');
-				const open = () => turnCard(STATUS_NAME.confirmed, leaguePersonPage(m.key, from || 'confirmed', teamId), 1);
+				const open = () => turnCard(STATUS_NAME.confirmed, leaguePersonPage(m.key, teamId), 1);
 				who.addEventListener('click', open);
 				who.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
 			}
@@ -7950,11 +7963,11 @@
 	}
 	// A team's picture, on its own screen: the event's picture screen
 	// (pictureBody), kept in team-pictures/<team id>/ by tdc_set_team_picture
-	function leagueTeamPicturePage(teamId, from) {
+	function leagueTeamPicturePage(teamId, listed) {
 		const t = teamById(teamId);
 		const p = pictureBody({ now: t.picture, bucket: 'team-pictures', owner: teamId, box: (url) => teamFace({ picture: url }),
 			write: teamWrite, set: (path) => call('tdc_set_team_picture', { p_team_id: teamId, p_path: path }) });
-		const back = () => turnCard(t.name, leagueTeamPage(teamId, from), -1);
+		const back = () => turnCard(t.name, leagueTeamPage(teamId, listed), -1);
 		p.body.tdcBack = back;
 		p.body.tdcSave = () => Promise.resolve(p.save()).then((ok) => { if (ok) back(); return false; });   // the card stays, back on the team
 		return p.body;
@@ -7963,9 +7976,9 @@
 	// teams, a tap moving them at once (tdc_set_league_entrant, as the old
 	// Manage tab's team drop-down: whoever runs the league is not held to the
 	// team's limit), or onto no team
-	function leagueMoveTeamPage(key, from, teamId) {
+	function leagueMoveTeamPage(key, teamId) {
 		const e = entryByKey(key), page = div(''), rows = node('div', 'mg-entry-group');
-		const backNow = (to) => turnCard(STATUS_NAME[from] || SUSPENDED, leaguePersonPage(key, from, to), -1);
+		const backNow = (to) => turnCard(STATUS_NAME[entryByKey(key).status] || SUSPENDED, leaguePersonPage(key, to), -1);
 		page.tdcBack = () => backNow(teamId);
 		const put = (args, said) => TDC.busy(TDC.tapped() || rows, write(cardEls.status, () => call('tdc_set_league_entrant', Object.assign({ p_entrant_id: key }, args))).then((ok) => {   // on the row tapped (UV, 9 Dec)
 			if (!ok) return;
@@ -8200,7 +8213,7 @@
 					return b;
 				}));
 				said();
-				out.push(count, sides.length ? grid : node('p', 'mg-run-line is-muted', tournaments || event.team_size === 1 ? 'Nobody is in the league yet. Add players on the Confirmed list.' : 'No teams yet. Add them on the Confirmed list.'));
+				out.push(count, sides.length ? grid : node('p', 'mg-run-line is-muted', tournaments || event.team_size === 1 ? 'Nobody is in the league yet. Add players on the Entries card.' : 'No teams yet. Add them on the Entries card.'));
 			}
 			if (tournaments) {
 				if (d) out.push(node('p', 'mg-run-line is-muted', d.started ? 'Its draw is run on its own page, which leads back here.' : 'The night has a draw, not started: ' + nightDrawSaid(d) + '.'));
