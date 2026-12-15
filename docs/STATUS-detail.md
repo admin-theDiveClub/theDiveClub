@@ -77,14 +77,14 @@ For UV:
 ### New since 12 Dec
 
 **PN3 · The shared elements**
-1. **An event's colour:** the menu, an event's banner and its poster: open, ready and running yellow; finished green; not open yet or cancelled grey.
+1. **An event's colour:** the menu and an event's banner: open, ready and running yellow; finished green; not open yet or cancelled grey.
 2. **A club's page,** Leagues and Tournaments: the same cards as Leagues and Tournaments, without the club.
 3. **An order,** your own (Account › Credits and orders) and staff's (Orders): the whole heading, a bar at the top; pull it down, tap it or tap off the card to close. Titles (owner): the same.
 4. **"Confirm you are playing",** yellow: the menu's leagues, the event cards, the line at the top of Leagues and Tournaments, the button on the league's page.
 5. **A match in a list:** My Matches has the opponent's picture, a tap on it opens their profile; the same on a profile's matches, the Players page's feed and tonight's matches on a league. "vs" and 3 : 1 there, in the menu and on the home page's cards.
 6. **Find a player,** on Players and the staff page: flat rows, as in every pop-up.
 7. **People in the staff lists,** picture and full name: Top-ups, Orders, Verifications, Coaches and officials.
-8. **Dates:** the same match reads the same in the menu and on My Matches ("Thu 19:00"); "Today 19:00" in credits and orders; in words on Verifications; in full on Details and the poster.
+8. **Dates:** the same match reads the same in the menu and on My Matches ("Thu 19:00"); "Today 19:00" in credits and orders; in words on Verifications; in full on Details.
 9. **How long ago:** Orders and Top-ups in the notifications' words ("An hour ago").
 10. **Money:** "R100" on Add credits, as everywhere else.
 11. **The cross that takes something away:** red in the menu's Notifications and on a picked club, as in every list.
@@ -177,10 +177,6 @@ For UV:
 1. Share on the QR card: the share sheet opens at once with a picture (the event's picture, name, date, clubs, co-ordinators, status, tiles, the QR) and a message ending in the short link. If it says "tap Share again", say so.
 2. Send it to yourself in WhatsApp and scan the code from the chat. If the picture arrives without its message, paste it (the card says it is copied) and say so.
 3. On a computer it downloads and copies the message.
-
-**4do, 4dj, 4dp, 4dr, 4o · The old poster page**
-- `/tournaments/poster/?t=<id>` still works, but the short links and QRs open the tournament page, and nothing links to it. Its settings (entrants and draw on or off) have no place on the new page.
-- **For UV:** may the address open the tournament's page, as the other old pages' do (*Claude's* recommendation)? The page and its settings then go.
 
 ### Leagues and team nights
 
@@ -357,7 +353,7 @@ For UV:
 - To judge: the dots over a filled button's middle, in its words' colour; the pool balls drawn at twice their size; pool picked three times as often as the rest.
 
 **PC11, 4bm, PC14 · The pool tables**
-- A finished match, a team night's card, a club, a poster, the TV page, the wallpaper, both themes: one table everywhere, thin lines, round grey holes, balls with trails and hard shadows.
+- A finished match, a team night's card, a club, the TV page, the wallpaper, both themes: one table everywhere, thin lines, round grey holes, balls with trails and hard shadows.
 - It stops after two minutes untouched and starts again at a touch (never on the TV page or the wallpaper); stops when the page is off the screen, another app or another window, and goes on from where it was; is still with Less motion on.
 - The balls play with UV's own values (`/sandbox/table/` tunes them again; `P` in `pool-sim.js`).
 

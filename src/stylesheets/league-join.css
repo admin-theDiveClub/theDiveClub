@@ -1,6 +1,6 @@
 /* The look of a league's Season tab (scripts/league-season.js; UV, 5 Nov: as
  * much about the league as there is, in the site's look), also used by the
- * tournament poster and the venue page. It was the league join page's, which
+ * venue page. It was the league join page's, which
  * was folded into the Season tab (UV, 10 Nov). Loaded after league.css, whose .jumbo banner, .jumbo-facts, .team-pic and .person it
  * uses. Tokens only.
  *
@@ -11,8 +11,6 @@
 .lj-page .muted { color: var(--text-muted); }
 
 /* A surface sunk into the card. */
-.lj-num,
-.lj-rule-box,
 .lj-notes {
 	position: relative;
 	border-radius: var(--nm-field-radius);
@@ -53,8 +51,7 @@
  * close under the name as its subtitle, the badge a clear step below. */
 .lj-names { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 .tdc-card .lj-names .lj-season { margin-top: var(--space-1); }
-/* The venue (UV, 24 Nov): straight under the season, seen with the banner folded */
-.tdc-card .lj-names .lj-venue { margin-top: 0; }
+
 .lj-names .jumbo-status { margin-top: var(--space-3); font-family: var(--font-body); }
 .tdc-card .lj-names h1 {
 	max-width: 100%;
@@ -70,33 +67,6 @@
 	text-wrap: balance;
 }
 .tdc-card .lj-season { margin: 0; color: var(--text-muted); text-align: left; }
-
-/* A tournament's and a league's banner (UV, 24 Nov; docs/ui-list.md item 10: "relax
- * the cramped text below the names"): the picture only in the name's row, as tall
- * as the name (both lines when it wraps; tdc.js measures it as --lj-name-h), and
- * the lines under the name across the whole banner, under the picture too. The
- * names' box lays out as if it were not there, so its lines join the banner's
- * grid. The venue's banner keeps the picture beside all its lines. */
-.lj-hero:not(.venue-hero) .lj-id { row-gap: 0; }
-.lj-hero:not(.venue-hero) .lj-names { display: contents; }
-.lj-hero:not(.venue-hero) .lj-pic {
-	grid-row: 1;
-	grid-column: 1;
-	width: var(--lj-name-h, 1.52rem);
-	height: var(--lj-name-h, 1.52rem);
-}
-.lj-hero:not(.venue-hero) .lj-names > h1 { grid-row: 1; grid-column: 2; }
-.lj-hero:not(.venue-hero) .lj-names > :not(h1) { grid-column: 1 / -1; justify-self: start; }
-/* At the name's size the picture's shadow is scaled with it (UV, 24 Nov: "fix shadows
- * on pictures"). The shade moves in real pixels (design.css, .tdc-shade: the light's
- * offset times --shade-move), so the move made for a 6.5rem (104px) picture is too
- * much for a name-sized one (24px a line): a quarter of it, the blur with it. A round
- * picture takes the small pictures' inset. */
-.lj-hero:not(.venue-hero) .lj-pic-inner { --pic-inset: var(--nm-pic-sunken-small); }
-.lj-hero:not(.venue-hero) .lj-pic-inner .tdc-shaped {
-	--shade-move: 0.125;
-	--shade-blur: calc(var(--nm-blur) / 16);
-}
 
 @media (max-width: 30rem) {
 	.lj-pic { width: 5rem; height: 5rem; }
@@ -125,34 +95,7 @@
 	width: 2.75rem;
 	height: 1.2em;
 }
-/* Join this league (UV, 24 Nov): its own button just below the banner, no longer
- * a second icon in the corner. */
-/* No top margin of its own (UV, 24 Nov: too much space above it): the banner's gap
- * (--space-5, under the table as drawn, pool-table.css) is the gap, the
- * same as the one under it. */
-.lj-join { margin-top: 0; }
-/* The same gap under it as over it (UV, 24 Nov): with the status line empty it sat
- * flush on the Teams / My Season pill. Gone with the button (.ls-actions hides). */
-.lj-join { margin-bottom: var(--space-5); }
-/* Yellow (UV, 24 Nov), the site's warning colour, filled as the main button is */
-.tdc-card .lj-join .ls-btn-go { background: var(--color-warning); color: var(--color-on-primary); gap: var(--space-2); }
-/* The plus that was its icon in the corner, before the words (UV, 24 Nov) */
-.lj-join-plus {
-	flex: 0 0 auto;
-	width: 1.25em;
-	height: 1.25em;
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 8;
-	stroke-linecap: round;
-}
-/* Withdraw (UV, 24 Nov: the button once your name is down): the plus loses its
- * upright and reads as a minus */
-#interest-btn[data-mode="withdraw"] .lj-join-v { display: none; }
-/* Saying what a press did (UV, 24 Nov: the message on the button): words alone,
- * not pressable for that moment */
-#interest-btn[data-mode="said"] .lj-join-plus { display: none; }
-#interest-btn[data-mode="said"] { cursor: default; }
+
 /* The details all in one row where they fit, Who runs it too (UV, 10 Nov): on
  * a wide screen one row; narrower, the details across and Who runs it under
  * them; on a phone two across. */
@@ -323,48 +266,6 @@
 .lj-btn-go:active { background: var(--color-primary); filter: brightness(0.88); }
 .lj-btn:focus-visible { outline: 2px solid var(--nm-light-colour); outline-offset: 2px; }
 
-/* ── The numbers: each sunk into the card ── */
-/* Rows of equal tiles, each row centred (UV, 10 Nov), so a short last row sits
- * in the middle. Three to a row on a phone, two on the narrowest. */
-.lj-numbers {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: var(--space-3);
-	margin-bottom: var(--space-5);
-}
-.lj-numbers > .lj-num { flex: 0 0 calc((100% - 2 * var(--space-3)) / 3); min-width: 0; }
-@media (max-width: 22rem) {
-	.lj-numbers > .lj-num { flex-basis: calc((100% - var(--space-3)) / 2); }
-}
-@media (min-width: 48rem) {
-	.lj-numbers > .lj-num { flex-basis: 7.5rem; }
-}
-.lj-num {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: var(--space-1);
-	/* Uneven on purpose: the display face's line box has its capitals low in it.
-	 * Measured: the same 12px of clear space above the number and below the label. */
-	padding: 1.0625rem var(--space-2) 0.5625rem;
-	text-align: center;
-	box-shadow: var(--nm-raised);
-}
-.lj-num-value {
-	font-family: var(--font-display);
-	font-size: 1.85rem;
-	line-height: 1.32;
-	font-variant-numeric: tabular-nums;
-	color: var(--color-primary);
-}
-.lj-num-long { font-size: 1.55rem; line-height: 1.85rem; }
-.lj-num-label { font-size: 0.8rem; color: var(--text-muted); }
-
-/* The numbers are the last thing on the Season tab (UV, 10 Nov). */
-.lj-cal ~ .lj-numbers { margin-top: var(--space-5); }
-
 /* ── From whoever runs it ── */
 .lj-notes-box:not([hidden]) ~ .lj-views-row { margin-top: var(--space-5); }
 .tdc-card .lj-notes {
@@ -373,41 +274,6 @@
 	white-space: pre-line;
 	overflow-wrap: break-word;
 }
-
-/* ── The rules: a box per group, label and value rows ── */
-/* Each box only as wide as its rows need, the boxes in a row, wrapping and
- * centred (UV, 5 Nov); a row of boxes shares its height. */
-.lj-rules {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: var(--space-5);
-}
-.lj-rule-box { flex: 0 1 auto; max-width: 100%; box-sizing: border-box; padding: var(--space-4) var(--nm-pad) var(--space-3); }
-/* A phone has room for one a line: then each takes the whole width, rather
- * than five ragged widths one under another. */
-@media (max-width: 40rem) {
-	.lj-rule-box { flex-basis: 100%; }
-}
-.tdc-card .lj-rule-title {
-	margin: 0 0 var(--space-2);
-	font-size: 1rem;
-	font-weight: 600;
-	color: var(--color-primary);
-}
-.lj-rule-list { margin: 0; }
-.lj-rule {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 0 var(--space-5);
-	padding: var(--space-2) 0;
-	border-top: 1px solid var(--border-color);
-}
-.lj-rule:first-child { border-top: none; }
-.lj-rule dt { color: var(--text-muted); min-width: 0; }
-.lj-rule dd { margin: 0; margin-left: auto; text-align: right; font-weight: 600; min-width: 0; overflow-wrap: break-word; }
 
 /* ── The nights: the fixtures planner's calendar (league.css), a night in its
  * state's colour, the next glowing as a chosen day does there. The one tapped

@@ -1462,8 +1462,8 @@
 		return viewRow;
 	}
 	// The entry button (UV, 4 Dec: "Create a full width button for I'm
-	// interested, etc."), full width at the top of the players, as the live
-	// poster offers it (tournament-poster.js, renderEntry): none with "I add
+	// interested, etc."), full width at the top of the players, as the
+	// old poster offered it: none with "I add
 	// everybody myself"; Confirm my entry leading where players may confirm
 	// themselves, I'm interested under it (plain); once in, Withdraw, and
 	// Confirm my entry while interested where that is allowed. Each says on a

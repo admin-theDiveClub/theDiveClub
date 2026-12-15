@@ -48,7 +48,6 @@ The writes, one old table at a time, each function keeping its name and argument
 | `competition-my-match.js` | `tbl_teams` |
 | `player-star.js` | `tbl_league_fixtures` |
 | `tdc.js` | `tbl_tournament_fixtures` |
-| `tournament-nav.js` | `tbl_tournaments` |
 | `venue-picker.js` | `tbl_tournament_venues`, `tbl_league_season_venues` |
 | `sandbox-create.js` | `tbl_tournaments` |
 

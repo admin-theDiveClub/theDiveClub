@@ -209,9 +209,6 @@
      its end; never where it is cut off. 34 is Claude's reading of "the bottom
      bar" */
   --safe-bottom: max(env(safe-area-inset-bottom, 0px), 34px);
-  --tabbar-height: 4rem;          /* the league tabs' bottom bar on a phone (UV, 18 Nov): the pill holding an icon over each word */
-  --livepill-height: 1.6rem;      /* the bar's live match pill: one line of 0.85rem words and a little room (UV, 18 Nov) */
-  --tabbar-total: calc(var(--tabbar-height) + 2 * var(--space-2) + env(safe-area-inset-bottom, 0px));   /* with its padding and the home bar */
   --nav-logo-height: 46px;        /* the icon in the middle of the bar, and the loading screen's in the same spot */
   --match-banner-height: var(--nav-height);  /* the tournament banner under the nav on /match/ (UV, 5 Nov), as tall as the nav bar (UV, 9 Dec: "the tournament banner at the top of the page should be the same height as the nav bar"); the stage gives up this much */
   /* The profile menu (nav.css; 31 Oct): slides in from the right, the

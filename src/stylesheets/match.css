@@ -1319,8 +1319,7 @@ body:has(#mv-banner:not([hidden])) .banner-wrap > .mv-new-table { height: calc(1
    display face as every page's h2 (forms.css), and the site's hairline under each
    section with the same gap above and below it (docs/ui-list.md item 14). Every
    section past the first is a fold, closed on opening (item 28): the heading is the
-   summary, centred, the arrow after its words as the poster's Interested
-   (poster.css .poster-fold). The tables sit in the site's sunken table panel
+   summary, centred, the arrow after its words. The tables sit in the site's sunken table panel
    (.table-scroll, design.css). */
 .mv-section,
 .mv-fold,

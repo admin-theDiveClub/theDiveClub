@@ -58,7 +58,7 @@ Everything is see-through and only shadows draw it.
 | `--radius-lg` | A row of choices or tabs, the message pill, a bar at the foot |
 | `--radius-badge` | A rating |
 
-Still round: a player's picture, icon buttons, dots, the verified and paid ticks, sliders, the poster's bottom bar.
+Still round: a player's picture, icon buttons, dots, the verified and paid ticks, sliders.
 
 **Buttons are connector cards.** A 1px grey edge (`--btn-edge`), small corners (`--btn-radius`), see-through, the press a tint (`--btn-press`). One with a colour is filled with it and set in, its words in the colour that reads on it (`--color-on-primary`, `-on-warning`, `-on-error`): the main act green, danger red, Open the match page its state's colour. Greyed while it cannot act. Set once in `design.css`, Buttons; **a new filled button joins the inner-shadow list there** (the footer's are in `footer.css`, the match page's in `match.css`).
 
@@ -95,7 +95,6 @@ An event's colour comes from `TDCParts.eventState`, never worked out on a page. 
 - **Trap:** a rule on `svg` inside a picture box resizes that shade too and draws its edge across the picture; exclude `.tdc-shade`.
 - **A venue's picture** stands before its name wherever a venue is shown, the text's height, or the map pin without one: `TDC.venueMark(v)` from `v.picture_path`, which every venue list from the database carries (`venue_picture_path` in the shop), in `TDC.venueLink` and `TDC.venueTags(list)`. Clipped to rounded corners, no line and no shadow, its size unchanged; the picture is clipped, not its box, so a wide logo is rounded too. One list in `design.css` ("A club's picture"). A `<select>`'s options stay text.
 - **A player's picture opens their profile**, wherever it is shown: mark it with `TDC.profilePic(el, playerId)`, never wrap it in a link, as it often sits inside something tappable; one listener on the document takes the tap first. Not your own in the nav (it opens the profile menu), the large photo on a profile (it grows), the walkover buttons, entrants you drag, or a row whose tap opens the person's card.
-- **A banner's picture as tall as the name** on the poster's banner: in the name's row, the lines under it running the whole width (`tdc.js` measures the name into `--lj-name-h`). A venue's keeps its picture beside all its lines.
 
 ### Banners
 
@@ -194,10 +193,6 @@ On every page unless it sets `hideFooter` (the match page, the TV, the my-match 
 - **Visit** (the address, "Opening soon"), **Play** (Leagues and Tournaments, My matches), **The club** (Shop, About, Contact, Get the app), and the legal line (Privacy, Terms, Refunds, Delivery).
 - **About and Contact have no pages**: Not built; both links reach the 404.
 - It stands over the page, casting its shadow up; a short page still puts it at the foot of the screen.
-
-### The league tabs' bottom bar
-
-Only the tournament poster has one now (`tournament-nav.js`, `#tournament-tabbar`, `.league-tabbar` in `league.css`): Poster, Draw, Rules, History for a recurring one once signed in, TV, and Manage for whoever runs it, its menu rising above it. It stays under the site's menus, slides away with the nav bar, and takes no taps outside its pill. Anything else fixed to the foot there sits above `--tabbar-total`.
 
 ### The logo
 

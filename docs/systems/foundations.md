@@ -106,7 +106,7 @@ Every bucket and its access rules are created in a migration. They are all built
 |---|---|---|---|
 | `player-avatars` | `tbl_players.avatar_path` | the profile | The player; for a walk-in joined to an account, the folder `avatar_folder` names (the merge, in this file) |
 | `league-pictures` | `tbl_leagues.picture_path` | `tdc_set_league_picture` | `private.tdc_can_manage_league` |
-| `tournament-pictures` | `tbl_tournaments.picture_path` | `tdc_set_tournament_picture` | `private.tdc_can_run_tournament`. Shown live on the poster |
+| `tournament-pictures` | `tbl_tournaments.picture_path` | `tdc_set_tournament_picture` | `private.tdc_can_run_tournament` |
 | `team-pictures` | `tbl_teams.picture_path` | `tdc_set_team_picture` | `private.tdc_can_control_team`: its captain or the director |
 
 Venue and product pictures are the same; their own sections say who may.
@@ -241,11 +241,11 @@ Opened by the profile menu's banner, by ⋯, your names and the verified mark on
 - **Only a venue's owner or admin may list it as played at**, not a player, another venue's owner or its own staff. The site owner may list any. One place: `private.tdc_can_choose_venue`, asked by `private.tdc_check_venue_list`.
 - **One already on the list may stay**, as may a venue since closed, so an old season still saves. Anybody running the event may take it off; then only its owner or admin can put it back.
 - **The picker** (`scripts/venue-picker.js`, `TDCVenuePicker`): a search by name, area and city over the venues you may choose (`tdc_choosable_venues`), each added as a pill in order. With none it is off and says "You don't own or run a venue". A closed one keeps a pill, "A closed venue". Saved only when it changed (`tdc_set_league_season_venues`, `tdc_set_tournament_venues`: the whole list; empty clears it).
-- **Played at is per season**, so a league moving club doesn't rewrite its old seasons. A tournament's change redraws its poster. A new season starts from the last one's list, less any venue since closed.
+- **Played at is per season**, so a league moving club doesn't rewrite its old seasons. A new season starts from the last one's list, less any venue since closed.
 - **A fixture may name its own** (`tdc_set_league_fixture`). `tdc_league_fixtures` returns its own, else the season's when the season has exactly one. At several, a blank fixture returns none rather than send a player to the wrong club.
 - **A league that belongs to no venue** has nowhere for its fees to go (a travelling league: `STATUS.md` §5).
 
-**Where a venue is shown.** Everything shows where an event is *played*, in the director's order, as `venues`: on the events lists, the poster's snapshot, a profile's teams and matches. `tdc_tournament_venue_list(id)` and `tdc_match_venue_list(id)` answer for one (a match: its fixture's own, else the season's or tournament's list, else a social match's venue). Each carries `picture_path`, drawn beside the name by `TDC.venueMark`, `venueLink` and `venueTags` (`ui.md`, "A venue's picture"). With none, the row is left out.
+**Where a venue is shown.** Everything shows where an event is *played*, in the director's order, as `venues`: on the events lists, a profile's teams and matches. `tdc_tournament_venue_list(id)` and `tdc_match_venue_list(id)` answer for one (a match: its fixture's own, else the season's or tournament's list, else a social match's venue). Each carries `picture_path`, drawn beside the name by `TDC.venueMark`, `venueLink` and `venueTags` (`ui.md`, "A venue's picture"). With none, the row is left out.
 
 **The venues:**
 
@@ -266,7 +266,7 @@ Opened by the profile menu's banner, by ⋯, your names and the verified mark on
 
 ### A venue's page, changed in place
 
-`/venues/?v=<id>` (`scripts/venue.js`, `parts/venue.js`, `venue.css`), open to anybody, because the poster links to it.
+`/venues/?v=<id>` (`scripts/venue.js`, `parts/venue.js`, `venue.css`), open to anybody, because a tournament's public page links to it.
 
 - **The banner:** the picture whole (no circle, no shadow, rounded corners), the name, area and city, and whether it is open: "Open now · until 02:00", "Closed · opens at 12:00", "opens tomorrow at", "opens Friday at". Worked out in the venue's own timezone. Green open, grey closed; with no hours, nothing said.
 - **Follow** (private; `players.md`, "Follow"), then Maps, Call, WhatsApp (only a number with a leading +), Email, Website, Instagram, Facebook.
@@ -322,7 +322,7 @@ A row opens its card: Open event (everything else is edited on its own page), **
 | Ranking points | Will count (nothing counts them yet) | Will not |
 | Player statistics | Counted | Counted |
 
-- **First, with a gold trophy**, wherever events are listed, finished or not. Every list orders by `sanctioned desc` itself, so a new one must too. The match page and the poster say Sanctioned.
+- **First, with a gold trophy**, wherever events are listed, finished or not. Every list orders by `sanctioned desc` itself, so a new one must too. The match page says Sanctioned.
 - A tap on the trophy opens that table (`parts/sanctioned.js`, `ROWS`), with two rows more: who approved it (The Dive Club; nobody) and its match records (always kept; lost if the match is deleted): **a change to what sanctioned does changes its rows too.**
 - **Deleting an event** (`tdc_delete_tournament`, `tdc_delete_league_season`) is refused while sanctioned, and once anybody has paid, or started to pay, on the site ("Cancel it instead"). Each match keeps its line in `tbl_deleted_matches`. A league goes with its last season, and its pictures and document with it.
 
@@ -439,7 +439,7 @@ In `shop.md`, under the same heading.
 
 **A player's:** the first to register has the plain name; the next gets `-2`. Accents come off and apostrophes close up (`Jose-OBrien`). Change your name and the link changes; the old one is free. **No first name or surname, no link**: Share gives the long address, and your own page says why. Only somebody with an account has one. A first name reading `T-` or `L-`, or either name under two letters, gets none.
 
-**Changed** on the event's page: a tap on the code under the QR on its banner. **Shared** by the Share button on the poster, the match page, a night's scorecard and a profile, by anybody who can open the page.
+**Changed** on the event's page: a tap on the code under the QR on its banner. **Shared** by the Share button on an event's QR card, the match page, a night's scorecard and a profile, by anybody who can open the page.
 
 **When a code goes nowhere**, the 404 page says why and never falls back to the home page: Page not found, Link not found, Match not found, Player not found, No season yet, You are offline.
 

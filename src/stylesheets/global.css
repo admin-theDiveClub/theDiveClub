@@ -184,20 +184,12 @@ a {
 	text-decoration-thickness: 1px;
 	text-underline-offset: 0.25em;
 }
-a:is(.btn, .btn-link, .tile-link, .lj-icon, .lj-btn, .ls-btn, .nav-logo, .pt-logo, .nav-account-player, .sb-hovered) {
+a:is(.btn, .btn-link, .tile-link, .lj-icon, .lj-btn, .nav-logo, .pt-logo, .nav-account-player, .sb-hovered) {
 	text-decoration: none;
 }
 
 /* Anything marked hidden stays hidden, even if its class sets display (e.g. .tile-link, .nav-dropdown-link). */
 [hidden] {
-	display: none !important;
-}
-
-/* A part of a panel that another page shows (UV, 24 Nov: several admin pages
-   share one panel; league-nav.js and tournament-nav.js set it from their TABS).
-   A class, not the hidden attribute, so the page's own script can keep setting
-   hidden on the same element without the two undoing each other. */
-.tab-off {
 	display: none !important;
 }
 

@@ -56,7 +56,7 @@ The club's own to-dos (not the code) are on the owner board, `/staff/board/`.
 | `shop.md` | Credits and top-ups, the shop, its orders and collecting, the receipts |
 | `matches.md` | Frames, the card, conflicts, live updates, match settings, the match pages |
 | `competition.md` | The tournament page, `/competition/` |
-| `tournaments.md` | Draws, progression, overrides, officials, entry, the poster |
+| `tournaments.md` | Draws, progression, overrides, officials, entry |
 | `leagues.md` | Leagues, seasons, teams, fixtures, lineups, the captain's scorecard |
 | `players.md` | The profile page, head to head, how its numbers are counted |
 | `notifications.md` | The notification record, the push sweep, the tray |

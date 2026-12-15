@@ -45,7 +45,6 @@ export default {
 		visit('/competition/my-match/'),
 		visit('/competition/tv/?c=' + seed.full_tournament_id, { tv: true }),
 		visit('/competition/tv/?c=' + seed.nights_season_id, { tv: true }),
-		visit('/tournaments/poster/?t=' + seed.full_tournament_id),
 		// Matches
 		visit('/matches/'),
 		visit('/match/?new=1'),

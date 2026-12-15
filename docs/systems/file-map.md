@@ -87,7 +87,7 @@ Near enough in the order the layout loads them.
 | `stylesheets/design.css` | The raised and sunken look, over the layers above |
 | `stylesheets/parts.css` | The shared parts |
 | `stylesheets/league.css` | The calendar and the event banner's look, still used by several pages |
-| `stylesheets/league-join.css` | The look of the poster, the venue page and a few blocks on the match page |
+| `stylesheets/league-join.css` | The look of the venue page and a few blocks on the match page |
 | `stylesheets/staff.css` | The staff pages' cards |
 
 A page's own styles have the page's name. `docs/ui.md` has the order the layers load in.
@@ -125,7 +125,7 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 |---|---|
 | `scripts/match-settings.js` | `TDCMatchDef`: every match rule and its limits, and the default rules |
 | `scripts/competition-settings.js` | `TDCCompetitionDef`: every competition and stage setting |
-| `scripts/poster-words.js` | `TDCPosterWords`: the words for statuses, formats and the poster |
+| `scripts/poster-words.js` | `TDCPosterWords`: a tournament's words for its statuses and formats |
 | `scripts/rules-doc.js` | `TDCRulesDoc`: draws a written rules page |
 | `scripts/league-standings-def.js` | `TDCStandings`: the standings' columns and their words |
 | `scripts/league-sessions.js` | `TDCLeagueSessions`: the sessions within a night |
@@ -163,7 +163,6 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 | `/competition/?c=` | `scripts/competition.js` | One tournament or league season, changed in place. `?new=league` and no id are the blank pages |
 | `/competition/tv/?c=` | `scripts/competition-tv-seed.js`, `competition-tv.js`, `stylesheets/competition-tv.css` | The same on a TV |
 | `/competition/my-match/?c=` | `scripts/competition-my-match.js` | Where the TV's code sends a player |
-| `/tournaments/poster/?t=` | `scripts/tournament-poster.js`, `scripts/tournament-nav.js`, `stylesheets/poster.css` | The poster and its bottom bar |
 
 ### Matches
 

@@ -214,7 +214,7 @@ const TDCPoolTable = (() => {
 			// table banner's margins"; from banner-table.js): a banner at the very
 			// top of its card is moved by the card's side padding less its top
 			// padding: up on a phone, and down where the card's top is the closer
-			// (the poster's on a wide screen, 16px to 24px; banner-table.js only
+			// (16px to 24px on a wide screen; banner-table.js only
 			// ever pulled up). One lower down a page is left where it is
 			function gapAbove() {
 				const card = el.closest('.tdc-card');

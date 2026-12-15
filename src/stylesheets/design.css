@@ -661,10 +661,10 @@ table .tdc-check { --rs: var(--card-title-caps); }
    pressable has (ui.md, the design). One list for the site; :root in front so
    it outranks each part's own "no shadow". The footer's round ones are in
    footer.css (their hover glow), the match page's in match.css. */
-:root :is(.btn-primary, .btn-danger, .btn-google, .ls-btn-go, .lj-btn-go,
+:root :is(.btn-primary, .btn-danger, .btn-google, .lj-btn-go,
 	.league-nav-item[aria-current="page"], button.mg-mc-open:is(.is-live, .is-done),
 	button.mg-mc-act:is(.is-go, .is-danger):not(:disabled)) { box-shadow: var(--nm-sunken); }
-:root :is(.btn-primary, .btn-danger, .btn-google, .ls-btn-go, .lj-btn-go,
+:root :is(.btn-primary, .btn-danger, .btn-google, .lj-btn-go,
 	.league-nav-item[aria-current="page"], button.mg-mc-open:is(.is-live, .is-done),
 	button.mg-mc-act:is(.is-go, .is-danger):not(:disabled)):active { box-shadow: var(--nm-pressed); }
 /* A quiet link, a search result and a picked player are not buttons, though they are
@@ -1127,12 +1127,12 @@ html :is(.team-name, .fx-name, .team-box-name, .team-sep-name, .pp-team-name, .s
  * does not fit scrolls inside the card. Everywhere; a new kind of card joins this list. */
 .tdc-card,
 .tdc-card > *,
-.tdc-card :where(.jumbo, .fx-card, .lr-doc, .team-box, .lj-rule-box, .lj-notes, .ls-stage, .cal-month, .lu-compare, .lu-team, .qv-pill) {
+.tdc-card :where(.jumbo, .fx-card, .lr-doc, .team-box, .lj-notes, .ls-stage, .cal-month, .lu-compare, .lu-team, .qv-pill) {
 	box-sizing: border-box;
 	min-width: 0;
 	max-width: 100%;
 }
-.tdc-card :where(.jumbo, .fx-card, .lr-doc, .team-box, .lj-rule-box, .lj-notes, .ls-stage, .cal-month, .lu-compare, .lu-team, .qv-pill) {
+.tdc-card :where(.jumbo, .fx-card, .lr-doc, .team-box, .lj-notes, .ls-stage, .cal-month, .lu-compare, .lu-team, .qv-pill) {
 	overflow: auto hidden;
 	scrollbar-width: none;
 }

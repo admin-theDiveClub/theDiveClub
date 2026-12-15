@@ -12,7 +12,7 @@ What the site calls things, and the rules for writing on it. The words we use be
 | A league's or tournament's rules: `league-rules.js`, `tournament-rules.js`, `rules-doc.js` | A deploy. Written from the settings as it is read, so old competitions read the new words too |
 | Notification titles: `supabase/functions/notify-card` | The edge function deployed |
 | The database's refusals and the notification texts it writes (about 120) | A new migration, which UV pushes |
-| Shared pictures (scoresheet, poster, share picture) | A deploy; pictures already shared keep the old words |
+| Shared pictures (scoresheet, share picture) | A deploy; pictures already shared keep the old words |
 
 - **A term changes everywhere at once**: every label, sentence, rule, hint, refusal and notification that uses the idea. Then search again for what was missed.
 - Settings keep their internal names (`alternate`, `break_and_finish`) whatever the screen says, so renaming never touches a match already played.

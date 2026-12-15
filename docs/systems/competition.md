@@ -477,7 +477,7 @@ A player in the league on no team has **Ask to join** there, or Take back my req
 
 # The old addresses, and a new league
 
-- Every old tournament and league address is a small page that forwards with the id; with none it goes to the list. The poster (`/tournaments/poster/`) is still its own page. Notifications written by the database still carry old addresses and go through the forward.
+- Every old tournament and league address is a small page that forwards with the id; with none it goes to the list. Notifications written by the database still carry old addresses and go through the forward.
 - **A new league** (`/competition/?new=league`): its name's first Save makes the league and its first season together, for singles, players confirming themselves, the season named for the year, not public. You are its director.
 - An address with `&k=league` says "league" when the season is gone; any other asks `tdc_competition_kind`, which a stranger may call and which answers league, tournament or nothing.
 
@@ -580,5 +580,5 @@ The page checks are in `tools/page-check/pages/`, against the local copy (`tests
 
 # Not built
 
-- **A tournament:** Swiss from this page (it is shown, and nothing here runs it); a timed match with frames set stopping at them on the match page (the players end it); seeds; inserting a round; the poster's own settings; captains claiming players and asking to join a team; a clock on a race, best of or fixed frames; setting the venue it belongs to; a picture of the bracket to save or share; the draw full screen, with zoom and text size.
+- **A tournament:** Swiss from this page (it is shown, and nothing here runs it); a timed match with frames set stopping at them on the match page (the players end it); seeds; inserting a round; captains claiming players and asking to join a team; a clock on a race, best of or fixed frames; setting the venue it belongs to; a picture of the bracket to save or share; the draw full screen, with zoom and text size.
 - **A league:** a maximum, a fee and pay-by; Away until a date; Away and Suspend in a singles league; tables handed out as matches finish; removing a tournament night from the league's page; a switch for whether a night counts in the table (`counts_to_table` is kept, on for every night); tournament nights for teams; the night's bracket drawn inside the league's page.

@@ -8,7 +8,7 @@ UV's own decisions are unmarked. *Claude's* marks what Claude recommended and UV
 |---|---|
 | The tables (§3), the settings (§4), permissions (§6), the venue's tables (§8) | Built |
 | Every read and every write on the new tables | Built, by the league and tournament functions under their own names, not the single set of §10 |
-| One page for each job (§11) | Built, but the poster |
+| One page for each job (§11) | Built |
 | Rules version 4 on new matches (§5) | **Not built**: new matches are version 3 |
 | Dropping the old tables (§3.11) | **Not built**: `competitions-functions.md` |
 | Other sports (§1.1), booking a table (§8) | **Not built** |
@@ -386,7 +386,6 @@ For any change that moves this data, before and after, and zero differences: row
 | A league player who has played is kept when removed | §3.6 |
 | The storage rules on the new tables | §3.12 |
 | "Players need an account", captains claiming and asking to join as switches that decide | §2, rows 6 and 7 |
-| The poster on the competition's page | §11.1 |
 | A pair saved to play again; a team's `lineage_id` | §2, row 3 |
 | Table bookings; other sports | §8, §1.1 |
 
@@ -409,7 +408,6 @@ One page for each job. `docs/systems/competition.md` and `matches.md` say how th
 | `/competition/?c=` | One of them, seen and changed in place by whoever runs it, its players included. There is no page for making one: `/competition/` with no id is a new tournament, `?new=league` a new league |
 | `/competition/tv/?c=` | The same on a TV |
 | `/competition/my-match/?c=` | Where a player finds their match |
-| `/tournaments/poster/?t=` | The poster. **Not built:** moving it to the competition's page |
 
 ### 11.2 Redirects
 

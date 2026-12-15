@@ -85,17 +85,14 @@ A scorecard has a lifecycle, and who closes it is a setting rather than a rule.
 | ◻ | Charging an entry fee against the credit ledger |
 | ◻ | Restricting a tournament to a named set of players, such as a league's members |
 
-## The tournament poster
+## A tournament's public page
 
 | | Feature |
 |---|---|
-| ✅ | **A public page per tournament** — the only page that opens without signing in |
-| ✅ | **Nothing is public until the director shares it.** Generating a poster and sharing it are separate acts |
-| ✅ | **The director chooses what goes in** — the tournament and entrant counts by default, with player names and the full draw optional |
-| ✅ | **A block of copyable text** describing the whole tournament, to hand to a designer or an image generator |
-| ✅ | **Works before, during and after** — an advert beforehand, a record afterwards |
+| ✅ | **Visible to public**: the tournament's own page opens without signing in, and is on everybody's list |
+| ✅ | **It is live**: the entrants, the draw and the results as they stand, before, during and after |
+| ✅ | **A QR card and a short link** to share it, and a TV page |
 | ✅ | **Entry buttons for anyone signed in**, and an invitation to sign in for anyone not |
-| ◻ | A live public scoreboard. *Deliberately not the poster* — a poster is a snapshot and says when it was made |
 
 ## Accounts, venues and staff
 
@@ -128,7 +125,6 @@ Said plainly, because a feature list that only lists features is a sales documen
 - **Leagues are designed but not built.** The schema reasoning exists; the tables and pages do not. Tournaments came first.
 - **Standings and rankings are not built.** The design assumes they are counted from frames like everything else.
 - **Only single elimination generates a draw.**
-- **There is no public view of a tournament in progress** beyond a poster the director regenerates.
 - **Nothing charges money.** The credit ledger exists; entry fees do not draw on it.
 
 ---

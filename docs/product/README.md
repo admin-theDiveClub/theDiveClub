@@ -19,7 +19,7 @@ In the order it will probably be needed.
 
 | Document | For | When it is needed |
 |---|---|---|
-| `running-a-tournament.md` | A tournament director, start to finish | **Before the first outside venue.** Setup, entries, the draw, scoring, corrections, publishing, the poster |
+| `running-a-tournament.md` | A tournament director, start to finish | **Before the first outside venue.** Setup, entries, the draw, scoring, corrections, publishing, sharing |
 | `venue-setup.md` | A venue owner getting started | Before the first outside venue. Roles, staff, walk-ins, verification, credits |
 | `player-guide.md` | A player with an account | When self-entry goes to real players. Entering, scoring, agreeing a card, disputing |
 | `scoring-rules.md` | Directors setting up a match | When the rules get used in anger. What each setting means and what it does to play — break determination, break and finish, tiebreaks, clocks, approval modes |

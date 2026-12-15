@@ -134,8 +134,8 @@ const TDCParts = (() => {
 
 	// The banner's date and time: the day of the month and the month short, no
 	// weekday and no year (UV, 4 Dec: "remove the day ("Sat") and year from
-	// date"), and the time on the 24-hour clock, as the poster does
-	// (tournament-poster.js): "12 Dec · 19:00". The day (with the
+	// date"), and the time on the 24-hour clock:
+	// "12 Dec · 19:00". The day (with the
 	// clock and the dot after it) and the time each in one piece (.mg-whole), so a
 	// narrow banner moves the time to the next line rather than breaking the day
 	// (Claude's, for a phone: the QR beside it left only a word's width).

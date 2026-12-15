@@ -1,6 +1,6 @@
 // The site's pool table on every page that has one (UV, 8 Dec; docs/ui-list.md
 // item 194; scripts/pool-table.js), on the local copy: the home page, a
-// finished match, a team night's card, a venue, a tournament's poster, its TV
+// finished match, a team night's card, a venue, a tournament's TV
 // page and the wallpaper's preview (/sandbox/wallpaper/edit/, the wallpaper's
 // own drawing; the wallpaper itself needs a wallpaper's link), whose own colours,
 // set round the table, reach the balls too (UV, 9 Dec: "All should be using one
@@ -87,7 +87,6 @@ export default {
 		...at('a finished match', '/match/?m=' + seed.match_done_id, bannerAt('#mv-new-scores')),   // the new stage's table since 9 Dec (the post-match page)
 		...at('a team night card', '/match/?m=' + seed.card_match_id, banner),
 		...at('a venue', '/venues/?v=' + seed.venue_plain_id, banner, { shot: 'full' }),
-		...at('a tournament poster', '/tournaments/poster/?t=' + seed.full_tournament_id, banner, { shot: 'full' }),
 		...at('the TV page', '/competition/tv/?c=' + seed.full_tournament_id, stage),
 		...at('the wallpaper preview', '/sandbox/wallpaper/edit/', wallpaper)
 	]

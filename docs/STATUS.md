@@ -129,7 +129,6 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | VP1 | **Leagues and Tournaments in a private window** | Only public ones, running or not |
 | PC15 | **Share a tournament's QR card to WhatsApp, and scan the code from the chat** | † |
 | 4dk | **Give a tournament a picture**, then remove it | Its shield shows it, signed out too; removed, the trophy is back |
-| 4do | **The old poster page** (4dj, 4dp, 4dr, 4o): may its address open the tournament's page? | Nothing on the site links to it, and the short links and QRs already open the tournament's page. *Claude's:* yes, as the other old pages do † |
 | 00 | **A competition match's settings as a player, then as its director** (A2, A3) | As a player only the lag winner can be changed; as the director everything, until it is settled |
 
 ### Leagues and team nights
@@ -242,7 +241,7 @@ A review of every migration, the pages, the edge functions and the build. The fu
 
 | Area | State |
 |---|---|
-| **The tournament page** (`docs/design/competition-page.md`) | Built. Left: the Plate (step 9; said on the Format card), timed matches ending at their frames (step 12), the questions in its §8.0, a home for the poster settings or an end to the poster (§1, 4do). Seeds and inserting a round: `docs/BACKLOG.md` |
+| **The tournament page** (`docs/design/competition-page.md`) | Built. Left: the Plate (step 9; said on the Format card), timed matches ending at their frames (step 12), the questions in its §8.0. Seeds and inserting a round: `docs/BACKLOG.md` |
 | **The sandbox** | `/sandbox/` is the design as it stands. `/sandbox/outstanding/` has 13 sets left: the owner's title and points tools (five, "later") and eight of the team scorecard and match page that wait for UV's word (§6, "The scorecard on the match page"). **UV to say** whether the palette editor (`scripts/sandbox.js`) and the other `/sandbox/` pages nothing links to stay |
 | The Manage page | `/sandbox/manage/`, a look only: the moving sports and the banner one turns into. **The collapsed banner waits on UV** |
 | Wallpapers | Built and working from `/sandbox/wallpaper/`; three choices for UV † |

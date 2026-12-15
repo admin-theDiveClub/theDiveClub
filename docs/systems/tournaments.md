@@ -1,6 +1,6 @@
 # Tournaments
 
-The rules and the database side of a tournament: who runs it, how people enter, the draw in every format, results, tables, rounds' rules, recurring nights and the poster. What the page looks like and how each card works is in `competition.md`.
+The rules and the database side of a tournament: who runs it, how people enter, the draw in every format, results, tables, rounds' rules and recurring nights. What the page looks like and how each card works is in `competition.md`.
 
 ## What's true now
 
@@ -19,7 +19,7 @@ The rules and the database side of a tournament: who runs it, how people enter, 
 - **Tables** are handed out to ready matches from the director's list, at a venue only, and swapped or set in advance by hand.
 - **A recurring tournament** makes its next night with its settings and nobody entered, and has a history.
 - **Visible to public** lists it for everybody and opens its page signed out.
-- **The page is `/competition/?c=<id>`.** The old `/tournaments/` addresses forward, except the poster, which is still drawn and linked from nowhere.
+- **The page is `/competition/?c=<id>`.** The old `/tournaments/` addresses forward.
 
 ## Where things are
 
@@ -29,7 +29,6 @@ The rules and the database side of a tournament: who runs it, how people enter, 
 | `/competition/tv/?c=`, `/competition/my-match/?c=` | The TV page; a player's own match |
 | `/competitions/` | The list |
 | `/tournaments/`, `/tournaments/bracket/`, `/manage/`, `/new/`, `/follow/`, `/my-match/` | Forward to those. Notifications still link to `/tournaments/bracket/?t=` |
-| `/tournaments/poster/?t=` | "The poster", below |
 
 | Table | Holds |
 |---|---|
@@ -41,12 +40,12 @@ The rules and the database side of a tournament: who runs it, how people enter, 
 | `tbl_round_rules` | A round's own rules |
 | `tbl_competition_roles`, `tbl_competition_role_types` | Officials and their ranks |
 | `tbl_competition_venues` | Where it is played. Gives nobody any rights |
-| `tbl_entry_buy_ins`, `tbl_player_connect_requests`, `tbl_posters` | Second buy-ins, waiting connects, whether the poster is shared |
+| `tbl_entry_buy_ins`, `tbl_player_connect_requests`, `tbl_posters` | Second buy-ins, waiting connects, whether a stranger may read the entrants |
 
 - The model is `docs/design/competitions.md`. The old `tbl_tournament*` tables are kept the same by triggers (`private.tdc_mirror_back_*`), because some functions and pages still read them. **Write only the new tables.**
 - A tournament never keeps notes, on itself or on an entrant: the functions refuse any.
 - `private.tdc_can_run_tournament` is the one place that says who runs it. It also says yes inside a transaction marked `tdc.draw_follow` with that tournament's id. Only the database's own work sets the mark (the draw following entries, a player's result moving the draw on), and nothing reachable from the API can.
-- **Trap:** `tdc_tournament_draw` is read inside the poster's function for signed-out visitors. Changing who may read it breaks the poster; signed-out reads of the draw go through `tdc_public_draw`.
+- **Trap:** `tdc_tournament_draw` is read inside `tdc_tournament_poster` for signed-out visitors. Changing who may read it breaks their list of entrants; signed-out reads of the draw go through `tdc_public_draw`.
 
 ## Who may do what
 
@@ -127,7 +126,7 @@ The format's own options are in `format_options`, all set by `tdc_set_format_opt
 
 - **Visible to public** (`is_listed`) puts it on everybody's list, signed out too, whatever its status, and opens its page signed out. Hidden, its page asks a signed-out visitor to sign in.
 - A signed-out visitor sees the draw without full names, the reasons given for scores, or tables (`tdc_public_draw`), and the default columns of a table. What they may call: `tdc_competition_view`, `tdc_public_draw`, `tdc_tournament_public`, `tdc_tournament_table`, `tdc_draw_state`, `tdc_tournament_venue_list`, `tdc_tournament_poster`.
-- Turning it on also shares the poster. Turning it off leaves the poster as it is.
+- Turning it on also shares what a stranger may read (below). Turning it off leaves that as it is.
 
 ### A tournament's picture
 
@@ -458,7 +457,7 @@ The director lists the tables they may use; ready matches are given them in orde
 
 | Carried over | Not carried |
 |---|---|
-| Name (or a new one), venue, format and its options, third place, rules, each round's rules, maximum, fee, entry and Paid confirms, how winners move on and matches start, where it is played, visible or not, every official, the poster's sharing, the picture (copied by the page) | Entrants, the draw, the tables, sanctioned, the status, the short link (it gets its own), the date (asked), Pay on the site (starts off), the table's columns (back to the usual ones), a single match's own win condition |
+| Name (or a new one), venue, format and its options, third place, rules, each round's rules, maximum, fee, entry and Paid confirms, how winners move on and matches start, where it is played, visible or not, every official, the sharing of what a stranger may read, the picture (copied by the page) | Entrants, the draw, the tables, sanctioned, the status, the short link (it gets its own), the date (asked), Pay on the site (starts off), the table's columns (back to the usual ones), a single match's own win condition |
 
 - **Trap:** the team size, how pairs play and the reserves are not carried: the next night is one against one until set again.
 - Only Recurring and the season's name are shared: any other change to one night never reaches the rest.
@@ -469,32 +468,14 @@ The director lists the tables they may use; ready matches are given them in orde
 
 `tdc_delete_tournament`, the site owner only (`tdc_may_delete_tournament`). It deletes its matches too, off the draw included, each recorded in `tbl_deleted_matches`. Refused while it is sanctioned ("Turn Sanctioned off first.") or once players have paid on the site ("Cancel it instead."). The series' other nights stay.
 
-## The poster
+## What a stranger reads
 
-`/tournaments/poster/?t=` is a page made to be shared with somebody who has no account (`scripts/tournament-poster.js`, `scripts/poster-words.js`, `stylesheets/poster.css`). **It still works, but nothing on the site links to it**, no page hides it, and its bar leads to addresses that forward. `/competition/` reads its function for one thing: the entrants a signed-out visitor sees.
+A signed-out visitor's entrants on the tournament's page come from `tdc_tournament_poster` (`private.tdc_poster_snapshot`), named for the poster page they were built for (UV, 15 Dec: "Remove the old poster page").
 
-- **Live:** `tdc_tournament_poster` builds it as it is read (`private.tdc_poster_snapshot`). The stored `snapshot` is read by nothing.
+- **Live:** built as it is read. The stored `snapshot` is read by nothing.
 - **Shared unless hidden.** Every tournament gets a shared row in `tbl_posters` when it is made. `tdc_unpublish_poster` hides it and turns Visible to public off; `tdc_publish_poster` shares it. No page calls either.
 - **Hidden reads the same as missing**, so a stranger is not told that it exists. Whoever runs it sees it either way.
-- **Trap:** only what `private.tdc_poster_snapshot` puts in can be seen by a stranger. It is the one place to check before adding anything.
-
-### The poster redesigned, and what it holds
-
-- The banner: picture, name, format, start, venues, status, and folded details: game, entries, places, fee, sanctioned, third place, who runs it.
-- The entry button. Signed out, it leads to signing in and back, because attracting somebody new is what the page is for.
-- Confirmed, then Interested folded, with pictures; the numbers; how it is played; each round that differs; the draw.
-- Anything not set is left out: no "free entry", no switch that is off.
-- A result not published says "Not confirmed yet"; a director's says "Set by the director".
-- Left out on purpose: how results are agreed and who enters scores, which are between the director and the players.
-- Which rules count as a player's business is a list in `private.tdc_poster_rules`. Not built: a `player_facing` mark in `TDCMatchDef`, which would replace it.
-
-### The poster in a league season's look
-
-It uses the league's banner and buttons; what a press did is said on the button, an error on the status line.
-
-### The poster's players open their profiles
-
-Every name links to a profile, signed out too, where the visitor is asked to sign in.
+- **Trap:** only what `private.tdc_poster_snapshot` puts in can be seen by a stranger. It is the one place to check before adding anything. Which rules are in it is a list in `private.tdc_poster_rules`.
 
 ## Old pages
 

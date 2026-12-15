@@ -53,7 +53,7 @@ None left open but the rows of §8.0.
 | Q5 | Is the Season name the series' name | Answered: its own name, which may be empty |
 | Q6 | A date with no time | *Claude's*: kept at midnight in Johannesburg, shown with no time |
 | Q7 | Removing the last director, or yourself | *Claude's*: allowed, but for the last director of a tournament played nowhere |
-| Q8 | The short code, the short link in words, the poster's own settings | The short code has its card. The poster's settings have no home |
+| Q8 | The short code, the short link in words | The short code has its card |
 | Q9 | 0 frames for a race, best of or fixed frames | *Claude's*: none set, so nothing bounds a score |
 | Q10 | A timed match when the clock runs out | A setting now: When time runs out. Whose clock counts is open (a pause is each phone's own) |
 | Q11 | A level result in a knockout | A setting now: Draws allowed, and how a level match is settled |
