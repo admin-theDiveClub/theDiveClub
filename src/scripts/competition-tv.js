@@ -211,7 +211,7 @@ const TDCTv = (() => {
 		if (state === 'play') return { tone: 'live', head: 'Scan for your match', link: location.origin + '/competition/my-match/?c=' + encodeURIComponent(d.cid),
 			steps: ['Scan the code with your camera', 'Your match opens by itself'],
 			note: 'Not signed in, or not playing right now? It opens the draw.', typedSaid: 'The draw: ', typed, code };
-		if (state === 'done') return { tone: 'done', head: 'Scan for the results', link: page, steps: [], typedSaid: 'or ', typed, code };
+		if (state === 'done') return { tone: 'finished', head: 'Scan for the results', link: page, steps: [], typedSaid: 'or ', typed, code };
 		if (d.view.status === 'open' && ENTER_TAP[d.entryMode]) return { tone: 'open', head: 'Scan to enter', link: page,
 			steps: ['Scan the code with your camera', 'Sign in, or make an account', ENTER_TAP[d.entryMode]], typedSaid: 'or ', typed, code };
 		return { tone: 'done', head: 'Scan for the tournament', link: page, steps: [], typedSaid: 'or ', typed, code };

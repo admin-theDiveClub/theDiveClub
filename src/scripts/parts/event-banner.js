@@ -14,7 +14,7 @@ const TDCEventBanner = (() => {
 	let statusEl = null;   // where an error is said: the page's, or the pop-up's
 	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 	// The status, as the colour of the banner's outline (TDCParts.eventState:
-	// running green, finished grey, every other status yellow) and in words
+	// finished green, not open or cancelled grey, the rest yellow) and in words
 	// read out: a league season's are the league's own (competition.js,
 	// a season's status words)
 	const LEAGUE_SAID = { open: 'Taking entries', in_progress: 'Running', on_break: 'On break', complete: 'Finished' };

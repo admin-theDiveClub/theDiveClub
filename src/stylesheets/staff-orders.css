@@ -166,7 +166,7 @@ a.oq-topups[hidden] { display: none; }
 	cursor: pointer;
 }
 .cc-way.oq-way span { flex: none; }
-.cc-way.oq-way.is-on { border-color: var(--color-primary); color: var(--color-primary); }
+.cc-way.oq-way.is-on { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
 .cc-way.oq-way:active { background: var(--btn-press); }
 .oq-sheet .oq-main { margin-top: var(--space-5); }
 .oq-sheet .btn + .btn { margin-top: var(--space-3); }

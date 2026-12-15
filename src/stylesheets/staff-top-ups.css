@@ -41,6 +41,6 @@
 
 .tu-method { display: flex; gap: var(--space-3); margin: var(--space-5) 0 var(--space-4); }
 .tdc-card .tu-method button.tu-way { flex: 1; margin: 0; }
-.tdc-card .tu-method button.tu-way.is-on { border-color: var(--color-primary); color: var(--color-primary); }
+.tdc-card .tu-method button.tu-way.is-on { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
 .tdc-card #confirm-btn { width: 100%; }
 .tdc-card #back-btn { width: 100%; }

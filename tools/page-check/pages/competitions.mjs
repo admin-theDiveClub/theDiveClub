@@ -1,8 +1,8 @@
 // The one list of leagues and tournaments (docs/design/new-ui.md §6, P8), on
 // the local copy:
 //   director     runs the seed's leagues and tournaments: each a small banner
-//                under Yours, its status its outline (grey finished, green
-//                running, else yellow; no edge bar), the venues green, its places as
+//                under Yours, its status its outline (green finished, grey
+//                not open, else yellow; no edge bar), the venues green, its places as
 //                squares; a rack narrows the list to its discipline and
 //                releases on a second tap; Leagues and Tournaments; Singles
 //                and Teams; New, Active and Finished; the search. Run a league
@@ -39,7 +39,7 @@ const list = (visitor) => [
 		for (const b of banners()) {
 			const name = b.querySelector('.mg-small-name').textContent.trim();
 			if (!name) return 'a banner without a name';
-			const want = b.dataset.status === 'complete' ? grey : b.dataset.status === 'in_progress' ? green : yellow, got = getComputedStyle(b).borderTopColor;
+			const want = b.dataset.status === 'complete' ? green : ['draft', 'cancelled'].includes(b.dataset.status) ? grey : yellow, got = getComputedStyle(b).borderTopColor;
 			if (got !== want) return name + ' (' + b.dataset.status + ') is outlined ' + got + ', not ' + want;
 			if (b.querySelector('.mg-small-edge').offsetWidth) return name + ' still has a bar down its edge';
 			if (!b.querySelector('.mg-small-edge .mg-sr')?.textContent.trim()) return name + ' has lost its status read out';

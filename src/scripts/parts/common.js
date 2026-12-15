@@ -390,13 +390,13 @@ const TDCParts = (() => {
 	//   href (a link) or onTap (a button); pic: an element; name; lines: [text
 	//   or node, …]; who: a person (person(), above) in place of the three; state: in (green) · live (yellow) · off (grey);
 	//   said: the state in words (read out, and the outline's title); end: a node
-	// An event's state, one rule wherever it is coloured (UV, 10 Dec; the profile
-	// menu and an event's own badge too since 15 Dec): running green, finished or
-	// cancelled grey, every other status yellow. Takes a tournament's or a season's
+	// An event's state, one rule wherever it is coloured (UV, 15 Dec; docs/
+	// how-we-design.md, Colour): finished green, not open yet or cancelled grey,
+	// every other status yellow (open for entries, ready, running). Takes a tournament's or a season's
 	// status, and the venue list's and the menu's league words
 	function eventState(status) {
-		if (['complete', 'finished', 'cancelled'].includes(status)) return 'off';
-		if (status === 'in_progress' || status === 'running') return 'in';
+		if (status === 'complete' || status === 'finished') return 'in';
+		if (status === 'draft' || status === 'cancelled') return 'off';
 		return 'live';
 	}
 

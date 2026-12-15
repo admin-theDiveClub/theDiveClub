@@ -224,7 +224,7 @@ body:has(.shop-cartbar:not([hidden])) main { padding-bottom: calc(var(--shop-bar
 
 /* ─── Checkout (Stage 3; canvas artboard 3): in the cart, under its lines ─── */
 .shop-checkout[hidden] { display: none; }
-/* The Add credits card's ways to pay (.cc-way), as buttons: the chosen one ringed in green. */
+/* The Add credits card's ways to pay (.cc-way), as buttons: the chosen one filled green. */
 .cc-way.shop-way {
 	width: 100%;
 	border: var(--btn-edge);
@@ -235,7 +235,8 @@ body:has(.shop-cartbar:not([hidden])) main { padding-bottom: calc(var(--shop-bar
 	cursor: pointer;
 }
 .cc-way.shop-way small { color: var(--text-muted); font-size: 0.85rem; }
-.cc-way.shop-way.is-on { border-color: var(--color-primary); }
+.cc-way.shop-way.is-on { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
+.cc-way.shop-way.is-on small { color: inherit; }
 .cc-way.shop-way:active { background: var(--btn-press); }
 .shop-checkout .shop-pay-said { margin: var(--space-1) var(--space-1) var(--space-3); color: var(--text-muted); font-size: 0.85rem; }
 .shop-checkout .shop-pay-said:empty { display: none; }

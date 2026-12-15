@@ -74,7 +74,7 @@ The parts already made, and their code, are in `design/in-place-editing.md` §2.
 | Shadows | Hard. Cast by the page's light, longer for what is higher. Nothing is lit on the other side, and nothing glows behind |
 | Pressable | Set into the page, not raised. A press goes deeper |
 | Buttons | A card with small corners: a grey edge, or filled with its colour and set in |
-| Chosen | Filled green, the other choices left as outlines |
+| Chosen | Filled green. The other choices stay plain |
 | Switches, badges, pills | Rectangles with rounded corners. The colour fills the switch; the handle stays plain |
 | Fields | The words over one grey line. No box |
 | Cards on the page | A grey outline, nothing raised. No card round the whole page |

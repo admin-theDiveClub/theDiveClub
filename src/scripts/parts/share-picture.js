@@ -425,8 +425,9 @@ const TDCSharePicture = (() => {
 		// .tv-how): grey round it, yellow once play is on; the heading green,
 		// yellow or the text's colour
 		{
-			const lineColor = tone === 'live' ? C.warning : C.muted;
-			const headColor = tone === 'live' ? C.warning : tone === 'open' ? C.primary : C.text;
+			const alive = tone === 'live' || tone === 'open';
+			const lineColor = alive ? C.warning : tone === 'finished' ? C.primary : C.muted;
+			const headColor = alive ? C.warning : tone === 'finished' ? C.primary : C.text;
 			rounded(PAD + BOX_LINE / 2, boxY + BOX_LINE / 2, IN - BOX_LINE, boxH - BOX_LINE, 8);
 			ctx.lineWidth = BOX_LINE;
 			ctx.strokeStyle = lineColor;
