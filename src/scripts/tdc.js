@@ -1144,6 +1144,9 @@ const TDC = (() => {
 		};
 	})();
 
+	// Money, from cents: R50, R12.50 (UV, 15 Dec: one way on every page)
+	const rand = (cents) => 'R' + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100));
+
 	// ─── A card over the page (.cc, credits-card.css; UV, 25 Nov) ───
 	// It rises from the foot as it opens and sinks as it closes (Escape and a phone's back
 	// gesture too); between its screens the new one slides across, in from the right going on
@@ -1591,7 +1594,7 @@ const TDC = (() => {
 		a.finished.then(end, end);
 	}
 
-	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, when, showSupabaseError, getSession, requireSession, signedOutLine, safeNext, getMyPlayer, eventLimit, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
+	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, when, rand, showSupabaseError, getSession, requireSession, signedOutLine, safeNext, getMyPlayer, eventLimit, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
 		get writes() { return writes; }, writeSince, tapped, tapPart, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, tournamentOfMatch, leaguePic, tournamentPic, shieldPic, teamPic, playerTeamPic, SHAPES, shaped, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
 		cardOpen, cardOff, cardClose, cardTurn, cardResize };
 })();

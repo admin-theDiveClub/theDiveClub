@@ -796,7 +796,7 @@
 		drawLeagueBack();
 		tellDrawn();
 	}
-	const dayWords = (date) => { const d = date ? dateOf(date) : null; return d && !isNaN(d) ? d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' }) : 'No date set'; };
+	const dayWords = (date) => TDC.when.day(date) || 'No date set';
 	const goTo = (id, back) => location.assign(location.pathname + '?c=' + encodeURIComponent(id) + (back ? '&back=' + encodeURIComponent(back) : ''));
 	function seriesBox() {
 		if (viewing || !CID) return null;
@@ -1127,7 +1127,7 @@
 	}
 	function detailsPage() {
 		const page = div(''), rows = node('dl', 'mg-facts');
-		const day = event.date ? new Date(event.date + 'T00:00:00').toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (event.time ? ' · ' + event.time : '') : 'Not set yet';
+		const day = event.date ? TDC.when.full(event.date) + (event.time ? ' · ' + event.time : '') : 'Not set yet';
 		const win = ruleWords(ruleOfEvent());
 		const fee = Number(event.entry_fee) || 0;
 		[
@@ -1265,7 +1265,7 @@
 	//   https://thediveclub.org/T-BBPLS2S
 	function shareMessage() {
 		const when = LEAGUE ? seasonLine()
-			: event.date ? dateOf(event.date).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (event.time ? ' · ' + event.time : '') : '';
+			: event.date ? TDC.when.full(event.date) + (event.time ? ' · ' + event.time : '') : '';
 		const series = LEAGUE ? event.season : event.season || '';
 		return [(TDCDemo.on ? 'Demo: ' : '') + (event.name || ''), series, when, event.venues.map((v) => v.name).join(', '), qrLink()].filter(Boolean).join('\n');
 	}
@@ -2331,13 +2331,13 @@
 	// the club takes payments online: Pay R… in yellow, what comes from the balance under it, the
 	// top-up paying the entry as it lands (TDCPay.pay); covered: Pay N credits, asked first.
 	// Interested with every place confirmed: Full (Q18). Paid on the site: "Paid · 100 credits ·
-	// Tue 19:04". An unpaid second buy-in: its own Pay, the same way. The fee raised since they paid
+	// Today 19:04". An unpaid second buy-in: its own Pay, the same way. The fee raised since they paid
 	// (PM9; DECISIONS 11 Dec): "Paid 20 of 30 credits" and Pay for the rest, still paid meanwhile.
 	function payParts() {
 		const p = MY_PAY, out = { buttons: [], lines: [], site: false };
 		if (!p || !p.pay_online || !p.venue_id || !p.fee) return out;
-		const rands = (cents) => 'R' + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100));
-		const at = (iso) => new Intl.DateTimeFormat('en-ZA', { timeZone: ZONE, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+		const rands = TDC.rand;
+		const at = (iso) => TDC.when.near(iso);
 		const one = (q, kind, what) => {
 			if (q.paid && !q.owes) {
 				if (q.paid_on_site) {
@@ -6947,7 +6947,7 @@
 
 	// The banner: the league's name, the season under it, the season's nights
 	// in a line ("Mondays · 2 Nov – 1 Feb · 19:30"), the status in the league's words
-	const shortDay = (key) => dateOf(key).toLocaleDateString([], { day: 'numeric', month: 'short' });
+	const shortDay = (key) => TDC.when.date(key, { year: false });
 	function seasonLine() {
 		const parts = [];
 		if (event.weekday != null && WEEKDAY[event.weekday]) parts.push(event.every === 2 ? 'Every 2nd ' + WEEKDAY[event.weekday] : WEEKDAY[event.weekday] + 's');

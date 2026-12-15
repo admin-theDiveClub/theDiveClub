@@ -37,9 +37,7 @@ const TDCOrder = (() => {
 		if (text != null) n.textContent = text;
 		return n;
 	}
-	function rand(cents) {
-		return 'R' + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100));
-	}
+	const rand = TDC.rand;
 	function credits(n) { return n + (n === 1 ? ' credit' : ' credits'); }
 
 	function build() {

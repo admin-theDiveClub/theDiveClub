@@ -83,7 +83,7 @@ const TDCAccount = (() => {
 	// What a screen holds is put in with the card's height following
 	const fill = (box, ...parts) => TDC.cardResize(TDCCard.dlg, () => box.replaceChildren(...parts.filter(Boolean)));
 	const credits = (n) => n + (n === 1 ? ' credit' : ' credits');
-	const rand = (cents) => 'R' + (cents / 100).toFixed(cents % 100 ? 2 : 0);
+	const rand = TDC.rand;
 
 	// ─── The card and its screens ───
 	const SCREENS = {

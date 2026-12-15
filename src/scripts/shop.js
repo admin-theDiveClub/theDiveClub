@@ -68,7 +68,7 @@ TDCLoader.hold((async () => {
 	function rand(credits) {
 		if (!shop || shop.cents_per_credit == null) return null;
 		const cents = credits * shop.cents_per_credit;
-		return 'R' + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100));
+		return TDC.rand(cents);
 	}
 	function price(credits) {
 		const r = rand(credits);
@@ -900,7 +900,7 @@ TDCLoader.hold((async () => {
 		const cpc = shop.cents_per_credit;
 		const n = shortBy * cpc < online.minimum_cents ? Math.ceil(online.minimum_cents / cpc) : shortBy;
 		const cents = n * cpc;
-		return { credits: n, rand: 'R' + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100)) };
+		return { credits: n, rand: TDC.rand(cents) };
 	}
 
 	async function loadBalance() {

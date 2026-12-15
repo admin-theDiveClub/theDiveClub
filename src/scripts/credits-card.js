@@ -173,10 +173,7 @@ const TDCCredits = (() => {
 		return [b, small];
 	}
 
-	function rand(cents) {
-		const r = cents / 100;
-		return 'R ' + (cents % 100 ? r.toFixed(2) : String(r));
-	}
+	const rand = TDC.rand;
 	function credits(n) { return n + (n === 1 ? ' credit' : ' credits'); }
 
 	// The database's sums, previewed (tdc_top_up_quote): the biggest discount

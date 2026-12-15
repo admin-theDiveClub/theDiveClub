@@ -39,9 +39,7 @@ TDCLoader.hold((async () => {
 	const venue = () => els.selectEl.value;
 	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
-	function rand(cents) {
-		return 'R' + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100));
-	}
+	const rand = TDC.rand;
 	// ─── The Waiting list ───
 	async function loadList() {
 		const { data, error } = await TDC.busy(els.list, supabaseClient.rpc('tdc_staff_top_ups', { p_venue_id: venue() }), els.statusEl);

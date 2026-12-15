@@ -57,10 +57,7 @@ const TDCPay = (() => {
 		if (text != null) n.textContent = text;
 		return n;
 	}
-	function rand(cents) {
-		const r = cents / 100;
-		return 'R' + (cents % 100 ? r.toFixed(2) : String(r));
-	}
+	const rand = TDC.rand;
 	function credits(n) { return n + (n === 1 ? ' credit' : ' credits'); }
 	// What a request pays for, in a line (topUp.for)
 	function forName(f) {
