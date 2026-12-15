@@ -9,6 +9,7 @@
 // ring-status.js; a page that shows a status loads poster-words.js too.
 const TDCParts = (() => {
 	'use strict';
+	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
 	// A placeholder picture (UV, 3 Dec: "use an icon as placeholder"): one of the
 	// site's icons (ring-status.js), drawn still, with no ring round it (UV, 3 Dec).
@@ -33,37 +34,74 @@ const TDCParts = (() => {
 	const ROLE_NAME = { director: 'Director' };
 	const roleName = (o) => ROLE_NAME[o.role] || o.role_name;
 
-	// A person's picture (player-avatars), else their initials
-	function face(path, name) {
+	// ─── A person: their picture, their name, the line under it (UV, 15 Dec: "The picture
+	// and name display should be consistant site-wide"; docs/ui-list.md 381) ───
+	// The one way every page draws somebody; its look is design.css ("A person"), and a
+	// page's own CSS sets the size and the layout alone.
+	//   face(path, name, { cls, lazy })   the round picture (player-avatars), or their
+	//                        initials with none, or when it will not load (said in the console)
+	//   names(name, sub)     the display name over the line under it (words or a node)
+	//   person(pic, name, sub, { href, cls })   the two side by side; pic a face, or a
+	//                        picture of another kind (a team's); a link with href
+	//   under(p, ...more)    the line under a name in a list or a card: the full name, its
+	//                        surname lighter, where it is not the display name, then
+	//                        whatever more the page says, " · " between; null for nothing.
+	//                        Tables, the draw and the profile menu show no full name (UV)
+	//   readNames(ids)       the full names of people whose read did not bring them, kept
+	//                        for under() to find by the person's id. Signed in only: a
+	//                        stranger is never shown a full name
+	const initials = (name) => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+	function face(path, name, { cls, lazy } = {}) {
 		const box = document.createElement('span');
-		box.className = 'mg-face';
+		box.className = 'person-pic mg-face' + (cls ? ' ' + cls : '');
 		const url = TDC.pictureUrl('player-avatars', path);
-		if (url) {
-			const img = document.createElement('img');
-			img.src = url;
-			img.alt = '';
-			box.append(img);
-		} else {
-			box.textContent = (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-		}
+		if (!url) { box.textContent = initials(name); return box; }
+		const img = document.createElement('img');
+		img.alt = '';
+		if (lazy) img.loading = 'lazy';
+		img.onerror = () => {
+			console.error('[Pictures] a player\'s picture could not be loaded, using their initials.', url);
+			box.textContent = initials(name);
+		};
+		img.src = url;
+		box.append(img);
 		return box;
 	}
-	// An official on the banner: their face, name and role
-	function bannerPerson(o) {
-		const p = document.createElement('span');
-		p.className = 'mg-person';
-		const text = document.createElement('span');
-		text.className = 'mg-person-text';
-		const name = document.createElement('span');
-		name.className = 'mg-person-name';
-		name.textContent = o.display_name;
-		const role = document.createElement('span');
-		role.className = 'mg-person-role';
-		role.textContent = roleName(o);
-		text.append(name, role);
-		p.append(face(o.avatar_path, o.display_name), text);
-		return p;
+	function names(name, sub) {
+		const box = node('span', 'person-names');
+		box.append(node('span', 'person-name', name));
+		if (sub) { const s = node('span', 'person-sub'); s.append(sub); box.append(s); }
+		return box;
 	}
+	function person(pic, name, sub, { href, cls } = {}) {
+		const who = node(href ? 'a' : 'span', 'person' + (cls ? ' ' + cls : ''));
+		if (href) who.href = href;
+		let picBox = pic;
+		if (!(pic instanceof Element && pic.classList.contains('person-pic'))) { picBox = node('span', 'person-pic'); picBox.append(pic); }
+		who.append(picBox, names(name, sub));
+		return who;
+	}
+	const fullNames = new Map();   // player id → { full_name, surname }, as readNames found them
+	async function readNames(ids) {
+		const wanted = [...new Set(ids.filter((id) => id && !fullNames.has(id)))];
+		if (!wanted.length || !(await TDC.getSession('Names'))) return;
+		for (let i = 0; i < wanted.length; i += 100) {   // the ids go in the address, which has a limit
+			const { data, error } = await supabaseClient.from('tbl_players').select('id, first_name, last_name').in('id', wanted.slice(i, i + 100));
+			if (error) throw error;
+			for (const p of data) fullNames.set(p.id, { full_name: [p.first_name, p.last_name].map((x) => (x || '').trim()).filter(Boolean).join(' '), surname: p.last_name });
+		}
+	}
+	function under(p, ...more) {
+		const known = fullNames.get(p.person_id || p.player_id || p.id) || {};
+		const full = p.full_name || [p.first_name, p.last_name].map((x) => (x || '').trim()).filter(Boolean).join(' ') || known.full_name || '';
+		const out = document.createDocumentFragment();
+		if (full && full !== p.display_name) out.append(TDC.fullName(full, p.surname || p.last_name || known.surname));
+		const rest = more.filter(Boolean).join(' · ');
+		if (rest) out.append((out.childNodes.length ? ' · ' : '') + rest);
+		return out.childNodes.length ? out : null;
+	}
+	// An official on the banner: their face, name and role
+	const bannerPerson = (o) => person(face(o.avatar_path, o.display_name), o.display_name, roleName(o), { cls: 'mg-person' });
 
 	// Before the date and time a clock, drawn as the site's venue pin is
 	// (tdc.js, venuePin: a 24 box, an icon's line); before the venues the site's
@@ -160,22 +198,6 @@ const TDCParts = (() => {
 		return where;
 	}
 
-	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-
-	// A person in a row (picture, name, a grey line under it), as a card's rows
-	// and a search's results draw them (the tournament page's personBits; its
-	// look is league.css's .person, which a page drawing people loads)
-	function person(pic, name, sub) {
-		const who = node('span', 'person');
-		const picBox = node('span', 'person-pic');
-		picBox.append(pic);
-		const names = node('span', 'person-names');
-		names.append(node('span', 'person-name', name));
-		if (sub) { const s = node('span', 'person-sub'); s.append(sub); names.append(s); }
-		who.append(picBox, names);
-		return who;
-	}
-
 	// ─── The site's one search (UV, 15 Dec: "the search should apply everywhere. We
 	// should use one modular search for all pages"; docs/ui-list.md 379) ───
 	// search() gives a field and the place for its results all a search does; addBox()
@@ -204,12 +226,7 @@ const TDCParts = (() => {
 			b.dataset.noDots = '';   // drawn again at every search: the dots are served on the results
 			if (opts.bits) b.append(...opts.bits(r));
 			// A result with no picture to draw (a country) is its words alone
-			else if (r.pic == null) {
-				const words = node('span', 'person-names');
-				words.append(node('span', 'person-name', r.name));
-				if (r.sub) { const sub = node('span', 'person-sub'); sub.append(r.sub); words.append(sub); }
-				b.append(words);
-			} else b.append(person(r.pic, r.name, r.sub));
+			else b.append(r.pic == null ? names(r.name, r.sub) : person(r.pic, r.name, r.sub));
 			b.addEventListener('click', () => opts.onPick(r.value, b));
 			return b;
 		};
@@ -370,7 +387,7 @@ const TDCParts = (() => {
 	// bar down its edge, no badge), and whatever the page adds at its end (a
 	// star, a count).
 	//   href (a link) or onTap (a button); pic: an element; name; lines: [text
-	//   or node, …]; state: in (green) · live (yellow) · off (grey);
+	//   or node, …]; who: a person (person(), above) in place of the three; state: in (green) · live (yellow) · off (grey);
 	//   said: the state in words (read out, and the outline's title); end: a node
 	// An event's state on a small banner, one rule for every page (UV, 10 Dec):
 	// running green, finished grey, every other status yellow. Takes a
@@ -395,6 +412,11 @@ const TDCParts = (() => {
 		else if (o.onTap) { box.type = 'button'; box.dataset.noDots = ''; box.addEventListener('click', o.onTap); }
 		const edge = node('span', 'mg-small-edge');
 		if (o.said) { edge.title = o.said; edge.append(node('span', 'mg-sr', o.said)); }
+		if (o.who) {
+			box.append(edge, o.who);
+			if (o.end) { const end = node('span', 'mg-small-end'); end.append(o.end); box.append(end); }
+			return box;
+		}
 		const pic = node('span', 'mg-small-pic');
 		if (o.pic) pic.append(o.pic);
 		const words = node('span', 'mg-small-words');
@@ -527,8 +549,8 @@ const TDCParts = (() => {
 	}
 
 	return {
-		ring, picBox, byRank, ROLE_NAME, roleName, face, bannerPerson, clockMark, whole, marked, whenLine, STATUS_BADGE, statusBadge, message,
-		person, search, findPeople, matching, addBox, stops, smallBanner, eventState, matchRow, facts, openRow, heading, choices, field, input, cross, cueTaps,
+		ring, picBox, byRank, ROLE_NAME, roleName, initials, face, names, person, under, readNames, bannerPerson, clockMark, whole, marked, whenLine, STATUS_BADGE, statusBadge, message,
+		search, findPeople, matching, addBox, stops, smallBanner, eventState, matchRow, facts, openRow, heading, choices, field, input, cross, cueTaps,
 		get STATUS_WORDS() { return statusWords(); }
 	};
 })();

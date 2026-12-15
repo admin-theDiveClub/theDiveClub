@@ -140,6 +140,10 @@
 	}
 	const rpc = (fn, args) => supabaseClient.rpc(fn, args);
 	const ENTRY_MODE_DB = { director_only: 'td_only', interested: 'interested', self_confirm: 'self_confirm' };
+	// The full names of those whose read did not bring them (TDCParts.readNames), for
+	// the line under a name; the page is drawn without them if they cannot be read
+	const readFullNames = (people) => TDCParts.readNames(people.filter((p) => !p.surname).map((p) => p.person_id || p.player_id))
+		.catch((e) => TDC.error(AREA, 'the players’ full names could not be read, so only their display names show.', e, statusEl));
 	// The tournament read whole into event; false when there is none for this visitor
 	async function load() {
 		if (!CID) { RUNS = SIGNED_IN; if (NEW_LEAGUE) freshLeague(); return true; }
@@ -243,7 +247,7 @@
 			}
 			const asked = new Map((asks ? must(asks, 'the connect requests') || [] : []).map((a) => [a.walk_in_player_id, a]));
 			entries = (got || []).map((e) => asSide({ key: e.entrant_id, kind: 'player', player_id: e.has_account ? e.player_id : null, person_id: e.player_id,
-				walk_in: !e.has_account, display_name: e.display_name || 'Player', full_name: fullName(e), avatar_path: e.avatar_path || null,
+				walk_in: !e.has_account, display_name: e.display_name || 'Player', full_name: fullName(e), surname: e.last_name, avatar_path: e.avatar_path || null,
 				rating: e.has_account && rating.has(e.player_id) ? rating.get(e.player_id) : null, status: e.status, paid: !!e.paid, seed: e.seed,
 				entered_at: e.entered_at,
 				site: siteE.has(e.entrant_id),   // paid on the site: locked (only Refund to credits undoes it)
@@ -280,6 +284,7 @@
 			entries.push(added);
 			keyOfEntrant.set(eid, eid);
 		}
+		await readFullNames([...entries, ...entries.flatMap((e) => e.members || []), ...fresh.officials]);
 		fresh.entries = entries;
 		fresh.round_rules = {};
 		ROUND_FULL = new Map();
@@ -459,7 +464,7 @@
 		'</tbody></table>';
 	const STATUS_NOTES = '<p class="hint mg-roles-key"><sup>1</sup> Until the draw is filled. <sup>2</sup> Until the first round is started; after that only Clear to start, on Run the draw, puts the draw back as it was.</p>' +
 		'<p class="hint mg-roles-key">Automatic moves it on by itself: Ready to start once the draw is filled, Running once a round is started, Finished once the final is published. A status you tap stays until Automatic is on again.</p>';
-	const face = TDCParts.face;   // a person's picture, else their initials (parts/common.js)
+	const face = TDCParts.face, under = TDCParts.under;   // a person's picture, else their initials, and the line under their name (parts/common.js)
 	// The banner's labels, shown while a part is empty, and the titles of the parts'
 	// cards (UV, 4 Dec: "The text we put on the labels on the sandbox page should
 	// also be the pop-up card headings"; then: "Series" -> Season Name, "Venue" ->
@@ -976,14 +981,7 @@
 				const group = node('div', 'mg-official-group');
 				group.append(...g.people.map((o) => {
 					const row = node('div', 'mg-official');
-					const who = node('span', 'person');
-					const pic = node('span', 'person-pic');
-					const url = TDC.pictureUrl('player-avatars', o.avatar_path);
-					if (url) { const img = node('img'); img.src = url; img.alt = ''; pic.append(img); }
-					else pic.textContent = (o.display_name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-					const names = node('span', 'person-names');
-					names.append(node('span', 'person-name', o.display_name), node('span', 'person-sub', roleName(o)));
-					who.append(pic, names);
+					const who = TDCParts.person(face(o.avatar_path, o.display_name), o.display_name, under(o, roleName(o)));
 					const remove = node('button', 'mg-remove');
 					remove.type = 'button';
 					remove.setAttribute('aria-label', 'Take ' + o.display_name + ' off as ' + (roleName(o) || '').toLowerCase());
@@ -1011,11 +1009,8 @@
 		const box = TDCParts.search({
 			input: search, results, none: 'Nobody by that name. An official needs an account.',
 			find: async (typed) => (await TDCParts.findPeople(typed)).map((p) => {
-				const sub = [];
-				if (p.full_name && p.full_name !== p.display_name) sub.push(p.full_name);
 				const held = event.officials.filter((o) => o.player_id === p.id).map(roleName);
-				if (held.length) sub.push('Already ' + held.join(', ').toLowerCase());
-				return { pic: face(p.avatar_path, p.display_name), name: p.display_name, sub: sub.join(' · '), value: p };
+				return { pic: face(p.avatar_path, p.display_name), name: p.display_name, sub: under(p, held.length && 'Already ' + held.join(', ').toLowerCase()), value: p };
 			}),
 			onPick: (p) => {
 				chosen = p;
@@ -2170,11 +2165,12 @@
 			if (teams && isTeam(p)) tr.dataset.team = p.team_id;
 			else tr.dataset.entry = p.key;
 			const name = node('td', 'mg-entity-name');
-			name.append(node('span', 'mg-entity-display', entryName(p)));
 			// Under it, grey: a player's own name when it differs from their display
 			// name (UV, 4 Dec: "Display Name / Name"); a team's players (UV, 4 Dec)
-			const under = isTeam(p) ? p.members.map((m) => m.display_name).join(', ') : p.away ? 'Away' : (p.full_name && p.full_name !== p.display_name ? p.full_name : '');   // away: a league's player sitting out
-			if (under) name.append(node('span', 'mg-entity-full', under));
+			const words = TDCParts.names(entryName(p), isTeam(p) ? p.members.map((m) => m.display_name).join(', ') : under(p, p.away && 'Away'));   // away: a league's player sitting out
+			words.firstChild.classList.add('mg-entity-display');
+			if (words.children[1]) words.children[1].classList.add('mg-entity-full');
+			name.append(words);
 			const pic = node('td', 'mg-entity-pic');
 			pic.append(entityFace(p));
 			const cells = [name, pic];   // the picture towards the line between the lists
@@ -2431,7 +2427,7 @@
 		if (!session) return;
 		const p = await TDC.getMyPlayer(AREA, session.user.id, statusEl);
 		if (!p) return;
-		me = { player_id: p.id, display_name: p.display_name, full_name: [p.first_name, p.last_name].filter(Boolean).join(' ').trim() || null, avatar_path: p.avatar_path || null };
+		me = { player_id: p.id, display_name: p.display_name, full_name: [p.first_name, p.last_name].filter(Boolean).join(' ').trim() || null, surname: p.last_name, avatar_path: p.avatar_path || null };
 	}
 	// What they pressed before signing in, done now (the sign-in card reloads the page)
 	function enterAsWanted() {
@@ -2906,27 +2902,23 @@
 		redrawMatches();
 	}
 
-	// A person: picture, name and a grey line under it; a team's picture for a
-	// team. A card's rows and a search's results draw them alike.
-	function personBits(pic, name, sub) {
-		const who = node('span', 'person');
-		const picBox = node('span', 'person-pic');
-		picBox.append(pic);
-		const names = node('span', 'person-names');
-		names.append(node('span', 'person-name', name));
-		if (sub) names.append(node('span', 'person-sub', sub));
-		who.append(picBox, names);
-		return who;
-	}
 	// A person row in a card
 	function personRow(cls, pic, name, sub) {
 		const row = node(cls === 'button' ? 'button' : 'div', cls === 'button' ? 'mg-entry' : cls);
 		if (cls === 'button') { row.type = 'button'; row.dataset.noDots = ''; }
-		row.append(personBits(pic, name, sub));
+		row.append(TDCParts.person(pic, name, sub));
 		return row;
 	}
 	const waits = (p) => !LEAGUE && event.team_size > 1 && !isTeam(p) && p.status && p.status !== 'withdrawn';   // entered alone where sides are pairs or teams
-	const personSub = (p) => (waits(p) ? 'Waiting for a ' + teamWord().toLowerCase() + (p.walk_in ? ' · Walk-in' : '') : p.walk_in ? 'Walk-in' : (p.full_name && p.full_name !== p.display_name ? p.full_name : ''));
+	// Under their name: the full name, and what the list says of them (before it: what must
+	// be read where the line is cut short). Waiting comes first for the same reason
+	function personSub(p, ...before) {
+		const said = before.concat(waits(p) ? 'Waiting for a ' + teamWord().toLowerCase() : '', p.walk_in && waits(p) ? 'Walk-in' : '').filter(Boolean);
+		const full = under(p, p.walk_in && !waits(p) ? 'Walk-in' : '');
+		const out = document.createDocumentFragment();
+		out.append(said.join(' · '), said.length && full ? ' · ' : '', full || '');
+		return said.length || full ? out : null;
+	}
 	// A search for someone to add, the site's one search (TDCParts.search) over
 	// people with an account, each saying where they already are; no
 	// walk-in offered (UV, 4 Dec: "don't offer to add as walk in on the player
@@ -2946,7 +2938,7 @@
 	function personSearch(search, results, choose, first, on) {
 		// Those waiting, by what is typed; the near ones only when no account is found (asTyped)
 		const waiting = (typed, asTyped) => TDCParts.matching(first ? first() : [], typed, (e) => [e.display_name, e.full_name], asTyped)
-			.map((e) => ({ pic: face(e.avatar_path, e.display_name), name: e.display_name, sub: 'Waiting for a ' + teamWord().toLowerCase() + ' · ' + STATUS_NAME[e.status], value: { waiting: e } }));
+			.map((e) => ({ pic: face(e.avatar_path, e.display_name), name: e.display_name, sub: under(e, 'Waiting for a ' + teamWord().toLowerCase(), STATUS_NAME[e.status]), value: { waiting: e } }));
 		return TDCParts.search({
 			input: search, results, on, none: 'Nobody by that name with an account.',
 			first: (typed) => waiting(typed, true),
@@ -2954,12 +2946,9 @@
 				const people = await TDCParts.findPeople(typed), here = waiting(typed, people.length > 0);
 				const listed = new Set(here.map((r) => r.value.waiting.player_id).filter(Boolean));
 				return here.concat(people.filter((p) => !listed.has(p.id)).map((p) => {
-					const sub = [];
-					if (p.full_name && p.full_name !== p.display_name) sub.push(p.full_name);
 					const at = whereIs({ player_id: p.id });
-					if (at) sub.push(isTeam(at.entry) ? 'On ' + entryName(at.entry) : STATUS_NAME[at.entry.status]);
-					return { pic: face(p.avatar_path, p.display_name), name: p.display_name, sub: sub.join(' · '),
-						value: { player_id: p.id, display_name: p.display_name, full_name: p.full_name || null, avatar_path: p.avatar_path || null } };
+					return { pic: face(p.avatar_path, p.display_name), name: p.display_name, sub: under(p, at && (isTeam(at.entry) ? 'On ' + entryName(at.entry) : STATUS_NAME[at.entry.status])),
+						value: { player_id: p.id, display_name: p.display_name, full_name: p.full_name || null, surname: p.surname || null, avatar_path: p.avatar_path || null } };
 				}));
 			},
 			onPick: choose,
@@ -3078,7 +3067,7 @@
 			if (!name && needsName()) { results.replaceChildren(); return; }
 			const b = node('button', 'pick-result');
 			b.type = 'button';
-			b.append(personBits(teamFace({ picture: null }), name ? 'Add the ' + word + ' “' + name + '”' : 'Add a pair', name ? '' : 'Named by its players'));
+			b.append(TDCParts.person(teamFace({ picture: null }), name ? 'Add the ' + word + ' “' + name + '”' : 'Add a pair', name ? '' : 'Named by its players'));
 			b.addEventListener('click', () => addTeam(name));
 			results.replaceChildren(b);
 		}
@@ -3646,7 +3635,7 @@
 		q('.mg-player-pic').append(face(p.avatar_path, p.display_name));
 		if (!p.walk_in) q('.mg-player-pic').append(badge);   // a walk-in has no rating, so no badge, as on its row
 		q('.mg-player-name').textContent = p.display_name;
-		q('.mg-player-full').textContent = personSub(p);
+		q('.mg-player-full').append(personSub(p) || '');
 		page.append(entryControls(key));
 		if (p.walk_in) page.append(connectBox(key));
 		const buyIns = buyInBox(key);
@@ -3756,7 +3745,7 @@
 			members.replaceChildren(...t.members.map((m, i) => {
 				const reserve = i >= event.team_size;
 				const row = personRow('mg-official mg-member' + (reserve ? ' is-reserve' : ''), face(m.avatar_path, m.display_name), m.display_name,
-					[reserve ? 'Reserve' : '', personSub(m)].filter(Boolean).join(' · '));
+					personSub(m, reserve ? 'Reserve' : ''));
 				const handle = node('button', 'mg-drag');
 				handle.type = 'button';
 				handle.dataset.noDots = '';
@@ -6842,7 +6831,7 @@
 				for (const p of must(await supabaseClient.from('tbl_players').select('id, avatar_path').in('id', ids), 'the players’ pictures') || []) faces.set(p.id, p.avatar_path);
 			}
 			entries = got.map((e) => ({ key: e.entrant_id, kind: 'player', player_id: e.player_id, person_id: e.player_id, walk_in: false,
-				display_name: e.display_name || 'Player', full_name: fullName(e), avatar_path: faces.get(e.player_id) || null, rating: rated(e.player_id),
+				display_name: e.display_name || 'Player', full_name: fullName(e), surname: e.last_name, avatar_path: faces.get(e.player_id) || null, rating: rated(e.player_id),
 				status: listOfStatus(e.status), league_status: e.status, away: e.status === 'inactive', paid: !!e.paid_at, said_playing: !!e.confirmed_at,
 				team_id: e.team_id || null, team_name: e.team_name || null, entered_at: e.entered_at }));
 		} else if (SIGNED_IN) {
@@ -6866,6 +6855,7 @@
 			LG.stats.set(key, p.stats || {});
 		}
 		entries.sort(byName);
+		await readFullNames([...entries, ...(v.officials || []), ...(rosters && !rosters.error ? rosters.data || [] : []).flatMap((t) => t.members || [])]);
 		const fresh = Object.assign(copyOf(FRESH), {
 			// The picture and the name are the league's own; the line under it is the season
 			picture: v.series.picture_path ? TDC.pictureUrl('league-pictures', v.series.picture_path) : null, picture_path: v.series.picture_path || null,
@@ -7476,7 +7466,7 @@
 			'<div class="hint">Players with an account only: a league takes no walk-ins.</div></div></div>');
 		const rows = page.querySelector('.mg-entry-rows'), search = page.querySelector('#mg-entry-search'), results = page.querySelector('.pick-results');
 		const row = (e) => {
-			const sub = [e.status === 'suspended' ? SUSPENDED : '', e.away ? 'Away' : '', teamLeague() && e.status === 'confirmed' ? 'Waiting for a team' : '', personSub(e)].filter(Boolean).join(' · ');
+			const sub = personSub(e, e.status === 'suspended' ? SUSPENDED : '', e.away ? 'Away' : '', teamLeague() && e.status === 'confirmed' ? 'Waiting for a team' : '');
 			const b = personRow('button', face(e.avatar_path, e.display_name), e.display_name, sub);
 			b.addEventListener('click', () => turnCard(STATUS_NAME[e.status] || SUSPENDED, leaguePersonPage(e.key), 1));
 			return entryLine(e, b, () => TDC.cardResize(cardDlg, drawRows));
@@ -7494,7 +7484,7 @@
 			input: search, results, none: 'Nobody by that name with an account.',
 			find: async (typed) => ((await call('tdc_search_league_players', { p_league_season_id: CID, p_query: typed, p_limit: 20 })) || []).map((p) => ({
 				pic: face(p.avatar_path, p.display_name), name: p.display_name,
-				sub: [p.full_name && p.full_name !== p.display_name ? p.full_name : '', WHERE[p.entrant_status] || ''].filter(Boolean).join(' · '), value: p })),
+				sub: under(p, WHERE[p.entrant_status]), value: p })),
 			onPick: (p) => {
 				if (p.entrant_status) { TDC.status(cardEls.status, p.display_name + ' is already here: ' + (WHERE[p.entrant_status] || p.entrant_status).toLowerCase() + '.', ''); return; }
 				if (adding) return;   // tapped twice while the first is kept
@@ -7830,7 +7820,7 @@
 		function memberRow(t, m, i, edit) {
 			const reserve = i >= event.team_size;
 			const row = personRow('mg-official mg-member' + (reserve ? ' is-reserve' : ''), face(m.avatar_path, m.display_name), m.display_name,
-				[reserve ? 'Reserve' : '', m.away ? 'Away' : '', !edit && m.captain ? 'Captain' : ''].filter(Boolean).join(' · '));
+				personSub(m, reserve ? 'Reserve' : '', m.away ? 'Away' : '', !edit && m.captain ? 'Captain' : ''));
 			row.dataset.player = m.player_id;
 			const number = node('span', 'mg-member-number', String(i + 1));
 			if (!edit) { row.prepend(number); return row; }
@@ -7897,7 +7887,7 @@
 						const askedNow = here.filter(hit), waitingNow = waiting.filter(hit);
 						if (askedNow.length) {
 							rows.push(node('p', 'mg-entry-group-name', 'Asked to join'), ...askedNow.map((p) => {
-								const row = personRow('mg-official mg-asked', face(pictureOf(p), p.display_name), p.display_name, '');
+								const row = personRow('mg-official mg-asked', face(pictureOf(p), p.display_name), p.display_name, under(p));
 								row.dataset.player = p.player_id;
 								row.append(actButton('btn-primary btn-sm', 'Add', () => put(row, p)),
 									actButton('btn-secondary btn-sm', 'Decline', () => keep(row, () => call('tdc_decline_team_request', { p_team_id: teamId, p_player_id: p.player_id }), p.display_name + '’s request is declined.')));
@@ -7910,7 +7900,7 @@
 								b.type = 'button';
 								b.dataset.noDots = '';
 								b.dataset.player = p.player_id;
-								b.append(personBits(face(pictureOf(p), p.display_name), p.display_name, 'In the league, on no team'));
+								b.append(TDCParts.person(face(pictureOf(p), p.display_name), p.display_name, under(p, 'In the league, on no team')));
 								b.addEventListener('click', () => put(b, p));   // on the person tapped (UV, 9 Dec)
 								return b;
 							}));

@@ -47,7 +47,7 @@ const TDCFind = (() => {
 	const put = (page, fn) => { if (page.isConnected) TDC.cardResize(TDCCard.dlg, fn); };
 
 	// ─── Players ───
-	const nameSub = (p) => (p.full_name && p.full_name !== p.display_name ? TDC.fullName(p.full_name, p.surname) : null);
+	const nameSub = (p) => TDCParts.under(p);
 	function players() {
 		const page = node('div', 'fd-page'), list = node('div', 'fd-list'), all = go('Go to all players', '/players/');
 		const search = TDCParts.addBox({
@@ -64,7 +64,7 @@ const TDCFind = (() => {
 			const of = new Map(frames.map((x) => [x.player_id, rating(x.frames)]));
 			const rows = who.map((p) => Object.assign({ rating: of.get(p.player_id) }, p)).sort((a, b) => b.rating - a.rating || a.display_name.localeCompare(b.display_name));
 			put(page, () => list.replaceChildren(...(rows.length
-				? rows.map((p) => TDCParts.smallBanner({ href: profile(p.player_id), pic: TDCParts.face(p.avatar_path, p.display_name), name: p.display_name, lines: [nameSub(p)], end: ratingEnd(p.rating), cls: 'fd-player' }))
+				? rows.map((p) => TDCParts.smallBanner({ href: profile(p.player_id), who: TDCParts.person(TDCParts.face(p.avatar_path, p.display_name), p.display_name, nameSub(p)), end: ratingEnd(p.rating), cls: 'fd-player' }))
 				: [node('p', 'fd-none', 'You are not following anybody yet. Find a player, then tap Follow on their profile.')])));
 		});
 	}

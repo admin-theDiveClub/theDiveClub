@@ -1369,3 +1369,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Claude's, so as to do it:* the page itself keeps its two lists. The withdrawn and the suspended are grey in their place, with no group of their own. Somebody suspended has Paid alone beside them, so a suspension is not lifted by a stray tap. A team league keeps its teams at the top, whoever is on none under them.
 *Rejected (UV):* tournaments only; people added from the search starting Confirmed.
 *So:* `docs/systems/competition.md`, "The Entries card".
+
+## 2026-12-15 — A person looks the same on every page
+
+*Decided by UV:* a person's picture and name are one shared part, each page keeping its own layout; the full name is under the display name in every list and card, not in tables, the draw or the profile menu. What a tap on a person does stays each page's own.
+*Why:* the same person was drawn a dozen ways: initials green, cream or grey, names in three weights, a broken picture where a photo failed to load, and full names only for whoever ran the event.
+*Claude's, so as to do it:* the full names are read by the page, for signed-in visitors alone, as they already could be. Where a row cuts its line short, what the list says of them (Reserve, Away) comes before the full name; a role comes after it. Small tiles and the event banner keep the display name alone.
+*So:* `docs/systems/players.md`, "A person's picture and name".

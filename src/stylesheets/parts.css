@@ -135,10 +135,10 @@
 .mg-directors { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 /* An empty part left out for someone who does not run the event (TDCBanner.draw: its label only for whoever runs it), over a part's own display */
 .mg-details .mg-head > [hidden] { display: none; }
-.mg-person { display: flex; align-items: center; gap: var(--space-2); }
+.mg-person { display: flex; align-items: center; gap: var(--space-2); padding: 0; }
 .mg-person .mg-ring { flex: none; width: 2.25rem; height: 2.25rem; }
-.mg-person-name { display: block; font-size: 0.95rem; color: var(--text-primary); }
-.mg-person-role { display: block; font-size: 0.8rem; color: var(--text-muted); }
+.mg-person-name, .mg-person .person-name { display: block; font-size: 0.95rem; color: var(--text-primary); }
+.mg-person-role, .mg-person .person-sub { display: block; font-size: 0.8rem; color: var(--text-muted); }
 /* The placeholder picture: one of the site's icons in the primary colour
    (ring-status.js), with no ring round it (UV, 3 Dec) */
 .mg-ring { display: block; fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
@@ -233,20 +233,6 @@
 .mg-code-row { display: flex; align-items: center; gap: var(--space-2); }
 .mg-code-prefix { flex: none; color: var(--text-muted); }
 .mg-code-row input { flex: 1 1 auto; min-width: 0; }
-/* An official's own picture, or their initials, where the placeholder icon was */
-.mg-face {
-	flex: none;
-	display: grid;
-	place-items: center;
-	width: 2.25rem;
-	height: 2.25rem;
-	border-radius: var(--radius-round);
-	overflow: hidden;
-	color: var(--color-primary);
-	font-size: 0.8rem;
-	font-weight: 700;
-}
-.mg-face img { width: 100%; height: 100%; object-fit: cover; }
 /* The QR card: the banner's code as large as the card allows, to show someone */
 .mg-card-qr {
 	width: min(100%, 22rem);
@@ -297,8 +283,7 @@
 .mg-official-group + .mg-official-group { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--text-muted); }
 .mg-official { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .mg-official + .mg-official { margin-top: var(--space-2); }
-.mg-official .person { padding-left: 0; }   /* in line with the card's words; not a link here, so no wash */
-.mg-official .person:hover { background: none; }
+.mg-official .person { padding-left: 0; }   /* in line with the card's words */
 .cc.mg-card .mg-remove {
 	flex: none;
 	display: grid;
@@ -322,7 +307,6 @@
    picture, name, a grey line under it (UV, 4 Dec: "make sure pictures are
    shown with results"), in line with the card's words */
 .mg-add-box .pick-result .person { padding-left: 0; }
-.mg-add-box .pick-result .person:hover { background: none; }
 .mg-add-box + .mg-add-box { margin-top: var(--space-4); }   /* the walk-ins pasted, under the search (UV, 4 Dec) */
 .mg-add > label { color: var(--text-muted); }
 /* What each role may do, in place of a hint (UV, 4 Dec: "show a table with neat
@@ -815,7 +799,6 @@
 :is(.tdc-card, .cc.mg-card) .mg-quick button.mg-size:not(.is-on) { border-color: color-mix(in srgb, var(--text-muted) 45%, transparent); }
 :is(.tdc-card, .cc.mg-card) .mg-quick button.mg-size.is-on { color: var(--color-primary); }
 :is(.tdc-card, .cc.mg-card) .mg-quick button.mg-size.mg-quick-paid.is-on { border-color: var(--color-warning); color: var(--color-warning); }
-.mg-entry .person:hover { background: none; }
 .mg-entry-group.is-withdrawn .mg-entry,
 .mg-entry-line.is-out .mg-entry { opacity: 0.55; }   /* withdrawn or suspended, in their place on the Entries card; the buttons beside them stay bright */
 .mg-add-row.is-alone { grid-template-columns: minmax(0, 1fr); }   /* the search alone, no Player / Team drop-down (team size 1) */
@@ -1532,7 +1515,6 @@
 .mg-mc-sum-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; }
 .mg-mc-sum-row + .mg-mc-sum-row { border-top: 1px solid var(--border-color); }
 .mg-mc-sum-row .person { padding-left: 0; }
-.mg-mc-sum-row .person:hover { background: none; }
 .mg-mc-sum-score { font-family: var(--font-display, inherit); font-size: 1.75rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .mg-mc-sum-row.is-won .mg-mc-sum-score, .mg-mc-sum-row.is-won .person-sub { color: var(--color-primary); }
 .mg-mc-sum-row.is-lost { color: var(--text-muted); }
@@ -2219,12 +2201,6 @@
 /* Small banners side by side where there is room (a venue's leagues) */
 .mg-small-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-3); }
 .mg-small-grid > .mg-small + .mg-small { margin-top: 0; }
-/* A result with no picture (a country): its words, a line each; the names'
-   own look is the person row's (league.css), said again here for a page
-   without it, as the Account card opens on any page */
-.mg-add-box .pick-result > .person-names { display: flex; flex-direction: column; min-width: 0; }
-.mg-add-box .pick-result > .person-names .person-name { font-weight: 600; }
-.mg-add-box .pick-result > .person-names .person-sub { font-size: 0.85rem; color: var(--text-muted); }
 /* The Account card (scripts/account-card.js): rows that open a screen, and a
    list of things each with its words and what is at its end */
 .mg-account-rows + .mg-add-head,
@@ -2588,7 +2564,8 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 .fd-page > .fd-head { margin-bottom: calc(var(--space-2) * -1); }
 .fd-events > .fd-list + .fd-head { margin-top: var(--space-3); }
 .cc .fd-none { margin: 0; color: var(--text-muted); }
-.fd-player .mg-small-pic .mg-face { width: 2.5rem; height: 2.5rem; }
+.mg-small > .person { flex: 1 1 auto; min-width: 0; padding: 0; }
+.fd-player .person-pic { width: 2.5rem; height: 2.5rem; }
 .fd-rating { font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .fd-page > .btn { text-align: center; }
 .fd-person-pic .mg-face { width: 6rem; height: 6rem; font-size: 2rem; }

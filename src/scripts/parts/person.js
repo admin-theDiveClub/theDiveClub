@@ -48,7 +48,9 @@ const TDCPerson = (() => {
 			badge.setAttribute('aria-label', p.rating == null ? 'No rating' : 'Rating ' + p.rating + ' out of 10');
 			pic.append(badge);
 		}
-		box.append(pic, node('span', 'mg-player-name', p.display_name), node('span', 'mg-player-full', p.full_name || ''));
+		const full = node('span', 'mg-player-full');
+		full.append(p.full_name || '');   // words, or TDCParts.under's line
+		box.append(pic, node('span', 'mg-player-name', p.display_name), full);
 		return box;
 	}
 

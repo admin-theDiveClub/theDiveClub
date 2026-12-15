@@ -79,11 +79,7 @@ TDCLoader.hold((async () => {
 	els.prices.addEventListener('click', (e) => { e.preventDefault(); TDCCredits.open({ venueId: venue() }); });
 
 	// ─── Search: the add box, a new walk-in its own offer ───
-	const sub = (p) => {
-		const words = TDC.fullNameOf(p.first_name, p.last_name);
-		words.append((words.childNodes.length ? ' · ' : '') + [TYPE[p.player_type] || p.player_type, p.user_id ? 'has an account' : 'no account'].join(' · '));
-		return words;
-	};
+	const sub = (p) => TDCParts.under(p, TYPE[p.player_type] || p.player_type, p.user_id ? 'has an account' : 'no account');
 	const asRow = (p) => ({ pic: TDCParts.face(p.avatar_path, p.display_name), name: p.display_name, sub: sub(p), value: p });
 	const plus = () => { const s = node('span', 'mg-face staff-plus'); s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'; return s; };
 	async function findPlayers(term, options) {
@@ -139,11 +135,10 @@ TDCLoader.hold((async () => {
 	}
 	function personPage() {
 		const p = who.player, page = node('div', 'staff-person');
-		const full = [p.first_name, p.last_name].filter(Boolean).join(' ');
 		const guest = p.player_type === 'guest';   // a guest never holds credits: their host pays
 		page.append(
 			TDCPerson.head({ display_name: p.display_name, avatar_path: p.avatar_path, badge: false,
-				full_name: [full, TYPE[p.player_type] || p.player_type, p.user_id ? 'has an account' : 'no account'].filter(Boolean).join(' · ') }),
+				full_name: sub(p) }),
 			...TDCPerson.sections({ staff: {
 				verified: who.verified,
 				credits: guest ? false : who.balance, adjust: adminHere(),

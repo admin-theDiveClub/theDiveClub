@@ -167,26 +167,12 @@
 	// plain: not a way to their profile, where the picture is itself what is
 	// tapped (a frame's winner, frameTap)
 	function avatar(playerId, name, plain) {
-		const box = node('span', 'person-pic');
-		const url = TDC.pictureUrl('player-avatars', pictures.get(playerId));
-		if (url) {
-			const img = document.createElement('img');
-			img.src = url;
-			img.alt = '';
-			img.loading = 'lazy';
-			box.append(img);
-		} else {
-			box.textContent = (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-		}
+		const box = TDCParts.face(pictures.get(playerId), name, { lazy: true });
 		return plain ? box : TDC.profilePic(box, playerId);   // opens their profile (UV, 5 Nov)
 	}
 
 	// A name with its picture beside it, everywhere a player is named.
-	function person(playerId, name, cls) {
-		const span = node('span', 'card-person' + (cls ? ' ' + cls : ''));
-		span.append(avatar(playerId, name), node('span', 'card-person-name', name));
-		return span;
-	}
+	const person = (playerId, name, cls) => TDCParts.person(avatar(playerId, name), name, null, { cls: 'card-person' + (cls ? ' ' + cls : '') });
 
 	// ─── The match itself ───
 	async function loadMatch() {

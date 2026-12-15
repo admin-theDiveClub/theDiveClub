@@ -861,30 +861,9 @@ const TDC = (() => {
 		return shaped('hexagon', svg);
 	}
 
-	// A singles league's player in a team's place (19 Nov): their own photo,
-	// or their initials, in a circle (UV). Goes in the same .team-pic box as
-	// teamPic, which is a circle until it holds a shaped picture, so the
-	// photo is round by itself. A photo that will not load falls back to the
-	// initials and says so in the console.
-	function playerTeamPic(path, name) {
-		const initials = () => {
-			const s = document.createElement('span');
-			s.className = 'team-initials';
-			s.textContent = (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-			return s;
-		};
-		const url = pictureUrl('player-avatars', path);
-		if (!url) return initials();
-		const img = document.createElement('img');
-		img.alt = '';
-		img.loading = 'lazy';
-		img.onerror = () => {
-			console.error('[Leagues] a player\'s picture could not be loaded, using the initials.', url);
-			img.replaceWith(initials());
-		};
-		img.src = url;
-		return img;
-	}
+	// A singles league's player in a team's place (19 Nov): their own photo, or
+	// their initials, in a circle (UV). Goes in the same .team-pic box as teamPic.
+	const playerTeamPic = (path, name) => TDCParts.face(path, name, { cls: 'team-face', lazy: true });
 
 	// ─── A banner's picture as tall as the name (UV, 24 Nov; docs/ui-list.md item 10) ───
 	// On a tournament's and a league's banner the picture sits only in the name's

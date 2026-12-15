@@ -325,25 +325,9 @@
 .cc-line.is-off { color: var(--color-primary); }
 .cc-line.is-total { margin-top: var(--space-1); padding-top: var(--space-2); border-top: 1px solid var(--border-color); font-weight: 700; }
 
-.cc-who { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-4) 0 var(--space-2); }
-.cc-who-pic {
-	position: relative;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	flex: none;
-	width: 2.5rem;
-	height: 2.5rem;
-	border-radius: var(--radius-round);
-	overflow: hidden;
-	box-shadow: var(--nm-sunken-small);
-	color: var(--text-muted);
-	font-size: 0.85rem;
-	font-weight: 700;
-}
-.cc-who-pic img { width: 100%; height: 100%; object-fit: cover; }
-.cc-who-name { font-weight: 600; }
-.cc-who-text { display: flex; flex-direction: column; min-width: 0; }
+.cc-who { margin: var(--space-4) 0 var(--space-2); }
+.cc-who .person { padding: 0; }
+.cc-who .person-pic { width: 2.5rem; height: 2.5rem; font-size: 0.85rem; }
 .cc-who-mail { color: var(--text-muted); font-size: 0.85rem; overflow-wrap: anywhere; }
 
 .cc-label { margin: var(--space-4) 0 var(--space-2); color: var(--text-muted); font-size: 0.85rem; font-weight: 600; }

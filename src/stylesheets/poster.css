@@ -100,10 +100,6 @@
 	margin-bottom: var(--space-2);
 }
 
-/* A person with a player id is a link to their profile (UV, 24 Nov) and glows as
- * a league season's; one from a poster built before the ids is not, so no glow. */
-#poster span.person:hover { box-shadow: none; }
-
 /* ── The draw ──────────────────────────────────────────────────────── */
 
 .poster-draw {

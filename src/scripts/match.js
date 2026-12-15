@@ -49,7 +49,7 @@
 		const p = PLAYERS[id];
 		if (!p) {
 			TDC.error(AREA, 'no player with id ' + id);
-			return { id, display_name: 'TDC (Error)', full_name: 'TDC (Error)', avatar_url: null };
+			return { id, display_name: 'TDC (Error)', full_name: 'TDC (Error)', avatar_path: null };
 		}
 		return p;
 	};
@@ -761,7 +761,7 @@
 	// their initials in a circle, as on the season page), the display name on
 	// the right with the full name under it, unless the two are the same.
 	// p is a player as loadPlayers() keeps them (display_name, full_name,
-	// avatar_url).
+	// avatar_path).
 	function paintWho(node, p) {
 		// Doubles (20261119124608): a list of the side's players. Their
 		// pictures overlap in one row (.mv-pics, which fitWho measures as it
@@ -793,19 +793,7 @@
 
 	// One player's picture, or their initials (paintWho's, moved out so a
 	// doubles side can draw two).
-	function whoPic(p) {
-		const pic = div('mv-pic');
-		const url = p.avatar_url;
-		if (url) {
-			const img = document.createElement('img');
-			img.src = url;
-			img.alt = '';
-			pic.append(img);
-		} else {
-			pic.textContent = (p.display_name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-		}
-		return pic;
-	}
+	const whoPic = (p) => TDCParts.face(p.avatar_path, p.display_name, { cls: 'mv-pic' });
 
 	// ─── The break event (UV, 30 Oct) ─────────────────────────────────
 	// A yellow ring, split like an X into a button per
@@ -1749,20 +1737,12 @@
 		return out;
 	}
 	// A side's picture over its squares: the first player's, else their initials
-	// (parts/common.js, face, from the URL this page keeps)
+	// (parts/common.js, face)
 	function newStageFace(side, seat = 0) {
 		const p = MATCH[side].players.length ? player(MATCH[side].players[seat]) : null;
-		const face = document.createElement('span');
-		face.className = 'mg-face';
-		if (p && p.avatar_url) {
-			const img = document.createElement('img');
-			img.src = p.avatar_url;
-			img.alt = '';
-			face.append(img);
-		} else face.textContent = ((p && p.display_name) || MATCH[side].name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 		const box = document.createElement('span');
 		box.className = 'mg-sq-face';
-		box.append(face);
+		box.append(TDCParts.face(p && p.avatar_path, (p && p.display_name) || MATCH[side].name));
 		return box;
 	}
 	// What the new stage's buttons may do now. The stage's own rules
@@ -3752,14 +3732,6 @@
 		paintStageNote();
 	}
 
-	// Storage paths are turned into URLs here rather than stored, so moving the
-	// bucket later is one edit. Matches how the nav and profile pages do it.
-	function avatarUrl(path) {
-		if (!path) return null;
-		const { data } = supabaseClient.storage.from('player-avatars').getPublicUrl(path);
-		return data ? data.publicUrl : null;
-	}
-
 	const fullName = (p) => [p.first_name, p.last_name].filter(Boolean).join(' ') || p.display_name;
 
 	async function loadPlayers(ids) {
@@ -3780,8 +3752,7 @@
 				display_name: p.display_name,
 				full_name: fullName(p),
 				surname: (p.first_name || p.last_name) ? p.last_name : null,
-				avatar_path: p.avatar_path,
-				avatar_url: avatarUrl(p.avatar_path)
+				avatar_path: p.avatar_path
 			};
 		}
 
@@ -4566,7 +4537,7 @@
 	function playerPart(id) {
 		const p = player(id);
 		const box = div('mv-player');
-		const headOf = (rating) => TDCPerson.head({ display_name: p.display_name, full_name: p.full_name && p.full_name !== p.display_name ? p.full_name : '',
+		const headOf = (rating) => TDCPerson.head({ display_name: p.display_name, full_name: TDCParts.under(p),
 			avatar_path: p.avatar_path, rating, badge: rating != null });
 		let head = headOf(starsBy[id] ? starsBy[id].now.toFixed(2) : null);
 		const starBox = div('mg-player-star mv-player-star');

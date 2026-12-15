@@ -164,10 +164,10 @@
 	height: var(--nav-ring-size);
 	border-radius: var(--radius-round);
 	box-shadow: var(--shadow-pic);
-	color: var(--text-muted);
+	color: var(--color-primary);   /* as a person's everywhere (design.css, "A person") */
+	font-family: var(--font-body);
 	font-size: calc(var(--nav-ring-size) * 0.36);
-	font-weight: 600;
-	letter-spacing: 0.03em;
+	font-weight: 700;
 	line-height: 1;
 }
 .nav-initials[hidden] { display: none; }
@@ -332,21 +332,8 @@ button.nav-account-banner-main { margin: 0; border: 0; border-radius: 0; backgro
 	width: var(--account-pic);
 	height: var(--account-pic);
 	border-radius: var(--radius-round);
-	overflow: hidden;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	box-shadow: var(--shadow-pic);
-	color: var(--text-muted);
-	font-size: calc(var(--account-pic) * 0.36);
-	font-weight: 600;
-	letter-spacing: 0.03em;
 }
-.nav-account-pic img {
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-}
+.nav-account-face { --pic-inset: var(--nm-pic-sunken); width: 100%; height: 100%; font-size: calc(var(--account-pic) * 0.36); }
 .nav-account-names {
 	display: flex;
 	flex-direction: column;
@@ -540,20 +527,9 @@ button.nav-account-banner-main { margin: 0; border: 0; border-radius: 0; backgro
 .nav-account-person:hover,
 .nav-account-person:focus-visible { background: var(--hover-wash); outline: none; }
 .nav-account-person-pic {
-	flex: none;
 	width: 2rem;
 	height: 2rem;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	overflow: hidden;
-	border-radius: var(--radius-round);
-	box-shadow: var(--shadow-pic);
-	color: var(--text-muted);
-	font-size: 0.85rem;
-	font-weight: 600;
 }
-.nav-account-person-pic img { width: 100%; height: 100%; object-fit: cover; }
 .nav-account-person-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .nav-account-person-follow { display: inline-block; width: 1em; height: 1em; margin-left: 0.3em; vertical-align: -0.1em; }
 .nav-account-person-follow svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--color-primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

@@ -37,7 +37,6 @@
 const TDCCredits = (() => {
 	const AREA = 'Credits';
 	const POLL_MS = 4000;
-	const AVATAR_BUCKET = 'player-avatars';
 
 	let dlg = null;
 	let els = null;
@@ -275,14 +274,10 @@ const TDCCredits = (() => {
 		const payStep = el('section');
 		const lines = el('div', 'cc-lines');
 		const who = el('div', 'cc-who');
-		const whoPic = el('span', 'cc-who-pic');
-		const whoName = el('span', 'cc-who-name');
 		// "Receipt to …" (shop Stage 5), only while the Credits added email is on.
 		const whoMail = el('span', 'cc-who-mail');
 		whoMail.hidden = true;
-		const whoText = el('span', 'cc-who-text');
-		whoText.append(whoName, whoMail);
-		who.append(whoPic, whoText);
+		who.append(whoMail);
 		// The ways, chosen like radio buttons (drawWays). Apple Pay and more first, on every device:
 		// PayFast's own page, which holds every way it offers; Card or Instant EFT, its pop-up, under it
 		// (UV, 11 Dec)
@@ -350,7 +345,7 @@ const TDCCredits = (() => {
 		document.body.appendChild(dlg);
 
 		els = { back, title, close, venueField, venueSel, amountStep, amount, range, ticks, save, price, toPay, pricing, chipCard, chipEft,
-			payStep, lines, whoPic, whoName, whoMail, wayOnline, wayOnlineSaid, wayApple, wayAppleSaid, wayClub, getCode, codeStep, codeSaid, qr, code, state, untilLine, again, done, status,
+			payStep, lines, who, whoMail, wayOnline, wayOnlineSaid, wayApple, wayAppleSaid, wayClub, getCode, codeStep, codeSaid, qr, code, state, untilLine, again, done, status,
 			priceStep, pRand, pTrack, pEnds, pTiers, pAdd, pMin, pMax, pStep, pSave };
 
 		close.addEventListener('click', shut);
@@ -669,21 +664,9 @@ const TDCCredits = (() => {
 
 	function drawWho() {
 		if (!me) return;
-		els.whoName.textContent = me.display_name;
-		const url = TDC.pictureUrl(AVATAR_BUCKET, me.avatar_path);
-		if (url) {
-			const img = el('img');
-			img.alt = '';
-			img.src = url;
-			img.addEventListener('error', () => els.whoPic.replaceChildren(initials(me.display_name)));
-			els.whoPic.replaceChildren(img);
-		} else {
-			els.whoPic.replaceChildren(initials(me.display_name));
-		}
-	}
-	// One letter per word, two at most (the profile menu's rule).
-	function initials(name) {
-		return (name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+		const who = TDCParts.person(TDCParts.face(me.avatar_path, me.display_name), me.display_name, TDCParts.under(me));
+		who.querySelector('.person-names').append(els.whoMail);
+		els.who.replaceChildren(who);
 	}
 
 	async function startTopUp() {

@@ -352,18 +352,9 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
 	max-width: calc(100cqw - 2 * var(--space-3));
 }
 .mv-pic {
-	flex: 0 0 auto;
 	width: var(--mv-who-h);
 	height: var(--mv-who-h);
-	border-radius: var(--radius-round);
-	overflow: hidden;
-	display: grid;
-	place-items: center;
-	background: var(--hover-wash);
-	color: var(--color-primary);
 	font-size: calc(var(--mv-who-h) * 0.36);
-	font-weight: 700;
-	box-shadow: var(--match-mark-shadow);
 }
 @media (orientation: landscape) {
 	.mv-person { --mv-who-h: min(100cqh * 0.6, var(--mv-who-cap, 100cqh)); }
@@ -372,7 +363,6 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
 	.mv-side[data-side="home"] .mv-person { flex-direction: row-reverse; }
 	.mv-side[data-side="home"] .mv-names { text-align: right; }
 }
-.mv-pic img { width: 100%; height: 100%; object-fit: cover; }
 /* Doubles (UV, 19 Nov): the side's pictures in one row, each overlapping the
    one before by 0.3 of a picture; a name a line beside them. */
 .mv-pics { flex: 0 0 auto; display: flex; }
@@ -1862,7 +1852,7 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
    then is gone. */
 .below { position: relative; }
 .mv-frame-card .mg-tw { --tw-ring: 3.5rem; max-width: 24rem; margin: var(--space-2) auto 0; }
-.mv-frame-card .mv-pic { font-size: 0.95rem; background: none; box-shadow: none; }
+.mv-frame-card .mv-pic { font-size: 0.95rem; }
 .mv-frame-pair { position: relative; }
 .mv-frame-pair > .mv-pic { position: absolute; width: 64%; height: 64%; font-size: 0.7rem; }
 .mv-frame-pair > .mv-pic:first-child { left: 0; top: 0; }
@@ -2412,8 +2402,6 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 	text-transform: none;
 	cursor: pointer;
 }
-.nm-when .person-name { font-weight: 600; }
-.nm-when .person-sub { font-size: 0.85rem; color: var(--text-muted); }
 .tdc-card button.tc-pill-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .nm-side { display: grid; gap: var(--space-4); }
 .nm-side .mg-team-members:empty { display: none; }

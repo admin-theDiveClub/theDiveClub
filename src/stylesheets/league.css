@@ -774,8 +774,8 @@ a.fx-team:focus-visible { outline: 2px solid var(--nm-light-colour); outline-off
 .team-pic:has(img) { box-shadow: var(--shadow-pic); }
 /* A singles player's initials in their team's place (TDC.playerTeamPic, 19 Nov):
  * sized to the circle, whichever page's size it is. */
-.team-pic:has(.team-initials) { container-type: size; box-shadow: var(--shadow-pic); color: var(--text); }
-.team-initials { font-size: 38cqmin; font-weight: 600; line-height: 1; }
+.team-pic:has(.team-face) { container-type: size; box-shadow: none; }
+.team-face { width: 100%; height: 100%; font-size: 38cqmin; }
 
 /* A fixture's buttons, side by side in the middle column: Start, Move,
  * Remove (or the card and Take off once there is a match), each an icon
@@ -1101,39 +1101,6 @@ a.fx-team:focus-visible { outline: 2px solid var(--nm-light-colour); outline-off
 .team-box .list-row { flex-wrap: wrap; row-gap: var(--space-2); }
 .team-box .list-row-main { flex: 1 1 12rem; }
 .team-box .list-row-actions { flex-wrap: wrap; }
-
-/* A person: their picture (or initials), name and role, one link to their
- * profile that washes like a row. Picture or initials, a plain circle. */
-.person {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--space-3);
-	max-width: 100%;
-	padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
-	border-radius: var(--radius-pill);
-	color: inherit;
-	text-decoration: none;
-	transition: background-color 0.2s ease;
-}
-.person:hover { background: var(--hover-wash); }
-.person:focus-visible { outline: 2px solid var(--nm-light-colour); outline-offset: -2px; }
-.person-pic {
-	flex: 0 0 auto;
-	width: 2.25rem;
-	height: 2.25rem;
-	border-radius: var(--radius-round);
-	overflow: hidden;
-	display: grid;
-	place-items: center;
-	color: var(--color-primary);
-	font-size: 0.8rem;
-	font-weight: 700;
-	box-shadow: var(--shadow-pic);
-}
-.person-pic img { width: 100%; height: 100%; object-fit: cover; }
-.person-names { display: flex; flex-direction: column; min-width: 0; }
-.person-name { font-weight: 600; overflow-wrap: break-word; }
-.person-sub { font-size: 0.85rem; color: var(--text-muted); }
 
 /* ── Teams · Players (UV, 5 Nov) ──
  * The two tabs under the numbers are the standings' pill (.cp-views), the
@@ -1497,16 +1464,10 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 }
 
 /* A player named on the card: their picture and name. */
-.card-person {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--space-2);
-	min-width: 0;
-	max-width: 100%;
-}
+.card-person { gap: var(--space-2); min-width: 0; padding: 0; }
 .card-person .person-pic { width: 1.75rem; height: 1.75rem; font-size: 0.68rem; }
 .card-person-sm .person-pic { width: 1.4rem; height: 1.4rem; font-size: 0.6rem; }
-.card-person-name { min-width: 0; overflow-wrap: break-word; line-height: 1.25; }
+.card-person .person-name { line-height: 1.25; }
 
 /* The banner: two teams either side of the state (or the score). */
 .card-jumbo { grid-template-columns: minmax(0, 1fr); text-align: center; }
@@ -1771,7 +1732,7 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 
 /* A name on two lines is centred (UV, 17 Nov): the head to head's player
  * column. */
-.h2h-row .card-person-name { text-align: center; }
+.h2h-row .card-person .person-name { text-align: center; }
 .tdc-card .cs-badge {
 	padding: 0.05rem 0.4rem;
 	color: var(--color-warning);
@@ -1968,7 +1929,7 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 .h2h-key .h2h-block { font-size: 0.45rem; margin: 0 var(--space-2); }   /* clear of its words, the lag's outline included */
 .h2h-key-item { white-space: nowrap; }
 .card-players th.h2h-row { min-width: 6rem; text-align: left; white-space: normal; text-transform: none; letter-spacing: normal; font-weight: 600; }
-.h2h-row .card-person-name { font-size: 0.85rem; color: var(--text-primary); }   /* cream (UV, 17 Nov) */
+.h2h-row .card-person .person-name { font-size: 0.85rem; color: var(--text-primary); }   /* cream (UV, 17 Nov) */
 /* The players' column stays put while the frames scroll sideways under it
  * (UV, 17 Nov), and Won at the other end (UV, 9 Dec: "freeze the last column
  * in head to head and by session so only the players columns are scrollable

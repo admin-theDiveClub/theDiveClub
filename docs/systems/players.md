@@ -207,6 +207,22 @@ The button is the person with a plus, turning to a green tick once you follow. I
 
 **Their ratings (13 Dec; migration `20261213100000`, test `181_my_follows_frames`).** `tdc_my_follows_frames` gives the frames of everybody you follow in one answer, each as `tdc_player_profile` gives one player's; the page works the rating out of them with `TDCStar`, as the profile does. The home page's Players pop-up puts them in rating order.
 
+### A person's picture and name (UV, 15 Dec)
+
+**One part draws a person on every page:** `TDCParts` in `parts/common.js`, its look in `design.css` ("A person"), both on every page. A page sets the size and the layout in its own CSS and nothing else: no colour, weight or shadow, but on a card filled with a colour, where green initials could not be read.
+
+| Call | Gives |
+|---|---|
+| `person(pic, name, sub, { href, cls })` | the picture, the name and the line under it; a link when given an address |
+| `face(path, name, { cls, lazy })` | the round picture, set in; green initials with no picture, or when it will not load (console `[Pictures]`) |
+| `names(name, sub)` | the name and the line alone, for a page that lays the picture out itself |
+| `under(p, ...words)` | that line: the full name, its surname lighter, then the page's own words; nothing when the full name is the display name |
+| `readNames(ids)` | the full names a page's read did not bring, kept for `under` to find. Signed in only: a visitor is never shown a full name |
+
+**The full name** is in every list and card, not in tables, the draw or the profile menu (UV). A page whose read brings no full name calls `readNames` before it draws (`/competition/`, a club's page). In a row cut short (the lists' Reserve, Away, waiting), those words come before the full name, so they are not what is lost; a role comes after it. Small tiles (New Match's places, the home page's strips) and the event banner show the display name alone, as they did.
+
+Something else in a picture's place (a "+", a match's number) takes `.mg-face`, which has the same look. The profile's large head and the match stage have their own layout and use `face`. What a tap on a person does is each page's own. The sandboxes keep their own drawing.
+
 ### One search on the whole site (UV, 15 Dec; migration `20261215060307`, test `193_search_close_matches`)
 
 **The rule, in one place:** `private.tdc_find_players(query, linked, types, not)`. Two letters or more. First whoever has what was typed inside their display name, first name, surname, or the first name and surname together. Only when that finds nobody among the people looked through, whoever is close, closest first. The people looked through are the caller's (those with an account, walk-ins, everybody but you), so a walk-in's own name never hides the accounts close to it.

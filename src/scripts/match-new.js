@@ -76,21 +76,7 @@ const TDCNewMatch = (() => {
 		away: seats.away.map((p) => p.display_name).join(' & ') || 'Your opponent'
 	}));
 
-	// A person as every card draws one: picture, name, the full name grey
-	function person(p) {
-		const who = node('span', 'person');
-		const pic = node('span', 'person-pic');
-		pic.append(TDCParts.face(p.avatar_path, p.display_name));
-		const names = node('span', 'person-names');
-		names.append(node('span', 'person-name', p.display_name));
-		if (p.full_name && p.full_name !== p.display_name) {
-			const sub = node('span', 'person-sub');
-			sub.append(TDC.fullName(p.full_name, p.surname));
-			names.append(sub);
-		}
-		who.append(pic, names);
-		return who;
-	}
+	const person = (p) => TDCParts.person(TDCParts.face(p.avatar_path, p.display_name), p.display_name, TDCParts.under(p));
 
 	// ─── The two places ───
 	// A side: its players, each a picture and name, or an empty place (a ring
@@ -133,7 +119,7 @@ const TDCNewMatch = (() => {
 				const people = await TDCParts.findPeople(typed), taken = seated();   // you too, once you are out
 				const left = people.filter((p) => !taken.has(p.id));
 				everybody = people.length > 0 && !left.length;
-				return left.map((p) => ({ pic: TDCParts.face(p.avatar_path, p.display_name), name: p.display_name, sub: p.full_name && p.full_name !== p.display_name ? TDC.fullName(p.full_name, p.surname) : null, value: p }));
+				return left.map((p) => ({ pic: TDCParts.face(p.avatar_path, p.display_name), name: p.display_name, sub: TDCParts.under(p), value: p }));
 			},
 			onPick: (p) => {
 				if (full(side)) return;

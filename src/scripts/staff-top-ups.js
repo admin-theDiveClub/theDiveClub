@@ -80,9 +80,8 @@ TDCLoader.hold((async () => {
 	function show(t) {
 		TDC.status(els.statusEl, '', '');
 		const body = node('div', 'staff-request');
-		const full = [t.first_name, t.last_name].filter(Boolean).join(' ');
 		const pay = node('span', 'staff-pay', rand(t.pay_cents)), code = node('span', 'staff-code', t.code);
-		body.append(TDCPerson.head({ display_name: t.display_name, full_name: full, avatar_path: t.avatar_path, badge: false }),
+		body.append(TDCPerson.head({ display_name: t.display_name, full_name: TDCParts.under(t), avatar_path: t.avatar_path, badge: false }),
 			TDCParts.facts([['Credits', `${t.credits}` + (t.discount_pct ? ` (${t.discount_pct}% off)` : '')], ['To pay', pay], ['Code', code], ['Asked', ago(t.created_at)]]));
 		// Paid online (Payments Stage 1, 10 Dec): never at the bar, so never confirmed here
 		const method = { cash: 'Cash', card: 'Card', payfast: 'online, through PayFast' }[t.paid_method];

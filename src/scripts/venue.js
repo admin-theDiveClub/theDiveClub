@@ -117,30 +117,9 @@
 		return svg;
 	}
 
-	// A person: picture, name and role, one link to their profile, as the
-	// Season tab's Who runs it (league-season.js).
-	function avatar(path, name) {
-		const box = node('span', 'person-pic');
-		const url = TDC.pictureUrl('player-avatars', path);
-		if (url) {
-			const img = document.createElement('img');
-			img.src = url;
-			img.alt = '';
-			img.loading = 'lazy';
-			box.append(img);
-		} else {
-			box.textContent = (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-		}
-		return box;
-	}
-	function personLink(p) {
-		const a = node('a', 'person');
-		a.href = '/players/?p=' + encodeURIComponent(p.player_id);
-		const names = node('span', 'person-names');
-		names.append(node('span', 'person-name', p.display_name), node('span', 'person-sub', ROLE[p.role] || p.role));
-		a.append(avatar(p.avatar_path, p.display_name), names);
-		return a;
-	}
+	// A person: picture, name, their full name and role, one link to their profile
+	const personLink = (p) => TDCParts.person(TDCParts.face(p.avatar_path, p.display_name, { lazy: true }), p.display_name, TDCParts.under(p, ROLE[p.role] || p.role),
+		{ href: '/players/?p=' + encodeURIComponent(p.player_id) });
 
 	// ─── Changed in place (8 Dec) ───
 	let venue = null;      // tdc_venue, as last read
@@ -573,6 +552,9 @@
 		iFollow = followRead.data === true;
 
 		const v = venueRead.data;
+		// The full names under the people who run it (signed in alone)
+		try { await TDCParts.readNames((v.people || []).map((p) => p.player_id)); }
+		catch (error) { TDC.showSupabaseError(AREA, error, els.status); }
 		const first = !shownOnce;
 		venueNow(v);
 		renderBanner(v);

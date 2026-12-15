@@ -46,7 +46,7 @@ TDCLoader.hold((async () => {
 		const body = node('div', 'fd-page');
 		const profile = node('a', 'btn btn-secondary', 'Go to their profile');
 		profile.href = '/players/?p=' + encodeURIComponent(r.player_id);
-		body.append(TDCPerson.head({ display_name: r.display_name, full_name: r.full_name, avatar_path: r.avatar_path, badge: false }),
+		body.append(TDCPerson.head({ display_name: r.display_name, full_name: TDCParts.under(r), avatar_path: r.avatar_path, badge: false }),
 			TDCParts.facts([['Asks to be', r.role === 'coach' ? 'A coach' : 'An official'], ['Asked', day(r.asked_at)],
 				[STATE[r.status], r.decided_at ? day(r.decided_at) + (r.decided_by ? ' by ' + r.decided_by : '') : null]]), profile);
 		const answer = (approve, words, cls) => {

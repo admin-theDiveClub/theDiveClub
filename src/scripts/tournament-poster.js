@@ -69,34 +69,13 @@
 
 	// A picture, or initials. Its link to the profile is round it (person,
 	// fixtureLine), from the player ids the snapshot holds since version 3.
-	function face(name, path) {
-		const box = node('span', 'person-pic');
-		const url = path ? TDC.pictureUrl('player-avatars', path) : null;
-		if (url) {
-			const img = document.createElement('img');
-			img.src = url;
-			img.alt = '';
-			img.loading = 'lazy';
-			box.append(img);
-		} else {
-			box.textContent = (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-		}
-		return box;
-	}
+	const face = (name, path) => TDCParts.face(path, name, { lazy: true });
 
 	// A person: one link to their profile (UV, 24 Nov), as a league season's
 	// people are; a stranger is asked to sign in there. Plain on a poster built
 	// before the snapshot held ids (version 3).
 	const profileUrl = (playerId) => '/players/?p=' + encodeURIComponent(playerId);
-	function person(name, path, sub, playerId) {
-		const p = node(playerId ? 'a' : 'span', 'person');
-		if (playerId) p.href = profileUrl(playerId);
-		const names = node('span', 'person-names');
-		names.append(node('span', 'person-name', name));
-		if (sub) names.append(node('span', 'person-sub', sub));
-		p.append(face(name, path), names);
-		return p;
-	}
+	const person = (name, path, sub, playerId) => TDCParts.person(face(name, path), name, sub, { href: playerId ? profileUrl(playerId) : null });
 
 	// ─── State ───
 	let snap = null;

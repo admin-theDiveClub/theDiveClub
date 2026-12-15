@@ -14,7 +14,6 @@
 
 TDCLoader.hold((async () => {
 	const AREA = 'StaffOrders';
-	const AVATAR_BUCKET = 'player-avatars';
 	const POLL_MS = 5000;
 	const FLASH_MS = 6000;
 	const SOUND_KEY = 'tdc.orders.sound';
@@ -94,9 +93,6 @@ TDCLoader.hold((async () => {
 	}
 	function linesText(o) {
 		return o.lines.map((l) => `${l.qty} × ${l.name}`).join(' · ');
-	}
-	function initials(name) {
-		return (name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
 	}
 	function payTag(o) {
 		const paid = o.pay_with === 'credits';
@@ -277,13 +273,6 @@ TDCLoader.hold((async () => {
 		head.append(title, close);
 
 		const person = make('div', 'oq-person');
-		const pic = make('span', 'oq-pic');
-		pic.setAttribute('aria-hidden', 'true');
-		const who = make('div');
-		const name = make('div', 'oq-person-name');
-		const full = make('div', 'oq-person-full');
-		who.append(name, full);
-		person.append(pic, who);
 
 		const step = make('p', 'oq-step');
 		const lines = make('div', 'cc-lines oq-sheet-lines');
@@ -314,7 +303,7 @@ TDCLoader.hold((async () => {
 		dlg.append(head, person, step, lines, said, ways, main, back, cancel, status);
 		document.body.appendChild(dlg);
 
-		const s = { dlg, title, pic, name, full, step, lines, said, ways, cash, card: cardWay, main, back, cancel, status, order: null, method: null };
+		const s = { dlg, title, person, step, lines, said, ways, cash, card: cardWay, main, back, cancel, status, order: null, method: null };
 		close.addEventListener('click', () => shutSheet());
 		dlg.addEventListener('click', (e) => { if (e.target === dlg) shutSheet(); });
 		dlg.addEventListener('close', () => {
@@ -345,18 +334,7 @@ TDCLoader.hold((async () => {
 		s.title.textContent = '';
 		s.title.append('Order ', make('span', 'oq-sheet-label', o.label));
 
-		s.name.textContent = o.display_name;
-		s.full.replaceChildren(TDC.fullNameOf(o.first_name, o.last_name));
-		const url = TDC.pictureUrl(AVATAR_BUCKET, o.avatar_path);
-		if (url) {
-			const img = document.createElement('img');
-			img.alt = '';
-			img.src = url;
-			img.addEventListener('error', () => { s.pic.textContent = initials(o.display_name); });
-			s.pic.replaceChildren(img);
-		} else {
-			s.pic.textContent = initials(o.display_name);
-		}
+		s.person.replaceChildren(TDCParts.person(TDCParts.face(o.avatar_path, o.display_name), o.display_name, TDCParts.under(o)));
 
 		const open = COLS.includes(o.status);
 		s.step.textContent = open ? `${STEP_WORD[o.status]} · placed ${placedAgo(o.placed_at)}` : STEP_WORD[o.status];

@@ -156,30 +156,9 @@ const TDCRulesDoc = (() => {
 	}
 
 	// ─── Who to ask ───
-	function avatar(path, name) {
-		const box = node('span', 'person-pic');
-		if (path) {
-			const { data } = supabaseClient.storage.from('player-avatars').getPublicUrl(path);
-			const img = document.createElement('img');
-			img.src = data.publicUrl;
-			img.alt = '';
-			img.loading = 'lazy';
-			box.append(img);
-		} else {
-			box.textContent = (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-		}
-		return box;
-	}
-
 	// A signed-out visitor is given no ids: the same row, not a link.
-	function person(o) {
-		const a = node(o.player_id ? 'a' : 'span', 'person');
-		if (o.player_id) a.href = '/players/?p=' + encodeURIComponent(o.player_id);
-		const names = node('span', 'person-names');
-		names.append(node('span', 'person-name', o.display_name), node('span', 'person-sub', o.role_name));
-		a.append(avatar(o.avatar_path, o.display_name), names);
-		return a;
-	}
+	const person = (o) => TDCParts.person(TDCParts.face(o.avatar_path, o.display_name, { lazy: true }), o.display_name, TDCParts.under(o, o.role_name),
+		{ href: o.player_id ? '/players/?p=' + encodeURIComponent(o.player_id) : null });
 
 	function contact(box, people) {
 		if (people.length) box.replaceChildren(...people.map(person));

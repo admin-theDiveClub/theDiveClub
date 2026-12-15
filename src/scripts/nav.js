@@ -406,33 +406,11 @@
 		return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
 	}
 
-	function personPic(p) {
-		const box = menuEl('span', 'nav-account-person-pic');
-		const url = avatarUrlFor(p.avatar_path);
-		if (url) {
-			const img = menuEl('img');
-			img.alt = '';
-			img.loading = 'lazy';
-			img.onerror = () => {
-				console.error('[' + AREA + '] a picture in the profile menu could not be loaded, using the initials.', url);
-				img.remove();
-				box.textContent = menuInitials(p.display_name);
-			};
-			img.src = url;
-			box.append(img);
-		} else {
-			box.textContent = menuInitials(p.display_name);
-		}
-		return box;
-	}
-
-	const menuInitials = (name) => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-
 	function personRow(p, right) {
 		const a = menuEl('a', 'nav-account-person');
 		a.href = '/players/?p=' + encodeURIComponent(p.player_id);
-		const name = menuEl('span', 'nav-account-person-name', p.display_name);
-		a.append(personPic(p), name);
+		const name = menuEl('span', 'person-name nav-account-person-name', p.display_name);
+		a.append(TDCParts.face(p.avatar_path, p.display_name, { cls: 'nav-account-person-pic', lazy: true }), name);
 		if (p.i_follow) {
 			const tick = menuEl('span', 'nav-account-person-follow');
 			tick.title = 'You follow them';
@@ -575,7 +553,7 @@
 		if (!url) {
 			setShown(profileAvatar, false);
 			profileAvatar.removeAttribute('src');
-			const letters = navName ? menuInitials(navName) : '';
+			const letters = navName ? TDCParts.initials(navName) : '';
 			profileInitials.textContent = letters;
 			setShown(profileInitials, !!letters);
 			setShown(profileIcon, !letters);
@@ -595,25 +573,11 @@
 		profileAvatar.src = url;
 	}
 
-	// The profile menu's banner: the picture, or the initials in a circle when
-	// there is none (as on the Season tab), and the names.
+	// The profile menu's banner: the shared picture (TDCParts.face), and the names.
 	let bannerName = '';
 
-	function showBannerPic(url) {
-		if (!accountPic) return;
-		accountPic.replaceChildren();
-		if (!url) {
-			accountPic.textContent = (bannerName || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-			return;
-		}
-		const img = document.createElement('img');
-		img.alt = '';
-		img.onerror = () => {
-			console.error('[' + AREA + '] the profile menu\'s picture could not be loaded, using the initials.', url);
-			showBannerPic(null);
-		};
-		img.src = url;
-		accountPic.append(img);
+	function showBannerPic(path) {
+		if (accountPic) accountPic.replaceChildren(TDCParts.face(path, bannerName, { cls: 'nav-account-face' }));
 	}
 
 	function showBanner(me) {
@@ -624,7 +588,7 @@
 			accountFull.replaceChildren(TDC.fullNameOf(me && me.first_name, me && me.last_name));
 			accountFull.hidden = !full;
 		}
-		showBannerPic(me ? avatarUrlFor(me.avatar_path) : null);
+		showBannerPic(me ? me.avatar_path : null);
 		// The player icon opens your player profile (UV, 17 Nov); with no
 		// player row there is none to open, so it is not shown.
 		if (accountPlayer) {
@@ -637,9 +601,9 @@
 	// The profile page fires this after a picture is changed or removed, so the
 	// nav follows without a reload.
 	window.addEventListener('tdc:avatar-changed', (e) => {
-		const url = avatarUrlFor(e.detail && e.detail.path);
-		showNavAvatar(url);
-		showBannerPic(url);
+		const path = e.detail && e.detail.path;
+		showNavAvatar(avatarUrlFor(path));
+		showBannerPic(path);
 	});
 	// The same for the names (the Account card's Personal details), the player as now kept
 	window.addEventListener('tdc:details-changed', (e) => {

@@ -78,22 +78,9 @@
 		if (text !== undefined && text !== null) n.textContent = text;
 		return n;
 	}
-	const initials = (name) => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-	// A player's picture (player-avatars) or their initials.
-	function avatar(path, name, cls) {
-		const box = node('span', cls || 'pp-person-pic');
-		const url = TDC.pictureUrl('player-avatars', path);
-		if (url) {
-			const img = document.createElement('img');
-			img.src = url;
-			img.alt = '';
-			img.loading = 'lazy';
-			box.append(img);
-		} else {
-			box.textContent = initials(name);
-		}
-		return box;
-	}
+	const initials = TDCParts.initials;
+	// A player's picture (player-avatars) or their initials, at the size of its place (cls).
+	const avatar = (path, name, cls) => TDCParts.face(path, name, { cls, lazy: true });
 	const day = (iso) => new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
 	const monthYear = (iso) => new Date(iso).toLocaleDateString('en-ZA', { month: 'short', year: 'numeric' });
 	const kindLabel = (m) => (m.kind === 'social' ? 'Social' : m.competition || (m.kind === 'league' ? 'League' : 'Tournament'));
@@ -101,16 +88,6 @@
 	const matchHref = (m) => (m.team_match ? '/match/?m=' : '/match/?id=') + encodeURIComponent(m.match_id);
 	// A league's page (/competition/?c=<season id>, 7 Dec; the old /leagues/season/ forwards there)
 	const leagueHref = (seasonId) => '/competition/?c=' + encodeURIComponent(seasonId);
-	// A face for a row drawn by the shared parts (their own circle round it): the photo, or the initials
-	function faceOf(path, name) {
-		const url = TDC.pictureUrl('player-avatars', path);
-		if (!url) return document.createTextNode(initials(name));
-		const img = document.createElement('img');
-		img.src = url;
-		img.alt = '';
-		img.loading = 'lazy';
-		return img;
-	}
 	const playerHref = (id) => '/players/?p=' + encodeURIComponent(id);
 	const themName = () => (them ? them.player.display_name : 'them');
 	// The left half of Compare: you, or the player picked for it (UV, 28 Nov).
@@ -559,7 +536,7 @@
 		row.href = matchHref(m);
 		row.title = STATE[m.status] || m.status;
 		// The opponent's picture opens their profile, the row their match (UV, 5 Nov).
-		const pic = m.team_match ? node('span', 'team-pic pp-row-pic') : TDC.profilePic(avatar(m.opponent_avatar, m.opponent), m.opponent_player_id);
+		const pic = m.team_match ? node('span', 'team-pic pp-row-pic') : TDC.profilePic(avatar(m.opponent_avatar, m.opponent, 'pp-row-pic'), m.opponent_player_id);
 		if (m.team_match) pic.append(TDC.teamPic(m.opponent_team_picture));
 		// Doubles (20261119124608): "with Bob vs Carol & Dan".
 		row.append(node('span', 'pp-sr', row.title + ':'), pic, rowNames((m.doubles && m.partner ? 'with ' + m.partner + ' ' : '') + 'vs ' + m.opponent, m),
@@ -986,7 +963,7 @@
 		if (error) throw error;
 		return data;
 	}
-	const found = (p) => ({ pic: faceOf(p.avatar_path, p.display_name), name: p.display_name, sub: p.full_name ? TDC.fullName(p.full_name, p.surname) : null, value: p.id });
+	const found = (p) => ({ pic: avatar(p.avatar_path, p.display_name), name: p.display_name, sub: TDCParts.under(p), value: p.id });
 	const findBox = TDCParts.addBox({
 		id: 'pp-find-input', label: 'Search for a player', showLabel: false, placeholder: 'Search by name', none: NOBODY,
 		find: async (term) => (await searchPlayers(term)).map(found),
@@ -1005,7 +982,7 @@
 	const pick = { box: el('pp-c-pick') };
 	const leftCard = () => document.querySelector('.pp-c-who[data-side="mine"]');
 	// "Me" heads the list while someone else is on the left.
-	const meRows = () => (me && !mine.player.is_me ? [{ pic: faceOf(me.avatar_path, me.display_name), name: 'Me', sub: me.display_name, value: me.id }] : []);
+	const meRows = () => (me && !mine.player.is_me ? [{ pic: avatar(me.avatar_path, me.display_name), name: 'Me', sub: me.display_name, value: me.id }] : []);
 	const pickBox = TDCParts.addBox({
 		id: 'pp-c-pick-input', label: 'Search for a player to compare', showLabel: false, placeholder: 'Compare someone else: search by name', none: NOBODY,
 		first: meRows,
@@ -1178,14 +1155,7 @@
 		const row = node('div', 'pp-following-row');
 		const link = node('a', 'pp-row');
 		link.href = '/players/?p=' + encodeURIComponent(p.player_id);
-		const names = node('span', 'pp-row-names');
-		names.append(node('span', 'pp-row-name', p.display_name));
-		if (p.full_name) {
-			const full = node('span', 'muted pp-row-sub');
-			full.append(TDC.fullName(p.full_name, p.surname));
-			names.append(full);
-		}
-		link.append(avatar(p.avatar_path, p.display_name, 'pp-row-pic'), names);
+		link.append(TDCParts.person(avatar(p.avatar_path, p.display_name, 'pp-row-pic'), p.display_name, TDCParts.under(p)));
 
 		const label = 'Following ' + p.display_name + '. Tap to stop';
 		const stop = node('button', 'pp-icon pp-icon-primary');

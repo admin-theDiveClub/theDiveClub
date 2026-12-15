@@ -115,7 +115,7 @@ const TDCNewEvent = (() => {
 			.map((p) => ({ pic: TDCParts.face(p.avatar_path, p.display_name), name: p.display_name, sub: under(p), value: p })),
 		onPick, onError: (e) => TDC.showSupabaseError(AREA, e, line())
 	});
-	const under = (p) => (p.full_name && p.full_name !== p.display_name ? TDC.fullName(p.full_name, p.surname) : null);
+	const under = (p) => TDCParts.under(p);
 	const me = async () => {
 		if (guest) return TDCDemo.GUEST;
 		const session = await TDC.requireSession(AREA);
