@@ -1,7 +1,7 @@
 // The home page (started again 12 Dec), on the local copy, signed out and as a
 // player alike: the moving sport icons of /sandbox/manage/, all lying down at one
 // height and one length, moving; a tap on one fills the screen with it (stood upright where the screen is
-// taller than wide) and another, or Escape, puts it back; one under the other, each sport's
+// taller than wide) and another, or Escape, puts it back; in rows across the page, split evenly, each sport's
 // name on it, gone while it is open; on the pool
 // table the four event cards once it is full, none on the others; then the footer, and
 // nothing of the old page (the pool table, the star, the affiliate banner, the
@@ -88,9 +88,12 @@ export default {
 			const old = ['#hero-stage', '.home-scroll', '#hc-star', '.site-partners', '#home-install', '#home-live', '#home-qr'].filter((s) => $(s));
 			if (old.length) return 'still on the page: ' + old.join(', ');
 			return document.querySelectorAll('footer.site-footer').length === 1 ? null : 'not one footer';`),
-		step('one under the other, each with its name in grey, all starting at the middle line, the same gap from it as from the line under it', `
+		step('in rows split evenly, each with its name in grey, all starting at the middle line, the same gap from it as from the line under it', `
 			const btns = [...document.querySelectorAll('#home-sports .mg-sport')], at = btns.map((b) => b.getBoundingClientRect());
-			if (at.some((r, i) => i && (r.top < at[i - 1].bottom || Math.abs(r.left - at[0].left) > 1))) return 'they are not in a column';
+			const tops = at.map((r) => Math.round(r.top)), rows = [...new Set(tops)].map((t) => tops.filter((x) => x === t).length).join('+');
+			if (!['5', '3+2', '2+2+1', '1+1+1+1+1'].includes(rows)) return 'the rows are ' + rows;
+			const last = at[parseInt(rows, 10) - 1];
+			if (at[0].left > 24 || document.documentElement.clientWidth - last.right > 24) return 'the first row does not fill the page';
 			await document.fonts.ready;
 			const bottom = (b, s, i) => [...b.querySelectorAll(s)][i].getBoundingClientRect().bottom, under = [
 				// A table's marks reach its cushion, where a pocket stands out past it

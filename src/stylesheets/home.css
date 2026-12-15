@@ -1,7 +1,11 @@
 /* The home page (/). Its icons are the shared parts' (parts.css, sport-icons.css). */
 
-/* One under the other at every width (UV, 15 Dec) */
-#home-sports { flex-direction: column; align-items: center; }
+/* In rows from margin to margin, split evenly where one is not enough (UV, 15 Dec);
+   home.js sizes the drawings to fill them (lay) */
+.tdc-card.mg-page:has(> #home-step) { max-width: none; }
+@media (min-width: 992px) {
+	.tdc-card.mg-page:has(> #home-step) { width: calc(100% - 2 * var(--space-4)); }
+}
 /* Each sport's name on its ground (UV, 15 Dec), in the markings' grey, under the drawing
    so the shadows and the dots go over it. Each starts at the drawing's middle line (the
    net, the halfway line), so they line up down the page (UV), and stands over the line at

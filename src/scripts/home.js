@@ -1,8 +1,10 @@
 // The home page (UV, 12 Dec): the moving sport icons of /sandbox/manage/, as they
 // are when that page opens. The drawing, the movement and the shadows are
 // sport-icons.js's, played with the sandbox's own options; what is here is the row:
-// every icon lying on its side, all as tall as the tallest, 200px long (parts.css,
-// .mg-step), or as long as the page is wide on a phone held upright.
+// every icon lying on its side, all as tall as the tallest, as long as fills the row.
+// Where five to a row would be under LEAST they split into more rows, evenly (UV, 15 Dec:
+// "always be in a row and should split into multiple rows evenly"): 3 and 2, then 2, 2
+// and 1, then one each, as on a phone held upright.
 // Each has its sport's name painted on its ground (UV, 15 Dec: "in grey, like table
 // markings"), under the shadows and the dots, gone while it fills the screen (home.css).
 //
@@ -40,6 +42,7 @@
 	const AREA = 'Home';
 	const TIME = 800;   // ms, as the sandbox's banner
 	const TABLES = ['cue_sports', 'snooker'], TRACK = 'racing';   // stretched, never grown
+	const LEAST = 200;   // px, an icon's length before the row is split
 	const POCKET = 2;   // a pocket's width, in balls (UV, 12 Dec)
 	const statusEl = document.getElementById('home-status');
 	const step = document.getElementById('home-step');
@@ -47,7 +50,6 @@
 	const room = document.getElementById('home-room');
 	const cards = document.getElementById('home-cards');
 	const over = document.getElementById('home-over');   // what lies over the cards
-	const portrait = matchMedia('(orientation: portrait) and (max-width: 36rem)');
 
 	const lessMotion = () => (typeof TDCPrefs !== 'undefined' ? TDCPrefs.lessMotion : matchMedia('(prefers-reduced-motion: reduce)').matches);
 	const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -75,8 +77,13 @@
 	// Each stood upright at its size to be measured, then all laid down at the
 	// tallest one's height
 	function lay() {
-		if (portrait.matches) step.style.setProperty('--si-size', list.clientWidth + 'px');
-		else step.style.removeProperty('--si-size');
+		const gap = parseFloat(getComputedStyle(list).columnGap);
+		let rows = 0, each, size;
+		do {
+			each = Math.ceil(svgs.length / ++rows);
+			size = Math.floor((list.clientWidth + gap) / each - gap);
+		} while (size < LEAST && each > 1);
+		step.style.setProperty('--si-size', size + 'px');
 		svgs.forEach((svg) => TDCSportIcons.shape(svg, null));
 		const height = Math.max(...svgs.map((svg) => TDCSportIcons.measure(svg).thin));
 		svgs.forEach((svg) => {
@@ -445,7 +452,6 @@
 			relay();
 		}).observe(list);
 		new ResizeObserver(() => { if (full) relay(); }).observe(room);
-		portrait.addEventListener('change', relay);
 		list.addEventListener('click', (e) => {
 			const btn = e.target.closest('.mg-sport');
 			if (btn) act(() => (full ? close() : open(btn)));
