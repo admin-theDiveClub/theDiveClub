@@ -39,7 +39,7 @@ The profile, how its numbers are counted, the star and the rating, Compare, foll
 | Tap | Opens |
 |---|---|
 | The picture | The picture card (`TDCCard.picture`): cropped and shrunk on the phone, kept on Save |
-| The names | Personal details on the Account card: display name, first name, surname, nationality (optional) |
+| The names | Personal details on the Account card: the picture, display name, first name, surname, nationality (optional) |
 | The tick | The Account card's ID |
 | More | The Account card (`foundations.md`, "The Account card"); `&account=<screen>` opens it from a link |
 

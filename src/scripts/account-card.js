@@ -1,8 +1,8 @@
 // The Account card (docs/design/new-ui.md §6, "Account"; in-place-editing.md §2,
 // "Account card"; 8 Dec): the private half of the old Account page
 // (/accounts/profile/), on a pop-up card over any page, and since 12 Dec the
-// names too (UV: no card to be found for them). The picture is edited on the
-// player's own profile (player.js).
+// names too (UV: no card to be found for them), with the picture over them since
+// 15 Dec (the shared picture screen, as on the player's own profile).
 //
 //   TDCAccount.open()          the card at its list of screens
 //   TDCAccount.open('id')      straight to one: details · signin · password ·
@@ -15,7 +15,7 @@
 //
 // Every screen but the first is the old page's section, its reads and writes unchanged
 // (profile.js, profile-devices.js and push.js, which this file replaces):
-//   Personal details       display name, first name, surname, nationality (Save);
+//   Personal details       picture, display name, first name, surname, nationality (one Save);
 //                          the page is told (tdc:details-changed)
 //   Sign-in and email      the email and how you sign in; a new email (Save)
 //   Password               current, new, again; the emailed code when asked
@@ -193,18 +193,28 @@ const TDCAccount = (() => {
 		const first = TDCParts.input('text', row.first_name || '', { autocomplete: 'given-name' });
 		const last = TDCParts.input('text', row.last_name || '', { autocomplete: 'family-name' });
 		const nationality = nationalityField(row.nationality);
-		page.append(TDCParts.field('Display name', display, 'What everybody sees beside your matches.'), TDCParts.field('First name', first),
+		// The picture, the shared picture screen at the head of this one: a new or
+		// removed picture is kept by the same Save, in the same write as the details
+		const keep = async (more) => {
+			const kept = { display_name: display.value.trim(), first_name: first.value.trim() || null, last_name: last.value.trim() || null, nationality: nationality.value, ...more };
+			const { data, error: refused } = await supabaseClient.from('tbl_players').update(kept).eq('id', row.id).select('id');
+			if (refused) throw refused;
+			if (!data || data.length !== 1) throw new Error('TDC (Error): your details were not saved (no row updated).');
+			window.dispatchEvent(new CustomEvent('tdc:details-changed', { detail: { ...row, ...kept } }));
+		};
+		const write = TDCCard.writer(AREA);
+		let withPicture = false;
+		const picture = TDCCard.playerPicture(row, {
+			write, area: AREA,
+			set: async (path) => { await keep({ avatar_path: path }); withPicture = true; return row.avatar_path || null; }
+		});
+		picture.body.classList.add('mg-account-pic');
+		page.append(picture.body, TDCParts.field('Display name', display, 'What everybody sees beside your matches.'), TDCParts.field('First name', first),
 			TDCParts.field('Surname', last, 'Your short link needs your full first name and surname.'), nationality.el);
 		page.tdcSave = async () => {
-			const name = display.value.trim();
-			if (!name) { say('Display name can\'t be empty.', 'error'); return false; }
-			const kept = { display_name: name, first_name: first.value.trim() || null, last_name: last.value.trim() || null, nationality: nationality.value };
-			const { data, error: refused } = await supabaseClient.from('tbl_players').update(kept)
-				.eq('id', row.id).select('id');
-			if (refused) { TDC.showSupabaseError(AREA, refused, status()); return false; }
-			if (!data || data.length !== 1) { TDC.error(AREA, 'your details were not saved (no row updated).', null, status()); return false; }
-			window.dispatchEvent(new CustomEvent('tdc:details-changed', { detail: { ...row, ...kept } }));
-			return true;
+			if (!display.value.trim()) { say('Display name can\'t be empty.', 'error'); return false; }
+			if (!await picture.save()) return false;
+			return withPicture || write(status(), () => keep());   // the picture unchanged: the details alone
 		};
 		return page;
 	}

@@ -78,7 +78,6 @@
 		if (text !== undefined && text !== null) n.textContent = text;
 		return n;
 	}
-	const initials = TDCParts.initials;
 	// A player's picture (player-avatars) or their initials, at the size of its place (cls).
 	const avatar = (path, name, cls) => TDCParts.face(path, name, { cls, lazy: true });
 	const kindLabel = (m) => (m.kind === 'social' ? 'Social' : m.competition || (m.kind === 'league' ? 'League' : 'Tournament'));
@@ -160,14 +159,8 @@
 	// Save; tbl_players holds its path, as the old Account page wrote it.
 	function openPicture() {
 		const p = them.player;
-		const shown = (address) => {
-			const box = node('span', 'pp-card-pic');
-			if (address) { const img = document.createElement('img'); img.src = address; img.alt = ''; box.append(img); }
-			else box.textContent = initials(p.display_name);
-			return box;
-		};
-		const { body, save } = TDCCard.picture({
-			now: TDC.pictureUrl('player-avatars', p.avatar_path), bucket: 'player-avatars', owner: p.player_id, box: shown, write: ownWrite, area: AREA,
+		const { body, save } = TDCCard.playerPicture({ id: p.player_id, avatar_path: p.avatar_path, display_name: p.display_name }, {
+			write: ownWrite, area: AREA,
 			set: async (path) => {
 				const old = p.avatar_path || null;
 				const { data, error } = await supabaseClient.from('tbl_players').update({ avatar_path: path }).eq('id', p.player_id).select('id');

@@ -28,6 +28,7 @@
 //   TDCCard.dlg, TDCCard.els                    the dialog; its title, body,
 //                                               status, save and back
 //   TDCCard.picture(target)                     the picture screen: { body, save }
+//   TDCCard.playerPicture(player, target)       the same for a player's own: the circle, or initials
 //   TDCCard.writer(area, after)                 a page's write(status, work)
 //   TDCCard.call(fn, args)                      a database call that throws
 //   TDCCard.lock = { line(), live }             who may only look (below)
@@ -236,6 +237,20 @@ const TDCCard = (() => {
 		};
 		return { body, save };
 	}
+	// The picture screen for a player's own picture, on their profile (player.js) and
+	// on Personal details (account-card.js): a circle, the photo or the initials.
+	//   player: { id, avatar_path, display_name }; target: what is the caller's own
+	//   (set, write, area), as picture() has them
+	function playerPicture(player, target) {
+		const box = (address) => {
+			const pic = document.createElement('span');
+			pic.className = 'mg-card-player-pic';
+			if (address) { const img = document.createElement('img'); img.src = address; img.alt = ''; pic.append(img); }
+			else pic.textContent = TDCParts.initials(player.display_name);
+			return pic;
+		};
+		return picture({ now: TDC.pictureUrl('player-avatars', player.avatar_path), bucket: 'player-avatars', owner: player.id, box, ...target });
+	}
 	// A page's write for a card with no page of its own behind it: the work is
 	// run, a refusal said on the status given in the database's words, then the
 	// page's own reading again (after). Resolves to whether it was kept.
@@ -265,7 +280,7 @@ const TDCCard = (() => {
 		swap,
 		drop: dropPage,
 		close: () => { if (cardDlg) TDC.cardClose(cardDlg); },
-		picture, writer, call,
+		picture, playerPicture, writer, call,
 		get dlg() { ensureCard(); return cardDlg; },
 		get els() { ensureCard(); return cardEls; }
 	};

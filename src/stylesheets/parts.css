@@ -253,6 +253,9 @@
    card's width. The picture's: the picture as it shows, a shield 8rem tall,
    with Settings' two buttons centred under it. */
 .mg-card-preview { height: 8rem; margin-bottom: var(--space-4); }
+/* A player's picture on it: a circle, the photo or the initials */
+.mg-card-player-pic { display: grid; place-items: center; width: 8rem; height: 8rem; margin: 0 auto; border-radius: var(--radius-round); overflow: hidden; color: var(--color-primary); font-size: 2.5rem; font-weight: 700; box-shadow: var(--shadow-pic); }
+.mg-card-player-pic img { width: 100%; height: 100%; object-fit: cover; }
 .mg-card-row { display: flex; justify-content: center; gap: var(--space-3); }
 .cc.mg-card .mg-card-save { margin-top: var(--space-5); }
 /* A card shown to somebody who may not change what it holds (UV, 8 Dec: "anyone
@@ -2348,6 +2351,7 @@
 .mg-account-foot { margin-top: var(--space-4); }
 .mg-account-foot .btn { flex: 0 1 auto; width: auto; margin: 0; }
 .mg-account .mg-card-row .btn { flex: 0 1 auto; width: auto; margin: 0; }
+.mg-account-pic { margin-bottom: var(--space-4); }
 .mg-account-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; }
 .mg-account-item + .mg-account-item { border-top: 1px solid var(--border-color); }
 .mg-account-words { flex: 1 1 auto; display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }

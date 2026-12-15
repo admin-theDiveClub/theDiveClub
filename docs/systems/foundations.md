@@ -199,13 +199,13 @@ As Netflix does, for any browser: a TV, a laptop at a friend's. `scripts/device-
 
 ## The Account card
 
-The private half of an account, over any page: `TDCAccount.open(screen)` (`scripts/account-card.js`, on every page). The picture is changed on your own profile (`players.md`).
+The private half of an account, over any page: `TDCAccount.open(screen)` (`scripts/account-card.js`, on every page). The picture is changed on Personal details, or by a tap on it on your own profile (`players.md`).
 
 Opened by the profile menu's banner, by ⋯, your names and the verified mark on your own profile, and by the old address `/accounts/profile/`, which forwards to `/players/?me&account=<screen>` (`#notifications` and `#emails` to Notifications). Signed out, the sign-in card opens instead.
 
 | Screen | What |
 |---|---|
-| Personal details | Display name (never empty, 40 characters), first name, surname, nationality |
+| Personal details | Picture, display name (never empty, 40 characters), first name, surname, nationality |
 | Sign-in and email | The email and how you sign in. A new email, only for an account with a password: a link goes to both addresses and it changes once both are confirmed |
 | Password | Only with one: current, new, again, and the emailed code when asked |
 | Where you're signed in | "The device manager" |

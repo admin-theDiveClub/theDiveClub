@@ -72,6 +72,17 @@ export default {
 			{ name: 'back to All', click: '#pp-tab-profile .pp-mtabs .mg-stops-stop[data-stop=all]', wait: 400 },
 			{ name: 'tap the names', click: '.pp-names', wait: 1800 },
 			{ name: 'Personal details', eval: title('Personal details') },
+			{ name: 'a picture chosen on Personal details', eval: `(async () => {
+				const q = (c) => document.querySelector('${card} ' + c), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+				if (!q('.mg-account-pic .mg-card-player-pic')) return 'no picture on Personal details';
+				const c = document.createElement('canvas'); c.width = c.height = 600;
+				const g = c.getContext('2d'); g.fillStyle = '#2a6'; g.fillRect(0, 0, 600, 600);
+				const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+				const d = new DataTransfer(); d.items.add(new File([blob], 'me.png', { type: 'image/png' }));
+				const i = q('input[type=file]'); i.files = d.files; i.dispatchEvent(new Event('change', { bubbles: true }));
+				for (let n = 0; n < 30 && !(q('.mg-card-player-pic img') && q('.mg-card-player-pic img').src.startsWith('data:')); n++) await sleep(150);
+				return q('.mg-card-player-pic img') ? null : 'the picture chosen is not shown: ' + q('.status').textContent;
+			})()` },
 			{ name: 'type a first name and a surname', eval: `(() => { const i = document.querySelectorAll('${card} input[type=text]'); if (i.length !== 3) return i.length + ' fields on Personal details'; i[1].value = 'Paige'; i[2].value = 'Checker'; return null; })()`, shot: true },
 			{ name: 'give a nationality, by search', eval: `(async () => {
 				const q = (c) => document.querySelector('${card} ' + c), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -88,14 +99,18 @@ export default {
 			})()`, shot: true },
 			{ name: 'Save', click: card + ' .mg-card-save', wait: 1800 },
 			{ name: 'the names kept and read again', eval: `document.querySelector('${card}') ? 'the card stayed up: ' + document.querySelector('${card} .status').textContent : /Paige/.test(document.getElementById('pp-full').textContent) ? null : 'the hero says ' + document.getElementById('pp-full').textContent`, shot: true },
+			{ name: 'the picture kept by the same Save, the menu too', eval: `(() => { const i = document.querySelector('#pp-pic img'); return i && i.src.includes('player-avatars') ? null : 'the hero has no picture'; })()` },
 			{ name: 'tap the picture', click: '#pp-pic', wait: 600 },
 			{ name: 'the Picture card', eval: title('Picture') },
-			{ name: 'a picture to choose', expect: card + ' .mg-card-preview .pp-card-pic', shot: true },
+			{ name: 'a picture to choose', expect: card + ' .mg-card-preview .mg-card-player-pic', shot: true },
 			closeCard,
 			{ name: 'tap the hero\'s empty space', eval: 'document.querySelector(".pp-hero").click(), null', wait: 600 },
 			{ name: 'the Details card', expect: card + ' .mg-facts', shot: true },
 			{ name: 'the nationality on it', eval: `/Nationality\s*Portugal/.test(document.querySelector('${card} .mg-facts').textContent) ? null : 'Details reads ' + document.querySelector('${card} .mg-facts').textContent` },
 			closeCard,
+			{ name: 'Personal details again', click: '.pp-names', wait: 1800 },
+			{ name: 'Remove the picture, and Save', eval: `(() => { const b = document.querySelector('${card} .mg-account-pic .btn-danger'); if (!b || b.hidden) return 'no Remove beside the picture'; b.click(); document.querySelector('${card} .mg-card-save').click(); return null; })()`, wait: 1800 },
+			{ name: 'the picture gone, the names still there', eval: `document.querySelector('${card}') ? 'the card stayed up: ' + document.querySelector('${card} .status').textContent : document.querySelector('#pp-pic img') ? 'the hero still has a picture' : /Paige/.test(document.getElementById('pp-full').textContent) ? null : 'the names went'` },
 			{ name: 'More', click: '#pp-more', wait: 1200 },
 			{ name: 'the Account card', eval: title('Account') },
 			{ name: 'its rows', eval: `(() => { const keys = [...document.querySelectorAll('${card} .mg-person-row')].map((b) => b.dataset.act).join(' '); return keys === 'details signin password devices notifications id credits redeem' ? null : 'the rows are: ' + keys; })()`, shot: true },

@@ -100,7 +100,7 @@ For UV:
 1. Five moving sports, one under the other, each with its name in grey, then the footer. Lines as sharp as a card's edge. The bar hides as you scroll down.
 2. Tap one: it fills the screen, clear of the Dynamic Island, the game playing on, its name gone. Turn the phone: it fills the new shape. Tap again: back in its row.
 3. The pool table's cards: in baulk New 1 : 1 Match, New Team Match, Run a Tournament, Run a League, each opening its pop-up with Demo over Create. In the upper half the clubs, scrolling (a tap opens the club's pop-up). In the lower half whom you follow, one line each, the newest coming to the top. At the far end Players, Tournaments, Leagues, Coaching and Officials.
-4. The menu › your banner › Personal details: names and nationality keep on Save.
+4. The menu › your banner › Personal details: picture, names and nationality keep on one Save.
 - **Not built:** where the far end's four go; following an event (the database and a club's Follow button exist; the event's button needs a place from UV), then what counts as news, its cards and the live signals; the other sports' cards.
 - Your player QR shows nowhere on the site now.
 - **Where it is going (not designed):** the Leagues and Tournaments page goes in time. Events belong to clubs and people, and a club's or a player's profile is the way to them: find one, see its events, open one.
