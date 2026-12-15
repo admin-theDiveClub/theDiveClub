@@ -132,9 +132,10 @@ From its developer pages (`developer.ikhokha.com/overview`, which must be read i
   - The guaranteed amount is a number under the slider, not a switch. *Why:* nationals name their fund long before and it holds whatever the entries; some clubs guarantee an amount that can grow, and say so on their posters; some pay out every entry fee.
   - **Places that win:** the director says how many finishers take winnings, then a slider for each, "2nd: 20% = R336". The part the places above took is greyed out on every slider below.
   - *Claude's; UV on the pictures, 15 Dec: "looks good":* a square for each entry (a bar past 64), green to the prize, grey kept by the club, yellow added by it. Moving a slider keeps the places below in proportion; the last place takes what is left; the odd rand goes to the winner. Players the draw ranks equal (both losing semi-finalists with no third-place match, the four losing quarter-finalists) share one slider and are paid the same.
-  - *Open:* whether players see what the club keeps and adds.
-- **The count** (UV, 15 Dec; for whoever runs the tournament).
-  - **On the Entries card, a summary above the bar of places:** Interested, Confirmed and Paid, frozen with the bar while the list scrolls. *Claude's:* each has its count and what it comes to ("12/16, R1,200"), Paid in yellow as its button is; it replaces the line of words under the bar.
+  - **What players see** (UV, 15 Dec): on the event, only the winnings and how they are split. In the entry settings, everything, the club's cut included, locked: "in keeping with user sees everything but cannot edit". *Why:* "We are giving the players as much transparency as possible. They are still my main target audience." *Claude's:* they see how many have paid, never who, as today.
+  - *Claude's:* with no maximum there is no full house, and the percentage, the guarantee and the subsidy still work. With the fee in credits, the money is worked out at the club's price for a credit.
+- **The count** (UV, 15 Dec).
+  - **On the Entries card, a summary above the bar of places,** frozen with it while the list scrolls (UV): **Interested**, a count with no amount; **Confirmed**, maximum : confirmed : paid, "16:12:10"; **Paid**, the amount in over the total, "R1,000/R1,200". *Claude's:* the total is what everybody confirmed comes to, so the gap is what is still to collect; paid is yellow as its button is; with no maximum, confirmed : paid. It replaces the line of words under the bar. Paid and the amounts show only to whoever runs it.
   - **A Summary card at the end of the entry settings,** the real amounts beside the setup, to compare. *Claude's:* two columns, Paid (yellow) and Full house, down the steps: entries, entry fund, the percentage, guaranteed, subsidy, prize money, what the club puts in or keeps over all, each place's winnings. Only who is ticked Paid counts in the first. It comes after the cards already there (how players get in, Pay on the site, Paid confirms, Visible to public).
   - **Team size stands above the entry settings** (UV, 15 Dec) on the screen opened from the Entries card too, as it does on the Players card: one part, the same in both. A pair or team is one entry and pays one fee.
   - Second buy-ins count as paid entries. Cash and the card machine are one figure, as paid by hand is a plain tick. Left out for now: leagues and the gateway's fees.
@@ -207,11 +208,12 @@ Held until the system is ready to show. Its clauses, to settle with UV and then 
 | Who | Where | What |
 |---|---|---|
 | **A player** | Account card, Credits and orders | Their balance at each venue, and every credit in and out with what it paid for. **Built** (`foundations.md`, "Buying credits") |
-| **A director** | The count (§6) | One event: its account and fee, who paid, the night's totals. Not built |
+| **A director** | The count (§6) | One event: who paid, the fee, the prize money, the club's cut. Not built |
+| **A player** | The event; its entry settings, locked | The winnings and their split; in the settings the club's cut too (§6). Not built |
 | **A club's owner** | The venue's payments | The connection's state; a statement by month (received online, the gateway's fees, refunds, UV's fee, taken by hand; at The Dive Club also credits sold, spent and **still held**, which is what the club owes in future play); the till's cash-ups; an export for the accountant. Not built |
 | **UV** (site owner) | The same, for every club | Each club's statement and fee; connections with failed notices. Not built, but for the notices |
 
-- **Prizes stay off the site:** the director pays winners in cash or by EFT. Later, if UV wants: a prize list on the event with each marked paid, or prizes as credits.
+- **Prizes are paid off the site,** though their amounts show (§6): the director pays winners in cash or by EFT. Later, if UV wants: a prize list on the event with each marked paid, or prizes as credits.
 - The accountant's export is the first piece of the owner's finance tracker (`BACKLOG.md` §2 item 7).
 
 ## 11. The database
