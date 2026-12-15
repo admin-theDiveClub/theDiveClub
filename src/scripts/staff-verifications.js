@@ -49,11 +49,18 @@ TDCLoader.hold((async () => {
 			els.list.append(node('p', 'muted', els.filter.checked ? 'No active verifications.' : 'No verifications yet.'));
 			return;
 		}
+		// Their pictures and full names are not in that read
+		const ids = [...new Set(rows.map((v) => v.player_id))], pics = new Map();
+		try {
+			const [people] = await TDC.busy(els.list, Promise.all([supabaseClient.from('tbl_players').select('id, avatar_path').in('id', ids), TDCParts.readNames(ids)]), els.statusEl);
+			if (people.error) throw people.error;
+			for (const p of people.data) pics.set(p.id, p.avatar_path);
+		} catch (e) { TDC.error(AREA, 'the players’ pictures and full names could not be read.', e, els.statusEl); }
 		els.list.replaceChildren(...rows.map((v) => {
-			const words = node('span', 'staff-row-words');
-			words.append(node('span', null, v.player_name || 'TDC (No name)'),
-				node('span', 'staff-row-sub', `${kindLabel[v.document_kind] || v.document_kind} ${v.document_hint} · ${when(v.verified_at)}`));
-			const row = TDCParts.openRow(words, v.revoked_at ? 'Revoked' : 'Active', () => show(v), 'verification');
+			const name = v.player_name || 'TDC (No name)';
+			const who = TDCParts.person(TDCParts.face(pics.get(v.player_id), name, { lazy: true }), name,
+				TDCParts.under({ player_id: v.player_id, display_name: name }, `${kindLabel[v.document_kind] || v.document_kind} ${v.document_hint}`, when(v.verified_at)));
+			const row = TDCParts.openRow(who, v.revoked_at ? 'Revoked' : 'Active', () => show(v), 'verification');
 			row.classList.toggle('is-revoked', !!v.revoked_at);
 			return row;
 		}));

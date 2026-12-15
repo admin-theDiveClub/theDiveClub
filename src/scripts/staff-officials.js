@@ -32,9 +32,9 @@ TDCLoader.hold((async () => {
 			if (!of.length && state !== 'waiting') continue;
 			const rows = node('div', 'staff-rows');
 			rows.append(...(of.length ? of.map((r) => {
-				const words = node('span', 'staff-row-words');
-				words.append(node('span', null, r.display_name || 'TDC (No name)'), node('span', 'staff-row-sub', ROLE[r.role] + ' · ' + day(r.decided_at || r.asked_at)));
-				return TDCParts.openRow(words, '', () => show(r), 'request');
+				const name = r.display_name || 'TDC (No name)';
+				const who = TDCParts.person(TDCParts.face(r.avatar_path, name, { lazy: true }), name, TDCParts.under(r, ROLE[r.role], day(r.decided_at || r.asked_at)));
+				return TDCParts.openRow(who, '', () => show(r), 'request');
 			}) : [node('p', 'muted', 'Nobody is waiting for an answer.')]));
 			parts.push(node('h2', null, STATE[state]), rows);
 		}

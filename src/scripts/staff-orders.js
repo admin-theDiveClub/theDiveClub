@@ -198,7 +198,7 @@ TDCLoader.hold((async () => {
 		open.setAttribute('aria-label', `Order ${o.label}, ${o.display_name}`);
 		const head = make('div', 'oq-card-head');
 		head.append(make('strong', 'oq-label', o.label), make('span', 'oq-when', when(o)));
-		open.append(head, make('div', 'oq-name', o.display_name), make('div', 'oq-lines', linesText(o)));
+		open.append(head, TDCParts.person(TDCParts.face(o.avatar_path, o.display_name, { lazy: true }), o.display_name, TDCParts.under(o), { cls: 'oq-who' }), make('div', 'oq-lines', linesText(o)));
 		open.addEventListener('click', () => openSheet(o));
 
 		const foot = make('div', 'oq-card-foot');

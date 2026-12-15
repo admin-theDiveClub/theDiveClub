@@ -122,7 +122,7 @@ a.oq-topups[hidden] { display: none; }
 .oq-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); width: 100%; }
 .oq-label { font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; line-height: 1.32; color: var(--color-primary); }
 .oq-when { color: var(--text-muted); font-size: 0.85rem; }
-.oq-name { font-weight: 600; }
+.tdc-card .oq-open .person { padding: 0; }
 .oq-lines { color: var(--text-muted); font-size: 0.85rem; line-height: 1.5; }
 
 .oq-card-foot { display: flex; align-items: center; gap: var(--space-3); }

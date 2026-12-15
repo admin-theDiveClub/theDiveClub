@@ -219,7 +219,7 @@ The button is the person with a plus, turning to a green tick once you follow. I
 | `under(p, ...words)` | that line: the full name, its surname lighter, then the page's own words; nothing when the full name is the display name |
 | `readNames(ids)` | the full names a page's read did not bring, kept for `under` to find. Signed in only: a visitor is never shown a full name |
 
-**The full name** is in every list and card, not in tables, the draw or the profile menu (UV). A page whose read brings no full name calls `readNames` before it draws (`/competition/`, a club's page). In a row cut short (the lists' Reserve, Away, waiting), those words come before the full name, so they are not what is lost; a role comes after it. Small tiles (New Match's places, the home page's strips) and the event banner show the display name alone, as they did.
+**The full name** is in every list and card, not in tables, the draw or the profile menu (UV). A page whose read brings no full name calls `readNames` before it draws (`/competition/`, a club's page, Verifications). In a row cut short (the lists' Reserve, Away, waiting), those words come before the full name, so they are not what is lost; a role comes after it. Small tiles (New Match's places, the home page's strips) and the event banner show the display name alone, as they did.
 
 Something else in a picture's place (a "+", a match's number) takes `.mg-face`, which has the same look. The profile's large head and the match stage have their own layout and use `face`. What a tap on a person does is each page's own. The sandboxes keep their own drawing.
 

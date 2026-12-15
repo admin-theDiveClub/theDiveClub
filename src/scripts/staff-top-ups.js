@@ -64,11 +64,11 @@ TDCLoader.hold((async () => {
 			els.list.replaceChildren(none);
 			return;
 		}
-		// A row a request: who, then its code, credits and when; what to charge at its end
+		// A row a request: the person, then its code, credits and when; what to charge at its end
 		els.list.replaceChildren(...rows.map((t) => {
-			const words = node('span', 'staff-row-words');
-			words.append(node('span', null, t.display_name), node('span', 'staff-row-sub', `${t.code} · ${t.credits} credits · ${ago(t.created_at)}`));
-			const row = TDCParts.openRow(words, rand(t.pay_cents), () => show(t), 'top-up');
+			const who = TDCParts.person(TDCParts.face(t.avatar_path, t.display_name, { lazy: true }), t.display_name,
+				TDCParts.under(t, `${t.code} · ${t.credits} credits · ${ago(t.created_at)}`));
+			const row = TDCParts.openRow(who, rand(t.pay_cents), () => show(t), 'top-up');
 			row.dataset.code = t.code;
 			return row;
 		}));
