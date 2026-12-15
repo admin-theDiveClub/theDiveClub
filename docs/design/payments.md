@@ -135,7 +135,8 @@ From its developer pages (`developer.ikhokha.com/overview`, which must be read i
   - *Open:* whether players see what the club keeps and adds.
 - **The count** (UV, 15 Dec; for whoever runs the tournament).
   - **On the Entries card, a summary above the bar of places:** Interested, Confirmed and Paid, frozen with the bar while the list scrolls. *Claude's:* each has its count and what it comes to ("12/16, R1,200"), Paid in yellow as its button is; it replaces the line of words under the bar.
-  - **In the entry settings, the real amounts beside the setup,** to compare. *Claude's:* two columns through every step, Paid (yellow) and Full house: the entry fund, the prize money, with the subsidy, what the club puts in or keeps over all, and each place's winnings. Only who is ticked Paid counts in the first.
+  - **A Summary card at the end of the entry settings,** the real amounts beside the setup, to compare. *Claude's:* two columns, Paid (yellow) and Full house, down the steps: entries, entry fund, the percentage, guaranteed, subsidy, prize money, what the club puts in or keeps over all, each place's winnings. Only who is ticked Paid counts in the first. It comes after the cards already there (how players get in, Pay on the site, Paid confirms, Visible to public).
+  - **Team size stands above the entry settings** (UV, 15 Dec) on the screen opened from the Entries card too, as it does on the Players card: one part, the same in both. A pair or team is one entry and pays one fee.
   - Second buy-ins count as paid entries. Cash and the card machine are one figure, as paid by hand is a plain tick. Left out for now: leagues and the gateway's fees.
 
 ## 7. League fees
