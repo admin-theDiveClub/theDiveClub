@@ -439,6 +439,7 @@ Real, small, and none of them blocking.
 
 | | Area |
 |---|---|
+| **The `competition-full` page check fails on "on again, and back by the status badge"** (found 15 Dec, not from that day's change) | It looks for `[data-status]` buttons on a tournament's Status card, which only a league's has now. Every other step passes. The check wants the card's present parts |
 | **The `staff` page check fails on the tiles for the club's owner** (found 15 Dec, not from that day's change) | `staff.mjs` expects the tiles of 8 Dec; Events and Coaches and officials have been added to the staff page since (13 and 14 Dec). Every other step passes. The check wants the two added |
 | **`card-sits` finds a short card 6px off the foot in WebKit at 420** (seen 14 Dec; the same with that day's highlight switched off) | The test window's own 6px (the check's `foot()`), or the card on a phone: to look at on the phone with PC2 |
 | **Removing a league player who has a match made fails with the database's own words** (found 14 Dec, in a demo; the same function on a real league) | `tdc_remove_league_entrant`: "new row for relation tbl_fixtures violates check constraint tbl_fixtures_match_has_both_sides". It empties the player's side of a fixture that still has its match |

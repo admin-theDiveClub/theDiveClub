@@ -162,17 +162,13 @@ const TDCNewMatch = (() => {
 				}
 				row.append(person(p));
 				{
-					const cross = node('button', 'mg-remove');
-					cross.type = 'button';
-					cross.dataset.noDots = '';
-					cross.setAttribute('aria-label', 'Take ' + (me && p.id === me.id ? 'yourself' : p.display_name) + ' out');
-					cross.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-					cross.addEventListener('click', () => {
+					const cross = TDCParts.cross('Take ' + (me && p.id === me.id ? 'yourself' : p.display_name) + ' out', () => {
 						seats[side] = seats[side].filter((x) => x.id !== p.id);
 						TDC.status(cardLine(), '', '');
 						redraw();
 						drawAll();
 					});
+					cross.dataset.noDots = '';
 					row.append(cross);
 				}
 				return row;

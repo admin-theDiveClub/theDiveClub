@@ -198,7 +198,6 @@
 
 | # | Element | Where it differs | Recommended |
 |---|---|---|---|
-| 11 | The cross that takes something away | Red in rows; small and grey in notifications and on a picked venue; dark on a New Match seat | red (`TDCParts.cross`), but on a filled card |
 | 12 | Headings inside a pop-up card | Cream in the display face (home: Following), grey in the display face (Pay with, Who runs it), small and grey in the body face (Account: History) | grey in the display face |
 
 **Also asked:** the Follow and Share icons are cream on a profile, green on a club and a team night (recommended: leave); the trophy of an event with no picture is green on its banner, grey on its card (leave); small tiles (New Match's places, the home strips) and the event banner's co-ordinators show no full name (leave).
@@ -217,6 +216,7 @@
 8. **Dates:** the same match reads the same in the menu and on My Matches ("Thu 19:00"); "Today 19:00" in credits and orders; Verifications in words; Details and the poster in full.
 9. **How long ago:** Orders and Top-ups in the notifications' words ("An hour ago").
 10. **Money:** "R100" on Add credits, as everywhere else.
+11. **The cross that takes something away:** red in the menu's Notifications and on a picked venue (a tournament's Venues card), as in every list.
 
 ## 3a. UI work
 

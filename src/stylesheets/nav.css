@@ -715,8 +715,8 @@ a.nav-notify-main:focus-visible .nav-notify-title {
 	color: var(--text-muted);
 }
 
-/* Clearing one. Small, quiet, and a real tap target — this is pressed on a
-   phone with a thumb. */
+/* Clearing one: the site's red cross (design.css, .mg-remove), and a real tap
+   target — this is pressed on a phone with a thumb. */
 .nav-notify-clear {
 	flex: 0 0 auto;
 	width: 1.8rem;
@@ -726,16 +726,7 @@ a.nav-notify-main:focus-visible .nav-notify-title {
 	justify-content: center;
 	background: none;
 	border: 0;
-	color: var(--text-muted);
-	font-size: 1rem;
-	line-height: 1;
 	cursor: pointer;
-	transition: color 0.2s ease;
-}
-
-.nav-notify-clear:hover,
-.nav-notify-clear:focus-visible {
-	color: var(--color-error);
 }
 
 .nav-notify-empty {

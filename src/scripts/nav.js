@@ -649,17 +649,8 @@
 		stamp.textContent = TDC.when.ago(n.created_at);
 		main.append(stamp);
 
-		const clear = document.createElement('button');
-		clear.type = 'button';
-		clear.className = 'nav-notify-clear';
-		clear.textContent = '×';
-		clear.setAttribute('aria-label', 'Clear: ' + n.title);
-		clear.addEventListener('click', (e) => {
-			// The row may be inside a link; clearing must not follow it.
-			e.preventDefault();
-			e.stopPropagation();
-			clearOneNotification(n.id, row);
-		});
+		const clear = TDCParts.cross('Clear: ' + n.title, () => clearOneNotification(n.id, row));
+		clear.classList.add('nav-notify-clear');
 
 		row.append(main, clear);
 		return row;

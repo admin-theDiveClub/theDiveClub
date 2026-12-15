@@ -708,6 +708,13 @@ table .tdc-check { --rs: var(--card-title-caps); }
 .player-pick .pick-result:active,
 .cc .venue-pill { padding-left: 0; box-shadow: none; }
 
+/* The cross that takes something away (TDCParts.cross; UV, 15 Dec): red on every
+   page, but on a card filled with a colour, where it is the card's words' (New
+   Match's places, parts.css). Its place in a row is the page's */
+.mg-remove { color: var(--color-error); }
+.mg-remove svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: var(--icon-line); stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.mg-remove svg path { vector-effect: non-scaling-stroke; }
+
 /* ── Status messages ───────────────────────────────────────────────── */
 /* TDC.status's own classes, in a sunken slot that grows for a longer message. */
 .status:not(:empty) {

@@ -982,13 +982,9 @@
 				group.append(...g.people.map((o) => {
 					const row = node('div', 'mg-official');
 					const who = TDCParts.person(face(o.avatar_path, o.display_name), o.display_name, under(o, roleName(o)));
-					const remove = node('button', 'mg-remove');
-					remove.type = 'button';
-					remove.setAttribute('aria-label', 'Take ' + o.display_name + ' off as ' + (roleName(o) || '').toLowerCase());
-					remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 					// Off at once (tdc_remove_competition_role); the database refuses the
 					// only director of a tournament played nowhere, said here (B31)
-					remove.addEventListener('click', () => TDC.busy(remove, (async () => {
+					const remove = TDCParts.cross('Take ' + o.display_name + ' off as ' + (roleName(o) || '').toLowerCase(), () => TDC.busy(remove, (async () => {
 						const roleId = ROLE_ID.get(o.player_id + ':' + o.role);
 						const ok = await write(cardEls.status, async () => {
 							if (!roleId) throw new Error('TDC (Error): ' + o.display_name + '’s role was not read, so they cannot be taken off. Reload the page.');
@@ -1242,7 +1238,7 @@
 	// What the picture to share shows (parts/share-picture.js): the banner's
 	// view, the page's tiles, the QR's link, and the QR box's heading in the
 	// TV page's words and colours (competition-tv.js, howFor), except that its
-	// code always opens this page: "Scan to enter" (green) while players may put
+	// code always opens this page: "Scan to enter" (yellow) while players may put
 	// themselves down, "Scan for the draw" (yellow) under way, "Scan for the
 	// results" finished, else "Scan for the tournament" (Claude's: for a league
 	// season, "Scan for the league")
@@ -1251,7 +1247,7 @@
 		const view = bannerView(), status = view.status;
 		const how = LEAGUE ? ['Scan for the league', 'done']
 			: status === 'in_progress' ? ['Scan for the draw', 'live']
-				: status === 'complete' ? ['Scan for the results', 'done']
+				: status === 'complete' ? ['Scan for the results', 'finished']
 					: status === 'open' && SELF_ENTRY[event.entry_mode] ? ['Scan to enter', 'open']
 						: ['Scan for the tournament', 'done'];
 		if (TDCDemo.on) return { view, tiles: document.getElementById('mg-rules'), link: qrLink(), demo: true, head: 'Scan for The Dive Club', tone: 'done', name: event.name || what(), area: AREA, status: cardEls.status };
@@ -3618,11 +3614,7 @@
 				if (b.site) { tick.disabled = true; paidBox.querySelector('label').textContent = b.sitePaid < (event.entry_fee || 0) ? 'Paid ' + b.sitePaid + ' of ' + event.entry_fee : 'Paid · on the site'; }
 				tick.addEventListener('change', () => TDC.busy(tick, write(cardEls.status, () => call('tdc_set_buy_in_paid', { p_buy_in_id: b.id, p_paid: tick.checked }))
 					.then((ok) => { if (!ok) tick.checked = !tick.checked; }), cardEls.status));
-				const cross = node('button', 'mg-remove');
-				cross.type = 'button';
-				cross.setAttribute('aria-label', 'Remove the ' + ORDINAL(i + 2) + ' buy-in');
-				cross.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-				cross.addEventListener('click', () => {
+				const cross = TDCParts.cross('Remove the ' + ORDINAL(i + 2) + ' buy-in', () => {
 					if (!confirm('Remove the ' + ORDINAL(i + 2) + ' buy-in? The draw is not changed.')) return;
 					TDC.busy(cross, write(cardEls.status, () => call('tdc_remove_buy_in', { p_buy_in_id: b.id })).then((ok) => { if (ok) TDC.cardResize(cardDlg, draw); }), cardEls.status);
 				});
@@ -3795,11 +3787,7 @@
 				capBox.checked = !!m.captain;
 				capBox.addEventListener('change', () => keep(cap, 'tdc_set_side_captain', { p_player_id: m.person_id, p_on: capBox.checked }, m.display_name + (capBox.checked ? ' is a captain.' : ' is no longer a captain.')));
 				row.append(cap);
-				const cross = node('button', 'mg-remove');
-				cross.type = 'button';
-				cross.setAttribute('aria-label', 'Take ' + m.display_name + ' off ' + entryName(t));
-				cross.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-				cross.addEventListener('click', () => keep(cross, 'tdc_take_off_side', { p_player_id: m.person_id }, m.display_name + ' is off ' + entryName(t) + '.').then(reset));
+				const cross = TDCParts.cross('Take ' + m.display_name + ' off ' + entryName(t), () => keep(cross, 'tdc_take_off_side', { p_player_id: m.person_id }, m.display_name + ' is off ' + entryName(t) + '.').then(reset));
 				row.append(cross);
 				return row;
 			}));
@@ -4067,12 +4055,8 @@
 			const rows = ids.map((id) => {
 				const mk = rk + '-' + id, m = SRC.get(mk), sd = m ? sidesOf(mk) : [{ wait: 'Empty' }, { wait: 'Empty' }];
 				const row = personRow('mg-official', node('span', 'mg-face', String(id + 1)), m ? m.title.split(' · ').pop() : 'Match ' + (id + 1), sd.map(sideSaid).join(' vs '));
-				const cross = node('button', 'mg-remove');
-				cross.type = 'button';
-				cross.setAttribute('aria-label', 'Remove match ' + (id + 1));
-				cross.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 				// Off the draw (tdc_remove_fixture, rehearsed: what it takes with it, asked)
-				cross.addEventListener('click', () => {
+				const cross = TDCParts.cross('Remove match ' + (id + 1), () => {
 					const fx = FIX.get(mk);
 					if (!fx) return;
 					TDC.busy(cross, rehearsed('tdc_remove_fixture', { p_fixture_id: fx.fixture_id }, (d) => {
@@ -7882,11 +7866,7 @@
 			capBox.addEventListener('change', () => keep(cap, () => call('tdc_team_set_captain', { p_team_id: teamId, p_player_id: m.player_id, p_is_captain: capBox.checked }),
 				m.display_name + (capBox.checked ? ' is a captain.' : ' is no longer a captain.')));
 			row.append(cap);
-			const cross = node('button', 'mg-remove');
-			cross.type = 'button';
-			cross.setAttribute('aria-label', 'Take ' + m.display_name + ' off ' + t.name);
-			cross.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-			cross.addEventListener('click', () => keep(cross, () => call('tdc_team_release_player', { p_team_id: teamId, p_player_id: m.player_id }), m.display_name + ' is off ' + t.name + '.'));
+			const cross = TDCParts.cross('Take ' + m.display_name + ' off ' + t.name, () => keep(cross, () => call('tdc_team_release_player', { p_team_id: teamId, p_player_id: m.player_id }), m.display_name + ' is off ' + t.name + '.'));
 			row.append(cross);
 			return row;
 		}

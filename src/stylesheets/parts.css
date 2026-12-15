@@ -298,8 +298,6 @@
 	color: var(--color-error);
 	cursor: pointer;
 }
-.mg-remove svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: var(--icon-line); stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.mg-remove svg path { vector-effect: non-scaling-stroke; }
 .mg-add-box { padding: var(--space-4); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
 .mg-add-box .mg-add { margin-bottom: 0; }
 .mg-add-box .pick-results:empty { margin: 0; }   /* no space kept for results not there */
@@ -327,17 +325,18 @@
    table)"): five statuses across, so narrower columns in smaller words; the
    status in force in green */
 .mg-status-table thead th { width: 3.2rem; padding: 0 0.15rem; font-size: 0.7rem; line-height: 1.2; vertical-align: bottom; }
-.mg-status-table thead th.is-now { color: var(--color-primary); }
+.mg-status-table thead th.is-now:not(.is-picked) { color: var(--color-primary); }
 /* A table that is a picker (the Status table, UV 10 Dec: "Table replaces
    buttons"; the entry settings' ways in, 11 Dec): a column takes a tap
-   anywhere in it; the chosen one sits in a green card (UV, 11 Dec, ui-list
-   336: "in the tables, add a card around selected options in green"): a green
-   line round the column, its heading included, and a green tint inside it,
-   drawn on each cell, open where they meet */
+   anywhere in it; the chosen one is a filled green card (UV, 11 and 15 Dec),
+   its heading included, drawn behind each cell, what is in it in the colour
+   that reads on it */
 .mg-picker [data-col] { position: relative; cursor: pointer; }
-.mg-picker [data-col].is-picked::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--color-primary); border-block-width: 0; background: color-mix(in srgb, var(--color-primary) 12%, transparent); pointer-events: none; }
-.mg-picker thead [data-col].is-picked::after { border-top-width: 2px; border-radius: var(--radius-md) var(--radius-md) 0 0; }
-.mg-picker tbody tr:last-child [data-col].is-picked::after { border-bottom-width: 2px; border-radius: 0 0 var(--radius-md) var(--radius-md); }
+.mg-picker tr > [data-col].is-picked { z-index: 0; color: var(--color-on-primary); }
+.mg-picker [data-col].is-picked > * { --color-primary: var(--color-on-primary); }
+.mg-picker [data-col].is-picked::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--color-primary); pointer-events: none; }
+.mg-picker thead [data-col].is-picked::after { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.mg-picker tbody tr:last-child [data-col].is-picked::after { border-radius: 0 0 var(--radius-md) var(--radius-md); }
 .mg-picker thead [data-col] { padding-top: var(--space-2); }
 .mg-picker tbody tr:last-child [data-col] { padding-bottom: var(--space-2); }
 .mg-picker thead [data-col]:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
@@ -400,7 +399,7 @@
    discipline's pop-up card however many there are, each at most 8rem wide and the row centred,
    each its rack over its name. A rack's frame grey, an icon's line; its balls
    green, solid or drawn as their outline, and the ball the game is won on grey.
-   Each a button, not drawn as one: the chosen one has a green line round it,
+   Each a button, not drawn as one: the chosen one is filled green,
    one the pointer is over a grey one (UV, 4 Dec), the line always there and
    clear otherwise, so nothing moves. Two classes deep, to beat design.css's
    .tdc-card button; a .cc card has no button rule, so the same reset there. */
@@ -430,7 +429,10 @@
 @media (hover: hover) {
 	:is(.tdc-card, .cc) button.mg-discipline:hover { border-color: var(--text-muted); }
 }
-:is(.tdc-card, .cc) button.mg-discipline.is-on { border-color: var(--color-primary); }
+/* Chosen: filled green, set in, what is drawn in it in the colour that reads on it
+   (UV, 15 Dec: "chosen should be filled green"; docs/how-we-design.md §2) */
+:is(.tdc-card, .cc) button.mg-discipline.is-on { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); box-shadow: var(--nm-sunken-small); }
+.mg-discipline.is-on > * { --color-primary: var(--color-on-primary); --text-muted: var(--color-on-primary); --text-primary: var(--color-on-primary); }
 :is(.tdc-card, .cc) button.mg-discipline:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .mg-rack { display: block; width: 4rem; max-width: 100%; height: auto; aspect-ratio: 1; }
 .mg-rack-frame { fill: none; stroke: var(--text-muted); stroke-width: var(--icon-line); stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -500,11 +502,9 @@
 /* The win condition (UV, 4 Dec; sandbox-create.js, winCard, winTable): in its
    pop-up card the table (each win condition for the frames as set: Frames,
    Min, Max, Win, Time), a tap on a row choosing it, then the match time for
-   timed and the frames. The chosen row has a green line round it and its words
-   cream, the rest grey (UV, 4 Dec: "just add a green outline to the row
-   selected on the table. Keep selected row text in cream"): a row cannot carry
-   a rounded line, so each cell carries its part of it, clear on the other
-   rows, so nothing moves. The table's words small; the infinity sign an icon's
+   timed and the frames. The chosen row is filled green (UV, 15 Dec), the rest
+   grey: a row cannot carry a rounded shape, so each cell carries its part of
+   it, clear on the other rows, so nothing moves. The table's words small; the infinity sign an icon's
    line, the words' height. Each row's name a button not drawn as one. */
 .mg-win-table { width: 100%; margin-bottom: var(--space-4); border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 0.85rem; }
 .mg-win-table :is(th, td) { padding: var(--space-2) 0; text-align: center; font-weight: 400; color: var(--text-muted); }
@@ -517,9 +517,8 @@
 .mg-win-table tbody td:last-child { border-right: 1px solid transparent; }
 .mg-win-table tbody th { border-radius: var(--radius-md) 0 0 var(--radius-md); }
 .mg-win-table tbody td:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
-.mg-win-table tbody tr.is-on > * { border-color: var(--color-primary); color: var(--text-primary); }
 .mg-win-table tbody tr > td:nth-child(2) { color: var(--color-primary); }   /* the frames green, every row (UV, 4 Dec: "let the frames column in the table have green text") */
-.mg-win-table tbody tr.is-on[data-win="timed"] > td:nth-child(6) { color: var(--color-primary); }   /* and the time, timed chosen (UV, 4 Dec: "when timed row is selected, also show time in green text") */
+.mg-win-table tbody tr.is-on > :is(th, td):nth-child(n) { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
 :is(.tdc-card, .cc) button.mg-win-pick,
 :is(.tdc-card, .cc) button.mg-win-pick:active {
 	width: auto;
@@ -797,8 +796,8 @@
 :is(.tdc-card, .cc.mg-card) .mg-quick button.mg-size:active { padding: var(--space-1) 0.2rem; font-size: 0.66rem; letter-spacing: -0.01em; color: var(--text-muted); }
 .mg-entry-line .person { gap: var(--space-2); }
 :is(.tdc-card, .cc.mg-card) .mg-quick button.mg-size:not(.is-on) { border-color: color-mix(in srgb, var(--text-muted) 45%, transparent); }
-:is(.tdc-card, .cc.mg-card) .mg-quick button.mg-size.is-on { color: var(--color-primary); }
-:is(.tdc-card, .cc.mg-card) .mg-quick button.mg-size.mg-quick-paid.is-on { border-color: var(--color-warning); color: var(--color-warning); }
+:is(.tdc-card, .cc.mg-card) .mg-quick button.mg-size.is-on { color: var(--color-on-primary); }
+:is(.tdc-card, .cc.mg-card) .mg-quick button.mg-size.mg-quick-paid.is-on { border-color: var(--color-warning); background: var(--color-warning); color: var(--color-on-warning); }
 .mg-entry-group.is-withdrawn .mg-entry,
 .mg-entry-line.is-out .mg-entry { opacity: 0.55; }   /* withdrawn or suspended, in their place on the Entries card; the buttons beside them stay bright */
 .mg-add-row.is-alone { grid-template-columns: minmax(0, 1fr); }   /* the search alone, no Player / Team drop-down (team size 1) */
@@ -851,7 +850,8 @@
 @media (hover: hover) {
 	:is(.tdc-card, .cc.mg-card) button.mg-size:hover { border-color: var(--text-muted); }
 }
-:is(.tdc-card, .cc.mg-card) button.mg-size.is-on { border-color: var(--color-primary); }
+:is(.tdc-card, .cc.mg-card) button.mg-size.is-on { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); box-shadow: var(--nm-sunken-small); }
+.mg-size.is-on > * { --color-primary: var(--color-on-primary); --text-muted: var(--color-on-primary); --text-primary: var(--color-on-primary); }
 :is(.tdc-card, .cc.mg-card) button.mg-size:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 /* A player's card (UV, 4 Dec: "Pop-up should show: Pic (With rating badge) /
    Name / Rating Star / Controls to remove or move to other team"): the picture
@@ -1370,6 +1370,9 @@
 :is(.tdc-card, .cc) .mg-break.mg-break-top { width: 50%; margin: 0 auto; }
 :is(.tdc-card, .cc) .mg-break.is-on { color: var(--color-primary); border-color: var(--color-primary); }
 :is(.tdc-card, .cc) .mg-break.is-gold.is-on { color: var(--color-warning); border-color: var(--color-warning); }
+/* A button is a choice, so chosen it is filled (UV, 15 Dec); a card holding a setting is only lit */
+:is(.tdc-card, .cc) button.mg-break.is-on { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); box-shadow: var(--nm-sunken-small); }
+:is(.tdc-card, .cc) button.mg-break.is-gold.is-on { border-color: var(--color-warning); background: var(--color-warning); color: var(--color-on-warning); }
 :is(.tdc-card, .cc) button.mg-break:disabled,
 :is(.tdc-card, .cc) .mg-break.is-shut { opacity: 0.4; cursor: not-allowed; }
 :is(.tdc-card, .cc) .mg-break-num { display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-1); font-weight: normal; cursor: default; }
@@ -1764,7 +1767,7 @@
 	white-space: nowrap;
 	cursor: pointer;
 }
-:is(.tdc-card, .cc) button.mg-chip.is-on { border-color: var(--color-primary); color: var(--color-primary); }
+:is(.tdc-card, .cc) button.mg-chip.is-on { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); box-shadow: var(--nm-sunken-small); }
 :is(.tdc-card, .cc) button.mg-chip:disabled { opacity: 0.4; cursor: not-allowed; }
 :is(.tdc-card, .cc) button.mg-chip:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 /* Choice buttons in a row that wraps (the tree's Who breaks next; every week
@@ -1960,7 +1963,7 @@
 .mg-break .mg-sq-ladder { --sq: 1.25rem; }
 /* The Format card (UV, 9 Dec; competition.js, formatCard): the formats as tree
    cards, each its grey drawing over its name as the tiles have it, the chosen
-   one's drawing green with its edge; a lone card under them half the width,
+   one filled green; a lone card under them half the width,
    as a tree's top card; Each pair meets as four squares inside its card; the
    preset chips over the entrants' squares */
 .mg-format-tree > .mg-breaks { margin-top: 0; }
@@ -2002,7 +2005,7 @@
 @media (hover: hover) {
 	:is(.tdc-card, .cc) button.mg-rot-cell:hover { border-color: var(--text-muted); }
 }
-:is(.tdc-card, .cc) button.mg-rot-cell.is-on { border-color: var(--color-primary); color: var(--color-primary); }
+:is(.tdc-card, .cc) button.mg-rot-cell.is-on { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
 :is(.tdc-card, .cc) button.mg-rot-cell:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .mg-rot-note { margin: var(--space-3) 0; text-align: center; }
 .mg-rot .mg-rot-reset { display: block; width: auto; margin: 0 auto; }

@@ -64,14 +64,12 @@ const TDCVenuePicker = (() => {
 			pills.replaceChildren(...chosen.map((id) => {
 				const v = venues.find((x) => x.id === id);
 				const name = v ? v.name : 'A closed venue';
-				const remove = el('button', 'venue-pill-remove', '×');
-				remove.type = 'button';
-				remove.setAttribute('aria-label', 'Remove ' + name);
-				remove.addEventListener('click', () => {
+				const remove = TDCParts.cross('Remove ' + name, () => {
 					chosen = chosen.filter((x) => x !== id);
 					drawPills();
 					find.run();
 				});
+				remove.classList.add('venue-pill-remove');
 				const pill = el('span', 'venue-pill');
 				// The venue's picture before its name (UV, 24 Nov; TDC.venueMark)
 				const named = el('span', 'venue-pill-name');
