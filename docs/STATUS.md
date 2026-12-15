@@ -6,7 +6,7 @@
 
 Last updated: **15 Dec 2026** (headings inside a pop-up card are one grey; the list rewritten short).
 
-**The live database has every migration** up to `20261215090000_my_match_list_pictures` (read 15 Dec), but for CR1's. **The live site is `main` at `6aaa027`** (15 Dec, 10:38), level with `production`: everything below is on it. A row for something newer says **Deploy first**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** `notify-card`, `notify-push`, `payments` and `device-login` are as the repo has them; `send-shop-emails` is not (§1, EF1).
+**The live database has every migration** up to `20261215090000_my_match_list_pictures` (read 15 Dec), but for CR1's. **The live site is `main` at `6aaa027`** (15 Dec, 10:38), level with `production`: everything below is on it. A row for something newer says **Deploy first**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** all as the repo has them (`send-shop-emails` deployed 15 Dec, 11:08).
 
 ---
 
@@ -49,7 +49,6 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | | What | Why, or how |
 |---|---|---|
 | CR1 | **Push migration `20261215100000_codes_and_refunds`, then deploy the site** (UV, 15 Dec) | Only owners and admins make redeem codes, nobody redeems one they made, and a refund gives each payer back what they paid. Then look: Redeem Codes is gone for plain staff |
-| EF1 | **Deploy the shop's emails:** `npx supabase functions deploy send-shop-emails --use-api` | The live copy is from 24 Nov. Until it is deployed, a receipt for credits bought online says "Cash" instead of "Online (PayFast)" |
 | 4ep | **Check Supabase's Redirect URLs, then try the sign-in card** | Without two entries, Google sign-in and a sign-up email from a league's page land on the home page † |
 | 3 | **Turn on the signup bot check** (Turnstile or hCaptcha) | Entering a competition rests on a confirmed email alone; this is the other half of "a verified account" |
 | PM7 | **Ask PayFast to turn off Multi-Currency Pricing on The Dive Club's account** | Its pop-up opens in euros. The site sends rand only, and the account has no setting for it. Until then a player can tap the total and pick ZAR |
