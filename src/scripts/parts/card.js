@@ -16,7 +16,9 @@
 //
 //   TDCCard.area = 'Create'                     the [Area] its errors log under
 //   TDCCard.open(title, body, save)             save(): false keeps the card up;
-//                                               null for a card with no Save
+//                                               null for a card with no Save;
+//                                               body.tdcBack: its Back, opened on a
+//                                               screen after its first
 //   TDCCard.turn(title, page, dir)              a further screen (page.tdcSave,
 //                                               page.tdcBack), dir 1 on, -1 back
 //                                               (and page.tdcSaveWords, Save's words
@@ -119,8 +121,8 @@ const TDCCard = (() => {
 		cardSave = save;
 		cardEls.save.hidden = !save;
 		cardEls.save.textContent = body.tdcSaveWords || 'Save';
-		cardBack = null;
-		cardEls.back.hidden = true;
+		cardBack = body.tdcBack || null;   // a card opened on a later screen (a player tapped on the page, 15 Dec) goes back to its first
+		cardEls.back.hidden = !cardBack;
 		cardFree = !!body.tdcFree;
 		applyLock();
 		TDC.cardOpen(cardDlg);

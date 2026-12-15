@@ -2119,7 +2119,8 @@
 		col.dataset.side = side;
 		// The heading is the list's button, for the keyboard; a tap anywhere on the
 		// list opens its card (UV, 4 Dec: "clicking on interested list should open a
-		// pop-up to manage")
+		// pop-up to manage"), and on a name that card on the player's own screen
+		// (UV, 15 Dec)
 		// A league gives the names with a name down to whoever runs it alone; anyone
 		// else sees how many there are (the view's count), and no row
 		const unnamed = LEAGUE && !RUNS && status === 'interested' ? event.interested_count : 0, count = (teams ? listOf(status).length : people.length) || unnamed;
@@ -2133,7 +2134,8 @@
 		col.addEventListener('click', (ev) => {
 			const row = teams && ev.target.closest('tr[data-team]');
 			if (row && SIGNED_IN) { leagueTeamCard(row.dataset.team); return; }   // a team's own card, for anybody signed in
-			listCard(status);
+			const entry = ev.target.closest('tr[data-entry]');
+			listCard(status, entry && entry.dataset.entry);
 		});
 		if (compact) {
 			const grid = node('ul', 'mg-entity-grid');
@@ -2161,6 +2163,7 @@
 		for (const p of people) {
 			const tr = node('tr');
 			if (teams && isTeam(p)) tr.dataset.team = p.team_id;
+			else tr.dataset.entry = p.key;
 			const name = node('td', 'mg-entity-name');
 			name.append(node('span', 'mg-entity-display', entryName(p)));
 			// Under it, grey: a player's own name when it differs from their display
@@ -2998,11 +3001,23 @@
 	// dropped; Add puts each on Interested as a walk-in, from either card (UV,
 	// 4 Dec: "When adding walk-ins, always add as interested"), all kept at once. Someone already in is left out and named; a
 	// name over 100 characters is left in the box to shorten.
-	function listCard(status) {
+	// key: an entry tapped on the page, for whoever may change it: the card opens
+	// on that player's (or team's) own screen, Back going to the list (UV, 15 Dec:
+	// "take me straight into the player profile tab ... so user can click back
+	// button to go back still"). Locked, the list alone, as its rows are
+	function listCard(status, key) {
 		// Whoever does not run it: Confirmed alone, its places and its Entry
 		// settings (UV, 8 Dec); the players are on the page, and who is
 		// interested, paid or withdrawn is whoever runs it's to see
 		if (!RUNS && (status !== 'confirmed' || !CID)) return;
+		const e = key && !locked() ? entryByKey(key) : null;
+		if (e) {
+			ensureCard();   // the screen is built before it opens, and says things on the card
+			if (LEAGUE) openCard(STATUS_NAME[status], leaguePersonPage(key, status), null);
+			else if (isTeam(e)) openCard(entryName(e), teamPage(key, status), null);
+			else openCard(STATUS_NAME[status], playerPage(key, status), null);
+			return;
+		}
 		openCard(STATUS_NAME[status], LEAGUE ? leagueListPage(status) : listPage(status), null);
 	}
 	function listPage(status) {
