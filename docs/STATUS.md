@@ -70,6 +70,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 
 | | What | Look for |
 |---|---|---|
+| PM14 | **Push migrations `20261215120000_entry_fee_in_cash` and `20261215130000_prize_money`, deploy the site, then set a prize on your iPhone** (15 Dec) | Deploy first. A tournament's Players card: the fee in cash, the toggle to Credits at a club that can't take payments (the pop-up, Contact us, WhatsApp's message), the prize, the sliders under a finger. Then its Entries card, Details, and Share on the QR card. Pictures: `private-data/entry-fee-pictures/` |
 | CU1 | **Contact us, on your phone** (`/contact/`) | Deploy first. WhatsApp, Call, Email and Find us each open the right thing; Instagram and Facebook; the button to the club's page |
 | EN1 | **A tournament's and a league's Entries, on your phone** | Interested or Confirmed opens Entries: everybody in the order they entered, and they keep their place as you tap Withdrawn, Interested, Confirmed, Paid. The places bar stays at the top in the same order, the paid outlined yellow; a tap on a block goes to that player |
 | PN2 | **People on your phone, both themes** | The same picture, green initials where there is none, the name, the full name in grey: a tournament's and a league's lists as a player, a team's card, Co-ordinators, a club's Who runs it, Players on the home page, your profile menu. A tap does what it did before |
@@ -261,7 +262,7 @@ In the order it probably makes sense.
 |---|---|---|
 | AI1 | **AI import: a picture for the player's own AI, and a link back that fills in an event** (`docs/design/ai-import.md` §6) | Live for a single elimination, as a demo; nothing can be kept yet. Left: Keep it, double elimination (the 34K comp needs both), the other formats, the picture and its button. Small: a sheet that names no game opens as 8-Ball. **UV to say:** what comes next, and whether doubles come in as real pairs |
 | WC1 | **Connecting a walk-in: which other pages get it** | Built on the tournament page (`connectBox`). UV wants it wherever a walk-in is shown to somebody who may connect them; which pages those are is not settled |
-| PM13 | **The entry fee in cash or credits, the prize money and its split, the Summary card, the contact us pop-up** (`docs/design/payments.md` §6) | UV said go, 15 Dec. To be built in a new chat (Opus), in two parts, each with a migration. Pictures: `private-data/entry-fee-pictures/` |
+| PM13 | **The refunds page, before a cash fee is used** | It says a cancelled event's fees all come back in credits, which a cash fee can't. The payments chat has the wording |
 | PM11 | **A service charge on every online payment, the same at every club** | Decided; the amount, and how it is added without breaking the gateways' terms, are open † |
 | PM12 | **Other clubs take money directly: iKhokha first, no credits, no shop, their own policies** (`docs/design/payments.md` §0) | **Needs design with UV** (Opus, new chat), in place of Stage 5 † |
 | PM6 | **The payment card's other locked waits have no time limit** | If the payments function, PayFast's `engine.js` or its pop-up never answers, the card stays locked: the dots say "no answer" after 20 s, but there is no Close. Only leaving for PayFast's own page has a limit (60 s) |

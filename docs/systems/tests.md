@@ -234,6 +234,7 @@ Each file's header says what it presses. "Writes" means it changes the local cop
 | `competition-connect` | A walk-in connected to an account. Writes |
 | `competition-pairs`, `competition-team-draw` | Pairs, and teams, in a tournament. Write |
 | `competition-pay` | Paying an entry on the page, the fee changed, a refund. Writes |
+| `competition-prize` | The fee in cash or credits, the Contact us pop-up, the prize cards, the count, Details. Writes |
 | `competition-cards`, `competition-look` | Cards and the whole page, for looking at |
 | `competition-frame-card` | A frame changed from a match's card. Writes, and puts back |
 | `competition-locked`, `competition-locked-match` | Cards open locked for whoever does not run it. The second puts its match back |

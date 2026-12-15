@@ -119,7 +119,7 @@
 		break_determination: DR.break_determination, break_finish_requires_breaker: DR.break_finish_requires_breaker, on_time_expiry: DR.on_time_expiry,
 		referee_required: DR.referee_required, score_entry_mode: DR.score_entry_mode, approval_mode: DR.approval_mode, dispute_window_hours: DR.dispute_window_hours,
 		format: 'single_elimination', venues: [], officials: [], entries: [], tables: [],
-		max_entries: null, entry_fee: 0, entry_mode: 'td_only', listed: false, paid_confirms: true, progression: 'automatic', auto_start: true, play: 'singles', max_reserves: 0,
+		max_entries: null, entry_fee: 0, entry_fee_in: 'cash', entry_fee_cash: 0, entry_fee_currency: 'ZAR', credit_price: null, prize: null, fee_count: null, entry_mode: 'td_only', listed: false, paid_confirms: true, progression: 'automatic', auto_start: true, play: 'singles', max_reserves: 0,
 		status: 'auto', status_now: 'open', short_code: null, draw: null, results: {}, round_rules: {}, match_rules: {}, confirmed_count: 0, interested_count: 0 };
 	const event = JSON.parse(JSON.stringify(FRESH));
 	const copyOf = (o) => JSON.parse(JSON.stringify(o));
@@ -139,6 +139,10 @@
 		return r ? r.data : null;
 	}
 	const rpc = (fn, args) => supabaseClient.rpc(fn, args);
+	// The entry fee (entry_fee the credits, 0 in cash), the prize money as set and how many have paid,
+	// never who, as a tournament's view gives them (docs/systems/payments.md, "The entry fee and the prize money")
+	const moneyOf = (s, c) => ({ entry_fee: s.entry_fee_credits || 0, entry_fee_in: s.entry_fee_in || 'cash', entry_fee_cash: s.entry_fee_cash || 0,
+		entry_fee_currency: s.entry_fee_currency || 'ZAR', credit_price: s.credit_price || null, prize: s.prize || null, fee_count: c.fee_count || null });
 	const ENTRY_MODE_DB = { director_only: 'td_only', interested: 'interested', self_confirm: 'self_confirm' };
 	// The full names of those whose read did not bring them (TDCParts.readNames), for
 	// the line under a name; the page is drawn without them if they cannot be read
@@ -208,7 +212,7 @@
 			venues: (c.venues || []).map((x) => ({ id: x.id, name: x.name })),
 			tables: (st.tables || []).map((t) => t.number).filter((n) => Number.isInteger(n)).sort((x, y) => x - y),   // the view's { number, name, table_id }
 			officials: (v.officials || []).map((o) => Object.assign({}, o)),
-			max_entries: s.max_entries ?? null, entry_fee: s.entry_fee_credits || 0, entry_mode: ENTRY_MODE_DB[s.entry_mode] || 'td_only',
+			max_entries: s.max_entries ?? null, ...moneyOf(s, c), entry_mode: ENTRY_MODE_DB[s.entry_mode] || 'td_only',
 			listed: !!s.is_listed, paid_confirms: !!s.paid_confirms,
 			status: c.status_manual ? c.status : 'auto', status_now: c.status, would_be: c.would_be_status,
 			short_code: c.short_code || null,
@@ -612,7 +616,6 @@
 			if ('progression' in changes) up.p_progression = take('progression');
 			if ('third_place' in changes) up.p_third_place = take('third_place');
 			if ('max_entries' in changes) { const m = take('max_entries'); if (m == null) up.p_clear_max_entrants = true; else up.p_max_entrants = m; }
-			if ('entry_fee' in changes) up.p_entry_fee_credits = take('entry_fee');
 			if ('entry_mode' in changes) up.p_entry_mode = take('entry_mode');
 			if ('listed' in changes) up.p_is_listed = take('listed');
 			if ('paid_confirms' in changes) up.p_paid_confirms = take('paid_confirms');   // the entry settings' switch (11 Dec)
@@ -620,6 +623,7 @@
 			for (const k of FORMAT_OPTION_KEYS) if (k in changes) { options = options || {}; options[k] = take(k); }
 			left.delete('de_finish');   // the format card's own, checked by it (formatCard)
 			const autoOn = 'auto_start' in changes ? take('auto_start') : null;   // tbl_stages.auto_start (tdc_set_stage_auto_start)
+			const fee = 'fee' in changes ? take('fee') : null, prize = 'prize' in changes ? take('prize') : undefined;   // tdc_set_entry_fee, tdc_set_prize
 			const recurring = 'recurring' in changes ? take('recurring') : null;
 			const season = 'season' in changes ? take('season') : undefined;   // the series' own name (tdc_set_series_name; empty: its first tournament's)
 			const venues = 'venues' in changes ? take('venues') : null, tables = 'tables' in changes ? take('tables') : null;
@@ -638,8 +642,11 @@
 			if (autoOn != null) await call('tdc_set_stage_auto_start', { p_competition_id: CID, p_on: autoOn });
 			if (venues) await call('tdc_set_tournament_venues', { p_tournament_id: CID, p_venue_ids: venues.map((v) => v.id) });
 			if (tables) await call('tdc_set_tournament_tables', { p_tournament_id: CID, p_tables: tables });
+			if (fee) await call('tdc_set_entry_fee', feeArgs(CID, fee));
+			if (prize !== undefined) await call('tdc_set_prize', { p_competition_id: CID, p_prize: prize });
 		});
 	}
+	const feeArgs = (id, fee) => ({ p_competition_id: id, p_in: fee.in, p_amount: fee.amount, p_currency: fee.currency });
 	// A new tournament (no ?c=): the first Save that names it creates it, with
 	// the page's settings so far, and the page moves to it (B40). Signed out,
 	// the sign-in card first.
@@ -652,10 +659,12 @@
 			const rules = Object.assign({}, DR, { discipline: want.discipline, win_condition_type: want.win_type, win_condition_target: want.target,
 				max_match_minutes: want.win_type === 'timed' ? want.minutes : 0 });
 			const id = await call('tdc_create_tournament', { p_name: want.name.trim(), p_rules: rules, p_format: want.format, p_venue_id: null,
-				p_starts_at: want.date ? instant(want.date, want.time) : null, p_max_entrants: want.max_entries, p_entry_fee_credits: want.entry_fee || 0,
+				p_starts_at: want.date ? instant(want.date, want.time) : null, p_max_entrants: want.max_entries, p_entry_fee_credits: 0,
 				p_entry_mode: want.entry_mode, p_paid_confirms: want.paid_confirms !== false, p_progression: want.progression, p_create_matches: 'manual',
 				p_third_place: !!want.third_place, p_is_listed: !!want.listed });
 			if (want.team_size > 1) await call('tdc_set_sides', { p_competition_id: id, p_side_size: want.team_size, p_play: want.play, p_reserves: want.max_reserves || 0 });
+			if (want.fee && want.fee.amount) await call('tdc_set_entry_fee', feeArgs(id, want.fee));
+			if (want.prize) await call('tdc_set_prize', { p_competition_id: id, p_prize: want.prize });
 			location.replace(location.pathname + '?c=' + encodeURIComponent(id));
 			return true;
 		} catch (e) { TDC.showSupabaseError(AREA, e, statusTo); return false; }
@@ -1124,11 +1133,15 @@
 		page.tdcFree = true;   // everybody's: nothing on it is locked
 		openCard('Details', page, null);
 	}
+	// The fee and the prize money as kept, as parts/prize.js takes them
+	const feeNow = () => ({ in: event.entry_fee_in, amount: event.entry_fee_in === 'cash' ? event.entry_fee_cash : event.entry_fee, currency: event.entry_fee_currency });
+	const prizeNow = () => ({ fee: feeNow(), credit_price: event.credit_price, max: event.max_entries, prize: event.prize, count: event.fee_count,
+		team: event.team_size > 1 ? teamWord().toLowerCase() : 'player', format: Object.assign({ format: event.format }, formatOptions()) });
 	function detailsPage() {
 		const page = div(''), rows = node('dl', 'mg-facts');
 		const day = event.date ? TDC.when.full(event.date) + (event.time ? ' · ' + event.time : '') : 'Not set yet';
 		const win = ruleWords(ruleOfEvent());
-		const fee = Number(event.entry_fee) || 0;
+		const prize = TDCPrize.line(prizeNow());
 		[
 			['When', day],
 			['Where', event.venues.length ? event.venues.map((v) => v.name).join(', ') : 'Not set yet'],
@@ -1137,8 +1150,10 @@
 			['Discipline', TDCMatchDef.DISCIPLINE[event.discipline] || event.discipline],
 			['Team size', vs(event.team_size) + (event.team_size === 2 ? ' · ' + PLAY[event.play] : '')],
 			['Entries', ENTRY_MODE[event.entry_mode] || event.entry_mode],
-			['Entry fee', fee ? fee + (fee === 1 ? ' credit' : ' credits') : 'Free'],
-			['Places', event.max_entries ? String(event.max_entries) : 'No limit']
+			['Entry fee', TDCPrize.feeWords(feeNow()) || 'Free'],
+			['Places', event.max_entries ? String(event.max_entries) : 'No limit'],
+			// The winnings and how they are split, what the club keeps not said here (UV, 15 Dec; the entry settings say it all)
+			...(prize ? [['Prize money', prize]].concat(TDCPrize.winnings(prizeNow()).map((w) => [w.name, w.share + (w.each ? ' · ' + w.each : '')])) : [])
 		].forEach(([k, v]) => rows.append(node('dt', '', k), node('dd', '', v)));
 		page.append(rows);
 		const open = node('button', 'mg-entry mg-entry-settings');
@@ -1255,7 +1270,7 @@
 					: status === 'open' && SELF_ENTRY[event.entry_mode] ? ['Scan to enter', 'open']
 						: ['Scan for the tournament', 'done'];
 		if (TDCDemo.on) return { view, tiles: document.getElementById('mg-rules'), link: qrLink(), demo: true, head: 'Scan for The Dive Club', tone: 'done', name: event.name || what(), area: AREA, status: cardEls.status };
-		return { view, tiles: document.getElementById('mg-rules'), link: qrLink(), head: how[0], tone: how[1], name: event.name || what(), area: AREA, status: cardEls.status };
+		return { view, tiles: document.getElementById('mg-rules'), link: qrLink(), prize: LEAGUE ? '' : TDCPrize.line(prizeNow()), head: how[0], tone: how[1], name: event.name || what(), area: AREA, status: cardEls.status };
 	}
 	// The message sent with it, a line each, a missing one left out, as the
 	// scoresheet's (UV, 19 Nov), its last line the short link:
@@ -1899,9 +1914,9 @@
 				if (!confirm('Change the format?\n\nThe draw is filled, so it is cleared: the whole draw goes, shuffle and all, and Run the draw makes a new one.')) return false;
 				return write(cardEls.status, async () => {
 					await call('tdc_clear_draw', { p_tournament_id: CID, p_detach_matches: false });
-				}).then((ok) => ok && commit(changes, cardEls.status));
+				}).then((ok) => ok && commit(changes, cardEls.status)).then(placesAsked);
 			}
-			return commit(changes, cardEls.status);
+			return commit(changes, cardEls.status).then(placesAsked);
 		});
 	}
 
@@ -2297,7 +2312,7 @@
 		const at = myEntry(), onTeam = at && isTeam(at.entry), st = at ? at.entry.status : null;
 		const inIt = st === 'interested' || st === 'confirmed', full = confirmedFull(), left = placesLeft();
 		// Somebody already in is not told "Full"
-		const info = [event.entry_fee ? event.entry_fee + ' credits' : '',
+		const info = [TDCPrize.feeWords(feeNow()),
 			left === null ? '' : left ? left + (left === 1 ? ' place left' : ' places left') : inIt ? '' : 'Full'].filter(Boolean).join(' · ');
 		const button = (words, to, primary, said, off) => {
 			const b = node('button', 'btn ' + (primary ? 'btn-primary' : 'btn-secondary') + ' mg-enter');
@@ -2785,7 +2800,8 @@
 	// should keep its order from the order of entries"; "it should scroll you to
 	// that player on the list"). toEntry(entry): that tap. The order and who has
 	// paid are theirs alone to see, so everyone else has the count as it was
-	function placesMeter(onTap, toEntry) {
+	// bare: no words under it, where the summary over it says them (listPage)
+	function placesMeter(onTap, toEntry, bare) {
 		const c = event.confirmed_count, i = event.interested_count, max = event.max_entries || 0, free = Math.max(0, max - c);
 		const words = i + ' interested · ' + c + (max ? '/' + max : '') + ' confirmed';   // interested, then confirmed against the maximum (UV, 10 Dec)
 		const shown = max ? Math.min(i, free) : i;   // the blocks stay the maximum: an interested name sits in a free place
@@ -2797,7 +2813,7 @@
 			each = { squares: held.map((e) => (e.status === 'confirmed' ? 'in' : 'waiting')).concat(Array(Math.max(0, after.count)).fill(after.state)),
 				marks: held.map((e) => !!e.paid), onSquare: (i) => (held[i] ? toEntry(held[i]) : false) };
 		}
-		const m = TDCSquares.meter(Object.assign({ words, said: 'Places: ' + words + (onTap ? '. Manage the entries' : ''), onTap }, each));
+		const m = TDCSquares.meter(Object.assign({ words: bare ? '' : words, said: 'Places: ' + words + (onTap ? '. Manage the entries' : ''), onTap }, each));
 		m.classList.add('mg-places');
 		return m;
 	}
@@ -3035,6 +3051,29 @@
 		const now = showEntry.run = {};
 		setTimeout(() => { if (showEntry.run === now) row.classList.remove('mg-tap-cue', 'is-still'); }, CUE_MS + 40);
 	}
+	// Over the bar (UV, 15 Dec): who is interested; the maximum, how many are confirmed and how many
+	// of them have paid; and what has come in against what everybody confirmed comes to, so the gap
+	// is what is still to collect. Who has paid and the amounts for whoever runs it alone.
+	// A second buy-in is in the money and not in the count
+	function entriesSummary() {
+		const box = node('div', 'mg-entries-said'), max = event.max_entries, n = event.fee_count;
+		const put = (name, parts, said) => {
+			const one = node('span', 'mg-entries-one'), b = node('b');
+			parts.forEach(([words, cls], i) => { if (i) b.append(parts.by); b.append(node('i', cls || '', words)); });
+			one.append(node('small', '', name), b, ...(said ? [node('em', '', said)] : []));
+			box.append(one);
+		};
+		const many = (list, by) => Object.assign(list, { by });
+		put('Interested', many([[String(event.interested_count)]], ''));
+		put('Confirmed', many([...(max ? [[String(max), 'is-max']] : []), [String(event.confirmed_count)], ...(RUNS && n ? [[String(n.confirmed_paid), 'is-paid']] : [])], ':'),
+			[...(max ? ['max'] : []), 'confirmed', ...(RUNS && n ? ['paid'] : [])].join(' : '));
+		const fee = feeNow();
+		if (RUNS && n && fee.amount > 0) {
+			const said = (x) => (fee.in === 'cash' ? TDCPrize.money(x, fee.currency) : TDCPrize.commas(x));
+			put('Paid', many([[said(n.in), 'is-paid'], [said(n.total)]], '/'), fee.in === 'cash' ? 'paid / total' : 'paid / total credits');
+		}
+		return box;
+	}
 	function listPage() {
 		const teams = event.team_size > 1;
 		const page = div('<div class="mg-places-head"></div><div class="mg-entry-rows"></div><div class="mg-add-box">' +
@@ -3066,7 +3105,7 @@
 			if (people.length) group.append(...people.map(row));
 			else group.append(node('p', 'muted mg-entry-none', 'Nobody yet.'));
 			rows.replaceChildren(group);
-			page.querySelector('.mg-places-head').replaceChildren(placesMeter(null, (e) => showEntry(e)));   // the places at the card's head, following every change
+			page.querySelector('.mg-places-head').replaceChildren(entriesSummary(), placesMeter(null, (e) => showEntry(e), true));   // the places at the card's head, following every change
 		}
 		// An account entered at once, Interested (tdc_add_entrant), its rating read afterwards
 		let adding = false;
@@ -3281,8 +3320,14 @@
 		ENTRY_POWERS.map(([what, ...can]) => '<tr><th scope="row">' + what + '</th>' + can.map((c, i) => '<td data-col="' + ENTRY_COLS[i][0] + '">' + DOT[c ? 2 : 0] + '</td>').join('') + '</tr>').join('') +
 		'</tbody></table><p class="hint mg-roles-key"><sup>1</sup> While it is Open for entries.</p>';
 	const MAX_MIN = 2, MAX_MAX = 1024;
-	const entrySummary = () => [event.entry_fee ? event.entry_fee + ' credits' : 'Free',
-		ENTRY_MODE[event.entry_mode] || ENTRY_MODE.td_only, event.listed ? 'Public' : 'Not public'].concat(PAYMENTS && PAYMENTS.pay_online ? ['Paid on the site'] : []).join(' · ');
+	// The format or the maximum changed and the places that win no longer suit it: said on the page, and
+	// asked for again where they are set (UV, 15 Dec; parts/prize.js, fits)
+	const placesAsked = (ok) => {
+		if (ok && event.prize && !TDCPrize.fits(event.prize, prizeNow().format, event.max_entries)) TDC.status(statusEl, 'The places that win no longer fit this format. Set them again in the Entry settings, on the Players card.', '');
+		return ok;
+	};
+	const entrySummary = () => [TDCPrize.feeWords(feeNow()) || 'Free',
+		ENTRY_MODE[event.entry_mode] || ENTRY_MODE.td_only, event.listed ? 'Public' : 'Not public'].concat(PAYMENTS && PAYMENTS.pay_online && event.entry_fee_in === 'credits' ? ['Paid on the site'] : []).join(' · ');
 	// Pay on the site (Payments Stage 2; UV, 11 Dec, Q14: on the entry settings): off for a new
 	// tournament until turned on. Paid at the venue it is played at; with several, the one chosen
 	// here (Q12). Its words say what players will be offered
@@ -3306,40 +3351,70 @@
 	// What Save does to money paid on the site when the fee changes (PM9; DECISIONS 11 Dec; UV, 11 Dec:
 	// the director told before Save, under the fee, and after it, on the card's line). Lowered: what was
 	// paid past the new fee goes back at once. Raised: those who paid on the site owe the rest and are
-	// told (not a withdrawn player, nor one whose rest is marked paid by hand); paid by hand stays paid
-	function feeEffect(to) {
-		const from = event.entry_fee || 0, site = (PAYMENTS && PAYMENTS.site_paid) || null;
-		if (!site || !Number.isInteger(to) || to < 0 || to === from) return null;
+	// told (not a withdrawn player, nor one whose rest is marked paid by hand); paid by hand stays paid.
+	// A fee moved to cash is no credits owed, so all of it goes back. fee: as TDCPrize takes it
+	function feeEffect(fee) {
+		if (!PAYMENTS || !Number.isInteger(fee.amount) || fee.amount < 0) return null;
+		const was = feeNow(), from = event.entry_fee || 0, to = fee.in === 'credits' ? fee.amount : 0, site = PAYMENTS.site_paid || {};
 		const status = new Map();
 		for (const e of entriesOf()) { status.set(e.key, e.status); for (const b of e.buy_ins || []) status.set(b.id, e.status); }
 		const all = (site.entries || []).concat(site.buy_ins || []);
 		const payments = (n) => (n === 1 ? '1 payment' : n + ' payments') + ' made on the site';
-		if (to < from) {
-			const back = all.filter((x) => x.paid > to);
-			if (!back.length) return null;
-			const credits = back.reduce((t, x) => t + x.paid - to, 0);
-			return { before: 'Saving gives back ' + credits + ' credits at once, on ' + payments(back.length) + ', and tells each player.',
-				after: credits + ' credits went back on ' + payments(back.length) + '; each player was told.' };
-		}
-		const owe = all.filter((x) => x.paid < to && !x.rest_paid && status.get(x.id) !== 'withdrawn');
 		const hand = Number(PAYMENTS.paid_by_hand) || 0;
-		if (!owe.length && !hand) return null;
-		const same = owe.length && owe.every((x) => x.paid === owe[0].paid) ? ', ' + (to - owe[0].paid) + ' credits each' : '';
-		const byHand = hand ? ' ' + (hand === 1 ? '1 marked paid by hand stays' : hand + ' marked paid by hand stay') + ' paid: collect the difference yourself.' : '';
-		return { before: ((owe.length ? 'Saving asks for the rest on ' + payments(owe.length) + same + ', and tells each player.' : '') + byHand).trim(),
-			after: ((owe.length ? payments(owe.length) + (owe.length === 1 ? ' now owes' : ' now owe') + ' the rest; each player was told.' : '') + byHand).trim() };
+		const stay = (then) => (hand ? (hand === 1 ? '1 marked paid by hand stays' : hand + ' marked paid by hand stay') + ' paid' + then + '.' : '');
+		// (a first cash fee asks nothing of those already ticked: Paid may have been ticked before it was written down)
+		const byHand = fee.in !== was.in ? (was.amount > 0 ? stay('') : '') : fee.amount > was.amount && (was.amount > 0 || fee.in === 'credits') ? stay(': collect the difference yourself')
+			: fee.amount < was.amount && fee.in === 'cash' ? stay(': give back the difference yourself') : '';
+		let before = '', after = '';
+		if (to < from) {
+			const back = all.filter((x) => x.paid > to), credits = back.reduce((t, x) => t + x.paid - to, 0);
+			if (back.length) {
+				before = 'Saving gives back ' + credits + ' credits at once, on ' + payments(back.length) + ', and tells each player.';
+				after = credits + ' credits went back on ' + payments(back.length) + '; each player was told.';
+			}
+		} else if (to > from) {
+			const owe = all.filter((x) => x.paid < to && !x.rest_paid && status.get(x.id) !== 'withdrawn');
+			const same = owe.length && owe.every((x) => x.paid === owe[0].paid) ? ', ' + (to - owe[0].paid) + ' credits each' : '';
+			if (owe.length) {
+				before = 'Saving asks for the rest on ' + payments(owe.length) + same + ', and tells each player.';
+				after = payments(owe.length) + (owe.length === 1 ? ' now owes' : ' now owe') + ' the rest; each player was told.';
+			}
+		}
+		return before || byHand ? { before: (before + ' ' + byHand).trim(), after: (after + ' ' + byHand).trim() } : null;
 	}
 	// A part (UV, 15 Dec: "Just copy it over"), shown on its own screen from the
 	// Entries card (entrySettingsPage) and on the Players card under the team
 	// size (teamCard), the same in both: { page, wrong() what is wrong or '',
-	// values(), changes() those that differ from what is kept, payChanged(),
+	// changes() those that differ from what is kept, payChanged(),
 	// keepPay() Pay on the site written, effect() what the fee does to money paid
 	// (feeEffect), kept() its words drawn again after a save }
 	function entryPart() {
-		const fee = div('<span class="mg-break-num-name">Entry fee (credits)</span><input type="number" id="mg-set-fee" inputmode="numeric" min="0" step="1" aria-label="Entry fee (credits)">' +
+		// Cash on the left and credits on the right (UV, 15 Dec), the currency beside a cash amount
+		const fee = div('<span class="mg-break-num-name">Entry fee</span>' +
+			'<div class="pz-tog"><span>Cash</span><input type="checkbox" id="mg-set-fee-in" aria-label="Entry fee in credits"><span>Credits</span></div>' +
+			'<div class="mg-add-row pz-fee"><select id="mg-set-fee-currency" aria-label="Currency"></select><input type="number" id="mg-set-fee" inputmode="numeric" min="0" max="10000000" step="1" aria-label="Entry fee"></div>' +
 			'<p class="hint mg-set-said">0 is free to enter.</p>');
 		fee.className = 'mg-break mg-break-wide mg-set-fee-card';
 		fee.dataset.key = 'fee';
+		const open = !locked();
+		const feeBox = fee.querySelector('#mg-set-fee'), inCredits = fee.querySelector('#mg-set-fee-in'), currency = fee.querySelector('#mg-set-fee-currency');
+		const was = feeNow();
+		feeBox.value = String(was.amount);
+		inCredits.checked = was.in === 'credits';
+		currency.append(new Option(was.currency, was.currency, true, true));
+		// The currencies of the venues with us, one more to choose from each time a club abroad joins
+		if (open) rpc('tdc_currencies').then((r) => must(r, 'the currencies')).then((list) => {
+			for (const x of list || []) if (![...currency.options].some((o) => o.value === x.currency)) currency.append(new Option(x.currency, x.currency));
+		}).catch((e) => TDC.error(AREA, 'the currencies could not be read.', e, cardEls.status));
+		const typed = () => ({ in: inCredits.checked ? 'credits' : 'cash', amount: feeBox.value === '' ? 0 : Number(feeBox.value), currency: currency.value });
+		let page = null;
+		// Its prize money, subsidy and places that win, and at the very end the Summary (parts/prize.js)
+		// What has come in is counted at the fee as kept, so at one being typed it is everybody paid at that
+		const draft = () => {
+			const to = typed(), n = event.fee_count;
+			return Object.assign(prizeNow(), { fee: to }, n && (to.in !== was.in || to.amount !== was.amount) ? { count: { paid: n.paid, in: n.paid * (to.amount || 0) } } : {});
+		};
+		const prize = TDCPrize.part(draft, { prize: event.prize, resize: (change) => TDC.cardResize(cardDlg, change), onChange: () => paint() });
 		const ways = div('<span class="mg-break-num-name">How players get in</span>' + entryTable());
 		ways.className = 'mg-break mg-break-wide mg-set-ways';
 		ways.dataset.key = 'ways';
@@ -3348,22 +3423,25 @@
 			'<div class="field mg-set-pay-venue-field"><label for="mg-set-pay-venue">Paid at</label><select id="mg-set-pay-venue"></select></div>') : null;
 		const confirms = switchCard('paid_confirms', 'mg-set-paid-confirms', 'Paid confirms', 'mg-set-paid-confirms');
 		const pub = switchCard('listed', 'mg-set-listed', 'Visible to public', 'mg-set-listed');
-		const page = TDCRuleTree.levels('', [{ top: fee }, { wide: ways }].concat(pay ? [{ wide: pay }] : [], [{ wide: confirms }, { wide: pub }]));
+		const [prizeCard, subsidyCard, placesCard, summaryCard] = prize.cards;
+		page = TDCRuleTree.levels('', [{ top: fee }, { wide: prizeCard }, { wide: subsidyCard }, { wide: placesCard }, { wide: ways }].concat(pay ? [{ wide: pay }] : [], [{ wide: confirms }, { wide: pub }, { wide: summaryCard }]));
 		page.classList.add('mg-entry-set');
 		const q = (c) => page.querySelector(c);
 		const feeIn = q('#mg-set-fee'), table = q('.mg-entry-table'), paidConfirms = q('#mg-set-paid-confirms'), listed = q('#mg-set-listed');
 		const payOn = q('#mg-set-pay'), payVenue = q('#mg-set-pay-venue'), payWords = q('.mg-set-pay-hint');
-		const open = !locked();
 		let mode = ENTRY_MODE[event.entry_mode] ? event.entry_mode : 'td_only';
 		let sayPay = () => {};
-		feeIn.value = String(Number.isInteger(event.entry_fee) && event.entry_fee >= 0 ? event.entry_fee : 0);
 		paidConfirms.checked = event.paid_confirms !== false;
 		listed.checked = !!event.listed;
 		q('.mg-set-paid-confirms-hint').textContent = 'A player who pays is confirmed, while a place is free.';
 		// Visible to public means public (UV, 11 Dec): on everyone's list, signed out too; no poster to share
 		q('.mg-set-listed-hint').textContent = 'On, it is on everyone’s list of leagues and tournaments, and anyone with the link can open it without signing in. Off, it is listed only for the people running it and its players, and people sign in first.';
-		const paint = () => TDCRuleTree.paint(page, (k) => (k === 'fee' ? Number(feeIn.value) > 0 : k === 'ways' ? true
-			: k === 'pay' ? !!(payOn && payOn.checked) : k === 'paid_confirms' ? paidConfirms.checked : k === 'listed' ? listed.checked : false), () => open);
+		function paint() {
+			if (!page) return;
+			const on = { fee: Number(feeBox.value) > 0, ways: true, pay: !!(pay && inCredits.checked && pay.querySelector('#mg-set-pay').checked), paid_confirms: page.querySelector('#mg-set-paid-confirms').checked, listed: page.querySelector('#mg-set-listed').checked };
+			TDCRuleTree.paint(page, (k) => (k in on ? on[k] : prize.isOn(k)), () => open);
+			if (pay) [pay, pay.previousElementSibling].forEach((x) => x.toggleAttribute('hidden', !inCredits.checked));   // a cash fee is never paid on the site
+		}
 		if (pay) {
 			q('.mg-set-pay-venue-field').hidden = (PAYMENTS.venues || []).length < 2;
 			payOn.checked = !!PAYMENTS.pay_online;
@@ -3383,50 +3461,83 @@
 		const pick = (key) => { if (!open) return; mode = key; mark(); sayPay(); };
 		table.addEventListener('click', (e) => { const c = e.target.closest('[data-col]'); if (c) pick(c.dataset.col); });
 		table.addEventListener('keydown', (e) => { const c = e.target.closest('thead [data-col]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(c.dataset.col); } });
-		[feeIn, paidConfirms, listed].forEach((c) => c.addEventListener(c === feeIn ? 'input' : 'change', paint));
-		// The fee changed: what Save does to what was paid on the site, under it (feeEffect)
+		[paidConfirms, listed].forEach((c) => c.addEventListener('change', paint));
+		// The fee changed: what Save does to what was paid on the site, under it (feeEffect), and the sums below follow
 		const feeSaid = q('.mg-set-fee-card .mg-set-said');
-		const sayFee = () => { const fx = feeEffect(Number(feeIn.value)); feeSaid.textContent = '0 is free to enter.' + (fx ? ' ' + fx.before : ''); };
-		feeIn.addEventListener('input', sayFee);
+		const sayFee = () => { const fx = feeEffect(typed()); feeSaid.textContent = '0 is free to enter.' + (fx ? ' ' + fx.before : ''); };
+		const feeShown = () => TDC.cardResize(cardDlg, () => {
+			const credits = inCredits.checked;
+			q('.pz-fee').classList.toggle('is-alone', credits);
+			q('.pz-tog').classList.toggle('is-credits', credits);
+			sayFee();
+			prize.refresh();
+		});
+		feeIn.addEventListener('input', feeShown);
+		currency.addEventListener('change', feeShown);
+		// Credits only where the club takes payments on the site. With no venue yet, the venue first;
+		// where it can't, how to set payments up, and the switch slides back to Cash once that is closed
+		// (UV, 15 Dec). A fee already in credits stays where it was
+		const VENUE_FIRST = 'Add the venue it is played at first: players pay into its credits.';
+		const takesCredits = () => was.in === 'credits' || !!(PAYMENTS && (PAYMENTS.venues || []).some((v) => v.sells_credits));
+		const toCash = () => { inCredits.checked = false; feeShown(); };
+		inCredits.addEventListener('change', () => {
+			feeShown();
+			if (!inCredits.checked || takesCredits()) return;
+			if (!event.venues.length) { setTimeout(() => { toCash(); feeSaid.textContent = VENUE_FIRST; }, 400); return; }   // said under the switch, the card's own line being far below it
+			TDCContact.credits().then(toCash);
+		});
 		mark();
-		paint();
+		feeShown();
 		const wrong = () => {
-			const f = Number(feeIn.value);
-			if (!(Number.isInteger(f) && f >= 0)) return 'The entry fee is a whole number of credits, 0 or more.';
-			return ENTRY_MODE[mode] ? '' : 'Choose how people get in.';
+			const f = typed();
+			if (!(Number.isInteger(f.amount) && f.amount >= 0)) return 'The entry fee is a whole ' + (f.in === 'cash' ? 'amount' : 'number of credits') + ', 0 or more.';
+			if (f.in === 'credits' && !takesCredits()) return VENUE_FIRST;
+			return prize.wrong() || (ENTRY_MODE[mode] ? '' : 'Choose how people get in.');
 		};
-		const values = () => ({ entry_fee: Number(feeIn.value), entry_mode: mode, listed: listed.checked, paid_confirms: paidConfirms.checked });
 		const changes = () => {
-			const now = { entry_fee: event.entry_fee || 0, entry_mode: event.entry_mode, listed: !!event.listed, paid_confirms: event.paid_confirms !== false };
-			return Object.fromEntries(Object.entries(values()).filter(([k, v]) => v !== now[k]));
+			const now = { entry_mode: event.entry_mode, listed: !!event.listed, paid_confirms: event.paid_confirms !== false }, to = typed(), kept = feeNow();
+			return Object.assign(Object.fromEntries(Object.entries({ entry_mode: mode, listed: listed.checked, paid_confirms: paidConfirms.checked }).filter(([k, v]) => v !== now[k])),
+				to.in !== kept.in || to.amount !== kept.amount || (to.in === 'cash' && to.currency !== kept.currency) ? { fee: to } : {},
+				prize.changed() ? { prize: prize.value() } : {});
 		};
 		// Pay on the site and its venue, when changed (tdc_set_competition_payments)
 		const venueNow = () => payVenue.value || null, several = () => (PAYMENTS.venues || []).length > 1;
-		const payChanged = () => !!(pay && PAYMENTS && (payOn.checked !== !!PAYMENTS.pay_online || (several() && venueNow() !== (PAYMENTS.chosen_venue_id || null))));
+		const payChanged = () => !!(pay && PAYMENTS && inCredits.checked && (payOn.checked !== !!PAYMENTS.pay_online || (several() && venueNow() !== (PAYMENTS.chosen_venue_id || null))));
 		const keepPay = async () => {
 			if (!payChanged()) return true;
 			const args = { p_competition_id: CID, p_pay_online: payOn.checked };
 			if (several()) Object.assign(args, venueNow() ? { p_pay_venue_id: venueNow() } : { p_clear_venue: true });
 			return write(cardEls.status, () => call('tdc_set_competition_payments', args));
 		};
-		return { page, wrong, values, changes, payChanged, keepPay, effect: () => feeEffect(Number(feeIn.value)), kept: sayFee };
+		return { page, wrong, changes, payChanged, keepPay, effect: () => feeEffect(typed()), kept: sayFee };
 	}
-	// Its screen, slid to from the Entries card's foot
+	// The team size with the entry settings under it, one Save for both: on the Players card
+	// (teamCard) and slid to from the Entries card's foot, the same in both (UV, 15 Dec).
+	// save(): false when not kept, else { said } what the new fee did to money already paid
+	function playersPart() {
+		const size = sizePart(), entry = entryPart();
+		const save = async () => {
+			const why = size.wrong() || entry.wrong();
+			if (why) { TDC.status(cardEls.status, why, ''); return false; }
+			const changes = entry.changes(), fx = 'fee' in changes ? entry.effect() : null;   // counted before the save, from what was paid until now
+			Object.assign(changes, size.changes());
+			if (Object.keys(changes).length && !(await commit(changes, cardEls.status))) return false;
+			if (!(await entry.keepPay())) return false;
+			entry.kept();
+			return { said: fx ? fx.after : '' };
+		};
+		return { page: playersPage([LABEL.team, size.page], ['Entry settings', entry.page]), save };
+	}
 	function entrySettingsPage() {
-		const part = entryPart(), page = part.page;
+		const part = playersPart(), page = part.page;
 		const back = () => turnCard(ENTRIES, listPage(), -1);
 		page.tdcBack = back;
-		page.tdcSave = () => {
-			const why = part.wrong();
-			if (why) { TDC.status(cardEls.status, why, ''); return false; }
-			const fx = part.effect();   // counted before the save, from what was paid until now
-			return commit(part.values(), cardEls.status).then(async (ok) => {
-				if (!ok || !(await part.keepPay())) return false;
-				back();
-				TDC.status(cardEls.status, 'Entry settings saved.' + (fx ? ' ' + fx.after : ''), 'success');
-				return false;   // the card stays, back on its list
-			});
-		};
+		page.tdcSave = () => part.save().then((kept) => {
+			if (!kept) return false;
+			back();
+			TDC.status(cardEls.status, ('Entry settings saved. ' + kept.said).trim(), 'success');
+			return false;   // the card stays, back on its list
+		});
 		return page;
 	}
 
@@ -3880,7 +3991,7 @@
 	const PLAY = { singles: 'Singles', doubles: 'Doubles', scotch_doubles: 'Scotch Doubles' };
 	const RESERVES_MAX = 10;
 	const sizePicture = TDCFields.sizePicture;   // two people, or X:X (parts/fields.js)
-	function teamCard() {
+	function sizePart() {
 		let picked = event.team_size;
 		let x = picked > 1 ? picked : TEAM_MIN;
 		const body = div('<div class="mg-sizes">' +
@@ -3923,23 +4034,20 @@
 			mark();
 		});
 		mark();
-		const entry = entryPart();
-		openCard(LABEL.players, playersPage([LABEL.team, body], ['Entry settings', entry.page]), () => {
-			const r = picked > 1 ? Number(rIn.value) : 0;
-			if (!Number.isInteger(r) || r < 0 || r > RESERVES_MAX) { TDC.status(cardEls.status, 'Reserves is a whole number from 0 to ' + RESERVES_MAX + '.', ''); return false; }
-			const why = entry.wrong();
-			if (why) { TDC.status(cardEls.status, why, ''); return false; }
-			const changes = entry.changes(), fx = 'entry_fee' in changes ? entry.effect() : null;   // counted before the save, from what was paid until now
-			if (picked !== event.team_size || (picked > 1 && (play !== event.play || r !== event.max_reserves))) Object.assign(changes, { team_size: picked, play: picked === 2 ? play : 'singles', max_reserves: r });
-			return (async () => {
-				if (Object.keys(changes).length && !(await commit(changes, cardEls.status))) return false;
-				if (!(await entry.keepPay())) return false;
-				if (!fx) return true;
-				entry.kept();
-				TDC.status(cardEls.status, 'Saved. ' + fx.after, 'success');
-				return false;   // the card stays, saying what went back or is owed
-			})();
-		});
+		return { page: body,
+			wrong: () => { const r = picked > 1 ? Number(rIn.value) : 0; return Number.isInteger(r) && r >= 0 && r <= RESERVES_MAX ? '' : 'Reserves is a whole number from 0 to ' + RESERVES_MAX + '.'; },
+			changes: () => {
+				const r = picked > 1 ? Number(rIn.value) : 0;
+				return picked !== event.team_size || (picked > 1 && (play !== event.play || r !== event.max_reserves)) ? { team_size: picked, play: picked === 2 ? play : 'singles', max_reserves: r } : {};
+			} };
+	}
+	function teamCard() {
+		const part = playersPart();
+		openCard(LABEL.players, part.page, () => part.save().then((kept) => {
+			if (!kept || !kept.said) return !!kept;
+			TDC.status(cardEls.status, 'Saved. ' + kept.said, 'success');
+			return false;   // the card stays, saying what went back or is owed
+		}));
 	}
 
 	/* ---------- The match settings (UV, 4 Dec) ----------
@@ -6930,7 +7038,7 @@
 			venues: (c.venues || []).map((x) => ({ id: x.id, name: x.name })),
 			// Signed out the view gives a role's name and not its key: the director's word is the page's own for all
 			officials: (v.officials || []).map((o) => Object.assign({}, o, !o.role && o.role_name === 'League director' ? { role_name: ROLE_NAME.director } : null)),
-			max_entries: s.max_entries ?? null, entry_fee: s.entry_fee_credits || 0, entry_mode: ENTRY_MODE_DB[s.entry_mode] || 'td_only',
+			max_entries: s.max_entries ?? null, ...moneyOf(s, c), entry_mode: ENTRY_MODE_DB[s.entry_mode] || 'td_only',
 			listed: !!s.is_listed, paid_confirms: !!s.paid_confirms, shows_players: !!s.public_shows_players,
 			status: c.status, status_now: c.status, would_be: null,
 			short_code: (v.series && v.series.short_code) || null,

@@ -351,9 +351,104 @@
 .mg-entry-set .mg-set-said, .mg-entry-set .mg-roles-key { margin: 0; }
 .mg-entry-set .mg-set-switch .field { margin: 0; }
 .mg-entry-set .mg-set-switch .field-beside label { color: var(--text-primary); font-weight: 600; }
-.mg-entry-set .mg-set-fee-card { justify-items: center; }
-.mg-entry-set .mg-set-fee-card input { box-sizing: border-box; width: 6rem; justify-self: center; text-align: center; }
+:is(.tdc-card, .cc) .mg-entry-set .mg-break.mg-break-top { width: 100%; }
+.mg-entry-set > [hidden] { display: none; }   /* Pay on the site and its line, while the fee is cash */
 .mg-entry-set .mg-set-fee-card .mg-set-said { text-align: center; }
+/* The entry fee (docs/design/payments.md §6; UV, 15 Dec): cash or credits, the
+   site's switch filled at both ends as neither is off (.tc-view's way); then the
+   currency and the amount in a row, as the role and the search where officials
+   are added; the amount alone in credits. */
+.pz-tog { display: flex; align-items: center; justify-content: center; gap: var(--space-3); margin: var(--space-1) 0; color: var(--text-muted); }
+.pz-tog > span:not(.tdc-switch) { flex: 1; font-weight: 600; }
+.pz-tog > span:first-child { text-align: right; }
+.pz-tog:not(.is-credits) > span:first-child, .pz-tog.is-credits > span:last-child { color: var(--text-primary); }
+.pz-tog .tdc-switch { flex: none; }
+.pz-tog .tdc-switch-track { background: var(--switch-fill); }
+.mg-add-row.pz-fee { width: 100%; }
+.mg-add-row.pz-fee > * { margin: 0; }
+.mg-add-row.pz-fee.is-alone > :first-child { display: none; }
+/* As wide as its row, the number in the middle whichever arrows show */
+.cc :is(.pz-fee, .pz-n) .tdc-stepper { box-sizing: border-box; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem; align-items: center; justify-items: center; width: 100%; }
+.cc :is(.pz-fee, .pz-n) .tdc-stepper.is-across .tdc-stepper-window { grid-column: 2; grid-row: 1; justify-self: stretch; width: auto; max-width: none; }
+.cc :is(.pz-fee, .pz-n) .tdc-stepper.is-across .tdc-stepper-window input[type="number"] { width: 100%; max-width: none; text-align: center; }
+.cc :is(.pz-fee, .pz-n) .tdc-stepper-up { grid-column: 3; grid-row: 1; }
+.cc :is(.pz-fee, .pz-n) .tdc-stepper-down { grid-column: 1; grid-row: 1; }
+/* The prize money's cards (parts/prize.js; UV's pictures, 15 Dec). The full
+   house, greyed as it is set elsewhere (the Format card's maximum) */
+.pz [hidden] { display: none !important; }
+.pz .hint { margin: var(--space-1) 0 0; }
+.pz-fund { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-2); margin: var(--space-2) 0; color: var(--text-muted); font-size: 0.8rem; cursor: default; }
+.pz-fund span { display: grid; gap: 2px; text-align: center; }
+.pz-fund b { font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; line-height: 1.35; white-space: nowrap; }
+.pz-fund small { font-family: var(--font-body); font-size: 0.75rem; }
+.pz-fund i { padding-bottom: 0.3rem; font-size: 1.1rem; font-style: normal; }
+.pz-fund.is-alone { justify-content: center; }
+.pz-fund.is-alone .pz-sum { display: none; }
+/* A square an entry: green to the prize, grey kept by the club, a green outline
+   put in by it. The one the prize ends in is green as far as it goes */
+.pz-squares .mg-sq-box { outline: 0; }
+.mg-sq-box.pz-part { border-color: var(--color-primary); background: linear-gradient(90deg, var(--color-primary) var(--f), transparent var(--f)); }
+.mg-sq-box.pz-part:not(.is-added) { border-color: transparent; background: linear-gradient(90deg, var(--color-primary) var(--f), color-mix(in srgb, var(--text-muted) 55%, transparent) var(--f)) border-box; }
+.mg-sq-box.pz-club { border-color: transparent; background: color-mix(in srgb, var(--text-muted) 55%, transparent) border-box; }
+.mg-sq-box.pz-adds { border-color: var(--color-primary); }
+.pz-bar { display: flex; gap: 2px; height: 0.9rem; overflow: hidden; border-radius: var(--radius-sm); }
+.pz-bar .is-prize { background: var(--color-primary); }
+.pz-bar .is-club { background: color-mix(in srgb, var(--text-muted) 55%, transparent); }
+.pz-bar .is-adds { box-sizing: border-box; border: 1.5px solid var(--color-primary); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.pz-key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); color: var(--text-primary); font-size: 0.9rem; font-weight: 600; }
+.pz-key .muted { font-weight: 400; }
+.pz-key .mg-sq-box { --sq: 0.75rem; --sq-line: 1px; display: inline-block; vertical-align: -1px; outline: 0; }
+.pz .cc-slider { margin-top: var(--space-2); }
+.pz .cc-ticks { height: 1.9rem; }
+.pz .cc-tick:not(.is-passed) { color: var(--text-muted); }
+/* An amount after its words, the currency before the box */
+.pz-in { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); color: var(--text-primary); }
+.cc .pz-in label { margin: 0; color: var(--text-primary); }
+.pz-in > span { display: flex; align-items: center; gap: var(--space-2); }
+.pz-in b { font-weight: 400; }
+.cc .pz-in input { box-sizing: border-box; width: 6.5rem; margin: 0; text-align: center; }
+/* What it comes to, large at the right */
+.pz-eq { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-1); color: var(--text-muted); }
+.pz-eq strong { color: var(--text-primary); font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; line-height: 1.3; }
+.pz-n { justify-self: center; width: 9rem; margin: var(--space-1) 0; }
+/* A place's slider: grey the part the places above took, green its own, the
+   knob at the end of it. The range over it is see-through but for its knob,
+   and lets the card scroll under a finger going up or down */
+.pz-place { padding: var(--space-2) 0; }
+.pz-place-top { display: flex; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); color: var(--text-primary); }
+.pz-place-top strong { font-weight: 600; text-align: right; }
+.pz-track { position: relative; height: var(--cc-track); margin: 0 calc(var(--cc-thumb) / 2); border-radius: var(--radius-pill); box-shadow: var(--nm-sunken-small); }
+.pz-track i { position: absolute; top: 0; bottom: 0; display: block; }
+.pz-taken { left: 0; border-radius: var(--radius-pill) 0 0 var(--radius-pill); background: color-mix(in srgb, var(--text-muted) 55%, transparent); }
+.pz-mine { border-radius: var(--radius-pill); background: var(--color-primary); }
+.cc .pz-range { position: absolute; top: calc((var(--cc-track) - var(--nm-field)) / 2); left: calc(var(--cc-thumb) / -2); width: calc(100% + var(--cc-thumb)); touch-action: pan-y; }
+.pz-range::-webkit-slider-runnable-track { box-shadow: none; }
+.pz-range::-moz-range-track { box-shadow: none; }
+/* The Summary: what has been paid for beside a full house */
+.pz-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: var(--space-3); padding: var(--space-1) 0; color: var(--text-primary); }
+.pz-table { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--space-4); }
+.pz-table.is-one { grid-template-columns: minmax(0, 1fr) auto; }
+.pz-table .pz-row { grid-column: 1 / -1; grid-template-columns: subgrid; }
+.pz-row :is(em, b) { font-style: normal; font-weight: 600; text-align: right; white-space: nowrap; }
+.pz-row em { color: var(--color-warning); }
+.pz-row.is-head { font-size: 0.8rem; }
+.pz-row.is-head :is(em, b) { font-weight: 400; }
+.pz-row.is-head b { color: var(--text-muted); }
+.pz-row.is-sum :is(em, b) { font-family: var(--font-display); font-size: 1.3rem; font-weight: 400; line-height: 1.5; }
+.pz-row.is-line { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--text-muted); }
+/* Over the bar of places on the Entries card: how many, and what has come in */
+.mg-entries-said { display: grid; grid-auto-flow: column; justify-content: space-between; align-items: start; gap: var(--space-3); margin-bottom: var(--space-3); text-align: center; }
+.mg-entries-one { display: grid; gap: 2px; align-content: start; }
+.mg-entries-one small { color: var(--text-muted); font-size: 0.8rem; }
+.mg-entries-one b { font-family: var(--font-display); font-size: 1.15rem; font-weight: 400; line-height: 1.5; white-space: nowrap; }
+.mg-entries-one i { font-style: normal; }
+.mg-entries-one .is-max { color: var(--text-muted); }
+.mg-entries-one .is-paid { color: var(--color-warning); }
+.mg-entries-one em { color: var(--text-muted); font-size: 0.75rem; font-style: normal; }
+/* Contact us (parts/contact.js): The Dive Club's ways, a row each */
+.mg-contact-ways { display: grid; gap: var(--space-3); }
+.cc .mg-contact-ways .cc-way { margin: 0; padding-block: var(--space-2); color: inherit; text-decoration: none; }
+.cc-way svg.mg-contact-on { width: 0.8rem; height: 0.8rem; color: var(--text-muted); }
 .mg-status-auto { margin-bottom: 0; }
 /* Cancel, or Uncancel, under the table (ui-list 340) */
 .mg-status-cancel { margin: var(--space-4) 0; }

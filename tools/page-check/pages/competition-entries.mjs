@@ -72,7 +72,7 @@ export default {
 			const op = (who) => getComputedStyle(line(who).querySelector('.mg-entry')).opacity;
 			if (op('Player 03') === '1' || op('Player 01') !== '1') return 'greyed at ' + op('Player 03') + ' and ' + op('Player 01');
 			e = (await tap('Player 01', 'interested')) || (await tap('Player 01', 'confirmed')); if (e) return e;
-			return /21 interested|20 interested/.test(card().querySelector('.mg-places-head').textContent) ? null : 'the places say ' + card().querySelector('.mg-places-head').textContent;`, { shot: true }),
+			return /Interested2[01]/.test(card().querySelector('.mg-places-head').textContent) ? null : 'the places say ' + card().querySelector('.mg-places-head').textContent;`, { shot: true }),
 		step('the places stay in sight as the list scrolls', `
 			const d = card(), head = d.querySelector('.mg-places-head');
 			if (d.scrollHeight - d.clientHeight < 300) return 'the card does not scroll: ' + d.scrollHeight + ' in ' + d.clientHeight;

@@ -53,8 +53,8 @@ const asked = () => JSON.parse(sessionStorage.getItem('pc.dialogs') || '[]');
 // A rule tree's card or button on the open card, and whether it is lit
 const tb = (k) => card().querySelector('.mg-break[data-key="' + k + '"]');
 const lit = (k) => !!tb(k) && tb(k).classList.contains('is-on');
-// The places meter: its words, and its squares by state
-const places = (root) => { const m = (root || $('#mg-entities')).querySelector('.mg-places'); return m ? { tag: m.tagName, words: m.querySelector('.mg-sq-words').textContent, n: (st) => m.querySelectorAll('.mg-sq-box.is-' + st).length, all: m.querySelectorAll('.mg-sq-box').length } : null; };
+// The places meter: its words (its label on the Entries card, where the summary over it says them), and its squares by state
+const places = (root) => { const m = (root || $('#mg-entities')).querySelector('.mg-places'); return m ? { tag: m.tagName, words: (m.querySelector('.mg-sq-words') || { textContent: m.getAttribute('aria-label') }).textContent, n: (st) => m.querySelectorAll('.mg-sq-box.is-' + st).length, all: m.querySelectorAll('.mg-sq-box').length } : null; };
 // A match card's scores: a side's row of squares, its number box, and a finger on the row
 const sqSide = (i) => [...card().querySelectorAll('.mg-sq-side')][i];
 const sqRow = (i) => sqSide(i).querySelector('.mg-sq-set');

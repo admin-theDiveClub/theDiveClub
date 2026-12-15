@@ -65,10 +65,10 @@ select is((:'v'::jsonb)->'me'->>'entry_id', null, 'not entered');
 select is((select string_agg(k, ',' order by k) from jsonb_object_keys(:'v'::jsonb) k),
 	'competition,me,officials,series,stages', 'the exact keys');
 select is((select string_agg(k, ',' order by k) from jsonb_object_keys((:'v'::jsonb)->'competition') k),
-	'competition_id,confirmed_count,ends_on,entries_count,i_run_it,my_rank,name,picture_path,rules,settings,short_code,starts_on,status,status_manual,venue,venues,would_be_status',
+	'competition_id,confirmed_count,ends_on,entries_count,fee_count,i_run_it,my_rank,name,picture_path,rules,settings,short_code,starts_on,status,status_manual,venue,venues,would_be_status',
 	'the competition''s exact keys');
 select is((select string_agg(k, ',' order by k) from jsonb_object_keys((:'v'::jsonb)->'competition'->'settings') k),
-	'accounts_required,captains_claim,entry_fee_credits,entry_mode,is_listed,join_requests,max_entries,max_reserves,paid_confirms,payment_by,play,public_shows_players,sanctioned,scotch,side_size',
+	'accounts_required,captains_claim,credit_price,entry_fee_cash,entry_fee_credits,entry_fee_currency,entry_fee_in,entry_mode,is_listed,join_requests,max_entries,max_reserves,paid_confirms,payment_by,play,prize,public_shows_players,sanctioned,scotch,side_size',
 	'every competition setting');
 
 -- As an entrant, and as someone not in it

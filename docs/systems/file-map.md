@@ -107,6 +107,8 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 | `squares.js` | `TDCSquares`: a score or a count as squares |
 | `winner.js` | `TDCWinner`: tap the winner. `TDCWinner.LOOK` is its one look |
 | `frame-card.js`, `stylesheets/frame-card.css` | `TDCFrameCard`: a frame, changed from a match's history |
+| `prize.js` | `TDCPrize`: the entry fee in words, a tournament's prize money, its sums and cards |
+| `contact.js` | `TDCContact`: how to reach The Dive Club, over the open card |
 | `time.js` | `TDCTime`: the night strip, opening hours, the calendars |
 | `podium.js` | `TDCPodium`: points for a night's places |
 | `person.js` | `TDCPerson`: a person's screen on a card |

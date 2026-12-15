@@ -114,7 +114,7 @@ From its developer pages (`developer.ikhokha.com/overview`, which must be read i
 
 ## 6. Paying for an event
 
-**Built for The Dive Club** (`systems/payments.md`, "Paying for a tournament", "Refunds", "A changed fee"): Pay on the site in the Entry settings; Pay R70 in yellow, or Pay 100 credits; second buy-ins; refunds to credits; a cancelled event refunded at once.
+**Built for The Dive Club** (`systems/payments.md`, "Paying for a tournament", "Refunds", "A changed fee"): Pay on the site in the Entry settings; Pay R70 in yellow, or Pay 100 credits; second buy-ins; refunds to credits; a cancelled event refunded at once. **Built for every club** (15 Dec; the same file, "The entry fee and the prize money"): the fee in cash or credits, the prize money, the count.
 
 **Settled with it, and not to be reopened:** paid by hand is a plain mark, with no amount, no method and no credits written under it (recording cash as credits, with Cash, Card or Free, was rejected).
 
@@ -122,6 +122,9 @@ From its developer pages (`developer.ikhokha.com/overview`, which must be read i
 
 - **Which account takes the event's money** (§1, 7). Today it is always the venue's default.
 - **Each player of a team paying their own part.** `payment_by` is on the record (`entry` or `member`), but a pair or team has one fee, paid by any of its players.
+
+**Built 15 Dec, kept for its reasons:**
+
 - **The entry fee in cash or credits** (UV, 15 Dec). The entry fee box gains a **toggle**, Cash on its left and Credits on its right (the site's two-way switch, always filled, not two buttons), and in cash a drop-down of currencies, ZAR chosen. The currency and the amount sit in one row, as the role and the search do where officials are added (`.mg-add-row`). **Cash is chosen for everyone.** The amount and its currency show wherever the fee does; no payment moves through the site for it, and the director ticks Paid by hand. Everyone sees the credits side. Where the club can't take payments on the site (every club but The Dive Club today), moving the toggle to Credits opens a pop-up over the card and, once that is closed, the toggle slides back to Cash (*the slide back is Claude's*). It says to contact The Dive Club, to set up payments through the club's own gateway or to have the club listed as an affiliated club.
   - *Why (found on production, 15 Dec):* Basil's directors tick Paid (62 of 64 on one tournament), but no tournament there has a fee. The box asks for credits, which that club doesn't use.
   - The currencies are those of the venues affiliated with us, each from its venue's country (UV, 15 Dec). Venues hold a currency and no country yet; all are ZAR.
@@ -221,8 +224,8 @@ Held until the system is ready to show. Its clauses, to settle with UV and then 
 | Who | Where | What |
 |---|---|---|
 | **A player** | Account card, Credits and orders | Their balance at each venue, and every credit in and out with what it paid for. **Built** (`foundations.md`, "Buying credits") |
-| **A director** | The count (§6) | One event: who paid, the fee, the prize money, the club's cut. Not built |
-| **A player** | The event; its entry settings, locked | The winnings and their split; in the settings the club's cut too (§6). Not built |
+| **A director** | The count (§6) | One event: who paid, the fee, the prize money, the club's cut. **Built** |
+| **A player** | The event; its entry settings, locked | The winnings and their split; in the settings the club's cut too (§6). **Built** |
 | **A club's owner** | The venue's payments | The connection's state; a statement by month (received online, the gateway's fees, refunds, UV's fee, taken by hand; at The Dive Club also credits sold, spent and **still held**, which is what the club owes in future play); the till's cash-ups; an export for the accountant. Not built |
 | **UV** (site owner) | The same, for every club | Each club's statement and fee; connections with failed notices. Not built, but for the notices |
 
@@ -231,7 +234,7 @@ Held until the system is ready to show. Its clauses, to settle with UV and then 
 
 ## 11. The database
 
-**Built:** `tbl_payment_connections`, `tbl_payment_events`, the top-up's account and what it pays for, the ledger's entry and buy-in kinds with their refunds (links of their own a kind, not a general `ref_table`).
+**Built:** `tbl_payment_connections`, `tbl_payment_events`, a tournament's fee in cash or credits and its prize, a venue's country, the top-up's account and what it pays for, the ledger's entry and buy-in kinds with their refunds (links of their own a kind, not a general `ref_table`).
 
 **Still to come:** an event's account; the agreement accepted; a payment in rand with no credits behind it; a fee plan a venue; an order from the till, with no player. Every write goes through a `tdc_` function, and a new table naming `tbl_players` goes into `private.tdc_merge_players`.
 
@@ -241,7 +244,7 @@ Held until the system is ready to show. Its clauses, to settle with UV and then 
 |---|---|---|
 | 1 | **PayFast at The Dive Club** | Built and Live, but for the late check on live (PM5) |
 | 2 | **Pay in one step** | Built: entries, buy-ins, orders, refunds to credits |
-| 3 | **The payments received, and the credits history** | The history is built. The payments received (§6) are not |
+| 3 | **The payments received, and the credits history** | Built: the history; the payments received at an event (§6) |
 | 4 | **The till** (§8) | Not built |
 | 5 | **Other clubs, paid directly** (§0, STATUS PM12) | To design with UV: a payment in rand; iKhokha; the settings menu; who is owed a refund; the club's list of payments. Needs a live iKhokha account to try it on. The service charge (PM11) comes first, at The Dive Club |
 | 6 | **The agreement and the terms** (§9) | Held until Stage 5 can be shown. Signed before a club goes live |

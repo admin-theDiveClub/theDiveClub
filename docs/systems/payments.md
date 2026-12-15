@@ -4,9 +4,10 @@ How money is paid on the site today: credits bought online, tournament entries, 
 
 ## What's true now
 
-- **Every payment buys credits at one venue; things are paid from credits.** Short of credits, the player pays the difference online and the thing is paid in the same step. One record (the ledger, `tbl_credit_ledger`) then holds every rand, and a refund costs nothing.
+- **Every payment buys credits at one venue; things are paid from credits.** Short of credits, the player pays the difference online in the same step. One record (the ledger, `tbl_credit_ledger`) holds every rand.
 - **The Dive Club is the one venue connected**, through its own PayFast account, Live. Other clubs will be paid directly in rand, with no credits (not built: the design's §0).
 - **What can be paid online:** credits (the Add credits card), a tournament's entry and second buy-in, a shop order. **League fees can't**: "A league's fees are paid to whoever runs it, for now."
+- **A tournament's fee is in cash or credits.** A cash fee is shown, and paid to whoever runs it, never on the site.
 - **Two ways, offered first:** Apple Pay and more (PayFast's own page), then Card or Instant EFT (PayFast's pop-up over our page).
 - **PayFast's notice lands the credits, never the page.** It is saved as it came, checked, and decided once. A player may close the card or the app halfway: the credits still land.
 - **Who may:**
@@ -14,7 +15,7 @@ How money is paid on the site today: credits bought online, tournament entries, 
 | Act | Who |
 |---|---|
 | Manage a venue's payment accounts, Check, Land | The site owner, at every venue, for now (`private.tdc_can_manage_payments`) |
-| Turn on Pay on the site, set the fee | Whoever runs the tournament |
+| Set the fee and the prize, turn on Pay on the site | Whoever runs the tournament |
 | Refund a payment made on the site to credits | The venue's owner or an admin, and the site owner; **not** the director as such |
 | See Pay while an account is in Testing | The site owner and the venue's staff |
 
@@ -32,8 +33,9 @@ How money is paid on the site today: credits bought online, tournament entries, 
 | The card has no time limit of its own while starting or under PayFast's pop-up | PM6 |
 | PayFast's pop-up may open in the buyer's currency | PM7 |
 | A service charge on online payments | PM11 |
+| The refunds page has no words for a cash fee | PM13 |
 
-Code: `scripts/pay.js` (the payment card), `credits-card.js`, `parts/payments.js` (the accounts card), `competition.js`, `shop.js`, `supabase/functions/payments/`.
+Code: `scripts/parts/prize.js` (the fee in words, the prize's sums and cards), `parts/contact.js`, `scripts/pay.js` (the payment card), `credits-card.js`, `parts/payments.js` (the accounts card), `competition.js`, `shop.js`, `supabase/functions/payments/`.
 
 ## A venue's payment accounts
 
@@ -206,7 +208,7 @@ Whatever told the site owner something shows on the account it concerns: the las
 
 ## Paying for a tournament
 
-**Pay on the site** (`tbl_competitions.pay_online`) is a switch in the Entry settings, off for a new tournament. The fee is a whole number of credits; 0 is free. The switch needs a venue the tournament is played at that sells credits; with several venues, **Paid at** asks which (`pay_venue_id`). With no venue, nothing is paid on the site, and only a venue's owner or admin can list it as played at (`foundations.md`, "Venues"), so a director who is neither asks them. Turned off, every way of paying is refused, the rest of a raised fee too ("Pay whoever runs it."). Its words say what players will be offered, or why not, and that "I add everybody myself" shows players no Pay.
+**Pay on the site** (`tbl_competitions.pay_online`) is a switch in the Entry settings, off for a new tournament and shown only while the fee is in credits. 0 is free. The switch needs a venue the tournament is played at that sells credits; with several venues, **Paid at** asks which (`pay_venue_id`). With no venue, nothing is paid on the site, and only a venue's owner or admin can list it as played at (`foundations.md`, "Venues"), so a director who is neither asks them. Turned off, every way of paying is refused, the rest of a raised fee too ("Pay whoever runs it."). Its words say what players will be offered, or why not, and that "I add everybody myself" shows players no Pay.
 
 **Who may pay, and when** (`private.tdc_thing_to_pay`, in words when refused): somebody on the list, interested or confirmed and unpaid; an interested one only **while a place is free**. Not once withdrawn, or once the tournament is cancelled or finished (the status in force, `private.tdc_tournament_status`; never the column, which still says cancelled after Uncancel). **A pair or team has one fee, paid by any of its players**, and somebody still without one can't pay yet. Somebody who paid on the site for a place of their own can't be put on a pair or team until that is refunded, as the fee is one a side. A second buy-in is paid the same way.
 
@@ -240,6 +242,30 @@ Functions: `tdc_my_entry_payment`, `tdc_pay_with_credits`, `tdc_start_online_pay
 - The ledger's `entry_refund` and `buy_in_refund` name the payment they are against (`refund_of`). A payment may go back in parts, never past what is still paid.
 - **Money back to a card** is not on the site: the owner does it in PayFast's dashboard.
 
+## The entry fee and the prize money
+
+UV, 15 Dec; the decisions and their reasons are in `docs/design/payments.md` §6. Tournaments only: a league keeps no fee.
+
+**The fee is on one side** (`entry_fee_in`): cash (`entry_fee_cash`, whole units of `entry_fee_currency`) or credits (`entry_fee_credits`). The other is 0, held by a check and a trigger, so everything that reads the credits owed reads a cash fee as none. `tdc_set_entry_fee` writes it. The currencies offered are those of the active venues (`tdc_currencies`); a venue has a country (`tbl_venues.country`, ZA for all) with no box for it yet.
+
+- **Moving to Credits needs a venue that sells them.** With no venue it says to add one; at a club that can't take payments the pop-up leads to Contact us (The Dive Club's WhatsApp, email and phone, from its venue record), and the switch goes back to Cash. The function refuses too. A fee already in credits stays.
+- **Credits to cash gives back what was paid on the site**, as lowering the fee to 0 does, and each player is told why.
+
+**What is kept is what was set, never what it comes to** (`tbl_competitions.prize`, `tdc_set_prize`): `{ percent, guaranteed, subsidy, split: [{ places, share }] }`, the shares adding up to 100. Null is Not set. The sums are in one place, `parts/prize.js`:
+
+| Step | Sum |
+|---|---|
+| Entry fund | Entries × fee. In credits, at the price of the club's credit |
+| Prize money | The fund × the percentage, never less than the guarantee |
+| What is won | Prize money + the subsidy |
+| A place | Its share, rounded down to the rand; the odd rand goes to the winner |
+| The club | The fund less what is won: keeps, or puts in |
+
+- **At least** is the same with no entries; **up to** is a full house, which needs a maximum (the Format card's). With no maximum the guarantee and the shares are told, no amounts.
+- **The places that win stop where equal players stay together**, up to 16 and to the maximum: a knockout 1, 2, 4, 8, 16, and 3 with a third-place match; a double elimination 1, 2, 3, 4, 6, 8, 12, 16 (*Claude's*); a table every number. A format change that no longer fits asks for them again: Save waits for it, and the event shows the prize with no split until then.
+- **The count** (`private.tdc_fee_count`, in `tdc_competition_view` for everybody): entries paid, confirmed ones paid, what is in, and what it should come to. Never who. A second buy-in is in the money and the Summary, not in 16:12:10; money from somebody interested or withdrawn is in both amounts. Paid on the site counts what was paid; paid by hand counts the fee.
+- **Where it shows:** the Entry settings (every card, locked for players, the club's part included), the summary over the bar on the Entries card (amounts for whoever runs it), the Details card, signed out too (the winnings and their split only), and the picture shared from the QR card. The next tournament of a series copies the fee and the prize.
+
 ## A changed fee
 
 **What is owed is the fee now, less what was paid on the site**, counted from the ledger (`private.tdc_site_paid`). Buy-ins follow the same rule. A trigger does it, whoever changes the fee.
@@ -250,7 +276,7 @@ Functions: `tdc_my_entry_payment`, `tdc_pay_with_credits`, `tdc_start_online_pay
 | **Lowered**, 30 to 20 | The 10 goes back at once and the player is told, a withdrawn one too. Lowered to 0, all of it goes back and it is unpaid |
 
 - **The rest paid in cash:** whoever runs it ticks "The other 10 paid by hand" (`tdc_set_rest_paid`, `rest_paid_at`). It then owes nothing more, whatever the fee does next.
-- **Paid by hand stays paid** whatever the fee: no amount is kept for it, so the director collects the difference.
+- **Paid by hand stays paid** whatever the fee: no amount is kept for it, so the director collects, or gives back, the difference. A first cash fee says nothing of those already ticked.
 - **The director is told before Save**, under the fee, what it will do ("Saving gives back 10 credits at once, on 1 payment made on the site…"), and after it.
 
 ## Paying for an order

@@ -10,8 +10,9 @@
 // name. Let the status badge be a full width card (like the interested button
 // on competitions page) below the directors. Use site yellow for the short
 // link"): the event's picture in its shield at the top, the name centred, the
-// season, the date, the venues and the co-ordinators, the status as a full
-// width card, the four tiles, then the QR box: its heading, the code (the
+// season, the date, the venues and the co-ordinators, the prize money where it
+// is set (UV, 15 Dec: "put the prize line on the picture people share"), the
+// status as a full width card, the four tiles, then the QR box: its heading, the code (the
 // site's diver in its middle), the short link in yellow. 1080 × 1920 (taller
 // only when the details leave the code too little room), a PNG so the code
 // stays sharp when a chat app shrinks it.
@@ -24,10 +25,11 @@
 // follows the page's theme. The tiles' drawings are the page's own: each is
 // copied off screen at the TV's size and painted from what the browser laid out.
 //
-//   TDCSharePicture.make({ view, tiles, link, head, tone, name, area, status, demo })
+//   TDCSharePicture.make({ view, tiles, link, prize, head, tone, name, area, status, demo })
 //     -> Promise of a File
 //     view: the banner's view (competition.js, bannerView); tiles: the page's
-//     #mg-rules; link: what the code opens; head: the QR box's heading; tone:
+//     #mg-rules; link: what the code opens; prize: the prize money's line (TDCPrize.line),
+//     or ''; head: the QR box's heading; tone:
 //     'open' (green), 'live' (yellow) or 'done' (the text's colour), as the TV
 //     page's QR box; name: the file's name, before .png; demo: marked Demo in the
 //     corner, and the site's address under the code, as its short link leads
@@ -90,7 +92,7 @@ const TDCSharePicture = (() => {
 			'" fill="none" stroke="' + color + '" stroke-width="' + (line * 24 / size) + '" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'));
 	}
 
-	async function make({ view, tiles, link, head, tone, name, area, status: statusEl, demo }) {
+	async function make({ view, tiles, link, prize, head, tone, name, area, status: statusEl, demo }) {
 		await TDCCredits.loadQr();
 		const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 		const C = {
@@ -206,6 +208,10 @@ const TDCSharePicture = (() => {
 		const textH = lines.reduce((n, l) => n + lineH(l), 0) + Math.max(0, lines.length - 1) * 0.75 * REM;
 		const rowY = y;
 		y += textH + (lines.length ? REM : 0);
+		// The prize money, centred, as large as one line allows (at most 1.6rem)
+		const prizeSize = prize ? Math.floor(Math.max(0.9 * REM, Math.min(1.6 * REM, 1.6 * REM * EV / Math.max(1, width(prize, font(1.6 * REM, true))))) * 10) / 10 : 0;
+		const prizeText = prize ? cut(prize, font(prizeSize, true), EV) : '', prizeCap = prize ? capOf(font(prizeSize, true)) : 0, prizeY = y + (prize ? 0.2 * REM : 0);
+		if (prize) y = prizeY + prizeCap + 1.2 * REM;
 		// The status, a card the side's width (UV, 10 Dec: "like the interested
 		// button on competitions page", .btn-primary.mg-enter): as tall as a
 		// field, its words bold in the middle, filled in the badge's colour and
@@ -279,6 +285,8 @@ const TDCSharePicture = (() => {
 		}
 
 		nameLines.forEach((l, i) => text(l, W / 2, nameY + nameCap + i * nameSize * 1.32, font(nameSize, true), C.text, 'center'));
+
+		if (prizeText) text(prizeText, W / 2, prizeY + prizeCap, font(prizeSize, true), C.text, 'center');
 
 		// A demo's mark, in the message pill's yellow, in the top corner
 		if (demo) {

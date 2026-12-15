@@ -43,7 +43,7 @@ const director = (seed) => [
 		await sleep(600); const v = [...document.querySelectorAll('#mg-entities [data-view]')].find((b) => b.dataset.view === 'entries'); if (v) v.click();
 		$('#mg-entities .mg-entity-list[data-list=confirmed] .mg-entity-open').click();
 		const row = await until(() => card().querySelector('.mg-entry-settings')); if (!row) return 'no Entry settings on the Entries card';
-		if (!/35 credits/.test(row.textContent) || !/Not public/.test(row.textContent)) return 'its row says ' + row.textContent;
+		if (!/R35 /.test(row.textContent) || !/Not public/.test(row.textContent)) return 'its row says ' + row.textContent;
 		row.click(); if (!(await until(() => title() === 'Entry settings' && card().querySelector('#mg-set-fee')))) return 'the row did not open them';
 		await sleep(700);
 		return card().querySelector('#mg-set-fee').value === '35' && !on('#mg-set-listed') ? null : 'they differ there';`, { shot: true }),

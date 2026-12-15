@@ -73,7 +73,8 @@ Made with `tdc_create_tournament`, changed with `tdc_update_tournament`, whose l
 | Name | 2 to 120 characters | |
 | Format | Single elimination, double elimination, round robin, groups then knockout (`swiss` in the database only) | Single elimination |
 | Maximum entrants | 2 to 1024, or no limit. Counts the confirmed | No limit |
-| Entry fee | Credits, 0 or more | 0 |
+| Entry fee | Cash in a currency, or credits; 0 or more | Cash, 0 |
+| Prize money (`payments.md`, "The entry fee and the prize money") | A percentage of the entry fund, a guaranteed amount, a subsidy, the places that win | Not set |
 | Who may enter (`entry_mode`) | The director only, anybody interested, or join straight away | The director only |
 | Paid confirms (`paid_confirms`) | Marking somebody paid also confirms them | On from the page |
 | Winners move on (`progression`) | Automatically or by hand. It governs what the site does for the director, never what the director may do | Automatically |

@@ -107,7 +107,7 @@ A table: a row for each thing somebody may do, a column for each status, a dot w
 
 On the QR card, for everybody (`parts/share-picture.js`, `TDCSharePicture`).
 
-- **The picture** is upright, for a phone: the event's picture, name, season, date, venues and who runs it, its status, the four tiles, then the QR with a heading that follows the status, and the short link. It follows the theme of the page. A picture that will not load is said on the card and drawn without.
+- **The picture** is upright, for a phone: the event's picture, name, season, date, venues and who runs it, the prize money where it is set, its status, the four tiles, then the QR with a heading that follows the status, and the short link. It follows the theme of the page. A picture that will not load is said on the card and drawn without.
 - **The heading:** Scan to enter (open, and players put themselves down), Scan for the draw (running), Scan for the results (finished), else Scan for the tournament; a league's is Scan for the league. The code always opens the event's page.
 - **The message:** name, season, date and time in full, venues, link, a line each.
 - **On a phone** the picture goes to the share sheet with the message as its caption, and the message is copied too, since WhatsApp on an iPhone drops a caption that comes with a picture. If the phone says the tap was too long ago: "The picture is ready: tap Share again". A phone that cannot share files shares the message alone.
@@ -172,7 +172,8 @@ One part (`entryPart`, `leagueEntryPart`), on the Players card and on the Entrie
 
 | Setting | |
 |---|---|
-| Entry fee | In credits; 0 is free. Changed after people have paid on the site, it says what Save will do: lowered, the difference goes back at once and they are told; raised, the rest is asked for. Money paid by hand is not touched |
+| Entry fee | Cash, with its currency, or credits; 0 is free. Changed after people have paid on the site, it says what Save will do: lowered or moved to cash, the difference goes back at once and they are told; raised, the rest is asked for. Money paid by hand is not touched |
+| Prize money, Subsidy, Places that win, Summary | What is won and how it is shared, with the sums: `payments.md`, "The entry fee and the prize money" |
 | How players get in | "I add everybody myself"; "Anyone can mark themselves interested", and you confirm them; or "Anyone can confirm their own entry" |
 | Pay on the site | Needs a venue that sells credits, and which one when there are several. The rest: `payments.md`, "Paying for a tournament" |
 | Paid confirms | On to begin with: a player who pays on the site is confirmed, while a place is free |
@@ -571,6 +572,7 @@ The page checks are in `tools/page-check/pages/`, against the local copy (`tests
 | `competition-entries`, `competition-season-name`, `competition-moved-on` | The Entries card; the season's name; a changed result |
 | `competition-live`, `competition-live-all` | The sign-in gone; every change shown live |
 | `competition-league`, `competition-nights`, `competition-teams`, `competition-on-the-night`, `competition-night-tournaments` | A season, its nights, its teams and the other two formats |
+| `competition-prize` | The fee in cash or credits, the prize money, the count |
 | `competition-share`, `competition-tv`, `competition-tv-league`, `competition-tv-live` (the TV ones at `--widths 1778`) | Share and the TV page |
 | `competitions`, `competition-my-match`, `leagues-forward` | The list, My match, the old addresses |
 
