@@ -48,7 +48,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 
 | | What | Why, or how |
 |---|---|---|
-| CR1 | **Push migration `20261215100000_codes_and_refunds`, then deploy the site** (UV, 15 Dec) | Only owners and admins make redeem codes, nobody redeems one they made, and a refund gives each payer back what they paid. Then look: Redeem Codes is gone for plain staff |
+| UD6 | **Push migration `20261215110000_draw_runs_itself`, then deploy the site** (15 Dec) | Until it is pushed the knockout after the groups still waits for Make the knockout. Then 4fx |
 | 4ep | **Check Supabase's Redirect URLs, then try the sign-in card** | Without two entries, Google sign-in and a sign-up email from a league's page land on the home page † |
 | 3 | **Turn on the signup bot check** (Turnstile or hCaptcha) | Entering a competition rests on a confirmed email alone; this is the other half of "a verified account" |
 | PM7 | **Ask PayFast to turn off Multi-Currency Pricing on The Dive Club's account** | Its pop-up opens in euros. The site sends rand only, and the account has no setting for it. Until then a player can tap the total and pick ZAR |
@@ -110,6 +110,9 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | TP3 | **Fill a tournament's places** (maximum 4) | Interested take no place: four confirmed and more names down all go in. I'm interested stays on and says Full, Confirm my entry goes, and confirming a fifth is refused until the maximum is raised |
 | 4fw | **Win a tournament match on a phone with the tournament's page closed** | The deciding frame submits with no question, the card locks, "Match over. The result is in.", and the winner is in the next round on the TV. Then correct it from the match's card |
 | 4fx | **Play one through with Matches start on their own** | A semi-final starts once both its players are known, with nothing else in its round started. Two players meeting off byes start once the first round has. After groups, each knockout place fills as its group settles |
+| UD3 | **Live over a league's standings on a league night**, two phones | Off, both phones show the same signed table. On, the frames being played count, and the other phone's table does not change |
+| FA34 | **Correct a frame on a signed team card**, as the league's director: tap the frame | The card re-opens and both teams sign again. Put back as it was, both signatures stand |
+| CR1 | **Redeem Codes as plain staff, and a refund of a shared payment** | Redeem Codes is gone from their menu. Each payer gets back what they paid |
 | 4fy | **Clear result on a played final**, then on a semi-final | The places read "Winner of…" again and the match is gone; earlier rounds reopen. Drag a place onto a scored match: it says the match is deleted first |
 | PC10 | **Clear one result in the middle of a draw** | Both players stay, the rounds before keep their scores, the winner leaves the next round |
 | 4es | **Score a match on the draw, then look for it elsewhere** | The same score on the match page, both players' lists and profiles, and followers' feeds † |
@@ -381,7 +384,7 @@ Real, small, and none of them blocking.
 
 | Id | Today | What UV decided |
 |---|---|---|
-| UD2 | **No page shows a team's star** | UV, 25 Nov: a star on every team's card. It went with the old league pages; the counts are still there (`tdc_team_star_counts`) |
+| UD2 | **No page shows a team's star** | UV, 25 Nov: a star on every team's card. It went with the old league pages; the counts are still there (`tdc_team_star_counts`). A picture of it under a team's players went to UV on 15 Dec, to say yes before it is built |
 
 **Found while checking the docs against the code** (15 Dec; read, not tried on a phone)
 
