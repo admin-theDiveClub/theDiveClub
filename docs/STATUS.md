@@ -383,7 +383,6 @@ Real, small, and none of them blocking.
 | Id | Today | What UV decided |
 |---|---|---|
 | UD2 | **No page shows a team's star** | UV, 25 Nov: a star on every team's card. It went with the old league pages; the counts are still there (`tdc_team_star_counts`) |
-| UD3 | **Signed in, the league standings count matches being played; signed out, only signed nights** | So two people can see two tables on a league night. UV, 29 Oct: a Live switch for each viewer, off to start with. It went with the old Standings tab (Claude's, 7 Dec) |
 | UD6 | **The knockout after the groups waits for Make the knockout** | UV, 4 Dec: it fills as each group settles and its matches start by themselves. The page shows the names only |
 | UD7 | **Two players who both come from byes wait for Start round** | UV, 4 Dec: matches start on their own, these included; the switch's own words say so too (4fx) |
 

@@ -239,7 +239,7 @@ The functions are `tdc_set_sides`, `tdc_add_side`, `tdc_name_side`, `tdc_order_s
 
 ### The three views, and Standings
 
-**Entries · Players · Standings** is an icon switch, kept in the browser. It opens on Entries before play and on Standings once under way. **Active only** beside it shows Confirmed alone in Entries, and leaves the knocked out (in a league, those away) out of the other two.
+**Entries · Players · Standings** is an icon switch, kept in the browser. It opens on Entries before play and on Standings once under way. **Active only** beside it shows Confirmed alone in Entries, and leaves the knocked out (in a league, those away) out of the other two. A league's standings have **Live** beside them, off to start with: on, matches being played count too (`leagues.md`, Standings).
 
 - Standings show the same for everybody, in every format: still in green, playing yellow, knocked out grey at the foot or hidden. A player in any match still to play is still in; a bye does not keep anybody in.
 - A tap on a player in the standings brings their matches forward and fades the rest; a tap again ends it.

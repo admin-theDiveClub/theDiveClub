@@ -2242,9 +2242,10 @@
 			const label = node('p', 'mg-view3-name');
 			label.addEventListener('click', () => { if (viewNow() === 'entries') return; if (focusKey) focusOn(null); else if (viewNow() === 'standings' || teamLeague()) standingsCard(); });
 			const line = node('div', 'mg-view3-line');
-			line.append(sw, activePlayers());
+			line.append(sw, activePlayers(), liveStandings());
 			viewRow.append(line, label);
 		}
+		liveStandings();   // there over the standings alone
 		const at = VIEWS.findIndex(([k]) => k === viewNow());
 		viewRow.dataset.at = String(at);
 		viewRow.querySelector('.mg-view3-switch').style.setProperty('--p', String(at / 2));
@@ -4707,9 +4708,33 @@
 		box.addEventListener('change', () => keep(box.checked));
 		return row;
 	}
+	// Live, over a league's standings (UV, 29 Oct: "add a toggle to the standings
+	// page to allow live updates"; off to start with, so the table everybody sees
+	// first is the signed one): on, the matches being played count too and the
+	// table follows them, as the page reads itself again. Signed in only, as
+	// the public read never counts them; nothing to switch where the nights are
+	// tournaments, whose points come from finished draws. Its name shows, or the
+	// two yellow switches could not be told apart (Claude's). Kept in this browser
+	const LIVE_STORE = 'tdc.competition.live-standings';
+	let liveOn = false, liveRow = null;
+	try { liveOn = localStorage.getItem(LIVE_STORE) === '1'; }
+	catch (e) { TDC.error(AREA, 'the live standings\u2019 choice kept in this browser could not be read, so they show signed results only.', e, statusEl); }
+	function liveStandings() {
+		if (!liveRow) {
+			liveRow = activeBox('mg-live-standings', 'Live', liveOn, (on) => {
+				liveOn = on;
+				keepIn(LIVE_STORE, on);
+				TDC.busy(liveRow, refresh(statusEl, 'live'), statusEl);
+			});
+			liveRow.classList.add('mg-live-view');
+			liveRow.querySelector('label').classList.remove('visually-hidden');
+		}
+		liveRow.hidden = !LEAGUE || !SIGNED_IN || !!LG.draws || viewNow() === 'entries';
+		return liveRow;
+	}
 	const keepIn = (key, on) => {
 		try { localStorage.setItem(key, on ? '1' : '0'); }
-		catch (e) { TDC.error(AREA, 'the active view could not be kept in this browser; it holds until the page is left.', e, statusEl); }
+		catch (e) { TDC.error(AREA, 'the view could not be kept in this browser; it holds until the page is left.', e, statusEl); }
 	};
 	function activeSwitch() {
 		if (!activeRow) activeRow = activeBox('mg-active-view', 'Active matches only', activeOnly, (on) => { activeOnly = on; keepIn(ACTIVE_STORE, on); redrawMatches(); });
@@ -6789,9 +6814,9 @@
 		const [people, ready, table, cols, own, vars, draw, rosters, teamCols, draws] = await Promise.all([
 			RUNS ? rpc('tdc_league_season_entrants', id) : SIGNED_IN ? rpc('tdc_league_season_rosters', id) : null,
 			RUNS ? rpc('tdc_league_season_readiness', id) : null,
-			// The standings with matches still being played (the league pages' Live
-			// switch is gone: new-ui.md §5.4); signed out, the public read
-			SIGNED_IN ? rpc('tdc_league_standings', { p_league_season_id: CID, p_live: true }) : rpc('tdc_public_league_standings', id),
+			// The standings, with the matches being played too while Live is on
+			// (liveStandings); signed out, the public read, never with them
+			SIGNED_IN ? rpc('tdc_league_standings', { p_league_season_id: CID, p_live: liveOn }) : rpc('tdc_public_league_standings', id),
 			SIGNED_IN ? supabaseClient.from('tbl_league_standing_columns').select('id, name, equation, decimals, rank_priority, higher_first, position')
 				.eq('league_season_id', CID).eq('scope', 'player').order('position') : null,
 			SIGNED_IN ? supabaseClient.from('tbl_leagues').select('rules').eq('id', v.series.series_id).maybeSingle() : null,   // the league's own rules, as tdc_update_league takes them

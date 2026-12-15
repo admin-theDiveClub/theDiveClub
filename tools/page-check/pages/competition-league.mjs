@@ -445,6 +445,18 @@ const director = (seed) => [
 		return /join straight away/.test(t) && !/Paid confirms/.test(t) ? null : 'the row now says ' + t;`),
 
 	// ── The standings ──
+	step('Live: over the standings alone, off to start with; on, the matches being played are asked for', `
+		const row = () => $('#mg-entities .mg-live-view'), sent = [], was = supabaseClient.rpc;
+		await view('entries');
+		if (row().getClientRects().length) return 'Live shows over the entries';
+		await view('standings');
+		if (!row().getClientRects().length || row().querySelector('label').textContent !== 'Live') return 'no Live switch over the standings';
+		if (row().querySelector('input').checked) return 'Live is on to start with';
+		await sleep(5000); await quiet();   // the step before wrote, and the page reads that again by itself
+		supabaseClient.rpc = function (fn, args) { if (fn === 'tdc_league_standings') sent.push(args.p_live); return was.apply(this, arguments); };
+		try { row().querySelector('input').click(); await quiet(); row().querySelector('input').click(); await quiet(); } finally { supabaseClient.rpc = was; }
+		return sent.join() === 'true,false' ? null : 'the standings were asked for as ' + sent.join();`),
+	{ name: 'look: Live over the standings', shot: true },
 	step('Players and Standings on the switch of three; the columns card', `
 		await view('standings');
 		if (!(await until(() => $$('.mg-standings-table tbody tr[data-key]').length === 18))) return $$('.mg-standings-table tbody tr[data-key]').length + ' rows in the standings, not 18';
