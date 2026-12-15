@@ -150,6 +150,7 @@ From its developer pages (`developer.ikhokha.com/overview`, which must be read i
   - **Counting:** a second buy-in counts in the money and the Summary, not in 16:12:10. Money from somebody paid but only interested, or withdrawn, counts in both the amount in and the total.
   - **The Summary's last row** is named The club, each column saying "keeps R320" or "puts in R80".
   - The banner, the AI link and the rules page show no fee today and gain none.
+  - **Before it goes live,** the refunds page: it says a cancelled event's fees all come back in credits, which a cash fee can't. The wording is with UV; the build leaves the page alone.
   - **The poster page is not part of this** (UV, 15 Dec: "gone and not relevant anymore"): its page, `tournament-poster.js` and `poster.css` are left as they are. `tdc_tournament_poster` and `poster-words.js` stay in use elsewhere (the event signed out, the event banners), so the fee must still be right in those.
 
 ## 7. League fees
