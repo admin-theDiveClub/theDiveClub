@@ -198,7 +198,6 @@
 
 | # | Element | Where it differs | Recommended |
 |---|---|---|---|
-| 2 | An event's card in a list | `/competitions/` and the home page (`TDCEventBanner`): dates, venue, places as squares, what it asks of you. A club's page (`venue.js`, `leagueTile`, `tournamentTile`): "From 29 Dec 2026 · 16 players" and no more | `TDCEventBanner`, without the venue on the club's own page |
 | 3 | A pop-up card's top | Staff's order card, a player's own order (`shop-order.js`) and the owner's Titles open by `showModal()`, not `TDC.cardOpen`: the order cards' heading is cut in half and has no bar to close by | `TDC.cardOpen` (`ui.md`, "Cards over the page"); a fault, no question |
 | 4 | Asking whether you are playing | "Confirm your place", green (menu); "Say you are playing", yellow (cards); "Confirm that I am playing" (the league's page) | "Confirm you are playing", yellow |
 | 5 | A match in a list | My Matches 3 : 1, no pictures (`TDCParts.matchRow`); a profile 3 : 1 with the opponent's picture (its own `matchRow`); the menu 3–1 (`menuRow`); the home page "1–3 v Player 01" | one row for the first two, the picture in it; "vs" and 3 : 1 everywhere |
@@ -215,6 +214,11 @@
 **Also asked:** the Follow and Share icons are cream on a profile, green on a club and a team night (recommended: leave); the trophy of an event with no picture is green on its banner, grey on its card (leave); small tiles (New Match's places, the home strips) and the event banner's co-ordinators show no full name (leave).
 
 **Left out, as nobody sees it:** the rand and credits sums written in 7 scripts, "1 match / 2 matches" in 6, a profile's address in 9, `node()` helpers in nearly all. Each goes into the shared code with the element that uses it. Sandboxes are left alone.
+
+### PN3 · The shared elements, to look at (15 Dec)
+
+1. **An event's colour:** the menu, an event's banner and its poster: running green, open yellow, finished grey.
+2. **A club's page,** Leagues and Tournaments: the same cards as Leagues and tournaments, without the venue.
 
 ## 3a. UI work
 

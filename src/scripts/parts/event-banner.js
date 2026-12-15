@@ -3,7 +3,8 @@
 // docs/design/new-ui.md §6), moved here unchanged on 13 Dec for the home page's
 // Tournaments and Leagues pop-ups (parts/find.js).
 //
-//   TDCEventBanner.make(c, statusEl)   its banner, a link to its page
+//   TDCEventBanner.make(c, statusEl, { venues })   its banner, a link to its page;
+//     venues: false leaves its venues out (a club's own page, since 15 Dec)
 //
 // Needs: tdc.js, match-settings.js, competition-settings.js (a season's formats),
 // poster-words.js (a tournament's words), parts/common.js, parts/squares.js.
@@ -83,7 +84,7 @@ const TDCEventBanner = (() => {
 		return meter;
 	}
 
-	function banner(c) {
+	function banner(c, { venues = true } = {}) {
 		const league = c.kind === 'league';
 		const pic = league ? TDC.leaguePic(c.picture_path) : TDC.tournamentPic(c.picture_path);
 		const game = [said(TDCMatchDef.DISCIPLINE, c.discipline, 'discipline'),
@@ -91,7 +92,7 @@ const TDCEventBanner = (() => {
 			league ? seasonFormat(c.format) : said(TDCPosterWords.FORMAT, c.format, 'format')
 		].filter(Boolean).join(' · ');
 		let where = null;
-		if ((c.venues || []).length) { where = node('span', 'cl-venues'); where.append(TDC.venueTags(c.venues)); }
+		if (venues && (c.venues || []).length) { where = node('span', 'cl-venues'); where.append(TDC.venueTags(c.venues)); }
 		const me = [];
 		if (c.i_run_it) me.push('You run this');
 		if (c.needs_me) me.push('Say you are playing');
@@ -109,5 +110,5 @@ const TDCEventBanner = (() => {
 		return b;
 	}
 
-	return { make(c, el) { statusEl = el; return banner(c); } };
+	return { make(c, el, options) { statusEl = el; return banner(c, options); } };
 })();

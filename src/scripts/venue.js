@@ -41,16 +41,14 @@
 // site owner, for now; tdc_payment_accounts answers may_manage, read only signed
 // in); a tap opens the Payments card (parts/payments.js).
 //
-// A league opens its season page and a tournament its poster until it starts,
-// then its draw, as on the two lists. Both of those but the poster ask a
-// stranger to sign in.
+// An event is the site's one card for it (parts/event-banner.js, 15 Dec), a link to its page.
 //
-// Needs: tdc.js, match-settings.js, ring-status.js, sport-icons.js, and the
-// shared parts: parts/common.js, card.js, time.js, payments.js (parts.css).
+// Needs: tdc.js, match-settings.js, competition-settings.js, poster-words.js,
+// ring-status.js, sport-icons.js, and the shared parts: parts/common.js, card.js,
+// time.js, payments.js, squares.js, event-banner.js (parts.css).
 
 (() => {
 	const AREA = 'Venue';
-	const D = TDCMatchDef;
 
 	const el = (id) => document.getElementById(id);
 	const els = {
@@ -79,43 +77,8 @@
 		return n;
 	};
 
-	const FORMAT = {
-		single_elimination: 'Single elimination',
-		double_elimination: 'Double elimination',
-		round_robin: 'Round robin',
-		groups_knockout: 'Groups then knockout',
-		swiss: 'Swiss'
-	};
-	const STATUS = {
-		draft: 'Draft',
-		open: 'Open for entries',
-		ready: 'Ready to start',
-		in_progress: 'Running',
-		complete: 'Finished',
-		cancelled: 'Cancelled'
-	};
 	const { DAYS, clockAt, openState } = TDCVenue;   // parts/venue.js
 	const ROLE = { owner: 'Owner', admin: 'Admin', staff: 'Staff' };
-
-	const day = (iso) => {
-		const d = new Date(iso);
-		if (isNaN(d)) { TDC.error(AREA, 'unreadable date: ' + iso); return ''; }
-		return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
-	};
-	const plural = (n, one, many) => (n === 1 ? '1 ' + one : (n || 0) + ' ' + (many || one + 's'));
-
-	// A tournament's tile wears a trophy where a league's has its shield (UV, 17 Nov).
-	function trophy() {
-		const NS = 'http://www.w3.org/2000/svg';
-		const svg = document.createElementNS(NS, 'svg');
-		svg.setAttribute('viewBox', '0 0 24 24');
-		svg.setAttribute('aria-hidden', 'true');
-		const path = document.createElementNS(NS, 'path');
-		path.setAttribute('fill', 'currentColor');
-		path.setAttribute('d', 'M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z');
-		svg.append(path);
-		return svg;
-	}
 
 	// A person: picture, name, their full name and role, one link to their profile
 	const personLink = (p) => TDCParts.person(TDCParts.face(p.avatar_path, p.display_name, { lazy: true }), p.display_name, TDCParts.under(p, ROLE[p.role] || p.role),
@@ -456,37 +419,20 @@
 		detailsCard();
 	});
 
-	// ─── Leagues and tournaments: small banners (8 Dec; the Leagues page's tiles until then) ───
-	// The picture, the name, grey lines under it, the state the colour of its
-	// outline as on every page (TDCParts.eventState: running green, finished
-	// grey, every other status yellow).
-
-	function leagueTile(l) {
-		const game = [D.DISCIPLINE[l.discipline] || l.discipline];
-		if (l.team_size === 1) game.push('Singles');
-		else if (l.team_size) game.push('Teams of ' + l.team_size);
-		return TDCParts.smallBanner({
-			href: '/competition/?c=' + encodeURIComponent(l.league_season_id),   // the league's page (7 Dec)
-			pic: TDC.leaguePic(l.picture_path), name: l.league_name,
-			lines: [l.season_name && l.season_name !== l.league_name ? l.season_name : '', game.filter(Boolean).join(' · '),
-				[l.starts_on ? 'From ' + day(l.starts_on) : '', plural(l.players, 'player')].filter(Boolean).join(' · ')],
-			state: TDCParts.eventState(l.status), said: D.LEAGUE_STATUS[l.status] || l.status, mark: l.sanctioned && TDCSanctioned.mark('league')
-		});
+	// ─── Leagues and tournaments: the site's one card for an event (TDCEventBanner; UV, 15 Dec) ───
+	// Which are this club's, and their order, from tdc_venue_competitions; what each card
+	// says from tdc_competitions_list, as on every list of events. No venue line: it is here
+	function eventCards(ids, all) {
+		return ids.map((id) => {
+			const c = all.find((x) => x.id === id);
+			if (!c) { TDC.error(AREA, 'an event of this club’s is not in the list of events: ' + id, null, els.status); return null; }
+			return TDCEventBanner.make(c, els.status, { venues: false });
+		}).filter(Boolean);
 	}
 
-	function tournamentTile(t) {
-		const entrants = t.max_entrants != null ? t.entrants + ' of ' + t.max_entrants + ' entered' : plural(t.entrants, 'entrant');
-		return TDCParts.smallBanner({
-			href: '/competition/?c=' + encodeURIComponent(t.id),   // the tournament page (UV, 5 Dec)
-			pic: trophy(), name: t.name,
-			lines: [FORMAT[t.format] || t.format, [t.starts_at ? day(t.starts_at) : '', entrants].filter(Boolean).join(' · ')],
-			state: TDCParts.eventState(t.status), said: STATUS[t.status] || t.status, mark: t.sanctioned && TDCSanctioned.mark('tournament')
-		});
-	}
-
-	function renderList(box, count, items, make, none) {
+	function renderList(box, count, items, none) {
 		box.classList.toggle('is-empty', !items.length);
-		box.replaceChildren(...(items.length ? items.map(make) : [node('p', 'muted', none)]));
+		box.replaceChildren(...(items.length ? items : [node('p', 'muted', none)]));
 		count.hidden = !items.length;
 		count.textContent = String(items.length);
 	}
@@ -534,14 +480,16 @@
 
 		// The payment accounts are asked for only signed in (the database answers whether they are yours)
 		const session = await TDC.getSession(AREA);
-		const [venueRead, comps, payRead, followRead] = await Promise.all([
+		const [venueRead, comps, events, payRead, followRead] = await Promise.all([
 			supabaseClient.rpc('tdc_venue', { p_venue_id: venueId }),
 			supabaseClient.rpc('tdc_venue_competitions', { p_venue_id: venueId }),
+			supabaseClient.rpc('tdc_competitions_list', { p_limit: 500 }),
 			session ? TDCPayments.read(venueId).then((data) => ({ data }), (error) => ({ error })) : Promise.resolve({ data: null }),
 			session ? supabaseClient.rpc('tdc_i_follow_club', { p_venue_id: venueId }) : Promise.resolve({ data: false })
 		]);
 		if (venueRead.error) { TDC.showSupabaseError(AREA, venueRead.error, els.status); return; }
 		if (comps.error) { TDC.showSupabaseError(AREA, comps.error, els.status); return; }
+		if (events.error) { TDC.showSupabaseError(AREA, events.error, els.status); return; }
 		if (!venueRead.data) { els.nothing.hidden = false; return; }
 		// A failed read of the accounts leaves their box off and says so; the rest of the page stands
 		if (payRead.error) TDC.showSupabaseError('Payments', payRead.error, els.status);
@@ -562,8 +510,8 @@
 		renderHours(v);
 		renderTables(v);
 		renderPayments();
-		renderList(els.leagues, els.leagueCount, comps.data.leagues, leagueTile, 'No leagues listed here yet.');
-		renderList(els.tournaments, els.tournamentCount, comps.data.tournaments, tournamentTile, 'No tournaments listed here yet.');
+		renderList(els.leagues, els.leagueCount, eventCards(comps.data.leagues.map((l) => l.league_season_id), events.data), 'No leagues listed here yet.');
+		renderList(els.tournaments, els.tournamentCount, eventCards(comps.data.tournaments.map((t) => t.id), events.data), 'No tournaments listed here yet.');
 		els.venue.hidden = false;
 		shownOnce = true;
 		// What can be tapped, shown once to whoever manages it (in-place-editing.md §2)

@@ -1376,3 +1376,10 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Why:* the same person was drawn a dozen ways: initials green, cream or grey, names in three weights, a broken picture where a photo failed to load, and full names only for whoever ran the event.
 *Claude's, so as to do it:* the full names are read by the page, for signed-in visitors alone, as they already could be. Where a row cuts its line short, what the list says of them (Reserve, Away) comes before the full name; a role comes after it. Small tiles and the event banner keep the display name alone.
 *So:* `docs/systems/players.md`, "A person's picture and name".
+
+## 2026-12-15 — Twelve more elements look the same on every page
+
+*Decided by UV:* "go with all your recommendations", on the plan of 15 Dec: an event's colour (running green, open yellow, finished grey); one event card; every pop-up opened the same way; "Confirm you are playing", in yellow; one match row, with the opponent's picture, 3 : 1 and "vs"; search results as flat rows; people in staff's lists with their picture and full name; three lengths of date; how long ago in the notifications' words; "R50"; the cross that removes red, but on a filled card; a pop-up's headings grey in the display face.
+*Why:* the same thing was drawn two to five ways, depending on the page.
+*Left as they are (UV):* Follow and Share's colours, the trophy of an event with no picture, no full names in small tiles and on the event banner.
+*So:* `docs/ui.md` and `docs/design/in-place-editing.md` §2, each in its own row.
