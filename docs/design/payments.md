@@ -210,6 +210,8 @@ This builds on what is already there: the top-up request (`tbl_credit_top_ups`),
 
 **The entry fee in cash or credits** (UV, 15 Dec; not built). The entry fee box gains a switch between a cash amount and credits, and in cash a drop-down of currencies, ZAR chosen. **Cash is chosen for everyone.** The amount and its currency show wherever the fee does; no payment moves through the site for it, and the director ticks Paid by hand. Everyone sees the credits side. Where the club can't take payments on the site (every club but The Dive Club today), choosing it changes nothing and a pop-up says to contact The Dive Club, to set up payments through the club's own gateway or to have the club listed as an affiliated club.
 
+**Beside the fee, a full house** (UV, 15 Dec; not built). Next to the entry fee card, a greyed-out card shows the maximum entrants set on the Format card, not editable here, and the sum: 16 × R100 = R1,600. The sum follows the fee as it is typed, in its currency or in credits. With no maximum it says No limit and has no sum (*Claude's*).
+
 *Why (found on production, 15 Dec):* Basil's directors tick Paid (62 of 64 on one tournament), but no tournament there has a fee. The box asks for credits, which that club doesn't use †.
 
 **The count** (Claude's proposal, 15 Dec, with UV). A line on the Entries card under the places, "R1,400 in · 2 still to pay", for whoever runs the tournament. A tap slides to what came in on the site and by hand, second buy-ins, and who still has to pay, each with Paid beside them. Paid by hand is a plain tick (DECISIONS 11 Dec), so cash and the card machine are one figure. Left out for now: leagues, the gateway's fees, prizes.
