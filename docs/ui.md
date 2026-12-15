@@ -189,7 +189,7 @@ A balance shows only here, in the checkout and on your own cards, never on a pag
 
 On every page unless it sets `hideFooter` (the match page, the TV, the my-match page).
 
-- **The brand**: the mark and "The Dive Club", its name as tall as the mark, what we are in three short sentences, and Instagram, Facebook, TikTok and WhatsApp in green. **They have no addresses yet**: UV adds each `href` in `footer.html`.
+- **The brand**: the mark and "The Dive Club", its name as tall as the mark, what we are in three short sentences, and Instagram, Facebook, TikTok and WhatsApp in green. Their addresses are written in `footer.html`, the same as the club's venue record; TikTok has none yet.
 - **Visit** (the address, "Opening soon"), **Play** (Leagues and Tournaments, My matches), **The club** (Shop, About, Contact, Get the app), and the legal line (Privacy, Terms, Refunds, Delivery).
 - **About has no page**: Not built; its link reaches the 404.
 - It stands over the page, casting its shadow up; a short page still puts it at the foot of the screen.
