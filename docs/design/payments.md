@@ -208,11 +208,11 @@ This builds on what is already there: the top-up request (`tbl_credit_top_ups`),
 - **A player withdraws (Q7):** The Dive Club's policy is no refund once entered. *Claude's:* the director may still give the credits back from the player's screen (Refund to credits, asked first).
 - **Money back to a card,** only where the law requires: by PayFast's refund, done by the venue's owner (at first in PayFast's own dashboard).
 
-**The payments received** (on the event's Payments card, for whoever runs the event). This is the end-of-night count in UV's flow. Example:
+**The entry fee in cash or credits** (UV, 15 Dec; not built). The entry fee box gains a switch between a cash amount and credits, and in cash a drop-down of currencies, ZAR chosen. **Cash is chosen for everyone.** The amount and its currency show wherever the fee does; no payment moves through the site for it, and the director ticks Paid by hand. Everyone sees the credits side. Where the club can't take payments on the site (every club but The Dive Club today), choosing it changes nothing and a pop-up says to contact The Dive Club, to set up payments through the club's own gateway or to have the club listed as an affiliated club.
 
-> Summer Singles · 18 paid of 20 · Online R1,100 · Cash R500 · Card R200 · Free 1 · Unpaid: Bob, Cal
+*Why (found on production, 15 Dec):* Basil's directors tick Paid (62 of 64 on one tournament), but no tournament there has a fee. The box asks for credits, which that club doesn't use †.
 
-Under that: PayFast's fees on tonight's online payments, the club's fee to UV (§9) and what is left. A tap on a name opens the player. Prizes are paid off the site (§10).
+**The count** (Claude's proposal, 15 Dec, with UV). A line on the Entries card under the places, "R1,400 in · 2 still to pay", for whoever runs the tournament. A tap slides to what came in on the site and by hand, second buy-ins, and who still has to pay, each with Paid beside them. Paid by hand is a plain tick (DECISIONS 11 Dec), so cash and the card machine are one figure. Left out for now: leagues, the gateway's fees, prizes.
 
 ---
 
