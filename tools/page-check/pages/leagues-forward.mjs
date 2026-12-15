@@ -87,7 +87,7 @@ const forwards = (seed, visitor) => {
 			if (!$('.mg-details .mg-series').textContent.includes(year)) return 'the season is called ' + $('.mg-details .mg-series').textContent;
 			const t = (k) => $('#mg-rules .mg-rule[data-rule=' + k + ']').textContent;
 			if (!/5/.test(t('win')) || !/Race to/.test(t('win')) || !/8/.test(t('discipline'))) return 'the tiles say ' + t('win') + ' / ' + t('discipline');
-			if (!/1 vs 1/.test(t('team')) || !/Fixtures set in advance/.test(t('format'))) return 'the tiles say ' + t('team') + ' / ' + t('format');
+			if (t('team').trim() !== '1 vs 1Players' || !/Fixtures set in advance/.test(t('format'))) return 'the tiles say ' + t('team') + ' / ' + t('format');
 			if (!/^L-[A-Z0-9]+$/.test($('.mg-sport.is-banner .mg-code').textContent)) return 'the code is ' + $('.mg-sport.is-banner .mg-code').textContent;
 			if (!/${WHO[visitor]}/.test($('.mg-details .mg-directors').textContent)) return 'the co-ordinators are ' + $('.mg-details .mg-directors').textContent;
 			// Players confirm themselves: said on the Entries card's Entry settings row, in the league's words (LEAGUE_ENTRY_MODE)

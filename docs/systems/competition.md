@@ -6,7 +6,7 @@ One page for a tournament and for a league season, its TV page, its "My match" l
 
 - **One address:** `/competition/?c=<id>` is a tournament or a league season. Every old tournament and league address forwards to it. With no id it is a new tournament, or a new league with `?new=league`.
 - **One state.** Everybody sees the same page. Whoever runs the event changes it there, by tapping a part: each part opens its pop-up card. Anybody else opens the same cards, locked.
-- **The page, top to bottom:** the banner (the pool table), four tiles (Win condition, Discipline, Format, Team size), the players, the draw, the tables. A league puts the night strip under the tiles, and its matches and tables above the players.
+- **The page, top to bottom:** the banner (the pool table), four tiles (Win condition, Discipline, Format, Players), the players, the draw, the tables. A league puts the night strip under the tiles, and its matches and tables above the players.
 - **The players** have three views: Entries (Interested and Confirmed), Players (a grid of faces), Standings. A team league reads Entries, Individual, Team.
 - **The status** runs the event's life: who may enter, start a round, score. Automatic moves it on by itself; one chosen by hand stays.
 - **The draw** is the server's. The page lays it out; who is in each match, the score, the winner and the table come from the fixtures. After every write the page reads everything again.
@@ -159,7 +159,7 @@ The racks as pictures, then **Breaks**: record who breaks; who breaks next (five
 
 ### The Players card
 
-The Team size tile opens it: the team size, then the Entry settings, on one Save.
+The Players tile opens it, its picture the team size: the team size, then the Entry settings, on one Save.
 
 - 1 vs 1, or X vs X from 2 to 10 a side. At 2 vs 2, How a side plays: **Singles** (each plays their own frames), **Doubles** or **Scotch Doubles** (the two share the frames). Bigger teams play singles frames.
 - Reserves, 0 to 10.

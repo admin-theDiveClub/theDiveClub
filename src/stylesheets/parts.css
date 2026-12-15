@@ -706,6 +706,10 @@
 .mg-rule-pair { display: inline-flex; align-items: center; gap: var(--space-1); }
 .mg-rule-pair .mg-ring { width: 1.75rem; height: 1.75rem; }
 .mg-rule-bar { width: 1px; height: 2rem; background: var(--text-muted); }
+/* The Players tile's picture: the size drawn, and in words in grey under it (UV, 15 Dec) */
+.mg-rule-sized { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; }
+.mg-rule-sized .mg-rule-number:not(.is-wide) { font-size: 2.5rem; }
+.mg-rule-vs { font-size: 0.8rem; line-height: 1; white-space: nowrap; color: var(--text-muted); }
 .mg-rule-name { font-size: 0.9rem; line-height: 1.25; color: var(--text-primary); overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }   /* four to a phone's row: a long word breaks with a hyphen, not anywhere (Claude's) */
 /* The players (UV, 4 Dec; sandbox-create.js, drawEntities): a card the page's
    width under the four, a grey line round it (Claude's), Confirmed and

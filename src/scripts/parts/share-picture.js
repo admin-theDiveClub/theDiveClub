@@ -418,7 +418,7 @@ const TDCSharePicture = (() => {
 						box.style.width = PIC_W / k + 'px';
 						box.style.height = PIC_H / k + 'px';
 						box.querySelectorAll('.mg-rack').forEach((r) => { r.style.width = PIC_H / k + 'px'; });   // .tv .mg-rule-picture .mg-rack
-						box.querySelectorAll('.mg-rule-number').forEach((n) => { if (!n.classList.contains('is-wide')) n.style.fontSize = 2.6 * REM / k + 'px'; });   // .tv .mg-rule-number
+						box.querySelectorAll('.mg-rule-number').forEach((n) => { if (!n.classList.contains('is-wide')) n.style.fontSize = (n.closest('.mg-rule-sized') ? 2.1 : 2.6) * REM / k + 'px'; });   // .tv .mg-rule-number
 						host.replaceChildren(box);
 						await paint(ctx, box, x + TILE_PAD_X + 1, tilesY + 1 + TILE_PAD_Y, k);
 					}

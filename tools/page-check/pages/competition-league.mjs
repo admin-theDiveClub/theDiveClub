@@ -126,7 +126,7 @@ const bannerSteps = (visitor) => [
 		if (${visitor === 'director' ? 'false' : 'true'} && (/Tap here/.test(m) || $('#mg-tables-step').getClientRects().length)) return 'somebody who does not run it is offered the schedule or the tables';
 		const t = (k) => $('#mg-rules .mg-rule[data-rule=' + k + ']').textContent;
 		if (!/Fixtures set in advance/.test(t('format'))) return 'the Format tile says ' + t('format');
-		if (!/1 vs 1/.test(t('team'))) return 'the Team size tile says ' + t('team');
+		if (t('team').trim() !== '1 vs 1Players') return 'the Players tile says ' + t('team');
 		return /5/.test(t('win')) && /8/.test(t('discipline')) ? null : 'the tiles say ' + t('win') + ' / ' + t('discipline');`),
 	step('the QR opens for everyone', `
 		let e = await part('.mg-qr'); if (e) return e;
@@ -648,7 +648,7 @@ const director = (seed) => [
 		if (!(await until(() => $('.mg-sport.is-banner .mg-details .mg-event') && $('#mg-entities .mg-places')))) return 'the page did not come back';
 		await quiet();
 		if (!/Page check teams/.test($('.mg-details .mg-event').textContent)) return 'not the team league: ' + banner();
-		if (!/5 vs 5/.test($('#mg-rules .mg-rule[data-rule=team]').textContent)) return 'the Team size tile says ' + $('#mg-rules .mg-rule[data-rule=team]').textContent;
+		if (!/5 vs 5/.test($('#mg-rules .mg-rule[data-rule=team]').textContent)) return 'the Players tile says ' + $('#mg-rules .mg-rule[data-rule=team]').textContent;
 		let e = await part('.mg-status'); if (e) return e;
 		const lines = [...card().querySelectorAll('.mg-ready-line')].map((x) => x.querySelector('.person-name').textContent);
 		if (!lines.includes('2 players are on no team')) return 'the lines are ' + lines.join(' | ');

@@ -1952,8 +1952,9 @@
 	   what is chosen and a tap opening its pop-up card: the win condition's
 	   number over its name, the discipline's rack over its name, the format's
 	   preview over its name (the look, a picture over its words, Claude's, after
-	   the discipline cards'). A fourth, the team size, its picture over what is chosen ("1 vs 1"): two people
-	   for one a side, X:X for a team (UV, 4 Dec; sizePicture, teamCard). */
+	   the discipline cards'). A fourth, Players, as its card is called (UV, 15 Dec), its picture the
+	   team size: two people for one a side, X:X for a team (UV, 4 Dec), "1 vs 1" in grey under
+	   them as part of it (UV, 15 Dec; sizePicture, teamCard). */
 	function drawRules() {
 		// A stored value the page has no words for is said, never put right
 		// quietly (CLAUDE.md §1; plan §8.0 b)
@@ -1974,7 +1975,7 @@
 			// Its card is Players, the team size and the entry settings (teamCard); a
 			// league's its own (leagueTeamSizeCard), the entry settings alone signed
 			// out (UV, 15 Dec): the league's rules are read only by someone signed in
-			{ key: 'team', picture: sizePicture(event.team_size), words: vs(event.team_size), said: LABEL.team + ': ' + vs(event.team_size), open: can(LEAGUE ? leagueTeamSizeCard : teamCard) }]);   // its words what is chosen, as the others' (UV, 4 Dec: "Team size card should show value selected rather than \"team size\"")
+			{ key: 'team', picture: '<span class="mg-rule-sized">' + sizePicture(event.team_size) + '<span class="mg-rule-vs">' + vs(event.team_size) + '</span></span>', words: 'Players', said: 'Players: ' + vs(event.team_size), open: can(LEAGUE ? leagueTeamSizeCard : teamCard) }]);
 		redrawMatches();
 	}
 

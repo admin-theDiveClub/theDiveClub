@@ -66,7 +66,7 @@ The full list, with each label and hint, is `TDCMatchDef`. UV named the break ru
 | Idea | Word |
 |---|---|
 | Making one | New 1 : 1 Match, New Team Match, Run a Tournament, Run a League |
-| The kinds of match | Singles, Doubles, Scotch Doubles; the tile says 1 vs 1 or X vs X |
+| The kinds of match | Singles, Doubles, Scotch Doubles; the Players tile and card say 1 vs 1 or X vs X |
 | Formats | Single elimination, Double elimination, Round robin, Groups then knockout |
 | The bracket | The draw; Run the draw |
 | The rounds | Final, Semi-finals (SF), Quarter-finals (QF); else R1, R2 on the draw and Round 1 in a sentence; (Prelim) for a first round with byes; Third place |
