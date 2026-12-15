@@ -105,6 +105,7 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 | `rule-cards.js` | `TDCRuleCards`: Win condition, Discipline, When, approval |
 | `rule-tree.js` | `TDCRuleTree`: the drawn rules, and the rotation table |
 | `squares.js` | `TDCSquares`: a score or a count as squares |
+| `split-bar.js` | `TDCSplitBar`: one whole shared out along a bar, a handle between each two parts |
 | `winner.js` | `TDCWinner`: tap the winner. `TDCWinner.LOOK` is its one look |
 | `frame-card.js`, `stylesheets/frame-card.css` | `TDCFrameCard`: a frame, changed from a match's history |
 | `prize.js` | `TDCPrize`: the entry fee in words, a tournament's prize money, its sums and cards |

@@ -7,7 +7,7 @@
 //               its ways (The Dive Club's contacts handed to the page, the local copy has none),
 //               Back, closed, and the toggle in Cash again; R100, 80%, R1,000 guaranteed, R400
 //               added, 4 places; the maximum entrants there: 8, No limit and 2 followed by the fund, the
-//               places and the Summary; the winner pulled to 68% and back; the Summary; Save; the maximum
+//               places and the Summary; the winner's handle pulled to 68%, the bar expanded, and back; a finger across the squares; the Summary; Save; the maximum
 //               set to 32 there, read on the Format card, put back to 16 there, read on the Players card
 //               the Entries card: 2, 16:12:10, R1,000/R1,200; the settings there, team size over them
 //               the Details card; the picture Share makes; the third-place match taken off, so the places are asked for again
@@ -153,14 +153,41 @@ export default {
 			step('the places', `card().scrollTo(0, 560); await sleep(300); return null;`, CARD),
 			step('the rest of them, and the Summary', `card().scrollTo(0, 99999); await sleep(300); return null;`, CARD),
 			step('the winner pulled up to 68% and back', `
-				const r = card().querySelector('.pz-range');
-				const pull = (v) => { r.value = String(v); r.dispatchEvent(new Event('input', { bubbles: true })); };
-				pull(64); pull(68);
-				const now = places();
-				r.dispatchEvent(new Event('change', { bubbles: true }));
-				if (!same(now.map((x) => x.replace(/ = .*/, '')), ['Winner68%', '2nd16%', '3rd8%', '4th8%'])) return 'pulled: ' + now;
-				pull(60); r.dispatchEvent(new Event('change', { bubbles: true }));
+				const bar = q('.mg-split-bar'), handles = [...bar.querySelectorAll('.mg-split-handle')];
+				if (handles.length !== 3) return handles.length + ' handles';
+				if (Math.abs(bar.offsetHeight - handles[0].offsetWidth) > 1) return 'a handle is not as wide as the bar is tall';
+				handles[0].scrollIntoView({ block: 'center' }); await sleep(200);
+				const at = (h) => { const r = h.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+				const point = (type, p, to) => (to || window).dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerId: 7, pointerType: 'mouse', clientX: p.x, clientY: p.y }));
+				const whole = handles.map((h) => at(h).x), from = at(handles[0]);
+				point('pointerdown', from, handles[0]);
+				for (let d = 4; d < 600 && !/^Winner68%/.test(places()[0]); d++) point('pointermove', { x: from.x + d, y: from.y });
+				await sleep(350);
+				const edge = bar.getBoundingClientRect().right, next = at(handles[1]).x;
+				if (edge - next > handles[0].offsetWidth) return 'the bar did not expand to the handle after it: ' + next + ' of ' + edge;
+				const now = places(), words = q('.mg-split .mg-sq-bubble').textContent;
+				window.pcBar = whole;
+				if (!same(now.map((x) => x.replace(/ = .*/, '')), ['Winner68%', '2nd12%', '3rd10%', '4th10%'])) return 'pulled: ' + now;
+				return words === 'Winner 68% · 2nd 12%' ? null : 'the bubble: ' + words;`, CARD),
+			step('let go, the bar is the whole again; the arrow keys put it back', `
+				window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7 })); await sleep(350);
+				const handles = [...q('.mg-split-bar').querySelectorAll('.mg-split-handle')], mid = (h) => { const r = h.getBoundingClientRect(); return r.left + r.width / 2; };
+				if (Math.abs(mid(handles[1]) - window.pcBar[1]) > 1) return 'the second handle did not go back';
+				for (let i = 0; i < 8; i++) handles[0].dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowLeft' }));
 				return same(places().map((x) => x.replace(/ = .*/, '')), ['Winner60%', '2nd20%', '3rd10%', '4th10%']) ? null : 'put back: ' + places();`),
+			step('across the squares: 5 takes the run to 8, 16 takes them all, and 4 has its shares again', `
+				const boxes = [...q('.pz-n').querySelectorAll('.mg-sq-box')];
+				if (boxes.length !== 16) return boxes.length + ' squares';
+				if (new Set(boxes.map((b) => Math.round(b.getBoundingClientRect().top))).size !== 1) return 'they are not in one row';
+				const num = q('.pz-n .mg-sq-num').getBoundingClientRect();
+				if (num.left < boxes[15].getBoundingClientRect().right) return 'the number is not at their right';
+				const on = (i) => { const r = boxes[i - 1].getBoundingClientRect(); return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; };
+				const point = (type, i, to) => (to || window).dispatchEvent(new PointerEvent(type, Object.assign({ bubbles: true, cancelable: true, button: 0, pointerId: 8, pointerType: 'mouse' }, on(i))));
+				const won = () => boxes.filter((b) => b.classList.contains('is-in')).length + ' ' + q('#mg-set-places').value;
+				point('pointerdown', 2, boxes[1]); const two = won(); point('pointermove', 5); const five = won(); point('pointermove', 16); const all = won(); point('pointermove', 4); const four = won(); point('pointerup', 4);
+				await sleep(400);
+				if (!same([two, five, all, four], ['2 2', '8 8', '16 16', '4 4'])) return 'it went ' + [two, five, all, four].join(', ');
+				return same(places().map((x) => x.replace(/ = .*/, '')), ['Winner60%', '2nd20%', '3rd10%', '4th10%']) ? null : 'the shares were not kept: ' + places();`, CARD),
 			step('the Summary, and Save', `
 				const s = [...card().querySelectorAll('.pz-row')].map((r) => [...r.children].map((c) => c.textContent).join(' ').trim());
 				const want = ['Paid Full house', 'Entries 10 16', 'Entry fund R1,000 R1,600', '80% of the fund R800 R1,280', 'Guaranteed R1,000 R1,000', 'Subsidy R400 R400', 'Prize money R1,400 R1,680',

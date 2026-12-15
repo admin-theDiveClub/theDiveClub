@@ -21,7 +21,7 @@
 //       format: { format, third_place, knockout_format, knockout_top, groups, through } }
 // A fee in credits is worked out at the club's price for a credit.
 //
-// Needs: tdc.js, parts/common.js, parts/squares.js, parts/rule-tree.js, parts.css, credits-card.css.
+// Needs: tdc.js, parts/common.js, parts/squares.js, parts/split-bar.js (the cards alone), parts/rule-tree.js, parts.css, credits-card.css.
 const TDCPrize = (() => {
 	'use strict';
 	const AREA = 'Prize money';
@@ -137,7 +137,7 @@ const TDCPrize = (() => {
 
 	/* ---------- The cards (the entry settings; UV's pictures 1 and 5 to 8) ----------
 	   part(read, opts): read() is ev as the card above has it now (the fee as it is typed), its
-	   prize left out; opts: { prize (as kept, or null), open (may it be changed), resize(change) }.
+	   prize left out; opts: { prize (as kept, or null), resize(change), onChange(), say(why) }.
 	   Returns { cards: [prize money, subsidy, places, summary], refresh() after the fee changed,
 	   isOn(key), wrong(), value() as kept, changed() } */
 	const card = (key, name) => {
@@ -220,62 +220,33 @@ const TDCPrize = (() => {
 		const subsidy = card('subsidy', 'Subsidy'), adds = amountRow('mg-set-subsidy', 'The club adds', st.subsidy, () => resize(refresh)), subsidySum = sumRow();
 		subsidy.append(adds.row, subsidySum.row);
 		// Places that win
-		const places = card('places', 'Places that win'), many = node('div', 'pz-n'), count = node('input'), rows = node('div', 'pz-places'), said = node('p', 'hint mg-set-said'), placesSum = sumRow();
-		count.type = 'number';
-		count.id = 'mg-set-places';
-		count.min = '1';
-		count.step = '1';
-		count.setAttribute('aria-label', 'Places that win');
-		count.value = String(placesOf(st.split));
-		many.append(count);
-		places.append(many, said, rows, placesSum.row);
+		const places = card('places', 'Places that win'), many = node('div', 'pz-n'), rows = node('div', 'pz-places'), said = node('p', 'hint mg-set-said'), placesSum = sumRow();
+		// A square an entrant, green for each place that wins; those past the most that can win are
+		// faded. With no maximum, as many squares as can win
+		const stops = () => { const ev = now(); return allowed(ev.format, ev.max); };
+		const entrants = () => now().max || stops().pop();
+		const count = TDCSquares.picker({ label: 'Places that win', min: 1, max: entrants, most: () => Math.min(128, entrants()), reach: () => stops().pop(), stops,
+			value: placesOf(st.split), id: 'mg-set-places', say: opts.say, onChange: (n) => setPlaces(n) });
+		many.append(count.el);
+		// Where one place's share ends and the next begins, all on the one bar (UV, 15 Dec)
+		const bars = TDCSplitBar.make({
+			read: () => { const called = names(st.split, read().team); return st.split.map((g, i) => ({ name: called[i], share: g.share, step: stepOf(g.places), words: called[i].split(',')[0] + ' ' + pct(g.share / g.places) + (g.places > 1 ? ' each' : '') })); },
+			onMove: (i, share, next) => { st.split[i].share = share; st.split[i + 1].share = next; refresh(); }
+		});
+		places.append(many, said, bars.el, rows, placesSum.row);
 		// Summary
 		const summary = card('summary', 'Summary'), table = node('div', 'pz-table');
 		summary.append(table);
 
-		let lines = [];   // a place's slider each: { group, share(text), track, input }
+		let lines = [];   // what each place's share comes to
 		function drawPlaces() {
-			let before = null;   // the shares as a slider was taken hold of, so those below keep their proportion through the whole pull
+			const called = names(st.split, read().team);
 			lines = st.split.map((g, i) => {
-				const row = node('div', 'pz-place'), top = node('div', 'pz-place-top'), name = node('span', '', names(st.split, read().team)[i]), share = node('strong');
-				const track = node('div', 'pz-track'), taken = node('i', 'pz-taken'), mine = node('i', 'pz-mine');
-				top.append(name, share);
-				track.append(taken, mine);
-				row.append(top, track);
-				let input = null;
-				if (i < st.split.length - 1) {   // the last takes what is left, so it has no knob
-					input = node('input', 'cc-range pz-range');
-					input.type = 'range';
-					input.min = '0';
-					input.max = '100';
-					input.step = '0.5';
-					input.setAttribute('aria-label', name.textContent);
-					input.addEventListener('input', () => {
-						before = before || st.split.map((s) => s.share);
-						move(i, Number(input.value), before);
-						refresh();
-					});
-					input.addEventListener('change', () => { before = null; refresh(); });
-					track.append(input);
-				}
-				return { row, share, taken, mine, input };
+				const row = node('div', 'pz-place-top'), share = node('strong');
+				row.append(node('span', '', called[i]), share);
+				return { row, share };
 			});
 			rows.replaceChildren(...lines.map((l) => l.row));
-		}
-		// Place i's slider stands at `to` (its own share on top of those above it): the places below
-		// keep their proportion to each other, the last of them taking what is left
-		function move(i, to, before) {
-			const above = before.slice(0, i).reduce((a, b) => a + b, 0), step = stepOf(st.split[i].places);
-			const mine = Math.max(0, Math.min(100 - above, Math.round((to - above) / step) * step));
-			st.split[i].share = mine;
-			let left = 100 - above - mine;
-			const below = before.slice(i + 1), sum = below.reduce((a, b) => a + b, 0), room = left;
-			below.forEach((b, k) => {
-				const g = st.split[i + 1 + k], s = stepOf(g.places);
-				const share = k === below.length - 1 ? left : Math.min(left, Math.round((sum ? room * b / sum : room / below.length) / s) * s);
-				g.share = Math.round(share * 100) / 100;
-				left -= share;
-			});
 		}
 
 		function say(s, ev, u) {
@@ -321,31 +292,26 @@ const TDCPrize = (() => {
 			subsidySum.put(on ? money(base.prize, cur) + ' + ' + money(st.subsidy, cur) : '', on ? money(base.total, cur) : '');
 			subsidySum.row.hidden = !on || !(st.subsidy > 0);
 			// The places
-			const ok = allowed(ev.format, ev.max);
-			count.max = String(ok[ok.length - 1]);
+			const won = misfit ? 0 : placesOf(st.split);   // to be set again: no square is filled
+			if (count.value !== won) count.set(won); else count.redraw();
+			const oneRow = entrants() <= 16;   // one row, its squares as large as fit
+			many.classList.toggle('is-row', oneRow);
+			if (oneRow) many.style.setProperty('--n', String(entrants()));
 			if (!on) {
 				// Nothing set: no place wins anything yet
-				many.hidden = rows.hidden = placesSum.row.hidden = true;
+				many.hidden = bars.el.hidden = rows.hidden = placesSum.row.hidden = true;
 				said.hidden = false;
 				said.textContent = 'Not set. Set the prize money first.';
 			} else {
 				many.hidden = false;
-				rows.hidden = placesSum.row.hidden = misfit;
+				bars.el.hidden = rows.hidden = placesSum.row.hidden = misfit;
 				said.hidden = !misfit;
 				said.textContent = misfit && tooMany ? 'More places win than the maximum entrants. Set how many places win again.' : misfit ? 'The format has changed, and ' + (placesOf(st.split) === 1 ? '1 place no longer fits' : placesOf(st.split) + ' places no longer fit') + ' it. Set how many places win again.' : '';
 				const shown = full || s.floor;
 				st.split.forEach((g2, i) => {
-					const l = lines[i], above = st.split.slice(0, i).reduce((t, x) => t + x.share, 0), end = above + g2.share;
-					const words = pct(g2.share / g2.places) + (full || st.guaranteed ? ' = ' + money(shown.each[i], cur) + (g2.places > 1 ? ' each' : '') : g2.places > 1 ? ' each' : '');
-					l.share.textContent = words;
-					l.taken.style.width = above + '%';
-					l.mine.style.left = above + '%';
-					l.mine.style.width = g2.share + '%';
-					if (l.input) {
-						if (Number(l.input.value) !== end) l.input.value = String(end);
-						l.input.setAttribute('aria-valuetext', words);
-					}
+					lines[i].share.textContent = pct(g2.share / g2.places) + (full || st.guaranteed ? ' = ' + money(shown.each[i], cur) + (g2.places > 1 ? ' each' : '') : g2.places > 1 ? ' each' : '');
 				});
+				bars.draw();
 				placesSum.put(full || st.guaranteed || st.subsidy ? 'Shared out' : '', full || st.guaranteed || st.subsidy ? money(shown.total, cur) : '');
 			}
 			drawSummary(ev, s, on, cur);
@@ -377,25 +343,17 @@ const TDCPrize = (() => {
 			table.replaceChildren(...out);
 		}
 
-		// The stepper stops only where equal players stay together: 4, then 8
+		// It stops only where equal players stay together: 4, then 8. A finger going across the squares
+		// passes other numbers, so the shares set for each are kept, and are there when it comes back
+		const splits = {};
 		let at = placesOf(st.split);
 		const setPlaces = (n) => resize(() => {
-			const ev = now();
-			if (n === at && !misfit) { if (Number(count.value) !== n) count.value = String(n); return; }
+			const groups = groupsFor(n, now().format);
+			splits[at] = st.split;
+			st.split = splits[n] && sameGroups(splits[n], groups) ? splits[n] : startSplit(n, now().format);
 			at = n;
-			st.split = startSplit(n, ev.format);
-			if (Number(count.value) !== n) count.value = String(n);
 			drawPlaces();
 			refresh();
-		});
-		count.addEventListener('input', () => {
-			const ok = allowed(now().format, now().max), v = Number(count.value);
-			if (document.activeElement === count || !Number.isInteger(v) || count.value === '') return;   // being typed: settled once it is done (change)
-			setPlaces(ok.includes(v) ? v : v > at ? ok.find((n) => n > v) || ok[ok.length - 1] : [...ok].reverse().find((n) => n < v) || ok[0]);
-		});
-		count.addEventListener('change', () => {
-			const ok = allowed(now().format, now().max), v = Number(count.value) || at;
-			setPlaces(ok.reduce((near, n) => (Math.abs(n - v) < Math.abs(near - v) ? n : near), ok[0]));
 		});
 		range.addEventListener('input', () => resize(refresh));
 

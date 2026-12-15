@@ -24,7 +24,10 @@
 //       filled) · free (grey outline) · open (dotted: no limit) · out (faded:
 //       cannot be reached) · off (grey, filled: lost)
 //   TDCSquares.picker({ label, value, min, max, reach, open, state, why, box,
-//       blank, most, onChange, say, id })             → { el, value, set(v) }
+//       blank, most, stops, onChange, say, id })      → { el, value, set(v) }
+//     stops: () => [1, 2, 4, 8], the only numbers it may be, where not every
+//       one is: a finger on a square between two takes the whole run it is
+//       in, an arrow goes to the next (the places that win, UV 15 Dec)
 //     marks: () => [true, …], a yellow line round each square marked (the
 //       k-th frame a side won, where they broke it: the match card, UV 9 Dec)
 //     upright: the squares a column filling from the bottom, the box under
@@ -132,6 +135,9 @@ const TDCSquares = (() => {
 		const most = () => Math.max(1, Math.min(Number(val(drawn)) || MOST, Number(val(opts.max)) || 1));   // squares drawn
 		const limit = () => { const r = opts.reach == null ? Infinity : Number(val(opts.reach)); return opts.open ? r : Math.min(r, Number(val(opts.max))); };   // the most that can be set now
 		const fill = () => val(opts.state) || 'in';
+		const stops = () => val(opts.stops) || null;
+		const after = (n) => { const s = stops(); return s ? s.find((x) => x >= n) || s[s.length - 1] : n; };   // n, or the stop that takes it in
+		const before = (n) => { const s = stops(); return s ? s.filter((x) => x < n).pop() || s[0] : n - 1; };
 
 		const root = node('div', 'mg-sq mg-sq-pick' + (opts.upright ? ' is-upright' : ''));
 		const row = node('div', 'mg-sq-row mg-sq-set');
@@ -179,6 +185,8 @@ const TDCSquares = (() => {
 			if (why) return why(v);
 			if (v < min) return label + ': ' + min + ' at least';
 			if (v > limit()) return label + ': ' + limit() + ' at most';
+			const s = stops();
+			if (s && !s.includes(v)) return label + ': ' + s.slice(0, -1).join(', ') + ' or ' + s[s.length - 1];
 			return null;
 		}
 
@@ -205,7 +213,7 @@ const TDCSquares = (() => {
 		}
 		// A number from the squares: held inside the bounds, the box following
 		function apply(n) {
-			const v = Math.max(min, Math.min(limit(), n));
+			const v = after(Math.max(min, Math.min(limit(), n)));
 			if (v === value) return false;
 			value = v;
 			setWrong(false);
@@ -268,7 +276,7 @@ const TDCSquares = (() => {
 				if (ev.type === 'pointerup') {
 					const h = under(ev);
 					// A tap on the last filled square steps back one
-					if (!moved && was !== null && start.n === was && was > min) { apply(was - 1); showBubble(h.box, touch); }
+					if (!moved && was !== null && start.n === was && was > min) { apply(before(was)); showBubble(h.box, touch); }
 					// A finger let go on a square that cannot be reached: said why (a tap
 					// on one changes nothing; a drag onto one stopped at the most there is)
 					else if (!within(h.n)) tell(refusal(h.n));
@@ -286,7 +294,10 @@ const TDCSquares = (() => {
 				const raw = input.value.trim();
 				if (raw === '' && blank) { setWrong(false); tell(''); if (value !== null) { value = null; draw(); if (onChange) onChange(null); } return; }
 				if (raw === '') { setWrong(false); return; }
-				const v = Number(raw), no = refusal(v);
+				const v = Number(raw);
+				// An arrow between two stops goes on to the next one; a number typed is as typed
+				if (stops() && document.activeElement !== input && Number.isInteger(v) && !stops().includes(v)) { if (!apply(v > value ? v : before(value))) input.value = String(value); return; }
+				const no = refusal(v);
 				if (no) { setWrong(true); tell(no); return; }
 				setWrong(false);
 				tell('');
@@ -304,7 +315,7 @@ const TDCSquares = (() => {
 				const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
 				if (!step) return;
 				e.preventDefault();
-				apply(value + step);
+				apply(step > 0 ? value + 1 : before(value));
 			});
 		}
 

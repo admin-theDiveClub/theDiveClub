@@ -105,6 +105,7 @@ Blue is a score somebody else changed, waiting for you to accept it. Red is dang
 | **Tile** | A small card showing what is chosen, over its name |
 | **Footer button** | A filled button that is the foot of its card |
 | **The squares** | A count drawn as blocks: scores, places, history |
+| **The split bar** | One bar shared out by handles: the places that win |
 | **The dots** | What plays on the thing you touched while it saves |
 | **Baulk line, cross** | The club's own table markings |
 | **A line's shadow / a cushion's shadow / a cast shadow** | The line's own / the cushion's on the cloth / what falls off a thing onto the page |

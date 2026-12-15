@@ -3429,7 +3429,7 @@
 		const maxCard = node('div', 'mg-break mg-break-wide mg-format-max');
 		maxCard.dataset.key = 'max';
 		maxCard.append(node('span', 'mg-break-num-name', 'Maximum entrants'), ...most.parts);
-		prize = TDCPrize.part(draft, { prize: event.prize, resize: (change) => TDC.cardResize(cardDlg, change), onChange: () => paint() });
+		prize = TDCPrize.part(draft, { prize: event.prize, resize: (change) => TDC.cardResize(cardDlg, change), onChange: () => paint(), say: (why) => TDC.status(cardEls.status, why || '', '') });
 		const ways = div('<span class="mg-break-num-name">How players get in</span>' + entryTable());
 		ways.className = 'mg-break mg-break-wide mg-set-ways';
 		ways.dataset.key = 'ways';

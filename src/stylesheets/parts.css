@@ -368,11 +368,11 @@
 .mg-add-row.pz-fee > * { margin: 0; }
 .mg-add-row.pz-fee.is-alone > :first-child { display: none; }
 /* As wide as its row, the number in the middle whichever arrows show */
-.cc :is(.pz-fee, .pz-n) .tdc-stepper { box-sizing: border-box; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem; align-items: center; justify-items: center; width: 100%; }
-.cc :is(.pz-fee, .pz-n) .tdc-stepper.is-across .tdc-stepper-window { grid-column: 2; grid-row: 1; justify-self: stretch; width: auto; max-width: none; }
-.cc :is(.pz-fee, .pz-n) .tdc-stepper.is-across .tdc-stepper-window input[type="number"] { width: 100%; max-width: none; text-align: center; }
-.cc :is(.pz-fee, .pz-n) .tdc-stepper-up { grid-column: 3; grid-row: 1; }
-.cc :is(.pz-fee, .pz-n) .tdc-stepper-down { grid-column: 1; grid-row: 1; }
+.cc .pz-fee .tdc-stepper { box-sizing: border-box; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem; align-items: center; justify-items: center; width: 100%; }
+.cc .pz-fee .tdc-stepper.is-across .tdc-stepper-window { grid-column: 2; grid-row: 1; justify-self: stretch; width: auto; max-width: none; }
+.cc .pz-fee .tdc-stepper.is-across .tdc-stepper-window input[type="number"] { width: 100%; max-width: none; text-align: center; }
+.cc .pz-fee .tdc-stepper-up { grid-column: 3; grid-row: 1; }
+.cc .pz-fee .tdc-stepper-down { grid-column: 1; grid-row: 1; }
 /* The prize money's cards (parts/prize.js; UV's pictures, 15 Dec). The full
    house, greyed as it is worked out from the cards over it */
 .pz [hidden] { display: none !important; }
@@ -410,20 +410,43 @@
 /* What it comes to, large at the right */
 .pz-eq { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-1); color: var(--text-muted); }
 .pz-eq strong { color: var(--text-primary); font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; line-height: 1.3; }
-.pz-n { justify-self: center; width: 9rem; margin: var(--space-1) 0; }
-/* A place's slider: grey the part the places above took, green its own, the
-   knob at the end of it. The range over it is see-through but for its knob,
-   and lets the card scroll under a finger going up or down */
-.pz-place { padding: var(--space-2) 0; }
-.pz-place-top { display: flex; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); color: var(--text-primary); }
+/* The places that win: a square an entrant, the number at their right. Up to 16
+   stand in one row, as large as there is room for, so a finger goes straight across */
+.pz-n.is-row .mg-sq-set { container-type: inline-size; flex-wrap: nowrap; }
+.pz-n.is-row .mg-sq-box { --fit: calc((100cqi - (var(--n) - 1) * var(--sq-gap)) / var(--n)); width: min(var(--sq), var(--fit)); height: min(var(--sq), var(--fit)); border-radius: calc(min(var(--sq), var(--fit)) * 0.2); }
+.pz-place-top { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0; color: var(--text-primary); }
 .pz-place-top strong { font-weight: 600; text-align: right; }
-.pz-track { position: relative; height: var(--cc-track); margin: 0 calc(var(--cc-thumb) / 2); border-radius: var(--radius-pill); box-shadow: var(--nm-sunken-small); }
-.pz-track i { position: absolute; top: 0; bottom: 0; display: block; }
-.pz-taken { left: 0; border-radius: var(--radius-pill) 0 0 var(--radius-pill); background: color-mix(in srgb, var(--text-muted) 55%, transparent); }
-.pz-mine { border-radius: var(--radius-pill); background: var(--color-primary); }
-.cc .pz-range { position: absolute; top: calc((var(--cc-track) - var(--nm-field)) / 2); left: calc(var(--cc-thumb) / -2); width: calc(100% + var(--cc-thumb)); touch-action: pan-y; }
-.pz-range::-webkit-slider-runnable-track { box-shadow: none; }
-.pz-range::-moz-range-track { box-shadow: none; }
+/* The split bar (parts/split-bar.js; UV, 15 Dec): a toggle's pill, as tall and
+   filled as one that is on, as wide as its card; a toggle's knob between each two
+   parts; the measurement lines down from its top edge, under the knobs. Sideways
+   is the bar's, up and down still the card's; the room over and under it is a
+   finger's */
+.mg-split { position: relative; padding: var(--space-3) 0; cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.mg-split-bar { --knob: var(--card-title-caps); position: relative; height: var(--knob); overflow: hidden; border-radius: var(--radius-sm); background: var(--switch-fill); box-shadow: 0 0 0 1px var(--text-muted); }
+.mg-split-bar::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--nm-sunken-tiny); }
+.mg-split-bar svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--color-on-primary); stroke-width: 1px; }
+:is(.tdc-card, .cc) button.mg-split-handle,
+:is(.tdc-card, .cc) button.mg-split-handle:active {
+	position: absolute;
+	top: 0;
+	left: calc((100% - var(--knob)) * var(--at));
+	width: var(--knob);
+	min-width: 0;
+	height: var(--knob);
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-sm);
+	background: var(--switch-knob);
+	box-shadow: 0 0 0 1px var(--text-muted), var(--nm-raised-tiny);
+	opacity: 1;
+	cursor: grab;
+	transition: none;
+}
+:is(.tdc-card, .cc) button.mg-split-handle.is-held { z-index: 1; cursor: grabbing; }
+:is(.tdc-card, .cc) button.mg-split-handle:focus-visible { z-index: 1; outline: 2px solid var(--color-primary); outline-offset: -4px; }
+.mg-split > .mg-sq-bubble { font-size: 0.9rem; }
 /* The Summary: what has been paid for beside a full house */
 .pz-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: var(--space-3); padding: var(--space-1) 0; color: var(--text-primary); }
 .pz-table { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--space-4); }
