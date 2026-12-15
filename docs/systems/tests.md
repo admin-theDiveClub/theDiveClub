@@ -218,6 +218,7 @@ Each file's header says what it presses. "Writes" means it changes the local cop
 | **Home** | |
 | `home` | The sport icons, the cards, whom you follow, the bar; where a sign-in may send somebody (this site only) |
 | `home-find` | Finding players, tournaments and leagues |
+| `home-share` | How the clubs and the feed share the pool table: no feed, a short one, a long one |
 | `home-new` | A new match, tournament and league from the home page, and the three-event limit. Writes |
 | `home-team` | A team match from the home page to its settled card. Writes |
 | `home-demo` | A demo from each of the four New pop-ups, at each of its four states. About 12 minutes: run it in the background |

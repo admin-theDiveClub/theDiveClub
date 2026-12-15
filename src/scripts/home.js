@@ -165,6 +165,7 @@
 			const rows = (by) => groups.reduce((n, g) => n + Math.ceil(g.length / by), 0);
 			box.classList.toggle('is-three', rows(3) < rows(2));
 			box.replaceChildren(...groups.map((g) => { const row = el('div', 'home-club-row'); row.append(...g.map(banner)); return row; }));
+			share();
 		} catch (e) { TDC.showSupabaseError(AREA, e, statusEl); }
 	}
 	// Whom you follow in the lower half (UV, 12 Dec), a card each: their latest news, and
@@ -212,10 +213,11 @@
 	}
 	const tops = (box) => new Map([...box.children].map((c) => [c.dataset.player, c.getBoundingClientRect().top]));
 	function putNews(box) {
-		if (!people.length) { box.replaceChildren(el('p', 'home-feed-none', 'Click on the + icon to follow events or players and get updates here.')); return; }
+		if (!people.length) { box.replaceChildren(el('p', 'home-feed-none', 'Click on the + icon to follow events or players and get updates here.')); share(); return; }
 		const were = tops(box), texts = TDC.liveSnapshot(box), at = box.scrollTop;
 		const low = !were.size || box.scrollHeight - at - box.clientHeight < 2;   // at its foot: kept there, or left where it was scrolled to
 		box.replaceChildren(...[...people].reverse().map(newsCard));
+		share();
 		box.scrollTop = low ? box.scrollHeight : at;
 		TDC.liveFade(box, texts);
 		if (!were.size || lessMotion()) return;
@@ -293,6 +295,17 @@
 		const arm = Math.max(...[...full.svg.querySelectorAll('.si-mark:not(.si-hole)')].slice(-2).map((m) => m.getBoundingClientRect().height)) / 2;
 		fitHalves(marks[0], marks[marks.length - 1], gap, column, arm);
 		fitFar(marks[marks.length - 1], gap, column);
+		share();
+	}
+	// The clubs past the halfway line where they need it, as far as the feed leaves free; a feed
+	// that fills its half keeps it (UV, 15 Dec: "extend the section so it shows all content. If the
+	// feed is long, then limit to 50:50"). The lists move and the halves stay, as the clubs'
+	// pictures are sized by their half. Not before the feed is read, or the clubs would jump back
+	function share() {
+		const [clubs, feed] = cards.querySelectorAll('.home-list'), half = (box) => box.parentElement.clientHeight;   // not one height: the cross takes some of the first
+		const needs = (box) => { const a = box.firstElementChild, b = box.lastElementChild; return a ? b.offsetTop + b.offsetHeight - a.offsetTop + 1 : 0; };   // 1: they are rounded
+		const free = feed.firstElementChild ? half(feed) - needs(feed) - parseFloat(getComputedStyle(feed).rowGap) : 0;
+		cards.style.setProperty('--home-more', Math.max(0, Math.min(needs(clubs) - half(clubs), free)) + 'px');
 	}
 	// Placed within the cards, from and to
 	function place(el, x, y) {

@@ -130,7 +130,7 @@
    the picture over the name, both in the middle of the card; one width, two or three to a row upright
    (home.js, is-three), four where the table lies down, more on a further row. The others' outline is the
    small banner's own grey */
-.home-clubs { gap: var(--space-4); }
+.home-clubs { flex: none; height: calc(100% + var(--home-more, 0px)); gap: var(--space-4); }   /* --home-more: how far past the halfway line (home.js, share) */
 .home-club-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-width: 0; }
 .tdc-card .home-club-row > button.mg-small { flex: none; flex-direction: column; justify-content: center; gap: var(--space-1); width: calc((100% - var(--space-2)) / 2); min-height: 0; margin: 0; padding: var(--space-2); text-align: center; }
 .tdc-card .is-three > .home-club-row > button.mg-small { width: calc((100% - 2 * var(--space-2)) / 3); }
@@ -162,7 +162,7 @@
    outlined, not filled, and one line (UV): the news, cut short where there is no room, and whose
    it is in a footer down its right side, joined to it and filled as a
    club is. The footers are one width, the longest name's, so the pictures line up */
-.home-feed { grid-template: minmax(0, 1fr) / minmax(0, 1fr) fit-content(45%); }
+.home-feed { margin-top: var(--home-more, 0px); grid-template: minmax(0, 1fr) / minmax(0, 1fr) fit-content(45%); }
 .home-feed::before { content: ''; grid-column: 1 / -1; }   /* the room left over, above them: they stand on its foot, the most recent last (UV, 14 Dec), and scroll once there is none */
 .tdc-card .home-news { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: 0; overflow: hidden; border: 1px solid var(--color-primary); border-radius: var(--radius-md);
 	background: var(--bg-base); font-size: 0.9rem; line-height: 1.25; }   /* the page's ground, so one moving hides those it passes */
