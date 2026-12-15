@@ -8,7 +8,7 @@ import { step } from './home-new.mjs';
 const STATES = { blank: 'Blank', players: 'Player Management', running: 'Running the Event', completed: 'Completed Event' };
 // What each opens on: the kind, its pop-up's title, the guide's steps at each state
 const KINDS = {
-	singles: ['New 1 : 1 Match', { blank: 4, players: 4, running: 5, completed: 3 }],
+	singles: ['New 1 : 1 Match', { blank: 5, players: 4, running: 5, completed: 3 }],
 	teams: ['New Team Match', { blank: 2, players: 3, running: 3, completed: 2 }],
 	tournaments: ['New Tournament', { blank: 4, players: 5, running: 4, completed: 4 }],
 	leagues: ['New League', { blank: 4, players: 5, running: 4, completed: 4 }]

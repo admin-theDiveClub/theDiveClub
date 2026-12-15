@@ -9216,6 +9216,10 @@
 			if (new URLSearchParams(location.search).get('deleted')) TDC.status(statusEl, 'Deleted. This is a new tournament: name it to create it.', 'success');
 			else if (!SIGNED_IN) TDC.status(statusEl, 'A new ' + what() + '. Sign in to create it.', '');
 		}
+		// Every script of the page is in before the first drawing: a demo's database, in the
+		// phone, can answer sooner than the TV page's own script loads, which then never
+		// heard of the drawing (tellDrawn) and left its side empty
+		if (document.readyState === 'loading') await new Promise((done) => document.addEventListener('DOMContentLoaded', done, { once: true }));
 		document.getElementById('mg-sport-step').hidden = false;
 		document.getElementById('mg-rules-step').hidden = false;
 		// A league's fixtures, and the Tables card under them, above the players
