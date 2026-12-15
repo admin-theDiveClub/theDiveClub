@@ -139,6 +139,17 @@ From its developer pages (`developer.ikhokha.com/overview`, which must be read i
   - **A Summary card at the end of the entry settings,** the real amounts beside the setup, to compare. *Claude's:* two columns, Paid (yellow) and Full house, down the steps: entries, entry fund, the percentage, guaranteed, subsidy, prize money, what the club puts in or keeps over all, each place's winnings. Only who is ticked Paid counts in the first. It comes after the cards already there (how players get in, Pay on the site, Paid confirms, Visible to public).
   - **Team size stands above the entry settings** (UV, 15 Dec) on the screen opened from the Entries card too, as it does on the Players card: one part, the same in both. A pair or team is one entry and pays one fee.
   - Second buy-ins count as paid entries. Cash and the card machine are one figure, as paid by hand is a plain tick. Left out for now: leagues and the gateway's fees.
+- **The small print for the build** (*Claude's*, 15 Dec, closing the gaps the build chat found):
+  - **No venue on the tournament yet:** moving to Credits says to add the venue first, and the toggle goes back to Cash. The contact message is for a club that can't take payments.
+  - **WhatsApp opens with** "Hi, we'd like to set up payments for our tournaments on the site."
+  - **While the fee is cash,** the Pay on the site card is hidden. Whole rand only, for the fee and the prizes. A venue's country has no box on its page yet.
+  - **Until the director sets a prize** it reads Not set: no winnings on the event, and no club's share in the Summary.
+  - **How many places win:** the stepper stops only where equal players stay together, up to 16. A knockout: 1, 2, 4, 8, 16, and 3 with a third-place match. A round robin or Swiss: every number. It starts at 100; 70/30; 60/20/10/10; and for 16 as in picture 7. If the format changes and the number no longer fits, the director is asked to set it again.
+  - **The sliders step** by 5% for the prize and 1% for a place, 0.5% where players share it.
+  - **On the event,** the Details card: "R1,400 guaranteed, up to R1,680", the subsidy in both, then each place's share and its full-house amount. With no maximum, the guarantee and the shares only. The same for somebody signed out.
+  - **Counting:** a second buy-in counts in the money and the Summary, not in 16:12:10. Money from somebody paid but only interested, or withdrawn, counts in both the amount in and the total.
+  - **The Summary's last row** is named The club, each column saying "keeps R320" or "puts in R80".
+  - The banner, the AI link and the rules page show no fee today and gain none.
 
 ## 7. League fees
 
