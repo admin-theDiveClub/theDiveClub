@@ -39,6 +39,7 @@ UV designs this with you. You bring the picture, the memory and the consistency;
 | Only the code would notice | You. Pick the simplest |
 | UV or a player would see it or feel it, and nothing answers it | UV, before it is built. On a sandbox page, make it a switch to try |
 
+- **Build from the parts we already have. Always.** Every element, section, pop-up or page is made from our shared parts (`design/in-place-editing.md` §2, `src/scripts/parts/`), never from scratch. If no part fits, say so and design the new one with UV; then it joins the list.
 - **A better idea on the way** is one line at the end, never part of the build.
 - **Corrected twice on the same thing? Stop.** Go back to the sentence in §2. Don't patch a third time.
 - **Never present your choice as UV's decision.**
