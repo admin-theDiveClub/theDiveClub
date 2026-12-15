@@ -2,7 +2,7 @@
 
 Written for people who **use** theDiveClub, not people who build it. Venue operators, tournament directors, players, and anyone deciding whether to adopt it.
 
-The technical record lives elsewhere and is not for this audience: `CLAUDE.md` for how it is built, `docs/DECISIONS.md` for why, `docs/STATUS.md` for what is next.
+The technical record lives elsewhere and is not for this audience: `CLAUDE.md` for how it is built, `docs/systems/` for how each thing works and why, `docs/STATUS.md` for what is next.
 
 ---
 

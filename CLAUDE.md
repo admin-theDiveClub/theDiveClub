@@ -43,7 +43,7 @@ UV does the dashboard settings (Supabase, Google, Resend, Squarespace) and doesn
 | `docs/design/` | Designs agreed and not yet built. `in-place-editing.md` §2 is the list of designed parts and their code |
 | `docs/ui.md`, `docs/ui-list.md` | The stylesheets and layout traps; every UI point UV has raised |
 | `docs/wording.md` | The site's words |
-| `docs/DECISIONS.md` | The decisions so far, with the older months in `docs/decisions/` |
+| `docs/DECISIONS.md` | Where decisions are written now (beside the rule they made), and how to read an old one in git |
 | `docs/test-plan.md` | What UV plays through on real devices |
 | `docs/product/` | For venues, directors and players. Before writing a guide: `where-the-facts-are.md`, which page holds each topic |
 
