@@ -1595,6 +1595,12 @@
 .mg-sq-seg.is-live { background: var(--color-warning); }
 .mg-sq-seg.is-off { background: var(--text-muted); }
 .mg-sq-seg.is-out { background: color-mix(in srgb, var(--text-muted) 15%, transparent); }
+/* Marked (paid, on the places): the squares' yellow line, along the top and foot of its share */
+.mg-sq-seg.is-broke { box-shadow: inset 0 1.5px var(--color-warning), inset 0 -1.5px var(--color-warning); }
+.mg-sq-bar.is-dense { gap: 0; }
+.mg-sq-bar.is-dense > .mg-sq-seg { min-width: 0; }
+.mg-sq-meter.is-picked .mg-sq-row,
+.mg-sq-meter.is-picked .mg-sq-bar { cursor: pointer; }   /* a tap on a square goes to what it stands for */
 /* As a picker: the row set by a drag or a tap (sideways is the row's, up and
    down still the page's), the site's number box beside it where a director
    sets it; a number the bounds cannot take turns the box red */
@@ -1694,6 +1700,10 @@
 /* The outline fades in and out as the breaks change (UV, 9 Dec): the box keeps a clear one to fade from */
 .mg-sq-box { outline: 1.5px solid transparent; outline-offset: 1.5px; transition: outline-color 0.35s ease; }
 .mg-sq-box.is-broke { outline-color: var(--color-warning); }
+/* The places (a tap on a square goes to its player): paid ones often sit side by side, so the line is held closer, as the gap allows, and no two overlap */
+.mg-sq-meter.is-picked .mg-sq-box { outline-offset: 1px; }
+.mg-sq-meter.is-picked.is-mid .mg-sq-box { outline-offset: 0.5px; }
+.mg-sq-meter.is-picked.is-small .mg-sq-box { outline-offset: 0; }
 [data-motion="reduce"] .mg-sq-box { transition: none; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .mg-sq-box { transition: none; } }
 .mg-sq-side.is-award .mg-sq-pick { pointer-events: none; }

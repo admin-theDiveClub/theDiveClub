@@ -13,10 +13,13 @@
 // (tdc-controls.js makes one of any number field).
 //
 //   TDCSquares.meter({ groups: [{ state, count }] | squares: [state, …],
-//       words, said, onTap, marks })                  → element
+//       words, said, onTap, onSquare, marks })        → element
 //     marks: beside squares, true for each square with a yellow line round
 //       it (a frame that player broke: the match card's history bars, UV
-//       9 Dec)
+//       9 Dec; a paid entry: the tournament page's places, UV 15 Dec)
+//     onSquare(i): a tap on the i-th square, or the nearest one to the
+//       finger; false: that square has nothing of its own, and the tap is
+//       onTap's (the places: the player it stands for, UV 15 Dec)
 //     state: in (green, filled) · waiting (green outline) · live (yellow,
 //       filled) · free (grey outline) · open (dotted: no limit) · out (faded:
 //       cannot be reached) · off (grey, filled: lost)
@@ -59,7 +62,22 @@ const TDCSquares = (() => {
 	const square = (state) => node('i', 'mg-sq-box is-' + checkState(state));
 
 	/* ---------- The meter (§3.1) ---------- */
-	function meter({ groups, squares, words, said, onTap, marks }) {
+	const NEAR = 12;   // px a finger may miss the squares by and still be on one (Claude's)
+	// The square a tap is on, or the nearest: its place in the list, or -1 for a
+	// tap away from them all (the words under them) and for the keyboard's
+	function squareAt(row, count, ev) {
+		if (!ev.detail) return -1;
+		const gap = (r) => Math.hypot(Math.max(r.left - ev.clientX, 0, ev.clientX - r.right), Math.max(r.top - ev.clientY, 0, ev.clientY - r.bottom));
+		if (row.classList.contains('mg-sq-bar')) {
+			// The thin bar: as far along the list as the finger is along the bar
+			const r = row.getBoundingClientRect();
+			return gap(r) > NEAR ? -1 : Math.min(count - 1, Math.max(0, Math.floor((ev.clientX - r.left) / r.width * count)));
+		}
+		let at = -1, least = NEAR;
+		[...row.children].forEach((b, i) => { const g = gap(b.getBoundingClientRect()); if (g < least || (at < 0 && g === least)) { at = i; least = g; } });
+		return at;
+	}
+	function meter({ groups, squares, words, said, onTap, onSquare, marks }) {
 		const list = squares ? squares.slice() : [].concat(...(groups || []).map((g) => Array(Math.max(0, g.count | 0)).fill(g.state)));
 		list.forEach(checkState);
 		const root = node(onTap ? 'button' : 'div', 'mg-sq mg-sq-meter');
@@ -67,18 +85,28 @@ const TDCSquares = (() => {
 			// The tap is the caller's: it opens the thing counted
 			root.type = 'button';
 			root.dataset.noDots = '';
-			root.addEventListener('click', onTap);
 		}
+		if (onTap || onSquare) {
+			root.addEventListener('click', (ev) => {
+				const i = onSquare ? squareAt(root.firstElementChild, list.length, ev) : -1;
+				if (i >= 0 && onSquare(i) !== false) return;
+				if (onTap) onTap(ev);
+			});
+		}
+		if (onSquare) root.classList.add('is-picked');
 		if (list.length > MOST) {
 			// Past 64: one thin bar, each state its share of it, in the order given
 			root.classList.add('is-bar');
 			const bar = node('span', 'mg-sq-bar');
 			const runs = [];
-			for (const s of list) {
-				if (runs.length && runs[runs.length - 1].state === s) runs[runs.length - 1].count++;
-				else runs.push({ state: s, count: 1 });
-			}
-			bar.append(...runs.map((r) => { const seg = node('i', 'mg-sq-seg is-' + r.state); seg.style.flexGrow = String(r.count); return seg; }));
+			list.forEach((s, i) => {
+				const last = runs[runs.length - 1], marked = !!(marks && marks[i]);
+				if (last && last.state === s && last.marked === marked) last.count++;
+				else runs.push({ state: s, marked, count: 1 });
+			});
+			// Many short runs (the places, in the order people entered): no gaps, or they would not fit across
+			if (runs.length > MID) bar.classList.add('is-dense');
+			bar.append(...runs.map((r) => { const seg = node('i', 'mg-sq-seg is-' + r.state + (r.marked ? ' is-broke' : '')); seg.style.flexGrow = String(r.count); return seg; }));
 			root.append(bar);
 		} else {
 			root.classList.add(sizeOf(list.length));

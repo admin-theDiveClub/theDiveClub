@@ -6,7 +6,9 @@
 //     added from the search and walk-ins pasted start Interested; the order is
 //     the order they entered; Withdrawn, Interested, Confirmed and Paid move
 //     nobody in it; a name opens their own screen and Back returns to it; the
-//     places stay in sight as the list scrolls
+//     places stay in sight as the list scrolls; the places' squares are the
+//     entries in that same order, the paid with the yellow line; a square
+//     tapped, on the page or on the card, brings its player into sight
 //   A singles league: the same buttons, each read back from the database
 //   A team league: the teams first, then whoever is on none; the suspended in
 //     their place with Paid alone beside them
@@ -31,6 +33,9 @@ const line = (who) => lines().find((l) => nameOf(l) === who);
 const b = (who, k) => line(who).querySelector(k === 'paid' ? '.mg-quick-paid' : '[data-choice=' + k + ']');
 const on = (who, k) => !!b(who, k) && b(who, k).classList.contains('is-on');
 const add = async (who) => { set('#mg-entry-search', who); const hit = await until(() => $$('dialog.mg-card[open] .pick-result').find((r) => r.querySelector('.person-name').textContent === who)); if (!hit) return who + ' was not found'; hit.click(); await quiet(); return (await until(() => line(who))) ? null : who + ' was not added: ' + said(); };
+const squares = () => [...card().querySelectorAll('.mg-places-head .mg-sq-box')];
+const tapAt = (el) => { const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; (document.elementFromPoint(x, y) || el).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y })); };
+const inSight = (who) => { const l = line(who) || [...card().querySelectorAll('[data-team]')].find((t) => t.textContent.includes(who)), r = l.getBoundingClientRect(), h = card().querySelector('.mg-places-head').getBoundingClientRect(), c = card().getBoundingClientRect(); if (r.top < h.bottom || r.bottom > c.bottom) return who + ' is at ' + r.top + ', under ' + h.bottom + ' or past ' + c.bottom; return l.classList.contains('mg-tap-cue') ? null : who + ' is not outlined'; };
 // A button tapped: it takes, and nobody in the list moves
 const tap = async (who, k, want = true) => { const was = names(); b(who, k).click(); await quiet(); if (!(await until(() => on(who, k) === want))) return k + ' did not take for ' + who + ': ' + said(); return names() === was ? null : 'the list was ' + was + ' and is ' + names(); };
 `;
@@ -78,6 +83,31 @@ export default {
 			const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height - 6);
 			if (!head.contains(hit)) return 'something lies over them: ' + hit.className;
 			for (const x of [c.left + 4, c.right - 24]) { const at = document.elementFromPoint(x, r.top + r.height / 2); if (!head.contains(at)) return 'the list shows beside them at ' + x; }
+			return null;`, { shot: true }),
+		step('the squares are the entries in order, the paid outlined', `
+			card().scrollTop = 0;
+			const want = lines().filter((l) => !l.classList.contains('is-out')).map((l) => (l.querySelector('[data-choice=confirmed]').classList.contains('is-on') ? 'in' : 'waiting') + (l.querySelector('.mg-quick-paid').classList.contains('is-on') ? '$' : ''));
+			const got = squares().map((q) => (q.classList.contains('is-in') ? 'in' : q.classList.contains('is-waiting') ? 'waiting' : 'free') + (q.classList.contains('is-broke') ? '$' : ''));
+			if (got.length !== 32) return got.length + ' squares';
+			if (want.slice(0, 3).join() !== 'in,waiting$,in') return 'the list starts ' + want.slice(0, 3).join();
+			return got.slice(0, want.length).join() === want.join() && got.slice(want.length).every((x) => x === 'free') ? null : 'the squares are ' + got.join() + ' for ' + want.join();`, { shot: true }),
+		step('a square on the card goes to its player', `
+			const live = lines().filter((l) => !l.classList.contains('is-out')), i = live.findIndex((l) => nameOf(l) === 'Guest K');
+			tapAt(squares()[i]); await sleep(900);
+			const e = inSight('Guest K'); if (e) return e;
+			tapAt(squares()[1]); await sleep(900);
+			const f = inSight('Player 02'); if (f) return f;
+			const was = card().scrollTop; tapAt(squares()[31]); await sleep(600);
+			return card().scrollTop === was && isList() ? null : 'a free square moved the list';`, { shot: true }),
+		step('a square on the page opens the card at its player; a free one the card alone', `
+			await shut();
+			const page = () => [...document.querySelectorAll('#mg-entities .mg-places .mg-sq-box')];
+			if (page().filter((q) => q.classList.contains('is-broke')).length !== 1) return 'the page outlines ' + page().filter((q) => q.classList.contains('is-broke')).length;
+			tapAt(page()[21]); if (!(await until(isList))) return 'the square did not open Entries';
+			await sleep(700); const e = inSight('Zed'); if (e) return e;
+			if (card().scrollTop < 200) return 'the card is not scrolled';
+			await shut(); tapAt(page()[30]); if (!(await until(isList))) return 'a free square did not open Entries';
+			await sleep(700); if (card().scrollTop !== 0 || card().querySelector('.mg-tap-cue')) return 'a free square went to somebody: ' + card().scrollTop + ' ' + !!card().querySelector('.mg-tap-cue');
 			return null;`, { shot: true }),
 		step('a name opens their own screen, Back returns', `
 			line('Player 01').querySelector('.mg-entry').click();
@@ -135,6 +165,8 @@ export default {
 			const e = await open('interested'); if (e) return e;
 			if (names() !== 'Player 07, Player 09, Player 10') return 'on no team: ' + names();
 			if (!/1 of 4/.test(card().querySelector('[data-group=teams]').textContent)) return 'the team says ' + card().querySelector('[data-group=teams]').textContent;
+			const sq = squares(); if (sq.length !== 3 || !sq[0].classList.contains('is-in') || !sq[1].classList.contains('is-waiting')) return 'the squares are ' + sq.map((q) => q.className).join(', ');
+			tapAt(sq[0]); await sleep(600); const at = inSight('Cuemen'); if (at) return at;
 			const s = line('Player 07');
 			return s.classList.contains('is-out') && /Suspended/.test(s.textContent) && !s.querySelector('[data-choice]') && s.querySelector('.mg-quick-paid') ? null : 'the suspended row is ' + s.textContent;`, { shot: true }),
 		step('a team’s screen and a player’s, Back to Entries', `

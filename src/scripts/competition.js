@@ -2777,13 +2777,26 @@
 	// under it. Above the players until play starts, and at the head of the
 	// Entries card, where they stay in sight as the list goes under them (UV, 15
 	// Dec; parts.css, .mg-places-head). onTap: the page's own, for whoever runs it
-	// (the Entries card; the maximum itself is on the Format card); none for anyone else
-	function placesMeter(onTap) {
+	// (the Entries card; the maximum itself is on the Format card); none for anyone else.
+	// For whoever runs it a square is an entry, in the order they entered, so
+	// the bar is uneven as each is confirmed, with a yellow line round the paid
+	// and a tap on it going to that player on the list (UV, 15 Dec: "The bar
+	// should keep its order from the order of entries"; "it should scroll you to
+	// that player on the list"). toEntry(entry): that tap. The order and who has
+	// paid are theirs alone to see, so everyone else has the count as it was
+	function placesMeter(onTap, toEntry) {
 		const c = event.confirmed_count, i = event.interested_count, max = event.max_entries || 0, free = Math.max(0, max - c);
 		const words = i + ' interested · ' + c + (max ? '/' + max : '') + ' confirmed';   // interested, then confirmed against the maximum (UV, 10 Dec)
 		const shown = max ? Math.min(i, free) : i;   // the blocks stay the maximum: an interested name sits in a free place
-		const m = TDCSquares.meter({ groups: [{ state: 'in', count: c }, { state: 'waiting', count: shown }, max ? { state: 'free', count: free - shown } : { state: 'open', count: 1 }],
-			words, said: 'Places: ' + words + (onTap ? '. Manage the entries' : ''), onTap });
+		const after = max ? { state: 'free', count: free - shown } : { state: 'open', count: 1 };
+		let each = { groups: [{ state: 'in', count: c }, { state: 'waiting', count: shown }, after] };
+		if (RUNS && toEntry) {
+			let room = shown;   // past the maximum the first to enter are drawn, as many as there are free places
+			const held = everyEntry().filter((e) => e.status === 'confirmed' || (e.status === 'interested' && room-- > 0));
+			each = { squares: held.map((e) => (e.status === 'confirmed' ? 'in' : 'waiting')).concat(Array(Math.max(0, after.count)).fill(after.state)),
+				marks: held.map((e) => !!e.paid), onSquare: (i) => (held[i] ? toEntry(held[i]) : false) };
+		}
+		const m = TDCSquares.meter(Object.assign({ words, said: 'Places: ' + words + (onTap ? '. Manage the entries' : ''), onTap }, each));
 		m.classList.add('mg-places');
 		return m;
 	}
@@ -2808,7 +2821,7 @@
 		// The places over them all, until play starts (nobody enters after)
 		const wasPlaces = box.querySelector(':scope > .mg-places');
 		if (wasPlaces) wasPlaces.remove();
-		if (CID && !standing) box.prepend(placesMeter(mayOpen() ? () => listCard('confirmed') : null));
+		if (CID && !standing) box.prepend(placesMeter(mayOpen() ? () => listCard('confirmed') : null, (e) => { listCard('confirmed'); showEntry(e, true); }));
 		cueTaps();
 		const was = box.querySelector(':scope > .mg-entity-sides');
 		if (was) was.replaceWith(sides); else box.append(sides);
@@ -2993,13 +3006,33 @@
 			return;
 		}
 		openCard(ENTRIES, LEAGUE ? leagueListPage() : listPage(), null);
+		cardDlg.scrollTop = 0;   // an iPhone keeps where the card was left, at whoever a square went to last
 	}
 	// An entry's row on the card: the person (b, a tap opening their own screen)
 	// and the quick buttons beside them; withdrawn or suspended, the person grey
 	function entryLine(e, b, after) {
 		const line = node('div', 'mg-entry-line' + (e.status === 'withdrawn' || e.status === 'suspended' ? ' is-out' : ''));
+		line.dataset.entry = e.key;
 		line.append(b, quickButtons(e, after));
 		return line;
+	}
+	// A square of the places tapped: their row brought to the middle of the
+	// card, clear of the places at its head, with the page's green outline
+	// pulsing once round it (.mg-tap-cue; Claude's: at either end of the list it
+	// cannot come to the middle). A league player on a team has no row of their
+	// own, so it is their team's. atOnce: the card is only now opening
+	function showEntry(e, atOnce) {
+		const row = [...cardDlg.querySelectorAll('.mg-entry-line[data-entry]')].find((l) => l.dataset.entry === e.key) ||
+			[...cardDlg.querySelectorAll('.mg-entry-group [data-team]')].find((l) => e.team_id && l.dataset.team === e.team_id);
+		if (!row) { TDC.error(AREA, entryName(e) + ' is not on the list.', null, cardEls.status); return; }
+		const r = row.getBoundingClientRect(), d = cardDlg.getBoundingClientRect();   // measured against the card, which may still be sliding up
+		cardDlg.scrollTo({ top: cardDlg.scrollTop + r.top - d.top - (cardDlg.clientHeight - r.height) / 2, behavior: atOnce || lessMotion() ? 'auto' : 'smooth' });
+		cardDlg.querySelectorAll('.mg-tap-cue').forEach((x) => x.classList.remove('mg-tap-cue', 'is-still'));
+		void row.offsetWidth;   // tapped again, it pulses again
+		row.classList.add('mg-tap-cue');
+		if (lessMotion()) row.classList.add('is-still');
+		const now = showEntry.run = {};
+		setTimeout(() => { if (showEntry.run === now) row.classList.remove('mg-tap-cue', 'is-still'); }, CUE_MS + 40);
 	}
 	function listPage() {
 		const teams = event.team_size > 1;
@@ -3032,7 +3065,7 @@
 			if (people.length) group.append(...people.map(row));
 			else group.append(node('p', 'muted mg-entry-none', 'Nobody yet.'));
 			rows.replaceChildren(group);
-			page.querySelector('.mg-places-head').replaceChildren(placesMeter(null));   // the places at the card's head, following every change
+			page.querySelector('.mg-places-head').replaceChildren(placesMeter(null, (e) => showEntry(e)));   // the places at the card's head, following every change
 		}
 		// An account entered at once, Interested (tdc_add_entrant), its rating read afterwards
 		let adding = false;
@@ -7476,7 +7509,7 @@
 			if (people.length) mine.append(...people.map(row));
 			else mine.append(node('p', 'muted mg-entry-none', 'Nobody yet.'));
 			rows.replaceChildren(...(teamLeague() ? leagueTeamGroups(row, drawRows) : [mine]));
-			page.querySelector('.mg-places-head').replaceChildren(placesMeter(null));
+			page.querySelector('.mg-places-head').replaceChildren(placesMeter(null, (e) => showEntry(e)));
 		}
 		const WHERE = { active: 'In the league', inactive: 'In the league, away', interested: 'Name down', withdrawn: 'Withdrawn', suspended: 'Suspended' };
 		let adding = false;
