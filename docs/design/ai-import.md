@@ -93,10 +93,24 @@ Two computer-drawn scoresheets that looked handwritten (12 frames with one cross
 
 ## 6. The order (UV, 14 Dec: started)
 
+**Where it stands, 15 Dec.** `/ai` and the opening of its link are live (`main` and `production` are the same). A single elimination's link opens as a filled-in demo. **Nothing can be kept:** it is gone when the demo closes. Nothing was added to the live database for any of this.
+
+| Left | State |
+|---|---|
+| Double elimination, a round robin, a match, a team match | Their links are refused in words |
+| Keep it, the badge and the differences pop-up, the picture and its button, matching names to the site's players, the short link keeping what follows the `#`, the way out | Not built (§1, §4) |
+| **The 34K comp (§2)** | Needs double elimination and Keep it. About 126 matches; the most an AI has been given is 40 |
+| A sheet that names no game | Opens as 8-Ball, as if it were printed: `ai-link.js` leaves it out and the site's default rules fill it in. To show as not set |
+| Doubles | "A & B" comes in as one walk-in and the match as 1 vs 1. Real pairs exist since 13 Dec. **UV to say** whether a link should make them |
+| How the AI hands over the link | Google has cut it to the home page's address, and ChatGPT once could not open `/ai` ("Internal Error"); both seen by UV, neither explained. The page answered on 15 Dec |
+| A misread score with the right winner | The site cannot see it (§3) |
+
+*Claude's suggestion, not settled (15 Dec):* no more rewording of `/ai`; then Keep it for a single elimination, then double elimination, then real pairs.
+
 | | Step | State |
 |---|---|---|
 | 1 | **`/ai`**, the page an AI visits | Live 14 Dec |
-| 2 | **The trial** (UV, 14 Dec: "I want to upload that pdf and type in: thediveclub.org/ai that's all"): the PDF given to ChatGPT, Gemini and Claude. `/ai` is deployed first: an outside AI cannot open the laptop | ChatGPT done 14 Dec, all right; a second link, one score wrong (§3) |
+| 2 | **The trial** (UV, 14 Dec: "I want to upload that pdf and type in: thediveclub.org/ai that's all"): the PDF given to ChatGPT, Gemini and Claude. `/ai` is deployed first: an outside AI cannot open the laptop | ChatGPT and Google both read the sheet, 14 Dec; whether the whole link reaches the person still varies (§3, and the table above) |
 | 3 | **The link opens the event filled in**, as a demo: players, draw and results, what is unplayed left unplayed, nothing saved | Built 14 Dec for single elimination. Double elimination (the 34K comp, §2), a round robin, a match and a team match can't be opened yet, and `/ai` gives a scoresheet only for what can |
 | 4 | **The AI fills in a scoresheet made for people** (§1.2), and the link is that scoresheet: a round at a time, each match as it is printed, by name ("You can never rely on a numbering system"). A winner is printed again in the next round, which joins one match to the next | On `/ai` since 14 Dec, in place of three tables and a numbered link (Claude's, undone the same day) |
 | 5 | **A discrepancy is shown on the scorecard** (UV, 14 Dec: "When we find a discrepancy, we should be showing it to the user on the scorecard rather than showing a random message"; §1.4) | Every knockout link opens, whatever is odd or left out: a match left out is drawn against "?", one that can't be read keeps its words, each place holds who the sheet prints there, and the event's own "The draw has moved on" says where its results differ. Only a link with no knockout in it is refused in words. The badge and the pop-up (§1.5) come with an event already on the site |
@@ -106,7 +120,7 @@ The example for these steps is the Challonge PDF UV gave on 14 Dec (§3), "Use t
 
 ## 7. Questions for UV
 
-For Keep it and what comes after; none holds up the steps in §6.
+For Keep it and what comes after; none holds up the steps in §6. *Claude's reading, 15 Dec:* nor do they hold up a first Keep it that makes a new tournament of walk-ins. 1 stands as decided on 27 Nov (the owner is asked) unless UV reopens it, 2 is about matches outside an event, and 3 about importing over an event that already has results.
 
 1. Connecting a walk-in: does Save still **ask** the account's owner, who accepts (DECISIONS 27 Nov)?
 2. A saved match whose opponent never answers: does silence count, as it does after 48 hours for a match scored on the site?
