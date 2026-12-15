@@ -340,6 +340,11 @@ const dive = sql("select id from public.tbl_venues where active and name = 'The 
 const plainVenue = sql("select id from public.tbl_venues where active and name = 'Billiard Café (Randpark Ridge)'");
 if (!dive || !plainVenue) throw new Error('the local database does not have The Dive Club and Billiard Café (Randpark Ridge) as active venues.');
 sql("insert into public.tbl_venue_staff (venue_id, user_id, role) values ('" + dive + "', '" + venueOwner.user_id + "', 'owner'), ('" + dive + "', '" + staffMember.user_id + "', 'staff') on conflict (venue_id, user_id) do nothing");
+// Redeem codes made by somebody else (the owner account), as nobody redeems their own (15 Dec):
+// 30 credits each, one a run of the staff check (visitor and width). Used once a reset
+for (const code of ['PCHK-CAAA-2222', 'PCHK-CAAA-3333', 'PCHK-CAAA-4444', 'PCHK-CAAA-5555']) {
+	sql("insert into public.tbl_redeem_codes (venue_id, code_hash, credits, note, created_by) values ('" + dive + "', private.tdc_hash_code('" + code + "'), 30, 'Page check', '" + owner.user_id + "') on conflict do nothing");
+}
 const shopNow = await rpc('tdc_staff_shop', { p_venue_id: dive }, venueOwner);
 if (!shopNow || !Array.isArray(shopNow.categories) || shopNow.categories.length < 2) throw new Error('The Dive Club\'s shop has fewer than two categories: ' + JSON.stringify(shopNow));
 const product = async (cat, name, price, collect) => {

@@ -16,8 +16,8 @@
 //   Their orders            their open orders here, each opening on Orders
 // A new walk-in is the search's own offer, under its results (the New walk-in
 // card: tdc_create_walk_in; then their card, where the ID is verified). Redeem
-// codes are generated on a card and printed from it, and an owner or admin
-// voids one there. The old pages for each (Verify, Walk-in, Link, Credits,
+// codes are an owner's or admin's: generated on a card, printed from it, and
+// voided there. The old pages for each (Verify, Walk-in, Link, Credits,
 // Codes) forward here. Orders, Top-ups and Verifications stay pages.
 //
 // Every write is the function the old page called, with today's permissions:
@@ -352,7 +352,8 @@ TDCLoader.hold((async () => {
 		});
 	}
 
-	// ─── Redeem codes: generated on a card and printed from it; an owner or admin voids one ───
+	// ─── Redeem codes: an owner or admin generates them on a card, prints them from it, and voids one
+	// (UV, 15 Dec: not plain staff, and nobody redeems a code they made) ───
 	function codesPage() {
 		const page = node('div', 'mg-entry-set');
 		const each = TDCParts.input('number', '', { min: '1', step: '1', inputmode: 'numeric' });
@@ -361,7 +362,7 @@ TDCLoader.hold((async () => {
 		const days = TDCParts.input('number', '', { min: '1', step: '1', inputmode: 'numeric' });
 		page.append(TDCParts.field('Credits each', each), TDCParts.field('How many codes', count, '1 to 200.'), TDCParts.field('Note', note),
 			TDCParts.field('Expire after (days)', days, 'Left empty, they never expire.'));
-		if (adminHere()) page.append(TDCParts.heading('Owner or admin'), TDCParts.openRow('Void a code', '', voidScreen, 'void'));
+		page.append(TDCParts.openRow('Void a code', '', voidScreen, 'void'));
 		page.tdcSave = () => {
 			const n = parseInt(each.value, 10), q = parseInt(count.value, 10), d = days.value.trim() ? parseInt(days.value, 10) : null;
 			if (!Number.isInteger(n) || n < 1) { TDC.status(status(), 'Enter how many credits each code is worth.', 'error'); return false; }
@@ -432,5 +433,8 @@ TDCLoader.hold((async () => {
 	const asked = new URLSearchParams(location.search);
 	if (asked.get('p')) await openPerson(asked.get('p'), els.search);
 	else if (asked.has('walk-in')) walkInCard('');
-	else if (asked.has('codes')) codesCard();
+	else if (asked.has('codes')) {
+		if (adminHere()) codesCard();
+		else TDC.status(els.statusEl, 'Only owners and admins can make redeem codes.', 'error');
+	}
 })(), 'Staff');

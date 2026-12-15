@@ -337,19 +337,19 @@ A row opens its card: Open event (everything else is edited on its own page), **
 |---|---|---|
 | Verify ID | The number typed from the document. Not your own | Any staff |
 | Add or remove credits | How many, and a reason of 3 characters or more. Never below zero, never your own | Owner, admin. Staff see the balance |
-| Redeem a code | A printed code, onto this player's balance | Any staff |
+| Redeem a code | A printed code, onto this player's balance | Any staff but whoever made the code |
 | Link to an account | Above, "Walk-ins, guests and the merge" | Owner, admin |
 | Their orders | Their open orders here. Collected and cancelled ones aren't listed: no staff read of them exists | Any staff |
 | New walk-in | Walk-in or guest (and whose), names, a document, phone, email | Any staff |
 
 | Tile | Who |
 |---|---|
-| Orders, Top-ups, Redeem Codes | Any staff |
-| Verifications (rows, Active only; revoke with a reason), Shop, Credit prices | Owner, admin |
+| Orders, Top-ups | Any staff |
+| Redeem Codes, Verifications (rows, Active only; revoke with a reason), Shop, Credit prices | Owner, admin |
 | Project Board (`project-board.md`), Points (`points.md`) | Owner |
 | Events, Titles, Coaches and officials (`players.md`) | The site owner |
 
-**Redeem codes** (`/staff/?codes`): credits each, how many (200 at a time), a note, days to expiry (left empty, never); shown once, to print. A code works once, at the venue that made it, for 1 to 100,000 credits. Stored hashed, because whoever holds one gets the credits, so **nobody can list them or read one again**: an owner or admin voids an unused one by typing it (`tdc_generate_redeem_codes`, `tdc_void_redeem_code`).
+**Redeem codes** (`/staff/?codes`): credits each, how many (200 at a time), a note, days to expiry (left empty, never); shown once, to print. A code works once, at the venue that made it, for 1 to 100,000 credits. Stored hashed, because whoever holds one gets the credits, so **nobody can list them or read one again**: an unused one is voided by typing it (`tdc_generate_redeem_codes`, `tdc_void_redeem_code`). **Only owners and admins make and void them, and nobody redeems one they made**, nor has it put on their account (UV, 15 Dec): a code adds credits as adding them by hand does, so it has the same two guards.
 
 Addresses: `/staff/?p=<player id>`, `/staff/?walk-in`, `/staff/?codes`. The old pages for each tool forward here. After every write the person is read again.
 

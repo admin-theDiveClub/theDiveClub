@@ -5,15 +5,16 @@
 //   venue-owner  search finds Player 05 and opens their card: the Staff
 //                section's rows; credits added and removed with a reason (no
 //                reason refused); two redeem codes generated on a card, one
-//                voided, the other redeemed on the player's card and the
-//                voided one refused; Their orders; a new walk-in from the
+//                voided, the other refused to its maker, and one made by
+//                somebody else (the seed's) redeemed on the player's card; Their orders; a new walk-in from the
 //                search's own offer, with a passport, then verified on their
 //                card (a wrong number refused in the database's words) and
 //                linked to an account; /staff/?p= and the old pages' forwards;
 //                Top-ups: a row opens its card, Cash, Confirm payment;
 //                Verifications: Active only, a row's card, Revoke.
 //   staff        the same without what is an owner's or admin's: the credits
-//                row shows the balance and opens nothing, no Void, no admin
+//                row shows the balance and opens nothing, no Redeem Codes (its
+//                address says who may, and the database refuses), no admin
 //                tiles, Verifications refused; a top-up confirmed. No link
 //                row either (8 Dec, audit B4), and the database refuses the
 //                link when it is asked for anyway.
@@ -68,13 +69,15 @@ const works = (seed, visitor, width) => {
 	const stamp = String(Date.now() % 1000000) + (admin ? 'o' : 's') + width;
 	const walker = 'Walker ' + stamp, passport = 'P' + stamp.replace(/\D/g, '').padStart(8, '0');
 	// A different account a run, so each walk-in joins one that holds no passport yet
+	// The seed's code for this run: 30 credits, made by somebody else
+	const given = ['PCHK-CAAA-2222', 'PCHK-CAAA-3333', 'PCHK-CAAA-4444', 'PCHK-CAAA-5555'][(admin ? 0 : 2) + (width > 600 ? 1 : 0)];
 	const joins = seed.players[12 + (admin ? 0 : 2) + (width > 600 ? 1 : 0)];
 	return [
 		{ name: 'the staff page', expect: '#staff-area:not([hidden]) #staff-search input[type=search]', wait: 1800, shot: 'full' },   // (the wait: the opening splash has gone)
 		step('the tiles for this role', `
 			const shown = $$('#staff-area .tile-link').filter((t) => !t.hidden).map((t) => t.firstChild.textContent.trim());
-			const want = ${JSON.stringify(admin ? ['Orders', 'Top-ups', 'Redeem Codes', 'Verifications', 'Shop', 'Credit prices', 'Project Board', 'Points'] : ['Orders', 'Top-ups', 'Redeem Codes'])};
-			const extra = shown.filter((t) => !want.includes(t) && t !== 'Titles'), short = want.filter((t) => !shown.includes(t));
+			const want = ${JSON.stringify(admin ? ['Orders', 'Top-ups', 'Redeem Codes', 'Verifications', 'Shop', 'Credit prices', 'Project Board', 'Points'] : ['Orders', 'Top-ups'])};
+			const extra = shown.filter((t) => !want.includes(t) && !(${admin} && ['Titles', 'Events', 'Coaches and officials'].includes(t))), short = want.filter((t) => !shown.includes(t));
 			return !extra.length && !short.length ? null : 'the tiles are ' + shown.join(', ');`),
 		step('search opens the person\'s card', `return await person(${JSON.stringify(p5.display_name)});`, { shot: true }),
 		step('the Staff section', `
@@ -115,11 +118,11 @@ const works = (seed, visitor, width) => {
 			card().querySelector('.mg-card-back').click();
 			return (await turned(${JSON.stringify(p5.display_name)})) ? null : 'Back did not return to the person';`, { shot: true }),
 
-		step('codes: generated on a card', `
+		...(admin ? [step('codes: generated on a card', `
 			await close();
 			$('#codes-tile').click();
 			if (!(await until(() => title() === 'Redeem codes', 4000))) return 'the codes card did not open';
-			if (!!card().querySelector('[data-act=void]') !== ${admin}) return 'Void a code is ${admin ? 'missing for the owner' : 'offered to plain staff'}';
+			if (!card().querySelector('[data-act=void]')) return 'Void a code is missing';
 			const boxes = card().querySelectorAll('input[type=number]');
 			set(boxes[0], '30'); set(boxes[1], '2');
 			card().querySelector('.mg-card-save').click(); await quiet();
@@ -128,7 +131,6 @@ const works = (seed, visitor, width) => {
 			if (codes.length !== 2) return codes.length + ' codes shown';
 			sessionStorage.setItem('pc.codes', JSON.stringify(codes));
 			return card().querySelector('.staff-codes button.btn-primary') ? null : 'no Print on the card';`, { shot: true }),
-		...(admin ? [
 			step('codes: one voided', `
 				card().querySelector('.mg-card-back').click();
 				if (!(await until(() => title() === 'Redeem codes' && card().querySelector('[data-act=void]'), 4000))) return 'Back did not return to the codes card';
@@ -138,20 +140,23 @@ const works = (seed, visitor, width) => {
 				set(card().querySelector('input[type=text]'), JSON.parse(sessionStorage.getItem('pc.codes'))[1]);
 				card().querySelector('.mg-card-save').click(); await quiet();
 				return (await until(() => /Code voided/.test(said()), 6000)) ? null : 'the card said: ' + said();`)
-		] : []),
+		] : [step('codes: not for plain staff', `
+			await close();
+			const { error } = await supabaseClient.rpc('tdc_generate_redeem_codes', { p_venue_id: venue(), p_credits: 30, p_quantity: 1 });
+			return error && /Only owners and admins/.test(error.message) ? null : 'the database made one: ' + JSON.stringify(error);`, { expectError: true })]),
 		step('a code redeemed on the player\'s card', `
 			const e = await person(${JSON.stringify(p5.display_name)}); if (e) return e;
 			const before = await balance(${JSON.stringify(p5.player_id)});
 			const e2 = await tool('redeem', 'Redeem a code'); if (e2) return e2;
-			set(card().querySelector('input[type=text]'), JSON.parse(sessionStorage.getItem('pc.codes'))[0]);
+			set(card().querySelector('input[type=text]'), ${JSON.stringify(given)});
 			const e3 = await keep(${JSON.stringify(p5.display_name)}); if (e3) return e3;
 			const after = await balance(${JSON.stringify(p5.player_id)});
 			if (after !== before + 30) return 'the balance went from ' + before + ' to ' + after;
 			return /30 credits added\\. Balance: /.test(said()) && now('credits') === after + ' credits' ? null : 'the card said: ' + said();`, { shot: true }),
-		step('a code used or voided is refused', `
+		step(admin ? 'a code of their own is refused' : 'a code already used is refused', `
 			const before = await balance(${JSON.stringify(p5.player_id)});
 			const e = await tool('redeem', 'Redeem a code'); if (e) return e;
-			set(card().querySelector('input[type=text]'), JSON.parse(sessionStorage.getItem('pc.codes'))[${admin ? 1 : 0}]);
+			set(card().querySelector('input[type=text]'), ${admin ? "JSON.parse(sessionStorage.getItem('pc.codes'))[0]" : JSON.stringify(given)});
 			const e2 = await refused(); if (e2) return e2;
 			return (await balance(${JSON.stringify(p5.player_id)})) === before ? null : 'the balance changed on a refused code';`, { expectError: true }),
 
@@ -210,8 +215,9 @@ const works = (seed, visitor, width) => {
 		...go('opened on a person', '/staff/?p=' + p5.player_id, 'dialog.mg-card[open] .mg-person-section[data-role=staff]'),
 		...go('the old Verify page forwards', '/staff/verify/?player=' + p5.player_id, 'dialog.mg-card[open] .mg-person-section[data-role=staff]'),
 		step('on the staff page, on that player', `return location.pathname === '/staff/' && title() === ${JSON.stringify(p5.display_name)} ? null : 'landed on ' + location.pathname + location.search + ', the card on ' + title();`),
-		...go('the old Codes page forwards', '/staff/codes/', 'dialog.mg-card[open] .mg-card-save'),
-		step('to the codes card', `return location.pathname === '/staff/' && title() === 'Redeem codes' ? null : 'landed on ' + location.pathname + ', the card on ' + title();`),
+		...go('the old Codes page forwards', '/staff/codes/', admin ? 'dialog.mg-card[open] .mg-card-save' : '#status-msg:not(:empty)'),
+		admin ? step('to the codes card', `return location.pathname === '/staff/' && title() === 'Redeem codes' ? null : 'landed on ' + location.pathname + ', the card on ' + title();`)
+			: step('to who may make them', `return location.pathname === '/staff/' && !card() && /Only owners and admins can make redeem codes/.test($('#status-msg').textContent) ? null : 'landed on ' + location.pathname + ', saying ' + $('#status-msg').textContent;`, { shot: true }),
 		...go('the old Walk-in page forwards', '/staff/walk-in/', 'dialog.mg-card[open] .staff-document'),
 		step('to the New walk-in card', `return location.pathname === '/staff/' && title() === 'New walk-in' ? null : 'landed on ' + location.pathname + ', the card on ' + title();`),
 		...go('the old Link page forwards', '/staff/link/', '#staff-search input[type=search]'),

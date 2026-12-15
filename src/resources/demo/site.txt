@@ -1,4 +1,4 @@
--- Made by tools/demo-db/make.mjs from the migrations up to 20261215090000. Never edited by hand.
+-- Made by tools/demo-db/make.mjs from the migrations up to 20261215100000. Never edited by hand.
 -- What Supabase gives a database before the site's own migrations, as little of
 -- it as they need, for the copy that runs in a phone (docs/design/demo-in-the-phone.md).
 -- Nobody signs in to it, nothing is sent from it and no file is kept in it.
@@ -1786,8 +1786,7 @@ begin
 		join public.tbl_entries e on e.id = b.entry_id
 		where e.competition_id = new.id and b.paid_ledger_id is not null
 	loop
-		v_refunded := v_refunded || (select l.player_id from public.tbl_entry_buy_ins b
-			join public.tbl_credit_ledger l on l.id = b.paid_ledger_id where b.id = v_id);
+		v_refunded := v_refunded || array(select p.player_id from private.tdc_site_payers('buy_in', v_id) p);
 		v_credits := v_credits + private.tdc_refund_site_payment('buy_in', v_id, auth.uid(), 'Tournament cancelled');
 		v_payments := v_payments + 1;
 	end loop;
@@ -1795,8 +1794,7 @@ begin
 		select e.id from public.tbl_entries e
 		where e.competition_id = new.id and e.paid_ledger_id is not null
 	loop
-		v_refunded := v_refunded || (select l.player_id from public.tbl_entries e
-			join public.tbl_credit_ledger l on l.id = e.paid_ledger_id where e.id = v_id);
+		v_refunded := v_refunded || array(select p.player_id from private.tdc_site_payers('entry', v_id) p);
 		v_credits := v_credits + private.tdc_refund_site_payment('entry', v_id, auth.uid(), 'Tournament cancelled');
 		v_payments := v_payments + 1;
 	end loop;
@@ -7625,6 +7623,10 @@ declare
 	-- Part of it (PM9): what is still paid on the site, and what goes back
 	v_net    integer;
 	v_back   integer;
+	-- Each payer's share (UV, 15 Dec), and what is still to give back
+	v_payer  record;
+	v_left   integer;
+	v_part   integer;
 begin
 	if p_kind = 'entry' then
 		select paid_ledger_id into v_paid from public.tbl_entries where id = p_id for update;
@@ -7636,22 +7638,45 @@ begin
 	if v_paid is null then
 		raise exception 'This wasn''t paid on the site, so there is nothing to refund.';
 	end if;
-	-- All that is still paid on the site, or the part asked (a lowered fee, PM9); never more. Made
-	-- against its latest payment (the rest of a raised fee is a payment of its own)
+	-- All that is still paid on the site, or the part asked (a lowered fee, PM9); never more
 	v_net := private.tdc_site_paid(p_kind, p_id);
 	v_back := coalesce(p_credits, v_net);
 	if v_back <= 0 or v_back > v_net then
 		raise exception 'TDC (Error): % credits can''t go back; % are paid on the site.', v_back, v_net;
 	end if;
-	select * into v_row from public.tbl_credit_ledger l
-	where l.entry_type = p_kind and (case when p_kind = 'entry' then l.entry_id else l.buy_in_id end) = p_id
-	order by l.created_at desc, l.id desc limit 1;
-
-	perform pg_advisory_xact_lock(hashtextextended(v_row.venue_id::text || ':' || v_row.player_id::text, 0));
-	v_refund := gen_random_uuid();
-	insert into public.tbl_credit_ledger (id, venue_id, player_id, amount, entry_type, reason, created_by, idempotency_key, entry_id, buy_in_id, refund_of)
-	values (v_refund, v_row.venue_id, v_row.player_id, v_back, p_kind || '_refund', left(p_reason, 200), p_by,
-		p_kind || '_refund:' || v_refund, v_row.entry_id, v_row.buy_in_id, v_row.id);
+	-- Each gets back what they paid, and no more (UV, 15 Dec). A part goes back to whoever paid last
+	-- first, up to what they paid, then to the one before (the rest of a raised fee is a payment of
+	-- its own). Each share is made against that payer's latest payment
+	v_left := v_back;
+	for v_payer in select * from private.tdc_site_payers(p_kind, p_id) loop
+		exit when v_left <= 0;
+		v_part := least(v_payer.paid, v_left);
+		v_left := v_left - v_part;
+		select * into v_row from public.tbl_credit_ledger where id = v_payer.ledger_id;
+		perform pg_advisory_xact_lock(hashtextextended(v_row.venue_id::text || ':' || v_row.player_id::text, 0));
+		v_refund := gen_random_uuid();
+		insert into public.tbl_credit_ledger (id, venue_id, player_id, amount, entry_type, reason, created_by, idempotency_key, entry_id, buy_in_id, refund_of)
+		values (v_refund, v_row.venue_id, v_row.player_id, v_part, p_kind || '_refund', left(p_reason, 200), p_by,
+			p_kind || '_refund:' || v_refund, v_row.entry_id, v_row.buy_in_id, v_row.id);
+		-- The player is told (UV, 11 Dec): "50 credits back for Summer Singles"
+		select c.* into v_comp from public.tbl_entries e
+		join public.tbl_competitions c on c.id = e.competition_id
+		where e.id = coalesce(v_row.entry_id, (select b.entry_id from public.tbl_entry_buy_ins b where b.id = v_row.buy_in_id));
+		perform private.tdc_notify(
+			v_row.player_id, 'tournament', p_kind || '_refunded',
+			left(format('%s credits back for %s', v_part, v_comp.name), 120),
+			case when p_reason = 'Tournament cancelled'
+				then format('It was cancelled. They are on your balance at %s.', (select name from public.tbl_venues where id = v_row.venue_id))
+				when p_reason = 'Fee lowered'
+				then format('The entry fee was lowered to %s credits. They are on your balance at %s.', v_comp.entry_fee_credits,
+					(select name from public.tbl_venues where id = v_row.venue_id))
+				else format('Your %s was refunded to your balance at %s.', case when p_kind = 'entry' then 'entry' else 'buy-in' end,
+					(select name from public.tbl_venues where id = v_row.venue_id)) end,
+			'/competition/?c=' || v_comp.id, null, v_comp.id, private.tdc_me());
+	end loop;
+	if v_left <> 0 then
+		raise exception 'TDC (Error): % of % credits have nobody to go back to.', v_left, v_back;
+	end if;
 
 	-- Nothing left paid on the site: unpaid, and the rest's hand mark with it
 	if v_back = v_net then
@@ -7661,21 +7686,6 @@ begin
 			update public.tbl_entry_buy_ins set paid_at = null, paid_ledger_id = null, rest_paid_at = null where id = p_id;
 		end if;
 	end if;
-	-- The player is told (UV, 11 Dec): "50 credits back for Summer Singles"
-	select c.* into v_comp from public.tbl_entries e
-	join public.tbl_competitions c on c.id = e.competition_id
-	where e.id = coalesce(v_row.entry_id, (select b.entry_id from public.tbl_entry_buy_ins b where b.id = v_row.buy_in_id));
-	perform private.tdc_notify(
-		v_row.player_id, 'tournament', p_kind || '_refunded',
-		left(format('%s credits back for %s', v_back, v_comp.name), 120),
-		case when p_reason = 'Tournament cancelled'
-			then format('It was cancelled. They are on your balance at %s.', (select name from public.tbl_venues where id = v_row.venue_id))
-			when p_reason = 'Fee lowered'
-			then format('The entry fee was lowered to %s credits. They are on your balance at %s.', v_comp.entry_fee_credits,
-				(select name from public.tbl_venues where id = v_row.venue_id))
-			else format('Your %s was refunded to your balance at %s.', case when p_kind = 'entry' then 'entry' else 'buy-in' end,
-				(select name from public.tbl_venues where id = v_row.venue_id)) end,
-		'/competition/?c=' || v_comp.id, null, v_comp.id, private.tdc_me());
 	return v_back;
 end;
 $$;
@@ -8806,6 +8816,20 @@ CREATE FUNCTION private.tdc_site_paid(p_kind text, p_id uuid) RETURNS integer
 	select coalesce(-sum(l.amount), 0)::integer
 	from public.tbl_credit_ledger l
 	where case when p_kind = 'entry' then l.entry_id = p_id else l.buy_in_id = p_id end;
+$$;
+
+CREATE FUNCTION private.tdc_site_payers(p_kind text, p_id uuid) RETURNS TABLE(player_id uuid, paid integer, ledger_id uuid, first_paid timestamp with time zone)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+	select l.player_id, (-sum(l.amount))::integer,
+		(array_agg(l.id order by l.created_at desc, l.id desc) filter (where l.entry_type = p_kind))[1],
+		min(l.created_at) filter (where l.entry_type = p_kind)
+	from public.tbl_credit_ledger l
+	where case when p_kind = 'entry' then l.entry_id = p_id else l.buy_in_id = p_id end
+	group by l.player_id
+	having -sum(l.amount) > 0
+	order by max(l.created_at) filter (where l.entry_type = p_kind) desc, l.player_id;
 $$;
 
 CREATE FUNCTION private.tdc_slot_nobody(p_type text, p_ref uuid, p_depth integer DEFAULT 0) RETURNS boolean
@@ -14823,8 +14847,8 @@ begin
 	if v_user_id is null then
 		raise exception 'TDC (Error): not signed in.';
 	end if;
-	if not private.tdc_has_venue_role(p_venue_id, array['owner', 'admin', 'staff']) then
-		raise exception 'You are not staff at this venue.';
+	if not private.tdc_has_venue_role(p_venue_id, array['owner', 'admin']) then
+		raise exception 'Only owners and admins can make redeem codes.';
 	end if;
 	if p_credits is null or p_credits < 1 or p_credits > 100000 then
 		raise exception 'Please enter a credit value between 1 and 100000.';
@@ -19849,6 +19873,15 @@ begin
 	end if;
 	v_hash := private.tdc_hash_code(p_code);
 
+	-- Nobody redeems a code they made, nor has one put on their own account (UV, 15 Dec)
+	if exists (
+		select 1 from public.tbl_redeem_codes c
+		where c.code_hash = v_hash and c.venue_id = p_venue_id and c.status = 'unused'
+			and c.created_by in (v_user_id, (select user_id from public.tbl_players where id = v_player_id))
+	) then
+		raise exception 'A code can''t be redeemed by whoever made it, or onto their account.';
+	end if;
+
 	-- Claim the code: only succeeds once, even against a second identical request arriving at the same time.
 	perform set_config('tdc.redeem_write', 'on', true);
 	update public.tbl_redeem_codes
@@ -19928,7 +19961,7 @@ declare
 	v_paid    uuid;
 	v_row     public.tbl_credit_ledger%rowtype;
 	v_credits integer;
-	v_name    text;
+	v_back    text;
 begin
 	if p_kind = 'entry' then
 		select paid_ledger_id into v_paid from public.tbl_entries where id = p_id;
@@ -19945,9 +19978,14 @@ begin
 		raise exception 'Only the venue''s owner or an admin can refund a payment made on the site.';
 	end if;
 
+	-- Who gets what, read before it goes back: "100 credits back to Ann and 50 to Bob" (UV, 15 Dec)
+	select string_agg(case when q.n = 1 then format('%s credits back to %s', q.paid, q.name) else format('%s to %s', q.paid, q.name) end, ' and ' order by q.n)
+	into v_back
+	from (select s.paid, coalesce(nullif(p.display_name, ''), 'the player') as name,
+			row_number() over (order by s.first_paid, s.player_id) as n
+		from private.tdc_site_payers(p_kind, p_id) s join public.tbl_players p on p.id = s.player_id) q;
 	v_credits := private.tdc_refund_site_payment(p_kind, p_id, auth.uid(), 'Refunded to credits');
-	select coalesce(nullif(display_name, ''), 'The player') into v_name from public.tbl_players where id = v_row.player_id;
-	return jsonb_build_object('words', format('%s credits back to %s at %s.', v_credits, v_name,
+	return jsonb_build_object('words', format('%s at %s.', coalesce(v_back, v_credits || ' credits back'),
 		(select name from public.tbl_venues where id = v_row.venue_id)));
 end;
 $$;
@@ -31842,6 +31880,8 @@ REVOKE ALL ON FUNCTION private.tdc_singles_season(p_league_season_id uuid) FROM 
 REVOKE ALL ON FUNCTION private.tdc_singles_team_name(p_season uuid, p_player uuid) FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION private.tdc_site_paid(p_kind text, p_id uuid) FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION private.tdc_site_payers(p_kind text, p_id uuid) FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION private.tdc_slot_nobody(p_type text, p_ref uuid, p_depth integer) FROM PUBLIC;
 

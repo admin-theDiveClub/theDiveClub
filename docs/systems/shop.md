@@ -8,7 +8,7 @@ Buying and spending a venue's credits, the shop, its cart and orders, the staff'
 - **The ledger only grows.** A balance is the sum of its rows; a mistake is put right with another row. Guests hold no credits.
 - **Buying:** the Add credits card opens over any page. Pay online, or at the club: a 4-character code and QR that last 24 hours. Any staff member takes the money and confirms it, Cash or Card, but never their own. Only then do the credits land.
 - **The price is frozen** on a request and on an order, so a later change alters neither.
-- **Printed redeem codes** and an owner's or admin's adjustment, with a reason, add credits too.
+- **Printed redeem codes** and an owner's or admin's adjustment, with a reason, add credits too. Both are for owners and admins, and never to themselves: nobody redeems a code they made.
 - **The shop is open to anybody; buying needs an account.** Prices are in whole credits with the rand beside them. Restricted products never appear.
 - **The shop is changed on the shop**, by the venue's owner or admin. A product is switched off, never deleted. No stock is counted.
 - **The cart is the checkout**, kept on the account. Pay with credits, taken as the order is placed, or at the club, on collection. Short of credits, Pay R… tops up the rest online. No ID is needed.
@@ -59,7 +59,7 @@ Credits belong to a venue (`tbl_venues.sells_credits`: The Dive Club only). A pl
 | `tdc_my_credit_history(venue, before)` | Signed in | Your rows, 20 at a time, from the last row's id |
 | `tdc_staff_top_ups`, `tdc_staff_find_top_up`, `tdc_staff_confirm_top_up` | Any staff | Waiting ones; one by its code in any state; take payment |
 | `tdc_staff_adjust_credits` | Owner, admin | By hand: at most 100,000 at a time, a reason, never their own, never below zero; an idempotency key |
-| `tdc_redeem_code` | The player, or any staff for them | A printed code |
+| `tdc_redeem_code` | The player, or any staff for them; never whoever made the code, nor onto their account | A printed code |
 
 - **`private.tdc_land_top_up` is the one lander**, for staff and PayFast alike.
 - `tdc:credits-changed` is fired when a request is made and when it lands; `tdc:prices-changed` when the price changes.

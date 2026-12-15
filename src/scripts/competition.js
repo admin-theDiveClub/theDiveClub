@@ -3199,13 +3199,13 @@
 		return box;
 	}
 	// Refund to credits (Payments Stage 2, step 4; tdc_refund_to_credits): what was paid on the site
-	// back onto the player's balance, the entry or buy-in unpaid again. Asked first: refunding a
+	// back onto the balance of each who paid, what they paid (UV, 15 Dec), the entry or buy-in unpaid again. Asked first: refunding a
 	// withdrawn player is the club's call (Q7)
 	function refundButton(kind, id, what, after) {
 		const b = node('button', 'btn btn-secondary btn-sm mg-refund', 'Refund to credits');
 		b.type = 'button';
 		b.addEventListener('click', () => {
-			if (!confirm('Refund ' + what + ' to credits?\n\nWhat was paid on the site goes back onto their balance, and it is unpaid again.')) return;
+			if (!confirm('Refund ' + what + ' to credits?\n\nWhat was paid on the site goes back onto the balance of whoever paid it, and it is unpaid again.')) return;
 			let words = '';
 			TDC.busy(b, write(cardEls.status, async () => { words = (await call('tdc_refund_to_credits', { p_kind: kind, p_id: id })).words; })
 				.then((ok) => { if (!ok) return; if (after) after(); TDC.status(cardEls.status, words, 'success'); }), cardEls.status);
