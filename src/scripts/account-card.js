@@ -499,7 +499,7 @@ const TDCAccount = (() => {
 			const chosen = node('p', 'mg-account-sub');
 			const search = TDCParts.addBox({
 				label: 'Issuing country', placeholder: 'Search for the country', none: 'No country by that name.',
-				find: async (term) => countries().filter((c) => c.name.toLowerCase().includes(term.toLowerCase()) || c.code === term.toUpperCase()).slice(0, 8)
+				find: async (term) => TDCParts.matching(countries(), term, (c) => [c.name, c.code === term.toUpperCase() ? c.code : '']).slice(0, 8)
 					.map((c) => ({ name: c.name, sub: c.code, value: c })),
 				onPick: (c) => { country = c.code; chosen.textContent = c.name + ' (' + c.code + ')'; search.reset(); TDC.cardResize(TDCCard.dlg, () => {}); }
 			});

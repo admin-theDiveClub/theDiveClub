@@ -207,6 +207,22 @@ The button is the person with a plus, turning to a green tick once you follow. I
 
 **Their ratings (13 Dec; migration `20261213100000`, test `181_my_follows_frames`).** `tdc_my_follows_frames` gives the frames of everybody you follow in one answer, each as `tdc_player_profile` gives one player's; the page works the rating out of them with `TDCStar`, as the profile does. The home page's Players pop-up puts them in rating order.
 
+### One search on the whole site (UV, 15 Dec; migration `20261215060307`, test `193_search_close_matches`)
+
+**The rule, in one place:** `private.tdc_find_players(query, linked, types, not)`. Two letters or more. First whoever has what was typed inside their display name, first name, surname, or the first name and surname together. Only when that finds nobody among the people looked through, whoever is close, closest first. The people looked through are the caller's (those with an account, walk-ins, everybody but you), so a walk-in's own name never hides the accounts close to it.
+
+**Close** (`private.tdc_name_closeness`, 0 to 1), word by word: the same word; one beginning the other (Jo, John); a letter out, two in a word of seven or more; or sounding the same (Mohamed, Muhammad: Postgres's `fuzzystrmatch`). Long words count for more. Two short names a letter apart (Sam, Pam) are two names.
+
+| Function | Looks through | Used by |
+|---|---|---|
+| `tdc_search_referees` | everybody with an account, you too | `TDCParts.findPeople`: every page's search for a person |
+| `tdc_search_opponents` | the same but you | the profile's search and Compare |
+| `tdc_search_league_players` | accounts, each with where they stand in the season | a league's lists |
+| `tdc_search_entrants` | everybody, for whoever runs the tournament | no page since the old Entrants |
+| `tdc_search_players` | by account or not, and player type | the staff page (`TDCStaff.searchPlayers`) |
+
+**On the page:** `TDCParts.search` (`parts/common.js`) gives any field its results; `TDCParts.addBox` draws the box round it. No page writes its own. A list the page already holds (clubs, events, countries, your venues, who waits for a team) goes through `TDCParts.matching`, the same rule without the sounds-alike. The sandboxes keep their own drawing, over the same database functions. In a demo the copy on the phone looks for near spellings only, and the site's own answer is added to it.
+
 ### The player search (`/players/` with nobody in the address, UV 5 Nov)
 
 Players in the left menu. Type two letters: each result is a link to that player's profile and does nothing else. Since 8 Dec the search is the shared add box (`TDCParts.addBox`), as Compare someone else is. It reuses `tdc_search_opponents`: everyone with an account but you, by display, first or last name, 20 at most. Walk-ins are not found, and "Nobody by that name" says so. Signed in only, as the profile is. The dots run on a small spot of their own at the field's right, because on the field they would dim it under the person's typing.

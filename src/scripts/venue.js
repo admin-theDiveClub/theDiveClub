@@ -534,8 +534,7 @@
 
 	let venues = [];
 	function renderVenues() {
-		const term = els.search.value.trim().toLowerCase();
-		const shown = venues.filter((v) => !term || [v.name, v.area, v.city].some((s) => s && s.toLowerCase().includes(term)));
+		const shown = TDCParts.matching(venues, els.search.value, (v) => [v.name, v.area, v.city]);
 		els.cards.replaceChildren(...shown.map(venueCard));
 		els.none.hidden = shown.length > 0;
 		els.none.textContent = venues.length ? 'No club matches that.' : 'No clubs are on the platform yet.';

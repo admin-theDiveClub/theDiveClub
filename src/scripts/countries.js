@@ -27,7 +27,8 @@ const TDCCountries = (() => {
 			if (c.code.toLowerCase() === t || also.includes(' ' + t + ' ')) return 0;
 			return n.startsWith(t) || also.includes(' ' + t) ? 1 : n.includes(' ' + t) ? 2 : n.includes(t) ? 3 : 4;
 		};
-		return all().map((c) => [rank(c), c]).filter(([r]) => r < 4).sort((a, b) => a[0] - b[0]).map(([, c]) => c);
+		const found = all().map((c) => [rank(c), c]).filter(([r]) => r < 4).sort((a, b) => a[0] - b[0]).map(([, c]) => c);
+		return found.length ? found : TDCParts.matching(all(), t, (c) => [plain(c.name)]);   // misspelt: the near ones
 	}
 	return { name, find };
 })();

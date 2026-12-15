@@ -53,7 +53,7 @@ const TDCFind = (() => {
 		const search = TDCParts.addBox({
 			id: 'fd-search', label: 'Find a player', placeholder: 'Search by name',
 			none: 'Nobody by that name. Only players with an account can be found.',
-			find: async (term) => (await TDCCard.call('tdc_search_referees', { p_query: term, p_limit: 20 }))
+			find: async (term) => (await TDCParts.findPeople(term))
 				.map((p) => ({ pic: TDCParts.face(p.avatar_path, p.display_name), name: p.display_name, sub: nameSub(p), value: p.id })),
 			onPick: (id, b) => { TDC.busy(b, new Promise(() => {})); location.href = profile(id); },
 			onError: (e) => TDC.showSupabaseError(AREA, e, line())

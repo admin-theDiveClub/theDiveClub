@@ -111,7 +111,7 @@ const TDCNewEvent = (() => {
 	const search = (label, taken, onPick) => TDCParts.addBox({
 		id: 'ne-search', label, placeholder: 'Search by name',
 		none: guest ? 'Sign in to find people on the site. Whoever you don’t add is made up.' : 'Nobody by that name. They need an account to be played against here.',
-		find: async (term) => (guest ? [] : await TDCCard.call('tdc_search_referees', { p_query: term, p_limit: 20 })).filter((p) => !taken().has(p.id))
+		find: async (term) => (guest ? [] : await TDCParts.findPeople(term)).filter((p) => !taken().has(p.id))
 			.map((p) => ({ pic: TDCParts.face(p.avatar_path, p.display_name), name: p.display_name, sub: under(p), value: p })),
 		onPick, onError: (e) => TDC.showSupabaseError(AREA, e, line())
 	});

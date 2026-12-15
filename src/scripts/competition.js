@@ -1006,39 +1006,27 @@
 				return group;
 			}));
 		}
-		let run = 0, timer = null;
-		async function find(term) {
-			const mine = ++run;
-			if (term.trim().length < 2) { results.replaceChildren(); return; }
-			const { data, error } = await supabaseClient.rpc('tdc_search_referees', { p_query: term, p_limit: 20 });
-			if (mine !== run) return;   // a later keystroke has overtaken this one
-			if (error) { TDC.showSupabaseError(AREA, error, cardEls.status); return; }
-			if (!data || !data.length) { results.replaceChildren(node('p', 'muted', 'Nobody by that name. An official needs an account.')); return; }
-			results.replaceChildren(...data.map((p) => {
-				const b = node('button', 'pick-result');
-				b.type = 'button';
-				b.append(node('span', 'result-name', p.display_name));
+		const box = TDCParts.search({
+			input: search, results, none: 'Nobody by that name. An official needs an account.',
+			find: async (typed) => (await TDCParts.findPeople(typed)).map((p) => {
 				const sub = [];
 				if (p.full_name && p.full_name !== p.display_name) sub.push(p.full_name);
 				const held = event.officials.filter((o) => o.player_id === p.id).map(roleName);
 				if (held.length) sub.push('Already ' + held.join(', ').toLowerCase());
-				if (sub.length) b.append(node('span', 'result-sub', sub.join(' · ')));
-				b.addEventListener('click', () => {
-					chosen = p;
-					search.value = p.display_name;
-					results.replaceChildren();
-					canAdd();
-					add.focus();
-				});
-				return b;
-			}));
-		}
+				return { pic: face(p.avatar_path, p.display_name), name: p.display_name, sub: sub.join(' · '), value: p };
+			}),
+			onPick: (p) => {
+				chosen = p;
+				search.value = p.display_name;
+				box.clear();
+				canAdd();
+				add.focus();
+			},
+			onError: (e) => TDC.showSupabaseError(AREA, e, cardEls.status)
+		});
 		search.addEventListener('input', () => {
 			chosen = null;   // typing again starts a new search
 			canAdd();
-			clearTimeout(timer);
-			const term = search.value;
-			timer = setTimeout(() => TDC.busy(search, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);   // on the search typed into (UV, 9 Dec)
 		});
 		add.addEventListener('click', () => {
 			// A tournament not saved yet has no id to add anyone to (UV, 6 Dec), said
@@ -2921,8 +2909,8 @@
 	}
 	const waits = (p) => !LEAGUE && event.team_size > 1 && !isTeam(p) && p.status && p.status !== 'withdrawn';   // entered alone where sides are pairs or teams
 	const personSub = (p) => (waits(p) ? 'Waiting for a ' + teamWord().toLowerCase() + (p.walk_in ? ' · Walk-in' : '') : p.walk_in ? 'Walk-in' : (p.full_name && p.full_name !== p.display_name ? p.full_name : ''));
-	// A search for someone to add: people with an account (tdc_search_referees,
-	// as the Co-ordinators card's), each saying where they already are; no
+	// A search for someone to add, the site's one search (TDCParts.search) over
+	// people with an account, each saying where they already are; no
 	// walk-in offered (UV, 4 Dec: "don't offer to add as walk in on the player
 	// search"): walk-ins are pasted on a list's card. first(): entries listed
 	// before them, also with nothing typed (a team's players waiting for a team,
@@ -2934,56 +2922,31 @@
 	// search"): choose(c, button), c is { player_id, display_name, full_name,
 	// avatar_path }, or one waiting { waiting: entry }; button the result tapped, for the dots while a rating
 	// is read. on(): whether the box is a search at the moment (false: a team's
-	// name is being typed in it instead). Returns reset(): the search emptied,
+	// name is being typed in it instead). Returns the search: reset(), it emptied,
 	// any search under way dropped and the results as with nothing typed, once
 	// someone is added.
 	function personSearch(search, results, choose, first, on) {
-		let run = 0, timer = null;
-		const result = (pic, name, sub, c) => {
-			const b = node('button', 'pick-result');
-			b.type = 'button';
-			b.dataset.noDots = '';   // the results are drawn again at every search: the page serves the dots elsewhere
-			b.append(personBits(pic, name, sub));
-			b.addEventListener('click', () => choose(c, b));
-			return b;
-		};
-		const firstRows = (typed) => (first ? first() : [])
-			.filter((e) => !typed || e.display_name.toLowerCase().includes(typed.toLowerCase()))
-			.map((e) => result(face(e.avatar_path, e.display_name), e.display_name, 'Waiting for a ' + teamWord().toLowerCase() + ' · ' + STATUS_NAME[e.status], { waiting: e }));
-		async function find(term) {
-			const mine = ++run;
-			const typed = term.trim();
-			if (typed.length < 2) { results.replaceChildren(...firstRows(typed)); return; }
-			const { data, error } = await supabaseClient.rpc('tdc_search_referees', { p_query: typed, p_limit: 20 });
-			if (mine !== run) return;   // a later keystroke has overtaken this one
-			if (error) { TDC.showSupabaseError(AREA, error, cardEls.status); return; }
-			const waiting = firstRows(typed);
-			const waitingIds = new Set(waiting.length ? first().map((e) => e.player_id).filter(Boolean) : []);
-			const found = (data || []).filter((p) => !waitingIds.has(p.id)).map((p) => {
-				const sub = [];
-				if (p.full_name && p.full_name !== p.display_name) sub.push(p.full_name);
-				const at = whereIs({ player_id: p.id });
-				if (at) sub.push(isTeam(at.entry) ? 'On ' + entryName(at.entry) : STATUS_NAME[at.entry.status]);
-				return result(face(p.avatar_path, p.display_name), p.display_name, sub.join(' · '),
-					{ player_id: p.id, display_name: p.display_name, full_name: p.full_name || null, avatar_path: p.avatar_path || null });
-			});
-			if (!waiting.length && !found.length) found.push(node('p', 'muted', 'Nobody by that name with an account.'));
-			results.replaceChildren(...waiting, ...found);
-		}
-		const go = () => {
-			clearTimeout(timer);
-			if (on && !on()) { run++; return; }   // not a search now: any search under way is dropped
-			const term = search.value;
-			timer = setTimeout(() => TDC.busy(search, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);   // on the search typed into (UV, 9 Dec)
-		};
-		search.addEventListener('input', go);
-		results.replaceChildren(...firstRows(''));
-		return () => {
-			run++;
-			clearTimeout(timer);
-			search.value = '';
-			results.replaceChildren(...firstRows(''));
-		};
+		// Those waiting, by what is typed; the near ones only when no account is found (asTyped)
+		const waiting = (typed, asTyped) => TDCParts.matching(first ? first() : [], typed, (e) => [e.display_name, e.full_name], asTyped)
+			.map((e) => ({ pic: face(e.avatar_path, e.display_name), name: e.display_name, sub: 'Waiting for a ' + teamWord().toLowerCase() + ' · ' + STATUS_NAME[e.status], value: { waiting: e } }));
+		return TDCParts.search({
+			input: search, results, on, none: 'Nobody by that name with an account.',
+			first: (typed) => waiting(typed, true),
+			find: async (typed) => {
+				const people = await TDCParts.findPeople(typed), here = waiting(typed, people.length > 0);
+				const listed = new Set(here.map((r) => r.value.waiting.player_id).filter(Boolean));
+				return here.concat(people.filter((p) => !listed.has(p.id)).map((p) => {
+					const sub = [];
+					if (p.full_name && p.full_name !== p.display_name) sub.push(p.full_name);
+					const at = whereIs({ player_id: p.id });
+					if (at) sub.push(isTeam(at.entry) ? 'On ' + entryName(at.entry) : STATUS_NAME[at.entry.status]);
+					return { pic: face(p.avatar_path, p.display_name), name: p.display_name, sub: sub.join(' · '),
+						value: { player_id: p.id, display_name: p.display_name, full_name: p.full_name || null, avatar_path: p.avatar_path || null } };
+				}));
+			},
+			onPick: choose,
+			onError: (e) => TDC.showSupabaseError(AREA, e, cardEls.status)
+		});
 	}
 	// A list's card: its entries, a tap on a player sliding to their card and on
 	// a team to its screen; the Interested card ends with the withdrawn, grey;
@@ -3066,7 +3029,7 @@
 		}
 		// An account put on this list at once (tdc_add_entrant), its rating read afterwards
 		let adding = false;
-		const reset = personSearch(search, results, (c, tapped) => {
+		const { reset } = personSearch(search, results, (c, tapped) => {
 			const at = whereIs(c);
 			if (at) { TDC.status(cardEls.status, alreadyIn(at), ''); return; }
 			if (adding) return;   // tapped twice while the first is kept
@@ -3751,7 +3714,7 @@
 			joining = true;
 			keep(on, 'tdc_add_to_side', { p_player_id: id }, '').then((ok) => { if (ok) { reset(); search.focus(); } }).finally(() => { joining = false; });
 		};
-		const reset = personSearch(search, results, (c, tapped) => {
+		const { reset } = personSearch(search, results, (c, tapped) => {
 			if (full()) return;
 			// One waiting for a team moves onto it: their own entry goes (tdc_add_to_side)
 			if (c.waiting) { join(c.waiting.person_id, tapped); return; }
@@ -7433,40 +7396,25 @@
 			page.querySelector('.mg-places-head').replaceChildren(placesMeter(null));
 		}
 		const WHERE = { active: 'In the league', inactive: 'In the league, away', interested: 'Name down', withdrawn: 'Withdrawn', suspended: 'Suspended' };
-		let run = 0, timer = null, adding = false;
-		async function find(term) {
-			const mine = ++run, typed = term.trim();
-			if (typed.length < 2) { results.replaceChildren(); return; }
-			const { data, error } = await rpc('tdc_search_league_players', { p_league_season_id: CID, p_query: typed, p_limit: 20 });
-			if (mine !== run) return;   // a later keystroke has overtaken this one
-			if (error) { TDC.showSupabaseError(AREA, error, cardEls.status); return; }
-			if (!data || !data.length) { results.replaceChildren(node('p', 'muted', 'Nobody by that name with an account.')); return; }
-			results.replaceChildren(...data.map((p) => {
-				const b = node('button', 'pick-result');
-				b.type = 'button';
-				b.dataset.noDots = '';
-				b.append(personBits(face(p.avatar_path, p.display_name), p.display_name, [p.full_name && p.full_name !== p.display_name ? p.full_name : '', WHERE[p.entrant_status] || ''].filter(Boolean).join(' · ')));
-				b.addEventListener('click', () => {
-					if (p.entrant_status) { TDC.status(cardEls.status, p.display_name + ' is already here: ' + (WHERE[p.entrant_status] || p.entrant_status).toLowerCase() + '.', ''); return; }
-					if (adding) return;   // tapped twice while the first is kept
-					adding = true;
-					TDC.busy(TDC.tapped() || page.querySelector('.mg-add-row'), (async () => {   // on the result tapped (UV, 9 Dec)
-						if (!(await write(cardEls.status, () => call('tdc_add_league_entrant', { p_league_season_id: CID, p_player_id: p.id, p_status: status === 'confirmed' ? 'active' : 'interested' })))) return;
-						TDC.status(cardEls.status, '', '');
-						run++;
-						search.value = '';
-						results.replaceChildren();
-						TDC.cardResize(cardDlg, drawRows);
-						search.focus();
-					})().finally(() => { adding = false; }), cardEls.status);
-				});
-				return b;
-			}));
-		}
-		search.addEventListener('input', () => {
-			clearTimeout(timer);
-			const term = search.value;
-			timer = setTimeout(() => TDC.busy(search, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardEls.status)), cardEls.status), 250);   // on the search typed into (UV, 9 Dec)
+		let adding = false;
+		const { reset } = TDCParts.search({
+			input: search, results, none: 'Nobody by that name with an account.',
+			find: async (typed) => ((await call('tdc_search_league_players', { p_league_season_id: CID, p_query: typed, p_limit: 20 })) || []).map((p) => ({
+				pic: face(p.avatar_path, p.display_name), name: p.display_name,
+				sub: [p.full_name && p.full_name !== p.display_name ? p.full_name : '', WHERE[p.entrant_status] || ''].filter(Boolean).join(' · '), value: p })),
+			onPick: (p) => {
+				if (p.entrant_status) { TDC.status(cardEls.status, p.display_name + ' is already here: ' + (WHERE[p.entrant_status] || p.entrant_status).toLowerCase() + '.', ''); return; }
+				if (adding) return;   // tapped twice while the first is kept
+				adding = true;
+				TDC.busy(TDC.tapped() || page.querySelector('.mg-add-row'), (async () => {   // on the result tapped (UV, 9 Dec)
+					if (!(await write(cardEls.status, () => call('tdc_add_league_entrant', { p_league_season_id: CID, p_player_id: p.id, p_status: status === 'confirmed' ? 'active' : 'interested' })))) return;
+					TDC.status(cardEls.status, '', '');
+					reset();
+					TDC.cardResize(cardDlg, drawRows);
+					search.focus();
+				})().finally(() => { adding = false; }), cardEls.status);
+			},
+			onError: (e) => TDC.showSupabaseError(AREA, e, cardEls.status)
 		});
 		drawRows();
 		if (!RUNS) { rows.remove(); page.querySelectorAll('.mg-add-box').forEach((b) => b.remove()); }   // no rows, nothing to add with (listCard)
@@ -7839,7 +7787,7 @@
 					box.className = 'mg-add-box';
 					const search = box.querySelector('input'), results = box.querySelector('.pick-results');
 					const list = () => {
-						const term = search.value.trim().toLowerCase(), hit = (p) => !term || (p.display_name || '').toLowerCase().includes(term);
+						const term = search.value.trim(), hits = new Set(TDCParts.matching([...here, ...waiting], term, (p) => [p.display_name, p.full_name])), hit = (p) => hits.has(p);
 						const rows = [];
 						const askedNow = here.filter(hit), waitingNow = waiting.filter(hit);
 						if (askedNow.length) {

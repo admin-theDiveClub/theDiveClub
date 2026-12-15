@@ -402,7 +402,7 @@ const TDCMatchDef = (() => {
 	//   disabled  shows the name (or None) and nothing to press
 	//   status    where a failed search is reported
 	//
-	// Searches tdc_search_referees, which unlike the opponent search finds
+	// The site's one search (TDCParts.search), which unlike the opponent search finds
 	// the person searching: you may referee your own match (UV, 24 Oct).
 	// ─────────────────────────────────────────────────────────────────
 	function playerPicker({ id, chosen, disabled, status, onPick }) {
@@ -450,37 +450,13 @@ const TDCMatchDef = (() => {
 			input.placeholder = 'Search players';
 			const results = el('div', 'pick-results');
 
-			let run = 0;
-			let timer = null;
-			input.addEventListener('input', () => {
-				clearTimeout(timer);
-				const term = input.value;
-				timer = setTimeout(() => TDC.busy(input, search(term).catch((e) => TDC.error(AREA, 'the search failed.', e, status))), 250);   // on the search typed into (UV, 9 Dec)
+			TDCParts.search({
+				input, results, none: 'Nobody by that name. A referee needs an account.',
+				find: async (typed) => (await TDCParts.findPeople(typed)).map((p) => ({ pic: TDCParts.face(p.avatar_path, p.display_name), name: p.display_name,
+					sub: p.full_name && p.full_name !== p.display_name ? TDC.fullName(p.full_name, p.surname) : null, value: p })),
+				onPick: (p) => onPick(p),
+				onError: (e) => TDC.showSupabaseError(AREA, e, status)
 			});
-
-			async function search(term) {
-				const mine = ++run;
-				if (term.trim().length < 2) { results.replaceChildren(); return; }
-				const { data, error } = await supabaseClient.rpc('tdc_search_referees', { p_query: term, p_limit: 20 });
-				if (mine !== run) return;   // a later keystroke has overtaken this one
-				if (error) { TDC.showSupabaseError(AREA, error, status); return; }
-				if (!data.length) {
-					results.replaceChildren(el('p', 'muted', 'Nobody by that name. A referee needs an account.'));
-					return;
-				}
-				results.replaceChildren(...data.map((p) => {
-					const b = el('button', 'pick-result');
-					b.type = 'button';
-					b.append(el('span', 'result-name', p.display_name));
-					if (p.full_name) {
-						const sub = el('span', 'result-sub');
-						sub.append(TDC.fullName(p.full_name, p.surname));
-						b.append(sub);
-					}
-					b.addEventListener('click', () => onPick(p));
-					return b;
-				}));
-			}
 
 			wrap.replaceChildren(input, results);
 			if (changing) {

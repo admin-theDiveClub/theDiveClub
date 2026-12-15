@@ -176,20 +176,126 @@ const TDCParts = (() => {
 		return who;
 	}
 
+	// ─── The site's one search (UV, 15 Dec: "the search should apply everywhere. We
+	// should use one modular search for all pages"; docs/ui-list.md 379) ───
+	// search() gives a field and the place for its results all a search does; addBox()
+	// draws the two in a box and gives them that. No page writes its own.
+	//   input, results             the two elements (addBox makes them)
+	//   find(typed) → rows, or a Promise of them   [{ pic, name, sub, value, cls }]
+	//                              (pic left out: the words alone)
+	//   min                        letters before it searches (2)
+	//   wait                       ms after the last letter (250)
+	//   first(typed) → rows shown with fewer letters than that (optional)
+	//   on() → false while the field is something else (a team's name being typed)
+	//   offer(typed) → a row offered after the results (a new walk-in), or null
+	//   bits(row) → what is in a result's button, where it is not a person's row
+	//   onPick(value, button)      a result tapped
+	//   none                       said when nothing is found ('' says nothing; or a function giving it)
+	//   onError(error)             a search that failed (the page says so)
+	// → { reset(): emptied, as with nothing typed; clear(): the results gone, what is
+	//     typed left; run(): searched now, with what the field holds }
+	// In a pop-up card the card's height follows the results
+	function search(opts) {
+		const { input, results } = opts, min = opts.min || 2, wait = opts.wait === undefined ? 250 : opts.wait;
+		let run = 0, timer = null;
+		const row = (r) => {
+			const b = node('button', 'pick-result' + (r.cls ? ' ' + r.cls : ''));
+			b.type = 'button';
+			b.dataset.noDots = '';   // drawn again at every search: the dots are served on the results
+			if (opts.bits) b.append(...opts.bits(r));
+			// A result with no picture to draw (a country) is its words alone
+			else if (r.pic == null) {
+				const words = node('span', 'person-names');
+				words.append(node('span', 'person-name', r.name));
+				if (r.sub) { const sub = node('span', 'person-sub'); sub.append(r.sub); words.append(sub); }
+				b.append(words);
+			} else b.append(person(r.pic, r.name, r.sub));
+			b.addEventListener('click', () => opts.onPick(r.value, b));
+			return b;
+		};
+		const firstRows = (typed) => (opts.first ? opts.first(typed) : []).map(row);
+		const put = (rows) => TDC.cardResize(results.closest('dialog'), () => results.replaceChildren(...rows));
+		async function find(term) {
+			const mine = ++run, typed = term.trim();
+			if (typed.length < min) { put(firstRows(typed)); return; }
+			const found = await opts.find(typed);
+			if (mine !== run) return;   // a later keystroke has overtaken this one
+			const rows = (found || []).map(row);
+			const none = typeof opts.none === 'function' ? opts.none() : opts.none;
+			if (!rows.length && none !== '') rows.push(node('p', 'muted mg-add-none', none || 'Nobody by that name.'));
+			const offered = opts.offer ? opts.offer(typed) : null;
+			if (offered) rows.push(row(offered));
+			put(rows);
+		}
+		const stop = () => { run++; clearTimeout(timer); };
+		// The dots on the search typed into (UV, 9 Dec), not on the results; none for a
+		// list the page holds (wait 0), which is searched at once
+		const go = () => {
+			const work = find(input.value).catch((e) => { if (opts.onError) opts.onError(e); else TDC.error('Search', 'the search failed.', e); });
+			return wait ? TDC.busy(input, work) : work;
+		};
+		input.addEventListener('input', () => {
+			clearTimeout(timer);
+			if (opts.on && !opts.on()) { run++; return; }   // not a search now: any under way is dropped
+			if (wait) timer = setTimeout(go, wait); else go();
+		});
+		results.replaceChildren(...firstRows(''));
+		return {
+			reset() { stop(); input.value = ''; results.replaceChildren(...firstRows('')); },
+			clear() { stop(); results.replaceChildren(); },
+			run() { clearTimeout(timer); return go(); }
+		};
+	}
+	// Everybody with an account by a name: as typed, or the close ones when nobody is
+	// (tdc_search_referees; docs/systems/players.md, "The player search")
+	async function findPeople(typed) {
+		const { data, error } = await supabaseClient.rpc('tdc_search_referees', { p_query: typed, p_limit: 20 });
+		if (error) throw error;
+		return data || [];
+	}
+
+	// The same for a list the page already holds (clubs, events, countries, who waits
+	// for a team): those with what was typed in one of their names, or, when there is
+	// none, those near it by their words, as the database finds players (private.
+	// tdc_words_near; all but its sounds-alike): the same word, one that begins the
+	// other, or a letter out. names(x): its names. The list's own order is kept.
+	// asTyped: never the near ones (somebody was found as typed elsewhere)
+	const wordsOf = (text) => String(text || '').toLowerCase().replace(/['’`]/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+	function lettersOut(a, b) {
+		let was = Array.from({ length: b.length + 1 }, (x, j) => j);
+		for (let i = 1; i <= a.length; i++) {
+			const now = [i];
+			for (let j = 1; j <= b.length; j++) now[j] = Math.min(now[j - 1] + 1, was[j] + 1, was[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+			was = now;
+		}
+		return was[b.length];
+	}
+	function near(a, b) {
+		if (a === b) return 1;
+		if (Math.min(a.length, b.length) < 2) return 0;
+		if (a.startsWith(b) || b.startsWith(a)) return 0.8;
+		const long = Math.max(a.length, b.length);
+		return long >= 4 && lettersOut(a, b) <= (long >= 7 ? 2 : 1) ? 0.6 : 0;
+	}
+	function matching(list, typed, names, asTyped) {
+		const term = String(typed || '').trim().toLowerCase();
+		if (!term) return list.slice();
+		const exact = list.filter((x) => names(x).some((n) => n && n.toLowerCase().includes(term)));
+		const words = wordsOf(term), letters = words.join('').length;
+		if (asTyped || exact.length || letters < 3) return exact;
+		return list.filter((x) => {
+			const has = names(x).flatMap(wordsOf);
+			return words.reduce((sum, w) => sum + w.length * Math.max(0, ...has.map((h) => near(w, h))), 0) / letters >= 0.5;
+		});
+	}
+
 	// The add box (in-place-editing.md §2, "Add box"; new-ui.md §6: a player
 	// found, Compare someone else, the staff's search): inside a grey line the
 	// search, its results under it, each a card row with no pill; a tap on a
 	// result is the page's. For any page: what is searched and what a result
-	// does are given.
-	//   label, placeholder, hint   the search's words (label read out if hidden)
-	//   find(term) → Promise<[{ pic, name, sub, value }]>   two letters or more
-	//                              (pic left out: the words alone)
-	//   first() → rows shown with nothing typed (optional)
-	//   offer(term) → a row offered after the results (a new walk-in), or null
-	//   onPick(value, button)      a result tapped
-	//   none                       said when nothing is found
-	//   onError(error)             a search that failed (the page says so)
-	// → { el, input, results, reset() }
+	// does are given, as search() above takes them, and
+	//   label, placeholder, hint   the search's words (showLabel: false, the label read out only)
+	// → { el, input, results, reset(), clear(), run() }
 	let boxCount = 0;
 	function addBox(opts) {
 		const id = opts.id || 'mg-add-box-' + (++boxCount);
@@ -201,50 +307,14 @@ const TDCParts = (() => {
 		input.type = 'search';
 		input.id = id;
 		input.autocomplete = 'off';
+		input.maxLength = 100;
 		if (opts.placeholder) input.placeholder = opts.placeholder;
 		field.append(label, input);
 		if (opts.hint) field.append(node('div', 'hint', opts.hint));
 		const pick = node('div', 'player-pick'), results = node('div', 'pick-results');
 		pick.append(results);
 		box.append(field, pick);
-		let run = 0, timer = null;
-		const row = (r) => {
-			const b = node('button', 'pick-result' + (r.cls ? ' ' + r.cls : ''));
-			b.type = 'button';
-			b.dataset.noDots = '';   // drawn again at every search: the dots are served on the results
-			// A result with no picture to draw (a country) is its words alone
-			if (r.pic == null) {
-				const words = node('span', 'person-names');
-				words.append(node('span', 'person-name', r.name));
-				if (r.sub) { const sub = node('span', 'person-sub'); sub.append(r.sub); words.append(sub); }
-				b.append(words);
-			} else b.append(person(r.pic, r.name, r.sub));
-			b.addEventListener('click', () => opts.onPick(r.value, b));
-			return b;
-		};
-		const firstRows = () => (opts.first ? opts.first() : []).map(row);
-		async function find(term) {
-			const mine = ++run, typed = term.trim();
-			if (typed.length < 2) { results.replaceChildren(...firstRows()); return; }
-			const found = await opts.find(typed);
-			if (mine !== run) return;   // a later keystroke has overtaken this one
-			const rows = (found || []).map(row);
-			if (!rows.length && opts.none !== '') rows.push(node('p', 'muted mg-add-none', opts.none || 'Nobody by that name.'));
-			const offered = opts.offer ? opts.offer(typed) : null;
-			if (offered) rows.push(row(offered));
-			results.replaceChildren(...rows);
-		}
-		input.addEventListener('input', () => {
-			clearTimeout(timer);
-			const term = input.value;
-			// The dots on the search typed into (UV, 9 Dec), not on the results
-			timer = setTimeout(() => TDC.busy(input, find(term).catch((e) => { if (opts.onError) opts.onError(e); else TDC.error('Search', 'the search failed.', e); })), 250);
-		});
-		results.replaceChildren(...firstRows());
-		return {
-			el: box, input, results,
-			reset() { run++; clearTimeout(timer); input.value = ''; results.replaceChildren(...firstRows()); }
-		};
+		return Object.assign({ el: box, input, results }, search(Object.assign({}, opts, { input, results })));
 	}
 
 	// A switch of several stops (the tournament page's three-knob view switch,
@@ -458,7 +528,7 @@ const TDCParts = (() => {
 
 	return {
 		ring, picBox, byRank, ROLE_NAME, roleName, face, bannerPerson, clockMark, whole, marked, whenLine, STATUS_BADGE, statusBadge, message,
-		person, addBox, stops, smallBanner, eventState, matchRow, facts, openRow, heading, choices, field, input, cross, cueTaps,
+		person, search, findPeople, matching, addBox, stops, smallBanner, eventState, matchRow, facts, openRow, heading, choices, field, input, cross, cueTaps,
 		get STATUS_WORDS() { return statusWords(); }
 	};
 })();

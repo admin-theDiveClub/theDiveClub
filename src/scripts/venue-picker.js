@@ -70,7 +70,7 @@ const TDCVenuePicker = (() => {
 				remove.addEventListener('click', () => {
 					chosen = chosen.filter((x) => x !== id);
 					drawPills();
-					search();
+					find.run();
 				});
 				const pill = el('span', 'venue-pill');
 				// The venue's picture before its name (UV, 24 Nov; TDC.venueMark)
@@ -81,34 +81,24 @@ const TDCVenuePicker = (() => {
 			}));
 		}
 
-		function search() {
-			const term = input.value.trim().toLowerCase();
-			if (!term) { results.replaceChildren(); return; }
-			const found = venues.filter((v) => mine.includes(v.id) && !chosen.includes(v.id)
-				&& (v.name + ' ' + place(v)).toLowerCase().includes(term));
-			if (!found.length) {
-				results.replaceChildren(el('p', 'muted', 'None of your other venues is called that.'));
-				return;
-			}
-			results.replaceChildren(...found.map((v) => {
-				const b = el('button', 'pick-result');
-				b.type = 'button';
+		// The site's one search (TDCParts.search), over the venues read
+		const find = TDCParts.search({
+			input, results, min: 1, wait: 0, none: 'None of your other venues is called that.',
+			find: (typed) => TDCParts.matching(venues.filter((v) => mine.includes(v.id) && !chosen.includes(v.id)), typed, (v) => [v.name + ' ' + place(v)])
+				.map((v) => ({ value: v })),
+			bits: ({ value: v }) => {
 				const named = el('span', 'result-name');
 				named.append(TDC.venueMark(v), document.createTextNode(v.name));
-				b.append(named);
-				if (place(v)) b.append(el('span', 'result-sub', place(v)));
-				b.addEventListener('click', () => {
-					chosen = chosen.concat(v.id);
-					input.value = '';
-					drawPills();
-					search();
-					input.focus();
-				});
-				return b;
-			}));
-		}
-
-		input.addEventListener('input', search);
+				return place(v) ? [named, el('span', 'result-sub', place(v))] : [named];
+			},
+			onPick: (v) => {
+				chosen = chosen.concat(v.id);
+				find.reset();
+				drawPills();
+				input.focus();
+			},
+			onError: (e) => TDC.error(area, 'the search failed.', e, statusEl)
+		});
 
 		// With no owner, nothing is chosen: a competition not made yet. openOnly
 		// is for a new season, which tdc_create_league_season gives the last
@@ -143,12 +133,11 @@ const TDCVenuePicker = (() => {
 
 			was = ids;
 			chosen = ids.slice();
-			input.value = '';
+			find.reset();
 			// The field always shows, and says so when there is nothing to find.
 			input.disabled = !mine.length;
 			input.placeholder = mine.length ? 'Search your venues' : 'You don\'t own or run a venue';
 			drawPills();
-			search();
 			return true;
 		}
 
@@ -161,7 +150,7 @@ const TDCVenuePicker = (() => {
 				const v = venues.find((x) => x.id === id);
 				return { id, name: v ? v.name : 'A closed venue' };
 			}),
-			choose: (ids) => { chosen = ids.slice(); drawPills(); search(); },
+			choose: (ids) => { chosen = ids.slice(); drawPills(); find.run(); },
 			changed: () => JSON.stringify(chosen) !== JSON.stringify(was),
 			// Answers { error }, as the call it makes does. The page says what
 			// else was saved, and re-reads.

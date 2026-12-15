@@ -1340,3 +1340,11 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 *Decided by UV:* the AI is told that "incomplete is ok and that it shouldn't fill in scores that aren't there", and to "translate regardless. It should deliver the link and then ask the user if they want to fix anything". The site opens such a link and shows what is odd in the draw, never a message in its place ("we should be showing it to the user on the scorecard rather than showing a random message").
 *Claude's, so as to do it:* a match the link left out is drawn against "?", and a match not played yet that is printed twice is taken as one.
 *So:* `docs/design/ai-import.md` §3 and §6; `docs/systems/foundations.md`, "A link an AI wrote".
+
+## 2026-12-15 — One search on the whole site, with close matches
+
+*Decided by UV:* a search finds close matches when nobody matches as typed, and "We should use one modular search for all pages"; the pages with their own move onto the shared one.
+*Why:* a walk-in's name from a WhatsApp list is rarely spelt as the account's, so connecting them found nobody.
+*Claude's, so as to do it:* close ones show only when there is nobody as typed, closest first, with no line saying they are close. What counts as close: a word the other begins with, a letter or two out, or the same sound. Clubs, events and countries follow the same rule in the browser. Spelling distance is Postgres's own add-on (`fuzzystrmatch`).
+*Rejected (Claude):* loosening every search always: a common name typed in full would bring everybody near it.
+*So:* `docs/systems/players.md`, "One search on the whole site".

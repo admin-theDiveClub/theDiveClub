@@ -19,6 +19,24 @@ create schema cron;
 -- pgcrypto's two that the site calls: the engine comes without it (a megabyte more)
 create function extensions.gen_random_bytes(integer) returns bytea language sql as $$ select substr(sha256(convert_to(gen_random_uuid()::text, 'UTF8')), 1, $1) $$;
 create function extensions.digest(text, text) returns bytea language sql immutable as $$ select sha256(convert_to($1, 'UTF8')) $$;
+-- fuzzystrmatch's two that the player search calls, as the engine comes without it.
+-- The spelling distance is the real one. Sounds-alike is the word itself, so among a
+-- demo's own people only a near spelling is close; the site's answer is added to theirs
+create function extensions.levenshtein_less_equal(a text, b text, most integer) returns integer language plpgsql immutable as $$
+declare
+	was integer[] := array(select generate_series(0, length(b)));
+	now_ integer[];
+begin
+	for i in 1..length(a) loop
+		now_ := array[i];
+		for j in 1..length(b) loop
+			now_ := now_ || least(now_[j] + 1, was[j + 1] + 1, was[j] + case when substr(a, i, 1) = substr(b, j, 1) then 0 else 1 end);
+		end loop;
+		was := now_;
+	end loop;
+	return least(was[length(b) + 1], most + 1);
+end $$;
+create function extensions.dmetaphone(text) returns text language sql immutable as $$ select $1 $$;
 -- A live update to other devices: there are none
 create function realtime.send(jsonb, text, text, boolean default true) returns void language sql as $$ select null::void $$;
 

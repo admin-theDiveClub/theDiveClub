@@ -108,10 +108,7 @@
 		if (discipline && c.discipline !== discipline) return false;
 		if (size === 'singles' && c.team_size !== 1) return false;
 		if (size === 'teams' && !(c.team_size > 1)) return false;
-		if (!inWhen(c, when)) return false;
-		const term = els.search.value.trim().toLowerCase();
-		if (!term) return true;
-		return [c.name, c.season, ...(c.venues || []).map((v) => v.name)].some((s) => s && s.toLowerCase().includes(term));
+		return inWhen(c, when);
 	}
 	const filtered = () => !!(discipline || type !== 'all' || size !== 'all' || els.search.value.trim());
 	function fill(box, count, rows, none) {
@@ -120,7 +117,7 @@
 	}
 	function draw() {
 		try {
-			const list = all.filter(shown);
+			const list = TDCParts.matching(all.filter(shown), els.search.value, (c) => [c.name, c.season, ...(c.venues || []).map((v) => v.name)]);
 			// Some of yours are left out by the switch: say which place shows nothing
 			const switchSaid = { all: 'None of yours to show.', new: 'None of yours is new.', active: 'None of yours is running.', finished: 'None of yours is finished yet.' };
 			fill(els.mine, els.mineCount, list.filter((c) => c.mine),

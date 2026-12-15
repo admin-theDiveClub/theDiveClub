@@ -8,7 +8,7 @@
 //                    empty place away. A tap on a side opens
 //                    its card: its players as ordered rows (the six dots, the
 //                    number, the player, a cross) and, while a seat is empty,
-//                    the add box (a search over tdc_search_referees, you too). People
+//                    the add box (the site's one search, you too). People
 //                    are kept at once, as on every card.
 //   The four tiles   Win condition, Discipline, the type (singles, doubles or
 //                    scotch doubles; UV, 13 Dec) and Officials (the referee, Scores and approval), each
@@ -124,20 +124,31 @@ const TDCNewMatch = (() => {
 	function sidePage(side) {
 		const page = node('div', 'nm-side');
 		const members = node('div', 'mg-team-members');
-		const box = node('div', 'mg-add-box');
-		const field = node('div', 'field mg-add');
-		const label = node('label', null, size === 1 && yours() ? 'Add who you are playing' : 'Add a player');
-		label.htmlFor = 'nm-search';
-		const search = node('input');
-		search.type = 'search';
-		search.id = 'nm-search';
-		search.autocomplete = 'off';
-		search.maxLength = 100;
-		search.placeholder = 'Search by name';
-		field.append(label, search);
-		const pick = node('div', 'player-pick'), results = node('div', 'pick-results');
-		pick.append(results);
-		box.append(field, pick);
+		// The search: somebody already in a seat is not offered again; a tap adds them at once
+		let everybody = false;
+		const find = TDCParts.addBox({
+			id: 'nm-search', label: size === 1 && yours() ? 'Add who you are playing' : 'Add a player', placeholder: 'Search by name',
+			none: () => (everybody ? 'Everybody by that name is already in this match.' : 'Nobody by that name. They need an account to be played against here.'),
+			find: async (typed) => {
+				const people = await TDCParts.findPeople(typed), taken = seated();   // you too, once you are out
+				const left = people.filter((p) => !taken.has(p.id));
+				everybody = people.length > 0 && !left.length;
+				return left.map((p) => ({ pic: TDCParts.face(p.avatar_path, p.display_name), name: p.display_name, sub: p.full_name && p.full_name !== p.display_name ? TDC.fullName(p.full_name, p.surname) : null, value: p }));
+			},
+			onPick: (p) => {
+				if (full(side)) return;
+				seats[side].push(p);
+				find.reset();
+				TDC.status(cardLine(), '', '');
+				drawAll();
+				// The side filled: the card has done its job
+				if (full(side)) { TDCCard.close(); return; }
+				redraw();
+				find.input.focus();
+			},
+			onError: (e) => TDC.showSupabaseError(AREA, e, cardLine())
+		});
+		const box = find.el;
 		page.append(members, box);
 
 		const redraw = () => TDC.cardResize(TDCCard.dlg, drawRows);
@@ -181,54 +192,9 @@ const TDCNewMatch = (() => {
 				return row;
 			}));
 			box.hidden = full(side);
-			if (box.hidden) { search.value = ''; results.replaceChildren(); }
+			if (box.hidden) find.reset();
 		}
 
-		// The search: two letters or more; somebody already in a seat is not
-		// offered again; a tap adds them at once
-		let run = 0, timer = null;
-		async function find(term) {
-			const mine = ++run;
-			const typed = term.trim();
-			if (typed.length < 2) { results.replaceChildren(); return; }
-			const { data, error } = await supabaseClient.rpc('tdc_search_referees', { p_query: typed, p_limit: 20 })   // you too, once you are out;
-			if (mine !== run) return;   // a later keystroke has overtaken this one
-			if (error) { TDC.showSupabaseError(AREA, error, cardLine()); return; }
-			const taken = seated();
-			const found = (data || []).filter((p) => !taken.has(p.id));
-			if (!found.length) {
-				results.replaceChildren(node('p', 'muted', (data || []).length
-					? 'Everybody by that name is already in this match.'
-					: 'Nobody by that name. They need an account to be played against here.'));
-				TDC.cardResize(TDCCard.dlg, () => {});
-				return;
-			}
-			TDC.cardResize(TDCCard.dlg, () => results.replaceChildren(...found.map((p) => {
-				const b = node('button', 'pick-result');
-				b.type = 'button';
-				b.dataset.noDots = '';
-				b.append(person(p));
-				b.addEventListener('click', () => {
-					if (full(side)) return;
-					seats[side].push(p);
-					run++;
-					search.value = '';
-					results.replaceChildren();
-					TDC.status(cardLine(), '', '');
-					drawAll();
-					// The side filled: the card has done its job
-					if (full(side)) { TDCCard.close(); return; }
-					redraw();
-					search.focus();
-				});
-				return b;
-			})));
-		}
-		search.addEventListener('input', () => {
-			clearTimeout(timer);
-			const term = search.value;
-			timer = setTimeout(() => TDC.busy(search, find(term).catch((e) => TDC.error(AREA, 'the search failed.', e, cardLine()))), 250);   // on the search typed into (UV, 9 Dec)
-		});
 		drawRows();
 		return page;
 	}

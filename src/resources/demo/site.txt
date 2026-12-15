@@ -1,4 +1,4 @@
--- Made by tools/demo-db/make.mjs from the migrations up to 20261214213000. Never edited by hand.
+-- Made by tools/demo-db/make.mjs from the migrations up to 20261215060307. Never edited by hand.
 -- What Supabase gives a database before the site's own migrations, as little of
 -- it as they need, for the copy that runs in a phone (docs/design/demo-in-the-phone.md).
 -- Nobody signs in to it, nothing is sent from it and no file is kept in it.
@@ -20,6 +20,24 @@ create schema cron;
 -- pgcrypto's two that the site calls: the engine comes without it (a megabyte more)
 create function extensions.gen_random_bytes(integer) returns bytea language sql as $$ select substr(sha256(convert_to(gen_random_uuid()::text, 'UTF8')), 1, $1) $$;
 create function extensions.digest(text, text) returns bytea language sql immutable as $$ select sha256(convert_to($1, 'UTF8')) $$;
+-- fuzzystrmatch's two that the player search calls, as the engine comes without it.
+-- The spelling distance is the real one. Sounds-alike is the word itself, so among a
+-- demo's own people only a near spelling is close; the site's answer is added to theirs
+create function extensions.levenshtein_less_equal(a text, b text, most integer) returns integer language plpgsql immutable as $$
+declare
+	was integer[] := array(select generate_series(0, length(b)));
+	now_ integer[];
+begin
+	for i in 1..length(a) loop
+		now_ := array[i];
+		for j in 1..length(b) loop
+			now_ := now_ || least(now_[j] + 1, was[j + 1] + 1, was[j] + case when substr(a, i, 1) = substr(b, j, 1) then 0 else 1 end);
+		end loop;
+		was := now_;
+	end loop;
+	return least(was[length(b) + 1], most + 1);
+end $$;
+create function extensions.dmetaphone(text) returns text language sql immutable as $$ select $1 $$;
 -- A live update to other devices: there are none
 create function realtime.send(jsonb, text, text, boolean default true) returns void language sql as $$ select null::void $$;
 
@@ -2425,6 +2443,36 @@ begin
 		from public.tbl_members m where m.entity_id = v_team and coalesce(m.status, 'active') = 'active') x
 	where x.n <= private.tdc_team_size(v_m.rules);
 end;
+$$;
+
+CREATE FUNCTION private.tdc_find_players(p_query text, p_linked boolean DEFAULT NULL::boolean, p_types text[] DEFAULT NULL::text[], p_not uuid DEFAULT NULL::uuid) RETURNS TABLE(player_id uuid, closeness numeric)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+	with typed as (
+		select lower(left(regexp_replace(trim(coalesce(p_query, '')), '\s+', ' ', 'g'), 100)) as q
+	), people as (
+		select p.id, p.display_name, p.first_name, p.last_name
+		from public.tbl_players p, typed
+		where char_length(typed.q) >= 2
+			and (p_linked is null or (p.user_id is not null) = p_linked)
+			and (p_types is null or p.player_type = any (p_types))
+			and (p_not is null or p.id <> p_not)
+	), exact as (
+		select p.id from people p, typed
+		where strpos(lower(p.display_name), typed.q) > 0
+			or strpos(lower(coalesce(p.first_name, '')), typed.q) > 0
+			or strpos(lower(coalesce(p.last_name, '')), typed.q) > 0
+			or strpos(lower(concat_ws(' ', trim(p.first_name), trim(p.last_name))), typed.q) > 0
+	)
+	select e.id, 1::numeric from exact e
+	union all
+	select c.id, c.closeness from (
+		select p.id, private.tdc_name_closeness(typed.q, p.display_name, p.first_name, p.last_name) as closeness
+		from people p, typed
+		where not exists (select 1 from exact)
+	) c
+	where c.closeness > 0;
 $$;
 
 CREATE FUNCTION private.tdc_fixture_finished(p_fixture_id uuid) RETURNS boolean
@@ -5834,6 +5882,82 @@ begin
 		raise exception 'Only the people running this tournament can change its entries.';
 	end if;
 end;
+$$;
+
+CREATE FUNCTION private.tdc_name_closeness(p_typed text, p_display text, p_first text, p_last text) RETURNS numeric
+    LANGUAGE plpgsql IMMUTABLE
+    SET search_path TO ''
+    AS $$
+declare
+	v_typed text[] := private.tdc_name_words(p_typed);
+	v_display text[] := private.tdc_name_words(p_display);
+	v_names text[] := private.tdc_name_words(concat_ws(' ', p_display, p_first, p_last));
+	-- What is compared, each with a side: the typed words with the names', the display
+	-- name's with the typed, then the two read as one word
+	v_from text[];
+	v_with text[];
+	v_sum numeric;
+	v_letters integer;
+	v_best numeric;
+	v_near numeric;
+	v_score numeric[] := '{}';
+	a text;
+	b text;
+	v_short integer;
+	v_long integer;
+	v_out integer;
+begin
+	if v_typed = '{}' then
+		return 0;
+	end if;
+	for v_side in 1..3 loop
+		v_from := case v_side when 1 then v_typed when 2 then v_display else array[left(array_to_string(regexp_split_to_array(lower(p_typed), '[^[:alnum:]]+'), ''), 80)] end;
+		v_with := case v_side when 1 then v_names when 2 then v_typed else array[
+			left(array_to_string(regexp_split_to_array(lower(coalesce(p_display, '')), '[^[:alnum:]]+'), ''), 80),
+			left(array_to_string(regexp_split_to_array(lower(concat(p_first, p_last)), '[^[:alnum:]]+'), ''), 80)] end;
+		v_sum := 0;
+		v_letters := 0;
+		foreach a in array v_from loop
+			v_best := 0;
+			foreach b in array v_with loop
+				v_short := least(length(a), length(b));
+				v_long := greatest(length(a), length(b));
+				if a = b then
+					v_near := case when a = '' then 0 else 1 end;
+				elsif v_short < 2 then
+					v_near := 0;
+				elsif left(a, v_short) = left(b, v_short) then
+					v_near := 0.8;
+				else
+					v_near := 0;
+					-- Half the letters out, or less, is the furthest anything near can be
+					v_out := extensions.levenshtein_less_equal(a, b, v_long / 2);
+					if v_out <= (case when v_long >= 7 then 2 when v_long >= 4 then 1 else 0 end) then
+						v_near := 0.6;
+					elsif v_short >= 3 and v_out <= v_long / 2 and extensions.dmetaphone(a) <> '' and extensions.dmetaphone(a) = extensions.dmetaphone(b) then
+						v_near := 0.5;
+					end if;
+				end if;
+				v_best := greatest(v_best, v_near);
+			end loop;
+			v_sum := v_sum + length(a) * v_best;
+			v_letters := v_letters + length(a);
+		end loop;
+		v_score[v_side] := coalesce(v_sum / nullif(v_letters, 0), 0);
+	end loop;
+	if v_score[1] >= 0.4 or v_score[2] >= 0.6 or v_score[3] > 0 then
+		return round(greatest(v_score[1], v_score[2] * 0.7, v_score[3] * 0.9), 3);
+	end if;
+	return 0;
+end $$;
+
+CREATE FUNCTION private.tdc_name_words(p_text text) RETURNS text[]
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $$
+	select coalesce(array_agg(distinct left(w, 40)), '{}')
+	from regexp_split_to_table(regexp_replace(lower(coalesce(p_text, '')), '[''’`]', '', 'g'), '[^[:alnum:]]+') w
+	where w <> '';
 $$;
 
 CREATE FUNCTION private.tdc_new_short_code(p_kind text) RETURNS text
@@ -21346,17 +21470,12 @@ CREATE FUNCTION public.tdc_search_entrants(p_tournament_id uuid, p_query text, p
 			where e.competition_id = p_tournament_id and private.tdc_on_side(x.id, p.id)
 				and private.tdc_is_tournament(e.competition_id)
 		)
-	from public.tbl_players p
+	from private.tdc_find_players(p_query) f
+	join public.tbl_players p on p.id = f.player_id
 	where private.tdc_can_run_tournament(p_tournament_id)
-		and char_length(trim(coalesce(p_query, ''))) >= 2
-		and (
-			p.display_name ilike '%' || trim(p_query) || '%'
-			or coalesce(p.first_name, '') ilike '%' || trim(p_query) || '%'
-			or coalesce(p.last_name, '')  ilike '%' || trim(p_query) || '%'
-		)
 	-- People who can be told they are in something come first; a walk-in with
 	-- a similar name is the fallback, not the first guess.
-	order by (p.user_id is not null) desc, p.display_name
+	order by (p.user_id is not null) desc, f.closeness desc, p.display_name
 	limit greatest(1, least(coalesce(p_limit, 20), 50));
 $$;
 
@@ -21370,21 +21489,15 @@ CREATE FUNCTION public.tdc_search_league_players(p_league_season_id uuid, p_quer
 		nullif(trim(p.last_name), ''),
 		p.avatar_path,
 		coalesce(e.status, case en.status when 'confirmed' then 'active' else en.status end)
-	from public.tbl_players p
+	from private.tdc_find_players(p_query, true) f
+	join public.tbl_players p on p.id = f.player_id
 	left join public.tbl_members e
 		on e.competition_id = p_league_season_id and e.player_id = p.id
 	left join (public.tbl_entries en
 		join public.tbl_entities so on so.id = en.entity_id and so.kind = 'solo')
 		on en.competition_id = p_league_season_id and so.solo_player_id = p.id
 	where private.tdc_can_run_league(p_league_season_id)
-		and p.user_id is not null
-		and char_length(trim(coalesce(p_query, ''))) >= 2
-		and (
-			p.display_name ilike '%' || trim(p_query) || '%'
-			or coalesce(p.first_name, '') ilike '%' || trim(p_query) || '%'
-			or coalesce(p.last_name, '')  ilike '%' || trim(p_query) || '%'
-		)
-	order by p.display_name
+	order by f.closeness desc, p.display_name
 	limit greatest(1, least(coalesce(p_limit, 20), 50));
 $$;
 
@@ -21450,19 +21563,23 @@ CREATE FUNCTION public.tdc_search_opponents(p_query text, p_limit integer DEFAUL
 		nullif(trim(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')), ''),
 		nullif(trim(p.last_name), ''),
 		p.avatar_path
-	from public.tbl_players p
-	where p.user_id is not null
-		and p.id <> coalesce(
-			(select x.id from public.tbl_players x where x.user_id = (select auth.uid())),
-			'00000000-0000-0000-0000-000000000000'::uuid)
-		and char_length(trim(coalesce(p_query, ''))) >= 2
-		and (
-			p.display_name ilike '%' || trim(p_query) || '%'
-			or coalesce(p.first_name, '') ilike '%' || trim(p_query) || '%'
-			or coalesce(p.last_name, '')  ilike '%' || trim(p_query) || '%'
-		)
-	order by p.display_name
+	from private.tdc_find_players(p_query, true, null,
+		(select x.id from public.tbl_players x where x.user_id = (select auth.uid()))) f
+	join public.tbl_players p on p.id = f.player_id
+	order by f.closeness desc, p.display_name
 	limit greatest(1, least(coalesce(p_limit, 20), 50));
+$$;
+
+CREATE FUNCTION public.tdc_search_players(p_query text, p_limit integer DEFAULT 10, p_linked boolean DEFAULT NULL::boolean, p_types text[] DEFAULT NULL::text[]) RETURNS TABLE(id uuid, display_name text, first_name text, last_name text, player_type text, user_id uuid, created_at timestamp with time zone, avatar_path text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+	select p.id, p.display_name, p.first_name, p.last_name, p.player_type, p.user_id, p.created_at, p.avatar_path
+	from private.tdc_find_players(p_query, p_linked, p_types) f
+	join public.tbl_players p on p.id = f.player_id
+	where (select auth.uid()) is not null
+	order by f.closeness desc, p.display_name
+	limit greatest(1, least(coalesce(p_limit, 10), 50));
 $$;
 
 CREATE FUNCTION public.tdc_search_referees(p_query text, p_limit integer DEFAULT 20) RETURNS TABLE(id uuid, display_name text, full_name text, surname text, avatar_path text)
@@ -21474,15 +21591,9 @@ CREATE FUNCTION public.tdc_search_referees(p_query text, p_limit integer DEFAULT
 		nullif(trim(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')), ''),
 		nullif(trim(p.last_name), ''),
 		p.avatar_path
-	from public.tbl_players p
-	where p.user_id is not null
-		and char_length(trim(coalesce(p_query, ''))) >= 2
-		and (
-			p.display_name ilike '%' || trim(p_query) || '%'
-			or coalesce(p.first_name, '') ilike '%' || trim(p_query) || '%'
-			or coalesce(p.last_name, '')  ilike '%' || trim(p_query) || '%'
-		)
-	order by p.display_name
+	from private.tdc_find_players(p_query, true) f
+	join public.tbl_players p on p.id = f.player_id
+	order by f.closeness desc, p.display_name
 	limit greatest(1, least(coalesce(p_limit, 20), 50));
 $$;
 
@@ -31126,6 +31237,8 @@ REVOKE ALL ON FUNCTION private.tdc_every_frame_rules(p_rules jsonb, p_size integ
 
 REVOKE ALL ON FUNCTION private.tdc_fill_lineup(p_match_id uuid, p_side text) FROM PUBLIC;
 
+REVOKE ALL ON FUNCTION private.tdc_find_players(p_query text, p_linked boolean, p_types text[], p_not uuid) FROM PUBLIC;
+
 REVOKE ALL ON FUNCTION private.tdc_fixture_finished(p_fixture_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.tdc_fixture_finished(p_fixture_id uuid) TO authenticated;
 
@@ -31393,6 +31506,10 @@ REVOKE ALL ON FUNCTION private.tdc_my_player_on_match(p_match_id uuid) FROM PUBL
 GRANT ALL ON FUNCTION private.tdc_my_player_on_match(p_match_id uuid) TO authenticated;
 
 REVOKE ALL ON FUNCTION private.tdc_my_side(p_entry_id uuid) FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION private.tdc_name_closeness(p_typed text, p_display text, p_first text, p_last text) FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION private.tdc_name_words(p_text text) FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION private.tdc_new_short_code(p_kind text) FROM PUBLIC;
 
@@ -32491,6 +32608,9 @@ GRANT ALL ON FUNCTION public.tdc_search_leagues(p_query text, p_limit integer, p
 REVOKE ALL ON FUNCTION public.tdc_search_opponents(p_query text, p_limit integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.tdc_search_opponents(p_query text, p_limit integer) TO authenticated;
 
+REVOKE ALL ON FUNCTION public.tdc_search_players(p_query text, p_limit integer, p_linked boolean, p_types text[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.tdc_search_players(p_query text, p_limit integer, p_linked boolean, p_types text[]) TO authenticated;
+
 REVOKE ALL ON FUNCTION public.tdc_search_referees(p_query text, p_limit integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.tdc_search_referees(p_query text, p_limit integer) TO authenticated;
 
@@ -33206,448 +33326,448 @@ INSERT INTO public.tbl_competition_role_types VALUES ('director', 'Tournament di
 INSERT INTO public.tbl_competition_role_types VALUES ('referee', 'Referee', 50);
 INSERT INTO public.tbl_competition_role_types VALUES ('scorer', 'Scorer', 30);
 
-INSERT INTO public.tbl_title_groups VALUES ('3f318c34-8d32-4b7c-9a55-14062df6633f', 'Space', 1, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('7e82e56a-7d04-4ccd-ad2d-0f73f550a51e', 'Quarks', 2, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('17b9c29c-a2aa-46a7-97f8-ff5d091b080a', 'Size of things', 3, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('b2ede8a6-3014-4f98-848f-d7e7783fc113', 'Ocean depths', 4, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('09e97581-846d-4e0a-8fe6-da749aa2f537', 'Speed', 5, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('1314f937-76f4-44de-9778-2c23e47b725a', 'Planets', 6, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('6a355574-0a00-4d7a-9526-e1679c327b63', 'Stars', 7, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('aa32f2d9-0de9-46dd-87c2-7772af5dcac0', 'Civilisations', 8, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('b2ee8ef3-c62a-4f03-9fef-77ab0a59d499', 'Number prefixes', 9, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('c2d79c48-f11a-4b67-bc5a-483b23b7be8b', 'Physicists', 10, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('a9a45b58-f829-47a4-840b-f6a8fc3fcc1e', 'Elements', 11, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('aea390dc-f57a-4cd5-bfb7-fda56e321b40', 'Hardness', 12, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('cb6d3b1b-1f77-49de-9f1d-29d0b187e9eb', 'Wind', 13, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('d39cd1d2-cda4-4270-8de8-8e75505f066f', 'Chilli heat', 14, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('40a9f068-cddb-4e8c-be02-b8bfef2f960d', 'Acids', 15, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('b9e0d1f2-a87a-4856-b260-7d2217af697d', 'Sharks', 16, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('6744330a-fd98-4118-85da-ce33eb26296c', 'African animals', 17, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('89d0a881-e321-4d62-b27f-fe8757233394', 'Dinosaurs', 18, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('82e34e8a-2bd0-4dc8-bbbf-2d4e11abd2d4', 'Star Wars', 19, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('9575e4b3-adf5-417b-a815-5afd8e2bc13d', 'Star Trek', 20, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('eff9d1f8-26b3-4dc7-b8a2-1446f4169b87', 'Harry Potter', 21, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('77cc3db2-3337-48b8-965c-67ef07ec7270', 'Lord of the Rings', 22, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('a212b02f-b3b5-4817-95cc-f49d30287180', 'The Godfather', 23, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('b00568be-25f6-4505-9801-34a666e42768', 'The Matrix', 24, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('73a0c10d-0aac-41cf-a9e9-55474bb11b2b', 'Bond', 25, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('0fc0eac0-0c27-405b-a31e-db6a16faae61', 'Dune', 26, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('8e93d3b7-79b5-4368-91db-c3bb62f9f1d7', 'Game of Thrones', 27, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('ebdb91dd-6832-4522-aff5-4731d2b97469', 'Pokémon', 28, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('ac4c746f-1c22-46b4-a822-f4084a41ea59', 'The Office', 29, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('23dd0fab-d4e4-4493-8561-5d5e53f14f26', 'Pool films', 30, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('83bbecd2-294c-4322-90c5-f1fdd8eec4bc', 'Superheroes', 31, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('c76603ec-8464-4a03-9fd3-e8a9273a8fc6', 'Marvel', 32, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('5cdaafc7-1d77-4ddb-8586-cbf07a2047f1', 'Dragon Ball', 33, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('611d22f3-ca21-43c3-b426-aac78c812a59', 'Greek myth', 34, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('b308c3d6-aac4-47c1-bf2f-5820cf45cdcb', 'Arthurian', 35, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('bd776252-09f7-43bf-9481-302b16fd2424', 'Sherlock Holmes', 36, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('ecbbb3f7-5ff5-4a9f-abd5-1dbfabc165c1', 'Dante''s Inferno', 37, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('5d703fb9-9194-4cc7-b668-c9f1eced1f57', 'Pirates', 38, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('a78009f8-d337-4ad6-9a81-f860fb1ae728', 'Three Little Pigs', 39, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('fbc7097b-0a5f-4169-8f93-ae6e3811e483', 'Snooker balls', 40, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('2c393f36-d52d-4e96-acfa-d9c26e644e34', 'Pool slang', 41, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('540feddf-814c-4480-81c7-32e682112599', 'Pool brands', 42, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('0cd391b9-bee7-4971-a497-23d3d274e6c1', 'Pool legends', 43, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('5361cdd8-a574-4ce7-b2ee-197a9a7c39f6', 'Boxing weights', 44, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('e5f0ddcd-1608-45dc-b946-2e544cf510e3', 'Golf scores', 45, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('ce0d0784-23a4-483e-a781-d702bda1087e', 'Martial arts belts', 46, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('553c6017-6b34-48ab-b729-8be4b829f864', 'Motorsport', 47, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('3ca87b6c-0918-4ec6-b92c-720126891625', 'Sports stars', 48, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('21bb063d-801e-482a-b2b9-adf15bb2b708', 'Wine bottles', 49, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('ad9f20fd-c1b8-499d-96c0-b6390108a650', 'Alcohol strength', 50, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('69a06c86-7ad7-4431-8782-a97b4fe1bda2', 'Coffee', 51, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('25f6b0a9-0b55-4b45-877d-5af358ac2bf8', 'Cars', 52, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('7bc72eb4-5642-4287-aad5-3cce89aa0151', 'Flight', 53, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('9d38082b-2f28-46f1-9f2e-99c58a4cb397', 'Ships', 54, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('5e1067f4-8660-427a-9184-95c100cefab0', 'Watches', 55, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('df4f8c43-31e1-4784-8b4c-1f14bdd02f50', 'Film stars', 56, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('76fe1c51-fa44-4ffb-89c9-426c84e235ef', 'Military', 57, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('fd42c147-6825-4eda-8f95-dbb70f3a821b', 'Rome', 58, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('53316692-ee65-4d22-ab10-cd49070a973f', 'Japan', 59, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('95cd8064-0a0e-4f41-9883-eb2857e88256', 'Nobility', 60, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('bba13993-e019-4c9e-93ff-d1a55e785ea1', 'University', 61, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('7dc07ae0-874a-4deb-8ab2-6b96f83be39b', 'Chess', 62, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('ec48beb8-3f5e-455c-a7a0-985bc7c23020', 'Poker hands', 63, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_title_groups VALUES ('2a1285bc-91ed-46d9-a5af-b5255ac9be29', 'Music', 64, '2026-12-14 19:24:48.208039+00');
+INSERT INTO public.tbl_title_groups VALUES ('c00fdf7f-9455-4115-8aa3-8834a40d8139', 'Space', 1, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('43c8319e-82ea-48fe-8bab-82396ae36008', 'Quarks', 2, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('4be781b7-9472-4b39-802c-a2c9794d7bee', 'Size of things', 3, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('34fe49f5-08e5-46cb-9d7e-ed55e198c082', 'Ocean depths', 4, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('3ce7ddda-7046-4740-9e1c-ba7ed8b01f1f', 'Speed', 5, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('e1852df9-8c7f-4e56-bc39-69f7766dbef6', 'Planets', 6, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('1b5cdea2-bfd4-4d3f-8f3c-42ddee28982a', 'Stars', 7, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('f3523433-4da0-45f4-bd48-6b765d94cfda', 'Civilisations', 8, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('699cbf02-9c59-49ed-972e-a39f8337ef35', 'Number prefixes', 9, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('e19db117-8d66-4e3d-885a-96af12c8b8b2', 'Physicists', 10, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('5fafb5b7-fc4c-4292-90be-c7bb698c3902', 'Elements', 11, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('feed13d5-c0cd-413c-8fb0-5ee9fde7fde4', 'Hardness', 12, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('0705fb51-5ed6-4500-bc45-01c3b7784659', 'Wind', 13, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('75f5e649-0f5c-458d-b173-f08779e332cf', 'Chilli heat', 14, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('56372287-8982-405a-a95c-21576d4a0241', 'Acids', 15, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('e38b698b-b53a-4415-9c9a-5e2fc52f5658', 'Sharks', 16, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('13ddc037-535f-4358-9080-3ade69365354', 'African animals', 17, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('2701810d-00aa-48c3-9047-acbfbe492e32', 'Dinosaurs', 18, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('b7c728de-4bce-46fa-bc2c-1051df26e462', 'Star Wars', 19, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('d6995240-bc10-4cde-8716-03ae6bc1de49', 'Star Trek', 20, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('35f3a4cf-c79f-4c0f-9fb8-26e3fc00616f', 'Harry Potter', 21, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('72c00a03-fa60-4784-b0b4-a6bd1e6223fa', 'Lord of the Rings', 22, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('2c861a79-31b0-4662-af1e-00a50a14e146', 'The Godfather', 23, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('e0a62f52-6de5-476c-bffd-c4d0d5daedc6', 'The Matrix', 24, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('aeb59e4f-e34f-4e39-8b57-8d216cad05b1', 'Bond', 25, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('7371eb5e-1623-4517-ab96-c36e77d23f42', 'Dune', 26, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('784c412e-34ed-4925-bb3b-27709454fe95', 'Game of Thrones', 27, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('35493bb6-4b0a-4e2e-90ca-6b6144a8f99b', 'Pokémon', 28, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('cf4874d8-8e9c-40be-84fb-0795c5af1592', 'The Office', 29, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('c2277444-d3a4-4868-b3e6-51b86228e2ad', 'Pool films', 30, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('3c35380e-1f78-46e7-a047-f162d1ff0ace', 'Superheroes', 31, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('fdbcec1c-c128-4ef6-ac7d-a48f03313117', 'Marvel', 32, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('53edcdd8-6060-454b-8f7d-f607c2d680a0', 'Dragon Ball', 33, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('39bd8257-c645-4c69-9d07-d5f8352a3b0e', 'Greek myth', 34, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('e1bcec0f-d713-45e8-9c1f-404d9294b61f', 'Arthurian', 35, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('c05849d1-1f85-44b4-b477-6c6619dca9b7', 'Sherlock Holmes', 36, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('ea7fc2eb-6062-4344-ae77-6339319397cb', 'Dante''s Inferno', 37, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('05d549d7-60af-4ed7-a2da-442f573cefb6', 'Pirates', 38, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('46bf699d-c03e-4d27-b320-a6542ee5a134', 'Three Little Pigs', 39, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('c6a2fa01-6b76-44ec-8d11-1df5f5a46847', 'Snooker balls', 40, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('386ae574-cde7-4e85-b0ea-85d33dd0a347', 'Pool slang', 41, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('772135eb-a454-4550-9586-8d2b77ac8b07', 'Pool brands', 42, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('30be4fa8-6a86-4596-bdf9-22bc6aa44d2a', 'Pool legends', 43, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('945615f5-2cec-4bcb-913d-7ccff60250a1', 'Boxing weights', 44, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('01285ac9-dad4-4148-8003-8105a20ed5eb', 'Golf scores', 45, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('7da65ca1-ef18-43e8-ac95-d6a369fc5fb1', 'Martial arts belts', 46, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('c87871d7-3d4b-492d-a4b2-ebe20b8f8b8e', 'Motorsport', 47, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('0906d585-f93f-4dae-82ab-f3f5bacc2f30', 'Sports stars', 48, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('77b631da-a968-4428-893a-3b1ee39fb8ad', 'Wine bottles', 49, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('8db02b69-cb50-4631-8ee3-c10d7e9408e9', 'Alcohol strength', 50, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('464ab271-4005-4c7a-a290-136925f1cec2', 'Coffee', 51, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('1d7c8bb0-207b-4c46-aa89-2beff617ddad', 'Cars', 52, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('9a80d0fe-9e5f-4d03-bba0-77894d3cfa57', 'Flight', 53, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('826de063-ac9e-40dd-9ea2-0a7bc9f37b85', 'Ships', 54, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('1a2c34c3-0679-42be-adbd-922789a28c70', 'Watches', 55, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('9255ebb2-1bd7-4e45-884c-3799a4b9255e', 'Film stars', 56, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('e1543a29-b437-4097-8dd1-ec29da9306dc', 'Military', 57, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('34dcba9e-7317-4154-b80b-995a1a54ba89', 'Rome', 58, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('353c8add-f79c-4628-b789-10157d5a018b', 'Japan', 59, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('dd330ae0-3b9e-4ee9-b00f-a0bad361d65f', 'Nobility', 60, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('5392fb95-631d-49e1-899a-f63d58e8c8e6', 'University', 61, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('af33d2c5-7d8a-488d-95fc-36e79c6eb376', 'Chess', 62, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('9485db78-3d16-4640-a2e5-63e36eec783b', 'Poker hands', 63, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_title_groups VALUES ('fbb3edb3-ebcf-443c-83f0-347f40ed9c97', 'Music', 64, '2026-12-15 06:10:53.366235+00');
 
-INSERT INTO public.tbl_titles VALUES ('7373f3a7-b619-4b58-8870-8fc8bc2d2950', '3f318c34-8d32-4b7c-9a55-14062df6633f', 'Space Emperor', 100, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('125c348d-f704-4e0f-a0a7-0cf56365306e', '3f318c34-8d32-4b7c-9a55-14062df6633f', 'Universe', 60, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('835fcd84-3906-477c-91c1-2c7ed96bd66f', '3f318c34-8d32-4b7c-9a55-14062df6633f', 'Galaxy', 40, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('2fb0025b-2a44-4c81-ae02-02d92fc88f09', '3f318c34-8d32-4b7c-9a55-14062df6633f', 'Planet', 20, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('49e2f474-95b0-4951-972c-a3ba69885c8c', '7e82e56a-7d04-4ccd-ad2d-0f73f550a51e', 'Top Quark', 15, 'Heaviest of the six', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('a67d1797-113d-4893-b51b-4890c8845bf7', '7e82e56a-7d04-4ccd-ad2d-0f73f550a51e', 'Bottom Quark', 13, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('47bb9f2a-8aa7-4044-9848-0a7413cb3e05', '7e82e56a-7d04-4ccd-ad2d-0f73f550a51e', 'Charm Quark', 10, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('8a20ca8c-4936-4086-a6b1-034d91de126d', '7e82e56a-7d04-4ccd-ad2d-0f73f550a51e', 'Strange Quark', 8, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('cb8d6b07-91cd-4199-b292-fe94882492b2', '7e82e56a-7d04-4ccd-ad2d-0f73f550a51e', 'Down Quark', 6, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('2ffe1d9d-3556-4c57-95c3-22504beeafe4', '7e82e56a-7d04-4ccd-ad2d-0f73f550a51e', 'Up Quark', 3, 'Lightest of the six', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d6001992-d47a-4534-ab5e-9a09c491572d', '7e82e56a-7d04-4ccd-ad2d-0f73f550a51e', 'Quark', 1, 'The smallest thing there is', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('7e50741f-dd66-40b6-b699-3dfb396360f4', '17b9c29c-a2aa-46a7-97f8-ff5d091b080a', 'Moon', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('bd759c36-6ad7-4a94-9c9f-af8a8aeae346', '17b9c29c-a2aa-46a7-97f8-ff5d091b080a', 'Everest', 40, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('eeb3160a-cf1a-45d5-8fb1-03c3e0312332', '17b9c29c-a2aa-46a7-97f8-ff5d091b080a', 'Human', 30, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('7aea91cd-7599-4134-b1ec-5fbedb963511', '17b9c29c-a2aa-46a7-97f8-ff5d091b080a', 'Flea', 25, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('4b1cda92-5893-470d-8910-d04221cc6166', '17b9c29c-a2aa-46a7-97f8-ff5d091b080a', 'Cell', 15, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('eddcf765-059a-4a18-9c9c-1a2116002d86', '17b9c29c-a2aa-46a7-97f8-ff5d091b080a', 'Atom', 5, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('a7c873f7-301a-4030-ad22-7b2a1f03e998', 'b2ede8a6-3014-4f98-848f-d7e7783fc113', 'Challenger Deep', 75, '10,900 m', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('db5a4e4a-ee83-4a3e-8ffc-e4318368ff76', 'b2ede8a6-3014-4f98-848f-d7e7783fc113', 'Hadal Zone', 65, '6,000 m', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('27c2dda3-0dea-4bd1-929f-df978da9378d', 'b2ede8a6-3014-4f98-848f-d7e7783fc113', 'Abyssal Zone', 50, '4,000 m', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('2958d2c2-6769-471f-b54b-1b863bc72ef1', 'b2ede8a6-3014-4f98-848f-d7e7783fc113', 'Titanic', 40, '3,800 m', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('067a844c-e73a-4614-83c4-b42a57bda422', 'b2ede8a6-3014-4f98-848f-d7e7783fc113', 'Midnight Zone', 30, '1,000 m', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('ec470b3e-4564-4d3d-847a-b2f69a52b2e9', 'b2ede8a6-3014-4f98-848f-d7e7783fc113', 'Twilight Zone', 15, '200 m', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3e0fc879-e012-4e41-b6db-26539f8a6419', 'b2ede8a6-3014-4f98-848f-d7e7783fc113', 'Sunlight Zone', 5, '0 m', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('c42e2b59-09dc-4bee-9615-24ca8160bb45', '09e97581-846d-4e0a-8fe6-da749aa2f537', 'Speed of Light', 90, '1 billion km/h', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('503edbd9-b785-4a6f-af00-aaedc89f5a74', '09e97581-846d-4e0a-8fe6-da749aa2f537', 'Voyager 1', 75, '61,000 km/h', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('6d203de0-c0a1-425c-8b19-e1ef8abd0f46', '09e97581-846d-4e0a-8fe6-da749aa2f537', 'Speed of Sound', 60, '1,235 km/h', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('930ede73-087b-4f45-b94c-24b96e6aeb22', '09e97581-846d-4e0a-8fe6-da749aa2f537', 'Peregrine Falcon', 50, '390 km/h', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('04002d00-6628-489c-96ed-16f5cb2b2435', '09e97581-846d-4e0a-8fe6-da749aa2f537', 'Cheetah', 35, '100 km/h', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('39a94b40-427d-44d8-9a76-fd5c6550691d', '09e97581-846d-4e0a-8fe6-da749aa2f537', 'Sprinter', 20, '45 km/h', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('5645336c-2c2c-4c53-affa-8ab6185d2d0b', '09e97581-846d-4e0a-8fe6-da749aa2f537', 'Snail', 5, '0.05 km/h', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('1dc458af-8fe0-47b0-b139-e8d8f958f3be', '1314f937-76f4-44de-9778-2c23e47b725a', 'Jupiter', 55, '139,800 km wide', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('e39f8ad4-7f33-42e5-8315-913eec3bc0e9', '1314f937-76f4-44de-9778-2c23e47b725a', 'Saturn', 50, '116,500 km wide', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('08cd2bdc-6438-4caa-893f-bf4797a216c2', '1314f937-76f4-44de-9778-2c23e47b725a', 'Uranus', 40, '50,700 km wide', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('4ef0fcb2-2396-4257-8a83-4c2fd4fb56d9', '1314f937-76f4-44de-9778-2c23e47b725a', 'Neptune', 35, '49,200 km wide', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('188a2b04-5d22-45bd-b6cb-0d5c53e0f22a', '1314f937-76f4-44de-9778-2c23e47b725a', 'Earth', 30, '12,800 km wide', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('a033e3df-efa3-415a-aa53-117d72782384', '1314f937-76f4-44de-9778-2c23e47b725a', 'Venus', 25, '12,100 km wide', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('1022b3dd-b4dd-4b9b-83d3-25e8fe8121cc', '1314f937-76f4-44de-9778-2c23e47b725a', 'Mars', 15, '6,800 km wide', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('36bbd7a4-e63c-48ef-ad61-b5b831917806', '1314f937-76f4-44de-9778-2c23e47b725a', 'Mercury', 10, '4,900 km wide', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('600a7628-d3da-41ae-91f2-d7d055b1efed', '6a355574-0a00-4d7a-9526-e1679c327b63', 'Quasar', 95, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('be90b2fd-e182-4a4d-9420-0042587c622b', '6a355574-0a00-4d7a-9526-e1679c327b63', 'Black Hole', 85, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('a79d9028-4fa8-4376-9b9c-6c77bd10e0f6', '6a355574-0a00-4d7a-9526-e1679c327b63', 'Neutron Star', 75, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('1a521a03-2966-42b9-a33b-cee65f722ba5', '6a355574-0a00-4d7a-9526-e1679c327b63', 'Red Supergiant', 65, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('53df3740-7595-4669-ae2b-50016b0c2f84', '6a355574-0a00-4d7a-9526-e1679c327b63', 'Blue Giant', 60, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('5630ed53-10e5-4c5b-9df2-fc31379ac537', '6a355574-0a00-4d7a-9526-e1679c327b63', 'Sun', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('53dc3880-7be4-43b4-b960-896f162615a4', '6a355574-0a00-4d7a-9526-e1679c327b63', 'Red Dwarf', 40, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('06b46e97-b2bd-4536-96e3-cb04cdb37b4e', '6a355574-0a00-4d7a-9526-e1679c327b63', 'Brown Dwarf', 30, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('4de9d8b2-1d31-49c2-b7e8-e1a7bc12c842', 'aa32f2d9-0de9-46dd-87c2-7772af5dcac0', 'Galactic', 95, 'Type III', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('c8b6c548-2a98-4846-b5f3-320c0c07f4dc', 'aa32f2d9-0de9-46dd-87c2-7772af5dcac0', 'Stellar', 75, 'Type II', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('5561662d-28bc-4a7f-b293-7ff4cbb714ba', 'aa32f2d9-0de9-46dd-87c2-7772af5dcac0', 'Planetary', 60, 'Type I', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('b2eace66-1b95-4fa3-b604-2cc26b324220', 'aa32f2d9-0de9-46dd-87c2-7772af5dcac0', 'Type 0', 40, 'Kardashev scale: us', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('52e66850-8556-43b6-9a0e-d107f4cd0dbb', 'b2ee8ef3-c62a-4f03-9fef-77ab0a59d499', 'Quetta', 90, '10³⁰', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('5c872a17-507f-498d-804e-cc080107ef88', 'b2ee8ef3-c62a-4f03-9fef-77ab0a59d499', 'Ronna', 80, '10²⁷', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('b92a189d-a999-4c91-9c47-3b8318cab63c', 'b2ee8ef3-c62a-4f03-9fef-77ab0a59d499', 'Yotta', 70, '10²⁴', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('5c6c00be-e7f9-4183-bacd-8d9ff50e7962', 'b2ee8ef3-c62a-4f03-9fef-77ab0a59d499', 'Zetta', 65, '10²¹', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('9b94f294-1845-4c00-90bf-364dadc55d25', 'b2ee8ef3-c62a-4f03-9fef-77ab0a59d499', 'Exa', 55, '10¹⁸', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('973f3f15-0cb7-4548-a52b-61b5152ebc2b', 'b2ee8ef3-c62a-4f03-9fef-77ab0a59d499', 'Peta', 45, '10¹⁵', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('a49677a4-382d-4206-b6e7-e90290631b8b', 'b2ee8ef3-c62a-4f03-9fef-77ab0a59d499', 'Tera', 35, '10¹²', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('e2fc429e-693d-4b63-a099-66c162df3ced', 'b2ee8ef3-c62a-4f03-9fef-77ab0a59d499', 'Giga', 30, '10⁹', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('1485caab-d95d-4649-9e51-6e983fafea3d', 'b2ee8ef3-c62a-4f03-9fef-77ab0a59d499', 'Mega', 20, '10⁶', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('81863ba1-639d-4379-a4ec-cfbb21c0e2f7', 'b2ee8ef3-c62a-4f03-9fef-77ab0a59d499', 'Kilo', 10, '10³', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('fd69493c-ca25-4931-9dfe-16994179c6b0', 'c2d79c48-f11a-4b67-bc5a-483b23b7be8b', 'Hawking', 85, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('2882aca5-134b-461a-9206-9bd627dcf6a4', 'c2d79c48-f11a-4b67-bc5a-483b23b7be8b', 'Feynman', 75, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('02c9b8a7-5882-4ced-af02-5e0f6b187388', 'c2d79c48-f11a-4b67-bc5a-483b23b7be8b', 'Heisenberg', 65, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('7146fbec-4a85-4807-9635-8c47b19aed88', 'c2d79c48-f11a-4b67-bc5a-483b23b7be8b', 'Bohr', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3fa4ec34-38a1-4710-92e4-fd5c3d8f4d98', 'c2d79c48-f11a-4b67-bc5a-483b23b7be8b', 'Einstein', 45, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('1b57dc05-f91a-47db-aaae-fc536bb453c7', 'c2d79c48-f11a-4b67-bc5a-483b23b7be8b', 'Curie', 35, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('24957d99-d9cf-4d7b-89e3-da2800579e3d', 'c2d79c48-f11a-4b67-bc5a-483b23b7be8b', 'Newton', 25, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('bf4a62ef-c390-46f7-bb96-ade55fd87cc3', 'a9a45b58-f829-47a4-840b-f6a8fc3fcc1e', 'Oganesson', 95, 'Atomic number 118', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d3c18100-bbf3-4563-b4ac-a36a85c15c5c', 'a9a45b58-f829-47a4-840b-f6a8fc3fcc1e', 'Uranium', 80, 'Atomic number 92', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('c249c9af-7007-4ab3-b525-0d0d28bf62bb', 'a9a45b58-f829-47a4-840b-f6a8fc3fcc1e', 'Gold', 70, 'Atomic number 79', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d0813aa5-302a-41c4-90fd-0aff13db9b66', 'a9a45b58-f829-47a4-840b-f6a8fc3fcc1e', 'Silver', 55, 'Atomic number 47', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('909530fb-075d-46a4-a864-1e90971b114c', 'a9a45b58-f829-47a4-840b-f6a8fc3fcc1e', 'Iron', 45, 'Atomic number 26', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('a3c3d2e4-e86b-4a23-85c4-4a59b95257bb', 'a9a45b58-f829-47a4-840b-f6a8fc3fcc1e', 'Carbon', 30, 'Atomic number 6', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('bd90cd5e-43d8-46dd-bdc6-d010b85032d7', 'a9a45b58-f829-47a4-840b-f6a8fc3fcc1e', 'Helium', 20, 'Atomic number 2', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('c01165c6-f883-42fb-89b8-53b73ff37295', 'a9a45b58-f829-47a4-840b-f6a8fc3fcc1e', 'Hydrogen', 5, 'Atomic number 1', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d54c1c2b-4392-4db2-b663-2e71a104a08e', 'aea390dc-f57a-4cd5-bfb7-fda56e321b40', 'Diamond', 60, 'Mohs 10', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('1698a610-9541-44e2-88e8-b15e0b823db7', 'aea390dc-f57a-4cd5-bfb7-fda56e321b40', 'Corundum', 55, 'Mohs 9', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('e3330f4c-e09f-4e8c-a319-05c795634538', 'aea390dc-f57a-4cd5-bfb7-fda56e321b40', 'Topaz', 50, 'Mohs 8', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('5843f36f-3856-4228-8218-17d6689a270b', 'aea390dc-f57a-4cd5-bfb7-fda56e321b40', 'Quartz', 40, 'Mohs 7', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('0d33348c-8303-4092-a214-c8a2cd47da8c', 'aea390dc-f57a-4cd5-bfb7-fda56e321b40', 'Orthoclase', 35, 'Mohs 6', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('46b96d2d-5899-4883-9708-0c541be79529', 'aea390dc-f57a-4cd5-bfb7-fda56e321b40', 'Apatite', 30, 'Mohs 5', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('02d43f59-e9ee-4e7d-a412-067a068e48f9', 'aea390dc-f57a-4cd5-bfb7-fda56e321b40', 'Fluorite', 25, 'Mohs 4', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d1eff961-34a1-4f0b-935f-e60b68187ed3', 'aea390dc-f57a-4cd5-bfb7-fda56e321b40', 'Calcite', 15, 'Mohs 3', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('f5c3250a-b312-4260-a39a-f4a7994edc82', 'aea390dc-f57a-4cd5-bfb7-fda56e321b40', 'Gypsum', 10, 'Mohs 2', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('323f5c39-1a82-4a70-9863-c189e6990f77', 'aea390dc-f57a-4cd5-bfb7-fda56e321b40', 'Talc', 5, 'Mohs 1', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('ed668674-dd4b-4d68-9c00-929cbb6c74a0', 'cb6d3b1b-1f77-49de-9f1d-29d0b187e9eb', 'Hurricane Force', 50, 'Beaufort 12', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('8c76efa5-6a86-43f2-b879-6dc761aac42f', 'cb6d3b1b-1f77-49de-9f1d-29d0b187e9eb', 'Storm', 40, 'Beaufort 10', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('dc2b52ac-450f-47f1-86d5-3ba2c9f23487', 'cb6d3b1b-1f77-49de-9f1d-29d0b187e9eb', 'Gale', 30, 'Beaufort 8', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('56414d9a-fef9-4232-a3e0-af7a9f7d6a6b', 'cb6d3b1b-1f77-49de-9f1d-29d0b187e9eb', 'Breeze', 25, 'Beaufort 3', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('086c78d8-f42f-47aa-a441-669cc2e6f18f', 'cb6d3b1b-1f77-49de-9f1d-29d0b187e9eb', 'Light Air', 15, 'Beaufort 1', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('5f941c63-aa01-4f6e-9fa4-2dd8356c7067', 'cb6d3b1b-1f77-49de-9f1d-29d0b187e9eb', 'Calm', 5, 'Beaufort 0', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('06978bd5-1342-4665-8a2f-87c8b4f38b9c', 'd39cd1d2-cda4-4270-8de8-8e75505f066f', 'Pepper X', 70, '2.7 million Scoville', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('77eef92f-1623-418d-8ce0-59c9ba9ad453', 'd39cd1d2-cda4-4270-8de8-8e75505f066f', 'Carolina Reaper', 55, '1.6 million Scoville', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('81362365-348d-4dfe-a18e-c1a7e565e2d0', 'd39cd1d2-cda4-4270-8de8-8e75505f066f', 'Habanero', 40, '300,000 Scoville', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('373b798a-53ca-4a27-8e6f-b0bcd0d62617', 'd39cd1d2-cda4-4270-8de8-8e75505f066f', 'Jalapeño', 20, '5,000 Scoville', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('4369e74f-d82d-4f4b-954f-07ecf5f52ac7', 'd39cd1d2-cda4-4270-8de8-8e75505f066f', 'Bell Pepper', 5, '0 Scoville', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d707f8aa-f15a-4a1e-8fd5-20fa693cb196', '40a9f068-cddb-4e8c-be02-b8bfef2f960d', 'Battery Acid', 60, 'pH 0.5', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('45d75981-7220-4472-a92b-fb3107d0e0fc', '40a9f068-cddb-4e8c-be02-b8bfef2f960d', 'Stomach Acid', 50, 'pH 1.5', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('616b5717-22d9-40d0-8400-c59ebda19e04', '40a9f068-cddb-4e8c-be02-b8bfef2f960d', 'Lemon', 40, 'pH 2', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('22e5c65f-c03e-4e73-a415-48e58090211d', '40a9f068-cddb-4e8c-be02-b8bfef2f960d', 'Vinegar', 30, 'pH 2.5', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3c0a1667-8c6c-411e-9e52-6565119ec023', '40a9f068-cddb-4e8c-be02-b8bfef2f960d', 'Black Coffee', 20, 'pH 5', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('ce92b2fa-d189-41e8-bd2c-0624696f0039', '40a9f068-cddb-4e8c-be02-b8bfef2f960d', 'Water', 10, 'pH 7', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3b2db18a-c74d-4066-90ce-4e5384f47155', 'b9e0d1f2-a87a-4856-b260-7d2217af697d', 'Megalodon', 70, '15 m or more', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('17d4bb4a-d521-49f1-a1ef-49a02b08256b', 'b9e0d1f2-a87a-4856-b260-7d2217af697d', 'Great White', 55, '6 m', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('0e04c2fd-1ca0-434f-a08e-3e0668479e5c', 'b9e0d1f2-a87a-4856-b260-7d2217af697d', 'Tiger Shark', 45, '5 m', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('b81f587f-9b7b-40e2-8ba9-2de2047e229a', 'b9e0d1f2-a87a-4856-b260-7d2217af697d', 'Hammerhead', 30, '4 m', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('a51d8991-8335-4551-be79-1ba70601a90e', 'b9e0d1f2-a87a-4856-b260-7d2217af697d', 'Dwarf Lanternshark', 15, '20 cm', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('9ef4a9da-d67c-4f8e-bbbc-e948452f3fc4', '6744330a-fd98-4118-85da-ce33eb26296c', 'Lion', 75, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('f2d89cf3-69ac-4c90-88fe-5722cfffd3d2', '6744330a-fd98-4118-85da-ce33eb26296c', 'Elephant', 65, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('0ba76a67-d07d-429a-bbe6-b4b492b0c64b', '6744330a-fd98-4118-85da-ce33eb26296c', 'Rhino', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('f63b1e6a-f9a8-459d-afb1-113fc2fa111e', '6744330a-fd98-4118-85da-ce33eb26296c', 'Leopard', 45, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3c61f9eb-4651-4be6-a26c-15e51f7b0af3', '6744330a-fd98-4118-85da-ce33eb26296c', 'Hyena', 35, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('948f5a1f-e04e-4633-83c9-837cdd87aa3a', '6744330a-fd98-4118-85da-ce33eb26296c', 'Springbok', 25, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('0f2c38af-9ef5-4363-8337-40db2cd0fee7', '6744330a-fd98-4118-85da-ce33eb26296c', 'Meerkat', 15, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('169f7492-39f0-4334-bdcc-fcd2a338e05f', '6744330a-fd98-4118-85da-ce33eb26296c', 'Dung Beetle', 5, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('85cb2ad2-35b8-4af6-bcff-a25d1031e422', '89d0a881-e321-4d62-b27f-fe8757233394', 'Argentinosaurus', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('ec2118c2-0224-41de-be5c-4677aaa708ef', '89d0a881-e321-4d62-b27f-fe8757233394', 'T. rex', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('bbd941b2-d0c9-4fe5-b651-c4df71ff012b', '89d0a881-e321-4d62-b27f-fe8757233394', 'Triceratops', 45, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('246dbb55-9557-4c00-9bcf-3854a5bd8559', '89d0a881-e321-4d62-b27f-fe8757233394', 'Velociraptor', 30, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d8c03d47-5250-4195-af10-5122ddf06ace', '89d0a881-e321-4d62-b27f-fe8757233394', 'Compsognathus', 15, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('349fd22e-4161-4805-9cb6-f243c6156d83', '82e34e8a-2bd0-4dc8-bbbf-2d4e11abd2d4', 'Grand Master', 90, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('aff83ea0-1832-4bf3-88ef-0243f770af66', '82e34e8a-2bd0-4dc8-bbbf-2d4e11abd2d4', 'Jedi Master', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('482756ac-874b-4e27-b53e-429a7de8d1f9', '82e34e8a-2bd0-4dc8-bbbf-2d4e11abd2d4', 'Jedi Knight', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('8faa04a2-2967-4a15-b5da-a8c849c57048', '82e34e8a-2bd0-4dc8-bbbf-2d4e11abd2d4', 'Padawan', 35, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('179bd52a-e68c-4c49-8632-9692cc2fb244', '82e34e8a-2bd0-4dc8-bbbf-2d4e11abd2d4', 'Youngling', 15, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('1b2654c6-57fb-4ea7-8aff-76fa1e85bacc', '9575e4b3-adf5-417b-a815-5afd8e2bc13d', 'Q', 95, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('58287d01-1e2b-40e5-8379-f5a728a67169', '9575e4b3-adf5-417b-a815-5afd8e2bc13d', 'Starfleet Captain', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('23d5a4ee-175f-4dd6-a31f-b8dd5baa54c7', '9575e4b3-adf5-417b-a815-5afd8e2bc13d', 'First Officer', 40, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('25cb5efd-c543-4078-bd92-1ffb8e6d0f81', '9575e4b3-adf5-417b-a815-5afd8e2bc13d', 'Ensign', 15, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('ceeb4086-64ca-49bd-83a8-d65a5ac4da10', 'eff9d1f8-26b3-4dc7-b8a2-1446f4169b87', 'Headmaster', 85, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('bf3d41b2-8381-4935-af92-eef4adddb1f4', 'eff9d1f8-26b3-4dc7-b8a2-1446f4169b87', 'Auror', 65, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('6941960b-44fc-4378-85b2-96a43ff1cd32', 'eff9d1f8-26b3-4dc7-b8a2-1446f4169b87', 'Prefect', 45, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('132db80d-cc2c-42fe-a236-a794a629d4b0', 'eff9d1f8-26b3-4dc7-b8a2-1446f4169b87', 'First Year', 25, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('cabf2b13-11da-423f-a85f-525ecbb9b005', 'eff9d1f8-26b3-4dc7-b8a2-1446f4169b87', 'Muggle', 5, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('13fd7ea1-417e-442d-92a4-21ec50a98b2a', '77cc3db2-3337-48b8-965c-67ef07ec7270', 'Ring-bearer', 90, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('2dcba739-33a3-4040-b81f-37ee1297a640', '77cc3db2-3337-48b8-965c-67ef07ec7270', 'Wizard', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('1f1a640d-2fd9-4310-a66c-9a922983c421', '77cc3db2-3337-48b8-965c-67ef07ec7270', 'Elf Lord', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('bb82b57e-a47b-4317-9a4e-fe1a3c54a2d7', '77cc3db2-3337-48b8-965c-67ef07ec7270', 'Ranger', 30, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('b1525c88-b708-4de2-b881-2551d15e2fcc', '77cc3db2-3337-48b8-965c-67ef07ec7270', 'Hobbit', 10, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('da10f4ae-c636-4f79-a8b0-04a118a04b13', 'a212b02f-b3b5-4817-95cc-f49d30287180', 'Don', 85, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3f23a487-ab0f-4776-88e7-fab07765f550', 'a212b02f-b3b5-4817-95cc-f49d30287180', 'Underboss', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('08c3ca85-7dcb-407c-9afe-ab5bbf3c666d', 'a212b02f-b3b5-4817-95cc-f49d30287180', 'Capo', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d21f0f71-5146-4b79-bd02-173394629ca5', 'a212b02f-b3b5-4817-95cc-f49d30287180', 'Soldier', 35, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('cec35db0-ffe0-4354-a50b-18a0b765376f', 'a212b02f-b3b5-4817-95cc-f49d30287180', 'Associate', 20, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('88b4b860-0f2a-4fa1-b93f-1d7a425e5dfd', 'b00568be-25f6-4505-9801-34a666e42768', 'The One', 90, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('5dcbaf2d-8247-49fb-bc65-5f23bd2bf04f', 'b00568be-25f6-4505-9801-34a666e42768', 'Agent', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d82fba76-cd43-4e32-b404-0ea24c1627f4', 'b00568be-25f6-4505-9801-34a666e42768', 'Operator', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('cc5808b5-79f4-4819-bfd7-7df87775ed36', 'b00568be-25f6-4505-9801-34a666e42768', 'Redpill', 30, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('2e4626bb-bf31-4992-a0c6-0592662fb1df', 'b00568be-25f6-4505-9801-34a666e42768', 'Bluepill', 10, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('0c19cb66-3753-471f-876a-70e2f01dfd9f', '73a0c10d-0aac-41cf-a9e9-55474bb11b2b', 'M', 80, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3e5bae82-73c5-4c09-88f1-14f61a47610a', '73a0c10d-0aac-41cf-a9e9-55474bb11b2b', 'Double-O Agent', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('316a7c76-2ab3-4ffe-b646-ba03ea1d892d', '73a0c10d-0aac-41cf-a9e9-55474bb11b2b', 'Moneypenny', 30, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3b3d9c24-099e-4e61-98bc-71f8d20d033f', '0fc0eac0-0c27-405b-a31e-db6a16faae61', 'Kwisatz Haderach', 95, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d0413426-1bef-430d-ba4e-233824f2fb98', '0fc0eac0-0c27-405b-a31e-db6a16faae61', 'Mentat', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('b1ed3270-7ff2-430f-8c7a-84baf9520547', '0fc0eac0-0c27-405b-a31e-db6a16faae61', 'Naib', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('5e7eca0c-422a-4c61-856b-51710b43c34d', '0fc0eac0-0c27-405b-a31e-db6a16faae61', 'Fremen', 25, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('21cc135b-ef6c-40c1-9152-722c728bcca0', '8e93d3b7-79b5-4368-91db-c3bb62f9f1d7', 'Iron Throne', 90, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('679fb338-98dc-4786-ae12-13bfd378a291', '8e93d3b7-79b5-4368-91db-c3bb62f9f1d7', 'Hand of the King', 65, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('10c67798-64bc-4d15-861e-8ba0f416517f', '8e93d3b7-79b5-4368-91db-c3bb62f9f1d7', 'Lord', 35, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('b40bda79-dd1f-46da-8cf5-8a45e8a4c158', '8e93d3b7-79b5-4368-91db-c3bb62f9f1d7', 'Smallfolk', 10, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('07965c51-017f-450c-b6ec-3239dfaf7c50', 'ebdb91dd-6832-4522-aff5-4731d2b97469', 'Champion', 75, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('64723b4e-fd6a-41a3-87e7-63f5674d92e4', 'ebdb91dd-6832-4522-aff5-4731d2b97469', 'Elite Four', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('a38ec07b-e942-4b03-9249-4018bd459f41', 'ebdb91dd-6832-4522-aff5-4731d2b97469', 'Gym Leader', 30, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('1ea30312-7c77-4bcb-91a7-2d7c69ad5b11', 'ebdb91dd-6832-4522-aff5-4731d2b97469', 'Trainer', 10, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('feaf6966-5b29-460a-b2ba-0509f0b071fb', 'ac4c746f-1c22-46b4-a822-f4084a41ea59', 'Regional Manager', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('4efe202e-fe7d-4baa-b2a8-3f2daaba09bf', 'ac4c746f-1c22-46b4-a822-f4084a41ea59', 'Assistant to the Regional Manager', 30, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('f7d26f6c-8cf2-410d-a2e2-e9f5888606ad', 'ac4c746f-1c22-46b4-a822-f4084a41ea59', 'Intern', 5, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('4cf7ad53-ef11-48b7-a2c0-b74605154cc9', '23dd0fab-d4e4-4493-8561-5d5e53f14f26', 'Minnesota Fats', 70, 'The Hustler', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('95f988b1-0964-45c9-a631-bb66b7739113', '23dd0fab-d4e4-4493-8561-5d5e53f14f26', 'Felson', 40, 'The Hustler, The Color of Money', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d31a01bc-7b4f-470d-92e6-7d237cda30d8', '83bbecd2-294c-4322-90c5-f1fdd8eec4bc', 'Superman', 85, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('cc530c64-acb9-4168-9367-7a9a1faaf326', '83bbecd2-294c-4322-90c5-f1fdd8eec4bc', 'Wonder Woman', 65, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('4a14764f-4ef2-4407-9242-51a890320274', '83bbecd2-294c-4322-90c5-f1fdd8eec4bc', 'Batman', 40, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('539fa7b0-cbf1-45d5-95ac-1201b4b80e20', '83bbecd2-294c-4322-90c5-f1fdd8eec4bc', 'Robin', 20, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('5baa1410-aaf8-4a72-8f30-b9060dba49c5', 'c76603ec-8464-4a03-9fd3-e8a9273a8fc6', 'The Gauntlet', 95, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('9ef46803-601b-4652-971a-7ad0bb7dcb02', 'c76603ec-8464-4a03-9fd3-e8a9273a8fc6', 'Soul Stone', 85, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('6d237206-3210-449f-9ee4-4a6c91bdb055', 'c76603ec-8464-4a03-9fd3-e8a9273a8fc6', 'Time Stone', 75, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('78875996-aa78-4e16-9dd1-791145e10bbc', 'c76603ec-8464-4a03-9fd3-e8a9273a8fc6', 'Power Stone', 65, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3b9c5128-1e46-4829-858e-277e2769769c', 'c76603ec-8464-4a03-9fd3-e8a9273a8fc6', 'Reality Stone', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('ca62bd1f-5ea1-41a4-9d09-0929f45964ef', 'c76603ec-8464-4a03-9fd3-e8a9273a8fc6', 'Mind Stone', 45, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('0f22fd68-e1f6-482d-84b2-d6b59eebfc0a', 'c76603ec-8464-4a03-9fd3-e8a9273a8fc6', 'Space Stone', 35, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('2f58f59f-2457-4cdf-b8ee-79752afbd98f', 'c76603ec-8464-4a03-9fd3-e8a9273a8fc6', 'Avenger', 25, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('157be054-8cc1-4095-8ff9-337fd5524ae4', 'c76603ec-8464-4a03-9fd3-e8a9273a8fc6', 'Sidekick', 15, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3312247f-f558-4c13-8053-4287d2884bd0', '5cdaafc7-1d77-4ddb-8586-cbf07a2047f1', 'Ultra Instinct', 90, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('739c137f-6e0b-40c9-bac4-76a57a561877', '5cdaafc7-1d77-4ddb-8586-cbf07a2047f1', 'Super Saiyan', 65, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('7b826a20-d31a-4e24-8e74-8bb5823b593f', '5cdaafc7-1d77-4ddb-8586-cbf07a2047f1', 'Saiyan', 40, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d210c2e7-0189-44d0-be08-b091aaff4722', '5cdaafc7-1d77-4ddb-8586-cbf07a2047f1', 'Earthling', 15, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('97b232eb-7db6-4c44-b7d2-f7d5a8298ebb', '611d22f3-ca21-43c3-b426-aac78c812a59', 'Zeus', 95, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('1c289e80-da66-4a49-b690-98164b054738', '611d22f3-ca21-43c3-b426-aac78c812a59', 'Olympian', 75, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('ca6523f0-b063-4a65-93c4-ee08b8232738', '611d22f3-ca21-43c3-b426-aac78c812a59', 'Titan', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('40c2e4e9-20e9-4ebb-af7d-7e9a9a779d90', '611d22f3-ca21-43c3-b426-aac78c812a59', 'Hero', 30, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('13640d52-2fe6-4e1c-918d-e849d849ff97', '611d22f3-ca21-43c3-b426-aac78c812a59', 'Mortal', 5, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('5e0c5b73-578c-4fc0-a13d-7c256b7b4ea4', 'b308c3d6-aac4-47c1-bf2f-5820cf45cdcb', 'Pendragon', 90, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('9fd50b12-08d4-4d93-9064-4f8cc218c5f9', 'b308c3d6-aac4-47c1-bf2f-5820cf45cdcb', 'Merlin', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('010a41db-32fe-42be-b02d-a5e98794708d', 'b308c3d6-aac4-47c1-bf2f-5820cf45cdcb', 'Round Table', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('e11e8736-2efd-4c72-be75-d3144eddd3ad', 'b308c3d6-aac4-47c1-bf2f-5820cf45cdcb', 'Squire', 25, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('7c32461d-eab7-4072-be60-2490ccac9ab3', 'b308c3d6-aac4-47c1-bf2f-5820cf45cdcb', 'Page', 5, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('f89e01d5-a8ce-4f2d-b248-e3bba485bc55', 'bd776252-09f7-43bf-9481-302b16fd2424', 'Mycroft', 85, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('7b81c5e7-eff0-4ad9-b758-36cbad4b1728', 'bd776252-09f7-43bf-9481-302b16fd2424', 'Moriarty', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('37c6b6ed-4b40-45d0-9d1a-cf84b1f81f21', 'bd776252-09f7-43bf-9481-302b16fd2424', 'Sherlock', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3bad7ee9-d149-41b5-aa93-94197c350bb0', 'bd776252-09f7-43bf-9481-302b16fd2424', 'Watson', 40, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('b0adbe0a-e948-47cb-8bfd-5bf2d4d6d805', 'bd776252-09f7-43bf-9481-302b16fd2424', 'Lestrade', 25, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('93ef5db5-e8bb-41aa-93f0-e11bacbca86c', 'bd776252-09f7-43bf-9481-302b16fd2424', 'Irregular', 10, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('c218aabf-6f2d-4ddb-8698-cc7d6b286235', 'ecbbb3f7-5ff5-4a9f-abd5-1dbfabc165c1', 'Treachery', 90, 'Circle 9', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('69595651-9376-41f1-ac9e-c6aacf9ead61', 'ecbbb3f7-5ff5-4a9f-abd5-1dbfabc165c1', 'Fraud', 80, 'Circle 8', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('802a9e72-44d8-41de-ad65-55d0dde6753b', 'ecbbb3f7-5ff5-4a9f-abd5-1dbfabc165c1', 'Violence', 70, 'Circle 7', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('b62d2678-745c-460b-a126-d0b3c23efa35', 'ecbbb3f7-5ff5-4a9f-abd5-1dbfabc165c1', 'Heresy', 60, 'Circle 6', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3866603b-977e-4755-8437-b2a7620cf2dc', 'ecbbb3f7-5ff5-4a9f-abd5-1dbfabc165c1', 'Wrath', 50, 'Circle 5', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('718d1a99-9c47-41d3-bc72-d6a5f1dc65c7', 'ecbbb3f7-5ff5-4a9f-abd5-1dbfabc165c1', 'Greed', 40, 'Circle 4', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('c811ad12-5798-49be-aa51-67cb90eaa0e7', 'ecbbb3f7-5ff5-4a9f-abd5-1dbfabc165c1', 'Gluttony', 30, 'Circle 3', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('fdbbe897-04e3-42a6-bfc5-d77fb92461dd', 'ecbbb3f7-5ff5-4a9f-abd5-1dbfabc165c1', 'Lust', 20, 'Circle 2', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('5c32ed19-dcd3-4a80-84c2-89fe3c754636', 'ecbbb3f7-5ff5-4a9f-abd5-1dbfabc165c1', 'Limbo', 10, 'Circle 1', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('a77ef482-1ca7-4c39-825f-52faad5ab66f', '5d703fb9-9194-4cc7-b668-c9f1eced1f57', 'Pirate King', 80, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('b041d0c8-c042-4d56-bc2f-66539d29fa77', '5d703fb9-9194-4cc7-b668-c9f1eced1f57', 'Quartermaster', 60, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('73793e0e-424a-4185-af99-d5748ff7c588', '5d703fb9-9194-4cc7-b668-c9f1eced1f57', 'Bosun', 45, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('aa6a886e-f43c-4722-9ca2-ade24da3a9fc', '5d703fb9-9194-4cc7-b668-c9f1eced1f57', 'Deckhand', 25, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('b87e6a37-c2ee-41c4-b830-b82d1c583a2f', '5d703fb9-9194-4cc7-b668-c9f1eced1f57', 'Cabin Boy', 5, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('234f4873-2140-4744-ae3c-0ae9ac99f7f7', 'a78009f8-d337-4ad6-9a81-f860fb1ae728', 'Bricks', 25, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('0ea73e52-5a97-4b99-be89-118dfdeb180a', 'a78009f8-d337-4ad6-9a81-f860fb1ae728', 'Sticks', 15, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('7c8148fc-5f60-49fe-8ddd-3077b1ab8f64', 'a78009f8-d337-4ad6-9a81-f860fb1ae728', 'Straw', 5, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('99555f3c-6cd0-4c5e-966a-5f4008d9af32', 'fbc7097b-0a5f-4169-8f93-ae6e3811e483', 'Black', 70, '7 points', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('91884a1f-1eeb-4f04-acd7-0e5bb0a037a3', 'fbc7097b-0a5f-4169-8f93-ae6e3811e483', 'Pink', 60, '6 points', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('4ade3e37-5d19-465b-af0f-c1c47310da2e', 'fbc7097b-0a5f-4169-8f93-ae6e3811e483', 'Blue', 50, '5 points', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('144273a0-09f3-4687-9a38-cb3dca1abfd1', 'fbc7097b-0a5f-4169-8f93-ae6e3811e483', 'Brown', 40, '4 points', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('c9bc2ffe-2078-47a5-9078-64dbe589992f', 'fbc7097b-0a5f-4169-8f93-ae6e3811e483', 'Green', 30, '3 points', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3de62864-49cd-4547-950f-5be63ad6694c', 'fbc7097b-0a5f-4169-8f93-ae6e3811e483', 'Yellow', 20, '2 points', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('c159a596-4d61-495e-b146-35435624b182', 'fbc7097b-0a5f-4169-8f93-ae6e3811e483', 'Red', 10, '1 point', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('31cb09e9-ea20-482a-96de-991f21c6d131', '2c393f36-d52d-4e96-acfa-d9c26e644e34', 'Shark', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('507d3f0a-be88-465a-96ee-4c3f149f8e13', '2c393f36-d52d-4e96-acfa-d9c26e644e34', 'Road Player', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d8ece238-5e26-4408-abc5-2793f6e4dd3d', '2c393f36-d52d-4e96-acfa-d9c26e644e34', 'Hustler', 40, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('fb7cf0ce-1cfb-4cd1-b99b-d2992bf18ba8', '2c393f36-d52d-4e96-acfa-d9c26e644e34', 'Rookie', 30, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('315e426c-f2a9-4ffd-89be-205188f24605', '2c393f36-d52d-4e96-acfa-d9c26e644e34', 'Banger', 15, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('257a312b-5baf-47d1-81ef-cb2f32abd4a4', '2c393f36-d52d-4e96-acfa-d9c26e644e34', 'Fish', 1, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d3d9b1d6-0633-4e29-8cee-31908b18783e', '540feddf-814c-4480-81c7-32e682112599', 'Balabushka', 90, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('f1eac530-ce31-4944-a8e8-c7a6bb730944', '540feddf-814c-4480-81c7-32e682112599', 'Predator', 80, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('91dca82d-8a77-48d0-81a4-4f2c0eab156c', '540feddf-814c-4480-81c7-32e682112599', 'Mezz', 65, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('b6269d40-8407-41e7-9a3b-d677d47654a4', '540feddf-814c-4480-81c7-32e682112599', 'McDermott', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('7e22f133-0dab-4625-9d2d-f81a31f19196', '540feddf-814c-4480-81c7-32e682112599', 'Lucasi', 40, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('c863305d-778e-4ee3-b005-08a3cb944d16', '540feddf-814c-4480-81c7-32e682112599', 'Viking', 30, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('af07af83-980d-4f66-878d-60154b7ce635', '540feddf-814c-4480-81c7-32e682112599', 'Cuetec', 15, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3334bc50-1ef9-4364-b805-1033212c921a', '0cd391b9-bee7-4971-a497-23d3d274e6c1', 'Reyes', 100, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('cb18411a-2f25-42e0-9d01-c9258843e210', '0cd391b9-bee7-4971-a497-23d3d274e6c1', 'Mosconi', 90, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3c7760bc-a40f-45d2-a92d-8fb8236ad7d9', '0cd391b9-bee7-4971-a497-23d3d274e6c1', 'Van Boening', 80, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('530dee9f-7172-470f-b86f-36452343a6fc', '0cd391b9-bee7-4971-a497-23d3d274e6c1', 'Strickland', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('2e328ab2-c9e4-48df-a60b-ca4f4e74a5e4', '0cd391b9-bee7-4971-a497-23d3d274e6c1', 'Davis', 60, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('9ca29058-24c3-4a97-8143-c53cad2ebbd6', '0cd391b9-bee7-4971-a497-23d3d274e6c1', 'Lee', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('10d9ac17-4094-4bef-99a3-5b2b4ad1b808', '5361cdd8-a574-4ce7-b2ee-197a9a7c39f6', 'Heavyweight', 70, '90 kg or more', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('28e1a118-0c5b-4660-8e4e-0d1d93e5be66', '5361cdd8-a574-4ce7-b2ee-197a9a7c39f6', 'Middleweight', 60, '72 kg', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('c5710f58-81da-41c1-8df4-880bd2b226ce', '5361cdd8-a574-4ce7-b2ee-197a9a7c39f6', 'Welterweight', 55, '67 kg', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('af49872c-a04d-4fd3-8d9d-7ca9edc7fa22', '5361cdd8-a574-4ce7-b2ee-197a9a7c39f6', 'Lightweight', 45, '61 kg', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('4eaa99f4-0cdd-4336-8216-b9215aa76860', '5361cdd8-a574-4ce7-b2ee-197a9a7c39f6', 'Featherweight', 35, '57 kg', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('9e201325-eb6b-4f5b-b947-8592cc1f20f3', '5361cdd8-a574-4ce7-b2ee-197a9a7c39f6', 'Bantamweight', 25, '53 kg', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('b79473d1-21cc-4128-af03-5276dc659b5a', '5361cdd8-a574-4ce7-b2ee-197a9a7c39f6', 'Flyweight', 20, '51 kg', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('ef71962f-738c-42f3-81a8-0b2aafb58ea5', '5361cdd8-a574-4ce7-b2ee-197a9a7c39f6', 'Strawweight', 10, '47 kg', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('f93c3a85-5aff-49f2-9aa5-04c4235e8987', 'e5f0ddcd-1608-45dc-b946-2e544cf510e3', 'Condor', 75, '4 under', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('981d0a1b-ff14-44f3-b0f6-70807bf600f4', 'e5f0ddcd-1608-45dc-b946-2e544cf510e3', 'Albatross', 60, '3 under', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('95e4587c-6892-4d0e-9f86-5d46d65234a8', 'e5f0ddcd-1608-45dc-b946-2e544cf510e3', 'Eagle', 50, '2 under', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('04b0f454-fe08-40e3-838f-322af0280e90', 'e5f0ddcd-1608-45dc-b946-2e544cf510e3', 'Birdie', 35, '1 under', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('0721d03c-8d45-48ac-907e-39920c6c0df9', 'e5f0ddcd-1608-45dc-b946-2e544cf510e3', 'Par', 25, 'Level', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('c0f74652-a8fb-4e14-a1ed-50eb06411096', 'e5f0ddcd-1608-45dc-b946-2e544cf510e3', 'Bogey', 10, '1 over par', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('f3123a77-275d-43bb-8306-35d6c2719c88', 'ce0d0784-23a4-483e-a781-d702bda1087e', 'Black Belt', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('f2091531-918a-4d74-8a5b-cf0dab7f036b', 'ce0d0784-23a4-483e-a781-d702bda1087e', 'Brown Belt', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('8a8682e5-a880-4607-9e22-d19c910cab88', 'ce0d0784-23a4-483e-a781-d702bda1087e', 'Blue Belt', 45, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('7b3836d7-14c2-4c4a-8846-dd8479770598', 'ce0d0784-23a4-483e-a781-d702bda1087e', 'Green Belt', 30, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('4b18c744-80c5-4abd-ae3f-3f925e624cef', 'ce0d0784-23a4-483e-a781-d702bda1087e', 'Yellow Belt', 20, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('779e65f7-c302-4261-bdea-cd8d867587c3', 'ce0d0784-23a4-483e-a781-d702bda1087e', 'White Belt', 5, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('ea77399c-fcd3-4556-a11b-7416c23cf64a', '553c6017-6b34-48ab-b729-8be4b829f864', 'World Champion', 90, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('a0979e52-7a1e-42e8-ba4c-bc46642b66b5', '553c6017-6b34-48ab-b729-8be4b829f864', 'Formula 1', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('4bc6785a-71cd-4615-bfdb-cf028cbcf0a7', '553c6017-6b34-48ab-b729-8be4b829f864', 'Formula 2', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('69a9ea00-affd-49aa-81ee-7d9b676386a7', '553c6017-6b34-48ab-b729-8be4b829f864', 'Formula 3', 30, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d84ba14a-0d67-4f9c-9d0a-65bb9b8be763', '553c6017-6b34-48ab-b729-8be4b829f864', 'Karting', 10, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('eef63ae2-d2c7-4ac3-83d1-4fe8258b9e15', '3ca87b6c-0918-4ec6-b92c-720126891625', 'Ali', 95, 'Boxing', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('1541b3af-bc46-4dc2-9c43-e405b5e5f396', '3ca87b6c-0918-4ec6-b92c-720126891625', 'Serena', 85, 'Tennis', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('38532c77-4055-4d09-863e-f4508a0219ea', '3ca87b6c-0918-4ec6-b92c-720126891625', 'Bolt', 75, 'Athletics', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('80e1fd66-b8ff-4d08-b30b-9bac2b01c157', '3ca87b6c-0918-4ec6-b92c-720126891625', 'Federer', 70, 'Tennis', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('fe742fca-f414-47f6-a563-d9fbf20c6afc', '3ca87b6c-0918-4ec6-b92c-720126891625', 'Messi', 60, 'Football', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('0256cafe-1669-40fc-8034-a77c9d660158', '3ca87b6c-0918-4ec6-b92c-720126891625', 'Kolisi', 50, 'Rugby', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('4200af6c-bc14-47ce-916a-10e013ebf560', '3ca87b6c-0918-4ec6-b92c-720126891625', 'Pienaar', 40, 'Rugby', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('7fb313ad-21a4-4277-b889-6765c4d68698', '21bb063d-801e-482a-b2b9-adf15bb2b708', 'Nebuchadnezzar', 90, '15 L', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('080306cc-be43-4144-857e-c2c0fb70c920', '21bb063d-801e-482a-b2b9-adf15bb2b708', 'Balthazar', 75, '12 L', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('8ef1e6fc-aba0-44c8-b168-f1e03deb9051', '21bb063d-801e-482a-b2b9-adf15bb2b708', 'Methuselah', 65, '6 L', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('5941f5e9-00f3-4e8b-8486-aeede9d7d673', '21bb063d-801e-482a-b2b9-adf15bb2b708', 'Jeroboam', 50, '3 L', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('f345dbfb-0716-41af-991b-1a82eb43c065', '21bb063d-801e-482a-b2b9-adf15bb2b708', 'Magnum', 35, '1.5 L', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('744621d4-316f-4e95-af15-ce6a0449d07c', '21bb063d-801e-482a-b2b9-adf15bb2b708', 'Standard', 25, '750 ml', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('caaf530d-c7d2-42c4-a6d6-acac922ac2c4', '21bb063d-801e-482a-b2b9-adf15bb2b708', 'Piccolo', 10, '187 ml', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('92131c05-cd75-439b-a88f-4fc81997753e', 'ad9f20fd-c1b8-499d-96c0-b6390108a650', 'Spirytus', 80, '96%', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('a5951cb4-5d83-40de-8fa5-397be8133dcc', 'ad9f20fd-c1b8-499d-96c0-b6390108a650', 'Absinthe', 65, '70%', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('a0f59064-d68d-49de-9878-a28307f32aa2', 'ad9f20fd-c1b8-499d-96c0-b6390108a650', 'Whisky', 50, '40%', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('78c050ab-c7d4-4e51-8044-6da473d1a9ce', 'ad9f20fd-c1b8-499d-96c0-b6390108a650', 'Port', 40, '20%', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('068cc64d-838e-43aa-8860-f8999bb591e7', 'ad9f20fd-c1b8-499d-96c0-b6390108a650', 'Wine', 25, '13%', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('32a9eddf-5ead-4b31-a938-6f8296db63a6', 'ad9f20fd-c1b8-499d-96c0-b6390108a650', 'Beer', 10, '5%', '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('08f0fad7-cdd7-49fe-b83f-2251e1fbc39c', '69a06c86-7ad7-4431-8782-a97b4fe1bda2', 'Double Espresso', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('82bf66a2-035d-4e7a-928c-44559105eff1', '69a06c86-7ad7-4431-8782-a97b4fe1bda2', 'Espresso', 40, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('6dcd6036-8f2d-4992-8345-3633dfbeb7d2', '69a06c86-7ad7-4431-8782-a97b4fe1bda2', 'Filter', 30, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('81ff3ad1-5a12-4149-9202-5c4d29c8989e', '69a06c86-7ad7-4431-8782-a97b4fe1bda2', 'Flat White', 15, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('36c385e7-3638-4b47-a4d3-f409da4de366', '69a06c86-7ad7-4431-8782-a97b4fe1bda2', 'Decaf', 5, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d1aee21c-cca4-48ab-b6ee-85c19655a4f0', '25f6b0a9-0b55-4b45-877d-5af358ac2bf8', 'Bugatti Chiron', 90, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('c43b5cd4-ab4c-454c-937a-cd5b0d25e687', '25f6b0a9-0b55-4b45-877d-5af358ac2bf8', 'McLaren F1', 75, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('cf7e2964-3f2e-41ad-9ac4-506e00094502', '25f6b0a9-0b55-4b45-877d-5af358ac2bf8', 'Ferrari', 60, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('615fcfb4-e823-4251-8ea7-26ca7418e7bc', '25f6b0a9-0b55-4b45-877d-5af358ac2bf8', 'Porsche 911', 40, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('eb3f07d1-50d2-45ab-8d13-5ccbce14b0a2', '25f6b0a9-0b55-4b45-877d-5af358ac2bf8', 'Golf GTI', 25, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('08271966-086a-4a5a-9aa9-721399cdd56c', '25f6b0a9-0b55-4b45-877d-5af358ac2bf8', 'Citi Golf', 10, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('a07d89f3-8557-4704-987d-ceb0183a5739', '7bc72eb4-5642-4287-aad5-3cce89aa0151', 'Saturn V', 90, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('c1b7a95a-d8cf-4fb1-b7b8-76db1f0b5645', '7bc72eb4-5642-4287-aad5-3cce89aa0151', 'SR-71', 75, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('8d9ebfcf-f026-4f1d-a801-f38517a01685', '7bc72eb4-5642-4287-aad5-3cce89aa0151', 'Concorde', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('22bb9d7d-1a95-4392-adfb-b41671035964', '7bc72eb4-5642-4287-aad5-3cce89aa0151', 'Boeing 747', 40, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('578764c8-f3c5-4129-9e34-6de5824bff21', '7bc72eb4-5642-4287-aad5-3cce89aa0151', 'Cessna', 20, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('9ebc2e27-12fd-4c15-bba8-eb3a3c4c836b', '7bc72eb4-5642-4287-aad5-3cce89aa0151', 'Paper Plane', 5, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('ad94d03d-99ee-4ea4-aa21-e03fd48615dc', '9d38082b-2f28-46f1-9f2e-99c58a4cb397', 'Death Star', 90, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('bdb20ae8-52d3-406f-99c7-233915feb2c5', '9d38082b-2f28-46f1-9f2e-99c58a4cb397', 'Aircraft Carrier', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('c0d73192-7f6b-4353-a608-93dc9b4def1c', '9d38082b-2f28-46f1-9f2e-99c58a4cb397', 'Cruise Liner', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('e31cba3b-9443-4229-8fbe-62f733b73db5', '9d38082b-2f28-46f1-9f2e-99c58a4cb397', 'Yacht', 25, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('0b9aa5e4-21ed-4abf-848e-9c34b49d1776', '9d38082b-2f28-46f1-9f2e-99c58a4cb397', 'Dinghy', 5, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('9e1228b4-7d3b-4e60-89b0-1e765129ca29', '5e1067f4-8660-427a-9184-95c100cefab0', 'Patek Philippe', 85, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('2adc288c-618d-49fd-9e82-ccfd66f1bc10', '5e1067f4-8660-427a-9184-95c100cefab0', 'Rolex', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('84999870-11c3-41e7-8c9b-f71448313a6a', '5e1067f4-8660-427a-9184-95c100cefab0', 'Omega', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('ef3863a7-646c-4807-9c52-d639ce2fdfa7', '5e1067f4-8660-427a-9184-95c100cefab0', 'Seiko', 35, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('b6d7649e-96da-4f62-b8c5-b6f603c58571', '5e1067f4-8660-427a-9184-95c100cefab0', 'Casio', 15, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('74dbd1e1-0c8b-4889-9517-aab7407278d8', 'df4f8c43-31e1-4784-8b4c-1f14bdd02f50', 'Streep', 80, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('c87fbe31-16c3-405b-81bf-200d6d8c1ed1', 'df4f8c43-31e1-4784-8b4c-1f14bdd02f50', 'De Niro', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('bc920717-5277-4b5e-b850-1c9f53192117', 'df4f8c43-31e1-4784-8b4c-1f14bdd02f50', 'DiCaprio', 60, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('075be8da-b6d9-47d3-808b-4b25e1f18a7f', 'df4f8c43-31e1-4784-8b4c-1f14bdd02f50', 'Clooney', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('10865976-4bda-4e63-9c9a-cb76408da891', 'df4f8c43-31e1-4784-8b4c-1f14bdd02f50', 'Pitt', 40, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('ff38ce17-836b-43db-b39c-fccd32fefe81', '76fe1c51-fa44-4ffb-89c9-426c84e235ef', 'Admiral', 95, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('77672983-4930-43ca-a4bb-2c333f6bc83a', '76fe1c51-fa44-4ffb-89c9-426c84e235ef', 'General', 85, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('4e2176fd-61f3-42d2-b54b-832aa7884525', '76fe1c51-fa44-4ffb-89c9-426c84e235ef', 'Colonel', 75, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3dd9eee6-8f08-4128-a9d2-f86eaa0f5bac', '76fe1c51-fa44-4ffb-89c9-426c84e235ef', 'Commander', 65, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('e16c3c12-0c26-4b55-a2f1-7fca4e416104', '76fe1c51-fa44-4ffb-89c9-426c84e235ef', 'Major', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('e6d04e7c-9f4d-46be-86c2-4cc58f220336', '76fe1c51-fa44-4ffb-89c9-426c84e235ef', 'Lieutenant', 45, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('695fe751-25d4-40d3-8d79-5c09495e3c5b', '76fe1c51-fa44-4ffb-89c9-426c84e235ef', 'Sergeant', 35, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('4dc18810-ad48-4ebf-8688-0bdfff8d4e3d', '76fe1c51-fa44-4ffb-89c9-426c84e235ef', 'Corporal', 25, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3412f902-8038-407a-9bbf-6806db21400e', '76fe1c51-fa44-4ffb-89c9-426c84e235ef', 'Private', 15, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('e2e5cdbb-4407-4b36-a28d-a24f3eea773f', '76fe1c51-fa44-4ffb-89c9-426c84e235ef', 'Cadet', 5, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('45c93464-24b0-4f7e-85d3-90c3350786e2', 'fd42c147-6825-4eda-8f95-dbb70f3a821b', 'Caesar', 90, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d26aefe2-0dbc-420d-9bb5-4ddf50703039', 'fd42c147-6825-4eda-8f95-dbb70f3a821b', 'Consul', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('1c529b70-aedf-4df5-accd-36d8344c1b5a', 'fd42c147-6825-4eda-8f95-dbb70f3a821b', 'Legate', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('0c63ff98-73ee-478d-8cd8-d645cf60017c', 'fd42c147-6825-4eda-8f95-dbb70f3a821b', 'Centurion', 35, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('5c03037d-50c5-4272-80ed-17a722294aae', 'fd42c147-6825-4eda-8f95-dbb70f3a821b', 'Legionary', 15, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('69b89640-23c5-479a-9f60-6ad5b6af4cae', '53316692-ee65-4d22-ab10-cd49070a973f', 'Shogun', 85, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('eeb8955d-3e2f-4f76-bc80-f24068cc8c88', '53316692-ee65-4d22-ab10-cd49070a973f', 'Daimyo', 65, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('32ee1626-f08d-4f85-b4d6-09037481eabb', '53316692-ee65-4d22-ab10-cd49070a973f', 'Samurai', 40, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('470ed35a-a370-4593-ba56-be08a9ce9fdf', '53316692-ee65-4d22-ab10-cd49070a973f', 'Ronin', 20, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('0c73773c-ec17-4a6d-8007-b5a490719d93', '95cd8064-0a0e-4f41-9883-eb2857e88256', 'Emperor', 95, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('2397064e-b86c-4588-b245-bd4e11a3af73', '95cd8064-0a0e-4f41-9883-eb2857e88256', 'King', 85, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('596370b3-dda9-41af-b53e-5172f571b718', '95cd8064-0a0e-4f41-9883-eb2857e88256', 'Prince', 75, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3b651765-e15e-458c-bca5-f6469c39b166', '95cd8064-0a0e-4f41-9883-eb2857e88256', 'Duke', 65, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('164d131e-6e42-4ce1-9c73-f374d689c501', '95cd8064-0a0e-4f41-9883-eb2857e88256', 'Earl', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('2f6e534a-9bc6-4fda-9a81-1cdd1780a582', '95cd8064-0a0e-4f41-9883-eb2857e88256', 'Viscount', 40, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('95a37ca4-3c1e-4dea-a124-3a38332137d8', '95cd8064-0a0e-4f41-9883-eb2857e88256', 'Baron', 30, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('6f6cb18e-0dcf-4a9a-8758-9efc5c97dbfd', 'bba13993-e019-4c9e-93ff-d1a55e785ea1', 'Nobel Laureate', 90, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('de22bd60-1383-4d2e-beaf-72d7f2109ecb', 'bba13993-e019-4c9e-93ff-d1a55e785ea1', 'Professor', 75, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('a2a421e5-5637-4160-8a69-46b4b6439969', 'bba13993-e019-4c9e-93ff-d1a55e785ea1', 'Doctor', 55, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('262d9bca-0874-439b-a9a7-f5dcbde45e0b', 'bba13993-e019-4c9e-93ff-d1a55e785ea1', 'Master', 40, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('4aba2e27-faca-4a18-9b72-bc98044d7d99', 'bba13993-e019-4c9e-93ff-d1a55e785ea1', 'Bachelor', 20, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('a318058a-a3e9-44d2-84db-c35e09cc358c', 'bba13993-e019-4c9e-93ff-d1a55e785ea1', 'Student', 5, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('13587e0a-6712-4fbd-a28e-3cbfafa7f7b7', '7dc07ae0-874a-4deb-8ab2-6b96f83be39b', 'Grandmaster', 90, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('cf2fc2ed-20f8-4436-81f4-c1cef829eae3', '7dc07ae0-874a-4deb-8ab2-6b96f83be39b', 'FIDE Master', 75, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('5ceaef8f-2dd2-41dd-93b8-d448598dc9be', '7dc07ae0-874a-4deb-8ab2-6b96f83be39b', 'Queen', 60, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('ff4da2f5-6f42-4de8-9998-1863f38bd443', '7dc07ae0-874a-4deb-8ab2-6b96f83be39b', 'Rook', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('353ce8db-a205-4e6b-b466-bd9304bdc421', '7dc07ae0-874a-4deb-8ab2-6b96f83be39b', 'Bishop', 35, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('16bbdc04-4d53-4a49-9ec6-aea4c01a1a4e', '7dc07ae0-874a-4deb-8ab2-6b96f83be39b', 'Knight', 20, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('49e1b353-c9ce-46b9-a775-d77cf5e477a9', '7dc07ae0-874a-4deb-8ab2-6b96f83be39b', 'Pawn', 5, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('8101ba25-3c4a-41c5-87b2-01c82dd243be', 'ec48beb8-3f5e-455c-a7a0-985bc7c23020', 'Royal Flush', 90, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('f62f7bb8-70df-43b9-adc3-d92f2269294f', 'ec48beb8-3f5e-455c-a7a0-985bc7c23020', 'Straight Flush', 80, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('fa522c32-b666-47dc-8ea9-25f117a1eb4e', 'ec48beb8-3f5e-455c-a7a0-985bc7c23020', 'Four of a Kind', 70, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('53468e43-0a27-4468-8996-7e83035c56cb', 'ec48beb8-3f5e-455c-a7a0-985bc7c23020', 'Full House', 60, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('3decd0f2-7254-45de-b309-8ea1067c182a', 'ec48beb8-3f5e-455c-a7a0-985bc7c23020', 'Flush', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('a523ab01-fb7d-46ea-8064-eaa705cc70a8', 'ec48beb8-3f5e-455c-a7a0-985bc7c23020', 'Straight', 45, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('ef8fc84c-919c-493c-87f4-8f921fcf4484', 'ec48beb8-3f5e-455c-a7a0-985bc7c23020', 'Three of a Kind', 35, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('6fd83280-08dc-452a-9f72-09bad62b416d', 'ec48beb8-3f5e-455c-a7a0-985bc7c23020', 'Two Pair', 25, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('abe8bf5e-b148-430d-ba16-b5ee0cb01dcd', 'ec48beb8-3f5e-455c-a7a0-985bc7c23020', 'Pair', 15, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('512822a4-9adb-4973-afb9-b12f062cc252', 'ec48beb8-3f5e-455c-a7a0-985bc7c23020', 'High Card', 5, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('ca926298-fa11-457d-b4a0-9cf0f5d53f7c', '2a1285bc-91ed-46d9-a5af-b5255ac9be29', 'Hall of Famer', 85, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d8e9b780-0b58-4287-a238-67372996ded8', '2a1285bc-91ed-46d9-a5af-b5255ac9be29', 'Stadium Act', 65, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('d294f37c-8602-4c52-aec4-c34e6f57363c', '2a1285bc-91ed-46d9-a5af-b5255ac9be29', 'Headliner', 50, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('185086be-8f11-4b43-ae73-df42bd53132f', '2a1285bc-91ed-46d9-a5af-b5255ac9be29', 'Session Player', 30, NULL, '2026-12-14 19:24:48.208039+00');
-INSERT INTO public.tbl_titles VALUES ('2a1b0ce8-d4bf-4d3a-899c-fc77cf27b9b8', '2a1285bc-91ed-46d9-a5af-b5255ac9be29', 'Busker', 10, NULL, '2026-12-14 19:24:48.208039+00');
+INSERT INTO public.tbl_titles VALUES ('86fc954b-203d-4b95-a5f8-a4e32856cbc8', 'c00fdf7f-9455-4115-8aa3-8834a40d8139', 'Space Emperor', 100, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('a6b11b1f-689d-4ad9-810e-24908c32e51a', 'c00fdf7f-9455-4115-8aa3-8834a40d8139', 'Universe', 60, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('557edbe3-9131-4450-b099-c66e93d839d2', 'c00fdf7f-9455-4115-8aa3-8834a40d8139', 'Galaxy', 40, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('8ee3a298-626f-46bc-86c3-627156194f6a', 'c00fdf7f-9455-4115-8aa3-8834a40d8139', 'Planet', 20, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('ebecc54a-28c6-45a0-bb59-219f59018968', '43c8319e-82ea-48fe-8bab-82396ae36008', 'Top Quark', 15, 'Heaviest of the six', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('1e6b6516-0c62-4702-9c67-235b30f5778f', '43c8319e-82ea-48fe-8bab-82396ae36008', 'Bottom Quark', 13, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('3a9d8cba-a56d-4b53-8715-a5d23c165250', '43c8319e-82ea-48fe-8bab-82396ae36008', 'Charm Quark', 10, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('85afba4d-ea7b-4585-adb0-bb9699ada9a8', '43c8319e-82ea-48fe-8bab-82396ae36008', 'Strange Quark', 8, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('3bd2e340-866b-479b-afcb-90255e05bb4e', '43c8319e-82ea-48fe-8bab-82396ae36008', 'Down Quark', 6, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('810617ec-b0ac-42be-9757-33d61f0643d2', '43c8319e-82ea-48fe-8bab-82396ae36008', 'Up Quark', 3, 'Lightest of the six', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('472a9fb4-81f8-4c95-9e91-a91a7bf1ba79', '43c8319e-82ea-48fe-8bab-82396ae36008', 'Quark', 1, 'The smallest thing there is', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('0ae14077-41f7-4191-93b8-bd28fe53e12d', '4be781b7-9472-4b39-802c-a2c9794d7bee', 'Moon', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('64f1b2dd-f3f5-4e82-989f-a8a1f17c4f03', '4be781b7-9472-4b39-802c-a2c9794d7bee', 'Everest', 40, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('c7e071dd-3148-4cbb-8def-57d5eabcd1b0', '4be781b7-9472-4b39-802c-a2c9794d7bee', 'Human', 30, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('f1722644-4a6e-4d28-a285-622c01c52dce', '4be781b7-9472-4b39-802c-a2c9794d7bee', 'Flea', 25, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('b9eb31ec-cca6-4e10-99cc-7be1579c67d9', '4be781b7-9472-4b39-802c-a2c9794d7bee', 'Cell', 15, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('fe7bdbd8-9213-4e54-ae1f-fff15acd0097', '4be781b7-9472-4b39-802c-a2c9794d7bee', 'Atom', 5, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('18d50560-5a8e-40d5-a21b-1dad98c7c07e', '34fe49f5-08e5-46cb-9d7e-ed55e198c082', 'Challenger Deep', 75, '10,900 m', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('62f0399f-e087-4ee0-838c-eb71dbcbdf46', '34fe49f5-08e5-46cb-9d7e-ed55e198c082', 'Hadal Zone', 65, '6,000 m', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('74043fc2-1398-4c78-af89-adee9a7bc7b1', '34fe49f5-08e5-46cb-9d7e-ed55e198c082', 'Abyssal Zone', 50, '4,000 m', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('5af69c54-48a6-4c49-8043-d70f5f19b702', '34fe49f5-08e5-46cb-9d7e-ed55e198c082', 'Titanic', 40, '3,800 m', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('37d80f2d-8017-4cf3-bceb-560fec8aa17a', '34fe49f5-08e5-46cb-9d7e-ed55e198c082', 'Midnight Zone', 30, '1,000 m', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('f004b63c-2998-4a9e-8320-c7d6d2c7633a', '34fe49f5-08e5-46cb-9d7e-ed55e198c082', 'Twilight Zone', 15, '200 m', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('67b0b357-2e1e-4b25-bfbf-d24916b9f24f', '34fe49f5-08e5-46cb-9d7e-ed55e198c082', 'Sunlight Zone', 5, '0 m', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('5f21601f-8f88-4aa6-acae-95ac8f7509a5', '3ce7ddda-7046-4740-9e1c-ba7ed8b01f1f', 'Speed of Light', 90, '1 billion km/h', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('06d0cd24-9e9e-46e8-8690-f965a7328803', '3ce7ddda-7046-4740-9e1c-ba7ed8b01f1f', 'Voyager 1', 75, '61,000 km/h', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('e6ae9191-4696-4512-903a-e48ce0cc42bc', '3ce7ddda-7046-4740-9e1c-ba7ed8b01f1f', 'Speed of Sound', 60, '1,235 km/h', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('4daa7cd1-3e98-4b79-9ffa-c0d4ffb61baa', '3ce7ddda-7046-4740-9e1c-ba7ed8b01f1f', 'Peregrine Falcon', 50, '390 km/h', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('a9e14182-8b1a-453d-b58c-5ef69ecc116a', '3ce7ddda-7046-4740-9e1c-ba7ed8b01f1f', 'Cheetah', 35, '100 km/h', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('8c8f1e66-5657-49eb-b249-ce97db7c5fcd', '3ce7ddda-7046-4740-9e1c-ba7ed8b01f1f', 'Sprinter', 20, '45 km/h', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('e7a66efc-9a52-4d61-b428-b0d9a25300f2', '3ce7ddda-7046-4740-9e1c-ba7ed8b01f1f', 'Snail', 5, '0.05 km/h', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('fbf2e78a-cb98-4a55-ad81-64dcb5235059', 'e1852df9-8c7f-4e56-bc39-69f7766dbef6', 'Jupiter', 55, '139,800 km wide', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('7c3cec8f-1736-47c1-8c5c-9117b5d389e3', 'e1852df9-8c7f-4e56-bc39-69f7766dbef6', 'Saturn', 50, '116,500 km wide', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('94fbc7fb-5534-4366-b7ab-ed78ad72f9ba', 'e1852df9-8c7f-4e56-bc39-69f7766dbef6', 'Uranus', 40, '50,700 km wide', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('0fbc568a-9497-4c02-9dde-38795fa7e1e2', 'e1852df9-8c7f-4e56-bc39-69f7766dbef6', 'Neptune', 35, '49,200 km wide', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('9951d256-97ed-4431-9388-e6293643fbeb', 'e1852df9-8c7f-4e56-bc39-69f7766dbef6', 'Earth', 30, '12,800 km wide', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('138e6f47-0e4c-43bb-996a-f601bfe3aa39', 'e1852df9-8c7f-4e56-bc39-69f7766dbef6', 'Venus', 25, '12,100 km wide', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('19dde8c5-b786-46e3-968c-7778e3db7ea0', 'e1852df9-8c7f-4e56-bc39-69f7766dbef6', 'Mars', 15, '6,800 km wide', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('c9b4a754-2e79-4296-bfb7-c491ca145baf', 'e1852df9-8c7f-4e56-bc39-69f7766dbef6', 'Mercury', 10, '4,900 km wide', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('f89bbcd8-502b-4d69-9c1c-68384be3d01f', '1b5cdea2-bfd4-4d3f-8f3c-42ddee28982a', 'Quasar', 95, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('e2db2460-0dd5-4432-a61d-8dfebbbdc9c0', '1b5cdea2-bfd4-4d3f-8f3c-42ddee28982a', 'Black Hole', 85, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('d1363349-816d-40eb-8b53-e1b21129fc92', '1b5cdea2-bfd4-4d3f-8f3c-42ddee28982a', 'Neutron Star', 75, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('a804f96c-7a5a-40bc-ac58-8162ccaeb7a4', '1b5cdea2-bfd4-4d3f-8f3c-42ddee28982a', 'Red Supergiant', 65, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('96fbcb23-8352-4cb1-a297-f18041a0dc98', '1b5cdea2-bfd4-4d3f-8f3c-42ddee28982a', 'Blue Giant', 60, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('eb6c590e-8852-4252-bfb9-ffbb7b635d48', '1b5cdea2-bfd4-4d3f-8f3c-42ddee28982a', 'Sun', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('8fdabc83-9284-4f2a-9ea1-a1132492d6b9', '1b5cdea2-bfd4-4d3f-8f3c-42ddee28982a', 'Red Dwarf', 40, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('d2790b7e-2840-438f-b8e4-8557cee6e8a8', '1b5cdea2-bfd4-4d3f-8f3c-42ddee28982a', 'Brown Dwarf', 30, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('33eb56a3-68c0-484d-81ac-5c1a69cb73f0', 'f3523433-4da0-45f4-bd48-6b765d94cfda', 'Galactic', 95, 'Type III', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('542f79c7-9a5e-4b81-9f03-0518c0cedb97', 'f3523433-4da0-45f4-bd48-6b765d94cfda', 'Stellar', 75, 'Type II', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('01bfb43c-65f5-4300-982a-dba6e161e48d', 'f3523433-4da0-45f4-bd48-6b765d94cfda', 'Planetary', 60, 'Type I', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('e90e3938-4b77-4afa-9d23-c3736f487900', 'f3523433-4da0-45f4-bd48-6b765d94cfda', 'Type 0', 40, 'Kardashev scale: us', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('68c7cd73-de92-446b-8953-b0cdeb9cc8ba', '699cbf02-9c59-49ed-972e-a39f8337ef35', 'Quetta', 90, '10³⁰', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('087120f9-3f1f-47d6-aed4-5f955cb8aa42', '699cbf02-9c59-49ed-972e-a39f8337ef35', 'Ronna', 80, '10²⁷', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('af2e5243-870f-408c-a3a5-b1be01ad209a', '699cbf02-9c59-49ed-972e-a39f8337ef35', 'Yotta', 70, '10²⁴', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('c360cdaf-2cb8-40cf-9964-d10f9498c95e', '699cbf02-9c59-49ed-972e-a39f8337ef35', 'Zetta', 65, '10²¹', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('3e2e4116-ae0d-4a23-8390-8f68bb1f1301', '699cbf02-9c59-49ed-972e-a39f8337ef35', 'Exa', 55, '10¹⁸', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('faa78c3d-76b5-4de6-afa6-a41d3299aed2', '699cbf02-9c59-49ed-972e-a39f8337ef35', 'Peta', 45, '10¹⁵', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('2a8b93a1-b50f-4bbe-ac08-8e77da04cd45', '699cbf02-9c59-49ed-972e-a39f8337ef35', 'Tera', 35, '10¹²', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('3e9e3ea4-6687-4662-8416-83a4c6386ede', '699cbf02-9c59-49ed-972e-a39f8337ef35', 'Giga', 30, '10⁹', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('283e4676-6d33-4468-a808-0f02615d1fdf', '699cbf02-9c59-49ed-972e-a39f8337ef35', 'Mega', 20, '10⁶', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('06387a51-f61a-4eae-824e-9930fd96c82c', '699cbf02-9c59-49ed-972e-a39f8337ef35', 'Kilo', 10, '10³', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('0a5fa101-a059-4190-9796-d9ef08e0d765', 'e19db117-8d66-4e3d-885a-96af12c8b8b2', 'Hawking', 85, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('276860d8-8475-423c-a904-6df57840f5f0', 'e19db117-8d66-4e3d-885a-96af12c8b8b2', 'Feynman', 75, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('adde191c-6ac4-4810-91b9-81317bc4d824', 'e19db117-8d66-4e3d-885a-96af12c8b8b2', 'Heisenberg', 65, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('462ca536-a7ec-4aa1-892e-931bc3c0c7b7', 'e19db117-8d66-4e3d-885a-96af12c8b8b2', 'Bohr', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('813681f5-d04d-4436-aa21-9eb987f19950', 'e19db117-8d66-4e3d-885a-96af12c8b8b2', 'Einstein', 45, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('bc652878-9341-42b8-8ea2-a45cfb401a0d', 'e19db117-8d66-4e3d-885a-96af12c8b8b2', 'Curie', 35, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('df3089fc-954f-4d8b-9ed0-c8b3ae8a8775', 'e19db117-8d66-4e3d-885a-96af12c8b8b2', 'Newton', 25, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('53eb7026-1dd0-49d8-858d-776cd08ffa29', '5fafb5b7-fc4c-4292-90be-c7bb698c3902', 'Oganesson', 95, 'Atomic number 118', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('d3d46a27-5147-4304-8309-d19215027423', '5fafb5b7-fc4c-4292-90be-c7bb698c3902', 'Uranium', 80, 'Atomic number 92', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('21a2cb6c-6742-45a6-8c6f-4ae5263c079d', '5fafb5b7-fc4c-4292-90be-c7bb698c3902', 'Gold', 70, 'Atomic number 79', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('eab0e7df-4628-4d2c-9c0e-86c045756ba3', '5fafb5b7-fc4c-4292-90be-c7bb698c3902', 'Silver', 55, 'Atomic number 47', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('491cb140-b7e8-4918-aa5b-10f4e16e8233', '5fafb5b7-fc4c-4292-90be-c7bb698c3902', 'Iron', 45, 'Atomic number 26', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('e1c54208-776b-4833-afc4-572284c2a9d5', '5fafb5b7-fc4c-4292-90be-c7bb698c3902', 'Carbon', 30, 'Atomic number 6', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('6640cb7a-cd69-4550-b832-48dd698de4eb', '5fafb5b7-fc4c-4292-90be-c7bb698c3902', 'Helium', 20, 'Atomic number 2', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('914a717e-3c4c-497e-b805-aceb21d7234e', '5fafb5b7-fc4c-4292-90be-c7bb698c3902', 'Hydrogen', 5, 'Atomic number 1', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('6760f5e8-6903-4184-a862-eaeeaab54818', 'feed13d5-c0cd-413c-8fb0-5ee9fde7fde4', 'Diamond', 60, 'Mohs 10', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('2e3988bd-59fa-4d32-99a0-5838af55771e', 'feed13d5-c0cd-413c-8fb0-5ee9fde7fde4', 'Corundum', 55, 'Mohs 9', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('328d6a3b-9b25-4a48-9725-9fb9e0e0611c', 'feed13d5-c0cd-413c-8fb0-5ee9fde7fde4', 'Topaz', 50, 'Mohs 8', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('104d6140-76e2-4b7a-85a4-2b52627e7fb8', 'feed13d5-c0cd-413c-8fb0-5ee9fde7fde4', 'Quartz', 40, 'Mohs 7', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('90a1d661-0095-4948-a7ac-d2c404123f6a', 'feed13d5-c0cd-413c-8fb0-5ee9fde7fde4', 'Orthoclase', 35, 'Mohs 6', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('5a93ddc1-fe0c-43eb-ae63-4e975d3b3cd4', 'feed13d5-c0cd-413c-8fb0-5ee9fde7fde4', 'Apatite', 30, 'Mohs 5', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('32a152ae-cc96-4eaf-8f7f-c4b3ad75e572', 'feed13d5-c0cd-413c-8fb0-5ee9fde7fde4', 'Fluorite', 25, 'Mohs 4', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('5ca24e07-a11d-4d4e-b555-d048423279a6', 'feed13d5-c0cd-413c-8fb0-5ee9fde7fde4', 'Calcite', 15, 'Mohs 3', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('49fed41c-d454-4069-9168-05a2bb9984d9', 'feed13d5-c0cd-413c-8fb0-5ee9fde7fde4', 'Gypsum', 10, 'Mohs 2', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('1ce1dd0a-5521-4d46-ab38-62753407af55', 'feed13d5-c0cd-413c-8fb0-5ee9fde7fde4', 'Talc', 5, 'Mohs 1', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('42db695c-7ce0-42c4-9f0b-bc5d25e795f4', '0705fb51-5ed6-4500-bc45-01c3b7784659', 'Hurricane Force', 50, 'Beaufort 12', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('92e0e9ab-05a9-4a6f-b1d4-df699f5ed728', '0705fb51-5ed6-4500-bc45-01c3b7784659', 'Storm', 40, 'Beaufort 10', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('a5d8abd5-a888-4df2-ba64-9138af0e169c', '0705fb51-5ed6-4500-bc45-01c3b7784659', 'Gale', 30, 'Beaufort 8', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('be0552ec-088d-44dc-9b9b-87817273c400', '0705fb51-5ed6-4500-bc45-01c3b7784659', 'Breeze', 25, 'Beaufort 3', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('fcd47d87-12bf-4039-8db5-194942e7ff19', '0705fb51-5ed6-4500-bc45-01c3b7784659', 'Light Air', 15, 'Beaufort 1', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('5d77b21e-e624-42dd-a1dc-ba5465f6c36e', '0705fb51-5ed6-4500-bc45-01c3b7784659', 'Calm', 5, 'Beaufort 0', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('eb61aa77-113f-476b-93c1-ff2f3e22c51f', '75f5e649-0f5c-458d-b173-f08779e332cf', 'Pepper X', 70, '2.7 million Scoville', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('5af10803-e499-4813-a79a-523abeddfbc1', '75f5e649-0f5c-458d-b173-f08779e332cf', 'Carolina Reaper', 55, '1.6 million Scoville', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('ea188eef-0e57-4d7f-bbfc-fcd35fa57a88', '75f5e649-0f5c-458d-b173-f08779e332cf', 'Habanero', 40, '300,000 Scoville', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('1ff6cac6-5db0-4caf-b620-5f9959371261', '75f5e649-0f5c-458d-b173-f08779e332cf', 'Jalapeño', 20, '5,000 Scoville', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('1d52043f-82e4-4bf5-b84b-3825c3fb2236', '75f5e649-0f5c-458d-b173-f08779e332cf', 'Bell Pepper', 5, '0 Scoville', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('451ff157-fabc-47d6-b3fd-470bd77745de', '56372287-8982-405a-a95c-21576d4a0241', 'Battery Acid', 60, 'pH 0.5', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('d0ed779b-0191-4b0c-aea8-defc5f01555e', '56372287-8982-405a-a95c-21576d4a0241', 'Stomach Acid', 50, 'pH 1.5', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('3c2a7e83-8d16-46a4-beb9-6e8e852b06f5', '56372287-8982-405a-a95c-21576d4a0241', 'Lemon', 40, 'pH 2', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('62693d56-ef3f-4c72-8274-a557406c4d7a', '56372287-8982-405a-a95c-21576d4a0241', 'Vinegar', 30, 'pH 2.5', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('cfc805ba-e188-4044-94b9-07eed90a5e32', '56372287-8982-405a-a95c-21576d4a0241', 'Black Coffee', 20, 'pH 5', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('afd71052-a376-4c28-ac4a-fb737e8704e9', '56372287-8982-405a-a95c-21576d4a0241', 'Water', 10, 'pH 7', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('0dc453e5-e044-452d-b5a2-8d05be621637', 'e38b698b-b53a-4415-9c9a-5e2fc52f5658', 'Megalodon', 70, '15 m or more', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('3d904e5b-af63-41c5-a250-31b0764dadb1', 'e38b698b-b53a-4415-9c9a-5e2fc52f5658', 'Great White', 55, '6 m', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('c0c92293-ee80-4a8a-b7c4-a038492610b7', 'e38b698b-b53a-4415-9c9a-5e2fc52f5658', 'Tiger Shark', 45, '5 m', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('cfd9e59c-23f7-4fea-9a81-f4d24fefbcee', 'e38b698b-b53a-4415-9c9a-5e2fc52f5658', 'Hammerhead', 30, '4 m', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('7776d09a-e36f-4909-a158-408e7f0df133', 'e38b698b-b53a-4415-9c9a-5e2fc52f5658', 'Dwarf Lanternshark', 15, '20 cm', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('bbcf55d3-4f02-455f-b5dc-ff3ad1061bf4', '13ddc037-535f-4358-9080-3ade69365354', 'Lion', 75, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('309f81c4-adfd-4330-bb50-b0bf677b7aad', '13ddc037-535f-4358-9080-3ade69365354', 'Elephant', 65, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('037a9e1e-f9de-4e0e-b128-2f64fa9c9dd0', '13ddc037-535f-4358-9080-3ade69365354', 'Rhino', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('770a7720-86d0-461a-bddf-29553adb163d', '13ddc037-535f-4358-9080-3ade69365354', 'Leopard', 45, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('ed41ef31-083b-446b-9cc0-b0fb8b365d8b', '13ddc037-535f-4358-9080-3ade69365354', 'Hyena', 35, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('056c9dbd-cbe0-4386-9e1e-09c7e56087a4', '13ddc037-535f-4358-9080-3ade69365354', 'Springbok', 25, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('173aa957-5efb-40b9-a0f2-63f9d00c0052', '13ddc037-535f-4358-9080-3ade69365354', 'Meerkat', 15, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('a81435f7-00da-4290-aa6f-7e2e4934187d', '13ddc037-535f-4358-9080-3ade69365354', 'Dung Beetle', 5, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('ccb72492-68c5-4c20-a6ed-6a796d070593', '2701810d-00aa-48c3-9047-acbfbe492e32', 'Argentinosaurus', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('ead7327a-8ebb-4492-bb74-01f379024ebe', '2701810d-00aa-48c3-9047-acbfbe492e32', 'T. rex', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('04b4c35c-9de1-4a1d-ac07-125e4d0bf8c1', '2701810d-00aa-48c3-9047-acbfbe492e32', 'Triceratops', 45, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('e95da5c5-616f-4305-97c7-273e7c68bb14', '2701810d-00aa-48c3-9047-acbfbe492e32', 'Velociraptor', 30, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('eb88530c-2f08-42c4-a389-85922720d266', '2701810d-00aa-48c3-9047-acbfbe492e32', 'Compsognathus', 15, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('5976589a-2212-4b83-97c0-ee8709f26710', 'b7c728de-4bce-46fa-bc2c-1051df26e462', 'Grand Master', 90, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('f60ffaf0-c1aa-40c8-993c-56771bfecdb9', 'b7c728de-4bce-46fa-bc2c-1051df26e462', 'Jedi Master', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('8e31d500-a245-42d5-bd0b-7a5923c8f63d', 'b7c728de-4bce-46fa-bc2c-1051df26e462', 'Jedi Knight', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('a12f414d-c054-4d6f-b150-1906d425d7ab', 'b7c728de-4bce-46fa-bc2c-1051df26e462', 'Padawan', 35, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('326fd062-e483-4e2f-a541-64d78763547a', 'b7c728de-4bce-46fa-bc2c-1051df26e462', 'Youngling', 15, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('9e448306-5b23-46ce-9587-11cc9b0c3754', 'd6995240-bc10-4cde-8716-03ae6bc1de49', 'Q', 95, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('4bcd5b37-080d-45a2-b443-e83bce4d566f', 'd6995240-bc10-4cde-8716-03ae6bc1de49', 'Starfleet Captain', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('80c80169-a28e-419f-8088-f2140ce734c5', 'd6995240-bc10-4cde-8716-03ae6bc1de49', 'First Officer', 40, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('88ad7f2f-7968-4dc7-96b6-8a5950ac110d', 'd6995240-bc10-4cde-8716-03ae6bc1de49', 'Ensign', 15, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('e81758f4-4b9a-4495-b007-5ba7fd941e57', '35f3a4cf-c79f-4c0f-9fb8-26e3fc00616f', 'Headmaster', 85, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('c0d22f2a-386a-48db-931f-c57a34bea123', '35f3a4cf-c79f-4c0f-9fb8-26e3fc00616f', 'Auror', 65, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('837e0e81-65ba-4bb4-a975-8aef27baac35', '35f3a4cf-c79f-4c0f-9fb8-26e3fc00616f', 'Prefect', 45, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('7f16e4ff-8fd0-4579-979d-1aa4c3614ebe', '35f3a4cf-c79f-4c0f-9fb8-26e3fc00616f', 'First Year', 25, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('d9d6a107-f5ee-480b-a9b2-75b531191193', '35f3a4cf-c79f-4c0f-9fb8-26e3fc00616f', 'Muggle', 5, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('1cc19574-a563-44df-a076-fa099286cf59', '72c00a03-fa60-4784-b0b4-a6bd1e6223fa', 'Ring-bearer', 90, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('818b5bb1-6d90-48be-8280-6bf4649f6302', '72c00a03-fa60-4784-b0b4-a6bd1e6223fa', 'Wizard', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('8afa0435-37f6-48da-9025-8613aea7d2c1', '72c00a03-fa60-4784-b0b4-a6bd1e6223fa', 'Elf Lord', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('c50f7c18-1128-426a-a51b-0133b6b3b9ec', '72c00a03-fa60-4784-b0b4-a6bd1e6223fa', 'Ranger', 30, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('0b4945b2-50b2-4b29-bd11-fbfd90d65f2f', '72c00a03-fa60-4784-b0b4-a6bd1e6223fa', 'Hobbit', 10, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('3d6a4c9f-3a06-4b0e-b63e-3b2908569f5b', '2c861a79-31b0-4662-af1e-00a50a14e146', 'Don', 85, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('c3e65333-70f9-4ae6-b437-507d92b542f6', '2c861a79-31b0-4662-af1e-00a50a14e146', 'Underboss', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('07fea4f6-bd18-4261-a6fd-9b9fa5b26c89', '2c861a79-31b0-4662-af1e-00a50a14e146', 'Capo', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('5d0156f7-1416-4432-9de8-570666a871a2', '2c861a79-31b0-4662-af1e-00a50a14e146', 'Soldier', 35, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('ad3ebfb1-4b74-4be4-a35c-3822de6289d3', '2c861a79-31b0-4662-af1e-00a50a14e146', 'Associate', 20, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('713b4f3c-7587-459a-83d7-1ce5f5329bb0', 'e0a62f52-6de5-476c-bffd-c4d0d5daedc6', 'The One', 90, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('bbd62a67-3186-4c9f-a557-cc442a67c1c1', 'e0a62f52-6de5-476c-bffd-c4d0d5daedc6', 'Agent', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('6c0e33d0-31ee-4677-b1c0-1f1f0776b564', 'e0a62f52-6de5-476c-bffd-c4d0d5daedc6', 'Operator', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('688b436c-c7d2-41b2-a55c-b214291c65a1', 'e0a62f52-6de5-476c-bffd-c4d0d5daedc6', 'Redpill', 30, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('9c2d2cd9-464c-48cd-8c8e-f8c35c96557d', 'e0a62f52-6de5-476c-bffd-c4d0d5daedc6', 'Bluepill', 10, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('6e6dfb17-189a-4d9a-8628-4196a2cf8eb1', 'aeb59e4f-e34f-4e39-8b57-8d216cad05b1', 'M', 80, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('8d535a17-7d26-45f1-81b4-d76fab9ab077', 'aeb59e4f-e34f-4e39-8b57-8d216cad05b1', 'Double-O Agent', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('bbadfe5c-07b2-4f8d-a392-a677cf10090d', 'aeb59e4f-e34f-4e39-8b57-8d216cad05b1', 'Moneypenny', 30, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('d56532f8-2233-496f-af85-a1bb1c8ff7e6', '7371eb5e-1623-4517-ab96-c36e77d23f42', 'Kwisatz Haderach', 95, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('9d337039-4a90-4682-9b8d-e0ff2ab44d83', '7371eb5e-1623-4517-ab96-c36e77d23f42', 'Mentat', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('c2050376-bf45-4191-b5fc-1148487d58a0', '7371eb5e-1623-4517-ab96-c36e77d23f42', 'Naib', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('3ab22686-817a-4973-b79b-4e22100300f1', '7371eb5e-1623-4517-ab96-c36e77d23f42', 'Fremen', 25, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('af5d5667-e714-498b-8785-fad714b3d5bd', '784c412e-34ed-4925-bb3b-27709454fe95', 'Iron Throne', 90, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('dcb443cf-5dd7-42e7-9ff3-83cd18fa981a', '784c412e-34ed-4925-bb3b-27709454fe95', 'Hand of the King', 65, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('b3f3dca6-1ca6-4434-9e19-7498ef1e46e0', '784c412e-34ed-4925-bb3b-27709454fe95', 'Lord', 35, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('cf63e804-106e-4265-8375-a573847db85d', '784c412e-34ed-4925-bb3b-27709454fe95', 'Smallfolk', 10, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('dd799d14-eec2-4702-ae9b-e3d7a5df907d', '35493bb6-4b0a-4e2e-90ca-6b6144a8f99b', 'Champion', 75, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('8e474616-b851-434a-ba9a-d25c0857fe3a', '35493bb6-4b0a-4e2e-90ca-6b6144a8f99b', 'Elite Four', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('a0985dda-7d7d-4408-9ff0-dee9e7ee0a87', '35493bb6-4b0a-4e2e-90ca-6b6144a8f99b', 'Gym Leader', 30, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('b9c28565-7d13-4a11-8e6a-289d8df63258', '35493bb6-4b0a-4e2e-90ca-6b6144a8f99b', 'Trainer', 10, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('86a4dcab-8ae6-4165-9eb3-157a50ad1d49', 'cf4874d8-8e9c-40be-84fb-0795c5af1592', 'Regional Manager', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('1648f830-4214-4ede-ab6c-a84fef4614c6', 'cf4874d8-8e9c-40be-84fb-0795c5af1592', 'Assistant to the Regional Manager', 30, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('85d240f7-661b-47e4-a1bd-144d89f2dd0f', 'cf4874d8-8e9c-40be-84fb-0795c5af1592', 'Intern', 5, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('2e60907f-07a1-4b2b-98d1-5bb22a6f703a', 'c2277444-d3a4-4868-b3e6-51b86228e2ad', 'Minnesota Fats', 70, 'The Hustler', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('0f998bbd-f99a-40cc-b6bf-c05d87538bfe', 'c2277444-d3a4-4868-b3e6-51b86228e2ad', 'Felson', 40, 'The Hustler, The Color of Money', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('91bed31c-2b8b-4693-a273-73cff90b149c', '3c35380e-1f78-46e7-a047-f162d1ff0ace', 'Superman', 85, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('654fc171-7eca-4ccb-8265-58e7ef4a8275', '3c35380e-1f78-46e7-a047-f162d1ff0ace', 'Wonder Woman', 65, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('030e5277-68e8-445a-8e73-5dfc6c17e51b', '3c35380e-1f78-46e7-a047-f162d1ff0ace', 'Batman', 40, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('f5d07bf0-5409-4cf0-a45e-417012a5bf09', '3c35380e-1f78-46e7-a047-f162d1ff0ace', 'Robin', 20, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('6e28a8e6-ec8a-481e-9d84-df5dee6e2191', 'fdbcec1c-c128-4ef6-ac7d-a48f03313117', 'The Gauntlet', 95, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('c44ec904-c573-4d2e-a193-048371ee5bc0', 'fdbcec1c-c128-4ef6-ac7d-a48f03313117', 'Soul Stone', 85, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('662f2e9c-f6a2-410d-abc4-2f6e169612f4', 'fdbcec1c-c128-4ef6-ac7d-a48f03313117', 'Time Stone', 75, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('63e7dca3-fb1a-4e9a-b184-ef18215be3ba', 'fdbcec1c-c128-4ef6-ac7d-a48f03313117', 'Power Stone', 65, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('7a684888-8aed-4688-ab43-721e373c8e34', 'fdbcec1c-c128-4ef6-ac7d-a48f03313117', 'Reality Stone', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('39d6925c-4891-45ec-b1af-fb4205aba40b', 'fdbcec1c-c128-4ef6-ac7d-a48f03313117', 'Mind Stone', 45, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('3845b24f-bcb0-4b8e-ad7a-9e2dd5bda960', 'fdbcec1c-c128-4ef6-ac7d-a48f03313117', 'Space Stone', 35, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('23a5fd89-0c95-4895-9d80-36d588ef53c4', 'fdbcec1c-c128-4ef6-ac7d-a48f03313117', 'Avenger', 25, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('143ccd0e-0b07-4a6c-8c9a-61ee0532cd9b', 'fdbcec1c-c128-4ef6-ac7d-a48f03313117', 'Sidekick', 15, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('9c4d3062-db33-4a6d-9ee9-6ac02bb1608d', '53edcdd8-6060-454b-8f7d-f607c2d680a0', 'Ultra Instinct', 90, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('c4b0248e-35e5-4727-819b-1820540f02be', '53edcdd8-6060-454b-8f7d-f607c2d680a0', 'Super Saiyan', 65, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('404589c3-86f3-4aa7-9956-934ddd8ec147', '53edcdd8-6060-454b-8f7d-f607c2d680a0', 'Saiyan', 40, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('34a1668d-abee-4c77-8034-9a1509e0e387', '53edcdd8-6060-454b-8f7d-f607c2d680a0', 'Earthling', 15, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('6b51ca22-2d59-4435-8409-e620802347fe', '39bd8257-c645-4c69-9d07-d5f8352a3b0e', 'Zeus', 95, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('3ed0db0c-93aa-432d-b4b8-0a410aede6b3', '39bd8257-c645-4c69-9d07-d5f8352a3b0e', 'Olympian', 75, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('bfd9bc21-5cc7-4649-82fb-4b0e12215a24', '39bd8257-c645-4c69-9d07-d5f8352a3b0e', 'Titan', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('7df61358-6aea-43ae-b884-da9611787375', '39bd8257-c645-4c69-9d07-d5f8352a3b0e', 'Hero', 30, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('b3da05c8-ac88-478b-8626-1eb39bf657f4', '39bd8257-c645-4c69-9d07-d5f8352a3b0e', 'Mortal', 5, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('863c56d3-7d48-4f36-bceb-814d7e435710', 'e1bcec0f-d713-45e8-9c1f-404d9294b61f', 'Pendragon', 90, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('86f88aa3-a572-43e5-ab57-578da2a9e237', 'e1bcec0f-d713-45e8-9c1f-404d9294b61f', 'Merlin', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('59df0651-7b1b-4721-8ec4-220f2aee5a19', 'e1bcec0f-d713-45e8-9c1f-404d9294b61f', 'Round Table', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('7983ad6a-1e25-47f0-bf46-57b606dcbb8b', 'e1bcec0f-d713-45e8-9c1f-404d9294b61f', 'Squire', 25, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('1cdd97dd-e6b6-4fca-904f-d50fa2d692db', 'e1bcec0f-d713-45e8-9c1f-404d9294b61f', 'Page', 5, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('9ad85c8c-9e27-4f88-9f91-7bd0b4021404', 'c05849d1-1f85-44b4-b477-6c6619dca9b7', 'Mycroft', 85, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('71e10111-5646-4e07-a276-c87e4a17eb04', 'c05849d1-1f85-44b4-b477-6c6619dca9b7', 'Moriarty', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('6ddc7eab-8fd9-4c84-95fd-c9c517f66bd9', 'c05849d1-1f85-44b4-b477-6c6619dca9b7', 'Sherlock', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('5b1d5c3b-f1fa-46fa-a889-8661a0245c32', 'c05849d1-1f85-44b4-b477-6c6619dca9b7', 'Watson', 40, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('4b8e0436-3393-42df-a0d7-daa26f925aa4', 'c05849d1-1f85-44b4-b477-6c6619dca9b7', 'Lestrade', 25, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('d4b38d05-40f7-4344-9e2b-105f21a62377', 'c05849d1-1f85-44b4-b477-6c6619dca9b7', 'Irregular', 10, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('706bfb64-e808-443e-b814-96a5ec085924', 'ea7fc2eb-6062-4344-ae77-6339319397cb', 'Treachery', 90, 'Circle 9', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('34ae4f6f-5834-4d9f-883e-3582bb79cb81', 'ea7fc2eb-6062-4344-ae77-6339319397cb', 'Fraud', 80, 'Circle 8', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('e0491aa3-7bcc-4370-8428-25c6dfab9830', 'ea7fc2eb-6062-4344-ae77-6339319397cb', 'Violence', 70, 'Circle 7', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('557c4b08-5585-4269-a517-d8e327f04679', 'ea7fc2eb-6062-4344-ae77-6339319397cb', 'Heresy', 60, 'Circle 6', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('84a4ebff-bd26-4193-a6fc-7a6b15943e27', 'ea7fc2eb-6062-4344-ae77-6339319397cb', 'Wrath', 50, 'Circle 5', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('38e79f97-6802-4823-920a-d8df257e7912', 'ea7fc2eb-6062-4344-ae77-6339319397cb', 'Greed', 40, 'Circle 4', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('bd83e2a9-c841-44b9-8fcf-3415481aa755', 'ea7fc2eb-6062-4344-ae77-6339319397cb', 'Gluttony', 30, 'Circle 3', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('7998e221-afb7-4556-bae1-ca45e1f0489d', 'ea7fc2eb-6062-4344-ae77-6339319397cb', 'Lust', 20, 'Circle 2', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('4c5df3bd-681c-4794-8abd-d7c2b52b37b1', 'ea7fc2eb-6062-4344-ae77-6339319397cb', 'Limbo', 10, 'Circle 1', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('229c65a4-9fd9-40ab-82c9-46e9e11c4fcf', '05d549d7-60af-4ed7-a2da-442f573cefb6', 'Pirate King', 80, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('e0620b33-cd5e-450b-8f54-11e6e2427f9d', '05d549d7-60af-4ed7-a2da-442f573cefb6', 'Quartermaster', 60, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('15573ca1-9d32-4e01-b89f-f8367c83f2a1', '05d549d7-60af-4ed7-a2da-442f573cefb6', 'Bosun', 45, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('d57b26b0-fd25-41c0-ad92-265cad3fd0e4', '05d549d7-60af-4ed7-a2da-442f573cefb6', 'Deckhand', 25, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('0486ec40-70fb-49ab-857f-3b8c7dd43494', '05d549d7-60af-4ed7-a2da-442f573cefb6', 'Cabin Boy', 5, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('ebf67294-ba51-4008-ae42-7d3f8cdded49', '46bf699d-c03e-4d27-b320-a6542ee5a134', 'Bricks', 25, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('e67be9bd-739d-4096-a2b5-a930861ec81a', '46bf699d-c03e-4d27-b320-a6542ee5a134', 'Sticks', 15, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('cdf76b5e-028d-4d06-9f05-1d39ff0433ed', '46bf699d-c03e-4d27-b320-a6542ee5a134', 'Straw', 5, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('977e4789-55dd-4448-9870-aeafc77f2a5d', 'c6a2fa01-6b76-44ec-8d11-1df5f5a46847', 'Black', 70, '7 points', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('f801da2e-105b-4436-9af9-ceb8d18f2493', 'c6a2fa01-6b76-44ec-8d11-1df5f5a46847', 'Pink', 60, '6 points', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('683124db-c7ad-4acf-a74c-0531a69541a9', 'c6a2fa01-6b76-44ec-8d11-1df5f5a46847', 'Blue', 50, '5 points', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('0fb2a954-473c-4fd0-bfa8-fbe00d2ff640', 'c6a2fa01-6b76-44ec-8d11-1df5f5a46847', 'Brown', 40, '4 points', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('5dfd9f5c-1837-4595-ada3-d39242d245af', 'c6a2fa01-6b76-44ec-8d11-1df5f5a46847', 'Green', 30, '3 points', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('ff4ce3d7-12e4-4299-afb7-5624e0deb162', 'c6a2fa01-6b76-44ec-8d11-1df5f5a46847', 'Yellow', 20, '2 points', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('2a157b0f-63a4-46e5-a1ea-9b27c7de77c7', 'c6a2fa01-6b76-44ec-8d11-1df5f5a46847', 'Red', 10, '1 point', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('20979018-cd54-4ac2-91e3-3ce78fef0db7', '386ae574-cde7-4e85-b0ea-85d33dd0a347', 'Shark', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('85fdfdc5-12d2-4a20-9486-4957d2d29c23', '386ae574-cde7-4e85-b0ea-85d33dd0a347', 'Road Player', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('954af89c-9a2e-4099-a33e-3150d99a580d', '386ae574-cde7-4e85-b0ea-85d33dd0a347', 'Hustler', 40, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('d2889572-50ed-4d56-8f06-a2d8b0aa9e7b', '386ae574-cde7-4e85-b0ea-85d33dd0a347', 'Rookie', 30, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('d7d777c8-1104-44e5-982c-320005ae7fc3', '386ae574-cde7-4e85-b0ea-85d33dd0a347', 'Banger', 15, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('caff0338-ebce-4075-8c84-4a71b3bf0a5d', '386ae574-cde7-4e85-b0ea-85d33dd0a347', 'Fish', 1, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('9eb6b9b5-f8ce-4c34-856f-a385fa143845', '772135eb-a454-4550-9586-8d2b77ac8b07', 'Balabushka', 90, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('7d37daf2-98ae-47fd-bbcf-3920c8958c34', '772135eb-a454-4550-9586-8d2b77ac8b07', 'Predator', 80, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('64ca0c43-c096-4807-9a21-9d1d152b80dd', '772135eb-a454-4550-9586-8d2b77ac8b07', 'Mezz', 65, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('7c41e442-6f6e-430e-840a-566004e30ae3', '772135eb-a454-4550-9586-8d2b77ac8b07', 'McDermott', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('32245efb-a500-4168-80e4-2b5d40bc56af', '772135eb-a454-4550-9586-8d2b77ac8b07', 'Lucasi', 40, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('92f12763-2a09-4939-be27-00040074b452', '772135eb-a454-4550-9586-8d2b77ac8b07', 'Viking', 30, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('2f32dff3-074b-4951-9a6a-42ae7db00170', '772135eb-a454-4550-9586-8d2b77ac8b07', 'Cuetec', 15, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('76bd0bdd-f793-49a3-b9ac-2d394bd26879', '30be4fa8-6a86-4596-bdf9-22bc6aa44d2a', 'Reyes', 100, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('ea64ff9a-ad7b-463a-ab73-943925923b5e', '30be4fa8-6a86-4596-bdf9-22bc6aa44d2a', 'Mosconi', 90, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('c5c85a72-eb1b-44df-8e79-0864c02a560d', '30be4fa8-6a86-4596-bdf9-22bc6aa44d2a', 'Van Boening', 80, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('195f15f0-860a-4a44-af0e-8ed5707ee260', '30be4fa8-6a86-4596-bdf9-22bc6aa44d2a', 'Strickland', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('b444c343-9443-4511-9bc2-1a81bb9c60a4', '30be4fa8-6a86-4596-bdf9-22bc6aa44d2a', 'Davis', 60, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('43d4d87f-8ecd-408a-9ca0-e4e9c761e960', '30be4fa8-6a86-4596-bdf9-22bc6aa44d2a', 'Lee', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('2103ae40-24af-4442-94d2-d0b8a5c539d3', '945615f5-2cec-4bcb-913d-7ccff60250a1', 'Heavyweight', 70, '90 kg or more', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('303885e8-a482-4df1-b934-365734002ac0', '945615f5-2cec-4bcb-913d-7ccff60250a1', 'Middleweight', 60, '72 kg', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('8617be59-f923-4add-8de4-bf9d740be0c7', '945615f5-2cec-4bcb-913d-7ccff60250a1', 'Welterweight', 55, '67 kg', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('405ebe84-6775-4d40-b0ed-687922b60bce', '945615f5-2cec-4bcb-913d-7ccff60250a1', 'Lightweight', 45, '61 kg', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('a3372d6e-39d2-49cc-9731-a744bff9a9f0', '945615f5-2cec-4bcb-913d-7ccff60250a1', 'Featherweight', 35, '57 kg', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('1af03de0-0e60-4262-bdad-9f73b671acfe', '945615f5-2cec-4bcb-913d-7ccff60250a1', 'Bantamweight', 25, '53 kg', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('fc42a03c-d135-4246-adaa-83071543a69d', '945615f5-2cec-4bcb-913d-7ccff60250a1', 'Flyweight', 20, '51 kg', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('9a7f0132-a1ba-42ab-a4a6-b2bee3b2f1da', '945615f5-2cec-4bcb-913d-7ccff60250a1', 'Strawweight', 10, '47 kg', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('4f3e2e8a-db85-4bca-a28f-4e267180f3f5', '01285ac9-dad4-4148-8003-8105a20ed5eb', 'Condor', 75, '4 under', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('dec41513-82b8-4d6a-97d7-b5099df3f500', '01285ac9-dad4-4148-8003-8105a20ed5eb', 'Albatross', 60, '3 under', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('837bd899-c689-4aec-851b-310db956ed00', '01285ac9-dad4-4148-8003-8105a20ed5eb', 'Eagle', 50, '2 under', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('c5b063a4-7369-416e-a203-f1a7b9ef1600', '01285ac9-dad4-4148-8003-8105a20ed5eb', 'Birdie', 35, '1 under', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('d597d65a-c682-4b4d-b4fd-3bfd321d61ed', '01285ac9-dad4-4148-8003-8105a20ed5eb', 'Par', 25, 'Level', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('6c4d1e4a-029d-4cf8-a52a-1e7a887aa995', '01285ac9-dad4-4148-8003-8105a20ed5eb', 'Bogey', 10, '1 over par', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('9ba5f103-e45a-4391-882d-c1396816e74c', '7da65ca1-ef18-43e8-ac95-d6a369fc5fb1', 'Black Belt', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('0c88ded0-fdd4-4a23-8909-a4582831e420', '7da65ca1-ef18-43e8-ac95-d6a369fc5fb1', 'Brown Belt', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('1dae0f1b-90d6-4596-a851-383e6d893e3a', '7da65ca1-ef18-43e8-ac95-d6a369fc5fb1', 'Blue Belt', 45, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('b04f85f4-fca4-47d2-b88a-adabe36e612f', '7da65ca1-ef18-43e8-ac95-d6a369fc5fb1', 'Green Belt', 30, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('3af075c4-4283-4f21-9cec-feb85217c76e', '7da65ca1-ef18-43e8-ac95-d6a369fc5fb1', 'Yellow Belt', 20, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('809e7959-d608-41d6-a53c-757657f2ec87', '7da65ca1-ef18-43e8-ac95-d6a369fc5fb1', 'White Belt', 5, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('f3a08b5e-23c9-491a-b86f-006f2c0d9519', 'c87871d7-3d4b-492d-a4b2-ebe20b8f8b8e', 'World Champion', 90, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('8603123c-e501-497c-8eea-cf762fd8fd41', 'c87871d7-3d4b-492d-a4b2-ebe20b8f8b8e', 'Formula 1', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('60557201-e2fd-4ce6-b934-a46583d29ef6', 'c87871d7-3d4b-492d-a4b2-ebe20b8f8b8e', 'Formula 2', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('6a900ea2-afba-4792-bde1-f725c3bdcb75', 'c87871d7-3d4b-492d-a4b2-ebe20b8f8b8e', 'Formula 3', 30, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('ca89efca-6007-4518-bd2a-c736917ecd79', 'c87871d7-3d4b-492d-a4b2-ebe20b8f8b8e', 'Karting', 10, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('a6ef97f1-159a-46a1-9ac6-1bcb9fee2f32', '0906d585-f93f-4dae-82ab-f3f5bacc2f30', 'Ali', 95, 'Boxing', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('b557fc5e-9ef1-40f2-abad-98e43b9ba9b2', '0906d585-f93f-4dae-82ab-f3f5bacc2f30', 'Serena', 85, 'Tennis', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('c4497132-1ee5-4d43-b6cc-d9b89e1fd3b1', '0906d585-f93f-4dae-82ab-f3f5bacc2f30', 'Bolt', 75, 'Athletics', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('de69c165-90af-4ab6-8aa9-3e2061f37484', '0906d585-f93f-4dae-82ab-f3f5bacc2f30', 'Federer', 70, 'Tennis', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('9abf4e6d-cf0c-4d07-9d3d-184302730089', '0906d585-f93f-4dae-82ab-f3f5bacc2f30', 'Messi', 60, 'Football', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('c312ef3b-2f87-46bc-8e89-8221b22cbd98', '0906d585-f93f-4dae-82ab-f3f5bacc2f30', 'Kolisi', 50, 'Rugby', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('a89592f9-4dfe-4dc7-8f66-c8cb87be5dda', '0906d585-f93f-4dae-82ab-f3f5bacc2f30', 'Pienaar', 40, 'Rugby', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('ec86c1b0-9155-41e7-b209-a62ddd654503', '77b631da-a968-4428-893a-3b1ee39fb8ad', 'Nebuchadnezzar', 90, '15 L', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('94acf2be-de26-477d-bfe9-8cc126256eae', '77b631da-a968-4428-893a-3b1ee39fb8ad', 'Balthazar', 75, '12 L', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('ddf8c78c-b3a7-47b6-aeb6-19562c950caf', '77b631da-a968-4428-893a-3b1ee39fb8ad', 'Methuselah', 65, '6 L', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('34ee651d-99a5-4f77-a66f-b56c36ad92f4', '77b631da-a968-4428-893a-3b1ee39fb8ad', 'Jeroboam', 50, '3 L', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('b8d0402d-e16f-48b2-80ab-2b275940c46b', '77b631da-a968-4428-893a-3b1ee39fb8ad', 'Magnum', 35, '1.5 L', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('abc9bc8d-4e9b-4837-b394-f4c3299ca407', '77b631da-a968-4428-893a-3b1ee39fb8ad', 'Standard', 25, '750 ml', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('9b93481e-311c-48b1-a423-829e61a6d535', '77b631da-a968-4428-893a-3b1ee39fb8ad', 'Piccolo', 10, '187 ml', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('0ae293f0-ef4f-411f-b867-d018a9fb4c77', '8db02b69-cb50-4631-8ee3-c10d7e9408e9', 'Spirytus', 80, '96%', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('836e8144-7a95-4b80-9e1a-57bc7b75e77f', '8db02b69-cb50-4631-8ee3-c10d7e9408e9', 'Absinthe', 65, '70%', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('b80d17b3-3b9b-41fa-b7e5-e437cfafa268', '8db02b69-cb50-4631-8ee3-c10d7e9408e9', 'Whisky', 50, '40%', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('3918d9dd-f1ba-4e47-8235-d33edc54a029', '8db02b69-cb50-4631-8ee3-c10d7e9408e9', 'Port', 40, '20%', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('99ed11a5-60b0-46fd-8588-0e36ed477fa1', '8db02b69-cb50-4631-8ee3-c10d7e9408e9', 'Wine', 25, '13%', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('e545b6c2-c2b9-4ef5-8d58-ef1238bc6045', '8db02b69-cb50-4631-8ee3-c10d7e9408e9', 'Beer', 10, '5%', '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('874d4331-d9e4-4963-bf4b-dec9d27fb8cd', '464ab271-4005-4c7a-a290-136925f1cec2', 'Double Espresso', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('125d1ed0-6d1f-4d8e-93a5-d23a64347d1f', '464ab271-4005-4c7a-a290-136925f1cec2', 'Espresso', 40, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('c44e0a4a-38e5-4c7e-a182-4dce8b77fb56', '464ab271-4005-4c7a-a290-136925f1cec2', 'Filter', 30, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('211dfaf7-52e5-4cbe-9b44-5f1833958d48', '464ab271-4005-4c7a-a290-136925f1cec2', 'Flat White', 15, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('89bff718-bbbe-4533-b6bb-ad5850264ac8', '464ab271-4005-4c7a-a290-136925f1cec2', 'Decaf', 5, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('4ba4854a-491f-4c25-ba15-56bba0cfec5d', '1d7c8bb0-207b-4c46-aa89-2beff617ddad', 'Bugatti Chiron', 90, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('d96e6524-de4d-4a19-8065-53c16e68b34b', '1d7c8bb0-207b-4c46-aa89-2beff617ddad', 'McLaren F1', 75, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('105e53ac-a518-4a6f-97e7-83803568caaf', '1d7c8bb0-207b-4c46-aa89-2beff617ddad', 'Ferrari', 60, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('94667d73-85e1-4c80-8550-3105a11b8604', '1d7c8bb0-207b-4c46-aa89-2beff617ddad', 'Porsche 911', 40, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('6bfe12d7-abce-4245-8537-79a7559189b6', '1d7c8bb0-207b-4c46-aa89-2beff617ddad', 'Golf GTI', 25, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('7a20afda-7cfd-4db9-aeed-cabfaf2fc782', '1d7c8bb0-207b-4c46-aa89-2beff617ddad', 'Citi Golf', 10, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('f477a094-1d27-4a98-9457-8cfc51247b33', '9a80d0fe-9e5f-4d03-bba0-77894d3cfa57', 'Saturn V', 90, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('27c8577d-2da9-4bdc-bd97-b73e50b2d362', '9a80d0fe-9e5f-4d03-bba0-77894d3cfa57', 'SR-71', 75, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('6dd9200d-5fe6-41ea-bc5e-8a83a49dbcb9', '9a80d0fe-9e5f-4d03-bba0-77894d3cfa57', 'Concorde', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('dc086b47-8628-400e-bc68-c88695047246', '9a80d0fe-9e5f-4d03-bba0-77894d3cfa57', 'Boeing 747', 40, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('a632521a-9379-4dcf-aec9-f1f9085a6403', '9a80d0fe-9e5f-4d03-bba0-77894d3cfa57', 'Cessna', 20, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('28be4afd-7d28-471b-bffc-4b76647bce18', '9a80d0fe-9e5f-4d03-bba0-77894d3cfa57', 'Paper Plane', 5, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('a5706c00-e763-44da-9b63-c62b695f55f2', '826de063-ac9e-40dd-9ea2-0a7bc9f37b85', 'Death Star', 90, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('c5a59eb9-da6c-4169-b4be-80084b0beb61', '826de063-ac9e-40dd-9ea2-0a7bc9f37b85', 'Aircraft Carrier', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('71f1e558-512a-4f67-b737-04a6b19824cf', '826de063-ac9e-40dd-9ea2-0a7bc9f37b85', 'Cruise Liner', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('ccf1de04-5c32-4cee-ba66-7ac5eef117f5', '826de063-ac9e-40dd-9ea2-0a7bc9f37b85', 'Yacht', 25, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('49992263-c774-4323-ba87-63c74539205e', '826de063-ac9e-40dd-9ea2-0a7bc9f37b85', 'Dinghy', 5, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('e5c58923-5cde-4a0a-8d35-f59dc63a5f42', '1a2c34c3-0679-42be-adbd-922789a28c70', 'Patek Philippe', 85, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('155e02e9-2d29-47d2-97e5-a31bbd837de8', '1a2c34c3-0679-42be-adbd-922789a28c70', 'Rolex', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('7c0ce718-a1cd-402f-8c08-2cc725d65fad', '1a2c34c3-0679-42be-adbd-922789a28c70', 'Omega', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('98178e95-8735-49de-bccb-9c4b95ddb837', '1a2c34c3-0679-42be-adbd-922789a28c70', 'Seiko', 35, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('445a3ed5-b178-4e05-8d0d-36576e55e8e2', '1a2c34c3-0679-42be-adbd-922789a28c70', 'Casio', 15, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('4461344d-0bf0-4ea9-a470-0a4d6cb7962a', '9255ebb2-1bd7-4e45-884c-3799a4b9255e', 'Streep', 80, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('cca410ed-32c5-4d4c-a4c0-feb6a2c91150', '9255ebb2-1bd7-4e45-884c-3799a4b9255e', 'De Niro', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('d583d1bc-891e-40d7-824b-cb343875614d', '9255ebb2-1bd7-4e45-884c-3799a4b9255e', 'DiCaprio', 60, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('61473497-74db-4ea3-b096-b056b381d392', '9255ebb2-1bd7-4e45-884c-3799a4b9255e', 'Clooney', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('eacb4ea2-ca4e-4870-a9fc-e4d5e6dbea23', '9255ebb2-1bd7-4e45-884c-3799a4b9255e', 'Pitt', 40, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('6c0ea0e7-84fe-47ce-99f2-2ccb09524d20', 'e1543a29-b437-4097-8dd1-ec29da9306dc', 'Admiral', 95, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('0888fb24-17eb-4b25-a583-e9c8af8557e9', 'e1543a29-b437-4097-8dd1-ec29da9306dc', 'General', 85, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('da9b83d0-79fb-4b34-8b69-0c6a0af878d0', 'e1543a29-b437-4097-8dd1-ec29da9306dc', 'Colonel', 75, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('ac0ecfcf-bd2b-40db-a044-3750c25d0cea', 'e1543a29-b437-4097-8dd1-ec29da9306dc', 'Commander', 65, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('fac7f6c2-1536-4b4d-964d-504439b2abcc', 'e1543a29-b437-4097-8dd1-ec29da9306dc', 'Major', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('faaa40a1-51ea-4f88-945c-1d7e9304dc97', 'e1543a29-b437-4097-8dd1-ec29da9306dc', 'Lieutenant', 45, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('d38b2d32-dd9a-4946-9495-e23901cedf45', 'e1543a29-b437-4097-8dd1-ec29da9306dc', 'Sergeant', 35, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('9619de8e-8ae4-4041-beac-eac85e7023e5', 'e1543a29-b437-4097-8dd1-ec29da9306dc', 'Corporal', 25, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('cb8e90d3-e783-4acf-b9c2-f2602eeb784a', 'e1543a29-b437-4097-8dd1-ec29da9306dc', 'Private', 15, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('1f39437b-21b6-46a6-8557-1a476ab4deb0', 'e1543a29-b437-4097-8dd1-ec29da9306dc', 'Cadet', 5, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('8affdb13-05d9-4b88-a57d-2101e9ecd5fb', '34dcba9e-7317-4154-b80b-995a1a54ba89', 'Caesar', 90, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('ed41b2c3-ea62-47a0-9a96-88b06ed74589', '34dcba9e-7317-4154-b80b-995a1a54ba89', 'Consul', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('fb65fec5-03a8-4fa3-a470-6c27fd8ef598', '34dcba9e-7317-4154-b80b-995a1a54ba89', 'Legate', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('9c27cc5e-e489-4ce6-8678-e02a8c359e28', '34dcba9e-7317-4154-b80b-995a1a54ba89', 'Centurion', 35, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('8d93b931-42e6-4b21-8d6a-c21d6afdea9a', '34dcba9e-7317-4154-b80b-995a1a54ba89', 'Legionary', 15, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('52f97492-1265-4419-ab37-5269227b6d64', '353c8add-f79c-4628-b789-10157d5a018b', 'Shogun', 85, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('ec7d35e7-4798-4034-be58-05e8ddcb1f35', '353c8add-f79c-4628-b789-10157d5a018b', 'Daimyo', 65, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('447e87b3-096c-4188-a078-6609775c983c', '353c8add-f79c-4628-b789-10157d5a018b', 'Samurai', 40, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('f76cbf85-2490-4c16-b808-ecfd3f9bacc7', '353c8add-f79c-4628-b789-10157d5a018b', 'Ronin', 20, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('b3378c46-c479-4b7d-a152-596d75af21e4', 'dd330ae0-3b9e-4ee9-b00f-a0bad361d65f', 'Emperor', 95, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('f6e2bf03-9850-4efd-b175-289b7efcd383', 'dd330ae0-3b9e-4ee9-b00f-a0bad361d65f', 'King', 85, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('2d7915b8-1738-4b9d-a42a-71377a88f57e', 'dd330ae0-3b9e-4ee9-b00f-a0bad361d65f', 'Prince', 75, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('b9c4fae6-0b18-4a29-985f-b6e1fb9a3b4d', 'dd330ae0-3b9e-4ee9-b00f-a0bad361d65f', 'Duke', 65, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('19d2d46f-8228-438c-aee4-4a62faeaac47', 'dd330ae0-3b9e-4ee9-b00f-a0bad361d65f', 'Earl', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('22e47905-63ab-4b78-a591-70b0a3fff727', 'dd330ae0-3b9e-4ee9-b00f-a0bad361d65f', 'Viscount', 40, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('682491bf-b8c3-4928-9df8-4aa852374033', 'dd330ae0-3b9e-4ee9-b00f-a0bad361d65f', 'Baron', 30, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('b54e230f-6b49-430f-b4de-4bc8a47c2bc4', '5392fb95-631d-49e1-899a-f63d58e8c8e6', 'Nobel Laureate', 90, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('98ca923a-82ce-425b-8aab-76bb91795250', '5392fb95-631d-49e1-899a-f63d58e8c8e6', 'Professor', 75, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('178eecab-65a8-44ac-b3e8-2a5900a9d2bb', '5392fb95-631d-49e1-899a-f63d58e8c8e6', 'Doctor', 55, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('63f863ce-c957-4a85-8139-69b54abc2689', '5392fb95-631d-49e1-899a-f63d58e8c8e6', 'Master', 40, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('6b31bc63-48a1-437c-8ff3-6aa25f789689', '5392fb95-631d-49e1-899a-f63d58e8c8e6', 'Bachelor', 20, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('6a132d52-85df-40db-8296-a0df9581b724', '5392fb95-631d-49e1-899a-f63d58e8c8e6', 'Student', 5, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('a20faea7-021a-4471-9838-403f399d73d8', 'af33d2c5-7d8a-488d-95fc-36e79c6eb376', 'Grandmaster', 90, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('32ef5975-c1e6-46a4-8f4f-97b8c8a4e925', 'af33d2c5-7d8a-488d-95fc-36e79c6eb376', 'FIDE Master', 75, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('9b90d572-fe02-4fc0-be62-c18bbf7a1619', 'af33d2c5-7d8a-488d-95fc-36e79c6eb376', 'Queen', 60, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('40c5aa35-ee86-4b81-a9f4-2c6872d2ee5c', 'af33d2c5-7d8a-488d-95fc-36e79c6eb376', 'Rook', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('8be55c14-8ffa-4141-b9c8-c09c4bf93610', 'af33d2c5-7d8a-488d-95fc-36e79c6eb376', 'Bishop', 35, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('1dd54d08-8fa7-4c13-9944-b80605f4786a', 'af33d2c5-7d8a-488d-95fc-36e79c6eb376', 'Knight', 20, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('db77a638-0cd7-45c3-829b-dec75237ae39', 'af33d2c5-7d8a-488d-95fc-36e79c6eb376', 'Pawn', 5, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('b3c1e105-aa8d-4be8-ad05-9d6fa4b58d80', '9485db78-3d16-4640-a2e5-63e36eec783b', 'Royal Flush', 90, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('241ff8a6-6ea4-4190-bf6a-843779e30fe2', '9485db78-3d16-4640-a2e5-63e36eec783b', 'Straight Flush', 80, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('7951211e-9527-4776-bdc6-ae2b978f1273', '9485db78-3d16-4640-a2e5-63e36eec783b', 'Four of a Kind', 70, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('2dc7ce55-5b04-49f3-99a7-2076be4b6722', '9485db78-3d16-4640-a2e5-63e36eec783b', 'Full House', 60, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('980cf90a-c8a6-4675-a8db-ffe764645295', '9485db78-3d16-4640-a2e5-63e36eec783b', 'Flush', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('7c0b4a04-49d6-4ad0-907e-32af26fd072f', '9485db78-3d16-4640-a2e5-63e36eec783b', 'Straight', 45, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('4ca03be1-d879-4aaa-90f2-6e30ff09a3b4', '9485db78-3d16-4640-a2e5-63e36eec783b', 'Three of a Kind', 35, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('2f31bef4-7a5d-4906-9e26-cf2dffdbb8b2', '9485db78-3d16-4640-a2e5-63e36eec783b', 'Two Pair', 25, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('a4faf2c7-02d7-43fe-a714-ac3369747790', '9485db78-3d16-4640-a2e5-63e36eec783b', 'Pair', 15, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('a705a93f-a934-44d6-b602-90a768f10354', '9485db78-3d16-4640-a2e5-63e36eec783b', 'High Card', 5, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('3c7ee424-a3c2-4be4-8a74-1dcac0a1ab91', 'fbb3edb3-ebcf-443c-83f0-347f40ed9c97', 'Hall of Famer', 85, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('92367650-6ee3-4575-a450-1fbd69b158fb', 'fbb3edb3-ebcf-443c-83f0-347f40ed9c97', 'Stadium Act', 65, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('9ca1f391-3833-48bc-980c-d81f6c22616d', 'fbb3edb3-ebcf-443c-83f0-347f40ed9c97', 'Headliner', 50, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('0ff639aa-9811-4c06-8cf9-393c71a88c3f', 'fbb3edb3-ebcf-443c-83f0-347f40ed9c97', 'Session Player', 30, NULL, '2026-12-15 06:10:53.366235+00');
+INSERT INTO public.tbl_titles VALUES ('2a6a9c76-80eb-4c9e-80be-e37e95d41f35', 'fbb3edb3-ebcf-443c-83f0-347f40ed9c97', 'Busker', 10, NULL, '2026-12-15 06:10:53.366235+00');
 
 -- The demo's own, in a phone's copy alone: after the site's tables and functions
 -- (make.mjs; scripts/demo-db.js and demo.js call these).
