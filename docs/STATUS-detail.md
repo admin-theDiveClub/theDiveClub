@@ -16,7 +16,7 @@
 - Still to do on the home page: HP1.
 
 **P2 · Public pages**
-- To make: about, contact, hours and location; a player guide or FAQ (`docs/BACKLOG.md` §5). The footer already links to `/about/` and `/contact/`.
+- To make: about, hours and location; a player guide or FAQ (`docs/BACKLOG.md` §5). The footer already links to `/about/`.
 - **What a stranger may see, page by page, is UV's to decide.** Open signed out today: a tournament or league that is Visible to public (a league's nights show, who plays whom asks for a sign-in; its director chooses whether names and faces show), Leagues and Tournaments, a club's page, the shop's products. A match asks for a sign-in.
 
 **P4 · Payments** (`docs/systems/payments.md`; the plan, `docs/design/payments.md`)

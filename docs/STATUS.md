@@ -25,7 +25,7 @@ Last updated: **15 Dec 2026** (headings inside a pop-up card are one grey; the l
 |---|---|---|---|
 | T | **UV's testing walk-through** | Not started | UV walks the site as a new player from the first landing (sign-up, Google, profile, leagues, tournaments, matches) and notes what feels broken, unfinished or ugly. **Its findings decide what comes next** |
 | P1 | **First landing and polish** | Home page rebuilt; the rest follows T | † |
-| P2 | **Public pages** | Part built | About, contact, hours, a player guide, and what a stranger may see † |
+| P2 | **Public pages** | Part built | About, hours, a player guide, and what a stranger may see † |
 | P3 | **Usage and policies for other clubs** | Not written | What the platform is for and what "free" covers (C6), the director's guide (C7), privacy and terms (B1), a credits and refund policy, the clubs' payments agreement (`docs/design/payments.md` §9) |
 | P4 | **Payments** | Live at The Dive Club, pay in one step included | Left: trying it (PM8, PM9), the late check (PM5), then the design's later stages † |
 | P5 | **Shop inventory and management** | **Needs design** | † |
@@ -54,7 +54,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | PM7 | **Ask PayFast to turn off Multi-Currency Pricing on The Dive Club's account** | Its pop-up opens in euros. The site sends rand only, and the account has no setting for it. Until then a player can tap the total and pick ZAR |
 | VW1 | **Once Rafique Limbada has an account, make him The Wanderers Club's owner** | Its page says "Nobody is listed yet" until then. A row in `tbl_venue_staff` (the venue, his user id, `owner`) in Supabase's Table Editor, or ask Claude for a migration. The club has no picture yet |
 | 4s | **Give The Dive Club its hours and a description** | Its page has neither; everything else is in, and Rivonia's hours too. On the club's page, as its owner: tap a day, or the detail |
-| 4c | **Give the footer its four social addresses**, then look at it in both themes | They go nowhere today (`_includes/footer.html`). About and Contact reach the broken-link page until those pages exist (P2) |
+| 4c | **Give the footer its four social addresses**, then look at it in both themes | They go nowhere today (`_includes/footer.html`). About reaches the broken-link page until that page exists (P2) |
 | R1 | **Rivonia 8MTL (8-Ball Mainstream): what is left** | Knights v Streetwise Combo on 16 Dec has no tables; 9 Dec has one result of six; then the details, the unpaid, the dates and the Bryanston listing † |
 | 4eu | **Fill in the rest of `docs/wording.md`**, and look at a match's Breaks | Alternate, Winner breaks, Loser breaks, Pre-determined, Lag on each frame; no "breaks them all" |
 | 4fm | **Go through this section with Claude**, a few rows at a time: tried, or drop | §3b too |
@@ -70,6 +70,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 
 | | What | Look for |
 |---|---|---|
+| CU1 | **Contact us, on your phone** (`/contact/`) | Deploy first. WhatsApp, Call, Email and Find us each open the right thing; Instagram and Facebook; the button to the club's page |
 | EN1 | **A tournament's and a league's Entries, on your phone** | Interested or Confirmed opens Entries: everybody in the order they entered, and they keep their place as you tap Withdrawn, Interested, Confirmed, Paid. The places bar stays at the top in the same order, the paid outlined yellow; a tap on a block goes to that player |
 | PN2 | **People on your phone, both themes** | The same picture, green initials where there is none, the name, the full name in grey: a tournament's and a league's lists as a player, a team's card, Co-ordinators, a club's Who runs it, Players on the home page, your profile menu. A tap does what it did before |
 | PN3 | **The shared elements, both themes** | One look on each page listed † |

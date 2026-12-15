@@ -191,7 +191,7 @@ On every page unless it sets `hideFooter` (the match page, the TV, the my-match 
 
 - **The brand**: the mark and "The Dive Club", its name as tall as the mark, what we are in three short sentences, and Instagram, Facebook, TikTok and WhatsApp in green. **They have no addresses yet**: UV adds each `href` in `footer.html`.
 - **Visit** (the address, "Opening soon"), **Play** (Leagues and Tournaments, My matches), **The club** (Shop, About, Contact, Get the app), and the legal line (Privacy, Terms, Refunds, Delivery).
-- **About and Contact have no pages**: Not built; both links reach the 404.
+- **About has no page**: Not built; its link reaches the 404.
 - It stands over the page, casting its shadow up; a short page still puts it at the foot of the screen.
 
 ### The logo

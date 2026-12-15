@@ -1,0 +1,32 @@
+---
+layout: layout.html
+title: Contact us
+description: "How to reach The Dive Club: WhatsApp, phone, email and where to find us. C5, The Gantry, Lonehill, Fourways, Johannesburg."
+extraStyles:
+  - /stylesheets/league-join.css
+  - /stylesheets/venue.css
+  - /stylesheets/contact.css
+extraScripts:
+  - /scripts/parts/venue.js
+  - /scripts/contact.js
+---
+{% comment %}
+	Contact us (UV, 15 Dec), from the footer. Every detail is The Dive Club's own
+	venue record's, so it is changed on the club's page (/venues/) and nowhere here.
+	The company's details stay on the policy pages (_includes/policy/details.html).
+{% endcomment %}
+
+<div class="tdc-card contact-page">
+	<h1>Contact us</h1>
+	<div id="contact" hidden>
+		<div class="contact-club">
+			<div class="venue-pop-pic" id="contact-pic"></div>
+			<h2 id="contact-name"></h2>
+			<p class="venue-open" id="contact-open" hidden></p>
+		</div>
+		<div class="contact-ways" id="contact-ways"></div>
+		<div class="contact-social" id="contact-social" hidden></div>
+		<a class="btn btn-primary" id="contact-go">Go to the club’s page</a>
+	</div>
+	<div class="status" id="page-status" role="status"></div>
+</div>

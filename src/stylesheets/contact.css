@@ -1,0 +1,18 @@
+/* Contact us (/contact/, scripts/contact.js; UV, 15 Dec): the club's picture and name as its
+ * pop-up has them (venue.css), then its ways as a pop-up card's rows (credits-card.css, .cc-way).
+ * Tokens only. */
+.contact-page h1 { text-align: center; }
+#contact { max-width: 26rem; margin-inline: auto; }
+.contact-club { display: flex; flex-direction: column; align-items: center; margin-bottom: var(--space-5); text-align: center; }
+.contact-club h2 { margin: 0; }
+.contact-ways { display: grid; gap: var(--space-3); }
+.contact-ways .cc-way { margin: 0; padding-block: var(--space-3); color: inherit; text-decoration: none; }
+.contact-ways .cc-way:hover { background: var(--hover-wash); }
+.contact-ways .cc-way:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.contact-ways .cc-way .tdc-ring { flex: none; width: 2.5rem; height: 2.5rem; color: var(--color-primary); }
+.contact-ways .cc-way .tdc-ring svg { width: 100%; height: 100%; }
+.contact-ways .cc-way .tdc-ring .mark { stroke: currentColor; }
+.contact-ways .cc-way small { font-size: 0.9rem; overflow-wrap: anywhere; }
+.contact-social { display: flex; justify-content: center; gap: var(--space-3); margin-top: var(--space-4); }
+.contact-social[hidden] { display: none; }
+.contact-page .btn { width: 100%; margin: var(--space-5) 0 0; }
