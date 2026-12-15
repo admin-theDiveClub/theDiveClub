@@ -198,7 +198,6 @@
 
 | # | Element | Where it differs | Recommended |
 |---|---|---|---|
-| 6 | A search's results | `/players/` and `/staff/`: each in a sunken pill, indented. Every pop-up: flat rows | flat (`in-place-editing.md` §2, Add box: "no pill") |
 | 7 | People in the staff lists | Top-ups, order cards, Verifications: the display name alone, no picture | the person (ui-list 13: every person shows their picture) |
 | 8 | Dates and times | "15 Dec", "Tue, 15 Dec", "Tue, 15 Dec 2026", "Tuesday, 22 December 2026", "2026/12/15, 09:23:40" (Verifications); "Thu 19:00" in the menu, "Thu, 17 Dec 19:00" on My Matches for the same match | three lengths from one place, below |
 | 9 | How long ago | "An hour ago" (notifications), "1 h 5 min" (orders), "Tue 14:05" (top-ups) | the notifications' |
@@ -219,6 +218,7 @@
 3. **An order:** your own (Account, Credits and orders) and staff's (Orders, tap one): the heading whole, a bar at the top; pull it down, tap it, or tap off the card to close. Titles (owner): the same for a title and a group.
 4. **"Confirm you are playing"**, yellow: the menu's leagues, the event cards, the line at the top of Leagues and tournaments, the button on the league's page.
 5. **A match in a list** (push migration `20261215090000_my_match_list_pictures` before the page): My Matches now has the opponent's picture, a tap on it opening their profile, as a profile's matches, the Players page's feed and tonight's matches on a league; "vs" and 3 : 1 there, in the menu and on the home page's cards.
+6. **Find a player,** on Players and on the staff page: the results are flat rows, as in every pop-up.
 
 ## 3a. UI work
 
