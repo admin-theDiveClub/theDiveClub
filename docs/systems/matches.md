@@ -220,10 +220,10 @@ Two teams in no league or tournament, everybody on one against everybody on the 
 | Discipline | `discipline` | 8-Ball, 9-Ball, 10-Ball, Blackball | 8-Ball |
 | Win condition | `win_condition_type` | Race to, Best of, Fixed frames, Timed, Free play | Race to |
 | Target frames | `win_condition_target` | 1 to 50; hidden for Free play. The card goes down to 0: no target, so nothing ends by itself | 5 |
-| Record who breaks | `track_breaks` | on or off | off |
+| Record who breaks | `track_breaks` | on or off | on |
 | Lag winner | `first_break_side` | home, away, nobody | nobody |
 | Breaks | `break_determination` | Alternate, Winner Breaks, Loser Breaks, Pre-determined (`by_schedule`), Lag on each frame | Alternate |
-| Break & finish | `break_finish_enabled` | on or off | off |
+| Break & finish | `break_finish_enabled` | on or off | on |
 | Golden break | `golden_break_enabled` | on or off; needs Break & finish | off |
 | Reverse break & finish | `reverse_break_finish_enabled` | on or off | off |
 | Break & finish needs the breaker | `break_finish_requires_breaker` | on or off: disciplines disagree | on |
@@ -245,7 +245,7 @@ Two teams in no league or tournament, everybody on one against everybody on the 
 | Team size | `team_size` | 1 to 10 in a league (1 is a singles league); 0 elsewhere | 0 |
 | Who meets whom | `rotation` | the order of a team night's frames; none is the cyclic order | none |
 
-- **The scorecard starts simple and grows.** With breaks not recorded there is no lag, no break and no special win: social players want the score and nothing else. A setting that adds something to the card is gated with `when:`, so the settings and the card stay in step. New recording features take the same `track_…` shape.
+- **Every new scorecard records who breaks and counts break & finishes** (UV, 15 Dec): matches, team matches, tournaments and leagues. What was made before keeps its own rules. Somebody who wants only the score can still just tap it, or turn Record who breaks off: then there is no lag, no break and no special win. A setting that adds something to the card is gated with `when:`, so the settings and the card stay in step. New recording features take the same `track_…` shape.
 - "Record who breaks" and "count break & finishes" are separate settings because they are separate questions.
 - Turning Record who breaks off mid-match hides the breaks already recorded. The database keeps them: they return if it is turned on again, and still count on the star.
 - `LEAGUE_GROUPS` ("Team play") is not in `GROUPS` on purpose: pages loop `GROUPS`, so a match or tournament page never shows a league-only setting. `lineup_cutoff_hours` is the exception, marked `league: true`, and `layout()` drops it unless told `{ league: true }`.

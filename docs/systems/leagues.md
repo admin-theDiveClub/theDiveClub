@@ -187,7 +187,7 @@ Making the schedule tells nobody because it is the LD's working document: it is 
 | Reserves | `max_reserves` on the season | 0 to 10 | The team's limit |
 
 - **Team size says how long the night is; the win condition says who won.** A team card is played to the end and every frame counts, whatever the target.
-- The starting rules are `TDCMatchDef.LEAGUE_DEFAULT_RULES`: five a side, 25 frames, draws allowed, breaks recorded and not worked out from the frame before. Every one can be changed. A fixed number of frames with draws allowed suits a team night best: two empty seats make no frame, so a race's target can become impossible to reach.
+- The starting rules are `TDCMatchDef.LEAGUE_DEFAULT_RULES`: five a side, 25 frames, draws allowed, breaks recorded, break and finishes counted, and who breaks not worked out from the frame before. Every one can be changed. A fixed number of frames with draws allowed suits a team night best: two empty seats make no frame, so a race's target can become impossible to reach.
 - A night may have its own rules, except the sport, the rule version and the team size, which belong to the league.
 - **Trap:** who may enter scores (`score_entry_mode`) is written in a league's rules but not held by the database for a league match: the two sides and the LD can always enter.
 - `private.tdc_check_league_rules` is the match check plus a team size. Changing a league's rules checks every one of its seasons.

@@ -201,9 +201,9 @@ const TDCMatchDef = (() => {
 		{ group: 'Officials and approval', scope: 'rules', key: 'dispute_window_hours', label: 'Dispute window (hours)', type: 'int', min: 0, max: 336, when: (r) => r.approval_mode === 'dispute_window' || r.approval_mode === 'both' }
 	];
 
-	// Every key a ruleset must carry, at its quietest setting. A match made
-	// without touching anything is the simple card: two names, two scores, a
-	// win button each side. Settings are what make it grow.
+	// Every key a ruleset must carry, at its quietest setting but for two: who
+	// breaks is recorded and a break & finish counted on every new scorecard
+	// (UV, 15 Dec). A plain win still needs neither the lag nor the break.
 	//
 	// Kept in step with private.tdc_check_match_rules, which refuses a ruleset
 	// that is missing a key or carries one it does not know.
@@ -215,9 +215,9 @@ const TDCMatchDef = (() => {
 		discipline: '8ball',
 		win_condition_type: 'race_to',
 		win_condition_target: 5,
-		track_breaks: false,
+		track_breaks: true,
 		break_determination: 'alternate',
-		break_finish_enabled: false,
+		break_finish_enabled: true,
 		draws_allowed: false,
 		tiebreak_method: 'sudden_death_frame',
 		on_time_expiry: 'finish_current_frame',
@@ -255,8 +255,6 @@ const TDCMatchDef = (() => {
 	//   by_schedule — team play lags every frame and the sheet says who
 	//     breaks. winner_breaks and loser_breaks cannot be derived here at
 	//     all, because frame 4 routinely finishes before frame 3.
-	//   track_breaks — on, because break_determination is only shown when it
-	//     is, and a league scoresheet records who broke.
 	//   coordinator_approval — a team card is signed by both captains and
 	//     then published by the league director. The dispute window means
 	//     nothing on it: silence does not settle a team card.
@@ -271,7 +269,6 @@ const TDCMatchDef = (() => {
 		win_condition_target: 25,
 		team_size: 5,
 		draws_allowed: true,
-		track_breaks: true,
 		break_determination: 'by_schedule',
 		approval_mode: 'coordinator_approval'
 	});
