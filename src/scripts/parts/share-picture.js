@@ -210,7 +210,7 @@ const TDCSharePicture = (() => {
 		// button on competitions page", .btn-primary.mg-enter): as tall as a
 		// field, its words bold in the middle, filled in the badge's colour and
 		// set in (the filled buttons' hard inner shadow), or a grey line round
-		// it for a status the badge greys (TDCParts.STATUS_BADGE: pending)
+		// it for a status the badge greys (TDCParts.eventState: off)
 		const badgeEl = TDCParts.statusBadge(view.status, view.statusWords);
 		const statusText = badgeEl.textContent;
 		const BADGE_COLOR = { pending: C.muted, warn: C.warning, disputed: C.error };

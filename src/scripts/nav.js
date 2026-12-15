@@ -281,9 +281,9 @@
 	// The words only, for a nav that does not load match-settings.js.
 	const WIN_SAID = { race_to: 'Race to', best_of: 'Best of', fixed_frames: 'Fixed frames', timed: 'Timed' };
 	const LEAGUE_SAID = { taking_entries: 'Taking entries', running: 'Running', on_break: 'On break' };
-	const LEAGUE_STRIP = { taking_entries: 'is-go', running: 'is-on', on_break: 'is-rest' };
+	// An event's row in the colour every page gives its state (TDCParts.eventState)
+	const EVENT_STRIP = { in: 'is-go', live: 'is-on', off: 'is-rest' };
 	const TOURNAMENT_SAID = { draft: 'Draft', open: 'Open for entries', ready: 'Ready to start', in_progress: 'Running' };
-	const TOURNAMENT_STRIP = { draft: '', open: 'is-go', ready: 'is-go', in_progress: 'is-live' };
 
 	function menuEl(tag, cls, text) {
 		const e = document.createElement(tag);
@@ -361,7 +361,7 @@
 		// The league's page (/competition/?c=<season id>, 7 Dec)
 		const href = '/competition/?c=' + encodeURIComponent(l.league_season_id);
 		const inIt = l.my_status === 'active';
-		return menuRow(href, LEAGUE_STRIP[l.status], l.league_name, [
+		return menuRow(href, EVENT_STRIP[TDCParts.eventState(l.status)], l.league_name, [
 			LEAGUE_SAID[l.status] || l.status,
 			l.my_team_name && { team: l.my_team_name },
 			// A singles league's players are each captain of a team of one: redundant (UV, 20 Nov).
@@ -374,7 +374,7 @@
 	function activeTournament(t) {
 		// As /tournaments/: the tournament page (UV, 5 Dec).
 		const href = '/competition/?c=' + encodeURIComponent(t.id);
-		return menuRow(href, TOURNAMENT_STRIP[t.status], t.name, [
+		return menuRow(href, EVENT_STRIP[TDCParts.eventState(t.status)], t.name, [
 			TOURNAMENT_SAID[t.status] || t.status,
 			menuWhen(t.starts_at),
 			t.i_run_it ? 'You run this' : ''

@@ -405,7 +405,7 @@
 	// the format and the status; then the facts, each only if the director
 	// set it.
 	function renderBanner(s, picture) {
-		els.hero.className = 'jumbo lj-hero poster-status-' + s.status;
+		els.hero.className = 'jumbo lj-hero poster-is-' + TDCParts.eventState(s.status);
 		els.pic.replaceChildren(TDC.tournamentPic(picture, s.name));
 		els.name.textContent = s.name;
 		els.meta.textContent = FORMAT[s.format] || s.format;

@@ -154,10 +154,11 @@ const TDCParts = (() => {
 	const statusWords = () => TDCPosterWords.STATUS;
 	// words: a page's own words for the statuses (a league season's: Taking
 	// entries, Running, On break, Finished); the poster's when not given
-	const STATUS_BADGE = { draft: 'pending', open: 'needs-you', ready: 'needs-you', in_progress: 'live', on_break: 'pending', complete: 'verified', cancelled: 'pending' };
+	// in the colour every page gives that state (eventState, below)
+	const STATE_BADGE = { in: 'live', live: 'warn', off: 'pending' };
 	function statusBadge(status, words) {
 		const b = document.createElement('span');
-		b.className = 'badge ' + STATUS_BADGE[status];
+		b.className = 'badge ' + STATE_BADGE[eventState(status)];
 		b.textContent = (words || statusWords())[status];
 		return b;
 	}
@@ -389,11 +390,12 @@ const TDCParts = (() => {
 	//   href (a link) or onTap (a button); pic: an element; name; lines: [text
 	//   or node, …]; who: a person (person(), above) in place of the three; state: in (green) · live (yellow) · off (grey);
 	//   said: the state in words (read out, and the outline's title); end: a node
-	// An event's state on a small banner, one rule for every page (UV, 10 Dec):
-	// running green, finished grey, every other status yellow. Takes a
-	// tournament's or a season's status, and the venue list's league words
+	// An event's state, one rule wherever it is coloured (UV, 10 Dec; the profile
+	// menu and an event's own badge too since 15 Dec): running green, finished or
+	// cancelled grey, every other status yellow. Takes a tournament's or a season's
+	// status, and the venue list's and the menu's league words
 	function eventState(status) {
-		if (status === 'complete' || status === 'finished') return 'off';
+		if (['complete', 'finished', 'cancelled'].includes(status)) return 'off';
 		if (status === 'in_progress' || status === 'running') return 'in';
 		return 'live';
 	}
@@ -549,7 +551,7 @@ const TDCParts = (() => {
 	}
 
 	return {
-		ring, picBox, byRank, ROLE_NAME, roleName, initials, face, names, person, under, readNames, bannerPerson, clockMark, whole, marked, whenLine, STATUS_BADGE, statusBadge, message,
+		ring, picBox, byRank, ROLE_NAME, roleName, initials, face, names, person, under, readNames, bannerPerson, clockMark, whole, marked, whenLine, statusBadge, message,
 		search, findPeople, matching, addBox, stops, smallBanner, eventState, matchRow, facts, openRow, heading, choices, field, input, cross, cueTaps,
 		get STATUS_WORDS() { return statusWords(); }
 	};

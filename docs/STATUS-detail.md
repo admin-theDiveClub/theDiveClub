@@ -194,11 +194,10 @@
 
 **UV:** "The picture and name display should be consistant site-wide as well", then on the plan: "Yes, every page should share but obviously different pages use different layouts" and "so it can optimize site-wide for other elements like this". The person is built (`players.md`, "A person's picture and name").
 
-**The plan for the rest, looked at on the pages in WebKit at 420. UV has not answered yet; build nothing before his go.** What players notice most first. The last column is Claude's recommendation.
+**The plan for the rest, looked at on the pages in WebKit at 420. UV, 15 Dec: "go with all your recommendations".** What players notice most first. A row goes once it is built, in this order, a commit each.
 
 | # | Element | Where it differs | Recommended |
 |---|---|---|---|
-| 1 | An event's state colour | Cards: running green, open yellow, finished grey (UV, 10 Dec, ui-list 295, `TDCParts.eventState`). Profile menu: running yellow, open green (UV, 16 Nov, `ui.md` State colours; `nav.js` `LEAGUE_STRIP`, `TOURNAMENT_STRIP`). An event's own banner: its badge green when open, ready and finished (`STATUS_BADGE`) | 10 Dec's everywhere |
 | 2 | An event's card in a list | `/competitions/` and the home page (`TDCEventBanner`): dates, venue, places as squares, what it asks of you. A club's page (`venue.js`, `leagueTile`, `tournamentTile`): "From 29 Dec 2026 · 16 players" and no more | `TDCEventBanner`, without the venue on the club's own page |
 | 3 | A pop-up card's top | Staff's order card, a player's own order (`shop-order.js`) and the owner's Titles open by `showModal()`, not `TDC.cardOpen`: the order cards' heading is cut in half and has no bar to close by | `TDC.cardOpen` (`ui.md`, "Cards over the page"); a fault, no question |
 | 4 | Asking whether you are playing | "Confirm your place", green (menu); "Say you are playing", yellow (cards); "Confirm that I am playing" (the league's page) | "Confirm you are playing", yellow |

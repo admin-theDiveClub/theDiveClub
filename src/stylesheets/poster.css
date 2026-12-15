@@ -21,12 +21,10 @@
 
 /* ── The banner's colour, by the tournament's status ───────────────── */
 
-.poster-status-draft       { --strip-color: var(--text-muted); }
-.poster-status-open        { --strip-color: var(--color-primary); }
-.poster-status-ready       { --strip-color: var(--color-primary); }
-.poster-status-in_progress { --strip-color: var(--color-warning); }
-.poster-status-complete    { --strip-color: var(--text-muted); }
-.poster-status-cancelled   { --strip-color: var(--color-error); }
+/* By the one rule every page has (TDCParts.eventState) */
+.poster-is-in   { --strip-color: var(--color-primary); }
+.poster-is-live { --strip-color: var(--color-warning); }
+.poster-is-off  { --strip-color: var(--text-muted); }
 
 .jumbo-facts[hidden],
 #p-more[hidden] { display: none; }
