@@ -41,6 +41,7 @@ UV designs this with you. You bring the picture, the memory and the consistency;
 
 - **Build from the parts we already have. Always.** Every element, section, pop-up or page is made from our shared parts (`design/in-place-editing.md` §2, `src/scripts/parts/`), never from scratch. If no part fits, say so and design the new one with UV; then it joins the list.
 - **A better idea on the way** is one line at the end, never part of the build.
+- **On art and vision, lean on UV's ideas.** Asked about them, work from what UV has said, saved and made. Don't produce new ones.
 - **Corrected twice on the same thing? Stop.** Go back to the sentence in §2. Don't patch a third time.
 - **Never present your choice as UV's decision.**
 
