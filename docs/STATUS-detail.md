@@ -61,28 +61,18 @@
 4. Open My Matches signed out: the card over it. Close it: "You're not signed in · Log In".
 - Never tried: signing in through it for real, Google, the emails. *Claude's:* the card's width, the line after closing, a new tab still going to the login page.
 
-**4s · The clubs' hours and details**
-- On the club's page, signed in as its owner or admin: a day of the hours, a detail, the picture, the + after the tables.
-- Still to give: Billiard Café (Rivonia)'s hours; The Dive Club's hours, tables, phone, WhatsApp, email, map link, socials and description, and whether its area reads "Lonehill, Fourways".
-
 **R1 · Rivonia 8MTL, "8-Ball Mainstream" on the site**
 The league is live with 12 teams and its nights imported from CueScore. The data set, its README and the scripts are in `private-data/rivonia-8mtl-2026-27/` (names and emails: never committed). **Never run its first `import.sql` again**: it finds the league and teams by their old names and would make new ones.
 
-For UV:
-- **RACK IT UP 14 – 11 Streetwise Combo (25 Nov):** was `import-2026-11-25-rackitup.sql` run? It resets the night scored on the site and puts in CueScore's, with Jason Govender in Manoj Ramjith's place, and stops if the night has changed since 27 Nov. Claude checks it after. The other three nights of 25 Nov are in and checked.
-- **Cheeky Tiger's two postponed nights:** was `import-postponed-2026-11.sql` run? (21 – 4 against BSC Travelers, 22 – 3 against RACK IT UP.) CueScore marks no lag on the Travelers' frame 11 (Chris Pandazis 0 – 1 Pat Carolin), so it goes in with none: confirm, or say who lagged. Should the two keep 21 and 28 Oct, or take the nights they were played (18 and 11 Nov)?
-- **Cheeky Tiger v Break and Blaze (18 Nov)** had 5 frames scored on the site, by whom unknown.
-- **Details to get:** Miyelani Sombhani (The Ultimates) and Nolwazi November (The Underdogs), both in as names with no email; one more player's email is incomplete. An email put on their record links them when they sign up.
-- **Ask the league director:** each team's captain (needed before a night is run on the site); which players are unpaid (to be suspended); the one player in the players file whose team is not in the results; and the dates. Every night moved a week for 4 Nov's public holiday, which put round 7 on 25 Nov (Scotch Doubles), round 9 on 16 Dec (festive break) and round 12 on 3 Feb (Annual Singles).
-- **Bryanston SC's Google Maps listing:** Claude adds it as a club in a migration. BSC Travelers' 11 home nights are there and carry a note until then.
-- **Knights' home nights have no tables:** the league director sets them.
-- **Visible to public** stays off until the players are told. Look at the season, its nights, the standings and a scorecard first.
-- **To decide:** what happens when a player signs up with another email than the league has; whether a league night should have a publish step (today it is both signatures and no more).
+Checked on the live site, 15 Dec: both late imports are in (RACK IT UP 14 – 11 Streetwise Combo; Cheeky Tiger 21 – 4 BSC Travelers and 22 – 3 RACK IT UP, on 21 and 28 Oct), Cheeky Tiger 22 – 3 Break and Blaze too; every team has a captain; the league is public.
 
-**4fj · Old tournament matches that are on no draw** (`docs/systems/tournaments.md`, "Matches off the draw")
-1. Run `supabase/scripts/loose-tournament-matches.sql` in the SQL editor on production. It only reads.
-2. Send Claude the rows, saying which belong to which draw (`by_director` true is a strong sign it was a draw match). Claude writes the migration that links them.
-3. To try after: take a match off a draw. It is under Off the draw on Run the draw's card, with Put back and Delete. Delete asks, and is refused once a frame was played.
+For UV:
+- **9 Dec:** The Underdogs v RACK IT UP was started with nothing scored, and four more nights have no result.
+- **16 Dec:** Knights v Streetwise Combo has no tables. The league director sets them, as for every Knights home night.
+- **Details to get:** Miyelani Sombhani (The Ultimates) and Nolwazi November (The Underdogs), both in as names with no email; one more player's email is incomplete. An email put on their record links them when they sign up.
+- **Ask the league director:** which players are unpaid (to be suspended); the one player in the players file whose team is not in the results; and the dates. Every night moved a week for 4 Nov's public holiday, which put round 7 on 25 Nov (Scotch Doubles), round 9 on 16 Dec (festive break) and round 12 on 3 Feb (Annual Singles).
+- **Bryanston SC's Google Maps listing:** Claude adds it as a club in a migration. BSC Travelers' 11 home nights are there and carry a note until then.
+- **To decide:** what happens when a player signs up with another email than the league has; whether a league night should have a publish step (today it is both signatures and no more).
 
 ### New since 12 Dec
 
@@ -129,11 +119,6 @@ For UV:
 2. The badge again: **Cancel this tournament**. Type something else: "The name did not match, so nothing was cancelled." Then its name: the badge reads Cancelled, admin@ is told what went back, and your phone its refund or "You were on its list."
 3. Claude reads the notices and the ledger on production.
 
-**4dg · Buying credits at the bar** (`docs/systems/foundations.md`, "Buying credits")
-1. The profile menu shows your credits with ⊕ Add: slide to an amount, Checkout, Get my code. A code and a QR, Waiting for payment.
-2. The staff phone's camera on the QR opens the request: Cash or Card, Confirm. Within 4 seconds the first phone reads Paid.
-3. A waiting request is under Account › Credits and orders with Show code. Staff can't confirm their own. The owner changes pricing on the Add credits card (R1 each, 10 to 1,000 in tens, no discounts).
-
 **4ds · The shop, as a customer** (`docs/systems/foundations.md`, "The shop")
 1. Categories as cards; a tap gives its products from the foot of the screen; a product gives its card: − n +, Add to cart. The list, the category and the cart bar show the count. Tap it again: Update cart, and at 0, Remove from cart. A category of one product opens straight to it.
 2. Switch a product off as the owner: it is struck through in carts.
@@ -143,11 +128,6 @@ For UV:
 1. The chalk turns very slowly; a touch stops it for good; drag turns it, pinch zooms. Its light and shadow follow the page's. With Less motion on it never turns.
 2. Give the product its photo on the shop, as the owner: the category's card shows it.
 - *Claude's:* the lamp's brightness, the room's grey and the exposure (`LIGHT` in `shop.js`); the shadow (`--shop-model-*`); the viewer's own hand that shows it can be turned. Never seen in Safari.
-
-**4dl · Ordering**
-1. A coffee and some merch, View cart, Pay with credits or At the club, Place order.
-2. The order card: the number large (a letter for the day, A = Monday, then the day's count), a QR, where it stands, the lines, where to collect.
-3. Cancel order (asked first): credits back. Too few credits: "You need … more credits", with Add credits. It is also under Account › Credits and orders.
 
 **4dm · The bar** (`docs/design/shop.md`, Stage 4)
 1. Order a coffee on the other phone: within 5 seconds it is under New, flashing, with a chime (tap the staff page once first: browsers allow sound only after a tap).
@@ -180,11 +160,6 @@ For UV:
 - Publish 3–5 on the draw. The match page, each player's list and profile, and a follower's feed all read it, and the ratings move. One score typed is a draft and counts nowhere.
 - *Claude's, to confirm:* sanctioned tournaments count too; a match with frames keeps its frames on the star.
 
-**4fp · The bye left in round 2**
-- When a player was confirmed into a bye's empty place, the bye's player stayed in round 2 as well. `private.tdc_follow_entrants` ends the bye and calls `tdc_cascade_draw`, whose fault (an away place never emptied) was fixed on 8 Dec by migration `20261208141616`.
-- To prove it: confirm a player into a bye on a test draw and look at round 2, both on the top and the bottom half of a match.
-- Annual Scotch Doubles' draw has three teams in rounds 1 and 2 at once, from before. Leave it, or have Claude put it right?
-
 **PC3 · A tournament's cards as a player** (`docs/systems/competition.md`, "Who sees what")
 1. On your own tournament: Status card › See it as a player.
 2. Tap the name, the date, the clubs, the co-ordinators, the tiles, the places, a round's name and a match: each card says only the people running it can change it, nothing moves, there is no Save. A started match's card shows the score with no arrows, and Open the match page in yellow.
@@ -205,7 +180,7 @@ For UV:
 
 **4do, 4dj, 4dp, 4dr, 4o · The old poster page**
 - `/tournaments/poster/?t=<id>` still works, but the short links and QRs open the tournament page, and nothing links to it. Its settings (entrants and draw on or off) have no place on the new page.
-- **For UV:** does it go, or get a link and a home for its settings? If it stays, look at it signed out and as a player: the banner's facts, Confirmed and Interested with pictures, How it is played, Round by round, the draw, a tap on a player to their profile.
+- **For UV:** may the address open the tournament's page, as the other old pages' do (*Claude's* recommendation)? The page and its settings then go.
 
 ### Leagues and team nights
 
@@ -399,10 +374,6 @@ For UV:
 - An Android phone at 20% or less, unplugged, or with data saver on: the light holds and less motion shows as on; plug in and it is back.
 - Switch apps and back on a league, a scorecard and a draw: live scores still follow.
 - To judge (*Claude's*): 20% as "low"; the match page keeping its live connection while hidden.
-
-**4ab · The neumorphism page** (`/sandbox/neumorph/`)
-- A sign-in form in the site's colours, wired to nothing; the look itself is locked by UV and the site has moved on from it.
-- *Claude's* choices on it, for UV if the page is kept: the light's band round the screen and its speed, the words on its controls, Email rather than the picture's username, the tagline.
 
 ---
 

@@ -6,7 +6,7 @@
 
 Last updated: **15 Dec 2026** (headings inside a pop-up card are one grey; the list rewritten short).
 
-**The live database has every migration in the folder**, up to `20261215090000_my_match_list_pictures` (read 15 Dec). **The live site is `main` at `6aaa027`** (15 Dec, 10:38), level with `production`: everything below is on it. A row for something newer says **Deploy first**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** `notify-card`, `notify-push`, `payments` and `device-login` are as the repo has them; `send-shop-emails` is not (§1, EF1).
+**The live database has every migration** up to `20261215090000_my_match_list_pictures` (read 15 Dec), but for CR1's. **The live site is `main` at `6aaa027`** (15 Dec, 10:38), level with `production`: everything below is on it. A row for something newer says **Deploy first**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** `notify-card`, `notify-push`, `payments` and `device-login` are as the repo has them; `send-shop-emails` is not (§1, EF1).
 
 ---
 
@@ -48,16 +48,15 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 
 | | What | Why, or how |
 |---|---|---|
+| CR1 | **Push migration `20261215100000_codes_and_refunds`, then deploy the site** (UV, 15 Dec) | Only owners and admins make redeem codes, nobody redeems one they made, and a refund gives each payer back what they paid. Then look: Redeem Codes is gone for plain staff |
 | EF1 | **Deploy the shop's emails:** `npx supabase functions deploy send-shop-emails --use-api` | The live copy is from 24 Nov. Until it is deployed, a receipt for credits bought online says "Cash" instead of "Online (PayFast)" |
 | 4ep | **Check Supabase's Redirect URLs, then try the sign-in card** | Without two entries, Google sign-in and a sign-up email from a league's page land on the home page † |
 | 3 | **Turn on the signup bot check** (Turnstile or hCaptcha) | Entering a competition rests on a confirmed email alone; this is the other half of "a verified account" |
 | PM7 | **Ask PayFast to turn off Multi-Currency Pricing on The Dive Club's account** | Its pop-up opens in euros. The site sends rand only, and the account has no setting for it. Until then a player can tap the total and pick ZAR |
 | VW1 | **Once Rafique Limbada has an account, make him The Wanderers Club's owner** | Its page says "Nobody is listed yet" until then. A row in `tbl_venue_staff` (the venue, his user id, `owner`) in Supabase's Table Editor, or ask Claude for a migration. The club has no picture yet |
-| 4s | **Fill in the clubs' hours and details** | The Dive Club's and Billiard Café (Rivonia)'s; what is still to give: † |
-| 4gd | **Set two clubs' table counts** on their pages (the + after the tables) | Randpark Ridge lists 20, but a draw used table 21. Basil's has none, but Summer Singles used 1 to 3 |
+| 4s | **Give The Dive Club its hours and a description** | Its page has neither; everything else is in, and Rivonia's hours too. On the club's page, as its owner: tap a day, or the detail |
 | 4c | **Give the footer its four social addresses**, then look at it in both themes | They go nowhere today (`_includes/footer.html`). About and Contact reach the broken-link page until those pages exist (P2) |
-| R1 | **Rivonia 8MTL (8-Ball Mainstream): what UV still owes the league** | Players' details, captains, the unpaid, dates, the Bryanston listing † |
-| 4fj | **Run the list of old tournament matches that are on no draw** | Claude links them once UV says which † |
+| R1 | **Rivonia 8MTL (8-Ball Mainstream): what is left** | Knights v Streetwise Combo on 16 Dec has no tables; 9 Dec has one result of six; then the details, the unpaid, the dates and the Bryanston listing † |
 | 4eu | **Fill in the rest of `docs/wording.md`**, and look at a match's Breaks | Alternate, Winner breaks, Loser breaks, Pre-determined, Lag on each frame; no "breaks them all" |
 | 4fm | **Go through this section with Claude**, a few rows at a time: tried, or drop | §3b too |
 
@@ -96,12 +95,10 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | PM8 | **Pay R… for an entry from your iPhone, refund it, pay from credits, cancel** | Paying from credits and the refund on cancelling are tried. Left: Pay R… on an entry, Refund to credits, the shop's Pay R… † |
 | PM9 | **Lower an entry fee after somebody paid** | The difference comes back with a notice. Raising it, and paying the rest, are tried |
 | PM10 | **Uncancel Test Payments, then cancel it** | † |
-| 4dg | **Buy credits at the bar**, two phones, one signed in as staff | † |
-| 4di | **Stock the shop** | Real products, prices in credits, how each is collected, a picture. The Terms say "Everything we offer is listed in our Shop", but Studio services and Art are off it (B1) |
+| 4di | **Four products have no picture** | Custom Team Shirts, Versus Socks, Arcade Games and Simulator Time. And the Terms say "Everything we offer is listed in our Shop", but Studio services and Art are off it (B1) |
 | 4ds | **The shop, as a customer** | † |
 | 4dt | **Taom Chalk in 3D** | Upload its photo first † |
-| 4dl | **Order from the shop** | † |
-| 4dm | **Run the bar from Staff › Orders**, two phones | † |
+| 4dm | **Run the bar from Staff › Orders**, two phones | No order has been started, made ready or collected yet. One from 25 Nov still waits (300 credits, pay at the club), to be collected by 25 Dec † |
 | 4ej | **Scan the credits card's and an order's QR** with an iPhone and an Android | Each opens its staff page. Open: the logo's wide empty margins make the diver small; crop to the drawing? |
 
 ### Tournaments
@@ -112,14 +109,12 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | 4gf | **A test tournament from start to finish on its page** (4dv: make it recurring) | † |
 | 4go | **A card with the keyboard up**: Status picked by a column, Event name, the add box | The title and the bar at the top stay in sight, in Safari and in the app |
 | TP3 | **Fill a tournament's places** (maximum 4) | Interested take no place: four confirmed and more names down all go in. I'm interested stays on and says Full, Confirm my entry goes, and confirming a fifth is refused until the maximum is raised |
-| 4gm | **Basil's Friday Super Comp (4 Dec): "The draw has moved on"** | Update the draw puts Victor in Last 8 Match 1. After that a changed result moves the draw itself |
 | 4fw | **Win a tournament match on a phone with the tournament's page closed** | The deciding frame submits with no question, the card locks, "Match over. The result is in.", and the winner is in the next round on the TV. Then correct it from the match's card |
 | 4fx | **Play one through with Matches start on their own** | A semi-final starts once both its players are known, with nothing else in its round started. Two players meeting off byes wait for Start |
 | 4fy | **Clear result on a played final**, then on a semi-final | The places read "Winner of…" again and the match is gone; earlier rounds reopen. Drag a place onto a scored match: it says the match is deleted first |
 | PC10 | **Clear one result in the middle of a draw** | Both players stay, the rounds before keep their scores, the winner leaves the next round |
 | 4es | **Score a match on the draw, then look for it elsewhere** | The same score on the match page, both players' lists and profiles, and followers' feeds † |
 | 4ft | **The cue ball on the TV** while a director steps a score up | Lag to home: home breaks at 0–0, away at 0–1, home at 1–1 |
-| 4fp | **Decide: a bye left in round 2** | A player confirmed into a bye could leave the bye's player in round 2 too, so they were there twice. Probably fixed on 8 Dec; Annual Scotch Doubles' draw still holds three teams twice † |
 | 4ez | **Buy a knocked-out player back in** | Their screen › Buy in again, tick its Paid, drag them onto a place. Should the button show before play starts too? |
 | 4fa | **A double elimination night**, 5 to 8 players | The losers' side below, with byes where a first-round bye drops nobody; the grand final's reset on and off. Should filling from the outside in work for it? |
 | 4fb | **A round robin**, 5 players | Ten matches in five rounds, one resting each; level scores with draws allowed; each pair meeting twice; the tie-breaks |
@@ -135,7 +130,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | VP1 | **Leagues and Tournaments in a private window** | Only public ones, running or not |
 | PC15 | **Share a tournament's QR card to WhatsApp, and scan the code from the chat** | † |
 | 4dk | **Give a tournament a picture**, then remove it | Its shield shows it, signed out too; removed, the trophy is back |
-| 4do | **The old poster page** (4dj, 4dp, 4dr, 4o): does it stay? | Nothing on the site links to it since the tournament page took over † |
+| 4do | **The old poster page** (4dj, 4dp, 4dr, 4o): may its address open the tournament's page? | Nothing on the site links to it, and the short links and QRs already open the tournament's page. *Claude's:* yes, as the other old pages do † |
 | 00 | **A competition match's settings as a player, then as its director** (A2, A3) | As a player only the lag winner can be changed; as the director everything, until it is settled |
 
 ### Leagues and team nights
@@ -156,8 +151,6 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | 00000000 | **A league's page open on a second phone while a match is scored** | It follows with no reload. Clear the schedule with a signed match in it: refused |
 | LT1 | **A league season's page** | Under the tiles: the nights, the night's matches with "Table n", the Tables card, then the players or teams |
 | 4df | **Make a singles league and play a night** | † |
-| 4du | **Summer Singles** (4ff) | 23 Nov with 15 matches and scores, every player ranked, Brandon v Luke 4–4 a draw; 30 Nov with 18 matches, nobody meeting the same player twice |
-| 4bn | **8-Ball Mainstream's Who meets whom** | The sheet's own order; a night's frame 6 is H2 v A3 |
 | 4aw | **Sign in as a league player whose account matches the league's email** | A yellow strip says they are linked and opens the league; the cross keeps it gone on that device. Claude checks the rows |
 | 0000000 | **A league's and a team's picture** (0000000000000) | A league's by whoever runs it, a team's by its captain: change it, remove it, the old mark is back. A player who is not captain gets no control. Claude checks one file, then none |
 
@@ -185,7 +178,6 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | 4eq | **Where you're signed in** (your account) | † |
 | 00b | **Merge a walk-in into an account** (2, A5) | The one thing left that could lose real data. It cannot be undone † |
 | 4ep | **Paste a messy walk-in list** | `4) UV`, `4 UV420`, `jo  smith 🎱`, `o’brien`, `123` gives UV once, Jo Smith and O'brien; 123 is dropped |
-| 4ec | **Use the site as usual** | Any "permission denied" on a tournament, league or match page: tell Claude which column it names |
 | 4aa | **The title ladder** (Staff › Titles, as admin@) | † |
 
 ### Clubs
@@ -217,7 +209,6 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | PC17 | **The profile menu, tapped the moment it opens**, several times on three pages | Each tap opens what it names the first time. If one fails, say which and where: it was never made to fail here |
 | 4a | **The light theme** | † |
 | M3 | **The battery measures** | † |
-| 4ab | **The neumorphism page** (`/sandbox/neumorph/`) | The trial the site's look came from. Claude's choices on it: † |
 | 4bg | **Paste a link into WhatsApp** (4) | `thediveclub.org/L-BC8MTL`: both logos and "Billiard Cafe 8-Ball Mainstream"; a page's link: its title and the share picture. One WhatsApp has seen before may keep its old preview |
 
 ---
@@ -387,15 +378,12 @@ Real, small, and none of them blocking.
 | **Venue staff are rank 0 against a match's referee** | In a social match at a club, staff may score but cannot change a frame the referee set. Nobody has hit it |
 | `src/resources/branding/hero.jpg` is 0 bytes | Nothing uses it. UV: dealt with later, with the home page |
 
-**The site doesn't do what UV decided** (found 15 Dec, checking every old decision against the code). Each: build it as decided, or keep it as it is?
+**The site doesn't do what UV decided** (found 15 Dec, checking every old decision against the code; checked again the same day against everything UV ruled since, and the stale ones taken out).
 
 | Id | Today | What UV decided |
 |---|---|---|
-| UD1 | **The draw opens on the bracket, not on Rounds** | UV, 27 Nov: Rounds is the default view. `roundsView` in `competition.js` starts false unless this browser chose Rounds |
 | UD2 | **No page shows a team's star** | UV, 25 Nov: a star on every team's card. It went with the old league pages; the counts are still there (`tdc_team_star_counts`) |
-| UD3 | **The standings always count matches being played** | UV, 29 Oct: a Live switch for each viewer, off to start with, so the first table everybody sees is the signed one |
-| UD4 | **A signed team card can only be put right by resetting the night** | UV, 23 Oct: the league director sends it back or corrects its frames. The card says they can change it and the database allows it, but its switches are grey for them too, and there is no send back |
-| UD5 | **Remove keeps a tournament player who has played, marked Withdrawn** | UV, 4 Dec: it removes them outright, whatever they have played. Keeping them was Claude's |
+| UD3 | **Signed in, the league standings count matches being played; signed out, only signed nights** | So two people can see two tables on a league night. UV, 29 Oct: a Live switch for each viewer, off to start with. It went with the old Standings tab (Claude's, 7 Dec) |
 | UD6 | **The knockout after the groups waits for Make the knockout** | UV, 4 Dec: it fills as each group settles and its matches start by themselves. The page shows the names only |
 | UD7 | **Two players who both come from byes wait for Start round** | UV, 4 Dec: matches start on their own, these included; the switch's own words say so too (4fx) |
 
@@ -403,9 +391,8 @@ Real, small, and none of them blocking.
 
 | Id | What | Where |
 |---|---|---|
-| FA12 | **Money: any staff member can give themselves credits** | They can make redeem codes (up to 100,000 credits each, 200 at a time) and redeem one onto their own account. Adding credits by hand is for owners and admins only, and never to themselves; the codes have neither guard (`tdc_generate_redeem_codes`, `tdc_redeem_code`). Every code keeps who made it and who used it |
-| FA13 | **Money: when two people paid for one pair or team, the refund all goes to the last of them** | `private.tdc_refund_site_payment`. It happens when the fee was raised and somebody else paid the rest |
 | FA21 | **While "Who won the lag?" waits, the other phones stop following the match** | `busyScoring` in `match.js` counts the question as scoring, for somebody only watching too: they get "Someone else has scored" and Refresh. With Lag on each frame or Pre-determined it is every frame |
+| FA34 | **A signed team card: "Only the league director can change it now", but its switches are grey for them too** | `lockedCard` in `league-card.js` shuts everybody out, and the database would allow it. Until then: reset the night. UV, 23 Oct: the director corrects its frames |
 | FA1 | **"Ada wins it, 5–3. Submit the card?" is never seen on the match page** | `showFinishOverlay` in `match.js` draws it inside the hidden old stage. While it is up, the other phone's changes are held back. Submit on the scorecard panel still works |
 | FA2 | **A second buy-in can't be put back on the draw** | Buy in again shows once play has started, and from then the draw refuses any placing. Today only Clear to start lets them back |
 | FA3 | **Buy in again is offered in a round robin with a knockout after it, and refused** | `knocksOut` in `competition.js` offers it; `tdc_add_buy_in` refuses every round robin |
@@ -441,7 +428,6 @@ Real, small, and none of them blocking.
 | Check | What it wants |
 |---|---|
 | `competition-full` | Its step "on again, and back by the status badge" looks for `[data-status]` buttons, which only a league's Status card has now |
-| `staff` | Expects the tiles of 8 Dec; Events, and Coaches and officials, have been added |
 | `match-singles`, `match-look`, `dots-taps` | Open More by `.mv-more-q`, on the hidden old stage; it is `#mv-new-more` now. `match-singles` also presses the old frame card's chips and the old history table; rewrite it against the history block and the frame's connected cards. It writes to the local copy |
 | `card-sits` | A short card 6px off the foot in WebKit at 420: the test window's own (the check's `foot()`), or the card on a phone? Look with PC2 |
 | WebKit | The checks that write (a team night, singles, doubles, a tournament's run, staff, a venue, the shop, a profile) have not been run there. After a reset and a seed: `node tools/page-check/check.mjs <page> --engine webkit --widths 420` |
