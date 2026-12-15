@@ -30,7 +30,7 @@
 // As a player (Player 01, in the league, not yet said playing): the same
 // banner, what whoever runs it taps opening locked (DECISIONS 8 Dec;
 // competition-locked.mjs), the names down a count only,
-// Confirm that I am playing and I am not playing (each read back after a
+// Confirm you are playing and I am not playing (each read back after a
 // reload), Details and the Rules screen with no controls, the standings.
 // Signed out (the season is visible to the public): the same banner, Join this
 // league, the standings by display name, the same cards locked, the
@@ -728,8 +728,8 @@ const reader = (visitor) => [
 const player = (seed) => [
 	...bannerSteps('player'),
 	...reader('player'),
-	step('Confirm that I am playing, then read back after a reload', `
-		const b = $('#mg-entities .mg-enter'); if (!b || b.textContent.trim() !== 'Confirm that I am playing') return 'the button says ' + (b ? b.textContent : 'nothing');
+	step('Confirm you are playing, then read back after a reload', `
+		const b = $('#mg-entities .mg-enter'); if (!b || b.textContent.trim() !== 'Confirm you are playing') return 'the button says ' + (b ? b.textContent : 'nothing');
 		if (!/Are you playing/.test($('.mg-enter-line').textContent)) return 'the line says ' + $('.mg-enter-line').textContent;
 		if ($$('#mg-entities .mg-enter').some((x) => /away/i.test(x.textContent))) return 'away is offered in a singles league';
 		b.click(); await quiet();
@@ -742,7 +742,7 @@ const player = (seed) => [
 		const b = $('#mg-entities .mg-enter');
 		if (b.textContent.trim() !== 'I am not playing') return 'after a reload the button says ' + b.textContent;
 		b.click(); await quiet();
-		return (await until(() => $('#mg-entities .mg-enter') && $('#mg-entities .mg-enter').textContent.trim() === 'Confirm that I am playing')) ? null : 'the button did not change back: ' + $('#mg-status').textContent;`, { shot: true })
+		return (await until(() => $('#mg-entities .mg-enter') && $('#mg-entities .mg-enter').textContent.trim() === 'Confirm you are playing')) ? null : 'the button did not change back: ' + $('#mg-status').textContent;`, { shot: true })
 ];
 
 const signedOut = () => [

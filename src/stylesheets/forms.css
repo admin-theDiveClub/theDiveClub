@@ -488,9 +488,10 @@
 
 /* A match waiting on you is the one thing in the list that is not just history. */
 .match-card.needs-you { border-color: var(--color-primary); }
+/* Something asked of you: yellow on every page (UV, 15 Dec) */
 .badge.needs-you {
-	border-color: var(--color-primary);
-	color: var(--color-primary);
+	border-color: var(--color-warning);
+	color: var(--color-warning);
 }
 .badge.disputed {
 	border-color: var(--color-error);

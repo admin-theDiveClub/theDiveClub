@@ -7368,7 +7368,7 @@
 	// as the Season tab offers them: Join this league where players may put
 	// their own name down (tdc_league_show_interest decides whether that is a
 	// name down or straight in), Withdraw while only a name is down
-	// (tdc_withdraw_league_entry), once in the league Confirm that I am playing
+	// (tdc_withdraw_league_entry), once in the league Confirm you are playing
 	// and I am not playing (tdc_confirm_league_entry, tdc_unconfirm_league_entry),
 	// and on a team I am away for a while and I am back
 	// (tdc_set_team_player_active; not in a singles league, where only whoever
@@ -7395,7 +7395,7 @@
 			list.push(button('Withdraw', 'withdraw', false));
 			line = 'Your name is down. Whoever runs the league will let you in.';
 		} else if (st === 'active') {
-			if (!mine.confirmed_at) list.push(button('Confirm that I am playing', 'confirm', true));
+			if (!mine.confirmed_at) list.push(button('Confirm you are playing', 'confirm', true));
 			else list.push(button('I am not playing', 'unconfirm', false));
 			if (teams && mine.entity_id) list.push(button('I am away for a while', 'away', false));
 			line = mine.confirmed_at ? 'You are in the league, and have said you are playing.' : 'You are in this league. Are you playing?';

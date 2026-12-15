@@ -130,7 +130,7 @@
 			if (asked.length) {
 				const go = node('a', 'btn btn-secondary', 'Open it');
 				go.href = '/competition/?c=' + encodeURIComponent(asked[0].id);
-				TDCParts.message(els.msg, 'Say you are playing in ' + asked[0].name, { hint: asked.length > 1 ? 'And ' + plural(asked.length - 1, 'more league') + ' below.' : 'Whoever runs it is waiting to hear.', buttons: [go] });
+				TDCParts.message(els.msg, 'Confirm you are playing in ' + asked[0].name, { hint: asked.length > 1 ? 'And ' + plural(asked.length - 1, 'more league') + ' below.' : 'Whoever runs it is waiting to hear.', buttons: [go] });
 			} else if (els.msg.classList.contains('mg-msg')) TDCParts.message(els.msg, '');
 			els.msg.hidden = !asked.length;
 		} catch (e) { TDC.error(AREA, 'the list could not be drawn.', e, els.status); }

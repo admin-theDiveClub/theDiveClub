@@ -512,7 +512,7 @@ button.nav-account-banner-main { margin: 0; border: 0; border-radius: 0; backgro
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
 }
-.nav-account-row-right.badge { font-size: 0.85rem; font-weight: 400; }
+.nav-account-row-right.badge { max-width: 7.5rem; font-size: 0.85rem; font-weight: 400; text-align: center; white-space: normal; }   /* long words take two lines, the league's name keeping its room */
 /* The people lists: a picture, the name, a green tick if you follow them, and
    when or how many at the right. Lighter than a row: nothing here is going on. */
 .nav-account-person {

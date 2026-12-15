@@ -368,7 +368,7 @@
 			l.i_captain && inIt && l.team_size !== 1 ? 'Captain' : '',
 			l.my_status === 'inactive' ? 'Inactive' : '',
 			l.i_run_it ? 'You run this' : ''
-		], inIt && !l.confirmed_at ? menuBadge('Confirm your place') : null, l.sanctioned && TDCSanctioned.mark('league'));
+		], inIt && !l.confirmed_at ? menuBadge('Confirm you are playing') : null, l.sanctioned && TDCSanctioned.mark('league'));
 	}
 
 	function activeTournament(t) {

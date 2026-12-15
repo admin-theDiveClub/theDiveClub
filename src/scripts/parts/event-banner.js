@@ -95,7 +95,7 @@ const TDCEventBanner = (() => {
 		if (venues && (c.venues || []).length) { where = node('span', 'cl-venues'); where.append(TDC.venueTags(c.venues)); }
 		const me = [];
 		if (c.i_run_it) me.push('You run this');
-		if (c.needs_me) me.push('Say you are playing');
+		if (c.needs_me) me.push('Confirm you are playing');
 		else if (c.my_status) me.push(said(MINE[c.kind], c.my_status, 'place'));
 		else if (!c.mine && TAKING.includes(c.status)) me.push(ENTER[c.entry_mode] || '');
 		const mine = me.filter(Boolean).length ? node('span', 'cl-me' + (c.needs_me ? ' is-asked' : ''), me.filter(Boolean).join(' · ')) : null;

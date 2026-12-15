@@ -198,7 +198,6 @@
 
 | # | Element | Where it differs | Recommended |
 |---|---|---|---|
-| 4 | Asking whether you are playing | "Confirm your place", green (menu); "Say you are playing", yellow (cards); "Confirm that I am playing" (the league's page) | "Confirm you are playing", yellow |
 | 5 | A match in a list | My Matches 3 : 1, no pictures (`TDCParts.matchRow`); a profile 3 : 1 with the opponent's picture (its own `matchRow`); the menu 3–1 (`menuRow`); the home page "1–3 v Player 01" | one row for the first two, the picture in it; "vs" and 3 : 1 everywhere |
 | 6 | A search's results | `/players/` and `/staff/`: each in a sunken pill, indented. Every pop-up: flat rows | flat (`in-place-editing.md` §2, Add box: "no pill") |
 | 7 | People in the staff lists | Top-ups, order cards, Verifications: the display name alone, no picture | the person (ui-list 13: every person shows their picture) |
@@ -219,6 +218,7 @@
 1. **An event's colour:** the menu, an event's banner and its poster: running green, open yellow, finished grey.
 2. **A club's page,** Leagues and Tournaments: the same cards as Leagues and tournaments, without the venue.
 3. **An order:** your own (Account, Credits and orders) and staff's (Orders, tap one): the heading whole, a bar at the top; pull it down, tap it, or tap off the card to close. Titles (owner): the same for a title and a group.
+4. **"Confirm you are playing"**, yellow: the menu's leagues, the event cards, the line at the top of Leagues and tournaments, the button on the league's page.
 
 ## 3a. UI work
 
