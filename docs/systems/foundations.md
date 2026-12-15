@@ -50,6 +50,25 @@
   - **Cross-cutting:** Platform (audit log, roles).
 - Commerce and Ranking never share tables. `player_id` on a transaction is nullable (cash sales with no linked member are valid).
 
+## Pictures (storage)
+
+Every bucket and its access rules are created in a migration. They are all built one way:
+
+- **The path is `<owner's id>/<random>.webp`**, held in a column on the owner's row. A check constraint on the column and the storage rules both say "only your own folder".
+- **Public on purpose.** A face has to show on pages seen without signing in, and a signed URL for each would be slow. Public isn't findable: the random path can't be guessed and nothing lists the bucket.
+- **The browser crops, shrinks to 512px and re-encodes before upload.** About 40 KB, and it strips EXIF, because phone photos carry where they were taken.
+- **Each upload gets a new name and the old file is deleted**, so a cached old picture can't be served in its place.
+- In a storage rule's subquery write `objects.name`, never a bare `name`: inside a subquery on `tbl_leagues` it means the league's name, and nothing matches.
+
+| Bucket | Held in | Set by | Who may |
+|---|---|---|---|
+| `player-avatars` | `tbl_players.avatar_path` | the profile | The player; for a walk-in joined to an account, the folder `avatar_folder` names (the merge, in this file) |
+| `league-pictures` | `tbl_leagues.picture_path` | `tdc_set_league_picture` | `private.tdc_can_manage_league` |
+| `tournament-pictures` | `tbl_tournaments.picture_path` | `tdc_set_tournament_picture` | `private.tdc_can_run_tournament`. Shown live on the poster |
+| `team-pictures` | `tbl_teams.picture_path` | `tdc_set_team_picture` | `private.tdc_can_control_team`: its captain or the director |
+
+Venue and product pictures are the same; their own sections say who may.
+
 ## Demo mode (13 and 14 Dec; migration `20261214190000_demo_copy`; tests `187_demo_mode`, `192_demo_copy`, `tools/demo-db/test.mjs`)
 
 On an event's page and the scorecards opened from it, everything works and nothing is kept (`docs/design/home-cue-sports.md` §5). **It runs in the browser** (UV, 14 Dec; `docs/design/demo-in-the-phone.md`), of something made up from a New pop-up, signed in or not, or of a real event by the switch on its Status card:
