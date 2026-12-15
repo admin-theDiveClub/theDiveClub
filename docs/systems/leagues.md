@@ -368,7 +368,7 @@ The banner has the league, the state, the teams and captains, and the details fo
 
 ### A completed card
 
-Signed by both, or published, it shows each session as a plain table: no switches.
+Signed by both, or published, it shows each session as a plain table: no switches. Whoever runs the league taps a frame to correct it, on a pop-up card with that frame's switches (*Claude's*).
 
 ### The card's colours follow a fixture's
 
@@ -400,7 +400,7 @@ There is only one set of frames, so the site never asks whose version is right. 
 - **Changing a frame voids both signatures. Putting it back revives them**, except after a dispute. The lag, the winner, the special win and who played all count as the card; times and the name of who broke don't.
 - **A card can be signed with frames unplayed**: they count for nobody. Empty seats become walkovers, and the page warns first.
 - **The second signature finishes the match.** Nobody approves a league card (`tdc_approve_card` refuses it).
-- Then the frames are locked: "Both captains have signed this card. Only the league director can change it now." The database lets the LD change one, which re-opens the card for both to sign. But the card's switches are grey for the LD too, so in practice the LD resets the match and it is entered again.
+- Then the frames are locked: "Both captains have signed this card. Only the league director can change it now." The database lets the LD change one, which re-opens the card for both to sign. They tap the frame (A completed card, above); once the card is re-opened its switches are live for everybody who had them.
 - When a captain won't sign, the LD signs for that side.
 - **A dispute** is raised by a captain (the database takes it only from somebody on one of the teams), needs a few words, and is possible only while the card waits for a signature. It puts the match back under way. After it, a side that had signed signs again, even if the frames end up the same.
 - **The LD's own score** (`tdc_set_match_override`) finishes a match without its frames, or over them. It is a separate record that says who set it, can be cleared, and never touches a frame. The page offers it, and the walkover, for a singles match only; a team night has no page for it (Not built).

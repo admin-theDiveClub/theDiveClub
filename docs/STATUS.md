@@ -391,7 +391,6 @@ Real, small, and none of them blocking.
 | Id | What | Where |
 |---|---|---|
 | FA21 | **While "Who won the lag?" waits, the other phones stop following the match** | `busyScoring` in `match.js` counts the question as scoring, for somebody only watching too: they get "Someone else has scored" and Refresh. With Lag on each frame or Pre-determined it is every frame |
-| FA34 | **A signed team card: "Only the league director can change it now", but its switches are grey for them too** | `lockedCard` in `league-card.js` shuts everybody out, and the database would allow it. Until then: reset the night. UV, 23 Oct: the director corrects its frames |
 | FA1 | **"Ada wins it, 5–3. Submit the card?" is never seen on the match page** | `showFinishOverlay` in `match.js` draws it inside the hidden old stage. While it is up, the other phone's changes are held back. Submit on the scorecard panel still works |
 | FA2 | **A second buy-in can't be put back on the draw** | Buy in again shows once play has started, and from then the draw refuses any placing. Today only Clear to start lets them back |
 | FA3 | **Buy in again is offered in a round robin with a knockout after it, and refused** | `knocksOut` in `competition.js` offers it; `tdc_add_buy_in` refuses every round robin |

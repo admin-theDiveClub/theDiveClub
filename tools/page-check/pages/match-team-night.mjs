@@ -109,6 +109,7 @@ const tw = `
 const firstFrame = `(async () => {
 	${tw}
 	if (document.querySelector('select[data-action=win], select[data-action=lag], .cs-toggles')) return 'the L and W switches are still drawn';
+	if (document.querySelector('#session-list .cs-done-table')) return null;   // signed on an earlier run
 	const all = frames();
 	if (all.length !== 9) return 'the sessions do not hold nine frames to tap: ' + all.length;
 	if (!open()) return null;   // signed on an earlier run
@@ -367,6 +368,28 @@ export default {
 				if (!document.getElementById('sign-away').hidden || !document.getElementById('sign-home').hidden) return 'a signature is still offered';
 				return document.getElementById('tc-end').hidden || document.getElementById('lock-row').hidden ? null : 'the yellow pill stays with nothing to press';
 			})()`, shot: 'full' },
+			// The director corrects a signed card (FA34): a tap on a frame, its switches on the pop-up card
+			{ name: 'a tap on a frame of the signed card brings up its switches', eval: `(async () => { ${sleepJs}
+				const row = document.querySelector('#session-list .cs-done-table tr.is-tap');
+				if (!row) return 'no frame can be tapped';
+				row.click(); await sleep(700);
+				const tw = document.querySelector('dialog[open] .cs-correct .mg-tw');
+				if (!tw) return 'no frame came up';
+				return tw.querySelector('.mg-tw-side.is-right button:not(:disabled), button.mg-tw-side.is-right:not(:disabled)') ? null : 'its sides cannot be tapped';
+			})()`, shot: true },
+			{ name: 'a change re-opens the card, put back the signatures stand', eval: `(async () => { ${sleepJs}
+				const until = async (fn) => { for (let i = 0; i < 60; i++) { if (fn()) return true; await sleep(150); } return false; };
+				const side = (root, at) => root.querySelector('button.mg-tw-side.is-' + at + ', .mg-tw-side.is-' + at + ' button');
+				const tw = document.querySelector('dialog[open] .cs-correct .mg-tw'), no = tw.dataset.frame, was = tw.dataset.value;
+				side(tw, was === 'home' ? 'right' : 'left').click();
+				if (!(await until(() => !document.querySelector('dialog[open]')))) return 'the pop-up stays up after the change';
+				const live = () => document.querySelector('#session-list details[open] .mg-tw[data-frame="' + no + '"]');
+				if (!(await until(live))) return 'the session is not open with its switches live';
+				if (!/Re-opened/.test(document.getElementById('team-card').textContent)) return 'the card does not say Re-opened';
+				if (live().dataset.value === was) return 'the winner did not change';
+				side(live(), was === 'home' ? 'left' : 'right').click();
+				return (await until(() => document.querySelector('#session-list .cs-done-table'))) ? null : 'the card is not agreed again with the frame put back';
+			})()`, wait: 600, shot: 'full' },
 			{ name: 'Head to head on the icon switch', eval: `(() => {
 				const pick = document.getElementById('player-view-pick');
 				if (!pick || document.querySelector('#player-views .cp-view')) return 'the views are not an icon switch';

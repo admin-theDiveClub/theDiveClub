@@ -1811,6 +1811,7 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 .card-players.cs-done-table th.cs-done-name { color: var(--text-muted); text-transform: none; letter-spacing: normal; }
 /* No line between the teams and the players (UV, 17 Nov). */
 .card-players.cs-done-table thead th { border-bottom: none; }
+.cs-done-table tr.is-tap { cursor: pointer; }   /* whoever runs the league corrects a frame (league-card.js, correctFrame) */
 /* No cross for a lost frame here (UV, 17 Nov): the winner's dot says it;
  * the lag's ring stays. Head to head and By session keep their crosses. */
 .cs-done-table .h2h-mark.is-lost::before { content: none; }

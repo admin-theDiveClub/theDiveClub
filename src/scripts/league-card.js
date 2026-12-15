@@ -644,6 +644,8 @@
 		cap.hidden = !captains.length;
 	}
 
+	// A settled card's line: how to correct it for whoever may, who may for the rest
+	const whoCorrects = () => (lineupState.i_run_it ? 'Tap a frame to correct it.' : 'Only the ' + runner() + ' can change it now.');
 	function stateDetail(locked, both) {
 		const state = cardState && cardState.state;
 		let text;
@@ -653,7 +655,7 @@
 		} else if (both && cardState && cardState.sent_back) {
 			text = 'Sent back by the ' + runner() + ': ' + (cardState.note || '');
 		} else if (both && match.one_sign && state !== 'approved') {
-			text = state === 'agreed' ? 'The card is settled. Only the ' + runner() + ' can change it now.' : 'Record each frame as it finishes, then submit the card.';
+			text = state === 'agreed' ? 'The card is settled. ' + whoCorrects() : 'Record each frame as it finishes, then submit the card.';
 		} else if (!both) {
 			const waiting = [];
 			if (!locked.home) waiting.push(match.home_name);
@@ -664,7 +666,7 @@
 					? ' A side with nothing in by ' + when(lineupState.cutoff_at) + ' concedes.'
 					: '');
 		} else if (state === 'agreed') {
-			text = 'The card is agreed. Only the ' + runner() + ' can change it now.';
+			text = 'The card is agreed. ' + whoCorrects();
 		} else if (state === 'approved') {
 			text = 'The ' + runner() + ' has approved this result.';
 		} else if (state === 'disputed') {
@@ -1630,6 +1632,13 @@
 		const tbody = node('tbody');
 		for (const f of frames) {
 			const tr = node('tr');
+			if (mayCorrect(f)) {
+				tr.className = 'is-tap';
+				tr.tabIndex = 0;
+				tr.setAttribute('aria-label', 'Correct frame ' + f.frame_no);
+				tr.addEventListener('click', () => correctFrame(f, heading));
+				tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); correctFrame(f, heading); } });
+			}
 			const name = (side) => {
 				const td = node('td', 'cs-done-name cs-done-' + side);
 				return TDC.runName(td, (side === 'home' ? f.home_player : f.away_player) || 'Empty seat');
@@ -1646,6 +1655,30 @@
 		table.append(thead, tbody);
 		block.append(table);
 		return block;
+	}
+
+	// A signed card corrected by whoever runs the league (UV, 23 Oct). Its
+	// sessions stay plain tables, as everybody sees them (UV, 17 Nov), and a tap
+	// on a frame brings it up on the pop-up card with its own switches
+	// (*Claude's* way in). A change voids both signatures, so the card re-opens:
+	// the pop-up goes down once the change is in, over that session, open, its
+	// switches live. A walkover has no switches here either, nor an empty seat.
+	let correcting = null;   // the frame on the pop-up card: its element
+	const mayCorrect = (f) => !!cardState && cardState.state === 'agreed' && !match.social && !!lineupState.i_run_it
+		&& f.result_event !== 'default' && !!f.home_player_id && !!f.away_player_id;
+	function correctFrame(f, heading) {
+		const body = node('div', 'cs-correct'), grid = node('div', 'cs-grid'), row = node('div', 'cs-row cs-frame');
+		row.append(frameTap(f, true, [seat(f, 'home', true, true), seat(f, 'away', true, true)], 'correct'));
+		grid.append(row);
+		body.append(node('p', 'muted', match.one_sign ? 'A change re-opens the card, and it is submitted again.'
+			: 'A change re-opens the card, and both teams sign again. Put it back as it was and their signatures stand.'), grid);
+		correcting = body;
+		sessionChoice.set(heading, true);
+		TDCCard.open(heading + ' · Frame ' + f.frame_no, body, null);
+	}
+	function correctDone() {
+		if (correcting && TDCCard.dlg && TDCCard.dlg.open && TDCCard.dlg.contains(correcting)) TDC.cardClose(TDCCard.dlg);
+		correcting = null;
 	}
 
 	function frameRow(f, strict, nextOpen) {
@@ -3300,6 +3333,7 @@
 				if (!ok) u.failed = true;
 				if (--u.saves || unsaved.get(frameNo) !== u) return;
 				unsaved.delete(frameNo);
+				correctDone();   // whatever came of it is said on the page
 				// The re-read just drawn laid this frame's choices over what the
 				// database holds; one of them was not saved, so read it again
 				// without them. The writer has already said why.
