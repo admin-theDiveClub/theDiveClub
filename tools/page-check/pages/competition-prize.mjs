@@ -163,17 +163,26 @@ export default {
 				point('pointerdown', from, handles[0]);
 				for (let d = 4; d < 600 && !/^Winner68%/.test(places()[0]); d++) point('pointermove', { x: from.x + d, y: from.y });
 				await sleep(350);
-				const edge = bar.getBoundingClientRect().right, next = at(handles[1]).x;
-				if (edge - next > handles[0].offsetWidth) return 'the bar did not expand to the handle after it: ' + next + ' of ' + edge;
 				const now = places(), words = q('.mg-split .mg-sq-bubble').textContent;
 				window.pcBar = whole;
-				if (!same(now.map((x) => x.replace(/ = .*/, '')), ['Winner68%', '2nd12%', '3rd10%', '4th10%'])) return 'pulled: ' + now;
-				return words === 'Winner 68% · 2nd 12%' ? null : 'the bubble: ' + words;`, CARD),
-			step('let go, the bar is the whole again; the arrow keys put it back', `
+				if (!same(now.map((x) => x.replace(/ = .*/, '')), ['Winner68%', '2nd16%', '3rd8%', '4th8%'])) return 'pulled: ' + now;
+				return words === 'Winner 68% · 2nd 16%' ? null : 'the bubble: ' + words;`, CARD),
+			step('let go, the bar is the whole again; the arrow keys put it back; the last handle expands the bar', `
 				window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7 })); await sleep(350);
 				const handles = [...q('.mg-split-bar').querySelectorAll('.mg-split-handle')], mid = (h) => { const r = h.getBoundingClientRect(); return r.left + r.width / 2; };
+				const key = (k, n, h) => { for (let i = 0; i < n; i++) h.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: k })); };
+				key('ArrowLeft', 8, handles[0]);
 				if (Math.abs(mid(handles[1]) - window.pcBar[1]) > 1) return 'the second handle did not go back';
-				for (let i = 0; i < 8; i++) handles[0].dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowLeft' }));
+				// The last handle: the bar expands from the one before it to the end, and those above it stay
+				const bar = q('.mg-split-bar').getBoundingClientRect(), from = { x: mid(handles[2]), y: bar.top + bar.height / 2 };
+				const point = (type, x, to) => (to || window).dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerId: 9, pointerType: 'mouse', clientX: x, clientY: from.y }));
+				point('pointerdown', from.x, handles[2]); point('pointermove', from.x - 4); await sleep(350);
+				if (mid(handles[1]) - bar.left > handles[1].offsetWidth) return 'the bar did not expand from the handle before it';
+				if (!/^Winner60%/.test(places()[0]) || !/^2nd20%/.test(places()[1])) return 'the places above it moved: ' + places();
+				point('pointermove', from.x - 900); const low = places().map((x) => x.replace(/ = .*/, ''));
+				point('pointermove', from.x + 900); const high = places().map((x) => x.replace(/ = .*/, ''));
+				point('pointermove', from.x); point('pointerup', from.x); await sleep(350);
+				if (!same([low[2], low[3], high[2], high[3]], ['3rd1%', '4th19%', '3rd19%', '4th1%'])) return 'its ends: ' + low + ' / ' + high;
 				return same(places().map((x) => x.replace(/ = .*/, '')), ['Winner60%', '2nd20%', '3rd10%', '4th10%']) ? null : 'put back: ' + places();`),
 			step('across the squares: 5 takes the run to 8, 16 takes them all, and 4 has its shares again', `
 				const boxes = [...q('.pz-n').querySelectorAll('.mg-sq-box')];

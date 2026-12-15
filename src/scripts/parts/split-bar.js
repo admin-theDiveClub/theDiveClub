@@ -1,8 +1,8 @@
 // The split bar (docs/design/in-place-editing.md §2, "Split bar"; UV, 15 Dec): one whole shared
 // out in order, 0 to 100, along a single bar as tall as a toggle, with measurement lines across its
-// top and a toggle's handle between each two parts. Drag a handle and the bar expands to the two
-// parts it stands between, so the same finger moves it finely; let go and it is the whole again.
-// A handle moves between its neighbours, so only the parts either side of it change.
+// top and a toggle's handle between each two parts. A handle moves between the one before it and the
+// end of the bar: the parts above it stay, those below keep their proportion (UV, 15 Dec). Drag it and
+// the bar expands to that stretch, so the same finger moves it finely; let go and it is the whole again.
 //
 // Nothing here belongs to one page: data in, callbacks out. Its styles are parts.css (.mg-split*).
 //
@@ -10,8 +10,7 @@
 //     read: () => [{ name, share, step, words }, …] as they stand, the shares adding up to 100.
 //       step: what its share goes up and down by, and the least it can be.
 //       words: what the bubble over the handle says of it ('Winner 60%')
-//     onMove(i, share, next): part i and the one after it now have these shares. The caller
-//       keeps them, then draw()
+//     onMove(shares): every part's share as it now is. The caller keeps them, then draw()
 const TDCSplitBar = (() => {
 	'use strict';
 	const node = (tag, cls) => { const n = document.createElement(tag); if (cls) n.className = cls; return n; };
@@ -35,8 +34,8 @@ const TDCSplitBar = (() => {
 		let view = [0, 100];   // the stretch of the whole the bar shows
 		const size = () => ({ w: bar.clientWidth, k: bar.clientHeight });   // a handle is as wide as the bar is tall, and stays inside it
 		const at = (v) => (v - view[0]) / (view[1] - view[0]);
-		// Handle i stands at the end of part i, between the ends either side of it
-		const between = (i) => [i ? ends[i - 1] : 0, ends[i + 1]];
+		// Handle i stands at the end of part i, and goes from the handle before it to the end
+		const between = (i) => [i ? ends[i - 1] : 0, 100];
 
 		function rule() {
 			const { w, k } = size();
@@ -80,14 +79,26 @@ const TDCSplitBar = (() => {
 		}
 		const say = (i) => parts[i].words + ' · ' + parts[i + 1].words;
 
-		// Handle i to v: to the nearest step, each side keeping one at the least
-		function move(i, v) {
-			const [lo, hi] = between(i), both = hi - lo, a = parts[i].step, b = parts[i + 1].step, step = Math.max(a, b);
-			const most = Math.floor((both - a) / step + 1e-9) * step;
-			if (most < step) return;   // no room to give either way
-			const next = round(Math.max(step, Math.min(most, Math.round((hi - v) / step) * step)));
-			if (next !== parts[i + 1].share) onMove(i, round(both - next), next);
+		// Handle i to v, from the shares as it was taken hold of: those above stay, part i takes what it
+		// is given, and those below keep their proportion to each other, each a step at the least
+		function move(i, v, from) {
+			const lo = i ? ends[i - 1] : 0, below = parts.slice(i + 1), step = Math.max(parts[i].step, below[0].step), least = below.reduce((t, p) => t + p.step, 0);
+			const most = Math.floor((100 - lo - parts[i].step) / step + 1e-9) * step;
+			if (most < least) return;   // no room to give either way
+			const left = Math.max(least, Math.min(most, Math.round((100 - v) / step) * step)), was = from.slice(i + 1), sum = was.reduce((t, x) => t + x, 0);
+			// Rounded to their steps from the last up; the first of them has what is left over
+			const to = below.map((p, n) => Math.max(p.step, Math.round((sum ? left * was[n] / sum : left / below.length) / p.step) * p.step));
+			const first = () => left - to.slice(1).reduce((t, x) => t + x, 0);
+			while (first() < below[0].step) {
+				let n = 1;
+				for (let k = 2; k < to.length; k++) if (to[k] - below[k].step > to[n] - below[n].step) n = k;
+				to[n] -= below[n].step;
+			}
+			to[0] = first();
+			const shares = parts.map((p, n) => round(n < i ? p.share : n === i ? 100 - lo - left : to[n - i - 1]));
+			if (shares.some((x, n) => x !== parts[n].share)) onMove(shares);
 		}
+		const shares = () => parts.map((p) => p.share);
 
 		let run = 0;
 		function expand(to) {
@@ -122,6 +133,7 @@ const TDCSplitBar = (() => {
 			// The nearest handle, wherever on the bar the finger is
 			const far = handles.map((h, i) => Math.abs(left + at(ends[i]) * (right - left) - x0)), i = far.indexOf(Math.min(...far));
 			let zoom = null, h0 = 0;
+			const before = shares();
 			held = i;
 			touch = e.pointerType !== 'mouse';
 			handles[i].classList.add('is-held');
@@ -139,7 +151,7 @@ const TDCSplitBar = (() => {
 				// run out of bar first: both reach the end together
 				const on = dx > 0, finger = Math.max(1, on ? right - x0 : x0 - left), handle = on ? right - h0 : h0 - left, gone = Math.abs(dx);
 				const t = Math.min(1, gone / finger), went = handle <= finger ? Math.min(handle, gone) : finger * t + (handle - finger) * t ** 3;
-				move(i, zoom[0] + (h0 + (on ? went : -went) - left) / (right - left) * (zoom[1] - zoom[0]));
+				move(i, zoom[0] + (h0 + (on ? went : -went) - left) / (right - left) * (zoom[1] - zoom[0]), before);
 				tell(i);
 			};
 			const end = (ev) => {
@@ -156,11 +168,15 @@ const TDCSplitBar = (() => {
 			window.addEventListener('pointerup', end);
 			window.addEventListener('pointercancel', end);
 		});
+		let keys = null;
 		bar.addEventListener('keydown', (e) => {
 			const i = handles.indexOf(e.target), way = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
 			if (i < 0 || !way) return;
 			e.preventDefault();
-			move(i, ends[i] + way * Math.max(parts[i].step, parts[i + 1].step));
+			// Presses one after another are one pull, so going back finds the shares it began with
+			if (!keys || keys.i !== i || keys.now !== String(shares())) keys = { i, from: shares() };
+			move(i, ends[i] + way * Math.max(parts[i].step, parts[i + 1].step), keys.from);
+			keys.now = String(shares());
 		});
 		new ResizeObserver(rule).observe(bar);
 		draw();

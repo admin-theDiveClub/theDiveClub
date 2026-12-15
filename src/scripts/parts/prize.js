@@ -231,7 +231,7 @@ const TDCPrize = (() => {
 		// Where one place's share ends and the next begins, all on the one bar (UV, 15 Dec)
 		const bars = TDCSplitBar.make({
 			read: () => { const called = names(st.split, read().team); return st.split.map((g, i) => ({ name: called[i], share: g.share, step: stepOf(g.places), words: called[i].split(',')[0] + ' ' + pct(g.share / g.places) + (g.places > 1 ? ' each' : '') })); },
-			onMove: (i, share, next) => { st.split[i].share = share; st.split[i + 1].share = next; refresh(); }
+			onMove: (shares) => { st.split.forEach((g, i) => { g.share = shares[i]; }); refresh(); }
 		});
 		places.append(many, said, bars.el, rows, placesSum.row);
 		// Summary
