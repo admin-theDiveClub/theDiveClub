@@ -171,9 +171,9 @@ const TDCGuide = (() => {
 	const EVENT = (league) => ({
 		blank: [
 			[BANNER, 'Tap anything to set it', 'The name, the date, the venue, who runs it: each part opens its own card.'],
-			['#mg-rules .mg-rule', league ? 'How a match is played' : 'How it is played', 'Frames to win, the game, the format and the team size. Each is kept on its Save.'],
+			['#mg-rules .mg-rule', league ? 'How a match is played' : 'How it is played', league ? 'Frames to win, the game, the format, and Players: the team size and how they get in. Each is kept on its Save.' : 'Frames to win, the game, the format, and Players: the team size, how they get in, the fee and the prize money. Each is kept on its Save.'],
 			[PLACES, 'Then your players', league ? 'Add them by name. Everybody in a league has an account.' : 'Add them by name, or paste a list. They need no account.'],
-			[STATUS, 'Open it when you are ready', league ? 'Who can see it, who can join, and when it is under way.' : 'It moves on by itself as you go, or set it here.']
+			[STATUS, 'Open it when you are ready', league ? 'Who can see it, who can join, and when it is under way.' : 'Who can see it, and who may enter. It moves on by itself as you go, or set it here.']
 		],
 		players: [
 			[PLACES, 'Who is in', 'A filled square is a confirmed place.'],
@@ -185,18 +185,18 @@ const TDCGuide = (() => {
 		running: league ? [
 			['#mg-nights', 'The season’s nights', 'Tap one to see its matches; tap it again for its card.'],
 			[BOX, 'A match', 'Tap it to start it, enter its score, or open its scorecard.'],
-			[LIST, 'The standings', 'Counted from the matches as they are agreed.'],
+			[LIST, 'The standings', 'Counted from the matches as they are agreed. Turn on Live to count the ones being played too.'],
 			[STATUS, 'On a break?', 'The league’s status is here.']
 		] : [
 			[ROUND, 'A round', 'Tap its name for the rules of that round alone.'],
 			[BOX, 'A match', 'Tap it to start it, enter its score, or open its scorecard. Winners go through by themselves.'],
-			['#mg-matches', 'Run the draw', 'Tap the empty space round the matches: fill it, swap players, or start a round.'],
+			['#mg-matches', 'Run the draw', 'Tap the empty space round the matches to start a round, or to clear it back to the start.'],
 			[STATUS, 'It is running', 'It finishes by itself once the final is in.']
 		],
 		completed: [
 			[LIST, league ? 'The final standings' : 'Where everybody finished', league ? 'Counted from every match of the season.' : 'Counted from the matches.'],
-			[BOX, 'A result can still be put right', 'Tap a match and correct its score. What follows from it is yours to confirm.'],
-			['.mg-sport.is-banner .mg-series', 'Next time', league ? 'Start another season, with the same settings.' : 'Run it again, with the same settings.'],
+			[BOX, 'A result can still be put right', league ? 'Tap a match and correct its score.' : 'Finished locks everything. Set the status to Running, on its badge, then tap the match and correct its score.'],
+			['.mg-sport.is-banner .mg-series', 'Next time', league ? 'Start another season, with the same rules and venues.' : 'With Recurring on, the next one is made here, with the same settings. Set the status to Running first.'],
 			['.mg-sport.is-banner .mg-qr', 'Share it', 'Anybody who scans this sees the results.']
 		]
 	});
