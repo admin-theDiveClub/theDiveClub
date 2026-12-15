@@ -305,7 +305,7 @@ TDCLoader.hold((async () => {
 
 		const s = { dlg, title, person, step, lines, said, ways, cash, card: cardWay, main, back, cancel, status, order: null, method: null };
 		close.addEventListener('click', () => shutSheet());
-		dlg.addEventListener('click', (e) => { if (e.target === dlg) shutSheet(); });
+		dlg.addEventListener('click', (e) => { if (TDC.cardOff(dlg, e)) shutSheet(); });
 		dlg.addEventListener('close', () => {
 			s.order = null;
 			// The QR's ?order= is done with once its card is closed.
@@ -321,10 +321,10 @@ TDCLoader.hold((async () => {
 		sheet.method = null;
 		TDC.status(sheet.status, '', '');
 		drawSheet(o);
-		if (!sheet.dlg.open) { TDC.cardLit(sheet.dlg); sheet.dlg.showModal(); }
+		TDC.cardOpen(sheet.dlg);
 	}
 	function shutSheet() {
-		if (sheet.dlg.open) sheet.dlg.close();
+		TDC.cardClose(sheet.dlg);
 	}
 
 	function drawSheet(o) {

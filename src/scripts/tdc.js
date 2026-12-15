@@ -1315,9 +1315,8 @@ const TDC = (() => {
 	// "Each element should use it's color"): filled with its own colour, that of its edge,
 	// or of its words with no edge (design.css, [data-lit]). One filled already, or a large
 	// part with others of its own in it, has a ring in that colour instead. A part may name
-	// its colour in --pop-colour (a club on the home page). cardOpen calls this; a pop-up
-	// opened by showModal() itself calls it first. Nothing for a pop-up no tap opened, nor
-	// for a tap inside it. A page drawn again meanwhile has the part found again: by its id
+	// its colour in --pop-colour (a club on the home page). cardOpen calls this.
+	// Nothing for a pop-up no tap opened, nor for a tap inside it. A page drawn again meanwhile has the part found again: by its id
 	// or data- attributes, else, having none, by its place; not found, nothing is lit
 	// rather than another's.
 	// An event's banner hears every tap on it itself, so its parts that each open a card are named
@@ -1547,5 +1546,5 @@ const TDC = (() => {
 
 	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, showSupabaseError, getSession, requireSession, signedOutLine, safeNext, getMyPlayer, eventLimit, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
 		get writes() { return writes; }, writeSince, tapped, tapPart, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, tournamentOfMatch, leaguePic, tournamentPic, shieldPic, teamPic, playerTeamPic, SHAPES, shaped, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
-		cardOpen, cardLit, cardOff, cardClose, cardTurn, cardResize };
+		cardOpen, cardOff, cardClose, cardTurn, cardResize };
 })();

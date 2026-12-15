@@ -76,16 +76,5 @@
 
 /* ─── Adding and changing ─── */
 
-.titles-dialog {
-	width: min(28rem, calc(100vw - 2rem));
-	padding: var(--space-5);
-	border: 0;
-	border-radius: var(--nm-radius);
-	background: var(--bg-base);
-	color: var(--text-primary);
-	box-shadow: var(--nm-raised);
-}
-.titles-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
-.titles-dialog h2 { margin: 0 0 var(--space-3); font-size: 1.1rem; }
 .titles-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); }
 .titles-actions .btn { flex: 1 1 auto; width: auto; margin: 0; }

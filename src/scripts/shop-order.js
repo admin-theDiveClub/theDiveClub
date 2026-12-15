@@ -85,7 +85,7 @@ const TDCOrder = (() => {
 		close.addEventListener('click', shut);
 		done.addEventListener('click', shut);
 		dlg.addEventListener('close', stopPoll);
-		dlg.addEventListener('click', (e) => { if (e.target === dlg) shut(); });
+		dlg.addEventListener('click', (e) => { if (TDC.cardOff(dlg, e)) shut(); });
 		cancel.addEventListener('click', cancelOrder);
 		pay.addEventListener('click', payAgain);
 	}
@@ -250,8 +250,8 @@ const TDCOrder = (() => {
 		}
 		order = o;
 		TDC.status(els.status, '', '');
-		if (!dlg.open) { TDC.cardLit(dlg); dlg.showModal(); }
 		draw(o);
+		TDC.cardOpen(dlg);
 		// The dots on the line the setting may add to, while it is read (UV, 9 Dec)
 		TDC.busy(els.collect, readEmailSetting());
 	}
@@ -273,7 +273,7 @@ const TDCOrder = (() => {
 
 	function shut() {
 		stopPoll();
-		if (dlg && dlg.open) dlg.close();
+		if (dlg) TDC.cardClose(dlg);
 	}
 
 	return { open, reopen, close: shut };

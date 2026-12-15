@@ -141,8 +141,7 @@ TDCLoader.hold((async () => {
 		els.titleStep.value = title ? title.step : (preset && preset.step) || '';
 		const groupId = title ? title.group_id : preset && preset.groupId;
 		if (groupId) els.titleGroup.value = groupId;
-		TDC.cardLit(els.titleDialog);
-		els.titleDialog.showModal();
+		TDC.cardOpen(els.titleDialog);
 		els.titleName.focus();
 	}
 
@@ -155,7 +154,7 @@ TDCLoader.hold((async () => {
 			p_step: els.titleStep.value === '' ? null : Number(els.titleStep.value),
 			p_note: els.titleNote.value
 		}), null, { single: 'save', dots: els.titleSave, leaves: true });
-		if (saved) els.titleDialog.close();
+		if (saved) TDC.cardClose(els.titleDialog);
 	});
 
 	els.titleDelete.addEventListener('click', async () => {
@@ -164,7 +163,7 @@ TDCLoader.hold((async () => {
 		const id = editingTitle.id;
 		const saved = await titleWriter.write('Deleting the title', () => supabaseClient.rpc('tdc_delete_title', { p_id: id }),
 			null, { single: 'delete', dots: els.titleDelete, leaves: true });
-		if (saved) els.titleDialog.close();
+		if (saved) TDC.cardClose(els.titleDialog);
 	});
 
 	// ─── A group ───
@@ -177,8 +176,7 @@ TDCLoader.hold((async () => {
 		els.groupHeading.textContent = group ? 'Change a group' : 'Add a group';
 		els.groupDelete.hidden = !group;
 		els.groupName.value = group ? group.name : '';
-		TDC.cardLit(els.groupDialog);
-		els.groupDialog.showModal();
+		TDC.cardOpen(els.groupDialog);
 		els.groupName.focus();
 	}
 
@@ -188,7 +186,7 @@ TDCLoader.hold((async () => {
 			p_id: editingGroup ? editingGroup.id : null,
 			p_name: els.groupName.value
 		}), null, { single: 'save', dots: els.groupSave, leaves: true });
-		if (saved) els.groupDialog.close();
+		if (saved) TDC.cardClose(els.groupDialog);
 	});
 
 	els.groupDelete.addEventListener('click', async () => {
@@ -199,7 +197,7 @@ TDCLoader.hold((async () => {
 		const id = editingGroup.id;
 		const saved = await groupWriter.write('Deleting the group', () => supabaseClient.rpc('tdc_delete_title_group', { p_id: id }),
 			null, { single: 'delete', dots: els.groupDelete, leaves: true });
-		if (saved) els.groupDialog.close();
+		if (saved) TDC.cardClose(els.groupDialog);
 	});
 
 	// ─── Opening them ───
@@ -212,8 +210,10 @@ TDCLoader.hold((async () => {
 		openTitle(null);
 	});
 	els.addGroup.addEventListener('click', () => openGroup(null));
-	els.titleCancel.addEventListener('click', () => els.titleDialog.close());
-	els.groupCancel.addEventListener('click', () => els.groupDialog.close());
+	for (const [dlg, cancel] of [[els.titleDialog, els.titleCancel], [els.groupDialog, els.groupCancel]]) {
+		cancel.addEventListener('click', () => TDC.cardClose(dlg));
+		dlg.addEventListener('click', (e) => { if (TDC.cardOff(dlg, e)) TDC.cardClose(dlg); });
+	}
 	els.showAll.addEventListener('change', draw);
 
 	els.wrap.addEventListener('click', (e) => {
