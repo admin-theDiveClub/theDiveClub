@@ -37,7 +37,7 @@ The guides for players, directors and venues (`README.md`) are written from the 
 | Trying a demo | systems/matches.md, From the home page, and a demo |
 | Scoring, the break, special wins, undo | systems/matches.md, The new stage, How to score |
 | Fixing a frame | systems/matches.md, A frame's card |
-| Walkover, abandoned frame, pause | systems/matches.md, More, Timing and the clocks |
+| Walkover, abandoned frame, pause | systems/matches.md, Match settings, Timing and the clocks |
 | Submitting, agreeing, saying something is wrong, withdrawing | systems/matches.md, Signing |
 | Scoring with no signal | systems/matches.md, Offline |
 | Two people scoring | systems/matches.md, Two people scoring at once |

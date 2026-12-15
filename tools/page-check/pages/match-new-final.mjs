@@ -28,7 +28,7 @@ export default {
 			const card = $('#card-panel');
 			if (card.hidden || !card.querySelector('#card-body > .rv-card')) return 'the scorecard is not in the table';
 			if (![...card.querySelectorAll('button')].some((b) => b.textContent === 'Share')) return 'no Share';
-			if ($('#mv-new-more button').textContent !== 'Details') return 'More is not Details on a result';
+			if ($('#mv-new-more button').textContent !== 'Details') return 'Match settings is not Details on a result';
 			if (document.scrollingElement.scrollHeight > innerHeight + 1) return 'the page scrolls';
 			return null;
 		})()`, wait: 1500, shot: true },

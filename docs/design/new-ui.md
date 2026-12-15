@@ -158,7 +158,7 @@ All built. What was settled, and where it is described:
 
 | Page | Settled | Described in |
 |---|---|---|
-| A match, `/match/` | Its settings are four tiles on the More card, each opening the competition's own card; every notice is on the message pill; the final score is squares | `matches.md` |
+| A match, `/match/` | Its settings are four tiles on the Match settings card, each opening the competition's own card; every notice is on the message pill; the final score is squares | `matches.md` |
 | New Match, `/match/?new=1` | The match page before it starts; nothing is in the database until Start | `matches.md` |
 | A team night's scorecard, `/match/?m=` | On the match page, with the card's own rules | `leagues.md` |
 | My Matches, `/matches/` | Rows in their state's colour, no badges, an icon switch of four | `matches.md` |

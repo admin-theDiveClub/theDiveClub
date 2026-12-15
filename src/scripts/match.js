@@ -2417,10 +2417,10 @@
 		// stage's history block is drawn with the stage
 		drawScoreGraph(els.liveGraph);
 		renderStats();
-		// More, last in the table: a button as the table's others, opening the
-		// card the old stage's More opened, for everybody (it shows each their
-		// own: a watcher what is set, nothing pressable)
-		const more = mbtn(settled() ? 'Details' : 'More', '', {});
+		// Match settings, filled yellow, over Timing (UV, 15 Dec), for everybody
+		// (the card shows each their own: a watcher what is set, nothing
+		// pressable). Details, once settled, is plain: nothing is live
+		const more = settled() ? mbtn('Details', '', {}) : mbtn('Match settings', 'result is-live', {});
 		more.addEventListener('click', () => (settled() ? openDetails() : showMore()));
 		els.newMore.replaceChildren(more);
 	}
@@ -2919,7 +2919,7 @@
 		els.overlay.hidden = false;
 	}
 
-	// ─── The More card (docs/design/new-ui.md §6; 7 Dec) ─────────────
+	// ─── The Match settings card (docs/design/new-ui.md §6; 7 Dec; "More" until 15 Dec) ───
 	// One ⋯ on the stage, so one pop-up (UV, 30 Oct). Since 7 Dec it is the
 	// site's pop-up card (parts/card.js), and it holds what the settings panel
 	// held: the match's settings as four tiles (parts/fields.js), each opening
@@ -2944,7 +2944,7 @@
 	function showMore() {
 		overlayMode = 'more';
 		TDCCard.area = AREA;
-		TDCCard.open('More', moreBody(), null);
+		TDCCard.open('Match settings', moreBody(), null);
 		if (!moreWatched) {
 			moreWatched = true;
 			// Closed by its bar, a tap outside or Escape: the stage is the page again
@@ -2961,7 +2961,7 @@
 		overlayMode = null;
 		TDCCard.close();
 	}
-	const backToMore = () => TDCCard.turn('More', moreBody(), -1);
+	const backToMore = () => TDCCard.turn('Match settings', moreBody(), -1);
 
 	// A row that opens a screen: its name over what is set (parts.css, as the
 	// competition page's rows)

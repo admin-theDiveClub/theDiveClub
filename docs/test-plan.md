@@ -8,7 +8,7 @@ Status: ☐ not run · ☑ passed · ✗ failed (see the notes)
 
 - The match page is `/match/?m=<id>`; an older `?id=` address opens it too.
 - A frame is corrected from its card: tap its block in the match history.
-- Walkover, abandon the frame, pause, the match's settings and its time are under **More**, at the foot of the table.
+- Walkover, abandon the frame, pause, the match's settings and its time are under **Match settings**, over Timing.
 - League nights are not covered here: they are in `docs/STATUS.md` §1, "Leagues and team nights".
 
 ---
@@ -24,8 +24,8 @@ What every user does every night.
 | 1.3 | Score three more | Breaks alternate, `card_version` went up once a frame | ☑ |
 | 1.4 | Reload | The screen matches the database exactly | ☑ |
 | 1.5 | Slide to undo | The frame is gone, the numbering closed up, no gap | ☑ |
-| 1.6 | A walkover, from More | `result_event = 'default'`, `break_side` and `break_outcome` both null | ☐ |
-| 1.7 | Abandon a frame, from More | `status = 'abandoned'`, no winner, no result event | ☐ |
+| 1.6 | A walkover, from Match settings | `result_event = 'default'`, `break_side` and `break_outcome` both null | ☐ |
+| 1.7 | Abandon a frame, from Match settings | `status = 'abandoned'`, no winner, no result event | ☐ |
 | 1.8 | Score the match out to its target | It reads as over, and further scoring is refused | ☑ |
 
 ---

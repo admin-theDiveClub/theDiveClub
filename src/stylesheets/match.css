@@ -949,6 +949,9 @@ body:has(#mv-banner:not([hidden])) .banner-wrap > .mv-new-table { height: calc(1
 .mv-new-panel > #live-graph { margin-bottom: var(--space-3); }
 .mv-new-panel .stats-grid { grid-template-columns: minmax(0, 1fr); }
 .mv-new-more { display: flex; }
+/* Match settings: filled in the site's yellow (UV, 15 Dec) */
+.mv-new-more .mbtn.is-live,
+.mv-new-more .mbtn.is-live:not(:disabled):active { border-color: var(--color-warning); background: var(--color-warning); color: var(--color-on-warning); }
 /* The result (settled): the scores shown at full strength though not pressed;
    the Final line over the players; the frame card locked, what was chosen
    keeping its colour; the finished view's scorecard card plain in the table's */

@@ -170,7 +170,7 @@ New Match is the match page before it starts: `/match/?new=1` (`TDCNewMatch`, `s
 | Doubles | 2 v 2 | `together` | 2 | off |
 | Scotch Doubles | 2 v 2 | `together` | 2 | on |
 
-- The type and who plays can change until the first frame (Type on the More card opens Who plays). After it: "A frame has been scored, so who plays can no longer be changed. Undo it first." A team match stays a team match and a 1 : 1 match is never one.
+- The type and who plays can change until the first frame (Type on the Match settings card opens Who plays). After it: "A frame has been scored, so who plays can no longer be changed. Undo it first." A team match stays a team match and a 1 : 1 match is never one.
 - Never in a tournament or league: the draw or the lineup says who plays.
 - Somebody newly put in is told. Going back to Singles keeps the first of each side.
 - **You need not play in a match you make.** Take yourself out: "You are not playing, so you will referee this match." You may score it, change its rules and time, delete it and withdraw its card (`private.tdc_made_match`). You do not answer the card. A maker who takes themselves out later becomes its referee where it has none.
@@ -213,7 +213,7 @@ Two teams in no league or tournament, everybody on one against everybody on the 
 
 ### Match settings definitions
 
-`TDCMatchDef` (`scripts/match-settings.js`) is the one place a setting is defined: label, choices, limits, default. New Match, the More card and the tournament and league pages all read it, so adding a setting is one edit.
+`TDCMatchDef` (`scripts/match-settings.js`) is the one place a setting is defined: label, choices, limits, default. New Match, the Match settings card and the tournament and league pages all read it, so adding a setting is one edit.
 
 | Setting | Key | Choices or limits | Default |
 |---|---|---|---|
@@ -291,9 +291,9 @@ The whole match on a pool table that fits under the bar. What is on the table sc
 | **The scores** | A tap anywhere on a side's card gives them the frame. Its squares are their frames |
 | **The frames** | One column a frame: its number, the break word on the breaker's side, a square in the winner's row, the time, each side's total at the end. They scroll sideways, kept at the latest. A tap opens that frame |
 | **Slide to undo** | "Slide to undo frame 5." Takes off the last frame. Hidden with no frames, for a watcher, and once settled |
+| **Match settings** (Details once settled, plain) | Filled yellow, over Timing. Below |
 | **Timing**, **Stats** | Folded. Below |
 | **Scorecard** | Submit and the answers. Delete match on a social match |
-| **More** (Details once settled) | Last on the table |
 
 - **What cannot act is greyed, not hidden.** What the rules rule out is not there (`shownByRules`).
 - A greyed button does nothing and says nothing when tapped: UV wants no messages for a failed press here.
@@ -346,7 +346,7 @@ Counted from the frames each time it is drawn (`renderStats`).
 - **Each player:** frames won, each special win the rules allow, won by default, won on their own break and on the other's, average frame won. Where breaks are recorded: breaks taken, how each went, how many not recorded, racks, rack time, average rack.
 - **The match:** score, format, frames played; match time, playing time, racking time, average frame and rack, longest and shortest frame; how often the breaker won, how often a ball went in off the break.
 
-### More
+### Match settings
 
 For everybody, but each sees only what they may press (`showMore`).
 
@@ -381,7 +381,7 @@ Once the card is submitted or settled the same stage stays, without its controls
 
 - Over the players: Final (and sanctioned), "Ada beat Ben" or that they drew, "score entered by the director" where so, the day, the venue.
 - Under each star, how this match moved the rating, counted from all their frames with and without this match. Never stored.
-- Timing and Stats are open. Frames open locked. More has become Details.
+- Timing and Stats are open. Frames open locked. Match settings has become Details.
 - The Scorecard card holds the answers, Withdraw, Delete (social) and Share. Saying something is wrong brings the controls back.
 - The score shown is the director's where there is one (`tdc_match_score`). The frames, Stats and Timing stay the frames'.
 
@@ -484,7 +484,7 @@ A club with bad wifi is the normal case.
 - The page listens to `tbl_matches` updates (every frame change moves `card_version`, so one row covers them all) and to new `tbl_match_events` (agreeing touches nothing else). Not to `tbl_frames`.
 - No deletes on purpose: Postgres sends only a deleted row's key, so it could not be filtered by match, and the setting that would allow it puts a deleted frame's contents on the channel.
 - **Nothing is taken from the message.** It means something changed, and the page reads again. It also reads again when shown and when the connection returns, so a missed message is harmless.
-- **Never under somebody's hands** (`busyScoring`): a break tapped, a running frame, a question, a frame's card or More open. Then: "Someone else has scored", "Finish what you are doing, then refresh to see it.", and Refresh.
+- **Never under somebody's hands** (`busyScoring`): a break tapped, a running frame, a question, a frame's card or Match settings open. Then: "Someone else has scored", "Finish what you are doing, then refresh to see it.", and Refresh.
 - Trap: the lag or who-breaks question counts as busy too, on a watcher's phone as well, so until it is answered other phones are offered Refresh instead of following.
 - Another phone's change fades out and in (`TDC.liveFade`). The fade starts in the same task as the redraw, or the new score flashes first.
 - The match page keeps its connection while hidden, unlike the others, because it passes over its own re-read in the middle of a frame.

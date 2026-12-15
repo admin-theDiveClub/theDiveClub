@@ -57,7 +57,7 @@ extraScripts:
 	round the scores and the rings (UV, 2 Nov), the special wins and the more
 	button filling its round ends. Below the stage, in order: the undo slide,
 	frame history, stats, timing and the scorecard. The more button opens the
-	More card (the pop-up card, parts/card.js): the match's settings as the
+	Match settings card (the pop-up card, parts/card.js): the match's settings as the
 	four tiles, each opening the competition's own card (parts/rule-cards.js),
 	When, Details and the match's actions (docs/design/new-ui.md §6, 7 Dec).
 {% endcomment %}
@@ -136,7 +136,7 @@ extraScripts:
 				<div id="rv-stats"></div>
 			</details>
 
-			{% comment %}The match's facts: a row that opens the Details card (match.js, openDetails), as the More card's does on a live match.{% endcomment %}
+			{% comment %}The match's facts: a row that opens the Details card (match.js, openDetails), as the Match settings card's does on a live match.{% endcomment %}
 			<div class="rv-details" id="rv-details"></div>
 
 			{% comment %}The scorecard's own card, last on the page (UV, 8 Dec: "The card for something is wrong and share on post-match page should be at the end of the page"): who agreed it, what a player can still say about it, and Share (match.js, renderResult).{% endcomment %}
@@ -212,6 +212,8 @@ extraScripts:
 			</div>
 			{% comment %}Under the undo slide, in the table, each in a card of its own (UV, 9 Dec: "move the timing graph into the table along with the stats and timing ... Each section in it's own card"), folded to start, a small arrow in its top right corner ("add a small drop down arrow to the top right corner of the timing and stats cards and let them be collapsed by default"); the frame history table that was below the stage is gone ("remove the frame history table that is outside the main table"), the history block above taking its place. renderNewStage keeps these last.{% endcomment %}
 			<div class="mv-new-panels" id="mv-new-panels">
+				{% comment %}Match settings: the settings, the time, Details, the lag, the officials and the walkovers (match.js, showMore). Filled yellow, over Timing (UV, 15 Dec){% endcomment %}
+				<div class="mv-new-more" id="mv-new-more"></div>
 				{% comment %}Timing and the score over time in one card, the graph above the timing (UV, 9 Dec: "combine timing and score over time ..."; then "let the timing graph sit above the timing stats"). Most of the timing only appears when a setting turns it on: an ordinary match just keeps frame and rack times, which the page records by itself. The graph (UV, 28 Nov): both players' frames won against the time since the first rack, redrawn with every frame.{% endcomment %}
 				<details class="mv-new-panel" id="time-panel">
 					<summary><h2>Timing</h2></summary>
@@ -231,8 +233,6 @@ extraScripts:
 					<h2>Scorecard</h2>
 					<div id="card-body"></div>
 				</section>
-				{% comment %}More: the match's settings, the time, Details, the lag, the officials and the walkovers (match.js, showMore), the card the old stage's More opened, last in the table (UV, 9 Dec, Claude's recommendation taken: a way in at the foot of the table; a button as the table's others){% endcomment %}
-				<div class="mv-new-more" id="mv-new-more"></div>
 			</div>
 			</div>
 		</div>

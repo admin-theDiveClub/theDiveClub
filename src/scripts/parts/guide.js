@@ -122,13 +122,13 @@ const TDCGuide = (() => {
 	// new-event.js, STATES): [what it is round, the line, a sentence, true for every
 	// one of them rather than the first]. What is not on the page is passed over, so a
 	// step may name something only some have.
-	const MORE = ['#mv-new-more button', 'Everything else is under More'];
+	const MORE = ['#mv-new-more button', 'Everything else is under Match settings'];
 	const MATCH = {
 		blank: [[...MORE, 'The rules, the time, the referee, and who plays until the first frame.']],
 		players: [
 			['.mv-new-who, .mv-new-name', 'The two sides', 'Anybody you did not choose is made up for this demo.'],
-			['#mv-new-more button', 'Change who plays here', 'More, then the type of match: swap a player, or make it doubles, until the first frame is in.'],
-			['#mv-new-more button', 'The referee is here too', 'More, then Officials. Make a match you are not playing in and you referee it.'],
+			['#mv-new-more button', 'Change who plays here', 'Match settings, then the type of match: swap a player, or make it doubles, until the first frame is in.'],
+			['#mv-new-more button', 'The referee is here too', 'Match settings, then Officials. Make a match you are not playing in and you referee it.'],
 			['.mv-new-score', 'Then score', 'The first frame starts the match and fixes who is in it.', true]
 		],
 		running: [
