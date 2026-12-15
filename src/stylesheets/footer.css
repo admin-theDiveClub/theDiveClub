@@ -200,9 +200,9 @@ a.pt-logo:focus-visible { outline: none; }
 	text-box: trim-both cap alphabetic;
 	white-space: nowrap;
 }
-/* A line each, read at a glance. .site-footer in front, to outrank its lists' gap. */
-.site-footer .ft-tag {
-	gap: var(--space-1);
+.ft-tag {
+	margin: 0;
+	max-width: 32ch;
 	color: var(--text-muted);
 }
 
