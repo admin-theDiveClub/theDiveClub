@@ -127,9 +127,12 @@ From its developer pages (`developer.ikhokha.com/overview`, which must be read i
   - The currencies are those of the venues affiliated with us, each from its venue's country (UV, 15 Dec). Venues hold a currency and no country yet; all are ZAR.
   - The pop-up leads to a **contact us pop-up**, to be made (UV, 15 Dec). *Claude's:* WhatsApp, Email and Call, from The Dive Club's venue record.
 - **Beside the fee, a full house** (UV, 15 Dec). Next to the entry fee card, a greyed-out card shows the maximum entrants set on the Format card, not editable here, and the sum: 16 × R100 = R1,600. The sum follows the fee as it is typed, in its currency or in credits. With no maximum it says No limit and has no sum (*Claude's*).
-- **Prize money** (UV, 15 Dec). A card joined to the fee's, for the director. The prize is a percentage of a full house: below 100% the club takes a cut, above it the club is subsidising, and it is shown as a picture. With fewer entries the prize shrinks in proportion, unless the director guarantees it whatever the entries.
-  - *Claude's, with UV:* a square for each entry, green to the prize, grey kept by the club, yellow added by it; a slider, the percentage or the rand typed; one switch, Guaranteed. How it splits between places is left out.
-  - *Open:* whether a guaranteed prize grows past its amount, and who sees the prize and the club's share.
+- **Prize money** (UV, 15 Dec). Cards joined to the fee's, for the director, in UV's three steps:
+  - Entries × entry fee = **entry fund**. Entry fund × a percentage = **prize money**, never less than a guaranteed amount the director can set. Prize money + a **subsidy** = the subsidised prize money.
+  - The guaranteed amount is a number under the slider, not a switch. *Why:* nationals name their fund long before and it holds whatever the entries; some clubs guarantee an amount that can grow, and say so on their posters; some pay out every entry fee.
+  - **Places that win:** the director says how many finishers take winnings, then a slider for each, "2nd: 20% = R336". The part the places above took is greyed out on every slider below.
+  - *Claude's, with UV:* a square for each entry (a bar past 64), green to the prize, grey kept by the club, yellow added by it. Moving a slider keeps the places below in proportion; the last place takes what is left; the odd rand goes to the winner.
+  - *Open:* players the draw ranks equal (both losing semi-finalists with no third-place match, the four losing quarter-finalists) sharing one slider and paid the same; whether players see what the club keeps and adds.
 - **The count** (UV said yes, 15 Dec, to refine later). A line on the Entries card under the places, "R1,000 in · 2 still to pay", for whoever runs the tournament. A tap slides to what came in on the site and by hand, second buy-ins, and who still has to pay, each with Paid beside them. Cash and the card machine are one figure, as paid by hand is a plain tick. Left out for now: leagues and the gateway's fees.
 
 ## 7. League fees
