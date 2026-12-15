@@ -1379,7 +1379,7 @@ The walk-through's steps are UV's four: Select the lag winner, Tap a score to up
 
 ## 2026-12-15 — Twelve more elements look the same on every page
 
-*Decided by UV:* "go with all your recommendations", on the plan of 15 Dec: an event's colour (running green, open yellow, finished grey); one event card; every pop-up opened the same way; "Confirm you are playing", in yellow; one match row, with the opponent's picture, 3 : 1 and "vs"; search results as flat rows; people in staff's lists with their picture and full name; three lengths of date; how long ago in the notifications' words; "R50"; the cross that removes red, but on a filled card; a pop-up's headings grey in the display face.
+*Decided by UV:* "go with all your recommendations", on the plan of 15 Dec: an event's colour, one on every page (which colours: `docs/how-we-design.md`, Colour); one event card; every pop-up opened the same way; "Confirm you are playing", in yellow; one match row, with the opponent's picture, 3 : 1 and "vs"; search results as flat rows; people in staff's lists with their picture and full name; three lengths of date; how long ago in the notifications' words; "R50"; the cross that removes red, but on a filled card; a pop-up's headings grey in the display face.
 *Why:* the same thing was drawn two to five ways, depending on the page.
 *Left as they are (UV):* Follow and Share's colours, the trophy of an event with no picture, no full names in small tiles and on the event banner.
 *So:* `docs/ui.md` and `docs/design/in-place-editing.md` §2, each in its own row.

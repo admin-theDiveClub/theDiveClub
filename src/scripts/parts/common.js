@@ -500,7 +500,7 @@ const TDCParts = (() => {
 		} else b.disabled = true;
 		return b;
 	}
-	// A grey heading over a group on a card (.mg-add-head)
+	// A heading over a group on a card: grey, in the display face (.mg-add-head, design.css)
 	const heading = (text) => node('p', 'mg-add-head', text);
 	// Choice buttons (in-place-editing.md §2): words with no box, the chosen one
 	// a green line round it. options: [[key, words], …] → { el, value, set(key) }

@@ -708,6 +708,18 @@ table .tdc-check { --rs: var(--card-title-caps); }
 .player-pick .pick-result:active,
 .cc .venue-pill { padding-left: 0; box-shadow: none; }
 
+/* A heading over a group on a pop-up card (TDCParts.heading; UV, 15 Dec): grey, in
+   the display face, one size on every card. Its space round it is the card's. Not a
+   sentence said in its place (Who’s here · 5 of 8) */
+:is(p, h3):is(.mg-add-head:not(.mg-here-count), .cc-label, .fd-head) {
+	font-family: var(--font-display);
+	font-size: 1.1rem;
+	font-weight: normal;
+	letter-spacing: 0.01em;
+	line-height: 1.32;
+	color: var(--text-muted);
+}
+
 /* The cross that takes something away (TDCParts.cross; UV, 15 Dec): red on every
    page, but on a card filled with a colour, where it is the card's words' (New
    Match's places, parts.css). Its place in a row is the page's */

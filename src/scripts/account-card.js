@@ -427,7 +427,7 @@ const TDCAccount = (() => {
 		page.append(TDCParts.heading('What buzzes your phone'), ...(push.data || []).map((p) => toggle('mg-account-push-' + p.category,
 			PUSH_LABEL[p.category] || p.category, p.push_enabled, PUSH_HINT[p.category],
 			(enabled) => supabaseClient.rpc('tdc_set_notification_pref', { p_category: p.category, p_enabled: enabled }))));
-		page.append(TDCParts.heading('Emails' + (emails.data.email ? ', from the shop, to ' + emails.data.email : '')), ...(emails.data.prefs || []).map((p) => toggle('mg-account-email-' + p.kind,
+		page.append(TDCParts.heading('Emails'), emails.data.email ? node('p', 'muted', 'From the shop, to ' + emails.data.email) : '', ...(emails.data.prefs || []).map((p) => toggle('mg-account-email-' + p.kind,
 			EMAIL_LABEL[p.kind] || p.kind, p.enabled, null,
 			(enabled) => supabaseClient.rpc('tdc_set_email_pref', { p_kind: p.kind, p_enabled: enabled }))));
 		return page;

@@ -2574,7 +2574,7 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 .fd-events { display: flex; flex-direction: column; gap: var(--space-3); min-height: 3rem; }
 .fd-list { display: flex; flex-direction: column; gap: var(--space-2); min-height: 3rem; }
 .fd-list > .mg-small + .mg-small { margin: 0; }
-.cc .fd-head { margin: 0; font-size: 1.1rem; }
+.cc .fd-head { margin: 0; }
 .fd-page > .fd-head { margin-bottom: calc(var(--space-2) * -1); }
 .fd-events > .fd-list + .fd-head { margin-top: var(--space-3); }
 .cc .fd-none { margin: 0; color: var(--text-muted); }

@@ -330,7 +330,7 @@
 .cc-who .person-pic { width: 2.5rem; height: 2.5rem; font-size: 0.85rem; }
 .cc-who-mail { color: var(--text-muted); font-size: 0.85rem; overflow-wrap: anywhere; }
 
-.cc-label { margin: var(--space-4) 0 var(--space-2); color: var(--text-muted); font-size: 0.85rem; font-weight: 600; }
+.cc-label { margin: var(--space-4) 0 var(--space-2); }
 .cc-way {
 	display: flex;
 	align-items: center;

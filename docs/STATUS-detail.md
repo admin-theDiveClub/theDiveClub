@@ -190,33 +190,20 @@
 
 ## 3. Next up
 
-### PN1 · Shared elements site-wide (15 Dec)
-
-**UV:** "The picture and name display should be consistant site-wide as well", then on the plan: "Yes, every page should share but obviously different pages use different layouts" and "so it can optimize site-wide for other elements like this". The person is built (`players.md`, "A person's picture and name").
-
-**The plan for the rest, looked at on the pages in WebKit at 420. UV, 15 Dec: "go with all your recommendations".** What players notice most first. A row goes once it is built, in this order, a commit each.
-
-| # | Element | Where it differs | Recommended |
-|---|---|---|---|
-| 12 | Headings inside a pop-up card | Cream in the display face (home: Following), grey in the display face (Pay with, Who runs it), small and grey in the body face (Account: History) | grey in the display face |
-
-**Also asked:** the Follow and Share icons are cream on a profile, green on a club and a team night (recommended: leave); the trophy of an event with no picture is green on its banner, grey on its card (leave); small tiles (New Match's places, the home strips) and the event banner's co-ordinators show no full name (leave).
-
-**Left out, as nobody sees it:** the rand and credits sums written in 7 scripts, "1 match / 2 matches" in 6, a profile's address in 9, `node()` helpers in nearly all. Each goes into the shared code with the element that uses it. Sandboxes are left alone.
-
 ### PN3 · The shared elements, to look at (15 Dec)
 
-1. **An event's colour:** the menu, an event's banner and its poster: running green, open yellow, finished grey.
+1. **An event's colour:** the menu, an event's banner and its poster: open, ready and running yellow, finished green, not open yet or cancelled grey (UV, 15 Dec, later the same day).
 2. **A club's page,** Leagues and Tournaments: the same cards as Leagues and tournaments, without the venue.
 3. **An order:** your own (Account, Credits and orders) and staff's (Orders, tap one): the heading whole, a bar at the top; pull it down, tap it, or tap off the card to close. Titles (owner): the same for a title and a group.
 4. **"Confirm you are playing"**, yellow: the menu's leagues, the event cards, the line at the top of Leagues and tournaments, the button on the league's page.
-5. **A match in a list** (push migration `20261215090000_my_match_list_pictures` before the page): My Matches now has the opponent's picture, a tap on it opening their profile, as a profile's matches, the Players page's feed and tonight's matches on a league; "vs" and 3 : 1 there, in the menu and on the home page's cards.
+5. **A match in a list:** My Matches now has the opponent's picture, a tap on it opening their profile, as a profile's matches, the Players page's feed and tonight's matches on a league; "vs" and 3 : 1 there, in the menu and on the home page's cards.
 6. **Find a player,** on Players and on the staff page: the results are flat rows, as in every pop-up.
 7. **People in the staff lists,** each with their picture and full name: Top-ups, Orders, Verifications, Coaches and officials.
 8. **Dates:** the same match reads the same in the menu and on My Matches ("Thu 19:00"); "Today 19:00" in credits and orders; Verifications in words; Details and the poster in full.
 9. **How long ago:** Orders and Top-ups in the notifications' words ("An hour ago").
 10. **Money:** "R100" on Add credits, as everywhere else.
 11. **The cross that takes something away:** red in the menu's Notifications and on a picked venue (a tournament's Venues card), as in every list.
+12. **Headings inside a pop-up card,** grey in the display face: Account (Credits and orders, Notifications), Add credits, the home page's Players, Tournaments and Leagues, a tournament's and a league's cards.
 
 ## 3a. UI work
 
