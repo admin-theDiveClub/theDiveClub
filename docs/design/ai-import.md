@@ -13,7 +13,7 @@
 4. **Everything merges at once, then the differences are handled.** No saved versions: "versions are not really useful for scorecards. We should just mark AI filled information and allow them to merge all at once before handling discrepancies". **A discrepancy is shown on the scorecard**: "When we find a discrepancy, we should be showing it to the user on the scorecard rather than showing a random message".
 5. **Every value the AI filled in is marked with a badge.** A pop-up manages the discrepancies on a result or value, with rules such as the user's own input coming first. "A whole lot of settings to come here."
 6. **An event's picture shows its draw as it came out of the site**, as the AI's starting point. Where the draw or the players do not match, the AI may ask the user which is right, or the user chooses to **go with the AI's version completely**.
-7. **Nice to have: the way out.** Before an event starts, its picture or prompt can also help somebody set it up in other software, Challonge for example. It follows the open-source philosophy: nobody is locked in.
+7. **Nice to have: the way out.** Before an event starts, its picture or prompt can also help somebody set it up in other software, Challonge for example. Nobody is locked in.
 
 **Opening a link saves nothing.** From there the user exports the card, saves it to their profile or connects it to an event, or does none of these.
 
