@@ -12,7 +12,7 @@
 }
 :root { --font-display: "Conde Sans", "Segoe UI", "Selawik", system-ui, sans-serif; }
 
-/* A bit more room between letters (UV, 17 Dec): 0.04em more than each had. */
-h1, h2, h3, h4 { letter-spacing: 0.05em; }
-.site-footer h2 { letter-spacing: 0.08em; }
-.ft-name { letter-spacing: 0.04em; }
+/* More room between letters (UV, 17 Dec): 0.08em more than each had, in two steps of 0.04. */
+h1, h2, h3, h4 { letter-spacing: 0.09em; }
+.site-footer h2 { letter-spacing: 0.12em; }
+.ft-name { letter-spacing: 0.08em; }
