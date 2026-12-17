@@ -3,7 +3,8 @@
 // the previews' grey outlines (parts.css, .mg-match-preview), a filled shape the one that is on.
 //
 //   TDCAboutPreviews.make(key)   'profiles', 'competitions', 'management' or 'payments'
-//                                → the element, playing while its card is open
+//                                → the element, playing while its card is open;
+//                                'clubs': the clubs UV owns, standing on the page itself
 //
 // A scene is one card, or several played together, each a drawing with a heading and text on
 // its right, each line of the text on a line of its own, and a link under them (CARDS; UV, 17 Dec). Every drawing is 130 wide, the star's width, so all are at
@@ -497,7 +498,12 @@ const TDCAboutPreviews = (() => {
 		return shop(svg);
 	}
 
-	const SCENES = { profiles, competitions, management, payments };
+	// ─── Our Clubs: a pin, still (UV, 17 Dec: "Location Icon")
+	function clubs(...pins) {
+		pins.forEach((svg) => icon(svg, 'pin'));
+		return { time: 1, still: 0, draw() {} };
+	}
+	const SCENES = { profiles, competitions, management, payments, clubs };
 	// Each scene's cards: the part of the drawing one shows, and its heading and text. The words
 	// are UV's to give: these only hold their places
 	const CARDS = {
@@ -519,6 +525,10 @@ const TDCAboutPreviews = (() => {
 			{ view: '1 20 130 102', said: 'A globe', heading: 'Payments', lines: ['Integrated payment solutions for your own gateways'] },
 			{ view: '1 20 130 102', said: 'A podium', heading: 'Events', lines: ['Manage payments', 'Custom Prize setup'] },
 			{ view: '0 0 130 112', said: 'Products being put in a bag', heading: 'Shop', lines: ['Shop The Dive Club’s Store for bookings and sales', 'Payment Gateway: Payfast'] }
+		],
+		// A card a club UV owns, typed in here for now (UV, 17 Dec: "we can fill in the clubs details manually")
+		clubs: [
+			{ view: '1 20 130 102', said: 'A pin', heading: 'C5, The Gantry', lines: ['C5, The Gantry, Lonehill, Fourways, Johannesburg, 2191', '4 Pool Tables'], links: ['Owner Profile'] }
 		]
 	};
 	const device = window.matchMedia('(prefers-reduced-motion: reduce)');

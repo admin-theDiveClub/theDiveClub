@@ -1,7 +1,7 @@
 // About (/about/; UV, 16 Dec): full-width cards, each with a switch at its top between
 // two views, the first shown at first. A view may have tiles under it, the competition
 // page's (parts.css, .mg-rules), each an icon (ring-status.js) over its name, opening its
-// pop-up (parts/card.js) with a moving preview (about-previews.js).
+// pop-up (parts/card.js) with a moving preview (about-previews.js); or cards (Our Clubs).
 (() => {
 	'use strict';
 	const statusEl = document.getElementById('page-status');
@@ -30,19 +30,23 @@
 	}
 	function card(id, label, views) {
 		const body = document.createElement('div');
-		const show = (key) => { const list = views.find((v) => v.key === key).tiles; body.replaceChildren(...(list ? [tiles(list)] : [])); };
+		const show = (key) => {
+			const v = views.find((w) => w.key === key);
+			try { body.replaceChildren(...(v.tiles ? [tiles(v.tiles)] : v.cards ? [TDCAboutPreviews.make(v.cards)] : [])); }
+			catch (e) { TDC.error('About', 'the ' + v.name + ' view could not be drawn.', e, statusEl); }
+		};
 		document.getElementById(id).append(TDCParts.stops({ stops: views, value: views[0].key, label, onChange: show }).el, body);
 		show(views[0].key);
 	}
 
-	card('about-club', 'Online or lounge', [
+	card('about-club', 'Online or our clubs', [
 		{ key: 'online', name: 'Online', icon: 'globe', tiles: [
 			{ name: 'Players', icon: 'user', preview: 'profiles', untitled: true },   // its pop-up has no heading (UV, 17 Dec)
 			{ name: 'Competitions', icon: 'bracket', preview: 'competitions' },
 			{ name: 'Management Tools', icon: 'sliders', preview: 'management' },
 			{ name: 'Payments', icon: 'bag', preview: 'payments', untitled: true }   // was Shop; no heading, its first card says it (UV, 17 Dec)
 		] },
-		{ key: 'lounge', name: 'Lounge', icon: 'pin' }
+		{ key: 'clubs', name: 'Our Clubs', icon: 'pin', cards: 'clubs' }   // was Lounge: a card a club UV owns, in the pop-ups' cards (UV, 17 Dec)
 	]);
 	card('about-me', 'Details or credentials', [
 		{ key: 'details', name: 'Details', icon: 'user' },
