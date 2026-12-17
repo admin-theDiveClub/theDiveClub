@@ -49,7 +49,7 @@
 		{ key: 'clubs', name: 'Our Clubs', icon: 'pin', cards: 'clubs' }   // was Lounge: a card a club UV owns, in the pop-ups' cards (UV, 17 Dec)
 	]);
 	card('about-me', 'Our team or our offerings', [
-		{ key: 'team', name: 'Our Team', icon: 'user' },   // was Details (UV, 17 Dec)
+		{ key: 'team', name: 'Our Team', icon: 'user', cards: 'team' },   // was Details: a card a person (UV, 17 Dec)
 		{ key: 'offerings', name: 'Our Offerings', icon: 'document', cards: 'offerings' }   // was Credentials, then Company Credentials (UV, 17 Dec)
 	]);
 })();

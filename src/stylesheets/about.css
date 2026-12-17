@@ -42,4 +42,7 @@
 .about-roll > * { display: grid; grid-area: 1 / 1; gap: var(--space-1); }
 .about-shrink { overflow: hidden; }
 .about-shrink > .mg-match-preview { width: 20rem; transform-origin: 0 0; }
+/* Our Team: a person's picture in the drawing's place, as large as the rings (60 of the drawings' 130) */
+.about-face { display: grid; place-items: center; }
+.about-face > .person-pic { width: 46%; height: auto; aspect-ratio: 1; }
 .about-roll-name { color: var(--text-muted); font-size: 0.8rem; text-align: center; }

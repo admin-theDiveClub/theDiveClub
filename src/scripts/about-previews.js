@@ -5,7 +5,8 @@
 //   TDCAboutPreviews.make(key)   'profiles', 'competitions', 'management' or 'payments'
 //                                → the element, playing while its card is open;
 //                                'clubs': the clubs UV owns, standing on the page itself;
-//                                'offerings': what the company offers, the same
+//                                'offerings': what the company offers, the same;
+//                                'team': a card a person, their picture in the drawing's place
 //
 // A scene is one card, or several played together, each a drawing with a heading and text on
 // its right, each line of the text on a line of its own, and a link under them (CARDS; UV, 17 Dec). Every drawing is 130 wide, the star's width, so all are at
@@ -674,32 +675,42 @@ const TDCAboutPreviews = (() => {
 		icon(svg, 'document');
 		return { time: 1, still: 0, draw() {} };
 	}
-	const SCENES = { profiles, competitions, management, payments, clubs, offerings };
-	// Each scene's cards: the part of the drawing one shows, and its heading and text. The words
-	// are UV's to give: these only hold their places
+	// ─── Our Team: each person's picture, the site's own (TDCParts.face), as large as a ring
+	function team(...boxes) {
+		boxes.forEach((box, i) => { box.classList.add('about-face'); box.append(TDCParts.face(CARDS.team[i].picture, CARDS.team[i].heading)); });
+		return { time: 1, still: 0, draw() {} };
+	}
+	const SCENES = { profiles, competitions, management, payments, clubs, offerings, team };
+	// Each scene's cards: the part of the drawing one shows, its heading and text, and its links,
+	// [words, where]. The words are UV's
 	const CARDS = {
 		profiles: [
-			{ view: '85 12 130 146', said: 'A player’s star changing as their matches come in', heading: 'Profile', lines: ['Rich Player Profiles', 'Ratings and Performance tracking', 'Connect and Compare with other players'], links: ['Your Profile', 'Player Search'] },
-			{ view: '1 20 130 72', said: 'A bell ringing; an email and a phone’s notification come in', heading: 'Notifications', lines: ['Email & Push Notifications', 'Customized notifications for matches, events and updates'], links: ['Notification Settings'] }
+			{ view: '85 12 130 146', said: 'A player’s star changing as their matches come in', heading: 'Profile', lines: ['Rich Player Profiles', 'Ratings and Performance tracking', 'Connect and Compare with other players'], links: [['Your Profile', '/players/?me'], ['Player Search', '/players/']] },
+			{ view: '1 20 130 72', said: 'A bell ringing; an email and a phone’s notification come in', heading: 'Notifications', lines: ['Email & Push Notifications', 'Customized notifications for matches, events and updates'], links: [['Notification Settings', '/players/?me&account=notifications']] }
 		],
 		competitions: [
-			{ view: '0 0 130 122', said: 'Each format in turn: players going through a bracket, or a table filling with results', heading: 'Formats', lines: ['Single Elimination', 'Double Elimination: Plate & Double Life', 'Round Robin', 'Groups then Knockout'] },
-			{ html: true, said: 'A singles scorecard and a team one in turn, each being filled in', heading: 'Scorecards', lines: ['1 vs 1', 'Team Vs Team', 'Doubles & Scotch Doubles'] },
-			{ view: '0 0 130 116', said: 'A standings table: two players play, and they move up and down it', heading: 'Standings', lines: ['Customizable Standings', 'Live Updates'] }
+			{ view: '0 0 130 122', said: 'Each format in turn: players going through a bracket, or a table filling with results', heading: 'Formats', lines: ['Single Elimination', 'Double Elimination: Plate & Double Life', 'Round Robin', 'Groups then Knockout'], links: [['Tournaments', '/competitions/?show=tournament']] },
+			{ html: true, said: 'A singles scorecard and a team one in turn, each being filled in', heading: 'Scorecards', lines: ['1 vs 1', 'Team Vs Team', 'Doubles & Scotch Doubles'], links: [['Start a Match', '/match/?new=1']] },
+			{ view: '0 0 130 116', said: 'A standings table: two players play, and they move up and down it', heading: 'Standings', lines: ['Customizable Standings', 'Live Updates'], links: [['Leagues', '/competitions/?show=league']] }
 		],
 		management: [
-			{ view: '1 20 130 72', said: 'Switches turned on, each writing a rule onto a page', heading: 'Create', lines: ['Custom Rule-sets', 'Customizable Scorecards', 'Customizable tournaments and leagues'] },
-			{ view: '1 20 130 72', said: 'Sliders being moved', heading: 'Manage', lines: ['Entries', 'Payments', 'Access Control'] },
-			{ view: '0 0 130 100', said: 'Matches being put on tables as they come free', heading: 'Run', lines: ['Custom score input', 'Optional Automatic management'] }
+			{ view: '1 20 130 72', said: 'Switches turned on, each writing a rule onto a page', heading: 'Create', lines: ['Custom Rule-sets', 'Customizable Scorecards', 'Customizable tournaments and leagues'], links: [['New Tournament', '/competition/'], ['New League', '/competition/?new=league']] },
+			{ view: '1 20 130 72', said: 'Sliders being moved', heading: 'Manage', lines: ['Entries', 'Payments', 'Access Control'], links: [['Leagues and Tournaments', '/competitions/']] },
+			{ view: '0 0 130 100', said: 'Matches being put on tables as they come free', heading: 'Run', lines: ['Custom score input', 'Optional Automatic management'], links: [['My Matches', '/matches/']] }
 		],
 		payments: [
-			{ view: '1 20 130 72', said: 'A card going into a turning globe, and a tick', heading: 'Payments', lines: ['Integrated payment solutions for your own gateways'] },
-			{ view: '1 20 130 88', said: 'A prize fund filling, shared out between a podium’s places', heading: 'Events', lines: ['Manage payments', 'Custom Prize setup'] },
-			{ view: '0 0 130 112', said: 'Products being put in a bag', heading: 'Shop', lines: ['Shop The Dive Club’s Store for bookings and sales', 'Payment Gateway: Payfast'] }
+			{ view: '1 20 130 72', said: 'A card going into a turning globe, and a tick', heading: 'Payments', lines: ['Integrated payment solutions for your own gateways'], links: [['Contact Us', '/contact/']] },
+			{ view: '1 20 130 88', said: 'A prize fund filling, shared out between a podium’s places', heading: 'Events', lines: ['Manage payments', 'Custom Prize setup'], links: [['New Tournament', '/competition/']] },
+			{ view: '0 0 130 112', said: 'Products being put in a bag', heading: 'Shop', lines: ['Shop The Dive Club’s Store for bookings and sales', 'Payment Gateway: Payfast'], links: [['Visit the Shop', '/shop/']] }
 		],
 		// A card a club UV owns, typed in here for now (UV, 17 Dec: "we can fill in the clubs details manually")
 		clubs: [
-			{ view: '1 20 130 72', said: 'A pin', heading: 'C5, The Gantry', lines: ['C5, The Gantry, Lonehill, Fourways, Johannesburg, 2191', '4 Pool Tables'], links: ['Owner Profile'] }
+			{ view: '1 20 130 72', said: 'A pin', heading: 'C5, The Gantry', lines: ['C5, The Gantry, Lonehill, Fourways, Johannesburg, 2191', '4 Pool Tables'], links: [['Owner Profile', '/players/?p=aa123efa-e5af-427e-b993-c5fa91fae4e8']] }
+		],
+		// A card a person who works for The Dive Club, typed in here for now (UV, 17 Dec): their display
+		// name, full name and role, their profile's picture (player-avatars)
+		team: [
+			{ html: true, said: 'UV’s picture', heading: 'UV', lines: ['Yuvan Naidoo', 'Owner'], links: [['Book a Demo or Training', '/contact/']], picture: 'aa123efa-e5af-427e-b993-c5fa91fae4e8/cdac36f2-e10e-4c80-bbd8-634c3baa5f84.jpg' }
 		],
 		// UV's list (16 Dec), the company's part of it (UV, 17 Dec: "App & Software Development, Web Design, ... Check the list")
 		offerings: [
@@ -725,10 +736,10 @@ const TDCAboutPreviews = (() => {
 			words.className = 'about-words';
 			heading.textContent = c.heading;
 			text.append(...c.lines.map((line) => { const li = document.createElement('li'); li.textContent = line; return li; }));
-			// Its links, side by side: no href, they go nowhere yet (UV, 17 Dec: "don't wire it")
+			// Its links, side by side, each to the part of the site the card is about (UV, 17 Dec)
 			const links = document.createElement('div');
 			links.className = 'about-links';
-			links.append(...(c.links || ['Link']).map((name) => { const a = document.createElement('a'); a.textContent = name; return a; }));
+			links.append(...(c.links || []).map(([name, href]) => { const a = document.createElement('a'); a.textContent = name; a.href = href; return a; }));
 			words.append(heading, text, links);
 			card.append(words);
 			box.append(card);
