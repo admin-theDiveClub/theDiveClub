@@ -16,7 +16,7 @@
 - Still to do on the home page: HP1.
 
 **P2 · Public pages**
-- **About is built** (`/about/`, 17 Dec), piece by piece with UV: Online's four tiles and their pop-ups; Our Clubs (was Lounge), a card a club UV owns, typed into `about-previews.js` (`CARDS.clubs`) for now. Every icon in the pop-ups moves (*Claude's*, 17 Dec, for UV to overturn). Company Credentials (was Credentials) holds the company's part of UV's 16 Dec list, in the same card. Still UV's to give: what goes under Our Team (was Details), and where each link goes (none is wired, Owner Profile included). UV's own lines of that list (technical artist, Gauteng colours, sports enthusiast) wait on Our Team.
+- **About is built** (`/about/`, 17 Dec), piece by piece with UV: Online's four tiles and their pop-ups; Our Clubs (was Lounge), a card a club UV owns, typed into `about-previews.js` (`CARDS.clubs`) for now. Every icon in the pop-ups moves (*Claude's*, 17 Dec, for UV to overturn). Our Offerings (was Credentials) holds the company's part of UV's 16 Dec list, in the same card. Still UV's to give: what goes under Our Team (was Details), and where each link goes (none is wired, Owner Profile included). UV's own lines of that list (technical artist, Gauteng colours, sports enthusiast) wait on Our Team.
 - To make: hours and location; a player guide or FAQ (`docs/BACKLOG.md` §5).
 - **What a stranger may see, page by page, is UV's to decide.** Open signed out today: a tournament or league that is Visible to public (a league's nights show, who plays whom asks for a sign-in; its director chooses whether names and faces show), Leagues and Tournaments, a club's page, the shop's products. A match asks for a sign-in.
 

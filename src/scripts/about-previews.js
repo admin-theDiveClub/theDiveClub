@@ -5,11 +5,11 @@
 //   TDCAboutPreviews.make(key)   'profiles', 'competitions', 'management' or 'payments'
 //                                → the element, playing while its card is open;
 //                                'clubs': the clubs UV owns, standing on the page itself;
-//                                'credentials': the company's, the same
+//                                'offerings': what the company offers, the same
 //
 // A scene is one card, or several played together, each a drawing with a heading and text on
 // its right, each line of the text on a line of its own, and a link under them (CARDS; UV, 17 Dec). Every drawing is 130 wide, the star's width, so all are at
-// one scale.
+// one scale, and its box is only as tall as what is drawn, so it sits in the middle of its card.
 // Each is drawn from the time alone (draw(t), t in seconds round its loop), so a frame
 // missed changes nothing. With less motion (prefs.js) it stands still, at its `still`.
 // Needs: competition-settings.js and parts/fields.js (Competitions: the formats' names, the
@@ -489,7 +489,7 @@ const TDCAboutPreviews = (() => {
 				held[k] = Math.max(held[k], ramp(t, when - 0.1, when) * (1 - ramp(t, when + HOLD, when + HOLD + 0.15)));
 			});
 			knobs.forEach((e, k) => place(e, X[k], y[k], 1 + 0.2 * held[k]));
-			walk(hand, taps, t, at(50, 95));
+			walk(hand, taps, t, at(50, 80));
 			fade(hand, ramp(t, 0.2, 0.5) * (1 - ramp(t, 7.3 + HOLD + 0.2, 7.3 + HOLD + 0.6)));
 		} };
 	}
@@ -659,7 +659,7 @@ const TDCAboutPreviews = (() => {
 			steps.forEach((e, i) => { const h = 56 * paid * shares[STEPS[i][2]]; e.setAttribute('y', (70 - h).toFixed(2)); e.setAttribute('height', h.toFixed(2)); });
 			const shown = ramp(t, 2.6, 2.9) * (1 - ramp(t, 8.3, 8.6));
 			handles.forEach((e, i) => { e.setAttribute('x', (BX + BW * p[i] - 2).toFixed(2)); fade(e, shown); });
-			walk(hand, taps, t, [BX + BW / 2, BY + 22]);
+			walk(hand, taps, t, [BX + BW / 2, BY + 8]);
 			fade(hand, ramp(t, 3, 3.3) * (1 - ramp(t, 7 + HOLD + 0.2, 7 + HOLD + 0.6)));
 		} };
 	}
@@ -669,18 +669,18 @@ const TDCAboutPreviews = (() => {
 		pins.forEach((svg) => icon(svg, 'pin'));
 		return { time: 1, still: 0, draw() {} };
 	}
-	// ─── Company Credentials: a page, still
-	function credentials(svg) {
+	// ─── Our Offerings: a page, still
+	function offerings(svg) {
 		icon(svg, 'document');
 		return { time: 1, still: 0, draw() {} };
 	}
-	const SCENES = { profiles, competitions, management, payments, clubs, credentials };
+	const SCENES = { profiles, competitions, management, payments, clubs, offerings };
 	// Each scene's cards: the part of the drawing one shows, and its heading and text. The words
 	// are UV's to give: these only hold their places
 	const CARDS = {
 		profiles: [
 			{ view: '85 12 130 146', said: 'A player’s star changing as their matches come in', heading: 'Profile', lines: ['Rich Player Profiles', 'Ratings and Performance tracking', 'Connect and Compare with other players'], links: ['Your Profile', 'Player Search'] },
-			{ view: '1 20 130 102', said: 'A bell ringing; an email and a phone’s notification come in', heading: 'Notifications', lines: ['Email & Push Notifications', 'Customized notifications for matches, events and updates'], links: ['Notification Settings'] }
+			{ view: '1 20 130 72', said: 'A bell ringing; an email and a phone’s notification come in', heading: 'Notifications', lines: ['Email & Push Notifications', 'Customized notifications for matches, events and updates'], links: ['Notification Settings'] }
 		],
 		competitions: [
 			{ view: '0 0 130 122', said: 'Each format in turn: players going through a bracket, or a table filling with results', heading: 'Formats', lines: ['Single Elimination', 'Double Elimination: Plate & Double Life', 'Round Robin', 'Groups then Knockout'] },
@@ -688,22 +688,22 @@ const TDCAboutPreviews = (() => {
 			{ view: '0 0 130 116', said: 'A standings table: two players play, and they move up and down it', heading: 'Standings', lines: ['Customizable Standings', 'Live Updates'] }
 		],
 		management: [
-			{ view: '1 20 130 102', said: 'Switches turned on, each writing a rule onto a page', heading: 'Create', lines: ['Custom Rule-sets', 'Customizable Scorecards', 'Customizable tournaments and leagues'] },
-			{ view: '1 20 130 102', said: 'Sliders being moved', heading: 'Manage', lines: ['Entries', 'Payments', 'Access Control'] },
+			{ view: '1 20 130 72', said: 'Switches turned on, each writing a rule onto a page', heading: 'Create', lines: ['Custom Rule-sets', 'Customizable Scorecards', 'Customizable tournaments and leagues'] },
+			{ view: '1 20 130 72', said: 'Sliders being moved', heading: 'Manage', lines: ['Entries', 'Payments', 'Access Control'] },
 			{ view: '0 0 130 100', said: 'Matches being put on tables as they come free', heading: 'Run', lines: ['Custom score input', 'Optional Automatic management'] }
 		],
 		payments: [
-			{ view: '1 20 130 102', said: 'A card going into a turning globe, and a tick', heading: 'Payments', lines: ['Integrated payment solutions for your own gateways'] },
-			{ view: '1 20 130 102', said: 'A prize fund filling, shared out between a podium’s places', heading: 'Events', lines: ['Manage payments', 'Custom Prize setup'] },
+			{ view: '1 20 130 72', said: 'A card going into a turning globe, and a tick', heading: 'Payments', lines: ['Integrated payment solutions for your own gateways'] },
+			{ view: '1 20 130 88', said: 'A prize fund filling, shared out between a podium’s places', heading: 'Events', lines: ['Manage payments', 'Custom Prize setup'] },
 			{ view: '0 0 130 112', said: 'Products being put in a bag', heading: 'Shop', lines: ['Shop The Dive Club’s Store for bookings and sales', 'Payment Gateway: Payfast'] }
 		],
 		// A card a club UV owns, typed in here for now (UV, 17 Dec: "we can fill in the clubs details manually")
 		clubs: [
-			{ view: '1 20 130 102', said: 'A pin', heading: 'C5, The Gantry', lines: ['C5, The Gantry, Lonehill, Fourways, Johannesburg, 2191', '4 Pool Tables'], links: ['Owner Profile'] }
+			{ view: '1 20 130 72', said: 'A pin', heading: 'C5, The Gantry', lines: ['C5, The Gantry, Lonehill, Fourways, Johannesburg, 2191', '4 Pool Tables'], links: ['Owner Profile'] }
 		],
 		// UV's list (16 Dec), the company's part of it (UV, 17 Dec: "App & Software Development, Web Design, ... Check the list")
-		credentials: [
-			{ view: '1 20 130 102', said: 'A page', heading: 'The Dive Club', lines: ['App & Software Development', 'Web Design', 'Game Design', 'Data Visualization', 'Art', 'Tournament and League Co-ordination'], links: [] }
+		offerings: [
+			{ view: '1 20 130 72', said: 'A page', heading: 'The Dive Club', lines: ['App & Software Development', 'Web Design', 'Game Design', 'Data Visualization', 'Art', 'Tournament and League Co-ordination'], links: [] }
 		]
 	};
 	const device = window.matchMedia('(prefers-reduced-motion: reduce)');

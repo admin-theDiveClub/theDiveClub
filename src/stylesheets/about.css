@@ -9,6 +9,7 @@
 /* The moving previews (about-previews.js), in the scorecard preview's card: every line as thick as a
  * card's edge, what is on filled with the previews' grey */
 .about-previews { display: grid; gap: var(--space-3); }
+.about-page .about-previews { max-width: var(--cc-width); margin-inline: auto; }   /* on the page (Our Clubs, Our Offerings) as wide as in a pop-up, so a wide screen does not blow the drawing up */
 .about-preview { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; text-align: left; }   /* the drawing, and its heading and text on the right */
 .about-preview :is(h3, ul) { margin: 0; color: var(--text-muted); }   /* the text grey, as the drawing (UV, 17 Dec) */
 .about-preview h3 { color: var(--text-primary); }   /* the heading cream (UV, 17 Dec) */
