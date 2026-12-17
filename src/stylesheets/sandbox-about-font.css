@@ -3,7 +3,7 @@
    one-weight rule is kept. */
 @font-face {
 	font-family: "Conde Sans";
-	src: url("/resources/fonts/conde-sans.otf") format("opentype");
+	src: url("/resources/fonts/conde-sans-bold.otf") format("opentype");   /* the bold (UV, 17 Dec: "increase the weight") */
 	font-weight: 1 1000;
 	font-style: normal;
 	font-display: swap;
