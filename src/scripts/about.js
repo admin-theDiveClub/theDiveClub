@@ -40,7 +40,7 @@
 			{ name: 'Players', icon: 'user', preview: 'profiles', untitled: true },   // its pop-up has no heading (UV, 17 Dec)
 			{ name: 'Competitions', icon: 'bracket', preview: 'competitions' },
 			{ name: 'Management Tools', icon: 'sliders', preview: 'management' },
-			{ name: 'Payments', icon: 'bag', preview: 'payments' }   // was Shop (UV, 17 Dec)
+			{ name: 'Payments', icon: 'bag', preview: 'payments', untitled: true }   // was Shop; no heading, its first card says it (UV, 17 Dec)
 		] },
 		{ key: 'lounge', name: 'Lounge', icon: 'pin' }
 	]);
