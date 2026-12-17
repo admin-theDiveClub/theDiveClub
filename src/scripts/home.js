@@ -527,6 +527,15 @@
 			pulled(Math.max(0, t.clientY - pull.y));
 		}, { passive: false });
 		document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && full && !document.querySelector('dialog[open]')) act(close); });   // with a pop-up up, Escape is the pop-up's
+		// A sport from the menu (UV, 17 Dec; nav.js): /?sport=key opens it, as a tap on it
+		// would, once the row is laid. The address goes back to / so a reload is the page.
+		const asked = new URLSearchParams(location.search).get('sport');
+		if (asked) {
+			history.replaceState(history.state, '', location.pathname + location.hash);
+			const btn = TDCSportIcons.keys.includes(asked) && svgs.find((svg) => svg.dataset.sport === asked);
+			if (btn) requestAnimationFrame(() => act(() => open(btn.closest('.mg-sport'))));
+			else TDC.error(AREA, 'there is no sport called “' + asked + '”.', new Error('?sport=' + asked), statusEl);
+		}
 	} catch (e) {
 		TDC.error(AREA, 'the sport icons could not be drawn.', e, statusEl);
 	}

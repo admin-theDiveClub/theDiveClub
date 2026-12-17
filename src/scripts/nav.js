@@ -141,17 +141,17 @@
 	});
 	// The sports: the home page's drawings (sport-icons.js), fetched the first time
 	// the menu opens, since the script is large and most pages have no use for it.
-	// Cue sports is the home page; the rest are faint until they have pages.
+	// Each opens the home page with its sport filling the screen (UV, 17 Dec: "take you
+	// to the expanded menu for each sport"; home.js reads ?sport=).
 	const sportsEl = document.getElementById('nav-sports');
-	const LIVE_SPORTS = { cue_sports: '/' };
 	let sportsAsked = false;
 	function drawSports() {
 		if (!sportsEl || sportsAsked) return;
 		sportsAsked = true;
 		const draw = () => {
 			sportsEl.innerHTML = TDCSportIcons.keys.map((key) => {
-				const name = TDCSportIcons.label(key), href = LIVE_SPORTS[key];
-				return (href ? '<a class="nav-sport" href="' + href + '"' : '<span class="nav-sport is-soon" aria-disabled="true"') + ' title="' + name + '" aria-label="' + name + '">' + TDCSportIcons.svg(key) + (href ? '</a>' : '</span>');
+				const name = TDCSportIcons.label(key);
+				return '<a class="nav-sport" href="/?sport=' + key + '" title="' + name + '" aria-label="' + name + '">' + TDCSportIcons.svg(key) + '</a>';
 			}).join('');
 		};
 		if (typeof TDCSportIcons !== 'undefined') { draw(); return; }
