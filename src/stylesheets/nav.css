@@ -403,17 +403,17 @@ button.nav-account-banner-main { margin: 0; border: 0; border-radius: 0; backgro
 	gap: var(--space-3);
 	min-height: var(--nm-field);
 	padding: 0 var(--space-3) 0 var(--space-5);
-	border: 0;
-	border-radius: var(--nm-field-radius);
+	border: 1px solid var(--color-primary);
+	border-radius: var(--radius-md);   /* a card you tap, as About's tiles (UV, 17 Dec: pills replaced by cards) */
 	background: transparent;
 	color: var(--text-primary);
 	font: inherit;
 	text-align: left;
-	box-shadow: var(--nm-sunken);   /* pressable, so inset (UV, 4 Dec: "let all clickable elements have inner shadow rather than outer") */
+	box-shadow: none;
 	cursor: pointer;
 	-webkit-tap-highlight-color: transparent;
 }
-.nav-account-credit:active { box-shadow: var(--nm-pressed); }   /* a press, deeper (UV, 4 Dec: "Deeper inset while pressed") */
+.nav-account-credit:is(:hover, :active) { background: var(--hover-wash); }
 .nav-account-credit:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .nav-account-credit-venue { color: var(--text-muted); font-size: 0.85rem; }
 .nav-account-credit-value { flex: 1; font-weight: 700; }
@@ -428,15 +428,15 @@ button.nav-account-banner-main { margin: 0; border: 0; border-radius: 0; backgro
 }
 .nav-account-credit-add svg { width: 1.25rem; height: 1.25rem; }
 
-/* The middle, sunk into the panel: what you're in (nav.js, tdc_my_active). */
+/* The middle, a card in the panel: what you're in (nav.js, tdc_my_active). */
 .nav-account-middle {
 	position: relative;
 	flex: 1 1 auto;
 	min-height: 0;
 	margin: 0 var(--space-3);
 	overflow-y: auto;
-	border-radius: var(--nm-field-radius);
-	box-shadow: var(--nm-sunken);
+	border: 1px solid var(--text-muted);
+	border-radius: var(--radius-md);   /* the new card (UV, 17 Dec: pills replaced by cards): a grey outline, small corners, nothing sunk or raised (parts.css, .mg-entities) */
 	padding-bottom: var(--space-3);
 }
 /* Where the dots run while it reads: a small spot of their own, since round
@@ -473,7 +473,7 @@ button.nav-account-banner-main { margin: 0; border: 0; border-radius: 0; backgro
 .nav-account-head:focus-visible span { color: var(--color-primary); }
 /* A row: the state strip down the left, as a league fixture has it, the name,
    the line under it, and at the right a score or a badge. They lie flat in the
-   sunken middle, a hairline between them. */
+   middle's card, a hairline between them. */
 .nav-account-row {
 	--strip-color: var(--border-color);
 	position: relative;
@@ -620,8 +620,8 @@ button.nav-account-banner-main { margin: 0; border: 0; border-radius: 0; backgro
 	flex-direction: column;
 	margin: var(--space-2) var(--space-3);
 	padding: 0 var(--space-1);
-	border-radius: var(--nm-field-radius);
-	box-shadow: var(--nm-sunken);
+	border: 1px solid var(--text-muted);
+	border-radius: var(--radius-md);   /* the new card (UV, 17 Dec: pills replaced by cards): a grey outline, small corners, nothing sunk or raised (parts.css, .mg-entities) */
 }
 
 .nav-notify-tray.open {

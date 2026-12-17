@@ -221,10 +221,10 @@
 .player-page .cp-views.pp-mtabs { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: var(--space-3) auto 0; }
 .tdc-card.player-page .pp-mtabs button.cp-view { font-size: 0.8rem; padding: 0 var(--space-1); }
 
-/* ── The tabs and their content in one sunken pill (UV, 19 Nov) ──
- * The pill is the box; the tab row is its top, no sunken shadow of its own (the
+/* ── The tabs and their content in one card (UV, 19 Nov; a card since 17 Dec) ──
+ * The card is the box; the tab row is its top, no sunken shadow of its own (the
  * thumb is still raised), and the chosen tab's content sits inside it. Compare
- * no longer takes back the card's padding: the pill is its edge. */
+ * no longer takes back the card's padding: the card is its edge. */
 .pp-tabs {
 	/* As wide as the outer card was (UV, 20 Nov): out to where its padding began,
 	   the same amounts design.css gives the card (less on a phone). */
@@ -232,8 +232,8 @@
 	margin-left: calc(-1 * var(--space-5));
 	margin-top: var(--space-5);
 	padding: var(--space-1) var(--space-1) var(--space-4);
-	border-radius: var(--nm-field-radius);
-	box-shadow: var(--nm-sunken);
+	border: 1px solid var(--text-muted);
+	border-radius: var(--radius-md);   /* the new card (UV, 17 Dec: pills replaced by cards): a grey outline, small corners, nothing sunk or raised (parts.css, .mg-entities) */
 }
 @media (max-width: 36rem) {   /* the card's phone padding (design.css, UV 9 Nov) */
 	.pp-tabs { margin-right: calc(-1 * var(--space-3)); margin-left: calc(-1 * var(--space-3)); }
@@ -379,7 +379,7 @@
 	align-items: center;
 	gap: var(--space-3);
 	padding: var(--space-3) var(--space-4);
-	border-radius: var(--nm-field-radius);
+	border-radius: var(--radius-md);
 	/* No raised pill round a league card (UV, 20 Nov): its names and star sit on the tab. */
 	color: var(--text-primary);
 	text-decoration: none;
@@ -444,7 +444,7 @@
 .pp-team-right { display: flex; flex-direction: column; align-items: flex-end; }
 .pp-team-role { font-size: 0.85rem; }
 
-/* A list of matches or people: one sunken panel holds the rows, a hairline between
+/* A list of matches or people: one card holds the rows, a hairline between
    them, since a shadow on every row would be repainted at every move of the light. */
 [data-part="matches"]:has(.mg-match-row),
 #pp-feed:has(.mg-match-row),
@@ -452,8 +452,8 @@
 #pp-c-pick-results:has(.pp-row),
 #pp-following:has(.pp-row) {
 	padding: var(--space-2) var(--space-4);
-	border-radius: var(--nm-field-radius);
-	box-shadow: var(--nm-sunken);
+	border: 1px solid var(--text-muted);
+	border-radius: var(--radius-md);   /* the new card (UV, 17 Dec: pills replaced by cards): a grey outline, small corners, nothing sunk or raised (parts.css, .mg-entities) */
 }
 .pp-row:last-child { border-bottom: 0; }
 
@@ -586,8 +586,8 @@ body:has(.site-nav:not(.is-hidden)) .pp-c-head { top: var(--nav-total); }
 	max-height: 60vh;
 	overflow-y: auto;
 	padding: var(--space-3);
-	border-radius: var(--nm-field-radius);
-	box-shadow: var(--nm-raised);
+	border: 1px solid var(--text-muted);
+	border-radius: var(--radius-md);   /* the new card (UV, 17 Dec: pills replaced by cards): a grey outline, small corners, nothing sunk or raised (parts.css, .mg-entities) */
 	background: var(--bg-base);
 }
 .pp-c-pick[hidden] { display: none; }
