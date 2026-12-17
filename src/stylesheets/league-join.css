@@ -384,9 +384,8 @@
 	gap: var(--space-5);
 }
 .lj-team-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
-/* Held inside the arrow's height (UV, 10 Nov); the nudge centres the display
- * face, whose capitals sit high at this size. */
-.lj-team-places { position: relative; top: 0.125rem; display: flex; align-items: baseline; gap: 0.25em; line-height: 1.25rem; }
+/* Held inside the arrow's height (UV, 10 Nov) */
+.lj-team-places { display: flex; align-items: baseline; gap: 0.25em; line-height: 1.25rem; }
 .lj-team-places-n {
 	font-family: var(--font-display);
 	line-height: 1.32;

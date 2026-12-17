@@ -2999,7 +2999,7 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 .fx-player .fx-score.is-loser,
 .fx-player .fx-p-abandoned .fx-score { color: var(--text-muted); }
 /* Its round: the number left and the date right, grey, over its card, in the
- * display face (UV, 11 Nov; its line set as a heading's for Safari). */
+ * display face (UV, 11 Nov; its line a heading's). */
 .tdc-card .fx-player .fx-round-label:not([hidden]) { display: flex; }
 .tdc-card .fx-player .fx-round-label {
 	justify-content: space-between;
@@ -3076,8 +3076,6 @@ body:is([data-card-state="agreed"], [data-card-state="approved"]) {
 
 /* The director's list scrolls inside the card too. */
 #all-view { max-width: 100%; overflow-x: auto; }
-/* A player's does not need to (each round's card holds its own), and a box that
- * scrolls clips what rises above it: the first round's labels, in the display
- * face whose capitals sit high, lost their tops (UV, 11 Nov). */
+/* A player's does not need to: each round's card holds its own (UV, 11 Nov). */
 .fx-player #all-view { overflow: visible; }
 

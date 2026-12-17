@@ -795,8 +795,8 @@ body:has(#mv-banner:not([hidden])) .banner-wrap > .mv-new-table { height: calc(1
 .mv-new-player .mg-sq-face { width: 2.25rem; height: 2.25rem; }
 /* The display name in the display face, the full name under it in the body
    face (UV, 9 Dec). The display face's line at 1.32 and trimmed to its
-   capitals (ui.md, the display font on iPhones), so the gaps round it are the
-   gaps set here in every browser; clipped sideways only, for the "…" */
+   capitals, so the gaps round it are the gaps set here; clipped sideways
+   only, for the "…" */
 .mv-new-name, .mv-new-full { max-width: 100%; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
 .mv-new-name { font-family: var(--font-display); font-size: 1.15rem; line-height: 1.32; color: var(--text-primary); text-box: trim-both cap alphabetic; }
 .mv-new-full { font-size: 0.8rem; line-height: 1.25; color: var(--text-muted); }
