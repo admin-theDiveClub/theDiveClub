@@ -58,7 +58,7 @@ None left open but the rows of §8.0.
 | Q10 | A timed match when the clock runs out | A setting now: When time runs out. Whose clock counts is open (a pause is each phone's own) |
 | Q11 | A level result in a knockout | A setting now: Draws allowed, and how a level match is settled |
 | Q12 | A clock on a race, best of or fixed frames | Not offered: the card has it for Timed only. **For UV** |
-| Q13, Q35 | The Plate: after groups or a top N; its places after a Prelim | **For UV** before it is built: it takes the losers of the first full round after a Prelim, and is offered after groups too (*Claude's*) |
+| Q13, Q35 | The Plate: after groups or a top N; its places after a Prelim | Answered (UV, 17 Dec): after a Prelim it takes the Prelim's losers as well as the first full round's; offered after groups and a top N too. `tournament-formats.md` §3 |
 | Q14 | Who sees Paid | Built: whoever runs it alone |
 | Q15 | What the maximum counts | Answered: the confirmed only |
 | Q16 | Withdrawing once under way | *Claude's*: the button goes once play is under way |
