@@ -16,7 +16,7 @@
 - Still to do on the home page: HP1.
 
 **P2 · Public pages**
-- **About is built** (`/about/`, 17 Dec), piece by piece with UV: Online's four tiles and their pop-ups. Still UV's to give: the words for Shop, Create's and Manage's animations, what goes under Lounge, Details and Credentials, and where each link goes (none is wired). Credentials waits on how UV's colours are said (provincial, or Gauteng at nationals).
+- **About is built** (`/about/`, 17 Dec), piece by piece with UV: Online's four tiles and their pop-ups. Still UV's to give: the animations for Create, Manage, Payments and Events, what goes under Lounge, Details and Credentials, and where each link goes (none is wired). Credentials waits on how UV's colours are said (provincial, or Gauteng at nationals).
 - To make: hours and location; a player guide or FAQ (`docs/BACKLOG.md` §5).
 - **What a stranger may see, page by page, is UV's to decide.** Open signed out today: a tournament or league that is Visible to public (a league's nights show, who plays whom asks for a sign-in; its director chooses whether names and faces show), Leagues and Tournaments, a club's page, the shop's products. A match asks for a sign-in.
 

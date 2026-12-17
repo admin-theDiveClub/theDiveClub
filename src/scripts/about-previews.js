@@ -2,7 +2,7 @@
 // uses site elements in preview style"): what each part of the site does, drawn small in
 // the previews' grey outlines (parts.css, .mg-match-preview), a filled shape the one that is on.
 //
-//   TDCAboutPreviews.make(key)   'profiles', 'competitions', 'management' or 'shop'
+//   TDCAboutPreviews.make(key)   'profiles', 'competitions', 'management' or 'payments'
 //                                → the element, playing while its card is open
 //
 // A scene is one card, or several played together, each a drawing with a heading and text on
@@ -489,7 +489,15 @@ const TDCAboutPreviews = (() => {
 		} };
 	}
 
-	const SCENES = { profiles, competitions, management, shop };
+	// ─── Payments (UV, 17 Dec: the Shop tile renamed): Payments and Events, an icon each, still for
+	// now (online gateways, the podium's prizes); Shop, the bag ───
+	function payments(pay, events, svg) {
+		icon(pay, 'globe');
+		icon(events, 'podium');
+		return shop(svg);
+	}
+
+	const SCENES = { profiles, competitions, management, payments };
 	// Each scene's cards: the part of the drawing one shows, and its heading and text. The words
 	// are UV's to give: these only hold their places
 	const CARDS = {
@@ -507,7 +515,11 @@ const TDCAboutPreviews = (() => {
 			{ view: '1 20 130 102', said: 'Sliders', heading: 'Manage', lines: ['Entries', 'Payments', 'Access Control'] },
 			{ view: '0 0 130 100', said: 'Matches being put on tables as they come free', heading: 'Run', lines: ['Custom score input', 'Optional Automatic management'] }
 		],
-		shop: [{ view: '0 0 130 112', said: 'Products being put in a bag', heading: 'Heading', lines: ['Text'] }]
+		payments: [
+			{ view: '1 20 130 102', said: 'A globe', heading: 'Payments', lines: ['Integrated payment solutions for your own gateways'] },
+			{ view: '1 20 130 102', said: 'A podium', heading: 'Events', lines: ['Manage payments', 'Custom Prize setup'] },
+			{ view: '0 0 130 112', said: 'Products being put in a bag', heading: 'Shop', lines: ['Shop The Dive Club’s Store for bookings and sales', 'Payment Gateway: Payfast'] }
+		]
 	};
 	const device = window.matchMedia('(prefers-reduced-motion: reduce)');
 	const still = () => { const m = document.documentElement.dataset.motion; return m === 'reduce' ? true : m === 'full' ? false : device.matches; };
