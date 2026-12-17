@@ -1,5 +1,6 @@
 /* About (/about/; UV, 16 Dec): its cards are the competition page's (parts.css, .mg-entities), and so
  * are the tiles in them (.mg-rule). Tokens only. */
+.about-opening { margin: 0 0 var(--space-4); color: var(--text-muted); }   /* UV's opening, under the heading, in grey (UV, 17 Dec) */
 .about-page .mg-entities + .mg-entities { margin-top: var(--space-4); }
 /* An icon fills a ring's middle third: drawn larger than the picture's box, its empty edge over it */
 .about-page .mg-rule-picture .mg-ring { flex: none; width: 7rem; height: 7rem; margin: -1.5rem; }
