@@ -73,6 +73,8 @@ const TDCRing = (() => {
 		calendar: { label: 'Moved', strokes: ['M30 36L70 36L70 70L30 70L30 36', 'M30 47L70 47', 'M40 29L40 40', 'M60 29L60 40'] },
 		// The Draw (a bracket: two pairs meeting, then on to the final)
 		bracket: { label: 'Draw', strokes: ['M28 32L42 32L42 46L28 46', 'M28 54L42 54L42 68L28 68', 'M42 39L56 39L56 61L42 61', 'M56 50L72 50'] },
+		// The shop: a bag and its handle (About's card, 16 Dec)
+		bag: { label: 'Shop', strokes: ['M33 43L67 43L70 71L30 71L33 43', 'M41 50L41 39A9 9 0 0 1 59 39L59 50'] },
 		// A recurring tournament's History (25 Nov): a clock face whose rim is an
 		// arrow turning back, and its two hands.
 		history: { label: 'History', strokes: ['M33 42A19 19 0 1 1 31 52', 'M27 36L33 42L39 37', 'M50 39L50 51L58 56'] },

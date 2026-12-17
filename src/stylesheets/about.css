@@ -1,0 +1,43 @@
+/* About (/about/; UV, 16 Dec): its cards are the competition page's (parts.css, .mg-entities), and so
+ * are the tiles in them (.mg-rule). Tokens only. */
+.about-page .mg-entities + .mg-entities { margin-top: var(--space-4); }
+/* An icon fills a ring's middle third: drawn larger than the picture's box, its empty edge over it */
+.about-page .mg-rule-picture .mg-ring { flex: none; width: 7rem; height: 7rem; margin: -1.5rem; }
+.about-page .mg-rule-picture .mg-ring path { stroke-width: 1px; vector-effect: non-scaling-stroke; }   /* as the card's edge */
+.about-page .mg-stops-name { font-family: var(--font-display); font-weight: 400; line-height: 1.32; }   /* the switch's name in the site's font, on its own line (UV, 17 Dec) */
+@container mg-entities (max-width: 30rem) { .about-page .mg-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* two by two on a phone, so no name breaks */
+/* The moving previews (about-previews.js), in the scorecard preview's card: every line as thick as a
+ * card's edge, what is on filled with the previews' grey */
+.about-previews { display: grid; gap: var(--space-3); }
+.about-preview { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; text-align: left; }   /* the drawing, and its heading and text on the right */
+.about-preview :is(h3, ul) { margin: 0; color: var(--text-muted); }   /* the text grey, as the drawing (UV, 17 Dec) */
+.about-preview h3 { color: var(--text-primary); }   /* the heading cream (UV, 17 Dec) */
+.about-preview { border-color: var(--color-primary); }   /* the tiles' green outline (UV, 17 Dec) */
+.about-preview h3 { font-family: var(--font-display); font-size: 1.25rem; font-weight: 400; line-height: 1.32; }
+/* The same space all round the heading (UV, 17 Dec): trimmed to its capitals, and the text's first line to
+ * its own, so the card's padding above, the gap to the drawing and the gap down to the text are all one */
+.about-preview h3 { margin-bottom: var(--space-3); text-box: trim-both cap alphabetic; }
+.about-preview ul { text-box: trim-start cap alphabetic; }
+.about-preview ul { padding: 0; list-style: none; font-size: 0.95rem; line-height: 1.5; }   /* a line each (UV, 17 Dec) */
+.about-preview li { padding-left: 1em; text-indent: -1em; }
+.about-preview li::before { content: '-'; display: inline-block; width: 1em; text-indent: 0; }   /* a dash before each line, a wrapped line under its words (UV, 17 Dec); in the line, so the trim above takes it too */
+.about-links { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-top: var(--space-2); }
+.about-preview a { font-size: 0.95rem; pointer-events: auto; }   /* the site's link (global.css); the preview card itself takes no taps */
+.about-preview svg { display: block; width: 100%; height: auto; max-height: 60vh; }
+.about-preview :is(path, rect, circle, polygon) { fill: none; stroke: var(--text-muted); stroke-width: 1px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.about-preview :is(.is-filled, .is-player) { fill: var(--text-muted); }   /* how far, the drawing says (fill-opacity) */
+.about-preview .is-faint { stroke: var(--border-color); }
+.about-preview :is(.is-paper, .is-pocket) { fill: var(--bg-base); }   /* over what it covers */
+.about-preview .is-track { stroke: none; }
+.about-preview .is-finger { stroke-width: 2px; }
+.about-preview .is-tick { stroke-width: 2px; stroke-dasharray: 1; vector-effect: none; }   /* a line that draws itself is measured in the drawing */
+.about-preview text { fill: var(--text-muted); font-family: var(--font-body); font-size: 13px; text-anchor: middle; dominant-baseline: central; }
+.about-preview text.is-small { font-size: 12px; }
+.about-preview text.is-start { text-anchor: start; }
+/* Competitions' scorecards (about-previews.js, scorecards): the scorecard preview itself (parts.css), at its
+ * own width and shrunk to the drawing's (UV, 17 Dec: "shrink it"), each in turn in the same place, its name under it */
+.about-roll { display: grid; align-items: center; }
+.about-roll > * { display: grid; grid-area: 1 / 1; gap: var(--space-1); }
+.about-shrink { overflow: hidden; }
+.about-shrink > .mg-match-preview { width: 20rem; transform-origin: 0 0; }
+.about-roll-name { color: var(--text-muted); font-size: 0.8rem; text-align: center; }

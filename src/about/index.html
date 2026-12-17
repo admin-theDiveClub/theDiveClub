@@ -1,0 +1,26 @@
+---
+layout: layout.html
+title: About
+description: "The Dive Club: a high-end sports club and lounge in Johannesburg, and a free online platform for players and clubs."
+extraStyles:
+  - /stylesheets/parts.css
+  - /stylesheets/about.css
+extraScripts:
+  - /scripts/parts/card.js
+  - /scripts/competition-settings.js
+  - /scripts/parts/fields.js
+  - /scripts/about-previews.js
+  - /scripts/about.js
+---
+{% comment %}
+	About (UV, 16 Dec), from the footer. Clean and minimal; UV adds to it piece by piece.
+	Full-width cards, as a competition's entries, each with a switch at its top
+	(scripts/about.js): the platform and the lounge; UV's details and credentials.
+{% endcomment %}
+
+<div class="tdc-card mg-page about-page">
+	<h1 class="visually-hidden">About The Dive Club</h1>
+	<div class="mg-entities" id="about-club"></div>
+	<div class="mg-entities" id="about-me"></div>
+	<div class="status" id="page-status" role="status"></div>
+</div>
