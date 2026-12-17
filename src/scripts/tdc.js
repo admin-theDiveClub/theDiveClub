@@ -786,7 +786,15 @@ const TDC = (() => {
 		if (!f) return null;
 		let round = null;
 		if (f.bracket === 'third_place') round = 'Third place';
-		else if (f.bracket !== 'main') round = f.bracket.replace(/_/g, ' ') + ' · Match ' + f.position;
+		else if (f.bracket === 'plate') {   // named as the draw names it (competition.js, plateOf; 17 Dec)
+			const { data: plate, error: plateError } = await supabaseClient
+				.from('tbl_tournament_fixtures')
+				.select('round')
+				.eq('tournament_id', f.tournament_id)
+				.eq('bracket', 'plate');
+			if (plateError) throw plateError;
+			round = f.round === Math.max(...plate.map((x) => x.round)) ? 'Plate final' : 'Plate R' + f.round + ' · Match ' + f.position;
+		} else if (f.bracket !== 'main') round = f.bracket.replace(/_/g, ' ') + ' · Match ' + f.position;
 		else {
 			const { data: main, error: mainError } = await supabaseClient
 				.from('tbl_tournament_fixtures')

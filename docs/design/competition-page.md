@@ -26,7 +26,7 @@ As built: `docs/systems/competition.md`, "For the code". The new functions this 
 | steps 2 to 4 | The cards, the tiles' settings, the players | Built |
 | 5 | Teams | Built, but for captains claiming players and asking to join (Q18) |
 | 6, 7, 8 | The draw, the match card, tables and groups | Built |
-| 9 | **The Plate** | **Not built** (§8.0) |
+| 9 | **The Plate** | Built (17 Dec) |
 | 10, 11 | Standings, the series | Built |
 | 12 | A timed match with frames set ends at its frames on `/match/` | **Not built**: there it ends when the players say so (`matchWinner`, `scripts/match.js`) |
 | 13 | Parity: the sandbox deleted | Not done: the create sandbox still stands |
@@ -92,7 +92,7 @@ Built: `docs/systems/competition.md`, "The banner and its cards". Rows B1 to B40
 
 ### 8.2 The four tiles and their cards
 
-Built: "The four tiles". The Plate (T22) is not.
+Built: "The four tiles", with the Plate (T22).
 
 ### 8.3 The players
 
@@ -100,7 +100,7 @@ Built: "The players", but for captains claiming (P19) and the column name's leng
 
 ### 8.4 The draw
 
-Built: "The draw". The Plate (D27) is not. The page shows who takes each knockout place as soon as their group is settled (D39); the matches are made by Make the knockout.
+Built: "The draw", with the Plate (D27). The page shows who takes each knockout place as soon as their group is settled (D39); the matches are made by Make the knockout.
 
 ### 8.5 Filling and playing the draw
 

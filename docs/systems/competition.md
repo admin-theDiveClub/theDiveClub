@@ -21,7 +21,7 @@ One page for a tournament and for a league season, its TV page, its "My match" l
 
 **Where the code is:** `src/competition/index.html`, `scripts/competition.js` (a league's own part is at its end), the shared parts in `scripts/parts/` and `stylesheets/parts.css`, the settings in `scripts/competition-settings.js` (`TDCCompetitionDef`). One read draws the page: `tdc_competition_view`. Every change is a `tdc_` function (`write()`, then `refresh()`).
 
-**Not built:** the Plate, Swiss from this page, seeds, inserting a round into a draw, setting the venue a tournament belongs to, a league's maximum, fee and pay-by. "Not built" at the end has the list.
+**Not built:** Swiss from this page, seeds, inserting a round into a draw, setting the venue a tournament belongs to, a league's maximum, fee and pay-by. "Not built" at the end has the list.
 
 ## The addresses
 
@@ -148,7 +148,7 @@ The racks as pictures, then **Breaks**: record who breaks; who breaks next (five
 | Format | Its own settings |
 |---|---|
 | Single elimination | Third-place playoff |
-| Double elimination | How it ends: the Double Life (the final between the two sides), with or without a reset; or the Plate *(not built: Save refuses it)* |
+| Double elimination | How it ends: the Double Life (the final between the two sides), with or without a reset; or the Plate (`docs/systems/tournaments.md`, "Double elimination") |
 | Round robin | Each pair meets 1 to 4 times; the top 0 to 64 into a knockout, single or double, with that knockout's own settings |
 | Groups then knockout | Groups 2 to 32 (blank is one for every four players), how many go through from each 1 to 16, each pair meets, then the knockout's settings |
 | Swiss | Shown on a tournament that has it; not offered |
@@ -577,7 +577,7 @@ The page checks are in `tools/page-check/pages/`, against the local copy (`tests
 
 # Not on the live database yet
 
-- **The Plate:** offered on the Format card and refused on Save; the double elimination ends with the Double Life. Its rules are in `docs/design/competition-page.md` §8.0.
+- **The Plate:** built in migration `20261217073147_plate`. Until it is pushed, Save of a Plate is refused by the live database (it does not know `de_finish`).
 
 # Not built
 

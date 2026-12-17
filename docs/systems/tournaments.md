@@ -284,7 +284,13 @@ A level match cannot end a knockout: the draw waits for a winner. In a table a l
 - **The grand final** is the winners' champion against the losers' champion. With Grand final reset on there is a second match if the losers' champion wins the first; not needed, it says so.
 - No third-place match: the losers' final decides third. The losers' side may have its own rules, round by round.
 - A fixture nobody can reach (a bye has no loser) is itself a bye, worked out again every time the draw moves (`private.tdc_refresh_late_byes`).
-- Not built: a Plate. `docs/design/tournament-formats.md` §3.
+- **Or a Plate** (`format_options.de_finish = 'plate'`; `grand_final` is the default). The main event is then a straight knockout, with a third-place match only if that setting is on, and there is no losers' side. Those beaten in its first round play a knockout of their own, the Plate (bracket `plate`, drawn by `private.tdc_build_plate`):
+  - **Plate R1** pairs the first round's losers: main matches 1 and 2, 3 and 4, and so on.
+  - **After a Prelim** (fewer players than the draw's size, so the first round has byes), the Prelim's losers go in as well (UV, 17 Dec): Plate R1 is the Prelim's losers, and **Plate R2** sets each of its winners against a loser of the first full round, crossed (Plate R1's first winner meets the loser of the round's last match), the way the losers' side takes its drops. A bye's loser is nobody, so the other side has a bye.
+  - Then the winners pair off to the **Plate final**. The main final's loser never goes in.
+  - Whether there is a Prelim is decided when the draw is made. **Trap:** a player added later into a Prelim's bye leaves the Plate's shape as drawn; Clear, then Shuffle and fill, draws it again.
+  - After groups or a round robin's top N with a double knockout, the knockout takes a Plate the same way (UV, 17 Dec).
+  - The Plate does not change the places: they come from the main event. The tournament is not complete until the Plate final is decided too.
 
 ### Round robin
 

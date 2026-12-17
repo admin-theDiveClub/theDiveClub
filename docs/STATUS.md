@@ -247,7 +247,7 @@ A review of every migration, the pages, the edge functions and the build. The fu
 
 | Area | State |
 |---|---|
-| **The tournament page** (`docs/design/competition-page.md`) | Built. Left: the Plate (step 9; said on the Format card), timed matches ending at their frames (step 12), the questions in its §8.0. Seeds and inserting a round: `docs/BACKLOG.md` |
+| **The tournament page** (`docs/design/competition-page.md`) | Built. Left: timed matches ending at their frames (step 12), the questions in its §8.0. Seeds and inserting a round: `docs/BACKLOG.md` |
 | **The sandbox** | `/sandbox/` is the design as it stands. `/sandbox/outstanding/` has 13 sets left: the owner's title and points tools (five, "later") and eight of the team scorecard and match page that wait for UV's word (§6, "The scorecard on the match page"). **UV to say** whether the palette editor (`scripts/sandbox.js`) and the other `/sandbox/` pages nothing links to stay |
 | The Manage page | `/sandbox/manage/`, a look only: the moving sports and the banner one turns into. **The collapsed banner waits on UV** |
 | Wallpapers | Built and working from `/sandbox/wallpaper/`; three choices for UV † |
@@ -319,7 +319,7 @@ Agreed in principle, nothing written. **After RD1:** held until RD1 is finished 
 | **`player_facing` on `TDCMatchDef`** | † |
 | **The league on a TV, step 2** | A team night's frames, and who is playing whom † |
 | **Swiss** (4rd; 4fd) | Off the Format card for now (UV: "Ignore swiss for now. I don't even know how it works"). The database and the drawing are built. To explain to UV, then plan † |
-| **A double knockout's Plate, and the grand final's join** (4pl) | **After RD1.** Drawn on `/sandbox/manage/create/` only (`docs/design/tournament-formats.md` §3): the live draw has no Plate, and no line from the losers' final into the grand final |
+| **A double knockout's grand final join** (4pl) | **After RD1.** The live draw has no line from the losers' final into the grand final (`docs/design/tournament-formats.md` §3). The Plate is built (17 Dec) |
 
 ---
 

@@ -3,8 +3,9 @@
 // words are the old Rules tab's (tournament-rules.js, UV 10 Nov; the old page
 // retires with RD1 step 7), drawn with rules-doc.js as that tab draws them.
 //
-//   TDCRulesSheet.build({ name, format, third_place, progression, rules,
+//   TDCRulesSheet.build({ name, format, third_place, plate, progression, rules,
 //       rounds, lastRound })  →  { intro: [nodes], body: [nodes] }
+//     plate: its double knockout ends with a Plate (format_options.de_finish)
 //     rules: the tournament's whole ruleset; rounds: [{ bracket, round, rules }]
 //     as tdc_round_rules gives them; lastRound: the main bracket's last round
 //     (0 when there is no draw)
@@ -71,6 +72,8 @@ const TDCRulesSheet = (() => {
 				: 'Whoever runs the tournament starts each match, or a whole round at once, when tables are free.']
 		];
 		if (t.third_place) rows.push(['Third place', 'The two players who lose their semi-finals play off for third place.']);
+		// The Plate (UV, 17 Dec; tournament-formats.md §3)
+		if (t.plate) rows.push(['The Plate', 'The players who lose their first match in the knockout play a knockout of their own, the Plate. Where the first round is a Prelim, the players who lose in the first full round join them, meeting the Prelim’s winners. A loss in the Plate puts a player out.']);
 		rows.push(['Byes and walkovers', 'A player with a bye goes through without playing. Whoever runs the tournament can also award a match without it being played, for a walkover or a withdrawal.']);
 		return rows;
 	}
@@ -90,14 +93,16 @@ const TDCRulesSheet = (() => {
 				changes.push(R.label(def) + ': ' + R.value(def, whole));
 			}
 			if (!changes.length) continue;
-			const title = rr.bracket === 'third_place' ? 'Third place' : rr.bracket === 'main' ? roundName(rr.round, last) : 'Round ' + rr.round;
+			const title = rr.bracket === 'third_place' ? 'Third place' : rr.bracket === 'main' ? roundName(rr.round, last) : rr.bracket === 'plate' ? 'Plate R' + rr.round : 'Round ' + rr.round;
 			out.push([title, changes.join('. ') + '.']);
 		}
 		return out;
 	}
 
 	function build(t) {
-		const rules = t.rules || {}, format = FORMAT[t.format] || [t.format, ''], rounds = roundClauses(rules, t.rounds, t.lastRound || 0);
+		const rules = t.rules || {}, rounds = roundClauses(rules, t.rounds, t.lastRound || 0);
+		// A double knockout ending with a Plate has no second life
+		const format = t.format === 'double_elimination' && t.plate ? ['Double elimination', 'The main event is a straight knockout, with a Plate for those who lose their first match.'] : FORMAT[t.format] || [t.format, ''];
 		const intro = R.intro([
 			'These rules apply to every match played in ' + t.name + ', in every round' + (rounds.length ? ', except where a round below has rules of its own.' : '.'),
 			'Whoever runs the tournament sets them, and each match keeps its own copy from the moment it is created. If the rules change, matches not yet under way follow the change. A match with a frame on its card keeps the rules it began with, so nothing already played is ever rescored.'

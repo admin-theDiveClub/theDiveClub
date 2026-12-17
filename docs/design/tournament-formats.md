@@ -14,7 +14,7 @@ A knockout shows its bracket, a round robin its table, groups their tables and t
 
 The director chooses one grand final or a second if the losers' champion wins the first. Drops are crossed, the losers' side may have its own rules, seeding and byes are as single elimination, and there is no third-place match. `docs/systems/tournaments.md`, "Double elimination".
 
-**Not built: the Plate.** The director chooses what it ends with: a Grand final, or a Plate, where the main event is a straight knockout and those beaten in its first round play a knockout of their own. **After a Prelim, the Prelim's losers go into the Plate as well as the first full round's** (UV, 17 Dec; the final's loser never does). **It is offered after groups and a round robin's top N too** (UV, 17 Dec). It is drawn on `/sandbox/manage/create/` and the competition page, and refused on Save until the database makes it.
+**The Plate** (built 17 Dec). The director chooses what it ends with: a Grand final, or a Plate, where the main event is a straight knockout and those beaten in its first round play a knockout of their own. **After a Prelim, the Prelim's losers go into the Plate as well as the first full round's** (UV, 17 Dec; the final's loser never does). **It is offered after groups and a round robin's top N too** (UV, 17 Dec). How it is drawn: `docs/systems/tournaments.md`, "Double elimination".
 
 ## 4. Round robin
 

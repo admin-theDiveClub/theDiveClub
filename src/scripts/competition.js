@@ -188,7 +188,7 @@
 		const opts = {
 			grand_final_reset: fo.grand_final_reset === true, meetings: Number(fo.meetings) || 1, groups: fo.groups ?? null,
 			through: fo.through ?? 2, knockout_top: fo.knockout_top ?? null, swiss_rounds: fo.swiss_rounds ?? null,
-			knockout_format: fo.knockout_format || 'single_elimination', de_finish: 'grand_final'
+			knockout_format: fo.knockout_format || 'single_elimination', de_finish: fo.de_finish === 'plate' ? 'plate' : 'grand_final'
 		};
 		RULES3 = rules3 ? (must(rules3, 'its rules') || {}).rules || null : null;
 		const fresh = Object.assign(copyOf(FRESH), opts, {
@@ -349,6 +349,7 @@
 			if (f.bracket === 'third_place') return { rk: 'tp', mk: 'tp-' + i };
 			if (f.bracket === 'losers') return { rk: 'l' + f.round, mk: 'l' + f.round + '-' + i };
 			if (f.bracket === 'group') return { rk: prefix + f.round, mk: prefix + f.round + '-' + i };
+			if (f.bracket === 'plate') return { rk: 'p' + f.round, mk: 'p' + f.round + '-' + i };   // its keys its rounds (plateOf)
 			if (f.bracket !== 'main') return null;
 			if (f.round <= R) return { rk: 'k' + (R - f.round + 1), mk: 'k' + (R - f.round + 1) + '-' + i };
 			if (double && f.round === R + 1) return { rk: 'gf', mk: 'gf-' + i };
@@ -597,7 +598,7 @@
 		else if (rules.win_condition_type !== 'timed' && 'win_type' in changes) rules.max_match_minutes = 0;
 		return rules;
 	}
-	const FORMAT_OPTION_KEYS = ['meetings', 'groups', 'through', 'knockout_top', 'swiss_rounds', 'knockout_format', 'grand_final_reset'];
+	const FORMAT_OPTION_KEYS = ['meetings', 'groups', 'through', 'knockout_top', 'swiss_rounds', 'knockout_format', 'grand_final_reset', 'de_finish'];
 	function commit(changes, statusTo) {
 		if (!CID) return createWith(changes, statusTo);
 		if (LEAGUE) return leagueCommit(changes, statusTo);
@@ -621,7 +622,6 @@
 			if ('paid_confirms' in changes) up.p_paid_confirms = take('paid_confirms');   // the entry settings' switch (11 Dec)
 			let options = null;
 			for (const k of FORMAT_OPTION_KEYS) if (k in changes) { options = options || {}; options[k] = take(k); }
-			left.delete('de_finish');   // the format card's own, checked by it (formatCard)
 			const autoOn = 'auto_start' in changes ? take('auto_start') : null;   // tbl_stages.auto_start (tdc_set_stage_auto_start)
 			const fee = 'fee' in changes ? take('fee') : null, prize = 'prize' in changes ? take('prize') : undefined;   // tdc_set_entry_fee, tdc_set_prize
 			const recurring = 'recurring' in changes ? take('recurring') : null;
@@ -635,7 +635,7 @@
 				const o = Object.assign({}, formatOptions(), options);
 				await call('tdc_set_format_options', { p_tournament_id: CID, p_options: {
 					meetings: o.meetings, groups: o.groups, through: o.through, knockout_top: o.knockout_top, swiss_rounds: o.swiss_rounds,
-					knockout_format: o.knockout_format, grand_final_reset: o.grand_final_reset } });
+					knockout_format: o.knockout_format, grand_final_reset: o.grand_final_reset, de_finish: o.de_finish } });
 			}
 			if (recurring != null && recurring !== event.recurring) await call('tdc_set_tournament_recurring', { p_tournament_id: CID, p_on: recurring });
 			if (season !== undefined) await call('tdc_set_series_name', { p_competition_id: CID, p_name: season });
@@ -1167,8 +1167,10 @@
 	function rulesPage() {
 		const page = div('<div class="mg-rules-doc"><div class="mg-rules-intro"></div><div class="mg-rules-body"></div><h3 class="mg-add-head">Who runs it</h3><div class="mg-rules-people"></div></div>');
 		page.tdcBack = () => turnCard('Details', detailsPage(), -1);
+		const intoKnockout = event.format === 'groups_knockout' || (event.format === 'round_robin' && !!event.knockout_top), fo = formatOptions();
 		const doc = TDCRulesSheet.build({ name: event.name || 'this tournament', format: event.format, third_place: !!event.third_place, progression: event.progression, auto_start: event.auto_start !== false,
-			into_knockout: event.format === 'groups_knockout' || (event.format === 'round_robin' && !!event.knockout_top),
+			into_knockout: intoKnockout,
+			plate: fo.de_finish === 'plate' && (event.format === 'double_elimination' || (intoKnockout && fo.knockout_format === 'double_elimination')),
 			rules: RULES3 || Object.assign({}, DR, (VIEW && VIEW.competition && VIEW.competition.rules) || {}), rounds: [...ROUND_FULL].map(([k, rules]) => ({ bracket: k.split(':')[0], round: Number(k.split(':')[1]), rules })), lastRound: Math.max(0, ...[...FIX.values()].filter((f) => f.bracket === 'main').map((f) => f.round)) });
 		page.querySelector('.mg-rules-intro').replaceChildren(...doc.intro);
 		page.querySelector('.mg-rules-body').replaceChildren(...doc.body);
@@ -1673,7 +1675,7 @@
 	// a group for every four players, no knockout, enough Swiss rounds.
 	const KO_FORMAT = { single_elimination: 'Single elimination', double_elimination: 'Double elimination' };
 	const MEETINGS = { 1: 'Once', 2: 'Twice (home and away)', 3: 'Three times', 4: 'Four times' };
-	// How a double knockout ends (UV, 4 Dec: "user should specify: plate event or grand final which will dictate how the brackets are handled"; the Plate for the first round's losers, UV on the panel). Not on the live site yet.
+	// How a double knockout ends (UV, 4 Dec: "user should specify: plate event or grand final which will dictate how the brackets are handled"; the Plate for the first round's losers, UV on the panel; with the first full round's after a Prelim, 17 Dec). Made by the database (private.tdc_build_plate).
 	const FINISH = { grand_final: 'Double Life', plate: 'Plate' };   // UV, 4 Dec: "Grand final should be renamed to \"Double Life\""
 	const LIMIT = { groups: [2, 32], through: [1, 16], knockout_top: [0, 64], swiss_rounds: [1, 20] };
 	function formatOptions() {   // the kept ones, put right when kept by an earlier look of the page
@@ -1718,7 +1720,7 @@
 		round_robin: 'Top into a knockout left blank: no knockout, the table decides it.',
 		swiss: 'Rounds left blank: enough to find a winner (3 for 8 players, 4 for 16). Top into a knockout left blank: no knockout.'
 	};
-	const FINISH_HINT = 'Double Life: the winner of the losers’ side plays the winner of the winners’ side; with Reset, if the player from the losers’ side wins it, they play again, so nobody is out with only one loss. Plate: the main event is a straight knockout, and the players beaten in its first round play a knockout of their own.';
+	const FINISH_HINT = 'Double Life: the winner of the losers’ side plays the winner of the winners’ side; with Reset, if the player from the losers’ side wins it, they play again, so nobody is out with only one loss. Plate: the main event is a straight knockout, and the players beaten in its first round play a knockout of their own; after a Prelim, those beaten in the first full round join them.';
 	// Maximum entrants, the same part on the Format card and on the Players card (UV, 15 Dec: "copied
 	// over from the format section as is and should show in both places"): a preset sets the bar's
 	// length and the maximum, the squares lower it. The bar at first the smallest preset that holds
@@ -1917,11 +1919,6 @@
 					de_finish: FINISH[st.de_finish] ? st.de_finish : 'grand_final'
 				};
 			} catch (e) { TDC.status(cardEls.status, e.message, ''); return false; }
-			// Not on the live database yet: said, never dropped (CLAUDE.md §1)
-			if (changes.de_finish === 'plate' && (changes.format === 'double_elimination' || changes.knockout_format === 'double_elimination')) {
-				TDC.status(cardEls.status, 'The Plate is not built on the live site yet, so a double knockout ends with the Double Life for now.', ''); return false;
-			}
-			delete changes.de_finish;
 			if (changes.progression === 'manual') delete changes.auto_start;   // shown only with winners moving on automatically
 			// Only what changed is sent
 			const was = Object.assign({ format: event.format, progression: event.progression, auto_start: event.auto_start !== false, max_entries: event.max_entries || null }, formatOptions());
@@ -1932,7 +1929,7 @@
 			// Once a round is started it stays fixed: Clear to start first. Before
 			// that a change clears the draw, asked (UV, 4 Dec: "We should show a
 			// warning when changing formats"), and the draw waits for Run the draw
-			const SHAPE = ['format', 'meetings', 'groups', 'through', 'knockout_top', 'swiss_rounds', 'knockout_format', 'third_place', 'grand_final_reset'];
+			const SHAPE = ['format', 'meetings', 'groups', 'through', 'knockout_top', 'swiss_rounds', 'knockout_format', 'third_place', 'grand_final_reset', 'de_finish'];
 			if (SHAPE.some((k) => k in changes) && FIX.size) {
 				if (playStarted()) { TDC.status(cardEls.status, 'The first round has started, so the format is fixed. Clear to start, on Run the draw, then change it.', ''); return false; }
 				if (!confirm('Change the format?\n\nThe draw is filled, so it is cleared: the whole draw goes, shuffle and all, and Run the draw makes a new one.')) return false;
@@ -4433,42 +4430,72 @@
 		return [doubleOf(cols, lcols, o.grand_final_reset, drawn)];
 	}
 	// A double knockout ending with a Plate (UV, 4 Dec, on the panel: "First-
-	// round losers"): the main event a straight knockout to its Final, no third
-	// place; under it, a grey line between, the Plate, a knockout of those
-	// beaten in the main event's first full round (after a Prelim, below), its
-	// rounds named "Plate final", "Plate semi-finals"…, kept apart (p). No
-	// grand final and no line between them: they are two events. Fewer than
-	// two first-round losers, no Plate to play.
+	// round losers"; 17 Dec): the main event a straight knockout to its Final,
+	// no third place; under it, a grey line between, the Plate, laid as the
+	// database lays it (private.tdc_build_plate), each round's key its round
+	// there (p1, p2…). Its first round the main first round's losers in pairs
+	// (a bye's loser is nobody, so a match with one is a bye, with none gone).
+	// After a Prelim (UV, 17 Dec: "The Prelim's losers as well", "Option 1"),
+	// and where round 2 is not the final, its second round the winners of the
+	// first against the losers dropping from main round 2, reversed, as a drop
+	// into the losers' side says it ("Loser of QF 2"). Then the winners in pairs
+	// to the Plate final. No grand final and no line between: two events.
 	// places: the draw's own; srcs: a knockout filled from the tables, each
 	// place where its player comes from
 	function plateOf(c, o, places, srcs0) {
-		const laid = places || srcs0;
+		const laid = places || srcs0, drawn = !!laid;
 		const main = knockoutOf(c, false, Object.assign({}, o, { third_place: false }), false, places ? { places } : srcs0 ? { srcs: srcs0 } : null);
-		const size = laid ? laid.length : koSize(c, false), sheet = drawSheet(size);
+		const size = laid ? laid.length : koSize(c, true), sheet = drawSheet(size), rounds = Math.log2(size);
 		const filled = (p) => (laid ? !!laid[p] : sheet[p] <= c);   // a first-round place with somebody coming into it
-		const real = (i) => filled(2 * i) && filled(2 * i + 1);         // a first-round match with two
-		const first = Array.from({ length: size / 2 }, (_, i) => i);
-		// A first round with byes is a Prelim, so the Plate takes the losers of the
-		// first full round after it (UV, 4 Dec: "Plate event also seems to break
-		// since its reading first round (even when first round is prelim)"; the
-		// Prelim's losers are out, Claude's): a match there with two coming
-		// into it, one from each match feeding it that has anybody in it
-		const prelim = size > 2 && first.some((i) => !real(i));
-		const comes = (i) => filled(2 * i) || filled(2 * i + 1);
-		const feeds = prelim ? Array.from({ length: size / 4 }, (_, j) => j).filter((j) => comes(2 * j) && comes(2 * j + 1)) : first.filter(real);
-		const beaten = feeds.length;
-		if (beaten < 2) return [...main, node('p', 'mg-matches-none mg-plate-none', 'The Plate starts once the first full round has two matches to lose.')];
-		// Each Plate place says whose loser comes into it (UV, 4 Dec: "plate events
-		// should show where players come from where possible to show that they are
-		// not coming from the prelim round"), as a drop does: the round short, as
-		// the live draw's slots say it (SF, QF, else R and its number), and the
-		// match's number in it; laid on the Plate's draw sheet as players are
-		const f = Math.log2(size) - (prelim ? 1 : 0);
-		const short = ({ 1: 'Final', 2: 'SF', 3: 'QF' })[f] || 'R' + (prelim ? 2 : 1);
-		const froms = laidOut(feeds.map((j) => 'Loser of ' + short + ' ' + (j + 1)), koSize(beaten, false));
-		// Drawn, each Plate place is that match's loser, who shows once it is played
-		const srcs = laid ? laidOut(feeds.map((j) => ({ of: 'k' + f + '-' + j, win: false })), koSize(beaten, false)) : null;
-		return [...main, ...knockoutOf(beaten, false, o, true, srcs ? { srcs } : { froms })];
+		const bye = (j) => !(filled(2 * j) && filled(2 * j + 1));   // a main first-round match with no loser
+		const m = size >> 2;
+		if (!m) return main;
+		// The drop after a Prelim: as the draw was made, once made (its Plate's
+		// rounds say it); before, as it will be
+		const made = drawn ? Math.max(0, ...[...FIX.keys()].filter((k) => /^p\d+-/.test(k)).map((k) => Number(k.slice(1).split('-')[0]))) : 0;
+		const drop = drawn ? made === Math.log2(m) + 2 : rounds >= 3 && Array.from({ length: size >> 1 }, (_, j) => j).some(bye);
+		const SHORTS = { 1: 'Final', 2: 'SF', 3: 'QF' }, mainShort = (r) => SHORTS[rounds - r] || 'R' + (r + 1);   // main round r (0 the first), as its slots say it
+		const plateCols = [], name = (n, count) => (count === 1 ? 'Plate final' : 'Plate R' + n);
+		const push = (n, slots) => {
+			const count = slots.length;
+			slots.forEach((x, i) => {
+				if (!drawn) return;
+				x.mk = 'p' + n + '-' + i;
+				x.at = null;
+				reg(x.mk, x.srcs, count === 1 ? 'Plate final' : 'P' + n + ' ' + (i + 1), name(n, count) + ' · Match ' + (i + 1), 'p' + n, i, name(n, count));
+			});
+			plateCols.push({ rk: 'p' + n, name: name(n, count), slots });
+		};
+		// Round 1: the first round's losers in pairs
+		push(1, Array.from({ length: m }, (_, i) => {
+			const real = [2 * i, 2 * i + 1].filter((j) => !bye(j)).length;
+			return { kind: real === 2 ? 'match' : real === 1 ? 'bye' : 'gone',
+				from: ['Loser of ' + mainShort(0) + ' ' + (2 * i + 1), 'Loser of ' + mainShort(0) + ' ' + (2 * i + 2)],
+				srcs: [{ of: 'k' + rounds + '-' + 2 * i, win: false }, { of: 'k' + rounds + '-' + (2 * i + 1), win: false }] };
+		}));
+		let n = 1, count = m;
+		if (drop) {   // Round 2: the drop from main round 2, reversed
+			n = 2;
+			push(2, Array.from({ length: m }, (_, i) => {
+				const none = plateCols[0].slots[i].kind === 'gone';   // nobody comes up from round 1
+				return { kind: none ? 'bye' : 'match', unfed: none, from: 'Loser of ' + mainShort(1) + (m > 1 ? ' ' + (m - i) : ''),
+					srcs: [{ of: 'p1-' + i, win: true }, { of: 'k' + (rounds - 1) + '-' + (m - 1 - i), win: false }] };
+			}));
+		}
+		while (count > 1) {   // then the winners in pairs
+			count >>= 1;
+			n++;
+			const was = n - 1;
+			push(n, Array.from({ length: count }, (_, i) => ({ kind: 'match',
+				srcs: [{ of: 'p' + was + '-' + 2 * i, win: true }, { of: 'p' + was + '-' + (2 * i + 1), win: true }] })));
+		}
+		plateCols.forEach((col, k) => {
+			const next = plateCols[k + 1];
+			col.join = !next ? 'none' : next.slots.length === col.slots.length ? 'straight' : 'pair';
+			col.slots.forEach((x) => { delete x.srcs; });
+		});
+		if (plateCols[0].slots.every((x) => x.kind === 'gone') && !drop) return [...main, node('p', 'mg-matches-none mg-plate-none', 'The Plate starts once the first round has two matches to lose.')];
+		return [...main, laneOf(plateCols, 'is-plate')];
 	}
 	// Double elimination in one grid, so the two sides meet where they meet
 	// (UV, 4 Dec: "where the losers bracket meets the winners again (grand
@@ -6759,6 +6786,7 @@
 		const n = Number(rk.replace(/^\D+/, ''));
 		if (rk === 'tp') return { bracket: 'third_place', round: 1 };
 		if (/^l\d+$/.test(rk)) return { bracket: 'losers', round: n };
+		if (/^p\d+$/.test(rk)) return { bracket: 'plate', round: n };
 		if (/^[rg]\d+$/.test(rk)) return { bracket: 'group', round: n };
 		const size = DRAWN && isKnockout() ? DRAWN.length : koSize(Math.max(2, sidesConfirmed()), doubleDraw()), R = Math.round(Math.log2(size));
 		if (/^k\d+$/.test(rk)) return { bracket: 'main', round: R - n + 1 };
