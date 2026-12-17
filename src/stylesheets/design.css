@@ -1191,30 +1191,32 @@ html :is(.team-name, .fx-name, .team-box-name, .team-sep-name, .pp-team-name, .s
    every page (docs/design/new-ui.md §6, "Home and the shell"). */
 /* The message pill (new-ui.md §3.10; parts/common.js, TDCParts.message; UV,
    30 Nov, on the match page, whose match.css held it as .mv-msg until 7 Dec):
-   what the page has to tell the player, on a raised pill, its words in
-   yellow. Solid, so it never mixes with what is under it. Fades out when
-   there is nothing to say. Where it sits is its page's. */
+   what the page has to tell the player. Since 17 Dec (UV: "replace with new card
+   style") drawn as About's cards (about.css, .about-preview): a green outline, the
+   line as a heading in the display face, cream, the smaller line grey under it,
+   its buttons at its foot. Solid, so it never mixes with what is under it. Fades
+   out when there is nothing to say. Where it sits is its page's. */
 .mg-msg {
 	box-sizing: border-box;
 	width: max-content;
 	max-width: 100%;
 	display: grid;
-	justify-items: center;
-	gap: var(--space-1);
-	padding: var(--space-2) var(--space-4);
-	border-radius: var(--radius-lg);
+	justify-items: start;
+	gap: var(--space-2);
+	padding: var(--space-3);
+	border: 1px solid var(--color-primary);
+	border-radius: var(--radius-md);
 	background: var(--bg-base);
-	box-shadow: var(--nm-raised-small);
-	color: var(--color-warning);
-	text-align: center;
+	color: var(--text-primary);
+	text-align: left;
 	opacity: 0;
 	visibility: hidden;
 	pointer-events: none;
 	transition: opacity var(--control-reveal) ease, visibility 0s linear var(--control-reveal);
 }
 .mg-msg[data-shown] { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity var(--control-reveal) ease, visibility 0s; }
-.mg-msg-q { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.25; }
-.mg-msg-hint { margin: 0; font-size: 0.8rem; line-height: 1.3; color: var(--text-muted); }
+.mg-msg-q { margin: 0; font-family: var(--font-display); font-size: 1.1rem; font-weight: 400; line-height: 1.32; text-box: trim-both cap alphabetic; }   /* trimmed to its capitals, so the space round it is the card's own (about.css, its heading) */
+.mg-msg-hint { margin: 0; font-size: 0.9rem; line-height: 1.4; color: var(--text-muted); }
 /* On a page's own card a paragraph has a gap under it (forms.css, .tdc-card p),
    which opened the pill up (7 Dec, found on the tournament page): none here */
 .mg-msg > .mg-msg-q,
@@ -1222,10 +1224,10 @@ html :is(.team-name, .fx-name, .team-box-name, .team-sep-name, .pp-team-name, .s
 .mg-msg-q:empty,
 .mg-msg-hint:empty,
 .mg-msg-row:empty { display: none; }
-.mg-msg-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
-/* Its buttons are small and as wide as their words; an error's words are red */
+.mg-msg-row { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--space-2); margin-top: var(--space-1); }
+/* Its buttons are small and as wide as their words; an error's words and edge are red */
 .mg-msg .mg-msg-row .btn { flex: 0 1 auto; width: auto; margin: 0; }
-.mg-msg.is-error { color: var(--color-error); }
+.mg-msg.is-error { border-color: var(--color-error); color: var(--color-error); }
 
 /* A sanctioned event's trophy (parts/sanctioned.js; UV, 14 Dec): a small round badge in
    the site's yellow, as gold, in both themes (the light theme's own yellow is a red);
