@@ -271,8 +271,8 @@ const TDCAboutPreviews = (() => {
 		}));
 	}
 
-	// Each kind of match's scorecard (UV, 17 Dec: "Show each scorecard that we have in rolling
-	// sequence as well and show card being filled in"): the scorecard preview itself
+	// A match's scorecard, a singles one and then a team one (UV, 17 Dec: "Show each scorecard
+	// that we have in rolling sequence as well and show card being filled in"): the scorecard preview itself
 	// (TDCFields.matchDrawing), drawn finished and shrunk to the drawing's width (about.css), its
 	// frames then filled one after another and its scores counted up, its name under it
 	function scorecard(type) {
@@ -311,15 +311,21 @@ const TDCAboutPreviews = (() => {
 		} };
 	}
 	function scorecards(box) {
-		const list = Object.keys(TDCFields.TYPE).map(scorecard);
+		const list = ['singles', 'team'].map(scorecard);   // doubles' cards look as singles' (UV, 17 Dec: "Just cycle between singles scorecard and team")
 		box.classList.add('about-roll');
 		box.append(...list.map((c) => c.el));
-		// The scorecard keeps its own width, and is shrunk to the drawing's
-		new ResizeObserver(() => box.querySelectorAll('.about-shrink').forEach((s) => {
-			const card = s.firstElementChild, k = s.clientWidth / card.offsetWidth;
-			card.style.transform = 'scale(' + k.toFixed(4) + ')';
-			s.style.height = (card.offsetHeight * k).toFixed(1) + 'px';
-		})).observe(box);
+		// The scorecard keeps its own width, and is shrunk to the drawing's: when that width
+		// changes, after the frame's resizing, so the heights set here are not a loop
+		let wide = 0;
+		new ResizeObserver(([seen]) => {
+			if (seen.contentRect.width === wide) return;
+			wide = seen.contentRect.width;
+			requestAnimationFrame(() => box.querySelectorAll('.about-shrink').forEach((s) => {
+				const card = s.firstElementChild, k = s.clientWidth / card.offsetWidth;
+				card.style.transform = 'scale(' + k.toFixed(4) + ')';
+				s.style.height = (card.offsetHeight * k).toFixed(1) + 'px';
+			}));
+		}).observe(box);
 		return roll(list);
 	}
 
@@ -346,24 +352,28 @@ const TDCAboutPreviews = (() => {
 		const signed = (v) => (v > 0 ? '+' + v : v < 0 ? '−' + -v : '0');
 		const rows = START.map((_, p) => {
 			const g = add(all, 'g', {}), y = RH / 2;
+			const paper = add(g, 'rect', { x: 13, y: 2, width: 116, height: RH - 4, rx: 3, class: 'is-paper' });   // over the places it passes
 			const bar = add(g, 'rect', { x: 13, y: 2, height: RH - 4, rx: 3, class: 'is-filled' });
 			const edge = add(g, 'rect', { x: 13, y: 2, width: 116, height: RH - 4, rx: 3 });
 			const face = add(g, 'g', { transform: 'translate(' + (22 - 66 * 0.2) + ' ' + (y - 56 * 0.2) + ') scale(0.2)' });
 			add(face, 'circle', { cx: 66, cy: 56, r: 30 });
 			add(face, 'path', { d: 'M66 40A9 9 0 1 1 66 58A9 9 0 1 1 66 40M47 77C47 66 56 63 66 63C76 63 85 66 85 77' });
 			add(g, 'text', { x: 32, y, class: 'is-small is-start' }, 'Player ' + 'ABCDE'[p]);
-			return { g, bar, edge, won: add(g, 'text', { x: 100, y, class: 'is-small' }), diff: add(g, 'text', { x: 120, y, class: 'is-small' }) };
+			return { g, paper, bar, edge, won: add(g, 'text', { x: 100, y, class: 'is-small' }), diff: add(g, 'text', { x: 120, y, class: 'is-small' }) };
 		});
+		let front = -1;
 		const draw = (t) => {
 			const n = Math.max(0, Math.min(GAMES.length - 1, Math.floor((t - FROM) / EACH))), u = t - FROM - n * EACH, [w, l] = GAMES[n];
 			const after = t >= FROM && u >= FILL[1] ? n + 1 : n, k = t >= FROM ? ramp(u, MOVE[0], MOVE[1]) : 0;
 			const card = t >= FROM && u < EACH ? ramp(u, 0, 0.3) * (1 - ramp(u, MOVE[1] + 0.1, MOVE[1] + 0.4)) : 0;
 			const load = Math.max(0, Math.min(1, (u - FILL[0]) / (FILL[1] - FILL[0])));   // a loading bar's: even
+			if (front !== n) { front = n; all.append(rows[l].g, rows[w].g); }   // the two playing go over the rest
 			rows.forEach((row, p) => {
 				place(row.g, 0, TOP + mix(ranks[n][p], ranks[n + 1][p], k) * RH);
 				const playing = p === w || p === l;
 				fade(row.edge, playing ? card : 0);
 				fade(row.bar, playing ? card : 0);
+				fade(row.paper, playing ? card : 0);
 				fill(row.bar, 1);
 				row.bar.setAttribute('width', (116 * load).toFixed(2));
 				const [won, diff] = tables[after][p];
@@ -486,7 +496,7 @@ const TDCAboutPreviews = (() => {
 		],
 		competitions: [
 			{ view: '0 0 130 122', said: 'Each format in turn: players going through a bracket, or a table filling with results', heading: 'Formats', lines: ['Single Elimination', 'Double Elimination: Plate & Double Life', 'Round Robin', 'Groups then Knockout'] },
-			{ html: true, said: 'Each kind of scorecard in turn, being filled in', heading: 'Scorecards', lines: ['1 vs 1', 'Team Vs Team', 'Doubles & Scotch Doubles'] },
+			{ html: true, said: 'A singles scorecard and a team one in turn, each being filled in', heading: 'Scorecards', lines: ['1 vs 1', 'Team Vs Team', 'Doubles & Scotch Doubles'] },
 			{ view: '0 0 130 116', said: 'A standings table: two players play, and they move up and down it', heading: 'Standings', lines: ['Customizable Standings', 'Live Updates'] }
 		],
 		management: [{ view: '0 0 130 100', said: 'Matches being put on tables as they come free', heading: 'Heading', lines: ['Text'] }],
