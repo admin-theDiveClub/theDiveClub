@@ -19,9 +19,10 @@ import { PGlite } from '@electric-sql/pglite';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SITE = readFileSync(join(ROOT, 'src', 'resources', 'demo', 'site.txt'), 'utf8');
 // The site's own default rules (defined once, in match-settings.js)
-const DEFAULTS = new Function(readFileSync(join(ROOT, 'src', 'scripts', 'match-settings.js'), 'utf8') + '\nreturn TDCMatchDef;')().DEFAULT_RULES;
-// What reads an AI's link, as /ai has it
-const AI = new Function(readFileSync(join(ROOT, 'src', 'scripts', 'ai-link.js'), 'utf8') + '\nreturn TDCAiLink;')();
+const MATCH_DEF = new Function(readFileSync(join(ROOT, 'src', 'scripts', 'match-settings.js'), 'utf8') + '\nreturn TDCMatchDef;')();
+const DEFAULTS = MATCH_DEF.DEFAULT_RULES;
+// What reads an AI's link, as /ai has it: after match-settings.js, whose disciplines it reads
+const AI = new Function('TDCMatchDef', readFileSync(join(ROOT, 'src', 'scripts', 'ai-link.js'), 'utf8') + '\nreturn TDCAiLink;')(MATCH_DEF);
 const rules = (over = {}) => Object.assign({}, DEFAULTS, over);
 const ME = { id: '11111111-1111-4111-8111-111111111111', user_id: '22222222-2222-4222-8222-222222222222', display_name: 'Dee', first_name: 'Dee', last_name: 'Dm' };
 

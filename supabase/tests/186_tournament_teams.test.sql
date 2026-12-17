@@ -36,7 +36,7 @@ select public.tdc_set_side_captain(:'s1', :'pann', true);
 select public.tdc_set_side_captain(:'s2', :'pcat', true);
 
 -- ─── 1. The win condition ───
-select is((select r ->> 'win_condition_type' || '/' || (r ->> 'win_condition_target') || '/' || (r ->> 'team_size') from private.tdc_rules_for_round(:'t', 'main', 1) r), 'fixed_frames/4/2', 'two a side: four frames, the most wins');
+select is((select r ->> 'win_condition_type' || '/' || (r ->> 'win_condition_target') from private.tdc_rules_for_round(:'t', 'main', 1) r), 'fixed_frames/4', 'two a side: four frames, the most wins');
 select public.tdc_generate_draw(:'t', true);
 select fixture_id as f, home_entrant_id = :'s1' as sharks_home from public.tdc_tournament_draw(:'t') where round = 1 \gset
 select case when :'sharks_home'::boolean then 'home' else 'away' end as sh, case when :'sharks_home'::boolean then 'away' else 'home' end as je \gset

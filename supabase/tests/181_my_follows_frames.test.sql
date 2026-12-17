@@ -14,7 +14,7 @@ select tests.player_of(:'bob') as pbob \gset
 select tests.player_of(:'cas') as pcas \gset
 
 insert into public.tbl_matches (id, created_by, home_side_kind, home_player_id, away_side_kind, away_player_id, rules, status)
-values ('11111111-1111-4111-8111-111111111111', :'bob', 'player', :'pbob', 'player', :'pcas', tests.rules(), 'complete');
+values ('11111111-1111-4111-8111-111111111111', :'bob', 'player', :'pbob', 'player', :'pcas', tests.rules4(), 'complete');
 insert into public.tbl_frames (id, match_id, frame_no, break_side, winner_side, result_event, status)
 values ('22222222-2222-4222-8222-222222222222', '11111111-1111-4111-8111-111111111111', 1, 'home', 'home', 'win', 'complete');
 insert into public.tbl_frame_participants (frame_id, side, player_id)

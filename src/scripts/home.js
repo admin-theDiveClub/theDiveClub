@@ -108,14 +108,15 @@
 	// <br> where the words break in a narrow card (home.css). The bracket and the
 	// shield are what tournaments and leagues wear on the Matches page
 	const WHISTLE = '<svg class="mg-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M40 40L74 40L74 51L55 51A16 16 0 1 1 40 40"/><path d="M40 51A5 5 0 1 1 40 61A5 5 0 1 1 40 51"/><path d="M50 33L50 27M60 33L63 28M40 33L37 28"/></svg>';
-	const CARDS = {
-		cue_sports: [
-			{ key: 'singles', words: 'New 1 : 1 <br>Match', picture: TDCFields.typePicture('singles') },
-			{ key: 'teams', words: 'New Team <br>Match', picture: TDCFields.typePicture('team') },
-			{ key: 'tournaments', words: 'Run a <br>Tournament', picture: TDCParts.ring('bracket') },
-			{ key: 'leagues', words: 'Run a <br>League', picture: TDCParts.ring('shield') }
-		]
-	};
+	// The same four for every sport with rules (17 Dec: snooker, padel and soccer),
+	// each pop-up starting from its sport's (TDCNewEvent.open, TDCMatchDef.rulesFor)
+	const FOUR = [
+		{ key: 'singles', words: 'New 1 : 1 <br>Match', picture: TDCFields.typePicture('singles') },
+		{ key: 'teams', words: 'New Team <br>Match', picture: TDCFields.typePicture('team') },
+		{ key: 'tournaments', words: 'Run a <br>Tournament', picture: TDCParts.ring('bracket') },
+		{ key: 'leagues', words: 'Run a <br>League', picture: TDCParts.ring('shield') }
+	];
+	const CARDS = Object.fromEntries(Object.keys(TDCMatchDef.SPORTS).map((sport) => [sport, FOUR]));
 	// The four at the far end
 	const FAR = [
 		{ key: 'find-players', words: 'Players', picture: TDCParts.ring('user') },
@@ -132,7 +133,7 @@
 		cards.innerHTML = CARDS[sport].map(card).join('') +
 			part('home-half', 'Clubs', '<div class="home-list home-clubs" data-pull="off"></div>') +   // a list in each half of the table
 			part('home-half', 'Your Feed', '<div class="home-list home-feed" data-pull="off"></div>') +
-			part('home-far', 'Cue Sports', FAR.map(card).join(''));
+			part('home-far', TDCSportIcons.label(sport), FAR.map(card).join(''));
 		drawClubs();
 		drawNews();
 		over.append(TDCSportIcons.lift(full.svg));   // out of its button, or the cards could only lie over or under all of it
@@ -283,8 +284,14 @@
 	// beside it. The rest is home.css's. The last mark is one of the cross's two lines, and
 	// both have their middle there
 	function fitCards() {
-		const marks = [...full.svg.querySelectorAll('.si-mark:not(.si-hole)')].map((m) => centre(m.getBoundingClientRect()));
 		const r = room.getBoundingClientRect(), column = r.width >= r.height;   // as filled turns it
+		// Pool's table has the baulk line and the spot the cards are fitted to. Another sport's
+		// drawing has its own lines (a net, a halfway line, snooker's D): its cards go where
+		// pool's would, the line a quarter of the way from the near end and the spot a quarter
+		// from the far (Claude's, 17 Dec, for UV to look at)
+		const pool = full.svg.dataset.sport === 'cue_sports', d = full.svg.getBoundingClientRect(), [cx, cy] = centre(d);
+		const marks = pool ? [...full.svg.querySelectorAll('.si-mark:not(.si-hole)')].map((m) => centre(m.getBoundingClientRect()))
+			: column ? [[d.left + d.width / 4, cy], [d.right - d.width / 4, cy]] : [[cx, d.bottom - d.height / 4], [cx, d.top + d.height / 4]];
 		cards.classList.toggle('is-column', column);
 		cards.style.width = cards.style.height = cards.style.top = '';
 		const at = cards.getBoundingClientRect(), gap = parseFloat(getComputedStyle(cards).rowGap);
@@ -295,7 +302,7 @@
 			Object.assign(cards.style, { top: top + 'px', height: foot - top + 'px' });
 		}
 		// How far the cross's lines reach from its middle: upright, the clubs start clear of them
-		const arm = Math.max(...[...full.svg.querySelectorAll('.si-mark:not(.si-hole)')].slice(-2).map((m) => m.getBoundingClientRect().height)) / 2;
+		const arm = pool ? Math.max(...[...full.svg.querySelectorAll('.si-mark:not(.si-hole)')].slice(-2).map((m) => m.getBoundingClientRect().height)) / 2 : 0;
 		fitHalves(marks[0], marks[marks.length - 1], gap, column, arm);
 		fitFar(marks[marks.length - 1], gap, column);
 		share();
@@ -492,7 +499,7 @@
 		});
 		cards.addEventListener('click', (e) => {
 			const b = e.target.closest('.mg-rule[aria-haspopup]'), key = b && b.dataset.card;
-			if (b) (key.startsWith('find-') ? TDCFind.open(key.slice(5)) : TDCNewEvent.open(key)).catch((err) => TDC.error(AREA, 'the pop-up could not be opened.', err, statusEl));
+			if (b) (key.startsWith('find-') ? TDCFind.open(key.slice(5)) : TDCNewEvent.open(key, full.svg.dataset.sport)).catch((err) => TDC.error(AREA, 'the pop-up could not be opened.', err, statusEl));
 			else if (full && !e.target.closest('button')) act(close);   // a list's empty room is the table's (UV, 14 Dec: "clicking anywhere on the table that isn't an element should close that table")
 		});
 		// The pull down to close, by the pop-up cards' rules (tdc.js, cardGrab): from anywhere

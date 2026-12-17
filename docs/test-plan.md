@@ -218,6 +218,31 @@ A throwaway tournament with two player accounts and you as its director. Leave a
 
 ---
 
+## 15. Other sports, and an Americano night
+
+After UD7 (the site deployed, then both migrations of 17 Dec pushed). One phone, signed in as yourself; for 15.10 a second account. About 20 minutes. Delete what you make afterwards, or leave it and note its id below.
+
+| # | Do this | What you should see | Status |
+|---|---|---|---|
+| 15.1 | Home: tap **Snooker**, then **Padel**, then **Soccer** | Each opens its four cards over its own drawing, laid out as pool's: nothing over the clubs, nothing cut off. Pool looks as it did | ☐ |
+| 15.2 | Snooker: **New 1 : 1 Match**, pick a player, Create | On the match page the Discipline card offers Snooker, Ten-Red and Six-Red and nothing of pool's; no break and finish, golden break or reverse among the settings | ☐ |
+| 15.3 | Score a frame on it, then change the race in Match settings | Both kept. Claude checks the match is `sport: snooker`, version 4 | ☐ |
+| 15.4 | Soccer: **New 1 : 1 Match** | EA Sports FC and eFootball; free play, draws allowed | ☐ |
+| 15.5 | Pool: **New 1 : 1 Match** and **Run a Tournament** as you always do | Nothing different. Claude checks both are `cue_sports`, version 4 | ☐ |
+| 15.6 | Open an **old** pool match of yours (made before today) and change one setting | It saves. Claude checks it is now version 4, cue sports, everything else as it was | ☐ |
+| 15.7 | A league night card (a team match): open it, change nothing | The frame order and who plays whom as before | ☐ |
+| 15.8 | Padel: **Run a Tournament**, name it. On the **Format** card pick **Americano**; leave Mexicano off; Save. **Players** card: 1 vs 1. Add six walk-ins, all confirmed | The Format card has Americano last, with Mexicano under it and the hint; the matches say "No rounds yet" | ☐ |
+| 15.9 | Tap the empty space under the matches: **Make round 1** | "6 confirmed players: 1 match a round, 2 sitting out". One match, a pair against a pair; the table lists all six; the status turns Running | ☐ |
+| 15.10 | Tap the empty space again | No Make round 2: "Round 1 is being played". **Take back round 1**, then make it again | ☐ |
+| 15.11 | Open round 1's match from the list and set its score as director (for example 6–3) | Back on the tournament it shows 6 – 3 in bold; the table: the winners 6 games each, the losers 3 | ☐ |
+| 15.12 | **Make round 2** | The two who sat out play; nobody has the partner they had | ☐ |
+| 15.13 | Score round 2. Turn **Mexicano** on (Format card). **Make round 3** | Pairs from the table: first and fourth against second and third of those playing | ☐ |
+| 15.14 | Try to change the format to Round robin | Refused: "Its rounds are made, so the format is fixed" | ☐ |
+| 15.15 | A player in round 3 scores it from their own phone | They can, as in any tournament while it is Running | ☐ |
+| 15.16 | Set the status to Finished | Everything locks | ☐ |
+
+---
+
 ## Notes and results
 
 | Test | Match id | What was found |

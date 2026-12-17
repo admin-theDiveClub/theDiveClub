@@ -23,7 +23,11 @@ const TDCCompetitionDef = (() => {
 		double_elimination: 'Double elimination',
 		round_robin: 'Round robin',
 		groups_knockout: 'Groups then knockout',
-		swiss: 'Swiss'
+		swiss: 'Swiss',
+		// Padel's (TDCMatchDef.SPORTS, formats): everybody enters alone and
+		// each round is played in new pairs (docs/systems/tournaments.md,
+		// "Americano")
+		americano: 'Americano'
 	};
 	const FORMAT_OFFERED = ['single_elimination', 'double_elimination', 'round_robin', 'groups_knockout'];
 

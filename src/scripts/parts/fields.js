@@ -35,6 +35,13 @@ const TDCFields = (() => {
 		'9ball': { shape: 'diamond', rows: ['s', 'ss', 'sgs', 'ss', 's'] },
 		'10ball': { shape: 'triangle', rows: ['s', 'ss', 'sgs', 'ssss'] },
 		blackball: { shape: 'triangle', rows: RACK15 },
+		// Snooker's reds (17 Dec), and the other sports' one ball
+		snooker: { shape: 'triangle', rows: ['s', 'ss', 'sss', 'ssss', 'sssss'] },
+		ten_red: { shape: 'triangle', rows: ['s', 'ss', 'sss', 'ssss'] },
+		six_red: { shape: 'triangle', rows: ['s', 'ss', 'sss'] },
+		padel: { shape: 'diamond', rows: ['s'] },
+		ea_fc: { shape: 'diamond', rows: ['o'] },
+		efootball: { shape: 'diamond', rows: ['o'] },
 	};
 	// In the rack's own units: a ball's radius, the distance between the centres of
 	// balls side by side (a little more than touching, so each reads as a dot), how
@@ -57,8 +64,11 @@ const TDCFields = (() => {
 			return [(b[1] - a[1]) / len, -(b[0] - a[0]) / len];
 		});
 		const at = (p, nrm) => f(p[0] + nrm[0] * FRAME_OUT) + ' ' + f(p[1] + nrm[1] * FRAME_OUT);
-		const d = pts.map((p, i) => (i ? 'L' : 'M') + at(p, out[(i + pts.length - 1) % pts.length]) +
-			'A' + FRAME_OUT + ' ' + FRAME_OUT + ' 0 0 1 ' + at(p, out[i])).join('') + 'Z';
+		// One ball (padel's, a game's: no rack) has no sides: its frame is a ring round it
+		const R = FRAME_OUT;
+		const d = balls.length === 1 ? 'M' + -R + ' 0A' + R + ' ' + R + ' 0 1 1 ' + R + ' 0A' + R + ' ' + R + ' 0 1 1 ' + -R + ' 0Z'
+			: pts.map((p, i) => (i ? 'L' : 'M') + at(p, out[(i + pts.length - 1) % pts.length]) +
+				'A' + FRAME_OUT + ' ' + FRAME_OUT + ' 0 0 1 ' + at(p, out[i])).join('') + 'Z';
 		const dy = -last / 2;   // the frame's top is the apex's arc and its foot the last row's, each FRAME_OUT out
 		return '<svg class="mg-rack" viewBox="' + [-RACK_BOX / 2, -RACK_BOX / 2, RACK_BOX, RACK_BOX].join(' ') + '" aria-hidden="true" focusable="false">' +
 			'<g transform="translate(0 ' + f(dy) + ')"><path class="mg-rack-frame" d="' + d + '"/>' +
@@ -161,6 +171,11 @@ const TDCFields = (() => {
 		} else if (key === 'swiss') {
 			for (let r = 0; r < 4; r++) for (let i = 0; i < 4; i++) d += slot(colX(0, r), i * (SLOT_H + SLOT_GAP));
 			w = colX(0, 3) + SLOT_W; h = 4 * (SLOT_H + SLOT_GAP) - SLOT_GAP;
+		} else if (key === 'americano') {
+			// Americano: rounds of two courts, each court a pair over a pair
+			const court = 2 * SLOT_H + 3 * SLOT_GAP;
+			for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) for (let i = 0; i < 2; i++) d += slot(colX(0, r), c * court + i * (SLOT_H + SLOT_GAP / 2));
+			w = colX(0, 2) + SLOT_W; h = 2 * court - 3 * SLOT_GAP + SLOT_GAP / 2;
 		} else {
 			throw new Error('there is no preview drawn for the format "' + key + '".');
 		}

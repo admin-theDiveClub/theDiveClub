@@ -4,7 +4,7 @@
 
 **One line per item.** **†** means the steps, the facts needed and what is still to decide are in `docs/STATUS-detail.md`, under the same section and id. Read it only for the item being worked on. Updated at every milestone (§7).
 
-Last updated: **15 Dec 2026** (headings inside a pop-up card are one grey; the list rewritten short).
+Last updated: **17 Dec 2026** (snooker, padel and soccer as sports; every new match version 4; padel's Americano).
 
 **The live database has every migration** up to `20261215090000_my_match_list_pictures` (read 15 Dec), but for CR1's. **The live site is `main` at `6aaa027`** (15 Dec, 10:38), level with `production`: everything below is on it. A row for something newer says **Deploy first**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** all as the repo has them (`send-shop-emails` deployed 15 Dec, 11:08).
 
@@ -33,7 +33,9 @@ Last updated: **15 Dec 2026** (headings inside a pop-up card are one grey; the l
 | D2 | **The social side** | **Needs design**; Follow and the feed are built | UV wants specific ways for players to interact. Depends on D1 |
 | D3 | **Games and game modes** | **Needs design** | *Games:* the others UV has been designing on the side. *Game modes* (cue sports): social formats run from a phone, such as killers, managing doubles, a random-number survival game; they live inside the pool environment (D1) |
 | D4 | **Points and tiers** | Concept settled; the owner's tuning page in use | † |
-| D7 | **Padel** | **Needs design** | First the score inside a game (points, games in a set), then Americano with its Mexicano switch. The list of formats is settled: `docs/design/competitions.md` §1.1 |
+| D7 | **Padel** | Americano and Mexicano built; **deploy first** (UD7) | Next, sets counted from games, then the score inside a game. The list of formats is settled: `docs/design/competitions.md` §1.1 |
+| D8 | **Snooker** | The sport and its three disciplines built (UD7); the rest **needs design**, after D7 | A frame's score (shared with padel's), each player's breaks. The list is settled: `docs/design/competitions.md` §1.1 |
+| D9 | **Racing** | **Needs design** | The heat of many entries: places, laps, times, did not finish; then Race, Time attack, Heats and a final, the grid from qualifying. Sim rigs and karts. The list is settled: `competitions.md` §1.1 |
 | D6 | **The player star** | On the profile and each league card | Four defaults to confirm, and whether league nights should record the break † |
 | D5 | **Profile customisation** | Ideas written up, nothing settled | † |
 
@@ -49,6 +51,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 
 | | What | Why, or how |
 |---|---|---|
+| UD7 | **Deploy the site first, then push migrations `20261217090000_matches_frozen_v4` and `20261217100000_americano`** (17 Dec), then the walk-through in `docs/test-plan.md`, "Other sports" | In that order: a live league card older than the site's would read a new team match as having no team size. Then snooker, padel and soccer can be picked on the home page, and padel offers Americano |
 | UD6 | **Push migration `20261215110000_draw_runs_itself`, then deploy the site** (15 Dec) | Until it is pushed the knockout after the groups still waits for Make the knockout. Then 4fx |
 | 4ep | **Check Supabase's Redirect URLs, then try the sign-in card** | Without two entries, Google sign-in and a sign-up email from a league's page land on the home page † |
 | 3 | **Turn on the signup bot check** (Turnstile or hCaptcha) | Entering a competition rests on a confirmed email alone; this is the other half of "a verified account" |

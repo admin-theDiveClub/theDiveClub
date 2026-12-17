@@ -422,7 +422,7 @@ For UV:
 **RD1 · One model for every competition**
 - The design: `docs/design/competitions.md`. The functions, area by area: `docs/design/competitions-functions.md`. The audit (A1 to A34) and the steps with their gates: the claude.ai artifact "Competitions Redesign Plan". Opus.
 - **Where it stands:** every read and write of ours uses the new tables. Triggers copy each write back into the old tables (`private.tdc_mirror_back_*`), which a few functions still read: a singles season's entrants and teams, and the walk-in merge.
-- **Left:** today's function names and shapes replaced by the new ones (§10), the create functions making version 4 rules (`TDCMatchDef`, `DEFAULT_RULES`, `tests.rules()`) and checking a rotation table's size against the players a side; a match's sides, side size and play made required; the lineup tables renamed; the standings' entry columns given variables of their own; then the old tables, the copy backs and the pairs' player rows go.
+- **Left:** today's function names and shapes replaced by the new ones (§10); a match's sides, side size and play made required; the lineup tables renamed; the standings' entry columns given variables of their own; then the old tables, the copy backs and the pairs' player rows go.
 - **Held meanwhile (UV):** no new league or tournament feature into the old model, only fixes for real nights. Rows marked **After RD1** in STATUS §4.
 - **Traps:** nothing real is deleted by the move (UV). Never take the CLI's suggestion to `migration repair` a version as reverted: the next push would try to apply it again. Before a big step: a fresh backup, and `tools/competitions-move/rehearse.py` on it (`docs/systems/tests.md`).
 

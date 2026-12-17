@@ -98,6 +98,7 @@
 	let FIX = new Map();      // a drawn match's key (SRC) -> its fixture, tdc_tournament_draw's row
 	let ROLE_ID = new Map();  // player id + ':' + role -> the official's role id, for taking them off
 	let LOOSE = [];           // matches taken off the draw (tdc_tournament_loose_matches)
+	let AMERICANO = null;     // an Americano's rounds and table (tdc_americano), signed in; null otherwise
 	let HISTORY = [];         // the series' other tournaments (tdc_tournament_history)
 	let PAYMENTS = null;      // how it is paid, for whoever runs it (tdc_competition_payments; Payments Stage 2)
 	let MY_PAY = null;        // the signed-in player's entry and buy-ins to pay (tdc_my_entry_payment), or null
@@ -111,7 +112,7 @@
 	// that had no home (docs/design/new-ui.md §3.8, §4)
 	const SAME_RULES = ['draws_allowed', 'tiebreak_method', 'shot_clock_enabled', 'shot_clock_seconds', 'shot_clock_first_shot_seconds', 'extensions_per_player', 'extension_seconds',
 		'break_determination', 'break_finish_requires_breaker', 'on_time_expiry', 'referee_required', 'score_entry_mode', 'approval_mode', 'dispute_window_hours'];
-	const FRESH = { picture: null, picture_path: null, name: '', season: '', recurring: false, date: '', time: '', discipline: DR.discipline,
+	const FRESH = { picture: null, picture_path: null, name: '', season: '', recurring: false, date: '', time: '', sport: DR.sport, discipline: DR.discipline,
 		win_type: DR.win_condition_type, target: DR.win_condition_target, minutes: 45, team_size: 1,
 		track_breaks: !!DR.track_breaks, break_finish: !!DR.break_finish_enabled, reverse_bf: !!DR.reverse_break_finish_enabled, golden_break: !!DR.golden_break_enabled,
 		draws_allowed: DR.draws_allowed, tiebreak_method: DR.tiebreak_method, shot_clock_enabled: DR.shot_clock_enabled, shot_clock_seconds: DR.shot_clock_seconds,
@@ -161,7 +162,7 @@
 		SANCTIONED = s.sanctioned === true;
 		RUNS = CAN_RUN && !asPlayer;
 		const id = { p_tournament_id: CID };
-		const [people, fixtures, rounds, roles, buyIns, asks, loose, history, cols, rules3, placeRules, pays, myPay, sidesIn] = await Promise.all([
+		const [people, fixtures, rounds, roles, buyIns, asks, loose, history, cols, rules3, placeRules, pays, myPay, sidesIn, am] = await Promise.all([
 			RUNS ? rpc('tdc_tournament_entrants', id) : SIGNED_IN ? rpc('tdc_tournament_follow', id) : rpc('tdc_tournament_poster', id),
 			SIGNED_IN ? rpc('tdc_tournament_draw', id) : rpc('tdc_public_draw', id),
 			SIGNED_IN ? rpc('tdc_round_rules', id) : null,
@@ -176,7 +177,8 @@
 			SIGNED_IN ? rpc('tdc_fixture_rules', id) : null,
 			RUNS ? rpc('tdc_competition_payments', { p_competition_id: CID }) : null,
 			SIGNED_IN ? rpc('tdc_my_entry_payment', { p_competition_id: CID }) : null,
-			SIGNED_IN && s.side_size > 1 ? rpc('tdc_tournament_sides', id) : null
+			SIGNED_IN && s.side_size > 1 ? rpc('tdc_tournament_sides', id) : null,
+			SIGNED_IN && st.format === 'americano' ? rpc('tdc_americano', { p_competition_id: CID }) : null
 		]);
 		PAYMENTS = pays ? must(pays, 'how it is paid') : null;
 		MY_PAY = myPay ? must(myPay, 'your payment') : null;
@@ -188,7 +190,8 @@
 		const opts = {
 			grand_final_reset: fo.grand_final_reset === true, meetings: Number(fo.meetings) || 1, groups: fo.groups ?? null,
 			through: fo.through ?? 2, knockout_top: fo.knockout_top ?? null, swiss_rounds: fo.swiss_rounds ?? null,
-			knockout_format: fo.knockout_format || 'single_elimination', de_finish: fo.de_finish === 'plate' ? 'plate' : 'grand_final'
+			knockout_format: fo.knockout_format || 'single_elimination', de_finish: fo.de_finish === 'plate' ? 'plate' : 'grand_final',
+			mexicano: fo.mexicano === true
 		};
 		RULES3 = rules3 ? (must(rules3, 'its rules') || {}).rules || null : null;
 		const fresh = Object.assign(copyOf(FRESH), opts, {
@@ -201,7 +204,7 @@
 			season: v.series && v.series.name && v.series.name !== c.name ? v.series.name : '',
 			recurring: !!(v.series && v.series.recurring),
 			date: when ? when.date : c.starts_on || '', time: when && when.time !== '00:00' ? when.time : '',
-			discipline: r.discipline || DR.discipline, win_type: r.win_condition_type || DR.win_condition_type,
+			sport: r.sport || DR.sport, discipline: r.discipline || DR.discipline, win_type: r.win_condition_type || DR.win_condition_type,
 			track_breaks: !!r.track_breaks, break_finish: !!r.break_finish_enabled, reverse_bf: !!r.reverse_break_finish_enabled, golden_break: !!r.golden_break_enabled,
 			...Object.fromEntries(SAME_RULES.map((k) => [k, r[k] !== undefined ? r[k] : DR[k]])),
 			target: Number.isInteger(r.win_condition_target) ? r.win_condition_target : DR.win_condition_target,
@@ -223,6 +226,7 @@
 		});
 		ROLE_ID = new Map((roles ? must(roles, 'who runs it') || [] : []).map((o) => [o.player_id + ':' + o.role, o.role_id]));
 		LOOSE = loose ? must(loose, 'the matches off the draw') || [] : [];
+		AMERICANO = am ? must(am, 'its rounds') : null;
 		HISTORY = history ? (must(history, 'the earlier tournaments') || []).filter((h) => h.tournament_id !== CID) : [];
 		const colRows = cols ? must(cols, 'the standings’ columns') || [] : [];
 		COLUMNS = colRows.length ? colRows : null;
@@ -598,7 +602,7 @@
 		else if (rules.win_condition_type !== 'timed' && 'win_type' in changes) rules.max_match_minutes = 0;
 		return rules;
 	}
-	const FORMAT_OPTION_KEYS = ['meetings', 'groups', 'through', 'knockout_top', 'swiss_rounds', 'knockout_format', 'grand_final_reset', 'de_finish'];
+	const FORMAT_OPTION_KEYS = ['meetings', 'groups', 'through', 'knockout_top', 'swiss_rounds', 'knockout_format', 'grand_final_reset', 'de_finish', 'mexicano'];
 	function commit(changes, statusTo) {
 		if (!CID) return createWith(changes, statusTo);
 		if (LEAGUE) return leagueCommit(changes, statusTo);
@@ -635,7 +639,7 @@
 				const o = Object.assign({}, formatOptions(), options);
 				await call('tdc_set_format_options', { p_tournament_id: CID, p_options: {
 					meetings: o.meetings, groups: o.groups, through: o.through, knockout_top: o.knockout_top, swiss_rounds: o.swiss_rounds,
-					knockout_format: o.knockout_format, grand_final_reset: o.grand_final_reset, de_finish: o.de_finish } });
+					knockout_format: o.knockout_format, grand_final_reset: o.grand_final_reset, de_finish: o.de_finish, mexicano: o.mexicano || null } });   // off: none kept (null drops it)
 			}
 			if (recurring != null && recurring !== event.recurring) await call('tdc_set_tournament_recurring', { p_tournament_id: CID, p_on: recurring });
 			if (season !== undefined) await call('tdc_set_series_name', { p_competition_id: CID, p_name: season });
@@ -656,7 +660,7 @@
 		if (!want.name || want.name.trim().length < 2) { TDC.status(statusTo, 'Give the ' + what() + ' a name first: saving it creates it.', ''); return false; }
 		if (LEAGUE) return createLeague(want, statusTo);
 		try {
-			const rules = Object.assign({}, DR, { discipline: want.discipline, win_condition_type: want.win_type, win_condition_target: want.target,
+			const rules = Object.assign(TDCMatchDef.rulesFor(want.sport), { discipline: want.discipline, win_condition_type: want.win_type, win_condition_target: want.target,
 				max_match_minutes: want.win_type === 'timed' ? want.minutes : 0 });
 			const id = await call('tdc_create_tournament', { p_name: want.name.trim(), p_rules: rules, p_format: want.format, p_venue_id: null,
 				p_starts_at: want.date ? instant(want.date, want.time) : null, p_max_entrants: want.max_entries, p_entry_fee_credits: 0,
@@ -665,6 +669,7 @@
 			if (want.team_size > 1) await call('tdc_set_sides', { p_competition_id: id, p_side_size: want.team_size, p_play: want.play, p_reserves: want.max_reserves || 0 });
 			if (want.fee && want.fee.amount) await call('tdc_set_entry_fee', feeArgs(id, want.fee));
 			if (want.prize) await call('tdc_set_prize', { p_competition_id: id, p_prize: want.prize });
+			if (want.format === 'americano' && want.mexicano) await call('tdc_set_format_options', { p_tournament_id: id, p_options: { mexicano: true } });   // the Format card's switch, before the tournament was made
 			location.replace(location.pathname + '?c=' + encodeURIComponent(id));
 			return true;
 		} catch (e) { TDC.showSupabaseError(AREA, e, statusTo); return false; }
@@ -1168,7 +1173,7 @@
 		const page = div('<div class="mg-rules-doc"><div class="mg-rules-intro"></div><div class="mg-rules-body"></div><h3 class="mg-add-head">Who runs it</h3><div class="mg-rules-people"></div></div>');
 		page.tdcBack = () => turnCard('Details', detailsPage(), -1);
 		const intoKnockout = event.format === 'groups_knockout' || (event.format === 'round_robin' && !!event.knockout_top), fo = formatOptions();
-		const doc = TDCRulesSheet.build({ name: event.name || 'this tournament', format: event.format, third_place: !!event.third_place, progression: event.progression, auto_start: event.auto_start !== false,
+		const doc = TDCRulesSheet.build({ name: event.name || 'this tournament', format: event.format, mexicano: fo.mexicano === true, third_place: !!event.third_place, progression: event.progression, auto_start: event.auto_start !== false,
 			into_knockout: intoKnockout,
 			plate: fo.de_finish === 'plate' && (event.format === 'double_elimination' || (intoKnockout && fo.knockout_format === 'double_elimination')),
 			rules: RULES3 || Object.assign({}, DR, (VIEW && VIEW.competition && VIEW.competition.rules) || {}), rounds: [...ROUND_FULL].map(([k, rules]) => ({ bracket: k.split(':')[0], round: Number(k.split(':')[1]), rules })), lastRound: Math.max(0, ...[...FIX.values()].filter((f) => f.bracket === 'main').map((f) => f.round)) });
@@ -1689,7 +1694,8 @@
 			knockout_top: int(event.knockout_top, 'knockout_top') || null,
 			swiss_rounds: int(event.swiss_rounds, 'swiss_rounds'),
 			knockout_format: KO_FORMAT[event.knockout_format] ? event.knockout_format : 'single_elimination',
-			de_finish: FINISH[event.de_finish] ? event.de_finish : 'grand_final'
+			de_finish: FINISH[event.de_finish] ? event.de_finish : 'grand_final',
+			mexicano: event.mexicano === true
 		};
 	}
 	// The pop-up card (UV, 9 Dec: "Instead of a drop down to select format, use
@@ -1718,7 +1724,8 @@
 	const FORMAT_HINT = {
 		groups_knockout: 'Groups left blank: one for every four players. Players are shared out by seed: 1 into group A, 2 into B, and back again, so the groups are even.',
 		round_robin: 'Top into a knockout left blank: no knockout, the table decides it.',
-		swiss: 'Rounds left blank: enough to find a winner (3 for 8 players, 4 for 16). Top into a knockout left blank: no knockout.'
+		swiss: 'Rounds left blank: enough to find a winner (3 for 8 players, 4 for 16). Top into a knockout left blank: no knockout.',
+		americano: 'Everybody enters alone. Each round you make puts the players in new pairs, four to a court; anybody past a four sits out, in turn. A player’s points are the games their side wins. Mexicano: from round 2 the table makes the pairs, four at a time down it, first and fourth against second and third.'
 	};
 	const FINISH_HINT = 'Double Life: the winner of the losers’ side plays the winner of the winners’ side; with Reset, if the player from the losers’ side wins it, they play again, so nobody is out with only one loss. Plate: the main event is a straight knockout, and the players beaten in its first round play a knockout of their own; after a Prelim, those beaten in the first full round join them.';
 	// Maximum entrants, the same part on the Format card and on the Players card (UV, 15 Dec: "copied
@@ -1770,7 +1777,7 @@
 			format: event.format, third_place: o.third_place, grand_final_reset: o.grand_final_reset, meetings: o.meetings,
 			groups: o.groups == null ? '' : String(o.groups), through: String(o.through),
 			knockout_top: o.knockout_top == null ? '' : String(o.knockout_top), swiss_rounds: o.swiss_rounds == null ? '' : String(o.swiss_rounds),
-			knockout_format: o.knockout_format, de_finish: o.de_finish,
+			knockout_format: o.knockout_format, de_finish: o.de_finish, mexicano: o.mexicano,
 			progression: PROGRESSION[event.progression] ? event.progression : 'automatic',
 			auto_start: event.auto_start !== false
 		};
@@ -1783,8 +1790,10 @@
 		card.className = 'mg-format';
 		const treeBox = card.querySelector('.mg-format-tree'), hint = node('p', 'hint mg-format-hint');
 
-		// The format's tree: the formats, then its own cards
-		const keys = Object.keys(FORMAT);
+		// The format's tree: the formats, then its own cards. Every sport's,
+		// then its sport's own (TDCMatchDef.SPORTS, formats: padel's Americano)
+		const FORMATS = Object.assign({}, FORMAT, Object.fromEntries(((TDCMatchDef.SPORTS[event.sport] || {}).formats || []).map((k) => [k, TDCCompetitionDef.FORMAT[k]])));
+		const keys = Object.keys(FORMATS);
 		const table = () => st.format === 'round_robin' || st.format === 'groups_knockout' || st.format === 'swiss';
 		const koOn = () => st.format === 'groups_knockout' || ((st.format === 'round_robin' || st.format === 'swiss') && Number(st.knockout_top) > 0);
 		const koDouble = () => st.format === 'double_elimination' || (koOn() && st.knockout_format === 'double_elimination');
@@ -1818,10 +1827,10 @@
 		let box = null;
 		function drawTree() {
 			const formats = keys.map((key) => {
-				const b = T.button('fmt:' + key, '', FORMAT[key]);
+				const b = T.button('fmt:' + key, '', FORMATS[key]);
 				b.classList.add('mg-break-drawn', 'mg-format-choice');
 				b.innerHTML = '<span class="mg-format-choice-pic" aria-hidden="true">' + formatSvg(key) + '</span>';
-				b.append(node('span', 'mg-break-words', FORMAT[key]));
+				b.append(node('span', 'mg-break-words', FORMATS[key]));
 				return b;
 			});
 			const at = keys.includes(st.format) ? { i: keys.indexOf(st.format), n: keys.length } : null;
@@ -1832,6 +1841,7 @@
 			else if (st.format === 'double_elimination') parts = parts.concat(koTail(at));
 			else if (st.format === 'round_robin') parts = parts.concat([{ row: [meetCard(), numCard('knockout_top', 'Top into a knockout', LIMIT.knockout_top[0], LIMIT.knockout_top[1], 'None')], from: at }, { row: kinds(), from: { i: 1, n: 2 } }], koTail(koFrom));
 			else if (st.format === 'swiss') parts = parts.concat([{ row: [numCard('swiss_rounds', 'Rounds', LIMIT.swiss_rounds[0], LIMIT.swiss_rounds[1], 'Auto'), numCard('knockout_top', 'Top into a knockout', LIMIT.knockout_top[0], LIMIT.knockout_top[1], 'None')], from: at }, { row: kinds(), from: { i: 1, n: 2 } }], koTail(koFrom));
+			else if (st.format === 'americano') parts.push({ row: [choice('mexicano', 'Mexicano', 'Mexicano: from round 2 the table makes the pairs')], from: at });
 			else if (st.format === 'groups_knockout') parts = parts.concat([{ row: [numCard('groups', 'Groups', LIMIT.groups[0], LIMIT.groups[1], 'Auto'), numCard('through', 'Through from each', LIMIT.through[0], LIMIT.through[1]), meetCard()], from: at }, { row: kinds() }], koTail(koFrom));
 			box = T.levels('Format', parts);
 			box.append(hint);
@@ -1847,6 +1857,7 @@
 			if (k === 'grand_final_reset') return st.de_finish === 'grand_final' && st.grand_final_reset;
 			if (k === 'third_place') return (!table() || koOn()) && st.third_place;
 			if (k === 'knockout_top') return koOn();
+			if (k === 'mexicano') return st.mexicano;
 			return true;   // a number's card: on while it is open
 		};
 		const open = (k) => {
@@ -1903,7 +1914,7 @@
 		};
 		openCard(LABEL.format, card, () => {
 			if (!PROGRESSION[st.progression]) { TDC.status(cardEls.status, 'Choose how winners move between rounds.', ''); return false; }
-			if (!FORMAT[st.format]) { TDC.status(cardEls.status, 'Choose a format.', ''); return false; }
+			if (!FORMATS[st.format]) { TDC.status(cardEls.status, 'Choose a format.', ''); return false; }
 			if (most.wrong()) { TDC.status(cardEls.status, most.wrong(), ''); return false; }
 			let changes;
 			try {
@@ -1916,7 +1927,8 @@
 					knockout_top: numberOf(st.knockout_top, 'knockout_top', true, 'Top players into a knockout') || null,
 					swiss_rounds: numberOf(st.swiss_rounds, 'swiss_rounds', true, 'Rounds'),
 					knockout_format: KO_FORMAT[st.knockout_format] ? st.knockout_format : 'single_elimination',
-					de_finish: FINISH[st.de_finish] ? st.de_finish : 'grand_final'
+					de_finish: FINISH[st.de_finish] ? st.de_finish : 'grand_final',
+					mexicano: !!st.mexicano
 				};
 			} catch (e) { TDC.status(cardEls.status, e.message, ''); return false; }
 			if (changes.progression === 'manual') delete changes.auto_start;   // shown only with winners moving on automatically
@@ -1966,7 +1978,7 @@
 		// The tiles (parts/fields.js): picture, the words under it, what a screen reader hears, the card a tap opens
 		TDCFields.tiles(document.getElementById('mg-rules'), [
 			{ key: 'win', picture: '<span class="mg-rule-number">' + winPicture() + '</span>', words: winWords(),
-				said: LABEL.win + ': ' + winWords() + (NUMBERLESS[winRule().win_type] || !winRule().target ? '' : ', ' + winRule().target + ' frames'), open: can(winCard) },
+				said: LABEL.win + ': ' + winWords() + (NUMBERLESS[winRule().win_type] || !winRule().target ? '' : ', ' + winRule().target + ' ' + TDCMatchDef.unitOf({ sport: event.sport }, 2)), open: can(winCard) },
 			{ key: 'discipline', picture: rackSvg(rackOf(event.discipline)), words: disc, said: LABEL.discipline + ': ' + disc, open: can(disciplineCard) },
 			{ key: 'format', picture: formatSvg(LEAGUE ? SEASON_FORMAT[event.season_format].drawing : event.format), words: fmt, said: LABEL.format + ': ' + fmt, open: can(LEAGUE ? seasonFormatCard : formatCard) },
 			// Its card is Players, the team size and the entry settings (teamCard); a
@@ -2490,7 +2502,8 @@
 	// In the compact view the table gives way to its players in its order, a
 	// picture and name each, down one column and on to the next (viewSwitch). A
 	// tap on a player puts them in focus (focusOn).
-	const standingsNow = () => statusNow() === 'in_progress' || statusNow() === 'complete' || statusNow() === 'on_break';   // on_break: a league season's, between nights
+	// An Americano's table is the database's, under its rounds (americanoParts): its players' card stays its players
+	const standingsNow = () => !(event.format === 'americano' && !LEAGUE) && (statusNow() === 'in_progress' || statusNow() === 'complete' || statusNow() === 'on_break');   // on_break: a league season's, between nights
 	let shownStandings = null;
 	function standingsView(asList) {
 		if (LEAGUE) return leagueStandingsView(asList);
@@ -5107,6 +5120,50 @@
 		return list;
 	}
 	const stage = (name) => node('h3', 'mg-stage', name);
+	/* An Americano (docs/systems/tournaments.md, "Americano"): no draw to
+	   make, its rounds made one at a time by whoever runs it (Run the draw's
+	   card, runCard). Each round its courts, a pair against a pair, the score
+	   once there is one, each opening its match page; then the players' table,
+	   a player's points the games their side won. Mexicano says so over it.
+	   Signed out there is nothing to show (tdc_americano is signed in only). */
+	function americanoParts(c) {
+		const a = AMERICANO;
+		if (!a) return [node('p', 'mg-matches-none', SIGNED_IN ? 'TDC (Error): the rounds were not read.' : 'Sign in to see the rounds.')];
+		const parts = [];
+		const unit = (n) => TDCMatchDef.unitOf({ sport: event.sport }, n);
+		const names = (side) => (side || []).map((p) => p.name).join(' & ');
+		if (a.mexicano) parts.push(node('p', 'hint mg-am-note', 'Mexicano: from round 2 the table makes the pairs.'));
+		if (!a.rounds.length) parts.push(node('p', 'mg-matches-none', c < 4 ? 'An Americano needs four confirmed players, and this has ' + c + '.'
+			: RUNS ? 'No rounds yet. Make round 1 on Run the draw.' : 'No rounds yet.'));
+		for (const r of a.rounds) {
+			parts.push(stage('Round ' + r.round));
+			const list = node('div', 'mg-am-round');
+			for (const m of r.matches) {
+				const scored = m.home_score != null && (m.home_score > 0 || m.away_score > 0 || m.published);
+				const row = node('a', 'mg-am-match' + (m.published ? ' is-done' : m.status === 'in_progress' ? ' is-live' : ''));
+				row.href = '/match/?id=' + encodeURIComponent(m.match_id);
+				row.append(node('span', 'mg-am-side', names(m.home)),
+					node('span', 'mg-am-score', scored ? m.home_score + ' – ' + m.away_score : 'v'),
+					node('span', 'mg-am-side mg-am-away', names(m.away)));
+				list.append(row);
+			}
+			parts.push(list);
+		}
+		if (a.table.length) {
+			parts.push(stage('Table'));
+			const tbl = node('table', 'mg-am-table');
+			tbl.innerHTML = '<thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">P</th><th scope="col">W</th><th scope="col">D</th><th scope="col">L</th><th scope="col"></th></tr></thead><tbody></tbody>';
+			tbl.querySelector('th:last-child').textContent = unit(2).replace(/^./, (x) => x.toUpperCase());
+			const body = tbl.querySelector('tbody');
+			a.table.forEach((p, i) => {
+				const tr = document.createElement('tr');
+				for (const v of [i + 1, p.display_name, p.played, p.won, p.drawn, p.lost, p.points]) tr.append(node('td', '', String(v)));
+				body.append(tr);
+			});
+			parts.push(tbl);
+		}
+		return parts;
+	}
 	// Every format's matches (UV, 4 Dec: "Include all formats"), for c confirmed
 	// sides, as the live draw makes them (docs/systems/tournaments.md): the two
 	// knockouts; a round robin's rounds (c − 1, or c when odd, each pair meeting
@@ -5137,7 +5194,8 @@
 			const g = o.groups || Math.max(2, Math.floor(c / 4));
 			if (c < 2 * g) parts.push(node('p', 'mg-matches-none', g + ' groups need at least ' + 2 * g + ' confirmed players, and this has ' + c + '.'));
 			else parts.push(stage('Groups'), robinOf(c, o), stage('Knockout'), ...koFromTables(Math.min(g * o.through, c), o));
-		} else throw new Error('there are no match settings drawn for the format "' + f + '".');
+		} else if (f === 'americano') parts.push(...americanoParts(c));
+		else throw new Error('there are no match settings drawn for the format "' + f + '".');
 		// The switch over the draw where there is a bracket to turn into rounds
 		const view = roundsSwitch();
 		view.hidden = !parts.some((x) => x.classList && ['mg-bracket', 'mg-rounds', 'mg-robin'].some((k) => x.classList.contains(k)));
@@ -5699,6 +5757,7 @@
 	function runCard() {
 		if (locked()) return;
 		if (LEAGUE) { leagueRunCard(); return; }
+		if (event.format === 'americano') { americanoRunCard(); return; }
 		const c = sidesConfirmed(), body = div(''), drawn = placesNow(), started = playStarted();
 		const line = (t) => body.append(node('p', 'mg-run-line', t));
 		const fill = async () => {
@@ -5768,6 +5827,33 @@
 		}
 		const off = looseBox();
 		if (off) body.append(off);
+		openCard('Run the draw', body, null);
+	}
+	// An Americano's (UV, 17 Dec: steps 1 to 3): no draw, a round at a time.
+	// Make the next once every match of the last is settled (the database
+	// refuses before, tdc_next_americano_round); take the last back while
+	// nothing in it is played (tdc_clear_americano_round). Who sits out and the
+	// pairs are the database's.
+	function americanoRunCard() {
+		const c = sidesConfirmed(), body = div(''), rounds = (AMERICANO || {}).rounds || [];
+		const last = rounds.length ? rounds[rounds.length - 1] : null;
+		const line = (t) => body.append(node('p', 'mg-run-line', t));
+		const run = (fn) => async () => { if (await write(cardEls.status, () => call(fn, { p_competition_id: CID }))) TDC.cardClose(cardDlg); };
+		if (!AMERICANO) line('TDC (Error): the rounds were not read, so none can be made here. Reload the page.');
+		else if (event.team_size !== 1) line('Everybody enters an Americano alone: set Players to 1 vs 1 first.');
+		else if (c < 4) line('An Americano needs four confirmed players, and this has ' + c + '.');
+		else {
+			const courts = Math.floor(c / 4), out = c % 4;
+			line(c + ' confirmed players: ' + courts + (courts === 1 ? ' match' : ' matches') + ' a round' +
+				(out ? ', ' + out + ' sitting out in turn.' : '.'));
+			const playing = last && last.matches.some((m) => !m.published && m.status !== 'abandoned');
+			if (playing) line('Round ' + last.round + ' is being played. The next is made once every match in it has its score.');
+			const row = node('div', 'mg-run-actions');
+			if (!playing) row.append(actButton('btn-primary', 'Make round ' + ((last ? last.round : 0) + 1), run('tdc_next_americano_round')));
+			if (last) row.append(actButton('btn-secondary', 'Take back round ' + last.round, () =>
+				confirm('Take back round ' + last.round + '?\n\nIts matches are deleted. A round with a score in it stays.') && run('tdc_clear_americano_round')()));
+			body.append(row);
+		}
 		openCard('Run the draw', body, null);
 	}
 	// Matches off the draw (the old draw page's, tdc_tournament_loose_matches):
@@ -7078,7 +7164,7 @@
 			picture: v.series.picture_path ? TDC.pictureUrl('league-pictures', v.series.picture_path) : null, picture_path: v.series.picture_path || null,
 			name: v.series.name || '', season: c.name || '', recurring: false,
 			date: c.starts_on || '', ends: c.ends_on || '', time: sch.time || '',
-			discipline: r.discipline || DR.discipline, win_type: r.win_condition_type || DR.win_condition_type,
+			sport: r.sport || DR.sport, discipline: r.discipline || DR.discipline, win_type: r.win_condition_type || DR.win_condition_type,
 			track_breaks: !!r.track_breaks, break_finish: !!r.break_finish_enabled, reverse_bf: !!r.reverse_break_finish_enabled, golden_break: !!r.golden_break_enabled,
 			...Object.fromEntries(SAME_RULES.map((k) => [k, r[k] !== undefined ? r[k] : DR[k]])),
 			target: Number.isInteger(r.win_condition_target) ? r.win_condition_target : DR.win_condition_target,
@@ -8508,7 +8594,7 @@
 	// The rules are the page's so far.
 	async function createLeague(want, statusTo) {
 		try {
-			const rules = Object.assign({}, DR, { discipline: want.discipline, win_condition_type: want.win_type, win_condition_target: want.target,
+			const rules = Object.assign(TDCMatchDef.rulesFor(want.sport), { discipline: want.discipline, win_condition_type: want.win_type, win_condition_target: want.target,
 				max_match_minutes: want.win_type === 'timed' ? want.minutes : 0, team_size: want.team_size || 1 });
 			const id = await call('tdc_create_league_with_season', { p_name: want.name.trim(), p_rules: rules, p_season_name: (want.season || '').trim() || null });
 			location.replace(location.pathname + '?c=' + encodeURIComponent(id));
@@ -9100,7 +9186,7 @@
 			b.classList.toggle('is-on', on);
 			b.setAttribute('aria-pressed', on ? 'true' : 'false');
 		});
-		row.append(...Object.entries(TDCMatchDef.DISCIPLINE).map(([k, name]) => {
+		row.append(...Object.entries(TDCMatchDef.disciplinesOf(event)).map(([k, name]) => {
 			const card = document.createElement('button');
 			card.type = 'button';
 			card.className = 'mg-discipline';

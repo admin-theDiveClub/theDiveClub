@@ -8,7 +8,7 @@ The rules and the database side of a tournament: who runs it, how people enter, 
 - **Anybody may make a tournament**, three unfinished at once, and is its director. The site owner runs all. A venue's people run one that belongs to their venue, but no page sets that yet.
 - **An entrant is a player, a pair or a team.** A player may be a walk-in with no account. Only the confirmed take a place and go into the draw.
 - **The status is counted** (Open for entries, Ready to start, Running, Finished) unless set by hand. It decides who may enter and who may score.
-- **Formats:** single elimination, double elimination, round robin, groups then knockout. Swiss is built in the database and not offered.
+- **Formats:** single elimination, double elimination, round robin, groups then knockout; padel's Americano, with its Mexicano switch. Swiss is built in the database and not offered.
 - **No draw makes itself.** The director fills it; from then it follows the confirmed players until the first match is started. Then it is locked, and only Clear to start puts it back.
 - **A draw is fixtures; a match is made when one is started.** A bracket can be read with no match in existence.
 - **There is no winner column.** A played match's winner is counted from its frames, or read from the director's score. A bye or walkover is an award on the fixture.
@@ -94,6 +94,7 @@ The format's own options are in `format_options`, all set by `tdc_set_format_opt
 | `knockout_top` | 0 to 64 from the table | Round robin, Swiss |
 | `knockout_format` | Single or double | After a table |
 | `swiss_rounds` | 1 to 20; left out, enough to find a winner | Swiss |
+| `mexicano` | On or off; may change between rounds | Americano |
 
 **The format, third place and these options are fixed once the draw is filled**, because the draw is made from them: "The draw is filled, so the format is fixed. Clear the draw first to change it."
 
@@ -318,6 +319,21 @@ A level match cannot end a knockout: the draw waits for a winner. In a table a l
 - An odd field gives the lowest-ranked player without one a bye, counted as a win (*Claude's*).
 - The next round is paired by the director (`tdc_next_swiss_round`) once the last is settled, ranked by points, frame difference, frames won, then seed (*Claude's*), not by the director's columns. Withdrawn players are not paired.
 - The top N may go on to a knockout.
+
+### Americano
+
+Padel's (UV, 17 Dec), the one format a sport has of its own (`TDCMatchDef.SPORTS`, `formats`): the Format card offers it on a padel tournament only. Migration `20261217100000_americano`.
+
+- **Everybody enters alone**, players one a side; there is no draw to fill. Run the draw's card makes a round at a time (`tdc_next_americano_round`), once every match of the last has its score (published, or abandoned).
+- **A round's matches are ordinary matches**, a pair made for the match on each side (`together`), the tournament's rules for that round, marked `loose_bracket = 'americano'` and `loose_round`, on no fixture. They are not "matches off the draw".
+- **Four to a court; the rest sit out**, one to three of them: those who have played most, then the last in order. Order is seed, then entry, then name.
+- **Americano's pairs:** each player in order takes the partner they have partnered least, then each pair the pair it has met least (*Claude's*: greedy, not an optimal schedule).
+- **Mexicano, from round 2:** down the table four at a time, first and fourth against second and third. The switch may change between rounds.
+- **A player's points are the games their side won**, counted from settled matches as the tournament's table counts a match (`private.tdc_match_score`: the director's score where there is one). The table: points, then points less those against, then won, then name.
+- **Take back round N** deletes the last round while nothing in it has a frame or a score (`tdc_clear_americano_round`).
+- **It belongs to its tournament with no fixture:** `private.tdc_match_competition` finds it by its own columns, so it publishes, and whoever runs the tournament scores it and sets its score (`tdc_can_edit_match`, `tdc_can_override_match`). Players score their own as in any tournament.
+- **Running** once a round is made; the director finishes it. The format is fixed once a round is made ("Take them back first").
+- **Signed out it shows nothing** (`tdc_americano` is signed in only): it holds players' and matches' ids, which nothing a stranger reads gives.
 
 ### Places
 

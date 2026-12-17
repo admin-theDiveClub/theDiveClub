@@ -38,8 +38,8 @@ export default {
 				return $('#tc-seats').offsetHeight ? 'still asks for players' : null;`, { shot: 'full' }),
 			step('More', `$('#tc-more').click(); await until(() => $(C + '.mg-rules')); await sleep(600); return $$(C + '.mg-rule').every((t) => t.getAttribute('aria-disabled') !== 'true') && $(C + '.btn-danger') ? null : 'a tile is off, or no Delete';`, { shot: true }),
 			step('the discipline changed', `$(C + '.mg-rule[data-rule=discipline]').click(); await sleep(700); $$(C + 'button').find((b) => b.textContent.trim() === '9-Ball').click(); await sleep(300); save().click();
-				if (!(await until(() => said() === 'Saved.'))) return 'it says ' + said(); const { data } = await supabaseClient.from('tbl_matches').select('rules').eq('id', new URLSearchParams(location.search).get('m')).single();
-				return data.rules.discipline === '9ball' && data.rules.team_size === 2 ? null : JSON.stringify(data.rules);`),
+				if (!(await until(() => said() === 'Saved.'))) return 'it says ' + said(); const { data } = await supabaseClient.from('tbl_matches').select('rules, side_size').eq('id', new URLSearchParams(location.search).get('m')).single();
+				return data.rules.discipline === '9ball' && data.side_size === 2 ? null : JSON.stringify(data);`),
 			step('every frame scored, and who plays stays', `$(C + '.cc-icon[aria-label=Close]').click(); await sleep(600);
 				const id = new URLSearchParams(location.search).get('m'); for (const n of [1, 2, 3, 4]) { const { error } = await supabaseClient.rpc('tdc_record_frame', { p_match_id: id, p_frame_no: n, p_frame: { status: 'complete', winner_side: n === 4 ? 'away' : 'home', result_event: 'win' } }); if (error) return error.message; }
 				if (!(await until(() => $('#sum-home-score').textContent === '3'))) return 'the score is ' + $('#sum-home-score').textContent;

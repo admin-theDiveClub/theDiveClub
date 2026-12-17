@@ -6,7 +6,7 @@
 -- match exactly as given.
 begin;
 \ir _helpers.psql
-select plan(27);
+select plan(28);
 
 select tests.create_user('Create Alice') as alice \gset
 select tests.create_user('Create Bob') as bob \gset
@@ -33,7 +33,8 @@ select is((select status from public.tbl_matches where id = :'m1'), 'scheduled',
 select is((select card_version from public.tbl_matches where id = :'m1'), 0, 'a new card is at version 0');
 select is((select created_by from public.tbl_matches where id = :'m1'), :'alice'::uuid, 'the match records who created it');
 select is((select sanctioned from public.tbl_matches where id = :'m1'), false, 'a match made in the app is not sanctioned');
-select is((select rules from public.tbl_matches where id = :'m1'), tests.rules(), 'the ruleset is stored exactly as given');
+select is((select rules from public.tbl_matches where id = :'m1'), private.tdc_rules_v4(tests.rules()), 'the ruleset is stored as given, as version 4');
+select is((select rules->>'version' || ' ' || (rules->>'sport') from public.tbl_matches where id = :'m1'), '4 cue_sports', 'and frozen as version 4, with its sport');
 select is((select count(*)::integer from public.tbl_frames where match_id = :'m1'), 0, 'a new match has no frames');
 
 select tests.sign_in(:'alice');

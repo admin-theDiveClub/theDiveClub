@@ -92,7 +92,7 @@ select tests.sign_out();
 
 -- ─── A league's teams, as before ───
 select throws_ok($$ insert into public.tbl_matches (home_side_kind, home_team_id, away_side_kind, away_team_id, rules)
-	values ('team', gen_random_uuid(), 'team', gen_random_uuid(), '{}') $$, '23503', null, 'a match cannot name a team that is not there');
+	values ('team', gen_random_uuid(), 'team', gen_random_uuid(), tests.rules4()) $$, '23503', null, 'a match cannot name a team that is not there');
 select ok(exists (select 1 from pg_trigger where tgname = 'tbl_teams_in_a_match'), 'a league''s team in a match is held');
 
 select * from finish();

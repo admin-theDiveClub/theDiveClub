@@ -14,12 +14,31 @@ const TDCMatchDef = (() => {
 
 	// The sport tree (docs/design/competitions.md §1.1): Sport > Discipline >
 	// Format > the rest. Each sport lists its own disciplines here and nowhere
-	// else; its name and drawing are TDCSportIcons'. Only cue sports has rules
-	// yet. Snooker is a sport of its own, not a discipline of this one (UV, 17 Dec).
+	// else (private.tdc_check_match_rules holds the same keys); its name and
+	// drawing are TDCSportIcons'. Snooker is a sport of its own, not a
+	// discipline of this one (UV, 17 Dec). Every sport has the same settings;
+	// each says what one frame of it is (unit) and where its new rules start
+	// (rules). Esports soccer: a goal is a frame, the game is the discipline.
 	const SPORTS = {
-		cue_sports: { disciplines: { '8ball': '8-Ball', '9ball': '9-Ball', '10ball': '10-Ball', blackball: 'Blackball' } }
+		cue_sports: { disciplines: { '8ball': '8-Ball', '9ball': '9-Ball', '10ball': '10-Ball', blackball: 'Blackball' }, unit: ['frame', 'frames'], rules: {} },
+		snooker: { disciplines: { snooker: 'Snooker', ten_red: 'Ten-Red', six_red: 'Six-Red' }, unit: ['frame', 'frames'],
+			rules: { win_condition_type: 'best_of', win_condition_target: 5 } },
+		// formats: a tournament's formats the sport has besides every sport's
+		// (TDCCompetitionDef.FORMAT_OFFERED), on its Format card
+		padel: { disciplines: { padel: 'Padel' }, unit: ['game', 'games'], formats: ['americano'],
+			rules: { track_breaks: false, win_condition_type: 'race_to', win_condition_target: 6 } },
+		soccer: { disciplines: { ea_fc: 'EA Sports FC', efootball: 'eFootball' }, unit: ['goal', 'goals'],
+			rules: { track_breaks: false, win_condition_type: 'free_play', draws_allowed: true } }
 	};
-	const DISCIPLINE = SPORTS.cue_sports.disciplines;
+	// Every discipline's name, whichever sport: what a page shows for a match's
+	const DISCIPLINE = Object.assign({}, ...Object.values(SPORTS).map((s) => s.disciplines));
+	const sportOf = (rules) => SPORTS[(rules && rules.sport) || 'cue_sports'];
+	const disciplinesOf = (rules) => sportOf(rules).disciplines;
+	// Break and finish, golden breaks, reverse break and finish: pool's alone
+	const isPool = (rules) => !rules || !rules.sport || rules.sport === 'cue_sports';
+	const POOL_ONLY = { break_finish_enabled: false, golden_break_enabled: false, reverse_break_finish_enabled: false };
+	// "frame" or "frames", as the sport says it
+	const unitOf = (rules, n) => sportOf(rules).unit[n === 1 ? 0 : 1];
 	const BREAK_OUTCOME = { dry: 'Dry', in: 'In', scratch: 'Scratch', foul: 'Foul' };
 	const RESULT_EVENT = {
 		win: 'Win',
@@ -118,7 +137,7 @@ const TDCMatchDef = (() => {
 	};
 
 	const SETTINGS = [
-		{ group: 'Format', scope: 'rules', key: 'discipline', label: 'Discipline', type: 'select', options: () => DISCIPLINE },
+		{ group: 'Format', scope: 'rules', key: 'discipline', label: 'Discipline', type: 'select', options: (r) => disciplinesOf(r) },
 		{ group: 'Format', scope: 'rules', key: 'win_condition_type', label: 'Win condition', type: 'select', options: () => WIN_CONDITION, row: 'win' },
 		{
 			group: 'Format', scope: 'rules', key: 'win_condition_target', label: 'Target frames', type: 'int',
@@ -138,13 +157,13 @@ const TDCMatchDef = (() => {
 			group: 'Match settings', scope: 'rules', key: 'break_determination', label: 'Breaks', type: 'select', options: () => BREAK_DETERMINATION,
 			hint: 'Decides who breaks each frame after the first.', when: (r) => r.track_breaks
 		},
-		{ group: 'Match settings', scope: 'rules', key: 'break_finish_enabled', label: 'Break & finish', type: 'bool', when: (r) => r.track_breaks, row: 'bf' },
-		{ group: 'Match settings', scope: 'rules', key: 'golden_break_enabled', label: 'Golden break', type: 'bool', when: (r) => r.track_breaks && r.break_finish_enabled, row: 'bf' },
-		{ group: 'Match settings', scope: 'rules', key: 'reverse_break_finish_enabled', label: 'Reverse break & finish', type: 'bool', when: (r) => r.track_breaks, row: 'bf' },
+		{ group: 'Match settings', scope: 'rules', key: 'break_finish_enabled', label: 'Break & finish', type: 'bool', when: (r) => r.track_breaks && isPool(r), row: 'bf' },
+		{ group: 'Match settings', scope: 'rules', key: 'golden_break_enabled', label: 'Golden break', type: 'bool', when: (r) => r.track_breaks && r.break_finish_enabled && isPool(r), row: 'bf' },
+		{ group: 'Match settings', scope: 'rules', key: 'reverse_break_finish_enabled', label: 'Reverse break & finish', type: 'bool', when: (r) => r.track_breaks && isPool(r), row: 'bf' },
 		{
 			group: 'Match settings', scope: 'rules', key: 'break_finish_requires_breaker', label: 'Break & finish needs the breaker', type: 'bool',
 			hint: 'Off: either side can be credited with a break & finish.',
-			when: (r) => r.track_breaks && r.break_finish_enabled
+			when: (r) => r.track_breaks && r.break_finish_enabled && isPool(r)
 		},
 		{
 			group: 'Match settings', scope: 'rules', key: 'draws_allowed', label: 'Draws allowed', type: 'bool',
@@ -211,14 +230,17 @@ const TDCMatchDef = (() => {
 	// Every key a ruleset must carry, at its quietest setting but for two: who
 	// breaks is recorded and a break & finish counted on every new scorecard
 	// (UV, 15 Dec). A plain win still needs neither the lag nor the break.
+	// Version 4 (docs/design/competitions.md §5): the sport first, and no team
+	// size, which is the match's or competition's side size. A league's form
+	// adds its team size (LEAGUE_DEFAULT_RULES), which becomes the season's.
 	//
 	// Kept in step with private.tdc_check_match_rules, which refuses a ruleset
 	// that is missing a key or carries one it does not know.
 	const DEFAULT_RULES = {
-		// Version 3 since 23 Oct. Matches frozen at versions 1 and 2 keep their
-		// own ruleset and keys; private.tdc_check_match_rules still validates
-		// all three, and nothing rewrites a match that has been played.
-		version: 3,
+		// Version 4 since 17 Dec. A match frozen at version 3 is saved as 4 when
+		// its settings change; its frames are never rescored.
+		version: 4,
+		sport: 'cue_sports',
 		discipline: '8ball',
 		win_condition_type: 'race_to',
 		win_condition_target: 5,
@@ -248,8 +270,7 @@ const TDCMatchDef = (() => {
 		// safe defaults for a social match and a tournament alike.
 		lineup_cutoff_hours: 0,
 		strict_frame_order: false,
-		// Version 3. No sessions, and the cyclic shift if there ever are.
-		team_size: 0,
+		// The cyclic shift, for a match played in sessions
 		rotation: null
 	};
 
@@ -279,6 +300,15 @@ const TDCMatchDef = (() => {
 		break_determination: 'by_schedule',
 		approval_mode: 'coordinator_approval'
 	});
+
+	// A new ruleset for a sport: the defaults, its first discipline, its own
+	// starting points, and pool's switches off in any other sport
+	function rulesFor(sport = 'cue_sports') {
+		const s = SPORTS[sport];
+		if (!s) throw new Error('there is no sport "' + sport + '".');
+		return Object.assign({}, DEFAULT_RULES, { sport, discipline: Object.keys(s.disciplines)[0] },
+			sport === 'cue_sports' ? {} : POOL_ONLY, s.rules);
+	}
 
 	// The few worth asking about before a match starts. Everything else is a
 	// refinement, and a long form is how someone is lost on their first match.
@@ -315,7 +345,7 @@ const TDCMatchDef = (() => {
 		let input;
 		if (def.type === 'select') {
 			input = document.createElement('select');
-			const options = typeof def.options === 'function' ? def.options() : def.options;
+			const options = typeof def.options === 'function' ? def.options(rules) : def.options;
 			for (const [v, text] of Object.entries(options)) {
 				input.append(new Option(text, v, false, v === value));
 			}
@@ -504,9 +534,10 @@ const TDCMatchDef = (() => {
 	}
 
 	// The night frame by frame: one list per session of { h, a } in the order
-	// the frames are played, whichever form the table is stored in.
-	function rotationFrames(rules) {
-		const n = rules.team_size || 0;
+	// the frames are played, whichever form the table is stored in. n is the
+	// players a side: a match's own side size (a match's rules hold none since
+	// version 4), or the team size of a competition's settings being edited.
+	function rotationFrames(rules, n = rules.team_size || 0) {
 		const rows = Array.isArray(rules.rotation) && rules.rotation.length === n
 			? rules.rotation : cyclicRotation(n);
 		return rows.map((row) => row.map((cell, j) => (Array.isArray(cell)
@@ -730,7 +761,7 @@ const TDCMatchDef = (() => {
 	}
 
 	return {
-		SPORTS, DISCIPLINE, BREAK_OUTCOME, RESULT_EVENT, RESULT_SHORT, BREAK_DETERMINATION,
+		SPORTS, DISCIPLINE, disciplinesOf, isPool, unitOf, rulesFor, BREAK_OUTCOME, RESULT_EVENT, RESULT_SHORT, BREAK_DETERMINATION,
 		WIN_CONDITION, TIME_EXPIRY, TIEBREAK, SCORE_ENTRY, APPROVAL, SIDE_TAG, SIDES,
 		GROUPS, LEAGUE_GROUPS, LEAGUE_STATUS, SETTINGS, DEFAULT_RULES, LEAGUE_DEFAULT_RULES, MAIN_KEYS,
 		control, layout, liveRuleKeys, readValue, playerPicker,

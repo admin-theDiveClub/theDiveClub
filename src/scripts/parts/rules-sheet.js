@@ -23,7 +23,8 @@ const TDCRulesSheet = (() => {
 		single_elimination: ['Single elimination', 'Lose one match and you are out.'],
 		double_elimination: ['Double elimination', 'Every player has two lives: a first loss drops them into the losers’ bracket, and a second puts them out.'],
 		round_robin: ['Round robin', 'Everybody plays everybody.'],
-		groups_knockout: ['Groups then knockout', 'Players start in groups, then whoever comes through plays a knockout.']
+		groups_knockout: ['Groups then knockout', 'Players start in groups, then whoever comes through plays a knockout.'],
+		americano: ['Americano', 'Everybody enters alone and plays every round with a new partner.']
 	};
 
 	// What each setting means in a tournament
@@ -59,6 +60,16 @@ const TDCRulesSheet = (() => {
 	// (UV, 10 Dec: the draw locks once the first round is started, players
 	// score once it is Running)
 	function drawClauses(t) {
+		// An Americano has no draw: its rounds (docs/systems/tournaments.md, "Americano")
+		if (t.format === 'americano') return [
+			['Entering', 'Players put themselves down while the tournament is open for entries. Whoever runs the tournament adds anybody else, between rounds too.'],
+			['Each round', 'Whoever runs the tournament makes each round once every match of the last has its score. Players are put in pairs, four to a court. Anybody past a four sits out, those who have played most first.'],
+			['Partners', t.mexicano
+				? 'In the first round each player takes the partner they have partnered least. From the second, the table makes the pairs, four at a time down it: first and fourth against second and third.'
+				: 'Each player takes the partner they have partnered least, and each pair plays the pair it has met least.'],
+			['Points', 'A player scores the games their side wins. The table goes by points, then points less those against, then wins.'],
+			['When scores open', 'Scores are entered once the tournament is running. Once it is finished, every score is locked as it stands.']
+		];
 		const rows = [
 			['Entering', 'Players put themselves down while the tournament is open for entries. Once the draw is made, whoever runs the tournament adds anybody else.'],
 			['Making the draw', 'Whoever runs the tournament makes the draw, and can shuffle it or move players until the first round starts. From then on the draw is fixed: it can only be put back as it was when play started.'],

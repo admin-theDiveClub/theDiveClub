@@ -196,7 +196,7 @@ const TDCRuleCards = (() => {
 			b.classList.toggle('is-on', on);
 			b.setAttribute('aria-pressed', on ? 'true' : 'false');
 		});
-		row.append(...Object.entries(TDCMatchDef.DISCIPLINE).map(([key, name]) => {
+		row.append(...Object.entries(TDCMatchDef.disciplinesOf(ev)).map(([key, name]) => {
 			const card = document.createElement('button');
 			card.type = 'button';
 			card.className = 'mg-discipline';
@@ -209,7 +209,7 @@ const TDCRuleCards = (() => {
 		}));
 		mark();
 		const body = div('');
-		body.append(row, TDCRuleTree.breaksWhole(st));
+		body.append(row, ...(TDCMatchDef.isPool(ev) ? [TDCRuleTree.breaksWhole(st)] : []));
 		return { body, read: () => Object.assign({ discipline: picked }, st) };
 	}
 
@@ -313,6 +313,7 @@ const TDCRuleCards = (() => {
 	const NAMED = { track_breaks: 'track_breaks', break_finish: 'break_finish_enabled', reverse_bf: 'reverse_break_finish_enabled', golden_break: 'golden_break_enabled' };
 	function settingsOf(r) {
 		return Object.assign({
+			sport: r.sport || DR.sport,
 			discipline: r.discipline || DR.discipline, win_type: r.win_condition_type || DR.win_condition_type,
 			target: Number.isInteger(r.win_condition_target) ? r.win_condition_target : DR.win_condition_target,
 			minutes: r.max_match_minutes > 0 ? r.max_match_minutes : CLOCK_START

@@ -171,7 +171,7 @@
 	async function loadMatch() {
 		const { data, error } = await supabaseClient
 			.from('tbl_matches')
-			.select('id, home_team_id, away_team_id, home_side_kind, away_side_kind, scheduled_at, status, rules, card_version, created_by')
+			.select('id, home_team_id, away_team_id, home_side_kind, away_side_kind, scheduled_at, status, rules, side_size, card_version, created_by')
 			.eq('id', matchId)
 			.maybeSingle();
 
@@ -521,7 +521,10 @@
 	// switch greys then, so the sessions are drawn as plain tables and a
 	// player sees only their own table.
 	const cardDone = () => !!cardState && (cardState.state === 'agreed' || cardState.state === 'approved');
-	const teamSize = () => (match.rules && match.rules.team_size) || 0;
+	// Players a side in each session: the match's own side size, as the
+	// database reads it (private.tdc_match_team_size; a team match is always
+	// frame by frame or a singles league's one a side)
+	const teamSize = () => match.side_size || 0;
 
 	// The card's state, as the banner's badge. Each key has a colour in
 	// league.css (.card-state-<key>).
@@ -760,7 +763,7 @@
 		if (saved.length) {
 			for (const l of saved) if (l.lineup_slot >= 1 && l.lineup_slot <= n) order[l.lineup_slot - 1] = l.player_id;
 		} else {
-			const rows = TDCMatchDef.rotationFrames(match.rules) || [];
+			const rows = TDCMatchDef.rotationFrames(match.rules, teamSize()) || [];
 			const last = rows.length ? rows[rows.length - 1] : [];
 			const key = side === 'home' ? 'h' : 'a';
 			const strongestFirst = last.slice().reverse().map((f) => f[key]);
@@ -842,7 +845,7 @@
 		const n = teamSize();
 		const meets = new Map();   // 'h-a' → [frame numbers]
 		if (n > 0) {
-			TDCMatchDef.rotationFrames(match.rules).forEach((row, s) => row.forEach((f, j) => {
+			TDCMatchDef.rotationFrames(match.rules, teamSize()).forEach((row, s) => row.forEach((f, j) => {
 				const key = f.h + '-' + f.a;
 				if (!meets.has(key)) meets.set(key, []);
 				meets.get(key).push(s * n + j + 1);

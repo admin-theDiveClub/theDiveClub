@@ -67,7 +67,7 @@ select tests.sign_out();
 select is(
 	(select rules - array['break_determination', 'break_finish_requires_breaker', 'on_time_expiry', 'referee_required', 'score_entry_mode', 'approval_mode', 'dispute_window_hours']
 		from public.tbl_tournaments where id = :'t'),
-	tests.rules() - array['break_determination', 'break_finish_requires_breaker', 'on_time_expiry', 'referee_required', 'score_entry_mode', 'approval_mode', 'dispute_window_hours'],
+	private.tdc_rules_v4(tests.rules()) - array['break_determination', 'break_finish_requires_breaker', 'on_time_expiry', 'referee_required', 'score_entry_mode', 'approval_mode', 'dispute_window_hours'],
 	'every other key of the rules is left as it was');
 
 -- 26 to 28: the page's read gives them

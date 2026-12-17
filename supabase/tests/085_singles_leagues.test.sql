@@ -110,7 +110,7 @@ select ok((select (case when :'ann_home'::boolean then home_player_id else away_
 		and home_team_id is null and away_team_id is null
 	from public.tbl_matches where id = :'m'),
 	'between the two teams'' players, on their fixture''s sides');
-select is((select rules from public.tbl_matches where id = :'m'), private.tdc_rules_for_league_season(:'season'),
+select is((select rules from public.tbl_matches where id = :'m'), private.tdc_rules_for_league_season(:'season') - 'team_size',
 	'with the season''s rules frozen onto it');
 
 -- Ann wins it 2–0 and submits; the opponent agrees.

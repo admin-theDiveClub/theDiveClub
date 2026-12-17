@@ -242,7 +242,7 @@ Two teams in no league or tournament, everybody on one against everybody on the 
 | Dispute window (hours) | `dispute_window_hours` | 0 to 336; asked for where there is one; 0 is no deadline | 48 |
 | Lineup cutoff (hours) | `lineup_cutoff_hours` | 0 to 336; leagues | 0 |
 | Frames in strict order | `strict_frame_order` | on or off; leagues | off |
-| Team size | `team_size` | 1 to 10 in a league (1 is a singles league); 0 elsewhere | 0 |
+| Team size | `team_size` | 1 to 10 in a league season's rules (1 is a singles league). A version 4 match holds none: its own is its columns (below) | none |
 | Who meets whom | `rotation` | the order of a team night's frames; none is the cyclic order | none |
 
 - **Every new scorecard records who breaks and counts break & finishes** (UV, 15 Dec), because pool players expect to see them on a scorecard: matches, team matches, tournaments and leagues. What was made before keeps its own rules. Somebody who wants only the score can still just tap it, or turn Record who breaks off: then there is no lag, no break and no special win. A setting that adds something to the card is gated with `when:`, so the settings and the card stay in step. New recording features take the same `track_…` shape.
@@ -250,7 +250,9 @@ Two teams in no league or tournament, everybody on one against everybody on the 
 - Turning Record who breaks off mid-match hides the breaks already recorded. The database keeps them: they return if it is turned on again, and still count on the star.
 - `LEAGUE_GROUPS` ("Team play") is not in `GROUPS` on purpose: pages loop `GROUPS`, so a match or tournament page never shows a league-only setting. `lineup_cutoff_hours` is the exception, marked `league: true`, and `layout()` drops it unless told `{ league: true }`.
 - A new league starts from `LEAGUE_DEFAULT_RULES`: 25 fixed frames, five a side, draws allowed, breaks recorded and pre-determined, the coordinator approves, which a league does not use ("Signing"; `leagues.md`).
-- **Each sport's disciplines are listed once**, in `TDCMatchDef.SPORTS`; `DISCIPLINE` is cue sports', and every page reads it. A sport's name and drawing are `TDCSportIcons`'.
+- **Each sport is defined once**, in `TDCMatchDef.SPORTS`: cue sports, snooker, padel and soccer (eSports: EA Sports FC, eFootball). Each has its disciplines, its word for a frame (`unit`: frame, game, goal; `unitOf`), the rules it starts from (`rulesFor(sport)`) and any format of its own (padel's Americano). `DISCIPLINE` is every sport's together. A sport's name and drawing are `TDCSportIcons`'.
+- **Break and finish, golden break and reverse break and finish are pool's** (`isPool`): hidden elsewhere, and the database refuses them on in another sport.
+- **The word for a frame** is the sport's on the Win condition card's label so far; the scorecard and the rest still say frames.
 - `TDCMatchDef.playerPicker()` is the referee's box. It is not a `data-setting` input, so the page hears a pick through `onPick` and decides whether to save.
 - Load `match-settings.js` before `match.js` and `match-new.js`.
 
@@ -261,11 +263,16 @@ Two teams in no league or tournament, everybody on one against everybody on the 
 
 | Version | Where | Keys |
 |---|---|---|
-| 3 | Every match | The table above but Lag winner, and `version`. The choice words and the league's keys are checked; the older numbers' and switches' types are not |
-| 4 | Stored on competitions | Adds `sport`, drops `team_size` (a column, `side_size`). Every type and range is checked. A match frozen from it is made a version 3 |
+| 3 | Every match made before 17 Dec | The table above but Lag winner, and `version`. The choice words and the league's keys are checked; the older numbers' and switches' types are not |
+| 4 | Competitions, and every match made since | Adds `sport`, drops `team_size` (a column, `side_size`). Every type and range is checked; a target from 0 to 100 |
 
 - Versions 1 and 2 are refused; no match is on either.
 - `keepRules` leaves a rule out when the match's ruleset has no such key and the value is the default.
+- **Every match is written as version 4** (migration `20261217090000`). A competition's match takes its competition's rules, which are version 4. A match made from a page is sent version 4 (`DEFAULT_RULES`, `rulesFor`); a version 3 ruleset with no sport, from a page older than the site, is turned into version 4 cue sports by the creator (`private.tdc_rules_v4`). Settings saved on a match keep its sport; a version 3 match is stored as version 4 when its settings are next saved.
+- **The guard checks and never converts** (`private.tdc_match_rules_guard`, a trigger when a match's rules are written): version 4, the sport unchanged, the check, and a rotation table as long as the match's team size.
+- **A match's team size is its columns** (`private.tdc_match_team_size`): its side size on a team night played frame by frame, 1 in a singles league, 0 otherwise. On the page `rotationFrames(rules, n)` is given it (`league-card.js`, from `side_size`).
+- **Comparing a match's rules with its competition's** (`private.tdc_rules_changed`) ignores the version and team size. A season's rules for a match (`tdc_rules_for_league_season`) are its version 4 rules with the team size added; a fixture's (`tdc_rules_for_league_fixture`) drop it again.
+- **Snooker, padel and soccer take cue sports' keys**, each with its own disciplines and break and finish off.
 - Read `private.tdc_lineup_cutoff_hours` and `private.tdc_strict_frame_order`, never `rules->>`: they answer for a ruleset without the key.
 
 ## The match page

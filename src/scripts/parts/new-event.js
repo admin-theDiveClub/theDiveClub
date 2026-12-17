@@ -1,5 +1,7 @@
 // Starting something new from a pop-up card (UV, 12 Dec; ui-list 353), for any
-// page: the home page's four cards under New. TDCNewEvent.open(kind):
+// page: the home page's four cards under each sport. TDCNewEvent.open(kind, sport),
+// sport a key of TDCMatchDef.SPORTS (cue sports when left out), whose rules it
+// starts from (TDCMatchDef.rulesFor):
 //
 //   singles      New 1 : 1 Match: singles, doubles or scotch doubles (UV, 13 Dec),
 //                the players by search. Create starts the match (tdc_start_match,
@@ -263,13 +265,13 @@ const TDCNewEvent = (() => {
 
 	// ─── The four ───
 	// A match, of either kind: made as it stands, the others told, its scorecard opened
-	function match(o) {
+	function match(o, sport) {
 		const page = node('div', 'ne-page'), who = whoPlays(o), { both } = who, demo = demoTree(() => { TDC.status(line(), '', ''); who.state = demo.state; });
 		page.append(...who.parts, demo.el);
 		page.tdcShown = both.fill;
 		page.tdcSave = async () => {
 			if (!(await both.fill())) return false;
-			const rules = Object.assign({}, TDCMatchDef.DEFAULT_RULES);
+			const rules = TDCMatchDef.rulesFor(sport);
 			if (demo.state) return openDemo(who.type, demo.state, { p_rules: rules, p_home: ids(both.seats.home), p_away: ids(both.seats.away),
 				p_home_name: (who.type === 'team' && both.typed('home')) || null, p_away_name: (who.type === 'team' && both.typed('away')) || null }, both.all());
 			if (guest) { TDC.requireSession(AREA); return false; }
@@ -306,18 +308,18 @@ const TDCNewEvent = (() => {
 		};
 		return page;
 	}
-	const eventRules = () => Object.assign({}, TDCMatchDef.DEFAULT_RULES, { max_match_minutes: 0 });
+	const eventRules = (sport) => Object.assign(TDCMatchDef.rulesFor(sport), { max_match_minutes: 0 });
 	const KINDS = {
-		singles: ['New 1 : 1 Match', () => match()],
-		teams: ['New Team Match', () => match({ type: 'team' })],
-		tournaments: ['New Tournament', () => named('tournament', eventRules(), (name, rules) => TDCCard.call('tdc_create_tournament', { p_name: name, p_rules: rules, p_format: 'single_elimination',
+		singles: ['New 1 : 1 Match', (sport) => match({}, sport)],
+		teams: ['New Team Match', (sport) => match({ type: 'team' }, sport)],
+		tournaments: ['New Tournament', (sport) => named('tournament', eventRules(sport), (name, rules) => TDCCard.call('tdc_create_tournament', { p_name: name, p_rules: rules, p_format: 'single_elimination',
 			p_entry_mode: 'td_only', p_paid_confirms: true, p_progression: 'automatic', p_create_matches: 'manual', p_third_place: false, p_is_listed: false }))],
-		leagues: ['New League', () => named('league', Object.assign(eventRules(), { team_size: 1 }), (name, rules) => TDCCard.call('tdc_create_league_with_season', { p_name: name, p_rules: rules, p_season_name: null }))]
+		leagues: ['New League', (sport) => named('league', Object.assign(eventRules(sport), { team_size: 1 }), (name, rules) => TDCCard.call('tdc_create_league_with_season', { p_name: name, p_rules: rules, p_season_name: null }))]
 	};
-	async function open(kind) {
+	async function open(kind, sport = 'cue_sports') {
 		guest = !(await TDC.getSession(AREA));
 		const [title, make] = KINDS[kind];
-		const page = make(), create = page.tdcSave;
+		const page = make(sport), create = page.tdcSave;
 		page.tdcSaveWords = 'Create';
 		TDCCard.area = AREA;
 		TDCCard.open(title, page, () => Promise.resolve(create()).catch((e) => { TDC.showSupabaseError(AREA, e, line()); return false; }));

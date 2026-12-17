@@ -37,8 +37,8 @@ select throws_ok(
 	'version 4 names its sport');
 
 select throws_ok(
-	pg_temp.check_sql(pg_temp.v4('{"sport": "padel"}')),
-	'P0001', 'TDC (Error): unknown sport "padel".',
+	pg_temp.check_sql(pg_temp.v4('{"sport": "racing"}')),
+	'P0001', 'TDC (Error): unknown sport "racing".',
 	'a sport this site does not know yet is refused');
 
 select throws_ok(
@@ -79,23 +79,23 @@ select throws_ok(
 
 -- ─── Numbers ───
 select throws_ok(
-	pg_temp.check_sql(pg_temp.v4('{"win_condition_target": 0}')),
-	'P0001', 'TDC (Error): win_condition_target must be a whole number from 1 to 50.',
-	'the target is at least 1');
+	pg_temp.check_sql(pg_temp.v4('{"win_condition_target": -1}')),
+	'P0001', 'TDC (Error): win_condition_target must be a whole number from 0 to 100.',
+	'the target is at least 0, no target');
 
 select throws_ok(
-	pg_temp.check_sql(pg_temp.v4('{"win_condition_target": 51}')),
-	'P0001', 'TDC (Error): win_condition_target must be a whole number from 1 to 50.',
-	'and at most 50, as the settings page offers');
+	pg_temp.check_sql(pg_temp.v4('{"win_condition_target": 101}')),
+	'P0001', 'TDC (Error): win_condition_target must be a whole number from 0 to 100.',
+	'and at most 100, ten a side everybody against everybody');
 
 select throws_ok(
 	pg_temp.check_sql(pg_temp.v4('{"win_condition_target": 5.5}')),
-	'P0001', 'TDC (Error): win_condition_target must be a whole number from 1 to 50.',
+	'P0001', 'TDC (Error): win_condition_target must be a whole number from 0 to 100.',
 	'and whole');
 
 select throws_ok(
 	pg_temp.check_sql(pg_temp.v4('{"win_condition_target": "5"}')),
-	'P0001', 'TDC (Error): win_condition_target must be a whole number from 1 to 50.',
+	'P0001', 'TDC (Error): win_condition_target must be a whole number from 0 to 100.',
 	'and a number, not text');
 
 select throws_ok(

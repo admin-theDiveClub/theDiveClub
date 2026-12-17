@@ -9,9 +9,10 @@ UV's own decisions are unmarked. *Claude's* marks what Claude recommended and UV
 | The tables (§3), the settings (§4), permissions (§6), the venue's tables (§8) | Built |
 | Every read and every write on the new tables | Built, by the league and tournament functions under their own names, not the single set of §10 |
 | One page for each job (§11) | Built |
-| Rules version 4 on new matches (§5) | **Not built**: new matches are version 3 |
+| Rules version 4 on new matches (§5) | Built: every match made since 17 Dec |
 | Dropping the old tables (§3.11) | **Not built**: `competitions-functions.md` |
-| Other sports (§1.1), booking a table (§8) | **Not built** |
+| Other sports (§1.1) | Snooker, padel and soccer as sports, with their disciplines; padel's Americano. A frame's own score, snooker's breaks and racing are not built |
+| Booking a table (§8) | **Not built** |
 
 ---
 
@@ -65,8 +66,9 @@ series ─< competition ─< stage ─< fixture ──> match ─< frame ─< fr
 ```
 Sport  >  Discipline  >  Format  >  the rest of the rules
 Cue sports  >  8-Ball, 9-Ball, 10-Ball, Blackball  >  race to N, best of N  >  breaks, golden break, …
-Snooker     >  (its disciplines)                   >  best of N frames       >  …
-Padel       >  (its disciplines)                   >  (e.g. best of 3 sets)  >  …
+Snooker     >  Snooker, Ten-Red, Six-Red           >  best of N frames       >  …
+Padel       >  Padel                               >  race to N games, Americano >  …
+Soccer      >  EA Sports FC, eFootball             >  free play, draws        >  …
 Racing      >  (its disciplines)                   >  (e.g. heats, time trial) >  …
 ```
 
@@ -75,13 +77,15 @@ Racing      >  (its disciplines)                   >  (e.g. heats, time trial) >
 
 - **Snooker is a sport of its own**, not a discipline of cue sports (UV, 17 Dec). *Why †:* its own table, its own players, and frames scored in points.
 - **Padel's stage formats** (UV, 17 Dec): its knockouts, round robin (Team Americano is one, each game capped at a number of points) and groups then knockout are ours as they are. **Americano is new**: everybody enters alone, each round makes new pairs on the courts, and each player keeps their side's points; **Mexicano is its switch**, the next round's partners taken from the table. Later: Up & Down, Ladder. Swiss not offered, as for pool. Left out: Super-Mexicano, the Mix formats (they need a player's gender, which is not held), Beat the Box, Social Mix, King of the Court, Club Clash.
+- **Snooker's disciplines** (UV, 17 Dec): Snooker (15 reds), Ten-Red, Six-Red; each discipline's maximum break (147, 107, 75; 155, 115, 83 with a free ball) is the one rule it checks. A frame has a score, each player's breaks (a run of points, not pool's break) are recorded, and a level frame ends on the re-spotted black, so a frame is never drawn. Shoot Out later, as a saved set of settings (its shot clock dropping to 10 seconds, its blue-ball tiebreak). Left out: Snookerpool, Snooker 900, Power Snooker, Snooker Plus, Tenball, Golden Ball, Sinuca Brasileira.
+- **Racing** (UV, 17 Dec): sim rigs and karting both, so a time comes from the game or is typed in. The car is a label on the event, never checked. **Built new: Race** (finishing order over laps or minutes, points by place), **Time attack** (fastest lap in a session, a running leaderboard), **Heats and a final**, and **Qualifying sets the grid**: the heat of many entries (below). **Ours as they are:** a Championship is a league, each race a night, counted from place points; a Drag bracket is our knockout. Later: knockout qualifying, reverse grid, endurance with driver swaps, total time over stages. Left out: sprint weekends and double-headers (more races in a night), Last Man Standing, Joker Lap, NASCAR stages, ballast, the single-lap shootout.
 
-**Not built:** only cue sports exist. `TDCMatchDef.SPORTS` lists each sport's disciplines, cue sports' alone. How it is to be held (*Claude's*):
+**Built (17 Dec):** cue sports, snooker, padel and soccer, each defined once in `TDCMatchDef.SPORTS` (`docs/systems/matches.md`). A game of padel and a goal are counted as frames are: a match is won on them, and nothing inside one is held yet. How it is held (*Claude's*):
 
 | Point | How |
 |---|---|
 | Defined once, in code | `TDCMatchDef` grows into the tree; pages are generated from it. `private.tdc_check_match_rules` asks the sport first, so a new sport is a new branch |
-| The match carries it frozen | Version 4's `sport` key (`cue_sports`, the only value) above `discipline`. No column: the ruleset holds it |
+| The match carries it frozen | Version 4's `sport` key (`cue_sports`, `snooker`, `padel`, `soccer`) above `discipline`. No column: the ruleset holds it, and it never changes on a match |
 | No sports table | A new sport needs new code anyway. One comes when a profile or a venue must name its sports |
 | Neutral already | Series to entry, standings by entry, the rules, permissions, the card's submit, answer and sign, numbered tables (a court or a lane is a place to play), `together` (padel doubles) and `frame_by_frame` (a team tie) |
 | Cue sports' own | `tbl_frames`: break, lag, golden break, break and finish |
@@ -101,7 +105,7 @@ Racing      >  (its disciplines)                   >  (e.g. heats, time trial) >
 | 6 | A season's team features (reserves, captains claiming, confirming, asking to join, the lineup cutoff) are for **any competition with teams**: on for a season, off for one night. Not built as switches: they are the league's alone | *Claude's* |
 | 7 | **One switch a competition, "players need an account"**; off allows walk-ins. Stored, and nothing reads it: leagues ask for an account and tournaments do not | *Claude's* |
 | 8 | **A player's singles numbers count only frames with one player a side** (§7) | *Claude's* |
-| 9 | **Ruleset versions 1 and 2 are refused**; version 3 stays for matches that have it; new matches are to be **version 4**, which checks every key (not built, §5) | *Claude's* |
+| 9 | **Ruleset versions 1 and 2 are refused**; version 3 stays for matches that have it; new matches are **version 4**, which checks every key (§5) | *Claude's* |
 | 10 | Everything moved, past and running, every id kept, switched once | UV |
 | 11 | No new feature into the old model | UV |
 | 12 | **A venue's tables are rows**; a fixture names its tables. Bookings later | *Claude's* |
@@ -307,7 +311,7 @@ Buckets and paths are as they were, because the ids are. **Not built:** the buck
 - **The sport is set at the series and never below** (the database refuses it); the discipline and the rest may be (a 9-Ball night in an 8-Ball league) (*Claude's*).
 - Teams whose every player meets every other play a fixed number of frames, whatever the win condition says.
 
-**Version 4** is version 3 without `team_size`, plus `sport`, with every key's type and range checked. The stored rules of a series and its overrides are version 4. **Not built: matches.** Each is still frozen as version 3, built back from them, and `DEFAULT_RULES` is version 3. Moving them needs a rotation table checked against the side size, now that the ruleset does not hold it. Version 3's check stays for the matches that have it.
+**Version 4** is version 3 without `team_size`, plus `sport`, with every key's type and range checked. The stored rules of a series and its overrides are version 4, and so is **every match made since 17 Dec** (`docs/systems/matches.md`, "The ruleset is versioned"). The pages send version 4 (`DEFAULT_RULES`, `rulesFor(sport)`); a version 3 ruleset with no sport, from a page older than the site, is made version 4 cue sports by the function that creates the match. A match's team size is its columns, so a rotation table is checked against those. Version 3's check stays for the matches that have it.
 
 ---
 
@@ -385,7 +389,6 @@ For any change that moves this data, before and after, and zero differences: row
 | What | Where |
 |---|---|
 | The old tables, columns and copies dropped | §3.9 to §3.11, `competitions-functions.md` |
-| New matches on version 4 | §5 |
 | Score entry mode and rank for leagues | §6 |
 | A league player who has played is kept when removed | §3.6 |
 | The storage rules on the new tables | §3.12 |

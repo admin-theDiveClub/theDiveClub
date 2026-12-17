@@ -90,7 +90,7 @@ select is((select status from public.tbl_matches where id = :'m'), 'scheduled', 
 select ok((select started_at is null and ended_at is null from public.tbl_matches where id = :'m'), 'with no start or end time');
 select ok((select card_version > :'version_before'::int from public.tbl_matches where id = :'m'), 'and a newer card version');
 select is((select match_id from public.tbl_league_fixtures where id = :'fx'), :'m'::uuid, 'the same match stays on its fixture');
-select is((select rules from public.tbl_matches where id = :'m'), private.tdc_rules_for_league_season(:'season'),
+select is((select rules from public.tbl_matches where id = :'m'), private.tdc_rules_for_league_season(:'season') - 'team_size',
 	'it takes the season''s current rules');
 
 select is(

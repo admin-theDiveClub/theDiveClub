@@ -152,6 +152,7 @@ The racks as pictures, then **Breaks**: record who breaks; who breaks next (five
 | Round robin | Each pair meets 1 to 4 times; the top 0 to 64 into a knockout, single or double, with that knockout's own settings |
 | Groups then knockout | Groups 2 to 32 (blank is one for every four players), how many go through from each 1 to 16, each pair meets, then the knockout's settings |
 | Swiss | Shown on a tournament that has it; not offered |
+| Americano | Padel's only (the sport's `formats`): Mexicano on or off. Its matches are its rounds, each a pair against a pair linking to its match page, then its players' table of games won (`americanoParts`); the players' card stays its entries, as its table is under the rounds (`docs/systems/tournaments.md`, "Americano") |
 
 - **Maximum entrants:** 8, 16, 32, 64, 128 or No limit, or any number from 2 to 1,024. Set on the Format card or the Players card, the same part on both (`maxPart`). Changing it never clears a draw.
 - **Moving between rounds:** Winners advance automatically, and then whether Matches start on their own; or whoever runs it moves people by hand. You can always move anybody by hand.
@@ -271,6 +272,7 @@ A tap on the draw's empty space, for whoever runs it (`runCard`).
 | **Start <round> (n matches)** | At Ready to start or Running: every match of that round with both players starts, gets a table, and its players are told |
 | **Make the knockout** (asked, naming who goes through and how many matches are still to settle) | After groups or a round robin, at most 64 through; again until a knockout match has started |
 | **Clear to start** (asked) | Once started: the draw goes back as it was when the first round started. Matches with frames keep them, off the draw; empty ones are deleted |
+| **Make round N**, **Take back round N** (asked) | An Americano's in place of all above (`americanoRunCard`): the next round once the last has every score; the last round taken back while nothing in it is scored. It says how many matches a round makes and how many sit out |
 | **Off the draw** | Matches taken off, each put back on a fitting place, its own round offered first, or deleted where nothing was played. With nowhere to go it says why: no place fits it, or a player is no longer entered |
 
 Until the first round starts a filled draw follows the confirmed: somebody newly confirmed takes a free place, somebody who leaves frees one.

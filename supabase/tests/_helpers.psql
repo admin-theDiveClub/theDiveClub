@@ -82,10 +82,11 @@ begin
 end;
 $$;
 
--- A complete version 3 ruleset: DEFAULT_RULES from scripts/match-settings.js,
--- with whatever the test cares about laid over it. A match refuses a ruleset
--- missing a key, so a test that typed only the keys it wanted would fail for
--- the wrong reason. Keep in step with DEFAULT_RULES.
+-- A complete version 3 ruleset, as pages sent before 17 Dec 2026 and as older
+-- leagues still hold, with whatever the test cares about laid over it. A
+-- match refuses a ruleset missing a key, so a test that typed only the keys it
+-- wanted would fail for the wrong reason. A match made from it is stored as
+-- version 4 (private.tdc_rules_v4); tests.rules4 is version 4 itself.
 create or replace function tests.rules(p_overrides jsonb default '{}')
 returns jsonb
 language sql
@@ -120,6 +121,19 @@ as $$
 		'team_size', 0,
 		'rotation', null
 	) || coalesce(p_overrides, '{}');
+$$;
+
+-- A complete version 4 ruleset: DEFAULT_RULES from scripts/match-settings.js,
+-- with whatever the test cares about laid over it. Keep in step with
+-- DEFAULT_RULES.
+create or replace function tests.rules4(p_overrides jsonb default '{}')
+returns jsonb
+language sql
+immutable
+as $$
+	select (tests.rules() - 'team_size' - 'version')
+		|| '{"version": 4, "sport": "cue_sports"}'::jsonb
+		|| coalesce(p_overrides, '{}');
 $$;
 
 

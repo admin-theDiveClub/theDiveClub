@@ -536,10 +536,10 @@ select ok((select home_entity_id = tests.solo(:'ann') and away_entity_id = tests
 		from public.tbl_deleted_matches where match_id = :'sm'),
 	'a match deleted: its record names each side''s entity');
 
-select is((select s.side_size || ' ' || s.play from private.tdc_match_shape(:'lm2', tests.rules('{"team_size": 1}')) s),
-	'1 singles', 'a league match''s shape follows its rules'' team size');
-select is((select s.side_size || ' ' || s.play from private.tdc_match_shape(:'km2', tests.rules('{"team_size": 5}')) s),
-	'1 singles', 'a tournament match''s does not');
+select is((select s.side_size || ' ' || s.play from private.tdc_match_shape(:'lm2') s),
+	'2 frame_by_frame', 'a league match''s shape follows its season''s team size');
+select is((select s.side_size || ' ' || s.play from private.tdc_match_shape(:'km2') s),
+	'1 singles', 'a tournament match''s is its own');
 
 -- ─── Tournament entrants ───
 

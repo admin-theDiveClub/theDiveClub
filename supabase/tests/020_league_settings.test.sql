@@ -87,24 +87,24 @@ select throws_like(
 
 select is(
 	array[
-		private.tdc_rotation_away(tests.rules('{"team_size": 5}'), 1, 3),
-		private.tdc_rotation_away(tests.rules('{"team_size": 5}'), 2, 1),
-		private.tdc_rotation_away(tests.rules('{"team_size": 5}'), 2, 5),
-		private.tdc_rotation_away(tests.rules('{"team_size": 5}'), 5, 2)
+		private.tdc_rotation_away(tests.rules4(), 5, 1, 3),
+		private.tdc_rotation_away(tests.rules4(), 5, 2, 1),
+		private.tdc_rotation_away(tests.rules4(), 5, 2, 5),
+		private.tdc_rotation_away(tests.rules4(), 5, 5, 2)
 	],
 	array[3, 2, 1, 1],
 	'the cyclic shift: session 1 is H3 v A3; session 2 is H1 v A2 and H5 v A1; session 5 is H2 v A1');
 
 select is(
-	private.tdc_rotation_away(tests.rules('{"team_size": 3, "rotation": [[1,2,3],[1,3,2],[2,1,3]]}'), 3, 1),
+	private.tdc_rotation_away(tests.rules4('{"rotation": [[1,2,3],[1,3,2],[2,1,3]]}'), 3, 3, 1),
 	2,
 	'an LD''s own table is read as written');
 
 select is(
 	array[
-		private.tdc_rotation_away(tests.rules('{"team_size": 5}'), 6, 1),
-		private.tdc_rotation_away(tests.rules('{"team_size": 5}'), 1, 0),
-		private.tdc_rotation_away(tests.rules(), 1, 1)
+		private.tdc_rotation_away(tests.rules4(), 5, 6, 1),
+		private.tdc_rotation_away(tests.rules4(), 5, 1, 0),
+		private.tdc_rotation_away(tests.rules4(), 0, 1, 1)
 	],
 	array[null, null, null]::integer[],
 	'off the card, or no team size, is null');
@@ -177,8 +177,8 @@ select is(
 select tests.sign_out();
 
 select is((select rules from public.tbl_matches where id = :'m_open'),
-	tests.rules('{"win_condition_type": "fixed_frames", "win_condition_target": 10, "team_size": 4}'),
-	'the untouched match takes the new rules');
+	private.tdc_rules_v4(tests.rules('{"win_condition_type": "fixed_frames", "win_condition_target": 10}')),
+	'the untouched match takes the new rules, as version 4');
 
 select is(
 	(select array_agg(rules->>'win_condition_type' order by id) from public.tbl_matches where id in (:'m_locked', :'m_played', :'m_signed')),

@@ -67,7 +67,7 @@ The writes, one old table at a time, each function keeping its name and argument
 
 **Functions no page calls, to go at the same time:** `tdc_card_changes_since_signing`, `tdc_delete_round`, `tdc_detach_fixture_match`, `tdc_fixture_source_candidates`, `tdc_match_squad`, `tdc_unlock_lineup`, `private.tdc_is_valid_sa_id`. More public ones are named by no page; check each is not called inside another before it goes.
 
-**Version 4 rules on new matches** can come before or after (`competitions.md` §5).
+**Version 4 rules on new matches** are built (`competitions.md` §5).
 
 ## Traps
 

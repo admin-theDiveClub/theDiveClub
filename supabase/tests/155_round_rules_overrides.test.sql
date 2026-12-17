@@ -62,9 +62,9 @@ select tests.sign_out();
 
 -- 1 to 4: kept as what differs, read whole
 select is(tests.round_row(:'t', 'main', 1), '{"win_condition_target": 7}'::jsonb, 'a round''s row holds only what differs from the tournament''s rules');
-select is(private.tdc_rules_for_round(:'t', 'main', 1), tests.rules('{"win_condition_target": 7}'), 'its rules are still read whole: the tournament''s with its own laid over');
-select is(:'read1'::jsonb, tests.rules('{"win_condition_target": 7}'), 'tdc_round_rules gives them whole too');
-select is(tests.old_row(:'t', 'main', 1), tests.rules('{"win_condition_target": 7}'), 'and the old table holds them whole');
+select is(private.tdc_rules_for_round(:'t', 'main', 1), private.tdc_rules_v4(tests.rules('{"win_condition_target": 7}')), 'its rules are still read whole: the tournament''s with its own laid over');
+select is(:'read1'::jsonb, private.tdc_rules_v4(tests.rules('{"win_condition_target": 7}')), 'tdc_round_rules gives them whole too');
+select is(tests.old_row(:'t', 'main', 1), private.tdc_rules_v4(tests.rules('{"win_condition_target": 7}')), 'and the old table holds them whole');
 
 -- 5 to 10: the tournament's rules change afterwards
 select f.id as s1 from public.tbl_tournament_fixtures f where f.tournament_id = :'t' and f.bracket = 'main' and f.round = 1 and f.position = 1 \gset
@@ -112,7 +112,7 @@ select is(:'n_read'::integer, 0, 'and tdc_round_rules lists no round');
 insert into public.tbl_round_rules (stage_id, bracket, round, rules)
 	select st.id, 'main', 2, tests.rules('{"win_condition_target": 5}') - 'team_size' - 'version'
 	from public.tbl_stages st where st.competition_id = :'t' and st.position = 1;
-select is(private.tdc_rules_for_round(:'t', 'main', 2), tests.rules('{"win_condition_target": 5}'), 'a whole copy still reads as the copy');
+select is(private.tdc_rules_for_round(:'t', 'main', 2), private.tdc_rules_v4(tests.rules('{"win_condition_target": 5}')), 'a whole copy still reads as the copy');
 select tests.sign_in(:'dee');
 select public.tdc_set_round_rules(:'t', 2, (select rules from public.tbl_tournaments where id = :'t') || '{"win_condition_target": 5}'::jsonb, p_apply => true) ->> 'applied';
 select tests.sign_out();

@@ -33,8 +33,8 @@ select lives_ok(
 	format($$ select private.tdc_check_match_rules(%L::jsonb) $$, :'mixed'),
 	'a table mixing a row of numbers and rows of pairs is accepted');
 select is(
-	(select string_agg(private.tdc_frame_position(:'mixed', s, 'home') || 'v'
-		|| private.tdc_frame_position(:'mixed', s, 'away'), ' ' order by s)
+	(select string_agg(private.tdc_frame_position(:'mixed', 3, s, 'home') || 'v'
+		|| private.tdc_frame_position(:'mixed', 3, s, 'away'), ' ' order by s)
 	 from generate_series(1, 6) s),
 	'1v1 2v2 3v3 2v3 3v1 1v2', 'and is read row by row');
 
@@ -77,47 +77,47 @@ select throws_ok(
 -- ─── Where each frame sits ───
 
 select is(
-	(select string_agg(private.tdc_frame_position(:'sheet_rules', s, 'home') || 'v'
-		|| private.tdc_frame_position(:'sheet_rules', s, 'away'), ' ' order by s)
+	(select string_agg(private.tdc_frame_position(:'sheet_rules', 5, s, 'home') || 'v'
+		|| private.tdc_frame_position(:'sheet_rules', 5, s, 'away'), ' ' order by s)
 	 from generate_series(6, 10) s),
 	'2v3 3v4 4v5 5v1 1v2', 'F6–F10 follow the sheet''s session 2');
 
 select is(
-	(select string_agg(private.tdc_frame_position(:'sheet_rules', s, 'home') || 'v'
-		|| private.tdc_frame_position(:'sheet_rules', s, 'away'), ' ' order by s)
+	(select string_agg(private.tdc_frame_position(:'sheet_rules', 5, s, 'home') || 'v'
+		|| private.tdc_frame_position(:'sheet_rules', 5, s, 'away'), ' ' order by s)
 	 from generate_series(21, 25) s),
 	'5v4 1v5 2v1 3v2 4v3', 'F21–F25 follow the sheet''s session 5');
 
 select is(
-	(select count(distinct private.tdc_frame_position(:'sheet_rules', s, 'home') || 'v'
-		|| private.tdc_frame_position(:'sheet_rules', s, 'away'))::integer
+	(select count(distinct private.tdc_frame_position(:'sheet_rules', 5, s, 'home') || 'v'
+		|| private.tdc_frame_position(:'sheet_rules', 5, s, 'away'))::integer
 	 from generate_series(1, 25) s),
 	25, 'every home player meets every away player once');
 
 select is(
-	(select array_agg(private.tdc_frame_session(:'sheet_rules', s) order by s) from generate_series(9, 12) s),
+	(select array_agg(private.tdc_frame_session(5, s) order by s) from generate_series(9, 12) s),
 	array[2, 2, 3, 3], 'a frame''s session is still its slot''s');
 
-select is(private.tdc_rotation_away(:'sheet_rules', 2, 1), 2,
+select is(private.tdc_rotation_away(:'sheet_rules', 5, 2, 1), 2,
 	'who meets whom: in session 2, H1 meets A2');
 
 -- Off the card the new branch stands aside and the old answers stand.
 select is(
-	array[private.tdc_frame_position(:'sheet_rules', 26, 'home'),
-		private.tdc_frame_position(:'sheet_rules', 26, 'away'),
-		private.tdc_frame_position(:'sheet_rules', 0, 'away')],
-	array[private.tdc_frame_position(tests.rules('{"team_size": 5}'), 26, 'home'), null, null]::integer[],
+	array[private.tdc_frame_position(:'sheet_rules', 5, 26, 'home'),
+		private.tdc_frame_position(:'sheet_rules', 5, 26, 'away'),
+		private.tdc_frame_position(:'sheet_rules', 5, 0, 'away')],
+	array[private.tdc_frame_position(tests.rules4(), 5, 26, 'home'), null, null]::integer[],
 	'a slot off the card answers as it did before');
 
 select is(
-	(select string_agg(private.tdc_frame_position(tests.rules('{"team_size": 5}'), s, 'home') || 'v'
-		|| private.tdc_frame_position(tests.rules('{"team_size": 5}'), s, 'away'), ' ' order by s)
+	(select string_agg(private.tdc_frame_position(tests.rules4(), 5, s, 'home') || 'v'
+		|| private.tdc_frame_position(tests.rules4(), 5, s, 'away'), ' ' order by s)
 	 from generate_series(6, 10) s),
 	'1v2 2v3 3v4 4v5 5v1', 'the cyclic shift is unchanged');
 
 select is(
-	(select string_agg(private.tdc_frame_position(tests.rules('{"team_size": 3, "rotation": [[1,2,3],[1,3,2],[2,1,3]]}'), s, 'home') || 'v'
-		|| private.tdc_frame_position(tests.rules('{"team_size": 3, "rotation": [[1,2,3],[1,3,2],[2,1,3]]}'), s, 'away'), ' ' order by s)
+	(select string_agg(private.tdc_frame_position(tests.rules4('{"rotation": [[1,2,3],[1,3,2],[2,1,3]]}'), 3, s, 'home') || 'v'
+		|| private.tdc_frame_position(tests.rules4('{"rotation": [[1,2,3],[1,3,2],[2,1,3]]}'), 3, s, 'away'), ' ' order by s)
 	 from generate_series(4, 9) s),
 	'1v1 2v3 3v2 1v2 2v1 3v3', 'a table of numbers is unchanged');
 

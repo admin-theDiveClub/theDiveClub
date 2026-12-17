@@ -50,7 +50,7 @@ const TDCAiLink = (() => {
 			why: played ? null : 'walkover' };
 	}
 
-	const GAMES = Object.keys(TDCMatchDef.DISCIPLINE);   // the disciplines, as the rules keep them
+	const GAMES = Object.keys(TDCMatchDef.SPORTS.cue_sports.disciplines);   // cue sports' disciplines, as the rules keep them: an AI's link is for pool
 	function event(q) {
 		const double = /double/i.test(q.get('format'));
 		if (double || /robin/i.test(q.get('format'))) throw wrong('A ' + (double ? 'double elimination' : 'round robin') + ' can’t be opened from a link yet.');
