@@ -1,5 +1,6 @@
-/* Rushford Clean, used for headings only. woff2 first (smallest), then woff,
-   then the original otf. font-display: swap so text is readable before it loads.
+/* Rushford Clean, used for headings only, in a lighter copy of its one weight
+   (UV, 17 Dec), made by tools/font-weight/. woff2 first (smallest), then woff,
+   then the otf. font-display: swap so text is readable before it loads.
    Note: this font has no em dash or middle dot, so keep those out of headings. */
 @font-face {
 	font-family: "Rushford Clean";

@@ -247,7 +247,7 @@ Where a look is worked out with UV. Styles at the end of `stylesheets/sandbox.cs
 | `resources/partners/`, `_data/partners.json` | The sponsors and their icons (its README says how to add one) |
 | `/scripts/vendor/` | Copied from `node_modules` by `.eleventy.js`: Supabase, the QR maker and reader, the 3D viewer, the demo's database engine |
 
-- **Rushford Clean is UV's licensed font**, all capitals, with no em dash or middle dot: keep both out of headings. `size-adjust` in `global.css` is the one knob for how large headings read.
+- **Rushford Clean is UV's licensed font**, all capitals, with no em dash or middle dot: keep both out of headings. The site's files are a lighter copy of its one weight, made by `tools/font-weight/` from the original kept there (UV, 17 Dec); never replace them with the original. `size-adjust` in `global.css` is the one knob for how large headings read.
 - **Selawik stands in for Segoe UI**, which may not be served on the web; Windows uses its own copy and the two measure the same. **Its licence file stays beside it.**
 - Libraries are pinned to an exact version in `package.json`. Upgrade on purpose: `npm install <name>@<version> --save-exact`, test, commit.
 - **Run `node tools/dive-svg/build.js` whenever a logo file changes.**
@@ -280,6 +280,7 @@ Where a look is worked out with UV. Styles at the end of `stylesheets/sandbox.cs
 | `pay-tunnel/` | A payments test on a phone, on PayFast's test system |
 | `edge-tests/`, `points-tests/` | Lets Node test the edge functions; the points formula's tests |
 | `eol/`, `docs/` | Line endings; the length of the short docs |
+| `font-weight/` | Makes the site's lighter Rushford Clean from the original. Its README says how to change the weight |
 | `dive-svg/` | Builds **the dive** (`_includes/dive.svg`) and the loading screen's wordmarks from the logo |
 | `project-board/` | The owner's board: the only tool that is published |
 | `club-model/` | Scripts for the club's 3D model. The model itself is private, in `private-data/club-model/`, never committed |

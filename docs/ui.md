@@ -43,7 +43,7 @@ Everything is see-through and only shadows draw it.
 | The page's own card | `.tdc-card` sets the width only: no edge, no shadow. 10/12 of the screen from 992px; a phone on its side fills the screen clear of the notch. `/match/`, the home page and the owner's board don't use it |
 | Field height | `--nm-field`: fields, buttons, tabs, numbers |
 | Small controls | As tall as a card title's capitals (`--card-title-caps`): switches, ticks, a card's Back |
-| Text | 16px for values and body, 0.85rem for what is secondary, no small capitals. Rushford Clean (display) and Selawik (body), self-hosted |
+| Text | 16px for values and body, 0.85rem for what is secondary, no small capitals. Rushford Clean (display, a lighter copy: `tools/font-weight/`) and Selawik (body), self-hosted |
 | Under a display heading | `--heading-gap` from its baseline to what follows, the heading trimmed to its capitals |
 | Headings | `h1` and `h2` in a `.tdc-card` are centred with the line right under them; `h3` and below stay left |
 | A heading over a group on a pop-up card | `TDCParts.heading`: grey, the display face, one size. A sentence said there ("Who's here · 5 of 8") stays in the body face |

@@ -99,7 +99,8 @@
    --mv-word was the break words' size in the break ring's 100 box, and
    --mv-word-stem a Rushford Clean stem's width for its size (0.23: an H or
    L drawn at 200px has 46px stems, measured 30 Oct with size-adjust in
-   play; a different display face needs it measured again). The info
+   play; a different display face needs it measured again; the lighter
+   copy since 17 Dec has 0.17, and this was left as it was). The info
    rings' line is that stem at that size. Since 3 Nov the break words and
    the special wins' words are as big as fits their buttons (UV; match.js,
    breakWords, cornerBand), so --mv-word sizes only that line. */
@@ -262,7 +263,8 @@ body[data-nav-auto] { --mv-top: var(--nav-top); padding-top: var(--nav-top); }
 
 /* The number as big as its four parts allow, drawn --score-stretch taller
    than its natural shape, as on /match/. 0.65 and 1.1 are a Rushford Clean
-   digit's width and height for its size (measured 26 Oct); --digits is set
+   digit's width and height for its size (measured 26 Oct; the lighter copy
+   since 17 Dec is 0.58 wide, and this was left as it was); --digits is set
    by the script, so 10 and over share the width.
    Since 30 Oct it reads as a button (UV): SVG text, its green outline, the
    buttons' green inner glow and a light-cast inside shadow all from
