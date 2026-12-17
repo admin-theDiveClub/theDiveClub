@@ -48,8 +48,8 @@
 		] },
 		{ key: 'clubs', name: 'Our Clubs', icon: 'pin', cards: 'clubs' }   // was Lounge: a card a club UV owns, in the pop-ups' cards (UV, 17 Dec)
 	]);
-	card('about-me', 'Details or credentials', [
-		{ key: 'details', name: 'Details', icon: 'user' },
-		{ key: 'credentials', name: 'Credentials', icon: 'document' }
+	card('about-me', 'Our team or company credentials', [
+		{ key: 'team', name: 'Our Team', icon: 'user' },   // was Details (UV, 17 Dec)
+		{ key: 'credentials', name: 'Company Credentials', icon: 'document', cards: 'credentials' }   // was Credentials (UV, 17 Dec)
 	]);
 })();

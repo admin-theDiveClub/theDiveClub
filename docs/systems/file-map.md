@@ -153,7 +153,7 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 | `/players/`, `?p=`, `?me` | `scripts/player.js`, `stylesheets/player.css` | Players, whom you follow, and a profile. `docs/systems/players.md` |
 | `/venues/`, `?v=` | `scripts/venue.js`, `stylesheets/venue.css` | Affiliate Clubs, and a club's page |
 | `/contact/` | `scripts/contact.js`, `stylesheets/contact.css` | Contact us: The Dive Club's ways to be reached, read from its venue record |
-| `/about/` | `scripts/about.js`, `scripts/about-previews.js`, `stylesheets/about.css` | About: two cards with a switch each (Online or Our Clubs, Details or Credentials); Online's tiles open pop-ups of moving previews with their words; Our Clubs shows a card a club, in the pop-ups' card |
+| `/about/` | `scripts/about.js`, `scripts/about-previews.js`, `stylesheets/about.css` | About: two cards with a switch each (Online or Our Clubs, Our Team or Company Credentials); Online's tiles open pop-ups of moving previews with their words; Our Clubs shows a card a club, and Company Credentials one card, in the pop-ups' card |
 | `/shop/` | `scripts/shop.js`, `stylesheets/shop.css`; the order card `scripts/shop-order.js`, `stylesheets/shop-order.css` | The shop and an order |
 | `/ai/` | `stylesheets/ai.css` | What somebody's own AI reads to make a link. Linked from nowhere. `docs/design/ai-import.md` |
 | `/privacypolicy.html`, `/termsofservice.html`, `/refunds/`, `/delivery/` | `_includes/policy/doc.html`, `details.html` | The policies, and the company's details at their foot. Never add the tax number, bank details or the director's ID |

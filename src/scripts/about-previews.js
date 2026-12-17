@@ -4,7 +4,8 @@
 //
 //   TDCAboutPreviews.make(key)   'profiles', 'competitions', 'management' or 'payments'
 //                                → the element, playing while its card is open;
-//                                'clubs': the clubs UV owns, standing on the page itself
+//                                'clubs': the clubs UV owns, standing on the page itself;
+//                                'credentials': the company's, the same
 //
 // A scene is one card, or several played together, each a drawing with a heading and text on
 // its right, each line of the text on a line of its own, and a link under them (CARDS; UV, 17 Dec). Every drawing is 130 wide, the star's width, so all are at
@@ -30,19 +31,77 @@ const TDCAboutPreviews = (() => {
 	const place = (g, x, y, s) => g.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')' + (s == null ? '' : ' scale(' + s.toFixed(3) + ')'));
 	const fill = (e, k) => e.setAttribute('fill-opacity', (0.35 * k).toFixed(3));   // the previews' own fill at its full (.is-fill)
 	const fade = (e, k) => e.setAttribute('opacity', k.toFixed(3));
-	// One of the site's icons (ring-status.js) in a ring, as large as the profile's face, still for now
-	const icon = (to, key) => {
-		add(to, 'circle', { cx: 66, cy: 56, r: 30 });
-		const g = add(to, 'g', { transform: 'translate(21 11) scale(0.9)' });
-		TDCRing.ICONS[key].strokes.forEach((d) => add(g, 'path', { d }));
+	// A ring as large as the profile's face, its middle at (x, 56) → the group an icon of the
+	// site's (ring-status.js) is drawn in, in the icons' own 100 box
+	const ringed = (to, x = 66) => {
+		add(to, 'circle', { cx: x, cy: 56, r: 30 });
+		return add(to, 'g', { transform: 'translate(' + (x - 45) + ' 11) scale(0.9)' });
+	};
+	const strokes = (to, key, from, upTo) => TDCRing.ICONS[key].strokes.slice(from, upTo).forEach((d) => add(to, 'path', { d }));
+	const icon = (to, key) => strokes(ringed(to), key);   // one, still
+	// One of those icons small, placed by its middle (place)
+	const small = (to, key, s) => {
+		const g = add(to, 'g', {});
+		strokes(add(g, 'g', { transform: 'scale(' + s + ') translate(-50 -50)' }), key);
+		return g;
 	};
 	// A finger: a ring that closes a little as it presses
 	const finger = (to) => add(to, 'circle', { r: 6, class: 'is-finger' });
+	// Where the finger is at t, along taps [{ x, y, at, hold, to }]: it comes to each by `at`,
+	// presses, and lifts after `hold`, dragging on to `to` if it has one
+	const walk = (hand, taps, t, from) => {
+		let [x, y] = from, press = 0;
+		taps.forEach((p) => {
+			const k = ramp(t, p.at - 0.5, p.at - 0.1), hold = p.hold || 0.15;
+			if (k) { x = mix(x, p.x, k); y = mix(y, p.y, k); }
+			if (p.to) { const d = ramp(t, p.at + 0.1, p.at + hold); x = mix(x, p.to[0], d); y = mix(y, p.to[1], d); }
+			press = Math.max(press, ramp(t, p.at - 0.1, p.at) * (1 - ramp(t, p.at + hold, p.at + hold + 0.15)));
+		});
+		place(hand, x, y, 1 - 0.25 * press);
+	};
+	// A switch, as the site's: a rounded rectangle its fill fills, its handle plain, going across
+	// as it is turned on → set(k), 0 off to 1 on
+	const toggle = (to, x, y) => {
+		const W = 20, H = 10, K = 8;
+		const track = add(to, 'rect', { x, y: y - H / 2, width: W, height: H, rx: 2.5, class: 'is-filled' });
+		const knob = add(to, 'rect', { y: y - K / 2, width: K, height: K, rx: 1.5, class: 'is-paper' });
+		return (k) => { fill(track, k); knob.setAttribute('x', (x + 1 + (W - K - 2) * k).toFixed(2)); };
+	};
+	// Several cards played together, each round its own loop; with no time each stands at its still
+	const together = (cards) => ({ time: Infinity, still: null, draw(t) { cards.forEach((c) => c.draw(t == null ? c.still : t % c.time)); } });
+
+	// ─── Notifications: the bell rings, swinging, its clapper behind it; the menu's pip comes on
+	// its ring, an email lands beside it and a push drops onto a phone; then they are read ───
+	function bell(svg) {
+		const g = ringed(svg), body = add(g, 'g', {}), clapper = add(g, 'g', {});
+		strokes(body, 'bell', 0, 3);
+		strokes(clapper, 'bell', 3);
+		const pip = add(svg, 'circle', { cx: (66 + 30 * Math.SQRT1_2).toFixed(2), cy: (56 - 30 * Math.SQRT1_2).toFixed(2), class: 'is-filled' });
+		const mail = small(svg, 'mail', 0.45);
+		add(svg, 'rect', { x: 105, y: 41, width: 18, height: 30, rx: 3 });
+		const banner = add(svg, 'rect', { x: 107.5, width: 13, height: 6, rx: 1.5, class: 'is-filled' });
+		fill(banner, 1);
+		const RING = 0.5, swing = (u) => (u < 0 ? 0 : 22 * Math.exp(-2.4 * u) * Math.sin(4 * Math.PI * u));
+		return { time: 5, still: 2.8, draw(t) {
+			body.setAttribute('transform', 'rotate(' + swing(t - RING).toFixed(2) + ' 50 31)');
+			clapper.setAttribute('transform', 'rotate(' + (1.4 * swing(t - RING - 0.08)).toFixed(2) + ' 50 31)');
+			const read = 1 - ramp(t, 3.9, 4.4), p = ramp(t, RING + 0.1, RING + 0.4), m = ramp(t, RING + 0.3, RING + 0.7), b = ramp(t, RING + 0.6, RING + 1);
+			pip.setAttribute('r', (3.5 * (1 + 0.4 * Math.sin(Math.PI * p))).toFixed(2));
+			fill(pip, 2 * p);
+			fade(pip, p * read);
+			place(mail, 18, 52 + 4 * m);
+			fade(mail, m * read);
+			banner.setAttribute('y', mix(36, 44, b).toFixed(2));
+			fade(banner, b * read);
+		} };
+	}
 
 	// ─── Players: a match comes in as a shape growing from the star's middle, and the star moves
 	// part of the way to it (UV, 17 Dec); a square of the bar fills for each match ───
 	function profiles(svg, told) {
-		icon(told, 'bell');
+		return together([star(svg), bell(told)]);
+	}
+	function star(svg) {
 		const CX = 150, CY = 80, R = 64, MATCHES = 12, PULL = 0.35, squares = [];
 		const GROW = 0.7, HOLD = 0.2, REACT = 0.6, FADE = 0.5, EACH = GROW + HOLD + REACT + FADE + 0.2;
 		const WIDE = 2 * R * Math.cos(Math.PI / 10), SQ = 7.4;   // the bar is as wide as the star
@@ -387,17 +446,55 @@ const TDCAboutPreviews = (() => {
 	}
 
 	function competitions(formatsSvg, scorecardsBox, standingsSvg) {
-		const cards = [formats(formatsSvg), scorecards(scorecardsBox), standings(standingsSvg)];
-		const gcd = (a, b) => (b ? gcd(b, a % b) : a);
-		// Each card goes round on its own loop; the scene's is all of theirs together
-		return { time: cards.reduce((m, c) => m * c.time / gcd(m, c.time), 1), still: null, draw(t) { cards.forEach((c) => c.draw(t == null ? null : t % c.time)); } };
+		return together([formats(formatsSvg), scorecards(scorecardsBox), standings(standingsSvg)]);
 	}
 
-	// ─── Management Tools (UV, 17 Dec): Create and Manage, an icon each, still for now; Run, the
-	// matches waiting dragged onto the tables as they come free ───
+	// ─── Management Tools (UV, 17 Dec): Create, Manage and Run ───
 	function management(create, manage, svg) {
-		icon(create, 'document');
-		icon(manage, 'sliders');
+		return together([rulePage(create), faders(manage), tables(svg)]);
+	}
+	// Create: a finger turns on a switch at a time, and each writes its rule onto the page
+	function rulePage(svg) {
+		const g = ringed(svg, 50), LINES = [45, 53, 61], SW = [41, 56, 71], AT = [0.9, 2.1, 3.3], OFF = 5.4;
+		strokes(g, 'document', 0, 2);
+		const words = add(g, 'g', {}), lines = LINES.map(() => add(words, 'path', {}));
+		const row = add(svg, 'g', {}), switches = SW.map((y) => toggle(row, 93, y));
+		const hand = finger(svg), taps = SW.map((y, i) => ({ x: 103, y, at: AT[i] }));
+		return { time: 6.5, still: 4.6, draw(t) {
+			const on = t < OFF + 0.4, shown = 1 - ramp(t, OFF, OFF + 0.4) + ramp(t, 6, 6.4);   // gone, and back off
+			switches.forEach((set, i) => set(on ? ramp(t, AT[i], AT[i] + 0.25) : 0));
+			lines.forEach((e, i) => {
+				const k = on ? ramp(t, AT[i] + 0.2, AT[i] + 0.8) : 0;
+				e.setAttribute('d', 'M44 ' + LINES[i] + 'H' + (44 + 14 * k).toFixed(2));
+				fade(e, Math.min(1, 10 * k));
+			});
+			fade(words, shown);
+			fade(row, shown);
+			walk(hand, taps, t, [103, 92]);
+			fade(hand, ramp(t, 0.2, 0.5) * (1 - ramp(t, AT[2] + 0.4, AT[2] + 0.8)));
+		} };
+	}
+	// Manage: a finger moves each slider's knob in turn, and back
+	function faders(svg) {
+		const g = ringed(svg), X = [36, 50, 64], START = [58, 40, 52], HOLD = 0.7;
+		strokes(g, 'sliders', 0, 3);
+		const knobs = X.map(() => add(g, 'path', { d: 'M-6 0H6' }));
+		const MOVES = [[0, 58, 42, 0.9], [1, 40, 60, 2.1], [2, 52, 36, 3.3], [0, 42, 58, 4.9], [1, 60, 40, 6.1], [2, 36, 52, 7.3]];   // knob, from, to, when
+		const at = (x, y) => [21 + 0.9 * x, 11 + 0.9 * y];   // the box's point in the drawing
+		const hand = finger(svg), taps = MOVES.map(([k, a, b, when]) => ({ x: at(X[k], a)[0], y: at(X[k], a)[1], at: when, hold: HOLD, to: at(X[k], b) }));
+		return { time: 8.8, still: 0, draw(t) {
+			const y = [...START], held = [0, 0, 0];
+			MOVES.forEach(([k, a, b, when]) => {
+				if (t >= when) y[k] = mix(a, b, ramp(t, when + 0.1, when + HOLD));
+				held[k] = Math.max(held[k], ramp(t, when - 0.1, when) * (1 - ramp(t, when + HOLD, when + HOLD + 0.15)));
+			});
+			knobs.forEach((e, k) => place(e, X[k], y[k], 1 + 0.2 * held[k]));
+			walk(hand, taps, t, at(50, 95));
+			fade(hand, ramp(t, 0.2, 0.5) * (1 - ramp(t, 7.3 + HOLD + 0.2, 7.3 + HOLD + 0.6)));
+		} };
+	}
+	// Run: the matches waiting dragged onto the tables as they come free
+	function tables(svg) {
 		const TX = [21, 65, 109], TY = 35, TW = 32, TH = 58, DROP = TY + 6, QY = 88, STEP = 44;   // the next three matches wait under the tables
 		const tables = TX.map((x, i) => {
 			const bed = add(svg, 'rect', { x: x - TW / 2, y: TY - TH / 2, width: TW, height: TH, rx: 3, class: 'is-filled' });
@@ -490,12 +587,81 @@ const TDCAboutPreviews = (() => {
 		} };
 	}
 
-	// ─── Payments (UV, 17 Dec: the Shop tile renamed): Payments and Events, an icon each, still for
-	// now (online gateways, the podium's prizes); Shop, the bag ───
+	// ─── Payments (UV, 17 Dec: the Shop tile renamed): Payments, Events and Shop ───
 	function payments(pay, events, svg) {
-		icon(pay, 'globe');
-		icon(events, 'podium');
-		return shop(svg);
+		return together([gateway(pay), prizes(events), shop(svg)]);
+	}
+	// Payments: the globe turns; a card goes into it, the site's dots play in its ring, and the
+	// tick appears there, as a ring shows a thing saved (ring-status.js)
+	function gateway(svg) {
+		const g = ringed(svg), globe = add(g, 'g', {}), L = 6;
+		add(globe, 'circle', { cx: 50, cy: 50, r: 18 });
+		add(globe, 'path', { d: 'M32 50L68 50' });
+		const meridians = Array.from({ length: 6 }, () => add(globe, 'path', {}));
+		const tick = add(g, 'g', {});
+		strokes(tick, 'tick');
+		const dots = [0, 1, 2].map(() => add(g, 'circle', { class: 'is-player' }));
+		const card = add(svg, 'g', {});
+		add(card, 'rect', { x: -11, y: -7, width: 22, height: 14, rx: 2, class: 'is-paper' });
+		add(card, 'path', { d: 'M-11 -2.5H11M-7 3H-1' });   // its stripe and its number
+		return { time: L, still: 0, draw(t) {
+			// A meridian every sixth of a turn, those on the front drawn; a third of a turn a loop
+			const turn = 2 * Math.PI / 3 * t / L;
+			meridians.forEach((e, k) => {
+				const a = turn + k * Math.PI / 3, rx = 18 * Math.abs(Math.sin(a));
+				e.setAttribute('d', rx < 0.05 ? 'M50 32V68' : 'M50 32A' + rx.toFixed(2) + ' 18 0 0 ' + (Math.sin(a) > 0 ? 1 : 0) + ' 50 68');
+				fade(e, Math.cos(a) > 0 ? 1 : 0);
+			});
+			const there = ramp(t, 0.6, 1.4);
+			place(card, t < 5 ? mix(14, 40, there) : 14, 56);
+			fade(card, 1 - ramp(t, 1.1, 1.4) + ramp(t, 5, 5.6));
+			fade(globe, 1 - ramp(t, 1.3, 1.6) + ramp(t, 4.4, 4.8));
+			const busy = ramp(t, 1.5, 1.7) * (1 - ramp(t, 2.5, 2.7));
+			dots.forEach((e, i) => {
+				const a = 2 * Math.PI * i / 3 + 5 * t;
+				place(e, 50 + 9 * Math.cos(a), 50 + 4 * Math.sin(a), 1);
+				e.setAttribute('r', (2.6 + 0.9 * Math.sin(a)).toFixed(2));   // nearer the front, bigger
+				fill(e, 2);
+				fade(e, busy);
+			});
+			const ok = ramp(t, 2.6, 2.8);
+			tick.setAttribute('transform', 'translate(50 50) scale(' + (0.8 + 0.2 * ok).toFixed(3) + ') translate(-50 -50)');
+			fade(tick, ok * (1 - ramp(t, 4.2, 4.5)));
+		} };
+	}
+	// Events: the split bar fills as the entries pay and the podium rises with it; then a finger
+	// moves its handles, and each place's step is as tall as its share (the prize cards, prize.js)
+	function prizes(svg) {
+		const g = ringed(svg), BX = 40, BW = 52, BY = 93, BH = 8, HOLD = 0.7, ENTRIES = 8;
+		add(g, 'path', { d: 'M26 70L74 70' });
+		const STEPS = [[30, 42, 1], [42, 58, 0], [58, 70, 2]];   // left, right, the place it is for
+		const steps = STEPS.map(([a, b]) => { const e = add(g, 'rect', { x: a, width: b - a, class: 'is-filled' }); fill(e, 1); return e; });
+		add(svg, 'rect', { x: BX, y: BY, width: BW, height: BH, rx: 2 });
+		const pot = add(svg, 'rect', { x: BX, y: BY, height: BH, rx: 2, class: 'is-filled' });
+		fill(pot, 1);
+		const handles = [0, 1].map(() => add(svg, 'rect', { y: BY - 1.5, width: 4, height: BH + 3, rx: 1, class: 'is-paper' }));
+		// handle, from, to, when: the first handle carries the second, which keeps its share of the rest
+		const MOVES = [[0, 0.5, 0.6, 3.4], [1, 0.84, 0.9, 4.6], [0, 0.6, 0.5, 5.8], [1, 0.875, 0.8, 7]];
+		const hand = finger(svg), y = BY + BH / 2, taps = MOVES.map(([, a, b, when]) => ({ x: BX + BW * a, y, at: when, hold: HOLD, to: [BX + BW * b, y] }));
+		return { time: 10, still: 3, draw(t) {
+			let paid = 0;
+			for (let i = 0; i < ENTRIES; i++) paid += ramp(t, 0.5 + 0.25 * i, 0.65 + 0.25 * i) / ENTRIES;
+			paid *= 1 - ramp(t, 8.6, 9.3);
+			const p = [0.5, 0.8];
+			MOVES.forEach(([h, a, b, when]) => {
+				if (t < when) return;
+				const d = ramp(t, when + 0.1, when + HOLD);
+				if (h) p[1] = mix(a, b, d);
+				else { const share = (p[1] - p[0]) / (1 - p[0]); p[0] = mix(a, b, d); p[1] = p[0] + share * (1 - p[0]); }
+			});
+			pot.setAttribute('width', (BW * paid).toFixed(2));
+			const shares = [p[0], p[1] - p[0], 1 - p[1]];
+			steps.forEach((e, i) => { const h = 56 * paid * shares[STEPS[i][2]]; e.setAttribute('y', (70 - h).toFixed(2)); e.setAttribute('height', h.toFixed(2)); });
+			const shown = ramp(t, 2.6, 2.9) * (1 - ramp(t, 8.3, 8.6));
+			handles.forEach((e, i) => { e.setAttribute('x', (BX + BW * p[i] - 2).toFixed(2)); fade(e, shown); });
+			walk(hand, taps, t, [BX + BW / 2, BY + 22]);
+			fade(hand, ramp(t, 3, 3.3) * (1 - ramp(t, 7 + HOLD + 0.2, 7 + HOLD + 0.6)));
+		} };
 	}
 
 	// ─── Our Clubs: a pin, still (UV, 17 Dec: "Location Icon")
@@ -503,13 +669,18 @@ const TDCAboutPreviews = (() => {
 		pins.forEach((svg) => icon(svg, 'pin'));
 		return { time: 1, still: 0, draw() {} };
 	}
-	const SCENES = { profiles, competitions, management, payments, clubs };
+	// ─── Company Credentials: a page, still
+	function credentials(svg) {
+		icon(svg, 'document');
+		return { time: 1, still: 0, draw() {} };
+	}
+	const SCENES = { profiles, competitions, management, payments, clubs, credentials };
 	// Each scene's cards: the part of the drawing one shows, and its heading and text. The words
 	// are UV's to give: these only hold their places
 	const CARDS = {
 		profiles: [
 			{ view: '85 12 130 146', said: 'A player’s star changing as their matches come in', heading: 'Profile', lines: ['Rich Player Profiles', 'Ratings and Performance tracking', 'Connect and Compare with other players'], links: ['Your Profile', 'Player Search'] },
-			{ view: '1 20 130 102', said: 'A bell', heading: 'Notifications', lines: ['Email & Push Notifications', 'Customized notifications for matches, events and updates'], links: ['Notification Settings'] }
+			{ view: '1 20 130 102', said: 'A bell ringing; an email and a phone’s notification come in', heading: 'Notifications', lines: ['Email & Push Notifications', 'Customized notifications for matches, events and updates'], links: ['Notification Settings'] }
 		],
 		competitions: [
 			{ view: '0 0 130 122', said: 'Each format in turn: players going through a bracket, or a table filling with results', heading: 'Formats', lines: ['Single Elimination', 'Double Elimination: Plate & Double Life', 'Round Robin', 'Groups then Knockout'] },
@@ -517,18 +688,22 @@ const TDCAboutPreviews = (() => {
 			{ view: '0 0 130 116', said: 'A standings table: two players play, and they move up and down it', heading: 'Standings', lines: ['Customizable Standings', 'Live Updates'] }
 		],
 		management: [
-			{ view: '1 20 130 102', said: 'A page of rules', heading: 'Create', lines: ['Custom Rule-sets', 'Customizable Scorecards', 'Customizable tournaments and leagues'] },
-			{ view: '1 20 130 102', said: 'Sliders', heading: 'Manage', lines: ['Entries', 'Payments', 'Access Control'] },
+			{ view: '1 20 130 102', said: 'Switches turned on, each writing a rule onto a page', heading: 'Create', lines: ['Custom Rule-sets', 'Customizable Scorecards', 'Customizable tournaments and leagues'] },
+			{ view: '1 20 130 102', said: 'Sliders being moved', heading: 'Manage', lines: ['Entries', 'Payments', 'Access Control'] },
 			{ view: '0 0 130 100', said: 'Matches being put on tables as they come free', heading: 'Run', lines: ['Custom score input', 'Optional Automatic management'] }
 		],
 		payments: [
-			{ view: '1 20 130 102', said: 'A globe', heading: 'Payments', lines: ['Integrated payment solutions for your own gateways'] },
-			{ view: '1 20 130 102', said: 'A podium', heading: 'Events', lines: ['Manage payments', 'Custom Prize setup'] },
+			{ view: '1 20 130 102', said: 'A card going into a turning globe, and a tick', heading: 'Payments', lines: ['Integrated payment solutions for your own gateways'] },
+			{ view: '1 20 130 102', said: 'A prize fund filling, shared out between a podium’s places', heading: 'Events', lines: ['Manage payments', 'Custom Prize setup'] },
 			{ view: '0 0 130 112', said: 'Products being put in a bag', heading: 'Shop', lines: ['Shop The Dive Club’s Store for bookings and sales', 'Payment Gateway: Payfast'] }
 		],
 		// A card a club UV owns, typed in here for now (UV, 17 Dec: "we can fill in the clubs details manually")
 		clubs: [
 			{ view: '1 20 130 102', said: 'A pin', heading: 'C5, The Gantry', lines: ['C5, The Gantry, Lonehill, Fourways, Johannesburg, 2191', '4 Pool Tables'], links: ['Owner Profile'] }
+		],
+		// UV's list (16 Dec), the company's part of it (UV, 17 Dec: "App & Software Development, Web Design, ... Check the list")
+		credentials: [
+			{ view: '1 20 130 102', said: 'A page', heading: 'The Dive Club', lines: ['App & Software Development', 'Web Design', 'Game Design', 'Data Visualization', 'Art', 'Tournament and League Co-ordination'], links: [] }
 		]
 	};
 	const device = window.matchMedia('(prefers-reduced-motion: reduce)');
