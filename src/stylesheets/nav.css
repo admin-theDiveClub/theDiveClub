@@ -229,10 +229,12 @@
 .nav-menu-row.is-soon:hover { background: none; }
 .nav-notify { margin-top: var(--space-2); }
 /* The sports: the home page's drawings in a row, each as wide as a fifth, each opening
-   its sport on the home page (nav.js) */
-.nav-sports { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); min-height: 2.75rem; padding: 0 1.5rem; }
-.nav-sport { display: grid; place-items: center; aspect-ratio: 1; text-decoration: none; }
-.nav-sport svg { display: block; width: 100%; height: 100%; }
+   its sport on the home page (nav.js). Its name under it in the menu's own text, small
+   (UV, 17 Dec: "normal text for those labels") */
+.nav-sports { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; gap: var(--space-1); min-height: 2.75rem; padding: 0 1rem; }
+.nav-sport { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); text-decoration: none; }
+.nav-sport svg { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.nav-sport-name { font-size: 0.7rem; line-height: 1.2; text-align: center; color: var(--text-primary); }
 
 /* ── The footer's links, at the menu's foot (UV, 17 Dec: the footer came off every page) ──
  * Under a line, as Scan a code is: the club's accounts, round and filled green and set

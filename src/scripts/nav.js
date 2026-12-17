@@ -151,7 +151,7 @@
 		const draw = () => {
 			sportsEl.innerHTML = TDCSportIcons.keys.map((key) => {
 				const name = TDCSportIcons.label(key);
-				return '<a class="nav-sport" href="/?sport=' + key + '" title="' + name + '" aria-label="' + name + '">' + TDCSportIcons.svg(key) + '</a>';
+				return '<a class="nav-sport" href="/?sport=' + key + '">' + TDCSportIcons.svg(key) + '<span class="nav-sport-name">' + name + '</span></a>';
 			}).join('');
 		};
 		if (typeof TDCSportIcons !== 'undefined') { draw(); return; }
