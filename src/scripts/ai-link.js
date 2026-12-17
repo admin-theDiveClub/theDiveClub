@@ -50,7 +50,7 @@ const TDCAiLink = (() => {
 			why: played ? null : 'walkover' };
 	}
 
-	const GAMES = ['blackball', '8ball', '9ball', '10ball'];   // TDCMatchDef's disciplines, as the rules keep them
+	const GAMES = Object.keys(TDCMatchDef.DISCIPLINE);   // the disciplines, as the rules keep them
 	function event(q) {
 		const double = /double/i.test(q.get('format'));
 		if (double || /robin/i.test(q.get('format'))) throw wrong('A ' + (double ? 'double elimination' : 'round robin') + ' can’t be opened from a link yet.');

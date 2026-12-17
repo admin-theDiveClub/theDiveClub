@@ -217,7 +217,7 @@ Two teams in no league or tournament, everybody on one against everybody on the 
 
 | Setting | Key | Choices or limits | Default |
 |---|---|---|---|
-| Discipline | `discipline` | 8-Ball, 9-Ball, 10-Ball, Blackball | 8-Ball |
+| Discipline | `discipline` | The sport's own (`TDCMatchDef.SPORTS`): cue sports' are 8-Ball, 9-Ball, 10-Ball, Blackball | 8-Ball |
 | Win condition | `win_condition_type` | Race to, Best of, Fixed frames, Timed, Free play | Race to |
 | Target frames | `win_condition_target` | 1 to 50; hidden for Free play. The card goes down to 0: no target, so nothing ends by itself | 5 |
 | Record who breaks | `track_breaks` | on or off | on |
@@ -250,6 +250,7 @@ Two teams in no league or tournament, everybody on one against everybody on the 
 - Turning Record who breaks off mid-match hides the breaks already recorded. The database keeps them: they return if it is turned on again, and still count on the star.
 - `LEAGUE_GROUPS` ("Team play") is not in `GROUPS` on purpose: pages loop `GROUPS`, so a match or tournament page never shows a league-only setting. `lineup_cutoff_hours` is the exception, marked `league: true`, and `layout()` drops it unless told `{ league: true }`.
 - A new league starts from `LEAGUE_DEFAULT_RULES`: 25 fixed frames, five a side, draws allowed, breaks recorded and pre-determined, the coordinator approves, which a league does not use ("Signing"; `leagues.md`).
+- **Each sport's disciplines are listed once**, in `TDCMatchDef.SPORTS`; `DISCIPLINE` is cue sports', and every page reads it. A sport's name and drawing are `TDCSportIcons`'.
 - `TDCMatchDef.playerPicker()` is the referee's box. It is not a `data-setting` input, so the page hears a pick through `onPick` and decides whether to save.
 - Load `match-settings.js` before `match.js` and `match-new.js`.
 

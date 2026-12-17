@@ -27,7 +27,7 @@
 		return;
 	}
 
-	const DISCIPLINE = { '8ball': '8-Ball', '9ball': '9-Ball', '10ball': '10-Ball', blackball: 'Blackball' };
+	const DISCIPLINE = TDCMatchDef.DISCIPLINE;
 	const WIN_CONDITION = { race_to: 'Race to', best_of: 'Best of', fixed_frames: 'Frames', timed: 'Timed', free_play: 'Free play' };
 	const KIND = { league: 'League', tournament: 'Tournament', social: 'Social' };
 

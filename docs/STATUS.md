@@ -33,6 +33,7 @@ Last updated: **15 Dec 2026** (headings inside a pop-up card are one grey; the l
 | D2 | **The social side** | **Needs design**; Follow and the feed are built | UV wants specific ways for players to interact. Depends on D1 |
 | D3 | **Games and game modes** | **Needs design** | *Games:* the others UV has been designing on the side. *Game modes* (cue sports): social formats run from a phone, such as killers, managing doubles, a random-number survival game; they live inside the pool environment (D1) |
 | D4 | **Points and tiers** | Concept settled; the owner's tuning page in use | † |
+| D7 | **Padel** | **Needs design** | First the score inside a game (points, games in a set), then Americano with its Mexicano switch. The list of formats is settled: `docs/design/competitions.md` §1.1 |
 | D6 | **The player star** | On the profile and each league card | Four defaults to confirm, and whether league nights should record the break † |
 | D5 | **Profile customisation** | Ideas written up, nothing settled | † |
 

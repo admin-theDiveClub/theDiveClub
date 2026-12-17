@@ -65,6 +65,7 @@ series ─< competition ─< stage ─< fixture ──> match ─< frame ─< fr
 ```
 Sport  >  Discipline  >  Format  >  the rest of the rules
 Cue sports  >  8-Ball, 9-Ball, 10-Ball, Blackball  >  race to N, best of N  >  breaks, golden break, …
+Snooker     >  (its disciplines)                   >  best of N frames       >  …
 Padel       >  (its disciplines)                   >  (e.g. best of 3 sets)  >  …
 Racing      >  (its disciplines)                   >  (e.g. heats, time trial) >  …
 ```
@@ -72,7 +73,10 @@ Racing      >  (its disciplines)                   >  (e.g. heats, time trial) >
 - **Each discipline and format decides the match page**: its stages (§11.4), its scorecard and its input. Cue sports' unit of play is the frame; another sport brings its own.
 - **Format is how a match is won** (race to 5, best of 3 sets, fastest lap). Knockout, round robin or a league night is the stage's format, beside the tree.
 
-**Not built:** only cue sports exist, and `TDCMatchDef` has no level above the discipline. How it is to be held (*Claude's*):
+- **Snooker is a sport of its own**, not a discipline of cue sports (UV, 17 Dec). *Why †:* its own table, its own players, and frames scored in points.
+- **Padel's stage formats** (UV, 17 Dec): its knockouts, round robin (Team Americano is one, each game capped at a number of points) and groups then knockout are ours as they are. **Americano is new**: everybody enters alone, each round makes new pairs on the courts, and each player keeps their side's points; **Mexicano is its switch**, the next round's partners taken from the table. Later: Up & Down, Ladder. Swiss not offered, as for pool. Left out: Super-Mexicano, the Mix formats (they need a player's gender, which is not held), Beat the Box, Social Mix, King of the Court, Club Clash.
+
+**Not built:** only cue sports exist. `TDCMatchDef.SPORTS` lists each sport's disciplines, cue sports' alone. How it is to be held (*Claude's*):
 
 | Point | How |
 |---|---|

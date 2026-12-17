@@ -12,7 +12,14 @@ const TDCMatchDef = (() => {
 	// Labels
 	// ─────────────────────────────────────────────────────────────────
 
-	const DISCIPLINE = { '8ball': '8-Ball', '9ball': '9-Ball', '10ball': '10-Ball', blackball: 'Blackball' };
+	// The sport tree (docs/design/competitions.md §1.1): Sport > Discipline >
+	// Format > the rest. Each sport lists its own disciplines here and nowhere
+	// else; its name and drawing are TDCSportIcons'. Only cue sports has rules
+	// yet. Snooker is a sport of its own, not a discipline of this one (UV, 17 Dec).
+	const SPORTS = {
+		cue_sports: { disciplines: { '8ball': '8-Ball', '9ball': '9-Ball', '10ball': '10-Ball', blackball: 'Blackball' } }
+	};
+	const DISCIPLINE = SPORTS.cue_sports.disciplines;
 	const BREAK_OUTCOME = { dry: 'Dry', in: 'In', scratch: 'Scratch', foul: 'Foul' };
 	const RESULT_EVENT = {
 		win: 'Win',
@@ -723,7 +730,7 @@ const TDCMatchDef = (() => {
 	}
 
 	return {
-		DISCIPLINE, BREAK_OUTCOME, RESULT_EVENT, RESULT_SHORT, BREAK_DETERMINATION,
+		SPORTS, DISCIPLINE, BREAK_OUTCOME, RESULT_EVENT, RESULT_SHORT, BREAK_DETERMINATION,
 		WIN_CONDITION, TIME_EXPIRY, TIEBREAK, SCORE_ENTRY, APPROVAL, SIDE_TAG, SIDES,
 		GROUPS, LEAGUE_GROUPS, LEAGUE_STATUS, SETTINGS, DEFAULT_RULES, LEAGUE_DEFAULT_RULES, MAIN_KEYS,
 		control, layout, liveRuleKeys, readValue, playerPicker,
