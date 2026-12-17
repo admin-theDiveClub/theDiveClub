@@ -392,8 +392,11 @@ const TDCAboutPreviews = (() => {
 		return { time: cards.reduce((m, c) => m * c.time / gcd(m, c.time), 1), still: null, draw(t) { cards.forEach((c) => c.draw(t == null ? null : t % c.time)); } };
 	}
 
-	// ─── Management Tools: matches waiting are dragged onto the tables as they come free ───
-	function management(svg) {
+	// ─── Management Tools (UV, 17 Dec): Create and Manage, an icon each, still for now; Run, the
+	// matches waiting dragged onto the tables as they come free ───
+	function management(create, manage, svg) {
+		icon(create, 'document');
+		icon(manage, 'sliders');
 		const TX = [21, 65, 109], TY = 35, TW = 32, TH = 58, DROP = TY + 6, QY = 88, STEP = 44;   // the next three matches wait under the tables
 		const tables = TX.map((x, i) => {
 			const bed = add(svg, 'rect', { x: x - TW / 2, y: TY - TH / 2, width: TW, height: TH, rx: 3, class: 'is-filled' });
@@ -499,7 +502,11 @@ const TDCAboutPreviews = (() => {
 			{ html: true, said: 'A singles scorecard and a team one in turn, each being filled in', heading: 'Scorecards', lines: ['1 vs 1', 'Team Vs Team', 'Doubles & Scotch Doubles'] },
 			{ view: '0 0 130 116', said: 'A standings table: two players play, and they move up and down it', heading: 'Standings', lines: ['Customizable Standings', 'Live Updates'] }
 		],
-		management: [{ view: '0 0 130 100', said: 'Matches being put on tables as they come free', heading: 'Heading', lines: ['Text'] }],
+		management: [
+			{ view: '1 20 130 102', said: 'A page of rules', heading: 'Create', lines: ['Custom Rule-sets', 'Customizable Scorecards', 'Customizable tournaments and leagues'] },
+			{ view: '1 20 130 102', said: 'Sliders', heading: 'Manage', lines: ['Entries', 'Payments', 'Access Control'] },
+			{ view: '0 0 130 100', said: 'Matches being put on tables as they come free', heading: 'Run', lines: ['Custom score input', 'Optional Automatic management'] }
+		],
 		shop: [{ view: '0 0 130 112', said: 'Products being put in a bag', heading: 'Heading', lines: ['Text'] }]
 	};
 	const device = window.matchMedia('(prefers-reduced-motion: reduce)');
