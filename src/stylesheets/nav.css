@@ -193,39 +193,29 @@
 .nav-menu.open {
 	transform: translateX(0);
 }
-.nav-menu ul {
-	list-style: none;
-	margin: 0;
-	padding: 1rem 0;
-}
-/* The page links only: a notification in the menu is a link too. */
-.nav-menu ul a {
-	display: block;
-	padding: 0.75rem 1.5rem;
-	color: var(--text-primary);
-	text-decoration: none;
-}
-.nav-menu ul a:hover {
-	background: var(--hover-wash);
-}
-/* With notifications above the links, the list's own top gap would double
-   the space under them. */
-.nav-notify-wrap:not([hidden]) + ul { padding-top: 0; }
-
-/* ── The menu's rows with an icon: notifications and reload (29 Oct) ──
- * UV: in the menu, not on the bar. A row as wide as the menu, its ring icon
- * at the left where a link's words start, the label beside it. */
+/* ── The menu's rows, in groups (UV, 17 Dec) ──
+ * Each group under its heading (the cards' heading over a group: design.css,
+ * .mg-add-head), a line between groups. A row as wide as the menu, its ring icon
+ * at the left, its words beside it. */
+.nav-group { padding: var(--space-2) 0; }
+.nav-group + .nav-group { border-top: 1px solid var(--border-color); }
+.nav-notify-wrap:not([hidden]) + .nav-group { padding-top: 0; }
+.nav-group .nav-group-head { margin: var(--space-1) 1.5rem var(--space-2); }
+/* App shows only when one of its rows does (How to score, Get the app, Reload) */
+.nav-group-app:not(:has(.nav-menu-row:not([hidden]))) { display: none; }
 .nav-menu-row {
 	display: flex;
 	align-items: center;
 	gap: var(--space-2);
 	width: 100%;
-	padding: 0.5rem 1.5rem 0.5rem calc(1.5rem - 0.2rem);
+	box-sizing: border-box;
+	padding: 0.3rem 1.5rem 0.3rem calc(1.5rem - 0.2rem);
 	border: none;
 	background: none;
 	color: var(--text-primary);
 	font: inherit;
 	text-align: left;
+	text-decoration: none;   /* a row, drawn as one, has no underline (global.css) */
 	cursor: pointer;
 	-webkit-tap-highlight-color: transparent;
 }
@@ -234,18 +224,15 @@
 .nav-menu-row:focus-visible,
 .nav-notify[aria-expanded="true"] { background: var(--hover-wash); outline: none; }
 .nav-menu-row:disabled { opacity: 0.4; cursor: default; }
-.nav-notify { margin-top: 1rem; }
-/* Scan a code (28 Nov) is always there, so the line under the page links is its
-   own; Get the app or Reload, when shown, follow it under the same line. The
-   last row shown keeps the gap at the foot. */
-.nav-scan { margin-bottom: 1rem; border-top: 1px solid var(--border-color); padding-top: 0.75rem; }
-.nav-scan:has(~ .nav-menu-row:not([hidden])) { margin-bottom: 0; }
-.nav-reload { margin-bottom: 1rem; }
-.nav-howto { margin-bottom: 1rem; }
-.nav-howto:has(~ .nav-menu-row:not([hidden])) { margin-bottom: 0; }
-/* "Get the app" is a link, so it drops a link's underline (13 Nov). */
-a.nav-menu-row { text-decoration: none; }
-.nav-get-app-row { margin-bottom: 1rem; }
+/* No page yet (UV, 17 Dec: "You can wire up afterward"): faint, going nowhere */
+.nav-menu-row.is-soon { opacity: 0.4; cursor: default; }
+.nav-menu-row.is-soon:hover { background: none; }
+.nav-notify { margin-top: var(--space-2); }
+/* The sports: the home page's drawings in a row, each as wide as a fifth (nav.js) */
+.nav-sports { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); min-height: 2.75rem; padding: 0 1.5rem; }
+.nav-sport { display: grid; place-items: center; aspect-ratio: 1; text-decoration: none; }
+.nav-sport svg { display: block; width: 100%; height: 100%; }
+.nav-sport.is-soon { opacity: 0.4; cursor: default; }
 
 /* ── The footer's links, at the menu's foot (UV, 17 Dec: the footer came off every page) ──
  * Under a line, as Scan a code is: the club's accounts, round and filled green and set

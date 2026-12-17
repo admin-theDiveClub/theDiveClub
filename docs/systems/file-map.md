@@ -23,7 +23,7 @@ Where everything is, one line a file. How a thing works is in the system file na
 |---|---|
 | `_includes/layout.html` | Every page: head, scripts, loading screen, nav (no footer since 17 Dec) |
 | `_includes/nav.html`, `scripts/nav.js`, `stylesheets/nav.css` | The bar, the menu, the account button and the profile menu. `docs/ui.md` |
-| `_data/navLinks.json` | The menu's items |
+| `_data/navLinks.json` | The menu's items, in their groups, each with its ring icon; one with no address is faint |
 | `stylesheets/footer.css` | The kept sandbox's copy of the old footer alone |
 | `_data/build.js` | The build stamp put on every script and style |
 | `sw.js`, `site.webmanifest` | The installed app: what is kept offline, its name and icons |

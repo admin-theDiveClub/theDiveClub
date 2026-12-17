@@ -79,51 +79,73 @@
 		</div>
 	</div>
 
-	<ul>
-		{% for link in navLinks %}
-			<li><a href="{{ link.url }}">{{ link.label }}</a></li>
+	<!-- The menu in groups (UV, 17 Dec: "We are not only offering cuesports functionality
+	     so consider how you group"): by what you do, not by sport, so another sport's
+	     pages join a group rather than making one. Every row a ring icon and its words
+	     (_data/navLinks.json; nav.js draws the icons). A row with no page yet is faint
+	     and goes nowhere (UV: "You can wire up afterward"). The sports, after Home, are
+	     the home page's drawings, loaded the first time the menu opens (nav.js). -->
+	{% for group in navLinks %}
+	<section class="nav-group"{% if group.name %} aria-label="{{ group.name }}"{% endif %}>
+		{% if group.name %}<p class="mg-add-head nav-group-head" aria-hidden="true">{{ group.name }}</p>{% endif %}
+		{% for link in group.links %}
+		{% if link.url %}<a class="nav-menu-row" href="{{ link.url }}">{% else %}<span class="nav-menu-row is-soon" aria-disabled="true">{% endif %}
+			<span class="nav-menu-icon"><span class="tdc-ring nav-ring" data-nav-icon="{{ link.icon }}" data-nav-label="{{ link.label }}"></span></span>
+			<span>{{ link.label }}</span>
+		{% if link.url %}</a>{% else %}</span>{% endif %}
 		{% endfor %}
-	</ul>
+		{% if group.scan %}
+		<!-- Scan a code (28 Nov, UV): everyone, signed in or not. The QR scanner
+		     (scripts/qr-scan.js) over the page; a Dive Club link it reads opens here,
+		     in the app: a player's QR, a top-up or an order. -->
+		<button type="button" class="nav-menu-row nav-scan" id="nav-scan">
+			<span class="nav-menu-icon"><span class="tdc-ring nav-ring" id="nav-scan-ring"></span></span>
+			<span>Scan a code</span>
+		</button>
+		{% endif %}
+	</section>
+	{% if forloop.first %}
+	<section class="nav-group" aria-label="Sports">
+		<p class="mg-add-head nav-group-head" aria-hidden="true">Sports</p>
+		<div class="nav-sports" id="nav-sports"></div>
+	</section>
+	{% endif %}
+	{% endfor %}
 
-	<!-- Scan a code (28 Nov, UV): everyone, signed in or not. The QR scanner
-	     (scripts/qr-scan.js) over the page; a Dive Club link it reads opens here,
-	     in the app: a player's QR, a top-up or an order. -->
-	<button type="button" class="nav-menu-row nav-scan" id="nav-scan">
-		<span class="nav-menu-icon"><span class="tdc-ring nav-ring" id="nav-scan-ring"></span></span>
-		<span>Scan a code</span>
-	</button>
+	<!-- The app's own rows; the group shows only when one of them does -->
+	<section class="nav-group nav-group-app" aria-label="App">
+		<p class="mg-add-head nav-group-head" aria-hidden="true">App</p>
+		<!-- How to score (UV, 2 Dec): the match page's walk-through again. Shown
+		     by match.js only on that page, while its player can score; nav.js
+		     passes the tap on as 'tdc-howto'. -->
+		<button type="button" class="nav-menu-row nav-howto" id="nav-howto" hidden>
+			<span class="nav-menu-icon"><span class="tdc-ring nav-ring" id="nav-howto-ring"></span></span>
+			<span>How to score</span>
+		</button>
 
-	<!-- How to score (UV, 2 Dec): the match page's walk-through again. Shown
-	     by match.js only on that page, while its player can score; nav.js
-	     passes the tap on as 'tdc-howto'. -->
-	<button type="button" class="nav-menu-row nav-howto" id="nav-howto" hidden>
-		<span class="nav-menu-icon"><span class="tdc-ring nav-ring" id="nav-howto-ring"></span></span>
-		<span>How to score</span>
-	</button>
+		<!-- Shown by nav.js on a phone in a browser (13 Nov): always there, for
+		     whoever closed the strip. Gone in the installed app. -->
+		<a class="nav-menu-row nav-get-app-row" id="nav-get-app-row" href="/install/" hidden>
+			<span class="nav-menu-icon"><span class="tdc-ring nav-ring" id="nav-get-app-ring"></span></span>
+			<span>Get the app</span>
+		</a>
 
-	<!-- Shown by nav.js on a phone in a browser (13 Nov): always there, for
-	     whoever closed the strip. Gone in the installed app. -->
-	<a class="nav-menu-row nav-get-app-row" id="nav-get-app-row" href="/install/" hidden>
-		<span class="nav-menu-icon"><span class="tdc-ring nav-ring" id="nav-get-app-ring"></span></span>
-		<span>Get the app</span>
-	</a>
-
-	<!-- Shown by nav.js only when the app is running installed, where there is
-	     no browser chrome and therefore no way to reload. -->
-	<button type="button" class="nav-menu-row nav-reload" id="nav-reload" hidden>
-		<span class="nav-menu-icon"><span class="tdc-ring nav-ring" id="nav-reload-ring"></span></span>
-		<span>Reload</span>
-	</button>
+		<!-- Shown by nav.js only when the app is running installed, where there is
+		     no browser chrome and therefore no way to reload. -->
+		<button type="button" class="nav-menu-row nav-reload" id="nav-reload" hidden>
+			<span class="nav-menu-icon"><span class="tdc-ring nav-ring" id="nav-reload-ring"></span></span>
+			<span>Reload</span>
+		</button>
+	</section>
 
 	<!-- The footer's links the menu had not (UV, 17 Dec: the footer came off every
 	     page): the club's accounts elsewhere, in green as they were there, then
 	     the policies. Their addresses are the club's venue record's: changed
-	     there, change them here too. TikTok has none yet. -->
+	     there, change them here too. No TikTok (UV, 17 Dec). -->
 	<div class="nav-menu-foot">
 		<div class="nav-social" aria-label="The Dive Club elsewhere">
 			<a href="https://www.instagram.com/admin_thediveclub" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.2" fill="currentColor"/></svg></a>
 			<a href="https://www.facebook.com/profile.php?id=61579939025291" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.6h2.6l.4-3h-3V8.5c0-.9.3-1.5 1.6-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.9v3h2.6V21z"/></svg></a>
-			<a aria-label="TikTok" title="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.3 3c.3 2.2 1.6 3.6 3.7 3.8v3c-1.4 0-2.7-.4-3.7-1.1v6.1a5.4 5.4 0 1 1-5.4-5.4h.6v3.1a2.4 2.4 0 1 0 1.7 2.3V3z"/></svg></a>
 			<a href="https://wa.me/27827664905" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4.2 19.8l1.1-3.9A8.2 8.2 0 1 1 8.4 19z"/><path fill="currentColor" d="M9.3 7.6c.2 0 .4 0 .5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.6c.6 1.2 1.6 2.1 2.8 2.7l.6-.6c.2-.2.4-.2.6-.1l1.6.8c.2.1.3.3.3.5 0 .9-.8 1.7-1.8 1.7-2.9-.1-6-3.1-6.1-6.1 0-1 .7-1.9 1.4-2.1z"/></svg></a>
 		</div>
 		<nav class="nav-policies" aria-label="Policies">

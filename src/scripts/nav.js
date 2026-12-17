@@ -133,6 +133,43 @@
 	// nothing measures a hidden icon reliably.
 	const howtoBtn = document.getElementById('nav-howto');
 
+	// --- The menu's rows in groups (UV, 17 Dec; _data/navLinks.json) ---
+	// Every link's ring icon, named on its face (data-nav-icon)
+	document.querySelectorAll('#nav-menu [data-nav-icon]').forEach((face, i) => {
+		face.id = face.id || 'nav-link-ring-' + i;
+		makeRing('link-' + i, face.id, [face.dataset.navIcon], { [face.dataset.navIcon]: face.dataset.navLabel });
+	});
+	// The sports: the home page's drawings (sport-icons.js), fetched the first time
+	// the menu opens, since the script is large and most pages have no use for it.
+	// Cue sports is the home page; the rest are faint until they have pages.
+	const sportsEl = document.getElementById('nav-sports');
+	const LIVE_SPORTS = { cue_sports: '/' };
+	let sportsAsked = false;
+	function drawSports() {
+		if (!sportsEl || sportsAsked) return;
+		sportsAsked = true;
+		const draw = () => {
+			sportsEl.innerHTML = TDCSportIcons.keys.map((key) => {
+				const name = TDCSportIcons.label(key), href = LIVE_SPORTS[key];
+				return (href ? '<a class="nav-sport" href="' + href + '"' : '<span class="nav-sport is-soon" aria-disabled="true"') + ' title="' + name + '" aria-label="' + name + '">' + TDCSportIcons.svg(key) + (href ? '</a>' : '</span>');
+			}).join('');
+		};
+		if (typeof TDCSportIcons !== 'undefined') { draw(); return; }
+		const tdcScript = document.querySelector('script[src*="/scripts/tdc.js"]');
+		const stamp = tdcScript ? new URL(tdcScript.src).search : '';
+		if (!document.querySelector('link[href^="/stylesheets/sport-icons.css"]')) {
+			const css = document.createElement('link');
+			css.rel = 'stylesheet';
+			css.href = '/stylesheets/sport-icons.css' + stamp;
+			document.head.appendChild(css);
+		}
+		const s = document.createElement('script');
+		s.src = '/scripts/sport-icons.js' + stamp;
+		s.onload = draw;
+		s.onerror = () => { sportsAsked = false; TDC.error(AREA, 'the sports could not be drawn in the menu.', new Error('sport-icons.js did not load')); };
+		document.head.appendChild(s);
+	}
+
 	// --- Hamburger menu open/close ---
 	// The three lines become a cross while it is open. Shut, it folds the
 	// notifications away, so the menu always opens on its rows.
@@ -141,6 +178,7 @@
 		menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
 		drawTo(rings.menu, open ? 'cross' : 'menu');
 		if (open) {
+			drawSports();
 			setAccount(false);
 			if (howtoBtn && !howtoBtn.hidden) makeRing('howto', 'nav-howto-ring', ['help'], { help: 'How to score' });
 		} else {

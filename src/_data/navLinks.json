@@ -1,34 +1,32 @@
 [
   {
-    "label": "Home",
-    "url": "/"
+    "links": [
+      { "label": "Home", "url": "/", "icon": "home" }
+    ]
   },
   {
-    "label": "My Matches",
-    "url": "/matches/"
+    "name": "Play",
+    "scan": true,
+    "links": [
+      { "label": "My Matches", "url": "/matches/", "icon": "scorecard" },
+      { "label": "Leagues and Tournaments", "url": "/competitions/", "icon": "bracket" },
+      { "label": "Book a table or court", "icon": "calendar" },
+      { "label": "Coaching and training", "icon": "star" }
+    ]
   },
   {
-    "label": "Leagues and Tournaments",
-    "url": "/competitions/"
+    "name": "Community",
+    "links": [
+      { "label": "Players", "url": "/players/", "icon": "user" },
+      { "label": "Affiliate Clubs", "url": "/venues/", "icon": "pin" }
+    ]
   },
   {
-    "label": "Affiliate Clubs",
-    "url": "/venues/"
-  },
-  {
-    "label": "Players",
-    "url": "/players/"
-  },
-  {
-    "label": "Shop",
-    "url": "/shop/"
-  },
-  {
-    "label": "About",
-    "url": "/about/"
-  },
-  {
-    "label": "Contact us",
-    "url": "/contact/"
+    "name": "The Dive Club",
+    "links": [
+      { "label": "Shop", "url": "/shop/", "icon": "bag" },
+      { "label": "About", "url": "/about/", "icon": "globe" },
+      { "label": "Contact us", "url": "/contact/", "icon": "chat" }
+    ]
   }
 ]
