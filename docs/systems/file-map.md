@@ -232,7 +232,7 @@ Where a look is worked out with UV. Styles at the end of `stylesheets/sandbox.cs
 | `neumorph/` | `sandbox-neumorph.js` | The raised and sunken look |
 | `wallpaper/`, `wallpaper/edit/` | `wallpaper.js`, `wallpaper-edit.js`, `wallpaper-show.js`, `stylesheets/wallpaper.css` | **Real:** a TV's wallpaper, by its short link, and the page that uploads one. `docs/systems/foundations.md` |
 | `demo-engine/` | `sandbox-demo-engine.js` | Whether a demo can run in this phone |
-| `about-font/` | `stylesheets/sandbox-about-font.css`, `resources/fonts/conde-sans-bold.otf` (and the regular, `conde-sans.otf`, to go back to) | `/about/` with Conde Sans Bold in place of Rushford Clean, at twice its own size, the letters further apart |
+| `about-font/` | `stylesheets/sandbox-about-font.css`, `resources/fonts/xenophobia.ttf` (Conde Sans, tried first, beside it) | `/about/` with Xenophobia put straight in place of Rushford Clean, nothing else changed |
 | nowhere | `sandbox.js` | The old palette and logo editor, which wrote `variables.css` |
 
 ## Pictures, fonts and libraries
