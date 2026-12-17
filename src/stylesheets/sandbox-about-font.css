@@ -1,0 +1,11 @@
+/* /sandbox/about-font/ only (UV, 17 Dec): Conde Sans put straight in place of
+   Rushford Clean, nothing else. Rushford's size-adjust and line overrides
+   (global.css) are its own numbers and are left off; its one-weight rule is kept. */
+@font-face {
+	font-family: "Conde Sans";
+	src: url("/resources/fonts/conde-sans.otf") format("opentype");
+	font-weight: 1 1000;
+	font-style: normal;
+	font-display: swap;
+}
+:root { --font-display: "Conde Sans", "Segoe UI", "Selawik", system-ui, sans-serif; }

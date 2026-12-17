@@ -1,0 +1,28 @@
+---
+layout: layout.html
+title: About
+description: "A scratch page: the about page with Conde Sans in place of Rushford Clean. Not part of the product."
+extraStyles:
+  - /stylesheets/parts.css
+  - /stylesheets/about.css
+  - /stylesheets/sandbox-about-font.css
+extraScripts:
+  - /scripts/parts/card.js
+  - /scripts/about-previews.js
+  - /scripts/about.js
+---
+{% comment %}
+	The heading face swap (UV, 17 Dec): /about/ exactly as it is, with Conde Sans
+	(public domain, fontspace.com/conde-sans-font-f43144) put straight in place of
+	Rushford Clean, to see what it looks like and what a real swap would need.
+	The swap is stylesheets/sandbox-about-font.css. Only the regular file is used;
+	the zip's bold is not.
+	The body below is /about/'s, copied 17 Dec.
+{% endcomment %}
+
+<div class="tdc-card mg-page about-page">
+	<h1 class="visually-hidden">About The Dive Club</h1>
+	<div class="mg-entities" id="about-club"></div>
+	<div class="mg-entities" id="about-me"></div>
+	<div class="status" id="page-status" role="status"></div>
+</div>
