@@ -708,15 +708,19 @@ const TDCAboutPreviews = (() => {
 			{ view: '1 20 130 72', said: 'A pin', heading: 'C5, The Gantry', lines: ['C5, The Gantry, Lonehill, Fourways, Johannesburg, 2191', '4 Pool Tables'], links: [['Owner Profile', '/players/?p=aa123efa-e5af-427e-b993-c5fa91fae4e8']] }
 		],
 		// A card a person who works for The Dive Club, typed in here for now (UV, 17 Dec): their display
-		// name, full name and role, their profile's picture (player-avatars)
+		// name, full name and role, their profile's picture (player-avatars), and their skills, which make
+		// Our Offerings
 		team: [
-			{ html: true, said: 'UV’s picture', heading: 'UV', lines: ['Yuvan Naidoo', 'Owner'], links: [['Book a Demo or Training', '/contact/']], picture: 'aa123efa-e5af-427e-b993-c5fa91fae4e8/cdac36f2-e10e-4c80-bbd8-634c3baa5f84.jpg' }
+			{ html: true, said: 'UV’s picture', heading: 'UV', lines: ['Yuvan Naidoo', 'Founder and Owner'],
+				skills: ['App & Software Development', 'Web Design', 'Game Design', 'Data Visualization', 'Art', 'Maths', 'Tournament and League Co-ordination'], links: [['Book a Demo or Training', '/contact/']], picture: 'aa123efa-e5af-427e-b993-c5fa91fae4e8/cdac36f2-e10e-4c80-bbd8-634c3baa5f84.jpg' }
 		],
-		// UV's list (16 Dec), the company's part of it (UV, 17 Dec: "App & Software Development, Web Design, ... Check the list")
+		// What the company offers: the whole team's skills together, each once (UV, 17 Dec: "Our offerings
+		// should be based on the combined skill-set of all of the team"), so a new person's come with them
 		offerings: [
-			{ view: '1 20 130 72', said: 'A page', heading: 'The Dive Club', lines: ['App & Software Development', 'Web Design', 'Game Design', 'Data Visualization', 'Art', 'Tournament and League Co-ordination'], links: [] }
+			{ view: '1 20 130 72', said: 'A page', heading: 'The Dive Club', lines: null, links: [] }
 		]
 	};
+	CARDS.offerings[0].lines = [...new Set(CARDS.team.flatMap((person) => person.skills))];
 	const device = window.matchMedia('(prefers-reduced-motion: reduce)');
 	const still = () => { const m = document.documentElement.dataset.motion; return m === 'reduce' ? true : m === 'full' ? false : device.matches; };
 
