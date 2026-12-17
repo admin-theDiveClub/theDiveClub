@@ -30,7 +30,7 @@ export default {
 	dialogs: true,
 	as: ['venue-owner', 'player'],
 	path: (seed, visitor) => visitor === 'player' ? '/matches/' : '/staff/',
-	ready: '!!document.querySelector("footer")',
+	ready: '!!document.querySelector("main")',
 	steps: (seed, visitor) => {
 		if (visitor === 'player') return [{ name: 'the page refuses', goto: '/staff/events/', expect: '#status-msg.error', expectError: true }];
 		const L = seed.mainstream_season_id;

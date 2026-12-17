@@ -247,6 +247,17 @@
 a.nav-menu-row { text-decoration: none; }
 .nav-get-app-row { margin-bottom: 1rem; }
 
+/* ── The footer's links, at the menu's foot (UV, 17 Dec: the footer came off every page) ──
+ * Under a line, as Scan a code is: the club's accounts, round and filled green and set
+ * in as they were in the footer, then the policies small and grey. */
+.nav-menu-foot { display: grid; gap: var(--space-3); padding: var(--space-3) 1.5rem var(--space-4); border-top: 1px solid var(--border-color); }
+.nav-social { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.nav-social a { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--color-primary); color: var(--color-on-primary); text-decoration: none; cursor: pointer; box-shadow: var(--nm-sunken); }   /* filled, so set in (design.css, Buttons) */
+.nav-social svg { width: 1.2rem; height: 1.2rem; }
+.nav-social svg [stroke] { stroke-width: var(--icon-line); vector-effect: non-scaling-stroke; }   /* as heavy as a ring's line (UV, 5 Nov) */
+.nav-policies { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: 0.85rem; }
+.nav-policies a { color: var(--text-muted); }
+
 /* ── The shell's notices under the bar: Get the app, and linked to your
  * league record (13 and 16 Nov; nav.js) ──────────────────────────────
  * Each a message pill since 8 Dec (design.css, .mg-msg; docs/design/

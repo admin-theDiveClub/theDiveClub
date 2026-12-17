@@ -86,10 +86,10 @@
 
 	// The page under the bar: pulled down with the finger, so the dots play in
 	// a space of their own above it, not over it (UV, 17 Nov). The content
-	// and the footer move; the bar, the light and the loading screen stay.
+	// moves; the bar, the light and the loading screen stay.
 	// While moved, anything fixed inside the content moves with it (the
 	// transform makes the content its frame), which is the page being pulled.
-	const pageParts = () => document.querySelectorAll('body > main, body > footer, body > .site-footer');
+	const pageParts = () => document.querySelectorAll('body > main');
 
 	function place(el, y, parts) {
 		// The ring fills the space opened above the content, GAP clear of it top

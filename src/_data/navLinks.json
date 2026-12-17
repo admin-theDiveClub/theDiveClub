@@ -22,5 +22,13 @@
   {
     "label": "Shop",
     "url": "/shop/"
+  },
+  {
+    "label": "About",
+    "url": "/about/"
+  },
+  {
+    "label": "Contact us",
+    "url": "/contact/"
   }
 ]

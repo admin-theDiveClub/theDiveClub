@@ -659,8 +659,8 @@ table .tdc-check { --rs: var(--card-title-caps); }
 /* Every filled button set in, a press deeper (UV, 9 Dec: "All filled buttons,
    site-wide, should have inner shadows"): the hard inner shadow everything
    pressable has (ui.md, the design). One list for the site; :root in front so
-   it outranks each part's own "no shadow". The footer's round ones are in
-   footer.css (their hover glow), the match page's in match.css. */
+   it outranks each part's own "no shadow". The menu's round ones are in
+   nav.css (.nav-social), the match page's in match.css. */
 :root :is(.btn-primary, .btn-danger, .btn-google, .lj-btn-go,
 	.league-nav-item[aria-current="page"], button.mg-mc-open:is(.is-live, .is-done),
 	button.mg-mc-act:is(.is-go, .is-danger):not(:disabled)) { box-shadow: var(--nm-sunken); }

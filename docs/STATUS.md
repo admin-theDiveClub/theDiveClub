@@ -54,7 +54,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | PM7 | **Ask PayFast to turn off Multi-Currency Pricing on The Dive Club's account** | Its pop-up opens in euros. The site sends rand only, and the account has no setting for it. Until then a player can tap the total and pick ZAR |
 | VW1 | **Once Rafique Limbada has an account, make him The Wanderers Club's owner** | Its page says "Nobody is listed yet" until then. A row in `tbl_venue_staff` (the venue, his user id, `owner`) in Supabase's Table Editor, or ask Claude for a migration. The club has no picture yet |
 | 4s | **Give The Dive Club its hours and a description** | Its page has neither; everything else is in, and Rivonia's hours too. On the club's page, as its owner: tap a day, or the detail |
-| 4c | **The footer's Instagram, Facebook and WhatsApp, on your phone**, and TikTok's address when there is one | Deploy first. TikTok goes nowhere until then (`_includes/footer.html`) |
+| 4c | **The menu's Instagram, Facebook and WhatsApp, on your phone**, and TikTok's address when there is one | Deploy first. At the menu's foot, since the footer came off every page (17 Dec). TikTok goes nowhere until then (`_includes/nav.html`) |
 | R1 | **Rivonia 8MTL (8-Ball Mainstream): what is left** | Knights v Streetwise Combo on 16 Dec has no tables; 9 Dec has one result of six; then the details, the unpaid, the dates and the Bryanston listing † |
 | 4eu | **Fill in the rest of `docs/wording.md`**, and look at a match's Breaks | Alternate, Winner breaks, Loser breaks, Pre-determined, Lag on each frame; no "breaks them all" |
 | 4fm | **Go through this section with Claude**, a few rows at a time: tried, or drop | §3b too |

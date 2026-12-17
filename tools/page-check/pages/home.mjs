@@ -27,7 +27,7 @@ const filled = (btn) => {
 	if (r.width < innerWidth - 30 || r.height < innerHeight - 30) return 'the room is ' + r.width + 'x' + r.height;
 	const turn = btn.querySelector('.si-body').getAttribute('transform');
 	if (!!turn !== r.width > r.height) return 'on ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' its turn is ' + turn;
-	const seen = [...document.querySelectorAll('.site-nav, .site-footer, #home-sports .mg-sport:not(.is-full)')].filter((el) => getComputedStyle(el).opacity !== '0' || !el.inert);
+	const seen = [...document.querySelectorAll('.site-nav, #home-sports .mg-sport:not(.is-full)')].filter((el) => getComputedStyle(el).opacity !== '0' || !el.inert);
 	if (seen.length) return 'still on the screen: ' + seen.map((el) => el.className).join(', ');
 	return document.documentElement.scrollWidth > innerWidth ? 'it scrolls sideways' : null;
 };
@@ -89,7 +89,7 @@ export default {
 			if (new Set(size).size !== 1) return 'the icons are not one size: ' + size.join(', ');
 			const old = ['#hero-stage', '.home-scroll', '#hc-star', '.site-partners', '#home-install', '#home-live', '#home-qr'].filter((s) => $(s));
 			if (old.length) return 'still on the page: ' + old.join(', ');
-			return document.querySelectorAll('footer.site-footer').length === 1 ? null : 'not one footer';`),
+			return document.querySelector('.site-footer') ? 'a footer is on the page' : null;`),
 		step('in rows split evenly, each with its name in grey, all starting at the middle line, the same gap from it as from the line under it', `
 			const btns = [...document.querySelectorAll('#home-sports .mg-sport')], at = btns.map((b) => b.getBoundingClientRect());
 			const tops = at.map((r) => Math.round(r.top)), rows = [...new Set(tops)].map((t) => tops.filter((x) => x === t).length).join('+');
@@ -258,7 +258,7 @@ export default {
 				if (!(await until(() => getComputedStyle(btn.querySelector('.home-name')).opacity === '1', 1000))) return 'its name did not come back';
 				const size = [...document.querySelectorAll('#home-sports .sport-icon')].map((s) => { const b = s.getBoundingClientRect(); return Math.round(b.width) + 'x' + Math.round(b.height); });
 				if (new Set(size).size !== 1) return 'the icons are not one size: ' + size.join(', ');
-				if (document.querySelector('[inert]') && [...document.querySelectorAll('.site-footer[inert], .site-nav[inert], .mg-sport[inert]')].length) return 'the page is still shut off';
+				if (document.querySelector('[inert]') && [...document.querySelectorAll('.site-nav[inert], .mg-sport[inert]')].length) return 'the page is still shut off';
 				if (getComputedStyle($('.site-nav')).opacity !== '1' || document.documentElement.style.overflow) return 'the page did not come back';
 				scrollTo(0, 0);`)
 		]),

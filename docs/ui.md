@@ -20,7 +20,7 @@ Loaded by `_includes/layout.html` in this order, each with `?v={{ build.version 
 | `controls.css` | The custom controls built by `scripts/tdc-controls.js` |
 | `status.css` | Switches, ticks and their icons (`scripts/ring-status.js`) |
 | `dots.css`, `pull-refresh.css`, `loader.css` | The dots; the pull at the top; the loading screen |
-| `footer.css` | The footer, unless the page sets `hideFooter` |
+| `footer.css` | The kept sandbox's copy of the old footer alone: the site has none |
 | `design.css` | **The design**: how every shared component looks. After the components, before a page's own |
 | `credits-card.css`, `pay.css`, `qr-scan.css`, `device-login.css`, `sign-in.css` | The cards that open over any page (`.cc`, `--cc-*`) |
 | The page's `extraStyles` | `parts.css` (the shared parts), then one page or family each: `match.css`, `frame-card.css`, `league.css` (the team scorecard, the written rules, the bottom bar), `league-join.css` (the banner, `.lj-*`), `home.css`, `venue.css`, `player.css`, `shop.css`, `staff*.css` and the rest |
@@ -29,7 +29,7 @@ Loaded by `_includes/layout.html` in this order, each with `?v={{ build.version 
 - A look used by a second page moves into a shared file.
 - **Chosen by hand for each theme**: primary, on-primary, the two backgrounds and their blur, the two text colours, border, warning, error, owner, edited, their on-colours, the shadow, scrim and sunken strengths, the profile menu's foot, and the `--logo-*`, `--score-*` and `--dive-*` sets. The rest is worked out from those. Do not guess a value: UV sets them.
 - The dark theme is the default; `data-theme="light"` is on `<html>` before the first paint (`prefs.js`). More palettes: asked for, not built.
-- Front matter: `hideNav`, `hideFooter`, `hideLoader`, `extraStyles`. `<body data-controls="stepper select switch">` turns the controls on.
+- Front matter: `hideNav`, `hideLoader`, `extraStyles`. `<body data-controls="stepper select switch">` turns the controls on.
 
 ### The design
 
@@ -169,7 +169,7 @@ The card and its behaviour are in `in-place-editing.md` §2, "Pop-up card". Buil
 
 ### The nav bar
 
-- The menu button, the logo centred (it goes Home), the offline tag, the account. The **menu**: Notifications (its list unfolds; the pip on its icon and on the menu button is a dot, not a count, as counting would read the whole list on every page), the links (`_data/navLinks.json`: Home, My Matches, Leagues and Tournaments, Affiliate Clubs, Players, Shop), Scan a code, How to score (match page), Get the app (a phone's browser), Reload (installed only).
+- The menu button, the logo centred (it goes Home), the offline tag, the account. The **menu**: Notifications (its list unfolds; the pip on its icon and on the menu button is a dot, not a count, as counting would read the whole list on every page), the links (`_data/navLinks.json`: Home, My Matches, Leagues and Tournaments, Affiliate Clubs, Players, Shop, About, Contact us), Scan a code, How to score (match page), Get the app (a phone's browser), Reload (installed only), and at its foot, under a line, Instagram, Facebook, TikTok and WhatsApp round and filled green, then Privacy, Terms, Refunds and Delivery small and grey. Their addresses are written in `nav.html`, the same as the club's venue record; TikTok has none yet. **There is no footer** (UV, 17 Dec): what it held that the menu had not is here.
 - It slides away after a long scroll down and comes back after one up, at the top, or by tabbing into it. Only the match page hides it by itself (`data-nav-auto`).
 - **Everything that clears the bar uses `--nav-total`, never 60px**: the bar reaches up behind the notch, and in the home-screen app on an iPhone held upright it is taller still (`--ios-edge-blur`), as iOS blurs a strip under the clock whatever is drawn there.
 - **The status bar is the page's background.** `--bg-base` is copied by hand into `theme-color` (`layout.html`, `prefs.js`), the manifest and the forwarding pages with their own `<head>`; change it in all of them. In the light theme iOS is asked for dark status-bar text, which takes effect at the app's next launch (not confirmed on an iPhone).
@@ -184,15 +184,6 @@ Signed in, the account button opens a panel from the right (`nav.html`, `nav.js`
 3. **Two switches**: dark or light, full or less motion. Kept on the device (`tdc.theme`, `tdc.motion`).
 
 A balance shows only here, in the checkout and on your own cards, never on a page you would show others. A new place listens for `tdc:credits-changed`. Log out is on the Account card, under Where you're signed in; Staff is in no menu, only at `/staff/`.
-
-### The footer
-
-On every page unless it sets `hideFooter` (the match page, the TV, the my-match page).
-
-- **The brand**: the mark and "The Dive Club", its name as tall as the mark, what we are in three short sentences, and Instagram, Facebook, TikTok and WhatsApp in green. Their addresses are written in `footer.html`, the same as the club's venue record; TikTok has none yet.
-- **Visit** (the address, "Opening soon"), **Play** (Leagues and Tournaments, My matches), **The club** (Shop, About, Contact, Get the app), and the legal line (Privacy, Terms, Refunds, Delivery).
-- **About has no page**: Not built; its link reaches the 404.
-- It stands over the page, casting its shadow up; a short page still puts it at the foot of the screen.
 
 ### The logo
 

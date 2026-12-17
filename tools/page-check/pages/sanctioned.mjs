@@ -57,7 +57,7 @@ export default {
 			await sleep(300);
 			const q = go.getBoundingClientRect();
 			return document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) === go && go.getAttribute('href') === '/competition/?c=${seed.league_season_id}' ? null : 'the link is not over the card';`),
-		{ name: 'the home page', goto: '/', expect: 'footer' },
+		{ name: 'the home page', goto: '/', expect: '#home-sports' },
 		step('its pop-up', `
 			TDCFind.open('leagues');
 			if (!(await until(() => $(C + '.fd-events .mg-small .tdc-trophy')))) return 'no trophy';

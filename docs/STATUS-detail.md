@@ -98,7 +98,7 @@ For UV:
 4. Tap a name in Confirmed: the pop-up opens on them, Back goes to the list.
 
 **HP1 · The home page**
-1. Five moving sports, one under the other, each with its name in grey, then the footer. Lines as sharp as a card's edge. The bar hides as you scroll down.
+1. Five moving sports, one under the other, each with its name in grey, and no footer. Lines as sharp as a card's edge. The bar hides as you scroll down.
 2. Tap one: it fills the screen, clear of the Dynamic Island, the game playing on, its name gone. Turn the phone: it fills the new shape. Pull it down: the table and its cards follow your finger; let go early and it springs back, further and it goes back to its row. A tap does too.
 3. The pool table's cards: in baulk New 1 : 1 Match, New Team Match, Run a Tournament, Run a League, each opening its pop-up with Demo over Create. In the upper half the clubs, scrolling (a tap opens the club's pop-up). In the lower half whom you follow, one line each, the newest coming to the top. At the far end Players, Tournaments, Leagues, Coaching and Officials.
 4. The menu › your banner › Personal details: picture, names and nationality keep on one Save.
@@ -318,7 +318,7 @@ For UV:
 - **To decide** (*Claude's*): the strip's look and words; whether Android's written steps hide while Install shows; the line about deleting an icon added from Chrome.
 
 **4bh, 4bl · The installed app, used as usual** (`docs/ui.md`, "The installed app after the keyboard")
-1. Quit it fully, open it, sign out and in so the keyboard comes up, then open other pages: the loading blur reaches the foot, the footer is at the foot, nothing is cut off.
+1. Quit it fully, open it, sign out and in so the keyboard comes up, then open other pages: the loading blur reaches the foot, nothing is cut off.
 2. If it still reloads by itself while you scroll: connect the iPhone to the Mac, Safari › Develop › the app, and watch the console. A `[Viewport]` line is our keyboard guard; nothing there points at iOS reloading the page for memory.
 3. A long team name stays on one line and runs sideways.
 

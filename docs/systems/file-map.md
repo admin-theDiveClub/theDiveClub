@@ -21,17 +21,17 @@ Where everything is, one line a file. How a thing works is in the system file na
 
 | File | For |
 |---|---|
-| `_includes/layout.html` | Every page: head, scripts, loading screen, nav, footer |
+| `_includes/layout.html` | Every page: head, scripts, loading screen, nav (no footer since 17 Dec) |
 | `_includes/nav.html`, `scripts/nav.js`, `stylesheets/nav.css` | The bar, the menu, the account button and the profile menu. `docs/ui.md` |
 | `_data/navLinks.json` | The menu's items |
-| `_includes/footer.html`, `stylesheets/footer.css` | The footer |
+| `stylesheets/footer.css` | The kept sandbox's copy of the old footer alone |
 | `_data/build.js` | The build stamp put on every script and style |
 | `sw.js`, `site.webmanifest` | The installed app: what is kept offline, its name and icons |
 | `404.html`, `scripts/short-link.js` | Not found, and every short link (`/T-…`, `/L-…`, a player's number, a wallpaper's) |
 | `L-BC8MTL.html` | The Mainstream league's short link as a page of its own, so a chat shows its picture. The same script as `404.html`. Delete it if that league's code changes |
 | `CNAME`, `robots.txt`, `sitemap.xml`, `favicon.ico`, `google07470aafc2664052.html` | The address, search engines, Google's proof |
 
-**Front matter a page may set:** `title`, `description`, `extraScripts`, `extraStyles`, `hideNav`, `hideFooter` (the match page), `hideLoader`, `ogUrl`, `ogImage` with its width, height and alt.
+**Front matter a page may set:** `title`, `description`, `extraScripts`, `extraStyles`, `hideNav`, `hideLoader`, `ogUrl`, `ogImage` with its width, height and alt.
 
 - **Put `description`, and any value with a colon in it, in quotes**, or the build fails.
 - `404.html`, `privacypolicy.html`, `termsofservice.html` and the Google file keep their **exact flat addresses**, by permalink.
