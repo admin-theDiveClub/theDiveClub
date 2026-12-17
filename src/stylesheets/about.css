@@ -21,7 +21,8 @@
 .about-preview ul { padding: 0; list-style: none; font-size: 0.95rem; line-height: 1.5; }   /* a line each (UV, 17 Dec) */
 .about-preview li { padding-left: 1em; text-indent: -1em; }
 .about-preview li::before { content: '-'; display: inline-block; width: 1em; text-indent: 0; }   /* a dash before each line, a wrapped line under its words (UV, 17 Dec); in the line, so the trim above takes it too */
-.about-links { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-top: var(--space-2); }
+.about-words { display: flex; flex-direction: column; align-self: stretch; }   /* the heading at the card's top and the links at its foot, the drawing in the middle (UV, 17 Dec) */
+.about-links { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-top: auto; padding-top: var(--space-2); }
 .about-preview a { font-size: 0.95rem; pointer-events: auto; }   /* the site's link (global.css); the preview card itself takes no taps */
 .about-preview svg { display: block; width: 100%; height: auto; max-height: 60vh; }
 .about-preview :is(path, rect, circle, polygon) { fill: none; stroke: var(--text-muted); stroke-width: 1px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }

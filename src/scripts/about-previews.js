@@ -518,6 +518,7 @@ const TDCAboutPreviews = (() => {
 			svg.setAttribute('role', 'img');
 			svg.setAttribute('aria-label', c.said);
 			const words = document.createElement('div'), heading = document.createElement('h3'), text = document.createElement('ul');
+			words.className = 'about-words';
 			heading.textContent = c.heading;
 			text.append(...c.lines.map((line) => { const li = document.createElement('li'); li.textContent = line; return li; }));
 			// Its links, side by side: no href, they go nowhere yet (UV, 17 Dec: "don't wire it")
