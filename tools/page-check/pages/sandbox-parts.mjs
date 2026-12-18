@@ -668,19 +668,29 @@ export default {
 			return twChips().map((b) => b.textContent).join(' ') === 'B&F GB' ? null : 'the live look did not come back';`) },
 
 		// ── The event card (ui-list 405) ──
-		{ name: 'event card: twice as tall as wide, the picture the whole top half, the square in the corner', eval: js(evPress + `
+		{ name: 'event card: twice as tall as wide, the picture 1.618 times the bottom, the square in the corner', eval: js(evPress + `
 			const cards = evCards();
 			if (cards.length !== 7) return cards.length + ' event cards';
-			const probe = document.createElement('span'); probe.style.cssText = 'position:absolute;width:var(--nm-knob)'; document.body.append(probe);
-			const knob = probe.getBoundingClientRect().width; probe.remove();
+			// The toggle on the same card: its handle and the icon in it
+			const knob = $('#mg-part-event-card .mg-stops-switch .tdc-switch-knob').getBoundingClientRect();
+			const knobIcon = $('#mg-part-event-card .mg-stops-switch .tdc-switch-knob svg').getBoundingClientRect();
+			const fill = getComputedStyle($('#mg-part-event-card .mg-stops-switch')).getPropertyValue('--switch-fill');
+			const probe = document.createElement('span'); probe.style.background = fill; document.body.append(probe);
+			const green = getComputedStyle(probe).backgroundColor; probe.remove();
 			for (const c of cards) {
 				const r = c.getBoundingClientRect(), p = $('.ev-pic', c).getBoundingClientRect(), b = $('.ev-type', c).getBoundingClientRect(), panel = $('.ev-panel', c).getBoundingClientRect();
-				const name = $('.ev-name', c).textContent;
+				const icon = $('.ev-type svg', c).getBoundingClientRect(), name = $('.ev-name', c).textContent;
+				const inner = r.height - 2, top = p.height, bottom = inner - p.height;
 				if (Math.abs(r.height - 2 * r.width) > 1) return name + ': ' + r.width + ' wide, ' + r.height + ' tall';
-				if (Math.abs(p.top - r.top - 1) > 0.5 || Math.abs(p.left - r.left - 1) > 0.5 || Math.abs(r.right - 1 - p.right) > 0.5 || Math.abs(p.bottom - r.top - r.height / 2) > 1) return name + ': the picture is not the whole top half';
-				if (Math.abs(panel.top - p.bottom) > 1) return name + ': the bottom half does not start at the half-way line';
+				if (Math.abs(p.top - r.top - 1) > 0.5 || Math.abs(p.left - r.left - 1) > 0.5 || Math.abs(r.right - 1 - p.right) > 0.5) return name + ': the picture does not reach the border';
+				if (Math.abs(top / bottom - 1.618) > 0.01) return name + ': the picture is ' + (top / bottom).toFixed(3) + ' times the bottom';
+				if (Math.abs(panel.top - p.bottom) > 1) return name + ': the bottom does not start where the picture ends';
 				if (Math.abs(b.left - r.left - 1) > 0.5 || Math.abs(r.bottom - 1 - b.bottom) > 0.5) return name + ': the type square is not inside the bottom-left corner';
-				if (Math.abs(b.width - knob) > 0.5 || Math.abs(b.height - knob) > 0.5) return name + ': the type square is not a knob\\'s size';
+				if (Math.abs(b.width - knob.width) > 0.5 || Math.abs(b.height - knob.height) > 0.5) return name + ': the type square is ' + b.width + ', the toggle\\'s handle ' + knob.width;
+				if (Math.abs(icon.width - knobIcon.width) > 0.5 || Math.abs(icon.height - knobIcon.height) > 0.5) return name + ': its icon is ' + icon.width + ', the handle\\'s ' + knobIcon.width;
+				const t = $('.ev-type', c);
+				if (getComputedStyle(t).backgroundColor !== green) return name + ': the type square is not filled';
+				for (const side of ['::before', '::after']) if (getComputedStyle(t, side).backgroundImage.indexOf('radial-gradient') < 0) return name + ': no curve into the border at ' + side;
 				if (!/Rushford/.test(getComputedStyle($('.ev-name', c)).fontFamily)) return name + ': not in the display font';
 			}
 			const img = $('.ev-pic img', cards[0]);

@@ -1,12 +1,13 @@
 // The event card (UV, 18 Dec; docs/ui-list.md 405): a championship, a league
-// or a tournament as a card twice as tall as it is wide. Its top half is the
-// event's picture, the whole of it, set in by the site's inset shadow; its
-// bottom half the event's name in the display font. In its bottom left
-// corner, inside its border, a square as big as a toggle's knob with the
-// event type's icon, drawn as a knob's icon is.
+// or a tournament as a card twice as tall as it is wide. Its top is the
+// event's picture, the whole of it, 1.618 times the bottom, set in by the
+// site's inset shadow; its bottom the event's name in the display font. In
+// its bottom left corner, inside its border, a square as big as a card's
+// toggle handle, filled, curving into the border, with the event type's icon
+// at the handle's icon's size (parts.css, .ev-type).
 //
 // A tap opens the event's pop-up (onTap). A press held anywhere on it slides
-// the half-way line up, the bottom half filling the card with the details.
+// the dividing line up, the bottom filling the card with the details.
 // What letting go does is a look still to choose (on /sandbox/):
 //   look.release 'drop'   the half drops back when the finger lifts
 //                'stay'   it stays up; a tap on the card drops it
