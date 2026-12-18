@@ -487,6 +487,17 @@ The director lists the tables they may use; ready matches are given them in orde
 - Whoever makes it is a director of it too. If the picture cannot be copied the tournament is still made, and the page says so.
 - **History** (`tdc_tournament_history`, signed in): the series' other nights, newest first, with entrants, winner and runner-up read from the knockout's last round. A round robin with no knockout shows no winner.
 
+## Pro events
+
+A real tour's event on the site, kept up to date by a feed (`docs/design/pro-events.md`). **Listed like every other event** (UV: "No special treatment"); nobody but its feed runs or scores it.
+
+- **The owner switches a tour on** at `/staff/events/` (`tdc_set_pro_tour`); the site then follows whatever event is on it. Snooker is built; the Premier League is refused until its feed is.
+- **One call an hour at most, for every tour together** (UV). `private.tdc_pro_tick` (pg_cron, at :07) sets off the edge function `pro-feed`, which asks `tdc_pro_next` what is due: the tour waiting longest, and either its event list (nothing followed, or not read in a day) or the followed event's matches. A finished event is not read again; the list, once a day, finds the next. The tick needs the Vault secret `project_url`, so a local copy never calls out.
+- **Snooker** (SnookerAPI, the key `SNOOKER_API_KEY`): `snooker.ts` works out the bracket, since the source names each match's round but not its place: each match goes under the one its winner plays next. `tdc_pro_apply_snooker` makes the tournament the first time (single elimination, listed, the first round's best of N; later rounds' own as round rules), enters each pro as a walk-in (one record a pro across events, `tbl_pro_links`), and makes an empty knockout of the source's size. **The places never move; what is in them does**, so a match keeps its score when a later round reorders the one before. A finished match's frames won are the director's score, published; one being played is started; a walkover is the director's. Winners move on by hand: a winner shows in the next round when the source lists that match. The free key reads from yesterday on, so an event first read while running starts at its earliest round still listed.
+- **Who may:** the feed acts as The Dive Club's owner, under the mark `tdc.pro_feed` set inside its own functions, which only the service role may call. `private.tdc_pro_lets` is asked in `tdc_can_run_tournament` and `tdc_can_edit_match`, so everybody else, the site owner included, is refused. Deleting one is still the site owner's.
+- **Failures** are kept on the tour (`tdc_pro_failed`) and shown on the owner's page, red, and logged `[pro-feed]`.
+- Tests: 205, and `npm run test:edge` (`pro-feed/*.test.ts`).
+
 ## Deleting a tournament
 
 `tdc_delete_tournament`, the site owner only (`tdc_may_delete_tournament`). It deletes its matches too, off the draw included, each recorded in `tbl_deleted_matches`. Refused while it is sanctioned ("Turn Sanctioned off first.") or once players have paid on the site ("Cancel it instead."). The series' other nights stay.

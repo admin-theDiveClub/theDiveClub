@@ -36,7 +36,7 @@ Last updated: **18 Dec 2026** (other sports and padel's Americano live and tried
 | D7 | **Padel** | Americano and Mexicano live, tried 18 Dec; sets, points and who serves built 18 Dec (UD8) | Later: Up & Down, Ladder, a watch to score from. The list of formats is settled: `docs/design/competitions.md` §1.1 |
 | D8 | **Snooker** | The sport and its three disciplines live; the rest **needs design**, after D7 | A frame's score (shared with padel's), each player's breaks. The list is settled: `docs/design/competitions.md` §1.1 |
 | D9 | **Racing** | **Needs design** | The heat of many entries: places, laps, times, did not finish; then Race, Time attack, Heats and a final, the grid from qualifying. Sim rigs and karts. The list is settled: `competitions.md` §1.1 |
-| D10 | **Pro events** | Designed, not built: `docs/design/pro-events.md` | Real tours on the site from outside feeds: snooker first, the Premier League with it, F1 on hold. Waits on UV's go |
+| D10 | **Pro events** | Snooker built 18 Dec (UD9); the Premier League next | Real tours on the site from outside feeds, listed like any event: `docs/design/pro-events.md`. F1 on hold |
 | D6 | **The player star** | On the profile and each league card | Four defaults to confirm, and whether league nights should record the break † |
 | D5 | **Profile customisation** | Ideas written up, nothing settled | † |
 
@@ -53,6 +53,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | | What | Why, or how |
 |---|---|---|
 | UD8 | **Deploy the site, then push migrations `20261218062912_frames_in_order`, `20261218080220_padel_sets` and `20261218083812_padel_points`** (18 Dec), then test-plan 15.17 to 15.23 on a phone | Every tap lands (match.js); the database refuses a game that skips a number. Your padel match `0180815d` carries on from game 7. Padel can be won on sets, and scored point by point with who serves |
+| UD9 | **Turn on pro events' snooker** (18 Dec): in Supabase set the Edge Function secret `SNOOKER_API_KEY` and the Vault secret `project_url` (`https://db.thediveclub.org`); push migration `20261218084900_pro_events` (with UD8's, which come first); `npx supabase functions deploy pro-feed --use-api --no-verify-jwt`; then switch Snooker main tour on at `/staff/events/` | Within two hours the event on the tour is under Public on `/competitions/`, read once an hour at most. Its read and any failure show under the switch |
 | UD6 | **Push migration `20261215110000_draw_runs_itself`, then deploy the site** (15 Dec) | Until it is pushed the knockout after the groups still waits for Make the knockout. Then 4fx |
 | 4ep | **Check Supabase's Redirect URLs, then try the sign-in card** | Without two entries, Google sign-in and a sign-up email from a league's page land on the home page † |
 | 3 | **Turn on the signup bot check** (Turnstile or hCaptcha) | Entering a competition rests on a confirmed email alone; this is the other half of "a verified account" |

@@ -6,7 +6,8 @@
 // the venue and the owner stand under the name, the date at the row's end.
 // A row opens its card: Open event (everything else is edited on its own page), Sanctioned,
 // Visible to public and the status, kept on Save, and Delete, its name typed to confirm.
-// One read, tdc_owner_events, which the site owner alone is given (20261214110000); the
+// One read, tdc_owner_events, which the site owner alone is given (20261214110000), and the
+// pro tours' switches above it (tdc_pro_tours, tdc_set_pro_tour); the
 // status and the visibility are saved by the functions the event's own page calls.
 // Needs: supabaseClient.js, tdc.js, match-settings.js, competition-settings.js,
 // poster-words.js, parts/common.js, card.js (parts.css).
@@ -38,10 +39,33 @@ TDCLoader.hold((async () => {
 	}
 
 	async function load() {
-		const { data, error } = await TDC.busy(box, supabaseClient.rpc('tdc_owner_events'), statusEl);
+		const [{ data, error }, tours] = await TDC.busy(box, Promise.all([supabaseClient.rpc('tdc_owner_events'), supabaseClient.rpc('tdc_pro_tours')]), statusEl);
 		if (error) { TDC.showSupabaseError(AREA, error, statusEl); return; }
+		if (tours.error) { TDC.showSupabaseError(AREA, tours.error, statusEl); return; }
 		const rows = data || [];
-		box.replaceChildren(...table('Leagues', rows.filter(isLeague)), ...table('Tournaments', rows.filter((e) => !isLeague(e))));
+		box.replaceChildren(...proTours(tours.data || []), ...table('Leagues', rows.filter(isLeague)), ...table('Tournaments', rows.filter((e) => !isLeague(e))));
+	}
+
+	// The pro tours (docs/design/pro-events.md): a switch each, kept at once. On, the site
+	// follows whatever event is on that tour, read once an hour at most for every tour together
+	function proTours(tours) {
+		const time = (t) => (t ? TDC.when.date(t) + ', ' + new Date(t).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' }) : '');
+		return [node('h2', null, 'Pro tours'), ...tours.map((t) => {
+			const i = TDCParts.input('checkbox');
+			i.checked = t.is_on;
+			const said = [t.competition ? 'Following ' + t.competition : t.event ? 'Following ' + t.event : t.is_on ? 'No event on yet' : '',
+				t.ok_at ? 'read ' + time(t.ok_at) : '', 'from ' + t.source].filter(Boolean).join(' · ');
+			const f = TDCParts.field(t.name, i, said);
+			f.classList.add('field-beside');
+			// A failed read on the message pill, red (new-ui.md §3.10)
+			if (t.failure) { const msg = node('div', 'is-error'); TDCParts.message(msg, 'The last read failed, ' + time(t.failed_at) + '.', { hint: t.failure }); f.append(msg); }
+			i.addEventListener('change', () => TDC.busy(f, (async () => {
+				const { error } = await supabaseClient.rpc('tdc_set_pro_tour', { p_tour: t.id, p_on: i.checked });
+				if (error) { i.checked = !i.checked; TDC.showSupabaseError(AREA, error, statusEl); return; }
+				TDC.status(statusEl, '✓ ' + t.name + (i.checked ? ' is on: its next read is within the hour.' : ' is off.'), 'success');
+			})(), statusEl));
+			return f;
+		})];
 	}
 
 	function table(heading, events) {

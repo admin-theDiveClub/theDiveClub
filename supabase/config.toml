@@ -432,3 +432,8 @@ verify_jwt = false
 # checks each route itself (start: a signed-in player, by auth.getUser). Deploy with --no-verify-jwt.
 [functions.payments]
 verify_jwt = false
+
+# Pro events (docs/design/pro-events.md): set off hourly by the database with no login. It is told
+# nothing and asks the database what is due, so a stranger's call changes nothing. Deploy with --no-verify-jwt.
+[functions.pro-feed]
+verify_jwt = false

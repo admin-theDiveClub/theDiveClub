@@ -1,5 +1,5 @@
 // The owner's events page (UV, 14 Dec; /staff/events/, staff-events.js, tdc_owner_events):
-//   venue-owner  The Dive Club's owner: its tile on the staff page; the two tables; a league
+//   venue-owner  The Dive Club's owner: its tile on the staff page; the pro tours' two switches; the two tables; a league
 //                made sanctioned, public and on break from its card, read back, then put back;
 //                Delete not offered while it is sanctioned; a tournament and a league made for
 //                it deleted, each refused first with the wrong name typed
@@ -37,7 +37,7 @@ export default {
 		return [
 			step('its tile', `const t = await until(() => { const x = $('#events-tile'); return x && !x.hidden && x; }); return t ? null : 'no tile';`),
 			{ name: 'the tables', goto: '/staff/events/', expect: '#events tbody tr', shot: 'full' },
-			step('two tables, the owner in each', `const h = $$('#events h2').map((x) => x.textContent).join(); if (h !== 'Leagues,Tournaments') return h; const r = row('${L}'); return /Director/.test(r.querySelector('.is-owner').textContent) && $('#events').scrollWidth <= $('#events').clientWidth + 1 ? null : r.innerText;`),
+			step('the pro tours, then two tables, the owner in each', `const h = $$('#events h2').map((x) => x.textContent).join(); if (h !== 'Pro tours,Leagues,Tournaments') return h; if ($$('#events .field-beside input[type=checkbox]').length !== 2) return 'not a switch for each pro tour'; const r = row('${L}'); return /Director/.test(r.querySelector('.is-owner').textContent) && $('#events').scrollWidth <= $('#events').clientWidth + 1 ? null : r.innerText;`),
 			step('a league’s card', `return (await open('${L}')) || ($(C + 'a.btn').getAttribute('href') === '/competition/?c=${L}' ? null : $(C + 'a.btn').href);`, { shot: true }),
 			step('sanctioned, public, on break', `sessionStorage.setItem('was', await held('${L}')); set('sanctioned', true); set('listed', true); $(C + '[data-choice=on_break]').click(); const no = await save(); if (no) return no; const now = await held('${L}'); return now === 'true true on_break' ? null : now;`),
 			step('sanctioned: no Delete', `const no = await open('${L}'); if (no) return no; return $(C + '[data-act=delete]') ? 'Delete is offered' : $(C + '[data-key=sanctioned]').checked ? null : 'off';`, { shot: true }),

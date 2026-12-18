@@ -84,6 +84,8 @@ The full list is `DATA` in the module, which the page shows; a test checks every
 
 **What counts:** something a player does, or how they play or use the club. **What doesn't** (*Claude's*): a setting, a director's bookkeeping, how something was paid, devices and sign-in, decoration, nationality, anything the venue owns. A new format adds nothing either: its matches are matches, and a bye is none.
 
+**A pro event** (`docs/design/pro-events.md`) adds nothing: its players are walk-ins, and whether pro results ever count is UV's, later.
+
 **No data point for "won this tournament" yet:** it waits for the tournament win state (STATUS 0n).
 
 Where the less obvious ones will be read from, when the real read is built:
