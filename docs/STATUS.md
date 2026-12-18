@@ -36,7 +36,7 @@ Last updated: **18 Dec 2026** (the event card on the sandbox, EC1).
 | D7 | **Padel** | Americano and Mexicano live, tried 18 Dec; sets, points and who serves built 18 Dec (UD8) | Later: Up & Down, Ladder, a watch to score from. The list of formats is settled: `docs/design/competitions.md` §1.1 |
 | D8 | **Snooker** | The sport and its three disciplines live; each frame's points typed in, built 18 Dec (UD13); the rest **needs design** | Scoring pot by pot and each player's breaks, a structure of their own, once a real player has advised (UV). The list is settled: `docs/design/competitions.md` §1.1 |
 | D9 | **Racing** | **Needs design** | The heat of many entries: places, laps, times, did not finish; then Race, Time attack, Heats and a final, the grid from qualifying. Sim rigs and karts. The list is settled: `competitions.md` §1.1 |
-| D10 | **Pro events** | Snooker built 18 Dec (UD9); the Premier League next | Real tours on the site from outside feeds, listed like any event: `docs/design/pro-events.md`. F1 on hold |
+| D10 | **Pro events** | Snooker built 18 Dec (UD9), its frames waiting for snooker.org's API; the Premier League next | Real tours on the site from outside feeds, listed like any event: `docs/design/pro-events.md`. F1 on hold |
 | D11 | **The profile's statistics** | All six sections built 18 Dec (UD11, UD12) | Tried on a phone with real frames; then what the CueScore stats add |
 | D6 | **The player star** | On the profile and each league card | Four defaults to confirm, and whether league nights should record the break † |
 | D5 | **Profile customisation** | Ideas written up, nothing settled | † |

@@ -32,7 +32,7 @@
 | Standings | The draw | Won, drawn, lost, points | Points by place |
 | Pictures | The players' own, where the source gives a licence | **Club crests**, licensing still to check | |
 
-- **Results are kept as a director's score is** (`tbl_match_result_override`, published), because no free source gives a frame, a goal or a lap of its own, and frames are never made up to fit a score. **For now snooker shows the tournament only; frame data is added later** (UV, 18 Dec).
+- **Results are kept as a director's score is** (`tbl_match_result_override`, published), because no free source gives a frame, a goal or a lap of its own, and frames are never made up to fit a score. **For now snooker shows the tournament only; frame data waits for snooker.org's API** (UV, 18 Dec). SnookerAPI holds a match's frames where they were recorded (`/v1/matches/{id}`: each frame's points, breaks of 50 and over), but on 18 Dec none of the Scottish Open's matches the free key reads had any, a day after they were played. When frames are read (UV, 18 Dec): the last 16 on; kept only as the source gives them, and only when they add up to its score, never made to fit it; breaks left out.
 - **Snooker's draw is the source's main draw**, sized by its earliest round listed. The source names each match's round but not its place, so the bracket is worked out from who plays whom next; a best of N set per round becomes that round's own rules.
 - **The Premier League's clubs are teams with no players.** *Claude's:* a team league that allows a team with nobody on it, for pro events only.
 - **A pro's walk-in is never connected to an account, for now** (UV). Whether pro results ever count for points, ratings or a profile is for later.
