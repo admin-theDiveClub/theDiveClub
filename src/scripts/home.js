@@ -154,7 +154,7 @@
 		cards.style.width = cards.style.height = cards.style.top = cards.style.left = '';
 		for (const c of cards.querySelectorAll('.mg-rule.is-cut')) {
 			c.classList.remove('is-cut', 'is-cut2');
-			c.style.clipPath = c.style.paddingRight = c.style.paddingTop = c.style.paddingBottom = '';
+			c.style.clipPath = c.style.paddingLeft = c.style.paddingRight = c.style.paddingTop = c.style.paddingBottom = '';
 			c.querySelector('.mg-rule-picture').removeAttribute('style');
 		}
 		cards.classList.remove('is-free');
