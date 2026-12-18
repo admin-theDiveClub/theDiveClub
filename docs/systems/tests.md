@@ -252,6 +252,7 @@ Each file's header says what it presses. "Writes" means it changes the local cop
 | `competition-teams` | A team league, as its director and a captain. Writes |
 | `competitions`, `leagues-forward`, `tournament-bracket` | The one list; every old address forwarding |
 | `sanctioned`, `staff-events` | Sanctioned events first, with their trophy; the owner's events page. Put back |
+| `staff-import` | The owner's CueScore import, the edge function stood in for (a preview and a Done); a player and a stranger refused. Writes nothing |
 | **Matches** | |
 | `matches` | My Matches |
 | `match-singles` | A singles match from New Match to its agreed card. Writes. It needs its steps checked against the page (STATUS) |

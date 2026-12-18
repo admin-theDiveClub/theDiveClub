@@ -1,0 +1,100 @@
+// Import from CueScore (UV, 18 Dec; /staff/import/, staff-import.js, docs/design/cuescore.md):
+//   venue-owner  The Dive Club's owner: its tile on the staff page; the link box; a preview
+//                (made up, synthetic names: the edge function is stood in for, so no
+//                CueScore and no database write), its event, table with a difference in red,
+//                knockout and players; a player's card, changed to a new walk-in; Save, then
+//                Done with each new walk-in's link; nothing wider than the screen
+//   player       told the page is not theirs
+//   signed-out   asked to sign in
+// The edge function itself (the owner only, its preview and Save) is checked on the local
+// stack by calling it; the database's part by supabase/tests/206_cuescore_import.test.sql.
+
+const PREVIEW = {
+	event: {
+		v: 1, cuescore_id: 5000001, url: 'https://cuescore.com/tournament/Cue+Test+Open/5000001', name: 'Cue Test Open, a long event name to wrap on a phone',
+		starts_on: '2026-03-01', ends_on: '2026-03-02', finished: true, cuescore_status: 'Active', organiser: 'Cue Club', venue: 'Cue Hall',
+		game: { sport: 'cue_sports', discipline: 'blackball', label: 'Blackball' }, race_to: 3, break_rule: 'alternate',
+		win: { type: 'fixed_frames', target: 3, draws: false }, kind: 'tournament', format: 'groups_knockout', format_label: 'Groups then knockout',
+		meetings: 1, groups: 2, through: 1, third_place: false, grand_final_reset: false, team_size: 0, rotation: null, seeds: [],
+		players: [{ id: '101', name: 'Cue Alpha' }, { id: '102', name: 'Cue Bravo' }, { id: '103', name: 'Cue Charlie Longsurname-Doublebarrel' }, { id: '104', name: 'Cue Delta' }],
+		teams: [],
+		matches: [
+			{ id: '1', no: 1, bracket: 'group', round: 1, group: 1, a: '101', b: '102', sa: 2, sb: 1, state: 'played', winner: 'a' },
+			{ id: '2', no: 2, bracket: 'group', round: 1, group: 2, a: '103', b: '104', sa: 0, sb: 0, state: 'void', winner: null, nil: true },
+			{ id: '3', no: 3, bracket: 'main', round: 1, group: null, a: '101', b: '103', sa: 3, sb: 0, state: 'played', winner: 'a' }
+		],
+		standings: [
+			{ group: 1, position: 1, id: '101', name: 'Cue Alpha', played: 1, won: 1, drawn: 0, lost: 0, fw: 2, fl: 1 },
+			{ group: 1, position: 2, id: '102', name: 'Cue Bravo', played: 1, won: 0, drawn: 0, lost: 1, fw: 1, fl: 2 },
+			{ group: 2, position: 1, id: '103', name: 'Cue Charlie Longsurname-Doublebarrel', played: 1, won: 0, drawn: 0, lost: 0, fw: 0, fl: 0 },
+			{ group: 2, position: 2, id: '104', name: 'Cue Delta', played: 1, won: 1, drawn: 0, lost: 0, fw: 0, fl: 0 }
+		],
+		counts: { players: 4, teams: 0, matches: 3, played: 2, frames: 6, frame_detail: false, frame_detail_matches: 0 }, problems: []
+	},
+	players: [
+		{ id: '101', name: 'Cue Alpha', state: 'linked', player_id: '00000000-0000-4000-8000-000000000101', player: { display_name: 'Cue Alpha', has_account: true } },
+		{ id: '102', name: 'Cue Bravo', state: 'suggested', player_id: '00000000-0000-4000-8000-000000000102', player: { display_name: 'C Bravo', has_account: false } },
+		{ id: '103', name: 'Cue Charlie Longsurname-Doublebarrel', state: 'new', player_id: null, player: null },
+		{ id: '104', name: 'Cue Delta', state: 'new', player_id: null, player: null }
+	],
+	problems: [], already: null, can_save: true, error: null,
+	report: { table: {
+		101: { matches_played: 1, matches_won: 1, matches_drawn: 0, matches_lost: 0, frames_won: 2, frames_lost: 1 },
+		102: { matches_played: 1, matches_won: 0, matches_drawn: 0, matches_lost: 1, frames_won: 1, frames_lost: 2 },
+		103: { matches_played: 0, matches_won: 0, matches_drawn: 0, matches_lost: 0, frames_won: 0, frames_lost: 0 },
+		104: { matches_played: 0, matches_won: 0, matches_drawn: 0, matches_lost: 0, frames_won: 0, frames_lost: 0 } } }
+};
+const DONE = { ...PREVIEW, saved: true, can_save: false, report: { competition_id: '00000000-0000-4000-8000-000000000999', matches: ['a', 'b'],
+	new: [{ cuescore_id: '103', player_id: '00000000-0000-4000-8000-000000000103', name: 'Cue Charlie Longsurname-Doublebarrel' },
+		{ cuescore_id: '104', player_id: '00000000-0000-4000-8000-000000000104', name: 'Cue Delta' }] } };
+
+const H = `
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { let v; try { v = fn(); } catch (e) { v = null; } if (v) return v; await sleep(100); } return null; };
+const C = 'dialog.mg-card[open] ';
+const wide = () => document.documentElement.scrollWidth > innerWidth + 1 ? 'the page is wider than the screen' : null;
+`;
+const step = (name, body, extra) => Object.assign({ name, eval: '(async () => { ' + H + body + ' })()' }, extra || {});
+export default {
+	db: 'local',
+	as: ['venue-owner', 'player', 'signed-out'],
+	path: (seed, visitor) => visitor === 'venue-owner' ? '/staff/' : '/staff/import/',
+	ready: '!!document.querySelector("main")',
+	steps: (seed, visitor) => {
+		if (visitor === 'player') return [{ name: 'the page refuses', expect: '#status-msg.error', expectError: true, shot: true }];
+		if (visitor === 'signed-out') return [{ name: 'asked to sign in', expect: 'dialog.cc.si[open]', shot: true }];
+		return [
+			step('its tile', `const t = await until(() => { const x = $('#import-tile'); return x && !x.hidden && x; }); return t ? null : 'no tile';`),
+			{ name: 'the link box', goto: '/staff/import/', expect: '#import-ask:not([hidden]) #import-link', shot: true },
+			step('a preview', `
+				window.__sent = [];
+				supabaseClient.functions.invoke = async (name, opts) => { window.__sent.push([name, opts.body]); await sleep(300); return { data: opts.body.save ? ${JSON.stringify(DONE)} : ${JSON.stringify(PREVIEW)}, error: null }; };
+				$('#import-link').value = 'https://cuescore.com/tournament/Cue+Test+Open/5000001';
+				$('#import-preview').click();
+				if (!(await until(() => $('.staff-import-save')))) return 'no Save: ' + $('#status-msg').textContent;
+				const h = $$('#import h3').map((x) => x.textContent).join();
+				if (h !== 'Group A,Group B,Knockout,Players') return h;
+				if (!$('.staff-import-table tr.is-diff')) return 'Delta’s difference is not flagged';
+				if (!/0–0 nobody played/.test($$('.staff-import-table')[1].textContent)) return 'the 0–0 is not noted';
+				if ($$('.staff-import-players .mg-person-row').length !== 4) return 'not a row a player';
+				return wide();`, { shot: 'full' }),
+			step('a player’s card', `
+				$$('.staff-import-players .mg-person-row')[1].click();
+				if (!(await until(() => $(C + 'input[type=search]')))) return 'no card'; await sleep(500); return null;`, { shot: true }),
+			step('made a new walk-in', `
+				[...$$(C + 'button')].find((b) => /new walk-in/.test(b.textContent)).click();
+				if (!(await until(() => !$(C)))) return 'the card stayed';
+				const r = $$('.staff-import-players .mg-person-row')[1].textContent;
+				return /New walk-in/.test(r) ? null : r;`),
+			step('Save, then Done', `
+				$('.staff-import-save').click();
+				if (!(await until(() => $('.staff-import-done')))) return 'no Done: ' + $('#status-msg').textContent;
+				const sent = window.__sent.at(-1)[1];
+				if (!sent.save || sent.choices['102'] !== null || sent.choices['101'] !== '00000000-0000-4000-8000-000000000101') return JSON.stringify(sent.choices);
+				if ($$('.staff-import-share a').length !== 2) return 'not a link a new walk-in';
+				if (!$('.staff-import-share a').href.includes('/players/?p=00000000-0000-4000-8000-000000000103')) return $('.staff-import-share a').href;
+				return wide();`, { shot: 'full' })
+		];
+	}
+};

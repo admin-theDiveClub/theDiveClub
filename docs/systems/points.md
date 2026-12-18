@@ -86,6 +86,8 @@ The full list is `DATA` in the module, which the page shows; a test checks every
 
 **A pro event** (`docs/design/pro-events.md`) adds nothing: its players are walk-ins, and whether pro results ever count is UV's, later.
 
+**A CueScore import** (`docs/design/cuescore.md`) adds nothing (*Claude's*): its matches are matches and its players ours or walk-ins. Most come with a score and no frames, so a frame-level point finds nothing in them. Whether imported events count is UV's, later.
+
 **No data point for "won this tournament" yet:** it waits for the tournament win state (STATUS 0n).
 
 Where the less obvious ones will be read from, when the real read is built:

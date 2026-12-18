@@ -80,3 +80,33 @@
 .staff-event-title { font-weight: 700; font-size: 1.15rem; }
 .staff-event-card p.hint { color: var(--text-muted); text-align: center; }
 .staff-event-delete { margin-top: var(--space-4); text-align: center; }
+
+/* Import from CueScore (/staff/import/; docs/design/cuescore.md; staff-import.js): the link
+   box, the preview (the event, its stages, its players) and Done */
+.staff-import-ask { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-3); }
+.staff-import-ask .field { margin: 0; }
+.staff-import-said { margin: var(--space-3) 0; }
+.staff-import-event h2 { margin-bottom: var(--space-2); overflow-wrap: anywhere; }
+.staff-import-counts { color: var(--text-muted); margin: var(--space-3) 0 var(--space-4); }
+.staff-import-stage { margin-bottom: var(--space-4); }
+.staff-import-table td, .staff-import-table th { white-space: nowrap; }
+.staff-import-table td.is-name { white-space: normal; overflow-wrap: anywhere; }
+.staff-import-table .is-pos { color: var(--text-muted); width: 1.5rem; }
+.staff-import-table .sub { display: block; color: var(--text-muted); font-size: 0.85rem; }
+.staff-import-table tr.is-diff td, .staff-import-table tr.is-diff .sub, .staff-import-differ { color: var(--color-error); }
+.staff-import-round { margin-bottom: var(--space-2); }
+.staff-import-round summary { cursor: pointer; font-weight: 600; padding: var(--space-2) 0; }
+.staff-import-match { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--space-2); padding: var(--space-1) 0; border-bottom: 1px solid var(--border-color); }
+.staff-import-match > span { overflow-wrap: anywhere; }
+.staff-import-match > span:last-child { text-align: right; }
+.staff-import-match .is-score { color: var(--text-muted); white-space: nowrap; text-align: center; }
+.staff-import-match .is-won { font-weight: 700; }
+.staff-import-players .mg-person-row-name .sub { display: block; color: var(--text-muted); font-size: 0.85rem; }
+.staff-import-state.is-linked { color: var(--color-primary); }
+.staff-import-state.is-suggested { color: var(--color-warning); }
+.staff-import-state.is-new { color: var(--text-muted); }
+.tdc-card .staff-import-save { margin-top: var(--space-4); }
+.staff-import-shares { display: flex; flex-direction: column; gap: var(--space-2); }
+.staff-import-share { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.staff-import-share a { overflow-wrap: anywhere; }
+.tdc-card .staff-import-share .btn { width: auto; margin: 0; flex: none; white-space: nowrap; }

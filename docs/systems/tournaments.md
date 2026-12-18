@@ -498,6 +498,21 @@ A real tour's event on the site, kept up to date by a feed (`docs/design/pro-eve
 - **Failures** are kept on the tour (`tdc_pro_failed`) and shown on the owner's page, red, and logged `[pro-feed]`.
 - Tests: 205, and `npm run test:edge` (`pro-feed/*.test.ts`).
 
+## Imported from CueScore
+
+An event played on CueScore, brought in as a real competition so the event and player pages show it (`docs/design/cuescore.md`, built 18 Dec). **Import only**: nothing updates it afterwards.
+
+- **The site owner only.** `/staff/import/` (the tile on `/staff/`, shown with titles and events). UV pastes a link or an ID; the edge function `cuescore-import` reads CueScore (the browser never does) and `cuescore.ts` turns it into our event (`normalize`). It then calls `public.tdc_cuescore_import(user, event, choices, save, raw)` over a direct database connection, since a big league outlasts the API's 8 seconds. Only `postgres` may run it; it checks the owner itself.
+- **Preview builds and rolls back.** The whole event is made through the usual `tdc_` functions and undone (SQLSTATE `TDCPV`), so the preview's table is the one Save will make. Save fetches CueScore again and builds it for real, in one transaction: all or nothing.
+- **Already here** (the event's ID on `tbl_competitions.cuescore_id`, or any of its matches' IDs on a fixture's `external_ref`, as 8-Ball Mainstream's are): the preview says so with a link, and Save is off.
+- **Players.** `tbl_cuescore_players` links a CueScore ID to one of ours; one of ours may have several. Each row is Linked (by that table), Suggested (one person of ours by that exact name; shown, never silently taken) or New walk-in, and the owner can change any. New walk-ins are made at The Dive Club with CueScore's first and last names. A bye, a walkover or a numbered seat ("PSA 33") is nobody. `tdc_merge_players` moves the links.
+- **Formats.** CueScore 1 single elimination; 64 double elimination; 4 one group a round robin, groups into a knockout as ours (our snake seeding redraws CueScore's groups); 8 a league: singles as a round robin, teams as a league season. A knockout is laid onto our standard draw, walked back from the final; if CueScore's draw is not ours, it is refused. Everything else, and handicaps, sets, innings, high breaks, doubles, is refused with Save off.
+- **Results.** Most CueScore matches have a score and no frames, so a played match is kept as **the director's final score** ("From CueScore"), not as invented frames, and at CueScore's time. A forfeit in a knockout is a walkover; in a table it is not counted, as CueScore counts it. A team league's nights are the real thing: lineups, every frame with its players, both cards signed (`tdc_submit_lineup`, `tdc_record_frame`, `tdc_submit_card`), each checked against CueScore.
+- **Finished** is worked out from the matches, never CueScore's status. It is listed, not sanctioned, and its page says "Imported from CueScore" with a link (`settings.cuescore_id` in `tdc_competition_view`).
+- **Tells nobody.** What the import made in `tbl_notifications` is deleted in the same transaction, by competition, tournament and match.
+- **Kept:** every import in `tbl_cuescore_imports` (who, when, our event, the players chosen, the report, CueScore's raw answer gzipped).
+- Tests: 206, and `npm run test:edge` (`cuescore-import/cuescore.test.ts`); page check `staff-import`.
+
 ## Deleting a tournament
 
 `tdc_delete_tournament`, the site owner only (`tdc_may_delete_tournament`). It deletes its matches too, off the draw included, each recorded in `tbl_deleted_matches`. Refused while it is sanctioned ("Turn Sanctioned off first.") or once players have paid on the site ("Cancel it instead."). The series' other nights stay.

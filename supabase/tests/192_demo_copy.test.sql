@@ -76,12 +76,13 @@ select is(:'c' like '%realkey123%' or :'c' like '%10012345%', false, 'and its ke
 --   tbl_notifications, tbl_credit_top_ups   somebody's own, shown on no event's page
 --   tbl_deleted_matches                     who to tell of a match already gone
 --   tbl_pro_tours                           the owner's switches for the pro tours (20261218084900)
+--   tbl_cuescore_imports                    what an import read from CueScore, the owner's (20261218143000)
 select is((select string_agg(distinct k.conrelid::regclass::text, ', ') from pg_catalog.pg_constraint k
 	where k.contype = 'f' and k.connamespace = 'public'::regnamespace
 		and k.confrelid in (select ('public.' || x)::regclass from unnest(array['tbl_competitions', 'tbl_stages', 'tbl_entities', 'tbl_entries', 'tbl_entry_buy_ins', 'tbl_fixtures', 'tbl_matches', 'tbl_frames',
 			'tbl_tournaments', 'tbl_tournament_entrants', 'tbl_tournament_fixtures', 'tbl_league_seasons', 'tbl_league_fixtures', 'tbl_teams']) x)
 		and replace(k.conrelid::regclass::text, 'public.', '') not in (select name from private.tdc_demo_copy_tables())
-		and replace(k.conrelid::regclass::text, 'public.', '') <> all (array['tbl_notifications', 'tbl_credit_top_ups', 'tbl_deleted_matches', 'tbl_pro_tours'])), null, 'no table of an event is left out unsaid');
+		and replace(k.conrelid::regclass::text, 'public.', '') <> all (array['tbl_notifications', 'tbl_credit_top_ups', 'tbl_deleted_matches', 'tbl_pro_tours', 'tbl_cuescore_imports'])), null, 'no table of an event is left out unsaid');
 select is((select string_agg(name, ', ') from private.tdc_demo_copy_tables() where to_regclass('public.' || name) is null), null, 'and each one named is a table');
 
 select * from finish();

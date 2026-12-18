@@ -195,6 +195,7 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 | `/staff/titles/` | `scripts/title-ladder.js`, `stylesheets/title-ladder.css` | The Dive Club's owner: the title ladder |
 | `/staff/officials/` | `scripts/staff-officials.js` | The Dive Club's owner: coaches and officials |
 | `/staff/events/` | `scripts/staff-events.js` | The Dive Club's owner: every league and tournament, and the pro tours' switches |
+| `/staff/import/` | `scripts/staff-import.js` (styles in `staff.css`) | The site owner: an event brought in from CueScore. `docs/systems/tournaments.md`, "Imported from CueScore" |
 
 ### Addresses that only forward
 
@@ -265,6 +266,7 @@ Where a look is worked out with UV. Styles at the end of `stylesheets/sandbox.cs
 | `supabase/functions/payments/` | Online payments: `core.ts` the routes, `providers/payfast.ts` PayFast. `docs/systems/payments.md` |
 | `supabase/functions/send-shop-emails/` | The shop's receipts; `email.ts` builds each |
 | `supabase/functions/pro-feed/` | Pro events: `feed.ts` one hourly read, `snooker.ts` a tour event's bracket. `docs/systems/tournaments.md`, "Pro events" |
+| `supabase/functions/cuescore-import/` | The CueScore import: `cuescore.ts` reads an event into ours, `index.ts` fetches it and calls `tdc_cuescore_import`. `docs/systems/tournaments.md`, "Imported from CueScore" |
 | `supabase/templates/` | The sign-up and password emails. A record only: the dashboard is where they live |
 | `supabase/tests/` | The database tests. `docs/systems/tests.md` |
 | `supabase/roles.sql`, `supabase/scripts/schema-fingerprint.sql` | The local copy kept equal to production. `docs/systems/tests.md` |

@@ -1,0 +1,172 @@
+// CueScore's events read as ours (cuescore.ts): npm run test:edge. The events are made up, in
+// CueScore's shape, with synthetic names (never a real player's).
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { compareStandings, idOf, isPlaceholder, normalize, penaltyWinner, rotationOf } from './cuescore.ts';
+
+const person = (id: number, first: string, last: string) => ({ playerId: id, name: first + ' ' + last, firstname: first, lastname: last });
+const A = person(101, 'Cue', 'Alpha'), B = person(102, 'Cue', 'Bravo'), C = person(103, 'Cue', 'Charlie'), D = person(104, 'Cue', 'Delta');
+const BYE = person(199, 'bye', 'group 1');
+type M = Record<string, unknown>;
+let id = 1000;
+const match = (no: number, code: string, a: unknown, b: unknown, sa: number, sb: number, more: M = {}): M => ({
+	matchId: ++id, matchno: no, roundCode: code, round: 1, groupNo: code === 'roundX' ? 1 : 0, playerA: a, playerB: b,
+	scoreA: sa, scoreB: sb, raceTo: 3, penalty: 0, matchstatus: 'finished', starttime: '2026-03-01T10:00:00Z',
+	bestOfSets: 0, sets: [], frames: [], winnerNext: '', loserNext: '', properties: {}, ...more,
+});
+const event = (format: number, matches: M[], more: M = {}) => ({
+	tournamentId: 5000001, name: 'Cue Test Open', url: 'https://cuescore.com/tournament/Cue+Test+Open/5000001', type: 0, format,
+	discipline: 'Blackball', defaultRaceTo: 3, breakrule: 'alternate', status: 'Active', starttime: '2026-03-01T08:00:00Z',
+	stoptime: '2026-03-02T18:00:00Z', handicap: [], owner: { name: 'Cue Club' }, venues: [{ name: 'Cue Hall' }], matches, standings: {}, ...more,
+});
+
+test('a link or a number gives the event', () => {
+	assert.equal(idOf('https://cuescore.com/tournament/Gauteng+trials/59804662'), 59804662);
+	assert.equal(idOf('cuescore.com/tournament/v2/Some+Cup/12345678?tab=results'), 12345678);
+	assert.equal(idOf('https://www.cuescore.com/event/Rivonia+League/90115612'), 90115612);
+	assert.equal(idOf('  90115612 '), 90115612);
+	assert.equal(idOf('https://example.com/tournament/x/123456'), null);
+	assert.equal(idOf('https://cuescore.com/player/Somebody/123456'), null);
+	assert.equal(idOf('hello'), null);
+});
+
+test('byes, walkovers and empty places are not players', () => {
+	assert.ok(isPlaceholder(BYE));
+	assert.ok(isPlaceholder({ playerId: 1000615, name: 'Walk Over' }));
+	assert.ok(isPlaceholder({ playerId: 0, name: 'Winner of #497' }));
+	assert.ok(isPlaceholder({ playerId: 55, name: 'PSA 33' }));
+	assert.ok(isPlaceholder(null));
+	assert.ok(!isPlaceholder(A));
+	assert.ok(!isPlaceholder(person(5, 'Byron', 'Byeford')));
+});
+
+test('a penalty gives the match to the side not penalised', () => {
+	assert.equal(penaltyWinner(1), 'b');
+	assert.equal(penaltyWinner(2), 'a');
+	assert.equal(penaltyWinner(16), 'b');
+	assert.equal(penaltyWinner(32), 'a');
+	assert.equal(penaltyWinner(16 | 32), null);
+});
+
+test('a round robin: the bye left out, a penalty void, three frames a match read from the scores', () => {
+	const e = normalize({ event: event(4, [
+		match(1, 'roundX', A, B, 2, 1, { bestOfSets: 3 }),
+		match(2, 'roundX', C, D, 3, 0, { bestOfSets: 3 }),
+		match(3, 'roundX', A, C, 1, 2, { bestOfSets: 3 }),
+		match(4, 'roundX', B, D, 0, 0, { penalty: 16 }),
+		match(5, 'roundX', A, BYE, 0, 0, { penalty: 32 }),
+		match(6, 'roundX', A, D, 3, 0), match(7, 'roundX', B, C, 2, 1), match(8, 'roundX', C, BYE, 0, 0, { penalty: 32 }),
+	], { standings: { 1: [{ position: 1, player: A, played: 3, wins: 2, losses: 1, ties: 0, setWins: 6, setLosses: 3, frameWins: 0, frameLosses: 0 }] } }) });
+	assert.deepEqual(e.problems, []);
+	assert.equal(e.format, 'round_robin');
+	assert.deepEqual(e.players.map((p) => p.name), ['Cue Alpha', 'Cue Bravo', 'Cue Charlie', 'Cue Delta']);
+	assert.deepEqual(e.placeholders, [{ id: '199', name: 'bye group 1' }]);
+	assert.deepEqual(e.win, { type: 'fixed_frames', target: 3, draws: false });
+	assert.deepEqual(e.matches.map((m) => m.state), ['played', 'played', 'played', 'void', 'void', 'played', 'played', 'void']);
+	assert.equal(e.finished, true);
+	assert.deepEqual(e.standings[0], { group: 1, position: 1, id: '101', name: 'Cue Alpha', played: 3, won: 2, drawn: 0, lost: 1, fw: 6, fl: 3 });
+	assert.equal(e.counts.played, 5);
+	assert.equal(e.counts.frames, 15);
+	assert.equal(e.venue, 'Cue Hall');
+	assert.equal(e.game?.discipline, 'blackball');
+});
+
+test('a knockout: a walkover goes to whoever went on, a 0–0 nobody played too', () => {
+	const e = normalize({ event: event(1, [
+		match(1, 'semifinal', A, B, 3, 1, { winnerNext: 3 }),
+		match(2, 'semifinal', C, D, 0, 0, { winnerNext: 3, penalty: 1 }),
+		match(3, 'final', A, D, 0, 0, {}),
+	]) });
+	assert.deepEqual(e.problems, []);
+	assert.equal(e.format, 'single_elimination');
+	assert.equal(e.matches[1].state, 'award');
+	assert.equal(e.matches[1].winner, 'b');
+	assert.equal(e.matches[2].state, 'void', 'a final ended 0–0 with nobody through is no result');
+	assert.equal(e.matches[0].next_w, 3);
+});
+
+test('a double elimination drops a reset final nobody needed', () => {
+	const e = normalize({ event: event(64, [
+		match(1, 'round1', A, B, 3, 0, { winnerNext: 3, loserNext: 4 }),
+		match(2, 'round1', C, D, 3, 1, { winnerNext: 3, loserNext: 4 }),
+		match(3, 'winnerQualification', A, C, 3, 2, { winnerNext: 6, loserNext: 5 }),
+		match(4, 'loserRound1', B, D, 3, 2, { winnerNext: 5 }),
+		match(5, 'loserQualification', C, B, 3, 1, { winnerNext: 6 }),
+		match(6, 'final', A, C, 3, 0, { winnerNext: 7, loserNext: 7 }),
+		match(7, 'final', A, C, 0, 0, { penalty: 32 }),
+	]) });
+	assert.deepEqual(e.problems, []);
+	assert.equal(e.grand_final_reset, false);
+	assert.equal(e.matches.length, 6);
+	assert.equal(e.matches[5].next_w, null);
+});
+
+test('what we cannot take yet is said, and leaves no format', () => {
+	const said = (ev: M) => normalize({ event: ev }).problems.join(' ');
+	assert.match(said(event(2, [match(1, 'round1', A, B, 3, 0)])), /not supported/);
+	assert.match(said(event(32, [match(1, 'round1', A, B, 3, 0)])), /qualifier/);
+	assert.match(said(event(1, [match(1, 'final', A, B, 3, 0)], { handicap: [{ x: 1 }] })), /Handicaps/);
+	assert.match(said(event(1, [match(1, 'final', A, B, 3, 0, { sets: [{ a: 1 }] })])), /sets/);
+	assert.match(said(event(1, [match(1, 'final', A, B, 3, 0)], { discipline: 'Pyramid' })), /Pyramid/);
+	assert.match(said(event(1, [match(1, 'final', A, B, 3, 0)], { type: 2 })), /Doubles/);
+	assert.equal(normalize({ event: event(2, [match(1, 'round1', A, B, 3, 0)]) }).format, null);
+});
+
+test('a night\'s order: the cyclic shift is ours with no rotation, another kept session by session', () => {
+	const said: string[] = [];
+	const cyclic = [];
+	for (let s = 0; s < 3; s++) for (let h = 1; h <= 3; h++) cyclic.push({ sequenceA: h, sequenceB: ((h - 1 + s) % 3) + 1 });
+	assert.equal(rotationOf(cyclic, 3, (p) => said.push(p)), null);
+	const other = [[1, 1], [2, 2], [3, 3], [2, 3], [3, 1], [1, 2], [3, 2], [1, 3], [2, 1]].map(([a, b]) => ({ sequenceA: a, sequenceB: b }));
+	assert.deepEqual(rotationOf(other, 3, (p) => said.push(p)), [[1, 2, 3], [[2, 3], [3, 1], [1, 2]], [[3, 2], [1, 3], [2, 1]]]);
+	assert.equal(rotationOf([{ sequenceA: 1, sequenceB: 1 }, { sequenceA: 1, sequenceB: 2 }, { sequenceA: 2, sequenceB: 1 }, { sequenceA: 2, sequenceB: 2 }], 2, (p) => said.push(p)), null);
+	assert.match(said.join(' '), /twice in a session/);
+});
+
+test('a team league: teams, their players, each night\'s frames, a missing lineup player filled from the frames', () => {
+	const team = (tid: number, name: string) => ({ teamId: tid, name });
+	const T1 = team(801, 'Cue Team One'), T2 = team(802, 'Cue Team Two');
+	const sub = (parent: number, no: number, a: unknown, b: unknown, sa: number, sb: number, more: M = {}) =>
+		({ parentId: parent, matchno: no, playerA: a, playerB: b, scoreA: sa, scoreB: sb, lagWinner: 'A', runoutsA: 0, runoutsB: 0, penalty: 0, ...more });
+	const night = match(1, 'roundX', T1, T2, 3, 1, { properties: { matchsetup: { 1: { 1: '101', 2: '777' }, 2: { 1: '103', 2: '104' } } } });
+	const nid = night.matchId as number;
+	const e = normalize({
+		event: event(8, [night, match(2, 'roundX', T2, T1, 0, 0, { matchstatus: 'waiting' })], {
+			type: 1, settings: { numPlayersInSequence: 2 },
+			individualMatchSetup: [[1, 1], [2, 2], [1, 2], [2, 1]].map(([a, b]) => ({ matchType: '0', sequenceA: a, sequenceB: b })),
+		}),
+		participants: [{ ...T1, captain: A, members: [A, B] }, { ...T2, captain: C, members: [C, D] }],
+		subs: [sub(nid, 1, A, C, 1, 0, { runoutsA: 1 }), sub(nid, 2, B, D, 0, 1), sub(nid, 3, A, D, 1, 0, { lagWinner: 'B', runoutsA: 1 }),
+			sub(nid, 4, B, C, 0, 0, { penalty: 2 })],
+	});
+	assert.deepEqual(e.problems, []);
+	assert.equal(e.format, 'team_league');
+	assert.deepEqual(e.teams.map((t) => [t.name, t.players, t.captain]), [['Cue Team One', ['101', '102'], '101'], ['Cue Team Two', ['103', '104'], '103']]);
+	assert.deepEqual(e.matches[0].setup, { a: ['101', '102'], b: ['103', '104'] }, 'position 2 was nobody\'s player: whoever played its first frame');
+	assert.deepEqual(e.matches[0].frames!.map((f) => [f.no, f.winner, f.lag, f.bf, f.award]),
+		[[1, 'a', 'a', true, false], [2, 'b', 'a', false, false], [3, 'a', 'b', true, false], [4, 'a', null, false, true]]);
+	assert.deepEqual(e.win, { type: 'fixed_frames', target: 4, draws: true });
+	assert.equal(e.finished, false);
+	assert.equal(e.counts.frames, 4);
+});
+
+test('a player on two teams cannot come in yet', () => {
+	const T1 = { teamId: 801, name: 'One' }, T2 = { teamId: 802, name: 'Two' };
+	const e = normalize({ event: event(8, [], { type: 1, settings: { numPlayersInSequence: 1 }, individualMatchSetup: [{ matchType: '0', sequenceA: 1, sequenceB: 1 }] }),
+		participants: [{ ...T1, captain: A, members: [A] }, { ...T2, captain: B, members: [B, A] }] });
+	assert.match(e.problems.join(' '), /two teams \(Cue Alpha\)/);
+});
+
+test('ours beside CueScore\'s: a difference named, a 0–0 nobody played only noted', () => {
+	const theirs = [
+		{ group: 1, position: 1, id: '101', name: 'Cue Alpha', played: 3, won: 2, drawn: 0, lost: 1, fw: 6, fl: 3 },
+		{ group: 1, position: 2, id: '102', name: 'Cue Bravo', played: 3, won: 1, drawn: 0, lost: 1, fw: 3, fl: 3 },
+		{ group: 1, position: 3, id: '103', name: 'Cue Charlie', played: 2, won: 0, drawn: 0, lost: 2, fw: 0, fl: 6 },
+	];
+	const ours = { 101: { played: 3, won: 2, drawn: 0, lost: 1, fw: 6, fl: 3 }, 102: { played: 2, won: 1, drawn: 0, lost: 1, fw: 3, fl: 3 }, 103: { played: 2, won: 1, drawn: 0, lost: 1, fw: 3, fl: 3 } };
+	const nil = { id: '9', no: 9, bracket: 'group', round: 1, group: 1, a: '102', b: '104', sa: 0, sb: 0, race_to: 3, at: null, state: 'void', winner: null, next_w: null, next_l: null, nil: true } as const;
+	const c = compareStandings(theirs, ours, [nil]);
+	assert.deepEqual(c.map((r) => r.diff.length), [0, 0, 2]);
+	assert.match(c[1].note.join(), /ended 0–0 unplayed/);
+});

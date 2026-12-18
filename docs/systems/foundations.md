@@ -313,6 +313,8 @@ Opened by the profile menu's banner, by ⋯, your names and the verified mark on
 
 A row opens its card: Open event (everything else is edited on its own page), **Sanctioned**, Visible to public, the status, kept on Save; Delete, its name typed. Cancelling is not offered, because it gives payments back: that is on the event's own Status card.
 
+`/staff/import/`, the site owner alone, brings an event in from CueScore: `docs/systems/tournaments.md`, "Imported from CueScore".
+
 **Sanctioned** (`tbl_competitions.sanctioned`, `sanctioned_at`, `sanctioned_by`) is set only here, by `tdc_set_competition_sanctioned`, for the event, every match it has and its night tournaments. A match or night made later takes it by a trigger. A new season, or a recurring event's next, starts not sanctioned.
 
 | | Sanctioned | Not |

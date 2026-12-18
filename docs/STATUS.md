@@ -4,7 +4,7 @@
 
 **One line per item.** **†** means the steps, the facts needed and what is still to decide are in `docs/STATUS-detail.md`, under the same section and id. Read it only for the item being worked on. Updated at every milestone (§7).
 
-Last updated: **18 Dec 2026** (other sports and padel's Americano live and tried; every quick tap lands).
+Last updated: **18 Dec 2026** (the CueScore import built, UD10).
 
 **The live database has every migration** up to `20261217100000_americano` (read 18 Dec), but for CR1's. **The live site is `main` at `c667c5f`** (18 Dec): everything below is on it. A row for something newer says **Deploy first**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** all as the repo has them (`send-shop-emails` deployed 15 Dec, 11:08).
 
@@ -54,6 +54,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 |---|---|---|
 | UD8 | **Deploy the site, then push migrations `20261218062912_frames_in_order`, `20261218080220_padel_sets` and `20261218083812_padel_points`** (18 Dec), then test-plan 15.17 to 15.23 on a phone | Every tap lands (match.js); the database refuses a game that skips a number. Your padel match `0180815d` carries on from game 7. Padel can be won on sets, and scored point by point with who serves |
 | UD9 | **Turn on pro events' snooker** (18 Dec): in Supabase set the Edge Function secret `SNOOKER_API_KEY` and the Vault secret `project_url` (`https://db.thediveclub.org`); push migration `20261218084900_pro_events` (with UD8's, which come first); `npx supabase functions deploy pro-feed --use-api --no-verify-jwt`; then switch Snooker main tour on at `/staff/events/` | Within two hours the event on the tour is under Public on `/competitions/`, read once an hour at most. Its read and any failure show under the switch |
+| UD10 | **Try the CueScore import** (18 Dec): push migration `20261218143000_cuescore_import` (after UD8's and UD9's), deploy the site, `npx supabase functions deploy cuescore-import --use-api`; then paste the Gauteng trials link at `/staff/import/` (`docs/design/cuescore.md` §1, Done when 5), then an event you pick | Expected: you, Denver Mahabeer, Jason Govender and Lucas Phofa Linked or Suggested, Prem Rajoo the existing walk-in, 11 new. Save, then the Done list's links |
 | UD6 | **Push migration `20261215110000_draw_runs_itself`, then deploy the site** (15 Dec) | Until it is pushed the knockout after the groups still waits for Make the knockout. Then 4fx |
 | 4ep | **Check Supabase's Redirect URLs, then try the sign-in card** | Without two entries, Google sign-in and a sign-up email from a league's page land on the home page † |
 | 3 | **Turn on the signup bot check** (Turnstile or hCaptcha) | Entering a competition rests on a confirmed email alone; this is the other half of "a verified account" |
@@ -339,6 +340,7 @@ Work is blocked or will be built wrong without these.
 | **The tournament's TV page** (Claude's choices) | The side column at the left; a draw too big shrinks its words instead of scrolling or turning on Active only; the steps' words, and no sign-in step once under way; the tables' card off unless the address ends `&tables=1` |
 | **Under way, where does a director open Entries?** | Paid and the buy-ins are there, but the standings replace the lists once play starts, and a tap on a player puts them in focus |
 | **A round's card mixes Save and kept at once** (ui-list 123) | Its rule waits for Save, the matches added in it don't. The design's rule 5 would put the Save part on a screen of its own |
+| **Can a stranger open a walk-in's page?** (CueScore import, 18 Dec) | Not today: `/players/?p=` asks them to sign in, so the import's share links work for members only. Smallest change: the players page read-only signed out, for walk-ins or anyone in a listed event (`docs/design/cuescore.md` §3.6) |
 | **What else goes in the profile menu's middle** | UV: quick links and views, the business tools, each sport's profile; to be talked about first. Tied to D1, and to where Staff and Log out go |
 | **How far "less motion" reaches** | Claude's choice for now: the dots and the drifting light only. Steppers, fades and switches still follow the phone's own setting. Widening it touches about six shared scripts |
 | Does a coordinator's rejection need a reason? | A dispute does; a rejection requires one today. Confirm it is wanted |

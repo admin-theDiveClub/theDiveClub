@@ -264,6 +264,10 @@ This is for a season whose fixtures are set in advance. A season's nights can al
 - A finished match stays on its fixture; `tdc_detach_league_match` refuses it. A team night off its fixture is gone from everybody's menu; a singles match off its fixture stays in its players' menu.
 - A fixture can be at a venue of its own; on the page it is set for a whole night, from the season's venues. With none, it is at the season's venue if there is only one. Who may choose a venue: `foundations.md`.
 
+### A league brought in from CueScore
+
+A CueScore team league comes in as a league with one season, its teams and every night (`docs/systems/tournaments.md`, "Imported from CueScore"; `private.tdc_cuescore_league`). Each night played is entered as a captain would: both lineups, every frame with who played it, both cards signed. The lag decides each frame's break (`lag_each_frame`), and a break and finish is recorded only when the winner broke and CueScore counted a runout. Its walk-ins are placed directly (`private.tdc_put_league_entrant`), since `tdc_add_league_entrant` takes account holders only. It has no venue. Refused: a player on two teams, doubles frames, a night that is not one frame for every pair of positions.
+
 ### Sessions within a night
 
 With more than one match a night, the fixtures fall into sessions. A session ends where a team would play twice. It is counted from the order of the fixtures and never stored (`TDCLeagueSessions.of` and `line`). The lines are drawn only when they give exactly as many sessions as the most matches any team has that night; an edit that puts a team twice in a session loses them.

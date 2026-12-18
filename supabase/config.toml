@@ -421,6 +421,10 @@ verify_jwt = true
 [functions.notify-card]
 verify_jwt = true
 
+# CueScore import (docs/design/cuescore.md): the site owner only, checked in the function
+[functions.cuescore-import]
+verify_jwt = true
+
 [functions.send-shop-emails]
 verify_jwt = true
 

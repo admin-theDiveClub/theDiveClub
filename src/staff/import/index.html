@@ -1,0 +1,26 @@
+---
+layout: layout.html
+title: Import from CueScore
+description: "The Dive Club's owner: bring an event in from CueScore."
+extraStyles:
+  - /stylesheets/league.css
+  - /stylesheets/parts.css
+  - /stylesheets/staff.css
+extraScripts:
+  - /scripts/parts/card.js
+  - /scripts/staff-common.js
+  - /scripts/staff-import.js
+---
+<div class="tdc-card">
+	<h1>Import from CueScore</h1>
+	<form class="staff-import-ask" id="import-ask" novalidate>
+		<div class="field">
+			<label for="import-link">CueScore event</label>
+			<input id="import-link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://cuescore.com/tournament/…">
+			<div class="hint">The event's address on CueScore, or its number.</div>
+		</div>
+		<button class="btn btn-primary" type="submit" id="import-preview">Preview</button>
+	</form>
+	<div class="status" id="status-msg"></div>
+	<div id="import"></div>
+</div>

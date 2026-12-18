@@ -1,0 +1,162 @@
+// cuescore-import (docs/design/cuescore.md): /staff/import/ brings a CueScore event in.
+//
+// POST { link, choices?, save? } with the owner's login. The function fetches the event from
+// CueScore's public API (never the browser), reads it as ours (cuescore.ts), and hands it to
+// the database, which builds it as the owner: a preview builds it and rolls it back, Save
+// keeps it with CueScore's raw answers. Only the site owner gets past the first check.
+//
+// It talks to the database directly (SUPABASE_DB_URL, which Supabase provides), not through
+// the API: the API stops every statement at 8 seconds, and a league with its frames takes
+// longer. The database function it calls can be called by nothing else.
+//
+// Deploy from the repo root:  npx supabase functions deploy cuescore-import --use-api
+// Supabase provides SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_DB_URL. No secrets of ours.
+
+import { createClient } from 'npm:@supabase/supabase-js@2.117.1';
+import postgres from 'npm:postgres@3.4.5';
+import { idOf, normalize, urls, type Event } from './cuescore.ts';
+
+const LOG = '[cuescore-import]';
+
+// Browsers may only call this from our own site. Not the security check (the owner check is)
+const ALLOWED_ORIGINS = ['https://thediveclub.org', 'http://localhost:8080'];
+
+function corsHeaders(req: Request): Record<string, string> {
+	const origin = req.headers.get('Origin') ?? '';
+	return {
+		'Access-Control-Allow-Origin': ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
+		'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+		'Access-Control-Allow-Methods': 'POST, OPTIONS',
+		'Vary': 'Origin',
+	};
+}
+
+function reply(req: Request, status: number, body: unknown): Response {
+	return new Response(JSON.stringify(body), {
+		status,
+		headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
+	});
+}
+
+const env = {
+	SUPABASE_URL:      Deno.env.get('SUPABASE_URL'),
+	SUPABASE_ANON_KEY: Deno.env.get('SUPABASE_ANON_KEY'),
+	SUPABASE_DB_URL:   Deno.env.get('SUPABASE_DB_URL'),
+};
+const missingSettings = Object.entries(env).filter(([, v]) => !v).map(([k]) => k);
+if (missingSettings.length) console.error(LOG, 'Missing settings:', missingSettings.join(', '));
+
+// One of CueScore's answers, as JSON, or a clear failure
+async function fetchJson(url: string, what: string): Promise<unknown> {
+	let res: Response;
+	try {
+		res = await fetch(url, { signal: AbortSignal.timeout(90_000), headers: { Accept: 'application/json' } });
+	} catch (e) {
+		throw new Error('CueScore did not answer for the ' + what + ' (' + (e as Error).message + ').');
+	}
+	if (!res.ok) throw new Error('CueScore answered ' + res.status + ' for the ' + what + '.');
+	const text = await res.text();
+	try {
+		return JSON.parse(text);
+	} catch {
+		throw new Error('CueScore\'s ' + what + ' was not JSON (' + text.slice(0, 80).replace(/\s+/g, ' ') + ').');
+	}
+}
+
+async function gzip(text: string): Promise<Uint8Array> {
+	const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+	return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+// The owner's choices: CueScore id → one of our players' ids, or null for a new walk-in
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function choicesOf(value: unknown): Record<string, string | null> | null {
+	if (value == null) return null;
+	if (typeof value !== 'object' || Array.isArray(value)) throw new Error('the players chosen are not a list.');
+	const out: Record<string, string | null> = {};
+	for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+		if (!/^\d{1,12}$/.test(k) || (v !== null && (typeof v !== 'string' || !UUID.test(v)))) {
+			throw new Error('a player chosen is not one of ours (' + k + ').');
+		}
+		out[k] = v as string | null;
+	}
+	return out;
+}
+
+// What the page draws: the event without each night's frames, which only the database needs
+function forPage(e: Event) {
+	return { ...e, matches: e.matches.map(({ frames, setup, ...m }) => ({ ...m, frames: frames ? frames.length : 0 })) };
+}
+
+Deno.serve(async (req) => {
+	if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });
+	if (req.method !== 'POST') return reply(req, 405, { error: 'TDC (Error): use POST.' });
+	if (missingSettings.length) {
+		return reply(req, 500, { error: 'TDC (Error): the server is missing settings: ' + missingSettings.join(', ') + '.' });
+	}
+
+	const authHeader = req.headers.get('Authorization');
+	if (!authHeader) return reply(req, 401, { error: 'TDC (Error): no login token was sent.' });
+	const authClient = createClient(env.SUPABASE_URL!, env.SUPABASE_ANON_KEY!, { global: { headers: { Authorization: authHeader } } });
+	const { data: { user }, error: userError } = await authClient.auth.getUser();
+	if (userError || !user) {
+		return reply(req, 401, { error: 'TDC (Error): the login token was refused — ' + (userError?.message ?? 'no user on it') + '.' });
+	}
+
+	let body: Record<string, unknown>;
+	try {
+		body = await req.json();
+	} catch {
+		return reply(req, 400, { error: 'TDC (Error): the request was not JSON.' });
+	}
+	const id = idOf(String(body.link ?? ''));
+	if (!id) {
+		return reply(req, 400, { error: 'That is not a CueScore event link. Paste the address of the event\'s page, or its number.' });
+	}
+	let choices: Record<string, string | null> | null;
+	try {
+		choices = choicesOf(body.choices);
+	} catch (e) {
+		return reply(req, 400, { error: 'TDC (Error): ' + (e as Error).message });
+	}
+	const save = body.save === true;
+
+	const sql = postgres(env.SUPABASE_DB_URL!, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 15 });
+	try {
+		// The owner, before CueScore is asked anything
+		const [{ owner }] = await sql.begin(async (tx) => {
+			await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: user.id, role: 'authenticated' })}, true)`;
+			return await tx`select private.tdc_is_site_owner() as owner`;
+		});
+		if (!owner) return reply(req, 403, { error: 'Only the site owner can bring events in from CueScore.' });
+
+		const event = await fetchJson(urls(id).event, 'event') as Record<string, unknown>;
+		if (!event || typeof event !== 'object' || !('tournamentId' in event)) {
+			return reply(req, 404, { error: 'CueScore has no event ' + id + '.' });
+		}
+		const participants = await fetchJson(urls(id).participants, 'players');
+		// A team event's frames are its sub-matches, all in one answer (7 MB for a 12-team league)
+		const subs = Number(event.type) === 1 ? await fetchJson(urls(id).subs, 'frames') : null;
+		const read = normalize({
+			event,
+			participants: Array.isArray(participants) ? participants : (participants as { participants?: unknown[] })?.participants as unknown[] ?? null,
+			subs: Array.isArray(subs) ? subs : null,
+		});
+		const raw = save ? await gzip(JSON.stringify({ fetched_at: new Date().toISOString(), event, participants, subs })) : null;
+
+		const started = Date.now();
+		const [{ x }] = await sql.begin(async (tx) => {
+			await tx`set local statement_timeout = '300s'`;
+			return await tx`select public.tdc_cuescore_import(${user.id}::uuid, ${tx.json(read as never)}::jsonb,
+				${choices ? tx.json(choices) : null}::jsonb, ${save}, ${raw}::bytea) as x`;
+		});
+		console.log(LOG, (save ? 'Saved' : 'Previewed'), id, 'in', Date.now() - started, 'ms');
+		return reply(req, 200, { event: forPage(read), ...x });
+	} catch (e) {
+		const message = (e as Error).message || String(e);
+		console.error(LOG, 'Failed for', id, message);
+		return reply(req, /site owner/.test(message) ? 403 : 400, { error: message.startsWith('TDC (Error)') ? message : 'TDC (Error): ' + message });
+	} finally {
+		await sql.end({ timeout: 5 });
+	}
+});

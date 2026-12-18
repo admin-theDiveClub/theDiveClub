@@ -68,6 +68,7 @@
 	const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 	const CID = new URLSearchParams(location.search).get('c');
 	let VIEW = null;          // tdc_competition_view's answer
+	let CUESCORE = null;      // the CueScore event it was imported from (settings.cuescore_id)
 	let RUNS = false;         // whoever is looking runs it (or it is a new one being made), with their controls on
 	let SANCTIONED = false;   // marked so by The Dive Club's owner (/staff/events/): its trophy on the banner
 	let CAN_RUN = false;      // the database's own answer (competition.i_run_it), whatever "See it as a player" says
@@ -168,6 +169,7 @@
 		const c = v.competition, s = c.settings || {}, st = (v.stages || [])[0] || {}, r = c.rules || {}, fo = st.format_options || {};
 		CAN_RUN = !!c.i_run_it;
 		SANCTIONED = s.sanctioned === true;
+		CUESCORE = s.cuescore_id || null;
 		RUNS = CAN_RUN && !asPlayer;
 		const id = { p_tournament_id: CID };
 		const [people, fixtures, rounds, roles, buyIns, asks, loose, history, cols, rules3, placeRules, pays, myPay, sidesIn, am] = await Promise.all([
@@ -7079,6 +7081,7 @@
 		const c = v.competition, s = c.settings || {}, r = c.rules || {}, sch = c.schedule || {};
 		CAN_RUN = !!c.i_run_it;
 		SANCTIONED = s.sanctioned === true;
+		CUESCORE = s.cuescore_id || null;
 		RUNS = CAN_RUN && !asPlayer;
 		const id = { p_league_season_id: CID };
 		const teamSeason = (s.side_size || 1) > 1;
@@ -7251,13 +7254,26 @@
 	// (new-ui.md §5.3, §3.10). With no note the pill closes up and keeps no
 	// room (Claude's, answering P1's open question for a pill under a banner).
 	// A league's only: nothing keeps a tournament's notes
+	// A league's notes, and where an event came from (CueScore import, docs/design/cuescore.md:
+	// "Imported from CueScore", its link)
 	function showNotes() {
 		const pill = document.getElementById('mg-notes');
 		if (!pill) return;
 		const text = LEAGUE ? (event.notes || '').trim() : '';
-		if (text) TDCParts.message(pill, text, { hint: 'From whoever runs the league' });
+		let buttons = [];
+		if (CUESCORE) {
+			const a = document.createElement('a');
+			a.className = 'btn btn-secondary btn-sm';
+			a.textContent = 'On CueScore';
+			a.href = 'https://cuescore.com/tournament/?id=' + encodeURIComponent(CUESCORE);
+			a.target = '_blank';
+			a.rel = 'noopener';
+			buttons = [a];
+		}
+		if (text) TDCParts.message(pill, text, { hint: 'From whoever runs the league' + (CUESCORE ? ' · Imported from CueScore' : ''), buttons });
+		else if (CUESCORE) TDCParts.message(pill, 'Imported from CueScore', { buttons });
 		else if (pill.classList.contains('mg-msg')) TDCParts.message(pill, '');
-		pill.hidden = !text;
+		pill.hidden = !text && !CUESCORE;
 	}
 
 	// A league's changes, each field to the league function that keeps it
