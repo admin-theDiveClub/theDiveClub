@@ -144,21 +144,50 @@
 		// Pool's table has the baulk line and the spot the cards are fitted to. Another sport's
 		// drawing has its own lines (a net, a halfway line, snooker's D): its cards go where
 		// pool's would, the line a quarter of the way from the near end and the spot a quarter
-		// from the far (Claude's, 17 Dec, for UV to look at)
-		const pool = full.svg.dataset.sport === 'cue_sports', d = full.svg.getBoundingClientRect(), [cx, cy] = centre(d);
-		const marks = pool ? [...full.svg.querySelectorAll('.si-mark:not(.si-hole)')].map((m) => centre(m.getBoundingClientRect()))
-			: column ? [[d.left + d.width / 4, cy], [d.right - d.width / 4, cy]] : [[cx, d.bottom - d.height / 4], [cx, d.top + d.height / 4]];
+		// from the far (Claude's, 17 Dec, for UV to look at). Snooker's baulk four go to its own
+		// baulk line (UV, 18 Dec, a drawing), clear of the D (clearD)
+		const sport = full.svg.dataset.sport, pool = sport === 'cue_sports', d = full.svg.getBoundingClientRect(), [cx, cy] = centre(d);
+		const lines = [...full.svg.querySelectorAll('.si-mark:not(.si-hole)')];   // snooker's: the baulk line, the D
+		const quarters = column ? [[d.left + d.width / 4, cy], [d.right - d.width / 4, cy]] : [[cx, d.bottom - d.height / 4], [cx, d.top + d.height / 4]];
+		const marks = pool ? lines.map((m) => centre(m.getBoundingClientRect())) : sport === 'snooker' ? [centre(lines[0].getBoundingClientRect()), quarters[1]] : quarters;
 		cards.classList.toggle('is-column', column);
 		cards.style.width = cards.style.height = cards.style.top = cards.style.left = '';
+		for (const c of cards.querySelectorAll(':scope > .mg-rule.is-cut')) {
+			c.classList.remove('is-cut');
+			c.style.clipPath = c.style.paddingRight = c.style.paddingTop = '';
+		}
 		const at = cards.getBoundingClientRect(), gap = parseFloat(getComputedStyle(cards).rowGap);
-		if (full.svg.dataset.sport === 'padel') return fitCourt(column, gap);
+		if (sport === 'padel') return fitCourt(column, gap);
 		if (column) cards.style.width = marks[0][0] - gap - at.left + 'px';
 		else {
 			// Its foot from the room as it is measured, as the table's is: a phone's WebKit can lay the two out a few px apart
 			const foot = r.bottom - (parseFloat(getComputedStyle(cards).bottom) - parseFloat(getComputedStyle(room).bottom)), top = marks[0][1] + gap;
 			Object.assign(cards.style, { top: top + 'px', height: foot - top + 'px' });
 		}
+		if (sport === 'snooker') clearD(marks[0], lines[1].getBoundingClientRect(), column, gap);
 		fitFar(marks[marks.length - 1], gap, column);
+	}
+	// Snooker's D left clear (UV, 18 Dec, a drawing): a card it reaches into is cut round it,
+	// as far from it as the cards are from each other, the cut edged as the card is (home.css,
+	// .is-cut), and its icon and words in what is left beside the D: lying down to its left,
+	// upright under it (Claude's). The D is a half circle on the baulk line, bowed toward the
+	// baulk cushion; the cut is a whole circle, the half past the line being off the card
+	function clearD([x, y], dBox, column, gap) {
+		const r = (column ? dBox.width : dBox.height) + gap, o = 4;   // o: the focus ring's room past the card
+		for (const c of cards.querySelectorAll(':scope > .mg-rule')) {
+			const k = c.getBoundingClientRect();
+			const near = Math.hypot(Math.max(k.left, Math.min(x, k.right)) - x, Math.max(k.top, Math.min(y, k.bottom)) - y);
+			if (near >= r) continue;
+			const ox = x - k.left, oy = y - k.top;
+			c.classList.add('is-cut');
+			c.style.clipPath = 'path(evenodd, "M' + -o + ' ' + -o + 'H' + (k.width + o) + 'V' + (k.height + o) + 'H' + -o + 'Z' +
+				'M' + (ox - r) + ' ' + oy + 'A' + r + ' ' + r + ' 0 1 0 ' + (ox + r) + ' ' + oy + 'A' + r + ' ' + r + ' 0 1 0 ' + (ox - r) + ' ' + oy + 'Z")';
+			c.style.setProperty('--d-x', ox - c.clientLeft + 'px');
+			c.style.setProperty('--d-y', oy - c.clientTop + 'px');
+			c.style.setProperty('--d-r', r + 'px');
+			if (column) c.style.paddingRight = Math.max(0, k.right - (x - r)) + 'px';
+			else c.style.paddingTop = Math.max(0, y + r - k.top) + 'px';
+		}
 	}
 	// Padel's in the service boxes (UV, 18 Dec, a drawing: "keep the buttons as is but let them
 	// be in the quadrants"), next to the net and not by the glass: the baulk's four between the

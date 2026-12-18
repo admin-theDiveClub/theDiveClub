@@ -96,6 +96,21 @@
 /* Those in the baulk in a yellow outline (UV, 13 Dec), their icons with it */
 .tdc-card .home-cards > button.mg-rule { border-color: var(--color-warning); }
 .home-cards > .mg-rule .mg-ring path { stroke: var(--color-warning); }
+/* Snooker's cut round the D (UV, 18 Dec; home.js, clearD): the card ends a gap short of it, and
+   the cut is edged as the rest of the card, a circle about the D's middle */
+.tdc-card .home-cards > button.mg-rule.is-cut { position: relative; overflow: hidden; }
+.home-cards > .mg-rule.is-cut::after {
+	content: '';
+	position: absolute;
+	box-sizing: content-box;
+	left: calc(var(--d-x) - var(--d-r) - 1px);
+	top: calc(var(--d-y) - var(--d-r) - 1px);
+	width: calc(2 * var(--d-r));
+	height: calc(2 * var(--d-r));
+	border: 1px solid var(--color-warning);
+	border-radius: 50%;
+	pointer-events: none;
+}
 /* The four at the table's far end (UV, 12 Dec), past the cross: the same cards, a row or a
    column as those in the baulk; home.js places them (fitFar). In a green outline (UV,
    14 Dec; filled until then), their icons with it. Their words may wrap, and in a row each
