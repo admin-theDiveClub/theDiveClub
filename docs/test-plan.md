@@ -261,6 +261,7 @@ After UD11. One phone, signed in as yourself. About 10 minutes.
 | 16.4 | Tap Break on the switch, then Events | Break says it is not built yet and stays on Overview; Events shows your leagues and matches | ☐ |
 | 16.5 | Open somebody else's profile, then tap a tile | The card has a switch for whose list, theirs first. Compare: one star, one Where you stand, one Rating over time, one year, each with you green and them cream; two rows of Form; Moments with two values a tile | ☐ |
 | 16.6 | Tap Profile | Their own alone, in cream | ☐ |
+| 16.7 | A tournament under way: tap a player in the standings, then **Player** on the switch over the draw | In place of the draw: the player, four tiles (frames, matches, own break, B&F), their star from this event, their matches in order with the round, frames as squares and the score. Tap another player: it follows. Draw brings the bracket back | ☐ |
 
 ---
 

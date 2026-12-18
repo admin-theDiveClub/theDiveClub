@@ -472,6 +472,46 @@ const TDCParts = (() => {
 		return row;
 	}
 
+	// A result in a compact list (UV, 18 Dec: "as compact as possible"; the
+	// profile's tile lists and a competition's Player view): a square at its
+	// start (W, L or D, won filled in the player's colour), a name, a grey line,
+	// the frames as small squares in the order played (won in the colour, lost
+	// grey, a yellow edge on one they broke) and the score or place at its end.
+	// o: { href, mark: 'won' | 'lost' | 'level' (none: no square), tone: 'me'
+	// (green) | 'them' (cream), name, sub, end: words or a node, frames: [{ won, broke }] }
+	const RESULT_LETTER = { won: 'W', lost: 'L', level: 'D' };
+	function resultRow(o) {
+		const row = node(o.href ? 'a' : 'div', 'mg-rrow');
+		if (o.href) row.href = o.href;
+		const tone = o.tone === 'me' ? 'me' : 'them';
+		if (o.mark) row.append(node('span', 'mg-rrow-mark is-' + o.mark + ' is-' + tone, RESULT_LETTER[o.mark]));
+		const text = node('span', 'mg-rrow-text');
+		text.append(node('span', 'mg-rrow-name', o.name), node('span', 'mg-rrow-sub', o.sub || ''));
+		if (o.frames && o.frames.length) {
+			const sq = node('span', 'mg-rrow-squares');
+			for (const f of o.frames) sq.append(node('span', 'mg-rrow-sq' + (f.won ? ' is-won is-' + tone : '') + (f.broke ? ' is-broke' : '')));
+			const w = o.frames.filter((f) => f.won).length;
+			sq.setAttribute('aria-label', w + ' frames won, ' + (o.frames.length - w) + ' lost');
+			text.append(sq);
+		}
+		row.append(text, o.end instanceof Node ? o.end : node('span', 'mg-rrow-end', o.end == null ? '' : String(o.end)));
+		return row;
+	}
+	// Numbers as tiles in a row (the profile's four, a player's in a competition):
+	// each a number large in the display face, its word grey under it; two numbers
+	// a tile on Compare, each in its player's colour. t: { key, name, vals: [{ text,
+	// tone }], label, on } (on given: the tile is a button)
+	function tile(t) {
+		const el = node(t.on ? 'button' : 'div', 'mg-tile');
+		if (t.on) { el.type = 'button'; el.addEventListener('click', t.on); }
+		if (t.key) el.dataset.list = t.key;
+		const vals = node('span', 'mg-tile-vals');
+		for (const v of t.vals) vals.append(node('span', 'mg-tile-val' + (v.tone ? ' is-' + v.tone : ''), v.text));
+		el.append(vals, node('span', 'mg-tile-name', t.name));
+		if (t.label) el.setAttribute('aria-label', t.label);
+		return el;
+	}
+
 	function facts(rows) {
 		const dl = node('dl', 'mg-facts');
 		for (const [label, value] of rows.filter((r) => r && r[1] != null && r[1] !== '')) {
@@ -566,7 +606,7 @@ const TDCParts = (() => {
 
 	return {
 		ring, picBox, byRank, ROLE_NAME, roleName, initials, face, names, person, under, readNames, bannerPerson, clockMark, whole, marked, whenLine, statusBadge, message,
-		search, findPeople, matching, addBox, stops, smallBanner, eventState, matchRow, matchPic, scoreSaid, facts, openRow, heading, choices, field, input, cross, cueTaps,
+		search, findPeople, matching, addBox, stops, smallBanner, eventState, matchRow, matchPic, scoreSaid, resultRow, tile, facts, openRow, heading, choices, field, input, cross, cueTaps,
 		get STATUS_WORDS() { return statusWords(); }
 	};
 })();

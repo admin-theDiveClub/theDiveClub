@@ -15,6 +15,6 @@ export default {
 		{ name: 'forwarded with the id and Rounds', eval: '(() => location.search === ' + JSON.stringify('?c=' + seed.tournament_id + '&mode=rounds') + ' ? null : "landed on " + location.href)()' },
 		{ name: 'local database flag shown', expect: '.tdc-local-db' }
 	].concat(visitor === 'signed-out' ? [] : [
-		{ name: 'the draw on Rounds', eval: '(() => { const b = document.getElementById("mg-rounds-view"); return !b ? "no Rounds switch" : b.checked ? null : "the bracket shows"; })()' }
+		{ name: 'the draw on Rounds', eval: '(() => { const b = document.querySelector("#mg-rounds-view .mg-stops-stop[data-stop=rounds]"); return !b ? "no Rounds stop" : b.getAttribute("aria-checked") === "true" ? null : "the bracket shows"; })()' }
 	])
 };

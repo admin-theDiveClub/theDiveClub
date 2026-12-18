@@ -84,17 +84,6 @@
 /* Frames, matches, events and titles (UV, 18 Dec): four tiles, a grey outline each,
  * the number in the display face over its name; on Compare both players' numbers,
  * each in their colour. */
-.pp-numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); width: 100%; margin-top: var(--space-3); }
-.pp-numbers:empty { display: none; }
-/* A tile is a button (a tap opens its list, UV, 18 Dec): .pp-numbers before it
- * outweighs the card's own button look (design.css .tdc-card button), its press too */
-.pp-numbers .pp-number { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; min-width: 0; min-height: 0; margin: 0; padding: var(--space-2) var(--space-1); border: 1px solid var(--text-muted); border-radius: var(--radius-md); background: none; color: var(--text-primary); font: inherit; cursor: pointer; }
-.pp-numbers .pp-number:is(:hover, :focus-visible, :active) { background: var(--hover-wash); outline: none; }
-.pp-number-vals { display: flex; flex-direction: column; align-items: center; }
-.pp-number-val { font-family: var(--font-display); font-size: 1.2rem; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pp-number-vals:has(> :nth-child(2)) .pp-number-val { font-size: 1rem; }
-.pp-number-val.is-me { color: var(--color-primary); }
-.pp-number-name { font-size: 0.75rem; color: var(--text-muted); }
 .pp-verified svg { width: 70%; height: 70%; fill: none; stroke: var(--color-primary); stroke-width: var(--control-border); stroke-linecap: round; stroke-linejoin: round; }
 .pp-verified svg * { vector-effect: non-scaling-stroke; }
 .tdc-card .pp-hero h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.725rem; line-height: 1.32; overflow-wrap: normal; }   /* a league page's heading line size, 1.5 times (UV, 19 Nov) */
@@ -758,11 +747,8 @@ body:has(.site-nav:not(.is-hidden)) .pp-c-head { top: var(--nav-total); }
 .pp-c-pick .mg-add-box .field { margin: 0; }
 
 /* ── A tile's list, in its card (UV, 18 Dec: "a nice neat list … as compact as
- * possible") ── A month a small grey heading, a row a line and a grey line under
- * it, a hairline between rows; a square at the start (W filled in the player's
- * colour, L grey, D outlined), the number at the end in the display face. Frames
- * adds the match's frames as small squares, won in the colour, lost grey, a
- * yellow edge on one they broke. */
+ * possible") ── A month a small grey heading, the rows TDCParts.resultRow's
+ * (parts.css .mg-rrow). */
 .pp-lcard .mg-stops { margin-bottom: var(--space-2); }
 .pp-lhead { margin: 0 0 var(--space-1); font-size: 0.85rem; color: var(--text-muted); text-align: center; }
 .pp-lhead .is-me { color: var(--color-primary); }
@@ -770,22 +756,3 @@ body:has(.site-nav:not(.is-hidden)) .pp-c-head { top: var(--nav-total); }
 .pp-lgroup { margin: var(--space-3) 0 0; font-family: var(--font-display); font-size: 1.05rem; color: var(--color-primary); }
 .pp-lgroup:first-child { margin-top: 0; }
 .pp-lmonth { margin: var(--space-2) 0 0; padding-bottom: 0.15rem; border-bottom: 1px solid var(--border-color); font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
-.pp-lrow { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding: 0.4rem 0.15rem; border-bottom: 1px solid var(--border-color); color: var(--text-primary); text-decoration: none; }
-.pp-lrow:hover, .pp-lrow:focus-visible { background: var(--hover-wash); outline: none; }
-.pp-lrow:has(> .pp-lrow-mark:empty) { grid-template-columns: minmax(0, 1fr) auto; }   /* no square: the name starts the row */
-.pp-lrow-mark:empty { display: none; }
-.pp-lrow-mark { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; line-height: 1; }
-.pp-lrow-mark.is-won { background: var(--text-primary); color: var(--bg-base); }
-.pp-lrow-mark.is-won.is-me { background: var(--color-primary); }
-.pp-lrow-mark.is-lost { background: var(--border-color); color: var(--text-primary); }
-.pp-lrow-mark.is-level { border: 1px solid var(--text-muted); color: var(--text-muted); }
-.pp-lrow-text { display: flex; flex-direction: column; min-width: 0; }
-.pp-lrow-name { overflow: hidden; font-size: 0.9rem; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; }
-.pp-lrow-sub { overflow: hidden; font-size: 0.75rem; line-height: 1.3; color: var(--text-muted); white-space: nowrap; text-overflow: ellipsis; }
-.pp-lrow-end { font-family: var(--font-display); font-size: 1.1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pp-lrow-end.is-me { color: var(--color-primary); }   /* a title: 1st in the player's colour */
-.pp-lsquares { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 0.2rem; }
-.pp-lsq { width: 7px; height: 7px; border-radius: 1px; background: var(--border-color); }
-.pp-lsq.is-won { background: var(--text-primary); }
-.pp-lsq.is-won.is-me { background: var(--color-primary); }
-.pp-lsq.is-broke { box-shadow: 0 0 0 1px var(--color-warning); }

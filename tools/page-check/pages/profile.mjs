@@ -27,15 +27,15 @@ const title = (words) => `(() => { const t = document.querySelector('${card} h2'
 const row = (key) => `(() => { const b = document.querySelector('${card} .mg-person-row[data-act=${key}]'); if (!b) return 'the Account card has no ${key} row'; b.click(); return null; })()`;
 const back = { name: 'back to the list', eval: `(() => { const b = document.querySelector('${card} .mg-card-back'); if (!b || b.hidden) return 'no Back on the screen'; b.click(); return null; })()`, wait: 700 };
 const type = (sel, words) => `(() => { const i = document.querySelector(${JSON.stringify(sel)}); if (!i) return 'nothing matches ${sel}'; i.value = ${JSON.stringify(words)}; i.dispatchEvent(new Event('input', { bubbles: true })); return null; })()`;
-const tileSum = (key) => `[...document.querySelectorAll('#pp-numbers [data-list=${key}] .pp-number-val')].slice(-1)[0].textContent.split('–').map(Number).reduce((a, b) => a + b, 0)`;
+const tileSum = (key) => `[...document.querySelectorAll('#pp-numbers [data-list=${key}] .mg-tile-val')].slice(-1)[0].textContent.split('–').map(Number).reduce((a, b) => a + b, 0)`;
 const tileCard = (key, words, counted) => [
 	{ name: 'tap the ' + words + ' tile', click: '#pp-numbers [data-list=' + key + ']', wait: 800 },
 	{ name: words, eval: title(words) },
 	{ name: words + ': ' + (counted || 'a list'), eval: counted === 'a row a match'
-		? `(() => { const n = document.querySelectorAll('${card} .pp-lrow').length, t = ${tileSum(key)}; return n === t ? null : n + ' rows for ' + t + ' on the tile'; })()`
+		? `(() => { const n = document.querySelectorAll('${card} .mg-rrow').length, t = ${tileSum(key)}; return n === t ? null : n + ' rows for ' + t + ' on the tile'; })()`
 		: counted === 'a square a frame'
-			? `(() => { const n = document.querySelectorAll('${card} .pp-lsq').length, t = ${tileSum(key)}; return n === t ? null : n + ' squares for ' + t + ' frames on the tile'; })()`
-			: `document.querySelector('${card} :is(.pp-lrow, .pp-empty)') ? null : 'the card lists nothing'`, shot: true },
+			? `(() => { const n = document.querySelectorAll('${card} .mg-rrow-sq').length, t = ${tileSum(key)}; return n === t ? null : n + ' squares for ' + t + ' frames on the tile'; })()`
+			: `document.querySelector('${card} :is(.mg-rrow, .pp-empty)') ? null : 'the card lists nothing'`, shot: true },
 	{ name: 'close the card', eval: 'document.querySelector("dialog.mg-card .cc-icon[aria-label=Close]").click()', wait: 600 }
 ];
 const screen = (key, words, shows) => [
@@ -59,7 +59,7 @@ export default {
 			{ name: 'tap the Matches tile', click: '#pp-numbers [data-list=matches]', wait: 800 },
 			{ name: 'whose: the page\'s player first', eval: `(() => { const s = document.querySelectorAll('${card} .mg-stops-stop'); if (s.length !== 2) return s.length + ' stops over the list'; return document.querySelector('${card} .mg-stops-name').textContent === 'Player 01' ? null : 'the switch starts on ' + document.querySelector('${card} .mg-stops-name').textContent; })()`, shot: true },
 			{ name: 'the other player', click: card + ' .mg-stops-stop[data-stop=me]', wait: 500 },
-			{ name: 'their matches', expect: card + ' .pp-lrow-mark.is-me', shot: true },
+			{ name: 'their matches', expect: card + ' .mg-rrow-mark.is-me', shot: true },
 			{ name: 'close the card', eval: 'document.querySelector("dialog.mg-card .cc-icon[aria-label=Close]").click()', wait: 600 },
 			{ name: 'one star, two players', eval: '(() => { const n = document.querySelectorAll("#pp-star svg").length; return n === 1 ? null : n + " stars on Compare"; })()' },
 			{ name: 'Where you stand, both', eval: '(() => { const d = document.querySelectorAll("#pp-stand .pg-dot"), t = document.querySelectorAll("#pp-stand .pg-dot.is-them"); return d.length && t.length && t.length < d.length ? null : d.length + " dots, " + t.length + " of them cream"; })()', shot: { of: '#pp-stand' } },
@@ -92,7 +92,7 @@ export default {
 			{ name: 'your own profile', expect: '#pp-star svg', wait: 800, shot: 'full' },
 			{ name: 'the hero', shot: { of: '.pp-hero' } },
 			{ name: 'the rating and its 30 days', eval: '(() => { const n = document.querySelector("#pp-rate .pg-rate-num"), m = document.querySelector("#pp-rate .pg-rate-moved"); if (!n || !/^\\d+\\.\\d\\d$/.test(n.textContent)) return "the rating reads " + (n ? n.textContent : "nothing"); return m && /30 days/.test(m.textContent) ? null : "no line for 30 days"; })()' },
-			{ name: 'four numbers', eval: '(() => { const n = document.querySelectorAll("#pp-numbers .pp-number").length; return n === 4 ? null : n + " number tiles"; })()' },
+			{ name: 'four numbers', eval: '(() => { const n = document.querySelectorAll("#pp-numbers .mg-tile").length; return n === 4 ? null : n + " number tiles"; })()' },
 			...tileCard('matches', 'Matches', 'a row a match'),
 			...tileCard('frames', 'Frames', 'a square a frame'),
 			...tileCard('events', 'Events'),

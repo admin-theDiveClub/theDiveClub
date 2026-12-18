@@ -252,7 +252,8 @@ The functions are `tdc_set_sides`, `tdc_add_side`, `tdc_name_side`, `tdc_order_s
 
 The bracket, or the tables, in a card of its own. Before it is filled it shows the shape for the number confirmed.
 
-- **Two looks,** by the icon switch, kept in the browser: the bracket (or the cross table), and **Rounds**, a round under another, a row a match.
+- **Three stops** over it (`TDCParts.stops`): **Draw**, the bracket (or the cross table), and **Rounds**, a round under another, a row a match, the two kept in the browser; and **Player** (UV, 18 Dec), for this visit only.
+- **Player** shows, in place of the draw, how the player in focus (a tap in the standings) played in this event: their name (opening their profile), four tiles (frames won–lost, matches won–lost, frames won on their own break, break & finishes), their star from this event's frames alone, then their matches in the order played, each with its round, its frames as squares and the score. Counted as the profile counts (`players.md`, "How it counts"), from `tdc_player_profile`, read again once a result changes. With nobody in focus it says to tap a player; a team or pair is not shown; signed out it asks to sign in. Active only is put away while it shows. *Claude's: the choice of tiles (UV, 18 Dec: "select relevant stats and visualizations only").*
 - **Active only** hides finished matches and byes.
 - Rounds count from the final: Final, SF, QF, then R and a number. A first round with byes is a Prelim. Byes go to the places the top seeds would have.
 - A round robin or group is a **cross table**: the row player's score in each square, points at the end of the row.

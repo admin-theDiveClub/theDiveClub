@@ -2959,6 +2959,9 @@
 	function focusOn(key) {
 		focusKey = key === focusKey ? null : key;
 		showFocus();
+		// The Player view follows the player in focus (UV, 18 Dec)
+		const pv = playerView && document.querySelector('#mg-matches .mg-pv');
+		if (pv) fillPlayer(pv);
 	}
 	function showFocus() {
 		if (focusKey && !entryByKey(focusKey)) focusKey = null;
@@ -5107,19 +5110,104 @@
 		cancelAnimationFrame(packFrame);
 		packFrame = requestAnimationFrame(() => document.querySelectorAll('#mg-matches .mg-bracket.is-packed').forEach(packBracket));
 	});
+	// Three stops since 18 Dec (UV: "Add a toggle position to the bracket and
+	// rounds view for: player performance"): the draw as drawn (a bracket, or a
+	// table format's tables), Rounds, and Player (below). The first two are kept
+	// in this browser; Player holds for this visit, as the player in focus does
+	// (Claude's). TDCParts.stops, the site's switch of several stops.
+	let playerView = false;
 	function roundsSwitch() {
 		if (roundsRow) return roundsRow;
 		roundsRow = node('div', 'field mg-matches-view');
-		roundsRow.innerHTML = '<label for="mg-rounds-view" class="visually-hidden">Rounds view</label><input type="checkbox" id="mg-rounds-view" data-icon-on="list" data-icon-off="bracket">';
-		const box = roundsRow.querySelector('input');
-		box.checked = roundsView;
-		box.addEventListener('change', () => {
-			roundsView = box.checked;
-			try { localStorage.setItem(ROUNDS_STORE, roundsView ? '1' : '0'); }
-			catch (e) { TDC.error(AREA, 'the view could not be kept in this browser; it holds until the page is left.', e, statusEl); }
-			redrawMatches();
+		roundsRow.id = 'mg-rounds-view';
+		const sw = TDCParts.stops({
+			stops: [{ key: 'draw', name: 'Draw', icon: 'bracket' }, { key: 'rounds', name: 'Rounds', icon: 'list' }, { key: 'player', name: 'Player', icon: 'user' }],
+			value: roundsView ? 'rounds' : 'draw', label: 'Show the matches as',
+			onChange: (key) => {
+				playerView = key === 'player';
+				if (!playerView) {
+					roundsView = key === 'rounds';
+					try { localStorage.setItem(ROUNDS_STORE, roundsView ? '1' : '0'); }
+					catch (e) { TDC.error(AREA, 'the view could not be kept in this browser; it holds until the page is left.', e, statusEl); }
+				}
+				redrawMatches();
+			}
 		});
+		roundsRow.append(sw.el);
 		return roundsRow;
+	}
+
+	/* ---------- Player (UV, 18 Dec) ----------
+	   "Just like we have for the player profiles, we need to see the stats for
+	   the event for the player selected"; "It will obviously be less than on the
+	   player profile so select relevant stats and visualizations only". In place
+	   of the draw, for the player in focus (a tap in the standings): who they
+	   are, four tiles (frames and matches won–lost, frames won on their own
+	   break, break & finishes), their star from this event's frames alone (no
+	   starting frames, as a league's star), and their matches in the order
+	   played, each with its round, its frames as squares and the score. Counted
+	   as the profile counts (players.md, "How it counts"): finished singles
+	   matches of this event, read from tdc_player_profile, so nothing is
+	   counted twice. Signed in only, as a profile is. *Claude's:* the choice of
+	   tiles; a team or pair is not a player, so it is not shown. */
+	const PLAYED = new Map();   // a person's profile for the Player view: { sig, read }, read again once a result changes
+	const eventMatchIds = () => new Set([...FIX.values()].map((x) => x && x.match_id).concat(Object.values(results()).map((r) => r && r.match_id)).filter(Boolean));
+	function playerPanel() {
+		const box = node('div', 'mg-pv');
+		fillPlayer(box);
+		return box;
+	}
+	async function fillPlayer(box) {
+		const e = focusKey ? entryByKey(focusKey) : null;
+		const say = (words) => box.replaceChildren(node('p', 'mg-matches-none', words));
+		if (!e) return say('Tap a player in the standings to see how they played here.');
+		if (isTeam(e)) return say(entryName(e) + ' is a ' + teamWord().toLowerCase() + ': Player shows one player.');
+		if (!SIGNED_IN) return say('Sign in to see how ' + e.display_name + ' played.');
+		if (!e.person_id) { TDC.error(AREA, e.display_name + ' has no player record, so how they played cannot be read.', new Error('entry ' + e.key + ' has no person_id'), statusEl); return say('TDC (Error): ' + e.display_name + '\'s matches could not be read.'); }
+		const sig = JSON.stringify(results());
+		let got = PLAYED.get(e.person_id);
+		if (!got || got.sig !== sig) { got = { sig, read: profileOf(e.person_id) }; PLAYED.set(e.person_id, got); }
+		let profile;
+		try { profile = await TDC.busy(roundsRow, got.read, statusEl); }
+		catch (err) { PLAYED.delete(e.person_id); TDC.error(AREA, 'how ' + e.display_name + ' played could not be read.', err, statusEl); return say('TDC (Error): ' + e.display_name + '\'s matches could not be read.'); }
+		if (!box.isConnected || (focusKey ? entryByKey(focusKey) : null) !== e) return;   // another player tapped, or the draw drawn again, while it was read
+		box.replaceChildren(...playerParts(e, profile));
+	}
+	function playerParts(e, profile) {
+		const ids = eventMatchIds();
+		const tone = profile.player.is_me ? 'me' : 'them';
+		const matches = profile.matches.filter((m) => ids.has(m.match_id) && m.status === 'complete' && !m.doubles)
+			.sort((a, b) => (a.played_at < b.played_at ? -1 : a.played_at > b.played_at ? 1 : 0));
+		const kept = new Set(matches.map((m) => m.match_id));
+		const frames = profile.frames.filter((f) => kept.has(f.match_id));
+		const c = TDCStar.count(frames, STAR_SET.walkovers);
+		const head = TDCParts.person(face(e.avatar_path, e.display_name), e.display_name, under(e), { href: '/players/?p=' + encodeURIComponent(e.person_id), cls: 'mg-pv-who' });
+		if (!matches.length) return [head, node('p', 'mg-matches-none', e.display_name + ' has no finished match here yet.')];
+		const fw = frames.filter((f) => f.won).length;
+		let mw = 0, ml = 0;
+		for (const m of matches) { if ((Number(m.mine) || 0) > (Number(m.theirs) || 0)) mw++; else if ((Number(m.mine) || 0) < (Number(m.theirs) || 0)) ml++; }
+		const tiles = node('div', 'mg-tiles');
+		tiles.append(
+			TDCParts.tile({ name: 'frames', vals: [{ text: fw + '–' + (frames.length - fw), tone }] }),
+			TDCParts.tile({ name: 'matches', vals: [{ text: mw + '–' + ml, tone }] }),
+			TDCParts.tile({ name: 'own break', vals: [{ text: c.b ? Math.round(100 * c.bw / c.b) + '%' : '–', tone }], label: c.b ? c.bw + ' of the ' + c.b + ' frames they broke won' : 'no frames broken' }),
+			TDCParts.tile({ name: 'B&F', vals: [{ text: String(c.bf || 0), tone }], label: (c.bf || 0) + ' break and finish' }));
+		const star = node('div', 'mg-pv-star');
+		star.append(TDCStar.draw('Star for ' + e.display_name + ' in ' + (event.name || 'this event'), [{ counts: c, cls: tone === 'me' ? '' : 'star-cream' }], STAR_SET, STAR_SPOKES, { stats: true }).svg);
+		// Each match's round, as the draw names it
+		const roundOf = new Map();
+		for (const [mk, r] of Object.entries(results())) if (r && r.match_id && SRC.has(mk)) roundOf.set(r.match_id, SRC.get(mk).round || SRC.get(mk).title);
+		const framesOf = (id) => frames.filter((f) => f.match_id === id).sort((a, b) => a.frame_no - b.frame_no);
+		const list = node('div', 'mg-pv-matches');
+		for (const m of matches) {
+			const a = Number(m.mine) || 0, b = Number(m.theirs) || 0;
+			list.append(TDCParts.resultRow({
+				href: (m.team_match ? '/match/?m=' : '/match/?id=') + encodeURIComponent(m.match_id), mark: a > b ? 'won' : a < b ? 'lost' : 'level', tone,
+				name: 'vs ' + m.opponent, sub: [roundOf.get(m.match_id), TDC.when.near(m.played_at)].filter(Boolean).join(' · '),
+				end: TDCParts.scoreSaid(a, b), frames: framesOf(m.match_id)
+			}));
+		}
+		return [head, tiles, star, stage('Matches'), list];
 	}
 	// Round robin, a group stage or Swiss: a row for each round, its heading and its setting
 	function roundRows(n, prefix) {
@@ -5211,6 +5299,10 @@
 		// The switch over the draw where there is a bracket to turn into rounds
 		const view = roundsSwitch();
 		view.hidden = !parts.some((x) => x.classList && ['mg-bracket', 'mg-rounds', 'mg-robin'].some((k) => x.classList.contains(k)));
+		// Player: the draw kept, hidden, so everything that reads it still can; Active only has nothing to act on
+		const playing = playerView && !view.hidden;
+		if (playing) { for (const x of parts) x.hidden = true; parts.push(playerPanel()); }
+		activeSwitch().hidden = playing;
 		const bar = matchesBar();   // the Rounds switch and the active one, side by side
 		for (const old of [...box.children]) if (old !== bar) old.remove();
 		if (bar.parentNode !== box) box.prepend(bar);   // left where it is once there: taken out and put back, its knob stops short

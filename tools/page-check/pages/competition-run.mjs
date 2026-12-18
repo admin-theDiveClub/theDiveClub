@@ -15,6 +15,8 @@
 //
 // The new UI's parts on the page (docs/design/new-ui.md §4, 7 Dec):
 //   what can be tapped is shown once as the page opens (the blank page's parts)
+//   Player over the draw (UV, 18 Dec): a prompt with nobody in focus, then the
+//     leader's tiles, star and matches, as many rows as their matches tile
 //   the settings that had no home, each saved and read back: When time runs
 //     out (Win condition), Who breaks next and B&F needs the breaker
 //     (Discipline), and Scores and approval on the Co-ordinators card
@@ -752,6 +754,29 @@ export default {
 			if (!(await until(() => $('#mg-matches.is-focused') && $$('#mg-matches .mg-match.is-focus').length))) return 'their matches are not in focus';
 			$('#mg-entities .mg-view3-name').click();
 			if (!(await until(() => !$('.is-focused')))) return 'the focus did not end';
+			return null;`),
+		// Player, the third stop over the draw (UV, 18 Dec): how the player in focus played here
+		step('Player: nobody in focus', `
+			const stop = (k) => $('#mg-rounds-view .mg-stops-stop[data-stop=' + k + ']');
+			if (!stop('player')) return 'no Player stop over the draw';
+			stop('player').click();
+			if (!(await until(() => $('#mg-matches .mg-pv')))) return 'the Player view did not show';
+			if ($('#mg-matches .mg-bracket:not([hidden]), #mg-matches .mg-rounds:not([hidden])')) return 'the draw still shows beside it';
+			return /Tap a player in the standings/.test($('#mg-matches .mg-pv').textContent) ? null : 'with nobody in focus it says ' + $('#mg-matches .mg-pv').textContent;`, { shot: true }),
+		step('Player: the leader, how they played', `
+			$('.mg-standings-table tbody tr[data-key]').click();
+			if (!(await until(() => $('#mg-matches .mg-pv .mg-pv-who')))) return 'the player in focus is not shown';
+			if (!(await until(() => $('#mg-matches .mg-pv :is(.mg-tiles, .mg-matches-none)')))) return 'nothing of how they played';
+			if (!$('#mg-matches .mg-pv .mg-tiles')) return 'the leader has no finished match: ' + $('#mg-matches .mg-pv').textContent;
+			const rows = $$('#mg-matches .mg-pv .mg-rrow').length, won = $('#mg-matches .mg-pv .mg-tile:nth-child(2) .mg-tile-val').textContent.split('–').map(Number);
+			if (rows !== won[0] + won[1]) return rows + ' matches listed for ' + won.join('–') + ' on the tile';
+			$('#mg-rounds-view').scrollIntoView({ block: 'start' });
+			await sleep(300);
+			return $('#mg-matches .mg-pv .star-svg') ? null : 'no star';`, { shot: true }),
+		step('back to the draw, the focus ended', `
+			$('#mg-rounds-view .mg-stops-stop[data-stop=draw]').click();
+			$('#mg-entities .mg-view3-name').click();
+			if (!(await until(() => !$('#mg-matches .mg-pv') && $('#mg-matches .mg-match') && !$('.is-focused')))) return 'the draw did not come back';
 			return null;`),
 		step('a standings column added and removed', `
 			const st = $('.mg-standings'); if (!st) return 'no standings while under way';

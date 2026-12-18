@@ -74,10 +74,11 @@ const ready = (key) => step('its draw drawn', `
 	await quiet();
 	return await allShown(sessionStorage.getItem('${key}'));`, { shot: 'full' });
 const roundsView = step('the Rounds view', `
-	const sw = $('#mg-rounds-view'); if (!sw) return 'no Rounds switch';
-	sw.click(); await sleep(600);
+	const stop = (k) => $('#mg-rounds-view .mg-stops-stop[data-stop=' + k + ']');
+	if (!stop('rounds')) return 'no Rounds stop';
+	stop('rounds').click(); await sleep(600);
 	const n = $$('#mg-matches .mg-rounds-round').length;
-	sw.click(); await sleep(600);
+	stop('draw').click(); await sleep(600);
 	return n ? null : 'the Rounds view shows no rounds';`);
 
 export default {

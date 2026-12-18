@@ -2842,3 +2842,55 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
 	:root:not([data-motion="full"]) :is(.mv-tour-hole, .mv-tour-say) { transition: none; }
 }
+
+/* ── Number tiles (TDCParts.tile; UV, 18 Dec) ── Outlined tiles in a row, a
+ * number large in the display face, its word grey under it; two numbers a tile on
+ * Compare, the left player's green. A tile that opens something is a button:
+ * .mg-tiles before it outweighs the card's own button look (design.css .tdc-card
+ * button), its press too. */
+.mg-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); width: 100%; margin-top: var(--space-3); }
+.mg-tiles:empty { display: none; }
+.mg-tiles .mg-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; min-width: 0; min-height: 0; margin: 0; padding: var(--space-2) var(--space-1); border: 1px solid var(--text-muted); border-radius: var(--radius-md); background: none; color: var(--text-primary); font: inherit; }
+.mg-tiles button.mg-tile { cursor: pointer; }
+.mg-tiles button.mg-tile:is(:hover, :focus-visible, :active) { background: var(--hover-wash); outline: none; }
+.mg-tile-vals { display: flex; flex-direction: column; align-items: center; }
+.mg-tile-val { font-family: var(--font-display); font-size: 1.2rem; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mg-tile-vals:has(> :nth-child(2)) .mg-tile-val { font-size: 1rem; }
+.mg-tile-val.is-me { color: var(--color-primary); }
+.mg-tile-name { font-size: 0.75rem; color: var(--text-muted); }
+
+/* ── A result in a compact list (TDCParts.resultRow; UV, 18 Dec: "as compact as
+ * possible") ── A row a line and a grey line under it, a hairline between rows; a
+ * square at the start (W filled in the player's colour, L grey, D outlined), the
+ * score or place at the end in the display face; the frames as 7px squares, won
+ * in the colour, lost grey, a yellow edge on one they broke. Cream is anybody's,
+ * green yours (players.md). */
+.mg-rrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding: 0.4rem 0.15rem; border-bottom: 1px solid var(--border-color); color: var(--text-primary); text-decoration: none; }
+.mg-rrow:has(> .mg-rrow-mark) { grid-template-columns: 1.4rem minmax(0, 1fr) auto; }
+a.mg-rrow:hover, a.mg-rrow:focus-visible { background: var(--hover-wash); outline: none; }
+.mg-rrow-mark { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; line-height: 1; }
+.mg-rrow-mark.is-won { background: var(--text-primary); color: var(--bg-base); }
+.mg-rrow-mark.is-won.is-me { background: var(--color-primary); }
+.mg-rrow-mark.is-lost { background: var(--border-color); color: var(--text-primary); }
+.mg-rrow-mark.is-level { border: 1px solid var(--text-muted); color: var(--text-muted); }
+.mg-rrow-text { display: flex; flex-direction: column; min-width: 0; }
+.mg-rrow-name { overflow: hidden; font-size: 0.9rem; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; }
+.mg-rrow-sub { overflow: hidden; font-size: 0.75rem; line-height: 1.3; color: var(--text-muted); white-space: nowrap; text-overflow: ellipsis; }
+.mg-rrow-sub:empty { display: none; }
+.mg-rrow-end { font-family: var(--font-display); font-size: 1.1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mg-rrow-end.is-me { color: var(--color-primary); }   /* a title: 1st in the player's colour */
+.mg-rrow-squares { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 0.2rem; }
+.mg-rrow-sq { width: 7px; height: 7px; border-radius: 1px; background: var(--border-color); }
+.mg-rrow-sq.is-won { background: var(--text-primary); }
+.mg-rrow-sq.is-won.is-me { background: var(--color-primary); }
+.mg-rrow-sq.is-broke { box-shadow: 0 0 0 1px var(--color-warning); }
+
+/* ── Player, the third stop over the draw (competition.js playerParts; UV,
+ * 18 Dec) ── One column as wide as a phone, centred: the player, the tiles,
+ * their star for this event, then their matches as compact rows. */
+.mg-pv { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; max-width: 34rem; margin: 0 auto; }
+.mg-pv > .mg-stage { margin: var(--space-2) 0 0; }
+.mg-pv .mg-tiles { margin-top: 0; }
+.mg-pv-who { align-self: center; }
+.mg-pv-star { padding-top: var(--space-5); }   /* room for the label over its top spoke, which the star draws outside itself */
+.mg-pv-star .star-svg { max-width: 22rem; }

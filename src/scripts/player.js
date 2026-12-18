@@ -341,17 +341,11 @@
 	function renderNumbers() {
 		const ss = sides();
 		const tallies = ss.map(tally);
-		els.numbers.replaceChildren(...[['frames', 'frames'], ['matches', 'matches'], ['events', 'events'], ['titles', 'titles']].map(([key, words]) => {
-			const tile = node('button', 'pp-number');
-			tile.type = 'button';
-			tile.dataset.list = key;
-			const vals = node('span', 'pp-number-vals');
-			ss.forEach((s, i) => vals.append(node('span', 'pp-number-val is-' + s.tone, tallies[i][key])));
-			tile.append(vals, node('span', 'pp-number-name', words));
-			tile.setAttribute('aria-label', ss.map((s, i) => (ss.length > 1 ? s.name + ': ' : '') + tallies[i][key]).join(', ') + ' ' + words + ': show the list');
-			tile.addEventListener('click', () => openList(key));
-			return tile;
-		}));
+		els.numbers.replaceChildren(...['frames', 'matches', 'events', 'titles'].map((key) => TDCParts.tile({
+			key, name: key, vals: ss.map((s, i) => ({ text: tallies[i][key], tone: s.tone })),
+			label: ss.map((s, i) => (ss.length > 1 ? s.name + ': ' : '') + tallies[i][key]).join(', ') + ' ' + key + ': show the list',
+			on: () => openList(key)
+		})));
 	}
 
 	// ─── What a tile counts, as a list (UV, 18 Dec) ───
@@ -366,18 +360,6 @@
 	const ORDINAL = { 1: '1st', 2: '2nd', 3: '3rd', 4: '4th' };
 	const monthOf = (at) => new Date(at).toLocaleString('en-ZA', { month: 'long', year: 'numeric' });
 	const dayOf = (at) => { const d = new Date(at); return d.getDate() + ' ' + d.toLocaleString('en-ZA', { month: 'short' }); };   // "1 Dec": en-ZA would write "01 Dec"
-	// One row: a square at its start (a letter, or empty), a name, a grey line,
-	// the frames as squares (Frames alone) and the number or place at its end
-	function listRow(href, mark, name, sub, end, squares) {
-		const row = node('a', 'pp-lrow');
-		row.href = href;
-		const box = node('span', 'pp-lrow-mark' + (mark ? ' is-' + mark.cls : ''), mark ? mark.text : '');
-		const text = node('span', 'pp-lrow-text');
-		text.append(node('span', 'pp-lrow-name', name), node('span', 'pp-lrow-sub', sub));
-		if (squares) text.append(squares);
-		row.append(box, text, end instanceof Node ? end : node('span', 'pp-lrow-end', end || ''));
-		return row;
-	}
 	// The rows under a month heading each, newest first; items carry their time as at
 	function byMonth(items, draw) {
 		const out = [];
@@ -389,7 +371,7 @@
 		}
 		return out;
 	}
-	const result = (a, b) => (a > b ? { cls: 'won', text: 'W' } : a < b ? { cls: 'lost', text: 'L' } : { cls: 'level', text: 'D' });
+	const result = (a, b) => (a > b ? 'won' : a < b ? 'lost' : 'level');
 	function listOf(key, s) {
 		const tone = s.tone;
 		if (key === 'frames' || key === 'matches') {
@@ -407,21 +389,17 @@
 				const sub = kindLabel(x.m) + ' · ' + dayOf(x.at);
 				if (key === 'matches') {
 					const a = Number(x.m.mine) || 0, b = Number(x.m.theirs) || 0;
-					const r = result(a, b);
-					return listRow(matchHref(x.m), { cls: r.cls + ' is-' + tone, text: r.text }, 'vs ' + x.m.opponent, sub, a + '–' + b);
+					return TDCParts.resultRow({ href: matchHref(x.m), mark: result(a, b), tone, name: 'vs ' + x.m.opponent, sub, end: TDCParts.scoreSaid(a, b) });
 				}
 				const fw = x.frames.filter((f) => f.won).length;
-				const squares = node('span', 'pp-lsquares');
-				for (const f of x.frames) squares.append(node('span', 'pp-lsq' + (f.won ? ' is-won is-' + tone : '') + (f.broke ? ' is-broke' : '')));
-				squares.setAttribute('aria-label', fw + ' won, ' + (x.frames.length - fw) + ' lost');
-				return listRow(matchHref(x.m), null, 'vs ' + x.m.opponent, sub, fw + '–' + (x.frames.length - fw), squares);
+				return TDCParts.resultRow({ href: matchHref(x.m), tone, name: 'vs ' + x.m.opponent, sub, end: TDCParts.scoreSaid(fw, x.frames.length - fw), frames: x.frames });
 			});
 			return items.length ? [head, ...rows] : [node('p', 'muted pp-empty', key === 'frames' ? 'No finished frames yet.' : 'No finished matches yet.')];
 		}
 		const tours = events.get(s.p.player.player_id);
 		if (!tours) return [node('p', 'muted pp-empty', 'The events could not be read.')];
-		const tourRows = (list) => byMonth(list.map((t) => ({ t, at: t.at })), (x) => listRow(leagueHref(x.t.competition_id),
-			null, x.t.name, 'Tournament · ' + dayOf(x.at), node('span', 'pp-lrow-end' + (x.t.place === 1 ? ' is-' + tone : ''), ORDINAL[x.t.place] || '')));
+		const tourRows = (list) => byMonth(list.map((t) => ({ t, at: t.at })), (x) => TDCParts.resultRow({ href: leagueHref(x.t.competition_id),
+			name: x.t.name, sub: 'Tournament · ' + dayOf(x.at), end: node('span', 'mg-rrow-end' + (x.t.place === 1 ? ' is-' + tone : ''), ORDINAL[x.t.place] || '') }));
 		if (key === 'titles') {
 			const won = tours.filter((t) => t.place === 1);
 			return won.length ? tourRows(won) : [node('p', 'muted pp-empty', 'No titles yet.')];
@@ -438,7 +416,7 @@
 		}
 		const out = [];
 		if (tours.length) out.push(node('p', 'pp-lgroup', 'Tournaments'), ...tourRows(tours));
-		if (seasons.size) out.push(node('p', 'pp-lgroup', 'Leagues'), ...byMonth([...seasons.values()], (x) => listRow(leagueHref(x.id), null, x.name, 'League · last played ' + dayOf(x.at), x.w + '–' + x.l)));
+		if (seasons.size) out.push(node('p', 'pp-lgroup', 'Leagues'), ...byMonth([...seasons.values()], (x) => TDCParts.resultRow({ href: leagueHref(x.id), name: x.name, sub: 'League · last played ' + dayOf(x.at), end: x.w + '–' + x.l })));
 		return out.length ? out : [node('p', 'muted pp-empty', 'No events yet.')];
 	}
 	function openList(key) {
