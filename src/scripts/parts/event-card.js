@@ -1,6 +1,6 @@
 // The event card (UV, 18 Dec; docs/ui-list.md 405): a championship, a league
-// or a tournament as a card twice as tall as it is wide. Its top is the
-// event's picture, the whole of it, 1.618 times the bottom, set in by the
+// or a tournament as a card 1.618 times as tall as it is wide. Its top is the
+// event's picture, the whole of it, a square, 1.618 times the bottom, set in by the
 // site's inset shadow; its bottom the event's name in the display font. In
 // its bottom left corner, inside its border, a square as big as a card's
 // toggle handle, filled, curving into the border, with the event type's icon
@@ -92,6 +92,9 @@ const TDCEventCard = (() => {
 		// last: what that press turned out to be, for the click after it
 		let timer = 0, press = null, last = null, held = false, up = false;
 		const raise = (on) => {
+			// Up, the name's part shrinks to the name, so the details have the rest:
+			// measured here, so the height slides (parts.css, --ev-head-up)
+			if (on) card.style.setProperty('--ev-head-up', head.firstElementChild.offsetHeight + 'px');
 			up = on;
 			card.classList.toggle('is-up', on);
 			details.setAttribute('aria-hidden', on ? 'false' : 'true');

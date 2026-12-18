@@ -26,7 +26,7 @@
 //     win, the winner taken back; the lag changed but never cleared; a frame
 //     nobody may change. Then each other choice of its look: the name, the
 //     half, a hold for the special wins, the slide to undo
-//   The event card (ui-list 405): twice as tall as it is wide, the picture
+//   The event card (ui-list 405): 1.618 times as tall as wide, the picture
 //     the whole top half to the border, the type's square a knob in the
 //     bottom-left corner; a tap opens its pop-up; a hold slides the line up
 //     and opens nothing; a finger that moves is not a hold; each look of
@@ -668,7 +668,7 @@ export default {
 			return twChips().map((b) => b.textContent).join(' ') === 'B&F GB' ? null : 'the live look did not come back';`) },
 
 		// ── The event card (ui-list 405) ──
-		{ name: 'event card: twice as tall as wide, the picture 1.618 times the bottom, the square in the corner', eval: js(evPress + `
+		{ name: 'event card: 1.618 times as tall as wide, the picture 1.618 times the bottom, the square in the corner', eval: js(evPress + `
 			const cards = evCards();
 			if (cards.length !== 7) return cards.length + ' event cards';
 			// The toggle on the same card: its handle and the icon in it
@@ -681,9 +681,10 @@ export default {
 				const r = c.getBoundingClientRect(), p = $('.ev-pic', c).getBoundingClientRect(), b = $('.ev-type', c).getBoundingClientRect(), panel = $('.ev-panel', c).getBoundingClientRect();
 				const icon = $('.ev-type svg', c).getBoundingClientRect(), name = $('.ev-name', c).textContent;
 				const inner = r.height - 2, top = p.height, bottom = inner - p.height;
-				if (Math.abs(r.height - 2 * r.width) > 1) return name + ': ' + r.width + ' wide, ' + r.height + ' tall';
+				if (Math.abs(r.height - 1.618 * r.width) > 1) return name + ': ' + r.width + ' wide, ' + r.height + ' tall';
 				if (Math.abs(p.top - r.top - 1) > 0.5 || Math.abs(p.left - r.left - 1) > 0.5 || Math.abs(r.right - 1 - p.right) > 0.5) return name + ': the picture does not reach the border';
 				if (Math.abs(top / bottom - 1.618) > 0.01) return name + ': the picture is ' + (top / bottom).toFixed(3) + ' times the bottom';
+				if (Math.abs(p.height - p.width) > 1) return name + ': the picture is ' + p.width + ' by ' + p.height + ', not square';
 				if (Math.abs(panel.top - p.bottom) > 1) return name + ': the bottom does not start where the picture ends';
 				if (Math.abs(b.left - r.left - 1) > 0.5 || Math.abs(r.bottom - 1 - b.bottom) > 0.5) return name + ': the type square is not inside the bottom-left corner';
 				if (Math.abs(b.width - knob.width) > 0.5 || Math.abs(b.height - knob.height) > 0.5) return name + ': the type square is ' + b.width + ', the toggle\\'s handle ' + knob.width;
@@ -692,6 +693,8 @@ export default {
 				if (getComputedStyle(t).backgroundColor !== green) return name + ': the type square is not filled';
 				for (const side of ['::before', '::after']) if (getComputedStyle(t, side).backgroundImage.indexOf('radial-gradient') < 0) return name + ': no curve into the border at ' + side;
 				if (!/Rushford/.test(getComputedStyle($('.ev-name', c)).fontFamily)) return name + ': not in the display font';
+				const nm = $('.ev-name', c), head = $('.ev-head', c).getBoundingClientRect(), words = nm.getBoundingClientRect();
+				if (nm.scrollHeight > nm.clientHeight + 1 || words.top < head.top || words.bottom > head.bottom) return name + ': the name is cut short';
 			}
 			const empty = $('.ev-pic.is-empty', cards[6]);
 			if (!empty || !$(':scope > svg', empty) || $('.tdc-shaped', empty)) return 'no picture: not a trophy alone, or a frame round it';
@@ -718,7 +721,11 @@ export default {
 			if (!c.classList.contains('is-up')) return 'held, the line did not slide up';
 			const r = c.getBoundingClientRect(), panel = $('.ev-panel', c).getBoundingClientRect();
 			if (Math.abs(panel.top - r.top - 1) > 1) return 'the bottom half does not fill the card';
-			return getComputedStyle($('.ev-details', c)).opacity === '1' ? null : 'the details do not show';`), shot: shot('event-card') },
+			if (getComputedStyle($('.ev-details', c)).opacity !== '1') return 'the details do not show';
+			const detBox = $('.ev-details', c).getBoundingClientRect(), lastLine = $('.ev-details', c).lastElementChild.getBoundingClientRect();
+			const nm = $('.ev-name', c).getBoundingClientRect(), hd = $('.ev-head', c).getBoundingClientRect();
+			if (nm.top < hd.top - 0.5 || nm.bottom > hd.bottom + 0.5) return 'up, the name is cut short';
+			return lastLine.bottom <= detBox.bottom + 0.5 ? null : 'up, the last detail is cut off';`), shot: shot('event-card') },
 		{ name: 'event card: let go, it drops and opens nothing', eval: js(evPress + `
 			const c = evCards()[1]; evUp(c); await sleep(450);
 			if (c.classList.contains('is-up')) return 'let go, it stays up';

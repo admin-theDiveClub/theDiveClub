@@ -2901,9 +2901,10 @@ a.mg-rrow:hover, a.mg-rrow:focus-visible { background: var(--hover-wash); outlin
 .mg-pv-star { padding-top: var(--space-5); }   /* room for the label over its top spoke, which the star draws outside itself */
 .mg-pv-star .star-svg { max-width: 22rem; }
 
-/* The event card (parts/event-card.js; UV, 18 Dec, ui-list 405): twice as
-   tall as it is wide. The whole top of it is the picture, 1.618 times the
-   bottom (--ev-split: the line at 61.8% of the height), set in by the site's
+/* The event card (parts/event-card.js; UV, 18 Dec, ui-list 405): a golden
+   rectangle, 1.618 times as tall as it is wide (UV: the name's part shorter,
+   the picture with it). The whole top of it is the picture, a square, 1.618
+   times the bottom (--ev-split: the line at 61.8% of the height), set in by the site's
    inset shadow; the bottom is a panel as tall as the card, set that far down,
    the name in the display font at its top. A hold slides it up (.is-up) and
    its details fill the card. In the bottom left, inside the border, the
@@ -2919,7 +2920,7 @@ a.mg-rrow:hover, a.mg-rrow:focus-visible { background: var(--hover-wash); outlin
 	--ev-r: var(--radius-sm);
 	container-type: inline-size;
 	position: relative; box-sizing: border-box; display: block;
-	width: 100%; min-width: 0; height: auto; min-height: 0; aspect-ratio: 1 / 2; margin: 0; padding: 0;
+	width: 100%; min-width: 0; height: auto; min-height: 0; aspect-ratio: 1 / 1.618; margin: 0; padding: 0;   /* the picture square, the name 0.618 of the width under it (Claude's, for UV's "shorter") */
 	border: 1px solid var(--text-muted); border-radius: var(--radius-md); background: var(--bg-base); box-shadow: none;
 	color: var(--text-primary); font: inherit; font-weight: 400; letter-spacing: normal; text-transform: none; text-align: center; text-decoration: none;
 	overflow: hidden; cursor: pointer;
@@ -2944,13 +2945,13 @@ button.ev-card:focus-visible { outline: 2px solid var(--color-primary); outline-
 .ev-head {
 	flex: none; box-sizing: border-box; height: calc(100% - var(--ev-split));
 	display: flex; align-items: center; justify-content: center;
-	padding: calc(var(--ev-badge) + var(--space-1)) var(--space-3);
+	padding: var(--space-1) var(--space-3) var(--ev-badge);
 	transition: height 0.3s ease, padding 0.3s ease;
 }
-.ev-card.is-up .ev-head { height: 30%; padding: var(--space-3); }
+.ev-card.is-up .ev-head { height: calc(var(--ev-head-up, 30%) + 2 * var(--space-2)); padding: var(--space-2) var(--space-3); }   /* the name's own height, set as it rises (event-card.js) */
 .ev-name {
-	display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
-	font-family: var(--font-display); font-size: clamp(1.05rem, 12cqi, 1.6rem); font-weight: 400; line-height: 1.32; overflow-wrap: anywhere;
+	display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+	font-family: var(--font-display); font-size: clamp(1rem, 10.5cqi, 1.5rem); font-weight: 400; line-height: 1.32; overflow-wrap: anywhere;
 }
 .ev-details {
 	flex: 1 1 auto; min-height: 0; overflow: hidden;
