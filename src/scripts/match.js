@@ -1792,7 +1792,10 @@
 	function newHistoryBlock(rule, frames, lag, names, tracked) {
 		const slots = Math.max(newStageSlots(rule, frames), frames.length + (matchOver() ? 0 : 1));
 		const who = tracked ? newStageBreakers(frames, lag, slots) : [];
-		const block = div('mv-hb' + (tracked ? '' : ' is-plain'));
+		// A snooker frame's totals stand where a break's word does, over the
+		// top row and under the bottom one (UV, 18 Dec), so those rows show
+		const totals = frames.some((fr) => fr.home_points != null);
+		const block = div('mv-hb' + (tracked || totals ? '' : ' is-plain'));
 		const cellOf = (cls, words) => { const c = div('mv-hb-c ' + cls); if (words != null && words !== '') c.textContent = String(words); return c; };
 		const names3 = div('mv-hb-side mv-hb-names');
 		names3.setAttribute('aria-hidden', 'true');
@@ -1824,14 +1827,17 @@
 				box.className = 'mg-sq-box is-' + (f ? (f.status === 'complete' && f.winner_side === side ? 'in' : 'off') : 'free') + (who[i] === side ? ' is-broke' : '');
 				return cellOf('is-sq').appendChild(box).parentElement;
 			};
-			const brk = (side) => cellOf('is-brk', f && tracked && f.break_side === side && f.break_outcome ? BREAK_OUTCOME[f.break_outcome] : '');
+			const brk = (side) => (f && f.home_points != null
+				? cellOf('is-brk is-pts' + (f.winner_side === side ? ' is-won' : ''), f[side + '_points'])
+				: cellOf('is-brk', f && tracked && f.break_side === side && f.break_outcome ? BREAK_OUTCOME[f.break_outcome] : ''));
 			const secs = f ? frameSecs(f) : null;
 			col.append(cellOf('is-no', i + 1), brk('home'), sq('home'), cellOf('is-time', secs !== null ? dur(secs) : ''), sq('away'), brk('away'));
 			if (f) {
 				col.type = 'button';
 				col.dataset.no = String(f.no);
 				col.dataset.noDots = '';
-				const won = f.status === 'abandoned' ? 'abandoned' : f.winner_side ? MATCH[f.winner_side].name + ' won' : '';
+				const won = f.status === 'abandoned' ? 'abandoned' : f.winner_side ? MATCH[f.winner_side].name + ' won'
+					+ (f.home_points != null ? ', ' + f.home_points + '–' + f.away_points : '') : '';
 				col.setAttribute('aria-label', 'Frame ' + f.no + (won ? ': ' + won : '') + '. Tap to change it');
 				col.addEventListener('click', () => openFrameCard(f.no));
 			} else col.setAttribute('aria-hidden', 'true');
@@ -2939,9 +2945,15 @@
 			else { f.break_side = value; f.break_side_manual = true; }
 		} else if (field === 'break_outcome') {
 			f.break_outcome = value === 'none' ? null : value;
+		} else if (field === 'points') {
+			// A snooker frame's totals, typed on its card (TDCFrameCard)
+			f.home_points = value ? value.home : null;
+			f.away_points = value ? value.away : null;
 		} else if (field === 'result') {
 			// A game's points are its winner's: another result leaves none
 			if (value === 'abandoned' || value !== f.winner_side + ':' + (f.result_event || 'win')) f.points = null;
+			// A snooker frame's totals: the winner has more, so another winner leaves none
+			if (value === 'abandoned' || value.split(':')[0] !== f.winner_side) { f.home_points = null; f.away_points = null; }
 			if (value === 'abandoned') {
 				f.status = 'abandoned';
 				f.winner_side = null;
@@ -4137,7 +4149,7 @@
 			.from('tbl_frames')
 			.select('id, frame_no, break_side, break_side_manual, break_player_id, break_outcome,'
 				+ ' winner_side, result_event, status, referee_player_id,'
-				+ ' rack_started_at, started_at, ended_at, paused_seconds, points,'
+				+ ' rack_started_at, started_at, ended_at, paused_seconds, points, home_points, away_points,'
 				+ ' tbl_frame_participants (side, player_id, play_order)')
 			.eq('match_id', id)
 			.order('frame_no');
@@ -4181,7 +4193,8 @@
 				started_at: msOrNull(f.started_at),
 				ended_at: msOrNull(f.ended_at),
 				paused_seconds: f.paused_seconds,
-				points: f.points   // a padel game's, in order (20261218083812)
+				points: f.points,   // a padel game's, in order (20261218083812)
+				home_points: f.home_points, away_points: f.away_points   // a snooker frame's totals (20261218195807)
 			};
 		});
 
@@ -5529,6 +5542,9 @@
 
 		// A padel game's points, where it was scored point by point
 		if (f.points) payload.points = f.points;
+		// A snooker frame's totals, where they were typed: sent with every
+		// write of the frame, as a write without them leaves none
+		if (f.home_points != null && f.away_points != null) { payload.home_points = f.home_points; payload.away_points = f.away_points; }
 
 		return payload;
 	}

@@ -2684,6 +2684,12 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 .mg-sq-meter.is-fit { container-type: inline-size; min-width: 0; }
 .mg-sq-meter.is-fit .mg-sq-row { flex-wrap: nowrap; }
 .mg-sq-meter.is-fit .mg-sq-box { --fit: calc((100cqi - (var(--n) - 1) * var(--sq-gap)) / var(--n)); width: min(var(--sq), var(--fit)); height: min(var(--sq), var(--fit)); border-radius: calc(min(var(--sq), var(--fit)) * 0.2); }
+/* A snooker frame's totals under its squares (competition.js, historyBars;
+   UV, 18 Dec): one number a square, as wide as it, the winner's green */
+.mg-mc-hpts { display: flex; gap: var(--sq-gap); margin-top: 0.2rem; }
+.mg-mc-hpt { --fit: calc((100cqi - (var(--n) - 1) * var(--sq-gap)) / var(--n)); flex: none; width: min(var(--sq), var(--fit)); color: var(--text-muted); font-size: 0.65rem; font-weight: 600; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mg-mc-hpt.is-won { color: var(--color-primary); }
+.mg-mc-history.has-pts .mg-mc-hname { padding-bottom: 0.85rem; }   /* level with its squares, not with squares and numbers */
 .mg-mc-hang .mg-break-lines { height: 1.25rem; }
 .cc.mg-card .mg-mc-hang + .mg-mc-open,
 .cc.mg-card .mg-mc-hang + .mg-mc-acts { margin-top: var(--space-4); }   /* a match not made has no Open the match page between them */

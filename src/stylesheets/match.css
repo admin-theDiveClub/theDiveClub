@@ -918,6 +918,10 @@ body:has(#mv-banner:not([hidden])) .banner-wrap > .mv-new-table { height: calc(1
 .mv-hb-c.is-no { color: var(--text-muted); font-size: 0.7rem; }
 .mv-hb-col.is-to-come .mv-hb-c.is-no { opacity: 0.5; }
 .mv-hb-c.is-brk { color: var(--color-warning); font-size: 0.7rem; font-weight: 600; }
+/* A snooker frame's totals in the break's place (match.js newHistoryBlock):
+   the winner's green, the other's grey, as the squares (UV, 18 Dec) */
+.mv-hb-c.is-pts { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.mv-hb-c.is-pts.is-won { color: var(--color-primary); }
 .mv-hb-c.is-time { overflow: hidden; color: var(--color-primary); font-size: 0.5rem; font-variant-numeric: tabular-nums; max-width: var(--sq); justify-self: center; }
 .mv-hb-c.is-name { overflow: hidden; max-width: 6rem; color: var(--text-muted); font-size: 0.85rem; text-overflow: ellipsis; text-align: left; }
 .mv-hb-c.is-score { color: var(--text-primary); font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; }

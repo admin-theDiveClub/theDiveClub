@@ -68,6 +68,14 @@
 .mv-frame-card .mg-break.mv-frame-win { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-2); }
 .mv-frame-win .mg-sq-face { width: 2.25rem; height: 2.25rem; }
 .mv-frame-win-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A snooker frame's points (frame-card.js, pointsRow): a number box under
+   each player's card, the word between them (UV, 18 Dec) */
+.mv-frame-points { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: var(--space-2); margin-bottom: var(--space-4); }
+.mv-frame-pts { display: grid; justify-items: center; }
+.mv-frame-pts-label { padding-bottom: 0.4rem; color: var(--text-muted); font-size: 0.85rem; }
+.mv-frame-points.is-wrong .tdc-stepper.is-across,
+.mv-frame-points.is-wrong .tdc-stepper.is-across:focus-within { border-bottom-color: var(--color-error); }
+.mv-frame-points.is-wrong .tdc-stepper .tdc-stepper-window > input[type="number"] { color: var(--color-error); }
 .mv-frame-card .mg-break.mv-frame-abandon,
 .mv-frame-card .mg-break.mv-frame-back { margin-bottom: var(--space-3); }
 .mv-frame-hint { margin: var(--space-2) 0 var(--space-4); font-size: 0.85rem; line-height: 1.4; color: var(--text-muted); text-align: center; }

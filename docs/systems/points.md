@@ -101,6 +101,7 @@ Where the less obvious ones will be read from, when the real read is built:
 | `me.overruled`, `me.accepted` | `tdc_card_discrepancies`' rule over `tbl_frame_edit`, and `tbl_frame_change_accept` |
 | `match.resets` | `tbl_league_match_resets` |
 | `match.doubles` | Rows in `tbl_match_side_players`. A doubles match is to earn nothing for now |
+| `frame.my_points`, `opp_points` | A padel game's `tbl_frames.points`, counted; a snooker frame's `home_points` and `away_points`, typed in |
 
 ## The formulas
 

@@ -6034,7 +6034,7 @@
 	// The frames of a made match in the order played, for its history bars.
 	// Frames are read by anybody signed in; signed out, no bars
 	async function framesOf(matchId) {
-		const { data, error } = await supabaseClient.from('tbl_frames').select('frame_no, winner_side, break_side').eq('match_id', matchId).order('frame_no');
+		const { data, error } = await supabaseClient.from('tbl_frames').select('frame_no, winner_side, break_side, home_points, away_points').eq('match_id', matchId).order('frame_no');
 		if (error) throw error;
 		return (data || []).filter((x) => x.winner_side === 'home' || x.winner_side === 'away');
 	}
@@ -6093,14 +6093,26 @@
 	// disappearing before re-appearing ... The outlines are supposed to fade in and out")
 	const SHOWN_BARS = new Map();
 	function historyBars(frames, who, names, slots) {
-		const box = node('div', 'mg-mc-history');
+		// A snooker frame's totals under its squares (UV, 18 Dec), where any were typed
+		const totals = frames.some((fr) => fr.home_points != null);
+		const box = node('div', 'mg-mc-history' + (totals ? ' has-pts' : ''));
 		const empty = Array(Math.max(0, slots - frames.length)).fill('free');
 		['home', 'away'].forEach((side, k) => {
 			const won = frames.filter((fr) => fr.winner_side === side).length;
+			const pts = totals ? frames.map((fr) => (fr.home_points != null ? fr[side + '_points'] : null)) : [];
 			const bar = TDCSquares.meter({ squares: frames.map((fr) => (fr.winner_side === side ? 'in' : 'off')).concat(empty), marks: who.map((b) => b === side),
-				said: names[k] + ': ' + won + ' of ' + frames.length + (frames.length === 1 ? ' frame' : ' frames') + (empty.length ? ', ' + slots + ' at most' : '') });
+				said: names[k] + ': ' + won + ' of ' + frames.length + (frames.length === 1 ? ' frame' : ' frames') + (empty.length ? ', ' + slots + ' at most' : '')
+					+ (totals ? '; points ' + pts.map((p) => (p == null ? 'none' : p)).join(', ') : '') });
 			bar.classList.add('is-start', 'is-fit');
 			bar.style.setProperty('--n', String(Math.max(1, slots)));   // the squares to fit on its one line
+			if (totals) {
+				// A number under each square, the winner's green, as wide as the square
+				const line = node('span', 'mg-mc-hpts');
+				line.setAttribute('aria-hidden', 'true');
+				line.append(...pts.map((p, i) => node('span', 'mg-mc-hpt' + (frames[i].winner_side === side ? ' is-won' : ''), p == null ? '' : String(p))),
+					...empty.map(() => node('span', 'mg-mc-hpt')));
+				bar.append(line);
+			}
 			// The name beside the row, not under it (UV, 9 Dec)
 			const line = node('div', 'mg-mc-hrow');
 			const name = node('span', 'mg-mc-hname', names[k]);
@@ -6164,7 +6176,8 @@
 				const now = !slots ? null : { frames, slots, who: breakersOf(frames, r.lag, slots) };
 				if (now) SHOWN_BARS.set(r.match_id, now); else SHOWN_BARS.delete(r.match_id);
 				const same = now && last && hist && hist.isConnected && slots === last.slots && frames.length === last.frames.length
-					&& frames.every((fr, i) => fr.winner_side === last.frames[i].winner_side);
+					&& frames.every((fr, i) => fr.winner_side === last.frames[i].winner_side
+						&& fr.home_points === last.frames[i].home_points && fr.away_points === last.frames[i].away_points);
 				if (same) {
 					// The same squares: only the outlines change, on the boxes already shown, so they fade
 					marks = marksOf(frames, now.who);
@@ -6251,7 +6264,12 @@
 				if (value === 'auto') f.break_side_manual = false;
 				else { f.break_side = value; f.break_side_manual = true; }
 			} else if (field === 'break_outcome') f.break_outcome = value === 'none' ? null : value;
+			else if (field === 'points') { f.home_points = value ? value.home : null; f.away_points = value ? value.away : null; }   // a snooker frame's totals
 			else if (field === 'result') {
+				// A padel game's points are its winner's: another result leaves none
+				if (value === 'abandoned' || value !== f.winner_side + ':' + (f.result_event || 'win')) f.points = null;
+				// A snooker frame's totals: the winner has more, so another winner leaves none
+				if (value === 'abandoned' || value.split(':')[0] !== f.winner_side) { f.home_points = null; f.away_points = null; }
 				if (value === 'abandoned') { f.status = 'abandoned'; f.winner_side = null; f.result_event = null; }
 				else { const [side, ev] = value.split(':'); f.status = 'complete'; f.winner_side = side; f.result_event = ev; }
 			}
@@ -6282,6 +6300,10 @@
 			if (row.break_player_id && f.break_side_manual === row.break_side_manual && f.break_side === row.break_side) p.break_player_id = row.break_player_id;
 			if (f.status === 'abandoned' && row.abandon_reason) p.abandon_reason = row.abandon_reason;
 			if (f.result_event === 'default') p.break_outcome = null;   // awarded, never broken
+			// A padel game's points and a snooker frame's totals, sent with
+			// every write of the frame, as a write without them leaves none
+			if (f.points) p.points = f.points;
+			if (f.home_points != null && f.away_points != null) { p.home_points = f.home_points; p.away_points = f.away_points; }
 			return p;
 		}
 		function save(at) {

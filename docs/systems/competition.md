@@ -304,7 +304,7 @@ A tap on a round's name: its win condition (Reset to default gives it the tourna
 One card for everybody (`matchPage`; a league's `leagueMatchPage`). Whoever runs it has the controls; everybody else has the same card locked. It updates while it is open, unless something on it is being typed.
 
 1. **The win condition** of this match, on its own screen. A match not made yet may have its own too.
-2. **The frames** in the order played: a row a player, won green, lost grey, a yellow line round the ones they broke. For whoever runs it a tap on a frame opens **the frame's card**: who won and how, who broke, what the break did, abandoned. Every tap is kept at once, even on a published match.
+2. **The frames** in the order played: a row a player, won green, lost grey, a yellow line round the ones they broke. A snooker frame's points stand under its squares, the winner's green. For whoever runs it a tap on a frame opens **the frame's card**: who won and how, who broke, what the break did, abandoned. Every tap is kept at once, even on a published match.
 3. **The scores:** the lag between the two players (either, or nobody; fixed once the result is published, and on a walkover), then each player's frames as squares with a number box, 0 to 50. Drag, tap or type. A score the win condition cannot give is refused in words.
 4. **W/O** to either player, while nothing is scored; a match started and still empty is then deleted. Tapped again it is undone (asked). A walkover puts the winner through, and in a double elimination the loser drops to the losers' side.
 5. **Open the match page** (or the scorecard, for teams playing Singles), once the match exists.

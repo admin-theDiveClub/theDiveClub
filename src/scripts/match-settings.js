@@ -21,7 +21,9 @@ const TDCMatchDef = (() => {
 	// (rules). Esports soccer: a goal is a frame, the game is the discipline.
 	const SPORTS = {
 		cue_sports: { disciplines: { '8ball': '8-Ball', '9ball': '9-Ball', '10ball': '10-Ball', blackball: 'Blackball' }, unit: ['frame', 'frames'], rules: {} },
-		snooker: { disciplines: { snooker: 'Snooker', ten_red: 'Ten-Red', six_red: 'Six-Red' }, unit: ['frame', 'frames'],
+		// totals: each player's points in a frame, typed on the frame's card
+		// (tbl_frames.home_points, away_points; UV, 18 Dec)
+		snooker: { disciplines: { snooker: 'Snooker', ten_red: 'Ten-Red', six_red: 'Six-Red' }, unit: ['frame', 'frames'], totals: true,
 			rules: { win_condition_type: 'best_of', win_condition_target: 5 } },
 		// formats: a tournament's formats the sport has besides every sport's
 		// (TDCCompetitionDef.FORMAT_OFFERED), on its Format card. sets: won

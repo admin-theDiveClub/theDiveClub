@@ -247,6 +247,8 @@ After UD7 (the site deployed, then both migrations of 17 Dec pushed). One phone,
 | 15.21 | After UD8: a new padel doubles match; in Match settings set Serves first and each pair's first server. Tap the point cards through a game to deuce, advantage and the game | The serve card says who serves and from where; the cards count 15, 30, 40, Deuce, AD; the winning point gives the game and the next server is the other pair's, with Change ends after game 1 | ☐ |
 | 15.22 | Tap two points, open the match on a second phone, then reload the first | Both show the two points; the slide on either undoes the last point, and the other follows | ☐ |
 | 15.23 | On the Discipline card choose Golden point; play a game to 40–40 and tap one point | The serve card calls Golden point at 40–40, and that one point wins the game | ☐ |
+| 15.24 | After UD13: a new snooker match; give a frame to each player, then tap frame 1 in the history. Type 72 for its winner and 31 for the other | A number box under each player, Points between; once both are in the history shows 72 over frame 1 (green) and 31 under it. Type 10 and 50: both boxes red, "The winner of a frame has more points.", and 72–31 stays | ☐ |
+| 15.25 | After UD13: a snooker tournament as its director; start a match, give it two frames, tap frame 1's square on its card and type its points; Back | The same boxes; under the squares 72 for its winner in green and 31 grey. A player sees the numbers, not the boxes | ☐ |
 
 ## 16. The player profile
 

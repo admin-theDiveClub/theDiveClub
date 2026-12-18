@@ -33,7 +33,7 @@ Frames, the scorecard and its signing, two people at once, offline and live upda
 | Table | Holds |
 |---|---|
 | `tbl_matches` | The two sides, the frozen `rules` (jsonb), the lifecycle, the referee, the time, `card_version` |
-| `tbl_frames` | One row a frame: who broke, the break, the result, the winner, the times |
+| `tbl_frames` | One row a frame: who broke, the break, the result, the winner, the times; a padel game's points, a snooker frame's two totals |
 | `tbl_frame_participants` | One row a player a side, in singles too, so a person's numbers are one join away whatever the format, and can be counted out of a team league |
 | `tbl_match_events` | The card's log, only ever added to. `created_at` is `clock_timestamp()`: `now()` is the transaction's start, so two events written together would tie |
 | `tbl_frame_edit` | Every change to a frame: who, their rank, before and after |
@@ -103,6 +103,15 @@ A padel game can be scored point by point (UV, 18 Dec); a game tapped on the big
 - **The game in play** is kept on the match as the break in play is (`tdc_set_points_in_play`, `points_in_play`), so every phone shows it and a reload keeps it. A point does not move `card_version` and does not tell the competition page.
 - **The serve card**: who serves and from which side, then Change ends after each odd game of a set and every six points of a tie-break, and the call at 40–40. The side serving first is the lag winner (`first_break_side`); in a pair, which player serves its first service game is a seat (`home_first_server`, `away_first_server`, `tdc_set_first_servers`). The sides take the games in turn across the sets, each pair's players its service games in turn; in a tie-break one point, then two each. Both are on Match settings, and the serve card opens them.
 - **One count, in two places that agree:** `TDCMatchDef.padelGame` and `padelNow` on the page; `private.tdc_padel_game_kind` and `private.tdc_padel_game_won` in the database, which refuse a game's points that do not win it for its winner, and points in play that already do. A corrected result drops its game's points. Test `204_padel_points`; page check `match-points`.
+
+### A snooker frame's points
+
+Each player's points in a snooker frame, typed by hand (UV, 18 Dec: "a manual score input which will be total points in a frame"). Scoring pot by pot comes later, as a structure of its own, once a real player has been asked.
+
+- **Held** on the frame, `home_points` and `away_points` (migration `20261218195807`): both or neither, 0 to 200. Never counted: the frame is still its winner, so a frame without them is as good. Two numbers, not padel's `points` (*Claude's*): those are points in order, and a total has none.
+- **`tdc_record_frame` takes them**, snooker's alone (`TDCMatchDef.SPORTS.snooker.totals`), on a frame played to its end, the winner with more, since a snooker frame is never drawn. They go with every write of the frame, as its other fields do: a write without them leaves none. A frame given to the other player, or abandoned, drops them on the page. Test `210_snooker_frame_points`.
+- **Typed on the frame's card** (`TDCFrameCard`, `pointsRow`): a number box under each player, Points between. Kept once both are in, or both emptied; one the rule refuses turns both boxes red and is said, nothing kept, so the other can be put right.
+- **Shown** in the match page's history in the break's place, over the top row and under the bottom one (`.is-pts`), and on the tournament page's match card under each square (`competition.md`). The winner's green, the other's grey. Page checks `match-snooker-points`, `competition-snooker-points`.
 
 **Said, not enforced on the page:** Draws allowed, If level, Referee required, When time runs out and the match clock (it reads TIME and play goes on). A walkover, Abandon frame and the lag winner go off once the match is over.
 

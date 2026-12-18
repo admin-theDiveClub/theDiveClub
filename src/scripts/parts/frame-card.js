@@ -12,13 +12,15 @@
 //
 //   TDCFrameCard.body({ f, rules, names, face, canEdit, edit, ask, onLeave, say })
 //     f        the frame: no, status, winner_side, result_event, break_side,
-//              break_outcome, break_side_manual
+//              break_outcome, break_side_manual; snooker's home_points,
+//              away_points
 //     rules    the match's frozen rules
 //     names    { home, away }: each side's name
 //     face     (side) => the side's picture (a .mg-sq-face)
 //     edit     (field, value, confirmed): a tap, as the match page's setCell
 //              takes it: break_side (home, away, auto), break_outcome (dry,
-//              in, scratch, foul, none), result (side:event, abandoned)
+//              in, scratch, foul, none), result (side:event, abandoned),
+//              points ({ home, away }, or null to clear; snooker's)
 //     ask      { field, value, lost } while the page asks whether a tap may
 //              cost the frame its special win (lostBy), else null
 //     onLeave  "Leave it as it is" on that question
@@ -282,6 +284,51 @@ const TDCFrameCard = (() => {
 		if (lagWire && breaker) lagWire.downAt = groups[breaker] || winCard[breaker];
 		if (!breaker) list.length = 0;   // no line until who broke is known, as on the stage
 		body.append(tree);
+		// A snooker frame's points (UV, 18 Dec: "a manual score input which
+		// will be total points in a frame"): a number box under each player,
+		// the site's stepper. Kept once both are in, or both emptied; the
+		// winner has more, as the database checks (tdc_record_frame)
+		if (TDCMatchDef.sportOf(rules).totals && done && f.result_event !== 'default') body.append(pointsRow());
+		function pointsRow() {
+			const row = div('mv-frame-points');
+			row.setAttribute('role', 'group');
+			row.setAttribute('aria-label', 'Points in frame ' + no);
+			const box = {};
+			['home', 'away'].forEach((side, k) => {
+				const cell = div('mv-frame-pts');
+				const input = document.createElement('input');
+				input.type = 'number';
+				input.min = '0';
+				input.max = '200';
+				input.step = '1';
+				input.inputMode = 'numeric';
+				input.id = 'mv-frame-pts-' + side + '-' + no;
+				input.value = f[side + '_points'] == null ? '' : String(f[side + '_points']);
+				input.setAttribute('aria-label', names[side] + ': points in frame ' + no);
+				input.disabled = !canEdit;
+				input.addEventListener('change', keep);
+				cell.append(input);
+				box[side] = input;
+				if (k === 0) row.append(cell, div('mv-frame-pts-label', 'Points'));
+				else row.append(cell);
+			});
+			// Refused: both boxes red, as the score boxes turn (TDCSquares), and
+			// kept as typed so the other can be put right
+			const wrong = (words) => { row.classList.add('is-wrong'); say(words); };
+			function keep() {
+				const read = (side) => (box[side].value.trim() === '' ? null : Number(box[side].value));
+				const home = read('home'), away = read('away');
+				if (home === null && away === null) { row.classList.remove('is-wrong'); if (f.home_points != null) edit('points', null); return; }
+				if (home === null || away === null) { wrong('Both players’ points, or neither.'); return; }
+				if (![home, away].every((v) => Number.isInteger(v) && v >= 0 && v <= 200)) { wrong('A frame’s points are from 0 to 200.'); return; }
+				if (f.winner_side === 'home' ? home <= away : away <= home) { wrong('The winner of a frame has more points.'); return; }
+				row.classList.remove('is-wrong');
+				say('');
+				if (home === f.home_points && away === f.away_points) return;
+				edit('points', { home, away });
+			}
+			return row;
+		}
 		// Abandoned, a card of its own under them
 		const ab = f.status === 'abandoned';
 		const abandon = button('mg-break mv-frame-abandon' + (ab ? ' is-on' : ''), 'Abandoned', () => { if (!ab) edit('result', 'abandoned'); });
