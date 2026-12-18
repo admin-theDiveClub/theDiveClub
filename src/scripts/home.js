@@ -149,8 +149,9 @@
 		const marks = pool ? [...full.svg.querySelectorAll('.si-mark:not(.si-hole)')].map((m) => centre(m.getBoundingClientRect()))
 			: column ? [[d.left + d.width / 4, cy], [d.right - d.width / 4, cy]] : [[cx, d.bottom - d.height / 4], [cx, d.top + d.height / 4]];
 		cards.classList.toggle('is-column', column);
-		cards.style.width = cards.style.height = cards.style.top = '';
+		cards.style.width = cards.style.height = cards.style.top = cards.style.left = '';
 		const at = cards.getBoundingClientRect(), gap = parseFloat(getComputedStyle(cards).rowGap);
+		if (full.svg.dataset.sport === 'padel') return fitCourt(column, gap);
 		if (column) cards.style.width = marks[0][0] - gap - at.left + 'px';
 		else {
 			// Its foot from the room as it is measured, as the table's is: a phone's WebKit can lay the two out a few px apart
@@ -158,6 +159,21 @@
 			Object.assign(cards.style, { top: top + 'px', height: foot - top + 'px' });
 		}
 		fitFar(marks[marks.length - 1], gap, column);
+	}
+	// Padel's in the service boxes (UV, 18 Dec, a drawing: "keep the buttons as is but let them
+	// be in the quadrants"), next to the net and not by the glass: the baulk's four between the
+	// near service line and the net, the far end's between the net and the far service line,
+	// as far from each line as from each other. Lying down, a column each side of the net;
+	// upright, a row each side. The court's first three marks are the net and the two service
+	// lines (sport-icons.js, padel)
+	function fitCourt(column, gap) {
+		const along = (m) => centre(m.getBoundingClientRect())[column ? 0 : 1];
+		const [net, ...service] = [...full.svg.querySelectorAll('.si-mark')].slice(0, 3).map(along);
+		const near = column ? Math.min(...service) : Math.max(...service), far = column ? Math.max(...service) : Math.min(...service);
+		if (column) Object.assign(cards.style, { left: near + gap + 'px', width: net - near - 2 * gap + 'px' });
+		else Object.assign(cards.style, { top: net + gap + 'px', height: near - net - 2 * gap + 'px' });
+		const at = cards.getBoundingClientRect();
+		place(cards.querySelector('.home-far'), column ? [net + gap, far - gap] : [at.left, at.right], column ? [at.top, at.bottom] : [far + gap, net - gap]);
 	}
 	// Placed within the cards, from and to
 	function place(el, x, y) {
