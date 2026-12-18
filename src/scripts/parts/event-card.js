@@ -6,13 +6,15 @@
 // toggle handle, filled, curving into the border, with the event type's icon
 // at the handle's icon's size (parts.css, .ev-type).
 //
-// A tap opens the event's pop-up (onTap). A press held anywhere on it slides
-// the dividing line up, the bottom filling the card with the details.
-// What letting go does is a look still to choose (on /sandbox/):
-//   look.release 'drop'   the half drops back when the finger lifts
+// A press anywhere on it slides the dividing line up at once, with no delay
+// (UV, 18 Dec), the bottom filling the card with the details. Let go before
+// it is all the way up, it was a tap: the bottom drops back and the event's
+// pop-up opens (onTap). Held until it is up, it was a hold, and what letting
+// go does is a look still to choose (on /sandbox/):
+//   look.release 'drop'   it drops back when the finger lifts
 //                'stay'   it stays up; a tap on the card drops it
-// A finger that moves before the hold lands (a scroll) is not a hold, and a
-// hold never also counts as a tap.
+// A finger that moves (a scroll) drops it back and is neither, and a hold
+// never also counts as a tap.
 //
 //   TDCEventCard.make(e, { onTap(e), look })   → the card (a button)
 //     e: { kind: 'championship' | 'league' | 'tournament', name,
@@ -35,7 +37,7 @@ const TDCEventCard = (() => {
 		league: { icon: 'shield', name: 'League' },
 		tournament: { icon: 'bracket', name: 'Tournament' }
 	};
-	const HOLD_MS = 350;   // how long a press is held before the line slides up (Claude's)
+	const HOLD_MS = 300;   // a press longer than this is a hold: the slide's own length (parts.css, .ev-panel)
 	const SLOP = 10;       // how far a finger may wander, in px, and still be holding
 
 	function make(e, { onTap, look = { release: 'drop' } } = {}) {
@@ -48,7 +50,7 @@ const TDCEventCard = (() => {
 		card.dataset.noDots = '';
 		card.setAttribute('aria-label', e.name + ', ' + type.name.toLowerCase());
 
-		// The top half: the picture, or the empty shield with its trophy
+		// The top: the picture, or a trophy
 		const pic = node('span', 'ev-pic');
 		if (e.picture) {
 			const img = node('img');
@@ -58,8 +60,11 @@ const TDCEventCard = (() => {
 			img.decoding = 'async';
 			pic.append(img);
 		} else {
+			// The empty shield's trophy alone, without the shield round it (UV,
+			// 18 Dec: "remove the frame around the trophies"): the drawing
+			// TDC.tournamentPic puts first in its shield
 			pic.classList.add('is-empty');
-			pic.append(e.kind === 'league' ? TDC.leaguePic(null) : TDC.tournamentPic(null));
+			pic.append(TDC.tournamentPic(null).firstElementChild);
 		}
 
 		// The bottom half, as tall as the card: the name over the details, set
@@ -83,7 +88,9 @@ const TDCEventCard = (() => {
 		card.append(pic, panel, badge);
 
 		/* ---------- Hold and tap ---------- */
-		let timer = 0, start = null, held = false, up = false;
+		// press: the finger down now, and whether the card was up already;
+		// last: what that press turned out to be, for the click after it
+		let timer = 0, press = null, last = null, held = false, up = false;
 		const raise = (on) => {
 			up = on;
 			card.classList.toggle('is-up', on);
@@ -92,25 +99,42 @@ const TDCEventCard = (() => {
 		card.addEventListener('pointerdown', (ev) => {
 			if (ev.button !== 0) return;
 			held = false;
-			start = { x: ev.clientX, y: ev.clientY };
+			last = null;
+			press = { x: ev.clientX, y: ev.clientY, wasUp: up };
+			if (!up) raise(true);   // at once, as the finger lands
 			clearTimeout(timer);
-			timer = setTimeout(() => { held = true; raise(true); }, HOLD_MS);
+			timer = setTimeout(() => { held = true; }, HOLD_MS);
 		});
+		// A scroll: back down, and no tap
+		const scrolled = () => {
+			clearTimeout(timer);
+			if (!press.wasUp) raise(false);
+			last = { moved: true };
+			press = null;
+		};
 		card.addEventListener('pointermove', (ev) => {
-			if (!start || held) return;
-			if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > SLOP) { clearTimeout(timer); start = null; }
+			if (!press || held) return;
+			if (Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > SLOP) scrolled();
 		});
 		const letGo = () => {
+			if (!press) return;
 			clearTimeout(timer);
-			start = null;
-			if (held && up && look.release !== 'stay') raise(false);
+			const was = press;
+			press = null;
+			last = { held, wasUp: was.wasUp };
+			if (held ? look.release !== 'stay' : !was.wasUp) raise(false);   // a hold let go, or a tap: back down
 		};
-		for (const t of ['pointerup', 'pointercancel', 'pointerleave']) card.addEventListener(t, letGo);
+		card.addEventListener('pointerup', letGo);
+		card.addEventListener('pointerleave', letGo);
+		card.addEventListener('pointercancel', () => { if (press) scrolled(); });
 		// The phone's own long-press menu would cover the card
 		card.addEventListener('contextmenu', (ev) => ev.preventDefault());
 		card.addEventListener('click', (ev) => {
-			if (held) { held = false; ev.preventDefault(); return; }
-			if (up) { raise(false); return; }
+			const was = last;
+			last = null;
+			held = false;
+			if (was && (was.held || was.moved)) { ev.preventDefault(); return; }
+			if (was ? was.wasUp : up) { raise(false); return; }   // a tap on a card left up drops it
 			if (!onTap) return;
 			try { onTap(e); }
 			catch (err) { TDC.error(AREA, 'the event\'s pop-up could not be opened.', err); }

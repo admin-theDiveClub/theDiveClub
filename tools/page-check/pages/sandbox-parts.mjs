@@ -693,6 +693,8 @@ export default {
 				for (const side of ['::before', '::after']) if (getComputedStyle(t, side).backgroundImage.indexOf('radial-gradient') < 0) return name + ': no curve into the border at ' + side;
 				if (!/Rushford/.test(getComputedStyle($('.ev-name', c)).fontFamily)) return name + ': not in the display font';
 			}
+			const empty = $('.ev-pic.is-empty', cards[6]);
+			if (!empty || !$(':scope > svg', empty) || $('.tdc-shaped', empty)) return 'no picture: not a trophy alone, or a frame round it';
 			const img = $('.ev-pic img', cards[0]);
 			return img.complete && img.naturalWidth ? null : 'the first picture did not load';`), shot: shot('event-card') },
 		{ name: 'event card: a tap opens its pop-up', eval: js(evPress + `
@@ -701,6 +703,16 @@ export default {
 			if (!dlg || !dlg.textContent.includes('The Dive Club Open')) return 'no pop-up with its name';
 			$('.cc-icon[aria-label=Close]', dlg).click(); await sleep(500);
 			return said('event-card').startsWith('Tapped: The Dive Club Open') ? null : 'the tap said: ' + said('event-card');`) },
+		{ name: 'event card: a quick press rises at once, drops and opens its pop-up', eval: js(evPress + `
+			const c = evCards()[4], restsAt = $('.ev-panel', c).getBoundingClientRect().top;
+			evDown(c); await sleep(40);
+			if (!c.classList.contains('is-up') || !($('.ev-panel', c).getBoundingClientRect().top < restsAt - 1)) return 'the bottom did not start up as the finger landed';
+			await sleep(60); evUp(c); await sleep(450);
+			if (c.classList.contains('is-up')) return 'a tap left it up';
+			const dlg = $('${card}');
+			if (!dlg || !dlg.textContent.includes('Padel Americano Ladder')) return 'a quick press opened no pop-up';
+			$('.cc-icon[aria-label=Close]', dlg).click(); await sleep(500);
+			return null;`) },
 		{ name: 'event card: held, the line slides up', eval: js(evPress + `
 			const c = evCards()[1]; evDown(c); await sleep(700);
 			if (!c.classList.contains('is-up')) return 'held, the line did not slide up';
