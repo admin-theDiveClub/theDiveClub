@@ -111,6 +111,11 @@
 	border-radius: 50%;
 	pointer-events: none;
 }
+/* Lying down, its words at the others' size, on two lines where they need them, and its icon in
+   the strip beside the D, sized by that strip (home.js places it) */
+.home-cards.is-column > .mg-rule.is-cut .mg-rule-name { font-size: 0.9rem; white-space: normal; overflow-wrap: normal; hyphens: none; -webkit-hyphens: none; text-wrap: balance; }
+.home-cards.is-column > .mg-rule.is-cut .mg-rule-picture { position: absolute; container-type: size; display: flex; }
+.home-cards.is-column > .mg-rule.is-cut .mg-rule-picture > .mg-ring { width: min(4rem, 70cqh, 70cqi); height: min(4rem, 70cqh, 70cqi); }
 /* The four at the table's far end (UV, 12 Dec), past the cross: the same cards, a row or a
    column as those in the baulk; home.js places them (fitFar). In a green outline (UV,
    14 Dec; filled until then), their icons with it. Their words may wrap, and in a row each

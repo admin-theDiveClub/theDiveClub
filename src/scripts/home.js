@@ -154,7 +154,8 @@
 		cards.style.width = cards.style.height = cards.style.top = cards.style.left = '';
 		for (const c of cards.querySelectorAll(':scope > .mg-rule.is-cut')) {
 			c.classList.remove('is-cut');
-			c.style.clipPath = c.style.paddingRight = c.style.paddingTop = '';
+			c.style.clipPath = c.style.paddingRight = c.style.paddingTop = c.style.paddingBottom = '';
+			c.querySelector('.mg-rule-picture').removeAttribute('style');
 		}
 		const at = cards.getBoundingClientRect(), gap = parseFloat(getComputedStyle(cards).rowGap);
 		if (sport === 'padel') return fitCourt(column, gap);
@@ -169,9 +170,11 @@
 	}
 	// Snooker's D left clear (UV, 18 Dec, a drawing): a card it reaches into is cut round it,
 	// as far from it as the cards are from each other, the cut edged as the card is (home.css,
-	// .is-cut), and its icon and words in what is left beside the D: lying down to its left,
-	// upright under it (Claude's). The D is a half circle on the baulk line, bowed toward the
-	// baulk cushion; the cut is a whole circle, the half past the line being off the card
+	// .is-cut), and its icon and words in what is left: upright under the D (UV, 18 Dec: a tick);
+	// lying down its words in the largest box the D leaves, at the others' size, and its icon in
+	// the strip beside the D under or over them (UV, 18 Dec: "Text looks good here. Add the
+	// icons", a drawing). The D is a half circle on the baulk line, bowed toward the baulk
+	// cushion; the cut is a whole circle, the half past the line being off the card
 	function clearD([x, y], dBox, column, gap) {
 		const r = (column ? dBox.width : dBox.height) + gap, o = 4;   // o: the focus ring's room past the card
 		for (const c of cards.querySelectorAll(':scope > .mg-rule')) {
@@ -185,8 +188,24 @@
 			c.style.setProperty('--d-x', ox - c.clientLeft + 'px');
 			c.style.setProperty('--d-y', oy - c.clientTop + 'px');
 			c.style.setProperty('--d-r', r + 'px');
-			if (column) c.style.paddingRight = Math.max(0, k.right - (x - r)) + 'px';
-			else c.style.paddingTop = Math.max(0, y + r - k.top) + 'px';
+			if (!column) { c.style.paddingTop = Math.max(0, y + r - k.top) + 'px'; continue; }
+			// Lying down, the words in the largest box from the card's corner away from the D to a
+			// point on its cut
+			const up = k.top + k.height / 2 < y;
+			let best = { area: -1 };
+			for (let deg = 1; deg < 90; deg++) {
+				const t = deg * Math.PI / 180, px = Math.min(k.right, x - r * Math.cos(t)), py = y + (up ? -1 : 1) * r * Math.sin(t);
+				const w = px - k.left, h = up ? Math.min(py, k.bottom) - k.top : k.bottom - Math.max(py, k.top);
+				if (w > 0 && h > 0 && w * h > best.area) best = { area: w * h, w, h };
+			}
+			if (best.area < 0) continue;
+			c.style.paddingRight = k.width - best.w + 'px';
+			c.style[up ? 'paddingBottom' : 'paddingTop'] = k.height - best.h + 'px';
+			// The icon in the strip between the card's side and the D, past the words; none where
+			// that is too small for one
+			const pic = c.querySelector('.mg-rule-picture'), w = Math.min(x - r, k.right) - k.left, h = k.height - best.h;
+			if (w < 24 || h < 24) { pic.style.display = 'none'; continue; }
+			Object.assign(pic.style, { left: -c.clientLeft + 'px', top: (up ? best.h : 0) - c.clientTop + 'px', width: w + 'px', height: h + 'px' });
 		}
 	}
 	// Padel's in the service boxes (UV, 18 Dec, a drawing: "keep the buttons as is but let them
