@@ -225,17 +225,17 @@ After UD7 (the site deployed, then both migrations of 17 Dec pushed). One phone,
 | # | Do this | What you should see | Status |
 |---|---|---|---|
 | 15.1 | Home: tap **Snooker**, then **Padel**, then **Soccer** | Each opens its four cards over its own drawing, laid out as pool's: nothing over the clubs, nothing cut off. Pool looks as it did | ☐ |
-| 15.2 | Snooker: **New 1 : 1 Match**, pick a player, Create | On the match page the Discipline card offers Snooker, Ten-Red and Six-Red and nothing of pool's; no break and finish, golden break or reverse among the settings | ☐ |
-| 15.3 | Score a frame on it, then change the race in Match settings | Both kept. Claude checks the match is `sport: snooker`, version 4 | ☐ |
+| 15.2 | Snooker: **New 1 : 1 Match**, pick a player, Create | On the match page the Discipline card offers Snooker, Ten-Red and Six-Red and nothing of pool's; no break and finish, golden break or reverse among the settings | ☑ |
+| 15.3 | Score a frame on it, then change the race in Match settings | Both kept. Claude checks the match is `sport: snooker`, version 4 | ☑ |
 | 15.4 | Soccer: **New 1 : 1 Match** | EA Sports FC and eFootball; free play, draws allowed | ☐ |
-| 15.5 | Pool: **New 1 : 1 Match** and **Run a Tournament** as you always do | Nothing different. Claude checks both are `cue_sports`, version 4 | ☐ |
+| 15.5 | Pool: **New 1 : 1 Match** and **Run a Tournament** as you always do | Nothing different. Claude checks both are `cue_sports`, version 4 | ☑ |
 | 15.6 | Open an **old** pool match of yours (made before today) and change one setting | It saves. Claude checks it is now version 4, cue sports, everything else as it was | ☐ |
-| 15.7 | A league night card (a team match): open it, change nothing | The frame order and who plays whom as before | ☐ |
-| 15.8 | Padel: **Run a Tournament**, name it. On the **Format** card pick **Americano**; leave Mexicano off; Save. **Players** card: 1 vs 1. Add six walk-ins, all confirmed | The Format card has Americano last, with Mexicano under it and the hint; the matches say "No rounds yet" | ☐ |
-| 15.9 | Tap the empty space under the matches: **Make round 1** | "6 confirmed players: 1 match a round, 2 sitting out". One match, a pair against a pair; the table lists all six; the status turns Running | ☐ |
+| 15.7 | A league night card (a team match): open it, change nothing | The frame order and who plays whom as before | ☑ (tested directly) |
+| 15.8 | Padel: **Run a Tournament**, name it. On the **Format** card pick **Americano**; leave Mexicano off; Save. **Players** card: 1 vs 1. Add six walk-ins, all confirmed | The Format card has Americano last, with Mexicano under it and the hint; the matches say "No rounds yet" | ☑ |
+| 15.9 | Tap the empty space under the matches: **Make round 1** | "6 confirmed players: 1 match a round, 2 sitting out". One match, a pair against a pair; the table lists all six; the status turns Running | ☑ |
 | 15.10 | Tap the empty space again | No Make round 2: "Round 1 is being played". **Take back round 1**, then make it again | ☐ |
-| 15.11 | Open round 1's match from the list and set its score as director (for example 6–3) | Back on the tournament it shows 6 – 3 in bold; the table: the winners 6 games each, the losers 3 | ☐ |
-| 15.12 | **Make round 2** | The two who sat out play; nobody has the partner they had | ☐ |
+| 15.11 | Open round 1's match from the list and set its score as director (for example 6–3) | Back on the tournament it shows 6 – 3 in bold; the table: the winners 6 games each, the losers 3 | ☑ |
+| 15.12 | **Make round 2** | The two who sat out play; nobody has the partner they had | ☑ |
 | 15.13 | Score round 2. Turn **Mexicano** on (Format card). **Make round 3** | Pairs from the table: first and fourth against second and third of those playing | ☐ |
 | 15.14 | Try to change the format to Round robin | Refused: "Its rounds are made, so the format is fixed" | ☐ |
 | 15.15 | A player in round 3 scores it from their own phone | They can, as in any tournament while it is Running | ☐ |
@@ -251,3 +251,4 @@ After UD7 (the site deployed, then both migrations of 17 Dec pushed). One phone,
 | 7.4, 7.5, 7.6 | deleted afterwards | Run straight against the live functions: an agreed card refused a new frame, a change, a removal, a settings change and a second submission. An agreed match could still be deleted |
 | 7.2 | `09013847-d30e-41f8-91ed-9be09108d8f7` | Four frames, free play, submitted and waiting for an answer: was kept for trying Looks right from the other account. The test data was cleared since (STATUS §1), so it may be gone |
 | 8, 13 | scratch database | The logic holds: a stale write and a stale undo refused, an offline replay accepted; a time set, cleared, refused when years away, refused on a settled card. **Two real phones are still needed** |
+| 15.2–15.12 | Snooker `6599edf5-7ee6-4d80-9c78-88eaa3db6b97`, pool `6d56fd9c-563c-4694-a823-ea74943b4c42`, "Test Americano" `7b3fe77e-6946-4597-a314-1d6be81bc631` | 18 Dec. All version 4 with their sport. Three Americano rounds of six: the two who sat out played next, no partner twice, everyone played twice, the table right (UV 8, YN 6, TESTONE 5). The 245 older matches stay version 3, and every one's team size read from its columns equals the stored one. YN directed and scored every round, so a player scoring their own Americano match (15.15) is still untried, and Mexicano (15.13) was left off |
