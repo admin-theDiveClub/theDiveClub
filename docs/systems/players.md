@@ -24,11 +24,11 @@ The profile, how its numbers are counted, the star and the rating, Compare, foll
 - One part, `TDCParts.person`, draws a person on every page.
 - Anybody may ask to be a coach or an official. The site's owner answers. It gives no powers yet.
 
-**Not built:** Challenge, More on somebody else's profile, following an event from its page, a doubles record, honours, and the Break, Pressure, Opponents and Game sections (the design: the canvas "Player profile: the stats upgrade", 18 Dec).
+**Not built:** Challenge, More on somebody else's profile, following an event from its page, a doubles record, honours. The canvas "Player profile: the stats upgrade" (18 Dec) is built whole except Beyond pool; its shot time and extensions are not recorded, so Time at the table has neither.
 
 ## The profile page
 
-`src/players/index.html`, `scripts/player.js`, `scripts/player-graphs.js` (`TDCPlayerGraphs`, the drawings), `stylesheets/player.css` (after `league.css`). `tdc_player_profile` reads the player; `tdc_player_events` their tournaments and places; `tdc_player_field` where everybody stands, for Where you stand. The three are read together.
+`src/players/index.html`, `scripts/player.js`, `scripts/player-graphs.js` (`TDCPlayerGraphs`: the hero's line, Where you stand, Rating over time, the year), `scripts/player-stats.js` (`TDCPlayerStats`: every drawing past those), `stylesheets/player.css` (after `league.css`). `tdc_player_profile` reads the player; `tdc_player_events` their tournaments and places; `tdc_player_field` where everybody stands and the field's middle frame length; `tdc_player_opponents` the star's counts of everybody they have met (migration `20261218170000`). The four are read together.
 
 ### The hero
 
@@ -79,7 +79,7 @@ On Profile they are the page's player alone; on Compare the same drawings carry 
 |---|---|
 | The star | Below |
 | **Where you stand** | A row a spoke: a track from 0 to 100%, the field's spread as a grey line, its middle half a grey block, the middle player yellow, the standard a grey mark, the player a dot, and on the right "top N%" among the players with 20 chances or more on that spoke. With fewer than 5 such players there is no yellow mark; with fewer than 2 the right says the player's own rate |
-| **The section switch** | Overview, Break, Pressure, Opponents, Events, Game (`TDCParts.stops`). An unbuilt one says "X is not built yet." and goes back. `&s=events` keeps a section |
+| **The section switch** | Overview, Break, Pressure, Opponents, Events, Game (`TDCParts.stops`), each a section of its own. `&s=events` keeps a section |
 
 **Overview**
 
@@ -90,7 +90,30 @@ On Profile they are the page's player alone; on Compare the same drawings carry 
 | **Streak** | Below |
 | **The year** | Every night of the last 26 weeks, Monday at the top: filled if they won the night's frames, grey if they lost, outlined if level. On Compare each square is split, left player on the left |
 | **Moments** | Six tiles: break & finishes (how many, the latest), golden breaks, titles, the best run of frames won, the biggest comeback (from 2 or more frames down, in a match won, not a team night) and the biggest win |
+| **Streaks** | The last 120 frames in a strip, oldest on the left: won above the line, lost below. Marked: the best run of frames won, the worst of frames lost, the run they are on |
 | **About** | Compare only, one table |
+
+**Break**
+
+| Part | What |
+|---|---|
+| **Break split** | Three lines, 0 to 100%: frames won on their own break, on the opponent's, lags won. Yellow the field's middle player (5 or more), grey the standard; alone, a line from the field to them. Under it the break's edge, own less opponent's, theirs and the field's |
+| **How the break goes** | The table with a break on it, then a bar of their own breaks with how it went recorded: in, dry, scratch, foul; a table of each share and the frames won after it. A league scorecard records no outcome, so it fills from singles and live matches |
+
+**Pressure** (the race drawn is the race to a number they play most; on Compare, the two play most)
+
+| Part | What |
+|---|---|
+| **Win from here** | A square every score of that race: the share of their matches won from it, the colour as strong as the share. Hill-hill outlined. Under it hill-hill and "from 2 or more down": won of played. Only singles races played out frame by frame (a director's score has no order). Races past 9 are not drawn |
+| **Scorelines** | A bar each way that race can finish: wins above the line, the closest in the middle, losses below |
+| **Through the match** | The share of frames won by their number in the match, drawn where 5 frames were played at it; their average dashed. Singles only: a team night's frame number is the night's |
+
+**Opponents**
+
+| Part | What |
+|---|---|
+| **Rivals** | The 6 people they have played most frames against, lost to the left, won to the right, "won–lost". Nemesis: the lowest share won under half, 6 frames or more; favourite: the highest over half. A row opens head to head: that player's Compare with this one on the left (with you, on your own) |
+| **Beating better players** | Each opponent of 3 frames or more a dot, their rating now across, the share won up, the size their frames. The dashed curve is what the two ratings expect; above it in their colour, below grey. Under it the frames won more than expected |
 
 **Events**
 
@@ -99,11 +122,23 @@ On Profile they are the page's player alone; on Compare the same drawings carry 
 | **Leagues** | Each league a banner: its shield, the league, the team with its hexagon, Captain or Player, season and venues, the league star. Green edge while it plays, grey while away. Sanctioned leagues first, with their trophy, then the newest. Opens the league's Standings. A key says grey is the standard and yellow the league's average |
 | **Form** | Their last 10 frames, newest on the right: won in their colour, lost grey, a yellow line round one they broke. A tap says that frame under the row: the opponent across the table, a person also on a team night |
 | **Streak** | Frames won since the last one lost, over every counted frame. 0 when the latest was lost |
+| **Tournaments** | The last 18 with a place, a column each, oldest on the left, filled as far as they went: played, last 16, QF, SF, final, won (place 1, 2, 3–4, 5–8, 9–16). A title full in their colour with a trophy over it, the rest paler |
+| **League nights** | The last 12 finished team nights, a column each: their frames won in their colour, lost grey, under it the team's hexagon filled when the team won. Then a tile each place they played from in their side's order, the frames won from it |
 | **Matches** | Three a page, with All, Leagues, Tournaments and Singles. On Compare, the page's player's alone |
 
 - No team, hexagon or role shows in a singles league, where everybody is captain of a team of one, or where a team is named as its only player. *The second is Claude's (`teamOfOne`): it stands in for what the rules should say.*
 - A match row: "vs Dan", the competition, the date, the venues, and the score once a frame is in. Doubles: "with Bob vs Carol & Dan". The name takes the state's colour.
 - *Claude's:* Singles means social matches that are not doubles, so a social team match is there too. A doubles match is only under All.
+
+**Game**
+
+| Part | What |
+|---|---|
+| **Games and formats** | A bar each game they play: frames won, as solid as their frames are many (200 full), the standard a grey line. Then matches won by the race's length: to 3 or less, 4–6, 7 or more |
+| **Where they play** | The 6 clubs where they played most, a row each: frames there and the share won; the one played most filled ("home"). A league with several venues names no one club, so its nights are left out. Then their frames won at home and away on team nights |
+| **Time at the table** | Frames scored live in 3-minute steps, each bar its frames with those won in their colour; their middle length dashed, the field's yellow. Under it the share won of their quicker half and their slower; three tiles: frames timed, the middle length, frames won after 22:00 (to 04:00, the phone's clock). A frame's time is both players': nothing says who plays slowly |
+
+*Claude's, for UV to correct:* an opponent's rating is the one they have now, not on the day; the ratings expect a frame won 73% of the time one rating point up (`TDCPlayerStats.expect`); the places' rows and "home" as above.
 
 ### The Compare tab
 
@@ -111,6 +146,7 @@ Two cards at the top, yours on the left (green) and theirs on the right (cream),
 
 - One star for both: you green and filled with green dots, them a cream line with cream dots. Under each label: yours | theirs.
 - Where you stand: two dots a row, two "top" lines on the right. Rating over time: two lines. Form: two rows of squares. One Streak row ("–" for a player with no frames). The year: each night split. Moments: two values a tile.
+- The sections past Overview the same: two dots, lines, bars or numbers in their colours. Win from here splits each square; Rivals is the opponents both have played; Streaks and League nights are a strip each; Tournaments' columns are each player's in their colour.
 - **A league you both have a team in is one card with one star** and three numbers under each label: yours | theirs | the league's. It comes first; the leagues only one of you plays follow, each saying whose it is.
 
 ### Compare any two players

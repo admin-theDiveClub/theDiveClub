@@ -133,6 +133,7 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 | `scripts/league-standings-def.js` | `TDCStandings`: the standings' columns and their words |
 | `scripts/league-sessions.js` | `TDCLeagueSessions`: the sessions within a night |
 | `scripts/player-star.js`, `stylesheets/player-star.css` | `TDCStar`: the player star, its standards and how it is counted |
+| `scripts/player-graphs.js`, `scripts/player-stats.js` | `TDCPlayerGraphs` and `TDCPlayerStats`: the profile's drawings (`players.md`) |
 | `scripts/venue-picker.js` | `TDCVenuePicker`: choosing where a competition is played |
 | `scripts/countries.js` | `TDCCountries`: the nationalities |
 | `scripts/pool-sim.js` | `TDCPoolSim`: the pool table's play: balls, physics, shots. Its sliders are `TDCPoolSim.P` |

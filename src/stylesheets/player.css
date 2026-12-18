@@ -664,6 +664,122 @@ body:has(.site-nav:not(.is-hidden)) .pp-c-head { top: var(--nav-total); }
 .pg-night.is-level.is-them { stroke: var(--text-primary); }
 .pp-year-key { margin-top: var(--space-5); }
 
+/* ── The rest of the sections (UV, 18 Dec; player-stats.js, .ps-*) ──
+ * As the graphs above: the player's colour for what they won, grey for what they
+ * lost, the field yellow, the standard grey. On Compare each player in theirs. */
+.ps-won.is-me, .ps-reach.is-me, .ps-heat.is-me { fill: var(--color-primary); }
+.ps-won.is-them, .ps-reach.is-them, .ps-heat.is-them { fill: var(--text-primary); }
+.ps-reach { fill-opacity: 0.4; }
+.ps-lost { fill: var(--text-muted); }
+.ps-lost-of { fill-opacity: 0.4; }
+.ps-lost-of.is-me { fill: var(--color-primary); }
+.ps-lost-of.is-them { fill: var(--text-primary); }
+.ps-slot { fill: none; stroke: var(--border-color); stroke-width: 1; }
+.ps-heat.is-none { fill: none; stroke: color-mix(in srgb, var(--text-muted) 35%, transparent); stroke-width: 1; }
+.pg-svg .ps-heat-num { font-family: var(--font-display); font-size: 13px; fill: var(--text-primary); }
+.pg-svg .ps-heat-num.is-small { font-size: 9.5px; }
+.pg-svg .ps-heat-num.is-on { fill: var(--bg-base); }
+.ps-hill { fill: none; stroke: var(--text-primary); stroke-width: 1.5; }
+.ps-bracket { fill: none; stroke: var(--text-muted); stroke-width: 1.5; }
+.ps-bracket.is-me { stroke: var(--color-primary); }
+.ps-bracket.is-them { stroke: var(--text-primary); }
+.pg-svg .ps-run, .pg-svg .ps-count, .pg-svg .ps-avg-said, .pg-svg .ps-me-said { font-size: 10.5px; }
+.pg-svg .is-me:is(.ps-run, .ps-count, .ps-avg-said, .ps-me-said, .ps-name) { fill: var(--color-primary); }
+.pg-svg .is-them:is(.ps-run, .ps-count, .ps-avg-said, .ps-me-said, .ps-name) { fill: var(--text-primary); }
+.pg-svg .ps-field-said { font-size: 10.5px; fill: var(--color-warning); }
+.ps-gap { stroke-width: 5; stroke-linecap: round; }
+.ps-gap.is-me { stroke: var(--color-primary); }
+.ps-gap.is-them { stroke: var(--text-primary); }
+.ps-std { stroke: var(--text-muted); stroke-width: 2; }
+.ps-avg { stroke-width: 1.2; stroke-dasharray: 4 3; }
+.ps-avg.is-me, .ps-me.is-me { stroke: var(--color-primary); }
+.ps-avg.is-them, .ps-me.is-them { stroke: var(--text-primary); }
+.ps-me { stroke-width: 1.5; stroke-dasharray: 2 3; }
+.ps-expect { fill: none; stroke-width: 1.6; stroke-dasharray: 6 4; }
+.ps-expect.is-me { stroke: var(--color-primary); }
+.ps-expect.is-them { stroke: var(--text-primary); }
+.ps-opp { stroke-width: 1.5; }
+.ps-opp.is-above { fill-opacity: 0.45; }
+.ps-opp.is-above.is-me { fill: var(--color-primary); stroke: var(--color-primary); }
+.ps-opp.is-above.is-them { fill: var(--text-primary); stroke: var(--text-primary); }
+.ps-opp.is-below { fill: var(--text-muted); fill-opacity: 0.45; stroke: var(--text-muted); }
+.ps-opp.is-below.is-me { fill: none; stroke: var(--color-primary); }
+.ps-opp.is-below.is-them { fill: none; stroke: var(--text-primary); }
+.ps-hex { fill: none; stroke: var(--color-team); stroke-width: 1.6; }
+.ps-hex.is-won { fill: var(--color-team); }
+/* The table the break is drawn on */
+.ps-table { max-width: 26rem; }
+.ps-rail { fill: none; stroke: var(--border-color); stroke-width: 3; }
+.ps-cloth { fill: none; stroke: var(--border-color); stroke-width: 1.2; }
+.ps-pocket { fill: var(--bg-base); stroke: var(--border-color); stroke-width: 1.5; }
+.ps-ball { fill: none; stroke: var(--text-muted); stroke-width: 1.2; }
+.ps-ball.is-eight { fill: var(--bg-base); stroke: var(--text-primary); }
+.ps-cue { fill: var(--text-primary); }
+.ps-aim { stroke: var(--text-primary); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.ps-spread { fill: none; stroke-width: 1.5; stroke-dasharray: 3 4; }
+.ps-spread.is-me { stroke: var(--color-primary); }
+.ps-spread.is-them { stroke: var(--text-primary); }
+/* The break's outcomes: in, the player's colour; dry, grey; scratch and foul, fainter */
+.ps-out.is-in.is-me, .ps-key.is-in.is-me { fill: var(--color-primary); background: var(--color-primary); }
+.ps-out.is-in.is-them, .ps-key.is-in.is-them { fill: var(--text-primary); background: var(--text-primary); }
+.ps-out.is-dry, .ps-key.is-dry { fill: var(--text-muted); background: var(--text-muted); }
+.ps-out.is-scratch, .ps-key.is-scratch { fill: color-mix(in srgb, var(--text-muted) 50%, transparent); background: color-mix(in srgb, var(--text-muted) 50%, transparent); }
+.ps-out.is-foul, .ps-key.is-foul { fill: var(--border-color); background: var(--border-color); }
+.ps-bar { margin-top: var(--space-2); }
+.ps-outcomes { width: 100%; max-width: 34rem; margin: var(--space-3) auto 0; border-collapse: collapse; font-size: 0.85rem; }
+.ps-outcomes th { padding: var(--space-1) var(--space-2) var(--space-1) 0; font-weight: 700; text-align: left; white-space: nowrap; }
+.ps-outcomes td { padding: var(--space-1) 0 var(--space-1) var(--space-2); text-align: right; white-space: nowrap; }
+.ps-outcomes td b { margin-right: var(--space-2); }
+.ps-outcomes .is-me { color: var(--color-primary); }
+.ps-outcomes .is-them { color: var(--text-primary); }
+.ps-key { display: inline-block; width: 0.75rem; height: 0.75rem; margin-right: var(--space-2); border-radius: 2px; vertical-align: -0.05rem; }
+/* A line of words under a drawing, each player's number in their colour */
+.pp-graph .ps-line { max-width: 34rem; margin: var(--space-3) auto 0; font-size: 0.9rem; text-align: center; }   /* outweighs the page's paragraph margins */
+.ps-line .is-me, .ps-tag.is-me, .ps-rival-said .is-me, .ps-club-vals .is-me, .ps-name-line.is-me { color: var(--color-primary); }
+.ps-line .is-them, .ps-tag.is-them, .ps-rival-said .is-them, .ps-club-vals .is-them, .ps-name-line.is-them { color: var(--text-primary); }
+.pp-graph .ps-name-line { max-width: 34rem; margin: var(--space-3) auto 0; font-size: 0.85rem; font-weight: 700; }
+.ps-block > .pp-sub { margin-top: var(--space-3); }
+/* Rivals: a row a person, lost to the left of the line and won to the right */
+.ps-rivals { display: grid; grid-template-columns: minmax(4.5rem, auto) 1fr 1fr auto; column-gap: 0; row-gap: var(--space-2); max-width: 34rem; margin: var(--space-3) auto 0; }
+.ps-rival { display: contents; color: var(--text-primary); text-decoration: none; }
+.ps-rival > * { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
+.ps-rival-name { padding-right: var(--space-2); overflow: hidden; font-size: 0.9rem; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.ps-rl { align-items: flex-end; border-right: 2px solid var(--text-muted); }
+.ps-rw { align-items: flex-start; }
+.ps-rival-head > * { font-size: 0.75rem; }
+.ps-rival-head .ps-rl { padding-right: var(--space-1); }
+.ps-rival-head .ps-rw { padding-left: var(--space-1); }
+.ps-rbar { display: block; height: 1.1rem; min-width: 1px; background: var(--text-muted); }
+.ps-rl .ps-rbar { border-radius: 3px 0 0 3px; }
+.ps-rw .ps-rbar { border-radius: 0 3px 3px 0; }
+.ps-rivals.is-two .ps-rbar { height: 0.55rem; }
+.ps-rbar.is-me { background: var(--color-primary); }
+.ps-rbar.is-them { background: var(--text-primary); }
+.ps-rival-said { flex-direction: row !important; flex-wrap: wrap; justify-content: flex-start !important; align-items: center; column-gap: var(--space-2); padding-left: var(--space-2); font-size: 0.85rem; white-space: nowrap; }
+.ps-rivals.is-two .ps-rival-said { flex-direction: column !important; align-items: flex-start; }
+.ps-tag { font-size: 0.75rem; }
+a.ps-rival:is(:hover, :focus-visible) > * { background: var(--hover-wash); }
+a.ps-rival:focus-visible { outline: none; }
+/* Where they play: a row a club */
+.ps-clubs { display: flex; flex-direction: column; gap: var(--space-2); max-width: 34rem; margin: var(--space-3) auto 0; }
+.ps-club { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) minmax(0, 1fr) 2.8rem; align-items: center; gap: var(--space-2); }
+.ps-club-mark { width: 1.6rem; height: 1.6rem; border: 1.5px solid var(--border-color); border-radius: var(--radius-sm, 4px); box-sizing: border-box; }
+.ps-club-mark.is-home.is-me { background: var(--color-primary); border-color: var(--color-primary); }
+.ps-club-mark.is-home.is-them { background: var(--text-primary); border-color: var(--text-primary); }
+.ps-club-words { display: flex; flex-direction: column; min-width: 0; font-size: 0.85rem; }
+.ps-club-words b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps-club-words .muted { font-size: 0.75rem; }
+.ps-club-bars, .ps-club-vals { display: flex; flex-direction: column; gap: 3px; }
+.ps-club-vals { align-items: flex-end; font-family: var(--font-display); font-size: 0.95rem; }
+.ps-clubs.is-two .ps-club-vals { font-size: 0.8rem; }
+.ps-club-track { display: block; height: 0.7rem; border-radius: 3px; background: var(--border-color); overflow: hidden; }
+.ps-clubs.is-two .ps-club-track { height: 0.45rem; }
+.ps-club-bar { display: block; height: 100%; }
+.ps-club-bar.is-me { background: var(--color-primary); }
+.ps-club-bar.is-them { background: var(--text-primary); }
+/* A row of tiles under a drawing (the places in the order, home and away, the clock) */
+.pp-tiles { grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); max-width: 34rem; margin-inline: auto; }
+
 /* ── Moments (UV, 18 Dec) ──
  * Tiles, three across: what it is small and grey, the count in the display face in
  * the player's colour, when and against whom under it. On Compare both counts. */

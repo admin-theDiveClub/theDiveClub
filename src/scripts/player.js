@@ -3,11 +3,15 @@
 // The hero (picture and names on the left, the rating on the right with how it
 // moved in 30 days and its line; a tap on a photo shows it large; frames,
 // matches, events and titles under it; Challenge, Follow, Share and More as ring
-// icons), then one card: the star, Where you stand, and a switch of six tabs,
-// Overview (Rating over time, Form and the year, Moments) and Events (Leagues,
-// Matches) built; Break, Pressure, Opponents and Game say they are not built yet
+// icons), then one card: the star, Where you stand, and a switch of six tabs
 // (UV, 18 Dec: "Go on your first screens on a phone"; the design canvas "Player
-// profile: the stats upgrade").
+// profile: the stats upgrade"): Overview (Rating over time, Form and the year,
+// Streaks, Moments), Break (Break split, How the break goes), Pressure (Win from
+// here, Scorelines, Through the match), Opponents (Rivals, Beating better
+// players), Events (Leagues, Tournaments, League nights, Matches) and Game (Games
+// and formats, Where they play, Time at the table). The drawings past Overview's
+// first ones are player-stats.js (UV, 18 Dec: "Add all the other visualizations
+// you suggested for player profile to the appropriate places").
 //
 // Somebody else's profile has a switch, Compare (first, UV 20 Nov) or Profile.
 // Since 18 Dec Compare is the same graphs, each drawn once with both players on
@@ -31,13 +35,15 @@
 // the standings count it. Two more reads (migration 20261218150000):
 // tdc_player_field, everybody's star rates without names, for Where you stand;
 // tdc_player_events, the tournaments a player played and their place, for
-// Events, Titles and the trophies.
+// Events, Titles and the trophies. And (migration 20261218170000)
+// tdc_player_opponents, the star's counts of everybody they have met, for
+// Beating better players.
 //
 // Challenge and More (on somebody else's) have nothing behind them yet (UV, 5
 // Nov: shown, a tap says so).
 //
 // Needs: tdc.js, match-settings.js (TDCMatchDef), player-star.js,
-// player-graphs.js, and the shared parts: parts/common.js, card.js, squares.js
+// player-graphs.js, player-stats.js, and the shared parts: parts/common.js, card.js, squares.js
 // (parts.css).
 
 (() => {
@@ -54,7 +60,13 @@
 		aboutSection: el('pp-about-section'), cAbout: el('pp-c-about'),
 		teams: el('pp-teams'), matches: el('pp-matches'), page: el('pp-page-matches'),
 		follow: el('pp-follow'), find: el('pp-find'), findBox: el('pp-find-box'),
-		following: el('pp-following'), followingNote: el('pp-following-note')
+		following: el('pp-following'), followingNote: el('pp-following-note'),
+		streaks: el('pp-streaks'), split: el('pp-split'), goes: el('pp-goes'),
+		from: el('pp-from'), scores: el('pp-scores'), through: el('pp-through'),
+		rivals: el('pp-rivals'), beat: el('pp-beat'),
+		tours: el('pp-tours'), nights: el('pp-nights'), places: el('pp-places'),
+		games: el('pp-games'), lengths: el('pp-lengths'), clubs: el('pp-clubs'), homeaway: el('pp-homeaway'),
+		time: el('pp-time'), timeTiles: el('pp-time-tiles')
 	};
 	TDCCard.area = AREA;
 
@@ -68,6 +80,8 @@
 	let iFollow = false; // tdc_i_follow: private to the person looking (UV, 5 Nov)
 	let comparing = false;   // Compare shown, on somebody else's profile
 	let field = null;        // tdc_player_field's spokes once read: everybody's rates, no names
+	let fieldSecs = null;    // and the middle length of a live frame, in seconds
+	const opponents = new Map();   // player id → (opponent id → their rating now), tdc_player_opponents
 	const events = new Map();   // player id → tdc_player_events' tournaments, once read
 	let sets = null;         // each league's star settings (leagueSets), once read
 
@@ -546,6 +560,75 @@
 		els.year.replaceChildren(TDCPlayerGraphs.year(sides()));
 	}
 
+	// ─── The rest of the sections (UV, 18 Dec; player-stats.js) ───
+	// Each drawing for whoever the graphs show, or what it is waiting for.
+	const empty = (words) => node('p', 'muted pp-empty', words);
+	const put = (box, drawn, words) => box.replaceChildren(drawn || empty(words));
+	const NO_FRAMES = 'No finished frames yet.';
+	// A tile's numbers, a player each: the share won, "–" with nothing to count
+	const shares = (vals, ss) => vals.map((v, k) => ({ text: v.n ? Math.round(100 * v.won / v.n) + '%' : '–', tone: ss[k].tone }));
+
+	function renderStreaks() {
+		put(els.streaks, TDCPlayerStats.streaks(sides()), NO_FRAMES);
+	}
+	function renderBreak() {
+		const ss = sides();
+		put(els.split, TDCPlayerStats.breakSplit(ss, field, STAR), 'No frames with who broke recorded yet.');
+		put(els.goes, TDCPlayerStats.breakGoes(ss), 'No breaks with how they went recorded yet: a league scorecard records who broke, not how it went.');
+	}
+	// Pressure: the race drawn is the one the player (or the two) play most.
+	function renderPressure() {
+		const ss = sides();
+		const race = TDCPlayerStats.raceOf(ss);
+		el('pp-from-key').textContent = race ? 'Race to ' + race + ', the race played most · each square: the matches won from that score, %' : '';
+		put(els.from, TDCPlayerStats.winFrom(ss, race), race ? 'No race to ' + race + ' played frame by frame yet.' : 'No races played yet.');
+		el('pp-scores-key').textContent = race ? 'Race to ' + race + ' · wins above the line, losses below' : '';
+		put(els.scores, TDCPlayerStats.scorelines(ss, race), race ? 'No finished race to ' + race + ' yet.' : 'No races played yet.');
+		put(els.through, TDCPlayerStats.through(ss), 'Not enough frames yet: a frame number is drawn once 5 frames have been played at it.');
+	}
+	// Opponents. A rival's row opens head to head: their profile on Compare with
+	// this player on the left (&vs=), or with you when it is your own profile.
+	function renderOpponents() {
+		const ss = sides();
+		const solo = ss.length === 1;
+		el('pp-rivals-key').textContent = solo
+			? 'The people played most · frames lost to the left, won to the right · a row opens head to head'
+			: 'The opponents both have played most · frames lost to the left, won to the right';
+		const own = ss[0].p.player.player_id;
+		const h2h = (id) => (!solo || ss[0].p.player.is_me || (me && id === me.id) ? playerHref(id) : playerHref(id) + '&vs=' + encodeURIComponent(own));
+		put(els.rivals, TDCPlayerStats.rivals(ss, h2h), solo ? 'No opponents yet.' : 'No opponent both have played yet.');
+		put(els.beat, TDCPlayerStats.beatBetter(ss, (s) => opponents.get(s.p.player.player_id), ratingOf), 'No opponent with 3 frames or more yet.');
+	}
+	// Events past the leagues: tournaments, league nights and the places in the order.
+	function renderEventsMore() {
+		const ss = sides();
+		put(els.tours, TDCPlayerStats.tournaments(ss, (s) => events.get(s.p.player.player_id)), 'No tournament with a place yet.');
+		put(els.nights, TDCPlayerStats.leagueNights(ss), 'No finished league nights yet.');
+		const rows = TDCPlayerStats.places(ss);
+		el('pp-places-key').hidden = !rows.length;
+		els.places.replaceChildren(...rows.map((r) => TDCParts.tile({ name: 'position ' + r.place, vals: shares(r.vals, ss),
+			label: 'Position ' + r.place + ': ' + r.vals.map((v, k) => (ss.length === 1 ? '' : ss[k].name + ' ') + v.won + ' of ' + v.n + ' frames won').join(', ') })));
+	}
+	function renderGame() {
+		const ss = sides();
+		const label = (d) => TDCMatchDef.DISCIPLINE[d] || d;
+		put(els.games, TDCPlayerStats.games(ss, label, STAR.std.win, STAR.solid), NO_FRAMES);
+		const len = TDCPlayerStats.lengths(ss);
+		el('pp-lengths-key').hidden = !len;
+		els.lengths.replaceChildren(...(len ? [len] : []));
+		put(els.clubs, TDCPlayerStats.clubs(ss), 'No frames at a club yet.');
+		const ha = TDCPlayerStats.homeAway(ss);
+		el('pp-homeaway-key').hidden = !ha;
+		els.homeaway.replaceChildren(...(ha || []).map((r) => TDCParts.tile({ name: r.name, vals: shares(r.vals, ss) })));
+		put(els.time, TDCPlayerStats.tableTime(ss, fieldSecs), 'No frames scored live yet: only those have a length.');
+		const facts = TDCPlayerStats.timeFacts(ss);
+		els.timeTiles.replaceChildren(...(facts.some((f) => f.n || f.late.n) ? [
+			TDCParts.tile({ name: 'frames timed', vals: facts.map((f, k) => ({ text: String(f.n), tone: ss[k].tone })) }),
+			TDCParts.tile({ name: 'middle length', vals: facts.map((f, k) => ({ text: f.mid === null ? '–' : f.mid.toFixed(1) + ' min', tone: ss[k].tone })) }),
+			TDCParts.tile({ name: 'after 22:00', vals: shares(facts.map((f) => f.late), ss) })
+		] : []));
+	}
+
 	// ─── Moments (UV, 18 Dec) ───
 	// What a player wants to show somebody, a tile each: break & finishes, golden
 	// breaks, titles, the best run of frames, the biggest comeback (from two frames
@@ -896,10 +979,16 @@
 		renderForm();
 		renderStreak();
 		renderYear();
+		renderStreaks();
 		renderMoments();
 		renderAbout();
+		renderBreak();
+		renderPressure();
+		renderOpponents();
 		renderTeams();
+		renderEventsMore();
 		renderMatches();
+		renderGame();
 	}
 
 	// ─── Compare or Profile ───
@@ -931,11 +1020,11 @@
 	// *Claude's:* the icons.
 	const SECS = [
 		{ key: 'overview', name: 'Overview', icon: 'grid' },
-		{ key: 'break', name: 'Break', icon: 'cue', unbuilt: true },
-		{ key: 'pressure', name: 'Pressure', icon: 'bolt', unbuilt: true },
-		{ key: 'opponents', name: 'Opponents', icon: 'user', unbuilt: true },
+		{ key: 'break', name: 'Break', icon: 'cue' },
+		{ key: 'pressure', name: 'Pressure', icon: 'bolt' },
+		{ key: 'opponents', name: 'Opponents', icon: 'user' },
 		{ key: 'events', name: 'Events', icon: 'podium' },
-		{ key: 'game', name: 'Game', icon: 'list', unbuilt: true }
+		{ key: 'game', name: 'Game', icon: 'list' }
 	];
 	let sec = SECS.some((s) => s.key === params.get('s') && !s.unbuilt) ? params.get('s') : 'overview';
 	const secSwitch = TDCParts.stops({ stops: SECS, value: sec, label: 'Show', onChange: (key) => showSec(key) });
@@ -1171,9 +1260,10 @@
 	async function setLeft(id) {
 		const run = ++leftRun;
 		openPick(false);
-		const [r] = await TDC.busy(leftCard(), Promise.all([supabaseClient.rpc('tdc_player_profile', { p_player_id: id }), readEvents(id)]), els.status);
+		const [r] = await TDC.busy(leftCard(), Promise.all([supabaseClient.rpc('tdc_player_profile', { p_player_id: id }), readEvents(id), readOpponents(id)]), els.status);
 		if (run !== leftRun || !check(r, 'profile')) return;
 		mine = r.data;
+		checkMore(mine);
 		els.page.value = '1';
 		const url = new URL(location.href);
 		if (mine.player.is_me) url.searchParams.delete('vs'); else url.searchParams.set('vs', id);
@@ -1218,6 +1308,23 @@
 		}
 		if (!data || !data.spokes) { TDC.error(AREA, 'where players stand came back in a shape this page does not know.', data, els.status); return; }
 		field = data.spokes;
+		fieldSecs = data.frame_secs || null;
+	}
+	// Everybody they have met, their rating now from their counts, as the star
+	// works out anybody's (migration 20261218170000).
+	const MIGRATION_MORE = 'Rivals, Beating better players and Time at the table need migration 20261218170000. Push it.';
+	async function readOpponents(id) {
+		const { data, error } = await supabaseClient.rpc('tdc_player_opponents', { p_player_id: id });
+		if (error) {
+			if (error.code === 'PGRST202') TDC.error(AREA, MIGRATION_MORE, error, els.status); else TDC.showSupabaseError(AREA, error, els.status);
+			return;
+		}
+		if (!data || !Array.isArray(data.opponents)) { TDC.error(AREA, 'the opponents came back in a shape this page does not know.', data, els.status); return; }
+		opponents.set(id, new Map(data.opponents.map((o) => [o.player_id, TDCStar.rating(o, STAR, SPOKES)])));
+	}
+	// A profile read before the migration has no opponent or length on its frames: say so.
+	function checkMore(p) {
+		if (p.frames.length && !('opponent_id' in p.frames[0])) TDC.error(AREA, MIGRATION_MORE, null, els.status);
 	}
 
 	// ─── The feed (UV, 5 Nov) ───
@@ -1429,10 +1536,12 @@
 		const [theirs] = await Promise.all([
 			supabaseClient.rpc('tdc_player_profile', { p_player_id: playerId }),
 			readEvents(playerId),
-			readField()
+			readField(),
+			readOpponents(playerId)
 		]);
 		if (!check(theirs, 'profile')) return;
 		them = theirs.data;
+		checkMore(them);
 
 		if (!them.player.is_me) {
 			me = await TDC.getMyPlayer(AREA, session.user.id, els.status);
@@ -1448,7 +1557,8 @@
 			const [mp, fw] = await Promise.all([
 				supabaseClient.rpc('tdc_player_profile', { p_player_id: leftId }),
 				supabaseClient.rpc('tdc_i_follow', { p_player_id: playerId }),
-				readEvents(leftId)
+				readEvents(leftId),
+				readOpponents(leftId)
 			]);
 			if (!check(mp, 'profile')) return;
 			mine = mp.data;

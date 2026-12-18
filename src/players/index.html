@@ -11,6 +11,7 @@ extraScripts:
   - /scripts/match-settings.js
   - /scripts/player-star.js
   - /scripts/player-graphs.js
+  - /scripts/player-stats.js
   - /scripts/parts/card.js
   - /scripts/parts/squares.js
   - /scripts/countries.js
@@ -36,7 +37,8 @@ extraScripts:
 	days, four numbers, the star, Where you stand, then a switch of sections
 	(Overview and Events built). On Compare every graph is drawn once with both
 	players, the left green and the right cream; nothing is split into halves.
-	The drawings are scripts/player-graphs.js. docs/systems/players.md.
+	The drawings are scripts/player-graphs.js and, past Overview's first ones,
+	scripts/player-stats.js. docs/systems/players.md.
 
 	Every number is counted by scripts/player.js from tdc_player_profile
 	(migration 20261105044302), with tdc_player_field and tdc_player_events
@@ -140,7 +142,7 @@ extraScripts:
 			</section>
 
 			<!-- The rest, a tab at a time (UV, 18 Dec): Overview, Break, Pressure,
-			     Opponents, Events and Game. Overview and Events are built. -->
+			     Opponents, Events and Game, each as the design canvas drew it. -->
 			<div class="pp-secs" id="pp-secs"></div>
 			<p class="status" id="pp-secs-note" role="status"></p>
 
@@ -161,6 +163,12 @@ extraScripts:
 				</section>
 
 				<section class="pp-section">
+					<h2>Streaks</h2>
+					<p class="muted pp-sub">The last 120 frames · won above the line, lost below</p>
+					<div class="pp-graph" id="pp-streaks"></div>
+				</section>
+
+				<section class="pp-section">
 					<h2>Moments</h2>
 					<div class="pp-moments" id="pp-moments"></div>
 				</section>
@@ -173,12 +181,70 @@ extraScripts:
 				</section>
 			</div>
 
+			<div id="pp-sec-break" hidden>
+				<section class="pp-section">
+					<h2>Break split</h2>
+					<p class="muted pp-sub">Frames won after each break · yellow: the field’s middle player · ▴ the standard</p>
+					<div class="pp-graph" id="pp-split"></div>
+				</section>
+				<section class="pp-section">
+					<h2>How the break goes</h2>
+					<p class="muted pp-sub">Their own breaks, and the frames won after each</p>
+					<div class="pp-graph" id="pp-goes"></div>
+				</section>
+			</div>
+
+			<div id="pp-sec-pressure" hidden>
+				<section class="pp-section">
+					<h2>Win from here</h2>
+					<p class="muted pp-sub" id="pp-from-key"></p>
+					<div class="pp-graph" id="pp-from"></div>
+				</section>
+				<section class="pp-section">
+					<h2>Scorelines</h2>
+					<p class="muted pp-sub" id="pp-scores-key"></p>
+					<div class="pp-graph" id="pp-scores"></div>
+				</section>
+				<section class="pp-section">
+					<h2>Through the match</h2>
+					<p class="muted pp-sub">Frames won by their number in the match · a quick starter rises on the left, a strong finisher on the right</p>
+					<div class="pp-graph" id="pp-through"></div>
+				</section>
+			</div>
+
+			<div id="pp-sec-opponents" hidden>
+				<section class="pp-section">
+					<h2>Rivals</h2>
+					<p class="muted pp-sub" id="pp-rivals-key"></p>
+					<div id="pp-rivals"></div>
+				</section>
+				<section class="pp-section">
+					<h2>Beating better players</h2>
+					<p class="muted pp-sub">Each opponent with 3 frames or more, at their rating now · dashed: what the two ratings expect · above it, the odds beaten</p>
+					<div class="pp-graph" id="pp-beat"></div>
+				</section>
+			</div>
+
 			<div id="pp-sec-events" hidden>
 				<section class="pp-section">
 					<h2>Leagues</h2>
 					<!-- The key to every league star (UV, 21 Nov), once here; shown by player.js sizeKeys. -->
 					<p class="star-key" hidden><span><i></i>Standard</span><span class="star-key-avg"><i></i>League average</span></p>
 					<div class="pp-list" id="pp-teams"></div>
+				</section>
+
+				<section class="pp-section">
+					<h2>Tournaments</h2>
+					<p class="muted pp-sub">Each tournament a column, as far as they went · a full column: a title</p>
+					<div class="pp-graph" id="pp-tours"></div>
+				</section>
+
+				<section class="pp-section">
+					<h2>League nights</h2>
+					<p class="muted pp-sub">Their frames each night, the last 12 · the hexagon filled: the team won the night</p>
+					<div class="pp-graph" id="pp-nights"></div>
+					<p class="muted pp-sub" id="pp-places-key" hidden>Frames won from each place in their side’s order</p>
+					<div class="mg-tiles pp-tiles" id="pp-places"></div>
 				</section>
 
 				<!-- Matches (UV, 20 Nov): one list a page at a time, a switch for each kind.
@@ -189,6 +255,28 @@ extraScripts:
 					<div class="pp-mtabs"></div>
 					<div class="pp-head pp-head-solo"><input type="number" id="pp-page-matches" data-stepper="across" min="1" max="1" value="1" aria-label="Matches: page"></div>
 					<div id="pp-matches"></div>
+				</section>
+			</div>
+			<div id="pp-sec-game" hidden>
+				<section class="pp-section">
+					<h2>Games and formats</h2>
+					<p class="muted pp-sub">Frames won in each game · the line: the standard · solid: many frames</p>
+					<div class="pp-graph" id="pp-games"></div>
+					<p class="muted pp-sub" id="pp-lengths-key" hidden>Matches won by the length of the race</p>
+					<div class="pp-graph" id="pp-lengths"></div>
+				</section>
+				<section class="pp-section">
+					<h2>Where they play</h2>
+					<p class="muted pp-sub">Each club, their frames there and the share won · filled: the club they play at most</p>
+					<div id="pp-clubs"></div>
+					<p class="muted pp-sub" id="pp-homeaway-key" hidden>League nights at home and away, frames won</p>
+					<div class="mg-tiles pp-tiles" id="pp-homeaway"></div>
+				</section>
+				<section class="pp-section">
+					<h2>Time at the table</h2>
+					<p class="muted pp-sub">Frames scored live · their frames won in colour · dashed: their middle length · yellow: the field’s</p>
+					<div class="pp-graph" id="pp-time"></div>
+					<div class="mg-tiles pp-tiles" id="pp-time-tiles"></div>
 				</section>
 			</div>
 		</div><!-- /.pp-tabs -->

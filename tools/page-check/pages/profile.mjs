@@ -3,9 +3,10 @@
 //   Player 01   their own profile: the rating on the hero's right with its
 //               30-day line, four number tiles, the star, Where you stand,
 //               a tile opens its list (Matches and Frames as many as the
-//               tile counts), the section switch (an unbuilt stop says so and snaps back;
-//               Events holds Leagues and Matches), Rating over time, the year,
-//               Moments; the hero's parts open their cards (Personal details
+//               tile counts), the section switch (each of the six shows its
+//               own, every part a drawing or what it waits for; Events holds
+//               Leagues, Tournaments, League nights and Matches), Rating over
+//               time, the year, Streaks, Moments; the hero's parts open their cards (Personal details
 //               kept on Save and read again, Picture, Details from the empty
 //               space), form as squares (a tapped square says its frame), the
 //               match filter as one switch, rows in their state's colour; More
@@ -14,7 +15,8 @@
 //               address forwards to the profile with the card open on
 //               Notifications; /players/ finds a player through the add box.
 //   Player 02   Player 01's profile: Compare first, the same graphs drawn once
-//               with both players (green the left, cream the right), a tile's
+//               with both players (green the left, cream the right), every
+//               section too, a tile's
 //               list with a switch for whose, two rows
 //               of squares, Compare someone else as the add box; the names
 //               open Details, never your Personal details; nothing of the
@@ -27,6 +29,21 @@ const title = (words) => `(() => { const t = document.querySelector('${card} h2'
 const row = (key) => `(() => { const b = document.querySelector('${card} .mg-person-row[data-act=${key}]'); if (!b) return 'the Account card has no ${key} row'; b.click(); return null; })()`;
 const back = { name: 'back to the list', eval: `(() => { const b = document.querySelector('${card} .mg-card-back'); if (!b || b.hidden) return 'no Back on the screen'; b.click(); return null; })()`, wait: 700 };
 const type = (sel, words) => `(() => { const i = document.querySelector(${JSON.stringify(sel)}); if (!i) return 'nothing matches ${sel}'; i.value = ${JSON.stringify(words)}; i.dispatchEvent(new Event('input', { bubbles: true })); return null; })()`;
+// A section past the first (UV, 18 Dec): shown alone, kept in the address, and
+// each of its parts a drawing or the words for what it waits for; no error.
+const filled = (key) => `(() => {
+	const box = document.getElementById('pp-sec-${key}');
+	if (!box || box.hidden) return '${key} is not shown';
+	const bare = [...box.querySelectorAll('.pp-graph, #pp-rivals, #pp-clubs')].filter((g) => !g.hidden && !g.closest('[hidden]') && g.id !== 'pp-lengths' && !g.querySelector('svg, .pp-empty, .ps-rival, .ps-club'));
+	if (bare.length) return bare.map((g) => g.id).join(', ') + ' empty, with no words';
+	const t = document.getElementById('pp-status').textContent;
+	return /TDC \\(Error\\)/.test(t) ? t : null;
+})()`;
+const sections = (keys) => keys.flatMap((key) => [
+	{ name: key, click: `#pp-secs [data-sec=${key}]`, wait: 500 },
+	{ name: key + ' shown, in the address', eval: `new URLSearchParams(location.search).get('s') === '${key}' && document.getElementById('pp-sec-overview').hidden ? null : '${key} is not the section shown'` },
+	{ name: key + ': each part drawn or waiting', eval: filled(key), shot: { of: '#pp-sec-' + key } }
+]);
 const tileSum = (key) => `[...document.querySelectorAll('#pp-numbers [data-list=${key}] .mg-tile-val')].slice(-1)[0].textContent.split('–').map(Number).reduce((a, b) => a + b, 0)`;
 const tileCard = (key, words, counted) => [
 	{ name: 'tap the ' + words + ' tile', click: '#pp-numbers [data-list=' + key + ']', wait: 800 },
@@ -68,6 +85,7 @@ export default {
 			{ name: 'two rows of squares', eval: '(() => { const n = document.querySelectorAll("#pp-form .mg-sq-meter").length; return n === 2 ? null : n + " rows of squares on Compare"; })()' },
 			{ name: 'the year, one calendar', eval: '(() => { const n = document.querySelectorAll("#pp-year svg").length; return n === 1 ? null : n + " calendars"; })()', shot: { of: '#pp-year' } },
 			{ name: 'Moments and the numbers side by side', expect: '#pp-about-section:not([hidden]) #pp-c-about tr', shot: { of: '#pp-about-section' } },
+			...sections(['break', 'pressure', 'opponents', 'game']),
 			{ name: 'Events', click: '#pp-secs [data-sec=events]', wait: 600 },
 			{ name: 'a league both play in, first', expect: '#pp-teams .pp-team-shared', shot: { of: '#pp-sec-events' } },
 			{ name: 'one switch for the matches', eval: '(() => { const n = document.querySelectorAll("#pp-sec-events .pp-mtabs .mg-stops-stop").length; return n === 4 ? null : n + " stops on the matches switch"; })()' },
@@ -104,10 +122,11 @@ export default {
 			{ name: 'no comparing on your own', eval: 'document.getElementById("pp-c-head").hidden && document.getElementById("pp-about-section").hidden ? null : "your own profile compares"' },
 			{ name: 'form as squares', eval: '(() => { const m = document.querySelector("#pp-form .mg-sq-meter"); if (!m) return "no squares in Form"; const n = m.querySelectorAll(".mg-sq-box").length; return n >= 1 && n <= 10 ? null : n + " squares"; })()' },
 			{ name: 'tap a square', eval: '(() => { document.querySelector("#pp-form .mg-sq-box").click(); const t = document.querySelector("#pp-form .pp-form-line").textContent; return /^(Won|Lost)/.test(t) ? null : "the square says: " + t; })()', shot: { of: '#pp-form' } },
-			{ name: 'an unbuilt section says so', click: '#pp-secs [data-sec=break]', wait: 400 },
-			{ name: 'and snaps back', eval: '/not built yet/.test(document.getElementById("pp-secs-note").textContent) && !document.getElementById("pp-sec-overview").hidden ? null : "Break: " + document.getElementById("pp-secs-note").textContent' },
+			{ name: 'Streaks', eval: filled('overview'), shot: { of: '#pp-streaks' } },
+			...sections(['break', 'pressure', 'opponents', 'game']),
 			{ name: 'Events', click: '#pp-secs [data-sec=events]', wait: 600 },
 			{ name: 'Events shown, the overview put away', eval: '!document.getElementById("pp-sec-events").hidden && document.getElementById("pp-sec-overview").hidden && new URLSearchParams(location.search).get("s") === "events" ? null : "the Events section is not the one shown"' },
+			{ name: 'Events: each part drawn or waiting', eval: filled('events') },
 			{ name: 'a league, a small banner', expect: '#pp-teams .mg-small.pp-team', shot: { of: '#pp-teams .mg-small.pp-team' } },
 			{ name: 'the matches', shot: { of: '#pp-matches' } },
 			{ name: 'rows in their state, no strip', eval: '(() => { const rows = [...document.querySelectorAll("#pp-matches .mg-match-row")]; if (!rows.length) return "no match rows"; if (rows.some((r) => !r.querySelector(".mg-match-row-pic > *"))) return "a row has no picture"; return rows.every((r) => /is-(scheduled|in_progress|complete|abandoned)/.test(r.className)) ? null : "a row has no state"; })()' },

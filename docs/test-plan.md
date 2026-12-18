@@ -258,9 +258,14 @@ After UD11. One phone, signed in as yourself. About 10 minutes.
 | 16.1a | Tap each of the four tiles | A card listing what it counts, newest first: Matches as many rows as the tile says; Frames each match with its frames as squares; Events your tournaments with the place and your leagues; Titles the tournaments you won. A row opens its match or event | ☐ |
 | 16.2 | Read Where you stand | A row a spoke, your green dot on each, "top N%" at the end; the grey block the middle half of the players, yellow the middle player | ☐ |
 | 16.3 | Overview: Rating over time, Form, the year, Moments | Your line over the months, a ring on each tournament, a trophy on a title; the last 26 weeks of nights; six tiles of moments, none cut off | ☐ |
-| 16.4 | Tap Break on the switch, then Events | Break says it is not built yet and stays on Overview; Events shows your leagues and matches | ☐ |
+| 16.4 | Tap each stop on the switch | Each shows its own sections; the address keeps it on reload. Events: your leagues, tournaments, league nights and matches | ☐ |
 | 16.5 | Open somebody else's profile, then tap a tile | The card has a switch for whose list, theirs first. Compare: one star, one Where you stand, one Rating over time, one year, each with you green and them cream; two rows of Form; Moments with two values a tile | ☐ |
 | 16.6 | Tap Profile | Their own alone, in cream | ☐ |
+| 16.8 | Overview's Streaks, then Break | Your last 120 frames, won above the line, the best run, worst and now marked. Break: three lines with the field yellow; the table, a bar and its shares (a league-only player is told why it is empty) | ☐ |
+| 16.9 | Pressure | Your most-played race: a square a score with the share won from it, hill-hill outlined; scorelines both ways; a line by frame number | ☐ |
+| 16.10 | Opponents: tap a rival | Six rows, nemesis and favourite named; the row opens their profile on Compare with you (or the player you were on) on the left. Beating better players: dots, the curve, frames more than expected | ☐ |
+| 16.11 | Events past the leagues, then Game | A column a tournament as far as you went, titles with a trophy; a column a league night with the team's hexagon, tiles for your places in the order. Game: each game against the standard, race lengths, clubs, home and away, frame lengths and three tiles | ☐ |
+| 16.12 | All of 16.8–16.11 on somebody else's Compare | Every drawing once with you green and them cream | ☐ |
 | 16.7 | A tournament under way: tap a player in the standings, then **Player** on the switch over the draw | In place of the draw: the player, four tiles (frames, matches, own break, B&F), their star from this event, their matches in order with the round, frames as squares and the score. Tap another player: it follows. Draw brings the bracket back | ☐ |
 
 ---
