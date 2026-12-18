@@ -1728,7 +1728,7 @@ body:has(#mv-banner:not([hidden])) .rv-balls { top: calc(var(--mv-top) + var(--m
 	position: relative;
 	margin-bottom: var(--space-2);
 }
-/* The rating on the picture's rim at 7:30, as on the profile (player.css .pp-rating) */
+/* The rating on the picture's rim at 7:30, as on Compare's cards (player.css .pp-c-rating) */
 .rv-rating {
 	position: absolute;
 	left: -0.35rem;

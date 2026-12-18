@@ -10,6 +10,7 @@ extraStyles:
 extraScripts:
   - /scripts/match-settings.js
   - /scripts/player-star.js
+  - /scripts/player-graphs.js
   - /scripts/parts/card.js
   - /scripts/parts/squares.js
   - /scripts/countries.js
@@ -30,8 +31,16 @@ extraScripts:
 	and the verified mark on your own profile; About is the Details card, from
 	the hero's empty space; the shared parts draw the rest (parts.css).
 
+	Since 18 Dec (UV: "Go on your first screens on a phone", the canvas "Player
+	profile: the stats upgrade"): the rating on the hero's right with its 30
+	days, four numbers, the star, Where you stand, then a switch of sections
+	(Overview and Events built). On Compare every graph is drawn once with both
+	players, the left green and the right cream; nothing is split into halves.
+	The drawings are scripts/player-graphs.js. docs/systems/players.md.
+
 	Every number is counted by scripts/player.js from tdc_player_profile
-	(migration 20261105044302). Signed in only (UV, 5 Nov).
+	(migration 20261105044302), with tdc_player_field and tdc_player_events
+	(20261218150000). Signed in only (UV, 5 Nov).
 	Challenge, Home venue and More have nothing behind them yet:
 	a tap says so (UV, 5 Nov). The hero's chips moved to About the same day
 	(UV). Honours are off the page until they are built (UV, 5 Nov;
@@ -69,23 +78,25 @@ extraScripts:
 
 	<div id="pp-body" hidden>
 		<header class="pp-hero">
-			<!-- The picture left of the centre line, the names right of it (UV, 5 Nov).
+			<!-- The picture and the names on the left, the rating on the right with how it
+			     moved in 30 days and its line (UV, 18 Dec; player-graphs.js heroRate).
 			     A tap on a photo shows it large (player.js, openZoom). -->
 			<div class="pp-id">
 				<div class="pp-idrow">
 				<div class="pp-pic-wrap">
 					<div class="pp-pic" id="pp-pic"></div>
 					<span class="pp-verified" id="pp-verified" title="ID verified" hidden><svg viewBox="0 0 24 24" role="img" aria-label="ID verified"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-					<!-- The player's rating, 0 to 10 (UV, 28 Nov): player.js renderRating, TDCStar.rating. -->
-					<span class="pp-rating" id="pp-rating" hidden></span>
 				</div>
 				<!-- One picture as tall as both name rows beside it (UV, 21 Nov); player.js sizePic. -->
 				<div class="pp-names">
 					<h1 id="pp-name"></h1>
 					<p class="muted pp-full" id="pp-full"></p>
 				</div>
+				<div class="pp-rate" id="pp-rate"></div>
 				</div>
 			</div>
+			<!-- Frames, matches, events and titles (UV, 18 Dec): player.js renderNumbers. -->
+			<div class="pp-numbers" id="pp-numbers"></div>
 			<!-- Ring icons (ring-status.js), drawn in by player.js (wakeIcons, UV 5 Nov).
 			     data-others: only on somebody else's profile. -->
 			<div class="pp-actions" id="pp-actions">
@@ -100,102 +111,86 @@ extraScripts:
 			<div class="pp-msg" id="pp-msg"></div>
 		</header>
 
-		<!-- One sunken pill (UV, 19 Nov): the tabs along its top, the chosen tab's content inside it. -->
-			<div class="pp-tabs">
-			<!-- Compare or Profile: an icon switch since 8 Dec (player.js; TDCParts.stops; new-ui.md §10 SN11) -->
+		<!-- The card under the hero (UV, 19 Nov; a card since 17 Dec). Since 18 Dec one
+		     set of graphs: on Compare each is drawn once, you green and them cream (UV:
+		     "no more separate graphs on each side"); on Profile, the player alone. -->
+		<div class="pp-tabs">
+			<!-- Compare or Profile, somebody else's only: an icon switch (player.js; TDCParts.stops) -->
 			<div class="pp-views" id="pp-views"></div>
 
-		<div id="pp-tab-profile">
-			<!-- The player star sits above Leagues (UV, 20 Nov; UV 19 Nov; docs/design/player-star.md),
-			     all time (the Stats section and its period switch were removed on 20 Nov). -->
-			<section class="pp-section">
-				<div class="pp-star" data-part="star"></div>
-			</section>
-
-			<!-- Teams first (UV, 5 Nov): each team with its place in its league. -->
-			<section class="pp-section">
-				<h2>Leagues</h2>
-				<!-- The key to every league star (UV, 21 Nov), once here; shown by player.js sizeKeys. -->
-				<p class="star-key" hidden><span><i></i>Standard</span><span class="star-key-avg"><i></i>League average</span></p>
-				<div class="pp-list" data-part="teams"></div>
-			</section>
-
-			<section class="pp-section">
-				<h2>Form</h2>
-				<p class="muted pp-sub">Last 10 frames · newest on the right · yellow line: broke</p>
-				<div class="pp-form" data-part="form"></div>
-				<p class="pp-streak" data-part="streak"></p>
-			</section>
-
-			<!-- Matches (UV, 20 Nov): one list a page at a time, a tab for each kind (the
-			     Competitions and Recent matches headings are gone). Each match has a
-			     state strip, as the league fixtures do. Every state is listed
-			     (migration 20261105064410); only finished matches are counted. -->
-			<section class="pp-section">
-				<h2>Matches</h2>
-				<!-- One switch of four stops (8 Dec; player.js FILTER_STOPS, TDCParts.stops). -->
-				<div class="pp-mtabs"></div>
-				<div class="pp-head pp-head-solo"><input type="number" id="pp-page-matches" data-part="page-matches" data-stepper="across" min="1" max="1" value="1" aria-label="Matches: page"></div>
-				<div data-part="matches"></div>
-			</section>
-			<!-- About is the Details card since 8 Dec (player.js openDetails): a tap on the hero's empty space. -->
-		</div>
-
-		<!-- Compare (UV, 5 Nov): the two profiles side by side, you on the left,
-		     on the card itself (no sunken halves, UV 17 Nov). Each player's picture and
-		     names head their half, as on the stage, and stay at the top while the
-		     page scrolls. Every Profile section, both sides drawn by the same
-		     functions as the Profile tab (player.js, compareViews); one period for
-		     both; Form runs down the page (the frame difference per night was removed on 20 Nov); About is one
-		     table, its headings in the middle. -->
-		<div id="pp-tab-cmp" class="pp-c" hidden>
-			<div class="pp-c-head">
+			<!-- Compare's two people (UV, 5 Nov), at the top while the page scrolls: who is
+			     green and who is cream. A tap on the left one compares somebody else (UV,
+			     28 Nov): the add box under them. player.js renderCompareHeads, pickBox, setLeft. -->
+			<div class="pp-c-head" id="pp-c-head" hidden>
 				<div class="pp-c-who" data-side="mine"></div>
 				<div class="pp-c-who" data-side="them"></div>
-				<!-- Compare any two players (UV, 28 Nov): a tap on the left card opens this
-				     search, the add box since 8 Dec, and the player picked takes the left
-				     half. player.js pickBox, setLeft. -->
 				<div class="pp-c-pick" id="pp-c-pick" hidden></div>
 			</div>
-			<div class="pp-c-body">
-				<!-- The player star: one across both halves, you green and them blue (UV, 19 Nov),
-				     above Leagues (UV, 20 Nov); it is all time since the Stats section went (UV, 20 Nov). -->
-				<div class="pp-star pp-c-wide" id="pp-cmp-star"></div>
 
-				<h2 class="pp-c-h">Leagues</h2>
-				<p class="star-key pp-c-wide" hidden><span><i></i>Standard</span><span class="star-key-avg"><i></i>League average</span></p>
-				<!-- Leagues you are both in: one card, one star (UV, 20 Nov). -->
-				<div class="pp-list pp-c-wide" id="pp-cmp-shared"></div>
-				<div class="pp-list" data-side="mine" data-part="teams"></div>
-				<div class="pp-list" data-side="them" data-part="teams"></div>
+			<!-- The player star (UV, 19 Nov; docs/design/player-star.md), all time. -->
+			<section class="pp-section">
+				<div class="pp-star" id="pp-star"></div>
+			</section>
 
-				<h2 class="pp-c-h">Form</h2>
-				<p class="muted pp-sub pp-c-wide">Last 10 frames · newest on the right · yellow line: broke</p>
-				<!-- Two rows of squares, yours over theirs (8 Dec). -->
-				<div class="pp-form pp-c-wide" data-side="mine" data-part="form"></div>
-				<div class="pp-form pp-c-wide" data-side="them" data-part="form"></div>
-				<!-- One streak row across both halves (UV, 28 Nov): "Streak" in the middle, each
-				     player's number on their own side, "–" for one with no frames. player.js
-				     renderCompareStreak. Two cells had slid out of place when one was empty. -->
-				<p class="pp-streak pp-c-streak pp-c-wide" id="pp-cmp-streak"></p>
+			<!-- Where you stand (UV, 18 Dec): the star's numbers among every player's. -->
+			<section class="pp-section">
+				<h2>Where you stand</h2>
+				<p class="muted pp-sub" id="pp-stand-key"></p>
+				<div class="pp-graph" id="pp-stand"></div>
+			</section>
 
-				<!-- Matches: one tab row for both halves (UV, 20 Nov), each half its own page and list. -->
-				<h2 class="pp-c-h">Matches</h2>
-				<div class="pp-mtabs pp-c-wide"></div>
-				<div data-side="mine">
-					<div class="pp-head pp-head-solo"><input type="number" data-part="page-matches" data-stepper="across" min="1" max="1" value="1" aria-label="Your matches: page"></div>
-					<div data-part="matches"></div>
-				</div>
-				<div data-side="them">
-					<div class="pp-head pp-head-solo"><input type="number" data-part="page-matches" data-stepper="across" min="1" max="1" value="1" aria-label="Their matches: page"></div>
-					<div data-part="matches"></div>
-				</div>
+			<!-- The rest, a tab at a time (UV, 18 Dec): Overview, Break, Pressure,
+			     Opponents, Events and Game. Overview and Events are built. -->
+			<div class="pp-secs" id="pp-secs"></div>
+			<p class="status" id="pp-secs-note" role="status"></p>
 
-				<h2 class="pp-c-h">About</h2>
-				<table class="pp-c-about pp-c-wide"><tbody id="pp-c-about"></tbody></table>
-				<p class="status pp-c-wide" data-note role="status"></p>
+			<div id="pp-sec-overview">
+				<section class="pp-section">
+					<h2>Rating over time</h2>
+					<p class="muted pp-sub" id="pp-trend-key"></p>
+					<div class="pp-graph" id="pp-trend"></div>
+				</section>
+
+				<section class="pp-section">
+					<h2>Form</h2>
+					<p class="muted pp-sub">Last 10 frames · newest on the right · yellow line: broke</p>
+					<div class="pp-form" id="pp-form"></div>
+					<p class="pp-streak" id="pp-streak"></p>
+					<p class="muted pp-sub pp-year-key">Every night of the last 26 weeks · filled: won the night · grey: lost · outlined: level</p>
+					<div class="pp-graph" id="pp-year"></div>
+				</section>
+
+				<section class="pp-section">
+					<h2>Moments</h2>
+					<div class="pp-moments" id="pp-moments"></div>
+				</section>
+
+				<!-- Compare's About: one table, yours left, theirs right (UV, 5 Nov). The
+				     Details card is About on Profile (player.js openDetails). -->
+				<section class="pp-section" id="pp-about-section" hidden>
+					<h2>About</h2>
+					<table class="pp-c-about"><tbody id="pp-c-about"></tbody></table>
+				</section>
 			</div>
-		</div>
-			</div><!-- /.pp-tabs -->
+
+			<div id="pp-sec-events" hidden>
+				<section class="pp-section">
+					<h2>Leagues</h2>
+					<!-- The key to every league star (UV, 21 Nov), once here; shown by player.js sizeKeys. -->
+					<p class="star-key" hidden><span><i></i>Standard</span><span class="star-key-avg"><i></i>League average</span></p>
+					<div class="pp-list" id="pp-teams"></div>
+				</section>
+
+				<!-- Matches (UV, 20 Nov): one list a page at a time, a switch for each kind.
+				     The player's own, on Compare too. Every state is listed (migration
+				     20261105064410); only finished matches are counted. -->
+				<section class="pp-section">
+					<h2>Matches</h2>
+					<div class="pp-mtabs"></div>
+					<div class="pp-head pp-head-solo"><input type="number" id="pp-page-matches" data-stepper="across" min="1" max="1" value="1" aria-label="Matches: page"></div>
+					<div id="pp-matches"></div>
+				</section>
+			</div>
+		</div><!-- /.pp-tabs -->
 	</div>
 </div>

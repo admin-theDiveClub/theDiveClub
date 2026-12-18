@@ -762,8 +762,8 @@
 .mg-entity-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .mg-entity-display { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .mg-entity-full { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.8rem; color: var(--text-muted); }   /* the player's name under the display name (UV, 4 Dec) */
-/* The rating a badge on the picture's rim, as the profile's (player.css,
-   .pp-rating), at 10px as on Compare's cards; on the side towards the name, so
+/* The rating a badge on the picture's rim, as Compare's cards (player.css,
+   .pp-c-rating), at 10px; on the side towards the name, so
    it stays clear of the line between the lists (Claude's) */
 .mg-entity-face { position: relative; display: inline-block; vertical-align: middle; width: 2.25rem; height: 2.25rem; }
 .mg-entity-badge {
@@ -983,8 +983,8 @@
 :is(.tdc-card, .cc.mg-card) button.mg-size:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 /* A player's card (UV, 4 Dec: "Pop-up should show: Pic (With rating badge) /
    Name / Rating Star / Controls to remove or move to other team"): the picture
-   large, its rating badge on the rim at 7:30 as the profile's (player.css,
-   .pp-rating); the name in the display face, the full name under it; the star
+   large, its rating badge on the rim at 7:30 as Compare's cards (player.css,
+   .pp-c-rating); the name in the display face, the full name under it; the star
    as the profile draws it (player-star.css); Paid; then Move, Withdraw and
    Remove in a row, the one chosen pressed in and green, a line under them
    saying what Save will do. */

@@ -6,6 +6,8 @@ The profile, how its numbers are counted, the star and the rating, Compare, foll
 
 - A profile is `/players/?p=<id>`, for signed-in people only; a visitor is asked to sign in and brought back. `/players/?me` is your own. `/players/` alone is the search, the feed and who you follow.
 - Somebody else's opens on **Compare**, beside you. **Profile** is the other tab. Your own has no tabs.
+- On Compare every graph is drawn once with both players on it: the left one green, the right one cream (UV, 18 Dec). No graph is split into halves.
+- The page goes: the hero with the rating on its right, four numbers, the buttons, the star, Where you stand, then a switch of six sections. Overview and Events are built.
 - Every number is counted in the browser from finished frames of finished matches. Nothing is stored. Matches in any other state are listed but not counted.
 - Doubles are listed, never counted. A social team match's frames count.
 - On a team night, the match is won or lost by the team; the frames are the player's own.
@@ -22,15 +24,17 @@ The profile, how its numbers are counted, the star and the rating, Compare, foll
 - One part, `TDCParts.person`, draws a person on every page.
 - Anybody may ask to be a coach or an official. The site's owner answers. It gives no powers yet.
 
-**Not built:** Challenge, More on somebody else's profile, following an event from its page, a doubles record, honours.
+**Not built:** Challenge, More on somebody else's profile, following an event from its page, a doubles record, honours, and the Break, Pressure, Opponents and Game sections (the design: the canvas "Player profile: the stats upgrade", 18 Dec).
 
 ## The profile page
 
-`src/players/index.html`, `scripts/player.js`, `stylesheets/player.css` (after `league.css`). One call, `tdc_player_profile`, reads it all.
+`src/players/index.html`, `scripts/player.js`, `scripts/player-graphs.js` (`TDCPlayerGraphs`, the drawings), `stylesheets/player.css` (after `league.css`). `tdc_player_profile` reads the player; `tdc_player_events` their tournaments and places; `tdc_player_field` where everybody stands, for Where you stand. The three are read together.
 
 ### The hero
 
-- The picture is as tall as the display name and full name together. The tick at its lower right means their ID is verified; the number at its lower left is the rating.
+- The picture is as tall as the display name and full name together. The tick at its lower right means their ID is verified.
+- **The rating** is on the right: the number, how it moved in the last 30 days ("▲ 0.18 in 30 days", "level for 30 days") and that month's line. The rating on each day is counted from every frame up to that day (`ratingSeries`).
+- **Four numbers** under it: frames won–lost, matches won–lost, tournaments played, titles. On Compare each tile has two lines, the left player's green above the right player's.
 - A name too long for its place shrinks until its longest word fits, and wraps between words, never inside one (`fitName`, `sizePic`).
 - A tap on the empty space, or on somebody else's names, opens **Details:** full name, nationality, what they play most, teams (with a C for captain, but not in a singles league), ID verified or not, member since. A team there opens its league.
 
@@ -62,15 +66,35 @@ A tap on somebody's photo shows it large, so players can recognise each other. A
 
 A control that is not built is marked `data-unbuilt`. Compare opens first; `&tab=profile` keeps Profile.
 
-### The Profile tab
+### The parts, top to bottom
+
+On Profile they are the page's player alone; on Compare the same drawings carry both.
 
 | Part | What |
 |---|---|
 | The star | Below |
+| **Where you stand** | A row a spoke: a track from 0 to 100%, the field's spread as a grey line, its middle half a grey block, the middle player yellow, the standard a grey mark, the player a dot, and on the right "top N%" among the players with 20 chances or more on that spoke. With fewer than 5 such players there is no yellow mark; with fewer than 2 the right says the player's own rate |
+| **The section switch** | Overview, Break, Pressure, Opponents, Events, Game (`TDCParts.stops`). An unbuilt one says "X is not built yet." and goes back. `&s=events` keeps a section |
+
+**Overview**
+
+| Part | What |
+|---|---|
+| **Rating over time** | The rating after each day played, a line a player, every other calendar year a band, a tournament a ring and a title a trophy, the peak named, the rating now at the end. Dashed: where a new player starts |
+| **Form** | Below |
+| **Streak** | Below |
+| **The year** | Every night of the last 26 weeks, Monday at the top: filled if they won the night's frames, grey if they lost, outlined if level. On Compare each square is split, left player on the left |
+| **Moments** | Six tiles: break & finishes (how many, the latest), golden breaks, titles, the best run of frames won, the biggest comeback (from 2 or more frames down, in a match won, not a team night) and the biggest win |
+| **About** | Compare only, one table |
+
+**Events**
+
+| Part | What |
+|---|---|
 | **Leagues** | Each league a banner: its shield, the league, the team with its hexagon, Captain or Player, season and venues, the league star. Green edge while it plays, grey while away. Sanctioned leagues first, with their trophy, then the newest. Opens the league's Standings. A key says grey is the standard and yellow the league's average |
 | **Form** | Their last 10 frames, newest on the right: won in their colour, lost grey, a yellow line round one they broke. A tap says that frame under the row: the opponent across the table, a person also on a team night |
 | **Streak** | Frames won since the last one lost, over every counted frame. 0 when the latest was lost |
-| **Matches** | Three a page, with All, Leagues, Tournaments and Singles |
+| **Matches** | Three a page, with All, Leagues, Tournaments and Singles. On Compare, the page's player's alone |
 
 - No team, hexagon or role shows in a singles league, where everybody is captain of a team of one, or where a team is named as its only player. *The second is Claude's (`teamOfOne`): it stands in for what the rules should say.*
 - A match row: "vs Dan", the competition, the date, the venues, and the score once a frame is in. Doubles: "with Bob vs Carol & Dan". The name takes the state's colour.
@@ -78,11 +102,11 @@ A control that is not built is marked `data-unbuilt`. Compare opens first; `&tab
 
 ### The Compare tab
 
-Both players side by side, yours on the left, their pictures, names and ratings pinned at the top of each half (yours green, theirs cream). Every section is the Profile tab's own drawing, run once a side (`views`).
+Two cards at the top, yours on the left (green) and theirs on the right (cream), each with its picture, name and rating. Below them every part is drawn once with both players on it (UV, 18 Dec), each in their card's colour.
 
 - One star for both: you green and filled with green dots, them a cream line with cream dots. Under each label: yours | theirs.
-- **A league you both have a team in is one card with one star** and three numbers under each label: yours | theirs | the league's. Leagues only one of you plays stay in that half, with the star alone.
-- Form for each, then one Streak row ("–" for a player with no frames, gone when neither has any), matches with one filter for both and a page each, and About as one table.
+- Where you stand: two dots a row, two "top" lines on the right. Rating over time: two lines. Form: two rows of squares. One Streak row ("–" for a player with no frames). The year: each night split. Moments: two values a tile.
+- **A league you both have a team in is one card with one star** and three numbers under each label: yours | theirs | the league's. It comes first; the leagues only one of you plays follow, each saying whose it is.
 
 ### Compare any two players
 
@@ -124,6 +148,8 @@ Security definer, signed in, read only. The page never reads `tbl_players` itsel
 | `tdc_player_profile(player)` | `player` (names, picture, since, verified yes or no), `matches` (every state, score, competition, venues, partner, season), `frames` (their own finished ones: won, broke, result, break, opponent), `teams` (every season, its rules and pictures) |
 | `tdc_league_star_average(season)` | The league's average for each spoke |
 | `tdc_head_to_head(player)` | You against them, only frames on opposite sides. Nothing calls it |
+| `tdc_player_field()` | Every player's rate on each spoke, sorted, for Where you stand: counted as the star counts, from finished non-doubles frames and published scores, a player on a spoke once they have 20 chances there (`min`). Rates only, never who. *Claude's:* the whole platform, not one club, until there are enough players at each |
+| `tdc_player_events(player)` | Their tournaments, newest first: name, last match's day, and their place (1 to 4) from `private.tdc_tournament_places` |
 
 ## The star
 

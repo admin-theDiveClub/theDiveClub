@@ -1,16 +1,22 @@
-// A player's profile and the Account card (docs/design/new-ui.md §6, P7), on
-// the local copy:
-//   Player 01   their own profile: the hero's parts open their cards (Personal details
+// A player's profile and the Account card (docs/systems/players.md, "The
+// profile page"), on the local copy:
+//   Player 01   their own profile: the rating on the hero's right with its
+//               30-day line, four number tiles, the star, Where you stand,
+//               the section switch (an unbuilt stop says so and snaps back;
+//               Events holds Leagues and Matches), Rating over time, the year,
+//               Moments; the hero's parts open their cards (Personal details
 //               kept on Save and read again, Picture, Details from the empty
 //               space), form as squares (a tapped square says its frame), the
-//               match filter as one switch, rows in their state's colour, no
-//               strip; More opens the Account card, each of its screens in
-//               turn (an ID added: passport, the country by search); the old
-//               Account address forwards to the profile with the card open on
+//               match filter as one switch, rows in their state's colour; More
+//               opens the Account card, each of its screens in turn (an ID
+//               added: passport, the country by search); the old Account
+//               address forwards to the profile with the card open on
 //               Notifications; /players/ finds a player through the add box.
-//   Player 02   Player 01's profile: Compare first, two rows of squares, the
-//               switch, Compare someone else as the add box; the names open
-//               Details, never your Personal details; nothing of the owner's opens.
+//   Player 02   Player 01's profile: Compare first, the same graphs drawn once
+//               with both players (green the left, cream the right), two rows
+//               of squares, Compare someone else as the add box; the names
+//               open Details, never your Personal details; nothing of the
+//               owner's opens.
 //   signed out  is asked to sign in.
 
 const card = 'dialog.mg-card[open]';
@@ -35,13 +41,19 @@ export default {
 			{ name: 'asked to sign in', eval: 'document.getElementById("pp-body").hidden ? null : "a profile is shown to somebody signed out"', shot: true }
 		];
 		if (visitor === 'player2') return [
-			{ name: 'Compare opens first', expect: '#pp-tab-cmp:not([hidden]) .pp-c-who[data-side=them]', wait: 800, shot: 'full' },
+			{ name: 'Compare opens first', expect: '#pp-c-head:not([hidden]) .pp-c-who[data-side=them]', wait: 800, shot: 'full' },
 			{ name: 'the heads', shot: { of: '.pp-c-head' } },
-			{ name: 'a league both play in', shot: { of: '#pp-cmp-shared .mg-small' } },
-			{ name: 'form, two rows', shot: { of: '#pp-tab-cmp [data-side=mine][data-part=form]' } },
-			{ name: 'a league in a half', shot: { of: '#pp-tab-cmp [data-side=mine][data-part=teams]' } },
-			{ name: 'two rows of squares', eval: '(() => { const n = document.querySelectorAll("#pp-tab-cmp [data-part=form] .mg-sq-meter").length; return n === 2 ? null : n + " rows of squares on Compare"; })()' },
-			{ name: 'one switch for the matches', eval: '(() => { const n = document.querySelectorAll("#pp-tab-cmp .pp-mtabs .mg-stops-stop").length; return n === 4 ? null : n + " stops on Compare\'s switch"; })()' },
+			{ name: 'one star, two players', eval: '(() => { const n = document.querySelectorAll("#pp-star svg").length; return n === 1 ? null : n + " stars on Compare"; })()' },
+			{ name: 'Where you stand, both', eval: '(() => { const d = document.querySelectorAll("#pp-stand .pg-dot"), t = document.querySelectorAll("#pp-stand .pg-dot.is-them"); return d.length && t.length && t.length < d.length ? null : d.length + " dots, " + t.length + " of them cream"; })()', shot: { of: '#pp-stand' } },
+			{ name: 'Rating over time, two lines', eval: '(() => { const n = document.querySelectorAll("#pp-trend .pg-line").length; return n === 2 ? null : n + " lines"; })()', shot: { of: '#pp-trend' } },
+			{ name: 'form, two rows', shot: { of: '#pp-form' } },
+			{ name: 'two rows of squares', eval: '(() => { const n = document.querySelectorAll("#pp-form .mg-sq-meter").length; return n === 2 ? null : n + " rows of squares on Compare"; })()' },
+			{ name: 'the year, one calendar', eval: '(() => { const n = document.querySelectorAll("#pp-year svg").length; return n === 1 ? null : n + " calendars"; })()', shot: { of: '#pp-year' } },
+			{ name: 'Moments and the numbers side by side', expect: '#pp-about-section:not([hidden]) #pp-c-about tr', shot: { of: '#pp-about-section' } },
+			{ name: 'Events', click: '#pp-secs [data-sec=events]', wait: 600 },
+			{ name: 'a league both play in, first', expect: '#pp-teams .pp-team-shared', shot: { of: '#pp-sec-events' } },
+			{ name: 'one switch for the matches', eval: '(() => { const n = document.querySelectorAll("#pp-sec-events .pp-mtabs .mg-stops-stop").length; return n === 4 ? null : n + " stops on the matches switch"; })()' },
+			{ name: 'back to the overview', click: '#pp-secs [data-sec=overview]', wait: 400 },
 			{ name: 'tap the left head', click: '.pp-c-who[data-side=mine]', wait: 500 },
 			{ name: 'Compare someone else: the add box', expect: '#pp-c-pick:not([hidden]) .mg-add-box input[type=search]' },
 			{ name: 'search', eval: type('#pp-c-pick-input', 'Player 03'), wait: 1300 },
@@ -49,6 +61,7 @@ export default {
 			{ name: 'pick them', eval: '(() => { const b = [...document.querySelectorAll("#pp-c-pick .pick-result")].find((r) => r.querySelector(".person-name").textContent === "Player 03"); if (!b) return "Player 03 is not among the results"; b.click(); return null; })()', wait: 1500 },
 			{ name: 'Player 03 on the left', eval: '/Player 03/.test(document.querySelector(".pp-c-who[data-side=mine]").textContent) && new URLSearchParams(location.search).has("vs") ? null : "the left head says " + document.querySelector(".pp-c-who[data-side=mine]").textContent', shot: true },
 			{ name: 'the Profile tab', click: '#pp-views [data-tab=profile]', wait: 600 },
+			{ name: 'their profile alone', eval: 'document.getElementById("pp-c-head").hidden && document.querySelectorAll("#pp-trend .pg-line").length === 1 ? null : "the Profile tab still compares"', shot: 'full' },
 			{ name: 'their names open Details', click: '.pp-names', wait: 600 },
 			{ name: 'the Details card', expect: card + ' .mg-facts', shot: true },
 			{ name: 'no Save on Details', eval: `document.querySelector('${card} .mg-card-save').hidden ? null : 'Details has a Save'` },
@@ -58,18 +71,29 @@ export default {
 			{ name: 'More is not theirs to open', eval: `(() => { document.getElementById('pp-more').click(); return document.querySelector('${card}') ? 'More opened a card on somebody else\\'s profile' : null; })()`, wait: 400 }
 		];
 		return [
-			{ name: 'your own profile', expect: '#pp-tab-profile:not([hidden]) [data-part=star] svg', wait: 800, shot: 'full' },
+			{ name: 'your own profile', expect: '#pp-star svg', wait: 800, shot: 'full' },
 			{ name: 'the hero', shot: { of: '.pp-hero' } },
-			{ name: 'a league, a small banner', expect: '#pp-tab-profile [data-part=teams] .mg-small.pp-team', shot: { of: '#pp-tab-profile [data-part=teams] .mg-small.pp-team' } },
-			{ name: 'the matches', shot: { of: '#pp-tab-profile [data-part=matches]' } },
-			{ name: 'no About section', eval: 'document.getElementById("pp-about") ? "About is still on the page" : null' },
-			{ name: 'form as squares', eval: '(() => { const m = document.querySelector("#pp-tab-profile [data-part=form] .mg-sq-meter"); if (!m) return "no squares in Form"; const n = m.querySelectorAll(".mg-sq-box").length; return n >= 1 && n <= 10 ? null : n + " squares"; })()' },
-			{ name: 'tap a square', eval: '(() => { document.querySelector("#pp-tab-profile [data-part=form] .mg-sq-box").click(); const t = document.querySelector("#pp-tab-profile .pp-form-line").textContent; return /^(Won|Lost)/.test(t) ? null : "the square says: " + t; })()', shot: { of: '#pp-tab-profile [data-part=form]' } },
-			{ name: 'rows in their state, no strip', eval: '(() => { const rows = [...document.querySelectorAll("#pp-tab-profile [data-part=matches] .mg-match-row")]; if (!rows.length) return "no match rows"; if (rows.some((r) => !r.querySelector(".mg-match-row-pic > *"))) return "a row has no picture"; return rows.every((r) => /is-(scheduled|in_progress|complete|abandoned)/.test(r.className)) ? null : "a row has no state"; })()' },
-			{ name: 'the switch', eval: '(() => { const s = document.querySelectorAll("#pp-tab-profile .pp-mtabs .mg-stops-stop"); return s.length === 4 ? null : s.length + " stops"; })()' },
-			{ name: 'switch to Leagues', click: '#pp-tab-profile .pp-mtabs .mg-stops-stop[data-stop=league]', wait: 500 },
-			{ name: 'Leagues chosen', eval: 'document.querySelector("#pp-tab-profile .pp-mtabs .mg-stops-name").textContent === "Leagues" ? null : "the switch says " + document.querySelector("#pp-tab-profile .pp-mtabs .mg-stops-name").textContent', shot: { of: '#pp-tab-profile .pp-mtabs' } },
-			{ name: 'back to All', click: '#pp-tab-profile .pp-mtabs .mg-stops-stop[data-stop=all]', wait: 400 },
+			{ name: 'the rating and its 30 days', eval: '(() => { const n = document.querySelector("#pp-rate .pg-rate-num"), m = document.querySelector("#pp-rate .pg-rate-moved"); if (!n || !/^\\d+\\.\\d\\d$/.test(n.textContent)) return "the rating reads " + (n ? n.textContent : "nothing"); return m && /30 days/.test(m.textContent) ? null : "no line for 30 days"; })()' },
+			{ name: 'four numbers', eval: '(() => { const n = document.querySelectorAll("#pp-numbers .pp-number").length; return n === 4 ? null : n + " number tiles"; })()' },
+			{ name: 'Where you stand', eval: 'document.querySelectorAll("#pp-stand .pg-track").length === 5 && document.querySelector("#pp-stand .pg-dot") ? null : "Where you stand has no rows"', shot: { of: '#pp-stand' } },
+			{ name: 'Rating over time', expect: '#pp-trend svg .pg-line', shot: { of: '#pp-trend' } },
+			{ name: 'the year', expect: '#pp-year svg .pg-night', shot: { of: '#pp-year' } },
+			{ name: 'Moments', shot: { of: '#pp-moments' } },
+			{ name: 'no comparing on your own', eval: 'document.getElementById("pp-c-head").hidden && document.getElementById("pp-about-section").hidden ? null : "your own profile compares"' },
+			{ name: 'form as squares', eval: '(() => { const m = document.querySelector("#pp-form .mg-sq-meter"); if (!m) return "no squares in Form"; const n = m.querySelectorAll(".mg-sq-box").length; return n >= 1 && n <= 10 ? null : n + " squares"; })()' },
+			{ name: 'tap a square', eval: '(() => { document.querySelector("#pp-form .mg-sq-box").click(); const t = document.querySelector("#pp-form .pp-form-line").textContent; return /^(Won|Lost)/.test(t) ? null : "the square says: " + t; })()', shot: { of: '#pp-form' } },
+			{ name: 'an unbuilt section says so', click: '#pp-secs [data-sec=break]', wait: 400 },
+			{ name: 'and snaps back', eval: '/not built yet/.test(document.getElementById("pp-secs-note").textContent) && !document.getElementById("pp-sec-overview").hidden ? null : "Break: " + document.getElementById("pp-secs-note").textContent' },
+			{ name: 'Events', click: '#pp-secs [data-sec=events]', wait: 600 },
+			{ name: 'Events shown, the overview put away', eval: '!document.getElementById("pp-sec-events").hidden && document.getElementById("pp-sec-overview").hidden && new URLSearchParams(location.search).get("s") === "events" ? null : "the Events section is not the one shown"' },
+			{ name: 'a league, a small banner', expect: '#pp-teams .mg-small.pp-team', shot: { of: '#pp-teams .mg-small.pp-team' } },
+			{ name: 'the matches', shot: { of: '#pp-matches' } },
+			{ name: 'rows in their state, no strip', eval: '(() => { const rows = [...document.querySelectorAll("#pp-matches .mg-match-row")]; if (!rows.length) return "no match rows"; if (rows.some((r) => !r.querySelector(".mg-match-row-pic > *"))) return "a row has no picture"; return rows.every((r) => /is-(scheduled|in_progress|complete|abandoned)/.test(r.className)) ? null : "a row has no state"; })()' },
+			{ name: 'the switch', eval: '(() => { const s = document.querySelectorAll("#pp-sec-events .pp-mtabs .mg-stops-stop"); return s.length === 4 ? null : s.length + " stops"; })()' },
+			{ name: 'switch to Leagues', click: '#pp-sec-events .pp-mtabs .mg-stops-stop[data-stop=league]', wait: 500 },
+			{ name: 'Leagues chosen', eval: 'document.querySelector("#pp-sec-events .pp-mtabs .mg-stops-name").textContent === "Leagues" ? null : "the switch says " + document.querySelector("#pp-sec-events .pp-mtabs .mg-stops-name").textContent', shot: { of: '#pp-sec-events .pp-mtabs' } },
+			{ name: 'back to All', click: '#pp-sec-events .pp-mtabs .mg-stops-stop[data-stop=all]', wait: 400 },
+			{ name: 'back to the overview', click: '#pp-secs [data-sec=overview]', wait: 400 },
 			{ name: 'tap the names', click: '.pp-names', wait: 1800 },
 			{ name: 'Personal details', eval: title('Personal details') },
 			{ name: 'a picture chosen on Personal details', eval: `(async () => {

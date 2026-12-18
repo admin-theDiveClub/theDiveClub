@@ -248,6 +248,19 @@ After UD7 (the site deployed, then both migrations of 17 Dec pushed). One phone,
 | 15.22 | Tap two points, open the match on a second phone, then reload the first | Both show the two points; the slide on either undoes the last point, and the other follows | ☐ |
 | 15.23 | On the Discipline card choose Golden point; play a game to 40–40 and tap one point | The serve card calls Golden point at 40–40, and that one point wins the game | ☐ |
 
+## 16. The player profile
+
+After UD11. One phone, signed in as yourself. About 10 minutes.
+
+| # | Do this | What you should see | Status |
+|---|---|---|---|
+| 16.1 | Open your own profile | Your rating on the right with how it moved in 30 days and its line; four tiles: frames, matches, events, titles; Share and More; the star; Where you stand | ☐ |
+| 16.2 | Read Where you stand | A row a spoke, your green dot on each, "top N%" at the end; the grey block the middle half of the players, yellow the middle player | ☐ |
+| 16.3 | Overview: Rating over time, Form, the year, Moments | Your line over the months, a ring on each tournament, a trophy on a title; the last 26 weeks of nights; six tiles of moments, none cut off | ☐ |
+| 16.4 | Tap Break on the switch, then Events | Break says it is not built yet and stays on Overview; Events shows your leagues and matches | ☐ |
+| 16.5 | Open somebody else's profile | Compare: one star, one Where you stand, one Rating over time, one year, each with you green and them cream; two rows of Form; Moments with two values a tile | ☐ |
+| 16.6 | Tap Profile | Their own alone, in cream | ☐ |
+
 ---
 
 ## Notes and results

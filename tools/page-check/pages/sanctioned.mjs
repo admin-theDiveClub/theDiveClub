@@ -91,16 +91,17 @@ export default {
 			await sleep(300);
 			return null;`, { shot: true }),
 		{ name: 'a player', goto: '/players/?p=' + seed.players[0].player_id, expect: '#pp-views [data-stop]' },
-		// Somebody else's opens on Compare, each player's leagues in half the width
+		// Somebody else's opens on Compare; their leagues are under Events, each saying whose it is
 		step('their leagues, beside yours', `
-			if (!(await until(() => $('[data-side="them"] .pp-team .tdc-trophy')))) return 'no trophy';
-			return first($$('[data-side="them"][data-part="teams"] .pp-team'), 1);`),
+			$('#pp-secs [data-sec=events]').click();
+			if (!(await until(() => $('#pp-teams .pp-team .tdc-trophy')))) return 'no trophy';
+			return null;`),
 		step('their leagues', `
 			$('#pp-views [data-stop]:not([aria-checked="true"])').click();
-			await until(() => $('#pp-tab-profile .pp-team').offsetHeight);
-			const no = first($$('#pp-tab-profile .pp-team'), 1);
+			await until(() => $('#pp-teams .pp-team') && !$('#pp-teams .pp-whose'));
+			const no = first($$('#pp-teams .pp-team'), 1);
 			if (no) return no;
-			$('#pp-tab-profile .pp-team .tdc-trophy').scrollIntoView({ block: 'center' });
+			$('#pp-teams .pp-team .tdc-trophy').scrollIntoView({ block: 'center' });
 			await sleep(500);
 			return null;`, { shot: true }),
 		{ name: 'the owner’s page', goto: '/staff/events/', expect: '.staff-events tbody tr' },
