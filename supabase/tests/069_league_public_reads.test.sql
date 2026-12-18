@@ -166,7 +166,9 @@ select throws_ok($$ select * from public.tbl_league_seasons $$, '42501', null, '
 select tests.sign_out();
 select is((select string_agg(object_kind || ' ' || object_name, E'\n' order by object_kind, object_name)
 		from private.tdc_audit_anon_reach()),
-	E'function public.tdc_competition_kind(p_competition_id uuid)
+	E'function public.tdc_championship_view(p_championship_id uuid)
+function public.tdc_championships()
+function public.tdc_competition_kind(p_competition_id uuid)
 function public.tdc_competition_view(p_competition_id uuid)
 function public.tdc_competitions_list(p_limit integer)
 function public.tdc_draw_state(p_tournament_id uuid)

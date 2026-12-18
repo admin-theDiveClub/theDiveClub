@@ -18,6 +18,7 @@ The rules and the database side of a tournament: who runs it, how people enter, 
 - **A round may have rules of its own**; a rule change reaches matches not played yet, and changes only what it names in those being played. Nothing played is rescored.
 - **Tables** are handed out to ready matches from the director's list, at a venue only, and swapped or set in advance by hand.
 - **A recurring tournament** makes its next night with its settings and nobody entered, and has a history.
+- **A championship** is a named parent of series, each with a category, so its winners read by category and year. Database only.
 - **Visible to public** lists it for everybody and opens its page signed out.
 - **The page is `/competition/?c=<id>`.** The old `/tournaments/` addresses forward.
 
@@ -32,7 +33,8 @@ The rules and the database side of a tournament: who runs it, how people enter, 
 
 | Table | Holds |
 |---|---|
-| `tbl_series` | What the nights of one tournament share: name, `recurring`, rules. A one-off has its own |
+| `tbl_championships` | A named parent of series ("Championships", below) |
+| `tbl_series` | What the nights of one tournament share: name, `recurring`, rules, its championship and category. A one-off has its own |
 | `tbl_competitions` | The tournament: status, entry, fee, maximum, venue it belongs to, visibility, picture, team size, only the rules that differ from the series' |
 | `tbl_stages` | Its one stage: format, `format_options`, third place, `progression`, `auto_start`, start time |
 | `tbl_entities`, `tbl_members`, `tbl_entries` | Who a side is, who is in it, and its entry |
@@ -486,6 +488,24 @@ The director lists the tables they may use; ready matches are given them in orde
 - Only Recurring and the season's name are shared: any other change to one night never reaches the rest.
 - Whoever makes it is a director of it too. If the picture cannot be copied the tournament is still made, and the page says so.
 - **History** (`tdc_tournament_history`, signed in): the series' other nights, newest first, with entrants, winner and runner-up read from the knockout's last round. A round robin with no knockout shows no winner.
+
+## Championships
+
+A named parent holding series that may or may not be related, so their winners can be read by category and year: SABF Nationals › Men's › 2026 (UV, 18 Dec: "a parent to hold multiple events which may or may not be related"). **Database only**: no page reads or sets it yet; UV advises on the pages later.
+
+```
+championship ─< series ─< competition
+SABF Nationals   Men's     2026
+```
+
+- **`tbl_championships`**: a name, 2 to 120 characters. Nothing else yet.
+- **A series is in one championship or none** (`tbl_series.championship_id`), a league's as well as a tournament's. Deleting a championship leaves its series, in none.
+- **A series' category** (`tbl_series.category`): men, ladies, seniors, masters, juniors, open, or none. A fixed list, so "every Seniors winner" is a query and not a guess from names. The list and its order are `private.tdc_series_categories()`, the one place (*Claude's*).
+- **The year** is the event's, from its start date, never stored.
+- **Who may change one:** the site owner, for now (`private.tdc_can_run_championship`, the one place). Making, renaming and deleting a championship, putting a series in or out, setting its category. A championship's own directors, an organiser (BSA, SABF, a club) and one points table across its events were raised, not decided (UV's).
+- **The read**, `tdc_championship_view(id)`: the championship, the categories in order, and its series in that order, each with its events newest first: year, dates, status, and once the draw has settled them, who finished 1st and 2nd (`private.tdc_tournament_places`: single players only; a league season's winner is not read yet). `tdc_championships()` lists them. Signed in, every event; signed out, the listed ones, their places only where players are shown, and no player's id. A league night's own tournament is never in it.
+- **Moved in by the migration:** the CueScore imports named SABF Nationals (Men's 26, Men's Opening Comp 26) and BSA GP Championship (Men's, Seniors and Masters Singles 26/27), each category from the start of its series' name. Nothing was renamed.
+- Tests: 211.
 
 ## Pro events
 

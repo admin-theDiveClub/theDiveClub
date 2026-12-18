@@ -41,6 +41,7 @@ series ─< competition ─< stage ─< fixture ──> match ─< frame ─< fr
 
 | Word underneath | What it is | On the pages |
 |---|---|---|
+| **championship** | A named parent of series that may or may not be related, above all of this (`docs/systems/tournaments.md`, "Championships") | SABF Nationals |
 | **series** | The lasting identity: a league, or a recurring tournament. A one-off tournament is a series of one, never shown as a series | League; the tournament's name |
 | **competition** | One event with entries, rules and a table | Season; Tournament |
 | **stage** | A part of a competition with its own format and date | Night (Round 7); Groups; Knockout |

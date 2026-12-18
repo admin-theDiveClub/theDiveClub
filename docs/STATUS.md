@@ -4,7 +4,7 @@
 
 **One line per item.** **†** means the steps, the facts needed and what is still to decide are in `docs/STATUS-detail.md`, under the same section and id. Read it only for the item being worked on. Updated at every milestone (§7).
 
-Last updated: **18 Dec 2026** (the event card on the sandbox, EC1).
+Last updated: **18 Dec 2026** (championships in the database, D12).
 
 **The live database has every migration** up to `20261217100000_americano` (read 18 Dec), but for CR1's. **The live site is `main` at `c667c5f`** (18 Dec): everything below is on it. A row for something newer says **Deploy first**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** all as the repo has them (`send-shop-emails` deployed 15 Dec, 11:08).
 
@@ -38,6 +38,7 @@ Last updated: **18 Dec 2026** (the event card on the sandbox, EC1).
 | D9 | **Racing** | **Needs design** | The heat of many entries: places, laps, times, did not finish; then Race, Time attack, Heats and a final, the grid from qualifying. Sim rigs and karts. The list is settled: `competitions.md` §1.1 |
 | D10 | **Pro events** | Snooker built 18 Dec (UD9), its frames waiting for snooker.org's API; the Premier League next | Real tours on the site from outside feeds, listed like any event: `docs/design/pro-events.md`. F1 on hold |
 | D11 | **The profile's statistics** | All six sections built 18 Dec (UD11, UD12) | Tried on a phone with real frames; then what the CueScore stats add |
+| D12 | **Championships** | Database built 18 Dec (UD14) | A named parent of series, each with a category, so winners read by category and year: `docs/systems/tournaments.md`, "Championships". **Next: the pages, as UV advises.** Open: a championship's own directors, an organiser (BSA, SABF, a club), one points table across its events, a league season's winner |
 | D6 | **The player star** | On the profile and each league card | Four defaults to confirm, and whether league nights should record the break † |
 | D5 | **Profile customisation** | Ideas written up, nothing settled | † |
 
@@ -59,6 +60,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | UD11 | **Push migration `20261218150000_player_overview`** (after UD10's), **then deploy the site** (18 Dec); then test-plan 16 on a phone | The profile's first screens: the rating on the right with its 30 days, four numbers, Where you stand, Rating over time, the year, Moments. Compare draws both players on the same graphs; each tile opens its list; a tournament's draw has a Player stop (needs no migration). Until it is pushed the page says to push it and has no events, titles or Where you stand |
 | UD12 | **Push migrations `20261218160000_accept_waiting_connects`, `20261218170000_player_stats_more` and `20261218180000_cuescore_suggest_account`** (after UD11's), **then deploy the site** (18 Dec); then test-plan 16.8–16.12 | The first joins the five "Is this you?" asks waiting (Rick Schoenlank, Alvin Naidoo, Julius Chingore, Ketan Nydoo, Shane Pillay) to their accounts, and you are told of each; asks from now on wait for the player. The second fills Break, Pressure, Opponents and Game, Streaks, Tournaments and League nights. Until it is pushed the profile says to push it and has no rivals, opponents' ratings or frame lengths. The third makes the CueScore import suggest the account where a name is also a walk-in's |
 | UD13 | **Push migration `20261218195807_snooker_frame_points`** (after UD12's), **then deploy the site** (18 Dec); then test-plan 15.24–15.25 | A snooker frame's points: on the match page and on a tournament's match card, a tap on a frame gives a number box under each player. The match page's history shows them over and under each frame, the match card under each square. **Push before any deploy that carries it:** the match page and the match card read the two new columns, and fail without them |
+| UD14 | **Push migration `20261218210044_championships`** (after UD13's) (18 Dec). No deploy needed | Makes SABF Nationals (Men's 26 and Men's Opening Comp 26, both Men's) and BSA GP Championship (Men's, Seniors and Masters Singles 26/27). Nothing on the site shows it until the pages are built |
 | UD6 | **Push migration `20261215110000_draw_runs_itself`, then deploy the site** (15 Dec) | Until it is pushed the knockout after the groups still waits for Make the knockout. Then 4fx |
 | 4ep | **Check Supabase's Redirect URLs, then try the sign-in card** | Without two entries, Google sign-in and a sign-up email from a league's page land on the home page † |
 | 3 | **Turn on the signup bot check** (Turnstile or hCaptcha) | Entering a competition rests on a confirmed email alone; this is the other half of "a verified account" |
