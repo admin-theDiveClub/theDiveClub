@@ -107,42 +107,6 @@
 @container (max-width: 10rem) { .home-cards:not(.is-column) .home-far .mg-rule-name { min-height: 2.5em; } }
 .home-cards .home-far .mg-ring path { stroke: var(--color-primary); }
 @container (max-height: 5.5rem) { .home-cards:not(.is-column) .home-far .mg-rule-picture { display: none; } }   /* two lines of words, and an icon over them */
-/* A list in a half of the table (UV, 12 Dec), no card round it (UV), so its cards are as
-   wide as the rows above and below; home.js places it (fitHalf) */
-.home-half { container-type: size; position: absolute; display: flex; flex-direction: column; }
-.home-list {
-	box-sizing: border-box;
-	flex: 1 1 0;
-	min-height: 0;
-	padding: 0;
-	display: grid;
-	align-content: start;
-	grid-auto-rows: max-content;   /* never squeezed to fit: they scroll */
-	gap: var(--space-2);
-	overflow-y: auto;
-	overscroll-behavior: contain;
-	touch-action: pan-y;
-}
-.home-cards.is-shown .home-list:has(> .home-news) { pointer-events: auto; }   /* with none, a tap reaches the animation */
-/* Whom you follow, in the half on the baulk's side (UV, 12 Dec; home.js, newsCard): a card each,
-   outlined, not filled, and one line (UV): the news, cut short where there is no room, and whose
-   it is in a footer down its right side, joined to it and filled green.
-   The other half is empty since the clubs were taken off (UV, 18 Dec). The footers are one width, the longest name's, so the pictures line up */
-.home-feed { grid-template: minmax(0, 1fr) / minmax(0, 1fr) fit-content(45%); }
-.home-feed::before { content: ''; grid-column: 1 / -1; }   /* the room left over, above them: they stand on its foot, the most recent last (UV, 14 Dec), and scroll once there is none */
-.tdc-card .home-news { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: 0; overflow: hidden; border: 1px solid var(--color-primary); border-radius: var(--radius-md);
-	background: var(--bg-base); font-size: 0.9rem; line-height: 1.25; }   /* the page's ground, so one moving hides those it passes */
-.tdc-card button.home-news, .tdc-card button.home-news:active { width: 100%; height: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; color: var(--text-primary); font-weight: 400; letter-spacing: normal; text-align: left; text-transform: none; }
-.tdc-card button.home-news:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -4px; }   /* outside it the list would cut it off */
-.home-news-line, .home-news-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home-news-line { padding: var(--space-2) var(--space-3); font-variant-numeric: tabular-nums; }
-.home-news-sub { color: var(--text-muted); }
-.home-news-foot { display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding: var(--space-2) var(--space-3); background: var(--color-primary); box-shadow: var(--nm-sunken-small); color: var(--color-on-primary); }
-.tdc-card .home-news-foot .mg-face::after { content: none; }   /* plain: the footer is set in already */
-.home-news-foot .mg-face { width: 1.125rem; height: 1.125rem; font-size: 0.6rem; color: inherit; }   /* as tall as the name's line */
-.home-feed:has(> .home-feed-none) { grid-template: none; align-content: center; }
-.home-feed:has(> .home-feed-none)::before { content: none; }
-.tdc-card .home-feed-none { margin: auto; max-width: 20rem; font-size: 0.9rem; line-height: 1.35; color: var(--text-muted); text-align: center; text-wrap: balance; }
 [data-motion="reduce"] :is(.home-cards, .home-name) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
 	:root:not([data-motion="full"]) :is(.home-cards, .home-name) { transition: none; }

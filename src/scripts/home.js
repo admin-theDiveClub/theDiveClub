@@ -27,11 +27,10 @@
 // page's four tiles (parts.css, .mg-rule), in the table's baulk: a row, or on a table
 // lying down a column (UV, 12 Dec). What stands up and the balls (the icon's
 // lifted layer) are held over them meanwhile. Each opens its pop-up (UV, 12 Dec;
-// parts/new-event.js); the other sports' come later (CARDS). The upper of the two
-// halves is empty: the affiliate clubs it listed were taken off (UV, 18 Dec: "The affiliate
-// clubs no longer apply directly in each sport"). The lower lists whom you follow, a card
-// each with their latest news (UV, 12 Dec; readNews), opening their pop-up. At the table's far end,
-// past the cross, four more: Players, Tournaments, Leagues, Coaching and Officials (UV, 12 Dec),
+// parts/new-event.js); the other sports' come later (CARDS). Between them the table is
+// empty: the affiliate clubs in its upper half were taken off (UV, 18 Dec: "The affiliate
+// clubs no longer apply directly in each sport"), then the feed in its lower (UV, 18 Dec).
+// At the table's far end, past the cross, four more: Players, Tournaments, Leagues, Coaching and Officials (UV, 12 Dec),
 // each opening a pop-up (parts/find.js). No card links straight to a page (UV, 13 Dec).
 (() => {
 	'use strict';
@@ -131,119 +130,11 @@
 		if (!CARDS[sport]) return;
 		const part = (cls, name, inside) => '<div class="' + cls + '" role="group" aria-label="' + name + '">' + inside + '</div>';
 		cards.innerHTML = CARDS[sport].map(card).join('') +
-			part('home-half', 'Your Feed', '<div class="home-list home-feed" data-pull="off"></div>') +
 			part('home-far', TDCSportIcons.label(sport), FAR.map(card).join(''));
-		drawNews();
 		over.append(TDCSportIcons.lift(full.svg));   // out of its button, or the cards could only lie over or under all of it
 		fitCards();
 		cards.classList.add('is-shown');
 	}
-	// Whom you follow in the lower half (UV, 12 Dec), a card each: their latest news, and
-	// at its foot, at the right, their picture and name. Players alone so far: an event cannot
-	// be followed yet. The news is the Players page's feed (tdc_my_feed): a match being played, or
-	// the last result. It names the players it is about and gives no ids, so two you follow
-	// under one name would show the same; and of the last 200 matches alone.
-	// Read from the foot up (UV, 14 Dec: "from bottom to top (most recent at the bottom)"); people holds the most recent first.
-	// Being played first, then the latest; after that the card whose match starts, ends or has a
-	// frame scored (UV: "Yes, every frame moves it up") moves to that end (UV: "Most recent update
-	// animates to top of the list", the foot since). Live as that feed is: the matches being played are listened to, and the
-	// whole is read again when the page is come back to, which is when a new match is found
-	const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
-	let news = null, people = [], channel = null, heard = null;
-	async function readNews() {
-		if (!(await TDC.getSession(AREA))) return [];
-		const [who, feed] = await Promise.all([supabaseClient.rpc('tdc_my_follows'), supabaseClient.rpc('tdc_my_feed', { p_limit: 200 })]);
-		if (who.error || feed.error) throw who.error || feed.error;
-		const rows = feed.data.rows, at = (p) => (p.match ? rows.indexOf(p.match) : rows.length);
-		return who.data.map((p) => ({ id: p.player_id, name: p.display_name, picture: p.avatar_path, match: rows.find((m) => m.players.includes(p.display_name)) }))
-			.sort((a, b) => at(a) - at(b));
-	}
-	const askNews = () => { news = readNews(); news.catch(() => {}); };   // a failure is told by drawNews
-	const told = (p) => (p.match ? [p.match.id, p.match.finished, p.match.home_frames, p.match.away_frames].join() : '');   // what moves a card: another match, a frame (UV) or the end
-	// One line (UV): the score, theirs first, and against whom; a team's night, or a side that
-	// cannot be told, as it is written. One being played has no date (UV: no need to say Playing)
-	function newsCard(p) {
-		const box = el('button', 'home-news'), m = p.match, line = el('div', 'home-news-line'), foot = el('div', 'home-news-foot');
-		box.dataset.player = p.id;
-		box.type = 'button';
-		box.dataset.noDots = '';
-		if (m) {
-			const on = (side) => !m.team_match && (side === p.name || side.split(' & ').includes(p.name));
-			const away = on(m.away) && !on(m.home), known = away || on(m.home);
-			const score = el('span', '', away ? TDCParts.scoreSaid(m.away_frames, m.home_frames) : TDCParts.scoreSaid(m.home_frames, m.away_frames));
-			score.dataset.live = p.id + m.id;
-			const when = m.finished ? TDC.when.near(m.played_at, { time: false }) : '';
-			line.append(known ? '' : m.home + ' ', score, known ? ' vs ' + (away ? m.home : m.away) : ' ' + m.away, el('span', 'home-news-sub', [when, m.competition].filter(Boolean).map((x) => ' · ' + x).join('')));
-		} else line.append(el('span', 'home-news-sub', 'Nothing new yet'));
-		line.title = line.textContent;   // cut short where there is no room
-		foot.append(TDCParts.face(p.picture, p.name), el('span', 'home-news-name', p.name));
-		box.append(line, foot);
-		box.addEventListener('click', () => TDCFind.person({ id: p.id, name: p.name, picture: p.picture, line: m ? line.textContent : null }));
-		return box;
-	}
-	const tops = (box) => new Map([...box.children].map((c) => [c.dataset.player, c.getBoundingClientRect().top]));
-	function putNews(box) {
-		if (!people.length) { box.replaceChildren(el('p', 'home-feed-none', 'Click on the + icon to follow events or players and get updates here.')); return; }
-		const were = tops(box), texts = TDC.liveSnapshot(box), at = box.scrollTop;
-		const low = !were.size || box.scrollHeight - at - box.clientHeight < 2;   // at its foot: kept there, or left where it was scrolled to
-		box.replaceChildren(...[...people].reverse().map(newsCard));
-		box.scrollTop = low ? box.scrollHeight : at;
-		TDC.liveFade(box, texts);
-		if (!were.size || lessMotion()) return;
-		const now = tops(box);
-		for (const c of box.children) {
-			const from = were.get(c.dataset.player) - now.get(c.dataset.player);
-			// The most recent goes over those it passes
-			const z = c === box.lastElementChild ? 1 : 0;
-			if (from) c.animate([{ transform: 'translateY(' + from + 'px)', zIndex: z }, { transform: 'none', zIndex: z }], { duration: 500, easing: 'ease' });
-		}
-	}
-	async function drawNews() {
-		const box = cards.querySelector('.home-feed');
-		try {
-			const all = await TDC.busy(box, news, statusEl);
-			if (!box.isConnected) return;
-			people = all;
-			putNews(box);
-			listen();
-		} catch (e) { TDC.showSupabaseError(AREA, e, statusEl); }
-	}
-	// Read again: the cards stay in the order they are in, those with other news first
-	async function rereadNews() {
-		const box = cards.querySelector('.home-feed');
-		try {
-			const all = await readNews();
-			if (!box.isConnected || !cards.classList.contains('is-shown')) return;
-			const was = new Map(people.map((p, i) => [p.id, { i, told: told(p) }]));
-			const place = (p) => { const w = was.get(p.id); return w && w.told === told(p) ? w.i : -1; };
-			people = all.sort((a, b) => place(a) - place(b));
-			putNews(box);
-			listen();
-		} catch (e) { TDC.showSupabaseError(AREA, e, statusEl); }
-	}
-	function deaf() {
-		clearTimeout(heard);
-		if (channel) supabaseClient.removeChannel(channel);
-		channel = null;
-	}
-	function listen() {
-		deaf();
-		const ids = new Set(people.filter((p) => p.match && !p.match.finished).map((p) => p.match.id));
-		if (!ids.size || !cards.classList.contains('is-shown') || document.hidden) return;
-		channel = supabaseClient.channel('home-news')
-			// A long filter may pass its length limit (player.js, watchFeed)
-			.on('postgres_changes', Object.assign({ event: 'UPDATE', schema: 'public', table: 'tbl_matches' }, ids.size <= 20 ? { filter: 'id=in.(' + [...ids].join(',') + ')' } : {}), (change) => {
-				if (!ids.has(change.new.id)) return;
-				clearTimeout(heard);
-				heard = setTimeout(rereadNews, 400);
-			})
-			.subscribe((status) => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.error('[' + AREA + '] live news is not running (' + status + ').'); });
-	}
-	// The socket let go while the page is hidden, and the gap read on coming back
-	document.addEventListener('visibilitychange', () => {
-		if (document.hidden) deaf();
-		else if (cards.classList.contains('is-shown')) rereadNews();
-	});
 	// In the baulk (UV, 12 Dec), up to its line, the first of the table's marks, and as far
 	// from it as from each other (UV: "normal padding"): upright under it, lying down
 	// beside it. The rest is home.css's. The last mark is one of the cross's two lines, and
@@ -266,21 +157,12 @@
 			const foot = r.bottom - (parseFloat(getComputedStyle(cards).bottom) - parseFloat(getComputedStyle(room).bottom)), top = marks[0][1] + gap;
 			Object.assign(cards.style, { top: top + 'px', height: foot - top + 'px' });
 		}
-		fitHalf(marks[0], marks[marks.length - 1], gap, column);
 		fitFar(marks[marks.length - 1], gap, column);
 	}
 	// Placed within the cards, from and to
 	function place(el, x, y) {
 		const at = cards.getBoundingClientRect();
 		Object.assign(el.style, { left: x[0] - at.left + 'px', top: y[0] - at.top + 'px', width: x[1] - x[0] + 'px', height: y[1] - y[0] + 'px' });
-	}
-	// The feed on the baulk's side of the table's halfway line, up to the baulk line (UV, 12
-	// Dec): upright as wide as the row; lying down in the bottom half of the column. The other
-	// half, where the clubs were, is left empty (UV, 18 Dec)
-	function fitHalf(line, cross, gap, column) {
-		const at = cards.getBoundingClientRect(), half = middle()[1];
-		const x = column ? [line[0] + gap, cross[0] - gap] : [at.left, at.right];
-		place(cards.querySelector('.home-half'), x, [half + gap / 2, column ? at.bottom : line[1] - gap]);
 	}
 	// The far end's four (UV, 12 Dec), from the cross to the cushion, as far from that as the
 	// baulk's are: upright a row across the top, lying down a column down the right. The cross's
@@ -290,7 +172,7 @@
 		const off = column ? at.left - r.left : parseFloat(getComputedStyle(cards).bottom) - parseFloat(getComputedStyle(room).bottom);
 		place(cards.querySelector('.home-far'), column ? [cross[0] + gap, r.right - off] : [at.left, at.right], column ? [at.top, at.bottom] : [r.top + off, cross[1] - gap]);
 	}
-	const hideCards = () => { cards.classList.remove('is-shown'); deaf(); };
+	const hideCards = () => cards.classList.remove('is-shown');
 
 	const centre = (r) => [r.left + r.width / 2, r.top + r.height / 2];
 	const middle = () => centre(room.getBoundingClientRect());
@@ -359,7 +241,6 @@
 		full.rest = full.rest.filter((el) => !el.inert);   // the menus shut off the screen are already
 		full.rest.forEach((el) => { el.inert = true; });
 		full.fades = full.rest.map((el) => el.animate({ opacity: 0 }, { duration: ms, easing: 'ease', fill: 'both' }));
-		if (CARDS[svg.dataset.sport]) askNews();
 		hold();
 		still(true);
 		btn.classList.add('is-full');
@@ -451,11 +332,11 @@
 		cards.addEventListener('click', (e) => {
 			const b = e.target.closest('.mg-rule[aria-haspopup]'), key = b && b.dataset.card;
 			if (b) (key.startsWith('find-') ? TDCFind.open(key.slice(5)) : TDCNewEvent.open(key, full.svg.dataset.sport)).catch((err) => TDC.error(AREA, 'the pop-up could not be opened.', err, statusEl));
-			else if (full && !e.target.closest('button')) act(close);   // a list's empty room is the table's (UV, 14 Dec: "clicking anywhere on the table that isn't an element should close that table")
+			else if (full && !e.target.closest('button')) act(close);   // room between the cards is the table's (UV, 14 Dec: "clicking anywhere on the table that isn't an element should close that table")
 		});
 		// The pull down to close, by the pop-up cards' rules (tdc.js, cardGrab): from anywhere
-		// on the screen, a list first scrolling to its top; past the same distance it closes
-		let pull = null;   // { x, y, box, on } while a finger is down; on once it is pulling
+		// on the screen; past the same distance it closes
+		let pull = null;   // { x, y, on } while a finger is down; on once it is pulling
 		const letGo = (e) => {
 			const on = pull && pull.on;
 			pull = null;
@@ -465,8 +346,8 @@
 		document.addEventListener('touchstart', (e) => {
 			letGo(e);   // a second finger: the pull is over
 			if (!full || busy || e.touches.length !== 1 || document.querySelector('dialog[open]')) return;
-			pull = { x: e.touches[0].clientX, y: e.touches[0].clientY, box: e.target.closest('.home-list'), on: false };
-			// Heard on what is touched, so also when the feed has drawn its cards again meanwhile
+			pull = { x: e.touches[0].clientX, y: e.touches[0].clientY, on: false };
+			// Heard on what is touched
 			for (const end of ['touchend', 'touchcancel']) e.target.addEventListener(end, letGo);
 		}, { passive: true });
 		document.addEventListener('touchmove', (e) => {
@@ -474,14 +355,13 @@
 			if (!full || busy) { pull = null; return; }
 			const t = e.touches[0];
 			if (!pull.on) {
-				if (pull.box && pull.box.scrollTop > 0) { pull.x = t.clientX; pull.y = t.clientY; return; }
 				const dx = t.clientX - pull.x, dy = t.clientY - pull.y;
 				if (dy < -4 || (Math.abs(dx) > 8 && Math.abs(dx) > dy)) { pull = null; return; }   // up, or more sideways than down
 				if (dy < 6) return;
 				pull.on = true;
 				pull.y = t.clientY;
 			}
-			if (e.cancelable) e.preventDefault();   // no list scrolls or bounces under the finger
+			if (e.cancelable) e.preventDefault();   // nothing scrolls or bounces under the finger
 			pulled(Math.max(0, t.clientY - pull.y));
 		}, { passive: false });
 		document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && full && !document.querySelector('dialog[open]')) act(close); });   // with a pop-up up, Escape is the pop-up's

@@ -143,7 +143,6 @@ Every page's phrases are in its own code; no list of them is kept.
 - A refusal says why, and what to do instead.
 - An empty list says so: "Nobody yet". No example text standing in for data.
 - Signed out: "You're not signed in", with Log In. Signed out while the page is open: "This page has stopped updating. Log in to carry on."
-- Following nobody, the home page says "Click on the + icon to follow events or players and get updates here."
 
 **Numbers, dates and money**
 - Dates by `TDC.when`: Today 19:00, Tomorrow 19:00, Thu 19:00, else 17 Dec; in full, Thursday, 17 December 2026. The year only where it is not this one, or in full.
