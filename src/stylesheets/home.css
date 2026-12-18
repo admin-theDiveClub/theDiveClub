@@ -77,6 +77,9 @@
 	grid-template: repeat(4, minmax(0, 1fr)) / minmax(0, 1fr);
 }
 .home-cards.is-shown { opacity: 1; visibility: visible; }
+/* Soccer's placed one by one, in the field's corners (UV, 18 Dec; home.js, fitField) */
+.home-cards.is-free { transform: none; }
+.home-cards.is-free > .mg-rule, .home-cards.is-free .home-far > .mg-rule { position: absolute; }
 .home-cards.is-shown .mg-rule { pointer-events: auto; touch-action: none; }   /* no scroll nor pull to reload starts on one, as on the animation */
 .home-over { position: fixed; z-index: 3; pointer-events: none; will-change: transform; }   /* will-change: without it Chrome draws this layer between pixels, its lines blurred (UV, 12 Dec) */
 /* A card is as tall as the table leaves it: its icon as tall as there is room, and none
@@ -96,26 +99,30 @@
 /* Those in the baulk in a yellow outline (UV, 13 Dec), their icons with it */
 .tdc-card .home-cards > button.mg-rule { border-color: var(--color-warning); }
 .home-cards > .mg-rule .mg-ring path { stroke: var(--color-warning); }
-/* Snooker's cut round the D (UV, 18 Dec; home.js, clearD): the card ends a gap short of it, and
-   the cut is edged as the rest of the card, a circle about the D's middle */
-.tdc-card .home-cards > button.mg-rule.is-cut { position: relative; overflow: hidden; }
-.home-cards > .mg-rule.is-cut::after {
+/* A card cut round a circle: snooker's D, soccer's centre circle and penalty arcs (UV, 18 Dec;
+   home.js, cut). The card ends a gap short of it, and the cut is edged as the rest of the card, a
+   circle about the mark's middle: the first in ::after, a second in ::before. Soccer's cards are
+   placed already (.is-free) */
+.tdc-card .home-cards button.mg-rule.is-cut { overflow: hidden; }
+.tdc-card .home-cards:not(.is-free) > button.mg-rule.is-cut { position: relative; }
+.home-cards .mg-rule.is-cut::after,
+.home-cards .mg-rule.is-cut2::before {
 	content: '';
 	position: absolute;
 	box-sizing: content-box;
-	left: calc(var(--d-x) - var(--d-r) - 1px);
-	top: calc(var(--d-y) - var(--d-r) - 1px);
-	width: calc(2 * var(--d-r));
-	height: calc(2 * var(--d-r));
 	border: 1px solid var(--color-warning);
 	border-radius: 50%;
 	pointer-events: none;
 }
-/* Lying down, its words at the others' size, on two lines where they need them, and its icon in
-   the strip beside the D, sized by that strip (home.js places it) */
-.home-cards.is-column > .mg-rule.is-cut .mg-rule-name { font-size: 0.9rem; white-space: normal; overflow-wrap: normal; hyphens: none; -webkit-hyphens: none; text-wrap: balance; }
-.home-cards.is-column > .mg-rule.is-cut .mg-rule-picture { position: absolute; container-type: size; display: flex; }
-.home-cards.is-column > .mg-rule.is-cut .mg-rule-picture > .mg-ring { width: min(4rem, 70cqh, 70cqi); height: min(4rem, 70cqh, 70cqi); }
+.home-cards .home-far .mg-rule.is-cut::after,
+.home-cards .home-far .mg-rule.is-cut2::before { border-color: var(--color-primary); }
+.home-cards .mg-rule.is-cut::after { left: calc(var(--d-x) - var(--d-r) - 1px); top: calc(var(--d-y) - var(--d-r) - 1px); width: calc(2 * var(--d-r)); height: calc(2 * var(--d-r)); }
+.home-cards .mg-rule.is-cut2::before { left: calc(var(--e-x) - var(--e-r) - 1px); top: calc(var(--e-y) - var(--e-r) - 1px); width: calc(2 * var(--e-r)); height: calc(2 * var(--e-r)); }
+/* Snooker's lying down, its words at the others' size, on two lines where they need them, and its
+   icon in the strip beside the D, sized by that strip (home.js, clearD, places it) */
+.home-cards.is-column:not(.is-free) > .mg-rule.is-cut .mg-rule-name { font-size: 0.9rem; white-space: normal; overflow-wrap: normal; hyphens: none; -webkit-hyphens: none; text-wrap: balance; }
+.home-cards.is-column:not(.is-free) > .mg-rule.is-cut .mg-rule-picture { position: absolute; container-type: size; display: flex; }
+.home-cards.is-column:not(.is-free) > .mg-rule.is-cut .mg-rule-picture > .mg-ring { width: min(4rem, 70cqh, 70cqi); height: min(4rem, 70cqh, 70cqi); }
 /* The four at the table's far end (UV, 12 Dec), past the cross: the same cards, a row or a
    column as those in the baulk; home.js places them (fitFar). In a green outline (UV,
    14 Dec; filled until then), their icons with it. Their words may wrap, and in a row each

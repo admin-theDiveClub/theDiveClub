@@ -152,13 +152,16 @@
 		const marks = pool ? lines.map((m) => centre(m.getBoundingClientRect())) : sport === 'snooker' ? [centre(lines[0].getBoundingClientRect()), quarters[1]] : quarters;
 		cards.classList.toggle('is-column', column);
 		cards.style.width = cards.style.height = cards.style.top = cards.style.left = '';
-		for (const c of cards.querySelectorAll(':scope > .mg-rule.is-cut')) {
-			c.classList.remove('is-cut');
+		for (const c of cards.querySelectorAll('.mg-rule.is-cut')) {
+			c.classList.remove('is-cut', 'is-cut2');
 			c.style.clipPath = c.style.paddingRight = c.style.paddingTop = c.style.paddingBottom = '';
 			c.querySelector('.mg-rule-picture').removeAttribute('style');
 		}
+		cards.classList.remove('is-free');
+		for (const c of cards.querySelectorAll('.mg-rule')) c.style.left = c.style.top = c.style.width = c.style.height = '';
 		const at = cards.getBoundingClientRect(), gap = parseFloat(getComputedStyle(cards).rowGap);
 		if (sport === 'padel') return fitCourt(column, gap);
+		if (sport === 'soccer') return fitField(column, gap);
 		if (column) cards.style.width = marks[0][0] - gap - at.left + 'px';
 		else {
 			// Its foot from the room as it is measured, as the table's is: a phone's WebKit can lay the two out a few px apart
@@ -176,18 +179,10 @@
 	// icons", a drawing). The D is a half circle on the baulk line, bowed toward the baulk
 	// cushion; the cut is a whole circle, the half past the line being off the card
 	function clearD([x, y], dBox, column, gap) {
-		const r = (column ? dBox.width : dBox.height) + gap, o = 4;   // o: the focus ring's room past the card
+		const r = (column ? dBox.width : dBox.height) + gap;
 		for (const c of cards.querySelectorAll(':scope > .mg-rule')) {
 			const k = c.getBoundingClientRect();
-			const near = Math.hypot(Math.max(k.left, Math.min(x, k.right)) - x, Math.max(k.top, Math.min(y, k.bottom)) - y);
-			if (near >= r) continue;
-			const ox = x - k.left, oy = y - k.top;
-			c.classList.add('is-cut');
-			c.style.clipPath = 'path(evenodd, "M' + -o + ' ' + -o + 'H' + (k.width + o) + 'V' + (k.height + o) + 'H' + -o + 'Z' +
-				'M' + (ox - r) + ' ' + oy + 'A' + r + ' ' + r + ' 0 1 0 ' + (ox + r) + ' ' + oy + 'A' + r + ' ' + r + ' 0 1 0 ' + (ox - r) + ' ' + oy + 'Z")';
-			c.style.setProperty('--d-x', ox - c.clientLeft + 'px');
-			c.style.setProperty('--d-y', oy - c.clientTop + 'px');
-			c.style.setProperty('--d-r', r + 'px');
+			if (!cut(c, [{ x, y, r }]).length) continue;
 			if (!column) { c.style.paddingTop = Math.max(0, y + r - k.top) + 'px'; continue; }
 			// Lying down, the words in the largest box from the card's corner away from the D to a
 			// point on its cut
@@ -208,6 +203,86 @@
 			Object.assign(pic.style, { left: -c.clientLeft + 'px', top: (up ? best.h : 0) - c.clientTop + 'px', width: w + 'px', height: h + 'px' });
 		}
 	}
+	// A card cut round the circles given ({ x, y, r }, px on the screen) that reach into it, the
+	// cut edged as the card is (home.css, .is-cut: the first circle's edge, .is-cut2 the second's).
+	// The circles it meets, back
+	function cut(c, circles) {
+		const k = c.getBoundingClientRect(), o = 4;   // o: the focus ring's room past the card
+		const met = circles.filter(({ x, y, r }) => Math.hypot(Math.max(k.left, Math.min(x, k.right)) - x, Math.max(k.top, Math.min(y, k.bottom)) - y) < r).slice(0, 2);
+		if (!met.length) return met;
+		const ring = ({ x, y, r }) => { const ox = x - k.left, oy = y - k.top; return 'M' + (ox - r) + ' ' + oy + 'A' + r + ' ' + r + ' 0 1 0 ' + (ox + r) + ' ' + oy + 'A' + r + ' ' + r + ' 0 1 0 ' + (ox - r) + ' ' + oy + 'Z'; };
+		c.style.clipPath = 'path(evenodd, "M' + -o + ' ' + -o + 'H' + (k.width + o) + 'V' + (k.height + o) + 'H' + -o + 'Z' + met.map(ring).join('') + '")';
+		met.forEach(({ x, y, r }, i) => {
+			const v = i ? '--e-' : '--d-';
+			c.classList.add(i ? 'is-cut2' : 'is-cut');
+			c.style.setProperty(v + 'x', x - k.left - c.clientLeft + 'px');
+			c.style.setProperty(v + 'y', y - k.top - c.clientTop + 'px');
+			c.style.setProperty(v + 'r', r + 'px');
+		});
+		return met;
+	}
+	// A cut card's icon and words in the squarest box from its corner farthest from the circle to a
+	// point on the cut, so the icon keeps room over the words (Claude's)
+	function clearOf(c, { x, y, r }) {
+		const k = c.getBoundingClientRect(), sx = k.left + k.width / 2 < x ? -1 : 1, sy = k.top + k.height / 2 < y ? -1 : 1;
+		const cx = sx < 0 ? k.left : k.right, cy = sy < 0 ? k.top : k.bottom;   // the far corner
+		let best = { side: 0 };
+		for (let deg = 1; deg < 90; deg++) {
+			const t = deg * Math.PI / 180, px = x + sx * r * Math.cos(t), py = y + sy * r * Math.sin(t);
+			const w = Math.abs(cx - Math.max(k.left, Math.min(k.right, px))), h = Math.abs(cy - Math.max(k.top, Math.min(k.bottom, py)));
+			if (Math.min(w, h) > best.side) best = { side: Math.min(w, h), w, h };
+		}
+		if (!best.side) return;
+		c.style[sx < 0 ? 'paddingRight' : 'paddingLeft'] = k.width - best.w + 'px';
+		c.style[sy < 0 ? 'paddingBottom' : 'paddingTop'] = k.height - best.h + 'px';
+	}
+	// Soccer's in the field's four corners, clear of the penalty areas and the centre circle
+	// (UV, 18 Dec, a drawing of the field lying down): in each half, from the goal line to the
+	// halfway line, two cards along each touchline past the penalty area; the baulk's four in
+	// the near half, the far end's in the far half, in reading order, as far from every line
+	// and from each other as the cards are apart. Upright (UV, 18 Dec, a drawing) four in each
+	// half, two by two, from the halfway line to the penalty area and touchline to touchline, cut
+	// round the centre circle and the penalty arc; lying down, round the corner arcs (UV, 18 Dec,
+	// a drawing). The field's marks: the halfway line, the centre
+	// circle, then each end's penalty area, goal area and arc (sport-icons.js, soccer)
+	function fitField(column, gap) {
+		const m = [...full.svg.querySelectorAll('.si-mark')].map((e) => e.getBoundingClientRect()), half = m[0], r = room.getBoundingClientRect();
+		const ends = [[m[2], m[4]], [m[7], m[9]]].sort(([a], [b]) => (column ? a.left - b.left : b.top - a.top));   // the near one first
+		const areas = ends.map(([a]) => a), mid = centre(half)[column ? 0 : 1], far = cards.querySelector('.home-far');
+		// The circles: the centre circle, and each penalty arc's, from its chord and how far it stands out
+		const ring = m[1], circles = [{ x: centre(ring)[0], y: centre(ring)[1], r: ring.width / 2 + gap }];
+		ends.forEach(([area, arc], i) => {
+			const c = (column ? arc.height : arc.width) / 2, s = column ? arc.width : arc.height, R = (c * c + s * s) / (2 * s);
+			const toward = column ? (i ? -1 : 1) : (i ? 1 : -1);   // the way the arc bows, toward the halfway line
+			const [ax, ay] = centre(arc);
+			circles.push(column ? { x: (toward > 0 ? arc.right : arc.left) - toward * R, y: ay, r: R + gap } : { x: ax, y: (toward > 0 ? arc.bottom : arc.top) - toward * R, r: R + gap });
+			// The corner arcs, about the field's corners at this end (UV, 18 Dec, a drawing)
+			const goal = column ? (i ? area.right : area.left) : (i ? area.top : area.bottom), corner = m[5].width + gap;
+			for (const side of column ? [half.top, half.bottom] : [half.left, half.right]) circles.push(column ? { x: goal, y: side, r: corner } : { x: side, y: goal, r: corner });
+		});
+		cards.classList.add('is-free');
+		Object.assign(cards.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+		place(far, [r.left, r.right], [r.top, r.bottom]);
+		const split = ([a, b]) => [[a, (a + b - gap) / 2], [(a + b + gap) / 2, b]];
+		areas.forEach((pa, i) => {
+			const holder = i ? far : cards, own = holder.getBoundingClientRect(), list = holder.querySelectorAll(':scope > .mg-rule');
+			let spots;
+			if (column) {
+				const along = i ? [mid + gap, pa.right - gap] : [pa.left + gap, mid - gap];
+				const sides = [[half.top + gap, pa.top - gap], [pa.bottom + gap, half.bottom - gap]];
+				spots = sides.flatMap((y) => split(along).map((x) => [x, y]));
+			} else {
+				const rows = split(i ? [pa.bottom + gap, mid - gap] : [mid + gap, pa.top - gap]), across = split([half.left + gap, half.right - gap]);
+				spots = rows.flatMap((y) => across.map((x) => [x, y]));
+			}
+			spots.forEach(([x, y], j) => {
+				if (!list[j]) return;
+				place(list[j], x, y, own);
+				const met = cut(list[j], circles);
+				if (met.length) clearOf(list[j], met[0]);
+			});
+		});
+	}
 	// Padel's in the service boxes (UV, 18 Dec, a drawing: "keep the buttons as is but let them
 	// be in the quadrants"), next to the net and not by the glass: the baulk's four between the
 	// near service line and the net, the far end's between the net and the far service line,
@@ -223,9 +298,8 @@
 		const at = cards.getBoundingClientRect();
 		place(cards.querySelector('.home-far'), column ? [net + gap, far - gap] : [at.left, at.right], column ? [at.top, at.bottom] : [far + gap, net - gap]);
 	}
-	// Placed within the cards, from and to
-	function place(el, x, y) {
-		const at = cards.getBoundingClientRect();
+	// Placed within the cards, or within what is given, from and to
+	function place(el, x, y, at = cards.getBoundingClientRect()) {
 		Object.assign(el.style, { left: x[0] - at.left + 'px', top: y[0] - at.top + 'px', width: x[1] - x[0] + 'px', height: y[1] - y[0] + 'px' });
 	}
 	// The far end's four (UV, 12 Dec), from the cross to the cushion, as far from that as the
