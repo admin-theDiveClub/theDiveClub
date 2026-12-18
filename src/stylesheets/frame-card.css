@@ -44,6 +44,18 @@
 .mv-new-lag-label { margin: 0; }
 :is(.mv-new, .mv-frame-card) .mv-new-lagcard .tdc-tri.is-disabled { opacity: 1; }
 .mv-new-wires { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Padel's (match.js, padelTree): the serve card in the lag card's place, who
+   serves and from where under its name, then the ends and the call at 40–40;
+   under it the points card, a card a side holding its point (15, 30, 40, AD)
+   large, in yellow as the break's results, a tap a point */
+.mv-new-serve-who { margin: 0; color: var(--text-primary); font-weight: 400; }
+.mv-new-serve-call { margin: 0; color: var(--color-warning); font-size: 0.8rem; }
+.mv-new-outcomes.mv-new-points { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.mv-new .mg-break.mv-new-point {
+	min-height: 3.5rem; border-color: var(--color-warning); color: var(--color-warning);
+	font-family: var(--font-display); font-size: 1.75rem; font-weight: 400; font-variant-numeric: tabular-nums;
+}
+.mv-new .mg-break.mv-new-point:active:not(:disabled) { box-shadow: var(--nm-pressed-small); filter: brightness(0.88); }
 /* A frame's card (match.js, frameCardBody), laid out as the stage's tree
    (UV, 9 Dec): the break card, the break's card (five: None too), a card of
    special wins a side, a card a side for who won (picture and name, the

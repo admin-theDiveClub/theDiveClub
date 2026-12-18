@@ -25,9 +25,12 @@ const TDCMatchDef = (() => {
 			rules: { win_condition_type: 'best_of', win_condition_target: 5 } },
 		// formats: a tournament's formats the sport has besides every sport's
 		// (TDCCompetitionDef.FORMAT_OFFERED), on its Format card. sets: won
-		// on sets as well (setsOf), its rules with the two that say how
-		padel: { disciplines: { padel: 'Padel' }, unit: ['game', 'games'], formats: ['americano'], sets: true,
-			rules: { track_breaks: false, win_condition_type: 'race_to', win_condition_target: 6, set_games: 6, deciding_set: 'full' } },
+		// on sets as well (setsOf), its rules with the two that say how.
+		// points: a game scored point by point (padelGame, padelNow). own: the
+		// rules only it has (private.tdc_check_match_rules)
+		padel: { disciplines: { padel: 'Padel' }, unit: ['game', 'games'], formats: ['americano'], sets: true, points: true,
+			own: ['set_games', 'deciding_set', 'deuce_rule'],
+			rules: { track_breaks: false, win_condition_type: 'race_to', win_condition_target: 6, set_games: 6, deciding_set: 'full', deuce_rule: 'advantage' } },
 		soccer: { disciplines: { ea_fc: 'EA Sports FC', efootball: 'eFootball' }, unit: ['goal', 'goals'],
 			rules: { track_breaks: false, win_condition_type: 'free_play', draws_allowed: true } }
 	};
@@ -87,6 +90,9 @@ const TDCMatchDef = (() => {
 	// How the deciding set is played (UV, 18 Dec): a full set to start, or a
 	// super tie-break, one game to 10 points
 	const DECIDING_SET = { full: 'Full set', super_tiebreak: 'Super tie-break' };
+	// At 40–40 in padel (UV, 18 Dec): advantage to start; golden point, the
+	// next point wins; star point, advantage twice, then the next point wins
+	const DEUCE_RULE = { advantage: 'Advantage', golden_point: 'Golden point', star_point: 'Star point' };
 	const TIME_EXPIRY = { stop_immediately: 'Stop play at once', finish_current_frame: 'Finish the current frame' };
 	const TIEBREAK = {
 		sudden_death_frame: 'Sudden-death frame',
@@ -163,6 +169,8 @@ const TDCMatchDef = (() => {
 		// the deciding set. On every padel ruleset, as private.tdc_check_match_rules has them
 		{ group: 'Format', scope: 'rules', key: 'set_games', label: 'Games a set', type: 'int', min: 1, max: 9, when: (r) => r.win_condition_type === 'sets' },
 		{ group: 'Format', scope: 'rules', key: 'deciding_set', label: 'Deciding set', type: 'select', options: () => DECIDING_SET, when: (r) => r.win_condition_type === 'sets' },
+		// Padel's, on its Discipline card (UV, 18 Dec)
+		{ group: 'Match settings', scope: 'rules', key: 'deuce_rule', label: 'At 40–40', type: 'select', options: () => DEUCE_RULE, when: (r) => r.sport === 'padel' },
 
 		{
 			group: 'Match settings', scope: 'rules', key: 'track_breaks', label: 'Record who breaks', type: 'bool',
@@ -357,7 +365,94 @@ const TDCMatchDef = (() => {
 			}
 		}
 		if (h + a > 0) out.sets.push({ home: h, away: a, winner: null, tiebreak: deciding() });
+		// The game in play: the set's games so far, and what kind of game it is
+		out.now = { home: h, away: a, kind: deciding() ? 'super' : h === games && a === games ? 'tiebreak' : 'game' };
 		return out;
+	}
+
+	// ─── Padel's points (UV, 18 Dec) ───
+	// A game's points in order, 'h' and 'a' ("hhah"), as the database keeps
+	// them (tbl_frames.points, points in play on the match) and checks them
+	// (private.tdc_padel_game_won). kind: 'game' (15, 30, 40), 'tiebreak' (to
+	// 7) or 'super' (to 10), each won by two. At 40–40 in a game the deuce
+	// rule decides: advantage, two clear; golden point, the next point;
+	// star point, advantage twice, then the next point (at 5–5 in points).
+	// → { home, away (points won), said: { home, away } ('30', 'AD', '5'),
+	//   winner (null while it is on), call ('Deuce', 'Golden point', 'Star point' or null) }
+	const POINT_WORDS = ['0', '15', '30', '40'];
+	function padelGame(rules, kind, points) {
+		let h = 0, a = 0, winner = null;
+		const deuce = (rules && rules.deuce_rule) || 'advantage';
+		const won = () => {
+			const top = Math.max(h, a), low = Math.min(h, a), clear = top - low >= 2;
+			if (kind === 'tiebreak') return top >= 7 && clear;
+			if (kind === 'super') return top >= 10 && clear;
+			if (top < 4) return false;
+			return clear || (top > low && ((deuce === 'golden_point' && low >= 3) || (deuce === 'star_point' && low >= 5)));
+		};
+		for (const c of points || '') {
+			if (winner) throw new Error('TDC (Error): the game was already won, so the point after it was not counted.');
+			if (c === 'h') h++; else if (c === 'a') a++; else throw new Error('TDC (Error): "' + c + '" is not a point.');
+			if (won()) winner = h > a ? 'home' : 'away';
+		}
+		const said = { home: String(h), away: String(a) };
+		let call = null;
+		if (kind === 'game' && !winner) {
+			if (h >= 3 && a >= 3) {
+				if (h === a) {
+					call = deuce === 'golden_point' ? 'Golden point' : deuce === 'star_point' && h >= 5 ? 'Star point' : 'Deuce';
+					said.home = said.away = '40';
+				} else {
+					said[h > a ? 'home' : 'away'] = 'AD';
+					said[h > a ? 'away' : 'home'] = '40';
+				}
+			} else { said.home = POINT_WORDS[h]; said.away = POINT_WORDS[a]; }
+		}
+		return { home: h, away: a, said, winner, call };
+	}
+
+	// Who serves now and from where, and whether the ends change, for a padel
+	// match (UV, 18 Dec: set in Match settings, never asked on the spot).
+	//   frames   the match's, in order (those complete with a winner count)
+	//   points   the game in play's
+	//   first    the side that serves first (the match's lag winner), or null
+	//   seats    { home: { n, first }, away: { n, first } }: each side's players
+	//            and which of them (1 or 2) serves its first service game
+	// The sides take the games in turn, across the sets; in a side its players
+	// take its service games in turn. In a tie-break the first point is the
+	// game's server's, then two each, each side's players still in turn. The
+	// first point of a game from the right, then the left, and so on. Ends
+	// change after each odd game of a set, and every six points of a tie-break.
+	// → { kind, side, seat (1 or 2), from ('right'|'left'), ends (change now), game: padelGame's }
+	function padelNow(rules, frames, points, first, seats) {
+		const games = frames.filter((f) => f.status === 'complete' && (f.winner_side === 'home' || f.winner_side === 'away'));
+		const sets = setsOf(rules, frames);
+		const kind = sets ? sets.now.kind : 'game';
+		const game = padelGame(rules, kind, points);
+		const g = games.length, n = (points || '').length;
+		// The ends: after an odd game of its set, before a point of the next
+		let ends;
+		if (n > 0) ends = kind !== 'game' && n % 6 === 0;
+		else if (!g) ends = false;
+		else {
+			const inSet = sets ? sets.now.home + sets.now.away : g;
+			const last = inSet || (sets ? sets.sets.filter((s) => s.winner).slice(-1).map((s) => s.home + s.away)[0] : g);
+			ends = last % 2 === 1;
+		}
+		if (first !== 'home' && first !== 'away') return { kind, side: null, seat: null, from: n % 2 ? 'left' : 'right', ends, game };
+		const other = first === 'home' ? 'away' : 'home';
+		const teamOf = (i) => (i % 2 ? other : first);
+		// Service games each side had before this one
+		const before = { [first]: Math.ceil(g / 2), [other]: Math.floor(g / 2) };
+		const seatOf = (side, turns) => { const s = seats[side] || { n: 1, first: 1 }; return s.n < 2 ? 1 : turns % 2 ? 3 - s.first : s.first; };
+		let side = teamOf(g), turns = before[side];
+		if (kind !== 'game' && n > 0) {
+			// Turn t of the tie-break: 0 is one point, then two each
+			const t = Math.floor((n + 1) / 2);
+			side = t % 2 ? (side === 'home' ? 'away' : 'home') : side;
+			turns = before[side] + (t % 2 ? (t - 1) / 2 : t / 2);
+		}
+		return { kind, side, seat: seatOf(side, turns), from: n % 2 ? 'left' : 'right', ends, game };
 	}
 
 	// The few worth asking about before a match starts. Everything else is a
@@ -812,7 +907,7 @@ const TDCMatchDef = (() => {
 
 	return {
 		SPORTS, DISCIPLINE, sportOf, disciplinesOf, isPool, unitOf, rulesFor, BREAK_OUTCOME, RESULT_EVENT, RESULT_SHORT, BREAK_DETERMINATION,
-		WIN_CONDITION, winConditionsOf, winSaid, DECIDING_SET, setsOf, TIME_EXPIRY, TIEBREAK, SCORE_ENTRY, APPROVAL, SIDE_TAG, SIDES,
+		WIN_CONDITION, winConditionsOf, winSaid, DECIDING_SET, DEUCE_RULE, setsOf, padelGame, padelNow, TIME_EXPIRY, TIEBREAK, SCORE_ENTRY, APPROVAL, SIDE_TAG, SIDES,
 		GROUPS, LEAGUE_GROUPS, LEAGUE_STATUS, SETTINGS, DEFAULT_RULES, LEAGUE_DEFAULT_RULES, MAIN_KEYS,
 		control, layout, liveRuleKeys, readValue, playerPicker,
 		cyclicRotation, rotationFrames, storeRotation, rotationGrid, rotationRepeats, applyRotation, tidyRules,

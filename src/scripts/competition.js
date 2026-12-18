@@ -110,15 +110,18 @@
 	// needs the breaker (the Discipline card), when time runs out (Win
 	// condition) and the approval tree's four (Co-ordinators), the settings
 	// that had no home (docs/design/new-ui.md §3.8, §4)
-	// Padel's two (TDCMatchDef.SPORTS.padel): on a ruleset only where its sport
-	// has sets, so kept apart from SAME_RULES (rulesWith, setRules)
-	const SET_KEYS = TDCRuleTree.SET_KEYS, SET_START = TDCMatchDef.SPORTS.padel.rules;
-	const setRules = (want) => (TDCMatchDef.sportOf(want).sets ? { set_games: want.set_games, deciding_set: want.deciding_set } : {});
+	// A sport's own rules (TDCMatchDef.SPORTS: padel's sets and points): on a
+	// ruleset only where its sport has them, so kept apart from SAME_RULES
+	// (rulesWith, setRules)
+	const SET_START = TDCMatchDef.SPORTS.padel.rules;
+	const ownOf = (r) => TDCMatchDef.sportOf(r).own || [];
+	const OWN_KEYS = [...new Set(Object.values(TDCMatchDef.SPORTS).flatMap((s) => s.own || []))];
+	const setRules = (want) => Object.fromEntries(ownOf(want).map((k) => [k, want[k]]));
 	const SAME_RULES = ['draws_allowed', 'tiebreak_method', 'shot_clock_enabled', 'shot_clock_seconds', 'shot_clock_first_shot_seconds', 'extensions_per_player', 'extension_seconds',
 		'break_determination', 'break_finish_requires_breaker', 'on_time_expiry', 'referee_required', 'score_entry_mode', 'approval_mode', 'dispute_window_hours'];
 	const FRESH = { picture: null, picture_path: null, name: '', season: '', recurring: false, date: '', time: '', sport: DR.sport, discipline: DR.discipline,
 		win_type: DR.win_condition_type, target: DR.win_condition_target, minutes: 45, team_size: 1,
-		set_games: SET_START.set_games, deciding_set: SET_START.deciding_set,   // padel's, read only where the sport has sets
+		set_games: SET_START.set_games, deciding_set: SET_START.deciding_set, deuce_rule: SET_START.deuce_rule,   // padel's, read only where the sport has them
 		track_breaks: !!DR.track_breaks, break_finish: !!DR.break_finish_enabled, reverse_bf: !!DR.reverse_break_finish_enabled, golden_break: !!DR.golden_break_enabled,
 		draws_allowed: DR.draws_allowed, tiebreak_method: DR.tiebreak_method, shot_clock_enabled: DR.shot_clock_enabled, shot_clock_seconds: DR.shot_clock_seconds,
 		shot_clock_first_shot_seconds: DR.shot_clock_first_shot_seconds, extensions_per_player: DR.extensions_per_player, extension_seconds: DR.extension_seconds,
@@ -212,7 +215,7 @@
 			sport: r.sport || DR.sport, discipline: r.discipline || DR.discipline, win_type: r.win_condition_type || DR.win_condition_type,
 			track_breaks: !!r.track_breaks, break_finish: !!r.break_finish_enabled, reverse_bf: !!r.reverse_break_finish_enabled, golden_break: !!r.golden_break_enabled,
 			...Object.fromEntries(SAME_RULES.map((k) => [k, r[k] !== undefined ? r[k] : DR[k]])),
-			set_games: r.set_games ?? SET_START.set_games, deciding_set: r.deciding_set || SET_START.deciding_set,
+			set_games: r.set_games ?? SET_START.set_games, deciding_set: r.deciding_set || SET_START.deciding_set, deuce_rule: r.deuce_rule || SET_START.deuce_rule,
 			target: Number.isInteger(r.win_condition_target) ? r.win_condition_target : DR.win_condition_target,
 			minutes: r.max_match_minutes > 0 ? r.max_match_minutes : 45,
 			team_size: s.side_size || 1, play: s.play === 'together' ? (s.scotch ? 'scotch_doubles' : 'doubles') : 'singles', max_reserves: s.max_reserves || 0,
@@ -596,7 +599,7 @@
 	const BREAK_KEYS = Object.assign({ track_breaks: 'track_breaks', break_finish: 'break_finish_enabled', reverse_bf: 'reverse_break_finish_enabled', golden_break: 'golden_break_enabled' },
 		Object.fromEntries(SAME_RULES.map((k) => [k, k])));   // the match rules the cards' trees keep (SAME_RULES)
 	function rulesWith(changes, take) {
-		if (!['discipline', 'win_type', 'target', 'minutes'].concat(Object.keys(BREAK_KEYS), TEAM_RULE_KEYS, SET_KEYS).some((k) => k in changes)) return null;
+		if (!['discipline', 'win_type', 'target', 'minutes'].concat(Object.keys(BREAK_KEYS), TEAM_RULE_KEYS, OWN_KEYS).some((k) => k in changes)) return null;
 		if (!RULES3) throw new Error('TDC (Error): the ' + what() + '’s rules were not read, so they cannot be changed.');
 		const rules = Object.assign({}, RULES3);
 		if ('discipline' in changes) rules.discipline = take('discipline');
@@ -604,7 +607,7 @@
 		if ('target' in changes) rules.win_condition_target = take('target');
 		for (const [k, key] of Object.entries(BREAK_KEYS)) if (k in changes) { const v = take(k); rules[key] = typeof DR[key] === 'boolean' ? !!v : v; }
 		for (const k of TEAM_RULE_KEYS) if (k in changes) rules[k] = take(k);   // a league's team size and lineups (leagueTeamSizeCard)
-		for (const k of SET_KEYS) if (k in changes) { const v = take(k); if (TDCMatchDef.sportOf(rules).sets) rules[k] = v; }   // the Win condition card's Sets tree, padel's
+		for (const k of OWN_KEYS) if (k in changes) { const v = take(k); if (ownOf(rules).includes(k)) rules[k] = v; }   // padel's Sets tree (Win condition) and Points tree (Discipline)
 		if ('minutes' in changes) rules.max_match_minutes = take('minutes');
 		else if (rules.win_condition_type !== 'timed' && 'win_type' in changes) rules.max_match_minutes = 0;
 		return rules;
@@ -7174,7 +7177,7 @@
 			sport: r.sport || DR.sport, discipline: r.discipline || DR.discipline, win_type: r.win_condition_type || DR.win_condition_type,
 			track_breaks: !!r.track_breaks, break_finish: !!r.break_finish_enabled, reverse_bf: !!r.reverse_break_finish_enabled, golden_break: !!r.golden_break_enabled,
 			...Object.fromEntries(SAME_RULES.map((k) => [k, r[k] !== undefined ? r[k] : DR[k]])),
-			set_games: r.set_games ?? SET_START.set_games, deciding_set: r.deciding_set || SET_START.deciding_set,
+			set_games: r.set_games ?? SET_START.set_games, deciding_set: r.deciding_set || SET_START.deciding_set, deuce_rule: r.deuce_rule || SET_START.deuce_rule,
 			target: Number.isInteger(r.win_condition_target) ? r.win_condition_target : DR.win_condition_target,
 			minutes: r.max_match_minutes > 0 ? r.max_match_minutes : 45,
 			team_size: s.side_size || 1, play: s.play || 'singles', max_reserves: s.max_reserves || 0,

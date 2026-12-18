@@ -244,6 +244,9 @@ After UD7 (the site deployed, then both migrations of 17 Dec pushed). One phone,
 | 15.18 | After UD8: a new padel match; on its Win condition card choose Sets, best of 3, Games a set 6, Deciding set Full set; Save | Sets is offered (it is not on a pool match's card); the tile says best of 3 sets | ☐ |
 | 15.19 | Tap one side six games, then the other six, then the first one more each time until the set ends at 7–5 | The big numbers count the set's games; at 6–0 a set column 6–0 appears in the history and the squares show 1 set; the second set ends 7–5 | ☐ |
 | 15.20 | Change the deciding set to Super tie-break, win a set each, then tap one game | That one game wins the match 2–1; Details lists the sets; My Matches says Best of 3 sets | ☐ |
+| 15.21 | After UD8: a new padel doubles match; in Match settings set Serves first and each pair's first server. Tap the point cards through a game to deuce, advantage and the game | The serve card says who serves and from where; the cards count 15, 30, 40, Deuce, AD; the winning point gives the game and the next server is the other pair's, with Change ends after game 1 | ☐ |
+| 15.22 | Tap two points, open the match on a second phone, then reload the first | Both show the two points; the slide on either undoes the last point, and the other follows | ☐ |
+| 15.23 | On the Discipline card choose Golden point; play a game to 40–40 and tap one point | The serve card calls Golden point at 40–40, and that one point wins the game | ☐ |
 
 ---
 

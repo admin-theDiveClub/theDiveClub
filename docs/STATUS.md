@@ -33,7 +33,7 @@ Last updated: **18 Dec 2026** (other sports and padel's Americano live and tried
 | D2 | **The social side** | **Needs design**; Follow and the feed are built | UV wants specific ways for players to interact. Depends on D1 |
 | D3 | **Games and game modes** | **Needs design** | *Games:* the others UV has been designing on the side. *Game modes* (cue sports): social formats run from a phone, such as killers, managing doubles, a random-number survival game; they live inside the pool environment (D1) |
 | D4 | **Points and tiers** | Concept settled; the owner's tuning page in use | † |
-| D7 | **Padel** | Americano and Mexicano live, tried 18 Dec; sets built 18 Dec (UD8) | Next, **needs design**: the score inside a game (15, 30, 40, deuce) and who serves. UV's three choices are made (`competitions.md` §1.1, "Padel's points and serving"). The list of formats is settled: `docs/design/competitions.md` §1.1 |
+| D7 | **Padel** | Americano and Mexicano live, tried 18 Dec; sets, points and who serves built 18 Dec (UD8) | Later: Up & Down, Ladder, a watch to score from. The list of formats is settled: `docs/design/competitions.md` §1.1 |
 | D8 | **Snooker** | The sport and its three disciplines live; the rest **needs design**, after D7 | A frame's score (shared with padel's), each player's breaks. The list is settled: `docs/design/competitions.md` §1.1 |
 | D9 | **Racing** | **Needs design** | The heat of many entries: places, laps, times, did not finish; then Race, Time attack, Heats and a final, the grid from qualifying. Sim rigs and karts. The list is settled: `competitions.md` §1.1 |
 | D10 | **Pro events** | Designed, not built: `docs/design/pro-events.md` | Real tours on the site from outside feeds: snooker first, the Premier League with it, F1 on hold. Waits on UV's go |
@@ -52,7 +52,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 
 | | What | Why, or how |
 |---|---|---|
-| UD8 | **Deploy the site, then push migrations `20261218062912_frames_in_order` and `20261218080220_padel_sets`** (18 Dec), then test-plan 15.17 to 15.20 on a phone | Every tap lands (match.js); the database refuses a game that skips a number. Your padel match `0180815d` carries on from game 7. Padel can be won on sets |
+| UD8 | **Deploy the site, then push migrations `20261218062912_frames_in_order`, `20261218080220_padel_sets` and `20261218083812_padel_points`** (18 Dec), then test-plan 15.17 to 15.23 on a phone | Every tap lands (match.js); the database refuses a game that skips a number. Your padel match `0180815d` carries on from game 7. Padel can be won on sets, and scored point by point with who serves |
 | UD6 | **Push migration `20261215110000_draw_runs_itself`, then deploy the site** (15 Dec) | Until it is pushed the knockout after the groups still waits for Make the knockout. Then 4fx |
 | 4ep | **Check Supabase's Redirect URLs, then try the sign-in card** | Without two entries, Google sign-in and a sign-up email from a league's page land on the home page † |
 | 3 | **Turn on the signup bot check** (Turnstile or hCaptcha) | Entering a competition rests on a confirmed email alone; this is the other half of "a verified account" |

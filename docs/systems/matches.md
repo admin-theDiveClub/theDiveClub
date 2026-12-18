@@ -59,7 +59,7 @@ Writes go through functions because who breaks follows from the frames before, w
 | `tdc_rederive_break_sides(match)` | Works out every breaker again in order, passing over walkovers and those set by hand. Run after anything that moves the whole match: this is how changing who broke first carries through |
 | `tdc_update_match_settings(match, rules, first_break_side)` | The rules and the lag winner together, as both move the whole match. Checks the ruleset whole, works the breaks out again, turns a special win the new rules make impossible into a win, and returns how many of each. Turning Break & finish off leaves those already recorded |
 | `tdc_clear_match_lag(match)` | The lag back to nobody. `tdc_update_match_settings` cannot: given none, it keeps the one it has |
-| `tdc_set_match_time`, `tdc_set_match_referee`, `tdc_set_match_sides`, `tdc_set_break_in_play` | Each its own function because it is not a rule: it works nothing out again |
+| `tdc_set_match_time`, `tdc_set_match_referee`, `tdc_set_match_sides`, `tdc_set_break_in_play`, `tdc_set_points_in_play`, `tdc_set_first_servers` | Each its own function because it is not a rule: it works nothing out again |
 
 - Refused: a frame on an abandoned match, players other than the side's own (singles and doubles fix them for the match), and a finished frame with nobody on one side. A team match's frames come from the lineups, so none can be added.
 - **Once the card is settled, only whoever runs the tournament or league may change a frame** (`private.tdc_frames_locked_guard`), and from the competition's page: on the match page frames open locked for everybody. The rest read "This result has been published. Only the people running the competition can change it now.", "Both captains have signed this card. Only the league director can change it now." or "This scorecard is settled and can no longer be changed."
@@ -93,6 +93,16 @@ Padel can be won on sets (UV, 18 Dec): the best of 1, 3 or 5. A game is still a 
 - **On the match page** the two big buttons show the games of the set in play (a tap gives a game), the squares beside them the sets won; once it is over, the sets. In the history bar each set's games stand in a column after the game that ended it (`.mv-hb-col.is-set`); Details lists them.
 - **On the Win condition card** the Sets row is padel's alone (`winConditionsOf`), and under it the Sets tree: Games a set over the deciding set (`TDCRuleTree.sets`).
 - A game scored after the match is won starts another set: only the page stops it.
+
+### Points and who serves
+
+A padel game can be scored point by point (UV, 18 Dec); a game tapped on the big button is as good. The settings are in Match settings, never asked on the spot.
+
+- **The points card**, under the serve card, a card a side showing its point (0, 15, 30, 40, AD; a tie-break's numbers). A tap is a point; the point that wins the game saves it as its frame, carrying its points in order (`tbl_frames.points`, `h` and `a`). The slide undoes the last point first.
+- **At 40–40** (`deuce_rule`, padel's, on the Discipline card's Points tree, `TDCRuleTree.points`): Advantage to start, Golden point (the next point wins), or Star point (the third deuce's point wins). A tie-break game is to 7, the super tie-break to 10, both two clear.
+- **The game in play** is kept on the match as the break in play is (`tdc_set_points_in_play`, `points_in_play`), so every phone shows it and a reload keeps it. A point does not move `card_version` and does not tell the competition page.
+- **The serve card**: who serves and from which side, then Change ends after each odd game of a set and every six points of a tie-break, and the call at 40–40. The side serving first is the lag winner (`first_break_side`); in a pair, which player serves its first service game is a seat (`home_first_server`, `away_first_server`, `tdc_set_first_servers`). The sides take the games in turn across the sets, each pair's players its service games in turn; in a tie-break one point, then two each. Both are on Match settings, and the serve card opens them.
+- **One count, in two places that agree:** `TDCMatchDef.padelGame` and `padelNow` on the page; `private.tdc_padel_game_kind` and `private.tdc_padel_game_won` in the database, which refuse a game's points that do not win it for its winner, and points in play that already do. A corrected result drops its game's points. Test `204_padel_points`; page check `match-points`.
 
 **Said, not enforced on the page:** Draws allowed, If level, Referee required, When time runs out and the match clock (it reads TIME and play goes on). A walkover, Abandon frame and the lag winner go off once the match is over.
 
@@ -232,6 +242,7 @@ Two teams in no league or tournament, everybody on one against everybody on the 
 | Win condition | `win_condition_type` | Race to, Best of, Fixed frames, Timed, Free play; Sets, padel's alone (the best of 1, 3 or 5) | Race to |
 | Games a set | `set_games` | 1 to 9, padel's alone; read on sets | 6 |
 | Deciding set | `deciding_set` | Full set, Super tie-break; padel's alone, read on sets | Full set |
+| At 40–40 | `deuce_rule` | Advantage, Golden point, Star point; padel's alone | Advantage |
 | Target frames | `win_condition_target` | 1 to 50; hidden for Free play. The card goes down to 0: no target, so nothing ends by itself | 5 |
 | Record who breaks | `track_breaks` | on or off | on |
 | Lag winner | `first_break_side` | home, away, nobody | nobody |
@@ -285,7 +296,7 @@ Two teams in no league or tournament, everybody on one against everybody on the 
 - **The guard checks and never converts** (`private.tdc_match_rules_guard`, a trigger when a match's rules are written): version 4, the sport unchanged, the check, and a rotation table as long as the match's team size.
 - **A match's team size is its columns** (`private.tdc_match_team_size`): its side size on a team night played frame by frame, 1 in a singles league, 0 otherwise. On the page `rotationFrames(rules, n)` is given it (`league-card.js`, from `side_size`).
 - **Comparing a match's rules with its competition's** (`private.tdc_rules_changed`) ignores the version and team size. A season's rules for a match (`tdc_rules_for_league_season`) are its version 4 rules with the team size added; a fixture's (`tdc_rules_for_league_fixture`) drop it again.
-- **Snooker, padel and soccer take cue sports' keys**, each with its own disciplines and break and finish off. **Padel adds `set_games` and `deciding_set`** (migration `20261218080220`), on every padel ruleset; those kept before were given 6 and a full set.
+- **Snooker, padel and soccer take cue sports' keys**, each with its own disciplines and break and finish off. **Padel adds `set_games` and `deciding_set`** (migration `20261218080220`) **and `deuce_rule`** (`20261218083812`), on every padel ruleset; those kept before were given 6, a full set and advantage. A sport's own keys are listed once, `TDCMatchDef.SPORTS[sport].own`.
 - Read `private.tdc_lineup_cutoff_hours` and `private.tdc_strict_frame_order`, never `rules->>`: they answer for a ruleset without the key.
 
 ## The match page

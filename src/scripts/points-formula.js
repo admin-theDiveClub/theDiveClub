@@ -187,7 +187,9 @@ const TDCPoints = (() => {
 			['frame.has_referee', 'yes/no', 'The frame was set by a referee'],
 			['frame.i_refereed', 'yes/no', 'This person refereed it'],
 			['frame.my_score_before', 'number', 'This side\'s score before the frame'],
-			['frame.opp_score_before', 'number', 'The other side\'s score before the frame']
+			['frame.opp_score_before', 'number', 'The other side\'s score before the frame'],
+			['frame.my_points', 'number or nothing', 'A padel game scored point by point: the points this side won (18 Dec)'],
+			['frame.opp_points', 'number or nothing', 'The same, the other side\'s']
 		],
 		match: [
 			['match.kind', 'text', 'social, league or tournament'],
@@ -476,7 +478,10 @@ const TDCPoints = (() => {
 			has_referee: !!frame.referee_id,
 			i_refereed: !!frame.referee_id && frame.referee_id === person.id,
 			my_score_before: mine ? scoreBefore[mine] : 0,
-			opp_score_before: theirs ? scoreBefore[theirs] : 0
+			opp_score_before: theirs ? scoreBefore[theirs] : 0,
+			// tbl_frames.points, 'h' and 'a' in order (20261218083812)
+			my_points: frame.points && mine ? [...frame.points].filter((c) => c === mine[0]).length : null,
+			opp_points: frame.points && theirs ? [...frame.points].filter((c) => c === theirs[0]).length : null
 		};
 	};
 

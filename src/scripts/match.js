@@ -362,16 +362,25 @@
 	// 20261030155332) comes into a new draft as another phone's: shown on the
 	// ring, never making this phone busy. Only for its own frame, so the frame
 	// just pushed (pushFrame) does not hand its event to the next.
+	// A padel game's points come in the same way (MATCH.points_in_play,
+	// 20261218083812), unless this phone has points of its own on their way
+	// (ownPoints), which are newer than any the card was read with.
+	const ownPoints = [];   // this phone's saved points not yet heard back, oldest first: 'frame|points'
 	function newDraft() {
 		const b = MATCH.break_in_play;
 		const outcome = b && b.frame_no === nextFrameNo() ? b.outcome : null;
+		const mine = ownPoints.length ? ownPoints[ownPoints.length - 1].split('|') : null;
+		const p = mine && Number(mine[0]) === nextFrameNo() ? { points: mine[1] === 'null' ? null : mine[1], own: true }
+			: MATCH.points_in_play && MATCH.points_in_play.frame_no === nextFrameNo() ? { points: MATCH.points_in_play.points, own: false } : null;
 		return {
 			home_players: carriedLineup('home'),
 			away_players: carriedLineup('away'),
 			table: MATCH.tables[0],
 			break_side: breakSideAt(MATCH.frames.length, MATCH.frames),
 			break_outcome: outcome,
-			remoteBreak: !!outcome
+			remoteBreak: !!outcome,
+			points: p ? p.points : null,
+			remotePoints: !!(p && p.points && !p.own)
 		};
 	}
 
@@ -1981,6 +1990,7 @@
 		// no tree
 		const final = settled();
 		if (final) parts.unshift(newFinalLine());
+		if (scoresPoints() && !final && !over && !MATCH.entered) parts.push(padelTree(names, scoreCard));
 		if (r.track_breaks && !final) {
 			const tree = div('mv-new-tree');
 			// The lag card: "Lag" until somebody is down as breaking, then "Break"
@@ -2082,6 +2092,196 @@
 		els.newScroll.replaceChildren(bed, baulk, els.newHistory, els.undoRow, els.newPanels);
 		watchNewWires(bed);
 		requestAnimationFrame(drawNewWires);
+	}
+
+	// ─────────────────────────────────────────────────────────────────
+	// Padel's points (UV, 18 Dec: "Click on the point input button and the
+	// points will count on either side. Deuces, etc will be handled
+	// automatically. Then when a game is won, the match score will update.
+	// This should be presented in a similar way to how we let users enter
+	// break events"). The game in play's points are saved on the match at
+	// every point, as the break in play is (tdc_set_points_in_play); the point
+	// that wins the game is the game's frame, carrying its points
+	// (tdc_record_frame). Who serves, from where and when the ends change
+	// follow from Match settings (TDCMatchDef.padelNow), never asked on the
+	// spot (UV, 18 Dec).
+	// ─────────────────────────────────────────────────────────────────
+
+	const scoresPoints = () => !!(MATCH && TDCMatchDef.sportOf(MATCH.rules).points);
+
+	function padelState() {
+		const seats = {};
+		for (const side of ['home', 'away']) seats[side] = { n: MATCH[side].players.length, first: MATCH.first_servers[side] || 1 };
+		const frames = MATCH.frames.slice().sort((a, b) => a.no - b.no);
+		return TDCMatchDef.padelNow(MATCH.rules, frames, draft.points || '', MATCH.first_break_side, seats);
+	}
+
+	// The serve card over the two point cards, a line from the serve card
+	// down into the server's point card, and from each point card into its
+	// side's score, as the break tree (renderNewStage)
+	function padelTree(names, scoreCard) {
+		let now;
+		try { now = padelState(); }
+		catch (err) { TDC.error(AREA, 'the game in play could not be counted.', err, els.stageStatus); return div('mv-new-tree'); }
+		const tree = div('mv-new-tree mv-new-padel');
+		const server = now.side;
+		const serve = div('mg-break mv-new-lagcard mv-new-serve is-yellow' + (server ? ' is-on' : ''));
+		const kind = now.kind === 'tiebreak' ? 'Tie-break' : now.kind === 'super' ? 'Super tie-break' : 'Serve';
+		serve.append(div('mv-new-lag-label', kind));
+		let who = 'Who serves is not set';
+		if (server) {
+			const id = MATCH[server].players[now.seat - 1];
+			const name = MATCH[server].players.length > 1 ? ((player(id) || {}).display_name || 'TDC (No name)') : MATCH[server].name;
+			who = name + ' serves from the ' + now.from;
+		}
+		serve.append(div('mv-new-serve-who', who));
+		const calls = [now.ends ? 'Change ends' : '', now.game.call || ''].filter(Boolean);
+		if (calls.length) serve.append(div('mv-new-serve-call', calls.join(' · ')));
+		// A tap opens Serving, as the lag card opens the lag
+		serve.setAttribute('role', 'button');
+		serve.tabIndex = 0;
+		serve.setAttribute('aria-label', who + (calls.length ? '. ' + calls.join('. ') : '') + '. Tap to set who serves');
+		const open = () => openServingCard();
+		serve.addEventListener('click', open);
+		serve.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+		tree.append(serve);
+
+		// The point cards, a side each, in a yellow card as the break events
+		const row = div('mv-new-row mv-new-set mv-new-outcomes mv-new-points is-yellow is-on');
+		row.setAttribute('role', 'group');
+		row.setAttribute('aria-label', 'Points');
+		const on = newScoreOn();
+		['home', 'away'].forEach((side, k) => {
+			const btn = document.createElement('button');
+			btn.type = 'button';
+			btn.id = 'mv-new-point-' + side;
+			btn.className = 'mg-break mv-new-point';
+			btn.textContent = now.game.said[side];
+			btn.dataset.noDots = '';   // saved quietly, as a break event
+			btn.setAttribute('aria-label', names[k] + ': ' + now.game.said[side] + '. Tap to give ' + names[k] + ' the point');
+			btn.disabled = !on;
+			btn.addEventListener('click', () => { if (newScoreOn()) addPoint(side); });
+			row.append(btn);
+		});
+		tree.append(row);
+		const wire = { from: serve, to: row, on: !!server, yellow: true, edge: server === 'away' ? 'right' : 'left' };
+		if (server) wire.downAt = scoreCard[server];
+		newWires.push(wire);
+		['home', 'away'].forEach((side) => newWires.push({ from: row, to: scoreCard[side], on: true, over: true }));
+		return tree;
+	}
+
+	// A point to side: counted, then saved as the game in play, or, where it
+	// wins the game, the game itself
+	function addPoint(side) {
+		if (!canEdit || !draft) return;
+		const points = (draft.points || '') + (side === 'home' ? 'h' : 'a');
+		let game;
+		try { game = TDCMatchDef.padelGame(MATCH.rules, padelState().kind, points); }
+		catch (err) { TDC.error(AREA, 'the point could not be counted.', err, els.stageStatus); return; }
+		if (game.winner) { saveFrame(game.winner, 'win', points); return; }
+		draft.points = points;
+		draft.remotePoints = false;
+		renderAll();
+		savePointsInPlay();
+	}
+	function undoPoint() {
+		draft.points = draft.points.slice(0, -1) || null;
+		draft.remotePoints = false;
+		renderAll();
+		savePointsInPlay();
+	}
+
+	// In the page's write queue, quietly, as a break event (saveBreakInPlay)
+	function savePointsInPlay() {
+		if (!liveMatchId || isOffline()) return;
+		const frameNo = nextFrameNo(), points = draft.points;
+		const key = frameNo + '|' + points;
+		ownPoints.push(key);
+		const unnote = () => { const i = ownPoints.indexOf(key); if (i >= 0) ownPoints.splice(i, 1); };
+		TDC.queued(() => {
+			quietAsk = true;
+			try {
+				return supabaseClient.rpc('tdc_set_points_in_play', { p_match_id: liveMatchId, p_frame_no: frameNo, p_points: points });
+			} finally { quietAsk = false; }
+		}).then(({ error }) => {
+			if (error) { unnote(); TDC.showSupabaseError(AREA, error, els.stageStatus); }
+		}, (err) => { unnote(); TDC.error(AREA, 'the point could not be saved.', err, els.stageStatus); });
+	}
+
+	// Another phone's points, shown as if tapped here, held as another's
+	// (draft.remotePoints) so they never make this phone busy; and the first
+	// servers, which change nothing else on the card. Only for the game in
+	// play on the card as this phone has it.
+	function onPointsInPlay(row) {
+		if (!MATCH || !draft || !scoresPoints()) return;
+		const servers = { home: row.home_first_server || 1, away: row.away_first_server || 1 };
+		const moved = servers.home !== MATCH.first_servers.home || servers.away !== MATCH.first_servers.away;
+		MATCH.first_servers = servers;
+		const points = row.points_in_play && row.points_in_play_frame_no === nextFrameNo() && row.points_in_play_card_version === cardVersion
+			? row.points_in_play : null;
+		// Its own for a game since saved are never heard back: let go
+		for (let i = ownPoints.length - 1; i >= 0; i--) if (Number(ownPoints[i].split('|')[0]) !== nextFrameNo()) ownPoints.splice(i, 1);
+		const key = nextFrameNo() + '|' + points;
+		// This phone's own, heard back: what it shows already, or older than it
+		const own = ownPoints.indexOf(key);
+		if (own >= 0) ownPoints.splice(0, own + 1);
+		else if (!ownPoints.length && points !== draft.points) {
+			MATCH.points_in_play = points ? { frame_no: nextFrameNo(), points } : null;
+			draft.points = points;
+			draft.remotePoints = !!points;
+			renderAll();
+			return;
+		}
+		if (moved) renderStage();
+	}
+
+	// Serving (UV, 18 Dec: set in Match settings, never asked on the spot):
+	// the side that serves first, the match's lag winner (lagChoice), and in
+	// a doubles side which of its two serves its first service game, kept at
+	// once (tdc_set_first_servers). On the More card, and as its own card from
+	// the serve card. after: what the card does once one is kept
+	function servingParts(after) {
+		const parts = [lagChoice(after, 'Serves first')];
+		for (const side of ['home', 'away']) {
+			const ids = MATCH[side].players;
+			if (ids.length < 2) continue;
+			const box = div('mv-more-lag');
+			box.append(div('mv-more-label', MATCH[side].name + ': serves first'));
+			const row = div('mg-sizes');
+			ids.slice(0, 2).forEach((id, i) => {
+				const seat = i + 1, on = MATCH.first_servers[side] === seat;
+				const b = document.createElement('button');
+				b.type = 'button';
+				b.className = 'mg-size' + (on ? ' is-on' : '');
+				b.textContent = (player(id) || {}).display_name || 'TDC (No name)';
+				b.setAttribute('aria-pressed', on ? 'true' : 'false');
+				b.disabled = !canEdit || settled() || !!matchOver();
+				b.addEventListener('click', () => {
+					if (MATCH.first_servers[side] === seat) return;
+					if (liveMatchId && isOffline()) { TDC.status(cardLine(), 'Match settings need a connection. Keep scoring: this will come back.', ''); return; }
+					MATCH.first_servers = Object.assign({}, MATCH.first_servers, { [side]: seat });
+					renderAll();
+					after();
+					if (liveMatchId) persistServers();
+				});
+				row.append(b);
+			});
+			box.append(row);
+			parts.push(box);
+		}
+		return parts;
+	}
+	function openServingCard() {
+		const body = () => { const box = div('mv-more-serving'); box.append(...servingParts(() => TDCCard.swap(body()))); return box; };
+		TDCCard.open('Serving', body(), null);
+	}
+	async function persistServers() {
+		const servers = Object.assign({}, MATCH.first_servers);
+		const { error } = await inTurn('', () => supabaseClient.rpc('tdc_set_first_servers', {
+			p_match_id: liveMatchId, p_home: servers.home, p_away: servers.away
+		}));
+		await savingFinished(error, 'Saved.');
 	}
 
 	// The lines between the new stage's cards, drawn as a settings card's
@@ -2443,7 +2643,7 @@
 	// during the walk-through's undo step though nothing is played yet
 	function undoRowHidden() {
 		const tourUndo = !!TDCGuide.step && !!TDCGuide.step.undo;
-		return (MATCH.frames.length === 0 || !canEdit || settled()) && !tourUndo;
+		return ((MATCH.frames.length === 0 && !(draft && draft.points)) || !canEdit || settled()) && !tourUndo;
 	}
 
 	function renderHistory() {
@@ -2451,7 +2651,8 @@
 		drawFrameCard();
 		const n = MATCH.frames.length;
 		els.undoRow.hidden = undoRowHidden();
-		els.undoSlide.dataset.label = n ? `Slide to undo frame ${n}` : 'Slide to undo the last frame';
+		els.undoSlide.dataset.label = draft && draft.points ? 'Slide to undo the last point'
+			: n ? `Slide to undo ${scoresPoints() ? 'game' : 'frame'} ${n}` : 'Slide to undo the last frame';
 		// The frame history table below the stage is gone (UV, 9 Dec); the new
 		// stage's history block is drawn with the stage
 		drawScoreGraph(els.liveGraph);
@@ -2739,6 +2940,8 @@
 		} else if (field === 'break_outcome') {
 			f.break_outcome = value === 'none' ? null : value;
 		} else if (field === 'result') {
+			// A game's points are its winner's: another result leaves none
+			if (value === 'abandoned' || value !== f.winner_side + ':' + (f.result_event || 'win')) f.points = null;
 			if (value === 'abandoned') {
 				f.status = 'abandoned';
 				f.winner_side = null;
@@ -3051,9 +3254,10 @@
 
 	// Who won the lag, kept at once: More's Lag winner, and the new stage's lag
 	// card's pop-up. after: what the card does once it is kept
-	function lagChoice(after) {
+	// label: what the choice is called (padel's Serves first, servingParts)
+	function lagChoice(after, label) {
 		const lag = div('mv-more-lag');
-		lag.append(div('mv-more-label', 'Lag winner'));
+		lag.append(div('mv-more-label', label || 'Lag winner'));
 		// None between the players (UV, 9 Dec: "the lag pop-up should offer:
 		// None in between the players buttons"): the lag not known
 		const row = div('mg-sizes');
@@ -3098,6 +3302,8 @@
 		// they are. Only where the lag is for the match, and breaks are recorded
 		const r = MATCH.rules;
 		if (r.track_breaks && r.break_determination !== 'lag_each_frame' && r.break_determination !== 'by_schedule') body.append(lagChoice(() => TDCCard.swap(moreBody())));
+		// Padel's: who serves first, and in a pair which of the two (servingParts)
+		if (scoresPoints()) body.append(...servingParts(() => TDCCard.swap(moreBody())));
 
 		const acts = div('mv-more-body');
 		const box = (side) => {
@@ -3446,9 +3652,10 @@
 		return no;
 	}
 
-	function saveFrame(side, ev) {
-		const no = pushFrame({ result_event: ev, winner_side: side });
-		const done = `Frame ${no} to ${MATCH[side].name}.`;
+	// points: a padel game's, won by side at its last point (addPoint)
+	function saveFrame(side, ev, points) {
+		const no = pushFrame({ result_event: ev, winner_side: side, points: points || null });
+		const done = `${scoresPoints() ? 'Game' : 'Frame'} ${no} to ${MATCH[side].name}.`;
 		if (liveMatchId) scoreDots(side, persistFrame(no, done));
 		else { TDC.status(els.stageStatus, done, 'success'); scoreDots(side, null); }
 	}
@@ -3715,11 +3922,13 @@
 	}
 
 	function undo() {
-		if (!MATCH.frames.length) return;
+		if (!MATCH.frames.length && !(draft && draft.points)) return;
 		if (!canEdit) {
 			TDC.status(els.stageStatus, 'Only the players and venue staff can score this match.', '');
 			return;
 		}
+		// A game's points in play: the last point goes (addPoint)
+		if (draft && draft.points) { undoPoint(); return; }
 		const no = MATCH.frames.length;
 
 		// Offline, a frame that has already reached the server cannot be undone:
@@ -3889,7 +4098,8 @@
 			.from('tbl_matches')
 			.select('id, scheduled_at, first_break_side, sanctioned, rules, status, card_version,'
 				+ ' home_side_kind, home_player_id, away_side_kind, away_player_id, referee_player_id,'
-				+ ' break_in_play, break_in_play_frame_no, break_in_play_card_version, competition_id, play, scotch, created_by')
+				+ ' break_in_play, break_in_play_frame_no, break_in_play_card_version, competition_id, play, scotch, created_by,'
+				+ ' points_in_play, points_in_play_frame_no, points_in_play_card_version, home_first_server, away_first_server')
 			.eq('id', id)
 			.maybeSingle();
 
@@ -3927,7 +4137,7 @@
 			.from('tbl_frames')
 			.select('id, frame_no, break_side, break_side_manual, break_player_id, break_outcome,'
 				+ ' winner_side, result_event, status, referee_player_id,'
-				+ ' rack_started_at, started_at, ended_at, paused_seconds,'
+				+ ' rack_started_at, started_at, ended_at, paused_seconds, points,'
 				+ ' tbl_frame_participants (side, player_id, play_order)')
 			.eq('match_id', id)
 			.order('frame_no');
@@ -3970,7 +4180,8 @@
 				rack_started_at: msOrNull(f.rack_started_at),
 				started_at: msOrNull(f.started_at),
 				ended_at: msOrNull(f.ended_at),
-				paused_seconds: f.paused_seconds
+				paused_seconds: f.paused_seconds,
+				points: f.points   // a padel game's, in order (20261218083812)
 			};
 		});
 
@@ -4037,6 +4248,11 @@
 				// saved, removed or corrected since moved card_version on.
 				break_in_play: m.break_in_play && m.break_in_play_card_version === m.card_version
 					? { frame_no: m.break_in_play_frame_no, outcome: m.break_in_play } : null,
+				// Padel's game in play, its points kept the same way, and each
+				// side's first server, a seat (20261218083812)
+				points_in_play: m.points_in_play && m.points_in_play_card_version === m.card_version
+					? { frame_no: m.points_in_play_frame_no, points: m.points_in_play } : null,
+				first_servers: { home: m.home_first_server || 1, away: m.away_first_server || 1 },
 				frames
 			}
 		};
@@ -5311,6 +5527,9 @@
 		// a break outcome on one.
 		if (f.result_event === 'default') payload.break_outcome = null;
 
+		// A padel game's points, where it was scored point by point
+		if (f.points) payload.points = f.points;
+
 		return payload;
 	}
 
@@ -5634,7 +5853,7 @@
 					// Our own write, already on screen. The reload after every
 					// save has set cardVersion to this value. With the card
 					// unchanged, it may be a break event tapped (onBreakInPlay).
-					if (payload.new && payload.new.card_version === cardVersion) { onBreakInPlay(payload.new); return; }
+					if (payload.new && payload.new.card_version === cardVersion) { onBreakInPlay(payload.new); onPointsInPlay(payload.new); return; }
 					onRemoteChange();
 				})
 			.on('postgres_changes',
@@ -5718,6 +5937,9 @@
 	// screen is left alone and the change is offered instead.
 	function busyScoring() {
 		if (!draft) return false;
+		// This phone's points in the game in play (addPoint): a reload after
+		// another phone's change would take the game from under them
+		if (draft.points && !draft.remotePoints) return true;
 		// Another phone's break event is not this phone scoring (onBreakInPlay)
 		// A question on the yellow pill (stageAsk) holds it back as the
 		// overlay that asked it did

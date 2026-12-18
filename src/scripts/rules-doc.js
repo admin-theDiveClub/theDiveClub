@@ -80,6 +80,12 @@ const TDCRulesDoc = (() => {
 			break_finish_requires_breaker: (r) => (r.break_finish_requires_breaker
 				? 'Only the player who broke can be credited with a break and finish.'
 				: 'Either player can be credited with a break and finish, whoever broke.'),
+			// Padel's (UV, 18 Dec)
+			deuce_rule: (r) => 'A game is scored 15, 30, 40, game. ' + ({
+				advantage: 'At 40–40 (deuce) play goes on until one side is two points ahead.',
+				golden_point: 'At 40–40 the next point wins the game (golden point).',
+				star_point: 'At 40–40 play goes to advantage; at the third deuce the next point wins the game (star point).'
+			}[r.deuce_rule] || ''),
 			referee_required: (r) => (r.referee_required
 				? 'Every match needs a referee.'
 				: 'A match does not need a referee.'),

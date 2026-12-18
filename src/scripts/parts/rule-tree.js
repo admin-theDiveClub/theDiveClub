@@ -513,8 +513,23 @@ const TDCRuleTree = (() => {
 	// Games a set whole and in range, as TDCMatchDef has it; null when so
 	const setsWrong = (st) => numbersWrong(st, ['set_games']);
 
+	// Points, padel's (UV, 18 Dec): at 40–40 advantage, golden point or star
+	// point, one chosen. Drawn by the Discipline card where the sport keeps
+	// its points (TDCMatchDef.SPORTS). st: deuce_rule
+	function pointRules(st) {
+		const pick = choices(Object.entries(TDCMatchDef.DEUCE_RULE).map(([value, words]) => [value, words, 'At 40–40: ' + words]));
+		const box = levels('Points', [{ row: [wideCard('deuce_rule', 'At 40–40', pick)], bare: true }]);
+		const paint = () => { treePaint(box, () => true, () => true); markChoice(pick, st.deuce_rule); };
+		box.addEventListener('click', (e) => {
+			const v = chosen(e, pick);
+			if (v) { st.deuce_rule = v; paint(); }
+		});
+		paint();
+		return box;
+	}
+
 	return {
 		SHOT_KEYS, tree: ruleTree, button: treeButton, paint: treePaint, fan: fanSvg, breaks: breakRules, draws: levelRules, shot: shotRules, shotWrong,
-		levels, under, wide: wideCard, choices, breaksWhole, timing, timingWrong, approval, lineups, rotation, SET_KEYS, sets: setRules, setsWrong
+		levels, under, wide: wideCard, choices, breaksWhole, timing, timingWrong, approval, lineups, rotation, SET_KEYS, sets: setRules, setsWrong, points: pointRules
 	};
 })();

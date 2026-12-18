@@ -221,8 +221,12 @@ const TDCRuleCards = (() => {
 			return card;
 		}));
 		mark();
+		// A sport scored point by point (padel): its Points tree, the rule at
+		// 40–40 (UV, 18 Dec: in the settings, never asked on the spot)
+		if (TDCMatchDef.sportOf(ev).points) st.deuce_rule = ev.deuce_rule || SET_START.deuce_rule;
 		const body = div('');
-		body.append(row, ...(TDCMatchDef.isPool(ev) ? [TDCRuleTree.breaksWhole(st)] : []));
+		body.append(row, ...(TDCMatchDef.isPool(ev) ? [TDCRuleTree.breaksWhole(st)] : []),
+			...(TDCMatchDef.sportOf(ev).points ? [TDCRuleTree.points(st)] : []));
 		return { body, read: () => Object.assign({ discipline: picked }, st) };
 	}
 
@@ -321,9 +325,10 @@ const TDCRuleCards = (() => {
 	/* ---------- A ruleset in the cards' names, and back ----------
 	   The cards name four switches and the win condition's three in words of
 	   their own; every other rule keeps TDCMatchDef's key (SAME). */
-	// Padel's two (TDCMatchDef.SPORTS.padel), kept under their own keys, on a
-	// ruleset only where its sport has sets
-	const SET_KEYS = TDCRuleTree.SET_KEYS, SET_START = TDCMatchDef.SPORTS.padel.rules;
+	// A sport's own rules (TDCMatchDef.SPORTS: padel's sets and points), kept
+	// under their own keys, on a ruleset only where its sport has them
+	const SET_START = TDCMatchDef.SPORTS.padel.rules;
+	const ownOf = (r) => TDCMatchDef.sportOf(r).own || [];
 	const SAME = ['draws_allowed', 'tiebreak_method', 'shot_clock_enabled', 'shot_clock_seconds', 'shot_clock_first_shot_seconds', 'extensions_per_player', 'extension_seconds',
 		'break_determination', 'break_finish_requires_breaker', 'on_time_expiry', 'referee_required', 'score_entry_mode', 'approval_mode', 'dispute_window_hours'];
 	const NAMED = { track_breaks: 'track_breaks', break_finish: 'break_finish_enabled', reverse_bf: 'reverse_break_finish_enabled', golden_break: 'golden_break_enabled' };
@@ -335,7 +340,7 @@ const TDCRuleCards = (() => {
 			minutes: r.max_match_minutes > 0 ? r.max_match_minutes : CLOCK_START
 		}, Object.fromEntries(Object.entries(NAMED).map(([k, key]) => [k, !!r[key]])),
 		Object.fromEntries(SAME.map((k) => [k, r[k] !== undefined ? r[k] : DR[k]])),
-		Object.fromEntries(SET_KEYS.filter((k) => r[k] !== undefined).map((k) => [k, r[k]])));
+		Object.fromEntries(ownOf(r).filter((k) => r[k] !== undefined).map((k) => [k, r[k]])));
 	}
 	// A change no rule answers to is an error, never dropped (CLAUDE.md §1)
 	function rulesWith(rules, changes) {
@@ -347,7 +352,7 @@ const TDCRuleCards = (() => {
 			else if (k === 'minutes') out.max_match_minutes = v;
 			else if (NAMED[k]) out[NAMED[k]] = !!v;
 			else if (SAME.includes(k)) out[k] = typeof DR[k] === 'boolean' ? !!v : v;
-			else if (SET_KEYS.includes(k) && TDCMatchDef.sportOf(rules).sets) out[k] = v;
+			else if (ownOf(rules).includes(k)) out[k] = v;
 			else throw new Error('TDC (Error): the card changed "' + k + '", which is not a match rule, so nothing was changed.');
 		}
 		// The match clock is a timed match's: a win condition changed to another
