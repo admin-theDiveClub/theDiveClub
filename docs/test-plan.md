@@ -241,6 +241,9 @@ After UD7 (the site deployed, then both migrations of 17 Dec pushed). One phone,
 | 15.15 | A player in round 3 scores it from their own phone | They can, as in any tournament while it is Running | ☐ |
 | 15.16 | Set the status to Finished | Everything locks | ☐ |
 | 15.17 | After UD8: on any match, tap one side's score ten times as fast as you can, then the other's five | The score shows 10–5 (or 5–10), no "Someone else has scored", and every game is in the history in the order tapped | ☐ |
+| 15.18 | After UD8: a new padel match; on its Win condition card choose Sets, best of 3, Games a set 6, Deciding set Full set; Save | Sets is offered (it is not on a pool match's card); the tile says best of 3 sets | ☐ |
+| 15.19 | Tap one side six games, then the other six, then the first one more each time until the set ends at 7–5 | The big numbers count the set's games; at 6–0 a set column 6–0 appears in the history and the squares show 1 set; the second set ends 7–5 | ☐ |
+| 15.20 | Change the deciding set to Super tie-break, win a set each, then tap one game | That one game wins the match 2–1; Details lists the sets; My Matches says Best of 3 sets | ☐ |
 
 ---
 

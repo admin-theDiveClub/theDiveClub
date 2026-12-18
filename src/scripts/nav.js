@@ -317,7 +317,7 @@
 	let activeRead = 0;      // Only the latest read draws.
 
 	// The words only, for a nav that does not load match-settings.js.
-	const WIN_SAID = { race_to: 'Race to', best_of: 'Best of', fixed_frames: 'Fixed frames', timed: 'Timed' };
+	const WIN_SAID = { race_to: 'Race to', best_of: 'Best of', fixed_frames: 'Fixed frames', timed: 'Timed', sets: 'Best of' };   // sets: of sets, said with them (padel's)
 	const LEAGUE_SAID = { taking_entries: 'Taking entries', running: 'Running', on_break: 'On break' };
 	// An event's row in the colour every page gives its state (TDCParts.eventState)
 	const EVENT_STRIP = { in: 'is-go', live: 'is-on', off: 'is-rest' };
@@ -369,7 +369,7 @@
 		else if (m.card_state === 'disputed') line.push('Disputed');
 		else line.push(playing ? 'Playing' : 'Not started');
 		if (playing && !m.team_match && WIN_SAID[m.win_condition] && m.target) {
-			line.push(WIN_SAID[m.win_condition] + ' ' + m.target);
+			line.push(WIN_SAID[m.win_condition] + ' ' + m.target + (m.win_condition === 'sets' ? ' sets' : ''));
 		} else if (m.win_condition === 'free_play' && playing) {
 			line.push('Free play');
 		} else {

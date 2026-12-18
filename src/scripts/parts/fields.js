@@ -302,7 +302,7 @@ const TDCFields = (() => {
 		'<path d="M12 12C10 9.3 8 8 6 8a4 4 0 0 0 0 8c2 0 4-1.3 6-4zm0 0c2 2.7 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.3-6 4z"/></svg>';
 	const winPicture = (r) => NUMBERLESS[r.win_type] ? INFINITY : r.target ? String(r.target) :
 		r.win_type === 'timed' ? INFINITY : '–';
-	const winWords = (r) => TDCMatchDef.WIN_CONDITION[r.win_type] + (r.win_type === 'timed' ? ' · ' + r.minutes + 'm' : '');
+	const winWords = (r) => (r.win_type === 'sets' ? 'Best of, in sets' : TDCMatchDef.WIN_CONDITION[r.win_type]) + (r.win_type === 'timed' ? ' · ' + r.minutes + 'm' : '');   // sets: the number over it is the sets
 
 	// A team size's picture (UV, 4 Dec; ui-list 108): two people for one a side,
 	// X:X for a team

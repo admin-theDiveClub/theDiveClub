@@ -36,7 +36,8 @@ const TDCRulesSheet = (() => {
 			best_of: 'The match is the best of ' + r.win_condition_target + ' frames, and the player who wins the majority wins it.',
 			fixed_frames: 'The match is ' + r.win_condition_target + ' frames, and the player who wins more of them wins it.',
 			timed: 'The player ahead when time is called wins the match.',
-			free_play: 'There is no target. Frames are counted and no winner is declared.'
+			free_play: 'There is no target. Frames are counted and no winner is declared.',
+			sets: r.win_condition_type === 'sets' ? R.setsSaid(r, 'player') : ''
 		})[r.win_condition_type],
 		score_entry_mode: (r) => ({
 			players: 'Players enter the scores of their own match. Whoever runs the tournament may enter any score.',

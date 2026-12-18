@@ -227,6 +227,7 @@ What is being worked on is in `docs/STATUS.md`. Here, what a page will meet.
 - **`font: inherit` on a button** also drops its `font-style` and `color`.
 - **`<summary>` and button labels are upper-cased by CSS**, and `innerText` comes back in capitals: compare without case.
 - **A transition switched off by removing a class** must say `transition-property: none` in the base rule, or it falls back to `all`.
+- **A size container (`container-type: size`) must not take its height from its own `min-height`.** Chrome then measures it 0 to its contents, and anything sized in `cqh` draws at 0px. Put the least height on the grid's tracks instead (`.mv-new .mg-sq-scores`, the match page's score cards).
 - **A press can end on a different element** from the one it started on, as a page redraws under the finger. Listen for the release on `window`, and test by releasing on the new element.
 
 **Drawing**

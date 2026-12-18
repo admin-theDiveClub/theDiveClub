@@ -39,7 +39,7 @@ select lives_ok(format($$ select public.tdc_create_match(%L, tests.rules4('{"win
 
 select public.tdc_update_match_settings(:'m7', tests.rules4('{"win_condition_target": 7}'), null) is not null as saved \gset
 select public.tdc_update_match_settings(:'m9', tests.rules('{"win_condition_target": 9}'), null) is not null as saved \gset
-select public.tdc_update_match_settings(:'sn', tests.rules4('{"sport": "padel", "discipline": "six_red"}'), null) is not null as saved \gset
+select public.tdc_update_match_settings(:'sn', tests.rules4('{"discipline": "six_red"}') || '{"sport": "padel"}', null) is not null as saved \gset
 select tests.sign_out();
 
 select is((select rules from public.tbl_matches where id = :'m1'), private.tdc_rules_v4(tests.rules()),

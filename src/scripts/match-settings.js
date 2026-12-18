@@ -24,9 +24,10 @@ const TDCMatchDef = (() => {
 		snooker: { disciplines: { snooker: 'Snooker', ten_red: 'Ten-Red', six_red: 'Six-Red' }, unit: ['frame', 'frames'],
 			rules: { win_condition_type: 'best_of', win_condition_target: 5 } },
 		// formats: a tournament's formats the sport has besides every sport's
-		// (TDCCompetitionDef.FORMAT_OFFERED), on its Format card
-		padel: { disciplines: { padel: 'Padel' }, unit: ['game', 'games'], formats: ['americano'],
-			rules: { track_breaks: false, win_condition_type: 'race_to', win_condition_target: 6 } },
+		// (TDCCompetitionDef.FORMAT_OFFERED), on its Format card. sets: won
+		// on sets as well (setsOf), its rules with the two that say how
+		padel: { disciplines: { padel: 'Padel' }, unit: ['game', 'games'], formats: ['americano'], sets: true,
+			rules: { track_breaks: false, win_condition_type: 'race_to', win_condition_target: 6, set_games: 6, deciding_set: 'full' } },
 		soccer: { disciplines: { ea_fc: 'EA Sports FC', efootball: 'eFootball' }, unit: ['goal', 'goals'],
 			rules: { track_breaks: false, win_condition_type: 'free_play', draws_allowed: true } }
 	};
@@ -70,8 +71,22 @@ const TDCMatchDef = (() => {
 	const WIN_CONDITION = {
 		race_to: 'Race to', best_of: 'Best of', fixed_frames: 'Fixed frames', timed: 'Timed',
 		// No target and no end: a running score for two people on a table.
-		free_play: 'Free play'
+		free_play: 'Free play',
+		// Padel's (UV, 18 Dec): the best of 1, 3 or 5 sets, each counted from
+		// its games (setsOf)
+		sets: 'Sets'
 	};
+	// The win conditions a sport offers: sets only where it has them
+	const winConditionsOf = (rules) => Object.fromEntries(Object.entries(WIN_CONDITION).filter(([k]) => k !== 'sets' || !!sportOf(rules).sets));
+	// A win condition said in words: "Race to 5", "Best of 3 sets", "Free play"
+	function winSaid(type, target) {
+		if (type === 'free_play') return WIN_CONDITION.free_play;
+		if (type === 'sets') return 'Best of ' + target + ' set' + (Number(target) === 1 ? '' : 's');
+		return (WIN_CONDITION[type] || 'TDC (Error)') + ' ' + target;
+	}
+	// How the deciding set is played (UV, 18 Dec): a full set to start, or a
+	// super tie-break, one game to 10 points
+	const DECIDING_SET = { full: 'Full set', super_tiebreak: 'Super tie-break' };
 	const TIME_EXPIRY = { stop_immediately: 'Stop play at once', finish_current_frame: 'Finish the current frame' };
 	const TIEBREAK = {
 		sudden_death_frame: 'Sudden-death frame',
@@ -143,6 +158,11 @@ const TDCMatchDef = (() => {
 			group: 'Format', scope: 'rules', key: 'win_condition_target', label: 'Target frames', type: 'int',
 			min: 1, max: 50, when: (r) => r.win_condition_type !== 'free_play', row: 'win'
 		},
+		// Padel's, read when it is won on sets (UV, 18 Dec): games to win a set,
+		// 6 to start (4 for short sets), a tie-break game at that number all;
+		// the deciding set. On every padel ruleset, as private.tdc_check_match_rules has them
+		{ group: 'Format', scope: 'rules', key: 'set_games', label: 'Games a set', type: 'int', min: 1, max: 9, when: (r) => r.win_condition_type === 'sets' },
+		{ group: 'Format', scope: 'rules', key: 'deciding_set', label: 'Deciding set', type: 'select', options: () => DECIDING_SET, when: (r) => r.win_condition_type === 'sets' },
 
 		{
 			group: 'Match settings', scope: 'rules', key: 'track_breaks', label: 'Record who breaks', type: 'bool',
@@ -308,6 +328,36 @@ const TDCMatchDef = (() => {
 		if (!s) throw new Error('there is no sport "' + sport + '".');
 		return Object.assign({}, DEFAULT_RULES, { sport, discipline: Object.keys(s.disciplines)[0] },
 			sport === 'cue_sports' ? {} : POOL_ONLY, s.rules);
+	}
+
+	// A match's sets, counted from its games in order, as the database counts
+	// them (private.tdc_match_sets): a set won at set_games with two clear, or
+	// at set_games + 1 after the tie-break game at set_games all; the deciding
+	// set as a super tie-break one game. frames: the match's, in order (those
+	// complete with a winner count). → { sets: [{ home, away, winner, tiebreak }]
+	// (the one in play last, its winner null), home, away (sets won), need
+	// (sets to win) }. null for a match not won on sets.
+	function setsOf(rules, frames) {
+		if (!rules || rules.win_condition_type !== 'sets') return null;
+		const games = Number(rules.set_games), need = Math.floor(Number(rules.win_condition_target) / 2) + 1;
+		const superTb = rules.deciding_set === 'super_tiebreak';
+		const out = { sets: [], home: 0, away: 0, need };
+		let h = 0, a = 0;
+		const deciding = () => superTb && need > 1 && out.home === need - 1 && out.away === need - 1;
+		for (const f of frames) {
+			if (f.status !== 'complete' || (f.winner_side !== 'home' && f.winner_side !== 'away')) continue;
+			const tb = deciding();
+			if (f.winner_side === 'home') h++; else a++;
+			const top = Math.max(h, a);
+			const won = tb ? f.winner_side : top >= games && (Math.abs(h - a) >= 2 || top === games + 1) ? (h > a ? 'home' : 'away') : null;
+			if (won) {
+				out.sets.push({ home: h, away: a, winner: won, tiebreak: tb });
+				out[won]++;
+				h = 0; a = 0;
+			}
+		}
+		if (h + a > 0) out.sets.push({ home: h, away: a, winner: null, tiebreak: deciding() });
+		return out;
 	}
 
 	// The few worth asking about before a match starts. Everything else is a
@@ -761,8 +811,8 @@ const TDCMatchDef = (() => {
 	}
 
 	return {
-		SPORTS, DISCIPLINE, disciplinesOf, isPool, unitOf, rulesFor, BREAK_OUTCOME, RESULT_EVENT, RESULT_SHORT, BREAK_DETERMINATION,
-		WIN_CONDITION, TIME_EXPIRY, TIEBREAK, SCORE_ENTRY, APPROVAL, SIDE_TAG, SIDES,
+		SPORTS, DISCIPLINE, sportOf, disciplinesOf, isPool, unitOf, rulesFor, BREAK_OUTCOME, RESULT_EVENT, RESULT_SHORT, BREAK_DETERMINATION,
+		WIN_CONDITION, winConditionsOf, winSaid, DECIDING_SET, setsOf, TIME_EXPIRY, TIEBREAK, SCORE_ENTRY, APPROVAL, SIDE_TAG, SIDES,
 		GROUPS, LEAGUE_GROUPS, LEAGUE_STATUS, SETTINGS, DEFAULT_RULES, LEAGUE_DEFAULT_RULES, MAIN_KEYS,
 		control, layout, liveRuleKeys, readValue, playerPicker,
 		cyclicRotation, rotationFrames, storeRotation, rotationGrid, rotationRepeats, applyRotation, tidyRules,

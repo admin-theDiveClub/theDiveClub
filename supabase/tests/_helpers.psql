@@ -133,6 +133,8 @@ immutable
 as $$
 	select (tests.rules() - 'team_size' - 'version')
 		|| '{"version": 4, "sport": "cue_sports"}'::jsonb
+		-- Padel's own keys (20261218080220_padel_sets), at their starting values
+		|| case when p_overrides->>'sport' = 'padel' then '{"set_games": 6, "deciding_set": "full"}'::jsonb else '{}'::jsonb end
 		|| coalesce(p_overrides, '{}');
 $$;
 

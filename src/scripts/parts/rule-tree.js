@@ -495,8 +495,26 @@ const TDCRuleTree = (() => {
 		return page;
 	}
 
+	// Sets, padel's (UV, 18 Dec): Games a set on top, the deciding set under
+	// it, a full set or a super tie-break, one chosen. Drawn by the Win
+	// condition card while the match is won on sets. st: set_games, deciding_set
+	const SET_KEYS = ['set_games', 'deciding_set'];
+	function setRules(st) {
+		const decide = choices(Object.entries(TDCMatchDef.DECIDING_SET).map(([value, words]) => [value, words, 'Deciding set: ' + words]));
+		const box = levels('Sets', [{ top: numberCard(st, 'set_games') }, { wide: wideCard('deciding_set', 'Deciding set', decide) }]);
+		const paint = () => { treePaint(box, () => true, () => true); markChoice(decide, st.deciding_set); };
+		box.addEventListener('click', (e) => {
+			const pick = chosen(e, decide);
+			if (pick) { st.deciding_set = pick; paint(); }
+		});
+		paint();
+		return box;
+	}
+	// Games a set whole and in range, as TDCMatchDef has it; null when so
+	const setsWrong = (st) => numbersWrong(st, ['set_games']);
+
 	return {
 		SHOT_KEYS, tree: ruleTree, button: treeButton, paint: treePaint, fan: fanSvg, breaks: breakRules, draws: levelRules, shot: shotRules, shotWrong,
-		levels, under, wide: wideCard, choices, breaksWhole, timing, timingWrong, approval, lineups, rotation
+		levels, under, wide: wideCard, choices, breaksWhole, timing, timingWrong, approval, lineups, rotation, SET_KEYS, sets: setRules, setsWrong
 	};
 })();

@@ -53,6 +53,7 @@
 		const game = [];
 		if (m.discipline) game.push(DISCIPLINE[m.discipline] || m.discipline);
 		if (m.win_condition === 'free_play') game.push(WIN_CONDITION.free_play);
+		else if (m.win_condition === 'sets' && m.target) game.push(TDCMatchDef.winSaid('sets', m.target));   // padel's: Best of 3 sets
 		else if (m.win_condition && m.target) game.push((WIN_CONDITION[m.win_condition] || m.win_condition) + ' ' + m.target);
 		const told = [st.said];
 		if (m.refereeing) told.push('Referee');

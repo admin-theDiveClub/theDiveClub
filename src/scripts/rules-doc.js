@@ -25,6 +25,7 @@ const TDCRulesDoc = (() => {
 		const v = rules[def.key];
 		if (def.key === 'win_condition_type') {
 			const name = D.WIN_CONDITION[v] || v;
+			if (v === 'sets') return D.winSaid(v, rules.win_condition_target);   // Best of 3 sets
 			return v === 'free_play' || !rules.win_condition_target ? name : name + ' ' + rules.win_condition_target;
 		}
 		if (def.type === 'rotation') return v ? 'The league’s own order' : 'The standard rotation';
@@ -99,7 +100,7 @@ const TDCRulesDoc = (() => {
 		};
 	}
 	// Said inside another setting's clause.
-	const SAID_ELSEWHERE = ['win_condition_target', 'tiebreak_method', 'on_time_expiry', 'shot_clock_seconds',
+	const SAID_ELSEWHERE = ['win_condition_target', 'set_games', 'deciding_set', 'tiebreak_method', 'on_time_expiry', 'shot_clock_seconds',
 		'shot_clock_first_shot_seconds', 'extensions_per_player', 'extension_seconds'];
 
 	// ─── Drawing it ───
@@ -165,5 +166,15 @@ const TDCRulesDoc = (() => {
 		else box.replaceChildren(node('p', 'muted', 'Nobody is listed.'));
 	}
 
-	return { value, label, plural, sharedWords, sections, intro, contact };
+	// A match won on sets, padel's (UV, 18 Dec), in one clause: who wins, how a
+	// set is won, the deciding set. who: 'player' or 'team'
+	function setsSaid(r, who) {
+		const n = Number(r.win_condition_target), g = Number(r.set_games), need = Math.floor(n / 2) + 1;
+		return (n === 1 ? 'The match is one set, and the ' + who + ' who wins it wins the match. '
+			: 'The match is the best of ' + n + ' sets: the first ' + who + ' to win ' + need + ' wins it. ')
+			+ 'A set is won at ' + plural(g, 'game') + ' with two clear; at ' + g + '–' + g + ' one tie-break game decides it.'
+			+ (n > 1 && r.deciding_set === 'super_tiebreak' ? ' If the sets are level, the deciding set is a super tie-break, one game to 10 points.' : '');
+	}
+
+	return { value, label, plural, sharedWords, setsSaid, sections, intro, contact };
 })();

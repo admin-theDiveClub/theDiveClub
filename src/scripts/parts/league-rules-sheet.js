@@ -35,7 +35,8 @@ const TDCLeagueRulesSheet = (() => {
 				best_of: 'The team that wins the majority of the frames wins the match. ' + PLAYED_OUT,
 				fixed_frames: 'The team that wins more frames over the whole card wins the match.',
 				timed: 'The team ahead when time is called wins the match.',
-				free_play: 'There is no target. Frames are counted and no winner is declared.'
+				free_play: 'There is no target. Frames are counted and no winner is declared.',
+				sets: r.win_condition_type === 'sets' ? R.setsSaid(r, 'team') : ''
 			})[r.win_condition_type],
 			team_size: (r) => {
 				const n = r.team_size;
@@ -79,7 +80,8 @@ const TDCLeagueRulesSheet = (() => {
 				best_of: 'The player who wins the majority of ' + r.win_condition_target + ' frames wins the match.',
 				fixed_frames: 'The player who wins more of the ' + r.win_condition_target + ' frames wins the match.',
 				timed: 'The player ahead when time is called wins the match.',
-				free_play: 'There is no target. Frames are counted and no winner is declared.'
+				free_play: 'There is no target. Frames are counted and no winner is declared.',
+				sets: r.win_condition_type === 'sets' ? R.setsSaid(r, 'player') : ''
 			})[r.win_condition_type],
 			team_size: () => 'This is a singles league: every player plays for themselves, and each match is one player against another.',
 			score_entry_mode: (r) => ({

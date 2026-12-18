@@ -213,7 +213,11 @@
 	// The match's score as shown (UV, 28 Nov: "everywhere"): a director's score
 	// when there is one (a tournament match scored on the draw, often with no
 	// frames), otherwise the frames. The frame tables and stats still count frames.
-	const scoreOf = (side) => (MATCH.entered ? MATCH.entered[side] : framesWon(side));
+	// A match won on sets (padel's, UV 18 Dec) scores its sets, counted from its
+	// games in order as the database counts them (TDCMatchDef.setsOf); null
+	// for any other
+	const setsNow = () => TDCMatchDef.setsOf(MATCH.rules, MATCH.frames.slice().sort((a, b) => a.no - b.no));
+	const scoreOf = (side) => { if (MATCH.entered) return MATCH.entered[side]; const s = setsNow(); return s ? s[side] : framesWon(side); };
 	const otherSide = (side) => (side === 'home' ? 'away' : 'home');
 
 	// Who won, if anybody has. Only "race to" was ever worked out, so a best-of
@@ -237,6 +241,15 @@
 				const need = Math.floor(t / 2) + 1;
 				if (home >= need) return 'home';
 				if (away >= need) return 'away';
+				return null;
+			}
+
+			case 'sets': {
+				// Best of 3 sets is won at 2
+				const s = setsNow();
+				if (!(t > 0) || !s) return null;
+				if (s.home >= s.need) return 'home';
+				if (s.away >= s.need) return 'away';
 				return null;
 			}
 
@@ -1364,9 +1377,10 @@
 		const most = !(t > 0) ? null : type === 'race_to' ? 2 * t - 1 : (type === 'best_of' || type === 'fixed_frames') ? t : null;
 		const wc = WIN_CONDITION[type];
 		if (!wc) TDC.error(AREA, `unknown win condition "${type}"`, null, els.stageStatus);
+		const sets = setsNow();
 		infoWords = [
-			matchOver() ? 'Final' : `Frame ${nextFrameNo()}${most ? '/' + most : ''}`,
-			type === 'free_play' ? wc : `${wc || 'TDC (Error)'} ${rules.win_condition_target}`
+			matchOver() ? 'Final' : sets ? `Set ${sets.sets.length + (!sets.sets.length || sets.sets[sets.sets.length - 1].winner ? 1 : 0)}` : `Frame ${nextFrameNo()}${most ? '/' + most : ''}`,
+			TDCMatchDef.winSaid(type, rules.win_condition_target)
 		];
 	}
 	function paintInfo() {
@@ -1701,7 +1715,7 @@
 	// the frames played once it is over (competition.js, frameSlots)
 	function newStageSlots(rule, frames) {
 		const b = TDCSquares.bounds(rule, [0, 0]), n = Number(rule.target) || 0;
-		if (b.open) return frames.length;
+		if (b.open || rule.win_type === 'sets') return frames.length;   // sets: a frame is a game, as many as the sets take
 		const most = rule.win_type === 'fixed_frames' || rule.win_type === 'best_of' ? n : 2 * n - 1;
 		const home = frames.filter((fr) => fr.winner_side === 'home').length, away = frames.length - home;
 		const done = rule.win_type === 'fixed_frames' ? frames.length >= n : home >= b.win || away >= b.win;
@@ -1779,6 +1793,19 @@
 		scores3.append(cellOf('is-no'), cellOf('is-brk'), cellOf('is-score', scoreOf('home')), cellOf('is-time'), cellOf('is-score', scoreOf('away')), cellOf('is-brk'));
 		const scroll = div('mv-hb-scroll');
 		const row = div('mv-hb-frames');
+		// A match on sets (padel's): after the game that ends a set, the set's
+		// games, a column of its own (Claude's, 18 Dec), so the bar reads as a
+		// padel scoreboard does. ends: the games won when each set ended
+		const sets = setsNow(), ends = [];
+		if (sets) sets.sets.filter((s) => s.winner).reduce((n, s) => { ends.push(n + s.home + s.away); return n + s.home + s.away; }, 0);
+		const setCol = (s, k) => {
+			const c = div('mv-hb-col is-set');
+			c.setAttribute('aria-label', 'Set ' + k + ': ' + s.home + '–' + s.away + (s.tiebreak ? ', a super tie-break' : ''));
+			c.append(cellOf('is-no', 'S' + k), cellOf('is-brk'), cellOf('is-games' + (s.winner === 'home' ? ' is-won' : ''), s.home), cellOf('is-time'),
+				cellOf('is-games' + (s.winner === 'away' ? ' is-won' : ''), s.away), cellOf('is-brk'));
+			return c;
+		};
+		let gamesSoFar = 0;
 		for (let i = 0; i < slots; i++) {
 			const f = frames[i] || null;
 			const col = document.createElement(f ? 'button' : 'div');
@@ -1800,6 +1827,11 @@
 				col.addEventListener('click', () => openFrameCard(f.no));
 			} else col.setAttribute('aria-hidden', 'true');
 			row.append(col);
+			if (f && f.status === 'complete' && f.winner_side) {
+				gamesSoFar++;
+				const k = ends.indexOf(gamesSoFar);
+				if (k >= 0) row.append(setCol(sets.sets[k], k + 1));
+			}
 		}
 		scroll.append(row);
 		block.append(names3, scroll, scores3);
@@ -1885,7 +1917,9 @@
 		// green, its number in the colour that reads on it; a tap gives that
 		// player the frame (UV, 9 Dec: "let the scores be cards/buttons rather
 		// than inputs"). The loser grey once the match is over
-		const marks = ['home', 'away'].map((side) => frames.map((fr, i) => [fr, i]).filter(([fr]) => fr.winner_side === side).map(([, i]) => who[i] === side));
+		// On sets the squares are sets won, so no frame's mark is on them
+		const sets = setsNow();
+		const marks = sets ? [[], []] : ['home', 'away'].map((side) => frames.map((fr, i) => [fr, i]).filter(([fr]) => fr.winner_side === side).map(([, i]) => who[i] === side));
 		const squares = TDCSquares.scores({
 			rule,
 			sides: ['home', 'away'].map((side, k) => ({ name: names[k], value: scoreOf(side) })),
@@ -1894,8 +1928,13 @@
 		});
 		squares.el.querySelectorAll('.mg-sq-side :is(input, button)').forEach((x) => { x.disabled = true; });
 		const scoreBtn = {};
+		// What each button shows: the score, or on sets while it is played the
+		// games of the set in play (Claude's, 18 Dec: a tap gives a game, so the
+		// number a tap moves), the sets in the squares beside it
+		const inSet = sets && !over && !MATCH.entered ? sets.sets.find((s) => !s.winner) || { home: 0, away: 0 } : null;
+		const shownOf = (side) => (inSet ? inSet[side] : scoreOf(side));
 		// Both numbers one size, set by the longer (match.css, .mv-new-score-num)
-		const figures = String(Math.max(Math.max(scoreOf('home'), scoreOf('away')), 0)).length;
+		const figures = String(Math.max(Math.max(shownOf('home'), shownOf('away')), 0)).length;
 		['home', 'away'].forEach((side, k) => {
 			const btn = document.createElement('button');
 			btn.type = 'button';
@@ -1904,10 +1943,10 @@
 			const num = document.createElement('span');   // its own box, sized from the card's (match.css)
 			num.className = 'mv-new-score-num';
 			num.dataset.figures = String(Math.min(figures, 3));
-			num.textContent = String(scoreOf(side));
+			num.textContent = String(shownOf(side));
 			btn.append(num);
 			btn.disabled = !newScoreOn();
-			btn.setAttribute('aria-label', names[k] + ': ' + scoreOf(side) + '. Tap to give ' + names[k] + ' this frame');
+			btn.setAttribute('aria-label', names[k] + ': ' + (inSet ? inSet[side] + ' games in this set, ' + scoreOf(side) + ' sets' : scoreOf(side)) + '. Tap to give ' + names[k] + ' this ' + (inSet ? 'game' : 'frame'));
 			btn.addEventListener('click', () => { if (newScoreOn()) saveFrame(side, 'win'); });
 			squares.el.append(btn);
 			scoreBtn[side] = btn;
@@ -2530,9 +2569,12 @@
 
 		const play = inPlay();
 		const wc = WIN_CONDITION[r.win_condition_type] || 'TDC (Error)';
+		const sets = setsNow();
 		mgroup('Result', [
 			['Score', `${scoreOf('home')} – ${scoreOf('away')}`],
-			r.win_condition_type === 'free_play' ? ['Format', wc] : [wc, String(r.win_condition_target)],
+			// On sets, each set's games (padel's: 6–4, 3–6, 7–6)
+			...(sets && sets.sets.length ? [['Sets', sets.sets.map((s) => s.home + '–' + s.away).join(', ')]] : []),
+			r.win_condition_type === 'free_play' ? ['Format', wc] : r.win_condition_type === 'sets' ? ['Format', TDCMatchDef.winSaid('sets', r.win_condition_target)] : [wc, String(r.win_condition_target)],
 			['Frames played', String(MATCH.frames.length) + (play ? `, frame ${play.no} in play` : '')]
 		]);
 
@@ -3311,8 +3353,9 @@
 	// which is what actually locks the card — waits for an answer.
 	function showFinishOverlay() {
 		setOverlayMode('finish');
-		const home = framesWon('home');
-		const away = framesWon('away');
+		const sets = setsNow();   // on sets, the sets won
+		const home = sets ? sets.home : framesWon('home');
+		const away = sets ? sets.away : framesWon('away');
 		const winner = matchWinner();
 
 		els.overlayQ.textContent = winner

@@ -334,14 +334,15 @@ const TDCSquares = (() => {
 	   Race to n: n, and once one side has n the other cannot. Best of n:
 	   ⌊n/2⌋+1 a side, the same way. Fixed n: the two together never pass n.
 	   Timed: as race to n (with no target, no limit; Claude's). Free play: no
-	   limit, always one empty square past the higher score. */
-	const RULE_WORDS = { race_to: 'Race to', best_of: 'Best of', fixed_frames: 'Fixed', timed: 'Timed to', free_play: 'Free play' };
+	   limit, always one empty square past the higher score. Sets (padel's): as
+	   best of, its squares sets won. */
+	const RULE_WORDS = { race_to: 'Race to', best_of: 'Best of', fixed_frames: 'Fixed', timed: 'Timed to', free_play: 'Free play', sets: 'Best of' };
 	function bounds(rule, values) {
 		const type = rule.win_type, n = Number(rule.target) || 0;
 		if (!RULE_WORDS[type]) throw new Error('there are no squares for the win condition "' + type + '".');
 		const open = type === 'free_play' || (type === 'timed' && !n);
-		const words = open ? RULE_WORDS.free_play : RULE_WORDS[type] + ' ' + n;
-		const win = type === 'best_of' ? Math.floor(n / 2) + 1 : n;   // what wins, where reaching a number wins
+		const words = open ? RULE_WORDS.free_play : RULE_WORDS[type] + ' ' + n + (type === 'sets' ? ' sets' : '');
+		const win = type === 'best_of' || type === 'sets' ? Math.floor(n / 2) + 1 : n;   // what wins, where reaching a number wins
 		const shown = open ? Math.min(MOST, Math.max(values[0], values[1]) + 1) : type === 'fixed_frames' ? n : win;
 		const reach = (i) => (open ? Infinity : type === 'fixed_frames' ? n - values[1 - i] : values[1 - i] >= win ? win - 1 : win);
 		// Why side i cannot be at v (names: the two sides'), or null

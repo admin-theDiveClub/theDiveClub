@@ -110,10 +110,15 @@
 	// needs the breaker (the Discipline card), when time runs out (Win
 	// condition) and the approval tree's four (Co-ordinators), the settings
 	// that had no home (docs/design/new-ui.md §3.8, §4)
+	// Padel's two (TDCMatchDef.SPORTS.padel): on a ruleset only where its sport
+	// has sets, so kept apart from SAME_RULES (rulesWith, setRules)
+	const SET_KEYS = TDCRuleTree.SET_KEYS, SET_START = TDCMatchDef.SPORTS.padel.rules;
+	const setRules = (want) => (TDCMatchDef.sportOf(want).sets ? { set_games: want.set_games, deciding_set: want.deciding_set } : {});
 	const SAME_RULES = ['draws_allowed', 'tiebreak_method', 'shot_clock_enabled', 'shot_clock_seconds', 'shot_clock_first_shot_seconds', 'extensions_per_player', 'extension_seconds',
 		'break_determination', 'break_finish_requires_breaker', 'on_time_expiry', 'referee_required', 'score_entry_mode', 'approval_mode', 'dispute_window_hours'];
 	const FRESH = { picture: null, picture_path: null, name: '', season: '', recurring: false, date: '', time: '', sport: DR.sport, discipline: DR.discipline,
 		win_type: DR.win_condition_type, target: DR.win_condition_target, minutes: 45, team_size: 1,
+		set_games: SET_START.set_games, deciding_set: SET_START.deciding_set,   // padel's, read only where the sport has sets
 		track_breaks: !!DR.track_breaks, break_finish: !!DR.break_finish_enabled, reverse_bf: !!DR.reverse_break_finish_enabled, golden_break: !!DR.golden_break_enabled,
 		draws_allowed: DR.draws_allowed, tiebreak_method: DR.tiebreak_method, shot_clock_enabled: DR.shot_clock_enabled, shot_clock_seconds: DR.shot_clock_seconds,
 		shot_clock_first_shot_seconds: DR.shot_clock_first_shot_seconds, extensions_per_player: DR.extensions_per_player, extension_seconds: DR.extension_seconds,
@@ -207,6 +212,7 @@
 			sport: r.sport || DR.sport, discipline: r.discipline || DR.discipline, win_type: r.win_condition_type || DR.win_condition_type,
 			track_breaks: !!r.track_breaks, break_finish: !!r.break_finish_enabled, reverse_bf: !!r.reverse_break_finish_enabled, golden_break: !!r.golden_break_enabled,
 			...Object.fromEntries(SAME_RULES.map((k) => [k, r[k] !== undefined ? r[k] : DR[k]])),
+			set_games: r.set_games ?? SET_START.set_games, deciding_set: r.deciding_set || SET_START.deciding_set,
 			target: Number.isInteger(r.win_condition_target) ? r.win_condition_target : DR.win_condition_target,
 			minutes: r.max_match_minutes > 0 ? r.max_match_minutes : 45,
 			team_size: s.side_size || 1, play: s.play === 'together' ? (s.scotch ? 'scotch_doubles' : 'doubles') : 'singles', max_reserves: s.max_reserves || 0,
@@ -590,7 +596,7 @@
 	const BREAK_KEYS = Object.assign({ track_breaks: 'track_breaks', break_finish: 'break_finish_enabled', reverse_bf: 'reverse_break_finish_enabled', golden_break: 'golden_break_enabled' },
 		Object.fromEntries(SAME_RULES.map((k) => [k, k])));   // the match rules the cards' trees keep (SAME_RULES)
 	function rulesWith(changes, take) {
-		if (!['discipline', 'win_type', 'target', 'minutes'].concat(Object.keys(BREAK_KEYS), TEAM_RULE_KEYS).some((k) => k in changes)) return null;
+		if (!['discipline', 'win_type', 'target', 'minutes'].concat(Object.keys(BREAK_KEYS), TEAM_RULE_KEYS, SET_KEYS).some((k) => k in changes)) return null;
 		if (!RULES3) throw new Error('TDC (Error): the ' + what() + '’s rules were not read, so they cannot be changed.');
 		const rules = Object.assign({}, RULES3);
 		if ('discipline' in changes) rules.discipline = take('discipline');
@@ -598,6 +604,7 @@
 		if ('target' in changes) rules.win_condition_target = take('target');
 		for (const [k, key] of Object.entries(BREAK_KEYS)) if (k in changes) { const v = take(k); rules[key] = typeof DR[key] === 'boolean' ? !!v : v; }
 		for (const k of TEAM_RULE_KEYS) if (k in changes) rules[k] = take(k);   // a league's team size and lineups (leagueTeamSizeCard)
+		for (const k of SET_KEYS) if (k in changes) { const v = take(k); if (TDCMatchDef.sportOf(rules).sets) rules[k] = v; }   // the Win condition card's Sets tree, padel's
 		if ('minutes' in changes) rules.max_match_minutes = take('minutes');
 		else if (rules.win_condition_type !== 'timed' && 'win_type' in changes) rules.max_match_minutes = 0;
 		return rules;
@@ -661,7 +668,7 @@
 		if (LEAGUE) return createLeague(want, statusTo);
 		try {
 			const rules = Object.assign(TDCMatchDef.rulesFor(want.sport), { discipline: want.discipline, win_condition_type: want.win_type, win_condition_target: want.target,
-				max_match_minutes: want.win_type === 'timed' ? want.minutes : 0 });
+				max_match_minutes: want.win_type === 'timed' ? want.minutes : 0 }, setRules(want));
 			const id = await call('tdc_create_tournament', { p_name: want.name.trim(), p_rules: rules, p_format: want.format, p_venue_id: null,
 				p_starts_at: want.date ? instant(want.date, want.time) : null, p_max_entrants: want.max_entries, p_entry_fee_credits: 0,
 				p_entry_mode: want.entry_mode, p_paid_confirms: want.paid_confirms !== false, p_progression: want.progression, p_create_matches: 'manual',
@@ -5941,7 +5948,7 @@
 	// show empty boxes")
 	function frameSlots(rule, frames) {
 		const b = TDCSquares.bounds(rule, [0, 0]), n = Number(rule.target) || 0;
-		if (b.open) return frames.length;
+		if (b.open || rule.win_type === 'sets') return frames.length;   // sets: a frame is a game, as many as the sets take
 		const most = rule.win_type === 'fixed_frames' || rule.win_type === 'best_of' ? n : 2 * n - 1;
 		const home = frames.filter((fr) => fr.winner_side === 'home').length, away = frames.length - home;
 		const done = rule.win_type === 'fixed_frames' ? frames.length >= n : home >= b.win || away >= b.win;
@@ -6480,7 +6487,7 @@
 	// design's level below the round, 20261205003207)
 	function rulePage(mk) {
 		if (everyFrame()) { const page = everyFramePage(); page.tdcBack = () => turnCard(SRC.get(mk).title, matchPage(mk), -1); return page; }
-		const m = SRC.get(mk), c = winControls(matchRule(m.rk, m.i)), fallback = roundRule(m.rk);
+		const m = SRC.get(mk), c = winControls(Object.assign({ sport: event.sport }, matchRule(m.rk, m.i))), fallback = roundRule(m.rk);
 		const row = node('div', 'mg-card-row mg-rule-reset');
 		const reset = node('button', 'btn btn-secondary btn-sm', 'Reset to default');
 		reset.type = 'button';
@@ -6847,7 +6854,7 @@
 			openCard(title, page, null);
 			return;
 		}
-		const c = winControls(start);
+		const c = winControls(Object.assign({ sport: event.sport }, start));   // the sport, for its win conditions (sets: padel's)
 		const row = node('div', 'mg-card-row mg-rule-reset');
 		const reset = node('button', 'btn btn-secondary btn-sm', 'Reset to default');
 		reset.type = 'button';
@@ -7167,6 +7174,7 @@
 			sport: r.sport || DR.sport, discipline: r.discipline || DR.discipline, win_type: r.win_condition_type || DR.win_condition_type,
 			track_breaks: !!r.track_breaks, break_finish: !!r.break_finish_enabled, reverse_bf: !!r.reverse_break_finish_enabled, golden_break: !!r.golden_break_enabled,
 			...Object.fromEntries(SAME_RULES.map((k) => [k, r[k] !== undefined ? r[k] : DR[k]])),
+			set_games: r.set_games ?? SET_START.set_games, deciding_set: r.deciding_set || SET_START.deciding_set,
 			target: Number.isInteger(r.win_condition_target) ? r.win_condition_target : DR.win_condition_target,
 			minutes: r.max_match_minutes > 0 ? r.max_match_minutes : 45,
 			team_size: s.side_size || 1, play: s.play || 'singles', max_reserves: s.max_reserves || 0,
@@ -8595,7 +8603,7 @@
 	async function createLeague(want, statusTo) {
 		try {
 			const rules = Object.assign(TDCMatchDef.rulesFor(want.sport), { discipline: want.discipline, win_condition_type: want.win_type, win_condition_target: want.target,
-				max_match_minutes: want.win_type === 'timed' ? want.minutes : 0, team_size: want.team_size || 1 });
+				max_match_minutes: want.win_type === 'timed' ? want.minutes : 0, team_size: want.team_size || 1 }, setRules(want));
 			const id = await call('tdc_create_league_with_season', { p_name: want.name.trim(), p_rules: rules, p_season_name: (want.season || '').trim() || null });
 			location.replace(location.pathname + '?c=' + encodeURIComponent(id));
 			return true;
@@ -8856,7 +8864,7 @@
 	}
 	// How a walkover is scored: the win condition to nothing
 	function walkoverFrames(rule) {
-		if (rule.win_type === 'best_of') return Math.floor((rule.target || 1) / 2) + 1;
+		if (rule.win_type === 'best_of' || rule.win_type === 'sets') return Math.floor((rule.target || 1) / 2) + 1;   // sets: the sets a walkover gives (a director's score is in sets)
 		return NUMBERLESS[rule.win_type] ? 1 : rule.target || 1;
 	}
 
@@ -9157,7 +9165,7 @@
 		});
 	}
 	function nightRulePage(key) {
-		const n = nightByKey(key), rk = 'n' + n.round, c = winControls(roundRule(rk)), fallback = ruleOfEvent();
+		const n = nightByKey(key), rk = 'n' + n.round, c = winControls(Object.assign({ sport: event.sport }, roundRule(rk))), fallback = ruleOfEvent();
 		const row = node('div', 'mg-card-row mg-rule-reset');
 		const reset = node('button', 'btn btn-secondary btn-sm', 'Reset to the season’s');
 		reset.type = 'button';

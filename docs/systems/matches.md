@@ -5,7 +5,7 @@ Frames, the scorecard and its signing, two people at once, offline and live upda
 ## What's true now
 
 - A match has two sides. Each is a player, a doubles pair or a team. It may belong to a tournament or a league, or to nobody: a social match is first class.
-- **Frames are the only record.** The score, the winner and every statistic are counted from them, never stored.
+- **Frames are the only record.** The score, the winner and every statistic are counted from them, never stored; padel's sets too.
 - The rules are copied onto the match when it is made and frozen there. Changing a league's rules never rescores a played match.
 - Everything is written through `tdc_` functions. After a write the page reads the match again.
 - Scoring: the players, the match's referee, the venue's staff, whoever runs its competition, its scorers, and whoever made a social match. A tournament may narrow that with Scores entered by.
@@ -81,7 +81,18 @@ Writes go through functions because who breaks follows from the frames before, w
 | Race to N | A side has N frames |
 | Best of N | A side has more than half of N. Level at an even N (3 – 3 of 6) it goes on: play another, or submit |
 | Fixed frames, N | N frames are played. It can be level: over, with no winner |
+| Sets, best of N (padel's) | A side has more than half of N sets ("Sets", below) |
 | Timed, Free play | The players say so, by submitting the card. A target on a timed match ends nothing |
+
+### Sets
+
+Padel can be won on sets (UV, 18 Dec): the best of 1, 3 or 5. A game is still a frame, the only record; a set is counted from the games in order, never stored.
+
+- **A set** is won at Games a set (`set_games`, 6 to start, 4 for short sets) with two clear, or by the tie-break game at that number all (7–6). **The deciding set**, with the sets level, is a full set, or a super tie-break (`deciding_set`): one game, its points not held yet.
+- **One count, in two places that agree:** `private.tdc_match_sets` in the database, `TDCMatchDef.setsOf` on the page. `private.tdc_counted_score` says which a match scores, frames or sets, and `private.tdc_match_score` reads it, so every reader counts sets for such a match: a fixture's outcome, standings, the feed, the profile, a director's walkover. Its frames stay games for the statistics. Test `203_padel_sets`.
+- **On the match page** the two big buttons show the games of the set in play (a tap gives a game), the squares beside them the sets won; once it is over, the sets. In the history bar each set's games stand in a column after the game that ended it (`.mv-hb-col.is-set`); Details lists them.
+- **On the Win condition card** the Sets row is padel's alone (`winConditionsOf`), and under it the Sets tree: Games a set over the deciding set (`TDCRuleTree.sets`).
+- A game scored after the match is won starts another set: only the page stops it.
 
 **Said, not enforced on the page:** Draws allowed, If level, Referee required, When time runs out and the match clock (it reads TIME and play goes on). A walkover, Abandon frame and the lag winner go off once the match is over.
 
@@ -218,7 +229,9 @@ Two teams in no league or tournament, everybody on one against everybody on the 
 | Setting | Key | Choices or limits | Default |
 |---|---|---|---|
 | Discipline | `discipline` | The sport's own (`TDCMatchDef.SPORTS`): cue sports' are 8-Ball, 9-Ball, 10-Ball, Blackball | 8-Ball |
-| Win condition | `win_condition_type` | Race to, Best of, Fixed frames, Timed, Free play | Race to |
+| Win condition | `win_condition_type` | Race to, Best of, Fixed frames, Timed, Free play; Sets, padel's alone (the best of 1, 3 or 5) | Race to |
+| Games a set | `set_games` | 1 to 9, padel's alone; read on sets | 6 |
+| Deciding set | `deciding_set` | Full set, Super tie-break; padel's alone, read on sets | Full set |
 | Target frames | `win_condition_target` | 1 to 50; hidden for Free play. The card goes down to 0: no target, so nothing ends by itself | 5 |
 | Record who breaks | `track_breaks` | on or off | on |
 | Lag winner | `first_break_side` | home, away, nobody | nobody |
@@ -272,7 +285,7 @@ Two teams in no league or tournament, everybody on one against everybody on the 
 - **The guard checks and never converts** (`private.tdc_match_rules_guard`, a trigger when a match's rules are written): version 4, the sport unchanged, the check, and a rotation table as long as the match's team size.
 - **A match's team size is its columns** (`private.tdc_match_team_size`): its side size on a team night played frame by frame, 1 in a singles league, 0 otherwise. On the page `rotationFrames(rules, n)` is given it (`league-card.js`, from `side_size`).
 - **Comparing a match's rules with its competition's** (`private.tdc_rules_changed`) ignores the version and team size. A season's rules for a match (`tdc_rules_for_league_season`) are its version 4 rules with the team size added; a fixture's (`tdc_rules_for_league_fixture`) drop it again.
-- **Snooker, padel and soccer take cue sports' keys**, each with its own disciplines and break and finish off.
+- **Snooker, padel and soccer take cue sports' keys**, each with its own disciplines and break and finish off. **Padel adds `set_games` and `deciding_set`** (migration `20261218080220`), on every padel ruleset; those kept before were given 6 and a full set.
 - Read `private.tdc_lineup_cutoff_hours` and `private.tdc_strict_frame_order`, never `rules->>`: they answer for a ruleset without the key.
 
 ## The match page

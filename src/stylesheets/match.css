@@ -826,7 +826,11 @@ body:has(#mv-banner:not([hidden])) .banner-wrap > .mv-new-table { height: calc(1
 /* The scores: the competition card's grid, its squares down each side and not
    pressable, the pictures and names gone to the top; a score card in each
    number box's place */
-.mv-new .mg-sq-scores { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; gap: 0 var(--space-5); padding: var(--space-2) 0; }
+/* The score cards' least height (4rem) is held by their two rows, not by the
+   cards: a size container whose height comes from its own min-height measures
+   0 to its contents in Chrome, so a short race (two squares: a race to 2, the
+   best of 3 sets) drew its number at 0px (18 Dec) */
+.mv-new .mg-sq-scores { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; grid-template-rows: auto minmax(2rem, auto) minmax(2rem, auto); gap: 0 var(--space-5); padding: var(--space-2) 0; }
 /* The card round each side's squares and score (UV, 9 Dec), behind them, out
    past them by the break card's padding; the gap between the two cards */
 .mv-new .mg-sq-scores > .mv-new-scoreset { grid-row: 2 / 4; grid-column: 1 / 3; align-self: stretch; justify-self: stretch; margin: calc(var(--space-2) * -1); z-index: 0; }
@@ -842,7 +846,7 @@ body:has(#mv-banner:not([hidden])) .banner-wrap > .mv-new-table { height: calc(1
 /* A score card: filled green, its number in the colour that reads on it (UV, 9 Dec:
    "Use filled color and contrast text"; "Green always"); the loser grey once it is over */
 .mv-new .mv-new-score {
-	box-sizing: border-box; min-width: 0; min-height: 4rem; margin: 0; padding: var(--space-1);
+	box-sizing: border-box; min-width: 0; min-height: 0; margin: 0; padding: var(--space-1);   /* its least height is the rows' (.mg-sq-scores above) */
 	border: 1px solid var(--color-primary); border-radius: var(--btn-radius, var(--radius-sm));
 	background: var(--color-primary); color: var(--color-on-primary);
 	font-family: var(--font-display); font-weight: 400; font-variant-numeric: tabular-nums; cursor: pointer;
@@ -917,6 +921,12 @@ body:has(#mv-banner:not([hidden])) .banner-wrap > .mv-new-table { height: calc(1
 .mv-hb-c.is-time { overflow: hidden; color: var(--color-primary); font-size: 0.5rem; font-variant-numeric: tabular-nums; max-width: var(--sq); justify-self: center; }
 .mv-hb-c.is-name { overflow: hidden; max-width: 6rem; color: var(--text-muted); font-size: 0.85rem; text-overflow: ellipsis; text-align: left; }
 .mv-hb-c.is-score { color: var(--text-primary); font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* A set's games after the game that ended it (padel on sets, match.js
+   newHistoryBlock): a column of its own between grey lines, the set's winner
+   in green (Claude's, 18 Dec) */
+.mv-hb-col.is-set { cursor: default; padding-inline: 0.25rem; border-inline: 1px solid var(--text-muted); }
+.mv-hb-c.is-games { color: var(--text-muted); font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mv-hb-c.is-games.is-won { color: var(--color-primary); }
 .mv-hb-col:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: var(--radius-sm); }
 /* The undo slide under the history bars, inside the table (UV, 9 Dec) */
 .mv-new-scroll > .undo-row { margin: 0 0 var(--space-3); }

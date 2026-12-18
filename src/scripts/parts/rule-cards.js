@@ -65,7 +65,7 @@ const TDCRuleCards = (() => {
 		if (!n && key === 'timed') return [INF_CELL, NONE_CELL, INF_CELL, INF_CELL, m + 'm'];
 		if (!n && key !== 'free_play') return WIN_HEAD.map(() => NONE_CELL);
 		if (key === 'race_to') return [n, n, 2 * n - 1, n, NONE_CELL];
-		if (key === 'best_of') return [n, half(n), n, half(n), NONE_CELL];
+		if (key === 'best_of' || key === 'sets') return [n, half(n), n, half(n), NONE_CELL];   // sets: of sets, not frames
 		if (key === 'fixed_frames') return [n, n, n, half(n), NONE_CELL];
 		if (key === 'timed') return [n, NONE_CELL, 2 * n - 1, n, m + 'm'];
 		if (key === 'free_play') return WIN_HEAD.map((h, i) => i ? INF_CELL : NONE_CELL);   // no frames set, so none in its column (UV, 4 Dec: "free play should not have the infinity in the frames column")
@@ -75,11 +75,14 @@ const TDCRuleCards = (() => {
 	// choosing it (onPick(key)) (UV, 4 Dec: "instead of having each win type as a
 	// card, just add a green outline to the row selected on the table. Keep
 	// selected row text in cream"); its name a button, for the keyboard
-	function winTable(n, m, chosen, onPick) {
+	// sport: whose win conditions (TDCMatchDef.winConditionsOf), the one
+	// chosen always among them
+	function winTable(n, m, chosen, onPick, sport) {
+		const offered = Object.entries(TDCMatchDef.WIN_CONDITION).filter(([key]) => key === chosen || key in TDCMatchDef.winConditionsOf({ sport }));
 		const t = document.createElement('table');
 		t.className = 'mg-win-table';
 		t.innerHTML = '<thead><tr><td></td>' + WIN_HEAD.map((h) => '<th scope="col">' + h + '</th>').join('') + '</tr></thead><tbody>' +
-			Object.entries(TDCMatchDef.WIN_CONDITION).map(([key, name]) => '<tr data-win="' + key + '"' + (key === chosen ? ' class="is-on"' : '') + '><th scope="row">' +
+			offered.map(([key, name]) => '<tr data-win="' + key + '"' + (key === chosen ? ' class="is-on"' : '') + '><th scope="row">' +
 				'<button type="button" class="mg-win-pick" data-no-dots aria-pressed="' + (key === chosen) + '">' + name + '</button></th>' +
 				winCells(key, n, m).map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody>';
 		t.querySelectorAll('tbody tr').forEach((tr) => tr.addEventListener('click', () => onPick(tr.dataset.win)));
@@ -108,14 +111,14 @@ const TDCRuleCards = (() => {
 		mIn.value = String(m);
 		const whole = (input, min, max) => { const v = Number(input.value); return Number.isInteger(v) && v >= min && v <= max ? v : null; };
 		const pick = (key) => { chosen = key; TDC.status(line(), '', ''); showChoice(); };
-		const showTable = () => tableBox.replaceChildren(winTable(n, m, chosen, pick));
+		const showTable = () => tableBox.replaceChildren(winTable(n, m, chosen, pick, rule.sport));
 		// What the card holds besides (the Timing tree) follows the choice and the clock
 		const api = { body, onChange: null, now: () => ({ win_type: chosen, target: n, minutes: m }) };
 		const changed = () => { if (api.onChange) api.onChange(); };
 		const showChoice = () => {
 			clock.hidden = chosen !== 'timed';
 			frames.hidden = !!NUMBERLESS[chosen];
-			q('label[for="mg-win-n"]').textContent = TDCMatchDef.WIN_CONDITION[chosen === 'timed' ? 'race_to' : chosen];
+			q('label[for="mg-win-n"]').textContent = chosen === 'sets' ? 'Best of (sets)' : TDCMatchDef.WIN_CONDITION[chosen === 'timed' ? 'race_to' : chosen];
 			showTable();
 			changed();
 		};
@@ -128,6 +131,11 @@ const TDCRuleCards = (() => {
 				const v = whole(nIn, FRAMES_MIN, FRAMES_MAX);
 				if (v == null) {
 					TDC.status(line(), q('label[for="mg-win-n"]').textContent + ' is a whole number from ' + FRAMES_MIN + ' to ' + FRAMES_MAX + '.', '');
+					return null;
+				}
+				// Sets are the best of 1, 3 or 5 (private.tdc_check_match_rules)
+				if (chosen === 'sets' && ![1, 3, 5].includes(v)) {
+					TDC.status(line(), 'A match on sets is the best of 1, 3 or 5 sets.', '');
 					return null;
 				}
 				changes.target = v;
@@ -164,16 +172,21 @@ const TDCRuleCards = (() => {
 		const st = { draws_allowed: !!R('draws_allowed'), tiebreak_method: R('tiebreak_method'), shot_clock_enabled: !!R('shot_clock_enabled'), on_time_expiry: R('on_time_expiry') };
 		for (const k of SHOT_KEYS) st[k] = R(k);
 		const timing = TDCRuleTree.timing(st, { clock: () => { const now = c.now(); return now.win_type === 'timed' ? now.minutes : 0; } });
-		c.onChange = timing.tdcPaint;
-		c.body.append(levelRules(st), timing);
+		// A sport won on sets as well (padel): the Sets tree first, shown while
+		// sets are chosen, its two kept with the rest
+		const sets = TDCMatchDef.sportOf(ev).sets ? { set_games: R('set_games') ?? SET_START.set_games, deciding_set: R('deciding_set') || SET_START.deciding_set } : null;
+		const setTree = sets ? TDCRuleTree.sets(sets) : null;
+		c.onChange = () => { if (setTree) setTree.hidden = c.now().win_type !== 'sets'; timing.tdcPaint(); };
+		c.onChange();
+		c.body.append(...(setTree ? [setTree] : []), levelRules(st), timing);
 		return {
 			body: c.body,
 			read() {
 				const changes = c.read();
 				if (!changes) return null;
-				const wrong = shotWrong(st);
+				const wrong = shotWrong(st) || (sets && TDCRuleTree.setsWrong(sets));
 				if (wrong) { TDC.status(line(), wrong, ''); return null; }
-				return Object.assign(changes, st);
+				return Object.assign(changes, st, sets || {});
 			}
 		};
 	}
@@ -308,6 +321,9 @@ const TDCRuleCards = (() => {
 	/* ---------- A ruleset in the cards' names, and back ----------
 	   The cards name four switches and the win condition's three in words of
 	   their own; every other rule keeps TDCMatchDef's key (SAME). */
+	// Padel's two (TDCMatchDef.SPORTS.padel), kept under their own keys, on a
+	// ruleset only where its sport has sets
+	const SET_KEYS = TDCRuleTree.SET_KEYS, SET_START = TDCMatchDef.SPORTS.padel.rules;
 	const SAME = ['draws_allowed', 'tiebreak_method', 'shot_clock_enabled', 'shot_clock_seconds', 'shot_clock_first_shot_seconds', 'extensions_per_player', 'extension_seconds',
 		'break_determination', 'break_finish_requires_breaker', 'on_time_expiry', 'referee_required', 'score_entry_mode', 'approval_mode', 'dispute_window_hours'];
 	const NAMED = { track_breaks: 'track_breaks', break_finish: 'break_finish_enabled', reverse_bf: 'reverse_break_finish_enabled', golden_break: 'golden_break_enabled' };
@@ -318,7 +334,8 @@ const TDCRuleCards = (() => {
 			target: Number.isInteger(r.win_condition_target) ? r.win_condition_target : DR.win_condition_target,
 			minutes: r.max_match_minutes > 0 ? r.max_match_minutes : CLOCK_START
 		}, Object.fromEntries(Object.entries(NAMED).map(([k, key]) => [k, !!r[key]])),
-		Object.fromEntries(SAME.map((k) => [k, r[k] !== undefined ? r[k] : DR[k]])));
+		Object.fromEntries(SAME.map((k) => [k, r[k] !== undefined ? r[k] : DR[k]])),
+		Object.fromEntries(SET_KEYS.filter((k) => r[k] !== undefined).map((k) => [k, r[k]])));
 	}
 	// A change no rule answers to is an error, never dropped (CLAUDE.md §1)
 	function rulesWith(rules, changes) {
@@ -330,6 +347,7 @@ const TDCRuleCards = (() => {
 			else if (k === 'minutes') out.max_match_minutes = v;
 			else if (NAMED[k]) out[NAMED[k]] = !!v;
 			else if (SAME.includes(k)) out[k] = typeof DR[k] === 'boolean' ? !!v : v;
+			else if (SET_KEYS.includes(k) && TDCMatchDef.sportOf(rules).sets) out[k] = v;
 			else throw new Error('TDC (Error): the card changed "' + k + '", which is not a match rule, so nothing was changed.');
 		}
 		// The match clock is a timed match's: a win condition changed to another
