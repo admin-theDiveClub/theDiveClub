@@ -107,11 +107,9 @@
 @container (max-width: 10rem) { .home-cards:not(.is-column) .home-far .mg-rule-name { min-height: 2.5em; } }
 .home-cards .home-far .mg-ring path { stroke: var(--color-primary); }
 @container (max-height: 5.5rem) { .home-cards:not(.is-column) .home-far .mg-rule-picture { display: none; } }   /* two lines of words, and an icon over them */
-/* A list in each half of the table (UV, 12 Dec), no card round it (UV), so its cards are as
-   wide as the rows above and below; home.js places them (fitHalves) */
+/* A list in a half of the table (UV, 12 Dec), no card round it (UV), so its cards are as
+   wide as the rows above and below; home.js places it (fitHalf) */
 .home-half { container-type: size; position: absolute; display: flex; flex-direction: column; }
-/* The affiliate clubs in the first (UV, 12 Dec; home.js, drawClubs): the small banner
-   (parts.css, .mg-small) stood up, the picture over the name (UV, 14 Dec; below) */
 .home-list {
 	box-sizing: border-box;
 	flex: 1 1 0;
@@ -125,44 +123,12 @@
 	overscroll-behavior: contain;
 	touch-action: pan-y;
 }
-.home-cards.is-shown .home-list:has(> .home-club-row, > .home-news) { pointer-events: auto; }   /* with none, a tap reaches the animation */
-/* Yours, then the others (UV, 14 Dec), a group each and further apart than two rows of one: centred rows,
-   the picture over the name, both in the middle of the card; one width, two or three to a row upright
-   (home.js, is-three), four where the table lies down, more on a further row. The others' outline is the
-   small banner's own grey */
-.home-clubs { flex: none; height: calc(100% + var(--home-more, 0px)); gap: var(--space-4); }   /* --home-more: how far past the halfway line (home.js, share) */
-.home-club-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-width: 0; }
-.tdc-card .home-club-row > button.mg-small { flex: none; flex-direction: column; justify-content: center; gap: var(--space-1); width: calc((100% - var(--space-2)) / 2); min-height: 0; margin: 0; padding: var(--space-2); text-align: center; }
-.tdc-card .is-three > .home-club-row > button.mg-small { width: calc((100% - 2 * var(--space-2)) / 3); }
-.tdc-card .is-column .home-clubs > .home-club-row > button.mg-small { width: calc((100% - 3 * var(--space-2)) / 4); }
-.tdc-card .home-clubs button.mg-small:focus-visible { outline-color: var(--color-primary); outline-offset: -3px; }   /* outside it the list would cut it off */
-/* Yours in green (UV, 14 Dec; home.js, TIE): filled for its owner and while you are playing
-   there, an outline where you play */
-.tdc-card .home-clubs button.mg-small:is(.is-owner, .is-playing) { border-color: var(--color-primary); background: var(--color-primary); box-shadow: var(--nm-sunken-small); color: var(--color-on-primary); }
-.tdc-card .home-clubs button.mg-small:is(.is-owner, .is-playing):focus-visible { outline-color: var(--color-on-primary); }
-.tdc-card .home-clubs button.mg-small.is-plays { border-color: var(--color-primary); }
-.tdc-card .home-clubs .is-plays .venue-mark { color: var(--color-primary); }
-/* Any of them is filled yellow while its pop-up is open (UV, 14 Dec), not its own colour as every other part (design.css, [data-lit]) */
-.home-clubs .mg-small { --pop-colour: var(--color-warning); }
-.home-clubs .mg-small[data-lit] .venue-mark { color: inherit !important; }
-.home-clubs .mg-small-name { font-family: var(--font-body); font-size: 0.9rem; line-height: 1.25; }   /* normal text (UV), as the cards' in the baulk */
-.home-club-row .mg-small-words { flex: none; width: 100%; }
-.home-clubs .mg-small-pic { --venue-corner: var(--radius-md); grid-template: 100% / 100%; width: 100%; height: clamp(1.125rem, 50cqh - 4.25rem, 3rem); }   /* as tall as lets two rows fit the half without scrolling (UV, 13 Dec); a wide logo may use the card's width */
-/* Closer words where there are three to a row, and in a short half (a phone on its side), so the two rows fit */
-@container (max-width: 30rem) {
-	.tdc-card .is-three > .home-club-row > button.mg-small { gap: 0; padding: var(--space-1) 0.125rem; }
-	.is-three > .home-club-row .mg-small-name { font-size: 0.8rem; line-height: 1.15; }
-}
-@container (max-height: 13rem) {
-	.home-clubs .home-club-row .mg-small-pic { height: clamp(1.125rem, 50cqh - 3.25rem, 3rem); }
-	.tdc-card .home-club-row > button.mg-small { gap: 0; padding: var(--space-1) 0.125rem; }
-	.home-clubs .home-club-row .mg-small-name { font-size: 0.8rem; line-height: 1.15; }
-}
-/* Whom you follow in the second (UV, 12 Dec; home.js, newsCard): a card each as the clubs',
+.home-cards.is-shown .home-list:has(> .home-news) { pointer-events: auto; }   /* with none, a tap reaches the animation */
+/* Whom you follow, in the half on the baulk's side (UV, 12 Dec; home.js, newsCard): a card each,
    outlined, not filled, and one line (UV): the news, cut short where there is no room, and whose
-   it is in a footer down its right side, joined to it and filled as a
-   club is. The footers are one width, the longest name's, so the pictures line up */
-.home-feed { margin-top: var(--home-more, 0px); grid-template: minmax(0, 1fr) / minmax(0, 1fr) fit-content(45%); }
+   it is in a footer down its right side, joined to it and filled green.
+   The other half is empty since the clubs were taken off (UV, 18 Dec). The footers are one width, the longest name's, so the pictures line up */
+.home-feed { grid-template: minmax(0, 1fr) / minmax(0, 1fr) fit-content(45%); }
 .home-feed::before { content: ''; grid-column: 1 / -1; }   /* the room left over, above them: they stand on its foot, the most recent last (UV, 14 Dec), and scroll once there is none */
 .tdc-card .home-news { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: 0; overflow: hidden; border: 1px solid var(--color-primary); border-radius: var(--radius-md);
 	background: var(--bg-base); font-size: 0.9rem; line-height: 1.25; }   /* the page's ground, so one moving hides those it passes */
@@ -172,14 +138,11 @@
 .home-news-line { padding: var(--space-2) var(--space-3); font-variant-numeric: tabular-nums; }
 .home-news-sub { color: var(--text-muted); }
 .home-news-foot { display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding: var(--space-2) var(--space-3); background: var(--color-primary); box-shadow: var(--nm-sunken-small); color: var(--color-on-primary); }
-.tdc-card .home-news-foot .mg-face::after { content: none; }   /* plain, as a club's picture: the footer is set in already */
-.home-news-foot .mg-face { width: 1.125rem; height: 1.125rem; font-size: 0.6rem; color: inherit; }   /* as tall as the name's line, as a club's */
+.tdc-card .home-news-foot .mg-face::after { content: none; }   /* plain: the footer is set in already */
+.home-news-foot .mg-face { width: 1.125rem; height: 1.125rem; font-size: 0.6rem; color: inherit; }   /* as tall as the name's line */
 .home-feed:has(> .home-feed-none) { grid-template: none; align-content: center; }
 .home-feed:has(> .home-feed-none)::before { content: none; }
 .tdc-card .home-feed-none { margin: auto; max-width: 20rem; font-size: 0.9rem; line-height: 1.35; color: var(--text-muted); text-align: center; text-wrap: balance; }
-/* The picture whole, its corners rounded, as on Affiliate Clubs (design.css, "A club's picture") */
-.tdc-card .home-clubs .venue-mark { width: 100%; height: 100%; margin: 0; border-radius: 0; color: inherit; }
-.tdc-card .home-clubs .venue-mark > svg { width: 100%; height: 80%; color: inherit; }
 [data-motion="reduce"] :is(.home-cards, .home-name) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
 	:root:not([data-motion="full"]) :is(.home-cards, .home-name) { transition: none; }

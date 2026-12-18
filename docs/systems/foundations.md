@@ -295,9 +295,9 @@ Opened by the profile menu's banner, by ⋯, your names and the verified mark on
 
 `/venues/` with no venue named, in the menu: every active venue, signed out too (`tdc_venues()`, one call). A banner each, outlined green open and grey closed: picture, name, area and city, address, open now, how many leagues and tournaments, tables and phone. The search filters by name, area and city as you type; "No club matches that."
 
-**A club's pop-up** (`TDCVenue.pop`, from the home page): its picture, the same lines, its icons, a button to its page, and **its calendar**: the days its public events are played there, by state (`tdc_venue_calendar`: upcoming, running, finished, or other: not open yet, on a break, cancelled). A day is the club's own by its timezone. A match's date and place are its own, else its stage's, else the event's. A league with no night dated yet gives its planned nights.
+**A club's pop-up** (`TDCVenue.pop`; the home page's clubs opened it, and nothing does since they were removed, 18 Dec): its picture, the same lines, its icons, a button to its page, and **its calendar**: the days its public events are played there, by state (`tdc_venue_calendar`: upcoming, running, finished, or other: not open yet, on a break, cancelled). A day is the club's own by its timezone. A match's date and place are its own, else its stage's, else the event's. A league with no night dated yet gives its planned nights.
 
-**Your clubs** on the home page (`tdc_my_clubs`): first, in the site's green: filled if you own it or are playing a match there now, outlined if you have played there or are in an event held there. The rest are under them, outlined grey. A home club, who you follow and working there don't count.
+**Your clubs** (`tdc_my_clubs`), read for the home page's clubs until they were removed (18 Dec), and asked for by nothing since: first, in the site's green: filled if you own it or are playing a match there now, outlined if you have played there or are in an event held there. The rest are under them, outlined grey. A home club, who you follow and working there don't count.
 
 ### The site owner runs every league, tournament and match
 

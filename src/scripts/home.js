@@ -28,9 +28,9 @@
 // lying down a column (UV, 12 Dec). What stands up and the balls (the icon's
 // lifted layer) are held over them meanwhile. Each opens its pop-up (UV, 12 Dec;
 // parts/new-event.js); the other sports' come later (CARDS). The upper of the two
-// halves lists the affiliate clubs (UV, 12 Dec; drawClubs), each opening its pop-up (parts/venue.js).
-// The lower lists whom you
-// follow, a card each with their latest news (UV, 12 Dec; readNews), opening their pop-up. At the table's far end,
+// halves is empty: the affiliate clubs it listed were taken off (UV, 18 Dec: "The affiliate
+// clubs no longer apply directly in each sport"). The lower lists whom you follow, a card
+// each with their latest news (UV, 12 Dec; readNews), opening their pop-up. At the table's far end,
 // past the cross, four more: Players, Tournaments, Leagues, Coaching and Officials (UV, 12 Dec),
 // each opening a pop-up (parts/find.js). No card links straight to a page (UV, 13 Dec).
 (() => {
@@ -131,46 +131,12 @@
 		if (!CARDS[sport]) return;
 		const part = (cls, name, inside) => '<div class="' + cls + '" role="group" aria-label="' + name + '">' + inside + '</div>';
 		cards.innerHTML = CARDS[sport].map(card).join('') +
-			part('home-half', 'Clubs', '<div class="home-list home-clubs" data-pull="off"></div>') +   // a list in each half of the table
 			part('home-half', 'Your Feed', '<div class="home-list home-feed" data-pull="off"></div>') +
 			part('home-far', TDCSportIcons.label(sport), FAR.map(card).join(''));
-		drawClubs();
 		drawNews();
 		over.append(TDCSportIcons.lift(full.svg));   // out of its button, or the cards could only lie over or under all of it
 		fitCards();
 		cards.classList.add('is-shown');
-	}
-	// Every affiliate club in the upper half (UV, 12 Dec: "add cards for each affiliate
-	// club. The cards will be Venue pic | Name"; "a single column, full width cards"): the
-	// small banner of the Affiliate Clubs page, its picture and name alone, green
-	// where you have a tie (UV, 14 Dec; tdc_my_clubs): filled for its owner and while a match of yours is played
-	// there, outlined where you play. Yours come first, in TIE's order; the rest under them, a group of their own, in a grey outline; every one stood up, in centred rows (UV, 14 Dec)
-	// (UV, 13 Dec: "my clubs should be shown in a row above the other clubs", "playing should be before associates"). Asked for as the table starts to grow, so they are there with the rest
-	const TIE = { playing: 'You are playing here now', owner: 'You own this club', plays: 'You play here' };
-	const nth = (v) => (v.tie ? Object.keys(TIE).indexOf(v.tie) : 3);   // by name within each, as they are read
-	let clubs = null;
-	const read = (fn) => supabaseClient.rpc(fn).then(({ data, error }) => { if (error) throw error; return data || []; });
-	// Your ties not read: said, and the clubs still shown, all in the second group
-	const readTies = async () => {
-		if (!(await TDC.getSession(AREA))) return [];
-		try { return await read('tdc_my_clubs'); } catch (e) { TDC.showSupabaseError(AREA, e, statusEl); return []; }
-	};
-	const askClubs = () => {
-		clubs = Promise.all([read('tdc_venues'), readTies()]).then(([all, ties]) => all.map((v) => Object.assign({ tie: (ties.find((t) => t.venue_id === v.id) || {}).tie }, v)).sort((a, b) => nth(a) - nth(b)));
-		clubs.catch(() => {});   // a failure is told by drawClubs
-	};
-	async function drawClubs() {
-		const box = cards.querySelector('.home-clubs');
-		try {
-			const all = await TDC.busy(box, clubs, statusEl);
-			const banner = (v) => TDCParts.smallBanner({ onTap: () => TDCVenue.pop(v), pic: TDC.venueMark(v), name: v.name, cls: v.tie && 'is-' + v.tie, said: TIE[v.tie] });
-			const groups = [all.filter((v) => v.tie), all.filter((v) => !v.tie)].filter((g) => g.length);
-			// Two to a row upright, or three where that saves a row (one lying down has four), the same in both groups
-			const rows = (by) => groups.reduce((n, g) => n + Math.ceil(g.length / by), 0);
-			box.classList.toggle('is-three', rows(3) < rows(2));
-			box.replaceChildren(...groups.map((g) => { const row = el('div', 'home-club-row'); row.append(...g.map(banner)); return row; }));
-			share();
-		} catch (e) { TDC.showSupabaseError(AREA, e, statusEl); }
 	}
 	// Whom you follow in the lower half (UV, 12 Dec), a card each: their latest news, and
 	// at its foot, at the right, their picture and name. Players alone so far: an event cannot
@@ -217,11 +183,10 @@
 	}
 	const tops = (box) => new Map([...box.children].map((c) => [c.dataset.player, c.getBoundingClientRect().top]));
 	function putNews(box) {
-		if (!people.length) { box.replaceChildren(el('p', 'home-feed-none', 'Click on the + icon to follow events or players and get updates here.')); share(); return; }
+		if (!people.length) { box.replaceChildren(el('p', 'home-feed-none', 'Click on the + icon to follow events or players and get updates here.')); return; }
 		const were = tops(box), texts = TDC.liveSnapshot(box), at = box.scrollTop;
 		const low = !were.size || box.scrollHeight - at - box.clientHeight < 2;   // at its foot: kept there, or left where it was scrolled to
 		box.replaceChildren(...[...people].reverse().map(newsCard));
-		share();
 		box.scrollTop = low ? box.scrollHeight : at;
 		TDC.liveFade(box, texts);
 		if (!were.size || lessMotion()) return;
@@ -301,35 +266,21 @@
 			const foot = r.bottom - (parseFloat(getComputedStyle(cards).bottom) - parseFloat(getComputedStyle(room).bottom)), top = marks[0][1] + gap;
 			Object.assign(cards.style, { top: top + 'px', height: foot - top + 'px' });
 		}
-		// How far the cross's lines reach from its middle: upright, the clubs start clear of them
-		const arm = pool ? Math.max(...[...full.svg.querySelectorAll('.si-mark:not(.si-hole)')].slice(-2).map((m) => m.getBoundingClientRect().height)) / 2 : 0;
-		fitHalves(marks[0], marks[marks.length - 1], gap, column, arm);
+		fitHalf(marks[0], marks[marks.length - 1], gap, column);
 		fitFar(marks[marks.length - 1], gap, column);
-		share();
-	}
-	// The clubs past the halfway line where they need it, as far as the feed leaves free; a feed
-	// that fills its half keeps it (UV, 15 Dec: "extend the section so it shows all content. If the
-	// feed is long, then limit to 50:50"). The lists move and the halves stay, as the clubs'
-	// pictures are sized by their half. Not before the feed is read, or the clubs would jump back
-	function share() {
-		const [clubs, feed] = cards.querySelectorAll('.home-list'), half = (box) => box.parentElement.clientHeight;   // not one height: the cross takes some of the first
-		const needs = (box) => { const a = box.firstElementChild, b = box.lastElementChild; return a ? b.offsetTop + b.offsetHeight - a.offsetTop + 1 : 0; };   // 1: they are rounded
-		const free = feed.firstElementChild ? half(feed) - needs(feed) - parseFloat(getComputedStyle(feed).rowGap) : 0;
-		cards.style.setProperty('--home-more', Math.max(0, Math.min(needs(clubs) - half(clubs), free)) + 'px');
 	}
 	// Placed within the cards, from and to
 	function place(el, x, y) {
 		const at = cards.getBoundingClientRect();
 		Object.assign(el.style, { left: x[0] - at.left + 'px', top: y[0] - at.top + 'px', width: x[1] - x[0] + 'px', height: y[1] - y[0] + 'px' });
 	}
-	// A card each side of the table's halfway line, between its line and its cross (UV, 12
-	// Dec): upright, one over the other, as wide as the row; lying down, one in the top
-	// half and one in the bottom, as tall together as the column
-	function fitHalves(line, cross, gap, column, arm) {
+	// The feed on the baulk's side of the table's halfway line, up to the baulk line (UV, 12
+	// Dec): upright as wide as the row; lying down in the bottom half of the column. The other
+	// half, where the clubs were, is left empty (UV, 18 Dec)
+	function fitHalf(line, cross, gap, column) {
 		const at = cards.getBoundingClientRect(), half = middle()[1];
 		const x = column ? [line[0] + gap, cross[0] - gap] : [at.left, at.right];
-		const y = column ? [at.top, at.bottom] : [cross[1] + arm + gap, line[1] - gap];
-		[[y[0], half - gap / 2], [half + gap / 2, y[1]]].forEach((part, i) => place(cards.querySelectorAll('.home-half')[i], x, part));
+		place(cards.querySelector('.home-half'), x, [half + gap / 2, column ? at.bottom : line[1] - gap]);
 	}
 	// The far end's four (UV, 12 Dec), from the cross to the cushion, as far from that as the
 	// baulk's are: upright a row across the top, lying down a column down the right. The cross's
@@ -408,7 +359,7 @@
 		full.rest = full.rest.filter((el) => !el.inert);   // the menus shut off the screen are already
 		full.rest.forEach((el) => { el.inert = true; });
 		full.fades = full.rest.map((el) => el.animate({ opacity: 0 }, { duration: ms, easing: 'ease', fill: 'both' }));
-		if (CARDS[svg.dataset.sport]) { askClubs(); askNews(); }
+		if (CARDS[svg.dataset.sport]) askNews();
 		hold();
 		still(true);
 		btn.classList.add('is-full');
