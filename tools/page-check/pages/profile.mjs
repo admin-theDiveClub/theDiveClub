@@ -2,7 +2,8 @@
 // profile page"), on the local copy:
 //   Player 01   their own profile: the rating on the hero's right with its
 //               30-day line, four number tiles, the star, Where you stand,
-//               the section switch (an unbuilt stop says so and snaps back;
+//               a tile opens its list (Matches and Frames as many as the
+//               tile counts), the section switch (an unbuilt stop says so and snaps back;
 //               Events holds Leagues and Matches), Rating over time, the year,
 //               Moments; the hero's parts open their cards (Personal details
 //               kept on Save and read again, Picture, Details from the empty
@@ -13,7 +14,8 @@
 //               address forwards to the profile with the card open on
 //               Notifications; /players/ finds a player through the add box.
 //   Player 02   Player 01's profile: Compare first, the same graphs drawn once
-//               with both players (green the left, cream the right), two rows
+//               with both players (green the left, cream the right), a tile's
+//               list with a switch for whose, two rows
 //               of squares, Compare someone else as the add box; the names
 //               open Details, never your Personal details; nothing of the
 //               owner's opens.
@@ -25,6 +27,17 @@ const title = (words) => `(() => { const t = document.querySelector('${card} h2'
 const row = (key) => `(() => { const b = document.querySelector('${card} .mg-person-row[data-act=${key}]'); if (!b) return 'the Account card has no ${key} row'; b.click(); return null; })()`;
 const back = { name: 'back to the list', eval: `(() => { const b = document.querySelector('${card} .mg-card-back'); if (!b || b.hidden) return 'no Back on the screen'; b.click(); return null; })()`, wait: 700 };
 const type = (sel, words) => `(() => { const i = document.querySelector(${JSON.stringify(sel)}); if (!i) return 'nothing matches ${sel}'; i.value = ${JSON.stringify(words)}; i.dispatchEvent(new Event('input', { bubbles: true })); return null; })()`;
+const tileSum = (key) => `[...document.querySelectorAll('#pp-numbers [data-list=${key}] .pp-number-val')].slice(-1)[0].textContent.split('–').map(Number).reduce((a, b) => a + b, 0)`;
+const tileCard = (key, words, counted) => [
+	{ name: 'tap the ' + words + ' tile', click: '#pp-numbers [data-list=' + key + ']', wait: 800 },
+	{ name: words, eval: title(words) },
+	{ name: words + ': ' + (counted || 'a list'), eval: counted === 'a row a match'
+		? `(() => { const n = document.querySelectorAll('${card} .pp-lrow').length, t = ${tileSum(key)}; return n === t ? null : n + ' rows for ' + t + ' on the tile'; })()`
+		: counted === 'a square a frame'
+			? `(() => { const n = document.querySelectorAll('${card} .pp-lsq').length, t = ${tileSum(key)}; return n === t ? null : n + ' squares for ' + t + ' frames on the tile'; })()`
+			: `document.querySelector('${card} :is(.pp-lrow, .pp-empty)') ? null : 'the card lists nothing'`, shot: true },
+	{ name: 'close the card', eval: 'document.querySelector("dialog.mg-card .cc-icon[aria-label=Close]").click()', wait: 600 }
+];
 const screen = (key, words, shows) => [
 	{ name: 'open ' + words, eval: row(key), wait: 900 },
 	{ name: words, eval: title(words) },
@@ -43,6 +56,11 @@ export default {
 		if (visitor === 'player2') return [
 			{ name: 'Compare opens first', expect: '#pp-c-head:not([hidden]) .pp-c-who[data-side=them]', wait: 800, shot: 'full' },
 			{ name: 'the heads', shot: { of: '.pp-c-head' } },
+			{ name: 'tap the Matches tile', click: '#pp-numbers [data-list=matches]', wait: 800 },
+			{ name: 'whose: the page\'s player first', eval: `(() => { const s = document.querySelectorAll('${card} .mg-stops-stop'); if (s.length !== 2) return s.length + ' stops over the list'; return document.querySelector('${card} .mg-stops-name').textContent === 'Player 01' ? null : 'the switch starts on ' + document.querySelector('${card} .mg-stops-name').textContent; })()`, shot: true },
+			{ name: 'the other player', click: card + ' .mg-stops-stop[data-stop=me]', wait: 500 },
+			{ name: 'their matches', expect: card + ' .pp-lrow-mark.is-me', shot: true },
+			{ name: 'close the card', eval: 'document.querySelector("dialog.mg-card .cc-icon[aria-label=Close]").click()', wait: 600 },
 			{ name: 'one star, two players', eval: '(() => { const n = document.querySelectorAll("#pp-star svg").length; return n === 1 ? null : n + " stars on Compare"; })()' },
 			{ name: 'Where you stand, both', eval: '(() => { const d = document.querySelectorAll("#pp-stand .pg-dot"), t = document.querySelectorAll("#pp-stand .pg-dot.is-them"); return d.length && t.length && t.length < d.length ? null : d.length + " dots, " + t.length + " of them cream"; })()', shot: { of: '#pp-stand' } },
 			{ name: 'Rating over time, two lines', eval: '(() => { const n = document.querySelectorAll("#pp-trend .pg-line").length; return n === 2 ? null : n + " lines"; })()', shot: { of: '#pp-trend' } },
@@ -75,6 +93,10 @@ export default {
 			{ name: 'the hero', shot: { of: '.pp-hero' } },
 			{ name: 'the rating and its 30 days', eval: '(() => { const n = document.querySelector("#pp-rate .pg-rate-num"), m = document.querySelector("#pp-rate .pg-rate-moved"); if (!n || !/^\\d+\\.\\d\\d$/.test(n.textContent)) return "the rating reads " + (n ? n.textContent : "nothing"); return m && /30 days/.test(m.textContent) ? null : "no line for 30 days"; })()' },
 			{ name: 'four numbers', eval: '(() => { const n = document.querySelectorAll("#pp-numbers .pp-number").length; return n === 4 ? null : n + " number tiles"; })()' },
+			...tileCard('matches', 'Matches', 'a row a match'),
+			...tileCard('frames', 'Frames', 'a square a frame'),
+			...tileCard('events', 'Events'),
+			...tileCard('titles', 'Titles'),
 			{ name: 'Where you stand', eval: 'document.querySelectorAll("#pp-stand .pg-track").length === 5 && document.querySelector("#pp-stand .pg-dot") ? null : "Where you stand has no rows"', shot: { of: '#pp-stand' } },
 			{ name: 'Rating over time', expect: '#pp-trend svg .pg-line', shot: { of: '#pp-trend' } },
 			{ name: 'the year', expect: '#pp-year svg .pg-night', shot: { of: '#pp-year' } },

@@ -34,7 +34,12 @@ The profile, how its numbers are counted, the star and the rating, Compare, foll
 
 - The picture is as tall as the display name and full name together. The tick at its lower right means their ID is verified.
 - **The rating** is on the right: the number, how it moved in the last 30 days ("▲ 0.18 in 30 days", "level for 30 days") and that month's line. The rating on each day is counted from every frame up to that day (`ratingSeries`).
-- **Four numbers** under it: frames won–lost, matches won–lost, tournaments played, titles. On Compare each tile has two lines, the left player's green above the right player's.
+- **Four numbers** under it: frames won–lost, matches won–lost, events (league seasons and tournaments played), titles. On Compare each tile has two lines, the left player's green above the right player's.
+- **A tile opens its list** in a card (UV, 18 Dec), newest first under a heading a month, a row a line and a grey line, each opening its match or competition:
+  - **Frames:** a match a row, its frames as small squares in order (won in the colour, lost grey, a yellow edge where they broke), their frames won–lost at the end. Over it: won, lost, in how many matches.
+  - **Matches:** a row a match, W, L or D in a square, the score at the end.
+  - **Events:** Tournaments with the place (1st to 4th), then Leagues with that season's matches won–lost. **Titles:** the tournaments won.
+  - Every row is what the tile counts. On Compare a switch over the list chooses whose, the page's player first (*Claude's*).
 - A name too long for its place shrinks until its longest word fits, and wraps between words, never inside one (`fitName`, `sizePic`).
 - A tap on the empty space, or on somebody else's names, opens **Details:** full name, nationality, what they play most, teams (with a C for captain, but not in a singles league), ID verified or not, member since. A team there opens its league.
 
