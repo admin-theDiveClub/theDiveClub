@@ -10,7 +10,7 @@
 - **It shows on the home page's sport screens and at the top of `/competitions/`.**
 - **Between events, the last one finished stays**, until the next starts.
 - **Following is the page and the list.** Nothing is pushed.
-- **Pro events are a sport of their own**, not a discipline of the club's sports. *Why †:* so a pro's results never mix with the club's own play, its rules or its standings.
+- **A pro event is listed like every other event.** *Claude's reading, asked:* it belongs to its sport (the Scottish Open to Snooker, the Premier League to Soccer, under a discipline of its own such as "Football"), which is what puts it on that sport's screen.
 
 ```
  ┌───────────────────────────────────────┐
@@ -61,4 +61,4 @@ Rejected: Sportradar (a trial, then a contract), SportStatsAPI (its snooker has 
 1. Whether pro results ever count for points, ratings or a profile, and whether a pro may ever be connected to an account (UV: later).
 2. Whether club crests may be shown, and how (UV: licensing to check).
 3. Whether the site may use Jolpica's data (their reply).
-4. **Why †** pro events are a sport of their own (§1).
+4. Whether a pro event belongs to its sport, under a discipline of its own (§1).
