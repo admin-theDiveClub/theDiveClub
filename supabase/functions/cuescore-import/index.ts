@@ -147,6 +147,10 @@ Deno.serve(async (req) => {
 		const started = Date.now();
 		const [{ x }] = await sql.begin(async (tx) => {
 			await tx`set local statement_timeout = '300s'`;
+			// One import at a time. Each build makes an event as its owner, so a second one waited
+			// on the first's lock, unseen, for as long as the first took (18 Dec, live: 132 s)
+			const [{ free }] = await tx`select pg_try_advisory_xact_lock(hashtextextended('tdc_cuescore_import', 0)) as free`;
+			if (!free) throw new Error('TDC (Error): Another CueScore import is still running. Wait for it to finish, then try again.');
 			return await tx`select public.tdc_cuescore_import(${user.id}::uuid, ${tx.json(read as never)}::jsonb,
 				${choices ? tx.json(choices) : null}::jsonb, ${save}, ${raw}::bytea) as x`;
 		});

@@ -52,8 +52,25 @@ TDCLoader.hold((async () => {
 		return data;
 	}
 
+	// A big event takes a while: a league of 420 matches about 35 s on the live database (18 Dec).
+	// So the dots wait as long as Supabase lets a function run (150 s), not their usual 20 s,
+	// which gave up while the import carried on, and a second press queued behind the first.
+	// One call at a time: a press while one is out is told so
+	const WAIT = 170000;
+	let out = false;
+	async function waitFor(button, call) {
+		if (out) { TDC.status(statusEl, 'Still working on the last one. Wait for it to finish.', 'error'); return null; }
+		out = true;
+		try {
+			const work = call();
+			if (typeof TDCDots !== 'undefined') TDCDots.serve(button, work, { status: statusEl, leaves: true, timeout: WAIT });
+			return await work;
+		} finally { out = false; }
+	}
+
 	form.addEventListener('submit', (e) => {
 		e.preventDefault();
+		if (out) { TDC.status(statusEl, 'Still working on the last one. Wait for it to finish.', 'error'); return; }
 		link = linkEl.value.trim();
 		if (!link) { TDC.status(statusEl, 'Paste a CueScore event’s link first.', 'error'); return; }
 		choices = {};
@@ -62,9 +79,9 @@ TDCLoader.hold((async () => {
 
 	async function preview() {
 		box.replaceChildren();
-		TDC.status(statusEl, 'Reading it from CueScore and building it, to show. A league with its frames takes a minute.', '');
+		TDC.status(statusEl, 'Reading it from CueScore and building it, to show. A big event takes up to two minutes.', '');
 		try {
-			last = await TDC.busy(form.querySelector('button'), ask({ link, choices: Object.keys(choices).length ? choices : null }), statusEl);
+			last = await waitFor(form.querySelector('button'), () => ask({ link, choices: Object.keys(choices).length ? choices : null }));
 		} catch (err) {
 			TDC.showSupabaseError(AREA, err, statusEl);
 			return;
@@ -278,10 +295,11 @@ TDCLoader.hold((async () => {
 		// Every player as shown: a row left as found keeps what the preview chose
 		const all = {};
 		for (const p of last.players) all[p.id] = choices[p.id] !== undefined ? choices[p.id] : p.player_id || null;
-		TDC.status(statusEl, 'Bringing it in. A league with its frames takes a minute.', '');
+		if (out) { TDC.status(statusEl, 'Still working on the last one. Wait for it to finish.', 'error'); return; }
+		TDC.status(statusEl, 'Bringing it in. A big event takes up to two minutes.', '');
 		let r;
 		try {
-			r = await TDC.busy(button, ask({ link, choices: all, save: true }), statusEl);
+			r = await waitFor(button, () => ask({ link, choices: all, save: true }));
 		} catch (err) {
 			TDC.showSupabaseError(AREA, err, statusEl);
 			return;
