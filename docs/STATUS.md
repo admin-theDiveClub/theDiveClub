@@ -36,6 +36,7 @@ Last updated: **18 Dec 2026** (other sports and padel's Americano live and tried
 | D7 | **Padel** | Americano and Mexicano live, tried 18 Dec; sets built 18 Dec (UD8) | Next, **needs design**: the score inside a game (15, 30, 40, deuce) and who serves. UV's three choices are made (`competitions.md` §1.1, "Padel's points and serving"). The list of formats is settled: `docs/design/competitions.md` §1.1 |
 | D8 | **Snooker** | The sport and its three disciplines live; the rest **needs design**, after D7 | A frame's score (shared with padel's), each player's breaks. The list is settled: `docs/design/competitions.md` §1.1 |
 | D9 | **Racing** | **Needs design** | The heat of many entries: places, laps, times, did not finish; then Race, Time attack, Heats and a final, the grid from qualifying. Sim rigs and karts. The list is settled: `competitions.md` §1.1 |
+| D10 | **Pro events** | Designed, not built: `docs/design/pro-events.md` | Real tours on the site from outside feeds: snooker first, the Premier League with it, F1 on hold. Waits on UV's go |
 | D6 | **The player star** | On the profile and each league card | Four defaults to confirm, and whether league nights should record the break † |
 | D5 | **Profile customisation** | Ideas written up, nothing settled | † |
 

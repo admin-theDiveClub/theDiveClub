@@ -1,0 +1,64 @@
+# Pro events: real tours, kept up to date from outside feeds
+
+**Designed, not built.** UV's decisions are unmarked. *Claude's* marks a proposal UV has not ruled on; **Why †** is Claude's guess at a reason, still to be asked (`how-we-work.md` §3).
+
+## 1. What it is
+
+**A pro event is a real tournament or league on the site whose results come from a feed, not a person. It is listed for everybody, and nobody enters it or scores it.** "Demo" is the wrong word: demo mode is the in-phone copy that keeps nothing (UV, twice).
+
+- **The owner picks a tour**, and the site follows whatever is running on it. When one event ends, the next comes in by itself.
+- **It shows on the home page's sport screens and at the top of `/competitions/`.**
+- **Between events, the last one finished stays**, until the next starts.
+- **Following is the page and the list.** Nothing is pushed.
+- **Pro events are a sport of their own**, not a discipline of the club's sports. *Why †:* so a pro's results never mix with the club's own play, its rules or its standings.
+
+```
+ ┌───────────────────────────────────────┐
+ │  Premier League 2026–27   ● Running    │  ← yellow, as any live event
+ │  PRO · football-data.org · 14:05       │  ← the one new mark: where it comes from
+ │  1 Arsenal      16  38 pts             │
+ │  2 Aston Villa  16  35 pts             │
+ └───────────────────────────────────────┘
+```
+
+## 2. The three tours
+
+| | Snooker | Premier League | F1 |
+|---|---|---|---|
+| State | **First** | Designed with snooker | **On hold** until racing's own part for running the sport is done (UV) |
+| On the site | A **tournament** per tour event (Scottish Open 2026) | A **league**: the season, each matchweek a night | A league: the Championship, each Grand Prix a night |
+| Sides | The pros, as walk-ins | The 20 clubs, as teams with no players listed | The drivers, as walk-ins |
+| A result | Frames won (4–1) | Goals (4–1) | A race: every driver's place, gap or time, finished or retired |
+| Standings | The draw | Won, drawn, lost, points | Points by place |
+| Pictures | The players' own, where the source gives a licence | **Club crests**, licensing still to check | |
+
+- **Results are kept as a director's score is** (`tbl_match_result_override`, published), because no free source gives a frame, a goal or a lap of its own, and frames are never made up to fit a score.
+- **Snooker's draw grows as the source lists rounds.** The source gives no wiring, so a round's places are fed from the matches whose winners are in it. A best of N set per round becomes that round's own rules.
+- **The Premier League's clubs are teams with no players.** *Claude's:* a team league that allows a team with nobody on it, for pro events only.
+- **A pro's walk-in is never connected to an account, for now** (UV). Whether pro results ever count for points, ratings or a profile is for later.
+
+## 3. The sources
+
+All three answered with real data on 18 Dec. Each key is a Supabase secret UV sets, never in the repo.
+
+| Tour | Source | Free | What it gives | The catch |
+|---|---|---|---|---|
+| Snooker | SnookerAPI (`api.snookerapi.net/v1`, Bearer key) | 50 calls a day, 30 a minute | Events (dates, venue, prize fund); matches (round, best of, both players with ids, frames won, winner, scheduled or finished); asks to be polled every 300 s, about 37 s behind | Yesterday onward only, so an event already running starts at its earliest round still listed. No frame scores yet, no match times, no table. Terms allow it on a site; no reselling |
+| Premier League | football-data.org (`api.football-data.org/v4`, `X-Auth-Token`) | 10 calls a minute | The current season's fixtures, scores and table | Scores during a match are delayed; goal scorers and line-ups are paid. Terms page missing |
+| F1 | Jolpica (`api.jolpi.ca/ergast/f1`, no key, a named user agent) | 500 calls an hour | Results, qualifying, sprints, standings, after each session | **Non-commercial terms**: ask admin@jolpi.ca. No live timing |
+
+Rejected: Sportradar (a trial, then a contract), SportStatsAPI (its snooker has no tournaments), API-Sports and API-Football (the free plan stops at 2024).
+
+## 4. How it runs (*Claude's*)
+
+- **One scheduled Supabase function per source**, hourly while an event is on. Snooker: the event list once a day, the running event's matches once an hour, about 25 calls a day.
+- **One database function applies what it read**, callable only by that schedule, through the same steps a director's taps take. A table pairs each outside id (event, player, club, match) with ours, so a second run changes only what is new.
+- **The owner's switches** are on `/staff/events/`: a tour on or off, its last read and last failure. A failed read shows there and in the log (`[Pro]`), never silently.
+- **A pro event refuses every write from a person**, the site owner's included, except turning its tour off.
+
+## 5. Still to decide
+
+1. Whether pro results ever count for points, ratings or a profile, and whether a pro may ever be connected to an account (UV: later).
+2. Whether club crests may be shown, and how (UV: licensing to check).
+3. Whether the site may use Jolpica's data (their reply).
+4. **Why †** pro events are a sport of their own (§1).
