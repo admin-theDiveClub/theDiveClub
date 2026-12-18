@@ -101,7 +101,6 @@
 .staff-import-match > span:last-child { text-align: right; }
 .staff-import-match .is-score { color: var(--text-muted); white-space: nowrap; text-align: center; }
 .staff-import-match .is-won { font-weight: 700; }
-.staff-import-players .mg-person-row-name .sub { display: block; color: var(--text-muted); font-size: 0.85rem; }
 .staff-import-state.is-linked { color: var(--color-primary); }
 .staff-import-state.is-suggested { color: var(--color-warning); }
 .staff-import-state.is-new { color: var(--text-muted); }

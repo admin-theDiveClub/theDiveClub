@@ -82,12 +82,27 @@ TDCLoader.hold((async () => {
 		TDC.status(statusEl, 'Reading it from CueScore and building it, to show. A big event takes up to two minutes.', '');
 		try {
 			last = await waitFor(form.querySelector('button'), () => ask({ link, choices: Object.keys(choices).length ? choices : null }));
+			await readOurs(last.players || []);
 		} catch (err) {
 			TDC.showSupabaseError(AREA, err, statusEl);
 			return;
 		}
 		TDC.status(statusEl, '', '');
 		draw(last);
+	}
+
+	// Who each linked or suggested player is here, with their picture (UV, 18 Dec: "the one of
+	// ours should be filled and profile ready to be clicked"). Read as the tournament page reads
+	// its players' pictures; a person picked on a player's card comes with theirs
+	const ours = new Map();   // our player id → { id, display_name, avatar_path, first_name, last_name, player_type, user_id }
+	async function readOurs(list) {
+		const ids = [...new Set(list.map((p) => p.player_id).filter((id) => id && !ours.has(id)))];
+		for (let i = 0; i < ids.length; i += 100) {
+			const { data, error } = await supabaseClient.from('tbl_players')
+				.select('id, display_name, avatar_path, first_name, last_name, player_type, user_id').in('id', ids.slice(i, i + 100));
+			if (error) throw error;
+			for (const x of data || []) ours.set(x.id, x);
+		}
 	}
 
 	// ─── The preview ───
@@ -245,21 +260,40 @@ TDCLoader.hold((async () => {
 		return sec;
 	}
 
+	// The one of ours a row stands for: as read, or as the preview named them (no picture)
+	function oursOf(p, chosen) {
+		if (!chosen) return null;
+		if (ours.has(chosen)) return ours.get(chosen);
+		const was = p.player && chosen === p.player_id ? p.player : null;
+		return { id: chosen, display_name: was ? was.display_name : 'One of ours', avatar_path: null, user_id: was && was.has_account ? true : null };
+	}
+
+	// A row: the one of ours they will be, picture and all (a tap on the picture opens their
+	// profile), CueScore's name under it; a new walk-in is CueScore's name alone, no profile yet
 	function playerRow(p) {
 		const chosen = choices[p.id] !== undefined ? choices[p.id] : p.player_id;
-		const who = chosen ? (choices[p.id] !== undefined ? chosenName.get(chosen) : p.player && p.player.display_name) : null;
+		const us = oursOf(p, chosen);
 		const state = choices[p.id] !== undefined ? (chosen ? 'Your choice' : 'New walk-in') : chosen ? STATE[p.state] : STATE.new;
 		const now = node('span', 'staff-import-state is-' + (chosen ? (p.state === 'linked' && choices[p.id] === undefined ? 'linked' : 'suggested') : 'new'), state);
-		const words = node('span');
-		words.append(document.createTextNode(p.name), who && who !== p.name ? node('span', 'sub', 'as ' + who) : '');
-		return TDCParts.openRow(words, now, () => choose(p, chosen));
+		let words;
+		if (us) {
+			const pic = TDC.profilePic(TDCParts.face(us.avatar_path, us.display_name), us.id);
+			words = TDCParts.person(pic, us.display_name, 'CueScore: ' + p.name + ' · ' + (us.user_id ? 'has account' : 'walk-in'));
+		} else words = TDCParts.person(TDCParts.face(null, p.name), p.name, 'A new walk-in on Save');
+		return TDCParts.openRow(words, now, () => choose(p));
 	}
-	const chosenName = new Map();
 
 	// A player's card: one of ours, or a new walk-in. Kept for Save, on the page at once
 	function choose(p) {
 		const body = node('div', 'fd-page');
-		body.append(TDCParts.facts([['On CueScore', p.name], ['Their number', p.id], ['Now', p.player ? p.player.display_name + (p.player.has_account ? ' (account)' : ' (walk-in)') : 'A new walk-in']]));
+		body.append(TDCParts.facts([['On CueScore', p.name], ['Their number', p.id]]));
+		// Who they are now: one of ours, ready to open, or a new walk-in
+		const chosen = choices[p.id] !== undefined ? choices[p.id] : p.player_id;
+		const us = oursOf(p, chosen);
+		if (us) {
+			const pic = TDC.profilePic(TDCParts.face(us.avatar_path, us.display_name), us.id);
+			body.append(TDCParts.field('Now', TDCParts.person(pic, us.display_name, (us.user_id ? 'has account' : 'walk-in'), { href: '/players/?p=' + encodeURIComponent(us.id) })));
+		} else body.append(TDCParts.facts([['Now', 'A new walk-in']]));
 		const fresh = node('button', 'btn btn-secondary', 'Make them a new walk-in');
 		fresh.type = 'button';
 		fresh.addEventListener('click', () => { choices[p.id] = null; TDCCard.close(); redraw(); });
@@ -272,7 +306,7 @@ TDCLoader.hold((async () => {
 				if (error) throw error;
 				return data.map((x) => ({ pic: TDCParts.face(x.avatar_path, x.display_name), name: x.display_name, sub: TDCStaff.playerLabel(x).sub, value: x }));
 			},
-			onPick: (x) => { choices[p.id] = x.id; chosenName.set(x.id, x.display_name); TDCCard.close(); redraw(); },
+			onPick: (x) => { choices[p.id] = x.id; ours.set(x.id, x); TDCCard.close(); redraw(); },
 			onError: (err) => TDC.showSupabaseError(AREA, err, TDCCard.els.status)
 		});
 		body.append(TDCParts.field('One of ours', input), results, fresh);

@@ -2,8 +2,10 @@
 //   venue-owner  The Dive Club's owner: its tile on the staff page; the link box; a preview
 //                (made up, synthetic names: the edge function is stood in for, so no
 //                CueScore and no database write), its event, table with a difference in red,
-//                knockout and players; a player's card, changed to a new walk-in; Save, then
-//                Done with each new walk-in's link; nothing wider than the screen
+//                knockout and players (the linked and suggested two are the seed's players: each
+//                row shows them with a picture that opens their profile); a player's card,
+//                opening who they are now, changed to a new walk-in; Save, then Done with each
+//                new walk-in's link; nothing wider than the screen
 //   player       told the page is not theirs
 //   signed-out   asked to sign in
 // The edge function itself (the owner only, its preview and Save) is checked on the local
@@ -62,6 +64,9 @@ export default {
 	path: (seed, visitor) => visitor === 'venue-owner' ? '/staff/' : '/staff/import/',
 	ready: '!!document.querySelector("main")',
 	steps: (seed, visitor) => {
+		// The linked and suggested players are real local players, so their pictures and profiles are read
+		const p1 = seed.players[0].player_id, p2 = seed.players[1].player_id;
+		const real = (o) => JSON.stringify(o).replaceAll('00000000-0000-4000-8000-000000000101', p1).replaceAll('00000000-0000-4000-8000-000000000102', p2);
 		if (visitor === 'player') return [{ name: 'the page refuses', expect: '#status-msg.error', expectError: true, shot: true }];
 		if (visitor === 'signed-out') return [{ name: 'asked to sign in', expect: 'dialog.cc.si[open]', shot: true }];
 		return [
@@ -69,7 +74,7 @@ export default {
 			{ name: 'the link box', goto: '/staff/import/', expect: '#import-ask:not([hidden]) #import-link', shot: true },
 			step('a preview', `
 				window.__sent = [];
-				supabaseClient.functions.invoke = async (name, opts) => { window.__sent.push([name, opts.body]); await sleep(300); return { data: opts.body.save ? ${JSON.stringify(DONE)} : ${JSON.stringify(PREVIEW)}, error: null }; };
+				supabaseClient.functions.invoke = async (name, opts) => { window.__sent.push([name, opts.body]); await sleep(300); return { data: opts.body.save ? ${real(DONE)} : ${real(PREVIEW)}, error: null }; };
 				$('#import-link').value = 'https://cuescore.com/tournament/Cue+Test+Open/5000001';
 				$('#import-preview').click();
 				if (!(await until(() => $('.staff-import-save')))) return 'no Save: ' + $('#status-msg').textContent;
@@ -77,11 +82,17 @@ export default {
 				if (h !== 'Group A,Group B,Knockout,Players') return h;
 				if (!$('.staff-import-table tr.is-diff')) return 'Delta’s difference is not flagged';
 				if (!/0–0 nobody played/.test($$('.staff-import-table')[1].textContent)) return 'the 0–0 is not noted';
-				if ($$('.staff-import-players .mg-person-row').length !== 4) return 'not a row a player';
+				const rows = $$('.staff-import-players .mg-person-row');
+				if (rows.length !== 4) return 'not a row a player';
+				if (!rows[0].querySelector('.pic-link[data-profile="${p1}"]') || !rows[1].querySelector('.pic-link[data-profile="${p2}"]')) return 'a linked or suggested row has no profile to open';
+				if (!/CueScore: Cue Alpha/.test(rows[0].textContent)) return 'CueScore name not under ours: ' + rows[0].textContent;
+				if (rows[2].querySelector('.pic-link')) return 'a new walk-in has a profile already';
 				return wide();`, { shot: 'full' }),
 			step('a player’s card', `
 				$$('.staff-import-players .mg-person-row')[1].click();
-				if (!(await until(() => $(C + 'input[type=search]')))) return 'no card'; await sleep(500); return null;`, { shot: true }),
+				if (!(await until(() => $(C + 'input[type=search]')))) return 'no card';
+				if (!$(C + 'a.person[href*="${p2}"]')) return 'the card does not open who they are now';
+				await sleep(500); return null;`, { shot: true }),
 			step('made a new walk-in', `
 				[...$$(C + 'button')].find((b) => /new walk-in/.test(b.textContent)).click();
 				if (!(await until(() => !$(C)))) return 'the card stayed';
@@ -91,7 +102,7 @@ export default {
 				$('.staff-import-save').click();
 				if (!(await until(() => $('.staff-import-done')))) return 'no Done: ' + $('#status-msg').textContent;
 				const sent = window.__sent.at(-1)[1];
-				if (!sent.save || sent.choices['102'] !== null || sent.choices['101'] !== '00000000-0000-4000-8000-000000000101') return JSON.stringify(sent.choices);
+				if (!sent.save || sent.choices['102'] !== null || sent.choices['101'] !== '${p1}') return JSON.stringify(sent.choices);
 				if ($$('.staff-import-share a').length !== 2) return 'not a link a new walk-in';
 				if (!$('.staff-import-share a').href.includes('/players/?p=00000000-0000-4000-8000-000000000103')) return $('.staff-import-share a').href;
 				return wide();`, { shot: 'full' })
