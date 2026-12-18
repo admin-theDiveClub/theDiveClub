@@ -351,7 +351,7 @@
 	// just pushed (pushFrame) does not hand its event to the next.
 	function newDraft() {
 		const b = MATCH.break_in_play;
-		const outcome = b && b.frame_no === MATCH.frames.length + 1 ? b.outcome : null;
+		const outcome = b && b.frame_no === nextFrameNo() ? b.outcome : null;
 		return {
 			home_players: carriedLineup('home'),
 			away_players: carriedLineup('away'),
@@ -1365,7 +1365,7 @@
 		const wc = WIN_CONDITION[type];
 		if (!wc) TDC.error(AREA, `unknown win condition "${type}"`, null, els.stageStatus);
 		infoWords = [
-			matchOver() ? 'Final' : `Frame ${MATCH.frames.length + 1}${most ? '/' + most : ''}`,
+			matchOver() ? 'Final' : `Frame ${nextFrameNo()}${most ? '/' + most : ''}`,
 			type === 'free_play' ? wc : `${wc || 'TDC (Error)'} ${rules.win_condition_target}`
 		];
 	}
@@ -2095,7 +2095,7 @@
 		const body = () => {
 			if (!perFrame) return lagChoice(() => TDCCard.swap(body()));
 			const box = div('mv-more-lag');
-			box.append(div('mv-more-label', 'Breaks frame ' + (MATCH.frames.length + 1)));
+			box.append(div('mv-more-label', 'Breaks frame ' + (nextFrameNo())));
 			// None between the players (UV, 9 Dec: "the lag pop-up should offer:
 			// None in between the players buttons"): nobody down as breaking yet
 			const row = div('mg-sizes');
@@ -2134,7 +2134,7 @@
 		body.replaceChildren();
 
 		body.append(readout('State',
-			matchOver() ? 'Match over' : (isRacking() ? 'Racking' : `Frame ${MATCH.frames.length + 1} running`)));
+			matchOver() ? 'Match over' : (isRacking() ? 'Racking' : `Frame ${nextFrameNo()} running`)));
 		body.append(readout('Table', draft.table));
 		body.append(readout('Rack time', '—', { live: 'rack' }));
 		body.append(readout('Frame time', '—', { live: 'frame' }));
@@ -2305,7 +2305,7 @@
 	function inPlay() {
 		if (matchOver()) return null;
 		return {
-			no: MATCH.frames.length + 1,
+			no: nextFrameNo(),
 			break_side: draft.break_side,
 			break_outcome: draft.break_outcome,
 			rack: frameStartedAt !== null ? (frameStartedAt - rackStartedAt) / 1000 : null
@@ -3375,9 +3375,18 @@
 	// Actions
 	// ─────────────────────────────────────────────────────────────────
 
+	// The next frame's number: one past the highest, not the count. A card
+	// with a number missing (a quick tap could skip one before 18 Dec) then
+	// carries on, where the count named its last frame again and every tap
+	// wrote over it. tdc_record_frame takes a new frame at this number only.
+	function nextFrameNo() {
+		return MATCH.frames.reduce((n, f) => Math.max(n, f.no), 0) + 1;
+	}
+
 	function pushFrame(extra) {
+		const no = nextFrameNo();
 		MATCH.frames.push(Object.assign({
-			no: MATCH.frames.length + 1,
+			no,
 			table: draft.table,
 			home_players: draft.home_players.slice(),
 			away_players: draft.away_players.slice(),
@@ -3391,7 +3400,7 @@
 		resetClockForNextFrame();
 		draft = newDraft();
 		renderAll();
-		return MATCH.frames.length;
+		return no;
 	}
 
 	function saveFrame(side, ev) {
@@ -5293,7 +5302,11 @@
 			let res;
 			try { res = (await write()) || {}; } catch (err) { res = { data: null, error: err }; }
 			if (res.error && res.error.code === 'TDC01') burst.stopped = true;
-			else if (!res.error && saving > 1) await readVersion();
+			// Always, not only with another save waiting: a tap made after
+			// this save but before the page has read the card back would
+			// otherwise carry the old version and be refused as somebody
+			// else's (UV's padel match, 18 Dec).
+			else if (!res.error) await readVersion();
 			return res;
 		});
 	}
@@ -5373,6 +5386,10 @@
 	async function reloadFromServer() {
 		const loaded = await loadMatch(liveMatchId);
 		if (!loaded) return;
+		// Tapped while this was reading: those frames are on screen and not
+		// yet in what was read, and the next tap is numbered from the screen.
+		// Their own save reads the card back when it is done.
+		if (saving > 0) return;
 		PLAYERS = loaded.players;
 		MATCH = loaded.match;
 		recomputeBreaks();
@@ -5609,7 +5626,7 @@
 	const ownBreaks = [];   // this phone's saved break events not yet heard back, oldest first
 	function saveBreakInPlay() {
 		if (!liveMatchId || isOffline()) return;
-		const frameNo = MATCH.frames.length + 1, outcome = draft.break_outcome;
+		const frameNo = nextFrameNo(), outcome = draft.break_outcome;
 		const key = frameNo + '|' + outcome;
 		// Noted before it is sent: the match's change can be heard before the
 		// call's own answer
@@ -5641,7 +5658,7 @@
 			if (draft.remoteBreak && draft.break_outcome) { draft.break_outcome = null; draft.remoteBreak = false; renderStage(); }
 			return;
 		}
-		if (row.break_in_play_frame_no !== MATCH.frames.length + 1 || row.break_in_play_card_version !== cardVersion) return;
+		if (row.break_in_play_frame_no !== nextFrameNo() || row.break_in_play_card_version !== cardVersion) return;
 		const key = row.break_in_play_frame_no + '|' + row.break_in_play;
 		// This phone's own, heard back: what it shows already, or older than it
 		const own = ownBreaks.indexOf(key);

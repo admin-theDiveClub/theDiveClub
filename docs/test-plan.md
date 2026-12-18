@@ -240,6 +240,7 @@ After UD7 (the site deployed, then both migrations of 17 Dec pushed). One phone,
 | 15.14 | Try to change the format to Round robin | Refused: "Its rounds are made, so the format is fixed" | ☐ |
 | 15.15 | A player in round 3 scores it from their own phone | They can, as in any tournament while it is Running | ☐ |
 | 15.16 | Set the status to Finished | Everything locks | ☐ |
+| 15.17 | After UD8: on any match, tap one side's score ten times as fast as you can, then the other's five | The score shows 10–5 (or 5–10), no "Someone else has scored", and every game is in the history in the order tapped | ☐ |
 
 ---
 

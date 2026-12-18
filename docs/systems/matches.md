@@ -54,7 +54,7 @@ Writes go through functions because who breaks follows from the frames before, w
 
 | Function | What it does |
 |---|---|
-| `tdc_record_frame(match, no, frame, card_version)` | Creates or replaces that frame, so a new frame and a fix are one call. The frame is one JSON object; an unknown field is refused, not dropped. Leave out `break_side` and the rule decides it; send a different one and it is kept as set by hand (`break_side_manual`). Starts the match if it had not started |
+| `tdc_record_frame(match, no, frame, card_version)` | Creates or replaces that frame, so a new frame and a fix are one call. A new frame takes the next number, one past the highest, and no other: one that would skip a number is refused as a moved card (`TDC01`). The frame is one JSON object; an unknown field is refused, not dropped. Leave out `break_side` and the rule decides it; send a different one and it is kept as set by hand (`break_side_manual`). Starts the match if it had not started |
 | `tdc_remove_frame(match, no, card_version)` | Deletes it and closes the numbering up, since a gap breaks every "the frame before" rule |
 | `tdc_rederive_break_sides(match)` | Works out every breaker again in order, passing over walkovers and those set by hand. Run after anything that moves the whole match: this is how changing who broke first carries through |
 | `tdc_update_match_settings(match, rules, first_break_side)` | The rules and the lag winner together, as both move the whole match. Checks the ruleset whole, works the breaks out again, turns a special win the new rules make impossible into a win, and returns how many of each. Turning Break & finish off leaves those already recorded |
@@ -474,7 +474,9 @@ The edge function `notify-card`, called by the page after the write has succeede
 - Undo needs it most: it takes off the last frame, which could be one the other person had just added.
 - The check is in the database because the browser is the thing that is out of date.
 - `p_card_version` null means do not check. Only the offline queue uses it, after checking once.
-- **Quick taps on one phone are never refused.** Saves go one after another (`TDC.queued`, `inTurn`), each expecting the version the one before left (`readVersion`). If somebody else scored, the rest of the burst is not sent and the notice says how many.
+- **Quick taps on one phone are never refused.** Saves go one after another (`TDC.queued`, `inTurn`). After every save the page reads the new version straight back (`readVersion`), so the next tap expects the version its own save left, even one made before the card has been read back. If somebody else scored, the rest of the burst is not sent and the notice says how many.
+- **A read-back never wipes a tap still being saved.** If a tap came in while the card was being read, what was read is dropped; that tap's own save reads the card back when it is done.
+- **A new frame is numbered one past the highest** (`nextFrameNo`), never by the count, so an old card with a number missing carries on. `tools/page-check/pages/match-quick-taps.mjs` taps twelve scores on a slow line and checks every one is on the card in order.
 - Rules and settings are last write wins: rarer, and they work the whole match out again anyway.
 
 ## Offline

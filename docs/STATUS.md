@@ -4,7 +4,7 @@
 
 **One line per item.** **†** means the steps, the facts needed and what is still to decide are in `docs/STATUS-detail.md`, under the same section and id. Read it only for the item being worked on. Updated at every milestone (§7).
 
-Last updated: **18 Dec 2026** (other sports and padel's Americano live and tried).
+Last updated: **18 Dec 2026** (other sports and padel's Americano live and tried; every quick tap lands).
 
 **The live database has every migration** up to `20261217100000_americano` (read 18 Dec), but for CR1's. **The live site is `main` at `c667c5f`** (18 Dec): everything below is on it. A row for something newer says **Deploy first**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** all as the repo has them (`send-shop-emails` deployed 15 Dec, 11:08).
 
@@ -51,6 +51,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 
 | | What | Why, or how |
 |---|---|---|
+| UD8 | **Deploy the site, then push migration `20261218062912_frames_in_order`** (18 Dec), then tap a score ten times fast on a phone | Every tap lands (match.js); the database refuses a game that skips a number. Your padel match `0180815d` carries on from game 7 |
 | UD6 | **Push migration `20261215110000_draw_runs_itself`, then deploy the site** (15 Dec) | Until it is pushed the knockout after the groups still waits for Make the knockout. Then 4fx |
 | 4ep | **Check Supabase's Redirect URLs, then try the sign-in card** | Without two entries, Google sign-in and a sign-up email from a league's page land on the home page † |
 | 3 | **Turn on the signup bot check** (Turnstile or hCaptcha) | Entering a competition rests on a confirmed email alone; this is the other half of "a verified account" |
