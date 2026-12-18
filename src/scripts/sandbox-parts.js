@@ -6,7 +6,7 @@
 // The pages that take each part are new-ui.md §4 to §6.
 //
 // Needs parts/common.js, card.js, squares.js, time.js, podium.js,
-// rule-tree.js, person.js and winner.js, and match-settings.js.
+// rule-tree.js, person.js, winner.js and event-card.js, and match-settings.js.
 (() => {
 	'use strict';
 	const AREA = 'SandboxParts';
@@ -353,6 +353,59 @@
 			row('abandoned', 'Abandoned', 'vs Zanele', ['Friendly'], { mine: 1, theirs: 0, mark: false })
 		);
 		return [group(rows)];
+	});
+
+	/* ---------- The event card (UV, 18 Dec; ui-list 405) ---------- */
+	// Made-up events, their pictures drawn here so nothing is fetched. What
+	// letting go of a hold does is a look to choose, so it is a switch here
+	card('event-card', 'Event card', 'ui-list 405: a championship, a league or a tournament. Hold anywhere on a card: the line slides up and the details fill it (which details, decided later). A tap opens the event’s pop-up (what it holds, decided later).', (say) => {
+		const picture = (light, dark, body) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">' +
+			'<defs><radialGradient id="g" cx="50%" cy="42%" r="72%"><stop offset="0" stop-color="' + light + '"/><stop offset="1" stop-color="' + dark + '"/></radialGradient></defs>' +
+			'<rect width="400" height="400" fill="url(#g)"/>' + body + '</svg>');
+		const ball = (x, y, fill, r = 17) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + fill + '"/><circle cx="' + (x - r / 3) + '" cy="' + (y - r / 3) + '" r="' + (r / 4) + '" fill="#fff" opacity=".55"/>';
+		// A rack of balls pointing up, its apex at (x, y)
+		const rack = (x, y, colours, r = 17) => {
+			let out = '', n = 0;
+			for (let row = 0; n < colours.length; row++) for (let i = 0; i <= row && n < colours.length; i++, n++) out += ball(x + (i - row / 2) * 2 * r, y + row * r * 1.75, colours[n], r);
+			return out;
+		};
+		const rails = (wood) => '<rect x="10" y="10" width="380" height="380" fill="none" stroke="' + wood + '" stroke-width="22"/>' +
+			[[22, 22], [378, 22], [22, 378], [378, 378], [22, 200], [378, 200]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="16" fill="#111"/>').join('');
+		const POOL = ['#f5c400', '#1d4fd6', '#d62828', '#6a2c91', '#f07c00', '#0f7a3a', '#7a1f1f', '#111', '#f5c400', '#1d4fd6'];
+		const pics = {
+			pool: picture('#1f8f4e', '#0b4a27', rails('#5a3a1e') + rack(200, 120, POOL) + ball(200, 310, '#f4f1e8')),
+			blue: picture('#2f6fd0', '#123874', rails('#2b2b2b') + rack(200, 150, POOL.slice(0, 6), 20) + ball(140, 300, '#f4f1e8', 20)),
+			snooker: picture('#1c7a3c', '#0a3d1d', rails('#4a2a12') + rack(200, 110, Array(10).fill('#c1121f'), 14) + ball(200, 300, '#111', 14) + ball(120, 320, '#f5c400', 14) + ball(280, 320, '#0f7a3a', 14) + ball(200, 350, '#f4f1e8', 14)),
+			padel: picture('#2a6ad8', '#163d86', '<g fill="none" stroke="#fff" stroke-width="5"><rect x="70" y="30" width="260" height="340"/><path d="M70 120H330M70 280H330M200 120V280"/></g><path d="M60 200H340" stroke="#222" stroke-width="9"/>' + ball(260, 150, '#d8f000', 11)),
+			racing: picture('#4a4d52', '#1e2023', '<path d="M-20 330C120 330 120 90 260 90S420 210 420 210" fill="none" stroke="#2a2c30" stroke-width="90"/><path d="M-20 330C120 330 120 90 260 90S420 210 420 210" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="22 18"/>' +
+				Array.from({ length: 16 }, (_, i) => '<rect x="' + (300 + (i % 4) * 20) + '" y="' + (20 + Math.floor(i / 4) * 20) + '" width="20" height="20" fill="' + ((i + Math.floor(i / 4)) % 2 ? '#111' : '#fff') + '"/>').join(''))
+		};
+		const places = (confirmed, interested, max) => TDCSquares.meter({
+			groups: [{ state: 'in', count: confirmed }, { state: 'waiting', count: Math.min(interested, max - confirmed) }, { state: 'free', count: Math.max(0, max - confirmed - interested) }],
+			words: confirmed + '/' + max + ' confirmed'
+		});
+		const EVENTS = [
+			{ kind: 'tournament', name: 'The Dive Club Open', picture: pics.pool, details: ['Sat 9 Jan · 10:00', 'The Dive Club', '8-Ball · Singles · Double elimination', places(11, 3, 16)] },
+			{ kind: 'league', name: 'Tuesday League', picture: pics.blue, details: ['Summer 2027', '5 Jan – 30 Mar', 'The Dive Club', '8-Ball · Teams of 5 · League', places(6, 1, 8)] },
+			{ kind: 'championship', name: 'Gantry Sim Racing Championship', picture: pics.racing, details: ['Season 1', '12 Jan – 6 Apr', 'The Dive Club', 'Racing · Race, points by place', places(9, 2, 12)] },
+			{ kind: 'tournament', name: 'Red Ball Classic', picture: pics.snooker, details: ['Sun 17 Jan · 12:00', 'The Dive Club', 'Snooker · Singles · Single elimination', places(5, 2, 8)] },
+			{ kind: 'league', name: 'Padel Americano Ladder', picture: pics.padel, details: ['Autumn 2027', 'From 4 Feb', 'The Dive Club', 'Padel · Pairs · Americano', places(14, 0, 16)] },
+			{ kind: 'tournament', name: 'Social Shootout', picture: '/resources/branding/social-share.jpg', details: ['Fri 15 Jan · 19:00', 'The Dive Club', '9-Ball · Singles · Single elimination', places(3, 4, 16)] },
+			{ kind: 'league', name: 'A league with no picture yet', picture: null, details: ['Winter 2027', 'Taking names', 'The Dive Club', '8-Ball · Singles · League', places(2, 5, 12)] }
+		];
+		const look = { release: 'drop' };
+		const RELEASE = [{ key: 'drop', name: 'Drops when you let go', icon: 'undo' }, { key: 'stay', name: 'Stays up until tapped', icon: 'tick' }];
+		const release = TDCParts.stops({ stops: RELEASE, value: look.release, label: 'When you let go of a hold', onChange: (key) => { look.release = key; say('When you let go: ' + RELEASE.find((r) => r.key === key).name.toLowerCase() + '.'); } });
+		// The event's pop-up: what it holds is decided later, so its name and a line saying so
+		const popUp = (e) => {
+			const body = node('div');
+			body.append(node('p', 'muted', 'The ' + TDCEventCard.TYPES[e.kind].name.toLowerCase() + '’s pop-up. What it holds is decided later.'));
+			TDCCard.open(e.name, body, null);
+			say('Tapped: ' + e.name + '. Its pop-up opened.');
+		};
+		const grid = node('div', 'ev-grid');
+		grid.append(...EVENTS.map((e) => TDCEventCard.make(e, { onTap: popUp, look })));
+		return [group(sub('When you let go of a hold'), release.el), group(grid)];
 	});
 
 	/* ---------- The rest of the sandbox (P8, 8 Dec; new-ui.md §10) ---------- */

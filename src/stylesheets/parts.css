@@ -2894,3 +2894,70 @@ a.mg-rrow:hover, a.mg-rrow:focus-visible { background: var(--hover-wash); outlin
 .mg-pv-who { align-self: center; }
 .mg-pv-star { padding-top: var(--space-5); }   /* room for the label over its top spoke, which the star draws outside itself */
 .mg-pv-star .star-svg { max-width: 22rem; }
+
+/* The event card (parts/event-card.js; UV, 18 Dec, ui-list 405): twice as
+   tall as it is wide. The whole top half is the picture, set in by the site's
+   inset shadow; the bottom half is a panel as tall as the card, set half its
+   height down, the name in the display font at its top. A hold slides it up
+   (.is-up) and its details fill the card. In the bottom left, inside the
+   border, the type's square: a toggle's knob, its icon drawn as a knob's is
+   (design.css, .tdc-switch-knob), its outer corner following the card's. */
+.ev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: var(--space-3); }
+:is(.tdc-card, .cc) button.ev-card,
+:is(.tdc-card, .cc) button.ev-card:active {
+	container-type: inline-size;
+	position: relative; box-sizing: border-box; display: block;
+	width: 100%; min-width: 0; height: auto; min-height: 0; aspect-ratio: 1 / 2; margin: 0; padding: 0;
+	border: 1px solid var(--text-muted); border-radius: var(--radius-md); background: var(--bg-base); box-shadow: none;
+	color: var(--text-primary); font: inherit; font-weight: 400; letter-spacing: normal; text-transform: none; text-align: center; text-decoration: none;
+	overflow: hidden; cursor: pointer;
+	-webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+button.ev-card:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.ev-pic { position: absolute; top: 0; left: 0; right: 0; height: 50%; overflow: hidden; }
+.ev-pic img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.ev-pic::after { content: ''; position: absolute; inset: 0; box-shadow: var(--nm-sunken); pointer-events: none; }
+.ev-pic.is-empty { display: grid; place-items: center; }
+.ev-pic.is-empty > * { width: 40%; height: auto; }
+.ev-panel {
+	position: absolute; z-index: 1; top: 0; left: 0; right: 0; height: 100%;
+	display: flex; flex-direction: column;
+	background: var(--bg-base);
+	transform: translateY(50%);
+	transition: transform 0.3s ease;
+}
+.ev-card.is-up .ev-panel { transform: none; }
+/* The name, in the middle of the half that shows, clear of the type's square
+   above and below; once up, it gives the details the room */
+.ev-head {
+	flex: none; box-sizing: border-box; height: 50%;
+	display: flex; align-items: center; justify-content: center;
+	padding: var(--nm-knob) var(--space-3);
+	transition: height 0.3s ease, padding 0.3s ease;
+}
+.ev-card.is-up .ev-head { height: 30%; padding: var(--space-3); }
+.ev-name {
+	display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
+	font-family: var(--font-display); font-size: clamp(1.05rem, 12cqi, 1.6rem); font-weight: 400; line-height: 1.32; overflow-wrap: anywhere;
+}
+.ev-details {
+	flex: 1 1 auto; min-height: 0; overflow: hidden;
+	display: flex; flex-direction: column; gap: var(--space-1);
+	padding: 0 var(--space-3) calc(var(--nm-knob) + var(--space-2));
+	color: var(--text-muted); font-size: 0.85rem; line-height: 1.3;
+	opacity: 0; transition: opacity 0.3s ease;
+}
+.ev-card.is-up .ev-details { opacity: 1; }
+.ev-line { display: block; }
+.ev-type {
+	position: absolute; z-index: 2; left: 0; bottom: 0;
+	display: grid; place-items: center;
+	width: var(--nm-knob); height: var(--nm-knob);
+	border-radius: var(--radius-sm) var(--radius-sm) var(--radius-sm) calc(var(--radius-md) - 1px);
+	background: var(--switch-knob);
+	box-shadow: 0 0 0 1px var(--text-muted), var(--nm-raised-tiny);
+}
+.ev-type .mg-ring { width: 100%; height: 100%; transform: scale(var(--switch-icon-scale)); stroke-width: calc(5px / var(--switch-icon-scale)); }
+@media (prefers-reduced-motion: reduce) {
+	.ev-panel, .ev-head, .ev-details { transition: none; }
+}

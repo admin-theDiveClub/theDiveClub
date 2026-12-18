@@ -4,7 +4,7 @@
 
 **One line per item.** **†** means the steps, the facts needed and what is still to decide are in `docs/STATUS-detail.md`, under the same section and id. Read it only for the item being worked on. Updated at every milestone (§7).
 
-Last updated: **18 Dec 2026** (the CueScore import built, UD10).
+Last updated: **18 Dec 2026** (the event card on the sandbox, EC1).
 
 **The live database has every migration** up to `20261217100000_americano` (read 18 Dec), but for CR1's. **The live site is `main` at `c667c5f`** (18 Dec): everything below is on it. A row for something newer says **Deploy first**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** all as the repo has them (`send-shop-emails` deployed 15 Dec, 11:08).
 
@@ -80,6 +80,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 
 | | What | Look for |
 |---|---|---|
+| EC1 | **The event card on `/sandbox/`, on your phone** (18 Dec; ui-list 405) | Deploy first. Twice as tall as wide, the picture the whole top half, the name under it, the type's square bottom left. A tap opens its pop-up; hold, and the bottom half fills the card. **Choose** with the switch over the cards: it drops when you let go, or stays up until tapped. Then say which details it shows, what the pop-up holds, the championship's icon (the podium for now), and where the card goes |
 | PM14 | **Push migrations `20261215120000_entry_fee_in_cash` and `20261215130000_prize_money`, deploy the site, then set a prize on your iPhone** (15 Dec) | Deploy first. A tournament's Players card: the fee in cash, the toggle to Credits at a club that can't take payments (the pop-up, Contact us, WhatsApp's message), the maximum entrants dragged there and the prize following it, then under a finger the places that win (the squares, and each handle on the bar). Then its Entries card, Details, and Share on the QR card. Pictures: `private-data/entry-fee-pictures/` |
 | AB1 | **About, on your phone** (`/about/`) | Deploy first. The switches; each tile's pop-up plays, stands still with less motion, and closes by its bar. Players has no title; its bell rings, an email and a push come in. Competitions: the formats one after another, a singles then a team scorecard filling in, the standings' two playing cards loading and moving. Management Tools: Create, switches writing rules onto a page; Manage, the sliders moved; Run, the matches onto tables. Payments: Payments, a card into the turning globe, the dots, the tick; Events, the split bar filling and the podium following its handles; Shop, the bag. Our Clubs: the C5, The Gantry card, its address and 4 Pool Tables. Our Team, your card; Our Offerings, its list. Every card's links open their pages |
 | CU1 | **Contact us, on your phone** (`/contact/`) | Deploy first. WhatsApp, Call, Email and Find us each open the right thing; Instagram and Facebook; the button to the club's page |
@@ -441,6 +442,7 @@ Real, small, and none of them blocking.
 |---|---|
 | `competition-full` | Its step "on again, and back by the status badge" looks for `[data-status]` buttons, which only a league's Status card has now |
 | `match-singles`, `match-look`, `dots-taps` | Open More by `.mv-more-q`, on the hidden old stage; it is `#mv-new-more` now. `match-singles` also presses the old frame card's chips and the old history table; rewrite it against the history block and the frame's connected cards. It writes to the local copy |
+| `sandbox-parts` | Three steps fail at the last commit too (seen 18 Dec): the message pill ("not yellow words on the page's colour", then no button to press) and tap the winner ("the chosen chip is not green"). Not looked into |
 | `card-sits` | A short card 6px off the foot in WebKit at 420: the test window's own (the check's `foot()`), or the card on a phone? Look with PC2 |
 | WebKit | The checks that write (a team night, singles, doubles, a tournament's run, staff, a venue, the shop, a profile) have not been run there. After a reset and a seed: `node tools/page-check/check.mjs <page> --engine webkit --widths 420` |
 

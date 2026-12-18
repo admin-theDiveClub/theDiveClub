@@ -26,6 +26,11 @@
 //     win, the winner taken back; the lag changed but never cleared; a frame
 //     nobody may change. Then each other choice of its look: the name, the
 //     half, a hold for the special wins, the slide to undo
+//   The event card (ui-list 405): twice as tall as it is wide, the picture
+//     the whole top half to the border, the type's square a knob in the
+//     bottom-left corner; a tap opens its pop-up; a hold slides the line up
+//     and opens nothing; a finger that moves is not a hold; each look of
+//     letting go (drops, or stays until tapped)
 //   Then every card again in the light theme.
 //
 // A finger is played by pointer events sent to the page (a part follows a
@@ -79,7 +84,14 @@ const press = async (el) => { el.click(); await sleep(40); };
 const js = (body) => '(async () => { ' + H + body + ' })()';
 const shot = (key) => ({ of: '#mg-part-' + key });
 const card = 'dialog.mg-card[open]';
-const KEYS = ['meter', 'picker', 'calendar', 'nights', 'winner', 'hours', 'podium', 'tree-breaks', 'tree-timing', 'tree-approval', 'tree-lineups', 'person', 'message'];
+const KEYS = ['meter', 'picker', 'calendar', 'nights', 'winner', 'hours', 'podium', 'tree-breaks', 'tree-timing', 'tree-approval', 'tree-lineups', 'person', 'message', 'event-card'];
+// The event card: its cards, and a press held or let go on its lower half
+const evPress = `
+const evCards = () => $$('#mg-part-event-card .ev-card');
+const evAt = (c, dx = 0) => { const r = c.getBoundingClientRect(); return { bubbles: true, button: 0, pointerId: 7, pointerType: 'touch', clientX: r.left + r.width / 2 + dx, clientY: r.top + r.height * 0.7 }; };
+const evDown = (c) => c.dispatchEvent(new PointerEvent('pointerdown', evAt(c)));
+const evUp = (c) => { c.dispatchEvent(new PointerEvent('pointerup', evAt(c))); c.click(); };
+`;
 
 export default {
 	path: '/sandbox/',
@@ -654,6 +666,60 @@ export default {
 		{ name: 'tap the winner: back to the live look', eval: js(`
 			await twLook('clear:again'); await press(twCue(1));
 			return twChips().map((b) => b.textContent).join(' ') === 'B&F GB' ? null : 'the live look did not come back';`) },
+
+		// ── The event card (ui-list 405) ──
+		{ name: 'event card: twice as tall as wide, the picture the whole top half, the square in the corner', eval: js(evPress + `
+			const cards = evCards();
+			if (cards.length !== 7) return cards.length + ' event cards';
+			const probe = document.createElement('span'); probe.style.cssText = 'position:absolute;width:var(--nm-knob)'; document.body.append(probe);
+			const knob = probe.getBoundingClientRect().width; probe.remove();
+			for (const c of cards) {
+				const r = c.getBoundingClientRect(), p = $('.ev-pic', c).getBoundingClientRect(), b = $('.ev-type', c).getBoundingClientRect(), panel = $('.ev-panel', c).getBoundingClientRect();
+				const name = $('.ev-name', c).textContent;
+				if (Math.abs(r.height - 2 * r.width) > 1) return name + ': ' + r.width + ' wide, ' + r.height + ' tall';
+				if (Math.abs(p.top - r.top - 1) > 0.5 || Math.abs(p.left - r.left - 1) > 0.5 || Math.abs(r.right - 1 - p.right) > 0.5 || Math.abs(p.bottom - r.top - r.height / 2) > 1) return name + ': the picture is not the whole top half';
+				if (Math.abs(panel.top - p.bottom) > 1) return name + ': the bottom half does not start at the half-way line';
+				if (Math.abs(b.left - r.left - 1) > 0.5 || Math.abs(r.bottom - 1 - b.bottom) > 0.5) return name + ': the type square is not inside the bottom-left corner';
+				if (Math.abs(b.width - knob) > 0.5 || Math.abs(b.height - knob) > 0.5) return name + ': the type square is not a knob\\'s size';
+				if (!/Rushford/.test(getComputedStyle($('.ev-name', c)).fontFamily)) return name + ': not in the display font';
+			}
+			const img = $('.ev-pic img', cards[0]);
+			return img.complete && img.naturalWidth ? null : 'the first picture did not load';`), shot: shot('event-card') },
+		{ name: 'event card: a tap opens its pop-up', eval: js(evPress + `
+			evCards()[0].click(); await sleep(500);
+			const dlg = $('${card}');
+			if (!dlg || !dlg.textContent.includes('The Dive Club Open')) return 'no pop-up with its name';
+			$('.cc-icon[aria-label=Close]', dlg).click(); await sleep(500);
+			return said('event-card').startsWith('Tapped: The Dive Club Open') ? null : 'the tap said: ' + said('event-card');`) },
+		{ name: 'event card: held, the line slides up', eval: js(evPress + `
+			const c = evCards()[1]; evDown(c); await sleep(700);
+			if (!c.classList.contains('is-up')) return 'held, the line did not slide up';
+			const r = c.getBoundingClientRect(), panel = $('.ev-panel', c).getBoundingClientRect();
+			if (Math.abs(panel.top - r.top - 1) > 1) return 'the bottom half does not fill the card';
+			return getComputedStyle($('.ev-details', c)).opacity === '1' ? null : 'the details do not show';`), shot: shot('event-card') },
+		{ name: 'event card: let go, it drops and opens nothing', eval: js(evPress + `
+			const c = evCards()[1]; evUp(c); await sleep(450);
+			if (c.classList.contains('is-up')) return 'let go, it stays up';
+			return $('${card}') ? 'a hold opened the pop-up' : null;`) },
+		{ name: 'event card: a finger that moves is not a hold', eval: js(evPress + `
+			const c = evCards()[2]; evDown(c); c.dispatchEvent(new PointerEvent('pointermove', evAt(c, 30))); await sleep(600);
+			const rose = c.classList.contains('is-up'); c.dispatchEvent(new PointerEvent('pointercancel', evAt(c, 30))); await sleep(350);
+			return rose ? 'a scroll slid the line up' : null;`) },
+		{ name: 'event card: Stays up until tapped', eval: js(evPress + `
+			$('#mg-part-event-card .mg-stops-stop[data-stop=stay]').click(); await sleep(80);
+			const c = evCards()[3]; evDown(c); await sleep(700); evUp(c); await sleep(450);
+			if (!c.classList.contains('is-up')) return 'let go, it dropped';
+			return $('${card}') ? 'a hold opened the pop-up' : null;`), shot: shot('event-card') },
+		{ name: 'event card: a tap drops it, then a tap opens', eval: js(evPress + `
+			const c = evCards()[3]; c.click(); await sleep(450);
+			if (c.classList.contains('is-up')) return 'a tap did not drop it';
+			if ($('${card}')) return 'the tap that dropped it opened the pop-up too';
+			c.click(); await sleep(500);
+			const dlg = $('${card}');
+			if (!dlg) return 'a tap on it down opened nothing';
+			$('.cc-icon[aria-label=Close]', dlg).click(); await sleep(500);
+			$('#mg-part-event-card .mg-stops-stop[data-stop=drop]').click(); await sleep(80);
+			return null;`) },
 
 		// ── Both themes ──
 		{ name: 'the light theme: the parts take its colours', eval: js(`

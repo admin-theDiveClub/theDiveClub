@@ -102,6 +102,7 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 | `fields.js` | `TDCFields`: fields, choices, rows dragged into order |
 | `banner.js` | `TDCBanner`: a competition's banner |
 | `event-banner.js` | `TDCEventBanner`: the small banner in a list |
+| `event-card.js` | `TDCEventCard`: an event as a tall card, held to see its details (on `/sandbox/` only) |
 | `rule-cards.js` | `TDCRuleCards`: Win condition, Discipline, When, approval |
 | `rule-tree.js` | `TDCRuleTree`: the drawn rules, and the rotation table |
 | `squares.js` | `TDCSquares`: a score or a count as squares |
