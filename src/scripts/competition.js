@@ -424,20 +424,42 @@
 	// the order) hold who the database put in each group (its fixtures' pool)
 	function groupOrder(rows, ent) {
 		const pools = new Map();
-		for (const f of rows.slice().sort((a, b) => a.round - b.round || a.position - b.position)) {
+		for (const f of rows) {
 			const p = f.pool ?? 0;
 			if (!pools.has(p)) pools.set(p, []);
-			for (const id of [f.home_entrant_id, f.away_entrant_id]) {
-				const k = ent(id);
-				if (k && !pools.get(p).includes(k)) pools.get(p).push(k);
-			}
+			pools.get(p).push(f);
 		}
-		const lists = [...pools.keys()].sort((a, b) => a - b).map((p) => pools.get(p));
+		const lists = [...pools.keys()].sort((a, b) => a - b).map((p) => poolOrder(pools.get(p), ent));
 		const n = lists.reduce((t, l) => t + l.length, 0);
 		const spots = poolPlaces(n, Object.assign({}, formatOptions(), { groups: lists.length }));
 		const order = new Array(n).fill(null);
 		spots.forEach((pl, g) => pl.forEach((place, j) => { order[place] = (lists[g] || [])[j] || null; }));
 		return order;
+	}
+	// A group's players in their places, read back from the circle that drew them
+	// (private.tdc_round_robin_fixtures, as circleRounds): its first round pairs place i
+	// with place m + 1 - i, an odd group's extra place (nobody) last, so its first place
+	// rests. Read in the order they first played instead, the table's squares opened
+	// other pairs' matches (UV, 19 Dec). Anybody the first round does not place (a
+	// fixture changed by hand) follows, in the order they first played
+	function poolOrder(rows, ent) {
+		const met = [];
+		for (const f of rows.slice().sort((a, b) => a.round - b.round || a.position - b.position)) {
+			for (const id of [f.home_entrant_id, f.away_entrant_id]) {
+				const k = ent(id);
+				if (k && !met.includes(k)) met.push(k);
+			}
+		}
+		const first = Math.min(...rows.map((f) => f.round));
+		const odd = met.length % 2 === 1, m = met.length + (odd ? 1 : 0), list = new Array(m).fill(null);
+		rows.filter((f) => f.round === first).sort((a, b) => a.position - b.position).forEach((f, j) => {
+			const i = odd ? j + 1 : j;
+			if (i < m / 2) { list[i] = ent(f.home_entrant_id); list[m - 1 - i] = ent(f.away_entrant_id); }
+		});
+		if (odd) list[0] = met.find((k) => !list.includes(k)) || null;
+		const placed = list.slice(0, met.length).filter((k, n, all) => k && all.indexOf(k) === n);
+		if (placed.length === met.length) return list.slice(0, met.length);
+		return [...placed, ...met.filter((k) => !placed.includes(k))];
 	}
 	// The event's picture in its shield (parts/common.js); the banner's is drawn
 	// with its words (TDCBanner.draw, from drawDetails)
@@ -4671,23 +4693,30 @@
 		const at = new Map(), cols = [];
 		for (let r = 0; r < Math.max(0, ...byPool.map((x) => x.length)); r++) {
 			const rk = prefix + (r + 1), name = 'R' + (r + 1), slots = [];
-			let i = 0;
+			// A rest has no fixture (tdc_round_robin_fixtures makes none), so its key comes after
+			// the round's matches: each match's key is its fixture's place, the groups after the
+			// first included
+			const matches = byPool.reduce((t, rounds) => t + (rounds[r] ? rounds[r].pairs.length : 0), 0);
+			let i = 0, rests = 0;
 			byPool.forEach((rounds, gi) => {
 				const rd = rounds[r], head = groups ? groupSaid(gi) + ' · ' : '';
 				if (!rd) return;
 				for (const [a, b] of rd.pairs) {
 					const mk = rk + '-' + i;
 					if (DRAWN) reg(mk, [{ place: a }, { place: b }], name + ' M' + (i + 1), head + name + ' · Match ' + (i + 1), rk, i, name);
-					at.set(rd.meeting + ':' + a + ':' + b, mk);
-					at.set(rd.meeting + ':' + b + ':' + a, mk);
-					slots.push({ kind: 'match', mk: DRAWN ? mk : null });
+					// The square: the fixture's own two where it has them, else the circle's
+					const fx = DRAWN && FIX.get(mk), h = fx && fx.key_home ? DRAWN.indexOf(fx.key_home) : -1, w = fx && fx.key_away ? DRAWN.indexOf(fx.key_away) : -1;
+					const [p, q] = h >= 0 && w >= 0 ? [h, w] : [a, b];
+					at.set(rd.meeting + ':' + p + ':' + q, mk);
+					at.set(rd.meeting + ':' + q + ':' + p, mk);
+					slots.push({ kind: 'match', mk: DRAWN ? mk : null, i });
 					i++;
 				}
 				if (DRAWN && rd.rest != null) {
-					const mk = rk + '-' + i;
-					reg(mk, [{ place: rd.rest }, NONE], name + ' rest', head + name, rk, i, name);
+					const mk = rk + '-' + (matches + rests);
+					reg(mk, [{ place: rd.rest }, NONE], name + ' rest', head + name, rk, matches + rests, name);
 					slots.push({ kind: 'bye', mk });
-					i++;
+					rests++;
 				}
 			});
 			cols.push({ rk, name, slots });
