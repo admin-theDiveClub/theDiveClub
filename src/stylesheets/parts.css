@@ -2987,7 +2987,7 @@ a.mg-rrow:hover, a.mg-rrow:focus-visible { background: var(--hover-wash); outlin
    sides curving into the border (--ev-r). */
 /* Each card about the size of the four tiles under a competition's banner (UV,
    19 Dec): their row's columns, gap and width (.mg-rules) */
-.ev-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); max-width: 36rem; margin-inline: auto; }
+.ev-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); width: 100%; max-width: 36rem; margin-inline: auto; }   /* the width: in a column of flex (the home page's sheets) the auto margins would shrink it to its cards, which have none of their own */
 :is(.tdc-card, .cc) button.ev-card,
 :is(.tdc-card, .cc) button.ev-card:active {
 	--ev-split: 61.803%;
