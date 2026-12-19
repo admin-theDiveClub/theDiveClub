@@ -86,7 +86,8 @@ function choicesOf(value: unknown): Record<string, string | null> | null {
 }
 
 // The owner's answers to the log's questions (cuescore.ts, Question): its key → the answer
-const ANSWERS: [RegExp, string[]][] = [[/^teams:\d{1,12}$/, ['moved', 'two']], [/^one:\d{1,12}(\+\d{1,12}){1,9}$/, ['same', 'two']]];
+const ANSWERS: [RegExp, string[]][] = [[/^teams:\d{1,12}$/, ['moved', 'two']], [/^one:\d{1,12}(\+\d{1,12}){1,9}$/, ['same', 'two']],
+	[/^frames:empty$/, ['drop', 'skip']], [/^frames:(missing|nil)$/, ['unplayed', 'skip']], [/^frames:lineup$/, ['played', 'skip']]];
 function answersOf(value: unknown): Answers {
 	if (value == null) return {};
 	if (typeof value !== 'object' || Array.isArray(value)) throw new Error('the answers are not a list.');

@@ -105,31 +105,43 @@ TDCLoader.hold((async () => {
 		if (failed) logEl.append(node('li', 'is-failed', failed));
 		if (!logEl.children.length) logEl.hidden = true;
 	}
-	// A question at the log's end: what was found, and a button a way forward. A way that is one
-	// of ours opens that CueScore player's card; the others are answers, and run the preview again
+	// The questions at the log's end: what was found, and a button a way forward, the recommended
+	// one chosen already (filled). A tap only chooses (UV, 19 Dec: "I should be able to set
+	// decisions on all issues before the import starts again"); Preview again with these runs
+	// it once with every answer. One of ours opens that CueScore player's card, and its pick
+	// stands as the choice
 	function logAsk(questions) {
-		for (const q of questions) {
+		const set = {};   // key → the answer chosen here
+		const chosen = (q) => set[q.key] ?? q.recommended ?? (q.choices.find((c) => !c.pick) || {}).answer;
+		const lines = questions.map((q) => {
 			const li = node('li', 'is-ask', q.line);
-			const row = node('div', 'staff-import-ask');
-			for (const c of q.choices || []) {
-				const b = node('button', 'btn btn-secondary btn-sm', c.label);
-				b.type = 'button';
-				b.addEventListener('click', () => {
-					if (out) { TDC.status(statusEl, 'Still working on the last one. Wait for it to finish.', 'error'); return; }
-					if (c.pick) {
-						const p = (last.players || []).find((x) => x.id === c.pick);
-						if (!p) { TDC.error(AREA, 'the player ' + c.pick + ' the question names is not in the preview.', null, statusEl); return; }
-						choose(p, preview);
-						return;
-					}
-					answers[q.key] = c.answer;
-					preview();
-				});
-				row.append(b);
+			const pick = TDCParts.choices((q.choices || []).map((c) => [c.answer, c.label]), chosen(q), (a) => {
+				const c = q.choices.find((x) => x.answer === a);
+				if (!c.pick) { set[q.key] = a; return; }
+				// One of ours: the card; its pick stands as the choice, else the choice goes back
+				pick.set(chosen(q));
+				const p = (last.players || []).find((x) => x.id === c.pick);
+				if (!p) { TDC.error(AREA, 'the player ' + c.pick + ' the question names is not in the preview.', null, statusEl); return; }
+				choose(p, () => { if (choices[p.id] !== undefined) set[q.key] = a; pick.set(chosen(q)); redraw(); });
+			}, q.line);
+			pick.el.classList.add('staff-import-ask');
+			li.append(pick.el);
+			return li;
+		});
+		const go = node('button', 'btn btn-primary staff-import-again', 'Preview again with these');
+		go.type = 'button';
+		go.addEventListener('click', () => {
+			if (out) { TDC.status(statusEl, 'Still working on the last one. Wait for it to finish.', 'error'); return; }
+			// One of ours stands as the player's choice; every other answer is sent
+			for (const q of questions) {
+				const a = chosen(q), c = (q.choices || []).find((x) => x.answer === a);
+				if (c && !c.pick) answers[q.key] = a;
 			}
-			li.append(row);
-			logEl.append(li);
-		}
+			preview();
+		});
+		const end = node('li', 'is-ask-go');
+		end.append(go);
+		logEl.append(...lines, end);
 		logEl.hidden = false;
 	}
 
@@ -203,12 +215,12 @@ TDCLoader.hold((async () => {
 			TDCParts.message(pill, 'Already on our site: ' + r.already.name + '.', { hint: 'It came in before, or its matches are there. Save is off.',
 				buttons: [opens(r.already.competition_id)] });
 			parts.push(pill);
-		} else if ((r.questions || []).length) {
-			TDCParts.message(pill, 'Answer the question in the log, then Save comes on.');
-			parts.push(pill);
 		} else if ((r.problems || []).length) {
 			pill.classList.add('is-error');
 			TDCParts.message(pill, 'Not supported yet, so Save is off.', { hint: r.problems.join(' ') });
+			parts.push(pill);
+		} else if ((r.questions || []).length) {
+			TDCParts.message(pill, 'Set the log’s questions, then Preview again with these.');
 			parts.push(pill);
 		} else if (r.error) {
 			pill.classList.add('is-error');

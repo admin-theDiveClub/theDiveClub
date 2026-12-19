@@ -190,6 +190,8 @@ export default {
 				if ($('.staff-import-save')) return 'Save is on with a question open';
 				const buttons = $$('#import-log .staff-import-ask button').map((b) => b.textContent);
 				if (buttons.join('|') !== 'Two people: 105 a new walk-in|The same person|One of ours…') return 'the choices: ' + buttons.join('|');
+				if (!$('#import-log .staff-import-ask button.is-on')?.textContent.startsWith('Two people')) return 'the first way forward is not chosen already';
+				if (!$('#import-log .staff-import-again')) return 'no Preview again with these';
 				return wide();`, { shot: true }),
 			step('one of ours opens the card', `
 				$$('#import-log .staff-import-ask button')[2].click();
@@ -199,9 +201,14 @@ export default {
 				TDCCard.close();
 				await until(() => !$(C));
 				return null;`),
-			step('an answer, and Save comes on', `
+			step('a choice, then Preview again with these', `
+				const sentBefore = window.__sent.length;
 				[...$$('#import-log .staff-import-ask button')].find((b) => b.textContent === 'The same person').click();
-				if (!(await until(() => $('.staff-import-save')))) return 'no Save after the answer';
+				await sleep(300);
+				if (window.__sent.length !== sentBefore) return 'a tap ran the preview; it should only choose';
+				if ($('#import-log .staff-import-ask button.is-on')?.textContent !== 'The same person') return 'the tap did not choose it';
+				$('#import-log .staff-import-again').click();
+				if (!(await until(() => $('.staff-import-save')))) return 'no Save after the answers';
 				const sent = window.__sent.at(-1);
 				if (!sent.answers || sent.answers['one:101+105'] !== 'same') return 'the answer was not sent: ' + JSON.stringify(sent.answers);
 				if ($('#import-log li.is-ask')) return 'the question is still asked';

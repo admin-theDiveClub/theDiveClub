@@ -259,3 +259,45 @@ test('a team round robin (format 128): a tournament of teams, its Walk Over no t
 	assert.equal(inner.matches[0].frames![0].bf, true);
 	assert.deepEqual(inner.seeds, ['101', '103', '105', '106', '104', '102'], 'seeded so our snake gives each team its own group');
 });
+
+// A night's issues asked in the log (UV, 19 Dec: "every error should be handled in this way"),
+// the recommended answer first: two a side, four frames a night
+function nights(answers = {}) {
+	const T1 = { teamId: 801, name: 'Cue One' }, T2 = { teamId: 802, name: 'Cue Two' };
+	const setup = { 1: { 1: '101', 2: '102' }, 2: { 1: '103', 2: '104' } };
+	const n1 = match(1, 'roundX', T1, T2, 2, 1, { round: 1, properties: { matchsetup: setup } });   // a frame missing
+	const n2 = match(2, 'roundX', T2, T1, 1, 2, { round: 2, properties: { matchsetup: { 1: setup[2], 2: setup[1] } } });   // an empty fifth, a 0–0
+	const n3 = match(3, 'roundX', T1, T2, 3, 1, { round: 3, properties: { matchsetup: { 1: { 1: '101', 2: '101' }, 2: setup[2] } } });   // 101 named twice
+	const sub = (parent: unknown, no: number, a: unknown, b: unknown, sa: number, sb: number) =>
+		({ parentId: parent, matchno: no, playerA: a, playerB: b, scoreA: sa, scoreB: sb, lagWinner: 'A', runoutsA: 0, runoutsB: 0, penalty: 0 });
+	return normalize({
+		event: event(8, [n1, n2, n3], { type: 1, settings: { numPlayersInSequence: 2 },
+			individualMatchSetup: [[1, 1], [2, 2], [1, 2], [2, 1]].map(([a, b]) => ({ matchType: '0', sequenceA: a, sequenceB: b })) }),
+		participants: [{ ...T1, captain: A, members: [A, B] }, { ...T2, captain: C, members: [C, D] }],
+		subs: [sub(n1.matchId, 1, A, C, 1, 0), sub(n1.matchId, 2, B, D, 0, 1), sub(n1.matchId, 3, A, D, 1, 0),
+			sub(n2.matchId, 1, C, A, 0, 1), sub(n2.matchId, 2, D, B, 1, 0), sub(n2.matchId, 3, C, B, 0, 0), sub(n2.matchId, 4, D, A, 0, 1), sub(n2.matchId, 5, null, null, 0, 0),
+			sub(n3.matchId, 1, A, C, 1, 0), sub(n3.matchId, 2, B, D, 1, 0), sub(n3.matchId, 3, A, D, 1, 0), sub(n3.matchId, 4, B, C, 0, 1)],
+	}, answers);
+}
+
+test('a night\'s issues are asked, each kind once, the recommended chosen', () => {
+	const e = nights();
+	assert.deepEqual(e.problems, []);
+	assert.deepEqual(e.questions.map((q) => [q.key, q.recommended, q.choices.map((c) => c.answer).join('|')]), [
+		['frames:empty', 'drop', 'drop|skip'], ['frames:missing', 'unplayed', 'unplayed|skip'], ['frames:nil', 'unplayed', 'unplayed|skip'], ['frames:lineup', 'played', 'played|skip']]);
+	assert.match(e.questions[1].line, /Cue One v Cue Two, frame 4, CueScore 2–1/);
+	assert.match(e.questions[3].line, /position 2 named Cue Alpha, played by Cue Bravo/);
+});
+
+test('answered as recommended: the empty frame out, the missing one not played, each position its own player', () => {
+	const e = nights({ 'frames:empty': 'drop', 'frames:missing': 'unplayed', 'frames:nil': 'unplayed', 'frames:lineup': 'played' });
+	assert.deepEqual(e.matches.map((m) => m.frames!.map((f) => f.winner ?? '-').join('')), ['aba-', 'ba-b', 'aaab']);
+	assert.deepEqual(e.matches[0].frames![3], { no: 4, a: '102', b: '103', winner: null, lag: null, bf: false, award: false });
+	assert.deepEqual(e.matches[2].setup!.a, ['101', '102']);
+});
+
+test('leave those nights out: no match of ours, their frames not counted', () => {
+	const e = nights({ 'frames:empty': 'skip', 'frames:missing': 'unplayed', 'frames:nil': 'skip', 'frames:lineup': 'played' });
+	assert.deepEqual(e.matches.map((m) => m.no), [1, 3]);
+	assert.equal(e.counts.frames, 7);
+});

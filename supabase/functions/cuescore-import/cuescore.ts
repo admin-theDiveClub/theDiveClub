@@ -14,7 +14,9 @@ export type Raw = { event: any; participants?: any[] | null; subs?: any[] | null
 // should ask for the way forward in the log"). Its line says what was found, its choices are
 // buttons; the owner's answer comes back keyed by the question and is applied as it is read.
 // A choice with pick opens that CueScore player's card instead of answering
-export type Question = { key: string; line: string; choices: { answer: string; label: string; pick?: string }[]; answer?: string | null };
+// recommended: the answer chosen already on the page (UV, 19 Dec: "recommended answers chosen");
+// the owner sets them all, then runs the preview once with every answer
+export type Question = { key: string; line: string; choices: { answer: string; label: string; pick?: string }[]; answer?: string | null; recommended?: string };
 export type Answers = Record<string, string>;
 
 // also: CueScore IDs the owner said are this same person (linked to ours on Save). for: a
@@ -179,7 +181,7 @@ function teamsQuestion(pid: string, w: { name: string; stints: Stint[] }, answer
 	const moved = played.length > 1;
 	const rest = w.stints.slice(1).map((s) => s.name);
 	return {
-		key: 'teams:' + pid, answer,
+		key: 'teams:' + pid, answer, recommended: 'moved',
 		line: w.name + ' is on ' + and(w.stints.map((s) => s.name + ' (' + roundsOf(s) + ')')) + '.',
 		choices: [
 			{ answer: 'moved', label: moved ? 'Moved: on ' + last.name + ' from round ' + last.rounds[0] : 'One person: on ' + last.name },
@@ -379,6 +381,10 @@ export function normalize(raw0: Raw, answers: Answers = {}): Event {
 	const notes: string[] = [];
 	const teams: Team[] = [];
 	let frames = 0, detail = false;
+	// A night's issues, each a question for every night it is on (UV, 19 Dec: "every error should
+	// be handled in this way"): an empty frame after the last, a frame missing, a frame ended
+	// 0–0 with nobody penalised, a lineup position named for who never played it
+	const issues: Record<'empty' | 'missing' | 'nil' | 'lineup', { id: string; label: string; what: string }[]> = { empty: [], missing: [], nil: [], lineup: [] };
 	if (team) {
 		const setup: any[] = Array.isArray(t.individualMatchSetup) ? t.individualMatchSetup : [];
 		teamSize = Number(t.settings?.numPlayersInSequence) || 0;
@@ -429,31 +435,66 @@ export function normalize(raw0: Raw, answers: Answers = {}): Event {
 					if (!pen && lag) detail = true;
 					return { no: Number(s.matchno), a: fa, b: fb, winner: w, lag: pen ? null : lag, bf: !pen && runs > 0, award: !!pen };
 				});
+				const label = String(raw0.playerA.name).trim() + ' v ' + String(raw0.playerB.name).trim();
+				// A frame nobody was put in and nobody played (SABF 2026 has a 26th on three nights):
+				// left out, or the night (asked)
+				const empty = m.frames.filter((f) => !f.a && !f.b && !f.winner && !f.award);
+				if (empty.length) {
+					issues.empty.push({ id: m.id, label, what: 'frame ' + empty.map((f) => f.no).join(', ') });
+					m.frames = m.frames.filter((f) => !empty.includes(f));
+				}
 				frames += m.frames.filter((f) => f.winner).length;
 				// The lineup: CueScore's position players (properties.matchsetup), or where CueScore
 				// names one who is nobody else's player and never played, whoever played that
-				// position's first frame (Claude's, 18 Dec)
+				// position's first frame (Claude's, 18 Dec). One it names who never played the
+				// position while somebody else did is asked (19 Dec: the BSA championships 2024/2025
+				// name one player at two positions three times)
 				const ms = raw0.properties?.matchsetup || {};
-				// A position CueScore names somebody for who never played it, while somebody else
-				// did, is the one who played it: the frames are the record (19 Dec: the BSA
-				// championships 2024/2025 name one player at two positions three times), said as a note
-				const order = (k: '1' | '2', side: 'a' | 'b', seq: 'sequenceA' | 'sequenceB') => Array.from({ length: teamSize }, (_, i) => {
-					const raw1 = ms[k]?.[String(i + 1)];
-					const named = raw1 && raw1 !== '0' && people.has(String(raw1)) ? String(raw1) : null;
-					const at = m.frames!.filter((f) => Number(setup[f.no - 1]?.[seq]) === i + 1 && f[side]).map((f) => f[side]!);
-					if (named && (!at.length || at.includes(named))) return named;
-					if (named) notes.push(String(raw0.playerA.name).trim() + ' v ' + String(raw0.playerB.name).trim() + ': CueScore’s lineup has '
-						+ people.get(named)!.name + ' at position ' + (i + 1) + ', whose frames ' + (people.get(at[0])?.name || at[0]) + ' played. '
-						+ (people.get(at[0])?.name || at[0]) + ' comes in at position ' + (i + 1) + '.');
-					return at.length ? at[0] : null;
-				});
+				// Who played its frames: each position its holder, one position a player, the
+				// strongest claims first: the frames played there, CueScore's name a half more where
+				// it played there or nobody did. A player's frames at another position are played
+				// as a reserve, as the card draws them (SABF 2026: one player at two positions'
+				// frames three times). A position left is CueScore's name if free, else nobody
+				const order = (k: '1' | '2', side: 'a' | 'b', seq: 'sequenceA' | 'sequenceB') => {
+					const named = (i: number) => { const r = ms[k]?.[String(i + 1)]; return r && r !== '0' && people.has(String(r)) ? String(r) : null; };
+					const at = (i: number) => m.frames!.filter((f) => Number(setup[f.no - 1]?.[seq]) === i + 1 && f[side]).map((f) => f[side]!);
+					const claims: [number, string, number][] = [];
+					for (let i = 0; i < teamSize; i++) {
+						const a = at(i), n = named(i);
+						for (const pid of new Set(a)) claims.push([i, pid, a.filter((x) => x === pid).length + (pid === n ? 0.5 : 0)]);
+						if (n && !a.length) claims.push([i, n, 0.5]);
+					}
+					claims.sort((x, y) => y[2] - x[2] || x[0] - y[0]);
+					const out: (string | null)[] = Array(teamSize).fill(null), used = new Set<string>();
+					for (const [i, pid] of claims) if (!out[i] && !used.has(pid)) { out[i] = pid; used.add(pid); }
+					for (let i = 0; i < teamSize; i++) {
+						const n = named(i);
+						if (!out[i] && n && !used.has(n)) { out[i] = n; used.add(n); }
+						// Asked: who played it (the frames are the record), or leave the night out
+						if (n && out[i] !== n) issues.lineup.push({ id: m.id, label, what: 'position ' + (i + 1) + ' named ' + people.get(n)!.name
+							+ ', played by ' + (out[i] ? people.get(out[i]!)?.name || out[i] : 'nobody') });
+					}
+					return out;
+				};
 				m.setup = { a: order('1', 'a', 'sequenceA'), b: order('2', 'b', 'sequenceB') };
 				for (const pid of m.setup.a) if (pid) join(String(raw0.playerA.teamId), raw0.playerA.name, pid);
 				for (const pid of m.setup.b) if (pid) join(String(raw0.playerB.teamId), raw0.playerB.name, pid);
+				// A frame number missing (SABF 2026's GP 3 v Eden 8 has no 25th, its score the other
+				// 24): asked; as not played, the lineup's two for its positions, nobody winning it
+				const nos = new Set(m.frames.map((f) => f.no));
+				const gone = Array.from({ length: teamSize * teamSize }, (_, i) => i + 1).filter((no) => !nos.has(no));
+				if (gone.length && m.frames.length + gone.length === teamSize * teamSize) {
+					issues.missing.push({ id: m.id, label, what: 'frame ' + gone.join(', ') + ', CueScore ' + m.sa + '–' + m.sb });
+					for (const no of gone) m.frames.push({ no, a: m.setup.a[Number(setup[no - 1]?.sequenceA) - 1] ?? null,
+						b: m.setup.b[Number(setup[no - 1]?.sequenceB) - 1] ?? null, winner: null, lag: null, bf: false, award: false });
+					m.frames.sort((x, y) => x.no - y.no);
+				}
 				if (m.frames.length !== teamSize * teamSize) say('A night (CueScore ' + m.id + ') does not have ' + teamSize * teamSize + ' frames, which is not supported yet.');
-				// In a team round robin a frame nobody won and nobody was penalised for was not
-				// played: the match ended without it, its score standing (abandoned on our card)
-				if (!teamRobin && m.frames.some((f) => !f.winner)) say('A frame on a night (CueScore ' + m.id + ') has no winner, which is not supported yet.');
+				// A frame nobody won and nobody was penalised for was not played: the match ended
+				// without it, its score standing (abandoned on our card). In a team round robin so
+				// (UV, 19 Dec); in a league asked
+				const nil = m.frames.filter((f) => !f.winner && !gone.includes(f.no));
+				if (!teamRobin && nil.length) issues.nil.push({ id: m.id, label, what: 'frame ' + nil.map((f) => f.no).join(', ') });
 				const fa = m.frames.filter((f) => f.winner === 'a').length, fb = m.frames.filter((f) => f.winner === 'b').length;
 				// CueScore's score not its frames': the frames as played, its score over them as
 				// the director's (UV, 19 Dec)
@@ -507,6 +548,31 @@ export function normalize(raw0: Raw, answers: Answers = {}): Event {
 	for (const [id, name] of forTeam) { const p = people.get(id); if (p) p.for = name; }
 	const questions: Question[] = [];
 	for (const [pid, w] of stints) if (w.stints.length > 1) questions.push(teamsQuestion(pid, w, answers['teams:' + pid] ?? null));
+	// A night's issues, a question each kind, every night it is on named; or leave those nights out
+	const ISSUES = {
+		empty: { line: 'an empty frame after the last: nobody in it, never started', keep: 'drop', label: 'Leave it out' },
+		missing: { line: 'a frame missing, CueScore’s score the others', keep: 'unplayed', label: 'Not played, the score standing' },
+		nil: { line: 'a frame ended 0–0 with nobody penalised, CueScore’s score the others', keep: 'unplayed', label: 'Not played, the score standing' },
+		lineup: { line: 'a lineup position CueScore names somebody for who never played it', keep: 'played', label: 'Who played its frames' },
+	} as const;
+	const skip = new Set<string>();
+	for (const k of Object.keys(ISSUES) as (keyof typeof ISSUES)[]) {
+		const list = issues[k];
+		if (!list.length) continue;
+		const q = ISSUES[k], answer = answers['frames:' + k] ?? null;
+		const nights = new Set(list.map((x) => x.id)).size;
+		questions.push({
+			key: 'frames:' + k, answer, recommended: q.keep,
+			line: (nights === 1 ? 'A night has ' : nights + ' nights have ') + q.line + ': ' + list.map((x) => x.label + ', ' + x.what).join('; ') + '.',
+			choices: [{ answer: q.keep, label: q.label }, { answer: 'skip', label: nights === 1 ? 'Leave the night out' : 'Leave those nights out' }],
+		});
+		if (answer === 'skip') for (const x of list) skip.add(x.id);
+	}
+	// Left out: no match of ours, its frames not counted
+	for (let i = matches.length - 1; i >= 0; i--) if (skip.has(matches[i].id)) {
+		frames -= (matches[i].frames || []).filter((f) => f.winner).length;
+		matches.splice(i, 1);
+	}
 
 	// How a match is won, read from the scores: a race to N where every winner reached the
 	// race; a set number of frames where every match played that many (CueScore's "best of"

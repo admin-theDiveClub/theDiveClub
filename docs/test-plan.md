@@ -302,10 +302,10 @@ After UD26 (the migration pushed, `cuescore-import` and the site deployed). A co
 
 | # | Do this | What you should see | Status |
 |---|---|---|---|
-| 19.1 | /staff/import/: paste the BSA Blackball Mens Championships 2024/2025 (57025303), Preview | The log ends with a yellow line, "Nkosenhle Edward Khumalo is on CueScore twice in this event (2810768, 57173227), each our Nkosenhle Edward Khumalo", and three buttons under it: Two people, The same person, One of ours…. "Answer the question in the log, then Save comes on"; no Save | ☐ |
-| 19.2 | The same person | The preview runs again: the log says the answer, then builds to the end; seven lineup positions listed under "Brought in otherwise than CueScore shows it"; Save on. Save it if you want it | ☐ |
-| 19.3 | Paste the SABF Mens National Championships 2025 (56037703), Preview | Two yellow lines: Lluvine Hancock on SAPS Mens 1 (rounds 1–3) and SAPS Mens 2 (rounds 9–25), buttons Moved and Two people; Yolan JohnMR HOUDINGS Kamfer on WC Mix and Cape Metro Mens 2 (listed, no frames), buttons One person and Two people | ☐ |
-| 19.4 | Answer both | After the second answer it builds to the end, the table as CueScore's, Save on. Two people shows a second row "A second walk-in on Save, for …" | ☐ |
+| 19.1 | /staff/import/: paste the BSA Blackball Mens Championships 2024/2025 (57025303), Preview | The log ends with two yellow questions: Nkosenhle Edward Khumalo twice (Two people chosen; The same person; One of ours…), and 4 nights' lineups (Who played its frames chosen; Leave those nights out). Under them Preview again with these; no Save | ☐ |
+| 19.2 | Tap The same person, then Preview again with these | The tap only chooses. Then it runs once: the log says both answers and builds to the end; Save on. Save it if you want it | ☐ |
+| 19.3 | Paste the SABF Mens National Championships 2025 (56037703), Preview | Three questions: Lluvine Hancock on SAPS Mens 1 (rounds 1–3) and SAPS Mens 2 (rounds 9–25), Moved chosen; Yolan JohnMR HOUDINGS Kamfer on WC Mix and Cape Metro Mens 2 (listed, no frames), One person chosen; a night's lineup, Who played its frames chosen. Preview again with these: it builds, the table as CueScore's, Save on | ☐ |
+| 19.4 | Paste the SABF Mens National Championship 2026 (80461798), Preview, then Preview again with these | Four questions (an empty 26th frame on 3 nights, frame 25 missing on 1, a 0–0 frame on 2, 12 nights' lineups), each its recommended chosen. Then it builds, the table as CueScore's on all 26 teams, Save on | ☐ |
 
 ---
 

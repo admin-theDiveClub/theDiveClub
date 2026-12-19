@@ -979,8 +979,8 @@
 .mg-size-x[hidden] { display: none; }   /* over a .field's own display */
 /* The Players card: the team size, then the entry settings (teamCard, leagueTeamSizeCard) */
 .mg-players-card > * + .mg-add-head { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--text-muted); }
-:is(.tdc-card, .cc.mg-card) button.mg-size,
-:is(.tdc-card, .cc.mg-card) button.mg-size:active {
+:is(.tdc-card, .cc.mg-card, .staff-import-log) button.mg-size,
+:is(.tdc-card, .cc.mg-card, .staff-import-log) button.mg-size:active {
 	width: auto;
 	min-width: 0;
 	min-height: 0;
@@ -999,11 +999,11 @@
 	cursor: pointer;
 }
 @media (hover: hover) {
-	:is(.tdc-card, .cc.mg-card) button.mg-size:hover { border-color: var(--text-muted); }
+	:is(.tdc-card, .cc.mg-card, .staff-import-log) button.mg-size:hover { border-color: var(--text-muted); }
 }
-:is(.tdc-card, .cc.mg-card) button.mg-size.is-on { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); box-shadow: var(--nm-sunken-small); }
+:is(.tdc-card, .cc.mg-card, .staff-import-log) button.mg-size.is-on { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); box-shadow: var(--nm-sunken-small); }
 .mg-size.is-on > * { --color-primary: var(--color-on-primary); --text-muted: var(--color-on-primary); --text-primary: var(--color-on-primary); }
-:is(.tdc-card, .cc.mg-card) button.mg-size:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+:is(.tdc-card, .cc.mg-card, .staff-import-log) button.mg-size:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 /* A player's card (UV, 4 Dec: "Pop-up should show: Pic (With rating badge) /
    Name / Rating Star / Controls to remove or move to other team"): the picture
    large, its rating badge on the rim at 7:30 as Compare's cards (player.css,

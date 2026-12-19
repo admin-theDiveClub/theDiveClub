@@ -95,7 +95,11 @@
 /* A question the import asks (UV, 19 Dec: "ask for the way forward in the log"): yellow, as what
    needs the owner; its choices are the buttons under it */
 .staff-import-log li.is-ask { color: var(--color-warning); margin: var(--space-2) 0 var(--space-3); }
-.staff-import-ask { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+/* Its choices are the Choice buttons (TDCParts.choices), a row each, their words wrapping */
+.staff-import-ask { margin-top: var(--space-2); }
+.staff-import-ask.mg-sizes { grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: var(--space-2); }
+#import-log button.mg-size { padding: var(--space-2) var(--space-3); white-space: normal; }   /* over the part's own, which is a card's */
+.staff-import-log li.is-ask-go { list-style: none; margin: var(--space-3) 0; }
 .staff-import-event h2 { margin-bottom: var(--space-2); overflow-wrap: anywhere; }
 .staff-import-counts { color: var(--text-muted); margin: var(--space-3) 0 var(--space-4); }
 .staff-import-stage { margin-bottom: var(--space-4); }
