@@ -9,7 +9,17 @@
 
 export type Raw = { event: any; participants?: any[] | null; subs?: any[] | null };
 
-export type Player = { id: string; first: string; last: string; name: string };
+// An import problem with more than one way forward is asked in the log, never settled for the
+// owner (UV, 19 Dec: "Instead of forcing some fix, when we run into an import issue, you
+// should ask for the way forward in the log"). Its line says what was found, its choices are
+// buttons; the owner's answer comes back keyed by the question and is applied as it is read.
+// A choice with pick opens that CueScore player's card instead of answering
+export type Question = { key: string; line: string; choices: { answer: string; label: string; pick?: string }[]; answer?: string | null };
+export type Answers = Record<string, string>;
+
+// also: CueScore IDs the owner said are this same person (linked to ours on Save). for: a
+// second person made of one who played for two teams, and the team they are for
+export type Player = { id: string; first: string; last: string; name: string; also?: string[]; for?: string };
 export type Team = { id: string; name: string; players: string[]; captain: string | null };
 export type Frame = { no: number; a: string | null; b: string | null; winner: 'a' | 'b' | null;
 	lag: 'a' | 'b' | null; bf: boolean; award: boolean };
@@ -49,6 +59,10 @@ export type Event = {
 	placeholders: { id: string; name: string }[];
 	counts: { players: number; teams: number; matches: number; played: number; frames: number; frame_detail: boolean; frame_detail_matches: number };
 	problems: string[];
+	// Asked in the log: each with the owner's answer, or none yet. answers: all the owner gave,
+	// for the database's own questions too
+	questions: Question[];
+	answers: Answers;
 };
 
 export type Inner = {
@@ -118,7 +132,111 @@ function bracketOf(code: string): Match['bracket'] {
 	return 'main';
 }
 
-export function normalize(raw: Raw): Event {
+// Where each player of a team event is: their teams, those they played for first in the order
+// they did (their first round there), then any they are only listed on
+type Stint = { team: string; name: string; rounds: number[] };
+type Stints = Map<string, { name: string; stints: Stint[] }>;
+export function stintsOf(raw: Raw): Stints {
+	const t = raw.event || {};
+	const out: Stints = new Map();
+	if (Number(t.type) !== 1) return out;
+	const add = (x: any, side: any, round: number | null) => {
+		if (!x || isPlaceholder(x) || !side || side.teamId == null) return;
+		const pid = String(x.playerId ?? x), team = String(side.teamId);
+		if (!out.has(pid)) out.set(pid, { name: String(x.name || '').trim(), stints: [] });
+		const w = out.get(pid)!;
+		if (!w.name && x.name) w.name = String(x.name).trim();
+		let s = w.stints.find((y) => y.team === team);
+		if (!s) w.stints.push(s = { team, name: String(side.name || '').trim(), rounds: [] });
+		if (round != null && !s.rounds.includes(round)) s.rounds.push(round);
+	};
+	for (const p of raw.participants || []) for (const x of [p.captain, ...(p.members || [])]) if (x) add(x, p, null);
+	const byId = new Map((Array.isArray(t.matches) ? t.matches : []).map((m: any) => [String(m.matchId), m]));
+	for (const s of raw.subs || []) {
+		const m: any = byId.get(String(s.parentId));
+		if (m) { add(s.playerA, m.playerA, Number(m.round) || 0); add(s.playerB, m.playerB, Number(m.round) || 0); }
+	}
+	for (const w of out.values()) {
+		for (const s of w.stints) s.rounds.sort((x, y) => x - y);
+		const played = w.stints.filter((s) => s.rounds.length).sort((x, y) => x.rounds[0] - y.rounds[0]);
+		w.stints = [...played, ...w.stints.filter((s) => !s.rounds.length)];
+	}
+	return out;
+}
+
+const roundsOf = (s: Stint) => !s.rounds.length ? 'listed, no frames'
+	: s.rounds.length === 1 ? 'round ' + s.rounds[0] : 'rounds ' + s.rounds[0] + '–' + s.rounds[s.rounds.length - 1];
+const and = (list: string[]) => list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+const PEOPLE = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+
+// A player on two teams (UV, 19 Dec: "Moved, or two people (a second walk-in)"). Moved: one
+// person, on the team they played for last; their nights for the other stay theirs, as a move
+// in our own league keeps the frames already played. Two people: a walk-in more for each team
+// after the first they played for
+function teamsQuestion(pid: string, w: { name: string; stints: Stint[] }, answer: string | null): Question {
+	const played = w.stints.filter((s) => s.rounds.length);
+	const last = played[played.length - 1] || w.stints[w.stints.length - 1];
+	const moved = played.length > 1;
+	const rest = w.stints.slice(1).map((s) => s.name);
+	return {
+		key: 'teams:' + pid, answer,
+		line: w.name + ' is on ' + and(w.stints.map((s) => s.name + ' (' + roundsOf(s) + ')')) + '.',
+		choices: [
+			{ answer: 'moved', label: moved ? 'Moved: on ' + last.name + ' from round ' + last.rounds[0] : 'One person: on ' + last.name },
+			{ answer: 'two', label: (PEOPLE[w.stints.length] || String(w.stints.length)) + ' people: a ' + (rest.length > 1 ? 'walk-in each' : 'second walk-in') + ' for ' + and(rest) },
+		],
+	};
+}
+
+// The owner's answers laid onto CueScore's answer before it is read. "one:K+O…" same: the
+// CueScore IDs O are K. "teams:P" two: P is somebody else (P's ID with -, then 1, 2…) on each
+// team after the first they played for
+function applyAnswers(raw0: Raw, answers: Answers, stints: Stints) {
+	const also = new Map<string, string[]>(), split = new Map<string, string>(), forTeam = new Map<string, string>();
+	const same = new Map<string, string>();
+	for (const [key, answer] of Object.entries(answers)) {
+		if (key.startsWith('one:') && answer === 'same') {
+			const [k, ...others] = key.slice(4).split('+');
+			for (const o of others) same.set(o, k);
+			also.set(k, others);
+		}
+		if (key.startsWith('teams:') && answer === 'two') {
+			const pid = key.slice(6), w = stints.get(pid);
+			if (w) w.stints.slice(1).forEach((s, i) => { split.set(pid + '|' + s.team, '-' + pid + (i + 1)); forTeam.set('-' + pid + (i + 1), s.name); });
+		}
+	}
+	if (!same.size && !split.size) return { raw: raw0, also, forTeam };
+	const raw: Raw = structuredClone(raw0);
+	const idFor = (id: string, team: unknown) => {
+		const k = same.get(id) ?? id;
+		return split.get(k + '|' + String(team)) ?? k;
+	};
+	// A copy, never the object itself: the same person can be one object in several places
+	const renamed = (x: any, team: unknown) => (x && x.playerId != null ? { ...x, playerId: idFor(String(x.playerId), team) } : x);
+	const t = raw.event || {};
+	const team = Number(t.type) === 1;
+	const byId = new Map<string, any>();
+	for (const m of Array.isArray(t.matches) ? t.matches : []) {
+		byId.set(String(m.matchId), m);
+		if (!team) { m.playerA = renamed(m.playerA, null); m.playerB = renamed(m.playerB, null); continue; }
+		const ms = m.properties?.matchsetup;
+		for (const [k, side] of [['1', m.playerA], ['2', m.playerB]] as const) {
+			for (const pos of Object.keys(ms?.[k] || {})) if (ms[k][pos] && ms[k][pos] !== '0') ms[k][pos] = idFor(String(ms[k][pos]), side?.teamId);
+		}
+	}
+	raw.participants = (raw.participants || []).map((p: any) => !team ? renamed(p, null)
+		: { ...p, captain: renamed(p.captain, p.teamId), members: (p.members || []).map((x: any) => renamed(x, p.teamId)) });
+	for (const s of raw.subs || []) {
+		const m = byId.get(String(s.parentId));
+		s.playerA = renamed(s.playerA, m?.playerA?.teamId); s.playerB = renamed(s.playerB, m?.playerB?.teamId);
+	}
+	for (const rows of Object.values(t.standings || {})) for (const r of (rows as any[]) || []) r.player = renamed(r.player, null);
+	return { raw, also, forTeam };
+}
+
+export function normalize(raw0: Raw, answers: Answers = {}): Event {
+	const stints = stintsOf(raw0);
+	const { raw, also, forTeam } = applyAnswers(raw0, answers, stints);
 	const t = raw.event || {};
 	const problems: string[] = [];
 	const say = (p: string) => { if (!problems.includes(p)) problems.push(p); };
@@ -280,7 +398,10 @@ export function normalize(raw: Raw): Event {
 			if (!roster.has(teamId)) roster.set(teamId, { id: teamId, name, players: [], captain: null });
 			if (!pid) return;
 			const was = onTeam.get(pid);
-			if (was && was !== teamId) say('A player played for two teams (' + (people.get(pid)?.name || pid) + '), which is not supported yet.');
+			// On two teams: asked in the log (teamsQuestion), and moved to their last below; it
+			// still being so after the owner said two people is something we cannot take
+			const asked = (stints.get(pid)?.stints.length || 0) > 1 && answers['teams:' + pid] !== 'two';
+			if (was && was !== teamId && !asked) say('A player played for two teams (' + (people.get(pid)?.name || pid) + '), which is not supported yet.');
 			onTeam.set(pid, teamId);
 			const tm = roster.get(teamId)!;
 			if (!tm.players.includes(pid)) tm.players.push(pid);
@@ -313,11 +434,18 @@ export function normalize(raw: Raw): Event {
 				// names one who is nobody else's player and never played, whoever played that
 				// position's first frame (Claude's, 18 Dec)
 				const ms = raw0.properties?.matchsetup || {};
+				// A position CueScore names somebody for who never played it, while somebody else
+				// did, is the one who played it: the frames are the record (19 Dec: the BSA
+				// championships 2024/2025 name one player at two positions three times), said as a note
 				const order = (k: '1' | '2', side: 'a' | 'b', seq: 'sequenceA' | 'sequenceB') => Array.from({ length: teamSize }, (_, i) => {
-					const named = ms[k]?.[String(i + 1)];
-					if (named && named !== '0' && people.has(String(named))) return String(named);
-					const first = m.frames!.find((f) => Number(setup[f.no - 1]?.[seq]) === i + 1 && f[side]);
-					return first ? first[side] : null;
+					const raw1 = ms[k]?.[String(i + 1)];
+					const named = raw1 && raw1 !== '0' && people.has(String(raw1)) ? String(raw1) : null;
+					const at = m.frames!.filter((f) => Number(setup[f.no - 1]?.[seq]) === i + 1 && f[side]).map((f) => f[side]!);
+					if (named && (!at.length || at.includes(named))) return named;
+					if (named) notes.push(String(raw0.playerA.name).trim() + ' v ' + String(raw0.playerB.name).trim() + ': CueScore’s lineup has '
+						+ people.get(named)!.name + ' at position ' + (i + 1) + ', whose frames ' + (people.get(at[0])?.name || at[0]) + ' played. '
+						+ (people.get(at[0])?.name || at[0]) + ' comes in at position ' + (i + 1) + '.');
+					return at.length ? at[0] : null;
 				});
 				m.setup = { a: order('1', 'a', 'sequenceA'), b: order('2', 'b', 'sequenceB') };
 				for (const pid of m.setup.a) if (pid) join(String(raw0.playerA.teamId), raw0.playerA.name, pid);
@@ -334,6 +462,16 @@ export function normalize(raw: Raw): Event {
 					notes.push(String(raw0.playerA.name).trim() + ' v ' + String(raw0.playerB.name).trim() + ': CueScore ' + m.sa + '–' + m.sb + ', its frames ' + fa + '–' + fb + '. The frames come in as played, CueScore’s score over them as the director’s.');
 				}
 			} else if (m.state === 'played') say('A night (CueScore ' + m.id + ') was played but its frames could not be read.');
+		}
+		// Moved: on the team they played for last only (UV, 19 Dec)
+		for (const [pid, w] of stints) {
+			if (w.stints.length < 2 || answers['teams:' + pid] !== 'moved') continue;
+			const played = w.stints.filter((s) => s.rounds.length);
+			const last = (played[played.length - 1] || w.stints[w.stints.length - 1]).team;
+			for (const tm of roster.values()) if (tm.id !== last) {
+				tm.players = tm.players.filter((x) => x !== pid);
+				if (tm.captain === pid) tm.captain = null;
+			}
 		}
 		teams.push(...roster.values());
 		if (teamRobin) {
@@ -363,6 +501,12 @@ export function normalize(raw: Raw): Event {
 	const common = races.length ? [...races.reduce((c, r) => c.set(r, (c.get(r) || 0) + 1), new Map<number, number>())].sort((x, y) => y[1] - x[1])[0][0] : null;
 	if (!team && !(num(t.defaultRaceTo)! > 0) && !common) say('No race to is given, which is not supported yet.');
 	if (!people.size) say('This event has no players yet.');
+
+	// Who the owner said is whom: the same person's other IDs; a second person's team
+	for (const [k, others] of also) { const p = people.get(k); if (p) p.also = others; }
+	for (const [id, name] of forTeam) { const p = people.get(id); if (p) p.for = name; }
+	const questions: Question[] = [];
+	for (const [pid, w] of stints) if (w.stints.length > 1) questions.push(teamsQuestion(pid, w, answers['teams:' + pid] ?? null));
 
 	// How a match is won, read from the scores: a race to N where every winner reached the
 	// race; a set number of frames where every match played that many (CueScore's "best of"
@@ -401,7 +545,7 @@ export function normalize(raw: Raw): Event {
 		standings, placeholders: [...placeholders].map(([id, name]) => ({ id, name })),
 		counts: { players: people.size, teams: teams.length, matches: matches.filter((m) => m.state !== 'void' || m.a || m.b).length,
 			played: played.length, frames: frameCount, frame_detail: team ? detail : fd > 0, frame_detail_matches: team ? 0 : fd },
-		inner, notes, problems,
+		inner, notes, problems, questions, answers,
 	};
 }
 

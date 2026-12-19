@@ -1,6 +1,6 @@
 // cuescore-import (docs/design/cuescore.md): /staff/import/ brings a CueScore event in.
 //
-// POST { link, choices?, save? } with the owner's login. The function fetches the event from
+// POST { link, choices?, answers?, save? } with the owner's login. The function fetches the event from
 // CueScore's public API (never the browser), reads it as ours (cuescore.ts), and hands it to
 // the database, which builds it as the owner: a preview builds it and rolls it back, Save
 // keeps it with CueScore's raw answers. Only the site owner gets past the first check.
@@ -14,7 +14,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2.117.1';
 import postgres from 'npm:postgres@3.4.5';
-import { idOf, normalize, urls, type Event } from './cuescore.ts';
+import { idOf, normalize, urls, type Answers, type Event } from './cuescore.ts';
 
 const LOG = '[cuescore-import]';
 const STEP = 'Step: ';
@@ -69,17 +69,32 @@ async function gzip(text: string): Promise<Uint8Array> {
 	return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-// The owner's choices: CueScore id → one of our players' ids, or null for a new walk-in
+// The owner's choices: CueScore id → one of our players' ids, or null for a new walk-in. An id
+// with - is a second person the owner made of one who played for two teams (cuescore.ts)
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function choicesOf(value: unknown): Record<string, string | null> | null {
 	if (value == null) return null;
 	if (typeof value !== 'object' || Array.isArray(value)) throw new Error('the players chosen are not a list.');
 	const out: Record<string, string | null> = {};
 	for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-		if (!/^\d{1,12}$/.test(k) || (v !== null && (typeof v !== 'string' || !UUID.test(v)))) {
+		if (!/^-?\d{1,14}$/.test(k) || (v !== null && (typeof v !== 'string' || !UUID.test(v)))) {
 			throw new Error('a player chosen is not one of ours (' + k + ').');
 		}
 		out[k] = v as string | null;
+	}
+	return out;
+}
+
+// The owner's answers to the log's questions (cuescore.ts, Question): its key → the answer
+const ANSWERS: [RegExp, string[]][] = [[/^teams:\d{1,12}$/, ['moved', 'two']], [/^one:\d{1,12}(\+\d{1,12}){1,9}$/, ['same', 'two']]];
+function answersOf(value: unknown): Answers {
+	if (value == null) return {};
+	if (typeof value !== 'object' || Array.isArray(value)) throw new Error('the answers are not a list.');
+	const out: Answers = {};
+	for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+		const rule = ANSWERS.find(([re]) => re.test(k));
+		if (!rule || typeof v !== 'string' || !rule[1].includes(v)) throw new Error('an answer is not one the import asked for (' + k + ').');
+		out[k] = v;
 	}
 	return out;
 }
@@ -116,8 +131,10 @@ Deno.serve(async (req) => {
 		return reply(req, 400, { error: 'That is not a CueScore event link. Paste the address of the event\'s page, or its number.' });
 	}
 	let choices: Record<string, string | null> | null;
+	let answers: Answers;
 	try {
 		choices = choicesOf(body.choices);
+		answers = answersOf(body.answers);
 	} catch (e) {
 		return reply(req, 400, { error: 'TDC (Error): ' + (e as Error).message });
 	}
@@ -166,10 +183,12 @@ Deno.serve(async (req) => {
 			event,
 			participants: Array.isArray(participants) ? participants : (participants as { participants?: unknown[] })?.participants as unknown[] ?? null,
 			subs: Array.isArray(subs) ? subs : null,
-		});
+		}, answers);
 		const c = read.counts;
 		say('Read as ours: ' + [read.format_label, c.teams ? c.teams + ' teams' : null, c.players + ' players',
 			c.played + ' matches played', c.frames + ' frames'].filter(Boolean).join(', '));
+		// Each question the owner has answered, with the answer; one still open is asked at the end
+		for (const q of read.questions) if (q.answer) say(q.line + ' ' + (q.choices.find((x) => x.answer === q.answer)?.label ?? q.answer) + '.');
 		const raw = save ? await gzip(JSON.stringify({ fetched_at: new Date().toISOString(), event, participants, subs })) : null;
 
 		const building = Date.now();
@@ -183,7 +202,7 @@ Deno.serve(async (req) => {
 				${choices ? tx.json(choices) : null}::jsonb, ${save}, ${raw}::bytea) as x`;
 		});
 		console.log(LOG, (save ? 'Saved' : 'Previewed'), id, 'in', Date.now() - building, 'ms');
-		say('Done in ' + Math.round((Date.now() - started) / 100) / 10 + ' s');
+		if (!(x.questions || []).length) say('Done in ' + Math.round((Date.now() - started) / 100) / 10 + ' s');
 		return { event: forPage(read), ...x };
 	};
 	const failed = (e: unknown) => {

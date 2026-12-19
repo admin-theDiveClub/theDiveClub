@@ -9,7 +9,9 @@
 // Nothing is kept until Save, which fetches it again and builds it for good. Done says where
 // it is, and each new walk-in with the link to their page, to share. While either builds, the
 // log under the link says each step as the database finishes it (UV, 19 Dec: "a progress log
-// so I know what's happening").
+// so I know what's happening"). Where the import has more than one way forward, the log's last
+// line asks, its choices buttons, and an answer runs the preview again with it; Save stays off
+// until every question has one (UV, 19 Dec: "ask for the way forward in the log").
 // Needs: supabaseClient.js, tdc.js, parts/common.js, card.js (parts.css), staff-common.js.
 
 TDCLoader.hold((async () => {
@@ -42,6 +44,8 @@ TDCLoader.hold((async () => {
 	let link = '', last = null;
 	// The owner's players: CueScore id → one of ours, or null for a new walk-in
 	let choices = {};
+	// The owner's answers to the log's questions: its key → the answer
+	let answers = {};
 
 	// The edge function; its own words when it refuses. It answers as it builds: a step at a
 	// time into the log, then the result (a stream of server-sent events). A plain answer is the
@@ -101,6 +105,33 @@ TDCLoader.hold((async () => {
 		if (failed) logEl.append(node('li', 'is-failed', failed));
 		if (!logEl.children.length) logEl.hidden = true;
 	}
+	// A question at the log's end: what was found, and a button a way forward. A way that is one
+	// of ours opens that CueScore player's card; the others are answers, and run the preview again
+	function logAsk(questions) {
+		for (const q of questions) {
+			const li = node('li', 'is-ask', q.line);
+			const row = node('div', 'staff-import-ask');
+			for (const c of q.choices || []) {
+				const b = node('button', 'btn btn-secondary btn-sm', c.label);
+				b.type = 'button';
+				b.addEventListener('click', () => {
+					if (out) { TDC.status(statusEl, 'Still working on the last one. Wait for it to finish.', 'error'); return; }
+					if (c.pick) {
+						const p = (last.players || []).find((x) => x.id === c.pick);
+						if (!p) { TDC.error(AREA, 'the player ' + c.pick + ' the question names is not in the preview.', null, statusEl); return; }
+						choose(p, preview);
+						return;
+					}
+					answers[q.key] = c.answer;
+					preview();
+				});
+				row.append(b);
+			}
+			li.append(row);
+			logEl.append(li);
+		}
+		logEl.hidden = false;
+	}
 
 	// A big event takes a while: 190 matches of 25 frames about 11 s locally since the bulk
 	// writer (19 Dec), a league of 420 matches 35 s on the live database before it. So the dots wait as long as Supabase lets a function run (150 s), not their usual 20 s,
@@ -124,6 +155,7 @@ TDCLoader.hold((async () => {
 		link = linkEl.value.trim();
 		if (!link) { TDC.status(statusEl, 'Paste a CueScore event’s link first.', 'error'); return; }
 		choices = {};
+		answers = {};
 		preview();
 	});
 
@@ -131,13 +163,17 @@ TDCLoader.hold((async () => {
 		box.replaceChildren();
 		TDC.status(statusEl, 'Reading it from CueScore and building it, to show.', '');
 		try {
-			last = await waitFor(form.querySelector('button'), () => ask({ link, choices: Object.keys(choices).length ? choices : null }));
+			const r = await waitFor(form.querySelector('button'), () => ask({ link, choices: Object.keys(choices).length ? choices : null,
+				answers: Object.keys(answers).length ? answers : null }));
+			if (!r) return;   // one still out, and said so
+			last = r;
 			await readOurs(last.players || []);
 		} catch (err) {
 			TDC.showSupabaseError(AREA, err, statusEl);
 			return;
 		}
 		TDC.status(statusEl, '', '');
+		if ((last.questions || []).length) logAsk(last.questions);
 		draw(last);
 	}
 
@@ -166,6 +202,9 @@ TDCLoader.hold((async () => {
 		if (r.already) {
 			TDCParts.message(pill, 'Already on our site: ' + r.already.name + '.', { hint: 'It came in before, or its matches are there. Save is off.',
 				buttons: [opens(r.already.competition_id)] });
+			parts.push(pill);
+		} else if ((r.questions || []).length) {
+			TDCParts.message(pill, 'Answer the question in the log, then Save comes on.');
 			parts.push(pill);
 		} else if ((r.problems || []).length) {
 			pill.classList.add('is-error');
@@ -348,6 +387,7 @@ TDCLoader.hold((async () => {
 	// A row: the one of ours they will be, picture and all (a tap on the picture opens their
 	// profile), CueScore's name under it; a new walk-in is CueScore's name alone, no profile yet
 	function playerRow(p) {
+		const split = ((last.event && last.event.players) || []).find((x) => x.id === p.id && x.for);
 		const chosen = choices[p.id] !== undefined ? choices[p.id] : p.player_id;
 		const us = oursOf(p, chosen);
 		const state = choices[p.id] !== undefined ? (chosen ? 'Your choice' : 'New walk-in') : chosen ? STATE[p.state] : STATE.new;
@@ -356,14 +396,16 @@ TDCLoader.hold((async () => {
 		if (us) {
 			const pic = TDC.profilePic(TDCParts.face(us.avatar_path, us.display_name), us.id);
 			words = TDCParts.person(pic, us.display_name, 'CueScore: ' + p.name + ' · ' + (us.user_id ? 'has account' : 'walk-in'));
-		} else words = TDCParts.person(TDCParts.face(null, p.name), p.name, 'A new walk-in on Save');
+		} else words = TDCParts.person(TDCParts.face(null, p.name), p.name, split ? 'A second walk-in on Save, for ' + split.for : 'A new walk-in on Save');
 		return TDCParts.openRow(words, now, () => choose(p));
 	}
 
-	// A player's card: one of ours, or a new walk-in. Kept for Save, on the page at once
-	function choose(p) {
+	// A player's card: one of ours, or a new walk-in. Kept for Save, on the page at once; from a
+	// question in the log, then the preview again (after)
+	function choose(p, after) {
+		const then = () => { TDCCard.close(); (after || redraw)(); };
 		const body = node('div', 'fd-page');
-		body.append(TDCParts.facts([['On CueScore', p.name], ['Their number', p.id]]));
+		body.append(TDCParts.facts([['On CueScore', p.name], ['Their number', String(p.id).startsWith('-') ? 'None: a second person, made in the log' : p.id]]));
 		// Who they are now: one of ours, ready to open, or a new walk-in
 		const chosen = choices[p.id] !== undefined ? choices[p.id] : p.player_id;
 		const us = oursOf(p, chosen);
@@ -373,7 +415,7 @@ TDCLoader.hold((async () => {
 		} else body.append(TDCParts.facts([['Now', 'A new walk-in']]));
 		const fresh = node('button', 'btn btn-secondary', 'Make them a new walk-in');
 		fresh.type = 'button';
-		fresh.addEventListener('click', () => { choices[p.id] = null; TDCCard.close(); redraw(); });
+		fresh.addEventListener('click', () => { choices[p.id] = null; then(); });
 		const input = TDCParts.input('search', null, { placeholder: 'One of ours, by name', autocomplete: 'off' });
 		const results = node('div', 'staff-rows');
 		TDCParts.search({
@@ -383,14 +425,14 @@ TDCLoader.hold((async () => {
 				if (error) throw error;
 				return data.map((x) => ({ pic: TDCParts.face(x.avatar_path, x.display_name), name: x.display_name, sub: TDCStaff.playerLabel(x).sub, value: x }));
 			},
-			onPick: (x) => { choices[p.id] = x.id; ours.set(x.id, x); TDCCard.close(); redraw(); },
+			onPick: (x) => { choices[p.id] = x.id; ours.set(x.id, x); then(); },
 			onError: (err) => TDC.showSupabaseError(AREA, err, TDCCard.els.status)
 		});
 		body.append(TDCParts.field('One of ours', input), results, fresh);
 		if (p.player_id && choices[p.id] !== undefined) {
 			const back = node('button', 'btn btn-secondary', 'Back to ' + (STATE[p.state] || 'as found').toLowerCase());
 			back.type = 'button';
-			back.addEventListener('click', () => { delete choices[p.id]; TDCCard.close(); redraw(); });
+			back.addEventListener('click', () => { delete choices[p.id]; then(); });
 			body.append(back);
 		}
 		TDCCard.open(p.name, body, null);
@@ -410,7 +452,8 @@ TDCLoader.hold((async () => {
 		TDC.status(statusEl, 'Bringing it in.', '');
 		let r;
 		try {
-			r = await waitFor(button, () => ask({ link, choices: all, save: true }));
+			r = await waitFor(button, () => ask({ link, choices: all, answers: Object.keys(answers).length ? answers : null, save: true }));
+			if (!r) return;
 		} catch (err) {
 			TDC.showSupabaseError(AREA, err, statusEl);
 			return;

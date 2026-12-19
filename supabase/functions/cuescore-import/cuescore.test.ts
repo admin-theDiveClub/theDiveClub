@@ -151,11 +151,54 @@ test('a team league: teams, their players, each night\'s frames, a missing lineu
 	assert.equal(e.counts.frames, 4);
 });
 
-test('a player on two teams cannot come in yet', () => {
-	const T1 = { teamId: 801, name: 'One' }, T2 = { teamId: 802, name: 'Two' };
-	const e = normalize({ event: event(8, [], { type: 1, settings: { numPlayersInSequence: 1 }, individualMatchSetup: [{ matchType: '0', sequenceA: 1, sequenceB: 1 }] }),
-		participants: [{ ...T1, captain: A, members: [A] }, { ...T2, captain: B, members: [B, A] }] });
-	assert.match(e.problems.join(' '), /two teams \(Cue Alpha\)/);
+// A player on two teams is asked in the log (UV, 19 Dec: "Moved, or two people (a second
+// walk-in)"): Alpha plays round 1 for Cue One, round 2 for Cue Two
+function twoTeams(answers = {}) {
+	const T1 = { teamId: 801, name: 'Cue One' }, T2 = { teamId: 802, name: 'Cue Two' }, T3 = { teamId: 803, name: 'Cue Three' };
+	const n1 = match(1, 'roundX', T1, T3, 1, 0, { round: 1 }), n2 = match(2, 'roundX', T2, T3, 1, 0, { round: 2 });
+	const sub = (parent: unknown, a: unknown, b: unknown) => ({ parentId: parent, matchno: 1, playerA: a, playerB: b, scoreA: 1, scoreB: 0, lagWinner: 'A', runoutsA: 0, runoutsB: 0, penalty: 0 });
+	return normalize({
+		event: event(8, [n1, n2], { type: 1, settings: { numPlayersInSequence: 1 }, individualMatchSetup: [{ matchType: '0', sequenceA: 1, sequenceB: 1 }] }),
+		participants: [{ ...T1, captain: A, members: [A] }, { ...T2, captain: B, members: [B, A] }, { ...T3, captain: C, members: [C] }],
+		subs: [sub(n1.matchId, A, C), sub(n2.matchId, A, C)],
+	}, answers);
+}
+
+test('a player on two teams is asked, not refused', () => {
+	const e = twoTeams();
+	assert.deepEqual(e.problems, []);
+	assert.equal(e.questions.length, 1);
+	const q = e.questions[0];
+	assert.equal(q.key, 'teams:101');
+	assert.equal(q.answer, null);
+	assert.equal(q.line, 'Cue Alpha is on Cue One (round 1) and Cue Two (round 2).');
+	assert.deepEqual(q.choices.map((c) => [c.answer, c.label]), [['moved', 'Moved: on Cue Two from round 2'], ['two', 'Two people: a second walk-in for Cue Two']]);
+});
+
+test('moved: on the team they played for last, their nights for the first kept', () => {
+	const e = twoTeams({ 'teams:101': 'moved' });
+	assert.deepEqual(e.problems, []);
+	assert.deepEqual(e.teams.map((t) => [t.name, t.players]), [['Cue One', []], ['Cue Two', ['102', '101']], ['Cue Three', ['103']]]);
+	assert.equal(e.teams[0].captain, null);
+	assert.equal(e.matches[0].frames![0].a, '101');
+	assert.equal(e.questions[0].answer, 'moved');
+});
+
+test('two people: a second walk-in for the second team, the first keeps the first', () => {
+	const e = twoTeams({ 'teams:101': 'two' });
+	assert.deepEqual(e.problems, []);
+	assert.deepEqual(e.teams.map((t) => [t.name, t.players]), [['Cue One', ['101']], ['Cue Two', ['102', '-1011']], ['Cue Three', ['103']]]);
+	assert.deepEqual(e.players.filter((p) => p.name === 'Cue Alpha').map((p) => [p.id, p.for ?? null]), [['101', null], ['-1011', 'Cue Two']]);
+	assert.equal(e.matches[0].frames![0].a, '101');
+	assert.equal(e.matches[1].frames![0].a, '-1011');
+});
+
+test('the same person: two CueScore IDs read as one, the other kept to link', () => {
+	const A2 = person(105, 'Cue', 'Alpha');
+	const e = normalize({ event: event(4, [match(1, 'roundX', A, B, 3, 1), match(2, 'roundX', A2, C, 3, 0), match(3, 'roundX', B, C, 3, 2)]) },
+		{ 'one:101+105': 'same' });
+	assert.deepEqual(e.players.map((p) => [p.id, p.also ?? null]), [['101', ['105']], ['102', null], ['103', null]]);
+	assert.deepEqual(e.matches.map((m) => [m.a, m.b]), [['101', '102'], ['101', '103'], ['102', '103']]);
 });
 
 test('ours beside CueScore\'s: a difference named, a 0–0 nobody played only noted', () => {

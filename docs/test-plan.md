@@ -296,6 +296,17 @@ After UD25 (the migration pushed, then the site deployed). A phone, signed in. A
 | 18.7 | A championship's page (SABF Nationals) | One card for Men's Knockout, one for Men's Opening Comp; choosing 2025 in the tree leaves Men's Knockout's card with 2025 alone in it, a tap on it that season's summary | ☐ |
 | 18.8 | Any event at a club with a picture, with none of its own (a club's page) | The club's picture fills its card's top; with neither, the trophy | ☐ |
 
+## 19. The import asks in its log
+
+After UD26 (the migration pushed, `cuescore-import` and the site deployed). A computer. About 10 minutes.
+
+| # | Do this | What you should see | Status |
+|---|---|---|---|
+| 19.1 | /staff/import/: paste the BSA Blackball Mens Championships 2024/2025 (57025303), Preview | The log ends with a yellow line, "Nkosenhle Edward Khumalo is on CueScore twice in this event (2810768, 57173227), each our Nkosenhle Edward Khumalo", and three buttons under it: Two people, The same person, One of ours…. "Answer the question in the log, then Save comes on"; no Save | ☐ |
+| 19.2 | The same person | The preview runs again: the log says the answer, then builds to the end; seven lineup positions listed under "Brought in otherwise than CueScore shows it"; Save on. Save it if you want it | ☐ |
+| 19.3 | Paste the SABF Mens National Championships 2025 (56037703), Preview | Two yellow lines: Lluvine Hancock on SAPS Mens 1 (rounds 1–3) and SAPS Mens 2 (rounds 9–25), buttons Moved and Two people; Yolan JohnMR HOUDINGS Kamfer on WC Mix and Cape Metro Mens 2 (listed, no frames), buttons One person and Two people | ☐ |
+| 19.4 | Answer both | After the second answer it builds to the end, the table as CueScore's, Save on. Two people shows a second row "A second walk-in on Save, for …" | ☐ |
+
 ---
 
 ## Notes and results

@@ -168,7 +168,46 @@ export default {
 				$('#import-preview').click();
 				if (!(await until(() => $('#import-log li.is-failed')))) return 'the failure is not in the log';
 				if (!/CueScore did not answer/.test($('#status-msg').textContent)) return 'the status: ' + $('#status-msg').textContent;
-				return null;`, { shot: true, expectError: true })
+				return null;`, { shot: true, expectError: true }),
+			{ name: 'the box a fourth time', goto: '/staff/import/', expect: '#import-ask:not([hidden]) #import-link' },
+			// A question in the log (UV, 19 Dec: "ask for the way forward in the log"): its choices
+			// buttons, Save off; an answer runs the preview again with it, and Save comes on
+			step('a question in the log', `
+				const Q = { key: 'one:101+105', line: 'Cue Alpha is on CueScore twice in this event (101, 105), each our Cue Alpha.', answer: null,
+					choices: [{ answer: 'two', label: 'Two people: 105 a new walk-in' }, { answer: 'same', label: 'The same person' },
+						{ answer: 'ours', label: 'One of ours…', pick: '102' }] };
+				window.__sent = [];
+				supabaseClient.functions.invoke = async (name, opts) => {
+					window.__sent.push(opts.body);
+					await sleep(200);
+					const r = JSON.parse(JSON.stringify(${real(PREVIEW)}));
+					if (!(opts.body.answers || {})[Q.key]) { r.questions = [Q]; r.can_save = false; delete r.report; }
+					return { data: r, error: null };
+				};
+				$('#import-link').value = 'https://cuescore.com/tournament/Cue+Test+Open/5000001';
+				$('#import-preview').click();
+				if (!(await until(() => $('#import-log li.is-ask')))) return 'no question in the log';
+				if ($('.staff-import-save')) return 'Save is on with a question open';
+				const buttons = $$('#import-log .staff-import-ask button').map((b) => b.textContent);
+				if (buttons.join('|') !== 'Two people: 105 a new walk-in|The same person|One of ours…') return 'the choices: ' + buttons.join('|');
+				return wide();`, { shot: true }),
+			step('one of ours opens the card', `
+				$$('#import-log .staff-import-ask button')[2].click();
+				if (!(await until(() => $(C + 'input[type=search]')))) return 'no card';
+				if (!/Cue Bravo/.test($(C).textContent)) return 'not the player the question names';
+				$('dialog.mg-card[open] .mg-card-close, dialog.mg-card[open] [data-close]')?.click();
+				TDCCard.close();
+				await until(() => !$(C));
+				return null;`),
+			step('an answer, and Save comes on', `
+				[...$$('#import-log .staff-import-ask button')].find((b) => b.textContent === 'The same person').click();
+				if (!(await until(() => $('.staff-import-save')))) return 'no Save after the answer';
+				const sent = window.__sent.at(-1);
+				if (!sent.answers || sent.answers['one:101+105'] !== 'same') return 'the answer was not sent: ' + JSON.stringify(sent.answers);
+				if ($('#import-log li.is-ask')) return 'the question is still asked';
+				$('.staff-import-save').click();
+				if (!(await until(() => window.__sent.at(-1).save))) return 'Save was not sent';
+				return window.__sent.at(-1).answers['one:101+105'] === 'same' ? null : 'Save did not send the answer';`)
 		];
 	}
 };

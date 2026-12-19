@@ -6,7 +6,7 @@
 -- their CueScore players. The events are made up (synthetic names), in cuescore.ts's format.
 begin;
 \ir _helpers.psql
-select plan(38);
+select plan(44);
 
 select tests.create_user('Cue Owner') as owner \gset
 select tests.create_user('Cue Stranger') as stranger \gset
@@ -126,8 +126,26 @@ select throws_like(format($$ select pg_temp.import(%L, pg_temp.rr(5000003) || '{
 	'This event cannot come in yet: Handicaps%', 'and Save refuses it');
 select throws_like(format($$ select pg_temp.import(%L, pg_temp.rr(5000003), false, '{"9000001": "%s"}') $$, :'owner', gen_random_uuid()),
 	'%not one of ours%', 'a player chosen who is nobody of ours is refused');
-select throws_like(format($$ select pg_temp.import(%L, pg_temp.rr(5000003), false, '{"9000001": "%s", "9000002": "%s"}') $$, :'owner', :'bravo', :'bravo'),
-	'One of our players is chosen for two%', 'one of ours chosen twice is refused');
+-- One of ours chosen for two is asked in the log, nothing built (20261219150449; UV, 19 Dec)
+select pg_temp.import(:'owner', pg_temp.rr(5000003), false, jsonb_build_object('9000001', :'bravo', '9000002', :'bravo')) as twice \gset
+select is((:'twice'::jsonb)->'questions'->0->>'key', 'one:9000002+9000001', 'one of ours chosen twice is a question, the one linked to them kept first');
+select ok((:'twice'::jsonb)->>'can_save' = 'false' and not (:'twice'::jsonb) ? 'report', 'and nothing is built until it is answered');
+select throws_like(format($$ select pg_temp.import(%L, pg_temp.rr(5000003), true, '{"9000001": "%s", "9000002": "%s"}') $$, :'owner', :'bravo', :'bravo'),
+	'One of our players is chosen for two%', 'and Save refuses it');
+select is(pg_temp.import(:'owner', pg_temp.rr(5000003) || '{"answers": {"one:9000002+9000001": "two"}}',
+		false, jsonb_build_object('9000001', :'bravo', '9000002', :'bravo'))->'players'->0->>'state', 'new',
+	'answered two people: the other is a new walk-in');
+-- A question the reader asked (a player on two teams) still open: nothing built, Save refused
+select is(jsonb_array_length(pg_temp.import(:'owner', pg_temp.rr(5000003)
+		|| '{"questions": [{"key": "teams:9000001", "line": "Cue Alpha played for two teams.", "answer": null, "choices": []}]}', false)->'questions'), 1,
+	'the reader''s open question is asked');
+select throws_like(format($$ select pg_temp.import(%L, pg_temp.rr(5000003)
+		|| '{"questions": [{"key": "teams:9000001", "line": "Cue Alpha played for two teams.", "answer": null, "choices": []}]}', true) $$, :'owner'),
+	'This event cannot come in until the log''s question is answered%', 'and Save refuses it');
+-- The same person: the reader made the other ID this one (also); Save links it to them too
+select pg_temp.import(:'owner', jsonb_set(pg_temp.rr(5000020), '{players,0,also}', '["9000091"]'), true) as same \gset
+select is((select player_id from public.tbl_cuescore_players where cuescore_id = 9000091),
+	(select player_id from public.tbl_cuescore_players where cuescore_id = 9000001), 'the same person''s other CueScore ID is linked to them on Save');
 
 -- ─── A knockout: CueScore's bracket on our draw ───
 -- Semi-finals 1 and 2, the final 3; Delta's walkover; CueScore lists the final Delta v Alpha

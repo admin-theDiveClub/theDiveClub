@@ -161,11 +161,11 @@ Format sweep, add to "Done when": preview (no Save) every ID above. For each, re
 | 14228119 | 64, 17 players | — | Refused: its draw is not laid out as ours |
 | 49145539, 29813713 | 2 | — | Not supported: double elimination into a knockout |
 | 84505234 | 32 | — | Not supported: a knockout qualifier with no final, 244 players into several winners |
-| 86754742 | 8, teams | — | Refused: a player on two teams |
+| 86754742 | 8, teams | — | A player on two teams: asked in the log since 19 Dec |
 
 ### 3.5 Not supported yet
 
-Formats 2 and 32; a double elimination whose draw is not ours; handicaps, sets, innings, high breaks, doubles and scotch doubles; a round robin into a knockout; groups with no knockout; groups that do not send the same number through; a team event that is neither a league nor a team round robin (128); format 128 with single players; a player on two teams; doubles frames; a night that is not one frame for every pair. **Updating an imported event** is the next step (§1, "Import only").
+Formats 2 and 32; a double elimination whose draw is not ours; handicaps, sets, innings, high breaks, doubles and scotch doubles; a round robin into a knockout; groups with no knockout; groups that do not send the same number through; a team event that is neither a league nor a team round robin (128); format 128 with single players; doubles frames; a night that is not one frame for every pair. **Updating an imported event** is the next step (§1, "Import only").
 
 ### 3.6 Can a stranger see a walk-in? (Done when 4)
 

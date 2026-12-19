@@ -266,7 +266,7 @@ This is for a season whose fixtures are set in advance. A season's nights can al
 
 ### A league brought in from CueScore
 
-A CueScore team league comes in as a league with one season, its teams and every night (`docs/systems/tournaments.md`, "Imported from CueScore"; `private.tdc_cuescore_league`). Each night played is entered as a captain would: both lineups, every frame with who played it, both cards signed. The lag decides each frame's break (`lag_each_frame`), and a break and finish is recorded only when the winner broke and CueScore counted a runout. Its walk-ins are placed directly (`private.tdc_put_league_entrant`), since `tdc_add_league_entrant` takes account holders only. It has no venue. Refused: a player on two teams, doubles frames, a night that is not one frame for every pair of positions.
+A CueScore team league comes in as a league with one season, its teams and every night (`docs/systems/tournaments.md`, "Imported from CueScore"; `private.tdc_cuescore_league`). Each night played is entered as a captain would: both lineups, every frame with who played it, both cards signed. The lag decides each frame's break (`lag_each_frame`), and a break and finish is recorded only when the winner broke and CueScore counted a runout. Its walk-ins are placed directly (`private.tdc_put_league_entrant`), since `tdc_add_league_entrant` takes account holders only. It has no venue. A player on two teams is asked in the import's log: moved (on their last team) or two people (`tournaments.md`, "Asked in the log"). Refused: doubles frames, a night that is not one frame for every pair of positions.
 
 ### Sessions within a night
 

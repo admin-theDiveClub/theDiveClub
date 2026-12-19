@@ -92,6 +92,10 @@
 .staff-import-log li { margin: 0.15rem 0; overflow-wrap: anywhere; }
 .staff-import-log li.is-now { color: var(--color-primary); }
 .staff-import-log li.is-failed { color: var(--color-error); }
+/* A question the import asks (UV, 19 Dec: "ask for the way forward in the log"): yellow, as what
+   needs the owner; its choices are the buttons under it */
+.staff-import-log li.is-ask { color: var(--color-warning); margin: var(--space-2) 0 var(--space-3); }
+.staff-import-ask { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 .staff-import-event h2 { margin-bottom: var(--space-2); overflow-wrap: anywhere; }
 .staff-import-counts { color: var(--text-muted); margin: var(--space-3) 0 var(--space-4); }
 .staff-import-stage { margin-bottom: var(--space-4); }
