@@ -107,6 +107,7 @@ Blue is a score somebody else changed, waiting for you to accept it. Red is dang
 | **The squares** | A count drawn as blocks: scores, places, history |
 | **The split bar** | One bar shared out by handles: the places that win |
 | **The dots** | What plays on the thing you touched while it saves |
+| **The hint card** | A small card over a mark you tapped, saying what it stands for |
 | **Baulk line, cross** | The club's own table markings |
 | **A line's shadow / a cushion's shadow / a cast shadow** | The line's own / the cushion's on the cloth / what falls off a thing onto the page |
 

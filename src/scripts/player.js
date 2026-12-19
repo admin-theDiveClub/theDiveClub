@@ -43,8 +43,13 @@
 // Nov: shown, a tap says so).
 //
 // Needs: tdc.js, match-settings.js (TDCMatchDef), player-star.js,
-// player-graphs.js, player-stats.js, and the shared parts: parts/common.js, card.js, squares.js
-// (parts.css).
+// player-graphs.js, player-stats.js, and the shared parts: parts/common.js, card.js, squares.js,
+// hint.js (parts.css).
+//
+// Almost every drawing answers a tap (UV, 19 Dec: "almost every visualization we
+// show should be interactive"): a hint card over the mark says what it stands
+// for, with the matches involved as rows (TDCHint; the rows are resultOf and
+// tourRow here, given to the drawings through TDCPlayerGraphs.look).
 
 (() => {
 	const AREA = 'Player';
@@ -387,6 +392,16 @@
 		return out;
 	}
 	const result = (a, b) => (a > b ? 'won' : a < b ? 'lost' : 'level');
+	// A match as a row: W, L or D, "vs Dan", what it was and the day, its frames as
+	// squares, the score; a tournament: its name, the day, the place
+	function resultOf(m, tone, frames) {
+		const a = Number(m.mine) || 0, b = Number(m.theirs) || 0;
+		return TDCParts.resultRow({ href: matchHref(m), mark: result(a, b), tone, name: 'vs ' + m.opponent, sub: kindLabel(m) + ' · ' + dayOf(m.played_at), end: TDCParts.scoreSaid(a, b), frames });
+	}
+	const tourRow = (t, tone) => TDCParts.resultRow({ href: leagueHref(t.competition_id),
+		name: t.name, sub: 'Tournament · ' + dayOf(t.at), end: node('span', 'mg-rrow-end' + (t.place === 1 ? ' is-' + tone : ''), ORDINAL[t.place] || '') });
+	TDCPlayerGraphs.look.match = resultOf;
+	TDCPlayerGraphs.look.tour = tourRow;
 	function listOf(key, s) {
 		const tone = s.tone;
 		if (key === 'frames' || key === 'matches') {
@@ -413,9 +428,7 @@
 		}
 		const tours = events.get(s.p.player.player_id);
 		if (!tours) return [node('p', 'muted pp-empty', 'The events could not be read.')];
-		const tourRow = (t) => TDCParts.resultRow({ href: leagueHref(t.competition_id),
-			name: t.name, sub: 'Tournament · ' + dayOf(t.at), end: node('span', 'mg-rrow-end' + (t.place === 1 ? ' is-' + tone : ''), ORDINAL[t.place] || '') });
-		const tourRows = (list) => byMonth(list.map((t) => ({ t, at: t.at })), (x) => tourRow(x.t));
+		const tourRows = (list) => byMonth(list.map((t) => ({ t, at: t.at })), (x) => tourRow(x.t, tone));
 		if (key === 'titles') {
 			const won = tours.filter((t) => t.place === 1);
 			return won.length ? tourRows(won) : [node('p', 'muted pp-empty', 'No titles yet.')];
@@ -436,7 +449,7 @@
 		const { cards, rest } = TDCParts.championshipCards([...tours.map((t) => ({ t, at: t.at, id: t.competition_id })), ...[...seasons.values()].map((x) => ({ x, at: x.at, id: x.id }))], {
 			of: (it) => champ.get(it.id) || null,
 			day: (it) => it.at,
-			draw: (rows) => rows.map((it) => (it.t ? tourRow(it.t) : seasonRow(it.x)))
+			draw: (rows) => rows.map((it) => (it.t ? tourRow(it.t, tone) : seasonRow(it.x)))
 		});
 		const toursLeft = rest.filter((it) => it.t).map((it) => it.t), seasonsLeft = rest.filter((it) => it.x).map((it) => it.x);
 		const out = [];
@@ -473,6 +486,23 @@
 				{ counts: ss[1].counts, dashed: true, adjusted: true }
 			], STAR, SPOKES, { stats: true })
 			: TDCStar.draw('Star for ' + ss[0].name, [{ counts: ss[0].counts, adjusted: true, cls: ss[0].tone === 'me' ? '' : 'star-cream' }], STAR, SPOKES, { stats: true });
+		// A spoke's label says its counts: what they did, steadied, and the standard
+		for (const sp of SPOKES) {
+			const label = svg.querySelector(`[data-spoke="${sp.key}"]`);
+			if (!label) continue;
+			TDCHint.on(label, () => ({
+				head: sp.label,
+				lines: [
+					[{ text: sp.help, tone: 'muted' }],
+					...ss.map((s) => {
+						const v = TDCStar.spoke(s.counts, sp, STAR);
+						return [...TDCPlayerGraphs.who(s, ss), v ? { text: Math.round(v.raw * 100) + '%', tone: s.tone } : { text: 'no data', tone: 'muted' },
+							v ? ', ' + v.n + ' of ' + v.d + ' · steadied ' + Math.round(v.shown * 100) + '%' : ''];
+					}),
+					'The standard: ' + STAR.std[sp.key] + '%'
+				]
+			}), sp.label);
+		}
 		els.star.replaceChildren(svg);
 	}
 
@@ -494,49 +524,38 @@
 	function renderTrend() {
 		const ss = sides();
 		if (!ss.some((s) => s.points.length)) { el('pp-trend-key').textContent = ''; els.trend.replaceChildren(node('p', 'muted pp-empty', 'No finished frames yet.')); return; }
-		const marks = ss.flatMap((s) => (events.get(s.p.player.player_id) || []).map((t) => ({ t: new Date(t.at).getTime(), title: t.place === 1, tone: s.tone })));
+		const marks = ss.flatMap((s) => (events.get(s.p.player.player_id) || []).map((t) => ({ t: new Date(t.at).getTime(), title: t.place === 1, tone: s.tone, ev: t })));
 		els.trend.replaceChildren(TDCPlayerGraphs.trend(ss, marks, NEW_RATING));
-		el('pp-trend-key').textContent = 'Dashed: where a new player starts, ' + NEW_RATING.toFixed(2) + ' · a ring: a tournament · a trophy: a title';
+		el('pp-trend-key').textContent = 'Dashed: where a new player starts, ' + NEW_RATING.toFixed(2) + ' · a ring: a tournament · a trophy: a title · tap a day';
 	}
 
 	// ─── Form ───
-	// Their last 10 frames across every finished match, newest right (UV, 5 Nov),
-	// a row of squares (8 Dec, new-ui.md §10 PL7): won filled in the player's
-	// colour, lost grey, a yellow line round one they broke. A tap on a square says
-	// that frame under the row: won or lost, the break, the player across the table
-	// (the frame's own opponent, migration 20261120130000) and the day. On Compare
-	// each player's row is under the other's (PL15).
+	// Their last 10 finished matches, newest right (UV, 19 Dec: "Let form show
+	// matches rather than frames"), a row of squares: won filled in the player's
+	// colour, lost grey, drawn outlined. A team night is the team's result, as
+	// everywhere on the profile. A tap on a square shows the match in a hint card,
+	// its frames as squares. On Compare each player's row is under the other's.
+	const byPlayed = (a, b) => (a.played_at < b.played_at ? -1 : a.played_at > b.played_at ? 1 : 0);
+	const FORM_SQUARE = { won: 'in', lost: 'off', level: 'free' };
+	const FORM_WORD = { won: 'Won', lost: 'Lost', level: 'Drew' };
 	function formRow(s, named) {
-		const byMatch = new Map(s.p.matches.map((m) => [m.match_id, m]));
-		const last = s.frames.slice().sort(byTime).slice(-10);
+		const last = s.matches.slice().sort(byPlayed).slice(-10);
 		const wrap = node('div', 'pp-form-row is-' + s.tone);
-		if (!last.length) { wrap.append(node('span', 'muted', (named ? s.name + ': ' : '') + 'No finished frames yet.')); return wrap; }
-		if (last.some((f) => f.opponent === undefined)) {
-			TDC.error(AREA, "The profile does not name each frame's opponent yet. Push migration 20261120130000.", null, els.status);
-		}
-		const words = (f) => {
-			const m = byMatch.get(f.match_id);
-			return (named ? s.name + ': ' : '') + (f.won ? 'Won' : 'Lost') + (f.broke ? ', broke' : '') + (f.opponent ? ' · vs ' + f.opponent : '') + (m ? ' · ' + TDC.when.near(m.played_at, { time: false }) : '');
-		};
-		const won = last.filter((f) => f.won).length;
-		const row = TDCSquares.meter({ squares: last.map((f) => (f.won ? 'in' : 'off')), said: (named ? s.name + ': ' : '') + won + ' of the last ' + last.length + ' frames won' });
-		const line = node('p', 'muted pp-form-line');
-		line.setAttribute('aria-live', 'polite');
-		const squares = [...row.querySelectorAll('.mg-sq-box')];
-		squares.forEach((sq, i) => {
-			if (last[i].broke) sq.classList.add('pp-sq-broke');
-			sq.title = words(last[i]);
+		if (!last.length) { wrap.append(node('span', 'muted', (named ? s.name + ': ' : '') + 'No finished matches yet.')); return wrap; }
+		const res = (m) => result(Number(m.mine) || 0, Number(m.theirs) || 0);
+		const won = last.filter((m) => res(m) === 'won').length;
+		const row = TDCSquares.meter({ squares: last.map((m) => FORM_SQUARE[res(m)]), said: (named ? s.name + ': ' : '') + won + ' of the last ' + last.length + ' matches won' });
+		[...row.querySelectorAll('.mg-sq-box')].forEach((sq, i) => {
+			const m = last[i], r = res(m);
+			const frames = s.frames.filter((f) => f.match_id === m.match_id).sort((a, b) => a.frame_no - b.frame_no);
+			const said = FORM_WORD[r] + ' ' + (Number(m.mine) || 0) + ' : ' + (Number(m.theirs) || 0) + ' vs ' + m.opponent;
+			TDCHint.on(sq, () => ({
+				head: TDCPlayerGraphs.dayWords(m.played_at),
+				lines: [[...TDCPlayerGraphs.who(s, named ? [s, s] : [s]), { text: FORM_WORD[r], tone: r === 'lost' ? 'muted' : s.tone }, ' ' + (Number(m.mine) || 0) + ' : ' + (Number(m.theirs) || 0) + ' · ' + kindLabel(m)]],
+				rows: [resultOf(m, s.tone, frames)]
+			}), said);
 		});
-		row.addEventListener('click', (e) => {
-			const sq = e.target.closest('.mg-sq-box'), at = squares.indexOf(sq);
-			if (at < 0) return;
-			const again = sq.classList.contains('is-chosen');
-			for (const x of els.form.querySelectorAll('.mg-sq-box.is-chosen')) x.classList.remove('is-chosen');
-			for (const x of els.form.querySelectorAll('.pp-form-line')) x.textContent = '';
-			if (!again) sq.classList.add('is-chosen');
-			line.textContent = again ? '' : words(last[at]);
-		});
-		wrap.append(row, line);
+		wrap.append(row);
 		return wrap;
 	}
 	function renderForm() {
@@ -654,10 +673,12 @@
 		const bf = real.filter((f) => f.won && f.broke && f.result_event === 'break_and_finish');
 		const gb = real.filter((f) => f.won && f.result_event === 'golden_break');
 		const titles = (events.get(s.p.player.player_id) || []).filter((t) => t.place === 1);
-		let best = 0, run = 0, bestEnd = null;
+		let best = 0, run = [], bestRun = [];
 		for (const f of s.frames.slice().sort(byTime)) {
-			if (f.won) { run++; if (run > best) { best = run; bestEnd = f; } } else run = 0;
+			if (f.won) { run.push(f); if (run.length > best) { best = run.length; bestRun = run.slice(); } } else run = [];
 		}
+		const bestEnd = bestRun[bestRun.length - 1];
+		const ids = (list) => [...new Set(list.map((f) => f.match_id))];
 		// The furthest behind they came back from, in a match they won
 		let back = null, big = null;
 		const own = s.matches.filter((m) => !m.team_match && (Number(m.mine) || 0) > (Number(m.theirs) || 0));
@@ -674,12 +695,12 @@
 		}
 		const opp = (m) => (m.opponent ? ' · vs ' + m.opponent : '');
 		return [
-			{ name: 'Break & finish', value: bf.length ? '×' + bf.length : null, line: bf.length ? 'latest ' + when(last(bf).at) + vs(last(bf)) : '' },
-			{ name: 'Golden break', value: gb.length ? '×' + gb.length : null, line: gb.length ? 'latest ' + when(last(gb).at) + vs(last(gb)) : '' },
-			{ name: 'Titles', value: titles.length ? '×' + titles.length : null, line: titles.length ? titles[0].name : '' },
-			{ name: 'Best run', value: best ? String(best) : null, line: best ? 'frames won, to ' + when(bestEnd.at) : '' },
-			{ name: 'Comeback', value: back ? back.a + '–' + back.b + ' → ' + back.m.mine + '–' + back.m.theirs : null, line: back ? when(back.m.played_at) + opp(back.m) : '' },
-			{ name: 'Biggest win', value: big ? big.m.mine + '–' + big.m.theirs : null, line: big ? when(big.m.played_at) + opp(big.m) : '' }
+			{ name: 'Break & finish', value: bf.length ? '×' + bf.length : null, line: bf.length ? 'latest ' + when(last(bf).at) + vs(last(bf)) : '', ids: ids(bf) },
+			{ name: 'Golden break', value: gb.length ? '×' + gb.length : null, line: gb.length ? 'latest ' + when(last(gb).at) + vs(last(gb)) : '', ids: ids(gb) },
+			{ name: 'Titles', value: titles.length ? '×' + titles.length : null, line: titles.length ? titles[0].name : '', tours: titles },
+			{ name: 'Best run', value: best ? String(best) : null, line: best ? 'frames won, to ' + when(bestEnd.at) : '', ids: ids(bestRun) },
+			{ name: 'Comeback', value: back ? back.a + '–' + back.b + ' → ' + back.m.mine + '–' + back.m.theirs : null, line: back ? when(back.m.played_at) + opp(back.m) : '', ids: back ? [back.m.match_id] : [] },
+			{ name: 'Biggest win', value: big ? big.m.mine + '–' + big.m.theirs : null, line: big ? when(big.m.played_at) + opp(big.m) : '', ids: big ? [big.m.match_id] : [] }
 		];
 	}
 	function renderMoments() {
@@ -695,6 +716,14 @@
 			// When and against whom: on Profile, or the line of the one player who has it
 			const lines = all.map((x) => x[i].line);
 			if (ss.length === 1) box.append(node('span', 'pp-moment-line', lines[0] || 'not yet'));
+			// A tap shows the matches (or the titles) the tile counts
+			if (ss.some((s, k) => all[k][i].value)) {
+				TDCHint.on(box, () => ({
+					head: tile.name,
+					lines: ss.map((s, k) => { const t = all[k][i]; return [...TDCPlayerGraphs.who(s, ss), t.value ? { text: t.value, tone: s.tone } : { text: 'not yet', tone: 'muted' }, t.value && t.line ? ' · ' + t.line : '']; }),
+					rows: ss.flatMap((s, k) => { const t = all[k][i]; return t.tours ? t.tours.map((x) => tourRow(x, s.tone)) : TDCPlayerGraphs.matchRows(s, t.ids || []); })
+				}), tile.name);
+			}
 			return box;
 		}));
 	}
@@ -982,6 +1011,7 @@
 
 	// ─── Everything under the hero, drawn for whoever the graphs show ───
 	function renderAll() {
+		TDCHint.close();
 		els.cHead.hidden = !(comparing && mine);
 		if (comparing && mine) renderCompareHeads();
 		renderNumbers();

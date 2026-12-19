@@ -268,6 +268,7 @@ After UD11. One phone, signed in as yourself. About 10 minutes.
 | 16.10 | Opponents: tap a rival | Six rows, nemesis and favourite named; the row opens their profile on Compare with you (or the player you were on) on the left. Beating better players: dots, the curve, frames more than expected | ☐ |
 | 16.11 | Events past the leagues, then Game | A column a tournament as far as you went, titles with a trophy; a column a league night with the team's hexagon, tiles for your places in the order. Game: each game against the standard, race lengths, clubs, home and away, frame lengths and three tiles | ☐ |
 | 16.12 | All of 16.8–16.11 on somebody else's Compare | Every drawing once with you green and them cream | ☐ |
+| 16.13 | Tap the marks: Form's squares, a night of the year, the rating line, a star label, a row of Where you stand, a Moment; then a mark in each section | Form is your last 10 matches. Each tap shows a small card over the mark, the mark lit: what it is, your numbers, and its matches as rows that open them. The line picks the nearest day: the rating, how it moved, that day's tournaments and matches. A tap elsewhere closes it. On Compare the card names both of you | ☐ |
 | 16.7 | A tournament under way: tap a player in the standings, then **Player** on the switch over the draw | In place of the draw: the player, four tiles (frames, matches, own break, B&F), their star from this event, their matches in order with the round, frames as squares and the score. Tap another player: it follows. Draw brings the bracket back | ☐ |
 
 ---

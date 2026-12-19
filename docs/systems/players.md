@@ -8,6 +8,7 @@ The profile, how its numbers are counted, the star and the rating, Compare, foll
 - Somebody else's opens on **Compare**, beside you. **Profile** is the other tab. Your own has no tabs.
 - On Compare every graph is drawn once with both players on it: the left one green, the right one cream (UV, 18 Dec). No graph is split into halves.
 - The page goes: the hero with the rating on its right, four numbers, the buttons, the star, Where you stand, then a switch of six sections. Overview and Events are built.
+- A tap on almost any drawing opens its hint card (UV, 19 Dec; below).
 - Every number is counted in the browser from finished frames of finished matches. Nothing is stored. Matches in any other state are listed but not counted.
 - Doubles are listed, never counted. A social team match's frames count.
 - On a team night, the match is won or lost by the team; the frames are the player's own.
@@ -28,7 +29,7 @@ The profile, how its numbers are counted, the star and the rating, Compare, foll
 
 ## The profile page
 
-`src/players/index.html`, `scripts/player.js`, `scripts/player-graphs.js` (`TDCPlayerGraphs`: the hero's line, Where you stand, Rating over time, the year), `scripts/player-stats.js` (`TDCPlayerStats`: every drawing past those), `stylesheets/player.css` (after `league.css`). `tdc_player_profile` reads the player; `tdc_player_events` their tournaments and places; `tdc_player_field` where everybody stands and the field's middle frame length; `tdc_player_opponents` the star's counts of everybody they have met (migration `20261218170000`). The four are read together.
+`src/players/index.html`, `scripts/player.js`, `scripts/player-graphs.js` (`TDCPlayerGraphs`: the hero's line, Where you stand, Rating over time, the year), `scripts/player-stats.js` (`TDCPlayerStats`: every drawing past those), `scripts/parts/hint.js` (`TDCHint`, the hint card), `stylesheets/player.css` (after `league.css`). `tdc_player_profile` reads the player; `tdc_player_events` their tournaments and places; `tdc_player_field` where everybody stands and the field's middle frame length; `tdc_player_opponents` the star's counts of everybody they have met (migration `20261218170000`). The four are read together.
 
 ### The hero
 
@@ -120,7 +121,7 @@ On Profile they are the page's player alone; on Compare the same drawings carry 
 | Part | What |
 |---|---|
 | **Leagues** | Each league a banner: its shield, the league, the team with its hexagon, Captain or Player, season and venues, the league star. Green edge while it plays, grey while away. Sanctioned leagues first, with their trophy, then the newest. Opens the league's Standings. A key says grey is the standard and yellow the league's average |
-| **Form** | Their last 10 frames, newest on the right: won in their colour, lost grey, a yellow line round one they broke. A tap says that frame under the row: the opponent across the table, a person also on a team night |
+| **Form** | Their last 10 finished matches, newest on the right (UV, 19 Dec: "Let form show matches rather than frames"): won in their colour, lost grey, drawn outlined; a team night is the team's result. A tap shows the match in a hint card, its frames as squares |
 | **Streak** | Frames won since the last one lost, over every counted frame. 0 when the latest was lost |
 | **Tournaments** | The last 18 with a place, a column each, oldest on the left, filled as far as they went: played, last 16, QF, SF, final, won (place 1, 2, 3–4, 5–8, 9–16). A title full in their colour with a trophy over it, the rest paler |
 | **League nights** | The last 12 finished team nights, a column each: their frames won in their colour, lost grey, under it the team's hexagon filled when the team won. Then a tile each place they played from in their side's order, the frames won from it |
@@ -139,6 +140,23 @@ On Profile they are the page's player alone; on Compare the same drawings carry 
 | **Time at the table** | Frames scored live in 3-minute steps, each bar its frames with those won in their colour; their middle length dashed, the field's yellow. Under it the share won of their quicker half and their slower; three tiles: frames timed, the middle length, frames won after 22:00 (to 04:00, the phone's clock). A frame's time is both players': nothing says who plays slowly |
 
 *Claude's, for UV to correct:* an opponent's rating is the one they have now, not on the day; the ratings expect a frame won 73% of the time one rating point up (`TDCPlayerStats.expect`); the places' rows and "home" as above.
+
+### A tap on a drawing
+
+Almost every mark answers a tap with a hint card over it (`in-place-editing.md` §2, "Hint card"): what it is, each player's numbers in their colour, and the matches involved as rows that open them. The drawings name the matches; the page draws the rows (`TDCPlayerGraphs.look`).
+
+| Drawing | The card |
+|---|---|
+| The star | A label: what the spoke counts, each player's rate, out of how many, steadied, and the standard |
+| Where you stand, Break split | A row: the same, with the field's middle half and middle player |
+| Rating over time | The day nearest the finger, ringed: the rating after it, how the day moved it, its frames, its tournaments and matches |
+| Form, the year, Streaks | A match; a night's frames and matches; a frame and its match |
+| Moments | The matches (or the titles) the tile counts |
+| Pressure | A score: the matches won from it, and them; a scoreline: its matches; a frame number: the share won |
+| Opponents | A dot: the opponent's rating, frames won against what was expected, the matches. Rivals' rows stay links to head to head |
+| Events, Game | A tournament and its place; a league night; a game, a race length, a club, a frame length |
+
+*Claude's:* the hero's 30-day line, the tiles (they open their lists) and the place tiles have no card.
 
 ### The Compare tab
 

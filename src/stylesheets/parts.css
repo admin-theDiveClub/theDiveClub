@@ -1790,6 +1790,40 @@
 }
 .mg-sq-bubble[data-touch] { translate: -50% calc(-100% - 2rem); }
 .mg-sq-bubble[data-shown] { opacity: 1; visibility: visible; transition: opacity 0.1s ease, visibility 0s; }
+/* The hint card (TDCHint, UV 19 Dec): the bubble above grown to hold what a
+   tapped mark stands for, a heading, a line or two in each player's colour and
+   the matches involved as compact rows. What was tapped stays lit in cream. */
+.mg-hint {
+	position: absolute;
+	z-index: 40;
+	box-sizing: border-box;
+	width: max-content;
+	max-width: min(20rem, calc(100vw - 1rem));
+	padding: var(--space-2) var(--space-3);
+	border-radius: var(--radius-sm);
+	background: var(--bg-base);
+	box-shadow: var(--nm-raised-small);
+	color: var(--text-primary);
+	font-size: 0.85rem;
+	line-height: 1.35;
+	opacity: 0;
+	transition: opacity 0.1s ease;
+}
+.mg-hint[data-shown] { opacity: 1; }
+.mg-hint-head { margin: 0; font-family: var(--font-display); font-size: 1.05rem; line-height: 1.25; }
+.mg-hint-line { margin: 0.15rem 0 0; font-variant-numeric: tabular-nums; }
+.mg-hint-line .is-me { color: var(--color-primary); }
+.mg-hint-line .is-them { color: var(--text-primary); }
+.mg-hint-line .is-muted { color: var(--text-muted); font-weight: 400; }
+.mg-hint-rows { margin-top: var(--space-1); }
+.mg-hint-rows .mg-rrow:last-child { border-bottom: 0; }
+.mg-hint-more { margin: 0.15rem 0 0; font-size: 0.75rem; color: var(--text-muted); }
+.mg-hintable { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mg-hint-hit { fill: transparent; stroke: none; pointer-events: all; }
+svg .mg-hint-lit { stroke: var(--text-primary); stroke-width: 2px; paint-order: stroke; }
+svg .mg-hint-hit.mg-hint-lit { fill: color-mix(in srgb, var(--text-primary) 8%, transparent); stroke-width: 1px; }
+.mg-hint-lit { box-shadow: 0 0 0 2px var(--text-primary); }
+svg text.mg-hint-lit { stroke: none; text-decoration: underline; }
 /* Scores: a column a side, each centred on its half (UV, 9 Dec: "Rotate the
    score bars. Show the score bar, upright. Then the score input (numeric)
    below and then player's name below that. Centered on their half of the

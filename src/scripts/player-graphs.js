@@ -32,6 +32,24 @@ const TDCPlayerGraphs = (() => {
 	const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 	const byTime = (a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.frame_no - b.frame_no);
 
+	// ─── What a tapped mark says (TDCHint, UV 19 Dec) ───
+	// The page gives the rows: look.match(m, tone, frames) a match, look.tour(t, tone)
+	// a tournament (TDCParts.resultRow, as the tiles' lists). The drawings here and
+	// in player-stats.js name what a mark stands for and which matches it involves.
+	const look = { match: null, tour: null };
+	const pctOf = (a, b) => (b ? Math.round(100 * a / b) + '%' : '–');
+	// A player's name in their colour, when two are drawn
+	const who = (s, sides) => (sides.length > 1 ? [{ text: s.name, tone: s.tone }, ': '] : []);
+	// The rows for some of a player's matches, newest first, each with its frames
+	function matchRows(s, ids) {
+		const want = ids instanceof Set ? ids : new Set(ids);
+		return s.matches.filter((m) => want.has(m.match_id))
+			.sort((a, b) => (a.played_at < b.played_at ? 1 : a.played_at > b.played_at ? -1 : 0))
+			.map((m) => look.match(m, s.tone, s.frames.filter((f) => f.match_id === m.match_id).sort((a, b) => a.frame_no - b.frame_no)));
+	}
+	// "Tue 3 Nov 2026": en-ZA would write "03"
+	const dayWords = (t) => { const d = new Date(t); return d.toLocaleDateString('en-ZA', { weekday: 'short' }) + ' ' + d.getDate() + ' ' + d.toLocaleString('en-ZA', { month: 'short' }) + ' ' + d.getFullYear(); };
+
 	// ─── The rating, day by day ───
 	// The rating after each day they played, counted from every frame up to the end
 	// of that day (TDCStar.rating on TDCStar.count): never stored. It starts where a
@@ -130,6 +148,21 @@ const TDCPlayerGraphs = (() => {
 				const words = !v ? 'no data' : list.length >= FEW ? 'top ' + top(list, v.raw) + '%' : Math.round(v.raw * 100) + '%';
 				svg.append(svgEl('text', { x: W, y: ty, 'text-anchor': 'end', class: 'pg-top is-' + (v ? side.tone : 'none') }, words));
 			});
+			// The row says its numbers: each player's chances, the field's spread, the standard
+			TDCHint.on(TDCHint.hit(svg, 'rect', { x: 0, y: y - row / 2, width: W, height: row, rx: 4 }), () => ({
+				head: s.label,
+				lines: [
+					[{ text: s.help, tone: 'muted' }],
+					...sides.map((side, k) => {
+						const v = rates[k];
+						return [...who(side, sides), v ? { text: Math.round(v.raw * 100) + '%', tone: side.tone } : { text: 'no data', tone: 'muted' },
+							v ? ', ' + v.n + ' of ' + v.d + (list.length >= FEW ? ' · top ' + top(list, v.raw) + '%' : '') : ''];
+					}),
+					list.length >= FEW ? 'The field: the middle half ' + Math.round(quantile(list, 0.25) * 100) + '–' + Math.round(quantile(list, 0.75) * 100) + '%, the middle player ' + Math.round(quantile(list, 0.5) * 100) + '%, among ' + list.length
+						: list.length ? 'The field: ' + list.length + ' player' + (list.length === 1 ? '' : 's') + ', too few to draw' : '',
+					'The standard: ' + set.std[s.key] + '%'
+				].filter((l) => l !== '')
+			}), s.label);
 		});
 		return svg;
 	}
@@ -194,6 +227,44 @@ const TDCPlayerGraphs = (() => {
 				svg.append(svgEl('text', { x: r1(Math.min(Math.max(X(peak.t), x0 + 30), x1 - 30)), y: r1(Y(peak.r) - 8), 'text-anchor': 'middle', class: 'pg-peak is-' + s.tone }, 'peak ' + peak.r.toFixed(2)));
 			}
 		});
+		// A tap on the line (UV, 19 Dec: "clicking on the rating over time line should
+		// show events in a hint with results"): the day nearest the finger, on the
+		// nearer line, ringed; the card says the rating after it, how the day moved
+		// it, and the day's tournaments and matches with their results.
+		const area = TDCHint.hit(svg, 'rect', { x: x0 - 6, y: 0, width: W - x0 + 6, height: y1 + 4 });
+		area.setAttribute('data-hint-point', '');
+		const pick = svgEl('circle', { cx: -20, cy: -20, r: 5, class: 'pg-pick' });
+		svg.append(pick);
+		TDCHint.on(area, (ev) => {
+			const ctm = svg.getScreenCTM();
+			if (!ctm) return null;
+			const at = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(ctm.inverse());
+			let best = null;
+			for (const s of sides) {
+				s.points.forEach((p, i) => {
+					if (!i) return;   // where they started, not a day played
+					const dx = X(p.t) - at.x, dy = Y(p.r) - at.y, d = dx * dx + dy * dy * 0.25;
+					if (!best || d < best.d) best = { s, p, i, d };
+				});
+			}
+			if (!best) return null;
+			const { s, p, i } = best;
+			pick.setAttribute('cx', r1(X(p.t)));
+			pick.setAttribute('cy', r1(Y(p.r)));
+			pick.setAttribute('class', 'pg-pick is-' + s.tone);
+			const k = dayKey(p.t);
+			const day = s.frames.filter((f) => dayKey(f.at) === k);
+			const won = day.filter((f) => f.won).length;
+			const moved = Math.round((p.r - s.points[i - 1].r) * 100) / 100;
+			const tours = events.filter((e) => e.tone === s.tone && e.ev && dayKey(e.t) === k);
+			return {
+				head: dayWords(p.t),
+				lines: [[...who(s, sides), { text: p.r.toFixed(2), tone: s.tone },
+					' ' + (moved > 0 ? '▲ ' + moved.toFixed(2) : moved < 0 ? '▼ ' + (-moved).toFixed(2) : 'level') + ' · frames ' + won + '–' + (day.length - won)]],
+				rows: [...tours.map((e) => look.tour(e.ev, s.tone)), ...matchRows(s, new Set(day.map((f) => f.match_id)))],
+				anchor: pick, lit: pick
+			};
+		}, 'Rating over time: tap a day to see it');
 		return svg;
 	}
 	function trophy(x, y, tone) {
@@ -226,6 +297,7 @@ const TDCPlayerGraphs = (() => {
 		const monday = today - ((new Date(today).getDay() + 6) % 7) * DAY;
 		const first = monday - (WEEKS - 1) * 7 * DAY;
 		const maps = sides.map((s) => nights(s.frames));
+		const nightsHit = [];
 		['M', 'W', 'F'].forEach((d, i) => svg.append(svgEl('text', { x: 0, y: y0 + i * 2 * (cell + gap) + 8.5, class: 'pg-tick' }, d)));
 		let month = -1;
 		for (let w = 0; w < WEEKS; w++) {
@@ -241,17 +313,36 @@ const TDCPlayerGraphs = (() => {
 				const y = y0 + d * (cell + gap);
 				const k = dayKey(t + DAY / 2);
 				const h = cell / sides.length;
-				sides.forEach((s, i) => {
+				const halves = sides.map((s, i) => {
 					const n = maps[i].get(k);
 					const state = !n ? 'none' : n.won > n.lost ? 'won' : n.won < n.lost ? 'lost' : 'level';
 					const r = svgEl('rect', { x: r1(x), y: r1(y + i * h), width: cell, height: r1(h - (sides.length > 1 && i === 0 ? 0.8 : 0)), rx: 2, class: 'pg-night is-' + state + ' is-' + s.tone });
-					if (n) r.append(svgEl('title', {}, new Date(t).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' }) + (sides.length > 1 ? ', ' + s.name : '') + ': ' + n.won + '–' + n.lost));
 					svg.append(r);
+					return r;
 				});
+				// A night played says how it went and its matches (UV, 19 Dec)
+				if (sides.some((s, i) => maps[i].get(k))) nightsHit.push({ x, y, k, t, halves });
 			}
+		}
+		for (const n of nightsHit) {
+			const said = dayWords(n.t);
+			TDCHint.on(TDCHint.hit(svg, 'rect', { x: r1(n.x - gap / 2), y: r1(n.y - gap / 2), width: r1(cell + gap), height: r1(cell + gap), rx: 3 }), () => {
+				const seen = new Set();
+				return {
+					head: said,
+					lines: sides.map((s, i) => { const v = maps[i].get(n.k); return [...who(s, sides), v ? { text: v.won + '–' + v.lost, tone: s.tone } : { text: 'not played', tone: 'muted' }, v ? ' frames' : '']; }),
+					rows: sides.flatMap((s) => matchRows(s, new Set(s.frames.filter((f) => dayKey(f.at) === n.k).map((f) => f.match_id))).filter((r, j, all) => {
+						const id = r.getAttribute('href') || r.textContent;
+						if (seen.has(id)) return false;
+						seen.add(id);
+						return true;
+					})),
+					lit: n.halves
+				};
+			}, said);
 		}
 		return svg;
 	}
 
-	return { ratingSeries, ratingAt, heroRate, stand, trend, year, nights, dayKey };
+	return { ratingSeries, ratingAt, heroRate, stand, trend, year, nights, dayKey, look, who, pctOf, matchRows, dayWords };
 })();

@@ -41,7 +41,11 @@ const TDCPlayerStats = (() => {
 	const pct = (a, b) => (b ? Math.round(100 * a / b) : null);
 	const byTime = (a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.frame_no - b.frame_no);
 	const names = (sides) => sides.map((s) => s.name).join(' and ');
-	const titled = (el, text) => { el.append(svgEl('title', {}, text)); return el; };
+	// A mark's name for a screen reader; a tap shows its card (TDCHint, UV 19 Dec)
+	const titled = (el, text) => { el.setAttribute('aria-label', text); return el; };
+	const { who, matchRows, look, dayWords } = TDCPlayerGraphs;
+	const hint = TDCHint.on, hit = TDCHint.hit;
+	const ofIds = (list) => new Set(list.map((x) => x.match_id));
 	const quantile = (list, q) => {
 		const s = list.slice().sort((a, b) => a - b);
 		const at = (s.length - 1) * q, lo = Math.floor(at), hi = Math.ceil(at);
@@ -85,6 +89,7 @@ const TDCPlayerStats = (() => {
 		const w = (W - 2 * pad) / Math.max(n, 30);
 		const H = block * sides.length + 14;
 		const svg = picture(W, H, 'The last ' + n + ' frames, won above the line and lost below: ' + names(sides), 'ps-streaks');
+		const strips = [];
 		sides.forEach((s, k) => {
 			const list = lists[k];
 			const top = k * block + named;
@@ -93,9 +98,13 @@ const TDCPlayerStats = (() => {
 			svg.append(svgEl('line', { x1: 0, y1: mid, x2: W, y2: mid, class: 'pg-grid' }));
 			if (!list.length) { svg.append(svgEl('text', { x: W / 2, y: mid + 4, 'text-anchor': 'middle', class: 'pg-tick' }, 'No finished frames yet.')); return; }
 			const X = (i) => W - pad - (list.length - i) * w;
-			list.forEach((f, i) => {
-				svg.append(svgEl('rect', { x: r1(X(i) + w * 0.14), y: f.won ? mid - bar - 1 : mid + 1, width: r1(w * 0.72), height: bar, rx: 0.8, class: f.won ? 'ps-won is-' + s.tone : 'ps-lost' }));
+			const bars = list.map((f, i) => {
+				const b = svgEl('rect', { x: r1(X(i) + w * 0.14), y: f.won ? mid - bar - 1 : mid + 1, width: r1(w * 0.72), height: bar, rx: 0.8, class: f.won ? 'ps-won is-' + s.tone : 'ps-lost' });
+				svg.append(b);
+				return b;
 			});
+			// A tap on the strip: the frame nearest the finger, and its match
+			strips.push({ s, list, bars, X, y: mid - bar - 4, h: bar * 2 + 8 });
 			const { best, worst, now } = runs(list);
 			const bracket = (r, above, words, anchor) => {
 				const a = X(r.from) + w * 0.14, b = X(r.to) + w * 0.86, y = above ? mid - bar - 5 : mid + bar + 5, d = above ? 4 : -4;
@@ -111,6 +120,25 @@ const TDCPlayerStats = (() => {
 			}
 			if (worst && worst.n > 1) bracket(worst, false, 'worst ' + worst.n, null);
 		});
+		for (const st of strips) {
+			const area = hit(svg, 'rect', { x: 0, y: st.y, width: W, height: st.h });
+			area.setAttribute('data-hint-point', '');
+			hint(area, (ev) => {
+				const ctm = svg.getScreenCTM();
+				if (!ctm) return null;
+				const x = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(ctm.inverse()).x;
+				let i = Math.round((x - W + pad) / w + st.list.length - 0.5);
+				i = Math.max(0, Math.min(st.list.length - 1, i));
+				const f = st.list[i];
+				return {
+					head: dayWords(f.at),
+					lines: [[...who(st.s, sides), f.won ? { text: 'Won', tone: st.s.tone } : { text: 'Lost', tone: 'muted' },
+						' frame ' + f.frame_no + (f.broke ? ', broke' : '') + (f.opponent ? ' · vs ' + f.opponent : '') + ' · ' + (st.list.length - i) + ' frames ago']],
+					rows: matchRows(st.s, [f.match_id]),
+					anchor: st.bars[i], lit: st.bars[i]
+				};
+			}, st.s.name + ': tap a frame to see it');
+		}
 		svg.append(svgEl('text', { x: 0, y: H - 2, class: 'pg-tick' }, '← ' + n + ' frames ago'));
 		svg.append(svgEl('text', { x: W, y: H - 2, 'text-anchor': 'end', class: 'pg-tick' }, 'latest →'));
 		return svg;
@@ -155,6 +183,15 @@ const TDCPlayerStats = (() => {
 				const ty = sides.length > 1 ? y - 3 + k * 14 : y + 4;
 				svg.append(svgEl('text', { x: W, y: ty, 'text-anchor': 'end', class: 'pg-top is-' + (v ? s.tone : 'none') }, v ? Math.round(v.raw * 100) + '%' : 'no data'));
 			});
+			hint(hit(svg, 'rect', { x: 0, y: y - 26, width: W, height: row, rx: 4 }), () => ({
+				head: sp.words,
+				lines: [
+					[{ text: sp.help, tone: 'muted' }],
+					...sides.map((s, k) => { const v = rates[k][i]; return [...who(s, sides), v ? { text: Math.round(v.raw * 100) + '%', tone: s.tone } : { text: 'no data', tone: 'muted' }, v ? ', ' + v.n + ' of ' + v.d : '']; }),
+					m !== null ? 'The field’s middle player: ' + Math.round(m * 100) + '%' : '',
+					'The standard: ' + set.std[sp.key] + '%'
+				].filter((l) => l !== '')
+			}), sp.words);
 		});
 		const box = node('div', 'ps-block');
 		box.append(svg);
@@ -229,7 +266,15 @@ const TDCPlayerStats = (() => {
 			let x = 0;
 			for (const o of OUTCOMES) {
 				const w = c.n ? c[o.key].n / c.n * W : 0;
-				if (w > 0) svg.append(titled(svgEl('rect', { x: r1(x), y, width: r1(Math.max(w - 2, 1)), height: 18, rx: 3, class: 'ps-out is-' + o.key + ' is-' + s.tone }), o.name + ': ' + pct(c[o.key].n, c.n) + '%'));
+				if (w > 0) {
+					const seg = titled(svgEl('rect', { x: r1(x), y, width: r1(Math.max(w - 2, 1)), height: 18, rx: 3, class: 'ps-out is-' + o.key + ' is-' + s.tone }), o.name + ': ' + pct(c[o.key].n, c.n) + '%');
+					svg.append(seg);
+					const v = c[o.key];
+					hint(seg, () => ({ head: 'Break: ' + o.name, lines: [
+						[...who(s, sides), { text: pct(v.n, c.n) + '%', tone: s.tone }, ' of their breaks, ' + v.n + ' of ' + c.n],
+						'Frames won after it: ' + v.won + ' of ' + v.n + (v.n ? ' (' + pct(v.won, v.n) + '%)' : '')
+					] }));
+				}
 				x += w;
 			}
 			box.append(svg);
@@ -269,8 +314,8 @@ const TDCPlayerStats = (() => {
 		return top ? Number(top) : null;
 	}
 	function fromHere(s, race) {
-		const seen = [], won = [];
-		for (let a = 0; a < race; a++) { seen.push(new Array(race).fill(0)); won.push(new Array(race).fill(0)); }
+		const seen = [], won = [], ids = [];
+		for (let a = 0; a < race; a++) { seen.push(new Array(race).fill(0)); won.push(new Array(race).fill(0)); ids.push(Array.from({ length: race }, () => [])); }
 		const frames = framesByMatch(played(s.frames));
 		let hill = { n: 0, won: 0 }, back = { n: 0, won: 0 }, count = 0;
 		for (const m of s.matches) {
@@ -283,15 +328,14 @@ const TDCPlayerStats = (() => {
 			count++;
 			let a = 0, b = 0, down = false;
 			for (const f of list) {
-				seen[a][b]++;
-				if (win) won[a][b]++;
+				if (!ids[a][b].includes(m.match_id)) { seen[a][b]++; ids[a][b].push(m.match_id); if (win) won[a][b]++; }
 				if (b - a >= 2) down = true;
 				if (f.won) a++; else b++;
 			}
 			if (a >= race - 1 && b >= race - 1) { hill.n++; if (win) hill.won++; }
 			if (down) { back.n++; if (win) back.won++; }
 		}
-		return { seen, won, hill, back, count };
+		return { seen, won, ids, hill, back, count };
 	}
 	function winFrom(sides, race) {
 		if (!race || race < 2 || race > 9) return null;
@@ -316,6 +360,9 @@ const TDCPlayerStats = (() => {
 					const rect = svgEl('rect', { x: r1(x + k * part), y, width: r1(part - (sides.length > 1 && k === 0 ? 1 : 0)), height: size - gap, rx: 4,
 						class: n ? 'ps-heat is-' + s.tone : 'ps-heat is-none', 'fill-opacity': n ? r1(0.12 + 0.88 * p / 100) : null });
 					svg.append(titled(rect, (sides.length > 1 ? s.name + ', ' : '') + a + '–' + b + ': ' + (n ? g.won[a][b] + ' of ' + n + ' won' : 'never at this score')));
+					hint(rect, () => ({ head: 'From ' + a + '–' + b + ', race to ' + race,
+						lines: [[...who(s, sides), n ? { text: p + '%', tone: s.tone } : { text: 'never at this score', tone: 'muted' }, n ? ', ' + g.won[a][b] + ' of ' + n + ' matches won from here' : '']],
+						rows: matchRows(s, g.ids[a][b]) }));
 					if (n) svg.append(svgEl('text', { x: r1(x + k * part + part / 2), y: r1(y + (size - gap) / 2 + (sides.length > 1 ? 3.5 : 4.5)), 'text-anchor': 'middle',
 						class: 'ps-heat-num' + (p >= 55 ? ' is-on' : '') + (sides.length > 1 ? ' is-small' : '') }, String(p)));
 				});
@@ -362,6 +409,14 @@ const TDCPlayerStats = (() => {
 				}
 			});
 			svg.append(svgEl('text', { x: r1(i * step + step / 2), y: win ? mid + 12 : mid - 5, 'text-anchor': 'middle', class: 'pg-tick' }, c.mine + '–' + c.theirs));
+			if (counts.some((x) => x[i])) {
+				const of = (s) => s.matches.filter((m) => m.race_to === race && !m.team_match && m.status === 'complete' && Number(m.mine) === c.mine && Number(m.theirs) === c.theirs);
+				hint(hit(svg, 'rect', { x: r1(i * step), y: 0, width: r1(step), height: H, rx: 3 }), () => ({
+					head: (win ? 'Won ' : 'Lost ') + c.mine + ' : ' + c.theirs,
+					lines: sides.map((s, k) => [...who(s, sides), { text: String(counts[k][i]), tone: counts[k][i] ? s.tone : 'muted' }, counts[k][i] === 1 ? ' match' : ' matches']),
+					rows: sides.flatMap((s) => matchRows(s, ofIds(of(s))))
+				}), c.mine + '–' + c.theirs);
+			}
 		});
 		return svg;
 	}
@@ -413,6 +468,18 @@ const TDCPlayerStats = (() => {
 			svg.append(svgEl('path', { d: t.pts.map((p, j) => (j ? 'L' : 'M') + r1(X(p.k)) + ',' + r1(Y(p.p))).join(' '), class: 'pg-line is-' + s.tone }));
 			for (const p of t.pts) svg.append(titled(svgEl('circle', { cx: r1(X(p.k)), cy: r1(Y(p.p)), r: 3.4, class: 'pg-end is-' + s.tone }), (sides.length > 1 ? s.name + ', ' : '') + 'frame ' + p.k + ': ' + Math.round(p.p) + '% of ' + p.n));
 		});
+		const step = (x1 - x0) / Math.max(maxK - 1, 1);
+		for (let k = 1; k <= maxK; k++) {
+			const at = ts.map((t) => t.pts.find((p) => p.k === k) || null);
+			if (!at.some(Boolean)) continue;
+			hint(hit(svg, 'rect', { x: r1(X(k) - step / 2), y: y0 - 6, width: r1(step), height: y1 - y0 + 12, rx: 3 }), () => ({
+				head: 'Frame ' + k + ' of the match',
+				lines: sides.map((s, i) => {
+					const p = at[i];
+					return [...who(s, sides), p ? { text: Math.round(p.p) + '%', tone: s.tone } : { text: 'too few', tone: 'muted' }, p ? ' won, of ' + p.n + ' frames' : ''];
+				})
+			}), 'Frame ' + k);
+		}
 		return svg;
 	}
 
@@ -489,7 +556,7 @@ const TDCPlayerStats = (() => {
 			const rates = rateFor(s);
 			const R = ratingOf(s);
 			const dots = [...opponentsOf(s).values()].filter((o) => o.won + o.lost >= 3 && rates && rates.has(o.id))
-				.map((o) => ({ name: o.name, n: o.won + o.lost, won: o.won, x: rates.get(o.id), y: 100 * o.won / (o.won + o.lost) }));
+				.map((o) => ({ id: o.id, name: o.name, n: o.won + o.lost, won: o.won, x: rates.get(o.id), y: 100 * o.won / (o.won + o.lost) }));
 			const more = dots.reduce((a, d) => a + d.won - d.n * expect(R, d.x), 0);
 			return { s, R, dots, more };
 		});
@@ -515,14 +582,30 @@ const TDCPlayerStats = (() => {
 			svg.append(svgEl('line', { x1: r1(X(R)), y1: y0, x2: r1(X(R)), y2: y1, class: 'ps-me is-' + s.tone }));
 			svg.append(svgEl('text', { x: r1(X(R) + (X(R) > x1 - 70 ? -4 : 4)), y: y0 + 8 + i * 13, 'text-anchor': X(R) > x1 - 70 ? 'end' : 'start', class: 'ps-me-said is-' + s.tone }, s.name + ', ' + R.toFixed(2)));
 		});
+		const dots = [];
 		sets.forEach((t) => {
 			for (const d of t.dots.sort((a, b) => b.n - a.n)) {
 				const above = d.y >= 100 * expect(t.R, d.x);
-				svg.append(titled(svgEl('circle', { cx: r1(X(d.x)), cy: r1(Y(d.y)), r: r1(3 + 9 * Math.sqrt(d.n / most)),
+				const r = 3 + 9 * Math.sqrt(d.n / most);
+				const dot = titled(svgEl('circle', { cx: r1(X(d.x)), cy: r1(Y(d.y)), r: r1(r),
 					class: 'ps-opp ' + (above ? 'is-above is-' + t.s.tone : sides.length > 1 ? 'is-below is-' + t.s.tone : 'is-below') }),
-				(sides.length > 1 ? t.s.name + ' vs ' : '') + d.name + ' (' + d.x.toFixed(2) + '): ' + d.won + ' of ' + d.n + ' frames won'));
+				(sides.length > 1 ? t.s.name + ' vs ' : '') + d.name + ' (' + d.x.toFixed(2) + '): ' + d.won + ' of ' + d.n + ' frames won');
+				svg.append(dot);
+				dots.push({ t, d, dot, r });
 			}
 		});
+		// Each dot easy to tap, the smallest on top: its opponent, and the matches against them
+		for (const { t, d, dot, r } of dots.slice().sort((a, b) => b.r - a.r)) {
+			hint(hit(svg, 'circle', { cx: dot.getAttribute('cx'), cy: dot.getAttribute('cy'), r: r1(Math.max(r, 9)) }), () => ({
+				head: (sides.length > 1 ? t.s.name + ' vs ' : 'vs ') + d.name,
+				lines: [
+					['Their rating now: ' + d.x.toFixed(2)],
+					[{ text: d.won + ' of ' + d.n, tone: t.s.tone }, ' frames won · the ratings expected ' + (d.n * expect(t.R, d.x)).toFixed(1)]
+				],
+				rows: matchRows(t.s, ofIds(t.s.frames.filter((f) => f.opponent_id === d.id))),
+				lit: dot
+			}), d.name);
+		}
 		const box = node('div', 'ps-block');
 		box.append(svg);
 		const line = node('p', 'ps-line');
@@ -562,6 +645,11 @@ const TDCPlayerStats = (() => {
 				svg.append(titled(svgEl('rect', { x: r1(x), y: r1(y), width: r1(cell), height: r1(cell), rx: 2.5,
 					class: k > c.r ? 'ps-slot' : title ? 'ps-won is-' + c.s.tone : 'ps-reach is-' + c.s.tone }), (sides.length > 1 ? c.s.name + ', ' : '') + c.t.name + ': ' + REACH[c.r]));
 			}
+			hint(hit(svg, 'rect', { x: r1(x - gap / 2), y: 0, width: r1(cell + gap), height: top + 6 * (cell + gap), rx: 3 }), () => ({
+				head: c.t.name,
+				lines: [[...who(c.s, sides), { text: REACH[c.r] === 'Played' ? 'Played' : REACH[c.r] === 'Won' ? 'Won it' : 'Reached the ' + (REACH[c.r] === 'Final' ? 'final' : REACH[c.r]), tone: c.s.tone }, ' · ' + dayWords(c.at)]],
+				rows: look.tour ? [look.tour(c.t, c.s.tone)] : []
+			}), c.t.name);
 			if (title) {
 				const g = svgEl('g', { transform: `translate(${r1(x + cell / 2)},${top - 10})`, class: 'pg-trophy is-' + c.s.tone });
 				g.append(svgEl('path', { d: 'M-5,-6h10v3a5,5 0 0 1 -10,0z M0,4v3 M-3.5,7.5h7' }));
@@ -615,6 +703,11 @@ const TDCPlayerStats = (() => {
 				}
 				const hy = most * (cell + gap) + 8;
 				svg.append(svgEl('path', { d: hexagon(x + cell / 2, hy, 7.5), class: 'ps-hex' + (n.team ? ' is-won is-' + s.tone : '') }));
+				hint(hit(svg, 'rect', { x: r1(x - (step - cell) / 2), y: 0, width: r1(step), height: H, rx: 3 }), () => ({
+					head: dayWords(n.at),
+					lines: [[{ text: won + ' of ' + n.list.length, tone: s.tone }, ' frames won · the team ' + (n.team ? 'won ' : Number(n.m.mine) < Number(n.m.theirs) ? 'lost ' : 'drew ') + n.m.mine + '–' + n.m.theirs]],
+					rows: matchRows(s, [n.m.match_id])
+				}), dayWords(n.at));
 				svg.append(svgEl('text', { x: r1(x + cell / 2), y: hy + 24, 'text-anchor': 'middle', class: 'pg-tick' }, String(new Date(n.at).getDate())));
 			});
 			box.append(svg);
@@ -672,6 +765,11 @@ const TDCPlayerStats = (() => {
 				svg.append(svgEl('text', { x: W, y: y + k * (bh + 2) + bh - 1, 'text-anchor': 'end', class: 'pg-top is-' + sides[k].tone }, pct(v.won, v.n) + '%'));
 			});
 			svg.append(svgEl('line', { x1: r1(X(std / 100)), y1: y - 3, x2: r1(X(std / 100)), y2: y + sides.length * (bh + 2) + 1, class: 'ps-std' }));
+			hint(hit(svg, 'rect', { x: 0, y: i * row, width: W, height: row, rx: 3 }), () => ({
+				head: label(d),
+				lines: [...vals.map((v, k) => [...who(sides[k], sides), v.n ? { text: pct(v.won, v.n) + '%', tone: sides[k].tone } : { text: 'not played', tone: 'muted' }, v.n ? ', ' + v.won + ' of ' + v.n + ' frames won' : '']),
+					'The standard: ' + std + '%']
+			}), label(d));
 		});
 		return svg;
 	}
@@ -683,7 +781,7 @@ const TDCPlayerStats = (() => {
 	function lengths(sides) {
 		const vals = LENGTHS.map((l) => sides.map((s) => {
 			const ms = s.matches.filter((m) => m.race_to && !m.team_match && m.status === 'complete' && l.test(m.race_to));
-			return { n: ms.length, won: ms.filter((m) => Number(m.mine) > Number(m.theirs)).length };
+			return { n: ms.length, won: ms.filter((m) => Number(m.mine) > Number(m.theirs)).length, ms };
 		}));
 		const shown = LENGTHS.map((l, i) => ({ l, v: vals[i] })).filter((x) => x.v.some((v) => v.n));
 		if (!shown.length) return null;
@@ -699,6 +797,11 @@ const TDCPlayerStats = (() => {
 			});
 			svg.append(svgEl('text', { x: r1(i * step + step / 2), y: base + 14, 'text-anchor': 'middle', class: 'pg-tick' }, l.name));
 			svg.append(svgEl('text', { x: r1(i * step + step / 2), y: base + 26, 'text-anchor': 'middle', class: 'pg-tick' }, v.map((x) => x.n).join(' | ') + (v.every((x) => x.n === 1) ? ' match' : ' matches')));
+			hint(hit(svg, 'rect', { x: r1(i * step), y: 0, width: r1(step), height: H, rx: 3 }), () => ({
+				head: 'Races ' + l.name,
+				lines: v.map((x, k) => [...who(sides[k], sides), { text: x.won + ' of ' + x.n, tone: x.n ? sides[k].tone : 'muted' }, ' matches won']),
+				rows: sides.flatMap((s, k) => matchRows(s, ofIds(v[k].ms)))
+			}), 'Races ' + l.name);
 		});
 		return svg;
 	}
@@ -714,7 +817,8 @@ const TDCPlayerStats = (() => {
 			for (const f of s.frames) {
 				const v = where.get(f.match_id);
 				if (!v) continue;
-				if (!m.has(v.id)) m.set(v.id, { v, of: sides.map(() => ({ won: 0, n: 0 })) });
+				if (!m.has(v.id)) m.set(v.id, { v, of: sides.map(() => ({ won: 0, n: 0, ids: new Set() })) });
+				m.get(v.id).of[k].ids.add(f.match_id);
 				m.get(v.id).of[k].n++;
 				if (f.won) m.get(v.id).of[k].won++;
 			}
@@ -741,6 +845,11 @@ const TDCPlayerStats = (() => {
 				vals.append(node('b', 'is-' + sides[k].tone, o.n ? pct(o.won, o.n) + '%' : '–'));
 			});
 			row.append(mark, words, bars, vals);
+			hint(row, () => ({
+				head: r.v.name,
+				lines: r.of.map((o, k) => [...who(sides[k], sides), o.n ? { text: pct(o.won, o.n) + '%', tone: sides[k].tone } : { text: 'not played here', tone: 'muted' }, o.n ? ', ' + o.won + ' of ' + o.n + ' frames won' : '']),
+				rows: sides.flatMap((s, k) => matchRows(s, r.of[k].ids))
+			}), r.v.name);
 			box.append(row);
 		}
 		return box;
@@ -783,6 +892,14 @@ const TDCPlayerStats = (() => {
 				(sides.length > 1 ? sides[k].name + ', ' : '') + (i === BINS - 1 ? i * BIN + ' minutes or more' : i * BIN + '–' + (i + 1) * BIN + ' minutes') + ': ' + x.won + ' of ' + x.n + ' won'));
 			if (wl) svg.append(svgEl('rect', { x: r1(bx), y: r1(base - wl), width: r1(bw - 1), height: r1(wl), rx: 2, class: 'ps-won is-' + sides[k].tone }));
 		}));
+		for (let i = 0; i < BINS; i++) {
+			if (!bins.some((b) => b[i].n)) continue;
+			const said = i === BINS - 1 ? i * BIN + ' minutes or more' : i * BIN + '–' + (i + 1) * BIN + ' minutes';
+			hint(hit(svg, 'rect', { x: r1(x0 + i * step), y: 0, width: r1(step), height: base + 2, rx: 3 }), () => ({
+				head: 'Frames of ' + said,
+				lines: bins.map((b, k) => [...who(sides[k], sides), { text: b[i].won + ' of ' + b[i].n, tone: b[i].n ? sides[k].tone : 'muted' }, ' won'])
+			}), said);
+		}
 		svg.append(svgEl('line', { x1: x0, y1: base, x2: x1, y2: base, class: 'pg-grid' }));
 		for (let i = 0; i < BINS; i += 1) svg.append(svgEl('text', { x: r1(x0 + i * step), y: base + 13, 'text-anchor': i ? 'middle' : 'start', class: 'pg-tick' }, String(i * BIN)));
 		svg.append(svgEl('text', { x: x1, y: H - 2, 'text-anchor': 'end', class: 'pg-tick' }, 'minutes a frame'));

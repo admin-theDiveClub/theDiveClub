@@ -8,7 +8,7 @@
 //               Leagues, Tournaments, League nights and Matches), Rating over
 //               time, the year, Streaks, Moments; the hero's parts open their cards (Personal details
 //               kept on Save and read again, Picture, Details from the empty
-//               space), form as squares (a tapped square says its frame), the
+//               space), Form a square a match (a tapped square shows its match in a hint card), the
 //               match filter as one switch, rows in their state's colour; More
 //               opens the Account card, each of its screens in turn (an ID
 //               added: passport, the country by search); the old Account
@@ -121,7 +121,7 @@ export default {
 			{ name: 'Moments', shot: { of: '#pp-moments' } },
 			{ name: 'no comparing on your own', eval: 'document.getElementById("pp-c-head").hidden && document.getElementById("pp-about-section").hidden ? null : "your own profile compares"' },
 			{ name: 'form as squares', eval: '(() => { const m = document.querySelector("#pp-form .mg-sq-meter"); if (!m) return "no squares in Form"; const n = m.querySelectorAll(".mg-sq-box").length; return n >= 1 && n <= 10 ? null : n + " squares"; })()' },
-			{ name: 'tap a square', eval: '(() => { document.querySelector("#pp-form .mg-sq-box").click(); const t = document.querySelector("#pp-form .pp-form-line").textContent; return /^(Won|Lost)/.test(t) ? null : "the square says: " + t; })()', shot: { of: '#pp-form' } },
+			{ name: 'tap a square', eval: '(() => { document.querySelector("#pp-form .mg-sq-box").click(); const c = document.querySelector(".mg-hint[data-shown]"); if (!c) return "no hint card"; return c.querySelector(".mg-rrow") && /^(Won|Lost|Drew)/.test(c.querySelector(".mg-hint-line b").textContent) ? null : "the card says: " + c.textContent; })()', shot: true },
 			{ name: 'Streaks', eval: filled('overview'), shot: { of: '#pp-streaks' } },
 			...sections(['break', 'pressure', 'opponents', 'game']),
 			{ name: 'Events', click: '#pp-secs [data-sec=events]', wait: 600 },

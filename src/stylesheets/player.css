@@ -821,19 +821,24 @@ a.ps-rival:focus-visible { outline: none; }
 .pp-msg .mg-msg:not([data-shown]) { display: none; }
 .pp-msg .mg-msg .btn { flex: 0 1 auto; width: auto; margin: 0; }
 
-/* Form: a row of squares, a frame each (TDCSquares.meter); the words of the one tapped under it */
+/* Form: a row of squares, a match each (TDCSquares.meter, UV 19 Dec); a tap shows the match in a hint card (TDCHint) */
 .pp-form { display: block; }
 .pp-form::before, .pp-form::after { display: none; }
 .pp-form .pp-form-row,
 .pp-form .pp-form-row.is-mine,
 .pp-form .pp-form-row.is-them { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-height: 0; padding: 0; border: 0; }
 .pp-form .mg-sq-box { cursor: pointer; }
-.pp-form .mg-sq-box.pp-sq-broke { outline: 2px solid var(--color-warning); outline-offset: 2px; }
-.pp-form .mg-sq-box.is-chosen { box-shadow: 0 0 0 2px var(--text-primary); }
-.pp-form-line { min-height: 1.3em; margin: 0; font-size: 0.85rem; text-align: center; }
 /* Each player's colour, as the stars: green for you (or the left of Compare), cream otherwise */
 .pp-form .pp-form-row.is-them .mg-sq-box.is-in { background: var(--text-primary); border-color: var(--text-primary); }
 .pp-form .pp-form-row + .pp-form-row { margin-top: var(--space-2); }
+/* The drawings' words and trophies let a tap through to the mark under them (TDCHint) */
+.pg-svg text, .pg-svg .pg-trophy { pointer-events: none; }
+.pg-pick { visibility: hidden; fill: var(--bg-base); stroke-width: 2.5px; pointer-events: none; }
+.pg-pick.mg-hint-lit { visibility: visible; }
+.pg-pick.is-me { stroke: var(--color-primary); }
+.pg-pick.is-them { stroke: var(--text-primary); }
+.ps-club.mg-hintable { border-radius: var(--radius-sm); }
+.pp-moment.mg-hintable { cursor: pointer; }
 
 /* The match filter: one switch (TDCParts.stops) in the middle */
 .player-page .pp-mtabs { display: flex; justify-content: center; margin: var(--space-3) auto 0; }
