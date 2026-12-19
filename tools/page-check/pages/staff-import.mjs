@@ -130,7 +130,45 @@ export default {
 				if (!/Team round robin: 2 teams, 2 a side and up to 1 reserve, each pair once/.test($('.staff-import-event').textContent)) return 'the format line: ' + $('.staff-import-event').textContent;
 				if (!/Cue Team One, Cue Team Two/.test($$('#import .staff-import-stage')[1].textContent)) return 'Round 1 does not name its groups';
 				if (!/1 pair CueScore gave nobody/.test($$('#import .staff-import-stage')[1].textContent)) return 'the unplayed pair is not said';
-				return wide();`, { shot: 'full' })
+				return wide();`, { shot: 'full' }),
+			{ name: 'the box a third time', goto: '/staff/import/', expect: '#import-ask:not([hidden]) #import-link' },
+			step('the log as it builds', `
+				// The edge function's stream: a step at a time, then the result
+				const say = ['From CueScore: Cue Team Championships', 'Read as ours: Team round robin, 2 teams, 4 players, 1 match played, 3 frames',
+					'Players: 2 linked, 2 new walk-ins', 'Writing 1 match, 3 frames', 'Built, then undone: a preview keeps nothing'];
+				supabaseClient.functions.invoke = async (name, opts) => {
+					if (!opts.body.stream) return { data: null, error: new Error('not asked to stream') };
+					const enc = new TextEncoder();
+					const body = new ReadableStream({ async start(c) {
+						for (const step of say) { c.enqueue(enc.encode('data: ' + JSON.stringify({ step }) + '\\n\\n')); await sleep(250); }
+						c.enqueue(enc.encode('data: ' + JSON.stringify({ result: ${real(TEAMS)} }) + '\\n\\n'));
+						c.close();
+					} });
+					return { data: new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }), error: null };
+				};
+				$('#import-link').value = 'https://cuescore.com/tournament/Cue+Team+Championships/5000007';
+				$('#import-preview').click();
+				if (!(await until(() => $$('#import-log li').length >= 2))) return 'no log while it builds';
+				if (!$('#import-log li:last-child.is-now')) return 'the step under way is not marked';
+				if (!(await until(() => $('.staff-import-save')))) return 'no Save: ' + $('#status-msg').textContent;
+				const lines = $$('#import-log li').map((x) => x.textContent);
+				if (lines.join('|') !== say.join('|')) return 'the log: ' + lines.join('|');
+				if ($('#import-log .is-now')) return 'a step is still marked under way';
+				return wide();`, { shot: 'full' }),
+			step('a stream that fails', `
+				supabaseClient.functions.invoke = async () => {
+					const enc = new TextEncoder();
+					const body = new ReadableStream({ start(c) {
+						c.enqueue(enc.encode('data: {"step":"From CueScore: Cue Team Championships"}\\n\\n'));
+						c.enqueue(enc.encode('data: {"error":"TDC (Error): CueScore did not answer."}\\n\\n'));
+						c.close();
+					} });
+					return { data: new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }), error: null };
+				};
+				$('#import-preview').click();
+				if (!(await until(() => $('#import-log li.is-failed')))) return 'the failure is not in the log';
+				if (!/CueScore did not answer/.test($('#status-msg').textContent)) return 'the status: ' + $('#status-msg').textContent;
+				return null;`, { shot: true, expectError: true })
 		];
 	}
 };

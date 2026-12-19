@@ -7,14 +7,17 @@
 // knockout round by round), the counts, and each CueScore player as Linked, Suggested or a
 // New walk-in. A player's row opens its card: one of ours instead, or a new walk-in.
 // Nothing is kept until Save, which fetches it again and builds it for good. Done says where
-// it is, and each new walk-in with the link to their page, to share.
+// it is, and each new walk-in with the link to their page, to share. While either builds, the
+// log under the link says each step as the database finishes it (UV, 19 Dec: "a progress log
+// so I know what's happening").
 // Needs: supabaseClient.js, tdc.js, parts/common.js, card.js (parts.css), staff-common.js.
 
 TDCLoader.hold((async () => {
 	const AREA = 'StaffImport';
 	const form = document.getElementById('import-ask'), linkEl = document.getElementById('import-link');
 	const box = document.getElementById('import'), statusEl = document.getElementById('status-msg');
-	if (!form || !linkEl || !box || !statusEl) {
+	const logEl = document.getElementById('import-log');
+	if (!form || !linkEl || !box || !statusEl || !logEl) {
 		TDC.error(AREA, 'the page is missing its link box, its preview or its status line.');
 		return;
 	}
@@ -40,20 +43,67 @@ TDCLoader.hold((async () => {
 	// The owner's players: CueScore id → one of ours, or null for a new walk-in
 	let choices = {};
 
-	// The edge function; its own words when it refuses
+	// The edge function; its own words when it refuses. It answers as it builds: a step at a
+	// time into the log, then the result (a stream of server-sent events). A plain answer is the
+	// result alone (a function deployed before the log)
 	async function ask(body) {
-		const { data, error } = await supabaseClient.functions.invoke('cuescore-import', { body });
+		logStart();
+		const { data, error } = await supabaseClient.functions.invoke('cuescore-import', { body: { ...body, stream: true } });
 		if (error) {
 			let said = null;
 			try { said = (await error.context.json()).error; } catch (e) { /* no words came back */ }
 			const err = new Error(said || 'TDC (Error): could not reach the import (' + (error.message || 'no answer') + ').');
+			logEnd(err.message);
 			throw err;
 		}
-		return data;
+		if (!(typeof Response !== 'undefined' && data instanceof Response)) { logEnd(); return data; }
+		const reader = data.body.getReader(), decoder = new TextDecoder();
+		let buffer = '', result = null, failed = null;
+		const take = (chunk) => {
+			for (const line of chunk.split('\n')) {
+				if (!line.startsWith('data: ')) continue;
+				const o = JSON.parse(line.slice(6));
+				if (o.step) logStep(o.step);
+				else if (o.error) failed = o.error;
+				else if (o.result) result = o.result;
+			}
+		};
+		for (;;) {
+			const { value, done } = await reader.read();
+			if (done) break;
+			buffer += decoder.decode(value, { stream: true });
+			let at;
+			while ((at = buffer.indexOf('\n\n')) >= 0) { take(buffer.slice(0, at)); buffer = buffer.slice(at + 2); }
+		}
+		if (buffer.trim()) take(buffer);
+		if (failed || !result) {
+			const err = new Error(failed || 'TDC (Error): the import stopped before it said how it ended.');
+			logEnd(err.message);
+			throw err;
+		}
+		logEnd();
+		return result;
 	}
 
-	// A big event takes a while: a league of 420 matches about 35 s on the live database (18 Dec).
-	// So the dots wait as long as Supabase lets a function run (150 s), not their usual 20 s,
+	// The log: a line a step, the newest marked as the one under way
+	function logStart() {
+		logEl.replaceChildren();
+		logEl.hidden = false;
+	}
+	function logStep(line) {
+		const last = logEl.lastElementChild;
+		if (last) last.classList.remove('is-now');
+		logEl.append(node('li', 'is-now', line));
+	}
+	function logEnd(failed) {
+		const last = logEl.lastElementChild;
+		if (last) last.classList.remove('is-now');
+		if (failed) logEl.append(node('li', 'is-failed', failed));
+		if (!logEl.children.length) logEl.hidden = true;
+	}
+
+	// A big event takes a while: 190 matches of 25 frames about 11 s locally since the bulk
+	// writer (19 Dec), a league of 420 matches 35 s on the live database before it. So the dots wait as long as Supabase lets a function run (150 s), not their usual 20 s,
 	// which gave up while the import carried on, and a second press queued behind the first.
 	// One call at a time: a press while one is out is told so
 	const WAIT = 170000;
@@ -79,7 +129,7 @@ TDCLoader.hold((async () => {
 
 	async function preview() {
 		box.replaceChildren();
-		TDC.status(statusEl, 'Reading it from CueScore and building it, to show. A big event takes up to two minutes.', '');
+		TDC.status(statusEl, 'Reading it from CueScore and building it, to show.', '');
 		try {
 			last = await waitFor(form.querySelector('button'), () => ask({ link, choices: Object.keys(choices).length ? choices : null }));
 			await readOurs(last.players || []);
@@ -357,7 +407,7 @@ TDCLoader.hold((async () => {
 		const all = {};
 		for (const p of last.players) all[p.id] = choices[p.id] !== undefined ? choices[p.id] : p.player_id || null;
 		if (out) { TDC.status(statusEl, 'Still working on the last one. Wait for it to finish.', 'error'); return; }
-		TDC.status(statusEl, 'Bringing it in. A big event takes up to two minutes.', '');
+		TDC.status(statusEl, 'Bringing it in.', '');
 		let r;
 		try {
 			r = await waitFor(button, () => ask({ link, choices: all, save: true }));

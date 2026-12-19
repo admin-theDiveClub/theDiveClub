@@ -17,6 +17,7 @@ import postgres from 'npm:postgres@3.4.5';
 import { idOf, normalize, urls, type Event } from './cuescore.ts';
 
 const LOG = '[cuescore-import]';
+const STEP = 'Step: ';
 
 // Browsers may only call this from our own site. Not the security check (the owner check is)
 const ALLOWED_ORIGINS = ['https://thediveclub.org', 'http://localhost:8080'];
@@ -121,20 +122,43 @@ Deno.serve(async (req) => {
 		return reply(req, 400, { error: 'TDC (Error): ' + (e as Error).message });
 	}
 	const save = body.save === true;
+	// The page asks for the build's steps as they happen (UV, 19 Dec: "you should show a progress
+	// log so I know what's happening"): a streamed answer, a line a step, then the result
+	const stream = body.stream === true;
 
-	const sql = postgres(env.SUPABASE_DB_URL!, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 15 });
+	// The database says each step as a notice, "Step: …" (private.tdc_cuescore_*); every other
+	// notice is only logged
+	let say: (line: string) => void = () => {};
+	const sql = postgres(env.SUPABASE_DB_URL!, {
+		max: 1, prepare: false, idle_timeout: 5, connect_timeout: 15,
+		onnotice: (n) => {
+			const m = String(n.message ?? '');
+			if (m.startsWith(STEP)) say(m.slice(STEP.length));
+			else console.log(LOG, 'Notice:', m);
+		},
+	});
 	try {
 		// The owner, before CueScore is asked anything
 		const [{ owner }] = await sql.begin(async (tx) => {
 			await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: user.id, role: 'authenticated' })}, true)`;
 			return await tx`select private.tdc_is_site_owner() as owner`;
 		});
-		if (!owner) return reply(req, 403, { error: 'Only the site owner can bring events in from CueScore.' });
+		if (!owner) {
+			await sql.end({ timeout: 5 });
+			return reply(req, 403, { error: 'Only the site owner can bring events in from CueScore.' });
+		}
+	} catch (e) {
+		await sql.end({ timeout: 5 });
+		return reply(req, 400, { error: 'TDC (Error): ' + ((e as Error).message || String(e)) });
+	}
 
+	const run = async () => {
+		const started = Date.now();
 		const event = await fetchJson(urls(id).event, 'event') as Record<string, unknown>;
 		if (!event || typeof event !== 'object' || !('tournamentId' in event)) {
-			return reply(req, 404, { error: 'CueScore has no event ' + id + '.' });
+			throw new Error('CueScore has no event ' + id + '.');
 		}
+		say('From CueScore: ' + String(event.name ?? id));
 		const participants = await fetchJson(urls(id).participants, 'players');
 		// A team event's frames are its sub-matches, all in one answer (7 MB for a 12-team league)
 		const subs = Number(event.type) === 1 ? await fetchJson(urls(id).subs, 'frames') : null;
@@ -143,9 +167,12 @@ Deno.serve(async (req) => {
 			participants: Array.isArray(participants) ? participants : (participants as { participants?: unknown[] })?.participants as unknown[] ?? null,
 			subs: Array.isArray(subs) ? subs : null,
 		});
+		const c = read.counts;
+		say('Read as ours: ' + [read.format_label, c.teams ? c.teams + ' teams' : null, c.players + ' players',
+			c.played + ' matches played', c.frames + ' frames'].filter(Boolean).join(', '));
 		const raw = save ? await gzip(JSON.stringify({ fetched_at: new Date().toISOString(), event, participants, subs })) : null;
 
-		const started = Date.now();
+		const building = Date.now();
 		const [{ x }] = await sql.begin(async (tx) => {
 			await tx`set local statement_timeout = '300s'`;
 			// One import at a time. Each build makes an event as its owner, so a second one waited
@@ -155,13 +182,45 @@ Deno.serve(async (req) => {
 			return await tx`select public.tdc_cuescore_import(${user.id}::uuid, ${tx.json(read as never)}::jsonb,
 				${choices ? tx.json(choices) : null}::jsonb, ${save}, ${raw}::bytea) as x`;
 		});
-		console.log(LOG, (save ? 'Saved' : 'Previewed'), id, 'in', Date.now() - started, 'ms');
-		return reply(req, 200, { event: forPage(read), ...x });
-	} catch (e) {
+		console.log(LOG, (save ? 'Saved' : 'Previewed'), id, 'in', Date.now() - building, 'ms');
+		say('Done in ' + Math.round((Date.now() - started) / 100) / 10 + ' s');
+		return { event: forPage(read), ...x };
+	};
+	const failed = (e: unknown) => {
 		const message = (e as Error).message || String(e);
 		console.error(LOG, 'Failed for', id, message);
-		return reply(req, /site owner/.test(message) ? 403 : 400, { error: message.startsWith('TDC (Error)') ? message : 'TDC (Error): ' + message });
-	} finally {
-		await sql.end({ timeout: 5 });
+		return message.startsWith('TDC (Error)') ? message : 'TDC (Error): ' + message;
+	};
+
+	if (!stream) {
+		try {
+			return reply(req, 200, await run());
+		} catch (e) {
+			return reply(req, 400, { error: failed(e) });
+		} finally {
+			await sql.end({ timeout: 5 });
+		}
 	}
+
+	// Streamed: each step as it happens, then { result } or { error }, as server-sent events
+	const encoder = new TextEncoder();
+	const body$ = new ReadableStream({
+		async start(controller) {
+			const send = (o: unknown) => controller.enqueue(encoder.encode('data: ' + JSON.stringify(o) + '\n\n'));
+			say = (line) => send({ step: line });
+			try {
+				send({ result: await run() });
+			} catch (e) {
+				send({ error: failed(e) });
+			} finally {
+				say = () => {};
+				await sql.end({ timeout: 5 });
+				controller.close();
+			}
+		},
+	});
+	return new Response(body$, {
+		status: 200,
+		headers: { ...corsHeaders(req), 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' },
+	});
 });

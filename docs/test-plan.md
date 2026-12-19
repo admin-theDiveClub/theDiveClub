@@ -277,8 +277,8 @@ After UD23 (the migration pushed, `cuescore-import` and the site deployed). A co
 
 | # | Do this | What you should see | Status |
 |---|---|---|---|
-| 17.1 | /staff/import/: paste CueScore 78051763, Preview | Team round robin: 20 teams, 5 a side and up to 2 reserves; three scores brought in otherwise and 5 frames not played, listed; "And beside it: … · Round 1", 20 groups named after the teams. If it says the function timed out, tell Claude | ☐ |
-| 17.2 | Save, then Open, then Open Round 1 | The event: 20 teams, each match its team card frame by frame. Round 1: groups headed by the teams' names, the format tile says Groups | ☐ |
+| 17.1 | /staff/import/: paste CueScore 78051763, Preview | Under the link, a line a step as it goes: From CueScore, Read as ours, Players, Teams: 20, Writing 190 matches, 4750 frames, Checked against CueScore, Round 1, Built, then undone. In about 15 s: Team round robin: 20 teams, 5 a side and up to 2 reserves; three scores brought in otherwise and 5 frames not played, listed; "And beside it: … · Round 1", 20 groups named after the teams. If it stops with a red line, tell Claude what it says | ☐ |
+| 17.2 | Save (the log again, ending Saved), then Open, then Open Round 1 | The event: 20 teams, each match its team card frame by frame. Round 1: groups headed by the teams' names, the format tile says Groups | ☐ |
 | 17.3 | On a phone: the arrow beside the banner, both ways | Next from the event to its Round 1, back from Round 1 to the event; the banner narrower to make room, nothing over it | ☐ |
 
 ---

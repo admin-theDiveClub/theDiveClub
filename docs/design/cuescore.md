@@ -60,7 +60,7 @@ Public, no key, beta ("use at your own risk"): keep the raw responses with each 
 
 **Matches without frame detail** (e.g. 59804662: race to 3, results typed in, lags and B&Fs empty): keep the right frames won and lost for each player without inventing lags, B&Fs or order. Choose between `tdc_set_match_override` and frames recorded as results only, and record why.
 
-**Write path:** as the owner, through the `tdc_` functions where they fit — for team matches the proven path is `tdc_submit_lineup` (home, away) → `tdc_record_frame` per frame (winner, break side, result) → `tdc_submit_card` (home, away); CueScore IDs on fixtures in `external_ref`. Where a function can't take history, say why and record it. Check every frame's players and every final score against CueScore before finishing. **All or nothing.**
+**Write path:** as the owner, checked once; since D13 (19 Dec) every match is written in bulk, the card's own rows straight from CueScore's (`docs/systems/tournaments.md`, "Written in bulk"); CueScore IDs on fixtures in `external_ref`. Where a function can't take history, say why and record it. Check every frame's players and every final score against CueScore before finishing. **All or nothing.**
 
 **Notifications:** an import tells nobody anything. Lineup locks create `lineup_locked` rows whose `created_at` is not the transaction time (on 18 Dec a cleanup by `now()` missed them), so remove whatever the import created by match, competition and kind before `pushed_at` is set — and check no push went.
 
