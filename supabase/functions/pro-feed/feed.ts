@@ -5,7 +5,9 @@
 // every tour together and never more than once an hour (UV, 18 Dec: "One call an hour or less
 // for all"), and makes that one call:
 //   events   the tour's event list: the event on today becomes the one followed (or none changes)
-//   matches  the followed event's matches: its bracket worked out (snooker.ts) and made so
+//   matches  the followed event's matches: its bracket worked out (snooker.ts) and made so. The
+//            free key reads from yesterday on, so the matches the site already holds (known,
+//            from tdc_pro_next) are kept, and what the source lists is laid over them
 // A failure is kept on the tour for the owner's page and logged; the next hour tries again.
 
 import { drawOf, eventOn, type ApiEvent, type ApiMatch } from './snooker.ts';
@@ -21,7 +23,7 @@ export type Deps = {
 	today: () => string;   // YYYY-MM-DD, UTC
 	log: (...args: unknown[]) => void;
 };
-type Next = { tour: string; read: 'events' | 'matches'; event: ApiEvent | null };
+type Next = { tour: string; read: 'events' | 'matches'; event: ApiEvent | null; known?: ApiMatch[] };
 
 async function call(d: Deps, fn: string, args?: Record<string, unknown>) {
 	const { data, error } = await d.rpc(fn, args);
@@ -35,6 +37,12 @@ async function snooker(d: Deps, path: string) {
 	const text = await res.text();
 	if (!res.ok) throw new Error('SnookerAPI answered ' + res.status + ' to ' + path + ': ' + text.slice(0, 200));
 	try { return JSON.parse(text); } catch { throw new Error('SnookerAPI answered ' + path + ' with something not JSON'); }
+}
+
+// What the site holds, with what the source lists now laid over it, match by match
+export function withKnown(known: ApiMatch[], listed: ApiMatch[]): ApiMatch[] {
+	const ids = new Set(listed.map((m) => m.id));
+	return [...known.filter((m) => !ids.has(m.id)), ...listed];
 }
 
 export async function run(d: Deps): Promise<Record<string, unknown>> {
@@ -51,7 +59,7 @@ export async function run(d: Deps): Promise<Record<string, unknown>> {
 		}
 		if (!next.event?.id) throw new Error('no event is followed');
 		const page = await snooker(d, '/matches?event_id=' + encodeURIComponent(next.event.id) + '&per_page=200');
-		const draw = drawOf((page?.data ?? []) as ApiMatch[]);
+		const draw = drawOf(withKnown(next.known ?? [], (page?.data ?? []) as ApiMatch[]));
 		if (!draw) return { tour: 'snooker', read: 'matches', event: next.event.name, note: 'no main-draw match listed yet' };
 		const applied = await call(d, 'tdc_pro_apply_snooker', { p_draw: draw });
 		return { tour: 'snooker', read: 'matches', event: next.event.name, applied };

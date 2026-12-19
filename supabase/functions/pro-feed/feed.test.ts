@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { run, SNOOKER_API, type Deps } from './feed.ts';
+import { run, withKnown, SNOOKER_API, type Deps } from './feed.ts';
 import { SCOTTISH_OPEN } from './snooker.fixtures.ts';
 
 const SO = { id: 'ev_axn3nkst', name: '2026 Scottish Open', tour: 'professional', start_date: '2026-12-14', end_date: '2026-12-20' };
@@ -63,4 +63,23 @@ test('no key: said, and no call out', async () => {
 	const { d, fetched } = deps({ tour: 'snooker', read: 'events', event: null }, {}, '');
 	assert.match(String((await run(d)).failed), /SNOOKER_API_KEY/);
 	assert.equal(fetched.length, 0);
+});
+
+test('the matches the source has forgotten: the site\'s own kept, what it lists laid over them', async () => {
+	// 19 Dec: the free key no longer lists the last 16. The site holds them, and the quarter-finals as scheduled
+	const known = SCOTTISH_OPEN;
+	const listed = SCOTTISH_OPEN.filter((m) => m.round === 'quarter_final')
+		.map((m) => ({ ...m, status: 'finished', player_one: { ...m.player_one, score: 6 }, player_two: { ...m.player_two, score: 2 }, winner_id: m.player_one.id }));
+	const { d, rpcs } = deps({ tour: 'snooker', read: 'matches', event: SO, known }, { '/matches': { data: listed } });
+	await run(d);
+	const draw = rpcs.find((r) => r.fn === 'tdc_pro_apply_snooker')!.args!.p_draw as { size: number; rounds: { slots: { external_ref: string; status: string; home_score: number | null }[] }[] };
+	assert.equal(draw.size, 16);
+	assert.equal(draw.rounds[0].slots.length, 8);
+	assert.deepEqual(draw.rounds[1].slots.map((s) => [s.status, s.home_score]), Array(4).fill(['finished', 6]));
+});
+
+test('withKnown: a match listed now replaces the one held', () => {
+	const held = SCOTTISH_OPEN.slice(0, 2);
+	const now = [{ ...SCOTTISH_OPEN[0], status: 'finished' }];
+	assert.deepEqual(withKnown(held, now).map((m) => [m.id, m.status]), [[SCOTTISH_OPEN[1].id, SCOTTISH_OPEN[1].status], [SCOTTISH_OPEN[0].id, 'finished']]);
 });

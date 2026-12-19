@@ -1,10 +1,11 @@
 -- Pro events (migration 20261218084900_pro_events, docs/design/pro-events.md): the owner's switch;
 -- one call an hour for every tour together; a snooker event's draw made what the source says,
--- read after read; nobody but the feed runs or scores one; a pro is one walk-in from event to
+-- read after read, and what the site holds handed back to the feed (20261219082055, since the
+-- source forgets a match a day after it is played); nobody but the feed runs or scores one; a pro is one walk-in from event to
 -- event.
 begin;
 \ir _helpers.psql
-select plan(26);
+select plan(29);
 
 select tests.create_user('Pro Owner') as owner \gset
 select tests.create_user('Pro Stranger') as stranger \gset
@@ -41,6 +42,13 @@ create function pg_temp.places() returns text language sql as $$
 	left join public.tbl_match_result_override o on o.match_id = f.match_id and o.published_at is not null;
 $$;
 -- The feed's call, as the service role, then its mark gone as it is when the request ends
+-- What the site holds, as the feed is handed it: id round best-of home-away winner status
+create function pg_temp.known(p_comp uuid) returns text language sql as $$
+	select string_agg(m->>'id' || ' ' || (m->>'round') || ' ' || (m->>'best_of') || ' '
+		|| (m->'player_one'->>'id') || coalesce(m->'player_one'->>'score', '') || '-' || (m->'player_two'->>'id') || coalesce(m->'player_two'->>'score', '')
+		|| ' ' || coalesce(m->>'winner_id', '-') || ' ' || (m->>'status') || case when (m->>'walkover')::boolean then ' walkover' else '' end, ', ')
+	from jsonb_array_elements(private.tdc_pro_snooker_known(p_comp)) m;
+$$;
 create function pg_temp.feed(p_draw jsonb) returns jsonb language plpgsql as $$
 declare v jsonb;
 begin
@@ -104,6 +112,12 @@ select is((select (r.rules->>'win_condition_target') from public.tbl_round_rules
 	where s.competition_id = :'comp' and r.round = 2), '19', 'the final''s own best of 19');
 select is((select count(*)::integer from public.tbl_matches m where m.id in (select match_id from public.tbl_fixtures f join public.tbl_stages s on s.id = f.stage_id where s.competition_id = :'comp')), 2,
 	'two matches, the same two');
+select is(pg_temp.known(:'comp'), 'mt_2 semi_final 11 c4-d6 d finished, mt_1 semi_final 11 a6-b3 a finished, mt_3 final 19 d-a - scheduled',
+	'what the site holds, read back as the source listed it');
+set local role service_role;
+update public.tbl_pro_tours set read_at = now() - interval '1 hour' where id = 'snooker';
+select is(jsonb_array_length(public.tdc_pro_next()->'known'), 3, 'and handed to the feed with the hour''s read');
+reset role;
 
 -- ─── Read 3: nothing new, nothing written ───
 select is(pg_temp.feed(pg_temp.draw(jsonb_build_array(
@@ -133,6 +147,8 @@ select pg_temp.feed(pg_temp.draw(jsonb_build_array(
 select isnt((select competition_id from public.tbl_pro_tours where id = 'snooker'), :'comp'::uuid, 'the tour follows the new event');
 select is(private.tdc_tournament_status(:'comp'), 'complete', 'the last one stays as it was');
 select is(pg_temp.places(), '1.1 mt_9 ac walkover, 1.2 mt_8 bd, 2.1 - ', 'a walkover given, not played');
+select is(pg_temp.known((select competition_id from public.tbl_pro_tours where id = 'snooker')), 'mt_9 semi_final 11 a-c a finished walkover, mt_8 semi_final 11 b-d - scheduled',
+	'a walkover read back as one');
 select is((select count(distinct en.solo_player_id)::integer from public.tbl_entries e join public.tbl_entities en on en.id = e.entity_id
 	join public.tbl_competitions c on c.id = e.competition_id where c.pro_tour = 'snooker'), 4, 'four pros, one record each, across both events');
 

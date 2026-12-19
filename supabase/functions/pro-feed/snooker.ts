@@ -10,6 +10,8 @@
 //
 // The free key reads from yesterday on, so an event first read while it is running starts at the
 // earliest round still listed, and a round partly played before then has places nobody fills.
+// After that nothing is lost: the feed hands in what the site already holds with what is
+// listed now (feed.ts, withKnown), since a match drops off the list a day after it is played.
 
 export type ApiPlayer = { id: string; name: string; score: number | null } | null;
 export type ApiMatch = {
