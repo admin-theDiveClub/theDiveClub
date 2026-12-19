@@ -271,6 +271,16 @@ After UD11. One phone, signed in as yourself. About 10 minutes.
 | 16.13 | Tap the marks: Form's squares, a night of the year, the rating line, a star label, a row of Where you stand, a Moment; then a mark in each section | Form is your last 10 matches. Each tap shows a small card over the mark, the mark lit: what it is, your numbers, and its matches as rows that open them. The line picks the nearest day: the rating, how it moved, that day's tournaments and matches. A tap elsewhere closes it. On Compare the card names both of you | ☐ |
 | 16.7 | A tournament under way: tap a player in the standings, then **Player** on the switch over the draw | In place of the draw: the player, four tiles (frames, matches, own break, B&F), their star from this event, their matches in order with the round, frames as squares and the score. Tap another player: it follows. Draw brings the bracket back | ☐ |
 
+## 17. A CueScore team round robin
+
+After UD23 (the migration pushed, `cuescore-import` and the site deployed). A computer for the import, then a phone. About 10 minutes.
+
+| # | Do this | What you should see | Status |
+|---|---|---|---|
+| 17.1 | /staff/import/: paste CueScore 78051763, Preview | Team round robin: 20 teams, 5 a side and up to 2 reserves; three scores brought in otherwise and 5 frames not played, listed; "And beside it: … · Round 1", 20 groups named after the teams. If it says the function timed out, tell Claude | ☐ |
+| 17.2 | Save, then Open, then Open Round 1 | The event: 20 teams, each match its team card frame by frame. Round 1: groups headed by the teams' names, the format tile says Groups | ☐ |
+| 17.3 | On a phone: the arrow beside the banner, both ways | Next from the event to its Round 1, back from Round 1 to the event; the banner narrower to make room, nothing over it | ☐ |
+
 ---
 
 ## Notes and results

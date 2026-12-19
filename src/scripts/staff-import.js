@@ -25,7 +25,7 @@ TDCLoader.hold((async () => {
 	const some = (n, word, many) => Number(n || 0).toLocaleString('en-ZA') + ' ' + (n === 1 ? word : many || word + 's');
 	const STATE = { linked: 'Linked', suggested: 'Suggested', new: 'New walk-in' };
 	// A button on a message pill: to an event's page
-	const opens = (id) => { const a = node('a', 'btn btn-secondary btn-sm', 'Open it'); a.href = '/competition/?c=' + encodeURIComponent(id); return a; };
+	const opens = (id, words) => { const a = node('a', 'btn btn-secondary btn-sm', words || 'Open it'); a.href = '/competition/?c=' + encodeURIComponent(id); return a; };
 
 	// Only the owner gets anything back from the function; the page says so before a paste
 	const { data: owner, error: ownerError } = await supabaseClient.rpc('tdc_can_edit_titles');
@@ -127,7 +127,11 @@ TDCLoader.hold((async () => {
 			parts.push(pill);
 		}
 
-		parts.push(eventCard(e), counts(e), ...stages(e, rep, names), players(r));
+		parts.push(eventCard(e), counts(e));
+		if ((e.notes || []).length) parts.push(notes(e));
+		parts.push(...stages(e, rep, names));
+		if (e.inner) parts.push(inner(e));
+		parts.push(players(r));
 		if (r.can_save) {
 			const save = node('button', 'btn btn-primary staff-import-save', 'Save');
 			save.type = 'button';
@@ -153,7 +157,8 @@ TDCLoader.hold((async () => {
 			['Game', e.game ? e.game.label : 'TDC (Error): no game'],
 			['Win', win],
 			['Format', e.format_label + (e.format === 'groups_knockout' ? ': ' + some(e.groups, 'group') + ', ' + e.through + ' through from each' : '')
-				+ (e.format === 'round_robin' && e.meetings > 1 ? ', each pair ' + e.meetings + ' times' : '') + (e.grand_final_reset ? ', with a reset final' : '')],
+				+ (e.format === 'round_robin' && e.meetings > 1 ? ', each pair ' + e.meetings + ' times' : '') + (e.grand_final_reset ? ', with a reset final' : '')
+				+ (e.format === 'team_round_robin' ? ': ' + some((e.teams || []).length, 'team') + ', ' + e.team_size + ' a side' + (e.reserves ? ' and up to ' + some(e.reserves, 'reserve') : '') + ', each pair once' : '')],
 			['Finished', e.finished ? 'Yes, every match settled' : 'Not yet' + (e.cuescore_status ? ' (CueScore says ' + e.cuescore_status + ')' : '')],
 			['Source', source]
 		]));
@@ -163,10 +168,32 @@ TDCLoader.hold((async () => {
 	function counts(e) {
 		const c = e.counts || {};
 		const p = node('p', 'staff-import-counts');
-		p.textContent = [e.format === 'team_league' ? some(c.teams, 'team') : null, some(c.players, 'player'), some(c.played, 'match', 'matches') + ' played',
+		p.textContent = [e.format === 'team_league' || e.format === 'team_round_robin' ? some(c.teams, 'team') : null, some(c.players, 'player'), some(c.played, 'match', 'matches') + ' played',
 			some(c.frames, 'frame'), c.frame_detail ? (c.frame_detail_matches ? 'frame detail on ' + some(c.frame_detail_matches, 'match', 'matches') + ', kept as scores' : 'frame by frame') : 'no frame detail']
 			.filter(Boolean).join(' · ');
 		return p;
+	}
+
+	// What comes in otherwise than CueScore shows it
+	function notes(e) {
+		const sec = node('section', 'staff-import-stage');
+		sec.append(node('h3', null, 'Brought in otherwise than CueScore shows it'));
+		const list = node('ul', 'hint');
+		for (const n of e.notes) list.append(node('li', null, n));
+		sec.append(list);
+		return sec;
+	}
+
+	// The round where each team played itself, a tournament of its own beside the event (UV, 19 Dec)
+	function inner(e) {
+		const x = e.inner;
+		const sec = node('section', 'staff-import-stage');
+		sec.append(node('h3', null, 'And beside it: ' + x.name), TDCParts.facts([
+			['Format', some(x.groups, 'group') + ', each a team’s own players, everybody once; no knockout'],
+			['Groups', Object.values(x.group_names).join(', ')],
+			['Matches', some(x.played, 'match', 'matches') + ' played, one frame each' + (x.matches.length > x.played ? '; ' + some(x.matches.length - x.played, 'pair') + ' CueScore gave nobody, left unplayed' : '')]
+		]));
+		return sec;
 	}
 
 	// A table, CueScore's beside ours; a knockout, round by round
@@ -347,8 +374,8 @@ TDCLoader.hold((async () => {
 		const id = rep.competition_id;
 		const sec = node('section', 'staff-import-done');
 		const pill = node('div', 'staff-import-said is-success');
-		TDCParts.message(pill, '✓ ' + r.event.name + ' is on our site.', { hint: some((rep.matches || []).length, 'match', 'matches') + ' brought in. Nobody was told.',
-			buttons: [opens(id)] });
+		TDCParts.message(pill, '✓ ' + r.event.name + ' is on our site.', { hint: some((rep.matches || []).length + ((rep.inner && rep.inner.matches) || []).length, 'match', 'matches') + ' brought in. Nobody was told.',
+			buttons: [opens(id)].concat(rep.inner ? [opens(rep.inner.competition_id, 'Open ' + rep.inner.name.split(' · ').pop())] : []) });
 		sec.append(pill);
 		const fresh = rep.new || [];
 		sec.append(node('h3', null, fresh.length ? some(fresh.length, 'new walk-in') : 'No new walk-ins'));

@@ -85,7 +85,8 @@ function choicesOf(value: unknown): Record<string, string | null> | null {
 
 // What the page draws: the event without each night's frames, which only the database needs
 function forPage(e: Event) {
-	return { ...e, matches: e.matches.map(({ frames, setup, ...m }) => ({ ...m, frames: frames ? frames.length : 0 })) };
+	const bare = (list: Event['matches']) => list.map(({ frames, setup, ...m }) => ({ ...m, frames: frames ? frames.length : 0 }));
+	return { ...e, matches: bare(e.matches), inner: e.inner ? { ...e.inner, matches: bare(e.inner.matches) } : null };
 }
 
 Deno.serve(async (req) => {

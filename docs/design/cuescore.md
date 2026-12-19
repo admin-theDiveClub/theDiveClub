@@ -114,6 +114,7 @@ Format sweep, add to "Done when": preview (no Save) every ID above. For each, re
 | format 4, groups then a knockout | groups then knockout, the groups redrawn by our snake seeding |
 | format 8, singles | round robin, each pair meeting as often as CueScore's do |
 | format 8, teams | a league, one season, its teams and nights |
+| format 128, teams (UV, 19 Dec) | one tournament of teams, a round robin, every match a team card; its round of each team against itself a tournament beside it, groups named after the teams (`docs/systems/tournaments.md`, "A team round robin") |
 | format 2 (double elimination into a single-elimination knockout), 32 (a knockout qualifier with no final), any other | not supported |
 | `defaultRaceTo`, or what the scores show | the win condition: race to N if every winner reached N; else fixed frames N if every match adds up to N (draws if any tied). A round with its own race gets round rules |
 | `discipline` | 8-ball, 9-ball, 10-ball, blackball, snooker. "International Rules" is 8-ball |
@@ -164,7 +165,7 @@ Format sweep, add to "Done when": preview (no Save) every ID above. For each, re
 
 ### 3.5 Not supported yet
 
-Formats 2 and 32; a double elimination whose draw is not ours; handicaps, sets, innings, high breaks, doubles and scotch doubles; a round robin into a knockout; groups with no knockout; groups that do not send the same number through; a team event that is not a league; a player on two teams; doubles frames; a night that is not one frame for every pair. **Updating an imported event** is the next step (§1, "Import only").
+Formats 2 and 32; a double elimination whose draw is not ours; handicaps, sets, innings, high breaks, doubles and scotch doubles; a round robin into a knockout; groups with no knockout; groups that do not send the same number through; a team event that is neither a league nor a team round robin (128); format 128 with single players; a player on two teams; doubles frames; a night that is not one frame for every pair. **Updating an imported event** is the next step (§1, "Import only").
 
 ### 3.6 Can a stranger see a walk-in? (Done when 4)
 

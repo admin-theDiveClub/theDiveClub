@@ -4,7 +4,7 @@
 
 **One line per item.** **†** means the steps, the facts needed and what is still to decide are in `docs/STATUS-detail.md`, under the same section and id. Read it only for the item being worked on. Updated at every milestone (§7).
 
-Last updated: **19 Dec 2026** (the profile's hint cards, UD22).
+Last updated: **19 Dec 2026** (CueScore team round robins, UD23).
 
 **The live database has every migration** up to `20261217100000_americano` (read 18 Dec), but for CR1's. **The live site is `main` at `c667c5f`** (18 Dec): everything below is on it. A row for something newer says **Deploy first**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** all as the repo has them (`send-shop-emails` deployed 15 Dec, 11:08).
 
@@ -67,6 +67,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | UD20 | **Push migration `20261219075400_sabf_gp`** (19 Dec). No deploy needed | Moves the Gauteng trials out of SABF Nationals into a new championship, SABF GP, as Men's Provincial Trials; its season, 2025, and category stay |
 | UD21 | **Push migration `20261219083524_bsa_nationals`** (19 Dec). No deploy needed | Makes BSA Nationals: the two BSA Blackball Mens Singles Championship imports become Men’s Singles, seasons 2024/2025 and 2025/2026, category Men's |
 | UD22 | **Deploy the site** (19 Dec), then test-plan 16.13 on a phone | The profile's drawings answer a tap with a hint card: what the mark stands for and its matches. Form is the last 10 matches. No migration |
+| UD23 | **Push migration `20261219090747_cuescore_team_round_robin`, deploy `cuescore-import` (`npx supabase functions deploy cuescore-import --use-api`) and the site** (19 Dec), then paste CueScore 78051763 at /staff/import/ | CueScore team round robins (format 128) come in: one tournament of teams, frame by frame, and its Round 1 beside it as a tournament of groups named after the teams; arrows either side of the banner between the two. The BSA championships take about 135 s locally, against a 150 s limit: if Save times out, nothing is kept and it comes back to Claude |
 | UD6 | **Push migration `20261215110000_draw_runs_itself`, then deploy the site** (15 Dec) | Until it is pushed the knockout after the groups still waits for Make the knockout. Then 4fx |
 | 4ep | **Check Supabase's Redirect URLs, then try the sign-in card** | Without two entries, Google sign-in and a sign-up email from a league's page land on the home page † |
 | 3 | **Turn on the signup bot check** (Turnstile or hCaptcha) | Entering a competition rests on a confirmed email alone; this is the other half of "a verified account" |

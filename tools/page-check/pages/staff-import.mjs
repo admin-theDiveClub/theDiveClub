@@ -5,7 +5,8 @@
 //                knockout and players (the linked and suggested two are the seed's players: each
 //                row shows them with a picture that opens their profile); a player's card,
 //                opening who they are now, changed to a new walk-in; Save, then Done with each
-//                new walk-in's link; nothing wider than the screen
+//                new walk-in's link; nothing wider than the screen; a team round robin's preview
+//                (its teams, a score brought in otherwise, its Round 1 beside it)
 //   player       told the page is not theirs
 //   signed-out   asked to sign in
 // The edge function itself (the owner only, its preview and Save) is checked on the local
@@ -49,6 +50,18 @@ const PREVIEW = {
 const DONE = { ...PREVIEW, saved: true, can_save: false, report: { competition_id: '00000000-0000-4000-8000-000000000999', matches: ['a', 'b'],
 	new: [{ cuescore_id: '103', player_id: '00000000-0000-4000-8000-000000000103', name: 'Cue Charlie Longsurname-Doublebarrel' },
 		{ cuescore_id: '104', player_id: '00000000-0000-4000-8000-000000000104', name: 'Cue Delta' }] } };
+// A team round robin (CueScore format 128): its teams in the format line, a score brought in
+// otherwise than CueScore shows it, and the round where each team played itself beside it
+const TEAMS = { ...PREVIEW, event: { ...PREVIEW.event, cuescore_id: 5000007, name: 'Cue Team Championships', format: 'team_round_robin',
+	format_label: 'Team round robin', team_size: 2, reserves: 1, groups: 1, through: 0, standings: [], matches: [],
+	teams: [{ id: '801', name: 'Cue Team One', players: ['101', '102', '103'], captain: '101' }, { id: '802', name: 'Cue Team Two', players: ['104'], captain: '104' }],
+	counts: { teams: 2, players: 4, played: 1, frames: 4, frame_detail: true, frame_detail_matches: 0 },
+	notes: ['Cue Team One v Cue Team Two: CueScore 2–1, its frames 3–1. The frames come in as played, CueScore’s score over them as the director’s.'],
+	inner: { name: 'Cue Team Championships · Round 1', round_name: 'Round 1', groups: 2, group_names: { 1: 'Cue Team One', 2: 'Cue Team Two' },
+		seeds: ['101', '104', '102'], players: ['101', '102', '104'], played: 1, frames: 1,
+		matches: [{ id: '91', no: 1, bracket: 'group', round: 1, group: 1, a: '101', b: '102', sa: 1, sb: 0, state: 'played', frames: 1 },
+			{ id: '92', no: 2, bracket: 'group', round: 1, group: 1, a: '101', b: '103', sa: 0, sb: 0, state: 'void', frames: 0 }] } },
+	report: { table: {} } };
 
 const H = `
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -105,6 +118,18 @@ export default {
 				if (!sent.save || sent.choices['102'] !== null || sent.choices['101'] !== '${p1}') return JSON.stringify(sent.choices);
 				if ($$('.staff-import-share a').length !== 2) return 'not a link a new walk-in';
 				if (!$('.staff-import-share a').href.includes('/players/?p=00000000-0000-4000-8000-000000000103')) return $('.staff-import-share a').href;
+				return wide();`, { shot: 'full' }),
+			{ name: 'the box again', goto: '/staff/import/', expect: '#import-ask:not([hidden]) #import-link' },
+			step('a team round robin', `
+				supabaseClient.functions.invoke = async () => { await sleep(300); return { data: ${real(TEAMS)}, error: null }; };
+				$('#import-link').value = 'https://cuescore.com/tournament/Cue+Team+Championships/5000007';
+				$('#import-preview').click();
+				if (!(await until(() => $('.staff-import-save')))) return 'no Save: ' + $('#status-msg').textContent;
+				const h = $$('#import h3').map((x) => x.textContent).join('|');
+				if (h !== 'Brought in otherwise than CueScore shows it|And beside it: Cue Team Championships · Round 1|Players') return h;
+				if (!/Team round robin: 2 teams, 2 a side and up to 1 reserve, each pair once/.test($('.staff-import-event').textContent)) return 'the format line: ' + $('.staff-import-event').textContent;
+				if (!/Cue Team One, Cue Team Two/.test($$('#import .staff-import-stage')[1].textContent)) return 'Round 1 does not name its groups';
+				if (!/1 pair CueScore gave nobody/.test($$('#import .staff-import-stage')[1].textContent)) return 'the unplayed pair is not said';
 				return wide();`, { shot: 'full' })
 		];
 	}

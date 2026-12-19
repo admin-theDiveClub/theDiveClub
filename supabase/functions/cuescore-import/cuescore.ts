@@ -24,6 +24,8 @@ export type Match = {
 	next_w: number | null; next_l: number | null;
 	// Ended 0–0 with nobody penalised: not played, though CueScore's table counts it played
 	nil?: boolean;
+	// A team card whose frames do not come to CueScore's score: what they come to
+	differs?: { fa: number; fb: number };
 	setup?: { a: (string | null)[]; b: (string | null)[] }; frames?: Frame[];
 };
 export type Standing = { group: number; position: number; id: string; name: string; played: number;
@@ -37,11 +39,21 @@ export type Event = {
 	seeds: string[];
 	kind: 'tournament' | 'league'; format: string | null; format_label: string;
 	meetings: number; groups: number; through: number; third_place: boolean; grand_final_reset: boolean;
-	team_size: number; rotation: unknown;
+	team_size: number; reserves: number; rotation: unknown;
 	players: Player[]; teams: Team[]; matches: Match[]; standings: Standing[];
+	// A team round robin's round where each team played itself (its players each other once):
+	// a tournament of its own beside the event, its groups the teams (UV, 19 Dec)
+	inner: Inner | null;
+	// What comes in otherwise than CueScore shows it, said on the preview
+	notes: string[];
 	placeholders: { id: string; name: string }[];
 	counts: { players: number; teams: number; matches: number; played: number; frames: number; frame_detail: boolean; frame_detail_matches: number };
 	problems: string[];
+};
+
+export type Inner = {
+	name: string; round_name: string; groups: number; group_names: Record<string, string>; seeds: string[];
+	players: string[]; matches: Match[]; played: number; frames: number;
 };
 
 export const CUESCORE_API = 'https://api.cuescore.com';
@@ -75,6 +87,7 @@ const GAMES: Record<string, { sport: string; discipline: string }> = {
 const FORMAT_NAMES: Record<number, string> = {
 	1: 'Single elimination', 2: 'Double elimination into a single-elimination knockout',
 	4: 'Round robin', 8: 'League', 32: 'Knockout qualifier (no final)', 64: 'Double elimination',
+	128: 'Team round robin',
 };
 
 // Not a player: a bye, a walkover, a place still to be filled, a seat named only by its number
@@ -122,11 +135,15 @@ export function normalize(raw: Raw): Event {
 	const label = String(t.discipline || '');
 	const g = GAMES[label.toLowerCase()];
 	if (!g) say('The game "' + (label || 'none') + '" is not one of ours yet.');
+	// Format 128: teams, each pair meeting once, every match a team card: one tournament of
+	// teams, the shape of one league night (UV, 19 Dec)
+	const teamRobin = team && fmt === 128;
 	const format = !FORMAT_NAMES[fmt] ? null
 		: fmt === 1 ? 'single_elimination' : fmt === 64 ? 'double_elimination'
-		: fmt === 8 ? (team ? 'team_league' : 'round_robin') : fmt === 4 ? 'table' : null;
-	if (!format) say((FORMAT_NAMES[fmt] || 'CueScore format ' + fmt) + ' is not supported yet.');
-	if (team && fmt !== 8) say('A team event that is not a league is not supported yet.');
+		: fmt === 8 ? (team ? 'team_league' : 'round_robin') : fmt === 4 ? 'table' : teamRobin ? 'team_round_robin' : null;
+	if (fmt === 128 && !team) say('CueScore format 128 with single players is not supported yet.');
+	else if (!format) say((FORMAT_NAMES[fmt] || 'CueScore format ' + fmt) + ' is not supported yet.');
+	if (team && fmt !== 8 && fmt !== 128) say('A team event that is not a league is not supported yet.');
 
 	// ─── Players and the matches ───
 	const people = new Map<string, Player>();
@@ -140,11 +157,15 @@ export function normalize(raw: Raw): Event {
 	};
 
 	const matches: Match[] = [];
+	const selves: any[] = [];   // a team round robin's team against itself
 	for (const m of all) {
 		if (!team) { meet(m.playerA); meet(m.playerB); }
 		const a = idOfSide(m.playerA), b = idOfSide(m.playerB);
+		if (teamRobin && a && a === b) { selves.push(m); continue; }
 		const code = String(m.roundCode || '');
-		const isGroup = code === 'roundX';
+		// A team round robin is a table: a match against CueScore's "Walk Over" is a team's
+		// round off, no match of ours
+		const isGroup = code === 'roundX' || teamRobin;
 		const pen = Number(m.penalty) || 0;
 		const finished = m.matchstatus === 'finished';
 		let state: Match['state'], winner: Match['winner'] = null;
@@ -214,15 +235,9 @@ export function normalize(raw: Raw): Event {
 			if (!members.has(m.group!)) members.set(m.group!, []);
 			if (!members.get(m.group!)!.includes(id)) members.get(m.group!)!.push(id);
 		}
-		const n = [...members.values()].reduce((x, l) => x + l.length, 0);
-		const want = new Map<number, number>();
-		for (let ord = 1; ord <= n; ord++) { const g = snakeGroup(ord, groups); want.set(g, (want.get(g) || 0) + 1); }
-		const fits = [...members.keys()].every((g) => g >= 1 && g <= groups) && [...want].every(([g, c]) => (members.get(g) || []).length === c);
-		if (!fits) say('The groups are not sized as ours are drawn (largest first), which is not supported yet.');
-		else {
-			const next = new Map<number, number>();
-			for (let ord = 1; ord <= n; ord++) { const g = snakeGroup(ord, groups); const i = next.get(g) || 0; seeds.push(members.get(g)![i]); next.set(g, i + 1); }
-		}
+		const order = snakeSeeds(members, groups);
+		if (!order) say('The groups are not sized as ours are drawn (largest first), which is not supported yet.');
+		else seeds = order;
 	}
 	if (shape === 'single_elimination' || shape === 'double_elimination' || shape === 'groups_knockout') {
 		thirdPlace = ko.some((m) => m.bracket === 'third_place');
@@ -242,7 +257,8 @@ export function normalize(raw: Raw): Event {
 	}
 
 	// ─── A team league: its teams, its nights' lineups and frames ───
-	let teamSize = 0, rotation: unknown = null;
+	let teamSize = 0, reserves = 0, rotation: unknown = null, inner: Inner | null = null;
+	const notes: string[] = [];
 	const teams: Team[] = [];
 	let frames = 0, detail = false;
 	if (team) {
@@ -276,8 +292,9 @@ export function normalize(raw: Raw): Event {
 			if (p.captain && !isPlaceholder(p.captain)) roster.get(id)!.captain = String(p.captain.playerId);
 		}
 		for (const raw0 of all) {
-			const m = matches.find((x) => x.id === String(raw0.matchId))!;
-			for (const [side, p] of [['a', raw0.playerA], ['b', raw0.playerB]] as const) if (p && p.teamId) join(String(p.teamId), String(p.name || '').trim(), null);
+			const m = matches.find((x) => x.id === String(raw0.matchId));
+			if (!m) continue;   // a team against itself: the inner tournament's
+			for (const [side, p] of [['a', raw0.playerA], ['b', raw0.playerB]] as const) if (p && p.teamId && !isPlaceholder(p)) join(String(p.teamId), String(p.name || '').trim(), null);
 			const subs = (subsOf.get(m.id) || []).sort((x, y) => x.matchno - y.matchno);
 			if (m.state === 'played' && subs.length) {
 				m.frames = subs.map((s) => {
@@ -306,10 +323,26 @@ export function normalize(raw: Raw): Event {
 				for (const pid of m.setup.a) if (pid) join(String(raw0.playerA.teamId), raw0.playerA.name, pid);
 				for (const pid of m.setup.b) if (pid) join(String(raw0.playerB.teamId), raw0.playerB.name, pid);
 				if (m.frames.length !== teamSize * teamSize) say('A night (CueScore ' + m.id + ') does not have ' + teamSize * teamSize + ' frames, which is not supported yet.');
-				if (m.frames.some((f) => !f.winner)) say('A frame on a night (CueScore ' + m.id + ') has no winner, which is not supported yet.');
+				// In a team round robin a frame nobody won and nobody was penalised for was not
+				// played: the match ended without it, its score standing (abandoned on our card)
+				if (!teamRobin && m.frames.some((f) => !f.winner)) say('A frame on a night (CueScore ' + m.id + ') has no winner, which is not supported yet.');
+				const fa = m.frames.filter((f) => f.winner === 'a').length, fb = m.frames.filter((f) => f.winner === 'b').length;
+				// CueScore's score not its frames': the frames as played, its score over them as
+				// the director's (UV, 19 Dec)
+				if (teamRobin && (fa !== m.sa || fb !== m.sb)) {
+					m.differs = { fa, fb };
+					notes.push(String(raw0.playerA.name).trim() + ' v ' + String(raw0.playerB.name).trim() + ': CueScore ' + m.sa + '–' + m.sb + ', its frames ' + fa + '–' + fb + '. The frames come in as played, CueScore’s score over them as the director’s.');
+				}
 			} else if (m.state === 'played') say('A night (CueScore ' + m.id + ') was played but its frames could not be read.');
 		}
 		teams.push(...roster.values());
+		if (teamRobin) {
+			reserves = Math.max(0, ...teams.map((x) => x.players.length - teamSize));
+			if (reserves > 10) say('A team of more than ' + (teamSize + 10) + ' players is not supported yet.');
+			const unplayed = matches.reduce((x, m) => x + (m.frames || []).filter((f) => !f.winner).length, 0);
+			if (unplayed) notes.push(some(unplayed, 'frame') + ' nobody won and nobody was penalised for: not played, the match’s score standing.');
+			if (selves.length) inner = innerOf(t, selves, subsOf, teams, say);
+		}
 	}
 
 	// ─── CueScore's own standings, to set ours beside ───
@@ -354,20 +387,93 @@ export function normalize(raw: Raw): Event {
 	const venue = Array.isArray(t.venues) && t.venues[0] ? String(t.venues[0].name || '') : null;
 	const organiser = t.owner?.name || (Array.isArray(t.organizers) && t.organizers[0]?.name) || null;
 	const shapeLabel: Record<string, string> = { round_robin: fmt === 8 ? 'League (round robin)' : 'Round robin', groups_knockout: 'Groups then knockout',
-		single_elimination: 'Single elimination', double_elimination: 'Double elimination', team_league: 'Team league' };
+		single_elimination: 'Single elimination', double_elimination: 'Double elimination', team_league: 'Team league',
+		team_round_robin: 'Team round robin' };
 	return {
 		v: 1, cuescore_id: Number(t.tournamentId), url: String(t.url || ''), name: String(t.name || '').trim().slice(0, 120),
 		starts_on: dateOf(t.starttime), ends_on: dateOf(t.stoptime), finished, cuescore_status: String(t.status || ''),
 		organiser, venue, game: g ? { ...g, label } : null,
 		race_to: team ? 1 : (num(t.defaultRaceTo)! > 0 ? Number(t.defaultRaceTo) : common || 1), break_rule: String(t.breakrule || ''),
-		kind: team ? 'league' : 'tournament', format: problems.length ? (shape ?? null) : shape,
+		kind: team && !teamRobin ? 'league' : 'tournament', format: problems.length ? (shape ?? null) : shape,
 		format_label: (shape && shapeLabel[shape]) || FORMAT_NAMES[fmt] || 'CueScore format ' + fmt,
-		win, seeds, meetings, groups, through, third_place: thirdPlace, grand_final_reset: reset, team_size: teamSize, rotation,
+		win, seeds, meetings, groups, through, third_place: thirdPlace, grand_final_reset: reset, team_size: teamSize, reserves, rotation,
 		players: [...people.values()].sort((x, y) => x.name.localeCompare(y.name)), teams, matches,
 		standings, placeholders: [...placeholders].map(([id, name]) => ({ id, name })),
 		counts: { players: people.size, teams: teams.length, matches: matches.filter((m) => m.state !== 'void' || m.a || m.b).length,
 			played: played.length, frames: frameCount, frame_detail: team ? detail : fd > 0, frame_detail_matches: team ? 0 : fd },
-		problems,
+		inner, notes, problems,
+	};
+}
+
+// The seeds that make our snake (tdc_generate_draw) give these groups (group → its players), or
+// null where the groups are not sized as ours are drawn
+export function snakeSeeds(members: Map<number, string[]>, groups: number): string[] | null {
+	const n = [...members.values()].reduce((x, l) => x + l.length, 0);
+	const want = new Map<number, number>();
+	for (let ord = 1; ord <= n; ord++) { const g = snakeGroup(ord, groups); want.set(g, (want.get(g) || 0) + 1); }
+	const fits = [...members.keys()].every((g) => g >= 1 && g <= groups) && [...want].every(([g, c]) => (members.get(g) || []).length === c);
+	if (!fits) return null;
+	const seeds: string[] = [], next = new Map<number, number>();
+	for (let ord = 1; ord <= n; ord++) { const g = snakeGroup(ord, groups); const i = next.get(g) || 0; seeds.push(members.get(g)![i]); next.set(g, i + 1); }
+	return seeds;
+}
+
+const some = (n: number, one: string, many = one + 's') => n + ' ' + (n === 1 ? one : many);
+
+// A team round robin's round where each team played itself (UV, 19 Dec: "a separate tournament
+// within the championship. Only one round. Sometimes they include the stats in final rankings
+// and sometimes they don't"): a singles tournament, a group a team in the teams' order and named
+// after it, each of its frames a match of one frame. A frame given by penalty is not counted, as
+// a forfeit in a table is not; one nobody won was not played
+function innerOf(t: any, selves: any[], subsOf: Map<string, any[]>, teams: Team[], say: (p: string) => void): Inner {
+	const order = teams.filter((x) => selves.some((m) => String(m.playerA.teamId) === x.id));
+	const groupOf = new Map(order.map((x, i) => [x.id, i + 1]));
+	const members = new Map<number, string[]>();
+	const onGroup = new Map<string, number>();
+	const matches: Match[] = [];
+	const roundName = String(selves[0].roundName || 'Round ' + (Number(selves[0].round) || 1)).trim();
+	let no = 0, frames = 0;
+	for (const m of [...selves].sort((x, y) => x.matchno - y.matchno)) {
+		const g = groupOf.get(String(m.playerA.teamId))!;
+		if (!members.has(g)) members.set(g, []);
+		for (const s of (subsOf.get(String(m.matchId)) || []).sort((x, y) => x.matchno - y.matchno)) {
+			const a = idOfSide(s.playerA), b = idOfSide(s.playerB);
+			if (!a || !b) continue;   // a seat nobody was put in
+			for (const id of [a, b]) {
+				if (onGroup.has(id) && onGroup.get(id) !== g) say(roundName + ': a player is in two teams\' groups, which is not supported yet.');
+				onGroup.set(id, g);
+				if (!members.get(g)!.includes(id)) members.get(g)!.push(id);
+			}
+			const pen = Number(s.penalty) || 0;
+			const w: 'a' | 'b' | null = pen ? null : s.scoreA > s.scoreB ? 'a' : s.scoreB > s.scoreA ? 'b' : null;
+			const lag = s.lagWinner === 'A' ? 'a' : s.lagWinner === 'B' ? 'b' : null;
+			const runs = w === 'a' ? Number(s.runoutsA) : w === 'b' ? Number(s.runoutsB) : 0;
+			if (w) frames++;
+			matches.push({
+				id: String(s.matchId), no: ++no, bracket: 'group', round: 1, group: g, a, b,
+				sa: w === 'a' ? 1 : 0, sb: w === 'b' ? 1 : 0, race_to: 1,
+				at: typeof s.starttime === 'string' && s.starttime ? s.starttime : typeof m.starttime === 'string' && m.starttime ? m.starttime : null,
+				state: w ? 'played' : 'void', winner: w, next_w: null, next_l: null,
+				...(w ? { frames: [{ no: 1, a, b, winner: w, lag, bf: runs > 0, award: false }] } : {}),
+			});
+		}
+	}
+	const groups = order.length;
+	if (groups < 2 || groups > 32) say(roundName + ': ' + groups + ' teams make ' + groups + ' groups, and a tournament has 2 to 32.');
+	// Everybody in a group meets everybody else in it once, as our draw makes them
+	for (const [g, list] of members) {
+		const mine = matches.filter((m) => m.group === g);
+		const pairs = new Set(mine.map((m) => [m.a, m.b].sort().join('|')));
+		if (pairs.size !== list.length * (list.length - 1) / 2 || mine.length !== pairs.size)
+			say(roundName + ': in ' + order[g - 1].name + ' not everybody met everybody else once, which is not supported yet.');
+	}
+	const seeds = snakeSeeds(members, groups);
+	if (!seeds) say(roundName + ': the teams are not sized as our groups are drawn (largest first), which is not supported yet.');
+	return {
+		name: String(t.name || '').trim().slice(0, 120 - roundName.length - 3) + ' · ' + roundName,
+		round_name: roundName, groups, seeds: seeds || [],
+		group_names: Object.fromEntries(order.map((x, i) => [String(i + 1), x.name])),
+		players: [...onGroup.keys()], matches, played: matches.filter((m) => m.state === 'played').length, frames,
 	};
 }
 

@@ -170,3 +170,49 @@ test('ours beside CueScore\'s: a difference named, a 0–0 nobody played only no
 	assert.deepEqual(c.map((r) => r.diff.length), [0, 0, 2]);
 	assert.match(c[1].note.join(), /ended 0–0 unplayed/);
 });
+
+test('a team round robin (format 128): a tournament of teams, its Walk Over no team, its round of each team against itself a tournament beside it', () => {
+	const team = (tid: number, name: string) => ({ teamId: tid, name });
+	const T1 = team(801, 'Cue Team One'), T2 = team(802, 'Cue Team Two'), T3 = team(803, 'Cue Team Three'), WO = { teamId: 899, name: 'Walk Over' };
+	const E = person(105, 'Cue', 'Echo'), F = person(106, 'Cue', 'Foxtrot');
+	const sub = (parent: unknown, no: number, a: unknown, b: unknown, sa: number, sb: number, more: M = {}) =>
+		({ matchId: ++id, parentId: parent, matchno: no, playerA: a, playerB: b, scoreA: sa, scoreB: sb, lagWinner: 'A', runoutsA: 0, runoutsB: 0, penalty: 0, ...more });
+	const r = (no: number, round: number, a: unknown, b: unknown, sa: number, sb: number) => match(no, 'round' + round, a, b, sa, sb, { round, roundName: 'Round ' + round });
+	const selves = [r(1, 1, T1, T1, 1, 0), r(2, 1, T2, T2, 0, 1), r(3, 1, T3, T3, 1, 0)];
+	const m12 = r(4, 2, T1, T2, 3, 1), m13 = r(5, 3, T1, T3, 2, 2), m23 = r(6, 4, T2, T3, 1, 3), wo = r(7, 2, T3, WO, 0, 0);
+	const e = normalize({
+		event: event(128, [...selves, m12, m13, m23, wo], {
+			type: 1, settings: { numPlayersInSequence: 2 },
+			individualMatchSetup: [[1, 1], [2, 2], [1, 2], [2, 1]].map(([a, b]) => ({ matchType: '0', sequenceA: a, sequenceB: b })),
+		}),
+		participants: [{ ...T1, captain: A, members: [A, B] }, { ...T2, captain: C, members: [C, D] }, { ...T3, captain: E, members: [E, F] }],
+		subs: [
+			sub(selves[0].matchId, 1, A, B, 1, 0, { runoutsA: 1 }), sub(selves[1].matchId, 1, C, D, 0, 1), sub(selves[2].matchId, 1, E, F, 0, 0, { penalty: 2 }),
+			// One v Two: CueScore says 3–1, its frames 2–1 and one frame nobody played
+			sub(m12.matchId, 1, A, C, 1, 0), sub(m12.matchId, 2, B, D, 1, 0), sub(m12.matchId, 3, A, D, 0, 1), sub(m12.matchId, 4, B, C, 0, 0),
+			// One v Three: a frame given by penalty
+			sub(m13.matchId, 1, A, E, 1, 0), sub(m13.matchId, 2, B, F, 0, 1), sub(m13.matchId, 3, A, F, 0, 0, { penalty: 2 }), sub(m13.matchId, 4, B, E, 0, 1),
+			sub(m23.matchId, 1, C, E, 0, 1), sub(m23.matchId, 2, D, F, 0, 1), sub(m23.matchId, 3, C, F, 1, 0), sub(m23.matchId, 4, D, E, 0, 1),
+		],
+	});
+	assert.deepEqual(e.problems, []);
+	assert.equal(e.format, 'team_round_robin');
+	assert.equal(e.kind, 'tournament');
+	assert.deepEqual(e.teams.map((t) => t.name), ['Cue Team One', 'Cue Team Two', 'Cue Team Three'], 'Walk Over is no team');
+	assert.equal(e.reserves, 0);
+	assert.deepEqual(e.matches.map((m) => [m.no, m.state]), [[4, 'played'], [5, 'played'], [6, 'played'], [7, 'void']], 'a team against itself is not among them; a round off is no match');
+	const one = e.matches[0];
+	assert.deepEqual(one.frames!.map((f) => [f.winner, f.award]), [['a', false], ['a', false], ['b', false], [null, false]], 'a frame nobody won: not played');
+	assert.deepEqual(one.differs, { fa: 2, fb: 1 }, 'CueScore\'s 3–1 is not its frames\' 2–1');
+	assert.equal(e.matches[1].frames![2].award, true);
+	assert.equal(e.matches[1].differs, undefined, '2–2 with the penalised frame: as CueScore has it');
+	assert.equal(e.notes.length, 2);
+	assert.equal(e.finished, true);
+	const inner = e.inner!;
+	assert.equal(inner.name, 'Cue Test Open · Round 1');
+	assert.deepEqual(inner.group_names, { 1: 'Cue Team One', 2: 'Cue Team Two', 3: 'Cue Team Three' });
+	assert.deepEqual(inner.matches.map((m) => [m.group, m.a, m.b, m.state, m.winner]),
+		[[1, '101', '102', 'played', 'a'], [2, '103', '104', 'played', 'b'], [3, '105', '106', 'void', null]], 'a frame given by penalty is not counted, as in a table');
+	assert.equal(inner.matches[0].frames![0].bf, true);
+	assert.deepEqual(inner.seeds, ['101', '103', '105', '106', '104', '102'], 'seeded so our snake gives each team its own group');
+});

@@ -31,6 +31,29 @@
 }
 /* Less under the create page's banner (UV, 4 Dec: "margin under banner is too big") */
 .mg-create #mg-sport-step { margin-bottom: var(--space-5); }
+/* The arrows either side of the banner, to the event before and after where an import split
+   one (UV, 19 Dec; competition.js, splitArrows): set into the page as a button is, a grey
+   edge, the open row's arrow; beside the table, halfway down, the table narrowed to make room */
+#mg-sport-step:has(.mg-split-arrow) { position: relative; padding-inline: 2.25rem; }
+.mg-split-arrow {
+	position: absolute;
+	top: 50%;
+	z-index: 2;
+	display: grid;
+	place-items: center;
+	width: 1.75rem;
+	height: 3rem;
+	transform: translateY(-50%);
+	border: 1px solid var(--border-color);
+	border-radius: var(--radius-sm);
+	background: var(--bg-base);
+	box-shadow: var(--shadow-sunken);
+}
+.mg-split-arrow.is-prev { left: 0; }
+.mg-split-arrow.is-next { right: 0; }
+.mg-split-arrow:active { box-shadow: inset 0 3px 0 rgba(0, 0, 0, var(--sunken-alpha)); }
+.mg-split-arrow svg { width: 1rem; height: 1rem; fill: none; stroke: var(--text-primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mg-split-arrow:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .mg-sports {
 	position: relative;   /* the other icons are held here while they fade (sandbox-manage.js, fadeOut) */
 	display: flex;

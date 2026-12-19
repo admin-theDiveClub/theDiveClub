@@ -201,7 +201,8 @@
 			grand_final_reset: fo.grand_final_reset === true, meetings: Number(fo.meetings) || 1, groups: fo.groups ?? null,
 			through: fo.through ?? 2, knockout_top: fo.knockout_top ?? null, swiss_rounds: fo.swiss_rounds ?? null,
 			knockout_format: fo.knockout_format || 'single_elimination', de_finish: fo.de_finish === 'plate' ? 'plate' : 'grand_final',
-			mexicano: fo.mexicano === true
+			mexicano: fo.mexicano === true,
+			group_names: fo.group_names && typeof fo.group_names === 'object' ? fo.group_names : null
 		};
 		RULES3 = rules3 ? (must(rules3, 'its rules') || {}).rules || null : null;
 		const fresh = Object.assign(copyOf(FRESH), opts, {
@@ -1533,6 +1534,31 @@
 			if (still) el.classList.add('is-still');
 		}
 	}
+	// An arrow either side of the banner to the event before and after, where an import split one
+	// CueScore event into several (a team round robin, then the round where each team played
+	// itself; UV, 19 Dec: "Put arrows on either side of the event banners to allow user to switch
+	// between events where we split events"). Only where there is one that way (Claude's). On this
+	// page only: the TV has none
+	async function splitArrows() {
+		const step = document.getElementById('mg-sport-step');
+		if (!step || !step.parentNode.classList.contains('mg-page')) return;
+		step.querySelectorAll('.mg-split-arrow').forEach((a) => a.remove());
+		if (!CID || !CUESCORE || LEAGUE) return;
+		const { data, error } = await supabaseClient.rpc('tdc_split_events', { p_competition_id: CID });
+		if (error) { TDC.showSupabaseError(AREA, error, statusEl); return; }
+		const list = data || [], at = list.findIndex((x) => x.id === CID);
+		if (list.length < 2 || at < 0) return;
+		const arrow = (to, side) => {
+			const a = node('a', 'mg-split-arrow is-' + side);
+			a.href = '/competition/?c=' + encodeURIComponent(to.id);
+			a.setAttribute('aria-label', (side === 'prev' ? 'Before it: ' : 'After it: ') + to.name);
+			a.title = to.name;
+			a.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + (side === 'prev' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7') + '"/></svg>');
+			return a;
+		};
+		if (at > 0) step.append(arrow(list[at - 1], 'prev'));
+		if (at < list.length - 1) step.append(arrow(list[at + 1], 'next'));
+	}
 	function showTaps() {
 		const root = document.querySelector('.mg-page');
 		if (locked()) { if (root) delete root.dataset.tapCue; return; }
@@ -1702,12 +1728,14 @@
 			grand_final_reset: event.grand_final_reset === true,
 			meetings: MEETINGS[event.meetings] ? Number(event.meetings) : 1,
 			groups: int(event.groups, 'groups'),
-			through: int(event.through, 'through') || 2,
+			// 0: groups with no knockout after them, as an import makes them (UV, 19 Dec)
+			through: event.through === 0 ? 0 : int(event.through, 'through') || 2,
 			knockout_top: int(event.knockout_top, 'knockout_top') || null,
 			swiss_rounds: int(event.swiss_rounds, 'swiss_rounds'),
 			knockout_format: KO_FORMAT[event.knockout_format] ? event.knockout_format : 'single_elimination',
 			de_finish: FINISH[event.de_finish] ? event.de_finish : 'grand_final',
-			mexicano: event.mexicano === true
+			mexicano: event.mexicano === true,
+			group_names: event.group_names || null
 		};
 	}
 	// The pop-up card (UV, 9 Dec: "Instead of a drop down to select format, use
@@ -1985,14 +2013,16 @@
 		if (LEAGUE && !SEASON_FORMAT[event.season_format]) throw new Error('the season format "' + event.season_format + '" has no words to show it by.');
 		if (!(Number.isInteger(event.team_size) && event.team_size >= 1 && event.team_size <= TEAM_SIZE.max)) throw new Error('the team size "' + event.team_size + '" is not one the page can show.');
 		// A league's format is its season's (new-ui.md §5.2), drawn as the table it adds up to
-		const disc = TDCMatchDef.DISCIPLINE[event.discipline], fmt = LEAGUE ? SEASON_FORMAT[event.season_format].name : TDCCompetitionDef.FORMAT[event.format];
+		// Groups and nobody through (an import's Round 1 alone): groups, drawn as the tables they are
+		const groupsOnly = !LEAGUE && event.format === 'groups_knockout' && formatOptions().through === 0;
+		const disc = TDCMatchDef.DISCIPLINE[event.discipline], fmt = LEAGUE ? SEASON_FORMAT[event.season_format].name : groupsOnly ? 'Groups' : TDCCompetitionDef.FORMAT[event.format];
 		const can = (fn) => (mayOpen() ? fn : null);   // anybody's to open; locked for whoever does not run it (UV, 8 Dec)
 		// The tiles (parts/fields.js): picture, the words under it, what a screen reader hears, the card a tap opens
 		TDCFields.tiles(document.getElementById('mg-rules'), [
 			{ key: 'win', picture: '<span class="mg-rule-number">' + winPicture() + '</span>', words: winWords(),
 				said: LABEL.win + ': ' + winWords() + (NUMBERLESS[winRule().win_type] || !winRule().target ? '' : ', ' + winRule().target + ' ' + TDCMatchDef.unitOf({ sport: event.sport }, 2)), open: can(winCard) },
 			{ key: 'discipline', picture: rackSvg(rackOf(event.discipline)), words: disc, said: LABEL.discipline + ': ' + disc, open: can(disciplineCard) },
-			{ key: 'format', picture: formatSvg(LEAGUE ? SEASON_FORMAT[event.season_format].drawing : event.format), words: fmt, said: LABEL.format + ': ' + fmt, open: can(LEAGUE ? seasonFormatCard : formatCard) },
+			{ key: 'format', picture: formatSvg(LEAGUE ? SEASON_FORMAT[event.season_format].drawing : groupsOnly ? 'round_robin' : event.format), words: fmt, said: LABEL.format + ': ' + fmt, open: can(LEAGUE ? seasonFormatCard : formatCard) },
 			// Its card is Players, the team size and the entry settings (teamCard); a
 			// league's its own (leagueTeamSizeCard), the entry settings alone signed
 			// out (UV, 15 Dec): the league's rules are read only by someone signed in
@@ -4626,6 +4656,8 @@
 		return pools;
 	}
 	const LETTER = (i) => String.fromCharCode(65 + i);
+	// A group by its own name where it has one (an import's: a team's own players, UV 19 Dec), else its letter
+	const groupSaid = (gi) => { const n = formatOptions().group_names; return (n && n[String(gi + 1)]) || 'Group ' + LETTER(gi); };
 	const tablePrefix = () => (LEAGUE ? 'n' : isGroups() ? 'g' : 'r');   // a league's nights are keyed n<round>
 	// A table format's matches: each group's rounds by the circle method, a
 	// round's matches running on across the groups (as the live positions do),
@@ -4641,7 +4673,7 @@
 			const rk = prefix + (r + 1), name = 'R' + (r + 1), slots = [];
 			let i = 0;
 			byPool.forEach((rounds, gi) => {
-				const rd = rounds[r], head = groups ? 'Group ' + LETTER(gi) + ' · ' : '';
+				const rd = rounds[r], head = groups ? groupSaid(gi) + ' · ' : '';
 				if (!rd) return;
 				for (const [a, b] of rd.pairs) {
 					const mk = rk + '-' + i;
@@ -4692,7 +4724,7 @@
 		const wrap = node('div', 'mg-robin');
 		pools.forEach((pl, gi) => {
 			for (let m = 0; m < meetings; m++) {
-				const said = [groups ? 'Group ' + LETTER(gi) : '', meetings > 1 ? 'Meeting ' + (m + 1) : ''].filter(Boolean).join(' · ');
+				const said = [groups ? groupSaid(gi) : '', meetings > 1 ? 'Meeting ' + (m + 1) : ''].filter(Boolean).join(' · ');
 				if (said) wrap.append(node('h3', 'mg-robin-meeting', said));
 				const t = node('table', 'mg-cross'), thead = node('thead'), hr = node('tr'), body = node('tbody');
 				hr.append(node('th', 'mg-cross-corner'));
@@ -5293,6 +5325,7 @@
 		} else if (f === 'groups_knockout') {
 			const g = o.groups || Math.max(2, Math.floor(c / 4));
 			if (c < 2 * g) parts.push(node('p', 'mg-matches-none', g + ' groups need at least ' + 2 * g + ' confirmed players, and this has ' + c + '.'));
+			else if (!o.through) parts.push(robinOf(c, o));   // groups alone
 			else parts.push(stage('Groups'), robinOf(c, o), stage('Knockout'), ...koFromTables(Math.min(g * o.through, c), o));
 		} else if (f === 'americano') parts.push(...americanoParts(c));
 		else throw new Error('there are no match settings drawn for the format "' + f + '".');
@@ -5801,7 +5834,7 @@
 		}
 		if (isGroups()) {
 			const g = groupsOf(c, o);
-			return c + ' confirmed: ' + g + ' groups of ' + (c % g ? Math.floor(c / g) + ' or ' + Math.ceil(c / g) : c / g) + ', ' + o.through + ' through from each' + then(Math.min(g * o.through, c));
+			return c + ' confirmed: ' + g + ' groups of ' + (c % g ? Math.floor(c / g) + ' or ' + Math.ceil(c / g) : c / g) + (o.through ? ', ' + o.through + ' through from each' + then(Math.min(g * o.through, c)) : ', no knockout.');
 		}
 		const size = koSize(c, doubleDraw()), byes = size - c;
 		return c + ' confirmed: a draw of ' + size + (byes ? ', ' + byes + (byes === 1 ? ' bye' : ' byes') : '') + '.';
@@ -9502,6 +9535,7 @@
 		}
 		showSeenAs();
 		showTaps();
+		splitArrows();
 		enterAsWanted();
 		listen();
 		checkDrift();
