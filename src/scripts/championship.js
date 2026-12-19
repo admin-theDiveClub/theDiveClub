@@ -16,8 +16,8 @@
 //   The events     in place of the draw: an event card for each event the
 //                  tree lets something through of (TDCEventCard), newest
 //                  first. A tap opens its pop-up, those seasons as event cards,
-//                  each turning to the way to its page (UV, 19 Dec: "Using the
-//                  highest parent for each event"); a hold slides it up, its
+//                  each turning to its summary, or with one season that
+//                  season's summary (UV, 19 Dec); a hold slides it up, its
 //                  details left empty until a way to fill them is described
 //                  for every event card (UV)
 //
@@ -178,15 +178,15 @@
 	const SAID = () => TDCPosterWords.STATUS;
 	// An event card for each event (UV, 19 Dec: "Using the highest parent for
 	// each event"), its seasons the tree lets through in its pop-up as event
-	// cards too, newest first, each turning to the way to its page
-	// (TDCEventCard.under). The card's colour by the site's rule for an event,
+	// cards too, newest first, each turning to its summary; with one season,
+	// a tap opens that season's summary at once (TDCEventCard.opened). The card's colour by the site's rule for an event,
 	// from the liveliest season (TDCEventCard.liveliest); its picture the newest
 	// season's with one
 	function popUp(name, seasons) {
-		TDCEventCard.under(name, [{ head: null, items: seasons.map((e) => ({
+		TDCEventCard.opened(name, seasons.map((e) => ({
 			kind: e.kind, name: e.season || e.name, status: e.status, said: SAID()[e.status] || '', picture: e.picture, href: e.href,
 			title: e.season ? e.name + ' · ' + e.season : e.name
-		})) }], { area: AREA });
+		})), { area: AREA });
 	}
 	function drawEvents(shown) {
 		const grid = node('div', 'ev-grid');

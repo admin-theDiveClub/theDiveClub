@@ -287,13 +287,13 @@ After UD25 (the migration pushed, then the site deployed). A phone, signed in. A
 
 | # | Do this | What you should see | Status |
 |---|---|---|---|
-| 18.1 | `/competitions/`, then All | Championships, Yours, Public: tall cards two to a row, none full width. SABF Nationals and BSA Nationals one card each; BC 8MTL one card, its Team League and Scotch Doubles not again below. Yellow where anything under it is open or running, green where all are finished | ☐ |
+| 18.1 | `/competitions/`, then All | Championships, Yours, Public: cards four to a row, the size of a competition's four tiles, names in normal text, none full width. SABF Nationals and BSA Nationals one card each; BC 8MTL one card, its Team League and Scotch Doubles not again below. Yellow where anything under it is open or running, green where all are finished | ☐ |
 | 18.2 | Tap SABF Nationals | Its pop-up: Men's Knockout over its 2026 and 2025 cards, Men's Opening Comp over its 2026, then Go to the championship | ☐ |
-| 18.3 | Tap 2025 in it, then Back | A screen with Go to the tournament, and Back to the championship's cards | ☐ |
+| 18.3 | Tap 2025 in it, then Back | Its summary: Go to the tournament, and Back to the championship's cards | ☐ |
 | 18.4 | Press and hold any card | The line slides up; nothing in the part it shows | ☐ |
-| 18.5 | The home page: Leagues, then a card, then Back | The championships first, then Open for entries and Running as cards; a card turns to its seasons, Back to the list | ☐ |
+| 18.5 | The home page: Leagues, then a card, then Back | The championships first, then Open for entries and Running as cards; a card turns to its seasons (or to its one event's summary), Back to the list | ☐ |
 | 18.6 | A club's page (The Dive Club) | Championships, Leagues, Tournaments as cards, each opening as on the list | ☐ |
-| 18.7 | A championship's page (SABF Nationals) | One card for Men's Knockout, one for Men's Opening Comp; choosing 2025 in the tree leaves Men's Knockout's card with 2025 alone in it | ☐ |
+| 18.7 | A championship's page (SABF Nationals) | One card for Men's Knockout, one for Men's Opening Comp; choosing 2025 in the tree leaves Men's Knockout's card with 2025 alone in it, a tap on it that season's summary | ☐ |
 | 18.8 | Any event at a club with a picture, with none of its own (a club's page) | The club's picture fills its card's top; with neither, the trophy | ☐ |
 
 ---

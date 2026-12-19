@@ -488,7 +488,7 @@ A player in the league on no team has **Ask to join** there, or Take back my req
 
 `/competitions/` (`scripts/competitions.js`), Leagues and Tournaments in the menu.
 
-- It shows **Championships**, then what you run or are in (**Yours**), then every event Visible to public (**Public**): an event card for each event at the top, a championship, a league or a tournament's series, its seasons or nights in its pop-up as event cards (UV, 19 Dec; the Event card, `docs/design/in-place-editing.md` §2). A league or a series is Yours if anything under it is. Signed out, the public ones alone.
+- It shows **Championships**, then what you run or are in (**Yours**), then every event Visible to public (**Public**): an event card for each event at the top, a championship, a league or a tournament's series, its seasons or nights in its pop-up as event cards, or with one under it that one's summary (UV, 19 Dec; the Event card, `docs/design/in-place-editing.md` §2). A league or a series is Yours if anything under it is. Signed out, the public ones alone.
 - A card's border is its status: grey not open yet or cancelled, yellow alive, green finished (`TDCParts.eventState`), from the liveliest under it. Nothing says it in words.
 - What the choices leave is what the cards hold: a card shows if anything under it is left, its pop-up only that.
 - **Choosing what shows,** kept in the browser: a search (name, season, venue); the racks; All, Leagues or Tournaments; All, Singles or Teams; All, **New** (not started), **Active** (running; where it begins) or **Finished**.

@@ -32,13 +32,18 @@
 //
 // On every list of events (below, "One card for each event at the top"):
 //   TDCEventCard.cards(rows, { statusEl, area, back })   the cards; a tap opens
-//                                  the pop-up of what is under it, as cards too
+//                                  the summary of the one event under it, or the
+//                                  pop-up of them all as cards (a championship's
+//                                  always)
 //   TDCEventCard.tops(rows)        the rows put under the event at their top
 //   TDCEventCard.liveliest(rows, statusOf)   the one whose status a card shows
 //   TDCEventCard.venuePicture(venues)   the first venue's picture, for an
 //                                  event with none of its own (UV, 19 Dec)
 //   TDCEventCard.under(title, groups, { back, area, end })   a pop-up of cards,
-//                                  each turning to the way to its page
+//                                  each turning to its event's summary
+//   TDCEventCard.summary(item, { back, area })   an event's summary pop-up
+//   TDCEventCard.opened(title, items, o)   a card's tap: one event, its
+//                                  summary; more, the pop-up of them (UV, 19 Dec)
 //
 // Needs: tdc.js, ring-status.js, parts/common.js (TDCParts.ring); for under():
 // parts/card.js; for cards() as well, parts/event-banner.js (a status's words)
@@ -228,8 +233,7 @@ const TDCEventCard = (() => {
 	//     { kind, name, status, said, picture, href, title (its screen's) }
 	//   o: { back (already in a pop-up: this turns to a screen, and Back calls
 	//        it), area, end (a node after the cards: a way to a page) }
-	// A tap on a card turns to its screen, which holds only the way to its page
-	// for now (UV, 19 Dec, a championship's page), with Back to these
+	// A tap on a card turns to its event's summary (below), with Back to these
 	function under(title, groups, o = {}) {
 		const page = node('div', 'ev-pop');
 		page.tdcFree = true;   // everybody's
@@ -237,7 +241,7 @@ const TDCEventCard = (() => {
 		for (const g of groups) {
 			const grid = node('div', 'ev-grid ev-pop-list');
 			grid.append(...g.items.map((it) => {
-				const card = make(it, { onTap: () => go(it, again) });
+				const card = make(it, { onTap: () => summary(it, { back: again, area: o.area }) });
 				card.dataset.href = it.href;
 				return card;
 			}));
@@ -251,15 +255,30 @@ const TDCEventCard = (() => {
 			TDCCard.turn(title, page, 1);
 		} else TDCCard.open(title, page, null);
 	}
-	// One event's screen: the way to its page
-	function go(it, back) {
-		const page = node('div', 'ev-pop');
-		page.tdcFree = true;
+	// An event's summary pop-up (UV, 19 Dec: "When an event card is clicked, we
+	// should be showing the event summary pop-up card"): titled with its name and
+	// season, holding only the way to its page for now (a championship's page,
+	// 19 Dec), what else it says still to be designed.
+	//   o: { back (in a pop-up already: it turns, and Back calls this), area }
+	function summary(it, o = {}) {
+		const page = node('div', 'ev-pop ev-summary');
+		page.tdcFree = true;   // everybody's
 		const a = node('a', 'btn btn-primary ev-pop-go', it.kind === 'league' ? 'Go to the league' : 'Go to the tournament');
 		a.href = it.href;
 		page.append(a);
-		page.tdcBack = back;
-		TDCCard.turn(it.title || it.name, page, 1);
+		TDCCard.area = o.area || AREA;
+		if (o.back) {
+			page.tdcBack = o.back;
+			TDCCard.turn(it.title || it.name, page, 1);
+		} else TDCCard.open(it.title || it.name, page, null);
+	}
+	// A card's tap: the summary of the one event under it, else the pop-up of
+	// them all (UV, 19 Dec: "Only when an event has chidren events do we show the
+	// pop-up with the other events listed"). A league with one season, a one-off
+	// tournament: that event's summary
+	function opened(title, items, o = {}) {
+		if (items.length === 1) summary(items[0], o);
+		else under(title, [{ head: null, items }], o);
 	}
 
 	// What is under an event at the top, as event cards, newest first, each named
@@ -276,7 +295,7 @@ const TDCEventCard = (() => {
 				title: c.season && c.season !== c.name ? c.name + ' · ' + c.season : c.name
 			};
 		};
-		if (t.kind !== 'championship') { under(t.name, [{ head: null, items: t.rows.map(item) }], o); return; }
+		if (t.kind !== 'championship') { opened(t.name, t.rows.map(item), o); return; }
 		const events = new Map();
 		for (const c of t.rows) {
 			if (!events.has(c.name)) events.set(c.name, []);
@@ -301,5 +320,5 @@ const TDCEventCard = (() => {
 		});
 	}
 
-	return { make, TYPES, tops, cards, liveliest, under, venuePicture };
+	return { make, TYPES, tops, cards, liveliest, under, summary, opened, venuePicture };
 })();

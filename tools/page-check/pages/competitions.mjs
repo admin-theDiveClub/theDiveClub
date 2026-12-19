@@ -3,9 +3,10 @@
 //   director     runs the seed's leagues and tournaments: an event card for
 //                each event at the top (UV, 19 Dec), its status its outline
 //                (green finished, grey not open, else yellow), the part that
-//                slides up empty; a tap opens its pop-up, what is under it as
-//                event cards (no full-width card), one turning to the way to
-//                its page with Back; the seed's championship
+//                slides up empty; a tap on one with one event under it opens
+//                that event's summary, else the pop-up of what is under it as
+//                event cards (no full-width card), one turning to its summary
+//                with Back; the seed's championship
 //                under Championships with its events' names and Go to the
 //                championship, none of them again below; how rows go under
 //                one card (TDCEventCard.tops); a rack narrows the list to its discipline and
@@ -35,7 +36,9 @@ const popUp = async (card) => {
 	const pop = await until(() => TDCCard.dlg.open && TDCCard.dlg.querySelector('.ev-pop'), 4000);
 	if (!pop) return null;
 	const got = { title: TDCCard.els.title.textContent, inside: [...pop.querySelectorAll('.ev-card')], heads: [...pop.querySelectorAll('.mg-add-head')].map((h) => h.textContent), go: pop.querySelector('.ev-pop-go') };
-	got.ids = got.inside.map((b) => new URL(b.dataset.href, location.origin).searchParams.get('c'));
+	// An event's summary (one event under the card) or the pop-up of them all
+	got.summary = pop.classList.contains('ev-summary');
+	got.ids = got.summary ? [new URL(got.go.href).searchParams.get('c')] : got.inside.map((b) => new URL(b.dataset.href, location.origin).searchParams.get('c'));
 	got.full = pop.querySelectorAll('.mg-small').length;
 	TDCCard.close();
 	await until(() => !TDCCard.dlg.open, 2000);
@@ -65,8 +68,13 @@ const list = (visitor) => [
 		for (const c of cards()) {
 			const got = await popUp(c);
 			if (!got) return 'the pop-up of ' + c.querySelector('.ev-name').textContent + ' did not open';
-			if (!got.inside.length) return got.title + ': nothing in its pop-up';
 			if (got.full) return got.title + ': ' + got.full + ' full-width cards in its pop-up';
+			if (got.summary) {
+				if (c.dataset.kind === 'championship') return got.title + ': a championship opened a summary';
+				if (!/^Go to the (league|tournament)$/.test(got.go.textContent) || !/^\\/competition\\/\\?c=[0-9a-f-]{36}$/.test(got.go.getAttribute('href'))) return got.title + ': its summary says ' + got.go.textContent + ' to ' + got.go.getAttribute('href');
+				continue;
+			}
+			if (c.dataset.kind !== 'championship' && got.inside.length < 2) return got.title + ': a list of ' + got.inside.length + ', not its summary';
 			const bad = got.inside.filter((b) => !/^\\/competition\\/\\?c=[0-9a-f-]{36}$/.test(b.dataset.href));
 			if (bad.length) return got.title + ': a card for another address';
 			if (c.dataset.kind === 'championship' && (!got.go || !got.heads.length)) return got.title + ': no event names or no Go to the championship';

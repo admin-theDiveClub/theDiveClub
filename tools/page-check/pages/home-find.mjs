@@ -3,7 +3,8 @@
 // to a page.
 //   Player 01    Players: whom they follow, best rating first; a search; the
 //                button. Tournaments and Leagues: championships, open for entries, then running,
-//                an event card each (UV, 19 Dec), turning to what is under it as cards, with Back.
+//                an event card each (UV, 19 Dec), turning to its one event's summary or to what is
+//                under it as cards, with Back.
 //                A feed card: the person, their rating, the button to their profile.
 //   signed out   Tournaments open with the public ones; Players asks for a sign-in.
 // It follows two players and lets them go after.
@@ -32,10 +33,13 @@ const events = (key, title, kind) => step(title, `
 	const ids = [], n = $$(C + '.fd-events .ev-card').length;
 	for (let i = 0; i < n; i++) {
 		$$(C + '.fd-events .ev-card')[i].click();
-		const pop = await until(() => $(C + '.ev-pop .ev-card') && $(C + '.ev-pop'));
+		const pop = await until(() => $(C + '.ev-pop'));
 		if (!pop) return 'a card did not turn to its screen';
+		await sleep(300);
 		if ($(C + '.mg-card-back').hidden) return 'no Back';
-		ids.push(...[...pop.querySelectorAll('.ev-card')].map((b) => new URL(b.dataset.href, location.origin).searchParams.get('c')));
+		// One event under it: its summary; more: them all as cards
+		if (pop.classList.contains('ev-summary')) ids.push(new URL(pop.querySelector('.ev-pop-go').href).searchParams.get('c'));
+		else ids.push(...[...pop.querySelectorAll('.ev-card')].map((b) => new URL(b.dataset.href, location.origin).searchParams.get('c')));
 		$(C + '.mg-card-back').click();
 		if (!(await until(() => !$(C + '.ev-pop') && $(C + '.fd-events .ev-card')))) return 'Back did not bring the list';
 		await sleep(300);
