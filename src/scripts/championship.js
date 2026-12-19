@@ -68,7 +68,8 @@
 					season: league ? c.name : (s.name && s.name !== c.name ? s.name : ''),
 					status: c.status,
 					day: c.starts_on || '',
-					picture: path ? TDC.pictureUrl(league ? 'league-pictures' : 'tournament-pictures', path) : null,
+					// Its own, else its venue's (UV, 19 Dec: "Let all events inherit venue pic")
+					picture: path ? TDC.pictureUrl(league ? 'league-pictures' : 'tournament-pictures', path) : TDCEventCard.venuePicture(c.venues),
 					href: '/competition/?c=' + encodeURIComponent(c.competition_id)
 				});
 			}

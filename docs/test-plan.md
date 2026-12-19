@@ -294,6 +294,7 @@ After UD25 (the migration pushed, then the site deployed). A phone, signed in. A
 | 18.5 | The home page: Leagues, then a card, then Back | The championships first, then Open for entries and Running as cards; a card turns to its seasons, Back to the list | ☐ |
 | 18.6 | A club's page (The Dive Club) | Championships, Leagues, Tournaments as cards, each opening as on the list | ☐ |
 | 18.7 | A championship's page (SABF Nationals) | One card for Men's Knockout, one for Men's Opening Comp; choosing 2025 in the tree leaves Men's Knockout's card with 2025 alone in it | ☐ |
+| 18.8 | Any event at a club with a picture, with none of its own (a club's page) | The club's picture fills its card's top; with neither, the trophy | ☐ |
 
 ---
 

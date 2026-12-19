@@ -35,6 +35,8 @@
 //                                  the pop-up of what is under it, as cards too
 //   TDCEventCard.tops(rows)        the rows put under the event at their top
 //   TDCEventCard.liveliest(rows, statusOf)   the one whose status a card shows
+//   TDCEventCard.venuePicture(venues)   the first venue's picture, for an
+//                                  event with none of its own (UV, 19 Dec)
 //   TDCEventCard.under(title, groups, { back, area, end })   a pop-up of cards,
 //                                  each turning to the way to its page
 //
@@ -202,12 +204,22 @@ const TDCEventCard = (() => {
 		for (const t of out) t.rows = newestFirst(t.rows);
 		return out;
 	}
-	// The picture: a championship has none (the trophy); a league its own, a
-	// series its newest night's
+	// The picture: the event's own, else its venue's (UV, 19 Dec: "Let all events
+	// inherit venue pic where venue pic is available"), the first of its venues
+	// with one; neither, the trophy. A league's own is the league's, a series'
+	// its newest night's with one; a championship has none of its own, so its
+	// newest event's venue's
+	const ownPicture = (c) => (c.picture_path ? TDC.pictureUrl(c.kind === 'league' ? 'league-pictures' : 'tournament-pictures', c.picture_path) : null);
+	const venuePicture = (venues) => {
+		const v = (venues || []).find((x) => x && x.picture_path);
+		return v ? TDC.pictureUrl('venue-pictures', v.picture_path) : null;
+	};
+	const pictureOf = (c) => ownPicture(c) || venuePicture(c.venues);
 	function topPicture(t) {
-		if (t.kind === 'championship') return null;
-		const c = t.rows.find((x) => x.picture_path);
-		return c ? TDC.pictureUrl(t.kind === 'league' ? 'league-pictures' : 'tournament-pictures', c.picture_path) : null;
+		const own = t.kind === 'championship' ? null : t.rows.find((c) => c.picture_path);
+		if (own) return ownPicture(own);
+		const at = t.rows.find((c) => venuePicture(c.venues));
+		return at ? venuePicture(at.venues) : null;
 	}
 
 	// A pop-up of event cards (UV, 19 Dec: "All events should share the modular
@@ -259,7 +271,7 @@ const TDCEventCard = (() => {
 			const own = c.kind === 'league' || t.kind === 'championship' ? c.season || c.name : c.name;
 			return {
 				kind: c.kind, name: own, status: c.status, said: TDCEventBanner.said(c, TDCCard.els.status),
-				picture: c.picture_path ? TDC.pictureUrl(c.kind === 'league' ? 'league-pictures' : 'tournament-pictures', c.picture_path) : null,
+				picture: pictureOf(c),
 				href: '/competition/?c=' + encodeURIComponent(c.id),
 				title: c.season && c.season !== c.name ? c.name + ' · ' + c.season : c.name
 			};
@@ -289,5 +301,5 @@ const TDCEventCard = (() => {
 		});
 	}
 
-	return { make, TYPES, tops, cards, liveliest, under };
+	return { make, TYPES, tops, cards, liveliest, under, venuePicture };
 })();
