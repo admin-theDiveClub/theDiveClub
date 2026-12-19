@@ -313,8 +313,8 @@ const TDCNewEvent = (() => {
 		singles: ['New 1 : 1 Match', (sport) => match({}, sport)],
 		teams: ['New Team Match', (sport) => match({ type: 'team' }, sport)],
 		tournaments: ['New Tournament', (sport) => named('tournament', eventRules(sport), (name, rules) => TDCCard.call('tdc_create_tournament', { p_name: name, p_rules: rules, p_format: 'single_elimination',
-			p_entry_mode: 'td_only', p_paid_confirms: true, p_progression: 'automatic', p_create_matches: 'manual', p_third_place: false, p_is_listed: false }))],
-		leagues: ['New League', (sport) => named('league', Object.assign(eventRules(sport), { team_size: 1 }), (name, rules) => TDCCard.call('tdc_create_league_with_season', { p_name: name, p_rules: rules, p_season_name: null }))]
+			p_entry_mode: 'td_only', p_paid_confirms: true, p_progression: 'automatic', p_create_matches: 'manual', p_third_place: false, p_is_listed: true }))],
+		leagues: ['New League', (sport) => named('league', Object.assign(eventRules(sport), { team_size: 1 }), (name, rules) => TDCCard.call('tdc_create_league_with_season', { p_name: name, p_rules: rules, p_season_name: null, p_is_listed: true }))]
 	};
 	async function open(kind, sport = 'cue_sports') {
 		guest = !(await TDC.getSession(AREA));

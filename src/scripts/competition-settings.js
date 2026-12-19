@@ -54,7 +54,7 @@ const TDCCompetitionDef = (() => {
 			hint: 'Leave blank for no limit. Withdrawn entrants do not take up a place.' },
 		{ key: 'entry_fee_credits', label: 'Entry fee (credits)', group: 'entries', where: 'competition', card: 'confirmed', kept: 'save', min: 0, default: 0, hint: '0 is free to enter.' },
 		{ key: 'entry_mode', label: 'Entries', group: 'entries', where: 'competition', card: 'confirmed', kept: 'save', values: ENTRY_MODE, default: 'director_only' },
-		{ key: 'is_listed', label: 'Visible to public', group: 'entries', where: 'competition', card: 'status', kept: 'save', default: false },
+		{ key: 'is_listed', label: 'Visible to public', group: 'entries', where: 'competition', card: 'status', kept: 'save', default: true },
 		{ key: 'public_shows_players', label: 'The public sees who has entered', group: 'entries', where: 'competition', card: null, kept: 'save', default: false },
 		{ key: 'paid_confirms', label: 'Paid also confirms', group: 'entries', where: 'competition', card: null, kept: 'save', default: true },   // always on for the new page (UV, 4 Dec: Paid always confirms; no setting)
 		{ key: 'payment_by', label: 'Payment', group: 'entries', where: 'competition', card: null, kept: 'save', default: 'entry' },

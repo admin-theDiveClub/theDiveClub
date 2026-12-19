@@ -161,7 +161,7 @@ Making the schedule tells nobody because it is the LD's working document: it is 
 
 ## What strangers see
 
-- `is_listed` (**public**, off at first) puts the league in the lists and opens its page signed out: the season (`tdc_competition_view`) and the standings (`tdc_public_league_standings`). No page calls `tdc_public_league_season` any more. Off, both answer as if the league did not exist. A signed-in person can always open any league.
+- `is_listed` (**Visible to public**: on for a league made on the site, as for a tournament, through `tdc_create_league_with_season`'s `p_is_listed`; off for a demo's and a later season's) puts the league in the lists and opens its page signed out: the season (`tdc_competition_view`) and the standings (`tdc_public_league_standings`). No page calls `tdc_public_league_season` any more. Off, both answer as if the league did not exist. A signed-in person can always open any league.
 - Signed out, nobody is sent player or match ids, full names, pairings or scores. The notes are sent.
 - `public_shows_players`, off at first:
 

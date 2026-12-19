@@ -129,7 +129,7 @@
 		break_determination: DR.break_determination, break_finish_requires_breaker: DR.break_finish_requires_breaker, on_time_expiry: DR.on_time_expiry,
 		referee_required: DR.referee_required, score_entry_mode: DR.score_entry_mode, approval_mode: DR.approval_mode, dispute_window_hours: DR.dispute_window_hours,
 		format: 'single_elimination', venues: [], officials: [], entries: [], tables: [],
-		max_entries: null, entry_fee: 0, entry_fee_in: 'cash', entry_fee_cash: 0, entry_fee_currency: 'ZAR', credit_price: null, prize: null, fee_count: null, entry_mode: 'td_only', listed: false, paid_confirms: true, progression: 'automatic', auto_start: true, play: 'singles', max_reserves: 0,
+		max_entries: null, entry_fee: 0, entry_fee_in: 'cash', entry_fee_cash: 0, entry_fee_currency: 'ZAR', credit_price: null, prize: null, fee_count: null, entry_mode: 'td_only', listed: true, paid_confirms: true, progression: 'automatic', auto_start: true, play: 'singles', max_reserves: 0,
 		status: 'auto', status_now: 'open', short_code: null, draw: null, results: {}, round_rules: {}, match_rules: {}, confirmed_count: 0, interested_count: 0 };
 	const event = JSON.parse(JSON.stringify(FRESH));
 	const copyOf = (o) => JSON.parse(JSON.stringify(o));
@@ -8770,7 +8770,7 @@
 		try {
 			const rules = Object.assign(TDCMatchDef.rulesFor(want.sport), { discipline: want.discipline, win_condition_type: want.win_type, win_condition_target: want.target,
 				max_match_minutes: want.win_type === 'timed' ? want.minutes : 0, team_size: want.team_size || 1 }, setRules(want));
-			const id = await call('tdc_create_league_with_season', { p_name: want.name.trim(), p_rules: rules, p_season_name: (want.season || '').trim() || null });
+			const id = await call('tdc_create_league_with_season', { p_name: want.name.trim(), p_rules: rules, p_season_name: (want.season || '').trim() || null, p_is_listed: !!want.listed });
 			location.replace(location.pathname + '?c=' + encodeURIComponent(id));
 			return true;
 		} catch (e) { TDC.showSupabaseError(AREA, e, statusTo); return false; }

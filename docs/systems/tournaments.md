@@ -82,7 +82,8 @@ Made with `tdc_create_tournament`, changed with `tdc_update_tournament`, whose l
 | Winners move on (`progression`) | Automatically or by hand. It governs what the site does for the director, never what the director may do | Automatically |
 | Matches start on their own (`auto_start`, `tdc_set_stage_auto_start`) | On or off; only with winners moving on automatically | On |
 | Third-place match | On or off; single elimination and a single knockout after groups | Off |
-| Visible to public, Recurring | On or off | Off |
+| Visible to public (`is_listed`) | On or off. A new event starts with it on (UV, 19 Dec); the database's own default stays off, for the demo | On |
+| Recurring | On or off | Off |
 | Match rules | Any ruleset a match would accept, checked by the same `private.tdc_check_match_rules`; a tournament can never hold rules its matches would refuse | |
 
 The format's own options are in `format_options`, all set by `tdc_set_format_options` (merged; an empty value removes one):
