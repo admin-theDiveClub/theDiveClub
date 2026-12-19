@@ -249,7 +249,7 @@ For UV:
 
 **4d, 4bw, 4er, 4et, 4w, 4y · A player's page** (`docs/systems/players.md`)
 1. Somebody else's: it opens on Compare, you on the left; the pictures and names stay at the top as you scroll. Tap your card: search for anybody to take your half; Me brings you back.
-2. Profile: the rating on the picture (5.34 is exactly UV's standards), Form, the stat boxes, the star, leagues and tournaments, matches a page at a time. Only finished matches count. Tap the picture: it grows; any tap puts it back.
+2. Profile: the rating on the picture (4.58 is exactly UV's standards), Form, the stat boxes, the star, leagues and tournaments, matches a page at a time. Only finished matches count. Tap the picture: it grows; any tap puts it back.
 3. Follow: a green tick, kept after a reload. On Players they are under Following: tap the tick and they go, with no question. Your own page has no Follow.
 4. Nothing overlaps: a one-word name, a name too long for its half, "16 : 9" beside a team.
 - Challenge, Home venue and Trophies say "not built yet". **For UV: everything in the design is on the page; say what goes.**

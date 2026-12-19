@@ -15,7 +15,7 @@ The profile, how its numbers are counted, the star and the rating, Compare, foll
 - **The star** has five spokes: Win %, W | Own Brk, Lags Won, B&F | Own Brk, W | Opp Brk. Each is measured against a standard UV set, never against other players: it shows where their own game needs work.
 - The filled shape is what they have done. The dotted line is the same, steadied by starting frames played exactly at the standard, so five good frames do not look like a champion.
 - Yours is green; anybody else's is cream. (On the match page both are green.)
-- **The rating** is one number out of 10 from the dotted line. A new player is 5.34.
+- **The rating** is one number out of 10 from the dotted line. A new player is 4.58.
 - **The league star** counts one league's frames alone, with no starting frames, against the same standards, with the league's average in yellow.
 - A director's published score counts towards Win % where a singles match has no frames.
 - You change your own picture and names where they show on your profile. The private side is the Account card.
@@ -220,15 +220,16 @@ Clockwise from the top (`LEAGUE_SPOKES`):
 
 | Spoke | Counted as | Standard | Starting frames |
 |---|---|---|---|
-| Win % | Frames won of frames played | 67% | 100 |
-| W \| Own Brk | Frames won of those they broke | 75% | 100 |
-| Lags Won | Frames they broke of those where who broke is known | 50% | 20 |
-| B&F \| Own Brk | Break & finishes and golden breaks of the frames they broke | 7% | 100 |
-| W \| Opp Brk | Frames won of those the opponent broke | 40% | 100 |
+| Win % | Frames won of frames played | 53% | 25 |
+| W \| Own Brk | Frames won of those they broke | 54% | 15 |
+| Lags Won | Frames they broke of those where who broke is known | 50% | 60 |
+| B&F \| Own Brk | Break & finishes and golden breaks of the frames they broke | 7% | 40 |
+| W \| Opp Brk | Frames won of those the opponent broke | 47% | 15 |
 
-- **Steadied rate** (the dotted line) = (successes + starting frames × standard) ÷ (chances + starting frames). 5 out of 5 moves it a little; 200 frames move it a lot.
+- **Why these numbers** (UV, 19 Dec): read from the real field, 169 players with 20 or more breaks. Each standard is the field's middle, so a new player starts as a typical one, not above most players with frames. Each starting frames is where a player's own record weighs as much as the standard: few on the break spokes, where players truly differ, many on Lags Won, which over a season is mostly luck.
+- **Steadied rate** (the dotted line) = (successes + starting frames × standard) ÷ (chances + starting frames). 5 out of 5 moves it a little; 100 frames move it a lot.
 - **The scale:** 0% at the centre, the standard on the grey ring halfway out, 100% at the edge.
-- It is fainter with few frames, solid from 200. A cream one keeps its outline at full strength: faded, it would be taken for the grey standard.
+- It is fainter with few frames, solid from 100. A cream one keeps its outline at full strength: faded, it would be taken for the grey standard.
 - A spoke with no chances sits on the standard, greyed, "no data".
 - Under each label, what they have done, then the steadied figure, smaller and grey.
 - It covers all time. It is on the profile, Compare, the match page, and the person cards of a tournament or league. The home page shows the rating without the star.
@@ -240,7 +241,7 @@ Clockwise from the top (`LEAGUE_SPOKES`):
 
 | Player | Rating |
 |---|---|
-| No frames, or exactly on every standard | 5.34 |
+| No frames, or exactly on every standard | 4.58 |
 | 100% on every spoke | 10.00 |
 
 - Two decimals. Worked out each time (`TDCStar.rating`), never stored.
@@ -255,7 +256,7 @@ On each league in a profile and on Compare, nowhere else. A team's star is count
 - Their frames in that league alone. **No starting frames:** the league is where you feel the heat, while starting frames protect the profile.
 - The grey pentagon is UV's standards, the same for every league. In a team league Win %'s is 50, because a league's average win rate always is.
 - Yellow is the league's average. *Claude's:* everybody's frames pooled, so a player with more frames weighs more; doubles and walkovers are left out. Not drawn until the league has frames.
-- How solid it is: their own finished matches out of the matches their team is scheduled to play, byes left out (with no schedule, frames out of 200). A night they sat out makes it fainter.
+- How solid it is: their own finished matches out of the matches their team is scheduled to play, byes left out (with no schedule, frames out of 100). A night they sat out makes it fainter.
 - Under each label: theirs | the league's.
 
 ## Following and the feed

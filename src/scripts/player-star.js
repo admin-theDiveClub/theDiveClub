@@ -18,21 +18,22 @@
 // "no data" (UV, 19 Nov). No dots at the corners: the line only (UV, 19 Nov).
 
 const TDCStar = (() => {
-	// The spokes, clockwise from the top. n and d name the counts below. The
-	// standards and starting frames are UV's (19 Nov).
-	// The standards and starting frames are UV's, set on the sandbox on 20 Nov
-	// (Win % 67/100, Lags Won 50/20, W | Own Brk 75/100, W | Opp Brk 40/100,
-	// B&F | Own Brk 7/100); Break in is the old value (50/10), now unused by any star.
+	// The spokes, clockwise from the top. n and d name the counts below.
+	// The standards and starting frames are UV's (19 Dec), read from the real field
+	// of 169 players with 20 or more breaks: each standard the field's middle, each
+	// starting frames the number at which a player's own record weighs as much as
+	// the standard (Win % 53/25, Lags Won 50/60, W | Own Brk 54/15, W | Opp Brk
+	// 47/15, B&F | Own Brk 7/40). Break in is the old value (50/10), unused by any star.
 	const SPOKES = [
-		{ key: 'win',   label: 'Win rate',    short: 'Win',       n: 'fw',  d: 'fp', std: 67, start: 100,
+		{ key: 'win',   label: 'Win rate',    short: 'Win',       n: 'fw',  d: 'fp', std: 53, start: 25,
 			help: 'Frames won out of frames played.' },
-		{ key: 'own',   label: 'Own break',   short: 'Own brk',   n: 'bw',  d: 'b',  std: 75, start: 100,
+		{ key: 'own',   label: 'Own break',   short: 'Own brk',   n: 'bw',  d: 'b',  std: 54, start: 15,
 			help: 'Frames won out of the frames they broke.' },
-		{ key: 'their', label: 'Their break', short: 'Their brk', n: 'obw', d: 'ob', std: 40, start: 100,
+		{ key: 'their', label: 'Their break', short: 'Their brk', n: 'obw', d: 'ob', std: 47, start: 15,
 			help: 'Frames won out of the frames their opponent broke.' },
 		{ key: 'in',    label: 'Break in',    short: 'Brk in',    n: 'i',   d: 'r',  std: 50, start: 10,
 			help: 'Breaks with a ball in, out of their breaks with a result recorded.' },
-		{ key: 'bf',    label: 'B&F',         short: 'B&F',       n: 'bf',  d: 'b',  std: 7, start: 100,
+		{ key: 'bf',    label: 'B&F',         short: 'B&F',       n: 'bf',  d: 'b',  std: 7, start: 40,
 			help: 'Break & finish or golden break, out of the frames they broke.' }
 	];
 
@@ -41,10 +42,10 @@ const TDCStar = (() => {
 	// and B&F are the same spokes as above; Lags won replaces Break in. A "lag
 	// won" is a frame they broke, so Own break is frames won out of lags won and
 	// Their break frames won out of lags lost. The standard is UV's, 50% for Lags
-	// won (UV, 20 Nov), set on the sandbox with the others.
+	// won (UV, 20 Nov); its starting frames 60 (UV, 19 Dec), as a season's lags are mostly luck.
 	// Out of the frames where who broke is known, not every frame played (UV, 28 Nov:
 	// tournaments mostly record no lag, and a director's entered score has none).
-	const LAG = { key: 'lag', label: 'Lags won', short: 'Lags won', n: 'b', d: 'known', std: 50, start: 20,
+	const LAG = { key: 'lag', label: 'Lags won', short: 'Lags won', n: 'b', d: 'known', std: 50, start: 60,
 		help: 'Frames they broke (lags won) out of frames where who broke is known.' };
 	// Its labels read as the question each answers (UV, 20 Nov): the player's
 	// win rate, lags won, then wins given who broke, then B&F given their break.
@@ -66,7 +67,7 @@ const TDCStar = (() => {
 		return {
 			std: Object.fromEntries(EVERY.map((s) => [s.key, s.std])),
 			start: Object.fromEntries(EVERY.map((s) => [s.key, startAll === undefined ? s.start : startAll])),
-			solid: 200,
+			solid: 100,
 			walkovers: false
 		};
 	}
@@ -110,7 +111,7 @@ const TDCStar = (() => {
 	// not be read (the caller says so).
 	// teamLeague (UV, 21 Nov): in a team league a frame is won by one side and lost by
 	// the other, so the league's average win rate is always 50% and the win-rate
-	// standard is 50 too, not the 67 of the player star. Not for a singles league.
+	// standard is 50 too, not the player star's. Not for a singles league.
 	async function leagueSettings(client, seasonId, teamId, teamLeague) {
 		const set = defaults(0);
 		if (teamLeague) set.std.win = 50;
@@ -435,7 +436,7 @@ const TDCStar = (() => {
 	// The five spokes count equally (UV: winning is in there twice, through Win %
 	// and the two W | Brk spokes, and that is right). Measured on the real rates,
 	// not on the drawn reach, so UV's standards set where a standard player lands
-	// (67, 50, 75, 40, 7 gives 5.34), not a fixed halfway mark (UV, 28 Nov). The
+	// (53, 54, 50, 7, 47 gives 4.58), not a fixed halfway mark (UV, 28 Nov). The
 	// rates are squared, averaged and rooted: the size of an even shape as big
 	// overall as theirs, which does not change if the spokes are reordered, as the
 	// area would. A spoke with no data counts at its standard, where it is drawn.

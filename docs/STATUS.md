@@ -4,7 +4,7 @@
 
 **One line per item.** **†** means the steps, the facts needed and what is still to decide are in `docs/STATUS-detail.md`, under the same section and id. Read it only for the item being worked on. Updated at every milestone (§7).
 
-Last updated: **19 Dec 2026** (round robin tables' squares; UD23).
+Last updated: **19 Dec 2026** (the star's standards from the real field; UD24).
 
 **The live database has every migration** up to `20261217100000_americano` (read 18 Dec), but for CR1's. **The live site is `main` at `c667c5f`** (18 Dec): everything below is on it. A row for something newer says **Deploy first**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** all as the repo has them (`send-shop-emails` deployed 15 Dec, 11:08).
 
@@ -39,7 +39,7 @@ Last updated: **19 Dec 2026** (round robin tables' squares; UD23).
 | D10 | **Pro events** | Snooker built 18 Dec, on since 18 Dec (UD9 mends it), its frames waiting for snooker.org's API; the Premier League next | Real tours on the site from outside feeds, listed like any event: `docs/design/pro-events.md`. F1 on hold |
 | D11 | **The profile's statistics** | All six sections built 18 Dec (UD11, UD12); a tap on a mark shows its hint card, Form a match a square, 19 Dec (UD22) | Tried on a phone with real frames; then what the CueScore stats add |
 | D12 | **Championships** | Database built 18 Dec; the BSA and SABF events renamed into it (UD15); every list groups by them (UD16); its own page built 19 Dec (UD19) | A named parent of series, each with a category, so winners read by category and year: `docs/systems/tournaments.md`, "Championships". **Next: what an event card's pop-up and its details hold, designed with UV between the pages.** Open: a championship's own directors, an organiser (BSA, SABF, a club), one points table across its events, a league season's winner |
-| D6 | **The player star** | On the profile and each league card | Four defaults to confirm, and whether league nights should record the break † |
+| D6 | **The player star** | On the profile and each league card; its standards and starting frames read from the real field, 19 Dec (UD24) | Four defaults to confirm, and whether league nights should record the break † |
 | D5 | **Profile customisation** | Ideas written up, nothing settled | † |
 
 ---
@@ -68,6 +68,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | UD21 | **Push migration `20261219083524_bsa_nationals`** (19 Dec). No deploy needed | Makes BSA Nationals: the two BSA Blackball Mens Singles Championship imports become Men’s Singles, seasons 2024/2025 and 2025/2026, category Men's |
 | UD22 | **Deploy the site** (19 Dec), then test-plan 16.13 on a phone | The profile's drawings answer a tap with a hint card: what the mark stands for and its matches. Form is the last 10 matches. No migration |
 | UD23 | **Deploy the site** (19 Dec), then open any round robin or groups event's table | Each square of a round robin's or a group's table opened another pair's match (the points were right): every table, not only the imports. Fixed on the page alone; the migrations of 19 Dec (team frames in their slots, BSA Men’s Teams) are on production |
+| UD24 | **Deploy the site** (19 Dec), then open your profile and two players you know | The star's new standards (Win % 53, W \| Own Brk 54, Lags Won 50, B&F 7, W \| Opp Brk 47) and starting frames (25, 15, 60, 40, 15); solid from 100 frames. Ratings fall for nearly everybody (a new player 4.58, was 5.34) and the strongest with many frames rise. No migration |
 | UD6 | **Push migration `20261215110000_draw_runs_itself`, then deploy the site** (15 Dec) | Until it is pushed the knockout after the groups still waits for Make the knockout. Then 4fx |
 | 4ep | **Check Supabase's Redirect URLs, then try the sign-in card** | Without two entries, Google sign-in and a sign-up email from a league's page land on the home page † |
 | 3 | **Turn on the signup bot check** (Turnstile or hCaptcha) | Entering a competition rests on a confirmed email alone; this is the other half of "a verified account" |

@@ -733,7 +733,7 @@ const TDCPlayerStats = (() => {
 
 	// ─── 17 Games and formats ───
 	// Frames won in each game, against the standard (the grey mark), each bar as
-	// solid as its frames are many (200 for a full one, as the star). Then matches
+	// solid as its frames are many (as many as the star's, TDCStar's solid). Then matches
 	// won by the length of the race: who gets better the longer it goes.
 	function games(sides, label, std, solid) {
 		const keys = new Map();
