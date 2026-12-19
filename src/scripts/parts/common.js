@@ -431,7 +431,8 @@ const TDCParts = (() => {
 	}
 
 	// Championships first, on every list of events (UV, 19 Dec): each a card
-	// with the full-width card's grey line, its name inside at the top, and its
+	// with the full-width card's grey line, its name inside at the top (a link
+	// to its page, /championship/), and its
 	// events in it, newest first by their date (never by the season's name). An
 	// event shows once: in its championship's card, or in the list it was in.
 	//   items: the list's rows; of(x): its championship, { id, name }, or null;
@@ -444,7 +445,7 @@ const TDCParts = (() => {
 		for (const x of items) {
 			const ch = o.of(x);
 			if (!ch || !ch.id) { rest.push(x); continue; }
-			if (!by.has(ch.id)) by.set(ch.id, { name: ch.name || '', list: [] });
+			if (!by.has(ch.id)) by.set(ch.id, { id: ch.id, name: ch.name || '', list: [] });
 			by.get(ch.id).list.push(x);
 		}
 		const day = (x) => String(o.day(x) || '');
@@ -454,7 +455,11 @@ const TDCParts = (() => {
 		const cards = groups.map((g) => {
 			const card = node('section', 'mg-champ');
 			card.setAttribute('aria-label', g.name);
-			card.append(node('p', 'mg-champ-name', g.name), ...[].concat(o.draw(g.list)));
+			// Its name the way to its page (UV, 19 Dec: "Yes, for now")
+			const name = node('p', 'mg-champ-name'), link = node('a', null, g.name);
+			link.href = '/championship/?c=' + encodeURIComponent(g.id);
+			name.append(link);
+			card.append(name, ...[].concat(o.draw(g.list)));
 			return card;
 		});
 		return { cards, rest };

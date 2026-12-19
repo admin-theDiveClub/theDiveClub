@@ -48,6 +48,8 @@
 //   venue_owner, staff  The Dive Club's owner and a plain staff member there
 //                       (--as venue-owner, --as staff), for the profile, venue,
 //                       shop and staff checks (P7)
+//   championship_id     "Page check championship …": the two tournaments and
+//                       the singles league's season in it
 //   shop                two products on The Dive Club's shop (Page check cola
 //                       in the first category, made at the bar; Page check
 //                       chalk in the second, collected); Player 05 holds 200
@@ -367,11 +369,17 @@ for (const p of players.slice(5, 11)) {
 	if (!t || !t.code) throw new Error(p.display_name + '\'s top-up was not started: ' + JSON.stringify(t));
 }
 
+// A championship holding the two tournaments and the singles league's season
+// (the championship page's check), straight in the local database as a venue's
+// staff is: making one is the site owner's (tdc_create_championship)
+const championship = sql("with c as (insert into public.tbl_championships (name) values ('Page check championship " + stamp + "') returning id) select id from c");
+sql("update public.tbl_series set championship_id = '" + championship + "' where id in (select series_id from public.tbl_competitions where id in ('" + tournament + "', '" + full + "', '" + season + "'))");
+
 const strip = ({ token, ...a }) => a;   // tokens expire; check.mjs signs in itself
 mkdirSync(OUT, { recursive: true });
 writeFileSync(SEED_FILE, JSON.stringify({ made: new Date().toISOString(), tournament_id: tournament, full_tournament_id: full, match_lag_id: matchLag, match_schedule_id: matchSchedule,
 	match_done_id: matchDone, match_doubles_id: matchDoubles, match_soon_id: matchSoon, card_season_id: cardSeason, card_match_id: cardMatch,
 	league_id: league, league_season_id: season, league_past_season_id: pastSeason, team_league_season_id: teamSeason, nights_league_id: nightLeague, nights_season_id: nightSeason,
-	mainstream_season_id: mainSeason, breakers_team_id: breakers, chalkers_team_id: chalkers, knockouts_season_id: koSeason, socials_season_id: socialSeason, league_extras: extras.map(strip), venue_id: dive, venue_plain_id: plainVenue, venue_owner: strip(venueOwner), staff: strip(staffMember), shop_cola_id: cola, shop_chalk_id: chalk, shop_order_id: order.id,
+	mainstream_season_id: mainSeason, breakers_team_id: breakers, chalkers_team_id: chalkers, knockouts_season_id: koSeason, socials_season_id: socialSeason, league_extras: extras.map(strip), venue_id: dive, venue_plain_id: plainVenue, venue_owner: strip(venueOwner), staff: strip(staffMember), shop_cola_id: cola, shop_chalk_id: chalk, shop_order_id: order.id, championship_id: championship,
 	director: strip(director), owner: strip(owner), players: players.map(strip) }, null, '\t') + '\n');
 console.log('Seeded the local copy: ' + COUNT + ' players confirmed in "Page check ' + stamp + '" (' + tournament + '), and "Page check full ' + stamp + '" (' + full + '); a singles league, "Page check singles ' + stamp + '", its season ' + season + '. Accounts and ids in ' + SEED_FILE);

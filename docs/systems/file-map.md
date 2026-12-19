@@ -102,9 +102,9 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 | `fields.js` | `TDCFields`: fields, choices, rows dragged into order |
 | `banner.js` | `TDCBanner`: a competition's banner |
 | `event-banner.js` | `TDCEventBanner`: the small banner in a list |
-| `event-card.js` | `TDCEventCard`: an event as a tall card, held to see its details (on `/sandbox/` only) |
+| `event-card.js` | `TDCEventCard`: an event as a tall card, held to see its details (`/sandbox/`, a championship's page) |
 | `rule-cards.js` | `TDCRuleCards`: Win condition, Discipline, When, approval |
-| `rule-tree.js` | `TDCRuleTree`: the drawn rules, and the rotation table |
+| `rule-tree.js` | `TDCRuleTree`: the drawn rules, the rotation table, and a championship's tree |
 | `squares.js` | `TDCSquares`: a score or a count as squares |
 | `split-bar.js` | `TDCSplitBar`: one whole shared out along a bar, a handle between each two parts |
 | `winner.js` | `TDCWinner`: tap the winner. `TDCWinner.LOOK` is its one look |
@@ -170,6 +170,7 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 | `/competition/?c=` | `scripts/competition.js` | One tournament or league season, changed in place. `?new=league` and no id are the blank pages |
 | `/competition/tv/?c=` | `scripts/competition-tv-seed.js`, `competition-tv.js`, `stylesheets/competition-tv.css` | The same on a TV |
 | `/competition/my-match/?c=` | `scripts/competition-my-match.js` | Where the TV's code sends a player |
+| `/championship/?c=` | `scripts/championship.js`, `stylesheets/championship.css` | A championship: its events as a tree to filter by, frames across them, each event's card. `tournaments.md`, "Championships" |
 
 ### Matches
 

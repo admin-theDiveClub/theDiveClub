@@ -1,0 +1,13 @@
+/* A championship's page (/championship/; scripts/championship.js). Laid out
+   as an event's page, from the same parts (parts.css); only what differs is
+   here. */
+
+/* The banner holds the championship's name alone for now (UV, 19 Dec: "In
+   the banner, just the Championship Name for now"): its picture, status
+   badge, QR and short code are left out, and the room the QR keeps with it */
+.ch-page #mg-sports :is(.mg-pic, .mg-status, .mg-sanction, .mg-qr, .mg-code) { display: none !important; }   /* !important: the banner lays them out by hand (layTable) */
+.ch-page .mg-details .mg-head { --mg-qr-room: 0px; }
+
+/* The events in the card the draw has on an event's page */
+.ch-events .ev-grid > .mg-entity-none { grid-column: 1 / -1; margin: 0; }
+.ch-pop { display: grid; }

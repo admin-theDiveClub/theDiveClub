@@ -1,0 +1,243 @@
+// A championship's page (/championship/?c=<id>; UV, 19 Dec;
+// docs/systems/tournaments.md, "Championships"), laid out as an event's page
+// is: what affects everything under it, then the players, then the events.
+//
+//   The banner     the pool table (TDCBanner), the championship's name alone
+//                  for now (UV: "In the banner, just the Championship Name")
+//   The tree       in place of the event's four tiles, a filter alone: the
+//                  championship over its events over each event's seasons,
+//                  as connector cards (TDCRuleTree.branches). One chosen at a
+//                  time, filled green, the lines down from it green; a tap on
+//                  the chosen one goes back to the whole championship (UV)
+//   The standings  in place of the players: each player's own frames across
+//                  the events the tree lets through, FP, FL, FW and Win %,
+//                  ranked by FW, then Win %, then FP (UV: frames alone, to
+//                  leave points and matches out for now)
+//   The events     in place of the draw: each event the tree lets through as
+//                  its event card (TDCEventCard), newest first. A tap opens its
+//                  pop-up, holding only the way to the event for now; a hold
+//                  slides it up, its details left empty (UV: the pop-up and the
+//                  details are designed later)
+//
+// An event's name and its season are the ones its own banner shows: a
+// tournament's its name over its series' name, a league season's its league's
+// name over the season's (competition.js, bannerView). The tree's events are
+// those names, each once, newest first, each over its seasons, newest first.
+//
+// Two reads, at once: tdc_championship_view (the championship, its series and
+// events) and tdc_championship_frames (each player's frames in each event).
+// Choosing in the tree reads nothing: the page adds up what is let through.
+//
+// Needs: tdc.js, ring-status.js, credits-card.js, parts/common.js (the
+// layout's), poster-words.js, pool-sim.js, sport-icons.js, parts/card.js,
+// parts/banner.js, parts/rule-tree.js, parts/event-card.js.
+(() => {
+	'use strict';
+	const AREA = 'Championship';
+	const el = (id) => document.getElementById(id);
+	const els = {
+		title: el('ch-title'), status: el('ch-status'), bannerStep: el('mg-sport-step'), banner: el('mg-sports'),
+		treeStep: el('ch-tree-step'), tree: el('ch-tree'), standingsStep: el('ch-standings-step'), standings: el('ch-standings'),
+		eventsStep: el('ch-events-step'), events: el('ch-events')
+	};
+	const missing = Object.entries(els).filter(([, v]) => !v).map(([k]) => k);
+	if (missing.length) { TDC.error(AREA, 'the championship page is missing expected elements: ' + missing.join(', ')); return; }
+
+	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+	const CHID = new URLSearchParams(location.search).get('c');
+	const ALL = 'all';
+
+	let EVENTS = [];   // every event: { id, kind, name, season, status, day, picture, href }
+	let FRAMES = [];   // tdc_championship_frames' rows
+	let chosen = ALL;  // the tree's key: all, e:<event>, or s:<event>\n<season>
+	let treeBox = null;
+
+	/* ---------- The events, as their banners name them ---------- */
+	function eventsOf(view) {
+		const out = [];
+		for (const s of view.series || []) {
+			const league = s.called === 'league';
+			for (const c of s.events || []) {
+				const path = league ? s.picture_path : c.picture_path;
+				out.push({
+					id: c.competition_id,
+					kind: league ? 'league' : 'tournament',
+					name: league ? s.name : c.name,
+					season: league ? c.name : (s.name && s.name !== c.name ? s.name : ''),
+					status: c.status,
+					day: c.starts_on || '',
+					picture: path ? TDC.pictureUrl(league ? 'league-pictures' : 'tournament-pictures', path) : null,
+					href: '/competition/?c=' + encodeURIComponent(c.competition_id)
+				});
+			}
+		}
+		return out.sort((a, b) => b.day.localeCompare(a.day) || a.name.localeCompare(b.name));
+	}
+	const eventKey = (name) => 'e:' + name;
+	const seasonKey = (name, season) => 's:' + name + '\n' + season;
+	// Whether an event is let through by a key of the tree
+	const through = (e, key) => key === ALL || key === eventKey(e.name) || key === seasonKey(e.name, e.season);
+
+	/* ---------- The tree ---------- */
+	// The events by name, newest first (EVENTS is), each over its seasons,
+	// newest first; an event with no season name has no card under it
+	function groupsOf() {
+		const by = new Map();
+		for (const e of EVENTS) {
+			if (!by.has(e.name)) by.set(e.name, []);
+			const seasons = by.get(e.name);
+			if (e.season && !seasons.includes(e.season)) seasons.push(e.season);
+		}
+		return [...by].map(([name, seasons]) => ({ name, seasons }));
+	}
+	function drawTree(name) {
+		const B = TDCRuleTree.button;
+		const groups = groupsOf().map((g) => ({
+			card: B(eventKey(g.name), g.name),
+			lows: g.seasons.map((s) => B(seasonKey(g.name, s), s, g.name + ', ' + s))
+		}));
+		treeBox = TDCRuleTree.branches(B(ALL, name), groups);
+		treeBox.querySelector('.mg-breaks-head')?.remove();
+		treeBox.setAttribute('role', 'group');
+		treeBox.setAttribute('aria-label', 'Show the events of');
+		treeBox.addEventListener('click', (ev) => {
+			const b = ev.target.closest('button.mg-break');
+			if (!b) return;
+			chosen = b.dataset.key === chosen ? ALL : b.dataset.key;
+			drawChosen();
+		});
+		els.tree.replaceChildren(treeBox);
+	}
+	// The chosen card filled; the lines down from it lit, as far as they go
+	function paintTree() {
+		const under = (key) => chosen === ALL || (chosen.startsWith('e:') && key.startsWith('s:' + chosen.slice(2) + '\n'));
+		treeBox.querySelectorAll('button.mg-break[data-key]').forEach((b) => {
+			const on = b.dataset.key === chosen;
+			b.classList.toggle('is-on', on);
+			b.setAttribute('aria-pressed', on ? 'true' : 'false');
+		});
+		treeBox.querySelectorAll('.mg-break-lines path').forEach((p) => p.classList.toggle('is-on', under(p.dataset.key)));
+	}
+
+	/* ---------- The standings ---------- */
+	const rate = (r) => (r.fp ? r.fw / r.fp : 0);
+	function drawStandings(shown) {
+		const ids = new Set(shown.map((e) => e.id));
+		const by = new Map();
+		for (const f of FRAMES) {
+			if (!ids.has(f.competition_id)) continue;
+			if (!by.has(f.key)) by.set(f.key, { key: f.key, name: f.name || '', picture: f.picture || null, player_id: f.player_id || null, fp: 0, fw: 0 });
+			const r = by.get(f.key);
+			r.fp += f.fp;
+			r.fw += f.fw;
+		}
+		const rows = [...by.values()].sort((a, b) => b.fw - a.fw || rate(b) - rate(a) || b.fp - a.fp || a.name.localeCompare(b.name));
+		const level = (a, b) => a.fw === b.fw && a.fp === b.fp;   // the same FW and FP: the same Win % too
+
+		const wrap = node('div', 'mg-entity-sides mg-standings');
+		const t = node('table', 'mg-standings-table');
+		t.setAttribute('aria-label', 'Standings');
+		const hr = node('tr');
+		[['#', ''], ['Player', 'mg-standings-who'], ['FP', ''], ['FL', ''], ['FW', ''], ['Win %', '']].forEach(([h, cls], i) => {
+			const th = node('th', cls, h);
+			th.scope = 'col';
+			if (i > 1) th.title = { FP: 'Frames played', FL: 'Frames lost', FW: 'Frames won', 'Win %': 'Frames won, out of those played' }[h];
+			hr.append(th);
+		});
+		const head = node('thead');
+		head.append(hr);
+		const body = node('tbody');
+		if (!rows.length) {
+			const tr = node('tr'), td = node('td', 'mg-entity-none', 'Nobody yet');
+			td.colSpan = 6;
+			tr.append(td);
+			body.append(tr);
+		}
+		let place = 0;
+		rows.forEach((r, n) => {
+			place = n && level(rows[n - 1], r) ? place : n + 1;   // level rows share a place (1, 2, 2, 4)
+			const tr = node('tr', 'is-in');
+			const who = node('td', 'mg-standings-who'), inner = node('span', 'mg-standings-person'), face = node('span', 'mg-entity-face');
+			face.append(TDCParts.face(r.picture, r.name, { lazy: true }));
+			inner.append(r.player_id ? TDC.profilePic(face, r.player_id) : face, node('span', 'mg-entity-display', r.name));
+			who.append(inner);
+			tr.append(node('td', 'mg-standings-rank', String(place)), who,
+				node('td', '', String(r.fp)), node('td', '', String(r.fp - r.fw)), node('td', 'mg-standings-pts', String(r.fw)),
+				node('td', '', Math.round(rate(r) * 100) + '%'));
+			body.append(tr);
+		});
+		t.append(head, body);
+		wrap.append(t);
+		els.standings.replaceChildren(wrap);
+	}
+
+	/* ---------- The events ---------- */
+	const SAID = () => TDCPosterWords.STATUS;
+	// The event's pop-up: for now only the way to the event (UV, 19 Dec)
+	function popUp(e) {
+		const page = node('div', 'ch-pop');
+		page.tdcFree = true;   // everybody's
+		const go = node('a', 'btn btn-primary', e.kind === 'league' ? 'Go to the league' : 'Go to the tournament');
+		go.href = e.href;
+		page.append(go);
+		TDCCard.area = AREA;
+		TDCCard.open(e.season ? e.name + ' · ' + e.season : e.name, page, null);
+	}
+	function drawEvents(shown) {
+		const grid = node('div', 'ev-grid');
+		if (!shown.length) grid.append(node('p', 'mg-entity-none', 'Nothing yet'));
+		grid.append(...shown.map((e) => TDCEventCard.make({ kind: e.kind, name: e.name, status: e.status, said: SAID()[e.status] || '', picture: e.picture, details: [] },
+			{ onTap: () => popUp(e) })));
+		els.events.replaceChildren(grid);
+	}
+
+	/* ---------- What the tree lets through ---------- */
+	function drawChosen() {
+		try {
+			paintTree();
+			const shown = EVENTS.filter((e) => through(e, chosen));
+			drawStandings(shown);
+			drawEvents(shown);
+		} catch (e) { TDC.error(AREA, 'the championship could not be drawn.', e, els.status); }
+	}
+
+	/* ---------- The banner ---------- */
+	// The pool table, the name alone: nothing else is given, and its
+	// picture, status and QR are left out by the page's stylesheet
+	// (championship.css)
+	async function drawBanner(name) {
+		els.bannerStep.hidden = false;
+		await TDCBanner.mount({ list: els.banner, step: els.bannerStep, area: AREA, statusEl: els.status, shadows: true, onPart: () => {} },
+			{ picture: null, name, series: '', day: null, time: '', venues: [], officials: [], status: 'complete', qr: location.href, code: '', placeholders: false });
+	}
+
+	TDCLoader.hold((async () => {
+		if (!CHID) { TDC.error(AREA, 'this link names no championship (?c= is missing).', null, els.status); return; }
+		const [view, frames] = await Promise.all([
+			supabaseClient.rpc('tdc_championship_view', { p_championship_id: CHID }),
+			supabaseClient.rpc('tdc_championship_frames', { p_championship_id: CHID })
+		]);
+		if (view.error) { TDC.showSupabaseError(AREA, view.error, els.status); return; }
+		if (frames.error) { TDC.showSupabaseError(AREA, frames.error, els.status); return; }
+		if (!view.data) {
+			// Not there, or nothing in it a stranger may see
+			const session = await TDC.getSession(AREA);
+			TDC.error(AREA, session ? 'there is no championship at this link.' : 'there is nothing here to see signed out. Sign in, or check the link.', null, els.status);
+			return;
+		}
+		if (!view.data.championship || !Array.isArray(view.data.series) || !Array.isArray(frames.data)) {
+			TDC.error(AREA, 'the championship came back in a shape this page does not know.', { view: view.data, frames: frames.data }, els.status);
+			return;
+		}
+		const name = view.data.championship.name;
+		document.title = name + ' — The Dive Club';
+		els.title.textContent = name;
+		EVENTS = eventsOf(view.data);
+		FRAMES = frames.data;
+		try { await drawBanner(name); }
+		catch (e) { TDC.error(AREA, 'the pool table could not be drawn.', e, els.status); }
+		drawTree(name);
+		els.treeStep.hidden = els.standingsStep.hidden = els.eventsStep.hidden = false;
+		drawChosen();
+	})(), 'Championship');
+})();

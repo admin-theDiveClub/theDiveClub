@@ -63,11 +63,12 @@ const TDCRuleTree = (() => {
 	// The lines from a card to the cards under it, one each, to the middle of each one's column.
 	// at: { i, n }, the lines start from the middle of column i of a row of n
 	// above (the Format card: a format's own cards under it, UV 9 Dec), not
-	// from the middle of the card
-	function fanSvg(lows, at) {
+	// from the middle of the card. ends: where each line ends, out of 300,
+	// for columns of different widths (branches)
+	function fanSvg(lows, at, ends) {
 		const n = lows.length;
 		const paths = lows.map((c, i) => {
-			const e = 300 * (2 * i + 1) / (2 * n), s = at ? 300 * (2 * at.i + 1) / (2 * at.n) : 150 + (i - (n - 1) / 2) * 40, t = e > s ? 6 : -6;
+			const e = ends ? ends[i] : 300 * (2 * i + 1) / (2 * n), s = at ? 300 * (2 * at.i + 1) / (2 * at.n) : 150 + (i - (n - 1) / 2) * 40, t = e > s ? 6 : -6;
 			const d = Math.abs(e - s) < 1 ? 'M' + s + ' 0V40' : 'M' + s + ' 0V14Q' + s + ' 20 ' + (s + t) + ' 20H' + (e - t) + 'Q' + e + ' 20 ' + e + ' 26V40';
 			return '<path data-key="' + c.dataset.key + '"' + (c.classList.contains('is-gold') ? ' class="is-gold"' : '') + ' d="' + d + '"/>';
 		}).join('');
@@ -211,6 +212,41 @@ const TDCRuleTree = (() => {
 		col.insertAdjacentHTML('beforeend', stemSvg(low.dataset.key));
 		col.append(low);
 		return col;
+	}
+	// Three levels, each card with its own under it (the championship's page,
+	// UV 19 Dec: "a tree of connected cards"): the top card, a row of cards
+	// under it, and under each of those a row of its own. groups: [{ card,
+	// lows: [card] }]. Each column is as wide as the cards under it, so every
+	// line meets the middle of its card; past what fits, the page scrolls the
+	// tree sideways (.mg-branches-scroll), each card at least --branch-min wide
+	function branches(top, groups) {
+		const box = node('div', 'mg-breaks mg-branches');
+		const width = (g) => Math.max(1, g.lows.length);
+		const total = groups.reduce((n, g) => n + width(g), 0);
+		box.style.setProperty('--branches', String(total));
+		top.classList.add('mg-break-top');
+		box.append(top);
+		if (!groups.length) return box;
+		let at = 0;
+		const ends = groups.map((g) => { const mid = 300 * (at + width(g) / 2) / total; at += width(g); return mid; });
+		box.insertAdjacentHTML('beforeend', fanSvg(groups.map((g) => g.card), null, ends));
+		const row = node('div', 'mg-break-row');
+		row.style.gridTemplateColumns = groups.map((g) => width(g) + 'fr').join(' ');
+		row.append(...groups.map((g) => {
+			const col = node('div', 'mg-break-col');
+			col.dataset.key = g.card.dataset.key;
+			col.append(g.card);
+			if (g.lows.length) {
+				col.insertAdjacentHTML('beforeend', fanSvg(g.lows));
+				const lows = node('div', 'mg-break-row');
+				lows.style.gridTemplateColumns = 'repeat(' + g.lows.length + ', 1fr)';
+				lows.append(...g.lows);
+				col.append(lows);
+			}
+			return col;
+		}));
+		box.append(row);
+		return box;
 	}
 	// A wide card: its name in grey over what it holds
 	function wideCard(key, name, body) {
@@ -530,6 +566,6 @@ const TDCRuleTree = (() => {
 
 	return {
 		SHOT_KEYS, tree: ruleTree, button: treeButton, paint: treePaint, fan: fanSvg, breaks: breakRules, draws: levelRules, shot: shotRules, shotWrong,
-		levels, under, wide: wideCard, choices, breaksWhole, timing, timingWrong, approval, lineups, rotation, SET_KEYS, sets: setRules, setsWrong, points: pointRules
+		levels, under, branches, wide: wideCard, choices, breaksWhole, timing, timingWrong, approval, lineups, rotation, SET_KEYS, sets: setRules, setsWrong, points: pointRules
 	};
 })();

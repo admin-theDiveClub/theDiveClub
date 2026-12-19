@@ -1,0 +1,60 @@
+---
+layout: layout.html
+title: Championship
+description: "A championship's events, and everybody's frames across them."
+extraStyles:
+  - /stylesheets/league.css
+  - /stylesheets/parts.css
+  - /stylesheets/sport-icons.css
+  - /stylesheets/championship.css
+extraScripts:
+  - /scripts/match-settings.js
+  - /scripts/poster-words.js
+  - /scripts/pool-sim.js
+  - /scripts/sport-icons.js
+  - /scripts/parts/card.js
+  - /scripts/parts/banner.js
+  - /scripts/parts/rule-tree.js
+  - /scripts/parts/event-card.js
+  - /scripts/championship.js
+---
+{% comment %}
+	A championship's page (UV, 19 Dec; docs/systems/tournaments.md,
+	"Championships"): /championship/?c=<id>, laid out as an event's page is.
+
+	  the banner      the pool table, the championship's name alone for now
+	  the tree        in place of the event's four tiles: the championship,
+	                  its events, each event's seasons, as connector cards. The
+	                  one chosen filters everything under it
+	  the standings   in place of the players: frames across what the tree
+	                  lets through (FP, FL, FW, Win %)
+	  the events      in place of the draw: each event as its event card
+
+	Two reads, tdc_championship_view and tdc_championship_frames; the tree
+	filters in the browser from them. Drawn by scripts/championship.js; the
+	sections stay hidden until it is read.
+{% endcomment %}
+
+<div class="tdc-card mg-page mg-create ch-page">
+	<h1 class="visually-hidden" id="ch-title">Championship</h1>   <!-- the banner shows the name; kept for screen readers -->
+	<div class="status" id="ch-status" role="status"></div>
+
+	<section class="mg-step" id="mg-sport-step" aria-label="The championship" hidden>
+		<div class="mg-sports" id="mg-sports"></div>
+	</section>
+
+	<!-- The championship over its events over their seasons; a tap chooses one -->
+	<section class="mg-step" id="ch-tree-step" aria-label="Its events" hidden>
+		<div class="mg-branches-scroll" id="ch-tree"></div>
+	</section>
+
+	<!-- Frames across the events the tree lets through -->
+	<section class="mg-step" id="ch-standings-step" aria-label="Standings" hidden>
+		<div class="mg-entities" id="ch-standings"></div>
+	</section>
+
+	<!-- Each event the tree lets through, as its card, newest first -->
+	<section class="mg-step" id="ch-events-step" aria-label="Events" hidden>
+		<div class="mg-entities ch-events" id="ch-events"></div>
+	</section>
+</div>
