@@ -430,6 +430,36 @@ const TDCParts = (() => {
 		return box;
 	}
 
+	// Championships first, on every list of events (UV, 19 Dec): each a card
+	// with the full-width card's grey line, its name inside at the top, and its
+	// events in it, newest first by their date (never by the season's name). An
+	// event shows once: in its championship's card, or in the list it was in.
+	//   items: the list's rows; of(x): its championship, { id, name }, or null;
+	//   day(x): its date as an ISO string; draw(list): what goes in the card (a
+	//   grid of banners, a table, rows) for that championship's rows, in order.
+	// Gives { cards, rest }: a card each, the one with the newest event first,
+	// and the rows in no championship, as they came
+	function championshipCards(items, o) {
+		const by = new Map(), rest = [];
+		for (const x of items) {
+			const ch = o.of(x);
+			if (!ch || !ch.id) { rest.push(x); continue; }
+			if (!by.has(ch.id)) by.set(ch.id, { name: ch.name || '', list: [] });
+			by.get(ch.id).list.push(x);
+		}
+		const day = (x) => String(o.day(x) || '');
+		const groups = [...by.values()];
+		for (const g of groups) g.list.sort((a, b) => day(b).localeCompare(day(a)));
+		groups.sort((a, b) => day(b.list[0]).localeCompare(day(a.list[0])) || a.name.localeCompare(b.name));
+		const cards = groups.map((g) => {
+			const card = node('section', 'mg-champ');
+			card.setAttribute('aria-label', g.name);
+			card.append(node('p', 'mg-champ-name', g.name), ...[].concat(o.draw(g.list)));
+			return card;
+		});
+		return { cards, rest };
+	}
+
 	// Facts as the Details card lays them (.mg-facts): [[label, text or node], …]
 	// A match as a row in its state's colour (8 Dec, new-ui.md §6 and §10 MT22,
 	// HM1; ui-list 19: a match's state is the colour of its label, never a
@@ -606,7 +636,7 @@ const TDCParts = (() => {
 
 	return {
 		ring, picBox, byRank, ROLE_NAME, roleName, initials, face, names, person, under, readNames, bannerPerson, clockMark, whole, marked, whenLine, statusBadge, message,
-		search, findPeople, matching, addBox, stops, smallBanner, eventState, matchRow, matchPic, scoreSaid, resultRow, tile, facts, openRow, heading, choices, field, input, cross, cueTaps,
+		search, findPeople, matching, addBox, stops, smallBanner, championshipCards, eventState, matchRow, matchPic, scoreSaid, resultRow, tile, facts, openRow, heading, choices, field, input, cross, cueTaps,
 		get STATUS_WORDS() { return statusWords(); }
 	};
 })();

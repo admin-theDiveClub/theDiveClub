@@ -18,7 +18,7 @@ The rules and the database side of a tournament: who runs it, how people enter, 
 - **A round may have rules of its own**; a rule change reaches matches not played yet, and changes only what it names in those being played. Nothing played is rescored.
 - **Tables** are handed out to ready matches from the director's list, at a venue only, and swapped or set in advance by hand.
 - **A recurring tournament** makes its next night with its settings and nobody entered, and has a history.
-- **A championship** is a named parent of series, each with a category, so its winners read by category and year. Database only.
+- **A championship** is a named parent of series, each with a category, so its winners read by category and year. The lists group their events by it.
 - **Visible to public** lists it for everybody and opens its page signed out.
 - **The page is `/competition/?c=<id>`.** The old `/tournaments/` addresses forward.
 
@@ -491,7 +491,7 @@ The director lists the tables they may use; ready matches are given them in orde
 
 ## Championships
 
-A named parent holding series that may or may not be related, so their winners can be read by category and year: SABF Nationals › Men's › 2026 (UV, 18 Dec: "a parent to hold multiple events which may or may not be related"). **Database only**: no page reads or sets it yet; UV advises on the pages later.
+A named parent holding series that may or may not be related, so their winners can be read by category and year: SABF Nationals › Men's › 2026 (UV, 18 Dec: "a parent to hold multiple events which may or may not be related"). No page sets one yet; the lists group by it.
 
 ```
 championship ─< series ─< competition
@@ -503,6 +503,7 @@ SABF Nationals   Men's     2026
 - **A series' category** (`tbl_series.category`): men, ladies, seniors, masters, juniors, open, or none. A fixed list, so "every Seniors winner" is a query and not a guess from names. The list and its order are `private.tdc_series_categories()`, the one place (*Claude's*).
 - **The year** is the event's, from its start date, never stored.
 - **Who may change one:** the site owner, for now (`private.tdc_can_run_championship`, the one place). Making, renaming and deleting a championship, putting a series in or out, setting its category. A championship's own directors, an organiser (BSA, SABF, a club) and one points table across its events were raised, not decided (UV's).
+- **On every list of events** (`/competitions/`, a club's page, Find, a profile's Events, `/staff/events/`) they come first, a grey card each (the Championship card, `docs/design/in-place-editing.md` §2), from the championship that `tdc_competitions_list`, `tdc_owner_events` and `tdc_player_events` give each event. A club's page shows a championship holding one of its events, with only that club's events in it.
 - **The read**, `tdc_championship_view(id)`: the championship, the categories in order, and its series in that order, each with its events newest first: year, dates, status, and once the draw has settled them, who finished 1st and 2nd (`private.tdc_tournament_places`: single players only; a league season's winner is not read yet). `tdc_championships()` lists them. Signed in, every event; signed out, the listed ones, their places only where players are shown, and no player's id. A league night's own tournament is never in it.
 - **The BSA and SABF imports** are in them: SABF Nationals holds Men's (2026), Men's Opening Comp (2026) and Men's Trials, Gauteng (2025); BSA GP Championship holds Masters, Men's and Seniors Singles (2026/27). Each event carries the name and its season the date (UV, 19 Dec), set by migrations 20261218210044 and 20261219061300 on their live ids.
 - Tests: 211.

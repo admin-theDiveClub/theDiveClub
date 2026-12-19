@@ -2359,6 +2359,10 @@
 /* Small banners side by side where there is room (a venue's leagues) */
 .mg-small-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-3); }
 .mg-small-grid > .mg-small + .mg-small { margin-top: 0; }
+/* A championship's card (TDCParts.championshipCards; UV, 19 Dec): the full-width card's grey line, its name inside at the top, its events in it */
+.mg-champ { box-sizing: border-box; padding: var(--space-4); border: 1px solid var(--text-muted); border-radius: var(--radius-md); }
+.mg-champ + .mg-champ { margin-top: var(--space-3); }
+.mg-champ-name { margin: 0 0 var(--space-3); font-family: var(--font-display); font-size: 1.3rem; line-height: 1.15; overflow-wrap: anywhere; }
 /* The Account card (scripts/account-card.js): rows that open a screen, and a
    list of things each with its words and what is at its end */
 .mg-account-rows + .mg-add-head,

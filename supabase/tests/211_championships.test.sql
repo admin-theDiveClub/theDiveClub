@@ -2,7 +2,7 @@
 -- parent of series, a category on a series, and the read of who won what.
 begin;
 \ir _helpers.psql
-select plan(25);
+select plan(28);
 
 select tests.create_user('Champ Owner') as owner \gset
 select tests.create_user('Champ Dee') as dee \gset
@@ -77,6 +77,9 @@ select is((:'v'::jsonb)->'series'->0->'events'->0->'places'->0->>'player_id', :'
 select is(((:'v'::jsonb)->'series'->0->'events'->0->'places'->1->>'place')::int, 2, 'Bob second');
 select is(((:'v'::jsonb)->'championship'->>'i_run_it')::boolean, false, 'Bob does not run it');
 select ok(public.tdc_championships() @> jsonb_build_array(jsonb_build_object('championship_id', :'ch', 'events', 1)), 'listed');
+-- The lists say it (migration 20261219062452_championships_on_lists)
+select is((select championship from public.tdc_competitions_list(200) where id = :'t'), 'Champ Nationals SA', 'the list of events says its championship');
+select is(public.tdc_player_events(:'pa')->'championships'->0->>'championship', 'Champ Nationals SA', 'as do a player''s events');
 select tests.sign_out();
 
 -- ─── Signed out: the listed events only, places only where players are shown ───
@@ -95,6 +98,7 @@ select tests.sign_out();
 
 -- ─── Deleting it leaves the series ───
 select tests.sign_in(:'owner');
+select is((select championship from public.tdc_owner_events() where id = :'t'), 'Champ Nationals SA', 'and the owner''s events');
 select lives_ok(format($$ select public.tdc_delete_championship(%L) $$, :'ch'), 'deleted');
 select tests.sign_out();
 select is((select championship_id from public.tbl_series where id = :'s'), null, 'the series stays, in none');

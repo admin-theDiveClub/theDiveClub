@@ -83,6 +83,7 @@
 	let fieldSecs = null;    // and the middle length of a live frame, in seconds
 	const opponents = new Map();   // player id → (opponent id → their rating now), tdc_player_opponents
 	const events = new Map();   // player id → tdc_player_events' tournaments, once read
+	const champsOf = new Map(); // player id → (competition id → its championship, { id, name }), from the same read
 	let sets = null;         // each league's star settings (leagueSets), once read
 
 	// ─── Small helpers ───
@@ -412,8 +413,9 @@
 		}
 		const tours = events.get(s.p.player.player_id);
 		if (!tours) return [node('p', 'muted pp-empty', 'The events could not be read.')];
-		const tourRows = (list) => byMonth(list.map((t) => ({ t, at: t.at })), (x) => TDCParts.resultRow({ href: leagueHref(x.t.competition_id),
-			name: x.t.name, sub: 'Tournament · ' + dayOf(x.at), end: node('span', 'mg-rrow-end' + (x.t.place === 1 ? ' is-' + tone : ''), ORDINAL[x.t.place] || '') }));
+		const tourRow = (t) => TDCParts.resultRow({ href: leagueHref(t.competition_id),
+			name: t.name, sub: 'Tournament · ' + dayOf(t.at), end: node('span', 'mg-rrow-end' + (t.place === 1 ? ' is-' + tone : ''), ORDINAL[t.place] || '') });
+		const tourRows = (list) => byMonth(list.map((t) => ({ t, at: t.at })), (x) => tourRow(x.t));
 		if (key === 'titles') {
 			const won = tours.filter((t) => t.place === 1);
 			return won.length ? tourRows(won) : [node('p', 'muted pp-empty', 'No titles yet.')];
@@ -428,9 +430,19 @@
 			if (m.played_at > x.at) x.at = m.played_at;
 			seasons.set(m.league_season_id, x);
 		}
+		const seasonRow = (x) => TDCParts.resultRow({ href: leagueHref(x.id), name: x.name, sub: 'League · last played ' + dayOf(x.at), end: x.w + '–' + x.l });
+		// Championships first (UV, 19 Dec): a grey card each, its events' rows newest first, left out below
+		const champ = champsOf.get(s.p.player.player_id) || new Map();
+		const { cards, rest } = TDCParts.championshipCards([...tours.map((t) => ({ t, at: t.at, id: t.competition_id })), ...[...seasons.values()].map((x) => ({ x, at: x.at, id: x.id }))], {
+			of: (it) => champ.get(it.id) || null,
+			day: (it) => it.at,
+			draw: (rows) => rows.map((it) => (it.t ? tourRow(it.t) : seasonRow(it.x)))
+		});
+		const toursLeft = rest.filter((it) => it.t).map((it) => it.t), seasonsLeft = rest.filter((it) => it.x).map((it) => it.x);
 		const out = [];
-		if (tours.length) out.push(node('p', 'pp-lgroup', 'Tournaments'), ...tourRows(tours));
-		if (seasons.size) out.push(node('p', 'pp-lgroup', 'Leagues'), ...byMonth([...seasons.values()], (x) => TDCParts.resultRow({ href: leagueHref(x.id), name: x.name, sub: 'League · last played ' + dayOf(x.at), end: x.w + '–' + x.l })));
+		if (cards.length) out.push(node('p', 'pp-lgroup', 'Championships'), ...cards);
+		if (toursLeft.length) out.push(node('p', 'pp-lgroup', 'Tournaments'), ...tourRows(toursLeft));
+		if (seasonsLeft.length) out.push(node('p', 'pp-lgroup', 'Leagues'), ...byMonth(seasonsLeft, seasonRow));
 		return out.length ? out : [node('p', 'muted pp-empty', 'No events yet.')];
 	}
 	function openList(key) {
@@ -1299,6 +1311,7 @@
 		}
 		if (!data || !Array.isArray(data.tournaments)) { TDC.error(AREA, 'the events came back in a shape this page does not know.', data, els.status); return; }
 		events.set(id, data.tournaments);
+		champsOf.set(id, new Map((data.championships || []).map((c) => [c.competition_id, { id: c.championship_id, name: c.championship }])));
 	}
 	async function readField() {
 		const { data, error } = await supabaseClient.rpc('tdc_player_field');

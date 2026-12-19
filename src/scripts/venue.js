@@ -57,6 +57,7 @@
 		hero: el('v-hero'), names: el('v-names'), tablesBox: el('v-tables-box'), tables: el('v-tables'), tablesNote: el('v-tables-note'), corner: el('v-corner'), pic: el('v-pic'), name: el('v-name'), place: el('v-place'), open: el('v-open'),
 		facts: el('v-facts'), aboutBox: el('v-about-box'), about: el('v-about'),
 		hoursBox: el('v-hours-box'), hours: el('v-hours'), hoursNote: el('v-hours-note'),
+		champsBox: el('v-champs-box'), champs: el('v-champs'), champCount: el('v-champ-count'),
 		leagues: el('v-leagues'), leagueCount: el('v-league-count'),
 		tournaments: el('v-tournaments'), tournamentCount: el('v-tournament-count'),
 		paymentsBox: el('v-payments-box'), payments: el('v-payments'),
@@ -422,12 +423,31 @@
 	// ─── Leagues and tournaments: the site's one card for an event (TDCEventBanner; UV, 15 Dec) ───
 	// Which are this club's, and their order, from tdc_venue_competitions; what each card
 	// says from tdc_competitions_list, as on every list of events. No venue line: it is here
-	function eventCards(ids, all) {
+	function clubEvents(ids, all) {
 		return ids.map((id) => {
 			const c = all.find((x) => x.id === id);
 			if (!c) { TDC.error(AREA, 'an event of this club’s is not in the list of events: ' + id, null, els.status); return null; }
-			return TDCEventBanner.make(c, els.status, { venues: false });
+			return c;
 		}).filter(Boolean);
+	}
+	const eventCard = (c) => TDCEventBanner.make(c, els.status, { venues: false });
+
+	// Championships first (UV, 19 Dec): one of this club's events in a championship
+	// puts it here, a grey card holding this club's events in it, newest first; they
+	// are then left out of Leagues and Tournaments. The section shows only with one
+	function renderEvents(leagues, tournaments) {
+		const { cards, rest } = TDCParts.championshipCards([...leagues, ...tournaments], {
+			of: (c) => (c.championship_id ? { id: c.championship_id, name: c.championship } : null),
+			day: (c) => c.starts_at || c.starts_on,
+			draw: (rows) => { const grid = node('div', 'mg-small-grid venue-tiles'); grid.append(...rows.map(eventCard)); return grid; }
+		});
+		const left = new Set(rest);
+		els.champs.replaceChildren(...cards);
+		els.champCount.textContent = String(cards.length);
+		els.champCount.hidden = !cards.length;
+		els.champsBox.hidden = !cards.length;
+		renderList(els.leagues, els.leagueCount, leagues.filter((c) => left.has(c)).map(eventCard), 'No leagues listed here yet.');
+		renderList(els.tournaments, els.tournamentCount, tournaments.filter((c) => left.has(c)).map(eventCard), 'No tournaments listed here yet.');
 	}
 
 	function renderList(box, count, items, none) {
@@ -510,8 +530,7 @@
 		renderHours(v);
 		renderTables(v);
 		renderPayments();
-		renderList(els.leagues, els.leagueCount, eventCards(comps.data.leagues.map((l) => l.league_season_id), events.data), 'No leagues listed here yet.');
-		renderList(els.tournaments, els.tournamentCount, eventCards(comps.data.tournaments.map((t) => t.id), events.data), 'No tournaments listed here yet.');
+		renderEvents(clubEvents(comps.data.leagues.map((l) => l.league_season_id), events.data), clubEvents(comps.data.tournaments.map((t) => t.id), events.data));
 		els.venue.hidden = false;
 		shownOnce = true;
 		// What can be tapped, shown once to whoever manages it (in-place-editing.md §2)

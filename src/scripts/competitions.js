@@ -19,6 +19,11 @@
 // (UV, 10 Dec). Each choice is kept
 // in this browser.
 //
+// Championships first (UV, 19 Dec): what the choices leave of a championship's
+// events, in its grey card (TDCParts.championshipCards), newest first; a card
+// with nothing left goes, and the section with the last. An event in one shows
+// there alone, never again under Yours or Public.
+//
 // Needs: tdc.js, ring-status.js, match-settings.js (the disciplines),
 // competition-settings.js (a season's formats), poster-words.js (a
 // tournament's words), parts/common.js, parts/fields.js (the racks),
@@ -30,6 +35,7 @@
 	const el = (id) => document.getElementById(id);
 	const els = {
 		search: el('cl-search'), racks: el('cl-racks'), type: el('cl-type'), kind: el('cl-kind'), when: el('cl-when'), msg: el('cl-msg'),
+		champs: el('cl-champs'), champCount: el('cl-champ-count'),
 		mine: el('cl-mine'), mineCount: el('cl-mine-count'), open: el('cl-open'), openCount: el('cl-open-count'),
 		run: el('cl-run'), status: el('cl-status')
 	};
@@ -117,7 +123,15 @@
 	}
 	function draw() {
 		try {
-			const list = TDCParts.matching(all.filter(shown), els.search.value, (c) => [c.name, c.season, ...(c.venues || []).map((v) => v.name)]);
+			const found = TDCParts.matching(all.filter(shown), els.search.value, (c) => [c.name, c.season, c.championship, ...(c.venues || []).map((v) => v.name)]);
+			const { cards, rest: list } = TDCParts.championshipCards(found, {
+				of: (c) => (c.championship_id ? { id: c.championship_id, name: c.championship } : null),
+				day: (c) => c.starts_at || c.starts_on,
+				draw: (rows) => { const grid = node('div', 'mg-small-grid cl-list'); grid.append(...rows.map((c) => TDCEventBanner.make(c, els.status))); return grid; }
+			});
+			els.champs.replaceChildren(...cards);
+			els.champCount.textContent = cards.length ? String(cards.length) : '';
+			els.champs.closest('.cl-section').hidden = !cards.length;
 			// Some of yours are left out by the switch: say which place shows nothing
 			const switchSaid = { all: 'None of yours to show.', new: 'None of yours is new.', active: 'None of yours is running.', finished: 'None of yours is finished yet.' };
 			fill(els.mine, els.mineCount, list.filter((c) => c.mine),

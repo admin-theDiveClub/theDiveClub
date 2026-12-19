@@ -42,8 +42,15 @@ TDCLoader.hold((async () => {
 		const [{ data, error }, tours] = await TDC.busy(box, Promise.all([supabaseClient.rpc('tdc_owner_events'), supabaseClient.rpc('tdc_pro_tours')]), statusEl);
 		if (error) { TDC.showSupabaseError(AREA, error, statusEl); return; }
 		if (tours.error) { TDC.showSupabaseError(AREA, tours.error, statusEl); return; }
-		const rows = data || [];
-		box.replaceChildren(...proTours(tours.data || []), ...table('Leagues', rows.filter(isLeague)), ...table('Tournaments', rows.filter((e) => !isLeague(e))));
+		// Championships first (UV, 19 Dec): a grey card each, its events' table in it,
+		// newest first, and left out of Leagues and Tournaments
+		const { cards, rest } = TDCParts.championshipCards(data || [], {
+			of: (e) => (e.championship_id ? { id: e.championship_id, name: e.championship } : null),
+			day: (e) => e.starts_at || e.starts_on,
+			draw: (list) => tableOf(list[0].championship, list)
+		});
+		box.replaceChildren(...proTours(tours.data || []), ...(cards.length ? [node('h2', null, 'Championships'), ...cards] : []),
+			...table('Leagues', rest.filter(isLeague)), ...table('Tournaments', rest.filter((e) => !isLeague(e))));
 	}
 
 	// The pro tours (docs/design/pro-events.md): a switch each, kept at once. On, the site
@@ -70,7 +77,9 @@ TDCLoader.hold((async () => {
 
 	function table(heading, events) {
 		const head = node('h2', null, heading);
-		if (!events.length) return [head, node('p', 'muted', 'None yet.')];
+		return [head, events.length ? tableOf(heading, events) : node('p', 'muted', 'None yet.')];
+	}
+	function tableOf(heading, events) {
 		const wrap = node('div', 'table-scroll'), t = node('table', 'tdc-table staff-events');
 		const top = node('tr');
 		top.append(node('td'), ...['Event', 'Venue', 'Date', 'Owner'].map((w) => { const h = node('th', null, w); h.scope = 'col'; return h; }));
@@ -80,7 +89,7 @@ TDCLoader.hold((async () => {
 		t.append(thead, body);
 		t.setAttribute('aria-label', heading);
 		wrap.append(t);
-		return [head, wrap];
+		return wrap;
 	}
 
 	function row(e) {
