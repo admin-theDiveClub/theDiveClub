@@ -2910,7 +2910,7 @@ a.mg-rrow:hover, a.mg-rrow:focus-visible { background: var(--hover-wash); outlin
    its details fill the card. In the bottom left, inside the border, the
    type's square: a card's toggle handle (design.css, .tdc-switch: the card
    title's capitals) and its icon drawn as a handle's is, filled with the
-   switch's colour, its outer corner following the card's and its two inner
+   border's colour (the event's status, --ev-colour), its outer corner following the card's and its two inner
    sides curving into the border (--ev-r). */
 .ev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: var(--space-3); }
 :is(.tdc-card, .cc) button.ev-card,
@@ -2918,14 +2918,18 @@ a.mg-rrow:hover, a.mg-rrow:focus-visible { background: var(--hover-wash); outlin
 	--ev-split: 61.803%;
 	--ev-badge: var(--card-title-caps);
 	--ev-r: var(--radius-sm);
+	--ev-colour: var(--color-warning);   /* its status, by the site's rule for an event (TDCParts.eventState; UV, 10 Dec): below */
 	container-type: inline-size;
 	position: relative; box-sizing: border-box; display: block;
 	width: 100%; min-width: 0; height: auto; min-height: 0; aspect-ratio: 1 / 1.618; margin: 0; padding: 0;   /* the picture square, the name 0.618 of the width under it (Claude's, for UV's "shorter") */
-	border: 1px solid var(--text-muted); border-radius: var(--radius-md); background: var(--bg-base); box-shadow: none;
+	border: 1px solid var(--ev-colour); border-radius: var(--radius-md); background: var(--bg-base); box-shadow: none;
 	color: var(--text-primary); font: inherit; font-weight: 400; letter-spacing: normal; text-transform: none; text-align: center; text-decoration: none;
 	overflow: hidden; cursor: pointer;
 	-webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
+:is(.tdc-card, .cc) button.ev-card.is-in { --ev-colour: var(--color-primary); }    /* finished */
+:is(.tdc-card, .cc) button.ev-card.is-live { --ev-colour: var(--color-warning); }  /* open, ready, running */
+:is(.tdc-card, .cc) button.ev-card.is-off { --ev-colour: var(--text-muted); }     /* not open yet, cancelled */
 button.ev-card:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .ev-pic { position: absolute; top: 0; left: 0; right: 0; height: var(--ev-split); overflow: hidden; }
 .ev-pic img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
@@ -2967,19 +2971,19 @@ button.ev-card:focus-visible { outline: 2px solid var(--color-primary); outline-
 	display: grid; place-items: center;
 	width: var(--ev-badge); height: var(--ev-badge);
 	border-radius: 0 var(--ev-r) 0 calc(var(--radius-md) - 1px);
-	background: var(--switch-fill);
+	background: var(--ev-colour);
 }
 /* Its two inner sides curve into the border: a quarter cut from a square of
    its colour over it at the left and beside it at the foot */
 .ev-type::before,
 .ev-type::after {
 	content: ''; position: absolute; width: var(--ev-r); height: var(--ev-r);
-	background: radial-gradient(circle at 100% 0, transparent calc(var(--ev-r) - 0.5px), var(--switch-fill) var(--ev-r));
+	background: radial-gradient(circle at 100% 0, transparent calc(var(--ev-r) - 0.5px), var(--ev-colour) var(--ev-r));
 }
 .ev-type::before { left: 0; bottom: 100%; }
 .ev-type::after { left: 100%; bottom: 0; }
 .ev-type .mg-ring { width: 100%; height: 100%; transform: scale(var(--switch-icon-scale)); stroke-width: calc(5px / var(--switch-icon-scale)); }
-.ev-type .mg-ring path { stroke: var(--switch-knob); }   /* the handle's colour, on the switch's */
+.ev-type .mg-ring path { stroke: var(--switch-knob); }   /* the handle's colour, on the status's */
 @media (prefers-reduced-motion: reduce) {
 	.ev-panel, .ev-head, .ev-details { transition: none; }
 }

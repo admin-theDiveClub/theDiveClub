@@ -17,8 +17,12 @@
 // never also counts as a tap.
 //
 //   TDCEventCard.make(e, { onTap(e), look })   → the card (a button)
-//     e: { kind: 'championship' | 'league' | 'tournament', name,
-//          picture (a URL, or null), details: [string | node, …] }
+//     e: { kind: 'championship' | 'league' | 'tournament', name, status,
+//          said (the status in words, read out), picture (a URL, or null),
+//          details: [string | node, …] }
+//     Its status is the colour of its border and of the type's square, by the
+//     site's rule for an event (TDCParts.eventState; UV, 10 Dec): finished
+//     green, not open yet or cancelled grey, everything else yellow.
 //     look: an object read at each hold, so a switch can change it live
 //   TDCEventCard.TYPES   each kind's icon and its name
 //
@@ -47,8 +51,11 @@ const TDCEventCard = (() => {
 		const card = node('button', 'ev-card');
 		card.type = 'button';
 		card.dataset.kind = e.kind;
+		if (!e.status) throw new Error('the event card "' + e.name + '" has no status.');
+		card.dataset.status = e.status;
+		card.classList.add('is-' + TDCParts.eventState(e.status));
 		card.dataset.noDots = '';
-		card.setAttribute('aria-label', e.name + ', ' + type.name.toLowerCase());
+		card.setAttribute('aria-label', e.name + ', ' + type.name.toLowerCase() + (e.said ? ', ' + e.said.toLowerCase() : ''));
 
 		// The top: the picture, or a trophy
 		const pic = node('span', 'ev-pic');

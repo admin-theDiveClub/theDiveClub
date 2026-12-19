@@ -674,9 +674,10 @@ export default {
 			// The toggle on the same card: its handle and the icon in it
 			const knob = $('#mg-part-event-card .mg-stops-switch .tdc-switch-knob').getBoundingClientRect();
 			const knobIcon = $('#mg-part-event-card .mg-stops-switch .tdc-switch-knob svg').getBoundingClientRect();
-			const fill = getComputedStyle($('#mg-part-event-card .mg-stops-switch')).getPropertyValue('--switch-fill');
-			const probe = document.createElement('span'); probe.style.background = fill; document.body.append(probe);
-			const green = getComputedStyle(probe).backgroundColor; probe.remove();
+			// The site's rule for an event's colour (TDCParts.eventState): finished green, not open yet or cancelled grey, the rest yellow
+			const ruled = (status) => { const probe = document.createElement('span'); probe.style.color = 'var(' + ({ complete: '--color-primary', draft: '--text-muted', cancelled: '--text-muted' }[status] || '--color-warning') + ')'; document.body.append(probe); const v = getComputedStyle(probe).color; probe.remove(); return v; };
+			const seen = new Set(cards.map((c) => ruled(c.dataset.status)));
+			if (seen.size !== 3) return 'the sample events show ' + seen.size + ' of the three colours';
 			for (const c of cards) {
 				const r = c.getBoundingClientRect(), p = $('.ev-pic', c).getBoundingClientRect(), b = $('.ev-type', c).getBoundingClientRect(), panel = $('.ev-panel', c).getBoundingClientRect();
 				const icon = $('.ev-type svg', c).getBoundingClientRect(), name = $('.ev-name', c).textContent;
@@ -690,7 +691,10 @@ export default {
 				if (Math.abs(b.width - knob.width) > 0.5 || Math.abs(b.height - knob.height) > 0.5) return name + ': the type square is ' + b.width + ', the toggle\\'s handle ' + knob.width;
 				if (Math.abs(icon.width - knobIcon.width) > 0.5 || Math.abs(icon.height - knobIcon.height) > 0.5) return name + ': its icon is ' + icon.width + ', the handle\\'s ' + knobIcon.width;
 				const t = $('.ev-type', c);
-				if (getComputedStyle(t).backgroundColor !== green) return name + ': the type square is not filled';
+				const want = ruled(c.dataset.status);
+				if (getComputedStyle(c).borderTopColor !== want) return name + ' (' + c.dataset.status + '): its border is ' + getComputedStyle(c).borderTopColor + ', the rule says ' + want;
+				if (getComputedStyle(t).backgroundColor !== want) return name + ' (' + c.dataset.status + '): the type square is not filled in its status colour';
+				if (getComputedStyle(t, '::before').backgroundImage.indexOf(want.replace(/\\s/g, ' ')) < 0 && getComputedStyle(t, '::before').backgroundImage.indexOf(want) < 0) return name + ': the curve into the border is not its status colour';
 				for (const side of ['::before', '::after']) if (getComputedStyle(t, side).backgroundImage.indexOf('radial-gradient') < 0) return name + ': no curve into the border at ' + side;
 				if (!/Rushford/.test(getComputedStyle($('.ev-name', c)).fontFamily)) return name + ': not in the display font';
 				const nm = $('.ev-name', c), head = $('.ev-head', c).getBoundingClientRect(), words = nm.getBoundingClientRect();

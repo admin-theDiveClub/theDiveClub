@@ -385,13 +385,13 @@
 			words: confirmed + '/' + max + ' confirmed'
 		});
 		const EVENTS = [
-			{ kind: 'tournament', name: 'The Dive Club Open', picture: pics.pool, details: ['Sat 9 Jan · 10:00', 'The Dive Club', '8-Ball · Singles · Double elimination', places(11, 3, 16)] },
-			{ kind: 'league', name: 'Tuesday League', picture: pics.blue, details: ['Summer 2027', '5 Jan – 30 Mar', 'The Dive Club', '8-Ball · Teams of 5 · League', places(6, 1, 8)] },
-			{ kind: 'championship', name: 'Gantry Sim Racing Championship', picture: pics.racing, details: ['Season 1', '12 Jan – 6 Apr', 'The Dive Club', 'Racing · Race, points by place', places(9, 2, 12)] },
-			{ kind: 'tournament', name: 'Red Ball Classic', picture: pics.snooker, details: ['Sun 17 Jan · 12:00', 'The Dive Club', 'Snooker · Singles · Single elimination', places(5, 2, 8)] },
-			{ kind: 'league', name: 'Padel Americano Ladder', picture: pics.padel, details: ['Autumn 2027', 'From 4 Feb', 'The Dive Club', 'Padel · Pairs · Americano', places(14, 0, 16)] },
-			{ kind: 'tournament', name: 'Social Shootout', picture: '/resources/branding/social-share.jpg', details: ['Fri 15 Jan · 19:00', 'The Dive Club', '9-Ball · Singles · Single elimination', places(3, 4, 16)] },
-			{ kind: 'league', name: 'A league with no picture yet', picture: null, details: ['Winter 2027', 'Taking names', 'The Dive Club', '8-Ball · Singles · League', places(2, 5, 12)] }
+			{ kind: 'tournament', name: 'The Dive Club Open', status: 'open', said: 'Taking entries', picture: pics.pool, details: ['Sat 9 Jan · 10:00', 'The Dive Club', '8-Ball · Singles · Double elimination', places(11, 3, 16)] },
+			{ kind: 'league', name: 'Tuesday League', status: 'in_progress', said: 'Running', picture: pics.blue, details: ['Summer 2027', '5 Jan – 30 Mar', 'The Dive Club', '8-Ball · Teams of 5 · League', places(6, 1, 8)] },
+			{ kind: 'championship', name: 'Gantry Sim Racing Championship', status: 'complete', said: 'Finished', picture: pics.racing, details: ['Season 1', '12 Jan – 6 Apr', 'The Dive Club', 'Racing · Race, points by place', places(9, 2, 12)] },
+			{ kind: 'tournament', name: 'Red Ball Classic', status: 'draft', said: 'Not open yet', picture: pics.snooker, details: ['Sun 17 Jan · 12:00', 'The Dive Club', 'Snooker · Singles · Single elimination', places(5, 2, 8)] },
+			{ kind: 'league', name: 'Padel Americano Ladder', status: 'open', said: 'Taking entries', picture: pics.padel, details: ['Autumn 2027', 'From 4 Feb', 'The Dive Club', 'Padel · Pairs · Americano', places(14, 0, 16)] },
+			{ kind: 'tournament', name: 'Social Shootout', status: 'cancelled', said: 'Cancelled', picture: '/resources/branding/social-share.jpg', details: ['Fri 15 Jan · 19:00', 'The Dive Club', '9-Ball · Singles · Single elimination', places(3, 4, 16)] },
+			{ kind: 'league', name: 'A league with no picture yet', status: 'complete', said: 'Finished', picture: null, details: ['Winter 2027', 'Taking names', 'The Dive Club', '8-Ball · Singles · League', places(2, 5, 12)] }
 		];
 		const look = { release: 'drop' };
 		const RELEASE = [{ key: 'drop', name: 'Drops when you let go', icon: 'undo' }, { key: 'stay', name: 'Stays up until tapped', icon: 'tick' }];
