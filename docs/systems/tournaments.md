@@ -504,7 +504,7 @@ SABF Nationals   Men's     2026
 - **The year** is the event's, from its start date, never stored.
 - **Who may change one:** the site owner, for now (`private.tdc_can_run_championship`, the one place). Making, renaming and deleting a championship, putting a series in or out, setting its category. A championship's own directors, an organiser (BSA, SABF, a club) and one points table across its events were raised, not decided (UV's).
 - **The read**, `tdc_championship_view(id)`: the championship, the categories in order, and its series in that order, each with its events newest first: year, dates, status, and once the draw has settled them, who finished 1st and 2nd (`private.tdc_tournament_places`: single players only; a league season's winner is not read yet). `tdc_championships()` lists them. Signed in, every event; signed out, the listed ones, their places only where players are shown, and no player's id. A league night's own tournament is never in it.
-- **Moved in by the migration:** the CueScore imports named SABF Nationals (Men's 26, Men's Opening Comp 26) and BSA GP Championship (Men's, Seniors and Masters Singles 26/27), each category from the start of its series' name. Nothing was renamed.
+- **The BSA and SABF imports** are in them: SABF Nationals holds Men's (2026), Men's Opening Comp (2026) and Men's Trials, Gauteng (2025); BSA GP Championship holds Masters, Men's and Seniors Singles (2026/27). Each event carries the name and its season the date (UV, 19 Dec), set by migrations 20261218210044 and 20261219061300 on their live ids.
 - Tests: 211.
 
 ## Pro events
