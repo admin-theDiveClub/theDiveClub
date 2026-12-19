@@ -1,0 +1,10 @@
+# thediveclub.org. Every crawler is welcome, search engines and AIs alike.
+# The staff pages and the design sandbox are not the product (STATUS C4).
+# Everything the platform does, line by line: https://thediveclub.org/features/
+# The same for an AI: https://thediveclub.org/llms.txt
+
+User-agent: *
+Disallow: /staff/
+Disallow: /sandbox/
+
+Sitemap: https://thediveclub.org/sitemap.xml

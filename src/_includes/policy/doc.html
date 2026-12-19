@@ -1,12 +1,14 @@
 {% comment %}
-	A policy page (UV, 14 Nov): terms, privacy, refunds and cancellations,
-	delivery. Written for PayFast's onboarding review and for players. Drawn in
-	the league rules' look (league.css, .lr-*): numbered sections of clauses.
-	Each page holds its own words in its front matter (title, updated, intro,
-	sections → clauses of h and p), so the wording can be read and checked
-	without reading any markup. A clause's p may carry a link.
-	All four end with the same company and contact block (policy/details.html).
-	The wording is checked by a person before it goes live (STATUS B1).
+	A written page in the league rules' look (league.css, .lr-*): numbered
+	sections of clauses. The policy pages (UV, 14 Nov): terms, privacy, refunds
+	and cancellations, delivery, written for PayFast's onboarding review and for
+	players; their wording is checked by a person before it goes live (STATUS B1).
+	And the features (UV, 19 Dec), whose words are _data/features.js.
+	Each page holds its own words in its front matter, or assigns them before the
+	include (title, updated, intro, sections → clauses of h and p), so the wording
+	can be read and checked without reading any markup. A clause's p may carry a
+	link. A section with an id can be linked to (/features/#tournaments).
+	All end with the same company and contact block (policy/details.html).
 {% endcomment %}
 <div class="tdc-card wide">
 	<article class="lr-doc">
@@ -21,7 +23,7 @@
 		</div>
 		{%- for s in sections %}
 		{%- assign sn = forloop.index %}
-		<section class="lr-section">
+		<section class="lr-section"{% if s.id %} id="{{ s.id }}"{% endif %}>
 			<h2>{{ sn }}. {{ s.title }}</h2>
 			{%- for c in s.clauses %}
 			<div class="lr-clause">

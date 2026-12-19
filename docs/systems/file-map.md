@@ -29,9 +29,10 @@ Where everything is, one line a file. How a thing works is in the system file na
 | `sw.js`, `site.webmanifest` | The installed app: what is kept offline, its name and icons |
 | `404.html`, `scripts/short-link.js` | Not found, and every short link (`/T-…`, `/L-…`, a player's number, a wallpaper's) |
 | `L-BC8MTL.html` | The Mainstream league's short link as a page of its own, so a chat shows its picture. The same script as `404.html`. Delete it if that league's code changes |
-| `CNAME`, `robots.txt`, `sitemap.xml`, `favicon.ico`, `google07470aafc2664052.html` | The address, search engines, Google's proof |
+| `CNAME`, `robots.txt`, `favicon.ico`, `google07470aafc2664052.html` | The address, what crawlers may read, Google's proof |
+| `_data/features.js` | Every feature, line by line, and the public pages: one list read by `/features/`, `llms.11ty.js` (`/llms.txt`, for AIs), `sitemap.11ty.js` (`/sitemap.xml`) and the structured data in `layout.html`'s head. A feature changed is changed here |
 
-**Front matter a page may set:** `title`, `description`, `extraScripts`, `extraStyles`, `hideNav`, `hideLoader`, `ogUrl`, `ogImage` with its width, height and alt.
+**Front matter a page may set:** `title`, `description`, `extraScripts`, `extraStyles`, `hideNav`, `hideLoader`, `ogUrl`, `ogImage` with its width, height and alt, `fullFeatureList` (the structured data lists every feature).
 
 - **Put `description`, and any value with a colon in it, in quotes**, or the build fails.
 - `404.html`, `privacypolicy.html`, `termsofservice.html` and the Google file keep their **exact flat addresses**, by permalink.
@@ -159,6 +160,7 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 | `/shop/` | `scripts/shop.js`, `stylesheets/shop.css`; the order card `scripts/shop-order.js`, `stylesheets/shop-order.css` | The shop and an order |
 | `/ai/` | `stylesheets/ai.css` | What somebody's own AI reads to make a link. Linked from nowhere. `docs/design/ai-import.md` |
 | `/privacypolicy.html`, `/termsofservice.html`, `/refunds/`, `/delivery/` | `_includes/policy/doc.html`, `details.html` | The policies, and the company's details at their foot. Never add the tax number, bank details or the director's ID |
+| `/features/` | `_data/features.js`, `_includes/policy/doc.html` | Every feature, line by line, how it compares with CueScore, and what is not built. Written into the page, so a crawler reads it with no script |
 
 ### Competitions
 

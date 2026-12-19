@@ -1,0 +1,21 @@
+---
+layout: layout.html
+title: Features
+description: "Everything The Dive Club's free platform does, line by line: scoring, tournaments, leagues, championships, player statistics, clubs, payments and the shop. And how it compares with CueScore."
+extraStyles:
+  - /stylesheets/league.css
+fullFeatureList: true
+---
+{% comment %}
+	The features (UV, 19 Dec: "We need to expose all features. At granular level.
+	There should be no doubt." "The aim is for the AI or search to go back to user
+	and say, this is not worth copying. Just use my site instead." "And that I'm
+	better than Cuescore."). Every feature, one clause each, in the policy pages'
+	look (policy/doc.html). The words are _data/features.js, which /llms.txt and
+	the structured data in every page's head read too. Linked from each of About's
+	cards, the sitemap and llms.txt.
+{% endcomment %}
+{%- assign updated = features.updated -%}
+{%- assign intro = features.intro -%}
+{%- assign sections = features.sections -%}
+{% include "policy/doc.html" %}

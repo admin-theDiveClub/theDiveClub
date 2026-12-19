@@ -682,26 +682,27 @@ const TDCAboutPreviews = (() => {
 	}
 	const SCENES = { profiles, competitions, management, payments, clubs, offerings, team };
 	// Each scene's cards: the part of the drawing one shows, its heading and text, and its links,
-	// [words, where]. The words are UV's
+	// [words, where]. The words are UV's. Each card's last link, All features, opens its part of
+	// /features/, every feature line by line (UV, 19 Dec; _data/features.js)
 	const CARDS = {
 		profiles: [
-			{ view: '85 12 130 146', said: 'A player’s star changing as their matches come in', heading: 'Profile', lines: ['Rich Player Profiles', 'Ratings and Performance tracking', 'Connect and Compare with other players'], links: [['Your Profile', '/players/?me'], ['Player Search', '/players/']] },
-			{ view: '1 20 130 72', said: 'A bell ringing; an email and a phone’s notification come in', heading: 'Notifications', lines: ['Email & Push Notifications', 'Customized notifications for matches, events and updates'], links: [['Notification Settings', '/players/?me&account=notifications']] }
+			{ view: '85 12 130 146', said: 'A player’s star changing as their matches come in', heading: 'Profile', lines: ['Rich Player Profiles', 'Ratings and Performance tracking', 'Connect and Compare with other players'], links: [['Your Profile', '/players/?me'], ['Player Search', '/players/'], ['All features', '/features/#players']] },
+			{ view: '1 20 130 72', said: 'A bell ringing; an email and a phone’s notification come in', heading: 'Notifications', lines: ['Email & Push Notifications', 'Customized notifications for matches, events and updates'], links: [['Notification Settings', '/players/?me&account=notifications'], ['All features', '/features/#notifications']] }
 		],
 		competitions: [
-			{ view: '0 0 130 122', said: 'Each format in turn: players going through a bracket, or a table filling with results', heading: 'Formats', lines: ['Single Elimination', 'Double Elimination: Plate & Double Life', 'Round Robin', 'Groups then Knockout'], links: [['Tournaments', '/competitions/?show=tournament']] },
-			{ html: true, said: 'A singles scorecard and a team one in turn, each being filled in', heading: 'Scorecards', lines: ['1 vs 1', 'Team Vs Team', 'Doubles & Scotch Doubles'], links: [['Start a Match', '/match/?new=1']] },
-			{ view: '0 0 130 116', said: 'A standings table: two players play, and they move up and down it', heading: 'Standings', lines: ['Customizable Standings', 'Live Updates'], links: [['Leagues', '/competitions/?show=league']] }
+			{ view: '0 0 130 122', said: 'Each format in turn: players going through a bracket, or a table filling with results', heading: 'Formats', lines: ['Single Elimination', 'Double Elimination: Plate & Double Life', 'Round Robin', 'Groups then Knockout'], links: [['Tournaments', '/competitions/?show=tournament'], ['All features', '/features/#tournaments']] },
+			{ html: true, said: 'A singles scorecard and a team one in turn, each being filled in', heading: 'Scorecards', lines: ['1 vs 1', 'Team Vs Team', 'Doubles & Scotch Doubles'], links: [['Start a Match', '/match/?new=1'], ['All features', '/features/#scoring']] },
+			{ view: '0 0 130 116', said: 'A standings table: two players play, and they move up and down it', heading: 'Standings', lines: ['Customizable Standings', 'Live Updates'], links: [['Leagues', '/competitions/?show=league'], ['All features', '/features/#leagues']] }
 		],
 		management: [
-			{ view: '1 20 130 72', said: 'Switches turned on, each writing a rule onto a page', heading: 'Create', lines: ['Custom Rule-sets', 'Customizable Scorecards', 'Customizable tournaments and leagues'], links: [['New Tournament', '/competition/'], ['New League', '/competition/?new=league']] },
-			{ view: '1 20 130 72', said: 'Sliders being moved', heading: 'Manage', lines: ['Entries', 'Payments', 'Access Control'], links: [['Leagues and Tournaments', '/competitions/']] },
-			{ view: '0 0 130 100', said: 'Matches being put on tables as they come free', heading: 'Run', lines: ['Custom score input', 'Optional Automatic management'], links: [['My Matches', '/matches/']] }
+			{ view: '1 20 130 72', said: 'Switches turned on, each writing a rule onto a page', heading: 'Create', lines: ['Custom Rule-sets', 'Customizable Scorecards', 'Customizable tournaments and leagues'], links: [['New Tournament', '/competition/'], ['New League', '/competition/?new=league'], ['All features', '/features/#rules']] },
+			{ view: '1 20 130 72', said: 'Sliders being moved', heading: 'Manage', lines: ['Entries', 'Payments', 'Access Control'], links: [['Leagues and Tournaments', '/competitions/'], ['All features', '/features/#entries']] },
+			{ view: '0 0 130 100', said: 'Matches being put on tables as they come free', heading: 'Run', lines: ['Custom score input', 'Optional Automatic management'], links: [['My Matches', '/matches/'], ['All features', '/features/#running']] }
 		],
 		payments: [
-			{ view: '1 20 130 72', said: 'A card going into a turning globe, and a tick', heading: 'Payments', lines: ['Integrated payment solutions for your own gateways'], links: [['Contact Us', '/contact/']] },
-			{ view: '1 20 130 88', said: 'A prize fund filling, shared out between a podium’s places', heading: 'Events', lines: ['Manage payments', 'Custom Prize setup'], links: [['New Tournament', '/competition/']] },
-			{ view: '0 0 130 112', said: 'Products being put in a bag', heading: 'Shop', lines: ['Shop The Dive Club’s Store for bookings and sales', 'Payment Gateway: Payfast'], links: [['Visit the Shop', '/shop/']] }
+			{ view: '1 20 130 72', said: 'A card going into a turning globe, and a tick', heading: 'Payments', lines: ['Integrated payment solutions for your own gateways'], links: [['Contact Us', '/contact/'], ['All features', '/features/#payments']] },
+			{ view: '1 20 130 88', said: 'A prize fund filling, shared out between a podium’s places', heading: 'Events', lines: ['Manage payments', 'Custom Prize setup'], links: [['New Tournament', '/competition/'], ['All features', '/features/#payments']] },
+			{ view: '0 0 130 112', said: 'Products being put in a bag', heading: 'Shop', lines: ['Shop The Dive Club’s Store for bookings and sales', 'Payment Gateway: Payfast'], links: [['Visit the Shop', '/shop/'], ['All features', '/features/#shop']] }
 		],
 		// A card a club UV owns, typed in here for now (UV, 17 Dec: "we can fill in the clubs details manually")
 		clubs: [

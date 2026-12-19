@@ -45,7 +45,6 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy({ "tools/project-board/app": "staff/board/app" });
   eleventyConfig.addWatchTarget("tools/project-board/app/");
   eleventyConfig.addPassthroughCopy("src/robots.txt");
-  eleventyConfig.addPassthroughCopy("src/sitemap.xml");
   eleventyConfig.addPassthroughCopy("src/site.webmanifest");
   eleventyConfig.addPassthroughCopy("src/sw.js");
   eleventyConfig.addPassthroughCopy("src/favicon.ico");

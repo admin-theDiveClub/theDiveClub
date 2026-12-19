@@ -23,6 +23,11 @@
 	<meta property="og:image:alt" content="{{ ogImageAlt | default: 'The Dive Club logo under a green light. Opening soon.' }}">
 	<meta name="twitter:card" content="summary_large_image">
 
+	<!-- Structured data (UV, 19 Dec): the company, the club and the platform, for search
+	     engines and AIs, from _data/features.js. The features page (fullFeatureList in
+	     its front matter) lists every feature; every other page points to it. -->
+	<script type="application/ld+json">{% if fullFeatureList %}{{ features.ldFull | json }}{% else %}{{ features.ld | json }}{% endif %}</script>
+
 	<link rel="manifest" href="/site.webmanifest">
 	<!-- The browser's and installed app's bar: the page's own background (--bg-base),
 	     so it reads as part of the page. iOS draws the page under it instead
