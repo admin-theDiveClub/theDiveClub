@@ -1,13 +1,13 @@
 // Sanctioned events first, with their trophy (UV, 14 Dec; parts/sanctioned.js):
 //   venue-owner  The Dive Club's owner, so every league and tournament is theirs to see:
 //                marks the seed's singles league and its full tournament sanctioned, then
-//                on the Leagues and tournaments page, the home page's two pop-ups, a club's
-//                page, a player's profile, the profile menu and the owner's page: the
+//                on a player's profile, the profile menu and the owner's page: the
 //                sanctioned first, the trophy on it and on no other, and the trophy opening
-//                the comparison while the card still opens the event; on the event's own
+//                the comparison while the card still opens the event. The lists of events
+//                (the Leagues and tournaments page, the home page's pop-ups, a club's page)
+//                show event cards since 19 Dec, which carry no trophy yet. On the event's own
 //                page the trophy over the picture, inside the picture's column; signed out
 //                the event still says it is sanctioned. Puts both back.
-// The pop-up from inside another (the home page's) has Back, the list still there.
 
 const H = `
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -38,42 +38,11 @@ export default {
 	db: 'local',
 	as: ['venue-owner'],
 	path: () => '/competitions/',
-	ready: '!!document.querySelector(".cl-list .mg-small")',
+	ready: '!!document.querySelector(".cl-list .ev-card")',
 	steps: (seed) => [
 		step('two marked', mark(seed, true)),
-		{ name: 'the list', goto: '/competitions/', expect: '.cl-list .mg-small' },
-		step('the list: first, with the trophy', `
-			$('#cl-when [data-stop="all"]').click();
-			await sleep(300);
-			return first($$('#cl-mine .mg-small'), 2);`, { shot: true }),
-		step('the trophy opens what it means', `
-			const at = location.href;
-			$('#cl-mine .is-league .tdc-trophy-tap').click();
-			return (await told('league')) || (location.href === at ? null : 'the page moved');`, { shot: true }),
-		step('closed, the card itself opens the event', `
-			await shut();
-			const go = $('#cl-mine .is-league .mg-small-go');
-			go.scrollIntoView({ block: 'center' });
-			await sleep(300);
-			const q = go.getBoundingClientRect();
-			return document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) === go && go.getAttribute('href') === '/competition/?c=${seed.league_season_id}' ? null : 'the link is not over the card';`),
 		{ name: 'the home page', goto: '/', expect: '#home-sports' },
-		step('its pop-up', `
-			TDCFind.open('leagues');
-			if (!(await until(() => $(C + '.fd-events .mg-small .tdc-trophy')))) return 'no trophy';
-			await sleep(500);
-			for (const l of $$(C + '.fd-list')) { const no = first([...l.querySelectorAll('.mg-small')], 0); if (no) return no; }
-			return null;`, { shot: true }),
-		step('a screen further', `
-			$(C + '.tdc-trophy-tap').click();
-			return (await told('league')) || ($(C + '.mg-card-back').hidden ? 'no Back' : null);`, { shot: true }),
-		step('and Back', `
-			$(C + '.mg-card-back').click();
-			await until(() => !$(C + '.mg-sanctioned'));
-			await sleep(400);
-			return $('#mg-card-title').textContent === 'Leagues' && $(C + '.fd-events .mg-small') ? null : 'the list is gone';`, { shot: true }),
 		step('the menu', `
-			await shut();
 			$('#nav-profile').click();
 			if (!(await until(() => $('#nav-account .tdc-trophy')))) return 'no trophy';
 			await sleep(700);
@@ -83,13 +52,6 @@ export default {
 			const b = $('#nav-account .tdc-trophy-tap'), kind = b.dataset.sanctioned;
 			b.click();
 			return told(kind);`),
-		{ name: 'a club', goto: '/venues/?v=' + seed.venue_id, expect: '.mg-small' },
-		step('its lists', `
-			if (!(await until(() => $('.mg-small .tdc-trophy')))) return 'no trophy';
-			for (const g of new Set($$('.mg-small').map((b) => b.parentNode))) { const no = first([...g.querySelectorAll('.mg-small')], 0); if (no) return no; }
-			$('.mg-small .tdc-trophy').scrollIntoView({ block: 'center' });
-			await sleep(300);
-			return null;`, { shot: true }),
 		{ name: 'a player', goto: '/players/?p=' + seed.players[0].player_id, expect: '#pp-views [data-stop]' },
 		// Somebody else's opens on Compare; their leagues are under Events, each saying whose it is
 		step('their leagues, beside yours', `

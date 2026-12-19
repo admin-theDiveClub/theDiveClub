@@ -6,11 +6,12 @@
 // 20261211154432): the league seasons and tournaments this account runs or
 // is in, under Yours, and every one Visible to public, under Public (UV,
 // 11 Dec: "visible to public should mean visible to public"), each in one
-// shape. Signed out (UV, 11 Dec), the public ones only, and no Yours. Each is drawn as a small banner
-// (TDCParts.smallBanner): its picture, its name, the season, the date, the
-// venues, the game, how this person stands in it, and its places as squares
-// (TDCSquares.meter); its status is the colour of its outline, never a badge
-// or a bar (UV, 10 Dec): grey finished, yellow everything else.
+// shape. Signed out (UV, 11 Dec), the public ones only, and no Yours. Each
+// event at the top is one event card (TDCEventCard.cards; UV, 19 Dec: "Using
+// the highest parent for each event"): a championship, a league or a
+// tournament's series, its colour by the site's rule for an event. A tap opens
+// its pop-up, what is under it as event cards too (UV: "All events should
+// share the modular card design"), each turning to the way to its page.
 //
 // What shows is chosen in the browser from that one answer: the search (name,
 // season, venue), the racks as picture choices (a tap chooses a discipline, a
@@ -19,15 +20,15 @@
 // (UV, 10 Dec). Each choice is kept
 // in this browser.
 //
-// Championships first (UV, 19 Dec): what the choices leave of a championship's
-// events, in its grey card (TDCParts.championshipCards), newest first; a card
-// with nothing left goes, and the section with the last. An event in one shows
-// there alone, never again under Yours or Public.
+// Championships first (UV, 19 Dec): a card each for those the choices leave
+// something of, its pop-up listing only that. A league or a series goes under
+// Yours if anything under it is yours, else under Public.
 //
 // Needs: tdc.js, ring-status.js, match-settings.js (the disciplines),
 // competition-settings.js (a season's formats), poster-words.js (a
 // tournament's words), parts/common.js, parts/fields.js (the racks),
-// parts/squares.js, parts/event-banner.js (each one's banner).
+// parts/squares.js, parts/card.js, parts/event-banner.js (a status's words),
+// parts/event-card.js.
 
 (() => {
 	'use strict';
@@ -117,27 +118,29 @@
 		return inWhen(c, when);
 	}
 	const filtered = () => !!(discipline || type !== 'all' || size !== 'all' || els.search.value.trim());
-	function fill(box, count, rows, none) {
-		box.replaceChildren(...(rows.length ? rows.map((c) => TDCEventBanner.make(c, els.status)) : [node('p', 'muted cl-none', none)]));
-		count.textContent = rows.length ? String(rows.length) : '';
+	// An event card for each event at the top (UV, 19 Dec), the rows under it in its pop-up
+	function fill(box, count, tops, none) {
+		box.replaceChildren(...(tops.length ? tops : [node('p', 'muted cl-none', none)]));
+		count.textContent = tops.length ? String(tops.length) : '';
 	}
 	function draw() {
 		try {
 			const found = TDCParts.matching(all.filter(shown), els.search.value, (c) => [c.name, c.season, c.championship, ...(c.venues || []).map((v) => v.name)]);
-			const { cards, rest: list } = TDCParts.championshipCards(found, {
-				of: (c) => (c.championship_id ? { id: c.championship_id, name: c.championship } : null),
-				day: (c) => c.starts_at || c.starts_on,
-				draw: (rows) => { const grid = node('div', 'mg-small-grid cl-list'); grid.append(...rows.map((c) => TDCEventBanner.make(c, els.status))); return grid; }
-			});
+			// What the choices leave, under the event at its top: a championship's
+			// card under Championships, the rest under Yours if any under it is
+			// yours, else Public
+			const champs = [], mine = [], open = [];
+			for (const t of TDCEventCard.tops(found)) (t.kind === 'championship' ? champs : t.rows.some((c) => c.mine) ? mine : open).push(...t.rows);
+			const cards = TDCEventCard.cards(champs, { statusEl: els.status, area: AREA });
 			els.champs.replaceChildren(...cards);
 			els.champCount.textContent = cards.length ? String(cards.length) : '';
 			els.champs.closest('.cl-section').hidden = !cards.length;
 			// Some of yours are left out by the switch: say which place shows nothing
 			const switchSaid = { all: 'None of yours to show.', new: 'None of yours is new.', active: 'None of yours is running.', finished: 'None of yours is finished yet.' };
-			fill(els.mine, els.mineCount, list.filter((c) => c.mine),
+			fill(els.mine, els.mineCount, TDCEventCard.cards(mine, { statusEl: els.status, area: AREA }),
 				filtered() ? 'None of yours match that.' : all.some((c) => c.mine) ? switchSaid[when]
 					: 'You are not in a league or a tournament yet.');
-			fill(els.open, els.openCount, list.filter((c) => !c.mine),
+			fill(els.open, els.openCount, TDCEventCard.cards(open, { statusEl: els.status, area: AREA }),
 				filtered() ? 'Nothing public matches that.' : { all: 'Nothing is public right now.', new: 'Nothing public is new.', active: 'Nothing public is running.', finished: 'Nothing public is finished.' }[when]);
 			// What needs this person, on the message pill (new-ui.md §3.10)
 			const asked = all.filter((c) => c.needs_me);

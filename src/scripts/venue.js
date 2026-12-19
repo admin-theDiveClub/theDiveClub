@@ -420,7 +420,7 @@
 		detailsCard();
 	});
 
-	// ─── Leagues and tournaments: the site's one card for an event (TDCEventBanner; UV, 15 Dec) ───
+	// ─── Leagues and tournaments: an event card for each event at the top (UV, 19 Dec) ───
 	// Which are this club's, and their order, from tdc_venue_competitions; what each card
 	// says from tdc_competitions_list, as on every list of events. No venue line: it is here
 	function clubEvents(ids, all) {
@@ -430,24 +430,28 @@
 			return c;
 		}).filter(Boolean);
 	}
-	const eventCard = (c) => TDCEventBanner.make(c, els.status, { venues: false });
+	// An event card for each event at the top (TDCEventCard.cards; UV, 19 Dec):
+	// a championship, a league or a tournament's series, what is under it in its
+	// pop-up as event cards too
+	const eventCards = (rows) => TDCEventCard.cards(rows, { statusEl: els.status, area: AREA });
 
-	// Championships first (UV, 19 Dec): one of this club's events in a championship
-	// puts it here, a grey card holding this club's events in it, newest first; they
-	// are then left out of Leagues and Tournaments. The section shows only with one
+	// Championships first (UV, 19 Dec): one holding any of this club's events
+	// puts its card here, its pop-up holding this club's events in it; they are
+	// then left out of Leagues and Tournaments. The section shows only with one
 	function renderEvents(leagues, tournaments) {
-		const { cards, rest } = TDCParts.championshipCards([...leagues, ...tournaments], {
-			of: (c) => (c.championship_id ? { id: c.championship_id, name: c.championship } : null),
-			day: (c) => c.starts_at || c.starts_on,
-			draw: (rows) => { const grid = node('div', 'mg-small-grid venue-tiles'); grid.append(...rows.map(eventCard)); return grid; }
-		});
-		const left = new Set(rest);
+		try { drawEvents(leagues, tournaments); }
+		catch (e) { TDC.error(AREA, 'this club’s leagues and tournaments could not be drawn.', e, els.status); }
+	}
+	function drawEvents(leagues, tournaments) {
+		const tops = TDCEventCard.tops([...leagues, ...tournaments]);
+		const rows = (kind) => tops.filter((t) => t.kind === kind).flatMap((t) => t.rows);
+		const cards = eventCards(rows('championship'));
 		els.champs.replaceChildren(...cards);
 		els.champCount.textContent = String(cards.length);
 		els.champCount.hidden = !cards.length;
 		els.champsBox.hidden = !cards.length;
-		renderList(els.leagues, els.leagueCount, leagues.filter((c) => left.has(c)).map(eventCard), 'No leagues listed here yet.');
-		renderList(els.tournaments, els.tournamentCount, tournaments.filter((c) => left.has(c)).map(eventCard), 'No tournaments listed here yet.');
+		renderList(els.leagues, els.leagueCount, eventCards(rows('league')), 'No leagues listed here yet.');
+		renderList(els.tournaments, els.tournamentCount, eventCards(rows('tournament')), 'No tournaments listed here yet.');
 	}
 
 	function renderList(box, count, items, none) {

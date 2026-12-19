@@ -54,6 +54,6 @@ export default {
 		{ name: 'the clubs', goto: '/venues/', wait: 2000 },
 		step('the clubs’ search', `if (!(await until(() => $$('.venue-card').length))) return 'no clubs'; const all = $$('.venue-card').length; type('#venue-search', 'Dve Club'); await sleep(400); const n = $$('.venue-card'); return n.some((c) => /The Dive Club/.test(c.textContent)) && n.length < all ? null : n.length + ' of ' + all + ' clubs';`, shot),
 		{ name: 'the events', goto: '/competitions/', wait: 2500 },
-		step('the events’ search', `type('#cl-search', 'Pge chek'); await sleep(700); const n = $$('.cl-list .mg-small'); return n.length && n.every((c) => /Page check/i.test(c.textContent)) ? null : n.length + ' found: ' + n.map((c) => c.textContent).join(' | ').slice(0, 300);`, shot)
+		step('the events’ search', `type('#cl-search', 'Pge chek'); await sleep(700); const n = $$('.cl-list .ev-card'); return n.length && n.every((c) => /Page check/i.test(c.textContent)) ? null : n.length + ' found: ' + n.map((c) => c.textContent).join(' | ').slice(0, 300);`, shot)
 	])
 };

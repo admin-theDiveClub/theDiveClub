@@ -20,7 +20,7 @@
 // (TDCStar.rating; tdc_my_follows_frames, tdc_player_profile).
 //
 // Needs: tdc.js, match-settings.js, competition-settings.js, poster-words.js,
-// player-star.js, parts/common.js, card.js, squares.js, event-banner.js; parts.css,
+// player-star.js, parts/common.js, card.js, squares.js, event-banner.js, event-card.js; parts.css,
 // league.css (a search's rows).
 const TDCFind = (() => {
 	'use strict';
@@ -72,28 +72,29 @@ const TDCFind = (() => {
 	// ─── Tournaments, and leagues ───
 	// Open for entries and running, in tdc_competitions_list's order: yours and every
 	// public one, and signed out the public ones alone. A league on a break is running.
-	// Championships first (UV, 19 Dec): those of them in one, in its grey card
-	// (TDCParts.championshipCards), newest first, and left out of the two parts
+	// An event card for each event at the top (TDCEventCard.cards; UV, 19 Dec): a
+	// tap turns to its screen, what is under it as event cards, and Back comes here.
+	// Championships first; then a league or a series under Running if anything
+	// under it is running, else under Open for entries
 	function events(kind, title) {
 		const page = node('div', 'fd-page'), list = node('div', 'fd-events');
 		page.append(list, go('Go to all ' + kind + 's', '/competitions/?show=' + kind));
+		const back = () => TDCCard.turn(title, page, -1);
+		const cards = (rows) => TDCEventCard.cards(rows, { statusEl: line(), area: AREA, back });
 		show(title, page, list, async () => {
-			const LIVE = ['open', 'in_progress', 'on_break'];
+			const LIVE = ['open', 'in_progress', 'on_break'], RUNNING = ['in_progress', 'on_break'];
 			const listed = (await TDCCard.call('tdc_competitions_list', { p_limit: 500 })).filter((c) => c.kind === kind && LIVE.includes(c.status));
-			const { cards, rest: rows } = TDCParts.championshipCards(listed, {
-				of: (c) => (c.championship_id ? { id: c.championship_id, name: c.championship } : null),
-				day: (c) => c.starts_at || c.starts_on,
-				draw: (of) => { const box = node('div', 'fd-list'); box.append(...of.map((c) => TDCEventBanner.make(c, line()))); return box; }
-			});
-			const part = (head, statuses, none) => {
-				const of = rows.filter((c) => statuses.includes(c.status)), box = node('div', 'fd-list');
-				box.append(...(of.length ? of.map((c) => TDCEventBanner.make(c, line())) : [node('p', 'fd-none', none)]));
+			const champs = [], running = [], open = [];
+			for (const t of TDCEventCard.tops(listed)) (t.kind === 'championship' ? champs : t.rows.some((c) => RUNNING.includes(c.status)) ? running : open).push(...t.rows);
+			const part = (head, rows, none) => {
+				const box = node('div', 'ev-grid');
+				box.append(...(rows.length ? cards(rows) : [node('p', 'fd-none ev-none', none)]));
 				return [node('h3', 'fd-head', head), box];
 			};
 			put(page, () => list.replaceChildren(
-				...(cards.length ? [node('h3', 'fd-head', 'Championships'), ...cards] : []),
-				...part('Open for entries', ['open'], 'No ' + kind + ' is taking entries right now.'),
-				...part('Running', ['in_progress', 'on_break'], 'No ' + kind + ' is running right now.')));
+				...(champs.length ? part('Championships', champs, '') : []),
+				...part('Open for entries', open, 'No ' + kind + ' is taking entries right now.'),
+				...part('Running', running, 'No ' + kind + ' is running right now.')));
 		});
 	}
 

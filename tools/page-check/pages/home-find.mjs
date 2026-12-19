@@ -2,7 +2,8 @@
 // parts/find.js), on the local copy: each opens a pop-up, and no card links straight
 // to a page.
 //   Player 01    Players: whom they follow, best rating first; a search; the
-//                button. Tournaments and Leagues: open for entries, then running.
+//                button. Tournaments and Leagues: championships, open for entries, then running,
+//                an event card each (UV, 19 Dec), turning to what is under it as cards, with Back.
 //                A feed card: the person, their rating, the button to their profile.
 //   signed out   Tournaments open with the public ones; Players asks for a sign-in.
 // It follows two players and lets them go after.
@@ -23,10 +24,23 @@ const type = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bu
 const step = (name, body, extra) => Object.assign({ name, eval: '(async () => { ' + H + body + ' })()' }, extra || {});
 const events = (key, title, kind) => step(title, `
 	const off = await pop('${key}', '${title}'); if (off) return off;
-	const heads = $$(C + '.fd-head').map((h) => h.textContent).join(); if (heads !== 'Open for entries,Running') return 'its parts are ' + heads;
-	const { data } = await supabaseClient.rpc('tdc_competitions_list', { p_limit: 500 }), of = (st) => data.filter((c) => c.kind === '${kind}' && st.includes(c.status)).map((c) => c.id).join();
-	const shown = $$(C + '.fd-list').map((l) => [...l.querySelectorAll('.cl-banner')].map((b) => b.dataset.competition).join());
-	if (shown[0] !== of(['open']) || shown[1] !== of(['in_progress', 'on_break'])) return 'it lists ' + shown.join(' | ');
+	const heads = $$(C + '.fd-head').map((h) => h.textContent).join().replace(/^Championships,/, ''); if (heads !== 'Open for entries,Running') return 'its parts are ' + heads;
+	if ($(C + '.fd-events .mg-small')) return 'a full-width card for an event';
+	// Each event card turns to what is under it, as event cards, and Back comes here
+	const { data } = await supabaseClient.rpc('tdc_competitions_list', { p_limit: 500 });
+	const want = data.filter((c) => c.kind === '${kind}' && ['open', 'in_progress', 'on_break'].includes(c.status)).map((c) => c.id).sort().join();
+	const ids = [], n = $$(C + '.fd-events .ev-card').length;
+	for (let i = 0; i < n; i++) {
+		$$(C + '.fd-events .ev-card')[i].click();
+		const pop = await until(() => $(C + '.ev-pop .ev-card') && $(C + '.ev-pop'));
+		if (!pop) return 'a card did not turn to its screen';
+		if ($(C + '.mg-card-back').hidden) return 'no Back';
+		ids.push(...[...pop.querySelectorAll('.ev-card')].map((b) => new URL(b.dataset.href, location.origin).searchParams.get('c')));
+		$(C + '.mg-card-back').click();
+		if (!(await until(() => !$(C + '.ev-pop') && $(C + '.fd-events .ev-card')))) return 'Back did not bring the list';
+		await sleep(300);
+	}
+	if (ids.sort().join() !== want) return 'it lists ' + ids.length + ' of ' + want.split(',').filter(Boolean).length;
 	return btn() === '/competitions/?show=${kind}' ? null : 'its button goes to ' + btn();`, { shot: true });
 
 export default {

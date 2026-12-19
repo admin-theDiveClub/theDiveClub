@@ -13,11 +13,13 @@
 //                  the events the tree lets through, FP, FL, FW and Win %,
 //                  ranked by FW, then Win %, then FP (UV: frames alone, to
 //                  leave points and matches out for now)
-//   The events     in place of the draw: each event the tree lets through as
-//                  its event card (TDCEventCard), newest first. A tap opens its
-//                  pop-up, holding only the way to the event for now; a hold
-//                  slides it up, its details left empty (UV: the pop-up and the
-//                  details are designed later)
+//   The events     in place of the draw: an event card for each event the
+//                  tree lets something through of (TDCEventCard), newest
+//                  first. A tap opens its pop-up, those seasons as event cards,
+//                  each turning to the way to its page (UV, 19 Dec: "Using the
+//                  highest parent for each event"); a hold slides it up, its
+//                  details left empty until a way to fill them is described
+//                  for every event card (UV)
 //
 // An event's name and its season are the ones its own banner shows: a
 // tournament's its name over its series' name, a league season's its league's
@@ -173,21 +175,31 @@
 
 	/* ---------- The events ---------- */
 	const SAID = () => TDCPosterWords.STATUS;
-	// The event's pop-up: for now only the way to the event (UV, 19 Dec)
-	function popUp(e) {
-		const page = node('div', 'ch-pop');
-		page.tdcFree = true;   // everybody's
-		const go = node('a', 'btn btn-primary', e.kind === 'league' ? 'Go to the league' : 'Go to the tournament');
-		go.href = e.href;
-		page.append(go);
-		TDCCard.area = AREA;
-		TDCCard.open(e.season ? e.name + ' · ' + e.season : e.name, page, null);
+	// An event card for each event (UV, 19 Dec: "Using the highest parent for
+	// each event"), its seasons the tree lets through in its pop-up as event
+	// cards too, newest first, each turning to the way to its page
+	// (TDCEventCard.under). The card's colour by the site's rule for an event,
+	// from the liveliest season (TDCEventCard.liveliest); its picture the newest
+	// season's with one
+	function popUp(name, seasons) {
+		TDCEventCard.under(name, [{ head: null, items: seasons.map((e) => ({
+			kind: e.kind, name: e.season || e.name, status: e.status, said: SAID()[e.status] || '', picture: e.picture, href: e.href,
+			title: e.season ? e.name + ' · ' + e.season : e.name
+		})) }], { area: AREA });
 	}
 	function drawEvents(shown) {
 		const grid = node('div', 'ev-grid');
 		if (!shown.length) grid.append(node('p', 'mg-entity-none', 'Nothing yet'));
-		grid.append(...shown.map((e) => TDCEventCard.make({ kind: e.kind, name: e.name, status: e.status, said: SAID()[e.status] || '', picture: e.picture, details: [] },
-			{ onTap: () => popUp(e) })));
+		const by = new Map();
+		for (const e of shown) {   // newest first already, so each event where its newest season is
+			if (!by.has(e.name)) by.set(e.name, []);
+			by.get(e.name).push(e);
+		}
+		grid.append(...[...by].map(([name, seasons]) => {
+			const top = TDCEventCard.liveliest(seasons), pic = seasons.find((e) => e.picture);
+			return TDCEventCard.make({ kind: seasons[0].kind, name, status: top.status, said: SAID()[top.status] || '', picture: pic ? pic.picture : null, details: [] },
+				{ onTap: () => popUp(name, seasons) });
+		}));
 		els.events.replaceChildren(grid);
 	}
 

@@ -101,8 +101,8 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 | `card.js` | `TDCCard`: the pop-up card and its screens |
 | `fields.js` | `TDCFields`: fields, choices, rows dragged into order |
 | `banner.js` | `TDCBanner`: a competition's banner |
-| `event-banner.js` | `TDCEventBanner`: the small banner in a list |
-| `event-card.js` | `TDCEventCard`: an event as a tall card, held to see its details (`/sandbox/`, a championship's page) |
+| `event-banner.js` | `TDCEventBanner`: an event's status in words; its old small banner, drawn nowhere |
+| `event-card.js` | `TDCEventCard`: an event as a tall card, held to see its details; every list of events, one for each event at the top, and their pop-ups |
 | `rule-cards.js` | `TDCRuleCards`: Win condition, Discipline, When, approval |
 | `rule-tree.js` | `TDCRuleTree`: the drawn rules, the rotation table, and a championship's tree |
 | `squares.js` | `TDCSquares`: a score or a count as squares |

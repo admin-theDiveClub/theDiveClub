@@ -2801,7 +2801,7 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 .fd-list > .mg-small + .mg-small { margin: 0; }
 .cc .fd-head { margin: 0; }
 .fd-page > .fd-head { margin-bottom: calc(var(--space-2) * -1); }
-.fd-events > .fd-list + .fd-head { margin-top: var(--space-3); }
+.fd-events > :is(.fd-list, .ev-grid) + .fd-head { margin-top: var(--space-3); }
 .cc .fd-none { margin: 0; color: var(--text-muted); }
 .mg-small > .person { flex: 1 1 auto; min-width: 0; padding: 0; }
 .fd-player .person-pic { width: 2.5rem; height: 2.5rem; }
@@ -3060,3 +3060,13 @@ button.ev-card:focus-visible { outline: 2px solid var(--color-primary); outline-
 @media (prefers-reduced-motion: reduce) {
 	.ev-panel, .ev-head, .ev-details { transition: none; }
 }
+/* An event card's pop-up (TDCEventCard.under; UV, 19 Dec): what is under it, as
+   event cards too, newest first; a championship's under each event's name, then the
+   way to its page */
+.ev-pop { display: flex; flex-direction: column; gap: var(--space-3); }
+.ev-pop > * { margin: 0; }
+.ev-pop > .mg-add-head { margin-bottom: calc(var(--space-2) * -1); }
+.ev-pop > .ev-pop-list + .mg-add-head { margin-top: var(--space-2); }
+.ev-pop-go { text-align: center; }
+/* A list of events: the cards, and a line saying there are none across them */
+.ev-grid > .cl-none, .ev-grid > .ev-none { grid-column: 1 / -1; margin: 0; }

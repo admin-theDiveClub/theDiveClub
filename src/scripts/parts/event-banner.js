@@ -5,6 +5,12 @@
 //
 //   TDCEventBanner.make(c, statusEl, { venues })   its banner, a link to its page;
 //     venues: false leaves its venues out (a club's own page, since 15 Dec)
+//   TDCEventBanner.said(c, statusEl)               its status in words
+//
+// Since 19 Dec every list of events shows event cards instead (TDCEventCard;
+// UV: "We should not show full width cards for events anymore"): only said()
+// is used, for a card's status read out. make() is kept, unused, for the lines
+// it knows how to say, until a way to fill a card's details is described.
 //
 // Needs: tdc.js, match-settings.js, competition-settings.js (a season's formats),
 // poster-words.js (a tournament's words), parts/common.js, parts/squares.js.
@@ -106,5 +112,9 @@ const TDCEventBanner = (() => {
 		return b;
 	}
 
-	return { make(c, el, options) { statusEl = el; return banner(c, options); } };
+	return {
+		make(c, el, options) { statusEl = el; return banner(c, options); },
+		// Its status in words, as its banner reads it out (an event card's, event-card.js)
+		said(c, el) { statusEl = el; return statusSaid(c); }
+	};
 })();

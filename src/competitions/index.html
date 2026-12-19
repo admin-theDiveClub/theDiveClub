@@ -11,15 +11,17 @@ extraScripts:
   - /scripts/poster-words.js
   - /scripts/parts/fields.js
   - /scripts/parts/squares.js
+  - /scripts/parts/card.js
   - /scripts/parts/event-banner.js
+  - /scripts/parts/event-card.js
   - /scripts/competitions.js
 ---
 {% comment %}
 	One list for leagues and tournaments (8 Dec; docs/design/new-ui.md §6,
 	docs/design/competitions.md §11.1). /leagues/ and /tournaments/ forward
-	here. Each is a small banner (TDCParts.smallBanner): its picture, name,
-	season, date, venues, the game, its status as the colour down its edge, its
-	places as squares. Over them: a search, the racks as picture choices (the
+	here. Each event at the top is an event card (TDCEventCard.cards; UV, 19
+	Dec): a championship, a league or a tournament's series. A tap opens its
+	pop-up, what is under it as event cards too, each turning to the way to its page. Over them: a search, the racks as picture choices (the
 	discipline), switches for leagues or tournaments, singles or teams, and new, active or finished.
 
 	One read, tdc_competitions_list (migrations 20261208064541, 20261211154432):
@@ -50,17 +52,17 @@ extraScripts:
 
 	<section class="cl-section" aria-labelledby="cl-champ-head" hidden>
 		<h2 id="cl-champ-head">Championships <span class="muted cl-count" id="cl-champ-count"></span></h2>
-		<div class="cl-champs" id="cl-champs"></div>
+		<div class="ev-grid cl-list" id="cl-champs"></div>
 	</section>
 
 	<section class="cl-section" aria-labelledby="cl-mine-head">
 		<h2 id="cl-mine-head">Yours <span class="muted cl-count" id="cl-mine-count"></span></h2>
-		<div class="mg-small-grid cl-list" id="cl-mine"></div>
+		<div class="ev-grid cl-list" id="cl-mine"></div>
 	</section>
 
 	<section class="cl-section" aria-labelledby="cl-open-head">
 		<h2 id="cl-open-head">Public <span class="muted cl-count" id="cl-open-count"></span></h2>
-		<div class="mg-small-grid cl-list" id="cl-open"></div>
+		<div class="ev-grid cl-list" id="cl-open"></div>
 	</section>
 
 	<div class="cl-run" id="cl-run" hidden>

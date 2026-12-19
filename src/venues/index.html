@@ -22,6 +22,7 @@ extraScripts:
   - /scripts/parts/venue.js
   - /scripts/parts/squares.js
   - /scripts/parts/event-banner.js
+  - /scripts/parts/event-card.js
   - /scripts/venue.js
 ---
 {% comment %}
@@ -33,7 +34,7 @@ extraScripts:
 	venue's picture, Maps, Call, WhatsApp and Email as icons under the names, every
 	detail with grey lines between them, and who runs it (the owner for
 	everybody, admins and staff for somebody signed in). Leagues and tournaments
-	as the Leagues page's tiles.
+	as every list of events draws them: an event card for each event at the top.
 
 	Its owner or admin, or the site owner, changes it in place since 8 Dec
 	(docs/design/new-ui.md §6; venue.js): a tap on the picture, the names, About,
@@ -111,17 +112,17 @@ extraScripts:
 			<div class="venue-payments" id="v-payments"></div>
 		</div>
 
-		<!-- Championships first (UV, 19 Dec): a grey card each, holding this club's events in it (TDCParts.championshipCards). Only when there is one -->
+		<!-- An event card for each event at the top (TDCEventCard.cards; UV, 19 Dec). Championships first: one holding any of this club's events, only when there is one -->
 		<div id="v-champs-box" hidden>
 			<h2 class="lj-heading">Championships <span class="badge" id="v-champ-count" hidden></span></h2>
-			<div class="venue-champs" id="v-champs"></div>
+			<div class="ev-grid venue-tiles" id="v-champs"></div>
 		</div>
 
 		<h2 class="lj-heading">Leagues <span class="badge" id="v-league-count" hidden></span></h2>
-		<div class="mg-small-grid venue-tiles" id="v-leagues"></div>
+		<div class="ev-grid venue-tiles" id="v-leagues"></div>
 
 		<h2 class="lj-heading">Tournaments <span class="badge" id="v-tournament-count" hidden></span></h2>
-		<div class="mg-small-grid venue-tiles" id="v-tournaments"></div>
+		<div class="ev-grid venue-tiles" id="v-tournaments"></div>
 	</div>
 
 	<div class="status" id="page-status"></div>

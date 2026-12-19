@@ -162,7 +162,7 @@ All built. What was settled, and where it is described:
 | New Match, `/match/?new=1` | The match page before it starts; nothing is in the database until Start | `matches.md` |
 | A team night's scorecard, `/match/?m=` | On the match page, with the card's own rules | `leagues.md` |
 | My Matches, `/matches/` | Rows in their state's colour, no badges, an icon switch of four | `matches.md` |
-| Leagues and tournaments, `/competitions/` | One list of small banners | `competition.md`, "The list" |
+| Leagues and tournaments, `/competitions/` | One list of event cards | `competition.md`, "The list" |
 | The TV page; my match | One of each for both | `competition.md`, "The TV page", "My match" |
 | A player's profile | Its owner changes it in place | `players.md` |
 | The Account card | The private part, a card over any page, a row for each screen | `foundations.md`, `players.md` |

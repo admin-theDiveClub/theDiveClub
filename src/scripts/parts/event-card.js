@@ -27,8 +27,20 @@
 //   TDCEventCard.TYPES   each kind's icon and its name
 //
 // Which details, and what the pop-up holds, are decided later (UV, 18 Dec).
+// The part that slides up stays empty on every card until a way to fill it is
+// described for them all (UV, 19 Dec).
 //
-// Needs: tdc.js, ring-status.js, parts/common.js (TDCParts.ring).
+// On every list of events (below, "One card for each event at the top"):
+//   TDCEventCard.cards(rows, { statusEl, area, back })   the cards; a tap opens
+//                                  the pop-up of what is under it, as cards too
+//   TDCEventCard.tops(rows)        the rows put under the event at their top
+//   TDCEventCard.liveliest(rows, statusOf)   the one whose status a card shows
+//   TDCEventCard.under(title, groups, { back, area, end })   a pop-up of cards,
+//                                  each turning to the way to its page
+//
+// Needs: tdc.js, ring-status.js, parts/common.js (TDCParts.ring); for under():
+// parts/card.js; for cards() as well, parts/event-banner.js (a status's words)
+// with what it needs.
 const TDCEventCard = (() => {
 	'use strict';
 	const AREA = 'EventCard';
@@ -152,5 +164,130 @@ const TDCEventCard = (() => {
 		return card;
 	}
 
-	return { make, TYPES };
+	/* ---------- One card for each event at the top ---------- */
+	// UV, 19 Dec: "Using the highest parent for each event, replace all cards in
+	// all lists where we show championships, leagues and tournaments". A
+	// championship's events go under its card, a league's seasons under the
+	// league's, a tournament's nights under its series'. The card's colour by the
+	// site's rule for an event, read from the liveliest under it: yellow if any is
+	// open or running, else green if any is finished, else grey.
+	const DAY = (c) => String(c.starts_at || c.starts_on || '');
+	const newestFirst = (rows) => rows.slice().sort((a, b) => DAY(b).localeCompare(DAY(a)));
+	// The one whose status the card shows: the newest live one, else the newest
+	// finished one, else the newest
+	function liveliest(rows, statusOf = (c) => c.status) {
+		const by = (state) => rows.find((c) => TDCParts.eventState(statusOf(c)) === state);
+		return by('live') || by('in') || rows[0];
+	}
+	// tdc_competitions_list's rows → [{ key, kind, name, rows (newest first) }],
+	// each where its first row came in the list's order
+	function tops(rows) {
+		const by = new Map();
+		for (const c of rows) {
+			const champ = !!c.championship_id;
+			if (!champ && !c.series_id) throw new Error('the event "' + c.name + '" came with no series: is the migration 20261219140106 pushed?');
+			const key = champ ? 'c:' + c.championship_id : 's:' + c.series_id;
+			if (!by.has(key)) {
+				by.set(key, {
+					key, kind: champ ? 'championship' : c.kind,
+					// A league's name is its own; a tournament's series' is its season
+					// when it has one of its own (tdc_competitions_list), else its name
+					name: champ ? c.championship : c.kind === 'league' ? c.name : (c.season || c.name),
+					rows: []
+				});
+			}
+			by.get(key).rows.push(c);
+		}
+		const out = [...by.values()];
+		for (const t of out) t.rows = newestFirst(t.rows);
+		return out;
+	}
+	// The picture: a championship has none (the trophy); a league its own, a
+	// series its newest night's
+	function topPicture(t) {
+		if (t.kind === 'championship') return null;
+		const c = t.rows.find((x) => x.picture_path);
+		return c ? TDC.pictureUrl(t.kind === 'league' ? 'league-pictures' : 'tournament-pictures', c.picture_path) : null;
+	}
+
+	// A pop-up of event cards (UV, 19 Dec: "All events should share the modular
+	// card design. We should not show full width cards for events anymore"):
+	//   groups: [{ head (a name over them, or null), items }], an item
+	//     { kind, name, status, said, picture, href, title (its screen's) }
+	//   o: { back (already in a pop-up: this turns to a screen, and Back calls
+	//        it), area, end (a node after the cards: a way to a page) }
+	// A tap on a card turns to its screen, which holds only the way to its page
+	// for now (UV, 19 Dec, a championship's page), with Back to these
+	function under(title, groups, o = {}) {
+		const page = node('div', 'ev-pop');
+		page.tdcFree = true;   // everybody's
+		const again = () => TDCCard.turn(title, page, -1);
+		for (const g of groups) {
+			const grid = node('div', 'ev-grid ev-pop-list');
+			grid.append(...g.items.map((it) => {
+				const card = make(it, { onTap: () => go(it, again) });
+				card.dataset.href = it.href;
+				return card;
+			}));
+			if (g.head) page.append(TDCParts.heading(g.head));
+			page.append(grid);
+		}
+		if (o.end) page.append(o.end);
+		TDCCard.area = o.area || AREA;
+		if (o.back) {
+			page.tdcBack = o.back;
+			TDCCard.turn(title, page, 1);
+		} else TDCCard.open(title, page, null);
+	}
+	// One event's screen: the way to its page
+	function go(it, back) {
+		const page = node('div', 'ev-pop');
+		page.tdcFree = true;
+		const a = node('a', 'btn btn-primary ev-pop-go', it.kind === 'league' ? 'Go to the league' : 'Go to the tournament');
+		a.href = it.href;
+		page.append(a);
+		page.tdcBack = back;
+		TDCCard.turn(it.title || it.name, page, 1);
+	}
+
+	// What is under an event at the top, as event cards, newest first, each named
+	// as itself: a league's season, a tournament's night (a championship's
+	// tournament's season is its series' name). A championship's under each
+	// event's name, as its page's tree names them, then the way to its page
+	function popUp(t, o) {
+		const item = (c) => {
+			const own = c.kind === 'league' || t.kind === 'championship' ? c.season || c.name : c.name;
+			return {
+				kind: c.kind, name: own, status: c.status, said: TDCEventBanner.said(c, TDCCard.els.status),
+				picture: c.picture_path ? TDC.pictureUrl(c.kind === 'league' ? 'league-pictures' : 'tournament-pictures', c.picture_path) : null,
+				href: '/competition/?c=' + encodeURIComponent(c.id),
+				title: c.season && c.season !== c.name ? c.name + ' · ' + c.season : c.name
+			};
+		};
+		if (t.kind !== 'championship') { under(t.name, [{ head: null, items: t.rows.map(item) }], o); return; }
+		const events = new Map();
+		for (const c of t.rows) {
+			if (!events.has(c.name)) events.set(c.name, []);
+			events.get(c.name).push(item(c));
+		}
+		const end = node('a', 'btn btn-primary ev-pop-go', 'Go to the championship');
+		end.href = '/championship/?c=' + encodeURIComponent(t.rows[0].championship_id);
+		under(t.name, [...events].map(([head, items]) => ({ head, items })), Object.assign({}, o, { end }));
+	}
+
+	// A list's rows (tdc_competitions_list's, as the list chose them) → an event
+	// card for each event at the top
+	//   o: { statusEl (where an error is said), area, back (the list is already
+	//        in a pop-up: a tap turns to the card's screen, and Back calls this) }
+	function cards(rows, o = {}) {
+		return tops(rows).map((t) => {
+			const shown = liveliest(t.rows);
+			const card = make({ kind: t.kind, name: t.name, status: shown.status, said: TDCEventBanner.said(shown, o.statusEl), picture: topPicture(t), details: [] },
+				{ onTap: () => popUp(t, o) });
+			card.dataset.top = t.key;
+			return card;
+		});
+	}
+
+	return { make, TYPES, tops, cards, liveliest, under };
 })();
