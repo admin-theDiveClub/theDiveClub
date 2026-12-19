@@ -4,7 +4,7 @@
 
 **One line per item.** **†** means the steps, the facts needed and what is still to decide are in `docs/STATUS-detail.md`, under the same section and id. Read it only for the item being worked on. Updated at every milestone (§7).
 
-Last updated: **19 Dec 2026** (the CueScore import in bulk, with its log; UD23).
+Last updated: **19 Dec 2026** (CueScore team frames in their slots, BSA Men’s Teams; UD23).
 
 **The live database has every migration** up to `20261217100000_americano` (read 18 Dec), but for CR1's. **The live site is `main` at `c667c5f`** (18 Dec): everything below is on it. A row for something newer says **Deploy first**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** all as the repo has them (`send-shop-emails` deployed 15 Dec, 11:08).
 
@@ -67,7 +67,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | UD20 | **Push migration `20261219075400_sabf_gp`** (19 Dec). No deploy needed | Moves the Gauteng trials out of SABF Nationals into a new championship, SABF GP, as Men's Provincial Trials; its season, 2025, and category stay |
 | UD21 | **Push migration `20261219083524_bsa_nationals`** (19 Dec). No deploy needed | Makes BSA Nationals: the two BSA Blackball Mens Singles Championship imports become Men’s Singles, seasons 2024/2025 and 2025/2026, category Men's |
 | UD22 | **Deploy the site** (19 Dec), then test-plan 16.13 on a phone | The profile's drawings answer a tap with a hint card: what the mark stands for and its matches. Form is the last 10 matches. No migration |
-| UD23 | **Push migration `20261219104245_cuescore_bulk_frames`** (`20261219090747_cuescore_team_round_robin` is already on production), **deploy `cuescore-import`** (`npx supabase functions deploy cuescore-import --use-api`) **and the site**, then test-plan 17 (paste CueScore 78051763 at /staff/import/) | CueScore team round robins (format 128) come in: one tournament of teams, frame by frame, and its Round 1 beside it as a tournament of groups named after the teams; arrows either side of the banner between the two. Every import is written in bulk (the BSA championships about 11 s locally, not 135 s) and the page lists each step as it finishes. **Push before deploying `cuescore-import`:** the function streams the steps the migration says |
+| UD23 | **Push migrations `20261219114800_cuescore_team_frame_slots` and `20261219114804_bsa_mens_teams`** (19 Dec), then open a match of BSA Nationals' Men’s Teams | The BSA team cards showed each player twice, at their position and again as a reserve: each imported team frame now sits in its rotation slot, and the 3,800 live frames out of place are moved (the cards stay signed). The team event goes into BSA Nationals as Men’s Teams, 2025/2026; Round 1 is renamed Men’s Teams · Round 1 and kept out of the championship. The bulk import (20261219104245) and `cuescore-import` are live |
 | UD6 | **Push migration `20261215110000_draw_runs_itself`, then deploy the site** (15 Dec) | Until it is pushed the knockout after the groups still waits for Make the knockout. Then 4fx |
 | 4ep | **Check Supabase's Redirect URLs, then try the sign-in card** | Without two entries, Google sign-in and a sign-up email from a league's page land on the home page † |
 | 3 | **Turn on the signup bot check** (Turnstile or hCaptcha) | Entering a competition rests on a confirmed email alone; this is the other half of "a verified account" |

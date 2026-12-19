@@ -6,7 +6,7 @@
 -- knockout; the two are one event's parts and tdc_split_events lists them. Made-up names.
 begin;
 \ir _helpers.psql
-select plan(19);
+select plan(20);
 
 select tests.create_user('Robin Owner') as owner \gset
 insert into public.tbl_venue_staff (venue_id, user_id, role)
@@ -119,6 +119,18 @@ select is(pg_temp.frames('600000101'),
 select is(pg_temp.frames('600000103'),
 	'1 Ann win Fay Ann-Fay, 2 Cat win Gus Cat-Gus, 3 Fay win Cat Cat-Fay, 4 abandoned - Ann-Gus',
 	'the reserve plays where CueScore has them; a frame nobody won is not played');
+-- The card places a team frame by its slot's pair of positions (UV, 19 Dec: imported cards
+-- showed each player twice, their position and a reserve)
+select is((select count(*)::integer from public.tbl_frames f
+	join public.tbl_matches m on m.id = f.match_id
+	join public.tbl_frame_participants ph on ph.frame_id = f.id and ph.side = 'home'
+	join public.tbl_frame_participants pa on pa.frame_id = f.id and pa.side = 'away'
+	left join public.tbl_league_match_order oh on oh.match_id = m.id and oh.side = 'home' and oh.player_id = ph.player_id
+	left join public.tbl_league_match_order oa on oa.match_id = m.id and oa.side = 'away' and oa.player_id = pa.player_id
+	where m.competition_id = pg_temp.comp(null)
+		and (private.tdc_frame_position(m.rules, private.tdc_match_team_size(m), f.lineup_slot, 'home') is distinct from oh.lineup_slot
+			or private.tdc_frame_position(m.rules, private.tdc_match_team_size(m), f.lineup_slot, 'away') is distinct from oa.lineup_slot)),
+	0, 'each team frame in the slot whose pair is its two players, as a director''s lineup makes it');
 select is((select string_agg(m.status, ' ') from public.tbl_matches m where m.competition_id = pg_temp.comp(null)),
 	'complete complete complete', 'every team match signed and complete');
 select is(pg_temp.frames('600000102'),
