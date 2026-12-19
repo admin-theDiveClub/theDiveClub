@@ -30,6 +30,7 @@ The numbers stay as they are when a row goes, because other documents point at t
 | 12 | **Event themes**: the site taking on a theme for worldwide holidays and the like. Not designed. The title ladder could theme the site too (`docs/design/points-and-tiers.md` §6a) | ? |
 | 13 | **Moving a league night, and everything after it.** **After RD1**, where a night is a stage with its own date (`docs/design/competitions.md` §3.3). A public holiday can push a whole season down a week; today one fixture or one night moves ("Move all"), never the rest, and nothing knows of a night with no league (a holiday, a break, a singles event). To design: whether a shift carries the breaks and events with it, a cancelled night as a record of its own, and telling the players | Medium |
 | 14 | **A 3D model per product, uploaded by the owner.** Taom Chalk's is tied to its product by id in `shop.js` (`MODELS`), so each new one is a code change. Needs a model field on `tbl_shop_products`, a bucket like `product-pictures`, an upload on the shop's product card, and a size limit (a 6.6 MB export came down to 716 KB with 512px textures) | Medium |
+| 15 | **Restricting an event to certain players** (UV, 19 Dec): who may enter, by age, gender and the like. Its categories join the series' category (`docs/systems/tournaments.md`, "Championships"), and then "Men's" comes off the BSA and SABF events' names (Men's Singles, Men's Trials, Gauteng …). Leave the names until then | Medium |
 
 ## 3. Database still to build
 
