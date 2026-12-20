@@ -319,6 +319,8 @@ After UD30 (the site deployed). A phone. About 5 minutes.
 | 20.4 | Put Padel back, then Leagues and Tournaments from the menu | The tree as you left it (Padel, Tournaments). Tap each to let it go: everything shows, every status | ☐ |
 | 20.5 | Tap The Dive Club in the clubs card | Only events held there; its line lit. Tap it again: all back | ☐ |
 | 20.6 | Tap Championships | Only the championships; Yours and Public gone | ☐ |
+| 20.7 | Tap Tournaments | SABF Nationals' Men's Knockout as a card of its own, beside the other tournaments | ☐ |
+| 20.8 | With Tournaments chosen, tap Cue sports, then a club | Each lets go of Tournaments | ☐ |
 
 ---
 

@@ -154,11 +154,13 @@
 		}
 		tree.querySelectorAll('.mg-break-lines path').forEach((p) => p.classList.toggle('is-on', (p.dataset.key === 'sport' ? sport : club) !== ALL));
 	}
-	// A tap chooses; on the chosen one, lets it go
+	// A tap chooses; on the chosen one, lets it go. Choosing a sport or a club lets go of the
+	// kind (UV, 20 Dec: "selecting a sport or club should clear the event type selection")
 	function choose(level, v) {
 		if (level === 'sport') sport = sport === v ? ALL : v;
 		else if (level === 'club') club = club === v ? ALL : v;
 		else show = show === v ? ALL : v;
+		if (level !== 'show' && v === (level === 'sport' ? sport : club)) show = ALL;
 		remember();
 		paintTree();
 		draw();
@@ -189,7 +191,11 @@
 			// card under Championships, the rest under Yours if any under it is
 			// yours, else Public
 			const champs = [], mine = [], open = [];
-			for (const t of TDCEventCard.tops(found)) {
+			// Leagues or Tournaments chosen: those of that kind, a championship's too, each under
+			// its own league or series (UV, 20 Dec: "when an event type is selected, we should show
+			// events, even if children of a championship")
+			const grouped = show === 'league' || show === 'tournament' ? found.filter((c) => c.kind === show).map((c) => Object.assign({}, c, { championship_id: null })) : found;
+			for (const t of TDCEventCard.tops(grouped)) {
 				if (show !== ALL && t.kind !== show) continue;
 				(t.kind === 'championship' ? champs : t.rows.some((c) => c.mine) ? mine : open).push(...t.rows);
 			}

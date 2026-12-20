@@ -148,6 +148,16 @@ const list = (visitor) => [
 		const box = $('.cl-clubs');
 		if (getComputedStyle(box).overflowY !== 'auto') return 'the clubs do not scroll';
 		return document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 ? 'the page scrolls sideways' : null;`, { shot: { of: '#cl-tree' } }),
+	step('choosing a sport or a club lets go of the kind', `
+		$('#cl-tree button[data-value=league]').click(); await sleep(200);
+		$('#cl-tree button[data-value=cue_sports]').click(); await sleep(200);
+		if ($('#cl-tree button[data-value=league]').getAttribute('aria-pressed') !== 'false') return 'a sport kept Leagues';
+		$('#cl-tree button[data-value=cue_sports]').click();
+		$('#cl-tree button[data-value=league]').click(); await sleep(200);
+		$('.cl-clubs button.mg-rrow').click(); await sleep(200);
+		if ($('#cl-tree button[data-value=league]').getAttribute('aria-pressed') !== 'false') return 'a club kept Leagues';
+		$('.cl-clubs button.mg-rrow').click(); await sleep(250);
+		return null;`),
 	step('a club narrows the list, and a second tap lets it go', `
 		const all = cards().length;
 		const row = $('.cl-clubs button.mg-rrow');
@@ -182,6 +192,14 @@ const list = (visitor) => [
 			const other = cards().filter((b) => b.dataset.kind !== k);
 			if (other.length) return k + 's shows a ' + other[0].dataset.kind;
 		}
+		// a championship's own events show as theirs under Tournaments (the seed's championship holds one)
+		kind('tournament').click(); await sleep(250);
+		const ids = [];
+		for (const c of cards()) { const got = await popUp(c); if (got) ids.push(...got.ids); }
+		const { data } = await supabaseClient.rpc('tdc_competitions_list', { p_limit: 500 });
+		const held = data.filter((c) => c.kind === 'tournament' && c.championship_id).map((c) => c.id);
+		const lost = held.filter((id) => !ids.includes(id));
+		if (lost.length) return lost.length + ' tournaments held in a championship not under Tournaments';
 		kind('championship').click(); await sleep(250);
 		if (!$('#cl-mine').closest('.cl-section').hidden || !$('#cl-open').closest('.cl-section').hidden) return 'Yours or Public shows under Championships';
 		if (cards().some((b) => b.dataset.kind !== 'championship')) return 'Championships shows another kind';
