@@ -34,12 +34,13 @@
 //   TDCEventCard.cards(rows, { statusEl, area, back })   the cards; a tap opens
 //                                  the summary of the one event under it, or the
 //                                  pop-up of them all as cards (a championship's
-//                                  always)
+//                                  always, as a tree: its name over its events'
+//                                  names over their seasons' cards)
 //   TDCEventCard.tops(rows)        the rows put under the event at their top
 //   TDCEventCard.liveliest(rows, statusOf)   the one whose status a card shows
 //   TDCEventCard.venuePicture(venues)   the first venue's picture, for an
 //                                  event with none of its own (UV, 19 Dec)
-//   TDCEventCard.under(title, groups, { back, area, end })   a pop-up of cards,
+//   TDCEventCard.under(title, groups, { back, area })   a pop-up of cards,
 //                                  each turning to its event's summary
 //   TDCEventCard.summary(item, { back, area })   an event's summary pop-up
 //   TDCEventCard.opened(title, items, o)   a card's tap: one event, its
@@ -47,7 +48,7 @@
 //
 // Needs: tdc.js, ring-status.js, parts/common.js (TDCParts.ring); for under():
 // parts/card.js; for cards() as well, parts/event-banner.js (a status's words)
-// with what it needs.
+// with what it needs, and parts/rule-tree.js (a championship's tree).
 const TDCEventCard = (() => {
 	'use strict';
 	const AREA = 'EventCard';
@@ -232,7 +233,7 @@ const TDCEventCard = (() => {
 	//   groups: [{ head (a name over them, or null), items }], an item
 	//     { kind, name, status, said, picture, href, title (its screen's) }
 	//   o: { back (already in a pop-up: this turns to a screen, and Back calls
-	//        it), area, end (a node after the cards: a way to a page) }
+	//        it), area }
 	// A tap on a card turns to its event's summary (below), with Back to these
 	function under(title, groups, o = {}) {
 		const page = node('div', 'ev-pop');
@@ -248,7 +249,6 @@ const TDCEventCard = (() => {
 			if (g.head) page.append(TDCParts.heading(g.head));
 			page.append(grid);
 		}
-		if (o.end) page.append(o.end);
 		TDCCard.area = o.area || AREA;
 		if (o.back) {
 			page.tdcBack = o.back;
@@ -281,10 +281,51 @@ const TDCEventCard = (() => {
 		else under(title, [{ head: null, items }], o);
 	}
 
+	// A championship's pop-up as a tree (UV, 20 Dec: "show the filter tree that we
+	// show inside the championship page", "keep the current card design for
+	// events and the rest will just be the filter tree"): its name at the top, a
+	// link to its page (UV: in place of Go to the championship), set in; a line
+	// down to a card of each event's name, a card with nothing to press; and from
+	// each a line down to its seasons, each the event card, a tap turning to its
+	// summary with Back. The cards the size they are in a grid, four across the
+	// pop-up; past four the tree scrolls sideways (UV).
+	//   events: [[name, items]] in order, each event's items newest first
+	function tree(t, events, o) {
+		const T = TDCRuleTree;
+		const page = node('div', 'ev-pop');
+		page.tdcFree = true;   // everybody's
+		const again = () => TDCCard.turn(t.name, page, -1);
+		const top = node('a', 'mg-break ev-tree-top', t.name);
+		top.href = '/championship/?c=' + encodeURIComponent(t.rows[0].championship_id);
+		top.dataset.key = 'c';
+		top.setAttribute('aria-label', 'Go to the championship ' + t.name);
+		const groups = events.map(([name, items], i) => {
+			const card = node('div', 'mg-break', name);
+			card.dataset.key = 'e' + i;
+			const lows = items.map((it, j) => {
+				const c = make(it, { onTap: () => summary(it, { back: again, area: o.area }) });
+				c.dataset.href = it.href;
+				c.dataset.key = 'e' + i + '-' + j;
+				return c;
+			});
+			return { card, lows };
+		});
+		const box = T.branches(top, groups);
+		box.classList.add('ev-tree');
+		const scroll = node('div', 'mg-branches-scroll ev-tree-scroll');
+		scroll.append(box);
+		page.append(scroll);
+		TDCCard.area = o.area || AREA;
+		if (o.back) {
+			page.tdcBack = o.back;
+			TDCCard.turn(t.name, page, 1);
+		} else TDCCard.open(t.name, page, null);
+	}
+
 	// What is under an event at the top, as event cards, newest first, each named
 	// as itself: a league's season, a tournament's night (a championship's
-	// tournament's season is its series' name). A championship's under each
-	// event's name, as its page's tree names them, then the way to its page
+	// tournament's season is its series' name). A championship's as a tree, its
+	// events under their names as its page's tree names them
 	function popUp(t, o) {
 		const item = (c) => {
 			const own = c.kind === 'league' || t.kind === 'championship' ? c.season || c.name : c.name;
@@ -301,9 +342,7 @@ const TDCEventCard = (() => {
 			if (!events.has(c.name)) events.set(c.name, []);
 			events.get(c.name).push(item(c));
 		}
-		const end = node('a', 'btn btn-primary ev-pop-go', 'Go to the championship');
-		end.href = '/championship/?c=' + encodeURIComponent(t.rows[0].championship_id);
-		under(t.name, [...events].map(([head, items]) => ({ head, items })), Object.assign({}, o, { end }));
+		tree(t, [...events], o);
 	}
 
 	// A list's rows (tdc_competitions_list's, as the list chose them) → an event

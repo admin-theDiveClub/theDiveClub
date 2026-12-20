@@ -7,8 +7,9 @@
 //                that event's summary, else the pop-up of what is under it as
 //                event cards (no full-width card), one turning to its summary
 //                with Back; the seed's championship
-//                under Championships with its events' names and Go to the
-//                championship, none of them again below; how rows go under
+//                under Championships, its pop-up a tree (UV, 20 Dec): its name,
+//                a link to its page, over its events' names over their seasons'
+//                cards, none of them again below; how rows go under
 //                one card (TDCEventCard.tops); the tree (UV, 20 Dec): a sport
 //                narrows the list to its events (Racing to none) and releases
 //                on a second tap, a club the same, a kind to its cards (Championships hides
@@ -39,6 +40,9 @@ const popUp = async (card) => {
 	const pop = await until(() => TDCCard.dlg.open && TDCCard.dlg.querySelector('.ev-pop'), 4000);
 	if (!pop) return null;
 	const got = { title: TDCCard.els.title.textContent, inside: [...pop.querySelectorAll('.ev-card')], heads: [...pop.querySelectorAll('.mg-add-head')].map((h) => h.textContent), go: pop.querySelector('.ev-pop-go') };
+	// A championship's tree: its name at the top, a link to its page, over its events' names
+	got.top = pop.querySelector('.ev-tree > a.mg-break-top');
+	got.names = [...pop.querySelectorAll('.ev-tree > .mg-break-row > .mg-break-col > .mg-break')].map((n) => n.textContent);
 	// An event's summary (one event under the card) or the pop-up of them all
 	got.summary = pop.classList.contains('ev-summary');
 	got.ids = got.summary ? [new URL(got.go.href).searchParams.get('c')] : got.inside.map((b) => new URL(b.dataset.href, location.origin).searchParams.get('c'));
@@ -79,7 +83,8 @@ const list = (visitor) => [
 			if (c.dataset.kind !== 'championship' && got.inside.length < 2) return got.title + ': a list of ' + got.inside.length + ', not its summary';
 			const bad = got.inside.filter((b) => !/^\\/competition\\/\\?c=[0-9a-f-]{36}$/.test(b.dataset.href));
 			if (bad.length) return got.title + ': a card for another address';
-			if (c.dataset.kind === 'championship' && (!got.go || !got.heads.length)) return got.title + ': no event names or no Go to the championship';
+			if (c.dataset.kind === 'championship' && (!got.top || !got.names.length || got.go)) return got.title + ': not its tree, its name at the top over its events\\' names';
+			if (c.dataset.kind === 'championship' && !/^\\/championship\\/\\?c=[0-9a-f-]{36}$/.test(got.top.getAttribute('href'))) return got.title + ': its name goes to ' + got.top.getAttribute('href');
 			if (c.dataset.kind !== 'championship' && got.go) return got.title + ': a way to a championship it is not';
 		}
 		return null;`),
@@ -91,7 +96,7 @@ const list = (visitor) => [
 		if (said !== 'league Thursday: a,c; tournament Friday 9-Ball: d,b') return 'grouped as ' + said;
 		const shown = (t) => TDCEventCard.liveliest(t.rows).status;
 		return shown(tops[0]) === 'open' && shown(tops[1]) === 'complete' ? null : 'its colours from ' + shown(tops[0]) + ' and ' + shown(tops[1]);`),
-	step('the championship: its card under Championships, its events not again below, each named in its pop-up', `
+	step('the championship: its card under Championships, its events not again below, its pop-up a tree of them', `
 		const champ = $$('#cl-champs .ev-card').find((c) => /^Page check championship/.test(c.querySelector('.ev-name').textContent));
 		const below = $$('#cl-mine .ev-card, #cl-open .ev-card').map((c) => c.querySelector('.ev-name').textContent).filter((n) => /^Page check (singles|full|\\d)/.test(n));
 		const got = champ && await popUp(champ);
@@ -99,8 +104,8 @@ const list = (visitor) => [
 		if (champ.dataset.kind !== 'championship') return 'its card is a ' + champ.dataset.kind;
 		if (below.length) return 'shown again below: ' + below.join(', ');
 		if (!got) return 'its pop-up did not open';
-		if (!got.go) return 'no Go to the championship';
-		return got.heads.some((h) => /^Page check singles/.test(h)) ? null : 'its pop-up names ' + JSON.stringify(got.heads);`, { shot: 'full' }),
+		if (!got.top) return 'no name at the top of its tree, to its page';
+		return got.names.some((h) => /^Page check singles/.test(h)) ? null : 'its tree names ' + JSON.stringify(got.names);`, { shot: 'full' }),
 	step('the championship\'s pop-up, open', `
 		const champ = $$('#cl-champs .ev-card').find((c) => /^Page check championship/.test(c.querySelector('.ev-name').textContent));
 		if (!champ) return 'no card for the championship';

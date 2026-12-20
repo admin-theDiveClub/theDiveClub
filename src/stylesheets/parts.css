@@ -3107,12 +3107,22 @@ button.ev-card:focus-visible { outline: 2px solid var(--color-primary); outline-
 	.ev-panel, .ev-head, .ev-details { transition: none; }
 }
 /* An event card's pop-up (TDCEventCard.under; UV, 19 Dec): what is under it, as
-   event cards too, newest first; a championship's under each event's name, then the
-   way to its page */
+   event cards too, newest first; a championship's as a tree (below) */
 .ev-pop { display: flex; flex-direction: column; gap: var(--space-3); }
 .ev-pop > * { margin: 0; }
 .ev-pop > .mg-add-head { margin-bottom: calc(var(--space-2) * -1); }
 .ev-pop > .ev-pop-list + .mg-add-head { margin-top: var(--space-2); }
 .ev-pop-go { text-align: center; }
+/* A championship's pop-up as a tree (TDCEventCard's tree; UV, 20 Dec): the
+   name at the top set in, as pressable is, a link to its page; the events'
+   names cards with nothing to press; their seasons' event cards the size they
+   are in a grid, a quarter of the pop-up's width less the grid's gap. Under
+   four across, the tree narrows to its cards, at least two wide so the name
+   has room; past four it scrolls sideways (.mg-branches-scroll) */
+.ev-tree-scroll { container-type: inline-size; width: 100%; max-width: 36rem; margin-inline: auto; }
+.cc .mg-breaks.ev-tree { --branch-min: 25cqi; width: calc(max(2, var(--branches, 1)) * 25cqi); margin-inline: auto; }
+.cc .ev-tree .mg-break-row > button.ev-card { width: calc(100% - var(--space-3)); max-width: calc(25cqi - var(--space-3)); margin: 0 auto; }
+.cc a.mg-break.ev-tree-top { box-shadow: var(--nm-sunken-small); text-decoration: none; }
+.cc a.mg-break.ev-tree-top:active { box-shadow: var(--nm-pressed-small); }
 /* A list of events: the cards, and a line saying there are none across them */
 .ev-grid > .cl-none, .ev-grid > .ev-none { grid-column: 1 / -1; margin: 0; }
