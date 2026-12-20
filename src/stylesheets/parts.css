@@ -1316,6 +1316,9 @@
 .mg-cross .mg-cross-pts { padding: 0 var(--space-2); border-left-width: 2px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mg-cross thead .mg-cross-pts { vertical-align: bottom; font-size: 0.75rem; font-weight: 600; }
 .mg-cross-who { display: inline-flex; align-items: center; gap: 0.35rem; }
+/* A team's name a button, opening how it played (competition.js, teamCard): the name as it was, the button's own look taken off */
+.mg-cross button.mg-cross-who, .mg-cross button.mg-cross-who:active { width: auto; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; letter-spacing: normal; text-align: left; text-transform: none; cursor: pointer; }
+.mg-cross button.mg-cross-who:hover .mg-cross-name, .mg-cross button.mg-cross-who:focus-visible .mg-cross-name { text-decoration: underline; }
 /* The top row's names sideways, read upward, each picture upright under its name (UV, 4 Dec: "show player names sideways in the top row but keep pics as is") */
 .mg-cross thead .mg-cross-who { flex-direction: column-reverse; gap: 0.25rem; }
 .mg-cross thead .mg-cross-name { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }

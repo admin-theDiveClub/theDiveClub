@@ -331,6 +331,7 @@ After UD37 (the site deployed). A phone, signed in. About 3 minutes. SABF Nation
 | 21.1 | The yellow switch beside Draw | Its name (a screen reader's) is Order by points. On: the table best first, across the top as down the side, the shaded squares still on the line. Off: the draw's order | ☐ |
 | 21.2 | Player, then tap #25 MEN SANDF in the standings | Its hexagon and name, frames 267–233 and matches 11–9 (as its row), own break, B&F, its star; Players, a row each, most frames won first; its matches, scrolling inside the card | ☐ |
 | 21.3 | Tap one of its players, then the team's row over them | That player as a player; then the team again | ☐ |
+| 21.4 | Draw, then a team's name on the table (down the side or across the top) | A pop-up with the same: its tiles, star, players and matches; a player tapped in it, and back | ☐ |
 
 ---
 

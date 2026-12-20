@@ -4,7 +4,8 @@
 //            table best first, across the top as down the side; then the Player stop with
 //            a team in focus: its tiles, star, players and matches, the frames tile the
 //            standings' own; a tap on one of its players shows them with the team over
-//            them, a tap on that the team again.
+//            them, a tap on that the team again; a team's name on the table opens the same
+//            in a pop-up, its rows live.
 
 const step = (name, body, more) => Object.assign({ name, eval: `(async () => {
 	const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
@@ -32,7 +33,7 @@ export default {
 			const across = [...t.querySelectorAll('thead th .mg-cross-name')].map((x) => x.textContent), down = $$('table.mg-cross tbody th .mg-cross-name').map((x) => x.textContent);
 			if (across.join('|') !== down.join('|')) return 'the top is not in the side’s order';
 			const self = $$('table.mg-cross tbody tr').every((tr, i) => tr.children[i + 1] && tr.children[i + 1].classList.contains('is-self'));
-			return self ? null : 'a team’s own square is off the line';`, { shot: true }),
+			return self ? null : 'a team’s own square is off the line';`, { shot: { of: '.mg-robin' } }),
 		step('a team in the Player view', `
 			const stop = $('#mg-rounds-view .mg-stops-stop[data-stop=player]');
 			if (!stop) return 'no Player stop';
@@ -56,6 +57,20 @@ export default {
 			return $('#mg-matches .mg-pv > button.mg-rrow') ? null : 'no row back to the team';`, { shot: 'full' }),
 		step('back to the team', `
 			$('#mg-matches .mg-pv > button.mg-rrow').click();
-			return (await until(() => $('#mg-matches .mg-pv > .mg-stage') && !$('#mg-matches .mg-pv a.mg-pv-who'))) ? null : 'the team did not come back';`)
+			return (await until(() => $('#mg-matches .mg-pv > .mg-stage') && !$('#mg-matches .mg-pv a.mg-pv-who'))) ? null : 'the team did not come back';`),
+		step('a team’s name on the table: its pop-up', `
+			$('#mg-rounds-view .mg-stops-stop[data-stop=draw]').click();
+			if (!(await until(() => $('table.mg-cross tbody th button.mg-cross-who')))) return 'no team name to tap on the table';
+			const who = $('table.mg-cross tbody th button.mg-cross-who'), name = who.textContent.trim();
+			who.click();
+			if (!(await until(() => TDCCard.dlg && TDCCard.dlg.open && TDCCard.dlg.querySelector('.mg-pv .mg-stage'), 60000))) return 'no pop-up with the team: ' + (TDCCard.dlg ? TDCCard.dlg.textContent.slice(0, 200) : '');
+			const d = TDCCard.dlg;
+			if (!d.querySelector('.mg-pv .mg-tiles') || !d.querySelector('.mg-pv .star-svg')) return 'the pop-up lacks the tiles or the star';
+			if (!d.textContent.includes(name)) return 'the pop-up is not ' + name + '’s';
+			d.querySelector('.mg-pv > .mg-pv-matches button.mg-rrow').click();
+			if (!(await until(() => d.querySelector('.mg-pv a.mg-pv-who'), 30000))) return 'its player is not shown in the pop-up';
+			if ($$('button.mg-rrow').filter((b) => d.contains(b) && b.disabled).length) return 'its rows are locked';
+			d.querySelector('.mg-pv > button.mg-rrow').click();
+			return (await until(() => d.querySelector('.mg-pv > .mg-stage') && !d.querySelector('.mg-pv a.mg-pv-who'))) ? null : 'the team did not come back in the pop-up';`, { shot: true })
 	]
 };

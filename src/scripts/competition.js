@@ -4749,9 +4749,15 @@
 			return !x || !y ? (!x) - (!y) : rankOrder(x, y);
 		}));
 		const who = (k) => {
-			const e = entryByKey(k) || {}, w = node('span', 'mg-cross-who'), pic = node('span', 'mg-cross-pic');
+			const e = entryByKey(k) || {}, w = node(isTeam(e) ? 'button' : 'span', 'mg-cross-who'), pic = node('span', 'mg-cross-pic');
 			pic.append(isTeam(e) ? teamFace(e) : face(e.avatar_path, e.display_name));   // as a box's side: the picture alone, no rating badge (too small to hold one)
 			w.append(pic, node('span', 'mg-cross-name', shortName(e)));
+			if (isTeam(e)) {   // a team's name opens how it played (teamCard)
+				w.type = 'button';
+				w.dataset.noDots = '';
+				w.setAttribute('aria-label', 'How ' + entryName(e) + ' played');
+				w.addEventListener('click', () => teamCard(e));
+			}
 			return w;
 		};
 		const wrap = node('div', 'mg-robin');
@@ -5224,11 +5230,12 @@
 	   A team or pair in focus (UV, 20 Dec: "we should show the entire team's
 	   stats here"; 1a 2a 3a): the same, for its players together (teamParts),
 	   then a row for each of its players, a tap showing that player with the
-	   team a row over them to go back (pvMember). */
+	   team a row over them to go back (pvMember). The same in a pop-up from a
+	   team's name on the tables (teamCard; UV, 20 Dec: "when I click on a team
+	   name in the table, a pop-up with the same team stats ... Just reuse"). */
 	const PLAYED = new Map();   // a person's profile for the Player view: { sig, read }, read again once a result changes
 	const eventMatchIds = () => new Set([...FIX.values()].map((x) => x && x.match_id).concat(Object.values(results()).map((r) => r && r.match_id)).filter(Boolean));
 	let pvMember = null;   // a team's player shown in place of the team: { team: the team's key, who: their person_id }; a new focus ends it
-	let pvAsk = 0;         // the latest fill, so an earlier read that ends later draws nothing
 	// A team's players: a tournament's team or pair, or a league's team as a fixture's side (layTeams); null for a player
 	const membersOf = (e) => (isTeam(e) ? e.members : e.team_side ? ((teamById(e.team_id) || {}).members || []) : null);
 	function readPlayed(id, sig) {
@@ -5241,9 +5248,20 @@
 		fillPlayer(box);
 		return box;
 	}
+	// The pop-up: a box of its own, the team its key; everybody's, so its rows stay live (TDCCard.lock)
+	function teamCard(e) {
+		const box = node('div', 'mg-pv');
+		box.dataset.key = e.key;
+		box.tdcFree = true;
+		openCard(entryName(e), box, null);
+		fillPlayer(box);
+	}
+	// While it reads: the dots on the draw's switch, or in the pop-up on what it shows first
+	const pvDots = (box) => (box.dataset.key ? box.firstElementChild || box : roundsRow);
 	async function fillPlayer(box) {
-		const ask = ++pvAsk;
-		const t = focusKey ? entryByKey(focusKey) : null;
+		const ask = box.tdcAsk = (box.tdcAsk || 0) + 1;   // the latest fill of this box, so an earlier read that ends later draws nothing
+		const key = box.dataset.key || focusKey;
+		const t = key ? entryByKey(key) : null;
 		const say = (words) => box.replaceChildren(node('p', 'mg-matches-none', words));
 		if (!t) return say('Tap a player in the standings to see how they played here.');
 		const members = membersOf(t);
@@ -5252,9 +5270,9 @@
 		if (!SIGNED_IN) return say('Sign in to see how ' + e.display_name + ' played.');
 		if (!e.person_id) { TDC.error(AREA, e.display_name + ' has no player record, so how they played cannot be read.', new Error('entry ' + e.key + ' has no person_id'), statusEl); return say('TDC (Error): ' + e.display_name + '\'s matches could not be read.'); }
 		let profile;
-		try { profile = await TDC.busy(roundsRow, readPlayed(e.person_id, JSON.stringify(results())), statusEl); }
+		try { profile = await TDC.busy(pvDots(box), readPlayed(e.person_id, JSON.stringify(results())), statusEl); }
 		catch (err) { TDC.error(AREA, 'how ' + e.display_name + ' played could not be read.', err, statusEl); return say('TDC (Error): ' + e.display_name + '\'s matches could not be read.'); }
-		if (!box.isConnected || ask !== pvAsk) return;   // another player tapped, or the draw drawn again, while it was read
+		if (!box.isConnected || ask !== box.tdcAsk) return;   // another player tapped, or the draw drawn again, while it was read
 		const back = members ? [TDCParts.resultRow({ pic: teamFace(t), name: entryName(t), onTap: () => { pvMember = null; fillPlayer(box); } })] : [];
 		box.replaceChildren(...back, ...playerParts(e, profile));
 	}
@@ -5265,14 +5283,15 @@
 		if (!members.length) return say(name + ' has no players yet.');
 		const lost = members.find((m) => !m.person_id);
 		if (lost) { TDC.error(AREA, lost.display_name + ' on ' + name + ' has no player record, so how the ' + teamWord().toLowerCase() + ' played cannot be read.', new Error('member ' + lost.key + ' has no person_id'), statusEl); return say('TDC (Error): ' + name + '\'s matches could not be read.'); }
+		if (!box.firstElementChild) box.append(TDCParts.person(teamFace(t), name, null, { cls: 'mg-pv-who' }));   // the pop-up's, for its dots
 		const sig = JSON.stringify(results()), read = new Map();
 		const all = (async () => {
 			for (let i = 0; i < members.length; i += 6)
 				await Promise.all(members.slice(i, i + 6).map((m) => readPlayed(m.person_id, sig).then((p) => read.set(m.person_id, p))));
 		})();
-		try { await TDC.busy(roundsRow, all, statusEl); }
+		try { await TDC.busy(pvDots(box), all, statusEl); }
 		catch (err) { TDC.error(AREA, 'how ' + name + ' played could not be read.', err, statusEl); return say('TDC (Error): ' + name + '\'s matches could not be read.'); }
-		if (!box.isConnected || ask !== pvAsk) return;
+		if (!box.isConnected || ask !== box.tdcAsk) return;
 		box.replaceChildren(...teamParts(t, members, read, box));
 	}
 	// Each match's round, as the draw names it
