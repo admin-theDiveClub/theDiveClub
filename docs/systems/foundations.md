@@ -7,7 +7,7 @@ Sign-in, emails, people and the walk-in merge, venues, the owner's and staff pag
 - **One database for every venue.** `tbl_players` is the hub: one row a person, with a login or without. Credits, the shop and staff belong to a venue (`venue_id`).
 - **Signing in** is a card over whatever page you are on: email and password, Google, or a QR that signs a TV in with a phone. "Where you're signed in" lists every device and signs any of them out.
 - **The private half of an account is the Account card**: names, email, password, devices, notifications, ID, credits and orders, redeem a code. The public half is the player's profile (`players.md`).
-- **People without an account** are walk-ins or guests, made by staff or by whoever runs an event. A walk-in is joined to an account by a matching confirmed email, by the player's own yes, or by a venue's owner or admin. The walk-in's record is the one kept; `private.tdc_merge_players` moves everything, so **a new table pointing at `tbl_players` must be added to it**.
+- **People without an account** are walk-ins or guests, made by staff or by whoever runs an event. A walk-in is joined to an account by a matching confirmed email, by the player's own yes, by a venue's owner or admin, or by the site owner, who also joins two walk-ins. The walk-in's record is the one kept; `private.tdc_merge_players` moves everything, so **a new table pointing at `tbl_players` must be added to it**.
 - **ID** (SA ID or passport) is typed by the player and verified in store by staff from the document. The numbers are never in `tbl_players`.
 - **An event has two kinds of venue.** The one it *belongs to* gives that venue's staff the right to run it. The ones it is *played at* are words on a page and give nothing. Only a venue's owner or admin, or the site owner, may list it as played at.
 - **The site owner** is The Dive Club's owner (admin@thediveclub.org). That account can run, edit and delete everything, edit any venue, and mark events sanctioned. Nobody deletes a sanctioned event or its matches.
@@ -73,6 +73,7 @@ Sign-in, emails, people and the walk-in merge, venues, the owner's and staff pag
 | A league placeholder | Nobody presses anything | Same, on any signed-in page load (`tdc_link_my_league_records`; `leagues.md`, "League placeholders") |
 | A director asks | The player says yes | "Is this you?" (`tournaments.md`; `tdc_ask_to_connect`, `tdc_answer_connect`) |
 | In store | The venue's **owner or admin**, never plain staff: it hands over a whole history and its credits and can't be undone | `tdc_staff_link_account`. The record must be tied to their venue (`private.tdc_walk_in_at_venue`): made by its staff, entered in an event that belongs to it or is played there, played there, or holding credits there. Not to your own account |
+| Link now | **The site owner**, at any venue, on the players page (below) | `tdc_staff_link_account` with no venue: its two venue checks pass for the site owner alone |
 
 **What the merge does** (`private.tdc_merge_players`):
 
@@ -329,6 +330,14 @@ A row opens its card: Open event (everything else is edited on its own page), **
 - A tap on the trophy opens that table (`parts/sanctioned.js`, `ROWS`), with two rows more: who approved it (The Dive Club; nobody) and its match records (always kept; lost if the match is deleted): **a change to what sanctioned does changes its rows too.**
 - **Deleting an event** (`tdc_delete_tournament`, `tdc_delete_league_season`) is refused while sanctioned, and once anybody has paid, or started to pay, on the site ("Cancel it instead"). Each match keeps its line in `tbl_deleted_matches`. A league goes with its last season, and its pictures and document with it.
 
+### The owner's players
+
+`/staff/players/` (`scripts/staff-players.js`), the site owner alone (UV, 20 Dec): a search, **Check these**, then **Everyone**, folded, a row each as the Events table (events, last played, who made a walk-in), by name so two records alike sit together. The search is the site's one (`tdc_search_players`); it opens Everyone with only those found.
+
+- **Check these** (`tdc_owner_player_pairs`, `private.tdc_close_pairs`): a walk-in or guest with no account beside an account or another walk-in, a walk-in beside an account first. A pair is looked at only when every word of the shorter display name is in the other, as written or as it sounds; each name is then scored against the other with the search's own rule (`private.tdc_name_closeness`) and the lower kept, at 0.8 or more, so "Sam" is not every Sam (*Claude's*: 101 pairs on production, 20 Dec, catching Elvin and Alvin Naidoo and Macauley and Mcauley). Never two who have played each other, nor a pair set aside.
+- **A pair's card**: both side by side. With an account: **Ask them** ("Is this you?", `tdc_ask_to_connect`, in the walk-in's latest tournament the account is not in; none, and it says so), **Link now** (asked first, naming both). Always **Not the same person** (`tdc_owner_not_same`, `tbl_player_not_same`): the pair never comes back, and a merge moves the pair to the kept record.
+- **Dropping one onto another** (UV: drag only, no Join on a card): a walk-in held and dropped on another walk-in joins them (`tdc_owner_join_walk_ins`), the one dropped onto kept with its own name, type and picture, the names and nationality it lacked taken from the other; dropped on an account it is Link now. Asked first, naming both. The merge does the moving and refuses what it always refuses; an ask waiting about either is kept, about the one kept.
+
 ## The staff page
 
 `/staff/` (`scripts/staff-hub.js`, `parts/person.js`): **scan or search, both landing on the person's card**. With several venues, a picker says where you are working. Roles are in `tbl_venue_staff`: `owner`, `admin`, `staff`.
@@ -350,7 +359,7 @@ A row opens its card: Open event (everything else is edited on its own page), **
 | Orders, Top-ups | Any staff |
 | Redeem Codes, Verifications (rows, Active only; revoke with a reason), Shop, Credit prices | Owner, admin |
 | Project Board (`project-board.md`), Points (`points.md`) | Owner |
-| Events, Titles, Coaches and officials (`players.md`) | The site owner |
+| Events, Players, Titles, Coaches and officials (`players.md`) | The site owner |
 
 **Redeem codes** (`/staff/?codes`): credits each, how many (200 at a time), a note, days to expiry (left empty, never); shown once, to print. A code works once, at the venue that made it, for 1 to 100,000 credits. Stored hashed, because whoever holds one gets the credits, so **nobody can list them or read one again**: an unused one is voided by typing it (`tdc_generate_redeem_codes`, `tdc_void_redeem_code`). **Only owners and admins make and void them, and nobody redeems one they made**, nor has it put on their account (UV, 15 Dec): a code adds credits as adding them by hand does, so it has the same two guards.
 

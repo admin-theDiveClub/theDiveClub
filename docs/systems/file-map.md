@@ -200,6 +200,7 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 | `/staff/titles/` | `scripts/title-ladder.js`, `stylesheets/title-ladder.css` | The Dive Club's owner: the title ladder |
 | `/staff/officials/` | `scripts/staff-officials.js` | The Dive Club's owner: coaches and officials |
 | `/staff/events/` | `scripts/staff-events.js` | The Dive Club's owner: every league and tournament, and the pro tours' switches |
+| `/staff/players/` | `scripts/staff-players.js` (styles in `staff.css`) | The Dive Club's owner: every player, who may be one person, linking and joining them. `foundations.md`, "The owner's players" |
 | `/staff/import/` | `scripts/staff-import.js` (styles in `staff.css`) | The site owner: an event brought in from CueScore. `docs/systems/tournaments.md`, "Imported from CueScore" |
 
 ### Addresses that only forward

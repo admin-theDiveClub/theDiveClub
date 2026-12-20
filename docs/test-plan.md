@@ -346,6 +346,20 @@ After UD38 (the migration pushed, then the site deployed). A phone, signed in. A
 | 22.5 | BSA Nationals › Men's Teams › 2025/2026 (a tournament): the players' switch | Entries, Individual, Team. Individual: every player, Frames Played, Frames Won, Win %, most frames won first; a player tapped, then Player, shows them | ☐ |
 | 22.6 | The league's TV page (QR card, Open the TV page) | The night's matches, as before | ☐ |
 
+## 23. The players page: who may be one person
+
+Signed in as The Dive Club's owner, on a phone. Nothing here can be undone but Ask them, so try Link now and dropping on two you are sure of.
+
+| # | Do this | What you should see | Status |
+|---|---|---|---|
+| 23.1 | `/staff/`, then the Players tile | Find a player; Check these, a walk-in beside an account first; Everyone folded, with how many | ☐ |
+| 23.2 | A walk-in and an account in Check these | Their card: both side by side (events, matches, last played, who made the walk-in), Profile under each; Ask them with the tournament it names, or why there is nothing to ask; Link now; Not the same person | ☐ |
+| 23.3 | Ask them, on two you are sure of | The account is asked "Were you … in …?"; open the card again: Asked, waiting for their answer | ☐ |
+| 23.4 | Not the same person, on a pair that is two people | The pair goes, and does not come back on a reload | ☐ |
+| 23.5 | Hold a walk-in, drag it onto the other walk-in of a pair you are sure of, let go | The other is outlined green as you hover; you are asked, naming both; the one you dropped onto stays with both records' events | ☐ |
+| 23.6 | Hold a walk-in and drop it onto an account | Link now's question, naming both; the account then holds the walk-in's events | ☐ |
+| 23.7 | Type a name in Find a player | Everyone opens with only those found; clear it and it folds | ☐ |
+
 ---
 
 ## Notes and results

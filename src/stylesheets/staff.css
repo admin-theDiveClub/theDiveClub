@@ -81,6 +81,31 @@
 .staff-event-card p.hint { color: var(--text-muted); text-align: center; }
 .staff-event-delete { margin-top: var(--space-4); text-align: center; }
 
+/* Every player (/staff/players/; UV, 20 Dec; staff-players.js). Everyone is the Events
+   table (.staff-events), folded. Check these: a pair a row, the two people side by side;
+   the row opens the pair's card. A walk-in is held and dropped on somebody: the drag is
+   the draw's (.mg-ghost, parts.css), what it would land on outlined green */
+.staff-pairs { margin-bottom: var(--space-5); }
+.staff-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: var(--space-2); padding: var(--space-3) 0; border-bottom: 1px solid var(--border-color); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.staff-pair:last-child { border-bottom: 0; }
+.staff-pair .person { min-width: 0; }
+.staff-pair .person-names { min-width: 0; overflow-wrap: anywhere; }
+.staff-pair-mark { color: var(--text-muted); }
+.staff-pairs-box > .hint { color: var(--text-muted); }
+@media (hover: hover) { .staff-pair:hover .person-name { color: var(--color-primary); } }
+#players [data-drag] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#players .is-dragged { opacity: 0.35; }
+#players .is-drop { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.staff-pair-sides { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-bottom: var(--space-4); }
+.staff-pair-side { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; overflow-wrap: anywhere; }
+.staff-pair-side p { margin: 0; }
+.staff-pair-pic { display: block; width: 4rem; height: 4rem; margin-bottom: var(--space-2); }
+.staff-pair-pic .mg-face, .staff-players .staff-event-pic .mg-face { width: 100%; height: 100%; }
+.staff-pair-pic .mg-face { font-size: 1.2rem; }
+.staff-pair-side > a { margin-top: var(--space-2); }
+.staff-pair-card .btn { display: block; width: 100%; margin-top: var(--space-2); }
+.staff-pair-card > .staff-pair-side { margin-bottom: var(--space-4); }
+
 /* Import from CueScore (/staff/import/; docs/design/cuescore.md; staff-import.js): the link
    box, the preview (the event, its stages, its players) and Done */
 .staff-import-ask { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-3); }
