@@ -322,6 +322,16 @@ After UD30 (the site deployed). A phone. About 5 minutes.
 | 20.7 | Tap Tournaments | SABF Nationals' Men's Knockout as a card of its own, beside the other tournaments | ☐ |
 | 20.8 | With Tournaments chosen, tap Cue sports, then a club | Each lets go of Tournaments | ☐ |
 
+## 21. A team in the Player view, and a table by points
+
+After UD37 (the site deployed). A phone, signed in. About 3 minutes. SABF Nationals › Men's Teams › 2025.
+
+| # | Do this | What you should see | Status |
+|---|---|---|---|
+| 21.1 | The yellow switch beside Draw | Its name (a screen reader's) is Order by points. On: the table best first, across the top as down the side, the shaded squares still on the line. Off: the draw's order | ☐ |
+| 21.2 | Player, then tap #25 MEN SANDF in the standings | Its hexagon and name, frames 267–233 and matches 11–9 (as its row), own break, B&F, its star; Players, a row each, most frames won first; its matches, scrolling inside the card | ☐ |
+| 21.3 | Tap one of its players, then the team's row over them | That player as a player; then the team again | ☐ |
+
 ---
 
 ## Notes and results

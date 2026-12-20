@@ -4742,6 +4742,12 @@
 		const confirmed = confirmedSides().map((e) => e.key), keyAt = (p) => (DRAWN ? DRAWN[p] : confirmed[p]);
 		if (!pools.some((pl) => pl.length)) return node('p', 'mg-matches-none mg-robin', 'The table fills as players are confirmed.');
 		const meetings = Math.max(1, formatOptions().meetings), groups = pools.length > 1, stats = tableStats();
+		// Best first, across the top as down the side, while the active switch is on where the table is all
+		// the draw shows (tableAlone; UV, 20 Dec: "use the toggle to order by points for the matrix below")
+		const order = (pl) => (!DRAWN || !activeOnly || !tableAlone() ? pl : pl.slice().sort((a, b) => {
+			const x = stats.get(keyAt(a)), y = stats.get(keyAt(b));
+			return !x || !y ? (!x) - (!y) : rankOrder(x, y);
+		}));
 		const who = (k) => {
 			const e = entryByKey(k) || {}, w = node('span', 'mg-cross-who'), pic = node('span', 'mg-cross-pic');
 			pic.append(isTeam(e) ? teamFace(e) : face(e.avatar_path, e.display_name));   // as a box's side: the picture alone, no rating badge (too small to hold one)
@@ -4754,8 +4760,9 @@
 				const said = [groups ? groupSaid(gi) : '', meetings > 1 ? 'Meeting ' + (m + 1) : ''].filter(Boolean).join(' · ');
 				if (said) wrap.append(node('h3', 'mg-robin-meeting', said));
 				const t = node('table', 'mg-cross'), thead = node('thead'), hr = node('tr'), body = node('tbody');
+				const rows = order(pl);
 				hr.append(node('th', 'mg-cross-corner'));
-				for (const p of pl) { const th = node('th'); th.scope = 'col'; th.append(who(keyAt(p))); hr.append(th); }
+				for (const p of rows) { const th = node('th'); th.scope = 'col'; th.append(who(keyAt(p))); hr.append(th); }
 				// Each row ends with the player's points (UV, 4 Dec: "at the end of
 				// each row in round-robin you can show the total points for each
 				// player"): every meeting's, on each meeting's table (Claude's)
@@ -4763,14 +4770,14 @@
 				ptsHead.scope = 'col';
 				hr.append(ptsHead);
 				thead.append(hr);
-				for (const a of pl) {
+				for (const a of rows) {
 					const tr = node('tr'), th = node('th'), k = keyAt(a);
 					th.scope = 'row';
 					th.append(who(k));
 					tr.append(th);
 					tr.dataset.key = k;
 					tr.dataset.flip = '';   // the rows slide when the draw is shuffled (flip)
-					for (const b of pl) {
+					for (const b of rows) {
 						const td = node('td', a === b ? 'is-self' : null), mk = DRAWN && a !== b ? at.get(m + ':' + a + ':' + b) : null;
 						if (mk) td.append(crossCell(mk, k, keyAt(b)));
 						tr.append(td);
@@ -4806,10 +4813,15 @@
 	// A group's players best first: points, then frames won less lost, then
 	// frames won, as the live tables rank by default; the draw's order between
 	// those level
+	const rankOrder = (x, y) => pointsOf(y) - pointsOf(x) || (y.fw - y.fl) - (x.fw - x.fl) || y.fw - x.fw || x.at - y.at;
 	function ranked(pl) {
-		const stats = tableStats(), list = pl.map((p) => stats.get(DRAWN[p])).filter(Boolean), diff = (x) => x.fw - x.fl;
-		return list.sort((x, y) => pointsOf(y) - pointsOf(x) || diff(y) - diff(x) || y.fw - x.fw || x.at - y.at).map((x) => x.k);
+		const stats = tableStats();
+		return pl.map((p) => stats.get(DRAWN[p])).filter(Boolean).sort(rankOrder).map((x) => x.k);
 	}
+	// The tables are all the draw shows (a round robin, or groups, with no
+	// knockout after them, as a table): no match cards for the active switch to
+	// leave out, so it orders the tables by points instead (robinTable)
+	const tableAlone = () => !roundsView && ((isRoundRobin() && !formatOptions().knockout_top) || (isGroups() && !formatOptions().through));
 	// The knockout after the tables (UV, 4 Dec), as tdc_fill_from_tables makes it
 	// (its order private.tdc_knockout_seeds) and tdc_make_knockout lays it:
 	// each group's top players as its table ranks them, the firsts by group,
@@ -5208,35 +5220,143 @@
 	   as the profile counts (players.md, "How it counts"): finished singles
 	   matches of this event, read from tdc_player_profile, so nothing is
 	   counted twice. Signed in only, as a profile is. *Claude's:* the choice of
-	   tiles; a team or pair is not a player, so it is not shown. */
+	   tiles.
+	   A team or pair in focus (UV, 20 Dec: "we should show the entire team's
+	   stats here"; 1a 2a 3a): the same, for its players together (teamParts),
+	   then a row for each of its players, a tap showing that player with the
+	   team a row over them to go back (pvMember). */
 	const PLAYED = new Map();   // a person's profile for the Player view: { sig, read }, read again once a result changes
 	const eventMatchIds = () => new Set([...FIX.values()].map((x) => x && x.match_id).concat(Object.values(results()).map((r) => r && r.match_id)).filter(Boolean));
+	let pvMember = null;   // a team's player shown in place of the team: { team: the team's key, who: their person_id }; a new focus ends it
+	let pvAsk = 0;         // the latest fill, so an earlier read that ends later draws nothing
+	// A team's players: a tournament's team or pair, or a league's team as a fixture's side (layTeams); null for a player
+	const membersOf = (e) => (isTeam(e) ? e.members : e.team_side ? ((teamById(e.team_id) || {}).members || []) : null);
+	function readPlayed(id, sig) {
+		let got = PLAYED.get(id);
+		if (!got || got.sig !== sig) { got = { sig, read: profileOf(id) }; PLAYED.set(id, got); }
+		return got.read.catch((err) => { if (PLAYED.get(id) === got) PLAYED.delete(id); throw err; });
+	}
 	function playerPanel() {
 		const box = node('div', 'mg-pv');
 		fillPlayer(box);
 		return box;
 	}
 	async function fillPlayer(box) {
-		const e = focusKey ? entryByKey(focusKey) : null;
+		const ask = ++pvAsk;
+		const t = focusKey ? entryByKey(focusKey) : null;
 		const say = (words) => box.replaceChildren(node('p', 'mg-matches-none', words));
-		if (!e) return say('Tap a player in the standings to see how they played here.');
-		if (isTeam(e)) return say(entryName(e) + ' is a ' + teamWord().toLowerCase() + ': Player shows one player.');
+		if (!t) return say('Tap a player in the standings to see how they played here.');
+		const members = membersOf(t);
+		const e = !members ? t : pvMember && pvMember.team === t.key ? members.find((m) => m.person_id === pvMember.who) || null : null;
+		if (!e) { pvMember = null; return fillTeam(box, t, members, say, ask); }
 		if (!SIGNED_IN) return say('Sign in to see how ' + e.display_name + ' played.');
 		if (!e.person_id) { TDC.error(AREA, e.display_name + ' has no player record, so how they played cannot be read.', new Error('entry ' + e.key + ' has no person_id'), statusEl); return say('TDC (Error): ' + e.display_name + '\'s matches could not be read.'); }
-		const sig = JSON.stringify(results());
-		let got = PLAYED.get(e.person_id);
-		if (!got || got.sig !== sig) { got = { sig, read: profileOf(e.person_id) }; PLAYED.set(e.person_id, got); }
 		let profile;
-		try { profile = await TDC.busy(roundsRow, got.read, statusEl); }
-		catch (err) { PLAYED.delete(e.person_id); TDC.error(AREA, 'how ' + e.display_name + ' played could not be read.', err, statusEl); return say('TDC (Error): ' + e.display_name + '\'s matches could not be read.'); }
-		if (!box.isConnected || (focusKey ? entryByKey(focusKey) : null) !== e) return;   // another player tapped, or the draw drawn again, while it was read
-		box.replaceChildren(...playerParts(e, profile));
+		try { profile = await TDC.busy(roundsRow, readPlayed(e.person_id, JSON.stringify(results())), statusEl); }
+		catch (err) { TDC.error(AREA, 'how ' + e.display_name + ' played could not be read.', err, statusEl); return say('TDC (Error): ' + e.display_name + '\'s matches could not be read.'); }
+		if (!box.isConnected || ask !== pvAsk) return;   // another player tapped, or the draw drawn again, while it was read
+		const back = members ? [TDCParts.resultRow({ pic: teamFace(t), name: entryName(t), onTap: () => { pvMember = null; fillPlayer(box); } })] : [];
+		box.replaceChildren(...back, ...playerParts(e, profile));
+	}
+	// A team: every one of its players' profiles, six at a time, as the ratings are read
+	async function fillTeam(box, t, members, say, ask) {
+		const name = entryName(t);
+		if (!SIGNED_IN) return say('Sign in to see how ' + name + ' played.');
+		if (!members.length) return say(name + ' has no players yet.');
+		const lost = members.find((m) => !m.person_id);
+		if (lost) { TDC.error(AREA, lost.display_name + ' on ' + name + ' has no player record, so how the ' + teamWord().toLowerCase() + ' played cannot be read.', new Error('member ' + lost.key + ' has no person_id'), statusEl); return say('TDC (Error): ' + name + '\'s matches could not be read.'); }
+		const sig = JSON.stringify(results()), read = new Map();
+		const all = (async () => {
+			for (let i = 0; i < members.length; i += 6)
+				await Promise.all(members.slice(i, i + 6).map((m) => readPlayed(m.person_id, sig).then((p) => read.set(m.person_id, p))));
+		})();
+		try { await TDC.busy(roundsRow, all, statusEl); }
+		catch (err) { TDC.error(AREA, 'how ' + name + ' played could not be read.', err, statusEl); return say('TDC (Error): ' + name + '\'s matches could not be read.'); }
+		if (!box.isConnected || ask !== pvAsk) return;
+		box.replaceChildren(...teamParts(t, members, read, box));
+	}
+	// Each match's round, as the draw names it
+	function roundsOfEvent() {
+		const roundOf = new Map();
+		for (const [mk, r] of Object.entries(results())) if (r && r.match_id && SRC.has(mk)) roundOf.set(r.match_id, SRC.get(mk).round || SRC.get(mk).title);
+		return roundOf;
+	}
+	const playedOrder = (a, b) => (a.played_at < b.played_at ? -1 : a.played_at > b.played_at ? 1 : 0);
+	// A team's numbers, counted from its players' profiles: its matches here
+	// (any of its players' copy of one, the score the team's), its frames each
+	// once (a night's frame by its number), each player's own frames. Frames
+	// and matches won–lost from the scores, as the standings count them; own
+	// break, B&F and the star from the frames (singles frames only, as the
+	// profile counts: a pair's doubles matches are listed and their scores
+	// counted, with no star). Green when it is your team, as a player is.
+	// *Claude's:* its players in order of frames won, its captain said.
+	function teamParts(t, members, read, box) {
+		const ids = eventMatchIds(), name = entryName(t);
+		const tone = members.some((m) => read.get(m.person_id).player.is_me) ? 'me' : 'them';
+		const byMatch = new Map(), byFrame = new Map(), own = new Map();
+		for (const m of members) {
+			const p = read.get(m.person_id);
+			const here = p.matches.filter((x) => ids.has(x.match_id) && x.status === 'complete');
+			for (const x of here) if (!byMatch.has(x.match_id)) byMatch.set(x.match_id, x);
+			const kept = new Set(here.filter((x) => !x.doubles).map((x) => x.match_id));
+			const fs = p.frames.filter((f) => kept.has(f.match_id));
+			own.set(m.person_id, fs);
+			for (const f of fs) byFrame.set(f.match_id + ':' + f.frame_no, f);
+		}
+		const matches = [...byMatch.values()].sort(playedOrder);
+		const at = new Map(matches.map((m, i) => [m.match_id, i]));
+		const inOrder = (fs) => fs.slice().sort((a, b) => at.get(a.match_id) - at.get(b.match_id) || a.frame_no - b.frame_no);
+		const frames = inOrder([...byFrame.values()]);
+		const head = TDCParts.person(teamFace(t), name, null, { cls: 'mg-pv-who' });
+		if (!matches.length) return [head, node('p', 'mg-matches-none', name + ' has no finished match here yet.')];
+		let fw = 0, fl = 0, mw = 0, ml = 0;
+		for (const m of matches) {
+			const a = Number(m.mine) || 0, b = Number(m.theirs) || 0;
+			fw += a; fl += b;
+			if (a > b) mw++; else if (a < b) ml++;
+		}
+		const c = TDCStar.count(frames, STAR_SET.walkovers);
+		const tiles = node('div', 'mg-tiles');
+		tiles.append(
+			TDCParts.tile({ name: 'frames', vals: [{ text: fw + '–' + fl, tone }] }),
+			TDCParts.tile({ name: 'matches', vals: [{ text: mw + '–' + ml, tone }] }),
+			TDCParts.tile({ name: 'own break', vals: [{ text: c.b ? Math.round(100 * c.bw / c.b) + '%' : '–', tone }], label: c.b ? c.bw + ' of the ' + c.b + ' frames they broke won' : 'no frames broken' }),
+			TDCParts.tile({ name: 'B&F', vals: [{ text: String(c.bf || 0), tone }], label: (c.bf || 0) + ' break and finish' }));
+		const parts = [head, tiles];
+		if (frames.length) {
+			const star = node('div', 'mg-pv-star');
+			star.append(TDCStar.draw('Star for ' + name + ' in ' + (event.name || 'this event'), [{ counts: c, cls: tone === 'me' ? '' : 'star-cream' }], STAR_SET, STAR_SPOKES, { stats: true }).svg);
+			parts.push(star);
+		}
+		// Its players, each opening their own
+		const people = node('div', 'mg-pv-matches');
+		members.map((m) => { const fs = inOrder(own.get(m.person_id)); return { m, fs, w: fs.filter((f) => f.won).length }; })
+			.sort((a, b) => b.w - a.w || a.fs.length - b.fs.length || a.m.display_name.localeCompare(b.m.display_name))
+			.forEach(({ m, fs, w }) => people.append(TDCParts.resultRow({
+				pic: face(m.avatar_path, m.display_name), name: m.display_name, tone,
+				sub: [m.captain ? 'Captain' : '', fs.length ? '' : 'No frames here'].filter(Boolean).join(' · '),
+				end: fs.length ? w + '–' + (fs.length - w) : '', frames: fs,
+				onTap: () => { pvMember = { team: t.key, who: m.person_id }; fillPlayer(box); }
+			})));
+		parts.push(stage('Players'), people);
+		const roundOf = roundsOfEvent();
+		const list = node('div', 'mg-pv-matches');
+		for (const m of matches) {
+			const a = Number(m.mine) || 0, b = Number(m.theirs) || 0;
+			list.append(TDCParts.resultRow({
+				href: (m.team_match ? '/match/?m=' : '/match/?id=') + encodeURIComponent(m.match_id), mark: a > b ? 'won' : a < b ? 'lost' : 'level', tone,
+				name: 'vs ' + m.opponent, sub: [roundOf.get(m.match_id), TDC.when.near(m.played_at)].filter(Boolean).join(' · '),
+				end: TDCParts.scoreSaid(a, b), frames: frames.filter((f) => f.match_id === m.match_id)
+			}));
+		}
+		parts.push(stage('Matches'), list);
+		return parts;
 	}
 	function playerParts(e, profile) {
 		const ids = eventMatchIds();
 		const tone = profile.player.is_me ? 'me' : 'them';
 		const matches = profile.matches.filter((m) => ids.has(m.match_id) && m.status === 'complete' && !m.doubles)
-			.sort((a, b) => (a.played_at < b.played_at ? -1 : a.played_at > b.played_at ? 1 : 0));
+			.sort(playedOrder);
 		const kept = new Set(matches.map((m) => m.match_id));
 		const frames = profile.frames.filter((f) => kept.has(f.match_id));
 		const c = TDCStar.count(frames, STAR_SET.walkovers);
@@ -5253,9 +5373,7 @@
 			TDCParts.tile({ name: 'B&F', vals: [{ text: String(c.bf || 0), tone }], label: (c.bf || 0) + ' break and finish' }));
 		const star = node('div', 'mg-pv-star');
 		star.append(TDCStar.draw('Star for ' + e.display_name + ' in ' + (event.name || 'this event'), [{ counts: c, cls: tone === 'me' ? '' : 'star-cream' }], STAR_SET, STAR_SPOKES, { stats: true }).svg);
-		// Each match's round, as the draw names it
-		const roundOf = new Map();
-		for (const [mk, r] of Object.entries(results())) if (r && r.match_id && SRC.has(mk)) roundOf.set(r.match_id, SRC.get(mk).round || SRC.get(mk).title);
+		const roundOf = roundsOfEvent();
 		const framesOf = (id) => frames.filter((f) => f.match_id === id).sort((a, b) => a.frame_no - b.frame_no);
 		const list = node('div', 'mg-pv-matches');
 		for (const m of matches) {
@@ -5363,6 +5481,7 @@
 		const playing = playerView && !view.hidden;
 		if (playing) { for (const x of parts) x.hidden = true; parts.push(playerPanel()); }
 		activeSwitch().hidden = playing;
+		activeSwitch().querySelector('label').textContent = tableAlone() ? 'Order by points' : 'Active matches only';
 		const bar = matchesBar();   // the Rounds switch and the active one, side by side
 		for (const old of [...box.children]) if (old !== bar) old.remove();
 		if (bar.parentNode !== box) box.prepend(bar);   // left where it is once there: taken out and put back, its knob stops short

@@ -3013,6 +3013,9 @@ a.mg-rrow:hover, a.mg-rrow:focus-visible { background: var(--hover-wash); outlin
 .mg-pv > .mg-stage { margin: var(--space-2) 0 0; }
 .mg-pv .mg-tiles { margin-top: 0; }
 .mg-pv-who { align-self: center; }
+/* Its long lists (a team's players, the matches) held to a height, each scrolling inside the card under its heading
+   (UV, 20 Dec: "Where you have long lists, you should limit size and allow scrollable list inside a card"), as the players are */
+.mg-pv > .mg-pv-matches { max-height: min(24rem, 50vh); overflow-y: auto; }
 .mg-pv-star { padding-top: var(--space-5); }   /* room for the label over its top spoke, which the star draws outside itself */
 .mg-pv-star .star-svg { max-width: 22rem; }
 

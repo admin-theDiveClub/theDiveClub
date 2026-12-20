@@ -4,7 +4,7 @@
 
 **One line per item.** **†** means the steps, the facts needed and what is still to decide are in `docs/STATUS-detail.md`, under the same section and id. Read it only for the item being worked on. Updated at every milestone (§7).
 
-Last updated: **20 Dec 2026** (the loading screen goes once a big page has drawn, UD34; a championship's filter cards inside its banner, UD35; a championship's pop-up as its tree, UD36).
+Last updated: **20 Dec 2026** (the loading screen goes once a big page has drawn, UD34; a championship's filter cards inside its banner, UD35; a championship's pop-up as its tree, UD36; a team in the Player view and a table by points, UD37).
 
 **The live database has every migration** up to `20261217100000_americano` (read 18 Dec), but for CR1's. **The live site is `main` at `c667c5f`** (18 Dec): everything below is on it. A row for something newer says **Deploy first**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** all as the repo has them (`send-shop-emails` deployed 15 Dec, 11:08).
 
@@ -79,6 +79,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | UD34 | **Deploy the site** (20 Dec). No migration | On `/championship/` and an event's page the loading screen goes as soon as the page has drawn, not when everything has loaded; while the players' ratings still come in, the dots play at the top right of the players' section. On every page, the icon on the loading screen goes home. Try a big event on a phone |
 | UD35 | **Deploy the site** (20 Dec), then test-plan 18.7 on a phone. No migration | A championship's filter cards are inside its banner, on the cloth under the name: a line from the name to a card of its events, then one to a card of their seasons, each season once. One chosen in each card, a tap again letting it go; a season the chosen event never had is faded |
 | UD36 | **Deploy the site** (20 Dec), then test-plan 18.2 and 18.3 on a phone. No migration | A championship's pop-up, on every list, is a tree: its name at the top (a tap goes to its page, in place of Go to the championship), lines down to each event's name, and from each to its seasons' event cards, the size they are on a list; past four across it scrolls sideways |
+| UD37 | **Deploy the site** (20 Dec), then test-plan 21 on a phone. No migration | A team or pair in the Player view: its tiles, its star, a row for each of its players (a tap shows that player) and its matches, the long lists scrolling inside the card. On a table alone, the yellow switch orders it by points |
 | UD32 | **Push migration `20261220070607_bc_8mtl_randpark_league`** (20 Dec). No deploy needed | Randpark's 8BMTL 2.0 (the CueScore league, ELITE 8's 30 nights in it since the import again) joins BC 8MTL beside 8BMTL and both Scotch Doubles. Its names stay as you set them |
 | UD6 | **Push migration `20261215110000_draw_runs_itself`, then deploy the site** (15 Dec) | Until it is pushed the knockout after the groups still waits for Make the knockout. Then 4fx |
 | 4ep | **Check Supabase's Redirect URLs, then try the sign-in card** | Without two entries, Google sign-in and a sign-up email from a league's page land on the home page † |
