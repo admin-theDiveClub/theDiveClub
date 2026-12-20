@@ -5,7 +5,8 @@
 //            a team in focus: its tiles, star, players and matches, the frames tile the
 //            standings' own; a tap on one of its players shows them with the team over
 //            them, a tap on that the team again; a team's name on the table opens the same
-//            in a pop-up, its rows live.
+//            in a pop-up, its rows live; Individual, each player's own table (tdc_tournament_players),
+//            a tap on one of them showing them in the Player view.
 
 const step = (name, body, more) => Object.assign({ name, eval: `(async () => {
 	const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
@@ -71,6 +72,23 @@ export default {
 			if (!(await until(() => d.querySelector('.mg-pv a.mg-pv-who'), 30000))) return 'its player is not shown in the pop-up';
 			if ($$('button.mg-rrow').filter((b) => d.contains(b) && b.disabled).length) return 'its rows are locked';
 			d.querySelector('.mg-pv > button.mg-rrow').click();
-			return (await until(() => d.querySelector('.mg-pv > .mg-stage') && !d.querySelector('.mg-pv a.mg-pv-who'))) ? null : 'the team did not come back in the pop-up';`, { shot: true })
+			return (await until(() => d.querySelector('.mg-pv > .mg-stage') && !d.querySelector('.mg-pv a.mg-pv-who'))) ? null : 'the team did not come back in the pop-up';`, { shot: true }),
+		step('Individual: each player', `
+			if (TDCCard.dlg && TDCCard.dlg.open) TDCCard.close();
+			await sleep(400);
+			const stop = $('#mg-entities .mg-view3-stop[data-view=players]');
+			if (!stop) return 'no Individual stop';
+			if (stop.getAttribute('aria-label') !== 'Individual') return 'the stop is named ' + stop.getAttribute('aria-label');
+			stop.click();
+			if (!(await until(() => $$('.mg-standings-table tbody tr[data-key]').length > 20))) return 'no players’ table: ' + $('#mg-entities').textContent.slice(0, 200);
+			const heads = $$('.mg-standings-table thead th').map((x) => x.textContent).join('|');
+			if (heads !== '#|Player|Frames Played|Frames Won|Win %') return 'its columns: ' + heads;
+			const won = $$('.mg-standings-table tbody tr').map((tr) => Number(tr.children[3].textContent));
+			for (let i = 1; i < won.length; i++) if (won[i] > won[i - 1]) return 'not by frames won: ' + won.slice(0, 8).join(' ');
+			$('#mg-rounds-view .mg-stops-stop[data-stop=player]').click();
+			$('.mg-standings-table tbody tr[data-key]').click();
+			if (!(await until(() => $('#mg-matches .mg-pv a.mg-pv-who'), 30000))) return 'the player is not shown in the Player view';
+			const view = $('#mg-entities .mg-view3-stop[data-view=standings]');
+			return view.getAttribute('aria-label') === 'Team' ? null : 'the teams’ stop is named ' + view.getAttribute('aria-label');`, { shot: true })
 	]
 };

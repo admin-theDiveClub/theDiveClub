@@ -17,7 +17,8 @@
 //   - Always the bracket, never Rounds; the two lists before play, never the
 //     grid or the standings; everybody on the lists. Active only is the one
 //     choice left to the TV, kept as last set on it. A league season: always
-//     the chosen night's matches, never the season's cross table.
+//     the chosen night’s matches, never the season’s cross table (competition.js,
+//     onTv: its Rounds stop, whatever is kept).
 //
 // Load before competition.js.
 (() => {
@@ -37,7 +38,6 @@
 		localStorage.setItem(FROM + 'rounds', '0');
 		localStorage.setItem(FROM + 'view', 'entries');
 		localStorage.setItem(FROM + 'active-players', '0');
-		localStorage.setItem(FROM + 'league-cross', '0');   // a league: the night's matches, never the season's cross table
 		localStorage.removeItem(FROM + 'enter');   // nobody enters from a TV
 	} catch (e) {
 		console.error('[TV page] the TV’s own settings could not be kept in this browser, so the page may open as this browser last saw a tournament (Rounds, or with a director’s controls).', e);

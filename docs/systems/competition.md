@@ -7,7 +7,7 @@ One page for a tournament and for a league season, its TV page, its "My match" l
 - **One address:** `/competition/?c=<id>` is a tournament or a league season. Every old tournament and league address forwards to it. With no id it is a new tournament, or a new league with `?new=league`.
 - **One state.** Everybody sees the same page. Whoever runs the event changes it there, by tapping a part: each part opens its pop-up card. Anybody else opens the same cards, locked.
 - **The page, top to bottom:** the banner (the pool table), four tiles (Win condition, Discipline, Format, Players), the players, the draw, the tables. A league puts the night strip under the tiles, and its matches and tables above the players.
-- **The players** have three views: Entries (Interested and Confirmed), Players (a grid of faces), Standings. A team league reads Entries, Individual, Team.
+- **The players** have three views: Entries (Interested and Confirmed), Players (a grid of faces), Standings. A team league, and a tournament of teams or pairs, reads Entries, Individual, Team (Pair).
 - **The status** runs the event's life: who may enter, start a round, score. Automatic moves it on by itself; one chosen by hand stays.
 - **The draw** is the server's. The page lays it out; who is in each match, the score, the winner and the table come from the fixtures. After every write the page reads everything again.
 - **Scores:** a director's typed score is a draft until Publish. Frames played on the match page count by themselves.
@@ -240,7 +240,8 @@ The functions are `tdc_set_sides`, `tdc_add_side`, `tdc_name_side`, `tdc_order_s
 
 ### The three views, and Standings
 
-**Entries · Players · Standings** is an icon switch, kept in the browser. It opens on Entries before play and on Standings once under way. **Active only** beside it shows Confirmed alone in Entries, and leaves the knocked out (in a league, those away) out of the other two. A league's standings have **Live** beside them, off to start with: on, matches being played count too (`leagues.md`, Standings).
+**Entries · Players · Standings** is an icon switch, kept in the browser. It opens on Entries before play and on Standings once under way. **Active only** beside it shows Confirmed alone in Entries, and leaves the knocked out (in a league, those away) out of the other two. A league's standings count finished results only, as a tournament's do: its Live switch was taken off (UV, 20 Dec: a league "should function in the same way as a tournament").
+- **Individual, in a tournament of teams or pairs** (UV, 20 Dec): each player who played, a row each, from `tdc_tournament_players`, counted as the profile counts (their own frames, even where a director's score overrules the match). The columns a league's Individual table starts with, Frames Played, Frames Won (ranked by) and Win %, fixed: the Standings card does not open on it *(Claude's)*. A tap on a player puts them in focus, as in any table. Signed in.
 
 - Standings show the same for everybody, in every format: still in green, playing yellow, knocked out grey at the foot or hidden. A player in any match still to play is still in; a bye does not keep anybody in.
 - A tap on a player in the standings brings their matches forward and fades the rest; a tap again ends it.
@@ -380,7 +381,7 @@ No maximum, fee or pay-by is kept for a league. *Not built.*
 
 ## The table
 
-- Matches still being played are counted for somebody signed in; signed out, only display names and ranks unless the league shows names and faces, and somebody who has left the league is not listed.
+- Finished results only, as a tournament's table; signed out, only display names and ranks unless the league shows names and faces, and somebody who has left the league is not listed.
 - Somebody away is grey at the foot. A player who left after playing stays in the table, on no list.
 - A published director's score counts as that many frames to each side.
 - The columns are the league's own values (frames won at home, lags won and so on), changed as a tournament's. A league's points are its table's, so its cross table has none.
@@ -405,7 +406,7 @@ Names may be put down all season. Accounts only: a league takes no walk-ins.
 
 A square a night under the tiles, in date order, a skipped one dotted. It opens on tonight, else the next night; tonight runs to 06:00. A tap shows that night's matches; a second tap opens the night's card.
 
-Over the matches a switch shows the night's matches, with a line for each session where a side plays more than once, or the whole season's cross table, who has played whom.
+Over the matches is the tournament's switch (UV, 20 Dec: "Everything else should function in the same way as a tournament"): **Draw**, the whole season's cross table, who has played whom, with Order by points (the standings' own order) and a team's name opening its pop-up; **Rounds**, the chosen night's matches, with a line for each session where a side plays more than once; **Player**, the player or team in focus. The TV always shows the night's matches.
 
 ### Run the night
 

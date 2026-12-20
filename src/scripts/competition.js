@@ -100,6 +100,7 @@
 	let ROLE_ID = new Map();  // player id + ':' + role -> the official's role id, for taking them off
 	let LOOSE = [];           // matches taken off the draw (tdc_tournament_loose_matches)
 	let AMERICANO = null;     // an Americano's rounds and table (tdc_americano), signed in; null otherwise
+	let PLAYED_FOR = null;    // a tournament of teams' players, each with their counts (tdc_tournament_players), by player id; signed in; null otherwise
 	let HISTORY = [];         // the series' other tournaments (tdc_tournament_history)
 	let PAYMENTS = null;      // how it is paid, for whoever runs it (tdc_competition_payments; Payments Stage 2)
 	let MY_PAY = null;        // the signed-in player's entry and buy-ins to pay (tdc_my_entry_payment), or null
@@ -172,7 +173,7 @@
 		CUESCORE = s.cuescore_id || null;
 		RUNS = CAN_RUN && !asPlayer;
 		const id = { p_tournament_id: CID };
-		const [people, fixtures, rounds, roles, buyIns, asks, loose, history, cols, rules3, placeRules, pays, myPay, sidesIn, am] = await Promise.all([
+		const [people, fixtures, rounds, roles, buyIns, asks, loose, history, cols, rules3, placeRules, pays, myPay, sidesIn, am, players] = await Promise.all([
 			RUNS ? rpc('tdc_tournament_entrants', id) : SIGNED_IN ? rpc('tdc_tournament_follow', id) : rpc('tdc_tournament_poster', id),
 			SIGNED_IN ? rpc('tdc_tournament_draw', id) : rpc('tdc_public_draw', id),
 			SIGNED_IN ? rpc('tdc_round_rules', id) : null,
@@ -188,8 +189,13 @@
 			RUNS ? rpc('tdc_competition_payments', { p_competition_id: CID }) : null,
 			SIGNED_IN ? rpc('tdc_my_entry_payment', { p_competition_id: CID }) : null,
 			SIGNED_IN && s.side_size > 1 ? rpc('tdc_tournament_sides', id) : null,
-			SIGNED_IN && st.format === 'americano' ? rpc('tdc_americano', { p_competition_id: CID }) : null
+			SIGNED_IN && st.format === 'americano' ? rpc('tdc_americano', { p_competition_id: CID }) : null,
+			SIGNED_IN && s.side_size > 1 ? rpc('tdc_tournament_players', id) : null
 		]);
+		// Each player of its teams as a side of their own (entryByKey), for the Individual table and its focus
+		PLAYED_FOR = players ? new Map((must(players, 'each player’s counts') || []).map((p) => [p.player_id, { key: p.player_id, kind: 'player', player_id: p.player_id, person_id: p.player_id,
+			walk_in: false, display_name: p.display_name || 'Player', full_name: p.full_name || null, surname: p.surname || null, avatar_path: p.avatar_path || null, rating: null,
+			status: 'side', entrant_id: p.entrant_id, stats: p.stats || {} }])) : null;
 		PAYMENTS = pays ? must(pays, 'how it is paid') : null;
 		MY_PAY = myPay ? must(myPay, 'your payment') : null;
 		const siteE = new Set(PAYMENTS ? PAYMENTS.paid_on_site || [] : []), siteB = new Set(PAYMENTS ? PAYMENTS.buy_ins_paid_on_site || [] : []);
@@ -2202,7 +2208,10 @@
 	function enteredRead(rows) {
 		if (rows.some((e) => !e.entered_at)) TDC.error(AREA, 'when each person entered was not read, so Entries cannot be put in that order.', null, statusEl);
 	}
-	const entryByKey = (key) => entriesOf().find((e) => e.key === key) || (LEAGUE && LG.sides && LG.sides.get(key)) || null;   // a league fixture's side on no list: a team by its name (layLeague)
+	const entryByKey = (key) => entriesOf().find((e) => e.key === key) || (LEAGUE && LG.sides && LG.sides.get(key))   // a league fixture's side on no list: a team by its name (layLeague)
+		|| (!LEAGUE && PLAYED_FOR && PLAYED_FOR.get(key)) || null;   // a tournament of teams' player, on its Individual table
+	// A tournament of teams (or pairs): its players view is the Individual table, as a team league's (UV, 20 Dec)
+	const teamTournament = () => !LEAGUE && event.team_size > 1;
 	// Players waiting for a team: those entered alone while there are teams
 	const waitingPlayers = () => entriesOf().filter((e) => !isTeam(e) && e.status !== 'withdrawn');
 	const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -2437,10 +2446,9 @@
 			const label = node('p', 'mg-view3-name');
 			label.addEventListener('click', () => { if (viewNow() === 'entries') return; if (focusKey) focusOn(null); else if (viewNow() === 'standings' || teamLeague()) standingsCard(); });
 			const line = node('div', 'mg-view3-line');
-			line.append(sw, activePlayers(), liveStandings());
+			line.append(sw, activePlayers());
 			viewRow.append(line, label);
 		}
-		liveStandings();   // there over the standings alone
 		const at = VIEWS.findIndex(([k]) => k === viewNow());
 		viewRow.dataset.at = String(at);
 		viewRow.querySelector('.mg-view3-switch').style.setProperty('--p', String(at / 2));
@@ -2647,8 +2655,19 @@
 	// An Americano's table is the database's, under its rounds (americanoParts): its players' card stays its players
 	const standingsNow = () => !(event.format === 'americano' && !LEAGUE) && (statusNow() === 'in_progress' || statusNow() === 'complete' || statusNow() === 'on_break');   // on_break: a league season's, between nights
 	let shownStandings = null;
+	// A tournament of teams' Individual table: each player who played, by
+	// tdc_tournament_players, on the columns a league's Individual table starts
+	// with (Frames Played, Frames Won, Win %), not changed here (Claude's: the
+	// tournament's own columns are its teams'). Signed in, as the draw is
+	const individualShown = () => teamTournament() && viewNow() === 'players';
+	function individualView() {
+		if (!PLAYED_FOR) { const wrap = node('div', 'mg-entity-sides mg-standings'); wrap.append(node('p', 'mg-entity-none', 'Sign in to see each player.')); return wrap; }
+		const rows = [...PLAYED_FOR.values()].map((p) => ({ k: p.key, name: p.display_name, out: false, stats: p.stats }));
+		return standingsDrawn(TDCStandings.rank(rows, INDIVIDUAL_COLS), INDIVIDUAL_COLS, () => ['is-in', ''], false);
+	}
 	function standingsView(asList) {
 		if (LEAGUE) return leagueStandingsView(asList);
+		if (asList && teamTournament()) return individualView();
 		const keys = DRAWN ? [...new Set(DRAWN.filter(Boolean))] : confirmedSides().map((e) => e.key);
 		const st = new Map(keys.map((k, i) => [k, { k, at: i, p: 0, w: 0, d: 0, l: 0, fw: 0, fl: 0, wo: 0 }]));
 		const alive = new Set(), playing = new Set();
@@ -2764,6 +2783,10 @@
 		['FW', [V('frames_won')], 3], ['FL', [V('frames_lost')], 0], ['+/-', [V('frames_won'), { t: 'op', v: '-' }, V('frames_lost')], 2], ['Points', [V('points')], 1]]
 		.map(([name, equation, rank], i) => ({ id: 'c' + (i + 1), position: i + 1, name, equation, decimals: 0, rank_priority: rank, higher_first: true }));
 	const STANDING_OUT = { grey: 'Grey, at the foot', hide: 'Hidden' };
+	// A tournament of teams' Individual table (individualView): the columns a league's Individual table starts with
+	const INDIVIDUAL_COLS = [['Frames Played', [V('frames_played')], 0], ['Frames Won', [V('frames_won')], 1],
+		['Win %', [V('frames_won'), { t: 'op', v: '/' }, V('frames_played'), { t: 'op', v: '*' }, { t: 'num', v: 100 }], 2]]
+		.map(([name, equation, rank], i) => ({ id: 'i' + (i + 1), position: i + 1, name, equation, decimals: 0, rank_priority: rank, higher_first: true }));
 	// The columns are the tournament's own (tbl_league_standing_columns, scope
 	// entrant, as its table's), else the defaults; how the knocked out show is
 	// kept in this browser (Claude's: the database has no setting for it)
@@ -2788,6 +2811,7 @@
 	// or hidden (Claude's).
 	function standingsCard() {
 		if (locked() && !SIGNED_IN) return;   // the columns are read by somebody signed in
+		if (individualShown()) return;   // the Individual table's columns are fixed (individualView)
 		const S = TDCStandings;
 		// A league's columns are its players' (scope player), built from the
 		// league's own values (tdc_standing_variables), and nobody is knocked out
@@ -4824,15 +4848,21 @@
 		const meetings = Math.max(1, formatOptions().meetings), groups = pools.length > 1, stats = tableStats();
 		// Best first, across the top as down the side, while the active switch is on where the table is all
 		// the draw shows (tableAlone; UV, 20 Dec: "use the toggle to order by points for the matrix below")
-		const order = (pl) => (!DRAWN || !activeOnly || !tableAlone() ? pl : pl.slice().sort((a, b) => {
-			const x = stats.get(keyAt(a)), y = stats.get(keyAt(b));
-			return !x || !y ? (!x) - (!y) : rankOrder(x, y);
-		}));
+		// A league's table has no points of its own (leagueCrossTable): its standings' order
+		const order = (pl) => {
+			if (!DRAWN || !activeOnly || !tableAlone()) return pl;
+			if (LEAGUE) { const at = new Map(leagueRanked().map((k, i) => [k, i])), of = (p) => (at.has(keyAt(p)) ? at.get(keyAt(p)) : at.size); return pl.slice().sort((a, b) => of(a) - of(b)); }
+			return pl.slice().sort((a, b) => {
+				const x = stats.get(keyAt(a)), y = stats.get(keyAt(b));
+				return !x || !y ? (!x) - (!y) : rankOrder(x, y);
+			});
+		};
 		const who = (k) => {
-			const e = entryByKey(k) || {}, w = node(isTeam(e) ? 'button' : 'span', 'mg-cross-who'), pic = node('span', 'mg-cross-pic');
-			pic.append(isTeam(e) ? teamFace(e) : face(e.avatar_path, e.display_name));   // as a box's side: the picture alone, no rating badge (too small to hold one)
+			const e = entryByKey(k) || {}, team = isTeam(e) || !!e.team_side;   // a league's team as a tournament's (layTeams)
+			const w = node(team ? 'button' : 'span', 'mg-cross-who'), pic = node('span', 'mg-cross-pic');
+			pic.append(team ? teamFace(e) : face(e.avatar_path, e.display_name));   // as a box's side: the picture alone, no rating badge (too small to hold one)
 			w.append(pic, node('span', 'mg-cross-name', shortName(e)));
-			if (isTeam(e)) {   // a team's name opens how it played (teamCard)
+			if (team) {   // a team's name opens how it played (teamCard)
 				w.type = 'button';
 				w.dataset.noDots = '';
 				w.setAttribute('aria-label', 'How ' + entryName(e) + ' played');
@@ -4907,7 +4937,7 @@
 	// The tables are all the draw shows (a round robin, or groups, with no
 	// knockout after them, as a table): no match cards for the active switch to
 	// leave out, so it orders the tables by points instead (robinTable)
-	const tableAlone = () => !roundsView && ((isRoundRobin() && !formatOptions().knockout_top) || (isGroups() && !formatOptions().through));
+	const tableAlone = () => !roundsView && (LEAGUE ? !onTv() : (isRoundRobin() && !formatOptions().knockout_top) || (isGroups() && !formatOptions().through));
 	// The knockout after the tables (UV, 4 Dec), as tdc_fill_from_tables makes it
 	// (its order private.tdc_knockout_seeds) and tdc_make_knockout lays it:
 	// each group's top players as its table ranks them, the firsts by group,
@@ -5060,30 +5090,6 @@
 		box.checked = on;
 		box.addEventListener('change', () => keep(box.checked));
 		return row;
-	}
-	// Live, over a league's standings (UV, 29 Oct: "add a toggle to the standings
-	// page to allow live updates"; off to start with, so the table everybody sees
-	// first is the signed one): on, the matches being played count too and the
-	// table follows them, as the page reads itself again. Signed in only, as
-	// the public read never counts them; nothing to switch where the nights are
-	// tournaments, whose points come from finished draws. Its name shows, or the
-	// two yellow switches could not be told apart (Claude's). Kept in this browser
-	const LIVE_STORE = 'tdc.competition.live-standings';
-	let liveOn = false, liveRow = null;
-	try { liveOn = localStorage.getItem(LIVE_STORE) === '1'; }
-	catch (e) { TDC.error(AREA, 'the live standings\u2019 choice kept in this browser could not be read, so they show signed results only.', e, statusEl); }
-	function liveStandings() {
-		if (!liveRow) {
-			liveRow = activeBox('mg-live-standings', 'Live', liveOn, (on) => {
-				liveOn = on;
-				keepIn(LIVE_STORE, on);
-				TDC.busy(liveRow, refresh(statusEl, 'live'), statusEl);
-			});
-			liveRow.classList.add('mg-live-view');
-			liveRow.querySelector('label').classList.remove('visually-hidden');
-		}
-		liveRow.hidden = !LEAGUE || !SIGNED_IN || !!LG.draws || viewNow() === 'entries';
-		return liveRow;
 	}
 	const keepIn = (key, on) => {
 		try { localStorage.setItem(key, on ? '1' : '0'); }
@@ -7480,9 +7486,9 @@
 		const [people, ready, table, cols, own, vars, draw, rosters, teamCols, draws] = await Promise.all([
 			RUNS ? rpc('tdc_league_season_entrants', id) : SIGNED_IN ? rpc('tdc_league_season_rosters', id) : null,
 			RUNS ? rpc('tdc_league_season_readiness', id) : null,
-			// The standings, with the matches being played too while Live is on
-			// (liveStandings); signed out, the public read, never with them
-			SIGNED_IN ? rpc('tdc_league_standings', { p_league_season_id: CID, p_live: liveOn }) : rpc('tdc_public_league_standings', id),
+			// The standings, finished results only, as a tournament's (UV, 20 Dec:
+			// Live is gone, a league counting as a tournament does); signed out, the public read
+			SIGNED_IN ? rpc('tdc_league_standings', { p_league_season_id: CID, p_live: false }) : rpc('tdc_public_league_standings', id),
 			SIGNED_IN ? supabaseClient.from('tbl_league_standing_columns').select('id, name, equation, decimals, rank_priority, higher_first, position')
 				.eq('league_season_id', CID).eq('scope', 'player').order('position') : null,
 			SIGNED_IN ? supabaseClient.from('tbl_leagues').select('rules').eq('id', v.series.series_id).maybeSingle() : null,   // the league's own rules, as tdc_update_league takes them
@@ -8400,7 +8406,7 @@
 	const teamLeague = () => LEAGUE && event.team_size > 1;
 	const TEAM_RULE_KEYS = ['team_size', 'lineup_cutoff_hours', 'strict_frame_order', 'rotation'];   // the league's rules the Team size card keeps (rulesWith)
 	const TEAM_VIEW_NAME = { entries: 'Entries', players: 'Individual', standings: 'Team' };
-	const viewName = (key) => (teamLeague() ? TEAM_VIEW_NAME[key] : VIEWS.find(([k]) => k === key)[1]);
+	const viewName = (key) => (teamLeague() ? TEAM_VIEW_NAME[key] : teamTournament() ? (key === 'standings' ? teamWord() : TEAM_VIEW_NAME[key]) : VIEWS.find(([k]) => k === key)[1]);
 	const teamTableShown = () => teamLeague() && viewNow() === 'standings';
 	const teamById = (id) => ((LEAGUE && LG.teamList) || []).find((t) => t.team_id === id) || null;
 	// A team league's Confirmed list on the page: its teams, then whoever is in the league on no team yet
@@ -8704,10 +8710,17 @@
 		return page;
 	}
 	// The Team table: the teams ranked by their own columns (scope team)
+	const teamRows = () => (LG.teamList || []).map((t) => ({ k: t.key, name: t.name, out: false, stats: LG.teamStats.get(t.key) || {} }));
 	function leagueTeamStandings() {
 		const cols = standingsSet().columns;
-		const listed = (LG.teamList || []).map((t) => ({ k: t.key, name: t.name, out: false, stats: LG.teamStats.get(t.key) || {} }));
-		return standingsDrawn(TDCStandings.rank(listed, cols), cols, () => ['is-in', ''], false);
+		return standingsDrawn(TDCStandings.rank(teamRows(), cols), cols, () => ['is-in', ''], false);
+	}
+	// The sides as the standings rank them, best first (the cross table's Order by points): a team
+	// league's teams by the Team table's columns, else its players by theirs, whichever table shows
+	function leagueRanked() {
+		const sorted = (src) => (src && src.length ? src.slice().sort((a, b) => a.position - b.position) : []);
+		const rows = teamLeague() ? teamRows() : [...LG.stats].filter(([k]) => entryByKey(k)).map(([k, stats]) => ({ k, name: entryName(entryByKey(k)), out: false, stats }));
+		return TDCStandings.rank(rows, sorted(teamLeague() ? LG.teamCols : COLUMNS)).map((r) => r.k);
 	}
 	// The Team size card of a league (new-ui.md §5.8, §3.8): 1 vs 1 or X vs X;
 	// at X vs X the players a side, the reserves as squares (the season's
@@ -9137,30 +9150,8 @@
 		showNightDraw();
 	}
 
-	// The switch over a league's draw: the chosen night's matches, or the
-	// season's cross table. Kept in this browser, apart from a tournament's
-	// own (Claude's: a league opens on its night, a tournament on its bracket)
-	const LEAGUE_VIEW_STORE = 'tdc.competition.league-cross';
-	let leagueCross = false, leagueBarRow = null, leagueViewRow = null;
-	try { leagueCross = localStorage.getItem(LEAGUE_VIEW_STORE) === '1'; }
-	catch (e) { TDC.error(AREA, 'the league view kept in this browser could not be read, so the night’s matches show.', e, statusEl); }
-	function leagueBar() {
-		if (leagueBarRow) return leagueBarRow;
-		leagueViewRow = node('div', 'field mg-matches-view');
-		leagueViewRow.innerHTML = '<label for="mg-league-view" class="visually-hidden">The night’s matches (off: who has played whom, the whole season)</label>' +
-			'<input type="checkbox" id="mg-league-view" data-icon-on="list" data-icon-off="grid">';
-		const box = leagueViewRow.querySelector('input');
-		box.checked = !leagueCross;
-		box.addEventListener('change', () => {
-			leagueCross = !box.checked;
-			try { localStorage.setItem(LEAGUE_VIEW_STORE, leagueCross ? '1' : '0'); }
-			catch (e) { TDC.error(AREA, 'the view could not be kept in this browser; it holds until the page is left.', e, statusEl); }
-			redrawMatches();
-		});
-		leagueBarRow = node('div', 'mg-matches-bar');
-		leagueBarRow.append(leagueViewRow, activeSwitch());
-		return leagueBarRow;
-	}
+	// The TV: a league always shows the night's matches (competition-tv-seed.js keeps a tournament on its bracket)
+	const onTv = () => document.documentElement.classList.contains('tv-on');
 	// The chosen night's matches, as the Rounds view lays a round: the night's
 	// heading (a tap opens its card), then a row a match, a session line where
 	// a side plays more than once that night
@@ -9232,10 +9223,16 @@
 			: runs ? 'No schedule yet. Tap here to make it.' : 'The schedule has not been made yet.';
 		if (!SIGNED_IN) parts.push(node('p', 'mg-matches-none', NIGHTS.some((n) => n.count) ? 'Sign in to see who plays whom.' : runs ? 'The schedule has not been made yet.' : none));
 		else if (!FIX.size) parts.push(node('p', 'mg-matches-none', none));
-		else if (leagueCross) parts.push(leagueCrossTable());
-		else parts.push(nightRounds(nightByKey(chosenNight)));
-		const bar = leagueBar();
+		else if (roundsView || onTv()) parts.push(nightRounds(nightByKey(chosenNight)));
+		else parts.push(leagueCrossTable());
+		// The tournament's switch over it (UV, 20 Dec: "Everything else should function in the same way as a
+		// tournament"): Draw the season's cross table, Rounds the chosen night's matches, Player as drawMatches
+		const bar = matchesBar();
 		bar.hidden = !FIX.size;
+		const playing = playerView && !bar.hidden && !onTv();
+		if (playing) { for (const x of parts) x.hidden = true; parts.push(playerPanel()); }
+		activeSwitch().hidden = playing;
+		activeSwitch().querySelector('label').textContent = tableAlone() ? 'Order by points' : 'Active matches only';
 		for (const old of [...box.children]) if (old !== bar) old.remove();
 		if (bar.parentNode !== box) box.prepend(bar);
 		box.append(...parts);

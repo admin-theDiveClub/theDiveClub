@@ -68,4 +68,4 @@ Done: the match record, its settings, its event log and its permissions are the 
 | Live switch | Dropped: a league counts as a tournament does |
 | Order of work | The whole page in one go, not the draw first |
 
-Not built. Next: a plan, made after reading `docs/systems/competition.md` and `leagues.md` in full for every part a league draws its own way, with UV before any code.
+Built 20 Dec: a league's draw on the tournament's switch (Draw, Rounds, Player), its cross table with Order by points and the team pop-up, Live gone, a tournament of teams' Individual table (`docs/systems/competition.md`). Anything else a league still draws its own way is to be brought over the same way when it is found.

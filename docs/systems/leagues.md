@@ -435,7 +435,7 @@ Team size 1 (`private.tdc_singles_season`). **The player is their own team**, wi
 `tdc_league_standings(season, live)`, counted every time from completed frames. Nothing is stored.
 
 - **Counts:** only matches on the schedule: a finished match, or one with the LD's published score (a draft counts for nothing). An abandoned match never counts.
-- **Live** is a switch over the standings for each viewer, off to start with, so the table everybody sees first is the signed one. On, a match being played counts too once it has a finished frame, and the table follows it. Signed in only. Not there where the nights are tournaments.
+- **Finished results only,** as a tournament's table (UV, 20 Dec: the page's Live switch taken off). `tdc_league_standings` still takes `p_live`; the page sends false.
 - The side with more frames wins the match. A player's matches are the ones they played a frame in, won when their side won. A walkover is a frame played and won by the side that turned up.
 - An LD's score counts for the two teams, and in singles for the two players. It can't be shared out among a team's players.
 - A player is listed if they are active or away, or have played a frame that counts. They are listed under the team they are in now; each frame stays with the team it was played for.

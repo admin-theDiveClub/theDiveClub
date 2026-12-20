@@ -234,7 +234,7 @@ Each file's header says what it presses. "Writes" means it changes the local cop
 | `competition-entries`, `competition-names`, `competition-players` | The Entries card; a name tapped opens that player; the Players card. Write |
 | `competition-connect` | A walk-in connected to an account. Writes |
 | `competition-pairs`, `competition-team-draw` | Pairs, and teams, in a tournament. Write |
-| `competition-team-view` | A team round robin (`CS=<id>`, an import): Order by points, a team and one of its players in the Player view. No writes |
+| `competition-team-view` | A team round robin (`CS=<id>`, an import): Order by points, a team and one of its players in the Player view, a team's pop-up from the table, Individual. No writes |
 | `competition-pay` | Paying an entry on the page, the fee changed, a refund. Writes |
 | `competition-prize` | The fee in cash or credits, the Contact us pop-up, the prize cards, the count, Details. Writes |
 | `competition-cards`, `competition-look` | Cards and the whole page, for looking at |

@@ -333,6 +333,19 @@ After UD37 (the site deployed). A phone, signed in. About 3 minutes. SABF Nation
 | 21.3 | Tap one of its players, then the team's row over them | That player as a player; then the team again | ☐ |
 | 21.4 | Draw, then a team's name on the table (down the side or across the top) | A pop-up with the same: its tiles, star, players and matches; a player tapped in it, and back | ☐ |
 
+## 22. A league as a tournament, and each player in a tournament of teams
+
+After UD38 (the migration pushed, then the site deployed). A phone, signed in. About 5 minutes.
+
+| # | Do this | What you should see | Status |
+|---|---|---|---|
+| 22.1 | SABF Nationals › Men's Teams › 2025 (a league) | Over its matches the tournament's switch: Draw, the season's table; Rounds, the chosen night's matches (a night tapped on the strip); Player | ☐ |
+| 22.2 | Draw, the yellow switch on | The table best first, in the Team table's order | ☐ |
+| 22.3 | A team's name on the table, then Player and a team in the Team table | Its pop-up; then the same in the Player view | ☐ |
+| 22.4 | Over the standings | No Live switch | ☐ |
+| 22.5 | BSA Nationals › Men's Teams › 2025/2026 (a tournament): the players' switch | Entries, Individual, Team. Individual: every player, Frames Played, Frames Won, Win %, most frames won first; a player tapped, then Player, shows them | ☐ |
+| 22.6 | The league's TV page (QR card, Open the TV page) | The night's matches, as before | ☐ |
+
 ---
 
 ## Notes and results

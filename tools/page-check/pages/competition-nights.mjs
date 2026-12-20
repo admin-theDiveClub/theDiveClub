@@ -46,6 +46,8 @@ const button = (words, within) => [...(within || document).querySelectorAll('but
 const press = async (words, within) => { const b = button(words, within); if (!b) return 'no button "' + words + '"'; b.click(); await quiet(); return null; };
 const asked = () => JSON.parse(sessionStorage.getItem('pc.dialogs') || '[]');
 const pageSaid = () => $('#mg-status').textContent;
+// The draw's stops, as a tournament's (UV, 20 Dec): Draw the season's cross table, Rounds the chosen night's matches
+const stop = async (k) => { const b = $('#mg-rounds-view .mg-stops-stop[data-stop=' + k + ']'); if (!b) return 'no ' + k + ' stop over the matches'; if (b.getAttribute('aria-checked') !== 'true') { b.click(); await sleep(500); } return null; };
 const view = async (v) => { $('#mg-entities .mg-view3-stop[data-view=' + v + ']').click(); await sleep(400); };
 // The strip's squares, the chosen one, the ones holding matches, and the line under them
 const squares = () => $$('#mg-nights .mg-night');
@@ -124,7 +126,7 @@ const director = [
 	step('an earlier run’s schedule cleared', `
 		await until(() => $('#mg-matches .mg-matches-none') || boxes().length || $('#mg-matches .mg-robin'), 6000);
 		if (/No schedule yet/.test($('#mg-matches').textContent)) return null;
-		if ($('#mg-league-view') && !$('#mg-league-view').checked) { $('#mg-league-view').click(); await sleep(400); }
+		await stop('rounds');
 		// A published score comes off on its match's card first (Clear result, Undo the walkover): the database keeps a schedule that holds a signed match
 		for (let i = 0; i < squares().length; i++) {
 			await choose(i);
@@ -170,6 +172,8 @@ const director = [
 		if (!/each pair meets once/.test(uses) || !/19:30/.test(uses) || !/tables 1-3, 1 a match/.test(uses)) return 'what the schedule will use is said as: ' + uses.slice(0, 300);
 		const e = await press('Make the schedule', card()); if (e) return e;
 		if (!(await until(() => !card()))) return 'the card stayed open: ' + said();
+		await until(() => $('#mg-rounds-view') && !$('#mg-matches .mg-matches-bar').hidden);
+		await stop('rounds');   // the schedule made, the draw shows as a tournament's: the night's matches are Rounds
 		if (!(await until(() => boxes().length === 3))) return boxes().length + ' matches on the chosen night, not 3';
 		if (at() !== 0) return 'the schedule did not open on tonight: night ' + at();
 		if (!/19:30/.test(line()) || !/3 matches/.test(line())) return 'the line under the strip says ' + line();
@@ -187,14 +191,13 @@ const director = [
 		await choose(0);
 		return n === 15 ? null : n + ' matches over the season, not 15';`, { shot: true }),
 	step('the view switch: who has played whom', `
-		const sw = $('#mg-league-view'); if (!sw) return 'no view switch over the matches';
-		sw.click(); await sleep(500);
+		const no = await stop('draw'); if (no) return no;
 		const t = $('#mg-matches .mg-robin.is-league'); if (!t) return 'no cross table';
 		if (t.querySelectorAll('tbody tr').length !== 6) return t.querySelectorAll('tbody tr').length + ' rows in the cross table';
 		if ($('#mg-matches .mg-night-rounds')) return 'the night’s matches still show';
 		return null;`, { shot: true }),
 	step('and back to the night', `
-		$('#mg-league-view').click(); await sleep(500);
+		await stop('rounds');
 		return boxes().length === 3 && !$('#mg-matches .mg-robin') ? null : 'the night’s matches did not come back';`),
 	step('the night’s card, from a second tap on its square', `
 		let e = await openNight(); if (e) return e;
@@ -308,10 +311,10 @@ const director = [
 		if (won > 1) return 'a winner is at place ' + (won + 1);
 		return lost > won ? null : 'the loser is above the winner';`, { shot: true }),
 	step('the cross table shows the two results', `
-		$('#mg-league-view').click(); await sleep(500);
+		await stop('draw');
 		const t = $('#mg-matches .mg-robin.is-league'); if (!t) return 'no cross table';
 		const text = t.textContent;
-		$('#mg-league-view').click(); await sleep(400);
+		await stop('rounds');
 		return /3/.test(text) && /1/.test(text) ? null : 'the cross table says ' + text.slice(0, 200);`),
 	step('the next night: a walkover and its undo', `
 		let e = await choose(1); if (e) return e;
@@ -409,6 +412,7 @@ const director = [
 
 const player = [
 	...stripSteps,
+	step('the night’s matches (Rounds)', `return stop('rounds');`),
 	step('the night’s card, locked', `
 		if (!(await until(() => boxes().length === 2))) return boxes().length + ' matches tonight';
 		const e = await locks(chosen(), 'the chosen night', ['.mg-run-actions', '.btn-danger']); if (e) return e;
@@ -433,9 +437,9 @@ const player = [
 		e = await openMatch(boxes()[2]); if (e) return e;
 		if (!/ vs /.test(card().textContent) || button('Start match', card()) || button('W/O', card()) || button('Remove', card())) return 'a match to come says ' + card().textContent.slice(0, 120);
 		await close();
-		$('#mg-league-view').click(); await sleep(500);
+		await stop('draw');
 		const ok = !!$('#mg-matches .mg-robin.is-league');
-		$('#mg-league-view').click(); await sleep(400);
+		await stop('rounds');
 		return ok ? null : 'no cross table';`),
 	step('a drag moves nothing', `
 		await choose(0); await choose(1);

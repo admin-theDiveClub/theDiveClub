@@ -887,8 +887,6 @@
 .mg-view3-name { margin: 0; font-weight: 600; text-align: center; cursor: default; }
 .mg-view3-line { display: flex; align-items: center; gap: var(--space-4); }   /* the view and the active switch side by side (UV, 6 Dec) */
 .mg-entities .mg-view3-line > .field { margin: 0; }
-.mg-entities .mg-live-view:not([hidden]) { display: flex; align-items: center; gap: var(--space-2); }   /* Live, named (competition.js, liveStandings) */
-.mg-live-view > label { margin: 0; }
 .mg-entity-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
