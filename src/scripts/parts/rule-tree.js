@@ -68,11 +68,25 @@ const TDCRuleTree = (() => {
 	function fanSvg(lows, at, ends) {
 		const n = lows.length;
 		const paths = lows.map((c, i) => {
-			const e = ends ? ends[i] : 300 * (2 * i + 1) / (2 * n), s = at ? 300 * (2 * at.i + 1) / (2 * at.n) : 150 + (i - (n - 1) / 2) * 40, t = e > s ? 6 : -6;
-			const d = Math.abs(e - s) < 1 ? 'M' + s + ' 0V40' : 'M' + s + ' 0V14Q' + s + ' 20 ' + (s + t) + ' 20H' + (e - t) + 'Q' + e + ' 20 ' + e + ' 26V40';
-			return '<path data-key="' + c.dataset.key + '"' + (c.classList.contains('is-gold') ? ' class="is-gold"' : '') + ' d="' + d + '"/>';
+			const e = ends ? ends[i] : 300 * (2 * i + 1) / (2 * n), s = at ? 300 * (2 * at.i + 1) / (2 * at.n) : 150 + (i - (n - 1) / 2) * 40;
+			return bend(c, s, e);
 		}).join('');
 		return '<svg class="mg-break-lines" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">' + paths + '</svg>';
+	}
+	// One line, from s across the top to e across the foot (out of 300): down, across and
+	// down again, its corners rounded; it carries its card's key
+	function bend(c, s, e) {
+		const t = e > s ? 6 : -6;
+		const d = Math.abs(e - s) < 1 ? 'M' + s + ' 0V40' : 'M' + s + ' 0V14Q' + s + ' 20 ' + (s + t) + ' 20H' + (e - t) + 'Q' + e + ' 20 ' + e + ' 26V40';
+		return '<path data-key="' + c.dataset.key + '"' + (c.classList.contains('is-gold') ? ' class="is-gold"' : '') + ' d="' + d + '"/>';
+	}
+	// The other way: a line down from the middle of each card of a row, all meeting in
+	// the middle (the list of events, UV 20 Dec: the sports and the clubs "lead into one
+	// spot"; "only the point where the lines meet")
+	function meetSvg(tops) {
+		const n = tops.length;
+		return '<svg class="mg-break-lines" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">' +
+			tops.map((c, i) => bend(c, 300 * (2 * i + 1) / (2 * n), 150)).join('') + '</svg>';
 	}
 	function ruleTree(head, top, lows) {
 		const n = lows.length;
@@ -248,11 +262,13 @@ const TDCRuleTree = (() => {
 		box.append(row);
 		return box;
 	}
-	// A wide card: its name in grey over what it holds
+	// A wide card: its name in grey over what it holds; with no name, what it
+	// holds alone (the list of events' groups, UV 20 Dec: "No headings on the cards")
 	function wideCard(key, name, body) {
 		const card = node('div', 'mg-break mg-break-wide');
 		card.dataset.key = key;
-		card.append(node('span', 'mg-break-num-name', name), body);
+		if (name) card.append(node('span', 'mg-break-num-name', name));
+		card.append(body);
 		return card;
 	}
 	// One of several, as choice buttons (words with no box, the chosen one a
@@ -566,6 +582,6 @@ const TDCRuleTree = (() => {
 
 	return {
 		SHOT_KEYS, tree: ruleTree, button: treeButton, paint: treePaint, fan: fanSvg, breaks: breakRules, draws: levelRules, shot: shotRules, shotWrong,
-		levels, under, branches, wide: wideCard, choices, breaksWhole, timing, timingWrong, approval, lineups, rotation, SET_KEYS, sets: setRules, setsWrong, points: pointRules
+		levels, under, branches, wide: wideCard, meet: meetSvg, choices, breaksWhole, timing, timingWrong, approval, lineups, rotation, SET_KEYS, sets: setRules, setsWrong, points: pointRules
 	};
 })();

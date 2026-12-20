@@ -513,12 +513,20 @@ const TDCParts = (() => {
 	// the frames as small squares in the order played (won in the colour, lost
 	// grey, a yellow edge on one they broke) and the score or place at its end.
 	// o: { href, mark: 'won' | 'lost' | 'level' (none: no square), tone: 'me'
-	// (green) | 'them' (cream), name, sub, end: words or a node, frames: [{ won, broke }] }
+	// (green) | 'them' (cream), name, sub, end: words or a node, frames: [{ won, broke }],
+	// pic: a picture at its start (a node), onTap: the row a button doing that (the list
+	// of events' clubs, UV 20 Dec: "just pic and name in a row, each as a button") }
 	const RESULT_LETTER = { won: 'W', lost: 'L', level: 'D' };
 	function resultRow(o) {
-		const row = node(o.href ? 'a' : 'div', 'mg-rrow');
+		const row = node(o.href ? 'a' : o.onTap ? 'button' : 'div', 'mg-rrow');
 		if (o.href) row.href = o.href;
+		if (o.onTap) {
+			row.type = 'button';
+			row.dataset.noDots = '';   // a filter waits on nothing
+			row.addEventListener('click', o.onTap);
+		}
 		const tone = o.tone === 'me' ? 'me' : 'them';
+		if (o.pic) { const p = node('span', 'mg-rrow-pic'); p.append(o.pic); row.append(p); }
 		if (o.mark) row.append(node('span', 'mg-rrow-mark is-' + o.mark + ' is-' + tone, RESULT_LETTER[o.mark]));
 		const text = node('span', 'mg-rrow-text');
 		text.append(node('span', 'mg-rrow-name', o.name), node('span', 'mg-rrow-sub', o.sub || ''));

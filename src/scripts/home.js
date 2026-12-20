@@ -372,9 +372,19 @@
 		await Promise.all(parts().map((el) => el.animate([{ translate: from }, { translate: '0 0' }], { duration: ms, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }).finished));
 	}
 
-	async function open(btn) {
+	// The sport filling the screen is in the address, as a tab is (UV, 20 Dec: "treat it like
+	// being on a tab (going back a page to homepage means we should reopen on the sport that
+	// was selected)"): /?sport=<key> while it is open, / once it is put back
+	function address(key) {
+		const url = new URL(location.href);
+		if (key) url.searchParams.set('sport', key); else url.searchParams.delete('sport');
+		history.replaceState(history.state, '', url);
+	}
+	// at once: with no movement, as a tab is there when you come back to it
+	async function open(btn, atOnce) {
 		const svg = btn.querySelector('.sport-icon:not(.si-top)'), from = centre(btn.getBoundingClientRect()), icon = iconOf.get(svg);
-		const ms = lessMotion() ? 0 : TIME;
+		const ms = atOnce || lessMotion() ? 0 : TIME;
+		address(svg.dataset.sport);
 		full = { btn, svg, frame: btn.querySelector('.mg-frame'), rest: rest(btn) };
 		full.rest = full.rest.filter((el) => !el.inert);   // the menus shut off the screen are already
 		full.rest.forEach((el) => { el.inert = true; });
@@ -422,6 +432,7 @@
 		btn.setAttribute('aria-expanded', 'false');
 		btn.style.width = btn.style.height = frame.style.left = frame.style.top = '';
 		full = null;
+		address(null);
 	}
 	async function act(fn) {
 		if (busy) return;
@@ -469,7 +480,7 @@
 		});
 		cards.addEventListener('click', (e) => {
 			const b = e.target.closest('.mg-rule[aria-haspopup]'), key = b && b.dataset.card;
-			if (b) (key.startsWith('find-') ? TDCFind.open(key.slice(5)) : TDCNewEvent.open(key, full.svg.dataset.sport)).catch((err) => TDC.error(AREA, 'the pop-up could not be opened.', err, statusEl));
+			if (b) (key.startsWith('find-') ? TDCFind.open(key.slice(5), full.svg.dataset.sport) : TDCNewEvent.open(key, full.svg.dataset.sport)).catch((err) => TDC.error(AREA, 'the pop-up could not be opened.', err, statusEl));
 			else if (full && !e.target.closest('button')) act(close);   // room between the cards is the table's (UV, 14 Dec: "clicking anywhere on the table that isn't an element should close that table")
 		});
 		// The pull down to close, by the pop-up cards' rules (tdc.js, cardGrab): from anywhere
@@ -503,14 +514,17 @@
 			pulled(Math.max(0, t.clientY - pull.y));
 		}, { passive: false });
 		document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && full && !document.querySelector('dialog[open]')) act(close); });   // with a pop-up up, Escape is the pop-up's
-		// A sport from the menu (UV, 17 Dec; nav.js): /?sport=key opens it, as a tap on it
-		// would, once the row is laid. The address goes back to / so a reload is the page.
+		// /?sport=key opens it once the row is laid: from the menu (UV, 17 Dec; nav.js) as a
+		// tap on it would; come back to by Back, or a reload, at once, as a tab is (UV, 20 Dec)
 		const asked = new URLSearchParams(location.search).get('sport');
 		if (asked) {
-			history.replaceState(history.state, '', location.pathname + location.hash);
 			const btn = TDCSportIcons.keys.includes(asked) && svgs.find((svg) => svg.dataset.sport === asked);
-			if (btn) requestAnimationFrame(() => act(() => open(btn.closest('.mg-sport'))));
-			else TDC.error(AREA, 'there is no sport called “' + asked + '”.', new Error('?sport=' + asked), statusEl);
+			const back = ['back_forward', 'reload'].includes((performance.getEntriesByType('navigation')[0] || {}).type);
+			if (btn) requestAnimationFrame(() => act(() => open(btn.closest('.mg-sport'), back)));
+			else {
+				address(null);
+				TDC.error(AREA, 'there is no sport called “' + asked + '”.', new Error('?sport=' + asked), statusEl);
+			}
 		}
 	} catch (e) {
 		TDC.error(AREA, 'the sport icons could not be drawn.', e, statusEl);

@@ -39,6 +39,9 @@ const TDCMatchDef = (() => {
 	// Every discipline's name, whichever sport: what a page shows for a match's
 	const DISCIPLINE = Object.assign({}, ...Object.values(SPORTS).map((s) => s.disciplines));
 	const sportOf = (rules) => SPORTS[(rules && rules.sport) || 'cue_sports'];
+	// The sport's key a discipline is of, as each belongs to one (the database checks it);
+	// null for one no sport has. What lists of events filter by (find.js, competitions.js)
+	const sportOfDiscipline = (key) => Object.keys(SPORTS).find((s) => Object.hasOwn(SPORTS[s].disciplines, key || '')) || null;
 	const disciplinesOf = (rules) => sportOf(rules).disciplines;
 	// Break and finish, golden breaks, reverse break and finish: pool's alone
 	const isPool = (rules) => !rules || !rules.sport || rules.sport === 'cue_sports';
@@ -908,7 +911,7 @@ const TDCMatchDef = (() => {
 	}
 
 	return {
-		SPORTS, DISCIPLINE, sportOf, disciplinesOf, isPool, unitOf, rulesFor, BREAK_OUTCOME, RESULT_EVENT, RESULT_SHORT, BREAK_DETERMINATION,
+		SPORTS, DISCIPLINE, sportOf, sportOfDiscipline, disciplinesOf, isPool, unitOf, rulesFor, BREAK_OUTCOME, RESULT_EVENT, RESULT_SHORT, BREAK_DETERMINATION,
 		WIN_CONDITION, winConditionsOf, winSaid, DECIDING_SET, DEUCE_RULE, setsOf, padelGame, padelNow, TIME_EXPIRY, TIEBREAK, SCORE_ENTRY, APPROVAL, SIDE_TAG, SIDES,
 		GROUPS, LEAGUE_GROUPS, LEAGUE_STATUS, SETTINGS, DEFAULT_RULES, LEAGUE_DEFAULT_RULES, MAIN_KEYS,
 		control, layout, liveRuleKeys, readValue, playerPicker,

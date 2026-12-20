@@ -307,6 +307,19 @@ After UD26 (the migration pushed, `cuescore-import` and the site deployed). A co
 | 19.3 | Paste the SABF Mens National Championships 2025 (56037703), Preview | Three questions: Lluvine Hancock on SAPS Mens 1 (rounds 1–3) and SAPS Mens 2 (rounds 9–25), Moved chosen; Yolan JohnMR HOUDINGS Kamfer on WC Mix and Cape Metro Mens 2 (listed, no frames), One person chosen; a night's lineup, Who played its frames chosen. Preview again with these: it builds, the table as CueScore's, Save on | ☐ |
 | 19.4 | Paste the SABF Mens National Championship 2026 (80461798), Preview, then Preview again with these | Four questions (an empty 26th frame on 3 nights, frame 25 missing on 1, a 0–0 frame on 2, 12 nights' lineups), each its recommended chosen. Then it builds, the table as CueScore's on all 26 teams, Save on | ☐ |
 
+## 20. A sport is a tab, and the list's tree
+
+After UD30 (the site deployed). A phone. About 5 minutes.
+
+| # | Do this | What you should see | Status |
+|---|---|---|---|
+| 20.1 | The home page: tap Padel, then Tournaments | Only padel's tournaments (none may be open: the line says so) | ☐ |
+| 20.2 | Go to all tournaments | Leagues and Tournaments with Padel and Tournaments chosen in the tree; only padel's tournaments under it | ☐ |
+| 20.3 | Back | The home page with Padel already filling the screen, no movement | ☐ |
+| 20.4 | Put Padel back, then Leagues and Tournaments from the menu | The tree as you left it (Padel, Tournaments). Tap each to let it go: everything shows, every status | ☐ |
+| 20.5 | Tap The Dive Club in the clubs card | Only events held there; its line lit. Tap it again: all back | ☐ |
+| 20.6 | Tap Championships | Only the championships; Yours and Public gone | ☐ |
+
 ---
 
 ## Notes and results

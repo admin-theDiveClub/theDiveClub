@@ -9,7 +9,8 @@ All eight built: the pop-ups, coaches and officials, the new match pop-ups, doub
 ## 2. The pop-ups
 
 - **No card on the table links straight to a page**: every link is inside a pop-up.
-- **Tournaments, Leagues:** open for entry at the top, running just below, then a button to the list showing that kind alone.
+- **Tournaments, Leagues:** the sport open's events alone (UV, 20 Dec: "when I go into a sport, I should only see events for that sport"), open for entry at the top, running just below, then a button to the list with that sport and kind chosen in its tree.
+- **The sport open is in the address**, `/?sport=<key>`, as a tab (UV, 20 Dec): Back to the home page, or a reload, finds it filling the screen at once; from the menu it moves in as a tap does. Put back, the address is `/`.
 - **Players:** whom you follow in rating order, a search that opens a profile, a button to the Players page.
 - **A feed card** opens its person, with a button to their profile. *Claude's:* with nobody followed, the icon the message names opens Players.
 - *Claude's:* inside a pop-up a tap on a player or an event opens its page.

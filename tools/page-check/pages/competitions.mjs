@@ -9,9 +9,12 @@
 //                with Back; the seed's championship
 //                under Championships with its events' names and Go to the
 //                championship, none of them again below; how rows go under
-//                one card (TDCEventCard.tops); a rack narrows the list to its discipline and
-//                releases on a second tap; Leagues and Tournaments; Singles
-//                and Teams; New, Active and Finished; the search. Run a league
+//                one card (TDCEventCard.tops); the tree (UV, 20 Dec): a sport
+//                narrows the list to its events (Racing to none) and releases
+//                on a second tap, a club the same, a kind to its cards (Championships hides
+//                Yours and Public); the choice in the address and kept, so
+//                ?sport=&show= sets it and a reload finds it; every status
+//                shows; the search. Run a league
 //                and Run a tournament, for anybody signed in (UV, 14 Dec),
 //                each opening the blank page.
 //   venue-owner  the same.
@@ -64,7 +67,6 @@ const list = (visitor) => [
 		}
 		return null;`),
 	step('each pop-up lists what is under it as event cards, no full-width card', `
-		$('#cl-when [data-stop="all"]').click(); await sleep(300);
 		for (const c of cards()) {
 			const got = await popUp(c);
 			if (!got) return 'the pop-up of ' + c.querySelector('.ev-name').textContent + ' did not open';
@@ -80,7 +82,6 @@ const list = (visitor) => [
 			if (c.dataset.kind === 'championship' && (!got.go || !got.heads.length)) return got.title + ': no event names or no Go to the championship';
 			if (c.dataset.kind !== 'championship' && got.go) return got.title + ': a way to a championship it is not';
 		}
-		$('#cl-when [data-stop="active"]').click(); await sleep(300);
 		return null;`),
 	step('a league or a series with more under it is one card: the seasons of one, the nights of the other', `
 		const row = (id, kind, name, season, series, day, status) => ({ id, kind, name, season, series_id: series, starts_on: day, status, championship_id: null });
@@ -91,11 +92,9 @@ const list = (visitor) => [
 		const shown = (t) => TDCEventCard.liveliest(t.rows).status;
 		return shown(tops[0]) === 'open' && shown(tops[1]) === 'complete' ? null : 'its colours from ' + shown(tops[0]) + ' and ' + shown(tops[1]);`),
 	step('the championship: its card under Championships, its events not again below, each named in its pop-up', `
-		$('#cl-when [data-stop="all"]').click(); await sleep(300);
 		const champ = $$('#cl-champs .ev-card').find((c) => /^Page check championship/.test(c.querySelector('.ev-name').textContent));
 		const below = $$('#cl-mine .ev-card, #cl-open .ev-card').map((c) => c.querySelector('.ev-name').textContent).filter((n) => /^Page check (singles|full|\\d)/.test(n));
 		const got = champ && await popUp(champ);
-		$('#cl-when [data-stop="active"]').click(); await sleep(300);
 		if (!champ) return 'no card for the seed\\'s championship';
 		if (champ.dataset.kind !== 'championship') return 'its card is a ' + champ.dataset.kind;
 		if (below.length) return 'shown again below: ' + below.join(', ');
@@ -103,7 +102,6 @@ const list = (visitor) => [
 		if (!got.go) return 'no Go to the championship';
 		return got.heads.some((h) => /^Page check singles/.test(h)) ? null : 'its pop-up names ' + JSON.stringify(got.heads);`, { shot: 'full' }),
 	step('the championship\'s pop-up, open', `
-		$('#cl-when [data-stop="all"]').click(); await sleep(300);
 		const champ = $$('#cl-champs .ev-card').find((c) => /^Page check championship/.test(c.querySelector('.ev-name').textContent));
 		if (!champ) return 'no card for the championship';
 		champ.click();
@@ -123,56 +121,82 @@ const list = (visitor) => [
 		return (await until(() => TDCCard.dlg.querySelectorAll('.ev-pop .ev-card').length && /^Page check championship/.test(TDCCard.els.title.textContent), 4000)) ? null : 'Back did not bring the championship';`),
 	step('…closed again', `
 		TDCCard.close(); await until(() => !TDCCard.dlg.open, 2000); await sleep(350);
-		$('#cl-when [data-stop="active"]').click(); await sleep(300);
 		return null;`),
 	step('nothing scrolls sideways', `
 		const w = document.documentElement;
 		return w.scrollWidth > w.clientWidth + 1 ? 'the page is ' + w.scrollWidth + ' wide in ' + w.clientWidth : null;`),
-	step('New, Active, Finished: each shows its own', `
-		const stop = (k) => $('#cl-when [data-stop="' + k + '"]');
-		if (stop('active')?.getAttribute('aria-checked') !== 'true') return 'the switch does not start on Active';
-		const statuses = () => cards().map((b) => b.dataset.status);
-		const active = cards().length;
-		const idle = statuses().filter((x) => x !== 'in_progress');
-		if (idle.length) return 'Active shows one that is not running: ' + idle.join(', ');
-		stop('finished').click(); await sleep(250);
-		if (statuses().some((x) => x !== 'complete')) return 'Finished shows one that is not: ' + statuses().join(', ');
-		stop('new').click(); await sleep(250);
-		const bad = statuses().filter((x) => !['draft', 'open', 'ready'].includes(x));
-		if (bad.length) return 'New shows one that has started: ' + bad.join(', ');
-		stop('all').click(); await sleep(250);
-		if (cards().length < active) return 'All shows fewer than Active';
-		stop('active').click(); await sleep(250);
-		return cards().length === active ? null : 'the list did not come back: ' + cards().length + ' against ' + active;`),
-	step('Leagues and Tournaments: each shows its own', `
-		const stop = (k) => $('#cl-type [data-stop="' + k + '"]');
+	step('every status shows, with no switches or racks left', `
+		if ($('#cl-when, #cl-type, #cl-kind, #cl-racks, .mg-discipline')) return 'a switch or a rack is still there';
+		const statuses = new Set(cards().map((b) => b.dataset.status));
+		return statuses.size > 1 ? null : 'only ' + [...statuses].join(', ') + ' shows';`),
+	step('the tree: the sports and the clubs side by side, their lines meeting, then the kinds; no names on them', `
+		const wide = $$('#cl-tree .mg-break-wide');
+		if (wide.length !== 3) return wide.length + ' cards in the tree';
+		const [sp, cl] = wide.map((w) => w.getBoundingClientRect());
+		if (Math.abs(sp.top - cl.top) > 1 || Math.abs(sp.height - cl.height) > 1 || cl.left < sp.right) return 'the sports and the clubs are not side by side, as tall';
+		const lines = $$('#cl-tree .mg-break-lines');
+		if (lines.length !== 1 || lines[0].querySelectorAll('path').length !== 2) return 'not two lines meeting';
+		if ($('#cl-tree .mg-break-num-name')) return 'a card has a name';
+		const words = (w) => [...w.querySelectorAll('button')].map((b) => b.textContent).join(', ');
+		if (words(wide[0]) !== 'Cue sports, Snooker, Padel, Soccer, Racing') return 'the sports are ' + words(wide[0]);
+		if (words(wide[2]) !== 'Championships, Leagues, Tournaments') return 'the kinds are ' + words(wide[2]);
+		const rows = [...wide[1].querySelectorAll('button.mg-rrow')];
+		if (!rows.length) return 'no clubs';
+		if (rows.some((r) => !r.querySelector('.mg-rrow-pic > *') || !r.querySelector('.mg-rrow-name').textContent)) return 'a club without its picture or name';
+		const box = $('.cl-clubs');
+		if (getComputedStyle(box).overflowY !== 'auto') return 'the clubs do not scroll';
+		return document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 ? 'the page scrolls sideways' : null;`, { shot: { of: '#cl-tree' } }),
+	step('a club narrows the list, and a second tap lets it go', `
 		const all = cards().length;
-		for (const k of ['league', 'tournament']) {
-			stop(k).click(); await sleep(250);
-			const other = cards().filter((b) => b.dataset.kind !== k && b.dataset.kind !== 'championship');
-			if (other.length) return (k === 'league' ? 'Leagues' : 'Tournaments') + ' shows a ' + other[0].dataset.kind;
-		}
-		stop('all').click(); await sleep(250);
-		return cards().length === all ? null : 'the list did not come back: ' + cards().length + ' against ' + all;`),
-	step('a rack narrows the list and releases', `
-		const all = cards().length;
-		const racks = $$('#cl-racks .mg-discipline');
-		if (racks.length < 2) return racks.length + ' racks';
-		racks[0].click(); await sleep(250);
-		if (racks[0].getAttribute('aria-pressed') !== 'true') return 'the rack is not pressed';
+		const row = $('.cl-clubs button.mg-rrow');
+		row.click(); await sleep(250);
+		if (row.getAttribute('aria-pressed') !== 'true') return 'the club is not pressed';
+		if (new URL(location.href).searchParams.get('club') !== row.dataset.value) return 'the address is ' + location.search;
+		if (!$('#cl-tree .mg-break-lines path[data-key=club].is-on')) return 'its line is not lit';
 		const some = cards().length;
-		$$('#cl-racks .mg-discipline')[0].click(); await sleep(250);
-		if (some > all) return 'more with a rack chosen';
-		return cards().length === all ? null : 'the list did not come back after the rack: ' + cards().length + ' against ' + all;`, { shot: true }),
-	step('Singles and Teams', `
+		if (some > all) return 'more with a club chosen';
+		$('.cl-clubs button.mg-rrow').click(); await sleep(250);
+		if (/[?&]club=/.test(location.search)) return 'the address kept ' + location.search;
+		return cards().length === all ? null : 'the list did not come back: ' + cards().length + ' against ' + all;`, { shot: { of: '#cl-tree' } }),
+	step('a sport narrows the list, Racing to nothing, and a second tap lets it go', `
 		const all = cards().length;
-		const stops = $$('#cl-kind button');
-		if (stops.length !== 3) return stops.length + ' stops on the switch';
-		stops[1].click(); await sleep(250); const singles = cards().length;
-		$$('#cl-kind button')[2].click(); await sleep(250); const teams = cards().length;
-		$$('#cl-kind button')[0].click(); await sleep(250);
-		if (singles > all || teams > all) return singles + ' singles and ' + teams + ' teams of ' + all;
-		return cards().length === all ? null : 'the list did not come back';`),
+		const sport = (k) => $('#cl-tree button[data-value="' + k + '"]');
+		sport('cue_sports').click(); await sleep(250);
+		if (sport('cue_sports').getAttribute('aria-pressed') !== 'true') return 'Cue sports is not pressed';
+		const pool = cards().length;
+		if (!pool || pool > all) return pool + ' cue sports events of ' + all;
+		if (new URL(location.href).searchParams.get('sport') !== 'cue_sports') return 'the address is ' + location.search;
+		sport('racing').click(); await sleep(250);
+		if (sport('cue_sports').getAttribute('aria-pressed') !== 'false') return 'two sports chosen at once';
+		if (cards().length) return cards().length + ' racing events';
+		sport('racing').click(); await sleep(250);
+		if (/[?&](sport|show)=/.test(location.search)) return 'the address kept ' + location.search;
+		return cards().length === all ? null : 'the list did not come back: ' + cards().length + ' against ' + all;`, { shot: true }),
+	step('Leagues and Tournaments show their own; Championships hides Yours and Public', `
+		const all = cards().length;
+		const kind = (k) => $('#cl-tree button[data-value="' + k + '"]');
+		for (const k of ['league', 'tournament']) {
+			kind(k).click(); await sleep(250);
+			const other = cards().filter((b) => b.dataset.kind !== k);
+			if (other.length) return k + 's shows a ' + other[0].dataset.kind;
+		}
+		kind('championship').click(); await sleep(250);
+		if (!$('#cl-mine').closest('.cl-section').hidden || !$('#cl-open').closest('.cl-section').hidden) return 'Yours or Public shows under Championships';
+		if (cards().some((b) => b.dataset.kind !== 'championship')) return 'Championships shows another kind';
+		kind('championship').click(); await sleep(250);
+		return cards().length === all ? null : 'the list did not come back: ' + cards().length + ' against ' + all;`),
+	{ name: 'from a sport on the home page', goto: '/competitions/?sport=cue_sports&show=tournament' },
+	step('…its sport and kind already chosen', `
+		if (!(await until(() => $('#cl-tree button[data-value="cue_sports"][aria-pressed="true"]') && $('#cl-tree button[data-value="tournament"][aria-pressed="true"]'), 8000))) return 'not chosen from the address';
+		await until(() => cards().length, 8000);
+		return cards().every((b) => b.dataset.kind === 'tournament') ? null : 'another kind shows';`, { shot: { of: '#cl-tree' } }),
+	{ name: 'come back with no address', goto: '/competitions/' },
+	step('…the choice kept, and let go again', `
+		if (!(await until(() => $('#cl-tree button[data-value="tournament"][aria-pressed="true"]'), 8000))) return 'the kept choice is gone';
+		if (new URL(location.href).searchParams.get('sport') !== 'cue_sports') return 'the address does not say it: ' + location.search;
+		await until(() => cards().length, 8000);
+		$('#cl-tree button[data-value="cue_sports"]').click(); $('#cl-tree button[data-value="tournament"]').click(); await sleep(250);
+		return /[?&](sport|show)=/.test(location.search) ? 'the address kept ' + location.search : null;`),
 	step('the search', `
 		const all = cards().length, first = names()[0];
 		const box = $('#cl-search');
@@ -202,8 +226,6 @@ export default {
 			if (document.querySelector('dialog[open]')) return 'a sign-in card opened';
 			if (!$('#cl-mine').closest('.cl-section').hidden) return 'Yours shows for nobody';
 			if (!$('#cl-run').hidden) return 'Run buttons for nobody';
-			// The list opens on Active; the seed's public tournament has not started
-			$('#cl-when [data-stop="all"]').click(); await sleep(400);
 			const ids = [];
 			for (const c of cards()) { const got = await popUp(c); if (!got) return 'a pop-up did not open'; ids.push(...got.ids); }
 			if (!ids.includes(${JSON.stringify(seed.full_tournament_id)})) return 'the public tournament is missing';

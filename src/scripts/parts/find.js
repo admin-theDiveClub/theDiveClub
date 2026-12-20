@@ -6,9 +6,13 @@
 //   TDCFind.open('players')       whom you follow, best rating first, the rating
 //                                 shown; a search, a result opening the profile;
 //                                 a button to the Players page
-//   TDCFind.open('tournaments')   those open for entries, then those running, as
-//   TDCFind.open('leagues')       the Competitions page draws them; a button to
-//                                 that page showing that kind alone
+//   TDCFind.open('tournaments', sport)   those open for entries, then those running,
+//   TDCFind.open('leagues', sport)       as the Competitions page draws them, of the
+//                                 sport given alone (a TDCMatchDef.SPORTS key, from
+//                                 the sport filling the home page; UV, 20 Dec: "when
+//                                 I go into a sport, I should only see events for that
+//                                 sport"); a button to that page with that sport and
+//                                 kind chosen in its tree
 //   TDCFind.open('officials')     asking to be a coach or an official: a button each
 //                                 sends your profile to The Dive Club's owner
 //                                 (tdc_ask_for_role; their page /staff/officials/)
@@ -76,14 +80,14 @@ const TDCFind = (() => {
 	// tap turns to its screen, what is under it as event cards, and Back comes here.
 	// Championships first; then a league or a series under Running if anything
 	// under it is running, else under Open for entries
-	function events(kind, title) {
+	function events(kind, title, sport) {
 		const page = node('div', 'fd-page'), list = node('div', 'fd-events');
-		page.append(list, go('Go to all ' + kind + 's', '/competitions/?show=' + kind));
+		page.append(list, go('Go to all ' + kind + 's', '/competitions/?' + (sport ? 'sport=' + encodeURIComponent(sport) + '&' : '') + 'show=' + kind));
 		const back = () => TDCCard.turn(title, page, -1);
 		const cards = (rows) => TDCEventCard.cards(rows, { statusEl: line(), area: AREA, back });
 		show(title, page, list, async () => {
 			const LIVE = ['open', 'in_progress', 'on_break'], RUNNING = ['in_progress', 'on_break'];
-			const listed = (await TDCCard.call('tdc_competitions_list', { p_limit: 500 })).filter((c) => c.kind === kind && LIVE.includes(c.status));
+			const listed = (await TDCCard.call('tdc_competitions_list', { p_limit: 500 })).filter((c) => c.kind === kind && LIVE.includes(c.status) && (!sport || TDCMatchDef.sportOfDiscipline(c.discipline) === sport));
 			const champs = [], running = [], open = [];
 			for (const t of TDCEventCard.tops(listed)) (t.kind === 'championship' ? champs : t.rows.some((c) => RUNNING.includes(c.status)) ? running : open).push(...t.rows);
 			const part = (head, rows, none) => {
@@ -138,11 +142,11 @@ const TDCFind = (() => {
 		show('Coaching and Officials', page, asks, async () => { const mine = await TDCCard.call('tdc_my_role_requests'); put(page, () => draw(mine)); });
 	}
 
-	const KINDS = { players, officials, tournaments: () => events('tournament', 'Tournaments'), leagues: () => events('league', 'Leagues') };
+	const KINDS = { players, officials, tournaments: (sport) => events('tournament', 'Tournaments', sport), leagues: (sport) => events('league', 'Leagues', sport) };
 	// Players and asking are for the signed in: the sign-in card first
-	async function open(what) {
+	async function open(what, sport) {
 		if ((what === 'players' || what === 'officials') && !(await TDC.requireSession(AREA))) return;
-		KINDS[what]();
+		KINDS[what](sport);
 	}
 	return { open, person };
 })();

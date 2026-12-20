@@ -9,7 +9,9 @@ extraScripts:
   - /scripts/match-settings.js
   - /scripts/competition-settings.js
   - /scripts/poster-words.js
-  - /scripts/parts/fields.js
+  - /scripts/sport-icons.js
+  - /scripts/parts/rule-tree.js
+  - /scripts/parts/venue.js
   - /scripts/parts/squares.js
   - /scripts/parts/card.js
   - /scripts/parts/event-banner.js
@@ -21,8 +23,10 @@ extraScripts:
 	docs/design/competitions.md §11.1). /leagues/ and /tournaments/ forward
 	here. Each event at the top is an event card (TDCEventCard.cards; UV, 19
 	Dec): a championship, a league or a tournament's series. A tap opens its
-	pop-up, what is under it as event cards too, each turning to the way to its page. Over them: a search, the racks as picture choices (the
-	discipline), switches for leagues or tournaments, singles or teams, and new, active or finished.
+	pop-up, what is under it as event cards too, each turning to the way to its page. Over them: a search, and
+	the tree (UV, 20 Dec): the five sports and the clubs, side by side, their lines
+	meeting in one point, and from it Championships, Leagues and Tournaments. One of
+	each chosen, or none.
 
 	One read, tdc_competitions_list (migrations 20261208064541, 20261211154432):
 	the ones this account runs or is in (Yours), and every one Visible to
@@ -40,12 +44,7 @@ extraScripts:
 		<div class="field cl-search">
 			<input type="search" id="cl-search" autocomplete="off" placeholder="Name, season or venue" aria-label="Find a league or tournament">
 		</div>
-		<div class="mg-disciplines cl-racks" id="cl-racks" role="group" aria-label="Discipline"></div>
-		<div class="cl-switches">
-			<div id="cl-type"></div>
-			<div id="cl-kind"></div>
-			<div id="cl-when"></div>
-		</div>
+		<div class="cl-tree" id="cl-tree"></div>
 	</div>
 
 	<div class="cl-msg" id="cl-msg" hidden></div>

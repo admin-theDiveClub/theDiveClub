@@ -2459,17 +2459,23 @@ svg text.mg-hint-lit { stroke: none; text-decoration: underline; }
 /* ---------- The one list of leagues and tournaments (/competitions/; 8 Dec,
    docs/design/new-ui.md §6; scripts/competitions.js) ----------
    Small banners (.mg-small, above), each with its places as squares on its
-   last line; over them the search, the racks as picture choices, a switch
-   for leagues or tournaments, one for singles or teams and one for new,
-   active or finished. The page has no card round it
+   last line; over them the search, then the sports and the kinds of event
+   as two cards of choices joined by a line (TDCRuleTree.wide, stem; UV, 20
+   Dec). The page has no card round it
    (.mg-page), so it keeps its own side room. */
 .tdc-card.mg-page.cl-page { padding-left: var(--space-3); padding-right: var(--space-3); }
 .cl-find { display: flex; flex-direction: column; gap: var(--space-4); margin: 0 0 var(--space-5); }
 .cl-find > .field { margin: 0; }
-.cl-racks { grid-auto-columns: minmax(0, 6.5rem); }
-.cl-racks .mg-rack { width: 3rem; }
-.cl-switches { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--space-4) var(--space-6); }
-.cl-switches .mg-stops { margin: 0; }
+.cl-tree-box.mg-breaks { margin-top: 0; }
+/* The sports and the clubs side by side, as tall as each other; the clubs a list that
+   scrolls, about five rows of it seen */
+.cl-tree-tops { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:is(.tdc-card, .cc) .cl-tree-tops > .mg-break.mg-break-wide { align-content: start; }
+:is(.tdc-card, .cc) .cl-tree-tops > .mg-break.mg-break-wide[data-key=club] { justify-items: stretch; padding: var(--space-1); }
+.cl-clubs { max-height: 12rem; overflow-y: auto; overscroll-behavior: contain; font-weight: 400; }
+.cl-clubs .mg-rrow:last-child { border-bottom: 0; }
+.cl-clubs .mg-rrow-name { white-space: normal; overflow-wrap: anywhere; }   /* a club's whole name, on two lines in a phone's half card */
+.mg-rrow-pic svg { width: 70%; height: 70%; color: var(--text-muted); }
 .cl-msg { margin: 0 auto var(--space-5); }
 .cl-msg[hidden] { display: none; }
 .cl-section + .cl-section { margin-top: var(--space-6); }
@@ -2946,6 +2952,15 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
  * green yours (players.md). */
 .mg-rrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding: 0.4rem 0.15rem; border-bottom: 1px solid var(--border-color); color: var(--text-primary); text-decoration: none; }
 .mg-rrow:has(> .mg-rrow-mark) { grid-template-columns: 1.4rem minmax(0, 1fr) auto; }
+/* With a picture at its start (a club's: rounded corners, no shadow) */
+.mg-rrow:has(> .mg-rrow-pic) { grid-template-columns: 1.75rem minmax(0, 1fr) auto; }
+.mg-rrow-pic { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; --venue-corner: var(--radius-sm); }
+.mg-rrow-pic > * { width: 100%; height: 100%; }
+/* A row that is a button (TDCParts.resultRow onTap): the row as it is, chosen filled green */
+:is(.tdc-card, .cc) button.mg-rrow,
+:is(.tdc-card, .cc) button.mg-rrow:active { width: 100%; min-width: 0; min-height: 0; margin: 0; border: 0; border-bottom: 1px solid var(--border-color); border-radius: 0; background: none; box-shadow: none; font: inherit; letter-spacing: normal; text-align: left; text-transform: none; cursor: pointer; }
+:is(.tdc-card, .cc) button.mg-rrow:hover, :is(.tdc-card, .cc) button.mg-rrow:focus-visible { background: var(--hover-wash); outline: none; }
+:is(.tdc-card, .cc) button.mg-rrow.is-on { border-radius: var(--radius-sm); background: var(--color-primary); color: var(--color-on-primary); }
 a.mg-rrow:hover, a.mg-rrow:focus-visible { background: var(--hover-wash); outline: none; }
 .mg-rrow-mark { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; line-height: 1; }
 .mg-rrow-mark.is-won { background: var(--text-primary); color: var(--bg-base); }
