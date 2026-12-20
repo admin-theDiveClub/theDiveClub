@@ -290,6 +290,9 @@
 	TDCLoader.hold((async () => {
 		if (!CHID) { TDC.error(AREA, 'this link names no championship (?c= is missing).', null, els.status); return; }
 		try { await load(false); }
-		catch (e) { TDC.showSupabaseError(AREA, e, els.status); }
+		catch (e) { TDC.showSupabaseError(AREA, e, els.status); return; }
+		// Drawn: the loading screen goes, without waiting for its pictures or
+		// the nav's reads (UV, 20 Dec)
+		TDCLoader.shown();
 	})(), 'Championship');
 })();

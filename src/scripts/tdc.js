@@ -307,6 +307,23 @@ const TDC = (() => {
 		return spot;
 	}
 
+	// Where the dots sit while a section of the page is still loading once the
+	// loading screen has gone (UV, 20 Dec: "let dots show on elements which
+	// are still loading"): at its top right, a folding group's size, taking
+	// no room, so nothing moves. A small invisible spot (.section-dots,
+	// dots.css), made once per section; give it to busy.
+	function sectionDots(section) {
+		if (!section) return null;
+		let spot = section.querySelector(':scope > .section-dots');
+		if (!spot) {
+			spot = document.createElement('span');
+			spot.className = 'section-dots';
+			spot.setAttribute('aria-hidden', 'true');
+			section.append(spot);
+		}
+		return spot;
+	}
+
 	// ─── Reads started early (UV, 16 Nov: every page as fast as it can load) ───
 	// A page starts the reads it is going to need all at once, so they travel to
 	// the server together instead of one after another (each trip is about a
@@ -1586,6 +1603,6 @@ const TDC = (() => {
 	}
 
 	return { shortUrl, shareButton, error, status, fadeErrors, freshReload, when, rand, showSupabaseError, getSession, requireSession, signedOutLine, safeNext, getMyPlayer, eventLimit, flushPushes, flushEmails, queued, writer, readEarly, read, shortKey, shortRead,
-		get writes() { return writes; }, writeSince, tapped, tapPart, busy, groupDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, tournamentOfMatch, leaguePic, tournamentPic, shieldPic, teamPic, playerTeamPic, SHAPES, shaped, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
+		get writes() { return writes; }, writeSince, tapped, tapPart, busy, groupDots, sectionDots, preparePicture, pictureUrl, profilePic, fullName, fullNameOf, tournamentOfMatch, leaguePic, tournamentPic, shieldPic, teamPic, playerTeamPic, SHAPES, shaped, venueNames, venueLink, venueTags, venueMark, venueHeading, venueFact, liveSnapshot, liveFade, runName, runWords, leagueLine,
 		cardOpen, cardOff, cardClose, cardTurn, cardResize };
 })();

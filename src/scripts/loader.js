@@ -15,6 +15,14 @@
 //     else): the dots on the thing tapped, or the part loading, show that
 //     wait (dots.js). A start that throws is reported ("TDC (Error): …") and
 //     the page shown, held before or after
+//   TDCLoader.shown()
+//     the page's first content is drawn: the screen goes now, after its fonts
+//     and two frames, without waiting for the holds still out, the network or
+//     its pictures (UV, 20 Dec: on a page with a large load "the loader should
+//     disappear when the page begins to populate", and what is still loading
+//     shows its own dots). For the pages that fill in after they draw
+//     (championship.js, competition.js); every other page waits for ready.
+//     Holds still out carry on, and a failure among them is still said
 //   TDCLoader.leaving()
 //     the page is going elsewhere (TDC.requireSession sending a stranger to
 //     sign in): the loader stays up until the browser has gone, rather than
@@ -106,6 +114,10 @@ const TDCLoader = (() => {
 
 	function leaving() { away = true; }
 
+	let drawn = null;
+	const firstDraw = new Promise((r) => { drawn = r; });
+	function shown() { drawn(); }
+
 	const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 	// Pictures still loading that the page will wait for: not a lazy one,
 	// which loads only when scrolled to.
@@ -187,7 +199,13 @@ const TDCLoader = (() => {
 			hide();
 		}, HANG);
 
-		ready().then(() => {
+		// Ready, or the page's first content drawn (shown), whichever is first
+		const early = firstDraw.then(async () => {
+			if (document.fonts) await document.fonts.ready;
+			await frame();
+			await frame();
+		});
+		Promise.race([ready(), early]).then(() => {
 			clearTimeout(hang);
 			if (!away) hide();
 		}, (err) => {
@@ -208,6 +226,7 @@ const TDCLoader = (() => {
 
 	return {
 		hold,
+		shown,
 		leaving,
 		covers: covers_,
 		get up() { return up; }

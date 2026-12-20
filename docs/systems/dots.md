@@ -11,7 +11,7 @@ How the site shows that something is waiting on the network: the dots on what wa
 - **On a pop-up card, the dots play at the card's top right as well**, for as long as anything on it waits.
 - **Never a loading message.** No "Loading…", "Saving…", "Checking…" anywhere (UV, repeated): the dots are how the site says it.
 - **Only dots.** No trails, glow, blur or drawn shapes. Each casts the site's hard shadow, and one nearer the front of its sphere is bigger and brighter. No icon draws itself in: it appears.
-- **The loading screen is for a page opening, and nothing else.** See-through and blurred, the diver falling through it, gone once the page and its data are in. It never comes back, and never covers a tab.
+- **The loading screen is for a page opening, and nothing else.** See-through and blurred, the diver falling through it, gone once the page and its data are in. On a page with a large load (championship, event) it goes as the page begins to fill, and what still loads has its dots (UV, 20 Dec). It never comes back, and never covers a tab. Its site icon goes home.
 - **Less motion** (the phone's setting, or the profile menu's): no dots; the tapped thing breathes instead. The loading screen still dives.
 - **Never silent.** A call with no answer after 20 seconds, or any failure, says "TDC (Error): …" on the page and in the console.
 
@@ -21,6 +21,8 @@ How the site shows that something is waiting on the network: the dots on what wa
 | Show any other wait | `TDC.busy(el, promise, statusEl)` |
 | Keep a tap that waits on nothing free of dots | `data-no-dots` |
 | Hold the loading screen until a page is ready | Wrap its start block in `TDCLoader.hold(promise, label)` |
+| Let it go once the page has drawn | `TDCLoader.shown()` |
+| Show a section of the page still loading | `TDC.busy(TDC.sectionDots(section), promise, statusEl)` |
 | Add or switch off an animation | `scripts/dots-scenes.js` (§4) |
 
 Claude's, for UV to overturn: each target has its own dots; pool balls drawn about twice their real size; the loading screen's fade doesn't wait for the diver.
@@ -116,6 +118,7 @@ Every size and time is a `--dots-*` token in `variables.css`, set from the main 
 | A search | Its field, until the results are drawn |
 | A director's score | The square tapped or dragged to, or the number box typed into (`scoreTouch`, `scoreSpot` in `competition.js`) |
 | A card that is still reading something | The part that waits (`.tdc-wait-spot`): the Status card while it asks whether the tournament may be deleted |
+| A section still loading once the loading screen has gone | Inside its top right (`TDC.sectionDots`): an event's players while their ratings come in |
 | A folding group | Its + / –, only while opening it loads something |
 | The bell, the account, reload | The button, until the page goes |
 | The match page | What was tapped: the side's score for a frame or a walkover, who breaks, the buttons. The info ring keeps its own idle round, resting while any call is out (`matches.md`) |
@@ -129,9 +132,11 @@ A handler that waits before its call (a picture prepared, several saves, a form 
 
 ## 9. The loading screen
 
-On every page, from the first paint (`layout.html`, first in `<body>`): over the page and the nav, catching taps, blurring what is under it. The site icon sits exactly where the nav's does, so the fade leaves the real one in its place. `hideLoader: true` in a page's front matter leaves it off (some sandbox pages).
+On every page, from the first paint (`layout.html`, first in `<body>`): over the page and the nav, catching taps, blurring what is under it. The site icon sits exactly where the nav's does, so the fade leaves the real one in its place, and like the nav's it goes home (UV, 20 Dec): the one thing on the screen a tap reaches. `hideLoader: true` in a page's front matter leaves it off (some sandbox pages).
 
 **Ready means, in order:** the page's files; its fonts; every `TDCLoader.hold` settled; the network quiet; its pictures (not lazy ones); again until nothing new is held; then two frames. **A new page wraps its start block in `TDCLoader.hold((async () => { … })(), AREA)`**, and anything else it must wait for in another.
+
+**Or the page says it has drawn**, whichever is first: `TDCLoader.shown()`, then its fonts and two frames. UV (20 Dec): on a page with a large load "the loader should disappear when the page begins to populate", rather than hide it filling in. The championship page calls it once it has drawn; an event's (`competition.js`) once its banner is up, its ratings then coming in under `TDC.sectionDots`. Holds still out carry on, and their failures are still said. Every other page waits for ready.
 
 | | What happens |
 |---|---|

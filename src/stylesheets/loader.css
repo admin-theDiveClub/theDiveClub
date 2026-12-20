@@ -56,7 +56,9 @@
 }
 
 /* The site icon exactly where the nav's sits (nav.css .nav-logo), so the
-   fade leaves the real one in the same spot. */
+   fade leaves the real one in the same spot. Its link (.tdc-loader-home)
+   goes home, as the nav's does (UV, 20 Dec): the one thing on the screen
+   that takes a tap. */
 .tdc-loader-icon {
 	position: absolute;
 	left: 50%;

@@ -118,6 +118,12 @@ summary:has(> .group-dots[data-dots])::after { opacity: 0; }
 	pointer-events: none;
 }
 
+/* A section of the page still loading once the loading screen has gone
+   (TDC.sectionDots; UV, 20 Dec): inside its top right, a folding group's size,
+   taking no room. */
+:has(> .section-dots) { position: relative; }
+.section-dots { position: absolute; top: var(--space-3); right: var(--space-3); width: var(--group-dots-size); height: var(--group-dots-size); color: var(--color-primary); pointer-events: none; }
+
 /* A pop-up card's corner: the dots there while anything on the card waits
    (dots.js, cornerToo; UV, 9 Dec). Over the right end of the card's head,
    taking no room, so the head never moves; a square bigger than the head is

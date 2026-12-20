@@ -2157,9 +2157,18 @@
 	// stored: plan §8.0 b); signed in only, as the profile is (Q17). Kept
 	// across reads (load), so a write does not read them all again.
 	let rating = new Map();
+	// While they come in, the dots at the players' section's top right (UV, 20
+	// Dec): the loading screen has gone by then (TDCLoader.shown)
 	async function fillRatings() {
 		if (!SIGNED_IN) return;
 		const want = entriesOf().filter((e) => e.player_id && !rating.has(e.player_id));
+		if (!want.length) return;
+		const step = document.getElementById('mg-entities-step');
+		const work = readRatings(want);
+		if (step && !step.hidden) TDC.busy(TDC.sectionDots(step), work, statusEl);
+		return work;
+	}
+	async function readRatings(want) {
 		let failed = 0;
 		for (let i = 0; i < want.length; i += 6) {
 			await Promise.all(want.slice(i, i + 6).map((e) => profileOf(e.player_id)
@@ -9551,6 +9560,9 @@
 		} catch (e) {
 			TDC.error(AREA, 'the pool table could not be drawn.', e, statusEl);
 		}
+		// The page has drawn: the loading screen goes, and what still loads (the
+		// ratings) shows its own dots (UV, 20 Dec)
+		TDCLoader.shown();
 		showSeenAs();
 		showTaps();
 		splitArrows();
