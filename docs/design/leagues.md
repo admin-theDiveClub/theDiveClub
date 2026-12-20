@@ -55,3 +55,17 @@ Done: the match record, its settings, its event log and its permissions are the 
 | Working out breakers again over one set by hand | Settled: one set by hand is marked (`break_side_manual`) and kept |
 | Who gets the fee of a league that travels between venues | Open, with UV |
 | Captains inviting players | Open, with UV |
+
+## 9. A league is a tournament over nights (UV, 20 Dec)
+
+**A league season is a tournament whose round robin is spread over nights: the same page, working the same way, with only the scheduling and the nights added.** UV: "users are used to a difference existing and the only real difference in the interface should be scheduling tools and splitting rounds in the round-robin over many nights. Everything else should function in the same way as a tournament." How an import from CueScore came in (a league or a tournament of teams) was the import's choice, not a rule.
+
+| | Agreed (UV, 20 Dec, 1a 2a 3b 4b) |
+|---|---|
+| League only | The night strip, dates and venues, how matches are made (in advance, on the night, a night a tournament), a round a night |
+| Like a tournament | Everything else: the players and standings, the draw's three stops (Draw as the cross table with Order by points, Rounds, Player with the team view), a team's name opening its pop-up |
+| Individual standings | Kept, as a second view of the standings, in a tournament of teams too |
+| Live switch | Dropped: a league counts as a tournament does |
+| Order of work | The whole page in one go, not the draw first |
+
+Not built. Next: a plan, made after reading `docs/systems/competition.md` and `leagues.md` in full for every part a league draws its own way, with UV before any code.
