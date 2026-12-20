@@ -99,7 +99,7 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 
 | File | For |
 |---|---|
-| `card.js` | `TDCCard`: the pop-up card and its screens |
+| `card.js` | `TDCCard`: the pop-up card and its screens, the picture screen, the name card |
 | `fields.js` | `TDCFields`: fields, choices, rows dragged into order |
 | `banner.js` | `TDCBanner`: a competition's banner |
 | `event-banner.js` | `TDCEventBanner`: an event's status in words; its old small banner, drawn nowhere |

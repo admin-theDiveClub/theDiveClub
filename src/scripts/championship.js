@@ -3,7 +3,12 @@
 // is: what affects everything under it, then the players, then the events.
 //
 //   The banner     the pool table (TDCBanner), the championship's name alone
-//                  for now (UV: "In the banner, just the Championship Name")
+//                  for now (UV: "In the banner, just the Championship Name").
+//                  A tap on the name opens the name card (TDCCard.name), as
+//                  an event's banner does (UV, 20 Dec: "same functionality
+//                  page-wide as competitions page"): whoever runs it saves
+//                  there, outlined in green once as the page opens; anybody
+//                  else opens it locked
 //   The tree       in place of the event's four tiles, a filter alone: the
 //                  championship over its events over each event's seasons,
 //                  as connector cards (TDCRuleTree.branches). One chosen at a
@@ -27,8 +32,9 @@
 // those names, each once, newest first, each over its seasons, newest first.
 //
 // Two reads, at once: tdc_championship_view (the championship, its series and
-// events) and tdc_championship_frames (each player's frames in each event).
-// Choosing in the tree reads nothing: the page adds up what is let through.
+// events, and whether you run it) and tdc_championship_frames (each player's
+// frames in each event). Choosing in the tree reads nothing: the page adds up
+// what is let through. After a write both are read again.
 //
 // Needs: tdc.js, ring-status.js, credits-card.js, parts/common.js (the
 // layout's), poster-words.js, pool-sim.js, sport-icons.js, parts/card.js,
@@ -53,6 +59,19 @@
 	let FRAMES = [];   // tdc_championship_frames' rows
 	let chosen = ALL;  // the tree's key: all, e:<event>, or s:<event>\n<season>
 	let treeBox = null;
+	let NAME = '';     // the championship's name
+	let RUNS = false;  // whoever runs it (tdc_championship_view's i_run_it: the site owner, for now)
+
+	/* ---------- The pop-up cards ----------
+	   The shared card (parts/card.js), locked for anybody who does not run the
+	   championship, as an event's are (competition.js) */
+	TDCCard.area = AREA;
+	TDCCard.lock = { line: () => (RUNS ? '' : 'Only the people running this championship can change it.') };
+	const write = TDCCard.writer(AREA, () => load(true));
+	function nameCard() {
+		TDCCard.name('Championship name', { value: NAME, label: 'The championship’s name', what: 'championship',
+			save: (name, status) => write(status, () => TDCCard.call('tdc_set_championship_name', { p_championship_id: CHID, p_name: name })) });
+	}
 
 	/* ---------- The events, as their banners name them ---------- */
 	function eventsOf(view) {
@@ -217,40 +236,60 @@
 	/* ---------- The banner ---------- */
 	// The pool table, the name alone: nothing else is given, and its
 	// picture, status and QR are left out by the page's stylesheet
-	// (championship.css)
-	async function drawBanner(name) {
+	// (championship.css). The name opens its card; the rest of it nothing yet
+	const bannerView = () => ({ picture: null, name: NAME, series: '', day: null, time: '', venues: [], officials: [], status: 'complete', qr: location.href, code: '', placeholders: false });
+	async function drawBanner() {
 		els.bannerStep.hidden = false;
-		await TDCBanner.mount({ list: els.banner, step: els.bannerStep, area: AREA, statusEl: els.status, shadows: true, onPart: () => {} },
-			{ picture: null, name, series: '', day: null, time: '', venues: [], officials: [], status: 'complete', qr: location.href, code: '', placeholders: false });
+		await TDCBanner.mount({ list: els.banner, step: els.bannerStep, area: AREA, statusEl: els.status, shadows: true,
+			onPart: (part) => { if (part === 'name') nameCard(); } }, bannerView());
+		// What can be tapped, shown once, for whoever runs it (TDCParts.cueTaps)
+		if (RUNS) TDCParts.cueTaps([els.banner.querySelector('.mg-sport.is-banner .mg-event')], 'championship');
 	}
 
-	TDCLoader.hold((async () => {
-		if (!CHID) { TDC.error(AREA, 'this link names no championship (?c= is missing).', null, els.status); return; }
+	/* ---------- Reading it ---------- */
+	// Both reads at once. The first time, a link that finds nothing says so
+	// on the page; after a write (again) every failure is thrown, for the
+	// card's write to say
+	async function load(again) {
 		const [view, frames] = await Promise.all([
 			supabaseClient.rpc('tdc_championship_view', { p_championship_id: CHID }),
 			supabaseClient.rpc('tdc_championship_frames', { p_championship_id: CHID })
 		]);
-		if (view.error) { TDC.showSupabaseError(AREA, view.error, els.status); return; }
-		if (frames.error) { TDC.showSupabaseError(AREA, frames.error, els.status); return; }
+		if (view.error) throw view.error;
+		if (frames.error) throw frames.error;
 		if (!view.data) {
+			if (again) throw new Error('the championship could not be read again.');
 			// Not there, or nothing in it a stranger may see
 			const session = await TDC.getSession(AREA);
 			TDC.error(AREA, session ? 'there is no championship at this link.' : 'there is nothing here to see signed out. Sign in, or check the link.', null, els.status);
 			return;
 		}
 		if (!view.data.championship || !Array.isArray(view.data.series) || !Array.isArray(frames.data)) {
+			if (again) throw new Error('the championship came back in a shape this page does not know.');
 			TDC.error(AREA, 'the championship came back in a shape this page does not know.', { view: view.data, frames: frames.data }, els.status);
 			return;
 		}
-		const name = view.data.championship.name;
-		document.title = name + ' — The Dive Club';
-		els.title.textContent = name;
+		NAME = view.data.championship.name;
+		RUNS = view.data.championship.i_run_it === true;
+		document.title = NAME + ' — The Dive Club';
+		els.title.textContent = NAME;
 		EVENTS = eventsOf(view.data);
 		FRAMES = frames.data;
-		try { await drawBanner(name); }
-		catch (e) { TDC.error(AREA, 'the pool table could not be drawn.', e, els.status); }
-		drawTree(name);
+		if (again) TDCBanner.draw(bannerView());
+		else {
+			try { await drawBanner(); }
+			catch (e) { TDC.error(AREA, 'the pool table could not be drawn.', e, els.status); }
+		}
+		// A choice the events no longer have goes back to the whole championship
+		if (chosen !== ALL && !EVENTS.some((e) => chosen === eventKey(e.name) || chosen === seasonKey(e.name, e.season))) chosen = ALL;
+		drawTree(NAME);
 		els.treeStep.hidden = els.standingsStep.hidden = els.eventsStep.hidden = false;
 		drawChosen();
+	}
+
+	TDCLoader.hold((async () => {
+		if (!CHID) { TDC.error(AREA, 'this link names no championship (?c= is missing).', null, els.status); return; }
+		try { await load(false); }
+		catch (e) { TDC.showSupabaseError(AREA, e, els.status); }
 	})(), 'Championship');
 })();

@@ -29,6 +29,7 @@
 //                                               status, save and back
 //   TDCCard.picture(target)                     the picture screen: { body, save }
 //   TDCCard.playerPicture(player, target)       the same for a player's own: the circle, or initials
+//   TDCCard.name(title, o)                      the name card: one box, Enter saves
 //   TDCCard.writer(area, after)                 a page's write(status, work)
 //   TDCCard.call(fn, args)                      a database call that throws
 //   TDCCard.lock = { line(), live }             who may only look (below)
@@ -251,6 +252,34 @@ const TDCCard = (() => {
 		};
 		return picture({ now: TDC.pictureUrl('player-avatars', player.avatar_path), bucket: 'player-avatars', owner: player.id, box, ...target });
 	}
+	// The name card (in-place-editing.md §2, "The banner as the editor"; UV,
+	// 4 Dec: "a card with just a text input and control buttons"): one box, up
+	// to 120 characters, two at least; Enter saves. Opened at once, the box
+	// focused. Moved from the tournament page (competition.js, nameCard) on
+	// 20 Dec, so a championship's banner opens the same card (UV: "The
+	// competitions page and championships page should be using the same
+	// elements").
+	//   name(title, { value, label (the box's aria-label), what (the thing
+	//     named, for "Give the … a name first."), save(name, status) → as a
+	//     card's save })
+	function name(title, o) {
+		const body = document.createElement('div');
+		body.innerHTML = '<input type="text" id="mg-name" maxlength="120" autocomplete="off">';
+		const input = body.firstChild;
+		input.setAttribute('aria-label', o.label);
+		input.value = o.value || '';
+		input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); cardEls.save.click(); } });
+		openCard(title, body, () => {
+			const v = input.value.trim();
+			if (v.length < 2) {
+				TDC.status(cardEls.status, 'Give the ' + o.what + ' a name first.', '');
+				input.focus();
+				return false;
+			}
+			return o.save(v, cardEls.status);
+		});
+		input.focus();
+	}
 	// A page's write for a card with no page of its own behind it: the work is
 	// run, a refusal said on the status given in the database's words, then the
 	// page's own reading again (after). Resolves to whether it was kept.
@@ -280,7 +309,7 @@ const TDCCard = (() => {
 		swap,
 		drop: dropPage,
 		close: () => { if (cardDlg) TDC.cardClose(cardDlg); },
-		picture, playerPicture, writer, call,
+		picture, playerPicture, name, writer, call,
 		get dlg() { ensureCard(); return cardDlg; },
 		get els() { ensureCard(); return cardEls; }
 	};

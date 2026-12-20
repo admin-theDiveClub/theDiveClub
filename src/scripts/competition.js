@@ -783,23 +783,12 @@
 		return false;
 	}
 	// The name (UV, 4 Dec: "a card with just a text input and control buttons"):
-	// Settings' Name, up to 120 characters, and its rule, two at least. Enter saves.
+	// Settings' Name, up to 120 characters, and its rule, two at least. Enter
+	// saves. The shared name card (TDCCard.name), as a championship's banner opens
 	function nameCard() {
-		const body = div('<input type="text" id="mg-name" maxlength="120" autocomplete="off" aria-label="The tournament’s name">');
-		const input = body.querySelector('input');
-		if (LEAGUE) input.setAttribute('aria-label', 'The league’s name');
-		input.value = event.name;
-		input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); cardEls.save.click(); } });
-		openCard(LEAGUE ? LEAGUE_LABEL.event : LABEL.event, body, () => {
-			const name = input.value.trim();
-			if (name.length < 2) {
-				TDC.status(cardEls.status, 'Give the ' + what() + ' a name first.', '');
-				input.focus();
-				return false;
-			}
-			return commit({ name }, cardEls.status);
-		});
-		input.focus();
+		TDCCard.name(LEAGUE ? LEAGUE_LABEL.event : LABEL.event, { value: event.name, label: LEAGUE ? 'The league’s name' : 'The tournament’s name', what: what(),
+			save: (name, status) => commit({ name }, status) });
+		ensureCard();
 	}
 	// The season: its name, typed as the event's is, then the site's one control
 	// for a series, Settings' Recurring, with its words (UV, 4 Dec: "Season name
