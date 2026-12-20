@@ -86,7 +86,7 @@ Each part opens its card. Whoever runs it saves there; the definitions keep on S
 | Short code, under the QR | 2 to 8 letters and numbers after T- (a league's L-). It says at once when one is too short, too long, not allowed or taken. Changing it stops the old link and the links to its matches, which are code-1, code-2 and on (`tdc_set_short_code`) |
 | The trophy | Only on a sanctioned event: what that means. The Dive Club's owner sets it on `/staff/events/` |
 | Status badge | "The Status card", below |
-| The empty space | **Details:** when, where, format, win condition, discipline, team size, entries, fee, places; then **Rules**, the whole written document made from the settings, with who to ask |
+| The empty space | **Details:** when, where, format, win condition, discipline, team size, entries, fee, places; then **Rules**, the whole written document made from the settings, with who to ask; then **Add to Championship**, the site owner's (`tournaments.md`, "Championships") |
 
 ### The Co-ordinators card
 
@@ -539,7 +539,7 @@ A message shows as a card over the foot of the table for three seconds, so nothi
 | To change | Look at |
 |---|---|
 | A read, a write, live | `load`, `loadLeague`, `write`, `commit`, `leagueCommit`, `refresh`, `onLive`, `listen` |
-| The banner's cards | `nameCard`, `seriesCard`, `whenCard`, `venueCard`, `whoCard`, `statusCard` (`statusTable`, `cancelBox`), `qrCard`, `codeCard`, `detailsCard`; a league's `seasonCard`, `datesCard`, `leagueStatusCard` (`readyBox`) |
+| The banner's cards | `nameCard`, `seriesCard`, `whenCard`, `venueCard`, `whoCard`, `statusCard` (`statusTable`, `cancelBox`), `qrCard`, `codeCard`, `detailsCard` (`championshipRow`, `championshipCard`); a league's `seasonCard`, `datesCard`, `leagueStatusCard` (`readyBox`) |
 | The tiles | `winCard`, `disciplineCard`, `formatCard`, `teamCard`; a league's `seasonFormatCard`, `leagueTeamSizeCard` |
 | The players | `listPage`, `entryLine`, `quickButtons`, `placesMeter`, `entryRow`, `playerPage`, `teamPage`; a league's `leagueListPage`, `leaguePersonPage`, `leagueTeamPage` |
 | The draw | `drawMatches`, `paintStates`, `packBracket`, `fitBracket`, `robinTable`, `runCard`, `ruleCard`, `dropOn`; a league's `layLeague`, `nightPage`, `leagueRunCard`, `leagueNightRunCard`, `leagueDropOn` |
@@ -581,6 +581,7 @@ The page checks are in `tools/page-check/pages/`, against the local copy (`tests
 | `competition-league`, `competition-nights`, `competition-teams`, `competition-on-the-night`, `competition-night-tournaments` | A season, its nights, its teams and the other two formats |
 | `competition-prize` | The fee in cash or credits, the prize money, the count |
 | `competition-share`, `competition-tv`, `competition-tv-league`, `competition-tv-live` (the TV ones at `--widths 1778`) | Share and the TV page |
+| `competition-championship` | Add to Championship on Details: greyed for a player, both screens for the site owner, nothing saved |
 | `competitions`, `competition-my-match`, `leagues-forward` | The list, My match, the old addresses |
 
 # Not on the live database yet

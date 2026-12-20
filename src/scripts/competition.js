@@ -1190,7 +1190,7 @@
 		open.dataset.noDots = '';
 		open.append(node('span', 'person-name', 'Rules'), node('span', 'person-sub', 'The whole rules document'));
 		open.addEventListener('click', () => turnCard('Rules', rulesPage(), 1));
-		page.append(open);
+		page.append(open, championshipRow());
 		return page;
 	}
 	function rulesPage() {
@@ -1205,6 +1205,86 @@
 		page.querySelector('.mg-rules-body').replaceChildren(...doc.body);
 		const people = event.officials.filter((o) => o.role === 'director');
 		TDCRulesDoc.contact(page.querySelector('.mg-rules-people'), people.length ? people : event.officials);
+		return page;
+	}
+	// Add to Championship (UV, 20 Dec: "When an event is imported via cuescore,
+	// we need a way to allow the director to attach it to a championship"): a
+	// row at the foot of Details, a tournament's and a league's, greyed for
+	// everybody but the site owner, for now (tdc_event_championship says who
+	// may; private.tdc_can_run_championship is the one place). It opens a card
+	// of its own: every championship as choice buttons, a tap turning to the
+	// event and the season, each a new name typed or one the championship has
+	// chosen, then Save (tdc_set_event_championship). A league's event is the
+	// league itself, its name alone, none other offered (UV); the category is
+	// left as it is (UV: none for now). Take it out, red and asked first, at
+	// the second screen's foot (UV)
+	function championshipRow() {
+		let ec = null;
+		const row = openRow('Add to Championship', 'The site owner adds an event, for now', () => { if (ec) championshipCard(ec); }, 'mg-champ-open');
+		row.disabled = true;
+		if (!SIGNED_IN || !CID || viewing || !RUNS) return row;
+		Promise.resolve(rpc('tdc_event_championship', { p_competition_id: CID })).then(({ data, error }) => {
+			if (error) { TDC.showSupabaseError(AREA, error, cardEls.status); return; }
+			if (!data || !data.may) return;
+			ec = data;
+			const now = champOf(ec, ec.championship_id);
+			row.querySelector('.person-sub').textContent = now ? 'In ' + now.name + ' · ' + [ec.event, ec.season].filter(Boolean).join(' · ') : 'Put it under a championship';
+			row.disabled = false;
+		});
+		return row;
+	}
+	const champOf = (ec, id) => (ec.championships || []).find((c) => c.championship_id === id) || null;
+	function championshipCard(ec) {
+		ensureCard();
+		openCard('Add to Championship', championshipsPage(ec), null);
+	}
+	function championshipsPage(ec) {
+		const page = div(''), list = ec.championships || [];
+		if (!list.length) { page.append(node('p', 'hint', 'There is no championship yet.')); return page; }
+		const pick = TDCParts.choices(list.map((c) => [c.championship_id, c.name]), ec.championship_id,
+			(id) => turnCard(champOf(ec, id).name, championshipEventPage(ec, champOf(ec, id)), 1), 'Championships');
+		pick.el.classList.add('mg-names');
+		page.append(TDCParts.heading('Championship'), pick.el);
+		return page;
+	}
+	function championshipEventPage(ec, ch) {
+		const league = ec.kind === 'league', page = div('');
+		page.tdcBack = () => turnCard('Add to Championship', championshipsPage(ec), -1);
+		// A new name typed, or one of the championship's chosen: the one or the
+		// other, a tap emptying the box and typing letting the choice go. What
+		// it is now is chosen where the championship has it, else in the box
+		const pick = (said, label, names, now) => {
+			const box = TDCParts.input('text', '', { maxlength: '120', autocomplete: 'off' });
+			const has = names.includes(now);
+			const list = names.length ? TDCParts.choices(names.map((n) => [n, n]), has ? now : null, () => { box.value = ''; }, label) : null;
+			if (list) list.el.classList.add('mg-names');
+			if (!has) box.value = now || '';
+			box.addEventListener('input', () => { if (list && box.value.trim()) list.set(null); });
+			page.append(TDCParts.heading(said), TDCParts.field(label, box));
+			if (list) page.append(list.el);
+			return () => box.value.trim() || (list && list.value) || '';
+		};
+		const eventNow = pick('Event', league ? 'The league’s name' : 'A new event', league ? [] : ch.events || [], ec.event);
+		const seasonNow = pick('Season', 'A new season', ch.seasons || [], ec.season);
+		if (ec.others) page.append(node('p', 'hint', league ? 'Its ' + ec.others + ' other season' + (ec.others === 1 ? '' : 's') + ' go with it.'
+			: 'Its ' + ec.others + ' other night' + (ec.others === 1 ? '' : 's') + ' go with it, under this season’s name.'));
+		page.tdcSave = () => {
+			const ev = eventNow(), se = seasonNow();
+			if (ev.length < 2) { TDC.status(cardEls.status, 'The event’s name is 2 to 120 characters: type it, or choose one.', ''); return false; }
+			if (se.length < 2) { TDC.status(cardEls.status, 'The season’s name is 2 to 120 characters: type it, or choose one.', ''); return false; }
+			return write(cardEls.status, () => call('tdc_set_event_championship', { p_competition_id: CID, p_championship_id: ch.championship_id, p_event: ev, p_season: se }));
+		};
+		const was = champOf(ec, ec.championship_id);
+		if (was) {
+			const out = node('button', 'btn btn-danger btn-sm mg-delete', 'Take it out of the championship');
+			out.type = 'button';
+			out.addEventListener('click', () => {
+				if (!confirm('Take ' + ec.event + ' out of ' + was.name + '?\n\nIts names stay as they are.')) return;
+				TDC.busy(out, write(cardEls.status, () => call('tdc_set_event_championship', { p_competition_id: CID, p_championship_id: null }))
+					.then((ok) => { if (ok) TDCCard.close(); }), cardEls.status);
+			});
+			page.append(out);
+		}
 		return page;
 	}
 	// The short code under the QR (UV, 6 Dec: "Show the short code just below the
@@ -7861,7 +7941,7 @@
 			page.append(notes);
 		}
 		if (RUNS && !viewing) page.append(openRow('Notes', event.notes ? 'Shown under the banner' : 'None yet. Shown under the banner once written', () => turnCard('Notes', notesPage(), 1), 'mg-notes-open'));
-		page.append(openRow('Rules', 'The whole rules document', () => turnCard('Rules', leagueRulesPage(), 1), 'mg-rules-open'));
+		page.append(openRow('Rules', 'The whole rules document', () => turnCard('Rules', leagueRulesPage(), 1), 'mg-rules-open'), championshipRow());
 		return page;
 	}
 	// The notes, written by whoever runs it (tdc_set_league_season_notes): a

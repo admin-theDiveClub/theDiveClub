@@ -1433,6 +1433,14 @@
 /* The Entries card's Entry settings row, at its foot under a grey line, and
    its screen's fields */
 .cc.mg-card button.mg-entry.mg-entry-settings { flex-direction: column; margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--text-muted); border-radius: 0; }
+/* Details' Add to Championship, greyed for everybody but the site owner (competition.js, championshipRow) */
+.cc.mg-card button.mg-entry.mg-champ-open:disabled { opacity: 0.4; cursor: not-allowed; }
+/* Its championships, and on its second screen each heading's field with the championship's names under it:
+   a name a row, its words wrapping, as the import log's questions (staff.css) */
+.cc.mg-card .mg-add-head + .field + .mg-choice-row { margin-top: var(--space-3); }
+.cc.mg-card .mg-sizes.mg-names { grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: var(--space-2); }
+.cc.mg-card .mg-names button.mg-size { padding: var(--space-2) var(--space-3); white-space: normal; }
+.cc.mg-card .mg-names + .mg-add-head { margin-top: var(--space-5); }
 .mg-entry-set .field + .field { margin-top: var(--space-4); }
 
 /* A team's players in order (UV, 4 Dec): a handle to drag, the number, the

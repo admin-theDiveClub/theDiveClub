@@ -73,7 +73,7 @@ Reuse these by name, as they are. **When a part is made or changed, its row here
 
 | Part | What it is and how it behaves | Code | ui-list |
 |---|---|---|---|
-| **Choice buttons** | One of a few, in words, in a centred grid; the chosen one filled green, set in. Team size, how a side plays, a league's status, a document's kind, Cash / Card, Add / Remove, the import log's questions (their words wrapping) | `TDCParts.choices(options, value, onChange, label)`; `.mg-sizes`, `.mg-size` (`.is-on`) | 72, 84, 94, 96, 386 |
+| **Choice buttons** | One of a few, in words, in a centred grid; the chosen one filled green, set in. Team size, how a side plays, a league's status, a document's kind, Cash / Card, Add / Remove, the import log's questions and Add to Championship's names (a row each, their words wrapping) | `TDCParts.choices(options, value, onChange, label)`; `.mg-sizes`, `.mg-size` (`.is-on`); a row each `.mg-names` | 72, 84, 94, 96, 386 |
 | **Picture choices** | The same, each a drawing over its name, in one row: the disciplines' racks | `TDCFields.rack(discipline)`, `TDCRuleCards.discipline`; `.mg-discipline` | 70, 72, 386 |
 | **Type of match** | Singles, Doubles, Scotch Doubles in a row, each its picture over its name, the chosen one filled green. Changed on the pop-up, or on the scorecard until its first frame is in (*Claude's* limit) | `TDCFields.typeChoice(types, value, onChange)`, `typePicture(type)`; `.mg-types` | 367, 386 |
 | **Chips** | One of a few, small, the chosen one filled green: W/O by a name, the dispute window, the lineup cutoff, a night of the week, the entrants' presets | `button.mg-chip` in `.mg-chips`; `TDCRuleTree.choices(options, true)` | 99, 386 |
