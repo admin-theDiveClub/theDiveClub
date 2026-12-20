@@ -2471,9 +2471,12 @@ svg text.mg-hint-lit { stroke: none; text-decoration: underline; }
    scrolls, about five rows of it seen */
 .cl-tree-tops { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 :is(.tdc-card, .cc) .cl-tree-tops > .mg-break.mg-break-wide { align-content: start; }
-:is(.tdc-card, .cc) .cl-tree-tops > .mg-break.mg-break-wide[data-key=club] { justify-items: stretch; padding: var(--space-1); }
-.cl-clubs { max-height: 12rem; overflow-y: auto; overscroll-behavior: contain; font-weight: 400; }
-.cl-clubs .mg-rrow:last-child { border-bottom: 0; }
+:is(.tdc-card, .cc) .cl-tree-tops > .mg-break.mg-break-wide[data-key=club] { justify-items: stretch; }
+/* Each option a card's button (UV, 20 Dec), as many to a row as fit, each at least --opt wide:
+   one under another in a phone's half card */
+.cl-options { --opt: 7rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--opt)), 1fr)); gap: var(--space-2); width: 100%; }
+.cl-options[aria-label^=Championships] { --opt: 8.5rem; }
+.cl-clubs { display: flex; flex-direction: column; gap: var(--space-2); max-height: 13.5rem; overflow-y: auto; overscroll-behavior: contain; font-weight: 400; }
 .cl-clubs .mg-rrow-name { white-space: normal; overflow-wrap: anywhere; }   /* a club's whole name, on two lines in a phone's half card */
 .mg-rrow-pic svg { width: 70%; height: 70%; color: var(--text-muted); }
 .cl-msg { margin: 0 auto var(--space-5); }
@@ -2956,11 +2959,15 @@ button.mg-tw-ring .mg-tw-pic { pointer-events: none; }
 .mg-rrow:has(> .mg-rrow-pic) { grid-template-columns: 1.75rem minmax(0, 1fr) auto; }
 .mg-rrow-pic { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; --venue-corner: var(--radius-sm); }
 .mg-rrow-pic > * { width: 100%; height: 100%; }
-/* A row that is a button (TDCParts.resultRow onTap): the row as it is, chosen filled green */
+/* A row that is a button (TDCParts.resultRow onTap): a card's button, its grey edge and small
+   corners, as the rule tree's (UV, 20 Dec: "card style button. Filled for selected") */
 :is(.tdc-card, .cc) button.mg-rrow,
-:is(.tdc-card, .cc) button.mg-rrow:active { width: 100%; min-width: 0; min-height: 0; margin: 0; border: 0; border-bottom: 1px solid var(--border-color); border-radius: 0; background: none; box-shadow: none; font: inherit; letter-spacing: normal; text-align: left; text-transform: none; cursor: pointer; }
+:is(.tdc-card, .cc) button.mg-rrow:active { box-sizing: border-box; width: 100%; min-width: 0; min-height: 2.25rem; margin: 0; padding: var(--space-1) var(--space-2); border: 1px solid var(--text-muted); border-radius: var(--radius-sm); background: none; box-shadow: none; color: var(--text-primary); font: inherit; letter-spacing: normal; text-align: left; text-transform: none; cursor: pointer; }
 :is(.tdc-card, .cc) button.mg-rrow:hover, :is(.tdc-card, .cc) button.mg-rrow:focus-visible { background: var(--hover-wash); outline: none; }
-:is(.tdc-card, .cc) button.mg-rrow.is-on { border-radius: var(--radius-sm); background: var(--color-primary); color: var(--color-on-primary); }
+:is(.tdc-card, .cc) button.mg-rrow.is-on { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); box-shadow: var(--nm-sunken-small); }
+/* Nothing at its end: no room kept for it */
+.mg-rrow-end:empty { display: none; }
+.mg-rrow:has(> .mg-rrow-pic):has(> .mg-rrow-end:empty) { grid-template-columns: 1.75rem minmax(0, 1fr); }
 a.mg-rrow:hover, a.mg-rrow:focus-visible { background: var(--hover-wash); outline: none; }
 .mg-rrow-mark { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; line-height: 1; }
 .mg-rrow-mark.is-won { background: var(--text-primary); color: var(--bg-base); }

@@ -16,9 +16,9 @@
 // What shows is chosen in the browser from that one answer: the search (name,
 // season, venue) and the tree (UV, 20 Dec: "all 5 sports will lead into one
 // spot and then from that spot, we split into championships, leagues, etc."):
-// the five sports in one card and the clubs in another beside it, their lines
-// meeting in one point, and from it a card holding Championships, Leagues and
-// Tournaments, the three kinds of event card. One of each may be chosen, a tap
+// the five sports in one card and the clubs in another beside it, a line down
+// from each to a card holding Championships, Leagues and Tournaments, the three
+// kinds of event card. One of each may be chosen, a tap
 // on the chosen one letting it go; nothing chosen shows everything. A sport is an event's discipline's (TDCMatchDef). Every
 // status shows (the switches and the racks were taken off, UV, 20 Dec).
 // The tree's choice is kept in this browser and in the address (UV, 20 Dec:
@@ -95,20 +95,28 @@
 	// A card each, no name on any (TDCRuleTree.wide; as the competition page's Players card,
 	// UV 20 Dec: "each group of cards should be in their own card and then a single connector
 	// between groups"; "No headings on the cards"): the sports and the clubs side by side, their
-	// lines meeting in one point (TDCRuleTree.meet; UV: "the clubs should be a filter group at
+	// a line down from each (TDCRuleTree.drops; UV: "the clubs should be a filter group at
 	// the level of sports"), and from it the kinds. The clubs a list that scrolls, each a
 	// compact row that is a button, its picture and name (TDCParts.resultRow; UV: "just pic
 	// and name in a row, each as a button, scrollable list")
+	// Every option a card's button, filled when chosen (UV, 20 Dec: "each filter option (in all
+	// filter cards) should be a card style button. Filled for selected"): the tree's own
+	// (TDCRuleTree.button), a club's its row as one
 	const T = TDCRuleTree;
-	const sportRow = T.choices(SPORTS.map((k) => [k, TDCSportIcons.label(k), 'Show ' + TDCSportIcons.label(k) + ' alone']));
+	const options = (list) => {
+		const box = node('div', 'cl-options');
+		box.append(...list.map(([key, words]) => { const b = T.button(key, words, 'Show ' + words + ' alone'); b.dataset.value = key; return b; }));
+		return box;
+	};
+	const sportRow = options(SPORTS.map((k) => [k, TDCSportIcons.label(k)]));
 	const clubList = node('div', 'cl-clubs');
-	const kindRow = T.choices(KINDS.map((k) => [k.key, k.name, 'Show ' + k.name + ' alone']));
+	const kindRow = options(KINDS.map((k) => [k.key, k.name]));
 	const sportCard = T.wide('sport', '', sportRow), clubCard = T.wide('club', '', clubList), kindCard = T.wide('show', '', kindRow);
 	const tops = node('div', 'mg-break-row cl-tree-tops');
 	tops.append(sportCard, clubCard);
 	const tree = node('div', 'mg-breaks cl-tree-box');
 	tree.append(tops);
-	tree.insertAdjacentHTML('beforeend', T.meet([sportCard, clubCard]));
+	tree.insertAdjacentHTML('beforeend', T.drops([sportCard, clubCard]));
 	tree.append(kindCard);
 	for (const [el, said] of [[sportRow, 'Sport'], [clubList, 'Club'], [kindRow, 'Championships, leagues or tournaments']]) {
 		el.setAttribute('role', 'group');

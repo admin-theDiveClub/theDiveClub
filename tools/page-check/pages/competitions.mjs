@@ -129,13 +129,15 @@ const list = (visitor) => [
 		if ($('#cl-when, #cl-type, #cl-kind, #cl-racks, .mg-discipline')) return 'a switch or a rack is still there';
 		const statuses = new Set(cards().map((b) => b.dataset.status));
 		return statuses.size > 1 ? null : 'only ' + [...statuses].join(', ') + ' shows';`),
-	step('the tree: the sports and the clubs side by side, their lines meeting, then the kinds; no names on them', `
+	step('the tree: the sports and the clubs side by side, a line down from each to the kinds; no names on them', `
 		const wide = $$('#cl-tree .mg-break-wide');
 		if (wide.length !== 3) return wide.length + ' cards in the tree';
 		const [sp, cl] = wide.map((w) => w.getBoundingClientRect());
 		if (Math.abs(sp.top - cl.top) > 1 || Math.abs(sp.height - cl.height) > 1 || cl.left < sp.right) return 'the sports and the clubs are not side by side, as tall';
 		const lines = $$('#cl-tree .mg-break-lines');
-		if (lines.length !== 1 || lines[0].querySelectorAll('path').length !== 2) return 'not two lines meeting';
+		if (lines.length !== 1 || lines[0].querySelectorAll('path').length !== 2) return 'not a line from each';
+		if ([...lines[0].querySelectorAll('path')].some((p) => !/^M[0-9.]+ 0V40$/.test(p.getAttribute('d')))) return 'a line is not straight down';
+		if ($('#cl-tree .cl-options button:not(.mg-break)') || $$('#cl-tree button.mg-break').length !== 8) return 'an option that is not a card button';
 		if ($('#cl-tree .mg-break-num-name')) return 'a card has a name';
 		const words = (w) => [...w.querySelectorAll('button')].map((b) => b.textContent).join(', ');
 		if (words(wide[0]) !== 'Cue sports, Snooker, Padel, Soccer, Racing') return 'the sports are ' + words(wide[0]);

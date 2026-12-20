@@ -80,13 +80,13 @@ const TDCRuleTree = (() => {
 		const d = Math.abs(e - s) < 1 ? 'M' + s + ' 0V40' : 'M' + s + ' 0V14Q' + s + ' 20 ' + (s + t) + ' 20H' + (e - t) + 'Q' + e + ' 20 ' + e + ' 26V40';
 		return '<path data-key="' + c.dataset.key + '"' + (c.classList.contains('is-gold') ? ' class="is-gold"' : '') + ' d="' + d + '"/>';
 	}
-	// The other way: a line down from the middle of each card of a row, all meeting in
-	// the middle (the list of events, UV 20 Dec: the sports and the clubs "lead into one
-	// spot"; "only the point where the lines meet")
-	function meetSvg(tops) {
+	// A line straight down from the middle of each card of a row to the card under them all
+	// (the list of events, UV 20 Dec: "use one connector between each of the top cards and the
+	// event selection card rather than meeting in the middle first")
+	function dropsSvg(tops) {
 		const n = tops.length;
 		return '<svg class="mg-break-lines" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">' +
-			tops.map((c, i) => bend(c, 300 * (2 * i + 1) / (2 * n), 150)).join('') + '</svg>';
+			tops.map((c, i) => bend(c, 300 * (2 * i + 1) / (2 * n), 300 * (2 * i + 1) / (2 * n))).join('') + '</svg>';
 	}
 	function ruleTree(head, top, lows) {
 		const n = lows.length;
@@ -582,6 +582,6 @@ const TDCRuleTree = (() => {
 
 	return {
 		SHOT_KEYS, tree: ruleTree, button: treeButton, paint: treePaint, fan: fanSvg, breaks: breakRules, draws: levelRules, shot: shotRules, shotWrong,
-		levels, under, branches, wide: wideCard, meet: meetSvg, choices, breaksWhole, timing, timingWrong, approval, lineups, rotation, SET_KEYS, sets: setRules, setsWrong, points: pointRules
+		levels, under, branches, wide: wideCard, drops: dropsSvg, choices, breaksWhole, timing, timingWrong, approval, lineups, rotation, SET_KEYS, sets: setRules, setsWrong, points: pointRules
 	};
 })();
