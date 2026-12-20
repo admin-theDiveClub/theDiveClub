@@ -120,7 +120,7 @@ Format sweep, add to "Done when": preview (no Save) every ID above. For each, re
 | `discipline` | 8-ball, 9-ball, 10-ball, blackball, snooker. "International Rules" is 8-ball |
 | A match: `scoreA`, `scoreB` | the director's final score, "From CueScore" (3.3) |
 | `penalty` (flags: 1 or 16 side A out, 2 or 32 side B out) | a knockout: a walkover to whoever went through; a table: not counted |
-| A bye, "Walk over", "Winner of …", "PSA 33", player 0 | nobody |
+| A bye, "Walk over", "Winner of …", a player "PSA 33", player 0 | nobody |
 | `starttime`, `stoptime` | the match's times |
 | A team night's frames (`sub/all`): `matchno` | `frame_no` |
 | `lagWinner` | `break_side` (`lag_each_frame`) |

@@ -107,14 +107,15 @@ const FORMAT_NAMES: Record<number, string> = {
 };
 
 // Not a player: a bye, a walkover, a place still to be filled, a seat named only by its number
-// ("PSA 33"), or nobody at all
+// ("PSA 33"), or nobody at all. A numbered seat is a player's: a team may be called "ELITE 8"
 const PLACEHOLDER_IDS = new Set(['0', '1000615']);
 export function isPlaceholder(p: any): boolean {
 	if (!p || (!p.playerId && !p.teamId)) return true;
 	if (p.playerId != null && PLACEHOLDER_IDS.has(String(p.playerId))) return true;
 	const n = String(p.name || '').trim();
 	if (!n) return true;
-	return /^(bye|walk\s*-?\s*over|w\/o|tbd|tba|winner of|loser of)\b/i.test(n) || /^[A-Z]{2,6} \d{1,3}$/.test(n);
+	if (/^(bye|walk\s*-?\s*over|w\/o|tbd|tba|winner of|loser of)\b/i.test(n)) return true;
+	return p.playerId != null && /^[A-Z]{2,6} \d{1,3}$/.test(n);
 }
 
 const idOfSide = (p: any): string | null => (isPlaceholder(p) ? null : String(p.playerId ?? p.teamId));

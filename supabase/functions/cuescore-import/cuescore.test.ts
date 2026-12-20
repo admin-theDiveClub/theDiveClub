@@ -36,6 +36,8 @@ test('byes, walkovers and empty places are not players', () => {
 	assert.ok(isPlaceholder({ playerId: 1000615, name: 'Walk Over' }));
 	assert.ok(isPlaceholder({ playerId: 0, name: 'Winner of #497' }));
 	assert.ok(isPlaceholder({ playerId: 55, name: 'PSA 33' }));
+	assert.ok(!isPlaceholder({ teamId: 90201307, name: 'ELITE 8' }));   // a team, not a numbered seat (Randpark 8MTL)
+	assert.ok(isPlaceholder({ teamId: 77, name: 'BYE 1' }));
 	assert.ok(isPlaceholder(null));
 	assert.ok(!isPlaceholder(A));
 	assert.ok(!isPlaceholder(person(5, 'Byron', 'Byeford')));
