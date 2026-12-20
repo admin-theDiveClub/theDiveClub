@@ -244,6 +244,7 @@ The functions are `tdc_set_sides`, `tdc_add_side`, `tdc_name_side`, `tdc_order_s
 
 - Standings show the same for everybody, in every format: still in green, playing yellow, knocked out grey at the foot or hidden. A player in any match still to play is still in; a bye does not keep anybody in.
 - A tap on a player in the standings brings their matches forward and fades the rest; a tap again ends it.
+- **The list is held to a height** (30rem, or 60% of the screen if less; UV, 20 Dec) and scrolls inside the card, in every view. The switch, the entry button and the places stay over it; the table's column heads and each list's heading (Interested, Confirmed) stay at its top while the rows go under them. The championship's standings are held the same way (`parts.css`). Not the TV.
 - A walkover counts as a win with no frames, a level score as a draw. Level rows share a place.
 - **The columns** are changed on the card beside the table, each change kept at once: Played, Won, Drawn, Lost, FW, FL, +/- and Points (3 a win, 1 a draw) to begin with, ranked by Points, then +/-, then FW. Add up to 20, each from an equation built of buttons, with decimals, whether higher is better, and its place in the ranking; giving a column a place another has swaps the two. Removing one, and putting the defaults back, are asked first.
 - Ratings show to somebody signed in (`tdc_player_profile`, six at a time).

@@ -1661,6 +1661,19 @@
 .mg-entity-view[hidden] { display: none; }
 .mg-entity-sides.mg-standings::before { content: none; }   /* no line down the middle: one table, not two lists */
 .mg-standings-cols { margin-bottom: var(--space-4); }
+/* The players held to a height, the list scrolling inside it while its
+   headings stay (UV, 20 Dec: "limit the size of the players section and let
+   the list inside be scrollable while keeping headings, etc frozen"): the
+   competition's players and standings, the championship's standings. What
+   stands over the list (the switch, the entry button, the places) stays out
+   of the scroll. The table's head and each list's heading stick on the page's
+   own ground; the table scrolls sideways in the same box, so its head can
+   stick to it. A collapsed border does not travel with a stuck cell, so the
+   head's line is drawn inside it. Not the TV, which fills its screen */
+.mg-entities > .mg-entity-sides:not(.tv *) { max-height: min(30rem, 60vh); overflow: auto; }
+.mg-entities > .mg-entity-sides:not(.tv *) .mg-standings-scroll { overflow: visible; }
+.mg-entities > .mg-entity-sides:not(.tv *) .mg-standings-table thead th { position: sticky; top: 0; z-index: 2; border-bottom: 0; box-shadow: inset 0 -1px 0 var(--border-color); background: var(--bg-base); }
+.mg-entities > .mg-entity-sides:not(.tv *) .mg-entity-head { position: sticky; top: 0; z-index: 2; margin-bottom: 0; padding-bottom: var(--space-2); background: var(--bg-base); }   /* its room under it as padding, so the rows go under ground, not a gap */
 /* The standings' columns builder on its card (sandbox-create.js, standingsCard),
    the live Settings tab's (league.css, .sc-*): the columns table scrolls
    sideways on its own; the parts spaced as a card's fields */
