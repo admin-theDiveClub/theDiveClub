@@ -22,10 +22,11 @@ extraScripts:
 	A championship's page (UV, 19 Dec; docs/systems/tournaments.md,
 	"Championships"): /championship/?c=<id>, laid out as an event's page is.
 
-	  the banner      the pool table, the championship's name alone for now
-	  the tree        in place of the event's four tiles: the championship,
-	                  its events, each event's seasons, as connector cards. The
-	                  one chosen filters everything under it
+	  the banner      the pool table, the championship's name, and on the
+	                  cloth under it the tree, in place of the event's four
+	                  tiles: a line down from the name to a card of its events,
+	                  and from that to a card of their seasons. What is chosen
+	                  filters the rest
 	  the standings   in place of the players: frames across what the tree
 	                  lets through (FP, FL, FW, Win %)
 	  the events      in place of the draw: each event as its event card
@@ -39,13 +40,11 @@ extraScripts:
 	<h1 class="visually-hidden" id="ch-title">Championship</h1>   <!-- the banner shows the name; kept for screen readers -->
 	<div class="status" id="ch-status" role="status"></div>
 
+	<!-- The banner; the tree is drawn into #ch-tree and laid on its cloth
+	     under the name (TDCBanner's under): a tap chooses one in each card -->
 	<section class="mg-step" id="mg-sport-step" aria-label="The championship" hidden>
 		<div class="mg-sports" id="mg-sports"></div>
-	</section>
-
-	<!-- The championship over its events over their seasons; a tap chooses one -->
-	<section class="mg-step" id="ch-tree-step" aria-label="Its events" hidden>
-		<div class="mg-branches-scroll" id="ch-tree"></div>
+		<div class="ch-tree" id="ch-tree"></div>
 	</section>
 
 	<!-- Frames across the events the tree lets through -->

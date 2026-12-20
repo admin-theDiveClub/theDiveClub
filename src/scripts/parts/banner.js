@@ -26,8 +26,15 @@
 //       'picture', 'name', 'series', 'when', 'venues', 'officials', 'qr' or
 //       'code' (the short code under the QR), 'sanctioned' (a sanctioned
 //       event's trophy over its picture), or 'space' for anywhere else on
-//       the open banner (UV, 6 Dec: the event's details).
+//       the open banner (UV, 6 Dec: the event's details); under: a page's
+//       own element on the cloth under the name and the other words (a
+//       championship's tree, UV 20 Dec: "all filter cards inside the
+//       banner"), optional. The table grows to hold it. It is laid over the
+//       banner, not in it, as the banner is one button and it holds buttons
+//       of its own; its taps are its page's.
 //       Resolves once the banner is open.
+//   TDCBanner.lay()        the open banner laid out again (an under element
+//       drawn anew)
 //   TDCBanner.draw(view)   the banner's words and pictures, then laid out again
 //       view = { picture: URL | null, name, series, day: Date | null,
 //                time: 'HH:MM' | '', venues: [name], officials: [{ display_name,
@@ -76,6 +83,7 @@ const TDCBanner = (() => {
 					'<span class="mg-person">' + TDCParts.ring('user') +
 						'<span class="mg-person-text"><span class="mg-person-name">Name</span><span class="mg-person-role">Director</span></span></span>' +
 				'</span>' +
+				'<span class="mg-under" hidden></span>' +   // the room a page's under element is laid over (mount)
 			'</span>' +
 			'<span class="mg-qr"></span>' +
 			'<span class="mg-code"></span>' +   // the short code, just under the QR (layTable)
@@ -86,7 +94,7 @@ const TDCBanner = (() => {
 		'<button type="button" class="mg-sport" aria-pressed="false" aria-label="' + TDCSportIcons.label(key) + '" data-no-dots><span class="mg-frame">' +
 		TDCSportIcons.svg(key) + details() + '</span></button>').join('');
 
-	let list = null, step = null, area = 'Banner', statusEl = null, onPart = () => {};
+	let list = null, step = null, area = 'Banner', statusEl = null, onPart = () => {}, below = null;   // below: the page's under element
 	let shownQr = null, mounted = false;
 	let relayBanner = () => {};   // set once the banner is drawn
 
@@ -152,7 +160,7 @@ const TDCBanner = (() => {
 	const centre = (r) => [r.left + r.width / 2, r.top + r.height / 2];
 
 	let open = null, busy = false, iconH = 0;
-	const others = (btn) => [...list.children].filter((el) => el !== btn);
+	const others = (btn) => [...list.children].filter((el) => el !== btn && el !== below);   // the other icons; a page's under element is not one
 	const parts = (btn) => ({ svg: btn.querySelector('.sport-icon'), det: btn.querySelector('.mg-details') });
 	// Each icon's box lying down: its length the icon's size, its height the
 	// tallest drawing's (every icon the same size), with the stretch that fills
@@ -342,6 +350,13 @@ const TDCBanner = (() => {
 		det.style.setProperty('--mg-qr-room', (qs ? qs + GAP : 0) + 'px');
 		put(qr, right - qs, bed.top + GAP + under);
 		if (codeH) put(code, right - qs, bed.top + GAP + under + qs + 2, qs);
+		// A page's under element as wide as the words' column, and its room as tall as it
+		const room$ = q$('.mg-under');
+		if (below && room$) {
+			room$.style.height = '';
+			below.style.width = room$.offsetWidth + 'px';
+			room$.style.height = below.offsetHeight + 'px';
+		}
 		const textH = head.offsetHeight, need = Math.max(textH, under + qs + codeH);
 		head.style.height = Math.max(need, room) + 'px';
 		// The picture as large as the baulk area allows, the status badge under it
@@ -498,6 +513,7 @@ const TDCBanner = (() => {
 		}
 		TDCSportIcons.shape(svg, banner);
 		showDetails(svg, det, 1, banner.width, banner.height, banner);
+		placeBelow(det);
 		btn.classList.add('is-banner');
 		btn.setAttribute('aria-pressed', 'true');
 		open = btn;
@@ -525,6 +541,15 @@ const TDCBanner = (() => {
 		fadeIn(rest);
 	}
 
+	// The page's under element over its room under the words, once the banner is laid out
+	function placeBelow(det) {
+		const room = det.querySelector('.mg-under');
+		if (!below || !room) return;
+		const r = room.getBoundingClientRect(), l = list.getBoundingClientRect();
+		below.style.left = r.left - l.left + 'px';
+		below.style.top = r.top - l.top + 'px';
+	}
+
 	// The banner drawn into opts.list and opened, its parts told to opts.onPart
 	async function mount(opts, view) {
 		list = opts.list;
@@ -533,6 +558,12 @@ const TDCBanner = (() => {
 		statusEl = opts.statusEl || null;
 		onPart = opts.onPart || onPart;
 		list.innerHTML = icons();
+		below = opts.under || null;
+		if (below) {
+			below.classList.add('mg-under-box');
+			list.append(below);
+			list.querySelectorAll('.mg-under').forEach((room) => { room.hidden = false; });
+		}
 		draw(view);
 		// The event's QR in each banner: the site's own (TDCCredits.qrSvg, as on the
 		// follow pages)
@@ -599,6 +630,7 @@ const TDCBanner = (() => {
 			const { svg, det } = parts(open), banner = bannerBox(svg, det);
 			TDCSportIcons.shape(svg, banner);
 			showDetails(svg, det, 1, banner.width, banner.height, banner);
+			placeBelow(det);
 		});
 		new ResizeObserver(() => {
 			if (list.clientWidth === seenW) return;
@@ -607,7 +639,12 @@ const TDCBanner = (() => {
 		}).observe(list);
 		portrait.addEventListener('change', relay);
 		relayBanner = relay;   // a change laid out on the open banner
+		// The under element's height changed (its fonts came in): laid out again
+		if (below) new ResizeObserver(() => {
+			const room = list.querySelector('.mg-sport.is-banner .mg-under');
+			if (room && Math.abs(below.offsetHeight - room.offsetHeight) > 0.5) relay();
+		}).observe(below);
 	}
 
-	return { LABEL, mount, draw };
+	return { LABEL, mount, draw, lay: () => relayBanner() };
 })();

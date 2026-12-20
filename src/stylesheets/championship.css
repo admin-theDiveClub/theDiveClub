@@ -10,3 +10,8 @@
 
 /* The events in the card the draw has on an event's page */
 .ch-events .ev-grid > .mg-entity-none { grid-column: 1 / -1; margin: 0; }
+
+/* The tree, on the cloth under the name (UV, 20 Dec: "all filter cards inside
+   the banner"; TDCBanner's under): its first line from the name into the
+   events' card, as the list's tree (parts.css, "The one list") */
+.ch-tree > .mg-breaks { margin-top: 0; }

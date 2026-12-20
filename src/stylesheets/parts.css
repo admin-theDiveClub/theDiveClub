@@ -207,6 +207,13 @@
    placed from it, in the baulk area); padel places each part on its own, in its
    service box. */
 .mg-details.is-zoned { display: block; }
+/* A page's own element on the cloth under the words (TDCBanner.mount's under; a
+   championship's tree, UV 20 Dec): its room the words' column wide, and the
+   element laid over the room from outside the banner's button, which cannot
+   hold buttons of its own */
+.mg-details .mg-under { display: block; align-self: stretch; }
+.mg-details .mg-head > .mg-under[hidden] { display: none; }
+.mg-sports > .mg-under-box { position: absolute; z-index: 1; box-sizing: border-box; }
 .mg-details.is-zoned .mg-head { position: absolute; padding: 0 var(--mg-qr-room, 0px) 0 0; }   /* the room: a table's QR under the name */
 /* A table's name runs on over the QR's room, to the far end (UV, 3 Dec) */
 .mg-details.is-zoned:not(.is-padel) .mg-id { margin-right: calc(-1 * var(--mg-qr-room, 0px)); max-width: calc(100% + var(--mg-qr-room, 0px)); }

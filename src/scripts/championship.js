@@ -9,11 +9,22 @@
 //                  page-wide as competitions page"): whoever runs it saves
 //                  there, outlined in green once as the page opens; anybody
 //                  else opens it locked
-//   The tree       in place of the event's four tiles, a filter alone: the
-//                  championship over its events over each event's seasons,
-//                  as connector cards (TDCRuleTree.branches). One chosen at a
-//                  time, filled green, the lines down from it green; a tap on
-//                  the chosen one goes back to the whole championship (UV)
+//   The tree       inside the banner, on the cloth under the name
+//                  (TDCBanner's under), in place of the event's four tiles, a
+//                  filter alone: a line down from the name to a card of its
+//                  events, and from that one to a card of their seasons, each
+//                  season once (UV, 20 Dec: "move the filter tree into the
+//                  banner section"; "all filter cards inside the banner like I
+//                  asked"; "connect card from banner heading to event group";
+//                  "each group of
+//                  filters in a card with a single in and out connector"; "only
+//                  list unique seasons"), as the list's tree on /competitions/
+//                  (TDCRuleTree.wide, levels). Every option a card's button,
+//                  filled when chosen, one in each card; a tap on the chosen
+//                  one lets it go. Both chosen, an event of that name in that
+//                  season. A season the chosen event never had is faded, and
+//                  choosing that event lets it go (the rule tree's "lower
+//                  cards faded until the one above lets them play")
 //   The standings  in place of the players: each player's own frames across
 //                  the events the tree lets through, FP, FL, FW and Win %,
 //                  ranked by FW, then Win %, then FP (UV: frames alone, to
@@ -29,7 +40,8 @@
 // An event's name and its season are the ones its own banner shows: a
 // tournament's its name over its series' name, a league season's its league's
 // name over the season's (competition.js, bannerView). The tree's events are
-// those names, each once, newest first, each over its seasons, newest first.
+// those names, each once, newest first; its seasons each once across them all,
+// newest first.
 //
 // Two reads, at once: tdc_championship_view (the championship, its series and
 // events, and whether you run it) and tdc_championship_frames (each player's
@@ -45,7 +57,7 @@
 	const el = (id) => document.getElementById(id);
 	const els = {
 		title: el('ch-title'), status: el('ch-status'), bannerStep: el('mg-sport-step'), banner: el('mg-sports'),
-		treeStep: el('ch-tree-step'), tree: el('ch-tree'), standingsStep: el('ch-standings-step'), standings: el('ch-standings'),
+		tree: el('ch-tree'), standingsStep: el('ch-standings-step'), standings: el('ch-standings'),
 		eventsStep: el('ch-events-step'), events: el('ch-events')
 	};
 	const missing = Object.entries(els).filter(([, v]) => !v).map(([k]) => k);
@@ -57,7 +69,8 @@
 
 	let EVENTS = [];   // every event: { id, kind, name, season, status, day, picture, href }
 	let FRAMES = [];   // tdc_championship_frames' rows
-	let chosen = ALL;  // the tree's key: all, e:<event>, or s:<event>\n<season>
+	let event = ALL;   // the event's name chosen in the tree, or all
+	let season = ALL;  // the season chosen in the tree, or all
 	let treeBox = null;
 	let NAME = '';     // the championship's name
 	let RUNS = false;  // whoever runs it (tdc_championship_view's i_run_it: the site owner, for now)
@@ -95,50 +108,57 @@
 		}
 		return out.sort((a, b) => b.day.localeCompare(a.day) || a.name.localeCompare(b.name));
 	}
-	const eventKey = (name) => 'e:' + name;
-	const seasonKey = (name, season) => 's:' + name + '\n' + season;
-	// Whether an event is let through by a key of the tree
-	const through = (e, key) => key === ALL || key === eventKey(e.name) || key === seasonKey(e.name, e.season);
+	// Whether an event is let through by what the tree has chosen
+	const through = (e) => (event === ALL || e.name === event) && (season === ALL || e.season === season);
 
 	/* ---------- The tree ---------- */
-	// The events by name, newest first (EVENTS is), each over its seasons,
-	// newest first; an event with no season name has no card under it
-	function groupsOf() {
-		const by = new Map();
-		for (const e of EVENTS) {
-			if (!by.has(e.name)) by.set(e.name, []);
-			const seasons = by.get(e.name);
-			if (e.season && !seasons.includes(e.season)) seasons.push(e.season);
-		}
-		return [...by].map(([name, seasons]) => ({ name, seasons }));
+	// The events' names, each once, newest first (EVENTS is), and their
+	// seasons, each once, newest first; an event with no season name adds none
+	const once = (list) => [...new Set(list)];
+	const namesOf = () => once(EVENTS.map((e) => e.name));
+	const seasonsOf = () => once(EVENTS.map((e) => e.season).filter(Boolean));
+	const holds = (name, s) => EVENTS.some((e) => e.name === name && e.season === s);
+	const T = TDCRuleTree;
+	// A card's options, each a card's button (as the list's tree, competitions.js)
+	function options(list, said) {
+		const box = node('div', 'cl-options');
+		box.setAttribute('role', 'group');
+		box.setAttribute('aria-label', said);
+		box.append(...list.map((v) => { const b = T.button(v, v, 'Show ' + v + ' alone'); b.dataset.value = v; return b; }));
+		return box;
 	}
-	function drawTree(name) {
-		const B = TDCRuleTree.button;
-		const groups = groupsOf().map((g) => ({
-			card: B(eventKey(g.name), g.name),
-			lows: g.seasons.map((s) => B(seasonKey(g.name, s), s, g.name + ', ' + s))
-		}));
-		treeBox = TDCRuleTree.branches(B(ALL, name), groups);
+	let eventCard = null, seasonCard = null;
+	function drawTree() {
+		const names = namesOf(), seasons = seasonsOf();
+		eventCard = names.length ? T.wide('event', '', options(names, 'Event')) : null;
+		seasonCard = seasons.length ? T.wide('season', '', options(seasons, 'Season')) : null;
+		treeBox = T.levels('', [eventCard, seasonCard].filter(Boolean).map((card) => ({ wide: card })));
 		treeBox.querySelector('.mg-breaks-head')?.remove();
-		treeBox.setAttribute('role', 'group');
-		treeBox.setAttribute('aria-label', 'Show the events of');
 		treeBox.addEventListener('click', (ev) => {
-			const b = ev.target.closest('button.mg-break');
-			if (!b) return;
-			chosen = b.dataset.key === chosen ? ALL : b.dataset.key;
+			const b = ev.target.closest('button[data-value]');
+			if (!b || b.disabled) return;
+			if (eventCard && eventCard.contains(b)) {
+				event = event === b.dataset.value ? ALL : b.dataset.value;
+				if (event !== ALL && season !== ALL && !holds(event, season)) season = ALL;
+			} else season = season === b.dataset.value ? ALL : b.dataset.value;
 			drawChosen();
 		});
 		els.tree.replaceChildren(treeBox);
 	}
-	// The chosen card filled; the lines down from it lit, as far as they go
+	// The chosen one in each card filled; a card with one chosen lit, and the
+	// line into it; a season the chosen event never had faded
 	function paintTree() {
-		const under = (key) => chosen === ALL || (chosen.startsWith('e:') && key.startsWith('s:' + chosen.slice(2) + '\n'));
-		treeBox.querySelectorAll('button.mg-break[data-key]').forEach((b) => {
-			const on = b.dataset.key === chosen;
-			b.classList.toggle('is-on', on);
-			b.setAttribute('aria-pressed', on ? 'true' : 'false');
-		});
-		treeBox.querySelectorAll('.mg-break-lines path').forEach((p) => p.classList.toggle('is-on', under(p.dataset.key)));
+		for (const [card, v] of [[eventCard, event], [seasonCard, season]]) {
+			if (!card) continue;
+			card.querySelectorAll('button[data-value]').forEach((b) => {
+				const on = b.dataset.value === v;
+				b.classList.toggle('is-on', on);
+				b.setAttribute('aria-pressed', on ? 'true' : 'false');
+				if (card === seasonCard) b.disabled = event !== ALL && !holds(event, b.dataset.value);
+			});
+			card.classList.toggle('is-on', v !== ALL);
+		}
+		treeBox.querySelectorAll('.mg-break-lines path').forEach((p) => p.classList.toggle('is-on', (p.dataset.key === 'event' ? event : season) !== ALL));
 	}
 
 	/* ---------- The standings ---------- */
@@ -227,7 +247,7 @@
 	function drawChosen() {
 		try {
 			paintTree();
-			const shown = EVENTS.filter((e) => through(e, chosen));
+			const shown = EVENTS.filter(through);
 			drawStandings(shown);
 			drawEvents(shown);
 		} catch (e) { TDC.error(AREA, 'the championship could not be drawn.', e, els.status); }
@@ -240,7 +260,7 @@
 	const bannerView = () => ({ picture: null, name: NAME, series: '', day: null, time: '', venues: [], officials: [], status: 'complete', qr: location.href, code: '', placeholders: false });
 	async function drawBanner() {
 		els.bannerStep.hidden = false;
-		await TDCBanner.mount({ list: els.banner, step: els.bannerStep, area: AREA, statusEl: els.status, shadows: true,
+		await TDCBanner.mount({ list: els.banner, step: els.bannerStep, area: AREA, statusEl: els.status, shadows: true, under: els.tree,
 			onPart: (part) => { if (part === 'name') nameCard(); } }, bannerView());
 		// What can be tapped, shown once, for whoever runs it (TDCParts.cueTaps)
 		if (RUNS) TDCParts.cueTaps([els.banner.querySelector('.mg-sport.is-banner .mg-event')], 'championship');
@@ -275,15 +295,17 @@
 		els.title.textContent = NAME;
 		EVENTS = eventsOf(view.data);
 		FRAMES = frames.data;
+		// A choice the events no longer have is let go
+		if (!namesOf().includes(event)) event = ALL;
+		if (!seasonsOf().includes(season) || (event !== ALL && !holds(event, season))) season = ALL;
+		// The tree first: the banner is laid out round it
+		drawTree();
 		if (again) TDCBanner.draw(bannerView());
 		else {
 			try { await drawBanner(); }
 			catch (e) { TDC.error(AREA, 'the pool table could not be drawn.', e, els.status); }
 		}
-		// A choice the events no longer have goes back to the whole championship
-		if (chosen !== ALL && !EVENTS.some((e) => chosen === eventKey(e.name) || chosen === seasonKey(e.name, e.season))) chosen = ALL;
-		drawTree(NAME);
-		els.treeStep.hidden = els.standingsStep.hidden = els.eventsStep.hidden = false;
+		els.standingsStep.hidden = els.eventsStep.hidden = false;
 		drawChosen();
 	}
 
