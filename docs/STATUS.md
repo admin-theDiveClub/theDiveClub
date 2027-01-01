@@ -94,7 +94,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 
 | | What | Look for |
 |---|---|---|
-| 4gj | **The new UI, page by page, on your iPhone** | One list ordered by page, with Claude's own choices marked: `docs/design/new-ui.md` §9. First: choose tap the winner's look on `/sandbox/` (§9.13) |
+| 4gj | **The new UI, page by page, on your iPhone** | One list ordered by page, with Claude's own choices marked: `docs/design/new-ui.md` §9. First: choose tap the winner's look on `/sandbox/` (§9.13). Also the event card's names, each card sizing its own (so a row mixes sizes, and a long word ends in …), and a held card's dark shadow (UV, 1 Jan 2027: tune them here) |
 | 1 | **Play `docs/test-plan.md`: first sections 8, 11, 12, 13 and 14, then what is left ☐ of 1–7, 9, 10 and 15** | Two phones on one match, approval, live updates, match times, tournament cards. The logic is tested; a real night is not |
 
 ### New since 12 Dec
