@@ -6,7 +6,7 @@
 
 Last updated: **1 Jan 2027** (the jobs since the audit: notify-card, the database's known bugs, the league answers, account deletion, the match and tournament pages, the page checks).
 
-**The live database has every migration** up to `20270101132006_level_needs_draws` (read 1 Jan 2027). **The live site is `main` at `7a623704`** until UV pushes `production`'s 1 Jan work; a row for something newer says **Built, waiting for the push**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** all as the repo has them (`notify-card` v12, `pro-feed` v4, `delete-account` v1).
+**The live database has every migration** up to `20270101132006_level_needs_draws` (read 1 Jan 2027). **The live site is `main` at `61f02e8f`** (1 Jan 2027, every job since the audit); a row for something newer says **Built, waiting for the push**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** all as the repo has them (`notify-card` v12, `pro-feed` v4, `delete-account` v1).
 
 ---
 
@@ -182,7 +182,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | 0a2 | **The team limit** | A full team (players and reserves) refuses another player; mark one Away and there is room; bringing them back while it is full is refused |
 | 0c | **Put a name down, then let them in** | They read as not confirmed until they say so. With Paid also confirms on, Paid does it |
 | 00a | **A team card never changes who is in a frame** (A4) | Record a result and a lag in a frame whose player has since changed team: it saves |
-| LA1 | **The league answers**, live in the database 1 Jan (`20270101090614_league_answers`); the page's full-team line goes with the site | A player who asks to come back onto a full team is in the league with no team and told under the bell; a singles league with a team of several says "ask whoever runs the league"; a settled singles league card reads "Both players have agreed this card. Only the league director can change it now." |
+| LA1 | **The league answers**, live 1 Jan (`20270101090614_league_answers`, and the page's full-team line) | A player who asks to come back onto a full team is in the league with no team and told under the bell; a singles league with a team of several says "ask whoever runs the league"; a settled singles league card reads "Both players have agreed this card. Only the league director can change it now." |
 | 4cr | **Reset a started match to the schedule** (a league match's card › Reset the match) | It names the score and asks; the night is back at lineups on its date, and the standings drop it. Claude checks the record |
 | 00000000 | **A league's page open on a second phone while a match is scored** | It follows with no reload. Clear the schedule with a signed match in it: refused |
 | LT1 | **A league season's page** | Under the tiles: the nights, the night's matches with "Table n", the Tables card, then the players or teams |
@@ -258,7 +258,7 @@ A review of every migration, the pages, the edge functions and the build. The fu
 | | What | Notes |
 |---|---|---|
 | B1 | **Privacy policy and terms** | Drafted and on the site, waiting for a person to check them. Terms "If we cancel … refunded in full, in credits" still open with PM13 † |
-| B9 | **Account deletion** | Built 1 Jan; the database and the `delete-account` function are live, the Account card's screen goes with the site: 30 days, cancelled by signing in (`docs/systems/foundations.md`, "Deleting an account"). Then try it with a throwaway account. |
+| B9 | **Account deletion** | Live 1 Jan (the database, the `delete-account` function, the Account card's screen): 30 days, cancelled by signing in (`docs/systems/foundations.md`, "Deleting an account"). Then try it with a throwaway account. |
 
 ### Before public launch
 
