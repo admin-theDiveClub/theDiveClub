@@ -48,7 +48,6 @@ The numbers stay as they are when a row goes, because other documents point at t
 | 3 | The credit ledger's links and a travelling league's venue: designed in `docs/design/payments.md` §11 |
 | 4 | Public read policies on matches and frames, for a live follow page. A public tournament is read through functions instead; read `docs/systems/leagues.md`, "What strangers see", before designing this |
 | 5 | A `referee` column, or drop the setting: it is marked `stored: false` and not sent |
-| 6 | Notifications for a league's or a tournament's team match: `notify-card` answers "team match" and tells nobody. A team match made on its own does tell its players |
 | 7 | Limits for unverified accounts: a cap on active competitions, a limit on how fast they are made, unlisted until verified (`docs/archive/stats-build-changes.md`) |
 | 8 | **Keep a picture of the ID document used for verification** (Damian's recommendation). Today staff type the number from it and nothing else is kept. It is special personal information under POPIA, so the design must settle: a **private** bucket, who may see it (staff at which venue), how long it is kept, whether the player sees and can delete it. The privacy policy already allows for it |
 

@@ -88,6 +88,8 @@ The full list is `DATA` in the module, which the page shows; a test checks every
 
 **A CueScore import** (`docs/design/cuescore.md`) adds nothing (*Claude's*): its matches are matches and its players ours or walk-ins. Most come with a score and no frames, so a frame-level point finds nothing in them. Whether imported events count is UV's, later.
 
+**An account's deletion** (`foundations.md`, "Deleting an account": `tbl_account_deletions`, `tbl_players.deleted_at`) adds nothing: it is bookkeeping, and the notification kinds `league_team_full` and `account_kept` are messages. The frames a deleted player played stay and count.
+
 **A championship** (`tournaments.md`, "Championships") adds nothing: it groups events, and a category is a label on a series.
 
 **No data point for "won this tournament" yet:** it waits for the tournament win state (STATUS 0n).

@@ -281,7 +281,7 @@ How the drag feels is in `competition.md`. What a drop does:
 
 A level match cannot end a knockout: the draw waits for a winner. In a table a level published result is a draw.
 
-**Trap:** nothing checks Draws allowed there. The page offers Publish on a level score by the win condition alone (fixed frames, timed or free play, never 0–0) (*Claude's*), and the database counts any level result as a draw.
+Publish is offered on a level score only when Draws allowed is on, in a tournament as in a league; with it off, send the card back or correct the score. The database does not refuse it: `tdc_approve_card` counts any level result as a draw.
 
 ### Double elimination
 
@@ -446,8 +446,7 @@ The tournament's rules are the default; a round may differ, such as race to 3 ea
 
 - `tbl_round_rules` holds **only what the round changes**, so a later change to the tournament's other rules still reaches it. No row means the round follows the tournament. `private.tdc_rules_for_round` is the one place the two are put together. Keyed by bracket too, so the losers' side or the groups take their own.
 - **Set with `tdc_set_round_rules`** (`tdc_clear_round_rules` gives it back). It tells the director first which matches change, which are being played, and which are left alone and why. It can cover every later round as well; the page does one at a time.
-- **Matches already made change with it**, keeping their frames; who broke is worked out again. An agreed card and an abandoned match are left alone.
-- **Trap:** a card the director has published or approved is not left alone: it refuses the whole change ("This result is settled. It has to be sent back before the match can be changed.").
+- **Matches already made change with it**, keeping their frames; who broke is worked out again. A settled card (agreed, approved or published) and an abandoned match are left alone, and said.
 - **One match may have its own win condition** before it is made (`tdc_set_fixture_rules`); after that it is changed on the match. Not in team play.
 
 ### The re-freeze
@@ -484,9 +483,8 @@ The director lists the tables they may use; ready matches are given them in orde
 
 | Carried over | Not carried |
 |---|---|
-| Name (or a new one), venue, format and its options, third place, rules, each round's rules, maximum, fee, entry and Paid confirms, how winners move on and matches start, where it is played, visible or not, every official, the sharing of what a stranger may read, the picture (copied by the page) | Entrants, the draw, the tables, sanctioned, the status, the short link (it gets its own), the date (asked), Pay on the site (starts off), the table's columns (back to the usual ones), a single match's own win condition |
+| Name (or a new one), venue, format and its options, third place, rules, each round's rules, maximum, fee, entry and Paid confirms, the team size, how a side plays and the reserves, how winners move on and matches start, Pay on the site and where it is paid, the table's columns, where it is played, visible or not, every official, the sharing of what a stranger may read, the picture (copied by the page) | Entrants, the draw, the tables, sanctioned, the status, the short link (it gets its own), the date (asked), a single match's own win condition (it belongs to a place in a draw) |
 
-- **Trap:** the team size, how pairs play and the reserves are not carried: the next night is one against one until set again.
 - Only Recurring and the season's name are shared: any other change to one night never reaches the rest.
 - Whoever makes it is a director of it too. If the picture cannot be copied the tournament is still made, and the page says so.
 - **History** (`tdc_tournament_history`, signed in): the series' other nights, newest first, with entrants, winner and runner-up read from the knockout's last round. A round robin with no knockout shows no winner.
@@ -524,6 +522,7 @@ A real tour's event on the site, kept up to date by a feed (`docs/design/pro-eve
 - **One call an hour at most, for every tour together** (UV). `private.tdc_pro_tick` (pg_cron, at :07) sets off the edge function `pro-feed`, which asks `tdc_pro_next` what is due: the tour waiting longest, and either its event list (nothing followed, or not read in a day) or the followed event's matches. A finished event is not read again; the list, once a day, finds the next. The tick needs the Vault secret `project_url`, so a local copy never calls out.
 - **Snooker** (SnookerAPI, the key `SNOOKER_API_KEY`): `snooker.ts` works out the bracket, since the source names each match's round but not its place: each match goes under the one its winner plays next. `tdc_pro_apply_snooker` makes the tournament the first time (single elimination, listed, the first round's best of N; later rounds' own as round rules), enters each pro as a walk-in (one record a pro across events, `tbl_pro_links`), and makes an empty knockout of the source's size. **The places never move; what is in them does**, so a match keeps its score when a later round reorders the one before. A finished match's frames won are the director's score, published, and its frames are not kept: for now snooker shows the tournament only, frame data comes later (UV, 18 Dec); one being played is started; a walkover is the director's. Winners move on by hand: a winner shows in the next round when the source lists that match. The free key reads from yesterday on, so an event first read while running starts at its earliest round still listed.
 - **Who may:** the feed acts as The Dive Club's owner, under the mark `tdc.pro_feed` set inside its own functions, which only the service role may call. `private.tdc_pro_lets` is asked in `tdc_can_run_tournament` and `tdc_can_edit_match`, so everybody else, the site owner included, is refused. Deleting one is still the site owner's.
+- **The feed follows the event's main knockout only.** Qualifying and group-stage rounds (`group_…`) are left out, and an event that is only groups gives no draw: its read succeeds and the site shows nothing of it (UV, 1 Jan).
 - **Failures** are kept on the tour (`tdc_pro_failed`) and shown on the owner's page, red, and logged `[pro-feed]`.
 - **Nothing the source forgets is lost.** The free key reads from yesterday on, so a match drops off its list a day after it is played (19 Dec: the Scottish Open's last 16, and every read failed on a draw half the size). The hour's read hands the feed what the site already holds, read back from the draw in the source's shape (`private.tdc_pro_snooker_known`), and what the source lists now is laid over it match by match (`feed.ts`, `withKnown`).
 - Tests: 205, and `npm run test:edge` (`pro-feed/*.test.ts`).

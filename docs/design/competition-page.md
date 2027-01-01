@@ -82,7 +82,7 @@ None left open but the rows of §8.0.
 | Q34 | A group result changed after the knockout has started | No rule: the knockout can be made again only until one of its matches starts. **For UV** |
 | Q36 | Standings in every format | Built: every format, the knocked out grey |
 
-**(b) Where an earlier decision of UV's beat the sandbox**, all built: Make the next one at any time, its name and start typed; Delete by the site owner only, the name typed; giving a column a rank another has swaps the two; a rating counted, never stored; an unknown value an error on the page. One is not as decided: a standings column's name stops at 20 characters on the page, and the decision says 24.
+**(b) Where an earlier decision of UV's beat the sandbox**, all built: Make the next one at any time, its name and start typed; Delete by the site owner only, the name typed; giving a column a rank another has swaps the two; a rating counted, never stored; an unknown value an error on the page.
 
 **(c) The port.** Each choice is now in `docs/systems/competition.md`. Built on the database for it: a season's own name (`tbl_series.name_own`), matches starting on their own (`tbl_stages.auto_start`), and a match's own win condition before it is made (`tbl_fixtures.rules`). **The Plate, built 17 Dec:** in a double elimination of one draw, the players beaten in their first real match play a knockout of their own, in place of the losers' side; its bracket is on `tbl_fixtures`, chosen by `format_options` `de_finish`, and it has no third place and no Double Life reset.
 

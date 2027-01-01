@@ -4,7 +4,7 @@ Where everything is, one line a file. How a thing works is in the system file na
 
 ## What's true now
 
-- **The site is built by Eleventy from `src/`** into `_site/`, which is never edited or committed. `.eleventy.js` lists what is copied as it is: stylesheets, scripts, resources and the single files at the top. **A new file at the top of `src/` must be added there.** `src/components/` is empty and nothing uses it, though `.eleventy.js` still copies it.
+- **The site is built by Eleventy from `src/`** into `_site/`, which is never edited or committed. `.eleventy.js` lists what is copied as it is: stylesheets, scripts, resources and the single files at the top. **A new file at the top of `src/` must be added there.**
 - **Every page is `_includes/layout.html` round its own HTML.** The layout loads the shared styles and scripts; a page adds its own with `extraStyles` and `extraScripts` in its front matter.
 - **Five pages do most of the work:** the home page (`/`), one competition (`/competition/?c=`), every competition (`/competitions/`), one match (`/match/?m=`) and a player (`/players/?p=`). Beside them: My Matches, the clubs (`/venues/`), the shop, and the staff pages.
 - **Most other old addresses only forward.** They are in their own table below. Never add anything to one.
@@ -270,6 +270,7 @@ Where a look is worked out with UV. Styles at the end of `stylesheets/sandbox.cs
 | `supabase/migrations/` | Every change to the database, in order. Never edit one that has been pushed |
 | `supabase/functions/device-login/` | Signing a TV in with a phone |
 | `supabase/functions/notify-card/`, `notify-push/`, `send-test-notification/` | Pushes to phones. `docs/systems/notifications.md` |
+| `supabase/functions/delete-account/` | Deleting an account: `email.ts` builds its two emails, `index.ts` sends them and removes the pictures. `docs/systems/foundations.md`, "Deleting an account" |
 | `supabase/functions/payments/` | Online payments: `index.ts` the routes, `core.ts` what they do, `providers/payfast.ts` PayFast. `docs/systems/payments.md` |
 | `supabase/functions/send-shop-emails/` | The shop's receipts; `email.ts` builds each |
 | `supabase/functions/pro-feed/` | Pro events: `feed.ts` one hourly read, `snooker.ts` a tour event's bracket. `docs/systems/tournaments.md`, "Pro events" |

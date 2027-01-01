@@ -66,7 +66,7 @@ Whoever runs it (`competition.i_run_it`) sees each empty part of the banner by i
 ## Making, copying and deleting
 
 - **A new tournament:** type its name and press Save. That makes it, with whatever else was set on the page so far, and makes you its director. A name is 2 to 120 characters. Anything else saved first asks for the name. Signed out, it asks for a sign-in. Who may, and how many at once: `foundations.md`, "Who may run an event".
-- **Recurring** (the Season name card) offers **Make the next one** at any time: type its name and start. It carries the settings, each round's rules, the venues, the picture and everybody who runs it. Nobody is entered. Set again on the new one: the team size, how a side plays and the reserves, Pay on the site, the standings' columns (`tournaments.md`, "Recurring tournaments"). A picture that cannot be copied is said, and the tournament is made without it.
+- **Recurring** (the Season name card) offers **Make the next one** at any time: type its name and start. It carries the settings, each round's rules, the venues, the picture and everybody who runs it. Nobody is entered. A single match's own win condition is not carried (`tournaments.md`, "Recurring tournaments"). A picture that cannot be copied is said, and the tournament is made without it.
 - **Cancel** (red, at the foot of the Status card): it says how many payments made on the site go back as credits, asks for the tournament's name typed, and acts at once. It locks the tournament as it is and everybody in it is told. **Uncancel** takes its place: asked first, then back to Automatic.
 - **Delete** is the site owner's alone: the name typed to confirm, refused once it holds ranked matches.
 
@@ -93,7 +93,7 @@ Each part opens its card. Whoever runs it saves there; the definitions keep on S
 - People are grouped by role, the highest first. Add an official by searching accounts (a walk-in cannot be one); the role starts on Director while there is none, then on Referee. Adding and the cross both act at once.
 - A cross may remove anybody, yourself included. The database refuses only the last director of a tournament that belongs to no venue, which is every one made on this page, wherever it is played.
 - A table shows what each role may do: always, never, or only while the Scores entered by setting lets them. A director may do everything; referees and scorers work on matches. In a league that is singles matches only: a team card takes frames from its captains, whoever runs the league and the players in the frame.
-- **Scores and approval** is a screen of its own here, with its own Save: a referee at every match; the lowest role that may enter scores (players, scorer, referee, director); how a score is approved (no approval, open to dispute then locked, a co-ordinator approves, or the window and then a co-ordinator); the dispute window in hours (up to 336).
+- **Scores and approval** is a screen of its own here, with its own Save. A league's has no Approval or dispute window (kept as stored, and unused): a night settles on both captains' signatures. A tournament's: a referee at every match; the lowest role that may enter scores (players, scorer, referee, director); how a score is approved (no approval, open to dispute then locked, a co-ordinator approves, or the window and then a co-ordinator); the dispute window in hours (up to 336).
 
 ### The Status card
 
@@ -223,7 +223,7 @@ Their picture with their rating, their names, their star (none for a walk-in), t
 - **Paid**, Move to Confirmed or Interested, Withdraw.
 - **Remove:** nothing is asked. Somebody who has played is marked Withdrawn and kept, with their matches.
 - **A walk-in: Connect an account.** It offers accounts of that name, or search. The account is asked, one at a time: asking another replaces it. Until they answer the request shows with a cross to take it back; the card looks every few seconds and says who accepted, or that it was declined or taken back. Once they accept, the walk-in's matches are theirs (`foundations.md`, the merge). You cannot connect your own account this way, nor one already in the tournament.
-- **Buy in again,** once a match has started in a format that knocks people out: each buy-in has its own Paid and its cross, with no limit. It only records. **Trap:** the card says to drag them back onto the draw, and a started draw takes nobody by hand, so that works only after Clear to start (`tournaments.md`, "The second buy-in").
+- **Buy in again,** once a match has started in a knockout or groups format (never in a round robin, a knockout after it included): each buy-in has its own Paid and its cross, with no limit. It only records. **Trap:** the card says to drag them back onto the draw, and a started draw takes nobody by hand, so that works only after Clear to start (`tournaments.md`, "The second buy-in").
 
 ### A team's screen
 
@@ -247,7 +247,7 @@ The functions are `tdc_set_sides`, `tdc_add_side`, `tdc_name_side`, `tdc_order_s
 - A tap on a player in the standings brings their matches forward and fades the rest; a tap again ends it.
 - **The list is held to a height** (30rem, or 60% of the screen if less; UV, 20 Dec) and scrolls inside the card, in every view. The switch, the entry button and the places stay over it; the table's column heads and each list's heading (Interested, Confirmed) stay at its top while the rows go under them. The championship's standings are held the same way (`parts.css`). Not the TV.
 - A walkover counts as a win with no frames, a level score as a draw. Level rows share a place.
-- **The columns** are changed on the card beside the table, each change kept at once: Played, Won, Drawn, Lost, FW, FL, +/- and Points (3 a win, 1 a draw) to begin with, ranked by Points, then +/-, then FW. Add up to 20, each from an equation built of buttons, with decimals, whether higher is better, and its place in the ranking; giving a column a place another has swaps the two. Removing one, and putting the defaults back, are asked first.
+- **The columns** are changed on the card beside the table, each change kept at once: Played, Won, Drawn, Lost, FW, FL, +/- and Points (3 a win, 1 a draw) to begin with, ranked by Points, then +/-, then FW. Add up to 20 (a name of 24 characters at most), each from an equation built of buttons, with decimals, whether higher is better, and its place in the ranking; giving a column a place another has swaps the two. Removing one, and putting the defaults back, are asked first.
 - Ratings show to somebody signed in (`tdc_player_profile`, six at a time).
 
 ## The draw
@@ -317,7 +317,7 @@ One card for everybody (`matchPage`; a league's `leagueMatchPage`). Whoever runs
 | Button | Does |
 |---|---|
 | Start match | Makes the match; both players are told |
-| Publish | Makes the score final and moves the winner on. It needs a winner; in a table, a level score counts where the win condition can end level (fixed frames, timed, free play), never 0–0 *(Claude's; it does not ask Draws allowed)*. It also approves a score the players sent in |
+| Publish | Makes the score final and moves the winner on. It needs a winner; in a table, a level score counts only where Draws allowed is on (a league's and a tournament's alike, UV, 1 Jan 2027), and the win condition can end level (fixed frames, timed, free play), never 0–0. The database does not refuse one |
 | Send back | Only where a co-ordinator approves the results, before or after Publish. Returns the players' score to them, with a reason they will see. A score you typed and published stands through it: take that off with Use the frames |
 | Use the frames | Takes the typed score off; the frames as played count again |
 | Clear result (asked) | Takes this match's result off. Its players stay in it, the matches before it keep theirs, and whoever it put through comes out of later rounds, with any match started there deleted |
@@ -393,7 +393,7 @@ No maximum, fee or pay-by is kept for a league. *Not built.*
 | Not in it | **Join this league**, where players may. You are in, or your name is down, as the entry settings say |
 | Name down | "Your name is down. Whoever runs the league will let you in." and Withdraw |
 | In it | **Confirm you are playing**, then "I am not playing" to take it back. On a team also "I am away for a while" and "I am back" |
-| Withdrawn | Join this league again |
+| Withdrawn | Join this league again. When the team a returning player asked for is full, the page says so and the player is in the league with no team |
 | Suspended | "Your place in this league has been suspended. Speak to whoever runs it." |
 
 Names may be put down all season. Accounts only: a league takes no walk-ins, but for the placeholders an import makes (`leagues.md`).
@@ -478,7 +478,7 @@ A league of X vs X. Its teams are made on the Entries card by name (2 to 80 char
 | Captain | A switch on each row |
 | The cross | Off the team, still in the league |
 | Adding | Those who asked to join first (Add, Decline), then those waiting for a team |
-| Delete the team | Whoever runs the league (asked). Refused while it has any player, away or withdrawn included, or any match: move them first |
+| Delete the team | Whoever runs the league (asked). Refused while it has any player, away or withdrawn included, or any match. The page offers it only to a team with no players; otherwise it says to move them first |
 
 A player in the league on no team has **Ask to join** there, or Take back my request. Whoever runs the league can also move a player to a team from their own screen, past the team's limit.
 

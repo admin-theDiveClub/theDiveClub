@@ -86,6 +86,7 @@ The helpers (`supabase/tests/_helpers.psql`):
 | `tests.runs_many(user)` | Gives them a closed club, so the limit of three unfinished events does not stop the test |
 
 - Call the `tdc_` functions as the user who calls them from the site.
+- The singles team's name is written back by a `tdc_mirror_back_*` helper, so test 144's rule on the old tables' writers still holds.
 - `tests.rules()` is version 3 with `team_size` 0, for matches. **A league needs a team size**: `tests.rules('{"team_size": 5}')`. Versions 1 and 2 are refused. A version 4 ruleset is `tests.rules4()`.
 - **Set up through a `tdc_` function or a helper, never by writing one of the new competitions tables alone**: its old table is copied from it, and the two then disagree. 141 and 143 do it on purpose, with the copy turned off.
 
@@ -108,7 +109,7 @@ Each file's header says what it proves. The numbers, by area:
 | Players | 028 the walk-in merge; 045, 046, 087, 088, 090 the profile; 060, 089 what I am in; 061 to 064, 178, 181 following and the feed; 065 the title ladder; 077 home cards; 107 stars; 177 nationality; 182 coaches and officials; 193 search with a misspelt name; 207, 208 the profile's overview and the rest of its statistics |
 | Accounts, devices, staff, links | 075, 120 devices; 093 the site owner runs everything; 118 signing in a TV; 157 a notification links only to this site; 158 who may link a walk-in; 159 adding an identifier |
 | Venues | 058, 059, 081, 082, 103 a venue, where things are played, changing one, the list, pictures; 112 wallpapers; 179 the calendar; 180 my clubs |
-| Championships, imports, pro events | 205 pro events; 206 the CueScore import; 209 its account suggestions; 211 championships; 212 a championship's page; 216 one event card for each event on the lists; 217 Add to Championship; 219 the owner's players page |
+| Championships, imports, pro events | 205 pro events; 206 the CueScore import; 209 its account suggestions; 211 championships; 212 a championship's page; 220 the 1 Jan audit's database bugs; 221 card notices; 230 account deletion; 231 every table naming a player or a login is handled by the merge, the deletion or both; 216 one event card for each event on the lists; 217 Add to Championship; 219 the owner's players page |
 | Shop, credits, payments | 091 top-ups; 092, 095 to 098 products, orders, uncollected, receipts; 164, 165 payment accounts and online top-ups; 168, 169 PayFast's notice and the safety nets; 170 the credit history; 171 to 175 paying in one step, the shop, refunds, a changed fee |
 | The demo | 187 its ids; 192 one event's rows. What a demo does is tested by `tools/demo-db/test.mjs` (`npm run demo`) |
 
@@ -214,11 +215,11 @@ Each file's header says what it presses. "Writes" means it changes the local cop
 | **Everything** | |
 | `sweep` | Every address, old ones included, as seven visitors: no error, nothing scrolling sideways. Writes nothing. About 45 minutes |
 | `dots-taps` | The dots on what was tapped |
-| `card-sits` | Where a pop-up card sits. `--widths 390,420,1440` |
+| `card-sits` | Where a pop-up card sits. `--widths 390,420,1440`. Its `foot()` takes off `--vv-bottom`, which WebKit's test window gives as 6px |
 | `search` | The one search with a name misspelt, in each place that has one |
 | `pool-tables` | The site's pool table on every page that has one |
 | **Home** | |
-| `home` | The sport icons, the cards, the bar; where a sign-in may send somebody (this site only) |
+| `home` | The sport icons, the four cards on each sport with rules, the far cards, the pull down, the bar; where a sign-in may send somebody (this site only) |
 | `home-find` | Finding players, tournaments and leagues |
 | `home-new` | A new match, tournament and league from the home page, and the three-event limit. Writes |
 | `home-team` | A team match from the home page to its settled card. Writes |
@@ -251,7 +252,7 @@ Each file's header says what it presses. "Writes" means it changes the local cop
 | `competition-demo` | Demo mode on a real event. In WebKit |
 | `competition-live`, `competition-live-all` | A read that fails or a sign-in lost, about a minute; every change reaching a page that is open |
 | `competition-tv`, `competition-tv-live`, `competition-tv-league` | The TV page, its errors, a league on it. `--widths 1778`; run `competition-nights` before the last |
-| `competition-league`, `competition-season-name` | A league season changed through its page, and its name; puts back |
+| `competition-league`, `competition-season-name` | A league season changed through its page, and its name; puts back. The standings step checks there is no Live switch and one read with `p_live` false |
 | `competition-nights` | A league's nights. Writes, clearing its own earlier run |
 | `competition-night-tournaments` | Nights that are tournaments. Adds two nights a run |
 | `competition-on-the-night` | Pairings made on the night. Writes, clearing its own earlier run |
@@ -262,7 +263,7 @@ Each file's header says what it presses. "Writes" means it changes the local cop
 | `staff-import` | The owner's CueScore import, the edge function stood in for (a preview and a Done); a player and a stranger refused. Writes nothing |
 | **Matches** | |
 | `matches` | My Matches |
-| `match-singles` | A singles match from New Match to its agreed card. Writes. It needs its steps checked against the page (STATUS) |
+| `match-singles` | A singles match: New Match, Match settings, frames by the score cards, a frame's card from the history block, Submit on the Scorecard card, the finished match on the new stage. Writes. Its exported give helper sets the lag through `#mv-new-lag` |
 | `match-doubles` | The same for a doubles. Writes |
 | `match-sets`, `match-points` | Padel won on sets; its points and who serves. Write |
 | `match-snooker-points` | A snooker frame's points on the match page. Writes |
@@ -270,7 +271,7 @@ Each file's header says what it presses. "Writes" means it changes the local cop
 | `match-team-night` | A league's team night, lineup to signatures, across its captains, players and director. Writes |
 | `match-new-stage` | The lag, the break and scoring on the stage. Writes |
 | `match-new-history`, `match-new-competition`, `match-new-final`, `match-new-player` | The history and panels; no Delete in a competition; the finished match; a player's card. Write nothing |
-| `match-look`, `match-message` | The page, and its message pill, for before and after |
+| `match-look`, `match-message` | The page, and its message pill, for before and after. The pill sits at the foot of the screen, in `#mv-foot` |
 | **Players, venues, staff, shop** | |
 | `profile` | A profile and the Account card. Puts back |
 | `profile-hints` | The hint cards on the profile's drawings |

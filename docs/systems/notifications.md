@@ -7,10 +7,10 @@ What the site tells people: the list under the bell, the push on the phone, and 
 - **A record first, a push second.** A push is handed to Apple or Google and forgotten, and most people never turn them on. So each notification is a row the player can come back to, and a push goes on top where they allowed it.
 - **The bell** is at the top of the menu, signed in only. A dot on it and on the menu button says something is waiting. Opening it marks everything seen. Seen ones go after 30 days; unseen ones stay.
 - **An account is needed.** A walk-in or guest is told nothing.
-- **You are never told what you did yourself.** One exception: whoever cancels a tournament is told what went back to players.
+- **You are never told what you did yourself.** Two exceptions: whoever cancels a tournament is told what went back to players, and whoever sets a match's time is told it.
 - **Five switches** on the Account card, all on to start: Matches, Tournaments, Leagues, Account and admin, Shop. A switch stops the push, never the record.
 - **Pushes are per device**, turned on there. On an iPhone only the installed app gets them.
-- **Scorecard messages are pushes only** (`notify-card`): sent, agreed, disputed, sent back, the match's time, the match deleted. They leave nothing under the bell, and the Matches switch doesn't stop them.
+- **Scorecard messages are rows under the bell too** (`notify-card`): sent, agreed, disputed, reopened, the match's time, the match deleted. The database writes them (`tdc_card_notices`) after it has said the caller did it (`tdc_card_notice_check`, within 15 minutes); a repeat is written once; the Matches switch stops their push.
 - **Everything else is written by the database** through `private.tdc_notify`, in fixed words, so nobody can send their own message.
 - **Pushes go out when any page asks** (`TDC.flushPushes()`): on every page load and after most writes. One over an hour old is never sent.
 
@@ -24,6 +24,7 @@ What the site tells people: the list under the bell, the push on the phone, and 
 |---|---|---|
 | `match_added` "You are in a match" | Who plays was changed before the first frame | Anyone newly in it, once (`tdc_set_match_sides`) |
 | `result_published` "Result published" | A director approves a card | Both sides, the score from their own side (`tdc_approve_card`). Where sending publishes, `notify-card` says it |
+| `match_time`, `card_submitted`, `card_agreed`, `card_disputed`, `card_reopened`, `match_deleted` | The scorecard notices below (`notify-card`) | Who they name |
 | `frame_changed` "Your scorecard was changed" | A frame is changed by somebody **not playing in the match**. Not in a team match | The players; collapses |
 
 **Tournaments** (`tournament`)
@@ -45,6 +46,7 @@ What the site tells people: the list under the bell, the push on the phone, and 
 |---|---|---|
 | `league_entry_added` "You have been added to X" | A director or captain adds them to a season, or a director lets them in from Name Down ("You are in X") | Them, asked to confirm they are playing. Letting in says nothing where Paid confirms |
 | `team_join_request` | A player asks to join a team. Once a request | Every active captain; opens the season's Players tab |
+| `league_team_full` "Back in the league without a team" | A player asked to come back onto a team that filled meanwhile | Them: "… is full, so you are back in the league without a team. A captain can claim you." |
 | `team_join_taken` "You are on X" | A team they asked took them, by the captain or the director | Them. Not somebody put on a team they never asked |
 
 **Shop** (`shop`; `shop.md`), all from `private.tdc_notify_order`
@@ -61,6 +63,7 @@ The Shop switch never stops a receipt email; those have their own.
 
 | Kind | When | Who |
 |---|---|---|
+| `account_kept` "Your account won't be deleted" | A sign-in cancels a deletion they asked for (`foundations.md`, "Deleting an account") | Them, once |
 | `role_asked` | A player asks to be listed as a coach or official (`players.md`) | The site owner |
 | `role_approved`, `role_declined` | The answer; declined too when an approval is taken away ("You are no longer approved as …") | The player |
 | `payment_…` | Something is wrong with an online payment (`payments.md`) | The site owner |
@@ -83,22 +86,22 @@ Written by triggers on `tbl_competitions`, so they go out whoever changes the st
   - Everyone else on its list, interested or confirmed: "You were on its list." A refunded player has the refund's notice instead.
 - **`tournament_back_on`** "X is back on", whenever it leaves Cancelled, except to Finished (`private.tdc_competition_uncancelled`): everyone on the list but whoever pressed it. One whose payment went back, and who can pay now, is told they can pay again on its page.
 
-## Scorecard pushes: `notify-card`
+## Scorecard notices: `notify-card`
 
-Sent by the match page as it happens (`matches.md`, "Telling the other player"). It goes to the other side; a new or deleted match to your partner too; and to everybody playing when whoever does it isn't. A director or referee is never told. **Nothing is kept under the bell.**
+Called by the match page as it happens (`matches.md`, "Telling the other player"). The page names only the match and what happened; the edge function asks the database, as the caller, whether it did happen and whether they may tell anybody (`tdc_card_notice_check`: the card's own event pressed by them, the match they made or deleted, or `tdc_set_match_time`'s own checks), then writes the words and the rows (`tdc_card_notices`, service key). They are under the bell, muted by the Matches switch, and pushed by `notify-push`, which also removes dead subscriptions. It goes to the other side; a new or deleted match to your partner too; and to everybody playing when whoever does it isn't (a referee, the maker, a director or staff). Whoever did it is never told, except whoever set the time.
 
-| Kind | Title |
+| Row kind | Title |
 |---|---|
-| `opponent_added` | You are in a match. For one made with them in it |
-| `time_set` | Match time set, or cleared. Told to everybody, whoever set it included |
-| `submitted` | Scorecard to check; or Match finished, where nobody has to agree |
-| `agreed`, `disputed` | Scorecard agreed; Scorecard disputed, with the reason |
-| `reopened` | Scorecard reopened |
-| `deleted` | Match deleted |
+| `match_added` (`opponent_added`) | You are in a match. For one made with them in it |
+| `match_time` (`time_set`) | Match time set, or cleared. Told to everybody, whoever set it included |
+| `card_submitted` (`submitted`) | Result published (a tournament's, on submission); Match finished (where nobody has to agree); or Scorecard to check |
+| `card_agreed`, `card_disputed` | Scorecard agreed; Scorecard disputed, with the reason |
+| `card_reopened` | Scorecard reopened |
+| `match_deleted` | Match deleted |
 
-- The caller must be in the match, have made it, referee it or have deleted it. A co-director who is none of these is refused, and nobody is told. They name only the match and the kind; the function writes the words.
-- A saved team's match in a league or tournament sends none.
-- Deploy: `npx supabase functions deploy notify-card --use-api`.
+- A repeat is written once: the same event, or for a time the same words within 10 minutes.
+- **A league's or a tournament's team match:** a signature or a dispute goes to the other team's active captains ("Scorecard to check", "Match finished", "Result published", "Scorecard disputed"); nothing else about it is sent from here.
+- Tests: 221 and `npm run test:edge`. Deploy after its migration: `npx supabase functions deploy notify-card --use-api`.
 
 ## The record
 

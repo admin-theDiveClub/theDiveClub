@@ -4,9 +4,9 @@
 
 **One line per item.** **†** means the steps, the facts needed and what is still to decide are in `docs/STATUS-detail.md`, under the same section and id. Read it only for the item being worked on. Updated at every milestone (§7).
 
-Last updated: **1 Jan 2027** (the docs made true again after the audit of that day).
+Last updated: **1 Jan 2027** (the jobs since the audit: notify-card, the database's known bugs, the league answers, account deletion, the match and tournament pages, the page checks).
 
-**The live database has every migration** up to `20261220114103_owner_players` (read 1 Jan 2027). **The live site is `main` at `7a623704`** (1 Jan 2027): everything below is on it. A row for something newer says **Deploy first**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** all as the repo has them, but `pro-feed` (fixed 1 Jan, `0399060d`: UD41).
+**The live database has every migration** up to `20270101085556_card_notices` (read 1 Jan 2027), but for the two built since and waiting for UV's push: `20270101090614_league_answers` and `20270101112000_account_deletion`. **The live site is `main` at `7a623704`**; `production` is ahead of it, and a row for something newer says **Built, waiting for the push**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** all as the repo has them (`notify-card` v12, `pro-feed` v4) but `delete-account`, new and not yet deployed.
 
 ---
 
@@ -36,7 +36,7 @@ Last updated: **1 Jan 2027** (the docs made true again after the audit of that d
 | D7 | **Padel** | Americano and Mexicano live, tried 18 Dec; sets, points and who serves built 18 Dec (UD8) | Later: Up & Down, Ladder, a watch to score from. The list of formats is settled: `docs/design/competitions.md` §1.1 |
 | D8 | **Snooker** | The sport and its three disciplines live; each frame's points typed in, built 18 Dec (UD13); the rest **needs design** | Scoring pot by pot and each player's breaks, a structure of their own, once a real player has advised (UV). The list is settled: `docs/design/competitions.md` §1.1 |
 | D9 | **Racing** | **Needs design** | The heat of many entries: places, laps, times, did not finish; then Race, Time attack, Heats and a final, the grid from qualifying. Sim rigs and karts. The list is settled: `competitions.md` §1.1 |
-| D10 | **Pro events** | Snooker built 18 Dec, on since 18 Dec (a group-stage event waits for UD41), its frames waiting for snooker.org's API; the Premier League next | Real tours on the site from outside feeds, listed like any event: `docs/design/pro-events.md`. F1 on hold |
+| D10 | **Pro events** | Snooker built 18 Dec, on since 18 Dec (a group-only event shows nothing for now), its frames waiting for snooker.org's API; the Premier League next | Real tours on the site from outside feeds, listed like any event: `docs/design/pro-events.md`. F1 on hold |
 | D11 | **The profile's statistics** | All six sections built 18 Dec (UD11, UD12); a tap on a mark shows its hint card, Form a match a square, 19 Dec (UD22) | Tried on a phone with real frames; then what the CueScore stats add |
 | D12 | **Championships** | Database built 18 Dec; the BSA and SABF events renamed into it (UD15); every list groups by them (UD16); its own page built 19 Dec (UD19); every list an event card for each event at the top, 19 Dec (UD25); its pop-up a tree, 20 Dec (UD36); an event put in one from its Details card, 20 Dec (UD40) | A named parent of series, each with a category, so winners read by category and year: `docs/systems/tournaments.md`, "Championships". **Next: a way to fill every event card's details (the part that slides up), described by UV; and where a sanctioned event's trophy goes on its card.** Open: a championship's own directors, an organiser (BSA, SABF, a club), one points table across its events, a league season's winner |
 | D14 | **A league is a tournament over nights** | Built 20 Dec (UD38): the draw's switch, its table and the team view, Live gone, Individual in a tournament of teams | The same page as a tournament, only the scheduling and the nights added: `docs/design/leagues.md` §9 |
@@ -56,25 +56,19 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | | What | Why, or how |
 |---|---|---|
 | UD8 | **Test-plan 15.17 to 15.23 on a phone** (18 Dec) | Every tap lands (match.js); the database refuses a game that skips a number. Your padel match `0180815d` carries on from game 7. Padel can be won on sets, and scored point by point with who serves |
-| UD41 | **Deploy `pro-feed`** (1 Jan): `npx supabase functions deploy pro-feed --use-api --no-verify-jwt` | The hourly read has failed since 23 Dec on an event with a group stage (`round "group_1_final" is not a knockout round this feed knows`); the repo's copy leaves the group rounds out. The next hour's read clears the red message on `/staff/events/` |
 | UD10 | **Try the CueScore import** (18 Dec): paste the Gauteng trials link at `/staff/import/` (`docs/design/cuescore.md` §1, Done when 5), then an event you pick | Expected: you, Denver Mahabeer, Jason Govender and Lucas Phofa Linked or Suggested, Prem Rajoo the existing walk-in, 11 new. Save, then the Done list's links |
 | UD11 | **Test-plan 16 on a phone** (18 Dec) | The profile's first screens: the rating on the right with its 30 days, four numbers, Where you stand, Rating over time, the year, Moments. Compare draws both players on the same graphs; each tile opens its list; a tournament's draw has a Player stop |
 | UD12 | **Test-plan 16.8–16.12** (18 Dec) | The five "Is this you?" asks that were waiting (Rick Schoenlank, Alvin Naidoo, Julius Chingore, Ketan Nydoo, Shane Pillay) are joined to their accounts, and you were told of each; asks from now on wait for the player. The profile has Break, Pressure, Opponents and Game, Streaks, Tournaments and League nights. The CueScore import suggests the account where a name is also a walk-in's |
 | UD13 | **Test-plan 15.24–15.25** (18 Dec) | A snooker frame's points: on the match page and on a tournament's match card, a tap on a frame gives a number box under each player. The match page's history shows them over and under each frame, the match card under each square |
 | UD16 | **Open `/competitions/`, a club's page, Find, a profile's Events and `/staff/events/`** (19 Dec) | Every list of events puts a championship's events in a grey card under Championships, above the rest |
-| UD17 | **Look at SABF Nationals, Men's** (19 Dec) | The SABF import of 2026 is Men’s Knockout › 2026; the one already there (CueScore's 2025) has its season corrected to 2025 |
-| UD18 | **Look at BC 8MTL** (19 Dec) | 8-Ball Mainstream is Team League, its season 2026/27; the two Annual Scotch Doubles are Scotch Doubles (Rivonia) and Scotch Doubles 2.0 (Randpark), their season 2026/27. The league's name changes wherever it shows |
+| UD17 | **Look at the championships' names once** (19–20 Dec) | On `/competitions/` and each championship's page: BC 8MTL (8-Ball Mainstream is Team League, 2026/27; the two Annual Scotch Doubles are Scotch Doubles (Rivonia) and Scotch Doubles 2.0 (Randpark), both 2026/27; Randpark's 8BMTL 2.0 beside them); SABF Nationals, Men's (Men’s Knockout › 2026, its 2025 season corrected; Men’s Teams › 2025 and 2026); SABF GP (the Gauteng trials, Men's Provincial Trials, 2025); BSA Nationals (the two Blackball Mens Singles imports, Men’s Singles, 2024/2025 and 2025/2026, Men's) |
 | UD19 | **Open a championship's page** (19 Dec) | `/championship/?c=<id>`, opened from its name on any list's Championship card: the name on the pool table; the championship over its events over their seasons, a tap choosing one; frames across them (FP, FL, FW, Win %); each event as its card, a tap opening Go to the tournament. Try SABF Nationals: Men's Knockout over 2026 and 2025 |
-| UD20 | **Look at SABF GP** (19 Dec) | The Gauteng trials are its Men's Provincial Trials, out of SABF Nationals; its season, 2025, and category stay |
-| UD21 | **Look at BSA Nationals** (19 Dec) | The two BSA Blackball Mens Singles Championship imports are Men’s Singles, seasons 2024/2025 and 2025/2026, category Men's |
 | UD22 | **Test-plan 16.13 on a phone** (19 Dec) | The profile's drawings answer a tap with a hint card: what the mark stands for and its matches. Form is the last 10 matches |
 | UD23 | **Open any round robin or groups event's table** (19 Dec) | Each square opens the match of its own pair: every table, not only the imports |
 | UD24 | **Open your profile and two players you know** (19 Dec) | The star's new standards (Win % 53, W \| Own Brk 54, Lags Won 50, B&F 7, W \| Opp Brk 47) and starting frames (25, 15, 60, 40, 15); solid from 100 frames. Ratings fall for nearly everybody (a new player 4.58, was 5.34) and the strongest with many frames rise |
 | UD25 | **Test-plan 18 on a phone** (19 Dec) | Every list of events (`/competitions/`, a club's page, the home page's Tournaments and Leagues) shows one event card for each championship, league and tournament series, four to a row, its name in normal text; a tap opens the event's summary (Go to the tournament, or league), or with more under it those as event cards. A championship's page shows a card for each event, its seasons in the pop-up. An event with no picture of its own shows its venue's |
 | UD26 | **Test-plan 19** (19 Dec) | Every import issue with a way forward is a question in the log, all at once, the recommended answer chosen already, then Preview again with these: one of ours for two CueScore players (BSA 2024/2025's Khumalo), a player on two teams (SABF 2025), a night's empty, missing or 0–0 frames and a lineup CueScore names wrongly (SABF 2026, BSA 2024/2025). With the recommended answers all three build, their tables as CueScore's; a league's round off is no night |
-| UD27 | **Look at SABF Nationals, Men's Teams** (19 Dec) | The SABF team import is Men’s Teams › 2025 |
-| UD28 | **Look at SABF Nationals, Men's Teams** (19 Dec) | The SABF 2026 team import is Men’s Teams › 2026 |
-| UD29 | **Open thediveclub.org/features/ on your phone** (19 Dec), and read section 2, Compared with CueScore, before anybody else does: it speaks for the business. Then, in Google Search Console, submit `https://thediveclub.org/sitemap.xml` (the TXT record in BACKLOG first, if Google still cannot see the domain) | Every feature, line by line, written into the page for Google and AIs, with `/llms.txt`, a sitemap, `robots.txt` and structured data on every page (`src/_data/features.js`). Two answers wanted: is the lounge open, or when does it open (the home page and its share picture still say "Opening soon"); and should each public event, championship and club have a page a crawler can read |
+| UD29 | **Open thediveclub.org/features/ on your phone** (19 Dec), and read section 2, Compared with CueScore, before anybody else does: it speaks for the business. Then, in Google Search Console, submit `https://thediveclub.org/sitemap.xml` (the TXT record in BACKLOG first, if Google still cannot see the domain) | Every feature, line by line, written into the page for Google and AIs, with `/llms.txt`, a sitemap, `robots.txt` and structured data on every page (`src/_data/features.js`). Two answers wanted (UV, 1 Jan: the first is left for later): is the lounge open, or when does it open (the home page and its share picture still say "Opening soon"); and should each public event, championship and club have a page a crawler can read |
 | UD30 | **Test-plan 20 on a phone** (20 Dec) | A sport filling the home page is in the address, as a tab: Back or a reload comes back to it at once. Its Tournaments and Leagues pop-ups list that sport's events alone, their button opening Leagues and Tournaments with the sport and kind chosen. That page's racks and three switches are gone: a tree of the sports and the clubs side by side, a line down from each to Championships, Leagues and Tournaments, every option a card's button; a sport or a club lets go of the kind; Leagues or Tournaments shows a championship's too, as their own cards; the choice kept. Every status shows now, finished too |
 | UD33 | **Change a championship's name from its banner** (20 Dec) | A championship's name changes from its banner: tap the name on `/championship/` and the same name card as a tournament's Event name opens, Save keeping it. Only you (the site owner) can save; anybody else sees it locked |
 | UD34 | **Open a big event on a phone** (20 Dec) | On `/championship/` and an event's page the loading screen goes as soon as the page has drawn, not when everything has loaded; while the players' ratings still come in, the dots play at the top right of the players' section. On every page, the icon on the loading screen goes home. |
@@ -84,7 +78,6 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | UD40 | **Add an event to a championship, on a CueScore import** (20 Dec) | On any event's Details card, at the foot, **Add to Championship**, greyed for everybody but you. It lists the championships; tap one, then type a new event or tap one of its events, and a new season or one of its seasons, and Save. A league keeps its own name as the event. **Take it out of the championship** (red, asked first) is at the foot |
 | UD38 | **Test-plan 22 on a phone** (20 Dec; covers UD37) | A league's matches under the tournament's switch: Draw (the season's table, Order by points, a team's name its pop-up), Rounds (the chosen night's matches), Player. Live gone: the standings count finished results only. A tournament of teams reads Entries, Individual, Team, Individual each player's own frames |
 | UD39 | **Test-plan 23 on a phone** (20 Dec) | `/staff/players/`, a tile on `/staff/`, yours alone: Check these, about 100 pairs who may be one person (a walk-in beside an account first); a pair's card has Ask them, Link now and Not the same person (never offered again). Hold a walk-in and drop it on another walk-in to join them (the one you drop onto stays), or on an account to link them. Everyone below, folded; the search opens it |
-| UD32 | **Look at BC 8MTL** (20 Dec) | Randpark's 8BMTL 2.0 (the CueScore league, ELITE 8's 30 nights in it) is beside 8BMTL and both Scotch Doubles. Its names are as you set them |
 | UD6 | **Let a draw run itself after its groups** (15 Dec) | The knockout after the groups starts without Make the knockout. Then 4fx |
 | 4ep | **Check Supabase's Redirect URLs, then try the sign-in card** | Without two entries, Google sign-in and a sign-up email from a league's page land on the home page † |
 | AU1 | **Make the sign-in email code 8 digits or longer** | Supabase's advisor flags it as under 8. Authentication › Providers › Email, in the dashboard |
@@ -164,6 +157,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | PC3 | **A tournament's cards as a player** | † |
 | PC6 | **A maximum, set on the Format card or the Players card** | 32 squares over the players; blank is no limit; set on one, it shows on the other |
 | PC7 | **Many entries, on a laptop** | Entries in two or more even columns; one column on a phone |
+| MN1 | **Make the next one of a 2 v 2 tournament** with Pay on the site and a changed table | The team size, how a side plays, the reserves, Pay on the site and the table's columns all come across |
 | PC1 | **Name a tournament's season with Recurring off** | It shows on the banner, and still does after a reload |
 | 4gk | **Leave a tournament's page and its TV page open through an evening** | No red "Reload it" when nobody changed anything. On the TV an error is a card for 3 seconds and nothing moves |
 | 4gl | **A tournament's page signed out, while a match is played on another phone** | Every change within about 2 seconds, a match's open card included; half a minute when nothing is being played. If the console says "live updates could not start", Supabase's Realtime setting for public channels is off |
@@ -188,6 +182,7 @@ Nothing here can be done by Claude. **A row stays until UV says it was tried**: 
 | 0a2 | **The team limit** | A full team (players and reserves) refuses another player; mark one Away and there is room; bringing them back while it is full is refused |
 | 0c | **Put a name down, then let them in** | They read as not confirmed until they say so. With Paid also confirms on, Paid does it |
 | 00a | **A team card never changes who is in a frame** (A4) | Record a result and a lag in a frame whose player has since changed team: it saves |
+| LA1 | **The league answers**, built 1 Jan and waiting for the push (`20270101090614_league_answers`) | A player who asks to come back onto a full team is in the league with no team and told under the bell; a singles league with a team of several says "ask whoever runs the league"; a settled singles league card reads "Both players have agreed this card. Only the league director can change it now." |
 | 4cr | **Reset a started match to the schedule** (a league match's card › Reset the match) | It names the score and asks; the night is back at lineups on its date, and the standings drop it. Claude checks the record |
 | 00000000 | **A league's page open on a second phone while a match is scored** | It follows with no reload. Clear the schedule with a signed match in it: refused |
 | LT1 | **A league season's page** | Under the tiles: the nights, the night's matches with "Table n", the Tables card, then the players or teams |
@@ -262,9 +257,8 @@ A review of every migration, the pages, the edge functions and the build. The fu
 
 | | What | Notes |
 |---|---|---|
-| B1 | **Privacy policy and terms** | Drafted and on the site, waiting for a person to check them † |
-| B7 | **`notify-card`: who it tells, and how often** | A player can repeat a notice or send one that doesn't match the card; a director who isn't playing can move a match and nobody is told † |
-| B9 | **Account deletion** | Decide the flow (POPIA). The policy promises it; nothing on the site does it. See also §6, the accountless league player |
+| B1 | **Privacy policy and terms** | Drafted and on the site, waiting for a person to check them. Terms "If we cancel … refunded in full, in credits" still open with PM13 † |
+| B9 | **Account deletion** | Built 1 Jan, waiting for the push (the migration, the `delete-account` function, the site): 30 days, cancelled by signing in (`docs/systems/foundations.md`, "Deleting an account"). Then try it with a throwaway account. Open: why 30 days † |
 
 ### Before public launch
 
@@ -396,15 +390,16 @@ Real, small, and none of them blocking.
 
 | What | Where |
 |---|---|
-| **Removing a league player who has a match made fails in the database's own words** | `tdc_remove_league_entrant` empties their side of a fixture that still has its match ("violates check constraint tbl_fixtures_match_has_both_sides"). One who has played a frame is deleted, where a tournament keeps them withdrawn (`tdc_drop_league_entrant`; `docs/design/competitions.md`) |
 | **Quick taps on one phone refused as somebody else's** (seen once, 13 Dec 17:53) | Three `tdc_record_frame` calls in five seconds answered "somebody else has scored on this match", with one phone in the log. Not looked into |
 | **A live update can throw a match's card back from its Win condition screen** (seen once) | `liveMatchCard` in `competition.js` reads the card's first screen, which is still there until the slide ends. Reading its current screen instead is a small change |
 | **A league night's matches can fail to draw for a moment after a change** (seen once) | "the night's matches could not be drawn": `LG` is replaced before its fixtures are laid. The next read draws it. *Claude's proposal:* carry the fixtures over into the new `LG` |
 | **The shared scoresheet still has the green glow at its top** | `drawSheet` in `league-card.js`. The page's own glow went (UV: "no cream or green glow ... anywhere"). A small change, for UV to say |
-| **Four private functions have a mutable search_path** | `tdc_bracket_order`, `tdc_required_score_rank`, `tdc_editor_role`, `tdc_poster_rules` (Supabase's advisor). One migration |
 | **A match's settings that are said and not enforced** | Draws allowed, If level, Referee required, When time runs out and the match clock: it reads TIME and play goes on (`docs/systems/matches.md`, "The record") |
-| **The match page ticks every quarter second where there is no ring** | `idleStart` in `match.js`, on New Match and a team scorecard. Harmless, a small cost |
-| **Deleting an account leaves an accountless league player** | † |
+| **A page check for the Delete my account screen** | None yet (`docs/systems/tests.md`) |
+| **An empty Matches list shows a "1" page marker** | `renderMatches`, on every profile |
+| **A league's card title still says "Scores and approval"** | Its Approval and dispute window are hidden (`competition.js`), its title is not changed |
+| **Staff cancelling a deleted player's order says "credits go back at once"** | `staff-orders.js`; for a deleted player they are closed again at once (wording) |
+| **`tbl_pm_items.created_by` could block deleting an owner-board item's maker** | Only owners and admins, who are refused deletion, make them. A guard if that changes |
 | **"Single elimination" breaks inside the word on a phone** | The Format tile at 420: "eliminatio" and "n" |
 | **Nothing tells the players the fixtures are out** | On purpose: a fresh schedule is the director's working document. Telling them should be a separate act. Not built |
 | **The card's L in the middle is "derive it" to the database** | † |
@@ -431,33 +426,14 @@ Real, small, and none of them blocking.
 
 | Id | What | Where |
 |---|---|---|
-| FA21 | **While "Who won the lag?" waits, the other phones stop following the match** | `busyScoring` in `match.js` counts the question as scoring, for somebody only watching too: they get "Someone else has scored" and Refresh. With Lag on each frame or Pre-determined it is every frame |
-| FA1 | **"Ada wins it, 5–3. Submit the card?" is never seen on the match page** | `showFinishOverlay` in `match.js` draws it inside the hidden old stage. While it is up, the other phone's changes are held back. Submit on the scorecard panel still works |
 | FA2 | **A second buy-in can't be put back on the draw** | Buy in again shows once play has started, and from then the draw refuses any placing. Today only Clear to start lets them back |
-| FA3 | **Buy in again is offered in a round robin with a knockout after it, and refused** | `knocksOut` in `competition.js` offers it; `tdc_add_buy_in` refuses every round robin |
-| FA4 | **Make the next one drops some settings** | `tdc_next_tournament`: the team size, how pairs play, reserves, Pay on the site, the table's columns and a single match's own win condition are not carried, though the card says every setting is |
-| FA5 | **Changing a round's rules fails if one of its matches is published** | `tdc_set_round_rules` leaves alone only a card both players agreed, so a published one stops the whole change. It should be left alone and said |
-| FA6 | **"The players have sent in their scorecard" shows when nobody has** | A match's card in `competition.js` reads the approval setting, not the card |
-| FA9 | **Turning Matches off doesn't stop scorecard notifications** | `notify-card` never reads the switches. These also leave nothing under the bell |
-| FA10 | **Level scores: Publish is offered whether or not draws are allowed** | `competition.js` goes by the win condition (Claude's). Should Draws allowed decide? For UV |
-| FA11 | **Words left over from older pages** | "A reason is required in the real thing" (Abandon frame), "turned on in Match settings" (the Timing card), "sort it out on Run it first" (a singles league's start). New words for UV |
+| FA4 | **Make the next one leaves a single match's own win condition behind** | It belongs to a place in a draw, and the next has none; the card says so. Is that right? For UV |
+| FA10 | **A level score can be published through the database where draws aren't allowed** | The page offers Publish on one only with Draws allowed, in a tournament and a league; `tdc_approve_card` doesn't refuse. In a league with fixed frames and Draws allowed off, a level night now has no Publish. For UV: a guard in the database? and is the league case right? |
 | FA14 | **An ID number typed wrong can't be corrected or removed** | Not by the player, and not by staff |
-| FA15 | **A shop category: "Move or switch off its products first", but only moving works** | `tdc_delete_shop_category` |
-| FA16 | **A co-director changes a match and nobody may be told** | `notify-card` refuses them, and only the console says so |
 | FA17 | **Raise a dispute is offered to a league director who isn't in the match, and refused** | The team card |
-| FA18 | **Delete the team says its players stay in the league, and the database refuses** | The question on the team's card |
-| FA19 | **A player coming back onto a full team isn't stopped by the team size** | Leagues |
 | FA20 | **The league rules say a scorer or referee may enter scores; a team card refuses them** | `parts/league-rules-sheet.js`. Which is right is for UV |
-| FA22 | **"Looks right" and "Something is wrong" show to anybody signed in, and are refused** | A waiting or published card, for a watcher or the referee: `myTurn` and `canObject` in `match.js` ask only for a player's record. Withdraw shows the same way to a referee, staff or a director who sent the card |
-| FA23 | **Clearing the lag can unpublish an approved result** | `tdc_clear_match_lag` refuses an agreed card only. The page hides the button; the database allows it |
-| FA24 | **Frames kept offline, then held back because somebody else scored, can't be sent or cleared** | The match page says so at every visit |
-| FA25 | **A submitted card tells the wrong thing, or nobody** | In a tournament the other side is told "Tap to agree" for a result already published; when staff or a director submit, nobody is told |
-| FA26 | **"This result is final" too early** | Where a co-ordinator must approve, it shows once the players agree or the time runs out |
-| FA27 | **A league match is said to wait for what a league doesn't have** | "Ask whoever is running the competition to send it back"; and a new league starts with Coordinator must approve, which does nothing there |
 | FA28 | **A social team match is listed under Singles** | My Matches and the profile |
-| FA29 | **A social match's referee who changes its time reads a league's words** | "Only the people running this league can change when this match is played." |
 | FA30 | **Breaks hidden by turning off Record who breaks still count** | The star and the rating. Should they? For UV |
-| FA31 | **A timed match with a target is called a race to it, and nothing ends it there** | The match page |
 | FA32 | **Compare says "Both playing" for a league one of them is away from** | Its card is green either way |
 | FA33 | **Linking your own earlier record has no plain message when both are in one competition** | The director's "Is this you?" has one |
 
@@ -465,10 +441,9 @@ Real, small, and none of them blocking.
 
 | Check | What it wants |
 |---|---|
-| `competition-full` | Its step "on again, and back by the status badge" looks for `[data-status]` buttons, which only a league's Status card has now |
-| `match-singles`, `match-look`, `dots-taps` | Open More by `.mv-more-q`, on the hidden old stage; it is `#mv-new-more` now. `match-singles` also presses the old frame card's chips and the old history table; rewrite it against the history block and the frame's connected cards. It writes to the local copy |
-| `sandbox-parts` | Three steps fail at the last commit too (seen 18 Dec): the message pill ("not yellow words on the page's colour", then no button to press) and tap the winner ("the chosen chip is not green"). Not looked into |
-| `card-sits` | A short card 6px off the foot in WebKit at 420: the test window's own (the check's `foot()`), or the card on a phone? Look with PC2 |
+| `match-singles`, `match-doubles`, `dots-taps` | Two Dots bugs fail them, on the site: the lag switch serves dots on a card already redrawn (`setBreakSide`), and Abandon frame's dots are on the old stage's `.mv-more-q`. Open |
+| `dots-taps`, director half | Co-ordinators: Player 03 not found, Add off, no cross. Not looked into |
+| `sandbox-parts` | The event card's details run past its foot on a phone. For UV |
 | WebKit | The checks that write (a team night, singles, doubles, a tournament's run, staff, a venue, the shop, a profile) have not been run there. After a reset and a seed: `node tools/page-check/check.mjs <page> --engine webkit --widths 420` |
 
 ---

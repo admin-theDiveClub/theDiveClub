@@ -70,6 +70,8 @@ A tap on somebody's photo shows it large, so players can recognise each other. A
 | Share | The phone's share sheet, or copies the link. A player's short link needs a first name and surname; without it the long address is shared, and your own page says "Your short link needs your full first name and surname. Tap your name to add them." |
 | More | Your own: the Account card. Anybody else's: not built |
 
+A deleted player's profile (`renderDeleted`) reads "Deleted player" with its matches and nothing else: no picture, names, numbers or tabs. They are in no search; the owner finds them on `/staff/players/` (`foundations.md`, "Deleting an account").
+
 A control that is not built is marked `data-unbuilt`. Compare opens first; `&tab=profile` keeps Profile.
 
 ### The parts, top to bottom

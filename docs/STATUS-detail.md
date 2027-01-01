@@ -379,13 +379,16 @@ For UV:
 **B1 · Privacy policy and terms**
 - Drafted: `/termsofservice.html`, `/privacypolicy.html`, `/refunds/`, `/delivery/`, drawn by `_includes/policy/doc.html`, each page's words in its own front matter. The company's details and both addresses are in `_includes/policy/details.html` and nowhere else.
 - **A person has to check them.** The clauses for the café, custom work and art are Claude's wording. The Terms say "Everything we offer is listed in our Shop", and Studio services and Art are no longer in it.
-- **What they promise and the site does not do yet:** deleting your own account (UV: built before they count); a parent's or guardian's consent by email; a player's own "hide my photo" (a director's names-and-faces switch exists); refund requests logged in the owner's tools with reminders.
+- **What they promise and the site does not do yet:** deleting your own account (built 1 Jan, waiting for the push: delete in 30 days, cancel by signing in); a parent's or guardian's consent by email; a player's own "hide my photo" (a director's names-and-faces switch exists); refund requests logged in the owner's tools with reminders.
 - **UV:** register the Information Officer with the Information Regulator; Linda to file the CoR21.1.
 - Keeping pictures of ID documents is planned (`docs/BACKLOG.md` §3 item 8), and the privacy policy allows for it.
 
-**B7 · `notify-card`**
-- It trusts the page: check that the event it is told about exists, and ignore repeats within a few minutes.
-- It answers only somebody in the match, its maker or its referee. When a director or venue staff who isn't playing moves or deletes a match, nobody is told, while the page says both players have been. Let it accept whoever `private.tdc_can_change_match` or `tdc_can_delete_match` allows, or stop the page saying so.
+**B9 · Account deletion** (`docs/systems/foundations.md`, "Deleting an account")
+1. After the push and the `delete-account` deploy: a throwaway account on a phone. Account card › the last row, Delete my account: what goes and what stays; with a sign-in older than 10 minutes the button reads "Sign in again to delete".
+2. Delete it: you are signed out on every device and the email comes. Sign in again: "Your account won't be deleted", once on the page and once under the bell.
+3. To see day 30 without waiting, move `due_at` of its row in `tbl_account_deletions` back on the local copy, then run `select private.tdc_account_deletion_tick()`.
+- **Why 30 days: † Claude's guess, not UV's:** time to change your mind, and cancelling is just signing in, so there is no support queue. Ask UV.
+- Still to write or settle: the page check for the delete screen.
 
 ---
 
@@ -469,9 +472,6 @@ For UV:
 ---
 
 ## 6. Known gaps and rough edges
-
-**Deleting an account leaves an accountless league player**
-- `tbl_players.user_id` is `ON DELETE SET NULL`, so the player stays on the league's list, which a league player may not do without an account. The trigger that enforces it works only on insert, on purpose: the merge needs that. The fix is a cascade or a nightly check. Goes with B9.
 
 **The card's L in the middle is "derive it" to the database**
 - With a Breaks rule other than lag on each frame or pre-determined, the middle saves the rule's lag and the switch goes back to an end. Every league today lags on each frame, so nobody meets it. When wanted: the card sends an explicit "nobody", or L is offered only under those two rules (`docs/systems/leagues.md`).

@@ -24,7 +24,6 @@ Frames, the scorecard and its signing, two people at once, offline and live upda
 - My Matches, `/matches/`, lists the latest 50 you played in or refereed, and says which wait on you.
 - Anybody in a social match, or its maker, may delete it, settled or not; a social team match, only its maker. Never a sanctioned one. The others are told.
 
-**Known fault:** the question the last frame should ask is drawn on the hidden old stage, so nobody sees it ("Finishing a match").
 
 ## The record
 
@@ -58,7 +57,7 @@ Writes go through functions because who breaks follows from the frames before, w
 | `tdc_remove_frame(match, no, card_version)` | Deletes it and closes the numbering up, since a gap breaks every "the frame before" rule |
 | `tdc_rederive_break_sides(match)` | Works out every breaker again in order, passing over walkovers and those set by hand. Run after anything that moves the whole match: this is how changing who broke first carries through |
 | `tdc_update_match_settings(match, rules, first_break_side)` | The rules and the lag winner together, as both move the whole match. Checks the ruleset whole, works the breaks out again, turns a special win the new rules make impossible into a win, and returns how many of each. Turning Break & finish off leaves those already recorded |
-| `tdc_clear_match_lag(match)` | The lag back to nobody. `tdc_update_match_settings` cannot: given none, it keeps the one it has |
+| `tdc_clear_match_lag(match)` | The lag back to nobody. `tdc_update_match_settings` cannot: given none, it keeps the one it has. Refused once the card is settled (agreed, approved or published) |
 | `tdc_set_match_time`, `tdc_set_match_referee`, `tdc_set_match_sides`, `tdc_set_break_in_play`, `tdc_set_points_in_play`, `tdc_set_first_servers` | Each its own function because it is not a rule: it works nothing out again |
 
 - Refused: a frame on an abandoned match, players other than the side's own (singles and doubles fix them for the match), and a finished frame with nobody on one side. A team match's frames come from the lineups, so none can be added.
@@ -82,7 +81,8 @@ Writes go through functions because who breaks follows from the frames before, w
 | Best of N | A side has more than half of N. Level at an even N (3 – 3 of 6) it goes on: play another, or submit |
 | Fixed frames, N | N frames are played. It can be level: over, with no winner |
 | Sets, best of N (padel's) | A side has more than half of N sets ("Sets", below) |
-| Timed, Free play | The players say so, by submitting the card. A target on a timed match ends nothing |
+| Timed | With frames set, as a race to them (the Win condition card's table); with none, as free play |
+| Free play | The players say so, by submitting the card |
 
 ### Sets
 
@@ -234,7 +234,7 @@ Two teams in no league or tournament, everybody on one against everybody on the 
 
 ### When a match is played
 
-- `tdc_set_match_time` sets `scheduled_at`, up to two years either way (a mistyped year is caught, a season's fixtures are not). It can be cleared: no particular time. Refused once the card is settled.
+- `tdc_set_match_time` sets `scheduled_at`, up to two years either way (a mistyped year is caught, a season's fixtures are not). It can be cleared: no particular time. Refused once the card is settled. The refusal names who may: a league's or tournament's own people; for a social match, its referee or a non-captain player of a social team match reads its own words (its maker and the captains, or "ask whoever made it, or one of its players").
 - In a tournament or league only whoever runs it may: on a league match the lineup deadline is counted back from the time.
 - It is a separate function from the rules, so moving a match by an hour does not work the whole match out again.
 - The card takes a day and a time in the viewer's own clock and sends an instant.
@@ -442,8 +442,7 @@ Seen by nobody since the new stage, still in `match.js`. Three parts other pages
 
 ### Finishing a match
 
-- The frame that ends the match should ask "Ada wins it, 5–3." (or "All square, 3–3.") with Submit the card and Not yet. It asks, because submitting locks the card and a mistaken tap should cost a tap, not the match. It asks only on the frame that ends it, or correcting a reopened match would ask again at the first fix.
-- **Fault:** the question is drawn on the hidden old stage, so nobody sees it, and the page then counts as busy and holds back the other phone's changes. Submit in the Scorecard card works.
+- The frame that ends the match asks nothing (UV, 1 Jan 2027): Submit on the Scorecard card is the way.
 - **A tournament match set to Open to dispute submits itself** on the deciding frame (`lockedOnFinish`): "Match over. The result is in." A wrong one is corrected by the director, from the draw.
 - A deciding frame scored offline neither asks nor submits itself, in a tournament either: press Submit once back online.
 - If the draw could not move (`draw_error`), the page shows it as an error. The result stands.
@@ -456,8 +455,8 @@ States are worked out from the events by `tdc_card_state`: `in_progress`, `await
 - The other side gets **Looks right** and **Something is wrong**, which needs a reason of three letters or more and opens the card again.
 - Silence past the deadline counts as agreeing, or cards would sit unfinished for ever. No job does it: the state is worked out when read, and the lock asks it at every write. Nobody is reminded before the deadline (not built).
 - The time to dispute is how long there is to answer, not a time in which an agreement can be taken back. Agreeing early locks it. Set to 0 hours, a social card waits for its answer for ever, and a competition result cannot be objected to.
-- **A settled card is final for the players.** In a competition: "This result is settled. Ask whoever is running the competition to send it back." Their only ways back are Withdraw before an answer, and the objection below.
-- If the page does not know who is looking, the answer buttons are hidden, not guessed.
+- **A settled card is final for the players.** Taken back, it says: a team night's "Both captains have signed this card. Only the league director can change it now.", a singles league's "Both players have agreed this card. Only the league director can change it now.", a tournament's "This result is settled. Ask whoever is running the competition to send it back.", a social match's "This scorecard is settled and can no longer be changed." Their only ways back are Withdraw before an answer, and the objection below.
+- If the page does not know who is looking, the answer buttons are hidden, not guessed. The answer buttons show only to somebody playing in the match, and Withdraw only to a sender who plays in it or made it, as the database allows. A card sent by somebody not playing reads "Waiting for the players". Where a co-ordinator must approve, the card says "It is published once whoever runs the tournament approves it." in place of "This result is final."
 
 | Approval | Settles |
 |---|---|
@@ -483,7 +482,7 @@ States are worked out from the events by `tdc_card_state`: `in_progress`, `await
 
 The edge function `notify-card`, called by the page after the write has succeeded. If it fails it is logged and the write stands.
 
-**The page sends only the match and the kind, never the words or who to tell.** Otherwise anybody signed in could push any text to anybody. The function checks the caller is in the match, its maker or its referee.
+**The page sends only the match and the kind, never the words or who to tell.** Otherwise anybody signed in could push any text to anybody. The function asks the database whether the caller did it and may tell (`tdc_card_notice_check`): a player, its maker, its referee, a director or staff; the notices are rows under the bell (`notifications.md`, "Scorecard notices").
 
 | Kind | Who hears | Says |
 |---|---|---|
@@ -493,12 +492,12 @@ The edge function `notify-card`, called by the page after the write has succeede
 | `agreed`, `disputed`, `reopened` | The other side | Agreed; "X says: …" with the start of the reason; reopened |
 | `deleted` | Everybody else | What was deleted. The page waits for this one before leaving |
 
-- When the referee or a maker who is not playing sends one, everybody playing is told. When staff or a director submit, nobody is: the function knows only the match's own people.
+- When somebody not playing (the referee, the maker, a director or staff) sends one, everybody playing is told.
 - The score reads from the recipient's side. Times are South African time: it is a local arrangement.
 - Somebody put into a match later is told by the database (`match_added`).
-- No account, or no notifications turned on, is not an error (`sent: 0`). A league or tournament team match has its own notifications.
+- No account, or no notifications turned on, is not an error (`sent: 0`). A league's or a tournament's team match: the other team's captains hear of a signature or a dispute (`leagues.md`).
 - A refused login says whether no token was sent or the token was refused and why: the fixes are different.
-- Dead subscriptions are deleted as they are met. Deploy with `npx supabase functions deploy notify-card --use-api`, after its migration.
+- `notify-push` sends them and deletes dead subscriptions as they are met. Deploy with `npx supabase functions deploy notify-card --use-api`, after its migration.
 
 ## Two people scoring at once
 
@@ -518,7 +517,7 @@ A club with bad wifi is the normal case.
 
 - Frames are kept on the phone (`localStorage`, `tdc.match.<id>.queue`) and sent when the connection returns. The pill says "Offline · 2 waiting": "Keep scoring: frames are kept on this phone and sent when you are back online. Settings and corrections wait until then."
 - Undo works on a frame not yet sent. Undoing a sent one, corrections, settings, the time, the referee, the card and deleting need a connection, because they renumber or rework the whole match.
-- Before sending, the card's version is checked. If somebody else scored meanwhile nothing is sent: it would renumber their frames. The page says to check the card against what you wrote down. It also stops at the first frame refused. Frames held back stay on the phone and are said again at each visit; nothing sends or clears them yet.
+- Before sending, the card's version is checked. If somebody else scored meanwhile nothing is sent: it would renumber their frames. The page says to check the card against what you wrote down. It also stops at the first frame refused. Frames held back stay on the phone and are said again at each visit, with **Clear them**, asked first ("Clear the 2 frames kept on this phone? The card keeps what is on it now."), which drops them and reads the card again (Keep them dismisses).
 - Trap: browsers raise `online` more than once; `flushQueue` guards against sending twice.
 - The bar's offline mark is on every page and fires `tdc:offline` and `tdc:online`. Not built: other pages locking what they cannot do offline.
 
@@ -528,7 +527,7 @@ A club with bad wifi is the normal case.
 - No deletes on purpose: Postgres sends only a deleted row's key, so it could not be filtered by match, and the setting that would allow it puts a deleted frame's contents on the channel.
 - **Nothing is taken from the message.** It means something changed, and the page reads again. It also reads again when shown and when the connection returns, so a missed message is harmless.
 - **Never under somebody's hands** (`busyScoring`): a break tapped, a running frame, a question, a frame's card or Match settings open. Then: "Someone else has scored", "Finish what you are doing, then refresh to see it.", and Refresh.
-- Trap: the lag or who-breaks question counts as busy too, on a watcher's phone as well, so until it is answered other phones are offered Refresh instead of following.
+- Trap: the lag or who-breaks question counts as busy on a phone that may answer it, so until it is answered that phone is offered Refresh. A watcher's phone follows.
 - Another phone's change fades out and in (`TDC.liveFade`). The fade starts in the same task as the redraw, or the new score flashes first.
 - The match page keeps its connection while hidden, unlike the others, because it passes over its own re-read in the middle of a frame.
 - **The break in play is shown on every phone as it is tapped.** `tdc_set_break_in_play` keeps it on the match with its frame number and the card's version, so it goes stale by itself when a frame is saved. It is never counted and does not move `card_version`. Seen on another phone, it does not make that phone busy. Not sent offline; the frame carries it. A break tap shows no dots: they read as a glitch.

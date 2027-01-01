@@ -120,18 +120,19 @@ What a player is offered at each point, and the words, are in `competition.md`, 
 - How many names are down can be seen by anybody; whose they are, only by whoever runs the league.
 - A player who is already in asks the LD to withdraw them: the page offers Withdraw only while their name is down. The function lets anybody leave except a team's only captain: "Name another captain first, or ask the league director".
 - **Players need an account**: "Walk-ins and guests cannot play in a league…". Both the search (`tdc_search_league_players`) and a trigger (`private.tdc_league_entrant_needs_account`) hold it. The trigger is on insert only, because joining a walk-in to an account moves rows.
+- **A deleted account** (`foundations.md`, "Deleting an account"): the player stays on the roster as Withdrawn, with their frames, and the placeholder and needs-account checks let a deleted player through. A singles team of one takes "Deleted player" when the site owner removes the name.
 - A player has one place in a season, so one team at a time. Adding somebody already in never moves them or takes their captaincy. Adding a withdrawn player brings them back.
 - Several entries can change at once: `tdc_set_league_entrants_status(ids, status)`, one season at a time.
-- **Removing a player** (`tdc_remove_league_entrant`) deletes their place, even if they have played; their frames stay and still count. Marking them withdrawn keeps it. A singles player with a match made can't be removed, and the refusal shown is the database's own (open in STATUS).
+- **Removing a player** (`tdc_remove_league_entrant`) deletes their place, even if they have played; their frames stay and still count. Marking them withdrawn keeps it. A singles player with a match made, or a walkover, can't be removed: "Ann has a match in this league, so their place can't be removed. Mark them withdrawn instead."
 - Not built: a captain inviting a player; paying a league fee on the site (`payments.md`).
 
 ## Teams
 
 - **The limit** is the team size plus the season's reserves (`max_reserves`, 0 to 10, 2 to start with), counting active players only. Away players don't count. It is a limit on captains: the LD can go over it, and lowering the reserves can leave a team over it. Nobody is taken off.
 - Reserves can be lowered below what a team already has: it keeps its players, and its captain can add nobody until it is under the limit.
-- A captain claims a player who is active and on no team. Refused when full: "Team 0 is full: 7 of 7 active players. Mark somebody away first, or ask the league director." To take a player from another team, that captain releases them first, or the LD moves them.
+- A captain claims a player who is active and on no team. Claiming does not depend on `captains_claim`, which is stored and read by no claiming function. Refused when full: "Team 0 is full: 7 of 7 active players. Mark somebody away first, or ask the league director." To take a player from another team, that captain releases them first, or the LD moves them.
 - The LD moves anybody (`tdc_set_league_entrant`). A move drops the captaincy unless the call keeps it. Frames already played stay with the team they were played for.
-- **Away** is marked by the player, their captain or the LD. Coming back is refused when the team is full, except by the LD.
+- **Away** is marked by the player, their captain or the LD. Coming back is refused when the team is full, except by the LD. A player who asks to come back (`tdc_league_show_interest`, where asking confirms), from away or withdrawn, onto a full team is back in the league with no team and told so under the bell (`league_team_full`); a captain claims them once there is room.
 - Only an active player can be made a captain. **A team's last captain** can't be released, unmade, marked away or withdrawn by a captain or themselves; the LD can do it.
 - **The order of the team** (`tdc_set_team_order`) is only how it is listed. It is refused if the team changed meanwhile.
 - A team has a picture (`team-pictures`, `tdc_set_team_picture`); without one its initials are drawn. It can be changed by its captain or the LD. A deleted team's file stays in storage.
@@ -154,9 +155,11 @@ In the `league` category, on the phone and in the tray (`notifications.md`):
 | The LD lets in somebody who put their name down, unless paying confirms (`league_entry_added`) | The player | "You are in …" |
 | A player asks for a team (`team_join_request`) | Its active captains | Who is asking |
 | They are taken (`team_join_taken`) | The player | The team |
+| A player comes back onto a full team (`league_team_full`) | The player | "… is full, so you are back in the league without a team. A captain can claim you." |
+| A captain signs a team card, or raises a dispute | The other team's active captains | "Scorecard to check: … Sign yours, or say what is wrong."; after the second signature "Match finished"; a dispute with its reason (`notifications.md`, "Scorecard notices"). Matches switch |
 | A side locks its lineup (`lineup_locked`) | The other side's active captains | "… have put their lineup in": lock yours to see it and start the night |
 
-**Not sent:** a fixture made, moved or started, a declined request, a removal, a signature, a frame somebody else changed on a team card (in a singles match it is sent: `matches.md`).
+**Not sent:** a fixture made, moved or started, a declined request, a removal, a frame somebody else changed on a team card (in a singles match it is sent: `matches.md`).
 
 Making the schedule tells nobody because it is the LD's working document: it is often changed or made again, and each time would be another message. Telling the players that it is out would be a separate press (*Claude's*; not built).
 
@@ -405,7 +408,7 @@ There is only one set of frames, so the site never asks whose version is right. 
 - **Changing a frame voids both signatures. Putting it back revives them**, except after a dispute. The lag, the winner, the special win and who played all count as the card; times and the name of who broke don't.
 - **A card can be signed with frames unplayed**: they count for nobody. Empty seats become walkovers, and the page warns first.
 - **The second signature finishes the match.** Nobody approves a league card (`tdc_approve_card` refuses it).
-- Then the frames are locked: "Both captains have signed this card. Only the league director can change it now." The database lets the LD change one, which re-opens the card for both to sign. They tap the frame (A completed card, above); once the card is re-opened its switches are live for everybody who had them.
+- Then the frames are locked: "Both captains have signed this card. Only the league director can change it now." (a singles league's: "Both players have agreed this card. Only the league director can change it now.") The database lets the LD change one, which re-opens the card for both to sign. They tap the frame (A completed card, above); once the card is re-opened its switches are live for everybody who had them.
 - When a captain won't sign, the LD signs for that side.
 - **A dispute** is raised by a captain (the database takes it only from somebody on one of the teams), needs a few words, and is possible only while the card waits for a signature. It puts the match back under way. After it, a side that had signed signs again, even if the frames end up the same.
 - **The LD's own score** (`tdc_set_match_override`) finishes a match without its frames, or over them. It is a separate record that says who set it, can be cleared, and never touches a frame. The page offers it, and the walkover, for a singles match only; a team night has no page for it (Not built).

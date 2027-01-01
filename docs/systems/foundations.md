@@ -85,7 +85,7 @@ Sign-in, emails, people and the walk-in merge, venues, the owner's and staff pag
 
 **⚠ Every table that points at `tbl_players` is named in it**, or a merge silently loses that history. The migration `20261014170000` holds a query that lists every such foreign key: run it rather than trust a list. An array of player ids has no foreign key, so the query misses it (`tbl_deleted_matches.home_players`). A table that names the auth user instead (devices, wallpapers) needs nothing, as an account is never merged away. Patch its text; never retype it.
 
-**Not built:** deleting your account (POPIA, undecided: `STATUS.md` B9). Deleting the auth user leaves the `tbl_players` row, so match history stands.
+Deleting your account: "Deleting an account" below. The `tbl_players` row stays, so match history stands.
 
 ### Nationality
 
@@ -219,6 +219,19 @@ Opened by the profile menu's banner, by ⋯, your names and the verified mark on
 - It is the person's own, so a page that locks its cards (a tournament they don't run) never locks this one (`tdcFree`, `parts/card.js`).
 - A page that doesn't load the shared card gets it the first time the card opens, so no other page pays for it.
 - "Is this you?" and an earlier record are asked on your own profile, not here.
+
+## Deleting an account
+
+`Delete my account` is the Account card's last row (`account-card.js`); it opens a screen of what goes and what stays, and one red button. Built 1 Jan 2027 (`20270101112000_account_deletion`, the `delete-account` edge function; tests 230 and 231).
+
+- **Thirty days, and a sign-in cancels it.** *Why: † Claude's guess, not yet UV's: time to change your mind, and cancelling is just signing in, so there is no support queue.* A request needs a sign-in within the last 10 minutes (the token's `amr`; otherwise the button reads "Sign in again to delete"), signs out every device, and emails when it goes. During the 30 days nothing changes for anybody else. Any sign-in (password, Google, a link, a TV's QR) cancels it: a trigger on `auth.users.last_sign_in_at` (`private.tdc_account_deletion_cancel_on_sign_in`) closes the request, and the page says "Your account won't be deleted" once, as a pill and under the bell (`account_kept`).
+- **Refused, with the reason and no red button,** in this order (`private.tdc_account_deletion_refusal`): the site owner's account; a venue's owner or admin ("Email admin@thediveclub.org to pass it on first"); the only director of an unfinished event ("Add another director first"); an order being made or ready ("Collect it first"); an online top-up under 48 hours old, which PayFast's notice could still land.
+- **Day 30** is an hourly job at :23 (`tdc-account-deletions`, `private.tdc_delete_account`), each deletion in its own block: a failure is recorded on the request and tried again the next hour, and the rest go on. In one transaction: orders waiting or placed are cancelled and refunded, waiting cash top-ups cancelled, then each venue's credits closed with an "Account deleted" adjustment (`shop.md`); entries in tournaments not started Withdrawn, the fee kept; a place in a season not finished Withdrawn on its team, its frames kept (`leagues.md`); identifiers and verifications, roles, notifications and their switches, email preferences, the cart, devices, follows, connect, role and join requests, the CueScore link and not-the-same pairs deleted; the player row kept with its names, `deleted_at` set and no login, picture, nationality or short link; then the login, taking its sessions, push subscriptions, staff place and wallpapers.
+- **The `delete-account` edge function** (`--no-verify-jwt`; the database sets it off after a request and after a deletion, and it is told nothing: it asks `tdc_account_deletion_work` what is waiting) sends the two emails (asked, done) through Resend and removes the picture files through the Storage API, since `storage.objects` refuses a delete in SQL. A failed send or removal is tried again; an email tried five times is given up.
+- **What stays.** Every frame and match: they are the opponents' results too. A deleted player's profile reads "Deleted player" with its matches and nothing else, and they are in no search. Their **real name stays in match histories** (a scorecard, a match's page, a draw), as a walk-in's does, until the site owner presses **Remove the name** on their card in `/staff/players/` (asked first; `tdc_owner_remove_name`). That makes it "Deleted player" there too, and renames a singles team of one (never a team somebody named): "Deleted player (2)" beside another in a season.
+- **Backups** keep what was deleted for 7 days at most.
+- **The merge** refuses a deleted player ("That player's account was deleted, so the record can't be joined") and an account with an open request ("That account is being deleted. It can be joined once its owner signs in again"). A new sign-up with the same email starts clean.
+- **Every table that names a player or a login** is handled by the merge, by this deletion, or both: test 231 lists them from the catalogue and fails on one named in neither.
 
 ## Who may run an event: anybody, three unfinished at once
 

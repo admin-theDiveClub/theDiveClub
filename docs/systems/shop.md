@@ -112,6 +112,7 @@ With less motion none of it moves. Chrome lets a page catch Escape only after a 
 - **Guests can't order**: "Please sign up for your own account."
 - **You may cancel until staff start it**, and the credits come straight back. After that: "Please ask at the bar."
 - **Collect:** café is made when you arrive, and is for that day. Merch within 30 days.
+- **A deleted account** (`foundations.md`, "Deleting an account"): on day 30 orders waiting or placed are cancelled and refunded, then each venue's credits are closed with an "Account deleted" adjustment, and waiting cash top-ups are cancelled. An order the club has started (preparing or ready) stays to be collected, under the kept name. Credit that lands on a deleted player later (that order cancelled, or the nightly job) is closed at once by a trigger on the ledger (`private.tdc_close_deleted_credits`). An order being made or ready, or an online top-up under 48 hours old, refuses the request.
 - **No ID is needed**, to buy or to collect.
 - **Only the account holder may collect**, by showing the order's code or QR. That ties the order to the person, so staff check no ID.
 - Nothing is placed if the cart or a price changed since the page showed it. A double tap or a retry never places or charges twice (an idempotency key).
