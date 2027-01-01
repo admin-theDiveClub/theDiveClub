@@ -448,8 +448,7 @@
 	// anything — so these stay out of the read-only guard above.
 	const CARD_ACTS = new Set([
 		'submitcard', 'agreecard', 'disputecard', 'disputecancel', 'disputesend',
-		'deletematch', 'deletecancel', 'deleteconfirm', 'reopencard',
-		'finishmatch', 'finishnotyet'
+		'deletematch', 'deletecancel', 'deleteconfirm', 'reopencard'
 	]);
 
 	function mbtn(label, cls, dataset, disabled) {
@@ -1573,7 +1572,7 @@
 	// sight and read here, so no caller changed.
 	const NOTE_SAID_MS = 5000;    // how long a message that is not an error stays
 	const NOTE_WATCH_MS = 6000;   // how long "Watching this match" stays
-	let noteStale = null;     // { text, hint, act }: act the button's data-act ('refreshnow' or 'noteok')
+	let noteStale = null;     // { text, hint, act, clear }: act the button's data-act ('refreshnow' or 'noteok'); clear: 'offer' or 'ask' (FA24)
 	let noteOffline = null;   // { text, hint }
 	let noteSaid = null;      // { text, error, links } from the status line
 	let noteWatch = '';       // 'due' until it has been on the pill, 'up' while it is, 'done' after
@@ -1581,8 +1580,12 @@
 	let saidTimer = 0, watchTimer = 0;
 	function paintStageNote() {
 		if (noteStale) {
-			stageMessage(noteStale.text, { hint: noteStale.hint,
-				buttons: [mbtn(noteStale.act === 'refreshnow' ? 'Refresh' : 'OK', 'primary', { act: noteStale.act })] });
+			// Frames held back on this phone (sendQueue) can be cleared, asked first
+			const buttons = noteStale.clear === 'ask'
+				? [mbtn('Clear them', '', { act: 'queueclearyes' }), mbtn('Keep them', '', { act: 'noteok' })]
+				: [mbtn(noteStale.act === 'refreshnow' ? 'Refresh' : 'OK', 'primary', { act: noteStale.act })]
+					.concat(noteStale.clear === 'offer' ? [mbtn('Clear them', '', { act: 'queueclear' })] : []);
+			stageMessage(noteStale.text, { hint: noteStale.hint, buttons });
 			return;
 		}
 		if (noteSaid && noteSaid.error) {
@@ -3570,30 +3573,6 @@
 		if (b.dataset.act === 'result') { setOverlayMode(null); els.overlay.hidden = true; }
 	});
 
-	// The match is over on the card. Asking before submitting is the difference
-	// between a mis-tap costing a tap and a mis-tap locking the night's match:
-	// the frame itself is already saved either way, and only the submission —
-	// which is what actually locks the card — waits for an answer.
-	function showFinishOverlay() {
-		setOverlayMode('finish');
-		const sets = setsNow();   // on sets, the sets won
-		const home = sets ? sets.home : framesWon('home');
-		const away = sets ? sets.away : framesWon('away');
-		const winner = matchWinner();
-
-		els.overlayQ.textContent = winner
-			? `${MATCH[winner].name} wins it, ${Math.max(home, away)}–${Math.min(home, away)}.`
-			: `All square, ${home}–${away}.`;
-		els.overlayHint.textContent = cardState && cardState.no_approval
-			? 'Submitting settles it — this match needs no approval.'
-			: 'Submitting sends it to ' + opponentName() + ' to check.';
-		els.overlayRow.replaceChildren(
-			mbtn('Submit the card', 'result', { act: 'finishmatch' }),
-			mbtn('Not yet', '', { act: 'finishnotyet' })
-		);
-		els.overlay.hidden = false;
-	}
-
 	function showTablePicker() {
 		overlayMode = 'table';
 		els.overlayQ.textContent = 'Which table?';
@@ -3787,24 +3766,26 @@
 				// The pill's Refresh has gone with the pill: the dots on the scores
 				bothScoresDots(refreshFromRemote());
 				return;
+			// Frames held back on this phone (sendQueue): asked first, naming
+			// them (UV, 1 Jan 2027), then dropped and the card read again
+			case 'queueclear': {
+				const n = queuedCount();
+				noteStale = { text: `Clear the ${n} frame${n === 1 ? '' : 's'} kept on this phone?`,
+					hint: 'The card keeps what is on it now.', act: 'noteok', clear: 'ask' };
+				paintStageNote();
+				return;
+			}
+			case 'queueclearyes':
+				noteStale = null;
+				if (!writeQueue(null)) return;
+				renderOfflineNotice();
+				bothScoresDots(refreshFromRemote());
+				return;
 			case 'noteok':
 				noteAnswered();
 				return;
 
 			// ── Scorecard ────────────────────────────────────────────
-			case 'finishmatch': {
-				closeOverlay();
-				// The overlay has closed: the dots on the card's own Submit, else the scores
-				const sent = submitFinishedCard(), submit = document.querySelector('[data-act="submitcard"]');
-				if (submit && submit.offsetWidth) TDCDots.serve(submit, sent, { status: els.stageStatus });
-				else bothScoresDots(sent);
-				return;
-			}
-			case 'finishnotyet':
-				// The card stays open and the Submit button is still there.
-				closeOverlay();
-				TDC.status(els.stageStatus, 'Left open. Submit it when you are ready.', '');
-				return;
 			case 'submitcard':
 				cardAction('tdc_submit_card', { p_match_id: liveMatchId },
 					'Submitted. The other player can check it now.', 'submitted');
@@ -5058,8 +5039,9 @@
 
 		const lines = [];
 		if (waiting) {
+			// A sender not playing (a referee, or its maker) waits on both sides
 			lines.push(div('card-line', mine
-				? 'Submitted. Waiting for ' + opponentName()
+				? 'Submitted. Waiting for ' + (playing ? opponentName() : 'the players')
 					+ (cardState.deadline ? ', until ' + TDC.when.near(cardState.deadline, { mid: true }) : '') + '.'
 				: myTurn
 					? 'Submitted. Does this look right to you?'
@@ -5501,7 +5483,7 @@
 
 		if (q.card_version !== null && m.card_version !== q.card_version) {
 			const n = q.ops.length;
-			noteStale = { text: 'Someone else has scored', act: 'noteok',
+			noteStale = { text: 'Someone else has scored', act: 'noteok', clear: 'offer',
 				hint: (n === 1 ? 'The change saved on this phone has' : `The ${n} changes saved on this phone have`)
 					+ ' not been sent: sending them now would renumber their frames. Check the card against what you wrote down.' };
 			TDC.error(AREA, 'queue held back: card_version moved from ' + q.card_version + ' to ' + m.card_version);
@@ -5710,15 +5692,12 @@
 	// ─────────────────────────────────────────────────────────────────
 	// Finishing
 	//
-	// The target is reached, so the page offers to send the card in rather than
-	// leaving it as a step to remember — a forgotten card is the one nobody ever
-	// agrees. It asks first, because submitting is what locks the card, and a
-	// mis-tap on the deciding frame should cost a tap rather than the night's
-	// match. The frame is saved either way; only the submission waits.
+	// The deciding frame asks nothing (UV, 1 Jan 2027): Submit on the Scorecard
+	// card is the way. Only a tournament match set to Open to dispute submits
+	// itself, below.
 	//
 	// Only on the frame that *ends* it, which is what wasOver carries. Without
-	// that, reopening a finished match to correct something would ask again on
-	// the first correction — and answering would lock it after one fix.
+	// that, correcting a reopened match would submit it at the first fix.
 	// ─────────────────────────────────────────────────────────────────
 
 	let lastKnownOver = false;   // was the match over before the write in hand?
@@ -5738,11 +5717,6 @@
 		if (!cardState || cardState.state !== 'in_progress') return;
 
 		if (lockedOnFinish()) submitFinishedCard();
-		// Otherwise it asks (showFinishOverlay), but that question is drawn on
-		// the old stage, hidden since the new one: nobody saw it, and while it
-		// was up the other phone's changes were held back (FA1). Not asked
-		// until it has its place on the new stage; Submit on the Scorecard
-		// card is the way meanwhile.
 	}
 
 	async function submitFinishedCard() {
