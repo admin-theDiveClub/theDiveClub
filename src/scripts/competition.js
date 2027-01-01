@@ -6306,7 +6306,8 @@
 	// timed or free play; never 0-0), as the live draw publishes a level score
 	// in a group match where the rules allow draws
 	const LEVEL = { fixed_frames: true, timed: true, free_play: true };
-	const levelOk = (m) => isTable() && m.rk.startsWith(tablePrefix()) && /^[rg]\d/.test(m.rk) && !!LEVEL[matchRule(m.rk, m.i).win_type];
+	// A level score is published only where Draws allowed is on (UV, 1 Jan 2027), in a table's round and a win condition that can end level
+	const levelOk = (m) => !!event.draws_allowed && isTable() && m.rk.startsWith(tablePrefix()) && /^[rg]\d/.test(m.rk) && !!LEVEL[matchRule(m.rk, m.i).win_type];
 	// The match card (UV, 9 Dec): one card for everybody, its parts in order.
 	// "Let the scores and lag sit in a "card" (just a simple outline)"; "every
 	// card (Directors and players) will be: Scores Card: Match History bars for
@@ -9385,8 +9386,8 @@
 			}))));
 		}
 		openGo();
-		// A level score publishes where the league allows a draw, or the win condition is one that can end level
-		const levelOk = () => !!event.draws_allowed || !!LEVEL[matchRule(m.rk, m.i).win_type];
+		// A level score publishes only where the league allows a draw (UV, 1 Jan 2027: Draws allowed decides)
+		const levelOk = () => !!event.draws_allowed;
 		// The card's buttons, always there, each greyed while it cannot act
 		const acts = node('div', 'mg-mc-acts');
 		acts.append(actCard('start', 'Start match', () => act(() => call('tdc_create_league_match', { p_fixture_id: f.fixture_id })), 'go'));
