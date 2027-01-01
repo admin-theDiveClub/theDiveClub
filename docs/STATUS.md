@@ -441,7 +441,6 @@ Real, small, and none of them blocking.
 
 | Check | What it wants |
 |---|---|
-| `match-singles`, `match-doubles`, `dots-taps` | Two Dots bugs fail them, on the site: the lag switch serves dots on a card already redrawn (`setBreakSide`), and Abandon frame's dots are on the old stage's `.mv-more-q`. Open |
 | `dots-taps`, director half | Co-ordinators: Player 03 not found, Add off, no cross. Not looked into |
 | `sandbox-parts` | The event card's details run past its foot on a phone. For UV |
 | WebKit | The checks that write (a team night, singles, doubles, a tournament's run, staff, a venue, the shop, a profile) have not been run there. After a reset and a seed: `node tools/page-check/check.mjs <page> --engine webkit --widths 420` |
