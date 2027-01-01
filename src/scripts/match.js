@@ -229,6 +229,11 @@
 		const away = framesWon('away');
 
 		switch (MATCH.rules.win_condition_type) {
+			// A timed match with frames set is a race to them against the clock
+			// (UV, 4 Dec: the Win condition card's table, rule-cards.js), so it
+			// ends at them (docs/design/competition-page.md, step 12; FA31).
+			// With none set it ends when the players say so, as free play.
+			case 'timed':
 			case 'race_to':
 				if (!(t > 0)) return null;
 				if (home >= t) return 'home';
@@ -259,7 +264,7 @@
 				return home > away ? 'home' : 'away';
 
 			default:
-				// Timed and free play end when the players say so, not by score.
+				// Free play ends when the players say so, not by score.
 				return null;
 		}
 	}
@@ -2442,7 +2447,7 @@
 		}
 
 		if (!r.shot_clock_enabled && r.max_match_minutes === 0) {
-			body.append(div('time-note', 'No shot clock and no match clock for this match. Both are turned on in Match settings.'));
+			body.append(div('time-note', 'No shot clock and no match clock for this match.'));
 		}
 
 		paintTimes();
@@ -3485,7 +3490,7 @@
 		await savingFinished(error === NOT_SENT ? error : null, '');
 		if (error) return false;
 		tellTheOther('time_set');
-		return iso ? 'Time saved. Both players have been told.' : 'Time cleared.';
+		return iso ? 'Time saved. The players have been told.' : 'Time cleared.';
 	}
 
 	// ─── Details: the match's facts, for everybody (new-ui.md §6) ───
@@ -3702,7 +3707,7 @@
 
 	function abandonFrame() {
 		const no = pushFrame({ status: 'abandoned', result_event: null, winner_side: null });
-		const done = `Frame ${no} abandoned. A reason is required in the real thing.`;
+		const done = `Frame ${no} abandoned.`;
 		// The dots on ⋯, where it was asked for: no score changes, and its card has closed
 		const more = els.stage.querySelector('.mv-more-q');
 		if (liveMatchId) { const saved = persistFrame(no, done); if (more) TDCDots.serve(more, saved, { status: els.stageStatus }); }
@@ -5031,11 +5036,24 @@
 		// it is the other side's to answer; only the sender may Withdraw it.
 		const sentIt = cardState.submitted_by && cardState.submitted_by === myPlayerId;
 		const mine = submittedByUs();
-		const myTurn = waiting && myPlayerId && !mine;
+		// Only the players answer a card (tdc_answer_card): not a watcher, the
+		// referee, staff or a director, who have a player record too (FA22)
+		const playing = !!mySide();
+		const myTurn = waiting && playing && !mine;
 		// A published result is settled. There is nothing to agree to, so the
 		// only thing a player can still do is say it is wrong, and only while
 		// the window the coordinator set is open.
-		const canObject = !!cardState.published && !!cardState.can_object && !!myPlayerId;
+		const canObject = !!cardState.published && !!cardState.can_object && playing;
+		// Withdraw is the sender's, if they play in it or made it without
+		// playing (tdc_reopen_card, private.tdc_made_match): never a referee,
+		// staff or a director who sent it
+		const madeIt = !playing && MATCH.createdBy === myUserId && !MATCH.inCompetition
+			&& !(MATCH.context && MATCH.context.kind !== 'social');
+		const mayWithdraw = sentIt && (playing || madeIt);
+		// A tournament's coordinator approves the result before it counts: the
+		// players agreeing settles the card for them, not the result
+		const toApprove = !!(MATCH.context && MATCH.context.kind === 'tournament')
+			&& ['coordinator_approval', 'both'].includes(MATCH.rules.approval_mode);
 		els.rvCard.classList.toggle('needs-answer', !!(myTurn || canObject));
 
 		const lines = [];
@@ -5043,7 +5061,7 @@
 			lines.push(div('card-line', mine
 				? 'Submitted. Waiting for ' + opponentName()
 					+ (cardState.deadline ? ', until ' + TDC.when.near(cardState.deadline, { mid: true }) : '') + '.'
-				: myPlayerId
+				: myTurn
 					? 'Submitted. Does this look right to you?'
 					: 'This card has been submitted.'));
 			if (mine && cardState.deadline) {
@@ -5070,7 +5088,9 @@
 					: cardState.by_silence ? 'Agreed — nobody disputed it in time.'
 						: 'Agreed by both players.'));
 			if (cardState.at) lines.push(div('card-note', TDC.when.near(cardState.at)));
-			lines.push(div('card-note', 'This result is final.'));
+			lines.push(div('card-note', toApprove
+				? 'It is published once whoever runs the tournament approves it.'
+				: 'This result is final.'));
 		}
 
 		if ((myTurn || canObject) && disputing) {
@@ -5103,7 +5123,7 @@
 				actions.push(mbtn('Yes, delete this match', '', { act: 'deleteconfirm' }),
 					mbtn('Keep it', '', { act: 'deletecancel' }));
 			} else {
-				if (waiting) actions.push(mbtn('Withdraw', '', { act: 'reopencard' }));
+				if (waiting && mayWithdraw) actions.push(mbtn('Withdraw', '', { act: 'reopencard' }));
 				if (offerDelete()) actions.push(mbtn('Delete match', '', { act: 'deletematch' }));
 			}
 		}
@@ -5151,7 +5171,7 @@
 				rows.push(div('card-line', 'Sent back by whoever is running this competition.'));
 				if (cardState.note) rows.push(div('card-note', '“' + cardState.note + '”'));
 			}
-		} else if (state === 'awaiting' && (mine || !myPlayerId)) {
+		} else if (state === 'awaiting' && (mine || !mySide())) {
 			// Without knowing who we are, the answer buttons are a guess, and
 			// offering someone the chance to agree with themselves is worse
 			// than saying less.
@@ -5718,7 +5738,11 @@
 		if (!cardState || cardState.state !== 'in_progress') return;
 
 		if (lockedOnFinish()) submitFinishedCard();
-		else showFinishOverlay();
+		// Otherwise it asks (showFinishOverlay), but that question is drawn on
+		// the old stage, hidden since the new one: nobody saw it, and while it
+		// was up the other phone's changes were held back (FA1). Not asked
+		// until it has its place on the new stage; Submit on the Scorecard
+		// card is the way meanwhile.
 	}
 
 	async function submitFinishedCard() {
@@ -5958,9 +5982,11 @@
 		if (draft.points && !draft.remotePoints) return true;
 		// Another phone's break event is not this phone scoring (onBreakInPlay)
 		// A question on the yellow pill (stageAsk) holds it back as the
-		// overlay that asked it did
-		if (draft.remoteBreak) return !!(overlayMode || stageAsk || frameCardNo !== null);
-		return !!(draft.break_outcome || frameStartedAt !== null || overlayMode || stageAsk || frameCardNo !== null);
+		// overlay that asked it did, for somebody who can answer it: on a
+		// watcher's phone it is asked of nobody, so the phone follows (FA21)
+		const asking = !!stageAsk && canEdit;
+		if (draft.remoteBreak) return !!(overlayMode || asking || frameCardNo !== null);
+		return !!(draft.break_outcome || frameStartedAt !== null || overlayMode || asking || frameCardNo !== null);
 	}
 
 	function onRemoteChange() {
@@ -6302,11 +6328,15 @@
 	for (const type of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(type, idleWake, { passive: true, capture: true });
 	document.addEventListener('scroll', idleWake, { passive: true, capture: true });
 	document.addEventListener('visibilitychange', () => { if (!document.hidden) idleWake(); });
-	// The first round once the page is in (the loading screen has no event
-	// for it, so it is looked for four times a second until then)
-	const idleStart = setInterval(() => {
-		if (TDCLoader.up || !knobDrawn) return;
-		clearInterval(idleStart);
-		idleRest();
-	}, 250);
+	// The first round once the page is in: when the loading screen goes
+	// ('tdc-loader', loader.js), where a match's ring was drawn. New Match and
+	// the team scorecard draw none, so nothing is left running there (it was
+	// looked for four times a second, for ever)
+	function idleFirst() {
+		if (TDCLoader.up) return;
+		document.removeEventListener('tdc-loader', idleFirst);
+		if (knobDrawn) idleRest();
+	}
+	document.addEventListener('tdc-loader', idleFirst);
+	idleFirst();
 })();
