@@ -441,3 +441,8 @@ verify_jwt = false
 # nothing and asks the database what is due, so a stranger's call changes nothing. Deploy with --no-verify-jwt.
 [functions.pro-feed]
 verify_jwt = false
+
+# Deleting an account (B9): set off by the database with no login. It is told nothing and asks the
+# database what is waiting (the emails, the pictures), so a stranger's call changes nothing. Deploy with --no-verify-jwt.
+[functions.delete-account]
+verify_jwt = false

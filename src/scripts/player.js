@@ -42,6 +42,9 @@
 // Challenge and More (on somebody else's) have nothing behind them yet (UV, 5
 // Nov: shown, a tap says so).
 //
+// A deleted player's profile (B9; UV, 1 Jan 2027; tdc_player_profile's deleted):
+// "Deleted player" and its matches, nothing else (renderDeleted).
+//
 // Needs: tdc.js, match-settings.js (TDCMatchDef), player-star.js,
 // player-graphs.js, player-stats.js, and the shared parts: parts/common.js, card.js, squares.js,
 // hint.js (parts.css).
@@ -180,6 +183,28 @@
 		renderRate();
 	}
 
+	// ─── A deleted player (B9; UV, 1 Jan 2027) ───
+	// "Deleted player" and its matches, nothing else: no picture, names, numbers, icons or
+	// tabs. The real name stays only in match histories (a match's page, a draw).
+	function renderDeleted() {
+		document.title = 'Deleted player — The Dive Club';
+		els.pic.replaceChildren(avatar(null, 'Deleted player', 'pp-pic-inner'));
+		els.name.textContent = 'Deleted player';
+		for (const e of [els.full, els.verified, els.rate, els.numbers, els.actions, els.views, els.cHead]) e.hidden = true;
+		// The tabs' card shows the Matches section alone
+		const keep = els.matches.closest('.pp-section');
+		const hideBut = (box) => {
+			for (const c of box.children) {
+				if (c === keep) continue;
+				if (c.contains(keep)) { c.hidden = false; hideBut(c); } else c.hidden = true;
+			}
+		};
+		hideBut(document.querySelector('.pp-tabs'));
+		renderMatches();
+		els.body.hidden = false;
+		fitName();
+	}
+
 	// The rating, on the hero's right (UV, 18 Dec; on the picture's rim until then):
 	// the profiled player's, with how it moved in 30 days and its line.
 	function renderRate() {
@@ -237,7 +262,7 @@
 	const pressed = (e) => e.type === 'click' || ((e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), true));
 	for (const type of ['click', 'keydown']) {
 		els.names.addEventListener(type, (e) => {
-			if (!them || !pressed(e)) return;
+			if (!them || them.player.deleted || !pressed(e)) return;
 			if (them.player.is_me) openAccount('details', els.names); else openDetails();
 		});
 		els.verified.addEventListener(type, (e) => { if (them && them.player.is_me && pressed(e)) openAccount('id', els.verified); });
@@ -245,7 +270,7 @@
 	els.more.addEventListener('click', () => { if (them && them.player.is_me) openAccount(undefined, els.more); });
 	// The hero's empty space: Details, for anybody
 	els.hero.addEventListener('click', (e) => {
-		if (!them || e.target.closest('button, a, [role="button"], .pp-pic-wrap, .pp-names, .mg-msg')) return;
+		if (!them || them.player.deleted || e.target.closest('button, a, [role="button"], .pp-pic-wrap, .pp-names, .mg-msg')) return;
 		openDetails();
 	});
 
@@ -1584,6 +1609,7 @@
 		]);
 		if (!check(theirs, 'profile')) return;
 		them = theirs.data;
+		if (them.player.deleted) { renderDeleted(); return; }
 		checkMore(them);
 
 		if (!them.player.is_me) {

@@ -6,7 +6,8 @@
 //
 //   TDCAccount.open()          the card at its list of screens
 //   TDCAccount.open('id')      straight to one: details · signin · password ·
-//                              devices · notifications · id · credits · redeem
+//                              devices · notifications · id · credits · redeem ·
+//                              delete
 //
 // Opened by the profile menu's banner (nav.js), by "More options", your names
 // and the verified mark on your own profile (player.js), and by the old address, which
@@ -30,6 +31,10 @@
 //                          your orders; a tap opens the Add credits card or
 //                          the order card
 //   Redeem a code          the venue when there are several, the code, Redeem
+//   Delete my account      what goes and what stays, each line only where it applies
+//                          (tdc_my_account_deletion); one red footer button, or "Sign in
+//                          again to delete" after 10 minutes; refused with the reason
+//                          and no button (B9; UV, 1 Jan 2027)
 // Definitions keep on Save; switches, sign-outs and a redeemed code at once.
 //
 // On every page (layout.html), after tdc.js, ring-status.js and
@@ -94,7 +99,8 @@ const TDCAccount = (() => {
 		notifications: ['Notifications', notificationsScreen],
 		id: ['ID', idScreen],
 		credits: ['Credits and orders', creditsScreen],
-		redeem: ['Redeem a code', redeemScreen]
+		redeem: ['Redeem a code', redeemScreen],
+		delete: ['Delete my account', deleteScreen]
 	};
 	const providers = () => (user.app_metadata && user.app_metadata.providers) || [];
 
@@ -111,7 +117,8 @@ const TDCAccount = (() => {
 			row('notifications', ''),
 			row('id', ''),
 			row('credits', ''),
-			row('redeem', '')
+			row('redeem', ''),
+			row('delete', '')
 		].filter(Boolean));
 		// This device only (28 Nov, the device manager): supabase-js's default
 		// signs out every device; the others are signed out on their screen
@@ -137,11 +144,25 @@ const TDCAccount = (() => {
 			try { page = await make(); }
 			catch (e) { TDC.error(AREA, 'that screen could not be read.', e, status()); return; }
 			if (!page) return;
-			page.tdcBack = () => TDCCard.turn('Account', menu(), -1);
+			page.tdcBack = () => { danger(false); TDCCard.turn('Account', menu(), -1); };
 			TDCCard.turn(title, page, 1);
+			danger(!!page.tdcDanger);
 			showing = { key, page };
 		})();
 		return from ? TDC.busy(from, making, status()) : making;
+	}
+
+	// The footer button red (how-we-design.md: red is danger) while a screen asks for it
+	// (page.tdcDanger), the card's own blue-green again on any other, or once it closes
+	let watching = false;
+	function danger(on) {
+		const b = TDCCard.els.save;
+		b.classList.toggle('btn-danger', on);
+		b.classList.toggle('btn-primary', !on);
+		if (on && !watching) {
+			watching = true;
+			TDCCard.dlg.addEventListener('close', () => danger(false));
+		}
 	}
 
 	async function open(screen) {
@@ -690,6 +711,117 @@ const TDCAccount = (() => {
 		code.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go2.click(); } });
 		return page;
 	}
+
+	// ─── Delete my account (B9; designed with UV, 1 Jan 2027) ───
+	// What goes on the day and what stays, a line each only where it applies, then one red
+	// footer button. The request signs out every device and an email says when; signing in
+	// before then cancels it. It needs a sign-in in the last 10 minutes: older, the button
+	// opens the sign-in card, which comes back to this screen. Refused (an event nobody else
+	// runs, a venue, an order being made, a payment going through, the site owner): the
+	// reason, and no button.
+	const ORDER_GOES = { placed: 'placed', waiting: 'waiting for payment' };
+	async function deleteScreen() {
+		const { data: d, error } = await supabaseClient.rpc('tdc_my_account_deletion');
+		if (error) { TDC.showSupabaseError(AREA, error, status()); return null; }
+		const page = node('div', 'mg-account');
+		if (d.refused) {
+			page.append(node('p', null, d.refused));
+			return page;
+		}
+		const on = TDC.when.date(d.due_at);
+		const line = (words, sub) => {
+			const r = node('div', 'mg-account-item'), w = node('div', 'mg-account-words');
+			w.append(node('span', 'mg-account-name', words));
+			if (sub) w.append(node('span', 'mg-account-sub', sub));
+			r.append(w);
+			return r;
+		};
+		const goes = node('div', 'mg-account-list');
+		goes.append(...[
+			line('Your login', (d.email ? d.email + ', ' : '') + 'and how you sign in'),
+			line('Your profile', 'It reads “Deleted player”, with your matches'),
+			d.picture ? line('Your picture') : null,
+			d.document ? line(d.document === 'passport' ? 'Your passport and where it was verified' : 'Your SA ID and where it was verified') : null,
+			...d.credits.map((c) => line(credits(c.credits) + ' at ' + c.venue, 'Lost: credits are not refunded')),
+			...d.orders.map((o) => line('Order ' + o.label + ' (' + (ORDER_GOES[o.status] || o.status) + ')', 'Cancelled')),
+			...d.events.map((e) => line(e.name, e.kind === 'league' ? 'Withdrawn from your team' : 'Marked Withdrawn; the fee is not refunded')),
+			d.personal ? line('Follows, notifications and devices') : null
+		].filter(Boolean));   // append(null) would write "null"
+		const stays = node('div', 'mg-account-list');
+		if (d.matches) {
+			stays.append(line((d.frames === 1 ? '1 frame' : d.frames + ' frames') + ' in ' + (d.matches === 1 ? '1 match' : d.matches + ' matches'),
+				'They are your opponents’ results too'));
+		}
+		stays.append(line('Your name in match histories', 'As a walk-in’s is, until you ask admin@thediveclub.org to remove it'));
+		page.append(TDCParts.heading('Goes on ' + on + ', for good'), goes, TDCParts.heading('Stays'), stays,
+			node('p', 'hint', 'Deleting signs you out everywhere, and an email says when it happens. Signing in before ' + on + ' cancels it.'));
+		page.tdcDanger = true;
+		if (!d.fresh) {
+			// Older than 10 minutes: sign in again, and come back here
+			page.tdcSaveWords = 'Sign in again to delete';
+			page.tdcSave = () => {
+				if (typeof TDCSignIn === 'undefined') { TDC.error(AREA, 'the sign-in card is missing (sign-in.js), so you can\'t sign in again here.', null, status()); return false; }
+				setTimeout(() => TDCSignIn.open({ next: '/players/?me&account=delete' }), 0);
+				return true;
+			};
+			return page;
+		}
+		page.tdcSaveWords = 'Delete my account';
+		page.tdcSave = async () => {
+			const { data: asked, error: refused } = await supabaseClient.rpc('tdc_request_account_deletion');
+			if (refused) { TDC.showSupabaseError(AREA, refused, status()); return false; }
+			// The server has signed out every device; this one's token lasts until it expires
+			const { error: out } = await supabaseClient.auth.signOut({ scope: 'local' });
+			if (out) console.error('[' + AREA + '] this device could not sign itself out after the request; the server has.', out);
+			const done = node('div', 'mg-account');
+			done.append(node('p', null, 'Your account will be deleted on ' + TDC.when.date(asked.due_at) + '.'),
+				node('p', 'hint', 'You are signed out everywhere, and an email is on its way. Signing in before then cancels it.'));
+			done.tdcSaveWords = 'Done';
+			done.tdcSave = () => { location.replace('/'); return false; };
+			danger(false);
+			TDCCard.turn('Delete my account', done, 1);
+			TDCCard.dlg.addEventListener('close', () => location.replace('/'), { once: true });
+			return false;
+		};
+		return page;
+	}
+
+	// A deletion a sign-in just cancelled (B9): the page the person lands on says so. Asked
+	// once a sign-in, in its first 10 minutes, so a page load costs nothing otherwise
+	const ASKED = 'tdc.deletion-asked';   // the session last asked about
+	async function cancelledNote() {
+		if (typeof supabaseClient === 'undefined') return;
+		const { data, error } = await supabaseClient.auth.getSession();
+		if (error) { console.error('[' + AREA + '] the sign-in could not be read, so a cancelled deletion is not looked for.', error); return; }
+		const s = data && data.session;
+		if (!s) return;
+		let claims;
+		try { claims = JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); }
+		catch (e) { console.error('[' + AREA + '] the sign-in\'s token could not be read.', e); return; }
+		const at = Math.max(0, ...(Array.isArray(claims.amr) ? claims.amr : []).map((a) => a.timestamp || 0));
+		if (Date.now() / 1000 - at > 600) return;
+		let asked = null;
+		try { asked = localStorage.getItem(ASKED); localStorage.setItem(ASKED, claims.session_id || ''); } catch (e) { /* asked every page then: still once on the server */ }
+		if (asked && asked === claims.session_id) return;
+		const { data: note, error: noted } = await supabaseClient.rpc('tdc_account_deletion_cancelled');
+		if (noted) { console.error('[' + AREA + '] could not look for a cancelled deletion.', noted); return; }
+		if (!note) return;
+		const host = document.querySelector('main') || document.body;
+		const pill = node('div');
+		pill.style.margin = 'var(--space-4) auto';
+		const ok = node('button', 'btn btn-secondary btn-sm', 'Done');
+		ok.type = 'button';
+		ok.addEventListener('click', () => TDCParts.message(pill, ''));
+		host.prepend(pill);
+		if (typeof TDCParts === 'undefined') {
+			console.error('[' + AREA + '] the message pill is missing (parts/common.js), so the line is plain.');
+			pill.textContent = 'Your account won’t be deleted: you signed in, so everything stays as it was.';
+			return;
+		}
+		TDCParts.message(pill, 'Your account won’t be deleted', { hint: 'You signed in, so everything stays as it was.', buttons: [ok] });
+	}
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cancelledNote, { once: true });
+	else cancelledNote();
 
 	// ready: the pop-up card and its styles, on a page without them (parts/sanctioned.js);
 	// countries: the staff page's Verify ID searches the same list

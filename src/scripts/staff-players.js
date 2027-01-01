@@ -15,6 +15,10 @@
 // the search is the site's one (tdc_search_players). Writes: tdc_ask_to_connect,
 // tdc_staff_link_account, tdc_owner_join_walk_ins, tdc_owner_not_same; after each, both
 // read again.
+// A deleted player (B9, 1 Jan 2027) is in Everyone as Deleted, found by the search here though
+// the site's search leaves them out; their card has Remove the name (UV: the site owner, on
+// request; asked first), which makes them "Deleted player" in match histories too
+// (tdc_owner_remove_name).
 // Needs: supabaseClient.js, tdc.js, parts/common.js, card.js (parts.css), staff.css.
 
 TDCLoader.hold((async () => {
@@ -30,7 +34,7 @@ TDCLoader.hold((async () => {
 	const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 	const some = (n, word, many) => n.toLocaleString('en-ZA') + ' ' + (n === 1 ? word : many || word + 's');
 	const TYPE = { member: 'Member', walk_in: 'Walk-in', guest: 'Guest' };
-	const kind = (p) => (p.has_account ? 'Account' : TYPE[p.player_type] || p.player_type);
+	const kind = (p) => (p.deleted_at ? 'Deleted' : p.has_account ? 'Account' : TYPE[p.player_type] || p.player_type);
 	const walkIn = (p) => !p.has_account && (p.player_type === 'walk_in' || p.player_type === 'guest');
 	const lastPlayed = (p) => (p.last_played ? TDC.when.date(p.last_played) : '');
 
@@ -60,6 +64,12 @@ TDCLoader.hold((async () => {
 		if (asked !== searchAsked) return;   // a later search has started
 		if (error) { TDC.showSupabaseError(AREA, error, statusEl); return; }
 		found = new Set((data || []).map((p) => p.id));
+		// The site's search leaves deleted players out; here they are found by their names
+		const words = term.toLowerCase();
+		for (const p of people.values()) {
+			if (p.deleted_at && [p.display_name, p.first_name, p.last_name, [p.first_name, p.last_name].filter(Boolean).join(' ')]
+				.some((n) => n && n.toLowerCase().includes(words))) found.add(p.id);
+		}
 		everyone.open = true;
 		drawEveryone();
 	}
@@ -204,10 +214,32 @@ TDCLoader.hold((async () => {
 	function personCard(p) {
 		const body = node('div', 'fd-page staff-event-card staff-pair-card');
 		body.append(sideOf(p));
+		if (p.deleted_at) {
+			body.append(node('p', 'hint', 'Deleted ' + TDC.when.date(p.deleted_at) + '. ' + (p.display_name === 'Deleted player' && !p.first_name && !p.last_name
+				? 'The name is removed from match histories.' : 'The name still shows in match histories.')));
+			if (p.display_name !== 'Deleted player' || p.first_name || p.last_name) {
+				const remove = node('button', 'btn btn-danger', 'Remove the name');
+				remove.type = 'button';
+				remove.addEventListener('click', () => TDC.busy(remove, removeName(p), TDCCard.els.status));
+				body.append(remove);
+			}
+			TDCCard.open(kind(p), body, null);
+			return;
+		}
 		const staff = node('a', 'btn btn-secondary', 'Open on the staff page');
 		staff.href = '/staff/?p=' + encodeURIComponent(p.id);
 		body.append(staff);
 		TDCCard.open(kind(p), body, null);
+	}
+
+	// A deleted player's name out of match histories, on their request: asked first, naming it
+	async function removeName(p) {
+		if (!confirm('Remove ' + p.display_name + '’s name?\n\nEvery match, draw and scorecard of theirs shows “Deleted player” instead. It cannot be undone.')) return;
+		try { await TDCCard.call('tdc_owner_remove_name', { p_player_id: p.id }); }
+		catch (err) { TDC.showSupabaseError(AREA, err, TDCCard.els.status); return; }
+		TDCCard.close();
+		await load();
+		TDC.status(statusEl, '✓ ' + p.display_name + '’s name is removed. Their matches show “Deleted player”.', 'success');
 	}
 
 	// ─── The writes a drop makes, asked first, naming both (how-we-design.md 11) ───
