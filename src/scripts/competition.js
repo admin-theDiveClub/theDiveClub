@@ -1126,9 +1126,9 @@
 	// The approval tree's settings in a line, in the site's own words (TDCMatchDef)
 	function approvalSummary() {
 		const windowed = event.approval_mode === 'dispute_window' || event.approval_mode === 'both';
-		// A league has no Approval: a night settles on both captains' signatures whatever it says
+		// A team league has no Approval: a night settles on both captains' signatures whatever it says (a singles league follows it)
 		return [event.referee_required ? 'Referee at every match' : '', TDCMatchDef.SCORE_ENTRY[event.score_entry_mode] || event.score_entry_mode,
-			LEAGUE ? '' : (TDCMatchDef.APPROVAL[event.approval_mode] || event.approval_mode) + (windowed ? ' (' + event.dispute_window_hours + 'h)' : '')].filter(Boolean).join(' · ');
+			LEAGUE && teamLeague() ? '' : (TDCMatchDef.APPROVAL[event.approval_mode] || event.approval_mode) + (windowed ? ' (' + event.dispute_window_hours + 'h)' : '')].filter(Boolean).join(' · ');
 	}
 	// The approval tree (TDCRuleTree.approval): Referee at every match, Scores
 	// entered by as the ladder, Approval as four drawn choices, the dispute
@@ -1139,11 +1139,11 @@
 		const page = div('');
 		page.className = 'mg-approval';
 		const tree = TDCRuleTree.approval(st);
-		// A league hides Approval and its window (kept as they are): they do nothing there. The tree is
+		// A team league hides Approval and its window (kept as they are): they do nothing there. The tree is
 		// its head, Referee, Scores entered by, then the approval choices and the window: drop what follows Scores
-		if (LEAGUE) {
+		if (LEAGUE && teamLeague()) {
 			const scores = tree.querySelector('[data-key="score_entry_mode"]');
-			if (!scores) throw new Error('the approval tree has no Scores entered by card to keep a league’s page to.');
+			if (!scores) throw new Error('the approval tree has no Scores entered by card to keep a team league’s page to.');
 			while (scores.nextElementSibling) scores.nextElementSibling.remove();
 		}
 		page.append(tree);
