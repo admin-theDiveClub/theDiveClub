@@ -7,7 +7,8 @@ UV's own decisions are unmarked. *Claude's* marks what Claude recommended and UV
 | | State |
 |---|---|
 | The tables (§3), the settings (§4), permissions (§6), the venue's tables (§8) | Built |
-| Every read and every write on the new tables | Built, by the league and tournament functions under their own names, not the single set of §10 |
+| Every write on the new tables | Built, by the league and tournament functions under their own names, not the single set of §10 |
+| Every read on the new tables | **Not built:** the pages still read old tables directly (`tbl_tournaments`, `tbl_leagues`, `tbl_league_standing_columns`, `tbl_league_seasons`, `tbl_league_fixtures`, `tbl_teams`, `tbl_tournament_fixtures`): `competition.js`, `league-card.js`, `match.js`, `competition-my-match.js`, `player-star.js`, `tdc.js` |
 | One page for each job (§11) | Built |
 | Rules version 4 on new matches (§5) | Built: every match made since 17 Dec |
 | Dropping the old tables (§3.11) | **Not built**: `competitions-functions.md` |
@@ -258,7 +259,7 @@ Removing an entry that has played, was awarded a fixture or paid on the site mar
 
 ### 3.10 Frames
 
-`tbl_frame_participants.play_order` records who shot first in a doubles frame. `tbl_frames` still has four columns nothing writes (`referee_player_id`, `break_player_id`, `clicker_log`, `abandon_reason`), to be dropped with the old tables.
+`tbl_frame_participants.play_order` records who shot first in a doubles frame. `tbl_frames` still has three columns nothing writes (`referee_player_id`, `break_player_id`, `clicker_log`), to be dropped with the old tables. `abandon_reason` is written, by the CueScore import, for a frame not played.
 
 ### 3.11 Dropped
 

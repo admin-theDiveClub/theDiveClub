@@ -7,7 +7,7 @@ The profile, how its numbers are counted, the star and the rating, Compare, foll
 - A profile is `/players/?p=<id>`, for signed-in people only; a visitor is asked to sign in and brought back. `/players/?me` is your own. `/players/` alone is the search, the feed and who you follow.
 - Somebody else's opens on **Compare**, beside you. **Profile** is the other tab. Your own has no tabs.
 - On Compare every graph is drawn once with both players on it: the left one green, the right one cream (UV, 18 Dec). No graph is split into halves.
-- The page goes: the hero with the rating on its right, four numbers, the buttons, the star, Where you stand, then a switch of six sections. Overview and Events are built.
+- The page goes: the hero with the rating on its right, four numbers, the buttons, the star, Where you stand, then a switch of six sections, all built.
 - A tap on almost any drawing opens its hint card (UV, 19 Dec; below).
 - Every number is counted in the browser from finished frames of finished matches. Nothing is stored. Matches in any other state are listed but not counted.
 - Doubles are listed, never counted. A social team match's frames count.
@@ -53,7 +53,7 @@ The profile, how its numbers are counted, the star and the rating, Compare, foll
 | The tick | The Account card's ID |
 | More | The Account card (`foundations.md`, "The Account card"); `&account=<screen>` opens it from a link |
 
-- The earlier record is found by your confirmed email. If you and the walk-in are both in one competition the join is refused: "Ask whoever runs it to remove one of the two first."
+- The earlier record is found by your confirmed email. If you and the walk-in are both in one competition the join is refused, in the merge's words: "These two records are both entered in the same competition. Please ask an owner or admin to resolve this." A plainer message is FA33 (`STATUS.md`).
 - The picture and the names are outlined once as the page opens, to show they can be tapped.
 - **An earlier record:** a pill under your hero asks one thing at a time, a director's question first. "Is this you?" with the walk-in's name and tournament: Yes or Not me. Or "We found your earlier record": Link it. Either joins the two records on the server (`tdc_answer_connect`, `tdc_claim_my_walk_in`) and the page opens again, because your player id is then the walk-in's.
 
@@ -251,7 +251,7 @@ Clockwise from the top (`LEAGUE_SPOKES`):
 
 ### The league star
 
-On each league in a profile and on Compare, nowhere else. A team's star is counted but not drawn (`leagues.md`, "Every team's star on its card").
+On each league in a profile and on Compare, nowhere else. A team's star is drawn in the tournament page's Player view (`competition.md`, "Player"), not on a team's card (`leagues.md`, "Every team's star on its card").
 
 - Their frames in that league alone. **No starting frames:** the league is where you feel the heat, while starting frames protect the profile.
 - The grey pentagon is UV's standards, the same for every league. In a team league Win %'s is 50, because a league's average win rate always is.

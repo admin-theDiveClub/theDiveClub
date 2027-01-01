@@ -177,7 +177,7 @@ A frame last set by a higher rank cannot be changed by a lower one: "Frame 1 was
 
 ## Starting a match
 
-New Match is the match page before it starts: `/match/?new=1` (`TDCNewMatch`, `scripts/match-new.js`; `/matches/new/` forwards there). Nothing is in the database until Start. Leaving everything as it is gives the simple card: 8-Ball, race to 5, breaks not recorded.
+New Match is the match page before it starts: `/match/?new=1` (`TDCNewMatch`, `scripts/match-new.js`; `/matches/new/` forwards there). Nothing is in the database until Start. Leaving everything as it is gives the simple card: 8-Ball, race to 5, breaks recorded.
 
 1. **Two sides**, you in home's first seat. A tap opens a side's card: its players in seat order (dragged, or moved by the handle's arrow keys), a cross to take one out, a search while a seat is free. The card goes when the side is full.
 2. **Four tiles:** Win condition, Discipline, Type, Officials (the referee, and Scores and approval). They open the competition's own cards (`TDCRuleCards`).

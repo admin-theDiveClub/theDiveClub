@@ -4,7 +4,7 @@ The plan `/competition/` was built from, and the questions it left for UV. How t
 
 ## 1. Goal and ground rules
 
-Settled and built: the page does what its sandbox did, on the real database, calling the live `tdc_` functions. A new function was made only where the design needed a rule the database had none for. The sandbox (`/sandbox/create/`) still draws the same shared parts.
+Settled and built: the page does what its sandbox did, on the real database, calling the live `tdc_` functions. A new function was made only where the design needed a rule the database had none for. The sandbox (`/sandbox/manage/create/`) still draws the same shared parts.
 
 ## 2. The process
 
@@ -84,7 +84,7 @@ None left open but the rows of §8.0.
 
 **(b) Where an earlier decision of UV's beat the sandbox**, all built: Make the next one at any time, its name and start typed; Delete by the site owner only, the name typed; giving a column a rank another has swaps the two; a rating counted, never stored; an unknown value an error on the page. One is not as decided: a standings column's name stops at 20 characters on the page, and the decision says 24.
 
-**(c) The port.** Each choice is now in `docs/systems/competition.md`. Built on the database for it: a season's own name (`tbl_series.name_own`), matches starting on their own (`tbl_stages.auto_start`), and a match's own win condition before it is made (`tbl_fixtures.rules`). **The Plate, not built:** in a double elimination of one draw, the players beaten in their first real match play a knockout of their own, in place of the losers' side; it needs its own bracket on `tbl_fixtures`, a key in `format_options` (`de_finish`), and has no third place and no Double Life reset.
+**(c) The port.** Each choice is now in `docs/systems/competition.md`. Built on the database for it: a season's own name (`tbl_series.name_own`), matches starting on their own (`tbl_stages.auto_start`), and a match's own win condition before it is made (`tbl_fixtures.rules`). **The Plate, built 17 Dec:** in a double elimination of one draw, the players beaten in their first real match play a knockout of their own, in place of the losers' side; its bracket is on `tbl_fixtures`, chosen by `format_options` `de_finish`, and it has no third place and no Double Life reset.
 
 ### 8.1 The banner and its cards
 

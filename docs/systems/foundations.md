@@ -45,7 +45,7 @@ Sign-in, emails, people and the walk-in merge, venues, the owner's and staff pag
 | Changing the email | Both addresses confirm |
 | Changing the password | The current one is asked; after 24 hours signed in, an emailed code too. A reset link asks neither |
 | Anonymous sign-ins | Off |
-| Redirect URLs | `https://thediveclub.org/**`, `http://localhost:8080/**`: every page, as signing in comes back to the page it started on |
+| Redirect URLs | `https://thediveclub.org/**`, `http://localhost:8080/**`: every page, as signing in comes back to the page it started on. Not yet checked on the dashboard (`STATUS.md` 4ep) |
 
 **The same answer whether or not an email has an account**, on Sign up and Forgot password, so the form can't be used to look people up.
 
@@ -97,8 +97,8 @@ Sign-in, emails, people and the walk-in merge, venues, the owner's and staff pag
 
 Every bucket and its access rules are created in a migration. They are all built one way:
 
-- **The path is `<owner's id>/<random>.webp`**, held in a column on the owner's row. A check constraint on the column and the storage rules both say "only your own folder".
-- **Public on purpose.** A face has to show on pages seen without signing in, and a signed URL for each would be slow. Public isn't findable: the random path can't be guessed and nothing lists the bucket.
+- **The path is `<owner's id>/<random>.webp`** (a product's picture is keyed by the product's id), held in a column on the owner's row. A check constraint on the column and the storage rules both say "only your own folder".
+- **Public on purpose.** A face has to show on pages seen without signing in, and a signed URL for each would be slow. Public isn't findable: the random path can't be guessed and nothing lists the bucket. The exception is `league-documents`, a league's rules PDF: private, read through a signed link of 5 minutes.
 - **The browser crops, shrinks to 512px and re-encodes before upload.** About 40 KB, and it strips EXIF, because phone photos carry where they were taken.
 - **Each upload gets a new name and the old file is deleted**, so a cached old picture can't be served in its place.
 - In a storage rule's subquery write `objects.name`, never a bare `name`: inside a subquery on `tbl_leagues` it means the league's name, and nothing matches.
@@ -255,7 +255,7 @@ Opened by the profile menu's banner, by ⋯, your names and the verified mark on
 |---|---|
 | The Dive Club (`the-dive-club`) | admin@thediveclub.org. UV's personal account is staff. The only one that sells credits |
 | Billiard Café Rivonia; Billiard Café Randpark Ridge | Rick Schoenlank |
-| Basil's Billiards Pool Lounge (`basils-billiards`, Paulshof, Sandton) | Basil Munsamy. Summer Singles belongs to it and is played there, the one league tied to a venue after it was made. Tables and hours not known |
+| Basil's Billiards Pool Lounge (`basils-billiards`, Paulshof, Sandton) | Basil Munsamy. Summer Singles belongs to it and is played there, the one league tied to a venue after it was made. Its hours are in; its tables not known |
 | The Wanderers Club (`the-wanderers-club`, Illovo; 11 snooker tables) | None yet (`STATUS.md` VW1) |
 
 **What a venue holds** (`tbl_venues`): name, description, address, area, city, `maps_url`, picture, `table_count` and a note, phone, WhatsApp, email, website, Instagram, Facebook, a note on the hours; `sells_credits` (by migration); slug, timezone, currency, active. Every link must start `https://`, which keeps a `javascript:` address off public pages. A phone number is digits and spaces, with a leading + or not. The limits: address 200 characters, area and city 100, About 500, a note 200. A venue not active shows only to its own staff.
@@ -296,9 +296,9 @@ Opened by the profile menu's banner, by ⋯, your names and the verified mark on
 
 `/venues/` with no venue named, in the menu: every active venue, signed out too (`tdc_venues()`, one call). A banner each, outlined green open and grey closed: picture, name, area and city, address, open now, how many leagues and tournaments, tables and phone. The search filters by name, area and city as you type; "No club matches that."
 
-**A club's pop-up** (`TDCVenue.pop`; the home page's clubs opened it, and nothing does since they were removed, 18 Dec): its picture, the same lines, its icons, a button to its page, and **its calendar**: the days its public events are played there, by state (`tdc_venue_calendar`: upcoming, running, finished, or other: not open yet, on a break, cancelled). A day is the club's own by its timezone. A match's date and place are its own, else its stage's, else the event's. A league with no night dated yet gives its planned nights.
+**A club's pop-up** (`TDCVenue.pop`; the home page's clubs opened it, and nothing calls it since they were removed, 18 Dec): its picture, the same lines, its icons, a button to its page, and **its calendar**: the days its public events are played there, by state (`tdc_venue_calendar`: upcoming, running, finished, or other: not open yet, on a break, cancelled). A day is the club's own by its timezone. A match's date and place are its own, else its stage's, else the event's. A league with no night dated yet gives its planned nights.
 
-**Your clubs** (`tdc_my_clubs`), read for the home page's clubs until they were removed (18 Dec), and asked for by nothing since: first, in the site's green: filled if you own it or are playing a match there now, outlined if you have played there or are in an event held there. The rest are under them, outlined grey. A home club, who you follow and working there don't count.
+**Your clubs** (`tdc_my_clubs`), read for the home page's clubs until they were removed (18 Dec), and called by nothing since: first, in the site's green: filled if you own it or are playing a match there now, outlined if you have played there or are in an event held there. The rest are under them, outlined grey. A home club, who you follow and working there don't count.
 
 ### The site owner runs every league, tournament and match
 
@@ -359,7 +359,7 @@ A row opens its card: Open event (everything else is edited on its own page), **
 | Orders, Top-ups | Any staff |
 | Redeem Codes, Verifications (rows, Active only; revoke with a reason), Shop, Credit prices | Owner, admin |
 | Project Board (`project-board.md`), Points (`points.md`) | Owner |
-| Events, Players, Titles, Coaches and officials (`players.md`) | The site owner |
+| Events, Players, Import from CueScore (`tournaments.md`), Titles, Coaches and officials (`players.md`) | The site owner |
 
 **Redeem codes** (`/staff/?codes`): credits each, how many (200 at a time), a note, days to expiry (left empty, never); shown once, to print. A code works once, at the venue that made it, for 1 to 100,000 credits. Stored hashed, because whoever holds one gets the credits, so **nobody can list them or read one again**: an unused one is voided by typing it (`tdc_generate_redeem_codes`, `tdc_void_redeem_code`). **Only owners and admins make and void them, and nobody redeems one they made**, nor has it put on their account (UV, 15 Dec): a code adds credits as adding them by hand does, so it has the same two guards.
 

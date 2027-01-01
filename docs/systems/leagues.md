@@ -19,7 +19,8 @@ Leagues, seasons, teams, players, the schedule, lineups, the captain's scorecard
 - A changed entry that somebody else had entered is a **discrepancy**: blue until the overruled side accepts it or signs. It never holds up signing.
 - Once both have signed, the card is final for the captains and players; the LD can reset the match. Nobody approves a league card.
 - The LD can enter a score instead of the frames, on the page for a singles match. It is a separate record, and it counts.
-- Standings count finished matches, and the ones being played when the page asks for live. Each season chooses its own columns and its own ranking.
+- Standings count finished matches only, as a tournament's do. Each season chooses its own columns and its own ranking.
+- **A season's page works as a tournament's**, with the nights added: the draw's switch (Draw as the season's table with Order by points, Rounds, Player), a team's name opening its pop-up, Individual beside Team (`competition.md`; `docs/design/leagues.md` §9).
 - A league is public or not. Its players' figures are public only if the LD turns that on.
 - Fixtures, start times and moved matches send nobody anything. Being added, a request to join a team, and a locked lineup do.
 
@@ -91,7 +92,7 @@ The season's entry setting (`entry_mode`):
 | Players put their name down | `interested` | They are **interested** until the LD lets them in |
 | Players join | `self_confirm` | They are in at once |
 
-A league made on the blank page starts as singles, players join, not public, with a season named for the year (`tdc_create_league_with_season`). A later season starts with the director adding players, not public, paying not confirming, and 2 reserves.
+A league made on the blank page or in the New League pop-up starts as singles, players join, Visible to public (the pop-up sends it on), with a season named for the year (`tdc_create_league_with_season`). A later season starts with the director adding players, not public, paying not confirming, and 2 reserves.
 
 | Status | Means |
 |---|---|
@@ -281,7 +282,7 @@ With more than one match a night, the fixtures fall into sessions. A session end
 
 The LD puts a match back to not started (`tdc_reset_league_match`), a signed one included. The match and its link stay. Its frames, edits, acceptances, signatures, lineups, locks, the LD's score and its messages are deleted. The signatures are deleted rather than voided, because the same frames entered again would revive them. `tbl_league_match_resets` records who reset it and what was there; no page shows it.
 
-**Trap:** a reset match takes the season's rules, not the night's own.
+A reset match takes the night's own rules (`tdc_rules_for_league_fixture`).
 
 ## The lineup
 
@@ -458,7 +459,7 @@ Team size 1 (`private.tdc_singles_season`). **The player is their own team**, wi
 
 ### Every team's star on its card
 
-`tdc_team_star_counts(season)` counts what a team's star needs: its players' frames together, walkovers and doubles left out, and its matches played out of those scheduled. **No page draws it.**
+`tdc_team_star_counts(season)` counts what a team's star needs: its players' frames together, walkovers and doubles left out, and its matches played out of those scheduled. **It is drawn in the tournament page's Player view** for a team in focus (`competition.md`, "Player"); a team's card on a league page does not show it.
 
 ## League placeholders
 
@@ -481,5 +482,5 @@ One night entered for the league, with one set of fixtures, not a pattern to fol
 
 - A form for a season's own rules. Choosing the team that a new one continues. Changing the venue a league belongs to. A venue for one match of a night.
 - Generating the rest of a season. A captain's invitation. League fees for a league that travels between venues.
-- A page of results waiting for the LD, and of past resets. The LD's own score for a team night. Correcting a signed card without resetting it.
+- A page of results waiting for the LD, and of past resets. The LD's own score for a team night.
 - Who breaks each frame set in advance, session by session.

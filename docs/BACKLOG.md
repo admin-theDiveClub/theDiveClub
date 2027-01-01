@@ -11,6 +11,7 @@ The numbers stay as they are when a row goes, because other documents point at t
 | | Question | Why it matters |
 |---|---|---|
 | E | League fees: is entry blocked until paid in full, or may part be paid? | Blocks the league fees stage (`docs/design/payments.md`) |
+| F | Pro results: may they count for points, ratings or a profile, may a pro be connected to an account (UV: later); may club crests be shown (licensing to check); may the site use Jolpica's data (their reply) | `docs/design/pro-events.md` §5 |
 
 ## 2. Build queue
 
@@ -31,6 +32,12 @@ The numbers stay as they are when a row goes, because other documents point at t
 | 13 | **Moving a league night, and everything after it.** **After RD1**, where a night is a stage with its own date (`docs/design/competitions.md` §3.3). A public holiday can push a whole season down a week; today one fixture or one night moves ("Move all"), never the rest, and nothing knows of a night with no league (a holiday, a break, a singles event). To design: whether a shift carries the breaks and events with it, a cancelled night as a record of its own, and telling the players | Medium |
 | 14 | **A 3D model per product, uploaded by the owner.** Taom Chalk's is tied to its product by id in `shop.js` (`MODELS`), so each new one is a code change. Needs a model field on `tbl_shop_products`, a bucket like `product-pictures`, an upload on the shop's product card, and a size limit (a 6.6 MB export came down to 716 KB with 512px textures) | Medium |
 | 15 | **Restricting an event to certain players** (UV, 19 Dec): who may enter, by age, gender and the like. Its categories join the series' category (`docs/systems/tournaments.md`, "Championships"), and then "Men's" comes off the BSA and SABF events' names (Men's Singles, Men's Trials, Gauteng …). Leave the names until then | Medium |
+| — | **Handicaps** in any format. Listed on the features page as not built | Medium |
+| — | **A doubles record** on a profile: doubles are listed, never counted (`docs/systems/players.md`) | Medium |
+| — | **Stream overlays**: the TV page is for the venue; nothing for a live stream | Medium |
+| — | **Ranking points**: sanctioned events will count towards them; nothing counts them yet. Comes with points (`docs/design/points-and-tiers.md`) | Large |
+| — | **Booking a table or court**, and coaching and training: in the menu as coming soon. Venue Ops (`docs/systems/foundations.md`, "Data architecture") | Large |
+| — | **Keeping a demo as a real event**, and **refunds to a card** (made by hand at the club's payment dashboard today: `docs/design/payments.md`) | Medium |
 
 ## 3. Database still to build
 
@@ -98,3 +105,25 @@ The numbers stay as they are when a row goes, because other documents point at t
 | 4 | The `thediveclub.org` TXT record has the doubled-domain problem and Google cannot see it: sort it out with the search work |
 | 5 | Phone login: probably dropped in favour of SA ID verification, not decided |
 | 6 | Consider encrypting SA ID numbers at rest (Vault or pgsodium), with a hashed copy for lookups |
+
+## 9. Not built, found in the system and design files
+
+Each is written where it belongs; this is the list of them.
+
+| | What |
+|---|---|
+| 1 | A social match with a walk-in or guest: no page starts one (`docs/systems/matches.md`, "Starting a match") |
+| 2 | Change table is always greyed: there is no list of tables yet (`matches.md`, "The match page") |
+| 3 | `tdc_insert_round` and `tdc_delete_round` ignore the draw's lock; no page calls them (`tournaments.md`) |
+| 4 | The Plate's prelim-bye trap: a player added later into a Prelim's bye leaves the Plate's shape as drawn (`tournaments.md`) |
+| 5 | Clear result does not cover a sanctioned tournament, a knockout already made from a table, or Swiss rounds already paired (`tournaments.md`) |
+| 6 | A league director unlocking one side of a lineup (`tdc_unlock_lineup`): no page offers it (`leagues.md`) |
+| 7 | `continues_team_id`: joining a team's seasons as one team; no page offers it (`leagues.md`) |
+| 8 | A form for a season's own rules (`leagues.md`) |
+| 9 | A league keeps a played player as withdrawn, as a tournament does (`docs/design/competitions.md`; the delete is in STATUS §6) |
+| 10 | The EFT and Scan to Pay logos; a box for a venue's country; an event's own payment account (`payments.md`; `docs/design/payments.md` §6) |
+| 11 | Sign-in methods in the points formula: no influence for now (`points.md`). Title groups that can be reordered (`points.md`) |
+| 12 | Blocking rules per business, such as ID before cannabis or league entry (`foundations.md`) |
+| 13 | A WhatsApp preview with each page's own name and picture: needs a small server in front of the site (`docs/design/short-links.md`) |
+| 14 | Updating an imported event, and the CueScore formats not supported yet (`docs/design/cuescore.md` §3.5) |
+| 15 | Stylesheets: `board.css`'s two literals to move to tokens; more palettes; the logo inline; the site on a PC in columns; the logo gradient's middle stop, 0.62 in the brief and 0.6056 in the file (`docs/ui.md`) |

@@ -1,6 +1,6 @@
 # Stories in the data: more spokes and better pictures (20 Nov, ideas only)
 
-**Nothing here is decided.** UV asked (20 Nov) for Claude to read the real league data and think about what story it can tell: more spokes on the star, or better ways to show a player's profile. This is the thinking, for UV to pick from. Read only; no name or per-player number of anyone is in this file.
+**Nothing here is decided.** UV asked (20 Nov) for Claude to read the real league data and think about what story it can tell: more spokes on the star, or better ways to show a player's profile. This is the thinking, for UV to pick from. Read only; no name or per-player number of anyone is in this file. The star's standards are now Win % 53, W | Own Brk 54, Lags Won 50, B&F 7 and W | Opp Brk 47 (`docs/systems/players.md`, "The player star"); the figures below are of 20 Nov.
 
 ## What the data holds (production, read only, 20 Nov)
 
@@ -31,8 +31,8 @@
 
 ## Two things the data says about the star as it stands
 
-1. **UV's break standards are far above the league.** Own break is 70% and Their break 40%. In the league the breaker wins 57.9%, so the typical player on their own break is at 58% and on their opponent's at 42%. The yellow league line therefore sits well inside the grey ring on Own break and a little outside it on Their break. This is not wrong (the standard is what a decent player reaches, UV's), but the average player will look weak on Own break. **UV to decide whether to move them.**
-2. **B&F is nearly invisible.** At 2.3% of frames against a standard of 10% (lowered to 5% on 20 Nov), almost everyone sits in the bottom third and most have none. It reads better as a **highlight or badge** (21 events, 18 players) than as a spoke. The same question applies to any rare event.
+1. **UV's break standards were far above the league.** Own break was 70% and Their break 40% (now 54% and 47%). In the league the breaker wins 57.9%, so the typical player on their own break is at 58% and on their opponent's at 42%. The yellow league line therefore sits well inside the grey ring on Own break and a little outside it on Their break. This is not wrong (the standard is what a decent player reaches, UV's), but the average player will look weak on Own break. **UV to decide whether to move them.**
+2. **B&F is nearly invisible.** At 2.3% of frames against a standard of 10% (now 7%), almost everyone sits in the bottom third and most have none. It reads better as a **highlight or badge** (21 events, 18 players) than as a spoke. The same question applies to any rare event.
 
 Also: the star is measured against UV's standards, never against other players. The yellow line already bends that rule on league stars, at UV's request. **A spoke that compares a player with the people they played breaks it too**, so those are listed below as pictures or league-only extras, not as spokes, unless UV says otherwise.
 

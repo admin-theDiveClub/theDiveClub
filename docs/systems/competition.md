@@ -396,7 +396,7 @@ No maximum, fee or pay-by is kept for a league. *Not built.*
 | Withdrawn | Join this league again |
 | Suspended | "Your place in this league has been suspended. Speak to whoever runs it." |
 
-Names may be put down all season. Accounts only: a league takes no walk-ins.
+Names may be put down all season. Accounts only: a league takes no walk-ins, but for the placeholders an import makes (`leagues.md`).
 
 **A player's screen,** for whoever runs it: Paid, the moves, Withdraw, Remove (asked). In a team league also Move to a team, Captain, **Away** (a switch, with no date) and **Suspend** (asked: they lose their team and their place until the suspension is lifted). A singles league has neither; the database refuses them.
 
@@ -485,7 +485,7 @@ A player in the league on no team has **Ask to join** there, or Take back my req
 # The old addresses, and a new league
 
 - Every old tournament and league address is a small page that forwards with the id; with none it goes to the list. Notifications written by the database still carry old addresses and go through the forward.
-- **A new league** (`/competition/?new=league`): its name's first Save makes the league and its first season together, for singles, players confirming themselves, the season named for the year, not public. You are its director.
+- **A new league** (`/competition/?new=league`): its name's first Save makes the league and its first season together, for singles, players confirming themselves, the season named for the year, Visible to public. You are its director.
 - An address with `&k=league` says "league" when the season is gone; any other asks `tdc_competition_kind`, which a stranger may call and which answers league, tournament or nothing.
 
 # The list
@@ -584,10 +584,6 @@ The page checks are in `tools/page-check/pages/`, against the local copy (`tests
 | `competition-share`, `competition-tv`, `competition-tv-league`, `competition-tv-live` (the TV ones at `--widths 1778`) | Share and the TV page |
 | `competition-championship` | Add to Championship on Details: greyed for a player, both screens for the site owner, nothing saved |
 | `competitions`, `competition-my-match`, `leagues-forward` | The list, My match, the old addresses |
-
-# Not on the live database yet
-
-- **The Plate:** built in migration `20261217073147_plate`. Until it is pushed, Save of a Plate is refused by the live database (it does not know `de_finish`).
 
 # Not built
 

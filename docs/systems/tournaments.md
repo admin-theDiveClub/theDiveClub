@@ -389,7 +389,7 @@ The rule Scores entered by (`score_entry_mode`) is asked inside `private.tdc_can
 
 - A frame last set by somebody senior is theirs: "Frame 1 was last set by the referee. Ask them to change it." Equals may change each other's. Every change is kept in `tbl_frame_edit`: `matches.md`.
 - The status decides too: "Tournament status".
-- Not built: telling a player that somebody else changed their frame.
+- A player is told when somebody who is not playing changes their frame: `matches.md`, "Your scorecard was changed".
 
 ### Publishing
 

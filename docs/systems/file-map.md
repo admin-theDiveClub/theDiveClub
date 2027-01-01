@@ -4,7 +4,7 @@ Where everything is, one line a file. How a thing works is in the system file na
 
 ## What's true now
 
-- **The site is built by Eleventy from `src/`** into `_site/`, which is never edited or committed. `.eleventy.js` lists what is copied as it is: stylesheets, scripts, resources and the single files at the top. **A new file at the top of `src/` must be added there.**
+- **The site is built by Eleventy from `src/`** into `_site/`, which is never edited or committed. `.eleventy.js` lists what is copied as it is: stylesheets, scripts, resources and the single files at the top. **A new file at the top of `src/` must be added there.** `src/components/` is empty and nothing uses it, though `.eleventy.js` still copies it.
 - **Every page is `_includes/layout.html` round its own HTML.** The layout loads the shared styles and scripts; a page adds its own with `extraStyles` and `extraScripts` in its front matter.
 - **Five pages do most of the work:** the home page (`/`), one competition (`/competition/?c=`), every competition (`/competitions/`), one match (`/match/?m=`) and a player (`/players/?p=`). Beside them: My Matches, the clubs (`/venues/`), the shop, and the staff pages.
 - **Most other old addresses only forward.** They are in their own table below. Never add anything to one.
@@ -27,7 +27,7 @@ Where everything is, one line a file. How a thing works is in the system file na
 | `stylesheets/footer.css` | The kept sandbox's copy of the old footer alone |
 | `_data/build.js` | The build stamp put on every script and style |
 | `sw.js`, `site.webmanifest` | The installed app: what is kept offline, its name and icons |
-| `404.html`, `scripts/short-link.js` | Not found, and every short link (`/T-…`, `/L-…`, a player's number, a wallpaper's) |
+| `404.html`, `scripts/short-link.js` | Not found, and every short link (`/T-…`, `/L-…`, a player's name, `/First-Last`, a wallpaper's) |
 | `L-BC8MTL.html` | The Mainstream league's short link as a page of its own, so a chat shows its picture. The same script as `404.html`. Delete it if that league's code changes |
 | `CNAME`, `robots.txt`, `favicon.ico`, `google07470aafc2664052.html` | The address, what crawlers may read, Google's proof |
 | `_data/features.js` | Every feature, line by line, and the public pages: one list read by `/features/`, `llms.11ty.js` (`/llms.txt`, for AIs), `sitemap.11ty.js` (`/sitemap.xml`) and the structured data in `layout.html`'s head. A feature changed is changed here |
@@ -88,7 +88,7 @@ Near enough in the order the layout loads them.
 | `stylesheets/design.css` | The raised and sunken look, over the layers above |
 | `stylesheets/parts.css` | The shared parts |
 | `stylesheets/league.css` | The calendar and the event banner's look, still used by several pages |
-| `stylesheets/league-join.css` | The look of the venue page and a few blocks on the match page |
+| `stylesheets/league-join.css` | A few blocks (`.lj-icon`) on the home page, Contact us, the match page and `/sandbox/outstanding/`; `parts/venue.js` and `contact.js` use its icons |
 | `stylesheets/staff.css` | The staff pages' cards |
 
 A page's own styles have the page's name. `docs/ui.md` has the order the layers load in.
@@ -103,6 +103,7 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 | `fields.js` | `TDCFields`: fields, choices, rows dragged into order |
 | `banner.js` | `TDCBanner`: a competition's banner |
 | `event-banner.js` | `TDCEventBanner`: an event's status in words; its old small banner, drawn nowhere |
+| `hint.js` | `TDCHint`: the hint card a tap on a mark of a drawing shows, what it stands for and its matches |
 | `event-card.js` | `TDCEventCard`: an event as a tall card, held to see its details; every list of events, one for each event at the top, and their pop-ups |
 | `rule-cards.js` | `TDCRuleCards`: Win condition, Discipline, When, approval |
 | `rule-tree.js` | `TDCRuleTree`: the drawn rules, the rotation table, and a championship's tree |
@@ -187,7 +188,7 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 
 ### Staff
 
-`docs/systems/foundations.md`, "The staff page". `scripts/staff-common.js` (`TDCStaff`: the venue check, the player search) is loaded by the staff page, orders, top-ups, verifications and points.
+`docs/systems/foundations.md`, "The staff page". `scripts/staff-common.js` (`TDCStaff`: the venue check, the player search) is loaded by the staff page, the CueScore import, orders, top-ups, verifications and points.
 
 | Address | Files | Who |
 |---|---|---|
@@ -196,7 +197,7 @@ In `scripts/parts/`. What each looks like and when to use it: `docs/design/in-pl
 | `/staff/top-ups/` | `scripts/staff-top-ups.js`, `stylesheets/staff-top-ups.css` | Any staff: top-ups paid at the club |
 | `/staff/verifications/` | `scripts/staff-verifications.js` | Owners and admins: ID checks |
 | `/staff/board/` | `tools/project-board/app/` | Owners: the to-do board. `docs/systems/project-board.md` |
-| `/staff/points/` | `scripts/points-tuning.js`, `stylesheets/points-tuning.css`, `scripts/points-formula.js` (`TDCPoints`) | The Dive Club's owner: the points formula. `docs/systems/points.md` |
+| `/staff/points/` | `scripts/points-tuning.js`, `stylesheets/points-tuning.css`, `scripts/points-formula.js` (`TDCPoints`) | Any venue's owner: the points formula. `docs/systems/points.md` |
 | `/staff/titles/` | `scripts/title-ladder.js`, `stylesheets/title-ladder.css` | The Dive Club's owner: the title ladder |
 | `/staff/officials/` | `scripts/staff-officials.js` | The Dive Club's owner: coaches and officials |
 | `/staff/events/` | `scripts/staff-events.js` | The Dive Club's owner: every league and tournament, and the pro tours' switches |
@@ -257,7 +258,7 @@ Where a look is worked out with UV. Styles at the end of `stylesheets/sandbox.cs
 
 - **Rushford Clean is UV's licensed font**, all capitals, with no em dash or middle dot: keep both out of headings. The site's files are a lighter copy of its one weight, with its line set right in the file, made by `tools/font-weight/` from the original kept there (UV, 17 Dec); never replace them with the original. `size-adjust` in `global.css` is the one knob for how large headings read.
 - **Selawik stands in for Segoe UI**, which may not be served on the web; Windows uses its own copy and the two measure the same. **Its licence file stays beside it.**
-- Libraries are pinned to an exact version in `package.json`. Upgrade on purpose: `npm install <name>@<version> --save-exact`, test, commit.
+- The site's libraries are pinned to an exact version in `package.json`; the tools (Eleventy, the Supabase CLI, `playwright-core`) are `^`. Upgrade on purpose: `npm install <name>@<version> --save-exact`, test, commit.
 - **Run `node tools/dive-svg/build.js` whenever a logo file changes.**
 - **That does not make the app's icons.** Those in `resources/icons/` are pictures of `icon-primary.svg`, made by hand at each size: when it changes, make them again. An installed app keeps its old icon until it is added to the home screen again.
 - **The share picture** (`branding/social-share.jpg`, 1200 × 630) says "Opening soon", until the club opens: make it again then.
@@ -269,7 +270,7 @@ Where a look is worked out with UV. Styles at the end of `stylesheets/sandbox.cs
 | `supabase/migrations/` | Every change to the database, in order. Never edit one that has been pushed |
 | `supabase/functions/device-login/` | Signing a TV in with a phone |
 | `supabase/functions/notify-card/`, `notify-push/`, `send-test-notification/` | Pushes to phones. `docs/systems/notifications.md` |
-| `supabase/functions/payments/` | Online payments: `core.ts` the routes, `providers/payfast.ts` PayFast. `docs/systems/payments.md` |
+| `supabase/functions/payments/` | Online payments: `index.ts` the routes, `core.ts` what they do, `providers/payfast.ts` PayFast. `docs/systems/payments.md` |
 | `supabase/functions/send-shop-emails/` | The shop's receipts; `email.ts` builds each |
 | `supabase/functions/pro-feed/` | Pro events: `feed.ts` one hourly read, `snooker.ts` a tour event's bracket. `docs/systems/tournaments.md`, "Pro events" |
 | `supabase/functions/cuescore-import/` | The CueScore import: `cuescore.ts` reads an event into ours, `index.ts` fetches it and calls `tdc_cuescore_import`. `docs/systems/tournaments.md`, "Imported from CueScore" |

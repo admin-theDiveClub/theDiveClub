@@ -1,6 +1,6 @@
 # Tournament formats and the second buy-in
 
-The design is built, except the Plate (§3) and Swiss on the page (§6). Each section says what was settled and where it is described now. Code and notes cite the § numbers, so they keep theirs. Where a choice is marked *Claude's default*, UV accepted it until he changes it.
+The design is built, except Swiss on the page (§6). Each section says what was settled and where it is described now. Code and notes cite the § numbers, so they keep theirs. Where a choice is marked *Claude's default*, UV accepted it until he changes it.
 
 ## 1. What already exists and is reused
 

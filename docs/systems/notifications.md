@@ -113,7 +113,7 @@ Sent by the match page as it happens (`matches.md`, "Telling the other player").
 - **`TDC.flushPushes()`** asks `tdc_pushes_waiting` and, if any, sets off the edge function `notify-push`. `nav.js` calls it on every load and return to a page; the tournament page, league card, match page, team match, profile and staff Orders call it after a write, to be quick. **Never waited for and never shown**: a missed sweep costs the push only. It also sweeps the receipt emails and late payments (`payments.md`, "The late check").
 - **`tdc_claim_pushes`** hands out rows and marks them in one statement (`for update skip locked`), so two sweeps never send one twice. It retires unsent a muted category, somebody with no device, and anything over an hour old. It is in `public`, not `private`, because the edge function can reach only `public`; only the service role may call it.
 - **`notify-push` is told nothing**: the caller can't name a person or a message. Being signed in is the whole permission. The payments function may call it with the service key, so the site owner hears at once.
-- A nightly clock runs in the database (`pg_cron`) for uncollected orders and unused sign-ins only, not for pushes.
+- Clocks run in the database (`pg_cron`): a nightly one for uncollected orders and one for unused sign-ins, and an hourly one, `tdc-pro-feed` (at :07), for the pro events' feed. None is for pushes.
 - Deploy: push the migrations first, then `npx supabase functions deploy notify-push --use-api`.
 
 ## Turning it on

@@ -24,6 +24,9 @@ In the order it will probably be needed.
 | `player-guide.md` | A player with an account | When self-entry goes to real players. Entering, scoring, agreeing a card, disputing |
 | `scoring-rules.md` | Directors setting up a match | When the rules get used in anger. What each setting means and what it does to play — break determination, break and finish, tiebreaks, clocks, approval modes |
 | `faq.md` | Support | Once there are real questions. Do not write it before then |
+| What the platform is for, and what "free" covers | A club deciding to adopt it | Before involving other clubs (`docs/STATUS.md` C6, P3) |
+| A credits and refund policy | Players and clubs | Before other clubs take money (P3) |
+| The clubs' payments agreement | A club that takes payments | Before a club goes live (`docs/design/payments.md` §9; P3) |
 
 ---
 
@@ -47,4 +50,4 @@ The house style, such as it is.
 | 1 | **UV reads it.** These documents speak for the business, not for Claude |
 | 2 | **Check it against the build**, not against `STATUS.md`. Status can lag |
 | 3 | **Decide where it is served.** These are repo files today, not pages. Publishing them means a decision about whether they live on thediveclub.org, and if so under what layout |
-| 4 | **The legal pages are separate** and are not Claude's to write — `404.html`, `privacypolicy.html` and `termsofservice.html` are stubs, and the last two need a real person |
+| 4 | **The legal pages are separate** and are not Claude's to write — `privacypolicy.html` and `termsofservice.html` are drafts on the site, waiting for a real person to check them (`docs/STATUS.md` B1) |

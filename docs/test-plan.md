@@ -1,4 +1,4 @@
-# Match scoring — test plan
+# Test plan
 
 UV plays or taps through a scenario on a real device. Claude checks the database afterwards and ticks it off here, noting what was stored. A test that leaves a match behind has its id in the notes at the end, so it can be found later.
 
@@ -220,11 +220,11 @@ A throwaway tournament with two player accounts and you as its director. Leave a
 
 ## 15. Other sports, and an Americano night
 
-After UD7 (the site deployed, then both migrations of 17 Dec pushed). One phone, signed in as yourself; for 15.10 a second account. About 20 minutes. Delete what you make afterwards, or leave it and note its id below.
+Both migrations of 17 Dec and the site are live. One phone, signed in as yourself; for 15.10 a second account. About 20 minutes. Delete what you make afterwards, or leave it and note its id below.
 
 | # | Do this | What you should see | Status |
 |---|---|---|---|
-| 15.1 | Home: tap **Snooker**, then **Padel**, then **Soccer** | Each opens its four cards over its own drawing, laid out as pool's: nothing over the clubs, nothing cut off. Pool looks as it did | ☐ |
+| 15.1 | Home: tap **Snooker**, then **Padel**, then **Soccer** | Each opens its four cards over its own drawing, laid out as pool's: nothing cut off. Pool looks as it did | ☐ |
 | 15.2 | Snooker: **New 1 : 1 Match**, pick a player, Create | On the match page the Discipline card offers Snooker, Ten-Red and Six-Red and nothing of pool's; no break and finish, golden break or reverse among the settings | ☑ |
 | 15.3 | Score a frame on it, then change the race in Match settings | Both kept. Claude checks the match is `sport: snooker`, version 4 | ☑ |
 | 15.4 | Soccer: **New 1 : 1 Match** | EA Sports FC and eFootball; free play, draws allowed | ☐ |
@@ -273,7 +273,7 @@ After UD11. One phone, signed in as yourself. About 10 minutes.
 
 ## 17. A CueScore team round robin
 
-After UD23 (the migration pushed, `cuescore-import` and the site deployed). A computer for the import, then a phone. About 10 minutes.
+A computer for the import, then a phone. About 10 minutes.
 
 | # | Do this | What you should see | Status |
 |---|---|---|---|
@@ -293,7 +293,7 @@ After UD25 (the migration pushed, then the site deployed). A phone, signed in. A
 | 18.4 | Press and hold any card | The line slides up; nothing in the part it shows | ☐ |
 | 18.5 | The home page: Leagues, then a card, then Back | The championships first, then Open for entries and Running as cards; a card turns to its seasons (or to its one event's summary), Back to the list | ☐ |
 | 18.6 | A club's page (The Dive Club) | Championships, Leagues, Tournaments as cards, each opening as on the list | ☐ |
-| 18.7 | A championship's page (SABF Nationals) | One card for Men's Knockout, one for Men's Opening Comp; choosing 2025 in the tree leaves Men's Knockout's card with 2025 alone in it, a tap on it that season's summary | ☐ |
+| 18.7 | A championship's page (SABF Nationals) | One card for Men's Knockout, one for Men's Opening Comp; in the banner a card of its events and one of their seasons: choosing Men's Knockout fades the seasons it never had, choosing 2025 leaves Men's Knockout's card with 2025 alone in it, a tap on it that season's summary, a tap on a chosen one lets it go | ☐ |
 | 18.8 | Any event at a club with a picture, with none of its own (a club's page) | The club's picture fills its card's top; with neither, the trophy | ☐ |
 
 ## 19. The import asks in its log

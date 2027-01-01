@@ -30,7 +30,7 @@ Whichever chat is working should flag it when a task crosses the line below, and
 If the result can be checked by looking at it (a page renders, a test passes), Sonnet is enough.
 If the only check is "does this hold up when real players use it", use Opus.
 
-## Fable 5.1
+## Fable 5.2
 
 Not a default. Counts heavily against the weekly limit on Max. Try it only for a long, many-step job
 over a lot of source material, and only when Sonnet or Opus is clearly falling short.
@@ -43,4 +43,4 @@ over a lot of source material, and only when Sonnet or Opus is clearly falling s
   Near 100%: move work back to Sonnet.
 - Long file-heavy sessions use far more allowance than chat. Start a fresh chat when one gets long.
 
-_Last reviewed: 23 Oct 2026. Model names and limits change; re-check occasionally._
+_Last reviewed: 1 Jan 2027. Model names and limits change; re-check occasionally._

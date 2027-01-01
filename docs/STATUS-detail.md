@@ -23,7 +23,7 @@
 **P4 · Payments** (`docs/systems/payments.md`; the plan, `docs/design/payments.md`)
 - Live at The Dive Club: credits bought online by card, Instant EFT and Apple Pay; an entry, a buy-in and a shop order paid in one step, topped up when short; refunds to credits, and at once when a tournament is cancelled.
 - Every payment buys credits at a club, and a thing is paid only from that balance. That is The Dive Club's way; other clubs take money directly (PM12).
-- Left of the design, one stage a chat, its questions (§13) asked first: the payments received on the event (Stage 3; the player's history is built), the till (4), other clubs (5, now PM12), the agreement and terms (6, held), clubs connecting themselves (7), league fees (8, needs §5's answer).
+- Left of the design, one stage a chat, its questions (§13) asked first: the till (4), other clubs (5, now PM12), the agreement and terms (6, held), clubs connecting themselves (7), league fees (8, needs §5's answer).
 - Splitting a table between players is not in the design (`docs/BACKLOG.md` §2).
 
 **P5 · Shop inventory**
@@ -135,7 +135,7 @@ For UV:
 2. Start, then Ready: the customer is told it is ready to collect.
 3. Point the staff phone at the order's QR: its card. Mark collected (paid at the club: Cash or Card first).
 4. Back one step; Cancel order (credits back, the player told); your own order can't be handed over by you.
-- Uncollected orders are dealt with by a nightly job nobody has watched run.
+- Uncollected orders are cancelled by a nightly job (02:00 UTC); it has run: the 25 Nov order went on 26 Dec.
 
 ### Tournaments
 
@@ -343,13 +343,13 @@ For UV:
 
 **4b · The dive** (`docs/systems/dots.md` §9a)
 1. A slow page: the wordmark in the middle, the diver falling into the portal, the next straight after. A fast page: she does not move. No page's screen should go before its content is drawn, or sit there.
-2. Less motion on: the same screen, the diver alone; while something saves, the nav's icon dives.
+2. Less motion on: the same screen, the diver alone. The nav's icon never dives.
 - To judge: the sizes; the screen fading before she lands; that she stops dead in the logo pose when loading ends.
 
 **4gg, PC12 · The dots on what you tapped** (`docs/systems/dots.md`)
 1. Paid on four players quickly: each tick shows at once with its own dots, every save lands.
 2. A button that saves, the bell, a cross, a search, a switch's knob, the Status card's spot: dots on it while it waits. Nothing on what asks nothing.
-3. Less motion on: no dots; the tapped thing breathes and the nav's diver dives.
+3. Less motion on: no dots; the tapped thing breathes.
 4. `/sandbox/animations/`: untick any animation you don't want, Copy the list for Claude.
 - To judge: the dots over a filled button's middle, in its words' colour; the pool balls drawn at twice their size; pool picked three times as often as the rest.
 

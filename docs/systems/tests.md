@@ -78,14 +78,15 @@ The helpers (`supabase/tests/_helpers.psql`):
 | `tests.sign_in(user_id)` | Act as that account: role `authenticated` and its claims, so `auth.uid()` and `private.tdc_me()` see it |
 | `tests.sign_in_anon()` | Act as somebody not signed in |
 | `tests.sign_out()` | Back to `postgres`, to set up data or read tables directly |
-| `tests.rules(overrides)` | `DEFAULT_RULES` from `scripts/match-settings.js` with overrides laid on top. Keep it in step with that file |
+| `tests.rules(overrides)` | A complete version 3 ruleset (breaks off, `team_size` 0) with overrides laid on top; a match made from it is stored as version 4 |
+| `tests.rules4(overrides)` | A complete version 4 ruleset: `DEFAULT_RULES` from `scripts/match-settings.js`, with padel's own keys for padel, and overrides on top. Keep it in step with that file |
 | `tests.make_tournament(name, rules)` | A tournament |
 | `tests.put_on_draw(tournament, position, match, round default 1)` | A match on a draw's place |
 | `tests.put_league_entrant(season, player, status, team)` | Somebody in a league season |
 | `tests.runs_many(user)` | Gives them a closed club, so the limit of three unfinished events does not stop the test |
 
 - Call the `tdc_` functions as the user who calls them from the site.
-- `tests.rules()` is version 3 with `team_size` 0, for matches. **A league needs a team size**: `tests.rules('{"team_size": 5}')`. Versions 1 and 2 are refused. A version 4 ruleset is `tests.rules()` without `team_size`, with `version` 4 and `sport` `cue_sports` (see `142`).
+- `tests.rules()` is version 3 with `team_size` 0, for matches. **A league needs a team size**: `tests.rules('{"team_size": 5}')`. Versions 1 and 2 are refused. A version 4 ruleset is `tests.rules4()`.
 - **Set up through a `tdc_` function or a helper, never by writing one of the new competitions tables alone**: its old table is copied from it, and the two then disagree. 141 and 143 do it on purpose, with the copy turned off.
 
 ## What exists
@@ -95,18 +96,19 @@ Each file's header says what it proves. The numbers, by area:
 | Area | Files |
 |---|---|
 | The helpers themselves | 000 |
-| Matches: making, frames, the card | 010 making one; 011 frames; 012 the card; 013 who may edit; 014 approval; 025 delete; 026 a match's settings; 027 who is in a team frame; 031 the referee; 035 a signed match stays on its fixture; 037 signatures follow what was signed; 038 who signs as what; 039 My Matches knows a team match; 044, 162 a break in play, and cleared; 080 card discrepancies; 083 the home page's live match; 086 doubles; 111, 160 the lag, and cleared; 113 draft scores; 142 ruleset version 4; 163 a director's rules reach matches under way; 183 the match types |
+| Matches: making, frames, the card | 010 making one; 011 frames; 012 the card; 013 who may edit; 014 approval; 025 delete; 026 a match's settings; 027 who is in a team frame; 031 the referee; 035 a signed match stays on its fixture; 037 signatures follow what was signed; 038 who signs as what; 039 My Matches knows a team match; 044, 162 a break in play, and cleared; 080 card discrepancies; 083 the home page's live match; 086 doubles; 111, 160 the lag, and cleared; 113 draft scores; 142 ruleset version 4; 163 a director's rules reach matches under way; 183 the match types; 200 every new match frozen as version 4, and snooker, padel and soccer; 202 a frame takes the next number only; 203 padel won on sets; 204 padel's points and who serves; 210 a snooker frame's points |
 | Team matches outside a league | 184 |
-| Leagues: seasons and who is in | 020 settings; 021 what confirms; 022 a season's details; 029 the list; 030 status and search; 033 roster pictures; 034 pictures; 069 what a stranger can read; 070 the PDF; 072 placeholders; 076 joining from a sign-in link; 079 rosters; 085 singles leagues |
+| Leagues: seasons and who is in | 020 settings; 021 what confirms; 022 a season's details; 029 the list; 030 status and search; 033 roster pictures; 034 pictures; 069 what a stranger can read; 070 the PDF; 072 placeholders; 076 joining from a sign-in link; 079 rosters; 085 singles leagues; 215 Visible to public starts on for a new league |
 | Leagues: teams | 023 the limit; 040 pictures; 054 asking to join; 153 teams and the night formats |
 | Leagues: nights, lineups, fixtures, standings | 024 lineup and sessions; 032 tables; 036 tables available; 041 to 043 standings, live, full names; 071 locked fixtures; 073 a lineup in one go; 078 the order of a rotation's frames; 084 a night reset; 130 edit and swap; 152 the nights |
-| Tournaments: entry and people | 047 open ones; 050 pictures; 053 settings; 068 sign-up names; 074 two with one surname; 101 status; 105 a singles night imported; 106 recurring; 108, 119 walk-ins and their names; 109 removing somebody who played; 110 private columns; 124 the second buy-in; 132 scorers; 135 my tournament's players; 166 the status; 167 interested takes no place; 185 pairs; 186 teams; 194 when each entered |
-| Tournaments: the draw | 048 no one; 049, 052 pictures, names and ids; 051 populate and shuffle; 057 moving through; 114 it follows the entrants; 115 public; 116 a walkover on a started match; 121 a director's score everywhere; 123 it builds itself, and a match starts only by the director; 125 double elimination; 126 round robin; 127 groups then knockout; 128 Swiss; 129 draft, clear, delete; 131 a match's link to its tournament; 133, 134 tables; 135, 137 who breaks, and from a score; 138 a started round starts arrivals; 139 a submission moves the draw; 140 a result cleared; 155 a round's rules; 156 a result taken back |
+| Tournaments: entry and people | 047 open ones; 050 pictures; 053 settings; 068 sign-up names; 074 two with one surname; 101 status; 105 a singles night imported; 106 recurring; 108, 119 walk-ins and their names; 109 removing somebody who played; 110 private columns; 124 the second buy-in; 132 scorers; 135 my tournament's players; 166 the status; 167 interested takes no place; 185 pairs; 186 teams; 194 when each entered; 094 a tournament's picture; 197 the entry fee in cash or credits; 198 prize money and the count of who has paid |
+| Tournaments: the draw | 048 no one; 049, 052 pictures, names and ids; 051 populate and shuffle; 057 moving through; 114 it follows the entrants; 115 public; 116 a walkover on a started match; 121 a director's score everywhere; 123 it builds itself, and a match starts only by the director; 125 double elimination; 126 round robin; 127 groups then knockout; 128 Swiss; 129 draft, clear, delete; 131 a match's link to its tournament; 133, 134 tables; 135, 137 who breaks, and from a score; 138 a started round starts arrivals; 139 a submission moves the draw; 140 a result cleared; 155 a round's rules; 156 a result taken back; 196 the knockout after the groups fills itself; 199 the Plate; 201 Americano and Mexicano; 213 a CueScore team round robin; 218 a tournament of teams' Individual table |
 | Posters, links and the follow page | 055, 056 the poster's extras and link; 066, 067 short links; 099 to 104 the poster's ids, pictures and live data; 117, 136 the follow page; 122 posters shared by default |
 | The competitions tables and page | 141 the tables; 143 the walk-in merge; 144 every writer; 145 and 151 what the page reads; 146 the series' name; 147 matches starting on their own; 148 a match's own win condition; 149 a table given late; 150 the rules' newer settings; 154 the list and My Matches; 161 live; 176 cancelled, who is told; 189 three unfinished events; 190 the owner's events; 191 sanctioned first |
-| Players | 028 the walk-in merge; 045, 046, 087, 088, 090 the profile; 060, 089 what I am in; 061 to 064, 178, 181 following and the feed; 065 the title ladder; 077 home cards; 107 stars; 177 nationality; 182 coaches and officials; 193 search with a misspelt name |
+| Players | 028 the walk-in merge; 045, 046, 087, 088, 090 the profile; 060, 089 what I am in; 061 to 064, 178, 181 following and the feed; 065 the title ladder; 077 home cards; 107 stars; 177 nationality; 182 coaches and officials; 193 search with a misspelt name; 207, 208 the profile's overview and the rest of its statistics |
 | Accounts, devices, staff, links | 075, 120 devices; 093 the site owner runs everything; 118 signing in a TV; 157 a notification links only to this site; 158 who may link a walk-in; 159 adding an identifier |
 | Venues | 058, 059, 081, 082, 103 a venue, where things are played, changing one, the list, pictures; 112 wallpapers; 179 the calendar; 180 my clubs |
+| Championships, imports, pro events | 205 pro events; 206 the CueScore import; 209 its account suggestions; 211 championships; 212 a championship's page; 216 one event card for each event on the lists; 217 Add to Championship; 219 the owner's players page |
 | Shop, credits, payments | 091 top-ups; 092, 095 to 098 products, orders, uncollected, receipts; 164, 165 payment accounts and online top-ups; 168, 169 PayFast's notice and the safety nets; 170 the credit history; 171 to 175 paying in one step, the shop, refunds, a changed fee |
 | The demo | 187 its ids; 192 one event's rows. What a demo does is tested by `tools/demo-db/test.mjs` (`npm run demo`) |
 
@@ -216,9 +218,8 @@ Each file's header says what it presses. "Writes" means it changes the local cop
 | `search` | The one search with a name misspelt, in each place that has one |
 | `pool-tables` | The site's pool table on every page that has one |
 | **Home** | |
-| `home` | The sport icons, the cards, whom you follow, the bar; where a sign-in may send somebody (this site only) |
+| `home` | The sport icons, the cards, the bar; where a sign-in may send somebody (this site only) |
 | `home-find` | Finding players, tournaments and leagues |
-| `home-share` | How the clubs and the feed share the pool table: no feed, a short one, a long one |
 | `home-new` | A new match, tournament and league from the home page, and the three-event limit. Writes |
 | `home-team` | A team match from the home page to its settled card. Writes |
 | `home-demo` | A demo from each of the four New pop-ups, at each of its four states. About 12 minutes: run it in the background |
@@ -233,6 +234,10 @@ Each file's header says what it presses. "Writes" means it changes the local cop
 | `competition-formats` | Double elimination, round robin, groups then knockout. Writes |
 | `competition-entries`, `competition-names`, `competition-players` | The Entries card; a name tapped opens that player; the Players card. Write |
 | `competition-connect` | A walk-in connected to an account. Writes |
+| `competition-americano` | A padel Americano: the Format card's Mexicano switch, round 1, the next round made. Writes |
+| `competition-snooker-points` | A snooker frame's points typed on a tournament's match card. Writes |
+| `competition-championship` | Add to Championship on Details. Writes nothing kept |
+| `competition-table`, `competition-split` | A table's squares, each its own match; an import split in two, its arrows and groups. `CS=<id>`. No writes |
 | `competition-pairs`, `competition-team-draw` | Pairs, and teams, in a tournament. Write |
 | `competition-team-view` | A team round robin (`CS=<id>`, an import): Order by points, a team and one of its players in the Player view, a team's pop-up from the table, Individual. No writes |
 | `competition-pay` | Paying an entry on the page, the fee changed, a refund. Writes |
@@ -251,6 +256,7 @@ Each file's header says what it presses. "Writes" means it changes the local cop
 | `competition-night-tournaments` | Nights that are tournaments. Adds two nights a run |
 | `competition-on-the-night` | Pairings made on the night. Writes, clearing its own earlier run |
 | `competition-teams` | A team league, as its director and a captain. Writes |
+| `championship` | A championship's page: its tree, the name card, an event's pop-up |
 | `competitions`, `leagues-forward`, `tournament-bracket` | The one list; every old address forwarding |
 | `sanctioned`, `staff-events` | Sanctioned events first, with their trophy; the owner's events page. Put back |
 | `staff-import` | The owner's CueScore import, the edge function stood in for (a preview and a Done); a player and a stranger refused. Writes nothing |
@@ -258,12 +264,17 @@ Each file's header says what it presses. "Writes" means it changes the local cop
 | `matches` | My Matches |
 | `match-singles` | A singles match from New Match to its agreed card. Writes. It needs its steps checked against the page (STATUS) |
 | `match-doubles` | The same for a doubles. Writes |
+| `match-sets`, `match-points` | Padel won on sets; its points and who serves. Write |
+| `match-snooker-points` | A snooker frame's points on the match page. Writes |
+| `match-quick-taps` | Every tap lands on a slow line. Writes |
 | `match-team-night` | A league's team night, lineup to signatures, across its captains, players and director. Writes |
 | `match-new-stage` | The lag, the break and scoring on the stage. Writes |
 | `match-new-history`, `match-new-competition`, `match-new-final`, `match-new-player` | The history and panels; no Delete in a competition; the finished match; a player's card. Write nothing |
 | `match-look`, `match-message` | The page, and its message pill, for before and after |
 | **Players, venues, staff, shop** | |
 | `profile` | A profile and the Account card. Puts back |
+| `profile-hints` | The hint cards on the profile's drawings |
+| `staff-players` | The owner's players page: Check these, Link now, a walk-in dragged onto another. Writes |
 | `venue` | A venue changed in place, and its payments check, which needs the payments function served. Writes |
 | `shop`, `shop-pay`, `pay-apple` | The shop changed and bought from; the ways to pay (nothing sent to PayFast) |
 | `staff`, `staff-officials` | The staff page, top-ups, verifications; coaches and officials. Write |

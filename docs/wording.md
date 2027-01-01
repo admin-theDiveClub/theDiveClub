@@ -9,7 +9,7 @@ What the site calls things, and the rules for writing on it. The words we use be
 |---|---|
 | Pages and scripts (`src/`) | A deploy |
 | A match's settings and their options: `TDCMatchDef` (`scripts/match-settings.js`), once for every page | A deploy |
-| A league's or tournament's rules: `league-rules.js`, `tournament-rules.js`, `rules-doc.js` | A deploy. Written from the settings as it is read, so old competitions read the new words too |
+| A league's or tournament's rules: `parts/league-rules-sheet.js`, `parts/rules-sheet.js`, `rules-doc.js` | A deploy. Written from the settings as it is read, so old competitions read the new words too |
 | Notification titles: `supabase/functions/notify-card` | The edge function deployed |
 | The database's refusals and the notification texts it writes (about 120) | A new migration, which UV pushes |
 | Shared pictures (scoresheet, share picture) | A deploy; pictures already shared keep the old words |
@@ -29,7 +29,8 @@ One row an idea. "Short" is for tables, badges and the star.
 |---|---|---|
 | One game | Frame ("Rack time", "Average rack" and "Racks" on the match page's timing) | |
 | The contest between two sides | Match; Match n in a draw, Fixture in a league's schedule | |
-| The disciplines | 8-Ball, 9-Ball, 10-Ball, Blackball | |
+| The disciplines | Pool: 8-Ball, 9-Ball, 10-Ball, Blackball. Snooker: Snooker, Ten-Red, Six-Red. Padel: Padel. Football: EA Sports FC, eFootball | |
+| One game in padel, in football | Game; goal (a frame is pool's and snooker's word: the match page says frames, games or goals as the sport does) | |
 | The two sides | Home, Away | H1, A1 for a position; A, B where there is no home |
 | Between two names | vs, everywhere | |
 | A score | 3 : 1 in a row or a card, 3–1 in a sentence | |
@@ -57,6 +58,7 @@ The full list, with each label and hint, is `TDCMatchDef`. UV named the break ru
 | Breaks | **Alternate, Winner Breaks, Loser Breaks, Pre-determined** (the scoresheet says who breaks each frame), **Lag on each frame**. Never offer one player breaking every frame: UV, "This is never a rule" |
 | If level | Sudden-death frame, Decider, lag for break, Coordinator decides; or Draws allowed |
 | When time runs out | Stop play at once, Finish the current frame |
+| Padel's | Sets (a win condition, "Best of 3 sets"); Games a set; Deciding set (Full set, Super tie-break); At 40–40 (Advantage, Golden point, Star point) |
 | Scores entered by | Tournament Director only, Referee and above, Scorer and above, Players may enter their own |
 | Approval | No approval needed; Open to dispute, then locked; Coordinator must approve; Dispute window, then coordinator approval |
 | Groups | Format, Match settings, Timing, Officials and approval, Team play |
@@ -67,7 +69,9 @@ The full list, with each label and hint, is `TDCMatchDef`. UV named the break ru
 |---|---|
 | Making one | New 1 : 1 Match, New Team Match, Run a Tournament, Run a League |
 | The kinds of match | Singles, Doubles, Scotch Doubles; the Players tile and card say 1 vs 1 or X vs X |
-| Formats | Single elimination, Double elimination, Round robin, Groups then knockout |
+| Formats | Single elimination, Double elimination, Round robin, Groups then knockout; padel's Americano, with a Mexicano switch |
+| What a repeated event belongs to | Championship, its events (each a series with a category), their seasons; an event is shown as an event card, and the lists group them under Championships |
+| A competition's views | Entries, Players, Standings; in a tournament of teams or pairs, a league too, Entries, Individual, Team (Pair). The draw's: Draw, Rounds, Player. A table's switch: Order by points |
 | The bracket | The draw; Run the draw |
 | The rounds | Final, Semi-finals (SF), Quarter-finals (QF); else R1, R2 on the draw and Round 1 in a sentence; (Prelim) for a first round with byes; Third place |
 | Double elimination's last match | **Double Life**, never "Grand final"; its reset Double Life reset (*Claude's*) |
