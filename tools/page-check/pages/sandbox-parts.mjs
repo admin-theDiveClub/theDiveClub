@@ -686,6 +686,11 @@ export default {
 				// 1.618 times as tall as wide at the least; taller where its name in full and every detail line need it (UV, 1 Jan 2027)
 				if (r.height < 1.618 * r.width - 1) return name + ': ' + r.width + ' wide, ' + r.height + ' tall, shorter than its ratio';
 				if ($('.ev-name', c).scrollHeight > $('.ev-name', c).clientHeight + 1) return name + ': the name is cut short, whatever the card\\'s height';
+				// Breaks between words only: no hyphen, no word split; a word too wide steps the type down, to 70% (UV, 1 Jan 2027)
+				const ns = getComputedStyle($('.ev-name', c)), nb = $('.ev-name', c).getBoundingClientRect(), small = parseFloat(ns.fontSize) / 14.4;
+				if (ns.hyphens !== 'none' || ns.overflowWrap !== 'normal' || ns.wordBreak !== 'normal') return name + ': the name may break a word (' + ns.hyphens + ', ' + ns.overflowWrap + ', ' + ns.wordBreak + ')';
+				const broken = $$('.ev-word', c).filter((w) => w.getBoundingClientRect().height > parseFloat(ns.lineHeight) * 1.5 || (w.getBoundingClientRect().right > nb.right + 1 && small > 0.7 + 0.01));   // at the floor (70%) a word is cut with an ellipsis, not broken
+				if (broken.length) return name + ': a word is broken or too wide for its card: ' + broken.map((w) => w.textContent).join(', ') + ' at ' + ns.fontSize;
 				if (Math.abs(p.top - r.top - 1) > 0.5 || Math.abs(p.left - r.left - 1) > 0.5 || Math.abs(r.right - 1 - p.right) > 0.5) return name + ': the picture does not reach the border';
 				if (top / bottom > 1.618 + 0.01) return name + ': the picture is ' + (top / bottom).toFixed(3) + ' times the bottom, more than 1.618 (a card grows for its name, never shrinks the bottom)';
 				if (Math.abs(p.height - p.width) > 1) return name + ': the picture is ' + p.width + ' by ' + p.height + ', not square';
@@ -724,8 +729,15 @@ export default {
 			$('.cc-icon[aria-label=Close]', dlg).click(); await sleep(500);
 			return null;`) },
 		{ name: 'event card: held, the line slides up', eval: js(evPress + `
-			const c = evCards()[1]; evDown(c); await sleep(700);
+			const c = evCards()[1], grid = c.parentElement, before = evCards().map((x) => Math.round(x.getBoundingClientRect().height)), gridH = grid.getBoundingClientRect().height, belowTop = evCards()[4].getBoundingClientRect().top, own = c.getBoundingClientRect().height;
+			evDown(c); await sleep(700);
 			if (!c.classList.contains('is-up')) return 'held, the line did not slide up';
+			// It rises over its neighbours: theirs, the row and the row below keep their places (UV, 1 Jan 2027)
+			const after = evCards().map((x) => Math.round(x.getBoundingClientRect().height));
+			if (before.some((h, i) => i !== 1 && h !== after[i])) return 'a neighbour changed height while the card was held: ' + before.join() + ' then ' + after.join();
+			if (Math.abs(grid.getBoundingClientRect().height - gridH) > 1 || Math.abs(evCards()[4].getBoundingClientRect().top - belowTop) > 1) return 'the row moved what is under it: the grid ' + gridH + ' then ' + grid.getBoundingClientRect().height;
+			if (c.getBoundingClientRect().height <= own + 1) return 'held, the card did not grow for its details';
+			if (Number(getComputedStyle(c).zIndex) < 1 || getComputedStyle(c).boxShadow === 'none') return 'held, it is not raised over its neighbours';
 			const r = c.getBoundingClientRect(), panel = $('.ev-panel', c).getBoundingClientRect();
 			if (Math.abs(panel.top - r.top - 1) > 1) return 'the bottom half does not fill the card';
 			if (getComputedStyle($('.ev-details', c)).opacity !== '1') return 'the details do not show';

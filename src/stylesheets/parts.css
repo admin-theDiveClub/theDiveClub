@@ -3054,9 +3054,10 @@ a.mg-rrow:hover, a.mg-rrow:focus-visible { background: var(--hover-wash); outlin
 	border: 1px solid var(--ev-colour); border-radius: var(--radius-md); background: var(--bg-base); box-shadow: none;
 	color: var(--text-primary); font: inherit; font-weight: 400; letter-spacing: normal; text-transform: none; text-align: center; text-decoration: none;
 	overflow: hidden; cursor: pointer;
-	transition: min-height 0.3s ease;   /* growing as the details slide up */
+	transition: min-height 0.3s ease, margin-bottom 0.3s ease;   /* growing as the details slide up, over what is below: its margin takes the growth back, so the row and what is under it stay (event-card.js, grow) */
 	-webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
+:is(.tdc-card, .cc) button.ev-card.is-up { z-index: 3; box-shadow: calc(var(--nm-x) * 2.5) calc(var(--nm-y) * 2.5) var(--nm-blur) var(--nm-dark); }   /* raised over its neighbours, as a pop-up is (credits-card.css, --cc-lift) */
 :is(.tdc-card, .cc) button.ev-card.is-in { --ev-colour: var(--color-primary); }    /* finished */
 :is(.tdc-card, .cc) button.ev-card.is-live { --ev-colour: var(--color-warning); }  /* open, ready, running */
 :is(.tdc-card, .cc) button.ev-card.is-off { --ev-colour: var(--text-muted); }     /* not open yet, cancelled */
@@ -3085,9 +3086,10 @@ button.ev-card:focus-visible { outline: 2px solid var(--color-primary); outline-
 .ev-card.is-up .ev-head { height: calc(var(--ev-head-up, 30%) + 2 * var(--space-2)); padding: var(--space-2) var(--space-3); }   /* the name's own height, set as it rises (event-card.js) */
 .ev-name {
 	display: block;   /* in full: the card grows to it (UV, 1 Jan 2027) */
+	-webkit-hyphens: none; hyphens: none; overflow-wrap: normal; word-break: normal; text-overflow: ellipsis; overflow: hidden;   /* a line breaks between words only; a word too long shrinks the type (event-card.js, fit), and past its floor is cut with an ellipsis */
 	/* Normal text, not the display face (UV, 19 Dec: "Use normal text for event names instead of custom text"):
 	   the four tiles' names' (.mg-rule-name), as the card is their size */
-	font-family: var(--font-body); font-size: 0.9rem; font-weight: 400; line-height: 1.25; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto;
+	font-family: var(--font-body); font-size: var(--ev-name-size, 0.9rem); font-weight: 400; line-height: 1.25;
 }
 .ev-details {
 	flex: 1 1 auto; min-height: 0; overflow: hidden;

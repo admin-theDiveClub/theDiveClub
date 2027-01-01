@@ -98,7 +98,10 @@ const TDCEventCard = (() => {
 		// half its height down until a hold slides it up
 		const panel = node('span', 'ev-panel');
 		const head = node('span', 'ev-head');
-		head.append(node('span', 'ev-name', e.name));
+		const nameEl = node('span', 'ev-name');
+		// Each word whole: a line breaks between words only, whatever a word holds (UV, 1 Jan 2027)
+		e.name.split(/(\s+)/).forEach((w) => { if (!w) return; if (/^\s+$/.test(w)) nameEl.append(w); else { const word = node('span', 'ev-word', w); word.style.whiteSpace = 'nowrap'; nameEl.append(word); } });
+		head.append(nameEl);
 		const details = node('span', 'ev-details');
 		details.setAttribute('aria-hidden', 'true');
 		for (const d of (e.details || []).filter((x) => x != null && x !== '')) {
@@ -119,14 +122,26 @@ const TDCEventCard = (() => {
 		// every detail line, the card growing with the slide and back. The card's own
 		// ratio is the least, and in a row the others stretch to the tallest (parts.css,
 		// .ev-grid). Read again when the width or the words change
-		let need = { rest: 0, up: 0 }, up = false;
+		let need = { rest: 0, up: 0 }, up = false, rowH = 0;
+		// Held up it rises over its neighbours: its margin takes back what it grew, so the row and
+		// what is under it stay as they were (UV, 1 Jan 2027), and it drops back on release
 		const grow = (slide) => {
 			if (!slide) { card.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { card.style.transition = ''; })); }   // only a hold's slide is seen; a measure is not
-			card.style.setProperty('--ev-min', Math.ceil(up ? Math.max(need.rest, need.up) : need.rest) + 2 + 'px');
+			const least = Math.ceil(up ? Math.max(need.rest, need.up) : need.rest) + 2;
+			card.style.setProperty('--ev-min', least + 'px');
+			card.style.marginBottom = up && least > rowH ? (rowH - least) + 'px' : '';
 		};
 		const fit = () => {
 			if (!card.isConnected || !card.clientWidth) return;
-			const name = head.firstElementChild, cs = getComputedStyle(details), gap = parseFloat(cs.rowGap) || 0;
+			// The name's type steps down until its longest word fits the width, to 70% of its size, past
+			// which a word is cut with an ellipsis rather than broken (UV, 1 Jan 2027)
+			const name = head.firstElementChild, hs = getComputedStyle(head);
+			const room = head.clientWidth - (parseFloat(hs.paddingLeft) || 0) - (parseFloat(hs.paddingRight) || 0);
+			card.style.removeProperty('--ev-name-size');   // measured at its full size
+			const longest = Math.max(0, ...[...name.children].map((w) => w.getBoundingClientRect().width));
+			if (room > 0 && longest > room) card.style.setProperty('--ev-name-size', (0.9 * Math.max(0.7, room / longest)) + 'rem');
+			else card.style.removeProperty('--ev-name-size');
+			const cs = getComputedStyle(details), gap = parseFloat(cs.rowGap) || 0;
 			const foot = parseFloat(cs.paddingBottom) || 0, space2 = foot - badge.offsetHeight, lines = [...details.children];
 			need = {
 				rest: card.clientWidth + name.offsetHeight + gap + badge.offsetHeight,
@@ -144,6 +159,7 @@ const TDCEventCard = (() => {
 			// Up, the name's part shrinks to the name, so the details have the rest:
 			// measured here, so the height slides (parts.css, --ev-head-up)
 			if (on) card.style.setProperty('--ev-head-up', head.firstElementChild.offsetHeight + 'px');
+			if (on && !up) rowH = card.offsetHeight;   // the row's height, which it keeps
 			up = on;
 			grow(true);
 			card.classList.toggle('is-up', on);
