@@ -855,7 +855,7 @@
 				'<div class="field"><label for="mg-next-name">Name</label><input type="text" id="mg-next-name" maxlength="120" autocomplete="off"></div>' +
 				'<div class="mg-when-row"><div class="field"><label for="mg-next-date">Date</label><input type="date" id="mg-next-date"></div>' +
 				'<div class="field"><label for="mg-next-time">Time</label><input type="time" id="mg-next-time"></div></div>' +
-				'<div class="hint">Every setting, each round’s own rules, the venues and everybody who runs it are carried over. Nobody is entered.</div>');
+				'<div class="hint">Every setting, each round’s own rules, the venues and everybody who runs it are carried over, except a single match’s own win condition. Nobody is entered.</div>');
 			form.className = 'mg-add-box mg-next-box';
 			const nameIn = form.querySelector('#mg-next-name'), dateIn = form.querySelector('#mg-next-date'), timeIn = form.querySelector('#mg-next-time');
 			nameIn.value = event.name;
@@ -1126,8 +1126,9 @@
 	// The approval tree's settings in a line, in the site's own words (TDCMatchDef)
 	function approvalSummary() {
 		const windowed = event.approval_mode === 'dispute_window' || event.approval_mode === 'both';
+		// A league has no Approval: a night settles on both captains' signatures whatever it says
 		return [event.referee_required ? 'Referee at every match' : '', TDCMatchDef.SCORE_ENTRY[event.score_entry_mode] || event.score_entry_mode,
-			(TDCMatchDef.APPROVAL[event.approval_mode] || event.approval_mode) + (windowed ? ' (' + event.dispute_window_hours + 'h)' : '')].filter(Boolean).join(' · ');
+			LEAGUE ? '' : (TDCMatchDef.APPROVAL[event.approval_mode] || event.approval_mode) + (windowed ? ' (' + event.dispute_window_hours + 'h)' : '')].filter(Boolean).join(' · ');
 	}
 	// The approval tree (TDCRuleTree.approval): Referee at every match, Scores
 	// entered by as the ladder, Approval as four drawn choices, the dispute
@@ -1137,7 +1138,15 @@
 		const st = { referee_required: !!event.referee_required, score_entry_mode: event.score_entry_mode, approval_mode: event.approval_mode, dispute_window_hours: event.dispute_window_hours };
 		const page = div('');
 		page.className = 'mg-approval';
-		page.append(TDCRuleTree.approval(st));
+		const tree = TDCRuleTree.approval(st);
+		// A league hides Approval and its window (kept as they are): they do nothing there. The tree is
+		// its head, Referee, Scores entered by, then the approval choices and the window: drop what follows Scores
+		if (LEAGUE) {
+			const scores = tree.querySelector('[data-key="score_entry_mode"]');
+			if (!scores) throw new Error('the approval tree has no Scores entered by card to keep a league’s page to.');
+			while (scores.nextElementSibling) scores.nextElementSibling.remove();
+		}
+		page.append(tree);
 		const back = () => turnCard(LABEL.officials, whoPage(), -1);
 		page.tdcBack = back;
 		page.tdcSave = () => commit(st, cardEls.status).then((ok) => {
@@ -2818,7 +2827,7 @@
 		// (a team league's Team table: its teams', scope team)
 		const scope = LEAGUE ? (teamTableShown() ? 'team' : 'player') : 'entrant', vars = LEAGUE ? (scope === 'team' ? LG.teamVars : LG.vars) : STANDING_VARS, words = new Map(vars);
 		const body = div('<div class="mg-sc-cols"></div><div class="mg-card-row sc-reset-row"><button type="button" class="btn btn-secondary btn-sm mg-sc-reset">Put the default columns back</button></div>' +
-			'<p class="mg-add-head">A new column</p><div class="field"><label for="mg-sc-name">Name</label><input type="text" id="mg-sc-name" maxlength="20" autocomplete="off" placeholder="Win %"></div>' +
+			'<p class="mg-add-head">A new column</p><div class="field"><label for="mg-sc-name">Name</label><input type="text" id="mg-sc-name" maxlength="24" autocomplete="off" placeholder="Win %"></div>' +
 			'<p class="mg-add-head">Values</p><div class="sc-keys mg-sc-vars"></div><p class="mg-add-head">Operators</p><div class="sc-keys mg-sc-ops"></div>' +
 			'<div class="sc-num-row"><input type="text" id="mg-sc-num" inputmode="decimal" aria-label="A number" placeholder="100"><button type="button" class="btn btn-secondary btn-sm mg-sc-num-add">Add number</button></div>' +
 			'<div class="sc-eq mg-sc-eq"></div><div class="mg-card-row sc-eq-tools"><button type="button" class="btn btn-secondary btn-sm mg-sc-undo">Undo</button><button type="button" class="btn btn-secondary btn-sm mg-sc-clear">Clear</button></div>' +
@@ -3918,7 +3927,7 @@
 	// a cross; no limit, the director's call. It records only: the player is
 	// put back on the draw by dragging them onto a place. Null where there is
 	// nothing to show.
-	const knocksOut = () => isKnockout() || isGroups() || (isRoundRobin() && !!formatOptions().knockout_top);
+	const knocksOut = () => isKnockout() || isGroups();   // tdc_add_buy_in refuses every round robin, a knockout after it too
 	function buyInBox(key) {
 		const e0 = entryByKey(key);
 		if (!e0 || !((e0.buy_ins || []).length || (e0.status === 'confirmed' && playStarted() && knocksOut()))) return null;
@@ -6757,7 +6766,8 @@
 		if (!both) line(sd[0].key || sd[1].key ? names[sd[0].key ? 0 : 1] + ' waits for ' + names[sd[0].key ? 1 : 0] + '.' : 'Waiting for ' + names[0] + ' and ' + names[1] + '.', 'is-muted');
 		let typing = false, sc = null;
 		if (both) {
-			if (mine && r && r.needs_approval) line('The players have sent in their scorecard: publish it, or send it back.', 'is-muted');
+			// needs_approval is the match's setting; the card is the players' scorecard once submitted and not yet published
+			if (mine && r && r.needs_approval && !r.published && (r.card_state === 'awaiting' || r.card_state === 'agreed')) line('The players have sent in their scorecard: publish it, or send it back.', 'is-muted');
 			if (mine && r && r.objection) line('A player has objected to the score.', 'is-muted');
 			// Each score kept as a draft a moment after it is typed (the live draw's
 			// tdc_set_match_override, mode draft: nobody moves until Publish)
@@ -7369,8 +7379,10 @@
 	// typed in (a box or a list focused) and no change made on it still on its
 	// way (the dots on it). Else null, and the read waits
 	function liveMatchCard() {
-		const body = TDCCard.els && TDCCard.els.body, page = body && body.firstElementChild;
-		const mk = page && page.dataset.liveMk;
+		// The screen showing is the newest in the body: one turned away from
+		// stays beside it, hidden, until its dots are done (card.js dropPage)
+		const body = TDCCard.els && TDCCard.els.body, page = body && body.lastElementChild;
+		const mk = page && !page.hidden && page.dataset.liveMk;
 		if (!mk) return null;
 		const at = document.activeElement;
 		if (at && body.contains(at) && at.matches('input, select, textarea')) return null;
@@ -7522,7 +7534,9 @@
 			teamStats: new Map((Array.isArray(standings.teams) ? standings.teams : []).map((x) => ['t:' + x.team_id, x.stats || {}])),
 			teamList: [],
 			draws: draws ? must(draws, 'the nights’ draws') || null : null,
-			rows: LG.rows || []   // the last fixtures until layLeague lays the new ones: a night tapped during the players' read below draws them
+			// The last fixtures, and the sides and teams laid with them, until layLeague lays the new ones:
+			// a night drawn during the players' read below (readFullNames) finds them, not a bare LG
+			rows: LG.rows || [], sides: LG.sides || new Map(), teams: LG.teams || new Map()
 		};
 		// The players. For whoever runs it every entrant, keyed by the entrant's
 		// id (the writes take it), with their pictures; for anyone else signed
@@ -8160,7 +8174,13 @@
 			if (error) { TDC.showSupabaseError(AREA, error, statusEl); return; }
 			const said = { join: data === 'active' ? 'You are in the league.' : 'Your name is down.', withdraw: 'You withdrew.', confirm: 'You have said you are playing.',
 				unconfirm: 'You have said you are not playing.', away: 'You are marked away.', back: 'You are back.' }[act];
-			if (await refresh(statusEl)) TDC.status(statusEl, said, 'success');
+			if (!(await refresh(statusEl))) return;
+			// tdc_league_show_interest returns 'active' for a player whose team filled meanwhile too: back in, on no team
+			const now = (VIEW && VIEW.me) || {};
+			if (act === 'join' && data === 'active' && event.team_size > 1 && now.status === 'active' && !now.entity_id) {
+				const was = (LG.teamList || []).find((t) => t.team_id === mine.entity_id);
+				TDC.status(statusEl, (was ? was.name : 'The team') + ' is full, so you are back in the league without a team. A captain can claim you.', 'success');
+			} else TDC.status(statusEl, said, 'success');
 		})(), statusEl);
 	}
 
@@ -8640,13 +8660,17 @@
 					out.push(row);
 				}
 				if (RUNS && !viewing) {
-					const row = node('div', 'mg-run-actions');
-					row.append(actButton('btn-danger btn-sm', 'Delete the team', async () => {
-						if (!confirm('Delete ' + t.name + '?\n\nIts players stay in the league, waiting for a team.')) return;
-						if (!(await write(cardEls.status, () => call('tdc_delete_team', { p_team_id: teamId })))) return;
-						if (backTo) backTo(); else TDC.cardClose(cardDlg);
-					}));
-					out.push(row);
+					// tdc_delete_team refuses a team with any player (away or withdrawn too) or any match: a team with players is not offered
+					if (t.members.length) out.push(node('p', 'mg-run-line is-muted', 'Move its players to another team first, and the team can be deleted.'));
+					else {
+						const row = node('div', 'mg-run-actions');
+						row.append(actButton('btn-danger btn-sm', 'Delete the team', async () => {
+							if (!confirm('Delete ' + t.name + '?\n\nIt has no players.')) return;
+							if (!(await write(cardEls.status, () => call('tdc_delete_team', { p_team_id: teamId })))) return;
+							if (backTo) backTo(); else TDC.cardClose(cardDlg);
+						}));
+						out.push(row);
+					}
 				}
 				TDC.cardResize(cardDlg, () => foot.replaceChildren(...out));
 			})().catch((e) => TDC.error(AREA, 'who is waiting for a team could not be read.', e, cardEls.status)), cardEls.status);
