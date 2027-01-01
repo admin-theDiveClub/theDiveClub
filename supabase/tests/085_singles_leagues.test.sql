@@ -181,7 +181,7 @@ select tests.sign_in(:'dee');
 select public.tdc_generate_league_fixtures(:'season2');
 select id as fx2 from public.tbl_league_fixtures where league_season_id = :'season2' and away_team_id is not null limit 1 \gset
 select throws_ok(format($$ select public.tdc_create_league_match(%L) $$, :'fx2'),
-	'P0001', 'Pair has 2 active players. In a singles league a team is one player: sort it out on Run it first.',
+	'P0001', 'Pair has 2 active players. In a singles league a team is one player: ask whoever runs the league.',
 	'its night cannot start until the team is one player');
 select tests.sign_out();
 

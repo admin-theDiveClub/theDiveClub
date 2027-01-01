@@ -5,8 +5,9 @@
 --        reserves, Pay on the site and where it is paid, and the table's columns
 --   FA5  a round's rules leave an approved or published match alone, say so,
 --        and change the rest
---   FA19 a withdrawn player coming back onto a full team, where asking
---        confirms, is refused; the league director may still go over
+--   FA19 a withdrawn player asking to come back onto a full team, where asking
+--        confirms, is back with no team and told so, and a captain claims them,
+--        with captains claiming off (UV's answer, 1 Jan: 20270101090614)
 --   FA23 the lag is not cleared on an approved or published card
 --   FA29 a social match's time refused in its own words: a referee's, a team
 --        match's; a league match keeps the league's
@@ -15,10 +16,12 @@
 --   a singles league player with a match made is not removed, in plain words;
 --     one with no match is
 --   the four private helpers have a fixed search_path
+--   a settled league card's words on taking it back (UV's answer, 1 Jan); a
+--     social card's as they were
 -- The tables are looked at as the test's own superuser (tests.sign_out).
 begin;
 \ir _helpers.psql
-select plan(31);
+select plan(35);
 
 select tests.create_user('Bug Dee') as dee \gset
 select tests.create_user('Bug Ann') as ann \gset
@@ -191,16 +194,24 @@ select public.tdc_withdraw_league_entry(:'season');
 select tests.sign_in(:'dee');
 select public.tdc_add_league_entrant(:'season', :'pcas', :'alpha');
 select tests.sign_in(:'bob');
-select throws_ok(format('select public.tdc_league_show_interest(%L)', :'season'),
-	'Alpha is full: 2 of 2 active players. Ask your captain to mark somebody away first, or ask the league director.',
-	'a withdrawn player cannot come back onto a full team by asking');
+select is(public.tdc_league_show_interest(:'season'), 'active', 'a withdrawn player asking to come back onto a full team is back in');
 select tests.sign_out();
-select is((select status from public.tbl_league_season_entrants where league_season_id = :'season' and player_id = :'pbob'),
-	'withdrawn', 'and stays withdrawn');
-select tests.sign_in(:'dee');
-select lives_ok(format('select public.tdc_add_league_entrant(%L, %L, %L)', :'season', :'pbob', :'alpha'),
-	'the league director may still bring them back past the limit');
+select is((select row(status, team_id, is_captain)::text from public.tbl_league_season_entrants
+		where league_season_id = :'season' and player_id = :'pbob'),
+	'(active,,f)', 'active, on no team');
+select is((select body from public.tbl_notifications where player_id = :'pbob' and kind = 'league_team_full'),
+	'Alpha is full, so you are back in the league without a team. A captain can claim you.', 'and told so');
+-- Captains claiming is stored and nothing reads it (design/competitions.md): off
+update public.tbl_competitions set captains_claim = false where id = :'season';
+select tests.sign_in(:'ann');
+select public.tdc_set_team_player_active(:'alpha', :'pcas', false);
+select lives_ok(format('select public.tdc_team_claim_player(%L, %L)', :'alpha', :'pbob'),
+	'once there is room, their captain claims them');
 select tests.sign_out();
+select is((select row(e.team_id = :'alpha', c.captains_claim)::text from public.tbl_league_season_entrants e
+		join public.tbl_competitions c on c.id = e.league_season_id
+		where e.league_season_id = :'season' and e.player_id = :'pbob'),
+	'(t,f)', 'back on the team, in a season where captains claiming is off');
 
 
 -- ─── FA15: a category with a product switched off ───
@@ -248,6 +259,35 @@ select public.tdc_add_league_entrant(:'sseason2', :'pann') as eann2 \gset
 select lives_ok(format('select public.tdc_remove_league_entrant(%L)', :'eann2'), 'one with no match made is removed');
 select tests.sign_out();
 select ok(not exists (select 1 from public.tbl_league_season_entrants where id = :'eann2'), 'and their place is gone');
+
+
+-- ─── Taking back a settled card ───
+
+select e.player_id as slm_home from public.tbl_league_fixtures f join public.tbl_league_season_entrants e on e.team_id = f.home_team_id
+	where f.id = :'sfx' \gset
+select e.player_id as slm_away from public.tbl_league_fixtures f join public.tbl_league_season_entrants e on e.team_id = f.away_team_id
+	where f.id = :'sfx' \gset
+select user_id as slm_home_u from public.tbl_players where id = :'slm_home' \gset
+select user_id as slm_away_u from public.tbl_players where id = :'slm_away' \gset
+select tests.sign_in(:'slm_home_u');
+select public.tdc_record_frame(:'slm', 1, '{"winner_side": "home", "result_event": "win"}');
+select public.tdc_submit_card(:'slm');
+select tests.sign_in(:'slm_away_u');
+select public.tdc_answer_card(:'slm', true);
+select tests.sign_in(:'slm_home_u');
+select throws_ok(format('select public.tdc_reopen_card(%L)', :'slm'),
+	'Both captains have signed this card. Only the league director can change it now.',
+	'a settled league card says who can change it');
+
+select tests.sign_in(:'ann');
+select public.tdc_record_frame(:'social', 1, '{"winner_side": "home", "result_event": "win"}');
+select public.tdc_submit_card(:'social');
+select tests.sign_in(:'bob');
+select public.tdc_answer_card(:'social', true);
+select throws_ok(format('select public.tdc_reopen_card(%L)', :'social'),
+	'This scorecard is settled and can no longer be changed.',
+	'a social one keeps its words');
+select tests.sign_out();
 
 
 -- ─── The private helpers' search_path ───
