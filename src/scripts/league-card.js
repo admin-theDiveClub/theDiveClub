@@ -3123,6 +3123,28 @@
 	});
 	const write = (what, fn, done) => cardWriter.write(what, fn, done ? () => done : null);
 
+	// Telling the other team's captains of a signature or a dispute (notify-card; UV,
+	// 1 Jan). The page names the match and what happened; the function works out who
+	// and what to say. After the write has saved, never waited for: a notice that does
+	// not arrive never costs the card (docs/systems/matches.md, "Telling the other player").
+	async function tell(kind) {
+		try {
+			const { data, error } = await supabaseClient.functions.invoke('notify-card', {
+				body: { match_id: matchId, kind }
+			});
+			if (error) { console.error('[' + AREA + '] could not tell the other captain.', error); return; }
+			if (data && data.sent === 0) console.log('[' + AREA + '] nobody notified: ' + (data.note || 'no devices'));
+		} catch (err) {
+			console.error('[' + AREA + '] could not tell the other captain.', err);
+		}
+	}
+	// The write, then the notice once it has saved
+	const telling = (kind, fn) => async () => {
+		const res = await fn();
+		if (res && !res.error) tell(kind);
+		return res;
+	};
+
 	// ─── What people press ───
 	els.sidePick.addEventListener('change', async () => {
 		working = els.sidePick.value;
@@ -3406,9 +3428,9 @@
 		const as = lineupState.i_run_it ? ' as the ' + runner() : '';
 		if (!confirm((match.one_sign ? 'Submit this card? ' + (match.social ? 'It can’t be changed afterwards.' : 'Only the ' + runner() + ' can change it afterwards.') : 'Sign this card for ' + teamName(side) + as + '?') + warning)) return;
 
-		write('Signing', () => supabaseClient.rpc('tdc_submit_card', {
+		write('Signing', telling('submitted', () => supabaseClient.rpc('tdc_submit_card', {
 			p_match_id: matchId, p_side: side
-		}), match.one_sign ? 'Submitted.' : 'Signed.');
+		})), match.one_sign ? 'Submitted.' : 'Signed.');
 	};
 	els.signHome.addEventListener('click', sign);
 	els.signAway.addEventListener('click', sign);
@@ -3420,9 +3442,9 @@
 			TDC.status(els.status, 'Say briefly what is wrong, so the other captain knows what to look at.', '');
 			return;
 		}
-		write('Raising it', () => supabaseClient.rpc('tdc_answer_card', {
+		write('Raising it', telling('disputed', () => supabaseClient.rpc('tdc_answer_card', {
 			p_match_id: matchId, p_agree: false, p_note: note.trim()
-		}));
+		})));
 	});
 
 	// ─── Live (UV, 29 Oct) ───

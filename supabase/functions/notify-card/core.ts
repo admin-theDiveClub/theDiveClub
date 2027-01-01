@@ -90,10 +90,36 @@ export function playersOf(side: Side, seats: Seat[]): string[] {
 	return seats.filter((s) => s.entity_id === side.id).map((s) => s.player_id);
 }
 
-// A league's or a tournament's team match: its own notifications, not these (BACKLOG §3
-// row 6). A team made for the match is told here, its players as a doubles side's are.
+// A league's or a tournament's team match (saved teams). A team made for the match is
+// told as a doubles side is, its players.
 export function isSavedTeamMatch(home: Side, away: Side): boolean {
 	return (home.kind === 'team' && home.saved) || (away.kind === 'team' && away.saved);
+}
+
+// Its card is signed by captains, so the other team's active captains hear of a signature
+// or a dispute (BACKLOG §3 row 6; UV, 1 Jan): "the Sharks' captain submits 11 – 7, so the
+// Jets' captain hears". Nothing else about it is sent from here: a fixture made, moved or
+// started is not (leagues.md, "What is sent"), and a team card is never agreed or
+// withdrawn, only signed.
+export const TEAM_KINDS: ReadonlySet<Kind> = new Set<Kind>(['submitted', 'disputed']);
+export interface TeamMember { entity_id: string; player_id: string; is_captain: boolean | null; status: string | null }
+export interface Team { home: string; away: string; members: TeamMember[] }
+
+// The caller's own team is never told. Somebody on neither team (the league director,
+// staff) leaves out the side they signed for, or nobody where they signed both or disputed.
+export function teamRecipients(kind: Kind, me: string, team: Team, signed: string[]): { id: string; side: 'home' | 'away' }[] {
+	const active = team.members.filter((m) => (m.status ?? 'active') === 'active');
+	const sideOf = (entity: string) => (entity === team.home ? 'home' : entity === team.away ? 'away' : null);
+	const mine = active.find((m) => m.player_id === me);
+	const mySide = mine ? sideOf(mine.entity_id) : null;
+	const skip: (string | null)[] = mySide ? [mySide] : kind === 'submitted' && signed.length === 1 ? signed : [];
+	const out: { id: string; side: 'home' | 'away' }[] = [];
+	for (const m of active) {
+		const side = sideOf(m.entity_id);
+		if (!side || !m.is_captain || m.player_id === me || skip.includes(side)) continue;
+		if (!out.some((o) => o.id === m.player_id)) out.push({ id: m.player_id, side });
+	}
+	return out;
 }
 
 // What the database said, asked as the caller (public.tdc_card_notice_check).
@@ -108,6 +134,7 @@ export interface Gate {
 	card?: { state?: string; published?: boolean; no_approval?: boolean; can_object?: boolean } | null;
 	home_score?: number;
 	away_score?: number;
+	signed?: string[];       // a team card: the sides this press signed for
 }
 
 export interface Facts {
@@ -121,6 +148,7 @@ export interface Facts {
 	shape?: string;          // describeMatch
 	when?: string;           // whenText of the match's time
 	summary?: string;        // a deleted match: the note the database kept
+	team?: Team;             // a league's or a tournament's team match
 }
 
 export interface Notice { player_id: string; title: string; body: string; link: string }
@@ -131,13 +159,13 @@ export type Plan =
 	| { row: string; sameWords: boolean; matchId: string | null; since: string; notices: Notice[] };
 
 // Who hears: everything goes to the other side; a new or deleted match to a partner too;
-// the time to everybody in it (whoever set it is left out by the writer, as with every
-// notice: private.tdc_notify). Somebody not playing (a director, staff, the referee, the
-// maker) tells everybody playing.
+// the time to everybody in it, whoever set it too, as staff may have (UV, 1 Jan).
+// Somebody not playing (a director, staff, the referee, the maker) tells everybody playing.
 export function recipients(kind: Kind, me: string, homeIds: string[], awayIds: string[]): string[] {
 	const everyone = [...homeIds, ...awayIds];
+	if (kind === 'time_set') return [...new Set(everyone)];
 	const mySide = homeIds.includes(me) ? homeIds : awayIds.includes(me) ? awayIds : null;
-	if (kind === 'time_set' || kind === 'opponent_added' || kind === 'deleted' || !mySide) {
+	if (kind === 'opponent_added' || kind === 'deleted' || !mySide) {
 		return [...new Set(everyone)].filter((id) => id !== me);
 	}
 	const other = mySide === homeIds ? awayIds : homeIds;
@@ -156,13 +184,17 @@ export function plan(f: Facts): Plan {
 	const doubles = f.homeIds.length > 1 || f.awayIds.length > 1;
 	const hs = Number(g.home_score ?? 0);
 	const as = Number(g.away_score ?? 0);
-	const link = '/match/?id=' + f.matchId;
+	// A team match's page is the captain's scorecard (?m=, as tdc_approve_card links it).
+	const link = (f.team ? '/match/?m=' : '/match/?id=') + f.matchId;
 
-	// The score from the reader's own side.
-	const scoreFor = (id: string) => (f.homeIds.includes(id) ? `${hs} – ${as}` : `${as} – ${hs}`);
+	if (f.team && !TEAM_KINDS.has(f.kind)) return { nothing: 'team match' };
+	const told = f.team ? teamRecipients(f.kind, me, f.team, g.signed ?? []) : null;
+	const wanted = told ? told.map((t) => t.id) : recipients(f.kind, me, f.homeIds, f.awayIds);
+	if (!wanted.length) return { nothing: told ? 'no other captain' : 'no other player' };
 
-	const wanted = recipients(f.kind, me, f.homeIds, f.awayIds);
-	if (!wanted.length) return { nothing: 'no other player' };
+	// The score from the reader's own side: their team's, on a team card.
+	const readsHome = (id: string) => (told ? told.find((t) => t.id === id)?.side === 'home' : f.homeIds.includes(id));
+	const scoreFor = (id: string) => (readsHome(id) ? `${hs} – ${as}` : `${as} – ${hs}`);
 
 	// What the submission did to the card (FA25): published in a tournament, settled where
 	// nobody has to agree, or waiting on the other side. Anything else is not a submission.
@@ -190,22 +222,31 @@ export function plan(f: Facts): Plan {
 				return f.when
 					? { title: 'Match time set', body: `${who} set the match for ${f.when}.` }
 					: { title: 'Match time cleared', body: `${who} removed the time from the match.` };
-			case 'submitted':
+			case 'submitted': {
+				// A team card is signed, not submitted and agreed.
+				const did = f.team ? `${who} signed the card` : `${who} submitted`;
+				const sep = f.team ? ': ' : ' ';
 				// Published on submission (a tournament's first two approvals): the
 				// result is in, as tdc_approve_card says it, and nothing is left to agree.
 				if (card.published) {
 					return {
 						title: 'Result published',
-						body: `${who} submitted ${scoreFor(id)}. The result is final`
+						body: `${did}${sep}${scoreFor(id)}. The result is final`
 							+ (card.can_object ? ' unless you raise an objection.' : '.'),
 					};
 				}
 				// A match set to need no approval settles on submission, so asking them
-				// to agree to it would be asking for nothing.
+				// to agree to it would be asking for nothing. A team card: the second
+				// signature.
 				if (card.state === 'agreed') {
-					return { title: 'Match finished', body: `${who} finished the match. ${scoreFor(id)}, settled.` };
+					return f.team
+						? { title: 'Match finished', body: `${did}. ${scoreFor(id)}, settled.` }
+						: { title: 'Match finished', body: `${who} finished the match. ${scoreFor(id)}, settled.` };
 				}
-				return { title: 'Scorecard to check', body: `${who} submitted ${scoreFor(id)}. Tap to agree or say what is wrong.` };
+				return f.team
+					? { title: 'Scorecard to check', body: `${did}: ${scoreFor(id)}. Sign yours, or say what is wrong.` }
+					: { title: 'Scorecard to check', body: `${who} submitted ${scoreFor(id)}. Tap to agree or say what is wrong.` };
+			}
 			case 'agreed':
 				return { title: 'Scorecard agreed', body: `${who} agreed the card. ${scoreFor(id)} is settled.` };
 			case 'disputed': {

@@ -16,10 +16,12 @@
 //    the database let do it may tell about it: a director or venue staff not playing too.
 // 2. The notices are rows (public.tdc_card_notices, the service key): under the bell, the
 //    Matches switch mutes their push, a repeat of the same event is written once.
+//    A league's or a tournament's team match: the other team's active captains hear of a
+//    signature or a dispute, and nothing else is sent about it from here.
 // 3. notify-push sends what is waiting, as it does for every other notice.
 
 import { createClient } from 'npm:@supabase/supabase-js@2.117.1';
-import { isKind, isSavedTeamMatch, playersOf, describeMatch, whenText, plan, type Gate, type Side, type Seat } from './core.ts';
+import { isKind, isSavedTeamMatch, playersOf, describeMatch, whenText, plan, type Gate, type Side, type Seat, type Team, type TeamMember } from './core.ts';
 
 const LOG = '[notify-card]';
 
@@ -121,6 +123,7 @@ Deno.serve(async (req) => {
 		let shape = '';
 		let when = '';
 		let teams = '';   // a team match made for two teams (20261213130000): their names
+		let team: Team | undefined;   // a league's or a tournament's: its captains are told
 
 		if (kind === 'deleted') {
 			const { data: gone, error: goneError } = await admin
@@ -158,11 +161,21 @@ Deno.serve(async (req) => {
 				console.error(LOG, 'A side of match', matchId, 'is not recorded:', match);
 				return reply(req, 500, { error: 'TDC (Error): this match has a side missing.' });
 			}
-			// A league's or a tournament's team match has its own notifications (BACKLOG §3 row 6).
-			if (isSavedTeamMatch(home, away)) return reply(req, 200, { sent: 0, note: 'team match' });
-			if (home.kind === 'team') teams = `${home.name} v ${away.name}`;
+			if (isSavedTeamMatch(home, away)) {
+				// Both teams' members: who is whose, and who captains (BACKLOG §3 row 6)
+				const { data, error: membersError } = await admin
+					.from('tbl_members').select('entity_id, player_id, is_captain, status')
+					.in('entity_id', [home.id, away.id]);
+				if (membersError) {
+					console.error(LOG, 'Could not read the teams:', membersError);
+					return reply(req, 500, { error: 'TDC (Error): ' + membersError.message });
+				}
+				team = { home: home.id, away: away.id, members: (data ?? []) as TeamMember[] };
+			} else if (home.kind === 'team') {
+				teams = `${home.name} v ${away.name}`;
+			}
 
-			const made = [home, away].filter((e) => e.kind !== 'solo' && !e.saved).map((e) => e.id);
+			const made = team ? [] : [home, away].filter((e) => e.kind !== 'solo' && !e.saved).map((e) => e.id);
 			let seats: Seat[] = [];
 			if (made.length) {
 				const { data, error: seatsError } = await admin
@@ -174,13 +187,15 @@ Deno.serve(async (req) => {
 				}
 				seats = (data ?? []) as Seat[];
 			}
-			homeIds = playersOf(home, seats);
-			awayIds = playersOf(away, seats);
+			if (!team) {
+				homeIds = playersOf(home, seats);
+				awayIds = playersOf(away, seats);
+			}
 			shape = describeMatch(match.rules as Record<string, unknown> | null);
 			when = whenText(match.scheduled_at as string | null);
 		}
 
-		const everyone = [...new Set([...homeIds, ...awayIds])];
+		const everyone = [...new Set([...homeIds, ...awayIds, ...(team ? team.members.filter((m) => m.is_captain).map((m) => m.player_id) : [])])];
 		const { data: found, error: foundError } = everyone.length
 			? await admin.from('tbl_players').select('id, display_name').in('id', everyone)
 			: { data: [], error: null };
@@ -191,7 +206,7 @@ Deno.serve(async (req) => {
 		const names: Record<string, string | null> = {};
 		for (const p of found ?? []) names[p.id] = p.display_name;
 
-		const p = plan({ kind, matchId, gate, homeIds, awayIds, names, teams, shape, when, summary });
+		const p = plan({ kind, matchId, gate, homeIds, awayIds, names, teams, shape, when, summary, team });
 		if ('refused' in p) return reply(req, 409, { error: p.refused });
 		if ('nothing' in p) return reply(req, 200, { sent: 0, note: p.nothing });
 

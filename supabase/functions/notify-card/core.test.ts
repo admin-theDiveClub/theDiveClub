@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { plan, recipients, playersOf, isSavedTeamMatch, describeMatch, shorten, whenText, isKind, ROW, type Facts, type Gate } from './core.ts';
+import { plan, recipients, teamRecipients, playersOf, isSavedTeamMatch, describeMatch, shorten, whenText, isKind, ROW, type Facts, type Gate, type Team } from './core.ts';
 
 const M = '11111111-2222-4333-8444-555555555555';
 const ANN = 'a0000000-0000-4000-8000-000000000001';
@@ -77,16 +77,16 @@ test('FA16: a director moving the match tells everybody playing', () => {
 	const p = made(facts({ kind: 'time_set', when: 'Tue 5 Jan, 19:30', gate: gate({ me: TD, name: 'Tess' }) }));
 	assert.equal(p.row, 'match_time');
 	assert.equal(p.sameWords, true);
-	assert.deepEqual(p.notices.map((n) => n.player_id), [ANN, BEN]);
+	assert.deepEqual(p.notices.map((n) => n.player_id), [ANN, BEN], 'the director is not playing, so is not told');
 	assert.equal(p.notices[0].title, 'Match time set');
 	assert.equal(p.notices[0].body, 'Tess set the match for Tue 5 Jan, 19:30.');
 	const cleared = made(facts({ kind: 'time_set', when: '' }));
 	assert.equal(cleared.notices[0].title, 'Match time cleared');
 });
 
-test('a player setting the time tells the rest, not themselves', () => {
+test('a player setting the time is told too, as everybody in it is (UV, 1 Jan)', () => {
 	const p = made(facts({ kind: 'time_set', when: 'Tue 5 Jan, 19:30' }));
-	assert.deepEqual(p.notices.map((n) => n.player_id), [BEN]);
+	assert.deepEqual(p.notices.map((n) => n.player_id), [ANN, BEN]);
 });
 
 test('answers go to the other side; in doubles, both of it', () => {
@@ -160,4 +160,58 @@ test('the small words', () => {
 	assert.equal(whenText(null), '');
 	assert.equal(whenText('not a date'), '');
 	assert.match(whenText('2027-01-05T17:30:00Z'), /19:30/, 'South African time');
+});
+
+// ─── A league's or a tournament's team match (BACKLOG §3 row 6; UV, 1 Jan) ───
+
+const SHARKS = '5a000000-0000-4000-8000-000000000001';
+const JETS = '7e000000-0000-4000-8000-000000000002';
+const EVE = 'f0000000-0000-4000-8000-000000000006';
+const FAY = 'f0000000-0000-4000-8000-000000000007';
+// Sharks: Ann captains, Ben plays. Jets: Cat and Eve captain (Eve away, so out), Dan plays, Fay captained once.
+const team: Team = { home: SHARKS, away: JETS, members: [
+	{ entity_id: SHARKS, player_id: ANN, is_captain: true, status: 'active' },
+	{ entity_id: SHARKS, player_id: BEN, is_captain: false, status: 'active' },
+	{ entity_id: JETS, player_id: CAT, is_captain: true, status: null },
+	{ entity_id: JETS, player_id: DAN, is_captain: false, status: 'active' },
+	{ entity_id: JETS, player_id: EVE, is_captain: true, status: 'away' },
+	{ entity_id: JETS, player_id: FAY, is_captain: true, status: 'withdrawn' },
+] };
+const teamFacts = (over: Partial<Facts> = {}) => facts({ homeIds: [], awayIds: [], team, gate: gate({ home_score: 11, away_score: 7, signed: ['home'] }), ...over });
+
+test('the Sharks\' captain signs 11 – 7: the Jets\' active captain hears "Scorecard to check", from their side', () => {
+	const p = made(teamFacts());
+	assert.equal(p.row, 'card_submitted');
+	assert.deepEqual(p.notices, [{ player_id: CAT, title: 'Scorecard to check', body: 'Ann signed the card: 7 – 11. Sign yours, or say what is wrong.', link: '/match/?m=' + M }]);
+});
+
+test('the second signature finishes it; published in a tournament, the result is in', () => {
+	assert.deepEqual(made(teamFacts({ gate: gate({ me: CAT, name: 'Cat', home_score: 11, away_score: 7, signed: ['away'], card: { state: 'agreed' } }) })).notices,
+		[{ player_id: ANN, title: 'Match finished', body: 'Cat signed the card. 11 – 7, settled.', link: '/match/?m=' + M }]);
+	assert.equal(made(teamFacts({ gate: gate({ home_score: 11, away_score: 7, signed: ['home'], card: { state: 'agreed', published: true, can_object: true } }) })).notices[0].body,
+		'Ann signed the card: 7 – 11. The result is final unless you raise an objection.');
+});
+
+test('a dispute on a team card goes to the other team\'s captains', () => {
+	const p = made(teamFacts({ kind: 'disputed', gate: gate({ me: CAT, name: 'Cat', note: 'Frame 4 was ours' }) }));
+	assert.deepEqual(p.notices.map((n) => [n.player_id, n.body]), [[ANN, 'Cat says: Frame 4 was ours']]);
+});
+
+test('the league director, on neither team, tells the side they did not sign for; signing both, or disputing, tells both', () => {
+	assert.deepEqual(teamRecipients('submitted', TD, team, ['home']).map((t) => t.id), [CAT]);
+	assert.deepEqual(teamRecipients('submitted', TD, team, ['away']).map((t) => t.id), [ANN]);
+	assert.deepEqual(teamRecipients('submitted', TD, team, ['away', 'home']).map((t) => t.id), [ANN, CAT]);
+	assert.deepEqual(teamRecipients('disputed', TD, team, []).map((t) => t.id), [ANN, CAT]);
+});
+
+test('a captain whose signature settled both sides still tells only the other team', () => {
+	assert.deepEqual(teamRecipients('submitted', ANN, team, ['away', 'home']).map((t) => t.id), [CAT]);
+	assert.deepEqual(teamRecipients('submitted', BEN, team, ['home']).map((t) => t.id), [CAT], 'a player of the team is on it too');
+});
+
+test('nothing else about a team match is sent from here', () => {
+	for (const kind of ['time_set', 'opponent_added', 'agreed', 'reopened'] as const) {
+		assert.deepEqual(plan(teamFacts({ kind })), { nothing: 'team match' }, kind);
+	}
+	assert.deepEqual(plan(teamFacts({ team: { ...team, members: team.members.filter((m) => m.entity_id === SHARKS) } })), { nothing: 'no other captain' });
 });
