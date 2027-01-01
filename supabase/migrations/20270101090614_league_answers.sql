@@ -9,9 +9,11 @@
 --      page reads only 'active'. A captaincy goes with the team.
 --   2. tdc_create_league_match (Q6): a singles team that is not one player says
 --      "ask whoever runs the league" (Run it is gone).
---   3. tdc_reopen_card (Q7): a settled league card says what the match page says,
---      "Both captains have signed this card. Only the league director can change
---      it now." A tournament's and a social match's words are as they were.
+--   3. tdc_reopen_card (Q7): a settled team league card says what the match page
+--      says, "Both captains have signed this card. Only the league director can
+--      change it now."; a singles league's, "Both players have agreed this card.
+--      Only the league director can change it now." (UV, 1 Jan). A tournament's
+--      and a social match's words are as they were.
 
 -- ── 1. public.tdc_league_show_interest ──
 CREATE OR REPLACE FUNCTION public.tdc_league_show_interest(p_league_season_id uuid)
@@ -255,9 +257,13 @@ begin
 	-- people running it can send it back; in a social match nobody can.
 	if v_state->>'state' in ('agreed', 'approved') then
 		-- A league card has no sending back: the league director changes a frame
-		-- (UV, 1 Jan; FA27), as the match page says.
+		-- (UV, 1 Jan; FA27), as the match page says. A team night is signed by
+		-- its captains; a singles league's match is agreed by its two players.
 		if private.tdc_league_season_of_match(p_match_id) is not null then
-			raise exception 'Both captains have signed this card. Only the league director can change it now.';
+			if v_match.home_side_kind = 'team' then
+				raise exception 'Both captains have signed this card. Only the league director can change it now.';
+			end if;
+			raise exception 'Both players have agreed this card. Only the league director can change it now.';
 		end if;
 		if private.tdc_match_competition(p_match_id) is not null then
 			raise exception 'This result is settled. Ask whoever is running the competition to send it back.';

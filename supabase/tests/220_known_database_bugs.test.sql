@@ -16,12 +16,13 @@
 --   a singles league player with a match made is not removed, in plain words;
 --     one with no match is
 --   the four private helpers have a fixed search_path
---   a settled league card's words on taking it back (UV's answer, 1 Jan); a
---     social card's as they were
+--   a settled league card's words on taking it back (UV's answers, 1 Jan): a
+--     singles league's agreed by its players, a team night's signed by its
+--     captains; a social card's as they were
 -- The tables are looked at as the test's own superuser (tests.sign_out).
 begin;
 \ir _helpers.psql
-select plan(35);
+select plan(37);
 
 select tests.create_user('Bug Dee') as dee \gset
 select tests.create_user('Bug Ann') as ann \gset
@@ -276,8 +277,58 @@ select tests.sign_in(:'slm_away_u');
 select public.tdc_answer_card(:'slm', true);
 select tests.sign_in(:'slm_home_u');
 select throws_ok(format('select public.tdc_reopen_card(%L)', :'slm'),
+	'Both players have agreed this card. Only the league director can change it now.',
+	'a settled singles league card says who can change it');
+select tests.sign_out();
+
+-- A team night, both captains signed (as 037)
+select tests.create_user('Bug H1') as h1 \gset
+select tests.create_user('Bug H2') as h2 \gset
+select tests.create_user('Bug A1') as a1 \gset
+select tests.create_user('Bug A2') as a2 \gset
+select tests.player_of(:'h1') as ph1 \gset
+select tests.player_of(:'h2') as ph2 \gset
+select tests.player_of(:'a1') as pa1 \gset
+select tests.player_of(:'a2') as pa2 \gset
+select tests.sign_in(:'dee');
+select public.tdc_create_league('Bug Team League', tests.rules('{"team_size": 2}')) as tleague \gset
+select public.tdc_create_league_season(:'tleague', 'Spring') as tseason \gset
+select public.tdc_create_team(:'tseason', 'Hosts') as th \gset
+select public.tdc_create_team(:'tseason', 'Guests') as tg \gset
+select public.tdc_add_league_entrant(:'tseason', :'ph1', :'th', true);
+select public.tdc_add_league_entrant(:'tseason', :'ph2', :'th');
+select public.tdc_add_league_entrant(:'tseason', :'pa1', :'tg', true);
+select public.tdc_add_league_entrant(:'tseason', :'pa2', :'tg');
+select public.tdc_generate_league_fixtures(:'tseason');
+select id as tfx from public.tbl_league_fixtures where league_season_id = :'tseason' and away_team_id is not null limit 1 \gset
+select home_team_id = :'th'::uuid as hosts_home from public.tbl_league_fixtures where id = :'tfx' \gset
+select public.tdc_set_league_fixture(:'tfx', p_home_team_id => :'th', p_away_team_id => :'tg') where not :'hosts_home'::boolean;
+select public.tdc_create_league_match(:'tfx') as tnm \gset
+select tests.sign_in(:'h1');
+select public.tdc_set_match_squad(:'tnm', :'ph1');
+select public.tdc_set_match_squad(:'tnm', :'ph2');
+select public.tdc_set_lineup_slot(:'tnm', 1, :'ph1');
+select public.tdc_set_lineup_slot(:'tnm', 2, :'ph2');
+select public.tdc_lock_lineup(:'tnm');
+select tests.sign_in(:'a1');
+select public.tdc_set_match_squad(:'tnm', :'pa1');
+select public.tdc_set_match_squad(:'tnm', :'pa2');
+select public.tdc_set_lineup_slot(:'tnm', 1, :'pa1');
+select public.tdc_set_lineup_slot(:'tnm', 2, :'pa2');
+select public.tdc_lock_lineup(:'tnm');
+select tests.sign_in(:'h1');
+select public.tdc_record_frame(:'tnm', f.frame_no, jsonb_build_object('status', 'complete',
+	'winner_side', case when f.frame_no <= 2 then 'home' else 'away' end, 'result_event', 'win'))
+from public.tbl_frames f where f.match_id = :'tnm';
+select public.tdc_submit_card(:'tnm');
+select tests.sign_in(:'a1');
+select public.tdc_submit_card(:'tnm');
+select tests.sign_out();
+select is(private.tdc_card_state(:'tnm') ->> 'state', 'agreed', 'a team night both captains signed');
+select tests.sign_in(:'h1');
+select throws_ok(format('select public.tdc_reopen_card(%L)', :'tnm'),
 	'Both captains have signed this card. Only the league director can change it now.',
-	'a settled league card says who can change it');
+	'a settled team league card says the captains signed it');
 
 select tests.sign_in(:'ann');
 select public.tdc_record_frame(:'social', 1, '{"winner_side": "home", "result_event": "win"}');
