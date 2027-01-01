@@ -38,8 +38,6 @@ module.exports = function (eleventyConfig) {
     "node_modules/@electric-sql/pglite/dist/pglite.data": "scripts/vendor/pglite/pglite.data.txt"
   });
 
-  eleventyConfig.addPassthroughCopy("src/components");
-
   // Project board: its code lives outside src/ in tools/project-board/app/ and is published
   // at /staff/board/app/. The page itself is src/staff/board/index.html.
   eleventyConfig.addPassthroughCopy({ "tools/project-board/app": "staff/board/app" });
