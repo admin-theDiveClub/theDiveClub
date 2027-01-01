@@ -321,7 +321,7 @@
 	const LEAGUE_SAID = { taking_entries: 'Taking entries', running: 'Running', on_break: 'On break' };
 	// An event's row in the colour every page gives its state (TDCParts.eventState)
 	const EVENT_STRIP = { in: 'is-go', live: 'is-on', off: 'is-rest' };
-	const TOURNAMENT_SAID = { draft: 'Draft', open: 'Open for entries', ready: 'Ready to start', in_progress: 'Running' };
+	const TOURNAMENT_SAID = { draft: 'Not open yet', open: 'Open for entries', ready: 'Ready to start', in_progress: 'Running' };
 
 	function menuEl(tag, cls, text) {
 		const e = document.createElement(tag);

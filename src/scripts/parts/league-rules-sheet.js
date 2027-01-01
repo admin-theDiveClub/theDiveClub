@@ -105,7 +105,7 @@ const TDCLeagueRulesSheet = (() => {
 				settles,
 				['Disputes', 'A dispute re-opens the match, so the frames can be corrected and the result submitted again.'],
 				['Resetting a match', 'The league director can reset a match. Every frame and the submitted result are cleared, and the match goes back to being unplayed on the same date. The score that was cleared is kept on record.'],
-				['The standings', 'Standings count a match from the moment its result is submitted. With Live switched on above them, matches still being played count too, and those are not final.']
+				['The standings', 'Standings count a match from the moment its result is submitted.']
 			];
 		};
 
@@ -130,7 +130,7 @@ const TDCLeagueRulesSheet = (() => {
 			['Changed entries', 'If somebody changes a lag or a result that somebody else entered, or that a captain had signed, the person whose entry it was, their captain and the league director can accept the change or put the entry back. A change never stops a captain signing: signing accepts the card as it stands, changes included.'],
 			['Disputes', 'A captain who disagrees with the card can raise a dispute, which re-opens it.'],
 			['Resetting a match', 'The league director can reset a match, signed or not. Every frame, both lineups and any signatures are cleared, and the match goes back to lineups on the same date. The score that was cleared is kept on record.'],
-			['The standings', 'Standings are counted from matches both captains have signed. With Live switched on above them, matches still being played count too, and those are not final.']
+			['The standings', 'Standings are counted from matches both captains have signed.']
 		];
 
 		let intro, body;
