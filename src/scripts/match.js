@@ -3687,8 +3687,9 @@
 	function abandonFrame() {
 		const no = pushFrame({ status: 'abandoned', result_event: null, winner_side: null });
 		const done = `Frame ${no} abandoned.`;
-		// The dots on ⋯, where it was asked for: no score changes, and its card has closed
-		const more = els.stage.querySelector('.mv-more-q');
+		// The dots on Match settings, where it was asked for: no score changes,
+		// and its card has closed (the new stage's, not the hidden old one's ⋯)
+		const more = document.querySelector('#mv-new-more button');
 		if (liveMatchId) { const saved = persistFrame(no, done); if (more) TDCDots.serve(more, saved, { status: els.stageStatus }); }
 		else TDC.status(els.stageStatus, done, '');
 	}
@@ -3914,9 +3915,15 @@
 		recomputeBreaks();
 		draft = newDraft();
 		renderAll();
-		// The dots on the yellow pill, round the break ring: the name
-		// tapped has gone with the question
-		if (liveMatchId) TDCDots.serve(at || els.yellow, persistSettings(), { line: true, status: els.stageStatus });
+		// The dots on the lag card it was chosen on, drawn again with the
+		// stage (the card passed in has gone with the redraw); else on the
+		// yellow pill, round the break ring
+		if (liveMatchId) {
+			const on = at ? (at.isConnected ? at : els.newScores.querySelector('.mv-new-lagcard:not(.mv-new-serve)')) : els.yellow;
+			const call = persistSettings();
+			if (on) TDCDots.serve(on, call, { line: true, status: els.stageStatus });
+			else bothScoresDots(call);
+		}
 	}
 
 	function undo() {
