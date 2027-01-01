@@ -8,24 +8,27 @@
 -- changes for anybody else. A sign-in within them cancels it (a trigger on auth.users), and the
 -- page they land on says so. On day 30 a job does it all in one transaction:
 --
---   credits closed with a ledger row "Account deleted"; every open order cancelled (refunded
---   first, so the credits are closed whole); a top-up waiting at the club cancelled; entries in
+--   credits closed with a ledger row "Account deleted"; an order not yet being made cancelled
+--   (refunded first, so the credits are closed whole), one the club has started kept for
+--   collecting (UV); a top-up waiting at the club cancelled; entries in
 --   tournaments not started Withdrawn, the fee kept; a place in a league season not finished
 --   Withdrawn on the team, frames kept; the login and everything personal deleted; the player
 --   row kept with its names (as a walk-in's: the names show in match histories) and
 --   deleted_at. Its profile reads "Deleted player" with its matches, and it is in no search.
 --
 -- Then the edge function delete-account removes the picture files (storage.objects refuses a
--- delete in SQL) and sends the emails. The site owner may remove the name from the histories
--- too (tdc_owner_remove_name).
+-- delete in SQL) and sends the emails. Credits that come back to a deleted player afterwards
+-- (a kept order cancelled) are closed as they land. The site owner may remove the name from the
+-- histories too (tdc_owner_remove_name), a singles team named from it included.
 --
 --   1. tbl_players.deleted_at; tbl_account_deletions, a row a request
 --   2. private.tdc_signed_in_recently: a sign-in within 10 minutes
 --   3. private.tdc_account_deletion_refusal: why it can't be done, or null
 --   4. tdc_my_account_deletion: what would go and what stays, for the screen
 --   5. tdc_request_account_deletion: the request
---   6. Signing in cancels it; tdc_account_deletion_cancelled tells the page, once
---   7. private.tdc_delete_account: day 30
+--   6. Signing in cancels it, with a notice under the bell; tdc_account_deletion_cancelled tells
+--      the page, once
+--   7. private.tdc_delete_account: day 30; credits landing afterwards closed
 --   8. The job, and the edge function's own two calls
 --   9. tdc_owner_remove_name
 --  10. Patched from their latest text (nothing else in them changed): the merge refuses a
@@ -290,11 +293,19 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+	v_player uuid;
 begin
 	update public.tbl_account_deletions
 	set cancelled_at = now(), email = null
 	where user_id = new.id and cancelled_at is null and done_at is null
-		and new.last_sign_in_at > requested_at;
+		and new.last_sign_in_at > requested_at
+	returning player_id into v_player;
+	-- Under the bell as well as on the page (UV, 1 Jan): once, as a request is cancelled once
+	if v_player is not null then
+		perform private.tdc_notify(v_player, 'admin', 'account_kept', 'Your account won’t be deleted',
+			'You signed in, so the deletion you asked for is cancelled.', '/players/?me&account');
+	end if;
 	return new;
 end;
 $$;
@@ -364,10 +375,12 @@ begin
 		raise exception 'TDC (Error): the account can''t be deleted: %', v_words;
 	end if;
 
-	-- Orders: every one still open is cancelled, its credits given back first so that the
-	-- balance closed below is all of it (one staff started after the request included)
+	-- Orders not yet being made are cancelled, their credits given back first so that the
+	-- balance closed below is all of it. One the club started after the request stays, to be
+	-- collected at the venue (UV, 1 Jan): what it paid left the balance when it was placed, so
+	-- closing the balance leaves it alone
 	for v_order in select * from public.tbl_shop_orders
-		where player_id = v_player.id and status in ('waiting', 'placed', 'preparing', 'ready') for update
+		where player_id = v_player.id and status in ('waiting', 'placed') for update
 	loop
 		perform set_config('tdc.order_write', 'on', true);
 		update public.tbl_shop_orders set status = 'cancelled', cancelled_at = now(), cancelled_by = null
@@ -458,6 +471,29 @@ begin
 end;
 $$;
 revoke execute on function private.tdc_delete_account(uuid) from public, anon, authenticated;
+
+-- Credits that come back to a deleted player (a kept order the club cancels, or the nightly job
+-- does) are closed as they land: credits are lost with the account (UV)
+create function private.tdc_close_deleted_credits()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+	if new.amount > 0 and exists (select 1 from public.tbl_players where id = new.player_id and deleted_at is not null) then
+		insert into public.tbl_credit_ledger (venue_id, player_id, amount, entry_type, reason, created_by, idempotency_key)
+		values (new.venue_id, new.player_id, -new.amount, 'adjustment', 'Account deleted', null,
+			'account_deleted:' || new.id);
+	end if;
+	return null;
+end;
+$$;
+revoke execute on function private.tdc_close_deleted_credits() from public, anon, authenticated;
+
+create trigger tbl_credit_ledger_deleted_player
+after insert on public.tbl_credit_ledger
+for each row execute function private.tdc_close_deleted_credits();
 
 -- ── 8. The job, and the edge function's two calls ──
 -- delete-account is told nothing: whoever calls it, it asks what is waiting. Without the
@@ -584,7 +620,40 @@ revoke execute on function public.tdc_account_deletion_mark(uuid, text, text[], 
 grant execute on function public.tdc_account_deletion_mark(uuid, text, text[], text) to service_role;
 
 -- ── 9. Removing the name, on request (UV: the site owner, on /staff/players/) ──
--- The name in match histories becomes "Deleted player" too
+-- A singles season's team of one has no name in the new tables: the old tbl_teams carries the
+-- one private.tdc_mirror_back_league_entrant gave it from the player's name when it made it
+-- (private.tdc_singles_team_name). This gives it again from the name as it is now. Only that
+-- team: it is the player's entry (its id is the entry's) and nobody can rename it
+-- (tdc_update_team refuses); a team somebody named has a team entity of its own, or another id
+create function private.tdc_mirror_back_singles_team_name(p_player_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+	v_base text;
+	v_t    record;
+begin
+	-- The name private.tdc_singles_team_name starts from
+	select left(coalesce(nullif(trim(display_name), ''), 'Player'), 72) into v_base from public.tbl_players where id = p_player_id;
+	for v_t in select tm.id, tm.league_season_id, tm.name from public.tbl_teams tm
+		join public.tbl_entries en on en.id = tm.id
+		join public.tbl_entities so on so.id = en.entity_id and so.kind = 'solo' and so.solo_player_id = p_player_id
+		where not exists (select 1 from public.tbl_entities t where t.id = tm.id and t.kind = 'team')
+			-- Already from this name (asked twice) stays
+			and lower(tm.name) <> lower(v_base) and left(lower(tm.name), char_length(v_base) + 2) <> lower(v_base) || ' ('
+	loop
+		-- "Deleted player", or "Deleted player (2)" beside another in the season
+		update public.tbl_teams set name = private.tdc_singles_team_name(v_t.league_season_id, p_player_id)
+		where id = v_t.id;
+	end loop;
+end;
+$$;
+revoke execute on function private.tdc_mirror_back_singles_team_name(uuid) from public, anon, authenticated;
+
+-- The name in match histories becomes "Deleted player" too, and so does a singles season's team
+-- of one named from it (UV, 1 Jan): above
 create function public.tdc_owner_remove_name(p_player_id uuid)
 returns void
 language plpgsql
@@ -601,6 +670,7 @@ begin
 	update public.tbl_players
 	set display_name = 'Deleted player', first_name = null, last_name = null
 	where id = p_player_id;
+	perform private.tdc_mirror_back_singles_team_name(p_player_id);
 end;
 $$;
 revoke execute on function public.tdc_owner_remove_name(uuid) from public, anon;

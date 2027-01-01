@@ -3,18 +3,21 @@
 --   the request needs a sign-in in the last 10 minutes
 --   refused: the site owner, a venue's owner or admin, an event nobody else runs, an order
 --     being made or ready, an online payment still going through
---   the request signs out every device and changes nothing else; a sign-in cancels it, and
---     the page is told once
---   day 30, in one go: credits closed with "Account deleted" (an open order refunded first),
+--   the request signs out every device and changes nothing else; a sign-in cancels it, the
+--     page is told once, and a notice goes under the bell, once
+--   day 30, in one go: credits closed with "Account deleted" (an order not yet being made
+--     refunded first; one the club started kept for collecting, and its credits closed if it
+--     is cancelled later),
 --     a top-up waiting at the club cancelled, a tournament not started Withdrawn, a league
 --     season not finished Withdrawn on the team, everything personal and the login gone; the
 --     row kept with its names, out of every search, its profile "Deleted player" with its
 --     matches; the pictures and the last email left for delete-account
---   the merge refuses a deleted player; the site owner alone removes the name
+--   the merge refuses a deleted player; the site owner alone removes the name, and a singles
+--     team named from it, never a team somebody named
 --   a season turning keeps a deleted player's place, never a placeholder
 begin;
 \ir _helpers.psql
-select plan(55);
+select plan(65);
 
 -- Signed in, with the sign-in's own time (the token's amr) now
 create or replace function tests.sign_in_fresh(p_user uuid, p_ago interval default '0'::interval) returns void language plpgsql as $$
@@ -145,6 +148,11 @@ select is((select count(*)::integer from public.tdc_search_players('Ad Alice', 1
 select tests.sign_out();
 update auth.users set last_sign_in_at = now() + interval '1 second' where id = :'alice';
 select ok((select cancelled_at is not null from public.tbl_account_deletions where player_id = :'pa'), 'signing in cancels it');
+select is((select string_agg(category || ' | ' || title || ' | ' || body || ' | ' || link, ', ') from public.tbl_notifications where player_id = :'pa' and kind = 'account_kept'),
+	'admin | Your account won’t be deleted | You signed in, so the deletion you asked for is cancelled. | /players/?me&account',
+	'and says so under the bell');
+update auth.users set last_sign_in_at = now() + interval '2 seconds' where id = :'alice';
+select is((select count(*)::integer from public.tbl_notifications where player_id = :'pa' and kind = 'account_kept'), 1, 'once: the next sign-in says nothing');
 select tests.sign_in(:'alice');
 select ok(public.tdc_account_deletion_cancelled() ? 'due_at', 'the page is told it was cancelled');
 select is(public.tdc_account_deletion_cancelled(), null, 'once');
@@ -152,8 +160,23 @@ select tests.sign_in(:'bob');
 select is(public.tdc_account_deletion_cancelled(), null, 'and nobody else is told anything');
 
 -- ─── Asked again, and day 30 ───
+select tests.sign_out();
+insert into public.tbl_shop_orders (venue_id, player_id, order_day, order_number, pay_with, total_credits, cents_per_credit, status, paid_at, idempotency_key)
+values (:'dc', :'pa', '2027-01-01', 5, 'credits', 20, 100, 'placed', now(), 'ad-test-alice-3') returning id as ob \gset
+insert into public.tbl_credit_ledger (venue_id, player_id, amount, entry_type, idempotency_key, order_id)
+values (:'dc', :'pa', -20, 'order', 'order:' || :'ob', :'ob');
+select tests.sign_in(:'site');
+select public.tdc_create_league('Ad Singles', tests.rules('{"team_size": 1}')) as singles \gset
+select public.tdc_create_league_season(:'singles', 'Winter') as winter \gset
+select tests.sign_out();
+select tests.put_league_entrant(:'winter', :'pa', 'active');
+select tests.put_league_entrant(:'winter', :'pb', 'active');
+select is((select tm.name from public.tbl_teams tm join public.tbl_league_season_entrants e on e.team_id = tm.id
+	where e.league_season_id = :'winter' and e.player_id = :'pa'), 'Ad Alice Brook', 'a singles season''s team of one is named from its player');
 select tests.sign_in_fresh(:'alice');
 select public.tdc_request_account_deletion();
+select tests.sign_in(:'site');
+select public.tdc_staff_move_order(:'dc', :'ob', 'placed', 'preparing');
 select tests.sign_out();
 select is((select count(*)::integer from public.tbl_account_deletions where player_id = :'pa' and cancelled_at is null), 1, 'a new request');
 -- The merge refuses an account being deleted
@@ -175,8 +198,9 @@ select ok((select deleted_at is not null from public.tbl_players where id = :'pa
 select is(private.tdc_credit_balance(:'dc', :'pa'), 0, 'the credits are closed');
 select is((select array_agg(amount::text || ' ' || entry_type || ' ' || coalesce(reason, '') order by created_at, amount)
 		from public.tbl_credit_ledger where player_id = :'pa' and reason = 'Account deleted'),
-	array['-150 adjustment Account deleted', '30 order_refund Account deleted'], 'the open order refunded, then the whole balance closed');
+	array['-130 adjustment Account deleted', '30 order_refund Account deleted'], 'the order not yet being made refunded, then the whole balance closed');
 select is((select status from public.tbl_shop_orders where id = :'oa'), 'cancelled', 'the order not yet being made is cancelled');
+select is((select status from public.tbl_shop_orders where id = :'ob'), 'preparing', 'the one the club started is kept, to be collected');
 select is((select status from public.tbl_credit_top_ups where id = :'ta'), 'cancelled', 'the top-up waiting at the club is cancelled');
 select is((select status from private.v_tournament_entrants where tournament_id = :'tcup' and player_id = :'pa'), 'withdrawn', 'the tournament not started: Withdrawn');
 select is((select status || ' ' || is_captain || ' ' || (team_id = :'th') from public.tbl_league_season_entrants where league_season_id = :'season' and player_id = :'pa'),
@@ -194,6 +218,17 @@ select is((select x.p -> 'player' ->> 'display_name' || ' ' || (x.p -> 'player' 
 	from (select public.tdc_player_profile(:'pa') as p) x), 'Deleted player true 1', 'the profile: Deleted player, with its match');
 select throws_ok(format('select public.tdc_add_entrant(%L, %L)', :'tdan', :'pa'), 'P0001', 'That player''s account was deleted, so they can''t be entered.',
 	'never entered again');
+
+-- ─── The kept order ───
+select tests.sign_in(:'site');
+select is((select o ->> 'display_name' from jsonb_array_elements(public.tdc_staff_orders(:'dc') -> 'orders') o where o ->> 'id' = :'ob'), 'Ad Alice Brook', 'the staff see the kept order under the name');
+select public.tdc_staff_cancel_order(:'dc', :'ob');
+select tests.sign_out();
+select is(private.tdc_credit_balance(:'dc', :'pa'), 0, 'cancelled by the club later: what comes back is closed as it lands');
+select is((select array_agg(amount::text || ' ' || entry_type order by amount) from public.tbl_credit_ledger
+	where player_id = :'pa' and (order_id = :'ob' or idempotency_key like 'account_deleted:%') and entry_type <> 'order' and amount in (20, -20)),
+	array['-20 adjustment', '20 order_refund'], 'the refund, and its closing');
+select is((select count(*)::integer from public.tbl_notifications where player_id = :'pa'), 0, 'a deleted player is told nothing');
 
 -- ─── delete-account's work ───
 select tests.sign_out();
@@ -216,8 +251,13 @@ select tests.sign_in(:'site');
 select throws_ok(format('select public.tdc_owner_remove_name(%L)', :'pb'), 'P0001', 'Only a deleted player''s name can be removed.', 'and only a deleted player''s');
 select lives_ok(format('select public.tdc_owner_remove_name(%L)', :'pa'), 'the site owner removes it');
 select is((select display_name || coalesce(first_name, '') || coalesce(last_name, '') from public.tbl_players where id = :'pa'), 'Deleted player', 'Deleted player in the histories too');
+select tests.sign_out();
+select is((select tm.name from public.tbl_teams tm join public.tbl_league_season_entrants e on e.team_id = tm.id
+	where e.league_season_id = :'winter' and e.player_id = :'pa'), 'Deleted player', 'and on the singles team named from it');
+select is((select name from public.tbl_teams where id = :'th'), 'Ad Hosts', 'a team somebody named keeps its name');
 
 -- ─── The season turning ───
+select tests.sign_in(:'site');
 select lives_ok(format('select public.tdc_update_league(%L, p_rules => tests.rules(''{"team_size": 1}''))', :'league'), 'the season turns to singles');
 select lives_ok(format('select public.tdc_update_league(%L, p_rules => tests.rules(''{"team_size": 2}''))', :'league'), 'and back');
 select tests.sign_out();

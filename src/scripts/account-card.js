@@ -743,7 +743,7 @@ const TDCAccount = (() => {
 			d.picture ? line('Your picture') : null,
 			d.document ? line(d.document === 'passport' ? 'Your passport and where it was verified' : 'Your SA ID and where it was verified') : null,
 			...d.credits.map((c) => line(credits(c.credits) + ' at ' + c.venue, 'Lost: credits are not refunded')),
-			...d.orders.map((o) => line('Order ' + o.label + ' (' + (ORDER_GOES[o.status] || o.status) + ')', 'Cancelled')),
+			...d.orders.map((o) => line('Order ' + o.label + ' (' + (ORDER_GOES[o.status] || o.status) + ')', 'Cancelled, unless the club has started making it by then: that one can still be collected')),
 			...d.events.map((e) => line(e.name, e.kind === 'league' ? 'Withdrawn from your team' : 'Marked Withdrawn; the fee is not refunded')),
 			d.personal ? line('Follows, notifications and devices') : null
 		].filter(Boolean));   // append(null) would write "null"

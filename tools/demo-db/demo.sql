@@ -216,7 +216,9 @@ returns boolean language sql immutable set search_path = '' as $$
 	select p_fn !~ '^tdc_[a-z0-9_]+$'
 		or p_fn ~ '(identifier|verif|redeem|device|sign_out|credit|payment|passphrase|top_up|_shop_|_cart_|push|email|wallpaper|_staff_|place_order|my_order|claim_my_walk_in|decide_role|claim_)'
 		and p_fn not in ('tdc_competition_payments', 'tdc_set_competition_payments', 'tdc_my_entry_payment', 'tdc_team_claim_player',
-			'tdc_start_online_payment', 'tdc_pay_with_credits', 'tdc_refund_to_credits');
+			'tdc_start_online_payment', 'tdc_pay_with_credits', 'tdc_refund_to_credits')
+		-- Deleting an account (B9): nothing in a demo is anybody's
+		or p_fn in ('tdc_request_account_deletion', 'tdc_owner_remove_name');
 $$;
 grant execute on function private.tdc_demo_off(text) to authenticated;
 
