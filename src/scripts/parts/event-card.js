@@ -114,15 +114,38 @@ const TDCEventCard = (() => {
 
 		card.append(pic, panel, badge);
 
+		// As tall as its words need (UV, 1 Jan 2027: the name in full and every detail
+		// line). At rest the picture's square and the name under it; held up, the name and
+		// every detail line, the card growing with the slide and back. The card's own
+		// ratio is the least, and in a row the others stretch to the tallest (parts.css,
+		// .ev-grid). Read again when the width or the words change
+		let need = { rest: 0, up: 0 }, up = false;
+		const grow = (slide) => {
+			if (!slide) { card.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { card.style.transition = ''; })); }   // only a hold's slide is seen; a measure is not
+			card.style.setProperty('--ev-min', Math.ceil(up ? Math.max(need.rest, need.up) : need.rest) + 2 + 'px');
+		};
+		const fit = () => {
+			if (!card.isConnected || !card.clientWidth) return;
+			const name = head.firstElementChild, cs = getComputedStyle(details), gap = parseFloat(cs.rowGap) || 0;
+			const foot = parseFloat(cs.paddingBottom) || 0, space2 = foot - badge.offsetHeight, lines = [...details.children];
+			need = {
+				rest: card.clientWidth + name.offsetHeight + gap + badge.offsetHeight,
+				up: name.offsetHeight + 2 * space2 + lines.reduce((sum, l) => sum + l.offsetHeight, 0) + Math.max(0, lines.length - 1) * gap + foot
+			};
+			grow();
+		};
+		if (typeof ResizeObserver === 'function') { const seen = new ResizeObserver(fit); seen.observe(card); seen.observe(head.firstElementChild); }
+
 		/* ---------- Hold and tap ---------- */
 		// press: the finger down now, and whether the card was up already;
 		// last: what that press turned out to be, for the click after it
-		let timer = 0, press = null, last = null, held = false, up = false;
+		let timer = 0, press = null, last = null, held = false;
 		const raise = (on) => {
 			// Up, the name's part shrinks to the name, so the details have the rest:
 			// measured here, so the height slides (parts.css, --ev-head-up)
 			if (on) card.style.setProperty('--ev-head-up', head.firstElementChild.offsetHeight + 'px');
 			up = on;
+			grow(true);
 			card.classList.toggle('is-up', on);
 			details.setAttribute('aria-hidden', on ? 'false' : 'true');
 		};

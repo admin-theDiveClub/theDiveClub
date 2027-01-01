@@ -683,9 +683,11 @@ export default {
 				const r = c.getBoundingClientRect(), p = $('.ev-pic', c).getBoundingClientRect(), b = $('.ev-type', c).getBoundingClientRect(), panel = $('.ev-panel', c).getBoundingClientRect();
 				const icon = $('.ev-type svg', c).getBoundingClientRect(), name = $('.ev-name', c).textContent;
 				const inner = r.height - 2, top = p.height, bottom = inner - p.height;
-				if (Math.abs(r.height - 1.618 * r.width) > 1) return name + ': ' + r.width + ' wide, ' + r.height + ' tall';
+				// 1.618 times as tall as wide at the least; taller where its name in full and every detail line need it (UV, 1 Jan 2027)
+				if (r.height < 1.618 * r.width - 1) return name + ': ' + r.width + ' wide, ' + r.height + ' tall, shorter than its ratio';
+				if ($('.ev-name', c).scrollHeight > $('.ev-name', c).clientHeight + 1) return name + ': the name is cut short, whatever the card\\'s height';
 				if (Math.abs(p.top - r.top - 1) > 0.5 || Math.abs(p.left - r.left - 1) > 0.5 || Math.abs(r.right - 1 - p.right) > 0.5) return name + ': the picture does not reach the border';
-				if (Math.abs(top / bottom - 1.618) > 0.01) return name + ': the picture is ' + (top / bottom).toFixed(3) + ' times the bottom';
+				if (top / bottom > 1.618 + 0.01) return name + ': the picture is ' + (top / bottom).toFixed(3) + ' times the bottom, more than 1.618 (a card grows for its name, never shrinks the bottom)';
 				if (Math.abs(p.height - p.width) > 1) return name + ': the picture is ' + p.width + ' by ' + p.height + ', not square';
 				if (Math.abs(panel.top - p.bottom) > 1) return name + ': the bottom does not start where the picture ends';
 				if (Math.abs(b.left - r.left - 1) > 0.5 || Math.abs(r.bottom - 1 - b.bottom) > 0.5) return name + ': the type square is not inside the bottom-left corner';

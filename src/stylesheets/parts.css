@@ -3041,19 +3041,20 @@ a.mg-rrow:hover, a.mg-rrow:focus-visible { background: var(--hover-wash); outlin
    sides curving into the border (--ev-r). */
 /* Each card about the size of the four tiles under a competition's banner (UV,
    19 Dec): their row's columns, gap and width (.mg-rules) */
-.ev-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); width: 100%; max-width: 36rem; margin-inline: auto; }   /* the width: in a column of flex (the home page's sheets) the auto margins would shrink it to its cards, which have none of their own */
+.ev-grid { align-items: stretch; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); width: 100%; max-width: 36rem; margin-inline: auto; }   /* the width: in a column of flex (the home page's sheets) the auto margins would shrink it to its cards, which have none of their own */
 :is(.tdc-card, .cc) button.ev-card,
 :is(.tdc-card, .cc) button.ev-card:active {
-	--ev-split: 61.803%;
+	--ev-split: 100cqw;   /* the picture a square, 1.618 times the bottom at the card's own ratio; a card grown to its words keeps it square */
 	--ev-badge: var(--card-title-caps);
 	--ev-r: var(--radius-sm);
 	--ev-colour: var(--color-warning);   /* its status, by the site's rule for an event (TDCParts.eventState; UV, 10 Dec): below */
 	container-type: inline-size;
 	position: relative; box-sizing: border-box; display: block;
-	width: 100%; min-width: 0; height: auto; min-height: 0; aspect-ratio: 1 / 1.618; margin: 0; padding: 0;   /* the picture square, the name 0.618 of the width under it (Claude's, for UV's "shorter") */
+	width: 100%; min-width: 0; height: auto; min-height: var(--ev-min, 0px); aspect-ratio: 1 / 1.618; margin: 0; padding: 0;   /* --ev-min: as tall as its name in full and every detail line need (event-card.js, fit); the picture square, the name 0.618 of the width under it (Claude's, for UV's "shorter") */
 	border: 1px solid var(--ev-colour); border-radius: var(--radius-md); background: var(--bg-base); box-shadow: none;
 	color: var(--text-primary); font: inherit; font-weight: 400; letter-spacing: normal; text-transform: none; text-align: center; text-decoration: none;
 	overflow: hidden; cursor: pointer;
+	transition: min-height 0.3s ease;   /* growing as the details slide up */
 	-webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
 :is(.tdc-card, .cc) button.ev-card.is-in { --ev-colour: var(--color-primary); }    /* finished */
@@ -3083,7 +3084,7 @@ button.ev-card:focus-visible { outline: 2px solid var(--color-primary); outline-
 }
 .ev-card.is-up .ev-head { height: calc(var(--ev-head-up, 30%) + 2 * var(--space-2)); padding: var(--space-2) var(--space-3); }   /* the name's own height, set as it rises (event-card.js) */
 .ev-name {
-	display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+	display: block;   /* in full: the card grows to it (UV, 1 Jan 2027) */
 	/* Normal text, not the display face (UV, 19 Dec: "Use normal text for event names instead of custom text"):
 	   the four tiles' names' (.mg-rule-name), as the card is their size */
 	font-family: var(--font-body); font-size: 0.9rem; font-weight: 400; line-height: 1.25; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto;
@@ -3116,7 +3117,7 @@ button.ev-card:focus-visible { outline: 2px solid var(--color-primary); outline-
 .ev-type .mg-ring { width: 100%; height: 100%; transform: scale(var(--switch-icon-scale)); stroke-width: calc(5px / var(--switch-icon-scale)); }
 .ev-type .mg-ring path { stroke: var(--switch-knob); }   /* the handle's colour, on the status's */
 @media (prefers-reduced-motion: reduce) {
-	.ev-panel, .ev-head, .ev-details { transition: none; }
+	.ev-card, .ev-panel, .ev-head, .ev-details { transition: none; }
 }
 /* An event card's pop-up (TDCEventCard.under; UV, 19 Dec): what is under it, as
    event cards too, newest first; a championship's as a tree (below) */
