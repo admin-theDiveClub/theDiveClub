@@ -28,7 +28,7 @@ UV does the dashboard settings (Supabase, Google, Resend, Squarespace) and doesn
 ## 3. Finishing a job
 
 1. Change the lines that are no longer true: the system file says how it works and why, `docs/STATUS.md` says what is left. A part made or changed has its row in `docs/design/in-place-editing.md` §2.
-2. A rule players follow changed? The clauses on the Rules tabs too (`league-rules.js`, `tournament-rules.js`, `rules-doc.js`).
+2. A rule players follow changed? The clauses on the Rules tabs too (`parts/league-rules-sheet.js`, `parts/rules-sheet.js`, `rules-doc.js`).
 3. New data defined? The points page too (`docs/systems/points.md`, "When new data is defined").
 4. Run the checks (`how-we-work.md` §4), commit, hand back.
 5. Say when it is time for a fresh chat, and which model suits the next job (`docs/MODELS.md`).
@@ -86,7 +86,7 @@ Breaking any of these is how the project goes wrong.
 - **Eleventy 3 (11ty)** static site. All source is in `src/`. The build output goes to `_site/`, which is gitignored and never committed or edited.
 - Plain HTML, CSS and JS, with no framework or Bootstrap. Styling uses CSS variables in `src/stylesheets/variables.css` (dark by default; `data-theme="light"` is a manual preview only, and there's no theme toggle UI yet).
 - **Supabase** project `thediveclub-prod` (ref `dgmvavvegzxjwrbzfobh`, region eu-west-1), in the org "The Dive Club" under admin@thediveclub.org. It's served through the custom domain **`db.thediveclub.org`**. Auto-RLS is on, and new tables are not auto-exposed.
-- **Edge functions** in `supabase/functions/`: `notify-card`, `notify-push`, `send-test-notification`. Deploy with `npx supabase functions deploy <name> --use-api`.
+- **Edge functions** in `supabase/functions/`, each listed in `docs/systems/file-map.md` ("The server"). Deploy with `npx supabase functions deploy <name> --use-api`; `payments`, `device-login` and `pro-feed` also take `--no-verify-jwt`.
 - **GitHub Pages**, with the source set to **GitHub Actions** (`.github/workflows/deploy.yml`, Node 22). Repo: `admin-theDiveClub/theDiveClub`.
 - DNS lives in **Squarespace Domains**. Enter record names as prefixes only (e.g. `_acme-challenge.db`), because Squarespace appends the root domain itself.
 - Local dev: `npx eleventy --serve` (localhost:8080). The service worker is deliberately *not* registered on localhost.
