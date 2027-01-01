@@ -16,13 +16,17 @@
 --   a singles league player with a match made is not removed, in plain words;
 --     one with no match is
 --   the four private helpers have a fixed search_path
+--   FA10 a level result is not published while Draws allowed is off, in a
+--        tournament (approving, or a score set as final) and in a league
+--        (Publish); with draws on it is, and a result that is not level is
+--        (UV's answer, 1 Jan: 20270101132006)
 --   a settled league card's words on taking it back (UV's answers, 1 Jan): a
 --     singles league's agreed by its players, a team night's signed by its
 --     captains; a social card's as they were
 -- The tables are looked at as the test's own superuser (tests.sign_out).
 begin;
 \ir _helpers.psql
-select plan(37);
+select plan(46);
 
 select tests.create_user('Bug Dee') as dee \gset
 select tests.create_user('Bug Ann') as ann \gset
@@ -338,6 +342,68 @@ select public.tdc_answer_card(:'social', true);
 select throws_ok(format('select public.tdc_reopen_card(%L)', :'social'),
 	'This scorecard is settled and can no longer be changed.',
 	'a social one keeps its words');
+select tests.sign_out();
+
+
+-- ─── FA10: a level result, and Draws allowed ───
+
+select tests.sign_in(:'dee');
+select public.tdc_create_tournament('Bug Level', tests.rules('{"approval_mode": "coordinator_approval"}')) as lt \gset
+select count(*) from public.tdc_add_walk_in_entrants(:'lt', array['Ann', 'Ben', 'Cat', 'Dan']);
+select public.tdc_generate_draw(:'lt', true);
+select public.tdc_create_fixture_match(fixture_id) as lt1 from public.tdc_tournament_draw(:'lt') where round = 1 and position = 1 \gset
+select public.tdc_create_fixture_match(fixture_id) as lt2 from public.tdc_tournament_draw(:'lt') where round = 1 and position = 2 \gset
+select public.tdc_record_frame(:'lt1', 1, '{"winner_side": "home", "result_event": "win"}');
+select public.tdc_record_frame(:'lt1', 2, '{"winner_side": "away", "result_event": "win"}');
+select throws_ok(format('select public.tdc_approve_card(%L)', :'lt1'),
+	'This match can''t end level: Draws allowed is off. Correct the score or send the card back.',
+	'a tournament: a level card is not published with draws off');
+select public.tdc_record_frame(:'lt1', 3, '{"winner_side": "home", "result_event": "win"}');
+select is(public.tdc_approve_card(:'lt1') ->> 'state', 'approved', 'a card that is not level is');
+select throws_ok(format($$ select public.tdc_set_match_override(%L, 2, 2, 'Entered on the draw', 'final') $$, :'lt2'),
+	'This match can''t end level: Draws allowed is off. Correct the score or send the card back.',
+	'nor a level score set as final');
+select lives_ok(format($$ select public.tdc_set_match_override(%L, 2, 2, 'Entered on the draw', 'draft') $$, :'lt2'),
+	'a level score may be kept as a draft');
+select throws_ok(format('select public.tdc_approve_card(%L)', :'lt2'),
+	'This match can''t end level: Draws allowed is off. Correct the score or send the card back.',
+	'but not published from it');
+
+select public.tdc_create_tournament('Bug Level Draws', tests.rules('{"approval_mode": "coordinator_approval", "draws_allowed": true}')) as ld \gset
+select count(*) from public.tdc_add_walk_in_entrants(:'ld', array['Ann', 'Ben', 'Cat', 'Dan']);
+select public.tdc_generate_draw(:'ld', true);
+select public.tdc_create_fixture_match(fixture_id) as ld1 from public.tdc_tournament_draw(:'ld') where round = 1 and position = 1 \gset
+select public.tdc_record_frame(:'ld1', 1, '{"winner_side": "home", "result_event": "win"}');
+select public.tdc_record_frame(:'ld1', 2, '{"winner_side": "away", "result_event": "win"}');
+select is(public.tdc_approve_card(:'ld1') ->> 'state', 'approved', 'with draws on, a level card is published');
+
+-- A singles league: Publish is the score set as final
+select public.tdc_create_league('Bug Level League', tests.rules('{"team_size": 1}')) as lvl \gset
+select public.tdc_create_league_season(:'lvl', 'Spring') as lvs \gset
+select public.tdc_add_league_entrant(:'lvs', :'pann');
+select public.tdc_add_league_entrant(:'lvs', :'pbob');
+select public.tdc_generate_league_fixtures(:'lvs');
+select tests.sign_out();
+select id as lvf from public.tbl_league_fixtures where league_season_id = :'lvs' and home_team_id is not null and away_team_id is not null limit 1 \gset
+select tests.sign_in(:'dee');
+select public.tdc_create_league_match(:'lvf') as lvm \gset
+select throws_ok(format($$ select public.tdc_set_match_override(%L, 1, 1, 'Entered on the draw', 'final') $$, :'lvm'),
+	'This match can''t end level: Draws allowed is off. Correct the score or send the card back.',
+	'a league: a level score is not published with draws off');
+select lives_ok(format($$ select public.tdc_set_match_override(%L, 2, 1, 'Entered on the draw', 'final') $$, :'lvm'),
+	'one that is not level is');
+
+select public.tdc_create_league('Bug Draws League', tests.rules('{"team_size": 1, "draws_allowed": true}')) as dvl \gset
+select public.tdc_create_league_season(:'dvl', 'Spring') as dvs \gset
+select public.tdc_add_league_entrant(:'dvs', :'pann');
+select public.tdc_add_league_entrant(:'dvs', :'pbob');
+select public.tdc_generate_league_fixtures(:'dvs');
+select tests.sign_out();
+select id as dvf from public.tbl_league_fixtures where league_season_id = :'dvs' and home_team_id is not null and away_team_id is not null limit 1 \gset
+select tests.sign_in(:'dee');
+select public.tdc_create_league_match(:'dvf') as dvm \gset
+select lives_ok(format($$ select public.tdc_set_match_override(%L, 1, 1, 'Entered on the draw', 'final') $$, :'dvm'),
+	'with draws on, a level score is published');
 select tests.sign_out();
 
 

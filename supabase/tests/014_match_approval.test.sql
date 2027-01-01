@@ -108,6 +108,8 @@ select is((:'st'::jsonb)->>'published', 'false', 'and it is no longer published'
 select tests.sign_in(:'alice');
 select lives_ok(format($$ select public.tdc_record_frame(%L, 2, '{"winner_side": "away", "result_event": "win"}') $$, :'m_coord'),
 	'the players can fix a card that was sent back');
+-- and play a deciding frame: a level card is not published with draws off (FA10)
+select public.tdc_record_frame(:'m_coord', 3, '{"winner_side": "home", "result_event": "win"}');
 select public.tdc_submit_card(:'m_coord');
 select tests.sign_in(:'td');
 select is(public.tdc_approve_card(:'m_coord')->>'state', 'approved', 'the fixed card can be approved again');
