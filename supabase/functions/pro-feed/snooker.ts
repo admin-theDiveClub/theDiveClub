@@ -39,9 +39,13 @@ export function roundMatches(name: string): number {
 const side = (p: ApiPlayer): Side => (p && p.id ? { id: p.id, name: p.name } : null);
 const hasPlayer = (m: ApiMatch, id: string | undefined) => !!id && (m.player_one?.id === id || m.player_two?.id === id);
 
-// The main draw only: qualifying is a draw of its own, and this feed follows the event's main one
+// A group stage's rounds ("group_1_final"): a draw of their own, left out like qualifying
+export const isGroupRound = (round: string) => /^group/.test(round);
+
+// The main knockout only: qualifying and a group stage are draws of their own, and this feed
+// follows the event's main knockout. An event of groups alone has none, so it gives no draw
 export function drawOf(matches: ApiMatch[]): Draw | null {
-	const main = matches.filter((m) => m.stage === 'main');
+	const main = matches.filter((m) => m.stage === 'main' && !isGroupRound(m.round));
 	if (!main.length) return null;
 	const byRound = new Map<string, ApiMatch[]>();
 	for (const m of main) {

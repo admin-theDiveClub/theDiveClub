@@ -56,6 +56,17 @@ test('qualifying is left out, and nothing listed is no draw', () => {
 	assert.equal(drawOf([]), null);
 });
 
+test('a group stage alone is no draw, and the read does not fail', () => {
+	const group = (id: string, round: string, stage = 'main') => ({ ...so[0], id, stage, round });
+	const groups = [group('mt_g1', 'group_1_final'), group('mt_g2', 'group_1_semi_final'), group('mt_g3', 'group_2_final', 'group')];
+	assert.equal(drawOf(groups), null);
+});
+
+test('groups then a knockout: the knockout is followed, the groups left out', () => {
+	const groups = [{ ...so[0], id: 'mt_g1', round: 'group_1_final' }, { ...so[0], id: 'mt_g2', round: 'group_2_final' }];
+	assert.deepEqual(drawOf([...groups, ...so]), drawOf(so));
+});
+
 test('more matches in a round than it has places is refused', () => {
 	const extra = { ...so[0], id: 'mt_zzzzzzzz' };
 	assert.throws(() => drawOf([...so, extra]), /more than its 4 places/);
