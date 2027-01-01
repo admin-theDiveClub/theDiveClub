@@ -81,7 +81,7 @@ select tests.sign_in(:'admin');
 select throws_ok(format($$ select public.tdc_save_shop_product(%L, null, %L, 'Stray', 10, 'bar') $$, :'tdc', :'elsewhere'),
 	'Please choose one of this venue''s categories.', 'a product cannot go in another venue''s category');
 select throws_ok(format($$ select public.tdc_delete_shop_category(%L) $$, :'cafe'),
-	'Move or switch off its products first: a category with products can''t be deleted.', 'a category with products cannot be deleted');
+	'Move its products to another category first: a category with products can''t be deleted, even if they are switched off.', 'a category with products cannot be deleted');
 select lives_ok(format($$ select public.tdc_delete_shop_category(%L) $$, :'pool'), 'an empty one can');
 
 
