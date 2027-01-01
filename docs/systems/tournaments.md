@@ -281,7 +281,7 @@ How the drag feels is in `competition.md`. What a drop does:
 
 A level match cannot end a knockout: the draw waits for a winner. In a table a level published result is a draw.
 
-Publish is offered on a level score only when Draws allowed is on, in a tournament as in a league; with it off, send the card back or correct the score. The database does not refuse it: `tdc_approve_card` counts any level result as a draw.
+Publish is offered on a level score only when Draws allowed is on, in a tournament as in a league; with it off, send the card back or correct the score. The database refuses it too (`tdc_approve_card`, reading the match's own Draws allowed).
 
 ### Double elimination
 
@@ -408,7 +408,7 @@ The rule Scores entered by (`score_entry_mode`) is asked inside `private.tdc_can
 
 ### The director's score
 
-`tdc_set_match_override` records a score for a match with or without frames, in `tbl_match_result_override`, with a reason, who set it, and what the frames said. Only whoever runs the competition may; a match between friends has nobody whose word outranks the players.
+`tdc_set_match_override` records a score for a match with or without frames, in `tbl_match_result_override`, with a reason, who set it, and what the frames said. Only whoever runs the competition may; a match between friends has nobody whose word outranks the players. A level score set to publish or as final is refused while the match's Draws allowed is off; a draft is kept, and refused when published. The CueScore and snooker imports are not held (told apart by their fixed reasons "From CueScore" and "From SnookerAPI").
 
 - **It is a draft until published.** `p_mode` is `draft` (what the match card sends), `publish`, or `final` (published and the match ended at once). A draft moves nobody on, and a new one on a published match takes that result back and opens the match again until Publish.
 - A later change to the frames marks it out of date and never drops it. **Use the frames** (`tdc_clear_match_override`) takes it off; a match with no frames is then open again.

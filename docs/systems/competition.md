@@ -93,7 +93,7 @@ Each part opens its card. Whoever runs it saves there; the definitions keep on S
 - People are grouped by role, the highest first. Add an official by searching accounts (a walk-in cannot be one); the role starts on Director while there is none, then on Referee. Adding and the cross both act at once.
 - A cross may remove anybody, yourself included. The database refuses only the last director of a tournament that belongs to no venue, which is every one made on this page, wherever it is played.
 - A table shows what each role may do: always, never, or only while the Scores entered by setting lets them. A director may do everything; referees and scorers work on matches. In a league that is singles matches only: a team card takes frames from its captains, whoever runs the league and the players in the frame.
-- **Scores and approval** is a screen of its own here, with its own Save. A league's has no Approval or dispute window (kept as stored, and unused): a night settles on both captains' signatures. A tournament's: a referee at every match; the lowest role that may enter scores (players, scorer, referee, director); how a score is approved (no approval, open to dispute then locked, a co-ordinator approves, or the window and then a co-ordinator); the dispute window in hours (up to 336).
+- **Scores and approval** is a screen of its own here, with its own Save. A team league's has no Approval or dispute window (kept as stored, and unused): a night settles on both captains' signatures. A singles league keeps both. A tournament's: a referee at every match; the lowest role that may enter scores (players, scorer, referee, director); how a score is approved (no approval, open to dispute then locked, a co-ordinator approves, or the window and then a co-ordinator); the dispute window in hours (up to 336).
 
 ### The Status card
 
@@ -317,7 +317,7 @@ One card for everybody (`matchPage`; a league's `leagueMatchPage`). Whoever runs
 | Button | Does |
 |---|---|
 | Start match | Makes the match; both players are told |
-| Publish | Makes the score final and moves the winner on. It needs a winner; in a table, a level score counts only where Draws allowed is on (a league's and a tournament's alike, UV, 1 Jan 2027), and the win condition can end level (fixed frames, timed, free play), never 0–0. The database does not refuse one |
+| Publish | Makes the score final and moves the winner on. It needs a winner; in a table, a level score counts only where Draws allowed is on (a league's and a tournament's alike, UV, 1 Jan 2027), and the win condition can end level (fixed frames, timed, free play), never 0–0. The database refuses one too, reading Draws allowed from the match's own rules (`tdc_approve_card`, and `tdc_set_match_override` saved to publish or as final): "This match can't end level: Draws allowed is off. Correct the score or send the card back." So in a league with fixed frames and Draws allowed off, a level night has no Publish (UV keeps it so) |
 | Send back | Only where a co-ordinator approves the results, before or after Publish. Returns the players' score to them, with a reason they will see. A score you typed and published stands through it: take that off with Use the frames |
 | Use the frames | Takes the typed score off; the frames as played count again |
 | Clear result (asked) | Takes this match's result off. Its players stay in it, the matches before it keep theirs, and whoever it put through comes out of later rounds, with any match started there deleted |

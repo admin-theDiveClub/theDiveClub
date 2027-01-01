@@ -6,7 +6,7 @@
 
 Last updated: **1 Jan 2027** (the jobs since the audit: notify-card, the database's known bugs, the league answers, account deletion, the match and tournament pages, the page checks).
 
-**The live database has every migration** up to `20270101085556_card_notices` (read 1 Jan 2027), but for the two built since and waiting for UV's push: `20270101090614_league_answers` and `20270101112000_account_deletion`. **The live site is `main` at `7a623704`**; `production` is ahead of it, and a row for something newer says **Built, waiting for the push**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** all as the repo has them (`notify-card` v12, `pro-feed` v4) but `delete-account`, new and not yet deployed.
+**The live database has every migration** up to `20270101085556_card_notices` (read 1 Jan 2027), but for the three built since and waiting for UV's push: `20270101090614_league_answers`, `20270101112000_account_deletion` and `20270101132006_level_needs_draws`. **The live site is `main` at `7a623704`**; `production` is ahead of it, and a row for something newer says **Built, waiting for the push**. `npx supabase db push` sends every migration production lacks, so run `--dry-run` first. **Edge functions:** all as the repo has them (`notify-card` v12, `pro-feed` v4) but `delete-account`, new and not yet deployed.
 
 ---
 
@@ -277,7 +277,7 @@ A review of every migration, the pages, the edge functions and the build. The fu
 
 | Area | State |
 |---|---|
-| **The tournament page** (`docs/design/competition-page.md`) | Built. Left: timed matches ending at their frames (step 12), the questions in its §8.0. Seeds and inserting a round: `docs/BACKLOG.md` |
+| **The tournament page** (`docs/design/competition-page.md`) | Built. Left: the questions in its §8.0. Seeds and inserting a round: `docs/BACKLOG.md` |
 | **The sandbox** | `/sandbox/` is the design as it stands. `/sandbox/outstanding/` has 13 sets left: the owner's title and points tools (five, "later") and eight of the team scorecard and match page that wait for UV's word (§6, "The scorecard on the match page"). **UV to say** whether the palette editor (`scripts/sandbox.js`) and the other `/sandbox/` pages nothing links to stay |
 | The Manage page | `/sandbox/manage/`, a look only: the moving sports and the banner one turns into. **The collapsed banner waits on UV** |
 | Wallpapers | Built and working from `/sandbox/wallpaper/`; three choices for UV † |
@@ -391,13 +391,11 @@ Real, small, and none of them blocking.
 | What | Where |
 |---|---|
 | **Quick taps on one phone refused as somebody else's** (seen once, 13 Dec 17:53) | Three `tdc_record_frame` calls in five seconds answered "somebody else has scored on this match", with one phone in the log. Not looked into |
-| **A live update can throw a match's card back from its Win condition screen** (seen once) | `liveMatchCard` in `competition.js` reads the card's first screen, which is still there until the slide ends. Reading its current screen instead is a small change |
-| **A league night's matches can fail to draw for a moment after a change** (seen once) | "the night's matches could not be drawn": `LG` is replaced before its fixtures are laid. The next read draws it. *Claude's proposal:* carry the fixtures over into the new `LG` |
 | **The shared scoresheet still has the green glow at its top** | `drawSheet` in `league-card.js`. The page's own glow went (UV: "no cream or green glow ... anywhere"). A small change, for UV to say |
 | **A match's settings that are said and not enforced** | Draws allowed, If level, Referee required, When time runs out and the match clock: it reads TIME and play goes on (`docs/systems/matches.md`, "The record") |
 | **A page check for the Delete my account screen** | None yet (`docs/systems/tests.md`) |
 | **An empty Matches list shows a "1" page marker** | `renderMatches`, on every profile |
-| **A league's card title still says "Scores and approval"** | Its Approval and dispute window are hidden (`competition.js`), its title is not changed |
+| **A team league's card title still says "Scores and approval"** | Its Approval and dispute window are hidden (`competition.js`), its title is not changed |
 | **Staff cancelling a deleted player's order says "credits go back at once"** | `staff-orders.js`; for a deleted player they are closed again at once (wording) |
 | **`tbl_pm_items.created_by` could block deleting an owner-board item's maker** | Only owners and admins, who are refused deletion, make them. A guard if that changes |
 | **"Single elimination" breaks inside the word on a phone** | The Format tile at 420: "eliminatio" and "n" |
@@ -428,7 +426,6 @@ Real, small, and none of them blocking.
 |---|---|---|
 | FA2 | **A second buy-in can't be put back on the draw** | Buy in again shows once play has started, and from then the draw refuses any placing. Today only Clear to start lets them back |
 | FA4 | **Make the next one leaves a single match's own win condition behind** | It belongs to a place in a draw, and the next has none; the card says so. Is that right? For UV |
-| FA10 | **A level score can be published through the database where draws aren't allowed** | The page offers Publish on one only with Draws allowed, in a tournament and a league; `tdc_approve_card` doesn't refuse. In a league with fixed frames and Draws allowed off, a level night now has no Publish. For UV: a guard in the database? and is the league case right? |
 | FA14 | **An ID number typed wrong can't be corrected or removed** | Not by the player, and not by staff |
 | FA17 | **Raise a dispute is offered to a league director who isn't in the match, and refused** | The team card |
 | FA20 | **The league rules say a scorer or referee may enter scores; a team card refuses them** | `parts/league-rules-sheet.js`. Which is right is for UV |
@@ -442,7 +439,6 @@ Real, small, and none of them blocking.
 | Check | What it wants |
 |---|---|
 | `dots-taps`, director half | Co-ordinators: Player 03 not found, Add off, no cross. Not looked into |
-| `sandbox-parts` | The event card's details run past its foot on a phone. For UV |
 | WebKit | The checks that write (a team night, singles, doubles, a tournament's run, staff, a venue, the shop, a profile) have not been run there. After a reset and a seed: `node tools/page-check/check.mjs <page> --engine webkit --widths 420` |
 
 ---

@@ -109,7 +109,7 @@ Each file's header says what it proves. The numbers, by area:
 | Players | 028 the walk-in merge; 045, 046, 087, 088, 090 the profile; 060, 089 what I am in; 061 to 064, 178, 181 following and the feed; 065 the title ladder; 077 home cards; 107 stars; 177 nationality; 182 coaches and officials; 193 search with a misspelt name; 207, 208 the profile's overview and the rest of its statistics |
 | Accounts, devices, staff, links | 075, 120 devices; 093 the site owner runs everything; 118 signing in a TV; 157 a notification links only to this site; 158 who may link a walk-in; 159 adding an identifier |
 | Venues | 058, 059, 081, 082, 103 a venue, where things are played, changing one, the list, pictures; 112 wallpapers; 179 the calendar; 180 my clubs |
-| Championships, imports, pro events | 205 pro events; 206 the CueScore import; 209 its account suggestions; 211 championships; 212 a championship's page; 220 the 1 Jan audit's database bugs; 221 card notices; 230 account deletion; 231 every table naming a player or a login is handled by the merge, the deletion or both; 216 one event card for each event on the lists; 217 Add to Championship; 219 the owner's players page |
+| Championships, imports, pro events | 205 pro events; 206 the CueScore import; 209 its account suggestions; 211 championships; 212 a championship's page; 220 the 1 Jan audit's database bugs, and a level result with Draws allowed off; 221 card notices; 230 account deletion; 231 every table naming a player or a login is handled by the merge, the deletion or both; 216 one event card for each event on the lists; 217 Add to Championship; 219 the owner's players page |
 | Shop, credits, payments | 091 top-ups; 092, 095 to 098 products, orders, uncollected, receipts; 164, 165 payment accounts and online top-ups; 168, 169 PayFast's notice and the safety nets; 170 the credit history; 171 to 175 paying in one step, the shop, refunds, a changed fee |
 | The demo | 187 its ids; 192 one event's rows. What a demo does is tested by `tools/demo-db/test.mjs` (`npm run demo`) |
 
@@ -280,7 +280,7 @@ Each file's header says what it presses. "Writes" means it changes the local cop
 | `shop`, `shop-pay`, `pay-apple` | The shop changed and bought from; the ways to pay (nothing sent to PayFast) |
 | `staff`, `staff-officials` | The staff page, top-ups, verifications; coaches and officials. Write |
 | **Sandboxes** | |
-| `sandbox-index`, `sandbox-parts` | `/sandbox/` and each shared part on it |
+| `sandbox-index`, `sandbox-parts` | `/sandbox/` and each shared part on it. An event card is at least 1.618 times as tall as wide, its name whole, its picture square and never more than 1.618 times the bottom, and a held card shows every detail line |
 | `sandbox-create`, `-entries`, `-underway`, `-rules`, `-import` | The create sandbox and its states |
 | `sandbox-manage`, `sandbox-outstanding`, `sandbox-kept`, `sandbox-kept-stage` | The older sandboxes |
 | `table-tune` | The sliders on `/sandbox/table/` |
