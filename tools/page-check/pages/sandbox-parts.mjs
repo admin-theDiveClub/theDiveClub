@@ -534,7 +534,8 @@ export default {
 		{ name: 'message pill: one line; a smaller line; buttons; nothing to say fades it', eval: js(`
 			const m = part('message'), pill = $('.mg-msg', m), b = $$('.mg-part-row .btn', m);
 			if (!pill.hasAttribute('data-shown') || $('.mg-msg-q', pill).textContent !== 'Who won the lag?') return 'the pill does not start with its line';
-			if (getComputedStyle(pill).color !== colour('--color-warning') || getComputedStyle(pill).backgroundColor !== colour('--bg-base')) return 'the pill is not yellow words on the page\\'s colour';
+			// About's card (UV, 17 Dec): a green outline, cream words, the page's colour under them
+			if (getComputedStyle(pill).color !== colour('--text-primary') || getComputedStyle(pill).backgroundColor !== colour('--bg-base') || getComputedStyle(pill).borderTopColor !== colour('--color-primary')) return 'the pill is not cream words in a green outline on the page\\'s colour';
 			if (getComputedStyle($('.mg-msg-hint', pill)).display !== 'none') return 'an empty smaller line takes room';
 			b[1].click(); await sleep(40);
 			if ($('.mg-msg-hint', pill).textContent !== 'Three seasons from before you had an account.' || getComputedStyle($('.mg-msg-hint', pill)).color !== colour('--text-muted')) return 'the smaller line';
@@ -578,7 +579,7 @@ export default {
 			if ($('.mg-tw-chips', tw()).dataset.side !== 'left') return 'the chips are not under the winner';
 			await press(twChip('B&F'));
 			if (!twChip('B&F').classList.contains('is-on') || said('winner') !== 'Bongani won frame 3, a break and finish.') return 'the special win did not take: ' + said('winner');
-			return getComputedStyle(twChip('B&F')).color === colour('--color-primary') ? null : 'the chosen chip is not green';`), shot: shot('winner') },
+			return getComputedStyle(twChip('B&F')).backgroundColor === colour('--color-primary') ? null : 'the chosen chip is not filled green';`), shot: shot('winner') },
 		{ name: 'tap the winner: the chip again is a plain win; a special win that no longer fits who broke is too', eval: js(`
 			await press(twChip('B&F'));
 			if (twChips().some((b) => b.classList.contains('is-on')) || said('winner') !== 'Bongani won frame 3.' || twWon() !== 'WL') return 'the special win did not clear: ' + said('winner');
@@ -696,7 +697,7 @@ export default {
 				if (getComputedStyle(t).backgroundColor !== want) return name + ' (' + c.dataset.status + '): the type square is not filled in its status colour';
 				if (getComputedStyle(t, '::before').backgroundImage.indexOf(want.replace(/\\s/g, ' ')) < 0 && getComputedStyle(t, '::before').backgroundImage.indexOf(want) < 0) return name + ': the curve into the border is not its status colour';
 				for (const side of ['::before', '::after']) if (getComputedStyle(t, side).backgroundImage.indexOf('radial-gradient') < 0) return name + ': no curve into the border at ' + side;
-				if (!/Rushford/.test(getComputedStyle($('.ev-name', c)).fontFamily)) return name + ': not in the display font';
+				if (/Rushford/.test(getComputedStyle($('.ev-name', c)).fontFamily)) return name + ': in the display font (UV, 19 Dec: normal text for event names)';
 				const nm = $('.ev-name', c), head = $('.ev-head', c).getBoundingClientRect(), words = nm.getBoundingClientRect();
 				if (nm.scrollHeight > nm.clientHeight + 1 || words.top < head.top || words.bottom > head.bottom) return name + ': the name is cut short';
 			}
@@ -729,7 +730,7 @@ export default {
 			const detBox = $('.ev-details', c).getBoundingClientRect(), lastLine = $('.ev-details', c).lastElementChild.getBoundingClientRect();
 			const nm = $('.ev-name', c).getBoundingClientRect(), hd = $('.ev-head', c).getBoundingClientRect();
 			if (nm.top < hd.top - 0.5 || nm.bottom > hd.bottom + 0.5) return 'up, the name is cut short';
-			return lastLine.bottom <= detBox.bottom + 0.5 ? null : 'up, the last detail is cut off';`), shot: shot('event-card') },
+			return lastLine.bottom <= detBox.bottom + 0.5 ? null : 'up, the last detail is cut off: its foot ' + lastLine.bottom.toFixed(1) + ', the details end ' + detBox.bottom.toFixed(1) + ', ' + $('.ev-details', c).children.length + ' lines, the card ' + r.height.toFixed(1) + ' tall';`), shot: shot('event-card') },
 		{ name: 'event card: let go, it drops and opens nothing', eval: js(evPress + `
 			const c = evCards()[1]; evUp(c); await sleep(450);
 			if (c.classList.contains('is-up')) return 'let go, it stays up';

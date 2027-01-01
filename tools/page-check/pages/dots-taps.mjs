@@ -17,7 +17,7 @@
 //             Season name card's switch (nothing saved).
 //   player    New Match: the opponent search; the match started (a new one
 //             each run), a frame given (the score), a frame abandoned from
-//             More (its button).
+//             Match settings (its button, under the table).
 import { H, js as base } from './competition-locked.mjs';
 
 const SLOW = 3000, SLOW_MATCH = 1200;
@@ -169,11 +169,11 @@ const player = () => [
 	{ name: 'tap Player 02', eval: js(`const b = await until(() => [...document.querySelectorAll('dialog.mg-card[open] .pick-result')].find((r) => r.querySelector('.person-name').textContent === 'Player 02')); if (!b) return 'Player 02 is not among the results'; b.click(); await sleep(700); return null;`) },
 	nothingDrawn,
 	{ name: 'Start', eval: 'document.getElementById("nm-start").click()', leaves: true },
-	{ name: 'on the stage', expect: '#mv-p0 .mv-score', wait: 1500 },
-	{ name: 'who breaks, if asked', eval: js(`for (let i = 0; i < 15; i++) { const ask = $('.mv-choice[data-for=home]'); if ($('#mv-stage').hasAttribute('data-choice') && ask && !ask.disabled) { ask.click(); await sleep(500); await quiet(); return null; } if ($('#mv-p0 .mv-hit[data-act=result]')) return null; await sleep(200); } return 'neither the question nor the score to tap';`) },
-	...both('a frame given: the dots on the score, not the ring', `return await probe('the frame', async () => { const hit = await until(() => $('#mv-p0 .mv-hit[data-act=result]')); if (!hit) return 'no frame could be given'; hit.click(); return null; }, '#mv-p0 .mv-score', 'inside');`),
-	{ name: 'open More', eval: js(`const q = $('.mv-more-q'); if (!q) return 'no More on the stage'; q.dispatchEvent(new MouseEvent('click', { bubbles: true })); return (await until(() => $('dialog.mg-card[open] [data-act=abandon]'))) ? null : 'no Abandon frame on More';`) },
-	...both('a frame abandoned: the dots on More', `return await probe('Abandon frame', async () => { $('dialog.mg-card[open] [data-act=abandon]').click(); return null; }, '.mv-more-q', 'inside');`),
+	{ name: 'on the stage', expect: '#mv-new-score-home', wait: 1500 },
+	{ name: 'the lag, if asked', eval: js(`for (let i = 0; i < 15; i++) { const lag = $('#mv-new-lag'); if (lag && !lag.disabled && lag.value === '' && $('.mv-new-lag-label').textContent === 'Lag') { lag.value = 'home'; lag.dispatchEvent(new Event('change', { bubbles: true })); await sleep(500); await quiet(); return null; } if ($('#mv-new-score-home') && !$('#mv-new-score-home').disabled) return null; await sleep(200); } return 'neither the lag nor the score to tap';`) },
+	...both('a frame given: the dots on the score, not the ring', `return await probe('the frame', async () => { const hit = await until(() => $('#mv-new-score-home') && !$('#mv-new-score-home').disabled && $('#mv-new-score-home')); if (!hit) return 'no frame could be given'; hit.click(); return null; }, '#mv-new-score-home', 'inside');`),
+	{ name: 'open Match settings', eval: js(`const q = $('#mv-new-more button'); if (!q) return 'no Match settings under the table'; q.click(); return (await until(() => $('dialog.mg-card[open] [data-act=abandon]'))) ? null : 'no Abandon frame on Match settings';`) },
+	...both('a frame abandoned: the dots on Match settings', `return await probe('Abandon frame', async () => { $('dialog.mg-card[open] [data-act=abandon]').click(); return null; }, '#mv-new-more button', 'inside');`),
 	nothingDrawn
 ];
 

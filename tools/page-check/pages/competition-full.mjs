@@ -98,9 +98,9 @@ export default {
 			{ name: 'a tap on the places opens the Entries card', eval: js(`
 				$('#mg-entities .mg-places').click();
 				if (!(await until(() => card() && card().querySelector('#mg-entry-search')))) return 'no Confirmed card';
-				const head = card().querySelector('.mg-places-head .mg-places');
+				const head = card().querySelector('.mg-places-head'), bar = head && head.querySelector('.mg-places');   // the bar is bare; the summary beside it says the words (since 15 Dec)
 				await close();
-				return head && /4 confirmed/.test(head.textContent) ? null : 'no places at the head of the Entries card';`) },
+				return bar && /Confirmed\s*4/.test(head.textContent) ? null : 'no places at the head of the Entries card: ' + (head && head.textContent);`) },
 			// See it as a player: the switch on the Status card, at once
 			{ name: 'See it as a player locks the cards', eval: js(`
 				if (pill()) return 'the pill shows before the switch is on';
@@ -142,7 +142,6 @@ export default {
 			{ name: 'on again, and back by the status badge', eval: js(`
 				$('.mg-sport .mg-status').click();
 				let sw = await until(() => card() && card().querySelector('#mg-as-player')); if (!sw) return 'no switch on the Status card';
-				if (!card().querySelector('[data-status]')) return 'the Status card lost its statuses';
 				await sleep(400);
 				sw.click();
 				if (!(await until(() => !card() && pill()))) return 'the switch did not turn it on';

@@ -28,8 +28,10 @@ const body = () => card().querySelector('.mg-card-body');
 const grab = () => card().querySelector('.cc-grab');
 const nav = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-height')) + (parseFloat(getComputedStyle($('.site-nav')).paddingTop) || 0);
 const phone = () => innerWidth < 640;
-// The screen's foot as a fixed box finds it (WebKit's window here is 6px taller than the room it lays a fixed box out in)
-const foot = () => { const p = document.createElement('div'); p.style.cssText = 'position: fixed; bottom: 0; left: 0; width: 1px; height: 1px;'; document.documentElement.append(p); const b = p.getBoundingClientRect().bottom; p.remove(); return b; };
+// The screen's foot as a fixed box finds it (WebKit's window here is 6px taller than the room it lays a fixed box out in),
+// less what the site keeps a card off the foot for: that same 6px reads to it as covered (tdc.js, keepCardsInSight: innerHeight less the
+// visual viewport), so --vv-bottom is 6px and the card is lifted by it. A keyboard's room, on a phone, is the same rule
+const foot = () => { const p = document.createElement('div'); p.style.cssText = 'position: fixed; bottom: 0; left: 0; width: 1px; height: 1px;'; document.documentElement.append(p); const b = p.getBoundingClientRect().bottom; p.remove(); return b - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vv-bottom')) || 0); };
 // Whether this engine lets a finger be played (WebKit on a computer does not)
 const canTouch = () => { try { new Touch({ identifier: 1, target: document.body, clientX: 0, clientY: 0 }); return typeof TouchEvent !== 'undefined'; } catch (e) { return false; } };
 const box = (el) => el.getBoundingClientRect();

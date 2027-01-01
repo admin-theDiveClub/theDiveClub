@@ -1,5 +1,5 @@
 // The match page's message pill (docs/systems/matches.md, "The message pill";
-// docs/design/new-ui.md §3.10): the raised pill just above the yellow pill,
+// docs/design/new-ui.md §3.10): the pill at the foot of the screen (above the yellow pill on the old stage, hidden since 9 Dec),
 // which since 7 Dec is the shared part (parts/common.js, TDCParts.message;
 // its look .mg-msg in parts.css, its place .mv-msg in match.css). The proof
 // that the match page shows and works it as before: run with --still against
@@ -34,10 +34,11 @@ const asked = (words) => `(async () => {
 	for (let i = 0; i < 12 && cs.opacity !== '1'; i++) await new Promise((r) => setTimeout(r, 125));
 	if (cs.visibility !== 'visible' || cs.opacity !== '1') return 'the pill is not to be seen';
 	if (getComputedStyle(pill.children[1]).display !== 'none' || getComputedStyle(pill.children[2]).display !== 'none') return 'an empty smaller line or row takes room';
-	const yellow = document.getElementById('mv-yellow').getBoundingClientRect(), r = pill.getBoundingClientRect();
-	if (!(r.bottom <= yellow.top + 1)) return 'the pill is not above the yellow pill';
-	const stage = document.getElementById('mv-stage').getBoundingClientRect();
-	return Math.abs((r.left + r.width / 2) - (stage.left + stage.width / 2)) > 1 ? 'the pill is not in the middle of the stage' : null;
+	// On the new stage the pill is at the foot of the screen (#mv-foot), over the table, in the middle of the page
+	const r = pill.getBoundingClientRect(), foot = document.getElementById('mv-foot');
+	if (!foot || !foot.contains(pill)) return 'the pill is not in the foot';
+	if (r.bottom > innerHeight + 1) return 'the pill runs off the foot of the screen';
+	return Math.abs((r.left + r.width / 2) - innerWidth / 2) > 1.5 ? 'the pill is not in the middle of the page' : null;
 })()`;
 
 export default {
