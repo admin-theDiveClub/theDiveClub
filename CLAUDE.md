@@ -86,7 +86,7 @@ Breaking any of these is how the project goes wrong.
 - **Eleventy 3 (11ty)** static site. All source is in `src/`. The build output goes to `_site/`, which is gitignored and never committed or edited.
 - Plain HTML, CSS and JS, with no framework or Bootstrap. Styling uses CSS variables in `src/stylesheets/variables.css` (dark by default; `data-theme="light"` is a manual preview only, and there's no theme toggle UI yet).
 - **Supabase** project `thediveclub-prod` (ref `dgmvavvegzxjwrbzfobh`, region eu-west-1), in the org "The Dive Club" under admin@thediveclub.org. It's served through the custom domain **`db.thediveclub.org`**. Auto-RLS is on, and new tables are not auto-exposed.
-- **Edge functions** in `supabase/functions/`, each listed in `docs/systems/file-map.md` ("The server"). Deploy with `npx supabase functions deploy <name> --use-api`; `payments`, `device-login` and `pro-feed` also take `--no-verify-jwt`.
+- **Edge functions** in `supabase/functions/`, each listed in `docs/systems/file-map.md` ("The server"). Deploy with `npx supabase functions deploy <name> --use-api`; `payments`, `device-login`, `pro-feed` and `delete-account` also take `--no-verify-jwt`.
 - **GitHub Pages**, with the source set to **GitHub Actions** (`.github/workflows/deploy.yml`, Node 22). Repo: `admin-theDiveClub/theDiveClub`.
 - DNS lives in **Squarespace Domains**. Enter record names as prefixes only (e.g. `_acme-challenge.db`), because Squarespace appends the root domain itself.
 - Local dev: `npx eleventy --serve` (localhost:8080). The service worker is deliberately *not* registered on localhost.
