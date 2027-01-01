@@ -387,7 +387,7 @@ For UV:
 1. After the push and the `delete-account` deploy: a throwaway account on a phone. Account card › the last row, Delete my account: what goes and what stays; with a sign-in older than 10 minutes the button reads "Sign in again to delete".
 2. Delete it: you are signed out on every device and the email comes. Sign in again: "Your account won't be deleted", once on the page and once under the bell.
 3. To see day 30 without waiting, move `due_at` of its row in `tbl_account_deletions` back on the local copy, then run `select private.tdc_account_deletion_tick()`.
-- **Why 30 days: † Claude's guess, not UV's:** time to change your mind, and cancelling is just signing in, so there is no support queue. Ask UV.
+- **Why 30 days (UV, 1 Jan 2027):** time to change your mind, and cancelling is just signing in, so nobody has to email us.
 - Still to write or settle: the page check for the delete screen.
 
 ---

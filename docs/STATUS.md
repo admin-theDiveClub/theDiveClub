@@ -258,7 +258,7 @@ A review of every migration, the pages, the edge functions and the build. The fu
 | | What | Notes |
 |---|---|---|
 | B1 | **Privacy policy and terms** | Drafted and on the site, waiting for a person to check them. Terms "If we cancel … refunded in full, in credits" still open with PM13 † |
-| B9 | **Account deletion** | Built 1 Jan, waiting for the push (the migration, the `delete-account` function, the site): 30 days, cancelled by signing in (`docs/systems/foundations.md`, "Deleting an account"). Then try it with a throwaway account. Open: why 30 days † |
+| B9 | **Account deletion** | Built 1 Jan, waiting for the push (the migration, the `delete-account` function, the site): 30 days, cancelled by signing in (`docs/systems/foundations.md`, "Deleting an account"). Then try it with a throwaway account. |
 
 ### Before public launch
 
